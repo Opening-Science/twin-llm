@@ -38,6 +38,8 @@ export type DayStrip = Readonly<{
   ticks: readonly Readonly<{ min: number; label: string }>[];
   /** The lowest reading in that night. */
   low: StripPoint | null;
+  /** The highest reading of the day. */
+  high: StripPoint | null;
   zones:
     | Readonly<{
         state: "available";
@@ -63,6 +65,7 @@ export const dayStrip = (
           run.map((reading) => ({ min: at(reading.at), value: reading.value })),
         );
   const low = summary.lowest_night_heart_rate;
+  const peak = summary.peak_heart_rate;
   const zones = day === null || person === null ? null : zoneMinutes(day, person);
   const ticks = [
     ...["00:00", "06:00", "12:00", "18:00"].map((label) => ({
@@ -86,6 +89,10 @@ export const dayStrip = (
     low:
       low.state === "available" && low.at !== null
         ? { min: at(low.at), value: low.value }
+        : null,
+    high:
+      peak.state === "available" && peak.at !== null
+        ? { min: at(peak.at), value: peak.value }
         : null,
     zones:
       zones === null

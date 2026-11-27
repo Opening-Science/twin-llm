@@ -31,6 +31,7 @@ describe("dayStrip", () => {
     expect(strip.segments.map((run) => run.length)).toEqual([138]);
     expect(strip.night).toEqual({ from: 0, to: 390 });
     expect(strip.low).toEqual({ min: 225, value: 58 });
+    expect(strip.high).toEqual({ min: 1111, value: 172 });
     expect(strip.zones).toEqual({
       state: "available",
       minutes: { light: 109, moderate: 6, intense: 49, very_intense: 0 },
@@ -58,6 +59,7 @@ describe("dayStrip", () => {
     expect(strip.segments).toEqual([]);
     expect(strip.night).toBeNull();
     expect(strip.low).toBeNull();
+    expect(strip.high).toBeNull();
     expect(strip.zones).toEqual({
       state: "unavailable",
       text: "No heart rate recorded on this day.",

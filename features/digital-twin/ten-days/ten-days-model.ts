@@ -27,8 +27,10 @@ export type DetailLine = Readonly<{
   value: string;
   /** Null when the value is missing. */
   provenance: Provenance | null;
-  /** The device for a measured value, the rule for a derived one, the reason when missing. */
-  note: string;
+  /** The device for a measured value, the reason when missing; null for a derived one. */
+  note: string | null;
+  /** How a derived value is worked out, shown behind "How is this worked out?". */
+  rule: string | null;
 }>;
 
 export type Band = Readonly<{ low: number; high: number }>;
@@ -48,7 +50,13 @@ export type NightDetail = Readonly<{
   day: string;
   title: string;
   availability: string;
-  status: Readonly<{ words: string; tone: StatusTone; reason: string }>;
+  status: Readonly<{
+    words: string;
+    tone: StatusTone;
+    reason: string;
+    /** For a notable night: what the word means, so it never reads as a verdict. */
+    note: string | null;
+  }>;
   sentence: string;
   lines: readonly DetailLine[];
   sources: string;
@@ -62,8 +70,8 @@ const weekdayOf = (day: string): string =>
 
 const TONES: Readonly<Record<Status, StatusTone>> = {
   usual: "neutral",
-  notable: "warn",
-  worth_a_look: "warn",
+  notable: "neutral",
+  worth_a_look: "neutral",
   insufficient_data: "off",
   not_classified: "off",
 };
@@ -91,7 +99,14 @@ const missing = (label: string, text: string): DetailLine => ({
   value: EMPTY_VALUE,
   provenance: null,
   note: text,
+  rule: null,
 });
+
+/**
+ * The summary writes heart rate as `/min`, the unit it is stored in; a person
+ * reads bpm everywhere else on the page, so the shown text says bpm too.
+ */
+export const inBpm = (text: string): string => text.replaceAll(" /min", " bpm");
 
 export const tenDayColumns = (nights: readonly NightSummary[]): readonly TenDayColumn[] =>
   nights.map((night) => ({
@@ -120,6 +135,7 @@ export const nightDetail = (night: NightSummary): NightDetail => {
           value: formatMeasure("heartRate", resting.value),
           provenance: "measured",
           note: resting.source,
+          rule: null,
         }
       : missing(COPY.resting, resting.text),
     delta.state === "available"
@@ -127,7 +143,8 @@ export const nightDetail = (night: NightSummary): NightDetail => {
           label: COPY.delta,
           value: signedBpm(delta.value),
           provenance: "derived",
-          note: delta.rule,
+          note: null,
+          rule: delta.rule,
         }
       : missing(COPY.delta, delta.text),
     hrv.state === "available"
@@ -136,6 +153,7 @@ export const nightDetail = (night: NightSummary): NightDetail => {
           value: formatMeasure("hrv", hrv.value),
           provenance: "measured",
           note: hrv.source,
+          rule: null,
         }
       : missing(COPY.hrv, hrv.text),
     low.state === "available"
@@ -143,7 +161,8 @@ export const nightDetail = (night: NightSummary): NightDetail => {
           label: COPY.lowestNight,
           value: formatMeasure("heartRate", low.value),
           provenance: "derived",
-          note: low.rule,
+          note: null,
+          rule: low.rule,
         }
       : missing(COPY.lowestNight, low.text),
     peak.state === "available"
@@ -151,7 +170,8 @@ export const nightDetail = (night: NightSummary): NightDetail => {
           label: COPY.peak,
           value: formatMeasure("heartRate", peak.value),
           provenance: "derived",
-          note: peak.rule,
+          note: null,
+          rule: peak.rule,
         }
       : missing(COPY.peak, peak.text),
     steps.state === "available"
@@ -161,7 +181,8 @@ export const nightDetail = (night: NightSummary): NightDetail => {
             ? formatMeasure("steps", steps.value)
             : `${formatMeasure("steps", steps.value)}, ${COPY.stepsPartial}`,
           provenance: "derived",
-          note: steps.rule,
+          note: null,
+          rule: steps.rule,
         }
       : missing(COPY.steps, steps.text),
     activity.state === "available"
@@ -172,7 +193,8 @@ export const nightDetail = (night: NightSummary): NightDetail => {
             formatMeasure("sleepMinutes", activity.run),
           ),
           provenance: "derived",
-          note: COPY.activityRule,
+          note: null,
+          rule: COPY.activityRule,
         }
       : missing(COPY.activity, activity.text),
   ];
@@ -183,9 +205,13 @@ export const nightDetail = (night: NightSummary): NightDetail => {
     status: {
       words: night.status.words,
       tone: TONES[night.status.status],
-      reason: night.status.reason,
+      reason: inBpm(night.status.reason),
+      note:
+        night.status.status === "notable" || night.status.status === "worth_a_look"
+          ? COPY.lookNote
+          : null,
     },
-    sentence: night.sentence,
+    sentence: inBpm(night.sentence),
     lines,
     sources: night.sources.length > 0 ? night.sources.join(", ") : COPY.noSources,
   };

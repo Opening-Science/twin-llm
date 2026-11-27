@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 import { formatNumber } from "@/infrastructure/format-measure";
 import { cn } from "@/infrastructure/ui";
 
@@ -168,8 +170,16 @@ export const TenDaysChart = ({
   const slot = (WIDTH - LEFT * 2) / Math.max(1, columns.length);
   const height = STRIPS.length * (STRIP + 12) + AXIS;
   const axisTop = height - AXIS + 14;
+  const box = useRef<HTMLDivElement>(null);
+  // On a narrow screen the chart scrolls sideways: keep the selected night in view.
+  useEffect(() => {
+    const node = box.current;
+    if (!node || node.scrollWidth <= node.clientWidth) return;
+    const centre = ((selected + 0.5) / Math.max(1, columns.length)) * node.scrollWidth;
+    node.scrollLeft = centre - node.clientWidth / 2;
+  }, [selected, columns.length]);
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" ref={box}>
       <svg
         viewBox={`0 0 ${WIDTH} ${height}`}
         className="block w-full min-w-[44rem]"

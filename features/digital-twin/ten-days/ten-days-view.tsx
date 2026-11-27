@@ -52,11 +52,14 @@ const DayRow = ({
   onSelect: (index: number) => void;
 }>) => {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  // On a narrow screen the row scrolls: bring the first selected night into view once.
+  const row = useRef<HTMLDivElement>(null);
+  // On a narrow screen the row scrolls sideways: keep the selected night in view.
   useEffect(() => {
-    buttons.current[selected]?.scrollIntoView({ block: "nearest", inline: "center" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on first render
-  }, []);
+    const box = row.current;
+    const button = buttons.current[selected];
+    if (!box || !button) return;
+    box.scrollLeft = button.offsetLeft - (box.clientWidth - button.offsetWidth) / 2;
+  }, [selected]);
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const next = stepIndex(event.key, selected, columns.length);
     if (next === null) return;
@@ -70,6 +73,7 @@ const DayRow = ({
       aria-label={COPY.days}
       aria-describedby="ten-days-hint"
       className="ten-days-row"
+      ref={row}
     >
       {columns.map((column, index) => (
         <button
@@ -102,30 +106,52 @@ const DayRow = ({
   );
 };
 
-const ZoneLine = ({ strip }: Readonly<{ strip: DayStrip }>) =>
-  strip.zones.state === "available" ? (
-    <div>
-      <dt className="text-muted-foreground text-xs">{COPY.zones}</dt>
-      <dd className="flex flex-wrap items-center gap-2">
+const ZoneLine = ({ strip }: Readonly<{ strip: DayStrip }>) => (
+  <div className="col-span-full">
+    <dt className="text-muted-foreground text-xs">{COPY.zones}</dt>
+    {strip.zones.state === "available" ? (
+      <dd className="ten-days-value">
         <span className="font-mono text-sm tabular-nums">
-          {ZONE_IDS.map(
-            (id) =>
-              `${COPY.zoneNames[id]} ${formatMeasure("sleepMinutes", strip.zones.state === "available" ? strip.zones.minutes[id] : null)}`,
+          {ZONE_IDS.map((id) =>
+            strip.zones.state === "available"
+              ? `${COPY.zoneNames[id]} ${formatMeasure("sleepMinutes", strip.zones.minutes[id])}`
+              : "",
           ).join(" · ")}
         </span>
         <ProvenanceTag provenance="derived" />
+        <span className="provenance-tag" data-provenance="derived">
+          {COPY.estimate}
+        </span>
       </dd>
-      <dd className="text-muted-foreground text-xs">
-        {strip.zones.maxText} {strip.zones.rule}
-      </dd>
-    </div>
-  ) : (
-    <div>
-      <dt className="text-muted-foreground text-xs">{COPY.zones}</dt>
-      <dd className="font-mono text-sm">{EMPTY_VALUE}</dd>
-      <dd className="text-muted-foreground text-xs">{strip.zones.text}</dd>
-    </div>
-  );
+    ) : (
+      <>
+        <dd className="font-mono text-sm">{EMPTY_VALUE}</dd>
+        <dd className="text-muted-foreground text-xs">{strip.zones.text}</dd>
+      </>
+    )}
+  </div>
+);
+
+/** The rules behind the derived values, folded away so the card stays short. */
+const HowWorkedOut = ({
+  lines,
+  strip,
+}: Readonly<{ lines: readonly DetailLine[]; strip: DayStrip }>) => (
+  <details className="text-muted-foreground text-xs">
+    <summary className="cursor-pointer">{COPY.howWorkedOut}</summary>
+    <ul className="mt-2 flex list-disc flex-col gap-1 pl-4">
+      {lines.flatMap((line) =>
+        line.rule === null
+          ? []
+          : [<li key={line.label}>{`${line.label}: ${line.rule}`}</li>],
+      )}
+      {strip.zones.state === "available" ? (
+        <li>{`${COPY.zones}: ${strip.zones.maxText} ${strip.zones.rule}`}</li>
+      ) : null}
+      <li>{`${COPY.stripTitle}: ${COPY.stripGapNote}`}</li>
+    </ul>
+  </details>
+);
 
 const NightCard = ({
   night,
@@ -141,16 +167,23 @@ const NightCard = ({
         <h3 className="text-base font-medium">{detail.title}</h3>
         <StatusBadge tone={detail.status.tone}>{detail.status.words}</StatusBadge>
       </div>
-      <p className="text-sm">{detail.sentence}</p>
+      <div className="flex flex-col gap-1">
+        <p className="text-sm">{detail.sentence}</p>
+        {detail.status.note === null ? null : (
+          <p className="text-muted-foreground text-xs">{detail.status.note}</p>
+        )}
+      </div>
       <dl className="ten-days-lines">
         {detail.lines.map((line) => (
           <div key={line.label}>
             <dt className="text-muted-foreground text-xs">{line.label}</dt>
-            <dd className="flex flex-wrap items-center gap-2">
+            <dd className="ten-days-value">
               <span className="font-mono text-sm tabular-nums">{line.value}</span>
               <ProvenanceTag provenance={line.provenance} />
             </dd>
-            <dd className="text-muted-foreground text-xs">{line.note}</dd>
+            {line.note === null ? null : (
+              <dd className="text-muted-foreground text-xs">{line.note}</dd>
+            )}
           </div>
         ))}
         <ZoneLine strip={strip} />
@@ -158,11 +191,11 @@ const NightCard = ({
       <div className="flex flex-col gap-2">
         <h4 className="text-sm font-medium">{COPY.stripTitle}</h4>
         <TenDaysDayStrip strip={strip} />
-        <p className="text-muted-foreground text-xs">{COPY.stripGapNote}</p>
       </div>
       <p className="text-muted-foreground text-xs">
         {detail.availability} {COPY.sources}: {detail.sources}.
       </p>
+      <HowWorkedOut lines={detail.lines} strip={strip} />
     </section>
   );
 };

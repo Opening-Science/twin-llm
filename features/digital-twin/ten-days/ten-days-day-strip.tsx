@@ -1,3 +1,4 @@
+import { niceTicks } from "@/infrastructure/charts/chart-geometry";
 import { formatNumber } from "@/infrastructure/format-measure";
 
 import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
@@ -6,8 +7,9 @@ import { type DayStrip } from "./ten-days-strip";
 
 /**
  * The selected day's heart rate from midnight to midnight, with the night
- * before waking shaded and its lowest reading marked. Drawing only; the
- * card around it gives the same numbers as text.
+ * before waking shaded, its lowest reading and the day's highest marked,
+ * and a few faint reference lines with their values for scale. Drawing
+ * only; the card around it gives the same numbers as text.
  */
 
 const COPY = YOUR_TEN_DAYS_COPY;
@@ -15,7 +17,7 @@ const WIDTH = 960;
 const HEIGHT = 150;
 const TOP = 22;
 const BOTTOM = 118;
-const LEFT = 8;
+const LEFT = 44;
 const RIGHT = WIDTH - 8;
 
 export const TenDaysDayStrip = ({ strip }: Readonly<{ strip: DayStrip }>) => {
@@ -25,6 +27,15 @@ export const TenDaysDayStrip = ({ strip }: Readonly<{ strip: DayStrip }>) => {
   }
   const x = (min: number) => LEFT + (min / strip.length) * (RIGHT - LEFT);
   const y = stripScale(values, TOP, BOTTOM);
+  const lowest = Math.min(...values);
+  const highest = Math.max(...values);
+  const references = niceTicks(lowest, highest, 3).filter(
+    (tick) => tick >= lowest && tick <= highest,
+  );
+  const marks = [
+    ...(strip.low === null ? [] : [{ point: strip.low, below: true }]),
+    ...(strip.high === null ? [] : [{ point: strip.high, below: false }]),
+  ];
   return (
     <div className="overflow-x-auto">
       <svg
@@ -52,6 +63,26 @@ export const TenDaysDayStrip = ({ strip }: Readonly<{ strip: DayStrip }>) => {
             </text>
           </g>
         )}
+        {references.map((value) => (
+          <g key={value}>
+            <line
+              x1={LEFT}
+              x2={RIGHT}
+              y1={y(value)}
+              y2={y(value)}
+              className="stroke-border"
+              strokeDasharray="2 4"
+            />
+            <text
+              x={LEFT - 8}
+              y={y(value) + 5}
+              textAnchor="end"
+              className="fill-muted-foreground font-mono text-[13px] tabular-nums"
+            >
+              {formatNumber(value, 0)}
+            </text>
+          </g>
+        ))}
         {strip.segments.map((run) => (
           <polyline
             key={`${run[0]?.min ?? 0}`}
@@ -62,26 +93,26 @@ export const TenDaysDayStrip = ({ strip }: Readonly<{ strip: DayStrip }>) => {
             strokeLinejoin="round"
           />
         ))}
-        {strip.low === null ? null : (
-          <g>
+        {marks.map(({ point, below }) => (
+          <g key={below ? "low" : "high"}>
             <circle
-              cx={x(strip.low.min)}
-              cy={y(strip.low.value)}
+              cx={x(point.min)}
+              cy={y(point.value)}
               r={5}
               fill="currentColor"
               className="stroke-card"
               strokeWidth={2}
             />
             <text
-              x={x(strip.low.min)}
-              y={y(strip.low.value) + 20}
+              x={x(point.min)}
+              y={y(point.value) + (below ? 20 : -10)}
               textAnchor="middle"
-              className="fill-foreground text-[14px] font-semibold tabular-nums"
+              className="fill-foreground font-mono text-[14px] tabular-nums"
             >
-              {formatNumber(strip.low.value, 0)}
+              {formatNumber(point.value, 0)}
             </text>
           </g>
-        )}
+        ))}
         {strip.ticks.map((tick, index) => (
           <text
             key={tick.label}
@@ -90,7 +121,7 @@ export const TenDaysDayStrip = ({ strip }: Readonly<{ strip: DayStrip }>) => {
             textAnchor={
               index === 0 ? "start" : index === strip.ticks.length - 1 ? "end" : "middle"
             }
-            className="fill-muted-foreground text-[14px] tabular-nums"
+            className="fill-muted-foreground font-mono text-[13px] tabular-nums"
           >
             {tick.label}
           </text>

@@ -8,7 +8,13 @@ import {
 } from "@/packages/query-tools/replay/demo-days";
 import { nightSummaries } from "@/packages/query-tools/replay/nights";
 
-import { nightDetail, signedBpm, stepIndex, tenDayColumns } from "./ten-days-model";
+import {
+  inBpm,
+  nightDetail,
+  signedBpm,
+  stepIndex,
+  tenDayColumns,
+} from "./ten-days-model";
 import { stripScale } from "./ten-days-scale";
 
 const NIGHTS = nightSummaries(
@@ -53,35 +59,45 @@ describe("nightDetail", () => {
     expect(detail.title).toBe("Tue 27 Oct 2026");
     expect(detail.status).toEqual({
       words: "Worth a look",
-      tone: "warn",
-      reason: "+8 /min against the baseline, the second night or more in a row.",
+      tone: "neutral",
+      reason: "+8 bpm against the baseline, the second night or more in a row.",
+      note: "A night to look at, not a verdict on the person.",
     });
-    expect(detail.lines.map((l) => [l.label, l.value, l.provenance, l.note])).toEqual([
-      ["Resting heart rate", "62 bpm", "measured", "Synthetic ring (demo)"],
+    expect(detail.sentence).toBe(
+      "Resting heart rate 62 bpm, 8 bpm above the personal baseline of 54 bpm. The second raised night or more in a row.",
+    );
+    expect(
+      detail.lines.map((l) => [l.label, l.value, l.provenance, l.note, l.rule]),
+    ).toEqual([
+      ["Resting heart rate", "62 bpm", "measured", "Synthetic ring (demo)", null],
       [
         "Difference from usual",
         "+8 bpm",
         "derived",
+        null,
         "This night's resting heart rate less the personal baseline median.",
       ],
-      ["HRV", "46 ms", "measured", "Synthetic ring (demo)"],
+      ["HRV", "46 ms", "measured", "Synthetic ring (demo)", null],
       [
         "Lowest in the night",
         "58 bpm",
         "derived",
+        null,
         "The lowest heart rate recorded in the night before waking.",
       ],
       [
         "Highest in the day",
         "172 bpm",
         "derived",
+        null,
         "The highest heart rate recorded on this day.",
       ],
-      ["Steps", "18,695", "derived", "The sum of the steps recorded on this day."],
+      ["Steps", "18,695", "derived", null, "The sum of the steps recorded on this day."],
       [
         "Walk and run",
         "45 min walk · 45 min run",
         "derived",
+        null,
         "Minutes of the walks and runs the device recorded on this day.",
       ],
     ]);
@@ -99,6 +115,15 @@ describe("nightDetail", () => {
       ["—", null, "No activity recorded on this day."],
     ]);
     expect(detail.sources).toBe("No device recorded this day.");
+  });
+});
+
+describe("inBpm", () => {
+  test("writes the stored /min unit as bpm, and leaves other text alone", () => {
+    expect([inBpm("62 /min, 8 /min above"), inBpm("46 ms")]).toEqual([
+      "62 bpm, 8 bpm above",
+      "46 ms",
+    ]);
   });
 });
 

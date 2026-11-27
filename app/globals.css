@@ -613,7 +613,7 @@
      a phone rather than widening the page; the night's card sits under the
      chart, its values in up to four columns. */
   .ten-days-row {
-    @apply grid max-w-full min-w-0 auto-cols-[minmax(5.5rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-1;
+    @apply relative grid max-w-full min-w-0 auto-cols-[minmax(5.5rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-1;
   }
 
   .ten-days-day {
@@ -626,6 +626,11 @@
 
   .ten-days-grid {
     @apply grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4;
+  }
+
+  /* A value and its tags on one line; a long value wraps, the tags stay beside it. */
+  .ten-days-value {
+    @apply flex items-start gap-2 [&>.provenance-tag]:shrink-0;
   }
 
   .ten-days-lines {
