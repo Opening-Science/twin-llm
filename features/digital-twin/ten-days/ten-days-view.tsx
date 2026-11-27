@@ -2,12 +2,19 @@
 
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
-import { EMPTY_VALUE, formatDate, formatNumber } from "@/infrastructure/format-measure";
+import {
+  EMPTY_VALUE,
+  formatDate,
+  formatMeasure,
+  formatNumber,
+} from "@/infrastructure/format-measure";
 import { StatusBadge } from "@/infrastructure/ui-kit/status-badge";
 import { type NightSummary } from "@/packages/query-tools/replay/nights";
+import { ZONE_IDS } from "@/packages/query-tools/replay/zones";
 
 import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
 import { TenDaysChart } from "./ten-days-chart";
+import { TenDaysDayStrip } from "./ten-days-day-strip";
 import {
   type DetailLine,
   nightDetail,
@@ -15,6 +22,7 @@ import {
   tenDayColumns,
   type TenDayColumn,
 } from "./ten-days-model";
+import { type DayStrip } from "./ten-days-strip";
 
 /**
  * Your 10-Days (#866): a row of nights, a chart of resting heart rate and
@@ -94,7 +102,35 @@ const DayRow = ({
   );
 };
 
-const NightCard = ({ night }: Readonly<{ night: NightSummary }>) => {
+const ZoneLine = ({ strip }: Readonly<{ strip: DayStrip }>) =>
+  strip.zones.state === "available" ? (
+    <div>
+      <dt className="text-muted-foreground text-xs">{COPY.zones}</dt>
+      <dd className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-sm tabular-nums">
+          {ZONE_IDS.map(
+            (id) =>
+              `${COPY.zoneNames[id]} ${formatMeasure("sleepMinutes", strip.zones.state === "available" ? strip.zones.minutes[id] : null)}`,
+          ).join(" · ")}
+        </span>
+        <ProvenanceTag provenance="derived" />
+      </dd>
+      <dd className="text-muted-foreground text-xs">
+        {strip.zones.maxText} {strip.zones.rule}
+      </dd>
+    </div>
+  ) : (
+    <div>
+      <dt className="text-muted-foreground text-xs">{COPY.zones}</dt>
+      <dd className="font-mono text-sm">{EMPTY_VALUE}</dd>
+      <dd className="text-muted-foreground text-xs">{strip.zones.text}</dd>
+    </div>
+  );
+
+const NightCard = ({
+  night,
+  strip,
+}: Readonly<{ night: NightSummary; strip: DayStrip }>) => {
   const detail = nightDetail(night);
   return (
     <section className="surface flex flex-col gap-4 px-5 py-5">
@@ -117,7 +153,13 @@ const NightCard = ({ night }: Readonly<{ night: NightSummary }>) => {
             <dd className="text-muted-foreground text-xs">{line.note}</dd>
           </div>
         ))}
+        <ZoneLine strip={strip} />
       </dl>
+      <div className="flex flex-col gap-2">
+        <h4 className="text-sm font-medium">{COPY.stripTitle}</h4>
+        <TenDaysDayStrip strip={strip} />
+        <p className="text-muted-foreground text-xs">{COPY.stripGapNote}</p>
+      </div>
       <p className="text-muted-foreground text-xs">
         {detail.availability} {COPY.sources}: {detail.sources}.
       </p>
@@ -155,8 +197,13 @@ const ChartTable = ({ columns }: Readonly<{ columns: readonly TenDayColumn[] }>)
 
 export const TenDaysView = ({
   nights,
+  strips,
   initialDay,
-}: Readonly<{ nights: readonly NightSummary[]; initialDay?: string }>) => {
+}: Readonly<{
+  nights: readonly NightSummary[];
+  strips: readonly DayStrip[];
+  initialDay?: string;
+}>) => {
   const columns = tenDayColumns(nights);
   const start = Math.max(
     0,
@@ -164,9 +211,16 @@ export const TenDaysView = ({
   );
   const [selected, setSelected] = useState(start);
   const night = nights[selected];
+  const strip = strips[selected];
   const first = columns[0];
   const last = columns.at(-1);
-  if (night === undefined || first === undefined || last === undefined) return null;
+  if (
+    night === undefined ||
+    strip === undefined ||
+    first === undefined ||
+    last === undefined
+  )
+    return null;
   return (
     <section className="page-stack mt-6 min-w-0" aria-labelledby="ten-days-title">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -192,7 +246,7 @@ export const TenDaysView = ({
           <TenDaysChart columns={columns} selected={selected} />
           <ChartTable columns={columns} />
         </section>
-        <NightCard night={night} />
+        <NightCard night={night} strip={strip} />
       </div>
       {night.notice === null ? null : (
         <p className="text-muted-foreground text-xs">{night.notice}</p>

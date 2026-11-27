@@ -250,5 +250,21 @@ export const YOUR_TEN_DAYS_COPY = {
   noSources: "No device recorded this day.",
   tableCaption: "Resting heart rate and HRV for each of the ten nights",
   date: "Date",
+  zones: "Heart-rate zones",
+  zoneNames: {
+    light: "Light",
+    moderate: "Moderate",
+    intense: "Intense",
+    very_intense: "Very intense",
+  },
+  zonesNoHeartRate: "No heart rate recorded on this day.",
+  zonesNoAge: "No age on record, so no zones.",
+  zonesMax: (max: string, age: number) =>
+    `Estimated maximum ${max} bpm from age ${age}, not measured.`,
+  stripTitle: "Heart rate through the day",
+  stripNight: "Night",
+  stripLow: "Lowest in the night",
+  stripNone: "No heart rate recorded on this day.",
+  stripGapNote: "Gaps are times with no reading; they are not joined.",
   personal: "Ten nights from your own devices are not shown here yet.",
 } as const;
