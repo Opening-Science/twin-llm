@@ -223,3 +223,32 @@ export const YOUR_DAY_COPY = {
     loading: "Loading reference atlas…",
   },
 } as const;
+
+/** Your 10-Days: ten nights side by side, one selected (#866). */
+export const YOUR_TEN_DAYS_COPY = {
+  title: "Ten nights",
+  range: (first: string, last: string) => `${first} to ${last}`,
+  synthetic: "Synthetic data",
+  days: "Night",
+  daysHint: "Use the arrow keys to move between nights.",
+  chartTitle: "Resting heart rate and HRV",
+  chartNote:
+    "One point per night. The shaded band is the usual range from the 28 nights before.",
+  resting: "Resting heart rate",
+  hrv: "HRV",
+  delta: "Difference from usual",
+  lowestNight: "Lowest in the night",
+  peak: "Highest in the day",
+  steps: "Steps",
+  stepsPartial: "partly recorded",
+  activity: "Walk and run",
+  activityValue: (walk: string, run: string) => `${walk} walk · ${run} run`,
+  activityRule: "Minutes of the walks and runs the device recorded on this day.",
+  measured: "Measured",
+  derived: "Derived",
+  sources: "Sources",
+  noSources: "No device recorded this day.",
+  tableCaption: "Resting heart rate and HRV for each of the ten nights",
+  date: "Date",
+  personal: "Ten nights from your own devices are not shown here yet.",
+} as const;

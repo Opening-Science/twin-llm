@@ -599,6 +599,39 @@
     border-radius: var(--radius-xl);
   }
 
+  /* Where a value comes from, beside the value. Measured has a solid edge,
+     derived a dashed one, so the two differ without colour. */
+  .provenance-tag {
+    @apply border-input text-muted-foreground inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium;
+  }
+
+  .provenance-tag[data-provenance="derived"] {
+    @apply border-dashed;
+  }
+
+  /* Your 10-Days (#866): the row of nights and the chart scroll sideways on
+     a phone rather than widening the page; the night's card sits under the
+     chart, its values in up to four columns. */
+  .ten-days-row {
+    @apply grid max-w-full min-w-0 auto-cols-[minmax(5.5rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-1;
+  }
+
+  .ten-days-day {
+    @apply border-input bg-card hover:bg-muted flex min-h-14 flex-col items-start gap-1 rounded-lg border px-3 py-2 text-left;
+  }
+
+  .ten-days-day[aria-checked="true"] {
+    @apply border-primary bg-[color-mix(in_oklab,var(--primary)_10%,transparent)];
+  }
+
+  .ten-days-grid {
+    @apply grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4;
+  }
+
+  .ten-days-lines {
+    @apply grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4;
+  }
+
   /* A toggle chip (anatomy depth stops, organ-system filters). Pressed state is
      interactive, so it takes the accent. */
   .chip {
