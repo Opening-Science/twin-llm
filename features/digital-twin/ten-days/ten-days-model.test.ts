@@ -51,6 +51,21 @@ describe("tenDayColumns", () => {
   test("the usual band comes from the summary", () => {
     expect(tenDayColumns(NIGHTS)[0]!.restingBand).toEqual({ low: 52.5, high: 55.5 });
   });
+
+  test("the day row's short label is the weekday and the day of the month", () => {
+    expect(tenDayColumns(NIGHTS).map((c) => `${c.weekday} ${c.dayOfMonth}`)).toEqual([
+      "Tue 20",
+      "Wed 21",
+      "Thu 22",
+      "Fri 23",
+      "Sat 24",
+      "Sun 25",
+      "Mon 26",
+      "Tue 27",
+      "Wed 28",
+      "Thu 29",
+    ]);
+  });
 });
 
 describe("nightDetail", () => {

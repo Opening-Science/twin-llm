@@ -91,10 +91,6 @@ const StripRows = ({
   });
   return (
     <g className={strip.tone}>
-      <text x={LEFT} y={top + 17} className="fill-foreground text-[15px] font-medium">
-        {strip.label}
-        <tspan className="fill-muted-foreground font-normal"> · {strip.unit}</tspan>
-      </text>
       {columns.map((column, index) => {
         const band = strip.band(column);
         return band === null ? null : (
@@ -179,51 +175,64 @@ export const TenDaysChart = ({
     node.scrollLeft = centre - node.clientWidth / 2;
   }, [selected, columns.length]);
   return (
-    <div className="overflow-x-auto" ref={box}>
-      <svg
-        viewBox={`0 0 ${WIDTH} ${height}`}
-        className="block w-full min-w-[44rem]"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <rect
-          x={LEFT + slot * selected + 2}
-          y={2}
-          width={slot - 4}
-          height={height - 4}
-          rx={8}
-          className="fill-muted"
-        />
-        {STRIPS.map((strip, index) => (
-          <StripRows
-            key={strip.label}
-            strip={strip}
-            columns={columns}
-            selected={selected}
-            top={index * (STRIP + 12)}
-            slot={slot}
+    <div className="relative">
+      {/* The strip names sit outside the drawing, so they stay put while it scrolls. */}
+      {STRIPS.map((strip, index) => (
+        <p
+          key={strip.label}
+          className="ten-days-strip-label"
+          style={{ top: `${((index * (STRIP + 12)) / height) * 100}%` }}
+        >
+          {strip.label}
+          <span className="text-muted-foreground font-normal"> · {strip.unit}</span>
+        </p>
+      ))}
+      <div className="overflow-x-auto" ref={box}>
+        <svg
+          viewBox={`0 0 ${WIDTH} ${height}`}
+          className="block w-full min-w-[44rem]"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <rect
+            x={LEFT + slot * selected + 2}
+            y={2}
+            width={slot - 4}
+            height={height - 4}
+            rx={8}
+            className="fill-muted"
           />
-        ))}
-        {columns.map((column, index) => (
-          <text
-            key={column.day}
-            x={LEFT + slot * index + slot / 2}
-            y={axisTop}
-            textAnchor="middle"
-            className={cn(
-              "text-[14px]",
-              index === selected
-                ? "fill-foreground font-semibold"
-                : "fill-muted-foreground",
-            )}
-          >
-            <tspan x={LEFT + slot * index + slot / 2}>{column.weekday}</tspan>
-            <tspan x={LEFT + slot * index + slot / 2} dy={17}>
-              {column.date}
-            </tspan>
-          </text>
-        ))}
-      </svg>
+          {STRIPS.map((strip, index) => (
+            <StripRows
+              key={strip.label}
+              strip={strip}
+              columns={columns}
+              selected={selected}
+              top={index * (STRIP + 12)}
+              slot={slot}
+            />
+          ))}
+          {columns.map((column, index) => (
+            <text
+              key={column.day}
+              x={LEFT + slot * index + slot / 2}
+              y={axisTop}
+              textAnchor="middle"
+              className={cn(
+                "text-[14px]",
+                index === selected
+                  ? "fill-foreground font-semibold"
+                  : "fill-muted-foreground",
+              )}
+            >
+              <tspan x={LEFT + slot * index + slot / 2}>{column.weekday}</tspan>
+              <tspan x={LEFT + slot * index + slot / 2} dy={17}>
+                {column.date}
+              </tspan>
+            </text>
+          ))}
+        </svg>
+      </div>
     </div>
   );
 };

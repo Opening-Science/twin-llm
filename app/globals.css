@@ -613,11 +613,16 @@
      a phone rather than widening the page; the night's card sits under the
      chart, its values in up to four columns. */
   .ten-days-row {
-    @apply relative grid max-w-full min-w-0 auto-cols-[minmax(5.5rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-1;
+    @apply relative grid max-w-full min-w-0 auto-cols-[minmax(4.75rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-1;
+  }
+
+  /* A chart strip's name over the scrolling drawing, fixed at its left edge. */
+  .ten-days-strip-label {
+    @apply bg-card/85 pointer-events-none absolute left-0 z-10 rounded-sm pr-1.5 text-sm font-medium;
   }
 
   .ten-days-day {
-    @apply border-input bg-card hover:bg-muted flex min-h-14 flex-col items-start gap-1 rounded-lg border px-3 py-2 text-left;
+    @apply border-input bg-card hover:bg-muted flex min-h-14 flex-col items-start gap-1 rounded-lg border px-3 py-2 text-left whitespace-nowrap;
   }
 
   .ten-days-day[aria-checked="true"] {

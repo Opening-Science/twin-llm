@@ -38,6 +38,8 @@ export type Band = Readonly<{ low: number; high: number }>;
 export type TenDayColumn = Readonly<{
   day: string;
   weekday: string;
+  /** Day of the month, for the short label in the day row: `26`. */
+  dayOfMonth: string;
   date: string;
   resting: number | null;
   hrv: number | null;
@@ -112,6 +114,7 @@ export const tenDayColumns = (nights: readonly NightSummary[]): readonly TenDayC
   nights.map((night) => ({
     day: night.day,
     weekday: weekdayOf(night.day),
+    dayOfMonth: formatNumber(Number(night.day.slice(8, 10)), 0),
     date: formatDate(night.day, "short"),
     resting: valueOf(night.resting_heart_rate),
     hrv: valueOf(night.hrv),

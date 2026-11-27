@@ -90,7 +90,7 @@ const DayRow = ({
           onKeyDown={onKeyDown}
         >
           <span className="text-muted-foreground text-xs">
-            {column.weekday} {column.date}
+            {column.weekday} {column.dayOfMonth}
           </span>
           <span className="font-mono text-sm tabular-nums">
             {column.resting === null
