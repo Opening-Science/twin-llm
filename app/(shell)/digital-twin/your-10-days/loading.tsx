@@ -69,6 +69,7 @@ export default function YourTenDaysLoading() {
               <Bar className="h-6 w-48" />
               <Bar className="h-5 w-24 rounded-full" />
             </div>
+            <Bar className="-mt-2 h-5 w-48" />
             <Bar className="h-20 max-w-2xl md:h-10" />
             <div className="ten-days-lines">
               {LINES.map((height, index) => (

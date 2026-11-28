@@ -273,4 +273,6 @@ export const YOUR_TEN_DAYS_COPY = {
   stripNone: "No heart rate recorded on this day.",
   stripGapNote: "Gaps are times with no reading; they are not joined.",
   personal: "Ten nights from your own devices are not shown here yet.",
+  openDay: "Open this day in Your Day",
+  backToTenDays: "Back to Your 10-Days",
 } as const;

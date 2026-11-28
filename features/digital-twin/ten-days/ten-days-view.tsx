@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import {
@@ -15,6 +16,7 @@ import { ZONE_IDS } from "@/packages/query-tools/replay/zones";
 import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
 import { TenDaysChart } from "./ten-days-chart";
 import { TenDaysDayStrip } from "./ten-days-day-strip";
+import { openDayHref } from "./ten-days-links";
 import {
   type DetailLine,
   nightDetail,
@@ -167,6 +169,9 @@ const NightCard = ({
         <h3 className="text-base font-medium">{detail.title}</h3>
         <StatusBadge tone={detail.status.tone}>{detail.status.words}</StatusBadge>
       </div>
+      <Link href={openDayHref(night.day)} className="quiet-link -mt-2 self-start">
+        {COPY.openDay} <span aria-hidden="true">→</span>
+      </Link>
       <div className="flex flex-col gap-1">
         <p className="text-sm">{detail.sentence}</p>
         {detail.status.note === null ? null : (

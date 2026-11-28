@@ -599,6 +599,11 @@
     border-radius: var(--radius-xl);
   }
 
+  /* A quiet text link between related screens: "← Back to …", "Open this day". */
+  .quiet-link {
+    @apply text-muted-foreground hover:text-foreground focus-visible:text-foreground text-sm underline-offset-4 hover:underline;
+  }
+
   /* Where a value comes from, beside the value. Measured has a solid edge,
      derived a dashed one, so the two differ without colour. */
   .provenance-tag {
@@ -612,6 +617,23 @@
   /* Your 10-Days (#866): the row of nights and the chart scroll sideways on
      a phone rather than widening the page; the night's card sits under the
      chart, its values in up to four columns. */
+  /* The Digital Twin title and tabs. A side link (Back to Your 10-Days) follows
+     the tabs; where the tabs wrap below the title, it sits beside the title
+     instead, so the header keeps the height the loading skeleton reserves. */
+  .twin-header {
+    @apply @container/twin-header flex flex-wrap items-center gap-x-5 gap-y-3;
+  }
+
+  /* Title, tabs and link fit on one line from 40rem; below that the tabs go
+     to the second row, where they wrap anyway, and the link joins the title. */
+  .twin-header:has(> .quiet-link) > nav {
+    @apply @max-[40rem]/twin-header:order-last;
+  }
+
+  .twin-header > .quiet-link {
+    @apply @max-[40rem]/twin-header:-ms-2;
+  }
+
   .ten-days-row {
     @apply relative grid max-w-full min-w-0 auto-cols-[minmax(4.75rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-1;
   }
