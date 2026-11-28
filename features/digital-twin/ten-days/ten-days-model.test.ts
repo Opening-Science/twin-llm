@@ -75,11 +75,11 @@ describe("nightDetail", () => {
     expect(detail.status).toEqual({
       words: "Worth a look",
       tone: "neutral",
-      reason: "+8 bpm against the baseline, the second night or more in a row.",
+      reason: "+8 bpm against the baseline, the second night in a row.",
       note: "A night to look at, not a verdict on the person.",
     });
     expect(detail.sentence).toBe(
-      "Resting heart rate 62 bpm, 8 bpm above the personal baseline of 54 bpm. The second raised night or more in a row.",
+      "Resting heart rate 62 bpm, 8 bpm above the personal baseline of 54 bpm. Second raised night in a row.",
     );
     expect(
       detail.lines.map((l) => [l.label, l.value, l.provenance, l.note, l.rule]),
