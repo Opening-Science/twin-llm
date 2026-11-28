@@ -78,33 +78,35 @@ export default async function YourDayPage({
   searchParams,
 }: Readonly<{ searchParams: Promise<Query> }>) {
   const query = await searchParams;
+  const personal = dataMode() === "personal";
   return (
-    <DigitalTwinFrame extraWide>
-      {dataMode() === "personal" ? (
-        <PersonalReplay date={query.date} />
-      ) : (
-        <SyntheticReplay {...query} />
-      )}
+    <DigitalTwinFrame extraWide aside={personal ? null : <BackToTenDays {...query} />}>
+      {personal ? <PersonalReplay date={query.date} /> : <SyntheticReplay {...query} />}
     </DigitalTwinFrame>
   );
 }
 
-/** The demo person's day; a date from the ten-day view opens that date, with the way back. */
-function SyntheticReplay({ date, from }: Query) {
-  const day = pickDay(date, DEMO_TEN_DAYS, DEMO_REFERENCE_DAY);
+/** The way back, on the header line, when the day was opened from Your 10-Days. */
+function BackToTenDays({ date, from }: Query) {
+  if (from !== FROM_TEN_DAYS) return null;
   return (
-    <>
-      {from === FROM_TEN_DAYS ? (
-        <Link href={backToTenDaysHref(day)} className="quiet-link mt-4 inline-block">
-          <span aria-hidden="true">← </span>
-          {YOUR_TEN_DAYS_COPY.backToTenDays}
-        </Link>
-      ) : null}
-      <YourDayLayout
-        initialDate={day}
-        demoDays={yourDayReplayFixtures()}
-        demoIdentity={{ subject_ref: DEMO_PERSON_A, time_zone: DEMO_TIME_ZONE }}
-      />
-    </>
+    <Link
+      href={backToTenDaysHref(pickDay(date, DEMO_TEN_DAYS, DEMO_REFERENCE_DAY))}
+      className="quiet-link"
+    >
+      <span aria-hidden="true">← </span>
+      {YOUR_TEN_DAYS_COPY.backToTenDays}
+    </Link>
+  );
+}
+
+/** The demo person's day; a date from the ten-day view opens that date. */
+function SyntheticReplay({ date }: Query) {
+  return (
+    <YourDayLayout
+      initialDate={pickDay(date, DEMO_TEN_DAYS, DEMO_REFERENCE_DAY)}
+      demoDays={yourDayReplayFixtures()}
+      demoIdentity={{ subject_ref: DEMO_PERSON_A, time_zone: DEMO_TIME_ZONE }}
+    />
   );
 }
