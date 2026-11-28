@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import Link from "next/link";
 
 import { YourDayLayout } from "@/features/digital-twin/day/your-day-layout";
 import { readPersonalReplay } from "@/features/digital-twin/day/data/your-day-personal";
@@ -9,7 +10,15 @@ import {
   zoneFromCookie,
 } from "@/features/digital-twin/day/your-day-zone";
 import { DigitalTwinFrame } from "@/features/digital-twin/digital-twin-frame";
-import { YOUR_DAY_COPY } from "@/features/digital-twin/twin-page-copy";
+import {
+  backToTenDaysHref,
+  FROM_TEN_DAYS,
+  pickDay,
+} from "@/features/digital-twin/ten-days/ten-days-links";
+import {
+  YOUR_DAY_COPY,
+  YOUR_TEN_DAYS_COPY,
+} from "@/features/digital-twin/twin-page-copy";
 import { lockedScreen } from "@/features/vault/page-gate";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { dataMode } from "@/infrastructure/data-mode";
@@ -17,13 +26,14 @@ import { vaultDecisionForPage } from "@/infrastructure/vault-runtime";
 import {
   DEMO_PERSON_A,
   DEMO_REFERENCE_DAY,
+  DEMO_TEN_DAYS,
   DEMO_TIME_ZONE,
 } from "@/packages/query-tools/replay/demo-days";
 import { isCalendarDay, localClock } from "@/packages/query-tools/replay/local-time";
 
 const COPY = YOUR_DAY_COPY.personal;
 
-type Query = Readonly<{ date?: string | string[] }>;
+type Query = Readonly<{ date?: string | string[]; from?: string | string[] }>;
 
 async function PersonalReplay({ date }: Query) {
   const gate = await vaultDecisionForPage();
@@ -73,12 +83,28 @@ export default async function YourDayPage({
       {dataMode() === "personal" ? (
         <PersonalReplay date={query.date} />
       ) : (
-        <YourDayLayout
-          initialDate={DEMO_REFERENCE_DAY}
-          demoDays={yourDayReplayFixtures()}
-          demoIdentity={{ subject_ref: DEMO_PERSON_A, time_zone: DEMO_TIME_ZONE }}
-        />
+        <SyntheticReplay {...query} />
       )}
     </DigitalTwinFrame>
+  );
+}
+
+/** The demo person's day; a date from the ten-day view opens that date, with the way back. */
+function SyntheticReplay({ date, from }: Query) {
+  const day = pickDay(date, DEMO_TEN_DAYS, DEMO_REFERENCE_DAY);
+  return (
+    <>
+      {from === FROM_TEN_DAYS ? (
+        <Link href={backToTenDaysHref(day)} className="quiet-link mt-4 inline-block">
+          <span aria-hidden="true">← </span>
+          {YOUR_TEN_DAYS_COPY.backToTenDays}
+        </Link>
+      ) : null}
+      <YourDayLayout
+        initialDate={day}
+        demoDays={yourDayReplayFixtures()}
+        demoIdentity={{ subject_ref: DEMO_PERSON_A, time_zone: DEMO_TIME_ZONE }}
+      />
+    </>
   );
 }

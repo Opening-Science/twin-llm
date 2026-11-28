@@ -1,4 +1,5 @@
 import { DigitalTwinFrame } from "@/features/digital-twin/digital-twin-frame";
+import { pickDay } from "@/features/digital-twin/ten-days/ten-days-links";
 import { dayStrip } from "@/features/digital-twin/ten-days/ten-days-strip";
 import { TenDaysView } from "@/features/digital-twin/ten-days/ten-days-view";
 import { YOUR_TEN_DAYS_COPY } from "@/features/digital-twin/twin-page-copy";
@@ -14,7 +15,11 @@ import {
 } from "@/packages/query-tools/replay/demo-days";
 import { nightSummaries } from "@/packages/query-tools/replay/nights";
 
-export default async function YourTenDaysPage() {
+type Query = Readonly<{ day?: string | string[] }>;
+
+export default async function YourTenDaysPage({
+  searchParams,
+}: Readonly<{ searchParams: Promise<Query> }>) {
   const locked = await lockedScreen();
   if (locked) return locked;
   if (dataMode() === "personal") {
@@ -38,7 +43,11 @@ export default async function YourTenDaysPage() {
   );
   return (
     <DigitalTwinFrame>
-      <TenDaysView nights={nights} strips={strips} initialDay={DEMO_REFERENCE_DAY} />
+      <TenDaysView
+        nights={nights}
+        strips={strips}
+        initialDay={pickDay((await searchParams).day, DEMO_TEN_DAYS, DEMO_REFERENCE_DAY)}
+      />
     </DigitalTwinFrame>
   );
 }
