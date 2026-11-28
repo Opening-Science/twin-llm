@@ -248,7 +248,41 @@ type DayContext = Readonly<{
   elevated: boolean | null;
 }>;
 
-const statusOf = (now: DayContext, before: DayContext | null): StatusResult => {
+const ORDINALS = [
+  "first",
+  "second",
+  "third",
+  "fourth",
+  "fifth",
+  "sixth",
+  "seventh",
+  "eighth",
+  "ninth",
+  "tenth",
+] as const;
+
+/** "second", "third" … "tenth", then "11th", "21st", "22nd". */
+export const ordinalWord = (count: number): string => {
+  const word = ORDINALS[count - 1];
+  if (word !== undefined) return word;
+  const tens = count % 100;
+  const suffix =
+    tens >= 11 && tens <= 13
+      ? "th"
+      : ({ 1: "st", 2: "nd", 3: "rd" } as Readonly<Record<number, string>>)[count % 10] ??
+        "th";
+  return `${count}${suffix}`;
+};
+
+/**
+ * `run` is how many raised nights in a row end on this one, counting it:
+ * 0 when this night is not raised.
+ */
+const statusOf = (
+  now: DayContext,
+  before: DayContext | null,
+  run: number,
+): StatusResult => {
   const { resting, baseline } = now;
   if (resting.state !== "available") {
     return decide(now.day.origin, ELEVATED_NIGHTS, {
@@ -276,7 +310,7 @@ const statusOf = (now: DayContext, before: DayContext | null): StatusResult => {
       reason: `${delta >= 0 ? "+" : ""}${delta} /min against the baseline.`,
     });
   }
-  const repeated = before?.elevated === true;
+  const repeated = run >= 2;
   return decide(now.day.origin, ELEVATED_NIGHTS, {
     status: repeated ? "worth_a_look" : "notable",
     evidence:
@@ -287,7 +321,7 @@ const statusOf = (now: DayContext, before: DayContext | null): StatusResult => {
           ]
         : evidence,
     reason: repeated
-      ? `+${delta} /min against the baseline, the second night or more in a row.`
+      ? `+${delta} /min against the baseline, the ${ordinalWord(run)} night in a row.`
       : `+${delta} /min against the baseline, a single night.`,
   });
 };
@@ -296,6 +330,7 @@ const sentenceOf = (
   resting: MeasuredValue | Unavailable,
   baseline: Baseline,
   status: StatusResult,
+  run: number,
 ): string => {
   if (resting.state !== "available") return resting.text;
   if (baseline.state !== "available") {
@@ -306,8 +341,11 @@ const sentenceOf = (
     delta === 0
       ? `level with the personal baseline of ${baseline.median} /min`
       : `${Math.abs(delta)} /min ${delta > 0 ? "above" : "below"} the personal baseline of ${baseline.median} /min`;
+  const word = ordinalWord(run);
   const repeated =
-    status.status === "worth_a_look" ? " The second raised night or more in a row." : "";
+    status.status === "worth_a_look"
+      ? ` ${word.charAt(0).toUpperCase()}${word.slice(1)} raised night in a row.`
+      : "";
   return `Resting heart rate ${resting.value} /min, ${compared}.${repeated}`;
 };
 
@@ -322,6 +360,7 @@ const summaryOf = (
   history: readonly ReplayDay[],
   now: DayContext,
   before: DayContext | null,
+  run: number,
 ): NightSummary => {
   const { day, resting, baseline } = now;
   const hrvBaseline = personalBaseline(history, day, "hrv_rmssd");
@@ -358,7 +397,7 @@ const summaryOf = (
         (sum, event) => sum + minutesBetween(new Date(event.from), new Date(event.to)),
         0,
       );
-  const status = statusOf(now, before);
+  const status = statusOf(now, before, run);
   return {
     subject_ref: day.subject_ref,
     day: day.day,
@@ -434,7 +473,7 @@ const summaryOf = (
           : "No heart rate recorded in the night.",
       ),
     status,
-    sentence: sentenceOf(resting, baseline, status),
+    sentence: sentenceOf(resting, baseline, status, run),
     sources: [
       ...new Set([...day.readings, ...day.events].map((item) => item.source.name)),
     ].sort(),
@@ -466,9 +505,14 @@ export const nightSummaries = (
   );
   const dayOf = (date: string): ReplayDay =>
     own.find((day) => day.day === date) ?? emptyDay({ ...person, day: date });
+  // Raised nights in a row ending on `date`; a night with no day or no baseline ends the run.
+  const runOf = (date: string, limit: number): number =>
+    limit === 0 || contextOf(own, dayOf(date)).elevated !== true
+      ? 0
+      : 1 + runOf(dayBefore(date), limit - 1);
   return dates.map((date) => {
     const now = contextOf(own, dayOf(date));
     const before = contextOf(own, dayOf(dayBefore(date)));
-    return summaryOf(own, now, before);
+    return summaryOf(own, now, before, runOf(date, own.length + 1));
   });
 };

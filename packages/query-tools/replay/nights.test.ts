@@ -8,7 +8,7 @@ import {
   demoReplayDays,
 } from "./demo-days";
 import { localClock, localInstant } from "./local-time";
-import { type NightSummary, nightSummaries } from "./nights";
+import { type NightSummary, nightSummaries, ordinalWord } from "./nights";
 import { DEMO_NOTICE, replayDaySchema } from "./replay-day";
 
 const A = {
@@ -91,9 +91,44 @@ describe("ten nights of person A", () => {
     ]);
     expect(on("2026-10-27").status.rule.id).toBe("resting_heart_rate_elevated_nights");
     expect(on("2026-10-27").status.reason).toBe(
-      "+8 /min against the baseline, the second night or more in a row.",
+      "+8 /min against the baseline, the second night in a row.",
     );
     expect(on("2026-10-27").status.evidence).toContain("2026-10-26/night-resting-hr");
+  });
+
+  test("a third raised night in a row is counted as the third, not lumped in", () => {
+    // Raise 28 October's resting heart rate so three raised nights run together.
+    const raised = HISTORY.map((day) =>
+      day.subject_ref === DEMO_PERSON_A && day.day === "2026-10-28"
+        ? {
+            ...day,
+            readings: day.readings.map((reading) =>
+              reading.stream === "resting_heart_rate" ? { ...reading, value: 63 } : reading,
+            ),
+          }
+        : day,
+    );
+    const [third] = nightSummaries(raised, A, ["2026-10-28"]);
+    expect(third?.status.status).toBe("worth_a_look");
+    expect(third?.status.reason).toBe(
+      "+9 /min against the baseline, the third night in a row.",
+    );
+    expect(third?.sentence).toEndWith(" Third raised night in a row.");
+  });
+
+  test("ordinal words: spelt out to tenth, then numbers", () => {
+    expect([2, 3, 10, 11, 12, 13, 21, 22, 23, 101].map(ordinalWord)).toEqual([
+      "second",
+      "third",
+      "tenth",
+      "11th",
+      "12th",
+      "13th",
+      "21st",
+      "22nd",
+      "23rd",
+      "101st",
+    ]);
   });
 
   test("every evidence id names its day, the night's own reading included", () => {
@@ -111,7 +146,7 @@ describe("ten nights of person A", () => {
 
   test("the sentence says what the numbers show, without a cause", () => {
     expect(on("2026-10-27").sentence).toBe(
-      "Resting heart rate 62 /min, 8 /min above the personal baseline of 54 /min. The second raised night or more in a row.",
+      "Resting heart rate 62 /min, 8 /min above the personal baseline of 54 /min. Second raised night in a row.",
     );
     expect(on("2026-10-20").sentence).toBe(
       "Resting heart rate 54 /min, level with the personal baseline of 54 /min.",
