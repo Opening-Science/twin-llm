@@ -94,7 +94,7 @@ export function YourDayDatePicker({
       ref={picker}
       role="group"
       aria-label={COPY.group}
-      className="dark text-foreground relative z-20 w-60 min-w-0"
+      className="text-foreground relative z-20 w-60 min-w-0"
     >
       <div className="border-input bg-card flex items-center rounded-[10px] border p-0.5">
         <Arrow direction={-1} label={COPY.previousDay} onClick={() => step(-1)} />

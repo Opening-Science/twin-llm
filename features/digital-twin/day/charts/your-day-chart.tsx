@@ -147,7 +147,7 @@ export function YourDayChart({
     <article
       aria-labelledby={heading}
       data-replay-chart={presentation}
-      className="dark surface text-foreground data-[selected=true]:border-primary @container relative isolate flex min-h-0 min-w-0 flex-col p-4 @sm:p-5"
+      className="surface text-foreground data-[selected=true]:border-primary @container relative isolate flex min-h-0 min-w-0 flex-col p-4 @sm:p-5"
       data-selected={selected}
     >
       {onClick && (

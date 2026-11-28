@@ -132,7 +132,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
   return (
     <section
       aria-labelledby="your-day-replay"
-      className="dark surface text-foreground @container p-4 @lg:p-5"
+      className="surface text-foreground @container p-4 @lg:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">

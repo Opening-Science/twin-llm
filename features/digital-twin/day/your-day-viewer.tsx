@@ -206,7 +206,7 @@ export const YourDayViewer = memo(function YourDayViewer(effects: ViewerEffects)
       {message ? (
         <p
           role="status"
-          className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-white"
+          className="text-muted-foreground absolute inset-0 grid place-items-center p-4 text-center text-sm"
         >
           {message}
         </p>
