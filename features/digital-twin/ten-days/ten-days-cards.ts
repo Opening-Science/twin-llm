@@ -144,9 +144,9 @@ const bandOf = (score: number): SleepScore["band"] =>
 /**
  * The deck's sleep score (#866): Duration out of 50, Bedtime out of 30,
  * Interruptions out of 20, each against the person's own usual night.
- * Duration: full marks at the usual time asleep or more, in proportion
- * below. Bedtime: full marks within 15 minutes of the usual bedtime, one
- * point less for every 3 minutes beyond. Interruptions: full marks at the
+ * Duration: full marks at the usual time asleep or more, one point less
+ * for every 5 minutes short. Bedtime: full marks within 10 minutes of the
+ * usual bedtime, one point less for every 2 minutes beyond. Interruptions: full marks at the
  * usual number of wakings or fewer, 4 points less for each one more.
  */
 export const sleepScore = (
@@ -184,20 +184,20 @@ export const sleepScore = (
     {
       label: "Duration",
       max: 50,
-      value: Math.round(50 * Math.min(1, stages.asleep / usualAsleep)),
-      rule: `Time asleep against your usual ${Math.round(usualAsleep / 60)} hr ${Math.round(usualAsleep % 60)} min: full marks at that or more.`,
+      value: Math.max(0, 50 - Math.ceil(Math.max(0, usualAsleep - stages.asleep) / 5)),
+      rule: `Time asleep against your usual ${Math.floor(usualAsleep / 60)} hr ${Math.round(usualAsleep % 60)} min: full marks at that or more, one point less for every 5 minutes short.`,
     },
     {
       label: "Bedtime",
       max: 30,
-      value: Math.max(0, 30 - Math.floor(Math.max(0, late - 15) / 3)),
-      rule: "Within 15 minutes of your usual bedtime for full marks, one point less for every 3 minutes beyond.",
+      value: Math.max(0, 30 - Math.floor(Math.max(0, late - 10) / 2)),
+      rule: "Within 10 minutes of your usual bedtime for full marks, one point less for every 2 minutes beyond.",
     },
     {
       label: "Interruptions",
       max: 20,
-      value: Math.max(0, 20 - 4 * Math.max(0, stages.wakings - Math.round(usualWakings))),
-      rule: `Your usual ${Math.round(usualWakings)} wakings or fewer for full marks, 4 points less for each one more.`,
+      value: Math.max(0, 20 - 5 * Math.max(0, stages.wakings - Math.round(usualWakings))),
+      rule: `Your usual ${Math.round(usualWakings)} wakings or fewer for full marks, 5 points less for each one more.`,
     },
   ];
   const score = parts.reduce((sum, part) => sum + part.value, 0);

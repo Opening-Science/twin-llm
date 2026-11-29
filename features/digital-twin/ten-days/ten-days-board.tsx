@@ -39,6 +39,10 @@ import {
 const COPY = YOUR_TEN_DAYS_COPY;
 const PATH = "/digital-twin/your-10-days";
 
+/** "Tue 27 Oct": the weekday date without the year. */
+const shortDay = (day: string): string =>
+  formatDate(day, "weekday").replace(/ \d{4}$/, "");
+
 const longWeekday = (day: string): string =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", {
     weekday: "long",
@@ -58,25 +62,26 @@ const addDays = (day: string, count: number): string => {
 export const nightWords = (day: string, lastOnRecord: string): string => {
   const evening = addDays(day, -1);
   return addDays(lastOnRecord, -7) < day
-    ? `${longWeekday(evening)} night`
-    : `the night of ${formatDate(evening, "weekday").replace(/ \d{4}$/, "")}`;
+    ? COPY.nightByWeekday(longWeekday(evening))
+    : COPY.nightByDate(shortDay(evening));
 };
 
 const dayWords = (day: string, lastOnRecord: string): string =>
-  addDays(lastOnRecord, -7) < day
-    ? longWeekday(day)
-    : formatDate(day, "weekday").replace(/ \d{4}$/, "");
+  addDays(lastOnRecord, -7) < day ? longWeekday(day) : shortDay(day);
 
-const shortDay = (day: string): string =>
-  formatDate(day, "weekday").replace(/ \d{4}$/, "");
+const TAG_WORD = {
+  measured: COPY.measured,
+  derived: COPY.derived,
+  synthetic: COPY.syntheticTag,
+} as const;
 
 const Tag = ({
   kind,
   note,
-}: Readonly<{ kind: "measured" | "derived"; note?: string }>) => (
+}: Readonly<{ kind: keyof typeof TAG_WORD; note?: string }>) => (
   <p className="text-muted-foreground flex items-center gap-2 text-xs">
     <span className="provenance-tag" data-provenance={kind}>
-      {kind === "measured" ? COPY.measured : COPY.derived}
+      {TAG_WORD[kind]}
     </span>
     {note}
   </p>
@@ -99,13 +104,18 @@ const nightlySentence = (
   usual: number | null,
   when: string,
 ): string => {
-  if (value === null) return `No ${name} was recorded on ${when}.`;
-  const lead = `${name[0]!.toUpperCase()}${name.slice(1)} was ${formatNumber(value, 0)} ${unit} on ${when}`;
-  if (usual === null) return `${lead}; a usual needs 7 nights on record.`;
+  if (value === null) return COPY.noNightly(name, when);
+  const lead = COPY.nightly(
+    `${name[0]!.toUpperCase()}${name.slice(1)}`,
+    formatNumber(value, 0),
+    unit,
+    when,
+  );
+  if (usual === null) return `${lead}${COPY.nightlyNoUsual}`;
   const gap = Math.round(value - usual);
   return gap === 0
-    ? `${lead}, the same as your usual.`
-    : `${lead}, ${Math.abs(gap)} ${gap > 0 ? "above" : "below"} your usual.`;
+    ? `${lead}${COPY.nightlySame}`
+    : `${lead}${COPY.nightlyGap(Math.abs(gap), gap > 0)}`;
 };
 
 /** Bars start a little under the lowest value, so a few beats' difference reads. */
@@ -156,14 +166,14 @@ const NightlyCard = ({
         values={values}
         readouts={nights.map((one, index) =>
           values[index] === null
-            ? `${shortDay(one.day)} · no data`
+            ? `${shortDay(one.day)} · ${COPY.readoutNoData}`
             : `${shortDay(one.day)} · ${formatNumber(values[index]!, 0)} ${unit}`,
         )}
         target={usual}
         highlight={selected}
         floor={floorOf([...values, usual])}
         reference={{
-          label: "Usual",
+          label: COPY.usual,
           value: usual === null ? EMPTY_VALUE : formatNumber(usual, 0),
           unit,
         }}
@@ -174,7 +184,7 @@ const NightlyCard = ({
         }}
         axis={[shortDay(nights[0]!.day), shortDay(nights.at(-1)!.day)]}
       />
-      <Tag kind="measured" note="Usual: median of the 28 days before." />
+      <Tag kind="measured" note={COPY.note.nightly} />
     </InsightCard>
   );
 };
@@ -185,10 +195,10 @@ const StagesCard = ({ cards, when }: Readonly<{ cards: DayCards; when: string }>
     return (
       <InsightCard
         category="sleep"
-        label="Sleep: Stages"
+        label={COPY.label.stages}
         state="empty"
-        sentence={`No sleep was recorded on ${when}.`}
-        emptyNote="No data"
+        sentence={COPY.noSleep(when)}
+        emptyNote={COPY.noData}
       >
         <Hypnogram category="sleep" state="empty" />
       </InsightCard>
@@ -197,13 +207,13 @@ const StagesCard = ({ cards, when }: Readonly<{ cards: DayCards; when: string }>
   return (
     <InsightCard
       category="sleep"
-      label="Sleep: Stages"
-      sentence={`You spent ${hoursMinutes(stages.minutes.deep)} in deep sleep on ${when}.`}
+      label={COPY.label.stages}
+      sentence={COPY.deepSleep(hoursMinutes(stages.minutes.deep), when)}
       interactive
     >
       <Hypnogram
         category="sleep"
-        label="Sleep: Stages"
+        label={COPY.label.stages}
         spans={stages.spans.map((span) => ({
           ...span,
           readout: `${span.stage === "rem" ? "REM" : `${span.stage[0]!.toUpperCase()}${span.stage.slice(1)}`} · ${hoursMinutes(Math.round(span.end - span.start))}`,
@@ -211,7 +221,7 @@ const StagesCard = ({ cards, when }: Readonly<{ cards: DayCards; when: string }>
         axis={[stages.bed, stages.wake]}
         duration={(minutes) => hoursMinutes(Math.round(minutes))}
       />
-      <Tag kind="measured" note="Synthetic stages (demo)." />
+      <Tag kind="synthetic" note={COPY.note.stages} />
     </InsightCard>
   );
 };
@@ -222,15 +232,15 @@ const ScoreCard = ({ cards, when }: Readonly<{ cards: DayCards; when: string }>)
     return (
       <InsightCard
         category="sleep"
-        label="Sleep: Score"
+        label={COPY.label.score}
         state="empty"
-        sentence={`No sleep score for ${when}.`}
-        emptyNote={cards.scoreGap ?? "No data"}
+        sentence={COPY.noScore(when)}
+        emptyNote={cards.scoreGap ?? COPY.noData}
       >
         <ScoreRing
           category="sleep"
           state="empty"
-          title="Sleep score"
+          title={COPY.scoreTitle}
           band=""
           parts={[]}
         />
@@ -240,14 +250,14 @@ const ScoreCard = ({ cards, when }: Readonly<{ cards: DayCards; when: string }>)
   return (
     <InsightCard
       category="sleep"
-      label="Sleep: Score"
-      sentence={`Your sleep score was ${score.score} on ${when}, from duration, bedtime and interruptions.`}
+      label={COPY.label.score}
+      sentence={COPY.score(score.score, when)}
       interactive
     >
       <ScoreRing
         category="sleep"
-        label="Sleep: Score"
-        title="Sleep score"
+        label={COPY.label.score}
+        title={COPY.scoreTitle}
         band={score.band}
         parts={score.parts.map((part) => ({
           ...part,
@@ -276,10 +286,10 @@ const HeartCard = ({ cards, when }: Readonly<{ cards: DayCards; when: string }>)
     return (
       <InsightCard
         category="heart"
-        label="Heart rate"
+        label={COPY.label.heart}
         state="empty"
-        sentence={`No heart rate was recorded on ${when}.`}
-        emptyNote="No data"
+        sentence={COPY.noHeart(when)}
+        emptyNote={COPY.noData}
       >
         <RangeBars category="heart" state="empty" buckets={[]} />
       </InsightCard>
@@ -290,13 +300,13 @@ const HeartCard = ({ cards, when }: Readonly<{ cards: DayCards; when: string }>)
   return (
     <InsightCard
       category="heart"
-      label="Heart rate"
-      sentence={`Your heart rate ranged from ${low} to ${high} beats per minute on ${when}.`}
+      label={COPY.label.heart}
+      sentence={COPY.heartRange(low, high, when)}
       interactive
     >
       <RangeBars
         category="heart"
-        label="Heart rate"
+        label={COPY.label.heart}
         unit="bpm"
         buckets={hours.map((hour, index) =>
           hour === null
@@ -308,7 +318,7 @@ const HeartCard = ({ cards, when }: Readonly<{ cards: DayCards; when: string }>)
         )}
         axis={["00:00", "24:00"]}
       />
-      <Tag kind="derived" note="Lowest to highest, hour by hour." />
+      <Tag kind="derived" note={COPY.note.heart} />
     </InsightCard>
   );
 };
@@ -319,10 +329,10 @@ const StepsCard = ({ cards, when }: Readonly<{ cards: DayCards; when: string }>)
     return (
       <InsightCard
         category="steps"
-        label="Steps"
+        label={COPY.label.steps}
         state="empty"
-        sentence={`No steps were recorded on ${when}.`}
-        emptyNote="No data"
+        sentence={COPY.noSteps(when)}
+        emptyNote={COPY.noData}
       >
         <CumulativeDay category="steps" state="empty" today={[]} average={[]} now={0} />
       </InsightCard>
@@ -331,15 +341,18 @@ const StepsCard = ({ cards, when }: Readonly<{ cards: DayCards; when: string }>)
   const total = formatNumber(steps.total, 0);
   const sentence =
     steps.usualByNow === null
-      ? `${total} steps on ${when}; a usual needs 7 days on record.`
-      : steps.total >= steps.usualByNow
-        ? `${total} steps on ${when}, more than usual by ${steps.now === 1 ? "the end of the day" : "then"}.`
-        : `${total} steps on ${when}, fewer than usual by ${steps.now === 1 ? "the end of the day" : "then"}.`;
+      ? COPY.stepsNoUsual(total, when)
+      : COPY.steps(total, when, steps.total >= steps.usualByNow, steps.now === 1);
   return (
-    <InsightCard category="steps" label="Steps" sentence={sentence} interactive>
+    <InsightCard
+      category="steps"
+      label={COPY.label.steps}
+      sentence={sentence}
+      interactive
+    >
       <CumulativeDay
         category="steps"
-        label="Steps"
+        label={COPY.label.steps}
         today={steps.today.map((sample) => ({
           ...sample,
           readout: `${String(Math.round(sample.at * 24)).padStart(2, "0")}:00 · ${formatNumber(sample.value, 0)} steps`,
@@ -348,7 +361,7 @@ const StepsCard = ({ cards, when }: Readonly<{ cards: DayCards; when: string }>)
         now={steps.now}
         axis={["00:00", "12:00", "24:00"]}
       />
-      <Tag kind="derived" note="Grey is your usual by the same hour." />
+      <Tag kind="derived" note={COPY.note.steps} />
     </InsightCard>
   );
 };
@@ -363,29 +376,29 @@ const WeekCard = ({ cards }: Readonly<{ cards: readonly DayCards[] }>) => {
   return (
     <InsightCard
       category="steps"
-      label="Steps: Weekly"
+      label={COPY.label.weekly}
       sentence={
         average === null
-          ? "No steps were recorded in these 7 days."
-          : `You averaged ${formatNumber(average, 0)} steps a day on the ${present.length} days with steps.`
+          ? COPY.noWeekly
+          : COPY.weekly(formatNumber(average, 0), present.length)
       }
       interactive
     >
       <WeeklyBars
         category="steps"
-        label="Steps: Weekly"
+        label={COPY.label.weekly}
         values={totals}
         readouts={cards.map((one, index) =>
           totals[index] === null
-            ? `${shortDay(one.day)} · no data`
+            ? `${shortDay(one.day)} · ${COPY.readoutNoData}`
             : `${shortDay(one.day)} · ${formatNumber(totals[index]!, 0)} steps`,
         )}
         average={average}
-        caption="Average steps"
+        caption={COPY.averageSteps}
         hero={average === null ? EMPTY_VALUE : formatNumber(average, 0)}
         letters={cards.map((one) => longWeekday(one.day)[0]!)}
       />
-      <Tag kind="derived" note="Each day against the week's average." />
+      <Tag kind="derived" note={COPY.note.weekly} />
     </InsightCard>
   );
 };
@@ -404,19 +417,19 @@ const Legend = () => (
   <ul className="text-muted-foreground mt-3 grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-xs">
     <li className="flex items-center gap-1.5">
       <Swatch className={`${categoryTextClass("heart")} bg-current`} />
-      Measured
+      {COPY.legend.measured}
     </li>
     <li className="flex items-center gap-1.5">
       <Swatch className="bg-chart-track" />
-      No data
+      {COPY.legend.noData}
     </li>
     <li className="flex items-center gap-1.5">
       <Swatch className="border-foreground border-2" />
-      Selected
+      {COPY.legend.selected}
     </li>
     <li className="flex items-center gap-1.5">
       <Swatch className="border-chart-track border-2" />
-      Not shown
+      {COPY.legend.notShown}
     </li>
   </ul>
 );
@@ -458,31 +471,74 @@ const CalendarCard = ({
   return (
     <InsightCard
       category="heart"
-      label="Nights"
+      label={COPY.label.nights}
       sentence={
         start === null
-          ? `${measured} of ${days.length} nights measured.`
-          : `From ${shortDay(start)}: now pick the last night.`
+          ? COPY.measuredNights(measured, days.length)
+          : COPY.pickLast(shortDay(start))
       }
       interactive
     >
       <StreakGrid
         category="heart"
-        label="Nights"
+        label={COPY.label.nights}
         days={calendar.map((day) => ({
           date: day.date,
           done: day.measured,
           muted: !days.includes(day.date),
-          readout: `${shortDay(day.date)} · ${day.measured ? "measured" : "no data"}`,
+          readout: `${shortDay(day.date)} · ${day.measured ? COPY.readoutMeasured : COPY.readoutNoData}`,
         }))}
         today={calendar.at(-1)?.date ?? selectedDay}
         selected={start ?? selectedDay}
         onSelect={pick}
       />
       <Legend />
+      <p className="sr-only">{COPY.calendarHint}</p>
     </InsightCard>
   );
 };
+
+/** Every night's numbers as a table, for a screen reader; the cards show one night. */
+const NightsTable = ({
+  nights,
+  cards,
+  title,
+}: Readonly<{
+  nights: readonly NightSummary[];
+  cards: readonly DayCards[];
+  title: string;
+}>) => (
+  <table className="sr-only">
+    <caption>{COPY.table.caption(title)}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{COPY.table.date}</th>
+        <th scope="col">{COPY.table.resting}</th>
+        <th scope="col">{COPY.table.hrv}</th>
+        <th scope="col">{COPY.table.score}</th>
+        <th scope="col">{COPY.table.steps}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {nights.map((night, index) => {
+        const resting = valueOf(night, "resting_heart_rate");
+        const hrv = valueOf(night, "hrv");
+        const card = cards[index];
+        return (
+          <tr key={night.day}>
+            <th scope="row">{formatDate(night.day, "weekday")}</th>
+            <td>{resting === null ? EMPTY_VALUE : `${formatNumber(resting, 0)} bpm`}</td>
+            <td>{hrv === null ? EMPTY_VALUE : `${formatNumber(hrv, 0)} ms`}</td>
+            <td>{card?.score ? String(card.score.score) : EMPTY_VALUE}</td>
+            <td>
+              {card?.stepsTotal == null ? EMPTY_VALUE : formatNumber(card.stepsTotal, 0)}
+            </td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+);
 
 const RangePill = ({ choice }: Readonly<{ choice: RangeChoice }>) => (
   <nav aria-label={COPY.rangeNav} className="segmented self-start">
@@ -562,7 +618,7 @@ export const TenDaysBoard = ({
           nights={nights}
           selected={selected}
           keyName="resting_heart_rate"
-          label="Resting heart rate"
+          label={COPY.label.resting}
           name="resting heart rate"
           unit="bpm"
           lastOnRecord={lastOnRecord}
@@ -571,15 +627,25 @@ export const TenDaysBoard = ({
           nights={nights}
           selected={selected}
           keyName="hrv"
-          label="HRV"
+          label={COPY.label.hrv}
           name="HRV"
           unit="ms"
           lastOnRecord={lastOnRecord}
         />
         <HeartCard cards={card} when={today} />
-        <StepsCard cards={card} when={today} />
-        {choice === "7" ? <WeekCard cards={cards} /> : null}
+        {/* Without the weekly card, Steps takes two places so the row closes. */}
+        {choice === "7" ? (
+          <>
+            <StepsCard cards={card} when={today} />
+            <WeekCard cards={cards} />
+          </>
+        ) : (
+          <div className="ten-days-wide">
+            <StepsCard cards={card} when={today} />
+          </div>
+        )}
       </div>
+      <NightsTable nights={nights} cards={cards} title={nightsTitle(days.length)} />
       {night.notice === null ? null : (
         <p className="text-muted-foreground text-xs">{night.notice}</p>
       )}

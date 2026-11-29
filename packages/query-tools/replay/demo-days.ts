@@ -464,6 +464,8 @@ const night = (one: DayPlan, id: string, wakeDay: string): ReplayEvent => {
     one.subject,
     wakeDay,
     Math.round((to.getTime() - from.getTime()) / minute),
+    // A pinned night keeps its times but not an unbroken sleep: three short wakings.
+    PINNED_NIGHTS.includes(wakeDay) ? [0, 2, 3] : [],
   ).map((span) => ({
     stage: span.stage,
     from: iso(new Date(from.getTime() + span.from * minute)),

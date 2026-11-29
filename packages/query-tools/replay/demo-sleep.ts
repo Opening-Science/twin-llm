@@ -43,27 +43,29 @@ const fives = (next: () => number, low: number, high: number): number =>
 
 /**
  * How far the night ending on `wakeDay` moves from 22:45 to bed and 06:30
- * awake, in minutes: bedtime from 30 minutes early to 45 late, waking from
- * 20 minutes early to 25 late.
+ * awake, in minutes: bedtime from 45 minutes early to 75 late, waking from
+ * 40 minutes early to 30 late, so nights differ as real ones do.
  */
 export const nightShift = (
   subject: string,
   wakeDay: string,
 ): Readonly<{ bed: number; wake: number }> => {
   const next = random(subject, wakeDay);
-  return { bed: fives(next, -30, 45), wake: fives(next, -20, 25) };
+  return { bed: fives(next, -45, 75), wake: fives(next, -40, 30) };
 };
 
 /**
  * The stages of a night `length` minutes long, as minutes from falling
  * asleep. Each cycle runs Core, Deep, Core, REM; Deep shrinks and REM grows
  * through the night; a short waking may follow a cycle. The last cycle ends
- * on waking.
+ * on waking. `wakeAfter` names cycles that always end in a waking, for a
+ * night whose times are fixed but whose sleep should still be broken.
  */
 export const nightStages = (
   subject: string,
   wakeDay: string,
   length: number,
+  wakeAfter: readonly number[] = [],
 ): readonly StageSpan[] => {
   const next = random(`${subject}|stages`, wakeDay);
   const spans: StageSpan[] = [];
@@ -84,7 +86,10 @@ export const nightStages = (
     push("core", core * 0.4);
     push("rem", rem);
     // Wakings come between cycles, more often later in the night.
-    if (at < length - 20 && next() < 0.2 + cycle * 0.08) push("awake", 3 + next() * 9);
+    const chance = next();
+    if (at < length - 20 && (wakeAfter.includes(cycle) || chance < 0.25 + cycle * 0.1)) {
+      push("awake", 3 + next() * 9);
+    }
     cycle += 1;
   }
   return spans;

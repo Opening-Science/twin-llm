@@ -614,9 +614,11 @@
     @apply border-dashed;
   }
 
-  /* Your 10-Days (#866): the row of nights and the chart scroll sideways on
-     a phone rather than widening the page; the night's card sits under the
-     chart, its values in up to four columns. */
+  /* Made up for the demo, neither measured nor worked out: a dotted edge. */
+  .provenance-tag[data-provenance="synthetic"] {
+    @apply border-dotted;
+  }
+
   /* The Digital Twin title and tabs. A side link (Back to Your 10-Days) follows
      the tabs; where the tabs wrap below the title, it sits beside the title
      instead, so the header keeps the height the loading skeleton reserves. */
@@ -634,8 +636,8 @@
     @apply @max-[40rem]/twin-header:-ms-2;
   }
 
-  /* Custom range: two dates and Show, side by side where there is room. */
-  /* Your 10-Days on the kit: three across, the stages card leading two wide. */
+  /* Your 10-Days on the kit (#866): three across, the two sleep cards
+     leading, a card two wide where the row would otherwise leave a gap. */
   .ten-days-board {
     @apply grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3;
   }
@@ -644,53 +646,8 @@
     @apply md:col-span-2;
   }
 
-  .ten-days-custom {
-    @apply grid max-w-xl gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start;
-  }
-
-  .ten-days-row {
-    @apply relative grid max-w-full min-w-0 auto-cols-[minmax(4.75rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-1;
-  }
-
-  /* A chart strip's name over the scrolling drawing, fixed at its left edge. */
-  .ten-days-strip-label {
-    @apply bg-card/85 pointer-events-none absolute left-0 z-10 rounded-sm pr-1.5 text-sm font-medium;
-  }
-
-  .ten-days-day {
-    @apply border-input bg-card hover:bg-muted flex min-h-14 flex-col items-start gap-1 rounded-lg border px-3 py-2 text-left whitespace-nowrap;
-  }
-
-  /* Above ten nights the row turns into small squares: weekday and day of the
-     month, the same height as the full buttons so the page does not shift. */
-  .ten-days-row[data-compact] {
-    @apply auto-cols-[minmax(1.75rem,1fr)] gap-1;
-  }
-
-  .ten-days-day[data-compact] {
-    @apply relative items-center px-0;
-  }
-
-  /* The dot on a night to look at (Notable or Worth a look); its words are in the label. */
-  .ten-days-flag {
-    @apply bg-foreground absolute bottom-1 left-1/2 size-1.5 -translate-x-1/2 rounded-full;
-  }
-
-  .ten-days-day[aria-checked="true"] {
-    @apply border-primary bg-[color-mix(in_oklab,var(--primary)_10%,transparent)];
-  }
-
-  .ten-days-grid {
-    @apply grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4;
-  }
-
-  /* A value and its tags on one line; a long value wraps, the tags stay beside it. */
-  .ten-days-value {
-    @apply flex items-start gap-2 [&>.provenance-tag]:shrink-0;
-  }
-
-  .ten-days-lines {
-    @apply grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4;
+  .ten-days-wide {
+    @apply xl:col-span-2;
   }
 
   /* A toggle chip (anatomy depth stops, organ-system filters). Pressed state is
