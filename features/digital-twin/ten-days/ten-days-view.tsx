@@ -17,6 +17,8 @@ import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
 import { TenDaysChart } from "./ten-days-chart";
 import { TenDaysDayStrip } from "./ten-days-day-strip";
 import { openDayHref } from "./ten-days-links";
+import { type NightSpan, nightsTitle, type RangeChoice } from "./ten-days-range";
+import { TenDaysRangeControl } from "./ten-days-range-control";
 import {
   type DetailLine,
   nightDetail,
@@ -158,7 +160,8 @@ const HowWorkedOut = ({
 const NightCard = ({
   night,
   strip,
-}: Readonly<{ night: NightSummary; strip: DayStrip }>) => {
+  canOpen,
+}: Readonly<{ night: NightSummary; strip: DayStrip; canOpen: boolean }>) => {
   const detail = nightDetail(night);
   return (
     <section className="surface flex flex-col gap-4 px-5 py-5">
@@ -169,9 +172,11 @@ const NightCard = ({
         <h3 className="text-base font-medium">{detail.title}</h3>
         <StatusBadge tone={detail.status.tone}>{detail.status.words}</StatusBadge>
       </div>
-      <Link href={openDayHref(night.day)} className="quiet-link -mt-2 self-start">
-        {COPY.openDay} <span aria-hidden="true">→</span>
-      </Link>
+      {canOpen ? (
+        <Link href={openDayHref(night.day)} className="quiet-link -mt-2 self-start">
+          {COPY.openDay} <span aria-hidden="true">→</span>
+        </Link>
+      ) : null}
       <div className="flex flex-col gap-1">
         <p className="text-sm">{detail.sentence}</p>
         {detail.status.note === null ? null : (
@@ -205,9 +210,12 @@ const NightCard = ({
   );
 };
 
-const ChartTable = ({ columns }: Readonly<{ columns: readonly TenDayColumn[] }>) => (
+const ChartTable = ({
+  columns,
+  title,
+}: Readonly<{ columns: readonly TenDayColumn[]; title: string }>) => (
   <table className="sr-only">
-    <caption>{COPY.tableCaption}</caption>
+    <caption>{COPY.tableCaption(title)}</caption>
     <thead>
       <tr>
         <th scope="col">{COPY.date}</th>
@@ -233,16 +241,28 @@ const ChartTable = ({ columns }: Readonly<{ columns: readonly TenDayColumn[] }>)
   </table>
 );
 
+/** Nights with a resting heart rate or HRV on record. */
+const measuredCount = (columns: readonly TenDayColumn[]): number =>
+  columns.filter((column) => column.resting !== null || column.hrv !== null).length;
+
 export const TenDaysView = ({
   nights,
   strips,
   initialDay,
+  choice,
+  span,
+  openable,
 }: Readonly<{
   nights: readonly NightSummary[];
   strips: readonly DayStrip[];
   initialDay?: string;
+  choice: RangeChoice;
+  span: NightSpan;
+  /** The nights Your Day can open; the others have nightly values only. */
+  openable: readonly string[];
 }>) => {
   const columns = tenDayColumns(nights);
+  const title = nightsTitle(columns.length);
   const start = Math.max(
     0,
     columns.findIndex((column) => column.day === initialDay),
@@ -264,7 +284,7 @@ export const TenDaysView = ({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 id="ten-days-title" className="font-display text-2xl tracking-tight">
-            {COPY.title}
+            {title}
           </h2>
           <p className="text-muted-foreground text-sm">
             {COPY.range(formatDate(first.day, "short"), formatDate(last.day, "long"))}
@@ -274,17 +294,25 @@ export const TenDaysView = ({
           <StatusBadge tone="neutral">{COPY.synthetic}</StatusBadge>
         )}
       </div>
+      <TenDaysRangeControl
+        choice={choice}
+        span={span}
+        days={columns.map((column) => column.day)}
+      />
       <DayRow columns={columns} selected={selected} onSelect={setSelected} />
       <div className="ten-days-grid">
         <section className="surface flex flex-col gap-3 px-5 py-5">
           <div>
             <h3 className="text-base font-medium">{COPY.chartTitle}</h3>
+            <p className="text-sm">
+              {COPY.measuredNights(measuredCount(columns), columns.length)}
+            </p>
             <p className="text-muted-foreground text-xs">{COPY.chartNote}</p>
           </div>
           <TenDaysChart columns={columns} selected={selected} />
-          <ChartTable columns={columns} />
+          <ChartTable columns={columns} title={title} />
         </section>
-        <NightCard night={night} strip={strip} />
+        <NightCard night={night} strip={strip} canOpen={openable.includes(night.day)} />
       </div>
       {night.notice === null ? null : (
         <p className="text-muted-foreground text-xs">{night.notice}</p>

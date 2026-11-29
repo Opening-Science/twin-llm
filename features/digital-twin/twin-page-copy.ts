@@ -1,3 +1,8 @@
+import {
+  BASELINE_MIN_NIGHTS,
+  BASELINE_WINDOW_DAYS,
+} from "@/packages/query-tools/replay/baseline";
+
 /**
  * Copy for the Digital Twin page frame: section titles, one note per section
  * and the Sources lines. In one place so `lint:claims` checks it. Each line
@@ -228,14 +233,20 @@ export const YOUR_DAY_COPY = {
 
 /** Your 10-Days: ten nights side by side, one selected (#866). */
 export const YOUR_TEN_DAYS_COPY = {
-  title: "Ten nights",
+  rangeNav: "Nights shown",
+  rangeChoices: { "7": "Week", "10": "10 days", "30": "Month", custom: "Custom" },
+  from: "From",
+  to: "To",
+  apply: "Show",
+  customNote: (most: number) => `Up to ${most} nights.`,
+  measuredNights: (measured: number, total: number) =>
+    `${measured} of ${total} nights measured`,
   range: (first: string, last: string) => `${first} to ${last}`,
   synthetic: "Synthetic data",
   days: "Night",
   daysHint: "Use the arrow keys to move between nights.",
   chartTitle: "Resting heart rate and HRV",
-  chartNote:
-    "One point per night. The shaded band is the usual range from the 28 nights before.",
+  chartNote: `One point per night. The shaded band is the usual range from the ${BASELINE_WINDOW_DAYS} days before; it starts once ${BASELINE_MIN_NIGHTS} nights are on record.`,
   resting: "Resting heart rate",
   hrv: "HRV",
   delta: "Difference from usual",
@@ -254,7 +265,7 @@ export const YOUR_TEN_DAYS_COPY = {
   derived: "Derived",
   sources: "Sources",
   noSources: "No device recorded this day.",
-  tableCaption: "Resting heart rate and HRV for each of the ten nights",
+  tableCaption: (title: string) => `Resting heart rate and HRV: ${title.toLowerCase()}`,
   date: "Date",
   zones: "Heart-rate zones",
   zoneNames: {
