@@ -28,17 +28,28 @@ export const StreakGrid = ({
   weekStart = 1,
   label,
   defaultFocus,
+  selected,
+  onSelect,
 }: StreakGridProps) => {
   const cells = streakGrid(days, today, weekStart);
   const rows = Math.max(4, ...cells.map((c) => c.row + 1));
   const tone = categoryTextClass(category);
-  const live = state === "default" && cells.some((c) => c.readout);
+  const outlined = selected ?? today;
+  const live =
+    state === "default" && (cells.some((c) => c.readout) || onSelect !== undefined);
   const focus = useChartFocus({
     count: cells.length,
     defaultFocus,
     tap: true,
     // Left and Right step a day; Up and Down a week, on the same weekday.
     step: (key, current) => weekStep(key, current, cells),
+    onPick:
+      onSelect === undefined
+        ? undefined
+        : (index) => {
+            const cell = cells[index];
+            if (cell) onSelect(cell.date);
+          },
   });
   const focused = live ? focus.index : null;
   const grid = (
@@ -66,7 +77,8 @@ export const StreakGrid = ({
             if (!cell) return <span key={i} className="aspect-square" />;
             // A done day that steps back keeps its colour as an outline, and
             // its number takes the muted colour, so nothing falls below AA.
-            const back = mutedUnlessFocused(focused, at);
+            // A muted day sits outside the stretch looked at: no fill, the outline or track edge only.
+            const back = mutedUnlessFocused(focused, at) || cell.muted;
             const filled = cell.done && !back;
             return (
               <span
@@ -78,8 +90,11 @@ export const StreakGrid = ({
                     ? cn(tone, "bg-current")
                     : cell.done
                       ? cn(tone, "border-2 border-current")
-                      : "bg-chart-track text-muted-foreground",
-                  cell.today && "outline-foreground outline-2 outline-offset-1",
+                      : cell.muted
+                        ? "border-chart-track text-muted-foreground border-2"
+                        : "bg-chart-track text-muted-foreground",
+                  cell.date === outlined &&
+                    "outline-foreground outline-2 outline-offset-1",
                   focused === at && "ring-ring ring-offset-card ring-2 ring-offset-2",
                 )}
               >

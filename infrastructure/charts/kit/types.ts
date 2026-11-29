@@ -140,7 +140,15 @@ export type WeeklyBarsProps = Base &
 /** C07: done days filled, other days on the track, today outlined. */
 export type StreakGridProps = Base &
   Interactive &
-  Readonly<{ days: readonly StreakDay[]; today: string; weekStart?: 0 | 1 }>;
+  Readonly<{
+    days: readonly StreakDay[];
+    today: string;
+    weekStart?: 0 | 1;
+    /** The outlined day, when it is not today: a calendar that picks a day. */
+    selected?: string;
+    /** Makes the grid a picker: a click, a tap, Enter or Space on a day chooses it. */
+    onSelect?: (date: string) => void;
+  }>;
 
 /** C08: one bar from minimum to maximum per bucket, MIN and MAX written. */
 export type RangeBarsProps = Base &
@@ -204,6 +212,8 @@ export type ConsistencyProps = Base &
     target: number | null;
     reference: HeroValue;
     last: HeroValue;
+    /** The bar in the category colour; the last one with a value when left out. */
+    highlight?: number;
     axis?: readonly [string, string];
     /**
      * Where the bars start instead of zero, e.g. 22:00 as 1,320 minutes, so a
