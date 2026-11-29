@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { YourDayLayout } from "@/features/digital-twin/day/your-day-layout";
 import { readPersonalReplay } from "@/features/digital-twin/day/data/your-day-personal";
+import { yourDayKit } from "@/features/digital-twin/day/data/your-day-kit";
 import { yourDayReplayFixtures } from "@/features/digital-twin/day/data/your-day-replay-demo";
 import { YourDayViewerZone } from "@/features/digital-twin/day/your-day-viewer-zone";
 import {
@@ -28,6 +29,7 @@ import {
   DEMO_REFERENCE_DAY,
   DEMO_TEN_DAYS,
   DEMO_TIME_ZONE,
+  demoReplayDays,
 } from "@/packages/query-tools/replay/demo-days";
 import { isCalendarDay, localClock } from "@/packages/query-tools/replay/local-time";
 
@@ -107,6 +109,11 @@ function SyntheticReplay({ date }: Query) {
       initialDate={pickDay(date, DEMO_TEN_DAYS, DEMO_REFERENCE_DAY)}
       demoDays={yourDayReplayFixtures()}
       demoIdentity={{ subject_ref: DEMO_PERSON_A, time_zone: DEMO_TIME_ZONE }}
+      kit={yourDayKit(
+        demoReplayDays(DEMO_PERSON_A),
+        { subject_ref: DEMO_PERSON_A, time_zone: DEMO_TIME_ZONE },
+        DEMO_TEN_DAYS,
+      )}
     />
   );
 }

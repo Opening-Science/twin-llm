@@ -18,24 +18,40 @@ import { YourDayReplay, YourDayReplayClock } from "./replay/your-day-replay";
 import { YourDayVitalsPanel } from "./replay/your-day-vitals-panel";
 import { vitalSeriesForChart } from "./replay/your-day-vitals";
 import { type YourDayDemo } from "./data/your-day-replay-demo";
+import { type YourDayKit } from "./data/your-day-kit";
+import { YourDayCalendar } from "./kit/your-day-calendar";
+import { ClockHeartCard, ClockStepsCard, Removable } from "./kit/your-day-kit-cards";
+import { PairCard, ScoreCard, StagesCard } from "../shared/kit-day-cards";
+import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
 import { yourDayChartFocus, type YourDayCameraRequest } from "./your-day-camera";
 
 const atlas = ATLASES[DEFAULT_ATLAS_ID];
+const TEN = YOUR_TEN_DAYS_COPY;
+/** Picker charts drawn as kit cards (#984); the others keep Berk's chart. */
+const KIT_CHARTS: ReadonlySet<YourDayChartId> = new Set([
+  "heart_rate",
+  "steps",
+  "resting_heart_rate",
+  "hrv_rmssd",
+]);
 
 function AnimatedChartCard({
   children,
   reducedMotion,
   ref,
+  fit = false,
 }: Readonly<{
   children: ReactNode;
   reducedMotion: boolean;
   ref?: Ref<HTMLDivElement>;
+  /** A kit card sizes its row to its content instead of filling a fixed one. */
+  fit?: boolean;
 }>) {
   const isPresent = useIsPresent();
   return (
     <motion.div
       ref={ref}
-      className="grid min-h-0 min-w-0 @2xl/replay:contain-size"
+      className={`grid min-h-0 min-w-0 ${fit ? "" : "@2xl/replay:contain-size"}`}
       inert={!isPresent}
       layout={reducedMotion ? false : "position"}
       initial={reducedMotion ? false : { opacity: 0, y: 8 }}
@@ -55,6 +71,7 @@ export function YourDayLayout({
   demoIdentity,
   initialChartIds,
   personal = false,
+  kit,
 }: Readonly<{
   children?: ReactNode;
   initialDate: string;
@@ -62,6 +79,8 @@ export function YourDayLayout({
   demoIdentity: Pick<YourDayDemo["selection"], "subject_ref" | "time_zone">;
   initialChartIds?: readonly YourDayChartId[];
   personal?: boolean;
+  /** The demo's kit-card numbers by day (#984); a personal day has none yet. */
+  kit?: Readonly<Record<string, YourDayKit>>;
 }>) {
   const [date, setDate] = useState(initialDate);
   const [cameraRequest, setCameraRequest] = useState<YourDayCameraRequest>();
@@ -80,6 +99,7 @@ export function YourDayLayout({
       .filter((id) => chartById.has(id))
       .slice(0, MAX_YOUR_DAY_CHARTS),
   );
+  const today = kit?.[date];
   const reducedMotion = useReducedMotion();
   const chartsTitle = useRef<HTMLHeadingElement>(null);
   const data = demoDays.find(({ selection }) => selection.day === date) ?? null;
@@ -102,16 +122,18 @@ export function YourDayLayout({
         <header className="flex flex-wrap items-center justify-between gap-3">
           <YourDayReplayClock data={data} />
           <div className="ml-auto flex max-w-full min-w-0 items-center gap-2">
-            <YourDayDatePicker
-              selected={date}
-              onSelect={(next) => {
-                if (!personal) return setDate(next);
-                const url = new URL(window.location.href);
-                // Only the date goes in the URL; the zone stays in its cookie.
-                url.search = new URLSearchParams({ date: next }).toString();
-                window.location.assign(url);
-              }}
-            />
+            {kit ? null : (
+              <YourDayDatePicker
+                selected={date}
+                onSelect={(next) => {
+                  if (!personal) return setDate(next);
+                  const url = new URL(window.location.href);
+                  // Only the date goes in the URL; the zone stays in its cookie.
+                  url.search = new URLSearchParams({ date: next }).toString();
+                  window.location.assign(url);
+                }}
+              />
+            )}
             <YourDayChartPicker
               catalog={catalog}
               active={chartIds}
@@ -129,6 +151,27 @@ export function YourDayLayout({
             </p>
           )}
         </header>
+        {kit ? (
+          <div className="your-day-lead">
+            <div className="your-day-lead-wide">
+              <StagesCard stages={today?.stages ?? null} when={TEN.lastNightWords} />
+            </div>
+            <ScoreCard
+              score={today?.score ?? null}
+              gap={today?.scoreGap ?? null}
+              when={TEN.lastNightWords}
+            />
+            <YourDayCalendar
+              days={demoDays.map(({ selection: one }) => ({
+                date: one.day,
+                measured:
+                  kit[one.day]?.resting.value != null || kit[one.day]?.hrv.value != null,
+              }))}
+              selected={date}
+              onSelect={setDate}
+            />
+          </div>
+        ) : null}
         <div className="grid gap-4 @2xl/replay:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
           <section aria-label={YOUR_DAY_COPY.viewerRegion} className="surface min-w-0">
             {children}
@@ -169,6 +212,50 @@ export function YourDayLayout({
                   const chart = chartById.get(id);
                   if (!chart) return [];
                   const region = yourDayChartFocus(chart);
+                  const remove = () => {
+                    setChartIds((ids) => ids.filter((chartId) => chartId !== id));
+                    setCameraRequest((request) =>
+                      request?.chartId === id ? undefined : request,
+                    );
+                    chartsTitle.current?.focus({ preventScroll: true });
+                  };
+                  if (kit && KIT_CHARTS.has(id)) {
+                    return (
+                      <AnimatedChartCard key={id} reducedMotion={reducedMotion} fit>
+                        <Removable label={chart.label} onRemove={remove}>
+                          {id === "heart_rate" ? (
+                            <ClockHeartCard
+                              hours={today?.hours ?? null}
+                              when={TEN.todayWords}
+                            />
+                          ) : id === "steps" ? (
+                            <ClockStepsCard
+                              steps={today?.steps ?? null}
+                              when={TEN.todayWords}
+                            />
+                          ) : id === "resting_heart_rate" ? (
+                            <PairCard
+                              label={TEN.label.resting}
+                              name="resting heart rate"
+                              unit="bpm"
+                              value={today?.resting.value ?? null}
+                              usual={today?.resting.usual ?? null}
+                              when={TEN.lastNightWords}
+                            />
+                          ) : (
+                            <PairCard
+                              label={TEN.label.hrv}
+                              name="HRV"
+                              unit="ms"
+                              value={today?.hrv.value ?? null}
+                              usual={today?.hrv.usual ?? null}
+                              when={TEN.lastNightWords}
+                            />
+                          )}
+                        </Removable>
+                      </AnimatedChartCard>
+                    );
+                  }
                   return (
                     <AnimatedChartCard key={id} reducedMotion={reducedMotion}>
                       <YourDayChart
@@ -186,13 +273,7 @@ export function YourDayLayout({
                                 )
                             : undefined
                         }
-                        onRemove={() => {
-                          setChartIds((ids) => ids.filter((chartId) => chartId !== id));
-                          setCameraRequest((request) =>
-                            request?.chartId === id ? undefined : request,
-                          );
-                          chartsTitle.current?.focus({ preventScroll: true });
-                        }}
+                        onRemove={remove}
                       />
                     </AnimatedChartCard>
                   );

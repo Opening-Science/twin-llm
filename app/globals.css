@@ -299,6 +299,16 @@
    One spacing scale for the page frame: the gutter at the sides (1rem on a
    phone, 1.5rem from 640px), the block above and below the page (2.5rem) and
    the section gap between a page's parts (2rem). */
+/* The stage the 3D body stands on (#984): one dark stage in both themes, as
+   in the design deck. The tissue colours are fixed (ivory bone, red vessels),
+   so a light stage would swallow the bone; these tokens are deliberately not
+   redefined under .dark. */
+:root {
+  --stage-top: oklch(0.34 0.012 255);
+  --stage-bottom: oklch(0.22 0 0);
+  --stage-foreground: oklch(0.86 0 0);
+}
+
 :root {
   --page-form: 34rem;
   --page-reading: 53rem;
@@ -648,6 +658,16 @@
 
   .ten-days-wide {
     @apply xl:col-span-2;
+  }
+
+  /* Your Day's lead row (#984): last night's stages two wide, its score and
+     the calendar beside it. */
+  .your-day-lead {
+    @apply grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4;
+  }
+
+  .your-day-lead-wide {
+    @apply md:col-span-2;
   }
 
   /* A toggle chip (anatomy depth stops, organ-system filters). Pressed state is
@@ -1373,6 +1393,14 @@
 
   .doc-prose img {
     @apply bg-card border-border max-w-full rounded-xl border;
+  }
+
+  /* The body's stage: the same dark gradient in light and dark, with its own
+     text colour, so a message on the stage reads in either theme. */
+  .body-stage {
+    background: linear-gradient(180deg, var(--stage-top), var(--stage-bottom) 70%);
+    color: var(--stage-foreground);
+    border: 1px solid var(--border);
   }
 
   /* Wearables hero: soft warm atmosphere without leaving the app’s hue family.

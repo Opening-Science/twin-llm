@@ -76,6 +76,10 @@ export const EMPTY_TEXT = {
 /** Your Day: the replay clock and seek bar, date picker, viewer and charts. */
 export const YOUR_DAY_COPY = {
   clock: "Replay Clock",
+  calendar: "Days",
+  calendarSentence: (day: string) => `Replaying ${day}.`,
+  calendarHint:
+    "Arrow keys move between days, Up and Down a week; Enter replays the day.",
   replayTitle: "Daily replay",
   replay: {
     noDemoDay: "No demo replay data for this date.",
@@ -257,30 +261,39 @@ export const YOUR_TEN_DAYS_COPY = {
     weekly: "Steps: Weekly",
   },
   /** The night that ended on a day: within the last week by its weekday, else by its date. */
-  nightByWeekday: (weekday: string) => `${weekday} night`,
-  nightByDate: (date: string) => `the night of ${date}`,
-  deepSleep: (time: string, when: string) =>
-    `You spent ${time} in deep sleep on ${when}.`,
-  noSleep: (when: string) => `No sleep was recorded on ${when}.`,
+  nightByWeekday: (weekday: string) => `on ${weekday} night`,
+  nightByDate: (date: string) => `on the night of ${date}`,
+  onDay: (day: string) => `on ${day}`,
+  lastNightWords: "last night",
+  todayWords: "today",
+  deepSleep: (time: string, when: string) => `You spent ${time} in deep sleep ${when}.`,
+  noSleep: (when: string) => `No sleep was recorded ${when}.`,
   scoreTitle: "Sleep score",
   score: (score: number, when: string) =>
-    `Your sleep score was ${score} on ${when}, from duration, bedtime and interruptions.`,
-  noScore: (when: string) => `No sleep score for ${when}.`,
+    `Your sleep score was ${score} ${when}, from duration, bedtime and interruptions.`,
+  noScore: (when: string) => `No sleep score ${when}.`,
   nightly: (name: string, value: string, unit: string, when: string) =>
-    `${name} was ${value} ${unit} on ${when}`,
+    `${name} was ${value} ${unit} ${when}`,
   nightlyNoUsual: `; a usual needs ${BASELINE_MIN_NIGHTS} nights on record.`,
   nightlySame: ", the same as your usual.",
   nightlyGap: (gap: number, above: boolean) =>
     `, ${gap} ${above ? "above" : "below"} your usual.`,
-  noNightly: (name: string, when: string) => `No ${name} was recorded on ${when}.`,
+  noNightly: (name: string, when: string) => `No ${name} was recorded ${when}.`,
   heartRange: (low: number, high: number, when: string) =>
-    `Your heart rate ranged from ${low} to ${high} beats per minute on ${when}.`,
-  noHeart: (when: string) => `No heart rate was recorded on ${when}.`,
+    `Your heart rate ranged from ${low} to ${high} beats per minute ${when}.`,
+  noHeart: (when: string) => `No heart rate was recorded ${when}.`,
+  noHeartYet: "No heart rate recorded yet at this time.",
+  noStepsYet: "No steps recorded yet at this time.",
+  heartRangeSoFar: (low: number, high: number) =>
+    `Your heart rate has ranged from ${low} to ${high} beats per minute so far today.`,
+  stepsSoFar: (total: string, more: boolean) =>
+    `${total} steps so far today, ${more ? "more" : "fewer"} than usual by now.`,
+  lastNight: "Last night",
   steps: (total: string, when: string, more: boolean, wholeDay: boolean) =>
-    `${total} steps on ${when}, ${more ? "more" : "fewer"} than usual by ${wholeDay ? "the end of the day" : "then"}.`,
+    `${total} steps ${when}, ${more ? "more" : "fewer"} than usual by ${wholeDay ? "the end of the day" : "then"}.`,
   stepsNoUsual: (total: string, when: string) =>
-    `${total} steps on ${when}; a usual needs ${BASELINE_MIN_NIGHTS} days on record.`,
-  noSteps: (when: string) => `No steps were recorded on ${when}.`,
+    `${total} steps ${when}; a usual needs ${BASELINE_MIN_NIGHTS} days on record.`,
+  noSteps: (when: string) => `No steps were recorded ${when}.`,
   weekly: (average: string, days: number) =>
     `You averaged ${average} steps a day on the ${days} days with steps.`,
   noWeekly: "No steps were recorded in these 7 days.",

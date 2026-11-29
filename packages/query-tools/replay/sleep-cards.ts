@@ -1,16 +1,14 @@
-import {
-  BASELINE_MIN_NIGHTS,
-  BASELINE_WINDOW_DAYS,
-} from "@/packages/query-tools/replay/baseline";
-import { isAvailable, type ReplayEvent } from "@/packages/query-tools/replay/items";
-import { dayBefore, localClock } from "@/packages/query-tools/replay/local-time";
-import { type ReplayDay } from "@/packages/query-tools/replay/replay-day";
+import { BASELINE_MIN_NIGHTS, BASELINE_WINDOW_DAYS } from "./baseline";
+import { isAvailable, type ReplayEvent } from "./items";
+import { dayBefore, localClock } from "./local-time";
+import { type ReplayDay } from "./replay-day";
 
 /**
- * What the kit cards of Your 10-Days show for one day (#866): the night
- * that ended that morning, its stages and sleep score, the day's heart rate
- * hour by hour and its steps against the usual by that hour. Worked out on
- * the server from the replay days, so the page sends numbers, not readings.
+ * What the kit cards of Your 10-Days and Your Day show for one day (#866,
+ * #984): the night that ended that morning, its stages and sleep score, the
+ * day's heart rate hour by hour and its steps against the usual by that
+ * hour. Pure: replay days in, numbers out, so a page sends numbers, not
+ * readings.
  *
  * "Usual" is always the person's own: the median of the nights or days in
  * the 28 days before, once 7 are on record, as the nightly baseline does.
