@@ -2,7 +2,8 @@ import { cn } from "@/infrastructure/ui";
 
 /**
  * Skeleton of Your 10-Days in its final layout: the page header, the title
- * and date line, the row of ten nights, the chart card and the night card
+ * and date line, the range control, the row of ten nights, the chart card
+ * with its measured line and the night card
  * with its values and day strip. Sizes match ten-days-view.tsx, the chart's
  * 960 × 262 drawing and the strip's 960 × 150 drawing, so nothing jumps on
  * load.
@@ -48,6 +49,7 @@ export default function YourTenDaysLoading() {
           </div>
           <Bar className="mt-[13px] h-4 w-[88px]" />
         </div>
+        <Bar className="h-[38px] w-[287px] max-w-full rounded-full" />
         <div className="ten-days-row">
           {NIGHTS.map((night) => (
             <div key={night} className="ten-days-day">
@@ -60,6 +62,7 @@ export default function YourTenDaysLoading() {
           <div className="surface flex flex-col gap-3 px-5 py-5">
             <div className="flex flex-col gap-1">
               <Bar className="h-5 w-56" />
+              <Bar className="h-4 w-44" />
               <Bar className="h-8 max-w-xl md:h-4" />
             </div>
             <Drawing className="aspect-[960/262] min-w-[44rem]" />

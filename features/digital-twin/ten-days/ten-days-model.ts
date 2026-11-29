@@ -228,3 +228,40 @@ export const stepIndex = (key: string, index: number, count: number): number | n
   if (key === "End") return count - 1;
   return null;
 };
+
+/** Up to this many nights, every point and every date is labelled. */
+export const LABEL_ALL_NIGHTS = 14;
+
+/**
+ * The points that show their number: all of them for a short range; over a
+ * long one only the selected night and the lowest and highest, so the labels
+ * never run into each other.
+ */
+export const labelledPoints = (
+  values: readonly (number | null)[],
+  selected: number,
+): ReadonlySet<number> => {
+  if (values.length <= LABEL_ALL_NIGHTS) {
+    return new Set(values.flatMap((value, index) => (value === null ? [] : [index])));
+  }
+  const present = values.flatMap((value, index) =>
+    value === null ? [] : [{ value, index }],
+  );
+  const lowest = present.reduce<(typeof present)[number] | null>(
+    (best, one) => (best === null || one.value < best.value ? one : best),
+    null,
+  );
+  const highest = present.reduce<(typeof present)[number] | null>(
+    (best, one) => (best === null || one.value > best.value ? one : best),
+    null,
+  );
+  return new Set([
+    ...(values[selected] === null || values[selected] === undefined ? [] : [selected]),
+    ...(lowest === null ? [] : [lowest.index]),
+    ...(highest === null ? [] : [highest.index]),
+  ]);
+};
+
+/** Whether a night's date shows under the chart: every night for a short range, else every seventh back from the last, and the selected one. */
+export const labelledDate = (count: number, index: number, selected: number): boolean =>
+  count <= LABEL_ALL_NIGHTS || index === selected || (count - 1 - index) % 7 === 0;

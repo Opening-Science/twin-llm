@@ -4,7 +4,12 @@ import { formatNumber } from "@/infrastructure/format-measure";
 import { cn } from "@/infrastructure/ui";
 
 import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
-import { type Band, type TenDayColumn } from "./ten-days-model";
+import {
+  type Band,
+  labelledDate,
+  labelledPoints,
+  type TenDayColumn,
+} from "./ten-days-model";
 import { stripScale } from "./ten-days-scale";
 
 /**
@@ -85,6 +90,7 @@ const StripRows = ({
     top + STRIP,
   );
   const cx = (index: number) => LEFT + slot * index + slot / 2;
+  const labelled = labelledPoints(columns.map(strip.value), selected);
   const points = columns.map((column, index) => {
     const value = strip.value(column);
     return value === null ? null : ([cx(index), scale(value)] as const);
@@ -141,17 +147,19 @@ const StripRows = ({
               className="stroke-card"
               strokeWidth={2}
             />
-            <text
-              x={x}
-              y={y - 11}
-              textAnchor="middle"
-              className={cn(
-                "text-[14px] tabular-nums",
-                isSelected ? "fill-foreground font-semibold" : "fill-muted-foreground",
-              )}
-            >
-              {formatNumber(value, 0)}
-            </text>
+            {labelled.has(index) ? (
+              <text
+                x={x}
+                y={y - 11}
+                textAnchor="middle"
+                className={cn(
+                  "text-[14px] tabular-nums",
+                  isSelected ? "fill-foreground font-semibold" : "fill-muted-foreground",
+                )}
+              >
+                {formatNumber(value, 0)}
+              </text>
+            ) : null}
           </g>
         );
       })}
@@ -212,25 +220,27 @@ export const TenDaysChart = ({
               slot={slot}
             />
           ))}
-          {columns.map((column, index) => (
-            <text
-              key={column.day}
-              x={LEFT + slot * index + slot / 2}
-              y={axisTop}
-              textAnchor="middle"
-              className={cn(
-                "text-[14px]",
-                index === selected
-                  ? "fill-foreground font-semibold"
-                  : "fill-muted-foreground",
-              )}
-            >
-              <tspan x={LEFT + slot * index + slot / 2}>{column.weekday}</tspan>
-              <tspan x={LEFT + slot * index + slot / 2} dy={17}>
-                {column.date}
-              </tspan>
-            </text>
-          ))}
+          {columns.map((column, index) =>
+            !labelledDate(columns.length, index, selected) ? null : (
+              <text
+                key={column.day}
+                x={LEFT + slot * index + slot / 2}
+                y={axisTop}
+                textAnchor="middle"
+                className={cn(
+                  "text-[14px]",
+                  index === selected
+                    ? "fill-foreground font-semibold"
+                    : "fill-muted-foreground",
+                )}
+              >
+                <tspan x={LEFT + slot * index + slot / 2}>{column.weekday}</tspan>
+                <tspan x={LEFT + slot * index + slot / 2} dy={17}>
+                  {column.date}
+                </tspan>
+              </text>
+            ),
+          )}
         </svg>
       </div>
     </div>

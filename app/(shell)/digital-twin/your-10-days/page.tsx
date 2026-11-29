@@ -1,5 +1,9 @@
 import { DigitalTwinFrame } from "@/features/digital-twin/digital-twin-frame";
 import { pickDay } from "@/features/digital-twin/ten-days/ten-days-links";
+import {
+  parseRange,
+  type RangeQuery,
+} from "@/features/digital-twin/ten-days/ten-days-range";
 import { dayStrip } from "@/features/digital-twin/ten-days/ten-days-strip";
 import { TenDaysView } from "@/features/digital-twin/ten-days/ten-days-view";
 import { YOUR_TEN_DAYS_COPY } from "@/features/digital-twin/twin-page-copy";
@@ -15,7 +19,7 @@ import {
 } from "@/packages/query-tools/replay/demo-days";
 import { nightSummaries } from "@/packages/query-tools/replay/nights";
 
-type Query = Readonly<{ day?: string | string[] }>;
+type Query = RangeQuery & Readonly<{ day?: string | string[] }>;
 
 export default async function YourTenDaysPage({
   searchParams,
@@ -31,11 +35,18 @@ export default async function YourTenDaysPage({
       </DigitalTwinFrame>
     );
   }
+  const query = await searchParams;
   const history = demoReplayDays(DEMO_PERSON_A);
+  const recorded = history.map((day) => day.day).sort();
+  const span = {
+    first: recorded[0] ?? DEMO_REFERENCE_DAY,
+    last: recorded.at(-1) ?? DEMO_REFERENCE_DAY,
+  };
+  const range = parseRange(query, span);
   const nights = nightSummaries(
     history,
     { subject_ref: DEMO_PERSON_A, time_zone: DEMO_TIME_ZONE, origin: "synthetic_demo" },
-    DEMO_TEN_DAYS,
+    range.days,
   );
   const person = demoPerson(DEMO_PERSON_A);
   const strips = nights.map((night) =>
@@ -43,10 +54,21 @@ export default async function YourTenDaysPage({
   );
   return (
     <DigitalTwinFrame>
+      {/* A new range starts afresh, so a selection never points past its nights. */}
       <TenDaysView
+        key={range.days.join()}
         nights={nights}
         strips={strips}
-        initialDay={pickDay((await searchParams).day, DEMO_TEN_DAYS, DEMO_REFERENCE_DAY)}
+        initialDay={pickDay(
+          query.day,
+          range.days,
+          range.days.includes(DEMO_REFERENCE_DAY)
+            ? DEMO_REFERENCE_DAY
+            : (range.days.at(-1) ?? DEMO_REFERENCE_DAY),
+        )}
+        choice={range.choice}
+        span={span}
+        openable={DEMO_TEN_DAYS}
       />
     </DigitalTwinFrame>
   );

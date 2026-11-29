@@ -228,7 +228,14 @@ export const YOUR_DAY_COPY = {
 
 /** Your 10-Days: ten nights side by side, one selected (#866). */
 export const YOUR_TEN_DAYS_COPY = {
-  title: "Ten nights",
+  rangeNav: "Nights shown",
+  rangeChoices: { "7": "Week", "10": "10 days", "30": "Month", custom: "Custom" },
+  from: "From",
+  to: "To",
+  apply: "Show",
+  customNote: (most: number) => `Up to ${most} nights.`,
+  measuredNights: (measured: number, total: number) =>
+    `${measured} of ${total} nights measured`,
   range: (first: string, last: string) => `${first} to ${last}`,
   synthetic: "Synthetic data",
   days: "Night",
@@ -254,7 +261,7 @@ export const YOUR_TEN_DAYS_COPY = {
   derived: "Derived",
   sources: "Sources",
   noSources: "No device recorded this day.",
-  tableCaption: "Resting heart rate and HRV for each of the ten nights",
+  tableCaption: (title: string) => `Resting heart rate and HRV: ${title.toLowerCase()}`,
   date: "Date",
   zones: "Heart-rate zones",
   zoneNames: {

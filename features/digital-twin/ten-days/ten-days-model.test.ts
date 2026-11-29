@@ -10,6 +10,8 @@ import { nightSummaries } from "@/packages/query-tools/replay/nights";
 
 import {
   inBpm,
+  labelledDate,
+  labelledPoints,
   nightDetail,
   signedBpm,
   stepIndex,
@@ -170,5 +172,42 @@ describe("stripScale", () => {
   test("maps the padded range onto the strip, highest at the top", () => {
     const scale = stripScale([50, 60], 0, 120);
     expect([scale(49), scale(55), scale(61)]).toEqual([120, 60, 0]);
+  });
+});
+
+describe("label thinning", () => {
+  const values = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      index === 3 ? null : 50 + ((index * 7) % 11),
+    );
+
+  test("up to 14 nights every point with a value and every date is labelled", () => {
+    expect([...labelledPoints(values(10), 2)].sort((a, b) => a - b)).toEqual([
+      0, 1, 2, 4, 5, 6, 7, 8, 9,
+    ]);
+    expect(Array.from({ length: 7 }, (_, index) => labelledDate(7, index, 0))).toEqual(
+      Array.from({ length: 7 }, () => true),
+    );
+  });
+
+  test("over 14 nights only the selected, the lowest and the highest show a number", () => {
+    const thirty = values(30);
+    const shown = labelledPoints(thirty, 20);
+    const present = thirty.filter((value): value is number => value !== null);
+    expect(shown.has(20)).toBe(true);
+    expect(shown.has(thirty.indexOf(Math.min(...present)))).toBe(true);
+    expect(shown.has(thirty.indexOf(Math.max(...present)))).toBe(true);
+    expect(shown.size).toBeLessThanOrEqual(3);
+  });
+
+  test("a selected night with no value gets no number", () => {
+    expect(labelledPoints(values(30), 3).has(3)).toBe(false);
+  });
+
+  test("over 14 nights every seventh date back from the last, and the selected one", () => {
+    const dates = Array.from({ length: 30 }, (_, index) => index).filter((index) =>
+      labelledDate(30, index, 10),
+    );
+    expect(dates).toEqual([1, 8, 10, 15, 22, 29]);
   });
 });

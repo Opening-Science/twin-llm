@@ -634,6 +634,11 @@
     @apply @max-[40rem]/twin-header:-ms-2;
   }
 
+  /* Custom range: two dates and Show, side by side where there is room. */
+  .ten-days-custom {
+    @apply grid max-w-xl gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start;
+  }
+
   .ten-days-row {
     @apply relative grid max-w-full min-w-0 auto-cols-[minmax(4.75rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-1;
   }
