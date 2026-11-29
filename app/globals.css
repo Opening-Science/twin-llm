@@ -725,6 +725,11 @@
     scroll-margin-bottom: calc(var(--your-day-replay, 0px) + 0.5rem);
   }
 
+  /* Your Twin's four kit cards beside the body (#985). */
+  .twin-kit-cards {
+    @apply mt-4 grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4;
+  }
+
   /* A toggle chip (anatomy depth stops, organ-system filters). Pressed state is
      interactive, so it takes the accent. */
   .chip {

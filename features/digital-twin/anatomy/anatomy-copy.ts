@@ -87,7 +87,7 @@ export const anatomyFitNote = (
         : "Reference anatomy from a donor atlas, scaled to this scan's height and centred on the scan outline. Not the scanned person's anatomy.";
 
 export const LAYER_LABEL: Readonly<Record<LayerId, string>> = {
-  scan: "Scan",
+  scan: "Body",
   muscle: "Muscle",
   skeleton: "Skeleton",
   organs: "Organs",

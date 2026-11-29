@@ -36,6 +36,9 @@ import {
 } from "./twin-page-copy";
 import { useTwinPerson } from "./twin-person-selection";
 
+import { type YourDayKit } from "./day/data/your-day-kit";
+import { TwinKitCards } from "./twin-kit-cards";
+
 const SOURCES_PANEL_ID = "twin-sources";
 
 /**
@@ -59,6 +62,8 @@ type DigitalTwinScreenProps = {
   readonly reportPreview?: ComponentProps<typeof GenomeReport>["preview"];
   /** From the server environment; false skips the BodyLoop subjects call. */
   readonly bodyLoopConfigured?: boolean;
+  /** The demo person's numbers for the kit cards beside the body (#985). */
+  readonly kit?: YourDayKit | null;
 };
 
 const SectionHead = ({
@@ -140,6 +145,7 @@ export const DigitalTwinScreen = ({
   contextPreview,
   reportPreview,
   bodyLoopConfigured,
+  kit = null,
 }: DigitalTwinScreenProps) => {
   const person = useTwinPerson();
   const [payload, setPayload] = useState<ArkStatusPayload | null>(preview ?? null);
@@ -177,6 +183,7 @@ export const DigitalTwinScreen = ({
             onSubjectChange={person?.onSubjectChange}
             onDemoPersonChange={person?.onDemoPersonChange}
           />
+          <TwinKitCards kit={kit} demo={(context?.subject ?? "demo") === "demo"} />
         </div>
       </section>
       {context && plan.sections.includes("sources") ? (

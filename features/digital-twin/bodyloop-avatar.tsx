@@ -1,7 +1,6 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { useTheme } from "next-themes";
 import {
   useCallback,
   useEffect,
@@ -350,9 +349,9 @@ export const BodyLoopAvatar = ({
     (url: string) => setDemoFailedUrl((failed) => (failed === url ? null : failed)),
     [],
   );
-  const { resolvedTheme } = useTheme();
-  // Dark is this design's home; before next-themes resolves, assume it.
-  const dark = resolvedTheme !== "light";
+  // The body stands on the fixed dark stage (#985) in both themes, as in the
+  // design deck, so it keeps the dark look whatever the page theme.
+  const dark = true;
   const palette = useTwinPalette();
   const environment = useEnvironment();
   const { preset, followTime } = environment.state;
@@ -917,7 +916,7 @@ export const BodyLoopAvatar = ({
           environment.active
             ? "twin-environment-view relative overflow-hidden"
             : // The same height as the side panel (`--twin-view-height` in globals.css).
-              "wearables-hero relative h-(--twin-view-height) min-h-(--twin-view-min-height) overflow-hidden rounded-xl"
+              "body-stage relative h-(--twin-view-height) min-h-(--twin-view-min-height) overflow-hidden rounded-xl"
         }
         // The 3D view takes focus (a click, or Tab); focused or hovered, the
         // keys walk (walk-controls.tsx). Inline, focus is also what lets the
