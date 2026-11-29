@@ -63,7 +63,7 @@ export default function YourTenDaysLoading() {
             <div className="flex flex-col gap-1">
               <Bar className="h-5 w-56" />
               <Bar className="h-4 w-44" />
-              <Bar className="h-8 max-w-xl md:h-4" />
+              <Bar className="h-12 max-w-xl md:h-4" />
             </div>
             <Drawing className="aspect-[960/262] min-w-[44rem]" />
           </div>

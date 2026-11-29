@@ -1,3 +1,8 @@
+import {
+  BASELINE_MIN_NIGHTS,
+  BASELINE_WINDOW_DAYS,
+} from "@/packages/query-tools/replay/baseline";
+
 /**
  * Copy for the Digital Twin page frame: section titles, one note per section
  * and the Sources lines. In one place so `lint:claims` checks it. Each line
@@ -241,8 +246,7 @@ export const YOUR_TEN_DAYS_COPY = {
   days: "Night",
   daysHint: "Use the arrow keys to move between nights.",
   chartTitle: "Resting heart rate and HRV",
-  chartNote:
-    "One point per night. The shaded band is the usual range from the 28 nights before.",
+  chartNote: `One point per night. The shaded band is the usual range from the ${BASELINE_WINDOW_DAYS} days before; it starts once ${BASELINE_MIN_NIGHTS} nights are on record.`,
   resting: "Resting heart rate",
   hrv: "HRV",
   delta: "Difference from usual",
