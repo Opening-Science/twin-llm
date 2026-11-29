@@ -1008,7 +1008,13 @@ export const BodyLoopAvatar = ({
             retry={anatomy.state.retry}
             // The atlas cannot follow the bones, so it fades out while the body moves.
             targetDepth={motion.clip ? 0 : anatomy.state.targetDepth}
-            layers={anatomy.state.layers}
+            // Inline, Your Twin shows two views only (#985): Body and Organs, swept.
+            layers={
+              environment.active
+                ? anatomy.state.layers
+                : { ...anatomy.state.layers, muscle: false, skeleton: false }
+            }
+            sweep={!environment.active}
             hiddenSystems={anatomy.state.hiddenSystems}
             highlight={anatomy.state.highlight}
             highlightFromPick={pickLit}
@@ -1332,6 +1338,7 @@ export const BodyLoopAvatar = ({
                 anatomy: (
                   <AnatomyControls
                     compact={!environment.active}
+                    twoStop={!environment.active}
                     state={anatomy.state}
                     installed={anatomy.installed}
                     dispatch={anatomy.dispatch}
@@ -1496,6 +1503,7 @@ export const BodyLoopAvatar = ({
                         anatomy: (
                           <AnatomyControls
                             compact={!environment.active}
+                            twoStop={!environment.active}
                             state={anatomy.state}
                             installed={anatomy.installed}
                             dispatch={anatomy.dispatch}

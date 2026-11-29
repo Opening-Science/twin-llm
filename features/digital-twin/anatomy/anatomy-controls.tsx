@@ -54,6 +54,12 @@ const STEP_DOWN = new Set(["ArrowLeft", "ArrowDown", "PageDown"]);
  * credits. Presentational only: state and dispatch come from the viewer, which
  * keeps this testable as plain markup.
  */
+/** The two views of Your Twin (#985). */
+const TWO_STOPS = DEPTH_STOPS.filter(
+  (stop) => stop.layer === "scan" || stop.layer === "organs",
+);
+const TWO_STOP_LABEL = "View";
+
 export const AnatomyControls = ({
   state,
   installed,
@@ -63,6 +69,7 @@ export const AnatomyControls = ({
   posed = false,
   fitted = NOT_FITTED,
   compact = false,
+  twoStop = false,
 }: Readonly<{
   state: AnatomyState;
   /** null until /api/anatomy/status answers (or if it cannot be reached). */
@@ -84,6 +91,11 @@ export const AnatomyControls = ({
    * the stage (`AtlasCredit`). Status lines stay in sight either way.
    */
   compact?: boolean;
+  /**
+   * Your Twin's two views only (#985): Body and Organs as one toggle, with no
+   * slider and no Muscle or Skeleton; the move between them is the sweep.
+   */
+  twoStop?: boolean;
 }>) => {
   const sliderId = useId();
   const listId = useId();
@@ -137,52 +149,82 @@ export const AnatomyControls = ({
       aria-label="Reference anatomy"
       className="border-input rounded-md border p-3"
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={sliderId} className="text-muted-foreground text-xs">
-          Depth
-        </label>
-        <span className="text-xs">{depthValueText(state.targetDepth)}</span>
-      </div>
-      <input
-        id={sliderId}
-        type="range"
-        min={DEPTH_MIN}
-        max={DEPTH_MAX}
-        step={0.01}
-        value={state.targetDepth}
-        list={listId}
-        aria-valuetext={depthValueText(state.targetDepth)}
-        disabled={notInstalled}
-        onChange={(event) => {
-          dispatch({ type: "depth", depth: Number(event.target.value) });
-          onInteract();
-        }}
-        onPointerUp={() => dispatch({ type: "release" })}
-        onKeyDown={onKeyDown}
-        className="mt-1 w-full accent-[var(--primary)] disabled:opacity-50"
-      />
-      <datalist id={listId}>
-        {DEPTH_STOPS.map((stop) => (
-          <option key={stop.layer} value={stop.depth} label={LAYER_LABEL[stop.layer]} />
-        ))}
-      </datalist>
-      <div className="mt-2 grid grid-cols-4 gap-1">
-        {DEPTH_STOPS.map((stop) => (
-          <button
-            key={stop.layer}
-            type="button"
-            className="chip"
-            aria-pressed={Math.abs(state.targetDepth - stop.depth) < 0.02}
+      {twoStop ? (
+        <div role="group" aria-label={TWO_STOP_LABEL} className="grid grid-cols-2 gap-1">
+          {TWO_STOPS.map((stop) => (
+            <button
+              key={stop.layer}
+              type="button"
+              className="chip"
+              aria-pressed={
+                stop.layer === "organs"
+                  ? state.targetDepth >= 1.5
+                  : state.targetDepth < 1.5
+              }
+              disabled={notInstalled}
+              onClick={() => {
+                dispatch({ type: "depth", depth: stop.depth });
+                onInteract();
+              }}
+            >
+              {LAYER_LABEL[stop.layer]}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="flex items-baseline justify-between gap-3">
+            <label htmlFor={sliderId} className="text-muted-foreground text-xs">
+              Depth
+            </label>
+            <span className="text-xs">{depthValueText(state.targetDepth)}</span>
+          </div>
+          <input
+            id={sliderId}
+            type="range"
+            min={DEPTH_MIN}
+            max={DEPTH_MAX}
+            step={0.01}
+            value={state.targetDepth}
+            list={listId}
+            aria-valuetext={depthValueText(state.targetDepth)}
             disabled={notInstalled}
-            onClick={() => {
-              dispatch({ type: "depth", depth: stop.depth });
+            onChange={(event) => {
+              dispatch({ type: "depth", depth: Number(event.target.value) });
               onInteract();
             }}
-          >
-            {LAYER_LABEL[stop.layer]}
-          </button>
-        ))}
-      </div>
+            onPointerUp={() => dispatch({ type: "release" })}
+            onKeyDown={onKeyDown}
+            className="mt-1 w-full accent-[var(--primary)] disabled:opacity-50"
+          />
+          <datalist id={listId}>
+            {DEPTH_STOPS.map((stop) => (
+              <option
+                key={stop.layer}
+                value={stop.depth}
+                label={LAYER_LABEL[stop.layer]}
+              />
+            ))}
+          </datalist>
+          <div className="mt-2 grid grid-cols-4 gap-1">
+            {DEPTH_STOPS.map((stop) => (
+              <button
+                key={stop.layer}
+                type="button"
+                className="chip"
+                aria-pressed={Math.abs(state.targetDepth - stop.depth) < 0.02}
+                disabled={notInstalled}
+                onClick={() => {
+                  dispatch({ type: "depth", depth: stop.depth });
+                  onInteract();
+                }}
+              >
+                {LAYER_LABEL[stop.layer]}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       {fitted.available ? (
         <label className="mt-2 flex items-center gap-1.5 text-xs">
@@ -231,17 +273,19 @@ export const AnatomyControls = ({
           Layers and organ systems
         </summary>
         <div className="mt-2 flex flex-wrap gap-3 text-xs">
-          {ATLAS_LAYER_IDS.map((layer) => (
-            <label key={layer} className="flex items-center gap-1">
-              <input
-                type="checkbox"
-                checked={state.layers[layer]}
-                disabled={notInstalled}
-                onChange={() => dispatch({ type: "toggleLayer", layer })}
-              />
-              {LAYER_LABEL[layer]}
-            </label>
-          ))}
+          {ATLAS_LAYER_IDS.filter((layer) => !twoStop || layer === "organs").map(
+            (layer) => (
+              <label key={layer} className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={state.layers[layer]}
+                  disabled={notInstalled}
+                  onChange={() => dispatch({ type: "toggleLayer", layer })}
+                />
+                {LAYER_LABEL[layer]}
+              </label>
+            ),
+          )}
         </div>
         {ready && ready.systems.length > 0 ? (
           <div
