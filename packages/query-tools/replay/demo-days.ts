@@ -7,6 +7,7 @@ import {
   localInstant,
   minutesBetween,
 } from "./local-time";
+import { nightShift, nightStages } from "./demo-sleep";
 import { DEMO_NOTICE, type ReplayDay, replayDaySchema } from "./replay-day";
 import { type PersonRecord } from "./zones";
 
@@ -121,7 +122,10 @@ const HISTORY_A: readonly DayPlan[] = Array.from({ length: 21 }, (_, index) => {
     (current) => dayBefore(current),
     "2026-10-20",
   );
-  return plan(A, day, "nightly", 52 + ((index * 3) % 5), 56 + ((index * 5) % 9));
+  // Every third day has a run, for the steps alone: history has no heart rate.
+  return plan(A, day, "nightly", 52 + ((index * 3) % 5), 56 + ((index * 5) % 9), {
+    run: index % 3 === 1,
+  });
 });
 
 const DAYS_B: readonly DayPlan[] = [
@@ -428,25 +432,58 @@ const event = (
 const local = (day: string, time: string): Date =>
   localInstant(day, time, DEMO_TIME_ZONE);
 
+const clockPlus = (time: string, minutes: number): string => {
+  const total = at(time) + minutes;
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+};
+
+/**
+ * Nights that keep 22:45 to 06:30: those either side of the reference day
+ * and the clock-change day, whose heart-rate and glucose phases (#860) are
+ * written around those times.
+ */
+const PINNED_NIGHTS: readonly string[] = [
+  DEMO_DST_DAY,
+  dayAfter(DEMO_DST_DAY),
+  DEMO_REFERENCE_DAY,
+  dayAfter(DEMO_REFERENCE_DAY),
+];
+
+/**
+ * The night that ends on `wakeDay`, with its synthetic stages (demo-sleep):
+ * to bed near 22:45 and awake near 06:30, shifted night by night.
+ */
+const night = (one: DayPlan, id: string, wakeDay: string): ReplayEvent => {
+  const shift = PINNED_NIGHTS.includes(wakeDay)
+    ? { bed: 0, wake: 0 }
+    : nightShift(one.subject, wakeDay);
+  const from = local(dayBefore(wakeDay), clockPlus("22:45", shift.bed));
+  const to = local(wakeDay, clockPlus("06:30", shift.wake));
+  const minute = 60_000;
+  const stages = nightStages(
+    one.subject,
+    wakeDay,
+    Math.round((to.getTime() - from.getTime()) / minute),
+  ).map((span) => ({
+    stage: span.stage,
+    from: iso(new Date(from.getTime() + span.from * minute)),
+    to: iso(new Date(from.getTime() + span.to * minute)),
+  }));
+  return {
+    ...event(
+      one,
+      id,
+      { kind: "sleep", label: "Sleep", provenance: "measured", source: RING },
+      from,
+      to,
+    ),
+    stages,
+  };
+};
+
 const sleepEvents = (one: DayPlan): readonly ReplayEvent[] => [
-  event(
-    one,
-    "sleep-night-before",
-    { kind: "sleep", label: "Sleep", provenance: "measured", source: RING },
-    local(dayBefore(one.day), "22:45"),
-    local(one.day, "06:30"),
-  ),
-  ...(one.kind === "stale"
-    ? []
-    : [
-        event(
-          one,
-          "sleep-night-after",
-          { kind: "sleep", label: "Sleep", provenance: "measured", source: RING },
-          local(one.day, "22:45"),
-          local(dayAfter(one.day), "06:30"),
-        ),
-      ]),
+  night(one, "sleep-night-before", one.day),
+  ...(one.kind === "stale" ? [] : [night(one, "sleep-night-after", dayAfter(one.day))]),
 ];
 
 const activityEvents = (one: DayPlan): readonly ReplayEvent[] => [
@@ -519,7 +556,10 @@ const build = (one: DayPlan): ReplayDay => {
       case "nothing":
         return { readings: [], events: [] };
       case "nightly":
-        return { readings: nightly, events: [] };
+        return {
+          readings: [...nightly, ...stepReadings(one, ALL_DAY)],
+          events: [night(one, "sleep-night-before", one.day)],
+        };
       case "partial":
         return {
           readings: [...nightly, ...heartReadings(one, ALL_DAY)],
