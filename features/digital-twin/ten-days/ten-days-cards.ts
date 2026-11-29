@@ -146,8 +146,9 @@ const bandOf = (score: number): SleepScore["band"] =>
  * Interruptions out of 20, each against the person's own usual night.
  * Duration: full marks at the usual time asleep or more, one point less
  * for every 5 minutes short. Bedtime: full marks within 10 minutes of the
- * usual bedtime, one point less for every 2 minutes beyond. Interruptions: full marks at the
- * usual number of wakings or fewer, 4 points less for each one more.
+ * usual bedtime, one point less for every 2 minutes beyond. Interruptions:
+ * full marks at the usual number of wakings or fewer, 5 points less for
+ * each one more.
  */
 export const sleepScore = (
   history: readonly ReplayDay[],
