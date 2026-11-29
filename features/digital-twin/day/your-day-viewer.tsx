@@ -22,7 +22,8 @@ import {
 } from "./your-day-camera";
 
 const COPY = YOUR_DAY_COPY.viewer;
-const LAYERS = { muscle: true, skeleton: true, organs: true } as const;
+// Two views only (#984, #985): organs, no muscle or skeleton rim behind them.
+const LAYERS = { muscle: false, skeleton: false, organs: true } as const;
 const NO_HIDDEN_SYSTEMS = [] as const;
 
 type ViewerEffects = Readonly<{
