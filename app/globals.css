@@ -635,6 +635,15 @@
   }
 
   /* Custom range: two dates and Show, side by side where there is room. */
+  /* Your 10-Days on the kit: three across, the stages card leading two wide. */
+  .ten-days-board {
+    @apply grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3;
+  }
+
+  .ten-days-lead {
+    @apply md:col-span-2;
+  }
+
   .ten-days-custom {
     @apply grid max-w-xl gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start;
   }

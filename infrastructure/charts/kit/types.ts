@@ -135,6 +135,8 @@ export type WeeklyBarsProps = Base &
     hero: string;
     unit?: string;
     weekStart?: 0 | 1;
+    /** One letter per bar, for seven days that are not a calendar week, e.g. F S S M T W T. */
+    letters?: readonly string[];
   }>;
 
 /** C07: done days filled, other days on the track, today outlined. */

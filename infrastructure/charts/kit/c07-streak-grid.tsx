@@ -77,21 +77,21 @@ export const StreakGrid = ({
             if (!cell) return <span key={i} className="aspect-square" />;
             // A done day that steps back keeps its colour as an outline, and
             // its number takes the muted colour, so nothing falls below AA.
-            // A muted day sits outside the stretch looked at: no fill, the outline or track edge only.
-            const back = mutedUnlessFocused(focused, at) || cell.muted;
-            const filled = cell.done && !back;
+            // A muted day sits outside the stretch looked at: the track edge only, whatever its state.
+            const back = mutedUnlessFocused(focused, at);
+            const filled = cell.done && !back && !cell.muted;
             return (
               <span
                 key={cell.date}
                 data-focus-index={live ? at : undefined}
                 className={cn(
                   "text-axis flex aspect-square flex-col items-center justify-center rounded-[10px] font-mono leading-none tabular-nums",
-                  filled
-                    ? cn(tone, "bg-current")
-                    : cell.done
-                      ? cn(tone, "border-2 border-current")
-                      : cell.muted
-                        ? "border-chart-track text-muted-foreground border-2"
+                  cell.muted
+                    ? "border-chart-track text-muted-foreground border-2"
+                    : filled
+                      ? cn(tone, "bg-current")
+                      : cell.done
+                        ? cn(tone, "border-2 border-current")
                         : "bg-chart-track text-muted-foreground",
                   cell.date === outlined &&
                     "outline-foreground outline-2 outline-offset-1",
@@ -113,7 +113,7 @@ export const StreakGrid = ({
                   className={
                     filled
                       ? "text-card font-bold"
-                      : cell.done
+                      : cell.done && !cell.muted
                         ? "text-muted-foreground font-bold"
                         : undefined
                   }

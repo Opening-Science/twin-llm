@@ -1453,3 +1453,24 @@ describe("picking a night (#866)", () => {
     expect(grid({ onSelect: () => undefined })).toContain('tabindex="0"');
   });
 });
+
+describe("seven days that are not a calendar week (#866)", () => {
+  const bars = (letters?: readonly string[]) =>
+    html(
+      <WeeklyBars
+        category="steps"
+        values={[1, 2, 3, 4, 5, 6, 7]}
+        average={4}
+        caption="Average"
+        hero="4"
+        letters={letters}
+      />,
+    );
+
+  test("C06 writes the given letters, and the calendar week without them", () => {
+    const written = (out: string) =>
+      [...out.matchAll(/<text[^>]*>([A-Z])<\/text>/g)].map((match) => match[1]).join("");
+    expect(written(bars(["F", "S", "S", "M", "T", "W", "T"]))).toBe("FSSMTWT");
+    expect(written(bars())).toBe("MTWTFSS");
+  });
+});
