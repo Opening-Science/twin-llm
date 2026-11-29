@@ -652,6 +652,21 @@
     @apply border-input bg-card hover:bg-muted flex min-h-14 flex-col items-start gap-1 rounded-lg border px-3 py-2 text-left whitespace-nowrap;
   }
 
+  /* Above ten nights the row turns into small squares: weekday and day of the
+     month, the same height as the full buttons so the page does not shift. */
+  .ten-days-row[data-compact] {
+    @apply auto-cols-[minmax(1.75rem,1fr)] gap-1;
+  }
+
+  .ten-days-day[data-compact] {
+    @apply relative items-center px-0;
+  }
+
+  /* The dot on a night to look at (Notable or Worth a look); its words are in the label. */
+  .ten-days-flag {
+    @apply bg-foreground absolute bottom-1 left-1/2 size-1.5 -translate-x-1/2 rounded-full;
+  }
+
   .ten-days-day[aria-checked="true"] {
     @apply border-primary bg-[color-mix(in_oklab,var(--primary)_10%,transparent)];
   }

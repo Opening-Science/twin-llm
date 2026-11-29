@@ -20,7 +20,10 @@ import { openDayHref } from "./ten-days-links";
 import { type NightSpan, nightsTitle, type RangeChoice } from "./ten-days-range";
 import { TenDaysRangeControl } from "./ten-days-range-control";
 import {
+  COMPACT_ABOVE_NIGHTS,
+  compactDayLabel,
   type DetailLine,
+  isFlagged,
   nightDetail,
   stepIndex,
   tenDayColumns,
@@ -55,6 +58,7 @@ const DayRow = ({
   selected: number;
   onSelect: (index: number) => void;
 }>) => {
+  const compact = columns.length > COMPACT_ABOVE_NIGHTS;
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const row = useRef<HTMLDivElement>(null);
   // On a narrow screen the row scrolls sideways: keep the selected night in view.
@@ -77,11 +81,14 @@ const DayRow = ({
       aria-label={COPY.days}
       aria-describedby="ten-days-hint"
       className="ten-days-row"
+      data-compact={compact || undefined}
       ref={row}
     >
       {columns.map((column, index) => (
         <button
           key={column.day}
+          data-compact={compact || undefined}
+          aria-label={compact ? compactDayLabel(column) : undefined}
           ref={(node) => {
             buttons.current[index] = node;
           }}
@@ -93,14 +100,30 @@ const DayRow = ({
           onClick={() => onSelect(index)}
           onKeyDown={onKeyDown}
         >
-          <span className="text-muted-foreground text-xs">
-            {column.weekday} {column.dayOfMonth}
-          </span>
-          <span className="font-mono text-sm tabular-nums">
-            {column.resting === null
-              ? EMPTY_VALUE
-              : `${formatNumber(column.resting, 0)} bpm`}
-          </span>
+          {compact ? (
+            <>
+              <span className="text-muted-foreground text-xs" aria-hidden="true">
+                {column.weekday.slice(0, 2)}
+              </span>
+              <span className="font-mono text-sm tabular-nums" aria-hidden="true">
+                {column.dayOfMonth}
+              </span>
+              {isFlagged(column.status) ? (
+                <span className="ten-days-flag" aria-hidden="true" />
+              ) : null}
+            </>
+          ) : (
+            <>
+              <span className="text-muted-foreground text-xs">
+                {column.weekday} {column.dayOfMonth}
+              </span>
+              <span className="font-mono text-sm tabular-nums">
+                {column.resting === null
+                  ? EMPTY_VALUE
+                  : `${formatNumber(column.resting, 0)} bpm`}
+              </span>
+            </>
+          )}
         </button>
       ))}
       <p id="ten-days-hint" className="sr-only">
