@@ -1227,7 +1227,10 @@ export const BodyLoopAvatar = ({
           <p className="text-muted-foreground mt-2 text-xs">{NIGHT_NEEDS_READINGS}</p>
         )}
         {environment.active || biomarkerSubject !== "demo" ? null : (
-          <MyDayPanel state={myDay} />
+          <MyDayPanel
+            state={myDay}
+            noPerson={biomarkers.status === "ok" && biomarkers.people.length === 0}
+          />
         )}
         {environment.active ? pickCard : null}
       </div>
