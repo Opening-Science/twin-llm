@@ -128,3 +128,8 @@ export const depthValueText = (depth: number): string => {
   const [lower, upper] = position.between;
   return `Between ${LAYER_LABEL[lower].toLowerCase()} and ${LAYER_LABEL[upper].toLowerCase()}`;
 };
+
+/** The one line the compact panel shows before "More about this atlas" (#985). */
+export const ANATOMY_SHORT_NOTE =
+  "Reference anatomy from a donor atlas, scaled to this body. Not this body's own anatomy.";
+export const ANATOMY_MORE = "More about this atlas";

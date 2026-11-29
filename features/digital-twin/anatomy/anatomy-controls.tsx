@@ -17,9 +17,11 @@ import {
   ANATOMY_FIT_FAILED,
   ANATOMY_FITTED_CHANGES_NOTE,
   ANATOMY_LOAD_ERROR,
+  ANATOMY_MORE,
   ANATOMY_NOT_IN_ATLAS,
   ANATOMY_NOT_INSTALLED,
   ANATOMY_RETRY,
+  ANATOMY_SHORT_NOTE,
   anatomyFitNote,
   anatomyLoading,
   anatomyTypicalNote,
@@ -60,6 +62,7 @@ export const AnatomyControls = ({
   envelope = "scan",
   posed = false,
   fitted = NOT_FITTED,
+  compact = false,
 }: Readonly<{
   state: AnatomyState;
   /** null until /api/anatomy/status answers (or if it cannot be reached). */
@@ -75,6 +78,12 @@ export const AnatomyControls = ({
    * body and atlas is made here (`fitted-option.ts`); hidden otherwise.
    */
   fitted?: FittedControl;
+  /**
+   * The inline panel sized to its content (#985): the long atlas notes fold
+   * under "Layers and organ systems" and the credit moves to a caption under
+   * the stage (`AtlasCredit`). Status lines stay in sight either way.
+   */
+  compact?: boolean;
 }>) => {
   const sliderId = useId();
   const listId = useId();
@@ -100,6 +109,20 @@ export const AnatomyControls = ({
   const absentLayers = ready
     ? ATLAS_LAYER_IDS.filter((layer) => !ready.presentLayers.includes(layer))
     : [];
+  /** The fit, shape and coverage notes: in the live region, or folded away when compact. */
+  const atlasNotes = (
+    <>
+      {ready && ready.fitOk ? (
+        <p>{anatomyFitNote(ready.anchor, envelope, posed)}</p>
+      ) : null}
+      {state.requested ? <p>{anatomyTypicalNote(envelope)}</p> : null}
+      {absentLayers.map((layer) => (
+        <p key={layer}>
+          {LAYER_LABEL[layer]}: {ANATOMY_NOT_IN_ATLAS}
+        </p>
+      ))}
+    </>
+  );
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     const direction = STEP_UP.has(event.key) ? 1 : STEP_DOWN.has(event.key) ? -1 : 0;
@@ -198,16 +221,9 @@ export const AnatomyControls = ({
           </p>
         ) : null}
         {ready && !ready.fitOk ? <p>{ANATOMY_FIT_FAILED}</p> : null}
-        {ready && ready.fitOk ? (
-          <p>{anatomyFitNote(ready.anchor, envelope, posed)}</p>
-        ) : null}
-        {state.requested ? <p>{anatomyTypicalNote(envelope)}</p> : null}
+        {compact ? null : atlasNotes}
+        {/* What this atlas lacks stays in sight: it changes what the layers show. */}
         {state.requested && coverage ? <p>{coverage}</p> : null}
-        {absentLayers.map((layer) => (
-          <p key={layer}>
-            {LAYER_LABEL[layer]}: {ANATOMY_NOT_IN_ATLAS}
-          </p>
-        ))}
       </div>
 
       <details className="mt-3">
@@ -316,9 +332,18 @@ export const AnatomyControls = ({
           ))}
         </select>
         <p className="text-muted-foreground mt-1 text-xs">{ANATOMY_DONOR_NOTE}</p>
+        {compact && state.requested ? (
+          <div className="text-muted-foreground mt-3 space-y-1 text-xs">
+            <p>{ANATOMY_SHORT_NOTE}</p>
+            <details>
+              <summary className="cursor-pointer">{ANATOMY_MORE}</summary>
+              <div className="mt-1 space-y-1">{atlasNotes}</div>
+            </details>
+          </div>
+        ) : null}
       </details>
 
-      {state.requested ? (
+      {!compact && state.requested ? (
         <p className="text-muted-foreground mt-3 text-[11px] leading-relaxed">
           {entry.attribution}{" "}
           {fitted.shown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
@@ -333,5 +358,22 @@ export const AnatomyControls = ({
         </p>
       ) : null}
     </section>
+  );
+};
+
+/** The atlas credit and licence, as one small caption under the stage (#985). */
+export const AtlasCredit = ({
+  atlasId,
+  fittedShown,
+}: Readonly<{ atlasId: AtlasId; fittedShown: boolean }>) => {
+  const entry = ATLASES[atlasId];
+  return (
+    <p className="text-muted-foreground mt-2 text-[11px] leading-relaxed">
+      {entry.attribution}{" "}
+      {fittedShown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
+      <a href={entry.licenceUrl} target="_blank" rel="noreferrer" className="underline">
+        CC BY 4.0
+      </a>
+    </p>
   );
 };

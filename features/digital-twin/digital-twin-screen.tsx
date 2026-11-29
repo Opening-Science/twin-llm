@@ -182,8 +182,10 @@ export const DigitalTwinScreen = ({
             initialPersonRef={person?.demoPersonRef}
             onSubjectChange={person?.onSubjectChange}
             onDemoPersonChange={person?.onDemoPersonChange}
+            belowStage={
+              <TwinKitCards kit={kit} demo={(context?.subject ?? "demo") === "demo"} />
+            }
           />
-          <TwinKitCards kit={kit} demo={(context?.subject ?? "demo") === "demo"} />
         </div>
       </section>
       {context && plan.sections.includes("sources") ? (

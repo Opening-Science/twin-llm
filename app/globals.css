@@ -727,7 +727,11 @@
 
   /* Your Twin's four kit cards beside the body (#985). */
   .twin-kit-cards {
-    @apply mt-4 grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4;
+    @apply grid gap-3 sm:grid-cols-2 xl:grid-cols-4;
+  }
+
+  .twin-kit-cards > div {
+    @apply flex flex-col gap-1 [&>article]:flex-1;
   }
 
   /* A toggle chip (anatomy depth stops, organ-system filters). Pressed state is
@@ -1745,8 +1749,9 @@
     --twin-view-height: min(70vh, 640px);
     --twin-view-min-height: 360px;
   }
+  /* Sized to its content (#985), never taller than the stage beside it. */
   .twin-side-panel {
-    @apply max-lg:max-h-(--twin-view-height) lg:col-start-2 lg:row-start-2 lg:h-(--twin-view-height) lg:min-h-(--twin-view-min-height);
+    @apply max-lg:max-h-(--twin-view-height) lg:col-start-2 lg:row-start-2 lg:max-h-(--twin-view-height) lg:self-start;
   }
   /* --- end of the side panel --- */
 

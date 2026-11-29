@@ -36,7 +36,7 @@ import {
 } from "@/infrastructure/ui-kit/collapsible-panel";
 import { Field } from "@/infrastructure/ui-kit/field";
 import { Legend } from "@/infrastructure/ui-kit/legend";
-import { AnatomyControls } from "./anatomy/anatomy-controls";
+import { AnatomyControls, AtlasCredit } from "./anatomy/anatomy-controls";
 import { AnatomyLayers } from "./anatomy/anatomy-layers";
 import { glucoseUnavailable, type GlucoseStatus } from "./anatomy/glucose-flow";
 import { type GlucoseControlModel } from "./anatomy/glucose-control";
@@ -222,6 +222,8 @@ const PICK_PREFIX = "pick:";
 
 type BodyLoopAvatarProps = {
   readonly preview?: BodyTwinPreview;
+  /** Shown right under the stage row inline (#985): the page's kit cards. */
+  readonly belowStage?: ReactNode;
   readonly forceFallback?: boolean;
   /** Tells the page which subject is shown and what it has, for its Sources section. */
   readonly onContext?: (context: TwinContext) => void;
@@ -277,6 +279,7 @@ export const BodyLoopAvatar = ({
   focusRequest,
   onPickPart,
   bodyLoopConfigured = true,
+  belowStage,
 }: BodyLoopAvatarProps) => {
   const [subjects, setSubjects] = useState<readonly BodyTwinSubject[]>(
     preview?.subjects ?? [],
@@ -1182,6 +1185,16 @@ export const BodyLoopAvatar = ({
         ) : null}
       </div>
       {viewport(body)}
+      {inEnvironment ? null : (
+        <>
+          {anatomy.state.requested ? (
+            <div className="lg:col-start-1">
+              <AtlasCredit atlasId={anatomy.state.atlasId} fittedShown={fittedOn} />
+            </div>
+          ) : null}
+          {belowStage ? <div className="lg:col-span-2">{belowStage}</div> : null}
+        </>
+      )}
       {/* Beside the 3D view, not in its role="application", so both read as text.
             Below 640 px in the environment they stack at the bottom (globals.css);
             inline they sit under the canvas, in its column. */}
@@ -1318,6 +1331,7 @@ export const BodyLoopAvatar = ({
               {
                 anatomy: (
                   <AnatomyControls
+                    compact={!environment.active}
                     state={anatomy.state}
                     installed={anatomy.installed}
                     dispatch={anatomy.dispatch}
@@ -1481,6 +1495,7 @@ export const BodyLoopAvatar = ({
                       {
                         anatomy: (
                           <AnatomyControls
+                            compact={!environment.active}
                             state={anatomy.state}
                             installed={anatomy.installed}
                             dispatch={anatomy.dispatch}
