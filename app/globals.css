@@ -660,6 +660,24 @@
     @apply xl:col-span-2;
   }
 
+  /* A sheet from the bottom of a phone screen (bottom-sheet.tsx). */
+  .bottom-sheet {
+    @apply bg-background text-foreground m-0 mt-auto max-h-[88dvh] w-full max-w-none rounded-t-2xl border-0 p-0 backdrop:bg-black/50;
+  }
+
+  .bottom-sheet-body {
+    @apply flex max-h-[88dvh] flex-col gap-3 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))];
+  }
+
+  /* Your Day on a phone (#984): one line per measure, a tap opens its card. */
+  .compact-rows {
+    @apply divide-border flex flex-col divide-y overflow-hidden;
+  }
+
+  .compact-row {
+    @apply hover:bg-muted focus-visible:outline-ring flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2;
+  }
+
   /* Your Day's lead row (#984): last night's stages two wide, its score and
      the calendar beside it. */
   .your-day-lead {

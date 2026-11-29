@@ -189,7 +189,7 @@ export const YourDayViewer = memo(function YourDayViewer(effects: ViewerEffects)
           ? null
           : COPY.loading;
   return (
-    <div className="body-stage relative h-full min-h-98 flex-1 overflow-hidden rounded-xl sm:min-h-130">
+    <div className="body-stage relative h-full min-h-80 flex-1 overflow-hidden rounded-xl sm:min-h-130">
       <div
         role="img"
         aria-label={COPY.label}

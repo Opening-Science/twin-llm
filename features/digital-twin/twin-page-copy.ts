@@ -77,6 +77,11 @@ export const EMPTY_TEXT = {
 export const YOUR_DAY_COPY = {
   clock: "Replay Clock",
   calendar: "Days",
+  phone: {
+    seeStages: "See last night's sleep stages",
+    rows: "Today's measures",
+    close: "Close",
+  },
   calendarSentence: (day: string) => `Replaying ${day}.`,
   calendarHint:
     "Arrow keys move between days, Up and Down a week; Enter replays the day.",

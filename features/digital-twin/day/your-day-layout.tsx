@@ -21,6 +21,7 @@ import { type YourDayDemo } from "./data/your-day-replay-demo";
 import { type YourDayKit } from "./data/your-day-kit";
 import { YourDayCalendar } from "./kit/your-day-calendar";
 import { ClockHeartCard, ClockStepsCard, Removable } from "./kit/your-day-kit-cards";
+import { DateChip, YourDayPhone } from "./kit/your-day-phone";
 import { PairCard, ScoreCard, StagesCard } from "../shared/kit-day-cards";
 import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
 import { yourDayChartFocus, type YourDayCameraRequest } from "./your-day-camera";
@@ -102,6 +103,18 @@ export function YourDayLayout({
       .slice(0, MAX_YOUR_DAY_CHARTS),
   );
   const today = kit?.[date];
+  const picker = (
+    <YourDayChartPicker
+      catalog={catalog}
+      active={chartIds}
+      onApply={(ids) => {
+        setChartIds(ids);
+        setCameraRequest((request) =>
+          request && ids.includes(request.chartId) ? request : undefined,
+        );
+      }}
+    />
+  );
   const removeChart = (gone: YourDayChartId) => {
     setChartIds((ids) => ids.filter((chartId) => chartId !== gone));
     setCameraRequest((request) => (request?.chartId === gone ? undefined : request));
@@ -162,6 +175,26 @@ export function YourDayLayout({
         <header className="flex flex-wrap items-center justify-between gap-3">
           <YourDayReplayClock data={data} />
           <div className="ml-auto flex max-w-full min-w-0 items-center gap-2">
+            {kit ? (
+              <DateChip
+                day={date}
+                calendar={(close) => (
+                  <YourDayCalendar
+                    days={demoDays.map(({ selection: one }) => ({
+                      date: one.day,
+                      measured:
+                        kit[one.day]?.resting.value != null ||
+                        kit[one.day]?.hrv.value != null,
+                    }))}
+                    selected={date}
+                    onSelect={(next) => {
+                      setDate(next);
+                      close();
+                    }}
+                  />
+                )}
+              />
+            ) : null}
             {kit ? null : (
               <YourDayDatePicker
                 selected={date}
@@ -174,16 +207,8 @@ export function YourDayLayout({
                 }}
               />
             )}
-            <YourDayChartPicker
-              catalog={catalog}
-              active={chartIds}
-              onApply={(ids) => {
-                setChartIds(ids);
-                setCameraRequest((request) =>
-                  request && ids.includes(request.chartId) ? request : undefined,
-                );
-              }}
-            />
+            {/* On a phone with the kit, the picker sits under the rows instead (#984). */}
+            <div className={kit ? "max-sm:hidden" : undefined}>{picker}</div>
           </div>
           {personal && catalog.charts.length === 0 && (
             <p role="status" className="text-muted-foreground text-sm">
@@ -192,7 +217,7 @@ export function YourDayLayout({
           )}
         </header>
         {kit ? (
-          <div className="your-day-lead">
+          <div className="your-day-lead max-sm:hidden">
             <div className="your-day-lead-wide">
               <StagesCard stages={today?.stages ?? null} when={TEN.lastNightWords} />
             </div>
@@ -232,7 +257,7 @@ export function YourDayLayout({
           </section>
           <section
             aria-labelledby="your-day-charts"
-            className="@container/charts flex min-w-0 flex-col gap-3"
+            className="@container/charts flex min-w-0 flex-col gap-3 max-sm:hidden"
           >
             <h3 id="your-day-charts" ref={chartsTitle} tabIndex={-1} className="sr-only">
               {YOUR_DAY_COPY.chartsTitle}
@@ -331,6 +356,32 @@ export function YourDayLayout({
           </section>
         </div>
         <YourDayReplay data={data} />
+        {kit ? (
+          <YourDayPhone
+            today={today}
+            kit={kit}
+            days={demoDays.map(({ selection: one }) => one.day)}
+            chartIds={chartIds}
+            chartById={chartById}
+            data={data?.chartData ?? null}
+            picker={picker}
+            card={(id) => {
+              const chart = chartById.get(id as YourDayChartId);
+              if (!chart) return null;
+              return KIT_CHARTS.has(chart.id) ? (
+                kitCard(chart.id)
+              ) : (
+                <YourDayChart
+                  chart={chart}
+                  data={data?.chartData ?? null}
+                  vitalSeries={vitalSeries.get(chart.id)}
+                  kitStyle
+                  onRemove={() => removeChart(chart.id)}
+                />
+              );
+            }}
+          />
+        ) : null}
         <p className="text-muted-foreground text-xs">
           {atlas.attribution} {ANATOMY_CHANGES_NOTE}{" "}
           <a href={atlas.licenceUrl} className="underline">

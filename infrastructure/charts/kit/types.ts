@@ -287,6 +287,9 @@ export type LabResultCardProps = Base &
     rows: readonly Readonly<{ label: string; value: string }>[];
   }>;
 
+/** C19: a tiny line beside a compact row's number; a picture only. */
+export type SparklineProps = Base & Readonly<{ values: readonly (number | null)[] }>;
+
 /** C18: three to about eight axes, each on its own 0 to max; today against the reference. */
 export type RadarProps = Base & Interactive & Readonly<{ axes: readonly RadarAxis[] }>;
 
