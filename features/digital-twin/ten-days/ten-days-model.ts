@@ -46,6 +46,8 @@ export type TenDayColumn = Readonly<{
   restingBand: Band | null;
   hrvBand: Band | null;
   status: Status;
+  /** The status in words, for the compact strip's label. */
+  statusWords: string;
 }>;
 
 export type NightDetail = Readonly<{
@@ -121,7 +123,21 @@ export const tenDayColumns = (nights: readonly NightSummary[]): readonly TenDayC
     restingBand: bandOf(night.bands.resting_heart_rate),
     hrvBand: bandOf(night.bands.hrv),
     status: night.status.status,
+    statusWords: night.status.words,
   }));
+
+/** Above this many nights the day row becomes a compact strip of small squares. */
+export const COMPACT_ABOVE_NIGHTS = 10;
+
+/** Whether a night gets the strip's dot: the nights to look at. */
+export const isFlagged = (status: Status): boolean =>
+  status === "notable" || status === "worth_a_look";
+
+/** A compact square says everything aloud: its date, the resting heart rate and the status. */
+export const compactDayLabel = (column: TenDayColumn): string =>
+  `${formatDate(column.day, "weekday")}: ${
+    column.resting === null ? EMPTY_VALUE : `${formatNumber(column.resting, 0)} bpm`
+  }, ${column.statusWords}`;
 
 export const nightDetail = (night: NightSummary): NightDetail => {
   const resting = night.resting_heart_rate;

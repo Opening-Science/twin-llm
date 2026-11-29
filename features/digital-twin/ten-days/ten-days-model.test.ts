@@ -9,7 +9,9 @@ import {
 import { nightSummaries } from "@/packages/query-tools/replay/nights";
 
 import {
+  compactDayLabel,
   inBpm,
+  isFlagged,
   labelledDate,
   labelledPoints,
   nightDetail,
@@ -209,5 +211,34 @@ describe("label thinning", () => {
       labelledDate(30, index, 10),
     );
     expect(dates).toEqual([1, 8, 10, 15, 22, 29]);
+  });
+});
+
+describe("compact strip", () => {
+  const column = {
+    day: "2026-10-27",
+    weekday: "Tue",
+    dayOfMonth: "27",
+    date: "27 Oct",
+    resting: 62,
+    hrv: 46,
+    restingBand: null,
+    hrvBand: null,
+    status: "worth_a_look",
+    statusWords: "Worth a look",
+  } as const;
+
+  test("a square's label says the date, the resting heart rate and the status", () => {
+    expect(compactDayLabel(column)).toBe("Tue 27 Oct 2026: 62 bpm, Worth a look");
+    expect(compactDayLabel({ ...column, resting: null, statusWords: "No data" })).toBe(
+      "Tue 27 Oct 2026: —, No data",
+    );
+  });
+
+  test("only Notable and Worth a look get the dot", () => {
+    expect(isFlagged("notable")).toBe(true);
+    expect(isFlagged("worth_a_look")).toBe(true);
+    expect(isFlagged("usual")).toBe(false);
+    expect(isFlagged("insufficient_data")).toBe(false);
   });
 });
