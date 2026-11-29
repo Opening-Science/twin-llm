@@ -12,7 +12,7 @@ import {
   useState,
 } from "react";
 
-import { type KeyStep, type StepAxis, stepKey } from "./kit-geometry";
+import { isPickKey, type KeyStep, type StepAxis, stepKey } from "./kit-geometry";
 
 /**
  * Focus for an interactive chart: one point at a time, moved by a pointer,
@@ -148,7 +148,7 @@ export const useChartFocus = ({
         setIndex(next);
       },
       onKeyDown: (event) => {
-        if (onPick && index !== null && (event.key === "Enter" || event.key === " ")) {
+        if (onPick && index !== null && isPickKey(event.key)) {
           event.preventDefault();
           onPick(index);
           return;

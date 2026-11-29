@@ -252,6 +252,9 @@ export const streakGrid = (
   });
 };
 
+/** The keys that choose the focused mark in a picker: Enter and Space. */
+export const isPickKey = (key: string): boolean => key === "Enter" || key === " ";
+
 /** Weekday letters from the week start: M T W T F S S or S M T W T F S. */
 export const weekdayLetters = (weekStart: 0 | 1 = 1): readonly string[] => {
   const sunday = ["S", "M", "T", "W", "T", "F", "S"];

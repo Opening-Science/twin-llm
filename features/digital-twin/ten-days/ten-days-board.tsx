@@ -405,6 +405,38 @@ const WeekCard = ({ cards }: Readonly<{ cards: readonly DayCards[] }>) => {
 
 export type CalendarDay = Readonly<{ date: string; measured: boolean }>;
 
+export type CalendarStep =
+  | Readonly<{ kind: "select"; day: string }>
+  | Readonly<{ kind: "start"; day: string }>
+  | Readonly<{ kind: "range"; href: string }>;
+
+/**
+ * What a pick on the calendar does. A night among those shown is selected.
+ * In Custom, or on a night outside those shown, the first pick starts a
+ * range and the second sets it in the URL, either way round.
+ */
+export const calendarPick = ({
+  choice,
+  days,
+  start,
+  date,
+}: Readonly<{
+  choice: RangeChoice;
+  days: readonly string[];
+  start: string | null;
+  date: string;
+}>): CalendarStep => {
+  if (choice !== "custom" && start === null && days.includes(date)) {
+    return { kind: "select", day: date };
+  }
+  if (start === null) return { kind: "start", day: date };
+  const [from, to] = start <= date ? [start, date] : [date, start];
+  return {
+    kind: "range",
+    href: `${PATH}?${new URLSearchParams({ range: "custom", from, to }).toString()}`,
+  };
+};
+
 const Swatch = ({ className }: Readonly<{ className: string }>) => (
   <span
     aria-hidden="true"
@@ -453,20 +485,13 @@ const CalendarCard = ({
     (day) => days.includes(day.date) && day.measured,
   ).length;
   const pick = (date: string) => {
-    if (choice !== "custom" && start === null && days.includes(date)) {
-      onPick(date);
-      return;
+    const step = calendarPick({ choice, days, start, date });
+    if (step.kind === "select") onPick(step.day);
+    else if (step.kind === "start") setStart(step.day);
+    else {
+      setStart(null);
+      router.push(step.href);
     }
-    // Custom, or a night outside those shown: the first tap starts a range, the second ends it.
-    if (start === null) {
-      setStart(date);
-      return;
-    }
-    const [from, to] = start <= date ? [start, date] : [date, start];
-    setStart(null);
-    router.push(
-      `${PATH}?${new URLSearchParams({ range: "custom", from, to }).toString()}`,
-    );
   };
   return (
     <InsightCard
