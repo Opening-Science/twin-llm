@@ -727,7 +727,7 @@
 
   /* Your Twin's four kit cards beside the body (#985). */
   .twin-kit-cards {
-    @apply grid gap-3 sm:grid-cols-2 xl:grid-cols-4;
+    @apply grid gap-3 sm:grid-cols-2;
   }
 
   .twin-kit-cards > div {
