@@ -663,7 +663,13 @@
   /* Your Day's lead row (#984): last night's stages two wide, its score and
      the calendar beside it. */
   .your-day-lead {
-    @apply grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4;
+    @apply grid gap-4 md:grid-cols-2 xl:grid-cols-4;
+  }
+
+  /* Cards in a row share its height, so a short one leaves no hole. */
+  .your-day-lead > :is(article, div),
+  .your-day-lead-wide > article {
+    @apply h-full;
   }
 
   .your-day-lead-wide {

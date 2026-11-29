@@ -136,6 +136,19 @@ export const YOUR_DAY_COPY = {
     focus: (label: string) => `Show anatomy for ${label}`,
     resetFocus: "Return to full-body view",
     stale: "Stale · last reading",
+    kitNow: (label: string, value: string, unit: string) =>
+      `${label} is ${value} ${unit} now.`,
+    kitNowRange: (
+      label: string,
+      value: string,
+      unit: string,
+      low: string,
+      high: string,
+    ) => `${label} is ${value} ${unit} now; today it ranges from ${low} to ${high}.`,
+    kitLast: (label: string, at: string) =>
+      `No ${label} reading now; the last was at ${at}.`,
+    kitNoneYet: (label: string) => `No ${label} reading yet at this time.`,
+    kitNone: (label: string) => `No ${label} recorded today.`,
     band: "Derived reference band:",
     gaps: (count: number) => `${count} data ${count === 1 ? "gap" : "gaps"}`,
     to: "to",
@@ -244,6 +257,7 @@ export const YOUR_TEN_DAYS_COPY = {
   measured: "Measured",
   derived: "Derived",
   syntheticTag: "Synthetic",
+  enteredTag: "Entered",
   howWorkedOut: "How is this worked out?",
   openDay: "Open this day in Your Day",
   backToTenDays: "Back to Your 10-Days",
@@ -314,6 +328,7 @@ export const YOUR_TEN_DAYS_COPY = {
   note: {
     stages: "Synthetic stages (demo).",
     nightly: `Usual: median of the ${BASELINE_WINDOW_DAYS} days before.`,
+    nightlyShort: `Usual: ${BASELINE_WINDOW_DAYS}-day median.`,
     heart: "Lowest to highest, hour by hour.",
     steps: "Grey is your usual by the same hour.",
     weekly: "Each day against the week's average.",

@@ -54,7 +54,7 @@ export const Removable = ({
   onRemove,
   children,
 }: Readonly<{ label: string; onRemove: () => void; children: ReactNode }>) => (
-  <div className="relative min-w-0">
+  <div className="relative min-h-0 min-w-0 flex-1 [&>article]:h-full">
     {children}
     <button
       type="button"
@@ -70,10 +70,18 @@ export const Removable = ({
 export const ClockHeartCard = ({
   hours,
   when,
-}: Readonly<{ hours: readonly HourRange[] | null; when: string }>) => {
+  height,
+}: Readonly<{ hours: readonly HourRange[] | null; when: string; height?: number }>) => {
   const { cursorMs, startMs, endMs } = useReplaySnapshot();
   const share = dayShare(cursorMs, startMs, endMs);
-  return <HeartCard hours={hoursUpTo(hours, share)} when={when} soFar={share < 1} />;
+  return (
+    <HeartCard
+      hours={hoursUpTo(hours, share)}
+      when={when}
+      soFar={share < 1}
+      height={height}
+    />
+  );
 };
 
 export const ClockStepsCard = ({

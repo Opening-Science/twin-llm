@@ -40,18 +40,20 @@ function AnimatedChartCard({
   reducedMotion,
   ref,
   fit = false,
+  className = "",
 }: Readonly<{
   children: ReactNode;
   reducedMotion: boolean;
   ref?: Ref<HTMLDivElement>;
   /** A kit card sizes its row to its content instead of filling a fixed one. */
   fit?: boolean;
+  className?: string;
 }>) {
   const isPresent = useIsPresent();
   return (
     <motion.div
       ref={ref}
-      className={`grid min-h-0 min-w-0 ${fit ? "" : "@2xl/replay:contain-size"}`}
+      className={`grid min-h-0 min-w-0 ${fit ? "" : "@2xl/replay:contain-size"} ${className}`}
       inert={!isPresent}
       layout={reducedMotion ? false : "position"}
       initial={reducedMotion ? false : { opacity: 0, y: 8 }}
@@ -100,6 +102,44 @@ export function YourDayLayout({
       .slice(0, MAX_YOUR_DAY_CHARTS),
   );
   const today = kit?.[date];
+  const removeChart = (gone: YourDayChartId) => {
+    setChartIds((ids) => ids.filter((chartId) => chartId !== gone));
+    setCameraRequest((request) => (request?.chartId === gone ? undefined : request));
+    chartsTitle.current?.focus({ preventScroll: true });
+  };
+  const pairedNightly =
+    chartIds.includes("resting_heart_rate") && chartIds.includes("hrv_rmssd");
+  const cellCount = chartIds.length - (kit && pairedNightly ? 1 : 0);
+  /** The kit card for a picker slot drawn from the kit (#984). */
+  const kitCard = (id: YourDayChartId) =>
+    id === "heart_rate" ? (
+      <ClockHeartCard
+        hours={today?.hours ?? null}
+        when={TEN.todayWords}
+        // Beside last night's two stacked cards, the bars take the height they leave.
+        height={pairedNightly ? 300 : undefined}
+      />
+    ) : id === "steps" ? (
+      <ClockStepsCard steps={today?.steps ?? null} when={TEN.todayWords} />
+    ) : id === "resting_heart_rate" ? (
+      <PairCard
+        label={TEN.label.resting}
+        name="resting heart rate"
+        unit="bpm"
+        value={today?.resting.value ?? null}
+        usual={today?.resting.usual ?? null}
+        when={TEN.lastNightWords}
+      />
+    ) : (
+      <PairCard
+        label={TEN.label.hrv}
+        name="HRV"
+        unit="ms"
+        value={today?.hrv.value ?? null}
+        usual={today?.hrv.usual ?? null}
+        when={TEN.lastNightWords}
+      />
+    );
   const reducedMotion = useReducedMotion();
   const chartsTitle = useRef<HTMLHeadingElement>(null);
   const data = demoDays.find(({ selection }) => selection.day === date) ?? null;
@@ -173,7 +213,10 @@ export function YourDayLayout({
           </div>
         ) : null}
         <div className="grid gap-4 @2xl/replay:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
-          <section aria-label={YOUR_DAY_COPY.viewerRegion} className="surface min-w-0">
+          <section
+            aria-label={YOUR_DAY_COPY.viewerRegion}
+            className="surface flex min-w-0 flex-col"
+          >
             {children}
             <YourDayVitalsPanel
               key={JSON.stringify([
@@ -195,7 +238,7 @@ export function YourDayLayout({
               {YOUR_DAY_COPY.chartsTitle}
             </h3>
             <div
-              className={`relative grid min-w-0 flex-1 gap-3 overflow-x-clip @2xl/replay:auto-rows-[minmax(15.5rem,1fr)] ${chartIds.length > 2 ? "@lg/charts:grid-cols-2" : ""} ${chartIds.length > 4 ? "@min-[48rem]/charts:grid-cols-3" : ""}`}
+              className={`relative grid min-w-0 flex-1 gap-3 overflow-x-clip ${kit ? "@2xl/replay:auto-rows-[minmax(15.5rem,auto)]" : "@2xl/replay:auto-rows-[minmax(15.5rem,1fr)]"} ${chartIds.length > 2 ? "@lg/charts:grid-cols-2" : ""} ${chartIds.length > 4 ? "@min-[48rem]/charts:grid-cols-3" : ""}`}
             >
               <AnimatePresence
                 initial={false}
@@ -208,61 +251,66 @@ export function YourDayLayout({
                     </p>
                   </AnimatedChartCard>
                 )}
-                {chartIds.flatMap((id) => {
+                {chartIds.flatMap((id, index) => {
                   const chart = chartById.get(id);
                   if (!chart) return [];
                   const region = yourDayChartFocus(chart);
-                  const remove = () => {
-                    setChartIds((ids) => ids.filter((chartId) => chartId !== id));
-                    setCameraRequest((request) =>
-                      request?.chartId === id ? undefined : request,
+                  const remove = () => removeChart(id);
+                  // An odd last card spans the row where two fit, so no hole is left.
+                  const last = index === chartIds.length - 1 && cellCount % 2 === 1;
+                  const span = last
+                    ? "@lg/charts:col-span-2 @min-[48rem]/charts:col-span-1"
+                    : "";
+                  if (kit && pairedNightly && id === "hrv_rmssd") return [];
+                  if (kit && pairedNightly && id === "resting_heart_rate") {
+                    // Last night's two short cards share one cell, Resting HR over HRV.
+                    return (
+                      <AnimatedChartCard key="nightly" reducedMotion={reducedMotion} fit>
+                        <div className="flex h-full min-w-0 flex-col gap-3">
+                          <Removable label={chart.label} onRemove={remove}>
+                            {kitCard(id)}
+                          </Removable>
+                          <Removable
+                            label={chartById.get("hrv_rmssd")?.label ?? TEN.label.hrv}
+                            onRemove={() => removeChart("hrv_rmssd")}
+                          >
+                            {kitCard("hrv_rmssd")}
+                          </Removable>
+                        </div>
+                      </AnimatedChartCard>
                     );
-                    chartsTitle.current?.focus({ preventScroll: true });
-                  };
+                  }
                   if (kit && KIT_CHARTS.has(id)) {
                     return (
-                      <AnimatedChartCard key={id} reducedMotion={reducedMotion} fit>
+                      <AnimatedChartCard
+                        key={id}
+                        reducedMotion={reducedMotion}
+                        fit
+                        className={
+                          id === "heart_rate" && pairedNightly
+                            ? "@min-[48rem]/charts:col-span-2"
+                            : span
+                        }
+                      >
                         <Removable label={chart.label} onRemove={remove}>
-                          {id === "heart_rate" ? (
-                            <ClockHeartCard
-                              hours={today?.hours ?? null}
-                              when={TEN.todayWords}
-                            />
-                          ) : id === "steps" ? (
-                            <ClockStepsCard
-                              steps={today?.steps ?? null}
-                              when={TEN.todayWords}
-                            />
-                          ) : id === "resting_heart_rate" ? (
-                            <PairCard
-                              label={TEN.label.resting}
-                              name="resting heart rate"
-                              unit="bpm"
-                              value={today?.resting.value ?? null}
-                              usual={today?.resting.usual ?? null}
-                              when={TEN.lastNightWords}
-                            />
-                          ) : (
-                            <PairCard
-                              label={TEN.label.hrv}
-                              name="HRV"
-                              unit="ms"
-                              value={today?.hrv.value ?? null}
-                              usual={today?.hrv.usual ?? null}
-                              when={TEN.lastNightWords}
-                            />
-                          )}
+                          {kitCard(id)}
                         </Removable>
                       </AnimatedChartCard>
                     );
                   }
                   return (
-                    <AnimatedChartCard key={id} reducedMotion={reducedMotion}>
+                    <AnimatedChartCard
+                      key={id}
+                      reducedMotion={reducedMotion}
+                      className={span}
+                      fit={kit !== undefined}
+                    >
                       <YourDayChart
                         chart={chart}
                         data={data?.chartData ?? null}
                         vitalSeries={vitalSeries.get(id)}
                         selected={cameraRequest?.chartId === id}
+                        kitStyle={kit !== undefined}
                         onClick={
                           region
                             ? () =>

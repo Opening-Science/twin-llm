@@ -35,6 +35,7 @@ const TAG_WORD = {
   measured: COPY.measured,
   derived: COPY.derived,
   synthetic: COPY.syntheticTag,
+  entered: COPY.enteredTag,
 } as const;
 
 /** Where a card's numbers come from: Measured, Derived or Synthetic, never colour alone. */
@@ -152,7 +153,14 @@ export const HeartCard = ({
   hours,
   when,
   soFar = false,
-}: Readonly<{ hours: readonly HourRange[] | null; when: string; soFar?: boolean }>) => {
+  height,
+}: Readonly<{
+  hours: readonly HourRange[] | null;
+  when: string;
+  soFar?: boolean;
+  /** A taller chart for a card with room to spare. */
+  height?: number;
+}>) => {
   const present = (hours ?? []).filter((hour) => hour !== null);
   if (hours === null || present.length === 0) {
     return (
@@ -191,6 +199,7 @@ export const HeartCard = ({
               },
         )}
         axis={["00:00", "24:00"]}
+        height={height}
       />
       <Tag kind="derived" note={COPY.note.heart} />
     </InsightCard>
@@ -283,7 +292,7 @@ export const PairCard = ({
         unit,
       }}
     />
-    <Tag kind="measured" note={COPY.note.nightly} />
+    <Tag kind="measured" note={COPY.note.nightlyShort} />
   </InsightCard>
 );
 

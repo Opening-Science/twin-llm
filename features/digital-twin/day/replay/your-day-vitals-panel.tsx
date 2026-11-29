@@ -131,7 +131,7 @@ export function YourDayVitalsPanel({
   );
 
   return (
-    <div className="flex flex-col gap-2 p-2">
+    <div className="flex flex-1 flex-col gap-2 p-2">
       <YourDayViewer
         playing={status === "playing"}
         reducedMotion={reducedMotion}

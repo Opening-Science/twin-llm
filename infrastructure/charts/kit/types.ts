@@ -163,6 +163,8 @@ export type RangeBarsProps = Base &
     format?: (value: number) => string;
     /** The unit after MIN and MAX numbers, e.g. "bpm": "MAX 114 bpm". */
     unit?: string;
+    /** The chart's height in pixels, 168 by default, for a card with room to spare. */
+    height?: number;
   }>;
 
 /** C09: four lanes with a duration under each label. */

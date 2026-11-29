@@ -1474,3 +1474,22 @@ describe("seven days that are not a calendar week (#866)", () => {
     expect(written(bars())).toBe("MTWTFSS");
   });
 });
+
+describe("a taller range chart (#984)", () => {
+  const bars = (height?: number) =>
+    html(
+      <RangeBars
+        category="heart"
+        buckets={[
+          { min: 58, max: 70 },
+          { min: 60, max: 96 },
+        ]}
+        height={height}
+      />,
+    );
+
+  test("C08 takes the height given, and is unchanged without it", () => {
+    expect(bars(300)).toContain('height="300"');
+    expect(bars()).toBe(bars(168));
+  });
+});
