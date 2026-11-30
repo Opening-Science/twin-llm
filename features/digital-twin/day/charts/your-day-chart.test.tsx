@@ -44,7 +44,7 @@ const renderChart = (id: YourDayChartId, day: string) => {
 test("plots sensor runs without bridging gaps and labels the cursor, units and provenance", () => {
   const html = renderChart("glucose", "2026-10-27");
   expect(html).toMatch(
-    /<header[^>]*>.*Daily range.*mg\/dL.*Remove Glucose chart.*<\/header>/,
+    /<header[^>]*>.*Daily range.*mg\/dL.*Remove Sensor glucose chart.*<\/header>/,
   );
   expect(html).toMatch(
     /<div class="sr-only"><p>Synthetic demo<\/p><p>measured.*Synthetic glucose sensor.*data gap.*<\/div>/,

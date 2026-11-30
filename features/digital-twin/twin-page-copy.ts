@@ -122,7 +122,8 @@ export const YOUR_DAY_COPY = {
     nextDay: "Next day",
   },
   chart: {
-    glucose: "Glucose",
+    /** Sensor (CGM) and blood readings are different measures, so each says which. */
+    glucose: "Sensor glucose",
     bloodGlucose: "Blood glucose",
     steps: "Steps",
     restingHeartRate: "Resting heart rate",

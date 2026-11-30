@@ -63,11 +63,11 @@ test("renders replay controls and events before playback begins", () => {
   expect(html.indexOf("Existing viewer")).toBeLessThan(html.indexOf("Biomarker charts"));
   expect(html.indexOf("Biomarker charts")).toBeLessThan(html.indexOf("Daily replay"));
   expect(html).toContain(">Heart rate</h4>");
-  expect(html).toContain(">Glucose</h4>");
+  expect(html).toContain(">Sensor glucose</h4>");
   expect(html).toMatch(
     /<button[^>]*aria-label="Show anatomy for Heart rate" aria-pressed="false"[^>]*><\/button>/,
   );
-  expect(html).toContain('aria-label="Show anatomy for Glucose"');
+  expect(html).toContain('aria-label="Show anatomy for Sensor glucose"');
   expect(html).not.toContain('aria-label="Show anatomy for Steps"');
   expect(html).toContain("mg/dL");
   expect(chartIds).toHaveLength(6);
