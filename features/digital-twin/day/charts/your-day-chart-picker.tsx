@@ -130,7 +130,7 @@ export function YourDayChartPicker({
         type="button"
         aria-haspopup="dialog"
         aria-controls={id}
-        className={`border-input bg-card text-foreground hover:bg-muted inline-flex shrink-0 items-center gap-2 border whitespace-nowrap ${button}`}
+        className={`border-input bg-foreground text-card hover:bg-foreground/90 not-dark:bg-primary not-dark:text-primary-foreground not-dark:hover:bg-primary/85 inline-flex shrink-0 items-center gap-2 border whitespace-nowrap not-dark:border-transparent ${button}`}
         onClick={open}
       >
         <Plus aria-hidden="true" className="size-4" />

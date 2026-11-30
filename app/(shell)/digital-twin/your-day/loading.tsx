@@ -1,7 +1,7 @@
 import { cn } from "@/infrastructure/ui";
 
 /**
- * Skeleton of Your Day in its final layout: the page header, the clock pill
+ * Skeleton of Your Day in its final layout: the clock pill
  * with the date picker and Add biomarkers button, the atlas panel, the six
  * chart cards in the same grid and the Daily replay bar. Sizes and container
  * queries match your-day-layout.tsx, your-day-viewer.tsx and
@@ -24,12 +24,8 @@ const CARDS = [
 
 export default function YourDayLoading() {
   return (
-    <div className="page-extra-wide" role="status" aria-busy="true">
+    <div role="status" aria-busy="true">
       <span className="sr-only">Loading your day</span>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <Bar className="h-[38px] w-[168px]" />
-        <Bar className="h-[38px] w-[283px] max-w-full" />
-      </div>
       <div className="@container/replay mt-6 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Bar className="h-10 w-[146px] rounded-xl" />
@@ -40,15 +36,15 @@ export default function YourDayLoading() {
         </div>
         <div className="grid gap-4 @2xl/replay:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
           <div className="surface min-w-0 p-2">
-            <Bar className="min-h-98 rounded-xl sm:min-h-130" />
+            <Bar className="your-day-stage min-h-98 rounded-xl sm:min-h-130" />
           </div>
           <div className="@container/charts flex min-w-0 flex-col">
-            <div className="grid min-w-0 flex-1 gap-3 @lg/charts:grid-cols-2 @2xl/replay:auto-rows-[minmax(15.5rem,1fr)] @min-[48rem]/charts:grid-cols-3">
+            <div className="grid min-w-0 flex-1 gap-x-3 gap-y-4 @lg/charts:grid-cols-2 @2xl/replay:auto-rows-[minmax(15.5rem,1fr)] @min-[48rem]/charts:grid-cols-3">
               {CARDS.map((height, index) => (
                 <div
                   key={index}
                   className={cn(
-                    "surface flex min-w-0 flex-col gap-3 p-4 @2xl/replay:h-auto",
+                    "surface flex min-w-0 flex-col gap-3 p-4 not-dark:border-transparent @2xl/replay:h-auto",
                     height,
                   )}
                 >
@@ -62,7 +58,7 @@ export default function YourDayLoading() {
             </div>
           </div>
         </div>
-        <div className="surface flex h-[272px] flex-col gap-3 p-4 @2xl/replay:h-[200px] @2xl/replay:p-5">
+        <div className="surface flex h-[272px] flex-col gap-3 p-4 not-dark:border-transparent @2xl/replay:h-[200px] @2xl/replay:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Bar className="h-6 w-32" />
             <Bar className="h-8 w-56" />

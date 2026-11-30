@@ -391,12 +391,14 @@ export const BodyScan = ({
           loaded = gltf.scene;
           setScene(gltf.scene);
           onScene(gltf.scene);
+          onReady?.(url);
         },
         undefined,
         () => {
           if (!cancelled) {
             setScene(null);
             onScene(null);
+            onError?.(url);
           }
         },
       );

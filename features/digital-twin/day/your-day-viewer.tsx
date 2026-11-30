@@ -188,7 +188,7 @@ export const YourDayViewer = memo(function YourDayViewer(effects: ViewerEffects)
           ? null
           : COPY.loading;
   return (
-    <div className="wearables-hero relative h-full min-h-98 overflow-hidden rounded-xl sm:min-h-130">
+    <div className="wearables-hero your-day-stage relative h-full min-h-98 overflow-hidden rounded-xl sm:min-h-130">
       <div
         role="img"
         aria-label={COPY.label}
@@ -206,7 +206,7 @@ export const YourDayViewer = memo(function YourDayViewer(effects: ViewerEffects)
       {message ? (
         <p
           role="status"
-          className="text-muted-foreground absolute inset-0 grid place-items-center p-4 text-center text-sm"
+          className="text-muted-foreground not-dark:text-primary-foreground absolute inset-0 grid place-items-center p-4 text-center text-sm"
         >
           {message}
         </p>

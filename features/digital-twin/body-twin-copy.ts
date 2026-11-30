@@ -1,5 +1,8 @@
 /** The Body twin viewer's fixed copy and stored panel ids (bodyloop-avatar.tsx re-exports them). */
 export const BODY_TWIN_LOADING = "Loading body twin…";
+export const BODY_MODEL_LOADING = "Loading 3D model…";
+export const SCAN_LIST_LOADING = "Loading scans…";
+export const SCAN_LIST_ERROR = "Could not load scans for this subject.";
 export const BODYLOOP_NO_SCANS = "No scans for this subject.";
 export const BODYLOOP_NO_MESH = "No 3D model stored for this scan — Sync again";
 export const SCAN_SYNC = "Sync this scan";
@@ -20,6 +23,7 @@ export const BODY_VIEW_LOST =
 export const BODY_VIEW_RELOAD = "Reload 3D view";
 export const DEMO_NEEDS_WEBGL = "Demo body needs WebGL.";
 export const SCAN_NEEDS_WEBGL = "Scan mesh needs WebGL.";
+export const SCAN_LOAD_ERROR = "Could not load the scan model.";
 export const TOOLBAR_PANEL = "View controls";
 export const OVERLAYS_PANEL = "Scan overlays";
 

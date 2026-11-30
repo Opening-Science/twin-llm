@@ -1,23 +1,54 @@
-import { type ReactNode } from "react";
+"use client";
 
-import { DigitalTwinNav } from "./digital-twin-tabs";
-import { PAGE_TITLE } from "./twin-page-copy";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
 
-/** `aside` is a quiet link on the header line, so it never adds a row of its own. */
+import { DigitalTwinTabs, YOUR_DAY_PATH } from "./digital-twin-tabs";
+import { backToTenDaysHref, FROM_TEN_DAYS, pickDay } from "./ten-days/ten-days-links";
+import { PAGE_TITLE, YOUR_TEN_DAYS_COPY } from "./twin-page-copy";
+
+type DemoDays = Readonly<{ dates: readonly string[]; fallback: string }>;
+
+function BackToTenDays({ dates, fallback }: DemoDays) {
+  const search = useSearchParams();
+  const from = search.getAll("from");
+  if (from.length !== 1 || from[0] !== FROM_TEN_DAYS) return null;
+  const date = search.getAll("date");
+  return (
+    <Link
+      href={backToTenDaysHref(
+        pickDay(date.length === 1 ? date[0] : undefined, dates, fallback),
+      )}
+      className="quiet-link"
+    >
+      <span aria-hidden="true">← </span>
+      {YOUR_TEN_DAYS_COPY.backToTenDays}
+    </Link>
+  );
+}
+
 export const DigitalTwinFrame = ({
   children,
-  extraWide = false,
-  aside,
-}: Readonly<{ children: ReactNode; extraWide?: boolean; aside?: ReactNode }>) => (
-  <div className={extraWide ? "page-extra-wide" : "page-wide"}>
-    <header className="twin-header">
-      <h1 className="text-display">{PAGE_TITLE}</h1>
-      <DigitalTwinNav />
-      {aside}
-    </header>
-    {children}
-  </div>
-);
+  demoDays,
+}: Readonly<{ children: ReactNode; demoDays?: DemoDays }>) => {
+  const pathname = usePathname();
+  const isYourDay = pathname === YOUR_DAY_PATH;
+  return (
+    <div className="page-extra-wide">
+      <header className="twin-header">
+        <h1 className="text-display">{PAGE_TITLE}</h1>
+        <DigitalTwinTabs pathname={pathname} />
+        {isYourDay && demoDays && (
+          <Suspense fallback={null}>
+            <BackToTenDays {...demoDays} />
+          </Suspense>
+        )}
+      </header>
+      {children}
+    </div>
+  );
+};
 
 export const DigitalTwinPlaceholder = ({ title }: Readonly<{ title: string }>) => (
   <section className="surface mt-6 px-4 py-5">

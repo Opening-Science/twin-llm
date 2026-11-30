@@ -16,9 +16,14 @@ describe("Digital Twin tabs", () => {
       expect(html).toContain('<nav aria-label="Digital Twin"');
       expect(html.match(/aria-current="page"/g)).toHaveLength(1);
       for (const { href, label } of tabs) {
-        const link = html.match(new RegExp(`<a [^>]*href="${href}"[^>]*>${label}</a>`));
+        const link = html.match(
+          new RegExp(`<a [^>]*href="${href}"[^>]*>.*?${label}</a>`),
+        );
         expect(link).not.toBeNull();
         expect(link?.[0].includes('aria-current="page"')).toBe(href === current.href);
+        expect(link?.[0].includes('<span aria-hidden="true"')).toBe(
+          href === current.href,
+        );
       }
     });
   }

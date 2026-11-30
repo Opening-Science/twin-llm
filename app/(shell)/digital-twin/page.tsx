@@ -1,4 +1,3 @@
-import { DigitalTwinFrame } from "@/features/digital-twin/digital-twin-frame";
 import { DigitalTwinScreen } from "@/features/digital-twin/digital-twin-screen";
 import { lockedScreen } from "@/features/vault/page-gate";
 import { vitronicEnv } from "@/infrastructure/env";
@@ -10,12 +9,8 @@ import { vitronicEnv } from "@/infrastructure/env";
  * Demo body, with no word on why.
  */
 export default async function DigitalTwinPage() {
-  const locked = await lockedScreen();
+  const locked = await lockedScreen({ headingLevel: 2 });
   if (locked) return locked;
   // A boolean only: no env value leaves the server.
-  return (
-    <DigitalTwinFrame>
-      <DigitalTwinScreen bodyLoopConfigured={vitronicEnv() !== null} />
-    </DigitalTwinFrame>
-  );
+  return <DigitalTwinScreen bodyLoopConfigured={vitronicEnv() !== null} />;
 }

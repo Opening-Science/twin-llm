@@ -1,30 +1,48 @@
 "use client";
 
+import { motion } from "motion/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useId } from "react";
+
+import { useReducedMotion } from "@/infrastructure/ui-kit/use-reduced-motion";
 
 import { PAGE_TITLE, YOUR_DAY, YOUR_TEN_DAYS, YOUR_TWIN } from "./twin-page-copy";
 
+export const YOUR_DAY_PATH = "/digital-twin/your-day";
+
 const TABS = [
   { href: "/digital-twin", label: YOUR_TWIN },
-  { href: "/digital-twin/your-day", label: YOUR_DAY },
+  { href: YOUR_DAY_PATH, label: YOUR_DAY },
   { href: "/digital-twin/your-10-days", label: YOUR_TEN_DAYS },
 ] as const;
 
-export const DigitalTwinTabs = ({ pathname }: Readonly<{ pathname: string }>) => (
-  <nav aria-label={PAGE_TITLE} className="segmented">
-    {TABS.map(({ href, label }) => (
-      <Link
-        key={href}
-        href={href}
-        prefetch={false}
-        aria-current={pathname === href ? "page" : undefined}
-        className="segmented-item"
-      >
-        {label}
-      </Link>
-    ))}
-  </nav>
-);
-
-export const DigitalTwinNav = () => <DigitalTwinTabs pathname={usePathname()} />;
+export const DigitalTwinTabs = ({ pathname }: Readonly<{ pathname: string }>) => {
+  const highlightId = useId();
+  const reducedMotion = useReducedMotion();
+  return (
+    <motion.nav aria-label={PAGE_TITLE} className="segmented rounded-lg" layoutScroll>
+      {TABS.map(({ href, label }) => {
+        const active = pathname === href;
+        return (
+          <Link
+            key={href}
+            href={href}
+            prefetch={false}
+            aria-current={active ? "page" : undefined}
+            className="segmented-item relative isolate rounded-md aria-[current=page]:bg-transparent"
+          >
+            {active && (
+              <motion.span
+                aria-hidden="true"
+                className="bg-muted pointer-events-none absolute inset-0 -z-10 rounded-md forced-colors:border"
+                layoutId={reducedMotion ? undefined : highlightId}
+                transition={{ layout: { duration: 0.22, ease: "easeOut" } }}
+              />
+            )}
+            {label}
+          </Link>
+        );
+      })}
+    </motion.nav>
+  );
+};

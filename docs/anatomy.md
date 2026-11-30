@@ -1,12 +1,14 @@
 # Reference anatomy layers
 
-The Digital Twin tabs sit beside the page title and wrap below it when space is limited.
+The Digital Twin tabs sit beside the page title and wrap below it when space is limited. All three pages use the same extra-wide layout, and the shared header stays mounted while each tab's content loads. The active-tab highlight slides to the current tab without animating the page content, and moves instantly when reduced motion is enabled.
 
 The Body twin viewer can slide from the BodyLoop scan into stacked reference anatomy: **Scan → Muscle → Skeleton → Organs**. The anatomy is a donor atlas fitted to the scan's height and hips. It is not the scanned person's anatomy, and the viewer says so next to the slider.
 
 The full viewer stays at `/digital-twin` under **Your Twin**. **Your Day** (`/digital-twin/your-day`) shows the BodyParts3D reference atlas at the Organs stop, without a scan or part selection. Left-drag to rotate, right-drag to pan, and scroll to zoom. On touchscreens, drag with one finger to rotate, drag with two fingers to pan, or pinch to zoom. The header shows the Replay Clock beside the date picker. Use the date arrows to step one day or select the displayed date to open the compact, Monday-first calendar built with React DayPicker. The month arrows slide the calendar left for the next month and right for the previous month, unless reduced motion is enabled. **Your 10-Days** (`/digital-twin/your-10-days`) remains a placeholder. All three pages use the same vault gate. Moving between these tabs keeps the chosen person in memory, without storing personal IDs in the URL or browser storage.
 
-On **Your Day**, the viewport fills its card without an inset. When side by side, the viewer gets one quarter of the available width and the chart area gets three quarters, excluding the gap. Six charts can fill two rows of three when the chart area is wide enough. On narrower screens, the grid uses fewer columns, and the viewer stacks above it when there is no room to sit beside it.
+On **Your Twin**, the loading placeholder uses the same dimensions as the 3D viewport, including while **Self** waits for its scan list. The canvas stays hidden until the body model is ready; a failed model load is reported in the same space.
+
+On **Your Day**, the atlas viewport keeps a dark background in light mode. When side by side, the viewer gets one quarter of the available width and the chart area gets three quarters, excluding the gap. Chart rows use the same gap as the viewer and chart area. Six charts can fill two rows of three when the chart area is wide enough. On narrower screens, the grid uses fewer columns, and the viewer stacks above it when there is no room to sit beside it.
 
 Click a configured chart card to move and zoom the anatomy camera. A highlighted border marks the selected card. Heart rate, resting heart rate, and HRV frame the heart; glucose frames the pancreas region. Click the selected card again or remove it to return to the full-body view. Both transitions are animated unless reduced motion is enabled. The chart scrubber still works independently. Maintain the chart mappings and atlas-relative framing in [`your-day-camera.ts`](../features/digital-twin/day/your-day-camera.ts).
 
