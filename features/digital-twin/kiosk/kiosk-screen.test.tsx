@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { KIOSK_DAY_NOTICE } from "@/packages/query-tools/kiosk-day";
+import { mockDayReadings } from "@/packages/query-tools/mock-day";
 import { mockKioskDay } from "@/packages/query-tools/mock-kiosk-day";
 import { mockNight } from "@/packages/query-tools/mock-night";
 
@@ -11,13 +11,11 @@ import {
   KIOSK_ATTRACT,
   KIOSK_ATTRACT_NOTE,
   KIOSK_FOOTER,
-  KIOSK_MOCK_NOTE,
   KIOSK_NEEDS_WEBGL,
   KIOSK_STRIP_HOURS,
   KIOSK_START,
   KIOSK_SUBTITLE,
   KIOSK_TITLE,
-  KIOSK_UTC,
   KIOSK_WORTH_A_LOOK_NOTE,
 } from "./kiosk-copy";
 import { KioskScreen } from "./kiosk-screen";
@@ -37,9 +35,7 @@ const text = (html: string) =>
     .filter(Boolean);
 
 const NIGHT = mockNight();
-
-/** No internal notes for a visitor: no reviewer, no "placeholders until". */
-const NOTES = [`${KIOSK_DAY_NOTICE} ${KIOSK_MOCK_NOTE} ${KIOSK_UTC}`];
+const READINGS = mockDayReadings("blood");
 
 describe("KioskScreen", () => {
   const html = renderToStaticMarkup(createElement(KioskScreen, { day: DAY }));
@@ -83,7 +79,13 @@ describe("KioskBeatCard", () => {
   const card = (index: number, focusLabel = "Blood vessels") =>
     text(
       renderToStaticMarkup(
-        createElement(KioskBeatCard, { day: DAY, index, focusLabel, night: NIGHT }),
+        createElement(KioskBeatCard, {
+          day: DAY,
+          index,
+          focusLabel,
+          night: NIGHT,
+          readings: READINGS,
+        }),
       ),
     );
 
@@ -94,6 +96,7 @@ describe("KioskBeatCard", () => {
       ...KIOSK_STRIP_HOURS,
       "03:00 · Deep sleep",
       "The heart keeps a steady pace.",
+      "Deep sleep · score 86",
       "Heart rate steady · about 52 /min",
       "illustrative, not measured",
       "Sleep score",
@@ -112,12 +115,11 @@ describe("KioskBeatCard", () => {
       "1 hr 50 min",
       "23:10",
       "06:30",
-      "Heart rate steady · about 52 /min, illustrative, not measured.",
-      ...NOTES,
+      "Deep sleep · score 86. Heart rate steady · about 52 /min, illustrative, not measured.",
     ]);
   });
 
-  test("a heart-rate beat draws the day so far as range bars, its source as the tag", () => {
+  test("a heart-rate beat draws every reading from the night to now, its source as the tag", () => {
     const index = DAY.beats.findIndex((beat) => beat.time === "18:45");
     const html = renderToStaticMarkup(
       createElement(KioskBeatCard, {
@@ -136,12 +138,15 @@ describe("KioskBeatCard", () => {
       "The heart slows as the body settles.",
       "Heart rate down · about 85 /min",
       "illustrative, not measured",
-      "MAX 160 /min",
-      "MIN 52 /min",
-      "00:00",
-      "24:00",
+      "03:00",
+      "52",
+      "/min",
+      "18:45",
+      "85",
+      "/min",
+      "03:00",
+      "18:45",
       "Heart rate down · about 85 /min, illustrative, not measured.",
-      ...NOTES,
     ]);
   });
 
@@ -152,16 +157,19 @@ describe("KioskBeatCard", () => {
       "· The twin shows: Blood vessels.",
       ...KIOSK_STRIP_HOURS,
       "20:30 · Worth a look",
-      "Blood sugar stays past the threshold for a while. Blood glucose above 140 mg/dL (placeholder, without diabetes).",
+      "Blood sugar stays past the threshold for a while. Blood glucose above 140 mg/dL.",
       "Blood glucose up · about 175 mg/dL",
       "derived",
       KIOSK_WORTH_A_LOOK_NOTE,
-      "MAX 175 mg/dL",
-      "MIN 92 mg/dL",
-      "00:00",
-      "24:00",
+      "03:00",
+      "85",
+      "mg/dL",
+      "20:30",
+      "175",
+      "mg/dL",
+      "03:00",
+      "20:30",
       "Blood glucose up · about 175 mg/dL, derived.",
-      ...NOTES,
     ]);
   });
 
@@ -171,7 +179,7 @@ describe("KioskBeatCard", () => {
     expect(
       words.slice(4 + KIOSK_STRIP_HOURS.length, 6 + KIOSK_STRIP_HOURS.length),
     ).toEqual(["Insulin up", "narrated, not measured"]);
-    expect(words.some((word) => /^M(AX|IN) /.test(word))).toBe(false);
+    expect(words).not.toContain("mg/dL");
   });
 
   test("past the last beat there is nothing to draw", () => {

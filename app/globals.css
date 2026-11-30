@@ -2152,6 +2152,7 @@
   /* The body keeps one fixed height, so it never jumps between beats; the
      beat takes what is left. */
   grid-template-rows: auto 41dvh minmax(0, 1fr) auto;
+  transition: grid-template-rows 0.6s ease;
   min-height: 100dvh;
   height: 100dvh;
   overflow: hidden;
@@ -2159,6 +2160,17 @@
   background: linear-gradient(180deg, var(--stage-top), var(--stage-bottom) 70%);
   color: var(--stage-foreground);
   user-select: none;
+}
+
+/* Before a press there is no beat to show, so the body takes the room. */
+.kiosk[data-phase="attract"] {
+  grid-template-rows: auto 62dvh minmax(0, 1fr) auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiosk {
+    transition: none;
+  }
 }
 
 .kiosk-head,
@@ -2235,8 +2247,7 @@
 }
 
 .kiosk-beat-count,
-.kiosk-beat-shows,
-.kiosk-day-notes {
+.kiosk-beat-shows {
   color: color-mix(in oklab, var(--stage-foreground) 70%, transparent);
 }
 
@@ -2307,13 +2318,6 @@
   width: 1.2em;
   height: 1.2em;
   flex: none;
-}
-
-.kiosk-day-notes {
-  display: grid;
-  gap: 0.2em;
-  margin-top: 0.4em;
-  font-size: 0.8em;
 }
 
 /* The whole screen is the one control. It sits over everything and draws nothing. */

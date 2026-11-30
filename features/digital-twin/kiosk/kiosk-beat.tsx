@@ -1,24 +1,29 @@
 import { type ReactNode } from "react";
 
 import {
+  Consistency,
   Hypnogram,
   InsightCard,
-  RangeBars,
   ScoreRing,
 } from "@/infrastructure/charts/kit";
+import { formatNumber } from "@/infrastructure/format-measure";
+import { type DayReading } from "@/packages/query-tools/day-beats";
 import { EyeIcon } from "@/infrastructure/ui-kit/icons";
 import { type KioskDay } from "@/packages/query-tools/kiosk-day";
 import { type MockNight } from "@/packages/query-tools/mock-night";
 
-import { beatCategory, beatLine, kioskBeatChart } from "./kiosk-beat-chart";
 import {
-  KIOSK_DAY_AXIS,
-  KIOSK_MOCK_NOTE,
+  beatCategory,
+  beatLine,
+  kioskBeatChart,
+  visitorSentence,
+} from "./kiosk-beat-chart";
+import {
   KIOSK_SCORE_TITLE,
-  KIOSK_UTC,
   KIOSK_WORTH_A_LOOK_NOTE,
   kioskBeatCount,
   kioskShows,
+  kioskSleepLine,
 } from "./kiosk-copy";
 import { KioskDayStrip } from "./kiosk-strip-view";
 
@@ -29,26 +34,29 @@ import { KioskDayStrip } from "./kiosk-strip-view";
  * chart (`kiosk-beat-chart.ts`): range bars for heart rate and glucose so
  * far, the night's stages and score for a beat in the night, none for a
  * narrated beat. Above it, which beat of how many and the day strip. A
- * window's beat keeps "Worth a look" with the eye and its note. The day's
- * notice, the mock note and UTC stay with it (`docs/kiosk-day.md`).
+ * window's beat keeps "Worth a look" with the eye and its note. The one
+ * disclaimer is the screen's footer; the tag says where each value comes from.
  */
 export const KioskBeatCard = ({
   day,
   index,
   focusLabel,
   night = null,
+  readings = [],
   hint = null,
 }: Readonly<{
   day: KioskDay;
   index: number;
   focusLabel: string;
   night?: MockNight | null;
+  /** The illustrative readings behind the day, for the charts so far. */
+  readings?: readonly DayReading[];
   /** What a press does, on the same row as the count. */
   hint?: ReactNode;
 }>) => {
   const beat = day.beats[index];
   if (!beat) return null;
-  const chart = kioskBeatChart(day, index, night);
+  const chart = kioskBeatChart(day, index, night, readings);
   const category = beatCategory(beat, chart);
   const line = beatLine(beat);
   return (
@@ -66,11 +74,20 @@ export const KioskBeatCard = ({
           category={category}
           label={`${beat.time} · ${beat.event}`}
           headingLevel={2}
-          sentence={beat.body.text}
+          sentence={visitorSentence(beat.body.text)}
         >
           <div className="flex flex-col gap-3">
+            {chart.kind === "sleep" ? (
+              <p className="text-lg font-semibold">
+                {kioskSleepLine(beat.event, chart.score)}
+              </p>
+            ) : null}
             <p className="flex flex-wrap items-center gap-2">
-              <span className="text-lg font-semibold">{line.value}</span>
+              <span
+                className={chart.kind === "sleep" ? "text-base" : "text-lg font-semibold"}
+              >
+                {line.value}
+              </span>
               <span className="provenance-tag" data-provenance={line.tag}>
                 {line.source}
               </span>
@@ -81,12 +98,23 @@ export const KioskBeatCard = ({
                 <span>{KIOSK_WORTH_A_LOOK_NOTE}</span>
               </p>
             ) : null}
-            {chart.kind === "range" ? (
-              <RangeBars
+            {chart.kind === "bars" ? (
+              <Consistency
                 category={category}
-                buckets={chart.buckets}
-                axis={KIOSK_DAY_AXIS}
-                unit={chart.unit}
+                values={chart.values}
+                target={null}
+                floor={chart.floor}
+                axis={[chart.first.time, chart.now.time]}
+                reference={{
+                  label: chart.first.time,
+                  value: formatNumber(chart.first.value, 0),
+                  unit: chart.unit,
+                }}
+                last={{
+                  label: chart.now.time,
+                  value: formatNumber(chart.now.value, 0),
+                  unit: chart.unit,
+                }}
               />
             ) : null}
             {chart.kind === "sleep" ? (
@@ -105,10 +133,8 @@ export const KioskBeatCard = ({
       </div>
       {/* The card's body is a picture for screen readers; its words are said here. */}
       <p className="sr-only">
+        {chart.kind === "sleep" ? `${kioskSleepLine(beat.event, chart.score)}. ` : ""}
         {line.value}, {line.source}.
-      </p>
-      <p className="kiosk-day-notes">
-        {day.notice} {KIOSK_MOCK_NOTE} {KIOSK_UTC}
       </p>
     </section>
   );

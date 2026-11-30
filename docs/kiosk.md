@@ -18,14 +18,16 @@ Under the twin the kiosk plays the illustrative mock day
 chart-kit card (`infrastructure/charts/kit`): the time and event as its label, the body
 sentence as its sentence, the value line with its source (measured, derived, narrated,
 or illustrative on the mock) as the kit's tag, and one chart
-(`kiosk-beat-chart.ts`). Heart rate and glucose show the day so far as range bars, one
-bar per three hours, from that measure's own beats; a beat inside the night shows the
-night's stages and score, from the illustrative mock night beside the day
+(`kiosk-beat-chart.ts`). Heart rate and glucose show every reading of that measure from the first of the day up
+to the beat, as bars with the latest lit, from the illustrative readings behind the day
+(`mockDayReadings`), so a rise to a peak reads as one; a chart never shows a single
+point. A beat inside the night leads with the night ("Deep sleep · score 86") and shows
+its stages and score, from the illustrative mock night beside the day
 (`fixtures/mock-night.json`, not part of the kiosk-day contract); a narrated beat has no
-chart. The twin goes to the Organs view and lights the beat's organ, through the same
+chart. The body sentence drops the contract's "(placeholder, …)" threshold note, which is
+for the people who set the rule. The twin goes to the Organs view and lights the beat's organ, through the same
 `beatFocus` as the twin page's day panel. A window's beat reads "Worth a look" with the
-day panel's eye and a note beside it, never a colour alone. The notice, the mock note
-and "Times are UTC" stay on screen with every beat. The kiosk stands on the same dark
+day panel's eye and a note beside it, never a colour alone. The one disclaimer on screen is the footer; each card carries its source as a tag. The kiosk stands on the same dark
 stage as Your Day (`--stage-top`, `--stage-bottom`), and the cards scale up with the
 screen's height so they read from a metre and a half.
 

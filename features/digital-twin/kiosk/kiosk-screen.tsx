@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { type KioskDay } from "@/packages/query-tools/kiosk-day";
+import { type DayReading } from "@/packages/query-tools/day-beats";
 import { type MockNight } from "@/packages/query-tools/mock-night";
 
 import { subscribeNever, useWebglAvailable } from "../scan-scene";
@@ -61,11 +62,14 @@ const DEFAULT_TRIGGERS: readonly KioskTrigger[] = [keyboardTrigger];
 export const KioskScreen = ({
   day,
   night = null,
+  readings = [],
   triggers = DEFAULT_TRIGGERS,
 }: Readonly<{
   day: KioskDay;
   /** The illustrative night before the day, for the sleep beats' cards. */
   night?: MockNight | null;
+  /** The illustrative readings behind the day, for the beat charts. */
+  readings?: readonly DayReading[];
   triggers?: readonly KioskTrigger[];
 }>) => {
   const webgl = useWebglAvailable();
@@ -141,6 +145,7 @@ export const KioskScreen = ({
             index={index}
             focusLabel={focus.label}
             night={night}
+            readings={readings}
             hint={
               hint ? (
                 <p className="kiosk-hint" data-kind={hint.kind}>

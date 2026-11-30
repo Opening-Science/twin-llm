@@ -37,15 +37,12 @@ export const kioskShows = (label: string): string => `The twin shows: ${label}.`
 export const KIOSK_WORTH_A_LOOK_NOTE =
   "A moment to look at, not a verdict on the person.";
 
-/** Always with the day. */
-export const KIOSK_MOCK_NOTE = "Illustrative mock: made-up values for a made-up person.";
-export const KIOSK_UTC = "Times are UTC.";
-
-/** Under a beat's range bars: the day from midnight to midnight. */
-export const KIOSK_DAY_AXIS = ["00:00", "24:00"] as const;
-
 /** Over the night's ring on a sleep beat. */
 export const KIOSK_SCORE_TITLE = "Sleep score";
+
+/** A sleep beat leads with the night: "Deep sleep · score 86". */
+export const kioskSleepLine = (event: string, score: number): string =>
+  `${event} · score ${score}`;
 
 /** Under the day strip: midnight, every six hours, midnight. */
 export const KIOSK_STRIP_HOURS = ["00:00", "06:00", "12:00", "18:00", "24:00"] as const;

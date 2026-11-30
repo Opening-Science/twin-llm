@@ -1,12 +1,20 @@
 import { describe, expect, test } from "bun:test";
 
+import { mockDayReadings } from "@/packages/query-tools/mock-day";
 import { mockKioskDay } from "@/packages/query-tools/mock-kiosk-day";
 import { mockNight } from "@/packages/query-tools/mock-night";
 
-import { beatCategory, beatLine, inNight, kioskBeatChart } from "./kiosk-beat-chart";
+import {
+  beatCategory,
+  beatLine,
+  inNight,
+  kioskBeatChart,
+  visitorSentence,
+} from "./kiosk-beat-chart";
 
 const day = mockKioskDay("without_diabetes");
 const night = mockNight();
+const readings = mockDayReadings("blood");
 const at = (time: string, measure: string) =>
   day.beats.findIndex((beat) => beat.time === time && beat.measure === measure);
 
@@ -20,28 +28,31 @@ describe("kioskBeatChart", () => {
     expect(beatCategory(day.beats[at("03:00", "heart_rate")]!, chart)).toBe("sleep");
   });
 
-  test("without a night, the same beat draws heart rate", () => {
-    expect(kioskBeatChart(day, at("03:00", "heart_rate"), null).kind).toBe("range");
-  });
-
-  test("heart rate shows the day so far, three hours a bar", () => {
-    const chart = kioskBeatChart(day, at("13:00", "heart_rate"), night);
-    expect(chart.kind).toBe("range");
-    if (chart.kind !== "range") return;
-    expect(chart.unit).toBe("/min");
-    expect(chart.buckets).toHaveLength(8);
-    // 06:30 70 and 07:30 64 share 06:00–09:00; 12:30 68 and 13:00 100 share 12:00–15:00.
-    expect(chart.buckets[2]).toEqual({ min: 64, max: 70 });
-    expect(chart.buckets[4]).toEqual({ min: 68, max: 100 });
-    // Nothing after the beat.
-    expect(chart.buckets.slice(5).every((bucket) => bucket === null)).toBe(true);
-  });
-
-  test("glucose reads only glucose beats of the same specimen", () => {
-    const chart = kioskBeatChart(day, at("20:30", "glucose"), night);
-    if (chart.kind !== "range") throw new Error("expected range bars");
+  test("glucose shows every reading so far, a rise to the 08:15 peak", () => {
+    const chart = kioskBeatChart(day, at("08:15", "glucose"), night, readings);
+    if (chart.kind !== "bars") throw new Error("expected bars");
+    expect(chart.values).toEqual([85, 95, 95, 135]);
+    expect(chart.first).toEqual({ time: "03:00", value: 85 });
+    expect(chart.now).toEqual({ time: "08:15", value: 135 });
     expect(chart.unit).toBe("mg/dL");
-    expect(chart.buckets[6]).toEqual({ min: 100, max: 175 });
+  });
+
+  test("heart rate runs from the night to now", () => {
+    const chart = kioskBeatChart(day, at("18:45", "heart_rate"), night, readings);
+    if (chart.kind !== "bars") throw new Error("expected bars");
+    expect(chart.values).toEqual([52, 70, 64, 95, 66, 88, 68, 100, 68, 160, 85]);
+    expect(chart.floor).toBe(40);
+  });
+
+  test("never a chart of one point", () => {
+    const first = kioskBeatChart(day, at("03:00", "heart_rate"), null, readings);
+    expect(first.kind).toBe("none");
+  });
+
+  test("without readings, the beats' own values stand in", () => {
+    const chart = kioskBeatChart(day, at("20:30", "glucose"), night);
+    if (chart.kind !== "bars") throw new Error("expected bars");
+    expect(chart.values).toEqual([135, 92, 100, 175]);
   });
 
   test("a narrated beat has no chart", () => {
@@ -52,6 +63,14 @@ describe("kioskBeatChart", () => {
     expect(inNight("23:30", night)).toBe(true);
     expect(inNight("06:30", night)).toBe(false);
     expect(inNight("22:30", night)).toBe(false);
+  });
+});
+
+describe("visitorSentence", () => {
+  test("drops the threshold's placeholder note and keeps the rest", () => {
+    expect(
+      visitorSentence("Blood glucose above 140 mg/dL (placeholder, without diabetes)."),
+    ).toBe("Blood glucose above 140 mg/dL.");
   });
 });
 
