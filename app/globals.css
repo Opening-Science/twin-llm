@@ -624,7 +624,9 @@
     @apply border-dashed;
   }
 
-  /* Made up for the demo, neither measured nor worked out: a dotted edge. */
+  /* Made up for the demo, narrated, or an illustrative value: neither
+     measured nor worked out, so a dotted edge. */
+  .provenance-tag[data-provenance="narrated"],
   .provenance-tag[data-provenance="synthetic"] {
     @apply border-dotted;
   }
@@ -2147,22 +2149,15 @@
 .kiosk {
   display: grid;
   position: relative;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  /* The body keeps one fixed height, so it never jumps between beats; the
+     beat takes what is left. */
+  grid-template-rows: auto 41dvh minmax(0, 1fr) auto;
   min-height: 100dvh;
   height: 100dvh;
   overflow: hidden;
-  background:
-    radial-gradient(
-      120% 70% at 50% 0%,
-      color-mix(in oklab, var(--primary) 14%, transparent),
-      transparent 60%
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in oklab, var(--muted) 80%, var(--background)),
-      var(--background)
-    );
-  color: var(--foreground);
+  /* The same dark stage as Your Day and Your Twin. */
+  background: linear-gradient(180deg, var(--stage-top), var(--stage-bottom) 70%);
+  color: var(--stage-foreground);
   user-select: none;
 }
 
@@ -2242,7 +2237,32 @@
 .kiosk-beat-count,
 .kiosk-beat-shows,
 .kiosk-day-notes {
-  color: var(--muted-foreground);
+  color: color-mix(in oklab, var(--stage-foreground) 70%, transparent);
+}
+
+/* A beat's kit card, scaled with the screen's height so its smallest words
+   (axis labels, the tag) still read from a metre and a half: about 20 px at
+   1080 × 1920, the same at a 4K panel's scale of one. */
+.kiosk-card {
+  zoom: 1;
+}
+
+@media (min-height: 1200px) {
+  .kiosk-card {
+    zoom: 1.4;
+  }
+}
+
+@media (min-height: 1600px) {
+  .kiosk-card {
+    zoom: 1.45;
+  }
+}
+
+@media (min-height: 3200px) {
+  .kiosk-card {
+    zoom: 2.9;
+  }
 }
 
 .kiosk-beat-count {
@@ -2250,22 +2270,21 @@
   font-variant-numeric: tabular-nums;
 }
 
-.kiosk-beat-head {
+/* Which beat of how many, and what a press does, on one row. */
+.kiosk-beat-top {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 0.6em;
-  font-family: var(--font-display);
-  font-size: 1.6em;
-  line-height: 1.15;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25em 1em;
 }
 
-.kiosk-beat-time {
-  font-variant-numeric: tabular-nums;
-}
-
-.kiosk-beat-line {
-  font-size: 1.25em;
-  font-weight: 600;
+/* A sleep beat: the night's ring and its stages side by side. */
+.kiosk-sleep {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem;
 }
 
 .kiosk-worth {
@@ -2276,6 +2295,12 @@
   padding: 0.25em 0.75em 0.25em 0.5em;
   border: 2px solid currentColor;
   border-radius: 999px;
+}
+
+/* Inside a beat's card the note takes the card's own size; the card scales. */
+.kiosk-card .kiosk-worth {
+  border-width: 1px;
+  font-size: 0.8125rem;
 }
 
 .kiosk-worth-mark {
@@ -2394,6 +2419,8 @@
 /* The attract loop's call, under the turning twin. */
 .kiosk-attract {
   display: grid;
+  height: 100%;
+  align-content: center;
   gap: 0.5em;
   justify-items: center;
   font-size: clamp(0.95rem, 1.5vh, 4rem);
@@ -2411,12 +2438,6 @@
   color: var(--muted-foreground);
 }
 
-.kiosk-attract-shows {
-  margin-top: 0.6em;
-  color: var(--muted-foreground);
-  font-size: 0.85em;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .kiosk-attract-call {
     animation: kiosk-breathe 3.2s ease-in-out infinite;
@@ -2432,7 +2453,6 @@
 /* Above a playing beat: what a press does. Near the idle reset it gets a box,
    and its words say why. */
 .kiosk-hint {
-  margin-bottom: 0.6em;
   color: var(--muted-foreground);
   font-size: clamp(0.85rem, 1.3vh, 3.5rem);
 }

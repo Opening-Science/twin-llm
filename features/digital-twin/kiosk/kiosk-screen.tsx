@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { type KioskDay } from "@/packages/query-tools/kiosk-day";
+import { type MockNight } from "@/packages/query-tools/mock-night";
 
 import { subscribeNever, useWebglAvailable } from "../scan-scene";
 import { KioskBeatCard } from "./kiosk-beat";
@@ -24,12 +25,10 @@ import {
   KIOSK_SUBTITLE,
   KIOSK_TITLE,
   kioskHintText,
-  kioskShows,
 } from "./kiosk-copy";
 import { beatFocus } from "../day/kiosk/beat-focus";
 import { kioskHint } from "./kiosk-hint";
 import { ATTRACT, type KioskEvent, kioskSession } from "./kiosk-session";
-import { kioskTourStops, TOUR_STEP_MS, tourBeat } from "./kiosk-tour";
 import { type KioskInput, keyboardTrigger, type KioskTrigger } from "./kiosk-trigger";
 
 const KioskTwin = dynamic(() => import("./kiosk-twin").then((mod) => mod.KioskTwin), {
@@ -47,12 +46,12 @@ const DEFAULT_TRIGGERS: readonly KioskTrigger[] = [keyboardTrigger];
  * portrait panel (1080 × 1920 and up); on a landscape screen the same column
  * stands in the centre.
  *
- * Nobody there: the attract loop. The twin turns, lights the places the day
- * will visit one after another (`kiosk-tour.ts`), and the screen asks for a
- * press. A press (anywhere on the screen, or from a trigger such as the
- * keyboard) starts one day in the kiosk-day shape (`docs/kiosk-day.md`),
- * built on the server; each press goes on a beat and the twin turns to the
- * beat's organ. The last beat, or a minute with no press, goes back to the
+ * Nobody there: the attract loop. The plain body turns on the dark stage
+ * and the screen asks for a press. Like Your Twin there are two views only,
+ * Body and Organs: a press (anywhere on the screen, or from a trigger such
+ * as the keyboard) sweeps to the organs and starts one day in the kiosk-day
+ * shape (`docs/kiosk-day.md`), built on the server; each press goes on a
+ * beat, drawn as one chart-kit card, and the twin lights the beat's organ. The last beat, or a minute with no press, goes back to the
  * attract loop with nothing of the visit kept (`kiosk-session.ts`). The
  * screen draws what the day says and computes nothing.
  *
@@ -61,8 +60,14 @@ const DEFAULT_TRIGGERS: readonly KioskTrigger[] = [keyboardTrigger];
  */
 export const KioskScreen = ({
   day,
+  night = null,
   triggers = DEFAULT_TRIGGERS,
-}: Readonly<{ day: KioskDay; triggers?: readonly KioskTrigger[] }>) => {
+}: Readonly<{
+  day: KioskDay;
+  /** The illustrative night before the day, for the sleep beats' cards. */
+  night?: MockNight | null;
+  triggers?: readonly KioskTrigger[];
+}>) => {
   const webgl = useWebglAvailable();
   // The probe answers only after hydration; until then neither the twin nor the note shows.
   const hydrated = useSyncExternalStore(
@@ -86,10 +91,7 @@ export const KioskScreen = ({
   }, []);
   const playing = session.phase === "day";
   const index = playing ? session.beat : null;
-  const stops = useMemo(() => kioskTourStops(day), [day]);
-  const [tourStep, setTourStep] = useState(0);
-  const shown = playing ? index : tourBeat(stops, tourStep);
-  const beat = shown === null ? undefined : day.beats[shown];
+  const beat = index === null ? undefined : day.beats[index];
   // One focus object per beat, so the twin turns only when the beat changes.
   const focus = useMemo(() => (beat ? beatFocus(beat) : null), [beat]);
 
@@ -113,13 +115,10 @@ export const KioskScreen = ({
   const hint = kioskHint(session, count, nowMs);
 
   // Back in the attract loop (or reset by staff), focus leaves whatever the
-  // last visitor reached, and the tour starts again from its first place.
+  // last visitor reached.
   useEffect(() => {
     if (playing) return;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    setTourStep(0);
-    const timer = window.setInterval(() => setTourStep((step) => step + 1), TOUR_STEP_MS);
-    return () => window.clearInterval(timer);
   }, [playing, resets]);
 
   return (
@@ -137,21 +136,23 @@ export const KioskScreen = ({
       </div>
       <div className="kiosk-panel">
         {index !== null && focus ? (
-          <>
-            {hint ? (
-              <p className="kiosk-hint" data-kind={hint.kind}>
-                {kioskHintText(hint)}
-              </p>
-            ) : null}
-            <KioskBeatCard day={day} index={index} focusLabel={focus.label} />
-          </>
+          <KioskBeatCard
+            day={day}
+            index={index}
+            focusLabel={focus.label}
+            night={night}
+            hint={
+              hint ? (
+                <p className="kiosk-hint" data-kind={hint.kind}>
+                  {kioskHintText(hint)}
+                </p>
+              ) : null
+            }
+          />
         ) : (
           <div className="kiosk-attract">
             <p className="kiosk-attract-call">{KIOSK_ATTRACT}</p>
             <p className="kiosk-attract-note">{KIOSK_ATTRACT_NOTE}</p>
-            {focus ? (
-              <p className="kiosk-attract-shows">{kioskShows(focus.label)}</p>
-            ) : null}
           </div>
         )}
       </div>

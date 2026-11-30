@@ -14,12 +14,20 @@ stands in the centre. Type and spacing follow the screen's height, so a 4K panel
 
 Under the twin the kiosk plays the illustrative mock day
 (`packages/query-tools/fixtures/mock-day.json`) in the kiosk-day shape
-([kiosk-day.md](kiosk-day.md)), built on the server by `mockKioskDay` and drawn as
-written: the time and event, the value line, the body sentence, and where the twin
-turns. The twin goes to the beat's layer and lights its organ, through the same
+([kiosk-day.md](kiosk-day.md)), built on the server by `mockKioskDay`. Each beat is one
+chart-kit card (`infrastructure/charts/kit`): the time and event as its label, the body
+sentence as its sentence, the value line with its source (measured, derived, narrated,
+or illustrative on the mock) as the kit's tag, and one chart
+(`kiosk-beat-chart.ts`). Heart rate and glucose show the day so far as range bars, one
+bar per three hours, from that measure's own beats; a beat inside the night shows the
+night's stages and score, from the illustrative mock night beside the day
+(`fixtures/mock-night.json`, not part of the kiosk-day contract); a narrated beat has no
+chart. The twin goes to the Organs view and lights the beat's organ, through the same
 `beatFocus` as the twin page's day panel. A window's beat reads "Worth a look" with the
-day panel's eye and a note beside it, never a colour alone. The notice, the placeholder
-note and "Times are UTC" stay on screen with every beat.
+day panel's eye and a note beside it, never a colour alone. The notice, the mock note
+and "Times are UTC" stay on screen with every beat. The kiosk stands on the same dark
+stage as Your Day (`--stage-top`, `--stage-bottom`), and the cards scale up with the
+screen's height so they read from a metre and a half.
 
 Above the beat a strip runs from midnight to midnight with a tick per beat time: the
 current one tall and solid, a worth-a-look time as a ring over a hatched band
@@ -29,16 +37,15 @@ in words.
 
 ## A visit
 
-With nobody at the screen the kiosk runs its attract loop: the twin turns and the screen
-asks for a press. Meanwhile the twin lights the places the day will visit, one every
-eight seconds, in the day's order (for the mock day: heart, blood vessels, pancreas,
-liver; `kiosk-tour.ts`), so a passer-by sees what the day is about.
-
-A press starts the day on its first beat; each press after that goes on a beat, and the
+With nobody at the screen the kiosk runs its attract loop: the plain body turns on the
+dark stage and the screen asks for a press. Like Your Twin it has two views only, Body
+and Organs, and no see-through body. The first press sweeps a line down the body over
+1.2 s, the skin cut away above it and the organs shown (a cross-fade with reduced
+motion), and the day starts on its first beat; each press after that goes on a beat, and the
 left arrow goes back one. A press on the last beat ends the day, and so does a minute
 with no press (`IDLE_RESET_MS` in `features/digital-twin/kiosk/kiosk-session.ts`).
-Either way the kiosk is back in the attract loop exactly as it started, the tour on its
-first place again. A line above the beat says what a press does ("Press anywhere for the
+Either way the kiosk is back in the attract loop exactly as it started, the body
+whole again. A line above the beat says what a press does ("Press anywhere for the
 next moment", and on the last beat "Press to finish"); in the last ten seconds before the
 reset it counts down instead, in a box, so nobody is surprised when the day goes away
 (`kiosk-hint.ts`).
