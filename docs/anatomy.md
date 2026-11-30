@@ -30,7 +30,7 @@ Use **Add biomarkers**, to the right of the date picker, to browse the Anchor la
 
 Changing the category or search returns the results to page one. The dialog shows up to nine equal-height cards per page, with numbered, first, previous, next, and last controls when there are multiple pages. The picker starts with the visible charts checked and keeps up to six selections across pages and filters. **Apply selection** updates the grid, while **Cancel**, Escape, or the close button discards the draft. Chart cards animate in and out unless reduced motion is enabled. Changing the selection or removing a card does not reset replay. Saved panels and anatomy replay effects are separate work.
 
-The biomarker picker opens and closes with a short fade and scale. Using the pagination controls slides and fades in the next set of cards without moving the controls. Both animations are skipped when the system's reduced-motion preference is enabled.
+The biomarker picker opens and closes with a short fade and scale. On open, focus goes to the search field and highlights its border rather than the dialog. Using the pagination controls slides and fades in the next set of cards without moving the controls. Both animations are skipped when the system's reduced-motion preference is enabled.
 
 The [picker dialog](../features/digital-twin/day/charts/your-day-chart-picker.tsx) owns draft selection, filters, and page transitions; its [child components](../features/digital-twin/day/charts/picker/) render the search and category controls, biomarker cards, and pagination.
 
