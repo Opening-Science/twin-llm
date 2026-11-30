@@ -19,7 +19,11 @@ import { ReplayProvider } from "../replay/replay-provider";
 import { YOUR_DAY_COPY } from "../twin-page-copy";
 import { YourDayChart } from "./charts/your-day-chart";
 import { YourDayChartPicker } from "./charts/your-day-chart-picker";
-import { MAX_YOUR_DAY_CHARTS, type YourDayChartId } from "./charts/your-day-charts";
+import {
+  dayPointCount,
+  MAX_YOUR_DAY_CHARTS,
+  type YourDayChartId,
+} from "./charts/your-day-charts";
 import { YourDayDatePicker } from "./your-day-date-picker";
 import { buildPickerCatalog } from "./charts/your-day-picker-catalog";
 import { YourDayReplay, YourDayReplayClock } from "./replay/your-day-replay";
@@ -149,14 +153,24 @@ export function YourDayLayout({
       (id) => chartById.has(id) && !(pairedNightly && id === "hrv_rmssd"),
     ),
   ];
+  // A row's spare column goes to a card with a curve to draw, not one with a
+  // single reading and a large "No data".
+  const kitDay =
+    demoDays.find(({ selection: one }) => one.day === date)?.chartData ?? null;
+  const canWiden = (index: number) => {
+    const chart = chartById.get(kitCells[index] as YourDayChartId);
+    return !chart || dayPointCount(chart, kitDay) >= 2;
+  };
   // Where only two fit, the score's ring needs the whole row too.
   const two = fillRows(
     kitCells.map((cell) => (cell === "stages" || cell === "score" ? 2 : 1)),
     2,
+    canWiden,
   );
   const three = fillRows(
     kitCells.map((cell) => (cell === "stages" ? 2 : 1)),
     3,
+    canWiden,
   );
   const kitSpans = new Map(
     kitCells.map((cell, index) => [cell, { two: two[index]!, three: three[index]! }]),

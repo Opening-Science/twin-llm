@@ -3,7 +3,7 @@ import { type Biomarker } from "@/packages/biomarkers/anchor-layer";
 import { VITAL_ANATOMY } from "@/packages/biomarkers/vitals";
 import { MEASURES, type Measure } from "@/packages/personal-data/wearable-measure-codes";
 import { LOINC_SYSTEM } from "@/packages/query-tools/imported-ports";
-import { type SeriesSelector } from "@/packages/query-tools/replay/at-time";
+import { seriesOf, type SeriesSelector } from "@/packages/query-tools/replay/at-time";
 import { isAvailable, type ReplayReading } from "@/packages/query-tools/replay/items";
 import { type ReplayDay } from "@/packages/query-tools/replay/replay-day";
 import {
@@ -180,3 +180,14 @@ export type YourDayChartData = Readonly<{
     Record<"resting_heart_rate" | "hrv_rmssd", ReferenceBand | Unavailable>
   >;
 }>;
+
+/** How many readings a chart has on its day: a series' available points, or the day's observations. */
+export const dayPointCount = (
+  chart: YourDayChartDefinition,
+  data: YourDayChartData | null,
+): number => {
+  if (!data) return 0;
+  return chart.selector
+    ? seriesOf(data.day, chart.selector).filter(isAvailable).length
+    : (chart.observations ?? []).filter(({ day }) => day === data.day.day).length;
+};
