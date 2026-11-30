@@ -678,20 +678,51 @@
     @apply hover:bg-muted focus-visible:outline-ring flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2;
   }
 
-  /* Your Day's lead row (#984): last night's stages two wide, its score and
-     the calendar beside it. */
-  .your-day-lead {
-    @apply grid gap-4 md:grid-cols-2 xl:grid-cols-4;
+  /* Your Day's one grid of kit cards (#984): last night's stages and score
+     first, then the picker's cards. Spans come from `your-day-grid.ts`
+     (--two, --three), so no row is left with a hole. */
+  .your-day-grid {
+    @apply grid gap-3 @lg/charts:grid-cols-2 @min-[48rem]/charts:grid-cols-3;
   }
 
-  /* Cards in a row share its height, so a short one leaves no hole. */
-  .your-day-lead > :is(article, div),
-  .your-day-lead-wide > article {
+  .your-day-grid > * {
+    @apply @lg/charts:col-span-(--two) @min-[48rem]/charts:col-span-(--three);
+  }
+
+  .your-day-grid > * > article,
+  .your-day-grid > * > div > article {
     @apply h-full;
   }
 
-  .your-day-lead-wide {
-    @apply md:col-span-2;
+  /* Berk's one view on desktop: the body stays beside the cards and the
+     replay stays at the bottom of the screen while the cards scroll between
+     them. The bar is solid, so no card shows through it, and anything
+     focused behind it scrolls clear by the bar's height. */
+  .your-day-body {
+    @apply @2xl/replay:sticky @2xl/replay:top-2 @2xl/replay:self-start;
+  }
+
+  /* Tall enough to fill the screen above the bar, short enough that the bar
+     never covers its feet before the page scrolls (header and gaps: 14.25rem). */
+  @container replay (min-width: 42rem) {
+    .your-day-body {
+      height: max(20rem, calc(100dvh - var(--your-day-replay, 13.5rem) - 14.25rem));
+    }
+
+    /* The stage gives up its own tall minimum (a utility, hence the !) to
+       the column's height. */
+    .your-day-body > *,
+    .your-day-body .body-stage {
+      @apply min-h-0!;
+    }
+  }
+
+  .your-day-replay-bar {
+    @apply bg-background @2xl/replay:sticky @2xl/replay:bottom-0 @2xl/replay:z-20 @2xl/replay:pt-2 @2xl/replay:pb-2;
+  }
+
+  .your-day-grid * {
+    scroll-margin-bottom: calc(var(--your-day-replay, 0px) + 0.5rem);
   }
 
   /* A toggle chip (anatomy depth stops, organ-system filters). Pressed state is

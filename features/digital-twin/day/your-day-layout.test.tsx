@@ -6,6 +6,13 @@ import { discoverYourDayCharts, type YourDayChartId } from "./charts/your-day-ch
 import { observationCharts } from "./charts/your-day-observations";
 import { yourDayReplayFixtures } from "./data/your-day-replay-demo";
 import { YourDayViewer } from "./your-day-viewer";
+import { yourDayKit } from "./data/your-day-kit";
+import {
+  DEMO_PERSON_A,
+  DEMO_TEN_DAYS,
+  DEMO_TIME_ZONE,
+  demoReplayDays,
+} from "@/packages/query-tools/replay/demo-days";
 
 const demoDays = yourDayReplayFixtures();
 const chartIds = discoverYourDayCharts(
@@ -215,4 +222,29 @@ test("personal replay shows the atlas and does not display a future chart readin
   expect(html).toContain("Personal readings");
   expect(html.match(/No reading yet at this time\./g)).toHaveLength(2);
   expect(html).not.toContain(">83");
+});
+
+test("with the kit, one grid: last night's stages and score first, no row above it, the replay bar after", () => {
+  const scope = { subject_ref: DEMO_PERSON_A, time_zone: DEMO_TIME_ZONE };
+  const html = renderToStaticMarkup(
+    <YourDayLayout
+      initialDate="2026-10-27"
+      demoDays={demoDays}
+      demoIdentity={scope}
+      kit={yourDayKit(demoReplayDays(DEMO_PERSON_A), scope, DEMO_TEN_DAYS)}
+    >
+      <p>Viewer</p>
+    </YourDayLayout>,
+  );
+  expect(html).not.toContain("your-day-lead");
+  const grid = html.slice(html.indexOf('class="your-day-grid'));
+  const labels = [...grid.matchAll(/<article aria-label="([^"]+)"/g)].map(
+    ([, label]) => label,
+  );
+  expect(labels.slice(0, 2)).toEqual(["Sleep: Stages", "Sleep: Score"]);
+  expect(grid).toContain('style="--two:2;--three:2;');
+  expect(html).toContain("your-day-body");
+  expect(html.indexOf("your-day-replay-bar")).toBeGreaterThan(
+    html.indexOf("your-day-grid"),
+  );
 });

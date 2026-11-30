@@ -1,7 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
-import { useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from "react";
 
 import { useReducedMotion } from "@/infrastructure/ui-kit/use-reduced-motion";
 import { ATLASES, DEFAULT_ATLAS_ID } from "@/packages/anatomy/manifest";
@@ -25,6 +33,7 @@ import { DateChip, YourDayPhone } from "./kit/your-day-phone";
 import { PairCard, ScoreCard, StagesCard } from "../shared/kit-day-cards";
 import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
 import { yourDayChartFocus, type YourDayCameraRequest } from "./your-day-camera";
+import { fillRows } from "./your-day-grid";
 
 const atlas = ATLASES[DEFAULT_ATLAS_ID];
 const TEN = YOUR_TEN_DAYS_COPY;
@@ -42,6 +51,7 @@ function AnimatedChartCard({
   ref,
   fit = false,
   className = "",
+  spans,
 }: Readonly<{
   children: ReactNode;
   reducedMotion: boolean;
@@ -49,6 +59,8 @@ function AnimatedChartCard({
   /** A kit card sizes its row to its content instead of filling a fixed one. */
   fit?: boolean;
   className?: string;
+  /** Columns in Your Day's kit grid at two and at three across (`your-day-grid.ts`). */
+  spans?: Readonly<{ two: number; three: number }>;
 }>) {
   const isPresent = useIsPresent();
   return (
@@ -56,6 +68,11 @@ function AnimatedChartCard({
       ref={ref}
       className={`grid min-h-0 min-w-0 ${fit ? "" : "@2xl/replay:contain-size"} ${className}`}
       inert={!isPresent}
+      style={
+        spans
+          ? ({ "--two": spans.two, "--three": spans.three } as CSSProperties)
+          : undefined
+      }
       layout={reducedMotion ? false : "position"}
       initial={reducedMotion ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
@@ -123,6 +140,27 @@ export function YourDayLayout({
   const pairedNightly =
     chartIds.includes("resting_heart_rate") && chartIds.includes("hrv_rmssd");
   const cellCount = chartIds.length - (kit && pairedNightly ? 1 : 0);
+  // One grid (#984, Berk's single view): last night's stages two wide and its
+  // score first, then the picker's cards, resting HR over HRV in one cell.
+  const kitCells = [
+    "stages",
+    "score",
+    ...chartIds.filter(
+      (id) => chartById.has(id) && !(pairedNightly && id === "hrv_rmssd"),
+    ),
+  ];
+  // Where only two fit, the score's ring needs the whole row too.
+  const two = fillRows(
+    kitCells.map((cell) => (cell === "stages" || cell === "score" ? 2 : 1)),
+    2,
+  );
+  const three = fillRows(
+    kitCells.map((cell) => (cell === "stages" ? 2 : 1)),
+    3,
+  );
+  const kitSpans = new Map(
+    kitCells.map((cell, index) => [cell, { two: two[index]!, three: three[index]! }]),
+  );
   /** The kit card for a picker slot drawn from the kit (#984). */
   const kitCard = (id: YourDayChartId) =>
     id === "heart_rate" ? (
@@ -155,6 +193,18 @@ export function YourDayLayout({
     );
   const reducedMotion = useReducedMotion();
   const chartsTitle = useRef<HTMLHeadingElement>(null);
+  const replayBar = useRef<HTMLDivElement>(null);
+  // The sticky replay bar's height, so a focused card behind it scrolls clear.
+  useEffect(() => {
+    const bar = replayBar.current;
+    const page = bar?.parentElement;
+    if (!bar || !page) return;
+    const observer = new ResizeObserver(() =>
+      page.style.setProperty("--your-day-replay", `${bar.offsetHeight}px`),
+    );
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [kit]);
   const data = demoDays.find(({ selection }) => selection.day === date) ?? null;
   const selection = data?.selection ?? { ...demoIdentity, day: date };
   const activeDay = data?.chartData.day;
@@ -216,31 +266,12 @@ export function YourDayLayout({
             </p>
           )}
         </header>
-        {kit ? (
-          <div className="your-day-lead max-sm:hidden">
-            <div className="your-day-lead-wide">
-              <StagesCard stages={today?.stages ?? null} when={TEN.lastNightWords} />
-            </div>
-            <ScoreCard
-              score={today?.score ?? null}
-              gap={today?.scoreGap ?? null}
-              when={TEN.lastNightWords}
-            />
-            <YourDayCalendar
-              days={demoDays.map(({ selection: one }) => ({
-                date: one.day,
-                measured:
-                  kit[one.day]?.resting.value != null || kit[one.day]?.hrv.value != null,
-              }))}
-              selected={date}
-              onSelect={setDate}
-            />
-          </div>
-        ) : null}
-        <div className="grid gap-4 @2xl/replay:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
+        <div
+          className={`grid gap-4 ${kit ? "@2xl/replay:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]" : "@2xl/replay:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]"}`}
+        >
           <section
             aria-label={YOUR_DAY_COPY.viewerRegion}
-            className="surface flex min-w-0 flex-col"
+            className={`surface flex min-w-0 flex-col ${kit ? "your-day-body" : ""}`}
           >
             {children}
             <YourDayVitalsPanel
@@ -263,13 +294,44 @@ export function YourDayLayout({
               {YOUR_DAY_COPY.chartsTitle}
             </h3>
             <div
-              className={`relative grid min-w-0 flex-1 gap-3 overflow-x-clip ${kit ? "@2xl/replay:auto-rows-[minmax(15.5rem,auto)]" : "@2xl/replay:auto-rows-[minmax(15.5rem,1fr)]"} ${chartIds.length > 2 ? "@lg/charts:grid-cols-2" : ""} ${chartIds.length > 4 ? "@min-[48rem]/charts:grid-cols-3" : ""}`}
+              className={
+                kit
+                  ? "your-day-grid relative min-w-0 overflow-x-clip"
+                  : `relative grid min-w-0 flex-1 gap-3 overflow-x-clip @2xl/replay:auto-rows-[minmax(15.5rem,1fr)] ${chartIds.length > 2 ? "@lg/charts:grid-cols-2" : ""} ${chartIds.length > 4 ? "@min-[48rem]/charts:grid-cols-3" : ""}`
+              }
             >
               <AnimatePresence
                 initial={false}
                 mode={reducedMotion ? "sync" : "popLayout"}
               >
-                {chartIds.length === 0 && (
+                {kit ? (
+                  <AnimatedChartCard
+                    key="stages"
+                    reducedMotion={reducedMotion}
+                    fit
+                    spans={kitSpans.get("stages")}
+                  >
+                    <StagesCard
+                      stages={today?.stages ?? null}
+                      when={TEN.lastNightWords}
+                    />
+                  </AnimatedChartCard>
+                ) : null}
+                {kit ? (
+                  <AnimatedChartCard
+                    key="score"
+                    reducedMotion={reducedMotion}
+                    fit
+                    spans={kitSpans.get("score")}
+                  >
+                    <ScoreCard
+                      score={today?.score ?? null}
+                      gap={today?.scoreGap ?? null}
+                      when={TEN.lastNightWords}
+                    />
+                  </AnimatedChartCard>
+                ) : null}
+                {!kit && chartIds.length === 0 && (
                   <AnimatedChartCard key="empty" reducedMotion={reducedMotion}>
                     <p className="surface text-muted-foreground grid place-items-center p-4 text-center text-sm">
                       {YOUR_DAY_COPY.chart.empty}
@@ -290,7 +352,12 @@ export function YourDayLayout({
                   if (kit && pairedNightly && id === "resting_heart_rate") {
                     // Last night's two short cards share one cell, Resting HR over HRV.
                     return (
-                      <AnimatedChartCard key="nightly" reducedMotion={reducedMotion} fit>
+                      <AnimatedChartCard
+                        key="nightly"
+                        reducedMotion={reducedMotion}
+                        fit
+                        spans={kitSpans.get(id)}
+                      >
                         <div className="flex h-full min-w-0 flex-col gap-3">
                           <Removable label={chart.label} onRemove={remove}>
                             {kitCard(id)}
@@ -311,11 +378,7 @@ export function YourDayLayout({
                         key={id}
                         reducedMotion={reducedMotion}
                         fit
-                        className={
-                          id === "heart_rate" && pairedNightly
-                            ? "@min-[48rem]/charts:col-span-2"
-                            : span
-                        }
+                        spans={kitSpans.get(id)}
                       >
                         <Removable label={chart.label} onRemove={remove}>
                           {kitCard(id)}
@@ -327,8 +390,9 @@ export function YourDayLayout({
                     <AnimatedChartCard
                       key={id}
                       reducedMotion={reducedMotion}
-                      className={span}
+                      className={kit ? undefined : span}
                       fit={kit !== undefined}
+                      spans={kit ? kitSpans.get(id) : undefined}
                     >
                       <YourDayChart
                         chart={chart}
@@ -355,7 +419,13 @@ export function YourDayLayout({
             </div>
           </section>
         </div>
-        <YourDayReplay data={data} />
+        {kit ? (
+          <div ref={replayBar} className="your-day-replay-bar">
+            <YourDayReplay data={data} />
+          </div>
+        ) : (
+          <YourDayReplay data={data} />
+        )}
         {kit ? (
           <YourDayPhone
             today={today}
