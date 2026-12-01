@@ -34,8 +34,11 @@ describe("chat tables switch SQL", () => {
     )
       .map((path) => path.split("/")[0] ?? "")
       .sort();
-    expect(names.at(-1)).toBe(SWITCH_MIGRATION);
-    expect(names).toContain("20261118120200_chat_tables_mirror");
+    // Later migrations may follow it; `db:upgrade` deploys them after the switch.
+    const before = names.slice(0, names.indexOf(SWITCH_MIGRATION));
+    expect(names).toContain(SWITCH_MIGRATION);
+    expect(before).toContain("20261118120000_chat_tables_expand");
+    expect(before).toContain("20261118120200_chat_tables_mirror");
   });
 
   test("each SQL item is one statement, so the scripts can run them one by one", () => {

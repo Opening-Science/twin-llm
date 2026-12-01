@@ -5,6 +5,7 @@ import type { z } from "zod";
 
 import type { StoredGenomeReport } from "@/infrastructure/genome-report-store";
 import type { AppendInput } from "@/packages/audit/append";
+import { ownerKeyRef } from "@/packages/audit/subject-keys";
 import {
   genotypeAlleles,
   panelEntry,
@@ -137,6 +138,9 @@ const audit = (
     actor: deps.scope.actor,
     sessionId: deps.scope.sessionId,
     subjectRef: null,
+    // The rsID asked about, the report id and refusal codes are the person's
+    // own: digested under their audit key, destroyed with them.
+    keyRef: ownerKeyRef(deps.scope.actor),
     tool,
     args,
     result,
