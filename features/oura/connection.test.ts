@@ -3,12 +3,19 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { plainCipher } from "@/infrastructure/field-cipher";
 import type { OuraSummary } from "@/infrastructure/oura-types";
 
-import { getLatestOuraSummary, OURA_OAUTH_SCOPES, OURA_SYNC_TYPES } from "./connection";
+import { fakeUnlinkDatabase } from "@/tests/support/fake-unlink-database";
+
+import {
+  disconnectOura,
+  getLatestOuraSummary,
+  OURA_OAUTH_SCOPES,
+  OURA_SYNC_TYPES,
+} from "./connection";
 
 const USER_ID = "user-synthetic-1";
 
 type FindFirstArgs = {
-  where: { userId: string };
+  where: { userId: string; user?: unknown };
   orderBy: Record<string, string>;
   select?: Record<string, boolean>;
 };
@@ -87,7 +94,7 @@ describe("getLatestOuraSummary", () => {
 
     expect(recorded.snapshotQueries).toEqual([
       {
-        where: { userId: USER_ID },
+        where: { userId: USER_ID, user: { ouraConnection: { isNot: null } } },
         orderBy: { syncedAt: "desc" },
         select: { id: true, summary: true },
       },
@@ -97,5 +104,20 @@ describe("getLatestOuraSummary", () => {
     ]);
     expect(result).toEqual(STORED_SUMMARY);
     expect(Object.keys(result ?? {})).not.toContain("fhirBundle");
+  });
+});
+
+describe("disconnectOura", () => {
+  test("deletes the synced snapshots and the connection in one transaction", async () => {
+    const fake = fakeUnlinkDatabase(["ouraSnapshot", "ouraConnection"]);
+    await disconnectOura(USER_ID, { database: fake.database as never });
+
+    expect(fake.transactions).toEqual([
+      [
+        { table: "ouraSnapshot", where: { userId: USER_ID } },
+        { table: "ouraConnection", where: { userId: USER_ID } },
+      ],
+    ]);
+    expect(fake.outside).toEqual([]);
   });
 });

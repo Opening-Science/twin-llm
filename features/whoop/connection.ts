@@ -189,12 +189,21 @@ export const syncWhoopForUser = async (
   return { synced: summary, save };
 };
 
+/**
+ * Snapshots are read only while the account is linked, so rows an older
+ * Unlink left behind never reach a prompt or a page.
+ */
+const linkedSnapshots = (userId: string) => ({
+  userId,
+  user: { whoopConnection: { isNot: null } },
+});
+
 export const getLatestWhoopSummary = async (
   userId: string,
   ports?: { readonly cipher?: (userId: string) => Promise<FieldCipher> },
 ): Promise<WhoopSummary | null> => {
   const snap = await database().whoopSnapshot.findFirst({
-    where: { userId },
+    where: linkedSnapshots(userId),
     orderBy: { syncedAt: "desc" },
     select: { id: true, summary: true },
   });
@@ -218,7 +227,7 @@ export const getLatestWhoopBundle = async (
   ports?: { readonly cipher?: (userId: string) => Promise<FieldCipher> },
 ): Promise<unknown> => {
   const snap = await database().whoopSnapshot.findFirst({
-    where: { userId },
+    where: linkedSnapshots(userId),
     orderBy: { syncedAt: "desc" },
     select: { id: true, fhirBundle: true },
   });
@@ -247,6 +256,17 @@ export const getWhoopConnectionStatus = async (userId: string) => {
   };
 };
 
-export const disconnectWhoop = async (userId: string) => {
-  await database().whoopConnection.deleteMany({ where: { userId } });
+/**
+ * Unlink removes the account and everything synced from it in one transaction.
+ * A snapshot left behind would still feed every personal chat turn.
+ */
+export const disconnectWhoop = async (
+  userId: string,
+  ports?: { readonly database?: typeof database },
+): Promise<void> => {
+  const db = (ports?.database ?? database)();
+  await db.$transaction([
+    db.whoopSnapshot.deleteMany({ where: { userId } }),
+    db.whoopConnection.deleteMany({ where: { userId } }),
+  ]);
 };

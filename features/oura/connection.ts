@@ -229,6 +229,15 @@ export const syncOuraForUser = async (
   return { synced: summary, save };
 };
 
+/**
+ * Snapshots are read only while the account is linked, so rows an older
+ * Unlink left behind never reach a prompt or a page.
+ */
+const linkedSnapshots = (userId: string) => ({
+  userId,
+  user: { ouraConnection: { isNot: null } },
+});
+
 export const getLatestOuraSummary = async (
   userId: string,
   ports?: {
@@ -238,7 +247,7 @@ export const getLatestOuraSummary = async (
 ): Promise<OuraSummary | null> => {
   const db = ports?.database ?? database;
   const snap = await db().ouraSnapshot.findFirst({
-    where: { userId },
+    where: linkedSnapshots(userId),
     orderBy: { syncedAt: "desc" },
     select: { id: true, summary: true },
   });
@@ -262,7 +271,7 @@ export const getLatestOuraBundle = async (
   ports?: { readonly cipher?: (userId: string) => Promise<FieldCipher> },
 ): Promise<unknown> => {
   const snap = await database().ouraSnapshot.findFirst({
-    where: { userId },
+    where: linkedSnapshots(userId),
     orderBy: { syncedAt: "desc" },
     select: { id: true, fhirBundle: true },
   });
@@ -291,6 +300,17 @@ export const getOuraConnectionStatus = async (userId: string) => {
   };
 };
 
-export const disconnectOura = async (userId: string) => {
-  await database().ouraConnection.deleteMany({ where: { userId } });
+/**
+ * Unlink removes the account and everything synced from it in one transaction.
+ * A snapshot left behind would still feed every personal chat turn.
+ */
+export const disconnectOura = async (
+  userId: string,
+  ports?: { readonly database?: typeof database },
+): Promise<void> => {
+  const db = (ports?.database ?? database)();
+  await db.$transaction([
+    db.ouraSnapshot.deleteMany({ where: { userId } }),
+    db.ouraConnection.deleteMany({ where: { userId } }),
+  ]);
 };

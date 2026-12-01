@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 
+import { fakeUnlinkDatabase } from "@/tests/support/fake-unlink-database";
 import { moduleMocker } from "@/tests/support/mock-module";
 
 import type { GoogleHealthSummary } from "@/infrastructure/google-health-types";
@@ -7,7 +8,7 @@ import type { GoogleHealthSummary } from "@/infrastructure/google-health-types";
 const USER_ID = "user-synthetic-1";
 
 type FindFirstArgs = {
-  where: { userId: string };
+  where: { userId: string; user?: unknown };
   orderBy: Record<string, string>;
   select?: Record<string, boolean>;
 };
@@ -75,7 +76,7 @@ describe("getLatestGoogleHealthSummary", () => {
 
     expect(recorded.snapshotQueries).toEqual([
       {
-        where: { userId: USER_ID },
+        where: { userId: USER_ID, user: { googleHealthConnection: { isNot: null } } },
         orderBy: { syncedAt: "desc" },
         select: { id: true, summary: true },
       },
@@ -85,5 +86,21 @@ describe("getLatestGoogleHealthSummary", () => {
     ]);
     expect(result).toEqual(STORED_SUMMARY);
     expect(Object.keys(result ?? {})).not.toContain("fhirBundle");
+  });
+});
+
+describe("disconnectGoogleHealth", () => {
+  test("deletes the synced snapshots and the connection in one transaction", async () => {
+    const { disconnectGoogleHealth } = await import("./connection");
+    const fake = fakeUnlinkDatabase(["googleHealthSnapshot", "googleHealthConnection"]);
+    await disconnectGoogleHealth(USER_ID, { database: fake.database as never });
+
+    expect(fake.transactions).toEqual([
+      [
+        { table: "googleHealthSnapshot", where: { userId: USER_ID } },
+        { table: "googleHealthConnection", where: { userId: USER_ID } },
+      ],
+    ]);
+    expect(fake.outside).toEqual([]);
   });
 });

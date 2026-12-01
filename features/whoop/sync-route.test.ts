@@ -14,7 +14,7 @@ const USER_ID = "user-synthetic-1";
 type CreateArgs = { data: Record<string, unknown> };
 type UpdateArgs = { where: { userId: string }; data: Record<string, unknown> };
 type FindFirstArgs = {
-  where: { userId: string };
+  where: { userId: string; user?: unknown };
   orderBy: Record<string, string>;
   select?: Record<string, boolean>;
 };
@@ -304,7 +304,7 @@ describe("getLatestWhoopSummary", () => {
 
     expect(recorded.snapshotQueries).toEqual([
       {
-        where: { userId: USER_ID },
+        where: { userId: USER_ID, user: { whoopConnection: { isNot: null } } },
         orderBy: { syncedAt: "desc" },
         select: { id: true, summary: true },
       },

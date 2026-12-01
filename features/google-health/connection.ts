@@ -277,12 +277,21 @@ export const syncGoogleHealthForUser = async (
   return { synced: summary, save };
 };
 
+/**
+ * Snapshots are read only while the account is linked, so rows an older
+ * Unlink left behind never reach a prompt or a page.
+ */
+const linkedSnapshots = (userId: string) => ({
+  userId,
+  user: { googleHealthConnection: { isNot: null } },
+});
+
 export const getLatestGoogleHealthSummary = async (
   userId: string,
   ports?: { readonly cipher?: (userId: string) => Promise<FieldCipher> },
 ): Promise<GoogleHealthSummary | null> => {
   const snap = await database().googleHealthSnapshot.findFirst({
-    where: { userId },
+    where: linkedSnapshots(userId),
     orderBy: { syncedAt: "desc" },
     select: { id: true, summary: true },
   });
@@ -306,7 +315,7 @@ export const getLatestGoogleHealthBundle = async (
   ports?: { readonly cipher?: (userId: string) => Promise<FieldCipher> },
 ): Promise<unknown> => {
   const snap = await database().googleHealthSnapshot.findFirst({
-    where: { userId },
+    where: linkedSnapshots(userId),
     orderBy: { syncedAt: "desc" },
     select: { id: true, fhirBundle: true },
   });
@@ -335,6 +344,17 @@ export const getGoogleHealthConnectionStatus = async (userId: string) => {
   };
 };
 
-export const disconnectGoogleHealth = async (userId: string) => {
-  await database().googleHealthConnection.deleteMany({ where: { userId } });
+/**
+ * Unlink removes the account and everything synced from it in one transaction.
+ * A snapshot left behind would still feed every personal chat turn.
+ */
+export const disconnectGoogleHealth = async (
+  userId: string,
+  ports?: { readonly database?: typeof database },
+): Promise<void> => {
+  const db = (ports?.database ?? database)();
+  await db.$transaction([
+    db.googleHealthSnapshot.deleteMany({ where: { userId } }),
+    db.googleHealthConnection.deleteMany({ where: { userId } }),
+  ]);
 };
