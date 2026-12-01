@@ -29,6 +29,8 @@ export type ProxyPlan =
 
 const DEFAULT_CERT = "certificates/localhost.pem";
 const DEFAULT_KEY = "certificates/localhost-key.pem";
+/** Where `scripts/whoop-oauth-proxy.mjs` listens without WHOOP_PROXY_HOST. */
+export const WHOOP_DEFAULT_HOST = "127.0.0.1";
 
 /** The port a URL addresses, its scheme's default when it names none. */
 const urlPort = (url: URL): number =>
@@ -80,10 +82,12 @@ const whoopPlan = (
   exists: (path: string) => boolean,
   root: string,
 ): readonly ProxyPlan[] => {
-  // The WHOOP proxy accepts on every interface; the redirect names localhost.
-  const host = env.WHOOP_PROXY_HOST ?? "localhost";
+  // The WHOOP proxy listens on 127.0.0.1 unless told otherwise, and the
+  // registered redirect names localhost, which reaches it there.
+  const host = env.WHOOP_PROXY_HOST ?? WHOOP_DEFAULT_HOST;
   const port = Number(env.WHOOP_PROXY_PORT ?? 8788);
-  if (!redirectsTo(env.WHOOP_REDIRECT_URI, "https:", host, port)) return [];
+  const redirectHost = env.WHOOP_PROXY_HOST ?? "localhost";
+  if (!redirectsTo(env.WHOOP_REDIRECT_URI, "https:", redirectHost, port)) return [];
   const certFile = env.WHOOP_PROXY_CERT ?? DEFAULT_CERT;
   const keyFile = env.WHOOP_PROXY_KEY ?? DEFAULT_KEY;
   const tag = "[whoop-proxy]";
@@ -94,7 +98,7 @@ const whoopPlan = (
           id: "whoop",
           tag,
           script: "scripts/whoop-oauth-proxy.mjs",
-          host: undefined,
+          host,
           port,
         },
       ]

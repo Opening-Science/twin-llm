@@ -4,7 +4,7 @@ import { checkGbdUploadRequest } from "./gbd-upload-gate";
 
 /** The proxy's checks, made by the upload route itself (#434). */
 
-const SETUP = { authDisabled: true, onSyntheaHost: false } as const;
+const SETUP = { authDisabled: true, onSyntheaHost: false, syntheaOnly: false } as const;
 
 const post = (headers: Readonly<Record<string, string>>) =>
   new Request("http://localhost:3000/api/gbd/imports", { method: "POST", headers });
@@ -59,5 +59,18 @@ describe("checkGbdUploadRequest (#434)", () => {
         onSyntheaHost: true,
       }),
     ).toEqual({ kind: "synthea-host" });
+  });
+
+  test("a server that serves only the generator does not reach the route", () => {
+    expect(
+      checkGbdUploadRequest(
+        post({
+          host: "localhost:3000",
+          "sec-fetch-site": "same-origin",
+          origin: "http://localhost:3000",
+        }),
+        { ...SETUP, syntheaOnly: true },
+      ),
+    ).toEqual({ kind: "synthea-only" });
   });
 });

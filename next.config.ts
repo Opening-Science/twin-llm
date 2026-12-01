@@ -49,9 +49,21 @@ const BUILD_ENV = {
   TWINLLM_BUILD_DIRTY: dirtyFlag(git("status", "--porcelain")),
 };
 
+/**
+ * Sent with every response: no page of the app may be shown inside a frame,
+ * on another site or on its own, so a page elsewhere cannot lay its own
+ * buttons over ours. Nothing in the app frames itself.
+ */
+export const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+] as const;
+
 const config: NextConfig = {
   transpilePackages: OPEN_TWIN_SOURCE_PACKAGES,
   env: BUILD_ENV,
+  headers: async () => [{ source: "/:path*", headers: [...SECURITY_HEADERS] }],
   experimental: {
     // proxy.ts runs on every API route but the GBD upload, and Next buffers a
     // request body for it only up to this size, then passes the route a
