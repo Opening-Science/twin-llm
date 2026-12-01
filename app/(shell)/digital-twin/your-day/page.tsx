@@ -1,6 +1,10 @@
 import { cookies } from "next/headers";
+import { Suspense } from "react";
 
-import { YourDayLayout } from "@/features/digital-twin/day/your-day-layout";
+import {
+  YourDayLayout,
+  YourDayPersonalLayout,
+} from "@/features/digital-twin/day/your-day-layout";
 import { readPersonalReplay } from "@/features/digital-twin/day/data/your-day-personal";
 import { yourDayReplayFixtures } from "@/features/digital-twin/day/data/your-day-replay-demo";
 import { YourDayViewerZone } from "@/features/digital-twin/day/your-day-viewer-zone";
@@ -9,6 +13,7 @@ import {
   zoneFromCookie,
 } from "@/features/digital-twin/day/your-day-zone";
 import { pickDay } from "@/features/digital-twin/ten-days/ten-days-links";
+import { TwinHeroDayPending } from "@/features/digital-twin/twin-hero-stage";
 import { YOUR_DAY_COPY } from "@/features/digital-twin/twin-page-copy";
 import { lockedScreen } from "@/features/vault/page-gate";
 import { findAppUserId } from "@/infrastructure/current-user";
@@ -51,23 +56,32 @@ async function PersonalReplay({ date }: Query) {
   );
   if (!replay) return <p role="alert">{COPY.loadFailed}</p>;
   return (
-    <YourDayLayout
+    <YourDayPersonalLayout
       initialDate={day}
       demoDays={[replay]}
       demoIdentity={replay.selection}
-      personal
     >
       <div className="p-4 text-sm">
         <p>{COPY.heading(timeZone)}</p>
         <p className="text-muted-foreground mt-2">{COPY.sources}</p>
       </div>
-    </YourDayLayout>
+    </YourDayPersonalLayout>
   );
 }
 
-export default async function YourDayPage({
+export default function YourDayPage({
   searchParams,
 }: Readonly<{ searchParams: Promise<Query> }>) {
+  return (
+    <Suspense
+      fallback={<TwinHeroDayPending>{YOUR_DAY_COPY.loadingDay}</TwinHeroDayPending>}
+    >
+      <DayReplay searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function DayReplay({ searchParams }: Readonly<{ searchParams: Promise<Query> }>) {
   const query = await searchParams;
   const personal = dataMode() === "personal";
   return personal ? <PersonalReplay {...query} /> : <SyntheticReplay {...query} />;

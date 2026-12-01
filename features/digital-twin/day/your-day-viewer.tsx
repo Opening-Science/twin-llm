@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { memo, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Box3, OrthographicCamera, Vector3 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
@@ -25,7 +25,7 @@ const COPY = YOUR_DAY_COPY.viewer;
 const LAYERS = { muscle: true, skeleton: true, organs: true } as const;
 const NO_HIDDEN_SYSTEMS = [] as const;
 
-type ViewerEffects = Readonly<{
+export type ViewerEffects = Readonly<{
   playing?: boolean;
   reducedMotion?: boolean;
   bpm?: number | null;
@@ -34,15 +34,19 @@ type ViewerEffects = Readonly<{
   cameraRequest?: YourDayCameraRequest;
 }>;
 
+export type ViewerAvailability = "loading" | "ready" | "unavailable";
+
 function ReferenceAtlas({
   onLoad,
+  onFirstFrame,
   playing = false,
   reducedMotion = false,
   bpm = null,
   glucose = null,
   showVitals = false,
   cameraRequest,
-}: ViewerEffects & Readonly<{ onLoad: (load: AnatomyLoad) => void }>) {
+}: ViewerEffects &
+  Readonly<{ onLoad: (load: AnatomyLoad) => void; onFirstFrame: () => void }>) {
   const [box, setBox] = useState<Box3 | null>(null);
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
@@ -51,6 +55,7 @@ function ReferenceAtlas({
   const orbitRef = useRef<OrbitControls | null>(null);
   const fittedZoom = useRef<number | null>(null);
   const appliedRequest = useRef<YourDayCameraRequest>(undefined);
+  const firstFrame = useRef<number | null>(null);
   const transition = useRef<{
     from: ReturnType<typeof yourDayCameraPose>;
     to: ReturnType<typeof yourDayRegionPose>;
@@ -128,7 +133,19 @@ function ReferenceAtlas({
     if (reducedMotion && transition.current) invalidate();
   }, [invalidate, reducedMotion]);
 
+  useLayoutEffect(
+    () => () => {
+      if (firstFrame.current !== null) cancelAnimationFrame(firstFrame.current);
+      firstFrame.current = null;
+    },
+    [],
+  );
+
   useFrame((_, delta) => {
+    if (firstFrame.current === null && box && fittedZoom.current !== null) {
+      // useFrame runs before Three draws. Report readiness on the next frame.
+      firstFrame.current = requestAnimationFrame(onFirstFrame);
+    }
     const next = transition.current;
     const orbit = orbitRef.current;
     const zoom = fittedZoom.current;
@@ -171,12 +188,27 @@ function ReferenceAtlas({
   );
 }
 
-export const YourDayViewer = memo(function YourDayViewer(effects: ViewerEffects) {
+export const YourDayViewer = memo(function YourDayViewer({
+  embedded,
+  showStatus = true,
+  onAvailability,
+  ...effects
+}: ViewerEffects &
+  Readonly<{
+    embedded?: boolean;
+    showStatus?: boolean;
+    onAvailability?: (availability: ViewerAvailability) => void;
+  }>) {
   const webgl = useWebglAvailable();
   const [status, setStatus] = useState<AnatomyLoad["kind"]>("loading");
   const [contextLost, setContextLost] = useState(false);
+  const [drawn, setDrawn] = useState(false);
   const onLoad = useCallback((load: AnatomyLoad) => setStatus(load.kind), []);
-  const onLost = useCallback(() => setContextLost(true), []);
+  const onFirstFrame = useCallback(() => setDrawn(true), []);
+  const onLost = useCallback(() => {
+    setDrawn(false);
+    setContextLost(true);
+  }, []);
   const onFresh = useCallback(() => setContextLost(false), []);
   const message = !webgl
     ? COPY.noWebgl
@@ -187,8 +219,19 @@ export const YourDayViewer = memo(function YourDayViewer(effects: ViewerEffects)
         : status === "ready"
           ? null
           : COPY.loading;
+  useEffect(() => {
+    onAvailability?.(
+      !webgl || contextLost || status === "error"
+        ? "unavailable"
+        : status === "ready" && drawn
+          ? "ready"
+          : "loading",
+    );
+  }, [contextLost, drawn, onAvailability, status, webgl]);
   return (
-    <div className="wearables-hero your-day-stage relative h-full min-h-98 overflow-hidden rounded-xl sm:min-h-130">
+    <div
+      className={`wearables-hero your-day-stage relative overflow-hidden rounded-xl ${embedded ? "h-full" : "min-h-98 flex-1 sm:min-h-130"}`}
+    >
       <div
         role="img"
         aria-label={COPY.label}
@@ -199,11 +242,11 @@ export const YourDayViewer = memo(function YourDayViewer(effects: ViewerEffects)
             <ContextLossWatcher onLost={onLost} onFresh={onFresh} />
             <hemisphereLight intensity={1.6} />
             <directionalLight position={[1, 2, 3]} intensity={2} />
-            <ReferenceAtlas onLoad={onLoad} {...effects} />
+            <ReferenceAtlas onLoad={onLoad} onFirstFrame={onFirstFrame} {...effects} />
           </Canvas>
         ) : null}
       </div>
-      {message ? (
+      {showStatus && message ? (
         <p
           role="status"
           className="text-muted-foreground not-dark:text-primary-foreground absolute inset-0 grid place-items-center p-4 text-center text-sm"

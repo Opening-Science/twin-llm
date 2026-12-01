@@ -15,6 +15,13 @@ export const YOUR_TEN_DAYS = "Your 10-Days";
 export const BODY_TWIN = "Body twin";
 export const BODY_TWIN_NOTE =
   "A 3D body with reference anatomy and biomarkers. Not a statement about a person.";
+export const TWIN_HERO_COPY = {
+  openDay: "Your Day",
+  back: "Your Twin",
+  explore: "Explore anatomy",
+  referenceUnavailable:
+    "Reference anatomy is unavailable. Showing the model from Your Twin.",
+} as const;
 export const SOURCES_TITLE = "Sources";
 export const SOURCES_NOTE = "Where this twin's data comes from.";
 /** Title of the collapsible list under Sources. */
@@ -75,6 +82,7 @@ export const EMPTY_TEXT = {
 
 /** Your Day: the replay clock and seek bar, date picker, viewer and charts. */
 export const YOUR_DAY_COPY = {
+  loadingDay: "Loading your day",
   clock: "Replay Clock",
   replayTitle: "Daily replay",
   replay: {

@@ -124,6 +124,8 @@ import {
 import { type TwinContext } from "./page-sections";
 import { initialPanel, panelReducer } from "./panel-state";
 import { ViewToolbar } from "./view-toolbar";
+import { TwinHeroViewport } from "./twin-hero-stage";
+import { TWIN_HERO_COPY } from "./twin-page-copy";
 import { useWheelGate, WHEEL_ZOOM_HINT } from "./wheel-zoom";
 
 import { BodyTwinLoading, BodyViewportLoading } from "./body-twin-loading";
@@ -226,6 +228,8 @@ type BodyModel = Readonly<{ kind: "scan" | "demo"; url: string | null }>;
 const PICK_PREFIX = "pick:";
 
 type BodyLoopAvatarProps = {
+  readonly hero?: boolean;
+  readonly background?: boolean;
   readonly preview?: BodyTwinPreview;
   readonly forceFallback?: boolean;
   /** Tells the page which subject is shown and what it has, for its Sources section. */
@@ -271,6 +275,8 @@ export const TwinSidePanel = ({
 
 /** BodyLoop helper geometry that must not show inside the (glass) scan. */
 export const BodyLoopAvatar = ({
+  hero = false,
+  background = false,
   preview,
   forceFallback = false,
   onContext,
@@ -283,6 +289,8 @@ export const BodyLoopAvatar = ({
   onPickPart,
   bodyLoopConfigured = true,
 }: BodyLoopAvatarProps) => {
+  const [exploring, setExploring] = useState(false);
+  const compact = hero && !exploring;
   const [subjects, setSubjects] = useState<readonly BodyTwinSubject[]>(
     preview?.subjects ?? [],
   );
@@ -784,7 +792,10 @@ export const BodyLoopAvatar = ({
     playing,
   );
   const liveOn =
-    !reducedMotion && liveMode !== "glucose" && (playing || liveMode === "hr");
+    !background &&
+    !reducedMotion &&
+    liveMode !== "glucose" &&
+    (playing || liveMode === "hr");
   // Heart chambers (#53): on by default with live vitals, remembered per viewer.
   // BodyParts3D uses tagged heart structures and a delayed vessel-surface pulse.
   const [chambersWanted, toggleChambers] = usePanelOpen(PANEL_IDS.heartChambers);
@@ -945,14 +956,19 @@ export const BodyLoopAvatar = ({
     const currentLoad = body.url === modelLoad?.url ? modelLoad.status : null;
     const ready = currentLoad === "ready" && scanScene !== null;
     const failed = currentLoad === "error";
-    return (
-      <div className={environment.active ? "contents" : "relative"}>
+    const shared = hero && !environment.active;
+    const stage = (
+      <div
+        className={
+          environment.active ? "contents" : shared ? "relative h-full" : "relative"
+        }
+      >
         <div
           className={
             environment.active
               ? "twin-environment-view relative overflow-hidden"
               : // The same height as the side panel (`--twin-view-height` in globals.css).
-                "wearables-hero twin-viewport-size relative overflow-hidden rounded-xl"
+                `wearables-hero relative overflow-hidden rounded-xl ${shared ? "h-full" : "twin-viewport-size"}`
           }
           // The 3D view takes focus (a click, or Tab); focused or hovered, the
           // keys walk (walk-controls.tsx). Inline, focus is also what lets the
@@ -1008,7 +1024,7 @@ export const BodyLoopAvatar = ({
                   camera={camera}
                   showLandmarks={body.kind === "scan" && showLandmarks}
                   resetKey={resetKey}
-                  autoRotate={autoRotate}
+                  autoRotate={autoRotate && !background}
                   onUserRotate={onUserRotate}
                   markers={body.kind === "scan" ? shownMarkers : NO_MARKERS}
                   measures={body.kind === "scan" ? shownMeasures : NO_MEASURES}
@@ -1137,6 +1153,11 @@ export const BodyLoopAvatar = ({
         {environment.active ? null : pickCard}
       </div>
     );
+    return shared ? (
+      <TwinHeroViewport compact={compact}>{stage}</TwinHeroViewport>
+    ) : (
+      stage
+    );
   };
 
   // Inline on lg: the toolbar across the top, the canvas on the left with the
@@ -1160,9 +1181,13 @@ export const BodyLoopAvatar = ({
       role={inEnvironment ? "dialog" : undefined}
       aria-modal={inEnvironment ? true : undefined}
       aria-label={inEnvironment ? ENVIRONMENT_LABEL : undefined}
-      className={inEnvironment ? "twin-environment" : "twin-view-grid"}
+      className={inEnvironment ? "twin-environment" : compact ? "mt-3" : "twin-view-grid"}
     >
-      <div className={inEnvironment ? "twin-environment-bar" : "lg:col-span-2"}>
+      <div
+        className={
+          inEnvironment ? "twin-environment-bar" : compact ? "hidden" : "lg:col-span-2"
+        }
+      >
         <CollapsiblePanel
           label={TOOLBAR_PANEL}
           open={toolbarOpen}
@@ -1239,7 +1264,11 @@ export const BodyLoopAvatar = ({
       {/* Beside the 3D view, not in its role="application", so both read as text.
             Below 640 px in the environment they stack at the bottom (globals.css);
             inline they sit under the canvas, in its column. */}
-      <div className={inEnvironment ? "twin-bottom-stack" : "lg:col-start-1"}>
+      <div
+        className={
+          inEnvironment ? "twin-bottom-stack" : compact ? "hidden" : "lg:col-start-1"
+        }
+      >
         <LiveLines
           status={liveOn ? liveStatus : IDLE_STATUS}
           vitals={liveVitals}
@@ -1300,7 +1329,9 @@ export const BodyLoopAvatar = ({
           ))}
         </div>
       ) : (
-        <TwinSidePanel anatomy={rail.anatomy} panel={rail.panel} />
+        <div className={compact ? "hidden" : "contents"}>
+          <TwinSidePanel anatomy={rail.anatomy} panel={rail.panel} />
+        </div>
       )}
       {inEnvironment ? <ResearchLine /> : null}
     </div>
@@ -1308,7 +1339,17 @@ export const BodyLoopAvatar = ({
 
   return (
     <div>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      {hero && (
+        <button
+          type="button"
+          className="quiet-link"
+          aria-expanded={exploring}
+          onClick={() => setExploring((open) => !open)}
+        >
+          {TWIN_HERO_COPY.explore}
+        </button>
+      )}
+      <div className={compact ? "hidden" : "mt-3 grid gap-3 sm:grid-cols-2"}>
         <Field
           as="select"
           label="Subject"
@@ -1437,8 +1478,10 @@ export const BodyLoopAvatar = ({
         </>
       ) : (
         <>
-          <p className="text-muted-foreground mt-2 text-xs">Label is {LABEL_HINT}.</p>
-          {scannerActions || defaultActions ? (
+          {!compact && (
+            <p className="text-muted-foreground mt-2 text-xs">Label is {LABEL_HINT}.</p>
+          )}
+          {!compact && (scannerActions || defaultActions) ? (
             <div className="mt-3 flex flex-wrap gap-2">
               {scannerActions ? (
                 <Button
@@ -1521,7 +1564,7 @@ export const BodyLoopAvatar = ({
             )
           ) : (
             <>
-              {scanMeta ? (
+              {scanMeta && !compact ? (
                 <p className="text-muted-foreground mt-3 text-xs">{scanMeta}</p>
               ) : null}
               {snapshot && !readyMesh ? (
@@ -1532,34 +1575,36 @@ export const BodyLoopAvatar = ({
               {(readyMesh && snapshot) ||
               geometry.markers.length + geometry.measures.length > 0 ? (
                 <>
-                  <CollapsiblePanel
-                    label={OVERLAYS_PANEL}
-                    open={overlaysOpen}
-                    onToggle={toggleOverlays}
-                    className="twin-panel mt-3"
-                  >
-                    <fieldset className="px-1.5">
-                      <legend className="sr-only">{OVERLAYS_PANEL}</legend>
-                      <div className="grid grid-cols-2 gap-1 text-xs sm:grid-cols-4">
-                        {OVERLAY_OPTIONS.map(({ key, label }) => (
-                          <label key={key} className="flex items-center gap-1">
-                            <input
-                              type="checkbox"
-                              checked={overlays[key]}
-                              onChange={() =>
-                                setOverlays((current) => ({
-                                  ...current,
-                                  [key]: !current[key],
-                                }))
-                              }
-                            />
-                            {label}
-                          </label>
-                        ))}
-                      </div>
-                      <Legend items={overlayLegendItems()} className="mt-2 gap-y-1" />
-                    </fieldset>
-                  </CollapsiblePanel>
+                  <div hidden={compact}>
+                    <CollapsiblePanel
+                      label={OVERLAYS_PANEL}
+                      open={overlaysOpen}
+                      onToggle={toggleOverlays}
+                      className="twin-panel mt-3"
+                    >
+                      <fieldset className="px-1.5">
+                        <legend className="sr-only">{OVERLAYS_PANEL}</legend>
+                        <div className="grid grid-cols-2 gap-1 text-xs sm:grid-cols-4">
+                          {OVERLAY_OPTIONS.map(({ key, label }) => (
+                            <label key={key} className="flex items-center gap-1">
+                              <input
+                                type="checkbox"
+                                checked={overlays[key]}
+                                onChange={() =>
+                                  setOverlays((current) => ({
+                                    ...current,
+                                    [key]: !current[key],
+                                  }))
+                                }
+                              />
+                              {label}
+                            </label>
+                          ))}
+                        </div>
+                        <Legend items={overlayLegendItems()} className="mt-2 gap-y-1" />
+                      </fieldset>
+                    </CollapsiblePanel>
+                  </div>
                   {showWebgl && readyMesh && snapshot ? (
                     viewer(
                       { kind: "scan", url: `/api/vitronic/avatar/${snapshot.id}` },

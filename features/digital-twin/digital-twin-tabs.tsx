@@ -8,10 +8,11 @@ import { useReducedMotion } from "@/infrastructure/ui-kit/use-reduced-motion";
 
 import { PAGE_TITLE, YOUR_DAY, YOUR_TEN_DAYS, YOUR_TWIN } from "./twin-page-copy";
 
+export const YOUR_TWIN_PATH = "/digital-twin";
 export const YOUR_DAY_PATH = "/digital-twin/your-day";
 
 const TABS = [
-  { href: "/digital-twin", label: YOUR_TWIN },
+  { href: YOUR_TWIN_PATH, label: YOUR_TWIN },
   { href: YOUR_DAY_PATH, label: YOUR_DAY },
   { href: "/digital-twin/your-10-days", label: YOUR_TEN_DAYS },
 ] as const;

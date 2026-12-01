@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { type ComponentProps, useEffect, useState } from "react";
 
 import {
@@ -18,6 +19,7 @@ import { GenomeAudit } from "./genome-audit";
 import { GenomeHelixFallback } from "./genome-helix-fallback";
 import { GenomeInventory } from "./genome-inventory";
 import { GenomeReport } from "./genome-report";
+import { YOUR_DAY_PATH } from "./digital-twin-tabs";
 import {
   sourceLines,
   twinSections,
@@ -33,6 +35,7 @@ import {
   SOURCES_NOTE,
   SOURCES_PANEL,
   SOURCES_TITLE,
+  TWIN_HERO_COPY,
 } from "./twin-page-copy";
 import { useTwinPerson } from "./twin-person-selection";
 
@@ -59,6 +62,8 @@ type DigitalTwinScreenProps = {
   readonly reportPreview?: ComponentProps<typeof GenomeReport>["preview"];
   /** From the server environment; false skips the BodyLoop subjects call. */
   readonly bodyLoopConfigured?: boolean;
+  readonly hero?: boolean;
+  readonly background?: boolean;
 };
 
 const SectionHead = ({
@@ -140,6 +145,8 @@ export const DigitalTwinScreen = ({
   contextPreview,
   reportPreview,
   bodyLoopConfigured,
+  hero = false,
+  background = false,
 }: DigitalTwinScreenProps) => {
   const person = useTwinPerson();
   const [payload, setPayload] = useState<ArkStatusPayload | null>(preview ?? null);
@@ -166,12 +173,25 @@ export const DigitalTwinScreen = ({
   return (
     <>
       <section className="mt-6">
-        <SectionHead title={BODY_TWIN} note={BODY_TWIN_NOTE} />
+        {hero ? (
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <SectionHead title={BODY_TWIN} note={BODY_TWIN_NOTE} />
+            </div>
+            <Link href={YOUR_DAY_PATH} prefetch={false} className="quiet-link">
+              {TWIN_HERO_COPY.openDay} <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        ) : (
+          <SectionHead title={BODY_TWIN} note={BODY_TWIN_NOTE} />
+        )}
         <div className="surface mt-4 px-4 py-5">
           <BodyLoopAvatar
             preview={bodyPreview}
             onContext={setContext}
             bodyLoopConfigured={bodyLoopConfigured}
+            hero={hero}
+            background={background}
             initialSubjectId={person?.subjectId}
             initialPersonRef={person?.demoPersonRef}
             onSubjectChange={person?.onSubjectChange}

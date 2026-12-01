@@ -1,14 +1,24 @@
 "use client";
 
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
-import { useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+} from "react";
 
 import { useReducedMotion } from "@/infrastructure/ui-kit/use-reduced-motion";
 import { ATLASES, DEFAULT_ATLAS_ID } from "@/packages/anatomy/manifest";
 
 import { ANATOMY_CHANGES_NOTE } from "../anatomy/anatomy-copy";
+import { YOUR_TWIN_PATH } from "../digital-twin-tabs";
 import { ReplayProvider } from "../replay/replay-provider";
-import { YOUR_DAY_COPY } from "../twin-page-copy";
+import { TWIN_HERO_COPY, YOUR_DAY_COPY } from "../twin-page-copy";
 import { YourDayChart } from "./charts/your-day-chart";
 import { YourDayChartPicker } from "./charts/your-day-chart-picker";
 import { MAX_YOUR_DAY_CHARTS, type YourDayChartId } from "./charts/your-day-charts";
@@ -55,6 +65,7 @@ export function YourDayLayout({
   demoIdentity,
   initialChartIds,
   personal = false,
+  onDateChange,
 }: Readonly<{
   children?: ReactNode;
   initialDate: string;
@@ -62,8 +73,10 @@ export function YourDayLayout({
   demoIdentity: Pick<YourDayDemo["selection"], "subject_ref" | "time_zone">;
   initialChartIds?: readonly YourDayChartId[];
   personal?: boolean;
+  onDateChange?: (date: string) => void;
 }>) {
-  const [date, setDate] = useState(initialDate);
+  const [demoDate, setDemoDate] = useState(initialDate);
+  const date = personal ? initialDate : demoDate;
   const [cameraRequest, setCameraRequest] = useState<YourDayCameraRequest>();
   const catalog = useMemo(
     () =>
@@ -99,19 +112,13 @@ export function YourDayLayout({
         aria-labelledby="your-day-title"
         className="@container/replay mt-6 space-y-2"
       >
-        <header className="flex flex-wrap items-center justify-between gap-3">
+        <header className="twin-hero-day-ui flex flex-wrap items-center justify-between gap-3">
+          <Link href={YOUR_TWIN_PATH} prefetch={false} className="quiet-link">
+            <span aria-hidden="true">←</span> {TWIN_HERO_COPY.back}
+          </Link>
           <YourDayReplayClock data={data} />
           <div className="ml-auto flex max-w-full min-w-0 items-center gap-2">
-            <YourDayDatePicker
-              selected={date}
-              onSelect={(next) => {
-                if (!personal) return setDate(next);
-                const url = new URL(window.location.href);
-                // Only the date goes in the URL; the zone stays in its cookie.
-                url.search = new URLSearchParams({ date: next }).toString();
-                window.location.assign(url);
-              }}
-            />
+            <YourDayDatePicker selected={date} onSelect={onDateChange ?? setDemoDate} />
             <YourDayChartPicker
               catalog={catalog}
               active={chartIds}
@@ -130,8 +137,10 @@ export function YourDayLayout({
           )}
         </header>
         <div className="grid gap-4 @2xl/replay:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
-          <section aria-label={YOUR_DAY_COPY.viewerRegion} className="surface min-w-0">
-            {children}
+          <section
+            aria-label={YOUR_DAY_COPY.viewerRegion}
+            className="twin-hero-day-panel surface flex min-w-0 flex-col p-2"
+          >
             <YourDayVitalsPanel
               key={JSON.stringify([
                 selection.subject_ref,
@@ -143,10 +152,11 @@ export function YourDayLayout({
               personal={personal}
               cameraRequest={cameraRequest}
             />
+            {children && <div className="twin-hero-day-ui">{children}</div>}
           </section>
           <section
             aria-labelledby="your-day-charts"
-            className="@container/charts flex min-w-0 flex-col gap-3"
+            className="twin-hero-day-ui @container/charts flex min-w-0 flex-col gap-3"
           >
             <h3 id="your-day-charts" ref={chartsTitle} tabIndex={-1} className="sr-only">
               {YOUR_DAY_COPY.chartsTitle}
@@ -201,8 +211,10 @@ export function YourDayLayout({
             </div>
           </section>
         </div>
-        <YourDayReplay data={data} />
-        <p className="text-muted-foreground text-xs">
+        <div className="twin-hero-day-ui">
+          <YourDayReplay data={data} />
+        </div>
+        <p className="twin-hero-day-ui text-muted-foreground text-xs">
           {atlas.attribution} {ANATOMY_CHANGES_NOTE}{" "}
           <a href={atlas.licenceUrl} className="underline">
             CC BY 4.0
@@ -217,5 +229,21 @@ export function YourDayLayout({
         </p>
       </section>
     </ReplayProvider>
+  );
+}
+
+export function YourDayPersonalLayout(
+  props: Omit<ComponentProps<typeof YourDayLayout>, "personal" | "onDateChange">,
+) {
+  const router = useRouter();
+  return (
+    <YourDayLayout
+      {...props}
+      personal
+      onDateChange={(date) => {
+        // Only the date goes in the URL; the zone stays in its cookie.
+        router.push(`?${new URLSearchParams({ date })}`, { scroll: false });
+      }}
+    />
   );
 }

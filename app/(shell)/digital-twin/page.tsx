@@ -1,4 +1,4 @@
-import { DigitalTwinScreen } from "@/features/digital-twin/digital-twin-screen";
+import { TwinHeroEntry } from "@/features/digital-twin/digital-twin-frame";
 import { lockedScreen } from "@/features/vault/page-gate";
 import { vitronicEnv } from "@/infrastructure/env";
 
@@ -12,5 +12,5 @@ export default async function DigitalTwinPage() {
   const locked = await lockedScreen({ headingLevel: 2 });
   if (locked) return locked;
   // A boolean only: no env value leaves the server.
-  return <DigitalTwinScreen bodyLoopConfigured={vitronicEnv() !== null} />;
+  return <TwinHeroEntry bodyLoopConfigured={vitronicEnv() !== null} />;
 }

@@ -1,5 +1,83 @@
 @import "tailwindcss";
 
+.twin-hero-stage {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  visibility: hidden;
+}
+
+.twin-hero-stage[data-active][data-positioned] {
+  visibility: visible;
+}
+
+.twin-hero-stage[data-positioned] {
+  transition:
+    left 560ms,
+    top 560ms,
+    width 560ms,
+    height 560ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.twin-hero-layer {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.twin-hero-scan {
+  width: var(--hero-twin-width, 100%);
+  height: var(--hero-twin-height, 100%);
+}
+
+.twin-hero-atlas {
+  width: var(--hero-day-width, 100%);
+  height: var(--hero-day-height, 100%);
+  opacity: 0;
+  z-index: 1;
+  transition: opacity 240ms ease-out;
+}
+
+.twin-hero-atlas[data-front] {
+  opacity: 1;
+}
+
+.twin-hero-atlas[data-preparing] {
+  visibility: hidden;
+}
+
+[data-twin-hero-day="pending"] .twin-hero-day-ui,
+[data-twin-hero-day="pending"] .twin-hero-day-panel {
+  visibility: hidden;
+}
+
+[data-twin-hero-day="arrived"] .twin-hero-day-ui {
+  animation: twin-hero-chrome-in 250ms ease-out both;
+}
+
+@keyframes twin-hero-chrome-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twin-hero-stage[data-positioned],
+  .twin-hero-atlas,
+  [data-twin-hero-day="arrived"] .twin-hero-day-ui {
+    animation: none;
+    transition: none;
+  }
+}
+
 /*
   TwinLLM's design tokens and the few shared classes built on them.
 
@@ -1423,6 +1501,10 @@
 
   /* The anatomy stage stays dark in the light dashboard so translucent layers
      remain visible. Keep the rest of the dashboard on the light tokens. */
+  .twin-hero-viewport {
+    height: clamp(24.5rem, 68svh, 46rem);
+  }
+
   :root:not(.dark) .your-day-stage {
     background: linear-gradient(
       180deg,

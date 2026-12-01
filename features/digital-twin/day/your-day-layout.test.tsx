@@ -105,6 +105,7 @@ test("renders replay controls and events before playback begins", () => {
     /<header[^>]*>.*Replay date.*aria-haspopup="dialog"[^>]*>.*?Add biomarkers<\/button>/,
   );
   expect(html).not.toContain(">Anatomy</h3>");
+  expect(html).not.toContain("not your scan");
 });
 
 test("shows an empty state without old events or charts on a non-demo date", () => {

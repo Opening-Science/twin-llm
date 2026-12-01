@@ -2,13 +2,60 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, type ReactNode } from "react";
+import {
+  createContext,
+  Suspense,
+  useContext,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+} from "react";
 
-import { DigitalTwinTabs, YOUR_DAY_PATH } from "./digital-twin-tabs";
+import { DigitalTwinScreen } from "./digital-twin-screen";
+import { DigitalTwinTabs, YOUR_DAY_PATH, YOUR_TWIN_PATH } from "./digital-twin-tabs";
 import { backToTenDaysHref, FROM_TEN_DAYS, pickDay } from "./ten-days/ten-days-links";
+import { TwinHeroStage } from "./twin-hero-stage";
 import { PAGE_TITLE, YOUR_TEN_DAYS_COPY } from "./twin-page-copy";
 
 type DemoDays = Readonly<{ dates: readonly string[]; fallback: string }>;
+
+const TwinEntry = createContext<((configured: boolean) => () => void) | null>(null);
+
+export function TwinHeroEntry({
+  bodyLoopConfigured,
+}: Readonly<{ bodyLoopConfigured: boolean }>) {
+  const enter = useContext(TwinEntry);
+  useLayoutEffect(() => enter?.(bodyLoopConfigured), [bodyLoopConfigured, enter]);
+  return null;
+}
+
+function TwinJourney({ day, children }: Readonly<{ day: boolean; children: ReactNode }>) {
+  const [entry, setEntry] = useState<{ configured: boolean; entered: boolean } | null>(
+    null,
+  );
+  const [enter] = useState(() => (configured: boolean) => {
+    setEntry({ configured, entered: true });
+    return () => setEntry({ configured, entered: false });
+  });
+  const twinVisible = !day && entry?.entered === true;
+
+  return (
+    <TwinEntry.Provider value={enter}>
+      <TwinHeroStage view={day ? "day" : "twin"} enabled={day || twinVisible}>
+        {entry && (
+          <div hidden={!twinVisible}>
+            <DigitalTwinScreen
+              hero
+              background={!twinVisible}
+              bodyLoopConfigured={entry.configured}
+            />
+          </div>
+        )}
+        {children}
+      </TwinHeroStage>
+    </TwinEntry.Provider>
+  );
+}
 
 function BackToTenDays({ dates, fallback }: DemoDays) {
   const search = useSearchParams();
@@ -45,7 +92,11 @@ export const DigitalTwinFrame = ({
           </Suspense>
         )}
       </header>
-      {children}
+      {isYourDay || pathname === YOUR_TWIN_PATH ? (
+        <TwinJourney day={isYourDay}>{children}</TwinJourney>
+      ) : (
+        children
+      )}
     </div>
   );
 };

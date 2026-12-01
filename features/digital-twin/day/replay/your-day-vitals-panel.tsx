@@ -9,7 +9,7 @@ import { GLUCOSE_NOT_INSTALLED } from "../../anatomy/glucose-control";
 import { type GlucoseStatus } from "../../anatomy/glucose-flow";
 import { useReplaySnapshot } from "../../replay/replay-provider";
 import { type YourDayCameraRequest } from "../your-day-camera";
-import { YourDayViewer } from "../your-day-viewer";
+import { TwinHeroDayViewer } from "../../twin-hero-stage";
 import {
   availableVitalSeries,
   glucoseParticleDensity,
@@ -131,8 +131,8 @@ export function YourDayVitalsPanel({
   );
 
   return (
-    <div className="flex flex-col gap-2 p-2">
-      <YourDayViewer
+    <div className="flex flex-1 flex-col gap-2">
+      <TwinHeroDayViewer
         playing={status === "playing"}
         reducedMotion={reducedMotion}
         bpm={hr.state === "available" ? hr.reading.value : null}
@@ -141,7 +141,10 @@ export function YourDayVitalsPanel({
         cameraRequest={cameraRequest}
       />
       {personal && (
-        <section aria-label="Replay vitals" className="space-y-2 px-2 pb-2">
+        <section
+          aria-label="Replay vitals"
+          className="twin-hero-day-ui space-y-2 px-2 pb-2"
+        >
           <p className="text-eyebrow">Personal readings</p>
           <div className="grid gap-2 @min-[20rem]:grid-cols-2">
             <VitalReadout
@@ -169,10 +172,12 @@ export function YourDayVitalsPanel({
         </section>
       )}
       {glucose && glucoseStatus === "missing" && (
-        <p className="text-muted-foreground text-xs">{GLUCOSE_NOT_INSTALLED}</p>
+        <p className="twin-hero-day-ui text-muted-foreground text-xs">
+          {GLUCOSE_NOT_INSTALLED}
+        </p>
       )}
       {glucose && glucoseStatus === "error" && (
-        <p role="status" className="text-muted-foreground text-xs">
+        <p role="status" className="twin-hero-day-ui text-muted-foreground text-xs">
           Could not load the particles.{" "}
           <button
             type="button"
