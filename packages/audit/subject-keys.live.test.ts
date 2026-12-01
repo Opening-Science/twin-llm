@@ -6,14 +6,15 @@ import { postgresAdapter } from "@/infrastructure/database-adapter";
 import { append } from "./append";
 import { PLAIN_DIGEST, SUBJECT_KEY_DIGEST } from "./hash";
 import { datasetKeyRef, ownerKeyRef } from "./subject-keys";
-import { verifyChain } from "./verify-chain";
+import { firstBrokenIndex } from "./verify-chain";
 
 /**
  * The crypto-shred against a real Postgres: deleting what a key belongs to (a
  * BodyLoop subject by its user's cascade, an imported dataset, the user, a
  * warehouse subject) deletes the key through the triggers of migration
- * `20261201120000_audit_subject_keys`, and the chain still verifies. Writes audit rows, which cannot be removed, so only on a
- * throwaway database.
+ * `20261201120000_audit_subject_keys`, and the rows each test wrote still
+ * verify. Writes audit rows, which cannot be removed, so only on a throwaway
+ * database.
  *   RUN_LIVE=1 DATABASE_URL=<throwaway, migrated> bun test packages/audit/subject-keys.live.test.ts
  */
 
@@ -54,6 +55,19 @@ describe.skipIf(!runLive)("audit keys go with their subject (RUN_LIVE=1)", () =>
   const hasKey = async (subjectRef: string) =>
     (await db.auditSubjectKey.count({ where: { subjectRef } })) === 1;
 
+  /**
+   * True when this test's rows, from `fromSeq` on, still hash and link. Only
+   * its own rows: other live probes on the same database (db:verify's audit
+   * probe) leave earlier rows broken on purpose.
+   */
+  const ownRowsHold = async (fromSeq: bigint) => {
+    const rows = await db.auditEvent.findMany({
+      where: { seq: { gte: fromSeq } },
+      orderBy: { seq: "asc" },
+    });
+    return rows.length > 0 && firstBrokenIndex(rows, rows[0].prevHash) === -1;
+  };
+
   test("deleting a user deletes its BodyLoop subject's key by cascade", async () => {
     await clear();
     await db.user.create({ data: { id: USER, clerkId: USER } });
@@ -75,7 +89,7 @@ describe.skipIf(!runLive)("audit keys go with their subject (RUN_LIVE=1)", () =>
 
     await db.user.delete({ where: { id: USER } });
     expect(await hasKey(SCAN_SUBJECT)).toBe(false);
-    expect((await verifyChain(db)).ok).toBe(true);
+    expect(await ownRowsHold(row.seq)).toBe(true);
   });
 
   test("deleting a dataset deletes its key; deleting the user deletes theirs", async () => {
@@ -104,7 +118,7 @@ describe.skipIf(!runLive)("audit keys go with their subject (RUN_LIVE=1)", () =>
         result: { stored: true },
         rowCount: 1,
       });
-    await own(datasetKeyRef(DATASET));
+    const first = await own(datasetKeyRef(DATASET));
     await own(ownerKeyRef(USER));
     expect(await hasKey(datasetKeyRef(DATASET))).toBe(true);
     expect(await hasKey(ownerKeyRef(USER))).toBe(true);
@@ -115,7 +129,7 @@ describe.skipIf(!runLive)("audit keys go with their subject (RUN_LIVE=1)", () =>
 
     await db.user.delete({ where: { id: USER } });
     expect(await hasKey(ownerKeyRef(USER))).toBe(false);
-    expect((await verifyChain(db)).ok).toBe(true);
+    expect(await ownRowsHold(first.seq)).toBe(true);
   });
 
   test("deleting a warehouse subject deletes its key; a synthetic one never had one", async () => {
@@ -126,7 +140,7 @@ describe.skipIf(!runLive)("audit keys go with their subject (RUN_LIVE=1)", () =>
         { subjectRef: SYNTHETIC_SUBJECT, cohortId: COHORT, isSynthetic: true },
       ],
     });
-    await audit(WAREHOUSE_SUBJECT);
+    const first = await audit(WAREHOUSE_SUBJECT);
     const synthetic = await audit(SYNTHETIC_SUBJECT);
     expect(
       (await db.auditEvent.findUnique({ where: { seq: synthetic.seq } }))?.digestScheme,
@@ -136,6 +150,6 @@ describe.skipIf(!runLive)("audit keys go with their subject (RUN_LIVE=1)", () =>
 
     await db.subject.deleteMany({ where: { cohortId: COHORT } });
     expect(await hasKey(WAREHOUSE_SUBJECT)).toBe(false);
-    expect((await verifyChain(db)).ok).toBe(true);
+    expect(await ownRowsHold(first.seq)).toBe(true);
   });
 });
