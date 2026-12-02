@@ -9,7 +9,7 @@ import { disposeObject3D } from "../dispose-object";
 import { nextAutoRotateDelay } from "../frame-pacing";
 import { useTwinPalette } from "../use-twin-palette";
 import { createGlucoseFlow, type GlucoseStatus } from "./glucose-flow";
-import { loadGlucoseEffect } from "./load-glucose-effect";
+import { loadVesselParticleAsset } from "./load-vessel-particle-asset";
 import { createReplayParticleFlow } from "./replay-particle-flow";
 
 type Layer = ReturnType<typeof createReplayParticleFlow>;
@@ -78,7 +78,7 @@ export function ReplayParticleEffects({
     const controller = new AbortController();
     let owned: GLTF | null = null;
     onStatus("loading");
-    loadGlucoseEffect(controller.signal)
+    loadVesselParticleAsset(controller.signal)
       .then((loaded) => {
         if (controller.signal.aborted) {
           if (loaded) disposeObject3D(loaded.scene);

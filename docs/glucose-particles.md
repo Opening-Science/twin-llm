@@ -8,6 +8,8 @@
 
 Like the atlases, the GLB is never committed. `bun run anatomy:fetch` downloads it from the `anatomy-effects-v1` release into gitignored `data/anatomy/glucose-particles/` (or `$ANATOMY_DATA_DIR`) and installs it only when its bytes match the pin; provenance is in `PROVENANCE.md`. The editable Blender source, route data, authoring scripts and detailed validation reports are not in the repository; reauthoring needs them, playing the GLB does not.
 
+Both viewers use [`loadVesselParticleAsset`](../features/digital-twin/anatomy/load-vessel-particle-asset.ts) to load this file. Your Twin renders the authored glucose particles; Your Day uses the same vessel paths for glucose, LDL, and CRP.
+
 ## Reference and scope
 
 Authored from a BodyParts3D Blender scene, SHA-256

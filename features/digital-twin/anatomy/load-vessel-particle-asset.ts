@@ -2,8 +2,8 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 import { glucoseEffectApiUrl } from "@/packages/anatomy/effects";
 
-/** The parsed companion, or null when the route says it is not installed. */
-export async function loadGlucoseEffect(signal?: AbortSignal) {
+/** Loads the original glucose GLB; its vessel paths also drive LDL and CRP. */
+export async function loadVesselParticleAsset(signal?: AbortSignal) {
   const response = await fetch(glucoseEffectApiUrl(), { signal });
   if (response.status === 404) {
     const body: unknown = await response.json().catch(() => null);

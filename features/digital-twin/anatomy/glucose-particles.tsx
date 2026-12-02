@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { disposeObject3D } from "../dispose-object";
 import { nextAutoRotateDelay } from "../frame-pacing";
 import { createGlucoseFlow, type GlucoseStatus } from "./glucose-flow";
-import { loadGlucoseEffect } from "./load-glucose-effect";
+import { loadVesselParticleAsset } from "./load-vessel-particle-asset";
 
 type Flow = ReturnType<typeof createGlucoseFlow>;
 
@@ -43,7 +43,7 @@ export const GlucoseParticles = ({
     let cancelled = false;
     let owned: Flow | null = null;
     onStatus("loading");
-    loadGlucoseEffect()
+    loadVesselParticleAsset()
       .then((gltf) => {
         if (cancelled) {
           if (gltf) disposeObject3D(gltf.scene);
