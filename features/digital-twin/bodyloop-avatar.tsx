@@ -126,8 +126,11 @@ import { initialPanel, panelReducer } from "./panel-state";
 import { ViewToolbar } from "./view-toolbar";
 import { useWheelGate, WHEEL_ZOOM_HINT } from "./wheel-zoom";
 
+import { BodyTwinLoading, BodyViewportLoading } from "./body-twin-loading";
 import {
-  BODY_TWIN_LOADING,
+  BODY_MODEL_LOADING,
+  SCAN_LIST_LOADING,
+  SCAN_LIST_ERROR,
   BODYLOOP_NO_SCANS,
   BODYLOOP_NO_MESH,
   SCAN_SYNC,
@@ -142,6 +145,7 @@ import {
   BODY_VIEW_RELOAD,
   DEMO_NEEDS_WEBGL,
   SCAN_NEEDS_WEBGL,
+  SCAN_LOAD_ERROR,
   TOOLBAR_PANEL,
   OVERLAYS_PANEL,
   PANEL_IDS,
@@ -204,6 +208,8 @@ export {
 const DEMO_SEXES: readonly DemoSex[] = ["male", "female"];
 const NO_MARKERS: ReturnType<typeof visibleMarkers> = [];
 const NO_MEASURES: ReturnType<typeof visibleMeasures> = [];
+const NO_SCANS: readonly BodyTwinScan[] = [];
+const NO_SNAPSHOTS: readonly BodyTwinSnapshot[] = [];
 const DEMO_PANEL_TABS: readonly PanelTab[] = ["anatomy", "biomarkers"];
 
 /** Measured stature in metres from a snapshot's `body.height`, or null. */
@@ -214,9 +220,7 @@ export const snapshotStature = (
   return row && Number.isFinite(row.value) && row.value > 0 ? row.value : null;
 };
 
-/** The demo load error belongs to one URL; a later success or another body clears it. */
-export const demoErrorShown = (failedUrl: string | null, url: string): boolean =>
-  failedUrl === url;
+type BodyModel = Readonly<{ kind: "scan" | "demo"; url: string | null }>;
 
 /** Highlights set by a pick; a body or empty pick clears only these. */
 const PICK_PREFIX = "pick:";
@@ -282,22 +286,28 @@ export const BodyLoopAvatar = ({
   const [subjects, setSubjects] = useState<readonly BodyTwinSubject[]>(
     preview?.subjects ?? [],
   );
-  const [scans, setScans] = useState<readonly BodyTwinScan[]>(preview?.scans ?? []);
-  const [snapshots, setSnapshots] = useState<readonly BodyTwinSnapshot[]>(
-    preview?.snapshots ?? [],
-  );
+  const [scanLists, setScanLists] = useState<{
+    subjectId: string;
+    scans: readonly BodyTwinScan[];
+    snapshots: readonly BodyTwinSnapshot[];
+    error?: boolean;
+  } | null>(null);
   const [chosenSubjectId, setSubjectId] = useState(
     preview?.selectedSubjectId ?? initialSubjectId ?? "",
   );
   // Previews know their subjects up front; live, the list (or its failure) decides.
   const [subjectsReady, setSubjectsReady] = useState(preview !== undefined);
   const [demoSexPick, setDemoSexPick] = useState<DemoSexPick | null>(null);
-  const [demoFailedUrl, setDemoFailedUrl] = useState<string | null>(null);
   const subjectId =
     subjectsReady || isDemoSubject(chosenSubjectId)
       ? chosenSubjectId || defaultSubjectId(subjects)
       : "";
   const isDemo = isDemoSubject(subjectId);
+  const currentLists = scanLists?.subjectId === subjectId ? scanLists : null;
+  const loadingScanLists =
+    preview === undefined && Boolean(subjectId) && !isDemo && !currentLists;
+  const scans = preview?.scans ?? currentLists?.scans ?? NO_SCANS;
+  const snapshots = preview?.snapshots ?? currentLists?.snapshots ?? NO_SNAPSHOTS;
   const [viatarId, setViatarId] = useState(
     preview?.selectedViatarId !== undefined ? String(preview.selectedViatarId) : "",
   );
@@ -329,6 +339,10 @@ export const BodyLoopAvatar = ({
   } | null>(null);
   const [liveStatus, setLiveStatus] = useState<LiveStatus>(IDLE_STATUS);
   const [scanScene, setScanScene] = useState<Group | null>(null);
+  const [modelLoad, setModelLoad] = useState<{
+    url: string;
+    status: "ready" | "error";
+  } | null>(null);
   const [canvasKey, setCanvasKey] = useState(0);
   const [glLost, setGlLost] = useState(false);
   const onGlLost = useCallback(() => setGlLost(true), []);
@@ -345,9 +359,12 @@ export const BodyLoopAvatar = ({
     controlsRef.current = controls;
   }, []);
   const getControls = useCallback(() => controlsRef.current, []);
-  const onDemoError = useCallback((url: string) => setDemoFailedUrl(url), []);
-  const onDemoReady = useCallback(
-    (url: string) => setDemoFailedUrl((failed) => (failed === url ? null : failed)),
+  const onModelError = useCallback(
+    (url: string) => setModelLoad({ url, status: "error" }),
+    [],
+  );
+  const onModelReady = useCallback(
+    (url: string) => setModelLoad({ url, status: "ready" }),
     [],
   );
   const { resolvedTheme } = useTheme();
@@ -421,12 +438,24 @@ export const BodyLoopAvatar = ({
           response.ok ? response.json() : null,
         ),
       ]).then(([scansBody, snapshotsBody]: readonly [unknown, unknown]) => {
-        const nextScans = isScansPayload(scansBody) ? (scansBody.scans ?? []) : [];
+        const validScans = isScansPayload(scansBody);
+        const validSnapshots = isSnapshotsPayload(snapshotsBody);
+        if (!validScans && !validSnapshots) {
+          throw new Error(SCAN_LIST_ERROR);
+        }
+        const nextScans = validScans ? (scansBody.scans ?? NO_SCANS) : NO_SCANS;
         if (!cancelled) {
-          setScans(nextScans);
-          setSnapshots(
-            isSnapshotsPayload(snapshotsBody) ? (snapshotsBody.snapshots ?? []) : [],
-          );
+          setScanLists((current) => {
+            const previous = current?.subjectId === subjectId ? current : null;
+            return {
+              subjectId,
+              scans: validScans ? nextScans : (previous?.scans ?? NO_SCANS),
+              snapshots: validSnapshots
+                ? (snapshotsBody.snapshots ?? NO_SNAPSHOTS)
+                : (previous?.snapshots ?? NO_SNAPSHOTS),
+              error: !validScans || !validSnapshots,
+            };
+          });
         }
         return nextScans;
       });
@@ -451,12 +480,20 @@ export const BodyLoopAvatar = ({
           () => cancelled,
         );
         if (cancelled) return;
+        if (outcome.synced.length > 0) await loadLists();
+        if (cancelled) return;
         setAutoSyncing(0);
         setAutoSyncStopped(outcome.stopped);
-        if (outcome.synced.length > 0) await loadLists();
       })
       .catch(() => {
-        if (!cancelled) setAutoSyncing(0);
+        if (cancelled) return;
+        setAutoSyncing(0);
+        setScanLists((current) => ({
+          subjectId,
+          scans: current?.subjectId === subjectId ? current.scans : NO_SCANS,
+          snapshots: current?.subjectId === subjectId ? current.snapshots : NO_SNAPSHOTS,
+          error: true,
+        }));
       });
     return () => {
       cancelled = true;
@@ -573,6 +610,7 @@ export const BodyLoopAvatar = ({
   const readyMesh = snapshot?.hasAvatar === true;
   const webgl = useWebglAvailable();
   const showWebgl = !forceFallback && webgl;
+  const waitingForScan = loadingScanLists || (!readyMesh && autoSyncing > 0);
   // With a canvas the panel sits in its rail; without one it stands alone.
   const panelInRail = showWebgl && readyMesh;
   const biomarkerSubject = isDemo ? "demo" : selectedSubject?.isSelf ? "self" : "other";
@@ -847,14 +885,7 @@ export const BodyLoopAvatar = ({
         .join(" · ")
     : null;
 
-  // First paint, before the subject list answers: same line as before the demo existed.
-  if (!subjectsReady) {
-    return (
-      <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-        {BODY_TWIN_LOADING}
-      </p>
-    );
-  }
+  if (!subjectsReady) return <BodyTwinLoading />;
 
   const demoBody = DEMO_BODIES[demoBodyIdFor(demoSex)];
   // The rigged bake replaces the static body when installed; until the status
@@ -910,177 +941,203 @@ export const BodyLoopAvatar = ({
   // The wrapper places the inline card over the canvas; in the environment it
   // has no box, so the view stays a cell of the environment's grid. The tree
   // is the same either way, so the canvas never remounts.
-  const viewport = (body: Readonly<{ kind: "scan" | "demo"; url: string }>) => (
-    <div className={environment.active ? "contents" : "relative"}>
-      <div
-        className={
-          environment.active
-            ? "twin-environment-view relative overflow-hidden"
-            : // The same height as the side panel (`--twin-view-height` in globals.css).
-              "wearables-hero relative h-(--twin-view-height) min-h-(--twin-view-min-height) overflow-hidden rounded-xl"
-        }
-        // The 3D view takes focus (a click, or Tab); focused or hovered, the
-        // keys walk (walk-controls.tsx). Inline, focus is also what lets the
-        // wheel zoom (wheel-zoom.ts).
-        ref={setView}
-        tabIndex={0}
-        role="application"
-        aria-label={VIEW_LABEL}
-        {...{ [WALK_SURFACE_ATTR]: "" }}
-      >
-        <Canvas
-          key={canvasKey}
-          camera={camera}
-          frameloop="demand"
-          dpr={[1, 1.5]}
-          gl={{
-            antialias: true,
-            alpha: true,
-            powerPreference: "low-power",
-            toneMapping: ACESFilmicToneMapping,
-            toneMappingExposure: 1.1,
-          }}
+  const viewport = (body: BodyModel) => {
+    const currentLoad = body.url === modelLoad?.url ? modelLoad.status : null;
+    const ready = currentLoad === "ready" && scanScene !== null;
+    const failed = currentLoad === "error";
+    return (
+      <div className={environment.active ? "contents" : "relative"}>
+        <div
+          className={
+            environment.active
+              ? "twin-environment-view relative overflow-hidden"
+              : // The same height as the side panel (`--twin-view-height` in globals.css).
+                "wearables-hero twin-viewport-size relative overflow-hidden rounded-xl"
+          }
+          // The 3D view takes focus (a click, or Tab); focused or hovered, the
+          // keys walk (walk-controls.tsx). Inline, focus is also what lets the
+          // wheel zoom (wheel-zoom.ts).
+          ref={setView}
+          tabIndex={ready && !glLost ? 0 : undefined}
+          role={ready && !glLost ? "application" : "group"}
+          aria-label={VIEW_LABEL}
+          aria-busy={!ready && !failed && !glLost}
+          {...{ [WALK_SURFACE_ATTR]: "" }}
         >
-          <ContextLossWatcher onLost={onGlLost} onFresh={onGlFresh} />
-          <ScanEnvironment intensity={light.environment} />
-          {/* Z-up scene: the sky is +Z, the key is front-top (the body faces -Y), the rim behind.
-            The environment changes only colours and intensities, never the light count. */}
-          <hemisphereLight
-            position={[0, 0, 1]}
-            color={HEMISPHERE_SKY}
-            groundColor={HEMISPHERE_GROUND}
-            intensity={light.hemisphere}
-          />
-          <directionalLight
-            position={[0, -2.4, 3.2]}
-            intensity={light.key}
-            color={light.keyColor}
-          />
-          <directionalLight position={[0, 2.5, 1.5]} intensity={light.rim} />
-          <BodyScan
-            url={body.url}
-            kind={body.kind}
-            onError={body.kind === "demo" ? onDemoError : undefined}
-            onReady={body.kind === "demo" ? onDemoReady : undefined}
-            dark={look ? look.world.dark : dark}
-            camera={camera}
-            showLandmarks={body.kind === "scan" && showLandmarks}
-            resetKey={resetKey}
-            autoRotate={autoRotate}
-            onUserRotate={onUserRotate}
-            markers={body.kind === "scan" ? shownMarkers : NO_MARKERS}
-            measures={body.kind === "scan" ? shownMeasures : NO_MEASURES}
-            highlightId={highlightId ?? panel.hoverId}
-            onHover={onHover}
-            onLabels={setLabelScreen}
-            onScene={setScanScene}
-            onControls={onControls}
-            world={look?.world ?? null}
-            walk={environment.active}
-            getControls={getControls}
-          />
-          <BodyMotion
-            binding={motion.binding}
-            clip={motion.clip}
-            tempo={motion.tempo}
-            video={motion.video}
-            rates={motion.rates}
-            stance={
-              body.kind === "demo"
-                ? demoStanceFor(demoBody.id, anatomy.state.atlasId, fittedOn)
-                : null
-            }
-          />
-          <HeartFocus
-            request={heartFocus}
-            getControls={getControls}
-            reducedMotion={reducedMotion}
-          />
-          <ProjectAnchor point={picked?.point ?? null} store={anchorStore} />
-          <AnatomyLayers
-            scanRoot={scanScene}
-            statureM={body.kind === "scan" ? snapshotStature(properties) : null}
-            atlasId={anatomy.state.atlasId}
-            fittedBody={body.kind === "demo" && fittedOn ? demoBody.id : null}
-            requested={anatomy.state.requested}
-            retry={anatomy.state.retry}
-            // The atlas cannot follow the bones, so it fades out while the body moves.
-            targetDepth={motion.clip ? 0 : anatomy.state.targetDepth}
-            layers={anatomy.state.layers}
-            hiddenSystems={anatomy.state.hiddenSystems}
-            highlight={anatomy.state.highlight}
-            highlightFromPick={pickLit}
-            reducedMotion={reducedMotion}
-            moving={motion.clip !== null}
-            visualization={
-              liveMode === "glucose"
-                ? {
-                    kind: "glucose",
-                    model: {
-                      density: particleDensity,
-                      retry: particleRetry,
-                      status: particleStatus,
-                      onStatus: setParticleStatus,
-                    },
-                  }
-                : liveMode === "hr" || playing
-                  ? {
-                      kind: "hr",
-                      model: {
-                        enabled: liveOn,
-                        vitals: liveVitals,
-                        heartBpm: animationHeart.bpm,
-                        chambers,
-                        onStatus: setLiveStatus,
-                      },
-                    }
-                  : null
-            }
-            onLoad={anatomy.onLoad}
-            onPick={onPick}
-            onHeartFocus={onHeartFocus}
-          />
-        </Canvas>
-        {glLost ? (
-          <div
-            role="alert"
-            className="bg-card/90 absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm"
-          >
-            <p>{BODY_VIEW_LOST}</p>
-            <Button
-              onClick={() => {
-                setGlLost(false);
-                setCanvasKey((value) => value + 1);
-              }}
+          {body.url !== null && (
+            <div
+              className={
+                ready && !glLost ? "absolute inset-0" : "invisible absolute inset-0"
+              }
             >
-              {BODY_VIEW_RELOAD}
-            </Button>
-          </div>
-        ) : null}
-        {wheelHint ? (
-          <p role="status" className="twin-wheel-hint">
-            {WHEEL_ZOOM_HINT}
-          </p>
-        ) : null}
-        {body.kind === "scan" && showLandmarks
-          ? labelScreen.map((row) => (
-              <div
-                key={row.id}
-                className="bg-popover text-popover-foreground border-border pointer-events-none absolute z-10 rounded border px-1.5 py-0.5 text-[10px]"
-                style={{
-                  left: row.x,
-                  top: row.y,
-                  transform: "translate(-50%, -120%)",
+              <Canvas
+                key={canvasKey}
+                camera={camera}
+                frameloop="demand"
+                dpr={[1, 1.5]}
+                gl={{
+                  antialias: true,
+                  alpha: true,
+                  powerPreference: "low-power",
+                  toneMapping: ACESFilmicToneMapping,
+                  toneMappingExposure: 1.1,
                 }}
               >
-                {row.text}
-              </div>
-            ))
-          : null}
+                <ContextLossWatcher onLost={onGlLost} onFresh={onGlFresh} />
+                <ScanEnvironment intensity={light.environment} />
+                {/* Z-up scene: the sky is +Z, the key is front-top (the body faces -Y), the rim behind.
+            The environment changes only colours and intensities, never the light count. */}
+                <hemisphereLight
+                  position={[0, 0, 1]}
+                  color={HEMISPHERE_SKY}
+                  groundColor={HEMISPHERE_GROUND}
+                  intensity={light.hemisphere}
+                />
+                <directionalLight
+                  position={[0, -2.4, 3.2]}
+                  intensity={light.key}
+                  color={light.keyColor}
+                />
+                <directionalLight position={[0, 2.5, 1.5]} intensity={light.rim} />
+                <BodyScan
+                  url={body.url}
+                  kind={body.kind}
+                  onError={onModelError}
+                  onReady={onModelReady}
+                  dark={look ? look.world.dark : dark}
+                  camera={camera}
+                  showLandmarks={body.kind === "scan" && showLandmarks}
+                  resetKey={resetKey}
+                  autoRotate={autoRotate}
+                  onUserRotate={onUserRotate}
+                  markers={body.kind === "scan" ? shownMarkers : NO_MARKERS}
+                  measures={body.kind === "scan" ? shownMeasures : NO_MEASURES}
+                  highlightId={highlightId ?? panel.hoverId}
+                  onHover={onHover}
+                  onLabels={setLabelScreen}
+                  onScene={setScanScene}
+                  onControls={onControls}
+                  world={look?.world ?? null}
+                  walk={environment.active}
+                  getControls={getControls}
+                />
+                <BodyMotion
+                  binding={motion.binding}
+                  clip={motion.clip}
+                  tempo={motion.tempo}
+                  video={motion.video}
+                  rates={motion.rates}
+                  stance={
+                    body.kind === "demo"
+                      ? demoStanceFor(demoBody.id, anatomy.state.atlasId, fittedOn)
+                      : null
+                  }
+                />
+                <HeartFocus
+                  request={heartFocus}
+                  getControls={getControls}
+                  reducedMotion={reducedMotion}
+                />
+                <ProjectAnchor point={picked?.point ?? null} store={anchorStore} />
+                <AnatomyLayers
+                  scanRoot={scanScene}
+                  statureM={body.kind === "scan" ? snapshotStature(properties) : null}
+                  atlasId={anatomy.state.atlasId}
+                  fittedBody={body.kind === "demo" && fittedOn ? demoBody.id : null}
+                  requested={anatomy.state.requested}
+                  retry={anatomy.state.retry}
+                  // The atlas cannot follow the bones, so it fades out while the body moves.
+                  targetDepth={motion.clip ? 0 : anatomy.state.targetDepth}
+                  layers={anatomy.state.layers}
+                  hiddenSystems={anatomy.state.hiddenSystems}
+                  highlight={anatomy.state.highlight}
+                  highlightFromPick={pickLit}
+                  reducedMotion={reducedMotion}
+                  moving={motion.clip !== null}
+                  visualization={
+                    liveMode === "glucose"
+                      ? {
+                          kind: "glucose",
+                          model: {
+                            density: particleDensity,
+                            retry: particleRetry,
+                            status: particleStatus,
+                            onStatus: setParticleStatus,
+                          },
+                        }
+                      : liveMode === "hr" || playing
+                        ? {
+                            kind: "hr",
+                            model: {
+                              enabled: liveOn,
+                              vitals: liveVitals,
+                              heartBpm: animationHeart.bpm,
+                              chambers,
+                              onStatus: setLiveStatus,
+                            },
+                          }
+                        : null
+                  }
+                  onLoad={anatomy.onLoad}
+                  onPick={onPick}
+                  onHeartFocus={onHeartFocus}
+                />
+              </Canvas>
+            </div>
+          )}
+          {glLost ? (
+            <div
+              role="alert"
+              className="bg-card/90 absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm"
+            >
+              <p>{BODY_VIEW_LOST}</p>
+              <Button
+                onClick={() => {
+                  setGlLost(false);
+                  setModelLoad(null);
+                  setCanvasKey((value) => value + 1);
+                }}
+              >
+                {BODY_VIEW_RELOAD}
+              </Button>
+            </div>
+          ) : !ready ? (
+            <div
+              role={failed ? "alert" : "status"}
+              className="bg-muted text-muted-foreground absolute inset-0 grid place-items-center p-4 text-center text-sm"
+            >
+              {failed
+                ? body.kind === "demo"
+                  ? DEMO_LOAD_ERROR
+                  : SCAN_LOAD_ERROR
+                : BODY_MODEL_LOADING}
+            </div>
+          ) : null}
+          {ready && wheelHint ? (
+            <p role="status" className="twin-wheel-hint">
+              {WHEEL_ZOOM_HINT}
+            </p>
+          ) : null}
+          {ready && body.kind === "scan" && showLandmarks
+            ? labelScreen.map((row) => (
+                <div
+                  key={row.id}
+                  className="bg-popover text-popover-foreground border-border pointer-events-none absolute z-10 rounded border px-1.5 py-0.5 text-[10px]"
+                  style={{
+                    left: row.x,
+                    top: row.y,
+                    transform: "translate(-50%, -120%)",
+                  }}
+                >
+                  {row.text}
+                </div>
+              ))
+            : null}
+        </div>
+        {environment.active ? null : pickCard}
       </div>
-      {environment.active ? null : pickCard}
-    </div>
-  );
+    );
+  };
 
   // Inline on lg: the toolbar across the top, the canvas on the left with the
   // live lines under it, and the side panel beside the canvas with its height
@@ -1093,7 +1150,7 @@ export const BodyLoopAvatar = ({
   // panel and standing alone below.
   const inEnvironment = environment.active;
   const viewer = (
-    body: Readonly<{ kind: "scan" | "demo"; url: string }>,
+    body: BodyModel,
     rail: Readonly<{ anatomy: ReactNode; panel: BodyPanelProps }>,
   ) => (
     <div
@@ -1103,11 +1160,7 @@ export const BodyLoopAvatar = ({
       role={inEnvironment ? "dialog" : undefined}
       aria-modal={inEnvironment ? true : undefined}
       aria-label={inEnvironment ? ENVIRONMENT_LABEL : undefined}
-      className={
-        inEnvironment
-          ? "twin-environment"
-          : "mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]"
-      }
+      className={inEnvironment ? "twin-environment" : "twin-view-grid"}
     >
       <div className={inEnvironment ? "twin-environment-bar" : "lg:col-span-2"}>
         <CollapsiblePanel
@@ -1262,6 +1315,9 @@ export const BodyLoopAvatar = ({
           value={subjectId}
           onChange={(event) => {
             setSubjectId(event.target.value);
+            setScanLists(null);
+            setAutoSyncing(0);
+            setAutoSyncStopped(false);
             setViatarId("");
             onSubjectChange?.(event.target.value);
           }}
@@ -1295,7 +1351,15 @@ export const BodyLoopAvatar = ({
             value={shownViatarId}
             onChange={(event) => setViatarId(event.target.value)}
           >
-            {listedScans.length === 0 ? <option value="">No scans</option> : null}
+            {listedScans.length === 0 ? (
+              <option value="">
+                {loadingScanLists
+                  ? SCAN_LIST_LOADING
+                  : currentLists?.error
+                    ? SCAN_LIST_ERROR
+                    : "No scans"}
+              </option>
+            ) : null}
             {listedScans.map((row) => (
               <option key={row.viatarId} value={String(row.viatarId)}>
                 {scanLabel(row, pinnedViatarId)}
@@ -1307,13 +1371,7 @@ export const BodyLoopAvatar = ({
       {isDemo ? (
         <>
           <p className="text-muted-foreground mt-2 text-xs">{DEMO_BODY_NOTE}</p>
-          {demoUrl && demoErrorShown(demoFailedUrl, demoUrl) ? (
-            <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
-              {DEMO_LOAD_ERROR}
-            </p>
-          ) : null}
           {showWebgl ? (
-            demoUrl &&
             viewer(
               { kind: "demo", url: demoUrl },
               {
@@ -1400,9 +1458,22 @@ export const BodyLoopAvatar = ({
                       const scanBody: unknown = scanList.ok
                         ? await scanList.json()
                         : null;
-                      if (isSnapshotsPayload(snapBody))
-                        setSnapshots(snapBody.snapshots ?? []);
-                      if (isScansPayload(scanBody)) setScans(scanBody.scans ?? []);
+                      setScanLists((current) =>
+                        current?.subjectId === subjectId
+                          ? {
+                              ...current,
+                              scans: isScansPayload(scanBody)
+                                ? (scanBody.scans ?? NO_SCANS)
+                                : current.scans,
+                              snapshots: isSnapshotsPayload(snapBody)
+                                ? (snapBody.snapshots ?? NO_SNAPSHOTS)
+                                : current.snapshots,
+                              error:
+                                !isScansPayload(scanBody) ||
+                                !isSnapshotsPayload(snapBody),
+                            }
+                          : current,
+                      );
                     });
                   }}
                 >
@@ -1431,10 +1502,23 @@ export const BodyLoopAvatar = ({
               {SCAN_AUTO_SYNC_STOPPED}
             </p>
           ) : null}
-          {listedScans.length === 0 ? (
-            <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
-              {BODYLOOP_NO_SCANS}
+          {currentLists?.error ? (
+            <p role="alert" className="text-muted-foreground mt-3 text-sm">
+              {SCAN_LIST_ERROR}
             </p>
+          ) : null}
+          {waitingForScan ? (
+            showWebgl ? (
+              <BodyViewportLoading
+                label={loadingScanLists ? SCAN_LIST_LOADING : BODY_MODEL_LOADING}
+              />
+            ) : null
+          ) : listedScans.length === 0 ? (
+            !currentLists?.error && (
+              <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
+                {BODYLOOP_NO_SCANS}
+              </p>
+            )
           ) : (
             <>
               {scanMeta ? (
@@ -1503,7 +1587,7 @@ export const BodyLoopAvatar = ({
           {/* Without a mesh the panel stands here, under the selectors. Swapping to a
               scan with one moves it beside the view and remounts it; `panel` keeps
               its search and tab. */}
-          {!panelInRail && hasPanelRows ? (
+          {!waitingForScan && !panelInRail && hasPanelRows ? (
             <div className="mt-3">
               <BodyPanel {...scanPanel} />
             </div>

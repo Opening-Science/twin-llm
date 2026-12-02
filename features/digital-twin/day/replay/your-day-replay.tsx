@@ -75,7 +75,7 @@ export function YourDayReplayClock({
         {activeKinds.map((kind) => (
           <span
             key={kind}
-            className={`${clockBadge} relative not-first:-ml-3 ${STYLES[kind].color}`}
+            className={`${clockBadge} relative not-first:-ml-3 not-dark:only:border-transparent not-dark:only:bg-transparent ${STYLES[kind].color}`}
           >
             <EventIcon kind={kind} />
           </span>
@@ -106,7 +106,10 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
   );
   if (!data) {
     return (
-      <section aria-labelledby="your-day-replay" className="surface p-4">
+      <section
+        aria-labelledby="your-day-replay"
+        className="surface p-4 not-dark:border-transparent"
+      >
         <h3 id="your-day-replay" className="font-medium">
           {YOUR_DAY_COPY.replayTitle}
         </h3>
@@ -132,7 +135,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
   return (
     <section
       aria-labelledby="your-day-replay"
-      className="surface text-foreground @container p-4 @lg:p-5"
+      className="surface text-foreground @container p-4 not-dark:border-transparent @lg:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -151,7 +154,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
           </span>
           <button
             type="button"
-            className="bg-foreground text-background hover:bg-foreground/85 focus-visible:outline-ring grid size-8 place-items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="bg-foreground text-background hover:bg-foreground/85 focus-visible:outline-ring not-dark:bg-primary not-dark:text-primary-foreground not-dark:hover:bg-primary/85 grid size-8 place-items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2"
             aria-label={playLabel}
             title={playLabel}
             onClick={status === "playing" ? pause : atEnd ? replay : play}
@@ -169,7 +172,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
           <div className="relative">
             <select
               aria-label={COPY.speed}
-              className="bg-card border-input hover:bg-muted focus-visible:outline-ring block appearance-none rounded-md border py-1.5 ps-3 pe-9 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 forced-colors:appearance-auto forced-colors:pe-3"
+              className="bg-card border-input hover:bg-muted focus-visible:outline-ring not-dark:bg-background block appearance-none rounded-md border py-1.5 ps-3 pe-9 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 forced-colors:appearance-auto forced-colors:pe-3"
               value={speed}
               onChange={(event) =>
                 setSpeed(event.currentTarget.value === "fast" ? "fast" : "default")
@@ -199,7 +202,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
                 style={{ width: `${position(segment.end) - position(segment.start)}%` }}
               >
                 <span
-                  className={`block h-full rounded-[3px] ${segment.event ? `${STYLES[segment.event.kind].color} bg-current` : "bg-muted"}`}
+                  className={`block h-full rounded-[3px] ${segment.event ? `${STYLES[segment.event.kind].color} bg-current` : "bg-muted not-dark:bg-chart-track"}`}
                 />
               </span>
             ))}

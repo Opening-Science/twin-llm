@@ -238,7 +238,8 @@ Argon2id against the RFC 9106 vector and scrypt against the RFC 7914 vector.
   always passes. It is used three ways: route files wrap their handler,
   `export const GET = withUnlocked(handler)` (`infrastructure/vault-runtime.ts`); personal
   pages start with `const locked = await lockedScreen(); if (locked) return locked;`
-  (`features/vault/page-gate.tsx`), which renders the setup or unlock form; and personal
+  (`features/vault/page-gate.tsx`), which renders the setup or unlock form. The optional
+  `headingLevel` only changes the form's heading, not the gate decision. Personal
   server actions (starting a turn, onboarding answers, twin notes) return
   `vaultRefusalForAction()`'s sentence. The sidebar lists no thread titles while locked
   and says "Locked". Before #141 the gate is a check; after it, it is structural, because

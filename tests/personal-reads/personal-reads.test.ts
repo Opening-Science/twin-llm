@@ -1346,10 +1346,12 @@ describe("pages and server actions while locked (#142)", () => {
   });
 
   test("every gated page asks the gate before it reads", () => {
+    const gateCall =
+      /\bawait\s+lockedScreen\(\s*(?:\{\s*headingLevel:\s*[12]\s*,?\s*\}\s*,?\s*)?\)/;
     for (const [file, rule] of Object.entries(PAGES)) {
       if (rule !== "gated") continue;
       const source = readFileSync(join(ROOT, file), "utf8");
-      expect([file, source.includes("await lockedScreen()")]).toEqual([file, true]);
+      expect([file, gateCall.test(source)]).toEqual([file, true]);
     }
   });
 

@@ -147,7 +147,7 @@ export function YourDayChart({
     <article
       aria-labelledby={heading}
       data-replay-chart={presentation}
-      className="surface text-foreground data-[selected=true]:border-primary @container relative isolate flex min-h-0 min-w-0 flex-col p-4 @sm:p-5"
+      className="surface text-foreground data-[selected=true]:border-primary @container relative isolate flex min-h-0 min-w-0 flex-col p-4 not-dark:data-[selected=false]:border-transparent @sm:p-5"
       data-selected={selected}
     >
       {onClick && (
@@ -176,7 +176,7 @@ export function YourDayChart({
         </div>
         <button
           type="button"
-          className="bg-muted text-muted-foreground hover:text-foreground focus-visible:outline-ring relative z-10 grid size-8 shrink-0 place-items-center rounded-md focus-visible:outline-2"
+          className="bg-muted text-muted-foreground hover:text-foreground focus-visible:outline-ring not-dark:text-foreground not-dark:hover:bg-border relative z-10 grid size-8 shrink-0 place-items-center rounded-md focus-visible:outline-2"
           aria-label={COPY.remove(label)}
           onClick={onRemove}
         >
@@ -342,7 +342,7 @@ export function YourDayChart({
             />
             {dotValue !== null && model && (
               <span
-                className="border-card bg-foreground pointer-events-none absolute size-3 -translate-1/2 rounded-full border-2"
+                className={`border-card bg-foreground pointer-events-none absolute size-3 -translate-1/2 rounded-full border-2 ${accent === "warm" ? "not-dark:bg-chart-2" : "not-dark:bg-chart-3"}`}
                 style={{
                   left: cursorLeft,
                   top: `${model.y(dotValue)}%`,

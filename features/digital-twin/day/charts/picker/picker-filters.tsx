@@ -48,7 +48,7 @@ export function PickerFilters({
           value={query}
           onChange={(event) => onQueryChange(event.currentTarget.value)}
           placeholder={COPY.search}
-          className={`bg-card border-input w-full rounded-md border py-2 ps-9 pe-3 text-sm ${outline}`}
+          className="bg-card border-input focus:border-ring focus:outline-ring w-full rounded-md border py-2 ps-9 pe-3 text-sm focus:outline-2 focus:-outline-offset-2"
         />
       </label>
       <div

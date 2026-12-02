@@ -130,7 +130,7 @@ export function YourDayChartPicker({
         type="button"
         aria-haspopup="dialog"
         aria-controls={id}
-        className={`border-input bg-card text-foreground hover:bg-muted inline-flex shrink-0 items-center gap-2 border whitespace-nowrap ${button}`}
+        className={`border-input bg-foreground text-card hover:bg-foreground/90 not-dark:bg-primary not-dark:text-primary-foreground not-dark:hover:bg-primary/85 inline-flex shrink-0 items-center gap-2 border whitespace-nowrap not-dark:border-transparent ${button}`}
         onClick={open}
       >
         <Plus aria-hidden="true" className="size-4" />
@@ -141,7 +141,7 @@ export function YourDayChartPicker({
         id={id}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-intro`}
-        className="border-border bg-background text-foreground m-auto h-[calc(100dvh-20rem)] max-h-none w-[calc(100%-1.5rem)] max-w-4xl flex-col overflow-hidden rounded-2xl border p-0 shadow-xl backdrop:bg-black/55 backdrop:backdrop-blur-xs open:flex sm:h-[calc(100dvh-clamp(3rem,12dvh,8rem))]"
+        className="border-border bg-background text-foreground m-auto h-[calc(100dvh-20rem)] max-h-none w-[calc(100%-1.5rem)] max-w-4xl flex-col overflow-hidden rounded-2xl border p-0 shadow-xl backdrop:bg-black/55 backdrop:backdrop-blur-xs open:flex focus:outline-none sm:h-[calc(100dvh-clamp(3rem,12dvh,8rem))]"
         onCancel={(event) => {
           event.preventDefault();
           close();

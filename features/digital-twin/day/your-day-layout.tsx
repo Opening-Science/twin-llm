@@ -152,7 +152,7 @@ export function YourDayLayout({
               {YOUR_DAY_COPY.chartsTitle}
             </h3>
             <div
-              className={`relative grid min-w-0 flex-1 gap-3 overflow-x-clip @2xl/replay:auto-rows-[minmax(15.5rem,1fr)] ${chartIds.length > 2 ? "@lg/charts:grid-cols-2" : ""} ${chartIds.length > 4 ? "@min-[48rem]/charts:grid-cols-3" : ""}`}
+              className={`relative grid min-w-0 flex-1 gap-x-3 gap-y-2 overflow-x-clip @2xl/replay:auto-rows-[minmax(15.5rem,1fr)] ${chartIds.length > 2 ? "@lg/charts:grid-cols-2" : ""} ${chartIds.length > 4 ? "@min-[48rem]/charts:grid-cols-3" : ""}`}
             >
               <AnimatePresence
                 initial={false}
@@ -160,7 +160,7 @@ export function YourDayLayout({
               >
                 {chartIds.length === 0 && (
                   <AnimatedChartCard key="empty" reducedMotion={reducedMotion}>
-                    <p className="surface text-muted-foreground grid place-items-center p-4 text-center text-sm">
+                    <p className="surface text-muted-foreground grid place-items-center p-4 text-center text-sm not-dark:border-transparent">
                       {YOUR_DAY_COPY.chart.empty}
                     </p>
                   </AnimatedChartCard>

@@ -13,8 +13,12 @@ import { firstStep } from "./vault-screen-model";
  * before any read: `const locked = await lockedScreen(); if (locked) return locked;`
  * A sign-in refusal is left to the page, which already says so.
  */
-export const lockedScreen = async (): Promise<ReactNode | null> => {
+export const lockedScreen = async ({
+  headingLevel,
+}: Readonly<{ headingLevel?: 1 | 2 }> = {}): Promise<ReactNode | null> => {
   const decision = await vaultDecisionForPage();
   if (decision.ok || decision.status === 401) return null;
-  return <VaultScreen initialStep={firstStep(decision.code)} />;
+  return (
+    <VaultScreen initialStep={firstStep(decision.code)} headingLevel={headingLevel} />
+  );
 };

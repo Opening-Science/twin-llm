@@ -35,12 +35,8 @@ const LINES = [
 
 export default function YourTenDaysLoading() {
   return (
-    <div className="page-wide" role="status" aria-busy="true">
+    <div role="status" aria-busy="true">
       <span className="sr-only">Loading your ten days</span>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <Bar className="h-[38px] w-[168px]" />
-        <Bar className="h-[38px] w-[283px] max-w-full" />
-      </div>
       <div className="page-stack mt-6 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex flex-col">
