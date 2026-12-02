@@ -15,6 +15,11 @@ import { MAX_YOUR_DAY_CHARTS, type YourDayChartId } from "./charts/your-day-char
 import { YourDayDatePicker } from "./your-day-date-picker";
 import { buildPickerCatalog } from "./charts/your-day-picker-catalog";
 import { YourDayReplay, YourDayReplayClock } from "./replay/your-day-replay";
+import {
+  particleSourceOptions,
+  retainParticleSources,
+  type ParticleSelection,
+} from "./replay/your-day-particle-model";
 import { YourDayVitalsPanel } from "./replay/your-day-vitals-panel";
 import { vitalSeriesForChart } from "./replay/your-day-vitals";
 import { type YourDayDemo } from "./data/your-day-replay-demo";
@@ -74,12 +79,27 @@ export function YourDayLayout({
       ),
     [demoDays],
   );
-  const chartById = new Map(catalog.charts.map((chart) => [chart.id, chart]));
-  const [chartIds, setChartIds] = useState<readonly YourDayChartId[]>(() =>
-    [...new Set(initialChartIds ?? chartById.keys())]
+  const chartById = useMemo(
+    () => new Map(catalog.charts.map((chart) => [chart.id, chart])),
+    [catalog],
+  );
+  const [{ chartIds, particleSelection }, setCharts] = useState(() => ({
+    chartIds: [...new Set(initialChartIds ?? chartById.keys())]
       .filter((id) => chartById.has(id))
       .slice(0, MAX_YOUR_DAY_CHARTS),
-  );
+    particleSelection: {} as ParticleSelection,
+  }));
+  const optionsFor = (ids: readonly YourDayChartId[]) =>
+    particleSourceOptions(ids.flatMap((id) => chartById.get(id) ?? []));
+  const particleOptions = optionsFor(chartIds);
+  const setChartIds = (next: (ids: readonly YourDayChartId[]) => YourDayChartId[]) =>
+    setCharts((current) => ({
+      chartIds: next(current.chartIds),
+      particleSelection: retainParticleSources(
+        current.particleSelection,
+        optionsFor(current.chartIds),
+      ),
+    }));
   const reducedMotion = useReducedMotion();
   const chartsTitle = useRef<HTMLHeadingElement>(null);
   const data = demoDays.find(({ selection }) => selection.day === date) ?? null;
@@ -116,7 +136,7 @@ export function YourDayLayout({
               catalog={catalog}
               active={chartIds}
               onApply={(ids) => {
-                setChartIds(ids);
+                setChartIds(() => [...ids]);
                 setCameraRequest((request) =>
                   request && ids.includes(request.chartId) ? request : undefined,
                 );
@@ -139,6 +159,14 @@ export function YourDayLayout({
                 selection.time_zone,
               ])}
               series={vitalSeries}
+              particleOptions={particleOptions}
+              particleSelection={particleSelection}
+              onParticleSource={(kind, id) =>
+                setCharts((current) => ({
+                  ...current,
+                  particleSelection: { ...current.particleSelection, [kind]: id },
+                }))
+              }
               reducedMotion={reducedMotion}
               personal={personal}
               cameraRequest={cameraRequest}

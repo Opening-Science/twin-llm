@@ -10,10 +10,11 @@ import { DEFAULT_ATLAS_ID } from "@/packages/anatomy/manifest";
 
 import { AnatomyLayers, type StandaloneAtlasEffects } from "../anatomy/anatomy-layers";
 import { type AnatomyLoad } from "../anatomy/anatomy-state";
-import { type GlucoseParticlesModel } from "../anatomy/glucose-particles";
+import { type GlucoseStatus } from "../anatomy/glucose-flow";
 import { ContextLossWatcher, useWebglAvailable } from "../scan-scene";
 import { YOUR_DAY_COPY } from "../twin-page-copy";
 import { YourDayVitalsEffects } from "./replay/your-day-vitals-effects";
+import { type ReplayParticleModel } from "./replay/your-day-particle-model";
 import {
   applyYourDayCameraPose,
   yourDayCameraPose,
@@ -24,12 +25,16 @@ import {
 const COPY = YOUR_DAY_COPY.viewer;
 const LAYERS = { muscle: true, skeleton: true, organs: true } as const;
 const NO_HIDDEN_SYSTEMS = [] as const;
+const NO_PARTICLE_MODELS = [] as const;
+const ignoreParticleStatus = () => undefined;
 
 type ViewerEffects = Readonly<{
   playing?: boolean;
   reducedMotion?: boolean;
   bpm?: number | null;
-  glucose?: GlucoseParticlesModel | null;
+  particles?: readonly ReplayParticleModel[];
+  particleRetry?: number;
+  onParticleStatus?: (status: GlucoseStatus) => void;
   showVitals?: boolean;
   cameraRequest?: YourDayCameraRequest;
 }>;
@@ -39,7 +44,9 @@ function ReferenceAtlas({
   playing = false,
   reducedMotion = false,
   bpm = null,
-  glucose = null,
+  particles = NO_PARTICLE_MODELS,
+  particleRetry = 0,
+  onParticleStatus = ignoreParticleStatus,
   showVitals = false,
   cameraRequest,
 }: ViewerEffects & Readonly<{ onLoad: (load: AnatomyLoad) => void }>) {
@@ -148,7 +155,9 @@ function ReferenceAtlas({
       playing={playing}
       reducedMotion={reducedMotion}
       bpm={bpm}
-      glucose={glucose}
+      particles={particles}
+      particleRetry={particleRetry}
+      onParticleStatus={onParticleStatus}
     />
   );
   return (
