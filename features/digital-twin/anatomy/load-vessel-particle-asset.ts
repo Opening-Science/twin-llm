@@ -1,3 +1,5 @@
+"use client";
+
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 import { glucoseEffectApiUrl } from "@/packages/anatomy/effects";
