@@ -230,6 +230,7 @@ export const YOUR_DAY_COPY = {
     replaySeries: "Time series in Day Replay.",
     sensorGlucose: "Glucose readings from a continuous sensor.",
     sleepIntervals: "Sleep intervals in Day Replay.",
+    sleepStages: "Last night's sleep stages and sleep score.",
     sleepOnTimeline: "Sleep is shown on the replay timeline, not as a chart.",
   },
   personal: {

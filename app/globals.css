@@ -694,19 +694,17 @@
     @apply h-full;
   }
 
-  /* Berk's one view on desktop: the body stays beside the cards and the
-     replay stays at the bottom of the screen while the cards scroll between
-     them. The bar is solid, so no card shows through it, and anything
-     focused behind it scrolls clear by the bar's height. */
-  .your-day-body {
-    @apply @2xl/replay:sticky @2xl/replay:top-2 @2xl/replay:self-start;
-  }
-
-  /* Tall enough to fill the screen above the bar, short enough that the bar
-     never covers its feet before the page scrolls (header and gaps: 14.25rem). */
+  /* Berk's one view on desktop: the page stays still and only the cards
+     scroll, between the body on the left and the replay bar below. The row
+     fills the screen above the bar (page header, gaps and the credits line: 19.25rem). */
   @container replay (min-width: 42rem) {
-    .your-day-body {
-      height: max(20rem, calc(100dvh - var(--your-day-replay, 13.5rem) - 14.25rem));
+    .your-day-main {
+      height: max(20rem, calc(100dvh - var(--your-day-replay, 13.5rem) - 19.25rem));
+    }
+
+    .your-day-cards {
+      @apply min-h-0 overflow-y-auto overscroll-contain;
+      scrollbar-gutter: stable;
     }
 
     /* The stage gives up its own tall minimum (a utility, hence the !) to
@@ -718,11 +716,7 @@
   }
 
   .your-day-replay-bar {
-    @apply bg-background @2xl/replay:sticky @2xl/replay:bottom-0 @2xl/replay:z-20 @2xl/replay:pt-2 @2xl/replay:pb-2;
-  }
-
-  .your-day-grid * {
-    scroll-margin-bottom: calc(var(--your-day-replay, 0px) + 0.5rem);
+    @apply bg-background @2xl/replay:pt-2 @2xl/replay:pb-2;
   }
 
   /* A toggle chip (anatomy depth stops, organ-system filters). Pressed state is

@@ -81,7 +81,9 @@ const wearable = {
 >;
 
 export type YourDayChartId =
-  ReplayReading["stream"] | "blood_glucose" | `observations:${string}`;
+  ReplayReading["stream"] | "blood_glucose" | "sleep" | `observations:${string}`;
+/** Last night's stages and score, as one chart the picker adds and removes (#984). */
+export const SLEEP_CHART_ID = "sleep" as const;
 export type YourDayChartDefinition = Readonly<{
   id: YourDayChartId;
   selector: SeriesSelector | null;
