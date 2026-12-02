@@ -418,6 +418,7 @@ describe("no evidence, no phase", () => {
           id: "nap",
           from: localInstant(DEMO_DST_DAY, "11:30", DEMO_TIME_ZONE).toISOString(),
           to: localInstant(DEMO_DST_DAY, "11:50", DEMO_TIME_ZONE).toISOString(),
+          sleep_stages: undefined,
         },
       ],
     });

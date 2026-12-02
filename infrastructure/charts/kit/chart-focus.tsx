@@ -54,6 +54,7 @@ export const useChartFocus = ({
   defaultFocus,
   tap = false,
   step,
+  onActivate,
 }: Readonly<{
   count: number;
   pick?: Pick;
@@ -62,6 +63,7 @@ export const useChartFocus = ({
   tap?: boolean;
   /** A chart's own rule for some keys (a grid's Up and Down); null leaves the key to `stepKey`. */
   step?: (key: string, current: number | null) => KeyStep | null;
+  onActivate?: (index: number) => void;
 }>): ChartFocus => {
   const initial =
     defaultFocus !== undefined && defaultFocus >= 0 && defaultFocus < count
@@ -133,11 +135,17 @@ export const useChartFocus = ({
         if (!tap) return;
         const hit = under(event);
         if (hit === null) return;
-        const next = hit === pinned ? null : hit;
+        const next = !onActivate && hit === pinned ? null : hit;
         setPinned(next);
         setIndex(next);
+        onActivate?.(hit);
       },
       onKeyDown: (event) => {
+        if (onActivate && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          if (index !== null && index < count) onActivate(index);
+          return;
+        }
         const move = step?.(event.key, index) ?? stepKey(event.key, index, count, axis);
         if (move.kind === "ignore") return;
         event.preventDefault();

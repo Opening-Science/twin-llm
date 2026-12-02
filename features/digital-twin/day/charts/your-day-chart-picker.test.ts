@@ -69,8 +69,8 @@ test("groups replay measures and Anchor lab markers under the same body systems"
       .sort(),
   ).toEqual(["anchor:BM-128", "blood_glucose", "glucose"]);
   expect(search("sleep", "Nervous").find(({ id }) => id === "sleep")).toMatchObject({
-    chartId: null,
-    unavailableReason: "Sleep is shown on the replay timeline, not as a chart.",
+    chartId: "sleep",
+    description: "Sleep stages in Day Replay. Select a stage on the chart to jump to it.",
   });
 });
 
@@ -111,6 +111,7 @@ test("discovers available series instead of listing a fixed set of charts", () =
     "heart_rate",
     "hrv_rmssd",
     "resting_heart_rate",
+    "sleep",
     "steps",
   ]);
   const day = days[0]!;
@@ -118,6 +119,7 @@ test("discovers available series instead of listing a fixed set of charts", () =
     {
       ...day,
       readings: day.readings.filter(({ stream }) => stream === "heart_rate"),
+      events: [],
     },
   ]);
   expect(heartOnly.charts.map(({ id }) => id)).toEqual(["heart_rate"]);

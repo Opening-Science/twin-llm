@@ -10,6 +10,10 @@ import { ANATOMY_CHANGES_NOTE } from "../anatomy/anatomy-copy";
 import { ReplayProvider } from "../replay/replay-provider";
 import { YOUR_DAY_COPY } from "../twin-page-copy";
 import { YourDayChart } from "./charts/your-day-chart";
+import { YourDaySleepChart } from "./charts/your-day-sleep-chart";
+import { ACTIVITY_CHART_ID } from "./charts/activity-chart";
+import { YourDayActivityChart } from "./charts/your-day-activity-chart";
+import { SLEEP_STAGE_CHART_ID, sleepPeriodsForDay } from "./charts/sleep-stage-chart";
 import { YourDayChartPicker } from "./charts/your-day-chart-picker";
 import { MAX_YOUR_DAY_CHARTS, type YourDayChartId } from "./charts/your-day-charts";
 import { YourDayDatePicker } from "./your-day-date-picker";
@@ -71,12 +75,23 @@ export function YourDayLayout({
         demoDays.map(({ chartData }) => chartData.day),
         undefined,
         demoDays.flatMap(({ observations }) => observations ?? []),
+        demoDays.flatMap(({ chartData }) => chartData.activity ?? []),
       ),
     [demoDays],
   );
-  const chartById = new Map(catalog.charts.map((chart) => [chart.id, chart]));
+  const chartById = useMemo(
+    () => new Map(catalog.charts.map((chart) => [chart.id, chart])),
+    [catalog],
+  );
   const [chartIds, setChartIds] = useState<readonly YourDayChartId[]>(() =>
-    [...new Set(initialChartIds ?? chartById.keys())]
+    [
+      ...new Set(
+        initialChartIds ??
+          [...chartById.keys()].filter(
+            (id) => id !== SLEEP_STAGE_CHART_ID && id !== ACTIVITY_CHART_ID,
+          ),
+      ),
+    ]
       .filter((id) => chartById.has(id))
       .slice(0, MAX_YOUR_DAY_CHARTS),
   );
@@ -84,6 +99,12 @@ export function YourDayLayout({
   const chartsTitle = useRef<HTMLHeadingElement>(null);
   const data = demoDays.find(({ selection }) => selection.day === date) ?? null;
   const selection = data?.selection ?? { ...demoIdentity, day: date };
+  const glowCueLists = data
+    ? chartIds.flatMap((chartId) => {
+        const cues = chartById.get(chartId)?.glowCues?.(data.chartData);
+        return cues?.length ? [{ chartId, selection: data.selection, cues }] : [];
+      })
+    : [];
   const activeDay = data?.chartData.day;
   const vitalSeries = new Map(
     activeDay
@@ -94,7 +115,7 @@ export function YourDayLayout({
       : [],
   );
   return (
-    <ReplayProvider selection={selection} story={data}>
+    <ReplayProvider selection={selection} story={data} glowCueLists={glowCueLists}>
       <section
         aria-labelledby="your-day-title"
         className="@container/replay mt-6 space-y-2"
@@ -168,6 +189,36 @@ export function YourDayLayout({
                 {chartIds.flatMap((id) => {
                   const chart = chartById.get(id);
                   if (!chart) return [];
+                  const onRemove = () => {
+                    setChartIds((ids) => ids.filter((chartId) => chartId !== id));
+                    setCameraRequest((request) =>
+                      request?.chartId === id ? undefined : request,
+                    );
+                    chartsTitle.current?.focus({ preventScroll: true });
+                  };
+                  if (id === SLEEP_STAGE_CHART_ID) {
+                    return (
+                      <AnimatedChartCard key={id} reducedMotion={reducedMotion}>
+                        <YourDaySleepChart
+                          key={activeDay?.day}
+                          periods={activeDay ? sleepPeriodsForDay(activeDay) : []}
+                          synthetic={!personal}
+                          onRemove={onRemove}
+                        />
+                      </AnimatedChartCard>
+                    );
+                  }
+                  if (id === ACTIVITY_CHART_ID) {
+                    return (
+                      <AnimatedChartCard key={id} reducedMotion={reducedMotion}>
+                        <YourDayActivityChart
+                          intervals={data?.chartData.activity ?? []}
+                          synthetic={!personal}
+                          onRemove={onRemove}
+                        />
+                      </AnimatedChartCard>
+                    );
+                  }
                   const region = yourDayChartFocus(chart);
                   return (
                     <AnimatedChartCard key={id} reducedMotion={reducedMotion}>
@@ -186,13 +237,7 @@ export function YourDayLayout({
                                 )
                             : undefined
                         }
-                        onRemove={() => {
-                          setChartIds((ids) => ids.filter((chartId) => chartId !== id));
-                          setCameraRequest((request) =>
-                            request?.chartId === id ? undefined : request,
-                          );
-                          chartsTitle.current?.focus({ preventScroll: true });
-                        }}
+                        onRemove={onRemove}
                       />
                     </AnimatedChartCard>
                   );

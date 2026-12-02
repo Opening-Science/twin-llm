@@ -1189,6 +1189,40 @@ test("the consistency chart draws its usual band, named", () => {
 });
 
 describe("hypnogram options", () => {
+  test("the replay readout follows stage boundaries and clears in gaps", () => {
+    const spans = [
+      { stage: "deep", start: 0, end: 30, readout: "Deep sleep" },
+      { stage: "rem", start: 30, end: 60, readout: "REM sleep" },
+    ] as const;
+    const readout = (cursor: number) =>
+      html(
+        <Hypnogram
+          category="sleep"
+          spans={spans}
+          defaultFocus={0}
+          replay={{ domain: [0, 90], cursor }}
+        />,
+      )
+        .match(/<p[^>]*aria-live="polite"[^>]*>(.*?)<\/p>/)?.[1]
+        ?.trim();
+    expect(readout(29)).toBe("Deep sleep");
+    expect(readout(30)).toBe("REM sleep");
+    expect(readout(60)).toBe("");
+    expect(readout(-1)).toBe("");
+  });
+  test("the replay cursor uses the same fixed domain as the plotted stages", () => {
+    const out = html(
+      <Hypnogram
+        category="sleep"
+        compact
+        spans={[{ stage: "deep", start: 30, end: 60 }]}
+        replay={{ domain: [0, 240], cursor: 120 }}
+      />,
+    );
+    expect(out).toContain('<line data-replay-cursor="" x1="118" x2="118"');
+    expect(out).toContain('y2="126"');
+    expect(out).toContain('x="29.5"');
+  });
   test("totals only: one bar per lane, its total, no times and no keys", () => {
     const out = html(
       <Hypnogram

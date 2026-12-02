@@ -118,6 +118,58 @@ use seek, which publishes immediately without starting or stopping playback and
 discards the current hold. Scrubber snapping, keyboard bindings and date navigation
 belong to the controls or shell, not the transport.
 
+Your Day chart definitions can supply a `glowCues(data)` list. Only added charts
+contribute, and each cue describes a half-open interval (`startMs` to `endMs`),
+a `#RRGGBB` color, an intensity from 0 to 1, and an optional Atlas system.
+Replay selects cues using the shared cursor; gaps and removing a chart clear its
+glow. The Atlas draws a soft, feathered cloud behind the visible anatomy
+instead of changing its materials. Different systems can glow at once. Where
+multiple cues target the same anatomy, the strongest intensity wins and chart
+order breaks ties. The Atlas crossfades cue changes, including when a chart is
+removed or the replay is paused. Charts only supply cue data; they do not
+animate the glow. Glow does not reveal hidden anatomy or move the camera.
+Pausing freezes the pulse, and reduced motion switches cues instantly and
+uses a steady glow.
+
+In Your Day, open **Add biomarkers** and select **Sleep**. The chart is
+available when the replay data contains sleep stages. If six charts are
+already selected, deselect one to make room. The built-in synthetic
+demo includes stage sequences on its overnight sleep events (22:45–06:30),
+using the same five-minute Oura decoder as the wearable detail view. The chart
+clips those stages to the selected replay day. The hypnogram shows separate
+stage blocks for one recorded sleep period at a time. If there are multiple periods, use
+the **Sleep period** selector to preview another without moving replay.
+The chart switches when replay enters a sleep period, and only shows the
+cursor when replay is inside the displayed period. The text above the plot
+shows the stage under the cursor and clears when no stage is recorded there.
+Click a stage on the
+chart to jump to it, or focus the chart and use the arrow keys and Enter.
+Try **Light sleep (00:00)** or **Deep sleep (00:40)** for whole-body halos
+(`#728EC7` and `#3550E0`), **REM sleep (04:40)** for a `#C49BFF` halo on the
+nervous system only, or **Awake (02:05)** to clear it.
+Press **Play** inside a stage to see the pulse. A sleep interval without stage
+data still appears on the timeline, without inventing stages or glow cues.
+
+**Activity** is also available under **Add biomarkers** when timed intensity
+records are present. Open the **27 Oct** demo and seek to **Light (09:10)**,
+**Moderate (12:30)**, or **Vigorous (18:00)** to see the whole-body halo colors
+`#94854B`, `#9C790F`, and `#F2B705`. The same renderer handles fades and pulses.
+The [chart kit's interval timeline](../infrastructure/charts/kit/interval-timeline.tsx)
+shows the current replay position and keeps overlapping intervals visible.
+Use the buttons below the plot to jump to an interval; scroll the list when
+there are more intervals than fit in the card.
+The demo uses the same FHIR fields as connected personal replay:
+
+| Source        | Timed record                                                                | Light / Moderate / Vigorous                            |
+| ------------- | --------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Oura          | `workout` with `effectivePeriod` and the `oura-workout-intensity` extension | `easy` / `moderate` / `hard`                           |
+| Google Health | `activity-level` with `effectivePeriod` and `valueCodeableConcept`          | `LIGHTLY_ACTIVE` / `MODERATELY_ACTIVE` / `VERY_ACTIVE` |
+
+Sync Google Health again to fetch timed activity levels. Daily totals do not
+give the chart timing. Sedentary, unknown, and unrecorded periods do not
+generate Activity glow cues. If activity records overlap, both are shown in
+the chart and the strongest active cue wins in the Atlas.
+
 Default replay budgets five minutes for the reference fixture, including a
 three-second hold per distinct story start reached during playback. Fast demo
 uses 45 seconds without holds. Speed only affects the historical cursor: the

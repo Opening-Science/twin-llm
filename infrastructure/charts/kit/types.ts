@@ -86,6 +86,10 @@ export type InsightCardProps = Base &
     label: string;
     /** The label's heading level; 3 unless the card sits deeper in the page's outline. */
     headingLevel?: HeadingLevel;
+    /** Compact spacing for cards in dense dashboard grids. */
+    density?: "default" | "compact";
+    /** Optional card action, independent of the chart's interactive content. */
+    headerAction?: ReactNode;
     /** The one insight sentence; also what a screen reader reads for the chart. */
     sentence: string;
     /** Shown under the chart when state is empty, e.g. "7 nights needed". */
@@ -170,6 +174,16 @@ export type HypnogramProps = Base &
     coreWord?: "Core" | "Light";
     /** Lane words; defaults to Awake, REM, Core (or `coreWord`), Deep. Overrides `coreWord`. */
     labels?: Readonly<Partial<Record<SleepStage, string>>>;
+    /** Optional stage fills in place of the kit's default palette. */
+    stageColors?: Readonly<Partial<Record<SleepStage, string>>>;
+    connectStages?: boolean;
+    compact?: boolean;
+    /** A fixed time domain and controlled cursor, in the same unit as the spans. */
+    replay?: Readonly<{
+      domain: readonly [number, number];
+      cursor: number;
+      onSeek?: (time: number) => void;
+    }>;
     /** Start and end words for the axis, e.g. ["23:04", "06:31"]. */
     axis?: readonly [string, string];
     /** How a duration in the spans' unit is written; defaults to "1 hr 5 min" from minutes. */

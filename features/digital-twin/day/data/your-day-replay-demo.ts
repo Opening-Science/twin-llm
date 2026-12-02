@@ -2,8 +2,10 @@ import { personalBaseline } from "@/packages/query-tools/replay/baseline";
 import {
   DEMO_PERSON_A,
   DEMO_TEN_DAYS,
+  demoActivityObservations,
   demoReplayDays,
 } from "@/packages/query-tools/replay/demo-days";
+import { activityIntervals } from "@/packages/query-tools/replay/activity-intervals";
 import { storyPhases } from "@/packages/query-tools/replay/phases";
 import { bandOf } from "@/packages/query-tools/replay/nights";
 import { localInstant } from "@/packages/query-tools/replay/local-time";
@@ -46,6 +48,11 @@ export function yourDayReplayFixtures(): readonly YourDayDemo[] {
             : [],
         chartData: {
           day,
+          activity: activityIntervals(
+            demoActivityObservations(day),
+            day.day,
+            day.time_zone,
+          ),
           bands: {
             resting_heart_rate: bandOf(restingBaseline),
             hrv_rmssd: bandOf(personalBaseline(history, day, "hrv_rmssd")),

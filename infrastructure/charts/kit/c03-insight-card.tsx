@@ -30,13 +30,19 @@ export const InsightCard = ({
   interactive = false,
   ranges,
   headingLevel = 3,
+  density = "default",
+  headerAction,
   children,
 }: InsightCardProps) => {
   const Heading = HEADING[headingLevel];
+  const compact = density === "compact";
   return (
     <article
       aria-label={label}
-      className="surface rounded-card flex flex-col gap-3 p-5"
+      className={cn(
+        "surface rounded-card flex flex-col",
+        compact ? "gap-2 p-4" : "gap-3 p-5",
+      )}
       aria-busy={state === "loading" ? true : undefined}
       data-state={state}
     >
@@ -48,7 +54,16 @@ export const InsightCard = ({
             series ? tokenTextClass(series) : categoryTextClass(category),
           )}
         />
-        <Heading className="text-foreground font-sans">{label}</Heading>
+        {compact ? (
+          <div className="min-w-0">
+            <Heading className="text-foreground font-sans">{label}</Heading>
+            {state !== "loading" && (
+              <p className="text-muted-foreground text-xs">{sentence}</p>
+            )}
+          </div>
+        ) : (
+          <Heading className="text-foreground font-sans">{label}</Heading>
+        )}
         {ranges ? (
           <SegmentedControl
             label={`${label}: range`}
@@ -62,18 +77,21 @@ export const InsightCard = ({
             onChange={ranges.onChange}
           />
         ) : null}
+        {headerAction ? (
+          <div className={cn("shrink-0", !ranges && "ml-auto")}>{headerAction}</div>
+        ) : null}
       </header>
       {state === "loading" ? (
         <div className="space-y-2" role="status" aria-label="Loading">
           <div className="bg-chart-track h-5 w-full rounded-full motion-safe:animate-pulse" />
           <div className="bg-chart-track h-5 w-2/3 rounded-full motion-safe:animate-pulse" />
         </div>
-      ) : (
+      ) : !compact ? (
         <p className="text-insight text-foreground font-sans">{sentence}</p>
-      )}
+      ) : null}
       {children ? (
         <>
-          <hr className="border-border" />
+          {!compact && <hr className="border-border" />}
           <div aria-hidden={interactive ? undefined : true}>{children}</div>
         </>
       ) : null}

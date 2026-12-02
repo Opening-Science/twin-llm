@@ -171,6 +171,23 @@ describe("hypnogram", () => {
     expect(out.steps).toBe("M60,62.5 L60,87.5 M90,87.5 L90,37.5");
   });
 
+  test("an explicit replay domain preserves blank time and does not connect gaps", () => {
+    const out = hypnogram(
+      [
+        { stage: "core", start: 30, end: 60 },
+        { stage: "deep", start: 90, end: 120 },
+      ],
+      { width: 120, height: 100 },
+      0,
+      [0, 240],
+    );
+    expect(out.blocks.map(({ x, width }) => [x, width])).toEqual([
+      [15, 15],
+      [45, 15],
+    ]);
+    expect(out.steps).toBe("");
+  });
+
   test("empty and backwards spans are left out", () => {
     const out = hypnogram([{ stage: "awake", start: 5, end: 5 }], box);
     expect(out.blocks).toEqual([]);

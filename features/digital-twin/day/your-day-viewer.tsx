@@ -11,6 +11,7 @@ import { DEFAULT_ATLAS_ID } from "@/packages/anatomy/manifest";
 import { AnatomyLayers, type StandaloneAtlasEffects } from "../anatomy/anatomy-layers";
 import { type AnatomyLoad } from "../anatomy/anatomy-state";
 import { type GlucoseParticlesModel } from "../anatomy/glucose-particles";
+import { type AtlasGlowCue } from "../replay/replay-glow-cues";
 import { ContextLossWatcher, useWebglAvailable } from "../scan-scene";
 import { YOUR_DAY_COPY } from "../twin-page-copy";
 import { YourDayVitalsEffects } from "./replay/your-day-vitals-effects";
@@ -27,6 +28,7 @@ const NO_HIDDEN_SYSTEMS = [] as const;
 
 type ViewerEffects = Readonly<{
   playing?: boolean;
+  glowCues?: readonly AtlasGlowCue[];
   reducedMotion?: boolean;
   bpm?: number | null;
   glucose?: GlucoseParticlesModel | null;
@@ -37,6 +39,7 @@ type ViewerEffects = Readonly<{
 function ReferenceAtlas({
   onLoad,
   playing = false,
+  glowCues,
   reducedMotion = false,
   bpm = null,
   glucose = null,
@@ -167,6 +170,9 @@ function ReferenceAtlas({
       frame="standalone"
       onStandaloneBounds={setBox}
       standaloneEffects={showVitals ? renderEffects : undefined}
+      glowCues={glowCues}
+      glowPlaying={playing}
+      glowReducedMotion={reducedMotion}
     />
   );
 }

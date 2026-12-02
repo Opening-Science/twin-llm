@@ -7,7 +7,7 @@ import { localClock } from "@/packages/query-tools/replay/local-time";
 
 import { GLUCOSE_NOT_INSTALLED } from "../../anatomy/glucose-control";
 import { type GlucoseStatus } from "../../anatomy/glucose-flow";
-import { useReplaySnapshot } from "../../replay/replay-provider";
+import { useReplayGlowCues, useReplaySnapshot } from "../../replay/replay-provider";
 import { type YourDayCameraRequest } from "../your-day-camera";
 import { YourDayViewer } from "../your-day-viewer";
 import {
@@ -101,6 +101,7 @@ export function YourDayVitalsPanel({
   cameraRequest?: YourDayCameraRequest;
 }>) {
   const { cursorMs, selection, status } = useReplaySnapshot();
+  const glowCues = useReplayGlowCues();
   const [heartId, setHeart] = useState("");
   const [glucoseId, setGlucose] = useState("");
   const [glucoseStatus, setGlucoseStatus] = useState<GlucoseStatus>("idle");
@@ -134,6 +135,7 @@ export function YourDayVitalsPanel({
     <div className="flex flex-col gap-2 p-2">
       <YourDayViewer
         playing={status === "playing"}
+        glowCues={glowCues}
         reducedMotion={reducedMotion}
         bpm={hr.state === "available" ? hr.reading.value : null}
         glucose={glucose ? glucoseModel : null}
