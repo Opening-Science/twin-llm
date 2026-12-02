@@ -27,8 +27,9 @@ import { type PersonRecord } from "./zones";
  * - 22 October has nothing recorded; on 23 October the ring stops syncing at
  *   20:00, so later heart rate is stale; on 28 October no glucose sensor is
  *   worn and no steps or activity are recorded;
- * - 21 nights before the ten days with nightly values only, enough history
- *   for a personal baseline.
+ * - 21 days before the ten days, enough history for a personal baseline:
+ *   nightly resting heart rate and HRV, a night of sleep with stages, and
+ *   steps through the day (a run every third day); no heart rate by day.
  *
  * Person B, in Europe/Berlin: four days, 26 to 29 October, and no history
  * before them, so no baseline can be formed.
