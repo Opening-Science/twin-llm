@@ -10,11 +10,12 @@ import { PAGE_TITLE, YOUR_DAY, YOUR_TEN_DAYS, YOUR_TWIN } from "./twin-page-copy
 
 export const YOUR_TWIN_PATH = "/digital-twin";
 export const YOUR_DAY_PATH = "/digital-twin/your-day";
+export const YOUR_TEN_DAYS_PATH = "/digital-twin/your-10-days";
 
 const TABS = [
   { href: YOUR_TWIN_PATH, label: YOUR_TWIN },
   { href: YOUR_DAY_PATH, label: YOUR_DAY },
-  { href: "/digital-twin/your-10-days", label: YOUR_TEN_DAYS },
+  { href: YOUR_TEN_DAYS_PATH, label: YOUR_TEN_DAYS },
 ] as const;
 
 export const DigitalTwinTabs = ({ pathname }: Readonly<{ pathname: string }>) => {
@@ -29,6 +30,12 @@ export const DigitalTwinTabs = ({ pathname }: Readonly<{ pathname: string }>) =>
             key={href}
             href={href}
             prefetch={false}
+            scroll={
+              !(
+                (pathname === YOUR_TWIN_PATH && href === YOUR_DAY_PATH) ||
+                (pathname === YOUR_DAY_PATH && href === YOUR_TWIN_PATH)
+              )
+            }
             aria-current={active ? "page" : undefined}
             className="segmented-item relative isolate rounded-md aria-[current=page]:bg-transparent"
           >

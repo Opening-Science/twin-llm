@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 
 import { formatNumber } from "@/infrastructure/format-measure";
 import { localClock } from "@/packages/query-tools/replay/local-time";
@@ -10,6 +10,7 @@ import { type GlucoseStatus } from "../../anatomy/glucose-flow";
 import { useReplaySnapshot } from "../../replay/replay-provider";
 import { type YourDayCameraRequest } from "../your-day-camera";
 import { TwinHeroDayViewer } from "../../twin-hero-stage";
+import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import {
   availableVitalSeries,
   glucoseParticleDensity,
@@ -94,11 +95,13 @@ export function YourDayVitalsPanel({
   reducedMotion,
   personal,
   cameraRequest,
+  children,
 }: Readonly<{
   series: ReadonlyMap<string, VitalSeries>;
   reducedMotion: boolean;
   personal: boolean;
   cameraRequest?: YourDayCameraRequest;
+  children?: ReactNode;
 }>) {
   const { cursorMs, selection, status } = useReplaySnapshot();
   const [heartId, setHeart] = useState("");
@@ -130,64 +133,72 @@ export function YourDayVitalsPanel({
     [density, glucoseStatus, retry],
   );
 
+  const hasParticleNotice =
+    glucose && (glucoseStatus === "missing" || glucoseStatus === "error");
   return (
-    <div className="flex flex-1 flex-col gap-2">
-      <TwinHeroDayViewer
-        playing={status === "playing"}
-        reducedMotion={reducedMotion}
-        bpm={hr.state === "available" ? hr.reading.value : null}
-        glucose={glucose ? glucoseModel : null}
-        showVitals={heart !== undefined || glucose !== undefined}
-        cameraRequest={cameraRequest}
-      />
-      {personal && (
-        <section
-          aria-label="Replay vitals"
-          className="twin-hero-day-ui space-y-2 px-2 pb-2"
-        >
-          <p className="text-eyebrow">Personal readings</p>
-          <div className="grid gap-2 @min-[20rem]:grid-cols-2">
-            <VitalReadout
-              group="heart"
-              options={hearts}
-              selected={heart}
-              onSelect={setHeart}
-              cursorMs={cursorMs}
-              zone={selection.time_zone}
-            />
-            <VitalReadout
-              group="glucose"
-              options={glucoses}
-              selected={glucose}
-              onSelect={setGlucose}
-              cursorMs={cursorMs}
-              zone={selection.time_zone}
-            />
-          </div>
-          {glucose && (
-            <p className="text-muted-foreground text-xs">
-              Illustrative particles, not measured glucose particles or blood velocity.
+    <>
+      <section
+        aria-label={YOUR_DAY_COPY.viewerRegion}
+        className="surface min-w-0 p-2 empty:hidden"
+      >
+        <TwinHeroDayViewer
+          playing={status === "playing"}
+          reducedMotion={reducedMotion}
+          bpm={hr.state === "available" ? hr.reading.value : null}
+          glucose={glucose ? glucoseModel : null}
+          showVitals={heart !== undefined || glucose !== undefined}
+          cameraRequest={cameraRequest}
+        />
+      </section>
+      {(personal || hasParticleNotice || children) && (
+        <div className="surface min-w-0 space-y-2 p-2">
+          {personal && (
+            <section aria-label="Replay vitals" className="space-y-2 px-2 pb-2">
+              <p className="text-eyebrow">Personal readings</p>
+              <div className="grid gap-2 @min-[20rem]:grid-cols-2">
+                <VitalReadout
+                  group="heart"
+                  options={hearts}
+                  selected={heart}
+                  onSelect={setHeart}
+                  cursorMs={cursorMs}
+                  zone={selection.time_zone}
+                />
+                <VitalReadout
+                  group="glucose"
+                  options={glucoses}
+                  selected={glucose}
+                  onSelect={setGlucose}
+                  cursorMs={cursorMs}
+                  zone={selection.time_zone}
+                />
+              </div>
+              {glucose && (
+                <p className="text-muted-foreground text-xs">
+                  Illustrative particles, not measured glucose particles or blood
+                  velocity.
+                </p>
+              )}
+            </section>
+          )}
+          {glucose && glucoseStatus === "missing" && (
+            <p className="text-muted-foreground text-xs">{GLUCOSE_NOT_INSTALLED}</p>
+          )}
+          {glucose && glucoseStatus === "error" && (
+            <p role="status" className="text-muted-foreground text-xs">
+              Could not load the particles.{" "}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => setRetry((value) => value + 1)}
+              >
+                Try again
+              </button>
             </p>
           )}
-        </section>
+          {children}
+        </div>
       )}
-      {glucose && glucoseStatus === "missing" && (
-        <p className="twin-hero-day-ui text-muted-foreground text-xs">
-          {GLUCOSE_NOT_INSTALLED}
-        </p>
-      )}
-      {glucose && glucoseStatus === "error" && (
-        <p role="status" className="twin-hero-day-ui text-muted-foreground text-xs">
-          Could not load the particles.{" "}
-          <button
-            type="button"
-            className="underline"
-            onClick={() => setRetry((value) => value + 1)}
-          >
-            Try again
-          </button>
-        </p>
-      )}
-    </div>
+    </>
   );
 }

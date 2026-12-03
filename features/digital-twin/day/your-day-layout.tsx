@@ -1,7 +1,6 @@
 "use client";
 
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useMemo,
@@ -16,15 +15,16 @@ import { useReducedMotion } from "@/infrastructure/ui-kit/use-reduced-motion";
 import { ATLASES, DEFAULT_ATLAS_ID } from "@/packages/anatomy/manifest";
 
 import { ANATOMY_CHANGES_NOTE } from "../anatomy/anatomy-copy";
-import { YOUR_TWIN_PATH } from "../digital-twin-tabs";
 import { ReplayProvider } from "../replay/replay-provider";
-import { TWIN_HERO_COPY, YOUR_DAY_COPY } from "../twin-page-copy";
+import { TwinDayTools } from "../twin-day-tools";
+import { TwinWorkspacePanel, TwinWorkspaceReplay } from "../twin-hero-stage";
+import { YOUR_DAY, YOUR_DAY_COPY } from "../twin-page-copy";
 import { YourDayChart } from "./charts/your-day-chart";
 import { YourDayChartPicker } from "./charts/your-day-chart-picker";
 import { MAX_YOUR_DAY_CHARTS, type YourDayChartId } from "./charts/your-day-charts";
 import { YourDayDatePicker } from "./your-day-date-picker";
 import { buildPickerCatalog } from "./charts/your-day-picker-catalog";
-import { YourDayReplay, YourDayReplayClock } from "./replay/your-day-replay";
+import { YourDayReplay } from "./replay/your-day-replay";
 import { YourDayVitalsPanel } from "./replay/your-day-vitals-panel";
 import { vitalSeriesForChart } from "./replay/your-day-vitals";
 import { type YourDayDemo } from "./data/your-day-replay-demo";
@@ -45,7 +45,7 @@ function AnimatedChartCard({
   return (
     <motion.div
       ref={ref}
-      className="grid min-h-0 min-w-0 @2xl/replay:contain-size"
+      className="twin-replay-chart-cell grid min-h-0 min-w-0"
       inert={!isPresent}
       layout={reducedMotion ? false : "position"}
       initial={reducedMotion ? false : { opacity: 0, y: 8 }}
@@ -108,61 +108,51 @@ export function YourDayLayout({
   );
   return (
     <ReplayProvider selection={selection} story={data}>
-      <section
-        aria-labelledby="your-day-title"
-        className="@container/replay mt-6 space-y-2"
-      >
-        <header className="twin-hero-day-ui flex flex-wrap items-center justify-between gap-3">
-          <Link href={YOUR_TWIN_PATH} prefetch={false} className="quiet-link">
-            <span aria-hidden="true">←</span> {TWIN_HERO_COPY.back}
-          </Link>
-          <YourDayReplayClock data={data} />
-          <div className="ml-auto flex max-w-full min-w-0 items-center gap-2">
-            <YourDayDatePicker selected={date} onSelect={onDateChange ?? setDemoDate} />
-            <YourDayChartPicker
-              catalog={catalog}
-              active={chartIds}
-              onApply={(ids) => {
-                setChartIds(ids);
-                setCameraRequest((request) =>
-                  request && ids.includes(request.chartId) ? request : undefined,
-                );
-              }}
-            />
-          </div>
-          {personal && catalog.charts.length === 0 && (
-            <p role="status" className="text-muted-foreground text-sm">
-              {YOUR_DAY_COPY.personal.noReadings}
-            </p>
-          )}
-        </header>
-        <div className="grid gap-4 @2xl/replay:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
-          <section
-            aria-label={YOUR_DAY_COPY.viewerRegion}
-            className="twin-hero-day-panel surface flex min-w-0 flex-col p-2"
+      <section aria-label={YOUR_DAY} className="mt-2 space-y-2">
+        <TwinDayTools>
+          <YourDayDatePicker selected={date} onSelect={onDateChange ?? setDemoDate} />
+          <YourDayChartPicker
+            catalog={catalog}
+            active={chartIds}
+            onApply={(ids) => {
+              setChartIds(ids);
+              setCameraRequest((request) =>
+                request && ids.includes(request.chartId) ? request : undefined,
+              );
+            }}
+          />
+        </TwinDayTools>
+        <div className="space-y-2 empty:hidden">
+          <YourDayVitalsPanel
+            key={JSON.stringify([
+              selection.subject_ref,
+              selection.day,
+              selection.time_zone,
+            ])}
+            series={vitalSeries}
+            reducedMotion={reducedMotion}
+            personal={personal}
+            cameraRequest={cameraRequest}
           >
-            <YourDayVitalsPanel
-              key={JSON.stringify([
-                selection.subject_ref,
-                selection.day,
-                selection.time_zone,
-              ])}
-              series={vitalSeries}
-              reducedMotion={reducedMotion}
-              personal={personal}
-              cameraRequest={cameraRequest}
-            />
-            {children && <div className="twin-hero-day-ui">{children}</div>}
-          </section>
+            {children}
+          </YourDayVitalsPanel>
+        </div>
+        <TwinWorkspacePanel>
           <section
             aria-labelledby="your-day-charts"
-            className="twin-hero-day-ui @container/charts flex min-w-0 flex-col gap-3"
+            tabIndex={0}
+            className="twin-replay-charts twin-workspace-content @container/charts flex min-w-0 flex-col"
           >
             <h3 id="your-day-charts" ref={chartsTitle} tabIndex={-1} className="sr-only">
               {YOUR_DAY_COPY.chartsTitle}
             </h3>
+            {personal && catalog.charts.length === 0 && (
+              <p role="status" className="text-muted-foreground text-sm">
+                {YOUR_DAY_COPY.personal.noReadings}
+              </p>
+            )}
             <div
-              className={`relative grid min-w-0 flex-1 gap-x-3 gap-y-2 overflow-x-clip @2xl/replay:auto-rows-[minmax(15.5rem,1fr)] ${chartIds.length > 2 ? "@lg/charts:grid-cols-2" : ""} ${chartIds.length > 4 ? "@min-[48rem]/charts:grid-cols-3" : ""}`}
+              className={`twin-replay-chart-grid relative grid min-w-0 flex-1 gap-x-3 gap-y-2 ${chartIds.length > 2 ? "@lg/charts:grid-cols-2 @2xl/replay:grid-cols-2" : ""} ${chartIds.length > 4 ? "@min-[48rem]/charts:grid-cols-3" : ""}`}
             >
               <AnimatePresence
                 initial={false}
@@ -210,11 +200,13 @@ export function YourDayLayout({
               </AnimatePresence>
             </div>
           </section>
-        </div>
-        <div className="twin-hero-day-ui">
-          <YourDayReplay data={data} />
-        </div>
-        <p className="twin-hero-day-ui text-muted-foreground text-xs">
+        </TwinWorkspacePanel>
+        <TwinWorkspaceReplay>
+          <div className="twin-workspace-content twin-replay-entrance">
+            <YourDayReplay data={data} />
+          </div>
+        </TwinWorkspaceReplay>
+        <p className="twin-workspace-content text-muted-foreground text-xs">
           {atlas.attribution} {ANATOMY_CHANGES_NOTE}{" "}
           <a href={atlas.licenceUrl} className="underline">
             CC BY 4.0

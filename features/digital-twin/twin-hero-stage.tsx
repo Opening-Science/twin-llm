@@ -10,256 +10,245 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { useReducedMotion } from "@/infrastructure/ui-kit/use-reduced-motion";
+
 import {
   YourDayViewer,
   type ViewerEffects,
   type ViewerAvailability,
 } from "./day/your-day-viewer";
-import { TWIN_HERO_COPY } from "./twin-page-copy";
+import { TWIN_HERO_COPY, YOUR_DAY_COPY } from "./twin-page-copy";
+import { type ScanCameraHandoff } from "./day/scan-camera-handoff";
 
 type View = "twin" | "day";
-type Dock = View | "day-loading";
-type Docks = Record<Dock, HTMLElement | null>;
+type Layer = View | "day-loading";
 
 const Stage = createContext<{
   scan: HTMLDivElement | null;
-  dock: (slot: Dock, node: HTMLElement) => () => void;
+  panel: HTMLDivElement | null;
+  replay: HTMLDivElement | null;
+  register: (layer: Layer) => () => void;
   dayEffects: (effects: ViewerEffects) => void;
+  setScanCamera: (read: (() => ScanCameraHandoff | null) | null) => void;
 } | null>(null);
 
 const EMPTY: ViewerEffects = {};
+const ORGAN_REVEAL_DELAY_MS = 120;
 
 export function TwinHeroStage({
   view,
   enabled,
   children,
-}: Readonly<{ view: View; enabled: boolean; children: ReactNode }>) {
+  panelHeader,
+}: Readonly<{
+  view: View;
+  enabled: boolean;
+  children: ReactNode;
+  panelHeader?: ReactNode;
+}>) {
   const root = useRef<HTMLDivElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const [docks, setDocks] = useState<Docks>({
-    twin: null,
-    day: null,
-    "day-loading": null,
+  const scanCamera = useRef<(() => ScanCameraHandoff | null) | null>(null);
+  const [layers, setLayers] = useState<Record<Layer, boolean>>({
+    twin: false,
+    day: false,
+    "day-loading": false,
   });
   const [scan, setScan] = useState<HTMLDivElement | null>(null);
+  const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+  const [replay, setReplay] = useState<HTMLDivElement | null>(null);
   const [day, setDay] = useState<ViewerEffects | null>(null);
-  const [visibleView, setVisibleView] = useState<View | null>(null);
-  const [atlas, setAtlas] = useState<ViewerAvailability>("loading");
-  const [dayArrived, setDayArrived] = useState(false);
-  const [dayUiReady, setDayUiReady] = useState(false);
+  const [handoff, setHandoff] = useState<ScanCameraHandoff | null>(null);
+  const [atlasState, setAtlasState] = useState<{
+    handoff: ScanCameraHandoff | null;
+    status: ViewerAvailability;
+  } | null>(null);
+  const [replayUiReady, setReplayUiReady] = useState(false);
+  const [organRevealReady, setOrganRevealReady] = useState(false);
+  const reducedMotion = useReducedMotion();
 
-  // Store slots separately so unmounting one route cannot clear the other route's slot.
   const [actions] = useState(() => ({
-    dock: (target: Dock, node: HTMLElement) => {
-      setDocks((current) => ({ ...current, [target]: node }));
+    register: (target: Layer) => {
+      setLayers((current) => ({ ...current, [target]: true }));
       return () => {
-        setDocks((current) =>
-          current[target] === node ? { ...current, [target]: null } : current,
-        );
+        setLayers((current) => ({ ...current, [target]: false }));
       };
     },
     dayEffects: setDay,
+    setScanCamera: (read: (() => ScanCameraHandoff | null) | null) => {
+      scanCamera.current = read;
+    },
+    atlasAvailability: (status: ViewerAvailability, source: ScanCameraHandoff | null) => {
+      setAtlasState({ handoff: source, status });
+    },
   }));
 
-  const slidingToDay = view === "day" && docks.twin !== null;
-  const dock = enabled
-    ? (docks[view] ?? (slidingToDay ? docks["day-loading"] : null))
-    : null;
-  const liveDayDock = view === "day" && dock !== null && dock === docks.day;
-  useLayoutEffect(() => {
-    if (view === "twin") {
-      setDayArrived(false);
-      setDayUiReady(false);
-    }
-    const slot = dock;
-    const parent = root.current;
-    const element = stage.current;
-    if (!slot || !parent || !element) return;
-    let revision = 0;
-    let lastMeasurement = "";
-    const measure = () => {
-      const bounds = slot.getBoundingClientRect();
-      const origin = parent.getBoundingClientRect();
-      if (!bounds.width || !bounds.height) return;
-      const position = {
-        left: `${bounds.left - origin.left}px`,
-        top: `${bounds.top - origin.top}px`,
-        width: `${bounds.width}px`,
-        height: `${bounds.height}px`,
-      };
-      const measurement = Object.values(position).join(",");
-      if (measurement === lastMeasurement) return;
-      lastMeasurement = measurement;
-      Object.assign(element.style, position);
-      // Move the clipping frame, not the WebGL buffers. Resizing a buffer
-      // every frame can clear it before the demand-driven renderer draws again.
-      element.style.setProperty(`--hero-${view}-width`, position.width);
-      element.style.setProperty(`--hero-${view}-height`, position.height);
-      if (!liveDayDock || !slidingToDay) return;
+  const dayLoading = view === "day" && layers["day-loading"];
+  const dayReady = view === "day" && layers.day;
+  // Keep the frame during loading, but do not show it for a gate or an error.
+  const active = enabled && (view === "twin" || dayReady || dayLoading);
+  const hasTwinFrame = layers.twin;
+  const atlas = atlasState?.handoff === handoff ? atlasState.status : "loading";
 
-      // Wait for the actual dock, even if it replaced the loading dock mid-move.
-      const current = ++revision;
-      const motion = element.getAnimations();
-      if (motion.length === 0) setDayArrived(true);
-      else {
-        void Promise.allSettled(motion.map((animation) => animation.finished)).then(
-          () => {
-            if (current === revision) setDayArrived(true);
-          },
-        );
-      }
-    };
-    measure();
-    setVisibleView(view);
-    const observer = new ResizeObserver(measure);
-    // A replay header wrapping can move the slot without resizing it.
-    for (let node: HTMLElement | null = slot; node; node = node.parentElement) {
-      observer.observe(node);
-      if (node === parent) break;
-    }
-    return () => {
-      revision++;
-      observer.disconnect();
-    };
-  }, [dock, view, liveDayDock, slidingToDay]);
-
-  const active = dock !== null;
-  const revealDay = slidingToDay && liveDayDock && dayArrived;
   useLayoutEffect(() => {
-    if (!revealDay || !root.current) return;
-    // Wait for the entrance animations, not ongoing chart or replay motion.
-    const entrances = Array.from(root.current.querySelectorAll(".twin-hero-day-ui"))
-      .flatMap((element) => element.getAnimations())
-      .filter(
-        (animation) =>
-          animation instanceof CSSAnimation &&
-          animation.animationName === "twin-hero-chrome-in",
-      );
-    if (entrances.length === 0) {
-      setDayUiReady(true);
+    if (view === "day") setHandoff(scanCamera.current?.() ?? null);
+  }, [view]);
+
+  useLayoutEffect(() => {
+    if (view !== "day") {
+      setReplayUiReady(false);
       return;
     }
-    let waiting = true;
-    void Promise.allSettled(entrances.map((animation) => animation.finished)).then(() => {
-      if (waiting) setDayUiReady(true);
-    });
-    return () => {
-      waiting = false;
+    const workspace = root.current;
+    if (!hasTwinFrame || !dayReady || replayUiReady || !workspace) {
+      return;
+    }
+    let cancelled = false;
+    const waitForEntrance = () => {
+      if (cancelled) return;
+      // Only wait for the entrance, not chart updates, playback, or the atlas fade itself.
+      const entrances = Array.from(workspace.querySelectorAll(".twin-workspace-content"))
+        .flatMap((element) => element.getAnimations())
+        .filter(
+          (animation) =>
+            animation instanceof CSSAnimation &&
+            animation.animationName === "twin-workspace-content-in",
+        );
+      const pending = entrances.filter(
+        ({ playState }) => playState !== "finished" && playState !== "idle",
+      );
+      if (pending.length === 0) setReplayUiReady(true);
+      else
+        void Promise.allSettled(pending.map(({ finished }) => finished)).then(
+          waitForEntrance,
+        );
     };
-  }, [revealDay]);
+    waitForEntrance();
+    return () => {
+      cancelled = true;
+    };
+  }, [dayReady, hasTwinFrame, replayUiReady, view]);
+
+  useLayoutEffect(() => {
+    if (view === "twin") {
+      setOrganRevealReady(false);
+      return;
+    }
+    if (!dayReady || !replayUiReady || atlas !== "ready" || organRevealReady) return;
+    if (reducedMotion) {
+      setOrganRevealReady(true);
+      return;
+    }
+    const timer = window.setTimeout(
+      () => setOrganRevealReady(true),
+      ORGAN_REVEAL_DELAY_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [atlas, dayReady, organRevealReady, reducedMotion, replayUiReady, view]);
 
   const showAtlas =
     view === "day" &&
-    liveDayDock &&
-    visibleView === "day" &&
-    (!slidingToDay || (revealDay && dayUiReady && atlas === "ready"));
+    active &&
+    (!hasTwinFrame || (organRevealReady && atlas === "ready"));
   return (
-    <Stage.Provider value={{ ...actions, scan }}>
-      <div
-        ref={root}
-        className="relative"
-        data-twin-hero-day={
-          slidingToDay ? (revealDay ? "arrived" : "pending") : undefined
-        }
-      >
-        {children}
-        <div
-          ref={stage}
-          data-twin-hero-stage=""
-          data-positioned={visibleView !== null || undefined}
-          data-active={active || undefined}
-          aria-hidden={!active}
-          className="twin-hero-stage wearables-hero"
-        >
+    <Stage.Provider value={{ ...actions, scan, panel, replay }}>
+      <div ref={root} className="@container/replay">
+        <div className="twin-workspace-grid mt-6" hidden={!active}>
           <div
-            ref={setScan}
-            className="twin-hero-layer twin-hero-scan"
-            inert={view !== "twin" || !active}
-          />
-          {(day !== null || (slidingToDay && dock !== null)) && (
+            data-twin-hero-stage=""
+            role={view === "day" ? "region" : undefined}
+            aria-label={view === "day" ? YOUR_DAY_COPY.viewerRegion : undefined}
+            className="twin-hero-stage wearables-hero"
+          >
             <div
-              className="twin-hero-layer twin-hero-atlas"
-              data-front={showAtlas || undefined}
-              data-preparing={slidingToDay && atlas !== "ready" ? "" : undefined}
-              inert={!showAtlas || !active}
-            >
-              <YourDayViewer
-                embedded
-                showStatus={!slidingToDay}
-                onAvailability={setAtlas}
-                {...(view === "day" && active ? day : EMPTY)}
-              />
-            </div>
-          )}
-          {revealDay && dayUiReady && atlas === "unavailable" && (
-            <p
-              role="status"
-              className="bg-card text-card-foreground absolute inset-x-2 bottom-2 z-10 rounded-md p-2 text-xs"
-            >
-              {TWIN_HERO_COPY.referenceUnavailable}
-            </p>
-          )}
+              ref={setScan}
+              className="twin-hero-layer twin-hero-scan"
+              inert={view !== "twin" || !active}
+            />
+            {(day !== null || (hasTwinFrame && dayLoading)) && (
+              <div
+                className="twin-hero-layer twin-hero-atlas"
+                data-front={showAtlas || undefined}
+                data-preparing={hasTwinFrame && atlas !== "ready" ? "" : undefined}
+                inert={!showAtlas || !dayReady}
+              >
+                <YourDayViewer
+                  embedded
+                  showStatus={!hasTwinFrame}
+                  handoff={handoff}
+                  onAvailability={actions.atlasAvailability}
+                  {...(view === "day" && active ? day : EMPTY)}
+                />
+              </div>
+            )}
+            {view === "day" &&
+              dayReady &&
+              hasTwinFrame &&
+              replayUiReady &&
+              atlas === "unavailable" && (
+                <p
+                  role="status"
+                  className="bg-card text-card-foreground absolute inset-x-2 bottom-2 z-10 rounded-md p-2 text-xs"
+                >
+                  {TWIN_HERO_COPY.referenceUnavailable}
+                </p>
+              )}
+          </div>
+          <div className="twin-workspace-side flex min-w-0 flex-col gap-2">
+            {panelHeader}
+            <div ref={setPanel} className="flex min-h-0 min-w-0 flex-1 flex-col" />
+          </div>
         </div>
+        <div ref={setReplay} className="twin-replay-slot" hidden={!dayReady} />
+        {children}
       </div>
     </Stage.Provider>
   );
 }
 
+export function TwinWorkspacePanel({ children }: Readonly<{ children: ReactNode }>) {
+  const stage = useContext(Stage);
+  return stage ? stage.panel && createPortal(children, stage.panel) : children;
+}
+
+export function TwinWorkspaceReplay({ children }: Readonly<{ children: ReactNode }>) {
+  const stage = useContext(Stage);
+  return stage ? stage.replay && createPortal(children, stage.replay) : children;
+}
+
 export function TwinHeroViewport({
   children,
-  compact,
-}: Readonly<{ children: ReactNode; compact: boolean }>) {
+  readCamera,
+}: Readonly<{ children: ReactNode; readCamera: () => ScanCameraHandoff | null }>) {
   const stage = useContext(Stage);
-  const node = useRef<HTMLDivElement>(null);
-  const register = stage?.dock;
+  const register = stage?.register;
+  const setScanCamera = stage?.setScanCamera;
+  useLayoutEffect(() => register?.("twin"), [register]);
   useLayoutEffect(() => {
-    if (node.current) return register?.("twin", node.current);
-  }, [register]);
-  return stage ? (
-    <>
-      <div
-        ref={node}
-        className={compact ? "twin-hero-viewport" : "twin-viewport-size"}
-        aria-hidden="true"
-      />
-      {stage.scan && createPortal(children, stage.scan)}
-    </>
-  ) : (
-    children
-  );
+    setScanCamera?.(readCamera);
+    return () => setScanCamera?.(null);
+  }, [readCamera, setScanCamera]);
+  return stage ? stage.scan && createPortal(children, stage.scan) : children;
 }
 
 export function TwinHeroDayPending({ children }: Readonly<{ children: ReactNode }>) {
-  const register = useContext(Stage)?.dock;
-  const node = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (node.current) return register?.("day-loading", node.current);
-  }, [register]);
+  const register = useContext(Stage)?.register;
+  useLayoutEffect(() => register?.("day-loading"), [register]);
   return (
-    <div role="status" className="@container/replay mt-6 space-y-2">
-      <span className="sr-only">{children}</span>
-      <div aria-hidden="true" className="h-10" />
-      <div
-        aria-hidden="true"
-        className="grid gap-4 @2xl/replay:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]"
-      >
-        <div className="border border-transparent p-2">
-          <div ref={node} className="min-h-98 sm:min-h-130" />
-        </div>
-      </div>
-    </div>
+    <TwinWorkspacePanel>
+      <p role="status" className="text-muted-foreground p-2 text-sm">
+        {children}
+      </p>
+    </TwinWorkspacePanel>
   );
 }
 
 export function TwinHeroDayViewer(effects: ViewerEffects) {
   const stage = useContext(Stage);
-  const node = useRef<HTMLDivElement>(null);
-  const register = stage?.dock;
+  const register = stage?.register;
   const update = stage?.dayEffects;
   const { playing, reducedMotion, bpm, glucose, showVitals, cameraRequest } = effects;
   useLayoutEffect(() => {
-    if (!node.current) return;
-    const unregister = register?.("day", node.current);
+    const unregister = register?.("day");
     return () => {
       unregister?.();
       update?.(EMPTY);
@@ -268,9 +257,5 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
   useLayoutEffect(() => {
     update?.({ playing, reducedMotion, bpm, glucose, showVitals, cameraRequest });
   }, [update, playing, reducedMotion, bpm, glucose, showVitals, cameraRequest]);
-  return stage ? (
-    <div ref={node} aria-hidden="true" className="min-h-98 flex-1 sm:min-h-130" />
-  ) : (
-    <YourDayViewer {...effects} />
-  );
+  return stage ? null : <YourDayViewer {...effects} />;
 }

@@ -14,6 +14,7 @@ import {
 import { DigitalTwinScreen } from "./digital-twin-screen";
 import { DigitalTwinTabs, YOUR_DAY_PATH, YOUR_TWIN_PATH } from "./digital-twin-tabs";
 import { backToTenDaysHref, FROM_TEN_DAYS, pickDay } from "./ten-days/ten-days-links";
+import { TwinDayToolsTarget } from "./twin-day-tools";
 import { TwinHeroStage } from "./twin-hero-stage";
 import { PAGE_TITLE, YOUR_TEN_DAYS_COPY } from "./twin-page-copy";
 
@@ -29,7 +30,11 @@ export function TwinHeroEntry({
   return null;
 }
 
-function TwinJourney({ day, children }: Readonly<{ day: boolean; children: ReactNode }>) {
+function TwinJourney({
+  day,
+  children,
+  panelHeader,
+}: Readonly<{ day: boolean; children: ReactNode; panelHeader?: ReactNode }>) {
   const [entry, setEntry] = useState<{ configured: boolean; entered: boolean } | null>(
     null,
   );
@@ -41,7 +46,11 @@ function TwinJourney({ day, children }: Readonly<{ day: boolean; children: React
 
   return (
     <TwinEntry.Provider value={enter}>
-      <TwinHeroStage view={day ? "day" : "twin"} enabled={day || twinVisible}>
+      <TwinHeroStage
+        view={day ? "day" : "twin"}
+        enabled={day || twinVisible}
+        panelHeader={panelHeader}
+      >
         {entry && (
           <div hidden={!twinVisible}>
             <DigitalTwinScreen
@@ -81,19 +90,32 @@ export const DigitalTwinFrame = ({
 }: Readonly<{ children: ReactNode; demoDays?: DemoDays }>) => {
   const pathname = usePathname();
   const isYourDay = pathname === YOUR_DAY_PATH;
+  const isWorkspace = isYourDay || pathname === YOUR_TWIN_PATH;
+  const [dayToolsTarget, setDayToolsTarget] = useState<HTMLDivElement | null>(null);
   return (
     <div className="page-extra-wide">
       <header className="twin-header">
         <h1 className="text-display">{PAGE_TITLE}</h1>
         <DigitalTwinTabs pathname={pathname} />
-        {isYourDay && demoDays && (
-          <Suspense fallback={null}>
-            <BackToTenDays {...demoDays} />
-          </Suspense>
+        {isWorkspace && (
+          <div ref={setDayToolsTarget} className="twin-day-tools-slot ms-auto" />
         )}
       </header>
-      {isYourDay || pathname === YOUR_TWIN_PATH ? (
-        <TwinJourney day={isYourDay}>{children}</TwinJourney>
+      {isWorkspace ? (
+        <TwinDayToolsTarget.Provider value={isYourDay ? dayToolsTarget : null}>
+          <TwinJourney
+            day={isYourDay}
+            panelHeader={
+              isYourDay && demoDays ? (
+                <Suspense fallback={null}>
+                  <BackToTenDays {...demoDays} />
+                </Suspense>
+              ) : null
+            }
+          >
+            {children}
+          </TwinJourney>
+        </TwinDayToolsTarget.Provider>
       ) : (
         children
       )}

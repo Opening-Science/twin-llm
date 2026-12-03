@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -86,9 +87,24 @@ const html = (
   preview?: Parameters<typeof DigitalTwinScreen>[0]["preview"],
   bodyPreview?: BodyTwinPreview,
   contextPreview?: TwinContext,
+  hero = false,
 ) =>
   renderToStaticMarkup(
-    createElement(DigitalTwinScreen, { preview, bodyPreview, contextPreview }),
+    createElement(
+      AppRouterContext.Provider,
+      {
+        value: {
+          back() {},
+          forward() {},
+          refresh() {},
+          hmrRefresh() {},
+          push() {},
+          replace() {},
+          prefetch() {},
+        },
+      },
+      createElement(DigitalTwinScreen, { preview, bodyPreview, contextPreview, hero }),
+    ),
   );
 
 const demoContext: TwinContext = {
@@ -224,6 +240,18 @@ describe("DigitalTwinScreen", () => {
 
   test("no Sources section before the viewer reports its subject", () => {
     expect(html({ enabled: false }, bodyEmpty)).not.toContain(`>${SOURCES_TITLE}</h2>`);
+  });
+
+  test("the hero Sources surface provides real navigation buttons even before a subject loads", () => {
+    const markup = html({ enabled: false }, bodyEmpty, undefined, true);
+    expect(markup).toContain("surface twin-timeline-panel");
+    for (const label of ["Go to Your Day", "Go to Your 10-Days"]) {
+      const buttons = markup.match(/<button type="button"[^>]*>.*?<\/button>/g) ?? [];
+      const action = buttons.find((button) => button.includes(`<span>${label}</span>`));
+      expect(action).toContain('aria-hidden="true"');
+    }
+    expect(markup).not.toContain('href="/digital-twin/your-day"');
+    expect(markup).not.toContain("<dt");
   });
 
   test("no placeholder card or developer command on the page", () => {

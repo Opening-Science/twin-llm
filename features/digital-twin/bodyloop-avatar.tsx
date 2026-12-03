@@ -39,6 +39,8 @@ import { Field } from "@/infrastructure/ui-kit/field";
 import { Legend } from "@/infrastructure/ui-kit/legend";
 import { AnatomyControls } from "./anatomy/anatomy-controls";
 import { AnatomyLayers } from "./anatomy/anatomy-layers";
+import { readScanFrame } from "./anatomy/scan-frame";
+import { captureScanCamera } from "./day/scan-camera-handoff";
 import { glucoseUnavailable, type GlucoseStatus } from "./anatomy/glucose-flow";
 import { type GlucoseControlModel } from "./anatomy/glucose-control";
 import { demoStanceFor, fittedAvailable, fittedShown } from "./anatomy/fitted-option";
@@ -125,7 +127,6 @@ import { type TwinContext } from "./page-sections";
 import { initialPanel, panelReducer } from "./panel-state";
 import { ViewToolbar } from "./view-toolbar";
 import { TwinHeroViewport } from "./twin-hero-stage";
-import { TWIN_HERO_COPY } from "./twin-page-copy";
 import { useWheelGate, WHEEL_ZOOM_HINT } from "./wheel-zoom";
 
 import { BodyTwinLoading, BodyViewportLoading } from "./body-twin-loading";
@@ -269,8 +270,13 @@ export type PickedPart = Readonly<{ group: string | null; system: string | null 
 export const TwinSidePanel = ({
   anatomy,
   panel,
-}: Readonly<{ anatomy: ReactNode; panel: BodyPanelProps }>) => (
-  <BodyPanel {...panel} anatomy={anatomy} className="twin-side-panel" />
+  inControls = false,
+}: Readonly<{ anatomy: ReactNode; panel: BodyPanelProps; inControls?: boolean }>) => (
+  <BodyPanel
+    {...panel}
+    anatomy={anatomy}
+    className={inControls ? undefined : "twin-side-panel"}
+  />
 );
 
 /** BodyLoop helper geometry that must not show inside the (glass) scan. */
@@ -289,8 +295,6 @@ export const BodyLoopAvatar = ({
   onPickPart,
   bodyLoopConfigured = true,
 }: BodyLoopAvatarProps) => {
-  const [exploring, setExploring] = useState(false);
-  const compact = hero && !exploring;
   const [subjects, setSubjects] = useState<readonly BodyTwinSubject[]>(
     preview?.subjects ?? [],
   );
@@ -322,8 +326,8 @@ export const BodyLoopAvatar = ({
   const [showLandmarks, setShowLandmarks] = useState(true);
   const [resetKey, setResetKey] = useState(0);
   const [overlays, setOverlays] = useState<OverlayToggles>(DEFAULT_OVERLAYS);
-  const [wantRotate, setWantRotate] = useState(true);
-  const [autoRotate, setAutoRotate] = useState(true);
+  const [wantRotate, setWantRotate] = useState(!hero);
+  const [autoRotate, setAutoRotate] = useState(!hero);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [panel, onPanel] = useReducer(panelReducer, initialPanel);
   const onHover = useCallback((id: string | null) => onPanel({ type: "hover", id }), []);
@@ -513,14 +517,15 @@ export const BodyLoopAvatar = ({
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => {
       const reduced = media.matches;
+      const rotateByDefault = !hero && initialAutoRotate(reduced);
       setReducedMotion(reduced);
-      setWantRotate(initialAutoRotate(reduced));
-      setAutoRotate(initialAutoRotate(reduced));
+      setWantRotate(rotateByDefault);
+      setAutoRotate(rotateByDefault);
     };
     sync();
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
-  }, []);
+  }, [hero]);
 
   const onUserRotate = useCallback(() => {
     setHeartFocus(null);
@@ -1025,6 +1030,7 @@ export const BodyLoopAvatar = ({
                   showLandmarks={body.kind === "scan" && showLandmarks}
                   resetKey={resetKey}
                   autoRotate={autoRotate && !background}
+                  cameraPaused={background}
                   onUserRotate={onUserRotate}
                   markers={body.kind === "scan" ? shownMarkers : NO_MARKERS}
                   measures={body.kind === "scan" ? shownMeasures : NO_MEASURES}
@@ -1050,7 +1056,7 @@ export const BodyLoopAvatar = ({
                   }
                 />
                 <HeartFocus
-                  request={heartFocus}
+                  request={background ? null : heartFocus}
                   getControls={getControls}
                   reducedMotion={reducedMotion}
                 />
@@ -1154,7 +1160,20 @@ export const BodyLoopAvatar = ({
       </div>
     );
     return shared ? (
-      <TwinHeroViewport compact={compact}>{stage}</TwinHeroViewport>
+      <TwinHeroViewport
+        readCamera={() => {
+          const controls = controlsRef.current;
+          if (!ready || !scanScene || !controls || glLost) return null;
+          const stature = body.kind === "scan" ? snapshotStature(properties) : null;
+          return captureScanCamera(
+            readScanFrame(scanScene, stature),
+            camera,
+            controls.target,
+          );
+        }}
+      >
+        {stage}
+      </TwinHeroViewport>
     ) : (
       stage
     );
@@ -1181,11 +1200,17 @@ export const BodyLoopAvatar = ({
       role={inEnvironment ? "dialog" : undefined}
       aria-modal={inEnvironment ? true : undefined}
       aria-label={inEnvironment ? ENVIRONMENT_LABEL : undefined}
-      className={inEnvironment ? "twin-environment" : compact ? "mt-3" : "twin-view-grid"}
+      className={
+        inEnvironment
+          ? "twin-environment"
+          : hero
+            ? "mt-4 grid min-w-0 gap-3"
+            : "twin-view-grid"
+      }
     >
       <div
         className={
-          inEnvironment ? "twin-environment-bar" : compact ? "hidden" : "lg:col-span-2"
+          inEnvironment ? "twin-environment-bar" : hero ? undefined : "lg:col-span-2"
         }
       >
         <CollapsiblePanel
@@ -1266,7 +1291,7 @@ export const BodyLoopAvatar = ({
             inline they sit under the canvas, in its column. */}
       <div
         className={
-          inEnvironment ? "twin-bottom-stack" : compact ? "hidden" : "lg:col-start-1"
+          inEnvironment ? "twin-bottom-stack" : hero ? undefined : "lg:col-start-1"
         }
       >
         <LiveLines
@@ -1329,9 +1354,7 @@ export const BodyLoopAvatar = ({
           ))}
         </div>
       ) : (
-        <div className={compact ? "hidden" : "contents"}>
-          <TwinSidePanel anatomy={rail.anatomy} panel={rail.panel} />
-        </div>
+        <TwinSidePanel anatomy={rail.anatomy} panel={rail.panel} inControls={hero} />
       )}
       {inEnvironment ? <ResearchLine /> : null}
     </div>
@@ -1339,17 +1362,7 @@ export const BodyLoopAvatar = ({
 
   return (
     <div>
-      {hero && (
-        <button
-          type="button"
-          className="quiet-link"
-          aria-expanded={exploring}
-          onClick={() => setExploring((open) => !open)}
-        >
-          {TWIN_HERO_COPY.explore}
-        </button>
-      )}
-      <div className={compact ? "hidden" : "mt-3 grid gap-3 sm:grid-cols-2"}>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Field
           as="select"
           label="Subject"
@@ -1478,10 +1491,8 @@ export const BodyLoopAvatar = ({
         </>
       ) : (
         <>
-          {!compact && (
-            <p className="text-muted-foreground mt-2 text-xs">Label is {LABEL_HINT}.</p>
-          )}
-          {!compact && (scannerActions || defaultActions) ? (
+          <p className="text-muted-foreground mt-2 text-xs">Label is {LABEL_HINT}.</p>
+          {scannerActions || defaultActions ? (
             <div className="mt-3 flex flex-wrap gap-2">
               {scannerActions ? (
                 <Button
@@ -1564,7 +1575,7 @@ export const BodyLoopAvatar = ({
             )
           ) : (
             <>
-              {scanMeta && !compact ? (
+              {scanMeta ? (
                 <p className="text-muted-foreground mt-3 text-xs">{scanMeta}</p>
               ) : null}
               {snapshot && !readyMesh ? (
@@ -1575,36 +1586,34 @@ export const BodyLoopAvatar = ({
               {(readyMesh && snapshot) ||
               geometry.markers.length + geometry.measures.length > 0 ? (
                 <>
-                  <div hidden={compact}>
-                    <CollapsiblePanel
-                      label={OVERLAYS_PANEL}
-                      open={overlaysOpen}
-                      onToggle={toggleOverlays}
-                      className="twin-panel mt-3"
-                    >
-                      <fieldset className="px-1.5">
-                        <legend className="sr-only">{OVERLAYS_PANEL}</legend>
-                        <div className="grid grid-cols-2 gap-1 text-xs sm:grid-cols-4">
-                          {OVERLAY_OPTIONS.map(({ key, label }) => (
-                            <label key={key} className="flex items-center gap-1">
-                              <input
-                                type="checkbox"
-                                checked={overlays[key]}
-                                onChange={() =>
-                                  setOverlays((current) => ({
-                                    ...current,
-                                    [key]: !current[key],
-                                  }))
-                                }
-                              />
-                              {label}
-                            </label>
-                          ))}
-                        </div>
-                        <Legend items={overlayLegendItems()} className="mt-2 gap-y-1" />
-                      </fieldset>
-                    </CollapsiblePanel>
-                  </div>
+                  <CollapsiblePanel
+                    label={OVERLAYS_PANEL}
+                    open={overlaysOpen}
+                    onToggle={toggleOverlays}
+                    className="twin-panel mt-3"
+                  >
+                    <fieldset className="px-1.5">
+                      <legend className="sr-only">{OVERLAYS_PANEL}</legend>
+                      <div className="grid grid-cols-2 gap-1 text-xs sm:grid-cols-4">
+                        {OVERLAY_OPTIONS.map(({ key, label }) => (
+                          <label key={key} className="flex items-center gap-1">
+                            <input
+                              type="checkbox"
+                              checked={overlays[key]}
+                              onChange={() =>
+                                setOverlays((current) => ({
+                                  ...current,
+                                  [key]: !current[key],
+                                }))
+                              }
+                            />
+                            {label}
+                          </label>
+                        ))}
+                      </div>
+                      <Legend items={overlayLegendItems()} className="mt-2 gap-y-1" />
+                    </fieldset>
+                  </CollapsiblePanel>
                   {showWebgl && readyMesh && snapshot ? (
                     viewer(
                       { kind: "scan", url: `/api/vitronic/avatar/${snapshot.id}` },

@@ -1,41 +1,24 @@
 @import "tailwindcss";
 
+:root {
+  --twin-hero-height: clamp(24.5rem, 68svh, 46rem);
+}
+
 .twin-hero-stage {
-  position: absolute;
+  position: relative;
   z-index: 1;
+  height: var(--twin-hero-height);
+  min-width: 0;
   overflow: hidden;
   border-radius: 0.75rem;
-  visibility: hidden;
-}
-
-.twin-hero-stage[data-active][data-positioned] {
-  visibility: visible;
-}
-
-.twin-hero-stage[data-positioned] {
-  transition:
-    left 560ms,
-    top 560ms,
-    width 560ms,
-    height 560ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .twin-hero-layer {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-}
-
-.twin-hero-scan {
-  width: var(--hero-twin-width, 100%);
-  height: var(--hero-twin-height, 100%);
+  inset: 0;
 }
 
 .twin-hero-atlas {
-  width: var(--hero-day-width, 100%);
-  height: var(--hero-day-height, 100%);
   opacity: 0;
   z-index: 1;
   transition: opacity 240ms ease-out;
@@ -49,30 +32,149 @@
   visibility: hidden;
 }
 
-[data-twin-hero-day="pending"] .twin-hero-day-ui,
-[data-twin-hero-day="pending"] .twin-hero-day-panel {
-  visibility: hidden;
+.twin-hero-stage::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: 1px solid var(--color-border);
+  border-radius: inherit;
+  pointer-events: none;
 }
 
-[data-twin-hero-day="arrived"] .twin-hero-day-ui {
-  animation: twin-hero-chrome-in 250ms ease-out both;
+.twin-workspace-grid:not([hidden]) {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
 }
 
-@keyframes twin-hero-chrome-in {
+.shell-main:has([data-twin-hero-stage]) {
+  scrollbar-gutter: stable;
+}
+
+.twin-day-tools-slot .twin-day-date-picker {
+  position: static;
+}
+
+/* Keep the same header wrapping even when Your Twin has no replay tools. */
+.twin-day-tools-slot {
+  width: min(100%, 24rem);
+  min-height: 2.5rem;
+}
+
+.twin-day-tools-slot .twin-day-date-popover {
+  inset-inline: auto 0;
+}
+
+.twin-workspace-controls {
+  max-height: min(24rem, 55svh);
+  overflow: auto;
+  overscroll-behavior-y: contain;
+}
+
+@container replay (min-width: 42rem) {
+  .twin-workspace-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .twin-workspace-side {
+    height: var(--twin-hero-height);
+  }
+
+  .twin-workspace-controls {
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  .twin-workspace-side .twin-replay-charts {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .twin-workspace-side .twin-replay-chart-grid {
+    min-height: 0;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+
+  .twin-workspace-side .twin-replay-chart-cell {
+    container: replay-card / size;
+  }
+}
+
+@container replay-card (max-height: 13rem) {
+  [data-replay-chart] {
+    padding: 0.5rem 0.625rem;
+  }
+
+  [data-replay-chart] > p,
+  .replay-chart-plot {
+    margin-top: 0.25rem;
+  }
+
+  .replay-chart-heading {
+    padding-block: 0;
+    row-gap: 0;
+  }
+
+  .replay-chart-value {
+    font-size: 1.25rem;
+  }
+
+  .replay-chart-plot > div:first-child {
+    min-height: 1.5rem;
+  }
+}
+
+@container replay-card (max-height: 9rem) {
+  [data-replay-chart] {
+    padding-block: 0.3125rem;
+  }
+
+  [data-replay-chart] > p:not(.replay-chart-value),
+  .replay-chart-heading > p {
+    line-height: 1.125;
+  }
+
+  .replay-chart-plot > div:first-child {
+    min-height: 1.25rem;
+  }
+
+  .replay-chart-plot > div:last-child {
+    margin-top: 0.125rem;
+  }
+}
+
+.twin-workspace-content {
+  animation: twin-workspace-content-in 250ms ease-out both;
+}
+
+.twin-replay-slot:not(:empty) {
+  padding-top: 0.5rem;
+}
+
+.twin-timeline-panel {
+  @apply text-foreground @container p-4 not-dark:border-transparent @lg:p-5;
+}
+
+.twin-replay-entrance,
+.twin-body-entrance {
+  animation-duration: 320ms;
+  animation-delay: 80ms;
+}
+
+@keyframes twin-workspace-content-in {
   from {
     opacity: 0;
-    transform: translateY(0.5rem);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .twin-hero-stage[data-positioned],
   .twin-hero-atlas,
-  [data-twin-hero-day="arrived"] .twin-hero-day-ui {
+  .twin-workspace-content {
     animation: none;
     transition: none;
   }
@@ -698,7 +800,7 @@
 
   /* Title, tabs and link fit on one line from 40rem; below that the tabs go
      to the second row, where they wrap anyway, and the link joins the title. */
-  .twin-header:has(> .quiet-link) > nav {
+  .twin-header:has(> .quiet-link) > :is(nav, .twin-day-tools-slot) {
     @apply @max-[40rem]/twin-header:order-last;
   }
 
@@ -1501,10 +1603,6 @@
 
   /* The anatomy stage stays dark in the light dashboard so translucent layers
      remain visible. Keep the rest of the dashboard on the light tokens. */
-  .twin-hero-viewport {
-    height: clamp(24.5rem, 68svh, 46rem);
-  }
-
   :root:not(.dark) .your-day-stage {
     background: linear-gradient(
       180deg,

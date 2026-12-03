@@ -47,16 +47,14 @@ function EventIcon({ kind }: Readonly<{ kind: TimelineKind }>) {
   return <Icon aria-hidden="true" focusable="false" className={`${iconSize} ${color}`} />;
 }
 
-export function YourDayReplayClock({
-  data,
-}: Readonly<{ data: YourDayReplayData | null }>) {
+function YourDayReplayClock({ data }: Readonly<{ data: YourDayReplayData | null }>) {
   const { cursorMs, selection } = useReplaySnapshot();
   const active = data ? activeTimelineEvents(data.events, cursorMs) : [];
   const primary = active[0];
   const activeKinds = [...new Set(active.map(({ kind }) => kind))].reverse();
   return (
     <div className="bg-muted flex h-10 shrink-0 items-center gap-2 rounded-xl px-3">
-      <h2 id="your-day-title" className="sr-only">
+      <h2 id="your-day-replay" className="sr-only">
         {YOUR_DAY_COPY.clock}
       </h2>
       <span aria-hidden="true" className="flex w-13 shrink-0 items-center justify-start">
@@ -110,9 +108,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
         aria-labelledby="your-day-replay"
         className="surface p-4 not-dark:border-transparent"
       >
-        <h3 id="your-day-replay" className="font-medium">
-          {YOUR_DAY_COPY.replayTitle}
-        </h3>
+        <YourDayReplayClock data={data} />
         <p className="text-muted-foreground mt-2 text-sm">{COPY.noDemoDay}</p>
       </section>
     );
@@ -133,15 +129,10 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
   const playLabel = status === "playing" ? COPY.pause : atEnd ? COPY.replay : COPY.play;
 
   return (
-    <section
-      aria-labelledby="your-day-replay"
-      className="surface text-foreground @container p-4 not-dark:border-transparent @lg:p-5"
-    >
+    <section aria-labelledby="your-day-replay" className="surface twin-timeline-panel">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <h3 id="your-day-replay" className="font-medium">
-            {YOUR_DAY_COPY.replayTitle}
-          </h3>
+          <YourDayReplayClock data={data} />
           {notice && (
             <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs">
               {COPY.demoData}

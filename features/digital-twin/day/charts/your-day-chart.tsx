@@ -161,7 +161,7 @@ export function YourDayChart({
         />
       )}
       <header className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-1">
+        <div className="replay-chart-heading flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-1">
           <h4 id={heading} className="text-sm font-semibold">
             {label}
           </h4>
@@ -192,7 +192,7 @@ export function YourDayChart({
             : `${vital ? "Reading at cursor:" : COPY.lastObservation} ${observationTime}`}
         </p>
       )}
-      <p className="mt-3 text-3xl leading-none font-semibold tabular-nums">
+      <p className="replay-chart-value mt-3 text-3xl leading-none font-semibold tabular-nums">
         {value ?? COPY.noData}{" "}
         <span className="text-muted-foreground text-sm font-normal">{unit}</span>
       </p>
@@ -227,7 +227,7 @@ export function YourDayChart({
         </p>
       )}
       {!summary && (
-        <div className="mt-3 flex min-h-0 flex-1 flex-col pl-9 text-xs tabular-nums">
+        <div className="replay-chart-plot mt-3 flex min-h-0 flex-1 flex-col pl-9 text-xs tabular-nums">
           <div className="relative min-h-24 flex-1 @2xl/replay:min-h-16">
             {data && (
               <input

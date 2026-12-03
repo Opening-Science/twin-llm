@@ -16,9 +16,9 @@ export const BODY_TWIN = "Body twin";
 export const BODY_TWIN_NOTE =
   "A 3D body with reference anatomy and biomarkers. Not a statement about a person.";
 export const TWIN_HERO_COPY = {
-  openDay: "Your Day",
-  back: "Your Twin",
-  explore: "Explore anatomy",
+  goToDay: "Go to Your Day",
+  goToTenDays: "Go to Your 10-Days",
+  controls: "3D viewer controls",
   referenceUnavailable:
     "Reference anatomy is unavailable. Showing the model from Your Twin.",
 } as const;
@@ -84,7 +84,6 @@ export const EMPTY_TEXT = {
 export const YOUR_DAY_COPY = {
   loadingDay: "Loading your day",
   clock: "Replay Clock",
-  replayTitle: "Daily replay",
   replay: {
     noDemoDay: "No demo replay data for this date.",
     noData: "No replay data",
