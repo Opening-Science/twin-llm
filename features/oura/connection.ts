@@ -20,6 +20,11 @@ import {
 } from "@/infrastructure/open-twin-adapters/oura";
 
 import type { PreparedSync } from "@/features/wearables/audited-sync";
+import {
+  linkRow,
+  type SyncLink,
+  type SyncWritePorts,
+} from "@/features/wearables/sync-link";
 import { resolveSyncDateWindow } from "@/features/wearables/sync-window";
 
 import { buildOuraSummary, type OuraSummary } from "./summary";
@@ -101,6 +106,7 @@ export const loadTokenHandlerForUser = async (userId: string) => {
   return { handler, connection };
 };
 
+/** The OAuth link's write; a sync stores tokens through `storeSyncedOuraTokens`. */
 export const persistOuraTokens = async (params: {
   readonly userId: string;
   readonly accessToken: string;
@@ -139,6 +145,86 @@ export const persistOuraTokens = async (params: {
     where: { userId: params.userId },
     create: { id, userId: params.userId, ...data },
     update: data,
+  });
+};
+
+/**
+ * Stores tokens refreshed during a sync on the link the sync started from.
+ * Never an upsert: after Unlink this matches no row and returns false, so a
+ * running sync cannot bring the connection back.
+ */
+export const storeSyncedOuraTokens = async (
+  link: SyncLink,
+  tokens: Readonly<{ accessToken: string; refreshToken: string; expiresIn: number }>,
+  ports?: SyncWritePorts,
+): Promise<boolean> => {
+  const cipher = await (ports?.cipher ?? cipherForUser)(link.userId);
+  const encrypt = ports?.encrypt ?? encryptSecret;
+  const { count } = await (ports?.database ?? database)().ouraConnection.updateMany({
+    where: linkRow(link),
+    data: {
+      accessTokenEnc: sealToken(
+        cipher,
+        TABLE,
+        "accessTokenEnc",
+        link.id,
+        encrypt(tokens.accessToken),
+      ),
+      refreshTokenEnc: sealToken(
+        cipher,
+        TABLE,
+        "refreshTokenEnc",
+        link.id,
+        encrypt(tokens.refreshToken),
+      ),
+      accessTokenExpiresAt: new Date(Date.now() + tokens.expiresIn * 1000),
+    },
+  });
+  return count > 0;
+};
+
+/**
+ * Stores one synced snapshot, only while the link the sync started from is
+ * still there. `lastSyncAt` is written first, inside the same transaction:
+ * it locks the connection row, so an Unlink running at the same moment waits
+ * and then deletes this snapshot too, or has already deleted the row and
+ * nothing is stored. Returns false when the link is gone.
+ */
+export const saveOuraSnapshot = async (
+  link: SyncLink,
+  snapshot: Readonly<{
+    startDate: string;
+    endDate: string;
+    summary: OuraSummary;
+    fhirBundle: unknown;
+  }>,
+  ports?: SyncWritePorts,
+): Promise<boolean> => {
+  // Sealed with the person's keys (#141); refused while their vault is locked.
+  const cipher = await (ports?.cipher ?? cipherForUser)(link.userId);
+  const id = crypto.randomUUID();
+  const data = {
+    id,
+    userId: link.userId,
+    startDate: snapshot.startDate,
+    endDate: snapshot.endDate,
+    summary: sealJson(cipher, "oura_snapshots", "summary", id, snapshot.summary),
+    fhirBundle: sealNullableJson(
+      cipher,
+      "oura_snapshots",
+      "fhirBundle",
+      id,
+      snapshot.fhirBundle ?? null,
+    ),
+  };
+  return (ports?.database ?? database)().$transaction(async (tx) => {
+    const { count } = await tx.ouraConnection.updateMany({
+      where: linkRow(link),
+      data: { lastSyncAt: new Date() },
+    });
+    if (count === 0) return false;
+    await tx.ouraSnapshot.create({ data });
+    return true;
   });
 };
 
@@ -188,42 +274,18 @@ export const syncOuraForUser = async (
 
   const summary = buildOuraSummary(dataResult.data, { startDate, endDate });
 
+  const link: SyncLink = { id: loaded.connection.id, userId };
   const tokens = loaded.handler.lastTokens();
   if (tokens) {
-    await persistOuraTokens({
-      userId,
+    await storeSyncedOuraTokens(link, {
       accessToken: tokens.access_token,
       refreshToken: tokens.refresh_token,
       expiresIn: tokens.expires_in,
-      subjectKey: loaded.connection.subjectKey,
     });
   }
 
   const save = async () => {
-    await database().ouraConnection.update({
-      where: { userId },
-      data: { lastSyncAt: new Date() },
-    });
-
-    // Sealed with the person's keys (#141); refused while their vault is locked.
-    const cipher = await cipherForUser(userId);
-    const id = crypto.randomUUID();
-    await database().ouraSnapshot.create({
-      data: {
-        id,
-        userId,
-        startDate,
-        endDate,
-        summary: sealJson(cipher, "oura_snapshots", "summary", id, summary),
-        fhirBundle: sealNullableJson(
-          cipher,
-          "oura_snapshots",
-          "fhirBundle",
-          id,
-          fhirBundle ?? null,
-        ),
-      },
-    });
+    await saveOuraSnapshot(link, { startDate, endDate, summary, fhirBundle });
   };
 
   return { synced: summary, save };
@@ -302,7 +364,10 @@ export const getOuraConnectionStatus = async (userId: string) => {
 
 /**
  * Unlink removes the account and everything synced from it in one transaction.
- * A snapshot left behind would still feed every personal chat turn.
+ * A snapshot left behind would still feed every personal chat turn. The
+ * connection goes first: a sync saving at the same moment holds its row
+ * (`saveOuraSnapshot`), so this waits for it and the snapshot delete then
+ * sees the snapshot it stored.
  */
 export const disconnectOura = async (
   userId: string,
@@ -310,7 +375,7 @@ export const disconnectOura = async (
 ): Promise<void> => {
   const db = (ports?.database ?? database)();
   await db.$transaction([
-    db.ouraSnapshot.deleteMany({ where: { userId } }),
     db.ouraConnection.deleteMany({ where: { userId } }),
+    db.ouraSnapshot.deleteMany({ where: { userId } }),
   ]);
 };

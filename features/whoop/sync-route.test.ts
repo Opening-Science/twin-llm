@@ -12,7 +12,10 @@ const WHOOP_API = "https://api.prod.whoop.com/developer/v2";
 const USER_ID = "user-synthetic-1";
 
 type CreateArgs = { data: Record<string, unknown> };
-type UpdateArgs = { where: { userId: string }; data: Record<string, unknown> };
+type UpdateArgs = {
+  where: { id: string; userId: string };
+  data: Record<string, unknown>;
+};
 type FindFirstArgs = {
   where: { userId: string; user?: unknown };
   orderBy: Record<string, string>;
@@ -41,6 +44,22 @@ const recorded = {
 
 let connectionRow: Record<string, unknown> | null = null;
 
+/** The sync's writes, inside or outside a transaction. */
+const syncWrites = {
+  whoopConnection: {
+    updateMany: async (args: UpdateArgs) => {
+      recorded.connectionUpdates.push(args);
+      return { count: 1 };
+    },
+  },
+  whoopSnapshot: {
+    create: async (args: CreateArgs) => {
+      recorded.snapshots.push(args);
+      return {};
+    },
+  },
+};
+
 const mockModuleForFile = moduleMocker({ mock, afterAll });
 await mockModuleForFile("@/infrastructure/auth-actor", {
   resolveActorId: async () => "local",
@@ -58,6 +77,8 @@ await mockModuleForFile("@/infrastructure/database", {
             return {};
           },
         },
+        // The snapshot save (PR #998): only while the link is still there.
+        ...syncWrites,
         // The disclosure ledger (#140): the request to Whoop, before the fetch.
         disclosureEvent: {
           findFirst: async () => null,
@@ -70,16 +91,10 @@ await mockModuleForFile("@/infrastructure/database", {
     user: { findUnique: async () => ({ id: USER_ID }) },
     whoopConnection: {
       findUnique: async () => connectionRow,
-      update: async (args: UpdateArgs) => {
-        recorded.connectionUpdates.push(args);
-        return {};
-      },
+      ...syncWrites.whoopConnection,
     },
     whoopSnapshot: {
-      create: async (args: CreateArgs) => {
-        recorded.snapshots.push(args);
-        return {};
-      },
+      ...syncWrites.whoopSnapshot,
       findFirst: async (args: FindFirstArgs) => {
         recorded.snapshotQueries.push(args);
         const { select } = args;
@@ -141,6 +156,7 @@ beforeAll(async () => {
 
   const { encryptWhoopSecret } = await import("./token-crypto");
   connectionRow = {
+    id: "link-synthetic-1",
     userId: USER_ID,
     accessTokenEnc: encryptWhoopSecret("synthetic-access"),
     refreshTokenEnc: encryptWhoopSecret("synthetic-refresh"),
@@ -218,7 +234,10 @@ describe("POST /api/whoop/sync error surface", () => {
     ]);
 
     expect(recorded.connectionUpdates).toHaveLength(1);
-    expect(recorded.connectionUpdates[0]?.where).toEqual({ userId: USER_ID });
+    expect(recorded.connectionUpdates[0]?.where).toEqual({
+      id: "link-synthetic-1",
+      userId: USER_ID,
+    });
 
     expect(recorded.snapshots).toHaveLength(1);
     const data = recorded.snapshots[0]?.data ?? {};

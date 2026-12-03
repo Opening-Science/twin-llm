@@ -27,6 +27,11 @@ import {
 
 import type { PreparedSync } from "@/features/wearables/audited-sync";
 import {
+  linkRow,
+  type SyncLink,
+  type SyncWritePorts,
+} from "@/features/wearables/sync-link";
+import {
   resolveSyncDateWindow,
   syncWindowToUtcTimestamps,
 } from "@/features/wearables/sync-window";
@@ -54,6 +59,7 @@ export const buildWhoopAuthorizeUrl = (state: string): string => {
   return getWhoopAuthorizationUrl(config, state);
 };
 
+/** The OAuth link's write; a sync stores tokens through `storeSyncedWhoopTokens`. */
 export const persistWhoopTokens = async (params: {
   readonly userId: string;
   readonly tokens: WhoopTokenResponse;
@@ -101,12 +107,96 @@ export const exchangeAndPersistWhoopCode = async (params: {
   await persistWhoopTokens({ userId: params.userId, tokens });
 };
 
-const loadAccessTokenForUser = async (userId: string): Promise<string | null> => {
+/**
+ * Stores tokens refreshed during a sync on the link the sync started from.
+ * Never an upsert: after Unlink this matches no row and returns false, so a
+ * running sync cannot bring the connection back.
+ */
+export const storeSyncedWhoopTokens = async (
+  link: SyncLink,
+  tokens: WhoopTokenResponse,
+  ports?: SyncWritePorts,
+): Promise<boolean> => {
+  const cipher = await (ports?.cipher ?? cipherForUser)(link.userId);
+  const encrypt = ports?.encrypt ?? encryptWhoopSecret;
+  const { count } = await (ports?.database ?? database)().whoopConnection.updateMany({
+    where: linkRow(link),
+    data: {
+      accessTokenEnc: sealToken(
+        cipher,
+        TABLE,
+        "accessTokenEnc",
+        link.id,
+        encrypt(tokens.access_token),
+      ),
+      refreshTokenEnc: sealToken(
+        cipher,
+        TABLE,
+        "refreshTokenEnc",
+        link.id,
+        encrypt(tokens.refresh_token),
+      ),
+      accessTokenExpiresAt: new Date(Date.now() + tokens.expires_in * 1000),
+    },
+  });
+  return count > 0;
+};
+
+/**
+ * Stores one synced snapshot, only while the link the sync started from is
+ * still there. `lastSyncAt` is written first, inside the same transaction:
+ * it locks the connection row, so an Unlink running at the same moment waits
+ * and then deletes this snapshot too, or has already deleted the row and
+ * nothing is stored. Returns false when the link is gone.
+ */
+export const saveWhoopSnapshot = async (
+  link: SyncLink,
+  snapshot: Readonly<{
+    startDate: string;
+    endDate: string;
+    summary: WhoopSummary;
+    fhirBundle: Bundle | undefined;
+  }>,
+  ports?: SyncWritePorts,
+): Promise<boolean> => {
+  // Sealed with the person's keys (#141); refused while their vault is locked.
+  const cipher = await (ports?.cipher ?? cipherForUser)(link.userId);
+  const id = crypto.randomUUID();
+  const data = {
+    id,
+    userId: link.userId,
+    startDate: snapshot.startDate,
+    endDate: snapshot.endDate,
+    summary: sealJson(cipher, "whoop_snapshots", "summary", id, snapshot.summary),
+    fhirBundle: sealNullableJson(
+      cipher,
+      "whoop_snapshots",
+      "fhirBundle",
+      id,
+      snapshot.fhirBundle ?? null,
+    ),
+  };
+  return (ports?.database ?? database)().$transaction(async (tx) => {
+    const { count } = await tx.whoopConnection.updateMany({
+      where: linkRow(link),
+      data: { lastSyncAt: new Date() },
+    });
+    if (count === 0) return false;
+    await tx.whoopSnapshot.create({ data });
+    return true;
+  });
+};
+
+/** A usable access token and the link it belongs to, or null when not linked. */
+const loadAccessTokenForUser = async (
+  userId: string,
+): Promise<Readonly<{ accessToken: string; link: SyncLink }> | null> => {
   const config = whoopAppConfig();
   if (!config) return null;
 
   const connection = await database().whoopConnection.findUnique({ where: { userId } });
   if (!connection) return null;
+  const link: SyncLink = { id: connection.id, userId };
 
   // Tokens open only with the owner's unlocked vault (#341); locked, this throws.
   const cipher = await cipherForUser(userId);
@@ -118,12 +208,13 @@ const loadAccessTokenForUser = async (userId: string): Promise<string | null> =>
   const stillValid = connection.accessTokenExpiresAt.getTime() - Date.now() > 60_000;
 
   if (stillValid) {
-    return open("accessTokenEnc");
+    return { accessToken: open("accessTokenEnc"), link };
   }
 
   const tokens = await refreshWhoopToken(refreshToken, config);
-  await persistWhoopTokens({ userId, tokens });
-  return tokens.access_token;
+  // Unlinked during the refresh: fetch nothing and store nothing.
+  if (!(await storeSyncedWhoopTokens(link, tokens))) return null;
+  return { accessToken: tokens.access_token, link };
 };
 
 /**
@@ -135,8 +226,9 @@ export const syncWhoopForUser = async (
   userId: string,
   options?: { readonly startDate?: string; readonly endDate?: string },
 ): Promise<PreparedSync<WhoopSummary>> => {
-  const accessToken = await loadAccessTokenForUser(userId);
-  if (!accessToken) throw new Error("Connect Whoop before syncing.");
+  const loaded = await loadAccessTokenForUser(userId);
+  if (!loaded) throw new Error("Connect Whoop before syncing.");
+  const { accessToken, link } = loaded;
 
   const { startDate, endDate } = resolveSyncDateWindow(options);
   const timestamps = syncWindowToUtcTimestamps({ startDate, endDate });
@@ -160,30 +252,7 @@ export const syncWhoopForUser = async (
   }
 
   const save = async () => {
-    await database().whoopConnection.update({
-      where: { userId },
-      data: { lastSyncAt: new Date() },
-    });
-
-    // Sealed with the person's keys (#141); refused while their vault is locked.
-    const cipher = await cipherForUser(userId);
-    const id = crypto.randomUUID();
-    await database().whoopSnapshot.create({
-      data: {
-        id,
-        userId,
-        startDate,
-        endDate,
-        summary: sealJson(cipher, "whoop_snapshots", "summary", id, summary),
-        fhirBundle: sealNullableJson(
-          cipher,
-          "whoop_snapshots",
-          "fhirBundle",
-          id,
-          fhirBundle ?? null,
-        ),
-      },
-    });
+    await saveWhoopSnapshot(link, { startDate, endDate, summary, fhirBundle });
   };
 
   return { synced: summary, save };
@@ -258,7 +327,10 @@ export const getWhoopConnectionStatus = async (userId: string) => {
 
 /**
  * Unlink removes the account and everything synced from it in one transaction.
- * A snapshot left behind would still feed every personal chat turn.
+ * A snapshot left behind would still feed every personal chat turn. The
+ * connection goes first: a sync saving at the same moment holds its row
+ * (`saveWhoopSnapshot`), so this waits for it and the snapshot delete then
+ * sees the snapshot it stored.
  */
 export const disconnectWhoop = async (
   userId: string,
@@ -266,7 +338,7 @@ export const disconnectWhoop = async (
 ): Promise<void> => {
   const db = (ports?.database ?? database)();
   await db.$transaction([
-    db.whoopSnapshot.deleteMany({ where: { userId } }),
     db.whoopConnection.deleteMany({ where: { userId } }),
+    db.whoopSnapshot.deleteMany({ where: { userId } }),
   ]);
 };
