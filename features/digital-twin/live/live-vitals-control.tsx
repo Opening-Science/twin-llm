@@ -80,9 +80,10 @@ export const LiveVitalsControl = ({
       <PopoverTrigger asChild>
         <Button
           size="sm"
+          variant="ghost"
           ref={setTrigger}
           aria-pressed={model.mode !== null}
-          className={PRESSED}
+          className={`${PRESSED} aria-pressed:border`}
         >
           {LIVE_TOGGLE}
         </Button>

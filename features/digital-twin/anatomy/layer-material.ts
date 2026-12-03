@@ -6,6 +6,7 @@ import {
   type Material,
   MeshStandardMaterial,
   type Side,
+  Vector4,
 } from "three";
 
 import {
@@ -33,13 +34,19 @@ import { type OrganSystem } from "@/packages/anatomy/systems";
  * so the rim uses `vNormal` / `vViewPosition` directly. The anchors are checked
  * by a test; an upgrade that moves them fails loudly instead of rendering wrong.
  */
-export const LAYER_FADE_CACHE_KEY = "twin-layer-fade-v1";
+export const LAYER_FADE_CACHE_KEY = "twin-layer-fade-v2";
 
 export type LayerUniforms = Readonly<{
   uLayerAlpha: { value: number };
   uLayerFade: { value: number };
   uGlassFloor: { value: number };
   uRimColor: { value: Color };
+  /**
+   * The Body ↔ Organs sweep (#985): x on (1) or off (0), y the line's world
+   * height, z its soft half-width, w the side kept: +1 below the line (the
+   * skin), −1 above it (the organs). Off, nothing changes.
+   */
+  uSweep: { value: Vector4 };
 }>;
 
 /** Glass floor: how opaque a face pointing at the camera stays when fully faded. */
@@ -48,6 +55,7 @@ export const createLayerUniforms = (glassFloor: number): LayerUniforms => ({
   uLayerFade: { value: 0 },
   uGlassFloor: { value: glassFloor },
   uRimColor: { value: new Color(0.55, 0.83, 1.0) },
+  uSweep: { value: new Vector4(0, 0, 0.02, 1) },
 });
 
 const ANCHORS = {
@@ -60,7 +68,9 @@ const DECLARATIONS = `
 uniform float uLayerAlpha;
 uniform float uLayerFade;
 uniform float uGlassFloor;
-uniform vec3 uRimColor;`;
+uniform vec3 uRimColor;
+uniform vec4 uSweep;
+varying float vTwinUp;`;
 
 const ALPHA = `
 float twinRim = 0.0;
@@ -78,7 +88,35 @@ diffuseColor.a *= uLayerAlpha * mix( 1.0, mix( uGlassFloor, 0.92, twinRim ), uLa
 #endif`;
 
 const RIM = `
-totalEmissiveRadiance += uRimColor * twinRim * uLayerFade * uLayerAlpha;`;
+totalEmissiveRadiance += uRimColor * twinRim * uLayerFade * uLayerAlpha;
+if ( uSweep.x > 0.5 ) {
+  float twinBand = 1.0 - smoothstep( 0.0, uSweep.z * 3.0, abs( vTwinUp - uSweep.y ) );
+  totalEmissiveRadiance += uRimColor * twinBand * 1.4;
+}`;
+
+/** The sweep cuts each surface at the line: the side not kept is discarded. */
+const SWEEP = `
+if ( uSweep.x > 0.5 && ( uSweep.y - vTwinUp ) * uSweep.w < 0.0 ) discard;`;
+
+const VERTEX_ANCHORS = {
+  common: "#include <common>",
+  project: "#include <project_vertex>",
+} as const;
+
+/** The scene is Z-up: each vertex's world height, after skinning, for the sweep. */
+export const patchLayerVertex = (source: string): string => {
+  for (const [name, anchor] of Object.entries(VERTEX_ANCHORS)) {
+    if (source.split(anchor).length !== 2) {
+      throw new Error(`layer-fade-anchor-missing:vertex-${name}`);
+    }
+  }
+  return source
+    .replace(VERTEX_ANCHORS.common, `${VERTEX_ANCHORS.common}\nvarying float vTwinUp;`)
+    .replace(
+      VERTEX_ANCHORS.project,
+      `${VERTEX_ANCHORS.project}\nvTwinUp = ( modelMatrix * vec4( transformed, 1.0 ) ).z;`,
+    );
+};
 
 /** Pure string patch; throws `layer-fade-anchor-missing:<name>` if three moved a chunk. */
 export const patchLayerFragment = (source: string): string => {
@@ -89,7 +127,7 @@ export const patchLayerFragment = (source: string): string => {
   }
   return source
     .replace(ANCHORS.common, `${ANCHORS.common}${DECLARATIONS}`)
-    .replace(ANCHORS.alphahash, `${ALPHA}\n${ANCHORS.alphahash}`)
+    .replace(ANCHORS.alphahash, `${ALPHA}\n${SWEEP}\n${ANCHORS.alphahash}`)
     .replace(ANCHORS.emissive, `${ANCHORS.emissive}${RIM}`);
 };
 
@@ -146,6 +184,7 @@ export const attachLayerFade = (
       previous(shader, renderer);
       Object.assign(shader.uniforms, uniforms);
       Object.assign(shader, {
+        vertexShader: patchLayerVertex(shader.vertexShader),
         fragmentShader: patchLayerFragment(shader.fragmentShader),
       });
     },
@@ -206,6 +245,19 @@ export const setBlendMode = (material: Material, mode: BlendMode): boolean => {
     needsUpdate: true,
   });
   return true;
+};
+
+/** Writes the sweep into the uniforms; `null` turns it off (cheap; no recompile). */
+export const applySweep = (
+  uniforms: LayerUniforms,
+  sweep: Readonly<{ line: number; soft: number; keep: "below" | "above" }> | null,
+): void => {
+  uniforms.uSweep.value.set(
+    sweep ? 1 : 0,
+    sweep?.line ?? 0,
+    sweep?.soft ?? 0.02,
+    sweep?.keep === "above" ? -1 : 1,
+  );
 };
 
 /** Writes a LayerMix into the uniforms (cheap; no recompile). */

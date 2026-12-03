@@ -1,7 +1,6 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { useTheme } from "next-themes";
 import {
   useCallback,
   useEffect,
@@ -37,7 +36,7 @@ import {
 } from "@/infrastructure/ui-kit/collapsible-panel";
 import { Field } from "@/infrastructure/ui-kit/field";
 import { Legend } from "@/infrastructure/ui-kit/legend";
-import { AnatomyControls } from "./anatomy/anatomy-controls";
+import { AnatomyControls, AtlasCredit } from "./anatomy/anatomy-controls";
 import { AnatomyLayers } from "./anatomy/anatomy-layers";
 import { glucoseUnavailable, type GlucoseStatus } from "./anatomy/glucose-flow";
 import { type GlucoseControlModel } from "./anatomy/glucose-control";
@@ -223,6 +222,8 @@ const PICK_PREFIX = "pick:";
 
 type BodyLoopAvatarProps = {
   readonly preview?: BodyTwinPreview;
+  /** Shown right under the stage row inline (#985): the page's kit cards. */
+  readonly belowStage?: ReactNode;
   readonly forceFallback?: boolean;
   /** Tells the page which subject is shown and what it has, for its Sources section. */
   readonly onContext?: (context: TwinContext) => void;
@@ -278,6 +279,7 @@ export const BodyLoopAvatar = ({
   focusRequest,
   onPickPart,
   bodyLoopConfigured = true,
+  belowStage,
 }: BodyLoopAvatarProps) => {
   const [subjects, setSubjects] = useState<readonly BodyTwinSubject[]>(
     preview?.subjects ?? [],
@@ -350,9 +352,9 @@ export const BodyLoopAvatar = ({
     (url: string) => setDemoFailedUrl((failed) => (failed === url ? null : failed)),
     [],
   );
-  const { resolvedTheme } = useTheme();
-  // Dark is this design's home; before next-themes resolves, assume it.
-  const dark = resolvedTheme !== "light";
+  // The body stands on the fixed dark stage (#985) in both themes, as in the
+  // design deck, so it keeps the dark look whatever the page theme.
+  const dark = true;
   const palette = useTwinPalette();
   const environment = useEnvironment();
   const { preset, followTime } = environment.state;
@@ -917,7 +919,7 @@ export const BodyLoopAvatar = ({
           environment.active
             ? "twin-environment-view relative overflow-hidden"
             : // The same height as the side panel (`--twin-view-height` in globals.css).
-              "wearables-hero relative h-(--twin-view-height) min-h-(--twin-view-min-height) overflow-hidden rounded-xl"
+              "body-stage relative h-(--twin-view-height) min-h-(--twin-view-min-height) overflow-hidden rounded-xl"
         }
         // The 3D view takes focus (a click, or Tab); focused or hovered, the
         // keys walk (walk-controls.tsx). Inline, focus is also what lets the
@@ -1006,7 +1008,13 @@ export const BodyLoopAvatar = ({
             retry={anatomy.state.retry}
             // The atlas cannot follow the bones, so it fades out while the body moves.
             targetDepth={motion.clip ? 0 : anatomy.state.targetDepth}
-            layers={anatomy.state.layers}
+            // Inline, Your Twin shows two views only (#985): Body and Organs, swept.
+            layers={
+              environment.active
+                ? anatomy.state.layers
+                : { ...anatomy.state.layers, muscle: false, skeleton: false }
+            }
+            sweep={!environment.active}
             hiddenSystems={anatomy.state.hiddenSystems}
             highlight={anatomy.state.highlight}
             highlightFromPick={pickLit}
@@ -1183,6 +1191,16 @@ export const BodyLoopAvatar = ({
         ) : null}
       </div>
       {viewport(body)}
+      {inEnvironment ? null : (
+        <>
+          {anatomy.state.requested ? (
+            <div className="lg:col-start-1">
+              <AtlasCredit atlasId={anatomy.state.atlasId} fittedShown={fittedOn} />
+            </div>
+          ) : null}
+          {belowStage ? <div className="lg:col-span-2">{belowStage}</div> : null}
+        </>
+      )}
       {/* Beside the 3D view, not in its role="application", so both read as text.
             Below 640 px in the environment they stack at the bottom (globals.css);
             inline they sit under the canvas, in its column. */}
@@ -1319,6 +1337,8 @@ export const BodyLoopAvatar = ({
               {
                 anatomy: (
                   <AnatomyControls
+                    compact={!environment.active}
+                    twoStop={!environment.active}
                     state={anatomy.state}
                     installed={anatomy.installed}
                     dispatch={anatomy.dispatch}
@@ -1482,6 +1502,8 @@ export const BodyLoopAvatar = ({
                       {
                         anatomy: (
                           <AnatomyControls
+                            compact={!environment.active}
+                            twoStop={!environment.active}
                             state={anatomy.state}
                             installed={anatomy.installed}
                             dispatch={anatomy.dispatch}
