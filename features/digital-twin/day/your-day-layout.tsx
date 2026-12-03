@@ -38,6 +38,7 @@ import { DateChip, YourDayPhone } from "./kit/your-day-phone";
 import { PairCard, ScoreCard, StagesCard } from "../shared/kit-day-cards";
 import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
 import { yourDayChartFocus, type YourDayCameraRequest } from "./your-day-camera";
+import { fitRowToScreen } from "./your-day-fit";
 import { fillRows } from "./your-day-grid";
 
 const atlas = ATLASES[DEFAULT_ATLAS_ID];
@@ -209,17 +210,12 @@ export function YourDayLayout({
     );
   const reducedMotion = useReducedMotion();
   const chartsTitle = useRef<HTMLHeadingElement>(null);
-  const replayBar = useRef<HTMLDivElement>(null);
-  // The replay bar's height, so the body and cards fill the screen above it.
+  const page = useRef<HTMLElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  // Only the cards scroll: the row fills what the screen leaves (#984).
   useEffect(() => {
-    const bar = replayBar.current;
-    const page = bar?.parentElement;
-    if (!bar || !page) return;
-    const observer = new ResizeObserver(() =>
-      page.style.setProperty("--your-day-replay", `${bar.offsetHeight}px`),
-    );
-    observer.observe(bar);
-    return () => observer.disconnect();
+    if (!kit || !row.current || !page.current) return;
+    return fitRowToScreen(row.current, page.current);
   }, [kit]);
   const data = demoDays.find(({ selection }) => selection.day === date) ?? null;
   const selection = data?.selection ?? { ...demoIdentity, day: date };
@@ -235,6 +231,7 @@ export function YourDayLayout({
   return (
     <ReplayProvider selection={selection} story={data}>
       <section
+        ref={page}
         aria-labelledby="your-day-title"
         className="@container/replay mt-6 space-y-2"
       >
@@ -284,6 +281,7 @@ export function YourDayLayout({
           )}
         </header>
         <div
+          ref={row}
           className={`grid gap-4 @2xl/replay:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] ${kit ? "your-day-main" : ""}`}
         >
           <section
@@ -442,7 +440,7 @@ export function YourDayLayout({
           </section>
         </div>
         {kit ? (
-          <div ref={replayBar} className="your-day-replay-bar">
+          <div className="your-day-replay-bar">
             <YourDayReplay data={data} />
           </div>
         ) : (
