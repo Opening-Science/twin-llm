@@ -97,14 +97,21 @@ export function YourDayLayout({
   );
   const reducedMotion = useReducedMotion();
   const chartsTitle = useRef<HTMLHeadingElement>(null);
-  const data = demoDays.find(({ selection }) => selection.day === date) ?? null;
+  const data = useMemo(
+    () => demoDays.find(({ selection }) => selection.day === date) ?? null,
+    [demoDays, date],
+  );
   const selection = data?.selection ?? { ...demoIdentity, day: date };
-  const glowCueLists = data
-    ? chartIds.flatMap((chartId) => {
-        const cues = chartById.get(chartId)?.glowCues?.(data.chartData);
-        return cues?.length ? [{ chartId, selection: data.selection, cues }] : [];
-      })
-    : [];
+  const glowCueLists = useMemo(
+    () =>
+      data
+        ? chartIds.flatMap((chartId) => {
+            const cues = chartById.get(chartId)?.glowCues?.(data.chartData);
+            return cues?.length ? [{ chartId, selection: data.selection, cues }] : [];
+          })
+        : [],
+    [data, chartIds, chartById],
+  );
   const activeDay = data?.chartData.day;
   const vitalSeries = new Map(
     activeDay
