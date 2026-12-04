@@ -335,7 +335,7 @@ export type StageSpan = Readonly<{
 
 export type Hypnogram = Readonly<{
   /** In time order, each with its span's readout. */
-  blocks: readonly (Bar & { stage: SleepStage; readout?: string })[];
+  blocks: readonly (Bar & StageSpan)[];
   /** Thin verticals where one stage hands over to the next. */
   steps: string;
   laneY: Readonly<Record<SleepStage, number>>;
@@ -348,7 +348,12 @@ export type Hypnogram = Readonly<{
  * Stage spans (start and end in minutes, or any one unit) drawn as blocks
  * on four lanes across the night, joined by steps.
  */
-export const hypnogram = (spans: readonly StageSpan[], box: Box, gap = 6): Hypnogram => {
+export const hypnogram = (
+  spans: readonly StageSpan[],
+  box: Box,
+  gap = 6,
+  domain?: readonly [number, number],
+): Hypnogram => {
   const laneHeight = (box.height - gap * (STAGE_LANES.length - 1)) / STAGE_LANES.length;
   const laneY = Object.fromEntries(
     STAGE_LANES.map((s, i) => [s, i * (laneHeight + gap)]),
@@ -362,12 +367,11 @@ export const hypnogram = (spans: readonly StageSpan[], box: Box, gap = 6): Hypno
       valid.filter((s) => s.stage === stage).reduce((sum, s) => sum + s.end - s.start, 0),
     ]),
   ) as Record<SleepStage, number>;
-  const start = valid[0]?.start ?? 0;
-  const span = (valid.at(-1)?.end ?? 0) - start || 1;
+  const [start, end] = domain ?? [valid[0]?.start ?? 0, valid.at(-1)?.end ?? 0];
+  const span = end - start || 1;
   const x = (t: number): number => ((t - start) / span) * box.width;
   const blocks = valid.map((s) => ({
-    stage: s.stage,
-    readout: s.readout,
+    ...s,
     x: x(s.start),
     y: laneY[s.stage],
     width: Math.max(1, x(s.end) - x(s.start)),
@@ -377,10 +381,12 @@ export const hypnogram = (spans: readonly StageSpan[], box: Box, gap = 6): Hypno
     .slice(1)
     .map((s, i) => {
       const prev = valid[i]!;
+      if (prev.end !== s.start) return "";
       const a = laneY[prev.stage] + laneHeight / 2;
       const b = laneY[s.stage] + laneHeight / 2;
       return `M${coord(x(s.start))},${coord(a)} L${coord(x(s.start))},${coord(b)}`;
     })
+    .filter(Boolean)
     .join(" ");
   return { blocks, steps, laneY, laneHeight, minutes };
 };

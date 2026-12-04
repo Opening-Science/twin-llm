@@ -56,14 +56,27 @@ export const Hypnogram = ({
   totals,
   coreWord = "Core",
   labels,
+  stageColors,
+  connectStages = true,
+  compact = false,
+  replay,
   axis,
   duration = hoursMinutes,
   label,
   defaultFocus,
 }: HypnogramProps) => {
+  const height = compact ? 144 : HEIGHT;
+  const plotHeight = compact ? 126 : PLOT;
+  const laneGap = compact ? 4 : 6;
+  const inset = compact ? 3 : 4;
+  const domain = replay?.domain;
   // The blocks in time order; their order does not depend on the width.
   const order = hypnogram(spans, { width: 1, height: 1 }).blocks;
-  const live = state === "default" && !totals && order.some((b) => b.readout);
+  const onSeek = replay?.onSeek;
+  const live =
+    state === "default" &&
+    !totals &&
+    (order.some((b) => b.readout) || (!!onSeek && order.length > 0));
   const word = (stage: SleepStage): string =>
     labels?.[stage] ?? (stage === "core" ? coreWord : LANE_WORDS[stage]);
   const focus = useChartFocus({
@@ -71,26 +84,54 @@ export const Hypnogram = ({
     axis: "both",
     tap: true,
     defaultFocus,
+    onActivate: onSeek
+      ? (index) => {
+          const block = order[index];
+          if (block) onSeek(block.start);
+        }
+      : undefined,
     // Between blocks, the block at that time of night.
     pick: (x, _y, width) => {
       const at = x - LABELS;
-      const blocks = hypnogram(spans, {
-        width: Math.max(40, width - LABELS),
-        height: PLOT,
-      }).blocks;
+      const blocks = hypnogram(
+        spans,
+        { width: Math.max(40, width - LABELS), height: plotHeight },
+        laneGap,
+        domain,
+      ).blocks;
       const index = blocks.findIndex((b) => at >= b.x && at <= b.x + b.width);
       return index < 0 ? null : index;
     },
   });
   const focused = live ? focus.index : null;
+  const cursorTime =
+    replay && replay.cursor >= replay.domain[0] && replay.cursor < replay.domain[1]
+      ? replay.cursor
+      : null;
+  const focusedReadout = focused === null ? null : order[focused]?.readout;
+  const cursorReadout =
+    cursorTime === null
+      ? null
+      : order.find(({ start, end }) => start <= cursorTime && cursorTime < end)?.readout;
   const chart = (
-    <ChartSvg height={HEIGHT}>
+    <ChartSvg height={height}>
       {(width) => {
         const plotWidth = Math.max(40, width - LABELS);
-        const out = hypnogram(state === "default" && !totals ? spans : [], {
-          width: plotWidth,
-          height: PLOT,
-        });
+        const out = hypnogram(
+          state === "default" && !totals ? spans : [],
+          { width: plotWidth, height: plotHeight },
+          laneGap,
+          domain,
+        );
+        const cursorX =
+          state === "default" &&
+          !totals &&
+          out.blocks.length &&
+          replay &&
+          cursorTime !== null
+            ? ((cursorTime - replay.domain[0]) / (replay.domain[1] - replay.domain[0])) *
+              plotWidth
+            : null;
         const widths = totals ? stageTotalWidths(totals, plotWidth) : null;
         const minutesOf = (stage: SleepStage): number =>
           totals ? Math.max(0, totals[stage] ?? 0) : out.minutes[stage];
@@ -98,11 +139,25 @@ export const Hypnogram = ({
           <g data-state={state}>
             {STAGE_LANES.map((stage) => (
               <g key={stage} transform={`translate(0 ${out.laneY[stage]})`}>
-                <text y={14} className="fill-foreground font-sans text-sm">
+                <text
+                  y={compact ? 11 : 14}
+                  className={
+                    compact
+                      ? "fill-foreground font-sans text-xs"
+                      : "fill-foreground font-sans text-sm"
+                  }
+                >
                   {word(stage)}
                 </text>
                 {state === "default" ? (
-                  <text y={30} className={AXIS_TEXT}>
+                  <text
+                    y={compact ? 23 : 30}
+                    className={
+                      compact
+                        ? "fill-muted-foreground font-mono text-[10px] tabular-nums"
+                        : AXIS_TEXT
+                    }
+                  >
                     {duration(minutesOf(stage))}
                   </text>
                 ) : null}
@@ -120,37 +175,55 @@ export const Hypnogram = ({
                 {state === "default" && widths ? (
                   <rect
                     x={LABELS}
-                    y={4}
+                    y={inset}
                     width={Math.max(widths[stage] > 0 ? 4 : 0, widths[stage])}
-                    height={out.laneHeight - 8}
-                    rx={4}
+                    height={out.laneHeight - inset * 2}
+                    rx={inset}
                     className={STAGE_FILL[stage]}
+                    style={{ fill: stageColors?.[stage] }}
                   />
                 ) : null}
               </g>
             ))}
-            <g transform={`translate(${LABELS} 0)`}>
-              <path d={out.steps} className="stroke-muted-foreground" strokeWidth={1} />
+            <g
+              transform={`translate(${LABELS} 0)`}
+              className={onSeek && live ? "[&>rect]:cursor-pointer" : undefined}
+            >
+              {connectStages && out.steps && (
+                <path d={out.steps} className="stroke-muted-foreground" strokeWidth={1} />
+              )}
               {out.blocks.map((b, i) => (
                 <rect
                   key={i}
                   x={b.x}
-                  y={b.y + 4}
+                  y={b.y + inset}
                   width={b.width}
-                  height={b.height - 8}
-                  rx={4}
+                  height={b.height - inset * 2}
+                  rx={inset}
                   className={STAGE_FILL[b.stage]}
+                  style={{ fill: stageColors?.[b.stage] }}
                   fillOpacity={dimmed(focused, i)}
                   data-focus-index={live ? i : undefined}
                 />
               ))}
+              {cursorX !== null && (
+                <line
+                  data-replay-cursor=""
+                  x1={cursorX}
+                  x2={cursorX}
+                  y1={0}
+                  y2={plotHeight}
+                  className="stroke-foreground pointer-events-none"
+                  strokeWidth={1.5}
+                />
+              )}
             </g>
             {axis && !totals ? (
               <>
-                <text x={LABELS} y={HEIGHT - 2} className={AXIS_TEXT}>
+                <text x={LABELS} y={height - 2} className={AXIS_TEXT}>
                   {axis[0]}
                 </text>
-                <text x={width} y={HEIGHT - 2} textAnchor="end" className={AXIS_TEXT}>
+                <text x={width} y={height - 2} textAnchor="end" className={AXIS_TEXT}>
                   {axis[1]}
                 </text>
               </>
@@ -164,9 +237,14 @@ export const Hypnogram = ({
   return (
     <div className="flex flex-col gap-2">
       <ChartReadout
-        id={focus.readoutId}
-        text={focused === null ? null : order[focused]?.readout}
+        id={replay ? `${focus.readoutId}-cursor` : focus.readoutId}
+        text={replay ? cursorReadout : focusedReadout}
       />
+      {replay && (
+        <div className="sr-only">
+          <ChartReadout id={focus.readoutId} text={focusedReadout} />
+        </div>
+      )}
       <ChartFocusFrame focus={focus} label={label ?? "Sleep stages"}>
         {chart}
       </ChartFocusFrame>

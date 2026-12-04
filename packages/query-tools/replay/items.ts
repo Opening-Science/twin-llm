@@ -235,6 +235,16 @@ export type AvailableReading = ReplayReading & Readonly<{ value: number }>;
 export const isAvailable = (reading: ReplayReading): reading is AvailableReading =>
   reading.availability === "available" && reading.value !== null;
 
+const sleepStageSchema = z
+  .object({
+    stage: z.enum(["light", "deep", "rem", "awake"]),
+    from: instant,
+    to: instant,
+  })
+  .strict();
+
+export type ReplaySleepStage = Readonly<z.infer<typeof sleepStageSchema>>;
+
 const eventSchemaBase = z
   .object({
     ...scope,
@@ -244,6 +254,7 @@ const eventSchemaBase = z
     label: z.string().min(1).max(80),
     activity: z.enum(ACTIVITIES).optional(),
     meal: z.enum(MEALS).optional(),
+    sleep_stages: z.array(sleepStageSchema).optional(),
     from: instant,
     to: instant,
     provenance: valuedProvenance,
@@ -262,6 +273,22 @@ const eventShapeIssues = (event: z.infer<typeof eventSchemaBase>): readonly stri
     : []),
   ...((event.kind === "meal") !== (event.meal !== undefined)
     ? ["a meal event, and only one, names its meal"]
+    : []),
+  ...(event.sleep_stages !== undefined && event.kind !== "sleep"
+    ? ["only sleep events can contain sleep stages"]
+    : []),
+  ...(event.sleep_stages?.some(({ from, to }, index, stages) => {
+    const start = Date.parse(from);
+    const end = Date.parse(to);
+    const previous = stages[index - 1];
+    return (
+      start < Date.parse(event.from) ||
+      end > Date.parse(event.to) ||
+      start >= end ||
+      (previous !== undefined && start < Date.parse(previous.to))
+    );
+  })
+    ? ["sleep stages must be ordered, non-overlapping intervals within sleep"]
     : []),
   ...((event.kind === "meal" || event.kind === "tag") && event.provenance !== "entered"
     ? ["a meal or a tag is entered by the person"]

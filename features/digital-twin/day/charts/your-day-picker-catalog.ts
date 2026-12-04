@@ -1,4 +1,5 @@
 import { type Biomarker } from "@/packages/biomarkers/anchor-layer";
+import { type ActivityInterval } from "@/packages/query-tools/replay/activity-intervals";
 import { listBiomarkers } from "@/packages/biomarkers/catalogue";
 import { VITAL_ANATOMY } from "@/packages/biomarkers/vitals";
 import { MEASURES, type Measure } from "@/packages/personal-data/wearable-measure-codes";
@@ -8,6 +9,8 @@ import { SYSTEM_LABEL } from "../../anatomy/anatomy-copy";
 import { VITAL_LABEL } from "../../biomarkers/biomarker-copy";
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { chartUnitFor } from "./your-day-chart-units";
+import { SLEEP_STAGE_CHART_ID, sleepStageChart } from "./sleep-stage-chart";
+import { ACTIVITY_CHART_ID, activityChart } from "./activity-chart";
 import { type DayObservation, observationCharts } from "./your-day-observations";
 import {
   anchorMarkerFor,
@@ -39,10 +42,25 @@ export function buildPickerCatalog(
   days: readonly ReplayDay[],
   markers: readonly Biomarker[] = listBiomarkers(),
   observations: readonly DayObservation[] = [],
+  activity: readonly ActivityInterval[] = [],
 ) {
-  const charts = [
+  const sleeps = days.flatMap(({ events }) =>
+    events.filter(({ kind }) => kind === "sleep"),
+  );
+  const sleepSources = [...new Set(sleeps.map(({ source }) => source.name))].sort();
+  const stageSources = [
+    ...new Set(
+      sleeps.flatMap(({ source, sleep_stages }) =>
+        sleep_stages?.length ? [source.name] : [],
+      ),
+    ),
+  ].sort();
+  const activitySources = [...new Set(activity.map(({ source }) => source))].sort();
+  const charts: YourDayChartDefinition[] = [
     ...discoverYourDayCharts(days),
     ...observationCharts(observations, markers),
+    ...(stageSources.length ? [sleepStageChart(stageSources)] : []),
+    ...(activitySources.length ? [activityChart(activitySources)] : []),
   ];
   const chartsByMeasure = new Map<Measure, YourDayChartDefinition[]>();
   for (const chart of charts) {
@@ -80,7 +98,7 @@ export function buildPickerCatalog(
         ...shared,
         id: marker && index === 0 ? anchorId(marker) : chart.id,
         chartId: chart.id,
-        unit: chart.view.label,
+        unit: chart.id === SLEEP_STAGE_CHART_ID ? null : chart.view.label,
         provider: chart.sources.join(", "),
         description: marker?.loincDisplay ?? PICKER.replaySeries,
       }),
@@ -98,9 +116,13 @@ export function buildPickerCatalog(
     category: SYSTEM_LABEL[chart.system],
     provider: chart.sources.join(", "),
     description:
-      chart.selector?.stream === "glucose" && chart.selector.specimen === "sensor"
-        ? PICKER.sensorGlucose
-        : PICKER.replaySeries,
+      chart.id === SLEEP_STAGE_CHART_ID
+        ? PICKER.sleepStages
+        : chart.id === ACTIVITY_CHART_ID
+          ? PICKER.activityLevels
+          : chart.selector?.stream === "glucose" && chart.selector.specimen === "sensor"
+            ? PICKER.sensorGlucose
+            : PICKER.replaySeries,
     search: chart.marker
       ? anchorSearch(chart.marker)
       : (chart.observations?.[0]?.code ?? ""),
@@ -110,19 +132,14 @@ export function buildPickerCatalog(
   );
   for (const chart of charts) if (chart.marker) matched.add(chart.marker.id);
 
-  const sleepSources = new Set(
-    days.flatMap(({ events }) =>
-      events.filter(({ kind }) => kind === "sleep").map(({ source }) => source.name),
-    ),
-  );
-  if (sleepSources.size > 0) {
+  if (!stageSources.length && sleepSources.length) {
     entries.push({
       id: "sleep",
       chartId: null,
       label: VITAL_LABEL.sleep,
       unit: null,
       category: SYSTEM_LABEL[VITAL_ANATOMY.sleep.system],
-      provider: [...sleepSources].sort().join(", "),
+      provider: sleepSources.join(", "),
       description: PICKER.sleepIntervals,
       search: "timeline",
       unavailableReason: PICKER.sleepOnTimeline,

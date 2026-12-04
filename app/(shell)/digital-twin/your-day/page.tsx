@@ -33,7 +33,10 @@ import { isCalendarDay, localClock } from "@/packages/query-tools/replay/local-t
 
 const COPY = YOUR_DAY_COPY.personal;
 
-type Query = Readonly<{ date?: string | string[]; from?: string | string[] }>;
+type Query = Readonly<{
+  date?: string | string[];
+  from?: string | string[];
+}>;
 
 async function PersonalReplay({ date }: Query) {
   const gate = await vaultDecisionForPage();

@@ -3,6 +3,7 @@ import { type Biomarker } from "@/packages/biomarkers/anchor-layer";
 import { VITAL_ANATOMY } from "@/packages/biomarkers/vitals";
 import { MEASURES, type Measure } from "@/packages/personal-data/wearable-measure-codes";
 import { LOINC_SYSTEM } from "@/packages/query-tools/imported-ports";
+import { type ActivityInterval } from "@/packages/query-tools/replay/activity-intervals";
 import { type SeriesSelector } from "@/packages/query-tools/replay/at-time";
 import { isAvailable, type ReplayReading } from "@/packages/query-tools/replay/items";
 import { type ReplayDay } from "@/packages/query-tools/replay/replay-day";
@@ -12,6 +13,7 @@ import {
 } from "@/packages/query-tools/replay/nights";
 
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
+import { type ReplayGlowCue } from "../../replay/replay-glow-cues";
 import { vendorMeasureKey } from "./vendor-measures";
 import { chartPresentation, unitIdentity } from "./your-day-chart-units";
 import { type DayObservation } from "./your-day-observations";
@@ -81,7 +83,11 @@ const wearable = {
 >;
 
 export type YourDayChartId =
-  ReplayReading["stream"] | "blood_glucose" | `observations:${string}`;
+  | ReplayReading["stream"]
+  | "blood_glucose"
+  | "sleep"
+  | "activity"
+  | `observations:${string}`;
 export type YourDayChartDefinition = Readonly<{
   id: YourDayChartId;
   selector: SeriesSelector | null;
@@ -92,6 +98,7 @@ export type YourDayChartDefinition = Readonly<{
   sources: readonly string[];
   marker?: Biomarker;
   observations?: readonly DayObservation[];
+  glowCues?: (data: YourDayChartData) => readonly ReplayGlowCue[];
 }>;
 export const MAX_YOUR_DAY_CHARTS = 6;
 
@@ -176,6 +183,7 @@ export function plottedValueAt(
 }
 export type YourDayChartData = Readonly<{
   day: ReplayDay;
+  activity?: readonly ActivityInterval[];
   bands?: Readonly<
     Record<"resting_heart_rate" | "hrv_rmssd", ReferenceBand | Unavailable>
   >;

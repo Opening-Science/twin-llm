@@ -1,7 +1,15 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   type Box3,
   Color,
@@ -28,6 +36,7 @@ import { ATLASES, atlasApiUrl, type AtlasId } from "@/packages/anatomy/manifest"
 import { type OrganSystem } from "@/packages/anatomy/systems";
 
 import { disposeObject3D } from "../dispose-object";
+import { type AtlasGlowCue } from "../replay/replay-glow-cues";
 import { type Picked } from "../environment/pick-part";
 import { PickSurface } from "../environment/pick-surface";
 import { useTwinPalette } from "../use-twin-palette";
@@ -48,6 +57,7 @@ import { focusesHeartHighlight, heartGroupWorldBox } from "./heart-geometry";
 import { collectScanMaterials, readScanFrame } from "./scan-frame";
 import { attachGlucoseHeartOpacity, setGlucoseHeartOpacity } from "./glucose-material";
 import { organFocusOpacity } from "./organ-focus";
+import { createAtlasReplayGlow } from "./atlas-replay-glow";
 import {
   AtlasVisualizationEffect,
   resolveAtlasVisualization,
@@ -100,6 +110,9 @@ export const AnatomyLayers = ({
   standaloneEffects,
   visualization = null,
   moving = false,
+  glowCues,
+  glowPlaying = false,
+  glowReducedMotion = reducedMotion,
 }: Readonly<{
   scanRoot: Object3D | null;
   /** The scan's measured stature in metres, when it has one; the fit prefers it. */
@@ -132,6 +145,9 @@ export const AnatomyLayers = ({
   standaloneEffects?: (context: StandaloneAtlasEffects) => ReactNode;
   visualization?: AtlasVisualization | null;
   moving?: boolean;
+  glowCues?: readonly AtlasGlowCue[];
+  glowPlaying?: boolean;
+  glowReducedMotion?: boolean;
 }>) => {
   const invalidate = useThree((state) => state.invalidate);
   const ring = useTwinPalette().ring;
@@ -300,12 +316,31 @@ export const AnatomyLayers = ({
     };
   }, [prepared, highlight, ring, invalidate]);
 
+  const ready = prepared !== null && transform !== null;
+  const replayGlow = useRef<ReturnType<typeof createAtlasReplayGlow> | null>(null);
+  useLayoutEffect(() => {
+    return () => {
+      if (!replayGlow.current) return;
+      replayGlow.current?.dispose();
+      replayGlow.current = null;
+      invalidate();
+    };
+  }, [invalidate, prepared, ready]);
+  useLayoutEffect(() => {
+    if (!ready || (!replayGlow.current && !glowCues?.length)) return;
+    replayGlow.current ??= createAtlasReplayGlow(prepared.root, prepared.parts);
+    replayGlow.current.setCues(glowCues ?? []);
+    invalidate();
+  }, [glowCues, invalidate, prepared, ready]);
   // Frames render on demand: kick one whenever an input changes.
   useEffect(() => {
     invalidate();
   }, [targetDepth, layers, hiddenSystems, organFocusOn, invalidate]);
+  useLayoutEffect(() => {
+    if (replayGlow.current) invalidate();
+  }, [glowPlaying, glowReducedMotion, invalidate]);
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     const {
       targetDepth: wanted,
       layers: shown,
@@ -346,12 +381,15 @@ export const AnatomyLayers = ({
         setLayerPasses(part.mesh, part.layer, mode);
       }
     }
-    if (moving) invalidate();
+    const animatingGlow =
+      atlas === prepared &&
+      ready &&
+      replayGlow.current?.frame(camera, delta, glowPlaying, glowReducedMotion);
+    if (moving || animatingGlow) invalidate();
   });
 
   // Picks the body outline before any atlas is loaded, and atlas parts once one is.
   const readDepth = useCallback(() => depthRef.current, []);
-  const ready = prepared !== null && transform !== null;
   useEffect(() => {
     if (!ready || !onHeartFocus || !focusesHeartHighlight(highlight, highlightFromPick))
       return;
