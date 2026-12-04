@@ -102,18 +102,60 @@ describe("ten distinct nights", () => {
     expect(empty.events).toEqual([]);
   });
 
-  test("21 nights of history come before the ten days, nightly values only", () => {
+  test("21 nights of history come before the ten days: nightly values, steps and the night's sleep", () => {
     const history = demoReplayDays(DEMO_PERSON_A).filter(
       (one) => one.day < DEMO_TEN_DAYS[0]!,
     );
     expect(history).toHaveLength(21);
     expect(history[0]?.day).toBe("2026-09-29");
     for (const one of history) {
-      expect(one.readings.map((reading) => reading.stream).sort()).toEqual([
+      expect([...new Set(one.readings.map((reading) => reading.stream))].sort()).toEqual([
         "hrv_rmssd",
         "resting_heart_rate",
+        "steps",
       ]);
+      expect(one.events.map((event) => event.id)).toEqual(["sleep-night-before"]);
     }
+  });
+
+  test("every night's synthetic stages lie inside it, Deep early and REM late", () => {
+    const nights = demoReplayDays(DEMO_PERSON_A).flatMap((one) =>
+      one.events.filter((event) => event.id === "sleep-night-before"),
+    );
+    expect(nights.length).toBeGreaterThan(25);
+    for (const night of nights) {
+      const stages = night.stages ?? [];
+      expect(stages.length).toBeGreaterThan(8);
+      expect(stages[0]?.from).toBe(night.from);
+      expect(stages.at(-1)?.to).toBe(night.to);
+      const minutes = (stage: string, half: "first" | "second") => {
+        const middle = (Date.parse(night.from) + Date.parse(night.to)) / 2;
+        return stages
+          .filter((span) => span.stage === stage)
+          .filter((span) =>
+            half === "first" ? Date.parse(span.from) < middle : Date.parse(span.from) >= middle,
+          )
+          .reduce((sum, span) => sum + Date.parse(span.to) - Date.parse(span.from), 0);
+      };
+      expect(minutes("deep", "first")).toBeGreaterThan(minutes("deep", "second"));
+      expect(minutes("rem", "second")).toBeGreaterThan(minutes("rem", "first"));
+    }
+  });
+
+  test("bedtimes move night by night, except the nights the phases are written around", () => {
+    const beds = demoReplayDays(DEMO_PERSON_A).flatMap((one) =>
+      one.events
+        .filter((event) => event.id === "sleep-night-before")
+        .map((event) => [one.day, localClock(new Date(event.from), DEMO_TIME_ZONE).time]),
+    );
+    expect(new Set(beds.map(([, time]) => time)).size).toBeGreaterThan(5);
+    expect(beds.filter(([day]) => day === DEMO_REFERENCE_DAY)).toEqual([
+      [DEMO_REFERENCE_DAY, "22:45"],
+    ]);
+  });
+
+  test("the same call gives the same nights", () => {
+    expect(demoReplayDays(DEMO_PERSON_A)).toEqual(demoReplayDays(DEMO_PERSON_A));
   });
 
   test("person B has four days and no history before them", () => {

@@ -22,7 +22,9 @@ import {
   isHighlighted,
   LAYER_COLOURS,
   LAYER_FADE_CACHE_KEY,
+  applySweep,
   patchLayerFragment,
+  patchLayerVertex,
   RIM_ONLY_FADE,
   setBlendMode,
   setHighlighted,
@@ -59,12 +61,36 @@ describe("three 0.184 shader anchors", () => {
   });
 });
 
+describe("the Body ↔ Organs sweep (#985)", () => {
+  test("the vertex shader passes each vertex's world height, after skinning", () => {
+    const patched = patchLayerVertex(ShaderLib.standard.vertexShader);
+    expect(count(patched, "varying float vTwinUp;")).toBe(1);
+    expect(patched.indexOf("vTwinUp = ( modelMatrix")).toBeGreaterThan(
+      patched.indexOf("#include <project_vertex>"),
+    );
+  });
+
+  test("the fragment shader cuts at the line and is off unless asked", () => {
+    const patched = patchLayerFragment(ShaderLib.standard.fragmentShader);
+    expect(patched).toContain(
+      "if ( uSweep.x > 0.5 && ( uSweep.y - vTwinUp ) * uSweep.w < 0.0 ) discard;",
+    );
+    const uniforms = createLayerUniforms(0);
+    expect(uniforms.uSweep.value.x).toBe(0);
+    applySweep(uniforms, { line: 1.2, soft: 0.02, keep: "above" });
+    expect(uniforms.uSweep.value.toArray()).toEqual([1, 1.2, 0.02, -1]);
+    applySweep(uniforms, null);
+    expect(uniforms.uSweep.value.x).toBe(0);
+  });
+});
+
 describe("patchLayerFragment", () => {
   test("injects the uniforms, the rim alpha and the rim glow exactly once", () => {
     const patched = patchLayerFragment(ShaderLib.standard.fragmentShader);
     expect(count(patched, "uniform float uLayerAlpha;")).toBe(1);
     expect(count(patched, "float twinRim = 0.0;")).toBe(1);
-    expect(count(patched, "totalEmissiveRadiance += uRimColor")).toBe(1);
+    // The rim glow, and the sweep's band (#985), each once.
+    expect(count(patched, "totalEmissiveRadiance += uRimColor")).toBe(2);
     expect(patched.indexOf("float twinRim")).toBeLessThan(
       patched.indexOf("#include <alphahash_fragment>"),
     );

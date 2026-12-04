@@ -42,10 +42,11 @@ export const WeeklyBars = ({
   hero,
   unit,
   weekStart = 1,
+  letters: ownLetters,
   label,
   defaultFocus,
 }: WeeklyBarsProps) => {
-  const letters = weekdayLetters(weekStart);
+  const letters = ownLetters ?? weekdayLetters(weekStart);
   const slots = values.length || 7;
   const live = state === "default" && (readouts?.some(Boolean) ?? false);
   const focus = useChartFocus({

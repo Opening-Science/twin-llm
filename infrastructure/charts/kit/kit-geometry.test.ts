@@ -26,6 +26,7 @@ import {
   stageTotalWidths,
   spacedTicks,
   stepKey,
+  isPickKey,
   weekStep,
   streakGrid,
   weekdayLetters,
@@ -799,5 +800,16 @@ describe("series keys", () => {
     const a = seriesKeys(rows(["qwen3:8b", "qwen3:4b"]));
     const b = seriesKeys(rows(["qwen3:4b", "qwen3:8b"]));
     expect(a).toEqual(b);
+  });
+});
+
+describe("isPickKey", () => {
+  test("Enter and Space choose; the arrows and other keys only move or do nothing", () => {
+    expect([isPickKey("Enter"), isPickKey(" ")]).toEqual([true, true]);
+    expect([isPickKey("ArrowRight"), isPickKey("Escape"), isPickKey("a")]).toEqual([
+      false,
+      false,
+      false,
+    ]);
   });
 });

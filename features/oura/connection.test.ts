@@ -3,12 +3,22 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { plainCipher } from "@/infrastructure/field-cipher";
 import type { OuraSummary } from "@/infrastructure/oura-types";
 
-import { getLatestOuraSummary, OURA_OAUTH_SCOPES, OURA_SYNC_TYPES } from "./connection";
+import { fakeUnlinkDatabase } from "@/tests/support/fake-unlink-database";
+import { fakeWearableStore } from "@/tests/support/fake-wearable-store";
+
+import {
+  disconnectOura,
+  getLatestOuraSummary,
+  OURA_OAUTH_SCOPES,
+  OURA_SYNC_TYPES,
+  saveOuraSnapshot,
+  storeSyncedOuraTokens,
+} from "./connection";
 
 const USER_ID = "user-synthetic-1";
 
 type FindFirstArgs = {
-  where: { userId: string };
+  where: { userId: string; user?: unknown };
   orderBy: Record<string, string>;
   select?: Record<string, boolean>;
 };
@@ -87,7 +97,7 @@ describe("getLatestOuraSummary", () => {
 
     expect(recorded.snapshotQueries).toEqual([
       {
-        where: { userId: USER_ID },
+        where: { userId: USER_ID, user: { ouraConnection: { isNot: null } } },
         orderBy: { syncedAt: "desc" },
         select: { id: true, summary: true },
       },
@@ -97,5 +107,98 @@ describe("getLatestOuraSummary", () => {
     ]);
     expect(result).toEqual(STORED_SUMMARY);
     expect(Object.keys(result ?? {})).not.toContain("fhirBundle");
+  });
+});
+
+describe("disconnectOura", () => {
+  test("deletes the connection, then its snapshots, in one transaction", async () => {
+    const fake = fakeUnlinkDatabase(["ouraConnection", "ouraSnapshot"]);
+    await disconnectOura(USER_ID, { database: fake.database as never });
+
+    expect(fake.transactions).toEqual([
+      [
+        { table: "ouraConnection", where: { userId: USER_ID } },
+        { table: "ouraSnapshot", where: { userId: USER_ID } },
+      ],
+    ]);
+    expect(fake.outside).toEqual([]);
+  });
+});
+
+describe("a Oura sync racing Unlink (PR #998 review)", () => {
+  const ports = (store: ReturnType<typeof fakeWearableStore>) => ({
+    database: store.database as never,
+    cipher: async () => plainCipher,
+    encrypt: (plaintext: string) => `env:${plaintext}`,
+  });
+  const SNAPSHOT = {
+    startDate: "2026-01-01",
+    endDate: "2026-01-04",
+    summary: STORED_SUMMARY,
+    fhirBundle: null,
+  };
+
+  test("a sync that finishes after Unlink brings back no connection and no snapshot", async () => {
+    const store = fakeWearableStore("ouraConnection", "ouraSnapshot");
+    // The sync starts: it has loaded the link and is fetching.
+    const link = await store.link(USER_ID, "link-1");
+
+    await disconnectOura(USER_ID, { database: store.database as never });
+
+    // The sync finishes: refreshed tokens, then the snapshot.
+    expect(
+      await storeSyncedOuraTokens(
+        link,
+        { accessToken: "access-2", refreshToken: "refresh-2", expiresIn: 3600 },
+        ports(store),
+      ),
+    ).toBe(false);
+    expect(await saveOuraSnapshot(link, SNAPSHOT, ports(store))).toBe(false);
+    expect(store.connections()).toEqual([]);
+    expect(store.snapshots()).toEqual([]);
+  });
+
+  test("a sync that finishes after Unlink and a new link leaves the new link alone", async () => {
+    const store = fakeWearableStore("ouraConnection", "ouraSnapshot");
+    const link = await store.link(USER_ID, "link-1");
+
+    await disconnectOura(USER_ID, { database: store.database as never });
+    await store.link(USER_ID, "link-2");
+
+    expect(
+      await storeSyncedOuraTokens(
+        link,
+        { accessToken: "access-2", refreshToken: "refresh-2", expiresIn: 3600 },
+        ports(store),
+      ),
+    ).toBe(false);
+    expect(await saveOuraSnapshot(link, SNAPSHOT, ports(store))).toBe(false);
+    expect(store.connections()).toEqual([
+      {
+        id: "link-2",
+        userId: USER_ID,
+        accessTokenEnc: "sealed-link-2",
+        lastSyncAt: null,
+      },
+    ]);
+    expect(store.snapshots()).toEqual([]);
+  });
+
+  test("a sync on a link that is still there stores its tokens and snapshot", async () => {
+    const store = fakeWearableStore("ouraConnection", "ouraSnapshot");
+    const link = await store.link(USER_ID, "link-1");
+
+    expect(
+      await storeSyncedOuraTokens(
+        link,
+        { accessToken: "access-2", refreshToken: "refresh-2", expiresIn: 3600 },
+        ports(store),
+      ),
+    ).toBe(true);
+    expect(await saveOuraSnapshot(link, SNAPSHOT, ports(store))).toBe(true);
+    expect(store.connections()[0]?.accessTokenEnc).toBe("env:access-2");
+    expect(store.connections()[0]?.lastSyncAt).toBeInstanceOf(Date);
+    expect(store.snapshots()).toHaveLength(1);
+    expect(store.snapshots()[0]?.userId).toBe(USER_ID);
   });
 });

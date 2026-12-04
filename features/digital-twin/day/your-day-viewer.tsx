@@ -23,7 +23,8 @@ import {
 } from "./your-day-camera";
 
 const COPY = YOUR_DAY_COPY.viewer;
-const LAYERS = { muscle: true, skeleton: true, organs: true } as const;
+// Two views only (#984, #985): organs, no muscle or skeleton rim behind them.
+const LAYERS = { muscle: false, skeleton: false, organs: true } as const;
 const NO_HIDDEN_SYSTEMS = [] as const;
 const NO_PARTICLE_MODELS = [] as const;
 const ignoreParticleStatus = () => undefined;
@@ -197,7 +198,7 @@ export const YourDayViewer = memo(function YourDayViewer(effects: ViewerEffects)
           ? null
           : COPY.loading;
   return (
-    <div className="wearables-hero relative h-full min-h-98 overflow-hidden rounded-xl sm:min-h-130">
+    <div className="body-stage relative h-full min-h-80 flex-1 overflow-hidden rounded-xl sm:min-h-130">
       <div
         role="img"
         aria-label={COPY.label}
@@ -215,7 +216,7 @@ export const YourDayViewer = memo(function YourDayViewer(effects: ViewerEffects)
       {message ? (
         <p
           role="status"
-          className="text-muted-foreground absolute inset-0 grid place-items-center p-4 text-center text-sm"
+          className="absolute inset-0 grid place-items-center p-4 text-center text-sm"
         >
           {message}
         </p>

@@ -12,7 +12,7 @@ import {
   useState,
 } from "react";
 
-import { type KeyStep, type StepAxis, stepKey } from "./kit-geometry";
+import { isPickKey, type KeyStep, type StepAxis, stepKey } from "./kit-geometry";
 
 /**
  * Focus for an interactive chart: one point at a time, moved by a pointer,
@@ -54,6 +54,7 @@ export const useChartFocus = ({
   defaultFocus,
   tap = false,
   step,
+  onPick,
 }: Readonly<{
   count: number;
   pick?: Pick;
@@ -62,6 +63,8 @@ export const useChartFocus = ({
   tap?: boolean;
   /** A chart's own rule for some keys (a grid's Up and Down); null leaves the key to `stepKey`. */
   step?: (key: string, current: number | null) => KeyStep | null;
+  /** Makes a mark a choice: a click or a tap on it, or Enter or Space on the focused one. */
+  onPick?: (index: number) => void;
 }>): ChartFocus => {
   const initial =
     defaultFocus !== undefined && defaultFocus >= 0 && defaultFocus < count
@@ -133,11 +136,23 @@ export const useChartFocus = ({
         if (!tap) return;
         const hit = under(event);
         if (hit === null) return;
+        if (onPick) {
+          // A picker keeps the chosen mark focused; choosing is not a toggle.
+          setPinned(hit);
+          setIndex(hit);
+          onPick(hit);
+          return;
+        }
         const next = hit === pinned ? null : hit;
         setPinned(next);
         setIndex(next);
       },
       onKeyDown: (event) => {
+        if (onPick && index !== null && isPickKey(event.key)) {
+          event.preventDefault();
+          onPick(index);
+          return;
+        }
         const move = step?.(event.key, index) ?? stepKey(event.key, index, count, axis);
         if (move.kind === "ignore") return;
         event.preventDefault();

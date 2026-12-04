@@ -6,6 +6,14 @@ import { discoverYourDayCharts, type YourDayChartId } from "./charts/your-day-ch
 import { observationCharts } from "./charts/your-day-observations";
 import { yourDayReplayFixtures } from "./data/your-day-replay-demo";
 import { YourDayViewer } from "./your-day-viewer";
+import { yourDayKit } from "./data/your-day-kit";
+import { YOUR_DAY_COPY } from "../twin-page-copy";
+import {
+  DEMO_PERSON_A,
+  DEMO_TEN_DAYS,
+  DEMO_TIME_ZONE,
+  demoReplayDays,
+} from "@/packages/query-tools/replay/demo-days";
 
 const demoDays = yourDayReplayFixtures();
 const chartIds = discoverYourDayCharts(
@@ -63,11 +71,11 @@ test("renders replay controls and events before playback begins", () => {
   expect(html.indexOf("Existing viewer")).toBeLessThan(html.indexOf("Biomarker charts"));
   expect(html.indexOf("Biomarker charts")).toBeLessThan(html.indexOf("Daily replay"));
   expect(html).toContain(">Heart rate</h4>");
-  expect(html).toContain(">Glucose</h4>");
+  expect(html).toContain(">Sensor glucose</h4>");
   expect(html).toMatch(
     /<button[^>]*aria-label="Show anatomy for Heart rate" aria-pressed="false"[^>]*><\/button>/,
   );
-  expect(html).toContain('aria-label="Show anatomy for Glucose"');
+  expect(html).toContain('aria-label="Show anatomy for Sensor glucose"');
   expect(html).not.toContain('aria-label="Show anatomy for Steps"');
   expect(html).toContain("mg/dL");
   expect(chartIds).toHaveLength(6);
@@ -234,4 +242,33 @@ test("personal replay shows the atlas and does not display a future chart readin
   expect(html).toContain("Personal readings");
   expect(html.match(/No reading yet at this time\./g)).toHaveLength(2);
   expect(html).not.toContain(">83");
+});
+
+test("with the kit, one grid: sleep's stages and score first, removable, Berk's date picker kept, only the cards scroll", () => {
+  const scope = { subject_ref: DEMO_PERSON_A, time_zone: DEMO_TIME_ZONE };
+  const html = renderToStaticMarkup(
+    <YourDayLayout
+      initialDate="2026-10-27"
+      demoDays={demoDays}
+      demoIdentity={scope}
+      kit={yourDayKit(demoReplayDays(DEMO_PERSON_A), scope, DEMO_TEN_DAYS)}
+    >
+      <p>Viewer</p>
+    </YourDayLayout>,
+  );
+  expect(html).not.toContain("your-day-lead");
+  const grid = html.slice(html.indexOf('class="your-day-grid'));
+  const labels = [...grid.matchAll(/<article aria-label="([^"]+)"/g)].map(
+    ([, label]) => label,
+  );
+  expect(labels.slice(0, 2)).toEqual(["Sleep: Stages", "Sleep: Score"]);
+  expect(grid).toContain('style="--two:2;--three:2;');
+  expect(html).toContain("Remove Sleep chart");
+  expect(html).toContain(`aria-label="${YOUR_DAY_COPY.picker.group}"`);
+  expect(html).toContain("your-day-main");
+  expect(html).toContain("your-day-cards");
+  expect(html).toContain("your-day-body");
+  expect(html.indexOf("your-day-replay-bar")).toBeGreaterThan(
+    html.indexOf("your-day-grid"),
+  );
 });

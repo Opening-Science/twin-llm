@@ -943,6 +943,10 @@ model GuidelineChunk {
 /// Append-only record of every data tool call. Each row's `hash` is
 /// sha256(prevHash + canonical JSON of the row without `hash`); the first row
 /// chains from 64 zeros. Writers serialise through a Postgres advisory lock.
+/// `args_sha256` and `result_sha256` digest the canonical args and result:
+/// plain SHA-256 (`digest_scheme` "sha256"), or HMAC-SHA256 under the
+/// subject's key in `audit_subject_keys` ("hmac-sha256-subject-v1"), so that
+/// once the key is destroyed nobody can check a guess against them.
 model AuditEvent {
   seq        BigInt   @id @default(autoincrement())
   ts         DateTime @default(now())
@@ -954,11 +958,26 @@ model AuditEvent {
   argsSha256   String @map("args_sha256") @db.Char(64)
   resultSha256 String @map("result_sha256") @db.Char(64)
   rowCount     Int    @map("row_count")
+  /// How the two digests were made (`packages/audit/hash.ts`). Rows from
+  /// before it existed hold "sha256"; in the row hash only when not "sha256".
+  digestScheme String @default("sha256") @map("digest_scheme")
 
   prevHash String @map("prev_hash") @db.Char(64)
   hash     String @db.Char(64)
 
   @@map("audit_events")
+}
+
+/// One random key per subject that audit rows name: the HMAC key of their
+/// content digests (`packages/audit/subject-keys.ts`). Deleting the row is the
+/// crypto-shred; a trigger deletes it with the subject's `vitronic_subjects`
+/// or `subjects` row. Synthetic warehouse subjects never get one.
+model AuditSubjectKey {
+  subjectRef String   @id @map("subject_ref")
+  key        Bytes
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("audit_subject_keys")
 }
 
 /// The disclosure ledger (#140, docs/privacy-design.md 2.5): one row per event

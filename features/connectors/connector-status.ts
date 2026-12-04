@@ -57,7 +57,7 @@ export const unlinkOutcome = (
   ok: boolean,
 ): Readonly<{ message: string | null; failure: string | null }> =>
   ok
-    ? { message: `${name} unlinked.`, failure: null }
+    ? { message: `${name} unlinked. Its synced data was deleted.`, failure: null }
     : {
         message: null,
         failure: `Couldn’t unlink ${name}. It is still linked; try Unlink again.`,

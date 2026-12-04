@@ -74,6 +74,18 @@ test("groups replay measures and Anchor lab markers under the same body systems"
   });
 });
 
+test("with the kit, last night's sleep is a chart to add and remove like the others", () => {
+  const kitCatalog = buildPickerCatalog(days, undefined, [], { sleepChart: true });
+  expect(kitCatalog.charts[0]?.id).toBe("sleep");
+  expect(kitCatalog.entries.find(({ id }) => id === "sleep")).toMatchObject({
+    chartId: "sleep",
+    unit: null,
+    description: "Last night's sleep stages and sleep score.",
+  });
+  expect(kitCatalog.entries.filter(({ id }) => id === "sleep")).toHaveLength(1);
+  expect(toggleYourDayChart(["sleep", "steps"], "sleep")).toEqual(["steps"]);
+});
+
 test("lists the full wearable registry even when no replay readings exist", () => {
   const { entries, charts } = buildPickerCatalog([], []);
   expect(charts).toEqual([]);

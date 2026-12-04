@@ -42,6 +42,7 @@ export const Consistency = ({
   defaultFocus,
   floor,
   usual,
+  highlight,
 }: ConsistencyProps) => {
   const slots = values.length || 14;
   const live = state === "default" && (readouts?.some(Boolean) ?? false);
@@ -70,7 +71,7 @@ export const Consistency = ({
           4,
           state === "default" ? { floor, band: usual } : {},
         );
-        const lastIndex = out.bars.findLastIndex((b) => b !== null);
+        const lastIndex = highlight ?? out.bars.findLastIndex((b) => b !== null);
         return (
           <>
             {out.band ? (

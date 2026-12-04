@@ -183,6 +183,8 @@ export const barsWithLine = (
 export type StreakDay = Readonly<{
   date: string;
   done: boolean;
+  /** A day outside the stretch being looked at: drawn without fill, still readable. */
+  muted?: boolean;
   /** What the readout says when this day is focused. */
   readout?: string;
 }>;
@@ -191,6 +193,7 @@ export type StreakCell = Readonly<{
   date: string;
   day: number;
   done: boolean;
+  muted: boolean;
   today: boolean;
   row: number;
   col: number;
@@ -239,6 +242,7 @@ export const streakGrid = (
       date: d.date,
       day,
       done: d.done,
+      muted: d.muted ?? false,
       today: d.date === today,
       row: Math.floor(offset / 7),
       col: offset % 7,
@@ -247,6 +251,9 @@ export const streakGrid = (
     };
   });
 };
+
+/** The keys that choose the focused mark in a picker: Enter and Space. */
+export const isPickKey = (key: string): boolean => key === "Enter" || key === " ";
 
 /** Weekday letters from the week start: M T W T F S S or S M T W T F S. */
 export const weekdayLetters = (weekStart: 0 | 1 = 1): readonly string[] => {
