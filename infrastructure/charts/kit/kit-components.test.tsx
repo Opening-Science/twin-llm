@@ -1394,3 +1394,83 @@ test("a hero handed EMPTY_VALUE reads no data, even when the chart has values", 
   expect(spoken(out)).not.toContain(EMPTY_VALUE);
   expect(spoken(out)).toContain("23:48");
 });
+
+describe("picking a night (#866)", () => {
+  const nights = [52, 55, 61, 54] as const;
+  const consistency = (highlight?: number) =>
+    html(
+      <Consistency
+        category="heart"
+        values={nights}
+        target={54}
+        reference={{ label: "Usual", value: "54", unit: "bpm" }}
+        last={{ label: "Selected", value: "61", unit: "bpm" }}
+        highlight={highlight}
+      />,
+    );
+  const coloured = (out: string): number[] =>
+    [...out.matchAll(/<rect[^>]*class="([^"]*)"/g)]
+      .map((match) => match[1] ?? "")
+      .flatMap((cls, index) => (cls.includes("fill-current") ? [index] : []));
+
+  test("C13 lights the highlighted bar, and the last one when none is given", () => {
+    expect(coloured(consistency(2))).toEqual([2]);
+    expect(consistency()).toBe(consistency(nights.length - 1));
+  });
+
+  const grid = (extra: Partial<Parameters<typeof StreakGrid>[0]> = {}) =>
+    html(
+      <StreakGrid
+        category="heart"
+        days={[
+          { date: "2026-10-26", done: true },
+          { date: "2026-10-27", done: true },
+          { date: "2026-10-28", done: false, muted: true },
+        ]}
+        today="2026-10-28"
+        {...extra}
+      />,
+    );
+
+  test("C07 outlines the selected day in place of today, and is unchanged without it", () => {
+    const outlined = (out: string) =>
+      [
+        ...out.matchAll(
+          /class="([^"]*outline-foreground[^"]*)"[^>]*>(?:<span[^>]*>[^<]*<\/span>)*<span[^>]*>(\d+)</g,
+        ),
+      ].map((match) => match[2]);
+    expect(outlined(grid({ selected: "2026-10-27" }))).toEqual(["27"]);
+    expect(outlined(grid())).toEqual(["28"]);
+    expect(grid({ selected: "2026-10-28" })).toBe(grid());
+  });
+
+  test("C07 draws a muted day without fill", () => {
+    expect(grid()).toContain("border-chart-track text-muted-foreground border-2");
+  });
+
+  test("C07 with onSelect is one tab stop even without readouts", () => {
+    expect(grid()).not.toContain('tabindex="0"');
+    expect(grid({ onSelect: () => undefined })).toContain('tabindex="0"');
+  });
+});
+
+describe("seven days that are not a calendar week (#866)", () => {
+  const bars = (letters?: readonly string[]) =>
+    html(
+      <WeeklyBars
+        category="steps"
+        values={[1, 2, 3, 4, 5, 6, 7]}
+        average={4}
+        caption="Average"
+        hero="4"
+        letters={letters}
+      />,
+    );
+
+  test("C06 writes the given letters, and the calendar week without them", () => {
+    const written = (out: string) =>
+      [...out.matchAll(/<text[^>]*>([A-Z])<\/text>/g)].map((match) => match[1]).join("");
+    expect(written(bars(["F", "S", "S", "M", "T", "W", "T"]))).toBe("FSSMTWT");
+    expect(written(bars())).toBe("MTWTFSS");
+  });
+});

@@ -4,8 +4,8 @@ import {
   parseRange,
   type RangeQuery,
 } from "@/features/digital-twin/ten-days/ten-days-range";
-import { dayStrip } from "@/features/digital-twin/ten-days/ten-days-strip";
-import { TenDaysView } from "@/features/digital-twin/ten-days/ten-days-view";
+import { TenDaysBoard } from "@/features/digital-twin/ten-days/ten-days-board";
+import { dayCards } from "@/features/digital-twin/ten-days/ten-days-cards";
 import { YOUR_TEN_DAYS_COPY } from "@/features/digital-twin/twin-page-copy";
 import { lockedScreen } from "@/features/vault/page-gate";
 import { dataMode } from "@/infrastructure/data-mode";
@@ -14,7 +14,6 @@ import {
   DEMO_REFERENCE_DAY,
   DEMO_TEN_DAYS,
   DEMO_TIME_ZONE,
-  demoPerson,
   demoReplayDays,
 } from "@/packages/query-tools/replay/demo-days";
 import { nightSummaries } from "@/packages/query-tools/replay/nights";
@@ -48,17 +47,23 @@ export default async function YourTenDaysPage({
     { subject_ref: DEMO_PERSON_A, time_zone: DEMO_TIME_ZONE, origin: "synthetic_demo" },
     range.days,
   );
-  const person = demoPerson(DEMO_PERSON_A);
-  const strips = nights.map((night) =>
-    dayStrip(history.find((day) => day.day === night.day) ?? null, night, person),
-  );
+  const cards = range.days.map((day) => dayCards(history, day));
+  const calendar = history.map((day) => ({
+    date: day.day,
+    measured: day.readings.some(
+      (reading) =>
+        (reading.stream === "resting_heart_rate" || reading.stream === "hrv_rmssd") &&
+        reading.value !== null,
+    ),
+  }));
   return (
     <DigitalTwinFrame>
       {/* A new range starts afresh, so a selection never points past its nights. */}
-      <TenDaysView
+      <TenDaysBoard
         key={range.days.join()}
         nights={nights}
-        strips={strips}
+        cards={cards}
+        calendar={calendar}
         initialDay={pickDay(
           query.day,
           range.days,
@@ -67,7 +72,6 @@ export default async function YourTenDaysPage({
             : (range.days.at(-1) ?? DEMO_REFERENCE_DAY),
         )}
         choice={range.choice}
-        span={span}
         openable={DEMO_TEN_DAYS}
       />
     </DigitalTwinFrame>
