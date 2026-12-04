@@ -4,11 +4,16 @@ import { LOCKED_MESSAGE } from "@/infrastructure/vault-gate";
 import { lockedSkipEvent } from "@/infrastructure/vault-audit";
 import type { AppendInput } from "@/packages/audit/append";
 import { readUploadAuth, secretsEqual } from "@/packages/vitronic/auth";
-import { MAX_GLB_BYTES } from "@/packages/vitronic/glb";
+import {
+  declaresOverProxyLimit,
+  reachedProxyLimit,
+} from "@/infrastructure/proxy-body-limit";
 import {
   CLOUD_CONNECT_SHAPE_PENDING,
   parseCloudConnectExport,
 } from "@/packages/vitronic/push";
+
+import { UPLOAD_TOO_LARGE } from "./upload-limit";
 
 /**
  * Vitronic cloud-connect upload POST, as a factory, so the Next route file can
@@ -59,20 +64,15 @@ export const createVitronicUploadHandler = (deps: VitronicUploadDeps) => {
       return NextResponse.json({ error: "BodyLoop is not configured." }, { status: 503 });
     }
 
-    const declared = Number(request.headers.get("content-length") ?? "0");
-    if (Number.isFinite(declared) && declared > MAX_GLB_BYTES) {
-      return NextResponse.json(
-        { error: "BodyLoop upload is too large." },
-        { status: 413 },
-      );
+    if (declaresOverProxyLimit(request.headers.get("content-length"))) {
+      return NextResponse.json({ error: UPLOAD_TOO_LARGE }, { status: 413 });
     }
 
+    // A body that reached the proxy's buffer may have been cut, so it is refused
+    // as too large rather than failing to parse as Unauthorized.
     const buf = Buffer.from(await request.arrayBuffer());
-    if (buf.byteLength > MAX_GLB_BYTES) {
-      return NextResponse.json(
-        { error: "BodyLoop upload is too large." },
-        { status: 413 },
-      );
+    if (reachedProxyLimit(buf.byteLength)) {
+      return NextResponse.json({ error: UPLOAD_TOO_LARGE }, { status: 413 });
     }
 
     let body: unknown = null;

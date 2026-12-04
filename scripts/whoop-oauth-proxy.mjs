@@ -9,12 +9,15 @@
  *
  * Usage (Next already on :3000):
  *   bun run whoop:proxy
+ *
+ * Listens on WHOOP_PROXY_HOST, 127.0.0.1 by default, so only this machine
+ * can reach it.
  */
 import { createServer } from "node:https";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-const LISTEN_HOST = process.env.WHOOP_PROXY_HOST ?? "localhost";
+const LISTEN_HOST = process.env.WHOOP_PROXY_HOST ?? "127.0.0.1";
 const LISTEN_PORT = Number(process.env.WHOOP_PROXY_PORT ?? 8788);
 const FORWARD_TO =
   process.env.WHOOP_PROXY_FORWARD ?? "http://localhost:3000/api/whoop/callback";
@@ -51,7 +54,7 @@ server.on("error", (error) => {
   process.exit(1);
 });
 
-server.listen(LISTEN_PORT, () => {
+server.listen(LISTEN_PORT, LISTEN_HOST, () => {
   console.log(
     `[whoop-proxy] https://localhost:${LISTEN_PORT}/api/whoop/callback → ${FORWARD_TO}`,
   );

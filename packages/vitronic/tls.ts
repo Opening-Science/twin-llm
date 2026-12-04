@@ -74,6 +74,11 @@ export type PinnedRequestInit = Readonly<{
   timeoutMs?: number;
   /** Response bodies larger than this are dropped with VitronicResponseTooLargeError. */
   maxBytes?: number;
+  /**
+   * Resolves the URL's host to the one address both steps dial, and throws to
+   * refuse it (scanner-address.ts). Left out, the host is dialled as written.
+   */
+  resolveAddress?: (hostname: string) => Promise<string>;
 }>;
 
 export type PinnedRequestResult = Readonly<{
@@ -105,12 +110,20 @@ export const pemFromDer = (der: Buffer): string => {
   return `-----BEGIN CERTIFICATE-----\n${lines.join("\n")}\n-----END CERTIFICATE-----\n`;
 };
 
-type Endpoint = Readonly<{ hostname: string; port: number }>;
+/** `hostname` names the scanner (SNI, Host); `address` is what is dialled. */
+type Endpoint = Readonly<{ hostname: string; address: string; port: number }>;
 
-const endpointOf = (url: URL): Endpoint => ({
-  hostname: url.hostname.replace(/^\[(.*)\]$/, "$1"),
-  port: url.port ? Number(url.port) : 443,
-});
+const endpointOf = async (
+  url: URL,
+  resolveAddress?: (hostname: string) => Promise<string>,
+): Promise<Endpoint> => {
+  const hostname = url.hostname.replace(/^\[(.*)\]$/, "$1");
+  return {
+    hostname,
+    address: resolveAddress ? await resolveAddress(hostname) : hostname,
+    port: url.port ? Number(url.port) : 443,
+  };
+};
 
 /** SNI must not carry an IP literal. */
 const serverName = (hostname: string): string | undefined =>
@@ -131,7 +144,7 @@ export const probePeerCertificate = (
       outcome();
     };
     const socket = tls.connect({
-      host: endpoint.hostname,
+      host: endpoint.address,
       port: endpoint.port,
       servername: serverName(endpoint.hostname),
       // Read-only probe: the certificate is judged by its fingerprint, not by a CA.
@@ -201,12 +214,12 @@ const requestTrusting = (
     const req = https.request(
       {
         protocol: "https:",
-        hostname: endpoint.hostname,
+        hostname: endpoint.address,
         port: endpoint.port,
         servername: serverName(endpoint.hostname),
         path: `${url.pathname}${url.search}`,
         method: init.method ?? "GET",
-        headers: init.headers,
+        headers: { ...init.headers, Host: url.host },
         agent: false,
         ca: pemFromDer(certificate),
         rejectUnauthorized: true,
@@ -265,7 +278,7 @@ export const pinnedRequest = async (
   if (parsed.username !== "" || parsed.password !== "") {
     throw new Error("vitronic-tls-credentials-in-url");
   }
-  const endpoint = endpointOf(parsed);
+  const endpoint = await endpointOf(parsed, init.resolveAddress);
   let certificate: Buffer;
   try {
     certificate = await probePeerCertificate(endpoint, init.timeoutMs);

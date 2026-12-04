@@ -51,12 +51,19 @@ const reservedIpv4 = (octets: readonly number[]): boolean => {
   return false;
 };
 
+/**
+ * The IPv4 address inside an IPv4-mapped (::ffff:0:0/96) or NAT64
+ * (64:ff9b::/96) address. WHATWG URL writes ::ffff:127.0.0.1 as ::ffff:7f00:1;
+ * DNS answers keep the dotted form, so both are read.
+ */
 const embeddedIpv4 = (host: string): readonly number[] | null => {
-  // WHATWG URL writes ::ffff:127.0.0.1 as ::ffff:7f00:1.
-  const mapped = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(host);
-  if (!mapped) return null;
-  const high = Number.parseInt(mapped[1] ?? "", 16);
-  const low = Number.parseInt(mapped[2] ?? "", 16);
+  const prefix = /^(?:::ffff:|64:ff9b::)(.*)$/.exec(host)?.[1];
+  if (prefix === undefined) return null;
+  if (isIP(prefix) === 4) return prefix.split(".").map(Number);
+  const hex = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(prefix);
+  if (!hex) return null;
+  const high = Number.parseInt(hex[1] ?? "", 16);
+  const low = Number.parseInt(hex[2] ?? "", 16);
   return [high >> 8, high & 0xff, low >> 8, low & 0xff];
 };
 
