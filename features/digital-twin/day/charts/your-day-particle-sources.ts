@@ -1,3 +1,4 @@
+import { CATEGORY_TOKEN } from "@/infrastructure/charts/category-token";
 import { LOINC_SYSTEM } from "@/packages/query-tools/imported-ports";
 import { ANALYTE_CODES, findConversion } from "@/packages/query-tools/unit-conversions";
 
@@ -36,7 +37,9 @@ const LAB_PRESETS = {
   ldl: {
     kind: "ldl",
     label: "LDL",
-    style: { color: "ring", shape: "diamond" },
+    // A lab vital in the chart kit's colours; glucose (chart-2) and CRP
+    // (chart-4) keep their own, so the three stay apart on the body.
+    style: { color: CATEGORY_TOKEN.vitals, shape: "diamond" },
     fullDensity: 300, // mg/dL
   },
   crp: {

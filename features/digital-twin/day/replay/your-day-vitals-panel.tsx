@@ -7,6 +7,7 @@ import { localClock } from "@/packages/query-tools/replay/local-time";
 
 import { type GlucoseStatus } from "../../anatomy/glucose-flow";
 import { useReplaySnapshot } from "../../replay/replay-provider";
+import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { type YourDayChartId } from "../charts/your-day-charts";
 import { PARTICLE_KINDS, type ParticleKind } from "../charts/your-day-particle-sources";
 import { type YourDayCameraRequest } from "../your-day-camera";
@@ -200,6 +201,9 @@ export function YourDayVitalsPanel({
             </div>
           ))}
         </section>
+      )}
+      {particles.length > 0 && (
+        <p className="text-muted-foreground text-xs">{YOUR_DAY_COPY.particlesNote}</p>
       )}
       {/* Particles not fetched is a setup step for us, not news for a visitor:
           the body simply shows no particles (docs/anatomy.md names the fetch). */}

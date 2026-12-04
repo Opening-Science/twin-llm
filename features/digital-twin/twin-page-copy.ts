@@ -110,6 +110,8 @@ export const YOUR_DAY_COPY = {
     },
   },
   viewerRegion: "Anatomy viewer",
+  particlesNote:
+    "Illustrative particles. LDL and CRP show the last lab result, not continuous measurements.",
   chartsTitle: "Biomarker charts",
   picker: {
     group: "Replay date picker",

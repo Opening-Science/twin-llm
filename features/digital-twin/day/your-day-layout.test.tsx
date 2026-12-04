@@ -161,7 +161,7 @@ test("supports zero or six distinct cards independently of the replay controls",
   );
 });
 
-test("keeps lab readings on their charts without duplicate particle readouts", () => {
+test("keeps lab readings on their charts without duplicate particle readouts, and says the particles are illustrative", () => {
   const charts = observationCharts(
     demoDays.flatMap(({ observations }) => observations ?? []),
   );
@@ -180,9 +180,7 @@ test("keeps lab readings on their charts without duplicate particle readouts", (
   expect(html).toContain(">LDL cholesterol</h4>");
   expect(html).toContain(">C-reactive protein</h4>");
   expect(html).not.toContain('aria-label="Replay particle sources"');
-  expect(html).not.toContain(
-    "Illustrative particles, not measured particles or blood velocity.",
-  );
+  expect(html).toContain(YOUR_DAY_COPY.particlesNote);
 });
 
 test("the atlas viewport has an accessible name and no on-screen controls", () => {
