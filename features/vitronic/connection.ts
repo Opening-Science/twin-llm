@@ -715,7 +715,9 @@ export const createVitronicSubject = async (params: {
     sessionId: params.userId,
     subjectRef: created.id,
     tool: VITRONIC_SUBJECTS_AUDIT_TOOL,
-    args: { label: params.input.label, source: created.source, isSelf },
+    // Never the label: it is sealed in its column, and a name is easy to
+    // recover from a digest by anyone who holds the subject's audit key.
+    args: { source: created.source, isSelf },
     result: { id: created.id },
     rowCount: 0,
   });

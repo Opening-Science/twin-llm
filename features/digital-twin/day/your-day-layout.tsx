@@ -22,6 +22,7 @@ import { YourDayChartPicker } from "./charts/your-day-chart-picker";
 import {
   dayPointCount,
   MAX_YOUR_DAY_CHARTS,
+  SLEEP_CHART_ID,
   type YourDayChartId,
 } from "./charts/your-day-charts";
 import { YourDayDatePicker } from "./your-day-date-picker";
@@ -37,6 +38,7 @@ import { DateChip, YourDayPhone } from "./kit/your-day-phone";
 import { PairCard, ScoreCard, StagesCard } from "../shared/kit-day-cards";
 import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
 import { yourDayChartFocus, type YourDayCameraRequest } from "./your-day-camera";
+import { fitRowToScreen } from "./your-day-fit";
 import { fillRows } from "./your-day-grid";
 
 const atlas = ATLASES[DEFAULT_ATLAS_ID];
@@ -114,8 +116,9 @@ export function YourDayLayout({
         demoDays.map(({ chartData }) => chartData.day),
         undefined,
         demoDays.flatMap(({ observations }) => observations ?? []),
+        { sleepChart: kit !== undefined },
       ),
-    [demoDays],
+    [demoDays, kit],
   );
   const chartById = new Map(catalog.charts.map((chart) => [chart.id, chart]));
   const [chartIds, setChartIds] = useState<readonly YourDayChartId[]>(() =>
@@ -144,15 +147,15 @@ export function YourDayLayout({
   const pairedNightly =
     chartIds.includes("resting_heart_rate") && chartIds.includes("hrv_rmssd");
   const cellCount = chartIds.length - (kit && pairedNightly ? 1 : 0);
-  // One grid (#984, Berk's single view): last night's stages two wide and its
-  // score first, then the picker's cards, resting HR over HRV in one cell.
-  const kitCells = [
-    "stages",
-    "score",
-    ...chartIds.filter(
-      (id) => chartById.has(id) && !(pairedNightly && id === "hrv_rmssd"),
-    ),
-  ];
+  // One grid (#984, Berk's single view): the picker's cards in order, sleep as
+  // its stages two wide and its score, resting HR over HRV in one cell.
+  const kitCells = chartIds.flatMap((id) =>
+    !chartById.has(id) || (pairedNightly && id === "hrv_rmssd")
+      ? []
+      : id === SLEEP_CHART_ID
+        ? ["stages", "score"]
+        : [id],
+  );
   // A row's spare column goes to a card with a curve to draw, not one with a
   // single reading and a large "No data".
   const kitDay =
@@ -207,17 +210,12 @@ export function YourDayLayout({
     );
   const reducedMotion = useReducedMotion();
   const chartsTitle = useRef<HTMLHeadingElement>(null);
-  const replayBar = useRef<HTMLDivElement>(null);
-  // The sticky replay bar's height, so a focused card behind it scrolls clear.
+  const page = useRef<HTMLElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  // Only the cards scroll: the row fills what the screen leaves (#984).
   useEffect(() => {
-    const bar = replayBar.current;
-    const page = bar?.parentElement;
-    if (!bar || !page) return;
-    const observer = new ResizeObserver(() =>
-      page.style.setProperty("--your-day-replay", `${bar.offsetHeight}px`),
-    );
-    observer.observe(bar);
-    return () => observer.disconnect();
+    if (!kit || !row.current || !page.current) return;
+    return fitRowToScreen(row.current, page.current);
   }, [kit]);
   const data = demoDays.find(({ selection }) => selection.day === date) ?? null;
   const selection = data?.selection ?? { ...demoIdentity, day: date };
@@ -233,6 +231,7 @@ export function YourDayLayout({
   return (
     <ReplayProvider selection={selection} story={data}>
       <section
+        ref={page}
         aria-labelledby="your-day-title"
         className="@container/replay mt-6 space-y-2"
       >
@@ -259,7 +258,8 @@ export function YourDayLayout({
                 )}
               />
             ) : null}
-            {kit ? null : (
+            {/* The chip is the phone's; wider screens keep Berk's date picker. */}
+            <div className={kit ? "max-sm:hidden" : undefined}>
               <YourDayDatePicker
                 selected={date}
                 onSelect={(next) => {
@@ -270,7 +270,7 @@ export function YourDayLayout({
                   window.location.assign(url);
                 }}
               />
-            )}
+            </div>
             {/* On a phone with the kit, the picker sits under the rows instead (#984). */}
             <div className={kit ? "max-sm:hidden" : undefined}>{picker}</div>
           </div>
@@ -281,7 +281,8 @@ export function YourDayLayout({
           )}
         </header>
         <div
-          className={`grid gap-4 ${kit ? "@2xl/replay:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]" : "@2xl/replay:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]"}`}
+          ref={row}
+          className={`grid gap-4 @2xl/replay:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] ${kit ? "your-day-main" : ""}`}
         >
           <section
             aria-label={YOUR_DAY_COPY.viewerRegion}
@@ -302,7 +303,7 @@ export function YourDayLayout({
           </section>
           <section
             aria-labelledby="your-day-charts"
-            className="@container/charts flex min-w-0 flex-col gap-3 max-sm:hidden"
+            className={`@container/charts flex min-w-0 flex-col gap-3 max-sm:hidden ${kit ? "your-day-cards" : ""}`}
           >
             <h3 id="your-day-charts" ref={chartsTitle} tabIndex={-1} className="sr-only">
               {YOUR_DAY_COPY.chartsTitle}
@@ -318,33 +319,6 @@ export function YourDayLayout({
                 initial={false}
                 mode={reducedMotion ? "sync" : "popLayout"}
               >
-                {kit ? (
-                  <AnimatedChartCard
-                    key="stages"
-                    reducedMotion={reducedMotion}
-                    fit
-                    spans={kitSpans.get("stages")}
-                  >
-                    <StagesCard
-                      stages={today?.stages ?? null}
-                      when={TEN.lastNightWords}
-                    />
-                  </AnimatedChartCard>
-                ) : null}
-                {kit ? (
-                  <AnimatedChartCard
-                    key="score"
-                    reducedMotion={reducedMotion}
-                    fit
-                    spans={kitSpans.get("score")}
-                  >
-                    <ScoreCard
-                      score={today?.score ?? null}
-                      gap={today?.scoreGap ?? null}
-                      when={TEN.lastNightWords}
-                    />
-                  </AnimatedChartCard>
-                ) : null}
                 {!kit && chartIds.length === 0 && (
                   <AnimatedChartCard key="empty" reducedMotion={reducedMotion}>
                     <p className="surface text-muted-foreground grid place-items-center p-4 text-center text-sm">
@@ -357,6 +331,38 @@ export function YourDayLayout({
                   if (!chart) return [];
                   const region = yourDayChartFocus(chart);
                   const remove = () => removeChart(id);
+                  if (id === SLEEP_CHART_ID) {
+                    // Last night's stages two wide, then its score (#984).
+                    return kit
+                      ? [
+                          <AnimatedChartCard
+                            key="stages"
+                            reducedMotion={reducedMotion}
+                            fit
+                            spans={kitSpans.get("stages")}
+                          >
+                            <Removable label={chart.label} onRemove={remove}>
+                              <StagesCard
+                                stages={today?.stages ?? null}
+                                when={TEN.lastNightWords}
+                              />
+                            </Removable>
+                          </AnimatedChartCard>,
+                          <AnimatedChartCard
+                            key="score"
+                            reducedMotion={reducedMotion}
+                            fit
+                            spans={kitSpans.get("score")}
+                          >
+                            <ScoreCard
+                              score={today?.score ?? null}
+                              gap={today?.scoreGap ?? null}
+                              when={TEN.lastNightWords}
+                            />
+                          </AnimatedChartCard>,
+                        ]
+                      : [];
+                  }
                   // An odd last card spans the row where two fit, so no hole is left.
                   const last = index === chartIds.length - 1 && cellCount % 2 === 1;
                   const span = last
@@ -434,7 +440,7 @@ export function YourDayLayout({
           </section>
         </div>
         {kit ? (
-          <div ref={replayBar} className="your-day-replay-bar">
+          <div className="your-day-replay-bar">
             <YourDayReplay data={data} />
           </div>
         ) : (

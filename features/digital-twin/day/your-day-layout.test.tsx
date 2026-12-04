@@ -7,6 +7,7 @@ import { observationCharts } from "./charts/your-day-observations";
 import { yourDayReplayFixtures } from "./data/your-day-replay-demo";
 import { YourDayViewer } from "./your-day-viewer";
 import { yourDayKit } from "./data/your-day-kit";
+import { YOUR_DAY_COPY } from "../twin-page-copy";
 import {
   DEMO_PERSON_A,
   DEMO_TEN_DAYS,
@@ -224,7 +225,7 @@ test("personal replay shows the atlas and does not display a future chart readin
   expect(html).not.toContain(">83");
 });
 
-test("with the kit, one grid: last night's stages and score first, no row above it, the replay bar after", () => {
+test("with the kit, one grid: sleep's stages and score first, removable, Berk's date picker kept, only the cards scroll", () => {
   const scope = { subject_ref: DEMO_PERSON_A, time_zone: DEMO_TIME_ZONE };
   const html = renderToStaticMarkup(
     <YourDayLayout
@@ -243,6 +244,10 @@ test("with the kit, one grid: last night's stages and score first, no row above 
   );
   expect(labels.slice(0, 2)).toEqual(["Sleep: Stages", "Sleep: Score"]);
   expect(grid).toContain('style="--two:2;--three:2;');
+  expect(html).toContain("Remove Sleep chart");
+  expect(html).toContain(`aria-label="${YOUR_DAY_COPY.picker.group}"`);
+  expect(html).toContain("your-day-main");
+  expect(html).toContain("your-day-cards");
   expect(html).toContain("your-day-body");
   expect(html.indexOf("your-day-replay-bar")).toBeGreaterThan(
     html.indexOf("your-day-grid"),

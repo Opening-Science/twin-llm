@@ -45,6 +45,11 @@ export const nextRunWords = (
 ): string =>
   !task.enabled ? "Paused" : task.nextRunAt === null ? "—" : formatMoment(task.nextRunAt);
 
-/** Whether the panel should keep refreshing: something runs or will run. */
-export const panelIsLive = (tasks: readonly Pick<TaskView, "enabled" | "running">[]) =>
-  tasks.some((task) => task.enabled || task.running);
+/**
+ * Whether the panel should keep refreshing: only while a run is in progress.
+ * Each refresh re-renders the gated page, which counts as use of the vault, so
+ * refreshing for a task that is merely on would keep the vault from ever
+ * idle-locking while the tab is open. A run ends, so this stops on its own.
+ */
+export const panelIsLive = (tasks: readonly Pick<TaskView, "running">[]) =>
+  tasks.some((task) => task.running);

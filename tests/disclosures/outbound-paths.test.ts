@@ -176,6 +176,10 @@ const OUTBOUND: Readonly<Record<string, Entry>> = {
     exempt:
       "the BodyLoop scanner on the local network: the request carries the pairing token and ids, the scan comes in. Not in the design's table (privacy-design 2.5)",
   },
+  "packages/vitronic/scanner-address.ts": {
+    exempt:
+      "a DNS lookup of the BodyLoop scanner's hostname, to refuse loopback and link-local answers before dialling (see base-url.ts)",
+  },
   "packages/vitronic/tls.ts": {
     exempt:
       "the BodyLoop scanner's pinned TLS connection on the local network (see base-url.ts)",

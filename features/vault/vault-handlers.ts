@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+import {
+  hostnameOfHostHeader,
+  isLoopbackHostname,
+} from "@/infrastructure/auth-off-request-guard";
 import { cookieValue, VAULT_COOKIE } from "@/infrastructure/vault-gate";
 import { MAX_PASSPHRASE_LENGTH } from "@/infrastructure/vault-passphrase-policy";
 import { type VaultSessions } from "@/infrastructure/vault-session";
@@ -17,7 +21,8 @@ import {
 /**
  * The vault's routes (#142): status, setup, unlock, recover and lock. They
  * answer in personal mode only. A successful setup, unlock or recovery sets
- * the unlock cookie (HttpOnly, SameSite=Strict, Path=/, Secure over https);
+ * the unlock cookie (HttpOnly, SameSite=Strict, Path=/, Secure over https,
+ * see `unlockCookieSecure`);
  * lock clears it. Bodies are parsed and dropped; a passphrase or code never
  * reaches a log or a response.
  */
@@ -33,6 +38,8 @@ export type VaultHandlerDeps = Readonly<{
   setupState: (actorId: string) => Promise<"set-up" | "not-set-up" | "unreadable">;
   onIdleLock: (actorId: string) => Promise<void>;
   logError: (message: string, name: string) => void;
+  /** True when auth is on (Clerk), false for a local install with auth off. */
+  signedIn: () => boolean;
 }>;
 
 const NO_STORE = { "cache-control": "no-store" } as const;
@@ -69,7 +76,24 @@ export const clearedUnlockCookie = (secure: boolean): string =>
     ...(secure ? ["Secure"] : []),
   ].join("; ");
 
-const isHttps = (request: Request): boolean => new URL(request.url).protocol === "https:";
+/**
+ * Whether the unlock cookie is sent with `Secure`: over https, when a reverse
+ * proxy that ends TLS says so in `X-Forwarded-Proto`, and always on a
+ * signed-in server reached by any name but this machine's, where the browser
+ * reaches it over https even when no proxy header says so. The header can only
+ * add `Secure`, never take it away, so a client that sends it cannot weaken
+ * the cookie. A local install on plain http://localhost keeps a cookie
+ * every browser stores.
+ */
+export const unlockCookieSecure = (request: Request, signedIn: boolean): boolean => {
+  if (new URL(request.url).protocol === "https:") return true;
+  const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  if (proto?.toLowerCase() === "https") return true;
+  if (!signedIn) return false;
+  const host = request.headers.get("host");
+  const hostname = host === null ? null : hostnameOfHostHeader(host);
+  return hostname === null || !isLoopbackHostname(hostname);
+};
 
 const passphrase = z
   .string()
@@ -102,6 +126,9 @@ const errorName = (error: unknown): string =>
   error instanceof Error ? error.name : typeof error;
 
 export const createVaultHandlers = (deps: VaultHandlerDeps) => {
+  const secure = (request: Request): boolean =>
+    unlockCookieSecure(request, deps.signedIn());
+
   const guarded =
     (label: string, run: (request: Request) => Promise<Response>) =>
     async (request: Request): Promise<Response> => {
@@ -129,7 +156,7 @@ export const createVaultHandlers = (deps: VaultHandlerDeps) => {
     request: Request,
     token: string,
     body: Readonly<Record<string, unknown>>,
-  ): Response => json(body, 200, { "set-cookie": unlockCookie(token, isHttps(request)) });
+  ): Response => json(body, 200, { "set-cookie": unlockCookie(token, secure(request)) });
 
   const setup = guarded("setup", async (request) => {
     const who = await personalActor(deps);
@@ -183,7 +210,7 @@ export const createVaultHandlers = (deps: VaultHandlerDeps) => {
     if (check.kind === "unlocked") await lockVault(deps.service(), who.actorId);
     if (check.kind === "idle-locked") await deps.onIdleLock(who.actorId);
     return json({ status: "locked" }, 200, {
-      "set-cookie": clearedUnlockCookie(isHttps(request)),
+      "set-cookie": clearedUnlockCookie(secure(request)),
     });
   });
 

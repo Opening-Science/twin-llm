@@ -13,6 +13,7 @@ import { useReplaySnapshot } from "../../replay/replay-provider";
 import { ScoreCard, StagesCard } from "../../shared/kit-day-cards";
 import { YOUR_DAY_COPY, YOUR_TEN_DAYS_COPY } from "../../twin-page-copy";
 import {
+  SLEEP_CHART_ID,
   type YourDayChartData,
   type YourDayChartDefinition,
 } from "../charts/your-day-charts";
@@ -118,9 +119,10 @@ export const YourDayPhone = ({
   const hours = hoursUpTo(today?.hours ?? null, share);
   const steps = stepsUpTo(today?.steps ?? null, share);
   const presentHours = (hours ?? []).filter((hour) => hour !== null);
+  const sleep = chartIds.includes(SLEEP_CHART_ID);
   const rows: readonly Row[] = chartIds.flatMap((id): Row[] => {
     const chart = chartById.get(id);
-    if (!chart) return [];
+    if (!chart || id === SLEEP_CHART_ID) return [];
     const label =
       id === "hrv_rmssd"
         ? TEN.label.hrv
@@ -171,20 +173,22 @@ export const YourDayPhone = ({
   const openRow = rows.find((row) => row.id === open);
   return (
     <div className="flex flex-col gap-4 sm:hidden">
-      <div className="flex flex-col gap-2">
-        <ScoreCard
-          score={today?.score ?? null}
-          gap={today?.scoreGap ?? null}
-          when={TEN.lastNightWords}
-        />
-        <button
-          type="button"
-          className="quiet-link self-start"
-          onClick={() => setOpen("stages")}
-        >
-          {COPY.seeStages} <span aria-hidden="true">→</span>
-        </button>
-      </div>
+      {sleep ? (
+        <div className="flex flex-col gap-2">
+          <ScoreCard
+            score={today?.score ?? null}
+            gap={today?.scoreGap ?? null}
+            when={TEN.lastNightWords}
+          />
+          <button
+            type="button"
+            className="quiet-link self-start"
+            onClick={() => setOpen("stages")}
+          >
+            {COPY.seeStages} <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      ) : null}
       <ul aria-label={COPY.rows} className="surface compact-rows">
         {rows.map((row) => (
           <RowButton key={row.id} row={row} onOpen={() => setOpen(row.id)} />

@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { MAX_GLB_BYTES } from "@/packages/vitronic/glb";
+import { PROXY_BODY_LIMIT_BYTES } from "@/infrastructure/proxy-body-limit";
 import { CLOUD_CONNECT_SHAPE_PENDING } from "@/packages/vitronic/push";
 
 import { createSkipThrottle } from "./skip-throttle";
 import { createVitronicUploadHandler, type VitronicUploadDeps } from "./upload-handler";
+import { UPLOAD_TOO_LARGE } from "./upload-limit";
 
 const CONNECTION_ID = "conn-synthetic-1";
 const OTHER_CONNECTION_ID = "conn-synthetic-other";
@@ -68,17 +69,33 @@ describe("POST /api/vitronic/upload/[connectionId]", () => {
     expect(JSON.stringify(body)).not.toContain(SECRET);
   });
 
-  test("rejects a body over 100 MiB from Content-Length", async () => {
+  test("refuses a Content-Length the proxy would cut, with the size in words", async () => {
     const POST = createVitronicUploadHandler(uploadDeps());
     const res = await callPost(POST, CONNECTION_ID, {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        "content-length": String(MAX_GLB_BYTES + 1),
+        "content-length": String(PROXY_BODY_LIMIT_BYTES),
       },
       body: "{}",
     });
     expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: UPLOAD_TOO_LARGE });
+  });
+
+  test("a body cut at the proxy's buffer is too large, not Unauthorized", async () => {
+    // What Next hands the route for a larger body: exactly the buffer, cut
+    // mid-JSON, with no Content-Length left to read.
+    const cut = Buffer.alloc(PROXY_BODY_LIMIT_BYTES, "a");
+    cut.write('{"auth":["twin-synthetic-1","upload-secret-synthetic"],"glb":"', 0);
+    const POST = createVitronicUploadHandler(uploadDeps());
+    const res = await callPost(POST, CONNECTION_ID, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: cut,
+    });
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: UPLOAD_TOO_LARGE });
   });
 
   test("good secret still returns 501 until the cloud_connect shape is known", async () => {

@@ -34,7 +34,7 @@ bunx next telemetry disable
 
 `qwen3:8b` is an open-weight model under Apache-2.0 with tool calling, about 5 GB on disk; it needs roughly 8 GB of free memory. `qwen3:4b` is a smaller option for 8 GB machines. Any chat model that `ollama list` shows can be used; embedding-only models are left out of the model picker.
 
-`bun run dev` and `bun run start` bind Next.js to `127.0.0.1`. With auth off (`LOCAL_MVP` / `AUTH_DISABLED`) the app also refuses requests whose Host is not loopback and cross-site form or fetch posts, and will not start under `NODE_ENV=production` unless `ALLOW_AUTH_DISABLED_IN_PRODUCTION=true`. To serve other machines, turn sign-in on. Postgres should be published the same way (`-p 127.0.0.1:5432:5432`, see [guidelines.md](guidelines.md)).
+`bun run dev` and `bun run start` bind Next.js to `127.0.0.1`. With auth off (`LOCAL_MVP` / `AUTH_DISABLED`) the app also refuses requests whose Host is not loopback and cross-site form or fetch posts, and will not start under `NODE_ENV=production` unless `ALLOW_AUTH_DISABLED_IN_PRODUCTION=true`, and with that override it answers only the Synthea generator's host ([synthea-generator.md](synthea-generator.md)). To serve other machines, turn sign-in on. Postgres should be published the same way (`-p 127.0.0.1:5432:5432`, see [guidelines.md](guidelines.md)).
 
 ## Exoscale
 
