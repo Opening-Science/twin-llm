@@ -40,15 +40,18 @@ type TwinState = "loading" | "ready" | "failed";
  * on `data-state` whether the body has loaded. The kiosk is always dark
  * (`kiosk-screen.tsx`), so the floor is drawn for a dark stage.
  *
- * With a `focus` the twin goes to that layer and lights that organ or
- * system; without one it is the body alone. The atlas loads with the body,
- * so the first beat does not wait for it.
+ * Two views only, as on Your Twin: without a `focus` it is the plain body;
+ * with one a line sweeps down to the organs (1.2 s, a cross-fade with
+ * reduced motion) and the focus's organ or system is lit. No see-through
+ * body, no muscle or skeleton. The atlas loads with the body, so the first
+ * press does not wait for it.
  */
 export const KioskTwin = ({
   sex = "male",
   focus = null,
 }: Readonly<{ sex?: KioskSex; focus?: BeatFocus | null }>) => {
-  const camera = useMemo(() => new PerspectiveCamera(40, 9 / 16, 0.01, 40), []);
+  // A narrower lens than the twin page's, so the fitted body fills the stage's height.
+  const camera = useMemo(() => new PerspectiveCamera(35, 9 / 16, 0.01, 40), []);
   const controlsRef = useRef<OrbitControls | null>(null);
   const onControls = useCallback((controls: OrbitControls | null) => {
     controlsRef.current = controls;
@@ -152,6 +155,7 @@ export const KioskTwin = ({
           highlight={anatomy.state.highlight}
           reducedMotion={reduced}
           onLoad={anatomy.onLoad}
+          sweep
         />
       </Canvas>
       {state === "failed" ? (
