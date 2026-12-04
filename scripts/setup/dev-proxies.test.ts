@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 import {
   type DevEnv,
@@ -7,6 +9,7 @@ import {
   probeHosts,
   redirectsTo,
   tagLine,
+  WHOOP_DEFAULT_HOST,
 } from "./dev-proxies";
 
 const ROOT = "/repo";
@@ -77,10 +80,30 @@ describe("planDevProxies", () => {
         id: "whoop",
         tag: "[whoop-proxy]",
         script: "scripts/whoop-oauth-proxy.mjs",
-        host: undefined,
+        host: "127.0.0.1",
         port: 8788,
       },
     ]);
+  });
+
+  test("the WHOOP proxy listens where WHOOP_PROXY_HOST says, 127.0.0.1 by default", () => {
+    const source = readFileSync(
+      resolve(import.meta.dir, "../whoop-oauth-proxy.mjs"),
+      "utf8",
+    );
+    expect(source).toContain(
+      `const LISTEN_HOST = process.env.WHOOP_PROXY_HOST ?? "${WHOOP_DEFAULT_HOST}";`,
+    );
+    expect(source).toContain("server.listen(LISTEN_PORT, LISTEN_HOST,");
+    const [own] = planDevProxies(
+      {
+        WHOOP_REDIRECT_URI: "https://127.0.0.2:8788/api/whoop/callback",
+        WHOOP_PROXY_HOST: "127.0.0.2",
+      },
+      withFiles(CERT, KEY),
+      ROOT,
+    );
+    expect(own?.kind === "start" ? own.host : null).toBe("127.0.0.2");
   });
 
   test("WHOOP without a certificate or key is skipped with the mkcert line", () => {
