@@ -9,6 +9,7 @@ import {
   DAY_REFUSED,
   MY_DAY_DAYS_FAILED,
   MY_DAY_LOADING,
+  MY_DAY_NO_PERSON,
   MY_DAY_MOCK_NOTE,
   MY_DAY_MOCK_OPTION,
   MY_DAY_NOT_RECORDED,
@@ -220,5 +221,17 @@ describe("MyDayPanel", () => {
 
   test("says it is loading before the days are in", () => {
     expect(html({ ...STATE, days: undefined, day: undefined })).toContain(MY_DAY_LOADING);
+  });
+
+  test("with no demo person it says so, never loads forever or shows a made-up day", () => {
+    const out = renderToStaticMarkup(
+      createElement(MyDayPanel, {
+        state: { ...STATE, days: undefined, day: undefined },
+        noPerson: true,
+      }),
+    );
+    expect(out).toContain(MY_DAY_NO_PERSON);
+    expect(out).not.toContain(MY_DAY_LOADING);
+    expect(out).not.toContain(MY_DAY_MOCK_OPTION);
   });
 });
