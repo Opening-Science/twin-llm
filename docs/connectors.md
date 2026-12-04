@@ -57,7 +57,7 @@ Tokens, authorization codes, the state value, cookie values, response bodies and
 
 ### Local proxy
 
-Whoop only accepts `https://` redirects. `scripts/whoop-oauth-proxy.mjs` serves TLS on `https://localhost:8788/api/whoop/callback` and 302s, with the query string intact, to `http://localhost:3000/api/whoop/callback`. It reads the key and cert from the gitignored `certificates/` directory. Overrides: `WHOOP_PROXY_HOST`, `WHOOP_PROXY_PORT`, `WHOOP_PROXY_FORWARD`, `WHOOP_PROXY_KEY`, `WHOOP_PROXY_CERT`.
+Whoop only accepts `https://` redirects. `scripts/whoop-oauth-proxy.mjs` serves TLS on `https://localhost:8788/api/whoop/callback` and 302s, with the query string intact, to `http://localhost:3000/api/whoop/callback`. It listens on `127.0.0.1` only and reads the key and cert from the gitignored `certificates/` directory. Overrides: `WHOOP_PROXY_HOST`, `WHOOP_PROXY_PORT`, `WHOOP_PROXY_FORWARD`, `WHOOP_PROXY_KEY`, `WHOOP_PROXY_CERT`.
 
 `bun run dev` starts it, tagged `[whoop-proxy]`, when `WHOOP_REDIRECT_URI` is an `https://` URL at the proxy's host and port and both certificate files exist. Without them it prints one line with the `mkcert` command below and starts Next without the proxy. A taken port and stopping work as for Oura. `bun run whoop:proxy` still runs it on its own.
 

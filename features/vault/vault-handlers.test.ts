@@ -5,12 +5,17 @@ import { createVaultSessions } from "@/infrastructure/vault-session";
 import { TEST_KDF_COST } from "@/tests/support/vault-kdf-cost";
 
 import { VAULT_COPY } from "./vault-copy";
-import { clearedUnlockCookie, createVaultHandlers, unlockCookie } from "./vault-handlers";
+import {
+  clearedUnlockCookie,
+  createVaultHandlers,
+  unlockCookie,
+  unlockCookieSecure,
+} from "./vault-handlers";
 
 const ACTOR = "actor-synthetic";
 const PASSPHRASE = "synthetic passphrase one";
 
-const harness = (mode: "synthetic" | "personal" = "personal") => {
+const harness = (mode: "synthetic" | "personal" = "personal", signedIn = false) => {
   let stored: VaultRecord | null = null;
   let tokens = 0;
   const rows: string[] = [];
@@ -41,6 +46,7 @@ const harness = (mode: "synthetic" | "personal" = "personal") => {
     logError: (message, name) => {
       logged.push(`${message} ${name}`);
     },
+    signedIn: () => signedIn,
   });
   return { handlers, rows, logged, sessions };
 };
@@ -78,6 +84,33 @@ describe("vault routes (#142)", () => {
     expect(clearedUnlockCookie(false)).toBe(
       "twinllm_unlock=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0",
     );
+  });
+
+  test("Secure follows https, a forwarded https and a signed-in server's own name", () => {
+    const at = (url: string, headers: Readonly<Record<string, string>> = {}) =>
+      new Request(url, { method: "POST", headers });
+    const local = { host: "localhost:3000" };
+    expect(unlockCookieSecure(at("http://localhost:3000/", local), false)).toBe(false);
+    expect(unlockCookieSecure(at("http://localhost:3000/", local), true)).toBe(false);
+    expect(unlockCookieSecure(at("https://localhost:3000/", local), false)).toBe(true);
+    const forwarded = { host: "localhost:3000", "x-forwarded-proto": "https" };
+    expect(unlockCookieSecure(at("http://localhost:3000/", forwarded), false)).toBe(true);
+    const behindProxy = { host: "twin.example.test" };
+    expect(unlockCookieSecure(at("http://localhost:3000/", behindProxy), true)).toBe(
+      true,
+    );
+    expect(unlockCookieSecure(at("http://localhost:3000/"), true)).toBe(true);
+  });
+
+  test("a signed-in server behind a proxy that ends TLS sets a Secure cookie", async () => {
+    const { handlers } = harness("personal", true);
+    const request = new Request("http://localhost:3000/api/vault/setup", {
+      method: "POST",
+      headers: { "content-type": "application/json", host: "twin.example.test" },
+      body: JSON.stringify({ passphrase: PASSPHRASE }),
+    });
+    const setup = await handlers.setup(request);
+    expect(setup.headers.get("set-cookie")).toBe(unlockCookie("token-1", true));
   });
 
   test("setup, status, lock and unlock, through the routes", async () => {
