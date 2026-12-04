@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 
 import { dirtyFlag, parseCommit } from "./infrastructure/build-stamp";
+import { PROXY_BODY_LIMIT } from "./infrastructure/proxy-body-limit";
 
 /**
  * The open-twin provider packages ship TypeScript sources, so Next compiles
@@ -70,8 +71,9 @@ const config: NextConfig = {
     // silently cut body. Imports on Customize · Data take files up to 50 MB
     // plus the multipart envelope (docs/personal-data.md); the route refuses
     // anything larger itself. The GBD upload is left out of the proxy so its
-    // body streams unbuffered, up to 1 GB (docs/gbd.md, #434).
-    proxyClientMaxBodySize: "52mb",
+    // body streams unbuffered, up to 1 GB (docs/gbd.md, #434). BodyLoop uploads
+    // refuse a body that reaches this limit with a 413 (infrastructure/proxy-body-limit.ts).
+    proxyClientMaxBodySize: PROXY_BODY_LIMIT,
   },
 };
 

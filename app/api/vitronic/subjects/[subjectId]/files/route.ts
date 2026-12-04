@@ -10,10 +10,23 @@ import { ingestSchema } from "@/features/vitronic/ingest-schema";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { vitronicEnv } from "@/infrastructure/env";
-import { GlbTooLargeError, MAX_GLB_BYTES } from "@/packages/vitronic/glb";
+import { UPLOAD_TOO_LARGE } from "@/features/vitronic/upload-limit";
+import {
+  declaresOverProxyLimit,
+  reachedProxyLimit,
+} from "@/infrastructure/proxy-body-limit";
+import { GlbTooLargeError } from "@/packages/vitronic/glb";
 import { withUnlocked } from "@/infrastructure/vault-runtime";
 
 type RouteContext = { params: Promise<{ subjectId: string }> };
+
+const parseJson = (text: string): unknown => {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+};
 
 export const POST = withUnlocked(async (request: Request, context: RouteContext) => {
   if (!vitronicEnv()) {
@@ -31,9 +44,8 @@ export const POST = withUnlocked(async (request: Request, context: RouteContext)
     return NextResponse.json({ error: "User record missing." }, { status: 400 });
   }
 
-  const declared = Number(request.headers.get("content-length") ?? "NaN");
-  if (Number.isFinite(declared) && declared > MAX_GLB_BYTES) {
-    return NextResponse.json({ error: "BodyLoop file is too large." }, { status: 413 });
+  if (declaresOverProxyLimit(request.headers.get("content-length"))) {
+    return NextResponse.json({ error: UPLOAD_TOO_LARGE }, { status: 413 });
   }
 
   const { subjectId } = await context.params;
@@ -43,7 +55,13 @@ export const POST = withUnlocked(async (request: Request, context: RouteContext)
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
 
-  const raw = await request.json().catch(() => null);
+  // A body that reached the proxy's buffer may have been cut: refuse it as too
+  // large rather than as incomplete measurements.
+  const text = Buffer.from(await request.arrayBuffer());
+  if (reachedProxyLimit(text.byteLength)) {
+    return NextResponse.json({ error: UPLOAD_TOO_LARGE }, { status: 413 });
+  }
+  const raw = parseJson(text.toString("utf8"));
   const parsed = ingestSchema.safeParse(raw);
   if (!parsed.success) {
     return NextResponse.json(
