@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 
 import { dirtyFlag, parseCommit } from "./infrastructure/build-stamp";
+import { PROXY_BODY_LIMIT } from "./infrastructure/proxy-body-limit";
 
 /**
  * The open-twin provider packages ship TypeScript sources, so Next compiles
@@ -49,17 +50,30 @@ const BUILD_ENV = {
   TWINLLM_BUILD_DIRTY: dirtyFlag(git("status", "--porcelain")),
 };
 
+/**
+ * Sent with every response: no page of the app may be shown inside a frame,
+ * on another site or on its own, so a page elsewhere cannot lay its own
+ * buttons over ours. Nothing in the app frames itself.
+ */
+export const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+] as const;
+
 const config: NextConfig = {
   transpilePackages: OPEN_TWIN_SOURCE_PACKAGES,
   env: BUILD_ENV,
+  headers: async () => [{ source: "/:path*", headers: [...SECURITY_HEADERS] }],
   experimental: {
     // proxy.ts runs on every API route but the GBD upload, and Next buffers a
     // request body for it only up to this size, then passes the route a
     // silently cut body. Imports on Customize · Data take files up to 50 MB
     // plus the multipart envelope (docs/personal-data.md); the route refuses
     // anything larger itself. The GBD upload is left out of the proxy so its
-    // body streams unbuffered, up to 1 GB (docs/gbd.md, #434).
-    proxyClientMaxBodySize: "52mb",
+    // body streams unbuffered, up to 1 GB (docs/gbd.md, #434). BodyLoop uploads
+    // refuse a body that reaches this limit with a 413 (infrastructure/proxy-body-limit.ts).
+    proxyClientMaxBodySize: PROXY_BODY_LIMIT,
   },
 };
 

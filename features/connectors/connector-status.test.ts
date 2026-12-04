@@ -54,7 +54,7 @@ describe("loopbackHostHint", () => {
 describe("unlinkOutcome", () => {
   test("says unlinked only when the server unlinked it", () => {
     expect(unlinkOutcome("Oura", true)).toEqual({
-      message: "Oura unlinked.",
+      message: "Oura unlinked. Its synced data was deleted.",
       failure: null,
     });
   });

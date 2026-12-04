@@ -13,6 +13,7 @@ import {
   type MeasurementCollection,
 } from "./paths";
 import { scannerOrigin, scannerRequestUrl, type ScannerUrlPolicy } from "./base-url";
+import { resolveScannerAddress, type ScannerLookup } from "./scanner-address";
 import {
   certificateBodyFingerprint,
   pinnedRequest,
@@ -33,7 +34,15 @@ export type VitronicBearerConfig = Readonly<{
   onRequestPath?: (path: string) => void;
   /** Operator host allowlist; see base-url.ts. */
   urlPolicy?: ScannerUrlPolicy;
+  /** DNS lookup for the scanner host; the system resolver when left out (tests pass one). */
+  lookup?: ScannerLookup;
 }>;
+
+/** Resolves and checks the scanner's address before either TLS step dials it. */
+const addressResolver =
+  (config: Pick<VitronicBearerConfig, "urlPolicy" | "lookup">) =>
+  (hostname: string): Promise<string> =>
+    resolveScannerAddress(hostname, config.urlPolicy, config.lookup);
 
 export type VitronicMeasurementSets = Readonly<{
   height?: unknown;
@@ -83,7 +92,11 @@ const get = async (
     Authorization: `Bearer ${config.apiToken}`,
     Accept: accept,
   };
-  const result = await pinnedRequest(url, { method: "GET", headers }, mode);
+  const result = await pinnedRequest(
+    url,
+    { method: "GET", headers, resolveAddress: addressResolver(config) },
+    mode,
+  );
   return new Response(new Uint8Array(result.body), {
     status: result.status,
     headers: result.headers,
@@ -186,7 +199,10 @@ export const fetchAvatarGlb = async (
  * the API token, and a different certificate there refuses the connection.
  */
 export const captureTlsFingerprint = async (
-  config: Pick<VitronicBearerConfig, "baseUrl" | "onRequestPath" | "urlPolicy">,
+  config: Pick<
+    VitronicBearerConfig,
+    "baseUrl" | "onRequestPath" | "urlPolicy" | "lookup"
+  >,
 ): Promise<string> => {
   const path = tlsCertificatePath();
   const url = requestUrl(config, path);
@@ -194,7 +210,11 @@ export const captureTlsFingerprint = async (
   let handshakeFp: string | undefined;
   const result = await pinnedRequest(
     url,
-    { method: "GET", headers: { Accept: "application/json" } },
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      resolveAddress: addressResolver(config),
+    },
     {
       kind: "tofu",
       onCapture: (fp) => {

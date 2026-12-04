@@ -170,17 +170,47 @@ Nothing is deployed yet. The steps:
    the generator, the lightest set is auth off with the production override:
    `LOCAL_MVP=true`, `ALLOW_AUTH_DISABLED_IN_PRODUCTION=true`,
    `LOCAL_ONLY=true`, `LLM_PROVIDER=ollama`, and a `DATABASE_URL` (the
-   generator does not use the database). With auth off, `proxy.ts` refuses
-   every request that is not for `SYNTHEA_HOST` unless it comes from the
-   machine itself, so the rest of TwinLLM is not reachable from outside.
-   Set the `SYNTHEA_*` values above as needed.
+   generator does not use the database). With that override, `proxy.ts`
+   answers `SYNTHEA_HOST` only and every other request is "Not found",
+   whatever its `Host` header names, so the rest of TwinLLM is not reachable
+   on this server at all. Set the `SYNTHEA_*` values above as needed.
 3. **Build and start**: `bun run build`, then `bun run start` (listens on
    127.0.0.1:3000).
 4. **Reverse proxy** (Caddy or nginx) on the same machine, terminating TLS for
-   synthea.opening.science and forwarding to 127.0.0.1:3000. It must pass the
-   original `Host` header and set `X-Real-IP` to the client address (nginx:
-   `proxy_set_header Host $host; proxy_set_header X-Real-IP $remote_addr;`;
-   Caddy's `reverse_proxy` passes `Host` and sets `X-Forwarded-For`).
+   synthea.opening.science and forwarding to 127.0.0.1:3000. It must answer
+   only that name, pass the original `Host` header and set the client address
+   and scheme. Caddy's `reverse_proxy` in a `synthea.opening.science` site
+   block does all of this. For nginx, close every other name with a default
+   server and forward only the generator's:
+
+   ```nginx
+   server {
+       listen 443 ssl default_server;
+       listen [::]:443 ssl default_server;
+       server_name _;
+       ssl_reject_handshake on;
+       return 444;
+   }
+
+   server {
+       listen 443 ssl;
+       listen [::]:443 ssl;
+       server_name synthea.opening.science;
+       # ssl_certificate and ssl_certificate_key for this name
+
+       location / {
+           proxy_pass http://127.0.0.1:3000;
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+       }
+   }
+   ```
+
+   Do the same on port 80 if it is open (a `default_server` that returns
+   444, and a redirect to https for the generator's name).
+
 5. **DNS**: an `A` (and `AAAA`) record for synthea.opening.science pointing at
    the server.
 6. **Check**: `https://synthea.opening.science/` shows the generator,

@@ -3,7 +3,7 @@ import "server-only";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { database } from "@/infrastructure/database";
 import { authOffRefusalResponse } from "@/infrastructure/auth-off-request-guard";
-import { isAuthDisabled } from "@/infrastructure/env";
+import { isAuthDisabled, isSyntheaOnlyServer } from "@/infrastructure/env";
 import { append } from "@/packages/audit/append";
 import {
   deleteGbdImport,
@@ -55,6 +55,7 @@ export const gbdUploadGate = (
   const refusal = checkGbdUploadRequest(request, {
     authDisabled: isAuthDisabled(),
     onSyntheaHost,
+    syntheaOnly: isSyntheaOnlyServer(),
   });
   if (refusal === null) return null;
   if (refusal.kind === "auth-off") {
