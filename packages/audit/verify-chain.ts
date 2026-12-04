@@ -25,15 +25,22 @@ export type ChainRow = Readonly<{
   argsSha256: string;
   resultSha256: string;
   rowCount: number;
+  /** "sha256" on rows written before keyed digests, and on plain rows since. */
+  digestScheme: string;
   prevHash: string;
   hash: string;
 }>;
 
-/** A row's hash recomputed from its fields; the chain is in `chain.ts`. */
+/**
+ * A row's hash recomputed from its fields; the chain is in `chain.ts`. It
+ * needs the stored digests only, never the args or a subject's key, so a row
+ * whose key was destroyed verifies like any other.
+ */
 export const auditRowHash = (row: ChainRow): string =>
   hashEvent({
     actor: row.actor,
     args_sha256: row.argsSha256,
+    digest_scheme: row.digestScheme,
     prev_hash: row.prevHash,
     result_sha256: row.resultSha256,
     row_count: row.rowCount,

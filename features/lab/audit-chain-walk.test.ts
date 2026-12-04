@@ -23,6 +23,7 @@ const chain = (count: number): ChainRow[] =>
       argsSha256: "a".repeat(64),
       resultSha256: "b".repeat(64),
       rowCount: 0,
+      digestScheme: "sha256",
       prevHash,
     };
     const hash = hashEvent({

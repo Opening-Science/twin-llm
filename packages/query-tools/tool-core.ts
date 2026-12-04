@@ -1,5 +1,7 @@
 import "server-only";
 
+import { ownerKeyRef } from "@/packages/audit/subject-keys";
+
 import {
   defaultQueryToolPorts,
   type ObservationRecord,
@@ -53,6 +55,12 @@ export const audited = async <T>(
   rowCountOf: (result: T) => number,
   ports: Pick<QueryToolPorts, "appendAudit"> = defaultQueryToolPorts(),
 ): Promise<T> => {
+  // In personal mode a call with no subject reads the person's own data (their
+  // wearables), so its digests go under their audit key, not plain SHA-256.
+  const keyRef =
+    subjectRef === null && scope.mode === "personal"
+      ? { keyRef: ownerKeyRef(scope.actor) }
+      : {};
   // A call that throws (database down, a bad decimal) still happened, so it
   // gets an audit row with 0 rows before the error goes back to the caller.
   const result = await work().catch(async (error: unknown) => {
@@ -60,6 +68,7 @@ export const audited = async <T>(
       actor: scope.actor,
       sessionId: scope.sessionId,
       subjectRef,
+      ...keyRef,
       tool,
       args,
       result: QUERY_TOOL_FAILED,
@@ -71,6 +80,7 @@ export const audited = async <T>(
     actor: scope.actor,
     sessionId: scope.sessionId,
     subjectRef,
+    ...keyRef,
     tool,
     args,
     result,
