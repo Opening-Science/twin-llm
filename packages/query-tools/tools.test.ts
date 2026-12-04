@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 
 import { moduleMocker } from "@/tests/support/mock-module";
 
-import { sha256Hex, toCanonicalJson } from "@/packages/audit/hash";
+import { hmacSha256Hex, sha256Hex, toCanonicalJson } from "@/packages/audit/hash";
 
 import { SUBJECT_SCOPE_VIOLATION } from "./scope";
 
@@ -69,12 +69,14 @@ const store = {
   subjects: new Map<string, Row>(),
   observations: [] as Row[],
   events: [] as AuditRow[],
+  keys: new Map<string, Uint8Array>(),
 };
 
 const resetStore = () => {
   store.subjects.clear();
   store.observations.length = 0;
   store.events.length = 0;
+  store.keys.clear();
 };
 
 const seedPatient2 = () => {
@@ -205,6 +207,20 @@ const mockTables = () => ({
     create: async ({ data }: { data: AuditRow }) => {
       store.events.push({ ...data });
       return data;
+    },
+  },
+  // A ref that is not a synthetic subject gets an audit key (packages/audit/subject-keys.ts).
+  auditSubjectKey: {
+    upsert: async ({
+      where,
+      create,
+    }: {
+      where: { subjectRef: string };
+      create: { key: Uint8Array };
+    }) => {
+      const key = store.keys.get(where.subjectRef) ?? create.key;
+      store.keys.set(where.subjectRef, key);
+      return { key };
     },
   },
   $executeRaw: async () => 0,
@@ -498,8 +514,12 @@ describe("subject scope", () => {
     expect(result).toEqual(SUBJECT_SCOPE_VIOLATION);
     expect(store.events).toHaveLength(1);
     expect(store.events[0].rowCount).toBe(0);
+    // A ref that is no synthetic subject may be a person: keyed, never plain.
     expect(store.events[0].resultSha256).toBe(
-      sha256Hex(toCanonicalJson(SUBJECT_SCOPE_VIOLATION)),
+      hmacSha256Hex(
+        store.keys.get("not-in-this-cohort")!,
+        toCanonicalJson(SUBJECT_SCOPE_VIOLATION),
+      ),
     );
   });
 

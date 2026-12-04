@@ -156,6 +156,7 @@ describe("hrv_trend, personal snapshots", () => {
         actor: "local",
         sessionId: "turn",
         subjectRef: null,
+        keyRef: "owner:local",
         tool: "hrv_trend",
         args: input,
         result,
