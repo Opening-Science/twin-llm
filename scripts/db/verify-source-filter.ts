@@ -13,7 +13,9 @@
  * only reaches rows the graph links to, so one of the 3 knowledge chunks can
  * be missed on some builds. Every knowledge row must be a knowledge probe row
  * (1 to 3 of them), every guideline row a guideline probe row (exactly 3).
- * Every probe row is removed again. Vectors only, no text from any corpus.
+ * The plain scan is asserted too (#1010): it must miss at least one knowledge
+ * row, and `queryNearestChunks` must find more than it did, so the probe fails
+ * when it stops testing the crowd-out case. Every probe row is removed again. Vectors only, no text from any corpus.
  *
  * Run (from verify-migrations.sh):
  *   bun --preload ./features/chat/response/preload-server-only.mjs scripts/db/verify-source-filter.ts
@@ -23,7 +25,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { queryNearestChunks } from "@/packages/guidelines/search";
 
-import { checkSourceRows } from "./source-filter-check";
+import { checkCrowdOut, checkSourceRows } from "./source-filter-check";
 
 const GUIDELINE_CHUNKS = 5000;
 const KNOWLEDGE_IDS = ["verify-sf-kn-1", "verify-sf-kn-2", "verify-sf-kn-3"];
@@ -121,6 +123,12 @@ const main = async (): Promise<void> => {
       max: KNOWLEDGE_IDS.length,
     });
     if (knowledgeError) fail(knowledgeError);
+    const crowdOutError = checkCrowdOut(
+      plain.length,
+      knowledge.length,
+      KNOWLEDGE_IDS.length,
+    );
+    if (crowdOutError) fail(crowdOutError);
     const guideline = await queryNearestChunks(client, QUERY, 3, "guideline");
     const guidelineError = checkSourceRows(guideline, {
       source: "guideline",
