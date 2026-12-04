@@ -2,21 +2,20 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { KIOSK_DAY_NOTICE } from "@/packages/query-tools/kiosk-day";
+import { mockDayReadings } from "@/packages/query-tools/mock-day";
 import { mockKioskDay } from "@/packages/query-tools/mock-kiosk-day";
+import { mockNight } from "@/packages/query-tools/mock-night";
 
 import { KioskBeatCard } from "./kiosk-beat";
 import {
   KIOSK_ATTRACT,
   KIOSK_ATTRACT_NOTE,
   KIOSK_FOOTER,
-  KIOSK_MOCK_NOTE,
   KIOSK_NEEDS_WEBGL,
   KIOSK_STRIP_HOURS,
   KIOSK_START,
   KIOSK_SUBTITLE,
   KIOSK_TITLE,
-  KIOSK_UTC,
   KIOSK_WORTH_A_LOOK_NOTE,
 } from "./kiosk-copy";
 import { KioskScreen } from "./kiosk-screen";
@@ -35,21 +34,18 @@ const text = (html: string) =>
     )
     .filter(Boolean);
 
-const NOTES = [
-  KIOSK_DAY_NOTICE,
-  `${KIOSK_MOCK_NOTE} Thresholds are placeholders until Robin confirms them. ${KIOSK_UTC}`,
-];
+const NIGHT = mockNight();
+const READINGS = mockDayReadings("blood");
 
 describe("KioskScreen", () => {
   const html = renderToStaticMarkup(createElement(KioskScreen, { day: DAY }));
 
-  test("opens on the attract loop: the call to press, and the tour's first place", () => {
+  test("opens on the attract loop: the call to press, and nothing about the twin's organs", () => {
     expect(text(html)).toEqual([
       KIOSK_TITLE,
       KIOSK_SUBTITLE,
       KIOSK_ATTRACT,
       KIOSK_ATTRACT_NOTE,
-      "The twin shows: Heart.",
       KIOSK_FOOTER,
     ]);
   });
@@ -80,52 +76,110 @@ describe("KioskScreen", () => {
 });
 
 describe("KioskBeatCard", () => {
-  test("the first beat as written, with the notes that always go with the day", () => {
-    expect(
-      text(
-        renderToStaticMarkup(
-          createElement(KioskBeatCard, { day: DAY, index: 0, focusLabel: "Heart" }),
-        ),
+  const card = (index: number, focusLabel = "Blood vessels") =>
+    text(
+      renderToStaticMarkup(
+        createElement(KioskBeatCard, {
+          day: DAY,
+          index,
+          focusLabel,
+          night: NIGHT,
+          readings: READINGS,
+        }),
       ),
-    ).toEqual([
+    );
+
+  test("a beat in the night is one sleep card: the night's score and stages", () => {
+    expect(card(0, "Heart")).toEqual([
       "1 of 18",
+      "· The twin shows: Heart.",
       ...KIOSK_STRIP_HOURS,
-      "03:00",
-      "Deep sleep",
-      "Heart rate steady · about 52 /min · illustrative, not measured",
+      "03:00 · Deep sleep",
       "The heart keeps a steady pace.",
-      "The twin shows: Heart.",
-      ...NOTES,
+      "Deep sleep · score 86",
+      "Heart rate steady · about 52 /min",
+      "illustrative, not measured",
+      "Sleep score",
+      "High",
+      "Duration: 44/50",
+      "Bedtime: 27/30",
+      "Interruptions: 15/20",
+      "86",
+      "Awake",
+      "16 min",
+      "REM",
+      "1 hr 35 min",
+      "Core",
+      "3 hr 39 min",
+      "Deep",
+      "1 hr 50 min",
+      "23:10",
+      "06:30",
+      "Deep sleep · score 86. Heart rate steady · about 52 /min, illustrative, not measured.",
     ]);
   });
 
-  const card = (index: number) =>
-    text(
-      renderToStaticMarkup(
-        createElement(KioskBeatCard, { day: DAY, index, focusLabel: "Blood vessels" }),
-      ),
+  test("a heart-rate beat draws every reading from the night to now, its source as the tag", () => {
+    const index = DAY.beats.findIndex((beat) => beat.time === "18:45");
+    const html = renderToStaticMarkup(
+      createElement(KioskBeatCard, {
+        day: DAY,
+        index,
+        focusLabel: "Heart",
+        night: NIGHT,
+      }),
     );
+    expect(html).toContain('data-provenance="synthetic"');
+    expect(text(html)).toEqual([
+      "13 of 18",
+      "· The twin shows: Heart.",
+      ...KIOSK_STRIP_HOURS,
+      "18:45 · Recovery",
+      "The heart slows as the body settles.",
+      "Heart rate down · about 85 /min",
+      "illustrative, not measured",
+      "03:00",
+      "52",
+      "/min",
+      "18:45",
+      "85",
+      "/min",
+      "03:00",
+      "18:45",
+      "Heart rate down · about 85 /min, illustrative, not measured.",
+    ]);
+  });
 
   test("a window's beat says worth a look in words, not only by a mark", () => {
     const index = DAY.beats.findIndex((beat) => beat.worth_a_look);
     expect(card(index)).toEqual([
       `${index + 1} of 18`,
+      "· The twin shows: Blood vessels.",
       ...KIOSK_STRIP_HOURS,
-      "20:30",
-      "Worth a look",
+      "20:30 · Worth a look",
+      "Blood sugar stays past the threshold for a while. Blood glucose above 140 mg/dL.",
+      "Blood glucose up · about 175 mg/dL",
+      "derived",
       KIOSK_WORTH_A_LOOK_NOTE,
-      "Blood glucose up · about 175 mg/dL · derived",
-      "Blood sugar stays past the threshold for a while. Blood glucose above 140 mg/dL (placeholder, without diabetes).",
-      "The twin shows: Blood vessels.",
-      ...NOTES,
+      "03:00",
+      "85",
+      "mg/dL",
+      "20:30",
+      "175",
+      "mg/dL",
+      "03:00",
+      "20:30",
+      "Blood glucose up · about 175 mg/dL, derived.",
     ]);
   });
 
   test("a narrated beat shows no number", () => {
     const index = DAY.beats.findIndex((beat) => beat.source === "narrated");
-    expect(card(index)[3 + KIOSK_STRIP_HOURS.length]).toBe(
-      "Insulin up · narrated, not measured",
-    );
+    const words = card(index);
+    expect(
+      words.slice(4 + KIOSK_STRIP_HOURS.length, 6 + KIOSK_STRIP_HOURS.length),
+    ).toEqual(["Insulin up", "narrated, not measured"]);
+    expect(words).not.toContain("mg/dL");
   });
 
   test("past the last beat there is nothing to draw", () => {
