@@ -452,6 +452,20 @@ Left out, because they need more than a database:
 - Good: `test:live-db OK: 20 pass, 0 skip, 0 fail`.
 - Last run: 2026-11-02 04:25 CET on a throwaway database (local Postgres 18, pgvector 0.8.6), after `migrate deploy` and again after `db:verify`: 17 pass, 0 skip, 0 fail. With one file forced to skip: `test:live-db FAIL: 4 skipped; 15 passed, expected 17`, exit 1.
 
+### `bun run test:pinned`
+
+The tests that check pinned anatomy files (#1009). Plain `bun test` skips them when the files are missing; CI's `test-pinned` job fetches the files, each checked against its SHA-256, and runs them. `scripts/anatomy/run-pinned-tests.ts` fails unless exactly the expected number pass with none skipped. The list, the count and the fetch arguments are in `scripts/anatomy/pinned-tests.ts`.
+
+```sh
+bun run anatomy:fetch --atlas bodyparts3d --atlas hra-f --atlas hra-m --effect glucose-particles
+bun run test:pinned
+```
+
+Two tests that skip in CI can't be fetched for: `features/compare/thread-pdf.test.ts` needs the licensed brand fonts, and `scripts/evaluation/code-sandbox.escape.test.ts` needs bubblewrap and a systemd user session. The run names both as warnings.
+
+- Good: `test:pinned OK: 23 pass, 0 skip, 0 fail`.
+- Last run: 2026-12-04, local, with the files: 23 pass, 0 skip, 0 fail. Without them: `test:pinned FAIL: 6 skipped; 17 passed, expected 23`, exit 1.
+
 ## Parallel worktrees
 
 Added 2026-10-14. Each worktree owns one issue, one branch and one worktree beside the main checkout. Next allows one dev server per checkout, so each worktree runs its own on a fixed lane port.
