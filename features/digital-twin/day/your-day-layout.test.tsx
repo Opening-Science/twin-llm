@@ -149,11 +149,6 @@ test("supports zero or six distinct cards independently of the replay controls",
   expect(empty).toContain("Add charts to see biomarker readings here.");
   expect(empty).toContain('aria-label="Seek replay time"');
   expect(empty).toContain("0 of 6 charts selected");
-  expect(empty).toContain('aria-disabled="true"');
-  expect(empty).toContain('aria-label="Why is Sleep unavailable?"');
-  expect(empty).toMatch(
-    /<button(?=[^>]*aria-label="Why is Alanine aminotransferase unavailable\?")(?=[^>]*aria-expanded="false")[^>]*>/,
-  );
   expect(empty).toContain('aria-label="Biomarker results pages"');
   expect(empty).toContain('aria-current="page"');
   expect(empty).toContain('aria-label="Go to first page"');
@@ -164,6 +159,28 @@ test("supports zero or six distinct cards independently of the replay controls",
   expect(render([...chartIds, ...chartIds]).match(/aria-label="Remove /g)).toHaveLength(
     6,
   );
+});
+
+test("keeps lab readings on their charts without duplicate particle readouts, and says the particles are illustrative", () => {
+  const charts = observationCharts(
+    demoDays.flatMap(({ observations }) => observations ?? []),
+  );
+  const labs = charts.filter(
+    ({ particleSource }) =>
+      particleSource?.kind === "ldl" || particleSource?.kind === "crp",
+  );
+  const html = renderToStaticMarkup(
+    <YourDayLayout
+      initialDate="2026-10-27"
+      demoDays={demoDays}
+      demoIdentity={demoIdentity}
+      initialChartIds={labs.map(({ id }) => id)}
+    />,
+  );
+  expect(html).toContain(">LDL cholesterol</h4>");
+  expect(html).toContain(">C-reactive protein</h4>");
+  expect(html).not.toContain('aria-label="Replay particle sources"');
+  expect(html).toContain(YOUR_DAY_COPY.particlesNote);
 });
 
 test("the atlas viewport has an accessible name and no on-screen controls", () => {

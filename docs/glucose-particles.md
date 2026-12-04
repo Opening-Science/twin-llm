@@ -8,6 +8,8 @@
 
 Like the atlases, the GLB is never committed. `bun run anatomy:fetch` downloads it from the `anatomy-effects-v1` release into gitignored `data/anatomy/glucose-particles/` (or `$ANATOMY_DATA_DIR`) and installs it only when its bytes match the pin; provenance is in `PROVENANCE.md`. The editable Blender source, route data, authoring scripts and detailed validation reports are not in the repository; reauthoring needs them, playing the GLB does not.
 
+Both viewers use [`loadVesselParticleAsset`](../features/digital-twin/anatomy/load-vessel-particle-asset.ts) to load this file. Your Twin renders the authored glucose particles; Your Day uses the same vessel paths for glucose, LDL, and CRP.
+
 ## Reference and scope
 
 Authored from a BodyParts3D Blender scene, SHA-256
@@ -45,11 +47,21 @@ Ranks are unique from 0 to 179. Node names `GlucoseParticle_000` to `GlucosePart
 
 For density `d` in `[0, 1]`, show only nodes with `rank < floor(d * 180 + 0.5)`: 0%, 25%, 50% and 100% give 0, 45, 90 and 180 particles. This is a fraction of the authored pool, not particles per volume. Toggle node visibility only, never the animated transforms, opacity, clip time or playback rate. Visibility is not keyed, so hidden particles keep moving and reappear in phase. At 25% all 21 routes are already covered.
 
-In **Your Day** replay, the current reading from the selected blood or sensor glucose series controls density: `clamp(glucose in mg/dL / 300, 0, 1)`. This is a fixed visual scale, not a clinical threshold. If the replay cursor has no current reading, the effect is hidden; it does not switch specimens to fill gaps. The clip runs at 1x during playback and stops while paused or with reduced motion. Heart rate and timeline speed do not change the clip's rate. This mapping does not change the manual density control in Your Twin.
+### Your Day replay
 
-The full-body replay draws larger gold markers over the anatomy so they remain visible at overview scale. The overlay changes display size and occlusion only, not the authored vessel paths, timing, or particle count. Your Twin retains the authored appearance.
+Only visible charts can drive particles. One selected source per biomarker controls density; use the source picker if more than one eligible chart is visible. Removing the active source stops its effect without switching to another chart. Re-add that chart or explicitly choose another visible source to resume.
 
-Explanation shown to users: **"Illustrative particles, not measured glucose particles or blood velocity."**
+| Biomarker               | Replay marker                           | Fixed display scale (full density) | Reading at the cursor                                                    |
+| ----------------------- | --------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------ |
+| Blood or sensor glucose | Gold, authored shape                    | 300 mg/dL                          | Current reading from the selected series; hide on a gap or stale reading |
+| LDL cholesterol         | Blue diamond                            | 300 mg/dL                          | Last recorded result on that local day, starting at its recorded time    |
+| CRP                     | Purple pentagonal cluster of five nodes | 30 mg/L                            | Last recorded result on that local day, starting at its recorded time    |
+
+Density is `clamp(normalized reading / full-density value, 0, 1)`. LDL readings in `mmol/L` are converted to `mg/dL` before calculating density. The fixed scales are visual, not clinical thresholds. Eligible lab charts use recognized LOINC codes or exact recognized names for uncoded rows with compatible units; the feature does not assign LOINC codes to imported data. LDL and CRP results and their recorded times are shown on their charts. Try them in the synthetic demo on October 27 by adding the LDL cholesterol and C-reactive protein charts and seeking past 08:40.
+
+To set a source's color and shape, edit its `style` in [`your-day-particle-sources.ts`](../features/digital-twin/day/charts/your-day-particle-sources.ts). `color` names a twin palette token; `shape` is `authored`, `diamond`, or `pentagonal-cluster`. Lab full-density values live alongside these styles. All effects reuse the pinned vessel paths and use larger markers for the full-body view. The clip runs at 1x during playback and stops when paused or with reduced motion. Heart rate and timeline speed do not change the clip's rate. **Your Twin** retains the authored appearance and manual density control.
+
+The particles are illustrative; they do not represent measured particles or blood velocity.
 
 ### Attachment
 

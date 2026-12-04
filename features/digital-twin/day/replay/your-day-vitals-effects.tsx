@@ -3,13 +3,12 @@
 import { useCallback } from "react";
 
 import { type StandaloneAtlasEffects } from "../../anatomy/anatomy-layers";
-import {
-  GlucoseParticles,
-  type GlucoseParticlesModel,
-} from "../../anatomy/glucose-particles";
+import { type GlucoseStatus } from "../../anatomy/glucose-flow";
+import { ReplayParticleEffects } from "../../anatomy/replay-particle-effects";
 import { REGULAR_PATTERN } from "../../live/heart-cycle";
 import { LiveConditioning } from "../../live/live-conditioning";
 import { NO_LIVE_VITALS } from "../../live/live-rates";
+import { type ReplayParticleModel } from "./your-day-particle-model";
 
 const CHAMBERS = { on: true, pattern: REGULAR_PATTERN };
 const ignoreStatus = () => undefined;
@@ -19,13 +18,17 @@ export function YourDayVitalsEffects({
   playing,
   reducedMotion,
   bpm,
-  glucose,
+  particles,
+  particleRetry,
+  onParticleStatus,
 }: StandaloneAtlasEffects &
   Readonly<{
     playing: boolean;
     reducedMotion: boolean;
     bpm: number | null;
-    glucose: GlucoseParticlesModel | null;
+    particles: readonly ReplayParticleModel[];
+    particleRetry: number;
+    onParticleStatus: (status: GlucoseStatus) => void;
   }>) {
   const activeBpm = playing && !reducedMotion ? bpm : null;
   const vesselsVisible = useCallback(
@@ -45,11 +48,12 @@ export function YourDayVitalsEffects({
         chambers={CHAMBERS}
         onStatus={ignoreStatus}
       />
-      {glucose && (
-        <GlucoseParticles
-          model={glucose}
+      {particles.length > 0 && (
+        <ReplayParticleEffects
+          key={particleRetry}
+          models={particles}
+          onStatus={onParticleStatus}
           playing={playing}
-          presentation="replay-markers"
           reducedMotion={reducedMotion}
           vesselsVisible={vesselsVisible}
         />
