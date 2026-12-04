@@ -141,6 +141,8 @@ const NOT_LEARNING: Readonly<Record<string, string>> = {
   "test:isolation": TOOLING,
   "test:live-db":
     "runs the live database tests on a throwaway database with their own synthetic rows; no learning",
+  "test:pinned":
+    "runs the tests that check the pinned anatomy files; reads no person's data, no learning",
   postinstall: TOOLING,
   prepare: TOOLING,
   "db:generate": DB,
