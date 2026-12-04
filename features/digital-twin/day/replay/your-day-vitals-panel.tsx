@@ -5,7 +5,6 @@ import { useId, useMemo, useState } from "react";
 import { formatNumber } from "@/infrastructure/format-measure";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 
-import { GLUCOSE_NOT_INSTALLED } from "../../anatomy/glucose-control";
 import { type GlucoseStatus } from "../../anatomy/glucose-flow";
 import { useReplaySnapshot } from "../../replay/replay-provider";
 import { type YourDayCameraRequest } from "../your-day-camera";
@@ -131,7 +130,7 @@ export function YourDayVitalsPanel({
   );
 
   return (
-    <div className="flex flex-col gap-2 p-2">
+    <div className="flex flex-1 flex-col gap-2 p-2">
       <YourDayViewer
         playing={status === "playing"}
         reducedMotion={reducedMotion}
@@ -168,9 +167,8 @@ export function YourDayVitalsPanel({
           )}
         </section>
       )}
-      {glucose && glucoseStatus === "missing" && (
-        <p className="text-muted-foreground text-xs">{GLUCOSE_NOT_INSTALLED}</p>
-      )}
+      {/* Particles not fetched is a setup step for us, not news for a visitor:
+          the body simply shows no particles (docs/anatomy.md names the fetch). */}
       {glucose && glucoseStatus === "error" && (
         <p role="status" className="text-muted-foreground text-xs">
           Could not load the particles.{" "}

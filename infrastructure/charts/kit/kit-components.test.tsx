@@ -17,6 +17,8 @@ import {
   RangeBars,
   ResearchFigure,
   ScoreRing,
+  Sparkline,
+  sparkRuns,
   StreakGrid,
   WeeklyBars,
   dimmed,
@@ -1472,5 +1474,46 @@ describe("seven days that are not a calendar week (#866)", () => {
       [...out.matchAll(/<text[^>]*>([A-Z])<\/text>/g)].map((match) => match[1]).join("");
     expect(written(bars(["F", "S", "S", "M", "T", "W", "T"]))).toBe("FSSMTWT");
     expect(written(bars())).toBe("MTWTFSS");
+  });
+});
+
+describe("a taller range chart (#984)", () => {
+  const bars = (height?: number) =>
+    html(
+      <RangeBars
+        category="heart"
+        buckets={[
+          { min: 58, max: 70 },
+          { min: 60, max: 96 },
+        ]}
+        height={height}
+      />,
+    );
+
+  test("C08 takes the height given, and is unchanged without it", () => {
+    expect(bars(300)).toContain('height="300"');
+    expect(bars()).toBe(bars(168));
+  });
+});
+
+describe("C19 sparkline (#984)", () => {
+  test("a gap breaks the line; nothing is joined across it", () => {
+    expect(sparkRuns([1, 2, null, 3]).map((run) => run.length)).toEqual([2, 1]);
+    expect(sparkRuns([null, null])).toEqual([]);
+  });
+
+  test("the highest value sits at the top, the lowest at the bottom", () => {
+    const [run] = sparkRuns([10, 20]);
+    expect(run?.[0]?.[1]).toBe(18);
+    expect(run?.[1]?.[1]).toBe(2);
+  });
+
+  test("is a picture: hidden from screen readers, no text", () => {
+    const out = html(<Sparkline category="heart" values={[1, 3, 2]} />);
+    expect(out).toContain('aria-hidden="true"');
+    expect(out).not.toMatch(/<text/);
+    expect(html(<Sparkline category="heart" values={[]} state="loading" />)).toContain(
+      "animate-pulse",
+    );
   });
 });

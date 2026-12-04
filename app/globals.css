@@ -299,6 +299,16 @@
    One spacing scale for the page frame: the gutter at the sides (1rem on a
    phone, 1.5rem from 640px), the block above and below the page (2.5rem) and
    the section gap between a page's parts (2rem). */
+/* The stage the 3D body stands on (#984): one dark stage in both themes, as
+   in the design deck. The tissue colours are fixed (ivory bone, red vessels),
+   so a light stage would swallow the bone; these tokens are deliberately not
+   redefined under .dark. */
+:root {
+  --stage-top: oklch(0.34 0.012 255);
+  --stage-bottom: oklch(0.22 0 0);
+  --stage-foreground: oklch(0.86 0 0);
+}
+
 :root {
   --page-form: 34rem;
   --page-reading: 53rem;
@@ -648,6 +658,74 @@
 
   .ten-days-wide {
     @apply xl:col-span-2;
+  }
+
+  /* A sheet from the bottom of a phone screen (bottom-sheet.tsx). */
+  .bottom-sheet {
+    @apply bg-background text-foreground m-0 mt-auto max-h-[88dvh] w-full max-w-none rounded-t-2xl border-0 p-0 backdrop:bg-black/50;
+  }
+
+  .bottom-sheet-body {
+    @apply flex max-h-[88dvh] flex-col gap-3 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))];
+  }
+
+  /* Your Day on a phone (#984): one line per measure, a tap opens its card. */
+  .compact-rows {
+    @apply divide-border flex flex-col divide-y overflow-hidden;
+  }
+
+  .compact-row {
+    @apply hover:bg-muted focus-visible:outline-ring flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2;
+  }
+
+  /* Your Day's one grid of kit cards (#984): last night's stages and score
+     first, then the picker's cards. Spans come from `your-day-grid.ts`
+     (--two, --three), so no row is left with a hole. */
+  .your-day-grid {
+    @apply grid gap-3 @lg/charts:grid-cols-2 @min-[48rem]/charts:grid-cols-3;
+  }
+
+  .your-day-grid > * {
+    @apply @lg/charts:col-span-(--two) @min-[48rem]/charts:col-span-(--three);
+  }
+
+  .your-day-grid > * > article,
+  .your-day-grid > * > div > article {
+    @apply h-full;
+  }
+
+  /* Berk's one view on desktop: the page stays still and only the cards
+     scroll, between the body on the left and the replay bar below.
+     `your-day-fit.ts` sets the row's exact height; this is the first paint. */
+  @container replay (min-width: 42rem) {
+    .your-day-main {
+      height: max(12rem, calc(100dvh - 33rem));
+    }
+
+    .your-day-cards {
+      @apply min-h-0 overflow-y-auto overscroll-contain;
+      scrollbar-gutter: stable;
+    }
+
+    /* The stage gives up its own tall minimum (a utility, hence the !) to
+       the column's height. */
+    .your-day-body > *,
+    .your-day-body .body-stage {
+      @apply min-h-0!;
+    }
+  }
+
+  .your-day-replay-bar {
+    @apply bg-background @2xl/replay:pt-2 @2xl/replay:pb-2;
+  }
+
+  /* Your Twin's four kit cards beside the body (#985). */
+  .twin-kit-cards {
+    @apply grid gap-3 sm:grid-cols-2;
+  }
+
+  .twin-kit-cards > div {
+    @apply flex flex-col gap-1 [&>article]:flex-1;
   }
 
   /* A toggle chip (anatomy depth stops, organ-system filters). Pressed state is
@@ -1375,6 +1453,14 @@
     @apply bg-card border-border max-w-full rounded-xl border;
   }
 
+  /* The body's stage: the same dark gradient in light and dark, with its own
+     text colour, so a message on the stage reads in either theme. */
+  .body-stage {
+    background: linear-gradient(180deg, var(--stage-top), var(--stage-bottom) 70%);
+    color: var(--stage-foreground);
+    border: 1px solid var(--border);
+  }
+
   /* Wearables hero: soft warm atmosphere without leaving the app’s hue family.
      Inspired by Oura’s “today” hierarchy (rings → status → detail), not a clone. */
   .wearables-hero,
@@ -1657,8 +1743,9 @@
     --twin-view-height: min(70vh, 640px);
     --twin-view-min-height: 360px;
   }
+  /* Sized to its content (#985), never taller than the stage beside it. */
   .twin-side-panel {
-    @apply max-lg:max-h-(--twin-view-height) lg:col-start-2 lg:row-start-2 lg:h-(--twin-view-height) lg:min-h-(--twin-view-min-height);
+    @apply max-lg:max-h-(--twin-view-height) lg:col-start-2 lg:row-start-2 lg:max-h-(--twin-view-height) lg:self-start;
   }
   /* --- end of the side panel --- */
 

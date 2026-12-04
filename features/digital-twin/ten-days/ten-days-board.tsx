@@ -5,14 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import {
-  categoryTextClass,
   Consistency,
-  CumulativeDay,
-  Hypnogram,
-  hoursMinutes,
   InsightCard,
-  RangeBars,
-  ScoreRing,
   StreakGrid,
   WeeklyBars,
 } from "@/infrastructure/charts/kit";
@@ -20,8 +14,17 @@ import { EMPTY_VALUE, formatDate, formatNumber } from "@/infrastructure/format-m
 import { StatusBadge } from "@/infrastructure/ui-kit/status-badge";
 import { type NightSummary } from "@/packages/query-tools/replay/nights";
 
+import {
+  CalendarLegend,
+  HeartCard,
+  nightlySentence,
+  ScoreCard,
+  StagesCard,
+  StepsCard,
+  Tag,
+} from "../shared/kit-day-cards";
 import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
-import { type DayCards } from "./ten-days-cards";
+import { type DayCards } from "@/packages/query-tools/replay/sleep-cards";
 import { openDayHref } from "./ten-days-links";
 import {
   nightsTitle,
@@ -67,25 +70,7 @@ export const nightWords = (day: string, lastOnRecord: string): string => {
 };
 
 const dayWords = (day: string, lastOnRecord: string): string =>
-  addDays(lastOnRecord, -7) < day ? longWeekday(day) : shortDay(day);
-
-const TAG_WORD = {
-  measured: COPY.measured,
-  derived: COPY.derived,
-  synthetic: COPY.syntheticTag,
-} as const;
-
-const Tag = ({
-  kind,
-  note,
-}: Readonly<{ kind: keyof typeof TAG_WORD; note?: string }>) => (
-  <p className="text-muted-foreground flex items-center gap-2 text-xs">
-    <span className="provenance-tag" data-provenance={kind}>
-      {TAG_WORD[kind]}
-    </span>
-    {note}
-  </p>
-);
+  COPY.onDay(addDays(lastOnRecord, -7) < day ? longWeekday(day) : shortDay(day));
 
 const usualOf = (night: NightSummary, key: "resting_heart_rate" | "hrv") => {
   const baseline = night.baselines[key];
@@ -95,27 +80,6 @@ const usualOf = (night: NightSummary, key: "resting_heart_rate" | "hrv") => {
 const valueOf = (night: NightSummary, key: "resting_heart_rate" | "hrv") => {
   const value = night[key];
   return value.state === "available" ? value.value : null;
-};
-
-const nightlySentence = (
-  name: string,
-  unit: string,
-  value: number | null,
-  usual: number | null,
-  when: string,
-): string => {
-  if (value === null) return COPY.noNightly(name, when);
-  const lead = COPY.nightly(
-    `${name[0]!.toUpperCase()}${name.slice(1)}`,
-    formatNumber(value, 0),
-    unit,
-    when,
-  );
-  if (usual === null) return `${lead}${COPY.nightlyNoUsual}`;
-  const gap = Math.round(value - usual);
-  return gap === 0
-    ? `${lead}${COPY.nightlySame}`
-    : `${lead}${COPY.nightlyGap(Math.abs(gap), gap > 0)}`;
 };
 
 /** Bars start a little under the lowest value, so a few beats' difference reads. */
@@ -185,183 +149,6 @@ const NightlyCard = ({
         axis={[shortDay(nights[0]!.day), shortDay(nights.at(-1)!.day)]}
       />
       <Tag kind="measured" note={COPY.note.nightly} />
-    </InsightCard>
-  );
-};
-
-const StagesCard = ({ cards, when }: Readonly<{ cards: DayCards; when: string }>) => {
-  const stages = cards.stages;
-  if (stages === null) {
-    return (
-      <InsightCard
-        category="sleep"
-        label={COPY.label.stages}
-        state="empty"
-        sentence={COPY.noSleep(when)}
-        emptyNote={COPY.noData}
-      >
-        <Hypnogram category="sleep" state="empty" />
-      </InsightCard>
-    );
-  }
-  return (
-    <InsightCard
-      category="sleep"
-      label={COPY.label.stages}
-      sentence={COPY.deepSleep(hoursMinutes(stages.minutes.deep), when)}
-      interactive
-    >
-      <Hypnogram
-        category="sleep"
-        label={COPY.label.stages}
-        spans={stages.spans.map((span) => ({
-          ...span,
-          readout: `${span.stage === "rem" ? "REM" : `${span.stage[0]!.toUpperCase()}${span.stage.slice(1)}`} · ${hoursMinutes(Math.round(span.end - span.start))}`,
-        }))}
-        axis={[stages.bed, stages.wake]}
-        duration={(minutes) => hoursMinutes(Math.round(minutes))}
-      />
-      <Tag kind="synthetic" note={COPY.note.stages} />
-    </InsightCard>
-  );
-};
-
-const ScoreCard = ({ cards, when }: Readonly<{ cards: DayCards; when: string }>) => {
-  const score = cards.score;
-  if (score === null) {
-    return (
-      <InsightCard
-        category="sleep"
-        label={COPY.label.score}
-        state="empty"
-        sentence={COPY.noScore(when)}
-        emptyNote={cards.scoreGap ?? COPY.noData}
-      >
-        <ScoreRing
-          category="sleep"
-          state="empty"
-          title={COPY.scoreTitle}
-          band=""
-          parts={[]}
-        />
-      </InsightCard>
-    );
-  }
-  return (
-    <InsightCard
-      category="sleep"
-      label={COPY.label.score}
-      sentence={COPY.score(score.score, when)}
-      interactive
-    >
-      <ScoreRing
-        category="sleep"
-        label={COPY.label.score}
-        title={COPY.scoreTitle}
-        band={score.band}
-        parts={score.parts.map((part) => ({
-          ...part,
-          readout: `${part.label} · ${part.value} of ${part.max}`,
-        }))}
-      />
-      <Tag kind="derived" />
-      <details className="text-muted-foreground text-xs">
-        <summary className="cursor-pointer">{COPY.howWorkedOut}</summary>
-        <ul className="mt-2 flex list-disc flex-col gap-1 pl-4">
-          {score.parts.map((part) => (
-            <li
-              key={part.label}
-            >{`${part.label} (${part.value} of ${part.max}): ${part.rule}`}</li>
-          ))}
-        </ul>
-      </details>
-    </InsightCard>
-  );
-};
-
-const HeartCard = ({ cards, when }: Readonly<{ cards: DayCards; when: string }>) => {
-  const hours = cards.hours;
-  const present = (hours ?? []).filter((hour) => hour !== null);
-  if (hours === null || present.length === 0) {
-    return (
-      <InsightCard
-        category="heart"
-        label={COPY.label.heart}
-        state="empty"
-        sentence={COPY.noHeart(when)}
-        emptyNote={COPY.noData}
-      >
-        <RangeBars category="heart" state="empty" buckets={[]} />
-      </InsightCard>
-    );
-  }
-  const low = Math.min(...present.map((hour) => hour.min));
-  const high = Math.max(...present.map((hour) => hour.max));
-  return (
-    <InsightCard
-      category="heart"
-      label={COPY.label.heart}
-      sentence={COPY.heartRange(low, high, when)}
-      interactive
-    >
-      <RangeBars
-        category="heart"
-        label={COPY.label.heart}
-        unit="bpm"
-        buckets={hours.map((hour, index) =>
-          hour === null
-            ? null
-            : {
-                ...hour,
-                readout: `${String(index).padStart(2, "0")}:00 · ${hour.min} to ${hour.max} bpm`,
-              },
-        )}
-        axis={["00:00", "24:00"]}
-      />
-      <Tag kind="derived" note={COPY.note.heart} />
-    </InsightCard>
-  );
-};
-
-const StepsCard = ({ cards, when }: Readonly<{ cards: DayCards; when: string }>) => {
-  const steps = cards.steps;
-  if (steps === null) {
-    return (
-      <InsightCard
-        category="steps"
-        label={COPY.label.steps}
-        state="empty"
-        sentence={COPY.noSteps(when)}
-        emptyNote={COPY.noData}
-      >
-        <CumulativeDay category="steps" state="empty" today={[]} average={[]} now={0} />
-      </InsightCard>
-    );
-  }
-  const total = formatNumber(steps.total, 0);
-  const sentence =
-    steps.usualByNow === null
-      ? COPY.stepsNoUsual(total, when)
-      : COPY.steps(total, when, steps.total >= steps.usualByNow, steps.now === 1);
-  return (
-    <InsightCard
-      category="steps"
-      label={COPY.label.steps}
-      sentence={sentence}
-      interactive
-    >
-      <CumulativeDay
-        category="steps"
-        label={COPY.label.steps}
-        today={steps.today.map((sample) => ({
-          ...sample,
-          readout: `${String(Math.round(sample.at * 24)).padStart(2, "0")}:00 · ${formatNumber(sample.value, 0)} steps`,
-        }))}
-        average={steps.usual ?? []}
-        now={steps.now}
-        axis={["00:00", "12:00", "24:00"]}
-      />
-      <Tag kind="derived" note={COPY.note.steps} />
     </InsightCard>
   );
 };
@@ -437,35 +224,6 @@ export const calendarPick = ({
   };
 };
 
-const Swatch = ({ className }: Readonly<{ className: string }>) => (
-  <span
-    aria-hidden="true"
-    className={`inline-block size-3 shrink-0 rounded-[4px] ${className}`}
-  />
-);
-
-/** The calendar's key, so a day's state is never colour alone. */
-const Legend = () => (
-  <ul className="text-muted-foreground mt-3 grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-xs">
-    <li className="flex items-center gap-1.5">
-      <Swatch className={`${categoryTextClass("heart")} bg-current`} />
-      {COPY.legend.measured}
-    </li>
-    <li className="flex items-center gap-1.5">
-      <Swatch className="bg-chart-track" />
-      {COPY.legend.noData}
-    </li>
-    <li className="flex items-center gap-1.5">
-      <Swatch className="border-foreground border-2" />
-      {COPY.legend.selected}
-    </li>
-    <li className="flex items-center gap-1.5">
-      <Swatch className="border-chart-track border-2" />
-      {COPY.legend.notShown}
-    </li>
-  </ul>
-);
-
 const CalendarCard = ({
   calendar,
   days,
@@ -517,7 +275,7 @@ const CalendarCard = ({
         selected={start ?? selectedDay}
         onSelect={pick}
       />
-      <Legend />
+      <CalendarLegend notShown />
       <p className="sr-only">{COPY.calendarHint}</p>
     </InsightCard>
   );
@@ -629,9 +387,9 @@ export const TenDaysBoard = ({
       </div>
       <div className="ten-days-board">
         <div className="ten-days-lead">
-          <StagesCard cards={card} when={when} />
+          <StagesCard stages={card.stages} when={when} />
         </div>
-        <ScoreCard cards={card} when={when} />
+        <ScoreCard score={card.score} gap={card.scoreGap} when={when} />
         <CalendarCard
           calendar={calendar}
           days={days}
@@ -657,16 +415,16 @@ export const TenDaysBoard = ({
           unit="ms"
           lastOnRecord={lastOnRecord}
         />
-        <HeartCard cards={card} when={today} />
+        <HeartCard hours={card.hours} when={today} />
         {/* Without the weekly card, Steps takes two places so the row closes. */}
         {choice === "7" ? (
           <>
-            <StepsCard cards={card} when={today} />
+            <StepsCard steps={card.steps} when={today} />
             <WeekCard cards={cards} />
           </>
         ) : (
           <div className="ten-days-wide">
-            <StepsCard cards={card} when={today} />
+            <StepsCard steps={card.steps} when={today} />
           </div>
         )}
       </div>

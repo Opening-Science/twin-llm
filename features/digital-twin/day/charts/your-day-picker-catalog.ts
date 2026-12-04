@@ -7,12 +7,13 @@ import { type ReplayDay } from "@/packages/query-tools/replay/replay-day";
 import { SYSTEM_LABEL } from "../../anatomy/anatomy-copy";
 import { VITAL_LABEL } from "../../biomarkers/biomarker-copy";
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
-import { chartUnitFor } from "./your-day-chart-units";
+import { chartPresentation, chartUnitFor } from "./your-day-chart-units";
 import { type DayObservation, observationCharts } from "./your-day-observations";
 import {
   anchorMarkerFor,
   discoverYourDayCharts,
   MEASURE_SYSTEMS,
+  SLEEP_CHART_ID,
   type YourDayChartDefinition,
   type YourDayChartId,
 } from "./your-day-charts";
@@ -35,12 +36,38 @@ const anchorId = (marker: Biomarker) => `anchor:${marker.id}`;
 const anchorSearch = (marker: Biomarker) =>
   `${marker.nameDe} ${marker.loincCode} ${marker.id} ${marker.unitUcum}`;
 
+const sleepSourcesOf = (days: readonly ReplayDay[], staged: boolean) =>
+  [
+    ...new Set(
+      days.flatMap(({ events }) =>
+        events
+          .filter(({ kind, stages }) => kind === "sleep" && (!staged || stages?.length))
+          .map(({ source }) => source.name),
+      ),
+    ),
+  ].sort();
+
+/** Last night's stages and score as one chart; kit cards draw it (#984). */
+const sleepChart = (sources: readonly string[]): YourDayChartDefinition => ({
+  id: SLEEP_CHART_ID,
+  selector: null,
+  view: chartPresentation("min", VITAL_LABEL.sleep, "interval"),
+  label: VITAL_LABEL.sleep,
+  system: VITAL_ANATOMY.sleep.system,
+  measure: null,
+  sources,
+});
+
 export function buildPickerCatalog(
   days: readonly ReplayDay[],
   markers: readonly Biomarker[] = listBiomarkers(),
   observations: readonly DayObservation[] = [],
+  /** Offer last night's sleep as a chart; only the kit cards can draw it. */
+  options: Readonly<{ sleepChart?: boolean }> = {},
 ) {
+  const stagedSources = options.sleepChart ? sleepSourcesOf(days, true) : [];
   const charts = [
+    ...(stagedSources.length ? [sleepChart(stagedSources)] : []),
     ...discoverYourDayCharts(days),
     ...observationCharts(observations, markers),
   ];
@@ -94,13 +121,15 @@ export function buildPickerCatalog(
     id: chart.id,
     chartId: chart.id,
     label: chart.label,
-    unit: chart.view.label,
+    unit: chart.id === SLEEP_CHART_ID ? null : chart.view.label,
     category: SYSTEM_LABEL[chart.system],
     provider: chart.sources.join(", "),
     description:
-      chart.selector?.stream === "glucose" && chart.selector.specimen === "sensor"
-        ? PICKER.sensorGlucose
-        : PICKER.replaySeries,
+      chart.id === SLEEP_CHART_ID
+        ? PICKER.sleepStages
+        : chart.selector?.stream === "glucose" && chart.selector.specimen === "sensor"
+          ? PICKER.sensorGlucose
+          : PICKER.replaySeries,
     search: chart.marker
       ? anchorSearch(chart.marker)
       : (chart.observations?.[0]?.code ?? ""),
@@ -110,19 +139,15 @@ export function buildPickerCatalog(
   );
   for (const chart of charts) if (chart.marker) matched.add(chart.marker.id);
 
-  const sleepSources = new Set(
-    days.flatMap(({ events }) =>
-      events.filter(({ kind }) => kind === "sleep").map(({ source }) => source.name),
-    ),
-  );
-  if (sleepSources.size > 0) {
+  const sleepSources = sleepSourcesOf(days, false);
+  if (stagedSources.length === 0 && sleepSources.length > 0) {
     entries.push({
       id: "sleep",
       chartId: null,
       label: VITAL_LABEL.sleep,
       unit: null,
       category: SYSTEM_LABEL[VITAL_ANATOMY.sleep.system],
-      provider: [...sleepSources].sort().join(", "),
+      provider: sleepSources.join(", "),
       description: PICKER.sleepIntervals,
       search: "timeline",
       unavailableReason: PICKER.sleepOnTimeline,

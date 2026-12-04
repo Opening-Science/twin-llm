@@ -5,7 +5,7 @@ import {
   type RangeQuery,
 } from "@/features/digital-twin/ten-days/ten-days-range";
 import { TenDaysBoard } from "@/features/digital-twin/ten-days/ten-days-board";
-import { dayCards } from "@/features/digital-twin/ten-days/ten-days-cards";
+import { dayCards } from "@/packages/query-tools/replay/sleep-cards";
 import { YOUR_TEN_DAYS_COPY } from "@/features/digital-twin/twin-page-copy";
 import { lockedScreen } from "@/features/vault/page-gate";
 import { dataMode } from "@/infrastructure/data-mode";

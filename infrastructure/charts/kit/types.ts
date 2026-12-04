@@ -163,6 +163,8 @@ export type RangeBarsProps = Base &
     format?: (value: number) => string;
     /** The unit after MIN and MAX numbers, e.g. "bpm": "MAX 114 bpm". */
     unit?: string;
+    /** The chart's height in pixels, 168 by default, for a card with room to spare. */
+    height?: number;
   }>;
 
 /** C09: four lanes with a duration under each label. */
@@ -284,6 +286,9 @@ export type LabResultCardProps = Base &
     sentence: string;
     rows: readonly Readonly<{ label: string; value: string }>[];
   }>;
+
+/** C19: a tiny line beside a compact row's number; a picture only. */
+export type SparklineProps = Base & Readonly<{ values: readonly (number | null)[] }>;
 
 /** C18: three to about eight axes, each on its own 0 to max; today against the reference. */
 export type RadarProps = Base & Interactive & Readonly<{ axes: readonly RadarAxis[] }>;
