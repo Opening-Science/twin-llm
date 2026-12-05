@@ -30,11 +30,14 @@ import {
   GENOME_EMPTY,
   GENOME_NOTE,
   GENOME_TWIN,
-  PAGE_TITLE,
   SOURCES_NOTE,
   SOURCES_PANEL,
   SOURCES_TITLE,
 } from "./twin-page-copy";
+import { useTwinPerson } from "./twin-person-selection";
+
+import { type YourDayKit } from "./day/data/your-day-kit";
+import { TwinKitCards } from "./twin-kit-cards";
 
 const SOURCES_PANEL_ID = "twin-sources";
 
@@ -59,6 +62,8 @@ type DigitalTwinScreenProps = {
   readonly reportPreview?: ComponentProps<typeof GenomeReport>["preview"];
   /** From the server environment; false skips the BodyLoop subjects call. */
   readonly bodyLoopConfigured?: boolean;
+  /** The demo person's numbers for the kit cards beside the body (#985). */
+  readonly kit?: YourDayKit | null;
 };
 
 const SectionHead = ({
@@ -140,7 +145,9 @@ export const DigitalTwinScreen = ({
   contextPreview,
   reportPreview,
   bodyLoopConfigured,
+  kit = null,
 }: DigitalTwinScreenProps) => {
+  const person = useTwinPerson();
   const [payload, setPayload] = useState<ArkStatusPayload | null>(preview ?? null);
   const [context, setContext] = useState<TwinContext | null>(contextPreview ?? null);
 
@@ -163,8 +170,7 @@ export const DigitalTwinScreen = ({
   const plan = twinSections({ context, genomeEnabled: status?.enabled === true });
 
   return (
-    <div className="page-wide">
-      <h1 className="text-display">{PAGE_TITLE}</h1>
+    <>
       <section className="mt-6">
         <SectionHead title={BODY_TWIN} note={BODY_TWIN_NOTE} />
         <div className="surface mt-4 px-4 py-5">
@@ -172,6 +178,13 @@ export const DigitalTwinScreen = ({
             preview={bodyPreview}
             onContext={setContext}
             bodyLoopConfigured={bodyLoopConfigured}
+            initialSubjectId={person?.subjectId}
+            initialPersonRef={person?.demoPersonRef}
+            onSubjectChange={person?.onSubjectChange}
+            onDemoPersonChange={person?.onDemoPersonChange}
+            belowStage={
+              <TwinKitCards kit={kit} demo={(context?.subject ?? "demo") === "demo"} />
+            }
           />
         </div>
       </section>
@@ -179,6 +192,6 @@ export const DigitalTwinScreen = ({
         <SourcesSection context={context} plan={plan} />
       ) : null}
       <GenomeSection status={status} reportPreview={reportPreview} />
-    </div>
+    </>
   );
 };

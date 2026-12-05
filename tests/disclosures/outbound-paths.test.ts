@@ -176,6 +176,10 @@ const OUTBOUND: Readonly<Record<string, Entry>> = {
     exempt:
       "the BodyLoop scanner on the local network: the request carries the pairing token and ids, the scan comes in. Not in the design's table (privacy-design 2.5)",
   },
+  "packages/vitronic/scanner-address.ts": {
+    exempt:
+      "a DNS lookup of the BodyLoop scanner's hostname, to refuse loopback and link-local answers before dialling (see base-url.ts)",
+  },
   "packages/vitronic/tls.ts": {
     exempt:
       "the BodyLoop scanner's pinned TLS connection on the local network (see base-url.ts)",
@@ -189,7 +193,8 @@ const OUTBOUND: Readonly<Record<string, Entry>> = {
 
   // The browser calling this app.
   "features/connectors/use-connector-status.ts": { exempt: SAME_ORIGIN },
-  "features/digital-twin/day/use-my-day.ts": { exempt: SAME_ORIGIN },
+  "features/digital-twin/anatomy/glucose-particles.tsx": { exempt: SAME_ORIGIN },
+  "features/digital-twin/day/kiosk/use-my-day.ts": { exempt: SAME_ORIGIN },
   "features/app-shell/export-notice.tsx": { exempt: SAME_ORIGIN },
   "features/personal-data/dataset-list.tsx": { exempt: SAME_ORIGIN },
   "features/personal-data/import-panel.tsx": { exempt: SAME_ORIGIN },
@@ -206,6 +211,8 @@ const SCRIPTS: Readonly<Record<string, string>> = {
   "scripts/release/pinned-fetch.ts": "downloads pinned release artefacts",
   "scripts/setup/cohort-load.ts": "downloads the pinned synthetic cohort",
   "scripts/setup/detect.ts": "asks the local Ollama which models it has",
+  "scripts/setup/dev.ts":
+    "briefly listens on the redirect proxies' local ports to see they are free; sends nothing",
   "scripts/setup/voice-probe.ts":
     "asks the speech sidecar on loopback for its health; never an address elsewhere",
   "scripts/setup/prompt-size.ts":

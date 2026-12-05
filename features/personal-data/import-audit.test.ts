@@ -34,6 +34,7 @@ describe("fileArgs", () => {
       actor: "actor-1",
       sessionId: "session-1",
       subjectRef: null,
+      keyRef: "owner:actor-1",
       tool: "personal-data.review",
       args: { kind: "vcf", bytes: 2048, sha256: null },
       result: { stored: false, rows: 92, unmapped: 1 },

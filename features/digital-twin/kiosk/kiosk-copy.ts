@@ -37,13 +37,12 @@ export const kioskShows = (label: string): string => `The twin shows: ${label}.`
 export const KIOSK_WORTH_A_LOOK_NOTE =
   "A moment to look at, not a verdict on the person.";
 
-/** Always with the day. */
-export const KIOSK_MOCK_NOTE = "Illustrative mock: made-up values for a made-up person.";
-export const KIOSK_UTC = "Times are UTC.";
+/** Over the night's ring on a sleep beat. */
+export const KIOSK_SCORE_TITLE = "Sleep score";
 
-/** The thresholds stay placeholders until the reviewer confirms them. */
-export const kioskPlaceholder = (reviewer: string): string =>
-  `Thresholds are placeholders until ${reviewer} confirms them.`;
+/** A sleep beat leads with the night: "Deep sleep · score 86". */
+export const kioskSleepLine = (event: string, score: number): string =>
+  `${event} · score ${score}`;
 
 /** Under the day strip: midnight, every six hours, midnight. */
 export const KIOSK_STRIP_HOURS = ["00:00", "06:00", "12:00", "18:00", "24:00"] as const;
@@ -51,7 +50,7 @@ export const KIOSK_STRIP_HOURS = ["00:00", "06:00", "12:00", "18:00", "24:00"] a
 /** The attract loop: nobody is at the screen yet. */
 export const KIOSK_ATTRACT = "Press anywhere to start";
 export const KIOSK_ATTRACT_NOTE =
-  "See one day of a synthetic person: heart rate and blood sugar, beat by beat, on the twin.";
+  "See one day of a synthetic person: sleep, heart rate and blood sugar, beat by beat, on the twin.";
 
 /** The one control's name before a day starts. */
 export const KIOSK_START = "Start the day";

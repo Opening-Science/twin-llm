@@ -3,7 +3,11 @@ import { type Ref } from "react";
 import { Button } from "@/infrastructure/ui-kit/button";
 
 import { ENTER_ENVIRONMENT, EXIT_ENVIRONMENT } from "./environment/environment-copy";
-import { CHAMBERS_TOGGLE, LIVE_TOGGLE } from "./live/live-copy";
+import { CHAMBERS_TOGGLE } from "./live/live-copy";
+import {
+  LiveVitalsControl,
+  type LiveVitalsControlModel,
+} from "./live/live-vitals-control";
 import { DANCE_TEMPOS } from "./motion/dance";
 import { MOTION_LABEL, TEMPO_LABEL, tempoOption } from "./motion/motion-copy";
 import { type MotionControl } from "./motion/use-body-motion";
@@ -30,6 +34,9 @@ import { type MotionControl } from "./motion/use-body-motion";
 export const PRESSED =
   "aria-pressed:border-primary aria-pressed:text-foreground aria-pressed:bg-[color-mix(in_oklab,var(--primary)_12%,transparent)]";
 
+/** Pressed in the quiet row: a tint and the full text colour, no box until pressed. */
+const QUIET_PRESSED = `${PRESSED} aria-pressed:border`;
+
 export type ViewToolbarProps = Readonly<{
   autoRotate: boolean;
   onReset: () => void;
@@ -37,8 +44,9 @@ export type ViewToolbarProps = Readonly<{
   onZoom: (direction: "in" | "out") => void;
   /** Scans only; the demo body has no landmarks. */
   landmarks?: Readonly<{ shown: boolean; onToggle: () => void }>;
-  /** Live vitals (G4); only when the subject has a rate and motion is allowed. */
-  liveVitals?: Readonly<{ on: boolean; onToggle: () => void }>;
+  /** Exclusive HR and illustrative glucose views, with controls behind one disclosure. */
+  liveVitals?: LiveVitalsControlModel;
+  onLiveInteract?: () => void;
   /** Anatomical beat; BodyParts3D uses a gentle heart beat and delayed vessel expansion. */
   heartChambers?: Readonly<{ on: boolean; onToggle: () => void }>;
   /** Whole-body motion (#51), once a body has loaded. */
@@ -55,6 +63,7 @@ export const ViewToolbar = ({
   onZoom,
   landmarks,
   liveVitals,
+  onLiveInteract,
   heartChambers,
   motion,
   environment,
@@ -66,47 +75,51 @@ export const ViewToolbar = ({
     className="flex flex-wrap items-center gap-x-3 gap-y-1.5"
   >
     <div role="group" aria-label="View" className="flex gap-1.5">
-      <Button size="sm" onClick={onReset}>
+      <Button size="sm" variant="ghost" onClick={onReset}>
         Reset view
       </Button>
-      <Button size="sm" onClick={onToggleRotate}>
+      <Button size="sm" variant="ghost" onClick={onToggleRotate}>
         {autoRotate ? "Pause" : "Rotate"}
       </Button>
-      <Button size="sm" aria-label="Zoom in" onClick={() => onZoom("in")}>
+      <Button size="sm" variant="ghost" aria-label="Zoom in" onClick={() => onZoom("in")}>
         +
       </Button>
-      <Button size="sm" aria-label="Zoom out" onClick={() => onZoom("out")}>
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-label="Zoom out"
+        onClick={() => onZoom("out")}
+      >
         −
       </Button>
     </div>
     {landmarks || liveVitals || motion ? (
-      <div role="group" aria-label="Show" className="flex gap-1.5">
+      <div
+        role="group"
+        aria-label="Show"
+        className="border-border flex gap-1.5 border-l pl-3"
+      >
         {landmarks ? (
           <Button
             size="sm"
+            variant="ghost"
             aria-pressed={landmarks.shown}
             onClick={landmarks.onToggle}
-            className={PRESSED}
+            className={QUIET_PRESSED}
           >
             Landmarks
           </Button>
         ) : null}
         {liveVitals ? (
-          <Button
-            size="sm"
-            aria-pressed={liveVitals.on}
-            onClick={liveVitals.onToggle}
-            className={PRESSED}
-          >
-            {LIVE_TOGGLE}
-          </Button>
+          <LiveVitalsControl model={liveVitals} onInteract={onLiveInteract} />
         ) : null}
         {heartChambers ? (
           <Button
             size="sm"
+            variant="ghost"
             aria-pressed={heartChambers.on}
             onClick={heartChambers.onToggle}
-            className={PRESSED}
+            className={QUIET_PRESSED}
           >
             {CHAMBERS_TOGGLE}
           </Button>
@@ -116,11 +129,12 @@ export const ViewToolbar = ({
               <Button
                 key={clip}
                 size="sm"
+                variant="ghost"
                 aria-pressed={motion.clip === clip}
                 disabled={motion.unavailable !== null}
                 title={motion.unavailable ?? undefined}
                 onClick={() => motion.onSelect(motion.clip === clip ? null : clip)}
-                className={PRESSED}
+                className={QUIET_PRESSED}
               >
                 {MOTION_LABEL[clip]}
               </Button>
@@ -147,8 +161,8 @@ export const ViewToolbar = ({
     {environment ? (
       <Button
         size="sm"
-        // The one main action of the inline view; inside, the same button exits quietly.
-        variant={environment.active ? "secondary" : "primary"}
+        // A quiet row (#985): every control stays in sight, none shouts.
+        variant="secondary"
         ref={environmentRef}
         onClick={environment.onToggle}
       >

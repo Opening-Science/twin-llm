@@ -1,7 +1,7 @@
 import "server-only";
 
 import { resolveActorId } from "@/infrastructure/auth-actor";
-import { vaultEnv } from "@/infrastructure/env";
+import { isAuthDisabled, vaultEnv } from "@/infrastructure/env";
 import { argon2Available } from "@/infrastructure/vault-crypto";
 import { readVaultRecord, writeVaultRecord } from "@/infrastructure/vault-file";
 import {
@@ -37,4 +37,5 @@ export const vaultHandlers = createVaultHandlers({
   setupState: vaultSetupState,
   onIdleLock: (actorId) => vaultGateDeps().onIdleLock(actorId),
   logError: (message, name) => console.error(message, name),
+  signedIn: () => !isAuthDisabled(),
 });

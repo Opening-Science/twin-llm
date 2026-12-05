@@ -54,10 +54,19 @@ describe("nextRunWords and panelIsLive", () => {
     ).toBe("at 2026-01-15T07:00:00Z");
   });
 
-  test("live while any task is on or running", () => {
+  test("live only while a run is in progress", () => {
     expect(panelIsLive([])).toBe(false);
-    expect(panelIsLive([{ enabled: false, running: false }])).toBe(false);
-    expect(panelIsLive([{ enabled: false, running: true }])).toBe(true);
-    expect(panelIsLive([{ enabled: true, running: false }])).toBe(true);
+    expect(panelIsLive([{ running: false }])).toBe(false);
+    expect(panelIsLive([{ running: false }, { running: true }])).toBe(true);
+  });
+
+  test("an enabled task that is not running does not keep the vault awake", () => {
+    // Each refresh counts as vault use; a task that is merely on must not
+    // refresh the page, or the vault never idle-locks while the tab is open.
+    const enabledIdle = [
+      { enabled: true, running: false },
+      { enabled: true, running: false },
+    ];
+    expect(panelIsLive(enabledIdle)).toBe(false);
   });
 });

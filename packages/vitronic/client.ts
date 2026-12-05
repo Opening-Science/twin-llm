@@ -13,6 +13,7 @@ import {
   type MeasurementCollection,
 } from "./paths";
 import { scannerOrigin, scannerRequestUrl, type ScannerUrlPolicy } from "./base-url";
+import { resolveScannerAddress, type ScannerLookup } from "./scanner-address";
 import {
   certificateBodyFingerprint,
   pinnedRequest,
@@ -22,6 +23,7 @@ import {
 import { modelNamesFromMap, parseModelsResponse, pickGlbModel } from "./models";
 import { viatarsForProbandId, type VitronicViatar } from "./viatars";
 import { GlbTooLargeError, readBoundedBytes } from "./glb";
+import { VitronicScannerHttpError } from "./sync-errors";
 
 export type { VitronicScanRef, VitronicViatar } from "./viatars";
 
@@ -32,7 +34,15 @@ export type VitronicBearerConfig = Readonly<{
   onRequestPath?: (path: string) => void;
   /** Operator host allowlist; see base-url.ts. */
   urlPolicy?: ScannerUrlPolicy;
+  /** DNS lookup for the scanner host; the system resolver when left out (tests pass one). */
+  lookup?: ScannerLookup;
 }>;
+
+/** Resolves and checks the scanner's address before either TLS step dials it. */
+const addressResolver =
+  (config: Pick<VitronicBearerConfig, "urlPolicy" | "lookup">) =>
+  (hostname: string): Promise<string> =>
+    resolveScannerAddress(hostname, config.urlPolicy, config.lookup);
 
 export type VitronicMeasurementSets = Readonly<{
   height?: unknown;
@@ -82,17 +92,25 @@ const get = async (
     Authorization: `Bearer ${config.apiToken}`,
     Accept: accept,
   };
-  const result = await pinnedRequest(url, { method: "GET", headers }, mode);
+  const result = await pinnedRequest(
+    url,
+    { method: "GET", headers, resolveAddress: addressResolver(config) },
+    mode,
+  );
   return new Response(new Uint8Array(result.body), {
     status: result.status,
     headers: result.headers,
   });
 };
 
-const getJson = async (config: VitronicBearerConfig, path: string): Promise<unknown> => {
+const getJson = async (
+  config: VitronicBearerConfig,
+  path: string,
+  allowMissing = true,
+): Promise<unknown> => {
   const response = await get(config, path, "application/json");
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error("vitronic-http-error");
+  if (allowMissing && response.status === 404) return null;
+  if (!response.ok) throw new VitronicScannerHttpError(response.status);
   return response.json() as Promise<unknown>;
 };
 
@@ -104,7 +122,7 @@ const isViatarRow = (row: unknown): row is VitronicViatar => {
 const listViatars = async (
   config: VitronicBearerConfig,
 ): Promise<readonly VitronicViatar[]> => {
-  const body = await getJson(config, viatarListPath());
+  const body = await getJson(config, viatarListPath(), false);
   if (!Array.isArray(body)) return [];
   return body.filter(isViatarRow);
 };
@@ -147,7 +165,7 @@ export const getAvatarGlb = async (
 ): Promise<Uint8Array | null> => {
   const response = await get(config, modelPath(viatarId, modelName), "model/gltf-binary");
   if (response.status === 404) return null;
-  if (!response.ok) throw new Error("vitronic-http-error");
+  if (!response.ok) throw new VitronicScannerHttpError(response.status);
   try {
     return await readBoundedBytes(response);
   } catch (error) {
@@ -181,7 +199,10 @@ export const fetchAvatarGlb = async (
  * the API token, and a different certificate there refuses the connection.
  */
 export const captureTlsFingerprint = async (
-  config: Pick<VitronicBearerConfig, "baseUrl" | "onRequestPath" | "urlPolicy">,
+  config: Pick<
+    VitronicBearerConfig,
+    "baseUrl" | "onRequestPath" | "urlPolicy" | "lookup"
+  >,
 ): Promise<string> => {
   const path = tlsCertificatePath();
   const url = requestUrl(config, path);
@@ -189,7 +210,11 @@ export const captureTlsFingerprint = async (
   let handshakeFp: string | undefined;
   const result = await pinnedRequest(
     url,
-    { method: "GET", headers: { Accept: "application/json" } },
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      resolveAddress: addressResolver(config),
+    },
     {
       kind: "tofu",
       onCapture: (fp) => {

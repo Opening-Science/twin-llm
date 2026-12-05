@@ -1,6 +1,38 @@
 # Reference anatomy layers
 
+The Digital Twin tabs sit beside the page title and wrap below it when space is limited.
+
 The Body twin viewer can slide from the BodyLoop scan into stacked reference anatomy: **Scan → Muscle → Skeleton → Organs**. The anatomy is a donor atlas fitted to the scan's height and hips, or, with "Fit atlas to body", to each part of the body. It is not the scanned person's anatomy, and the viewer says so next to the slider.
+
+The full viewer stays at `/digital-twin` under **Your Twin**. **Your Day** (`/digital-twin/your-day`) shows the BodyParts3D reference atlas at the Organs stop, without a scan or part selection. Left-drag to rotate, right-drag to pan, and scroll to zoom. On touchscreens, drag with one finger to rotate, drag with two fingers to pan, or pinch to zoom. The header shows the Replay Clock beside the date picker. Use the date arrows to step one day or select the displayed date to open the compact, Monday-first calendar built with React DayPicker. The month arrows slide the calendar left for the next month and right for the previous month, unless reduced motion is enabled. **Your 10-Days** (`/digital-twin/your-10-days`) remains a placeholder. All three pages use the same vault gate. Moving between these tabs keeps the chosen person in memory, without storing personal IDs in the URL or browser storage.
+
+On **Your Day**, the viewport fills its card without an inset. When side by side, the viewer gets one quarter of the available width and the chart area gets three quarters, excluding the gap. Six charts can fill two rows of three when the chart area is wide enough. On narrower screens, the grid uses fewer columns, and the viewer stacks above it when there is no room to sit beside it.
+
+Click a configured chart card to move and zoom the anatomy camera. A highlighted border marks the selected card. Heart rate, resting heart rate, and HRV frame the heart; glucose frames the pancreas region. Click the selected card again or remove it to return to the full-body view. Both transitions are animated unless reduced motion is enabled. The chart scrubber still works independently. Maintain the chart mappings and atlas-relative framing in [`your-day-camera.ts`](../features/digital-twin/day/your-day-camera.ts).
+
+The Replay Clock uses a 20 px time readout at the default text size.
+
+The replay legend stays in place as the active event changes. It sits beside the active-event summary on wide layouts and below it on narrow layouts.
+
+Daily replay opens the 27 October 2026 synthetic fixture in its local time zone and labels it as demo data. Play and Replay advance from midnight without an opening hold. Slow playback still holds at later story phases; Fast skips those holds. A single segmented track shows sleep, activity, and workouts, with heart and glucose markers below. Drag the playhead, press the seek bar's arrow keys to move 15 elapsed minutes, or select a marker or the active event summary to jump to its start. Pointer seeks snap near event starts and still allow times in between. Active event icons overlap from the left edge of a fixed-width space beside the time. The foremost icon sets the time colour; when no event is active, a neutral clock icon takes its place. Screen readers can still read each active event label. Dates outside the demo range show an empty state; personal recordings are not loaded.
+
+The biomarker plots use the same synthetic demo fixtures, local-day timeline, and cursor as the Replay Clock, including on daylight-saving days. Heart rate and sensor glucose use lines with gaps; step counts use bars spanning their collection intervals; blood glucose observations use unconnected dots at their recorded times. Nightly resting heart rate and HRV display a summary for the selected date, without an intraday axis. Click or tap a plot to seek, or use the shared seek bar with the keyboard. The cursor dot follows a plotted line and disappears over gaps; the numeric readout shows recorded samples, not interpolated values. The replay section labels demo data; the cards retain source, timestamp, and gap details as screen-reader text.
+
+The shared chart unit registry defines display units, numeric conversions, and axis formatting. It does not merge measurement identities or convert between mass and molar concentrations. Each observation's source declares whether it is a sample, a discrete reading, an interval, or a daily or nightly summary. Without timing metadata the plot uses unconnected dots; without a conversion rule it keeps the original numeric unit.
+
+Day Replay follows the system's `DATA_MODE` setting. Synthetic mode uses demo fixtures, including an example ferritin draw on October 27. Personal mode requires an unlocked vault and reads numeric lab and wearable imports for the selected date and numeric observations from the latest stored Oura, WHOOP, and Google Health syncs. It never substitutes demo values or starts a provider sync. Date-only records appear as summaries, precise observations as dots, and supported step intervals as bars. Oura's daily activity and readiness records, which carry a full timestamp at the wearer's local midnight, also appear as summaries on the wearer's own date. Personal replay uses the browser's time zone. The browser stores it in the `twinllm-your-day-zone` cookie, not the URL, so the zone stays out of history, server logs and shared links: a first-party session cookie (no expiry), SameSite=Lax, limited to `/digital-twin/your-day`, and `Secure` over https. The server reads it only after the vault gate and has the browser replace any value that is not an IANA time zone with UTC; the URL keeps only the date.
+
+To add a synthetic lab reading to Your Day, follow the ferritin example in [the demo fixtures](../features/digital-twin/day/data/your-day-replay-demo.ts). Synthetic is the day's origin; the observation still describes how the value was obtained (for example, measured). Synced wearable values are measured except for Oura scores, which are derived. Imported values retain their stored value and unit and are labeled imported because storage does not record how they were obtained. [Charts and the biomarker picker](../features/digital-twin/day/charts/) are separate from [the replay clock and timeline](../features/digital-twin/day/replay/).
+
+Use **Add biomarkers**, to the right of the date picker, to browse the Anchor lab catalogue and the full wearable measurement registry together by body system. A wearable measurement with an exact LOINC and unit match shares its Anchor entry; unit spellings of the same unit, such as `ug/L` and `ng/mL`, count as a match. Personal readings that match a wearable measurement or an Anchor biomarker appear under that entry and its body system, with one entry per source so differing devices stay visible. When a connector sends its own code beside a shared LOINC code, the connector code names the statistic: WHOOP's recovery resting heart rate links to **Resting heart rate**, while its cycle average stays separate from **Heart rate**. [vendor-measures.ts](../features/digital-twin/day/charts/vendor-measures.ts) lists the Oura, WHOOP, and Google Health codes linked to a measurement, following the export importers' mappings; other connector codes appear as their own entries. Selectable charts come from the available time series across the replay days, so a chart stays selected when a particular date has no readings. Sensor glucose and blood glucose are replay-only entries and stay separate from Anchor's fasting serum/plasma glucose. Sleep intervals are listed separately from sleep duration and appear on the timeline rather than as a chart. Entries without a replay series are listed but not selectable; use the card's **Info** button to see why.
+
+Changing the category or search returns the results to page one. The dialog shows up to nine equal-height cards per page, with numbered, first, previous, next, and last controls when there are multiple pages. The picker starts with the visible charts checked and keeps up to six selections across pages and filters. **Apply selection** updates the grid, while **Cancel**, Escape, or the close button discards the draft. Chart cards animate in and out unless reduced motion is enabled. Changing the selection or removing a card does not reset replay. Saved panels and anatomy replay effects are separate work.
+
+The biomarker picker opens and closes with a short fade and scale. Using the pagination controls slides and fades in the next set of cards without moving the controls. Both animations are skipped when the system's reduced-motion preference is enabled.
+
+The [picker dialog](../features/digital-twin/day/charts/your-day-chart-picker.tsx) owns draft selection, filters, and page transitions; its [child components](../features/digital-twin/day/charts/picker/) render the search and category controls, biomarker cards, and pagination.
+
+The picker fills the viewport height with a top and bottom margin, even when a search returns few or no matches. The results area scrolls independently, with pagination pinned above the footer actions.
 
 ## Atlases
 
@@ -28,9 +60,9 @@ The Body twin viewer can slide from the BodyLoop scan into stacked reference ana
 bun run anatomy:fetch
 ```
 
-The script downloads each file with a size cap, checks its pinned SHA-256 and only then writes it (`.partial`, then rename). A mismatch writes nothing. Files land in `ANATOMY_DATA_DIR` (default `data/anatomy/`, gitignored). With no flags it fetches every atlas, both demo bodies and both rigged demo bodies. `bun run anatomy:fetch --check` reports without downloading; `--atlas <id>` fetches one atlas (`bodyparts3d`, `hra-f`, `hra-m`), `--demo <id>` one demo body and `--rigged <id>` one rigged demo body (`anny-adult-m`, `anny-adult-f`); `--skip-rigged` leaves the rigged bodies out.
+The script downloads each file with a size cap, checks its pinned SHA-256 and only then writes it (`.partial`, then rename). A mismatch writes nothing. Files land in `ANATOMY_DATA_DIR` (default `data/anatomy/`, gitignored). With no flags it fetches every atlas, both demo bodies, both rigged demo bodies and the anatomy effects (the glucose particles). `bun run anatomy:fetch --check` reports without downloading; `--atlas <id>` fetches one atlas (`bodyparts3d`, `hra-f`, `hra-m`), `--demo <id>` one demo body and `--rigged <id>` one rigged demo body (`anny-adult-m`, `anny-adult-f`); `--skip-rigged` leaves the rigged bodies out.
 
-Without these files the Digital Twin page says "Reference anatomy is not available here." or "Could not load the demo body." and names no command; the API responses (`/api/anatomy/...`) still name `bun run anatomy:fetch`.
+Without these files the Digital Twin page says "Reference anatomy is not available here.", "Could not load the demo body." or "Vessel particles are not installed here." and names no command; the API responses (`/api/anatomy/...`) still name `bun run anatomy:fetch`.
 
 To bump a pin: download the new file, record its bytes and SHA-256 in `packages/anatomy/manifest.ts`, re-measure the frame facts below, and update this table.
 
@@ -42,6 +74,67 @@ To bump a pin: download the new file, record its bytes and SHA-256 in `packages/
 - `GET /api/anatomy/atlas/:atlasId`: the GLB. With `?v=<first 16 hex of the SHA-256>` it is `public, max-age=31536000, immutable`; otherwise `public, max-age=0, must-revalidate`. ETag is the SHA-256; a matching `If-None-Match` returns 304. A missing or partial file is a JSON 404 that says how to install it. Unknown ids are 404 and never reach the file system.
 
 Atlases are public CC BY files from a closed list, not personal data, so the routes need no audit row. They are not served from `public/`, which Next serves with `max-age=0`.
+
+## Illustrative vessel particles
+
+`AnatomyLayers` accepts one typed `visualization` configuration (or `null`).
+Each variant keeps its settings and callbacks in its own `model`.
+`anatomy/atlas-visualization.tsx` owns atlas/pose compatibility, anatomy-focus
+policy and renderer selection. Add future visualization variants there instead
+of adding effect-specific props to `AnatomyLayers`; controls remain outside the
+renderer. Effects share the atlas placement and unmount when deselected or
+unsupported, releasing their resources and restoring animation state.
+
+Open **Live vitals** in the view toolbar to choose **HR** or **Glucose levels**.
+These modes are mutually exclusive; pressing the selected option turns it off.
+The **Vessel particles** slider appears only under **Glucose levels** and controls
+0–180 particles (initially 90). Glucose mode selects **Organs** depth; leave
+**Cardiovascular** enabled to see the particles. They are
+illustrative particles, not measured glucose particles or blood velocity; no clinical
+mapping is applied. HR uses the existing recorded readings by default. Its temporary
+25–230 bpm slider changes animation only, not the recorded value; reset returns to
+the recorded rate, or an explicitly illustrative 70 bpm if none exists. The
+override is scoped to the current subject and Demo person and is not saved. Night
+playback takes priority (including gaps) and disables the slider while open; the
+override resumes afterwards. Both views work without an HR reading.
+
+In HR and glucose modes, other organ systems become translucent (12% opacity), vessels use
+17% opacity, and the tagged heart structures remain more opaque (90%). The heart
+mask uses the same BodyParts3D anatomy IDs as picking and heartbeat animation,
+not the cardiovascular mesh's whole-body bounds. Organs blend without their shared
+depth prepass so translucent lungs do not hide the heart. Layer, system and depth
+visibility still apply. Selecting either mode selects **Organs** depth. HRA uses its
+separate heart mesh; on a fitted BodyParts3D atlas, which does not use the tagged
+heart mask, the entire cardiovascular system remains at 90% rather than hiding the
+heart. Leaving both modes restores the normal opacity and depth
+passes; zero density hides particles but keeps the glucose-mode anatomy appearance.
+
+- The particle-only companion is not committed. `bun run anatomy:fetch` installs it
+  in `ANATOMY_DATA_DIR` (default `data/anatomy/glucose-particles/`), checked against
+  its pin in `packages/anatomy/effects.ts`. It is served separately through
+  `GET /api/anatomy/effects/glucose-particles?v=000834e73f4b008e`, with the atlas
+  routes' caching and missing-file rules: without the file the route answers a
+  JSON 404 naming `bun run anatomy:fetch`, and the slider is disabled with a plain
+  not-installed line instead of an error. No second anatomy is loaded.
+- Its 12-second `GlucoseFlow` clip repeats at fixed 1x. Density only toggles ranked
+  node visibility and does not restart or retime the clip.
+- Particles are drawn at the size in the pinned GLB, the size the handoff's
+  vessel-wall clearance check was run at; the app does not rescale them.
+- The companion is a sibling of the atlas under the same fit/placement group,
+  not a child of a vessel mesh. It follows depth and cardiovascular visibility,
+  freezes for reduced motion, and suspends while off screen or the tab is hidden.
+- Only the original standing BodyParts3D atlas is supported. HRA, Blender-fitted
+  atlases and body motion explicitly disable the control and detach the effect.
+  The baked paths do not deform with heartbeat-driven vessel expansion.
+- The renderer and density controller (`glucose-particles.tsx`, `glucose-flow.ts`)
+  accept density as an input; the temporary `glucose-control.tsx` slider owns no
+  animation logic. Future application state can replace the slider without
+  changing the asset or playback controller. GPU and mixer resources are released
+  when the effect is detached, retried or the viewer unmounts.
+
+Asset contract, scope, attribution and authoring limitations:
+[particle handoff](glucose-particles.md).
+The derivative retains the BodyParts3D attribution and licence caveat above.
 
 ## Frames and fit
 
@@ -130,7 +223,7 @@ that into the organ (or its system) the next turn's UI context names.
 - **HRV glow:** a steady soft blue glow on the brain (HRA) or the nervous system (BodyParts3D) when HRV is below this person's usual level (rule in `docs/biomarkers.md`).
 - The glow is added on top of the highlight in `layer-material.ts` (emissive colour and intensity, no recompile) and both restore exactly in either order. Scaling sets the mesh's matrix by hand while it moves and restores its own transform after.
 - Lines under the canvas (bottom left in the environment) say "Illustrative, not a physiological simulation." (while the heart chambers beat, "Illustrative simulation, not a physiological model." instead, with a line on the chamber regions and one on where the beat times come from) and which value drives what, that it is the last reading and how old it is, and from whom, only while something moves or glows. They sit beside the 3D view, not inside its `role="application"`. Below 640 px in the environment they stack above a bottom-docked pick card instead of overlapping it.
-- **When:** on by default inside the environment; off in the inline viewer, where the toolbar's "Live vitals" toggle turns it on; always off with reduced motion. The toggle shows only when the subject has a rate or the HRV state. The heart and lungs are in the organ layer, so nothing moves before the organ stop.
+- **When:** on by default inside the environment; off in the inline viewer until HR is selected in "Live vitals"; always off with reduced motion. Without a recorded heart rate, HR uses an illustrative 70 bpm by default. The heart and lungs are in the organ layer, so nothing moves before the organ stop.
 - **Frames:** `frameloop="demand"` stays. While a moving part is drawn, a timer asks for about 30 fps (the auto-rotate pacing), and about 60 fps while the heart chambers beat, since an atrial contraction lasts about 0.1 s; off screen, in a hidden tab, or once nothing moving is drawn, it stops asking. Measured on the demo body (HRA female, organs, dev build, headless Chrome on an RTX 2080 Ti, 2026-10-30): 60.0 draws a second over 10 s, frame interval p50 16.7 ms and p99 16.8 ms, about 1 ms of main-thread work per frame. Integrated graphics will differ; the deformation itself is one pass over about 22,000 vertices.
 
 ## Performance

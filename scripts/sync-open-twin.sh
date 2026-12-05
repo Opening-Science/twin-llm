@@ -7,7 +7,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-OPEN_TWIN_SHA="${1:-${OPEN_TWIN_SHA:-2fd26911c43c3007c8b87a88bf8a3647fa90ded0}}"
+OPEN_TWIN_SHA="${1:-${OPEN_TWIN_SHA:-27ccbd40db282050c79d902c793de2863fb42332}}"
 OPEN_TWIN_REPO="${OPEN_TWIN_REPO:-https://github.com/Opening-Science/open-twin.git}"
 DEST="${ROOT}/.open-twin"
 PACKAGES=(fhir-core fhir-r4 aggregate provider-oura provider-google-health provider-whoop provider-vitronic anchor-layer)
@@ -34,16 +34,34 @@ if [[ "${GOT}" != "${OPEN_TWIN_SHA}" ]]; then
   exit 1
 fi
 
-# Standalone installs cannot resolve monorepo workspace:* protocol.
+# Standalone installs cannot resolve the monorepo workspace: protocol
+# (upstream uses both workspace:* and workspace:^).
 for pkg in fhir-r4 aggregate provider-oura provider-google-health provider-whoop provider-vitronic; do
   python3 - <<PY
+import json
 from pathlib import Path
 p = Path("packages/${pkg}/package.json")
-text = p.read_text()
-if '"workspace:*"' not in text and "'workspace:*'" not in text:
-    raise SystemExit(0)
-p.write_text(text.replace('"workspace:*"', '"file:../fhir-core"'))
-print(f"rewrote workspace:* -> file:../fhir-core in {p}")
+synced = set("${PACKAGES[*]}".split())
+data = json.loads(p.read_text())
+changed = []
+for field in ("dependencies", "peerDependencies", "devDependencies"):
+    deps = data.get(field) or {}
+    for name, spec in list(deps.items()):
+        if not (name.startswith("@open-twin/") and spec.startswith("workspace:")):
+            continue
+        short = name.removeprefix("@open-twin/")
+        if field == "devDependencies":
+            # Upstream tests only; we build, so drop rather than fake the link.
+            del deps[name]
+            changed.append(f"dropped dev {name}")
+        elif short in synced:
+            deps[name] = f"file:../{short}"
+            changed.append(f"{name} -> file:../{short}")
+        else:
+            raise SystemExit(f"sync-open-twin FAIL: ${pkg} needs unsynced {name}")
+if changed:
+    p.write_text(json.dumps(data, indent=2) + "\n")
+    print(f"{p}: " + "; ".join(changed))
 PY
 done
 

@@ -20,6 +20,9 @@ import {
 export const ANATOMY_NOT_INSTALLED_API =
   "Anatomy atlas not installed. Run bun run anatomy:fetch.";
 
+export const EFFECT_NOT_INSTALLED_API =
+  "Anatomy effect not installed. Run bun run anatomy:fetch.";
+
 /** The install step is in docs/anatomy.md; the page itself never names a command. */
 export const ANATOMY_NOT_INSTALLED = "Reference anatomy is not available here.";
 export const ANATOMY_LOAD_ERROR = "Could not load the reference anatomy.";
@@ -95,7 +98,7 @@ export const anatomyFitNote = (
           : "Reference anatomy from a donor atlas, scaled to this scan's height and centred on the scan outline. Not the scanned person's anatomy.";
 
 export const LAYER_LABEL: Readonly<Record<LayerId, string>> = {
-  scan: "Scan",
+  scan: "Body",
   muscle: "Muscle",
   skeleton: "Skeleton",
   organs: "Organs",
@@ -136,3 +139,8 @@ export const depthValueText = (depth: number): string => {
   const [lower, upper] = position.between;
   return `Between ${LAYER_LABEL[lower].toLowerCase()} and ${LAYER_LABEL[upper].toLowerCase()}`;
 };
+
+/** The one line the compact panel shows before "More about this atlas" (#985). */
+export const ANATOMY_SHORT_NOTE =
+  "Reference anatomy from a donor atlas, scaled to this body. Not this body's own anatomy.";
+export const ANATOMY_MORE = "More about this atlas";

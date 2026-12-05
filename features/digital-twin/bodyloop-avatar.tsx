@@ -1,7 +1,6 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { useTheme } from "next-themes";
 import {
   useCallback,
   useEffect,
@@ -37,8 +36,10 @@ import {
 } from "@/infrastructure/ui-kit/collapsible-panel";
 import { Field } from "@/infrastructure/ui-kit/field";
 import { Legend } from "@/infrastructure/ui-kit/legend";
-import { AnatomyControls } from "./anatomy/anatomy-controls";
+import { AnatomyControls, AtlasCredit } from "./anatomy/anatomy-controls";
 import { AnatomyLayers } from "./anatomy/anatomy-layers";
+import { glucoseUnavailable, type GlucoseStatus } from "./anatomy/glucose-flow";
+import { type GlucoseControlModel } from "./anatomy/glucose-control";
 import {
   demoStanceFor,
   fittedAvailable,
@@ -59,10 +60,10 @@ import { useAnatomyView } from "./anatomy/use-anatomy-view";
 import { BodyMotion } from "./motion/body-motion";
 import { motionLines } from "./motion/motion-copy";
 import { useBodyMotion } from "./motion/use-body-motion";
-import { BEAT_FOCUS_PREFIX, beatFocusMove } from "./day/beat-focus";
-import { DAY_FOCUS_FROM } from "./day/day-copy";
-import { MyDayPanel } from "./day/my-day-panel";
-import { useMyDay } from "./day/use-my-day";
+import { BEAT_FOCUS_PREFIX, beatFocusMove } from "./day/kiosk/beat-focus";
+import { DAY_FOCUS_FROM } from "./day/kiosk/day-copy";
+import { MyDayPanel } from "./day/kiosk/my-day-panel";
+import { useMyDay } from "./day/kiosk/use-my-day";
 import { DayMotionBar } from "./motion/day-motion-bar";
 import { useDayMotion } from "./motion/use-day-motion";
 import {
@@ -80,6 +81,8 @@ import {
 import { PickCard, ProjectAnchor } from "./environment/pick-card";
 import { IDLE_STATUS, type LiveStatus } from "./live/live-conditioning";
 import { LiveLines } from "./live/live-lines";
+import { heartAnimationRate } from "./live/heart-rate-control";
+import { type LiveVitalMode } from "./live/live-vitals-control";
 import { heartRhythmOf } from "./live/heart-rhythm";
 import { NIGHT_NEEDS_READINGS } from "./live/live-copy";
 import { NightPlayback, useNightPlayback } from "./live/night-playback";
@@ -224,6 +227,8 @@ const PICK_PREFIX = "pick:";
 
 type BodyLoopAvatarProps = {
   readonly preview?: BodyTwinPreview;
+  /** Shown right under the stage row inline (#985): the page's kit cards. */
+  readonly belowStage?: ReactNode;
   readonly forceFallback?: boolean;
   /** Tells the page which subject is shown and what it has, for its Sources section. */
   readonly onContext?: (context: TwinContext) => void;
@@ -231,6 +236,8 @@ type BodyLoopAvatarProps = {
   readonly initialSubjectId?: string;
   /** The Demo's synthetic person to start on instead of the first one. */
   readonly initialPersonRef?: string;
+  readonly onSubjectChange?: (id: string) => void;
+  readonly onDemoPersonChange?: (ref: string) => void;
   /** A chat `twin.body` view: what to light, and the depth to start at. Read once. */
   readonly initialFocus?: InitialFocus;
   /** A focus asked for after the viewer opened (a spoken answer); lit once per `at`. */
@@ -271,10 +278,13 @@ export const BodyLoopAvatar = ({
   onContext,
   initialSubjectId,
   initialPersonRef,
+  onSubjectChange,
+  onDemoPersonChange,
   initialFocus,
   focusRequest,
   onPickPart,
   bodyLoopConfigured = true,
+  belowStage,
 }: BodyLoopAvatarProps) => {
   const [subjects, setSubjects] = useState<readonly BodyTwinSubject[]>(
     preview?.subjects ?? [],
@@ -290,7 +300,10 @@ export const BodyLoopAvatar = ({
   const [subjectsReady, setSubjectsReady] = useState(preview !== undefined);
   const [demoSexPick, setDemoSexPick] = useState<DemoSexPick | null>(null);
   const [demoFailedUrl, setDemoFailedUrl] = useState<string | null>(null);
-  const subjectId = chosenSubjectId || (subjectsReady ? defaultSubjectId(subjects) : "");
+  const subjectId =
+    subjectsReady || isDemoSubject(chosenSubjectId)
+      ? chosenSubjectId || defaultSubjectId(subjects)
+      : "";
   const isDemo = isDemoSubject(subjectId);
   const [viatarId, setViatarId] = useState(
     preview?.selectedViatarId !== undefined ? String(preview.selectedViatarId) : "",
@@ -314,8 +327,13 @@ export const BodyLoopAvatar = ({
   const [reducedMotion, setReducedMotion] = useState(false);
   // Live vitals: on in the environment, off inline until asked (battery on an
   // 8 GB Air), never with reduced motion.
-  const [liveInline, setLiveInline] = useState(false);
-  const [liveInEnvironment, setLiveInEnvironment] = useState(true);
+  const [inlineLiveMode, setInlineLiveMode] = useState<LiveVitalMode>(null);
+  const [environmentLiveMode, setEnvironmentLiveMode] = useState<LiveVitalMode>("hr");
+  const [heartOverride, setHeartOverride] = useState<{
+    subjectId: string;
+    personRef: string | null;
+    bpm: number;
+  } | null>(null);
   const [liveStatus, setLiveStatus] = useState<LiveStatus>(IDLE_STATUS);
   const [scanScene, setScanScene] = useState<Group | null>(null);
   const [canvasKey, setCanvasKey] = useState(0);
@@ -327,6 +345,9 @@ export const BodyLoopAvatar = ({
   const [heartFocus, setHeartFocus] = useState<CameraFocusRequest | null>(null);
   const camera = useMemo(() => new PerspectiveCamera(40, 1, 0.01, 40), []);
   const anatomy = useAnatomyView(preview === undefined);
+  const [particleDensity, setParticleDensity] = useState(0.5);
+  const [particleStatus, setParticleStatus] = useState<GlucoseStatus>("idle");
+  const [particleRetry, setParticleRetry] = useState(0);
   const onControls = useCallback((controls: OrbitControls | null) => {
     controlsRef.current = controls;
   }, []);
@@ -336,9 +357,9 @@ export const BodyLoopAvatar = ({
     (url: string) => setDemoFailedUrl((failed) => (failed === url ? null : failed)),
     [],
   );
-  const { resolvedTheme } = useTheme();
-  // Dark is this design's home; before next-themes resolves, assume it.
-  const dark = resolvedTheme !== "light";
+  // The body stands on the fixed dark stage (#985) in both themes, as in the
+  // design deck, so it keeps the dark look whatever the page theme.
+  const dark = true;
   const palette = useTwinPalette();
   const environment = useEnvironment();
   const { preset, followTime } = environment.state;
@@ -371,7 +392,11 @@ export const BodyLoopAvatar = ({
         if (cancelled) return;
         // No BodyLoop connection or no subjects: the demo subject still works.
         setSubjects(rows);
-        setSubjectId(defaultSubjectId(rows));
+        setSubjectId((current) =>
+          isDemoSubject(current) || rows.some(({ id }) => id === current)
+            ? current
+            : defaultSubjectId(rows),
+        );
         setSubjectsReady(true);
       })
       .catch(() => {
@@ -564,6 +589,7 @@ export const BodyLoopAvatar = ({
     anatomy: anatomy.state,
     dispatch: anatomy.dispatch,
     initialPersonRef,
+    onPersonChange: onDemoPersonChange,
   });
   // #52: the twin can follow a wearable day; a toolbar clip stops following.
   const dayMotion = useDayMotion({
@@ -712,17 +738,22 @@ export const BodyLoopAvatar = ({
   const { live: measuredVitals } = biomarkers;
   // Night playback replaces the newest readings while it is open, inline only.
   const night = useNightPlayback(biomarkerSubject, reducedMotion);
+  const liveMode = environment.active ? environmentLiveMode : inlineLiveMode;
   const nightSynthetic = nightPlaybackFor(biomarkerSubject) === "synthetic";
   const playing = nightSynthetic && night.open && !environment.active;
   const liveVitals = playing ? night.vitals : measuredVitals;
-  const liveAvailable =
-    !reducedMotion &&
-    (measuredVitals.heart !== null ||
-      measuredVitals.breath !== null ||
-      measuredVitals.hrvBelow !== null);
+  const currentOverride =
+    heartOverride?.subjectId === subjectId &&
+    heartOverride.personRef === (isDemo ? biomarkers.personRef : null)
+      ? heartOverride.bpm
+      : null;
+  const animationHeart = heartAnimationRate(
+    liveVitals.heart?.perMinute ?? null,
+    currentOverride,
+    playing,
+  );
   const liveOn =
-    !reducedMotion &&
-    (playing || (liveAvailable && (environment.active ? liveInEnvironment : liveInline)));
+    !reducedMotion && liveMode !== "glucose" && (playing || liveMode === "hr");
   // Heart chambers (#53): on by default with live vitals, remembered per viewer.
   // BodyParts3D uses tagged heart structures and a delayed vessel-surface pulse.
   const [chambersWanted, toggleChambers] = usePanelOpen(PANEL_IDS.heartChambers);
@@ -735,6 +766,13 @@ export const BodyLoopAvatar = ({
     () => ({ on: chambersWanted, pattern: heartRhythm.pattern }),
     [chambersWanted, heartRhythm.pattern],
   );
+  const setLiveMode = environment.active ? setEnvironmentLiveMode : setInlineLiveMode;
+  const { onOpen: setNightOpen } = night;
+  const selectLiveMode = (mode: LiveVitalMode) => {
+    setLiveMode(mode);
+    if (mode !== "hr") setNightOpen(false);
+    if (mode !== null) anatomyDispatch({ type: "depth", depth: 3 });
+  };
   // Primitives only, so the page hears about a change once, not on every render.
   const contextScans = listedScans.length;
   const contextValues = biomarkers.rows.filter((row) => row.value !== null).length;
@@ -854,6 +892,17 @@ export const BodyLoopAvatar = ({
   // The segment fit moves with the body's bones; the other fits cannot.
   const { load } = anatomy.state;
   const atlasFollows = load.kind === "ready" && load.anchor === "segments";
+  const particleControl: GlucoseControlModel = {
+    density: particleDensity,
+    status: particleStatus,
+    unavailable: glucoseUnavailable(
+      anatomy.state.atlasId,
+      fittedOn || segmentFitOn,
+      motion.clip !== null,
+    ),
+    onDensity: setParticleDensity,
+    onRetry: () => setParticleRetry((value) => value + 1),
+  };
 
   // One card for a picked part: inline over the canvas, in the environment in
   // the bottom stack. It describes one view, so entering or leaving closes it.
@@ -885,7 +934,7 @@ export const BodyLoopAvatar = ({
           environment.active
             ? "twin-environment-view relative overflow-hidden"
             : // The same height as the side panel (`--twin-view-height` in globals.css).
-              "wearables-hero relative h-(--twin-view-height) min-h-(--twin-view-min-height) overflow-hidden rounded-xl"
+              "body-stage relative h-(--twin-view-height) min-h-(--twin-view-min-height) overflow-hidden rounded-xl"
         }
         // The 3D view takes focus (a click, or Tab); focused or hovered, the
         // keys walk (walk-controls.tsx). Inline, focus is also what lets the
@@ -980,20 +1029,45 @@ export const BodyLoopAvatar = ({
             retry={anatomy.state.retry}
             // Unless the atlas follows the bones, it fades out while the body moves.
             targetDepth={motion.clip && !atlasFollows ? 0 : anatomy.state.targetDepth}
-            layers={anatomy.state.layers}
+            // Inline, Your Twin shows two views only (#985): Body and Organs, swept.
+            layers={
+              environment.active
+                ? anatomy.state.layers
+                : { ...anatomy.state.layers, muscle: false, skeleton: false }
+            }
+            sweep={!environment.active}
             hiddenSystems={anatomy.state.hiddenSystems}
             highlight={anatomy.state.highlight}
             highlightFromPick={pickLit}
             reducedMotion={reducedMotion}
+            moving={motion.clip !== null}
+            visualization={
+              liveMode === "glucose"
+                ? {
+                    kind: "glucose",
+                    model: {
+                      density: particleDensity,
+                      retry: particleRetry,
+                      status: particleStatus,
+                      onStatus: setParticleStatus,
+                    },
+                  }
+                : liveMode === "hr" || playing
+                  ? {
+                      kind: "hr",
+                      model: {
+                        enabled: liveOn,
+                        vitals: liveVitals,
+                        heartBpm: animationHeart.bpm,
+                        chambers,
+                        onStatus: setLiveStatus,
+                      },
+                    }
+                  : null
+            }
             onLoad={anatomy.onLoad}
             onPick={onPick}
             onHeartFocus={onHeartFocus}
-            liveVitals={{
-              enabled: liveOn,
-              vitals: liveVitals,
-              chambers,
-              onStatus: setLiveStatus,
-            }}
           />
         </Canvas>
         {glLost ? (
@@ -1092,17 +1166,27 @@ export const BodyLoopAvatar = ({
             motion={motion.control}
             environment={{ active: inEnvironment, onToggle: environment.toggle }}
             environmentRef={environment.buttonRef}
-            liveVitals={
-              liveAvailable
-                ? {
-                    on: liveOn,
-                    onToggle: () =>
-                      environment.active
-                        ? setLiveInEnvironment((on) => !on)
-                        : setLiveInline((on) => !on),
-                  }
-                : undefined
-            }
+            onLiveInteract={onUserRotate}
+            liveVitals={{
+              mode: liveMode,
+              onSelect: selectLiveMode,
+              hrUnavailable: reducedMotion
+                ? "HR animation is off with reduced motion."
+                : null,
+              heartRate: {
+                bpm: animationHeart.bpm,
+                overridden: currentOverride !== null,
+                nightPlayback: playing,
+                onChange: (bpm) =>
+                  setHeartOverride({
+                    subjectId,
+                    personRef: isDemo ? biomarkers.personRef : null,
+                    bpm,
+                  }),
+                onReset: () => setHeartOverride(null),
+              },
+              glucose: particleControl,
+            }}
             heartChambers={
               chambersAvailable
                 ? { on: chambersWanted, onToggle: toggleChambers }
@@ -1128,6 +1212,16 @@ export const BodyLoopAvatar = ({
         ) : null}
       </div>
       {viewport(body)}
+      {inEnvironment ? null : (
+        <>
+          {anatomy.state.requested ? (
+            <div className="lg:col-start-1">
+              <AtlasCredit atlasId={anatomy.state.atlasId} fittedShown={fittedOn} />
+            </div>
+          ) : null}
+          {belowStage ? <div className="lg:col-span-2">{belowStage}</div> : null}
+        </>
+      )}
       {/* Beside the 3D view, not in its role="application", so both read as text.
             Below 640 px in the environment they stack at the bottom (globals.css);
             inline they sit under the canvas, in its column. */}
@@ -1135,11 +1229,12 @@ export const BodyLoopAvatar = ({
         <LiveLines
           status={liveOn ? liveStatus : IDLE_STATUS}
           vitals={liveVitals}
+          animationHeart={animationHeart}
           timing={heartRhythm.timing}
           scheme={scheme}
           context={{
-            on: playing || (environment.active ? liveInEnvironment : liveInline),
-            inEnvironment: environment.active,
+            on: liveOn,
+            inEnvironment: environment.active && liveMode !== "glucose",
             reducedMotion,
           }}
           extra={motionLines(
@@ -1160,12 +1255,24 @@ export const BodyLoopAvatar = ({
           />
         )}
         {environment.active ? null : nightSynthetic ? (
-          <NightPlayback state={night} reducedMotion={reducedMotion} />
+          <NightPlayback
+            state={{
+              ...night,
+              onOpen: (open) => {
+                night.onOpen(open);
+                if (open) setInlineLiveMode("hr");
+              },
+            }}
+            reducedMotion={reducedMotion}
+          />
         ) : (
           <p className="text-muted-foreground mt-2 text-xs">{NIGHT_NEEDS_READINGS}</p>
         )}
         {environment.active || biomarkerSubject !== "demo" ? null : (
-          <MyDayPanel state={myDay} />
+          <MyDayPanel
+            state={myDay}
+            noPerson={biomarkers.status === "ok" && biomarkers.people.length === 0}
+          />
         )}
         {environment.active ? pickCard : null}
       </div>
@@ -1201,6 +1308,7 @@ export const BodyLoopAvatar = ({
           onChange={(event) => {
             setSubjectId(event.target.value);
             setViatarId("");
+            onSubjectChange?.(event.target.value);
           }}
         >
           {subjectOptions(subjects).map((row) => (
@@ -1256,6 +1364,8 @@ export const BodyLoopAvatar = ({
               {
                 anatomy: (
                   <AnatomyControls
+                    compact={!environment.active}
+                    twoStop={!environment.active}
                     state={anatomy.state}
                     installed={anatomy.installed}
                     dispatch={anatomy.dispatch}
@@ -1416,6 +1526,8 @@ export const BodyLoopAvatar = ({
                       {
                         anatomy: (
                           <AnatomyControls
+                            compact={!environment.active}
+                            twoStop={!environment.active}
                             state={anatomy.state}
                             installed={anatomy.installed}
                             dispatch={anatomy.dispatch}

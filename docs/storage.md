@@ -18,6 +18,13 @@ export SHADOW_DATABASE_URL='postgresql://postgres:scratch@127.0.0.1:5434/postgre
 
 `postgres:16` does not ship pgvector. Recreate throwaway scratch/shadow containers on the pgvector image. For `twinllm-dev`, dump first, stop the container, and start `pgvector/pgvector:pg16` on the **same data volume**. Never delete that volume. See `docs/guidelines.md`.
 
+## Times
+
+The older tables keep times as `timestamp(3)` holding UTC; the chat tables (`conversations`, `exchanges`, `answers`) use `timestamptz(3)`, and the backfill converts with `AT TIME ZONE 'UTC'`.
+`@prisma/adapter-pg` writes a Date as UTC with no offset and drops the offset when it reads a `timestamptz`, so both are right only in a UTC session.
+Every client is built with `postgresAdapter` (`infrastructure/database-adapter.ts`), which opens each connection with `-c TimeZone=UTC`, after any `options` in `DATABASE_URL`, whatever the server default (a local cluster takes the machine's zone).
+`infrastructure/database-timezone.live.test.ts` checks this against a Europe/Zurich default, across both clock changes.
+
 ## Create a migration (local)
 
 Against disposable scratch + shadow databases:
@@ -37,6 +44,11 @@ bun run db:deploy
 ```
 
 CI and production use **deploy** only (no `migrate dev`).
+
+To upgrade an install, use `bun run db:upgrade` instead. It is a plain
+deploy, except on an install with saved chats from before the chat tables
+move, where a plain deploy stops at the switch
+([Upgrading from 0.1.0](#upgrading-from-010)). `bun run setup:local` runs it.
 
 ## Check for drift
 
@@ -83,9 +95,12 @@ earlier history are no longer in the schema and can be dropped when convenient:
 
 `model_responses."toolParts"` (nullable JSONB) keeps the tool calls an answer
 made, in step order: `[{ seq, tool, input, output, argsSha256, resultSha256,
-rowCount, at }]`. The hashes are the audit row's (`packages/audit/hash.ts`),
-so a stored part can be checked against the chain; `rowCount` is copied from
-the audit row with the same hashes and is null when none matched. An answer
+rowCount, at }]`. The hashes are plain SHA-256 (`packages/audit/hash.ts`), so a
+part can be checked against an audit row with plain digests; `rowCount` is
+copied from the audit row with the same hashes and is null when none matched.
+A row about the person's own data or a BodyLoop subject has keyed digests
+([privacy-design.md](privacy-design.md#28-keyed-audit-digests-and-crypto-shredding)),
+so its part gets null and the card counts the output's rows instead. An answer
 that used no tool stores null. `/t/[threadId]` replays the column as the
 stream's `tool-<name>` parts (`features/compare/saved-answer.ts`); the
 browser still receives only each tool's name and state.
@@ -110,10 +125,13 @@ Code comments name these steps by the sections of the design note they
 came from: C.1 expand, C.2 backfill, C.3 parity, C.4 switch, C.6
 contract, and B.5 for the sealing contexts.
 
-Only the expand step is in the schema so far: the new tables
-exist with no foreign keys, and nothing in the app reads them.
+Steps 1 to 3 are in the schema. Since the switch the app reads and
+writes `conversations`, `exchanges` and `answers`; `threads`, `turns` and
+`model_responses` are kept current by reverse triggers until the contract
+step, which is not built yet. The paragraphs below describe the steps in
+order; the switch has its own subsection.
 
-Triggers named `chat_move_mirror` on `threads`, `turns` and
+Before the switch, triggers named `chat_move_mirror` on `threads`, `turns` and
 `model_responses` repeat every insert, update and delete on the new tables
 in the same transaction (`scripts/db/chat-move/mirror-sql.ts`; rollback is
 `DROP_MIRROR_SQL` there). A trigger on `scheduled_tasks` sets an exchange's
@@ -137,11 +155,59 @@ copy makes it fail and the move stays `expanded`. To undo it, run
 `UNDO_FINISH_SQL` from `scripts/db/chat-move/backfill-sql.ts`; the copies
 stay and the triggers keep them current.
 
-The new time columns are `timestamptz`. `@prisma/adapter-pg` 7.9 reads a
-`timestamptz` as if the session time zone were UTC, so on a server set to
-another zone a `Date` read through Prisma is shifted by the offset (the
-stored instant is right). Compare instants in SQL until the switch step
-settles this, for example by pinning `TimeZone=UTC` on the connection.
+Then check, read-only:
+
+```bash
+bun run db:chat-parity     # exit 0 only when every copy matches
+```
+
+Per table pair it prints row counts, old rows with no copy (`missing`),
+copies with no old row (`extra`) and copies that differ in any column
+(`differing`), then orphans and schedules on a person's exchange. Every
+count must be 0 and the old and new row counts equal. Copies reported
+missing are filled by `bun run db:chat-backfill --restart`, which reads
+every old row again and still leaves existing copies alone.
+
+Sealed columns of the new tables keep the old names as their context
+(`infrastructure/chat-seal-contexts.ts`): `conversations.title_sealed` is
+sealed as `threads.title`, `answers.body_sealed` as `model_responses.text`,
+and so on. A copy equal byte for byte therefore opens exactly as the old
+value does, which is why the gate needs no keys. With the vault unlocked,
+`openProblems` in `scripts/db/chat-move/parity.ts` also opens every value
+both ways and compares the text.
+
+To roll the move back before the switch, take a fresh backup as for any
+schema change, then:
+
+```bash
+bun run db:chat-rollback --yes   # ROLLBACK_SQL in one transaction
+```
+
+It runs `ROLLBACK_SQL` from `scripts/db/chat-move/rollback-sql.ts`, whole
+or not at all. It drops the triggers, the new tables, their enums and
+`schema_moves`, and deletes the three migrations' rows from
+`_prisma_migrations` (Prisma's `migrate resolve --rolled-back` only takes a
+failed migration). It prints the old tables' row counts before and after;
+`threads`, `turns` and `model_responses` are not touched. The app can stay
+as it is: only the doctor, the Lab card and the vault scripts read the
+copies, and they skip copy tables that are gone. A later `bun run
+db:deploy` applies the three migrations again, and `bun run
+db:chat-backfill` copies everything again.
+
+The steps so far are rehearsed by the live tests in `scripts/db/chat-move/`
+on made-up rows: the column shapes, the triggers, the backfill stopped
+halfway and resumed, the backfill, its finish step and the gate while two
+sessions keep writing, the parity gate with a two-key test keyring, and the
+rollback. They run with the other database tests on a throwaway, migrated
+Postgres:
+
+```bash
+DATABASE_URL=<throwaway, migrated> bun run test:live-db
+```
+
+The new time columns are `timestamptz`; every connection runs in UTC so
+Prisma reads and writes them as the instant Postgres holds (see
+[Times](#times)).
 
 Each new row keeps its old row's id, and each `*_sealed` column holds the
 old column's stored value byte for byte. A sealed value's context stays the
@@ -149,8 +215,104 @@ old `<table>.<column>.<id>` string, so copying needs no keys and a locked
 vault does not stop it.
 
 `schema_moves` has one row, `chat-tables`, from the expand migration until
-the contract step. Its `phase` is `expanded`, then `backfilled`.
-`schema_move_cursors` holds the backfill's position per table.
+the contract step. Its `phase` is `expanded`, then `backfilled`, then
+`switched`. `schema_move_cursors` holds the backfill's position per table.
+
+### The switch
+
+The migration `20261124120000_chat_tables_switch` holds `SWITCH_SQL` from
+`scripts/db/chat-move/switch-sql.ts` (a test keeps them equal). In one
+transaction it locks both sides, refuses unless the move is `backfilled`
+and every copy matches (the `db:chat-parity` checks, run inside the
+migration) or every chat table is empty (a new install), adds the new
+tables' keys where they are missing, drops the mirror triggers, creates
+`chat_move_reverse` on `conversations`, `exchanges` and `answers` (every
+insert, update and delete repeated on the old table, mapped back), points
+`scheduled_tasks.thread_id` and `thread_search_embeddings.thread_id` at
+`conversations`, and marks the move `switched`. The two directions never
+exist at once, so a write cannot bounce back. A new scheduled exchange
+gets its task's id in `schedule_id` from the app.
+
+The reseal list now names the new tables, each sealed column under its
+frozen context, and the old tables are the copies that are checked but
+never resealed: `vault:migrate` and `vault:rotate` rewrite the new tables
+and the reverse triggers copy each value back byte for byte.
+`db:chat-backfill` and `db:chat-rollback` refuse a switched move.
+
+To switch, with a fresh backup and the app stopped:
+
+```bash
+bun run db:chat-parity     # must print parity OK
+bun run db:deploy          # applies the switch migration
+bash scripts/db/verify-chat-move.sh   # its probe is rolled back; never db:verify here
+bun run db:chat-parity     # still OK; run it nightly during the soak
+```
+
+If the migration refuses (its message names the command to run), Prisma
+records it as failed: run `bunx prisma migrate resolve --rolled-back
+20261124120000_chat_tables_switch`, fix what the message names, and deploy
+again. Nothing was changed.
+
+To switch back during the soak, stop the app, then:
+
+```bash
+bun run db:chat-switch-back --yes   # SWITCH_BACK_SQL in one transaction
+bun run db:chat-parity
+```
+
+It drops the reverse triggers, puts the mirror triggers back, points the
+two keys at `threads` again, marks the move `backfilled` and forgets the
+switch migration, so a later `bun run db:deploy` on the switched release
+switches again. No row changes; it prints both sides' counts before and
+after. Then run the release before the switch: its app reads the old
+tables, which hold every write made since the switch.
+
+The live tests in `scripts/db/chat-move/` rehearse the switch too: writes
+reaching the old tables, every state's status, the cascades through the
+repointed keys, a refused switch, switching back and again, and a reseal
+reaching the old copies. The release-1 tests put the database back as it
+was before the switch while they run, and switch it again after.
+
+### Upgrading from 0.1.0
+
+Release 0.2.0 holds the expand, mirror and switch migrations together, so
+there is no release in between to run the backfill on. On an install with
+saved chats `bun run db:deploy` applies expand and mirror and then stops at
+the switch, which refuses because the move is not backfilled. Use
+`bun run db:upgrade` (`scripts/db/upgrade.ts`), with a fresh backup and the
+app stopped:
+
+```bash
+bun run db:upgrade --plan   # print the steps, change nothing
+bun run db:upgrade
+```
+
+It reads `_prisma_migrations`, `schema_moves` and whether `threads` or
+`conversations` hold a row, and then (`scripts/db/upgrade-plan.ts`):
+
+1. runs `prisma migrate deploy` over a temporary copy of the migrations
+   folder that ends at `20261118120200_chat_tables_mirror`, the last
+   migration before the switch (the real schema; the URL from
+   `DATABASE_URL`);
+2. runs `bun run db:chat-backfill`, unless the move is already backfilled;
+3. runs `bun run db:chat-parity`, which must print parity OK;
+4. runs `prisma migrate deploy`, which applies the switch and anything
+   after it.
+
+A step that fails stops the upgrade with its number; fix the cause and run
+it again, as each step resumes. With no saved chats, on a new install, or
+once the move is switched, it is a plain deploy. If a plain deploy already
+failed at the switch, it backfills and checks, marks the switch rolled back
+(it is one transaction, so nothing was changed) and deploys again. Any
+other failed migration stops it before it changes anything.
+
+- Last run: 2026-11-26, Linux, Postgres 18.6 with pgvector, a throwaway
+  cluster in the server time zone Europe/Zurich: a database at the 0.1.0
+  baseline with made-up chats (30 threads, 90 turns, 180 answers, times
+  around the 29 March clock change) upgraded to switched, parity OK,
+  `migrate status` up to date and `scripts/db/verify-chat-move.sh` OK;
+  the same database after a failed plain deploy upgraded to switched; a
+  new database took a plain deploy; a second run applied nothing.
 
 ## Two-layer personal data
 
