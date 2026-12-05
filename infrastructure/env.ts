@@ -25,6 +25,8 @@ import { defaultStateDir } from "./storage-hardening";
  *   path. Auth off trusts whoever reaches the server, so it is refused under
  *   NODE_ENV=production unless ALLOW_AUTH_DISABLED_IN_PRODUCTION=true, and
  *   `proxy.ts` only answers loopback, same-site requests while it is on.
+ *   With that override the server answers the Synthea generator's host only
+ *   (`isSyntheaOnlyServer`).
  * - Default: Clerk and Arcjet are required. PostHog is always optional; when
  *   its key is set without a host, the EU host is used.
  * - LOCAL_ONLY=true: models, embeddings, analytics and auth stay on this
@@ -346,7 +348,7 @@ const checkAuthOffOutsideDev = (env: AuthOffView, report: Report): void => {
     report({
       path: "AUTH_DISABLED",
       message:
-        "LOCAL_MVP/AUTH_DISABLED is refused when NODE_ENV=production; turn auth on, or set ALLOW_AUTH_DISABLED_IN_PRODUCTION=true for a machine only you can reach",
+        "LOCAL_MVP/AUTH_DISABLED is refused when NODE_ENV=production; turn auth on, or set ALLOW_AUTH_DISABLED_IN_PRODUCTION=true for a server that only serves the Synthea generator",
     });
   }
 };
@@ -702,6 +704,15 @@ export const isAuthDisabled = (): boolean => {
   const { AUTH_DISABLED, LOCAL_MVP } = serverEnv();
   return AUTH_DISABLED || LOCAL_MVP;
 };
+
+/**
+ * Auth off under the production override: the server is a public host for the
+ * Synthea generator only, so `proxy.ts` answers `SYNTHEA_HOST` and nothing
+ * else. Every other request is not found, whatever its `Host` header says,
+ * because behind a reverse proxy that header is the client's to choose.
+ */
+export const isSyntheaOnlyServer = (): boolean =>
+  isAuthDisabled() && serverEnv().ALLOW_AUTH_DISABLED_IN_PRODUCTION;
 
 export const infomaniakOpenAiBaseUrl = (env: ServerEnv): string | null =>
   env.INFOMANIAK_BASE_URL ??

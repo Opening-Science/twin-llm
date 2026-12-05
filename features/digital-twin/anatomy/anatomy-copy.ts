@@ -127,7 +127,7 @@ export const anatomyFitNote = (
         : "Reference anatomy from a donor atlas, scaled to this scan's height and centred on the scan outline. Not the scanned person's anatomy.";
 
 export const LAYER_LABEL: Readonly<Record<LayerId, string>> = {
-  scan: "Scan",
+  scan: "Body",
   muscle: "Muscle",
   skeleton: "Skeleton",
   organs: "Organs",
@@ -168,3 +168,8 @@ export const depthValueText = (depth: number): string => {
   const [lower, upper] = position.between;
   return `Between ${LAYER_LABEL[lower].toLowerCase()} and ${LAYER_LABEL[upper].toLowerCase()}`;
 };
+
+/** The one line the compact panel shows before "More about this atlas" (#985). */
+export const ANATOMY_SHORT_NOTE =
+  "Reference anatomy from a donor atlas, scaled to this body. Not this body's own anatomy.";
+export const ANATOMY_MORE = "More about this atlas";

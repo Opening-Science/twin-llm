@@ -9,6 +9,7 @@ import {
 } from "./ct-bone-material";
 import {
   createLayerUniforms,
+  LAYER_FADE_CACHE_KEY,
   layerFadeUniforms,
   patchLayerFragment,
 } from "./layer-material";
@@ -44,7 +45,7 @@ describe("CT bone and cartilage look", () => {
     const uniforms = createLayerUniforms(0);
     const key = createCtMaterial("cartilage", uniforms).customProgramCacheKey();
     expect(key).toContain(`${CT_SHADE_CACHE_KEY}|cartilage`);
-    expect(key).toContain("twin-layer-fade-v1");
+    expect(key).toContain(LAYER_FADE_CACHE_KEY);
   });
 });
 

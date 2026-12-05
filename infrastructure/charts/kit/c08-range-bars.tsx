@@ -43,7 +43,10 @@ export const RangeBars = ({
   unit,
   label,
   defaultFocus,
+  height = HEIGHT,
 }: RangeBarsProps) => {
+  // The plot grows with the chart; the room for MIN, MAX and the axis stays.
+  const plot = PLOT + Math.max(0, height - HEIGHT);
   const live = state === "default" && buckets.some((b) => b?.readout);
   const focus = useChartFocus({
     count: buckets.length,
@@ -52,9 +55,9 @@ export const RangeBars = ({
   });
   const focused = live ? focus.index : null;
   const chart = (
-    <ChartSvg height={HEIGHT}>
+    <ChartSvg height={height}>
       {(width) => {
-        const box = { width, height: PLOT };
+        const box = { width, height: plot };
         const shape =
           state === "loading"
             ? LOADING_SHAPE
@@ -108,10 +111,10 @@ export const RangeBars = ({
             </g>
             {axis ? (
               <>
-                <text x={0} y={HEIGHT - 2} className={AXIS_TEXT}>
+                <text x={0} y={height - 2} className={AXIS_TEXT}>
                   {axis[0]}
                 </text>
-                <text x={width} y={HEIGHT - 2} textAnchor="end" className={AXIS_TEXT}>
+                <text x={width} y={height - 2} textAnchor="end" className={AXIS_TEXT}>
                   {axis[1]}
                 </text>
               </>

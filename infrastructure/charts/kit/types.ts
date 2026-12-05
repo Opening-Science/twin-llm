@@ -135,12 +135,22 @@ export type WeeklyBarsProps = Base &
     hero: string;
     unit?: string;
     weekStart?: 0 | 1;
+    /** One letter per bar, for seven days that are not a calendar week, e.g. F S S M T W T. */
+    letters?: readonly string[];
   }>;
 
 /** C07: done days filled, other days on the track, today outlined. */
 export type StreakGridProps = Base &
   Interactive &
-  Readonly<{ days: readonly StreakDay[]; today: string; weekStart?: 0 | 1 }>;
+  Readonly<{
+    days: readonly StreakDay[];
+    today: string;
+    weekStart?: 0 | 1;
+    /** The outlined day, when it is not today: a calendar that picks a day. */
+    selected?: string;
+    /** Makes the grid a picker: a click, a tap, Enter or Space on a day chooses it. */
+    onSelect?: (date: string) => void;
+  }>;
 
 /** C08: one bar from minimum to maximum per bucket, MIN and MAX written. */
 export type RangeBarsProps = Base &
@@ -153,6 +163,8 @@ export type RangeBarsProps = Base &
     format?: (value: number) => string;
     /** The unit after MIN and MAX numbers, e.g. "bpm": "MAX 114 bpm". */
     unit?: string;
+    /** The chart's height in pixels, 168 by default, for a card with room to spare. */
+    height?: number;
   }>;
 
 /** C09: four lanes with a duration under each label. */
@@ -204,6 +216,8 @@ export type ConsistencyProps = Base &
     target: number | null;
     reference: HeroValue;
     last: HeroValue;
+    /** The bar in the category colour; the last one with a value when left out. */
+    highlight?: number;
     axis?: readonly [string, string];
     /**
      * Where the bars start instead of zero, e.g. 22:00 as 1,320 minutes, so a
@@ -272,6 +286,9 @@ export type LabResultCardProps = Base &
     sentence: string;
     rows: readonly Readonly<{ label: string; value: string }>[];
   }>;
+
+/** C19: a tiny line beside a compact row's number; a picture only. */
+export type SparklineProps = Base & Readonly<{ values: readonly (number | null)[] }>;
 
 /** C18: three to about eight axes, each on its own 0 to max; today against the reference. */
 export type RadarProps = Base & Interactive & Readonly<{ axes: readonly RadarAxis[] }>;

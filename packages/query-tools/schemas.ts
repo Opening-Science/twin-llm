@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { topicOf } from "./event-rates/codes";
+import { PERIOD_PATTERN } from "./relative-window";
 import { EVENT_RATE_CODES } from "./event-rates/cohort-rates";
 import { CONVERSION_ANALYTES, CONVERSION_UNITS } from "./unit-conversions";
 
@@ -8,6 +9,46 @@ export const loincSchema = z
   .string()
   .regex(/^\d{1,5}-\d+$/)
   .describe("LOINC code");
+
+/**
+ * A measure by name (#900), looked up whole in `measure-names.ts`; the code
+ * comes from the table, never from the caller. 1 to 80 characters, no control
+ * characters; the length sits in the pattern, which models are not shown,
+ * because the prompt budget has no room for more (docs/query-layer.md).
+ */
+export const measureNameSchema = z
+  .string()
+  .regex(/^[^\u0000-\u001f]{1,80}$/)
+  .describe("e.g. LDL");
+
+/** One measure: by name or by code, exactly one of the two. */
+const oneMeasure = {
+  loinc: loincSchema.optional(),
+  measure: measureNameSchema.optional(),
+};
+
+const oneMeasureGiven = (input: { readonly loinc?: string; readonly measure?: string }) =>
+  (input.loinc === undefined) !== (input.measure === undefined);
+
+export const ONE_MEASURE = { message: "give measure (a name) or loinc, one of the two" };
+
+/** Up to 20 measures, by name, by code or both. */
+export const manyMeasures = {
+  loinc: z.array(loincSchema).min(1).max(20).optional(),
+  measure: z.array(measureNameSchema).min(1).max(20).optional(),
+};
+
+export const someMeasuresGiven = (input: {
+  readonly loinc?: readonly string[];
+  readonly measure?: readonly string[];
+}) => {
+  const n = (input.loinc?.length ?? 0) + (input.measure?.length ?? 0);
+  return n >= 1 && n <= 20;
+};
+
+export const SOME_MEASURES = {
+  message: "give 1 to 20 measures in measure (names) and loinc (codes) together",
+};
 
 export const subjectRefSchema = z.string().min(1).max(128).describe("Opaque subject_ref");
 
@@ -28,12 +69,39 @@ const windowBound = () =>
   z.union([z.iso.datetime(), z.iso.datetime({ precision: -1 }), z.iso.date()]);
 
 export const windowStart = windowBound().describe(
-  "ISO-8601 UTC datetime, or YYYY-MM-DD for the start of that day",
+  "YYYY-MM-DD (whole day) or UTC datetime",
 );
 
-export const windowEnd = windowBound().describe(
-  "ISO-8601 UTC datetime, or YYYY-MM-DD for the end of that day",
-);
+export const windowEnd = windowBound().describe("YYYY-MM-DD (whole day) or UTC datetime");
+
+/**
+ * A relative window (#901), resolved in code against the session's reference
+ * now (`relative-window.ts`): `last 3 months`, `this year`, `all`.
+ */
+export const periodSchema = z
+  .string()
+  .regex(PERIOD_PATTERN, {
+    error: "period is last N days, weeks, months or years (N 1 to 999), this year or all",
+  })
+  .describe("Or: last N days|weeks|months|years, this year, all");
+
+/** A window: `start` and `end`, or `period`. */
+export const windowFields = {
+  start: windowStart.optional(),
+  end: windowEnd.optional(),
+  period: periodSchema.optional(),
+};
+
+export const windowGiven = (window: {
+  readonly start?: string;
+  readonly end?: string;
+  readonly period?: string;
+}) =>
+  window.period === undefined
+    ? window.start !== undefined && window.end !== undefined
+    : window.start === undefined && window.end === undefined;
+
+export const WINDOW_GIVEN = { message: "give start and end, or period" } as const;
 
 export const listSubjectsInput = z
   .object({
@@ -50,41 +118,56 @@ export const subjectWindowInput = z
 export const observationsForSubjectInput = z
   .object({
     subject_ref: subjectRefSchema,
-    loinc: z.array(loincSchema).min(1).max(20),
-    start: windowStart,
-    end: windowEnd,
+    ...manyMeasures,
+    ...windowFields,
     limit: z.number().int().min(1).max(500),
   })
-  .describe("Numeric observations for a subject, codes, and time range");
+  .refine(someMeasuresGiven, SOME_MEASURES)
+  .refine(windowGiven, WINDOW_GIVEN)
+  .describe("Numeric observations for a subject, measures, and time range");
 
 export const latestByLoincInput = z
   .object({
     subject_ref: subjectRefSchema,
-    loinc: z.array(loincSchema).min(1).max(20),
+    ...manyMeasures,
   })
-  .describe("Latest numeric row per LOINC for a subject");
+  .refine(someMeasuresGiven, SOME_MEASURES)
+  .describe("Latest numeric row per measure for a subject");
 
 export const summaryStatsInput = z
   .object({
     subject_ref: subjectRefSchema,
-    loinc: loincSchema,
-    start: windowStart,
-    end: windowEnd,
+    ...oneMeasure,
+    ...windowFields,
   })
-  .describe("n / min / max / mean for one LOINC in a window");
+  .refine(oneMeasureGiven, ONE_MEASURE)
+  .refine(windowGiven, WINDOW_GIVEN)
+  .describe("n / min / max / mean for one measure in a window");
 
+/** Start before end; a window given as a period has none yet and passes. */
 export const startBeforeEnd = (window: {
-  readonly start: string;
-  readonly end: string;
-}) => windowStartDate(window.start).getTime() < windowEndDate(window.end).getTime();
+  readonly start?: string;
+  readonly end?: string;
+}) =>
+  window.start === undefined ||
+  window.end === undefined ||
+  windowStartDate(window.start).getTime() < windowEndDate(window.end).getTime();
 
 export const START_BEFORE_END = { message: "start must be before end" } as const;
 
 export const windowSchema = z
-  .object({
-    start: windowStart,
-    end: windowEnd,
-  })
+  .object(windowFields)
+  .strict()
+  .refine(windowGiven, WINDOW_GIVEN)
+  .refine(startBeforeEnd, START_BEFORE_END)
+  .describe("Time window: start before end, or period");
+
+/**
+ * A window by dates only, for the view tools (`view-schema.ts`): a saved view
+ * keeps the dates it was drawn for, and a period would move with the clock.
+ */
+export const datedWindowSchema = z
+  .object({ start: windowStart, end: windowEnd })
   .strict()
   .refine(startBeforeEnd, START_BEFORE_END)
   .describe("Time window, start before end");
@@ -92,44 +175,48 @@ export const windowSchema = z
 export const trendInput = z
   .object({
     subject_ref: subjectRefSchema,
-    loinc: loincSchema,
-    start: windowStart,
-    end: windowEnd,
+    ...oneMeasure,
+    ...windowFields,
   })
   .strict()
+  .refine(oneMeasureGiven, ONE_MEASURE)
+  .refine(windowGiven, WINDOW_GIVEN)
   .refine(startBeforeEnd, START_BEFORE_END)
-  .describe("Least-squares trend for one LOINC in a window");
+  .describe("Least-squares trend for one measure in a window");
 
 export const baselineDeviationInput = z
   .object({
     subject_ref: subjectRefSchema,
-    loinc: loincSchema,
+    ...oneMeasure,
     baseline: windowSchema,
     target: windowSchema,
   })
   .strict()
+  .refine(oneMeasureGiven, ONE_MEASURE)
   .describe("Target-window median against a baseline window, as a robust z");
 
 export const coverageInput = z
   .object({
     subject_ref: subjectRefSchema,
-    loinc: z.array(loincSchema).min(1).max(20),
-    start: windowStart,
-    end: windowEnd,
+    ...manyMeasures,
+    ...windowFields,
   })
   .strict()
+  .refine(someMeasuresGiven, SOME_MEASURES)
+  .refine(windowGiven, WINDOW_GIVEN)
   .refine(startBeforeEnd, START_BEFORE_END)
-  .describe("How much data there is per LOINC in a window");
+  .describe("How much data there is per measure in a window");
 
 export const compareWindowsInput = z
   .object({
     subject_ref: subjectRefSchema,
-    loinc: loincSchema,
+    ...oneMeasure,
     window_a: windowSchema,
     window_b: windowSchema,
   })
   .strict()
-  .describe("One LOINC in two windows, and B minus A");
+  .refine(oneMeasureGiven, ONE_MEASURE)
+  .describe("One measure in two windows, and B minus A");
 
 export const RANGE_POSITION_PICKS = ["latest", "at"] as const;
 
@@ -139,9 +226,8 @@ const pickAtAgree = (input: { readonly pick: string; readonly at?: string }) =>
 export const rangePositionInput = z
   .object({
     subject_ref: subjectRefSchema,
-    loinc: loincSchema,
-    start: windowStart,
-    end: windowEnd,
+    ...oneMeasure,
+    ...windowFields,
     pick: z
       .enum(RANGE_POSITION_PICKS)
       .describe(
@@ -155,9 +241,11 @@ export const rangePositionInput = z
       ),
   })
   .strict()
+  .refine(oneMeasureGiven, ONE_MEASURE)
+  .refine(windowGiven, WINDOW_GIVEN)
   .refine(startBeforeEnd, START_BEFORE_END)
   .refine(pickAtAgree, { message: "at is required with pick at, and only then" })
-  .describe("One reading of one LOINC against its Anchor v3 published range");
+  .describe("One reading of one measure against its Anchor v3 published range");
 
 const conversionUnit = z.enum(CONVERSION_UNITS);
 
@@ -174,14 +262,15 @@ export const convertUnitInput = z
 export const cohortPositionInput = z
   .object({
     subject_ref: subjectRefSchema,
-    loinc: loincSchema,
-    start: windowStart,
-    end: windowEnd,
+    ...oneMeasure,
+    ...windowFields,
   })
   .strict()
+  .refine(oneMeasureGiven, ONE_MEASURE)
+  .refine(windowGiven, WINDOW_GIVEN)
   .refine(startBeforeEnd, START_BEFORE_END)
   .describe(
-    "A subject's latest value of one LOINC in a window, as a percentile among its synthetic cohort",
+    "A subject's latest value of one measure in a window, as a percentile among its synthetic cohort",
   );
 
 /** FHIR R4 Condition.clinicalStatus codes. */
@@ -217,8 +306,7 @@ const clinicalCodeSchema = z
 export const conditionsTimelineInput = z
   .object({
     subject_ref: subjectRefSchema,
-    start: windowStart,
-    end: windowEnd,
+    ...windowFields,
     status: z
       .enum(CONDITION_STATUSES)
       .optional()
@@ -226,14 +314,14 @@ export const conditionsTimelineInput = z
     code: clinicalCodeSchema.optional(),
   })
   .strict()
+  .refine(windowGiven, WINDOW_GIVEN)
   .refine(startBeforeEnd, START_BEFORE_END)
   .describe("Recorded conditions whose span overlaps a window, oldest onset first");
 
 export const medicationsTimelineInput = z
   .object({
     subject_ref: subjectRefSchema,
-    start: windowStart,
-    end: windowEnd,
+    ...windowFields,
     status: z
       .enum(MEDICATION_REQUEST_STATUSES)
       .optional()
@@ -241,6 +329,7 @@ export const medicationsTimelineInput = z
     code: clinicalCodeSchema.optional(),
   })
   .strict()
+  .refine(windowGiven, WINDOW_GIVEN)
   .refine(startBeforeEnd, START_BEFORE_END)
   .describe("Recorded medication requests authored in a window, oldest first");
 
@@ -274,25 +363,27 @@ const wearableSubject = subjectRefSchema
 const wearableWindow = {
   subject_ref: wearableSubject,
   source: wearableSource,
-  start: windowStart,
-  end: windowEnd,
+  ...windowFields,
 };
 
 export const sleepSummaryInput = z
   .object(wearableWindow)
   .strict()
+  .refine(windowGiven, WINDOW_GIVEN)
   .refine(startBeforeEnd, START_BEFORE_END)
   .describe("Main sleep per night from wearables in a window, per source");
 
 export const hrvTrendInput = z
   .object(wearableWindow)
   .strict()
+  .refine(windowGiven, WINDOW_GIVEN)
   .refine(startBeforeEnd, START_BEFORE_END)
   .describe("Trend of daily HRV from wearables in a window, per source");
 
 export const restingHrTrendInput = z
   .object(wearableWindow)
   .strict()
+  .refine(windowGiven, WINDOW_GIVEN)
   .refine(startBeforeEnd, START_BEFORE_END)
   .describe("Trend of daily resting heart rate from wearables in a window, per source");
 
@@ -308,6 +399,7 @@ export const trainingLoadInput = z
       .describe("day: one row per day; week: one row per week starting Monday (UTC)"),
   })
   .strict()
+  .refine(windowGiven, WINDOW_GIVEN)
   .refine(startBeforeEnd, START_BEFORE_END)
   .describe("Workout minutes per day or week from wearables in a window, per source");
 
@@ -330,10 +422,10 @@ export const crossSourceCompareInput = z
       .describe("hrv, resting_hr, sleep_duration or sleep_efficiency"),
     source_a: singleWearable,
     source_b: singleWearable,
-    start: windowStart,
-    end: windowEnd,
+    ...windowFields,
   })
   .strict()
+  .refine(windowGiven, WINDOW_GIVEN)
   .refine(startBeforeEnd, START_BEFORE_END)
   .refine((input) => input.source_a !== input.source_b, {
     error: "source_a and source_b must be two different wearables",
@@ -343,7 +435,7 @@ export const crossSourceCompareInput = z
 export const valuesAroundEventInput = z
   .object({
     subject_ref: subjectRefSchema,
-    loinc: loincSchema,
+    ...oneMeasure,
     event_kind: z
       .enum(["condition", "medication"])
       .describe("condition: its first recorded onset; medication: its first request"),
@@ -364,8 +456,9 @@ export const valuesAroundEventInput = z
       .describe("Days from the event on, 1 to 365"),
   })
   .strict()
+  .refine(oneMeasureGiven, ONE_MEASURE)
   .describe(
-    "One LOINC's readings before and after a subject's first recorded condition or medication",
+    "One measure's readings before and after a subject's first recorded condition or medication",
   );
 
 export const rhythmIrregularityInput = z
@@ -449,7 +542,7 @@ export const showMyPeriodInput = z
       .describe(
         "week: the 7 UTC days ending on end; month: the 30 UTC days ending on end",
       ),
-    end: z.iso.date().describe("The last UTC day, YYYY-MM-DD"),
+    end: z.iso.date().optional().describe("The last UTC day, YYYY-MM-DD; default today"),
     profile: z
       .enum(["without_diabetes", "with_diabetes"])
       .describe("Which glucose range time in range uses"),
@@ -475,24 +568,25 @@ export const TOOL_DEFINITIONS = [
   {
     name: "observations_for_subject",
     description:
-      "Return numeric observation rows for a subject, LOINC list, and time range. limit is 1–500.",
+      "Return numeric observation rows for a subject, measures, and time range. limit is 1–500.",
     input: observationsForSubjectInput,
   },
   {
     name: "latest_by_loinc",
     description:
-      "Return the latest numeric row for each requested LOINC; codes with no reading are listed in codes_without_rows. NO_ROWS when none has a reading: check the code before saying there is no data.",
+      "Return the latest numeric row for each requested measure; codes with no reading are listed in codes_without_rows. NO_ROWS when none has a reading: check the code before saying there is no data.",
     input: latestByLoincInput,
   },
   {
     name: "summary_stats",
-    description: "Return n, min, max, mean, and unit_ucum for one LOINC in a time range.",
+    description:
+      "Return n, min, max, mean, and unit_ucum for one measure in a time range.",
     input: summaryStatsInput,
   },
   {
     name: "trend",
     description:
-      "Least-squares slope per day for one LOINC in a time range, with the fitted values at the first and last observation. slope_per_day is null when n < 3 or the rows span under 2 days. Reads up to 5000 rows; refuses mixed units.",
+      "Least-squares slope per day for one measure in a time range, with the fitted values at the first and last observation. slope_per_day is null when n < 3 or the rows span under 2 days. Reads up to 5000 rows; refuses mixed units.",
     input: trendInput,
   },
   {
@@ -504,19 +598,19 @@ export const TOOL_DEFINITIONS = [
   {
     name: "coverage",
     description:
-      "For up to 20 LOINC codes in a time range: rows, UTC days with data, days in the window, coverage ratio, and the longest run of days without data. Reads up to 5000 rows; refuses mixed units.",
+      "For up to 20 measures in a time range: rows, UTC days with data, days in the window, coverage ratio, and the longest run of days without data. Reads up to 5000 rows; refuses mixed units.",
     input: coverageInput,
   },
   {
     name: "compare_windows",
     description:
-      "n, mean, median, min, and max for one LOINC in window A and window B, and B minus A for each. Deltas are null when a window has no rows. Up to 5000 rows per window; refuses mixed units.",
+      "n, mean, median, min, and max for one measure in window A and window B, and B minus A for each. Deltas are null when a window has no rows. Up to 5000 rows per window; refuses mixed units.",
     input: compareWindowsInput,
   },
   {
     name: "range_position",
     description:
-      "Where one reading of one LOINC sits against its Anchor v3 published range: below, within or above it, bounds inclusive. pick latest takes the newest reading in the window, pick at the reading at `at`. A sex- or age-specific range is chosen from the subject's stored sex and birth year; facts_used names them, and the age is approximate (birth year only: one of two ages). When a fact is not stored (timing never is) or the age band changes within the reading's year, position is null and depends_on names the facts; nothing is guessed. Reads up to 5000 rows; refuses no rows, mixed units, no published range, and a unit other than the range's (nothing is converted). Neutral position only.",
+      "Where one reading of one measure sits against its Anchor v3 published range: below, within or above it, bounds inclusive. pick latest takes the newest reading in the window, pick at the reading at `at`. A sex- or age-specific range is chosen from the subject's stored sex and birth year; facts_used names them, and the age is approximate (birth year only: one of two ages). When a fact is not stored (timing never is) or the age band changes within the reading's year, position is null and depends_on names the facts; nothing is guessed. Reads up to 5000 rows; refuses no rows, mixed units, no published range, and a unit other than the range's (nothing is converted). Neutral position only.",
     input: rangePositionInput,
   },
   {
@@ -528,7 +622,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: "cohort_position",
     description:
-      'Where a subject\'s latest value of one LOINC in a time range sits among the latest values, in the same window, of everyone in its synthetic cohort (one value per person, the subject included). percentile is the mid-rank percentile, 100 × (n_lower + n_equal / 2) / n, where n is the people with a value and n_equal counts the subject; say it as "higher than about <percentile> % of the <n> synthetic people with a value", never better, worse or normal. Synthetic cohorts only. Refuses no value for the subject, fewer than 10 people with a value, mixed units across the cohort, and more than 20000 cohort rows (narrow the window).',
+      'Where a subject\'s latest value of one measure in a time range sits among the latest values, in the same window, of everyone in its synthetic cohort (one value per person, the subject included). percentile is the mid-rank percentile, 100 × (n_lower + n_equal / 2) / n, where n is the people with a value and n_equal counts the subject; say it as "higher than about <percentile> % of the <n> synthetic people with a value", never better, worse or normal. Synthetic cohorts only. Refuses no value for the subject, fewer than 10 people with a value, mixed units across the cohort, and more than 20000 cohort rows (narrow the window).',
     input: cohortPositionInput,
   },
   {
@@ -576,7 +670,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: "values_around_event",
     description:
-      "One subject's readings of one LOINC in the days_before days before and the days_after days from the first recorded onset of a condition (event_kind condition) or the first request of a medication (event_kind medication), found by its code: n, mean, median, min and max on each side and after minus before. Says what was recorded before and after the date, never that the event caused a change. Refuses SUBJECT_SCOPE_VIOLATION, NO_ROWS (no dated record of that code, or no reading on either side), MIXED_UNITS and ROW_CAP_EXCEEDED.",
+      "One subject's readings of one measure in the days_before days before and the days_after days from the first recorded onset of a condition (event_kind condition) or the first request of a medication (event_kind medication), found by its code: n, mean, median, min and max on each side and after minus before. Says what was recorded before and after the date, never that the event caused a change. Refuses SUBJECT_SCOPE_VIOLATION, NO_ROWS (no dated record of that code, or no reading on either side), MIXED_UNITS and ROW_CAP_EXCEEDED.",
     input: valuesAroundEventInput,
   },
   {

@@ -201,6 +201,7 @@ describe("training_load, personal snapshots", () => {
         actor: "local",
         sessionId: "turn",
         subjectRef: null,
+        keyRef: "owner:local",
         tool: "training_load",
         args: input,
         result,

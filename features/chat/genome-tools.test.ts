@@ -105,6 +105,7 @@ describe("dna_ask", () => {
         actor: "local",
         sessionId: "turn-1",
         subjectRef: null,
+        keyRef: "owner:local",
         tool: "genome.dna_ask",
         args: { rsid: "rs4244285", report_id: "report-1", flank: 8, build: "GRCh38" },
         result: { answered: true, answer_chars: 170, withheld: 1 },

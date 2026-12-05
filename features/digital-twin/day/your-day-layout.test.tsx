@@ -1,0 +1,255 @@
+import { expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { YourDayLayout } from "./your-day-layout";
+import { discoverYourDayCharts, type YourDayChartId } from "./charts/your-day-charts";
+import { observationCharts } from "./charts/your-day-observations";
+import { yourDayReplayFixtures } from "./data/your-day-replay-demo";
+import { YourDayViewer } from "./your-day-viewer";
+import { yourDayKit } from "./data/your-day-kit";
+import { YOUR_DAY_COPY } from "../twin-page-copy";
+import {
+  DEMO_PERSON_A,
+  DEMO_TEN_DAYS,
+  DEMO_TIME_ZONE,
+  demoReplayDays,
+} from "@/packages/query-tools/replay/demo-days";
+
+const demoDays = yourDayReplayFixtures();
+const chartIds = discoverYourDayCharts(
+  demoDays.map(({ chartData }) => chartData.day),
+).map(({ id }) => id);
+const { subject_ref, time_zone } = demoDays[0]!.selection;
+const demoIdentity = { subject_ref, time_zone };
+
+test("selects an Anchor lab observation as a replay chart without a predefined stream", () => {
+  const charts = observationCharts(
+    demoDays.flatMap(({ observations }) => observations ?? []),
+  );
+  const ferritin = charts.find(({ label }) => label === "Ferritin")!;
+  const html = renderToStaticMarkup(
+    <YourDayLayout
+      initialDate="2026-10-27"
+      demoDays={demoDays}
+      demoIdentity={demoIdentity}
+      initialChartIds={[ferritin.id]}
+    >
+      <p>Viewer</p>
+    </YourDayLayout>,
+  );
+  expect(html).toContain(">Ferritin</h4>");
+  expect(html).not.toContain("Show anatomy for Ferritin");
+  expect(html).toContain("Last recorded at 08:40");
+  expect(html).toContain("measured · Synthetic demo lab");
+  expect(html).toContain("Synthetic demo</p>");
+  expect(html).toContain("data-replay-observation");
+  expect(html).not.toContain("<polyline");
+});
+
+test("renders replay controls and events before playback begins", () => {
+  const html = renderToStaticMarkup(
+    <YourDayLayout
+      initialDate="2026-10-27"
+      demoDays={demoDays}
+      demoIdentity={demoIdentity}
+    >
+      <p>Existing viewer is unavailable.</p>
+    </YourDayLayout>,
+  );
+  expect(html).toContain('aria-label="Previous day"');
+  expect(html).toContain('aria-label="Next day"');
+  expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>.*Replay date/);
+  expect(html).not.toContain('type="date"');
+  expect(html).toMatch(/<header[^>]*>.*<h2[^>]*>Replay Clock<\/h2>.*00:00.*<\/header>/);
+  expect(html).toMatch(/font-mono[^"]*text-chart-4">00:00/);
+  expect(html).toMatch(
+    /class="sr-only">Sleep: Sleep; Heart rate: Sleep; Glucose: Overnight fasting</,
+  );
+  expect(html).not.toContain("overlapping events");
+  expect(html.match(/Replay Clock/g)).toHaveLength(1);
+  expect(html).not.toContain(">Your Day</h2>");
+  expect(html.indexOf("Existing viewer")).toBeLessThan(html.indexOf("Biomarker charts"));
+  expect(html.indexOf("Biomarker charts")).toBeLessThan(html.indexOf("Daily replay"));
+  expect(html).toContain(">Heart rate</h4>");
+  expect(html).toContain(">Sensor glucose</h4>");
+  expect(html).toMatch(
+    /<button[^>]*aria-label="Show anatomy for Heart rate" aria-pressed="false"[^>]*><\/button>/,
+  );
+  expect(html).toContain('aria-label="Show anatomy for Sensor glucose"');
+  expect(html).not.toContain('aria-label="Show anatomy for Steps"');
+  expect(html).toContain("mg/dL");
+  expect(chartIds).toHaveLength(6);
+  expect(html.match(/<p>Synthetic demo<\/p>/g)).toHaveLength(6);
+  expect(html.match(/Daily range/g)).toHaveLength(3);
+  expect(html.match(/type="range"/g)).toHaveLength(5);
+  expect(html).toContain('aria-label="Play"');
+  expect(html.match(/data-replay-track/g)).toHaveLength(1);
+  expect(html).toContain('aria-label="Replay speed"');
+  for (const kind of ["Sleep", "Heart rate", "Glucose"]) {
+    expect(html).toContain(`aria-label="Seek to ${kind}:`);
+  }
+  expect(html).toContain('aria-label="Event types"');
+  for (const [icon, label] of [
+    ["dumbbell", "Workout"],
+    ["person-standing", "Activity"],
+    ["moon", "Sleep"],
+    ["heart-pulse", "Heart rate"],
+    ["droplet", "Glucose"],
+  ]) {
+    expect(html).toMatch(
+      new RegExp(
+        `<li[^>]*class="[^"]*items-center[^"]*"[^>]*><svg[^>]*class="[^"]*lucide-${icon}[^"]*"[^>]*>.*?</svg><span>${label}</span></li>`,
+      ),
+    );
+  }
+  expect(html).toContain(">Demo data</span>");
+  expect(html).not.toContain('aria-label="Replay vitals"');
+  expect(html).not.toContain("Demo readings");
+  expect(html).not.toContain("illustrative paths baked along");
+  expect(html).toContain('docs/glucose-particles.md#attribution"');
+  expect(html).not.toMatch(/Event details|Synthetic demonstration/);
+  expect(html).toContain('aria-label="Remove Heart rate chart"');
+  expect(html).toMatch(
+    /<header[^>]*>.*Replay date.*aria-haspopup="dialog"[^>]*>.*?Add biomarkers<\/button>/,
+  );
+  expect(html).not.toContain(">Anatomy</h3>");
+});
+
+test("shows an empty state without old events or charts on a non-demo date", () => {
+  const html = renderToStaticMarkup(
+    <YourDayLayout
+      initialDate="2026-11-25"
+      demoDays={demoDays}
+      demoIdentity={demoIdentity}
+    >
+      <p>Viewer is still available.</p>
+    </YourDayLayout>,
+  );
+  expect(html).toContain("Viewer is still available.");
+  expect(html).toContain("No demo replay data for this date.");
+  expect(html).toMatch(/font-mono[^"]*text-foreground">--:--/);
+  expect(html).toMatch(/<header[^>]*>.*<circle cx="8" cy="8" r="6">/);
+  expect(html).toContain("No readings for this day.");
+  expect(html).not.toMatch(/Seek replay time|Seek to |<p>Synthetic demo<\/p>/);
+});
+
+test("supports zero or six distinct cards independently of the replay controls", () => {
+  const render = (initialChartIds: readonly YourDayChartId[]) =>
+    renderToStaticMarkup(
+      <YourDayLayout
+        initialDate="2026-10-27"
+        demoDays={demoDays}
+        demoIdentity={demoIdentity}
+        initialChartIds={initialChartIds}
+      >
+        <p>Viewer</p>
+      </YourDayLayout>,
+    );
+  const empty = render([]);
+  expect(empty).toContain("Add charts to see biomarker readings here.");
+  expect(empty).toContain('aria-label="Seek replay time"');
+  expect(empty).toContain("0 of 6 charts selected");
+  expect(empty).toContain('aria-disabled="true"');
+  expect(empty).toContain('aria-label="Why is Sleep unavailable?"');
+  expect(empty).toMatch(
+    /<button(?=[^>]*aria-label="Why is Alanine aminotransferase unavailable\?")(?=[^>]*aria-expanded="false")[^>]*>/,
+  );
+  expect(empty).toContain('aria-label="Biomarker results pages"');
+  expect(empty).toContain('aria-current="page"');
+  expect(empty).toContain('aria-label="Go to first page"');
+  expect(empty).toContain('aria-label="Go to last page"');
+  const two = render(["heart_rate", "glucose"]);
+  expect(two).toContain("2 of 6 charts selected");
+  expect(two.match(/<input[^>]*type="checkbox"[^>]*checked=""/g)).toHaveLength(2);
+  expect(render([...chartIds, ...chartIds]).match(/aria-label="Remove /g)).toHaveLength(
+    6,
+  );
+});
+
+test("the atlas viewport has an accessible name and no on-screen controls", () => {
+  const html = renderToStaticMarkup(<YourDayViewer />);
+  expect(html).toContain('role="img" aria-label="Organ-level 3D reference anatomy"');
+  expect(html).not.toMatch(/<(button|select|input|summary|h[1-6])\b/);
+  expect(html).not.toContain("tabindex=");
+});
+
+test("personal replay shows the atlas and does not display a future chart reading", () => {
+  const [fixture] = demoDays;
+  const day = fixture!.selection.day;
+  const selection = { ...fixture!.selection, subject_ref: "personal" };
+  const html = renderToStaticMarkup(
+    <YourDayLayout
+      initialDate={day}
+      demoIdentity={selection}
+      personal
+      demoDays={[
+        {
+          selection,
+          notice: null,
+          events: [],
+          phases: [],
+          chartData: {
+            day: {
+              ...selection,
+              origin: "recorded",
+              notice: null,
+              readings: [],
+              events: [],
+              narrations: [],
+            },
+          },
+          observations: [
+            {
+              id: "apple-heart",
+              codeSystem: "http://loinc.org",
+              code: "8867-4",
+              unit: "/min",
+              value: 83,
+              day,
+              at: `${day}T08:00:00Z`,
+              source: "Imported record",
+              sourceId: "import:apple",
+              provenance: "imported",
+              label: "Heart rate",
+              timing: "observation",
+              interval_min: 0,
+            },
+          ],
+        },
+      ]}
+    />,
+  );
+  expect(html).toContain('role="img" aria-label="Organ-level 3D reference anatomy"');
+  expect(html).toContain("Personal readings");
+  expect(html.match(/No reading yet at this time\./g)).toHaveLength(2);
+  expect(html).not.toContain(">83");
+});
+
+test("with the kit, one grid: sleep's stages and score first, removable, Berk's date picker kept, only the cards scroll", () => {
+  const scope = { subject_ref: DEMO_PERSON_A, time_zone: DEMO_TIME_ZONE };
+  const html = renderToStaticMarkup(
+    <YourDayLayout
+      initialDate="2026-10-27"
+      demoDays={demoDays}
+      demoIdentity={scope}
+      kit={yourDayKit(demoReplayDays(DEMO_PERSON_A), scope, DEMO_TEN_DAYS)}
+    >
+      <p>Viewer</p>
+    </YourDayLayout>,
+  );
+  expect(html).not.toContain("your-day-lead");
+  const grid = html.slice(html.indexOf('class="your-day-grid'));
+  const labels = [...grid.matchAll(/<article aria-label="([^"]+)"/g)].map(
+    ([, label]) => label,
+  );
+  expect(labels.slice(0, 2)).toEqual(["Sleep: Stages", "Sleep: Score"]);
+  expect(grid).toContain('style="--two:2;--three:2;');
+  expect(html).toContain("Remove Sleep chart");
+  expect(html).toContain(`aria-label="${YOUR_DAY_COPY.picker.group}"`);
+  expect(html).toContain("your-day-main");
+  expect(html).toContain("your-day-cards");
+  expect(html).toContain("your-day-body");
+  expect(html.indexOf("your-day-replay-bar")).toBeGreaterThan(
+    html.indexOf("your-day-grid"),
+  );
+});

@@ -176,6 +176,7 @@ describe("sleep_summary, personal snapshots", () => {
         actor: "local",
         sessionId: "turn",
         subjectRef: null,
+        keyRef: "owner:local",
         tool: "sleep_summary",
         args: input,
         result,

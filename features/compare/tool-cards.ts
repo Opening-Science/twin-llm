@@ -95,6 +95,8 @@ const CODE_SENTENCES: Readonly<Record<string, string>> = {
   NOTHING_TO_MAP: "Nothing to draw on a map",
   DATASET_NOT_FOUND: "No such imported dataset",
   UNKNOWN_MEASURE: "Unknown measure",
+  AMBIGUOUS_MEASURE: "This name fits more than one measure",
+  INVALID_LOINC: "That is not a LOINC code",
   MEASURE_REQUIRED: "No measure was named",
   LOINC_REQUIRED: "No measure code was named",
   SUBJECT_REQUIRED: "No person was named",
@@ -166,7 +168,7 @@ const ARG_KEYS: readonly Readonly<[label: string, keys: readonly string[]]>[] = 
   ["Sport", ["sport"]],
   ["Per", ["per"]],
   ["Variant", ["variant", "variants", "rsid"]],
-  ["Window", ["window"]],
+  ["Window", ["window", "period"]],
   ["Baseline", ["baseline"]],
   ["Target", ["target"]],
   ["Window A", ["window_a"]],
@@ -195,10 +197,14 @@ const dayText = (value: unknown): string => {
   return ISO_DAY.test(text) ? formatDate(text.slice(0, 10)) : text;
 };
 
-const windowValue = (value: unknown): string | null =>
-  isRecord(value) && "start" in value && "end" in value
-    ? `${dayText(value.start)} – ${dayText(value.end)}`
-    : null;
+/** A window as its dates, or as the period the call gave (#901): "last 3 months". */
+const windowValue = (value: unknown): string | null => {
+  if (!isRecord(value)) return null;
+  if ("start" in value && "end" in value) {
+    return `${dayText(value.start)} – ${dayText(value.end)}`;
+  }
+  return typeof value.period === "string" ? value.period : null;
+};
 
 const scalarText = (value: unknown): string | null => {
   if (value === null || value === undefined) return null;

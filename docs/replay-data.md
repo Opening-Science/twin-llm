@@ -76,7 +76,7 @@ does not have, never a stand-in.
 |                      | 22 Oct                        | Nothing recorded.                                                                                                                                      |
 |                      | 23 Oct                        | The ring stops syncing at 20:00: later heart rate is stale.                                                                                            |
 |                      | 28 Oct                        | No glucose sensor worn, no steps or activity recorded: heart rate, nightly values, sleep and tags only.                                                |
-|                      | 29 Sep–19 Oct                 | Nightly values only: history for a personal baseline.                                                                                                  |
+|                      | 29 Sep–19 Oct                 | Nightly values, a night of sleep with stages, and steps (a run every third day): history for a personal baseline. No heart rate by day.                |
 | `synthetic-replay-b` | 26–29 Oct 2026                | No history: no baseline can be formed.                                                                                                                 |
 
 Heart rate, steps and sensor glucose come every 15 minutes; meals and "Winding down" are

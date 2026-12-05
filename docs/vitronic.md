@@ -20,7 +20,9 @@ not queryable.
 ## File ingest first
 
 `POST /api/vitronic/subjects/:id/files` accepts a `.glb` alone or with
-measurements JSON (optional `glbBase64`) under 100 MiB, same mapper and
+measurements JSON (optional `glbBase64`) in a request body under 52 MB (the proxy's
+buffer, `infrastructure/proxy-body-limit.ts`; about 38 MB of GLB as base64; 413 with
+a plain sentence otherwise), same mapper and
 `data/vitronic/<userId>/<sha256>.glb` path. Live sync is `POST /api/vitronic/subjects/:id/sync` with `{ viatarId }`, or
 empty `POST /api/vitronic/sync` for the isSelf subject's newest matching scan.
 The host GET `/api/v2/viatars/` always filters on that subject's listed
@@ -55,6 +57,11 @@ The base URL is reduced to a bare origin before it is stored or dialled
 - Port 443, or an explicit port from 1024 to 65535.
 - LAN and other private addresses are allowed. Loopback, link-local,
   unspecified, multicast and broadcast addresses are refused.
+- A hostname is resolved before the first connection
+  (`packages/vitronic/scanner-address.ts`). If any answer is one of those refused
+  addresses, including its IPv4-mapped or NAT64 (`64:ff9b::/96`) form, the name is
+  refused. Both TLS steps then dial the resolved address, so a second DNS answer
+  cannot swap it.
 - Optional `VITRONIC_SCANNER_HOSTS` (comma separated): when set, only the listed
   hosts are accepted, and a loopback or link-local host is accepted only if it is
   listed.
@@ -145,7 +152,7 @@ reported to VUSE XR.
 - `POST /api/vitronic/subjects/:id/files` — file ingest for that subject (glb-only allowed)
 - `POST /api/vitronic/sync` — empty body: isSelf newest scan; optional `{ probandId }` corrects the key atomically with the first successful scanner import; measurements JSON requires `subjectId`
 - `POST /api/vitronic/upload/[connectionId]` — cloud_connect push; auth tuple vs `uploadSecretEnc`;
-  401 wrong secret; 413 over 100 MiB; parser is `shape pending VUSE XR answer 3`
+  401 wrong secret; 413 at 52 MB or more (the proxy's buffer); parser is `shape pending VUSE XR answer 3`
 - `GET /api/vitronic/avatar/:snapshotId` — signed-in actor only; snapshot must belong to the actor;
   `model/gltf-binary` from disk; 401 anonymous; 404 missing / other user
 

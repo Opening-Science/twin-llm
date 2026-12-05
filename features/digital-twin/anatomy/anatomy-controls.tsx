@@ -22,9 +22,11 @@ import {
   ANATOMY_FIT_FAILED,
   ANATOMY_FITTED_CHANGES_NOTE,
   ANATOMY_LOAD_ERROR,
+  ANATOMY_MORE,
   ANATOMY_NOT_IN_ATLAS,
   ANATOMY_NOT_INSTALLED,
   ANATOMY_RETRY,
+  ANATOMY_SHORT_NOTE,
   anatomyFitNote,
   anatomyLoading,
   anatomyTypicalNote,
@@ -107,6 +109,12 @@ const STEP_DOWN = new Set(["ArrowLeft", "ArrowDown", "PageDown"]);
  * credits. Presentational only: state and dispatch come from the viewer, which
  * keeps this testable as plain markup.
  */
+/** The two views of Your Twin (#985). */
+const TWO_STOPS = DEPTH_STOPS.filter(
+  (stop) => stop.layer === "scan" || stop.layer === "organs",
+);
+const TWO_STOP_LABEL = "View";
+
 export const AnatomyControls = ({
   state,
   installed,
@@ -118,6 +126,8 @@ export const AnatomyControls = ({
   skeleton = null,
   skeletonProblem = null,
   skeletonLoad = IDLE,
+  compact = false,
+  twoStop = false,
 }: Readonly<{
   state: AnatomyState;
   /** null until /api/anatomy/status answers (or if it cannot be reached). */
@@ -138,6 +148,17 @@ export const AnatomyControls = ({
   /** Why a configured skeleton is not shown (it fails closed); null otherwise. */
   skeletonProblem?: SkeletonProblem | null;
   skeletonLoad?: SkeletonLoad;
+  /**
+   * The inline panel sized to its content (#985): the long atlas notes fold
+   * under "Layers and organ systems" and the credit moves to a caption under
+   * the stage (`AtlasCredit`). Status lines stay in sight either way.
+   */
+  compact?: boolean;
+  /**
+   * Your Twin's two views only (#985): Body and Organs as one toggle, with no
+   * slider and no Muscle or Skeleton; the move between them is the sweep.
+   */
+  twoStop?: boolean;
 }>) => {
   const sliderId = useId();
   const listId = useId();
@@ -178,6 +199,20 @@ export const AnatomyControls = ({
   // With the CT skeleton in view the donor atlas's notes do not apply to it.
   const ctView = skeletonInView(state, skeleton, skeletonLoad);
   const percent = load.kind === "loading" ? loadingPercent(load.percent) : null;
+  /** The fit, shape and coverage notes: in the live region, or folded away when compact. */
+  const atlasNotes = ctView ? null : (
+    <>
+      {ready && ready.fitOk ? (
+        <p>{anatomyFitNote(ready.anchor, envelope, posed)}</p>
+      ) : null}
+      {state.requested ? <p>{anatomyTypicalNote(envelope)}</p> : null}
+      {absentLayers.map((layer) => (
+        <p key={layer}>
+          {LAYER_LABEL[layer]}: {ANATOMY_NOT_IN_ATLAS}
+        </p>
+      ))}
+    </>
+  );
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     const direction = STEP_UP.has(event.key) ? 1 : STEP_DOWN.has(event.key) ? -1 : 0;
@@ -192,88 +227,118 @@ export const AnatomyControls = ({
       aria-label="Reference anatomy"
       className="border-input rounded-md border p-3"
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={sliderId} className="text-muted-foreground text-xs">
-          Depth
-        </label>
-        <span className="text-xs">{depthValueText(state.targetDepth)}</span>
-      </div>
-      <input
-        id={sliderId}
-        type="range"
-        min={DEPTH_MIN}
-        max={DEPTH_MAX}
-        step={0.01}
-        value={state.targetDepth}
-        list={listId}
-        aria-valuetext={depthValueText(state.targetDepth)}
-        disabled={notInstalled}
-        onChange={(event) => {
-          dispatch({ type: "depth", depth: Number(event.target.value) });
-          onInteract();
-        }}
-        onPointerUp={() => dispatch({ type: "release" })}
-        onKeyDown={onKeyDown}
-        className="mt-1 w-full accent-[var(--primary)] disabled:opacity-50"
-      />
-      <datalist id={listId}>
-        {DEPTH_STOPS.map((stop) => (
-          <option key={stop.layer} value={stop.depth} label={LAYER_LABEL[stop.layer]} />
-        ))}
-      </datalist>
-      <div className="mt-2 grid grid-cols-4 gap-1">
-        {DEPTH_STOPS.map((stop) => (
-          <button
-            key={stop.layer}
-            type="button"
-            className="chip"
-            aria-pressed={Math.abs(state.targetDepth - stop.depth) < 0.02}
-            disabled={notInstalled}
-            onClick={() => {
-              dispatch({ type: "depth", depth: stop.depth });
-              onInteract();
-            }}
-          >
-            {LAYER_LABEL[stop.layer]}
-          </button>
-        ))}
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
-        <button
-          type="button"
-          className="chip"
-          aria-pressed={state.isolate === "skeleton"}
-          disabled={notInstalled}
-          onClick={() => {
-            dispatch({
-              type: "isolate",
-              layer: state.isolate === "skeleton" ? null : "skeleton",
-            });
-            onInteract();
-          }}
-        >
-          {SKELETON_ISOLATE}
-        </button>
-        {ctReady && ctReady.fitOk ? (
-          <label className="flex min-w-40 flex-1 items-center gap-2">
-            <span className="text-muted-foreground shrink-0">{SKELETON_EXPLODE}</span>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={state.explode}
-              aria-label={SKELETON_EXPLODE}
-              aria-valuetext={skeletonExplodeText(state.explode)}
-              onChange={(event) => {
-                dispatch({ type: "explode", amount: Number(event.target.value) });
+      {twoStop ? (
+        <div role="group" aria-label={TWO_STOP_LABEL} className="grid grid-cols-2 gap-1">
+          {TWO_STOPS.map((stop) => (
+            <button
+              key={stop.layer}
+              type="button"
+              className="chip"
+              aria-pressed={
+                stop.layer === "organs"
+                  ? state.targetDepth >= 1.5
+                  : state.targetDepth < 1.5
+              }
+              disabled={notInstalled}
+              onClick={() => {
+                dispatch({ type: "depth", depth: stop.depth });
                 onInteract();
               }}
-              className="w-full accent-[var(--primary)]"
-            />
-          </label>
-        ) : null}
-      </div>
+            >
+              {LAYER_LABEL[stop.layer]}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="flex items-baseline justify-between gap-3">
+            <label htmlFor={sliderId} className="text-muted-foreground text-xs">
+              Depth
+            </label>
+            <span className="text-xs">{depthValueText(state.targetDepth)}</span>
+          </div>
+          <input
+            id={sliderId}
+            type="range"
+            min={DEPTH_MIN}
+            max={DEPTH_MAX}
+            step={0.01}
+            value={state.targetDepth}
+            list={listId}
+            aria-valuetext={depthValueText(state.targetDepth)}
+            disabled={notInstalled}
+            onChange={(event) => {
+              dispatch({ type: "depth", depth: Number(event.target.value) });
+              onInteract();
+            }}
+            onPointerUp={() => dispatch({ type: "release" })}
+            onKeyDown={onKeyDown}
+            className="mt-1 w-full accent-[var(--primary)] disabled:opacity-50"
+          />
+          <datalist id={listId}>
+            {DEPTH_STOPS.map((stop) => (
+              <option
+                key={stop.layer}
+                value={stop.depth}
+                label={LAYER_LABEL[stop.layer]}
+              />
+            ))}
+          </datalist>
+          <div className="mt-2 grid grid-cols-4 gap-1">
+            {DEPTH_STOPS.map((stop) => (
+              <button
+                key={stop.layer}
+                type="button"
+                className="chip"
+                aria-pressed={Math.abs(state.targetDepth - stop.depth) < 0.02}
+                disabled={notInstalled}
+                onClick={() => {
+                  dispatch({ type: "depth", depth: stop.depth });
+                  onInteract();
+                }}
+              >
+                {LAYER_LABEL[stop.layer]}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={state.isolate === "skeleton"}
+              disabled={notInstalled}
+              onClick={() => {
+                dispatch({
+                  type: "isolate",
+                  layer: state.isolate === "skeleton" ? null : "skeleton",
+                });
+                onInteract();
+              }}
+            >
+              {SKELETON_ISOLATE}
+            </button>
+            {ctReady && ctReady.fitOk ? (
+              <label className="flex min-w-40 flex-1 items-center gap-2">
+                <span className="text-muted-foreground shrink-0">{SKELETON_EXPLODE}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={state.explode}
+                  aria-label={SKELETON_EXPLODE}
+                  aria-valuetext={skeletonExplodeText(state.explode)}
+                  onChange={(event) => {
+                    dispatch({ type: "explode", amount: Number(event.target.value) });
+                    onInteract();
+                  }}
+                  className="w-full accent-[var(--primary)]"
+                />
+              </label>
+            ) : null}
+          </div>
+        </>
+      )}
 
       {fitted.available ? (
         <label className="mt-2 flex items-center gap-1.5 text-xs">
@@ -310,20 +375,11 @@ export const AnatomyControls = ({
           </p>
         ) : null}
         {ctView ? null : (
-          <>
-            {ready && !ready.fitOk ? <p>{ANATOMY_FIT_FAILED}</p> : null}
-            {ready && ready.fitOk ? (
-              <p>{anatomyFitNote(ready.anchor, envelope, posed)}</p>
-            ) : null}
-            {state.requested ? <p>{anatomyTypicalNote(envelope)}</p> : null}
-            {state.requested && coverage ? <p>{coverage}</p> : null}
-            {absentLayers.map((layer) => (
-              <p key={layer}>
-                {LAYER_LABEL[layer]}: {ANATOMY_NOT_IN_ATLAS}
-              </p>
-            ))}
-          </>
+          <>{ready && !ready.fitOk ? <p>{ANATOMY_FIT_FAILED}</p> : null}</>
         )}
+        {compact ? null : atlasNotes}
+        {/* What this atlas lacks stays in sight: it changes what the layers show. */}
+        {!ctView && state.requested && coverage ? <p>{coverage}</p> : null}
         {skeletonNotes.map((line) => (
           <p key={line}>{line}</p>
         ))}
@@ -335,19 +391,21 @@ export const AnatomyControls = ({
           Layers and organ systems
         </summary>
         <div className="mt-2 flex flex-wrap gap-3 text-xs">
-          {ATLAS_LAYER_IDS.map((layer) => (
-            <label key={layer} className="flex items-center gap-1">
-              <input
-                type="checkbox"
-                checked={state.layers[layer]}
-                disabled={notInstalled}
-                onChange={() => dispatch({ type: "toggleLayer", layer })}
-              />
-              {LAYER_LABEL[layer]}
-            </label>
-          ))}
+          {ATLAS_LAYER_IDS.filter((layer) => !twoStop || layer === "organs").map(
+            (layer) => (
+              <label key={layer} className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={state.layers[layer]}
+                  disabled={notInstalled}
+                  onChange={() => dispatch({ type: "toggleLayer", layer })}
+                />
+                {LAYER_LABEL[layer]}
+              </label>
+            ),
+          )}
         </div>
-        {skeleton ? (
+        {skeleton && !twoStop ? (
           <fieldset className="mt-3 text-xs">
             <legend className="text-muted-foreground">{SKELETON_HEADING}</legend>
             <label className="mt-1 flex items-center gap-1">
@@ -452,6 +510,15 @@ export const AnatomyControls = ({
           ))}
         </select>
         <p className="text-muted-foreground mt-1 text-xs">{ANATOMY_DONOR_NOTE}</p>
+        {compact && state.requested ? (
+          <div className="text-muted-foreground mt-3 space-y-1 text-xs">
+            <p>{ANATOMY_SHORT_NOTE}</p>
+            <details>
+              <summary className="cursor-pointer">{ANATOMY_MORE}</summary>
+              <div className="mt-1 space-y-1">{atlasNotes}</div>
+            </details>
+          </div>
+        ) : null}
       </details>
 
       {ctReady ? (
@@ -467,7 +534,7 @@ export const AnatomyControls = ({
           </a>
         </p>
       ) : null}
-      {state.requested && !(ctReady && state.isolate === "skeleton") ? (
+      {!compact && state.requested && !(ctReady && state.isolate === "skeleton") ? (
         <p className="text-muted-foreground mt-3 text-[11px] leading-relaxed">
           {entry.attribution}{" "}
           {fitted.shown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
@@ -482,5 +549,22 @@ export const AnatomyControls = ({
         </p>
       ) : null}
     </section>
+  );
+};
+
+/** The atlas credit and licence, as one small caption under the stage (#985). */
+export const AtlasCredit = ({
+  atlasId,
+  fittedShown,
+}: Readonly<{ atlasId: AtlasId; fittedShown: boolean }>) => {
+  const entry = ATLASES[atlasId];
+  return (
+    <p className="text-muted-foreground mt-2 text-[11px] leading-relaxed">
+      {entry.attribution}{" "}
+      {fittedShown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
+      <a href={entry.licenceUrl} target="_blank" rel="noreferrer" className="underline">
+        CC BY 4.0
+      </a>
+    </p>
   );
 };

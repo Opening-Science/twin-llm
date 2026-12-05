@@ -3,10 +3,18 @@ import { type ReactNode } from "react";
 import { DigitalTwinNav } from "./digital-twin-tabs";
 import { PAGE_TITLE } from "./twin-page-copy";
 
-export const DigitalTwinFrame = ({ children }: Readonly<{ children: ReactNode }>) => (
-  <div className="page-wide">
-    <h1 className="text-display">{PAGE_TITLE}</h1>
-    <DigitalTwinNav />
+/** `aside` is a quiet link on the header line, so it never adds a row of its own. */
+export const DigitalTwinFrame = ({
+  children,
+  extraWide = false,
+  aside,
+}: Readonly<{ children: ReactNode; extraWide?: boolean; aside?: ReactNode }>) => (
+  <div className={extraWide ? "page-extra-wide" : "page-wide"}>
+    <header className="twin-header">
+      <h1 className="text-display">{PAGE_TITLE}</h1>
+      <DigitalTwinNav />
+      {aside}
+    </header>
     {children}
   </div>
 );

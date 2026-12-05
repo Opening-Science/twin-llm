@@ -132,7 +132,7 @@ describe("ViewToolbar", () => {
     ).toEqual(["Exit environment", null, null]);
   });
 
-  test("environment: Enter is the primary action inline, Exit is not", () => {
+  test("environment: Enter and Exit are quiet outline buttons in the row (#985)", () => {
     const envButton = (active: boolean) =>
       /<button[^>]*class="([^"]*)"[^>]*>[^<]*environment<\/button>/.exec(
         renderToStaticMarkup(
@@ -142,8 +142,8 @@ describe("ViewToolbar", () => {
           }),
         ),
       )?.[1] ?? "";
-    expect(envButton(false)).toContain("bg-primary text-primary-foreground");
-    expect(envButton(true)).not.toContain("bg-primary");
+    expect(envButton(false)).not.toContain("bg-primary");
+    expect(envButton(false)).toContain("border-input");
     expect(envButton(true)).toContain("border-input");
   });
 
