@@ -40,7 +40,12 @@ import { AnatomyControls, AtlasCredit } from "./anatomy/anatomy-controls";
 import { AnatomyLayers } from "./anatomy/anatomy-layers";
 import { glucoseUnavailable, type GlucoseStatus } from "./anatomy/glucose-flow";
 import { type GlucoseControlModel } from "./anatomy/glucose-control";
-import { demoStanceFor, fittedAvailable, fittedShown } from "./anatomy/fitted-option";
+import {
+  demoStanceFor,
+  fittedAvailable,
+  fittedShown,
+  segmentFitShown,
+} from "./anatomy/fitted-option";
 import { highlightValue } from "./anatomy/highlight-options";
 import { BodyPanel, type BodyPanelProps, type PanelTab } from "./body-panel";
 import { useBiomarkerTab } from "./biomarkers/use-biomarker-tab";
@@ -868,21 +873,31 @@ export const BodyLoopAvatar = ({
       : demoRigged
         ? riggedBodyApiUrl(demoBody.id)
         : demoBodyApiUrl(demoBody.id);
-  // "Fit atlas to body": the atlas refitted to this rigged demo body in
-  // Blender, where it is made here; the body then stands unposed.
+  // "Fit atlas to body": the atlas laid on the body segment by segment, or,
+  // where it is made here, the atlas refitted to this rigged demo body in
+  // Blender; a demo body then stands unposed.
   const fittedContext = {
     bodyId: isDemo ? demoBody.id : null,
     rigged: demoRigged,
     atlasId: anatomy.state.atlasId,
     installed: anatomy.fitted,
+    skeleton: motion.binding !== null,
   };
   const fittedOn = fittedShown(anatomy.state.fitAtlas, fittedContext);
+  const segmentFitOn = segmentFitShown(anatomy.state.fitAtlas, fittedContext);
+  const fittedControl = {
+    available: fittedAvailable(fittedContext),
+    shown: fittedOn,
+  };
+  // The segment fit moves with the body's bones; the other fits cannot.
+  const { load } = anatomy.state;
+  const atlasFollows = load.kind === "ready" && load.anchor === "segments";
   const particleControl: GlucoseControlModel = {
     density: particleDensity,
     status: particleStatus,
     unavailable: glucoseUnavailable(
       anatomy.state.atlasId,
-      fittedOn,
+      fittedOn || segmentFitOn,
       motion.clip !== null,
     ),
     onDensity: setParticleDensity,
@@ -989,7 +1004,11 @@ export const BodyLoopAvatar = ({
             rates={motion.rates}
             stance={
               body.kind === "demo"
-                ? demoStanceFor(demoBody.id, anatomy.state.atlasId, fittedOn)
+                ? demoStanceFor(
+                    demoBody.id,
+                    anatomy.state.atlasId,
+                    fittedOn || segmentFitOn,
+                  )
                 : null
             }
           />
@@ -1004,10 +1023,12 @@ export const BodyLoopAvatar = ({
             statureM={body.kind === "scan" ? snapshotStature(properties) : null}
             atlasId={anatomy.state.atlasId}
             fittedBody={body.kind === "demo" && fittedOn ? demoBody.id : null}
+            segmentFit={segmentFitOn}
+            binding={motion.binding}
             requested={anatomy.state.requested}
             retry={anatomy.state.retry}
-            // The atlas cannot follow the bones, so it fades out while the body moves.
-            targetDepth={motion.clip ? 0 : anatomy.state.targetDepth}
+            // Unless the atlas follows the bones, it fades out while the body moves.
+            targetDepth={motion.clip && !atlasFollows ? 0 : anatomy.state.targetDepth}
             // Inline, Your Twin shows two views only (#985): Body and Organs, swept.
             layers={
               environment.active
@@ -1216,7 +1237,10 @@ export const BodyLoopAvatar = ({
             inEnvironment: environment.active && liveMode !== "glucose",
             reducedMotion,
           }}
-          extra={motionLines(motion.control, anatomy.state.targetDepth > 0)}
+          extra={motionLines(
+            motion.control,
+            anatomy.state.targetDepth > 0 && !atlasFollows,
+          )}
         />
         {environment.active || !motion.control ? null : (
           <DayMotionBar
@@ -1348,11 +1372,8 @@ export const BodyLoopAvatar = ({
                     onInteract={onUserRotate}
                     envelope="demo"
                     // BodyMotion poses a body to its stance once it has a rig binding.
-                    posed={motion.binding !== null}
-                    fitted={{
-                      available: fittedAvailable(fittedContext),
-                      shown: fittedOn,
-                    }}
+                    posed={motion.binding !== null && !segmentFitOn}
+                    fitted={fittedControl}
                   />
                 ),
                 panel: {
@@ -1511,6 +1532,7 @@ export const BodyLoopAvatar = ({
                             installed={anatomy.installed}
                             dispatch={anatomy.dispatch}
                             onInteract={onUserRotate}
+                            fitted={fittedControl}
                           />
                         ),
                         panel: scanPanel,
