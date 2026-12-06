@@ -8,5 +8,7 @@ export default defineConfig({
   site: 'https://opening-science.github.io',
   base: process.env.SITE_BASE ?? '/twin-llm',
   integrations: [vue()],
-  vite: { plugins: [tailwindcss()] },
+  // Tailwind runs as a Vite plugin. The empty PostCSS config stops Vite from
+  // picking up the Next app's postcss.config.mjs at the repository root.
+  vite: { plugins: [tailwindcss()], css: { postcss: {} } },
 })
