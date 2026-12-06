@@ -449,10 +449,15 @@ describe("Skeleton layer controls", () => {
         envelope: "demo",
       }),
     ).replaceAll("&#x27;", "'");
+  // Strip until nothing changes, so no tag is left half removed.
+  const withoutTags = (html: string): string => {
+    const once = html.replace(/<[^>]+>/g, "");
+    return once === html ? once : withoutTags(once);
+  };
   const notes = (html: string): readonly string[] => {
     const live = html.match(/<div aria-live="polite"[^>]*>(.*?)<\/div>/)?.[1] ?? "";
     return [...live.matchAll(/<p[^>]*>(.*?)<\/p>/g)].map(([, text]) =>
-      text!.replace(/<[^>]+>/g, ""),
+      withoutTags(text!),
     );
   };
 
