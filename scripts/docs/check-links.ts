@@ -228,6 +228,7 @@ const PAGE_FOLDERS = [
   "public",
   "python",
   "scripts",
+  "site",
   "skills",
 ] as const;
 

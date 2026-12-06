@@ -21,6 +21,7 @@ const NOT_OURS = [
   "data/**", // local, gitignored data and scratch files
   ".claude/**", // local agent worktrees and settings, untracked
   ".plans/**", // local planning notes, untracked
+  "site/**", // the GitHub Pages site: Astro and Vue, checked by its own harness
 ];
 
 /**
