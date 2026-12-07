@@ -42,3 +42,18 @@ describe("keyGesture and step", () => {
     expect(step(2, 5, "close")).toBe(2);
   });
 });
+
+describe("speed and hidden numbers", () => {
+  test("the speed button steps 1×, 1.5×, 0.75× and round again", async () => {
+    const { nextSpeed } = await import("./recap-steps");
+    expect(nextSpeed(1)).toBe(1.5);
+    expect(nextSpeed(1.5)).toBe(0.75);
+    expect(nextSpeed(0.75)).toBe(1);
+  });
+
+  test("hidden numbers keep the words and drop every digit", async () => {
+    const { maskNumbers } = await import("./recap-steps");
+    expect(maskNumbers("5 of 7 nights over 7 h")).toBe("• of • nights over • h");
+    expect(maskNumbers("10,080 steps")).toBe("••,••• steps");
+  });
+});

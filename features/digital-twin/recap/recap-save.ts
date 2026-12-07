@@ -1,3 +1,4 @@
+import { RECAP_COPY } from "./recap-copy";
 import { type ShareText } from "./recap-model";
 
 /**
@@ -85,7 +86,7 @@ export const drawShareCard = (
   );
 
   context.font = `600 40px ${paint.font}`;
-  context.fillText("TwinLLM · Twin Recap", margin, height - 200);
+  context.fillText(RECAP_COPY.shareFooter, margin, height - 200);
   return true;
 };
 
@@ -103,16 +104,29 @@ export const paintOf = (element: HTMLElement): Paint => {
   };
 };
 
+const pngOf = async (element: HTMLElement, text: ShareText): Promise<Blob | null> => {
+  const canvas = Object.assign(document.createElement("canvas"), SHARE_SIZE);
+  if (!drawShareCard(canvas, text, paintOf(element))) return null;
+  // A canvas PNG carries no EXIF and no camera data: nothing to strip.
+  return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+};
+
+/** The card as a PNG file, for the phone's own share sheet. */
+export const shareCardFile = async (
+  element: HTMLElement,
+  text: ShareText,
+  fileName: string,
+): Promise<File | null> => {
+  const blob = await pngOf(element, text);
+  return blob ? new File([blob], fileName, { type: "image/png" }) : null;
+};
+
 export const saveShareCard = async (
   element: HTMLElement,
   text: ShareText,
   fileName: string,
 ): Promise<boolean> => {
-  const canvas = Object.assign(document.createElement("canvas"), SHARE_SIZE);
-  if (!drawShareCard(canvas, text, paintOf(element))) return false;
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, "image/png"),
-  );
+  const blob = await pngOf(element, text);
   if (!blob) return false;
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");

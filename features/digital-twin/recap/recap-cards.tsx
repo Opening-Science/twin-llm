@@ -1,20 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
 import {
   ComparisonPair,
   Consistency,
   Hypnogram,
   hoursMinutes,
-  ScoreRing,
   Sparkline,
   WeeklyBars,
 } from "@/infrastructure/charts/kit";
 
 import { RECAP_COPY as COPY } from "./recap-copy";
 import { type RecapCard, RECAP_PERIODS, type RecapPeriod } from "./recap-model";
-import { RecapObject } from "./recap-objects";
+import { RecapGlobe, RecapObject } from "./recap-objects";
 
 /**
  * What each Twin Recap card shows (#1018): one bold message in big type,
@@ -30,6 +30,8 @@ type CardProps = Readonly<{
   live: boolean;
   reduced: boolean;
   periodHref: (period: RecapPeriod) => string;
+  /** The guess card was answered: the story may move on. */
+  onAnswer?: () => void;
 }>;
 
 const Kicker = ({ children }: Readonly<{ children: string }>) => (
@@ -48,39 +50,57 @@ const Plate = ({ children }: Readonly<{ children: React.ReactNode }>) => (
   <div className="recap-plate">{children}</div>
 );
 
-/** A made-up loop, drawn in its own square: no map, no place. */
-const TRAIL =
-  "M18 70 C22 52 34 40 48 38 C60 36 66 26 78 24 C90 22 96 34 92 46 C88 58 74 60 70 72 C66 84 54 90 42 86 C30 82 16 84 18 70 Z";
+const Guess = ({
+  card,
+  onAnswer,
+}: Readonly<{ card: Extract<RecapCard, { kind: "guess" }>; onAnswer?: () => void }>) => {
+  const [chosen, setChosen] = useState<number | null>(null);
+  return (
+    <>
+      <Kicker>{card.title}</Kicker>
+      <Big>{card.question}</Big>
+      <Line>
+        {chosen === null
+          ? COPY.guessPrompt
+          : chosen === card.answer
+            ? COPY.guessRight
+            : COPY.guessWrong}
+      </Line>
+      <div className="recap-guess" role="group" aria-label={card.question}>
+        {card.options.map((option, index) => (
+          <button
+            key={option.label}
+            type="button"
+            className="recap-guess-option"
+            aria-pressed={chosen === index}
+            data-answer={chosen !== null && index === card.answer ? true : undefined}
+            disabled={chosen !== null}
+            onClick={() => {
+              setChosen(index);
+              onAnswer?.();
+            }}
+          >
+            <span>{option.label}</span>
+            {chosen !== null ? (
+              <span className="recap-guess-reveal">{option.reveal}</span>
+            ) : null}
+          </button>
+        ))}
+      </div>
+      <div className="recap-spacer" />
+      {chosen !== null ? <Line>{card.share.line}</Line> : null}
+    </>
+  );
+};
 
-const Trail = ({ reduced }: Readonly<{ reduced: boolean }>) => (
-  <div className="recap-trail" data-reduced={reduced || undefined}>
-    <svg viewBox="0 0 120 120" className="recap-globe" aria-hidden="true">
-      <defs>
-        <radialGradient id="recap-globe-fill" cx="35%" cy="30%" r="80%">
-          <stop offset="0" stopColor="var(--recap-glow)" stopOpacity="0.55" />
-          <stop offset="1" stopColor="var(--chart-1)" stopOpacity="0.25" />
-        </radialGradient>
-      </defs>
-      <circle cx="60" cy="60" r="50" fill="url(#recap-globe-fill)" />
-      <g fill="none" stroke="var(--recap-ink-soft)" strokeWidth="0.6">
-        <circle cx="60" cy="60" r="50" />
-        <ellipse cx="60" cy="60" rx="22" ry="50" />
-        <ellipse cx="60" cy="60" rx="40" ry="50" />
-        <line x1="10" y1="60" x2="110" y2="60" />
-        <ellipse cx="60" cy="60" rx="50" ry="18" />
-        <ellipse cx="60" cy="60" rx="50" ry="36" />
-      </g>
-      <circle cx="74" cy="44" r="2.4" fill="var(--chart-2)" />
-    </svg>
-    <svg viewBox="0 0 110 110" className="recap-route" aria-hidden="true">
-      <path d={TRAIL} fill="none" stroke="var(--recap-ink-soft)" strokeWidth="5" />
-      <path d={TRAIL} pathLength={1} className="recap-route-line" fill="none" />
-      <circle cx="18" cy="70" r="3.5" fill="var(--recap-ink)" />
-    </svg>
-  </div>
-);
-
-export const RecapCardBody = ({ card, period, live, reduced, periodHref }: CardProps) => {
+export const RecapCardBody = ({
+  card,
+  period,
+  live,
+  reduced,
+  periodHref,
+  onAnswer,
+}: CardProps) => {
   switch (card.kind) {
     case "intro":
       return (
@@ -110,11 +130,16 @@ export const RecapCardBody = ({ card, period, live, reduced, periodHref }: CardP
       return (
         <>
           <Kicker>{card.share.kicker}</Kicker>
-          <p className="recap-huge">{card.share.big}</p>
+          <p className="recap-huge recap-reveal-1">{card.share.big}</p>
+          <p className="recap-line recap-reveal-2">{card.share.line}</p>
+          {card.comparison ? (
+            <p className="recap-comparison recap-reveal-3">{card.comparison}</p>
+          ) : null}
           <div className="recap-spacer" />
-          <Line>{card.share.line}</Line>
         </>
       );
+    case "guess":
+      return <Guess card={card} onAnswer={onAnswer} />;
     case "sleep":
       return (
         <>
@@ -133,15 +158,6 @@ export const RecapCardBody = ({ card, period, live, reduced, periodHref }: CardP
                 duration={(minutes) => hoursMinutes(Math.round(minutes))}
               />
             </Plate>
-          ) : card.score ? (
-            <Plate>
-              <ScoreRing
-                category="sleep"
-                title="Sleep score"
-                band={card.score.band}
-                parts={card.score.parts}
-              />
-            </Plate>
           ) : null}
         </>
       );
@@ -151,7 +167,13 @@ export const RecapCardBody = ({ card, period, live, reduced, periodHref }: CardP
           <Kicker>{card.title}</Kicker>
           <Big>{`${card.resting.now} bpm`}</Big>
           <Line>{card.sentence}</Line>
-          <RecapObject name="heart" live={live} reduced={reduced} label={card.title} />
+          <RecapObject
+            name="heart"
+            motion={{ kind: "beat", bpm: card.resting.now }}
+            live={live}
+            reduced={reduced}
+            label={COPY.heartObject(card.resting.now)}
+          />
           <Plate>
             {card.resting.before !== null ? (
               <ComparisonPair
@@ -184,9 +206,10 @@ export const RecapCardBody = ({ card, period, live, reduced, periodHref }: CardP
           <Line>{card.sentence}</Line>
           <RecapObject
             name="dumbbells"
+            motion={{ kind: "lift" }}
             live={live}
             reduced={reduced}
-            label={card.title}
+            label={COPY.dumbbellsObject}
           />
           <Plate>
             <WeeklyBars
@@ -208,7 +231,12 @@ export const RecapCardBody = ({ card, period, live, reduced, periodHref }: CardP
           <Kicker>{card.title}</Kicker>
           <Big>{card.share.big}</Big>
           <Line>{card.share.line}</Line>
-          <Trail reduced={reduced} />
+          <RecapGlobe
+            live={live}
+            reduced={reduced}
+            label={COPY.globeObject}
+            arrival={card.latest}
+          />
           <p className="recap-fine">{COPY.trailNote}</p>
         </>
       );

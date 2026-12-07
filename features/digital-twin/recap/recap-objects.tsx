@@ -1,92 +1,127 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useCallback, useState } from "react";
+
+import { type ObjectMotion } from "./recap-motion";
 
 /**
  * The objects that give a card its moment (#1018): a heart, a pair of
- * dumbbells, a globe. Each is a GLB made in Blender, drawn with three.js
- * once the card is on screen, over a PNG still that shows while it loads,
- * when motion is reduced and when WebGL is missing. Until an object's files
- * are in `public/recap/objects/`, its own drawn placeholder stands in.
+ * dumbbells, a globe, all made in Blender for TwinLLM. Each GLB is drawn
+ * with three.js once its card is on screen, over a PNG still that shows
+ * while it loads, when motion is reduced and when WebGL fails.
  */
 
-export type RecapObjectName = "heart" | "dumbbells" | "globe";
+export type RecapObjectName = "heart" | "dumbbells";
 
-type Files = Readonly<{ glb: string | null; still: string | null }>;
+const BASE = "/recap/objects";
 
-/** Which files are in `public/recap/objects/`; null until Blender's delivery lands. */
-export const RECAP_OBJECT_FILES: Readonly<Record<RecapObjectName, Files>> = {
-  heart: { glb: null, still: null },
-  dumbbells: { glb: null, still: null },
-  globe: { glb: null, still: null },
-};
+export const RECAP_OBJECT_FILES = {
+  heart: { glb: `${BASE}/heart.glb`, still: `${BASE}/heart.png` },
+  dumbbells: { glb: `${BASE}/dumbbells.glb`, still: `${BASE}/dumbbells.png` },
+  globe: {
+    glb: `${BASE}/globe_v2.glb`,
+    still: `${BASE}/globe_v2.png`,
+  },
+} as const;
 
 const RecapObjectScene = dynamic(
   () => import("./recap-object-scene").then((mod) => mod.RecapObjectScene),
   { ssr: false },
 );
 
-const Placeholder = ({ name }: Readonly<{ name: RecapObjectName }>) => {
-  if (name === "heart") {
-    return (
-      <svg viewBox="0 0 120 120" className="recap-object-glyph recap-beat">
-        <defs>
-          <radialGradient id="recap-heart" cx="38%" cy="32%" r="75%">
-            <stop offset="0" stopColor="var(--recap-glow)" />
-            <stop offset="1" stopColor="var(--chart-3)" />
-          </radialGradient>
-        </defs>
-        <path
-          d="M60 104 C24 80 10 60 10 40 C10 24 22 12 37 12 C47 12 55 18 60 27 C65 18 73 12 83 12 C98 12 110 24 110 40 C110 60 96 80 60 104 Z"
-          fill="url(#recap-heart)"
-        />
-      </svg>
-    );
-  }
-  if (name === "dumbbells") {
-    return (
-      <svg viewBox="0 0 160 120" className="recap-object-glyph recap-lift">
-        <g fill="var(--chart-2)">
-          <rect x="18" y="34" width="16" height="52" rx="5" />
-          <rect x="36" y="42" width="12" height="36" rx="4" />
-          <rect x="112" y="42" width="12" height="36" rx="4" />
-          <rect x="126" y="34" width="16" height="52" rx="5" />
-        </g>
-        <rect x="48" y="55" width="64" height="10" rx="3" fill="var(--recap-glow)" />
-      </svg>
-    );
-  }
-  return null;
+const RecapGlobeScene = dynamic(
+  () => import("./recap-globe-scene").then((mod) => mod.RecapGlobeScene),
+  { ssr: false },
+);
+
+/** The still, faded out once the live scene has drawn its first frame. */
+const Still = ({ src, hidden }: Readonly<{ src: string; hidden: boolean }>) => (
+  // A local PNG under a canvas; next/image would add a wrapper and nothing else.
+  // eslint-disable-next-line @next/next/no-img-element
+  <img
+    src={src}
+    alt=""
+    className="recap-object-still"
+    data-hidden={hidden || undefined}
+  />
+);
+
+const useScene = () => {
+  const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
+  const onFail = useCallback(() => setFailed(true), []);
+  const onReady = useCallback(() => setReady(true), []);
+  return { failed, ready, onFail, onReady };
 };
 
 export const RecapObject = ({
   name,
+  motion,
   live,
   reduced,
   label,
 }: Readonly<{
   name: RecapObjectName;
+  motion: ObjectMotion;
   /** The card is on screen: only then does three.js start. */
   live: boolean;
   reduced: boolean;
   label: string;
 }>) => {
   const files = RECAP_OBJECT_FILES[name];
-  const [failed, setFailed] = useState(false);
-  const still = files.still;
+  const scene = useScene();
+  const running = live && !reduced && !scene.failed;
   return (
     <div className="recap-object" role="img" aria-label={label}>
-      {still ? (
-        // A plain still under the scene; next/image adds nothing for a local PNG this size.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={still} alt="" className="recap-object-still" />
-      ) : (
-        <Placeholder name={name} />
-      )}
-      {files.glb && live && !reduced && !failed ? (
-        <RecapObjectScene src={files.glb} onFail={() => setFailed(true)} />
+      <Still src={files.still} hidden={running && scene.ready} />
+      {running ? (
+        <RecapObjectScene
+          src={files.glb}
+          motion={motion}
+          onFail={scene.onFail}
+          onReady={scene.onReady}
+        />
       ) : null}
     </div>
+  );
+};
+
+/**
+ * The globe card's picture: the whole globe, then down to the walk. The
+ * distance line lands when the flight ends, or at once with reduced motion.
+ */
+export const RecapGlobe = ({
+  live,
+  reduced,
+  label,
+  arrival,
+}: Readonly<{ live: boolean; reduced: boolean; label: string; arrival: string }>) => {
+  const files = RECAP_OBJECT_FILES.globe;
+  const scene = useScene();
+  const [arrived, setArrived] = useState(false);
+  const onDone = useCallback(() => setArrived(true), []);
+  const running = live && !reduced && !scene.failed;
+  return (
+    <>
+      <div className="recap-globe-frame" role="img" aria-label={`${label}. ${arrival}`}>
+        <Still src={files.still} hidden={running && scene.ready} />
+        {running ? (
+          <RecapGlobeScene
+            src={files.glb}
+            onFail={scene.onFail}
+            onReady={scene.onReady}
+            onDone={onDone}
+          />
+        ) : null}
+      </div>
+      <p
+        className="recap-arrival"
+        data-shown={!running || arrived || undefined}
+        aria-hidden="true"
+      >
+        {arrival}
+      </p>
+    </>
   );
 };

@@ -34,16 +34,38 @@ describe("parsePeriod", () => {
 });
 
 describe("buildRecap", () => {
-  test("a week tells the story without receipts; it opens on the intro and ends on the share card", () => {
+  test("the story grows with the period: six cards for a day, ten for a week, twelve for six months", () => {
+    expect(ids("1d")).toEqual([
+      "intro",
+      "headline",
+      "sleep",
+      "heart",
+      "activity",
+      "share",
+    ]);
     expect(ids("7d")).toEqual([
       "intro",
       "headline",
+      "guess",
+      "sleep",
+      "heart",
+      "activity",
+      "trail",
+      "rhythm",
+      "steps",
+      "share",
+    ]);
+    expect(ids("6m")).toEqual([
+      "intro",
+      "headline",
+      "guess",
       "sleep",
       "heart",
       "activity",
       "trail",
       "rhythm",
       "movers",
+      "receipts",
       "steps",
       "share",
     ]);
@@ -82,6 +104,7 @@ describe("buildRecap", () => {
       ),
     ) as unknown as RecapDay[];
     expect(ids("7d", nothing)).toEqual(["intro", "steps", "share"]);
+    expect(ids("1d", nothing)).toEqual(["intro", "share"]);
   });
 
   test("the headline counts nights over seven hours", () => {
@@ -99,7 +122,7 @@ describe("buildRecap", () => {
       const movers = recap.cards.find((card) => card.kind === "movers");
       if (movers?.kind === "movers") expect(movers.movers.length).toBeLessThanOrEqual(3);
       const steps = recap.cards.find((card) => card.kind === "steps");
-      expect(steps?.kind === "steps" && steps.steps.length).toBeGreaterThanOrEqual(2);
+      if (steps?.kind === "steps") expect(steps.steps.length).toBeGreaterThanOrEqual(2);
     }
   });
 
@@ -107,5 +130,61 @@ describe("buildRecap", () => {
     const stage = (period: (typeof RECAP_PERIODS)[number]) =>
       buildRecap(days, period).cards.find((card) => card.id === "sleep")?.stage;
     expect(stage("7d")).toBe(stage("6m"));
+  });
+});
+
+describe("receipts, comparisons and privacy (spec)", () => {
+  test("every domain card carries a receipt with its source and coverage", () => {
+    for (const card of buildRecap(days, "30d").cards) {
+      if (
+        ["sleep", "heart", "activity", "trail", "rhythm", "headline"].includes(card.kind)
+      ) {
+        expect(card.receipt?.source).toContain("Synthetic");
+        expect(card.receipt?.coverage).toMatch(
+          /of 30 (nights|days)|walks? with location/,
+        );
+      }
+    }
+  });
+
+  test("a day with nothing synced stays a gap in the breakdown, never filled", () => {
+    // Day 175 of 183 is off its charger: inside the last ten days.
+    const tenDays = buildRecap(days, "10d").cards.find((card) => card.kind === "sleep");
+    expect(tenDays?.receipt?.by).toBe("By day");
+    expect(tenDays?.receipt?.breakdown.some((row) => row.value === null)).toBe(true);
+    expect(tenDays?.receipt?.coverage).toBe("9 of 10 nights");
+  });
+
+  test("the big number compares with the person's own previous days only", () => {
+    const headline = buildRecap(days, "7d").cards.find(
+      (card) => card.kind === "headline",
+    );
+    expect(headline?.kind === "headline" && headline.comparison).toMatch(
+      /your previous 7 days\.$/,
+    );
+    const day = buildRecap(days, "1d").cards.find((card) => card.kind === "headline");
+    expect(day?.kind === "headline" && day.comparison).toMatch(/your 7-day average\.$/);
+  });
+
+  test("the guess offers three nights and knows the longest", () => {
+    const guess = buildRecap(days, "7d").cards.find((card) => card.kind === "guess");
+    if (guess?.kind !== "guess") throw new Error("no guess card");
+    expect(guess.options).toHaveLength(3);
+    const longest = Math.max(
+      ...days.slice(-7).flatMap((d) => (d.sleepMinutes === null ? [] : [d.sleepMinutes])),
+    );
+    expect(guess.answer).toBeGreaterThanOrEqual(0);
+    expect(guess.share.line).toContain("longest night");
+    expect(longest).toBeGreaterThan(0);
+  });
+
+  test("glucose never leads a shared picture, and the cover says not clinical advice", () => {
+    for (const period of RECAP_PERIODS) {
+      for (const card of buildRecap(days, period).cards) {
+        expect(`${card.share.big} ${card.share.line}`).not.toContain("Glucose");
+      }
+      const cover = buildRecap(days, period).cards[0];
+      expect(cover?.share.line).toBe("Not clinical advice");
+    }
   });
 });

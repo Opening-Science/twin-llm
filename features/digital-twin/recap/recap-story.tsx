@@ -6,33 +6,47 @@ import {
   type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
 
 import { RecapCardBody } from "./recap-cards";
 import { RECAP_COPY as COPY } from "./recap-copy";
-import { type Recap, RECAP_PERIODS, type RecapPeriod } from "./recap-model";
-import { saveShareCard, shareFileName } from "./recap-save";
+import {
+  type Recap,
+  RECAP_PERIODS,
+  type RecapPeriod,
+  type ShareText,
+} from "./recap-model";
+import { RecapReceipt } from "./recap-receipt";
+import { saveShareCard, shareCardFile, shareFileName } from "./recap-save";
 import {
   CARD_MS,
   type Gesture,
   gestureOf,
   HOLD_MS,
   keyGesture,
+  maskNumbers,
+  nextSpeed,
+  type Speed,
   step,
 } from "./recap-steps";
 
 /**
  * Twin Recap's story player (#1018): full-screen 9:16 cards with a segmented
  * progress bar. Tap right for the next card and left for the one before,
- * hold to pause, swipe down or ✕ to close; a card moves on by itself after
- * seven seconds. With reduced motion nothing moves by itself: no timer, no
- * transitions, objects stay still. On a wide screen the story stands in the
- * middle, the periods on its left and the list of cards on its right.
+ * hold to pause, swipe down or ✕ to close. Words stay 6 s, charts 9 s, the
+ * globe its flight; the guess waits for an answer; a speed button plays at
+ * 0.75×, 1× or 1.5×. With reduced motion nothing moves by itself.
+ *
+ * Every domain card has a Receipt: how its numbers were counted, the source
+ * and coverage. On a wide screen the story stands in the middle, periods on
+ * its left, the cards and the open card's receipt on its right.
  */
 
-const INTERACTIVE = "a, button, input, select, [role='group'], [tabindex]";
+const INTERACTIVE =
+  "a, button, input, select, [role='group'], [role='dialog'], [tabindex]";
 
 const usePrefersReduced = (): boolean => {
   const [reduced, setReduced] = useState(false);
@@ -47,6 +61,12 @@ const usePrefersReduced = (): boolean => {
 };
 
 type Press = { x: number; y: number; timer: number; held: boolean };
+type Saving = "idle" | "busy" | "done" | "copied";
+
+const shareText = (text: ShareText, hidden: boolean): ShareText =>
+  hidden
+    ? { kicker: text.kicker, big: maskNumbers(text.big), line: maskNumbers(text.line) }
+    : text;
 
 export const RecapStory = ({
   recap,
@@ -61,6 +81,7 @@ export const RecapStory = ({
 }>) => {
   const router = useRouter();
   const reduced = usePrefersReduced();
+  const sheetHeading = useId();
   const count = recap.cards.length;
   const [index, setIndex] = useState(() =>
     Math.max(
@@ -70,7 +91,11 @@ export const RecapStory = ({
   );
   const [held, setHeld] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [saving, setSaving] = useState<"idle" | "busy" | "done">("idle");
+  const [speed, setSpeed] = useState<Speed>(1);
+  const [answered, setAnswered] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [saving, setSaving] = useState<Saving>("idle");
   const fill = useRef<HTMLSpanElement>(null);
   const cardElement = useRef<HTMLElement>(null);
   const press = useRef<Press | null>(null);
@@ -84,13 +109,19 @@ export const RecapStory = ({
 
   const close = useCallback(() => router.push(closeHref), [router, closeHref]);
 
+  const show = useCallback((next: number) => {
+    setIndex(next);
+    setSaving("idle");
+    setSheet(false);
+    setAnswered(false);
+  }, []);
+
   const go = useCallback(
     (gesture: Gesture) => {
       if (gesture === "close") return close();
-      setIndex((current) => step(current, count, gesture));
-      setSaving("idle");
+      show(step(index, count, gesture));
     },
-    [close, count],
+    [close, count, index, show],
   );
 
   // The address names the card, so a link or a reload opens on it.
@@ -102,30 +133,37 @@ export const RecapStory = ({
     );
   }, [basePath, recap.period, card.id]);
 
-  // The timer: the open segment fills over seven seconds, then the story moves on.
-  const stopped = reduced || held || paused || last;
+  // The timer fills the open segment, then the story moves on.
+  const waiting = card.timing === "guess" && !answered;
+  const stopped = reduced || held || paused || sheet || waiting || last;
   useEffect(() => {
     const bar = fill.current;
     if (bar) bar.style.transform = "scaleX(0)";
     if (stopped) return;
+    const length = CARD_MS[card.timing];
     let elapsed = 0;
     let before = performance.now();
     let frame = 0;
     const tick = (now: number) => {
-      if (!document.hidden) elapsed += now - before;
+      if (!document.hidden) elapsed += (now - before) * speed;
       before = now;
-      if (bar) bar.style.transform = `scaleX(${Math.min(1, elapsed / CARD_MS)})`;
-      if (elapsed >= CARD_MS) go("next");
+      if (bar) bar.style.transform = `scaleX(${Math.min(1, elapsed / length)})`;
+      if (elapsed >= length) go("next");
       else frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [index, stopped, go]);
+  }, [index, stopped, go, card.timing, speed]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLElement && event.target.closest("input, select"))
         return;
+      if (sheet && event.key === "Escape") {
+        event.preventDefault();
+        setSheet(false);
+        return;
+      }
       const gesture = keyGesture(event.key);
       if (gesture === "none") return;
       if (gesture === "pause") {
@@ -140,10 +178,10 @@ export const RecapStory = ({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go]);
+  }, [go, sheet]);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || sheet) return;
     if (event.target instanceof Element && event.target.closest(INTERACTIVE)) return;
     const timer = window.setTimeout(() => {
       if (press.current) press.current.held = true;
@@ -176,15 +214,31 @@ export const RecapStory = ({
     setHeld(false);
   };
 
+  const text = shareText(card.share, hidden);
+  const fileName = shareFileName(card.title, recap.period);
+
   const save = async () => {
     if (!cardElement.current) return;
     setSaving("busy");
-    const ok = await saveShareCard(
-      cardElement.current,
-      card.share,
-      shareFileName(card.title, recap.period),
-    );
+    const ok = await saveShareCard(cardElement.current, text, fileName);
     setSaving(ok ? "done" : "idle");
+  };
+
+  // The phone's own share sheet with the picture; else the words, copied.
+  const share = async () => {
+    if (!cardElement.current) return;
+    const file = await shareCardFile(cardElement.current, text, fileName);
+    const words = [text.kicker, text.big, text.line, COPY.shareFooter].join("\n");
+    try {
+      if (file && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: COPY.title });
+        return;
+      }
+      await navigator.clipboard.writeText(words);
+      setSaving("copied");
+    } catch {
+      // The person closed the share sheet, or the clipboard was refused: nothing to undo.
+    }
   };
 
   return (
@@ -242,16 +296,35 @@ export const RecapStory = ({
             </div>
             <div className="recap-controls">
               <p className="recap-count">{`${index + 1} / ${count}`}</p>
+              <button
+                type="button"
+                className="recap-chip-button"
+                aria-pressed={hidden}
+                title={COPY.hideNote}
+                onClick={() => setHidden((now) => !now)}
+              >
+                {hidden ? COPY.showNumbers : COPY.hideNumbers}
+              </button>
               {reduced ? null : (
-                <button
-                  type="button"
-                  className="recap-icon-button"
-                  aria-label={paused ? COPY.play : COPY.pause}
-                  aria-pressed={paused}
-                  onClick={() => setPaused((now) => !now)}
-                >
-                  {paused ? "▶" : "❚❚"}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="recap-chip-button"
+                    aria-label={COPY.speed(speed)}
+                    onClick={() => setSpeed(nextSpeed)}
+                  >
+                    {`${speed}×`}
+                  </button>
+                  <button
+                    type="button"
+                    className="recap-icon-button"
+                    aria-label={paused ? COPY.play : COPY.pause}
+                    aria-pressed={paused}
+                    onClick={() => setPaused((now) => !now)}
+                  >
+                    {paused ? "▶" : "❚❚"}
+                  </button>
+                </>
               )}
               <button
                 type="button"
@@ -264,15 +337,34 @@ export const RecapStory = ({
             </div>
           </div>
 
-          <div key={card.id} className="recap-body" aria-live="polite">
+          <div key={card.id} className="recap-body">
             <RecapCardBody
               card={card}
               period={recap.period}
               live
               reduced={reduced}
               periodHref={periodHref}
+              onAnswer={() => setAnswered(true)}
             />
           </div>
+
+          {sheet && card.receipt ? (
+            <section className="recap-sheet" role="dialog" aria-labelledby={sheetHeading}>
+              <button
+                type="button"
+                className="recap-icon-button recap-sheet-close"
+                aria-label={COPY.receipt.close}
+                onClick={() => setSheet(false)}
+              >
+                ✕
+              </button>
+              <RecapReceipt
+                title={card.title}
+                receipt={card.receipt}
+                headingId={sheetHeading}
+              />
+            </section>
+          ) : null}
 
           <div className="recap-bottom">
             <button
@@ -296,6 +388,19 @@ export const RecapStory = ({
                   ? COPY.saveAgain
                   : COPY.save}
             </button>
+            <button type="button" className="recap-round-button" onClick={share}>
+              {saving === "copied" ? COPY.copied : COPY.shareCard}
+            </button>
+            {card.receipt ? (
+              <button
+                type="button"
+                className="recap-round-button recap-receipt-button"
+                aria-expanded={sheet}
+                onClick={() => setSheet((now) => !now)}
+              >
+                {COPY.receipt.open}
+              </button>
+            ) : null}
             <button
               type="button"
               className="recap-nav-button"
@@ -318,10 +423,7 @@ export const RecapStory = ({
                 type="button"
                 className="recap-side-item"
                 aria-current={i === index ? "step" : undefined}
-                onClick={() => {
-                  setIndex(i);
-                  setSaving("idle");
-                }}
+                onClick={() => show(i)}
               >
                 <span
                   className="recap-side-dot"
@@ -333,6 +435,11 @@ export const RecapStory = ({
             </li>
           ))}
         </ol>
+        {card.receipt ? (
+          <div className="recap-side-receipt">
+            <RecapReceipt title={card.title} receipt={card.receipt} />
+          </div>
+        ) : null}
       </aside>
     </div>
   );

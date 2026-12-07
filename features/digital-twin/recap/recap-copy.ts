@@ -14,6 +14,8 @@ export const RECAP_COPY = {
   open: "Twin Recap",
   openNote: "Your habits and numbers, card by card",
   synthetic: "Synthetic demo data · not clinical advice",
+  notMedical: "Not clinical advice",
+  shareFooter: "TwinLLM · personal data, not clinical advice",
   notAdvice: "Ideas to try, not clinical advice",
   close: "Close Twin Recap",
   next: "Next card",
@@ -47,6 +49,7 @@ export const RECAP_COPY = {
   introNote: "Tap to go on. Hold to pause.",
   cardTitle: {
     headline: "The big one",
+    guess: "Your guess",
     sleep: "Sleep",
     heart: "Heart",
     activity: "Activity",
@@ -65,10 +68,10 @@ export const RECAP_COPY = {
       ? "A night, on average."
       : `A night, on average. Deep sleep last night: ${deep}.`,
   lastNight: "Last night",
-  heart: (hrv: number, change: number | null) =>
+  heart: (hrv: number, change: number | null, against: string) =>
     change === null || change === 0
       ? `Resting heart rate on average. HRV ${hrv} ms.`
-      : `Resting heart rate on average. HRV ${change > 0 ? "up" : "down"} ${Math.abs(change)} ms against the stretch before.`,
+      : `Resting heart rate on average. HRV ${change > 0 ? "up" : "down"} ${Math.abs(change)} ms against ${against}.`,
   restingLabel: "Resting",
   beforeLabel: "Before",
   hrvTrend: "HRV over the period",
@@ -81,6 +84,11 @@ export const RECAP_COPY = {
   bedtimes: "Lights out",
   walks: (count: number) => `on ${plural(count, "walk", "walks")} with location on`,
   trailNote: "Synthetic route",
+  heartObject: (bpm: number) => `A heart beating at ${bpm} beats a minute`,
+  dumbbellsObject: "A pair of dumbbells",
+  globeObject: "A globe that zooms down to a synthetic walking route",
+  latestWalk: (km: string, time: string | null) =>
+    time === null ? `Latest walk: ${km} km` : `Latest walk: ${km} km · ${time}`,
   rhythm: (bed: string, spread: number) =>
     `Lights out around ${bed}, give or take ${spread} minutes.`,
   persona: {
@@ -90,10 +98,62 @@ export const RECAP_COPY = {
     driftingEarly: "Early, on most days",
     drifting: "Free spirit",
   },
-  personaNote: "A light label from your sleep timing, nothing more.",
+  personaNote: "A pattern in your data, not clinical advice.",
   moved: (label: string, up: boolean, amount: string) =>
     `${label} ${up ? "up" : "down"} ${amount}`,
-  movedNote: "Against the stretch before",
+  movedNote: "Against your own earlier days",
+  againstPrevious: (days: number) =>
+    days === 1 ? "the day before" : `your previous ${days} days`,
+  againstFirstMonth: "your first month in this period",
+  againstWeek: "your 7-day average",
+  sameAs: (against: string) => `The same as ${against}.`,
+  moreOrFewer: (count: number, more: boolean, noun: string, against: string) =>
+    `${count} ${more ? "more" : "fewer"} ${count === 1 ? noun.replace(/s$/, "") : noun} than ${against}.`,
+  minutesMoreOrLess: (minutes: number, more: boolean, against: string) =>
+    `${minutes} min ${more ? "more" : "less"} than ${against}.`,
+  guessQuestion: "Which night did you sleep longest?",
+  guessPrompt: "Tap your guess.",
+  guessRight: "Right.",
+  guessWrong: "Not this time.",
+  longestNight: (amount: string) => `Your longest night: ${amount}.`,
+  receipt: {
+    open: "Receipt",
+    close: "Close receipt",
+    title: (card: string) => `Receipt · ${card}`,
+    by: { day: "By day", week: "By week", month: "By month", compared: "Compared" },
+    noData: "No data",
+    sourceLabel: "Source",
+    coverageLabel: "Coverage",
+    coverage: (count: number, total: number, noun: "nights" | "days") =>
+      `${count} of ${total} ${noun}`,
+    walkCoverage: (walks: number, days: number) =>
+      `${walks} ${walks === 1 ? "walk" : "walks"} with location on, in ${days} days`,
+    source: {
+      ring: "Synthetic ring (demo)",
+      sensor: "Synthetic glucose sensor (demo)",
+      location: "Synthetic phone location (demo)",
+    },
+    averageAsleep: "Average asleep",
+    nightsOver: "Nights over 7 h",
+    deepLastNight: "Deep sleep last night",
+    resting: "Resting heart rate",
+    hrv: "HRV",
+    restingBefore: (against: string) => `Resting heart rate, ${against}`,
+    steps: "Steps a day",
+    active: "Active minutes a day",
+    distance: "Distance walked",
+    walks: "Walks",
+    usualBed: "Usual lights out",
+    spread: "Give or take",
+    gap: "Gaps are left as gaps, never filled in.",
+  },
+  speed: (rate: number) => `Speed ${rate}×`,
+  hideNumbers: "Hide numbers",
+  hideNote: "Saved and shared cards keep their words and drop the numbers",
+  showNumbers: "Show numbers",
+  shareCard: "Share",
+  copyText: "Copy text",
+  copied: "Copied",
   receiptsLine: "Month by month: sleep and steps.",
   tip: {
     earlier: "Try lights out 20 minutes earlier on three nights this week.",

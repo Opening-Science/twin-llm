@@ -716,7 +716,13 @@
   }
 
   .recap-side-cards {
-    @apply justify-self-start;
+    @apply max-h-[calc(100dvh-3rem)] justify-self-start overflow-y-auto pe-2;
+  }
+
+  /* On a wide screen the open card's receipt is always on the right. */
+  .recap-receipt-button,
+  .recap-sheet {
+    @apply lg:hidden;
   }
 
   .recap-side-title {
@@ -728,7 +734,7 @@
   }
 
   .recap-side-item {
-    @apply flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-(--recap-ink-soft) hover:bg-white/5 focus-visible:bg-white/5 aria-[current]:bg-white/10 aria-[current]:text-(--recap-ink);
+    @apply flex w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-left text-sm text-(--recap-ink-soft) hover:bg-white/5 focus-visible:bg-white/5 aria-[current]:bg-white/10 aria-[current]:text-(--recap-ink);
   }
 
   .recap-side-dot {
@@ -848,6 +854,7 @@
 
   .recap-object-glyph,
   .recap-object-still,
+  .recap-globe-frame > .recap-object-still,
   .recap-object-scene {
     @apply absolute! inset-0 size-full object-contain;
   }
@@ -864,50 +871,22 @@
     animation: recap-lift 1.6s ease-in-out infinite;
   }
 
-  /* The globe turns into the walk: it grows past the card while the trail draws. */
-  .recap-trail {
-    @apply relative -z-0 mx-auto aspect-square w-full max-w-72;
+  /* The globe card: Blender's globe, then the flight down the walk; the
+     distance lands when the flight ends. */
+  .recap-globe-frame {
+    @apply relative mx-auto aspect-square min-h-0 w-full max-w-80 shrink;
   }
 
-  .recap-body > :not(.recap-trail) {
-    @apply relative z-1;
+  .recap-globe-scene {
+    @apply absolute! inset-0 size-full;
   }
 
-  .recap-globe,
-  .recap-route {
-    @apply absolute inset-0 size-full;
+  .recap-arrival {
+    @apply font-display text-center text-2xl tabular-nums opacity-0 transition-opacity duration-500 data-shown:opacity-100;
   }
 
-  .recap-globe {
-    animation: recap-zoom 1.8s cubic-bezier(0.6, 0, 0.4, 1) 0.3s forwards;
-  }
-
-  .recap-route {
-    @apply opacity-0;
-    animation: recap-fade 0.5s ease-out 1.5s forwards;
-  }
-
-  .recap-route-line {
-    stroke: var(--recap-ink);
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    animation: recap-draw 1.8s ease-in-out 1.7s forwards;
-  }
-
-  .recap-trail[data-reduced] .recap-globe {
-    @apply hidden;
-  }
-
-  .recap-trail[data-reduced] .recap-route {
-    @apply opacity-100;
-    animation: none;
-  }
-
-  .recap-trail[data-reduced] .recap-route-line {
-    stroke-dashoffset: 0;
-    animation: none;
+  .recap-object-still {
+    @apply transition-opacity duration-500 data-hidden:opacity-0;
   }
 
   .recap-movers {
@@ -946,8 +925,113 @@
     @apply flex min-h-0 flex-col gap-3 overflow-y-auto;
   }
 
+  /* The big number lands first, then its unit and period, then the
+     comparison with the person's own earlier days (spec §5). */
+  .recap-card:not([data-reduced]) .recap-reveal-1 {
+    animation: recap-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .recap-card:not([data-reduced]) .recap-reveal-2 {
+    animation: recap-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1) 700ms both;
+  }
+
+  .recap-card:not([data-reduced]) .recap-reveal-3 {
+    animation: recap-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1) 1400ms both;
+  }
+
+  .recap-comparison {
+    @apply w-fit rounded-full bg-white/12 px-3.5 py-1.5 text-base;
+  }
+
+  .recap-guess {
+    @apply flex flex-col gap-3;
+  }
+
+  .recap-guess-option {
+    @apply flex h-14 items-center justify-between rounded-2xl border border-white/30 px-5 text-left text-lg hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white disabled:cursor-default aria-pressed:border-white aria-pressed:bg-white/12 data-answer:border-white data-answer:bg-white data-answer:text-black;
+  }
+
+  .recap-guess-reveal {
+    @apply font-display tabular-nums;
+  }
+
+  .recap-chip-button {
+    @apply h-8 rounded-full px-3 text-xs text-(--recap-ink-soft) tabular-nums hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white aria-pressed:bg-white/15 aria-pressed:text-(--recap-ink);
+  }
+
+  .recap-round-button {
+    @apply h-11 shrink-0 rounded-full border border-white/30 px-3.5 text-sm hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white aria-expanded:bg-white aria-expanded:text-black;
+  }
+
+  /* A card's receipt: a sheet over the card on a phone, a panel on the right
+     on a wide screen. Gaps read "No data" in their own quiet style. */
+  .recap-sheet {
+    @apply text-foreground absolute inset-x-0 bottom-0 z-30 max-h-[78%] overflow-y-auto rounded-t-3xl px-5 pt-5 pb-24;
+    background: oklch(0.17 0 0 / 0.97);
+  }
+
+  .recap-sheet-close {
+    @apply absolute! top-3 right-3;
+  }
+
+  .recap-side-receipt {
+    @apply border-t border-white/10 pt-4;
+  }
+
+  .recap-receipt {
+    @apply flex flex-col gap-4 text-sm;
+  }
+
+  .recap-receipt-title {
+    @apply font-display pe-10 text-xl tracking-tight;
+  }
+
+  .recap-receipt-rows {
+    @apply flex flex-col gap-1.5;
+  }
+
+  .recap-receipt-rows > div {
+    @apply flex justify-between gap-4;
+  }
+
+  .recap-receipt-rows dt {
+    @apply text-muted-foreground;
+  }
+
+  .recap-receipt-rows dd {
+    @apply text-end tabular-nums;
+  }
+
+  .recap-receipt-meta {
+    @apply border-t border-white/10 pt-3;
+  }
+
+  .recap-receipt-table {
+    @apply w-full border-collapse;
+  }
+
+  .recap-receipt-table caption {
+    @apply text-muted-foreground mb-1 text-left text-xs;
+  }
+
+  .recap-receipt-table th {
+    @apply py-1 text-left font-normal;
+  }
+
+  .recap-receipt-table td {
+    @apply py-1 text-end tabular-nums;
+  }
+
+  .recap-receipt-table tr {
+    @apply border-b border-white/5;
+  }
+
+  .recap-receipt-table tr[data-gap] td {
+    @apply text-muted-foreground italic;
+  }
+
   .recap-bottom {
-    @apply flex items-center gap-3 px-4 pt-2 pb-[max(env(safe-area-inset-bottom),1rem)];
+    @apply relative z-40 flex items-center gap-2 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),1rem)];
   }
 
   .recap-save {
@@ -2822,32 +2906,13 @@
   }
 }
 
-@keyframes recap-zoom {
-  to {
-    transform: scale(3.4);
-    opacity: 0;
-  }
-}
-
-@keyframes recap-fade {
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes recap-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .recap-body,
+  .recap-reveal-1,
+  .recap-reveal-2,
+  .recap-reveal-3,
   .recap-beat,
-  .recap-lift,
-  .recap-globe,
-  .recap-route,
-  .recap-route-line {
+  .recap-lift {
     animation: none !important;
   }
 }

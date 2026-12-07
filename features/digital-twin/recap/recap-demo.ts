@@ -27,6 +27,8 @@ export type RecapDay = Readonly<{
   glucoseInRange: number | null;
   /** Kilometres walked outdoors with location on, for the trail card. */
   walkKm: number | null;
+  /** How long that walk took, in minutes. */
+  walkMinutes: number | null;
 }>;
 
 export const RECAP_DEMO_LAST_DAY = "2026-10-29";
@@ -58,6 +60,7 @@ const dayAt = (date: string, index: number): RecapDay => {
       activeMinutes: null,
       glucoseInRange: null,
       walkKm: null,
+      walkMinutes: null,
     };
   }
   const t = index / (RECAP_DEMO_LENGTH - 1);
@@ -68,6 +71,7 @@ const dayAt = (date: string, index: number): RecapDay => {
   const wake = Math.round(400 + 10 * n(3) + (weekend ? 50 : 0) + 20 * n(4));
   const walkDay = index % 3 === 1 || weekend;
   const steps = Math.round(6200 + 2600 * t + 2400 * n(5) + (walkDay ? 2200 : 0));
+  const walkKm = walkDay ? Math.round((3 + 4 * noise(index, 10)) * 10) / 10 : null;
   return {
     date,
     sleepMinutes,
@@ -79,7 +83,9 @@ const dayAt = (date: string, index: number): RecapDay => {
     activeMinutes: Math.round(24 + 18 * t + 16 * n(8) + (walkDay ? 15 : 0)),
     glucoseInRange:
       index >= RECAP_DEMO_LENGTH - 35 ? Math.round(86 + 4 * t + 10 * n(9)) : null,
-    walkKm: walkDay ? Math.round((3 + 4 * noise(index, 10)) * 10) / 10 : null,
+    walkKm,
+    // About 5 km an hour, a little faster or slower on the day.
+    walkMinutes: walkKm === null ? null : Math.round(walkKm * (11 + 2 * n(11))),
   };
 };
 

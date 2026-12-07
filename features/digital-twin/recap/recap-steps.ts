@@ -3,7 +3,28 @@
  * key takes the story. The component only feeds gestures in.
  */
 
-export const CARD_MS = 7000;
+import { type CardTiming } from "./recap-model";
+
+/**
+ * How long each card stays (spec §3): 6 s for words, 9 s for a chart, the
+ * globe's flight and a breath after it; the guess waits for its answer and
+ * then holds 4 s on the reveal.
+ */
+export const CARD_MS: Readonly<Record<CardTiming, number>> = {
+  text: 6000,
+  chart: 9000,
+  flight: 10500,
+  guess: 4000,
+};
+
+/** Playback speeds, in the order the speed button steps through them. */
+export const SPEEDS = [1, 1.5, 0.75] as const;
+export type Speed = (typeof SPEEDS)[number];
+export const nextSpeed = (speed: Speed): Speed =>
+  SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!;
+
+/** Hide numbers (spec §8): every digit becomes a dot, so the shape stays and the values go. */
+export const maskNumbers = (text: string): string => text.replace(/\d/g, "•");
 /** A press held this long pauses instead of turning the card. */
 export const HOLD_MS = 220;
 /** A drag this far down closes the story; this far sideways turns a card. */

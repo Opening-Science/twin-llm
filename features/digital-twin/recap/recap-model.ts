@@ -51,7 +51,25 @@ export type Mover = Readonly<{
   fromTo: string;
   rise: boolean;
   better: boolean;
+  /** Glucose and labs stay off a shared picture unless the person turns them on. */
+  private: boolean;
 }>;
+
+/**
+ * A card's receipt (spec §7): how its numbers were counted, so every number
+ * traces back to its readings. A gap is a gap (`value: null`), never filled.
+ */
+export type ReceiptSheet = Readonly<{
+  rows: readonly Readonly<{ label: string; value: string }>[];
+  /** "By day", "By week" or "By month". */
+  by: string;
+  breakdown: readonly Readonly<{ label: string; value: string | null }>[];
+  source: string;
+  coverage: string;
+}>;
+
+/** How long a card stays before moving on (spec §3): the guess waits for its answer. */
+export type CardTiming = "text" | "chart" | "flight" | "guess";
 
 export type Receipt = Readonly<{
   label: string;
@@ -63,7 +81,17 @@ export type Receipt = Readonly<{
 
 type CardBody =
   | Readonly<{ kind: "intro"; dates: string }>
-  | Readonly<{ kind: "headline" }>
+  | Readonly<{
+      kind: "headline";
+      /** Against the person's own stretch before, never a population norm. */
+      comparison: string | null;
+    }>
+  | Readonly<{
+      kind: "guess";
+      question: string;
+      options: readonly Readonly<{ label: string; reveal: string }>[];
+      answer: number;
+    }>
   | Readonly<{
       kind: "sleep";
       stages: NightStages | null;
@@ -78,7 +106,13 @@ type CardBody =
       sentence: string;
     }>
   | Readonly<{ kind: "activity"; bars: Bars; hero: string; sentence: string }>
-  | Readonly<{ kind: "trail"; walks: number; km: number }>
+  | Readonly<{
+      kind: "trail";
+      walks: number;
+      km: number;
+      /** The latest walk, for the flight down to it: "6.2 km · 1 h 12 min". */
+      latest: string;
+    }>
   | Readonly<{
       kind: "rhythm";
       persona: string;
@@ -105,6 +139,8 @@ type Built = CardBody &
     /** Its title in the card list and for screen readers. */
     title: string;
     share: ShareText;
+    receipt: ReceiptSheet | null;
+    timing: CardTiming;
   }>;
 
 export type RecapCard = Built &
@@ -208,6 +244,7 @@ const bucketed = (
 const STAGE: Readonly<Record<RecapCardKind, number>> = {
   intro: 1,
   headline: 2,
+  guess: 4,
   sleep: 3,
   heart: 4,
   activity: 5,
@@ -247,7 +284,7 @@ const changeWord = (value: number, unit: string): string =>
     ? `${formatNumber(Math.abs(value), 0)} steps`
     : unit === "min" && Math.abs(value) >= 60
       ? hoursMinutes(Math.abs(value))
-      : `${formatNumber(Math.abs(value), 0)} ${unit === "%" ? "points" : unit}`;
+      : `${formatNumber(Math.abs(value), 0)} ${unit === "%" ? (Math.round(Math.abs(value)) === 1 ? "point" : "points") : unit}`;
 
 const movers = (now: readonly RecapDay[], before: readonly RecapDay[]): Mover[] =>
   MARKERS.flatMap((marker) => {
@@ -266,6 +303,7 @@ const movers = (now: readonly RecapDay[], before: readonly RecapDay[]): Mover[] 
           fromTo: `${valueWord(b, marker.unit)} → ${valueWord(a, marker.unit)}`,
           rise: delta > 0,
           better: delta > 0 === marker.up,
+          private: marker.key === "glucoseInRange",
         },
       },
     ];
@@ -302,10 +340,72 @@ export type LastNight = Readonly<{
   score: SleepScore | null;
 }>;
 
+// ─── receipts ──────────────────────────────────────────────────────────────
+
+const WEEKDAY = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
+/** Per day up to ten days, per week up to a month, per month beyond; gaps stay null. */
+const breakdownOf = (
+  days: readonly RecapDay[],
+  pick: (day: RecapDay) => number | null,
+  format: (value: number) => string,
+  reduce: "mean" | "sum" = "mean",
+): Pick<ReceiptSheet, "by" | "breakdown"> => {
+  const by = days.length <= 10 ? "day" : days.length <= 31 ? "week" : "month";
+  const groups = new Map<string, RecapDay[]>();
+  days.forEach((day, i) => {
+    const key =
+      by === "day"
+        ? day.date
+        : by === "week"
+          ? String(Math.floor((days.length - 1 - i) / 7))
+          : day.date.slice(0, 7);
+    groups.set(key, [...(groups.get(key) ?? []), day]);
+  });
+  return {
+    by: COPY.receipt.by[by],
+    breakdown: [...groups.entries()].map(([key, group]) => {
+      const values = present(group.map(pick));
+      const value =
+        values.length === 0
+          ? null
+          : reduce === "sum"
+            ? values.reduce((a, b) => a + b, 0)
+            : values.reduce((a, b) => a + b, 0) / values.length;
+      const label =
+        by === "day"
+          ? WEEKDAY.format(dateOf(key))
+          : by === "week"
+            ? `w/c ${SHORT.format(dateOf(group[0]!.date))}`
+            : MONTH.format(dateOf(`${key}-15`));
+      return { label, value: value === null ? null : format(value) };
+    }),
+  };
+};
+
+const coverageOf = (
+  days: readonly RecapDay[],
+  pick: (day: RecapDay) => number | null,
+  noun: "nights" | "days",
+): string => COPY.receipt.coverage(present(days.map(pick)).length, days.length, noun);
+
+// ─── the story ─────────────────────────────────────────────────────────────
+
+const countWord = (delta: number, noun: string, against: string): string =>
+  delta === 0
+    ? COPY.sameAs(against)
+    : COPY.moreOrFewer(Math.abs(delta), delta > 0, noun, against);
+
 /**
  * The story for a period. `history` is every day there is, oldest first;
- * `lastNight` is the latest night's stages and score from the replay, which
- * the sleep card draws.
+ * `lastNight` is the latest night's stages from the replay, which the sleep
+ * card draws. Short periods tell a short story: a day has six cards, six
+ * months twelve. Every comparison is with the person's own earlier days.
  */
 export const buildRecap = (
   history: readonly RecapDay[],
@@ -315,13 +415,19 @@ export const buildRecap = (
   const length = PERIOD_DAYS[period];
   const days = history.slice(-length);
   const earlier = history.slice(-2 * length, -length);
+  const short = length === 1;
+  const long = length >= 30;
   // Long periods have no equal stretch before them: their first month against their last.
   const [now, before] =
     earlier.length === length ? [days, earlier] : [days.slice(-30), days.slice(0, 30)];
+  const against =
+    earlier.length === length ? COPY.againstPrevious(length) : COPY.againstFirstMonth;
   const word = COPY.periodWord[period];
   const first = days[0]?.date;
   const last = days.at(-1)?.date;
   const cards: Built[] = [];
+  const asleep = (day: RecapDay) => day.sleepMinutes;
+  const ring = COPY.receipt.source.ring;
 
   cards.push({
     id: "intro",
@@ -333,43 +439,123 @@ export const buildRecap = (
           ? SHORT.format(dateOf(last))
           : `${SHORT.format(dateOf(first))} – ${SHORT.format(dateOf(last))}`
         : "",
-    share: { kicker: COPY.title, big: word, line: COPY.synthetic },
+    share: { kicker: COPY.title, big: word, line: COPY.notMedical },
+    receipt: null,
+    timing: "text",
   });
 
-  const sleeps = present(days.map((day) => day.sleepMinutes));
+  const sleeps = present(days.map(asleep));
   if (sleeps.length > 0) {
-    const big =
-      sleeps.length === 1
-        ? hoursMinutes(sleeps[0]!)
-        : COPY.nightsOver(sleeps.filter((m) => m >= 420).length, sleeps.length);
-    const line = sleeps.length === 1 ? COPY.sleptLastNight : COPY.overSeven;
+    const average = mean(sleeps) ?? 0;
+    const over = sleeps.filter((m) => m >= 420).length;
+    const sleepReceipt: ReceiptSheet = {
+      rows: [
+        { label: COPY.receipt.averageAsleep, value: hoursMinutes(Math.round(average)) },
+        { label: COPY.receipt.nightsOver, value: `${over} of ${sleeps.length}` },
+        ...(lastNight.stages
+          ? [
+              {
+                label: COPY.receipt.deepLastNight,
+                value: hoursMinutes(Math.round(lastNight.stages.minutes.deep)),
+              },
+            ]
+          : []),
+      ],
+      ...breakdownOf(days, asleep, (v) => hoursMinutes(Math.round(v))),
+      source: ring,
+      coverage: coverageOf(days, asleep, "nights"),
+    };
+
+    // The opening total, with its comparison against the person's own days.
+    const previous = present(before.map(asleep));
+    const comparison = short
+      ? (() => {
+          const week = present(history.slice(-8, -1).map(asleep));
+          const usual = mean(week);
+          if (usual === null) return null;
+          const delta = Math.round(sleeps[0]! - usual);
+          return delta === 0
+            ? COPY.sameAs(COPY.againstWeek)
+            : COPY.minutesMoreOrLess(Math.abs(delta), delta > 0, COPY.againstWeek);
+        })()
+      : previous.length === 0
+        ? null
+        : countWord(
+            over - previous.filter((m) => m >= 420).length,
+            "nights",
+            earlier.length === length
+              ? COPY.againstPrevious(length)
+              : COPY.againstFirstMonth,
+          );
+    const big = short ? hoursMinutes(sleeps[0]!) : COPY.nightsOver(over, sleeps.length);
     cards.push({
       id: "headline",
       kind: "headline",
       title: COPY.cardTitle.headline,
-      share: { kicker: word, big, line },
+      comparison: earlier.length === length || short ? comparison : null,
+      share: {
+        kicker: word,
+        big,
+        line: short ? COPY.sleptLastNight : COPY.overSeven,
+      },
+      receipt: sleepReceipt,
+      timing: "text",
     });
-    const average = mean(sleeps) ?? 0;
-    const sentence =
-      sleeps.length === 1
-        ? COPY.sleptLastNight
-        : COPY.averageSleep(
-            lastNight.stages
-              ? hoursMinutes(Math.round(lastNight.stages.minutes.deep))
-              : null,
-          );
+
+    // One guess before the reveal (spec §2): which night was the longest?
+    const nights = days.filter((day) => day.sleepMinutes !== null);
+    if (!short && nights.length >= 3) {
+      const byLength = [...nights].sort(
+        (a, b) => (b.sleepMinutes ?? 0) - (a.sleepMinutes ?? 0),
+      );
+      const picks = [
+        byLength[0]!,
+        byLength[Math.floor(byLength.length / 2)]!,
+        byLength.at(-1)!,
+      ]
+        .filter((day, i, all) => all.findIndex((one) => one.date === day.date) === i)
+        .sort((a, b) => a.date.localeCompare(b.date));
+      cards.push({
+        id: "guess",
+        kind: "guess",
+        title: COPY.cardTitle.guess,
+        question: COPY.guessQuestion,
+        options: picks.map((day) => ({
+          label: WEEKDAY.format(dateOf(day.date)),
+          reveal: hoursMinutes(day.sleepMinutes ?? 0),
+        })),
+        answer: picks.findIndex((day) => day.date === byLength[0]!.date),
+        share: {
+          kicker: COPY.cardTitle.guess,
+          big: WEEKDAY.format(dateOf(byLength[0]!.date)),
+          line: COPY.longestNight(hoursMinutes(byLength[0]!.sleepMinutes ?? 0)),
+        },
+        receipt: null,
+        timing: "guess",
+      });
+    }
+
+    const sentence = short
+      ? COPY.sleptLastNight
+      : COPY.averageSleep(
+          lastNight.stages
+            ? hoursMinutes(Math.round(lastNight.stages.minutes.deep))
+            : null,
+        );
     cards.push({
       id: "sleep",
       kind: "sleep",
       title: COPY.cardTitle.sleep,
       stages: lastNight.stages,
-      score: lastNight.score,
+      score: null,
       sentence,
       share: {
         kicker: COPY.cardTitle.sleep,
         big: hoursMinutes(Math.round(average)),
         line: sentence,
       },
+      receipt: sleepReceipt,
+      timing: lastNight.stages ? "chart" : "text",
     });
   }
 
@@ -378,12 +564,11 @@ export const buildRecap = (
   if (restNow !== null && hrvNow !== null) {
     const restBefore = mean(before.map((day) => day.restingHr));
     const hrvBefore = mean(before.map((day) => day.hrvMs));
-    const sentence = COPY.heart(
-      Math.round(hrvNow),
+    const hrvChange =
       hrvBefore === null
         ? null
-        : Math.round(mean(now.map((d) => d.hrvMs)) ?? 0) - Math.round(hrvBefore),
-    );
+        : Math.round(mean(now.map((d) => d.hrvMs)) ?? 0) - Math.round(hrvBefore);
+    const sentence = COPY.heart(Math.round(hrvNow), hrvChange, against);
     cards.push({
       id: "heart",
       kind: "heart",
@@ -407,6 +592,28 @@ export const buildRecap = (
         big: `${Math.round(restNow)} bpm`,
         line: sentence,
       },
+      receipt: {
+        rows: [
+          { label: COPY.receipt.resting, value: `${Math.round(restNow)} bpm` },
+          { label: COPY.receipt.hrv, value: `${Math.round(hrvNow)} ms` },
+          ...(restBefore === null
+            ? []
+            : [
+                {
+                  label: COPY.receipt.restingBefore(against),
+                  value: `${Math.round(restBefore)} bpm`,
+                },
+              ]),
+        ],
+        ...breakdownOf(
+          days,
+          (day) => day.restingHr,
+          (v) => `${Math.round(v)} bpm`,
+        ),
+        source: ring,
+        coverage: coverageOf(days, (day) => day.restingHr, "nights"),
+      },
+      timing: "chart",
     });
   }
 
@@ -427,23 +634,57 @@ export const buildRecap = (
       hero,
       sentence,
       share: { kicker: COPY.cardTitle.activity, big: hero, line: sentence },
+      receipt: {
+        rows: [
+          { label: COPY.receipt.steps, value: hero },
+          { label: COPY.receipt.active, value: `${Math.round(active)} min` },
+        ],
+        ...breakdownOf(
+          days,
+          (day) => day.steps,
+          (v) => formatNumber(Math.round(v), 0),
+        ),
+        source: ring,
+        coverage: coverageOf(days, (day) => day.steps, "days"),
+      },
+      timing: "chart",
     });
   }
 
   const walks = present(days.map((day) => day.walkKm));
-  if (walks.length > 0) {
+  if (!short && walks.length > 0) {
     const km = Math.round(walks.reduce((a, b) => a + b, 0) * 10) / 10;
+    const lastWalk = days.findLast((day) => day.walkKm !== null);
+    const latest = lastWalk
+      ? COPY.latestWalk(
+          formatNumber(lastWalk.walkKm ?? 0, 1),
+          lastWalk.walkMinutes === null ? null : hoursMinutes(lastWalk.walkMinutes),
+        )
+      : "";
+    const total = `${formatNumber(km, km < 100 ? 1 : 0)} km`;
     cards.push({
       id: "trail",
       kind: "trail",
       title: COPY.cardTitle.trail,
       walks: walks.length,
       km,
-      share: {
-        kicker: COPY.cardTitle.trail,
-        big: `${formatNumber(km, km < 100 ? 1 : 0)} km`,
-        line: COPY.walks(walks.length),
+      latest,
+      share: { kicker: COPY.cardTitle.trail, big: total, line: COPY.walks(walks.length) },
+      receipt: {
+        rows: [
+          { label: COPY.receipt.distance, value: total },
+          { label: COPY.receipt.walks, value: String(walks.length) },
+        ],
+        ...breakdownOf(
+          days,
+          (day) => day.walkKm,
+          (v) => `${formatNumber(v, 1)} km`,
+          "sum",
+        ),
+        source: COPY.receipt.source.location,
+        coverage: COPY.receipt.walkCoverage(walks.length, days.length),
       },
+      timing: "flight",
     });
   }
 
@@ -451,7 +692,8 @@ export const buildRecap = (
   const wakes = present(days.map((day) => day.wake));
   if (beds.length >= 5) {
     const name = persona(beds, wakes);
-    const sentence = COPY.rhythm(eveningClock(mean(beds) ?? 0), Math.round(spread(beds)));
+    const usual = eveningClock(mean(beds) ?? 0);
+    const sentence = COPY.rhythm(usual, Math.round(spread(beds)));
     const recent = days.slice(-14);
     const lastBed = present(recent.map((day) => day.bedtime)).at(-1) ?? 0;
     cards.push({
@@ -466,15 +708,26 @@ export const buildRecap = (
           ? null
           : `${SHORT.format(dateOf(day.date))} · ${eveningClock(day.bedtime)}`,
       ),
-      usual: eveningClock(mean(beds) ?? 0),
+      usual,
       last: eveningClock(lastBed),
       floor: Math.max(0, Math.min(...present(recent.map((day) => day.bedtime))) - 30),
       share: { kicker: COPY.cardTitle.rhythm, big: name, line: sentence },
+      receipt: {
+        rows: [
+          { label: COPY.receipt.usualBed, value: usual },
+          { label: COPY.receipt.spread, value: `${Math.round(spread(beds))} min` },
+        ],
+        ...breakdownOf(days, (day) => day.bedtime, eveningClock),
+        source: ring,
+        coverage: coverageOf(days, (day) => day.bedtime, "nights"),
+      },
+      timing: "chart",
     });
   }
 
-  const moved = movers(now, before);
+  const moved = length > 10 ? movers(now, before) : [];
   if (moved.length > 0) {
+    const open = moved.find((one) => !one.private);
     cards.push({
       id: "movers",
       kind: "movers",
@@ -482,13 +735,23 @@ export const buildRecap = (
       movers: moved,
       share: {
         kicker: COPY.cardTitle.movers,
-        big: moved[0]!.label,
-        line: moved[0]!.sentence,
+        big: open?.label ?? COPY.cardTitle.movers,
+        line: open?.sentence ?? "",
       },
+      receipt: {
+        rows: moved.map((one) => ({ label: one.label, value: one.fromTo })),
+        by: COPY.receipt.by.compared,
+        breakdown: [],
+        source: moved.some((one) => one.private)
+          ? `${ring} · ${COPY.receipt.source.sensor}`
+          : ring,
+        coverage: against,
+      },
+      timing: "text",
     });
   }
 
-  if (length >= 30) {
+  if (long) {
     const receipt = (
       label: string,
       category: Receipt["category"],
@@ -508,7 +771,7 @@ export const buildRecap = (
           };
     };
     const receipts = [
-      receipt("Sleep", "sleep", "", (d) => d.sleepMinutes, hoursMinutes),
+      receipt("Sleep", "sleep", "", asleep, hoursMinutes),
       receipt(
         "Steps",
         "steps",
@@ -528,18 +791,29 @@ export const buildRecap = (
           big: receipts.map((one) => one.hero).join(" · "),
           line: COPY.receiptsLine,
         },
+        receipt: {
+          rows: receipts.map((one) => ({ label: one.label, value: one.hero })),
+          ...breakdownOf(days, asleep, (v) => hoursMinutes(Math.round(v))),
+          source: ring,
+          coverage: coverageOf(days, asleep, "nights"),
+        },
+        timing: "chart",
       });
     }
   }
 
-  const steps = nextSteps(days);
-  cards.push({
-    id: "steps",
-    kind: "steps",
-    title: COPY.cardTitle.steps,
-    steps,
-    share: { kicker: COPY.cardTitle.steps, big: steps[0] ?? "", line: COPY.notAdvice },
-  });
+  if (!short) {
+    const steps = nextSteps(days);
+    cards.push({
+      id: "steps",
+      kind: "steps",
+      title: COPY.cardTitle.steps,
+      steps,
+      share: { kicker: COPY.cardTitle.steps, big: steps[0] ?? "", line: COPY.notAdvice },
+      receipt: null,
+      timing: "text",
+    });
+  }
 
   const summary = cards.flatMap((card) =>
     card.kind === "headline" || card.kind === "rhythm"
@@ -558,8 +832,10 @@ export const buildRecap = (
     share: {
       kicker: `${COPY.title} · ${word}`,
       big: summary[0] ?? word,
-      line: COPY.synthetic,
+      line: COPY.notMedical,
     },
+    receipt: null,
+    timing: "text",
   });
 
   return {
