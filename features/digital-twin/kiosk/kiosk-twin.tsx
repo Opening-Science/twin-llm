@@ -23,6 +23,7 @@ import { initialAutoRotate } from "../scan-materials";
 import { BodyScan, ContextLossWatcher, ScanEnvironment } from "../scan-scene";
 import { KIOSK_BODY_MISSING, KIOSK_VIEW_LABEL } from "./kiosk-copy";
 import { type BeatFocus } from "../day/kiosk/beat-focus";
+import { captureTurned } from "./twin-capture";
 
 const NO_MARKERS: Parameters<typeof BodyScan>[0]["markers"] = [];
 const NO_MEASURES: Parameters<typeof BodyScan>[0]["measures"] = [];
@@ -42,43 +43,33 @@ export type TwinCapture = () => string | null;
 const CaptureHook = ({
   onCapture,
   getControls,
+  rememberFront,
+  frontAngle,
 }: Readonly<{
   onCapture: (capture: TwinCapture | null) => void;
   getControls: () => OrbitControls | null;
+  /** The angle the body first faced, kept outside the Canvas so a context loss keeps it. */
+  rememberFront: (angle: number) => void;
+  frontAngle: () => number | null;
 }>) => {
   const getState = useThree((state) => state.get);
-  // The angle the body first faces, in the orbit's own frame: the front.
-  const front = useRef<number | null>(null);
   useFrame(() => {
     const controls = getControls();
-    if (front.current === null && controls) front.current = controls.getAzimuthalAngle();
+    if (controls) rememberFront(controls.getAzimuthalAngle());
   });
   useEffect(() => {
     onCapture(() => {
       const { gl, scene, camera } = getState();
       const controls = getControls();
-      const turn =
-        controls && front.current !== null
-          ? front.current - controls.getAzimuthalAngle()
-          : 0;
-      const target = controls?.target ?? new Vector3();
-      const was = camera.position.clone();
-      const offset = was.clone().sub(target).applyAxisAngle(camera.up, turn);
-      camera.position.copy(target).add(offset);
-      camera.lookAt(target);
-      gl.render(scene, camera);
-      let url: string | null = null;
-      try {
-        url = gl.domElement.toDataURL("image/png");
-      } catch {
-        url = null;
-      }
-      camera.position.copy(was);
-      camera.lookAt(target);
-      return url;
+      const first = frontAngle();
+      const turn = controls && first !== null ? first - controls.getAzimuthalAngle() : 0;
+      return captureTurned(camera, controls?.target ?? new Vector3(), turn, () => {
+        gl.render(scene, camera);
+        return gl.domElement.toDataURL("image/png");
+      });
     });
     return () => onCapture(null);
-  }, [getControls, getState, onCapture]);
+  }, [frontAngle, getControls, getState, onCapture]);
   return null;
 };
 
@@ -115,6 +106,12 @@ export const KioskTwin = ({
     controlsRef.current = controls;
   }, []);
   const getControls = useCallback(() => controlsRef.current, []);
+  // Outside the Canvas: a lost context remounts the view but keeps the front.
+  const front = useRef<number | null>(null);
+  const rememberFront = useCallback((angle: number) => {
+    front.current ??= angle;
+  }, []);
+  const frontAngle = useCallback(() => front.current, []);
   const [state, setState] = useState<TwinState>("loading");
   const onError = useCallback(() => setState("failed"), []);
   const onReady = useCallback(() => setState("ready"), []);
@@ -167,7 +164,12 @@ export const KioskTwin = ({
         {/* A lost context (a driver reset on a screen that runs all day) remounts the view. */}
         <ContextLossWatcher onLost={onLost} onFresh={noop} />
         {onCapture ? (
-          <CaptureHook onCapture={onCapture} getControls={getControls} />
+          <CaptureHook
+            onCapture={onCapture}
+            getControls={getControls}
+            rememberFront={rememberFront}
+            frontAngle={frontAngle}
+          />
         ) : null}
         <ScanEnvironment intensity={INLINE_LIGHT.environment} />
         <hemisphereLight
