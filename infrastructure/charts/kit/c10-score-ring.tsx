@@ -50,7 +50,7 @@ export const ScoreRing = ({
       width={SIZE}
       height={SIZE}
       viewBox={`0 0 ${SIZE} ${SIZE}`}
-      className="shrink-0"
+      className="block h-auto w-full"
     >
       <g
         className={categoryTextClass(category)}
@@ -89,7 +89,7 @@ export const ScoreRing = ({
   );
   const body = (
     <div className="flex items-center justify-between gap-4" data-state={state}>
-      <div className="min-w-0 space-y-2">
+      <div className="min-w-min space-y-2">
         <p className="text-foreground font-sans">{title}</p>
         {state === "default" ? (
           <>
@@ -112,13 +112,17 @@ export const ScoreRing = ({
           <div className="bg-chart-track h-4 w-20 rounded-full motion-safe:animate-pulse" />
         )}
       </div>
-      {live ? (
-        <ChartFocusFrame focus={focus} label={label ?? title}>
-          {svg}
-        </ChartFocusFrame>
-      ) : (
-        svg
-      )}
+      {/* From its full size the ring gives up width, to a floor, before the card
+          outgrows its cell; the words never go narrower than their longest (#1026). */}
+      <div className="min-w-24 basis-33">
+        {live ? (
+          <ChartFocusFrame focus={focus} label={label ?? title}>
+            {svg}
+          </ChartFocusFrame>
+        ) : (
+          svg
+        )}
+      </div>
     </div>
   );
   if (!live) return <ChartGroup label={label ?? title}>{body}</ChartGroup>;

@@ -1289,6 +1289,31 @@ describe("units and durations", () => {
     expect(out).toContain(">—</text>");
   });
 
+  test("the ring shrinks inside a narrow card instead of pushing past it (#1026)", () => {
+    const parts = [
+      { label: "Duration", value: 45, max: 50, readout: "Duration · 45 of 50" },
+    ];
+    for (const ring of [
+      ...STATES.map((state) => charts(state).ring),
+      <ScoreRing
+        key="live"
+        category="sleep"
+        title="Sleep score"
+        band="High"
+        parts={parts}
+      />,
+    ]) {
+      const out = html(ring);
+      // A box that starts at the ring's full size and may give up width, to a floor.
+      expect(out).toContain('<div class="min-w-24 basis-33">');
+      // The ring fills that box rather than holding a fixed width.
+      expect(out).toMatch(/<svg[^>]*class="block h-auto w-full"/);
+      expect(out).not.toContain("shrink-0");
+      // The words give way only down to their longest, never under the ring.
+      expect(out).toContain('<div class="min-w-min space-y-2">');
+    }
+  });
+
   test("stage totals use the shared duration: a whole hour reads 7 hr", () => {
     expect(hoursMinutes(420)).toBe("7 hr");
     expect(hoursMinutes(424)).toBe("7 hr 4 min");
