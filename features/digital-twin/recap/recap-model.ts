@@ -281,7 +281,7 @@ const valueWord = (value: number, unit: string): string =>
 
 const changeWord = (value: number, unit: string): string =>
   unit === "steps"
-    ? `${formatNumber(Math.abs(value), 0)} steps`
+    ? formatNumber(Math.abs(value), 0)
     : unit === "min" && Math.abs(value) >= 60
       ? hoursMinutes(Math.abs(value))
       : `${formatNumber(Math.abs(value), 0)} ${unit === "%" ? (Math.round(Math.abs(value)) === 1 ? "point" : "points") : unit}`;
