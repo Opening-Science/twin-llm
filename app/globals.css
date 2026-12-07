@@ -180,6 +180,19 @@
   /* The tint of the prompt box at Ultra effort (#366): decoration only, never
      data and never a control. */
   --effort-ultra: oklch(0.55 0.16 295);
+
+  /* Twin Recap's stages (#1018): one deep colour per card, the chart hues
+     taken down to a dark stage so white type and the dark chart kit read on
+     them. The story is always dark, so these stay the same in both themes. */
+  --recap-stage-1: oklch(0.3 0.08 256);
+  --recap-stage-2: oklch(0.31 0.06 195);
+  --recap-stage-3: oklch(0.28 0.1 295);
+  --recap-stage-4: oklch(0.3 0.1 330);
+  --recap-stage-5: oklch(0.33 0.06 85);
+  --recap-stage-6: oklch(0.3 0.06 150);
+  --recap-glow: oklch(0.9 0.06 85);
+  --recap-ink: oklch(0.985 0.005 106.5);
+  --recap-ink-soft: oklch(0.86 0.02 100);
 }
 
 .dark {
@@ -646,6 +659,303 @@
 
   .twin-header > .quiet-link {
     @apply @max-[40rem]/twin-header:-ms-2;
+  }
+
+  /* Twin Recap's button on the twin header (#1018): the header line's end. */
+  .twin-header:has(> .recap-open) > nav {
+    @apply @max-[40rem]/twin-header:order-last;
+  }
+
+  .recap-open {
+    @apply ms-auto gap-2;
+  }
+
+  .recap-open-dot {
+    @apply inline-block size-2.5 rounded-full;
+    background: conic-gradient(
+      var(--chart-1),
+      var(--chart-2),
+      var(--chart-3),
+      var(--chart-4),
+      var(--chart-1)
+    );
+  }
+
+  /* Twin Recap (#1018): the story fills a phone; on a wide screen it stands
+     in the middle at 9:16, the periods on its left, the cards on its right. */
+  .recap-root {
+    @apply text-foreground fixed inset-0 z-80 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-center lg:gap-10 lg:px-8;
+    background: oklch(0.15 0 0);
+  }
+
+  .recap-root [data-stage="1"] {
+    --recap-stage: var(--recap-stage-1);
+  }
+  .recap-root [data-stage="2"] {
+    --recap-stage: var(--recap-stage-2);
+  }
+  .recap-root [data-stage="3"] {
+    --recap-stage: var(--recap-stage-3);
+  }
+  .recap-root [data-stage="4"] {
+    --recap-stage: var(--recap-stage-4);
+  }
+  .recap-root [data-stage="5"] {
+    --recap-stage: var(--recap-stage-5);
+  }
+  .recap-root [data-stage="6"] {
+    --recap-stage: var(--recap-stage-6);
+  }
+
+  .recap-side {
+    @apply hidden max-w-64 flex-col gap-4 lg:flex;
+  }
+
+  .recap-side-periods {
+    @apply justify-self-end;
+  }
+
+  .recap-side-cards {
+    @apply justify-self-start;
+  }
+
+  .recap-side-title {
+    @apply font-display text-2xl tracking-tight;
+  }
+
+  .recap-side-list {
+    @apply flex flex-col gap-0.5;
+  }
+
+  .recap-side-item {
+    @apply flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-(--recap-ink-soft) hover:bg-white/5 focus-visible:bg-white/5 aria-[current]:bg-white/10 aria-[current]:text-(--recap-ink);
+  }
+
+  .recap-side-dot {
+    @apply inline-block size-2.5 shrink-0 rounded-full bg-(--recap-stage) ring-1 ring-white/40;
+  }
+
+  .recap-column {
+    @apply h-dvh w-full lg:aspect-9/16 lg:h-[calc(100dvh-3rem)] lg:w-auto;
+  }
+
+  .recap-card {
+    @apply @container/recap relative flex h-full w-full touch-pan-x flex-col overflow-hidden text-(--recap-ink) select-none lg:rounded-[1.75rem] lg:shadow-2xl;
+    background:
+      radial-gradient(
+        120% 60% at 85% 0%,
+        color-mix(in oklch, var(--recap-glow) 22%, transparent),
+        transparent 70%
+      ),
+      var(--recap-stage);
+    transition: background-color 400ms ease;
+  }
+
+  .recap-card[data-reduced] {
+    transition: none;
+  }
+
+  .recap-top {
+    @apply px-3 pt-[max(env(safe-area-inset-top),0.75rem)];
+  }
+
+  .recap-segments {
+    @apply flex gap-1;
+  }
+
+  .recap-segment {
+    @apply h-0.75 flex-1 overflow-hidden rounded-full bg-white/25 data-done:bg-white/90;
+  }
+
+  .recap-segment-fill {
+    @apply block h-full origin-left scale-x-0 bg-white;
+  }
+
+  .recap-controls {
+    @apply mt-1.5 flex items-center gap-1;
+  }
+
+  .recap-count {
+    @apply me-auto ps-1 text-xs text-(--recap-ink-soft) tabular-nums;
+  }
+
+  .recap-icon-button {
+    @apply grid size-10 place-items-center rounded-full text-sm hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white;
+  }
+
+  .recap-body {
+    @apply flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-6 pt-3 pb-2;
+    animation: recap-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .recap-card[data-reduced] .recap-body {
+    animation: none;
+  }
+
+  .recap-kicker {
+    @apply text-xs font-semibold tracking-[0.16em] text-(--recap-ink-soft) uppercase;
+  }
+
+  .recap-big {
+    @apply font-display text-[clamp(2.25rem,12cqi,3.75rem)] leading-[1.02] tracking-tight text-balance;
+  }
+
+  .recap-huge {
+    @apply font-display text-[clamp(3rem,17cqi,5.75rem)] leading-[0.96] tracking-tight text-balance;
+  }
+
+  .recap-line {
+    @apply text-lg leading-snug text-(--recap-ink-soft);
+  }
+
+  .recap-fine {
+    @apply text-xs text-(--recap-ink-soft) opacity-80;
+  }
+
+  .recap-spacer {
+    @apply min-h-0 flex-1;
+  }
+
+  /* The chart kit sits on a dark plate, so its colours read on any stage. */
+  .recap-plate {
+    @apply text-foreground rounded-2xl p-4;
+    background: oklch(0.17 0 0 / 0.62);
+  }
+
+  .recap-plate-label {
+    @apply text-muted-foreground mb-2 text-xs;
+  }
+
+  .recap-plate-row {
+    @apply mt-4 flex items-center justify-between gap-4 border-t border-white/10 pt-3;
+  }
+
+  .recap-plate-row > .recap-plate-label {
+    @apply mb-0;
+  }
+
+  .recap-chips {
+    @apply flex flex-wrap gap-2;
+  }
+
+  .recap-chip {
+    @apply rounded-full border border-white/35 px-3.5 py-1.5 text-sm font-medium hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white aria-[current]:border-white aria-[current]:bg-white aria-[current]:text-black;
+  }
+
+  .recap-object {
+    @apply relative mx-auto aspect-square w-[min(11rem,42cqi)] shrink-0;
+  }
+
+  .recap-object-glyph,
+  .recap-object-still,
+  .recap-object-scene {
+    @apply absolute! inset-0 size-full object-contain;
+  }
+
+  .recap-object-glyph {
+    filter: drop-shadow(0 12px 24px oklch(0 0 0 / 0.35));
+  }
+
+  .recap-card:not([data-reduced]) .recap-beat {
+    animation: recap-beat 1.1s ease-in-out infinite;
+  }
+
+  .recap-card:not([data-reduced]) .recap-lift {
+    animation: recap-lift 1.6s ease-in-out infinite;
+  }
+
+  /* The globe turns into the walk: it grows past the card while the trail draws. */
+  .recap-trail {
+    @apply relative -z-0 mx-auto aspect-square w-full max-w-72;
+  }
+
+  .recap-body > :not(.recap-trail) {
+    @apply relative z-1;
+  }
+
+  .recap-globe,
+  .recap-route {
+    @apply absolute inset-0 size-full;
+  }
+
+  .recap-globe {
+    animation: recap-zoom 1.8s cubic-bezier(0.6, 0, 0.4, 1) 0.3s forwards;
+  }
+
+  .recap-route {
+    @apply opacity-0;
+    animation: recap-fade 0.5s ease-out 1.5s forwards;
+  }
+
+  .recap-route-line {
+    stroke: var(--recap-ink);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: recap-draw 1.8s ease-in-out 1.7s forwards;
+  }
+
+  .recap-trail[data-reduced] .recap-globe {
+    @apply hidden;
+  }
+
+  .recap-trail[data-reduced] .recap-route {
+    @apply opacity-100;
+    animation: none;
+  }
+
+  .recap-trail[data-reduced] .recap-route-line {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+
+  .recap-movers {
+    @apply flex flex-col;
+  }
+
+  .recap-movers > li {
+    @apply flex items-baseline gap-3 border-b border-white/15 py-4;
+  }
+
+  .recap-rank {
+    @apply font-display w-6 text-xl text-(--recap-ink-soft);
+  }
+
+  .recap-mover {
+    @apply font-display flex-1 text-[clamp(1.4rem,7cqi,2rem)] leading-tight;
+  }
+
+  .recap-from-to {
+    @apply mt-1 block font-sans text-sm text-(--recap-ink-soft) tabular-nums;
+  }
+
+  .recap-arrow {
+    @apply text-2xl text-(--recap-ink-soft) data-better:text-(--recap-ink);
+  }
+
+  .recap-steps {
+    @apply font-display flex list-decimal flex-col gap-5 ps-6 text-[clamp(1.35rem,6.5cqi,1.9rem)] leading-tight;
+  }
+
+  .recap-summary {
+    @apply font-display flex flex-col gap-3 text-[clamp(1.35rem,6.5cqi,1.9rem)] leading-tight;
+  }
+
+  .recap-receipts {
+    @apply flex min-h-0 flex-col gap-3 overflow-y-auto;
+  }
+
+  .recap-bottom {
+    @apply flex items-center gap-3 px-4 pt-2 pb-[max(env(safe-area-inset-bottom),1rem)];
+  }
+
+  .recap-save {
+    @apply h-11 flex-1 rounded-full bg-white text-sm font-semibold text-black hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60;
+  }
+
+  .recap-nav-button {
+    @apply grid size-11 place-items-center rounded-full border border-white/30 text-xl hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-30;
   }
 
   /* Your 10-Days on the kit (#866): three across, the two sleep cards
@@ -2473,3 +2783,71 @@
   font-weight: 600;
 }
 /* --- Kiosk (end) ------------------------------------------------------------- */
+
+/* Twin Recap's motion (#1018); every use sits behind reduced motion. */
+@keyframes recap-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes recap-beat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.08);
+  }
+  28% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes recap-lift {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  50% {
+    transform: translateY(-10px) rotate(-4deg);
+  }
+}
+
+@keyframes recap-zoom {
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+
+@keyframes recap-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes recap-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recap-body,
+  .recap-beat,
+  .recap-lift,
+  .recap-globe,
+  .recap-route,
+  .recap-route-line {
+    animation: none !important;
+  }
+}
