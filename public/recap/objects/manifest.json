@@ -1,0 +1,15 @@
+{
+  "note": "Objects for Twin Recap. Every GLB in this folder must be listed here with its SHA-256; the no-scans guard refuses any other.",
+  "files": [
+    {
+      "name": "dumbbells.glb",
+      "sha256": "773c7f19e345add466abdd10e179de420994a3b8115c0c4604d03e6c9a3e26ab",
+      "origin": "made in Blender by us, no scan or person data"
+    },
+    {
+      "name": "heart.glb",
+      "sha256": "1ee12543aab4377be339cbd9f09515a976d0a946f30446b12e69235708d082ce",
+      "origin": "made in Blender by us, no scan or person data"
+    }
+  ]
+}
