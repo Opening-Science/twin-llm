@@ -68,3 +68,45 @@ describe("opaqueBounds", () => {
     ).toBeNull();
   });
 });
+
+describe("brand fonts on saved cards", () => {
+  test("the canvas names Selecta and Diatype outright, in every weight it draws", async () => {
+    const { BRAND_FONTS, BRAND_FONT_LOADS } = await import("./recap-save");
+    expect(BRAND_FONTS.sans.startsWith('"Selecta"')).toBe(true);
+    expect(BRAND_FONTS.mono.startsWith('"ABCDiatypeSemiMono"')).toBe(true);
+    expect(BRAND_FONT_LOADS).toContain(`700 104px ${BRAND_FONTS.sans}`);
+    expect(BRAND_FONT_LOADS).toContain(`700 68px ${BRAND_FONTS.mono}`);
+  });
+
+  test("the poster title is drawn in bold Selecta", async () => {
+    const { drawPoster, BRAND_FONTS } = await import("./recap-save");
+    const fonts: string[] = [];
+    const context = new Proxy(
+      {},
+      {
+        get: (_, key) =>
+          key === "measureText" ? () => ({ width: 10 }) : () => undefined,
+        set: (_, key, value) => {
+          if (key === "font") fonts.push(String(value));
+          return true;
+        },
+      },
+    );
+    const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
+    drawPoster(
+      canvas,
+      { kicker: "Twin Recap", title: "Steady sleeper", stats: [] },
+      {
+        stage: "#242424",
+        accent: "#fff",
+        ink: "#fff",
+        soft: "#ccc",
+        font: BRAND_FONTS.sans,
+        mono: BRAND_FONTS.mono,
+        ground: "#1d1d1d",
+      },
+      null,
+    );
+    expect(fonts).toContain(`700 104px ${BRAND_FONTS.sans}`);
+  });
+});

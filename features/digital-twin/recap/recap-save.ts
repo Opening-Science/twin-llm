@@ -9,6 +9,28 @@ import { type ShareText } from "./recap-model";
 
 export const SHARE_SIZE = { width: 1080, height: 1920 } as const;
 
+/** The site's two typefaces (docs/brand.md), named outright so a canvas never falls back. */
+export const BRAND_FONTS = {
+  sans: `"Selecta", ui-sans-serif, system-ui, sans-serif`,
+  mono: `"ABCDiatypeSemiMono", ui-monospace, monospace`,
+} as const;
+
+/** Every face and weight a saved card draws with; loaded before drawing. */
+export const BRAND_FONT_LOADS = [
+  `400 56px ${BRAND_FONTS.sans}`,
+  `700 104px ${BRAND_FONTS.sans}`,
+  `400 36px ${BRAND_FONTS.mono}`,
+  `700 68px ${BRAND_FONTS.mono}`,
+] as const;
+
+/** A canvas draws only fonts already loaded; web fonts load lazily, so ask first. */
+const brandFontsReady = async (): Promise<void> => {
+  if (typeof document === "undefined" || !("fonts" in document)) return;
+  await Promise.all(
+    BRAND_FONT_LOADS.map((font) => document.fonts.load(font).catch(() => [])),
+  );
+};
+
 /** Greedy word wrap: as many words per line as fit in `width`. */
 export const wrapLines = (
   text: string,
@@ -121,8 +143,8 @@ export const paintOf = (element: HTMLElement): Paint => {
     accent: read("--recap-accent", "#f8f8f4"),
     ink: style.color || "#f8f8f4",
     soft: read("--muted-foreground", "#c0beb2"),
-    font: style.fontFamily || "sans-serif",
-    mono: `"ABCDiatypeSemiMono", ui-monospace, monospace`,
+    font: BRAND_FONTS.sans,
+    mono: BRAND_FONTS.mono,
   };
 };
 
@@ -191,6 +213,7 @@ const pngOf = async (
   text: ShareText,
   twinUrl: string | null,
 ): Promise<Blob | null> => {
+  await brandFontsReady();
   const canvas = Object.assign(document.createElement("canvas"), SHARE_SIZE);
   const image = await imageOf(twinUrl);
   const twin = image ? trimmed(image) : null;
@@ -303,6 +326,7 @@ const posterPng = async (
   poster: Poster,
   twinUrl: string | null,
 ): Promise<Blob | null> => {
+  await brandFontsReady();
   const canvas = Object.assign(document.createElement("canvas"), SHARE_SIZE);
   const image = await imageOf(twinUrl);
   const twin = image ? trimmed(image) : null;
