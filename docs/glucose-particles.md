@@ -63,6 +63,8 @@ To set a source's color and shape, edit its `style` in [`your-day-particle-sourc
 
 The particles are illustrative; they do not represent measured particles or blood velocity. LDL and CRP use the latest available lab result at the replay time, not continuous measurements.
 
+Your Day draws markers on a transparent canvas above the anatomy, without intercepting drag, touch, or wheel input. The overlay shares the body's camera projection and atlas placement, but requests its own frames at the display's cadence during visible playback. Marker motion and density changes don't redraw the body. Camera motion updates both canvases, and heart motion still redraws the body on its own schedule.
+
 ### Attachment
 
 Positions are baked in the original atlas frame. Put the root under the same atlas-level fit/placement transform as the anatomy, as a sibling, not under a vessel mesh. There are no skin weights; rigidly parenting the asset to a moving body is not enough.

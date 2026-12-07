@@ -6,7 +6,6 @@ import { type GLTF } from "three/addons/loaders/GLTFLoader.js";
 
 import { type ReplayParticleModel } from "../day/replay/your-day-particle-model";
 import { disposeObject3D } from "../dispose-object";
-import { nextAutoRotateDelay } from "../frame-pacing";
 import { useTwinPalette } from "../use-twin-palette";
 import { createGlucoseFlow, type GlucoseStatus } from "./glucose-flow";
 import { loadVesselParticleAsset } from "./load-vessel-particle-asset";
@@ -72,7 +71,6 @@ export function ReplayParticleEffects({
   }, []);
   const inView = useRef(true);
   const lastFrame = useRef<number | null>(null);
-  const timer = useRef<number | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -129,8 +127,6 @@ export function ReplayParticleEffects({
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       observer?.disconnect();
-      if (timer.current !== null) window.clearTimeout(timer.current);
-      timer.current = null;
     };
   }, [gl, invalidate]);
 
@@ -153,8 +149,6 @@ export function ReplayParticleEffects({
       document.hidden
     ) {
       lastFrame.current = null;
-      if (timer.current !== null) window.clearTimeout(timer.current);
-      timer.current = null;
       return;
     }
     const now = performance.now();
@@ -163,17 +157,8 @@ export function ReplayParticleEffects({
       for (const layer of layers.current) if (layer.mesh.visible) layer.update(step);
     }
     lastFrame.current = now;
-    if (timer.current === null) {
-      const delay = nextAutoRotateDelay({
-        lastDrawMs: now,
-        nowMs: performance.now(),
-        visible: true,
-      });
-      timer.current = window.setTimeout(() => {
-        timer.current = null;
-        invalidate();
-      }, delay ?? 0);
-    }
+    // Keep only the overlay drawing on the next display frame.
+    invalidate();
   });
 
   return asset
