@@ -93,7 +93,7 @@ export const RecapStory = ({
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState<Speed>(1);
   const [answered, setAnswered] = useState(false);
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState<"receipt" | "settings" | null>(null);
   const [hidden, setHidden] = useState(false);
   const [saving, setSaving] = useState<Saving>("idle");
   const fill = useRef<HTMLSpanElement>(null);
@@ -112,7 +112,7 @@ export const RecapStory = ({
   const show = useCallback((next: number) => {
     setIndex(next);
     setSaving("idle");
-    setSheet(false);
+    setSheet(null);
     setAnswered(false);
   }, []);
 
@@ -135,7 +135,7 @@ export const RecapStory = ({
 
   // The timer fills the open segment, then the story moves on.
   const waiting = card.timing === "guess" && !answered;
-  const stopped = reduced || held || paused || sheet || waiting || last;
+  const stopped = reduced || held || paused || sheet !== null || waiting || last;
   useEffect(() => {
     const bar = fill.current;
     if (bar) bar.style.transform = "scaleX(0)";
@@ -159,9 +159,9 @@ export const RecapStory = ({
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLElement && event.target.closest("input, select"))
         return;
-      if (sheet && event.key === "Escape") {
+      if (sheet !== null && event.key === "Escape") {
         event.preventDefault();
-        setSheet(false);
+        setSheet(null);
         return;
       }
       const gesture = keyGesture(event.key);
@@ -181,7 +181,7 @@ export const RecapStory = ({
   }, [go, sheet]);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
-    if (event.button !== 0 || sheet) return;
+    if (event.button !== 0 || sheet !== null) return;
     if (event.target instanceof Element && event.target.closest(INTERACTIVE)) return;
     const timer = window.setTimeout(() => {
       if (press.current) press.current.held = true;
@@ -271,7 +271,7 @@ export const RecapStory = ({
         <article
           ref={cardElement}
           className="recap-card"
-          data-stage={card.stage}
+          data-accent={card.accent}
           data-reduced={reduced || undefined}
           aria-roledescription="card"
           aria-label={`${card.title}, ${index + 1} of ${count}`}
@@ -296,36 +296,28 @@ export const RecapStory = ({
             </div>
             <div className="recap-controls">
               <p className="recap-count">{`${index + 1} / ${count}`}</p>
+              {reduced ? null : (
+                <button
+                  type="button"
+                  className="recap-icon-button"
+                  aria-label={paused ? COPY.play : COPY.pause}
+                  aria-pressed={paused}
+                  onClick={() => setPaused((now) => !now)}
+                >
+                  {paused ? "▶" : "❚❚"}
+                </button>
+              )}
               <button
                 type="button"
-                className="recap-chip-button"
-                aria-pressed={hidden}
-                title={COPY.hideNote}
-                onClick={() => setHidden((now) => !now)}
+                className="recap-icon-button"
+                aria-label={COPY.settings}
+                aria-expanded={sheet === "settings"}
+                onClick={() =>
+                  setSheet((now) => (now === "settings" ? null : "settings"))
+                }
               >
-                {hidden ? COPY.showNumbers : COPY.hideNumbers}
+                ⋯
               </button>
-              {reduced ? null : (
-                <>
-                  <button
-                    type="button"
-                    className="recap-chip-button"
-                    aria-label={COPY.speed(speed)}
-                    onClick={() => setSpeed(nextSpeed)}
-                  >
-                    {`${speed}×`}
-                  </button>
-                  <button
-                    type="button"
-                    className="recap-icon-button"
-                    aria-label={paused ? COPY.play : COPY.pause}
-                    aria-pressed={paused}
-                    onClick={() => setPaused((now) => !now)}
-                  >
-                    {paused ? "▶" : "❚❚"}
-                  </button>
-                </>
-              )}
               <button
                 type="button"
                 className="recap-icon-button"
@@ -345,7 +337,7 @@ export const RecapStory = ({
               reduced={reduced}
               periodHref={periodHref}
               onAnswer={() => setAnswered(true)}
-              onReceipt={card.receipt ? () => setSheet(true) : undefined}
+              onReceipt={card.receipt ? () => setSheet("receipt") : undefined}
               onJump={(id) => {
                 const target = recap.cards.findIndex((one) => one.id === id);
                 if (target >= 0) show(target);
@@ -353,13 +345,18 @@ export const RecapStory = ({
             />
           </div>
 
-          {sheet && card.receipt ? (
-            <section className="recap-sheet" role="dialog" aria-labelledby={sheetHeading}>
+          {sheet === "receipt" && card.receipt ? (
+            <section
+              className="recap-sheet"
+              data-kind="receipt"
+              role="dialog"
+              aria-labelledby={sheetHeading}
+            >
               <button
                 type="button"
                 className="recap-icon-button recap-sheet-close"
                 aria-label={COPY.receipt.close}
-                onClick={() => setSheet(false)}
+                onClick={() => setSheet(null)}
               >
                 ✕
               </button>
@@ -368,6 +365,59 @@ export const RecapStory = ({
                 receipt={card.receipt}
                 headingId={sheetHeading}
               />
+            </section>
+          ) : null}
+
+          {sheet === "settings" ? (
+            <section
+              className="recap-sheet"
+              data-kind="settings"
+              role="dialog"
+              aria-labelledby={sheetHeading}
+            >
+              <button
+                type="button"
+                className="recap-icon-button recap-sheet-close"
+                aria-label={COPY.closeSettings}
+                onClick={() => setSheet(null)}
+              >
+                ✕
+              </button>
+              <div className="recap-settings">
+                <h3 id={sheetHeading} className="recap-receipt-title">
+                  {COPY.settings}
+                </h3>
+                <div className="recap-settings-row">
+                  <span>{COPY.hideNote}</span>
+                  <button
+                    type="button"
+                    className="recap-toggle"
+                    aria-pressed={hidden}
+                    onClick={() => setHidden((now) => !now)}
+                  >
+                    {COPY.hideNumbers}
+                  </button>
+                </div>
+                {reduced ? null : (
+                  <div className="recap-settings-row">
+                    <span>{COPY.speedLabel}</span>
+                    <button
+                      type="button"
+                      className="recap-toggle"
+                      aria-label={COPY.speed(speed)}
+                      onClick={() => setSpeed(nextSpeed)}
+                    >
+                      {`${speed}×`}
+                    </button>
+                  </div>
+                )}
+                <div className="recap-settings-row">
+                  <span>{COPY.shareNote}</span>
+                  <button type="button" className="recap-toggle" onClick={share}>
+                    {saving === "copied" ? COPY.copied : COPY.shareCard}
+                  </button>
+                </div>
+              </div>
             </section>
           ) : null}
 
@@ -392,9 +442,6 @@ export const RecapStory = ({
                 : saving === "done"
                   ? COPY.saveAgain
                   : COPY.save}
-            </button>
-            <button type="button" className="recap-round-button" onClick={share}>
-              {saving === "copied" ? COPY.copied : COPY.shareCard}
             </button>
             <button
               type="button"
@@ -422,7 +469,7 @@ export const RecapStory = ({
               >
                 <span
                   className="recap-side-dot"
-                  data-stage={one.stage}
+                  data-accent={one.accent}
                   aria-hidden="true"
                 />
                 {one.title}

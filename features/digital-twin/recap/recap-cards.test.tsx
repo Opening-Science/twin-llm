@@ -94,12 +94,12 @@ test("next steps say which card suggested them and jump back to it", () => {
   expect(html).toMatch(/<button[^>]*>from (Sleep|Activity|Your rhythm)<\/button>/);
 });
 
-test("the poster shows four numbers and says it is not clinical advice", () => {
+test("the closing card shows your twin, three numbers, and says it is not clinical advice", () => {
   const recap = buildRecap(recapDemoDays(), "7d", lastNight);
   const share = recap.cards.find((card) => card.kind === "share")!;
   const html = renderToStaticMarkup(
     <RecapCardBody card={share} period="7d" live={false} reduced periodHref={() => ""} />,
   );
-  expect(share.kind === "share" && share.stats).toHaveLength(4);
+  expect(share.kind === "share" && share.stats).toHaveLength(3);
   expect(html).toContain("not clinical advice");
 });

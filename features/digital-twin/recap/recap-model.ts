@@ -143,8 +143,8 @@ type CardBody =
   | Readonly<{
       kind: "share";
       lines: readonly string[];
-      /** Up to four numbers for the poster grid. */
-      stats: readonly Readonly<{ label: string; value: string }>[];
+      /** The three numbers that matter, each in its category's colour. */
+      stats: readonly Readonly<{ label: string; value: string; accent: RecapAccent }>[];
       /** The rhythm label, when the period has one. */
       persona: string | null;
     }>;
@@ -162,10 +162,12 @@ type Built = CardBody &
     timing: CardTiming;
   }>;
 
+/** The kit category whose colour a card takes as its one accent (docs/brand.md). */
+export type RecapAccent = "sleep" | "heart" | "activity" | "vitals" | "none";
+
 export type RecapCard = Built &
   Readonly<{
-    /** Which stage colour the card sits on, 1 to 6. */
-    stage: number;
+    accent: RecapAccent;
   }>;
 
 export type Recap = Readonly<{
@@ -259,20 +261,20 @@ const bucketed = (
 
 // ─── the cards ─────────────────────────────────────────────────────────────
 
-/** Each card keeps its colour whatever the period: sleep is always the violet stage. */
-const STAGE: Readonly<Record<RecapCardKind, number>> = {
-  intro: 1,
-  headline: 2,
-  guess: 4,
-  sleep: 3,
-  heart: 4,
-  activity: 5,
-  trail: 6,
-  rhythm: 1,
-  movers: 2,
-  receipts: 3,
-  steps: 6,
-  share: 1,
+/** Each card keeps its category colour whatever the period: sleep is always chart-4. */
+const ACCENT: Readonly<Record<RecapCardKind, RecapAccent>> = {
+  intro: "none",
+  headline: "sleep",
+  guess: "sleep",
+  sleep: "sleep",
+  heart: "heart",
+  activity: "activity",
+  trail: "activity",
+  rhythm: "sleep",
+  movers: "vitals",
+  receipts: "none",
+  steps: "none",
+  share: "none",
 };
 
 /** What each marker is called, how it is read and which way is the better way. */
@@ -610,7 +612,11 @@ export const buildRecap = (
       hrvBefore === null
         ? null
         : Math.round(mean(now.map((d) => d.hrvMs)) ?? 0) - Math.round(hrvBefore);
-    const sentence = COPY.heart(Math.round(hrvNow), hrvChange, against);
+    const restChange =
+      restBefore === null
+        ? null
+        : Math.round(mean(now.map((d) => d.restingHr)) ?? 0) - Math.round(restBefore);
+    const sentence = COPY.heart(restChange, hrvChange, against);
     cards.push({
       id: "heart",
       kind: "heart",
@@ -663,7 +669,7 @@ export const buildRecap = (
   if (stepsAvg !== null) {
     const active = mean(days.map((day) => day.activeMinutes)) ?? 0;
     const hero = formatNumber(Math.round(stepsAvg), 0);
-    const sentence = COPY.activity(Math.round(active));
+    const sentence = COPY.activity(hero, Math.round(active));
     cards.push({
       id: "activity",
       kind: "activity",
@@ -711,7 +717,11 @@ export const buildRecap = (
       walks: walks.length,
       km,
       latest,
-      share: { kicker: COPY.cardTitle.trail, big: total, line: COPY.walks(walks.length) },
+      share: {
+        kicker: COPY.cardTitle.trail,
+        big: total,
+        line: COPY.walked(total, walks.length),
+      },
       receipt: {
         rows: [
           { label: COPY.receipt.distance, value: total },
@@ -866,25 +876,23 @@ export const buildRecap = (
       : card.kind === "activity"
         ? [COPY.stepsADay(card.hero)]
         : card.kind === "trail"
-          ? [COPY.walked(card.share.big)]
+          ? [card.share.line]
           : [],
   );
-  const stats = cards.flatMap((card): Readonly<{ label: string; value: string }>[] =>
-    card.kind === "headline"
-      ? [
-          {
-            label: COPY.stat.nights,
-            value: card.count
-              ? `${card.count.value}/${present(days.map(asleep)).length}`
-              : card.share.big,
-          },
-        ]
-      : card.kind === "activity"
-        ? [{ label: COPY.stat.steps, value: card.hero }]
-        : card.kind === "trail"
-          ? [{ label: COPY.stat.walked, value: card.share.big }]
-          : card.kind === "heart"
-            ? [{ label: COPY.stat.resting, value: `${card.resting.now} bpm` }]
+  const stats = cards.flatMap(
+    (card): Readonly<{ label: string; value: string; accent: RecapAccent }>[] =>
+      card.kind === "headline" && card.count
+        ? [
+            {
+              label: COPY.stat.nights,
+              value: `${card.count.value}/${present(days.map(asleep)).length}`,
+              accent: "sleep",
+            },
+          ]
+        : card.kind === "heart"
+          ? [{ label: COPY.stat.resting, value: `${card.resting.now}`, accent: "heart" }]
+          : card.kind === "activity"
+            ? [{ label: COPY.stat.steps, value: card.hero, accent: "activity" }]
             : [],
   );
   cards.push({
@@ -892,7 +900,7 @@ export const buildRecap = (
     kind: "share",
     title: COPY.cardTitle.share,
     lines: summary,
-    stats: stats.slice(0, 4),
+    stats: stats.slice(0, 3),
     persona: cards.find((card) => card.kind === "rhythm")?.share.big ?? null,
     share: {
       kicker: `${COPY.title} · ${word}`,
@@ -906,6 +914,6 @@ export const buildRecap = (
   return {
     period,
     periodWord: word,
-    cards: cards.map((card): RecapCard => ({ ...card, stage: STAGE[card.kind] })),
+    cards: cards.map((card): RecapCard => ({ ...card, accent: ACCENT[card.kind] })),
   };
 };

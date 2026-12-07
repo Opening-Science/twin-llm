@@ -22,9 +22,9 @@ export const RECAP_COPY = {
   back: "Previous card",
   pause: "Pause",
   play: "Play",
-  save: "Save this card",
+  save: "Save",
   saving: "Saving…",
-  saveAgain: "Saved. Save again",
+  saveAgain: "Saved",
   personal:
     "Twin Recap uses the synthetic demo person for now. Your own wearables come next, behind the usual consent.",
   periodsLabel: "Period",
@@ -46,6 +46,7 @@ export const RECAP_COPY = {
     "6m": "6m",
   } satisfies Record<RecapPeriod, string>,
   intro: (period: string) => `Your Twin Recap · ${period}`,
+  introLine: (period: string) => `This is you, these ${period}.`,
   introNote: "Tap to go on. Hold to pause.",
   cardTitle: {
     intro: "Twin Recap",
@@ -64,33 +65,43 @@ export const RECAP_COPY = {
   nightsOver: (over: number, nights: number) =>
     `${over} of ${nights} ${nights === 1 ? "night" : "nights"} over 7 h`,
   ofNightsOver: (nights: number) =>
-    `of ${nights} ${nights === 1 ? "night" : "nights"} over 7 h`,
+    `of ${nights} ${nights === 1 ? "night" : "nights"}, you slept 7 hours or more.`,
+  closing: "Your twin, these days.",
+  settings: "Settings",
+  closeSettings: "Close settings",
+  twinLabel: "Your twin",
   stat: {
     nights: "Nights over 7 h",
     steps: "Steps a day",
     walked: "Walked",
-    resting: "Resting heart rate",
+    resting: "Resting bpm",
   },
   howWeGotThis: "How we got this",
   fromCard: (title: string) => `from ${title}`,
   overSeven: "Nights with seven hours or more asleep.",
-  sleptLastNight: "Asleep last night.",
+  sleptLastNight: "You slept this long last night.",
   averageSleep: (deep: string | null) =>
     deep === null
-      ? "A night, on average."
-      : `A night, on average. Deep sleep last night: ${deep}.`,
+      ? "You slept this long on an average night."
+      : `You slept this long on an average night. Last night, ${deep} of it was deep sleep.`,
   lastNight: "Last night",
-  heart: (hrv: number, change: number | null, against: string) =>
-    change === null || change === 0
-      ? `Resting heart rate on average. HRV ${hrv} ms.`
-      : `Resting heart rate on average. HRV ${change > 0 ? "up" : "down"} ${Math.abs(change)} ms against ${against}.`,
+  heart: (resting: number | null, hrv: number | null, against: string) =>
+    resting !== null && resting < 0
+      ? `Your heart was calmer at rest than ${against}.`
+      : resting !== null && resting > 0
+        ? `Your heart worked a little harder at rest than ${against}.`
+        : hrv !== null && hrv > 0
+          ? `Your heart rate variability rose against ${against}.`
+          : "Your resting heart rate held steady.",
   restingLabel: "Resting",
   beforeLabel: "Before",
   hrvTrend: "HRV over the period",
-  activity: (active: number) => `A day on average, with ${active} active minutes.`,
+  activity: (steps: string, active: number) =>
+    `You took about ${steps} steps a day, ${active} minutes of them active.`,
   stepsCaption: "Steps a day",
   stepsADay: (steps: string) => `${steps} steps a day`,
-  walked: (distance: string) => `${distance} walked`,
+  walked: (distance: string, walks: number) =>
+    `You walked ${distance} on ${walks} ${walks === 1 ? "walk" : "walks"}.`,
   usualBed: "Usual",
   lastBed: "Last night",
   bedtimes: "Lights out",
@@ -105,7 +116,7 @@ export const RECAP_COPY = {
   latestWalk: (km: string, time: string | null) =>
     time === null ? `Latest walk: ${km} km` : `Latest walk: ${km} km · ${time}`,
   rhythm: (bed: string, spread: number) =>
-    `Lights out around ${bed}, give or take ${spread} minutes.`,
+    `Your lights went out around ${bed}, give or take ${spread} minutes.`,
   persona: {
     steady: "Steady sleeper",
     earlyToBed: "Early to bed",
@@ -176,5 +187,6 @@ export const RECAP_COPY = {
     mealWalk: "Take a short walk after your biggest meal.",
     daylight: "Get ten minutes of daylight soon after you wake.",
   },
-  shareNote: "Save this card and keep it, or share it.",
+  shareNote: "Send this card with your phone's share sheet",
+  speedLabel: "Playback speed",
 } as const;

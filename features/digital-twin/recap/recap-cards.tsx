@@ -20,7 +20,8 @@ import {
   RECAP_PERIODS,
   type RecapPeriod,
 } from "./recap-model";
-import { RECAP_OBJECT_FILES, RecapGlobe, RecapObject } from "./recap-objects";
+import { RecapGlobe } from "./recap-objects";
+import { RecapTwin } from "./recap-twin";
 
 /**
  * What each Twin Recap card shows (#1018): a kicker, one bold message, and
@@ -133,7 +134,7 @@ const Guess = ({
   return (
     <>
       <Kicker>{card.title}</Kicker>
-      <Big>{card.question}</Big>
+      <h2 className="recap-question">{card.question}</h2>
       <Line>
         {chosen === null
           ? COPY.guessPrompt
@@ -169,12 +170,6 @@ const Guess = ({
   );
 };
 
-/** A plain still; next/image would add a wrapper and nothing else. */
-const Still = ({ src }: Readonly<{ src: string }>) => (
-  // eslint-disable-next-line @next/next/no-img-element
-  <img src={src} alt="" />
-);
-
 export const RecapCardBody = ({
   card,
   period,
@@ -195,21 +190,8 @@ export const RecapCardBody = ({
             <span className="recap-title-period">{COPY.periodWord[period]}</span>
           </h2>
           <Hero>
-            <div className="recap-intro-stage">
-              <div className="recap-rings" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </div>
-              <RecapObject
-                name="heart"
-                motion={{ kind: "turn" }}
-                live={live}
-                reduced={reduced}
-                label={COPY.introObject}
-                size="large"
-              />
-            </div>
+            <RecapTwin live={live} reduced={reduced} />
+            <p className="recap-line">{COPY.introLine(COPY.periodWord[period])}</p>
           </Hero>
           <nav aria-label={COPY.periodsLabel} className="recap-chips">
             {RECAP_PERIODS.map((one) => (
@@ -294,14 +276,7 @@ export const RecapCardBody = ({
           <Big>{`${card.resting.now} bpm`}</Big>
           <Line>{card.sentence}</Line>
           <Hero>
-            <RecapObject
-              name="heart"
-              motion={{ kind: "beat", bpm: card.resting.now }}
-              live={live}
-              reduced={reduced}
-              label={COPY.heartObject(card.resting.now)}
-              size="large"
-            />
+            <RecapTwin live={live} reduced={reduced} bpm={card.resting.now} />
           </Hero>
           <Plate>
             {card.resting.before !== null ? (
@@ -335,13 +310,7 @@ export const RecapCardBody = ({
           <Big>{`${card.hero} steps`}</Big>
           <Line>{card.sentence}</Line>
           <Hero>
-            <RecapObject
-              name="dumbbells"
-              motion={{ kind: "lift" }}
-              live={live}
-              reduced={reduced}
-              label={COPY.dumbbellsObject}
-            />
+            <RecapTwin live={live} reduced={reduced} size="small" />
           </Hero>
           <Plate>
             <WeeklyBars
@@ -491,15 +460,12 @@ export const RecapCardBody = ({
         <>
           <Kicker>{card.share.kicker}</Kicker>
           <Hero>
-            <div className="recap-collage" aria-hidden="true">
-              <Still src={RECAP_OBJECT_FILES.globe.still} />
-              <Still src={RECAP_OBJECT_FILES.heart.still} />
-              <Still src={RECAP_OBJECT_FILES.dumbbells.still} />
-            </div>
-            {card.persona ? <p className="recap-poster-persona">{card.persona}</p> : null}
+            <RecapTwin live={live} reduced={reduced} />
+            <p className="recap-line">{COPY.closing}</p>
+            {card.persona ? <p className="recap-giant-rest">{card.persona}</p> : null}
             <dl className="recap-stats">
               {card.stats.map((stat) => (
-                <div key={stat.label}>
+                <div key={stat.label} data-accent={stat.accent}>
                   <dt>{stat.label}</dt>
                   <dd>{stat.value}</dd>
                 </div>

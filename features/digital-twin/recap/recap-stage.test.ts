@@ -3,26 +3,30 @@ import { join } from "node:path";
 
 import { describe, expect, test } from "bun:test";
 
-import { contrast, readToken } from "@/infrastructure/ui-kit/oklch-contrast";
-
 const css = readFileSync(join(import.meta.dir, "../../../app/globals.css"), "utf8");
 
-describe("Twin Recap stages (#1018)", () => {
-  const ink = readToken(css, ":root", "recap-ink");
-  const soft = readToken(css, ":root", "recap-ink-soft");
+/** Every rule whose selector names a recap class, as written. */
+const recapRules = css
+  .split("\n  }\n")
+  .filter((rule) => /\.recap-[a-z-]+/.test(rule.split("{")[0] ?? ""));
 
-  test("white type passes AA on every stage's brightest light and its near-black ground", () => {
-    for (const n of [1, 2, 3, 4, 5, 6]) {
-      const light = readToken(css, ":root", `recap-light-${n}`);
-      const ground = readToken(css, ":root", `recap-stage-${n}`);
-      expect(contrast(ink, light)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(soft, ground)).toBeGreaterThanOrEqual(4.5);
-    }
+describe("Twin Recap follows the brand (docs/brand.md)", () => {
+  test("no gradients, no shadows, no colours of its own", () => {
+    const body = recapRules.join("\n");
+    expect(body).not.toMatch(/gradient\(/);
+    expect(body).not.toMatch(/box-shadow|drop-shadow|shadow-/);
+    expect(body).not.toMatch(/oklch\(/);
+    expect(body).not.toMatch(/#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})\b/i);
   });
 
-  test("every stage is saturated, not a muddy grey-brown", () => {
-    for (const n of [1, 2, 3, 4, 5, 6]) {
-      expect(readToken(css, ":root", `recap-light-${n}`)[1]).toBeGreaterThanOrEqual(0.12);
-    }
+  test("each card's one accent is its kit category colour", () => {
+    expect(css).toContain('[data-accent="sleep"] {\n    --recap-accent: var(--chart-4);');
+    expect(css).toContain('[data-accent="heart"] {\n    --recap-accent: var(--chart-3);');
+    expect(css).toContain(
+      '[data-accent="activity"] {\n    --recap-accent: var(--chart-2);',
+    );
+    expect(css).toContain(
+      '[data-accent="vitals"] {\n    --recap-accent: var(--chart-1);',
+    );
   });
 });

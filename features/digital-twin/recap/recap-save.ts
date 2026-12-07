@@ -34,10 +34,11 @@ export const shareFileName = (title: string, period: string): string =>
 
 type Paint = Readonly<{
   stage: string;
-  glow: string;
+  accent: string;
   ink: string;
   soft: string;
   font: string;
+  mono: string;
 }>;
 
 /** Draws on a canvas made at SHARE_SIZE. */
@@ -49,33 +50,23 @@ export const drawShareCard = (
   const { width, height } = SHARE_SIZE;
   const context = canvas.getContext("2d");
   if (!context) return false;
+  // Flat, like the site: the card colour, one accent, no gradient (docs/brand.md).
   context.fillStyle = paint.stage;
   context.fillRect(0, 0, width, height);
-  const glow = context.createRadialGradient(
-    width * 0.8,
-    height * 0.12,
-    0,
-    width * 0.8,
-    height * 0.12,
-    width,
-  );
-  glow.addColorStop(0, paint.glow);
-  glow.addColorStop(1, "transparent");
-  context.globalAlpha = 0.35;
-  context.fillStyle = glow;
-  context.fillRect(0, 0, width, height);
-  context.globalAlpha = 1;
 
   const margin = 96;
   const column = width - margin * 2;
   context.textBaseline = "top";
-  context.fillStyle = paint.soft;
-  context.font = `600 44px ${paint.font}`;
-  context.fillText(text.kicker.toUpperCase(), margin, 180);
+  context.fillStyle = paint.accent;
+  context.beginPath();
+  context.arc(margin + 14, 202, 14, 0, Math.PI * 2);
+  context.fill();
+  context.font = `400 40px ${paint.mono}`;
+  context.fillText(text.kicker.toUpperCase(), margin + 48, 180);
 
   context.fillStyle = paint.ink;
   const bigSize = text.big.length > 24 ? 112 : 150;
-  context.font = `700 ${bigSize}px ${paint.font}`;
+  context.font = `700 ${bigSize}px ${paint.mono}`;
   const big = wrapLines(text.big, column, (line) => context.measureText(line).width);
   big.forEach((line, i) => context.fillText(line, margin, 320 + i * bigSize * 1.08));
 
@@ -85,7 +76,7 @@ export const drawShareCard = (
     (line, i) => context.fillText(line, margin, height - 520 + i * 72),
   );
 
-  context.font = `600 40px ${paint.font}`;
+  context.font = `400 36px ${paint.mono}`;
   context.fillText(RECAP_COPY.shareFooter, margin, height - 200);
   return true;
 };
@@ -96,11 +87,12 @@ export const paintOf = (element: HTMLElement): Paint => {
   const read = (name: string, fallback: string) =>
     style.getPropertyValue(name).trim() || fallback;
   return {
-    stage: style.backgroundColor || "#2a2350",
-    glow: read("--recap-glow", "#ffffff"),
-    ink: read("--recap-ink", "#ffffff"),
-    soft: read("--recap-ink-soft", "#d8d4e8"),
+    stage: style.backgroundColor || "#242424",
+    accent: read("--recap-accent", "#f8f8f4"),
+    ink: style.color || "#f8f8f4",
+    soft: read("--muted-foreground", "#c0beb2"),
     font: style.fontFamily || "sans-serif",
+    mono: `"ABCDiatypeSemiMono", ui-monospace, monospace`,
   };
 };
 

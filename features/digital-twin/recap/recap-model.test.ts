@@ -86,7 +86,7 @@ describe("buildRecap", () => {
   test("one day has no rhythm: too few nights to say", () => {
     expect(ids("1d")).not.toContain("rhythm");
     const headline = buildRecap(days, "1d").cards[1];
-    expect(headline?.share.line).toBe("Asleep last night.");
+    expect(headline?.share.line).toBe("You slept this long last night.");
   });
 
   test("cards with no data drop out", () => {
@@ -126,10 +126,13 @@ describe("buildRecap", () => {
     }
   });
 
-  test("each card keeps its colour across periods", () => {
-    const stage = (period: (typeof RECAP_PERIODS)[number]) =>
-      buildRecap(days, period).cards.find((card) => card.id === "sleep")?.stage;
-    expect(stage("7d")).toBe(stage("6m"));
+  test("each card takes its kit category's colour, the same in every period", () => {
+    const accent = (period: (typeof RECAP_PERIODS)[number], id: string) =>
+      buildRecap(days, period).cards.find((card) => card.id === id)?.accent;
+    expect(accent("7d", "sleep")).toBe("sleep");
+    expect(accent("6m", "sleep")).toBe("sleep");
+    expect(accent("7d", "heart")).toBe("heart");
+    expect(accent("7d", "activity")).toBe("activity");
   });
 });
 
