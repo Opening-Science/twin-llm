@@ -69,6 +69,9 @@ empty, so keep notes in a copy, against `viatar_id`.
 
 ## Checklist
 
+The step-by-step sheet for the day (order, consent, settings, naming, QA and
+re-dos) is [vitronic-reference-session.md](vitronic-reference-session.md).
+
 Before the session:
 
 - [ ] Number of reference people and repeats per person agreed
