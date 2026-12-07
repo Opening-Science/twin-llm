@@ -20,6 +20,12 @@ import { YOUR_DAY_COPY } from "../twin-page-copy";
 import { YourDayChart } from "./charts/your-day-chart";
 import { YourDayChartPicker } from "./charts/your-day-chart-picker";
 import {
+  browserChartStorage,
+  chartMemoryKey,
+  readSavedCharts,
+  saveCharts,
+} from "./charts/your-day-chart-memory";
+import {
   dayPointCount,
   MAX_YOUR_DAY_CHARTS,
   SLEEP_CHART_ID,
@@ -126,13 +132,27 @@ export function YourDayLayout({
       .filter((id) => chartById.has(id))
       .slice(0, MAX_YOUR_DAY_CHARTS),
   );
+  // The person's own choice, per subject, once the page is in the browser (#1019).
+  const memoryKey = chartMemoryKey(demoIdentity.subject_ref);
+  const knownIds = useMemo(
+    () => new Set(catalog.charts.map((chart) => chart.id)),
+    [catalog],
+  );
+  useEffect(() => {
+    const saved = readSavedCharts(browserChartStorage(), memoryKey, knownIds);
+    if (saved) setChartIds(saved);
+  }, [memoryKey, knownIds]);
+  const chooseCharts = (ids: readonly YourDayChartId[]) => {
+    setChartIds(ids);
+    saveCharts(browserChartStorage(), memoryKey, ids);
+  };
   const today = kit?.[date];
   const picker = (
     <YourDayChartPicker
       catalog={catalog}
       active={chartIds}
       onApply={(ids) => {
-        setChartIds(ids);
+        chooseCharts(ids);
         setCameraRequest((request) =>
           request && ids.includes(request.chartId) ? request : undefined,
         );
@@ -140,7 +160,7 @@ export function YourDayLayout({
     />
   );
   const removeChart = (gone: YourDayChartId) => {
-    setChartIds((ids) => ids.filter((chartId) => chartId !== gone));
+    chooseCharts(chartIds.filter((chartId) => chartId !== gone));
     setCameraRequest((request) => (request?.chartId === gone ? undefined : request));
     chartsTitle.current?.focus({ preventScroll: true });
   };
