@@ -21,16 +21,25 @@ it before the session, or write down what was found on the day.
       free space for 25–60 MB per mesh plus the scanner's own export
 - [ ] `.env.local` has `BODYLOOP_*` for the cycle CLI, and
       `BODYLOOP_TLS_FINGERPRINT` is the full SHA-256 (not the 12-character prefix)
+- [ ] `.env.local` has `VITRONIC_BASE_URL`, `VITRONIC_API_TOKEN` and
+      `VITRONIC_PROBAND_ID` (Self's scan key), which `vitronic:connect` reads
 - [ ] A fresh API token minted (`bun run vitronic:mint`) if the old one may
-      have expired
+      have expired; paste the minted token into `VITRONIC_API_TOKEN`
+- [ ] The stored pin's fingerprint prefix written down from the BodyLoop status
+      (`GET /api/vitronic/status`), to compare against on the day
 - [ ] Consent wording ready for each person (see step 3)
 
 ## 2. Connection check (at the scanner, first thing)
 
-- [ ] `bun run vitronic:connect` (or Connectors → BodyLoop → Save connection)
-- [ ] The printed fingerprint prefix matches the stored pin. A
-      `TLS_PIN_MISMATCH` means stop: do not re-pin until it is clear why the
-      certificate changed
+`vitronic:connect` (and Connectors → BodyLoop → Save connection) re-pins: it
+stores whatever certificate the scanner shows now, never reports a mismatch, and
+resets the upload secret. It is not a pin check.
+
+- [ ] Re-sync one existing Self scan in Digital Twin. Sync uses the stored pin,
+      so a changed certificate fails here before anything is sent
+- [ ] Only if a new token has to be stored: run `bun run vitronic:connect`, and
+      only after the step above succeeded. Check the prefix it prints against
+      the one written down before the day; if it differs, stop
 - [ ] Digital Twin → Self → scan list loads from the scanner (not only stored scans)
 
 ## 3. Subjects: synthetic or consented only
@@ -160,18 +169,18 @@ After each person, and again at the end:
 
 ## 9. What to re-do on failure
 
-| What happened                                     | What to do                                                                                                        |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `start` exits 1 (Failed or Aborted)               | Create a new scan and start again with the same preset. Note the failed `viatar_id` as failed; it is not a repeat |
-| `start` exits 2 (ten minutes, not Ready)          | Check the scan in the scanner's UI. If it finishes, sync it; if not, count it as failed and scan again            |
-| Scan stays incomplete                             | Wait a few minutes (the mesh may still be building), then Re-sync. If still incomplete, scan again                |
-| Mesh has holes, missing parts or the person moved | Scan again with the same preset. Keep both, mark the first as not usable                                          |
-| Wrong preset or wrong person's proband            | Scan again with the right one. Mark the wrong scan, do not delete it on the day                                   |
-| Repeat differs a lot from repeat 1                | One more repeat. Note it; do not drop scans to make the numbers agree                                             |
-| Token rejected on sync                            | Mint a new token, `vitronic:connect` again                                                                        |
-| No matching scan for the subject                  | Check the subject's `probandId` matches the proband the scan was made for                                         |
-| `TLS_PIN_MISMATCH`                                | Stop. Find out why the certificate changed before going on                                                        |
-| `--check` names a missing mesh                    | Re-sync that scan while the scanner is still on site                                                              |
+| What happened                                     | What to do                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start` exits 1                                   | Read the error first: a confirmation typo, login failure, HTTP error while polling, pin mismatch or audit failure all exit 1, as do Failed and Aborted. Check the scan in the scanner's UI before scanning again. After a confirmation typo, run `start` again with the same `viatar_id`. If the scan really failed, create a new one with the same preset and note the failed `viatar_id`; it is not a repeat |
+| `start` exits 2 (ten minutes, not Ready)          | Check the scan in the scanner's UI. If it finishes, sync it; if not, count it as failed and scan again                                                                                                                                                                                                                                                                                                         |
+| Scan stays incomplete                             | Wait a few minutes (the mesh may still be building), then Re-sync. If still incomplete, scan again                                                                                                                                                                                                                                                                                                             |
+| Mesh has holes, missing parts or the person moved | Scan again with the same preset. Keep both, mark the first as not usable                                                                                                                                                                                                                                                                                                                                       |
+| Wrong preset or wrong person's proband            | Scan again with the right one. Mark the wrong scan, do not delete it on the day                                                                                                                                                                                                                                                                                                                                |
+| Repeat differs a lot from repeat 1                | One more repeat. Note it; do not drop scans to make the numbers agree                                                                                                                                                                                                                                                                                                                                          |
+| Token rejected on sync                            | Check the pin first (step 2), then mint a new token, paste it into `VITRONIC_API_TOKEN` and run `vitronic:connect`; compare the printed prefix with the one written down                                                                                                                                                                                                                                       |
+| No matching scan for the subject                  | Check the subject's `probandId` matches the proband the scan was made for                                                                                                                                                                                                                                                                                                                                      |
+| `TLS_PIN_MISMATCH`                                | Stop. Find out why the certificate changed before going on                                                                                                                                                                                                                                                                                                                                                     |
+| `--check` names a missing mesh                    | Re-sync that scan while the scanner is still on site                                                                                                                                                                                                                                                                                                                                                           |
 
 ## 10. Before leaving the site
 
