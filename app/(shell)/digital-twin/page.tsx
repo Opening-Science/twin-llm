@@ -1,5 +1,6 @@
 import { DigitalTwinFrame } from "@/features/digital-twin/digital-twin-frame";
 import { DigitalTwinScreen } from "@/features/digital-twin/digital-twin-screen";
+import { RecapOpen } from "@/features/digital-twin/recap/recap-open";
 import { lockedScreen } from "@/features/vault/page-gate";
 import { yourDayKit } from "@/features/digital-twin/day/data/your-day-kit";
 import { vitronicEnv } from "@/infrastructure/env";
@@ -31,7 +32,7 @@ export default async function DigitalTwinPage() {
         )[last] ?? null);
   // A boolean only: no env value leaves the server.
   return (
-    <DigitalTwinFrame>
+    <DigitalTwinFrame aside={<RecapOpen />}>
       <DigitalTwinScreen bodyLoopConfigured={vitronicEnv() !== null} kit={kit} />
     </DigitalTwinFrame>
   );
