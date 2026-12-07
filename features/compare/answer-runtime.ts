@@ -52,7 +52,9 @@ export const startAnswer = createAnswerStart({
   appendAudit: (input) => append(database(), input),
   findSkill: findSkillFor,
   loadTwinNotes: notesBeforeThread,
-  stream: streamModelResponse,
+  // Looked up per call, not held from load: a test that replaces the stream
+  // module still reaches this route after another file loaded it first.
+  stream: (request, context) => streamModelResponse(request, context),
   markRefused: markModelResponseRefused,
   markFailed: markModelResponseFailed,
   logError: (message, name) => {
