@@ -346,11 +346,18 @@ export const RecapStory = ({
       poster
         ? posterFile(element, poster, fileName, twinCapture.current?.() ?? null)
         : shareCardFile(element, text, fileName)
-    ).then((file) => {
-      if (cancelled) return;
-      shareReady.current = file;
-      setPreparing(false);
-    });
+    )
+      .then((file) => {
+        if (cancelled) return;
+        shareReady.current = file;
+        setPreparing(false);
+        if (!file) setSaving("failed");
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setPreparing(false);
+        setSaving("failed");
+      });
     return () => {
       cancelled = true;
     };
