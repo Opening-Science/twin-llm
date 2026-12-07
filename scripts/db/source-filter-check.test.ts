@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { checkSourceRows, type SourceExpectation } from "./source-filter-check";
+import {
+  checkCrowdOut,
+  checkSourceRows,
+  type SourceExpectation,
+} from "./source-filter-check";
 
 const knowledge: SourceExpectation = {
   source: "opentwin-knowledge",
@@ -49,5 +53,20 @@ describe("checkSourceRows", () => {
     expect(checkSourceRows([row("kn-1"), row("kn-2")], exact)).toContain(
       "expected 3 to 3 rows",
     );
+  });
+});
+
+describe("checkCrowdOut", () => {
+  test("passes when the plain scan is crowded out and the filter finds more", () => {
+    expect(checkCrowdOut(0, 3, 3)).toBeNull();
+    expect(checkCrowdOut(1, 2, 3)).toBeNull();
+  });
+
+  test("fails when the plain scan reaches every knowledge row", () => {
+    expect(checkCrowdOut(3, 3, 3)).toContain("nothing was crowded out");
+  });
+
+  test("fails when the filtered scan finds no more than the plain scan", () => {
+    expect(checkCrowdOut(1, 1, 3)).toContain("no more than the plain scan's 1");
   });
 });
