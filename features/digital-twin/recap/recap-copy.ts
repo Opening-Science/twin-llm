@@ -86,13 +86,11 @@ export const RECAP_COPY = {
       : `You slept this long on an average night. Last night, ${deep} of it was deep sleep.`,
   lastNight: "Last night",
   heart: (resting: number | null, hrv: number | null, against: string) =>
-    resting !== null && resting < 0
-      ? `Your heart was calmer at rest than ${against}.`
-      : resting !== null && resting > 0
-        ? `Your heart worked a little harder at rest than ${against}.`
-        : hrv !== null && hrv > 0
-          ? `Your heart rate variability rose against ${against}.`
-          : "Your resting heart rate held steady.",
+    resting !== null && resting !== 0 && against
+      ? `Your resting heart rate was ${Math.abs(resting)} bpm ${resting < 0 ? "lower" : "higher"} than ${against}.`
+      : hrv !== null && hrv !== 0 && against
+        ? `Your HRV was ${Math.abs(hrv)} ms ${hrv > 0 ? "higher" : "lower"} than ${against}.`
+        : "Your resting heart rate, on average.",
   restingLabel: "Resting",
   beforeLabel: "Before",
   hrvTrend: "HRV over the period",
@@ -166,6 +164,8 @@ export const RECAP_COPY = {
     usualBed: "Usual lights out",
     spread: "Give or take",
     gap: "Gaps are left as gaps, never filled in.",
+    sevenHours: "Why 7 h",
+    sevenHoursSource: "a common sleep guideline",
   },
   speed: (rate: number) => `Speed ${rate}×`,
   hideNumbers: "Hide numbers",
@@ -181,6 +181,7 @@ export const RECAP_COPY = {
     walk: "Add a 15-minute walk after lunch.",
     mealWalk: "Take a short walk after your biggest meal.",
     daylight: "Get ten minutes of daylight soon after you wake.",
+    keep: "Keep doing the one habit that felt best these days.",
   },
   shareNote: "Send this card with your phone's share sheet",
   speedLabel: "Playback speed",

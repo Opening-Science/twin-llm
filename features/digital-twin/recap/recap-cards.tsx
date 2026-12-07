@@ -386,11 +386,7 @@ export const RecapCardBody = ({
                     {mover.sentence}
                     <span className="recap-from-to">{mover.fromTo}</span>
                   </span>
-                  <span
-                    className="recap-arrow"
-                    data-better={mover.better || undefined}
-                    aria-hidden="true"
-                  >
+                  <span className="recap-arrow" aria-hidden="true">
                     {mover.rise ? "↑" : "↓"}
                   </span>
                 </li>

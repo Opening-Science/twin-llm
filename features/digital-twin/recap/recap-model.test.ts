@@ -191,3 +191,64 @@ describe("receipts, comparisons and privacy (spec)", () => {
     }
   });
 });
+
+describe("own baseline only (review, #1022)", () => {
+  const short = days.slice(-10);
+
+  test("a short history never compares a period with itself", () => {
+    const recap = buildRecap(short, "7d");
+    const headline = recap.cards.find((card) => card.kind === "headline");
+    expect(headline?.kind === "headline" && headline.comparison).toBeNull();
+    expect(recap.cards.some((card) => card.kind === "movers")).toBe(false);
+    const heart = recap.cards.find((card) => card.kind === "heart");
+    expect(heart?.kind === "heart" && heart.resting.before).toBeNull();
+    expect(heart?.kind === "heart" && heart.sentence).toBe(
+      "Your resting heart rate, on average.",
+    );
+  });
+
+  test("a 30-day period with only 40 days of history has no comparison either", () => {
+    const recap = buildRecap(days.slice(-40), "30d");
+    expect(recap.cards.some((card) => card.kind === "movers")).toBe(false);
+  });
+
+  test("the heart sentence is a neutral number against the person's own days", () => {
+    const heart = buildRecap(days, "7d").cards.find((card) => card.kind === "heart");
+    expect(heart?.kind === "heart" && heart.sentence).toMatch(
+      /^Your (resting heart rate was \d+ bpm (lower|higher)|HRV was \d+ ms (higher|lower)) than your previous 7 days\.$|^Your resting heart rate, on average\.$/,
+    );
+  });
+
+  test("next steps come from the person's own change, not a fixed target", () => {
+    const flat = days.map((day) => ({ ...day, sleepMinutes: 300, steps: 2000 }));
+    const steps = buildRecap(flat, "7d").cards.find((card) => card.kind === "steps");
+    const texts = steps?.kind === "steps" ? steps.steps.map((one) => one.text) : [];
+    // Short sleep and few steps, but no worse than before: no "earlier" or "walk" nudge.
+    expect(texts.some((text) => text.startsWith("Try lights out"))).toBe(false);
+    expect(texts.some((text) => text.startsWith("Add a 15-minute walk"))).toBe(false);
+    expect(texts.length).toBeGreaterThanOrEqual(2);
+  });
+
+  test("the 7 h line names its source on the receipt", () => {
+    const headline = buildRecap(days, "7d").cards.find(
+      (card) => card.kind === "headline",
+    );
+    expect(headline?.receipt?.rows).toContainEqual({
+      label: "Why 7 h",
+      value: "a common sleep guideline",
+    });
+  });
+});
+
+describe("missing bedtimes (review, #1022)", () => {
+  test("no bedtimes in the last 14 days drops the rhythm card instead of drawing from Infinity", () => {
+    const gone = days.map((day, i) =>
+      i >= days.length - 14 ? { ...day, bedtime: null } : day,
+    );
+    const recap = buildRecap(gone, "30d");
+    expect(recap.cards.some((card) => card.kind === "rhythm")).toBe(false);
+    for (const card of recap.cards) {
+      expect(JSON.stringify(card)).not.toContain("Infinity");
+    }
+  });
+});

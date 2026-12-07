@@ -43,14 +43,13 @@ export type Bars = Readonly<{
   average: number | null;
 }>;
 
-/** `rise`: the value went up. `better`: in the direction that usually counts as better. */
+/** `rise`: the value went up. No direction is called better: a change is just a change. */
 export type Mover = Readonly<{
   label: string;
   sentence: string;
   /** Before and now, written: "7 hr 39 min → 7 hr 25 min". */
   fromTo: string;
   rise: boolean;
-  better: boolean;
   /** Glucose and labs stay off a shared picture unless the person turns them on. */
   private: boolean;
 }>;
@@ -277,18 +276,17 @@ const ACCENT: Readonly<Record<RecapCardKind, RecapAccent>> = {
   share: "none",
 };
 
-/** What each marker is called, how it is read and which way is the better way. */
+/** What each marker is called and how it is read. */
 const MARKERS = [
-  { key: "sleepMinutes", label: "Sleep", up: true, unit: "min", min: 5 },
-  { key: "restingHr", label: "Resting heart rate", up: false, unit: "bpm", min: 1 },
-  { key: "hrvMs", label: "HRV", up: true, unit: "ms", min: 1 },
-  { key: "steps", label: "Steps", up: true, unit: "steps", min: 250 },
-  { key: "activeMinutes", label: "Active minutes", up: true, unit: "min", min: 3 },
-  { key: "glucoseInRange", label: "Glucose in range", up: true, unit: "%", min: 1 },
+  { key: "sleepMinutes", label: "Sleep", unit: "min", min: 5 },
+  { key: "restingHr", label: "Resting heart rate", unit: "bpm", min: 1 },
+  { key: "hrvMs", label: "HRV", unit: "ms", min: 1 },
+  { key: "steps", label: "Steps", unit: "steps", min: 250 },
+  { key: "activeMinutes", label: "Active minutes", unit: "min", min: 3 },
+  { key: "glucoseInRange", label: "Glucose in range", unit: "%", min: 1 },
 ] as const satisfies readonly Readonly<{
   key: keyof RecapDay;
   label: string;
-  up: boolean;
   unit: string;
   min: number;
 }>[];
@@ -323,7 +321,6 @@ const movers = (now: readonly RecapDay[], before: readonly RecapDay[]): Mover[] 
           sentence: COPY.moved(marker.label, delta > 0, changeWord(delta, marker.unit)),
           fromTo: `${valueWord(b, marker.unit)} → ${valueWord(a, marker.unit)}`,
           rise: delta > 0,
-          better: delta > 0 === marker.up,
           private: marker.key === "glucoseInRange",
         },
       },
@@ -343,22 +340,32 @@ const persona = (beds: readonly number[]) => {
   return COPY.persona.steady;
 };
 
-const nextSteps = (days: readonly RecapDay[]): NextStep[] => {
-  const sleep = mean(days.map((day) => day.sleepMinutes));
-  const steps = mean(days.map((day) => day.steps));
-  const beds = present(days.map((day) => day.bedtime));
+/**
+ * Two or three things to try, each set off by the person's own numbers
+ * against their own earlier days, never a fixed target. With no earlier days
+ * to compare, only the general ones.
+ */
+const nextSteps = (now: readonly RecapDay[], before: readonly RecapDay[]): NextStep[] => {
+  const was = (pick: (day: RecapDay) => number | null) => mean(before.map(pick));
+  const is = (pick: (day: RecapDay) => number | null) => mean(now.map(pick));
+  const lower = (pick: (day: RecapDay) => number | null) => {
+    const [a, b] = [is(pick), was(pick)];
+    return a !== null && b !== null && a < b;
+  };
+  const bedsNow = present(now.map((day) => day.bedtime));
+  const bedsBefore = present(before.map((day) => day.bedtime));
   const t = COPY.cardTitle;
   const candidates: readonly (NextStep | null)[] = [
-    sleep !== null && sleep < 450
+    lower((day) => day.sleepMinutes)
       ? { text: COPY.tip.earlier, icon: "moon", from: "sleep", fromTitle: t.sleep }
       : null,
-    beds.length >= 5 && spread(beds) >= 30
+    bedsNow.length >= 5 && bedsBefore.length >= 5 && spread(bedsNow) > spread(bedsBefore)
       ? { text: COPY.tip.sameWake, icon: "clock", from: "rhythm", fromTitle: t.rhythm }
       : null,
-    steps !== null && steps < 9000
+    lower((day) => day.steps)
       ? { text: COPY.tip.walk, icon: "walk", from: "activity", fromTitle: t.activity }
       : null,
-    days.some((day) => day.glucoseInRange !== null)
+    now.some((day) => day.glucoseInRange !== null)
       ? {
           text: COPY.tip.mealWalk,
           icon: "plate",
@@ -366,9 +373,10 @@ const nextSteps = (days: readonly RecapDay[]): NextStep[] => {
           fromTitle: t.activity,
         }
       : null,
-    beds.length >= 5
+    bedsNow.length >= 5
       ? { text: COPY.tip.daylight, icon: "sun", from: "rhythm", fromTitle: t.rhythm }
       : { text: COPY.tip.daylight, icon: "sun", from: "intro", fromTitle: t.intro },
+    { text: COPY.tip.keep, icon: "clock", from: "intro", fromTitle: t.intro },
   ];
   return candidates.filter((tip): tip is NextStep => tip !== null).slice(0, 3);
 };
@@ -456,10 +464,21 @@ export const buildRecap = (
   const short = length === 1;
   const long = length >= 30;
   // Long periods have no equal stretch before them: their first month against their last.
-  const [now, before] =
-    earlier.length === length ? [days, earlier] : [days.slice(-30), days.slice(0, 30)];
+  // Compare with the person's own earlier days only when that stretch is
+  // whole: the equal stretch before, or for a long period its first month
+  // against its last (never overlapping). Otherwise there is no comparison.
+  const [now, before]: readonly [readonly RecapDay[], readonly RecapDay[]] =
+    earlier.length === length
+      ? [days, earlier]
+      : days.length >= 60
+        ? [days.slice(-30), days.slice(0, 30)]
+        : [days, []];
   const against =
-    earlier.length === length ? COPY.againstPrevious(length) : COPY.againstFirstMonth;
+    earlier.length === length
+      ? COPY.againstPrevious(length)
+      : days.length >= 60
+        ? COPY.againstFirstMonth
+        : "";
   const word = COPY.periodWord[period];
   const first = days[0]?.date;
   const last = days.at(-1)?.date;
@@ -490,6 +509,7 @@ export const buildRecap = (
       rows: [
         { label: COPY.receipt.averageAsleep, value: hoursMinutes(Math.round(average)) },
         { label: COPY.receipt.nightsOver, value: `${over} of ${sleeps.length}` },
+        { label: COPY.receipt.sevenHours, value: COPY.receipt.sevenHoursSource },
         ...(lastNight.stages
           ? [
               {
@@ -741,7 +761,8 @@ export const buildRecap = (
   }
 
   const beds = present(days.map((day) => day.bedtime));
-  if (beds.length >= 5) {
+  const recentBeds = present(days.slice(-14).map((day) => day.bedtime));
+  if (beds.length >= 5 && recentBeds.length > 0) {
     const name = persona(beds);
     const usual = eveningClock(mean(beds) ?? 0);
     const sentence = COPY.rhythm(usual, Math.round(spread(beds)));
@@ -761,7 +782,7 @@ export const buildRecap = (
       ),
       usual,
       last: eveningClock(lastBed),
-      floor: Math.max(0, Math.min(...present(recent.map((day) => day.bedtime))) - 30),
+      floor: Math.max(0, Math.min(...recentBeds) - 30),
       share: { kicker: COPY.cardTitle.rhythm, big: name, line: sentence },
       receipt: {
         rows: [
@@ -854,7 +875,7 @@ export const buildRecap = (
   }
 
   if (!short) {
-    const steps = nextSteps(days);
+    const steps = nextSteps(now, before);
     cards.push({
       id: "steps",
       kind: "steps",
