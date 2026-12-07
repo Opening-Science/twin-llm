@@ -50,8 +50,12 @@ const errors = []
 // Repeat until nothing changes, so removing one comment cannot leave another
 // behind (TwinLLM patch, see site/README.md).
 const clean = text => {
-  const once = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '')
-  return once === text ? once : clean(once)
+  let previous
+  do {
+    previous = text
+    text = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '')
+  } while (text !== previous)
+  return text
 }
 const report = (file, message) => errors.push(`${relative(root, file)}: ${message}`)
 function walk(dir) {
