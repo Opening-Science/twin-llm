@@ -89,7 +89,10 @@ export const ScoreRing = ({
   );
   const body = (
     <div className="flex items-center justify-between gap-4" data-state={state}>
-      <div className="min-w-min space-y-2">
+      {/* The words keep their width and never wrap while the ring can give way;
+          the cap (6rem: the ring's floor and the gap) wraps them only once the
+          ring is at its floor, so the card never outgrows its cell (#1026). */}
+      <div className="max-w-[calc(100%-6rem)] shrink-0 space-y-2">
         <p className="text-foreground font-sans">{title}</p>
         {state === "default" ? (
           <>
@@ -112,8 +115,7 @@ export const ScoreRing = ({
           <div className="bg-chart-track h-4 w-20 rounded-full motion-safe:animate-pulse" />
         )}
       </div>
-      {/* From its full size the ring gives up width, to a floor, before the card
-          outgrows its cell; the words never go narrower than their longest (#1026). */}
+      {/* The one part that shrinks: from its full size down to 5rem. */}
       <div className="min-w-20 basis-33">
         {live ? (
           <ChartFocusFrame focus={focus} label={label ?? title}>

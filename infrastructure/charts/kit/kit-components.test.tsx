@@ -1304,13 +1304,16 @@ describe("units and durations", () => {
       />,
     ]) {
       const out = html(ring);
-      // A box that starts at the ring's full size and may give up width, to a floor.
+      // The words never shrink: they keep their width, capped to leave the
+      // ring's 5rem floor and the 1rem gap.
+      const TEXT = '<div class="max-w-[calc(100%-6rem)] shrink-0 space-y-2">';
+      expect(out).toContain(TEXT);
+      // The ring is the only part that gives way: it starts at full size and
+      // stops at its floor, and the text column is the only one held rigid.
       expect(out).toContain('<div class="min-w-20 basis-33">');
-      // The ring fills that box rather than holding a fixed width.
+      expect(out.split("shrink-0")).toHaveLength(2);
+      // The ring fills its box rather than holding a fixed width.
       expect(out).toMatch(/<svg[^>]*class="block h-auto w-full"/);
-      expect(out).not.toContain("shrink-0");
-      // The words give way only down to their longest, never under the ring.
-      expect(out).toContain('<div class="min-w-min space-y-2">');
     }
   });
 
