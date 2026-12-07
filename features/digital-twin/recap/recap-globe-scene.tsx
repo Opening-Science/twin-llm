@@ -3,59 +3,40 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import {
-  AdditiveBlending,
-  CanvasTexture,
   CatmullRomCurve3,
   Group,
   Mesh,
   MeshStandardMaterial,
   type Object3D,
   type PerspectiveCamera,
-  Sprite,
-  SpriteMaterial,
+  SphereGeometry,
   TubeGeometry,
   Vector3,
 } from "three";
 
 import { FLIGHT_SECONDS, flightPose } from "./recap-motion";
-import { RoomLight, useGlb } from "./recap-object-scene";
+import { useGlb } from "./recap-glb";
 
 /**
  * "Where you moved" (#1018): Blender's globe, first whole, then a dive to
  * the walk's start and a flight along it at street height while the trail
- * draws itself, a glow at its head. The route is synthetic. Our own trail
+ * draws itself in the brand's cream. The route is synthetic. Our own trail
  * is drawn from the delivered centre line so it can grow; Blender's Trail
  * mesh stays hidden, its pins stay.
  */
 
 /** The trail's radius on the delivered globe (v2). */
 const TRAIL_RADIUS = 0.517;
+const TRAIL_CREAM = "#f8f8f4";
 const SEGMENTS = 480;
 const RADIAL = 8;
 
 type Points = Readonly<{ gltf_xyz: readonly (readonly [number, number, number])[] }>;
 
-const glowTexture = (): CanvasTexture => {
-  const canvas = Object.assign(document.createElement("canvas"), {
-    width: 64,
-    height: 64,
-  });
-  const context = canvas.getContext("2d");
-  if (context) {
-    const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gradient.addColorStop(0, "rgba(255,240,200,1)");
-    gradient.addColorStop(0.35, "rgba(255,200,110,0.55)");
-    gradient.addColorStop(1, "rgba(255,180,80,0)");
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, 64, 64);
-  }
-  return new CanvasTexture(canvas);
-};
-
 type Parts = Readonly<{
   root: Group;
   tube: TubeGeometry;
-  head: Sprite;
+  head: Mesh;
   pinStart: Object3D | null;
   pinEnd: Object3D | null;
   curve: CatmullRomCurve3;
@@ -65,19 +46,26 @@ type Parts = Readonly<{
 const buildParts = (globe: Object3D, line: readonly Vector3[]) => {
   const curve = new CatmullRomCurve3(line.map((p) => p.clone()));
   const tube = new TubeGeometry(curve, SEGMENTS, 0.0022, RADIAL, false);
+  // The brand's cream-light (#f8f8f4), as Blender's brand objects carry it: a flat line, no glow.
   const material = new MeshStandardMaterial({
-    color: "#ffd38a",
-    emissive: "#ffb347",
-    emissiveIntensity: 2.4,
-    toneMapped: false,
+    color: TRAIL_CREAM,
+    emissive: TRAIL_CREAM,
+    emissiveIntensity: 0.6,
+    roughness: 0.6,
   });
-  const glow = new SpriteMaterial({
-    map: glowTexture(),
-    blending: AdditiveBlending,
-    depthWrite: false,
-    transparent: true,
+  // The walk's head: a small cream dot that travels with the drawing line.
+  const dot = new SphereGeometry(0.004, 16, 12);
+  const head = new Mesh(dot, material);
+  // Satin, as the brand objects are meant to read: no metal, so no reflection map is needed.
+  globe.traverse((node) => {
+    if (!(node instanceof Mesh)) return;
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+    materials.forEach((one: unknown) => {
+      if (one instanceof MeshStandardMaterial) {
+        Object.assign(one, { metalness: 0, roughness: Math.max(one.roughness, 0.55) });
+      }
+    });
   });
-  const head = new Sprite(glow);
   const trail = globe.getObjectByName("Trail");
   if (trail) trail.visible = false;
   const pinEnd = globe.getObjectByName("PinEnd") ?? null;
@@ -96,8 +84,7 @@ const buildParts = (globe: Object3D, line: readonly Vector3[]) => {
     root.remove(globe);
     tube.dispose();
     material.dispose();
-    glow.map?.dispose();
-    glow.dispose();
+    dot.dispose();
   };
   return { parts, dispose };
 };
@@ -155,7 +142,7 @@ const Flight = ({
 
     p.head.position.copy(at);
     p.head.visible = drawn > 0.001 && drawn < 0.999;
-    p.head.scale.setScalar(0.012 + 0.03 * (1 - zoom));
+    p.head.scale.setScalar(1 + 2 * (1 - zoom));
     if (p.pinStart) p.pinStart.visible = zoom < 0.4 || rise > 0.2;
     if (p.pinEnd) p.pinEnd.visible = drawn >= 0.999;
     if (!done.current && seconds >= FLIGHT_SECONDS) {
@@ -213,9 +200,9 @@ export const RecapGlobeScene = ({
         onReady();
       }}
     >
-      <RoomLight />
-      <ambientLight intensity={0.3} />
-      <directionalLight position={[3, 2, 4]} intensity={1.1} />
+      {/* Satin brand objects: plain light, no reflection map to wash them out. */}
+      <ambientLight intensity={0.9} />
+      <directionalLight position={[3, 2, 4]} intensity={1.6} />
       <Flight globe={globe} line={line} onDone={onDone} />
     </Canvas>
   );

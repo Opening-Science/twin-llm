@@ -3,32 +3,20 @@
 import dynamic from "next/dynamic";
 import { useCallback, useState } from "react";
 
-import { type ObjectMotion } from "./recap-motion";
-
 /**
- * The objects that give a card its moment (#1018): a heart, a pair of
- * dumbbells, a globe, all made in Blender for TwinLLM. Each GLB is drawn
- * with three.js once its card is on screen, over a PNG still that shows
- * while it loads, when motion is reduced and when WebGL fails.
+ * The globe on Where you moved (#1018), made in Blender for TwinLLM in the
+ * brand's colours. Drawn with three.js once its card is on screen, over a
+ * PNG still that shows while it loads, when motion is reduced, when WebGL
+ * fails and when the GLB is not on this machine.
  */
-
-export type RecapObjectName = "heart" | "dumbbells";
 
 const BASE = "/recap/objects";
 
-export const RECAP_OBJECT_FILES = {
-  heart: { glb: `${BASE}/heart.glb`, still: `${BASE}/heart.png` },
-  dumbbells: { glb: `${BASE}/dumbbells.glb`, still: `${BASE}/dumbbells.png` },
-  globe: {
-    glb: `${BASE}/globe_v2.glb`,
-    still: `${BASE}/globe_v2.png`,
-  },
+/** The brand globe (#1018): its GLB lives on this machine only; its still is in git. */
+export const RECAP_GLOBE = {
+  glb: `${BASE}/globe_v2.glb`,
+  still: `${BASE}/globe_v2.png`,
 } as const;
-
-const RecapObjectScene = dynamic(
-  () => import("./recap-object-scene").then((mod) => mod.RecapObjectScene),
-  { ssr: false },
-);
 
 const RecapGlobeScene = dynamic(
   () => import("./recap-globe-scene").then((mod) => mod.RecapGlobeScene),
@@ -55,40 +43,6 @@ const useScene = () => {
   return { failed, ready, onFail, onReady };
 };
 
-export const RecapObject = ({
-  name,
-  motion,
-  live,
-  reduced,
-  label,
-  size = "medium",
-}: Readonly<{
-  name: RecapObjectName;
-  size?: "medium" | "large";
-  motion: ObjectMotion;
-  /** The card is on screen: only then does three.js start. */
-  live: boolean;
-  reduced: boolean;
-  label: string;
-}>) => {
-  const files = RECAP_OBJECT_FILES[name];
-  const scene = useScene();
-  const running = live && !reduced && !scene.failed;
-  return (
-    <div className="recap-object" data-size={size} role="img" aria-label={label}>
-      <Still src={files.still} hidden={running && scene.ready} />
-      {running ? (
-        <RecapObjectScene
-          src={files.glb}
-          motion={motion}
-          onFail={scene.onFail}
-          onReady={scene.onReady}
-        />
-      ) : null}
-    </div>
-  );
-};
-
 /**
  * The globe card's picture: the whole globe, then down to the walk. The
  * distance line lands when the flight ends, or at once with reduced motion.
@@ -99,7 +53,7 @@ export const RecapGlobe = ({
   label,
   arrival,
 }: Readonly<{ live: boolean; reduced: boolean; label: string; arrival: string }>) => {
-  const files = RECAP_OBJECT_FILES.globe;
+  const files = RECAP_GLOBE;
   const scene = useScene();
   const [arrived, setArrived] = useState(false);
   const onDone = useCallback(() => setArrived(true), []);

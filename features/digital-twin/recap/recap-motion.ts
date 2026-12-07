@@ -1,21 +1,7 @@
 /**
- * The pure motion behind Twin Recap's objects (#1018): the heart's beat and
- * the globe card's flight from the whole globe down the walk. Kept apart
- * from three.js so it can be tested.
+ * The pure motion behind Twin Recap's globe card (#1018): the flight from
+ * the whole globe down the walk. Kept apart from three.js so it can be tested.
  */
-
-export type ObjectMotion =
-  | Readonly<{ kind: "beat"; bpm: number }>
-  | Readonly<{ kind: "lift" }>
-  | Readonly<{ kind: "turn" }>;
-
-/** Two beats per cycle, lub then dub, at `bpm`: 1 at rest, up to about 1.07. */
-export const beatScale = (seconds: number, bpm: number): number => {
-  const phase = ((((seconds * bpm) / 60) % 1) + 1) % 1;
-  const bump = (centre: number, height: number) =>
-    height * Math.exp(-(((phase - centre) / 0.045) ** 2));
-  return 1 + bump(0.08, 0.07) + bump(0.28, 0.04);
-};
 
 export const easeInOut = (x: number): number => {
   const t = Math.min(1, Math.max(0, x));
