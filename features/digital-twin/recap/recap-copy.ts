@@ -96,8 +96,7 @@ export const RECAP_COPY = {
   restingLabel: "Resting",
   beforeLabel: "Before",
   hrvTrend: "HRV over the period",
-  activity: (steps: string, active: number) =>
-    `You took about ${steps} steps a day, ${active} minutes of them active.`,
+  activity: (active: number) => `Your daily average, ${active} minutes of it active.`,
   stepsCaption: "Steps a day",
   stepsADay: (steps: string) => `${steps} steps a day`,
   walked: (distance: string, walks: number) =>

@@ -56,16 +56,6 @@ const buildParts = (globe: Object3D, line: readonly Vector3[]) => {
   // The walk's head: a small cream dot that travels with the drawing line.
   const dot = new SphereGeometry(0.004, 16, 12);
   const head = new Mesh(dot, material);
-  // Satin, as the brand objects are meant to read: no metal, so no reflection map is needed.
-  globe.traverse((node) => {
-    if (!(node instanceof Mesh)) return;
-    const materials = Array.isArray(node.material) ? node.material : [node.material];
-    materials.forEach((one: unknown) => {
-      if (one instanceof MeshStandardMaterial) {
-        Object.assign(one, { metalness: 0, roughness: Math.max(one.roughness, 0.55) });
-      }
-    });
-  });
   const trail = globe.getObjectByName("Trail");
   if (trail) trail.visible = false;
   const pinEnd = globe.getObjectByName("PinEnd") ?? null;

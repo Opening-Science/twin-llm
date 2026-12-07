@@ -654,7 +654,11 @@
   }
 
   .recap-open {
-    @apply ms-auto;
+    @apply ms-auto h-11 rounded-full ps-4 pe-5 text-base;
+  }
+
+  .recap-open-mark {
+    @apply size-4 fill-current;
   }
 
   /* Twin Recap (#1018) on the Evening stage (docs/brand.md): flat black
@@ -752,7 +756,7 @@
   }
 
   .recap-body {
-    @apply flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-6 pt-3 pb-2;
+    @apply flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-6 pt-4 pb-4;
     animation: recap-in 600ms ease-out;
   }
 
@@ -783,7 +787,7 @@
   }
 
   .recap-line {
-    @apply text-muted-foreground text-lg leading-snug;
+    @apply text-muted-foreground max-w-[34ch] text-lg leading-snug text-pretty;
   }
 
   .recap-fine {
@@ -879,7 +883,7 @@
   }
 
   .recap-giant-rest {
-    @apply font-display text-[clamp(1.6rem,8cqi,2.4rem)] leading-tight;
+    @apply font-display max-w-[22ch] text-[clamp(1.6rem,8cqi,2.4rem)] leading-tight text-balance;
   }
 
   .recap-dots {
@@ -947,7 +951,7 @@
   }
 
   .recap-mover {
-    @apply font-display flex-1 text-[clamp(1.75rem,9cqi,2.5rem)] leading-tight;
+    @apply font-display flex-1 text-[clamp(1.75rem,9cqi,2.5rem)] leading-tight text-balance;
   }
 
   .recap-from-to {
@@ -976,7 +980,7 @@
   }
 
   .recap-step-text {
-    @apply flex flex-col gap-1.5;
+    @apply flex flex-col gap-1.5 text-pretty;
   }
 
   .recap-step-from {

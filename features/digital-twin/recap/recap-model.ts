@@ -669,7 +669,7 @@ export const buildRecap = (
   if (stepsAvg !== null) {
     const active = mean(days.map((day) => day.activeMinutes)) ?? 0;
     const hero = formatNumber(Math.round(stepsAvg), 0);
-    const sentence = COPY.activity(hero, Math.round(active));
+    const sentence = COPY.activity(Math.round(active));
     cards.push({
       id: "activity",
       kind: "activity",
