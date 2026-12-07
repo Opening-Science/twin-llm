@@ -2,7 +2,7 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { memo, useCallback, useLayoutEffect, useRef, useState } from "react";
-import { type Box3, OrthographicCamera, Vector3 } from "three";
+import { type Box3, OrthographicCamera, Sphere, Vector3 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 import { DEPTH_MAX } from "@/packages/anatomy/layers";
@@ -97,7 +97,12 @@ function ReferenceAtlas({
     if (!orbit || !box || width === 0 || height === 0) return;
     if (!(camera instanceof OrthographicCamera)) return;
     const size = box.getSize(new Vector3());
-    const nextFit = 0.9 * Math.min(height / size.y, width / size.x);
+    // A turning body is fitted to its bounding sphere, so no angle touches the frame.
+    const across = autoRotate ? 2 * box.getBoundingSphere(new Sphere()).radius : null;
+    const nextFit =
+      across === null
+        ? 0.9 * Math.min(height / size.y, width / size.x)
+        : 0.9 * Math.min(height / across, width / across);
     const scale = fittedZoom.current === null ? 1 : camera.zoom / fittedZoom.current;
     fittedZoom.current = nextFit;
     orbit.minZoom = nextFit * 0.5;
@@ -105,7 +110,7 @@ function ReferenceAtlas({
     Object.assign(camera, { zoom: nextFit * scale });
     camera.updateProjectionMatrix();
     invalidate();
-  }, [box, camera, height, invalidate, width]);
+  }, [autoRotate, box, camera, height, invalidate, width]);
 
   useLayoutEffect(() => {
     const orbit = orbitRef.current;
