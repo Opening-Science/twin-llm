@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  CHART_MEMORY_PREFIX,
   chartMemoryKey,
   parseSavedCharts,
   readSavedCharts,
@@ -39,13 +40,24 @@ const throwing: ChartStorage = {
 };
 
 describe("Your Day chart memory", () => {
-  test("keeps one key per subject", () => {
-    expect(chartMemoryKey("synthetic-a")).not.toBe(chartMemoryKey("synthetic-b"));
+  test("keys by a hash of the subject ref, never the ref itself", async () => {
+    const key = (await chartMemoryKey("synthetic-a"))!;
+    expect(key.startsWith(CHART_MEMORY_PREFIX)).toBe(true);
+    expect(key).not.toContain("synthetic-a");
+    expect(key.slice(CHART_MEMORY_PREFIX.length)).toMatch(/^[0-9a-f]{64}$/);
+    expect(await chartMemoryKey("synthetic-a")).toBe(key);
+    expect(await chartMemoryKey("synthetic-b")).not.toBe(key);
   });
 
-  test("a saved choice reads back in order", () => {
+  test("no key, so nothing stored, where the browser cannot hash", async () => {
+    expect(
+      await chartMemoryKey("synthetic-a", () => Promise.reject(new Error("insecure"))),
+    ).toBeNull();
+  });
+
+  test("a saved choice reads back in order", async () => {
     const storage = memoryStorage();
-    const key = chartMemoryKey("synthetic-a");
+    const key = (await chartMemoryKey("synthetic-a"))!;
     expect(saveCharts(storage, key, ["steps", "sleep", "heart_rate"])).toBe(true);
     expect(readSavedCharts(storage, key, KNOWN)).toEqual([
       "steps",
@@ -54,16 +66,14 @@ describe("Your Day chart memory", () => {
     ]);
   });
 
-  test("two subjects on one browser keep their own choice", () => {
+  test("two subjects on one browser keep their own choice", async () => {
     const storage = memoryStorage();
-    saveCharts(storage, chartMemoryKey("synthetic-a"), ["steps"]);
-    saveCharts(storage, chartMemoryKey("synthetic-b"), ["sleep"]);
-    expect(readSavedCharts(storage, chartMemoryKey("synthetic-a"), KNOWN)).toEqual([
-      "steps",
-    ]);
-    expect(readSavedCharts(storage, chartMemoryKey("synthetic-b"), KNOWN)).toEqual([
-      "sleep",
-    ]);
+    const a = (await chartMemoryKey("synthetic-a"))!;
+    const b = (await chartMemoryKey("synthetic-b"))!;
+    saveCharts(storage, a, ["steps"]);
+    saveCharts(storage, b, ["sleep"]);
+    expect(readSavedCharts(storage, a, KNOWN)).toEqual(["steps"]);
+    expect(readSavedCharts(storage, b, KNOWN)).toEqual(["sleep"]);
   });
 
   test("never keeps more than six, saving or reading", () => {

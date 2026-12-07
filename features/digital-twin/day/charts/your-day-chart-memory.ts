@@ -1,18 +1,38 @@
+import { YOUR_DAY_CHARTS_PREFIX } from "@/infrastructure/personal-browser-memory";
+
 import { MAX_YOUR_DAY_CHARTS, type YourDayChartId } from "./your-day-charts";
 
 /**
  * The charts a person picked on Your Day, kept in this browser's localStorage
  * under one key per subject, so two people on one browser keep their own
- * choice (#1019). Only chart ids are stored, never a reading. Storage can be
- * missing or throw (private mode, blocked site data); the picker then works
- * for this page view only.
+ * choice (#1019). The key holds a SHA-256 of the subject ref, never the ref;
+ * only chart ids are stored, never a reading; locking the vault and Unlink
+ * forget them (`personal-browser-memory.ts`). Storage or Web Crypto can be
+ * missing or throw (private mode, blocked site data, an insecure origin); the
+ * picker then works for this page view only.
  */
-export const CHART_MEMORY_PREFIX = "twinllm.your-day.charts.";
+export const CHART_MEMORY_PREFIX = YOUR_DAY_CHARTS_PREFIX;
 
 export type ChartStorage = Pick<Storage, "getItem" | "setItem">;
+type Digest = (data: Uint8Array<ArrayBuffer>) => Promise<ArrayBuffer>;
 
-export const chartMemoryKey = (subjectRef: string): string =>
-  `${CHART_MEMORY_PREFIX}${subjectRef}`;
+const sha256: Digest = (data) => crypto.subtle.digest("SHA-256", data);
+
+/** The storage key for a subject, or `null` when it cannot be hashed here. */
+export const chartMemoryKey = async (
+  subjectRef: string,
+  digest: Digest = sha256,
+): Promise<string | null> => {
+  try {
+    const hash = await digest(new TextEncoder().encode(subjectRef));
+    const hex = Array.from(new Uint8Array(hash), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join("");
+    return `${CHART_MEMORY_PREFIX}${hex}`;
+  } catch {
+    return null;
+  }
+};
 
 /**
  * A stored choice read back against the charts on offer now: unknown ids and

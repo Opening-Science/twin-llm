@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import { forgetPersonalBrowserMemory } from "@/infrastructure/personal-browser-memory";
 import { Button } from "@/infrastructure/ui-kit/button";
 
+import { forgetWhenLocked, lockVault } from "./lock-flow";
 import { VAULT_COPY } from "./vault-copy";
 
 /**
@@ -13,6 +15,10 @@ import { VAULT_COPY } from "./vault-copy";
  */
 export const LockButton = ({ unlocked }: Readonly<{ unlocked: boolean }>) => {
   const [failed, setFailed] = useState(false);
+  // Locked by hand or when idle: what the data shaped in this browser goes (#1019).
+  useEffect(() => {
+    forgetWhenLocked({ unlocked, forget: forgetPersonalBrowserMemory });
+  }, [unlocked]);
   if (!unlocked) {
     return (
       <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
@@ -28,9 +34,13 @@ export const LockButton = ({ unlocked }: Readonly<{ unlocked: boolean }>) => {
       type="button"
       title={failed ? VAULT_COPY.lockFailed : "Lock your personal data now"}
       onClick={() => {
-        void fetch("/api/vault/lock", { method: "POST", credentials: "same-origin" })
-          .then((response) => {
-            if (!response.ok) throw new Error("lock refused");
+        void lockVault({
+          post: () =>
+            fetch("/api/vault/lock", { method: "POST", credentials: "same-origin" }),
+          forget: forgetPersonalBrowserMemory,
+        })
+          .then((ok) => {
+            if (!ok) throw new Error("lock refused");
             window.location.replace(window.location.href);
           })
           .catch(() => setFailed(true));

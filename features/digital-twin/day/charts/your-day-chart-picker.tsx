@@ -207,10 +207,11 @@ export function YourDayChartPicker({
             <ul
               ref={grid}
               className={cn(
-                "grid auto-rows-(--picker-card-height) gap-3 [--picker-card-height:9rem] sm:grid-cols-2 md:grid-cols-3",
+                // On a phone a card hugs its words, so more fit; wider, the rows match.
+                "grid gap-2 [--picker-card-height:9rem] sm:auto-rows-(--picker-card-height) sm:grid-cols-2 sm:gap-3 md:grid-cols-3",
                 // Reserve the same rows on a partial last page so the controls stay put.
                 pageCount > 1 &&
-                  "grid-rows-[repeat(9,var(--picker-card-height))] sm:grid-rows-[repeat(5,var(--picker-card-height))] md:grid-rows-[repeat(3,var(--picker-card-height))]",
+                  "sm:grid-rows-[repeat(5,var(--picker-card-height))] md:grid-rows-[repeat(3,var(--picker-card-height))]",
               )}
             >
               {entries.map((entry) => (
@@ -237,10 +238,11 @@ export function YourDayChartPicker({
         )}
         <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-4 pt-2 pb-4 sm:px-6 sm:pb-5">
           <p aria-live="polite" className="text-xs">
-            <span className="block font-medium">
-              {COPY.selected(draft.length, MAX_YOUR_DAY_CHARTS)}
+            {/* The header chip shows the count; it is hidden from screen readers, so they hear it here. */}
+            <span className="sr-only">
+              {COPY.selected(draft.length, MAX_YOUR_DAY_CHARTS)}{" "}
             </span>
-            <span className="text-muted-foreground mt-0.5 block">
+            <span className="text-muted-foreground block">
               {remaining === 0 ? COPY.limitReached : COPY.remaining(remaining)}
             </span>
           </p>

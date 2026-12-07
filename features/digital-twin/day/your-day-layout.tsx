@@ -133,18 +133,29 @@ export function YourDayLayout({
       .slice(0, MAX_YOUR_DAY_CHARTS),
   );
   // The person's own choice, per subject, once the page is in the browser (#1019).
-  const memoryKey = chartMemoryKey(demoIdentity.subject_ref);
+  // The key is a hash of the subject ref, so it is found once in the browser.
+  const memoryKey = useRef<string | null>(null);
+  const subjectRef = demoIdentity.subject_ref;
   const knownIds = useMemo(
     () => new Set(catalog.charts.map((chart) => chart.id)),
     [catalog],
   );
   useEffect(() => {
-    const saved = readSavedCharts(browserChartStorage(), memoryKey, knownIds);
-    if (saved) setChartIds(saved);
-  }, [memoryKey, knownIds]);
+    let current = true;
+    memoryKey.current = null;
+    void chartMemoryKey(subjectRef).then((key) => {
+      if (!current || key === null) return;
+      memoryKey.current = key;
+      const saved = readSavedCharts(browserChartStorage(), key, knownIds);
+      if (saved) setChartIds(saved);
+    });
+    return () => {
+      current = false;
+    };
+  }, [subjectRef, knownIds]);
   const chooseCharts = (ids: readonly YourDayChartId[]) => {
     setChartIds(ids);
-    saveCharts(browserChartStorage(), memoryKey, ids);
+    if (memoryKey.current) saveCharts(browserChartStorage(), memoryKey.current, ids);
   };
   const today = kit?.[date];
   const picker = (
