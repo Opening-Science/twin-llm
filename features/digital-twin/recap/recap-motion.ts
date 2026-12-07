@@ -52,7 +52,7 @@ export const globePoint = (
 
 /** The camera's distance from the globe's centre: whole globe, then down over the walk. */
 export const CAMERA_FAR = 3.1;
-export const CAMERA_NEAR = 0.82;
+export const CAMERA_NEAR = 0.74;
 
 const NUMBER = /\d[\d,]*(?:\.\d+)?/g;
 
@@ -75,3 +75,49 @@ export const countedText = (text: string, t: number): string => {
     return part === undefined ? grouped : `${grouped}.${part}`;
   });
 };
+
+export type LatLon = Readonly<{ lat: number; lon: number }>;
+
+/** How far the pin may move to sit wholly on land, in degrees, and the rings it tries. */
+export const PIN_SEARCH = { rings: [0.3, 0.6, 0.9, 1.2, 1.5], directions: 16 } as const;
+
+/**
+ * Where to try the globe's pin, nearest first: the walk's own centre, then
+ * rings around it. The globe's coast is coarse (Natural Earth 110m, out by
+ * 10 to 50 km), so a walk near the sea can put the pin over water; the
+ * pin marks the region, not the street, and moves to the first spot that
+ * is land all round.
+ */
+export const pinCandidates = (centre: LatLon): readonly LatLon[] => [
+  centre,
+  ...PIN_SEARCH.rings.flatMap((ring) =>
+    Array.from({ length: PIN_SEARCH.directions }, (_, index) => {
+      const angle = (2 * Math.PI * index) / PIN_SEARCH.directions;
+      return {
+        lat: centre.lat + ring * Math.sin(angle),
+        lon:
+          centre.lon + (ring * Math.cos(angle)) / Math.cos((centre.lat * Math.PI) / 180),
+      };
+    }),
+  ),
+];
+
+/** The points round a pin's disc of `radius` degrees, to check it is land all round. */
+export const discAround = (spot: LatLon, radius: number): readonly LatLon[] => [
+  spot,
+  ...Array.from({ length: 8 }, (_, index) => {
+    const angle = (2 * Math.PI * index) / 8;
+    return {
+      lat: spot.lat + radius * Math.sin(angle),
+      lon: spot.lon + (radius * Math.cos(angle)) / Math.cos((spot.lat * Math.PI) / 180),
+    };
+  }),
+];
+
+/** The first candidate whose disc is all land, or the walk's own centre when none is. */
+export const pinSpot = (
+  centre: LatLon,
+  radius: number,
+  isLand: (point: LatLon) => boolean,
+): LatLon =>
+  pinCandidates(centre).find((spot) => discAround(spot, radius).every(isLand)) ?? centre;

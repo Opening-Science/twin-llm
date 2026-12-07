@@ -35,6 +35,12 @@ const YourDayViewer = dynamic(
   { ssr: false, loading: () => <div className="body-stage" /> },
 );
 
+/**
+ * The demo body's surface from the front, rendered from this view: shown
+ * straight away so the opening card is never empty while the twin loads.
+ */
+const TWIN_SURFACE_STILL = "/recap/twin-surface.png";
+
 /** How long the surface (or the organs) holds before the sweep runs. */
 const SWEEP_HOLD_MS = 1600;
 
@@ -103,6 +109,12 @@ export const RecapTwin = ({
           }
         />
       )}
+      {view === "body" && sweep !== "up" ? (
+        // The surface at once, faded out once the live twin has loaded (as the globe's still is).
+        // A local PNG over a canvas; next/image would add a wrapper and nothing else.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={TWIN_SURFACE_STILL} alt="" className="recap-twin-still" />
+      ) : null}
     </div>
   );
 };

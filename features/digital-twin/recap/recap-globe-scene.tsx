@@ -8,6 +8,7 @@ import {
   MeshStandardMaterial,
   type Object3D,
   type PerspectiveCamera,
+  Raycaster,
   SphereGeometry,
   Vector3,
 } from "three";
@@ -17,8 +18,11 @@ import {
   CAMERA_NEAR,
   FLIGHT_SECONDS,
   flightPose,
+  GLOBE_RADIUS,
   globePoint,
   LAND_RADIUS,
+  type LatLon,
+  pinSpot,
 } from "./recap-motion";
 import { useGlb } from "./recap-glb";
 
@@ -40,6 +44,28 @@ const BAKED = ["Trail", "PinStart", "PinEnd"] as const;
 
 type Parts = Readonly<{ root: Group; pin: Mesh; target: Vector3; start: Vector3 }>;
 
+/** The pin's size once down over the walk, in model units, and as degrees of arc with a margin. */
+const PIN_END_SIZE = 0.0035;
+const PIN_DISC_DEGREES = ((PIN_END_SIZE / GLOBE_RADIUS) * 180) / Math.PI + 0.05;
+
+/**
+ * Whether a lat/lon is land on this globe: a ray from outside straight
+ * down to the sea's surface meets the Land mesh. Without a Land mesh,
+ * everything counts as land and the pin stays where the walk was.
+ */
+const landTest = (globe: Object3D) => {
+  const land = globe.getObjectByName("Land");
+  globe.updateMatrixWorld(true);
+  const ray = new Raycaster();
+  ray.far = 1 - GLOBE_RADIUS + 0.001;
+  return (point: LatLon): boolean => {
+    if (!land) return true;
+    const out = new Vector3(...globePoint(point.lat, point.lon, 1));
+    ray.set(out, out.clone().negate());
+    return ray.intersectObject(land, true).length > 0;
+  };
+};
+
 /** Builds the flight's objects once, outside render, and returns what frames move. */
 const buildParts = (globe: Object3D, lat: number, lon: number) => {
   BAKED.forEach((name) => {
@@ -54,12 +80,15 @@ const buildParts = (globe: Object3D, lat: number, lon: number) => {
   });
   const dot = new SphereGeometry(1, 20, 14);
   const pin = new Mesh(dot, material);
-  pin.position.set(...globePoint(lat, lon, PIN_RADIUS));
+  // The coast is coarse, so the pin moves to the nearest spot that is land all round.
+  const spot = pinSpot({ lat, lon }, PIN_DISC_DEGREES, landTest(globe));
+  pin.position.set(...globePoint(spot.lat, spot.lon, PIN_RADIUS));
   const root = new Group();
   root.add(globe, pin);
   // Start a quarter turn west of the walk and a little south, so the turn reads.
   const start = new Vector3(...globePoint(Math.max(-60, lat - 30), lon - 80, 1));
-  const target = new Vector3(...globePoint(lat, lon, 1));
+  // The zoom ends over the pin, so it ends a little inland when the pin moved.
+  const target = new Vector3(...globePoint(spot.lat, spot.lon, 1));
   const dispose = () => {
     root.remove(globe);
     dot.dispose();
@@ -119,7 +148,7 @@ const Flight = ({
       .addScaledVector(camera.up, 1);
     (camera as PerspectiveCamera).updateProjectionMatrix();
     // Big enough to find on the whole globe, small once down over the walk.
-    p.pin.scale.setScalar(0.016 + (0.007 - 0.016) * zoom);
+    p.pin.scale.setScalar(0.008 + (PIN_END_SIZE - 0.008) * zoom);
     if (!done.current && seconds.current >= FLIGHT_SECONDS) {
       done.current = true;
       onDone();

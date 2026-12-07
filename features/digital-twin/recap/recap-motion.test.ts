@@ -7,6 +7,9 @@ import {
   flightPose,
   globePoint,
   LAND_RADIUS,
+  discAround,
+  PIN_SEARCH,
+  pinSpot,
   countedText,
 } from "./recap-motion";
 
@@ -60,5 +63,26 @@ describe("countedText", () => {
 
   test("leaves words without numbers alone", () => {
     expect(countedText("Night owl", 0.3)).toBe("Night owl");
+  });
+});
+
+describe("pinSpot", () => {
+  const amsterdam = { lat: 52.36, lon: 4.87 };
+
+  test("keeps the walk's centre when its disc is all land", () => {
+    expect(pinSpot(amsterdam, 0.3, () => true)).toEqual(amsterdam);
+  });
+
+  test("moves inland to the nearest spot that is land all round", () => {
+    // Sea west of 5.5°E: the pin moves east, no further than it must.
+    const spot = pinSpot(amsterdam, 0.3, (point) => point.lon > 5.5);
+    expect(spot.lon).toBeGreaterThan(5.5);
+    const moved = Math.hypot(spot.lat - amsterdam.lat, spot.lon - amsterdam.lon);
+    expect(moved).toBeLessThanOrEqual(PIN_SEARCH.rings.at(-1)! * 1.7 + 1e-9);
+    discAround(spot, 0.3).forEach((point) => expect(point.lon).toBeGreaterThan(5.5));
+  });
+
+  test("stays on the walk when there is no land nearby", () => {
+    expect(pinSpot(amsterdam, 0.3, () => false)).toEqual(amsterdam);
   });
 });

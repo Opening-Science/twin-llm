@@ -851,6 +851,15 @@
     background: none !important;
   }
 
+  /* The twin's still: on top until the live twin has loaded, then faded out. */
+  .recap-twin-still {
+    @apply pointer-events-none absolute inset-0 size-full object-contain transition-opacity duration-500 motion-reduce:transition-none;
+  }
+
+  .recap-twin:has(.kiosk-twin[data-state="ready"]) .recap-twin-still {
+    @apply opacity-0;
+  }
+
   .recap-twin[data-size="small"] {
     @apply max-h-[min(16rem,34cqh)];
   }
