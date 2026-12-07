@@ -1305,7 +1305,7 @@ describe("units and durations", () => {
     ]) {
       const out = html(ring);
       // A box that starts at the ring's full size and may give up width, to a floor.
-      expect(out).toContain('<div class="min-w-24 basis-33">');
+      expect(out).toContain('<div class="min-w-20 basis-33">');
       // The ring fills that box rather than holding a fixed width.
       expect(out).toMatch(/<svg[^>]*class="block h-auto w-full"/);
       expect(out).not.toContain("shrink-0");

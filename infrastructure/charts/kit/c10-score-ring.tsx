@@ -114,7 +114,7 @@ export const ScoreRing = ({
       </div>
       {/* From its full size the ring gives up width, to a floor, before the card
           outgrows its cell; the words never go narrower than their longest (#1026). */}
-      <div className="min-w-24 basis-33">
+      <div className="min-w-20 basis-33">
         {live ? (
           <ChartFocusFrame focus={focus} label={label ?? title}>
             {svg}
