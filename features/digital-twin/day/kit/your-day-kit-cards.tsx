@@ -49,29 +49,31 @@ export const stepsUpTo = (steps: StepsDay | null, share: number): StepsDay | nul
 };
 
 /** A kit card the chart picker can take away again, as it can Berk's charts. */
-export const Removable = ({
+export const RemoveChartButton = ({
   label,
   onRemove,
-  children,
-}: Readonly<{ label: string; onRemove: () => void; children: ReactNode }>) => (
-  <div className="relative min-h-0 min-w-0 flex-1 [&>article]:h-full">
-    {children}
-    <button
-      type="button"
-      className="bg-muted text-muted-foreground hover:text-foreground focus-visible:outline-ring absolute top-4 right-4 z-10 grid size-8 place-items-center rounded-md focus-visible:outline-2"
-      aria-label={YOUR_DAY_COPY.chart.remove(label)}
-      onClick={onRemove}
-    >
-      <X aria-hidden="true" className="size-4" />
-    </button>
-  </div>
+}: Readonly<{ label: string; onRemove: () => void }>) => (
+  <button
+    type="button"
+    className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring grid size-8 place-items-center rounded-md focus-visible:outline-2"
+    aria-label={YOUR_DAY_COPY.chart.remove(label)}
+    onClick={onRemove}
+  >
+    <X aria-hidden="true" className="size-4" />
+  </button>
 );
 
 export const ClockHeartCard = ({
   hours,
   when,
-  height,
-}: Readonly<{ hours: readonly HourRange[] | null; when: string; height?: number }>) => {
+  compact,
+  headerAction,
+}: Readonly<{
+  hours: readonly HourRange[] | null;
+  when: string;
+  compact?: boolean;
+  headerAction?: ReactNode;
+}>) => {
   const { cursorMs, startMs, endMs } = useReplaySnapshot();
   const share = dayShare(cursorMs, startMs, endMs);
   return (
@@ -79,7 +81,10 @@ export const ClockHeartCard = ({
       hours={hoursUpTo(hours, share)}
       when={when}
       soFar={share < 1}
-      height={height}
+      compact={compact}
+      pending={share < 1 && (hours?.some((hour) => hour !== null) ?? false)}
+      headerAction={headerAction}
+      headerProvenance
     />
   );
 };
@@ -87,8 +92,26 @@ export const ClockHeartCard = ({
 export const ClockStepsCard = ({
   steps,
   when,
-}: Readonly<{ steps: StepsDay | null; when: string }>) => {
+  compact,
+  headerAction,
+}: Readonly<{
+  steps: StepsDay | null;
+  when: string;
+  compact?: boolean;
+  headerAction?: ReactNode;
+}>) => {
   const { cursorMs, startMs, endMs } = useReplaySnapshot();
   const share = dayShare(cursorMs, startMs, endMs);
-  return <StepsCard steps={stepsUpTo(steps, share)} when={when} soFar={share < 1} />;
+  return (
+    <StepsCard
+      steps={stepsUpTo(steps, share)}
+      when={when}
+      soFar={share < 1}
+      showTotal
+      compact={compact}
+      pending={share < 1 && steps !== null}
+      headerAction={headerAction}
+      headerProvenance
+    />
+  );
 };

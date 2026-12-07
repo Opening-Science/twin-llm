@@ -61,7 +61,7 @@ Density is `clamp(normalized reading / full-density value, 0, 1)`. LDL readings 
 
 To set a source's color and shape, edit its `style` in [`your-day-particle-sources.ts`](../features/digital-twin/day/charts/your-day-particle-sources.ts). `color` names a twin palette token; `shape` is `authored`, `diamond`, or `pentagonal-cluster`. Lab full-density values live alongside these styles. All effects reuse the pinned vessel paths and use larger markers for the full-body view. The clip runs at 1x during playback and stops when paused or with reduced motion. Heart rate and timeline speed do not change the clip's rate. **Your Twin** retains the authored appearance and manual density control.
 
-The particles are illustrative; they do not represent measured particles or blood velocity.
+The particles are illustrative; they do not represent measured particles or blood velocity. LDL and CRP use the latest available lab result at the replay time, not continuous measurements.
 
 ### Attachment
 

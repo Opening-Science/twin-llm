@@ -12,9 +12,6 @@ import {
 import { AXIS_TEXT, ChartSvg, EMPTY_STROKE, LOADING_FILL, toneClass } from "./kit-parts";
 import type { CumulativeDayProps } from "./types";
 
-const HEIGHT = 140;
-const PLOT = 112;
-
 /**
  * C05: today's running total in the category colour, ending in a dot at
  * now, over the usual day in grey. After now the usual day continues in the
@@ -31,7 +28,10 @@ export const CumulativeDay = ({
   axis = dayAxis(),
   label,
   defaultFocus,
+  compact = false,
 }: CumulativeDayProps) => {
+  const plot = compact ? 76 : 112;
+  const height = plot + 28;
   const samples = samplesUpTo(today, now);
   const live = state === "default" && samples.some((s) => s.readout);
   const focus = useChartFocus({
@@ -48,9 +48,9 @@ export const CumulativeDay = ({
   const focused = live ? focus.index : null;
   const name = label ?? "Today against a usual day";
   const chart = (
-    <ChartSvg height={HEIGHT}>
+    <ChartSvg height={height}>
       {(width) => {
-        const box = { width, height: PLOT };
+        const box = { width, height: plot };
         const day = cumulativeDay(state === "default" ? today : [], average, now, box);
         const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * width);
         const point = focused === null ? null : (day.points[focused] ?? null);
@@ -59,9 +59,9 @@ export const CumulativeDay = ({
             {state === "loading" ? (
               <rect
                 x={0}
-                y={PLOT / 3}
+                y={plot / 3}
                 width={width}
-                height={(PLOT * 2) / 3}
+                height={(plot * 2) / 3}
                 rx={12}
                 className={LOADING_FILL}
               />
@@ -101,7 +101,7 @@ export const CumulativeDay = ({
                   x1={day.nowX}
                   x2={day.nowX}
                   y1={0}
-                  y2={PLOT}
+                  y2={plot}
                   className="stroke-border"
                   strokeWidth={1}
                 />
@@ -119,7 +119,7 @@ export const CumulativeDay = ({
                       x1={point.x}
                       x2={point.x}
                       y1={0}
-                      y2={PLOT}
+                      y2={plot}
                       className="stroke-current"
                       strokeWidth={1}
                     />
@@ -150,19 +150,19 @@ export const CumulativeDay = ({
                 key={x}
                 x1={x}
                 x2={x}
-                y1={PLOT + 4}
-                y2={PLOT + 8}
+                y1={plot + 4}
+                y2={plot + 8}
                 className="stroke-muted-foreground"
                 strokeDasharray="1 2"
               />
             ))}
-            <text x={0} y={HEIGHT - 2} className={AXIS_TEXT}>
+            <text x={0} y={height - 2} className={AXIS_TEXT}>
               {axis[0]}
             </text>
-            <text x={width / 2} y={HEIGHT - 2} textAnchor="middle" className={AXIS_TEXT}>
+            <text x={width / 2} y={height - 2} textAnchor="middle" className={AXIS_TEXT}>
               {axis[1]}
             </text>
-            <text x={width} y={HEIGHT - 2} textAnchor="end" className={AXIS_TEXT}>
+            <text x={width} y={height - 2} textAnchor="end" className={AXIS_TEXT}>
               {axis[2]}
             </text>
           </g>

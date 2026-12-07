@@ -32,7 +32,9 @@ export const ScoreRing = ({
   parts,
   label,
   defaultFocus,
+  compact = false,
 }: ScoreRingProps) => {
+  const size = compact ? 80 : SIZE;
   const ring = scoreRing(parts, SIZE, STROKE);
   const live = state === "default" && parts.some((p) => p.readout);
   const focus = useChartFocus({
@@ -47,8 +49,8 @@ export const ScoreRing = ({
     <svg
       aria-hidden="true"
       focusable="false"
-      width={SIZE}
-      height={SIZE}
+      width={size}
+      height={size}
       viewBox={`0 0 ${SIZE} ${SIZE}`}
       className="shrink-0"
     >
@@ -88,9 +90,12 @@ export const ScoreRing = ({
     </svg>
   );
   const body = (
-    <div className="flex items-center justify-between gap-4" data-state={state}>
-      <div className="min-w-0 space-y-2">
-        <p className="text-foreground font-sans">{title}</p>
+    <div
+      className={cn("flex items-center justify-between", compact ? "gap-2" : "gap-4")}
+      data-state={state}
+    >
+      <div className={cn("min-w-0", compact ? "space-y-1" : "space-y-2")}>
+        {!compact && <p className="text-foreground font-sans">{title}</p>}
         {state === "default" ? (
           <>
             <p className={cn("text-insight font-sans", categoryTextClass(category))}>

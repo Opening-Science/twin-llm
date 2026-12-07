@@ -110,9 +110,19 @@ export const YOUR_DAY_COPY = {
     },
   },
   viewerRegion: "Anatomy viewer",
-  particlesNote:
-    "Illustrative particles. LDL and CRP show the last lab result, not continuous measurements.",
   chartsTitle: "Biomarker charts",
+  dataSource: {
+    button: (label: string) => `Data source: ${label}`,
+    imported: "Imported",
+    explanation: {
+      measured: "A device reading. In demo data, the reading is simulated.",
+      derived: "Calculated from other readings or inputs.",
+      synthetic: "Generated for the demo, not recorded from a person.",
+      entered: "Entered by a person.",
+      imported:
+        "Imported from a file; the original measurement method is not recorded here.",
+    },
+  },
   picker: {
     group: "Replay date picker",
     dialog: "Choose replay date",
@@ -157,6 +167,7 @@ export const YOUR_DAY_COPY = {
       `No ${label} reading now; the last was at ${at}.`,
     kitNoneYet: (label: string) => `No ${label} reading yet at this time.`,
     kitNone: (label: string) => `No ${label} recorded today.`,
+    notYet: "No reading yet",
     band: "Derived reference band:",
     gaps: (count: number) => `${count} data ${count === 1 ? "gap" : "gaps"}`,
     to: "to",
@@ -294,6 +305,7 @@ export const YOUR_TEN_DAYS_COPY = {
   scoreTitle: "Sleep score",
   score: (score: number, when: string) =>
     `Your sleep score was ${score} ${when}, from duration, bedtime and interruptions.`,
+  scoreSummary: (score: number, when: string) => `Your sleep score was ${score} ${when}.`,
   noScore: (when: string) => `No sleep score ${when}.`,
   nightly: (name: string, value: string, unit: string, when: string) =>
     `${name} was ${value} ${unit} ${when}`,
@@ -307,6 +319,8 @@ export const YOUR_TEN_DAYS_COPY = {
   noHeart: (when: string) => `No heart rate was recorded ${when}.`,
   noHeartYet: "No heart rate recorded yet at this time.",
   noStepsYet: "No steps recorded yet at this time.",
+  waitingForReplay: "No readings yet at this replay time.",
+  replayRange: "Range so far",
   heartRangeSoFar: (low: number, high: number) =>
     `Your heart rate has ranged from ${low} to ${high} beats per minute so far today.`,
   stepsSoFar: (total: string, more: boolean) =>

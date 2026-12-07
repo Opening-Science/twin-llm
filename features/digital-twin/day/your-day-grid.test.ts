@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { fillRows } from "./your-day-grid";
 
 describe("fillRows", () => {
-  test("the default day fills three rows of three: stages and score; the nightly pair, heart rate, steps; both glucose", () => {
+  test("sleep, nightly metrics and heart rate fill the first two rows at three columns", () => {
     expect(fillRows([2, 1, 1, 1, 1, 1, 1], 3)).toEqual([2, 1, 1, 1, 1, 1, 2]);
   });
 

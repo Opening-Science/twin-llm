@@ -683,29 +683,59 @@
   /* Your Day's one grid of kit cards (#984): last night's stages and score
      first, then the picker's cards. Spans come from `your-day-grid.ts`
      (--two, --three), so no row is left with a hole. */
+  .your-day-main {
+    --your-day-chart-gap: 0.5rem;
+    --your-day-chart-height: 16rem;
+  }
+
+  .your-day-fixed-grid {
+    grid-auto-rows: var(--your-day-chart-height);
+    gap: var(--your-day-chart-gap);
+  }
+
   .your-day-grid {
-    @apply grid gap-3 @lg/charts:grid-cols-2 @min-[48rem]/charts:grid-cols-3;
+    @apply grid @lg/charts:grid-cols-2 @min-[42rem]/charts:grid-cols-3;
   }
 
   .your-day-grid > * {
-    @apply @lg/charts:col-span-(--two) @min-[48rem]/charts:col-span-(--three);
+    @apply @lg/charts:col-span-(--two) @min-[42rem]/charts:col-span-(--three);
   }
 
-  .your-day-grid > * > article,
-  .your-day-grid > * > div > article {
-    @apply h-full;
+  .your-day-fixed-grid > * > article {
+    @apply h-full gap-1.5! overflow-y-auto p-3!;
   }
 
-  /* Berk's one view on desktop: the page stays still and only the cards
-     scroll, between the body on the left and the replay bar below.
-     `your-day-fit.ts` sets the row's exact height; this is the first paint. */
+  .your-day-grid > * > article > header {
+    @apply min-h-8 shrink-0;
+  }
+
+  .your-day-grid .text-insight {
+    @apply text-base/5!;
+  }
+
+  :is(.your-day-cards, .your-day-phone-charts) [data-chart-explanation] {
+    @apply sr-only;
+  }
+
+  /* Fit at least two equal rows. The card panel still scrolls for any extra rows;
+     on very short windows the page can scroll rather than crushing the plots. */
   @container replay (min-width: 42rem) {
     .your-day-main {
-      height: max(12rem, calc(100dvh - 33rem));
+      --your-day-chart-space: var(--your-day-measured-space, calc(100dvh - 33rem));
+      --your-day-chart-height: clamp(
+        16rem,
+        calc((var(--your-day-chart-space) - var(--your-day-chart-gap)) / 2),
+        17rem
+      );
+      grid-template-rows: minmax(0, 1fr);
+      height: max(
+        calc(2 * var(--your-day-chart-height) + var(--your-day-chart-gap)),
+        var(--your-day-chart-space)
+      );
     }
 
     .your-day-cards {
-      @apply min-h-0 overflow-y-auto overscroll-contain;
+      @apply min-h-0 overflow-y-auto;
       scrollbar-gutter: stable;
     }
 
