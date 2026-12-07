@@ -83,7 +83,14 @@ const Flight = ({
   globe,
   line,
   onDone,
-}: Readonly<{ globe: Object3D; line: readonly Vector3[]; onDone: () => void }>) => {
+  speed,
+}: Readonly<{
+  globe: Object3D;
+  line: readonly Vector3[];
+  onDone: () => void;
+  /** The story's playback speed: 1.5× flies faster, so the landing is never cut short. */
+  speed: number;
+}>) => {
   const get = useThree((state) => state.get);
   const parts = useRef<Parts | null>(null);
   // Flight time from frame deltas, so a paused frameloop holds it exactly.
@@ -105,7 +112,7 @@ const Flight = ({
   useFrame(({ camera }, delta) => {
     const p = parts.current;
     if (!p) return;
-    seconds.current += Math.min(delta, 0.1);
+    seconds.current += Math.min(delta, 0.1) * speed;
     const { zoom, drawn, rise } = flightPose(seconds.current);
     p.tube.setDrawRange(0, Math.floor(drawn * SEGMENTS) * RADIAL * 6);
 
@@ -149,6 +156,7 @@ export const RecapGlobeScene = ({
   onReady,
   onDone,
   paused = false,
+  speed = 1,
 }: Readonly<{
   src: string;
   onFail: () => void;
@@ -156,6 +164,7 @@ export const RecapGlobeScene = ({
   onDone: () => void;
   /** Stops the frameloop, and with it the flight, while the story is held. */
   paused?: boolean;
+  speed?: number;
 }>) => {
   const globe = useGlb(src, onFail);
   const [line, setLine] = useState<readonly Vector3[] | null>(null);
@@ -196,7 +205,7 @@ export const RecapGlobeScene = ({
       {/* Satin brand objects: plain light, no reflection map to wash them out. */}
       <ambientLight intensity={0.9} />
       <directionalLight position={[3, 2, 4]} intensity={1.6} />
-      <Flight globe={globe} line={line} onDone={onDone} />
+      <Flight globe={globe} line={line} onDone={onDone} speed={speed} />
     </Canvas>
   );
 };

@@ -53,7 +53,9 @@ export const RecapGlobe = ({
   label,
   arrival,
   paused = false,
+  speed = 1,
   onLanded,
+  onStill,
 }: Readonly<{
   live: boolean;
   reduced: boolean;
@@ -63,6 +65,10 @@ export const RecapGlobe = ({
   paused?: boolean;
   /** Told once when the flight lands, so the story moves on after it. */
   onLanded?: () => void;
+  /** Playback speed: the flight runs at the story's pace. */
+  speed?: number;
+  /** Told when only the still can show, so the story does not wait for a flight. */
+  onStill?: () => void;
 }>) => {
   const files = RECAP_GLOBE;
   const scene = useScene();
@@ -76,6 +82,13 @@ export const RecapGlobe = ({
     landed.current?.();
   }, []);
   const running = live && !reduced && !scene.failed;
+  const still = useRef(onStill);
+  useEffect(() => {
+    still.current = onStill;
+  }, [onStill]);
+  useEffect(() => {
+    if (live && !running) still.current?.();
+  }, [live, running]);
   return (
     <>
       <div className="recap-globe-frame" role="img" aria-label={`${label}. ${arrival}`}>
@@ -87,6 +100,7 @@ export const RecapGlobe = ({
             onReady={scene.onReady}
             onDone={onDone}
             paused={paused}
+            speed={speed}
           />
         ) : null}
       </div>

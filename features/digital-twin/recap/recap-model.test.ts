@@ -203,7 +203,7 @@ describe("own baseline only (review, #1022)", () => {
     const heart = recap.cards.find((card) => card.kind === "heart");
     expect(heart?.kind === "heart" && heart.resting.before).toBeNull();
     expect(heart?.kind === "heart" && heart.sentence).toBe(
-      "Your resting heart rate, on average.",
+      "Your average resting heart rate.",
     );
   });
 

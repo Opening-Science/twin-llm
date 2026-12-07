@@ -90,7 +90,7 @@ export const RECAP_COPY = {
       ? `Your resting heart rate was ${Math.abs(resting)} bpm ${resting < 0 ? "lower" : "higher"} than ${against}.`
       : hrv !== null && hrv !== 0 && against
         ? `Your HRV was ${Math.abs(hrv)} ms ${hrv > 0 ? "higher" : "lower"} than ${against}.`
-        : "Your resting heart rate, on average.",
+        : "Your average resting heart rate.",
   restingLabel: "Resting",
   beforeLabel: "Before",
   hrvTrend: "HRV over the period",
@@ -174,6 +174,7 @@ export const RECAP_COPY = {
   shareCard: "Share",
   copyText: "Copy text",
   copied: "Copied",
+  preparing: "Preparing…",
   shareFailed: "Couldn't share. Try Save",
   receiptsLine: "Month by month: sleep and steps.",
   tip: {

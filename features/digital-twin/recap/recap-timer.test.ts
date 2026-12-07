@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { advance, AFTER_FLIGHT_MS, cardLength, isDue, progressOf } from "./recap-timer";
+import {
+  advance,
+  AFTER_FLIGHT_MS,
+  cardLength,
+  flightCardLength,
+  isDue,
+  progressOf,
+} from "./recap-timer";
 
 describe("the card timer", () => {
   test("a pause keeps the time on the card; playing again resumes from it", () => {
@@ -31,5 +38,16 @@ describe("the card timer", () => {
     expect(cardLength(14000, null)).toBe(14000);
     expect(cardLength(14000, 8200)).toBe(8200 + AFTER_FLIGHT_MS);
     expect(cardLength(14000, 13800)).toBe(14000);
+  });
+});
+
+describe("the globe card without its flight (review, #1022)", () => {
+  test("a still-only globe stays as long as a words card, not the 14 s cap", () => {
+    expect(flightCardLength(14000, 6000, null, true)).toBe(6000);
+  });
+
+  test("a flying globe still moves on a breath after landing", () => {
+    expect(flightCardLength(14000, 6000, 7000, false)).toBe(7000 + AFTER_FLIGHT_MS);
+    expect(flightCardLength(14000, 6000, null, false)).toBe(14000);
   });
 });

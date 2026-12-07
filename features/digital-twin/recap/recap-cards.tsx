@@ -47,6 +47,10 @@ type CardProps = Readonly<{
   onJump?: (id: RecapCardKind) => void;
   /** The globe's flight has landed. */
   onFlightDone?: () => void;
+  /** The globe cannot fly here (no GLB, no WebGL): only its still shows. */
+  onGlobeStill?: () => void;
+  /** Playback speed, so the flight keeps pace with the story. */
+  speed?: number;
   /** The story is held (paused, pressed or a sheet open): the flight waits too. */
   holding?: boolean;
   /** The closing card's twin, for the saved PNG. */
@@ -188,6 +192,8 @@ export const RecapCardBody = ({
   onJump,
   onTwinCapture,
   onFlightDone,
+  onGlobeStill,
+  speed = 1,
   holding = false,
 }: CardProps) => {
   switch (card.kind) {
@@ -350,7 +356,9 @@ export const RecapCardBody = ({
               label={COPY.globeObject}
               arrival={card.latest}
               paused={holding}
+              speed={speed}
               onLanded={onFlightDone}
+              onStill={onGlobeStill}
             />
           </Hero>
           <p className="recap-fine">{COPY.trailNote}</p>

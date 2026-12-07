@@ -19,7 +19,13 @@ import {
   RECAP_PERIODS,
   type RecapPeriod,
 } from "./recap-model";
-import { cardAnnouncement, FOCUSABLE, trappedFocus } from "./recap-focus";
+import {
+  cardAnnouncement,
+  FOCUSABLE,
+  takesFocus,
+  trappedFocus,
+  trapScope,
+} from "./recap-focus";
 import { posterFor, shareTextOf } from "./recap-poster";
 import { RecapReceipt } from "./recap-receipt";
 import { type TwinCapture } from "../kiosk/kiosk-twin";
@@ -31,7 +37,14 @@ import {
   shareCardFile,
   shareFileName,
 } from "./recap-save";
-import { advance, type CardClock, cardLength, isDue, progressOf } from "./recap-timer";
+import {
+  advance,
+  type CardClock,
+  cardLength,
+  flightCardLength,
+  isDue,
+  progressOf,
+} from "./recap-timer";
 import {
   CARD_MS,
   type Gesture,
@@ -55,8 +68,10 @@ import {
  * its left, the cards and the open card's receipt on its right.
  */
 
+// A press on these is theirs, not a tap or swipe on the card; the twin's
+// canvas keeps its own drag to turn the body.
 const INTERACTIVE =
-  "a, button, input, select, [role='group'], [role='dialog'], [tabindex]";
+  "a, button, input, select, canvas, [role='group'], [role='dialog'], [tabindex]";
 
 const usePrefersReduced = (): boolean => {
   const [reduced, setReduced] = useState(false);
@@ -111,6 +126,8 @@ export const RecapStory = ({
   const [hidden, setHidden] = useState(false);
   const [saving, setSaving] = useState<Saving>("idle");
   const [landedAt, setLandedAt] = useState<number | null>(null);
+  const [stillOnly, setStillOnly] = useState(false);
+  const onGlobeStill = useCallback(() => setStillOnly(true), []);
   const fill = useRef<HTMLSpanElement>(null);
   const cardElement = useRef<HTMLElement>(null);
   const press = useRef<Press | null>(null);
@@ -118,10 +135,12 @@ export const RecapStory = ({
   const root = useRef<HTMLDivElement>(null);
   const sheetElement = useRef<HTMLElement>(null);
 
-  // Focus goes to the card on open and on every change, never back to the
-  // page; an opening sheet takes it, and a closing one hands it back.
+  // Focus goes to the card on open and when the person moves the story (or
+  // when their focus was already in the card), never on an auto-advance; an
+  // opening sheet takes it, and a closing one hands it back.
+  const moveFocus = useRef(true);
   useEffect(() => {
-    cardElement.current?.focus({ preventScroll: true });
+    if (moveFocus.current) cardElement.current?.focus({ preventScroll: true });
   }, [index]);
   useEffect(() => {
     if (sheet) sheetElement.current?.focus({ preventScroll: true });
@@ -129,8 +148,9 @@ export const RecapStory = ({
   }, [sheet]);
 
   const trap = (event: KeyboardEvent): boolean => {
-    if (event.key !== "Tab" || !root.current) return false;
-    const controls = [...root.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    const scope = trapScope(sheet ? sheetElement.current : null, root.current);
+    if (event.key !== "Tab" || !scope) return false;
+    const controls = [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
       (one) => one.offsetParent !== null,
     );
     const at = controls.indexOf(document.activeElement as HTMLElement);
@@ -158,18 +178,23 @@ export const RecapStory = ({
 
   const close = useCallback(() => router.push(closeHref), [router, closeHref]);
 
-  const show = useCallback((next: number) => {
+  const show = useCallback((next: number, byPerson = true) => {
+    moveFocus.current = takesFocus(
+      byPerson,
+      cardElement.current?.contains(document.activeElement) ?? false,
+    );
     setIndex(next);
     setLandedAt(null);
+    setStillOnly(false);
     setSaving("idle");
     setSheet(null);
     setAnswered(false);
   }, []);
 
   const go = useCallback(
-    (gesture: Gesture) => {
+    (gesture: Gesture, byPerson = true) => {
       if (gesture === "close") return close();
-      show(step(index, count, gesture));
+      show(step(index, count, gesture), byPerson);
     },
     [close, count, index, show],
   );
@@ -192,7 +217,10 @@ export const RecapStory = ({
   const onFlightDone = useCallback(() => setLandedAt(clock.current.elapsed), []);
   useEffect(() => {
     clock.current = advance(clock.current, index, 0, speed, false);
-    const length = cardLength(CARD_MS[card.timing], landedAt);
+    const length =
+      card.timing === "flight"
+        ? flightCardLength(CARD_MS.flight, CARD_MS.text, landedAt, stillOnly)
+        : cardLength(CARD_MS[card.timing], landedAt);
     const bar = fill.current;
     if (bar) bar.style.transform = `scaleX(${progressOf(clock.current, length)})`;
     if (stopped) return;
@@ -208,12 +236,12 @@ export const RecapStory = ({
       );
       before = now;
       if (bar) bar.style.transform = `scaleX(${progressOf(clock.current, length)})`;
-      if (isDue(clock.current, length)) go("next");
+      if (isDue(clock.current, length)) go("next", false);
       else frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [index, stopped, go, card.timing, speed, landedAt]);
+  }, [index, stopped, go, card.timing, speed, landedAt, stillOnly]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -306,8 +334,10 @@ export const RecapStory = ({
   // Safari shares only straight from the tap, so the picture is made when
   // the settings sheet opens and the tap shares it at once.
   const shareReady = useRef<File | null>(null);
+  const [preparing, setPreparing] = useState(false);
   useEffect(() => {
     shareReady.current = null;
+    setPreparing(sheet === "settings");
     const element = cardElement.current;
     if (sheet !== "settings" || !element) return;
     let cancelled = false;
@@ -317,7 +347,9 @@ export const RecapStory = ({
         ? posterFile(element, poster, fileName, twinCapture.current?.() ?? null)
         : shareCardFile(element, text, fileName)
     ).then((file) => {
-      if (!cancelled) shareReady.current = file;
+      if (cancelled) return;
+      shareReady.current = file;
+      setPreparing(false);
     });
     return () => {
       cancelled = true;
@@ -378,8 +410,6 @@ export const RecapStory = ({
           className="recap-card"
           data-accent={card.accent}
           data-reduced={reduced || undefined}
-          aria-roledescription="card"
-          aria-label={`${card.title}, ${index + 1} of ${count}`}
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerCancel}
@@ -445,6 +475,8 @@ export const RecapStory = ({
               onReceipt={card.receipt ? () => setSheet("receipt") : undefined}
               onTwinCapture={onTwinCapture}
               onFlightDone={onFlightDone}
+              onGlobeStill={onGlobeStill}
+              speed={speed}
               holding={holding}
               onJump={(id) => {
                 const target = recap.cards.findIndex((one) => one.id === id);
@@ -525,12 +557,20 @@ export const RecapStory = ({
                 )}
                 <div className="recap-settings-row">
                   <span>{COPY.shareNote}</span>
-                  <button type="button" className="recap-toggle" onClick={share}>
-                    {saving === "copied"
-                      ? COPY.copied
-                      : saving === "failed"
-                        ? COPY.shareFailed
-                        : COPY.shareCard}
+                  <button
+                    type="button"
+                    className="recap-toggle"
+                    onClick={share}
+                    disabled={preparing}
+                    aria-busy={preparing || undefined}
+                  >
+                    {preparing
+                      ? COPY.preparing
+                      : saving === "copied"
+                        ? COPY.copied
+                        : saving === "failed"
+                          ? COPY.shareFailed
+                          : COPY.shareCard}
                   </button>
                 </div>
               </div>

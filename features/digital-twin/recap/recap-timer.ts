@@ -26,6 +26,18 @@ export const advance = (
 export const cardLength = (length: number, landedAt: number | null): number =>
   landedAt === null ? length : Math.min(length, landedAt + AFTER_FLIGHT_MS);
 
+/**
+ * The globe card's length: a breath after the flight lands, its cap only as
+ * a cap; when the globe cannot fly (no GLB on this machine, WebGL failed),
+ * just a words card's length, so the still never stalls the story.
+ */
+export const flightCardLength = (
+  cap: number,
+  wordsLength: number,
+  landedAt: number | null,
+  stillOnly: boolean,
+): number => (stillOnly ? wordsLength : cardLength(cap, landedAt));
+
 export const progressOf = (clock: CardClock, length: number): number =>
   length <= 0 ? 1 : Math.min(1, clock.elapsed / length);
 

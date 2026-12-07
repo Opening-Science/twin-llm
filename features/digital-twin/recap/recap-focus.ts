@@ -23,3 +23,15 @@ export const FOCUSABLE =
 /** "{title}, n of m": what the live region says when the card changes. */
 export const cardAnnouncement = (title: string, index: number, count: number): string =>
   `${title}, ${index + 1} of ${count}`;
+
+/**
+ * Whether a new card takes keyboard focus: only when the person moved the
+ * story themselves, or their focus was already in the card. A card that
+ * moves on by itself never pulls focus from where the person left it.
+ */
+export const takesFocus = (byPerson: boolean, focusWasInCard: boolean): boolean =>
+  byPerson || focusWasInCard;
+
+/** Where Tab is kept: inside an open sheet, else inside the whole story. */
+export const trapScope = <T>(sheet: T | null, story: T | null): T | null =>
+  sheet ?? story;
