@@ -226,3 +226,119 @@ export const saveShareCard = async (
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   return true;
 };
+
+/** The closing card's saved poster (#1018): calm, centred, on brand. */
+export type Poster = Readonly<{
+  kicker: string;
+  title: string;
+  stats: readonly Readonly<{ label: string; value: string; color: string }>[];
+}>;
+
+/** Where the poster's twin stands: about half the height, centred. */
+export const POSTER_TWIN = { top: 420, bottom: 1380 } as const;
+
+export const drawPoster = (
+  canvas: HTMLCanvasElement,
+  poster: Poster,
+  paint: Paint & Readonly<{ ground: string }>,
+  twin: (CanvasImageSource & Readonly<{ width: number; height: number }>) | null,
+) => {
+  const { width, height } = SHARE_SIZE;
+  const context = canvas.getContext("2d");
+  if (!context) return false;
+  context.fillStyle = paint.stage;
+  context.fillRect(0, 0, width, height);
+  context.textBaseline = "alphabetic";
+
+  const margin = 96;
+  context.fillStyle = paint.soft;
+  context.beginPath();
+  context.arc(margin + 12, 150, 12, 0, Math.PI * 2);
+  context.fill();
+  context.font = `400 36px ${paint.mono}`;
+  context.fillText(poster.kicker.toUpperCase(), margin + 40, 163);
+
+  context.fillStyle = paint.ink;
+  context.textAlign = "center";
+  context.font = `700 104px ${paint.font}`;
+  context.fillText(poster.title, width / 2, 320);
+
+  if (twin) {
+    const room = POSTER_TWIN.bottom - POSTER_TWIN.top;
+    const scale = Math.min(room / twin.height, (width * 0.7) / twin.width);
+    const w = twin.width * scale;
+    const h = twin.height * scale;
+    context.drawImage(twin, (width - w) / 2, POSTER_TWIN.top + (room - h) / 2, w, h);
+  }
+
+  const gap = 24;
+  const tiles = poster.stats.slice(0, 3);
+  const tileWidth =
+    (width - margin * 2 - gap * (tiles.length - 1)) / Math.max(1, tiles.length);
+  tiles.forEach((stat, i) => {
+    const x = margin + i * (tileWidth + gap);
+    const y = 1460;
+    context.fillStyle = paint.ground;
+    context.beginPath();
+    context.roundRect(x, y, tileWidth, 210, 28);
+    context.fill();
+    context.textAlign = "left";
+    context.fillStyle = paint.soft;
+    context.font = `400 30px ${paint.mono}`;
+    context.fillText(stat.label, x + 28, y + 62);
+    context.fillStyle = stat.color;
+    context.font = `700 68px ${paint.mono}`;
+    context.fillText(stat.value, x + 28, y + 160);
+  });
+
+  context.textAlign = "center";
+  context.fillStyle = paint.soft;
+  context.font = `400 32px ${paint.mono}`;
+  context.fillText(RECAP_COPY.shareFooter, width / 2, 1820);
+  return true;
+};
+
+const posterPng = async (
+  element: HTMLElement,
+  poster: Poster,
+  twinUrl: string | null,
+): Promise<Blob | null> => {
+  const canvas = Object.assign(document.createElement("canvas"), SHARE_SIZE);
+  const image = await imageOf(twinUrl);
+  const twin = image ? trimmed(image) : null;
+  const ground =
+    getComputedStyle(element).getPropertyValue("--background").trim() || "#1d1d1d";
+  if (!drawPoster(canvas, poster, { ...paintOf(element), ground }, twin)) return null;
+  return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+};
+
+const download = (blob: Blob, fileName: string) => {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+export const savePoster = async (
+  element: HTMLElement,
+  poster: Poster,
+  fileName: string,
+  twinUrl: string | null,
+): Promise<boolean> => {
+  const blob = await posterPng(element, poster, twinUrl);
+  if (!blob) return false;
+  download(blob, fileName);
+  return true;
+};
+
+export const posterFile = async (
+  element: HTMLElement,
+  poster: Poster,
+  fileName: string,
+  twinUrl: string | null,
+): Promise<File | null> => {
+  const blob = await posterPng(element, poster, twinUrl);
+  return blob ? new File([blob], fileName, { type: "image/png" }) : null;
+};

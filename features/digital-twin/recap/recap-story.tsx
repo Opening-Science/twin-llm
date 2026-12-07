@@ -15,13 +15,21 @@ import { RecapCardBody } from "./recap-cards";
 import { RECAP_COPY as COPY } from "./recap-copy";
 import {
   type Recap,
+  type RecapAccent,
   RECAP_PERIODS,
   type RecapPeriod,
   type ShareText,
 } from "./recap-model";
 import { RecapReceipt } from "./recap-receipt";
-import { type TwinCapture } from "../day/your-day-viewer";
-import { saveShareCard, shareCardFile, shareFileName } from "./recap-save";
+import { type TwinCapture } from "../kiosk/kiosk-twin";
+import {
+  type Poster,
+  posterFile,
+  savePoster,
+  saveShareCard,
+  shareCardFile,
+  shareFileName,
+} from "./recap-save";
 import {
   CARD_MS,
   type Gesture,
@@ -59,6 +67,15 @@ const usePrefersReduced = (): boolean => {
     return () => query.removeEventListener("change", onChange);
   }, []);
   return reduced;
+};
+
+/** The kit's colour token for each accent, read live for the saved poster. */
+const ACCENT_TOKEN: Readonly<Record<RecapAccent, string>> = {
+  sleep: "--chart-4",
+  heart: "--chart-3",
+  activity: "--chart-2",
+  vitals: "--chart-1",
+  none: "--foreground",
 };
 
 type Press = { x: number; y: number; timer: number; held: boolean };
@@ -222,19 +239,42 @@ export const RecapStory = ({
   const text = shareText(card.share, hidden);
   const fileName = shareFileName(card.title, recap.period);
 
+  // The closing card saves as a poster: its persona, your twin from the front, three numbers.
+  const posterOf = (element: HTMLElement): Poster | null => {
+    if (card.kind !== "share") return null;
+    const style = getComputedStyle(element);
+    const colour = (accent: RecapAccent) =>
+      style.getPropertyValue(ACCENT_TOKEN[accent]).trim() || style.color;
+    return {
+      kicker: card.share.kicker,
+      title: card.persona ?? card.share.big,
+      stats: card.stats.map((stat) => ({
+        label: stat.label,
+        value: hidden ? maskNumbers(stat.value) : stat.value,
+        color: colour(stat.accent),
+      })),
+    };
+  };
+
   const save = async () => {
-    if (!cardElement.current) return;
+    const element = cardElement.current;
+    if (!element) return;
     setSaving("busy");
-    const twin = card.kind === "share" ? (twinCapture.current?.() ?? null) : null;
-    const ok = await saveShareCard(cardElement.current, text, fileName, twin);
+    const poster = posterOf(element);
+    const ok = poster
+      ? await savePoster(element, poster, fileName, twinCapture.current?.() ?? null)
+      : await saveShareCard(element, text, fileName);
     setSaving(ok ? "done" : "idle");
   };
 
   // The phone's own share sheet with the picture; else the words, copied.
   const share = async () => {
-    if (!cardElement.current) return;
-    const twin = card.kind === "share" ? (twinCapture.current?.() ?? null) : null;
-    const file = await shareCardFile(cardElement.current, text, fileName, twin);
+    const element = cardElement.current;
+    if (!element) return;
+    const poster = posterOf(element);
+    const file = poster
+      ? await posterFile(element, poster, fileName, twinCapture.current?.() ?? null)
+      : await shareCardFile(element, text, fileName);
     const words = [text.kicker, text.big, text.line, COPY.shareFooter].join("\n");
     try {
       if (file && navigator.canShare?.({ files: [file] })) {

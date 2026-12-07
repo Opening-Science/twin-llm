@@ -1,8 +1,8 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ACESFilmicToneMapping, type Group, PerspectiveCamera } from "three";
+import { ACESFilmicToneMapping, type Group, PerspectiveCamera, Vector3 } from "three";
 import { type OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 import {
@@ -30,6 +30,58 @@ const noop = () => undefined;
 
 export type KioskSex = "male" | "female";
 
+/** Draws one front-facing frame and returns it as a PNG data URL, or null. */
+export type TwinCapture = () => string | null;
+
+/**
+ * Opt-in (Twin Recap's saved card, #1018): hands over a capture that turns
+ * the camera back to the angle the body first faced (its front), keeping
+ * height and distance, renders, reads and turns back. Rendering and reading
+ * in the same task needs no preserveDrawingBuffer.
+ */
+const CaptureHook = ({
+  onCapture,
+  getControls,
+}: Readonly<{
+  onCapture: (capture: TwinCapture | null) => void;
+  getControls: () => OrbitControls | null;
+}>) => {
+  const getState = useThree((state) => state.get);
+  // The angle the body first faces, in the orbit's own frame: the front.
+  const front = useRef<number | null>(null);
+  useFrame(() => {
+    const controls = getControls();
+    if (front.current === null && controls) front.current = controls.getAzimuthalAngle();
+  });
+  useEffect(() => {
+    onCapture(() => {
+      const { gl, scene, camera } = getState();
+      const controls = getControls();
+      const turn =
+        controls && front.current !== null
+          ? front.current - controls.getAzimuthalAngle()
+          : 0;
+      const target = controls?.target ?? new Vector3();
+      const was = camera.position.clone();
+      const offset = was.clone().sub(target).applyAxisAngle(camera.up, turn);
+      camera.position.copy(target).add(offset);
+      camera.lookAt(target);
+      gl.render(scene, camera);
+      let url: string | null = null;
+      try {
+        url = gl.domElement.toDataURL("image/png");
+      } catch {
+        url = null;
+      }
+      camera.position.copy(was);
+      camera.lookAt(target);
+      return url;
+    });
+    return () => onCapture(null);
+  }, [getControls, getState, onCapture]);
+  return null;
+};
+
 type TwinState = "loading" | "ready" | "failed";
 
 /**
@@ -49,7 +101,13 @@ type TwinState = "loading" | "ready" | "failed";
 export const KioskTwin = ({
   sex = "male",
   focus = null,
-}: Readonly<{ sex?: KioskSex; focus?: BeatFocus | null }>) => {
+  onCapture,
+}: Readonly<{
+  sex?: KioskSex;
+  focus?: BeatFocus | null;
+  /** Opt-in, off by default; the kiosk never passes it. */
+  onCapture?: (capture: TwinCapture | null) => void;
+}>) => {
   // A narrower lens than the twin page's, so the fitted body fills the stage's height.
   const camera = useMemo(() => new PerspectiveCamera(35, 9 / 16, 0.01, 40), []);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -108,6 +166,9 @@ export const KioskTwin = ({
       >
         {/* A lost context (a driver reset on a screen that runs all day) remounts the view. */}
         <ContextLossWatcher onLost={onLost} onFresh={noop} />
+        {onCapture ? (
+          <CaptureHook onCapture={onCapture} getControls={getControls} />
+        ) : null}
         <ScanEnvironment intensity={INLINE_LIGHT.environment} />
         <hemisphereLight
           position={[0, 0, 1]}

@@ -22,7 +22,7 @@ import {
 } from "./recap-model";
 import { RecapGlobe } from "./recap-objects";
 import { RecapTwin } from "./recap-twin";
-import { type TwinCapture } from "../day/your-day-viewer";
+import { type TwinCapture } from "../kiosk/kiosk-twin";
 
 /**
  * What each Twin Recap card shows (#1018): a kicker, one bold message, and
@@ -194,7 +194,7 @@ export const RecapCardBody = ({
             <span className="recap-title-period">{COPY.periodWord[period]}</span>
           </h2>
           <Hero>
-            <RecapTwin live={live} reduced={reduced} turn />
+            <RecapTwin live={live} reduced={reduced} view="body" />
             <p className="recap-line">{COPY.introLine(COPY.periodWord[period])}</p>
           </Hero>
           <nav aria-label={COPY.periodsLabel} className="recap-chips">
@@ -465,7 +465,12 @@ export const RecapCardBody = ({
         <>
           <Kicker>{card.share.kicker}</Kicker>
           <Hero>
-            <RecapTwin live={live} reduced={reduced} turn onCapture={onTwinCapture} />
+            <RecapTwin
+              live={live}
+              reduced={reduced}
+              view="body"
+              onCapture={onTwinCapture}
+            />
             <p className="recap-line">{COPY.closing}</p>
             {card.persona ? <p className="recap-giant-rest">{card.persona}</p> : null}
             <dl className="recap-stats">
