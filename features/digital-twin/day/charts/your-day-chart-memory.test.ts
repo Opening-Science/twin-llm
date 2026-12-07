@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
   CHART_MEMORY_PREFIX,
   chartMemoryKey,
+  createChartMemory,
   parseSavedCharts,
   readSavedCharts,
   saveCharts,
@@ -109,5 +110,87 @@ describe("Your Day chart memory", () => {
     expect(saveCharts(throwing, "k", ["steps"])).toBe(false);
     expect(readSavedCharts(null, "k", KNOWN)).toBeNull();
     expect(saveCharts(null, "k", ["steps"])).toBe(false);
+  });
+});
+
+describe("Your Day's chart memory for one subject", () => {
+  /** A digest the test releases by hand, so the key arrives when we say. */
+  const heldDigest = () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const digest = async (data: Uint8Array<ArrayBuffer>) => {
+      await gate;
+      return data.slice().buffer;
+    };
+    return { digest, release };
+  };
+  const instantDigest = async (data: Uint8Array<ArrayBuffer>) => data.slice().buffer;
+  const keyFor = async (subject: string) =>
+    (await chartMemoryKey(subject, instantDigest))!;
+  const memoryFor = (
+    storage: ChartStorage,
+    restored: YourDayChartId[][],
+    digest: (data: Uint8Array<ArrayBuffer>) => Promise<ArrayBuffer> = instantDigest,
+  ) =>
+    createChartMemory({
+      subjectRef: "synthetic-a",
+      known: KNOWN,
+      storage: () => storage,
+      onRestore: (ids) => restored.push(ids),
+      digest,
+    });
+
+  test("restores the saved choice once the key arrives", async () => {
+    const storage = memoryStorage();
+    saveCharts(storage, await keyFor("synthetic-a"), ["sleep", "steps"]);
+    const restored: YourDayChartId[][] = [];
+    await memoryFor(storage, restored).ready;
+    expect(restored).toEqual([["sleep", "steps"]]);
+  });
+
+  test("Apply and Remove save the new set", async () => {
+    const storage = memoryStorage();
+    const memory = memoryFor(storage, []);
+    await memory.ready;
+    const key = await keyFor("synthetic-a");
+    memory.choose(["heart_rate", "steps", "sleep"]); // Apply
+    expect(readSavedCharts(storage, key, KNOWN)).toEqual([
+      "heart_rate",
+      "steps",
+      "sleep",
+    ]);
+    memory.choose(["heart_rate", "sleep"]); // Remove steps
+    expect(readSavedCharts(storage, key, KNOWN)).toEqual(["heart_rate", "sleep"]);
+  });
+
+  test("a pick made before the key arrives wins and is saved, not loaded over", async () => {
+    const storage = memoryStorage();
+    const key = await keyFor("synthetic-a");
+    saveCharts(storage, key, ["sleep"]);
+    const { digest, release } = heldDigest();
+    const restored: YourDayChartId[][] = [];
+    const memory = memoryFor(storage, restored, digest);
+    memory.choose(["glucose", "steps"]);
+    release();
+    await memory.ready;
+    expect(restored).toEqual([]);
+    expect(readSavedCharts(storage, key, KNOWN)).toEqual(["glucose", "steps"]);
+  });
+
+  test("after the page moves on, nothing restores or saves", async () => {
+    const storage = memoryStorage();
+    const key = await keyFor("synthetic-a");
+    saveCharts(storage, key, ["sleep"]);
+    const { digest, release } = heldDigest();
+    const restored: YourDayChartId[][] = [];
+    const memory = memoryFor(storage, restored, digest);
+    memory.dispose();
+    memory.choose(["steps"]);
+    release();
+    await memory.ready;
+    expect(restored).toEqual([]);
+    expect(readSavedCharts(storage, key, KNOWN)).toEqual(["sleep"]);
   });
 });

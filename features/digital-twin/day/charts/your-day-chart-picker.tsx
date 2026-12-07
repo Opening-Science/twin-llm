@@ -207,11 +207,11 @@ export function YourDayChartPicker({
             <ul
               ref={grid}
               className={cn(
-                // On a phone a card hugs its words, so more fit; wider, the rows match.
-                "grid gap-2 [--picker-card-height:9rem] sm:auto-rows-(--picker-card-height) sm:grid-cols-2 sm:gap-3 md:grid-cols-3",
+                // On a phone a card is three short lines, so four or five show.
+                "grid auto-rows-(--picker-card-height) gap-2 [--picker-card-height:4.75rem] sm:grid-cols-2 sm:gap-3 sm:[--picker-card-height:9rem] md:grid-cols-3",
                 // Reserve the same rows on a partial last page so the controls stay put.
                 pageCount > 1 &&
-                  "sm:grid-rows-[repeat(5,var(--picker-card-height))] md:grid-rows-[repeat(3,var(--picker-card-height))]",
+                  "grid-rows-[repeat(9,var(--picker-card-height))] sm:grid-rows-[repeat(5,var(--picker-card-height))] md:grid-rows-[repeat(3,var(--picker-card-height))]",
               )}
             >
               {entries.map((entry) => (

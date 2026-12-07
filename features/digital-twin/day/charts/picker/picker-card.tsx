@@ -32,21 +32,23 @@ export function PickerCard({
   const detailsId = `${dialogId}-${id}-details`;
   const details = (
     <span className="max-h-full min-w-0 overflow-hidden wrap-break-word">
-      <span id={nameId} className="line-clamp-2 text-sm font-semibold">
+      <span id={nameId} className="line-clamp-1 text-sm font-semibold sm:line-clamp-2">
         {label}
       </span>
       <span id={detailsId} className="mt-0.5 block text-xs sm:mt-1">
-        {/* On a phone unit and provider share a line, so more cards fit. */}
-        {unit && (
-          <span className="text-muted-foreground sm:block">
-            {COPY.unit} {unit}
-            <span aria-hidden="true" className="sm:hidden">
-              {" · "}
+        {/* On a phone each part is one line, so every card has the same height. */}
+        <span className="text-muted-foreground line-clamp-1 sm:line-clamp-none">
+          {unit && (
+            <span className="sm:block">
+              {COPY.unit} {unit}
+              <span aria-hidden="true" className="sm:hidden">
+                {" · "}
+              </span>
             </span>
+          )}
+          <span className="sm:block">
+            {COPY.provider} {provider}
           </span>
-        )}
-        <span className="text-muted-foreground sm:block">
-          {COPY.provider} {provider}
         </span>
         <span className="mt-0.5 line-clamp-1 leading-snug sm:mt-1 sm:line-clamp-2">
           {description}

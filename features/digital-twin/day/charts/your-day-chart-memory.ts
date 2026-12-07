@@ -14,14 +14,14 @@ import { MAX_YOUR_DAY_CHARTS, type YourDayChartId } from "./your-day-charts";
 export const CHART_MEMORY_PREFIX = YOUR_DAY_CHARTS_PREFIX;
 
 export type ChartStorage = Pick<Storage, "getItem" | "setItem">;
-type Digest = (data: Uint8Array<ArrayBuffer>) => Promise<ArrayBuffer>;
+export type ChartDigest = (data: Uint8Array<ArrayBuffer>) => Promise<ArrayBuffer>;
 
-const sha256: Digest = (data) => crypto.subtle.digest("SHA-256", data);
+const sha256: ChartDigest = (data) => crypto.subtle.digest("SHA-256", data);
 
 /** The storage key for a subject, or `null` when it cannot be hashed here. */
 export const chartMemoryKey = async (
   subjectRef: string,
-  digest: Digest = sha256,
+  digest: ChartDigest = sha256,
 ): Promise<string | null> => {
   try {
     const hash = await digest(new TextEncoder().encode(subjectRef));
@@ -97,4 +97,58 @@ export const browserChartStorage = (): ChartStorage | null => {
   } catch {
     return null;
   }
+};
+
+export type ChartMemory = Readonly<{
+  /** Apply or Remove: save now, or as soon as the key is known. */
+  choose: (ids: readonly YourDayChartId[]) => void;
+  /** Settles once the key is known and any restore or pending save is done. */
+  ready: Promise<void>;
+  /** The page moved on: nothing restores or saves after this. */
+  dispose: () => void;
+}>;
+
+/**
+ * Your Day's memory for one subject. The key is a hash, so it arrives a
+ * moment after the page does; a choice made before it arrives wins over the
+ * stored one and is saved when the key comes, never loaded over.
+ */
+export const createChartMemory = ({
+  subjectRef,
+  known,
+  storage,
+  onRestore,
+  digest,
+}: Readonly<{
+  subjectRef: string;
+  known: ReadonlySet<YourDayChartId>;
+  storage: () => ChartStorage | null;
+  onRestore: (ids: YourDayChartId[]) => void;
+  digest?: ChartDigest;
+}>): ChartMemory => {
+  let key: string | null = null;
+  let pending: readonly YourDayChartId[] | null = null;
+  let disposed = false;
+  const ready = chartMemoryKey(subjectRef, digest).then((found) => {
+    if (disposed || found === null) return;
+    key = found;
+    if (pending) {
+      saveCharts(storage(), key, pending);
+      pending = null;
+      return;
+    }
+    const saved = readSavedCharts(storage(), key, known);
+    if (saved) onRestore(saved);
+  });
+  return {
+    choose: (ids) => {
+      if (disposed) return;
+      if (key) saveCharts(storage(), key, ids);
+      else pending = ids;
+    },
+    ready,
+    dispose: () => {
+      disposed = true;
+    },
+  };
 };

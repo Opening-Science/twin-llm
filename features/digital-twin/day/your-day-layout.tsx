@@ -21,9 +21,10 @@ import { YourDayChart } from "./charts/your-day-chart";
 import { YourDayChartPicker } from "./charts/your-day-chart-picker";
 import {
   browserChartStorage,
-  chartMemoryKey,
-  readSavedCharts,
-  saveCharts,
+  createChartMemory,
+  type ChartDigest,
+  type ChartMemory,
+  type ChartStorage,
 } from "./charts/your-day-chart-memory";
 import {
   dayPointCount,
@@ -104,6 +105,8 @@ export function YourDayLayout({
   initialChartIds,
   personal = false,
   kit,
+  chartStorage = browserChartStorage,
+  chartDigest,
 }: Readonly<{
   children?: ReactNode;
   initialDate: string;
@@ -113,6 +116,10 @@ export function YourDayLayout({
   personal?: boolean;
   /** The demo's kit-card numbers by day (#984); a personal day has none yet. */
   kit?: Readonly<Record<string, YourDayKit>>;
+  /** Where the chart choice is kept; tests pass a fake (#1019). */
+  chartStorage?: () => ChartStorage | null;
+  /** How the subject ref is hashed for its key; Web Crypto unless a test stubs it. */
+  chartDigest?: ChartDigest;
 }>) {
   const [date, setDate] = useState(initialDate);
   const [cameraRequest, setCameraRequest] = useState<YourDayCameraRequest>();
@@ -133,29 +140,31 @@ export function YourDayLayout({
       .slice(0, MAX_YOUR_DAY_CHARTS),
   );
   // The person's own choice, per subject, once the page is in the browser (#1019).
-  // The key is a hash of the subject ref, so it is found once in the browser.
-  const memoryKey = useRef<string | null>(null);
+  // The key is a hash of the subject ref, so it is found once in the browser;
+  // a pick made before then is kept and saved, not loaded over.
+  const memory = useRef<ChartMemory | null>(null);
   const subjectRef = demoIdentity.subject_ref;
   const knownIds = useMemo(
     () => new Set(catalog.charts.map((chart) => chart.id)),
     [catalog],
   );
   useEffect(() => {
-    let current = true;
-    memoryKey.current = null;
-    void chartMemoryKey(subjectRef).then((key) => {
-      if (!current || key === null) return;
-      memoryKey.current = key;
-      const saved = readSavedCharts(browserChartStorage(), key, knownIds);
-      if (saved) setChartIds(saved);
+    const current = createChartMemory({
+      subjectRef,
+      known: knownIds,
+      storage: chartStorage,
+      onRestore: setChartIds,
+      digest: chartDigest,
     });
+    memory.current = current;
     return () => {
-      current = false;
+      current.dispose();
+      if (memory.current === current) memory.current = null;
     };
-  }, [subjectRef, knownIds]);
+  }, [subjectRef, knownIds, chartStorage, chartDigest]);
   const chooseCharts = (ids: readonly YourDayChartId[]) => {
     setChartIds(ids);
-    if (memoryKey.current) saveCharts(browserChartStorage(), memoryKey.current, ids);
+    memory.current?.choose(ids);
   };
   const today = kit?.[date];
   const picker = (
