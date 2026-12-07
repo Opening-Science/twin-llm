@@ -724,7 +724,7 @@
 
   .recap-card {
     container: recap / size;
-    @apply bg-card text-foreground lg:border-border relative flex h-full w-full touch-pan-x flex-col overflow-hidden select-none lg:rounded-[1.75rem] lg:border;
+    @apply bg-card text-foreground lg:border-border relative flex h-full w-full touch-none flex-col overflow-hidden select-none lg:rounded-[1.75rem] lg:border;
   }
 
   .recap-top {
@@ -988,7 +988,7 @@
   }
 
   .recap-receipts {
-    @apply flex min-h-0 flex-col gap-3 overflow-y-auto;
+    @apply flex min-h-0 touch-pan-y flex-col gap-3 overflow-y-auto;
   }
 
   /* The closing card: your twin and the three numbers that matter. */
@@ -1015,11 +1015,13 @@
   /* A card's receipt: a sheet over the card on a phone, a panel on the
      right on a wide screen. A gap reads "No data" in its own quiet style. */
   .recap-sheet {
-    @apply bg-popover text-foreground border-border absolute inset-x-0 bottom-0 z-30 max-h-[78%] overflow-y-auto rounded-t-3xl border-t px-5 pt-5 pb-24 lg:hidden;
+    @apply bg-popover text-foreground border-border absolute inset-x-0 bottom-0 z-30 max-h-[78%] touch-pan-y overflow-y-auto rounded-t-3xl border-t px-5 pt-5 pb-24;
   }
 
-  .recap-sheet[data-kind="settings"] {
-    @apply lg:block lg:pb-24;
+  /* On a wide screen the receipt is always open in the right rail, so only
+     its sheet hides there; the settings sheet shows at every width. */
+  .recap-sheet[data-kind="receipt"] {
+    @apply lg:hidden;
   }
 
   .recap-sheet-close {

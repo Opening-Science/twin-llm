@@ -174,6 +174,7 @@ export const RECAP_COPY = {
   shareCard: "Share",
   copyText: "Copy text",
   copied: "Copied",
+  shareFailed: "Couldn't share. Try Save",
   receiptsLine: "Month by month: sleep and steps.",
   tip: {
     earlier: "Try lights out 20 minutes earlier on three nights this week.",

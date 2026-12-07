@@ -18,8 +18,8 @@ import {
   type RecapAccent,
   RECAP_PERIODS,
   type RecapPeriod,
-  type ShareText,
 } from "./recap-model";
+import { posterFor, shareTextOf } from "./recap-poster";
 import { RecapReceipt } from "./recap-receipt";
 import { type TwinCapture } from "../kiosk/kiosk-twin";
 import {
@@ -37,7 +37,6 @@ import {
   gestureOf,
   HOLD_MS,
   keyGesture,
-  maskNumbers,
   nextSpeed,
   type Speed,
   step,
@@ -80,12 +79,7 @@ const ACCENT_TOKEN: Readonly<Record<RecapAccent, string>> = {
 };
 
 type Press = { x: number; y: number; timer: number; held: boolean };
-type Saving = "idle" | "busy" | "done" | "copied";
-
-const shareText = (text: ShareText, hidden: boolean): ShareText =>
-  hidden
-    ? { kicker: text.kicker, big: maskNumbers(text.big), line: maskNumbers(text.line) }
-    : text;
+type Saving = "idle" | "busy" | "done" | "copied" | "failed";
 
 export const RecapStory = ({
   recap,
@@ -223,6 +217,8 @@ export const RecapStory = ({
       setHeld(true);
     }, HOLD_MS);
     press.current = { x: event.clientX, y: event.clientY, timer, held: false };
+    // Keep the press on the card even when the finger slides off it mid-swipe.
+    event.currentTarget.setPointerCapture?.(event.pointerId);
   };
 
   const onPointerUp = (event: ReactPointerEvent<HTMLElement>) => {
@@ -249,24 +245,18 @@ export const RecapStory = ({
     setHeld(false);
   };
 
-  const text = shareText(card.share, hidden);
+  const text = shareTextOf(card.share, hidden);
   const fileName = shareFileName(card.title, recap.period);
 
   // The closing card saves as a poster: its persona, your twin from the front, three numbers.
   const posterOf = (element: HTMLElement): Poster | null => {
-    if (card.kind !== "share") return null;
     const style = getComputedStyle(element);
-    const colour = (accent: RecapAccent) =>
-      style.getPropertyValue(ACCENT_TOKEN[accent]).trim() || style.color;
-    return {
-      kicker: card.share.kicker,
-      title: card.persona ?? card.share.big,
-      stats: card.stats.map((stat) => ({
-        label: stat.label,
-        value: hidden ? maskNumbers(stat.value) : stat.value,
-        color: colour(stat.accent),
-      })),
-    };
+    return posterFor(
+      card,
+      hidden,
+      (accent: RecapAccent) =>
+        style.getPropertyValue(ACCENT_TOKEN[accent]).trim() || style.color,
+    );
   };
 
   const save = async () => {
@@ -281,24 +271,42 @@ export const RecapStory = ({
   };
 
   // The phone's own share sheet with the picture; else the words, copied.
-  const share = async () => {
+  // Safari shares only straight from the tap, so the picture is made when
+  // the settings sheet opens and the tap shares it at once.
+  const shareReady = useRef<File | null>(null);
+  useEffect(() => {
+    shareReady.current = null;
     const element = cardElement.current;
-    if (!element) return;
+    if (sheet !== "settings" || !element) return;
+    let cancelled = false;
     const poster = posterOf(element);
-    const file = poster
-      ? await posterFile(element, poster, fileName, twinCapture.current?.() ?? null)
-      : await shareCardFile(element, text, fileName);
+    void (
+      poster
+        ? posterFile(element, poster, fileName, twinCapture.current?.() ?? null)
+        : shareCardFile(element, text, fileName)
+    ).then((file) => {
+      if (!cancelled) shareReady.current = file;
+    });
+    return () => {
+      cancelled = true;
+    };
+    // The picture follows the open card and the hide-numbers choice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheet, index, hidden]);
+
+  const share = () => {
+    const file = shareReady.current;
     const words = [text.kicker, text.big, text.line, COPY.shareFooter].join("\n");
-    try {
-      if (file && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: COPY.title });
-        return;
-      }
-      await navigator.clipboard.writeText(words);
-      setSaving("copied");
-    } catch {
-      // The person closed the share sheet, or the clipboard was refused: nothing to undo.
+    const failed = () => setSaving("failed");
+    if (file && navigator.canShare?.({ files: [file] })) {
+      navigator.share({ files: [file], title: COPY.title }).catch((error: unknown) => {
+        // Closing the share sheet is a choice, not a failure.
+        if (!(error instanceof DOMException && error.name === "AbortError")) failed();
+      });
+      return;
     }
+    if (!navigator.clipboard) return failed();
+    navigator.clipboard.writeText(words).then(() => setSaving("copied"), failed);
   };
 
   return (
@@ -477,7 +485,11 @@ export const RecapStory = ({
                 <div className="recap-settings-row">
                   <span>{COPY.shareNote}</span>
                   <button type="button" className="recap-toggle" onClick={share}>
-                    {saving === "copied" ? COPY.copied : COPY.shareCard}
+                    {saving === "copied"
+                      ? COPY.copied
+                      : saving === "failed"
+                        ? COPY.shareFailed
+                        : COPY.shareCard}
                   </button>
                 </div>
               </div>
