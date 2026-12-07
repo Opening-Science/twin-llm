@@ -163,7 +163,7 @@ After each person, and again at the end:
 | What happened                                     | What to do                                                                                                        |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `start` exits 1 (Failed or Aborted)               | Create a new scan and start again with the same preset. Note the failed `viatar_id` as failed; it is not a repeat |
-| `start` exits 2 (ten minutes, not Ready)          | Check the scan in the scanner's UI. If it finishes, sync it; if not, treat as failed and scan again               |
+| `start` exits 2 (ten minutes, not Ready)          | Check the scan in the scanner's UI. If it finishes, sync it; if not, count it as failed and scan again            |
 | Scan stays incomplete                             | Wait a few minutes (the mesh may still be building), then Re-sync. If still incomplete, scan again                |
 | Mesh has holes, missing parts or the person moved | Scan again with the same preset. Keep both, mark the first as not usable                                          |
 | Wrong preset or wrong person's proband            | Scan again with the right one. Mark the wrong scan, do not delete it on the day                                   |
