@@ -31,7 +31,9 @@ describe("RecapCardBody", () => {
           />,
         );
         expect(html.length).toBeGreaterThan(0);
-        if (card.kind === "headline") expect(html).toContain(card.share.big);
+        if (card.kind === "headline") {
+          expect(html).toContain(card.count ? card.count.rest : card.share.big);
+        }
       }
     }
   });
@@ -50,6 +52,7 @@ describe("RecapCardBody", () => {
     for (const period of RECAP_PERIODS) expect(html).toContain(`period=${period}`);
     expect(html).toMatch(/aria-current="page"[^>]*>30d</);
     expect(html).toContain("Synthetic demo data");
+    expect(html).toContain("Twin Recap");
   });
 
   test("the sleep card draws last night with the chart kit's hypnogram", () => {
@@ -73,4 +76,30 @@ test("the Twin Recap button opens the last seven days", () => {
   const html = renderToStaticMarkup(<RecapOpen />);
   expect(html).toContain('href="/digital-twin/recap?period=7d"');
   expect(html).toContain("Twin Recap");
+});
+
+test("next steps say which card suggested them and jump back to it", () => {
+  const recap = buildRecap(recapDemoDays(), "7d", lastNight);
+  const steps = recap.cards.find((card) => card.kind === "steps")!;
+  const html = renderToStaticMarkup(
+    <RecapCardBody
+      card={steps}
+      period="7d"
+      live={false}
+      reduced
+      periodHref={() => ""}
+      onJump={() => undefined}
+    />,
+  );
+  expect(html).toMatch(/<button[^>]*>from (Sleep|Activity|Your rhythm)<\/button>/);
+});
+
+test("the poster shows four numbers and says it is not clinical advice", () => {
+  const recap = buildRecap(recapDemoDays(), "7d", lastNight);
+  const share = recap.cards.find((card) => card.kind === "share")!;
+  const html = renderToStaticMarkup(
+    <RecapCardBody card={share} period="7d" live={false} reduced periodHref={() => ""} />,
+  );
+  expect(share.kind === "share" && share.stats).toHaveLength(4);
+  expect(html).toContain("not clinical advice");
 });

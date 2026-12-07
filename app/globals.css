@@ -184,12 +184,20 @@
   /* Twin Recap's stages (#1018): one deep colour per card, the chart hues
      taken down to a dark stage so white type and the dark chart kit read on
      them. The story is always dark, so these stay the same in both themes. */
-  --recap-stage-1: oklch(0.3 0.08 256);
-  --recap-stage-2: oklch(0.31 0.06 195);
-  --recap-stage-3: oklch(0.28 0.1 295);
-  --recap-stage-4: oklch(0.3 0.1 330);
-  --recap-stage-5: oklch(0.33 0.06 85);
-  --recap-stage-6: oklch(0.3 0.06 150);
+  --recap-stage-1: oklch(0.17 0.05 256);
+  --recap-stage-2: oklch(0.17 0.04 195);
+  --recap-stage-3: oklch(0.16 0.06 295);
+  --recap-stage-4: oklch(0.17 0.06 345);
+  --recap-stage-5: oklch(0.18 0.05 50);
+  --recap-stage-6: oklch(0.17 0.04 155);
+  /* Each stage's light: the hue at full voice, kept dark enough that white
+     type on it passes AA (checked in recap-stage.test.ts). */
+  --recap-light-1: oklch(0.5 0.19 256);
+  --recap-light-2: oklch(0.5 0.12 195);
+  --recap-light-3: oklch(0.48 0.2 295);
+  --recap-light-4: oklch(0.5 0.2 345);
+  --recap-light-5: oklch(0.52 0.16 50);
+  --recap-light-6: oklch(0.5 0.14 155);
   --recap-glow: oklch(0.9 0.06 85);
   --recap-ink: oklch(0.985 0.005 106.5);
   --recap-ink-soft: oklch(0.86 0.02 100);
@@ -684,31 +692,37 @@
   /* Twin Recap (#1018): the story fills a phone; on a wide screen it stands
      in the middle at 9:16, the periods on its left, the cards on its right. */
   .recap-root {
-    @apply text-foreground fixed inset-0 z-80 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-center lg:gap-10 lg:px-8;
+    @apply text-foreground fixed inset-0 z-80 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-center lg:gap-8 lg:px-8;
     background: oklch(0.15 0 0);
   }
 
   .recap-root [data-stage="1"] {
     --recap-stage: var(--recap-stage-1);
+    --recap-light: var(--recap-light-1);
   }
   .recap-root [data-stage="2"] {
     --recap-stage: var(--recap-stage-2);
+    --recap-light: var(--recap-light-2);
   }
   .recap-root [data-stage="3"] {
     --recap-stage: var(--recap-stage-3);
+    --recap-light: var(--recap-light-3);
   }
   .recap-root [data-stage="4"] {
     --recap-stage: var(--recap-stage-4);
+    --recap-light: var(--recap-light-4);
   }
   .recap-root [data-stage="5"] {
     --recap-stage: var(--recap-stage-5);
+    --recap-light: var(--recap-light-5);
   }
   .recap-root [data-stage="6"] {
     --recap-stage: var(--recap-stage-6);
+    --recap-light: var(--recap-light-6);
   }
 
   .recap-side {
-    @apply hidden max-w-64 flex-col gap-4 lg:flex;
+    @apply hidden w-60 flex-col gap-4 lg:flex;
   }
 
   .recap-side-periods {
@@ -738,7 +752,7 @@
   }
 
   .recap-side-dot {
-    @apply inline-block size-2.5 shrink-0 rounded-full bg-(--recap-stage) ring-1 ring-white/40;
+    @apply inline-block size-2.5 shrink-0 rounded-full bg-(--recap-light);
   }
 
   .recap-column {
@@ -746,11 +760,13 @@
   }
 
   .recap-card {
-    @apply @container/recap relative flex h-full w-full touch-pan-x flex-col overflow-hidden text-(--recap-ink) select-none lg:rounded-[1.75rem] lg:shadow-2xl;
+    container: recap / size;
+    @apply relative flex h-full w-full touch-pan-x flex-col overflow-hidden text-(--recap-ink) select-none lg:rounded-[1.75rem] lg:shadow-2xl;
     background:
+      radial-gradient(110% 55% at 90% -5%, var(--recap-light), transparent 70%),
       radial-gradient(
-        120% 60% at 85% 0%,
-        color-mix(in oklch, var(--recap-glow) 22%, transparent),
+        90% 45% at -10% 105%,
+        color-mix(in oklch, var(--recap-light) 55%, transparent),
         transparent 70%
       ),
       var(--recap-stage);
@@ -803,11 +819,11 @@
   }
 
   .recap-big {
-    @apply font-display text-[clamp(2.25rem,12cqi,3.75rem)] leading-[1.02] tracking-tight text-balance;
+    @apply font-display text-[clamp(2.25rem,12cqi,3.75rem)] leading-[1.02] font-bold tracking-tight text-balance;
   }
 
   .recap-huge {
-    @apply font-display text-[clamp(3rem,17cqi,5.75rem)] leading-[0.96] tracking-tight text-balance;
+    @apply font-display text-[clamp(3rem,17cqi,5.75rem)] leading-[0.96] font-bold tracking-tight text-balance;
   }
 
   .recap-line {
@@ -902,7 +918,7 @@
   }
 
   .recap-mover {
-    @apply font-display flex-1 text-[clamp(1.4rem,7cqi,2rem)] leading-tight;
+    @apply font-display flex-1 text-[clamp(1.4rem,7cqi,2rem)] leading-tight font-bold;
   }
 
   .recap-from-to {
@@ -914,11 +930,11 @@
   }
 
   .recap-steps {
-    @apply font-display flex list-decimal flex-col gap-5 ps-6 text-[clamp(1.35rem,6.5cqi,1.9rem)] leading-tight;
+    @apply font-display flex list-decimal flex-col gap-5 ps-6 text-[clamp(1.35rem,6.5cqi,1.9rem)] leading-tight font-bold;
   }
 
   .recap-summary {
-    @apply font-display flex flex-col gap-3 text-[clamp(1.35rem,6.5cqi,1.9rem)] leading-tight;
+    @apply font-display flex flex-col gap-3 text-[clamp(1.35rem,6.5cqi,1.9rem)] leading-tight font-bold;
   }
 
   .recap-receipts {
@@ -1028,6 +1044,170 @@
 
   .recap-receipt-table tr[data-gap] td {
     @apply text-muted-foreground italic;
+  }
+
+  /* The middle third of a card: its hero, centred in the room left. */
+  .recap-hero {
+    @apply flex min-h-0 flex-1 flex-col items-stretch justify-center gap-4;
+  }
+
+  .recap-how {
+    @apply w-fit text-sm text-(--recap-ink-soft) underline-offset-4 hover:text-(--recap-ink) hover:underline focus-visible:outline-2 focus-visible:outline-white lg:hidden;
+  }
+
+  .recap-title {
+    @apply font-display flex flex-col text-[clamp(2.75rem,15cqi,4.75rem)] leading-[0.95] font-bold tracking-tight;
+  }
+
+  .recap-title-period {
+    @apply mt-2 text-[clamp(1.4rem,7cqi,2.2rem)] font-medium text-(--recap-ink-soft);
+  }
+
+  .recap-intro-stage {
+    @apply relative mx-auto grid aspect-square w-[min(19rem,78cqi)] place-items-center;
+  }
+
+  /* Slow rings behind the intro's heart; still with reduced motion. */
+  .recap-rings,
+  .recap-rings > span {
+    @apply absolute inset-0 rounded-full;
+  }
+
+  .recap-rings > span {
+    background: conic-gradient(
+      from 0deg,
+      transparent,
+      var(--recap-light),
+      transparent 40%
+    );
+    mask: radial-gradient(
+      closest-side,
+      transparent 78%,
+      black 80%,
+      black 86%,
+      transparent 88%
+    );
+    opacity: 0.8;
+  }
+
+  .recap-rings > span:nth-child(2) {
+    inset: 12%;
+    rotate: 120deg;
+    opacity: 0.6;
+  }
+
+  .recap-rings > span:nth-child(3) {
+    inset: 24%;
+    rotate: 240deg;
+    opacity: 0.45;
+  }
+
+  .recap-card:not([data-reduced]) .recap-rings > span {
+    animation: recap-spin 14s linear infinite;
+  }
+
+  .recap-card:not([data-reduced]) .recap-rings > span:nth-child(2) {
+    animation-duration: 20s;
+    animation-direction: reverse;
+  }
+
+  .recap-object[data-size="large"] {
+    @apply w-[min(16rem,62cqi)];
+  }
+
+  .recap-intro-stage > .recap-object {
+    @apply w-[70%];
+  }
+
+  /* The big one: a giant number, its words, and a dot per night. */
+  .recap-giant {
+    @apply font-display text-[min(38cqh,62cqi)] leading-[0.82] font-bold tracking-tighter tabular-nums;
+  }
+
+  .recap-giant-rest {
+    @apply font-display text-[clamp(1.6rem,8cqi,2.4rem)] leading-tight font-bold;
+  }
+
+  .recap-dots {
+    @apply flex flex-wrap gap-2.5;
+  }
+
+  .recap-dots > li {
+    @apply size-5 rounded-full border-2 border-white/40;
+  }
+
+  .recap-dots > li[data-lit] {
+    @apply border-white bg-white;
+  }
+
+  .recap-dots > li[data-gap] {
+    @apply border-dashed border-white/25;
+  }
+
+  .recap-steps > li {
+    @apply flex items-start gap-4;
+  }
+
+  .recap-step-icon {
+    @apply mt-1 size-8 shrink-0 rounded-full bg-white/12 p-1.5;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .recap-step-text {
+    @apply flex flex-col gap-1.5;
+  }
+
+  .recap-step-from {
+    @apply w-fit font-sans text-sm font-normal text-(--recap-ink-soft) underline-offset-4 hover:text-(--recap-ink) hover:underline;
+  }
+
+  /* The share poster: the three objects, the persona, four numbers. */
+  .recap-collage {
+    @apply relative mx-auto h-[min(13rem,30cqh)] w-full;
+  }
+
+  .recap-collage > img {
+    @apply absolute h-full object-contain;
+    filter: drop-shadow(0 16px 24px oklch(0 0 0 / 0.45));
+  }
+
+  .recap-collage > img:nth-child(1) {
+    @apply left-[2%] h-[85%];
+    top: 0;
+  }
+
+  .recap-collage > img:nth-child(2) {
+    @apply left-1/2 h-full -translate-x-1/2;
+    top: 8%;
+  }
+
+  .recap-collage > img:nth-child(3) {
+    @apply right-[0%] h-[70%];
+    top: 22%;
+  }
+
+  .recap-poster-persona {
+    @apply font-display text-center text-[clamp(1.6rem,8cqi,2.4rem)] font-bold;
+  }
+
+  .recap-stats {
+    @apply grid grid-cols-2 gap-3;
+  }
+
+  .recap-stats > div {
+    @apply rounded-2xl bg-white/10 px-4 py-3;
+  }
+
+  .recap-stats dt {
+    @apply text-xs text-(--recap-ink-soft);
+  }
+
+  .recap-stats dd {
+    @apply font-display mt-1 text-2xl font-bold tabular-nums;
   }
 
   .recap-bottom {
@@ -2880,6 +3060,12 @@
   }
 }
 
+@keyframes recap-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
 @keyframes recap-beat {
   0%,
   100% {
@@ -2912,7 +3098,8 @@
   .recap-reveal-2,
   .recap-reveal-3,
   .recap-beat,
-  .recap-lift {
+  .recap-lift,
+  .recap-rings > span {
     animation: none !important;
   }
 }

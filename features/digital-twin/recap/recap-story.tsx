@@ -345,6 +345,11 @@ export const RecapStory = ({
               reduced={reduced}
               periodHref={periodHref}
               onAnswer={() => setAnswered(true)}
+              onReceipt={card.receipt ? () => setSheet(true) : undefined}
+              onJump={(id) => {
+                const target = recap.cards.findIndex((one) => one.id === id);
+                if (target >= 0) show(target);
+              }}
             />
           </div>
 
@@ -391,16 +396,6 @@ export const RecapStory = ({
             <button type="button" className="recap-round-button" onClick={share}>
               {saving === "copied" ? COPY.copied : COPY.shareCard}
             </button>
-            {card.receipt ? (
-              <button
-                type="button"
-                className="recap-round-button recap-receipt-button"
-                aria-expanded={sheet}
-                onClick={() => setSheet((now) => !now)}
-              >
-                {COPY.receipt.open}
-              </button>
-            ) : null}
             <button
               type="button"
               className="recap-nav-button"

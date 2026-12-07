@@ -68,6 +68,14 @@ export type ReceiptSheet = Readonly<{
   coverage: string;
 }>;
 
+/** A step to try, with the card whose numbers suggested it. */
+export type NextStep = Readonly<{
+  text: string;
+  icon: "moon" | "clock" | "walk" | "plate" | "sun";
+  from: "sleep" | "rhythm" | "activity" | "intro";
+  fromTitle: string;
+}>;
+
 /** How long a card stays before moving on (spec §3): the guess waits for its answer. */
 export type CardTiming = "text" | "chart" | "flight" | "guess";
 
@@ -85,6 +93,10 @@ type CardBody =
       kind: "headline";
       /** Against the person's own stretch before, never a population norm. */
       comparison: string | null;
+      /** The giant number and what follows it: "5" · "of 7 nights over 7 h". */
+      count: Readonly<{ value: number; rest: string }> | null;
+      /** One dot per night, lit when it reached 7 h; null for a night with no data. */
+      nights: readonly (boolean | null)[];
     }>
   | Readonly<{
       kind: "guess";
@@ -127,8 +139,15 @@ type CardBody =
     }>
   | Readonly<{ kind: "movers"; movers: readonly Mover[] }>
   | Readonly<{ kind: "receipts"; receipts: readonly Receipt[] }>
-  | Readonly<{ kind: "steps"; steps: readonly string[] }>
-  | Readonly<{ kind: "share"; lines: readonly string[] }>;
+  | Readonly<{ kind: "steps"; steps: readonly NextStep[] }>
+  | Readonly<{
+      kind: "share";
+      lines: readonly string[];
+      /** Up to four numbers for the poster grid. */
+      stats: readonly Readonly<{ label: string; value: string }>[];
+      /** The rhythm label, when the period has one. */
+      persona: string | null;
+    }>;
 
 export type RecapCardKind = CardBody["kind"];
 
@@ -312,27 +331,44 @@ const movers = (now: readonly RecapDay[], before: readonly RecapDay[]): Mover[] 
     .slice(0, 3)
     .map((one) => one.mover);
 
-const persona = (beds: readonly number[], wakes: readonly number[]) => {
+/** A light label from what the card shows: when lights go out, and how steadily. */
+const persona = (beds: readonly number[]) => {
   const bed = mean(beds) ?? 0;
   const steady = spread(beds) < 40;
-  const early = bed < 300 && (mean(wakes) ?? 0) < 420;
-  if (steady && early) return COPY.persona.steadyEarly;
-  if (steady) return bed >= 330 ? COPY.persona.steadyLate : COPY.persona.steady;
-  return early ? COPY.persona.driftingEarly : COPY.persona.drifting;
+  if (!steady) return COPY.persona.shifting;
+  if (bed < 270) return COPY.persona.earlyToBed;
+  if (bed >= 330) return COPY.persona.nightOwl;
+  return COPY.persona.steady;
 };
 
-const nextSteps = (days: readonly RecapDay[]): string[] => {
+const nextSteps = (days: readonly RecapDay[]): NextStep[] => {
   const sleep = mean(days.map((day) => day.sleepMinutes));
   const steps = mean(days.map((day) => day.steps));
   const beds = present(days.map((day) => day.bedtime));
-  const candidates: readonly (string | null)[] = [
-    sleep !== null && sleep < 450 ? COPY.tip.earlier : null,
-    beds.length >= 5 && spread(beds) >= 30 ? COPY.tip.sameWake : null,
-    steps !== null && steps < 9000 ? COPY.tip.walk : null,
-    days.some((day) => day.glucoseInRange !== null) ? COPY.tip.mealWalk : null,
-    COPY.tip.daylight,
+  const t = COPY.cardTitle;
+  const candidates: readonly (NextStep | null)[] = [
+    sleep !== null && sleep < 450
+      ? { text: COPY.tip.earlier, icon: "moon", from: "sleep", fromTitle: t.sleep }
+      : null,
+    beds.length >= 5 && spread(beds) >= 30
+      ? { text: COPY.tip.sameWake, icon: "clock", from: "rhythm", fromTitle: t.rhythm }
+      : null,
+    steps !== null && steps < 9000
+      ? { text: COPY.tip.walk, icon: "walk", from: "activity", fromTitle: t.activity }
+      : null,
+    days.some((day) => day.glucoseInRange !== null)
+      ? {
+          text: COPY.tip.mealWalk,
+          icon: "plate",
+          from: "activity",
+          fromTitle: t.activity,
+        }
+      : null,
+    beds.length >= 5
+      ? { text: COPY.tip.daylight, icon: "sun", from: "rhythm", fromTitle: t.rhythm }
+      : { text: COPY.tip.daylight, icon: "sun", from: "intro", fromTitle: t.intro },
   ];
-  return candidates.filter((tip): tip is string => tip !== null).slice(0, 3);
+  return candidates.filter((tip): tip is NextStep => tip !== null).slice(0, 3);
 };
 
 export type LastNight = Readonly<{
@@ -488,11 +524,17 @@ export const buildRecap = (
               : COPY.againstFirstMonth,
           );
     const big = short ? hoursMinutes(sleeps[0]!) : COPY.nightsOver(over, sleeps.length);
+    const count = short ? null : { value: over, rest: COPY.ofNightsOver(sleeps.length) };
+    const nightDots = days.map((day) =>
+      day.sleepMinutes === null ? null : day.sleepMinutes >= 420,
+    );
     cards.push({
       id: "headline",
       kind: "headline",
       title: COPY.cardTitle.headline,
       comparison: earlier.length === length || short ? comparison : null,
+      count,
+      nights: short || days.length > 31 ? [] : nightDots,
       share: {
         kicker: word,
         big,
@@ -689,9 +731,8 @@ export const buildRecap = (
   }
 
   const beds = present(days.map((day) => day.bedtime));
-  const wakes = present(days.map((day) => day.wake));
   if (beds.length >= 5) {
-    const name = persona(beds, wakes);
+    const name = persona(beds);
     const usual = eveningClock(mean(beds) ?? 0);
     const sentence = COPY.rhythm(usual, Math.round(spread(beds)));
     const recent = days.slice(-14);
@@ -809,7 +850,11 @@ export const buildRecap = (
       kind: "steps",
       title: COPY.cardTitle.steps,
       steps,
-      share: { kicker: COPY.cardTitle.steps, big: steps[0] ?? "", line: COPY.notAdvice },
+      share: {
+        kicker: COPY.cardTitle.steps,
+        big: steps[0]?.text ?? "",
+        line: COPY.notAdvice,
+      },
       receipt: null,
       timing: "text",
     });
@@ -824,11 +869,31 @@ export const buildRecap = (
           ? [COPY.walked(card.share.big)]
           : [],
   );
+  const stats = cards.flatMap((card): Readonly<{ label: string; value: string }>[] =>
+    card.kind === "headline"
+      ? [
+          {
+            label: COPY.stat.nights,
+            value: card.count
+              ? `${card.count.value}/${present(days.map(asleep)).length}`
+              : card.share.big,
+          },
+        ]
+      : card.kind === "activity"
+        ? [{ label: COPY.stat.steps, value: card.hero }]
+        : card.kind === "trail"
+          ? [{ label: COPY.stat.walked, value: card.share.big }]
+          : card.kind === "heart"
+            ? [{ label: COPY.stat.resting, value: `${card.resting.now} bpm` }]
+            : [],
+  );
   cards.push({
     id: "share",
     kind: "share",
     title: COPY.cardTitle.share,
     lines: summary,
+    stats: stats.slice(0, 4),
+    persona: cards.find((card) => card.kind === "rhythm")?.share.big ?? null,
     share: {
       kicker: `${COPY.title} · ${word}`,
       big: summary[0] ?? word,

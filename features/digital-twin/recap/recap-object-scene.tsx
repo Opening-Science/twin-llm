@@ -48,6 +48,9 @@ const Moving = ({
     if (motion.kind === "beat") {
       g.scale.setScalar(beatScale(t, motion.bpm));
       g.rotation.y = Math.sin(t * 0.4) * 0.35;
+    } else if (motion.kind === "turn") {
+      g.rotation.y = t * 0.35;
+      g.rotation.x = Math.sin(t * 0.3) * 0.12;
     } else {
       g.position.y = Math.sin(t * 2.2) * 0.12;
       g.rotation.z = Math.sin(t * 2.2) * 0.12;

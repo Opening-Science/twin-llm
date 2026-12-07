@@ -61,8 +61,10 @@ export const RecapObject = ({
   live,
   reduced,
   label,
+  size = "medium",
 }: Readonly<{
   name: RecapObjectName;
+  size?: "medium" | "large";
   motion: ObjectMotion;
   /** The card is on screen: only then does three.js start. */
   live: boolean;
@@ -73,7 +75,7 @@ export const RecapObject = ({
   const scene = useScene();
   const running = live && !reduced && !scene.failed;
   return (
-    <div className="recap-object" role="img" aria-label={label}>
+    <div className="recap-object" data-size={size} role="img" aria-label={label}>
       <Still src={files.still} hidden={running && scene.ready} />
       {running ? (
         <RecapObjectScene

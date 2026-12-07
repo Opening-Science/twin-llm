@@ -5,7 +5,9 @@
  */
 
 export type ObjectMotion =
-  Readonly<{ kind: "beat"; bpm: number }> | Readonly<{ kind: "lift" }>;
+  | Readonly<{ kind: "beat"; bpm: number }>
+  | Readonly<{ kind: "lift" }>
+  | Readonly<{ kind: "turn" }>;
 
 /** Two beats per cycle, lub then dub, at `bpm`: 1 at rest, up to about 1.07. */
 export const beatScale = (seconds: number, bpm: number): number => {

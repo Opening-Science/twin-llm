@@ -48,6 +48,7 @@ export const RECAP_COPY = {
   intro: (period: string) => `Your Twin Recap · ${period}`,
   introNote: "Tap to go on. Hold to pause.",
   cardTitle: {
+    intro: "Twin Recap",
     headline: "The big one",
     guess: "Your guess",
     sleep: "Sleep",
@@ -60,7 +61,18 @@ export const RECAP_COPY = {
     steps: "Next steps",
     share: "Your recap",
   },
-  nightsOver: (over: number, nights: number) => `${over} of ${nights} nights over 7 h`,
+  nightsOver: (over: number, nights: number) =>
+    `${over} of ${nights} ${nights === 1 ? "night" : "nights"} over 7 h`,
+  ofNightsOver: (nights: number) =>
+    `of ${nights} ${nights === 1 ? "night" : "nights"} over 7 h`,
+  stat: {
+    nights: "Nights over 7 h",
+    steps: "Steps a day",
+    walked: "Walked",
+    resting: "Resting heart rate",
+  },
+  howWeGotThis: "How we got this",
+  fromCard: (title: string) => `from ${title}`,
   overSeven: "Nights with seven hours or more asleep.",
   sleptLastNight: "Asleep last night.",
   averageSleep: (deep: string | null) =>
@@ -84,6 +96,9 @@ export const RECAP_COPY = {
   bedtimes: "Lights out",
   walks: (count: number) => `on ${plural(count, "walk", "walks")} with location on`,
   trailNote: "Synthetic route",
+  introObject: "A heart turning slowly",
+  kmAndWalks: (distance: string, walks: number) =>
+    `${distance} · ${walks} ${walks === 1 ? "walk" : "walks"}`,
   heartObject: (bpm: number) => `A heart beating at ${bpm} beats a minute`,
   dumbbellsObject: "A pair of dumbbells",
   globeObject: "A globe that zooms down to a synthetic walking route",
@@ -92,11 +107,10 @@ export const RECAP_COPY = {
   rhythm: (bed: string, spread: number) =>
     `Lights out around ${bed}, give or take ${spread} minutes.`,
   persona: {
-    steadyEarly: "Steady early riser",
-    steadyLate: "Steady night owl",
-    steady: "Even keel",
-    driftingEarly: "Early, on most days",
-    drifting: "Free spirit",
+    steady: "Steady sleeper",
+    earlyToBed: "Early to bed",
+    nightOwl: "Steady night owl",
+    shifting: "Shifting nights",
   },
   personaNote: "A pattern in your data, not clinical advice.",
   moved: (label: string, up: boolean, amount: string) =>
@@ -125,7 +139,7 @@ export const RECAP_COPY = {
     sourceLabel: "Source",
     coverageLabel: "Coverage",
     coverage: (count: number, total: number, noun: "nights" | "days") =>
-      `${count} of ${total} ${noun}`,
+      `${count} of ${total} ${total === 1 ? noun.slice(0, -1) : noun}`,
     walkCoverage: (walks: number, days: number) =>
       `${walks} ${walks === 1 ? "walk" : "walks"} with location on, in ${days} days`,
     source: {
