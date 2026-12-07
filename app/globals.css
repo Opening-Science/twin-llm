@@ -727,6 +727,42 @@
     @apply bg-card text-foreground lg:border-border relative flex h-full w-full touch-none flex-col overflow-hidden outline-none select-none lg:rounded-[1.75rem] lg:border;
   }
 
+  /* A laptop or any landscape window: the phone-width card, centred, never
+     stretched across the screen. Its width follows the height at 9:16,
+     between 20rem and 28rem, and a card too tall for a short window
+     scrolls rather than clips. Phones in portrait keep the full screen. */
+  @media (min-width: 40rem) and (min-aspect-ratio: 1/1) {
+    .recap-root {
+      @apply place-items-center py-4;
+    }
+
+    .recap-root .recap-column {
+      @apply aspect-auto h-[calc(100dvh-2rem)] w-[clamp(20rem,calc((100dvh-2rem)*9/16),28rem)];
+    }
+
+    .recap-root .recap-card {
+      @apply border-border rounded-[1.75rem] border;
+    }
+
+    .recap-card .recap-body {
+      @apply [scrollbar-width:thin] overflow-y-auto overscroll-contain;
+    }
+
+    /* Content keeps its size and the body scrolls, instead of squeezing
+       the hero until its words overlap. */
+    .recap-card .recap-hero {
+      @apply shrink-0 basis-auto;
+    }
+
+    .recap-card .recap-twin {
+      @apply h-[min(26rem,52cqh)] max-h-none;
+    }
+
+    .recap-card .recap-twin[data-size="small"] {
+      @apply h-[min(16rem,34cqh)];
+    }
+  }
+
   .recap-top {
     @apply px-3 pt-[max(env(safe-area-inset-top),0.75rem)];
   }
@@ -898,7 +934,7 @@
 
   /* The big one: a giant number, its words, and a dot per night. */
   .recap-giant {
-    @apply font-mono text-[min(36cqh,60cqi)] leading-[0.85] font-bold text-(--recap-accent) tabular-nums;
+    @apply font-mono text-[min(30cqh,60cqi)] leading-none font-bold text-(--recap-accent) tabular-nums;
   }
 
   .recap-giant-rest {
