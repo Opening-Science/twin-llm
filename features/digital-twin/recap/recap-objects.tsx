@@ -17,8 +17,8 @@ const BASE = "/recap/objects";
 
 /** The brand globe (#1018): its GLB lives on this machine only; its still is in git. */
 export const RECAP_GLOBE = {
-  glb: `${BASE}/globe_v2.glb`,
-  still: `${BASE}/globe_v2.png`,
+  glb: `${BASE}/globe_v3.glb`,
+  still: `${BASE}/globe_v3.png`,
 } as const;
 
 const RecapGlobeScene = dynamic(

@@ -21,6 +21,7 @@ import {
   type RecapPeriod,
 } from "./recap-model";
 import { RecapGlobe } from "./recap-objects";
+import { countedText } from "./recap-motion";
 import { RecapTwin } from "./recap-twin";
 import { type TwinCapture } from "../kiosk/kiosk-twin";
 
@@ -64,6 +65,36 @@ const Kicker = ({ children }: Readonly<{ children: string }>) => (
 const Big = ({ children }: Readonly<{ children: string }>) => (
   <h2 className="recap-big">{children}</h2>
 );
+
+/**
+ * A big line whose numbers count up (the headline's count-up, for words
+ * with units), for a card with no other motion. Screen readers get the
+ * final words at once; reduced motion shows them as they are.
+ */
+const CountUpBig = ({ text, reduced }: Readonly<{ text: string; reduced: boolean }>) => {
+  const [t, setT] = useState(reduced ? 1 : 0);
+  useEffect(() => {
+    if (reduced) return;
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / 900);
+      setT(progress);
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [text, reduced]);
+  return (
+    <h2 className="recap-big">
+      <span aria-hidden="true">{reduced ? text : countedText(text, t)}</span>
+      <span className="sr-only">{text}</span>
+    </h2>
+  );
+};
+
+/** A list item's entrance, one after another (the cards' own reveal steps). */
+const revealAt = (index: number): string => `recap-reveal-${Math.min(index + 1, 3)}`;
 
 const Line = ({ children }: Readonly<{ children: string }>) => (
   <p className="recap-line">{children}</p>
@@ -206,7 +237,7 @@ export const RecapCardBody = ({
             <span className="recap-title-period">{COPY.periodWord[period]}</span>
           </h2>
           <Hero>
-            <RecapTwin live={live} reduced={reduced} view="body" />
+            <RecapTwin live={live} reduced={reduced} view="body" sweep="down" />
             <p className="recap-line">{COPY.introLine(COPY.periodWord[period])}</p>
           </Hero>
           <nav aria-label={COPY.periodsLabel} className="recap-chips">
@@ -266,7 +297,7 @@ export const RecapCardBody = ({
       return (
         <>
           <Kicker>{card.title}</Kicker>
-          <Big>{card.share.big}</Big>
+          <CountUpBig text={card.share.big} reduced={reduced} />
           <Line>{card.sentence}</Line>
           <Hero>
             {card.stages ? (
@@ -397,7 +428,7 @@ export const RecapCardBody = ({
           <Hero>
             <ol className="recap-movers">
               {card.movers.map((mover, index) => (
-                <li key={mover.label}>
+                <li key={mover.label} className={revealAt(index)}>
                   <span className="recap-rank">{index + 1}</span>
                   <span className="recap-mover">
                     {mover.sentence}
@@ -445,8 +476,8 @@ export const RecapCardBody = ({
           <Kicker>{card.title}</Kicker>
           <Hero>
             <ol className="recap-steps">
-              {card.steps.map((one) => (
-                <li key={one.text}>
+              {card.steps.map((one, index) => (
+                <li key={one.text} className={revealAt(index)}>
                   <svg viewBox="0 0 24 24" className="recap-step-icon" aria-hidden="true">
                     {STEP_ICON[one.icon]}
                   </svg>
@@ -482,6 +513,7 @@ export const RecapCardBody = ({
               live={live}
               reduced={reduced}
               view="body"
+              sweep="up"
               onCapture={onTwinCapture}
             />
             <p className="recap-line">{COPY.closing}</p>

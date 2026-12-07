@@ -10,6 +10,7 @@ import {
   demoBodyApiUrl,
   demoBodyIdFor,
 } from "@/packages/anatomy/demo-bodies";
+import { DEPTH_STOPS } from "@/packages/anatomy/layers";
 import { ATLASES } from "@/packages/anatomy/manifest";
 
 import { AnatomyLayers } from "../anatomy/anatomy-layers";
@@ -89,13 +90,24 @@ type TwinState = "loading" | "ready" | "failed";
  * body, no muscle or skeleton. The atlas loads with the body, so the first
  * press does not wait for it.
  */
+const ORGANS_DEPTH = DEPTH_STOPS.find((stop) => stop.layer === "organs")?.depth ?? 3;
+
 export const KioskTwin = ({
   sex = "male",
   focus = null,
+  layer = "surface",
+  onAnatomyReady,
   onCapture,
 }: Readonly<{
   sex?: KioskSex;
   focus?: BeatFocus | null;
+  /**
+   * Without a focus, which of the two layers shows: the surface, or the
+   * organs, reached by the same sweep. Opt-in; the kiosk never passes it.
+   */
+  layer?: "surface" | "organs";
+  /** Told once the organs have loaded, so a sweep can wait for them. Opt-in. */
+  onAnatomyReady?: () => void;
   /** Opt-in, off by default; the kiosk never passes it. */
   onCapture?: (capture: TwinCapture | null) => void;
 }>) => {
@@ -135,10 +147,17 @@ export const KioskTwin = ({
   // The twin turns once per focus (the screen keeps one object per beat); the
   // highlight follows the atlas the body's sex picked.
   useEffect(() => {
-    dispatch({ type: "depth", depth: focus?.depth ?? 0 });
+    dispatch({
+      type: "depth",
+      depth: focus?.depth ?? (layer === "organs" ? ORGANS_DEPTH : 0),
+    });
     dispatch({ type: "highlight", highlight: focus ? focus.highlights[scheme] : null });
-  }, [focus, scheme, dispatch]);
+  }, [focus, layer, scheme, dispatch]);
   const body = DEMO_BODIES[demoBodyIdFor(sex)];
+  const anatomyLoaded = anatomy.state.load.kind === "ready";
+  useEffect(() => {
+    if (anatomyLoaded) onAnatomyReady?.();
+  }, [anatomyLoaded, onAnatomyReady]);
 
   return (
     <div
@@ -219,6 +238,7 @@ export const KioskTwin = ({
           reducedMotion={reduced}
           onLoad={anatomy.onLoad}
           sweep
+          arriveSwept={focus === null && layer === "organs"}
         />
       </Canvas>
       {state === "failed" ? (

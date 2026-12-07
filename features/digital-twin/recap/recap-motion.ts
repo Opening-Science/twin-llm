@@ -28,14 +28,13 @@ export const flightPose = (seconds: number): FlightPose => ({
   zoom: easeInOut((seconds - FLIGHT.hold - FLIGHT.turn) / FLIGHT.dive),
 });
 
-/** The globe's radius in model units, as Blender builds it. */
+/** The globe's radii in model units (globe_v3.json): the sea, and the top of the land. */
 export const GLOBE_RADIUS = 0.5;
+export const LAND_RADIUS = 0.505;
 
 /**
- * A lat/lon on the globe model, in glTF axes (Y up): latitude 0, longitude
- * 0 faces +Z, the camera's side; north is +Y; east is +X. This is the
- * convention Blender's globe script lays the land with (`ll` in
- * globe_v3.py, Z up, turned to Y up on export).
+ * A lat/lon on the globe model, as globe_v3.json defines it: glTF axes, Y
+ * up and north; latitude 0, longitude 0 on +X; 90° east on -Z.
  */
 export const globePoint = (
   lat: number,
@@ -45,12 +44,34 @@ export const globePoint = (
   const la = (lat * Math.PI) / 180;
   const lo = (lon * Math.PI) / 180;
   return [
-    radius * Math.cos(la) * Math.sin(lo),
-    radius * Math.sin(la),
     radius * Math.cos(la) * Math.cos(lo),
+    radius * Math.sin(la),
+    -radius * Math.cos(la) * Math.sin(lo),
   ];
 };
 
 /** The camera's distance from the globe's centre: whole globe, then down over the walk. */
 export const CAMERA_FAR = 3.1;
-export const CAMERA_NEAR = 0.95;
+export const CAMERA_NEAR = 0.82;
+
+const NUMBER = /\d[\d,]*(?:\.\d+)?/g;
+
+/**
+ * The words of a big line part way through a count-up: every number in
+ * `text` at `t` (0 to 1, eased) of its value, written with the same
+ * decimals and thousands commas, the words around it untouched. So
+ * "7 hr 25 min" counts both its numbers up together and ends as written.
+ */
+export const countedText = (text: string, t: number): string => {
+  const eased = 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
+  if (eased >= 1) return text;
+  return text.replace(NUMBER, (written) => {
+    const decimals = written.split(".")[1]?.length ?? 0;
+    const value = Number(written.replaceAll(",", "")) * eased;
+    const fixed = value.toFixed(decimals);
+    if (!written.includes(",")) return fixed;
+    const [whole, part] = fixed.split(".");
+    const grouped = (whole ?? "").replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return part === undefined ? grouped : `${grouped}.${part}`;
+  });
+};

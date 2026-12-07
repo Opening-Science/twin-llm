@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useCallback, useEffect, useState } from "react";
 
 import { type TwinCapture } from "../kiosk/kiosk-twin";
 
@@ -12,7 +13,9 @@ import { RECAP_COPY as COPY } from "./recap-copy";
  *
  * - "body": Your Twin's two layers as the kiosk shows them, the synthetic
  *   demo body's surface over its organs, turning slowly from the front.
- *   It opens and closes the story.
+ *   It opens the story sweeping down from the surface to the organs, and
+ *   closes it sweeping back up: the Body ↔ Organs sweep from #985, not a
+ *   new one. With reduced motion it shows where the sweep ends.
  * - "organs": the Your Day viewer, organs only; on the heart card its heart
  *   beats at the period's resting rate and the camera frames it.
  *
@@ -32,12 +35,37 @@ const YourDayViewer = dynamic(
   { ssr: false, loading: () => <div className="body-stage" /> },
 );
 
+/** How long the surface (or the organs) holds before the sweep runs. */
+const SWEEP_HOLD_MS = 1600;
+
+type Layer = "surface" | "organs";
+
+/**
+ * The body's layer: the start until the organs have loaded and a hold has
+ * passed, then the end; the end at once with reduced motion.
+ */
+const useSweep = (sweep: "down" | "up" | undefined, live: boolean, reduced: boolean) => {
+  const start: Layer = sweep === "up" ? "organs" : "surface";
+  const end: Layer = sweep === "down" ? "organs" : "surface";
+  const [loaded, setLoaded] = useState(false);
+  const [swept, setSwept] = useState(false);
+  const onAnatomyReady = useCallback(() => setLoaded(true), []);
+  useEffect(() => {
+    if (!live || reduced || sweep === undefined || !loaded) return;
+    const timer = window.setTimeout(() => setSwept(true), SWEEP_HOLD_MS);
+    return () => window.clearTimeout(timer);
+  }, [live, reduced, sweep, loaded]);
+  const layer: Layer = sweep === undefined ? "surface" : reduced || swept ? end : start;
+  return { layer, onAnatomyReady };
+};
+
 export const RecapTwin = ({
   live,
   reduced,
   view = "organs",
   bpm = null,
   size = "large",
+  sweep,
   onCapture,
 }: Readonly<{
   live: boolean;
@@ -46,30 +74,35 @@ export const RecapTwin = ({
   /** Beats the organs view's heart and frames it. */
   bpm?: number | null;
   size?: "large" | "small";
+  /** The body view's sweep: down to the organs, or back up to the surface. */
+  sweep?: "down" | "up";
   /** The closing card hands its twin's front-facing capture to Save. */
   onCapture?: (capture: TwinCapture | null) => void;
-}>) => (
-  <div
-    className="recap-twin"
-    data-size={size}
-    data-view={view}
-    aria-label={COPY.twinLabel}
-    role="img"
-  >
-    {!live ? (
-      <div className="body-stage" />
-    ) : view === "body" ? (
-      <KioskTwin onCapture={onCapture} />
-    ) : (
-      <YourDayViewer
-        playing={bpm !== null}
-        reducedMotion={reduced}
-        bpm={bpm}
-        showVitals={bpm !== null}
-        cameraRequest={
-          bpm !== null ? { chartId: "resting_heart_rate", region: "heart" } : undefined
-        }
-      />
-    )}
-  </div>
-);
+}>) => {
+  const { layer, onAnatomyReady } = useSweep(sweep, live, reduced);
+  return (
+    <div
+      className="recap-twin"
+      data-size={size}
+      data-view={view}
+      aria-label={COPY.twinLabel}
+      role="img"
+    >
+      {!live ? (
+        <div className="body-stage" />
+      ) : view === "body" ? (
+        <KioskTwin layer={layer} onAnatomyReady={onAnatomyReady} onCapture={onCapture} />
+      ) : (
+        <YourDayViewer
+          playing={bpm !== null}
+          reducedMotion={reduced}
+          bpm={bpm}
+          showVitals={bpm !== null}
+          cameraRequest={
+            bpm !== null ? { chartId: "resting_heart_rate", region: "heart" } : undefined
+          }
+        />
+      )}
+    </div>
+  );
+};

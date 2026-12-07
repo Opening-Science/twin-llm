@@ -17,8 +17,8 @@ import {
   CAMERA_NEAR,
   FLIGHT_SECONDS,
   flightPose,
-  GLOBE_RADIUS,
   globePoint,
+  LAND_RADIUS,
 } from "./recap-motion";
 import { useGlb } from "./recap-glb";
 
@@ -30,8 +30,11 @@ import { useGlb } from "./recap-glb";
  */
 
 const PIN_CREAM = "#f8f8f4";
-/** The land is raised 1% of the radius; the pin sits just on top. */
-const PIN_RADIUS = GLOBE_RADIUS * 1.014;
+/** The pin sits just on top of the land (globe_v3.json). */
+const PIN_RADIUS = LAND_RADIUS + 0.002;
+/** The key light, kept up and to the right of the camera so the walk is always lit. */
+const KEY_LIGHT = "key";
+
 /** Names a delivered globe may still carry from older passes; none are ours to show. */
 const BAKED = ["Trail", "PinStart", "PinEnd"] as const;
 
@@ -96,7 +99,7 @@ const Flight = ({
     };
   }, [globe, lat, lon, get]);
 
-  useFrame(({ camera }, delta) => {
+  useFrame(({ camera, scene }, delta) => {
     const p = parts.current;
     if (!p) return;
     seconds.current += Math.min(delta, 0.1) * speed;
@@ -104,9 +107,16 @@ const Flight = ({
     // Along the great circle from the start to the walk, then straight down.
     const facing = p.start.clone().lerp(p.target, turn).normalize();
     const distance = CAMERA_FAR + (CAMERA_NEAR - CAMERA_FAR) * zoom;
-    camera.position.copy(facing.multiplyScalar(distance));
+    camera.position.copy(facing).multiplyScalar(distance);
     camera.up.set(0, 1, 0);
     camera.lookAt(0, 0, 0);
+    const right = new Vector3().crossVectors(camera.up, facing).normalize();
+    scene
+      .getObjectByName(KEY_LIGHT)
+      ?.position.copy(facing)
+      .multiplyScalar(2)
+      .addScaledVector(right, 1.2)
+      .addScaledVector(camera.up, 1);
     (camera as PerspectiveCamera).updateProjectionMatrix();
     // Big enough to find on the whole globe, small once down over the walk.
     p.pin.scale.setScalar(0.016 + (0.007 - 0.016) * zoom);
@@ -154,7 +164,7 @@ export const RecapGlobeScene = ({
     >
       {/* Satin brand objects: plain light, no reflection map to wash them out. */}
       <ambientLight intensity={0.9} />
-      <directionalLight position={[3, 2, 4]} intensity={1.6} />
+      <directionalLight name={KEY_LIGHT} position={[3, 2, 4]} intensity={1.6} />
       <Flight globe={globe} centre={centre} onDone={onDone} speed={speed} />
     </Canvas>
   );
