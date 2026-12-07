@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * The globe on Where you moved (#1018), made in Blender for TwinLLM in the
@@ -52,11 +52,29 @@ export const RecapGlobe = ({
   reduced,
   label,
   arrival,
-}: Readonly<{ live: boolean; reduced: boolean; label: string; arrival: string }>) => {
+  paused = false,
+  onLanded,
+}: Readonly<{
+  live: boolean;
+  reduced: boolean;
+  label: string;
+  arrival: string;
+  /** Holds the flight where it is while the story is held. */
+  paused?: boolean;
+  /** Told once when the flight lands, so the story moves on after it. */
+  onLanded?: () => void;
+}>) => {
   const files = RECAP_GLOBE;
   const scene = useScene();
   const [arrived, setArrived] = useState(false);
-  const onDone = useCallback(() => setArrived(true), []);
+  const landed = useRef(onLanded);
+  useEffect(() => {
+    landed.current = onLanded;
+  }, [onLanded]);
+  const onDone = useCallback(() => {
+    setArrived(true);
+    landed.current?.();
+  }, []);
   const running = live && !reduced && !scene.failed;
   return (
     <>
@@ -68,6 +86,7 @@ export const RecapGlobe = ({
             onFail={scene.onFail}
             onReady={scene.onReady}
             onDone={onDone}
+            paused={paused}
           />
         ) : null}
       </div>

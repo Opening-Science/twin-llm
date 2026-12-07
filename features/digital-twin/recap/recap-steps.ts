@@ -13,7 +13,8 @@ import { type CardTiming } from "./recap-model";
 export const CARD_MS: Readonly<Record<CardTiming, number>> = {
   text: 6000,
   chart: 9000,
-  flight: 10500,
+  // A cap only: the globe card moves on a breath after its flight lands.
+  flight: 14000,
   guess: 4000,
 };
 

@@ -30,6 +30,7 @@ import {
   shareCardFile,
   shareFileName,
 } from "./recap-save";
+import { advance, type CardClock, cardLength, isDue, progressOf } from "./recap-timer";
 import {
   CARD_MS,
   type Gesture,
@@ -114,6 +115,7 @@ export const RecapStory = ({
   const [sheet, setSheet] = useState<"receipt" | "settings" | null>(null);
   const [hidden, setHidden] = useState(false);
   const [saving, setSaving] = useState<Saving>("idle");
+  const [landedAt, setLandedAt] = useState<number | null>(null);
   const fill = useRef<HTMLSpanElement>(null);
   const cardElement = useRef<HTMLElement>(null);
   const press = useRef<Press | null>(null);
@@ -133,6 +135,7 @@ export const RecapStory = ({
 
   const show = useCallback((next: number) => {
     setIndex(next);
+    setLandedAt(null);
     setSaving("idle");
     setSheet(null);
     setAnswered(false);
@@ -155,27 +158,37 @@ export const RecapStory = ({
     );
   }, [basePath, recap.period, card.id]);
 
-  // The timer fills the open segment, then the story moves on.
+  // The timer fills the open segment, then the story moves on. Time on a
+  // card survives a pause (recap-timer.ts); a new card starts from zero.
   const waiting = card.timing === "guess" && !answered;
-  const stopped = reduced || held || paused || sheet !== null || waiting || last;
+  const holding = held || paused || sheet !== null;
+  const stopped = reduced || holding || waiting || last;
+  const clock = useRef<CardClock>({ index, elapsed: 0 });
+  const onFlightDone = useCallback(() => setLandedAt(clock.current.elapsed), []);
   useEffect(() => {
+    clock.current = advance(clock.current, index, 0, speed, false);
+    const length = cardLength(CARD_MS[card.timing], landedAt);
     const bar = fill.current;
-    if (bar) bar.style.transform = "scaleX(0)";
+    if (bar) bar.style.transform = `scaleX(${progressOf(clock.current, length)})`;
     if (stopped) return;
-    const length = CARD_MS[card.timing];
-    let elapsed = 0;
     let before = performance.now();
     let frame = 0;
     const tick = (now: number) => {
-      if (!document.hidden) elapsed += (now - before) * speed;
+      clock.current = advance(
+        clock.current,
+        index,
+        now - before,
+        speed,
+        !document.hidden,
+      );
       before = now;
-      if (bar) bar.style.transform = `scaleX(${Math.min(1, elapsed / length)})`;
-      if (elapsed >= length) go("next");
+      if (bar) bar.style.transform = `scaleX(${progressOf(clock.current, length)})`;
+      if (isDue(clock.current, length)) go("next");
       else frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [index, stopped, go, card.timing, speed]);
+  }, [index, stopped, go, card.timing, speed, landedAt]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -386,6 +399,8 @@ export const RecapStory = ({
               onAnswer={() => setAnswered(true)}
               onReceipt={card.receipt ? () => setSheet("receipt") : undefined}
               onTwinCapture={onTwinCapture}
+              onFlightDone={onFlightDone}
+              holding={holding}
               onJump={(id) => {
                 const target = recap.cards.findIndex((one) => one.id === id);
                 if (target >= 0) show(target);

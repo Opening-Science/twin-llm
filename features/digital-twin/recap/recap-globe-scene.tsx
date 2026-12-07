@@ -86,7 +86,8 @@ const Flight = ({
 }: Readonly<{ globe: Object3D; line: readonly Vector3[]; onDone: () => void }>) => {
   const get = useThree((state) => state.get);
   const parts = useRef<Parts | null>(null);
-  const started = useRef<number | null>(null);
+  // Flight time from frame deltas, so a paused frameloop holds it exactly.
+  const seconds = useRef(0);
   const done = useRef(false);
 
   useEffect(() => {
@@ -101,13 +102,11 @@ const Flight = ({
     };
   }, [globe, line, get]);
 
-  useFrame(({ clock, camera }) => {
+  useFrame(({ camera }, delta) => {
     const p = parts.current;
     if (!p) return;
-    const now = clock.getElapsedTime();
-    started.current ??= now;
-    const seconds = now - started.current;
-    const { zoom, drawn, rise } = flightPose(seconds);
+    seconds.current += Math.min(delta, 0.1);
+    const { zoom, drawn, rise } = flightPose(seconds.current);
     p.tube.setDrawRange(0, Math.floor(drawn * SEGMENTS) * RADIAL * 6);
 
     const at = p.curve.getPointAt(Math.min(drawn, 0.999));
@@ -135,7 +134,7 @@ const Flight = ({
     p.head.scale.setScalar(1 + 2 * (1 - zoom));
     if (p.pinStart) p.pinStart.visible = zoom < 0.4 || rise > 0.2;
     if (p.pinEnd) p.pinEnd.visible = drawn >= 0.999;
-    if (!done.current && seconds >= FLIGHT_SECONDS) {
+    if (!done.current && seconds.current >= FLIGHT_SECONDS) {
       done.current = true;
       onDone();
     }
@@ -149,11 +148,14 @@ export const RecapGlobeScene = ({
   onFail,
   onReady,
   onDone,
+  paused = false,
 }: Readonly<{
   src: string;
   onFail: () => void;
   onReady: () => void;
   onDone: () => void;
+  /** Stops the frameloop, and with it the flight, while the story is held. */
+  paused?: boolean;
 }>) => {
   const globe = useGlb(src, onFail);
   const [line, setLine] = useState<readonly Vector3[] | null>(null);
@@ -184,6 +186,7 @@ export const RecapGlobeScene = ({
       className="recap-globe-scene"
       camera={{ position: [0, 0, 3.1], fov: 36, near: 0.005, far: 20 }}
       dpr={[1, 2]}
+      frameloop={paused ? "never" : "always"}
       gl={{ alpha: true, antialias: true }}
       onCreated={({ gl }) => {
         gl.setClearAlpha(0);

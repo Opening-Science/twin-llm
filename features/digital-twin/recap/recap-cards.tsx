@@ -45,6 +45,10 @@ type CardProps = Readonly<{
   onReceipt?: () => void;
   /** Jumps to another card, from a next step's "from Sleep". */
   onJump?: (id: RecapCardKind) => void;
+  /** The globe's flight has landed. */
+  onFlightDone?: () => void;
+  /** The story is held (paused, pressed or a sheet open): the flight waits too. */
+  holding?: boolean;
   /** The closing card's twin, for the saved PNG. */
   onTwinCapture?: (capture: TwinCapture | null) => void;
 }>;
@@ -183,6 +187,8 @@ export const RecapCardBody = ({
   onReceipt,
   onJump,
   onTwinCapture,
+  onFlightDone,
+  holding = false,
 }: CardProps) => {
   switch (card.kind) {
     case "intro":
@@ -343,6 +349,8 @@ export const RecapCardBody = ({
               reduced={reduced}
               label={COPY.globeObject}
               arrival={card.latest}
+              paused={holding}
+              onLanded={onFlightDone}
             />
           </Hero>
           <p className="recap-fine">{COPY.trailNote}</p>
