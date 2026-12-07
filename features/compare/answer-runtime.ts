@@ -27,6 +27,10 @@ import { createAnswerStart } from "./answer-start";
  * `POST /api/chat` and the scheduled run. Live public lookups are never
  * offered in local-only mode; twin notes come only from before the thread
  * began, and none when the person turned loading them off.
+ *
+ * Every port looks its function up when called, not once at load: a test
+ * that replaces one of these modules is honoured even when another file
+ * loaded this one first (#1023).
  */
 export const startAnswer = createAnswerStart({
   settings: () => {
@@ -37,8 +41,8 @@ export const startAnswer = createAnswerStart({
       exoscalePersonalData: exoscalePersonalData(env),
     };
   },
-  chatIsLocal: chatModelIsLocal,
-  loadGenomeThread,
+  chatIsLocal: (...args) => chatModelIsLocal(...args),
+  loadGenomeThread: (...args) => loadGenomeThread(...args),
   loadWearables: (mode, appUserId) =>
     loadWearableContext(mode, appUserId, {
       oura: getLatestOuraSummary,
@@ -46,17 +50,15 @@ export const startAnswer = createAnswerStart({
       googleHealth: getLatestGoogleHealthSummary,
       vitronic: getLatestVitronicSummary,
     }),
-  loadDisabledSources,
+  loadDisabledSources: (...args) => loadDisabledSources(...args),
   loadLiveSources: async (appUserId) =>
     serverEnv().LOCAL_ONLY ? [] : loadLiveSources(appUserId),
   appendAudit: (input) => append(database(), input),
-  findSkill: findSkillFor,
-  loadTwinNotes: notesBeforeThread,
-  // Looked up per call, not held from load: a test that replaces the stream
-  // module still reaches this route after another file loaded it first.
-  stream: (request, context) => streamModelResponse(request, context),
-  markRefused: markModelResponseRefused,
-  markFailed: markModelResponseFailed,
+  findSkill: (...args) => findSkillFor(...args),
+  loadTwinNotes: (...args) => notesBeforeThread(...args),
+  stream: (...args) => streamModelResponse(...args),
+  markRefused: (...args) => markModelResponseRefused(...args),
+  markFailed: (...args) => markModelResponseFailed(...args),
   logError: (message, name) => {
     console.error(`[chat] ${message}`, name);
   },
