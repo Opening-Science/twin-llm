@@ -190,7 +190,7 @@ export const RecapCardBody = ({
             <span className="recap-title-period">{COPY.periodWord[period]}</span>
           </h2>
           <Hero>
-            <RecapTwin live={live} reduced={reduced} />
+            <RecapTwin live={live} reduced={reduced} turn />
             <p className="recap-line">{COPY.introLine(COPY.periodWord[period])}</p>
           </Hero>
           <nav aria-label={COPY.periodsLabel} className="recap-chips">
@@ -331,7 +331,8 @@ export const RecapCardBody = ({
       return (
         <>
           <Kicker>{card.title}</Kicker>
-          <Big>{COPY.kmAndWalks(card.share.big, card.walks)}</Big>
+          <Big>{card.share.big}</Big>
+          <Line>{COPY.onWalks(card.walks)}</Line>
           <Hero>
             <RecapGlobe
               live={live}
@@ -460,7 +461,7 @@ export const RecapCardBody = ({
         <>
           <Kicker>{card.share.kicker}</Kicker>
           <Hero>
-            <RecapTwin live={live} reduced={reduced} />
+            <RecapTwin live={live} reduced={reduced} turn />
             <p className="recap-line">{COPY.closing}</p>
             {card.persona ? <p className="recap-giant-rest">{card.persona}</p> : null}
             <dl className="recap-stats">

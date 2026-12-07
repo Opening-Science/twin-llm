@@ -23,12 +23,15 @@ export const RecapTwin = ({
   reduced,
   bpm = null,
   size = "large",
+  turn = false,
 }: Readonly<{
   live: boolean;
   reduced: boolean;
   /** Beats the twin's heart and frames it. */
   bpm?: number | null;
   size?: "large" | "small";
+  /** Turns slowly, about once in 40 s; never under reduced motion. */
+  turn?: boolean;
 }>) => (
   <div className="recap-twin" data-size={size} aria-label={COPY.twinLabel} role="img">
     {live ? (
@@ -37,6 +40,7 @@ export const RecapTwin = ({
         reducedMotion={reduced}
         bpm={bpm}
         showVitals={bpm !== null}
+        autoRotate={turn}
         cameraRequest={
           bpm !== null ? { chartId: "resting_heart_rate", region: "heart" } : undefined
         }

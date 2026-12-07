@@ -841,8 +841,10 @@
     @apply relative mx-auto aspect-[3/4] h-full max-h-[min(26rem,52cqh)] min-h-0 w-auto;
   }
 
+  /* Flat onto the card: no stage gradient or frame behind the twin. */
   .recap-twin .body-stage {
-    @apply rounded-card h-full min-h-0!;
+    @apply h-full min-h-0! border-0!;
+    background: none !important;
   }
 
   .recap-twin[data-size="small"] {
@@ -937,7 +939,7 @@
   }
 
   .recap-movers > li {
-    @apply border-border flex items-baseline gap-3 border-b py-4;
+    @apply border-border flex items-baseline gap-4 border-b py-7;
   }
 
   .recap-rank {
@@ -945,11 +947,11 @@
   }
 
   .recap-mover {
-    @apply font-display flex-1 text-[clamp(1.4rem,7cqi,1.9rem)] leading-tight;
+    @apply font-display flex-1 text-[clamp(1.75rem,9cqi,2.5rem)] leading-tight;
   }
 
   .recap-from-to {
-    @apply text-muted-foreground mt-1 block font-mono text-sm tabular-nums;
+    @apply text-muted-foreground mt-2 block font-mono text-base tabular-nums;
   }
 
   .recap-arrow {

@@ -33,7 +33,12 @@ type ViewerEffects = Readonly<{
   glucose?: GlucoseParticlesModel | null;
   showVitals?: boolean;
   cameraRequest?: YourDayCameraRequest;
+  /** Turns the body slowly, one turn in about 40 s; off by default and under reduced motion. */
+  autoRotate?: boolean;
 }>;
+
+/** OrbitControls' speed for one turn in about 40 s (2 is one turn in 30 s). */
+export const AUTO_ROTATE_SPEED = 1.5;
 
 function ReferenceAtlas({
   onLoad,
@@ -43,6 +48,7 @@ function ReferenceAtlas({
   glucose = null,
   showVitals = false,
   cameraRequest,
+  autoRotate = false,
 }: ViewerEffects & Readonly<{ onLoad: (load: AnatomyLoad) => void }>) {
   const [box, setBox] = useState<Box3 | null>(null);
   const camera = useThree((state) => state.camera);
@@ -129,10 +135,25 @@ function ReferenceAtlas({
     if (reducedMotion && transition.current) invalidate();
   }, [invalidate, reducedMotion]);
 
+  // Opt-in slow turn (Twin Recap, #1018); the demand frameloop keeps asking for frames.
+  const turning = autoRotate && !reducedMotion;
+  useLayoutEffect(() => {
+    const orbit = orbitRef.current;
+    if (!orbit) return;
+    orbit.autoRotate = turning;
+    orbit.autoRotateSpeed = AUTO_ROTATE_SPEED;
+    invalidate();
+  }, [box, invalidate, turning]);
+
   useFrame((_, delta) => {
     const next = transition.current;
     const orbit = orbitRef.current;
     const zoom = fittedZoom.current;
+    if (!next && orbit?.autoRotate) {
+      orbit.update(delta);
+      invalidate();
+      return;
+    }
     if (!next || !orbit || zoom === null || !(camera instanceof OrthographicCamera))
       return;
     next.elapsed += Math.min(delta, 0.05);

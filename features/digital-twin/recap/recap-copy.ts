@@ -108,8 +108,7 @@ export const RECAP_COPY = {
   walks: (count: number) => `on ${plural(count, "walk", "walks")} with location on`,
   trailNote: "Synthetic route",
   introObject: "A heart turning slowly",
-  kmAndWalks: (distance: string, walks: number) =>
-    `${distance} · ${walks} ${walks === 1 ? "walk" : "walks"}`,
+  onWalks: (walks: number) => `on ${walks} ${walks === 1 ? "walk" : "walks"}`,
   heartObject: (bpm: number) => `A heart beating at ${bpm} beats a minute`,
   dumbbellsObject: "A pair of dumbbells",
   globeObject: "A globe that zooms down to a synthetic walking route",
