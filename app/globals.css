@@ -724,7 +724,7 @@
 
   .recap-card {
     container: recap / size;
-    @apply bg-card text-foreground lg:border-border relative flex h-full w-full touch-none flex-col overflow-hidden select-none lg:rounded-[1.75rem] lg:border;
+    @apply bg-card text-foreground lg:border-border relative flex h-full w-full touch-none flex-col overflow-hidden outline-none select-none lg:rounded-[1.75rem] lg:border;
   }
 
   .recap-top {
@@ -1015,7 +1015,7 @@
   /* A card's receipt: a sheet over the card on a phone, a panel on the
      right on a wide screen. A gap reads "No data" in its own quiet style. */
   .recap-sheet {
-    @apply bg-popover text-foreground border-border absolute inset-x-0 bottom-0 z-30 max-h-[78%] touch-pan-y overflow-y-auto rounded-t-3xl border-t px-5 pt-5 pb-24;
+    @apply bg-popover text-foreground border-border absolute inset-x-0 bottom-0 z-30 max-h-[78%] touch-pan-y overflow-y-auto rounded-t-3xl border-t px-5 pt-5 pb-24 outline-none;
   }
 
   /* On a wide screen the receipt is always open in the right rail, so only

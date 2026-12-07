@@ -19,6 +19,7 @@ import {
   RECAP_PERIODS,
   type RecapPeriod,
 } from "./recap-model";
+import { cardAnnouncement, FOCUSABLE, trappedFocus } from "./recap-focus";
 import { posterFor, shareTextOf } from "./recap-poster";
 import { RecapReceipt } from "./recap-receipt";
 import { type TwinCapture } from "../kiosk/kiosk-twin";
@@ -114,6 +115,36 @@ export const RecapStory = ({
   const cardElement = useRef<HTMLElement>(null);
   const press = useRef<Press | null>(null);
   const twinCapture = useRef<TwinCapture | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const sheetElement = useRef<HTMLElement>(null);
+
+  // Focus goes to the card on open and on every change, never back to the
+  // page; an opening sheet takes it, and a closing one hands it back.
+  useEffect(() => {
+    cardElement.current?.focus({ preventScroll: true });
+  }, [index]);
+  useEffect(() => {
+    if (sheet) sheetElement.current?.focus({ preventScroll: true });
+    else cardElement.current?.focus({ preventScroll: true });
+  }, [sheet]);
+
+  const trap = (event: KeyboardEvent): boolean => {
+    if (event.key !== "Tab" || !root.current) return false;
+    const controls = [...root.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+      (one) => one.offsetParent !== null,
+    );
+    const at = controls.indexOf(document.activeElement as HTMLElement);
+    const next = trappedFocus(controls.length, at, event.shiftKey);
+    if (next === null) return true;
+    event.preventDefault();
+    controls[next]?.focus();
+    return true;
+  };
+  const trapRef = useRef(trap);
+  useEffect(() => {
+    trapRef.current = trap;
+  });
+
   const onTwinCapture = useCallback((capture: TwinCapture | null) => {
     twinCapture.current = capture;
   }, []);
@@ -186,6 +217,7 @@ export const RecapStory = ({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (trapRef.current(event)) return;
       if (event.target instanceof HTMLElement && event.target.closest("input, select"))
         return;
       if (sheet !== null && event.key === "Escape") {
@@ -311,11 +343,15 @@ export const RecapStory = ({
 
   return (
     <div
+      ref={root}
       className="recap-root dark"
       role="dialog"
       aria-modal="true"
       aria-label={COPY.title}
     >
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {cardAnnouncement(card.title, index, count)}
+      </p>
       <aside className="recap-side recap-side-periods">
         <p className="recap-side-title">{COPY.title}</p>
         <nav aria-label={COPY.periodsLabel} className="recap-side-list">
@@ -338,6 +374,7 @@ export const RecapStory = ({
       <div className="recap-column">
         <article
           ref={cardElement}
+          tabIndex={-1}
           className="recap-card"
           data-accent={card.accent}
           data-reduced={reduced || undefined}
@@ -418,6 +455,8 @@ export const RecapStory = ({
 
           {sheet === "receipt" && card.receipt ? (
             <section
+              ref={sheetElement}
+              tabIndex={-1}
               className="recap-sheet"
               data-kind="receipt"
               role="dialog"
@@ -441,6 +480,8 @@ export const RecapStory = ({
 
           {sheet === "settings" ? (
             <section
+              ref={sheetElement}
+              tabIndex={-1}
               className="recap-sheet"
               data-kind="settings"
               role="dialog"
