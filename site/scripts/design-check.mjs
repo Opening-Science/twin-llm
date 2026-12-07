@@ -474,7 +474,8 @@ function scanVueStyleBlocks(file, source) {
 
 /** Check (g) inside a .vue file: every <script> block's string literals. */
 function scanVueScriptBlocks(file, source) {
-  for (const m of source.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) {
+  // Any case and any closing tag form (TwinLLM patch, see site/README.md).
+  for (const m of source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script[^>]*>/gi)) {
     const content = m[1]
     const contentStart = m.index + m[0].indexOf(content)
     scanScriptLiterals(file, content, contentStart, source)

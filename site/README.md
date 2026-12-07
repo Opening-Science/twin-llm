@@ -10,6 +10,13 @@ copied unchanged from `web-harness/starter` in
 at commit `0395ce4e33a175b118f3faa9bad7d0769c2ec689` (harness 0.2.0). Do not edit
 them here; recopy from a reviewed harness release. `src/` is this site's own.
 
+Two lines differ from the harness, to satisfy this repository's code scanning,
+and should go upstream before the next recopy:
+
+- `scripts/design-check.mjs`: the `<script>` block match ignores case and
+  accepts any closing tag form.
+- `scripts/design-policy.mjs`: `clean` strips comments until nothing changes.
+
 ## Run it
 
 ```bash

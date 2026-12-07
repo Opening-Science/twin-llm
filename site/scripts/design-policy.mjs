@@ -47,7 +47,12 @@ const allowed = new Set((allow.classes ?? []).map(x => x.value))
 const norm = value => value.replace(/\s+/g, '').toLowerCase()
 const allowedCssValues = new Set((allow.cssValues ?? []).map(x => norm(x.value)))
 const errors = []
-const clean = text => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '')
+// Repeat until nothing changes, so removing one comment cannot leave another
+// behind (TwinLLM patch, see site/README.md).
+const clean = text => {
+  const once = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '')
+  return once === text ? once : clean(once)
+}
 const report = (file, message) => errors.push(`${relative(root, file)}: ${message}`)
 function walk(dir) {
   if (!existsSync(dir)) return []
