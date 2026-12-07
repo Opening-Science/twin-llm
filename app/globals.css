@@ -1037,7 +1037,7 @@
   }
 
   .recap-toggle {
-    @apply border-input hover:bg-muted focus-visible:outline-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground h-10 rounded-full border px-4 font-mono text-sm tabular-nums focus-visible:outline-2 aria-pressed:border-transparent;
+    @apply border-input hover:bg-muted focus-visible:outline-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground h-10 shrink-0 rounded-full border px-4 font-mono text-sm whitespace-nowrap tabular-nums focus-visible:outline-2 aria-pressed:border-transparent;
   }
 
   .recap-receipt {
@@ -1057,7 +1057,7 @@
   }
 
   .recap-receipt-rows dt {
-    @apply text-muted-foreground;
+    @apply text-muted-foreground shrink-0 whitespace-nowrap;
   }
 
   .recap-receipt-rows dd {
