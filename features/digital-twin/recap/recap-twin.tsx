@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 
+import { type TwinCapture } from "../day/your-day-viewer";
+
 import { RECAP_COPY as COPY } from "./recap-copy";
 
 /**
@@ -24,6 +26,7 @@ export const RecapTwin = ({
   bpm = null,
   size = "large",
   turn = false,
+  onCapture,
 }: Readonly<{
   live: boolean;
   reduced: boolean;
@@ -32,6 +35,8 @@ export const RecapTwin = ({
   size?: "large" | "small";
   /** Turns slowly, about once in 40 s; never under reduced motion. */
   turn?: boolean;
+  /** The closing card hands its twin's capture to Save. */
+  onCapture?: (capture: TwinCapture | null) => void;
 }>) => (
   <div className="recap-twin" data-size={size} aria-label={COPY.twinLabel} role="img">
     {live ? (
@@ -41,6 +46,7 @@ export const RecapTwin = ({
         bpm={bpm}
         showVitals={bpm !== null}
         autoRotate={turn}
+        onCapture={onCapture}
         cameraRequest={
           bpm !== null ? { chartId: "resting_heart_rate", region: "heart" } : undefined
         }

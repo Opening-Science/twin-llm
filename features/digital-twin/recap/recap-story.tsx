@@ -20,6 +20,7 @@ import {
   type ShareText,
 } from "./recap-model";
 import { RecapReceipt } from "./recap-receipt";
+import { type TwinCapture } from "../day/your-day-viewer";
 import { saveShareCard, shareCardFile, shareFileName } from "./recap-save";
 import {
   CARD_MS,
@@ -99,6 +100,10 @@ export const RecapStory = ({
   const fill = useRef<HTMLSpanElement>(null);
   const cardElement = useRef<HTMLElement>(null);
   const press = useRef<Press | null>(null);
+  const twinCapture = useRef<TwinCapture | null>(null);
+  const onTwinCapture = useCallback((capture: TwinCapture | null) => {
+    twinCapture.current = capture;
+  }, []);
   const card = recap.cards[index]!;
   const last = index === count - 1;
 
@@ -220,14 +225,16 @@ export const RecapStory = ({
   const save = async () => {
     if (!cardElement.current) return;
     setSaving("busy");
-    const ok = await saveShareCard(cardElement.current, text, fileName);
+    const twin = card.kind === "share" ? (twinCapture.current?.() ?? null) : null;
+    const ok = await saveShareCard(cardElement.current, text, fileName, twin);
     setSaving(ok ? "done" : "idle");
   };
 
   // The phone's own share sheet with the picture; else the words, copied.
   const share = async () => {
     if (!cardElement.current) return;
-    const file = await shareCardFile(cardElement.current, text, fileName);
+    const twin = card.kind === "share" ? (twinCapture.current?.() ?? null) : null;
+    const file = await shareCardFile(cardElement.current, text, fileName, twin);
     const words = [text.kicker, text.big, text.line, COPY.shareFooter].join("\n");
     try {
       if (file && navigator.canShare?.({ files: [file] })) {
@@ -338,6 +345,7 @@ export const RecapStory = ({
               periodHref={periodHref}
               onAnswer={() => setAnswered(true)}
               onReceipt={card.receipt ? () => setSheet("receipt") : undefined}
+              onTwinCapture={onTwinCapture}
               onJump={(id) => {
                 const target = recap.cards.findIndex((one) => one.id === id);
                 if (target >= 0) show(target);

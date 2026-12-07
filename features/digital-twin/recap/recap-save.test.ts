@@ -32,3 +32,39 @@ describe("shareFileName", () => {
     );
   });
 });
+
+describe("twinPlacement", () => {
+  test("fits the twin's frame between the words and the line, centred, never stretched", async () => {
+    const { twinPlacement, TWIN_BOX } = await import("./recap-save");
+    const place = twinPlacement({ width: 300, height: 400 }, 1080);
+    expect(place.height).toBe(TWIN_BOX.bottom - TWIN_BOX.top);
+    expect(place.width / place.height).toBeCloseTo(300 / 400);
+    expect(place.x + place.width / 2).toBeCloseTo(540);
+  });
+
+  test("starts below the big words when they run long", async () => {
+    const { twinPlacement, TWIN_BOX } = await import("./recap-save");
+    const place = twinPlacement({ width: 300, height: 400 }, 1080, 820);
+    expect(place.y).toBeGreaterThanOrEqual(820);
+    expect(place.y + place.height).toBeLessThanOrEqual(TWIN_BOX.bottom);
+  });
+});
+
+describe("opaqueBounds", () => {
+  test("finds the visible pixels and drops the empty frame", async () => {
+    const { opaqueBounds } = await import("./recap-save");
+    const width = 4;
+    const height = 3;
+    const data = new Uint8ClampedArray(width * height * 4);
+    data[(1 * width + 2) * 4 + 3] = 255;
+    expect(opaqueBounds({ width, height, data })).toEqual({
+      x: 2,
+      y: 1,
+      width: 1,
+      height: 1,
+    });
+    expect(
+      opaqueBounds({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
+    ).toBeNull();
+  });
+});

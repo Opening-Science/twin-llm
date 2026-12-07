@@ -1,8 +1,8 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { memo, useCallback, useLayoutEffect, useRef, useState } from "react";
-import { type Box3, OrthographicCamera, Sphere, Vector3 } from "three";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type Box3, OrthographicCamera, Vector3 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 import { DEPTH_MAX } from "@/packages/anatomy/layers";
@@ -35,7 +35,31 @@ type ViewerEffects = Readonly<{
   cameraRequest?: YourDayCameraRequest;
   /** Turns the body slowly, one turn in about 40 s; off by default and under reduced motion. */
   autoRotate?: boolean;
+  /**
+   * Opt-in (Twin Recap's saved card, #1018): receives a function that draws
+   * one frame and returns it as a PNG data URL, or null; then null on unmount.
+   * Rendering and reading in the same task needs no preserveDrawingBuffer.
+   */
+  onCapture?: (capture: TwinCapture | null) => void;
 }>;
+
+export type TwinCapture = () => string | null;
+
+/**
+ * The zoom that fits the body with a 0.9 margin. A still body fits its box.
+ * A body turning about the vertical axis fits the cylinder it sweeps: its
+ * height against the frame's height, and the farthest corner of its box
+ * from that axis (the widest it gets at any angle) against half the width.
+ */
+export const fitZoom = (
+  size: Readonly<{ x: number; y: number; z: number }>,
+  width: number,
+  height: number,
+  turning: boolean,
+): number => {
+  const across = turning ? Math.hypot(size.x, size.z) : size.x;
+  return 0.9 * Math.min(height / size.y, width / across);
+};
 
 /** OrbitControls' speed for one turn in about 40 s (2 is one turn in 30 s). */
 export const AUTO_ROTATE_SPEED = 1.5;
@@ -49,7 +73,22 @@ function ReferenceAtlas({
   showVitals = false,
   cameraRequest,
   autoRotate = false,
+  onCapture,
 }: ViewerEffects & Readonly<{ onLoad: (load: AnatomyLoad) => void }>) {
+  const getState = useThree((state) => state.get);
+  useEffect(() => {
+    if (!onCapture) return;
+    onCapture(() => {
+      const { gl, scene, camera: view } = getState();
+      gl.render(scene, view);
+      try {
+        return gl.domElement.toDataURL("image/png");
+      } catch {
+        return null;
+      }
+    });
+    return () => onCapture(null);
+  }, [getState, onCapture]);
   const [box, setBox] = useState<Box3 | null>(null);
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
@@ -97,12 +136,7 @@ function ReferenceAtlas({
     if (!orbit || !box || width === 0 || height === 0) return;
     if (!(camera instanceof OrthographicCamera)) return;
     const size = box.getSize(new Vector3());
-    // A turning body is fitted to its bounding sphere, so no angle touches the frame.
-    const across = autoRotate ? 2 * box.getBoundingSphere(new Sphere()).radius : null;
-    const nextFit =
-      across === null
-        ? 0.9 * Math.min(height / size.y, width / size.x)
-        : 0.9 * Math.min(height / across, width / across);
+    const nextFit = fitZoom(size, width, height, autoRotate);
     const scale = fittedZoom.current === null ? 1 : camera.zoom / fittedZoom.current;
     fittedZoom.current = nextFit;
     orbit.minZoom = nextFit * 0.5;

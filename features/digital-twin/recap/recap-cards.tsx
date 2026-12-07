@@ -22,6 +22,7 @@ import {
 } from "./recap-model";
 import { RecapGlobe } from "./recap-objects";
 import { RecapTwin } from "./recap-twin";
+import { type TwinCapture } from "../day/your-day-viewer";
 
 /**
  * What each Twin Recap card shows (#1018): a kicker, one bold message, and
@@ -44,6 +45,8 @@ type CardProps = Readonly<{
   onReceipt?: () => void;
   /** Jumps to another card, from a next step's "from Sleep". */
   onJump?: (id: RecapCardKind) => void;
+  /** The closing card's twin, for the saved PNG. */
+  onTwinCapture?: (capture: TwinCapture | null) => void;
 }>;
 
 const Kicker = ({ children }: Readonly<{ children: string }>) => (
@@ -179,6 +182,7 @@ export const RecapCardBody = ({
   onAnswer,
   onReceipt,
   onJump,
+  onTwinCapture,
 }: CardProps) => {
   switch (card.kind) {
     case "intro":
@@ -461,7 +465,7 @@ export const RecapCardBody = ({
         <>
           <Kicker>{card.share.kicker}</Kicker>
           <Hero>
-            <RecapTwin live={live} reduced={reduced} turn />
+            <RecapTwin live={live} reduced={reduced} turn onCapture={onTwinCapture} />
             <p className="recap-line">{COPY.closing}</p>
             {card.persona ? <p className="recap-giant-rest">{card.persona}</p> : null}
             <dl className="recap-stats">

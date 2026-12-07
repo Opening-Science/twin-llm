@@ -42,10 +42,34 @@ type Paint = Readonly<{
 }>;
 
 /** Draws on a canvas made at SHARE_SIZE. */
+/** Where the twin sits on a saved card: below the big words, above the line. */
+export const TWIN_BOX = { top: 640, bottom: 1340 } as const;
+
+type Sized = Readonly<{ width: number; height: number }>;
+
+/** The twin's frame scaled to fit the box, centred; never stretched. */
+export const twinPlacement = (
+  image: Sized,
+  canvasWidth: number,
+  top: number = TWIN_BOX.top,
+): Readonly<{ x: number; y: number; width: number; height: number }> => {
+  const room = Math.max(0, TWIN_BOX.bottom - top);
+  const scale = Math.min(room / image.height, (canvasWidth * 0.8) / image.width);
+  const width = image.width * scale;
+  const height = image.height * scale;
+  return {
+    x: (canvasWidth - width) / 2,
+    y: top + (room - height) / 2,
+    width,
+    height,
+  };
+};
+
 export const drawShareCard = (
   canvas: HTMLCanvasElement,
   text: ShareText,
   paint: Paint,
+  twin: (CanvasImageSource & Sized) | null = null,
 ) => {
   const { width, height } = SHARE_SIZE;
   const context = canvas.getContext("2d");
@@ -69,6 +93,12 @@ export const drawShareCard = (
   context.font = `700 ${bigSize}px ${paint.mono}`;
   const big = wrapLines(text.big, column, (line) => context.measureText(line).width);
   big.forEach((line, i) => context.fillText(line, margin, 320 + i * bigSize * 1.08));
+
+  if (twin) {
+    const wordsEnd = 320 + big.length * bigSize * 1.08 + 48;
+    const place = twinPlacement(twin, width, Math.max(TWIN_BOX.top, wordsEnd));
+    context.drawImage(twin, place.x, place.y, place.width, place.height);
+  }
 
   context.fillStyle = paint.soft;
   context.font = `400 56px ${paint.font}`;
@@ -96,9 +126,75 @@ export const paintOf = (element: HTMLElement): Paint => {
   };
 };
 
-const pngOf = async (element: HTMLElement, text: ShareText): Promise<Blob | null> => {
+const imageOf = (url: string | null): Promise<HTMLImageElement | null> =>
+  url === null
+    ? Promise.resolve(null)
+    : new Promise((resolve) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => resolve(null);
+        image.src = url;
+      });
+
+/** The smallest box around the twin's visible pixels, so empty frame never shrinks it. */
+export const opaqueBounds = (
+  alpha: Readonly<{ width: number; height: number; data: ArrayLike<number> }>,
+): Readonly<{ x: number; y: number; width: number; height: number }> | null => {
+  let [left, top, right, bottom] = [alpha.width, alpha.height, -1, -1];
+  for (let y = 0; y < alpha.height; y += 1) {
+    for (let x = 0; x < alpha.width; x += 1) {
+      if ((alpha.data[(y * alpha.width + x) * 4 + 3] ?? 0) > 8) {
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
+      }
+    }
+  }
+  return right < 0
+    ? null
+    : { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
+};
+
+const trimmed = (image: HTMLImageElement): HTMLCanvasElement | HTMLImageElement => {
+  const scratch = Object.assign(document.createElement("canvas"), {
+    width: image.width,
+    height: image.height,
+  });
+  const context = scratch.getContext("2d");
+  if (!context) return image;
+  context.drawImage(image, 0, 0);
+  const box = opaqueBounds(context.getImageData(0, 0, image.width, image.height));
+  if (!box) return image;
+  const out = Object.assign(document.createElement("canvas"), {
+    width: box.width,
+    height: box.height,
+  });
+  out
+    .getContext("2d")
+    ?.drawImage(
+      scratch,
+      box.x,
+      box.y,
+      box.width,
+      box.height,
+      0,
+      0,
+      box.width,
+      box.height,
+    );
+  return out;
+};
+
+const pngOf = async (
+  element: HTMLElement,
+  text: ShareText,
+  twinUrl: string | null,
+): Promise<Blob | null> => {
   const canvas = Object.assign(document.createElement("canvas"), SHARE_SIZE);
-  if (!drawShareCard(canvas, text, paintOf(element))) return null;
+  const image = await imageOf(twinUrl);
+  const twin = image ? trimmed(image) : null;
+  if (!drawShareCard(canvas, text, paintOf(element), twin)) return null;
   // A canvas PNG carries no EXIF and no camera data: nothing to strip.
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
 };
@@ -108,8 +204,9 @@ export const shareCardFile = async (
   element: HTMLElement,
   text: ShareText,
   fileName: string,
+  twinUrl: string | null = null,
 ): Promise<File | null> => {
-  const blob = await pngOf(element, text);
+  const blob = await pngOf(element, text, twinUrl);
   return blob ? new File([blob], fileName, { type: "image/png" }) : null;
 };
 
@@ -117,8 +214,9 @@ export const saveShareCard = async (
   element: HTMLElement,
   text: ShareText,
   fileName: string,
+  twinUrl: string | null = null,
 ): Promise<boolean> => {
-  const blob = await pngOf(element, text);
+  const blob = await pngOf(element, text, twinUrl);
   if (!blob) return false;
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
