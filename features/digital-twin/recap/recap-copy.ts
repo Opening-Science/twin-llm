@@ -105,7 +105,8 @@ export const RECAP_COPY = {
   walks: (count: number) => `on ${plural(count, "walk", "walks")} with location on`,
   trailNote: "Synthetic route",
   onWalks: (walks: number) => `on ${walks} ${walks === 1 ? "walk" : "walks"}`,
-  globeObject: "A globe that zooms down to a synthetic walking route",
+  globeObject:
+    "A globe that turns and zooms down to a synthetic walk, then the walk drawn flat",
   latestWalk: (km: string, time: string | null) =>
     time === null ? `Latest walk: ${km} km` : `Latest walk: ${km} km · ${time}`,
   rhythm: (bed: string, spread: number) =>

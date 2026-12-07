@@ -1,5 +1,6 @@
 import { RECAP_COPY } from "./recap-copy";
 import { type ShareText } from "./recap-model";
+import { fitRoute, type WalkRoute } from "./recap-route";
 
 /**
  * "Save this card" (#1018): the card's words drawn afresh on a 1080 × 1920
@@ -365,4 +366,31 @@ export const posterFile = async (
 ): Promise<File | null> => {
   const blob = await posterPng(element, poster, twinUrl);
   return blob ? new File([blob], fileName, { type: "image/png" }) : null;
+};
+
+/**
+ * The walk for a saved or shared card, drawn flat in `colour` on a clear
+ * canvas, as a data URL the card draws like the twin. Takes only a route
+ * that has been through `shareRoute`, so its ends are already cut.
+ */
+export const routeImageUrl = (route: WalkRoute, colour: string): string | null => {
+  const size = 900;
+  const canvas = Object.assign(document.createElement("canvas"), {
+    width: size,
+    height: size,
+  });
+  const context = canvas.getContext("2d");
+  const points = fitRoute(route, size, size, 40).points;
+  if (!context || route.length < 2 || points.length < 2) return null;
+  context.strokeStyle = colour;
+  context.lineWidth = 6;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.beginPath();
+  points.forEach(({ x, y }, index) =>
+    index === 0 ? context.moveTo(x, y) : context.lineTo(x, y),
+  );
+  // No start or end dot: the cut ends are not where the walk began or ended.
+  context.stroke();
+  return canvas.toDataURL("image/png");
 };

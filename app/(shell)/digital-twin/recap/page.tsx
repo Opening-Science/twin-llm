@@ -2,6 +2,7 @@ import { DigitalTwinFrame } from "@/features/digital-twin/digital-twin-frame";
 import { RECAP_COPY } from "@/features/digital-twin/recap/recap-copy";
 import { recapDemoDays } from "@/features/digital-twin/recap/recap-demo";
 import { buildRecap, parsePeriod } from "@/features/digital-twin/recap/recap-model";
+import { demoWalkRoute } from "@/features/digital-twin/recap/recap-route";
 import { RecapStory } from "@/features/digital-twin/recap/recap-story";
 import { lockedScreen } from "@/features/vault/page-gate";
 import { dataMode } from "@/infrastructure/data-mode";
@@ -37,10 +38,18 @@ export default async function TwinRecapPage({
   const period = parsePeriod(query.period);
   const lastDay = DEMO_TEN_DAYS.at(-1);
   const night = lastDay ? dayCards(demoReplayDays(DEMO_PERSON_A), lastDay) : null;
-  const recap = buildRecap(recapDemoDays(), period, {
-    stages: night?.stages ?? null,
-    score: night?.score ?? null,
-  });
+  const recap = buildRecap(
+    recapDemoDays(),
+    period,
+    {
+      stages: night?.stages ?? null,
+      score: night?.score ?? null,
+    },
+    (day) =>
+      day.walkKm === null || day.walkMinutes === null
+        ? null
+        : demoWalkRoute(day.walkKm, day.walkMinutes),
+  );
   const card = Array.isArray(query.card) ? query.card[0] : query.card;
   return (
     <RecapStory

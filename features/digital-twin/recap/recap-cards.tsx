@@ -355,6 +355,7 @@ export const RecapCardBody = ({
               reduced={reduced}
               label={COPY.globeObject}
               arrival={card.latest}
+              route={card.route}
               paused={holding}
               speed={speed}
               onLanded={onFlightDone}

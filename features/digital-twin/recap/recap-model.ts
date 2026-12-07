@@ -8,6 +8,7 @@ import {
 
 import { RECAP_COPY as COPY } from "./recap-copy";
 import { type RecapDay } from "./recap-demo";
+import { type WalkRoute } from "./recap-route";
 
 /**
  * Twin Recap's story (#1018), worked out on the server from daily numbers:
@@ -123,6 +124,13 @@ type CardBody =
       km: number;
       /** The latest walk, for the flight down to it: "6.2 km · 1 h 12 min". */
       latest: string;
+      /** The latest walk's points, from the data; null when it has none. */
+      route: WalkRoute | null;
+      /**
+       * Whether a saved or shared picture may draw the (trimmed) route. True
+       * for the synthetic walk; real walks start hidden (real-data step 5).
+       */
+      locationInShares: boolean;
     }>
   | Readonly<{
       kind: "rhythm";
@@ -457,6 +465,8 @@ export const buildRecap = (
   history: readonly RecapDay[],
   period: RecapPeriod,
   lastNight: LastNight = { stages: null, score: null },
+  /** The route of a walk day, when the data has one. */
+  routeOf: (day: RecapDay) => WalkRoute | null = () => null,
 ): Recap => {
   const length = PERIOD_DAYS[period];
   const days = history.slice(-length);
@@ -737,6 +747,8 @@ export const buildRecap = (
       walks: walks.length,
       km,
       latest,
+      route: lastWalk ? routeOf(lastWalk) : null,
+      locationInShares: true,
       share: {
         kicker: COPY.cardTitle.trail,
         big: total,

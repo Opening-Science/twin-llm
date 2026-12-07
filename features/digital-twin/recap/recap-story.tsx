@@ -27,12 +27,14 @@ import {
   trapScope,
 } from "./recap-focus";
 import { posterFor, shareTextOf } from "./recap-poster";
+import { shareRoute } from "./recap-route";
 import { RecapReceipt } from "./recap-receipt";
 import { type TwinCapture } from "../kiosk/kiosk-twin";
 import {
   type Poster,
   posterFile,
   savePoster,
+  routeImageUrl,
   saveShareCard,
   shareCardFile,
   shareFileName,
@@ -306,6 +308,13 @@ export const RecapStory = ({
   };
 
   const text = shareTextOf(card.share, hidden);
+  // A walk's card shares its route with the first and last 200 m cut, and
+  // none at all when location is kept out of shares.
+  const pictureOf = (element: HTMLElement): string | null => {
+    if (card.kind !== "trail") return null;
+    const route = shareRoute(card.route, card.locationInShares);
+    return route === null ? null : routeImageUrl(route, getComputedStyle(element).color);
+  };
   const fileName = shareFileName(card.title, recap.period);
 
   // The closing card saves as a poster: its persona, your twin from the front, three numbers.
@@ -326,7 +335,7 @@ export const RecapStory = ({
     const poster = posterOf(element);
     const ok = poster
       ? await savePoster(element, poster, fileName, twinCapture.current?.() ?? null)
-      : await saveShareCard(element, text, fileName);
+      : await saveShareCard(element, text, fileName, pictureOf(element));
     setSaving(ok ? "done" : "idle");
   };
 
@@ -345,7 +354,7 @@ export const RecapStory = ({
     void (
       poster
         ? posterFile(element, poster, fileName, twinCapture.current?.() ?? null)
-        : shareCardFile(element, text, fileName)
+        : shareCardFile(element, text, fileName, pictureOf(element))
     )
       .then((file) => {
         if (cancelled) return;

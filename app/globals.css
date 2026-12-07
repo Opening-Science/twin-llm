@@ -873,6 +873,16 @@
     @apply relative mx-auto aspect-square min-h-0 w-full max-w-80 shrink;
   }
 
+  /* The globe in a round lens, faded out once the flight lands and the walk is drawn flat. */
+  .recap-globe-layer {
+    @apply absolute inset-0 overflow-hidden rounded-full transition-opacity duration-700 data-hidden:opacity-0 motion-reduce:transition-none;
+  }
+
+  /* The walk drawn flat on the evening stage: a cream line, no map tiles. */
+  .recap-route {
+    @apply text-foreground absolute inset-0 size-full opacity-0 transition-opacity duration-700 data-shown:opacity-100 motion-reduce:transition-none;
+  }
+
   .recap-arrival {
     @apply text-center font-mono text-xl tabular-nums opacity-0 transition-opacity duration-700 data-shown:opacity-100;
   }
