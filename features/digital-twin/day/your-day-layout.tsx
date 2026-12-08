@@ -496,6 +496,7 @@ export function YourDayLayout({
             Particle credits
           </a>
         </p>
+        <p className="text-muted-foreground text-xs">{YOUR_DAY_COPY.particlesNote}</p>
       </section>
     </ReplayProvider>
   );

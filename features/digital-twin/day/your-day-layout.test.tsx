@@ -70,6 +70,7 @@ test("renders replay controls and events before playback begins", () => {
   expect(html).not.toContain(">Your Day</h2>");
   expect(html.indexOf("Existing viewer")).toBeLessThan(html.indexOf("Biomarker charts"));
   expect(html.indexOf("Biomarker charts")).toBeLessThan(html.indexOf("Daily replay"));
+  expect(html).toContain(YOUR_DAY_COPY.particlesNote);
   expect(html).toContain(">Heart rate</h4>");
   expect(html).toContain(">Sensor glucose</h4>");
   expect(html).toMatch(
@@ -161,7 +162,7 @@ test("supports zero or six distinct cards independently of the replay controls",
   );
 });
 
-test("keeps lab readings on their charts without extra particle text", () => {
+test("explains lab particles directly after the anatomy and particle credits", () => {
   const charts = observationCharts(
     demoDays.flatMap(({ observations }) => observations ?? []),
   );
@@ -180,7 +181,9 @@ test("keeps lab readings on their charts without extra particle text", () => {
   expect(html).toContain(">LDL cholesterol</h4>");
   expect(html).toContain(">C-reactive protein</h4>");
   expect(html).not.toContain('aria-label="Replay particle sources"');
-  expect(html).not.toContain("Illustrative particles.");
+  expect(html).toContain(
+    `>Particle credits</a></p><p class="text-muted-foreground text-xs">${YOUR_DAY_COPY.particlesNote}</p>`,
+  );
 });
 
 test("the atlas viewport has an accessible name and no on-screen controls", () => {
