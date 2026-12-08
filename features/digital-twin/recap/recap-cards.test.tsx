@@ -1,0 +1,105 @@
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import {
+  DEMO_PERSON_A,
+  DEMO_TEN_DAYS,
+  demoReplayDays,
+} from "@/packages/query-tools/replay/demo-days";
+import { dayCards } from "@/packages/query-tools/replay/sleep-cards";
+
+import { RecapCardBody } from "./recap-cards";
+import { recapDemoDays } from "./recap-demo";
+import { buildRecap, RECAP_PERIODS } from "./recap-model";
+import { RecapOpen } from "./recap-open";
+
+const night = dayCards(demoReplayDays(DEMO_PERSON_A), DEMO_TEN_DAYS.at(-1)!);
+const lastNight = { stages: night.stages, score: night.score };
+
+describe("RecapCardBody", () => {
+  test("every card of every period draws its one big message", () => {
+    for (const period of RECAP_PERIODS) {
+      const recap = buildRecap(recapDemoDays(), period, lastNight);
+      for (const card of recap.cards) {
+        const html = renderToStaticMarkup(
+          <RecapCardBody
+            card={card}
+            period={period}
+            live={false}
+            reduced
+            periodHref={(one) => `/digital-twin/recap?period=${one}`}
+          />,
+        );
+        expect(html.length).toBeGreaterThan(0);
+        if (card.kind === "headline") {
+          expect(html).toContain(card.count ? card.count.rest : card.share.big);
+        }
+      }
+    }
+  });
+
+  test("the intro offers every period and marks the open one", () => {
+    const recap = buildRecap(recapDemoDays(), "30d", lastNight);
+    const html = renderToStaticMarkup(
+      <RecapCardBody
+        card={recap.cards[0]!}
+        period="30d"
+        live={false}
+        reduced={false}
+        periodHref={(one) => `/digital-twin/recap?period=${one}`}
+      />,
+    );
+    for (const period of RECAP_PERIODS) expect(html).toContain(`period=${period}`);
+    expect(html).toMatch(/aria-current="page"[^>]*>30d</);
+    expect(html).toContain("Synthetic demo data");
+    expect(html).toContain("Twin Recap");
+  });
+
+  test("the sleep card draws last night with the chart kit's hypnogram", () => {
+    const recap = buildRecap(recapDemoDays(), "7d", lastNight);
+    const sleep = recap.cards.find((card) => card.kind === "sleep")!;
+    const html = renderToStaticMarkup(
+      <RecapCardBody
+        card={sleep}
+        period="7d"
+        live={false}
+        reduced
+        periodHref={() => ""}
+      />,
+    );
+    expect(html).toContain("Last night");
+    expect(html).toContain("<svg");
+  });
+});
+
+test("the Twin Recap button opens the last seven days", () => {
+  const html = renderToStaticMarkup(<RecapOpen />);
+  expect(html).toContain('href="/digital-twin/recap?period=7d"');
+  expect(html).toContain("Twin Recap");
+});
+
+test("next steps say which card suggested them and jump back to it", () => {
+  const recap = buildRecap(recapDemoDays(), "7d", lastNight);
+  const steps = recap.cards.find((card) => card.kind === "steps")!;
+  const html = renderToStaticMarkup(
+    <RecapCardBody
+      card={steps}
+      period="7d"
+      live={false}
+      reduced
+      periodHref={() => ""}
+      onJump={() => undefined}
+    />,
+  );
+  expect(html).toMatch(/<button[^>]*>from (Sleep|Activity|Your rhythm)<\/button>/);
+});
+
+test("the closing card shows your twin, three numbers, and says it is not clinical advice", () => {
+  const recap = buildRecap(recapDemoDays(), "7d", lastNight);
+  const share = recap.cards.find((card) => card.kind === "share")!;
+  const html = renderToStaticMarkup(
+    <RecapCardBody card={share} period="7d" live={false} reduced periodHref={() => ""} />,
+  );
+  expect(share.kind === "share" && share.stats).toHaveLength(3);
+  expect(html).toContain("not clinical advice");
+});
