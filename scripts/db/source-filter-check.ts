@@ -41,3 +41,22 @@ export const checkSourceRows = (
   }
   return null;
 };
+
+/**
+ * The probe's own premise (#1010): the plain HNSW scan must be crowded out
+ * (fewer than every knowledge row), and the filtered scan must find more than
+ * it did. Otherwise the probe would pass with `hnsw.iterative_scan` taken out.
+ */
+export const checkCrowdOut = (
+  plainRows: number,
+  filteredRows: number,
+  probeRows: number,
+): string | null => {
+  if (plainRows >= probeRows) {
+    return `plain scan reached all ${probeRows} knowledge rows, so nothing was crowded out`;
+  }
+  if (filteredRows <= plainRows) {
+    return `filtered scan found ${filteredRows} knowledge rows, no more than the plain scan's ${plainRows}`;
+  }
+  return null;
+};
