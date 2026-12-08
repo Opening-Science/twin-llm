@@ -469,6 +469,15 @@ describe("Skeleton layer controls", () => {
     expect(html).toContain('aria-pressed="false">Only the skeleton</button>');
   });
 
+  test("a skeleton that failed to load offers Try again, in plain words only", () => {
+    const html = renderSkeleton({ ...initialAnatomyState, requested: true }, S0086, {
+      kind: "error",
+    });
+    expect(notes(html)).toContain(`${SKELETON_LOAD_ERROR} Try again`);
+    expect(html).toContain('<button type="button" class="underline">Try again</button>');
+    expect(html).not.toMatch(/TypeError|Failed to fetch|status 5\d\d/);
+  });
+
   test("a configured skeleton names its case; the spread control waits for the bones", () => {
     const html = renderSkeleton(initialAnatomyState, S0086, { kind: "loading" });
     expect(html).toContain("CT skeleton · open-anatomy s0086");

@@ -45,7 +45,7 @@ import { Field } from "@/infrastructure/ui-kit/field";
 import { Legend } from "@/infrastructure/ui-kit/legend";
 import { AnatomyControls, AtlasCredit } from "./anatomy/anatomy-controls";
 import { AnatomyLayers } from "./anatomy/anatomy-layers";
-import { skeletonInView } from "./anatomy/anatomy-state";
+import { skeletonInView, twinLayers } from "./anatomy/anatomy-state";
 import { glucoseUnavailable, type GlucoseStatus } from "./anatomy/glucose-flow";
 import { type GlucoseControlModel } from "./anatomy/glucose-control";
 import { demoStanceFor, fittedAvailable, fittedShown } from "./anatomy/fitted-option";
@@ -822,6 +822,9 @@ export const BodyLoopAvatar = ({
   }, [subjectId, bodyKey]);
   // A part a toggle or the slider has hidden has no card either.
   const { targetDepth, layers: shownLayers, hiddenSystems, isolate } = anatomy.state;
+  // A configured CT skeleton brings back the four-layer slider and rendering.
+  const twin = twinLayers(anatomy.skeleton, anatomy.state.layers);
+  const fourLayers = twin.fourLayers;
   // The CT skeleton, when it is what the view is about, is what the camera frames.
   const skeletonView = skeletonInView(
     anatomy.state,
@@ -1039,10 +1042,9 @@ export const BodyLoopAvatar = ({
             retry={anatomy.state.retry}
             // The atlas cannot follow the bones, so it fades out while the body moves.
             targetDepth={motion.clip ? 0 : anatomy.state.targetDepth}
-            // Your Twin shows two views only (#985), inline and in the environment:
-            // Body and Organs, swept.
-            layers={{ ...anatomy.state.layers, muscle: false, skeleton: false }}
-            sweep
+            // Two views, swept (#985); four layers with a CT skeleton (twinLayers).
+            layers={twin.layers}
+            sweep={twin.sweep}
             hiddenSystems={anatomy.state.hiddenSystems}
             highlight={anatomy.state.highlight}
             highlightFromPick={pickLit}
@@ -1078,6 +1080,7 @@ export const BodyLoopAvatar = ({
             isolate={motion.clip ? null : anatomy.state.isolate}
             explode={anatomy.state.explode}
             skeleton={anatomy.state.ctSkeleton ? anatomy.skeleton : null}
+            skeletonRetry={anatomy.state.skeletonRetry}
             onSkeletonLoad={anatomy.onSkeletonLoad}
             onHeartFocus={onHeartFocus}
           />
@@ -1376,7 +1379,7 @@ export const BodyLoopAvatar = ({
                 anatomy: (
                   <AnatomyControls
                     compact={!environment.active}
-                    twoStop
+                    twoStop={!fourLayers}
                     state={anatomy.state}
                     installed={anatomy.installed}
                     dispatch={anatomy.dispatch}
@@ -1544,7 +1547,7 @@ export const BodyLoopAvatar = ({
                         anatomy: (
                           <AnatomyControls
                             compact={!environment.active}
-                            twoStop
+                            twoStop={!fourLayers}
                             state={anatomy.state}
                             installed={anatomy.installed}
                             dispatch={anatomy.dispatch}

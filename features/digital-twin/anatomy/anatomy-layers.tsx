@@ -128,6 +128,7 @@ export const AnatomyLayers = ({
   explode = 0,
   skeleton = null,
   onSkeletonLoad,
+  skeletonRetry = 0,
   frame = "scan",
   onStandaloneBounds,
   standaloneEffects,
@@ -163,6 +164,8 @@ export const AnatomyLayers = ({
   explode?: number;
   /** The configured CT skeleton's atlas.json, when it is on; null draws the atlas's bones. */
   skeleton?: SkeletonAtlas | null;
+  /** Bumped by the CT skeleton's "Try again"; its loader runs once more. */
+  skeletonRetry?: number;
   onSkeletonLoad?: (load: SkeletonLoad) => void;
   /**
    * `scan` fits the atlas to the body scan; `standalone` shows the reference
@@ -309,7 +312,9 @@ export const AnatomyLayers = ({
         let ready: PreparedSkeleton;
         try {
           ready = prepareSkeleton(gltf.scene, skeleton);
-        } catch {
+        } catch (error) {
+          // The raw error goes to the console only; the panel says it plainly.
+          console.error("[anatomy] CT skeleton preparation failed", error);
           disposeObject3D(gltf.scene);
           report({ kind: "error" });
           return;
@@ -318,8 +323,10 @@ export const AnatomyLayers = ({
         bonesRef.current = ready;
         setBones(ready);
       })
-      .catch(() => {
-        if (!cancelled) report({ kind: "error" });
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        console.error("[anatomy] CT skeleton could not be loaded", error);
+        report({ kind: "error" });
       });
     return () => {
       cancelled = true;
@@ -331,7 +338,7 @@ export const AnatomyLayers = ({
         disposeObject3D(loaded.root);
       }
     };
-  }, [requested, skeleton, retry, onSkeletonLoad]);
+  }, [requested, skeleton, retry, skeletonRetry, onSkeletonLoad]);
 
   useEffect(() => {
     if (!scanRoot || !requested) return;

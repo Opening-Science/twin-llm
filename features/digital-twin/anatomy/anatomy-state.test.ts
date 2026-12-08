@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
+import { parseSkeletonAtlas } from "@/packages/anatomy/open-skeleton";
+
 import {
   anatomyReducer,
   initialAnatomyState,
   preferredAtlas,
   skeletonInView,
+  twinLayers,
   type AnatomyState,
   type SkeletonLoad,
 } from "./anatomy-state";
@@ -184,6 +187,24 @@ describe("anatomyReducer", () => {
     );
     expect(state.load).toEqual({ kind: "idle" });
     expect(state.retry).toBe(1);
+  });
+
+  test("the Body twin keeps two swept views, and shows four layers with a CT skeleton", () => {
+    const layers = initialAnatomyState.layers;
+    expect(twinLayers(null, layers)).toEqual({
+      fourLayers: false,
+      layers: { muscle: false, skeleton: false, organs: true },
+      sweep: true,
+    });
+    const ct = parseSkeletonAtlas({ case: "s0086" });
+    expect(twinLayers(ct, layers)).toEqual({ fourLayers: true, layers, sweep: false });
+  });
+
+  test("the CT skeleton's retry reloads only the skeleton, not the atlas", () => {
+    const state = run(initialAnatomyState, { type: "retrySkeleton" });
+    expect(state.skeletonRetry).toBe(1);
+    expect(state.retry).toBe(0);
+    expect(state.load).toEqual(initialAnatomyState.load);
   });
 });
 

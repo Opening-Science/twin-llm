@@ -17,6 +17,7 @@ import {
   type AtlasId,
   type AtlasScheme,
 } from "@/packages/anatomy/manifest";
+import { type SkeletonAtlas } from "@/packages/anatomy/open-skeleton";
 import { type OrganSystem, type SystemId } from "@/packages/anatomy/systems";
 
 import { atlasForBody, preferredAtlas, type BodySex } from "./atlas-sex";
@@ -59,6 +60,24 @@ export type SkeletonLoad =
 
 /** The depth of the Skeleton stop. */
 export const SKELETON_STOP = 2;
+
+/**
+ * How the Body twin draws its layers. Your Twin shows two views (#985),
+ * Body and Organs, swept; a configured CT skeleton brings back the four
+ * layers, the full slider and the Skeleton controls, so the bones can be
+ * shown, spread and picked by name.
+ */
+export const twinLayers = (
+  skeleton: SkeletonAtlas | null,
+  layers: AnatomyState["layers"],
+): Readonly<{ fourLayers: boolean; layers: AnatomyState["layers"]; sweep: boolean }> =>
+  skeleton === null
+    ? {
+        fourLayers: false,
+        layers: { ...layers, muscle: false, skeleton: false },
+        sweep: true,
+      }
+    : { fourLayers: true, layers, sweep: false };
 
 /**
  * Whether the CT skeleton is what the view is about: it is on, placed, and the
@@ -107,6 +126,8 @@ export type AnatomyState = Readonly<{
   load: AnatomyLoad;
   /** Bumped by "Try again" so the loader effect runs once more. */
   retry: number;
+  /** Bumped by the CT skeleton's own "Try again", so only its loader runs again. */
+  skeletonRetry: number;
 }>;
 
 /** A Biomarkers-tab row, with what it lights on each atlas kind. */
@@ -131,7 +152,8 @@ export type AnatomyAction =
   | Readonly<{ type: "toggleSystem"; system: OrganSystem }>
   | Readonly<{ type: "highlight"; highlight: Highlight | null; from?: HighlightFrom }>
   | Readonly<{ type: "load"; load: AnatomyLoad }>
-  | Readonly<{ type: "retry" }>;
+  | Readonly<{ type: "retry" }>
+  | Readonly<{ type: "retrySkeleton" }>;
 
 export const initialAnatomyState: AnatomyState = {
   requested: false,
@@ -150,6 +172,7 @@ export const initialAnatomyState: AnatomyState = {
   highlightFrom: null,
   load: { kind: "idle" },
   retry: 0,
+  skeletonRetry: 0,
 };
 
 export { preferredAtlas } from "./atlas-sex";
@@ -257,5 +280,7 @@ export const anatomyReducer = (
       return { ...state, load: action.load };
     case "retry":
       return { ...state, load: { kind: "idle" }, retry: state.retry + 1 };
+    case "retrySkeleton":
+      return { ...state, skeletonRetry: state.skeletonRetry + 1 };
   }
 };

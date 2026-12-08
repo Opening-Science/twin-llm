@@ -381,7 +381,21 @@ export const AnatomyControls = ({
         {/* What this atlas lacks stays in sight: it changes what the layers show. */}
         {!ctView && state.requested && coverage ? <p>{coverage}</p> : null}
         {skeletonNotes.map((line) => (
-          <p key={line}>{line}</p>
+          <p key={line}>
+            {line}
+            {line === SKELETON_LOAD_ERROR ? (
+              <>
+                {" "}
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => dispatch({ type: "retrySkeleton" })}
+                >
+                  {ANATOMY_RETRY}
+                </button>
+              </>
+            ) : null}
+          </p>
         ))}
         {problemNote ? <p>{problemNote}</p> : null}
       </div>
