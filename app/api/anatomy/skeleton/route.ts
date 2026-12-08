@@ -1,4 +1,12 @@
 import { createSkeletonHandler } from "@/features/digital-twin/anatomy/skeleton-handler";
-import { openSkeleton, skeletonSha256 } from "@/packages/anatomy/skeleton-store";
+import {
+  openSkeleton,
+  readSkeletonStatus,
+  skeletonSha256,
+} from "@/packages/anatomy/skeleton-store";
 
-export const GET = createSkeletonHandler({ skeletonSha256, openSkeleton });
+export const GET = createSkeletonHandler({
+  readSkeleton: readSkeletonStatus,
+  skeletonSha256,
+  openSkeleton,
+});

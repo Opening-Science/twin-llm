@@ -57,8 +57,19 @@ export const SKELETON_NOT_CONFIGURED_API =
 export const SKELETON_NOT_PINNED_API =
   "The open-anatomy skeleton is missing or does not match ANATOMY_SKELETON_SHA256.";
 
+/** API response for a configured skeleton that is not served, by the status's problem. */
+export const SKELETON_PROBLEM_API: Readonly<Record<SkeletonProblem, string>> = {
+  "pin-missing":
+    "ANATOMY_SKELETON_GLB is set without ANATOMY_SKELETON_SHA256 (sha256sum of the .glb).",
+  file: SKELETON_NOT_PINNED_API,
+  "atlas-missing": "No atlas.json beside the open-anatomy skeleton, so it is not served.",
+  "atlas-invalid": "The atlas.json beside the open-anatomy skeleton cannot be read.",
+};
+
 /** Why a configured CT skeleton is not shown; the atlas's own bones stay. */
 export const SKELETON_PROBLEM_TEXT: Readonly<Record<SkeletonProblem, string>> = {
+  "pin-missing":
+    "The CT skeleton is not shown: ANATOMY_SKELETON_SHA256 is not set, so its file cannot be checked.",
   file: "The CT skeleton is not shown: its file is missing or is not the pinned build.",
   "atlas-missing":
     "The CT skeleton is not shown: atlas.json is missing beside it, so what it leaves out and its credit are unknown.",

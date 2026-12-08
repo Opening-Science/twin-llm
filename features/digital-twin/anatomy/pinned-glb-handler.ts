@@ -6,7 +6,8 @@ import { NextResponse } from "next/server";
  *
  * These are public licensed files, not personal data: no auth, no audit, and
  * long-lived public caching when the URL carries the pinned version
- * (`?v=<sha16>`). A missing or partial file is an honest JSON 404.
+ * (`?v=<sha16>`). A missing or partial file is an honest JSON 404, also when
+ * the browser asks with the pinned ETag where the pin says to check (`stillPinned`).
  */
 type PinnedRouteContext = { params: Promise<unknown> };
 
@@ -37,6 +38,13 @@ export type PinnedGlb = Readonly<{
   version: string | null;
   open: () => Promise<Uint8Array<ArrayBuffer> | null>;
   notInstalled: string;
+  /**
+   * Whether the file is still here and still the pinned one, asked before a
+   * 304 so a removed or replaced file gets its 404 rather than the browser's
+   * cached copy. Without it, a matching ETag is a 304 unread: the manifest
+   * atlases and bodies are pinned in git and served by version.
+   */
+  stillPinned?: () => Promise<boolean>;
 }>;
 
 /** The ETag is the pinned SHA-256; caching and the 404 follow the rules above. */
@@ -49,7 +57,14 @@ export const servePinnedGlb = async (
   const cacheControl =
     pin.version !== null && version === pin.version ? IMMUTABLE : REVALIDATE;
 
+  const notInstalled = () =>
+    NextResponse.json(
+      { error: pin.notInstalled, installed: false },
+      { status: 404, headers: { "Cache-Control": "no-store" } },
+    );
+
   if (matchesEtag(request.headers.get("if-none-match"), etag)) {
+    if (pin.stillPinned && !(await pin.stillPinned())) return notInstalled();
     return new Response(null, {
       status: 304,
       headers: { ETag: etag, "Cache-Control": cacheControl },
@@ -57,12 +72,7 @@ export const servePinnedGlb = async (
   }
 
   const bytes = await pin.open();
-  if (!bytes) {
-    return NextResponse.json(
-      { error: pin.notInstalled, installed: false },
-      { status: 404, headers: { "Cache-Control": "no-store" } },
-    );
-  }
+  if (!bytes) return notInstalled();
   return new Response(bytes, {
     status: 200,
     headers: {

@@ -14,6 +14,7 @@ import {
 } from "@/packages/anatomy/fitted-atlases";
 import { RIGGED_BODIES, riggedBodyApiUrl } from "@/packages/anatomy/rigged-bodies";
 import { GLUCOSE_EFFECT, glucoseEffectApiUrl } from "@/packages/anatomy/effects";
+import { type SkeletonStatus } from "@/packages/anatomy/open-skeleton";
 
 import {
   ANATOMY_NOT_INSTALLED_API,
@@ -21,6 +22,7 @@ import {
   FITTED_NOT_INSTALLED_API,
   SKELETON_NOT_CONFIGURED_API,
   SKELETON_NOT_PINNED_API,
+  SKELETON_PROBLEM_API,
 } from "./anatomy-copy";
 import {
   createAnatomyAtlasHandler,
@@ -30,8 +32,9 @@ import {
   createRiggedBodyHandler,
 } from "./atlas-handler";
 import { DEMO_NOT_INSTALLED_API, RIGGED_NOT_INSTALLED_API } from "./demo-copy";
+import { servePinnedGlb } from "./pinned-glb-handler";
 import { createSkeletonHandler } from "./skeleton-handler";
-import { createAnatomyStatusHandler } from "./status-handler";
+import { type AnatomyStatus, createAnatomyStatusHandler } from "./status-handler";
 
 const BYTES = new Uint8Array([103, 108, 84, 70, 2, 0, 0, 0]);
 
@@ -321,22 +324,41 @@ describe("GET /api/anatomy/rigged/:bodyId", () => {
 
 describe("GET /api/anatomy/skeleton", () => {
   const PIN = "741253dac16ee1ee1dad59f82ccfd9fb6ae5418dc79d157d3c317440f0ad51b9";
-  const skeletonGet = (configured: boolean, matches = true) => {
+  const ATLAS = {
+    caseId: "s0086",
+    scope: null,
+    attribution: null,
+    excluded: [],
+    modelled: [],
+  } as const;
+  /** One fake check, read by both routes, as the real ones share `readSkeletonStatus`. */
+  const skeletonGet = (
+    status: SkeletonStatus,
+    pin: string | null = PIN,
+    bytes: Uint8Array<ArrayBuffer> | null = BYTES,
+  ) => {
     const opened: string[] = [];
+    const readSkeleton = async () => status;
     const GET = createSkeletonHandler({
-      skeletonSha256: () => (configured ? PIN : null),
+      readSkeleton,
+      skeletonSha256: () => pin,
       openSkeleton: async () => {
         opened.push("skeleton");
-        return configured && matches ? BYTES : null;
+        return bytes;
       },
+    });
+    const STATUS = createAnatomyStatusHandler({
+      statAtlas: async () => true,
+      readSkeleton,
     });
     const call = (headers: Record<string, string> = {}) =>
       GET(new Request("http://local/api/anatomy/skeleton", { headers }));
-    return { call, opened };
+    return { call, opened, status: STATUS };
   };
+  const shown: SkeletonStatus = { skeleton: ATLAS, problem: null };
 
   test("serves the pinned GLB with its SHA-256 as the ETag, always revalidated", async () => {
-    const res = await skeletonGet(true).call();
+    const res = await skeletonGet(shown).call();
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("model/gltf-binary");
     expect(res.headers.get("cache-control")).toBe("public, max-age=0, must-revalidate");
@@ -344,27 +366,50 @@ describe("GET /api/anatomy/skeleton", () => {
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(BYTES);
   });
 
-  test("answers 304 for the pinned ETag without reading the file", async () => {
-    const { call, opened } = skeletonGet(true);
+  test("answers 304 for the pinned ETag once the shared check passed", async () => {
+    const { call, opened } = skeletonGet(shown);
     const res = await call({ "if-none-match": `"${PIN}"` });
     expect(res.status).toBe(304);
     expect(opened).toEqual([]);
   });
 
-  test("a file that is not the pinned one is a JSON 404, never served", async () => {
-    const { call, opened } = skeletonGet(true, false);
-    const res = await call({ "if-none-match": '"1aee2cc-19a6f"' });
+  test("the pinned ETag with the file gone is a 404, not the cached copy", async () => {
+    const { call, opened } = skeletonGet({ skeleton: null, problem: "file" }, PIN, null);
+    const res = await call({ "if-none-match": `"${PIN}"` });
     expect(res.status).toBe(404);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(await res.json()).toEqual({
       error: SKELETON_NOT_PINNED_API,
+      problem: "file",
       installed: false,
     });
-    expect(opened).toEqual(["skeleton"]);
+    expect(opened).toEqual([]);
+  });
+
+  test("both routes fail closed for the same reason", async () => {
+    const problems = ["pin-missing", "file", "atlas-missing", "atlas-invalid"] as const;
+    for (const problem of problems) {
+      const { call, opened, status } = skeletonGet({ skeleton: null, problem });
+      const glb = await call();
+      expect(glb.status).toBe(404);
+      expect(await glb.json()).toEqual({
+        error: SKELETON_PROBLEM_API[problem],
+        problem,
+        installed: false,
+      });
+      expect(opened).toEqual([]);
+      const body = (await (await status()).json()) as AnatomyStatus;
+      expect(body.skeleton).toBeNull();
+      expect(body.skeletonProblem).toBe(problem);
+    }
+  });
+
+  test("a path without its pin names the missing setting", () => {
+    expect(SKELETON_PROBLEM_API["pin-missing"]).toContain("ANATOMY_SKELETON_SHA256");
   });
 
   test("no skeleton configured is a plain JSON 404 naming the variable", async () => {
-    const { call, opened } = skeletonGet(false);
+    const { call, opened } = skeletonGet({ skeleton: null, problem: null }, null);
     const res = await call();
     expect(res.status).toBe(404);
     expect(res.headers.get("cache-control")).toBe("no-store");
@@ -373,6 +418,31 @@ describe("GET /api/anatomy/skeleton", () => {
       installed: false,
     });
     expect(opened).toEqual([]);
+  });
+});
+
+describe("servePinnedGlb", () => {
+  const ETAG = `"${"a".repeat(64)}"`;
+  const pinned = (stillPinned?: () => Promise<boolean>) =>
+    servePinnedGlb(
+      new Request("http://local/x.glb", { headers: { "if-none-match": ETAG } }),
+      {
+        sha256: "a".repeat(64),
+        version: null,
+        open: async () => null,
+        notInstalled: "gone",
+        stillPinned,
+      },
+    );
+
+  test("a matching ETag and a missing file is a 404 where the pin is checked", async () => {
+    const res = await pinned(async () => false);
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "gone", installed: false });
+  });
+
+  test("a matching ETag and the file still pinned is a 304", async () => {
+    expect((await pinned(async () => true)).status).toBe(304);
   });
 });
 
