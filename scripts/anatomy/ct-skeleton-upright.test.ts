@@ -1,6 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
 import { Box3, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
@@ -8,23 +6,84 @@ import { prepareSkeleton } from "@/features/digital-twin/anatomy/prepare-skeleto
 import { fitSkeletonToScan, type ScanFrame } from "@/packages/anatomy/fit";
 import { skeletonFromAtlasJson } from "@/packages/anatomy/open-skeleton";
 
+import { type SyntheticBone, syntheticSkeletonGlb } from "./synthetic-skeleton-glb";
+
 /**
- * Checks the placement on a real open-anatomy build, with atlas.json beside it.
- *
- * This is skipped in CI, on purpose. It needs a real CT case, and this
- * repository commits synthetic or demo data only: the build is derived from
- * one person's (anonymised, CC BY 4.0) CT, is 28 MB for s0086, and changes
- * with every open-anatomy build, so no copy or cut-down fixture of it is
- * committed. CI covers the same placement rules on synthetic bones instead
- * (`packages/anatomy/fit.test.ts`, "fitSkeletonToScan": hips on the joints,
- * a leaning spine stood upright, front facing -Y; `prepare-skeleton.test.ts`
- * for the hip box and spine ends). What only this test catches is a real
- * file's own frame or labels differing from what those assume. Run it
- * locally, before a new build or a change to the fit, with
- * ANATOMY_SKELETON_GLB=/path/to/open-anatomy/data/atlas/s0086/s0086.skeleton.glb.
+ * The CT skeleton's path from file to body, end to end: a GLB parsed by
+ * GLTFLoader, atlas.json read fail-closed as the status route reads it,
+ * the bones prepared and placed in a body. The GLB is synthetic (boxes
+ * tagged as open-anatomy tags a build, in a CT file's frame, the spine
+ * leaning forward 8°); no real CT or any mesh derived from one is used.
  */
-const GLB = process.env.ANATOMY_SKELETON_GLB ?? "";
-const present = GLB.length > 0 && existsSync(GLB);
+
+const LEAN = (8 * Math.PI) / 180;
+/** Along the spine from L5, leaning forward (+Z in the file's frame). */
+const spineAt = (metres: number): [number, number, number] => [
+  0.01,
+  0.4 + metres * Math.cos(LEAN),
+  -0.1 + metres * Math.sin(LEAN),
+];
+const shift = (
+  [x, y, z]: readonly [number, number, number],
+  [dx, dy, dz]: readonly [number, number, number],
+): [number, number, number] => [x + dx, y + dy, z + dz];
+
+const BONES: readonly SyntheticBone[] = [
+  {
+    name: "FMA_9921",
+    term: "FMA:9921",
+    label: "fifth lumbar vertebra",
+    centre: spineAt(0),
+    size: 0.04,
+  },
+  {
+    name: "FMA_9165",
+    term: "FMA:9165",
+    label: "first thoracic vertebra",
+    centre: spineAt(0.45),
+    size: 0.03,
+  },
+  {
+    name: "FMA_9918",
+    term: "FMA:9918",
+    label: "seventh thoracic vertebra",
+    centre: spineAt(0.25),
+    size: 0.035,
+  },
+  {
+    name: "FMA_7485",
+    term: "FMA:7485",
+    label: "sternum",
+    centre: shift(spineAt(0.3), [0, 0, 0.13]),
+    size: 0.04,
+  },
+  {
+    name: "FMA_16587",
+    term: "FMA:16587",
+    label: "left hip bone",
+    centre: shift(spineAt(0), [0.11, -0.12, 0.02]),
+    size: 0.15,
+  },
+  {
+    name: "FMA_16586",
+    term: "FMA:16586",
+    label: "right hip bone",
+    centre: shift(spineAt(0), [-0.11, -0.12, 0.02]),
+    size: 0.15,
+  },
+  {
+    name: "FMA_13322",
+    term: "FMA:13322",
+    label: "left clavicle",
+    centre: shift(spineAt(0.47), [0.08, 0, 0.05]),
+    size: 0.03,
+  },
+];
+
+const ATLAS_JSON = JSON.stringify({
+  case: "synthetic",
+  girdleLeftOut: [{ label: "clavicula_left", reason: "cut by the scan's edge" }],
+});
 
 /** The male demo body's frame: 1.91 m, Z-up, hips at 0.97 m. */
 const SCAN: ScanFrame = {
@@ -37,38 +96,40 @@ const SCAN: ScanFrame = {
 
 const degrees = (radians: number): number => (radians * 180) / Math.PI;
 
-describe.skipIf(!present)("a real CT skeleton, placed in a body", () => {
-  const load = async () => {
-    const bytes = readFileSync(GLB);
-    const atlasPath = join(dirname(GLB), "atlas.json");
-    // The same fail-closed reading as the status route.
-    const status = skeletonFromAtlasJson(
-      existsSync(atlasPath) ? readFileSync(atlasPath, "utf8") : null,
-      null,
-    );
-    if (!status.skeleton) throw new Error(`atlas.json beside the GLB: ${status.problem}`);
-    const atlas = status.skeleton;
-    const gltf = await new GLTFLoader().parseAsync(
-      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
-      "",
-    );
-    const prepared = prepareSkeleton(gltf.scene, atlas);
-    const fit = fitSkeletonToScan(
-      { box: prepared.box, hipBox: prepared.hipBox, spine: prepared.spine },
-      SCAN,
-    );
-    const placed = (label: string): Vector3 => {
-      const part = prepared.parts.find((item) => item.label === label);
-      if (!part) throw new Error(`no ${label}`);
-      return new Box3()
-        .setFromObject(part.mesh)
-        .getCenter(new Vector3())
-        .applyMatrix4(fit.matrix);
-    };
-    return { prepared, fit, placed };
+const load = async () => {
+  const status = skeletonFromAtlasJson(ATLAS_JSON, null);
+  if (!status.skeleton) throw new Error(`atlas.json: ${status.problem}`);
+  const gltf = await new GLTFLoader().parseAsync(syntheticSkeletonGlb(BONES), "");
+  const prepared = prepareSkeleton(gltf.scene, status.skeleton);
+  const fit = fitSkeletonToScan(
+    { box: prepared.box, hipBox: prepared.hipBox, spine: prepared.spine },
+    SCAN,
+  );
+  const placed = (label: string): Vector3 => {
+    const part = prepared.parts.find((item) => item.label === label);
+    if (!part) throw new Error(`no ${label}`);
+    return new Box3()
+      .setFromObject(part.mesh)
+      .getCenter(new Vector3())
+      .applyMatrix4(fit.matrix);
   };
+  return { prepared, fit, placed };
+};
 
-  test("the T1 to L5 axis stands within 2 degrees of vertical", async () => {
+describe("a CT skeleton GLB, placed in a body", () => {
+  test("reads every bone's name and drops what atlas.json left out", async () => {
+    const { prepared } = await load();
+    expect(prepared.parts.map((part) => part.label).toSorted()).toEqual([
+      "Fifth lumbar vertebra",
+      "First thoracic vertebra",
+      "Left hip bone",
+      "Right hip bone",
+      "Seventh thoracic vertebra",
+      "Sternum",
+    ]);
+  });
+
+  test("the leaning T1 to L5 axis stands within 2 degrees of vertical", async () => {
     const { fit, placed } = await load();
     expect(fit.ok).toBe(true);
     const axis = placed("First thoracic vertebra").sub(placed("Fifth lumbar vertebra"));
