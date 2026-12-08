@@ -11,21 +11,29 @@ import {
 
 import { DEFAULT_VOICE_HOME, probeVoice, voiceSection } from "./voice-probe";
 
-const home = mkdtempSync(join(tmpdir(), "voice-probe-test-"));
+// Each test gets its own home: one that sets voice up must not leave
+// voice.json behind for another that expects none, in any order.
+const homes: string[] = [];
+const freshHome = (): string => {
+  const home = mkdtempSync(join(tmpdir(), "voice-probe-test-"));
+  homes.push(home);
+  return home;
+};
 const running: FakeSpeechSidecar[] = [];
 afterAll(() => {
   running.forEach((sidecar) => sidecar.stop());
-  rmSync(home, { recursive: true, force: true });
+  homes.forEach((home) => rmSync(home, { recursive: true, force: true }));
 });
 
 describe("voice in the doctor", () => {
   test("says nothing when voice was never asked for", async () => {
-    const probe = await probeVoice({}, home);
+    const probe = await probeVoice({}, freshHome());
     expect(probe).toEqual({ setUp: false, url: null, health: null });
     expect(voiceSection(probe)).toEqual([]);
   });
 
   test("set up and answering", async () => {
+    const home = freshHome();
     mkdirSync(join(home, DEFAULT_VOICE_HOME), { recursive: true });
     writeFileSync(join(home, DEFAULT_VOICE_HOME, "voice.json"), "{}");
     const sidecar = await startFakeSpeechSidecar();
@@ -42,7 +50,7 @@ describe("voice in the doctor", () => {
   test("a sidecar that only listens: answers are read aloud in the browser", async () => {
     const sidecar = await startFakeSpeechSidecar({ listenOnly: true });
     running.push(sidecar);
-    const probe = await probeVoice({ VOICE_SIDECAR_URL: sidecar.baseUrl }, home);
+    const probe = await probeVoice({ VOICE_SIDECAR_URL: sidecar.baseUrl }, freshHome());
     expect(voiceSection(probe)[2]).toBe(
       "  [ok]      Sidecar answers: fake fixed sentences; answers read aloud in the browser",
     );
@@ -67,7 +75,7 @@ describe("voice in the doctor", () => {
     let called = 0;
     const probe = await probeVoice(
       { VOICE_SIDECAR_URL: "https://speech.example.org" },
-      home,
+      freshHome(),
       (() => {
         called += 1;
         return Promise.resolve(new Response("{}"));
@@ -90,7 +98,7 @@ describe("voice in the doctor", () => {
     try {
       const probe = await probeVoice(
         { VOICE_SIDECAR_URL: `http://127.0.0.1:${redirecting.port}` },
-        home,
+        freshHome(),
       );
       expect(probe.health).toBeNull();
     } finally {
@@ -99,7 +107,7 @@ describe("voice in the doctor", () => {
   });
 
   test("VOICE_HOME moves the folder it looks in", async () => {
-    const elsewhere = join(home, "elsewhere");
+    const elsewhere = join(freshHome(), "elsewhere");
     mkdirSync(elsewhere, { recursive: true });
     writeFileSync(join(elsewhere, "voice.json"), "{}");
     expect((await probeVoice({ VOICE_HOME: elsewhere }, "/nowhere")).setUp).toBe(true);
