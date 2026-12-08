@@ -139,10 +139,16 @@ export const parseSkeletonAtlas = (value: unknown): SkeletonAtlas => {
 };
 
 /**
- * Why a configured skeleton is not shown: its file is missing or is not the
- * pinned build, or atlas.json beside it is missing or cannot be read.
+ * Why a configured skeleton is not shown: ANATOMY_SKELETON_SHA256 is not set,
+ * its file is missing or is not the pinned build, or atlas.json beside it is
+ * missing or cannot be read.
  */
-export const SKELETON_PROBLEMS = ["file", "atlas-missing", "atlas-invalid"] as const;
+export const SKELETON_PROBLEMS = [
+  "pin-missing",
+  "file",
+  "atlas-missing",
+  "atlas-invalid",
+] as const;
 export type SkeletonProblem = (typeof SKELETON_PROBLEMS)[number];
 
 export const isSkeletonProblem = (value: unknown): value is SkeletonProblem =>

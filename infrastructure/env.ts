@@ -553,18 +553,6 @@ const serverEnvSchema = z
     checkRemoteGpu(env, report);
     checkExoscale(env, report);
 
-    // The skeleton route serves only the file it was pinned to, like the atlases.
-    if (
-      env.ANATOMY_SKELETON_GLB !== undefined &&
-      env.ANATOMY_SKELETON_SHA256 === undefined
-    ) {
-      report({
-        path: "ANATOMY_SKELETON_SHA256",
-        message:
-          "ANATOMY_SKELETON_SHA256 must be set with ANATOMY_SKELETON_GLB (sha256sum of the .glb)",
-      });
-    }
-
     // Carbon-X reads genotypes, so it may only ever be the sidecar on this machine.
     if (env.CARBON_X_URL !== undefined && !isLoopbackUrl(env.CARBON_X_URL)) {
       report({
@@ -919,7 +907,11 @@ export type AnatomyEnv = Readonly<{
    * skeleton layer. Public CC BY CT data, never committed.
    */
   skeletonGlb: string | null;
-  /** The SHA-256 the skeleton GLB must have, lower case; set whenever skeletonGlb is. */
+  /**
+   * The SHA-256 the skeleton GLB must have, lower case. The layer is
+   * optional, so a path without a pin does not stop startup: the skeleton
+   * stays off and the anatomy status names the missing pin.
+   */
   skeletonSha256: string | null;
 }>;
 

@@ -42,10 +42,11 @@ describe("anatomyEnv skeleton pin", () => {
     expect(env.skeletonSha256).toBe(PIN.toLowerCase());
   });
 
-  test("a skeleton path without its pin fails at startup", () => {
-    expect(failureOf({ ...BASE, ANATOMY_SKELETON_GLB: GLB })).toContain(
-      "ANATOMY_SKELETON_SHA256 must be set with ANATOMY_SKELETON_GLB",
-    );
+  test("a skeleton path without its pin starts, with the layer off", () => {
+    expect(failureOf({ ...BASE, ANATOMY_SKELETON_GLB: GLB })).toBe("");
+    const env = anatomyEnv(parseServerEnv({ ...BASE, ANATOMY_SKELETON_GLB: GLB }));
+    expect(env.skeletonGlb).toBe(GLB);
+    expect(env.skeletonSha256).toBeNull();
   });
 
   test("a pin that is not a SHA-256 fails at startup", () => {
