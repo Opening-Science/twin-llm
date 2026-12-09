@@ -3,7 +3,7 @@ import "server-only";
 import { exchangeWhoopCode, refreshWhoopToken } from "@open-twin/provider-whoop";
 import type { Bundle } from "fhir/r4";
 
-import { openToken, sealToken } from "@/infrastructure/connector-tokens";
+import { openToken } from "@/infrastructure/connector-tokens";
 import { database } from "@/infrastructure/database";
 import {
   newRowId,
@@ -13,20 +13,12 @@ import {
 } from "@/infrastructure/field-cipher";
 import { cipherForUser } from "@/infrastructure/field-cipher-runtime";
 import { whoopEnv } from "@/infrastructure/env";
-import {
-  buildWhoopFhirBundle,
-  fetchWhoopWindow,
-} from "@/infrastructure/open-twin-adapters/whoop";
 
 import type { PreparedSync } from "@/features/wearables/audited-sync";
-import {
-  resolveSyncDateWindow,
-  syncWindowToUtcTimestamps,
-} from "@/features/wearables/sync-window";
 
-import { whoopAppConfig } from "./connection";
-import { buildWhoopSummary, type WhoopSummary } from "./summary";
-import { decryptWhoopSecret, encryptWhoopSecret } from "./token-crypto";
+import { fetchWhoopSync, sealWhoopTokens, whoopAppConfig } from "./connection";
+import type { WhoopSummary } from "./summary";
+import { decryptWhoopSecret } from "./token-crypto";
 
 /**
  * Whoop for a scan subject who is not Self, such as a partner who consented
@@ -62,28 +54,6 @@ export const requireOtherSubject = async (userId: string, subjectId: string) => 
   return subject;
 };
 
-const sealedTokens = (
-  cipher: Awaited<ReturnType<typeof cipherForUser>>,
-  id: string,
-  tokens: WhoopTokenResponse,
-) => ({
-  accessTokenEnc: sealToken(
-    cipher,
-    TABLE,
-    "accessTokenEnc",
-    id,
-    encryptWhoopSecret(tokens.access_token),
-  ),
-  refreshTokenEnc: sealToken(
-    cipher,
-    TABLE,
-    "refreshTokenEnc",
-    id,
-    encryptWhoopSecret(tokens.refresh_token),
-  ),
-  accessTokenExpiresAt: new Date(Date.now() + tokens.expires_in * 1000),
-});
-
 export const exchangeAndPersistSubjectWhoopCode = async (params: {
   readonly userId: string;
   readonly subjectId: string;
@@ -99,7 +69,7 @@ export const exchangeAndPersistSubjectWhoopCode = async (params: {
     select: { id: true },
   });
   const id = existing?.id ?? newRowId();
-  const data = sealedTokens(cipher, id, tokens);
+  const data = sealWhoopTokens(cipher, TABLE, id, tokens);
   await database().subjectWhoopConnection.upsert({
     where: { subjectId: params.subjectId },
     create: { id, userId: params.userId, subjectId: params.subjectId, ...data },
@@ -115,7 +85,7 @@ const storeRefreshedTokens = async (
   const cipher = await cipherForUser(link.userId);
   const { count } = await database().subjectWhoopConnection.updateMany({
     where: linkRow(link),
-    data: sealedTokens(cipher, link.id, tokens),
+    data: sealWhoopTokens(cipher, TABLE, link.id, tokens),
   });
   return count > 0;
 };
@@ -193,30 +163,11 @@ export const syncWhoopForSubject = async (
 ): Promise<PreparedSync<WhoopSummary>> => {
   const loaded = await loadAccessToken(userId, subjectId);
   if (!loaded) throw new Error("Connect Whoop before syncing.");
-  const { startDate, endDate } = resolveSyncDateWindow(options);
-  const payload = await fetchWhoopWindow(
-    loaded.accessToken,
-    syncWindowToUtcTimestamps({ startDate, endDate }),
-  );
-  const summary = buildWhoopSummary(payload, { startDate, endDate });
-
-  let fhirBundle: Bundle | undefined;
-  try {
-    fhirBundle = buildWhoopFhirBundle(payload, {
-      subjectKey: subjectId,
-      timestamp: new Date().toISOString(),
-    });
-  } catch (error) {
-    console.warn(
-      "[whoop] subject FHIR bundle build skipped",
-      error instanceof Error ? error.name : "unknown",
-    );
-  }
-
+  const fetched = await fetchWhoopSync(loaded.accessToken, subjectId, options);
   const save = async () => {
-    await saveSnapshot(loaded.link, { startDate, endDate, summary, fhirBundle });
+    await saveSnapshot(loaded.link, fetched);
   };
-  return { synced: summary, save };
+  return { synced: fetched.summary, save };
 };
 
 /** The latest summary, read only while the subject's Whoop is linked. */

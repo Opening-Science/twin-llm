@@ -6,6 +6,7 @@ import {
   BASELINE_MIN_NIGHTS,
   BASELINE_WINDOW_DAYS,
 } from "@/packages/query-tools/replay/baseline";
+import { addDays, median } from "@/packages/query-tools/stats";
 
 /**
  * Your Twin's four kit cards for a measured person (Self or another subject):
@@ -29,17 +30,6 @@ export type MeasuredKit = Readonly<{
 }>;
 
 const ORDER: readonly WearableSource[] = ["oura", "whoop", "google-health"];
-const daysBefore = (day: string, days: number): string => {
-  const date = new Date(`${day}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() - days);
-  return date.toISOString().slice(0, 10);
-};
-
-const median = (values: readonly number[]): number => {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
-};
 
 const NONE: MeasuredValue = { value: null, usual: null, day: null };
 
@@ -58,8 +48,7 @@ const latest = (
     // The card's note says "Usual: 28-day median": the days before, in that window.
     const before = points
       .filter(
-        (p) =>
-          p.date < last.date && p.date >= daysBefore(last.date, BASELINE_WINDOW_DAYS),
+        (p) => p.date < last.date && p.date >= addDays(last.date, -BASELINE_WINDOW_DAYS),
       )
       .map((p) => p.value);
     const usual = before.length < BASELINE_MIN_NIGHTS ? null : median(before);
