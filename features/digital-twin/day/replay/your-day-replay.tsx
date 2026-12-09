@@ -9,7 +9,7 @@ import {
   PersonStanding,
   type LucideIcon,
 } from "lucide-react";
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 
 import { formatDate } from "@/infrastructure/format-measure";
 import { localClock } from "@/packages/query-tools/replay/local-time";
@@ -19,7 +19,6 @@ import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import {
   activeTimelineEvents,
   EVENT_KINDS,
-  snapTimelineSeek,
   timelineSegments,
   type TimelineEvent,
   type TimelineKind,
@@ -53,6 +52,76 @@ function EventIcon({ kind }: Readonly<{ kind: TimelineKind }>) {
   const { icon: Icon, color } = STYLES[kind];
   return <Icon aria-hidden="true" focusable="false" className={`${iconSize} ${color}`} />;
 }
+
+const spanPosition = (ms: number, startMs: number, endMs: number) =>
+  ((Math.min(endMs, Math.max(startMs, ms)) - startMs) / (endMs - startMs)) * 100;
+
+// The track and its labels do not move with the cursor, so a seek skips them:
+// over a long range the track has hundreds of segments.
+const TimelineTrack = memo(function TimelineTrack({
+  segments,
+  startMs,
+  endMs,
+}: Readonly<{
+  segments: ReturnType<typeof timelineSegments>;
+  startMs: number;
+  endMs: number;
+}>) {
+  return (
+    <div
+      className="pointer-events-none absolute inset-x-0 top-1/2 flex h-2.5 -translate-y-1/2"
+      aria-hidden="true"
+      data-replay-track
+    >
+      {segments.map((segment) => (
+        <span
+          key={segment.start}
+          className="min-w-0 px-px"
+          style={{
+            width: `${spanPosition(segment.end, startMs, endMs) - spanPosition(segment.start, startMs, endMs)}%`,
+          }}
+        >
+          <span
+            className={`block h-full rounded-[3px] ${segment.event ? `${STYLES[segment.event.kind].color} bg-current` : "bg-muted not-dark:bg-chart-track"}`}
+          />
+        </span>
+      ))}
+    </div>
+  );
+});
+
+const TimelineTicks = memo(function TimelineTicks({
+  startMs,
+  endMs,
+  zone,
+  multiDay,
+}: Readonly<{ startMs: number; endMs: number; zone: string; multiDay: boolean }>) {
+  return (
+    <div
+      aria-hidden="true"
+      className="text-muted-foreground relative h-4 text-[0.6875rem] tabular-nums"
+    >
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((tick) => (
+        <span
+          key={tick}
+          className={
+            tick === 0
+              ? "absolute left-0"
+              : tick === 8
+                ? "absolute right-0"
+                : `absolute -translate-x-1/2 ${tick % 2 ? "hidden @lg:inline" : ""}`
+          }
+          style={tick > 0 && tick < 8 ? { left: `${tick * 12.5}%` } : undefined}
+        >
+          {(multiDay ? dateAt : timeAt)(
+            tick === 8 ? endMs - 1 : startMs + ((endMs - startMs) * tick) / 8,
+            zone,
+          )}
+        </span>
+      ))}
+    </div>
+  );
+});
 
 function YourDayReplayClock({ data }: Readonly<{ data: YourDayReplayData | null }>) {
   const { cursorMs, selection, multiDay } = useReplaySnapshot();
@@ -124,8 +193,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
   const { events, notice } = data;
   const zone = selection.time_zone;
   const atEnd = cursorMs === endMs - 1;
-  const position = (ms: number) =>
-    ((Math.min(endMs, Math.max(startMs, ms)) - startMs) / (endMs - startMs)) * 100;
+  const position = (ms: number) => spanPosition(ms, startMs, endMs);
   const eventTime = (event: TimelineEvent) =>
     stampAt(Math.max(startMs, event.start), zone, multiDay);
   const eventLabel = (event: TimelineEvent) =>
@@ -195,23 +263,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
       <div className="mt-0.5 px-1.5">
         {/* A little room above and below the seek track, so it is easy to grab. */}
         <div className="relative my-2">
-          <div
-            className="pointer-events-none absolute inset-x-0 top-1/2 flex h-2.5 -translate-y-1/2"
-            aria-hidden="true"
-            data-replay-track
-          >
-            {segments.map((segment) => (
-              <span
-                key={segment.start}
-                className="min-w-0 px-px"
-                style={{ width: `${position(segment.end) - position(segment.start)}%` }}
-              >
-                <span
-                  className={`block h-full rounded-[3px] ${segment.event ? `${STYLES[segment.event.kind].color} bg-current` : "bg-muted not-dark:bg-chart-track"}`}
-                />
-              </span>
-            ))}
-          </div>
+          <TimelineTrack segments={segments} startMs={startMs} endMs={endMs} />
           <input
             type="range"
             aria-label={COPY.seek}
@@ -220,16 +272,8 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
             min={0}
             max={endMs - startMs - 1}
             value={cursorMs - startMs}
-            onChange={(event) =>
-              seek(
-                snapTimelineSeek(
-                  startMs + event.currentTarget.valueAsNumber,
-                  events,
-                  startMs,
-                  endMs,
-                ),
-              )
-            }
+            // The cursor follows the pointer exactly; it never sticks at an event's start.
+            onChange={(event) => seek(startMs + event.currentTarget.valueAsNumber)}
             onKeyDown={(event) => stepReplayOnArrow(event, step)}
           />
           <span
@@ -240,29 +284,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
             <span className="border-card bg-foreground absolute top-1/2 left-1/2 size-2.5 -translate-1/2 rounded-full border-2" />
           </span>
         </div>
-        <div
-          aria-hidden="true"
-          className="text-muted-foreground relative h-4 text-[0.6875rem] tabular-nums"
-        >
-          {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((tick) => (
-            <span
-              key={tick}
-              className={
-                tick === 0
-                  ? "absolute left-0"
-                  : tick === 8
-                    ? "absolute right-0"
-                    : `absolute -translate-x-1/2 ${tick % 2 ? "hidden @lg:inline" : ""}`
-              }
-              style={tick > 0 && tick < 8 ? { left: `${tick * 12.5}%` } : undefined}
-            >
-              {(multiDay ? dateAt : timeAt)(
-                tick === 8 ? endMs - 1 : startMs + ((endMs - startMs) * tick) / 8,
-                zone,
-              )}
-            </span>
-          ))}
-        </div>
+        <TimelineTicks startMs={startMs} endMs={endMs} zone={zone} multiDay={multiDay} />
       </div>
       <div className="mt-0.5 flex min-h-4 items-center justify-between gap-x-4 gap-y-1 px-1.5">
         <div className="flex min-w-0 items-center">

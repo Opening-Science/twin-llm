@@ -2,7 +2,7 @@ import { type OrganSystem } from "@/packages/anatomy/systems";
 
 import { SYSTEM_LABEL } from "../../anatomy/anatomy-copy";
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
-import { MAX_YOUR_DAY_CHARTS, type YourDayChartId } from "../charts/your-day-charts";
+import { DEFAULT_YOUR_DAY_CHARTS, type YourDayChartId } from "../charts/your-day-charts";
 import {
   type buildPickerCatalog,
   type PickerEntry,
@@ -59,5 +59,8 @@ export const defaultRangeCharts = (
 ): readonly YourDayChartId[] => {
   const ids = metrics.map(({ id }) => id);
   const picked = preferred.filter((id) => ids.includes(id));
-  return (picked.length > 0 ? picked : ids.slice(0, count)).slice(0, MAX_YOUR_DAY_CHARTS);
+  return (picked.length > 0 ? picked : ids.slice(0, count)).slice(
+    0,
+    DEFAULT_YOUR_DAY_CHARTS,
+  );
 };

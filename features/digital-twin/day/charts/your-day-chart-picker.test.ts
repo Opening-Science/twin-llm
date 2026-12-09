@@ -181,18 +181,15 @@ test("includes every Anchor biomarker without offering an unsupported replay cha
   });
 });
 
-test("draft toggles leave active charts untouched and respect the six-card limit", () => {
+test("draft toggles leave active charts untouched and have no limit", () => {
   const active = ["heart_rate", "glucose"] as const;
   const draft = toggleYourDayChart(active, "steps");
   expect(draft).toEqual(["heart_rate", "glucose", "steps"]);
   expect(active).toEqual(["heart_rate", "glucose"]);
   expect(toggleYourDayChart(draft, "steps")).toEqual(active);
 
-  const full = catalog.charts.map(({ id }) => id);
-  expect(toggleYourDayChart(full, "heart_rate")).not.toContain("heart_rate");
-  const alternativeDraft = [
-    ...full.filter((id) => id !== "heart_rate"),
-    "steps" as const,
-  ];
-  expect(toggleYourDayChart(alternativeDraft, "heart_rate")).toBe(alternativeDraft);
+  const others = catalog.charts.map(({ id }) => id).filter((id) => id !== "heart_rate");
+  const many = [...others, ...others.map(() => "steps" as const)].slice(0, 9);
+  expect(many.length).toBeGreaterThan(6);
+  expect(toggleYourDayChart(many, "heart_rate")).toEqual([...many, "heart_rate"]);
 });

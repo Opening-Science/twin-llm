@@ -10,12 +10,13 @@ import {
 } from "react";
 
 import { type YourDayKit } from "./day/data/your-day-kit";
+import { YOUR_DAY_PATH, YOUR_TWIN_PATH } from "./digital-twin-paths";
 import { DigitalTwinScreen } from "./digital-twin-screen";
-import { DigitalTwinTabs, YOUR_DAY_PATH, YOUR_TWIN_PATH } from "./digital-twin-tabs";
 import { RecapOpen } from "./recap/recap-open";
 import { TwinDayToolsTarget } from "./twin-day-tools";
 import { TwinHeroStage } from "./twin-hero-stage";
 import { PAGE_TITLE } from "./twin-page-copy";
+import { TwinReplayToggle } from "./twin-replay-toggle";
 
 type TwinEntryData = Readonly<{ configured: boolean; kit: YourDayKit | null }>;
 const TwinEntry = createContext<((entry: TwinEntryData) => () => void) | null>(null);
@@ -68,11 +69,11 @@ export const DigitalTwinFrame = ({ children }: Readonly<{ children: ReactNode }>
     <div className="page-extra-wide">
       <header className="twin-header">
         <h1 className="text-display">{PAGE_TITLE}</h1>
-        <DigitalTwinTabs pathname={pathname} />
         {isWorkspace && (
-          <div className="twin-day-tools-slot ms-auto">
+          <div className="twin-header-actions" data-replay={isYourDay || undefined}>
             <div ref={setDayToolsTarget} />
             {!isYourDay && <RecapOpen />}
+            <TwinReplayToggle open={isYourDay} />
           </div>
         )}
       </header>

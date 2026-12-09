@@ -48,25 +48,74 @@
   scrollbar-gutter: stable;
 }
 
-.twin-day-tools-slot .twin-day-date-picker {
+.twin-header-actions .twin-day-date-picker {
   position: static;
 }
 
-/* Keep the same header wrapping even when Your Twin has no replay tools. */
-.twin-day-tools-slot {
+/* Twin Replay and Twin Recap on Your Twin; Your Day's date tools and Close
+   replay in the same place, so the header keeps its height across both. */
+.twin-header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  width: min(100%, 24rem);
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
   min-height: 2.75rem;
+  margin-inline-start: auto;
 }
 
-.twin-day-tools-slot > div:empty {
+.twin-header-actions > div:empty {
   display: none;
 }
 
-.twin-day-tools-slot .twin-day-date-popover {
+.twin-header-actions .twin-day-date-popover {
   inset-inline: auto 0;
+}
+
+/* Too narrow for the title and Your Day's tools on one line: two rows on both
+   views, so the stage below keeps its place. Your Twin's buttons take the
+   second row; on Your Day, Close replay stays beside the title and the date
+   tools take the second row, reserved before they load. */
+@container twin-header (width < 46rem) {
+  .twin-header-actions {
+    flex-basis: 100%;
+  }
+
+  .twin-header-actions[data-replay] {
+    display: contents;
+  }
+
+  .twin-header-actions[data-replay] > a {
+    margin-inline-start: auto;
+  }
+
+  .twin-header-actions[data-replay] > div:first-child {
+    display: block;
+    order: 1;
+    flex-basis: 100%;
+    min-width: 0;
+    min-height: 2.375rem;
+  }
+}
+
+/* Too narrow for the title and Close replay's label: the mark alone, its name
+   kept for screen readers. */
+@container twin-header (width < 20rem) {
+  .twin-header-actions[data-replay] > a {
+    width: 2.75rem;
+    padding-inline: 0;
+  }
+
+  .twin-header-actions[data-replay] .twin-header-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .twin-workspace-controls {
@@ -930,31 +979,17 @@
     @apply border-dotted;
   }
 
-  /* The Digital Twin title and tabs. A side link (Back to Your 10-Days) follows
-     the tabs; where the tabs wrap below the title, it sits beside the title
-     instead, so the header keeps the height the loading skeleton reserves. */
+  /* The Digital Twin title, then its actions at the line's end. On a narrow
+     screen the actions wrap below the title. */
   .twin-header {
-    /* At least the height of Your Twin's Recap button, so switching tabs
-       never moves the 3D stage up or down. */
+    /* At least the height of the header buttons, so switching views never
+       moves the 3D stage up or down. */
     @apply @container/twin-header flex min-h-11 flex-wrap items-center gap-x-5 gap-y-3;
   }
 
-  /* Title, tabs and link fit on one line from 40rem; below that the tabs go
-     to the second row, where they wrap anyway, and the link joins the title. */
-  .twin-header:has(> .quiet-link) > :is(nav, .twin-day-tools-slot) {
-    @apply @max-[40rem]/twin-header:order-last;
-  }
-
-  .twin-header > .quiet-link {
-    @apply @max-[40rem]/twin-header:-ms-2;
-  }
-
-  .recap-open {
-    @apply ms-auto h-11 rounded-full ps-4 pe-5 text-base;
-  }
-
-  .recap-open-mark {
-    @apply size-4 fill-current;
+  /* Twin Recap (#1018) and Twin Replay: 44 px tap targets with a mark. */
+  .twin-header-button {
+    @apply h-11 rounded-full ps-4 pe-5 text-base;
   }
 
   /* Twin Recap (#1018) on the Evening stage (docs/brand.md): flat black
@@ -1459,8 +1494,24 @@
   /* A range in Your Day (#866): the two sleep cards leading, a card two wide
      where the row would otherwise leave a gap. Sized by the range's own
      width, since it shares the page with the 3D stage. */
+  /* Every card in a range is as tall as the tallest, and each card's chart
+     sits at its foot, so charts line up across a row whatever the sentence
+     above them. */
   .ten-days-board {
-    @apply grid items-start gap-4 @lg/range:grid-cols-2 @4xl/range:grid-cols-3;
+    @apply grid auto-rows-fr items-stretch gap-4 @lg/range:grid-cols-2 @4xl/range:grid-cols-3;
+  }
+
+  .ten-days-board > * {
+    @apply flex min-w-0 flex-col;
+  }
+
+  .ten-days-board > * > article,
+  .ten-days-board > article {
+    @apply flex-1;
+  }
+
+  .ten-days-board article > hr {
+    @apply mt-auto;
   }
 
   .ten-days-lead {

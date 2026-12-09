@@ -85,7 +85,7 @@ export function PersonalRangeBoard({
           interactive
           headerMeta={<ChartDataSource kind="derived" note={COPY.daysNote} />}
         >
-          <div className="max-h-[22rem] overflow-y-auto overscroll-y-contain p-1">
+          <div className="max-h-[16rem] overflow-y-auto overscroll-y-contain p-1">
             <StreakGrid
               category="vitals"
               label={COPY.days}

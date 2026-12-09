@@ -17,14 +17,12 @@ export function PickerCard({
   dialogId,
   dialog,
   checked,
-  atLimit,
   onToggle,
 }: Readonly<{
   entry: PickerEntry;
   dialogId: string;
   dialog: HTMLDialogElement | null;
   checked: boolean;
-  atLimit: boolean;
   onToggle: (id: YourDayChartId) => void;
 }>) {
   const { id, chartId, label, provider, description, unit, unavailableReason } = entry;
@@ -49,8 +47,8 @@ export function PickerCard({
     </span>
   );
 
-  if (chartId === null || (!checked && atLimit)) {
-    const reason = chartId === null ? (unavailableReason ?? COPY.noSeries) : COPY.full;
+  if (chartId === null) {
+    const reason = unavailableReason ?? COPY.noSeries;
     return (
       <li className={`${card} text-muted-foreground`}>
         <div

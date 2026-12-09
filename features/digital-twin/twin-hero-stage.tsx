@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -170,8 +171,13 @@ export function TwinHeroStage({
     view === "day" &&
     active &&
     (!hasTwinFrame || (organRevealReady && atlas === "ready"));
+  // Stable across seeks: a 3D canvas below re-renders whenever a context above it changes.
+  const stage = useMemo(
+    () => ({ ...actions, scan, panel, replay }),
+    [actions, scan, panel, replay],
+  );
   return (
-    <Stage.Provider value={{ ...actions, scan, panel, replay }}>
+    <Stage.Provider value={stage}>
       <div ref={root} className="@container/replay">
         {/* Your Day pins the stage beside (or above) everything after it (globals.css). */}
         <div className="twin-workspace" data-view={view}>

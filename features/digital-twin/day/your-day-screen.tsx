@@ -19,7 +19,7 @@ import { YourDayChartPicker } from "./charts/your-day-chart-picker";
 import { type YourDayChartId } from "./charts/your-day-charts";
 import { type YourDayKit } from "./data/your-day-kit";
 import type { PersonalRangeSummary } from "./data/your-day-personal-range";
-import { type YourDayDemo } from "./data/your-day-replay-demo";
+import { type RangeTimeline, type YourDayDemo } from "./data/your-day-replay-demo";
 import { PersonalRangeBoard } from "./range/personal-range-board";
 import {
   defaultRangeCharts,
@@ -69,6 +69,7 @@ export function YourDayScreen({
   rangeData,
   demoDays,
   demoIdentity,
+  rangeTimeline,
   kit,
   personal = false,
   children,
@@ -78,6 +79,8 @@ export function YourDayScreen({
   rangeData: RangeData | null;
   demoDays: readonly YourDayDemo[];
   demoIdentity: Pick<YourDayDemo["selection"], "subject_ref" | "time_zone">;
+  /** Every range day's timeline events, when the page has them up front (the demo). */
+  rangeTimeline?: RangeTimeline;
   kit?: Readonly<Record<string, YourDayKit>>;
   personal?: boolean;
   children?: ReactNode;
@@ -187,6 +190,7 @@ export function YourDayScreen({
       busy={busy}
       renderRange={renderRange}
       rangeChartIds={chartIds}
+      rangeTimeline={rangeTimeline}
       rangeTools={
         <YourDayChartPicker catalog={catalog} active={chartIds} onApply={setPicked} />
       }

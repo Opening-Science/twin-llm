@@ -12,11 +12,7 @@ import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { PickerCard } from "./picker/picker-card";
 import { PickerFilters } from "./picker/picker-filters";
 import { PickerPagination } from "./picker/picker-pagination";
-import {
-  MAX_YOUR_DAY_CHARTS,
-  toggleYourDayChart,
-  type YourDayChartId,
-} from "./your-day-charts";
+import { toggleYourDayChart, type YourDayChartId } from "./your-day-charts";
 import {
   type buildPickerCatalog,
   filterPickerCatalog,
@@ -56,7 +52,6 @@ export function YourDayChartPicker({
   const results = filterPickerCatalog(catalog.entries, query, category);
   const pagination = paginatePickerCatalog(results, page);
   const { entries, pageCount } = pagination;
-  const remaining = MAX_YOUR_DAY_CHARTS - draft.length;
 
   useLayoutEffect(() => {
     const direction = pageDirection.current;
@@ -166,7 +161,7 @@ export function YourDayChartPicker({
             aria-hidden="true"
             className="bg-muted text-foreground mt-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums"
           >
-            {COPY.selectedBadge(draft.length, MAX_YOUR_DAY_CHARTS)}
+            {COPY.selectedBadge(draft.length)}
           </span>
           <button
             type="button"
@@ -177,7 +172,7 @@ export function YourDayChartPicker({
             <X aria-hidden="true" className="size-4" />
           </button>
           <p id={`${id}-intro`} className="text-muted-foreground w-full text-sm">
-            {COPY.intro(MAX_YOUR_DAY_CHARTS)}
+            {COPY.intro}
           </p>
         </header>
         <div
@@ -220,7 +215,6 @@ export function YourDayChartPicker({
                   dialogId={id}
                   dialog={dialog}
                   checked={entry.chartId !== null && draft.includes(entry.chartId)}
-                  atLimit={remaining === 0}
                   onToggle={toggleChart}
                 />
               ))}
@@ -236,13 +230,8 @@ export function YourDayChartPicker({
           />
         )}
         <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-4 pt-2 pb-4 sm:px-6 sm:pb-5">
-          <p aria-live="polite" className="text-xs">
-            <span className="block font-medium">
-              {COPY.selected(draft.length, MAX_YOUR_DAY_CHARTS)}
-            </span>
-            <span className="text-muted-foreground mt-0.5 block">
-              {remaining === 0 ? COPY.limitReached : COPY.remaining(remaining)}
-            </span>
+          <p aria-live="polite" className="text-xs font-medium">
+            {COPY.selected(draft.length)}
           </p>
           <div className="ms-auto flex flex-wrap items-center gap-2">
             <Button onClick={close} className={outline}>

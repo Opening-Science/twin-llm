@@ -161,16 +161,17 @@ test("supports zero or six distinct cards independently of the replay controls",
   const empty = render([]);
   expect(empty).toContain("Add charts to see biomarker readings here.");
   expect(empty).toContain('aria-label="Seek replay time"');
-  expect(empty).toContain("0 of 6 charts selected");
+  expect(empty).toContain("0 charts selected");
   expect(empty).toContain('aria-label="Biomarker results pages"');
   expect(empty).toContain('aria-current="page"');
   expect(empty).toContain('aria-label="Go to first page"');
   expect(empty).toContain('aria-label="Go to last page"');
   const two = render(["heart_rate", "glucose"]);
-  expect(two).toContain("2 of 6 charts selected");
+  expect(two).toContain("2 charts selected");
   expect(two.match(/<input[^>]*type="checkbox"[^>]*checked=""/g)).toHaveLength(2);
+  // Every chart asked for shows, once each; there is no limit.
   expect(render([...chartIds, ...chartIds]).match(/aria-label="Remove /g)).toHaveLength(
-    6,
+    chartIds.length,
   );
 });
 

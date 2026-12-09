@@ -11,7 +11,7 @@ import { bandOf } from "@/packages/query-tools/replay/nights";
 import { localInstant } from "@/packages/query-tools/replay/local-time";
 
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
-import { replayTimeline } from "../replay/your-day-replay-events";
+import { replayTimeline, type TimelineEvent } from "../replay/your-day-replay-events";
 import { type YourDayChartData } from "../charts/your-day-charts";
 import { type DayObservation } from "../charts/your-day-observations";
 
@@ -66,6 +66,26 @@ export const demoLabObservations = (day: ReplayDay): DayObservation[] =>
 
 export type YourDayDemo = ReturnType<typeof replayTimeline> &
   Readonly<{ chartData: YourDayChartData; observations?: readonly DayObservation[] }>;
+
+/** The days' replay timeline events and nothing else, by day: a range's whole track at once. */
+export type RangeTimeline = Readonly<Record<string, readonly TimelineEvent[]>>;
+
+export function demoRangeTimeline(days: readonly string[]): RangeTimeline {
+  const history = demoReplayDays(DEMO_PERSON_A);
+  return Object.fromEntries(
+    history
+      .filter((day) => days.includes(day.day))
+      .map((day) => [
+        day.day,
+        replayTimeline(
+          day,
+          storyPhases(day, {
+            restingBaseline: personalBaseline(history, day, "resting_heart_rate"),
+          }),
+        ).events,
+      ]),
+  );
+}
 
 /** The demo person's replay for the days asked, of those on record; the ten days by default. */
 export function yourDayReplayFixtures(

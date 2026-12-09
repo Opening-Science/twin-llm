@@ -9,8 +9,13 @@ import {
  * says where data comes from, never what it means for a person.
  */
 export const PAGE_TITLE = "Digital Twin";
-export const YOUR_TWIN = "Your Twin";
 export const YOUR_DAY = "Your Day";
+export const TWIN_REPLAY_COPY = {
+  open: "Twin Replay",
+  openNote: "Replay a day or a range of days on your twin",
+  close: "Close replay",
+  closeNote: "Back to Your Twin",
+} as const;
 export const BODY_TWIN = "Body twin";
 export const BODY_TWIN_NOTE =
   "A 3D body with reference anatomy and biomarkers. Not a statement about a person.";
@@ -258,10 +263,9 @@ export const YOUR_DAY_COPY = {
   chartPicker: {
     open: "Add biomarkers",
     title: "Add biomarkers",
-    selectedBadge: (count: number, max: number) => `${count}/${max} selected`,
+    selectedBadge: (count: number) => `${count} selected`,
     close: "Close biomarker picker",
-    intro: (max: number) =>
-      `Choose up to ${max} charts to personalise your daily replay.`,
+    intro: "Choose the charts to personalise your daily replay.",
     search: "Search biomarkers",
     category: "Biomarker category",
     allCategories: "All biomarkers",
@@ -269,7 +273,6 @@ export const YOUR_DAY_COPY = {
     unit: "Unit:",
     provider: "Provider:",
     noSeries: "This biomarker has no time series in Your Day replay.",
-    full: "Remove a chart from the selection to free up a slot.",
     whyUnavailable: (label: string) => `Why is ${label} unavailable?`,
     availability: (label: string) => `${label} availability`,
     pages: "Biomarker results pages",
@@ -280,10 +283,7 @@ export const YOUR_DAY_COPY = {
     page: (number: number) => `Page ${number}`,
     showing: (first: number, last: number, total: number) =>
       `Showing ${first}–${last} of ${total} ${total === 1 ? "biomarker" : "biomarkers"}`,
-    selected: (count: number, max: number) => `${count} of ${max} charts selected`,
-    limitReached: "You’ve reached the chart limit.",
-    remaining: (count: number) =>
-      `You can add ${count} more ${count === 1 ? "biomarker" : "biomarkers"}.`,
+    selected: (count: number) => `${count} ${count === 1 ? "chart" : "charts"} selected`,
     cancel: "Cancel",
     apply: "Apply selection",
     labProvider: "Lab result (Anchor catalogue)",

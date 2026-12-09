@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import {
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -33,7 +34,7 @@ import { YourDayChart } from "./charts/your-day-chart";
 import { YourDayChartPicker } from "./charts/your-day-chart-picker";
 import {
   dayPointCount,
-  MAX_YOUR_DAY_CHARTS,
+  DEFAULT_YOUR_DAY_CHARTS,
   SLEEP_CHART_ID,
   type YourDayChartId,
 } from "./charts/your-day-charts";
@@ -52,7 +53,7 @@ import {
   type TimelineEvent,
   type YourDayReplayData,
 } from "./replay/your-day-replay-events";
-import { type YourDayDemo } from "./data/your-day-replay-demo";
+import { type RangeTimeline, type YourDayDemo } from "./data/your-day-replay-demo";
 import { type YourDayKit } from "./data/your-day-kit";
 import {
   ClockHeartCard,
@@ -113,12 +114,13 @@ function AnimatedChartCard({
  * kind and name join into one.
  */
 function mergeReplays(
-  days: readonly YourDayDemo[],
+  days: readonly (readonly TimelineEvent[])[],
+  notice: string | null,
   selection: ReplayKey,
 ): YourDayReplayData {
   const events: TimelineEvent[] = [];
   for (const event of days
-    .flatMap((day) => day.events)
+    .flat()
     .sort((a, b) => a.start - b.start || a.id.localeCompare(b.id))) {
     const same = events.findLast(
       (one) => one.kind === event.kind && one.label === event.label,
@@ -131,7 +133,7 @@ function mergeReplays(
   }
   return {
     selection,
-    notice: days.find(({ notice }) => notice !== null)?.notice ?? null,
+    notice,
     events,
     phases: [],
   };
@@ -154,7 +156,8 @@ function FollowReplayDay({
 }>) {
   const { cursorMs } = useReplaySnapshot();
   const { seek } = useReplayActions();
-  const day = localClock(new Date(cursorMs), zone).day;
+  // A drag across days redraws the range's cards behind the thumb, not before it.
+  const day = useDeferredValue(localClock(new Date(cursorMs), zone).day);
   useEffect(() => {
     onDay?.(day);
     onDay?.(dayAfter(day));
@@ -180,6 +183,7 @@ export function YourDayLayout({
   renderRange,
   rangeTools,
   rangeChartIds,
+  rangeTimeline,
   onDayNeeded,
   notice,
   busy = false,
@@ -204,6 +208,11 @@ export function YourDayLayout({
   rangeTools?: ReactNode;
   /** The measures picked for the range; glucose, LDL and CRP among them drive the particles. */
   rangeChartIds?: readonly YourDayChartId[];
+  /**
+   * Every day's timeline events, sent with the page, so the whole range's
+   * track is drawn at once; a day's readings still load as the replay nears it.
+   */
+  rangeTimeline?: RangeTimeline;
   /** The replay reached a day of the range whose readings are not loaded yet. */
   onDayNeeded?: (day: string) => void;
   /** A problem with the URL, said once above the charts. */
@@ -235,9 +244,9 @@ export function YourDayLayout({
     [catalog],
   );
   const [{ chartIds, particleSelection }, setCharts] = useState(() => ({
-    chartIds: [...new Set(initialChartIds ?? chartById.keys())]
-      .filter((id) => chartById.has(id))
-      .slice(0, MAX_YOUR_DAY_CHARTS),
+    chartIds: initialChartIds
+      ? [...new Set(initialChartIds)].filter((id) => chartById.has(id))
+      : [...chartById.keys()].slice(0, DEFAULT_YOUR_DAY_CHARTS),
     particleSelection: {} as ParticleSelection,
   }));
   const optionsFor = (ids: readonly YourDayChartId[]) =>
@@ -358,18 +367,23 @@ export function YourDayLayout({
     );
   };
   const vitalSeries = seriesFor(date);
-  const rangeReplay = useMemo(
-    () =>
-      range
-        ? mergeReplays(
-            demoDays.filter(
-              ({ selection: one }) => one.day >= range.start && one.day <= range.end,
-            ),
-            { ...demoIdentity, day: range.start },
-          )
-        : null,
-    [range, demoDays, demoIdentity],
-  );
+  const rangeReplay = useMemo(() => {
+    if (!range) return null;
+    const loaded = demoDays.filter(
+      ({ selection: one }) => one.day >= range.start && one.day <= range.end,
+    );
+    const known = new Set(loaded.map(({ selection: one }) => one.day));
+    return mergeReplays(
+      [
+        ...loaded.map(({ events }) => events),
+        ...Object.entries(rangeTimeline ?? {}).flatMap(([day, events]) =>
+          day >= range.start && day <= range.end && !known.has(day) ? [events] : [],
+        ),
+      ],
+      loaded.find(({ notice }) => notice !== null)?.notice ?? null,
+      { ...demoIdentity, day: range.start },
+    );
+  }, [range, demoDays, demoIdentity, rangeTimeline]);
   const vitalsFor = (day: string) => (
     <div className="space-y-2 empty:hidden">
       <YourDayVitalsPanel

@@ -4,7 +4,6 @@ import { yourDayReplayFixtures } from "../data/your-day-replay-demo";
 import {
   activeTimelineEvents,
   EVENT_KINDS,
-  snapTimelineSeek,
   timelineSegments,
   type TimelineEvent,
 } from "./your-day-replay-events";
@@ -57,15 +56,6 @@ test("orders overlapping events consistently and switches at exclusive interval 
     "heart",
   ]);
   expect(activeTimelineEvents(events, 12 * minute)).toEqual([]);
-});
-
-test("snaps close to the nearest start but preserves free seeking and day boundaries", () => {
-  const events = [event("sleep", -30, 20, "sleep"), event("walking", 35, 40, "activity")];
-  const seek = (at: number) => snapTimelineSeek(at * minute, events, 0, 60 * minute);
-  expect(seek(2)).toBe(0);
-  expect(seek(33)).toBe(35 * minute);
-  expect(seek(25)).toBe(25 * minute);
-  expect(seek(60)).toBe(60 * minute);
 });
 
 test("builds a sorted timeline with runs as workouts and one marker per story phase", () => {

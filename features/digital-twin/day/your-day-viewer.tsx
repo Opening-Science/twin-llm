@@ -27,6 +27,7 @@ import {
   useWebglAvailable,
 } from "../scan-scene";
 import { YOUR_DAY_COPY } from "../twin-page-copy";
+import { createLiveValue, type LiveValue, useLiveValue } from "./replay/live-value";
 import { YourDayParticleOverlay } from "./replay/your-day-particle-overlay";
 import { YourDayVitalsEffects } from "./replay/your-day-vitals-effects";
 import { type ReplayParticleModel } from "./replay/your-day-particle-model";
@@ -49,6 +50,33 @@ const NO_HIDDEN_SYSTEMS = [] as const;
 const NO_PARTICLE_MODELS = [] as const;
 const ignoreParticleStatus = () => undefined;
 
+type ReplayVitals = Readonly<{
+  playing: boolean;
+  reducedMotion: boolean;
+  bpm: number | null;
+}>;
+
+/** The heartbeat, read from `vitals` so a new rate re-renders only this, not the atlas. */
+function LiveVitalsEffects({
+  atlas,
+  vitals,
+  particleView,
+}: StandaloneAtlasEffects &
+  Readonly<{ vitals: LiveValue<ReplayVitals>; particleView: YourDayParticleView }>) {
+  const playing = useLiveValue(vitals, (value) => value.playing);
+  const reducedMotion = useLiveValue(vitals, (value) => value.reducedMotion);
+  const bpm = useLiveValue(vitals, (value) => value.bpm);
+  return (
+    <YourDayVitalsEffects
+      atlas={atlas}
+      playing={playing}
+      reducedMotion={reducedMotion}
+      bpm={bpm}
+      particleView={particleView}
+    />
+  );
+}
+
 export type ViewerEffects = Readonly<{
   playing?: boolean;
   reducedMotion?: boolean;
@@ -64,26 +92,26 @@ export type ViewerAvailability = "loading" | "ready" | "unavailable";
 
 type ReferenceAtlasProps = Omit<
   ViewerEffects,
-  "particles" | "particleRetry" | "onParticleStatus"
+  "particles" | "particleRetry" | "onParticleStatus" | "playing" | "reducedMotion" | "bpm"
 > &
   Readonly<{
     onLoad: (load: AnatomyLoad) => void;
     onFirstFrame: (source: ScanCameraHandoff | null) => void;
     handoff: ScanCameraHandoff | null;
     particleView: YourDayParticleView;
+    vitals: LiveValue<ReplayVitals>;
   }>;
 
 function ReferenceAtlas({
   onLoad,
   onFirstFrame,
   handoff,
-  playing = false,
-  reducedMotion = false,
-  bpm = null,
+  vitals,
   particleView,
   showVitals = false,
   cameraRequest,
 }: ReferenceAtlasProps) {
+  const reducedMotion = useLiveValue(vitals, (value) => value.reducedMotion);
   const [placement, setPlacement] = useState<{
     box: Box3;
     fit: AtlasFit | null;
@@ -272,33 +300,34 @@ function ReferenceAtlas({
     else invalidate();
   });
 
-  const renderEffects = ({ atlas }: StandaloneAtlasEffects) => (
-    <YourDayVitalsEffects
-      atlas={atlas}
-      playing={playing}
-      reducedMotion={reducedMotion}
-      bpm={bpm}
-      particleView={particleView}
-    />
+  const renderEffects = useCallback(
+    ({ atlas }: StandaloneAtlasEffects) => (
+      <LiveVitalsEffects atlas={atlas} vitals={vitals} particleView={particleView} />
+    ),
+    [particleView, vitals],
   );
-  return (
-    <AnatomyLayers
-      atlasId={DEFAULT_ATLAS_ID}
-      scanRoot={null}
-      statureM={null}
-      requested
-      retry={0}
-      targetDepth={DEPTH_MAX}
-      layers={LAYERS}
-      hiddenSystems={NO_HIDDEN_SYSTEMS}
-      highlight={null}
-      reducedMotion
-      onLoad={onLoad}
-      frame="standalone"
-      standaloneScanFrame={handoff?.frame}
-      onStandaloneBounds={onBounds}
-      standaloneEffects={showVitals ? renderEffects : undefined}
-    />
+  // The anatomy is a large tree: render it again only when its own inputs change.
+  return useMemo(
+    () => (
+      <AnatomyLayers
+        atlasId={DEFAULT_ATLAS_ID}
+        scanRoot={null}
+        statureM={null}
+        requested
+        retry={0}
+        targetDepth={DEPTH_MAX}
+        layers={LAYERS}
+        hiddenSystems={NO_HIDDEN_SYSTEMS}
+        highlight={null}
+        reducedMotion
+        onLoad={onLoad}
+        frame="standalone"
+        standaloneScanFrame={handoff?.frame}
+        onStandaloneBounds={onBounds}
+        standaloneEffects={showVitals ? renderEffects : undefined}
+      />
+    ),
+    [handoff?.frame, onBounds, onLoad, renderEffects, showVitals],
   );
 }
 
@@ -327,6 +356,7 @@ export const YourDayViewer = memo(function YourDayViewer({
   onParticleStatus = ignoreParticleStatus,
   playing = false,
   reducedMotion = false,
+  bpm = null,
   ...atlasEffects
 }: ViewerEffects &
   Readonly<{
@@ -340,6 +370,19 @@ export const YourDayViewer = memo(function YourDayViewer({
   }>) {
   const webgl = useWebglAvailable();
   const [particleView] = useState(createYourDayParticleView);
+  // Values a seek changes go to the canvases through these, not as props.
+  const [vitals] = useState(() => createLiveValue({ playing, reducedMotion, bpm }));
+  const [particleState] = useState(() =>
+    createLiveValue({ models: particles, playing, reducedMotion }),
+  );
+  useLayoutEffect(
+    () => vitals.set({ playing, reducedMotion, bpm }),
+    [vitals, playing, reducedMotion, bpm],
+  );
+  useLayoutEffect(
+    () => particleState.set({ models: particles, playing, reducedMotion }),
+    [particleState, particles, playing, reducedMotion],
+  );
   const [status, setStatus] = useState<AnatomyLoad["kind"]>("loading");
   const [contextLost, setContextLost] = useState(false);
   const [drawn, setDrawn] = useState<{ source: ScanCameraHandoff | null } | null>(null);
@@ -387,8 +430,7 @@ export const YourDayViewer = memo(function YourDayViewer({
             onLoad={onLoad}
             onFirstFrame={onFirstFrame}
             handoff={handoff}
-            playing={playing}
-            reducedMotion={reducedMotion}
+            vitals={vitals}
             particleView={particleView}
             onLost={onLost}
             onFresh={onFresh}
@@ -398,9 +440,7 @@ export const YourDayViewer = memo(function YourDayViewer({
           <YourDayParticleOverlay
             key={particleRetry}
             view={particleView}
-            models={particles}
-            playing={playing}
-            reducedMotion={reducedMotion}
+            state={particleState}
             onStatus={onParticleStatus}
           />
         )}

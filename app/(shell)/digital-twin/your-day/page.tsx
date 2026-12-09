@@ -10,7 +10,10 @@ import {
   demoRangeMetrics,
 } from "@/features/digital-twin/day/data/your-day-demo-range";
 import { yourDayKit } from "@/features/digital-twin/day/data/your-day-kit";
-import { yourDayReplayFixtures } from "@/features/digital-twin/day/data/your-day-replay-demo";
+import {
+  demoRangeTimeline,
+  yourDayReplayFixtures,
+} from "@/features/digital-twin/day/data/your-day-replay-demo";
 import {
   parseTimeSelection,
   selectionDays,
@@ -163,6 +166,7 @@ function SyntheticReplay({ query }: Readonly<{ query: SelectionQuery }>) {
       }
       demoDays={yourDayReplayFixtures(DEMO_TEN_DAYS)}
       demoIdentity={scope}
+      rangeTimeline={selection.mode === "range" ? demoRangeTimeline(days) : undefined}
       kit={Object.fromEntries(
         DEMO_TEN_DAYS.flatMap((day) => (kit[day] ? [[day, kit[day]]] : [])),
       )}

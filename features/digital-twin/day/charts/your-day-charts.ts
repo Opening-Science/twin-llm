@@ -100,7 +100,8 @@ export type YourDayChartDefinition = Readonly<{
   observations?: readonly DayObservation[];
   particleSource?: ParticleChartSource;
 }>;
-export const MAX_YOUR_DAY_CHARTS = 6;
+/** How many charts a day or range opens on; any number can be added after. */
+export const DEFAULT_YOUR_DAY_CHARTS = 6;
 
 /** Discover across the replay span, so a chart stays selected on days with gaps. */
 export function discoverYourDayCharts(
@@ -155,7 +156,7 @@ export function discoverYourDayCharts(
 
 export function toggleYourDayChart(draft: readonly YourDayChartId[], id: YourDayChartId) {
   if (draft.includes(id)) return draft.filter((chartId) => chartId !== id);
-  return draft.length < MAX_YOUR_DAY_CHARTS ? [...draft, id] : draft;
+  return [...draft, id];
 }
 
 // Replay step buckets are keyed by their start, including on DST days.

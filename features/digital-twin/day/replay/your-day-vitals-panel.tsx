@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useDeferredValue, useId, useMemo, useState, type ReactNode } from "react";
 
 import { formatNumber } from "@/infrastructure/format-measure";
 import { localClock } from "@/packages/query-tools/replay/local-time";
@@ -124,7 +124,9 @@ export function YourDayVitalsPanel({
   day?: string;
   children?: ReactNode;
 }>) {
-  const { cursorMs, selection, status } = useReplaySnapshot();
+  const { cursorMs: liveCursorMs, selection, status } = useReplaySnapshot();
+  // The thumb and clock follow the pointer; the 3D effects can trail a drag.
+  const cursorMs = useDeferredValue(liveCursorMs);
   const labDay = day ?? selection.day;
   const carryLabs = day !== undefined;
   const [heartId, setHeart] = useState("");
@@ -154,13 +156,15 @@ export function YourDayVitalsPanel({
   const particles = useMemo(() => {
     const models: ReplayParticleModel[] = [];
     for (const { kind, chart, vitals, labs } of groups) {
-      if (chart && (vitals?.readings.length || labs.length)) {
+      // Over a range, a day without readings keeps its layer at zero, so
+      // seeking across days never tears down and rebuilds the particles.
+      if (chart && (carryLabs || vitals?.readings.length || labs.length)) {
         const { density } = replayParticleReading(chart, vitals, labs, cursorMs);
         models.push({ kind, density, ...chart.particleSource.style });
       }
     }
     return models;
-  }, [groups, cursorMs]);
+  }, [groups, carryLabs, cursorMs]);
   const sourceControls = groups.filter(
     ({ kind, options, chart }) =>
       options.length > 1 ||

@@ -21,7 +21,7 @@ import { GenomeAudit } from "./genome-audit";
 import { GenomeHelixFallback } from "./genome-helix-fallback";
 import { GenomeInventory } from "./genome-inventory";
 import { GenomeReport } from "./genome-report";
-import { YOUR_DAY_PATH, YOUR_TEN_DAYS_PATH } from "./digital-twin-tabs";
+import { YOUR_DAY_PATH, YOUR_TEN_DAYS_PATH } from "./digital-twin-paths";
 import { sourceLines, twinSections, type TwinContext } from "./page-sections";
 import {
   BODY_TWIN,

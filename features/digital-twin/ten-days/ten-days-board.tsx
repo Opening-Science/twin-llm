@@ -311,8 +311,10 @@ const CalendarCard = ({
     interactive
     headerMeta={<ChartDataSource kind="derived" note={COPY.note.nights} />}
   >
-    {/* A year is 53 weeks: the grid scrolls inside the card, not the page. */}
-    <div className="max-h-[22rem] overflow-y-auto overscroll-y-contain p-1">
+    {/* A year is 53 weeks: the grid scrolls inside the card, not the page. The
+        cap fits a month, so the calendar never makes the range's cards, which
+        share its height, much taller than their charts. */}
+    <div className="max-h-[16rem] overflow-y-auto overscroll-y-contain p-1">
       <StreakGrid
         category="heart"
         label={COPY.label.nights}
