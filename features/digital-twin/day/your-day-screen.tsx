@@ -24,6 +24,7 @@ import { PersonalRangeBoard } from "./range/personal-range-board";
 import {
   defaultRangeCharts,
   rangePickerCatalog,
+  type RangeCardsView,
   type RangeMetric,
 } from "./range/range-metrics";
 import {
@@ -153,15 +154,17 @@ export function YourDayScreen({
     startTransition(() => router.push(`?${selectionSearch(next)}`, { scroll: false }));
 
   const renderRange = useCallback(
-    (day: string, pickDay: (day: string) => void) =>
+    (day: string, pickDay: (day: string) => void, view: RangeCardsView) =>
       rangeData === null || selection.mode !== "range" ? null : rangeData.kind ===
         "demo" ? (
         <TenDaysBoard
           nights={rangeData.nights}
           cards={rangeData.cards}
           metrics={rangeData.metrics}
-          chartIds={chartIds}
-          onRemove={removeChart}
+          chartIds={view.chartIds}
+          onRemove={view.removable ? removeChart : undefined}
+          cardAction={view.cardAction}
+          emptyText={view.emptyText}
           currentDay={day}
           onPickDay={pickDay}
         />
@@ -169,13 +172,15 @@ export function YourDayScreen({
         <PersonalRangeBoard
           days={rangeDays}
           summary={rangeData.summary}
-          chartIds={chartIds}
-          onRemove={removeChart}
+          chartIds={view.chartIds}
+          onRemove={view.removable ? removeChart : undefined}
+          cardAction={view.cardAction}
+          emptyText={view.emptyText}
           currentDay={day}
           onPickDay={pickDay}
         />
       ),
-    [chartIds, rangeData, rangeDays, removeChart, selection.mode],
+    [rangeData, rangeDays, removeChart, selection.mode],
   );
 
   return (
@@ -190,6 +195,7 @@ export function YourDayScreen({
       busy={busy}
       renderRange={renderRange}
       rangeChartIds={chartIds}
+      rangeMetrics={metrics}
       rangeTimeline={rangeTimeline}
       rangeTools={
         <YourDayChartPicker catalog={catalog} active={chartIds} onApply={setPicked} />

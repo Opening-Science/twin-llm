@@ -53,6 +53,7 @@ import {
   type ParticleSelection,
 } from "./replay/your-day-particle-model";
 import { YourDayVitalsPanel } from "./replay/your-day-vitals-panel";
+import { type RangeCardsView, type RangeMetric } from "./range/range-metrics";
 import { vitalSeriesForChart, type VitalSeries } from "./replay/your-day-vitals";
 import {
   type TimelineEvent,
@@ -192,6 +193,7 @@ export function YourDayLayout({
   renderRange,
   rangeTools,
   rangeChartIds,
+  rangeMetrics,
   rangeTimeline,
   onDayNeeded,
   notice,
@@ -212,11 +214,17 @@ export function YourDayLayout({
    * A range's cards for the side panel, given the day under the replay cursor
    * and a way to move the replay to a day.
    */
-  renderRange?: (day: string, pickDay: (day: string) => void) => ReactNode;
+  renderRange?: (
+    day: string,
+    pickDay: (day: string) => void,
+    view: RangeCardsView,
+  ) => ReactNode;
   /** The range's own "Add biomarkers", beside the date picker. */
   rangeTools?: ReactNode;
   /** The measures picked for the range; glucose, LDL and CRP among them drive the particles. */
   rangeChartIds?: readonly YourDayChartId[];
+  /** Every measure the range has; a selected organ shows those mapped to it. */
+  rangeMetrics?: readonly RangeMetric[];
   /**
    * Every day's timeline events, sent with the page, so the whole range's
    * track is drawn at once; a day's readings still load as the replay nears it.
@@ -295,13 +303,21 @@ export function YourDayLayout({
   const visibleChartIds = organ
     ? chartsForOrgan(organ.id, catalog.charts, kitDay).map(({ id }) => id)
     : chartIds;
-  // A range's particles follow its own picks, as a day's follow its charts.
+  // With an organ selected, a range shows every measure mapped to it with a reading.
+  const visibleRangeIds = organ
+    ? (rangeMetrics ?? [])
+        .filter(
+          ({ organs, values }) =>
+            organs?.includes(organ.id) && values.some((value) => value !== null),
+        )
+        .map(({ id }) => id)
+    : (rangeChartIds ?? []);
+  // A range's particles follow its own cards, as a day's follow its charts.
   const particleOptions = optionsFor(
-    current.mode === "range" ? (rangeChartIds ?? []) : visibleChartIds,
+    current.mode === "range" ? visibleRangeIds : visibleChartIds,
   );
-  const organParticles = organ && current.mode === "day" ? organ : null;
-  const scopedParticleSelection = organParticles
-    ? (organParticleSelections[organParticles.id] ?? DEFAULT_PARTICLE_SELECTION)
+  const scopedParticleSelection = organ
+    ? (organParticleSelections[organ.id] ?? DEFAULT_PARTICLE_SELECTION)
     : particleSelection;
   const kitCells = visibleChartIds.flatMap((id) =>
     id === SLEEP_CHART_ID ? ["stages", "score"] : [id],
@@ -373,39 +389,50 @@ export function YourDayLayout({
     setOrgan(null);
     setCameraRequest(undefined);
   };
-  const selectChartOrgan = useCallback(
-    (chart: YourDayChartDefinition) => {
-      const id = organForChart(chart, atlasGroups);
-      if (!id) return;
-      setOrgan({
-        id,
-        label: isTwinFocusId(id) ? twinFocus(id).label : groupLabel(id),
-        focusHeading: true,
-      });
-      const region = id === "heart" || id === "pancreas" ? id : undefined;
-      setCameraRequest(region ? { chartId: chart.id, region } : undefined);
-    },
-    [atlasGroups],
+  const selectOrgan = useCallback((id: string, chartId: YourDayChartId) => {
+    setOrgan({
+      id,
+      label: isTwinFocusId(id) ? twinFocus(id).label : groupLabel(id),
+      focusHeading: true,
+    });
+    const region = id === "heart" || id === "pancreas" ? id : undefined;
+    setCameraRequest(region ? { chartId, region } : undefined);
+  }, []);
+  const chartOrganAction = (chart: YourDayChartDefinition) => {
+    const id = organForChart(chart, atlasGroups);
+    return id ? () => selectOrgan(id, chart.id) : undefined;
+  };
+  const showAnatomyButton = (label: string, select: () => void) => (
+    <button
+      type="button"
+      className="quiet-link grid size-8 shrink-0 place-items-center rounded-md"
+      aria-label={YOUR_DAY_COPY.chart.focus(label)}
+      onClick={select}
+    >
+      <Focus aria-hidden="true" className="size-4" />
+    </button>
   );
-  const chartOrganAction = (chart: YourDayChartDefinition) =>
-    organForChart(chart, atlasGroups) ? () => selectChartOrgan(chart) : undefined;
   const kitActions = (chart: YourDayChartDefinition, remove?: ReactNode) => {
     const select = chartOrganAction(chart);
     return (
       <>
-        {select && (
-          <button
-            type="button"
-            className="quiet-link grid size-8 shrink-0 place-items-center rounded-md"
-            aria-label={YOUR_DAY_COPY.chart.focus(chart.label)}
-            onClick={select}
-          >
-            <Focus aria-hidden="true" className="size-4" />
-          </button>
-        )}
+        {select && showAnatomyButton(chart.label, select)}
         {remove}
       </>
     );
+  };
+  const rangeView: RangeCardsView = {
+    chartIds: visibleRangeIds,
+    removable: !organ,
+    cardAction: organ
+      ? undefined
+      : (metric) => {
+          const id = metric.organs?.find((group) => atlasGroups?.has(group) ?? true);
+          return id
+            ? showAnatomyButton(metric.label, () => selectOrgan(id, metric.id))
+            : undefined;
+        },
+    emptyText: organ ? ORGAN.empty : undefined,
   };
   const data = demoDays.find(({ selection }) => selection.day === date) ?? null;
   const range = current.mode === "range" ? current : null;
@@ -455,10 +482,10 @@ export function YourDayLayout({
         particleOptions={particleOptions}
         particleSelection={scopedParticleSelection}
         onParticleSource={(kind, id) => {
-          if (organParticles) {
+          if (organ) {
             setOrganParticleSelections((current) => ({
               ...current,
-              [organParticles.id]: { ...current[organParticles.id], [kind]: id },
+              [organ.id]: { ...current[organ.id], [kind]: id },
             }));
           } else {
             setCharts((current) => ({
@@ -494,7 +521,7 @@ export function YourDayLayout({
             selection={current}
             onSelect={onSelectionChange ?? setLocalSelection}
           />
-          {range ? rangeTools : picker}
+          {range ? !organ && rangeTools : picker}
         </TwinDayTools>
         {range ? (
           <FollowReplayDay
@@ -508,8 +535,11 @@ export function YourDayLayout({
                     className="your-day-range-panel flex min-w-0 flex-col gap-4"
                     aria-busy={busy || undefined}
                   >
+                    <h3 ref={chartsTitle} tabIndex={-1} className="sr-only">
+                      {YOUR_DAY_COPY.chartsTitle}
+                    </h3>
                     {notice}
-                    {renderRange?.(day, pickDay)}
+                    {renderRange?.(day, pickDay, rangeView)}
                   </div>
                 </TwinWorkspacePanel>
               </>

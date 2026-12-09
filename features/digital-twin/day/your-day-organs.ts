@@ -28,7 +28,13 @@ const boneGroups = new Set(REGION_ANATOMY.bone.target?.hraGroups);
 
 export const isBoneGroup = (group: string) => boneGroups.has(group);
 
-export function organsForChart(chart: YourDayChartDefinition): readonly string[] {
+/** What decides a chart's organs; a range's measures pass the same fields. */
+export type OrganChartIdentity = Pick<
+  YourDayChartDefinition,
+  "id" | "selector" | "measure" | "marker" | "observations"
+>;
+
+export function organsForChart(chart: OrganChartIdentity): readonly string[] {
   // Replay glucose has an existing illustrative pancreas association, separate from Anchor labs.
   if (chart.selector?.stream === "glucose") return ["pancreas"];
   const vital = chart.id === SLEEP_CHART_ID ? "sleep" : vitalByMeasure.get(chart.measure);

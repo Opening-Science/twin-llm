@@ -11,6 +11,7 @@ import {
 
 import { listBiomarkers } from "@/packages/biomarkers/catalogue";
 import { type OrganSystem } from "@/packages/anatomy/systems";
+import { MEASURES } from "@/packages/personal-data/wearable-measure-codes";
 
 import { chartUnitFor, unitIdentity } from "../charts/your-day-chart-units";
 import {
@@ -31,6 +32,7 @@ import {
   importedRowDay,
   type ImportedDayObservation,
 } from "./your-day-personal-observations";
+import { organsForChart } from "../your-day-organs";
 
 /**
  * A person's own readings over a range in Your Day (#866): one number per
@@ -79,6 +81,7 @@ type Group = {
   source: string;
   imported: boolean;
   aggregation: RangeAggregation;
+  organs: readonly string[];
   byDay: Map<string, DayBucket>;
 };
 
@@ -170,19 +173,25 @@ export async function readPersonalRange(
       const unit = chartUnitFor(row.unit, row.label);
       const aggregation = aggregationOf(row);
       const measure = measureKeyFor(row);
+      const marker = anchorMarkerFor(markers, row);
+      const id = idOf(row, unit.label, aggregation);
       group = {
-        id: idOf(row, unit.label, aggregation),
+        id,
         provenance: row.provenance,
-        system:
-          anchorMarkerFor(markers, row)?.systemId ??
-          (measure && MEASURE_SYSTEMS[measure]) ??
-          "unassigned",
+        system: marker?.systemId ?? (measure && MEASURE_SYSTEMS[measure]) ?? "unassigned",
         label: row.label,
         unit: unit.label,
         scale: unit.scale,
         source: row.source,
         imported,
         aggregation,
+        organs: organsForChart({
+          id,
+          selector: null,
+          measure: measure ? MEASURES[measure] : null,
+          marker,
+          observations: [row],
+        }),
         byDay: new Map(),
       };
       groups.set(key, group);
@@ -284,6 +293,7 @@ export async function readPersonalRange(
       aggregation: group.aggregation,
       provenance: group.provenance,
       system: group.system,
+      organs: group.organs,
       values: days.map((day) => {
         const bucket = group.byDay.get(day);
         if (!bucket) return null;
