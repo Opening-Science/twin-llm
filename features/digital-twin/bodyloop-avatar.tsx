@@ -129,6 +129,7 @@ import { useWheelGate, WHEEL_ZOOM_HINT } from "./wheel-zoom";
 
 import {
   BODY_TWIN_LOADING,
+  BODYLOOP_LOADING_SCANS,
   BODYLOOP_LOCKED,
   BODYLOOP_NO_SCANS,
   BODYLOOP_NO_MESH,
@@ -290,6 +291,8 @@ export const BodyLoopAvatar = ({
   );
   const [scans, setScans] = useState<readonly BodyTwinScan[]>(preview?.scans ?? []);
   const [listsLocked, setListsLocked] = useState(false);
+  // The scan list takes a few seconds; until it answers, an empty list is not "no scans".
+  const [listsLoading, setListsLoading] = useState(false);
   const [snapshots, setSnapshots] = useState<readonly BodyTwinSnapshot[]>(
     preview?.snapshots ?? [],
   );
@@ -419,6 +422,7 @@ export const BodyLoopAvatar = ({
   useEffect(() => {
     if (preview !== undefined || !subjectId || isDemoSubject(subjectId)) return;
     let cancelled = false;
+    setListsLoading(true);
     const loadLists = () =>
       Promise.all([
         fetch(`/api/vitronic/subjects/${subjectId}/scans`),
@@ -434,6 +438,7 @@ export const BodyLoopAvatar = ({
         ]);
         const nextScans = isScansPayload(scansBody) ? (scansBody.scans ?? []) : [];
         if (!cancelled) {
+          setListsLoading(false);
           setListsLocked(locked);
           setScans(nextScans);
           setSnapshots(
@@ -468,7 +473,10 @@ export const BodyLoopAvatar = ({
         if (outcome.synced.length > 0) await loadLists();
       })
       .catch(() => {
-        if (!cancelled) setAutoSyncing(0);
+        if (!cancelled) {
+          setAutoSyncing(0);
+          setListsLoading(false);
+        }
       });
     return () => {
       cancelled = true;
@@ -1341,7 +1349,11 @@ export const BodyLoopAvatar = ({
             value={shownViatarId}
             onChange={(event) => setViatarId(event.target.value)}
           >
-            {listedScans.length === 0 ? <option value="">No scans</option> : null}
+            {listedScans.length === 0 ? (
+              <option value="">
+                {listsLoading ? BODYLOOP_LOADING_SCANS : "No scans"}
+              </option>
+            ) : null}
             {listedScans.map((row) => (
               <option key={row.viatarId} value={String(row.viatarId)}>
                 {scanLabel(row, pinnedViatarId)}
@@ -1491,7 +1503,11 @@ export const BodyLoopAvatar = ({
               role={listsLocked ? "alert" : undefined}
               className="text-muted-foreground mt-3 text-sm leading-relaxed"
             >
-              {listsLocked ? BODYLOOP_LOCKED : BODYLOOP_NO_SCANS}
+              {listsLoading
+                ? BODYLOOP_LOADING_SCANS
+                : listsLocked
+                  ? BODYLOOP_LOCKED
+                  : BODYLOOP_NO_SCANS}
             </p>
           ) : (
             <>

@@ -1,6 +1,7 @@
 /** The Body twin viewer's fixed copy and stored panel ids (bodyloop-avatar.tsx re-exports them). */
 export const BODY_TWIN_LOADING = "Loading body twin…";
 export const BODYLOOP_NO_SCANS = "No scans for this subject.";
+export const BODYLOOP_LOADING_SCANS = "Loading scans…";
 /** The lists came back 423: the vault locked, so the scans are there but unreadable. */
 export const BODYLOOP_LOCKED =
   "Your data is locked. Reload the page and unlock it to see the scans.";
