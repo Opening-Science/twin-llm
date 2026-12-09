@@ -463,6 +463,7 @@ describe("Biomarkers tab", () => {
     ],
     live: NO_LIVE_VITALS,
     rhythm: null,
+    metrics: null,
     status: "ok",
     personRef: "syn-a",
     onPerson: noop,
