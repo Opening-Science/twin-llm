@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { type FormattableMetric } from "@/infrastructure/format-measure";
+
 import { ATLASES } from "@/packages/anatomy/manifest";
 import { organStatus, type OrganStatus } from "@/packages/biomarkers/organ-map";
 
@@ -60,6 +62,8 @@ export type BiomarkerTabModel = Readonly<{
   live: LiveVitals;
   /** Where the heart chambers' beat timing comes from (#53); null without a heart rate. */
   rhythm: HeartRhythmSource | null;
+  /** The picked person's own wearable metrics once read; null for the Demo or while loading. */
+  metrics: readonly FormattableMetric[] | null;
   status: BiomarkerStatus;
   personRef: string;
   onPerson: (ref: string) => void;
@@ -297,5 +301,6 @@ export const useBiomarkerTab = ({
     },
     live,
     rhythm,
+    metrics: ownSnapshot?.metrics ?? null,
   };
 };

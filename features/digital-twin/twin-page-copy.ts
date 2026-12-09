@@ -63,6 +63,7 @@ export const SOURCE_TEXT = {
   selfBiomarkers: "Your connected wearables.",
   demoVitals: "Vitals of a synthetic cohort person.",
   selfVitals: "Your connected wearables.",
+  otherVitals: "Their own linked Whoop.",
 } as const;
 
 /** One plain sentence per missing source, so no part of the page is a blank box. */
@@ -294,7 +295,7 @@ export const YOUR_TEN_DAYS_COPY = {
     `Your sleep score was ${score} ${when}, from duration, bedtime and interruptions.`,
   noScore: (when: string) => `No sleep score ${when}.`,
   nightly: (name: string, value: string, unit: string, when: string) =>
-    `${name} was ${value} ${unit} ${when}`,
+    `${name} was ${value}${unit ? ` ${unit}` : ""} ${when}`,
   nightlyNoUsual: `; a usual needs ${BASELINE_MIN_NIGHTS} nights on record.`,
   nightlySame: ", the same as your usual.",
   nightlyGap: (gap: number, above: boolean) =>
@@ -310,6 +311,7 @@ export const YOUR_TEN_DAYS_COPY = {
   stepsSoFar: (total: string, more: boolean) =>
     `${total} steps so far today, ${more ? "more" : "fewer"} than usual by now.`,
   lastNight: "Last night",
+  latest: "Latest",
   steps: (total: string, when: string, more: boolean, wholeDay: boolean) =>
     `${total} steps ${when}, ${more ? "more" : "fewer"} than usual by ${wholeDay ? "the end of the day" : "then"}.`,
   stepsNoUsual: (total: string, when: string) =>

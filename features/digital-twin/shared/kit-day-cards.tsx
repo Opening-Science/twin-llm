@@ -262,6 +262,7 @@ export const PairCard = ({
   value,
   usual,
   when,
+  todayLabel = COPY.lastNight,
 }: Readonly<{
   label: string;
   name: string;
@@ -269,6 +270,8 @@ export const PairCard = ({
   value: number | null;
   usual: number | null;
   when: string;
+  /** The left value's label; "Last night" unless the value is another day's. */
+  todayLabel?: string;
 }>) => (
   <InsightCard
     category="heart"
@@ -282,7 +285,7 @@ export const PairCard = ({
       label={label}
       state={value === null ? "empty" : "default"}
       today={{
-        label: COPY.lastNight,
+        label: todayLabel,
         value: value === null ? EMPTY_VALUE : formatNumber(value, 0),
         unit,
       }}

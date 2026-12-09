@@ -121,6 +121,7 @@ import {
   visibleMeasures,
   type OverlayToggles,
 } from "./scan-overlays";
+import { hasMeasured, measuredKit, type MeasuredKit } from "./measured-kit";
 import { type TwinContext } from "./page-sections";
 import { initialPanel, panelReducer } from "./panel-state";
 import { ViewToolbar } from "./view-toolbar";
@@ -224,7 +225,8 @@ const PICK_PREFIX = "pick:";
 type BodyLoopAvatarProps = {
   readonly preview?: BodyTwinPreview;
   /** Shown right under the stage row inline (#985): the page's kit cards. */
-  readonly belowStage?: ReactNode;
+  /** Under the stage; gets the picked person's measured kit (null for the Demo or while loading). */
+  readonly belowStage?: (measured: MeasuredKit | null) => ReactNode;
   readonly forceFallback?: boolean;
   /** Tells the page which subject is shown and what it has, for its Sources section. */
   readonly onContext?: (context: TwinContext) => void;
@@ -775,10 +777,18 @@ export const BodyLoopAvatar = ({
   // Primitives only, so the page hears about a change once, not on every render.
   const contextScans = listedScans.length;
   const contextValues = biomarkers.rows.filter((row) => row.value !== null).length;
+  const measured = useMemo(
+    () =>
+      biomarkerSubject === "demo" || biomarkers.metrics === null
+        ? null
+        : measuredKit(biomarkers.metrics),
+    [biomarkerSubject, biomarkers.metrics],
+  );
   const contextLive =
     measuredVitals.heart !== null ||
     measuredVitals.breath !== null ||
-    measuredVitals.hrvBelow !== null;
+    measuredVitals.hrvBelow !== null ||
+    (measured !== null && hasMeasured(measured));
   const contextStatus = biomarkers.status;
   useEffect(() => {
     if (!subjectsReady || !onContext) return;
@@ -1202,7 +1212,12 @@ export const BodyLoopAvatar = ({
               <AtlasCredit atlasId={anatomy.state.atlasId} fittedShown={fittedOn} />
             </div>
           ) : null}
-          {belowStage ? <div className="lg:col-span-2">{belowStage}</div> : null}
+          {/* Pinned beside the view from lg (globals.css); below lg it comes
+              before the cards, so Body and Organs sit right under the body. */}
+          <TwinSidePanel anatomy={rail.anatomy} panel={rail.panel} />
+          {belowStage ? (
+            <div className="lg:col-span-2">{belowStage(measured)}</div>
+          ) : null}
         </>
       )}
       {/* Beside the 3D view, not in its role="application", so both read as text.
@@ -1271,9 +1286,7 @@ export const BodyLoopAvatar = ({
             </EnvironmentPanel>
           ))}
         </div>
-      ) : (
-        <TwinSidePanel anatomy={rail.anatomy} panel={rail.panel} />
-      )}
+      ) : null}
       {inEnvironment ? <ResearchLine /> : null}
     </div>
   );
