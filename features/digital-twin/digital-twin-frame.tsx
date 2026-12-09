@@ -11,8 +11,10 @@ import {
   type ReactNode,
 } from "react";
 
+import { type YourDayKit } from "./day/data/your-day-kit";
 import { DigitalTwinScreen } from "./digital-twin-screen";
 import { DigitalTwinTabs, YOUR_DAY_PATH, YOUR_TWIN_PATH } from "./digital-twin-tabs";
+import { RecapOpen } from "./recap/recap-open";
 import { backToTenDaysHref, FROM_TEN_DAYS, pickDay } from "./ten-days/ten-days-links";
 import { TwinDayToolsTarget } from "./twin-day-tools";
 import { TwinHeroStage } from "./twin-hero-stage";
@@ -20,13 +22,18 @@ import { PAGE_TITLE, YOUR_TEN_DAYS_COPY } from "./twin-page-copy";
 
 type DemoDays = Readonly<{ dates: readonly string[]; fallback: string }>;
 
-const TwinEntry = createContext<((configured: boolean) => () => void) | null>(null);
+type TwinEntryData = Readonly<{ configured: boolean; kit: YourDayKit | null }>;
+const TwinEntry = createContext<((entry: TwinEntryData) => () => void) | null>(null);
 
 export function TwinHeroEntry({
   bodyLoopConfigured,
-}: Readonly<{ bodyLoopConfigured: boolean }>) {
+  kit,
+}: Readonly<{ bodyLoopConfigured: boolean; kit: YourDayKit | null }>) {
   const enter = useContext(TwinEntry);
-  useLayoutEffect(() => enter?.(bodyLoopConfigured), [bodyLoopConfigured, enter]);
+  useLayoutEffect(
+    () => enter?.({ configured: bodyLoopConfigured, kit }),
+    [bodyLoopConfigured, enter, kit],
+  );
   return null;
 }
 
@@ -35,12 +42,10 @@ function TwinJourney({
   children,
   panelHeader,
 }: Readonly<{ day: boolean; children: ReactNode; panelHeader?: ReactNode }>) {
-  const [entry, setEntry] = useState<{ configured: boolean; entered: boolean } | null>(
-    null,
-  );
-  const [enter] = useState(() => (configured: boolean) => {
-    setEntry({ configured, entered: true });
-    return () => setEntry({ configured, entered: false });
+  const [entry, setEntry] = useState<(TwinEntryData & { entered: boolean }) | null>(null);
+  const [enter] = useState(() => (data: TwinEntryData) => {
+    setEntry({ ...data, entered: true });
+    return () => setEntry({ ...data, entered: false });
   });
   const twinVisible = !day && entry?.entered === true;
 
@@ -57,6 +62,7 @@ function TwinJourney({
               hero
               background={!twinVisible}
               bodyLoopConfigured={entry.configured}
+              kit={entry.kit}
             />
           </div>
         )}
@@ -97,6 +103,7 @@ export const DigitalTwinFrame = ({
       <header className="twin-header">
         <h1 className="text-display">{PAGE_TITLE}</h1>
         <DigitalTwinTabs pathname={pathname} />
+        {pathname === YOUR_TWIN_PATH && <RecapOpen />}
         {isWorkspace && (
           <div ref={setDayToolsTarget} className="twin-day-tools-slot ms-auto" />
         )}

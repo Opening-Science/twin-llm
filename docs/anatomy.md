@@ -12,6 +12,8 @@ Your Twin and Your Day use one viewport with the same position and size at each 
 
 On **Your Twin**, the loading placeholder uses the same dimensions as the 3D viewport, including while **Self** waits for its scan list. The canvas stays hidden until the body model is ready; a failed model load is reported in the same space.
 
+The demo shows recent sleep and wearable summaries in the workspace. **Twin Recap** opens the demo story from the Your Twin header. In Your Day, sleep stages and score lead the demo chart grid; the same grid stacks below the body on narrow screens.
+
 When opening **Your Day** from a loaded scan, replay fits the reference atlas to that scan and starts with its perspective camera, including the orbit angle, zoom, and pan. The replay camera is independent, so focusing a chart does not change the view saved in **Your Twin**. A direct visit, a missing scan, or a rejected fit uses the atlas's usual full-body view. Matching the camera does not make the reference anatomy or its silhouette identical to the scan.
 
 On **Your Twin**, the **Sources** panel sits below the viewer in the same position as the replay timeline on **Your Day**. The clock button, **Go to Your Day**, opens the daily replay. The calendar button, **Go to Your 10-Days**, opens the 10-day view. On narrow screens the buttons stack.
@@ -19,6 +21,14 @@ On **Your Twin**, the **Sources** panel sits below the viewer in the same positi
 On **Your Day**, the atlas viewport keeps a dark background in light mode. When side by side, the viewer gets one quarter of the available width and the chart area gets three quarters, excluding the gap. The canvas fills the viewer card inside its padding, leaving room below it for any readings or notes. Chart rows use the same gap as the viewer and chart area. Six charts can fill two rows of three when the chart area is wide enough. On narrower screens, the grid uses fewer columns, and the viewer stacks above it when there is no room to sit beside it.
 
 Click a configured chart card to move and zoom the anatomy camera. A highlighted border marks the selected card. Heart rate, resting heart rate, and HRV frame the heart; glucose frames the pancreas region. Click the selected card again or remove it to return to the full-body view. Both transitions are animated unless reduced motion is enabled. The chart scrubber still works independently. Maintain the chart mappings and atlas-relative framing in [`your-day-camera.ts`](../features/digital-twin/day/your-day-camera.ts).
+
+Your Day chart cards show titles, axes, values, and provenance without explanatory sentences. The explanations remain available to screen readers.
+The info button sits at the right of chart headers, just before the remove button when both are present. Open it to see the data source label, what it means, and any source details. The replay still labels demo data separately: a simulated device reading can be marked **Measured**.
+The replay distinguishes readings that have not appeared yet from days with no data. Heart rate shows the range reached by the replay clock; the hourly bars and their readouts show how that range changed.
+
+All cards in the desktop grid share a fixed height at a given window size. Shorter windows use smaller cards so at least two complete rows fit when there are enough charts. Extra rows scroll within the chart panel; on very short windows the page can also scroll to keep the replay controls reachable.
+The Sleep Stages plot expands to fill its card body while keeping the stage labels, time axis, and interactive readout visible.
+Summary cards emphasize the main reading. Resting heart rate and HRV center last night's reading and the smaller usual value together in the card body. Summaries with a reference range show it below the main reading. Timestamped observations keep their time axis.
 
 The Replay Clock uses a 20 px time readout at the default text size.
 

@@ -1,37 +1,32 @@
+import {
+  Consistency,
+  CumulativeDay,
+  Hypnogram,
+  InsightCard,
+  RangeBars,
+  ScoreRing,
+  StreakGrid,
+} from "@/infrastructure/charts/kit";
+import { YOUR_TEN_DAYS_COPY } from "@/features/digital-twin/twin-page-copy";
 import { cn } from "@/infrastructure/ui";
 
 /**
  * Skeleton of Your 10-Days in its final layout: the page header, the title
- * and date line, the range control, the row of ten nights, the chart card
- * with its measured line and the night card
- * with its values and day strip. Sizes match ten-days-view.tsx, the chart's
- * 960 × 262 drawing and the strip's 960 × 150 drawing, so nothing jumps on
- * load.
+ * and date line, the range pill, then the board of kit cards, each in the
+ * kit's own loading state, in the same grid as ten-days-board.tsx, so
+ * nothing jumps on load.
  */
+
+const COPY = YOUR_TEN_DAYS_COPY;
 
 const Bar = ({ className }: Readonly<{ className: string }>) => (
   <div className={cn("bg-muted animate-pulse rounded", className)} />
 );
 
-/** A drawing that keeps its shape and scrolls sideways below its least width. */
-const Drawing = ({ className }: Readonly<{ className: string }>) => (
-  <div className="overflow-hidden">
-    <Bar className={cn("w-full rounded-lg", className)} />
-  </div>
-);
+const HERO = { label: "", value: "" } as const;
 
-const NIGHTS = Array.from({ length: 10 }, (_, index) => index);
-
-/** The night card's values: two have a note under them. */
-const LINES = [
-  "h-[55px]",
-  "h-[39px]",
-  "h-[55px]",
-  "h-[39px]",
-  "h-[39px]",
-  "h-[39px]",
-  "h-[39px]",
-];
+/** The Measured or Derived tag line under each card's chart. */
+const TagLine = () => <Bar className="mt-1 h-[22px] w-48" />;
 
 export default function YourTenDaysLoading() {
   return (
@@ -45,46 +40,95 @@ export default function YourTenDaysLoading() {
           </div>
           <Bar className="mt-[13px] h-4 w-[88px]" />
         </div>
-        <Bar className="h-[38px] w-[287px] max-w-full rounded-full" />
-        <div className="ten-days-row">
-          {NIGHTS.map((night) => (
-            <div key={night} className="ten-days-day">
-              <Bar className="h-4 w-12" />
-              <Bar className="h-5 w-14" />
-            </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Bar className="h-[38px] w-[287px] max-w-full rounded-full" />
+          <Bar className="h-5 w-44" />
+        </div>
+        <div className="ten-days-board">
+          <div className="ten-days-lead">
+            <InsightCard
+              category="sleep"
+              state="loading"
+              label={COPY.label.stages}
+              sentence=""
+            >
+              <Hypnogram category="sleep" state="loading" />
+              <TagLine />
+              {/* On a phone the stages sentence runs to a second line. */}
+              <div className="h-[23px] md:hidden" />
+            </InsightCard>
+          </div>
+          <InsightCard
+            category="sleep"
+            state="loading"
+            label={COPY.label.score}
+            sentence=""
+          >
+            <ScoreRing
+              category="sleep"
+              state="loading"
+              title={COPY.scoreTitle}
+              band=""
+              parts={[]}
+            />
+            <TagLine />
+            <Bar className="mt-1 h-4 w-40" />
+          </InsightCard>
+          <InsightCard
+            category="heart"
+            state="loading"
+            label={COPY.label.nights}
+            sentence=""
+          >
+            <StreakGrid category="heart" state="loading" days={[]} today="" />
+            <Bar className="mt-3 h-[44px] w-full" />
+          </InsightCard>
+          {[COPY.label.resting, COPY.label.hrv].map((label) => (
+            <InsightCard
+              key={label}
+              category="heart"
+              state="loading"
+              label={label}
+              sentence=""
+            >
+              <Consistency
+                category="heart"
+                state="loading"
+                values={[]}
+                target={null}
+                reference={HERO}
+                last={HERO}
+              />
+              <TagLine />
+            </InsightCard>
           ))}
-        </div>
-        <div className="ten-days-grid">
-          <div className="surface flex flex-col gap-3 px-5 py-5">
-            <div className="flex flex-col gap-1">
-              <Bar className="h-5 w-56" />
-              <Bar className="h-4 w-44" />
-              <Bar className="h-12 max-w-xl md:h-4" />
-            </div>
-            <Drawing className="aspect-[960/262] min-w-[44rem]" />
-          </div>
-          <div className="surface flex flex-col gap-4 px-5 py-5">
-            <div className="flex items-center justify-between gap-2">
-              <Bar className="h-6 w-48" />
-              <Bar className="h-5 w-24 rounded-full" />
-            </div>
-            <Bar className="-mt-2 h-5 w-48" />
-            <Bar className="h-20 max-w-2xl md:h-10" />
-            <div className="ten-days-lines">
-              {LINES.map((height, index) => (
-                <Bar key={index} className={cn(height, "lg:h-[55px]")} />
-              ))}
-              <Bar className="col-span-full h-24 sm:h-[39px]" />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Bar className="h-5 w-32" />
-              <Drawing className="aspect-[960/150] min-w-[40rem]" />
-            </div>
-            <Bar className="h-12 max-w-xl md:h-4" />
-            <Bar className="h-4 w-40" />
+          <InsightCard
+            category="heart"
+            state="loading"
+            label={COPY.label.heart}
+            sentence=""
+          >
+            <RangeBars category="heart" state="loading" buckets={[]} />
+            <TagLine />
+          </InsightCard>
+          <div className="ten-days-wide">
+            <InsightCard
+              category="steps"
+              state="loading"
+              label={COPY.label.steps}
+              sentence=""
+            >
+              <CumulativeDay
+                category="steps"
+                state="loading"
+                today={[]}
+                average={[]}
+                now={0}
+              />
+              <TagLine />
+            </InsightCard>
           </div>
         </div>
-        <Bar className="h-8 max-w-2xl md:h-4" />
       </div>
     </div>
   );

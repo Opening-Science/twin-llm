@@ -3,7 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  type Box3,
+  Box3,
   Color,
   type Material,
   Matrix4,
@@ -39,6 +39,7 @@ import { useTwinPalette } from "../use-twin-palette";
 import { type AnatomyLoad } from "./anatomy-state";
 import {
   applyMixToUniforms,
+  applySweep,
   attachLayerFade,
   blendModeFor,
   createLayerUniforms,
@@ -78,6 +79,14 @@ const STANDALONE_FIT: AtlasFit = {
   ok: true,
 };
 
+/** The Body ↔ Organs sweep (#985): its length, the cross-fade's, and the line's shape in metres. */
+const SWEEP_SECONDS = 1.2;
+const FADE_SECONDS = 0.4;
+const SWEEP_PAD = 0.04;
+const SWEEP_SOFT = 0.012;
+/** Depth at or past which the two-stop view asks for the organs. */
+const SWEEP_ORGANS_FROM = 1.5;
+
 /**
  * The reference-anatomy layers inside the Body twin canvas. Loads the atlas the
  * first time it is asked for, fits it to the scan, and every frame eases the
@@ -106,6 +115,8 @@ export const AnatomyLayers = ({
   standaloneEffects,
   visualization = null,
   moving = false,
+  sweep = false,
+  arriveSwept = false,
 }: Readonly<{
   scanRoot: Object3D | null;
   /** The scan's measured stature in metres, when it has one; the fit prefers it. */
@@ -142,6 +153,18 @@ export const AnatomyLayers = ({
   standaloneEffects?: (context: StandaloneAtlasEffects) => ReactNode;
   visualization?: AtlasVisualization | null;
   moving?: boolean;
+  /**
+   * Two stops only (#985), Body and Organs: a line sweeps down the body over
+   * SWEEP_SECONDS, the skin cut away above it and the organs shown, and back.
+   * No glass body is left behind. Reduced motion cross-fades instead.
+   */
+  sweep?: boolean;
+  /**
+   * With the sweep: when the organs are already wanted as the atlas
+   * arrives, show them at once instead of sweeping down, so a view that
+   * opens on the organs (Twin Recap's closing card) can sweep back up.
+   */
+  arriveSwept?: boolean;
 }>) => {
   const invalidate = useThree((state) => state.invalidate);
   const ring = useTwinPalette().ring;
@@ -170,6 +193,9 @@ export const AnatomyLayers = ({
     [],
   );
   const live = useRef({ targetDepth, layers, hiddenSystems, reducedMotion });
+  const sweepRef = useRef(0);
+  const wasReadyRef = useRef(false);
+  const boundsRef = useRef<Box3 | null>(null);
   useEffect(() => {
     live.current = { targetDepth, layers, hiddenSystems, reducedMotion };
   });
@@ -341,6 +367,61 @@ export const AnatomyLayers = ({
     const next = dampDepth(depthRef.current, ready ? wanted : 0, delta, reduced);
     const moving = next !== depthRef.current;
     depthRef.current = next;
+
+    if (sweep) {
+      const goal = ready && wanted >= SWEEP_ORGANS_FROM ? 1 : 0;
+      // Time-true down to 10 fps; below that it slows rather than jumps.
+      const step = Math.min(delta, 0.1) / (reduced ? FADE_SECONDS : SWEEP_SECONDS);
+      const arriving = ready && !wasReadyRef.current;
+      wasReadyRef.current = ready;
+      const before = arriving && arriveSwept && goal === 1 ? 1 : sweepRef.current;
+      const progress =
+        goal > before ? Math.min(goal, before + step) : Math.max(goal, before - step);
+      sweepRef.current = progress;
+      const eased = progress * progress * (3 - 2 * progress);
+      const root = scanRoot;
+      if (root && (boundsRef.current === null || progress === 0)) {
+        boundsRef.current = new Box3().setFromObject(root);
+      }
+      const box = boundsRef.current;
+      const line = box
+        ? box.max.z + SWEEP_PAD - eased * (box.max.z - box.min.z + 2 * SWEEP_PAD)
+        : 0;
+      const cutting = !reduced && box !== null && eased > 0 && eased < 1;
+      for (const surface of scanSurfacesRef.current) {
+        const alpha = reduced ? 1 - eased : eased >= 1 ? 0 : 1;
+        applyMixToUniforms(surface.uniforms, { alpha, fade: 0, visible: alpha > 0 });
+        applySweep(
+          surface.uniforms,
+          cutting ? { line, soft: SWEEP_SOFT, keep: "below" } : null,
+        );
+        setBlendMode(surface.material, alpha >= 1 ? "solid" : "blend");
+      }
+      if (atlas) {
+        for (const layer of ATLAS_LAYER_IDS) {
+          const alpha = layer === "organs" ? (reduced ? eased : 1) : 0;
+          applyMixToUniforms(atlas.uniforms[layer], {
+            alpha,
+            fade: 0,
+            visible: alpha > 0,
+          });
+          applySweep(
+            atlas.uniforms[layer],
+            cutting ? { line, soft: SWEEP_SOFT, keep: "above" } : null,
+          );
+        }
+        for (const part of atlas.parts) {
+          const shownPart =
+            part.layer === "organs" && eased > 0 && partShown(part, shown, hidden);
+          const mode = reduced && eased < 1 ? "fade" : "solid";
+          Object.assign(part.mesh, { visible: shownPart });
+          setBlendMode(part.mesh.material as Material, mode);
+          setLayerPasses(part.mesh, part.layer, mode);
+        }
+      }
+      if (moving || arriving || progress !== before) invalidate();
+      return;
+    }
 
     const scanMix = layerMix("scan", next);
     for (const surface of scanSurfacesRef.current) {

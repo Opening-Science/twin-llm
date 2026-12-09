@@ -3,6 +3,8 @@ import "server-only";
 import { tool } from "ai";
 import type { z } from "zod";
 
+import { ownerKeyRef } from "@/packages/audit/subject-keys";
+
 import {
   type ChatView,
   LIST_VIEWS_TOOL,
@@ -78,6 +80,13 @@ const offered = async (deps: ViewToolDeps): Promise<readonly ThreadView[]> =>
 const appendAudit = (deps: ViewToolDeps) =>
   (deps.ports ?? defaultQueryToolPorts()).appendAudit;
 
+/**
+ * A listing that may name the person's own views, or an opened view of their
+ * own wearables or body, is digested under their audit key, not plain SHA-256.
+ */
+const ownerKey = (deps: ViewToolDeps, personal: boolean) =>
+  personal ? { keyRef: ownerKeyRef(deps.scope.actor) } : {};
+
 export const runListViews = async (
   deps: ViewToolDeps,
   input: z.infer<typeof listViewsInput>,
@@ -95,6 +104,7 @@ export const runListViews = async (
     actor: deps.scope.actor,
     sessionId: deps.scope.sessionId,
     subjectRef: null,
+    ...ownerKey(deps, deps.personal),
     tool: LIST_VIEWS_TOOL,
     args: input,
     result: output,
@@ -113,6 +123,7 @@ export const runOpenView = async (
     actor: deps.scope.actor,
     sessionId: deps.scope.sessionId,
     subjectRef: found ? viewSubject(found.view) : null,
+    ...ownerKey(deps, found !== undefined && viewIsPersonal(found.view)),
     tool: OPEN_VIEW_TOOL,
     args: input,
     result: output,

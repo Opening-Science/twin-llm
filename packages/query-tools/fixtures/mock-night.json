@@ -1,0 +1,28 @@
+{
+  "label": "illustrative mock",
+  "note": "A made-up night for the same synthetic person as the mock day, not a recording of anyone. Stages and score are illustrative.",
+  "bedtime": "23:10",
+  "wake": "06:30",
+  "spans": [
+    { "stage": "core", "start": 0, "end": 20 },
+    { "stage": "deep", "start": 20, "end": 80 },
+    { "stage": "core", "start": 80, "end": 135 },
+    { "stage": "rem", "start": 135, "end": 160 },
+    { "stage": "awake", "start": 160, "end": 166 },
+    { "stage": "core", "start": 166, "end": 215 },
+    { "stage": "deep", "start": 215, "end": 265 },
+    { "stage": "core", "start": 265, "end": 320 },
+    { "stage": "rem", "start": 320, "end": 355 },
+    { "stage": "core", "start": 355, "end": 395 },
+    { "stage": "rem", "start": 395, "end": 430 },
+    { "stage": "awake", "start": 430, "end": 440 }
+  ],
+  "score": {
+    "band": "High",
+    "parts": [
+      { "label": "Duration", "value": 44, "max": 50 },
+      { "label": "Bedtime", "value": 27, "max": 30 },
+      { "label": "Interruptions", "value": 15, "max": 20 }
+    ]
+  }
+}

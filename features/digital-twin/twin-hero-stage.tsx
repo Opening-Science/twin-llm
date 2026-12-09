@@ -246,7 +246,16 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
   const stage = useContext(Stage);
   const register = stage?.register;
   const update = stage?.dayEffects;
-  const { playing, reducedMotion, bpm, glucose, showVitals, cameraRequest } = effects;
+  const {
+    playing,
+    reducedMotion,
+    bpm,
+    particles,
+    particleRetry,
+    onParticleStatus,
+    showVitals,
+    cameraRequest,
+  } = effects;
   useLayoutEffect(() => {
     const unregister = register?.("day");
     return () => {
@@ -255,7 +264,26 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
     };
   }, [register, update]);
   useLayoutEffect(() => {
-    update?.({ playing, reducedMotion, bpm, glucose, showVitals, cameraRequest });
-  }, [update, playing, reducedMotion, bpm, glucose, showVitals, cameraRequest]);
+    update?.({
+      playing,
+      reducedMotion,
+      bpm,
+      particles,
+      particleRetry,
+      onParticleStatus,
+      showVitals,
+      cameraRequest,
+    });
+  }, [
+    update,
+    playing,
+    reducedMotion,
+    bpm,
+    particles,
+    particleRetry,
+    onParticleStatus,
+    showVitals,
+    cameraRequest,
+  ]);
   return stage ? null : <YourDayViewer {...effects} />;
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { useLayoutEffect, useRef, useState } from "react";
+
 import {
   ChartFocusFrame,
   ChartGroup,
@@ -36,8 +38,6 @@ const STAGE_FILL: Readonly<Record<SleepStage, string>> = {
 export const hoursMinutes = (minutes: number): string =>
   formatDuration(Math.max(0, minutes));
 
-const HEIGHT = 200;
-const PLOT = 176;
 const LABELS = 84;
 
 /**
@@ -60,7 +60,24 @@ export const Hypnogram = ({
   duration = hoursMinutes,
   label,
   defaultFocus,
+  compact = false,
+  fillHeight = false,
 }: HypnogramProps) => {
+  const plotSlot = useRef<HTMLDivElement>(null);
+  const [slotHeight, setSlotHeight] = useState(0);
+  useLayoutEffect(() => {
+    const slot = plotSlot.current;
+    if (!slot) return;
+    const measure = () => setSlotHeight(slot.clientHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(slot);
+    return () => observer.disconnect();
+  }, [fillHeight]);
+
+  const height = fillHeight && slotHeight > 0 ? slotHeight : compact ? 136 : 200;
+  const plot = height - 24;
+  const tightLanes = compact && plot / STAGE_LANES.length < 36;
   // The blocks in time order; their order does not depend on the width.
   const order = hypnogram(spans, { width: 1, height: 1 }).blocks;
   const live = state === "default" && !totals && order.some((b) => b.readout);
@@ -76,7 +93,7 @@ export const Hypnogram = ({
       const at = x - LABELS;
       const blocks = hypnogram(spans, {
         width: Math.max(40, width - LABELS),
-        height: PLOT,
+        height: plot,
       }).blocks;
       const index = blocks.findIndex((b) => at >= b.x && at <= b.x + b.width);
       return index < 0 ? null : index;
@@ -84,12 +101,12 @@ export const Hypnogram = ({
   });
   const focused = live ? focus.index : null;
   const chart = (
-    <ChartSvg height={HEIGHT}>
+    <ChartSvg height={height}>
       {(width) => {
         const plotWidth = Math.max(40, width - LABELS);
         const out = hypnogram(state === "default" && !totals ? spans : [], {
           width: plotWidth,
-          height: PLOT,
+          height: plot,
         });
         const widths = totals ? stageTotalWidths(totals, plotWidth) : null;
         const minutesOf = (stage: SleepStage): number =>
@@ -98,11 +115,18 @@ export const Hypnogram = ({
           <g data-state={state}>
             {STAGE_LANES.map((stage) => (
               <g key={stage} transform={`translate(0 ${out.laneY[stage]})`}>
-                <text y={14} className="fill-foreground font-sans text-sm">
+                <text
+                  y={tightLanes ? 11 : 14}
+                  className={
+                    tightLanes
+                      ? "fill-foreground font-sans text-xs"
+                      : "fill-foreground font-sans text-sm"
+                  }
+                >
                   {word(stage)}
                 </text>
                 {state === "default" ? (
-                  <text y={30} className={AXIS_TEXT}>
+                  <text y={tightLanes ? 24 : 30} className={AXIS_TEXT}>
                     {duration(minutesOf(stage))}
                   </text>
                 ) : null}
@@ -147,10 +171,10 @@ export const Hypnogram = ({
             </g>
             {axis && !totals ? (
               <>
-                <text x={LABELS} y={HEIGHT - 2} className={AXIS_TEXT}>
+                <text x={LABELS} y={height - 2} className={AXIS_TEXT}>
                   {axis[0]}
                 </text>
-                <text x={width} y={HEIGHT - 2} textAnchor="end" className={AXIS_TEXT}>
+                <text x={width} y={height - 2} textAnchor="end" className={AXIS_TEXT}>
                   {axis[1]}
                 </text>
               </>
@@ -160,16 +184,33 @@ export const Hypnogram = ({
       }}
     </ChartSvg>
   );
-  if (!live) return <ChartGroup label={label ?? "Sleep stages"}>{chart}</ChartGroup>;
+  const frame = live ? (
+    <ChartFocusFrame focus={focus} label={label ?? "Sleep stages"}>
+      {chart}
+    </ChartFocusFrame>
+  ) : (
+    <ChartGroup label={label ?? "Sleep stages"}>{chart}</ChartGroup>
+  );
+  if (!fillHeight && !live) return frame;
   return (
-    <div className="flex flex-col gap-2">
-      <ChartReadout
-        id={focus.readoutId}
-        text={focused === null ? null : order[focused]?.readout}
-      />
-      <ChartFocusFrame focus={focus} label={label ?? "Sleep stages"}>
-        {chart}
-      </ChartFocusFrame>
+    <div
+      className={
+        fillHeight ? "flex min-h-0 flex-1 flex-col gap-2" : "flex flex-col gap-2"
+      }
+    >
+      {live && (
+        <ChartReadout
+          id={focus.readoutId}
+          text={focused === null ? null : order[focused]?.readout}
+        />
+      )}
+      {fillHeight ? (
+        <div ref={plotSlot} className="min-h-[136px] flex-1" data-sleep-plot="">
+          {frame}
+        </div>
+      ) : (
+        frame
+      )}
     </div>
   );
 };

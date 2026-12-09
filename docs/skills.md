@@ -352,7 +352,7 @@ bell write `task.create`, `task.pause`, `task.resume`, `task.delete`, `task.noti
 **The panel.** Each task shows its schedule and zone, thread, model, next and last run, and
 a StatusLattice while it runs or after it answered, failed or was refused (a badge for a
 skipped or interrupted run). Pause and Resume act at once; Delete becomes Undo for five
-seconds, as for a thread. The panel refreshes every 10 seconds while a task is on.
+seconds, as for a thread. The panel refreshes every 10 seconds only while a run is in progress, since each refresh counts as use of the vault and would otherwise keep it from idle-locking.
 
 **Notifications.** In-app only: no OS, email or push notification. With a task's bell on,
 a run that posted a message counts as unseen; the shell polls `GET /api/tasks/notice`

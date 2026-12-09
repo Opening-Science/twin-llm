@@ -64,13 +64,13 @@ describe("AnatomyControls", () => {
     expect(html).toContain('max="3"');
     expect(html).toContain('aria-valuetext="Skeleton"');
     expect(html).toContain('aria-pressed="true">Skeleton</button>');
-    expect(html).toContain('aria-pressed="false">Scan</button>');
+    expect(html).toContain('aria-pressed="false">Body</button>');
   });
 
   test("aria-valuetext names the two neighbours between stops", () => {
     expect(depthValueText(1.5)).toBe("Between muscle and skeleton");
     expect(render({ ...initialAnatomyState, targetDepth: 0.4 })).toContain(
-      'aria-valuetext="Between scan and muscle"',
+      'aria-valuetext="Between body and muscle"',
     );
   });
 

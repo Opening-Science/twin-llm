@@ -3,7 +3,7 @@ import { type Biomarker } from "@/packages/biomarkers/anchor-layer";
 import { VITAL_ANATOMY } from "@/packages/biomarkers/vitals";
 import { MEASURES, type Measure } from "@/packages/personal-data/wearable-measure-codes";
 import { LOINC_SYSTEM } from "@/packages/query-tools/imported-ports";
-import { type SeriesSelector } from "@/packages/query-tools/replay/at-time";
+import { seriesOf, type SeriesSelector } from "@/packages/query-tools/replay/at-time";
 import { isAvailable, type ReplayReading } from "@/packages/query-tools/replay/items";
 import { type ReplayDay } from "@/packages/query-tools/replay/replay-day";
 import {
@@ -15,6 +15,10 @@ import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { vendorMeasureKey } from "./vendor-measures";
 import { chartPresentation, unitIdentity } from "./your-day-chart-units";
 import { type DayObservation } from "./your-day-observations";
+import {
+  glucoseParticleSource,
+  type ParticleChartSource,
+} from "./your-day-particle-sources";
 
 type MeasureKey = keyof typeof MEASURES;
 type Identity = Readonly<{
@@ -81,7 +85,9 @@ const wearable = {
 >;
 
 export type YourDayChartId =
-  ReplayReading["stream"] | "blood_glucose" | `observations:${string}`;
+  ReplayReading["stream"] | "blood_glucose" | "sleep" | `observations:${string}`;
+/** Last night's stages and score, as one chart the picker adds and removes (#984). */
+export const SLEEP_CHART_ID = "sleep" as const;
 export type YourDayChartDefinition = Readonly<{
   id: YourDayChartId;
   selector: SeriesSelector | null;
@@ -92,6 +98,7 @@ export type YourDayChartDefinition = Readonly<{
   sources: readonly string[];
   marker?: Biomarker;
   observations?: readonly DayObservation[];
+  particleSource?: ParticleChartSource;
 }>;
 export const MAX_YOUR_DAY_CHARTS = 6;
 
@@ -135,6 +142,8 @@ export function discoverYourDayCharts(
         system,
         measure,
         sources: new Set([source.name]),
+        particleSource:
+          stream === "glucose" ? glucoseParticleSource(reading.specimen) : undefined,
       });
     }
   }
@@ -180,3 +189,14 @@ export type YourDayChartData = Readonly<{
     Record<"resting_heart_rate" | "hrv_rmssd", ReferenceBand | Unavailable>
   >;
 }>;
+
+/** How many readings a chart has on its day: a series' available points, or the day's observations. */
+export const dayPointCount = (
+  chart: YourDayChartDefinition,
+  data: YourDayChartData | null,
+): number => {
+  if (!data) return 0;
+  return chart.selector
+    ? seriesOf(data.day, chart.selector).filter(isAvailable).length
+    : (chart.observations ?? []).filter(({ day }) => day === data.day.day).length;
+};

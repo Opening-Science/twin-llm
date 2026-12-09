@@ -37,6 +37,9 @@ import {
 import { TwinWorkspacePanel } from "./twin-hero-stage";
 import { useTwinPerson } from "./twin-person-selection";
 
+import { type YourDayKit } from "./day/data/your-day-kit";
+import { TwinKitCards } from "./twin-kit-cards";
+
 const SOURCES_PANEL_ID = "twin-sources";
 const SOURCE_ACTION =
   "focus-visible:outline-ring min-h-11 cursor-pointer justify-start gap-2 px-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 @2xl:justify-center";
@@ -64,6 +67,7 @@ type DigitalTwinScreenProps = {
   readonly bodyLoopConfigured?: boolean;
   readonly hero?: boolean;
   readonly background?: boolean;
+  readonly kit?: YourDayKit | null;
 };
 
 const SectionHead = ({
@@ -180,6 +184,7 @@ export const DigitalTwinScreen = ({
   bodyLoopConfigured,
   hero = false,
   background = false,
+  kit = null,
 }: DigitalTwinScreenProps) => {
   const person = useTwinPerson();
   const [payload, setPayload] = useState<ArkStatusPayload | null>(preview ?? null);
@@ -213,6 +218,11 @@ export const DigitalTwinScreen = ({
       initialPersonRef={person?.demoPersonRef}
       onSubjectChange={person?.onSubjectChange}
       onDemoPersonChange={person?.onDemoPersonChange}
+      belowStage={
+        kit ? (
+          <TwinKitCards kit={kit} demo={(context?.subject ?? "demo") === "demo"} />
+        ) : null
+      }
     />
   );
   const lines =

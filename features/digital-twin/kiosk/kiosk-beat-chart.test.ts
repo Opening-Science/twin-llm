@@ -1,0 +1,89 @@
+import { describe, expect, test } from "bun:test";
+
+import { mockDayReadings } from "@/packages/query-tools/mock-day";
+import { mockKioskDay } from "@/packages/query-tools/mock-kiosk-day";
+import { mockNight } from "@/packages/query-tools/mock-night";
+
+import {
+  beatCategory,
+  beatLine,
+  inNight,
+  kioskBeatChart,
+  visitorSentence,
+} from "./kiosk-beat-chart";
+
+const day = mockKioskDay("without_diabetes");
+const night = mockNight();
+const readings = mockDayReadings("blood");
+const at = (time: string, measure: string) =>
+  day.beats.findIndex((beat) => beat.time === time && beat.measure === measure);
+
+describe("kioskBeatChart", () => {
+  test("a beat in the night draws the night's stages and score", () => {
+    const chart = kioskBeatChart(day, at("03:00", "heart_rate"), night);
+    expect(chart.kind).toBe("sleep");
+    if (chart.kind !== "sleep") return;
+    expect(chart.axis).toEqual(["23:10", "06:30"]);
+    expect(chart.score).toBe(86);
+    expect(beatCategory(day.beats[at("03:00", "heart_rate")]!, chart)).toBe("sleep");
+  });
+
+  test("glucose shows every reading so far, a rise to the 08:15 peak", () => {
+    const chart = kioskBeatChart(day, at("08:15", "glucose"), night, readings);
+    if (chart.kind !== "bars") throw new Error("expected bars");
+    expect(chart.values).toEqual([85, 95, 95, 135]);
+    expect(chart.first).toEqual({ time: "03:00", value: 85 });
+    expect(chart.now).toEqual({ time: "08:15", value: 135 });
+    expect(chart.unit).toBe("mg/dL");
+  });
+
+  test("heart rate runs from the night to now", () => {
+    const chart = kioskBeatChart(day, at("18:45", "heart_rate"), night, readings);
+    if (chart.kind !== "bars") throw new Error("expected bars");
+    expect(chart.values).toEqual([52, 70, 64, 95, 66, 88, 68, 100, 68, 160, 85]);
+    expect(chart.floor).toBe(40);
+  });
+
+  test("never a chart of one point", () => {
+    const first = kioskBeatChart(day, at("03:00", "heart_rate"), null, readings);
+    expect(first.kind).toBe("none");
+  });
+
+  test("without readings, the beats' own values stand in", () => {
+    const chart = kioskBeatChart(day, at("20:30", "glucose"), night);
+    if (chart.kind !== "bars") throw new Error("expected bars");
+    expect(chart.values).toEqual([135, 92, 100, 175]);
+  });
+
+  test("a narrated beat has no chart", () => {
+    expect(kioskBeatChart(day, at("08:15", "insulin"), night).kind).toBe("none");
+  });
+
+  test("the night may cross midnight", () => {
+    expect(inNight("23:30", night)).toBe(true);
+    expect(inNight("06:30", night)).toBe(false);
+    expect(inNight("22:30", night)).toBe(false);
+  });
+});
+
+describe("visitorSentence", () => {
+  test("drops the threshold's placeholder note and keeps the rest", () => {
+    expect(
+      visitorSentence("Blood glucose above 140 mg/dL (placeholder, without diabetes)."),
+    ).toBe("Blood glucose above 140 mg/dL.");
+  });
+});
+
+describe("beatLine", () => {
+  test("moves the source to the tag and keeps the day's words", () => {
+    const mock = beatLine(day.beats[at("03:00", "heart_rate")]!);
+    expect(mock).toEqual({
+      value: "Heart rate steady · about 52 /min",
+      source: "illustrative, not measured",
+      tag: "synthetic",
+    });
+    expect(beatLine(day.beats[at("08:15", "insulin")]!).tag).toBe("narrated");
+    const worth = day.beats.find((beat) => beat.worth_a_look)!;
+    expect(beatLine(worth)).toMatchObject({ source: "derived", tag: "derived" });
+  });
+});

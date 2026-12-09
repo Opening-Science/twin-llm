@@ -944,6 +944,83 @@ already had. Decisions (7 Nov and 9 Nov 2026):
   `settings.set` audit row for each changed choice first, nothing stored if one fails.
   Live lookups on Customize · Connectors keep their own `live.sources.set` row.
 
+### 2.8 Keyed audit digests and crypto-shredding
+
+**The weakness.** Every `audit_events` row stores `args_sha256` and `result_sha256`: SHA-256
+of the call's canonical JSON, with no key and no salt (`packages/audit/append.ts`). The
+rows stay when the data they describe is deleted, and they must, or the chain breaks.
+When the input was short (a date, a marker name, an rsID, a name, a file the reader
+also holds), anyone with a copy of the rows can try every candidate, recompute the
+SHA-256 and confirm what was read, even after it was deleted. Several paths already
+kept values out of their rows for this reason (imported-data tools, personal reads,
+genome runs), but others did not: personal-mode wearable tool results, `genome.dna_ask`
+(`{ rsid, report_id }` and refusal codes), import rows with the whole file's SHA-256,
+`open_view` on the person's own views, and BodyLoop subject rows, whose `vitronic.subjects`
+row hashed the subject's label (a name sealed in its own column).
+
+The disclosure ledger (`disclosure_events`) holds no content digest: its columns are
+plain metadata (kind, recipient, target, purpose, categories, counts, size, thread id)
+and `refs` is sealed under the person's key (2.3). Its paired audit row digests the same
+metadata, which the ledger row already shows. Nothing changed there.
+
+**Decision.** Rows about something that can be deleted digest their content with
+HMAC-SHA256 under a random 32-byte key of that thing, kept in `audit_subject_keys`
+(`packages/audit/subject-keys.ts`). Deleting the thing deletes the key: the
+crypto-shred. The rows stay, and the chain still verifies, because it hashes the stored
+digests, never the args. Nobody can check a guess against them any more.
+
+| Key ref           | Used for                                                                                                                                  | Destroyed when                                                    |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| the `subject_ref` | Rows about a BodyLoop subject, or any ref that is not a synthetic warehouse subject                                                       | its `vitronic_subjects` (or `subjects`) row is deleted            |
+| `owner:<actor>`   | The person's own data with no subject: personal-mode tool calls (`audited()`), genome tools, own views, import reviews, refusals and list | the person's `users` row is deleted                               |
+| `dataset:<id>`    | Rows about one stored imported dataset: its save and renames                                                                              | its `personal_datasets` row is deleted (Customize · Data, Delete) |
+
+- **Where the key lives.** A small table, not the vault (2.2): audit rows are written
+  while the vault is locked and by code that has no session, and the chain must verify
+  while locked. The key is plaintext in the database, so while the thing still exists a
+  database copy can still check guesses, as before this change; the gain is after
+  deletion. Sealing the keys under the person's data key is an open question below.
+- **The delete.** Triggers of migration `20261201120000_audit_subject_keys` delete the key
+  in the same transaction as the row it belongs to, by any path: the dataset delete, a
+  user's cascade, a cohort delete, plain SQL. `destroySubjectKey` does the same from code
+  for a deletion that keeps the row. A later row for the same ref gets a fresh key, which
+  opens nothing written before.
+- **Scheme per row.** `audit_events.digest_scheme` is `sha256` (every row written before
+  this change, the migration's default) or `hmac-sha256-subject-v1`. It joins the row
+  hash only when it is not `sha256`, so old rows keep their hashes, and a keyed row
+  relabelled as plain breaks the chain. The Lab walk, `verify-cli --check` and the
+  anchor need no key.
+- **Plain on purpose.** Synthetic warehouse subjects and rows with no subject and no key
+  ref (vault, settings, synthetic-mode tools) stay plain SHA-256. The evaluation harness
+  and the stored tool parts (`features/chat/tool-parts.ts`) match those rows by
+  recomputing the digest; for a keyed row the tool card falls back to the row count of
+  the output.
+- **The BodyLoop label.** The `vitronic.subjects` row no longer carries the label at all.
+
+**What it cannot fix.** Rows written before this change keep plain SHA-256. Rewriting
+their digests would change their hashes and break the chain, and the anchor (2.6)
+signs those heads, so they stay as they are and stay open to guessing. Postgres does
+not overwrite a deleted key at once: the old tuple stays in the table file until
+`VACUUM`, in the WAL and in any backup or `pg_dump` taken before the delete. Run
+`VACUUM audit_subject_keys` after a deletion that matters, and count every older backup
+as still holding the key. An import review and a refused save are keyed to the person, not the
+dataset (no dataset exists yet), so the file's SHA-256 in them is shredded with the
+person, not with the dataset.
+
+**`subject_ref` itself.** It stays in plaintext. Today it is a random UUID (BodyLoop
+subjects) or a Synthea id (synthetic), not a guessable value, but it still links a
+deleted subject's surviving rows to each other and to any other copy of the id.
+Proposed, not built: store a pseudonym, HMAC of the ref under the subject's key, so the
+link goes with the key.
+
+**Tests.** `packages/audit/subject-keys.test.ts`: plain digests recovered by trying
+every day of a year, keyed ones not; no guess matches after the key is destroyed, not
+even under the fresh key a later row gets; wearable, `dna_ask` and import rows; a chain of
+old plain rows and new keyed and plain rows verifies, before and after the shred, and
+breaks when a keyed row is relabelled; destroying is true once. On a throwaway database,
+`packages/audit/subject-keys.live.test.ts` (in `test:live-db`): each trigger deletes its
+key and the chain still verifies.
+
 ## 3. Order of work
 
 | Step | Issue | Depends on                                         | Touches                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |

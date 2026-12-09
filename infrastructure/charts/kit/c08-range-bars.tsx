@@ -43,7 +43,12 @@ export const RangeBars = ({
   unit,
   label,
   defaultFocus,
+  showExtrema = true,
+  height: requestedHeight = HEIGHT,
 }: RangeBarsProps) => {
+  // Reserve the same space for MIN, MAX and the axis at every chart height.
+  const height = Math.max(112, requestedHeight);
+  const plot = showExtrema ? PLOT + height - HEIGHT : height - 26;
   const live = state === "default" && buckets.some((b) => b?.readout);
   const focus = useChartFocus({
     count: buckets.length,
@@ -52,9 +57,9 @@ export const RangeBars = ({
   });
   const focused = live ? focus.index : null;
   const chart = (
-    <ChartSvg height={HEIGHT}>
+    <ChartSvg height={height}>
       {(width) => {
-        const box = { width, height: PLOT };
+        const box = { width, height: plot };
         const shape =
           state === "loading"
             ? LOADING_SHAPE
@@ -66,7 +71,10 @@ export const RangeBars = ({
         const high = out.bars[out.highest];
         return (
           <g data-state={state}>
-            <g transform={`translate(0 ${TOP})`} className={toneClass(category, false)}>
+            <g
+              transform={`translate(0 ${showExtrema ? TOP : 4})`}
+              className={toneClass(category, false)}
+            >
               {out.bars.map((bar, i) =>
                 bar ? (
                   <rect
@@ -85,7 +93,7 @@ export const RangeBars = ({
                   />
                 ) : null,
               )}
-              {state === "default" && high ? (
+              {state === "default" && showExtrema && high ? (
                 <text
                   x={high.x + high.width / 2}
                   y={high.y - 8}
@@ -95,7 +103,7 @@ export const RangeBars = ({
                   MAX {withUnit(format(out.max), unit)}
                 </text>
               ) : null}
-              {state === "default" && low ? (
+              {state === "default" && showExtrema && low ? (
                 <text
                   x={low.x + low.width / 2}
                   y={low.y + low.height + 16}
@@ -108,10 +116,10 @@ export const RangeBars = ({
             </g>
             {axis ? (
               <>
-                <text x={0} y={HEIGHT - 2} className={AXIS_TEXT}>
+                <text x={0} y={height - 2} className={AXIS_TEXT}>
                   {axis[0]}
                 </text>
-                <text x={width} y={HEIGHT - 2} textAnchor="end" className={AXIS_TEXT}>
+                <text x={width} y={height - 2} textAnchor="end" className={AXIS_TEXT}>
                   {axis[1]}
                 </text>
               </>

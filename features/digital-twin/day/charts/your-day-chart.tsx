@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useId, useMemo } from "react";
 
 import { countTicks, extent, niceTicks } from "@/infrastructure/charts/chart-geometry";
+import { tokenTextClass } from "@/infrastructure/charts/kit";
 import { formatNumber } from "@/infrastructure/format-measure";
 import {
   chartSeries,
@@ -14,6 +15,7 @@ import { isAvailable } from "@/packages/query-tools/replay/items";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 import { useReplayActions, useReplaySnapshot } from "../../replay/replay-provider";
 import { stepReplayOnArrow } from "../../replay/replay-seek-keys";
+import { ChartDataSource } from "../../shared/chart-data-source";
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { vitalReadingAt, type VitalSeries } from "../replay/your-day-vitals";
 import styles from "../replay/your-day-replay.module.css";
@@ -28,6 +30,34 @@ const COPY = YOUR_DAY_COPY.chart;
 const TICKS = [0, 0.25, 0.5, 0.75, 1];
 const valueText = (value: number) => formatNumber(value, Number.isInteger(value) ? 0 : 1);
 const clockAt = (ms: number, zone: string) => localClock(new Date(ms), zone);
+
+/**
+ * The kit card's one sentence for a chart the kit has no form for (#984):
+ * the value now and the day's range, or when the last reading was.
+ */
+export const kitSentence = ({
+  label,
+  value,
+  unit,
+  range,
+  lastAt,
+  any,
+}: Readonly<{
+  label: string;
+  value: string | null;
+  unit: string;
+  range: readonly [string, string] | null;
+  lastAt: string | null;
+  any: boolean;
+}>): string => {
+  if (value !== null) {
+    return range === null
+      ? COPY.kitNow(label, value, unit)
+      : COPY.kitNowRange(label, value, unit, range[0], range[1]);
+  }
+  if (lastAt !== null) return COPY.kitLast(label.toLowerCase(), lastAt);
+  return any ? COPY.kitNoneYet(label.toLowerCase()) : COPY.kitNone(label.toLowerCase());
+};
 const timestamp = (ms: number, zone: string) => {
   const { time, offset } = clockAt(ms, zone);
   return `${time} UTC${offset}`;
@@ -40,6 +70,7 @@ export function YourDayChart({
   selected = false,
   onClick,
   onRemove,
+  kitStyle = false,
 }: Readonly<{
   chart: YourDayChartDefinition;
   data: YourDayChartData | null;
@@ -47,6 +78,11 @@ export function YourDayChart({
   selected?: boolean;
   onClick?: () => void;
   onRemove: () => void;
+  /**
+   * The chart kit's card look (#984): a dot header, one sentence, kit axis
+   * type. The chart itself is unchanged.
+   */
+  kitStyle?: boolean;
 }>) {
   const heading = useId();
   const { id, label, selector, view } = chart;
@@ -142,6 +178,22 @@ export function YourDayChart({
       : readingDetail?.state === "unavailable"
         ? readingDetail.text
         : null;
+  const displayValue =
+    value === null ? (
+      <span className="text-muted-foreground font-sans text-sm font-medium">
+        {model?.observations.some(({ at }) => Date.parse(at) > cursorMs) &&
+        readingDetail?.state !== "stale"
+          ? COPY.notYet
+          : COPY.noData}
+      </span>
+    ) : (
+      <>
+        {value}{" "}
+        <span className="text-muted-foreground font-sans text-sm font-normal">
+          {unit}
+        </span>
+      </>
+    );
 
   return (
     <article
@@ -160,12 +212,25 @@ export function YourDayChart({
           onClick={onClick}
         />
       )}
-      <header className="flex items-start gap-3">
+      <header className="flex items-start gap-2">
         <div className="replay-chart-heading flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-1">
-          <h4 id={heading} className="text-sm font-semibold">
+          <h4
+            id={heading}
+            className={
+              kitStyle
+                ? "text-foreground flex items-center gap-2 font-sans text-sm"
+                : "text-sm font-semibold"
+            }
+          >
+            {kitStyle ? (
+              <span
+                aria-hidden="true"
+                className={`inline-block size-2.5 rounded-full bg-current ${tokenTextClass(accent === "warm" ? "chart-2" : "chart-3")}`}
+              />
+            ) : null}
             {label}
           </h4>
-          {!summary && model?.range && model.range[0] !== model.range[1] && (
+          {!kitStyle && !summary && model?.range && model.range[0] !== model.range[1] && (
             <p className="text-muted-foreground text-xs tabular-nums">
               {COPY.dailyRange}{" "}
               <span className="whitespace-nowrap">
@@ -174,28 +239,71 @@ export function YourDayChart({
             </p>
           )}
         </div>
-        <button
-          type="button"
-          className="bg-muted text-muted-foreground hover:text-foreground focus-visible:outline-ring not-dark:text-foreground not-dark:hover:bg-border relative z-10 grid size-8 shrink-0 place-items-center rounded-md focus-visible:outline-2"
-          aria-label={COPY.remove(label)}
-          onClick={onRemove}
-        >
-          <X aria-hidden="true" className="size-4" />
-        </button>
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          {reading && (
+            <ChartDataSource kind={reading.provenance} note={reading.source.name} />
+          )}
+          <button
+            type="button"
+            className="bg-muted text-muted-foreground hover:text-foreground focus-visible:outline-ring relative z-10 grid size-8 shrink-0 place-items-center rounded-md focus-visible:outline-2"
+            aria-label={COPY.remove(label)}
+            onClick={onRemove}
+          >
+            <X aria-hidden="true" className="size-4" />
+          </button>
+        </div>
       </header>
-      {(summary || observationTime) && (
+      {kitStyle && (
+        <>
+          <p
+            data-chart-explanation=""
+            className="text-insight text-foreground mt-3 font-sans"
+          >
+            {kitSentence({
+              label,
+              value,
+              unit,
+              range:
+                model?.range && model.range[0] !== model.range[1]
+                  ? [valueText(model.range[0]), valueText(model.range[1])]
+                  : null,
+              lastAt:
+                readingDetail?.state === "stale"
+                  ? clockAt(Date.parse(readingDetail.reading.at), zone).time
+                  : null,
+              any: (model?.observations.length ?? 0) > 0,
+            })}
+          </p>
+          <hr className="border-border" />
+        </>
+      )}
+      {!summary && !kitStyle && observationTime && (
         <p className="text-muted-foreground mt-3 text-xs">
-          {summary
-            ? presentation === "daily-summary"
-              ? COPY.dailySummary
-              : COPY.nightlySummary
-            : `${vital ? "Reading at cursor:" : COPY.lastObservation} ${observationTime}`}
+          {`${vital ? "Reading at cursor:" : COPY.lastObservation} ${observationTime}`}
         </p>
       )}
-      <p className="replay-chart-value mt-3 text-3xl leading-none font-semibold tabular-nums">
-        {value ?? COPY.noData}{" "}
-        <span className="text-muted-foreground text-sm font-normal">{unit}</span>
-      </p>
+      {summary ? (
+        <div className="space-y-2 pt-3">
+          {!kitStyle && (
+            <p className="text-muted-foreground text-xs">
+              {presentation === "daily-summary" ? COPY.dailySummary : COPY.nightlySummary}
+            </p>
+          )}
+          <p className="text-4xl leading-tight font-semibold wrap-anywhere tabular-nums">
+            {displayValue}
+          </p>
+          {band && (
+            <p className="text-muted-foreground text-xs">
+              {COPY.band} {valueText(band.low * scale)}–{valueText(band.high * scale)}{" "}
+              {unit}.<span className="sr-only"> {band.rule}</span>
+            </p>
+          )}
+        </div>
+      ) : (
+        <p className="mt-3 text-3xl leading-none font-semibold tabular-nums in-[.your-day-fixed-grid]:mt-1 in-[.your-day-fixed-grid]:text-2xl">
+          {displayValue}
+        </p>
+      )}
       <div className="sr-only">
         {data?.day.origin === "synthetic_demo" && <p>{COPY.syntheticDemo}</p>}
         {reading && (
@@ -219,12 +327,8 @@ export function YourDayChart({
           </p>
         )}
       </div>
-      {vital && detail && <p className="text-muted-foreground mt-1 text-xs">{detail}</p>}
-      {summary && band && (
-        <p className="text-muted-foreground mt-3 text-xs">
-          {COPY.band} {valueText(band.low * scale)}–{valueText(band.high * scale)} {unit}.
-          <span className="sr-only"> {band.rule}</span>
-        </p>
+      {!kitStyle && vital && detail && (
+        <p className="text-muted-foreground mt-1 text-xs">{detail}</p>
       )}
       {!summary && (
         <div className="replay-chart-plot mt-3 flex min-h-0 flex-1 flex-col pl-9 text-xs tabular-nums">
@@ -250,7 +354,7 @@ export function YourDayChart({
               <span
                 key={tick}
                 aria-hidden="true"
-                className="text-muted-foreground pointer-events-none absolute -left-9 -translate-y-1/2"
+                className={`text-muted-foreground pointer-events-none absolute -left-9 -translate-y-1/2 ${kitStyle ? "text-axis font-mono" : ""}`}
                 style={{ top: `${model.y(tick)}%` }}
               >
                 {valueText(tick)}
@@ -352,7 +456,7 @@ export function YourDayChart({
           </div>
           <div
             aria-hidden="true"
-            className="text-muted-foreground relative mt-1 h-4 shrink-0 text-[0.6875rem]"
+            className={`text-muted-foreground relative mt-1 h-4 shrink-0 ${kitStyle ? "text-axis font-mono" : "text-[0.6875rem]"}`}
           >
             {ticks.map(({ time }, index) => (
               <span
