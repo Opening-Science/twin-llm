@@ -52,7 +52,7 @@ export const ScoreRing = ({
       width={size}
       height={size}
       viewBox={`0 0 ${SIZE} ${SIZE}`}
-      className="shrink-0"
+      className="block h-auto w-full"
     >
       <g
         className={categoryTextClass(category)}
@@ -94,7 +94,14 @@ export const ScoreRing = ({
       className={cn("flex items-center justify-between", compact ? "gap-2" : "gap-4")}
       data-state={state}
     >
-      <div className={cn("min-w-0", compact ? "space-y-1" : "space-y-2")}>
+      {/* Reserve the ring's 5rem floor plus the gap before wrapping the text. */}
+      <div
+        className={cn(
+          compact
+            ? "max-w-[calc(100%-5.5rem)] shrink-0 space-y-1"
+            : "max-w-[calc(100%-6rem)] shrink-0 space-y-2",
+        )}
+      >
         {!compact && <p className="text-foreground font-sans">{title}</p>}
         {state === "default" ? (
           <>
@@ -117,13 +124,15 @@ export const ScoreRing = ({
           <div className="bg-chart-track h-4 w-20 rounded-full motion-safe:animate-pulse" />
         )}
       </div>
-      {live ? (
-        <ChartFocusFrame focus={focus} label={label ?? title}>
-          {svg}
-        </ChartFocusFrame>
-      ) : (
-        svg
-      )}
+      <div className={cn("min-w-20", compact ? "basis-20" : "basis-33")}>
+        {live ? (
+          <ChartFocusFrame focus={focus} label={label ?? title}>
+            {svg}
+          </ChartFocusFrame>
+        ) : (
+          svg
+        )}
+      </div>
     </div>
   );
   if (!live) return <ChartGroup label={label ?? title}>{body}</ChartGroup>;

@@ -110,6 +110,7 @@ export const AnatomyLayers = ({
   visualization = null,
   moving = false,
   sweep = false,
+  arriveSwept = false,
 }: Readonly<{
   scanRoot: Object3D | null;
   /** The scan's measured stature in metres, when it has one; the fit prefers it. */
@@ -148,6 +149,12 @@ export const AnatomyLayers = ({
    * No glass body is left behind. Reduced motion cross-fades instead.
    */
   sweep?: boolean;
+  /**
+   * With the sweep: when the organs are already wanted as the atlas
+   * arrives, show them at once instead of sweeping down, so a view that
+   * opens on the organs (Twin Recap's closing card) can sweep back up.
+   */
+  arriveSwept?: boolean;
 }>) => {
   const invalidate = useThree((state) => state.invalidate);
   const ring = useTwinPalette().ring;
@@ -177,6 +184,7 @@ export const AnatomyLayers = ({
   );
   const live = useRef({ targetDepth, layers, hiddenSystems, reducedMotion });
   const sweepRef = useRef(0);
+  const wasReadyRef = useRef(false);
   const boundsRef = useRef<Box3 | null>(null);
   useEffect(() => {
     live.current = { targetDepth, layers, hiddenSystems, reducedMotion };
@@ -340,7 +348,9 @@ export const AnatomyLayers = ({
       const goal = ready && wanted >= SWEEP_ORGANS_FROM ? 1 : 0;
       // Time-true down to 10 fps; below that it slows rather than jumps.
       const step = Math.min(delta, 0.1) / (reduced ? FADE_SECONDS : SWEEP_SECONDS);
-      const before = sweepRef.current;
+      const arriving = ready && !wasReadyRef.current;
+      wasReadyRef.current = ready;
+      const before = arriving && arriveSwept && goal === 1 ? 1 : sweepRef.current;
       const progress =
         goal > before ? Math.min(goal, before + step) : Math.max(goal, before - step);
       sweepRef.current = progress;
@@ -385,7 +395,7 @@ export const AnatomyLayers = ({
           setLayerPasses(part.mesh, part.layer, mode);
         }
       }
-      if (moving || progress !== before) invalidate();
+      if (moving || arriving || progress !== before) invalidate();
       return;
     }
 

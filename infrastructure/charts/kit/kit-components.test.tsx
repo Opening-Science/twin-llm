@@ -1289,6 +1289,51 @@ describe("units and durations", () => {
     expect(out).toContain(">—</text>");
   });
 
+  test("the ring shrinks inside a narrow card instead of pushing past it (#1026)", () => {
+    const parts = [
+      { label: "Duration", value: 45, max: 50, readout: "Duration · 45 of 50" },
+    ];
+    for (const ring of [
+      ...STATES.map((state) => charts(state).ring),
+      <ScoreRing
+        key="live"
+        category="sleep"
+        title="Sleep score"
+        band="High"
+        parts={parts}
+      />,
+    ]) {
+      const out = html(ring);
+      // The words never shrink: they keep their width, capped to leave the
+      // ring's 5rem floor and the 1rem gap.
+      const TEXT = '<div class="max-w-[calc(100%-6rem)] shrink-0 space-y-2">';
+      expect(out).toContain(TEXT);
+      // The ring is the only part that gives way: it starts at full size and
+      // stops at its floor, and the text column is the only one held rigid.
+      expect(out).toContain('<div class="min-w-20 basis-33">');
+      expect(out.split("shrink-0")).toHaveLength(2);
+      // The ring fills its box rather than holding a fixed width.
+      expect(out).toMatch(/<svg[^>]*class="block h-auto w-full"/);
+    }
+  });
+
+  test("the compact ring stays at its compact size and omits the visible title", () => {
+    const out = html(
+      <ScoreRing
+        category="sleep"
+        compact
+        title="Sleep score"
+        band="High"
+        parts={[{ label: "Duration", value: 45, max: 50 }]}
+      />,
+    );
+    expect(out).toContain('aria-label="Sleep score"');
+    expect(out).not.toContain(">Sleep score<");
+    expect(out).toContain("gap-2");
+    expect(out).toContain("max-w-[calc(100%-5.5rem)] shrink-0 space-y-1");
+    expect(out).toContain('<div class="min-w-20 basis-20">');
+  });
+
   test("stage totals use the shared duration: a whole hour reads 7 hr", () => {
     expect(hoursMinutes(420)).toBe("7 hr");
     expect(hoursMinutes(424)).toBe("7 hr 4 min");
