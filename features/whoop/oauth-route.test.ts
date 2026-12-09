@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { WHOOP_OAUTH_STATE_COOKIE } from "./oauth-cookie";
+import { WHOOP_OAUTH_STATE_COOKIE, WHOOP_OAUTH_SUBJECT_COOKIE } from "./oauth-cookie";
 import {
   createWhoopAuthorizeHandler,
   createWhoopCallbackHandler,
@@ -17,6 +17,7 @@ const SYNTHETIC_CODE = "synthetic-whoop-code";
 const MATCH_STATE = "abcd1234";
 const OTHER_STATE = "ffffffff";
 const SYNTHETIC_SECRET = "synthetic-secret-token-body";
+const SUBJECT_ID = "0b5e2c1a-7d3f-4e9a-8c21-5f6a9b0d4e17";
 
 type CookieEntry = { value: string } & Partial<OAuthCookieSetOptions>;
 
@@ -35,6 +36,9 @@ const jar: OAuthCookieJar = {
 };
 
 let exchangeCalls = 0;
+let subjectExchanges: Array<Readonly<{ userId: string; subjectId: string }>> = [];
+let subjectSyncs: string[] = [];
+let ownerSyncs = 0;
 let logged: Array<readonly [string, string]> = [];
 let warned: Array<readonly [string, Readonly<Record<string, unknown>>]> = [];
 
@@ -62,7 +66,17 @@ const callbackDeps = (): WhoopCallbackDeps => ({
   exchangeAndPersistCode: async () => {
     exchangeCalls += 1;
   },
-  syncForUser: async () => ({ synced: { metrics: [] }, save: async () => undefined }),
+  syncForUser: async () => {
+    ownerSyncs += 1;
+    return { synced: { metrics: [] }, save: async () => undefined };
+  },
+  exchangeAndPersistSubjectCode: async ({ userId, subjectId }) => {
+    subjectExchanges.push({ userId, subjectId });
+  },
+  syncForSubject: async (_userId, subjectId) => {
+    subjectSyncs.push(subjectId);
+    return { synced: { metrics: [] }, save: async () => undefined };
+  },
   auditPersonalRead: async () => undefined,
   recordDisclosure: async () => ({ seq: 1n, auditSeq: 1n }),
   mayReadPersonal: () => true,
@@ -86,6 +100,9 @@ const whoopParam = (res: Response) =>
 beforeEach(() => {
   store.clear();
   exchangeCalls = 0;
+  subjectExchanges = [];
+  subjectSyncs = [];
+  ownerSyncs = 0;
   logged = [];
   warned = [];
 });
@@ -271,5 +288,57 @@ describe("GET /api/whoop/authorize redirect scheme", () => {
     )(authorizeRequest());
     expect(whoopParam(res)).toBe("unconfigured");
     expect(store.has(WHOOP_OAUTH_STATE_COOKIE)).toBe(false);
+  });
+});
+
+describe("Whoop for a scan subject who is not Self", () => {
+  test("authorize with ?subject= remembers the subject in its own cookie", async () => {
+    const res = await createWhoopAuthorizeHandler(
+      authorizeDeps("https://localhost:8788/api/whoop/callback"),
+    )(new Request(`http://localhost:3000/api/whoop/authorize?subject=${SUBJECT_ID}`));
+    expect(res.status).toBe(307);
+    expect(store.get(WHOOP_OAUTH_SUBJECT_COOKIE)?.value).toBe(SUBJECT_ID);
+    expect(store.get(WHOOP_OAUTH_SUBJECT_COOKIE)?.httpOnly).toBe(true);
+  });
+
+  test("authorize without a subject clears an old one, so the owner links their own", async () => {
+    store.set(WHOOP_OAUTH_SUBJECT_COOKIE, { value: SUBJECT_ID });
+    await createWhoopAuthorizeHandler(
+      authorizeDeps("https://localhost:8788/api/whoop/callback"),
+    )(authorizeRequest());
+    expect(store.has(WHOOP_OAUTH_SUBJECT_COOKIE)).toBe(false);
+  });
+
+  test("a malformed subject is ignored", async () => {
+    await createWhoopAuthorizeHandler(
+      authorizeDeps("https://localhost:8788/api/whoop/callback"),
+    )(new Request("http://localhost:3000/api/whoop/authorize?subject=../x"));
+    expect(store.has(WHOOP_OAUTH_SUBJECT_COOKIE)).toBe(false);
+  });
+
+  test("the callback stores the subject's tokens apart and returns to the twin", async () => {
+    seedCookie();
+    store.set(WHOOP_OAUTH_SUBJECT_COOKIE, { value: SUBJECT_ID });
+    const res = await createWhoopCallbackHandler(callbackDeps())(
+      callbackRequest(`code=${SYNTHETIC_CODE}&state=${MATCH_STATE}`),
+    );
+    const location = new URL(res.headers.get("location") ?? "");
+    expect(location.pathname).toBe("/digital-twin");
+    expect(whoopParam(res)).toBe("connected");
+    expect(exchangeCalls).toBe(0);
+    expect(ownerSyncs).toBe(0);
+    expect(subjectExchanges).toEqual([{ userId: USER_ID, subjectId: SUBJECT_ID }]);
+    expect(subjectSyncs).toEqual([SUBJECT_ID]);
+    expect(store.has(WHOOP_OAUTH_SUBJECT_COOKIE)).toBe(false);
+  });
+
+  test("without the subject cookie the callback links the owner's Whoop", async () => {
+    seedCookie();
+    const res = await createWhoopCallbackHandler(callbackDeps())(
+      callbackRequest(`code=${SYNTHETIC_CODE}&state=${MATCH_STATE}`),
+    );
+    expect(new URL(res.headers.get("location") ?? "").pathname).toBe("/connectors");
+    expect(exchangeCalls).toBe(1);
+    expect(subjectExchanges).toEqual([]);
   });
 });

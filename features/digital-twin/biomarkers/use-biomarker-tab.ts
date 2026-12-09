@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { type FormattableMetric } from "@/infrastructure/format-measure";
 import { ATLASES } from "@/packages/anatomy/manifest";
 import { organStatus, type OrganStatus } from "@/packages/biomarkers/organ-map";
 
@@ -98,8 +97,8 @@ export const biomarkerStatus = ({
   valuesLoaded: boolean;
   metricsLoaded: boolean;
 }>): BiomarkerStatus => {
-  if (!enabled || subject === "other") return "ok";
-  if (subject === "self") return metricsLoaded ? "ok" : "loading";
+  if (!enabled) return "ok";
+  if (subject !== "demo") return metricsLoaded ? "ok" : "loading";
   if (failed) return "failed";
   return peopleLoaded && valuesLoaded ? "ok" : "loading";
 };
@@ -117,7 +116,7 @@ export const rhythmSource = (
   personRef: string,
   rhythm: CohortRhythm,
 ): HeartRhythmSource | null => {
-  if (subject === "self") return { kind: "measured" };
+  if (subject !== "demo") return { kind: "measured" };
   if (subject !== "demo" || rhythm === null || personRef === "") return null;
   return { kind: "simulated", subjectRef: personRef, ...rhythm };
 };
@@ -129,8 +128,14 @@ export const useBiomarkerTab = ({
   dispatch,
   initialPersonRef,
   onPersonChange,
+  subjectId,
+  refreshKey = 0,
 }: Readonly<{
   subject: BiomarkerSubject;
+  /** The scan subject, for "other": their vitals come from their own Whoop. */
+  subjectId?: string | null;
+  /** Bumped after a sync or unlink, so the vitals are read again. */
+  refreshKey?: number;
   /** False in previews: nothing is fetched. */
   enabled: boolean;
   anatomy: AnatomyState;
@@ -152,7 +157,6 @@ export const useBiomarkerTab = ({
   });
   const [metricsRead, setMetrics] = useState<VitalSnapshot | undefined>(undefined);
   const snapshot = metricsRead ?? NO_VITALS;
-  const metrics: readonly FormattableMetric[] = snapshot.metrics;
   const personRef = chosenRef ?? people?.[0]?.ref ?? "";
 
   useEffect(() => {
@@ -184,22 +188,34 @@ export const useBiomarkerTab = ({
     };
   }, [enabled, subject, personRef]);
 
+  // Self reads the owner's wearables; another person only their own Whoop.
+  const vitalsUrl =
+    subject === "self"
+      ? "/api/wearables/summary"
+      : subject === "other" && subjectId
+        ? `/api/vitronic/subjects/${encodeURIComponent(subjectId)}/whoop/summary`
+        : null;
+  const [metricsFor, setMetricsFor] = useState<string | null>(null);
   useEffect(() => {
-    if (!enabled || subject !== "self") return;
+    if (!enabled || vitalsUrl === null) return;
     let cancelled = false;
-    void loadVitalSnapshot().then((read) => {
-      if (!cancelled) setMetrics(read);
+    void loadVitalSnapshot(fetch, vitalsUrl).then((read) => {
+      if (cancelled) return;
+      setMetrics(read);
+      setMetricsFor(vitalsUrl);
     });
     return () => {
       cancelled = true;
     };
-  }, [enabled, subject]);
+  }, [enabled, vitalsUrl, refreshKey]);
+  // One person's vitals are never shown under another, even for a moment.
+  const ownSnapshot = vitalsUrl !== null && metricsFor === vitalsUrl ? snapshot : null;
 
   // Values of a person who is no longer chosen are never shown, even for a moment.
   const current = subject === "demo" && labs.ref === personRef ? labs : null;
   const values = current?.values ?? null;
   const failed = people === null || (current !== null && current.values === null);
-  const vitals = subject === "self" ? snapshot : null;
+  const vitals = ownSnapshot;
   const rows = useMemo(
     () => [
       ...markerRows(values),
@@ -216,10 +232,10 @@ export const useBiomarkerTab = ({
     () =>
       subject === "demo"
         ? cohortLiveVitals(cohortVitals, personLabel)
-        : subject === "self"
-          ? wearableLiveVitals(metrics)
+        : ownSnapshot
+          ? wearableLiveVitals(ownSnapshot.metrics)
           : NO_LIVE_VITALS,
-    [subject, cohortVitals, personLabel, metrics],
+    [subject, cohortVitals, personLabel, ownSnapshot],
   );
 
   const cohortRhythm = current?.rhythm ?? null;
@@ -271,7 +287,7 @@ export const useBiomarkerTab = ({
       failed,
       // No people means nothing to wait for; otherwise the chosen person's read.
       valuesLoaded: personRef === "" || current !== null,
-      metricsLoaded: metricsRead !== undefined,
+      metricsLoaded: vitalsUrl === null || ownSnapshot !== null,
     }),
     people: subject === "demo" ? (people ?? []) : [],
     personRef,

@@ -1,7 +1,11 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-import { WHOOP_OAUTH_STATE_COOKIE } from "./oauth-cookie";
+import {
+  parseWhoopSubjectId,
+  WHOOP_OAUTH_STATE_COOKIE,
+  WHOOP_OAUTH_SUBJECT_COOKIE,
+} from "./oauth-cookie";
 import {
   connectorsReturnUrl,
   oauthStateMatches,
@@ -50,6 +54,20 @@ export type WhoopCallbackDeps = {
   }) => Promise<unknown>;
   /** The first sync after connect; it goes through `auditThenSave`, which stores it only after the audit row. */
   readonly syncForUser: (userId: string) => Promise<PreparedSync<SyncedMetrics>>;
+  /**
+   * The same two steps for a scan subject who is not Self, when authorize
+   * was opened with `?subject=`. The exchange refuses a subject that is not
+   * this owner's or is Self.
+   */
+  readonly exchangeAndPersistSubjectCode: (params: {
+    readonly userId: string;
+    readonly subjectId: string;
+    readonly code: string;
+  }) => Promise<unknown>;
+  readonly syncForSubject: (
+    userId: string,
+    subjectId: string,
+  ) => Promise<PreparedSync<SyncedMetrics>>;
   readonly auditPersonalRead: (read: PersonalRead) => Promise<unknown>;
   /**
    * Writes the code exchange and the first sync's request to the disclosure
@@ -71,8 +89,13 @@ export type WhoopCallbackDeps = {
   readonly logWarn: (message: string, details: Readonly<Record<string, unknown>>) => void;
 };
 
-const back = (outcome: ConnectorReturn, request: Request) =>
-  NextResponse.redirect(connectorsReturnUrl("whoop", outcome, request.url));
+/** A subject's link returns to the twin, where it was started; the owner's to /connectors. */
+const back = (outcome: ConnectorReturn, request: Request, subjectId?: string | null) =>
+  NextResponse.redirect(
+    subjectId
+      ? new URL(`/digital-twin?whoop=${outcome}`, request.url)
+      : connectorsReturnUrl("whoop", outcome, request.url),
+  );
 
 const errorName = (error: unknown): string =>
   error instanceof Error ? error.name : "unknown";
@@ -109,6 +132,20 @@ export const createWhoopAuthorizeHandler = (deps: WhoopAuthorizeDeps) => {
         maxAge: 600,
         path: "/",
       });
+      const subjectId = parseWhoopSubjectId(
+        new URL(request.url).searchParams.get("subject"),
+      );
+      if (subjectId) {
+        jar.set(WHOOP_OAUTH_SUBJECT_COOKIE, subjectId, {
+          httpOnly: true,
+          secure: !localHttpApp,
+          sameSite: "lax",
+          maxAge: 600,
+          path: "/",
+        });
+      } else {
+        jar.delete(WHOOP_OAUTH_SUBJECT_COOKIE);
+      }
 
       return NextResponse.redirect(deps.buildAuthorizeUrl(state));
     } catch (error) {
@@ -129,14 +166,16 @@ export const createWhoopCallbackHandler = (deps: WhoopCallbackDeps) => {
     const jar = await deps.readCookies();
     const expected = jar.get(WHOOP_OAUTH_STATE_COOKIE)?.value;
     jar.delete(WHOOP_OAUTH_STATE_COOKIE);
+    const subjectId = parseWhoopSubjectId(jar.get(WHOOP_OAUTH_SUBJECT_COOKIE)?.value);
+    jar.delete(WHOOP_OAUTH_SUBJECT_COOKIE);
 
     if (!deps.isConfigured()) {
-      return back("unconfigured", request);
+      return back("unconfigured", request, subjectId);
     }
 
     const clerkId = await deps.resolveActorId();
     if (!clerkId) {
-      return back("signin", request);
+      return back("signin", request, subjectId);
     }
 
     const url = new URL(request.url);
@@ -149,7 +188,7 @@ export const createWhoopCallbackHandler = (deps: WhoopCallbackDeps) => {
         hasOauthError: Boolean(oauthError),
         hasCode: Boolean(code),
       });
-      return back("denied", request);
+      return back("denied", request, subjectId);
     }
 
     if (!oauthStateMatches(state, expected)) {
@@ -157,7 +196,7 @@ export const createWhoopCallbackHandler = (deps: WhoopCallbackDeps) => {
         "[whoop] callback state mismatch",
         stateMismatchDetails(state, expected),
       );
-      return back("expired", request);
+      return back("expired", request, subjectId);
     }
 
     if (!deps.mayReadPersonal(clerkId)) {
@@ -166,17 +205,24 @@ export const createWhoopCallbackHandler = (deps: WhoopCallbackDeps) => {
         .catch((error: unknown) => {
           deps.logError("[whoop] locked skip not audited", errorName(error));
         });
-      return back("locked", request);
+      return back("locked", request, subjectId);
     }
 
     try {
       const { id: appUserId } = await deps.ensureAppUser(clerkId);
       await deps.recordDisclosure(vendorAuthDisclosure("whoop", clerkId));
-      await deps.exchangeAndPersistCode({ userId: appUserId, code });
+      if (subjectId) {
+        await deps.exchangeAndPersistSubjectCode({ userId: appUserId, subjectId, code });
+      } else {
+        await deps.exchangeAndPersistCode({ userId: appUserId, code });
+      }
       // The vault may have locked during the exchange.
       if (deps.mayReadPersonal(clerkId)) {
         await auditThenSave(
-          () => deps.syncForUser(appUserId),
+          () =>
+            subjectId
+              ? deps.syncForSubject(appUserId, subjectId)
+              : deps.syncForUser(appUserId),
           "whoop",
           clerkId,
           deps.auditPersonalRead,
@@ -185,10 +231,10 @@ export const createWhoopCallbackHandler = (deps: WhoopCallbackDeps) => {
           deps.logError("[whoop] initial sync failed after connect", errorName(error));
         });
       }
-      return back("connected", request);
+      return back("connected", request, subjectId);
     } catch (error) {
       deps.logError("[whoop] OAuth callback failed", errorName(error));
-      return back("error", request);
+      return back("error", request, subjectId);
     }
   };
 };

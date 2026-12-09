@@ -32,6 +32,7 @@ import {
   type WearableSyncProvider,
 } from "@/features/wearables/sync-handler";
 import { createWhoopCallbackHandler } from "@/features/whoop/oauth-handlers";
+import { createSubjectWhoopSummaryHandler } from "@/features/whoop/subject-handlers";
 import { sealRecord } from "@/features/vault/vault-service";
 import {
   disclosureAuditEvent,
@@ -184,7 +185,8 @@ const syncedSummary = (record: Recorder) => async () => ({
 
 const SYNTHETIC_STATE = "abcd1234";
 const stateJar: OAuthCookieJar = {
-  get: () => ({ value: SYNTHETIC_STATE }),
+  // State cookies only: no subject cookie, so a callback links the owner's own.
+  get: (name) => (name.endsWith("_oauth_state") ? { value: SYNTHETIC_STATE } : undefined),
   set: () => undefined,
   delete: () => undefined,
 };
@@ -251,6 +253,8 @@ const callbackDeps = (record: Recorder) => ({
   readCookies: () => stateJar,
   exchangeAndPersistCode: async () => undefined,
   syncForUser: syncedSummary(record),
+  exchangeAndPersistSubjectCode: async () => undefined,
+  syncForSubject: syncedSummary(record),
   auditPersonalRead: auditPersonalRead(record.append),
   recordDisclosure: ledger(record),
   mayReadPersonal: () => unlockedInProcess,
@@ -595,6 +599,25 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
   },
   "DELETE /api/whoop/disconnect": { whileLocked: OPEN_OAUTH, kind: "exempt", why: OAUTH },
   "POST /api/whoop/sync": syncRoute("whoop"),
+  // Whoop of a scan subject who is not Self: kept apart from the owner's.
+  "GET /api/vitronic/subjects/[subjectId]/whoop": {
+    kind: "exempt",
+    why: CONNECTION_ONLY,
+  },
+  "DELETE /api/vitronic/subjects/[subjectId]/whoop": { kind: "exempt", why: OAUTH },
+  "POST /api/vitronic/subjects/[subjectId]/whoop/sync": syncRoute("whoop"),
+  "GET /api/vitronic/subjects/[subjectId]/whoop/summary": {
+    kind: "audited",
+    tools: ["personal.read.subject-whoop-summary"],
+    call: (record) =>
+      createSubjectWhoopSummaryHandler({
+        ...signedIn,
+        requireOtherSubject: async () => undefined,
+        getLatestSummary: async () => null,
+        auditPersonalRead: auditPersonalRead(record.append),
+        logError: () => undefined,
+      })(new Request("http://localhost/"), params({ subjectId: SUBJECT_ID })),
+  },
   "GET /api/google-health/authorize": {
     whileLocked: OPEN_OAUTH,
     kind: "exempt",
@@ -883,6 +906,7 @@ describe("every personal read route writes its audit rows", () => {
       "GET /api/whoop/callback",
       "POST /api/google-health/sync",
       "POST /api/oura/sync",
+      "POST /api/vitronic/subjects/[subjectId]/whoop/sync",
       "POST /api/whoop/sync",
     ]);
     for (const [, entry] of syncs) {
@@ -900,7 +924,7 @@ describe("every personal read route writes its audit rows", () => {
     const syncs = audited.filter(([, entry]) =>
       entry.tools.some((tool) => tool.startsWith("personal.read.sync-")),
     );
-    expect(syncs.length).toBe(6);
+    expect(syncs.length).toBe(7);
     for (const [route, entry] of syncs) {
       const record = recorder(true);
       await entry.call(record);
@@ -1130,6 +1154,7 @@ describe("locked personal data (#142)", () => {
       "DELETE /api/gbd/imports/[sha256]",
       "DELETE /api/personal-data/datasets/[id]",
       "DELETE /api/threads/[threadId]",
+      "DELETE /api/vitronic/subjects/[subjectId]/whoop",
       "GET /api/ark/status",
       "GET /api/chat/suggestions",
       "GET /api/genome/report",
@@ -1140,6 +1165,8 @@ describe("locked personal data (#142)", () => {
       "GET /api/vitronic/subjects",
       "GET /api/vitronic/subjects/[subjectId]/scans",
       "GET /api/vitronic/subjects/[subjectId]/snapshots",
+      "GET /api/vitronic/subjects/[subjectId]/whoop",
+      "GET /api/vitronic/subjects/[subjectId]/whoop/summary",
       "GET /api/wearables/detail",
       "GET /api/wearables/summary",
       "PATCH /api/personal-data/datasets/[id]",
@@ -1160,6 +1187,7 @@ describe("locked personal data (#142)", () => {
       "POST /api/vitronic/subjects",
       "POST /api/vitronic/subjects/[subjectId]/files",
       "POST /api/vitronic/subjects/[subjectId]/sync",
+      "POST /api/vitronic/subjects/[subjectId]/whoop/sync",
       "POST /api/vitronic/sync",
       "POST /api/voice/speak",
       "POST /api/voice/transcribe",

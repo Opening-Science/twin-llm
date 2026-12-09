@@ -44,6 +44,7 @@ import { demoStanceFor, fittedAvailable, fittedShown } from "./anatomy/fitted-op
 import { highlightValue } from "./anatomy/highlight-options";
 import { BodyPanel, type BodyPanelProps, type PanelTab } from "./body-panel";
 import { useBiomarkerTab } from "./biomarkers/use-biomarker-tab";
+import { SubjectWhoopRow } from "./subject-whoop-row";
 import {
   DEMO_BODY_NOTE,
   DEMO_BODY_PICKER,
@@ -578,6 +579,7 @@ export const BodyLoopAvatar = ({
   // With a canvas the panel sits in its rail; without one it stands alone.
   const panelInRail = showWebgl && readyMesh;
   const biomarkerSubject = isDemo ? "demo" : selectedSubject?.isSelf ? "self" : "other";
+  const [vitalsRefresh, setVitalsRefresh] = useState(0);
   const biomarkers = useBiomarkerTab({
     subject: biomarkerSubject,
     enabled: preview === undefined,
@@ -585,6 +587,8 @@ export const BodyLoopAvatar = ({
     dispatch: anatomy.dispatch,
     initialPersonRef,
     onPersonChange: onDemoPersonChange,
+    subjectId: selectedSubject?.id ?? null,
+    refreshKey: vitalsRefresh,
   });
   // #52: the twin can follow a wearable day; a toolbar clip stops following.
   const dayMotion = useDayMotion({
@@ -1403,6 +1407,13 @@ export const BodyLoopAvatar = ({
       ) : (
         <>
           <p className="text-muted-foreground mt-2 text-xs">Label is {LABEL_HINT}.</p>
+          {preview === undefined && selectedSubject && !selectedSubject.isSelf ? (
+            <SubjectWhoopRow
+              subjectId={selectedSubject.id}
+              label={selectedSubject.label}
+              onChanged={() => setVitalsRefresh((n) => n + 1)}
+            />
+          ) : null}
           {scannerActions || defaultActions ? (
             <div className="mt-3 flex flex-wrap gap-2">
               {scannerActions ? (
