@@ -129,6 +129,7 @@ import { useWheelGate, WHEEL_ZOOM_HINT } from "./wheel-zoom";
 
 import {
   BODY_TWIN_LOADING,
+  BODYLOOP_LOCKED,
   BODYLOOP_NO_SCANS,
   BODYLOOP_NO_MESH,
   SCAN_SYNC,
@@ -288,6 +289,7 @@ export const BodyLoopAvatar = ({
     preview?.subjects ?? [],
   );
   const [scans, setScans] = useState<readonly BodyTwinScan[]>(preview?.scans ?? []);
+  const [listsLocked, setListsLocked] = useState(false);
   const [snapshots, setSnapshots] = useState<readonly BodyTwinSnapshot[]>(
     preview?.snapshots ?? [],
   );
@@ -419,15 +421,20 @@ export const BodyLoopAvatar = ({
     let cancelled = false;
     const loadLists = () =>
       Promise.all([
-        fetch(`/api/vitronic/subjects/${subjectId}/scans`).then((response) =>
-          response.ok ? response.json() : null,
-        ),
-        fetch(`/api/vitronic/subjects/${subjectId}/snapshots`).then((response) =>
-          response.ok ? response.json() : null,
-        ),
-      ]).then(([scansBody, snapshotsBody]: readonly [unknown, unknown]) => {
+        fetch(`/api/vitronic/subjects/${subjectId}/scans`),
+        fetch(`/api/vitronic/subjects/${subjectId}/snapshots`),
+      ]).then(async ([scansResponse, snapshotsResponse]) => {
+        // 423: the vault locked, so an empty list here would wrongly read as "no scans".
+        const locked = scansResponse.status === 423 || snapshotsResponse.status === 423;
+        const read = (response: Response): Promise<unknown> =>
+          response.ok ? response.json() : Promise.resolve(null);
+        const [scansBody, snapshotsBody] = await Promise.all([
+          read(scansResponse),
+          read(snapshotsResponse),
+        ]);
         const nextScans = isScansPayload(scansBody) ? (scansBody.scans ?? []) : [];
         if (!cancelled) {
+          setListsLocked(locked);
           setScans(nextScans);
           setSnapshots(
             isSnapshotsPayload(snapshotsBody) ? (snapshotsBody.snapshots ?? []) : [],
@@ -1480,8 +1487,11 @@ export const BodyLoopAvatar = ({
             </p>
           ) : null}
           {listedScans.length === 0 ? (
-            <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
-              {BODYLOOP_NO_SCANS}
+            <p
+              role={listsLocked ? "alert" : undefined}
+              className="text-muted-foreground mt-3 text-sm leading-relaxed"
+            >
+              {listsLocked ? BODYLOOP_LOCKED : BODYLOOP_NO_SCANS}
             </p>
           ) : (
             <>
