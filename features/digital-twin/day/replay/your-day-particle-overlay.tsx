@@ -2,7 +2,7 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import { type Group, OrthographicCamera } from "three";
+import { type Group } from "three";
 
 import { type GlucoseStatus } from "../../anatomy/glucose-flow";
 import { ReplayParticleEffects } from "../../anatomy/replay-particle-effects";
@@ -31,10 +31,10 @@ function ParticleScene({ view, onStatus, ...effect }: OverlayProps) {
     return () => canvas.removeEventListener("webglcontextlost", onLost);
   }, [canvas, onStatus]);
 
-  useFrame(({ camera }) => {
-    if (camera instanceof OrthographicCamera && placement.current)
-      view.apply(camera, placement.current);
-  }, -1);
+  useFrame(({ gl, scene }) => {
+    const camera = placement.current && view.apply(placement.current);
+    if (camera) gl.render(scene, camera);
+  }, 1);
 
   return (
     <group ref={placement} matrixAutoUpdate={false}>

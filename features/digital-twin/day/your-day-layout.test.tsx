@@ -286,6 +286,7 @@ test("the compact kit grid puts sleep first and gives nightly metrics separate c
   expect(html).toContain("Remove Sleep chart");
   expect(html).toContain(`aria-label="${YOUR_DAY_COPY.picker.group}"`);
   expect(grid).toMatch(/class="twin-replay-chart-grid [^"]*\byour-day-grid\b/);
+  expect(html).toMatch(/class="twin-replay-charts [^"]*\byour-day-cards\b/);
   expect(html).toContain("twin-workspace-content");
   expect(html).not.toContain("your-day-phone-charts");
   expect(grid).toMatch(/<p data-chart-explanation=""[^>]*>You spent [^<]+ in deep sleep/);

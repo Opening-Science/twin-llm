@@ -86,11 +86,14 @@
   .twin-workspace-side .twin-replay-charts {
     flex: 1;
     min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
   }
 
   .twin-workspace-side .twin-replay-chart-grid {
     min-height: 0;
-    grid-auto-rows: minmax(0, 1fr);
+    grid-auto-rows: minmax(max(12rem, calc((100% - 0.5rem) / 2)), 1fr);
   }
 
   .twin-workspace-side .twin-replay-chart-cell {
@@ -1372,8 +1375,8 @@
   }
 
   .your-day-fixed-grid {
-    grid-auto-rows: var(--your-day-chart-height);
-    gap: var(--your-day-chart-gap);
+    grid-auto-rows: var(--your-day-chart-height, 16rem);
+    gap: var(--your-day-chart-gap, 0.5rem);
   }
 
   .your-day-grid {

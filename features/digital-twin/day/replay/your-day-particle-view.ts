@@ -1,35 +1,43 @@
-import { type Group, Matrix4, OrthographicCamera } from "three";
+import { type Group, Matrix4, OrthographicCamera, PerspectiveCamera } from "three";
 
 export function createYourDayParticleView() {
-  const camera = new OrthographicCamera();
+  const orthographic = new OrthographicCamera();
+  const perspective = new PerspectiveCamera();
+  let camera: OrthographicCamera | PerspectiveCamera | null = null;
   const placement = new Matrix4();
   const listeners = new Set<() => void>();
   let visible = false;
-  let ready = false;
 
   return {
-    publish(source: OrthographicCamera, anchor: Group, vesselsVisible: boolean) {
+    publish(
+      source: OrthographicCamera | PerspectiveCamera,
+      anchor: Group,
+      vesselsVisible: boolean,
+    ) {
       source.updateMatrixWorld();
       anchor.updateWorldMatrix(true, false);
       if (
-        ready &&
+        camera &&
+        camera.type === source.type &&
         visible === vesselsVisible &&
         camera.matrixWorld.equals(source.matrixWorld) &&
         camera.projectionMatrix.equals(source.projectionMatrix) &&
         placement.equals(anchor.matrixWorld)
       )
         return;
-      ready = true;
       visible = vesselsVisible;
-      camera.copy(source, false);
+      camera =
+        source instanceof PerspectiveCamera
+          ? perspective.copy(source, false)
+          : orthographic.copy(source, false);
       placement.copy(anchor.matrixWorld);
       for (const listener of listeners) listener();
     },
-    apply(target: OrthographicCamera, anchor: Group) {
-      if (!ready) return;
-      target.copy(camera, false);
+    apply(anchor: Group) {
+      if (!camera) return null;
       anchor.matrix.copy(placement);
       Object.assign(anchor, { matrixWorldNeedsUpdate: true });
+      return camera;
     },
     vesselsVisible: () => visible,
     subscribe(listener: () => void) {

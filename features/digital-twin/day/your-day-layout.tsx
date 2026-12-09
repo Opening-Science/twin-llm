@@ -276,7 +276,7 @@ export function YourDayLayout({
           <section
             aria-labelledby="your-day-charts"
             tabIndex={0}
-            className="twin-replay-charts twin-workspace-content @container/charts flex min-w-0 flex-col"
+            className="twin-replay-charts twin-workspace-content your-day-cards @container/charts flex min-w-0 flex-col"
           >
             <h3 id="your-day-charts" ref={chartsTitle} tabIndex={-1} className="sr-only">
               {YOUR_DAY_COPY.chartsTitle}
@@ -287,10 +287,10 @@ export function YourDayLayout({
               </p>
             )}
             <div
-              className={`twin-replay-chart-grid relative grid min-w-0 flex-1 gap-x-3 gap-y-2 ${
+              className={`twin-replay-chart-grid your-day-fixed-grid relative grid min-w-0 flex-1 ${
                 kit
                   ? "your-day-grid"
-                  : `${chartIds.length > 2 ? "@lg/charts:grid-cols-2 @2xl/replay:grid-cols-2" : ""} ${chartIds.length > 4 ? "@min-[48rem]/charts:grid-cols-3" : ""}`
+                  : `${chartIds.length > 1 ? "@lg/charts:grid-cols-2" : ""} ${chartIds.length > 2 ? "@min-[42rem]/charts:grid-cols-3" : ""}`
               }`}
             >
               <AnimatePresence

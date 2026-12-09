@@ -199,7 +199,7 @@ export function YourDayChart({
     <article
       aria-labelledby={heading}
       data-replay-chart={presentation}
-      className="surface text-foreground data-[selected=true]:border-primary @container relative isolate flex min-h-0 min-w-0 flex-col p-4 not-dark:data-[selected=false]:border-transparent @sm:p-5"
+      className="surface text-foreground data-[selected=true]:border-primary @container relative isolate flex min-h-0 min-w-0 flex-col p-4 @sm:p-5"
       data-selected={selected}
     >
       {onClick && (
@@ -213,7 +213,7 @@ export function YourDayChart({
         />
       )}
       <header className="flex items-start gap-2">
-        <div className="replay-chart-heading flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-1">
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-1">
           <h4
             id={heading}
             className={
@@ -331,8 +331,10 @@ export function YourDayChart({
         <p className="text-muted-foreground mt-1 text-xs">{detail}</p>
       )}
       {!summary && (
-        <div className="replay-chart-plot mt-3 flex min-h-0 flex-1 flex-col pl-9 text-xs tabular-nums">
-          <div className="relative min-h-24 flex-1 @2xl/replay:min-h-16">
+        <div className="mt-3 flex min-h-0 flex-1 flex-col pl-9 text-xs tabular-nums">
+          <div
+            className={`relative min-h-24 flex-1 ${kitStyle ? "" : "@2xl/replay:min-h-16"}`}
+          >
             {data && (
               <input
                 type="range"
@@ -446,7 +448,7 @@ export function YourDayChart({
             />
             {dotValue !== null && model && (
               <span
-                className={`border-card bg-foreground pointer-events-none absolute size-3 -translate-1/2 rounded-full border-2 ${accent === "warm" ? "not-dark:bg-chart-2" : "not-dark:bg-chart-3"}`}
+                className="border-card bg-foreground pointer-events-none absolute size-3 -translate-1/2 rounded-full border-2"
                 style={{
                   left: cursorLeft,
                   top: `${model.y(dotValue)}%`,
