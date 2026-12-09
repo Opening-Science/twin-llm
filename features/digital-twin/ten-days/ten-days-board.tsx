@@ -1,9 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-
 import {
   Consistency,
   InsightCard,
@@ -11,36 +7,48 @@ import {
   WeeklyBars,
 } from "@/infrastructure/charts/kit";
 import { EMPTY_VALUE, formatDate, formatNumber } from "@/infrastructure/format-measure";
-import { StatusBadge } from "@/infrastructure/ui-kit/status-badge";
 import { type NightSummary } from "@/packages/query-tools/replay/nights";
 
-import {
-  CalendarLegend,
-  HeartCard,
-  nightlySentence,
-  ScoreCard,
-  StagesCard,
-  StepsCard,
-  Tag,
-} from "../shared/kit-day-cards";
-import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
+import { type Category } from "@/infrastructure/charts/category-token";
+import { type ReactNode } from "react";
+
+import { ChartDataSource } from "../shared/chart-data-source";
+import { CalendarLegend, nightlySentence } from "../shared/kit-day-cards";
+import { YOUR_DAY_COPY, YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
+import { SLEEP_CHART_ID, type YourDayChartId } from "../day/charts/your-day-charts";
+import { RemoveChartButton } from "../day/kit/your-day-kit-cards";
+import { RangeMetricCard } from "../day/range/range-metric-card";
+import { type RangeMetric } from "../day/range/range-metrics";
 import { type DayCards } from "@/packages/query-tools/replay/sleep-cards";
-import { openDayHref } from "./ten-days-links";
-import {
-  nightsTitle,
-  type RangeChoice,
-  RANGE_CHOICES,
-  rangeHref,
-} from "./ten-days-range";
+import { bucketOf, bucketValues, rangeBuckets } from "../day/range/range-buckets";
 
 /**
- * Your 10-Days on the chart kit (#866): the deck's cards for the nights
- * shown and the night picked on the calendar. Every card leads with one
- * sentence comparing the night with the person's own usual.
+ * A range in Your Day on the chart kit (#866): how the nights and days of the
+ * range went, with the day under the replay cursor highlighted on each card.
+ * A pick on the calendar moves the replay there; the range belongs to Your Day.
  */
 
+/** What the range's cards draw of each day. */
+export type RangeDayCards = Pick<DayCards, "day" | "score" | "stepsTotal">;
+
 const COPY = YOUR_TEN_DAYS_COPY;
-const PATH = "/digital-twin/your-10-days";
+
+const WORDS = [
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+];
+
+/** "Seven nights", "Ten nights", "30 nights": words up to ten, then figures. */
+export const nightsTitle = (count: number): string =>
+  `${WORDS[count - 1] ?? String(count)} ${count === 1 ? "night" : "nights"}`;
 
 /** "Tue 27 Oct": the weekday date without the year. */
 const shortDay = (day: string): string =>
@@ -98,6 +106,7 @@ const NightlyCard = ({
   name,
   unit,
   lastOnRecord,
+  headerAction,
 }: Readonly<{
   nights: readonly NightSummary[];
   selected: number;
@@ -106,11 +115,21 @@ const NightlyCard = ({
   name: string;
   unit: string;
   lastOnRecord: string;
+  headerAction?: ReactNode;
 }>) => {
   const night = nights[selected]!;
   const value = valueOf(night, keyName);
   const usual = usualOf(night, keyName);
-  const values = nights.map((one) => valueOf(one, keyName));
+  const daily = nights.map((one) => valueOf(one, keyName));
+  const buckets = rangeBuckets(nights.map((one) => one.day));
+  const weekly = buckets.length < nights.length;
+  const values = weekly ? bucketValues(daily, buckets, "mean") : daily;
+  const bucketDays = (index: number) => {
+    const bucket = buckets[index]!;
+    return weekly
+      ? COPY.weekOf(shortDay(bucket.first), shortDay(bucket.last))
+      : shortDay(bucket.first);
+  };
   return (
     <InsightCard
       category="heart"
@@ -123,19 +142,21 @@ const NightlyCard = ({
         nightWords(night.day, lastOnRecord),
       )}
       interactive
+      headerMeta={<ChartDataSource kind="measured" note={COPY.note.nightly} />}
+      headerAction={headerAction}
     >
       <Consistency
         category="heart"
         label={label}
         values={values}
-        readouts={nights.map((one, index) =>
-          values[index] === null
-            ? `${shortDay(one.day)} · ${COPY.readoutNoData}`
-            : `${shortDay(one.day)} · ${formatNumber(values[index]!, 0)} ${unit}`,
+        readouts={values.map((one, index) =>
+          one === null
+            ? `${bucketDays(index)} · ${COPY.readoutNoData}`
+            : `${bucketDays(index)} · ${weekly ? `${COPY.weeklyAverage} ` : ""}${formatNumber(one, 0)} ${unit}`,
         )}
         target={usual}
-        highlight={selected}
-        floor={floorOf([...values, usual])}
+        highlight={bucketOf(buckets, selected)}
+        floor={floorOf([...daily, usual])}
         reference={{
           label: COPY.usual,
           value: usual === null ? EMPTY_VALUE : formatNumber(usual, 0),
@@ -148,12 +169,14 @@ const NightlyCard = ({
         }}
         axis={[shortDay(nights[0]!.day), shortDay(nights.at(-1)!.day)]}
       />
-      <Tag kind="measured" note={COPY.note.nightly} />
     </InsightCard>
   );
 };
 
-const WeekCard = ({ cards }: Readonly<{ cards: readonly DayCards[] }>) => {
+const WeekCard = ({
+  cards,
+  headerAction,
+}: Readonly<{ cards: readonly RangeDayCards[]; headerAction?: ReactNode }>) => {
   const totals = cards.map((one) => one.stepsTotal);
   const present = totals.filter((value): value is number => value !== null);
   const average =
@@ -170,6 +193,8 @@ const WeekCard = ({ cards }: Readonly<{ cards: readonly DayCards[] }>) => {
           : COPY.weekly(formatNumber(average, 0), present.length)
       }
       interactive
+      headerMeta={<ChartDataSource kind="derived" note={COPY.note.weekly} />}
+      headerAction={headerAction}
     >
       <WeeklyBars
         category="steps"
@@ -185,101 +210,126 @@ const WeekCard = ({ cards }: Readonly<{ cards: readonly DayCards[] }>) => {
         hero={average === null ? EMPTY_VALUE : formatNumber(average, 0)}
         letters={cards.map((one) => longWeekday(one.day)[0]!)}
       />
-      <Tag kind="derived" note={COPY.note.weekly} />
+    </InsightCard>
+  );
+};
+
+/**
+ * A measure across the range: a bar a day (a week, for long ranges), the
+ * replay's day highlighted, and the range's median as the line.
+ */
+const TrendCard = ({
+  category,
+  label,
+  sentence,
+  values,
+  days,
+  selected,
+  unit,
+  how,
+  note,
+  headerAction,
+}: Readonly<{
+  category: Category;
+  label: string;
+  sentence: string;
+  values: readonly (number | null)[];
+  days: readonly string[];
+  selected: number;
+  unit: string;
+  how: "mean" | "sum";
+  /** How the measure is worked out, for the info button. */
+  note: string;
+  headerAction?: ReactNode;
+}>) => {
+  const buckets = rangeBuckets(days);
+  const weekly = buckets.length < days.length;
+  const bars = weekly ? bucketValues(values, buckets, how) : values;
+  const present = bars.filter((one): one is number => one !== null).sort((a, b) => a - b);
+  const median = present.length === 0 ? null : present[Math.floor(present.length / 2)]!;
+  const words = (index: number) => {
+    const bucket = buckets[index]!;
+    return weekly
+      ? COPY.weekOf(shortDay(bucket.first), shortDay(bucket.last))
+      : shortDay(bucket.first);
+  };
+  const value = values[selected] ?? null;
+  return (
+    <InsightCard
+      category={category}
+      label={label}
+      sentence={sentence}
+      interactive
+      headerMeta={<ChartDataSource kind="derived" note={note} />}
+      headerAction={headerAction}
+    >
+      <Consistency
+        category={category}
+        label={label}
+        values={bars}
+        readouts={bars.map((one, index) =>
+          one === null
+            ? `${words(index)} · ${COPY.readoutNoData}`
+            : `${words(index)} · ${formatNumber(one, 0)} ${unit}`,
+        )}
+        target={median}
+        highlight={bucketOf(buckets, selected)}
+        reference={{
+          label: weekly ? COPY.weeklyMedian : COPY.rangeMedian,
+          value: median === null ? EMPTY_VALUE : formatNumber(median, 0),
+          unit,
+        }}
+        last={{
+          label: shortDay(days[selected]!),
+          value: value === null ? EMPTY_VALUE : formatNumber(value, 0),
+          unit,
+        }}
+        axis={[shortDay(days[0]!), shortDay(days.at(-1)!)]}
+      />
     </InsightCard>
   );
 };
 
 export type CalendarDay = Readonly<{ date: string; measured: boolean }>;
 
-export type CalendarStep =
-  | Readonly<{ kind: "select"; day: string }>
-  | Readonly<{ kind: "start"; day: string }>
-  | Readonly<{ kind: "range"; href: string }>;
-
-/**
- * What a pick on the calendar does. A night among those shown is selected.
- * In Custom, or on a night outside those shown, the first pick starts a
- * range and the second sets it in the URL, either way round.
- */
-export const calendarPick = ({
-  choice,
-  days,
-  start,
-  date,
-}: Readonly<{
-  choice: RangeChoice;
-  days: readonly string[];
-  start: string | null;
-  date: string;
-}>): CalendarStep => {
-  if (choice !== "custom" && start === null && days.includes(date)) {
-    return { kind: "select", day: date };
-  }
-  if (start === null) return { kind: "start", day: date };
-  const [from, to] = start <= date ? [start, date] : [date, start];
-  return {
-    kind: "range",
-    href: `${PATH}?${new URLSearchParams({ range: "custom", from, to }).toString()}`,
-  };
-};
-
 const CalendarCard = ({
   calendar,
-  days,
   selectedDay,
-  choice,
   onPick,
 }: Readonly<{
   calendar: readonly CalendarDay[];
-  days: readonly string[];
   selectedDay: string;
-  choice: RangeChoice;
   onPick: (day: string) => void;
-}>) => {
-  const router = useRouter();
-  const [start, setStart] = useState<string | null>(null);
-  const measured = calendar.filter(
-    (day) => days.includes(day.date) && day.measured,
-  ).length;
-  const pick = (date: string) => {
-    const step = calendarPick({ choice, days, start, date });
-    if (step.kind === "select") onPick(step.day);
-    else if (step.kind === "start") setStart(step.day);
-    else {
-      setStart(null);
-      router.push(step.href);
-    }
-  };
-  return (
-    <InsightCard
-      category="heart"
-      label={COPY.label.nights}
-      sentence={
-        start === null
-          ? COPY.measuredNights(measured, days.length)
-          : COPY.pickLast(shortDay(start))
-      }
-      interactive
-    >
+}>) => (
+  <InsightCard
+    category="heart"
+    label={COPY.label.nights}
+    sentence={COPY.measuredNights(
+      calendar.filter((day) => day.measured).length,
+      calendar.length,
+    )}
+    interactive
+    headerMeta={<ChartDataSource kind="derived" note={COPY.note.nights} />}
+  >
+    {/* A year is 53 weeks: the grid scrolls inside the card, not the page. */}
+    <div className="max-h-[22rem] overflow-y-auto overscroll-y-contain p-1">
       <StreakGrid
         category="heart"
         label={COPY.label.nights}
         days={calendar.map((day) => ({
           date: day.date,
           done: day.measured,
-          muted: !days.includes(day.date),
           readout: `${shortDay(day.date)} · ${day.measured ? COPY.readoutMeasured : COPY.readoutNoData}`,
         }))}
         today={calendar.at(-1)?.date ?? selectedDay}
-        selected={start ?? selectedDay}
-        onSelect={pick}
+        selected={selectedDay}
+        onSelect={onPick}
       />
-      <CalendarLegend notShown />
-      <p className="sr-only">{COPY.calendarHint}</p>
-    </InsightCard>
-  );
-};
+    </div>
+    <CalendarLegend />
+    <p className="sr-only">{COPY.calendarHint}</p>
+  </InsightCard>
+);
 
 /** Every night's numbers as a table, for a screen reader; the cards show one night. */
 const NightsTable = ({
@@ -288,7 +338,7 @@ const NightsTable = ({
   title,
 }: Readonly<{
   nights: readonly NightSummary[];
-  cards: readonly DayCards[];
+  cards: readonly RangeDayCards[];
   title: string;
 }>) => (
   <table className="sr-only">
@@ -323,109 +373,122 @@ const NightsTable = ({
   </table>
 );
 
-const RangePill = ({ choice }: Readonly<{ choice: RangeChoice }>) => (
-  <nav aria-label={COPY.rangeNav} className="segmented self-start">
-    {RANGE_CHOICES.map((one) => (
-      <Link
-        key={one}
-        href={rangeHref(PATH, one)}
-        prefetch={false}
-        aria-current={one === choice ? "page" : undefined}
-        className="segmented-item"
-      >
-        {COPY.rangeChoices[one]}
-      </Link>
-    ))}
-  </nav>
-);
-
+/**
+ * The range's nights, with `currentDay` (the replay's) highlighted, and a
+ * card for each measure picked with "Add biomarkers", each removable as on a
+ * single day. A pick on the calendar reports the night; Your Day moves the
+ * replay to it.
+ */
 export const TenDaysBoard = ({
   nights,
   cards,
-  calendar,
-  initialDay,
-  choice,
-  openable,
+  metrics,
+  chartIds,
+  onRemove,
+  currentDay,
+  onPickDay,
 }: Readonly<{
   nights: readonly NightSummary[];
-  cards: readonly DayCards[];
-  calendar: readonly CalendarDay[];
-  initialDay?: string;
-  choice: RangeChoice;
-  openable: readonly string[];
+  cards: readonly RangeDayCards[];
+  metrics: readonly RangeMetric[];
+  chartIds: readonly YourDayChartId[];
+  onRemove: (id: YourDayChartId) => void;
+  currentDay: string;
+  onPickDay: (day: string) => void;
 }>) => {
   const days = nights.map((night) => night.day);
-  const [selected, setSelected] = useState(Math.max(0, days.indexOf(initialDay ?? "")));
+  const selected = Math.max(0, days.indexOf(currentDay));
   const night = nights[selected];
   const card = cards[selected];
-  const lastOnRecord = calendar.at(-1)?.date ?? days.at(-1) ?? "";
+  const lastOnRecord = days.at(-1) ?? "";
   if (night === undefined || card === undefined) return null;
   const when = nightWords(night.day, lastOnRecord);
   const today = dayWords(night.day, lastOnRecord);
-  return (
-    <section className="page-stack mt-6 min-w-0" aria-labelledby="ten-days-title">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h2 id="ten-days-title" className="font-display text-2xl tracking-tight">
-            {nightsTitle(days.length)}
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            {COPY.range(formatDate(days[0], "short"), formatDate(days.at(-1), "long"))}
-          </p>
-        </div>
-        {night.notice === null ? null : (
-          <StatusBadge tone="neutral">{COPY.synthetic}</StatusBadge>
-        )}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <RangePill choice={choice} />
-        {openable.includes(night.day) ? (
-          <Link href={openDayHref(night.day)} className="quiet-link">
-            {COPY.openDay} <span aria-hidden="true">→</span>
-          </Link>
-        ) : null}
-      </div>
-      <div className="ten-days-board">
-        <div className="ten-days-lead">
-          <StagesCard stages={card.stages} when={when} />
-        </div>
-        <ScoreCard score={card.score} gap={card.scoreGap} when={when} />
-        <CalendarCard
-          calendar={calendar}
+  const calendar = nights.map((one) => ({
+    date: one.day,
+    measured:
+      one.resting_heart_rate.state === "available" || one.hrv.state === "available",
+  }));
+  const remove = (metric: RangeMetric) => (
+    <RemoveChartButton label={metric.label} onRemove={() => onRemove(metric.id)} />
+  );
+  // The sleep, night and steps measures keep their richer cards; the rest share one.
+  const cardFor = (metric: RangeMetric) =>
+    metric.id === SLEEP_CHART_ID ? (
+      <TrendCard
+        category="sleep"
+        label={COPY.label.scoreTrend}
+        sentence={
+          card.score === null
+            ? COPY.noScore(when)
+            : COPY.scoreSummary(card.score.score, when)
+        }
+        values={metric.values}
+        days={days}
+        selected={selected}
+        unit=""
+        how="mean"
+        note={COPY.note.scoreTrend}
+        headerAction={remove(metric)}
+      />
+    ) : metric.id === "resting_heart_rate" || metric.id === "hrv_rmssd" ? (
+      <NightlyCard
+        nights={nights}
+        selected={selected}
+        keyName={metric.id === "hrv_rmssd" ? "hrv" : "resting_heart_rate"}
+        label={metric.id === "hrv_rmssd" ? COPY.label.hrvTrend : COPY.label.restingTrend}
+        name={metric.id === "hrv_rmssd" ? "HRV" : "resting heart rate"}
+        unit={metric.id === "hrv_rmssd" ? "ms" : "bpm"}
+        lastOnRecord={lastOnRecord}
+        headerAction={remove(metric)}
+      />
+    ) : metric.id === "steps" ? (
+      days.length === 7 ? (
+        <WeekCard cards={cards} headerAction={remove(metric)} />
+      ) : (
+        <TrendCard
+          category="steps"
+          label={COPY.label.stepsTrend}
+          sentence={
+            card.stepsTotal === null
+              ? COPY.noSteps(today)
+              : COPY.stepsTotal(formatNumber(card.stepsTotal, 0), today)
+          }
+          values={metric.values}
           days={days}
-          selectedDay={night.day}
-          choice={choice}
-          onPick={(day) => setSelected(days.indexOf(day))}
-        />
-        <NightlyCard
-          nights={nights}
           selected={selected}
-          keyName="resting_heart_rate"
-          label={COPY.label.resting}
-          name="resting heart rate"
-          unit="bpm"
-          lastOnRecord={lastOnRecord}
+          unit="steps"
+          how="mean"
+          note={COPY.note.stepsTrend}
+          headerAction={remove(metric)}
         />
-        <NightlyCard
-          nights={nights}
-          selected={selected}
-          keyName="hrv"
-          label={COPY.label.hrv}
-          name="HRV"
-          unit="ms"
-          lastOnRecord={lastOnRecord}
-        />
-        <HeartCard hours={card.hours} when={today} />
-        {/* Without the weekly card, Steps takes two places so the row closes. */}
-        {choice === "7" ? (
-          <>
-            <StepsCard steps={card.steps} when={today} />
-            <WeekCard cards={cards} />
-          </>
-        ) : (
-          <div className="ten-days-wide">
-            <StepsCard steps={card.steps} when={today} />
+      )
+    ) : (
+      <RangeMetricCard
+        metric={metric}
+        days={days}
+        selected={selected}
+        headerAction={remove(metric)}
+      />
+    );
+  const shown = chartIds.flatMap((id) => metrics.filter((metric) => metric.id === id));
+  return (
+    <section
+      className="your-day-range @container/range flex min-w-0 flex-col gap-4"
+      // The date picker already names the range; the section keeps it for screen readers.
+      aria-label={`${nightsTitle(days.length)}: ${COPY.range(formatDate(days[0], "short"), formatDate(days.at(-1), "long"))}`}
+    >
+      <div className="ten-days-board">
+        <CalendarCard calendar={calendar} selectedDay={night.day} onPick={onPickDay} />
+        {shown.map((metric) => (
+          <div key={metric.id} className="min-w-0">
+            {cardFor(metric)}
           </div>
+        ))}
+        {shown.length === 0 && (
+          <p className="surface text-muted-foreground grid place-items-center p-4 text-center text-sm">
+            {YOUR_DAY_COPY.chart.empty}
+          </p>
         )}
       </div>
       <NightsTable nights={nights} cards={cards} title={nightsTitle(days.length)} />

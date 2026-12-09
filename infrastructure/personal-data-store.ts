@@ -372,6 +372,21 @@ export async function readPersonalDayObservations(
   end: Date,
   take: number,
 ) {
+  return readPersonalObservationPage(userId, start, end, take, null);
+}
+
+/**
+ * One page of the person's day and instant observations between two
+ * instants, after the row `afterId` in the same order. A long range reads
+ * page by page, so no single read opens more than `take` rows (#866).
+ */
+export async function readPersonalObservationPage(
+  userId: string,
+  start: Date,
+  end: Date,
+  take: number,
+  afterId: string | null,
+) {
   const cipher = await cipherForUser(userId);
   const rows = await database().personalObservation.findMany({
     where: {
@@ -382,6 +397,7 @@ export async function readPersonalDayObservations(
     orderBy: [{ effectiveAt: "asc" }, { id: "asc" }],
     select: { ...OBSERVATION_SELECT, codeSystem: true },
     take,
+    ...(afterId === null ? {} : { cursor: { id: afterId }, skip: 1 }),
   });
   return rows.map((row) => ({
     ...toObservation(cipher)(row),

@@ -6,16 +6,16 @@ import { useId } from "react";
 
 import { useReducedMotion } from "@/infrastructure/ui-kit/use-reduced-motion";
 
-import { PAGE_TITLE, YOUR_DAY, YOUR_TEN_DAYS, YOUR_TWIN } from "./twin-page-copy";
+import { PAGE_TITLE, YOUR_DAY, YOUR_TWIN } from "./twin-page-copy";
 
 export const YOUR_TWIN_PATH = "/digital-twin";
 export const YOUR_DAY_PATH = "/digital-twin/your-day";
-export const YOUR_TEN_DAYS_PATH = "/digital-twin/your-10-days";
+/** The last ten days as a range in Your Day; Your 10-Days became this range (#866). */
+export const YOUR_TEN_DAYS_PATH = "/digital-twin/your-day?range=10";
 
 const TABS = [
   { href: YOUR_TWIN_PATH, label: YOUR_TWIN },
   { href: YOUR_DAY_PATH, label: YOUR_DAY },
-  { href: YOUR_TEN_DAYS_PATH, label: YOUR_TEN_DAYS },
 ] as const;
 
 export const DigitalTwinTabs = ({ pathname }: Readonly<{ pathname: string }>) => {

@@ -1,10 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   createContext,
-  Suspense,
   useContext,
   useLayoutEffect,
   useState,
@@ -15,12 +13,9 @@ import { type YourDayKit } from "./day/data/your-day-kit";
 import { DigitalTwinScreen } from "./digital-twin-screen";
 import { DigitalTwinTabs, YOUR_DAY_PATH, YOUR_TWIN_PATH } from "./digital-twin-tabs";
 import { RecapOpen } from "./recap/recap-open";
-import { backToTenDaysHref, FROM_TEN_DAYS, pickDay } from "./ten-days/ten-days-links";
 import { TwinDayToolsTarget } from "./twin-day-tools";
 import { TwinHeroStage } from "./twin-hero-stage";
-import { PAGE_TITLE, YOUR_TEN_DAYS_COPY } from "./twin-page-copy";
-
-type DemoDays = Readonly<{ dates: readonly string[]; fallback: string }>;
+import { PAGE_TITLE } from "./twin-page-copy";
 
 type TwinEntryData = Readonly<{ configured: boolean; kit: YourDayKit | null }>;
 const TwinEntry = createContext<((entry: TwinEntryData) => () => void) | null>(null);
@@ -37,11 +32,7 @@ export function TwinHeroEntry({
   return null;
 }
 
-function TwinJourney({
-  day,
-  children,
-  panelHeader,
-}: Readonly<{ day: boolean; children: ReactNode; panelHeader?: ReactNode }>) {
+function TwinJourney({ day, children }: Readonly<{ day: boolean; children: ReactNode }>) {
   const [entry, setEntry] = useState<(TwinEntryData & { entered: boolean }) | null>(null);
   const [enter] = useState(() => (data: TwinEntryData) => {
     setEntry({ ...data, entered: true });
@@ -51,11 +42,7 @@ function TwinJourney({
 
   return (
     <TwinEntry.Provider value={enter}>
-      <TwinHeroStage
-        view={day ? "day" : "twin"}
-        enabled={day || twinVisible}
-        panelHeader={panelHeader}
-      >
+      <TwinHeroStage view={day ? "day" : "twin"} enabled={day || twinVisible}>
         {entry && (
           <div hidden={!twinVisible}>
             <DigitalTwinScreen
@@ -72,28 +59,7 @@ function TwinJourney({
   );
 }
 
-function BackToTenDays({ dates, fallback }: DemoDays) {
-  const search = useSearchParams();
-  const from = search.getAll("from");
-  if (from.length !== 1 || from[0] !== FROM_TEN_DAYS) return null;
-  const date = search.getAll("date");
-  return (
-    <Link
-      href={backToTenDaysHref(
-        pickDay(date.length === 1 ? date[0] : undefined, dates, fallback),
-      )}
-      className="quiet-link"
-    >
-      <span aria-hidden="true">← </span>
-      {YOUR_TEN_DAYS_COPY.backToTenDays}
-    </Link>
-  );
-}
-
-export const DigitalTwinFrame = ({
-  children,
-  demoDays,
-}: Readonly<{ children: ReactNode; demoDays?: DemoDays }>) => {
+export const DigitalTwinFrame = ({ children }: Readonly<{ children: ReactNode }>) => {
   const pathname = usePathname();
   const isYourDay = pathname === YOUR_DAY_PATH;
   const isWorkspace = isYourDay || pathname === YOUR_TWIN_PATH;
@@ -103,25 +69,16 @@ export const DigitalTwinFrame = ({
       <header className="twin-header">
         <h1 className="text-display">{PAGE_TITLE}</h1>
         <DigitalTwinTabs pathname={pathname} />
-        {pathname === YOUR_TWIN_PATH && <RecapOpen />}
         {isWorkspace && (
-          <div ref={setDayToolsTarget} className="twin-day-tools-slot ms-auto" />
+          <div className="twin-day-tools-slot ms-auto">
+            <div ref={setDayToolsTarget} />
+            {!isYourDay && <RecapOpen />}
+          </div>
         )}
       </header>
       {isWorkspace ? (
         <TwinDayToolsTarget.Provider value={isYourDay ? dayToolsTarget : null}>
-          <TwinJourney
-            day={isYourDay}
-            panelHeader={
-              isYourDay && demoDays ? (
-                <Suspense fallback={null}>
-                  <BackToTenDays {...demoDays} />
-                </Suspense>
-              ) : null
-            }
-          >
-            {children}
-          </TwinJourney>
+          <TwinJourney day={isYourDay}>{children}</TwinJourney>
         </TwinDayToolsTarget.Provider>
       ) : (
         children

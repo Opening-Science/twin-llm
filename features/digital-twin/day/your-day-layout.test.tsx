@@ -92,9 +92,12 @@ test("renders replay controls and events before playback begins", () => {
   expect(html).toContain('aria-label="Play"');
   expect(html.match(/data-replay-track/g)).toHaveLength(1);
   expect(html).toContain('aria-label="Replay speed"');
-  for (const kind of ["Sleep", "Heart rate", "Glucose"]) {
-    expect(html).toContain(`aria-label="Seek to ${kind}:`);
-  }
+  // No event points under the seek bar: the event playing and the legend sit there.
+  expect(html).toContain('aria-label="Seek to Sleep:');
+  expect(html.match(/aria-label="Seek to /g)).toHaveLength(1);
+  expect(html.indexOf('aria-label="Seek replay time"')).toBeLessThan(
+    html.indexOf('aria-label="Seek to Sleep:'),
+  );
   expect(html).toContain('aria-label="Event types"');
   for (const [icon, label] of [
     ["dumbbell", "Workout"],
@@ -190,9 +193,7 @@ test("explains lab particles directly after the anatomy and particle credits", (
   expect(html).toContain(">LDL cholesterol</h4>");
   expect(html).toContain(">C-reactive protein</h4>");
   expect(html).not.toContain('aria-label="Replay particle sources"');
-  expect(html).toContain(
-    `>Particle credits</a></p><p class="text-muted-foreground text-xs">${YOUR_DAY_COPY.particlesNote}</p>`,
-  );
+  expect(html).toContain(`>Particle credits</a>. ${YOUR_DAY_COPY.particlesNote}</p>`);
 });
 
 test("the atlas viewport has an accessible name and no on-screen controls", () => {

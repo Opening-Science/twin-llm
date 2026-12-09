@@ -93,6 +93,27 @@ export function TwinHeroStage({
     if (view === "day") setHandoff(scanCamera.current?.() ?? null);
   }, [view]);
 
+  // Use inputs that don't depend on the current pane or replay contents.
+  useLayoutEffect(() => {
+    const host = root.current;
+    const page = host?.closest<HTMLElement>(".shell-main");
+    if (!host || !page) return;
+    const header = host.previousElementSibling;
+    const measure = () => {
+      const top = page.getBoundingClientRect().top - page.scrollTop;
+      host.style.setProperty("--twin-view-height", `${page.clientHeight}px`);
+      host.style.setProperty(
+        "--twin-stage-offset",
+        `${Math.max(0, host.getBoundingClientRect().top - top)}px`,
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(page);
+    if (header) observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+
   useLayoutEffect(() => {
     if (view !== "day") {
       setReplayUiReady(false);
@@ -152,54 +173,58 @@ export function TwinHeroStage({
   return (
     <Stage.Provider value={{ ...actions, scan, panel, replay }}>
       <div ref={root} className="@container/replay">
-        <div className="twin-workspace-grid mt-6" hidden={!active}>
-          <div
-            data-twin-hero-stage=""
-            role={view === "day" ? "region" : undefined}
-            aria-label={view === "day" ? YOUR_DAY_COPY.viewerRegion : undefined}
-            className="twin-hero-stage wearables-hero"
-          >
+        {/* Your Day pins the stage beside (or above) everything after it (globals.css). */}
+        <div className="twin-workspace" data-view={view}>
+          <div className="twin-workspace-grid mt-6" hidden={!active}>
             <div
-              ref={setScan}
-              className="twin-hero-layer twin-hero-scan"
-              inert={view !== "twin" || !active}
-            />
-            {(day !== null || (hasTwinFrame && dayLoading)) && (
+              data-twin-hero-stage=""
+              role={view === "day" ? "region" : undefined}
+              aria-label={view === "day" ? YOUR_DAY_COPY.viewerRegion : undefined}
+              className="twin-hero-stage wearables-hero"
+            >
               <div
-                className="twin-hero-layer twin-hero-atlas"
-                data-front={showAtlas || undefined}
-                data-preparing={hasTwinFrame && atlas !== "ready" ? "" : undefined}
-                inert={!showAtlas || !dayReady}
-              >
-                <YourDayViewer
-                  embedded
-                  showStatus={!hasTwinFrame}
-                  handoff={handoff}
-                  onAvailability={actions.atlasAvailability}
-                  {...(view === "day" && active ? day : EMPTY)}
-                />
-              </div>
-            )}
-            {view === "day" &&
-              dayReady &&
-              hasTwinFrame &&
-              replayUiReady &&
-              atlas === "unavailable" && (
-                <p
-                  role="status"
-                  className="bg-card text-card-foreground absolute inset-x-2 bottom-2 z-10 rounded-md p-2 text-xs"
+                ref={setScan}
+                className="twin-hero-layer twin-hero-scan"
+                inert={view !== "twin" || !active}
+              />
+              {(day !== null || (hasTwinFrame && dayLoading)) && (
+                <div
+                  className="twin-hero-layer twin-hero-atlas"
+                  data-front={showAtlas || undefined}
+                  data-preparing={hasTwinFrame && atlas !== "ready" ? "" : undefined}
+                  inert={!showAtlas || !dayReady}
                 >
-                  {TWIN_HERO_COPY.referenceUnavailable}
-                </p>
+                  <YourDayViewer
+                    embedded
+                    showStatus={!hasTwinFrame}
+                    handoff={handoff}
+                    onAvailability={actions.atlasAvailability}
+                    {...(view === "day" && active ? day : EMPTY)}
+                  />
+                </div>
               )}
+              {view === "day" &&
+                dayReady &&
+                hasTwinFrame &&
+                replayUiReady &&
+                atlas === "unavailable" && (
+                  <p
+                    role="status"
+                    className="bg-card text-card-foreground absolute inset-x-2 bottom-2 z-10 rounded-md p-2 text-xs"
+                  >
+                    {TWIN_HERO_COPY.referenceUnavailable}
+                  </p>
+                )}
+            </div>
+            <div className="twin-workspace-side flex min-w-0 flex-col gap-2">
+              {panelHeader}
+              <div ref={setPanel} className="flex min-h-0 min-w-0 flex-1 flex-col" />
+            </div>
           </div>
-          <div className="twin-workspace-side flex min-w-0 flex-col gap-2">
-            {panelHeader}
-            <div ref={setPanel} className="flex min-h-0 min-w-0 flex-1 flex-col" />
-          </div>
+          {children}
         </div>
+        {/* After the workspace, so on Your Day it can stick to the bottom over all of it. */}
         <div ref={setReplay} className="twin-replay-slot" hidden={!dayReady} />
-        {children}
       </div>
     </Stage.Provider>
   );

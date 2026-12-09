@@ -245,7 +245,7 @@ describe("DigitalTwinScreen", () => {
   test("the hero Sources surface provides real navigation buttons even before a subject loads", () => {
     const markup = html({ enabled: false }, bodyEmpty, undefined, true);
     expect(markup).toContain("surface twin-timeline-panel");
-    for (const label of ["Go to Your Day", "Go to Your 10-Days"]) {
+    for (const label of ["Go to Your Day", "See the last 10 days"]) {
       const buttons = markup.match(/<button type="button"[^>]*>.*?<\/button>/g) ?? [];
       const action = buttons.find((button) => button.includes(`<span>${label}</span>`));
       expect(action).toContain('aria-hidden="true"');

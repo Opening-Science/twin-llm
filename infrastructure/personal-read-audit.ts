@@ -22,6 +22,7 @@ export const PERSONAL_READ_PURPOSES = [
   "connectors-page",
   "dashboard-page",
   "day-replay",
+  "day-range",
   "sync-oura",
   "sync-whoop",
   "sync-google-health",

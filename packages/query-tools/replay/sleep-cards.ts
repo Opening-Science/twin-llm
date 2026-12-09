@@ -208,43 +208,58 @@ const minuteOfDay = (instant: string, zone: string): number => {
   return (hours ?? 0) * 60 + (minutes ?? 0);
 };
 
+/**
+ * The day's readings of one stream by local hour. Each reading's clock is
+ * read once: a range of days asks for many days' hours, and each day's usual
+ * asks again for the weeks before it.
+ */
+const byHour = (
+  day: ReplayDay,
+  stream: "heart_rate" | "steps",
+): readonly (readonly (number | null)[])[] | null => {
+  const readings = day.readings
+    .filter((reading) => reading.stream === stream)
+    .filter(isAvailable);
+  if (readings.length === 0) return null;
+  const hours: (number | null)[][] = Array.from({ length: 24 }, () => []);
+  for (const reading of readings) {
+    hours[Math.floor(minuteOfDay(reading.at, day.time_zone) / 60)]?.push(reading.value);
+  }
+  return hours;
+};
+
 /** The day's heart rate, lowest to highest, hour by hour; null for an hour with none. */
 export const hourRanges = (day: ReplayDay | undefined): readonly HourRange[] | null => {
   if (day === undefined) return null;
-  const readings = day.readings
-    .filter((reading) => reading.stream === "heart_rate")
-    .filter(isAvailable);
-  if (readings.length === 0) return null;
-  return Array.from({ length: 24 }, (_, hour) => {
-    const values = readings
-      .filter(
-        (reading) => Math.floor(minuteOfDay(reading.at, day.time_zone) / 60) === hour,
-      )
-      .flatMap((reading) => (reading.value === null ? [] : [reading.value]));
+  const hours = byHour(day, "heart_rate");
+  if (hours === null) return null;
+  return hours.map((all) => {
+    const values = all.filter((value): value is number => value !== null);
     return values.length === 0
       ? null
       : { min: Math.min(...values), max: Math.max(...values) };
   });
 };
 
+const HOURLY_STEPS = new WeakMap<ReplayDay, readonly number[] | null>();
+
 /** The running total of steps at the end of each hour, or null with no steps. */
 const hourlySteps = (day: ReplayDay | undefined): readonly number[] | null => {
   if (day === undefined) return null;
-  const readings = day.readings
-    .filter((reading) => reading.stream === "steps")
-    .filter(isAvailable);
-  if (readings.length === 0) return null;
-  const perHour = Array.from({ length: 24 }, (_, hour) =>
-    readings
-      .filter(
-        (reading) => Math.floor(minuteOfDay(reading.at, day.time_zone) / 60) === hour,
-      )
-      .reduce((sum, reading) => sum + (reading.value ?? 0), 0),
-  );
-  return perHour.reduce<readonly number[]>(
-    (totals, steps) => [...totals, (totals.at(-1) ?? 0) + steps],
-    [],
-  );
+  const known = HOURLY_STEPS.get(day);
+  if (known !== undefined) return known;
+  const hours = byHour(day, "steps");
+  const running =
+    hours === null
+      ? null
+      : hours
+          .map((values) => values.reduce<number>((sum, value) => sum + (value ?? 0), 0))
+          .reduce<readonly number[]>(
+            (totals, steps) => [...totals, (totals.at(-1) ?? 0) + steps],
+            [],
+          );
+  HOURLY_STEPS.set(day, running);
+  return running;
 };
 
 export const stepsDay = (history: readonly ReplayDay[], day: string): StepsDay | null => {

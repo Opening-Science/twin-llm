@@ -8,6 +8,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - open-twin pinned at `27ccbd40db282050c79d902c793de2863fb42332`, open-twin `main` of 27 Nov 2026 (was `2fd26911c43c3007c8b87a88bf8a3647fa90ded0`). Upstream removed its reliability grades and source selection (#300); TwinLLM keeps a copy from `2fd26911` in `infrastructure/open-twin-adapters/source-reliability.ts`, so the wearable source rules (#464) are unchanged. Docs: `docs/open-twin-pins.md`.
+- Digital Twin: Your Day and Your 10-Days are one view. The date picker chooses a day or a range of up to 365 days (presets or custom), for the demo and for your own data. The 3D viewer stays pinned in view while you scroll (a compact strip on phones), and the replay is a bar pinned to the bottom of the page. A range replays as one timeline from its first day to its last, the 3D effects following the day under the cursor, and the range's cards highlight that day; picking a day on the calendar moves the replay there. Each day's readings load as the replay reaches it. The range's cards are picked and removed with the same Add biomarkers picker as a single day, and they choose the 3D particles; the demo has synthetic daily LDL and CRP results, so a range shows LDL and CRP particles changing as it plays. `/digital-twin/your-10-days` redirects to the matching range. Range summaries of your own data are paged, capped at 100,000 imported rows, and audited as `personal.read.day-range`. Docs: `docs/anatomy.md`.
+- The day cards' hourly heart rate and steps read each reading's clock once, so a day's kit cards and a long range render in well under a second instead of several seconds.
 
 ## [0.2.0] - 2026-11-27
 

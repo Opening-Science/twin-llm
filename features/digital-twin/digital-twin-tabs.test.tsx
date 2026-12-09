@@ -6,7 +6,6 @@ import { DigitalTwinTabs } from "./digital-twin-tabs";
 const tabs = [
   { href: "/digital-twin", label: "Your Twin" },
   { href: "/digital-twin/your-day", label: "Your Day" },
-  { href: "/digital-twin/your-10-days", label: "Your 10-Days" },
 ] as const;
 
 describe("Digital Twin tabs", () => {

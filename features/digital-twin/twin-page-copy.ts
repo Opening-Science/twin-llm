@@ -11,13 +11,12 @@ import {
 export const PAGE_TITLE = "Digital Twin";
 export const YOUR_TWIN = "Your Twin";
 export const YOUR_DAY = "Your Day";
-export const YOUR_TEN_DAYS = "Your 10-Days";
 export const BODY_TWIN = "Body twin";
 export const BODY_TWIN_NOTE =
   "A 3D body with reference anatomy and biomarkers. Not a statement about a person.";
 export const TWIN_HERO_COPY = {
   goToDay: "Go to Your Day",
-  goToTenDays: "Go to Your 10-Days",
+  goToTenDays: "See the last 10 days",
   controls: "3D viewer controls",
   referenceUnavailable:
     "Reference anatomy is unavailable. Showing the model from Your Twin.",
@@ -137,11 +136,51 @@ export const YOUR_DAY_COPY = {
     group: "Replay date picker",
     dialog: "Choose replay date",
     current: "Replay date: ",
+    currentRange: "Replay range: ",
     empty: "Choose date",
     selected: "Selected date",
     today: "Today",
     previousDay: "Previous day",
     nextDay: "Next day",
+    mode: "Show",
+    dayMode: "Day",
+    rangeMode: "Range",
+    presets: "Quick ranges",
+    lastDays: (count: number) => `Last ${count} days`,
+    rangeHint: "Pick the first day, then the last.",
+    pickLast: "Now pick the last day.",
+    rangeTitle: (first: string, last: string) => `${first} to ${last}`,
+    dayCount: (count: number) => `${count} ${count === 1 ? "day" : "days"}`,
+    tooLong: (max: number) => `Choose up to ${max} days.`,
+    apply: "Apply",
+    cancel: "Cancel",
+  },
+  range: {
+    invalid: "That date or range could not be read, so one day is shown instead.",
+    tooLong: (max: number) =>
+      `Ranges can be up to ${max} days, so one day is shown instead.`,
+    personalTitle: (count: number) => `${count} days`,
+    days: "Days",
+    daysNote: "A day counts when any measure has a reading that day.",
+    measuredDays: (measured: number, total: number) =>
+      `${measured} of ${total} days have readings.`,
+    calendarHint:
+      "Arrow keys move between days, Up and Down a week; Enter focuses one. Change the range with the date picker.",
+    noMetrics: "No imported or synced readings in this range.",
+    failed: "Could not load this range's readings. The focused day is still shown.",
+    truncated: (day: string) =>
+      `Imported readings were read up to ${day}; this range holds more than one view reads at once.`,
+    connectorWindow:
+      "Synced wearables are read from their latest sync, so earlier days may show no data.",
+    aggregation: {
+      sum: "Daily total",
+      mean: "Daily average",
+      last: "Daily value",
+    },
+    dayValue: (label: string, value: string, unit: string, day: string) =>
+      `${label} was ${value} ${unit} on ${day}.`.replace(/ {2}/g, " "),
+    noDayValue: (label: string, day: string) => `No ${label} reading on ${day}.`,
+    readoutNoData: "no data",
   },
   chart: {
     /** Sensor (CGM) and blood readings are different measures, so each says which. */
@@ -278,20 +317,20 @@ export const YOUR_DAY_COPY = {
   },
 } as const;
 
-/** Your 10-Days: the chart kit's cards for a stretch of nights, one picked (#866). */
+/** A range in Your Day: the chart kit's cards for a stretch of nights, one focused (#866). */
 export const YOUR_TEN_DAYS_COPY = {
-  rangeNav: "Nights shown",
-  rangeChoices: { "7": "Week", "10": "10 days", "30": "Month", custom: "Custom" },
   range: (first: string, last: string) => `${first} to ${last}`,
+  weekOf: (first: string, last: string) => `${first} to ${last}`,
+  weeklyAverage: "average",
+  rangeMedian: "Median",
+  weeklyMedian: "Weekly median",
+  stepsTotal: (total: string, when: string) => `${total} steps ${when}.`,
   synthetic: "Synthetic data",
   measured: "Measured",
   derived: "Derived",
   syntheticTag: "Synthetic",
   enteredTag: "Entered",
   howWorkedOut: "How is this worked out?",
-  openDay: "Open this day in Your Day",
-  backToTenDays: "Back to Your 10-Days",
-  personal: "Ten nights from your own devices are not shown here yet.",
   noData: "No data",
   usual: "Usual",
   label: {
@@ -303,6 +342,10 @@ export const YOUR_TEN_DAYS_COPY = {
     heart: "Heart rate",
     steps: "Steps",
     weekly: "Steps: Weekly",
+    stepsTrend: "Steps: Daily",
+    scoreTrend: "Sleep: Nightly scores",
+    restingTrend: "Resting heart rate: Nightly",
+    hrvTrend: "HRV: Nightly",
   },
   /** The night that ended on a day: within the last week by its weekday, else by its date. */
   nightByWeekday: (weekday: string) => `on ${weekday} night`,
@@ -347,9 +390,8 @@ export const YOUR_TEN_DAYS_COPY = {
   averageSteps: "Average steps",
   measuredNights: (measured: number, total: number) =>
     `${measured} of ${total} nights measured.`,
-  pickLast: (first: string) => `From ${first}: now pick the last night.`,
   calendarHint:
-    "Arrow keys move between nights, Up and Down a week; Enter picks one. In Custom, pick the first night, then the last.",
+    "Arrow keys move between nights, Up and Down a week; Enter focuses one. Change the range with the date picker.",
   readoutMeasured: "measured",
   readoutNoData: "no data",
   legend: {
@@ -365,6 +407,9 @@ export const YOUR_TEN_DAYS_COPY = {
     heart: "Lowest to highest, hour by hour.",
     steps: "Grey is your usual by the same hour.",
     weekly: "Each day against the week's average.",
+    scoreTrend: "Each night's score; the line is the range's median.",
+    nights: "A night counts as measured when it has a resting heart rate or HRV reading.",
+    stepsTrend: "Each day's total; the line is the range's median.",
   },
   table: {
     caption: (title: string) => `Each night shown: ${title.toLowerCase()}`,

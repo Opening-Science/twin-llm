@@ -107,6 +107,7 @@ export function YourDayVitalsPanel({
   reducedMotion,
   personal,
   cameraRequest,
+  day,
   children,
 }: Readonly<{
   series: ReadonlyMap<YourDayChartId, VitalSeries>;
@@ -116,9 +117,16 @@ export function YourDayVitalsPanel({
   reducedMotion: boolean;
   personal: boolean;
   cameraRequest?: YourDayCameraRequest;
+  /**
+   * The day the series belong to, when the replay runs over several days;
+   * a lab's last result then carries over from earlier days.
+   */
+  day?: string;
   children?: ReactNode;
 }>) {
   const { cursorMs, selection, status } = useReplaySnapshot();
+  const labDay = day ?? selection.day;
+  const carryLabs = day !== undefined;
   const [heartId, setHeart] = useState("");
   const [particleStatus, setParticleStatus] = useState<GlucoseStatus>("idle");
   const [retry, setRetry] = useState(0);
@@ -136,10 +144,12 @@ export function YourDayVitalsPanel({
           chart,
           vitals: chart ? series.get(chart.id) : undefined,
           labs:
-            chart && kind !== "glucose" ? labParticleReadings(chart, selection.day) : [],
+            chart && kind !== "glucose"
+              ? labParticleReadings(chart, labDay, carryLabs)
+              : [],
         };
       }),
-    [particleOptions, particleSelection, selection.day, series],
+    [particleOptions, particleSelection, labDay, carryLabs, series],
   );
   const particles = useMemo(() => {
     const models: ReplayParticleModel[] = [];

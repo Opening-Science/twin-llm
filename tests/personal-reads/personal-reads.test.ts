@@ -1238,7 +1238,7 @@ const PAGES: Readonly<Record<string, "gated" | Readonly<{ open: string }>>> = {
   },
   "app/(shell)/digital-twin/page.tsx": "gated",
   "app/(shell)/digital-twin/your-day/page.tsx": "gated",
-  "app/(shell)/digital-twin/your-10-days/page.tsx": "gated",
+  "app/(shell)/digital-twin/your-10-days/page.tsx": { open: "a redirect" },
   "app/(shell)/digital-twin/recap/page.tsx": "gated",
   "app/(shell)/docs/[[...slug]]/page.tsx": { open: "the docs" },
   "app/(shell)/lab/page.tsx": {
@@ -1270,6 +1270,9 @@ const SERVER_ACTIONS: Readonly<
 > = {
   "features/compare/start-turn.ts": {
     gated: { startTurn: "vaultRefusalForAction()" },
+  },
+  "features/digital-twin/day/your-day-actions.ts": {
+    gated: { loadReplayDay: "vaultRefusalForAction()" },
   },
   "app/(focus)/start/actions.ts": {
     gated: { startStarterThread: "startTurn(" },

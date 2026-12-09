@@ -161,7 +161,7 @@ const SourcesSection = ({
           </Button>
           <Button
             className={`${SOURCE_ACTION} bg-background`}
-            onClick={() => router.push(YOUR_TEN_DAYS_PATH)}
+            onClick={() => router.push(YOUR_TEN_DAYS_PATH, { scroll: false })}
           >
             <CalendarDays
               aria-hidden="true"

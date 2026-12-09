@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useMemo } from "react";
 
+import { formatDate } from "@/infrastructure/format-measure";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 import { useReplayActions, useReplaySnapshot } from "../../replay/replay-provider";
 import { stepReplayOnArrow } from "../../replay/replay-seek-keys";
@@ -38,6 +39,12 @@ const STYLES = {
 } satisfies Record<TimelineKind, { label: string; icon: LucideIcon; color: string }>;
 
 const timeAt = (ms: number, zone: string) => localClock(new Date(ms), zone).time;
+/** "27 Oct": the local day of an instant, for a replay over several days. */
+const dateAt = (ms: number, zone: string) =>
+  formatDate(localClock(new Date(ms), zone).day, "short");
+/** The clock of a day; with the date in front when the replay runs over several days. */
+const stampAt = (ms: number, zone: string, multiDay: boolean) =>
+  multiDay ? `${dateAt(ms, zone)} ${timeAt(ms, zone)}` : timeAt(ms, zone);
 const iconSize = "block size-3.5 shrink-0";
 const clockBadge =
   "bg-card grid size-5 shrink-0 place-items-center rounded-full border border-current";
@@ -48,12 +55,12 @@ function EventIcon({ kind }: Readonly<{ kind: TimelineKind }>) {
 }
 
 function YourDayReplayClock({ data }: Readonly<{ data: YourDayReplayData | null }>) {
-  const { cursorMs, selection } = useReplaySnapshot();
+  const { cursorMs, selection, multiDay } = useReplaySnapshot();
   const active = data ? activeTimelineEvents(data.events, cursorMs) : [];
   const primary = active[0];
   const activeKinds = [...new Set(active.map(({ kind }) => kind))].reverse();
   return (
-    <div className="bg-muted flex h-10 shrink-0 items-center gap-2 rounded-xl px-3">
+    <div className="bg-muted flex h-8 shrink-0 items-center gap-2 rounded-lg px-2.5">
       <h2 id="your-day-replay" className="sr-only">
         {YOUR_DAY_COPY.clock}
       </h2>
@@ -80,9 +87,9 @@ function YourDayReplayClock({ data }: Readonly<{ data: YourDayReplayData | null 
         ))}
       </span>
       <span
-        className={`w-[5ch] font-mono text-xl font-semibold whitespace-nowrap tabular-nums ${primary ? STYLES[primary.kind].color : "text-foreground"}`}
+        className={`${multiDay ? "" : "w-[5ch]"}font-mono text-lg font-semibold whitespace-nowrap tabular-nums ${primary ? STYLES[primary.kind].color : "text-foreground"}`}
       >
-        {data ? timeAt(cursorMs, selection.time_zone) : "--:--"}
+        {data ? stampAt(cursorMs, selection.time_zone, multiDay) : "--:--"}
       </span>
       <span className="sr-only">
         {active.length
@@ -96,7 +103,8 @@ function YourDayReplayClock({ data }: Readonly<{ data: YourDayReplayData | null 
 }
 
 export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | null }>) {
-  const { cursorMs, startMs, endMs, selection, speed, status } = useReplaySnapshot();
+  const { cursorMs, startMs, endMs, selection, speed, status, multiDay } =
+    useReplaySnapshot();
   const { play, pause, replay, seek, setSpeed, step } = useReplayActions();
   const segments = useMemo(
     () => timelineSegments(data?.events ?? [], startMs, endMs),
@@ -106,10 +114,10 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
     return (
       <section
         aria-labelledby="your-day-replay"
-        className="surface p-4 not-dark:border-transparent"
+        className="surface your-day-replay-bar flex items-center gap-3 not-dark:border-transparent"
       >
         <YourDayReplayClock data={data} />
-        <p className="text-muted-foreground mt-2 text-sm">{COPY.noDemoDay}</p>
+        <p className="text-muted-foreground text-sm">{COPY.noDemoDay}</p>
       </section>
     );
   }
@@ -119,29 +127,34 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
   const position = (ms: number) =>
     ((Math.min(endMs, Math.max(startMs, ms)) - startMs) / (endMs - startMs)) * 100;
   const eventTime = (event: TimelineEvent) =>
-    timeAt(Math.max(startMs, event.start), zone);
+    stampAt(Math.max(startMs, event.start), zone, multiDay);
   const eventLabel = (event: TimelineEvent) =>
     `${COPY.seekTo} ${STYLES[event.kind].label}: ${event.label}, ${eventTime(event)}`;
   const jump = (event: TimelineEvent) => seek(event.start);
   const active = activeTimelineEvents(events, cursorMs)[0];
   const eventRange = (event: TimelineEvent) =>
-    `${eventTime(event)}${event.end > event.start ? `–${timeAt(Math.min(endMs - 1, event.end), zone)}` : ""}`;
+    `${eventTime(event)}${event.end > event.start ? `–${stampAt(Math.min(endMs - 1, event.end), zone, multiDay)}` : ""}`;
   const playLabel = status === "playing" ? COPY.pause : atEnd ? COPY.replay : COPY.play;
 
   return (
-    <section aria-labelledby="your-day-replay" className="surface twin-timeline-panel">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+    <section
+      aria-labelledby="your-day-replay"
+      className="surface your-day-replay-bar @container"
+    >
+      {/* The clock and controls above the track; what is happening and the legend below it. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <YourDayReplayClock data={data} />
           {notice && (
-            <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs">
+            <span className="bg-muted text-muted-foreground shrink-0 rounded-full px-2 py-0.5 text-xs">
               {COPY.demoData}
             </span>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-foreground mr-1 text-xs tabular-nums">
-            {timeAt(cursorMs, zone)} / {timeAt(endMs - 1, zone)}
+            {stampAt(cursorMs, zone, multiDay)} /{" "}
+            {multiDay ? dateAt(endMs - 1, zone) : timeAt(endMs - 1, zone)}
           </span>
           <button
             type="button"
@@ -179,8 +192,9 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
           </div>
         </div>
       </div>
-      <div className="mt-3 px-1.5">
-        <div className="relative">
+      <div className="mt-0.5 px-1.5">
+        {/* A little room above and below the seek track, so it is easy to grab. */}
+        <div className="relative my-2">
           <div
             className="pointer-events-none absolute inset-x-0 top-1/2 flex h-2.5 -translate-y-1/2"
             aria-hidden="true"
@@ -201,8 +215,8 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
           <input
             type="range"
             aria-label={COPY.seek}
-            aria-valuetext={`${timeAt(cursorMs, zone)} (${localClock(new Date(cursorMs), zone).offset})`}
-            className={`${styles.seek} focus-visible:outline-ring relative block h-8 w-full cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2`}
+            aria-valuetext={`${stampAt(cursorMs, zone, multiDay)} (${localClock(new Date(cursorMs), zone).offset})`}
+            className={`${styles.seek} focus-visible:outline-ring relative block h-7 w-full cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2`}
             min={0}
             max={endMs - startMs - 1}
             value={cursorMs - startMs}
@@ -220,7 +234,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
           />
           <span
             aria-hidden="true"
-            className="bg-foreground pointer-events-none absolute top-1/2 h-7 w-0.5 -translate-1/2"
+            className="bg-foreground pointer-events-none absolute top-1/2 h-6 w-0.5 -translate-1/2"
             style={{ left: `${position(cursorMs)}%` }}
           >
             <span className="border-card bg-foreground absolute top-1/2 left-1/2 size-2.5 -translate-1/2 rounded-full border-2" />
@@ -228,7 +242,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
         </div>
         <div
           aria-hidden="true"
-          className="text-muted-foreground relative h-5 text-[0.6875rem] tabular-nums @lg:text-xs"
+          className="text-muted-foreground relative h-4 text-[0.6875rem] tabular-nums"
         >
           {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((tick) => (
             <span
@@ -242,40 +256,21 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
               }
               style={tick > 0 && tick < 8 ? { left: `${tick * 12.5}%` } : undefined}
             >
-              {timeAt(
+              {(multiDay ? dateAt : timeAt)(
                 tick === 8 ? endMs - 1 : startMs + ((endMs - startMs) * tick) / 8,
                 zone,
               )}
             </span>
           ))}
         </div>
-        {events.length > 0 && (
-          <div className="relative">
-            {(["heart", "glucose"] as const).map((kind) => (
-              <div key={kind} className="relative h-4">
-                {events
-                  .filter((event) => event.kind === kind)
-                  .map((event) => (
-                    <button
-                      key={event.id}
-                      type="button"
-                      aria-label={eventLabel(event)}
-                      title={eventLabel(event)}
-                      className="focus-visible:outline-ring hover:bg-muted absolute top-0 grid size-4 -translate-x-1/2 place-items-center rounded-sm focus-visible:z-20 focus-visible:outline-2"
-                      style={{ left: `${position(event.start)}%` }}
-                      onClick={() => jump(event)}
-                    >
-                      <EventIcon kind={kind} />
-                    </button>
-                  ))}
-              </div>
-            ))}
-          </div>
-        )}
       </div>
-      {events.length > 0 ? (
-        <div className="mt-3 grid items-start gap-x-4 gap-y-2 @2xl:grid-cols-[minmax(0,1fr)_auto]">
-          {active ? (
+      <div className="mt-0.5 flex min-h-4 items-center justify-between gap-x-4 gap-y-1 px-1.5">
+        <div className="flex min-w-0 items-center">
+          {events.length === 0 ? (
+            <p className="text-muted-foreground min-w-0 truncate text-xs/4">
+              {COPY.noEvents}
+            </p>
+          ) : active ? (
             <button
               type="button"
               className="focus-visible:outline-ring flex h-4 max-w-xs min-w-0 items-center gap-2 rounded-sm text-left text-xs hover:underline focus-visible:outline-2"
@@ -290,11 +285,15 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
               </span>
             </button>
           ) : (
-            <p className="text-muted-foreground text-xs/4">{COPY.noActiveEvent}</p>
+            <p className="text-muted-foreground min-w-0 truncate text-xs/4">
+              {COPY.noActiveEvent}
+            </p>
           )}
+        </div>
+        {events.length > 0 && (
           <ul
             aria-label={COPY.eventTypes}
-            className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs/4"
+            className="text-muted-foreground hidden flex-wrap gap-x-3 gap-y-1 text-xs/4 @lg:flex"
           >
             {EVENT_KINDS.map((kind) => (
               <li key={kind} className="flex items-center gap-1">
@@ -303,10 +302,8 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
               </li>
             ))}
           </ul>
-        </div>
-      ) : (
-        <p className="text-muted-foreground mt-3 text-sm">{COPY.noEvents}</p>
-      )}
+        )}
+      </div>
     </section>
   );
 }

@@ -3,7 +3,7 @@
 .twin-hero-stage {
   position: relative;
   z-index: 1;
-  height: var(--twin-hero-height);
+  height: var(--twin-pane-height);
   min-width: 0;
   overflow: hidden;
   border-radius: 0.75rem;
@@ -54,8 +54,15 @@
 
 /* Keep the same header wrapping even when Your Twin has no replay tools. */
 .twin-day-tools-slot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   width: min(100%, 24rem);
-  min-height: 2.5rem;
+  min-height: 2.75rem;
+}
+
+.twin-day-tools-slot > div:empty {
+  display: none;
 }
 
 .twin-day-tools-slot .twin-day-date-popover {
@@ -74,7 +81,7 @@
   }
 
   .twin-workspace-side {
-    height: var(--twin-hero-height);
+    height: var(--twin-pane-height);
   }
 
   .twin-workspace-controls {
@@ -146,6 +153,124 @@
 
 .twin-workspace-content {
   animation: twin-workspace-content-in 250ms ease-out both;
+}
+
+/*
+  Reserve space for the replay and credits on both tabs, even before Your
+  Day loads. The reservation depends on width, not on replay content; otherwise
+  loading the controls or changing the range could resize the shared canvas.
+*/
+.twin-workspace {
+  --twin-replay-reserve: 14rem;
+  --twin-pane-height: max(
+    7rem,
+    min(
+      clamp(10rem, 28svh, 15rem),
+      calc(
+        var(--twin-view-height, 100svh) - var(--page-block) - var(--twin-replay-reserve) -
+          6rem
+      )
+    )
+  );
+}
+
+@container replay (min-width: 48rem) {
+  .twin-workspace {
+    --twin-replay-reserve: 12.5rem;
+  }
+}
+
+@container replay (min-width: 62rem) {
+  .twin-workspace {
+    --twin-replay-reserve: 11.375rem;
+  }
+}
+
+.twin-workspace[data-view="day"] > .twin-workspace-grid:not([hidden]) {
+  display: contents;
+}
+
+.twin-workspace[data-view="day"] .twin-hero-stage {
+  position: sticky;
+  top: var(--page-block);
+  z-index: 5;
+  margin-top: 1.5rem;
+}
+
+.twin-workspace[data-view="day"] .twin-workspace-side {
+  margin-top: 1rem;
+}
+
+/* The pinned replay ends the page, so the page's bottom gutter would only sit empty under it. */
+.page-extra-wide:has(.twin-workspace[data-view="day"]) {
+  padding-bottom: 0;
+}
+
+.twin-workspace[data-view="day"] ~ .twin-replay-slot:not([hidden]) {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  padding-block: 0.375rem 0.5rem;
+  background: linear-gradient(to top, var(--color-background) 80%, transparent);
+}
+
+@media (width >= 64rem) {
+  .twin-workspace[data-view="day"] .twin-hero-stage {
+    top: 1rem;
+  }
+}
+
+@container replay (min-width: 42rem) {
+  .twin-workspace {
+    --twin-pane-height: max(
+      18rem,
+      min(
+        var(--twin-hero-height),
+        calc(
+          var(--twin-view-height, 100svh) - var(--twin-stage-offset, 2rem) - 1.5rem -
+            0.5rem - var(--twin-replay-reserve)
+        )
+      )
+    );
+  }
+
+  .twin-workspace[data-view="day"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: 1rem;
+    align-items: start;
+  }
+
+  .twin-workspace[data-view="day"] > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .twin-workspace[data-view="day"] .twin-hero-stage {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+  }
+
+  .twin-workspace[data-view="day"] .twin-workspace-side {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 1.5rem;
+  }
+
+  /* Like the day's charts, a range's cards scroll inside the panel beside the stage. */
+  .twin-workspace-side .your-day-range-panel {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+  }
+}
+
+/* The pinned replay: one row of controls over the track, compact enough that
+   the 3D stage keeps Your Twin's height above it. */
+.your-day-replay-bar {
+  @apply text-foreground px-3.5 py-2 not-dark:border-transparent;
 }
 
 .twin-replay-slot:not(:empty) {
@@ -809,7 +934,9 @@
      the tabs; where the tabs wrap below the title, it sits beside the title
      instead, so the header keeps the height the loading skeleton reserves. */
   .twin-header {
-    @apply @container/twin-header flex flex-wrap items-center gap-x-5 gap-y-3;
+    /* At least the height of Your Twin's Recap button, so switching tabs
+       never moves the 3D stage up or down. */
+    @apply @container/twin-header flex min-h-11 flex-wrap items-center gap-x-5 gap-y-3;
   }
 
   /* Title, tabs and link fit on one line from 40rem; below that the tabs go
@@ -820,11 +947,6 @@
 
   .twin-header > .quiet-link {
     @apply @max-[40rem]/twin-header:-ms-2;
-  }
-
-  /* Twin Recap's button on the twin header (#1018): the header line's end. */
-  .twin-header:has(> .recap-open) > nav {
-    @apply @max-[40rem]/twin-header:order-last;
   }
 
   .recap-open {
@@ -1334,18 +1456,19 @@
     @apply border-input hover:bg-muted focus-visible:outline-ring grid size-11 shrink-0 place-items-center rounded-full border text-xl focus-visible:outline-2 disabled:opacity-30;
   }
 
-  /* Your 10-Days on the kit (#866): three across, the two sleep cards
-     leading, a card two wide where the row would otherwise leave a gap. */
+  /* A range in Your Day (#866): the two sleep cards leading, a card two wide
+     where the row would otherwise leave a gap. Sized by the range's own
+     width, since it shares the page with the 3D stage. */
   .ten-days-board {
-    @apply grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3;
+    @apply grid items-start gap-4 @lg/range:grid-cols-2 @4xl/range:grid-cols-3;
   }
 
   .ten-days-lead {
-    @apply md:col-span-2;
+    @apply @lg/range:col-span-2;
   }
 
   .ten-days-wide {
-    @apply xl:col-span-2;
+    @apply @4xl/range:col-span-2;
   }
 
   /* A sheet from the bottom of a phone screen (bottom-sheet.tsx). */
