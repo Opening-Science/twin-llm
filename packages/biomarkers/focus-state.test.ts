@@ -15,7 +15,7 @@ describe("focusOrgans", () => {
   });
 
   test("an organ with no mapped marker has none", () => {
-    expect(focusOrgans("heart")).toEqual([]);
+    expect(focusOrgans("lung")).toEqual([]);
   });
 
   test("a system takes every mapped organ the group table files under it", () => {
@@ -36,6 +36,7 @@ describe("focusLoincs", () => {
       "1558-6",
     ]);
     expect(focusLoincs("lung")).toEqual([]);
+    expect(focusLoincs("heart")).toEqual([]);
   });
 });
 

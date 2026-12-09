@@ -53,6 +53,7 @@ export const PickSurface = ({
   layers,
   hiddenSystems,
   onPick,
+  onHover,
   onHeartFocus,
 }: Readonly<{
   enabled: boolean;
@@ -65,10 +66,12 @@ export const PickSurface = ({
   hiddenSystems: readonly OrganSystem[];
   /** null: the tap hit nothing that draws. */
   onPick: (picked: Picked | null) => void;
+  onHover?: (target: Picked["target"] | null) => void;
   onHeartFocus?: (box: Box3) => void;
 }>) => {
   const gl = useThree((state) => state.gl);
   const camera = useThree((state) => state.camera);
+  const hoverEnabled = onHover !== undefined;
   const byMesh = useMemo(() => new Map(parts.map((part) => [part.mesh, part])), [parts]);
   // The listeners read the latest values without being re-attached.
   const live = useRef({
@@ -80,6 +83,7 @@ export const PickSurface = ({
     layers,
     hiddenSystems,
     onPick,
+    onHover,
     onHeartFocus,
   });
   useEffect(() => {
@@ -92,6 +96,7 @@ export const PickSurface = ({
       layers,
       hiddenSystems,
       onPick,
+      onHover,
       onHeartFocus,
     };
   });
@@ -105,7 +110,7 @@ export const PickSurface = ({
     let multiTouch = false;
 
     /** Picks along the ray through a canvas point in normalised device coordinates. */
-    const pick = (x: number, y: number) => {
+    const pick = (x: number, y: number, hover = false) => {
       const now = live.current;
       pointer.set(x, y);
       raycaster.setFromCamera(pointer, camera);
@@ -124,6 +129,10 @@ export const PickSurface = ({
       const chosen = index === null ? null : mapped[index]!;
       const heart = chosen?.part ? isHeartHit(chosen.part, chosen.face) : false;
       const target = chosen ? pickTarget(chosen.part, now.groups) : null;
+      if (hover) {
+        now.onHover?.(target);
+        return;
+      }
       now.onPick(
         chosen && target
           ? {
@@ -143,7 +152,28 @@ export const PickSurface = ({
       }
     };
 
+    let hoverFrame = 0;
+    const clearHover = () => {
+      cancelAnimationFrame(hoverFrame);
+      hoverFrame = 0;
+      live.current.onHover?.(null);
+    };
+    const pickAt = (event: PointerEvent, hover = false) => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      pick(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1,
+        hover,
+      );
+    };
+    const onMove = (event: PointerEvent) => {
+      if (event.buttons !== 0 || down.size > 0 || event.pointerType === "touch") return;
+      cancelAnimationFrame(hoverFrame);
+      hoverFrame = requestAnimationFrame(() => pickAt(event, true));
+    };
     const onDown = (event: PointerEvent) => {
+      clearHover();
       if (down.size === 0) multiTouch = false;
       down.set(event.pointerId, {
         x: event.clientX,
@@ -158,11 +188,7 @@ export const PickSurface = ({
       if (!start || multiTouch || event.button !== 0) return;
       const end = { x: event.clientX, y: event.clientY, t: performance.now() };
       if (!isTap(start, end)) return;
-      const rect = element.getBoundingClientRect();
-      pick(
-        ((event.clientX - rect.left) / rect.width) * 2 - 1,
-        -((event.clientY - rect.top) / rect.height) * 2 + 1,
-      );
+      pickAt(event);
     };
     const surface = element.closest<HTMLElement>(`[${WALK_SURFACE_ATTR}]`);
     const onKey = (event: KeyboardEvent) => {
@@ -174,7 +200,13 @@ export const PickSurface = ({
     const onCancel = (event: PointerEvent) => {
       down.delete(event.pointerId);
       multiTouch = true;
+      clearHover();
     };
+    if (hoverEnabled) {
+      element.addEventListener("pointermove", onMove);
+      element.addEventListener("pointerleave", clearHover);
+      element.addEventListener("wheel", clearHover);
+    }
     element.addEventListener("pointerdown", onDown);
     element.addEventListener("pointerup", onUp);
     element.addEventListener("pointercancel", onCancel);
@@ -184,8 +216,12 @@ export const PickSurface = ({
       element.removeEventListener("pointerdown", onDown);
       element.removeEventListener("pointerup", onUp);
       element.removeEventListener("pointercancel", onCancel);
+      element.removeEventListener("pointermove", onMove);
+      element.removeEventListener("pointerleave", clearHover);
+      element.removeEventListener("wheel", clearHover);
+      cancelAnimationFrame(hoverFrame);
     };
-  }, [enabled, gl, camera]);
+  }, [enabled, gl, camera, hoverEnabled]);
 
   return null;
 };

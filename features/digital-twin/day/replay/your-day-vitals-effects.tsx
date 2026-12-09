@@ -4,6 +4,8 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import { type Group, OrthographicCamera, PerspectiveCamera } from "three";
 
+import { type AtlasScheme } from "@/packages/anatomy/manifest";
+
 import { type StandaloneAtlasEffects } from "../../anatomy/anatomy-layers";
 import { REGULAR_PATTERN } from "../../live/heart-cycle";
 import { LiveConditioning } from "../../live/live-conditioning";
@@ -18,12 +20,14 @@ export function YourDayVitalsEffects({
   playing,
   reducedMotion,
   bpm,
+  scheme,
   particleView,
 }: StandaloneAtlasEffects &
   Readonly<{
     playing: boolean;
     reducedMotion: boolean;
     bpm: number | null;
+    scheme: AtlasScheme;
     particleView: YourDayParticleView;
   }>) {
   const activeBpm = playing && !reducedMotion ? bpm : null;
@@ -50,7 +54,7 @@ export function YourDayVitalsEffects({
         enabled={activeBpm !== null}
         vitals={NO_LIVE_VITALS}
         heartBpm={activeBpm}
-        scheme="bodyparts3d"
+        scheme={scheme}
         parts={atlas.parts}
         root={atlas.root}
         chambers={CHAMBERS}

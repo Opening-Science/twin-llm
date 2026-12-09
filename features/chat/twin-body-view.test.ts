@@ -236,7 +236,7 @@ describe("show_view with twin.body", () => {
 
   test("an organ with no mapped marker reads nothing", async () => {
     const { ports, queries } = fakePorts(ROWS);
-    const view = await runShowView(deps(ports), twin("heart", "synthetic-1"));
+    const view = await runShowView(deps(ports), twin("lung", "synthetic-1"));
     expect(
       !("code" in view) && view.kind === "twin.body"
         ? [view.spec.organs, view.spec.n]

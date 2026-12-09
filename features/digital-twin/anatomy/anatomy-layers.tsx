@@ -48,6 +48,7 @@ import {
   type LayerUniforms,
 } from "./layer-material";
 import { loadAtlasGltf } from "./load-atlas";
+import { loadStandaloneVascularAtlas } from "./standalone-vasculature";
 import { prepareAtlas, type PreparedAtlas } from "./prepare-atlas";
 import { SCAN_RENDER_ORDER, setLayerPasses, setScanRenderOrder } from "./depth-prepass";
 import { focusesHeartHighlight, heartGroupWorldBox } from "./heart-geometry";
@@ -104,14 +105,17 @@ export const AnatomyLayers = ({
   layers,
   hiddenSystems,
   highlight,
+  hoverHighlight,
   highlightFromPick = false,
   reducedMotion,
   onLoad,
   onPick,
+  onHover,
   onHeartFocus,
   frame = "scan",
   standaloneScanFrame = null,
   onStandaloneBounds,
+  standaloneVessels = false,
   standaloneEffects,
   visualization = null,
   moving = false,
@@ -133,11 +137,13 @@ export const AnatomyLayers = ({
   layers: Readonly<Record<AtlasLayerId, boolean>>;
   hiddenSystems: readonly OrganSystem[];
   highlight: Highlight | null;
+  hoverHighlight?: Highlight | null;
   highlightFromPick?: boolean;
   reducedMotion: boolean;
   onLoad: (load: AnatomyLoad) => void;
   /** A tap on the body or a part, inline and in the environment; absent, nothing picks. */
   onPick?: (picked: Picked | null) => void;
+  onHover?: (target: Picked["target"] | null) => void;
   onHeartFocus?: (box: Box3) => void;
   /**
    * `scan` fits the atlas to the body scan; `standalone` shows the reference
@@ -150,6 +156,7 @@ export const AnatomyLayers = ({
     fit: AtlasFit | null,
     source: ScanFrame | null,
   ) => void;
+  standaloneVessels?: boolean;
   standaloneEffects?: (context: StandaloneAtlasEffects) => ReactNode;
   visualization?: AtlasVisualization | null;
   moving?: boolean;
@@ -167,7 +174,7 @@ export const AnatomyLayers = ({
   arriveSwept?: boolean;
 }>) => {
   const invalidate = useThree((state) => state.invalidate);
-  const ring = useTwinPalette().ring;
+  const { ring, foreground } = useTwinPalette();
   const url =
     fittedBody === null ? atlasApiUrl(atlasId) : fittedAtlasApiUrl(fittedBody, atlasId);
   // State renders the atlas; the refs are what the frame loop mutates, since
@@ -206,7 +213,11 @@ export const AnatomyLayers = ({
     let loaded: PreparedAtlas | null = null;
     let lastPercent = -1;
     onLoad({ kind: "loading", percent: null });
-    loadAtlasGltf(url, (fraction) => {
+    const load =
+      frame === "standalone" && standaloneVessels
+        ? loadStandaloneVascularAtlas
+        : loadAtlasGltf;
+    load(url, (fraction) => {
       const percent = fraction === null ? null : Math.round(fraction * 100);
       if (cancelled || percent === lastPercent) return;
       lastPercent = percent ?? -1;
@@ -251,7 +262,7 @@ export const AnatomyLayers = ({
         disposeObject3D(loaded.root);
       }
     };
-  }, [requested, atlasId, fittedBody, url, retry, onLoad]);
+  }, [requested, atlasId, fittedBody, url, retry, onLoad, frame, standaloneVessels]);
 
   useEffect(() => {
     if (!scanRoot || !requested) return;
@@ -333,14 +344,19 @@ export const AnatomyLayers = ({
     invalidate();
   }, [prepared, fit, frame, onLoad, onStandaloneBounds, standaloneScanFrame, invalidate]);
 
-  // The glow is per material and set only when the highlight or the atlas
-  // changes; the frame loop never touches it.
   useEffect(() => {
     if (!prepared) return;
     const lit = new Set(highlight ? partsFor(highlight, prepared.parts) : []);
+    const hovered = new Set(
+      hoverHighlight ? partsFor(hoverHighlight, prepared.parts) : [],
+    );
     const colour = new Color(ring);
+    const hoverColour = new Color(foreground);
     for (const part of prepared.parts) {
-      setHighlighted(part.mesh.material as Material, lit.has(part) ? colour : null);
+      setHighlighted(
+        part.mesh.material as Material,
+        lit.has(part) ? colour : hovered.has(part) ? hoverColour : null,
+      );
     }
     invalidate();
     return () => {
@@ -348,7 +364,7 @@ export const AnatomyLayers = ({
         setHighlighted(part.mesh.material as Material, null);
       }
     };
-  }, [prepared, highlight, ring, invalidate]);
+  }, [prepared, highlight, hoverHighlight, ring, foreground, invalidate]);
 
   // Frames render on demand: kick one whenever an input changes.
   useEffect(() => {
@@ -482,6 +498,7 @@ export const AnatomyLayers = ({
       layers={layers}
       hiddenSystems={hiddenSystems}
       onPick={onPick ?? ignorePick}
+      onHover={onHover}
       onHeartFocus={onHeartFocus}
     />
   );

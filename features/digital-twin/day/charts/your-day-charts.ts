@@ -197,6 +197,10 @@ export const dayPointCount = (
   data: YourDayChartData | null,
 ): number => {
   if (!data) return 0;
+  if (chart.id === SLEEP_CHART_ID)
+    return data.day.events.filter(
+      ({ kind, stages }) => kind === "sleep" && stages?.length,
+    ).length;
   return chart.selector
     ? seriesOf(data.day, chart.selector).filter(isAvailable).length
     : (chart.observations ?? []).filter(({ day }) => day === data.day.day).length;

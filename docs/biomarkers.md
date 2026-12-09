@@ -206,6 +206,15 @@ Pituitary is not moved to `brain` and adrenal is not moved to `kidney`. A marker
 whose regions all map to none gets "No single body location". 32 of the 67
 markers light something.
 
+**Your Day** uses these HRA groups to show all charts with readings for the
+selected part and day. It also uses the wearable links in `vitals.ts`, including
+the secondary heart link for HRV. A chart with multiple targets is listed for
+each mapped part, but its **Show anatomy** action selects only the first target
+present in the atlas. For example, LDL opens Blood vessels and is also listed
+under Liver; calcium is listed under mapped bones. Whole-system-only mappings
+are not assigned to individual parts. Replay glucose streams retain their
+illustrative pancreas link, separate from the Anchor lab glucose mapping.
+
 ### Biomarker → organ (`organ-map.ts`): a reviewed research-use mapping
 
 A second, smaller table for reading values organ by organ. Unlike the region
@@ -226,7 +235,7 @@ nothing is coloured, since the twin has no position colours.
 
 Left unmapped, on purpose: the thyroid (TSH, free T4: no atlas has the gland),
 the blood count and ferritin (no blood or marrow mesh; D12), bone (calcium,
-vitamin D: HRA has five bone groups and no single bone id), and lungs, heart and
+vitamin D: HRA has five bone groups and no single bone id), and lungs and
 blood pressure (SpO2, resting heart rate and blood pressure are not Anchor
 markers). Every code in the table must exist in the catalogue and every organ
 in `hra-groups.ts`; `organ-map.test.ts` checks both.

@@ -1,7 +1,9 @@
 "use client";
 
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
+import { Focus } from "lucide-react";
 import {
+  useCallback,
   useDeferredValue,
   useEffect,
   useMemo,
@@ -13,6 +15,8 @@ import {
 
 import { useReducedMotion } from "@/infrastructure/ui-kit/use-reduced-motion";
 import { ATLASES, DEFAULT_ATLAS_ID } from "@/packages/anatomy/manifest";
+import { groupLabel } from "@/packages/anatomy/highlight";
+import { isTwinFocusId, twinFocus } from "@/packages/anatomy/twin-focus";
 import {
   dayAfter,
   dayBefore,
@@ -36,6 +40,7 @@ import {
   dayPointCount,
   DEFAULT_YOUR_DAY_CHARTS,
   SLEEP_CHART_ID,
+  type YourDayChartDefinition,
   type YourDayChartId,
 } from "./charts/your-day-charts";
 import { YourDayDatePicker } from "./your-day-date-picker";
@@ -62,11 +67,15 @@ import {
 } from "./kit/your-day-kit-cards";
 import { PairCard, ScoreCard, StagesCard } from "../shared/kit-day-cards";
 import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
-import { yourDayChartFocus, type YourDayCameraRequest } from "./your-day-camera";
+import { type YourDayCameraRequest } from "./your-day-camera";
 import { fillRows } from "./your-day-grid";
+import { chartsForOrgan, organForChart } from "./your-day-organs";
+import { YOUR_DAY_ORGAN_ATLAS, type YourDayOrgan } from "./your-day-viewer";
 
-const atlas = ATLASES[DEFAULT_ATLAS_ID];
+const atlas = ATLASES[YOUR_DAY_ORGAN_ATLAS];
 const TEN = YOUR_TEN_DAYS_COPY;
+const ORGAN = YOUR_DAY_COPY.organView;
+const DEFAULT_PARTICLE_SELECTION: ParticleSelection = {};
 /** Picker charts drawn as kit cards (#984); the others keep Berk's chart. */
 const KIT_CHARTS: ReadonlySet<YourDayChartId> = new Set([
   "heart_rate",
@@ -228,7 +237,11 @@ export function YourDayLayout({
     : localSelection;
   // A range has no day of its own; the replay moves through its days.
   const date = current.mode === "day" ? current.day : current.start;
+  const [organ, setOrgan] = useState<(YourDayOrgan & { focusHeading?: boolean }) | null>(
+    null,
+  );
   const [cameraRequest, setCameraRequest] = useState<YourDayCameraRequest>();
+  const [atlasGroups, setAtlasGroups] = useState<ReadonlySet<string>>();
   const catalog = useMemo(
     () =>
       buildPickerCatalog(
@@ -247,14 +260,13 @@ export function YourDayLayout({
     chartIds: initialChartIds
       ? [...new Set(initialChartIds)].filter((id) => chartById.has(id))
       : [...chartById.keys()].slice(0, DEFAULT_YOUR_DAY_CHARTS),
-    particleSelection: {} as ParticleSelection,
+    particleSelection: DEFAULT_PARTICLE_SELECTION,
   }));
+  const [organParticleSelections, setOrganParticleSelections] = useState<
+    Readonly<Partial<Record<string, ParticleSelection>>>
+  >({});
   const optionsFor = (ids: readonly YourDayChartId[]) =>
     particleSourceOptions(ids.flatMap((id) => chartById.get(id) ?? []));
-  // A range's particles follow its own picks, as a day's follow its charts.
-  const particleOptions = optionsFor(
-    current.mode === "range" ? (rangeChartIds ?? []) : chartIds,
-  );
   const setChartIds = (next: (ids: readonly YourDayChartId[]) => YourDayChartId[]) =>
     setCharts((current) => {
       const nextIds = next(current.chartIds);
@@ -267,30 +279,35 @@ export function YourDayLayout({
       };
     });
   const today = kit?.[date];
-  const picker = (
+  const picker = !organ && (
     <YourDayChartPicker
       catalog={catalog}
       active={chartIds}
-      onApply={(ids) => {
-        setChartIds(() => [...ids]);
-        setCameraRequest((request) =>
-          request && ids.includes(request.chartId) ? request : undefined,
-        );
-      }}
+      onApply={(ids) => setChartIds(() => [...ids])}
     />
   );
   const removeChart = (gone: YourDayChartId) => {
     setChartIds((ids) => ids.filter((chartId) => chartId !== gone));
-    setCameraRequest((request) => (request?.chartId === gone ? undefined : request));
     chartsTitle.current?.focus({ preventScroll: true });
   };
-  const kitCells = chartIds.flatMap((id) =>
+  const kitDay =
+    demoDays.find(({ selection: one }) => one.day === date)?.chartData ?? null;
+  const visibleChartIds = organ
+    ? chartsForOrgan(organ.id, catalog.charts, kitDay).map(({ id }) => id)
+    : chartIds;
+  // A range's particles follow its own picks, as a day's follow its charts.
+  const particleOptions = optionsFor(
+    current.mode === "range" ? (rangeChartIds ?? []) : visibleChartIds,
+  );
+  const organParticles = organ && current.mode === "day" ? organ : null;
+  const scopedParticleSelection = organParticles
+    ? (organParticleSelections[organParticles.id] ?? DEFAULT_PARTICLE_SELECTION)
+    : particleSelection;
+  const kitCells = visibleChartIds.flatMap((id) =>
     id === SLEEP_CHART_ID ? ["stages", "score"] : [id],
   );
   // A row's spare column goes to a card with a curve to draw, not one with a
   // single reading and a large "No data".
-  const kitDay =
-    demoDays.find(({ selection: one }) => one.day === date)?.chartData ?? null;
   const canWiden = (index: number) => {
     const chart = chartById.get(kitCells[index] as YourDayChartId);
     return !chart || dayPointCount(chart, kitDay) >= 2;
@@ -349,6 +366,47 @@ export function YourDayLayout({
     );
   const reducedMotion = useReducedMotion();
   const chartsTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (organ?.focusHeading) chartsTitle.current?.focus();
+  }, [organ]);
+  const clearOrgan = () => {
+    setOrgan(null);
+    setCameraRequest(undefined);
+  };
+  const selectChartOrgan = useCallback(
+    (chart: YourDayChartDefinition) => {
+      const id = organForChart(chart, atlasGroups);
+      if (!id) return;
+      setOrgan({
+        id,
+        label: isTwinFocusId(id) ? twinFocus(id).label : groupLabel(id),
+        focusHeading: true,
+      });
+      const region = id === "heart" || id === "pancreas" ? id : undefined;
+      setCameraRequest(region ? { chartId: chart.id, region } : undefined);
+    },
+    [atlasGroups],
+  );
+  const chartOrganAction = (chart: YourDayChartDefinition) =>
+    organForChart(chart, atlasGroups) ? () => selectChartOrgan(chart) : undefined;
+  const kitActions = (chart: YourDayChartDefinition, remove?: ReactNode) => {
+    const select = chartOrganAction(chart);
+    return (
+      <>
+        {select && (
+          <button
+            type="button"
+            className="quiet-link grid size-8 shrink-0 place-items-center rounded-md"
+            aria-label={YOUR_DAY_COPY.chart.focus(chart.label)}
+            onClick={select}
+          >
+            <Focus aria-hidden="true" className="size-4" />
+          </button>
+        )}
+        {remove}
+      </>
+    );
+  };
   const data = demoDays.find(({ selection }) => selection.day === date) ?? null;
   const range = current.mode === "range" ? current : null;
   const selection = range
@@ -395,16 +453,30 @@ export function YourDayLayout({
         series={seriesFor(day)}
         day={range ? day : undefined}
         particleOptions={particleOptions}
-        particleSelection={particleSelection}
-        onParticleSource={(kind, id) =>
-          setCharts((current) => ({
-            ...current,
-            particleSelection: { ...current.particleSelection, [kind]: id },
-          }))
-        }
+        particleSelection={scopedParticleSelection}
+        onParticleSource={(kind, id) => {
+          if (organParticles) {
+            setOrganParticleSelections((current) => ({
+              ...current,
+              [organParticles.id]: { ...current[organParticles.id], [kind]: id },
+            }));
+          } else {
+            setCharts((current) => ({
+              ...current,
+              particleSelection: { ...current.particleSelection, [kind]: id },
+            }));
+          }
+        }}
         reducedMotion={reducedMotion}
         personal={personal}
         cameraRequest={cameraRequest}
+        organ={organ}
+        onClearOrgan={clearOrgan}
+        onOrganAtlas={setAtlasGroups}
+        onOrgan={(next) => {
+          setOrgan(next);
+          setCameraRequest(undefined);
+        }}
       >
         {children}
       </YourDayVitalsPanel>
@@ -463,33 +535,41 @@ export function YourDayLayout({
               >
                 {YOUR_DAY_COPY.chartsTitle}
               </h3>
-              {personal && catalog.charts.length === 0 && (
+              {personal && !organ && catalog.charts.length === 0 && (
                 <p role="status" className="text-muted-foreground text-sm">
                   {YOUR_DAY_COPY.personal.noReadings}
+                </p>
+              )}
+              {organ && visibleChartIds.length === 0 && (
+                <p
+                  role="status"
+                  className="surface text-muted-foreground p-4 text-center text-sm"
+                >
+                  {ORGAN.empty}
                 </p>
               )}
               <div
                 className={`twin-replay-chart-grid your-day-fixed-grid relative grid min-w-0 flex-1 ${
                   kit
                     ? "your-day-grid"
-                    : `${chartIds.length > 1 ? "@lg/charts:grid-cols-2" : ""} ${chartIds.length > 2 ? "@min-[42rem]/charts:grid-cols-3" : ""}`
+                    : `${visibleChartIds.length > 1 ? "@lg/charts:grid-cols-2" : ""} ${visibleChartIds.length > 2 ? "@min-[42rem]/charts:grid-cols-3" : ""}`
                 }`}
               >
                 <AnimatePresence
+                  key={organ?.id ?? "dashboard"}
                   initial={false}
                   mode={reducedMotion ? "sync" : "popLayout"}
                 >
-                  {!kit && chartIds.length === 0 && (
+                  {!organ && !kit && visibleChartIds.length === 0 && (
                     <AnimatedChartCard key="empty" reducedMotion={reducedMotion}>
                       <p className="surface text-muted-foreground grid place-items-center p-4 text-center text-sm not-dark:border-transparent">
                         {YOUR_DAY_COPY.chart.empty}
                       </p>
                     </AnimatedChartCard>
                   )}
-                  {chartIds.flatMap((id, index) => {
+                  {visibleChartIds.flatMap((id, index) => {
                     const chart = chartById.get(id);
                     if (!chart) return [];
-                    const region = yourDayChartFocus(chart);
                     const remove = () => removeChart(id);
                     if (id === SLEEP_CHART_ID) {
                       // Last night's stages two wide, then its score (#984).
@@ -506,10 +586,15 @@ export function YourDayLayout({
                                 when={TEN.lastNightWords}
                                 fillHeight
                                 headerAction={
-                                  <RemoveChartButton
-                                    label={chart.label}
-                                    onRemove={remove}
-                                  />
+                                  organ
+                                    ? undefined
+                                    : kitActions(
+                                        chart,
+                                        <RemoveChartButton
+                                          label={chart.label}
+                                          onRemove={remove}
+                                        />,
+                                      )
                                 }
                               />
                             </AnimatedChartCard>,
@@ -531,11 +616,12 @@ export function YourDayLayout({
                     }
                     // An odd last card spans the row where two fit, so no hole is left.
                     const span =
-                      index === chartIds.length - 1 && chartIds.length > 1
-                        ? `${chartIds.length % 2 === 1 ? "@lg/charts:col-span-2" : ""} ${
-                            chartIds.length % 3 === 1
+                      index === visibleChartIds.length - 1 && visibleChartIds.length > 1
+                        ? `${visibleChartIds.length % 2 === 1 ? "@lg/charts:col-span-2" : ""} ${
+                            visibleChartIds.length % 3 === 1
                               ? "@min-[42rem]/charts:col-span-3"
-                              : chartIds.length % 3 === 2 && chartIds.length > 2
+                              : visibleChartIds.length % 3 === 2 &&
+                                  visibleChartIds.length > 2
                                 ? "@min-[42rem]/charts:col-span-2"
                                 : "@min-[42rem]/charts:col-span-1"
                           }`
@@ -550,7 +636,15 @@ export function YourDayLayout({
                           {kitCard(
                             id,
                             true,
-                            <RemoveChartButton label={chart.label} onRemove={remove} />,
+                            organ
+                              ? undefined
+                              : kitActions(
+                                  chart,
+                                  <RemoveChartButton
+                                    label={chart.label}
+                                    onRemove={remove}
+                                  />,
+                                ),
                           )}
                         </AnimatedChartCard>
                       );
@@ -566,19 +660,9 @@ export function YourDayLayout({
                           chart={chart}
                           data={data?.chartData ?? null}
                           vitalSeries={vitalSeries.get(id)}
-                          selected={cameraRequest?.chartId === id}
                           kitStyle={kit !== undefined}
-                          onClick={
-                            region
-                              ? () =>
-                                  setCameraRequest((request) =>
-                                    request?.chartId === id
-                                      ? undefined
-                                      : { chartId: id, region },
-                                  )
-                              : undefined
-                          }
-                          onRemove={remove}
+                          onClick={organ ? undefined : chartOrganAction(chart)}
+                          onRemove={organ ? undefined : remove}
                         />
                       </AnimatedChartCard>
                     );
@@ -593,7 +677,8 @@ export function YourDayLayout({
             <YourDayReplay data={rangeReplay ?? data} />
             {/* The credits ride with the pinned replay bar, under the timeline. */}
             <p className="text-muted-foreground mt-1.5 px-1 text-[0.6875rem]/4">
-              {atlas.attribution} {ANATOMY_CHANGES_NOTE}{" "}
+              {atlas.attribution} {ATLASES[DEFAULT_ATLAS_ID].attribution}{" "}
+              {ANATOMY_CHANGES_NOTE}{" "}
               <a href={atlas.licenceUrl} className="underline">
                 CC BY 4.0
               </a>
