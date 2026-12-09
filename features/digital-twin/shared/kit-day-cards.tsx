@@ -21,6 +21,7 @@ import {
 } from "@/packages/query-tools/replay/sleep-cards";
 
 import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
+import { ChartDataSource, PROVENANCE_LABEL } from "./chart-data-source";
 
 /**
  * The kit cards Your 10-Days and Your Day share (#866, #984): a night's
@@ -31,21 +32,14 @@ import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
 
 const COPY = YOUR_TEN_DAYS_COPY;
 
-const TAG_WORD = {
-  measured: COPY.measured,
-  derived: COPY.derived,
-  synthetic: COPY.syntheticTag,
-  entered: COPY.enteredTag,
-} as const;
-
 /** Where a card's numbers come from: Measured, Derived or Synthetic, never colour alone. */
 export const Tag = ({
   kind,
   note,
-}: Readonly<{ kind: keyof typeof TAG_WORD; note?: ReactNode }>) => (
+}: Readonly<{ kind: keyof typeof PROVENANCE_LABEL; note?: ReactNode }>) => (
   <p className="text-muted-foreground flex items-center gap-2 text-xs">
     <span className="provenance-tag" data-provenance={kind}>
-      {TAG_WORD[kind]}
+      {PROVENANCE_LABEL[kind]}
     </span>
     {note}
   </p>
@@ -57,17 +51,33 @@ const stageWord = (stage: string): string =>
 export const StagesCard = ({
   stages,
   when,
-}: Readonly<{ stages: NightStages | null; when: string }>) => {
+  fillHeight = false,
+  headerAction,
+  headerProvenance = false,
+}: Readonly<{
+  stages: NightStages | null;
+  when: string;
+  fillHeight?: boolean;
+  headerAction?: ReactNode;
+  headerProvenance?: boolean;
+}>) => {
   if (stages === null) {
     return (
       <InsightCard
         category="sleep"
         label={COPY.label.stages}
+        headerAction={headerAction}
         state="empty"
         sentence={COPY.noSleep(when)}
         emptyNote={COPY.noData}
+        bodyClassName={fillHeight ? "flex min-h-0 flex-1 flex-col" : undefined}
       >
-        <Hypnogram category="sleep" state="empty" />
+        <Hypnogram
+          category="sleep"
+          state="empty"
+          compact={fillHeight}
+          fillHeight={fillHeight}
+        />
       </InsightCard>
     );
   }
@@ -75,11 +85,18 @@ export const StagesCard = ({
     <InsightCard
       category="sleep"
       label={COPY.label.stages}
+      headerAction={headerAction}
+      headerMeta={
+        headerProvenance && <ChartDataSource kind="synthetic" note={COPY.note.stages} />
+      }
       sentence={COPY.deepSleep(hoursMinutes(stages.minutes.deep), when)}
+      bodyClassName={fillHeight ? "flex min-h-0 flex-1 flex-col" : undefined}
       interactive
     >
       <Hypnogram
         category="sleep"
+        compact={fillHeight}
+        fillHeight={fillHeight}
         label={COPY.label.stages}
         spans={stages.spans.map((span) => ({
           ...span,
@@ -88,7 +105,7 @@ export const StagesCard = ({
         axis={[stages.bed, stages.wake]}
         duration={(minutes) => hoursMinutes(Math.round(minutes))}
       />
-      <Tag kind="synthetic" note={COPY.note.stages} />
+      {!headerProvenance && <Tag kind="synthetic" note={COPY.note.stages} />}
     </InsightCard>
   );
 };
@@ -97,7 +114,15 @@ export const ScoreCard = ({
   score,
   gap,
   when,
-}: Readonly<{ score: SleepScore | null; gap: string | null; when: string }>) => {
+  compact = false,
+  headerProvenance = false,
+}: Readonly<{
+  score: SleepScore | null;
+  gap: string | null;
+  when: string;
+  compact?: boolean;
+  headerProvenance?: boolean;
+}>) => {
   if (score === null) {
     return (
       <InsightCard
@@ -109,6 +134,7 @@ export const ScoreCard = ({
       >
         <ScoreRing
           category="sleep"
+          compact={compact}
           state="empty"
           title={COPY.scoreTitle}
           band=""
@@ -121,11 +147,15 @@ export const ScoreCard = ({
     <InsightCard
       category="sleep"
       label={COPY.label.score}
-      sentence={COPY.score(score.score, when)}
+      headerMeta={headerProvenance && <ChartDataSource kind="derived" />}
+      sentence={
+        compact ? COPY.scoreSummary(score.score, when) : COPY.score(score.score, when)
+      }
       interactive
     >
       <ScoreRing
         category="sleep"
+        compact={compact}
         label={COPY.label.score}
         title={COPY.scoreTitle}
         band={score.band}
@@ -134,7 +164,7 @@ export const ScoreCard = ({
           readout: `${part.label} · ${part.value} of ${part.max}`,
         }))}
       />
-      <Tag kind="derived" />
+      {!headerProvenance && <Tag kind="derived" />}
       <details className="text-muted-foreground text-xs">
         <summary className="cursor-pointer">{COPY.howWorkedOut}</summary>
         <ul className="mt-2 flex list-disc flex-col gap-1 pl-4">
@@ -153,13 +183,18 @@ export const HeartCard = ({
   hours,
   when,
   soFar = false,
-  height,
+  compact = false,
+  pending = false,
+  headerAction,
+  headerProvenance = false,
 }: Readonly<{
   hours: readonly HourRange[] | null;
   when: string;
   soFar?: boolean;
-  /** A taller chart for a card with room to spare. */
-  height?: number;
+  compact?: boolean;
+  pending?: boolean;
+  headerAction?: ReactNode;
+  headerProvenance?: boolean;
 }>) => {
   const present = (hours ?? []).filter((hour) => hour !== null);
   if (hours === null || present.length === 0) {
@@ -167,11 +202,19 @@ export const HeartCard = ({
       <InsightCard
         category="heart"
         label={COPY.label.heart}
+        headerAction={headerAction}
         state="empty"
         sentence={soFar ? COPY.noHeartYet : COPY.noHeart(when)}
-        emptyNote={COPY.noData}
+        emptyNote={pending ? COPY.waitingForReplay : COPY.noData}
       >
-        <RangeBars category="heart" state="empty" buckets={[]} />
+        <RangeBars
+          category="heart"
+          state="empty"
+          buckets={[]}
+          axis={["00:00", "24:00"]}
+          showExtrema={!compact}
+          height={compact ? 112 : undefined}
+        />
       </InsightCard>
     );
   }
@@ -181,11 +224,23 @@ export const HeartCard = ({
     <InsightCard
       category="heart"
       label={COPY.label.heart}
+      headerAction={headerAction}
+      headerMeta={
+        headerProvenance && <ChartDataSource kind="derived" note={COPY.note.heart} />
+      }
       sentence={
         soFar ? COPY.heartRangeSoFar(low, high) : COPY.heartRange(low, high, when)
       }
       interactive
     >
+      {compact && (
+        <p className="text-muted-foreground text-xs">
+          {soFar ? `${COPY.replayRange}: ` : null}
+          <span className="text-foreground font-mono font-semibold tabular-nums">
+            {formatNumber(low, 0)}–{formatNumber(high, 0)} bpm
+          </span>
+        </p>
+      )}
       <RangeBars
         category="heart"
         label={COPY.label.heart}
@@ -199,9 +254,10 @@ export const HeartCard = ({
               },
         )}
         axis={["00:00", "24:00"]}
-        height={height}
+        showExtrema={!compact}
+        height={compact ? 112 : undefined}
       />
-      <Tag kind="derived" note={COPY.note.heart} />
+      {!headerProvenance && <Tag kind="derived" note={COPY.note.heart} />}
     </InsightCard>
   );
 };
@@ -210,17 +266,39 @@ export const StepsCard = ({
   steps,
   when,
   soFar = false,
-}: Readonly<{ steps: StepsDay | null; when: string; soFar?: boolean }>) => {
+  showTotal = false,
+  compact = false,
+  pending = false,
+  headerAction,
+  headerProvenance = false,
+}: Readonly<{
+  steps: StepsDay | null;
+  when: string;
+  soFar?: boolean;
+  showTotal?: boolean;
+  compact?: boolean;
+  pending?: boolean;
+  headerAction?: ReactNode;
+  headerProvenance?: boolean;
+}>) => {
   if (steps === null) {
     return (
       <InsightCard
         category="steps"
         label={COPY.label.steps}
+        headerAction={headerAction}
         state="empty"
         sentence={soFar ? COPY.noStepsYet : COPY.noSteps(when)}
-        emptyNote={COPY.noData}
+        emptyNote={pending ? COPY.waitingForReplay : COPY.noData}
       >
-        <CumulativeDay category="steps" state="empty" today={[]} average={[]} now={0} />
+        <CumulativeDay
+          category="steps"
+          state="empty"
+          today={[]}
+          average={[]}
+          now={0}
+          compact={compact}
+        />
       </InsightCard>
     );
   }
@@ -235,11 +313,19 @@ export const StepsCard = ({
     <InsightCard
       category="steps"
       label={COPY.label.steps}
+      headerAction={headerAction}
+      headerMeta={
+        headerProvenance && <ChartDataSource kind="derived" note={COPY.note.steps} />
+      }
       sentence={sentence}
       interactive
     >
+      {showTotal && (
+        <p className="font-mono text-xl font-semibold tabular-nums">{total}</p>
+      )}
       <CumulativeDay
         category="steps"
+        compact={compact}
         label={COPY.label.steps}
         today={steps.today.map((sample) => ({
           ...sample,
@@ -249,7 +335,7 @@ export const StepsCard = ({
         now={steps.now}
         axis={["00:00", "12:00", "24:00"]}
       />
-      <Tag kind="derived" note={COPY.note.steps} />
+      {!headerProvenance && <Tag kind="derived" note={COPY.note.steps} />}
     </InsightCard>
   );
 };
@@ -263,6 +349,8 @@ export const PairCard = ({
   usual,
   when,
   todayLabel = COPY.lastNight,
+  headerAction,
+  headerProvenance = false,
 }: Readonly<{
   label: string;
   name: string;
@@ -272,18 +360,29 @@ export const PairCard = ({
   when: string;
   /** The left value's label; "Last night" unless the value is another day's. */
   todayLabel?: string;
+  headerAction?: ReactNode;
+  headerProvenance?: boolean;
 }>) => (
   <InsightCard
     category="heart"
     label={label}
+    headerAction={headerAction}
+    headerMeta={
+      headerProvenance &&
+      value !== null && <ChartDataSource kind="measured" note={COPY.note.nightlyShort} />
+    }
     sentence={nightlySentence(name, unit, value, usual, when)}
     state={value === null ? "empty" : "default"}
     emptyNote={COPY.noData}
+    bodyClassName={
+      headerProvenance ? "flex flex-1 flex-col justify-center py-2" : undefined
+    }
   >
     <ComparisonPair
       category="heart"
       label={label}
       state={value === null ? "empty" : "default"}
+      emphasizePrimary={headerProvenance}
       today={{
         label: todayLabel,
         value: value === null ? EMPTY_VALUE : formatNumber(value, 0),
@@ -295,7 +394,7 @@ export const PairCard = ({
         unit,
       }}
     />
-    <Tag kind="measured" note={COPY.note.nightlyShort} />
+    {!headerProvenance && <Tag kind="measured" note={COPY.note.nightlyShort} />}
   </InsightCard>
 );
 

@@ -30,6 +30,9 @@ export const InsightCard = ({
   interactive = false,
   ranges,
   headingLevel = 3,
+  headerAction,
+  headerMeta,
+  bodyClassName,
   children,
 }: InsightCardProps) => {
   const Heading = HEADING[headingLevel];
@@ -44,11 +47,11 @@ export const InsightCard = ({
         <span
           aria-hidden="true"
           className={cn(
-            "inline-block size-2.5 rounded-full bg-current",
+            "inline-block size-2.5 shrink-0 rounded-full bg-current",
             series ? tokenTextClass(series) : categoryTextClass(category),
           )}
         />
-        <Heading className="text-foreground font-sans">{label}</Heading>
+        <Heading className="text-foreground min-w-0 font-sans">{label}</Heading>
         {ranges ? (
           <SegmentedControl
             label={`${label}: range`}
@@ -62,6 +65,12 @@ export const InsightCard = ({
             onChange={ranges.onChange}
           />
         ) : null}
+        {(headerMeta || headerAction) && (
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {headerMeta}
+            {headerAction}
+          </div>
+        )}
       </header>
       {state === "loading" ? (
         <div className="space-y-2" role="status" aria-label="Loading">
@@ -69,12 +78,16 @@ export const InsightCard = ({
           <div className="bg-chart-track h-5 w-2/3 rounded-full motion-safe:animate-pulse" />
         </div>
       ) : (
-        <p className="text-insight text-foreground font-sans">{sentence}</p>
+        <p data-chart-explanation="" className="text-insight text-foreground font-sans">
+          {sentence}
+        </p>
       )}
       {children ? (
         <>
           <hr className="border-border" />
-          <div aria-hidden={interactive ? undefined : true}>{children}</div>
+          <div className={bodyClassName} aria-hidden={interactive ? undefined : true}>
+            {children}
+          </div>
         </>
       ) : null}
       {state === "empty" && emptyNote ? (

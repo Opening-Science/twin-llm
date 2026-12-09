@@ -1022,13 +1022,10 @@ export const BodyLoopAvatar = ({
             retry={anatomy.state.retry}
             // The atlas cannot follow the bones, so it fades out while the body moves.
             targetDepth={motion.clip ? 0 : anatomy.state.targetDepth}
-            // Inline, Your Twin shows two views only (#985): Body and Organs, swept.
-            layers={
-              environment.active
-                ? anatomy.state.layers
-                : { ...anatomy.state.layers, muscle: false, skeleton: false }
-            }
-            sweep={!environment.active}
+            // Your Twin shows two views only (#985), inline and in the environment:
+            // Body and Organs, swept.
+            layers={{ ...anatomy.state.layers, muscle: false, skeleton: false }}
+            sweep
             hiddenSystems={anatomy.state.hiddenSystems}
             highlight={anatomy.state.highlight}
             highlightFromPick={pickLit}
@@ -1205,6 +1202,10 @@ export const BodyLoopAvatar = ({
         ) : null}
       </div>
       {viewport(body)}
+      {/* Inline, the panel follows the view in the source, so below lg its
+          Body and Organs toggle sits right under the body rather than after
+          the cards; from lg the grid puts it beside the view (globals.css). */}
+      {inEnvironment ? null : <TwinSidePanel anatomy={rail.anatomy} panel={rail.panel} />}
       {inEnvironment ? null : (
         <>
           {anatomy.state.requested ? (
@@ -1358,7 +1359,7 @@ export const BodyLoopAvatar = ({
                 anatomy: (
                   <AnatomyControls
                     compact={!environment.active}
-                    twoStop={!environment.active}
+                    twoStop
                     state={anatomy.state}
                     installed={anatomy.installed}
                     dispatch={anatomy.dispatch}
@@ -1530,7 +1531,7 @@ export const BodyLoopAvatar = ({
                         anatomy: (
                           <AnatomyControls
                             compact={!environment.active}
-                            twoStop={!environment.active}
+                            twoStop
                             state={anatomy.state}
                             installed={anatomy.installed}
                             dispatch={anatomy.dispatch}
