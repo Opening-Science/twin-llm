@@ -4,6 +4,7 @@ import {
   CHART_MEMORY_PREFIX,
   chartMemoryKey,
   createChartMemory,
+  mergeChoice,
   parseSavedCharts,
   readSavedCharts,
   saveCharts,
@@ -101,6 +102,16 @@ describe("Your Day chart memory", () => {
     expect(parseSavedCharts(JSON.stringify(["gone", "also_gone"]), KNOWN)).toBeNull();
   });
 
+  test("a merged edit keeps unseen charts after the picked ones, six at most", () => {
+    const unseen = "ldl_cholesterol" as YourDayChartId;
+    expect(mergeChoice([unseen, "steps"], ["sleep", "steps"], KNOWN)).toEqual([
+      "sleep",
+      "steps",
+      unseen,
+    ]);
+    expect(mergeChoice([unseen], [...KNOWN].slice(0, 6), KNOWN)).toHaveLength(6);
+  });
+
   test("an empty choice made on purpose stays empty", () => {
     expect(parseSavedCharts("[]", KNOWN)).toEqual([]);
   });
@@ -177,6 +188,38 @@ describe("Your Day's chart memory for one subject", () => {
     await memory.ready;
     expect(restored).toEqual([]);
     expect(readSavedCharts(storage, key, KNOWN)).toEqual(["glucose", "steps"]);
+  });
+
+  test("a chart a day cannot draw stays saved when another is removed", async () => {
+    const storage = memoryStorage();
+    const key = await keyFor("synthetic-a");
+    saveCharts(storage, key, [
+      "ldl_cholesterol" as YourDayChartId,
+      "glucose",
+      "heart_rate",
+    ]);
+    const restored: YourDayChartId[][] = [];
+    // This day has no LDL reading, so LDL is not on offer.
+    const memory = memoryFor(storage, restored);
+    await memory.ready;
+    expect(restored).toEqual([["glucose", "heart_rate"]]);
+    memory.choose(["glucose"]); // Remove heart rate
+    expect(JSON.parse(storage.data.get(key)!)).toEqual(["glucose", "ldl_cholesterol"]);
+    expect(readSavedCharts(storage, key, new Set([...KNOWN, "ldl_cholesterol"]))).toEqual(
+      ["glucose", "ldl_cholesterol"],
+    );
+  });
+
+  test("a pick made before the key arrives keeps the charts it could not see", async () => {
+    const storage = memoryStorage();
+    const key = await keyFor("synthetic-a");
+    saveCharts(storage, key, ["ldl_cholesterol" as YourDayChartId, "sleep"]);
+    const { digest, release } = heldDigest();
+    const memory = memoryFor(storage, [], digest);
+    memory.choose(["steps"]);
+    release();
+    await memory.ready;
+    expect(JSON.parse(storage.data.get(key)!)).toEqual(["steps", "ldl_cholesterol"]);
   });
 
   test("after the page moves on, nothing restores or saves", async () => {

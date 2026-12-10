@@ -35,14 +35,11 @@ export const chartMemoryKey = async (
 };
 
 /**
- * A stored choice read back against the charts on offer now: unknown ids and
- * repeats dropped, at most six kept. `null` when nothing usable is stored, so
- * the caller keeps its default; an empty list stored on purpose stays empty.
+ * The stored list as it is, without checking it against today's charts: ids
+ * kept in order, repeats and non-strings dropped. `null` when nothing usable
+ * is stored. A day that cannot draw a chart must not lose it from here (#1021).
  */
-export const parseSavedCharts = (
-  raw: string | null,
-  known: ReadonlySet<YourDayChartId>,
-): YourDayChartId[] | null => {
+export const parseStoredCharts = (raw: string | null): YourDayChartId[] | null => {
   if (raw === null) return null;
   let value: unknown;
   try {
@@ -51,29 +48,62 @@ export const parseSavedCharts = (
     return null;
   }
   if (!Array.isArray(value)) return null;
-  const ids = [
-    ...new Set(
-      value.filter(
-        (id): id is YourDayChartId =>
-          typeof id === "string" && known.has(id as YourDayChartId),
-      ),
-    ),
-  ].slice(0, MAX_YOUR_DAY_CHARTS);
-  // A list that named charts, none of which are offered now, falls back too.
-  return value.length > 0 && ids.length === 0 ? null : ids;
+  return [...new Set(value.filter((id): id is YourDayChartId => typeof id === "string"))];
+};
+
+/**
+ * What a stored list draws today: ids not on offer now dropped, at most six
+ * kept. `null` when nothing is stored, or when it named charts none of which
+ * are offered now, so the caller keeps its default; an empty list stored on
+ * purpose stays empty.
+ */
+export const shownCharts = (
+  stored: readonly YourDayChartId[] | null,
+  known: ReadonlySet<YourDayChartId>,
+): YourDayChartId[] | null => {
+  if (stored === null) return null;
+  const ids = stored.filter((id) => known.has(id)).slice(0, MAX_YOUR_DAY_CHARTS);
+  return stored.length > 0 && ids.length === 0 ? null : ids;
+};
+
+/** A stored choice read back against the charts on offer now. */
+export const parseSavedCharts = (
+  raw: string | null,
+  known: ReadonlySet<YourDayChartId>,
+): YourDayChartId[] | null => shownCharts(parseStoredCharts(raw), known);
+
+/**
+ * An edit on today's charts folded into the stored list: the charts shown now
+ * become `shown`, and the stored ones today cannot draw are kept after them,
+ * so a chart missing from one day is still there the next. Six at most, the
+ * ones just picked first.
+ */
+export const mergeChoice = (
+  stored: readonly YourDayChartId[],
+  shown: readonly YourDayChartId[],
+  known: ReadonlySet<YourDayChartId>,
+): YourDayChartId[] =>
+  [...new Set([...shown, ...stored.filter((id) => !known.has(id))])].slice(
+    0,
+    MAX_YOUR_DAY_CHARTS,
+  );
+
+const readStoredCharts = (
+  storage: ChartStorage | null,
+  key: string,
+): YourDayChartId[] | null => {
+  try {
+    return parseStoredCharts(storage?.getItem(key) ?? null);
+  } catch {
+    return null;
+  }
 };
 
 export const readSavedCharts = (
   storage: ChartStorage | null,
   key: string,
   known: ReadonlySet<YourDayChartId>,
-): YourDayChartId[] | null => {
-  try {
-    return parseSavedCharts(storage?.getItem(key) ?? null, known);
-  } catch {
-    return null;
-  }
-};
+): YourDayChartId[] | null => shownCharts(readStoredCharts(storage, key), known);
 
 /** Returns whether the choice was stored. */
 export const saveCharts = (
@@ -100,8 +130,11 @@ export const browserChartStorage = (): ChartStorage | null => {
 };
 
 export type ChartMemory = Readonly<{
-  /** Apply or Remove: save now, or as soon as the key is known. */
-  choose: (ids: readonly YourDayChartId[]) => void;
+  /**
+   * Apply or Remove: the charts shown now. Folded into the stored list, so
+   * charts this day cannot draw stay saved; saved now, or once the key is known.
+   */
+  choose: (shown: readonly YourDayChartId[]) => void;
   /** Settles once the key is known and any restore or pending save is done. */
   ready: Promise<void>;
   /** The page moved on: nothing restores or saves after this. */
@@ -111,7 +144,8 @@ export type ChartMemory = Readonly<{
 /**
  * Your Day's memory for one subject. The key is a hash, so it arrives a
  * moment after the page does; a choice made before it arrives wins over the
- * stored one and is saved when the key comes, never loaded over.
+ * stored one and is saved when the key comes, never loaded over. `known` only
+ * decides what is restored onto the page, never what is dropped from storage.
  */
 export const createChartMemory = ({
   subjectRef,
@@ -127,24 +161,31 @@ export const createChartMemory = ({
   digest?: ChartDigest;
 }>): ChartMemory => {
   let key: string | null = null;
+  let stored: readonly YourDayChartId[] = [];
   let pending: readonly YourDayChartId[] | null = null;
   let disposed = false;
+  const save = (found: string, shown: readonly YourDayChartId[]) => {
+    stored = mergeChoice(stored, shown, known);
+    saveCharts(storage(), found, stored);
+  };
   const ready = chartMemoryKey(subjectRef, digest).then((found) => {
     if (disposed || found === null) return;
     key = found;
+    const saved = readStoredCharts(storage(), found);
+    stored = saved ?? [];
     if (pending) {
-      saveCharts(storage(), key, pending);
+      save(found, pending);
       pending = null;
       return;
     }
-    const saved = readSavedCharts(storage(), key, known);
-    if (saved) onRestore(saved);
+    const shown = shownCharts(saved, known);
+    if (shown) onRestore(shown);
   });
   return {
-    choose: (ids) => {
+    choose: (shown) => {
       if (disposed) return;
-      if (key) saveCharts(storage(), key, ids);
-      else pending = ids;
+      if (key) save(key, shown);
+      else pending = shown;
     },
     ready,
     dispose: () => {
