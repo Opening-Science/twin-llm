@@ -1,5 +1,4 @@
-import { describe, expect, test } from "bun:test";
-import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { afterAll, describe, expect, mock, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -9,9 +8,10 @@ import type {
 } from "@/features/connectors/ark-status-view";
 import type { BodyTwinPreview } from "./bodyloop-avatar";
 
+import { moduleMocker } from "@/tests/support/mock-module";
+
 import { BODY_PANEL_LABEL } from "./body-panel";
 import { BODY_TWIN_LOADING, BODYLOOP_NO_SCANS } from "./bodyloop-avatar";
-import { DigitalTwinScreen } from "./digital-twin-screen";
 import { type TwinContext } from "./page-sections";
 import {
   BODY_TWIN,
@@ -20,6 +20,21 @@ import {
   GENOME_TWIN,
   SOURCES_TITLE,
 } from "./twin-page-copy";
+
+// Stub the router instead of providing Next's AppRouterContext: once another
+// file loads Next's server runtime, its require hook can hand this file and
+// `next/navigation` different copies of that context.
+const router = {
+  back() {},
+  forward() {},
+  refresh() {},
+  push() {},
+  replace() {},
+  prefetch() {},
+};
+const mockModuleForFile = moduleMocker({ mock, afterAll });
+await mockModuleForFile("next/navigation", { useRouter: () => router });
+const { DigitalTwinScreen } = await import("./digital-twin-screen");
 
 /** The line that used to stand above a Demo-only picker (removed in D6). */
 const NO_SUBJECTS_LINE = "No BodyLoop subjects";
@@ -90,21 +105,7 @@ const html = (
   hero = false,
 ) =>
   renderToStaticMarkup(
-    createElement(
-      AppRouterContext.Provider,
-      {
-        value: {
-          back() {},
-          forward() {},
-          refresh() {},
-          hmrRefresh() {},
-          push() {},
-          replace() {},
-          prefetch() {},
-        },
-      },
-      createElement(DigitalTwinScreen, { preview, bodyPreview, contextPreview, hero }),
-    ),
+    createElement(DigitalTwinScreen, { preview, bodyPreview, contextPreview, hero }),
   );
 
 const demoContext: TwinContext = {
