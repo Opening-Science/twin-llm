@@ -39,6 +39,7 @@ import {
   newestViatarForProbandId,
   presetNameFromViatar,
   scanRefsForViatars,
+  storedScanTime,
   type SnapshotSyncFacts,
   type VitronicScanRef,
 } from "@/packages/vitronic/viatars";
@@ -830,6 +831,7 @@ export const listScansForSubject = async (params: {
   const facts: SnapshotSyncFacts[] = stored.map((row) => {
     const summary = openJson(cipher, SNAPSHOTS, "summary", row.id, row.summary) as {
       metrics?: unknown;
+      window?: unknown;
     } | null;
     return {
       viatarId: row.viatarId,
@@ -837,7 +839,7 @@ export const listScansForSubject = async (params: {
       ...openGeometry(cipher, row.id, row),
       properties: Array.isArray(summary?.metrics) ? summary.metrics : [],
       presetName: row.presetName,
-      crtime: row.syncedAt.toISOString(),
+      crtime: storedScanTime(summary, row.syncedAt),
     };
   });
   const storedByViatar = new Map(facts.map((row) => [row.viatarId, row] as const));
