@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useLayoutEffect,
   useMemo,
@@ -34,6 +35,10 @@ const Stage = createContext<{
 } | null>(null);
 
 const EMPTY: ViewerEffects = {};
+const SWEEP_ANIMATION = {
+  in: "twin-hero-sweep-in",
+  away: "twin-hero-sweep-away",
+} as const;
 const ORGAN_REVEAL_DELAY_MS = 120;
 
 export function TwinHeroStage({
@@ -171,6 +176,41 @@ export function TwinHeroStage({
     view === "day" &&
     active &&
     (!hasTwinFrame || (organRevealReady && atlas === "ready"));
+  // The atlas sweeps in or away only as it comes to the front or leaves it
+  // (globals.css), and the mark goes when the sweep ends: the grid above is
+  // hidden for a moment while switching, and a still-marked sweep would replay.
+  const [sweep, setSweep] = useState<"in" | "away" | null>(null);
+  // The replay's organ focus, kept while the atlas sweeps away: without it the
+  // organs turn opaque mid-sweep.
+  const [leaving, setLeaving] = useState<ViewerEffects>(EMPTY);
+  const wasShown = useRef(showAtlas);
+  useLayoutEffect(() => {
+    if (wasShown.current === showAtlas) return;
+    wasShown.current = showAtlas;
+    setSweep(reducedMotion ? null : showAtlas ? "in" : "away");
+    // `day` is still this render's, from before Your Day let go of it. Only
+    // the organ focus stays; the replay's particles and callbacks go with it.
+    if (!showAtlas) setLeaving(day?.showVitals ? { showVitals: true } : EMPTY);
+  }, [day, reducedMotion, showAtlas]);
+  // Cancelled too: hidden mid-sweep, it must not replay when shown again. Only
+  // the running sweep's own end counts, not one it interrupted.
+  const atlasLayer = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const end = (event: Event) => {
+      if (event.target !== node || !(event instanceof AnimationEvent)) return;
+      setSweep((current) =>
+        current !== null && event.animationName === SWEEP_ANIMATION[current]
+          ? null
+          : current,
+      );
+    };
+    node.addEventListener("animationend", end);
+    node.addEventListener("animationcancel", end);
+    return () => {
+      node.removeEventListener("animationend", end);
+      node.removeEventListener("animationcancel", end);
+    };
+  }, []);
   // Stable across seeks: a 3D canvas below re-renders whenever a context above it changes.
   const stage = useMemo(
     () => ({ ...actions, scan, panel, replay }),
@@ -197,6 +237,8 @@ export function TwinHeroStage({
                 <div
                   className="twin-hero-layer twin-hero-atlas"
                   data-front={showAtlas || undefined}
+                  data-sweep={sweep ?? undefined}
+                  ref={atlasLayer}
                   data-preparing={hasTwinFrame && atlas !== "ready" ? "" : undefined}
                   inert={!showAtlas || !dayReady}
                 >
@@ -205,7 +247,11 @@ export function TwinHeroStage({
                     showStatus={!hasTwinFrame}
                     handoff={handoff}
                     onAvailability={actions.atlasAvailability}
-                    {...(view === "day" && active ? day : EMPTY)}
+                    {...(view === "day" && active
+                      ? day
+                      : sweep === "away"
+                        ? leaving
+                        : EMPTY)}
                   />
                 </div>
               )}

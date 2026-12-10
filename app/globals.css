@@ -14,14 +14,44 @@
   inset: 0;
 }
 
+/* Opening Twin Replay sweeps the atlas down over the body twin from the top;
+   closing it sweeps the atlas away from the top, back to the body twin. A
+   line moves down the stage both ways, as the Body ↔ Organs sweep (#985)
+   moves down the body. `data-sweep` is set only while a sweep runs
+   (twin-hero-stage.tsx), so showing the stage again never replays one. */
 .twin-hero-atlas {
-  opacity: 0;
   z-index: 1;
-  transition: opacity 240ms ease-out;
+  clip-path: inset(100% 0 0 0);
 }
 
 .twin-hero-atlas[data-front] {
-  opacity: 1;
+  clip-path: inset(0);
+}
+
+.twin-hero-atlas[data-sweep="in"] {
+  animation: twin-hero-sweep-in 0.8s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+.twin-hero-atlas[data-sweep="away"] {
+  animation: twin-hero-sweep-away 0.8s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+@keyframes twin-hero-sweep-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes twin-hero-sweep-away {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(100% 0 0 0);
+  }
 }
 
 .twin-hero-atlas[data-preparing] {
@@ -347,6 +377,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .twin-hero-atlas,
+  .twin-hero-atlas[data-sweep],
   .twin-workspace-content {
     animation: none;
     transition: none;
