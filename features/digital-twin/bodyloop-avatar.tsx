@@ -10,7 +10,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ACESFilmicToneMapping, Box3, type Group, PerspectiveCamera } from "three";
+import {
+  ACESFilmicToneMapping,
+  Box3,
+  type Group,
+  PerspectiveCamera,
+  Vector3,
+} from "three";
 import { type OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 import type { VitronicPropertyRow } from "@/features/vitronic/vitronic-status-view";
@@ -29,6 +35,7 @@ import {
 import { type Highlight } from "@/packages/anatomy/highlight";
 import { ATLASES, type AtlasScheme } from "@/packages/anatomy/manifest";
 import { RIGGED_ATTRIBUTION, riggedBodyApiUrl } from "@/packages/anatomy/rigged-bodies";
+import { spreadBox } from "@/packages/anatomy/framing";
 import { Button } from "@/infrastructure/ui-kit/button";
 import {
   CollapsiblePanel,
@@ -38,6 +45,7 @@ import { Field } from "@/infrastructure/ui-kit/field";
 import { Legend } from "@/infrastructure/ui-kit/legend";
 import { AnatomyControls, AtlasCredit } from "./anatomy/anatomy-controls";
 import { AnatomyLayers } from "./anatomy/anatomy-layers";
+import { skeletonInView, twinLayers } from "./anatomy/anatomy-state";
 import { glucoseUnavailable, type GlucoseStatus } from "./anatomy/glucose-flow";
 import { type GlucoseControlModel } from "./anatomy/glucose-control";
 import { demoStanceFor, fittedAvailable, fittedShown } from "./anatomy/fitted-option";
@@ -813,10 +821,35 @@ export const BodyLoopAvatar = ({
     onPanel({ type: "query", query: "" });
   }, [subjectId, bodyKey]);
   // A part a toggle or the slider has hidden has no card either.
-  const { targetDepth, layers: shownLayers, hiddenSystems } = anatomy.state;
+  const { targetDepth, layers: shownLayers, hiddenSystems, isolate } = anatomy.state;
+  // A configured CT skeleton brings back the four-layer slider and rendering.
+  const twin = twinLayers(anatomy.skeleton, anatomy.state.layers);
+  const fourLayers = twin.fourLayers;
+  // The CT skeleton, when it is what the view is about, is what the camera frames.
+  const skeletonView = skeletonInView(
+    anatomy.state,
+    anatomy.skeleton,
+    anatomy.skeletonLoad,
+  );
+  const skeletonBox =
+    anatomy.skeletonLoad.kind === "ready" ? anatomy.skeletonLoad.box : null;
+  const spread = anatomy.state.explode;
+  const skeletonFocus = useMemo(
+    () =>
+      skeletonView && skeletonBox
+        ? spreadBox(
+            new Box3(
+              new Vector3().fromArray(skeletonBox.min),
+              new Vector3().fromArray(skeletonBox.max),
+            ),
+            spread,
+          )
+        : null,
+    [skeletonView, skeletonBox, spread],
+  );
   const pickedShown =
     picked === null ||
-    pickVisible(picked.target, targetDepth, shownLayers, hiddenSystems);
+    pickVisible(picked.target, targetDepth, shownLayers, hiddenSystems, isolate);
   useEffect(() => {
     if (pickedShown) return;
     setPicked(null);
@@ -968,6 +1001,7 @@ export const BodyLoopAvatar = ({
             camera={camera}
             showLandmarks={body.kind === "scan" && showLandmarks}
             resetKey={resetKey}
+            focus={motion.clip ? null : skeletonFocus}
             autoRotate={autoRotate}
             onUserRotate={onUserRotate}
             markers={body.kind === "scan" ? shownMarkers : NO_MARKERS}
@@ -1008,10 +1042,9 @@ export const BodyLoopAvatar = ({
             retry={anatomy.state.retry}
             // The atlas cannot follow the bones, so it fades out while the body moves.
             targetDepth={motion.clip ? 0 : anatomy.state.targetDepth}
-            // Your Twin shows two views only (#985), inline and in the environment:
-            // Body and Organs, swept.
-            layers={{ ...anatomy.state.layers, muscle: false, skeleton: false }}
-            sweep
+            // Two views, swept (#985); four layers with a CT skeleton (twinLayers).
+            layers={twin.layers}
+            sweep={twin.sweep}
             hiddenSystems={anatomy.state.hiddenSystems}
             highlight={anatomy.state.highlight}
             highlightFromPick={pickLit}
@@ -1043,6 +1076,12 @@ export const BodyLoopAvatar = ({
             }
             onLoad={anatomy.onLoad}
             onPick={onPick}
+            // Like the depth, isolate gives way while the body moves.
+            isolate={motion.clip ? null : anatomy.state.isolate}
+            explode={anatomy.state.explode}
+            skeleton={anatomy.state.ctSkeleton ? anatomy.skeleton : null}
+            skeletonRetry={anatomy.state.skeletonRetry}
+            onSkeletonLoad={anatomy.onSkeletonLoad}
             onHeartFocus={onHeartFocus}
           />
         </Canvas>
@@ -1340,11 +1379,14 @@ export const BodyLoopAvatar = ({
                 anatomy: (
                   <AnatomyControls
                     compact={!environment.active}
-                    twoStop
+                    twoStop={!fourLayers}
                     state={anatomy.state}
                     installed={anatomy.installed}
                     dispatch={anatomy.dispatch}
                     onInteract={onUserRotate}
+                    skeleton={anatomy.skeleton}
+                    skeletonProblem={anatomy.skeletonProblem}
+                    skeletonLoad={anatomy.skeletonLoad}
                     envelope="demo"
                     // BodyMotion poses a body to its stance once it has a rig binding.
                     posed={motion.binding !== null}
@@ -1505,11 +1547,14 @@ export const BodyLoopAvatar = ({
                         anatomy: (
                           <AnatomyControls
                             compact={!environment.active}
-                            twoStop
+                            twoStop={!fourLayers}
                             state={anatomy.state}
                             installed={anatomy.installed}
                             dispatch={anatomy.dispatch}
                             onInteract={onUserRotate}
+                            skeleton={anatomy.skeleton}
+                            skeletonProblem={anatomy.skeletonProblem}
+                            skeletonLoad={anatomy.skeletonLoad}
                           />
                         ),
                         panel: scanPanel,

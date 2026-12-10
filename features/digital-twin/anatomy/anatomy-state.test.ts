@@ -1,12 +1,22 @@
 import { describe, expect, test } from "bun:test";
 
+import { parseSkeletonAtlas } from "@/packages/anatomy/open-skeleton";
+
 import {
   anatomyReducer,
   initialAnatomyState,
   preferredAtlas,
+  skeletonInView,
+  twinLayers,
   type AnatomyState,
+  type SkeletonLoad,
 } from "./anatomy-state";
-import { parseAnatomyStatus, parseRiggedStatus } from "./use-anatomy-view";
+import {
+  parseAnatomyStatus,
+  parseRiggedStatus,
+  parseSkeletonProblem,
+  parseSkeletonStatus,
+} from "./use-anatomy-view";
 
 const run = (state: AnatomyState, ...actions: Parameters<typeof anatomyReducer>[1][]) =>
   actions.reduce(anatomyReducer, state);
@@ -178,6 +188,24 @@ describe("anatomyReducer", () => {
     expect(state.load).toEqual({ kind: "idle" });
     expect(state.retry).toBe(1);
   });
+
+  test("the Body twin keeps two swept views, and shows four layers with a CT skeleton", () => {
+    const layers = initialAnatomyState.layers;
+    expect(twinLayers(null, layers)).toEqual({
+      fourLayers: false,
+      layers: { muscle: false, skeleton: false, organs: true },
+      sweep: true,
+    });
+    const ct = parseSkeletonAtlas({ case: "s0086" });
+    expect(twinLayers(ct, layers)).toEqual({ fourLayers: true, layers, sweep: false });
+  });
+
+  test("the CT skeleton's retry reloads only the skeleton, not the atlas", () => {
+    const state = run(initialAnatomyState, { type: "retrySkeleton" });
+    expect(state.skeletonRetry).toBe(1);
+    expect(state.retry).toBe(0);
+    expect(state.load).toEqual(initialAnatomyState.load);
+  });
 });
 
 describe("parseAnatomyStatus", () => {
@@ -266,5 +294,125 @@ describe("installed status", () => {
     expect(run(initialAnatomyState, { type: "installed", installed: null })).toBe(
       initialAnatomyState,
     );
+  });
+});
+
+describe("skeleton layer state", () => {
+  test("starts with nothing isolated, bones together and the CT skeleton preferred", () => {
+    expect(initialAnatomyState.isolate).toBeNull();
+    expect(initialAnatomyState.explode).toBe(0);
+    expect(initialAnatomyState.ctSkeleton).toBe(true);
+  });
+
+  test("isolating the skeleton loads the anatomy and turns its toggle back on", () => {
+    const state = run(
+      initialAnatomyState,
+      { type: "toggleLayer", layer: "skeleton" },
+      { type: "isolate", layer: "skeleton" },
+    );
+    expect(state.isolate).toBe("skeleton");
+    expect(state.requested).toBe(true);
+    expect(state.layers).toEqual({ muscle: true, skeleton: true, organs: true });
+    expect(state.targetDepth).toBe(0);
+  });
+
+  test("clearing isolate keeps the depth, toggles and request", () => {
+    const isolated = run(
+      initialAnatomyState,
+      { type: "depth", depth: 2 },
+      { type: "isolate", layer: "skeleton" },
+    );
+    const cleared = run(isolated, { type: "isolate", layer: null });
+    expect(cleared).toEqual({ ...isolated, isolate: null });
+  });
+
+  test("explode is clamped to 0..1 and a bad value is 0", () => {
+    expect(run(initialAnatomyState, { type: "explode", amount: 0.4 }).explode).toBe(0.4);
+    expect(run(initialAnatomyState, { type: "explode", amount: 3 }).explode).toBe(1);
+    expect(run(initialAnatomyState, { type: "explode", amount: -1 }).explode).toBe(0);
+    expect(
+      run(initialAnatomyState, { type: "explode", amount: Number.NaN }).explode,
+    ).toBe(0);
+  });
+
+  test("the CT skeleton can be switched off and on", () => {
+    const off = run(initialAnatomyState, { type: "ctSkeleton", on: false });
+    expect(off.ctSkeleton).toBe(false);
+    expect(run(off, { type: "ctSkeleton", on: true }).ctSkeleton).toBe(true);
+  });
+});
+
+describe("parseSkeletonStatus", () => {
+  test("a configured skeleton comes back parsed", () => {
+    const status = {
+      atlases: [],
+      skeleton: {
+        caseId: "s0086",
+        scope: null,
+        attribution: null,
+        excluded: [{ label: "clavicula_left", reason: "cut by the scan's edge" }],
+        modelled: [],
+      },
+    };
+    expect(parseSkeletonStatus(status)).toEqual({
+      caseId: "s0086",
+      scope: null,
+      attribution: null,
+      excluded: [{ label: "clavicula_left", reason: "cut by the scan's edge" }],
+      modelled: [],
+    });
+  });
+
+  test("no skeleton, an older server or a failed status is no layer", () => {
+    expect(parseSkeletonStatus({ atlases: [], skeleton: null })).toBeNull();
+    expect(parseSkeletonStatus({ atlases: [] })).toBeNull();
+    expect(parseSkeletonStatus(null)).toBeNull();
+  });
+});
+
+describe("skeletonInView", () => {
+  const READY: SkeletonLoad = {
+    kind: "ready",
+    anchor: "hips",
+    fitOk: true,
+    bones: 46,
+    modelled: 1,
+    box: null,
+  };
+  const S = { caseId: "s0086" };
+
+  test("the Skeleton stop or isolate, with the CT skeleton on and placed", () => {
+    const atSkeleton = { ...initialAnatomyState, targetDepth: 2 };
+    expect(skeletonInView(atSkeleton, S, READY)).toBe(true);
+    expect(
+      skeletonInView({ ...initialAnatomyState, isolate: "skeleton" }, S, READY),
+    ).toBe(true);
+  });
+
+  test("not between stops, at other stops, off, unplaced or unconfigured", () => {
+    const atSkeleton = { ...initialAnatomyState, targetDepth: 2 };
+    expect(skeletonInView({ ...atSkeleton, targetDepth: 1.7 }, S, READY)).toBe(false);
+    expect(skeletonInView({ ...atSkeleton, targetDepth: 3 }, S, READY)).toBe(false);
+    expect(skeletonInView({ ...atSkeleton, ctSkeleton: false }, S, READY)).toBe(false);
+    expect(skeletonInView(atSkeleton, S, { ...READY, fitOk: false })).toBe(false);
+    expect(skeletonInView(atSkeleton, S, { kind: "loading" })).toBe(false);
+    expect(skeletonInView(atSkeleton, null, READY)).toBe(false);
+  });
+});
+
+describe("parseSkeletonProblem", () => {
+  test("names why a configured skeleton is not shown", () => {
+    expect(
+      parseSkeletonProblem({ skeleton: null, skeletonProblem: "atlas-missing" }),
+    ).toBe("atlas-missing");
+    expect(parseSkeletonProblem({ skeleton: null, skeletonProblem: "file" })).toBe(
+      "file",
+    );
+  });
+
+  test("an unknown reason, an older server or a failed status is none", () => {
+    expect(parseSkeletonProblem({ skeletonProblem: "other" })).toBeNull();
+    expect(parseSkeletonProblem({ skeleton: null })).toBeNull();
+    expect(parseSkeletonProblem(null)).toBeNull();
   });
 });
