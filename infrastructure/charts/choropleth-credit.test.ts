@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { withoutTags } from "../without-tags";
 import { Choropleth, type ChoroplethProps } from "./choropleth";
 
 const map = (props: Partial<ChoroplethProps>) =>
@@ -19,9 +20,7 @@ const map = (props: Partial<ChoroplethProps>) =>
 describe("Choropleth boundary credit", () => {
   test("a map of Kenya's counties credits geoBoundaries with its licence", () => {
     const html = map({ country: "KEN" });
-    expect(html.replace(/<[^>]+>/g, "")).toContain(
-      "Boundaries: geoBoundaries (CC BY 4.0)",
-    );
+    expect(withoutTags(html)).toContain("Boundaries: geoBoundaries (CC BY 4.0)");
     expect(html).toContain('href="https://www.geoboundaries.org"');
     expect(html).toContain('href="https://creativecommons.org/licenses/by/4.0/"');
   });
