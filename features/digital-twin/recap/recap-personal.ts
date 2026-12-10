@@ -103,43 +103,136 @@ const valueIn = (key: MeasureKey, row: DayObservation): number | null => {
 
 type Found = Readonly<{ device: RecapDevice; value: number }>;
 
+type Reading = Readonly<{ device: RecapDevice; row: DayObservation; value: number }>;
+
+/** Every row that reads as `key` in the card's unit, with the device it came from. */
+const readings = (rows: readonly DayObservation[], key: MeasureKey): Reading[] =>
+  rows.flatMap((row) => {
+    const device = deviceOf(row);
+    const value = device === null || measureOf(row) !== key ? null : valueIn(key, row);
+    return device === null || value === null ? [] : [{ device, row, value }];
+  });
+
+const span = (period: SleepPeriod) => Date.parse(period.end) - Date.parse(period.start);
+
+/** A device's main sleep that day: its longest period, the one `rhythm` shows. */
+const mainPeriod = (
+  periods: readonly SleepPeriod[],
+  device: RecapDevice,
+): SleepPeriod | null =>
+  periods
+    .filter((period) => period.device === device && span(period) > 0)
+    .reduce<SleepPeriod | null>(
+      (longest, period) =>
+        longest === null || span(period) > span(longest) ? period : longest,
+      null,
+    );
+
 /**
- * The first device in `order` with a value for `key`. Within one device a
- * later reading replaces an earlier one (a resynced night), never averaged.
+ * One device's sleeps that day, by the time stamp their rows share: every
+ * reading of a sleep period (its total sleep, its average HRV) carries the
+ * period's end. `main` is the main sleep's stamp, `stamps` every sleep's.
  */
+type Night = Readonly<{ main: string | null; stamps: ReadonlySet<string> }>;
+
+const NO_NIGHT: Night = { main: null, stamps: new Set() };
+
+/**
+ * The main sleep is the sleep reading inside the device's main period, or,
+ * with no periods, its longest sleep. A nap or the second half of a broken
+ * night never stands in for the night.
+ */
+const nightOf = (
+  sleeps: readonly Reading[],
+  device: RecapDevice,
+  periods: readonly SleepPeriod[],
+): Night => {
+  const own = sleeps.filter((one) => one.device === device);
+  const period = mainPeriod(periods, device);
+  const inside =
+    period === null
+      ? []
+      : own.filter(({ row }) => {
+          const at = Date.parse(row.at);
+          return at >= Date.parse(period.start) && at <= Date.parse(period.end);
+        });
+  const main = (inside.length > 0 ? inside : own).reduce<Reading | null>(
+    (longest, one) => (longest === null || one.value > longest.value ? one : longest),
+    null,
+  );
+  return { main: main?.row.at ?? null, stamps: new Set(own.map(({ row }) => row.at)) };
+};
+
+/**
+ * One device's reading, chosen by what it is rather than when it arrived:
+ * the main sleep's own reading first, then a whole-day summary (Google's
+ * daily HRV average) over single samples. A reading from another sleep that
+ * day, such as a nap, is never used. Only between equals does the later
+ * reading win, as a resynced value should.
+ */
+const choose = (candidates: readonly Reading[], night: Night): Reading | null => {
+  const rank = ({ row }: Reading) =>
+    row.at === night.main ? 0 : row.timing === "day" ? 1 : 2;
+  return candidates
+    .filter(({ row }) => row.at === night.main || !night.stamps.has(row.at))
+    .reduce<Reading | null>(
+      (best, one) =>
+        best === null ||
+        rank(one) < rank(best) ||
+        (rank(one) === rank(best) && one.row.at >= best.row.at)
+          ? one
+          : best,
+      null,
+    );
+};
+
+/** The first device in `order` with a reading for `key`, never averaged across devices. */
 const pick = (
   rows: readonly DayObservation[],
   key: MeasureKey,
   order: readonly RecapDevice[],
+  nights: (device: RecapDevice) => Night,
 ): Found | null => {
-  const latest = new Map<RecapDevice, DayObservation>();
-  rows.forEach((row) => {
-    const device = deviceOf(row);
-    if (device === null || measureOf(row) !== key || valueIn(key, row) === null) return;
-    const held = latest.get(device);
-    if (held === undefined || row.at >= held.at) latest.set(device, row);
-  });
-  const device = order.find((one) => latest.has(one));
-  const row = device === undefined ? undefined : latest.get(device);
-  return device === undefined || row === undefined
-    ? null
-    : { device, value: valueIn(key, row) ?? 0 };
+  const all = readings(rows, key);
+  return order.reduce<Found | null>((found, device) => {
+    if (found !== null) return found;
+    const chosen = choose(
+      all.filter((one) => one.device === device),
+      nights(device),
+    );
+    return chosen === null ? null : { device, value: chosen.value };
+  }, null);
 };
 
-/** A day's steps from one device: its daily total, or the sum of its intervals. */
+const intervalEnd = (row: DayObservation) =>
+  Date.parse(row.at) + row.interval_min * 60_000;
+
+/**
+ * A day's steps from one device: its daily total, or else the sum of its
+ * step intervals, leaving out any interval that overlaps one already
+ * counted. Session summaries (Google attaches a step count to each exercise)
+ * and timestamped samples (imported exports) are not intervals and are never
+ * added: with no daily total they leave steps empty rather than count a walk
+ * twice.
+ */
 const stepsFrom = (
   rows: readonly DayObservation[],
   device: RecapDevice,
 ): number | null => {
   const own = rows.filter((row) => deviceOf(row) === device);
-  const total = pick(own, "stepsPerDay", [device]);
+  const total = choose(readings(own, "stepsPerDay"), NO_NIGHT);
   if (total !== null) return Math.round(total.value);
-  const intervals = own.filter(
-    (row) => measureOf(row) === "steps" && valueIn("steps", row) !== null,
-  );
-  return intervals.length === 0
-    ? null
-    : Math.round(intervals.reduce((sum, row) => sum + row.value, 0));
+  const counted = readings(own, "steps")
+    .filter(({ row }) => row.timing === "interval" && row.interval_min > 0)
+    .sort((a, b) => a.row.at.localeCompare(b.row.at))
+    .reduce<Readonly<{ sum: number; until: number; any: boolean }>>(
+      (tally, { row, value }) =>
+        Date.parse(row.at) < tally.until
+          ? tally
+          : { sum: tally.sum + value, until: intervalEnd(row), any: true },
+      { sum: 0, until: Number.NEGATIVE_INFINITY, any: false },
+    );
+  return counted.any ? Math.round(counted.sum) : null;
 };
 
 const steps = (rows: readonly DayObservation[]): Found | null =>
@@ -156,26 +249,21 @@ const minutesOfDay = (instant: string, zone: string): number => {
   return (hours ?? 0) * 60 + (minutes ?? 0);
 };
 
+type Rhythm = Readonly<{ device: RecapDevice; bedtime: number; wake: number }>;
+
 /** The night's main sleep from the first device that has one: the longest period. */
-const rhythm = (
-  periods: readonly SleepPeriod[],
-  zone: string,
-): Readonly<{ device: RecapDevice; bedtime: number; wake: number }> | null => {
-  const length = (period: SleepPeriod) =>
-    Date.parse(period.end) - Date.parse(period.start);
-  const device = RECAP_PRIMARY.rhythm.find((one) =>
-    periods.some((period) => period.device === one && length(period) > 0),
-  );
-  if (device === undefined) return null;
-  const main = periods
-    .filter((period) => period.device === device && length(period) > 0)
-    .reduce((longest, period) => (length(period) > length(longest) ? period : longest));
-  return {
-    device,
-    bedtime: (minutesOfDay(main.start, zone) - 18 * 60 + 1440) % 1440,
-    wake: minutesOfDay(main.end, zone),
-  };
-};
+const rhythm = (periods: readonly SleepPeriod[], zone: string): Rhythm | null =>
+  RECAP_PRIMARY.rhythm.reduce<Rhythm | null>((found, device) => {
+    if (found !== null) return found;
+    const main = mainPeriod(periods, device);
+    return main === null
+      ? null
+      : {
+          device,
+          bedtime: (minutesOfDay(main.start, zone) - 18 * 60 + 1440) % 1440,
+          wake: minutesOfDay(main.end, zone),
+        };
+  }, null);
 
 /**
  * One `RecapDay` per date in `dates`, in that order, from the person's own
@@ -189,13 +277,13 @@ export const personalRecapDays = (
 ): readonly PersonalRecapDay[] =>
   dates.map((date) => {
     const rows = observations.filter((row) => row.day === date);
-    const sleep = pick(rows, "sleepDuration", RECAP_PRIMARY.sleep);
-    const night = rhythm(
-      sleepPeriods.filter((period) => period.day === date),
-      zone,
-    );
-    const resting = pick(rows, "restingHeartRate", RECAP_PRIMARY.heart);
-    const hrv = pick(rows, "hrvRmssd", RECAP_PRIMARY.hrv);
+    const periods = sleepPeriods.filter((period) => period.day === date);
+    const sleeps = readings(rows, "sleepDuration");
+    const nights = (device: RecapDevice) => nightOf(sleeps, device, periods);
+    const sleep = pick(rows, "sleepDuration", RECAP_PRIMARY.sleep, nights);
+    const night = rhythm(periods, zone);
+    const resting = pick(rows, "restingHeartRate", RECAP_PRIMARY.heart, nights);
+    const hrv = pick(rows, "hrvRmssd", RECAP_PRIMARY.hrv, nights);
     const walked = steps(rows);
     return {
       day: {
