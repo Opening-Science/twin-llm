@@ -117,4 +117,10 @@ export const replayDaySchema = dayShape.superRefine((day, context) => {
   ].forEach((message) => context.addIssue({ code: "custom", message }));
 });
 
+/**
+ * A replay day is never changed after it is built: a late sync makes a new
+ * day, it does not patch this one. Code may rely on that. The day cards'
+ * running-steps cache (`sleep-cards.ts`, #1025) is keyed by the day object
+ * and would serve stale steps if a day were mutated in place.
+ */
 export type ReplayDay = Readonly<z.infer<typeof replayDaySchema>>;

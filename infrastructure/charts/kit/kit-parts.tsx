@@ -73,6 +73,8 @@ export const Hero = ({
   reference = false,
   dot = true,
   pair = false,
+  emphasized = false,
+  compact = false,
   missing = false,
 }: {
   readonly hero: HeroValue;
@@ -80,6 +82,8 @@ export const Hero = ({
   readonly reference?: boolean;
   readonly dot?: boolean;
   readonly pair?: boolean;
+  readonly emphasized?: boolean;
+  readonly compact?: boolean;
   /** No value yet: a dash that reads "no data", and the unit is not read. */
   readonly missing?: boolean;
 }) => (
@@ -98,15 +102,20 @@ export const Hero = ({
     <p
       className={cn(
         "flex flex-wrap items-baseline gap-x-1 font-mono font-bold tabular-nums",
-        pair ? "text-3xl" : "text-hero",
+        compact ? "text-lg" : pair ? "text-3xl" : "text-hero",
         toneClass(category, reference),
       )}
     >
-      <span>{missing || hero.value === EMPTY_VALUE ? <NoValue /> : hero.value}</span>
+      <span className={emphasized ? "text-5xl leading-none wrap-anywhere" : undefined}>
+        {missing || hero.value === EMPTY_VALUE ? <NoValue /> : hero.value}
+      </span>
       {hero.unit ? (
         <span
           aria-hidden={missing || hero.value === EMPTY_VALUE ? true : undefined}
-          className="text-muted-foreground font-sans text-base font-normal"
+          className={cn(
+            "text-muted-foreground font-sans font-normal",
+            compact ? "text-xs" : "text-base",
+          )}
         >
           {hero.unit}
         </span>
