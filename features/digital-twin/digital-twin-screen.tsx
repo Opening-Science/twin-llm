@@ -182,9 +182,13 @@ export const DigitalTwinScreen = ({
             initialPersonRef={person?.demoPersonRef}
             onSubjectChange={person?.onSubjectChange}
             onDemoPersonChange={person?.onDemoPersonChange}
-            belowStage={
-              <TwinKitCards kit={kit} demo={(context?.subject ?? "demo") === "demo"} />
-            }
+            belowStage={(measured) => (
+              <TwinKitCards
+                kit={kit}
+                demo={(context?.subject ?? "demo") === "demo"}
+                measured={measured}
+              />
+            )}
           />
         </div>
       </section>

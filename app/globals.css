@@ -1272,15 +1272,6 @@
     @apply flex flex-col gap-1 [&>article]:flex-1;
   }
 
-  /* Your Twin's four kit cards beside the body (#985). */
-  .twin-kit-cards {
-    @apply grid gap-3 sm:grid-cols-2;
-  }
-
-  .twin-kit-cards > div {
-    @apply flex flex-col gap-1 [&>article]:flex-1;
-  }
-
   /* A toggle chip (anatomy depth stops, organ-system filters). Pressed state is
      interactive, so it takes the accent. */
   .chip {
@@ -2287,8 +2278,8 @@
 
   /* --- Body twin side panel (#458, features/digital-twin/body-panel.tsx) ---
      The one panel with tabs beside the inline 3D view. From lg it sits in the
-     view's row with the view's height; below lg it comes after the live lines
-     and the playback bars and grows with its content up to that height.
+     view's row with the view's height; below lg it comes right under the
+     view, before the kit cards, and grows with its content up to that height.
      Either way its active tab panel is the only thing that scrolls: the tabs
      and search stay put. The canvas in bodyloop-avatar.tsx reads the same two
      properties, so the view and the panel change height together. */

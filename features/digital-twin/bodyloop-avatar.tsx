@@ -44,6 +44,7 @@ import { demoStanceFor, fittedAvailable, fittedShown } from "./anatomy/fitted-op
 import { highlightValue } from "./anatomy/highlight-options";
 import { BodyPanel, type BodyPanelProps, type PanelTab } from "./body-panel";
 import { useBiomarkerTab } from "./biomarkers/use-biomarker-tab";
+import { SubjectWhoopRow } from "./subject-whoop-row";
 import {
   DEMO_BODY_NOTE,
   DEMO_BODY_PICKER,
@@ -120,6 +121,7 @@ import {
   visibleMeasures,
   type OverlayToggles,
 } from "./scan-overlays";
+import { hasMeasured, measuredKit, type MeasuredKit } from "./measured-kit";
 import { type TwinContext } from "./page-sections";
 import { initialPanel, panelReducer } from "./panel-state";
 import { ViewToolbar } from "./view-toolbar";
@@ -127,6 +129,8 @@ import { useWheelGate, WHEEL_ZOOM_HINT } from "./wheel-zoom";
 
 import {
   BODY_TWIN_LOADING,
+  BODYLOOP_LOADING_SCANS,
+  BODYLOOP_LOCKED,
   BODYLOOP_NO_SCANS,
   BODYLOOP_NO_MESH,
   SCAN_SYNC,
@@ -223,7 +227,8 @@ const PICK_PREFIX = "pick:";
 type BodyLoopAvatarProps = {
   readonly preview?: BodyTwinPreview;
   /** Shown right under the stage row inline (#985): the page's kit cards. */
-  readonly belowStage?: ReactNode;
+  /** Under the stage; gets the picked person's measured kit (null for the Demo or while loading). */
+  readonly belowStage?: (measured: MeasuredKit | null) => ReactNode;
   readonly forceFallback?: boolean;
   /** Tells the page which subject is shown and what it has, for its Sources section. */
   readonly onContext?: (context: TwinContext) => void;
@@ -285,6 +290,9 @@ export const BodyLoopAvatar = ({
     preview?.subjects ?? [],
   );
   const [scans, setScans] = useState<readonly BodyTwinScan[]>(preview?.scans ?? []);
+  const [listsLocked, setListsLocked] = useState(false);
+  // The scan list takes a few seconds; until it answers, an empty list is not "no scans".
+  const [listsLoading, setListsLoading] = useState(false);
   const [snapshots, setSnapshots] = useState<readonly BodyTwinSnapshot[]>(
     preview?.snapshots ?? [],
   );
@@ -414,17 +422,24 @@ export const BodyLoopAvatar = ({
   useEffect(() => {
     if (preview !== undefined || !subjectId || isDemoSubject(subjectId)) return;
     let cancelled = false;
+    setListsLoading(true);
     const loadLists = () =>
       Promise.all([
-        fetch(`/api/vitronic/subjects/${subjectId}/scans`).then((response) =>
-          response.ok ? response.json() : null,
-        ),
-        fetch(`/api/vitronic/subjects/${subjectId}/snapshots`).then((response) =>
-          response.ok ? response.json() : null,
-        ),
-      ]).then(([scansBody, snapshotsBody]: readonly [unknown, unknown]) => {
+        fetch(`/api/vitronic/subjects/${subjectId}/scans`),
+        fetch(`/api/vitronic/subjects/${subjectId}/snapshots`),
+      ]).then(async ([scansResponse, snapshotsResponse]) => {
+        // 423: the vault locked, so an empty list here would wrongly read as "no scans".
+        const locked = scansResponse.status === 423 || snapshotsResponse.status === 423;
+        const read = (response: Response): Promise<unknown> =>
+          response.ok ? response.json() : Promise.resolve(null);
+        const [scansBody, snapshotsBody] = await Promise.all([
+          read(scansResponse),
+          read(snapshotsResponse),
+        ]);
         const nextScans = isScansPayload(scansBody) ? (scansBody.scans ?? []) : [];
         if (!cancelled) {
+          setListsLoading(false);
+          setListsLocked(locked);
           setScans(nextScans);
           setSnapshots(
             isSnapshotsPayload(snapshotsBody) ? (snapshotsBody.snapshots ?? []) : [],
@@ -458,7 +473,10 @@ export const BodyLoopAvatar = ({
         if (outcome.synced.length > 0) await loadLists();
       })
       .catch(() => {
-        if (!cancelled) setAutoSyncing(0);
+        if (!cancelled) {
+          setAutoSyncing(0);
+          setListsLoading(false);
+        }
       });
     return () => {
       cancelled = true;
@@ -578,6 +596,7 @@ export const BodyLoopAvatar = ({
   // With a canvas the panel sits in its rail; without one it stands alone.
   const panelInRail = showWebgl && readyMesh;
   const biomarkerSubject = isDemo ? "demo" : selectedSubject?.isSelf ? "self" : "other";
+  const [vitalsRefresh, setVitalsRefresh] = useState(0);
   const biomarkers = useBiomarkerTab({
     subject: biomarkerSubject,
     enabled: preview === undefined,
@@ -585,6 +604,8 @@ export const BodyLoopAvatar = ({
     dispatch: anatomy.dispatch,
     initialPersonRef,
     onPersonChange: onDemoPersonChange,
+    subjectId: selectedSubject?.id ?? null,
+    refreshKey: vitalsRefresh,
   });
   // #52: the twin can follow a wearable day; a toolbar clip stops following.
   const dayMotion = useDayMotion({
@@ -771,10 +792,18 @@ export const BodyLoopAvatar = ({
   // Primitives only, so the page hears about a change once, not on every render.
   const contextScans = listedScans.length;
   const contextValues = biomarkers.rows.filter((row) => row.value !== null).length;
+  const measured = useMemo(
+    () =>
+      biomarkerSubject === "demo" || biomarkers.metrics === null
+        ? null
+        : measuredKit(biomarkers.metrics),
+    [biomarkerSubject, biomarkers.metrics],
+  );
   const contextLive =
     measuredVitals.heart !== null ||
     measuredVitals.breath !== null ||
-    measuredVitals.hrvBelow !== null;
+    measuredVitals.hrvBelow !== null ||
+    (measured !== null && hasMeasured(measured));
   const contextStatus = biomarkers.status;
   useEffect(() => {
     if (!subjectsReady || !onContext) return;
@@ -1199,7 +1228,12 @@ export const BodyLoopAvatar = ({
               <AtlasCredit atlasId={anatomy.state.atlasId} fittedShown={fittedOn} />
             </div>
           ) : null}
-          {belowStage ? <div className="lg:col-span-2">{belowStage}</div> : null}
+          {/* Pinned beside the view from lg (globals.css); below lg it comes
+              before the cards, so Body and Organs sit right under the body. */}
+          <TwinSidePanel anatomy={rail.anatomy} panel={rail.panel} />
+          {belowStage ? (
+            <div className="lg:col-span-2">{belowStage(measured)}</div>
+          ) : null}
         </>
       )}
       {/* Beside the 3D view, not in its role="application", so both read as text.
@@ -1315,7 +1349,11 @@ export const BodyLoopAvatar = ({
             value={shownViatarId}
             onChange={(event) => setViatarId(event.target.value)}
           >
-            {listedScans.length === 0 ? <option value="">No scans</option> : null}
+            {listedScans.length === 0 ? (
+              <option value="">
+                {listsLoading ? BODYLOOP_LOADING_SCANS : "No scans"}
+              </option>
+            ) : null}
             {listedScans.map((row) => (
               <option key={row.viatarId} value={String(row.viatarId)}>
                 {scanLabel(row, pinnedViatarId)}
@@ -1402,6 +1440,13 @@ export const BodyLoopAvatar = ({
       ) : (
         <>
           <p className="text-muted-foreground mt-2 text-xs">Label is {LABEL_HINT}.</p>
+          {preview === undefined && selectedSubject && !selectedSubject.isSelf ? (
+            <SubjectWhoopRow
+              subjectId={selectedSubject.id}
+              label={selectedSubject.label}
+              onChanged={() => setVitalsRefresh((n) => n + 1)}
+            />
+          ) : null}
           {scannerActions || defaultActions ? (
             <div className="mt-3 flex flex-wrap gap-2">
               {scannerActions ? (
@@ -1454,8 +1499,15 @@ export const BodyLoopAvatar = ({
             </p>
           ) : null}
           {listedScans.length === 0 ? (
-            <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
-              {BODYLOOP_NO_SCANS}
+            <p
+              role={listsLocked ? "alert" : undefined}
+              className="text-muted-foreground mt-3 text-sm leading-relaxed"
+            >
+              {listsLoading
+                ? BODYLOOP_LOADING_SCANS
+                : listsLocked
+                  ? BODYLOOP_LOCKED
+                  : BODYLOOP_NO_SCANS}
             </p>
           ) : (
             <>
