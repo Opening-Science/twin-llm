@@ -1,5 +1,5 @@
 {
-  "note": "Objects for Twin Recap. Every GLB in this folder must be listed here with its SHA-256; the no-scans guard refuses any other.",
+  "note": "Objects for Twin Recap. Every GLB in this folder must be listed here with its SHA-256; the no-scans guard refuses any other. An object built from an outside source uses the outside-source origin and names its source and licence, which NOTICE and PROVENANCE.md also credit.",
   "files": [
     {
       "name": "dumbbells.glb",

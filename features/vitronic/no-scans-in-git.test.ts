@@ -8,11 +8,14 @@ import { join } from "node:path";
  * allowed here. BodyLoop measurement exports are refused under any name that
  * says what they are.
  *
- * One exception (#1030): the Twin Recap's own objects, made up in Blender by
- * us with no scan or person data. A GLB may sit directly in
+ * One exception (#1030): the Twin Recap's own objects, made in Blender by us
+ * with no scan or person data. A GLB may sit directly in
  * `public/recap/objects/` only when `manifest.json` there lists its name, its
- * SHA-256 and that origin. Anything unlisted, changed since it was listed, or
- * named like a scan still fails, and every other format stays refused there.
+ * SHA-256 and its origin: either made from nothing outside, or built from a
+ * stated outside source, in which case the entry names that source and its
+ * licence (and NOTICE and PROVENANCE.md credit it). Anything unlisted, changed
+ * since it was listed, named like a scan or vague about its origin still
+ * fails, and every other format stays refused there.
  */
 const REPO = join(import.meta.dir, "../..");
 
@@ -39,12 +42,36 @@ const MEASUREMENT_EXPORT = /(^|\/)(measurements|viatar[-_]?\d*|bodyloop[^/]*)\.j
 
 export const OWN_OBJECTS_DIR = "public/recap/objects/";
 export const OWN_OBJECT_ORIGIN = "made in Blender by us, no scan or person data";
+export const OUTSIDE_SOURCE_ORIGIN =
+  "made in Blender by us from the stated outside source, no scan or person data";
 const SCAN_LIKE_NAME =
   /scan|avatar|viatar|bodyloop|vitronic|lidar|person|subject|patient|body/i;
 
-export type ObjectManifest = Readonly<{
-  files: readonly Readonly<{ name: string; sha256: string; origin: string }>[];
+export type ManifestEntry = Readonly<{
+  name: string;
+  sha256: string;
+  origin: string;
+  source?: string;
+  licence?: string;
 }>;
+
+export type ObjectManifest = Readonly<{ files: readonly ManifestEntry[] }>;
+
+const stated = (value: string | undefined): boolean =>
+  value !== undefined && value.trim() !== "";
+
+/** What is wrong with an entry's stated origin, if anything. */
+const originIssue = (entry: ManifestEntry): string | undefined => {
+  if (entry.origin === OWN_OBJECT_ORIGIN)
+    return entry.source === undefined && entry.licence === undefined
+      ? undefined
+      : "own object names an outside source";
+  if (entry.origin === OUTSIDE_SOURCE_ORIGIN)
+    return stated(entry.source) && stated(entry.licence)
+      ? undefined
+      : "outside source without its source and licence";
+  return "origin not stated";
+};
 
 /**
  * Which tracked meshes break the rule: every mesh outside the Recap objects
@@ -66,7 +93,8 @@ export const meshIssues = (
       if (SCAN_LIKE_NAME.test(name)) return [`${file}: named like a scan`];
       const entry = manifest.files.find((listed) => listed.name === name);
       if (entry === undefined) return [`${file}: not in the manifest`];
-      if (entry.origin !== OWN_OBJECT_ORIGIN) return [`${file}: origin not stated`];
+      const issue = originIssue(entry);
+      if (issue !== undefined) return [`${file}: ${issue}`];
       return sha256Of(file) === entry.sha256 ? [] : [`${file}: hash does not match`];
     });
 
@@ -131,6 +159,55 @@ describe("no scans in git", () => {
       expect(meshIssues(["public/recap/objects/heart.glb"], vague, hashes)).toEqual([
         "public/recap/objects/heart.glb: origin not stated",
       ]);
+    });
+
+    const globe = (fields: Partial<ManifestEntry>): ObjectManifest => ({
+      files: [
+        {
+          name: "globe.glb",
+          sha256: "abc",
+          origin: OUTSIDE_SOURCE_ORIGIN,
+          source: "Natural Earth 1:110m land",
+          licence: "public domain",
+          ...fields,
+        },
+      ],
+    });
+    const globeHash = () => "abc";
+
+    test("an outside-source GLB naming its source and licence passes", () => {
+      expect(
+        meshIssues(["public/recap/objects/globe.glb"], globe({}), globeHash),
+      ).toEqual([]);
+    });
+
+    test("an outside-source GLB missing its source or licence fails", () => {
+      const missing = [
+        globe({ source: undefined }),
+        globe({ licence: undefined }),
+        globe({ source: " " }),
+        globe({ licence: "" }),
+      ];
+      expect(
+        missing.flatMap((manifest) =>
+          meshIssues(["public/recap/objects/globe.glb"], manifest, globeHash),
+        ),
+      ).toEqual(
+        missing.map(
+          () =>
+            "public/recap/objects/globe.glb: outside source without its source and licence",
+        ),
+      );
+    });
+
+    test("an own object that also names an outside source fails", () => {
+      expect(
+        meshIssues(
+          ["public/recap/objects/globe.glb"],
+          globe({ origin: OWN_OBJECT_ORIGIN }),
+          globeHash,
+        ),
+      ).toEqual(["public/recap/objects/globe.glb: own object names an outside source"]);
     });
 
     test("other formats, subfolders and other folders stay refused", () => {
