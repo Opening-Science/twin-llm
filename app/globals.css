@@ -14,14 +14,44 @@
   inset: 0;
 }
 
+/* Opening Twin Replay sweeps the atlas down over the body twin from the top;
+   closing it sweeps the atlas away from the top, back to the body twin. A
+   line moves down the stage both ways, as the Body ↔ Organs sweep (#985)
+   moves down the body. `data-sweep` is set only while a sweep runs
+   (twin-hero-stage.tsx), so showing the stage again never replays one. */
 .twin-hero-atlas {
-  opacity: 0;
   z-index: 1;
-  transition: opacity 240ms ease-out;
+  clip-path: inset(100% 0 0 0);
 }
 
 .twin-hero-atlas[data-front] {
-  opacity: 1;
+  clip-path: inset(0);
+}
+
+.twin-hero-atlas[data-sweep="in"] {
+  animation: twin-hero-sweep-in 0.8s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+.twin-hero-atlas[data-sweep="away"] {
+  animation: twin-hero-sweep-away 0.8s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+@keyframes twin-hero-sweep-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes twin-hero-sweep-away {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(100% 0 0 0);
+  }
 }
 
 .twin-hero-atlas[data-preparing] {
@@ -347,6 +377,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .twin-hero-atlas,
+  .twin-hero-atlas[data-sweep],
   .twin-workspace-content {
     animation: none;
     transition: none;
@@ -809,15 +840,35 @@
   .shell-edge {
     @apply fixed inset-y-0 left-0 z-30 hidden w-2 lg:block;
   }
-  .shell-frame:not(:has(> .shell-main .thread-bar)) > .shell-toggle {
+  /* Pages without a thread bar start below the floating button. Below lg the
+     page runs under the button, so they start behind a band as tall as the
+     button's corner (top-3 + size-9 = 48px) that stays at the top while the
+     page scrolls: a scrolled line slides under it, never behind the button
+     alone. From lg the page sits clear of the button, and its own sticky
+     columns (lg:top-6) stay uncovered, so a top padding is enough. */
+  .shell-main:not(:has(.thread-bar))::before {
+    @apply bg-background/85 sticky top-0 z-30 h-12 shrink-0 backdrop-blur lg:hidden;
+    content: "";
+  }
+  .shell-main:not(:has(.thread-bar)) {
+    @apply lg:pt-10;
+  }
+  [data-sidebar="pinned"] .shell-main:not(:has(.thread-bar)) {
+    @apply lg:pt-0;
+  }
+  /* The Digital Twin (#991) pins its 3D stage one page block below the top,
+     so there the button is centred in that block and the band overlaps it
+     instead of adding to the page's own top gutter. Other pages keep the
+     rules above. */
+  .shell-frame:has(.twin-workspace) > .shell-toggle {
     top: calc((var(--page-block) - --spacing(9)) / 2);
   }
-  /* On small screens the sticky backdrop covers scrolled content behind the
-     toggle without adding to the page's own top gutter. */
-  .shell-main:not(:has(.thread-bar))::before {
-    @apply bg-background/85 pointer-events-none sticky top-0 z-30 h-(--page-block) shrink-0 backdrop-blur lg:hidden;
+  .shell-main:has(.twin-workspace)::before {
+    @apply pointer-events-none h-(--page-block);
     margin-block-end: calc(-1 * var(--page-block));
-    content: "";
+  }
+  .shell-main:has(.twin-workspace) {
+    @apply lg:pt-0;
   }
   /* The search box (features/search/search-box.tsx): a centred modal like a
      chat app's. */
@@ -2378,16 +2429,6 @@
         var(--card)
       );
     border: 1px solid var(--border);
-  }
-
-  /* The anatomy stage stays dark in the light dashboard so translucent layers
-     remain visible. Keep the rest of the dashboard on the light tokens. */
-  :root:not(.dark) .your-day-stage {
-    background: linear-gradient(
-      180deg,
-      color-mix(in oklab, var(--primary) 88%, var(--ring)),
-      var(--foreground)
-    );
   }
 
   /* The Body twin's full-screen environment. The canvas fills every grid

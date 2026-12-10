@@ -137,7 +137,7 @@ export const labHubCards = (input: LabHubInput): readonly LabHubCard[] => {
     results: { meta: "Read from docs/research", tone: "neutral" },
     jobs: jobsMeta(input.jobs),
     rate: {
-      meta: `Question sets ${RATED_SETS.join(" and ")}`,
+      meta: `Question sets ${RATED_SETS.slice(0, -1).join(", ")} and ${RATED_SETS.at(-1) ?? ""}`,
       tone: "neutral",
     },
   };

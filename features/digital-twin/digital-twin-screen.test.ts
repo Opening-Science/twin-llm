@@ -243,15 +243,12 @@ describe("DigitalTwinScreen", () => {
     expect(html({ enabled: false }, bodyEmpty)).not.toContain(`>${SOURCES_TITLE}</h2>`);
   });
 
-  test("the hero Sources surface provides real navigation buttons even before a subject loads", () => {
+  test("the hero Sources surface shows before a subject loads, with no replay buttons of its own", () => {
     const markup = html({ enabled: false }, bodyEmpty, undefined, true);
     expect(markup).toContain("surface twin-timeline-panel");
-    for (const label of ["Go to Your Day", "See the last 10 days"]) {
-      const buttons = markup.match(/<button type="button"[^>]*>.*?<\/button>/g) ?? [];
-      const action = buttons.find((button) => button.includes(`<span>${label}</span>`));
-      expect(action).toContain('aria-hidden="true"');
-    }
-    expect(markup).not.toContain('href="/digital-twin/your-day"');
+    expect(markup).toContain(`>${SOURCES_TITLE}</h2>`);
+    expect(markup).not.toContain("Go to Your Day");
+    expect(markup).not.toContain("See the last 10 days");
     expect(markup).not.toContain("<dt");
   });
 

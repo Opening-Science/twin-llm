@@ -20,8 +20,6 @@ export const BODY_TWIN = "Body twin";
 export const BODY_TWIN_NOTE =
   "A 3D body with reference anatomy and biomarkers. Not a statement about a person.";
 export const TWIN_HERO_COPY = {
-  goToDay: "Go to Your Day",
-  goToTenDays: "See the last 10 days",
   controls: "3D viewer controls",
   referenceUnavailable:
     "Reference anatomy is unavailable. Showing the model from Your Twin.",

@@ -37,8 +37,8 @@ import { YOUR_DAY, YOUR_DAY_COPY } from "../twin-page-copy";
 import { YourDayChart } from "./charts/your-day-chart";
 import { YourDayChartPicker } from "./charts/your-day-chart-picker";
 import {
+  dayChartIds,
   dayPointCount,
-  DEFAULT_YOUR_DAY_CHARTS,
   SLEEP_CHART_ID,
   type YourDayChartDefinition,
   type YourDayChartId,
@@ -53,7 +53,11 @@ import {
   type ParticleSelection,
 } from "./replay/your-day-particle-model";
 import { YourDayVitalsPanel } from "./replay/your-day-vitals-panel";
-import { type RangeCardsView, type RangeMetric } from "./range/range-metrics";
+import {
+  rangeDayCharts,
+  type RangeCardsView,
+  type RangeMetric,
+} from "./range/range-metrics";
 import { vitalSeriesForChart, type VitalSeries } from "./replay/your-day-vitals";
 import {
   type TimelineEvent,
@@ -264,34 +268,39 @@ export function YourDayLayout({
     () => new Map(catalog.charts.map((chart) => [chart.id, chart])),
     [catalog],
   );
-  const [{ chartIds, particleSelection }, setCharts] = useState(() => ({
-    chartIds: initialChartIds
-      ? [...new Set(initialChartIds)].filter((id) => chartById.has(id))
-      : [...chartById.keys()].slice(0, DEFAULT_YOUR_DAY_CHARTS),
-    particleSelection: DEFAULT_PARTICLE_SELECTION,
-  }));
+  // Null until a pick: a new day then opens on its own charts. The page keeps
+  // this state across days, so picks stay and show on the days that have them.
+  const [picked, setPicked] = useState<readonly YourDayChartId[] | null>(() =>
+    initialChartIds ? [...new Set(initialChartIds)] : null,
+  );
+  const [particleSelection, setParticleSelection] = useState<ParticleSelection>(
+    DEFAULT_PARTICLE_SELECTION,
+  );
   const [organParticleSelections, setOrganParticleSelections] = useState<
     Readonly<Partial<Record<string, ParticleSelection>>>
   >({});
+  const chartIds = useMemo(
+    () => dayChartIds(picked, [...chartById.keys()]),
+    [picked, chartById],
+  );
   const optionsFor = (ids: readonly YourDayChartId[]) =>
     particleSourceOptions(ids.flatMap((id) => chartById.get(id) ?? []));
-  const setChartIds = (next: (ids: readonly YourDayChartId[]) => YourDayChartId[]) =>
-    setCharts((current) => {
-      const nextIds = next(current.chartIds);
-      return {
-        chartIds: nextIds,
-        particleSelection: retainParticleSources(
-          current.particleSelection,
-          optionsFor(nextIds),
-        ),
-      };
-    });
+  const setChartIds = (next: (ids: readonly YourDayChartId[]) => YourDayChartId[]) => {
+    const nextIds = next(picked ?? chartIds);
+    setPicked(nextIds);
+    setParticleSelection((selection) =>
+      retainParticleSources(selection, optionsFor(nextIds)),
+    );
+  };
   const today = kit?.[date];
   const picker = !organ && (
     <YourDayChartPicker
       catalog={catalog}
       active={chartIds}
-      onApply={(ids) => setChartIds(() => [...ids])}
+      onApply={(ids) =>
+        // Picks for charts this day lacks were never shown, so never dropped.
+        setChartIds((all) => [...ids, ...all.filter((id) => !chartById.has(id))])
+      }
     />
   );
   const removeChart = (gone: YourDayChartId) => {
@@ -304,18 +313,20 @@ export function YourDayLayout({
     ? chartsForOrgan(organ.id, catalog.charts, kitDay).map(({ id }) => id)
     : chartIds;
   // With an organ selected, a range shows every measure mapped to it with a reading.
-  const visibleRangeIds = organ
-    ? (rangeMetrics ?? [])
-        .filter(
-          ({ organs, values }) =>
-            organs?.includes(organ.id) && values.some((value) => value !== null),
-        )
-        .map(({ id }) => id)
-    : (rangeChartIds ?? []);
+  const visibleRangeMetrics = organ
+    ? (rangeMetrics ?? []).filter(
+        ({ organs, values }) =>
+          organs?.includes(organ.id) && values.some((value) => value !== null),
+      )
+    : (rangeChartIds ?? []).flatMap(
+        (id) => rangeMetrics?.find((metric) => metric.id === id) ?? [],
+      );
+  const visibleRangeIds = visibleRangeMetrics.map(({ id }) => id);
   // A range's particles follow its own cards, as a day's follow its charts.
-  const particleOptions = optionsFor(
-    current.mode === "range" ? visibleRangeIds : visibleChartIds,
-  );
+  const particleOptions =
+    current.mode === "range"
+      ? particleSourceOptions(rangeDayCharts(visibleRangeMetrics, catalog.charts))
+      : optionsFor(visibleChartIds);
   const scopedParticleSelection = organ
     ? (organParticleSelections[organ.id] ?? DEFAULT_PARTICLE_SELECTION)
     : particleSelection;
@@ -488,10 +499,7 @@ export function YourDayLayout({
               [organ.id]: { ...current[organ.id], [kind]: id },
             }));
           } else {
-            setCharts((current) => ({
-              ...current,
-              particleSelection: { ...current.particleSelection, [kind]: id },
-            }));
+            setParticleSelection((selection) => ({ ...selection, [kind]: id }));
           }
         }}
         reducedMotion={reducedMotion}
