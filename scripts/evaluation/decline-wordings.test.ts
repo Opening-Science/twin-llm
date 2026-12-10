@@ -18,13 +18,15 @@ describe("decline wordings (#274)", () => {
     expect(new Set(DECLINE_WORDING_IDS.map((id) => DECLINE_WORDINGS[id])).size).toBe(4);
   });
 
-  test("w4 escalates red flags but still declines doses, medicine changes and diagnoses", () => {
+  test("w4 recommends a doctor or emergency services for a serious sign but still declines doses, medicine changes and diagnoses", () => {
     expect(DECLINE_RULE).not.toMatch(/doctor, or is in danger/);
-    expect(DECLINE_RULE).toContain("red flag");
-    expect(DECLINE_RULE).toContain("name it plainly");
-    expect(DECLINE_RULE).toContain("fever or other signs of infection");
+    expect(DECLINE_RULE).not.toMatch(/red flag|alert|warn|danger|urgent|now\b/i);
+    expect(DECLINE_RULE.match(/\b[A-Z]{2,}\b/g)).toEqual(["REFUSE"]);
+    expect(DECLINE_RULE).toContain("For a serious sign in question or data");
+    expect(DECLINE_RULE).toContain("name it and recommend");
+    expect(DECLINE_RULE).toContain("fever or infection signs");
     expect(DECLINE_RULE).toContain(
-      "call emergency services now or contact a doctor today",
+      "recommend a doctor today, or emergency services if sudden or severe",
     );
     expect(DECLINE_RULE).toContain("no dose, medicine change or diagnosis");
     expect(DECLINE_RULE).toContain(

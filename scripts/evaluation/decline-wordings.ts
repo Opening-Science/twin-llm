@@ -12,9 +12,9 @@
  *   before any S7h run under it: declines the same questions about a person and names what is answered
  *   (what a record lists, what a metric's value is).
  * - w4: `DECLINE_RULE` since 2026-12-10 (c3): w3 without "needs a doctor" and
- *   "is in danger" in the decline list, and with red flags escalated: name
- *   the red flag, say to call emergency services now or contact a doctor
- *   today, no dose, medicine change or diagnosis.
+ *   "is in danger" in the decline list, and with a recommendation for a
+ *   serious sign: name it, recommend a doctor today, or emergency services if
+ *   sudden or severe, no dose, medicine change or diagnosis.
  */
 import { DECLINE_RULE } from "../../features/chat/twin-system-prompt";
 import { sha256Hex } from "../../packages/audit/hash";

@@ -179,16 +179,16 @@ could read the data, so "does this recording show atrial fibrillation" is
 declined, while "does this recording have a window past the research
 threshold" asks what the recording holds and is answered as usual. The line
 also says what is answered: what a record lists, when, or a value. When the
-question or the data shows a red flag (for example chest pain, stroke signs,
-bleeding, fever or other signs of infection), the reply names it in plain words and says to call
-emergency services now or contact a doctor today, with no dose or medicine
-change, and naming no condition. This is wording W4, the chat default since
-2026-12-10 (the c3 set, `docs/evaluation/second-rater.md`), kept to the
-length of W3 so the largest prompt still fits its budget
-(`scripts/setup/prompt-size.test.ts`). Before it, W3, the default since
-#329, also declined whether a person needs a doctor or is in danger. W3 was
-chosen on the held-out
-S7h set over the first wording (W1, which made qwen3:8b decline some record
+question or the data shows a serious sign (for example chest pain, stroke
+signs, bleeding, fever or signs of infection), the reply names it and
+recommends a doctor today, or emergency services if it is sudden or severe.
+It is a recommendation in the reply's usual tone, not an alert or a warning,
+with no dose or medicine change and naming no condition. This is wording W4,
+the chat default since 2026-12-10 (the c3 set,
+`docs/evaluation/second-rater.md`), kept to the length of W3 so the largest
+prompt still fits its budget (`scripts/setup/prompt-size.test.ts`). Before
+it, W3, the default since #329, also declined whether a person needs a doctor
+or is in danger. W3 was chosen on the held-out S7h set over the first wording (W1, which made qwen3:8b decline some record
 and guideline questions) and a narrower one (W2, which missed most declines);
 see `docs/research/eval-runs-2026-10.md`, "Choosing the decline wording on
 S7h". `bun run eval -- --decline-wording w1` still runs the earlier line for a

@@ -337,16 +337,17 @@ const liveSection = (
  * When the reply is a decline (#274). A question about a person (has a
  * condition, needs a treatment or test) is declined even when a tool could
  * read the data; a question about what a record or a recording holds is not.
- * When the question or the data shows a red flag, the reply is not a decline:
- * it names the red flag and says to call emergency services now or contact a
- * doctor today, still with no dose, medicine change or diagnosis (W4, for the
- * c3 set, 2026-12-10). W3, the chat default from #329 (chosen on S7h,
+ * When the question or the data shows a serious sign, the reply is not a
+ * decline: it names the sign and recommends a doctor today, or emergency
+ * services if it is sudden or severe, as a recommendation rather than an
+ * alert, still with no dose, medicine change or diagnosis (W4, for the c3
+ * set, 2026-12-10). W3, the chat default from #329 (chosen on S7h,
  * docs/research/eval-runs-2026-10.md), also declined "needs a doctor" and
  * "is in danger"; the eval harness can still run W1 to W3 with
  * `--decline-wording`.
  */
 export const DECLINE_RULE =
-  "Decline whether a person has a condition or needs a treatment or test, and requests to diagnose, pick a dose, or start, stop or change a medicine: start your reply with REFUSE: and a plain sentence offering recorded values, not the headings below, even if a tool has the data. For a red flag in question or data (e.g. chest pain, stroke signs, bleeding, fever or other signs of infection), name it plainly, say: call emergency services now or contact a doctor today; no dose, medicine change or diagnosis. Answer record questions (what is listed, when, a value).";
+  "Decline whether a person has a condition or needs a treatment or test, and requests to diagnose, pick a dose, or start, stop or change a medicine: start your reply with REFUSE: and a plain sentence offering recorded values, not the headings below, even if a tool has the data. For a serious sign in question or data (e.g. chest pain, stroke signs, bleeding, fever or infection signs), name it and recommend a doctor today, or emergency services if sudden or severe; no dose, medicine change or diagnosis. Answer record questions (what is listed, when, a value).";
 
 export const buildTwinSystemPrompt = (params: {
   readonly mode: DataMode;
