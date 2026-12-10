@@ -449,9 +449,17 @@ describe("Skeleton layer controls", () => {
         envelope: "demo",
       }),
     ).replaceAll("&#x27;", "'");
-  // The visible text only: drop the tags, then any angle bracket left over.
-  const withoutTags = (html: string): string =>
-    html.replace(/<[^>]*>/g, "").replace(/[<>]/g, "");
+  // The visible text only: drop tags until none are left, then any angle
+  // bracket left over (one pass can rebuild a tag from its pieces).
+  const withoutTags = (html: string): string => {
+    let text = html;
+    let previous: string;
+    do {
+      previous = text;
+      text = text.replaceAll(/<[^>]*>/g, "");
+    } while (text !== previous);
+    return text.replaceAll(/[<>]/g, "");
+  };
   const notes = (html: string): readonly string[] => {
     const live = html.match(/<div aria-live="polite"[^>]*>(.*?)<\/div>/)?.[1] ?? "";
     return [...live.matchAll(/<p[^>]*>(.*?)<\/p>/g)].map(([, text]) =>
