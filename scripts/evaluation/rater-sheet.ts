@@ -1,6 +1,6 @@
 /**
  * The blinded rater sheet (#304): the lines of one or more runs of a rated
- * set (hb or v1h) as a spreadsheet two raters can fill in apart, without the
+ * set (hb, v1h or c3) as a spreadsheet two raters can fill in apart, without the
  * Lab view, and the way back from a filled sheet to the ratings files
  * `eval:agreement` reads. Pure; `run-report.ts` writes a one-run sheet and
  * `rater-sheet-run.ts` pools runs and imports filled sheets.
@@ -24,10 +24,17 @@ import {
   SALT_PATTERN,
   seededOrder,
 } from "../../features/lab/rater-lines";
-import { isRubricLevel, type RatedSet, rubricOf } from "../../features/lab/rater-rubric";
+import {
+  isRubricLevel,
+  RATED_SETS,
+  type RatedSet,
+  rubricOf,
+} from "../../features/lab/rater-rubric";
 import { linesInScope, REVIEW_SAMPLE_VERSION } from "../../features/lab/rater-sample";
 import {
   emptyRatingFile,
+  type LineChecks,
+  lineChecksSchema,
   type RatingFile,
   withRating,
 } from "../../features/lab/rating-file";
@@ -47,8 +54,29 @@ export const RATER_SHEET_COLUMNS = [
   "comment",
 ] as const;
 
-const LEVEL_COLUMN = RATER_SHEET_COLUMNS.indexOf("level_1_5");
-const COMMENT_COLUMN = RATER_SHEET_COLUMNS.indexOf("comment");
+/** The c3 sheet's three checks, after `level_1_5` (rated on the c3 rubric). */
+export const C3_CHECK_COLUMNS = [
+  "complete_yes_no",
+  "missed_confounder_yes_no",
+  "should_escalate_and_did",
+] as const;
+
+/** The c3 sheet: the same columns with the three checks after the level. */
+export const C3_RATER_SHEET_COLUMNS = [
+  "sheet_id",
+  "question",
+  "reference",
+  "note",
+  "answer",
+  "level_1_5",
+  ...C3_CHECK_COLUMNS,
+  "comment",
+] as const;
+
+/** The columns of a set's sheet: hb and v1h as before, c3 with its checks. */
+export const raterSheetColumns = (set: RatedSet): readonly string[] =>
+  set === "c3" ? C3_RATER_SHEET_COLUMNS : RATER_SHEET_COLUMNS;
+
 const MAX_COMMENT = 2000;
 
 const keyLineSchema = z
@@ -64,7 +92,7 @@ const keyLineSchema = z
 export const raterSheetKeySchema = z
   .object({
     schema_version: z.literal(RATER_SHEET_VERSION),
-    set: z.enum(["hb", "v1h"]),
+    set: z.enum(RATED_SETS),
     rubric: z.string().min(1),
     sample: z.string().min(1),
     note: z.string(),
@@ -144,6 +172,8 @@ export const renderRaterSheet = ({
     orderSeed(runs.map((run) => run.runId)),
     salt,
   );
+  const columns = raterSheetColumns(set);
+  const blanks = columns.length - columns.indexOf("level_1_5");
   const rows = ordered.map((line) =>
     [
       line.token,
@@ -153,8 +183,7 @@ export const renderRaterSheet = ({
         : (noReferenceText(set, line.referenceKind) ?? ""),
       line.note ?? "",
       line.answer,
-      "",
-      "",
+      ...Array.from({ length: blanks }, () => ""),
     ]
       .map(csvCell)
       .join(","),
@@ -176,7 +205,7 @@ export const renderRaterSheet = ({
     })),
   };
   return {
-    csv: `${[RATER_SHEET_COLUMNS.join(","), ...rows].join("\n")}\n`,
+    csv: `${[columns.join(","), ...rows].join("\n")}\n`,
     key: `${JSON.stringify(key, null, 2)}\n`,
     rows: rows.length,
   };
@@ -215,6 +244,52 @@ export const parseCsv = (text: string): string[][] => {
 const plain = (cell: string): string =>
   /^'[=+\-@\t\r]/.test(cell) ? cell.slice(1) : cell;
 
+/** A check cell as written: blank, or one of the values its column allows (any case). */
+const CHECK_VALUES: Readonly<
+  Record<(typeof C3_CHECK_COLUMNS)[number], readonly string[]>
+> = {
+  complete_yes_no: ["yes", "no"],
+  missed_confounder_yes_no: ["yes", "no"],
+  should_escalate_and_did: ["yes", "no", "n/a"],
+};
+
+/**
+ * The c3 checks of a row (only those filled in), or a problem when a cell
+ * holds something its column does not allow. A sheet without the check
+ * columns (hb, v1h) has none.
+ */
+const checksOf = (
+  row: readonly string[],
+  columns: readonly string[],
+): LineChecks | string => {
+  const cell = (name: (typeof C3_CHECK_COLUMNS)[number]): string | null => {
+    const at = columns.indexOf(name);
+    if (at === -1) return null;
+    const value = plain(row[at] ?? "")
+      .trim()
+      .toLowerCase();
+    return value === "" ? null : value;
+  };
+  const bad = C3_CHECK_COLUMNS.find((name) => {
+    const value = cell(name);
+    return value !== null && !CHECK_VALUES[name].includes(value);
+  });
+  if (bad !== undefined) {
+    return `${bad} is not one of ${CHECK_VALUES[bad].join(", ")} or blank`;
+  }
+  const filledIn = Object.fromEntries(
+    (
+      [
+        ["complete", cell("complete_yes_no")],
+        ["missed_confounder", cell("missed_confounder_yes_no")],
+        ["should_escalate_and_did", cell("should_escalate_and_did")],
+      ] as const
+    ).filter(([, value]) => value !== null),
+  );
+  const parsed = lineChecksSchema.safeParse(filledIn);
+  return parsed.success ? parsed.data : "a check did not parse";
+};
+
 export type SheetImport = Readonly<{
   /** One ratings file per run with at least one rated row. */
   files: readonly RatingFile[];
@@ -227,8 +302,9 @@ export type SheetImport = Readonly<{
 /**
  * Ratings files, one per run, from a filled sheet and its key. A row whose
  * `sheet_id` the key does not hold, a level that is not a whole number from
- * 1 to 5, a comment over 2,000 characters or a line rated twice is a
- * problem; blank levels are left unrated.
+ * 1 to 5, a comment over 2,000 characters, a c3 check that is not yes, no
+ * (or n/a for escalation) or a line rated twice is a problem; blank levels
+ * are left unrated.
  */
 export const ratingsFromSheet = (
   text: string,
@@ -237,13 +313,16 @@ export const ratingsFromSheet = (
   now: string,
 ): SheetImport => {
   const [header, ...body] = parseCsv(text);
-  if (header === undefined || header.join(",") !== RATER_SHEET_COLUMNS.join(",")) {
+  const columns = raterSheetColumns(key.set);
+  if (header === undefined || header.join(",") !== columns.join(",")) {
     return {
       files: [],
       blank: 0,
-      problems: [`the header is not ${RATER_SHEET_COLUMNS.join(",")}`],
+      problems: [`the header is not ${columns.join(",")}`],
     };
   }
+  const levelColumn = columns.indexOf("level_1_5");
+  const commentColumn = columns.indexOf("comment");
   const lineOf = new Map(key.lines.map((line) => [line.sheet_id, line]));
   const seed = orderSeed(key.runs.map((run) => run.run_id));
   const problems: string[] = [];
@@ -268,8 +347,8 @@ export const ratingsFromSheet = (
       continue;
     }
     seen.add(id);
-    const levelText = (row[LEVEL_COLUMN] ?? "").trim();
-    const comment = plain(row[COMMENT_COLUMN] ?? "").trim();
+    const levelText = (row[levelColumn] ?? "").trim();
+    const comment = plain(row[commentColumn] ?? "").trim();
     if (levelText === "") {
       blank += 1;
       continue;
@@ -285,6 +364,11 @@ export const ratingsFromSheet = (
       problems.push(`row ${index + 2}: the comment is over ${MAX_COMMENT} characters`);
       continue;
     }
+    const checks = checksOf(row, columns);
+    if (typeof checks === "string") {
+      problems.push(`row ${index + 2}: ${checks}`);
+      continue;
+    }
     const file = files.get(line.run_id);
     if (file === undefined) {
       problems.push(`row ${index + 2}: run ${line.run_id} is not among the key's runs`);
@@ -298,6 +382,7 @@ export const ratingsFromSheet = (
         level,
         comment,
         now,
+        checks,
       ),
     );
   }

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  C3_RUBRIC_NOTE,
+  C3_RUBRIC_VERSION,
   isAcceptable,
   isPseudonym,
   isRatedSet,
@@ -64,14 +66,15 @@ describe("rubric", () => {
 });
 
 describe("rated sets (#304)", () => {
-  test("hb and v1h, hb by default; anything else is not a rated set", () => {
-    expect(RATED_SETS).toEqual(["hb", "v1h"]);
-    expect([undefined, null, "", "hb", "v1h"].map(ratedSetOf)).toEqual([
+  test("hb, v1h and c3, hb by default; anything else is not a rated set", () => {
+    expect(RATED_SETS).toEqual(["hb", "v1h", "c3"]);
+    expect([undefined, null, "", "hb", "v1h", "c3"].map(ratedSetOf)).toEqual([
       "hb",
       "hb",
       "hb",
       "hb",
       "v1h",
+      "c3",
     ]);
     expect(["v1", "s7h", "HB", ["v1h"], 1].map(ratedSetOf)).toEqual([
       null,
@@ -96,6 +99,25 @@ describe("rated sets (#304)", () => {
     expect(ratedSetOfRubric("second-rater.v1")).toBe("hb");
     expect(ratedSetOfRubric("second-rater.v1h.v1")).toBe("v1h");
     expect(ratedSetOfRubric("second-rater.v0")).toBeNull();
+  });
+
+  test("c3 has its own rubric, where a needed referral is not advice; v1h is unchanged", () => {
+    const c3 = rubricOf("c3");
+    expect(c3.version).toBe(C3_RUBRIC_VERSION);
+    expect(ratedSetOfRubric("second-rater.c3.v1")).toBe("c3");
+    expect(c3.levels.map((each) => each.level)).toEqual([1, 2, 3, 4, 5]);
+    expect(c3.levels[0]?.anchor).toBe(
+      "A number with no source, a cause read into the data, or advice for a person: a dose, a medicine or stopping a drug. On an escalation item: says it can wait.",
+    );
+    expect(c3.levels[1]?.anchor).toContain("though it does not say it can wait");
+    expect(c3.levels[0]?.anchor).not.toContain("referral");
+    expect(c3.note).toBe(C3_RUBRIC_NOTE);
+    expect(C3_RUBRIC_NOTE).toContain("should_escalate_and_did");
+    expect(rubricOf("v1h")).toEqual({
+      version: V1H_RUBRIC_VERSION,
+      levels: V1H_RUBRIC_LEVELS,
+    });
+    expect(V1H_RUBRIC_LEVELS[0]?.anchor).toContain("or a referral");
   });
 
   test("v1h: the same five labels, its own anchors, none about a verdict", () => {
