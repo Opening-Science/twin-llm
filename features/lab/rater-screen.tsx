@@ -65,7 +65,7 @@ const ScopeNote = ({
   shown: number;
   answered: number;
 }>) =>
-  set === "hb" ? null : (
+  set !== "v1h" ? null : (
     <p className="text-muted-foreground text-sm leading-relaxed">
       {scope === "sample"
         ? `The review sample: ${shown} of the ${answered} answered lines, drawn as the protocol in docs/evaluation/question-set.md says, in your own order. `

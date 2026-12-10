@@ -52,6 +52,7 @@ const GATED: Readonly<Record<string, Gated>> = {
   "eval:answer-key:s7h": ANSWER_KEY,
   "eval:answer-key:hb": ANSWER_KEY,
   "eval:answer-key:v1h": ANSWER_KEY,
+  "eval:answer-key:c3": ANSWER_KEY,
   "disclosure:prepare": {
     entry: "scripts/disclosure/prepare.ts",
     gate: "scripts/disclosure/prepare.ts",
