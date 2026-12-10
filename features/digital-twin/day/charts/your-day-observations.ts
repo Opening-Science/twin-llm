@@ -4,6 +4,7 @@ import { MEASURES } from "@/packages/personal-data/wearable-measure-codes";
 import { type AvailableReading } from "@/packages/query-tools/replay/items";
 
 import { chartPresentation, unitIdentity } from "./your-day-chart-units";
+import { observationParticleSource } from "./your-day-particle-sources";
 import {
   anchorMarkerFor,
   MEASURE_SYSTEMS,
@@ -60,6 +61,7 @@ export function observationCharts(
         sources: [first.source],
         measure: measureKey ? MEASURES[measureKey] : null,
         marker,
+        particleSource: observationParticleSource(first),
         observations: observations.sort((a, b) => a.at.localeCompare(b.at)),
       },
     ];

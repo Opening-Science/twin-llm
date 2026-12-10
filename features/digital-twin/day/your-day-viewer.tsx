@@ -10,10 +10,16 @@ import { DEFAULT_ATLAS_ID } from "@/packages/anatomy/manifest";
 
 import { AnatomyLayers, type StandaloneAtlasEffects } from "../anatomy/anatomy-layers";
 import { type AnatomyLoad } from "../anatomy/anatomy-state";
-import { type GlucoseParticlesModel } from "../anatomy/glucose-particles";
+import { type GlucoseStatus } from "../anatomy/glucose-flow";
 import { ContextLossWatcher, useWebglAvailable } from "../scan-scene";
 import { YOUR_DAY_COPY } from "../twin-page-copy";
+import { YourDayParticleOverlay } from "./replay/your-day-particle-overlay";
 import { YourDayVitalsEffects } from "./replay/your-day-vitals-effects";
+import { type ReplayParticleModel } from "./replay/your-day-particle-model";
+import {
+  createYourDayParticleView,
+  type YourDayParticleView,
+} from "./replay/your-day-particle-view";
 import {
   applyYourDayCameraPose,
   yourDayCameraPose,
@@ -25,25 +31,35 @@ const COPY = YOUR_DAY_COPY.viewer;
 // Two views only (#984, #985): organs, no muscle or skeleton rim behind them.
 const LAYERS = { muscle: false, skeleton: false, organs: true } as const;
 const NO_HIDDEN_SYSTEMS = [] as const;
+const NO_PARTICLE_MODELS = [] as const;
+const ignoreParticleStatus = () => undefined;
 
 type ViewerEffects = Readonly<{
   playing?: boolean;
   reducedMotion?: boolean;
   bpm?: number | null;
-  glucose?: GlucoseParticlesModel | null;
+  particles?: readonly ReplayParticleModel[];
+  particleRetry?: number;
+  onParticleStatus?: (status: GlucoseStatus) => void;
   showVitals?: boolean;
   cameraRequest?: YourDayCameraRequest;
 }>;
+
+type ReferenceAtlasProps = Omit<
+  ViewerEffects,
+  "particles" | "particleRetry" | "onParticleStatus"
+> &
+  Readonly<{ onLoad: (load: AnatomyLoad) => void; particleView: YourDayParticleView }>;
 
 function ReferenceAtlas({
   onLoad,
   playing = false,
   reducedMotion = false,
   bpm = null,
-  glucose = null,
+  particleView,
   showVitals = false,
   cameraRequest,
-}: ViewerEffects & Readonly<{ onLoad: (load: AnatomyLoad) => void }>) {
+}: ReferenceAtlasProps) {
   const [box, setBox] = useState<Box3 | null>(null);
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
@@ -149,7 +165,7 @@ function ReferenceAtlas({
       playing={playing}
       reducedMotion={reducedMotion}
       bpm={bpm}
-      glucose={glucose}
+      particleView={particleView}
     />
   );
   return (
@@ -172,8 +188,31 @@ function ReferenceAtlas({
   );
 }
 
-export const YourDayViewer = memo(function YourDayViewer(effects: ViewerEffects) {
+const ReferenceAtlasCanvas = memo(function ReferenceAtlasCanvas({
+  onLost,
+  onFresh,
+  ...atlas
+}: ReferenceAtlasProps & Readonly<{ onLost: () => void; onFresh: () => void }>) {
+  return (
+    <Canvas orthographic frameloop="demand" dpr={[1, 1.5]}>
+      <ContextLossWatcher onLost={onLost} onFresh={onFresh} />
+      <hemisphereLight intensity={1.6} />
+      <directionalLight position={[1, 2, 3]} intensity={2} />
+      <ReferenceAtlas {...atlas} />
+    </Canvas>
+  );
+});
+
+export const YourDayViewer = memo(function YourDayViewer({
+  particles = NO_PARTICLE_MODELS,
+  particleRetry = 0,
+  onParticleStatus = ignoreParticleStatus,
+  playing = false,
+  reducedMotion = false,
+  ...atlasEffects
+}: ViewerEffects) {
   const webgl = useWebglAvailable();
+  const [particleView] = useState(createYourDayParticleView);
   const [status, setStatus] = useState<AnatomyLoad["kind"]>("loading");
   const [contextLost, setContextLost] = useState(false);
   const onLoad = useCallback((load: AnatomyLoad) => setStatus(load.kind), []);
@@ -196,13 +235,26 @@ export const YourDayViewer = memo(function YourDayViewer(effects: ViewerEffects)
         className="absolute inset-0 cursor-grab active:cursor-grabbing"
       >
         {webgl && !contextLost && status !== "error" ? (
-          <Canvas orthographic frameloop="demand" dpr={[1, 1.5]}>
-            <ContextLossWatcher onLost={onLost} onFresh={onFresh} />
-            <hemisphereLight intensity={1.6} />
-            <directionalLight position={[1, 2, 3]} intensity={2} />
-            <ReferenceAtlas onLoad={onLoad} {...effects} />
-          </Canvas>
+          <ReferenceAtlasCanvas
+            {...atlasEffects}
+            onLoad={onLoad}
+            playing={playing}
+            reducedMotion={reducedMotion}
+            particleView={particleView}
+            onLost={onLost}
+            onFresh={onFresh}
+          />
         ) : null}
+        {!message && atlasEffects.showVitals && particles.length > 0 && (
+          <YourDayParticleOverlay
+            key={particleRetry}
+            view={particleView}
+            models={particles}
+            playing={playing}
+            reducedMotion={reducedMotion}
+            onStatus={onParticleStatus}
+          />
+        )}
       </div>
       {message ? (
         <p

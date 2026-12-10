@@ -126,6 +126,7 @@ test("shows nightly values and reference bands without an intraday axis", () => 
   const html = renderChart("hrv_rmssd", "2026-10-27");
   expect(html).toContain('data-replay-chart="nightly-summary"');
   expect(html).toContain("Nightly summary");
+  expect(html).toMatch(/space-y-2 pt-3"><p[^>]*>Nightly summary<\/p><p[^>]*text-4xl/);
   expect(html).toContain("Derived reference band:");
   expect(html).not.toMatch(/23:59|type="range"|<polyline|<rect|Daily range/);
 });

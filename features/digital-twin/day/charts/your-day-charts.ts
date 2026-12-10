@@ -15,6 +15,10 @@ import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { vendorMeasureKey } from "./vendor-measures";
 import { chartPresentation, unitIdentity } from "./your-day-chart-units";
 import { type DayObservation } from "./your-day-observations";
+import {
+  glucoseParticleSource,
+  type ParticleChartSource,
+} from "./your-day-particle-sources";
 
 type MeasureKey = keyof typeof MEASURES;
 type Identity = Readonly<{
@@ -94,6 +98,7 @@ export type YourDayChartDefinition = Readonly<{
   sources: readonly string[];
   marker?: Biomarker;
   observations?: readonly DayObservation[];
+  particleSource?: ParticleChartSource;
 }>;
 export const MAX_YOUR_DAY_CHARTS = 6;
 
@@ -137,6 +142,8 @@ export function discoverYourDayCharts(
         system,
         measure,
         sources: new Set([source.name]),
+        particleSource:
+          stream === "glucose" ? glucoseParticleSource(reading.specimen) : undefined,
       });
     }
   }
