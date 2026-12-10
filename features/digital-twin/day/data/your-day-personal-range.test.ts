@@ -45,7 +45,7 @@ const dependencies = (
     getLatestOuraBundle: mock(async (_userId: string) => null),
     getLatestWhoopBundle: mock(async (_userId: string) => null),
     getLatestGoogleHealthBundle: mock(async (_userId: string) => google),
-    append: mock(async () => undefined),
+    append: mock(async (..._args: Parameters<PersonalRangeDeps["append"]>) => undefined),
   };
 };
 

@@ -33,7 +33,7 @@ describe("parseTimeSelection", () => {
   });
 
   test("start and end make a range, either way round", () => {
-    const range = { mode: "range", start: "2026-10-02", end: "2026-10-09" };
+    const range = { mode: "range", start: "2026-10-02", end: "2026-10-09" } as const;
     expect(parse({ start: "2026-10-02", end: "2026-10-09" }).selection).toEqual(range);
     expect(parse({ start: "2026-10-09", end: "2026-10-02" }).selection).toEqual(range);
   });

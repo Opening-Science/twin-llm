@@ -186,7 +186,7 @@ test("draft toggles leave active charts untouched and have no limit", () => {
   const draft = toggleYourDayChart(active, "steps");
   expect(draft).toEqual(["heart_rate", "glucose", "steps"]);
   expect(active).toEqual(["heart_rate", "glucose"]);
-  expect(toggleYourDayChart(draft, "steps")).toEqual(active);
+  expect(toggleYourDayChart(draft, "steps")).toEqual([...active]);
 
   const others = catalog.charts.map(({ id }) => id).filter((id) => id !== "heart_rate");
   const many = [...others, ...others.map(() => "steps" as const)].slice(0, 9);
