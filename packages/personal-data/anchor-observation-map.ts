@@ -8,10 +8,11 @@ import { LAB_TEST_NAMES, unitFits } from "./lab-test-names";
  * One row per Anchor biomarker (the pinned open-twin catalogue), with the
  * LOINC code and UCUM unit Anchor itself gives it, and the sources in this
  * repo that already produce it. Nothing here invents or downloads a code:
- * every code is Anchor's, and a marker is "mapped" only when the repo
- * already reads it (today: a named row in `LAB_TEST_NAMES`). Every other
- * marker is "to map"; a marker Anchor flags BLOCKING (unit against the LOINC
- * property, open-twin D11) is "blocked" and never maps.
+ * every code is Anchor's. The status is a label for the clinician review:
+ * "mapped" when the repo also knows the marker by lab name (a row in
+ * `LAB_TEST_NAMES`), "to map" when it does not yet, and "blocked" when
+ * Anchor flags the marker BLOCKING (unit against the LOINC property,
+ * open-twin D11). Only "blocked" stops a coded observation matching.
  *
  * Not used for interpretation yet: #1013 is blocked until a clinician has
  * reviewed the mapping, so nothing reads this table to place a value
@@ -30,7 +31,7 @@ export type AnchorObservationRow = Readonly<{
   /** Anchor's unit, as UCUM. */
   unitUcum: string;
   status: MappingStatus;
-  /** The lab test names in this repo that mean the marker (`lab-test-names.ts`). */
+  /** The lab test names in this repo that mean the marker (`lab-test-names.ts`); empty for "to map". */
   labNames: readonly string[];
 }>;
 
@@ -52,9 +53,11 @@ export const anchorObservationMap = (
 export const ANCHOR_OBSERVATION_MAP = anchorObservationMap();
 
 /**
- * The Anchor biomarker a stored observation is, by its LOINC code and unit:
- * only a mapped marker, and only when the unit fits Anchor's (the same rule
- * as the lab import). Null otherwise, never a guess.
+ * The Anchor biomarker a stored observation is, by its exact LOINC code and
+ * a unit that fits Anchor's (the same rule as the lab import). A coded row
+ * already names its test, so any marker that is not blocked matches, mapped
+ * by lab name or not, as the Biomarkers tab and chat measure names do.
+ * Null otherwise, never a guess.
  */
 export const anchorForObservation = (
   loinc: string | null,
@@ -62,7 +65,7 @@ export const anchorForObservation = (
   map: readonly AnchorObservationRow[] = ANCHOR_OBSERVATION_MAP,
 ): string | null => {
   if (loinc === null) return null;
-  const row = map.find((one) => one.loinc === loinc && one.status === "mapped");
+  const row = map.find((one) => one.loinc === loinc && one.status !== "blocked");
   return row !== undefined && unitFits(unit.trim(), row.unitUcum)
     ? row.biomarkerId
     : null;
