@@ -1,0 +1,310 @@
+import { localClock } from "@/packages/query-tools/replay/local-time";
+import { MEASURES } from "@/packages/personal-data/wearable-measure-codes";
+
+import { vendorMeasureKey } from "../day/charts/vendor-measures";
+import { type DayObservation } from "../day/charts/your-day-observations";
+import { type RecapDay } from "./recap-demo";
+
+/**
+ * Real-data step 1 for Twin Recap (#1018, .plans/twin-recap-real-data.md):
+ * a person's own day observations, as Your Day reads them from imports and
+ * the Oura, WHOOP and Google Health bundles, turned into the `RecapDay` rows
+ * the story is built from. Pure: observations in, rows out.
+ *
+ * Two devices on one night are never averaged. Each card kind has a set
+ * order of devices, and the first one with a value for that day is used for
+ * the whole kind, so a night's sleep never mixes Oura minutes with a WHOOP
+ * bedtime. Each row names the device each kind came from, for the receipt.
+ *
+ * A gap stays a gap: a day with nothing is a row of nulls, a value in a unit
+ * we can't read is left out, and nothing is borrowed from another day or
+ * device. Glucose, walks with location and active minutes have no source
+ * yet, so they stay null and their cards drop out.
+ */
+
+export const RECAP_DEVICES = ["Oura", "WHOOP", "Google Health", "imported"] as const;
+export type RecapDevice = (typeof RECAP_DEVICES)[number];
+
+export const RECAP_KINDS = ["sleep", "rhythm", "heart", "hrv", "activity"] as const;
+export type RecapKind = (typeof RECAP_KINDS)[number];
+
+/**
+ * Which device wins, per card kind (Peter, 7 Dec): Oura for sleep and HRV,
+ * WHOOP when there is no Oura activity. Bedtimes come from Oura sleep
+ * periods, then an imported sleep series; with neither, rhythm drops out.
+ */
+export const RECAP_PRIMARY: Readonly<Record<RecapKind, readonly RecapDevice[]>> = {
+  sleep: ["Oura", "imported", "WHOOP", "Google Health"],
+  rhythm: ["Oura", "imported"],
+  heart: ["Oura", "WHOOP", "Google Health", "imported"],
+  hrv: ["Oura", "WHOOP", "Google Health", "imported"],
+  activity: ["Oura", "WHOOP", "Google Health", "imported"],
+};
+
+/** One sleep, from a device's sleep periods or an imported sleep series. */
+export type SleepPeriod = Readonly<{
+  device: RecapDevice;
+  /** The local day the sleep ends on, which is the day it counts for. */
+  day: string;
+  start: string;
+  end: string;
+}>;
+
+export type PersonalRecapDay = Readonly<{
+  day: RecapDay;
+  /** The device each kind came from, or null when the kind has nothing that day. */
+  sources: Readonly<Record<RecapKind, RecapDevice | null>>;
+}>;
+
+type MeasureKey = keyof typeof MEASURES;
+
+const deviceOf = (row: DayObservation): RecapDevice | null => {
+  if (!row.sourceId.startsWith("wearable:")) {
+    return row.sourceId.startsWith("import") ? "imported" : null;
+  }
+  const name = row.sourceId.slice("wearable:".length);
+  return RECAP_DEVICES.find((device) => device === name) ?? null;
+};
+
+const LOINC_KEYS = new Map<string, MeasureKey>(
+  (Object.entries(MEASURES) as [MeasureKey, (typeof MEASURES)[MeasureKey]][]).flatMap(
+    ([key, measure]) => (measure.code === null ? [] : [[measure.code, key]]),
+  ),
+);
+
+const UNCODED_KEYS = new Map<string, MeasureKey>(
+  (Object.entries(MEASURES) as [MeasureKey, (typeof MEASURES)[MeasureKey]][]).flatMap(
+    ([key, measure]) => (measure.code === null ? [[measure.display, key]] : []),
+  ),
+);
+
+/** What a row measures: a vendor alias first, then its LOINC code, then an uncoded name. */
+const measureOf = (row: DayObservation): MeasureKey | undefined =>
+  vendorMeasureKey(row.codeSystem, row.code) ??
+  (row.code === null ? UNCODED_KEYS.get(row.label) : LOINC_KEYS.get(row.code));
+
+const TO_MINUTES: Readonly<Record<string, number>> = { min: 1, h: 60, s: 1 / 60 };
+const PER_MINUTE = new Set(["/min", "{beats}/min"]);
+const STEP_UNITS = new Set(["{steps}", "{steps}/d", "steps"]);
+
+/** The value in the unit the card shows, or null when the unit isn't one we read. */
+const valueIn = (key: MeasureKey, row: DayObservation): number | null => {
+  if (key === "sleepDuration") {
+    const factor = TO_MINUTES[row.unit];
+    return factor === undefined ? null : Math.round(row.value * factor);
+  }
+  if (key === "restingHeartRate") return PER_MINUTE.has(row.unit) ? row.value : null;
+  if (key === "hrvRmssd") return row.unit === "ms" ? row.value : null;
+  if (key === "steps" || key === "stepsPerDay") {
+    return STEP_UNITS.has(row.unit) ? row.value : null;
+  }
+  return null;
+};
+
+type Found = Readonly<{ device: RecapDevice; value: number }>;
+
+type Reading = Readonly<{ device: RecapDevice; row: DayObservation; value: number }>;
+
+/** Every row that reads as `key` in the card's unit, with the device it came from. */
+const readings = (rows: readonly DayObservation[], key: MeasureKey): Reading[] =>
+  rows.flatMap((row) => {
+    const device = deviceOf(row);
+    const value = device === null || measureOf(row) !== key ? null : valueIn(key, row);
+    return device === null || value === null ? [] : [{ device, row, value }];
+  });
+
+const span = (period: SleepPeriod) => Date.parse(period.end) - Date.parse(period.start);
+
+/** A device's main sleep that day: its longest period, the one `rhythm` shows. */
+const mainPeriod = (
+  periods: readonly SleepPeriod[],
+  device: RecapDevice,
+): SleepPeriod | null =>
+  periods
+    .filter((period) => period.device === device && span(period) > 0)
+    .reduce<SleepPeriod | null>(
+      (longest, period) =>
+        longest === null || span(period) > span(longest) ? period : longest,
+      null,
+    );
+
+/**
+ * One device's sleeps that day, by the time stamp their rows share: every
+ * reading of a sleep period (its total sleep, its average HRV) carries the
+ * period's end. `main` is the main sleep's stamp, `stamps` every sleep's.
+ */
+type Night = Readonly<{ main: string | null; stamps: ReadonlySet<string> }>;
+
+const NO_NIGHT: Night = { main: null, stamps: new Set() };
+
+/**
+ * The main sleep is the sleep reading inside the device's main period, or,
+ * with no periods, its longest sleep. A nap or the second half of a broken
+ * night never stands in for the night.
+ */
+const nightOf = (
+  sleeps: readonly Reading[],
+  device: RecapDevice,
+  periods: readonly SleepPeriod[],
+): Night => {
+  const own = sleeps.filter((one) => one.device === device);
+  const period = mainPeriod(periods, device);
+  const inside =
+    period === null
+      ? []
+      : own.filter(({ row }) => {
+          const at = Date.parse(row.at);
+          return at >= Date.parse(period.start) && at <= Date.parse(period.end);
+        });
+  const main = (inside.length > 0 ? inside : own).reduce<Reading | null>(
+    (longest, one) => (longest === null || one.value > longest.value ? one : longest),
+    null,
+  );
+  return { main: main?.row.at ?? null, stamps: new Set(own.map(({ row }) => row.at)) };
+};
+
+/**
+ * One device's reading, chosen by what it is rather than when it arrived:
+ * the main sleep's own reading first, then a whole-day summary (Google's
+ * daily HRV average) over single samples. A reading from another sleep that
+ * day, such as a nap, is never used. Only between equals does the later
+ * reading win, as a resynced value should.
+ */
+const choose = (candidates: readonly Reading[], night: Night): Reading | null => {
+  const rank = ({ row }: Reading) =>
+    row.at === night.main ? 0 : row.timing === "day" ? 1 : 2;
+  return candidates
+    .filter(({ row }) => row.at === night.main || !night.stamps.has(row.at))
+    .reduce<Reading | null>(
+      (best, one) =>
+        best === null ||
+        rank(one) < rank(best) ||
+        (rank(one) === rank(best) && one.row.at >= best.row.at)
+          ? one
+          : best,
+      null,
+    );
+};
+
+/** The first device in `order` with a reading for `key`, never averaged across devices. */
+const pick = (
+  rows: readonly DayObservation[],
+  key: MeasureKey,
+  order: readonly RecapDevice[],
+  nights: (device: RecapDevice) => Night,
+): Found | null => {
+  const all = readings(rows, key);
+  return order.reduce<Found | null>((found, device) => {
+    if (found !== null) return found;
+    const chosen = choose(
+      all.filter((one) => one.device === device),
+      nights(device),
+    );
+    return chosen === null ? null : { device, value: chosen.value };
+  }, null);
+};
+
+const intervalEnd = (row: DayObservation) =>
+  Date.parse(row.at) + row.interval_min * 60_000;
+
+/**
+ * A day's steps from one device: its daily total, or else the sum of its
+ * step intervals, leaving out any interval that overlaps one already
+ * counted. Session summaries (Google attaches a step count to each exercise)
+ * and timestamped samples (imported exports) are not intervals and are never
+ * added: with no daily total they leave steps empty rather than count a walk
+ * twice.
+ */
+const stepsFrom = (
+  rows: readonly DayObservation[],
+  device: RecapDevice,
+): number | null => {
+  const own = rows.filter((row) => deviceOf(row) === device);
+  const total = choose(readings(own, "stepsPerDay"), NO_NIGHT);
+  if (total !== null) return Math.round(total.value);
+  const counted = readings(own, "steps")
+    .filter(({ row }) => row.timing === "interval" && row.interval_min > 0)
+    .sort((a, b) => a.row.at.localeCompare(b.row.at))
+    .reduce<Readonly<{ sum: number; until: number; any: boolean }>>(
+      (tally, { row, value }) =>
+        Date.parse(row.at) < tally.until
+          ? tally
+          : { sum: tally.sum + value, until: intervalEnd(row), any: true },
+      { sum: 0, until: Number.NEGATIVE_INFINITY, any: false },
+    );
+  return counted.any ? Math.round(counted.sum) : null;
+};
+
+const steps = (rows: readonly DayObservation[]): Found | null =>
+  RECAP_PRIMARY.activity.reduce<Found | null>((found, device) => {
+    if (found !== null) return found;
+    const value = stepsFrom(rows, device);
+    return value === null ? null : { device, value };
+  }, null);
+
+const minutesOfDay = (instant: string, zone: string): number => {
+  const [hours, minutes] = localClock(new Date(instant), zone)
+    .time.split(":")
+    .map(Number);
+  return (hours ?? 0) * 60 + (minutes ?? 0);
+};
+
+type Rhythm = Readonly<{ device: RecapDevice; bedtime: number; wake: number }>;
+
+/** The night's main sleep from the first device that has one: the longest period. */
+const rhythm = (periods: readonly SleepPeriod[], zone: string): Rhythm | null =>
+  RECAP_PRIMARY.rhythm.reduce<Rhythm | null>((found, device) => {
+    if (found !== null) return found;
+    const main = mainPeriod(periods, device);
+    return main === null
+      ? null
+      : {
+          device,
+          bedtime: (minutesOfDay(main.start, zone) - 18 * 60 + 1440) % 1440,
+          wake: minutesOfDay(main.end, zone),
+        };
+  }, null);
+
+/**
+ * One `RecapDay` per date in `dates`, in that order, from the person's own
+ * observations and sleep periods. Dates with nothing give a row of nulls.
+ */
+export const personalRecapDays = (
+  dates: readonly string[],
+  observations: readonly DayObservation[],
+  sleepPeriods: readonly SleepPeriod[],
+  zone: string,
+): readonly PersonalRecapDay[] =>
+  dates.map((date) => {
+    const rows = observations.filter((row) => row.day === date);
+    const periods = sleepPeriods.filter((period) => period.day === date);
+    const sleeps = readings(rows, "sleepDuration");
+    const nights = (device: RecapDevice) => nightOf(sleeps, device, periods);
+    const sleep = pick(rows, "sleepDuration", RECAP_PRIMARY.sleep, nights);
+    const night = rhythm(periods, zone);
+    const resting = pick(rows, "restingHeartRate", RECAP_PRIMARY.heart, nights);
+    const hrv = pick(rows, "hrvRmssd", RECAP_PRIMARY.hrv, nights);
+    const walked = steps(rows);
+    return {
+      day: {
+        date,
+        sleepMinutes: sleep?.value ?? null,
+        bedtime: night?.bedtime ?? null,
+        wake: night?.wake ?? null,
+        restingHr: resting === null ? null : Math.round(resting.value),
+        hrvMs: hrv === null ? null : Math.round(hrv.value),
+        steps: walked?.value ?? null,
+        activeMinutes: null,
+        glucoseInRange: null,
+        walkKm: null,
+        walkMinutes: null,
+      },
+      sources: {
+        sleep: sleep?.device ?? null,
+        rhythm: night?.device ?? null,
+        heart: resting?.device ?? null,
+        hrv: hrv?.device ?? null,
+        activity: walked?.device ?? null,
+      },
+    };
+  });
