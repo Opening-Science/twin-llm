@@ -26,23 +26,27 @@ export function yourDayReplayFixtures(): readonly YourDayDemo[] {
         ...replayTimeline(day, storyPhases(day, { restingBaseline })),
         observations:
           day.day === "2026-10-27"
-            ? [
-                {
-                  id: "demo-ferritin",
-                  sourceId: "demo-lab",
-                  source: YOUR_DAY_COPY.personal.demoLabSource,
-                  provenance: "measured",
-                  codeSystem: "http://loinc.org",
-                  code: "2276-4",
-                  label: "Ferritin",
-                  unit: "ng/mL",
-                  day: day.day,
-                  at: localInstant(day.day, "08:40", day.time_zone).toISOString(),
-                  value: 45,
-                  timing: "observation",
-                  interval_min: 0,
-                },
-              ]
+            ? (
+                [
+                  ["demo-ferritin", "2276-4", "Ferritin", "ng/mL", 45],
+                  ["demo-ldl", "2089-1", "LDL cholesterol", "mg/dL", 132],
+                  ["demo-crp", "1988-5", "C-reactive protein", "mg/L", 9],
+                ] as const
+              ).map(([id, code, label, unit, value]): DayObservation => ({
+                id,
+                sourceId: "demo-lab",
+                source: YOUR_DAY_COPY.personal.demoLabSource,
+                provenance: "measured",
+                codeSystem: "http://loinc.org",
+                code,
+                label,
+                unit,
+                day: day.day,
+                at: localInstant(day.day, "08:40", day.time_zone).toISOString(),
+                value,
+                timing: "observation",
+                interval_min: 0,
+              }))
             : [],
         chartData: {
           day,

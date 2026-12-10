@@ -172,10 +172,11 @@ export const YourDayPhone = ({
   });
   const openRow = rows.find((row) => row.id === open);
   return (
-    <div className="flex flex-col gap-4 sm:hidden">
+    <div className="your-day-phone-charts flex flex-col gap-4 sm:hidden">
       {sleep ? (
         <div className="flex flex-col gap-2">
           <ScoreCard
+            headerProvenance
             score={today?.score ?? null}
             gap={today?.scoreGap ?? null}
             when={TEN.lastNightWords}
@@ -202,7 +203,11 @@ export const YourDayPhone = ({
         closeLabel={COPY.close}
       >
         {open === "stages" ? (
-          <StagesCard stages={today?.stages ?? null} when={TEN.lastNightWords} />
+          <StagesCard
+            stages={today?.stages ?? null}
+            when={TEN.lastNightWords}
+            headerProvenance
+          />
         ) : (
           openRow?.card
         )}

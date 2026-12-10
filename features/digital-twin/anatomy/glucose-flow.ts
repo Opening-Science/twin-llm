@@ -90,6 +90,7 @@ export const createGlucoseFlow = (
   return {
     root,
     maxParticles: particles.length,
+    particleNodes: particles.map(({ node }) => node),
     setDensity(density: number): number {
       if (!Number.isFinite(density) || density < 0 || density > 1) {
         throw new RangeError("Particle density must be a finite number between 0 and 1.");
