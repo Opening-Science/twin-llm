@@ -417,7 +417,7 @@ export const YourDayViewer = memo(function YourDayViewer({
   }, [contextLost, drawn, handoff, onAvailability, status, webgl]);
   return (
     <div
-      className={`wearables-hero your-day-stage relative overflow-hidden rounded-xl ${embedded ? "h-full" : "min-h-98 flex-1 sm:min-h-130"}`}
+      className={`body-stage relative overflow-hidden rounded-xl ${embedded ? "h-full" : "min-h-98 flex-1 sm:min-h-130"}`}
     >
       <div
         role="img"

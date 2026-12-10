@@ -203,78 +203,81 @@ export async function readPersonalRange(
   const lastBounds = localDayBounds(last, zone);
   const start = new Date(Math.min(firstBounds.start.getTime(), Date.parse(first)));
   const end = new Date(Math.max(lastBounds.end.getTime(), Date.parse(dayAfter(last))));
-  const [oura, whoop, google] = await Promise.all([
-    deps.getLatestOuraBundle(userId),
-    deps.getLatestWhoopBundle(userId),
-    deps.getLatestGoogleHealthBundle(userId),
-  ]);
-
-  // Dataset keys are numbered across pages, so one import stays one source.
-  const datasetKey = new Map<string, string>();
   let read = 0;
-  let afterId: string | null = null;
-  let importedThrough: string | null = null;
-  for (;;) {
-    const page = await deps.readPersonalObservationPage(
-      userId,
-      start,
-      end,
-      PAGE_ROWS,
-      afterId,
-    );
-    for (const row of page) {
-      const day = importedRowDay(row, zone);
-      if (day === null) continue;
-      let key = datasetKey.get(row.datasetId);
-      if (key === undefined) {
-        key = `import-set:${datasetKey.size}`;
-        datasetKey.set(row.datasetId, key);
-      }
-      add(importedObservation(row, read, day, key), true);
-      read += 1;
-    }
-    const lastRow = page.at(-1);
-    if (page.length < PAGE_ROWS || lastRow === undefined) break;
-    if (read >= RANGE_ROW_LIMIT) {
-      // The day of the last row read may continue past the cap: drop it and after.
-      const stop = importedRowDay(lastRow, zone) ?? last;
-      importedThrough = dayBefore(stop);
-      for (const group of groups.values()) {
-        if (!group.imported) continue;
-        for (const day of group.byDay.keys()) if (day >= stop) group.byDay.delete(day);
-      }
-      break;
-    }
-    afterId = lastRow.id;
-  }
-
-  const connected: string[] = [];
   let connectedCount = 0;
-  for (const [bundle, source] of [
-    [oura, "Oura"],
-    [whoop, "WHOOP"],
-    [google, "Google Health"],
-  ] as const) {
-    if (!isBundle(bundle)) continue;
-    let found = false;
-    for (const [day, entry] of entriesByDay(bundle, inRange)) {
-      for (const row of connectedDayObservations(
-        { resourceType: "Bundle", type: "collection", entry },
-        source,
-        day,
-        zone,
-      )) {
-        add(row, false);
-        connectedCount += 1;
-        found = true;
-      }
-    }
-    if (found) connected.push(source);
-  }
+  let importedThrough: string | null = null;
+  const connected: string[] = [];
+  // Audited even when a read fails partway, with the rows decrypted so far.
+  try {
+    const [oura, whoop, google] = await Promise.all([
+      deps.getLatestOuraBundle(userId),
+      deps.getLatestWhoopBundle(userId),
+      deps.getLatestGoogleHealthBundle(userId),
+    ]);
 
-  await deps.append(
-    personalReadEvent({ actor, purpose: "day-range", rowCount: read + connectedCount }),
-  );
+    // Dataset keys are numbered across pages, so one import stays one source.
+    const datasetKey = new Map<string, string>();
+    let afterId: string | null = null;
+    for (;;) {
+      const page = await deps.readPersonalObservationPage(
+        userId,
+        start,
+        end,
+        PAGE_ROWS,
+        afterId,
+      );
+      for (const row of page) {
+        const day = importedRowDay(row, zone);
+        if (day === null) continue;
+        let key = datasetKey.get(row.datasetId);
+        if (key === undefined) {
+          key = `import-set:${datasetKey.size}`;
+          datasetKey.set(row.datasetId, key);
+        }
+        add(importedObservation(row, read, day, key), true);
+        read += 1;
+      }
+      const lastRow = page.at(-1);
+      if (page.length < PAGE_ROWS || lastRow === undefined) break;
+      if (read >= RANGE_ROW_LIMIT) {
+        // The day of the last row read may continue past the cap: drop it and after.
+        const stop = importedRowDay(lastRow, zone) ?? last;
+        importedThrough = dayBefore(stop);
+        for (const group of groups.values()) {
+          if (!group.imported) continue;
+          for (const day of group.byDay.keys()) if (day >= stop) group.byDay.delete(day);
+        }
+        break;
+      }
+      afterId = lastRow.id;
+    }
+
+    for (const [bundle, source] of [
+      [oura, "Oura"],
+      [whoop, "WHOOP"],
+      [google, "Google Health"],
+    ] as const) {
+      if (!isBundle(bundle)) continue;
+      let found = false;
+      for (const [day, entry] of entriesByDay(bundle, inRange)) {
+        for (const row of connectedDayObservations(
+          { resourceType: "Bundle", type: "collection", entry },
+          source,
+          day,
+          zone,
+        )) {
+          add(row, false);
+          connectedCount += 1;
+          found = true;
+        }
+      }
+      if (found) connected.push(source);
+    }
+  } finally {
+    await deps.append(
+      personalReadEvent({ actor, purpose: "day-range", rowCount: read + connectedCount }),
+    );
+  }
 
   const metrics = [...groups.values()]
     .sort((a, b) => b.byDay.size - a.byDay.size || a.label.localeCompare(b.label))

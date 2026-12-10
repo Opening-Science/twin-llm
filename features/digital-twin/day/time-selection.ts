@@ -128,18 +128,21 @@ export const selectionHref = (selection: TimeSelection): string =>
   `${YOUR_DAY_HREF}?${selectionSearch(selection)}`;
 
 /**
- * Where an old Your 10-Days link lands (#866, #947): its presets become the
- * same presets here and a custom stretch becomes a range. Anything else opens
- * the last ten days.
+ * Where an old Your 10-Days link lands (#866, #947): a focused night (`day`,
+ * as "Back to Your 10-Days" made them) opens that date; otherwise its presets
+ * become the same presets here and a custom stretch becomes a range. Anything
+ * else opens the last ten days.
  */
 export const legacyTenDaysHref = (
-  query: Readonly<{ range?: Param; from?: Param; to?: Param }>,
+  query: Readonly<{ range?: Param; from?: Param; to?: Param; day?: Param }>,
 ): string => {
   const range = single(query.range);
   const from = single(query.from);
   const to = single(query.to);
-  const params: Record<string, string> =
-    range === "custom" && isDay(from) && isDay(to)
+  const day = single(query.day);
+  const params: Record<string, string> = isDay(day)
+    ? { date: day }
+    : range === "custom" && isDay(from) && isDay(to)
       ? { start: from <= to ? from : to, end: from <= to ? to : from }
       : { range: range === "7" || range === "30" ? range : "10" };
   return `${YOUR_DAY_HREF}?${new URLSearchParams(params).toString()}`;

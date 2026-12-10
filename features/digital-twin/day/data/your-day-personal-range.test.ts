@@ -173,3 +173,21 @@ test("a range's own lab finds its single-day chart, so it drives the particles",
   expect(particleSourceOptions(found).ldl).toHaveLength(1);
   expect(JSON.stringify(summary)).not.toContain("lab-import");
 });
+
+test("a read that fails partway is still audited, with the rows decrypted so far", async () => {
+  const deps = dependencies([]);
+  const first = Array.from({ length: 5000 }, (_, index) =>
+    row(`r${index}`, "2026-10-24T12:00:00Z", 60),
+  );
+  let call = 0;
+  deps.readPersonalObservationPage.mockImplementation(async () => {
+    call += 1;
+    if (call === 1) return first;
+    throw new Error("page failed");
+  });
+  await expect(readPersonalRange(deps, actor, userId, days, zone)).rejects.toThrow(
+    "page failed",
+  );
+  expect(deps.append).toHaveBeenCalledTimes(1);
+  expect(deps.append.mock.calls[0]?.[0]).toMatchObject({ rowCount: 5000 });
+});
