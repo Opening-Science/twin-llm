@@ -20,7 +20,7 @@ export const LIVE_TOGGLE = "Live vitals";
 export const LIVE_PANEL = "What moves";
 export const NO_RATE = "No heart rate on record for this subject.";
 export const SHOW_ORGANS =
-  "Live vitals move the heart and lungs: set Depth to Organs to see them.";
+  "Live vitals move the heart and lungs: switch to Organs to see them.";
 export const ILLUSTRATIVE = "Illustrative, not a physiological simulation.";
 /** Heart chambers (#53): the toolbar toggle and the lines while they beat. */
 export const CHAMBERS_TOGGLE = "Anatomical beat";

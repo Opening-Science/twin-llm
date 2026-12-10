@@ -2,18 +2,20 @@
  * db:verify probe for the source filter on guideline_chunks.
  *
  * Loads 5000 synthetic guideline chunks that sit closer to the query than 3
- * synthetic knowledge chunks. At that size the planner uses the HNSW index
- * (checked with EXPLAIN, so the probe cannot pass on a seq scan). A plain
- * HNSW scan stops after ef_search candidates, all guideline rows, and the
- * knowledge filter would come back empty; `queryNearestChunks` must still
- * return knowledge chunks, and only guideline rows for the guideline source.
+ * synthetic knowledge chunks. This probe prefers the HNSW plan over sorting
+ * the table and checks it with EXPLAIN. Both scans start with a budget of
+ * two, which guarantees a non-iterative scan cannot find all three knowledge
+ * rows regardless of the graph. `queryNearestChunks` must find more than
+ * the plain scan by enabling iterative scanning.
  *
  * The check asserts the property, not exact ids (#267): HNSW is approximate,
  * the graph differs per build (random levels, neighbour pruning), and a scan
  * only reaches rows the graph links to, so one of the 3 knowledge chunks can
  * be missed on some builds. Every knowledge row must be a knowledge probe row
  * (1 to 3 of them), every guideline row a guideline probe row (exactly 3).
- * Every probe row is removed again. Vectors only, no text from any corpus.
+ * The plain scan is asserted too (#1010): it must miss at least one knowledge
+ * row, and `queryNearestChunks` must find more than it did, so the probe fails
+ * when it stops testing the crowd-out case. Every probe row is removed again. Vectors only, no text from any corpus.
  *
  * Run (from verify-migrations.sh):
  *   bun --preload ./features/chat/response/preload-server-only.mjs scripts/db/verify-source-filter.ts
@@ -23,10 +25,11 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { queryNearestChunks } from "@/packages/guidelines/search";
 
-import { checkSourceRows } from "./source-filter-check";
+import { checkCrowdOut, checkSourceRows } from "./source-filter-check";
 
 const GUIDELINE_CHUNKS = 5000;
 const KNOWLEDGE_IDS = ["verify-sf-kn-1", "verify-sf-kn-2", "verify-sf-kn-3"];
+const EF_SEARCH = 2;
 const QUERY = [1, ...Array.from({ length: 767 }, () => 0)];
 const QUERY_SQL = `('[1' || repeat(',0', 767) || ']')::vector`;
 
@@ -96,7 +99,10 @@ const plainKnowledgeQuery = `
 
 const main = async (): Promise<void> => {
   const client = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: databaseUrl() }),
+    adapter: new PrismaPg({
+      connectionString: databaseUrl(),
+      options: `-c hnsw.ef_search=${EF_SEARCH} -c hnsw.iterative_scan=off -c enable_sort=off`,
+    }),
   });
   try {
     const version = await assertPgvectorVersion(client);
@@ -121,6 +127,12 @@ const main = async (): Promise<void> => {
       max: KNOWLEDGE_IDS.length,
     });
     if (knowledgeError) fail(knowledgeError);
+    const crowdOutError = checkCrowdOut(
+      plain.length,
+      knowledge.length,
+      KNOWLEDGE_IDS.length,
+    );
+    if (crowdOutError) fail(crowdOutError);
     const guideline = await queryNearestChunks(client, QUERY, 3, "guideline");
     const guidelineError = checkSourceRows(guideline, {
       source: "guideline",
@@ -131,7 +143,7 @@ const main = async (): Promise<void> => {
     if (guidelineError) fail(guidelineError);
 
     console.warn(
-      `verify-source-filter OK: pgvector ${version}, HNSW plan, plain scan ${plain.length}/3 knowledge rows, ` +
+      `verify-source-filter OK: pgvector ${version}, HNSW plan (ef_search=${EF_SEARCH}), plain scan ${plain.length}/3 knowledge rows, ` +
         `queryNearestChunks ${knowledge.length}/3 knowledge rows and 3 guideline rows over ${GUIDELINE_CHUNKS} guideline chunks`,
     );
   } finally {

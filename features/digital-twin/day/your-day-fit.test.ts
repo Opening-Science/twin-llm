@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
 
-import { fitRowHeight, MIN_ROW_PX } from "./your-day-fit";
+import { availableRowHeight } from "./your-day-fit";
 
-test("the row takes what the screen leaves above and below it", () => {
-  expect(fitRowHeight({ viewport: 871, above: 210, below: 280 })).toBe(381);
-  expect(fitRowHeight({ viewport: 691, above: 210, below: 280.5 })).toBe(200);
+test("measures the space the screen leaves for the charts", () => {
+  expect(availableRowHeight({ viewport: 871, above: 210, below: 280 })).toBe(381);
+  expect(availableRowHeight({ viewport: 821, above: 210, below: 280.5 })).toBe(330);
 });
 
-test("on a very short screen the row keeps a usable height and the page scrolls", () => {
-  expect(fitRowHeight({ viewport: 500, above: 210, below: 280 })).toBe(MIN_ROW_PX);
+test("reports short windows without imposing a minimum that CSS might disagree with", () => {
+  expect(availableRowHeight({ viewport: 480, above: 210, below: 280 })).toBe(0);
+  expect(availableRowHeight({ viewport: 750, above: 210, below: 280 })).toBe(260);
 });

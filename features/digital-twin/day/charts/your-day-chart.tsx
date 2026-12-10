@@ -15,7 +15,7 @@ import { isAvailable } from "@/packages/query-tools/replay/items";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 import { useReplayActions, useReplaySnapshot } from "../../replay/replay-provider";
 import { stepReplayOnArrow } from "../../replay/replay-seek-keys";
-import { Tag } from "../../shared/kit-day-cards";
+import { ChartDataSource } from "../../shared/chart-data-source";
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { vitalReadingAt, type VitalSeries } from "../replay/your-day-vitals";
 import styles from "../replay/your-day-replay.module.css";
@@ -80,7 +80,7 @@ export function YourDayChart({
   onRemove: () => void;
   /**
    * The chart kit's card look (#984): a dot header, one sentence, kit axis
-   * type and a provenance tag. The chart itself is unchanged.
+   * type. The chart itself is unchanged.
    */
   kitStyle?: boolean;
 }>) {
@@ -178,6 +178,22 @@ export function YourDayChart({
       : readingDetail?.state === "unavailable"
         ? readingDetail.text
         : null;
+  const displayValue =
+    value === null ? (
+      <span className="text-muted-foreground font-sans text-sm font-medium">
+        {model?.observations.some(({ at }) => Date.parse(at) > cursorMs) &&
+        readingDetail?.state !== "stale"
+          ? COPY.notYet
+          : COPY.noData}
+      </span>
+    ) : (
+      <>
+        {value}{" "}
+        <span className="text-muted-foreground font-sans text-sm font-normal">
+          {unit}
+        </span>
+      </>
+    );
 
   return (
     <article
@@ -196,7 +212,7 @@ export function YourDayChart({
           onClick={onClick}
         />
       )}
-      <header className="flex items-start gap-3">
+      <header className="flex items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-1">
           <h4
             id={heading}
@@ -223,18 +239,26 @@ export function YourDayChart({
             </p>
           )}
         </div>
-        <button
-          type="button"
-          className="bg-muted text-muted-foreground hover:text-foreground focus-visible:outline-ring relative z-10 grid size-8 shrink-0 place-items-center rounded-md focus-visible:outline-2"
-          aria-label={COPY.remove(label)}
-          onClick={onRemove}
-        >
-          <X aria-hidden="true" className="size-4" />
-        </button>
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          {reading && (
+            <ChartDataSource kind={reading.provenance} note={reading.source.name} />
+          )}
+          <button
+            type="button"
+            className="bg-muted text-muted-foreground hover:text-foreground focus-visible:outline-ring relative z-10 grid size-8 shrink-0 place-items-center rounded-md focus-visible:outline-2"
+            aria-label={COPY.remove(label)}
+            onClick={onRemove}
+          >
+            <X aria-hidden="true" className="size-4" />
+          </button>
+        </div>
       </header>
       {kitStyle && (
         <>
-          <p className="text-insight text-foreground mt-3 font-sans">
+          <p
+            data-chart-explanation=""
+            className="text-insight text-foreground mt-3 font-sans"
+          >
             {kitSentence({
               label,
               value,
@@ -250,22 +274,36 @@ export function YourDayChart({
               any: (model?.observations.length ?? 0) > 0,
             })}
           </p>
-          <hr className="border-border mt-3" />
+          <hr className="border-border" />
         </>
       )}
-      {!kitStyle && (summary || observationTime) && (
+      {!summary && !kitStyle && observationTime && (
         <p className="text-muted-foreground mt-3 text-xs">
-          {summary
-            ? presentation === "daily-summary"
-              ? COPY.dailySummary
-              : COPY.nightlySummary
-            : `${vital ? "Reading at cursor:" : COPY.lastObservation} ${observationTime}`}
+          {`${vital ? "Reading at cursor:" : COPY.lastObservation} ${observationTime}`}
         </p>
       )}
-      <p className="mt-3 text-3xl leading-none font-semibold tabular-nums">
-        {value ?? COPY.noData}{" "}
-        <span className="text-muted-foreground text-sm font-normal">{unit}</span>
-      </p>
+      {summary ? (
+        <div className="space-y-2 pt-3">
+          {!kitStyle && (
+            <p className="text-muted-foreground text-xs">
+              {presentation === "daily-summary" ? COPY.dailySummary : COPY.nightlySummary}
+            </p>
+          )}
+          <p className="text-4xl leading-tight font-semibold wrap-anywhere tabular-nums">
+            {displayValue}
+          </p>
+          {band && (
+            <p className="text-muted-foreground text-xs">
+              {COPY.band} {valueText(band.low * scale)}–{valueText(band.high * scale)}{" "}
+              {unit}.<span className="sr-only"> {band.rule}</span>
+            </p>
+          )}
+        </div>
+      ) : (
+        <p className="mt-3 text-3xl leading-none font-semibold tabular-nums in-[.your-day-fixed-grid]:mt-1 in-[.your-day-fixed-grid]:text-2xl">
+          {displayValue}
+        </p>
+      )}
       <div className="sr-only">
         {data?.day.origin === "synthetic_demo" && <p>{COPY.syntheticDemo}</p>}
         {reading && (
@@ -291,12 +329,6 @@ export function YourDayChart({
       </div>
       {!kitStyle && vital && detail && (
         <p className="text-muted-foreground mt-1 text-xs">{detail}</p>
-      )}
-      {summary && band && (
-        <p className="text-muted-foreground mt-3 text-xs">
-          {COPY.band} {valueText(band.low * scale)}–{valueText(band.high * scale)} {unit}.
-          <span className="sr-only"> {band.rule}</span>
-        </p>
       )}
       {!summary && (
         <div className="mt-3 flex min-h-0 flex-1 flex-col pl-9 text-xs tabular-nums">
@@ -446,20 +478,6 @@ export function YourDayChart({
               </span>
             ))}
           </div>
-        </div>
-      )}
-      {kitStyle && reading && (
-        <div className="mt-3">
-          <Tag
-            kind={
-              reading.provenance === "entered"
-                ? "entered"
-                : reading.provenance === "derived"
-                  ? "derived"
-                  : "measured"
-            }
-            note={reading.source.name}
-          />
         </div>
       )}
     </article>
