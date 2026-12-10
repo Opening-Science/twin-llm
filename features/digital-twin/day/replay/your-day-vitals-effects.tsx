@@ -1,15 +1,14 @@
 "use client";
 
-import { useCallback } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useRef } from "react";
+import { type Group, OrthographicCamera } from "three";
 
 import { type StandaloneAtlasEffects } from "../../anatomy/anatomy-layers";
-import {
-  GlucoseParticles,
-  type GlucoseParticlesModel,
-} from "../../anatomy/glucose-particles";
 import { REGULAR_PATTERN } from "../../live/heart-cycle";
 import { LiveConditioning } from "../../live/live-conditioning";
 import { NO_LIVE_VITALS } from "../../live/live-rates";
+import { type YourDayParticleView } from "./your-day-particle-view";
 
 const CHAMBERS = { on: true, pattern: REGULAR_PATTERN };
 const ignoreStatus = () => undefined;
@@ -19,20 +18,29 @@ export function YourDayVitalsEffects({
   playing,
   reducedMotion,
   bpm,
-  glucose,
+  particleView,
 }: StandaloneAtlasEffects &
   Readonly<{
     playing: boolean;
     reducedMotion: boolean;
     bpm: number | null;
-    glucose: GlucoseParticlesModel | null;
+    particleView: YourDayParticleView;
   }>) {
   const activeBpm = playing && !reducedMotion ? bpm : null;
-  const vesselsVisible = useCallback(
-    () =>
-      atlas.parts.some(({ system, mesh }) => system === "cardiovascular" && mesh.visible),
-    [atlas],
-  );
+  const anchor = useRef<Group>(null);
+  // Publish the finished body pose after camera, layer, and heart updates.
+  useFrame(({ gl, scene, camera }) => {
+    gl.render(scene, camera);
+    if (anchor.current && camera instanceof OrthographicCamera) {
+      particleView.publish(
+        camera,
+        anchor.current,
+        atlas.parts.some(
+          ({ system, mesh }) => system === "cardiovascular" && mesh.visible,
+        ),
+      );
+    }
+  }, 1);
   return (
     <>
       <LiveConditioning
@@ -45,15 +53,7 @@ export function YourDayVitalsEffects({
         chambers={CHAMBERS}
         onStatus={ignoreStatus}
       />
-      {glucose && (
-        <GlucoseParticles
-          model={glucose}
-          playing={playing}
-          presentation="replay-markers"
-          reducedMotion={reducedMotion}
-          vesselsVisible={vesselsVisible}
-        />
-      )}
+      <group ref={anchor} />
     </>
   );
 }

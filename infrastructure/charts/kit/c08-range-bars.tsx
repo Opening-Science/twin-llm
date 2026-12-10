@@ -43,10 +43,12 @@ export const RangeBars = ({
   unit,
   label,
   defaultFocus,
-  height = HEIGHT,
+  showExtrema = true,
+  height: requestedHeight = HEIGHT,
 }: RangeBarsProps) => {
-  // The plot grows with the chart; the room for MIN, MAX and the axis stays.
-  const plot = PLOT + Math.max(0, height - HEIGHT);
+  // Reserve the same space for MIN, MAX and the axis at every chart height.
+  const height = Math.max(112, requestedHeight);
+  const plot = showExtrema ? PLOT + height - HEIGHT : height - 26;
   const live = state === "default" && buckets.some((b) => b?.readout);
   const focus = useChartFocus({
     count: buckets.length,
@@ -69,7 +71,10 @@ export const RangeBars = ({
         const high = out.bars[out.highest];
         return (
           <g data-state={state}>
-            <g transform={`translate(0 ${TOP})`} className={toneClass(category, false)}>
+            <g
+              transform={`translate(0 ${showExtrema ? TOP : 4})`}
+              className={toneClass(category, false)}
+            >
               {out.bars.map((bar, i) =>
                 bar ? (
                   <rect
@@ -88,7 +93,7 @@ export const RangeBars = ({
                   />
                 ) : null,
               )}
-              {state === "default" && high ? (
+              {state === "default" && showExtrema && high ? (
                 <text
                   x={high.x + high.width / 2}
                   y={high.y - 8}
@@ -98,7 +103,7 @@ export const RangeBars = ({
                   MAX {withUnit(format(out.max), unit)}
                 </text>
               ) : null}
-              {state === "default" && low ? (
+              {state === "default" && showExtrema && low ? (
                 <text
                   x={low.x + low.width / 2}
                   y={low.y + low.height + 16}
