@@ -8,7 +8,6 @@ import {
   useState,
   type CSSProperties,
   type ReactNode,
-  type Ref,
 } from "react";
 
 import { useReducedMotion } from "@/infrastructure/ui-kit/use-reduced-motion";
@@ -28,12 +27,21 @@ import {
 import { YourDayDatePicker } from "./your-day-date-picker";
 import { buildPickerCatalog } from "./charts/your-day-picker-catalog";
 import { YourDayReplay, YourDayReplayClock } from "./replay/your-day-replay";
+import {
+  particleSourceOptions,
+  retainParticleSources,
+  type ParticleSelection,
+} from "./replay/your-day-particle-model";
 import { YourDayVitalsPanel } from "./replay/your-day-vitals-panel";
 import { vitalSeriesForChart } from "./replay/your-day-vitals";
 import { type YourDayDemo } from "./data/your-day-replay-demo";
 import { type YourDayKit } from "./data/your-day-kit";
 import { YourDayCalendar } from "./kit/your-day-calendar";
-import { ClockHeartCard, ClockStepsCard, Removable } from "./kit/your-day-kit-cards";
+import {
+  ClockHeartCard,
+  ClockStepsCard,
+  RemoveChartButton,
+} from "./kit/your-day-kit-cards";
 import { DateChip, YourDayPhone } from "./kit/your-day-phone";
 import { PairCard, ScoreCard, StagesCard } from "../shared/kit-day-cards";
 import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
@@ -54,16 +62,11 @@ const KIT_CHARTS: ReadonlySet<YourDayChartId> = new Set([
 function AnimatedChartCard({
   children,
   reducedMotion,
-  ref,
-  fit = false,
   className = "",
   spans,
 }: Readonly<{
   children: ReactNode;
   reducedMotion: boolean;
-  ref?: Ref<HTMLDivElement>;
-  /** A kit card sizes its row to its content instead of filling a fixed one. */
-  fit?: boolean;
   className?: string;
   /** Columns in Your Day's kit grid at two and at three across (`your-day-grid.ts`). */
   spans?: Readonly<{ two: number; three: number }>;
@@ -71,8 +74,7 @@ function AnimatedChartCard({
   const isPresent = useIsPresent();
   return (
     <motion.div
-      ref={ref}
-      className={`grid min-h-0 min-w-0 ${fit ? "" : "@2xl/replay:contain-size"} ${className}`}
+      className={`grid min-h-0 min-w-0 ${className}`}
       inert={!isPresent}
       style={
         spans
@@ -120,19 +122,34 @@ export function YourDayLayout({
       ),
     [demoDays, kit],
   );
-  const chartById = new Map(catalog.charts.map((chart) => [chart.id, chart]));
-  const [chartIds, setChartIds] = useState<readonly YourDayChartId[]>(() =>
-    [...new Set(initialChartIds ?? chartById.keys())]
+  const chartById = useMemo(
+    () => new Map(catalog.charts.map((chart) => [chart.id, chart])),
+    [catalog],
+  );
+  const [{ chartIds, particleSelection }, setCharts] = useState(() => ({
+    chartIds: [...new Set(initialChartIds ?? chartById.keys())]
       .filter((id) => chartById.has(id))
       .slice(0, MAX_YOUR_DAY_CHARTS),
-  );
+    particleSelection: {} as ParticleSelection,
+  }));
+  const optionsFor = (ids: readonly YourDayChartId[]) =>
+    particleSourceOptions(ids.flatMap((id) => chartById.get(id) ?? []));
+  const particleOptions = optionsFor(chartIds);
+  const setChartIds = (next: (ids: readonly YourDayChartId[]) => YourDayChartId[]) =>
+    setCharts((current) => ({
+      chartIds: next(current.chartIds),
+      particleSelection: retainParticleSources(
+        current.particleSelection,
+        optionsFor(current.chartIds),
+      ),
+    }));
   const today = kit?.[date];
   const picker = (
     <YourDayChartPicker
       catalog={catalog}
       active={chartIds}
       onApply={(ids) => {
-        setChartIds(ids);
+        setChartIds(() => [...ids]);
         setCameraRequest((request) =>
           request && ids.includes(request.chartId) ? request : undefined,
         );
@@ -144,17 +161,8 @@ export function YourDayLayout({
     setCameraRequest((request) => (request?.chartId === gone ? undefined : request));
     chartsTitle.current?.focus({ preventScroll: true });
   };
-  const pairedNightly =
-    chartIds.includes("resting_heart_rate") && chartIds.includes("hrv_rmssd");
-  const cellCount = chartIds.length - (kit && pairedNightly ? 1 : 0);
-  // One grid (#984, Berk's single view): the picker's cards in order, sleep as
-  // its stages two wide and its score, resting HR over HRV in one cell.
   const kitCells = chartIds.flatMap((id) =>
-    !chartById.has(id) || (pairedNightly && id === "hrv_rmssd")
-      ? []
-      : id === SLEEP_CHART_ID
-        ? ["stages", "score"]
-        : [id],
+    id === SLEEP_CHART_ID ? ["stages", "score"] : [id],
   );
   // A row's spare column goes to a card with a curve to draw, not one with a
   // single reading and a large "No data".
@@ -164,9 +172,8 @@ export function YourDayLayout({
     const chart = chartById.get(kitCells[index] as YourDayChartId);
     return !chart || dayPointCount(chart, kitDay) >= 2;
   };
-  // Where only two fit, the score's ring needs the whole row too.
   const two = fillRows(
-    kitCells.map((cell) => (cell === "stages" || cell === "score" ? 2 : 1)),
+    kitCells.map(() => 1),
     2,
     canWiden,
   );
@@ -179,19 +186,26 @@ export function YourDayLayout({
     kitCells.map((cell, index) => [cell, { two: two[index]!, three: three[index]! }]),
   );
   /** The kit card for a picker slot drawn from the kit (#984). */
-  const kitCard = (id: YourDayChartId) =>
+  const kitCard = (id: YourDayChartId, compact: boolean, headerAction?: ReactNode) =>
     id === "heart_rate" ? (
       <ClockHeartCard
         hours={today?.hours ?? null}
         when={TEN.todayWords}
-        // Beside last night's two stacked cards, the bars take the height they leave.
-        height={pairedNightly ? 300 : undefined}
+        compact={compact}
+        headerAction={headerAction}
       />
     ) : id === "steps" ? (
-      <ClockStepsCard steps={today?.steps ?? null} when={TEN.todayWords} />
+      <ClockStepsCard
+        steps={today?.steps ?? null}
+        when={TEN.todayWords}
+        compact={compact}
+        headerAction={headerAction}
+      />
     ) : id === "resting_heart_rate" ? (
       <PairCard
         label={TEN.label.resting}
+        headerProvenance
+        headerAction={headerAction}
         name="resting heart rate"
         unit="bpm"
         value={today?.resting.value ?? null}
@@ -201,6 +215,8 @@ export function YourDayLayout({
     ) : (
       <PairCard
         label={TEN.label.hrv}
+        headerProvenance
+        headerAction={headerAction}
         name="HRV"
         unit="ms"
         value={today?.hrv.value ?? null}
@@ -212,11 +228,10 @@ export function YourDayLayout({
   const chartsTitle = useRef<HTMLHeadingElement>(null);
   const page = useRef<HTMLElement>(null);
   const row = useRef<HTMLDivElement>(null);
-  // Only the cards scroll: the row fills what the screen leaves (#984).
   useEffect(() => {
-    if (!kit || !row.current || !page.current) return;
+    if (!row.current || !page.current) return;
     return fitRowToScreen(row.current, page.current);
-  }, [kit]);
+  }, []);
   const data = demoDays.find(({ selection }) => selection.day === date) ?? null;
   const selection = data?.selection ?? { ...demoIdentity, day: date };
   const activeDay = data?.chartData.day;
@@ -282,11 +297,11 @@ export function YourDayLayout({
         </header>
         <div
           ref={row}
-          className={`grid gap-4 @2xl/replay:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] ${kit ? "your-day-main" : ""}`}
+          className="your-day-main grid gap-4 @2xl/replay:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]"
         >
           <section
             aria-label={YOUR_DAY_COPY.viewerRegion}
-            className={`surface flex min-w-0 flex-col ${kit ? "your-day-body" : ""}`}
+            className="your-day-body surface flex min-w-0 flex-col"
           >
             {children}
             <YourDayVitalsPanel
@@ -296,6 +311,14 @@ export function YourDayLayout({
                 selection.time_zone,
               ])}
               series={vitalSeries}
+              particleOptions={particleOptions}
+              particleSelection={particleSelection}
+              onParticleSource={(kind, id) =>
+                setCharts((current) => ({
+                  ...current,
+                  particleSelection: { ...current.particleSelection, [kind]: id },
+                }))
+              }
               reducedMotion={reducedMotion}
               personal={personal}
               cameraRequest={cameraRequest}
@@ -303,7 +326,7 @@ export function YourDayLayout({
           </section>
           <section
             aria-labelledby="your-day-charts"
-            className={`@container/charts flex min-w-0 flex-col gap-3 max-sm:hidden ${kit ? "your-day-cards" : ""}`}
+            className={`your-day-cards @container/charts flex min-w-0 flex-col ${kit ? "max-sm:hidden" : ""}`}
           >
             <h3 id="your-day-charts" ref={chartsTitle} tabIndex={-1} className="sr-only">
               {YOUR_DAY_COPY.chartsTitle}
@@ -311,8 +334,8 @@ export function YourDayLayout({
             <div
               className={
                 kit
-                  ? "your-day-grid relative min-w-0 overflow-x-clip"
-                  : `relative grid min-w-0 flex-1 gap-3 overflow-x-clip @2xl/replay:auto-rows-[minmax(15.5rem,1fr)] ${chartIds.length > 2 ? "@lg/charts:grid-cols-2" : ""} ${chartIds.length > 4 ? "@min-[48rem]/charts:grid-cols-3" : ""}`
+                  ? "your-day-grid your-day-fixed-grid relative min-w-0 overflow-x-clip"
+                  : `your-day-fixed-grid relative grid min-w-0 overflow-x-clip ${chartIds.length > 1 ? "@lg/charts:grid-cols-2" : ""} ${chartIds.length > 2 ? "@min-[42rem]/charts:grid-cols-3" : ""}`
               }
             >
               <AnimatePresence
@@ -338,71 +361,60 @@ export function YourDayLayout({
                           <AnimatedChartCard
                             key="stages"
                             reducedMotion={reducedMotion}
-                            fit
                             spans={kitSpans.get("stages")}
                           >
-                            <Removable label={chart.label} onRemove={remove}>
-                              <StagesCard
-                                stages={today?.stages ?? null}
-                                when={TEN.lastNightWords}
-                              />
-                            </Removable>
+                            <StagesCard
+                              headerProvenance
+                              stages={today?.stages ?? null}
+                              when={TEN.lastNightWords}
+                              fillHeight
+                              headerAction={
+                                <RemoveChartButton
+                                  label={chart.label}
+                                  onRemove={remove}
+                                />
+                              }
+                            />
                           </AnimatedChartCard>,
                           <AnimatedChartCard
                             key="score"
                             reducedMotion={reducedMotion}
-                            fit
                             spans={kitSpans.get("score")}
                           >
                             <ScoreCard
+                              headerProvenance
                               score={today?.score ?? null}
                               gap={today?.scoreGap ?? null}
                               when={TEN.lastNightWords}
+                              compact
                             />
                           </AnimatedChartCard>,
                         ]
                       : [];
                   }
                   // An odd last card spans the row where two fit, so no hole is left.
-                  const last = index === chartIds.length - 1 && cellCount % 2 === 1;
-                  const span = last
-                    ? "@lg/charts:col-span-2 @min-[48rem]/charts:col-span-1"
-                    : "";
-                  if (kit && pairedNightly && id === "hrv_rmssd") return [];
-                  if (kit && pairedNightly && id === "resting_heart_rate") {
-                    // Last night's two short cards share one cell, Resting HR over HRV.
-                    return (
-                      <AnimatedChartCard
-                        key="nightly"
-                        reducedMotion={reducedMotion}
-                        fit
-                        spans={kitSpans.get(id)}
-                      >
-                        <div className="flex h-full min-w-0 flex-col gap-3">
-                          <Removable label={chart.label} onRemove={remove}>
-                            {kitCard(id)}
-                          </Removable>
-                          <Removable
-                            label={chartById.get("hrv_rmssd")?.label ?? TEN.label.hrv}
-                            onRemove={() => removeChart("hrv_rmssd")}
-                          >
-                            {kitCard("hrv_rmssd")}
-                          </Removable>
-                        </div>
-                      </AnimatedChartCard>
-                    );
-                  }
+                  const span =
+                    index === chartIds.length - 1 && chartIds.length > 1
+                      ? `${chartIds.length % 2 === 1 ? "@lg/charts:col-span-2" : ""} ${
+                          chartIds.length % 3 === 1
+                            ? "@min-[42rem]/charts:col-span-3"
+                            : chartIds.length % 3 === 2 && chartIds.length > 2
+                              ? "@min-[42rem]/charts:col-span-2"
+                              : "@min-[42rem]/charts:col-span-1"
+                        }`
+                      : "";
                   if (kit && KIT_CHARTS.has(id)) {
                     return (
                       <AnimatedChartCard
                         key={id}
                         reducedMotion={reducedMotion}
-                        fit
                         spans={kitSpans.get(id)}
                       >
-                        <Removable label={chart.label} onRemove={remove}>
-                          {kitCard(id)}
-                        </Removable>
+                        {kitCard(
+                          id,
+                          true,
+                          <RemoveChartButton label={chart.label} onRemove={remove} />,
+                        )}
                       </AnimatedChartCard>
                     );
                   }
@@ -411,7 +423,6 @@ export function YourDayLayout({
                       key={id}
                       reducedMotion={reducedMotion}
                       className={kit ? undefined : span}
-                      fit={kit !== undefined}
                       spans={kit ? kitSpans.get(id) : undefined}
                     >
                       <YourDayChart
@@ -459,7 +470,7 @@ export function YourDayLayout({
               const chart = chartById.get(id as YourDayChartId);
               if (!chart) return null;
               return KIT_CHARTS.has(chart.id) ? (
-                kitCard(chart.id)
+                kitCard(chart.id, false)
               ) : (
                 <YourDayChart
                   chart={chart}
@@ -485,6 +496,7 @@ export function YourDayLayout({
             Particle credits
           </a>
         </p>
+        <p className="text-muted-foreground text-xs">{YOUR_DAY_COPY.particlesNote}</p>
       </section>
     </ReplayProvider>
   );
