@@ -2,7 +2,12 @@ import { type OrganSystem } from "@/packages/anatomy/systems";
 
 import { SYSTEM_LABEL } from "../../anatomy/anatomy-copy";
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
-import { DEFAULT_YOUR_DAY_CHARTS, type YourDayChartId } from "../charts/your-day-charts";
+import {
+  DEFAULT_YOUR_DAY_CHARTS,
+  type YourDayChartDefinition,
+  type YourDayChartId,
+} from "../charts/your-day-charts";
+import { observationMeasure } from "../charts/your-day-observations";
 import {
   type buildPickerCatalog,
   type PickerEntry,
@@ -29,6 +34,8 @@ export type RangeMetric = Readonly<{
   system: OrganSystem;
   /** One value per day of the range, oldest first; null is a day without a reading. */
   values: readonly (number | null)[];
+  /** For a person's own measure, `observationMeasure`: finds its single-day charts when the ids differ. */
+  measure?: string;
 }>;
 
 type PickerCatalog = ReturnType<typeof buildPickerCatalog>;
@@ -49,6 +56,32 @@ export const rangePickerCatalog = (metrics: readonly RangeMetric[]): PickerCatal
     a.localeCompare(b, "en"),
   );
   return { entries, categories, charts: [] };
+};
+
+/**
+ * The single-day charts behind a range's measures, so the particles follow
+ * the range's picks: the chart with the measure's id, else (a person's own
+ * measure) the charts that read the same measure.
+ */
+export const rangeDayCharts = (
+  metrics: readonly RangeMetric[],
+  charts: readonly YourDayChartDefinition[],
+): YourDayChartDefinition[] => {
+  const found = new Map<YourDayChartId, YourDayChartDefinition>();
+  for (const metric of metrics) {
+    const own = charts.find(({ id }) => id === metric.id);
+    if (own) {
+      found.set(own.id, own);
+      continue;
+    }
+    if (metric.measure === undefined) continue;
+    for (const chart of charts) {
+      const first = chart.observations?.[0];
+      if (first && observationMeasure(first) === metric.measure)
+        found.set(chart.id, chart);
+    }
+  }
+  return [...found.values()];
 };
 
 /** The measures to start a range with: the preferred ones it has, else its first few. */

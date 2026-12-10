@@ -105,6 +105,10 @@ export function YourDayScreen({
     ).filter((id) => metrics.some((metric) => metric.id === id));
     return available;
   }, [metrics, picked, rangeData]);
+  const pickedMetrics = useMemo(
+    () => chartIds.flatMap((id) => metrics.find((metric) => metric.id === id) ?? []),
+    [chartIds, metrics],
+  );
   const removeChart = useCallback(
     (id: YourDayChartId) => setPicked(chartIds.filter((one) => one !== id)),
     [chartIds],
@@ -189,7 +193,7 @@ export function YourDayScreen({
       personal={personal}
       busy={busy}
       renderRange={renderRange}
-      rangeChartIds={chartIds}
+      rangeMetrics={pickedMetrics}
       rangeTimeline={rangeTimeline}
       rangeTools={
         <YourDayChartPicker catalog={catalog} active={chartIds} onApply={setPicked} />

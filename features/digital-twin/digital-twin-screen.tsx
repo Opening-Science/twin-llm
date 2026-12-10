@@ -1,15 +1,12 @@
 "use client";
 
-import { CalendarDays, Clock3 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
 import { type ComponentProps, useEffect, useId, useState } from "react";
 
 import {
   isArkStatusPayload,
   type ArkStatusPayload,
 } from "@/features/connectors/ark-status-view";
-import { Button } from "@/infrastructure/ui-kit/button";
 import {
   CollapsiblePanel,
   usePanelOpen,
@@ -21,7 +18,6 @@ import { GenomeAudit } from "./genome-audit";
 import { GenomeHelixFallback } from "./genome-helix-fallback";
 import { GenomeInventory } from "./genome-inventory";
 import { GenomeReport } from "./genome-report";
-import { YOUR_DAY_PATH, YOUR_TEN_DAYS_PATH } from "./digital-twin-paths";
 import { sourceLines, twinSections, type TwinContext } from "./page-sections";
 import {
   BODY_TWIN,
@@ -41,8 +37,6 @@ import { type YourDayKit } from "./day/data/your-day-kit";
 import { TwinKitCards } from "./twin-kit-cards";
 
 const SOURCES_PANEL_ID = "twin-sources";
-const SOURCE_ACTION =
-  "focus-visible:outline-ring min-h-11 cursor-pointer justify-start gap-2 px-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 @2xl:justify-center";
 
 /**
  * Digital Twin: the body twin first and full width, then where its data comes
@@ -139,38 +133,13 @@ const SourcesList = ({ lines }: Readonly<{ lines: ReturnType<typeof sourceLines>
 const SourcesSection = ({
   lines,
 }: Readonly<{ lines: ReturnType<typeof sourceLines> | null }>) => {
-  const router = useRouter();
   const title = useId();
   return (
     <section aria-labelledby={title} className="surface twin-timeline-panel mt-2">
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
-        <div>
-          <h2 id={title} className="font-medium">
-            {SOURCES_TITLE}
-          </h2>
-          <p className="text-muted-foreground mt-1 text-sm">{SOURCES_NOTE}</p>
-        </div>
-        <div className="grid w-full gap-2 @sm:grid-cols-2 @2xl:w-auto @2xl:grid-cols-[auto_auto]">
-          <Button
-            variant="primary"
-            className={`${SOURCE_ACTION} dark:bg-foreground dark:text-background dark:hover:bg-foreground/85`}
-            onClick={() => router.push(YOUR_DAY_PATH, { scroll: false })}
-          >
-            <Clock3 aria-hidden="true" className="size-4 shrink-0" />
-            <span>{TWIN_HERO_COPY.goToDay}</span>
-          </Button>
-          <Button
-            className={`${SOURCE_ACTION} bg-background`}
-            onClick={() => router.push(YOUR_TEN_DAYS_PATH, { scroll: false })}
-          >
-            <CalendarDays
-              aria-hidden="true"
-              className="text-muted-foreground size-4 shrink-0"
-            />
-            <span>{TWIN_HERO_COPY.goToTenDays}</span>
-          </Button>
-        </div>
-      </div>
+      <h2 id={title} className="font-medium">
+        {SOURCES_TITLE}
+      </h2>
+      <p className="text-muted-foreground mt-1 text-sm">{SOURCES_NOTE}</p>
       {lines && <SourcesList lines={lines} />}
     </section>
   );

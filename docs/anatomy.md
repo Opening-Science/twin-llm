@@ -20,7 +20,7 @@ The demo shows recent sleep and wearable summaries in the workspace. **Twin Reca
 
 When opening **Your Day** from a loaded scan, replay fits the reference atlas to that scan and starts with its perspective camera, including the orbit angle, zoom, and pan. The replay camera is independent, so focusing a chart does not change the view saved in **Your Twin**. A direct visit, a missing scan, or a rejected fit uses the atlas's usual full-body view. Matching the camera does not make the reference anatomy or its silhouette identical to the scan.
 
-On **Your Twin**, the **Sources** panel sits below the viewer in the same position as the replay timeline on **Your Day**. The clock button, **Go to Your Day**, opens the daily replay. The calendar button, **See the last 10 days**, opens Your Day on a range of the last ten days. On narrow screens the buttons stack.
+On **Your Twin**, the **Sources** panel sits below the viewer in the same position as the replay timeline on **Your Day**.
 
 On **Your Day**, the atlas viewport keeps a dark background in light mode. When side by side, the viewer gets one quarter of the available width and the chart area gets three quarters, excluding the gap. The canvas fills the viewer card inside its padding, leaving room below it for any readings or notes. Chart rows use the same gap as the viewer and chart area. Six charts can fill two rows of three when the chart area is wide enough. On narrower screens, the grid uses fewer columns, and the viewer stacks above it when there is no room to sit beside it.
 

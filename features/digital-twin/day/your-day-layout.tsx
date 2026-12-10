@@ -33,8 +33,8 @@ import { YOUR_DAY, YOUR_DAY_COPY } from "../twin-page-copy";
 import { YourDayChart } from "./charts/your-day-chart";
 import { YourDayChartPicker } from "./charts/your-day-chart-picker";
 import {
+  dayChartIds,
   dayPointCount,
-  DEFAULT_YOUR_DAY_CHARTS,
   SLEEP_CHART_ID,
   type YourDayChartId,
 } from "./charts/your-day-charts";
@@ -55,6 +55,7 @@ import {
 } from "./replay/your-day-replay-events";
 import { type RangeTimeline, type YourDayDemo } from "./data/your-day-replay-demo";
 import { type YourDayKit } from "./data/your-day-kit";
+import { rangeDayCharts, type RangeMetric } from "./range/range-metrics";
 import {
   ClockHeartCard,
   ClockStepsCard,
@@ -182,7 +183,7 @@ export function YourDayLayout({
   onSelectionChange,
   renderRange,
   rangeTools,
-  rangeChartIds,
+  rangeMetrics,
   rangeTimeline,
   onDayNeeded,
   notice,
@@ -207,7 +208,7 @@ export function YourDayLayout({
   /** The range's own "Add biomarkers", beside the date picker. */
   rangeTools?: ReactNode;
   /** The measures picked for the range; glucose, LDL and CRP among them drive the particles. */
-  rangeChartIds?: readonly YourDayChartId[];
+  rangeMetrics?: readonly RangeMetric[];
   /**
    * Every day's timeline events, sent with the page, so the whole range's
    * track is drawn at once; a day's readings still load as the replay nears it.
@@ -243,36 +244,38 @@ export function YourDayLayout({
     () => new Map(catalog.charts.map((chart) => [chart.id, chart])),
     [catalog],
   );
-  const [{ chartIds, particleSelection }, setCharts] = useState(() => ({
-    chartIds: initialChartIds
-      ? [...new Set(initialChartIds)].filter((id) => chartById.has(id))
-      : [...chartById.keys()].slice(0, DEFAULT_YOUR_DAY_CHARTS),
-    particleSelection: {} as ParticleSelection,
-  }));
+  // Null until a pick: a new day then opens on its own charts. The page keeps
+  // this state across days, so picks stay and show on the days that have them.
+  const [picked, setPicked] = useState<readonly YourDayChartId[] | null>(() =>
+    initialChartIds ? [...new Set(initialChartIds)] : null,
+  );
+  const [particleSelection, setParticleSelection] = useState<ParticleSelection>({});
+  const chartIds = useMemo(
+    () => dayChartIds(picked, [...chartById.keys()]),
+    [picked, chartById],
+  );
   const optionsFor = (ids: readonly YourDayChartId[]) =>
     particleSourceOptions(ids.flatMap((id) => chartById.get(id) ?? []));
   // A range's particles follow its own picks, as a day's follow its charts.
-  const particleOptions = optionsFor(
-    current.mode === "range" ? (rangeChartIds ?? []) : chartIds,
-  );
-  const setChartIds = (next: (ids: readonly YourDayChartId[]) => YourDayChartId[]) =>
-    setCharts((current) => {
-      const nextIds = next(current.chartIds);
-      return {
-        chartIds: nextIds,
-        particleSelection: retainParticleSources(
-          current.particleSelection,
-          optionsFor(nextIds),
-        ),
-      };
-    });
+  const particleOptions =
+    current.mode === "range"
+      ? particleSourceOptions(rangeDayCharts(rangeMetrics ?? [], catalog.charts))
+      : optionsFor(chartIds);
+  const setChartIds = (next: (ids: readonly YourDayChartId[]) => YourDayChartId[]) => {
+    const nextIds = next(picked ?? chartIds);
+    setPicked(nextIds);
+    setParticleSelection((selection) =>
+      retainParticleSources(selection, optionsFor(nextIds)),
+    );
+  };
   const today = kit?.[date];
   const picker = (
     <YourDayChartPicker
       catalog={catalog}
       active={chartIds}
       onApply={(ids) => {
-        setChartIds(() => [...ids]);
+        // Picks for charts this day lacks were never shown, so never dropped.
+        setChartIds((all) => [...ids, ...all.filter((id) => !chartById.has(id))]);
         setCameraRequest((request) =>
           request && ids.includes(request.chartId) ? request : undefined,
         );
@@ -397,10 +400,7 @@ export function YourDayLayout({
         particleOptions={particleOptions}
         particleSelection={particleSelection}
         onParticleSource={(kind, id) =>
-          setCharts((current) => ({
-            ...current,
-            particleSelection: { ...current.particleSelection, [kind]: id },
-          }))
+          setParticleSelection((selection) => ({ ...selection, [kind]: id }))
         }
         reducedMotion={reducedMotion}
         personal={personal}

@@ -2,7 +2,13 @@ import { expect, mock, test } from "bun:test";
 
 import { LOINC_SYSTEM } from "@/packages/query-tools/imported-ports";
 
-import { type ImportedDayObservation } from "./your-day-personal-observations";
+import { observationCharts } from "../charts/your-day-observations";
+import { rangeDayCharts } from "../range/range-metrics";
+import { particleSourceOptions } from "../replay/your-day-particle-model";
+import {
+  importedDayObservations,
+  type ImportedDayObservation,
+} from "./your-day-personal-observations";
 import {
   RANGE_ROW_LIMIT,
   readPersonalRange,
@@ -139,4 +145,31 @@ test("an empty range reads nothing", async () => {
   });
   expect(deps.readPersonalObservationPage).not.toHaveBeenCalled();
   expect(deps.append).not.toHaveBeenCalled();
+});
+
+test("a range's own lab finds its single-day chart, so it drives the particles", async () => {
+  const ldl = {
+    datasetId: "lab-import",
+    code: null,
+    codeSystem: null,
+    display: "LDL cholesterol",
+    unit: "mg/dL",
+  };
+  const heart = row("h", "2026-10-24T08:00:00Z", 60);
+  const lab = row("l", "2026-10-25T08:00:00Z", 130, ldl);
+  // Two imports in the range read, only the lab on the day: numbered apart.
+  const summary = await readPersonalRange(
+    dependencies([[heart, lab]]),
+    actor,
+    userId,
+    days,
+    zone,
+  );
+  const metric = summary.metrics.find(({ label }) => label === "LDL cholesterol")!;
+  const charts = observationCharts(importedDayObservations([lab], "2026-10-25", zone));
+  expect(charts.map(({ id }) => id)).not.toContain(metric.id);
+  const found = rangeDayCharts([metric], charts);
+  expect(found.map(({ id }) => id)).toEqual(charts.map(({ id }) => id));
+  expect(particleSourceOptions(found).ldl).toHaveLength(1);
+  expect(JSON.stringify(summary)).not.toContain("lab-import");
 });

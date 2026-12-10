@@ -19,7 +19,7 @@ import {
   measureKeyFor,
   type YourDayChartId,
 } from "../charts/your-day-charts";
-import { type DayObservation } from "../charts/your-day-observations";
+import { observationMeasure, type DayObservation } from "../charts/your-day-observations";
 import {
   type RangeAggregation,
   type RangeMetric,
@@ -79,6 +79,7 @@ type Group = {
   source: string;
   imported: boolean;
   aggregation: RangeAggregation;
+  measure: string;
   byDay: Map<string, DayBucket>;
 };
 
@@ -183,6 +184,7 @@ export async function readPersonalRange(
         source: row.source,
         imported,
         aggregation,
+        measure: observationMeasure(row),
         byDay: new Map(),
       };
       groups.set(key, group);
@@ -284,6 +286,7 @@ export async function readPersonalRange(
       aggregation: group.aggregation,
       provenance: group.provenance,
       system: group.system,
+      measure: group.measure,
       values: days.map((day) => {
         const bucket = group.byDay.get(day);
         if (!bucket) return null;
