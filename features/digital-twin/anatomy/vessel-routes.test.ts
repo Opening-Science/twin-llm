@@ -9,7 +9,10 @@ import {
 
 import {
   extractVesselRoutes,
+  NEAR_ORIGIN,
   type OutwardSegment,
+  type OutwardSlot,
+  originHeat,
   outwardParticle,
   outwardSegments,
   outwardSlots,
@@ -123,7 +126,7 @@ test("particles crowd at the origin and thin out as they move away from it", () 
   );
   const near = xs.filter((x) => x < 0.25).length;
   const far = xs.filter((x) => x > 0.75).length;
-  expect(near).toBeGreaterThan(1.5 * far);
+  expect(near).toBeGreaterThan(far);
   expect(far).toBeGreaterThan(0);
   expect(outwardSlots(segments, 0.02, 3)).toHaveLength(3);
 
@@ -136,4 +139,30 @@ test("particles crowd at the origin and thin out as they move away from it", () 
   const x = position.x;
   expect(outwardParticle(slot, 0.5, position)).toBeGreaterThan(before);
   expect(position.x - x).toBeCloseTo(0.4 * routes[0]!.speed, 2);
+});
+
+test("only the burst share of the slots near the origin comes first", () => {
+  const nodes = [particle("near0", "near", 0), particle("far0", "far", 0)];
+  const routes = extractVesselRoutes(
+    nodes,
+    new AnimationClip("GlucoseFlow", 12, [
+      ...lapTracks("near0", 0),
+      ...lapTracks("far0", 1),
+    ]),
+  );
+  // The far route is reached across a 1 m gap.
+  const segments = outwardSegments(routes, { x: 0.4, y: 0, z: 0 });
+  const isNear = (slot: OutwardSlot) => slot.segment.offset < NEAR_ORIGIN;
+  const slots = outwardSlots(segments, 0.02, 180, 0.25);
+  const burst = slots.filter((slot) => slot.burst);
+  expect(burst.length).toBe(Math.round(0.25 * slots.filter(isNear).length));
+  expect(burst.every(isNear)).toBe(true);
+  expect(slots.slice(0, burst.length).every((slot) => slot.burst)).toBe(true);
+  // After the burst, near and far slots are mixed, so a low reading still reaches far.
+  const next = slots.slice(burst.length, burst.length + 20);
+  expect(next.some(isNear)).toBe(true);
+  expect(next.some((slot) => !isNear(slot))).toBe(true);
+  expect(outwardSlots(segments, 0.02, 180).some((slot) => slot.burst)).toBe(false);
+  expect(originHeat(0)).toBe(1);
+  expect(originHeat(1)).toBe(0);
 });

@@ -1,4 +1,6 @@
 import {
+  Color,
+  type ColorRepresentation,
   DynamicDrawUsage,
   InstancedMesh,
   Matrix4,
@@ -26,10 +28,22 @@ import { createGlucoseFlow } from "./glucose-flow";
 import {
   authoredSpacing,
   extractVesselRoutes,
+  originHeat,
+  outwardDistance,
   outwardParticle,
   outwardSegments,
   outwardSlots,
 } from "./vessel-routes";
+
+/** How far towards white a particle is drawn at the origin itself. */
+const ORIGIN_HEAT_WHITENING = 0.45;
+/** The origin organ's glow swells and fades on this period, in seconds. */
+const GLOW_PULSE_SECONDS = 1.6;
+/** Share of the glow's opacity the pulse takes away at its faintest. */
+const GLOW_PULSE_DEPTH = 0.35;
+
+/** Share of the slots near the organ that always show, for a burst that does not swamp the flow. */
+const BURST_SHARE = 0.1;
 
 const PHASE_SECONDS: Record<ParticleKind, number> = { glucose: 0, ldl: 0.9, crp: 1.8 };
 
@@ -87,18 +101,28 @@ export function createReplayParticleFlow(
           outwardSegments(routes, new Vector3(...PARTICLE_ORIGINS[origin])),
           authoredSpacing(routes, flow.maxParticles),
           flow.maxParticles,
+          BURST_SHARE,
         )
       : [];
   // Without an origin, or any route to leave it by, the authored flow plays.
   const outward = slots.length > 0;
   // Full density fills every slot, so the particles keep the authored spacing.
   const capacity = outward ? slots.length : flow.maxParticles;
+  // Any reading at all shows the burst near the organ.
+  const burst = slots.filter((slot) => slot.burst).length;
   let time = PHASE_SECONDS[kind];
+  /** The glow pulses on real time, whatever the flow's speed. */
+  let pulseTime = 0;
+  let speed = 1;
   if (!outward) flow.update(time);
 
   const position = new Vector3();
   const scale = new Vector3();
   const matrix = new Matrix4();
+  const base = new Color();
+  const tint = new Color();
+  const white = new Color(1, 1, 1);
+  let glow: Readonly<{ material: MeshBasicMaterial; opacity: number }> | null = null;
   const updateMarkers = () => {
     // The animation tree stays detached. Its world matrices are already in Atlas space.
     flow.root.updateMatrixWorld(true);
@@ -106,6 +130,8 @@ export function createReplayParticleFlow(
       const node = flow.particleNodes[i]!;
       if (outward) {
         const size = outwardParticle(slots[i]!, time, position);
+        const heat = originHeat(outwardDistance(slots[i]!, time));
+        mesh.setColorAt(i, tint.copy(base).lerp(white, ORIGIN_HEAT_WHITENING * heat));
         matrix
           .compose(position, node.quaternion, scale.setScalar(size))
           .premultiply(flow.root.matrixWorld);
@@ -113,6 +139,11 @@ export function createReplayParticleFlow(
       } else mesh.setMatrixAt(i, node.matrixWorld);
     }
     mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    if (glow) {
+      const wave = 0.5 + 0.5 * Math.cos((2 * Math.PI * pulseTime) / GLOW_PULSE_SECONDS);
+      glow.material.opacity = glow.opacity * (1 - GLOW_PULSE_DEPTH * (1 - wave));
+    }
   };
   return {
     mesh,
@@ -120,12 +151,33 @@ export function createReplayParticleFlow(
       mesh.visible = visible && mesh.count > 0;
       return mesh.visible;
     },
+    setColor(color: ColorRepresentation) {
+      base.set(color);
+      // An outward flow tints each marker itself, hotter near the organ.
+      material.color.set(outward ? white : base);
+      updateMarkers();
+    },
+    /** Pulses the origin organ's glow with the flow; `null` stops it. */
+    setGlow(material: MeshBasicMaterial | null) {
+      glow = material && { material, opacity: material.opacity };
+      updateMarkers();
+    },
+    /** How fast the outward flow runs, as a multiple of the authored speed. */
+    setSpeed(multiplier: number) {
+      if (!Number.isFinite(multiplier) || multiplier <= 0) {
+        throw new RangeError("Particle speed must be a finite number above 0.");
+      }
+      speed = multiplier;
+    },
     setDensity(density: number) {
-      mesh.count = Math.round(density * capacity);
+      // The burst always shows; the reading decides how far the flow reaches.
+      mesh.count = density > 0 ? burst + Math.round(density * (capacity - burst)) : 0;
       updateMarkers();
     },
     update(deltaSeconds: number) {
-      time += deltaSeconds;
+      pulseTime += deltaSeconds;
+      // Only the outward flow has a speed; the authored clip always plays at 1x.
+      time += outward ? deltaSeconds * speed : deltaSeconds;
       if (!outward) flow.update(deltaSeconds);
       updateMarkers();
     },

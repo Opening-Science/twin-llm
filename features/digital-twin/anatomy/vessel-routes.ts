@@ -12,12 +12,21 @@ const ORIGIN_REACH = 0.12;
  * Near the origin particles sit this much closer than in the authored flow,
  * and the gap widens with distance until it is this many times wider.
  */
-const ORIGIN_CROWDING = 0.5;
+const ORIGIN_CROWDING = 0.85;
 const FAR_THINNING = 2.5;
 /** Distance over which the spacing grows from crowded to authored, in metres. */
 const THINNING_DISTANCE = 0.4;
 /** Share of the thinning over which a particle fades out. */
 const THIN_FADE = 0.15;
+/**
+ * Slots on segments starting this close to the origin, in metres, can be part
+ * of the burst that always shows, so even a low reading marks the organ.
+ */
+export const NEAR_ORIGIN = 0.1;
+/** Within this of the origin, in metres, particles are larger and brighter. */
+const HEAT_DISTANCE = 0.2;
+/** How much larger a particle is at the origin itself. */
+const ORIGIN_BOOST = 0.3;
 /** Distance over which a particle grows where it appears and shrinks where it leaves. */
 const RAMP_DISTANCE = 0.03;
 
@@ -282,6 +291,8 @@ export type OutwardSlot = Readonly<{
   phase: number;
   /** In [0, 1): the higher, the sooner the particle fades as the flow thins. */
   thinning: number;
+  /** Part of the burst near the origin, which always shows. */
+  burst: boolean;
 }>;
 
 /** How far apart particles sit at `distance` from the origin, as a share of the authored spacing. */
@@ -292,13 +303,16 @@ const spacingAt = (distance: number) =>
 /**
  * The places a particle can take along each segment, as crowded as the
  * segment's start. As particles move away from the origin some of them fade,
- * so the flow thins out and is seen to start there. Ordered so
- * that any visible share is spread over the network in the same proportions.
+ * so the flow thins out and is seen to start there. A `burstShare` of the
+ * slots near the origin come first, as a burst that always shows; the rest,
+ * near and far alike, are ordered so that any visible share of them is spread
+ * over the network in the same proportions.
  */
 export function outwardSlots(
   segments: readonly OutwardSegment[],
   spacing: number,
   limit: number,
+  burstShare = 0,
 ): OutwardSlot[] {
   const candidates = segments.flatMap((segment, index) => {
     const length = segment.route.lengths.at(-1)!;
@@ -309,30 +323,52 @@ export function outwardSlots(
       (a, b) => spread(a) - spread(b),
     );
     return lanes.map((lane, rank) => ({
-      slot: { segment, phase: lane / count, thinning: (lane * 0.618_034 + shift) % 1 },
+      segment,
+      phase: lane / count,
+      thinning: (lane * 0.618_034 + shift) % 1,
       order: (rank + shift) / count,
+      burst: false,
     }));
   });
+  candidates.sort((a, b) => a.order - b.order);
+  const near = candidates.filter(({ segment }) => segment.offset < NEAR_ORIGIN);
+  for (const candidate of near.slice(0, Math.round(burstShare * near.length)))
+    candidate.burst = true;
   return candidates
-    .sort((a, b) => a.order - b.order)
+    .sort((a, b) => Number(b.burst) - Number(a.burst) || a.order - b.order)
     .slice(0, limit)
-    .map(({ slot }) => slot);
+    .map(({ segment, phase, thinning, burst }) => ({ segment, phase, thinning, burst }));
 }
+
+/** Where along its segment the particle in `slot` is at `time`, in [0, 1). */
+function progress({ segment, phase }: OutwardSlot, time: number) {
+  const length = segment.route.lengths.at(-1)!;
+  const travelled = (time * segment.route.speed - segment.offset) / length + phase;
+  return travelled - Math.floor(travelled);
+}
+
+/** How far the particle in `slot` has travelled from the origin at `time`, in metres. */
+export const outwardDistance = (slot: OutwardSlot, time: number) =>
+  slot.segment.offset + progress(slot, time) * slot.segment.route.lengths.at(-1)!;
+
+/** 1 at the origin, falling to 0 at `HEAT_DISTANCE`: how hot a particle there looks. */
+export const originHeat = (distance: number) => Math.max(0, 1 - distance / HEAT_DISTANCE);
 
 /**
  * Where the particle in `slot` is at `time`; returns its scale. Particles keep
- * their spacing from the origin, so they run on across junctions.
+ * their spacing from the origin, so they run on across junctions, and are
+ * larger close to it.
  */
 export function outwardParticle(slot: OutwardSlot, time: number, position: Vector3) {
-  const { segment, phase, thinning } = slot;
+  const { segment, thinning } = slot;
   const { route, offset, fadeIn, fadeOut } = segment;
   const length = route.lengths.at(-1)!;
-  const travelled = (time * route.speed - offset) / length + phase;
-  const u = travelled - Math.floor(travelled);
+  const u = progress(slot, time);
   pointOnRoute(route, u * length, position);
   const grow = fadeIn ? (u * length) / RAMP_DISTANCE : 1;
   const shrink = fadeOut ? ((1 - u) * length) / RAMP_DISTANCE : 1;
   const kept = spacingAt(offset) / spacingAt(offset + u * length);
   const thin = (kept - thinning) / THIN_FADE;
-  return route.scale * Math.max(0, Math.min(1, grow, shrink, thin));
+  const boost = 1 + ORIGIN_BOOST * originHeat(offset + u * length);
+  return route.scale * boost * Math.max(0, Math.min(1, grow, shrink, thin));
 }

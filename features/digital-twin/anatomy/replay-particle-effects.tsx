@@ -30,7 +30,7 @@ function ReplayParticleLayer({
 }>) {
   const color = useTwinPalette()[model.color];
   const invalidate = useThree((state) => state.invalidate);
-  const { kind, shape, origin, glow, density } = model;
+  const { kind, shape, origin, glow, speed = 1, density } = model;
   const [layer, setLayer] = useState<Layer | null>(null);
   useLayoutEffect(() => {
     const next = createReplayParticleFlow(asset, kind, shape, origin);
@@ -44,10 +44,11 @@ function ReplayParticleLayer({
   }, [asset, kind, shape, origin, registerLayer, invalidate]);
   useLayoutEffect(() => {
     if (!layer) return;
-    layer.mesh.material.color.set(color);
+    layer.setColor(color);
     layer.setDensity(density);
+    layer.setSpeed(speed);
     invalidate();
-  }, [layer, color, density, invalidate]);
+  }, [layer, color, density, speed, invalidate]);
   useEffect(() => {
     if (!layer || !origin || !glow) return;
     const material = new MeshBasicMaterial({
@@ -70,6 +71,7 @@ function ReplayParticleLayer({
           layer.mesh.add(mesh);
           meshes.push(mesh);
         }
+        layer.setGlow(material);
         invalidate();
       })
       .catch((error: unknown) => {
@@ -79,6 +81,7 @@ function ReplayParticleLayer({
       cancelled = true;
       // The organ shapes are shared and kept; only this layer's material goes.
       for (const mesh of meshes) mesh.removeFromParent();
+      layer.setGlow(null);
       material.dispose();
       invalidate();
     };

@@ -27,6 +27,7 @@ export type ReplayParticleModel = ParticleStyle &
     density: number;
     origin?: ParticleOrigin;
     glow?: boolean;
+    speed?: number;
   }>;
 
 export function particleSourceOptions(charts: readonly YourDayChartDefinition[]) {

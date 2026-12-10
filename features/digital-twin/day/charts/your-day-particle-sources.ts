@@ -25,6 +25,11 @@ type Preset<K extends ParticleKind = ParticleKind> = Readonly<{
   origin?: ParticleOrigin;
   /** Light up the origin organ in the particles' colour while they flow. */
   glow?: boolean;
+  /**
+   * How fast particles leave the origin, as a multiple of the authored flow's
+   * speed; 1 when unset. Faster particles also leave more often.
+   */
+  speed?: number;
 }>;
 
 export type ParticleChartSource =
@@ -50,6 +55,7 @@ const LAB_PRESETS = {
     style: { color: CATEGORY_TOKEN.vitals, shape: "diamond" },
     origin: "heart",
     glow: true,
+    speed: 1.2,
     fullDensity: 300, // mg/dL
   },
   crp: {
@@ -58,6 +64,7 @@ const LAB_PRESETS = {
     style: { color: "chart-4", shape: "pentagonal-cluster" },
     origin: "liver",
     glow: true,
+    speed: 1.2,
     fullDensity: 30, // mg/L
   },
 } as const;
