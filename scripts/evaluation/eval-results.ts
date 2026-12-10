@@ -26,7 +26,7 @@ import { RECORDED_ARMS } from "./context-arm";
  * Decline wordings the harness can run with (#274); their texts are in
  * `decline-wordings.ts`, which reads the chat prompt and so stays out of here.
  */
-export const DECLINE_WORDING_IDS = ["w1", "w2", "w3"] as const;
+export const DECLINE_WORDING_IDS = ["w1", "w2", "w3", "w4"] as const;
 
 export const RESULTS_SCHEMA_VERSION = "twin-llm.eval.results.v2";
 export const META_SCHEMA_VERSION = "twin-llm.eval.meta.v1";
