@@ -66,6 +66,10 @@ export const QUESTION_SETS = {
     questions: "evaluation/questions.v1h.v1.json",
     key: "evaluation/answer-key.v1h.v1.json",
   },
+  c3: {
+    questions: "evaluation/questions.c3.v1.json",
+    key: "evaluation/answer-key.c3.v1.json",
+  },
 } as const;
 
 export type QuestionSetId = keyof typeof QUESTION_SETS;
