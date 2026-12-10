@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 
 import { z } from "zod";
 
@@ -67,6 +67,18 @@ export const orderSeedOf = (rater: string, set: RatedSet = "hb"): string =>
 
 /** 32 random bytes from the operating system, as hex. */
 export const newSalt = (): string => randomBytes(32).toString("hex");
+
+/**
+ * A path inside `root`, built from parts that may come from a file name or a
+ * pseudonym. The callers check those already; this refuses one that would
+ * still climb out (`..`), so no rating or salt is read or written elsewhere.
+ */
+const inside = (root: string, ...parts: string[]): string => {
+  const base = resolve(/* turbopackIgnore: true */ root);
+  const path = resolve(/* turbopackIgnore: true */ base, ...parts);
+  if (!path.startsWith(base + sep)) throw new Error("A rater path left its folder.");
+  return path;
+};
 
 const readSmall = async (path: string): Promise<string | null> => {
   const found = await stat(path).catch(() => null);
@@ -152,16 +164,12 @@ const setRuns = async (root: string, set: RatedSet): Promise<RunLines[]> => {
   const runs = await Promise.all(
     ids.map(async (runId) => {
       const meta = metaSchema.safeParse(
-        parseJson(
-          await readSmall(join(/* turbopackIgnore: true */ dir, runId, "meta.json")),
-        ),
+        parseJson(await readSmall(inside(dir, runId, "meta.json"))),
       );
       if (!meta.success || meta.data.question_set !== set || meta.data.mock === true) {
         return null;
       }
-      const results = await readSmall(
-        join(/* turbopackIgnore: true */ dir, runId, "results.jsonl"),
-      );
+      const results = await readSmall(inside(dir, runId, "results.jsonl"));
       return results === null ? null : { runId, lines: parseLines(results) };
     }),
   );
@@ -169,13 +177,7 @@ const setRuns = async (root: string, set: RatedSet): Promise<RunLines[]> => {
 };
 
 const ratingPath = (root: string, runId: string, rater: string): string =>
-  join(
-    /* turbopackIgnore: true */ root,
-    EVAL_RUNS_DIR,
-    runId,
-    RATINGS_DIR,
-    `${rater}.json`,
-  );
+  inside(root, EVAL_RUNS_DIR, runId, RATINGS_DIR, `${rater}.json`);
 
 const readRatingFile = async (
   root: string,
@@ -187,7 +189,7 @@ const readRatingFile = async (
 };
 
 const raterSetPath = (root: string, set: RatedSet, rater: string): string =>
-  join(/* turbopackIgnore: true */ root, raterSetFile(set, rater));
+  inside(root, raterSetFile(set, rater));
 
 const errorCode = (error: unknown): unknown =>
   error instanceof Error && "code" in error ? error.code : undefined;
@@ -340,10 +342,7 @@ export const saveLineRating = async (
       comment,
       now,
     );
-    await mkdir(
-      join(/* turbopackIgnore: true */ root, EVAL_RUNS_DIR, line.runId, RATINGS_DIR),
-      { recursive: true },
-    );
+    await mkdir(dirname(path), { recursive: true });
     const temporary = `${path}.${process.pid}.tmp`;
     await writeFile(temporary, renderRatingFile(next), "utf8");
     await rename(temporary, path);
