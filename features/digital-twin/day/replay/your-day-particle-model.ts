@@ -1,3 +1,5 @@
+import { type ParticleOrigin } from "@/packages/anatomy/particle-origins";
+
 import {
   type YourDayChartDefinition,
   type YourDayChartId,
@@ -20,7 +22,12 @@ export type ParticleSourceOptions = Readonly<
 >;
 export type ParticleSelection = Readonly<Partial<Record<ParticleKind, YourDayChartId>>>;
 export type ReplayParticleModel = ParticleStyle &
-  Readonly<{ kind: ParticleKind; density: number }>;
+  Readonly<{
+    kind: ParticleKind;
+    density: number;
+    origin?: ParticleOrigin;
+    glow?: boolean;
+  }>;
 
 export function particleSourceOptions(charts: readonly YourDayChartDefinition[]) {
   const options: Record<ParticleKind, ParticleSourceChart[]> = {

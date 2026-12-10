@@ -1,4 +1,5 @@
 import { CATEGORY_TOKEN } from "@/infrastructure/charts/category-token";
+import { type ParticleOrigin } from "@/packages/anatomy/particle-origins";
 import { LOINC_SYSTEM } from "@/packages/query-tools/imported-ports";
 import { ANALYTE_CODES, findConversion } from "@/packages/query-tools/unit-conversions";
 
@@ -17,6 +18,13 @@ type Preset<K extends ParticleKind = ParticleKind> = Readonly<{
   kind: K;
   label: string;
   style: ParticleStyle;
+  /**
+   * The organ the particles leave from, outwards along the vessel paths.
+   * Without one they follow the authored flow.
+   */
+  origin?: ParticleOrigin;
+  /** Light up the origin organ in the particles' colour while they flow. */
+  glow?: boolean;
 }>;
 
 export type ParticleChartSource =
@@ -40,12 +48,16 @@ const LAB_PRESETS = {
     // A lab vital in the chart kit's colours; glucose (chart-2) and CRP
     // (chart-4) keep their own, so the three stay apart on the body.
     style: { color: CATEGORY_TOKEN.vitals, shape: "diamond" },
+    origin: "heart",
+    glow: true,
     fullDensity: 300, // mg/dL
   },
   crp: {
     kind: "crp",
     label: "CRP",
     style: { color: "chart-4", shape: "pentagonal-cluster" },
+    origin: "liver",
+    glow: true,
     fullDensity: 30, // mg/L
   },
 } as const;
