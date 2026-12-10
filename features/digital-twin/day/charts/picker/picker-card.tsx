@@ -9,7 +9,7 @@ import { type PickerEntry } from "../your-day-picker-catalog";
 
 const COPY = YOUR_DAY_COPY.chartPicker;
 const card =
-  "border-input bg-card relative flex h-full w-full items-start justify-between gap-2 rounded-xl border p-3 text-start";
+  "border-input bg-card relative flex h-full w-full items-start justify-between gap-2 rounded-xl border px-3 py-2 text-start sm:p-3";
 const indicator = "grid size-5 shrink-0 place-items-center rounded border";
 
 export function PickerCard({
@@ -32,19 +32,27 @@ export function PickerCard({
   const detailsId = `${dialogId}-${id}-details`;
   const details = (
     <span className="max-h-full min-w-0 overflow-hidden wrap-break-word">
-      <span id={nameId} className="line-clamp-2 text-sm font-semibold">
+      <span id={nameId} className="line-clamp-1 text-sm font-semibold sm:line-clamp-2">
         {label}
       </span>
-      <span id={detailsId} className="mt-1 block text-xs">
-        {unit && (
-          <span className="text-muted-foreground block">
-            {COPY.unit} {unit}
+      <span id={detailsId} className="mt-0.5 block text-xs sm:mt-1">
+        {/* On a phone each part is one line, so every card has the same height. */}
+        <span className="text-muted-foreground line-clamp-1 sm:line-clamp-none">
+          {unit && (
+            <span className="sm:block">
+              {COPY.unit} {unit}
+              <span aria-hidden="true" className="sm:hidden">
+                {" · "}
+              </span>
+            </span>
+          )}
+          <span className="sm:block">
+            {COPY.provider} {provider}
           </span>
-        )}
-        <span className="text-muted-foreground block">
-          {COPY.provider} {provider}
         </span>
-        <span className="mt-1 line-clamp-2 leading-snug">{description}</span>
+        <span className="mt-0.5 line-clamp-1 leading-snug sm:mt-1 sm:line-clamp-2">
+          {description}
+        </span>
       </span>
     </span>
   );

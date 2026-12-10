@@ -141,7 +141,7 @@ export function YourDayChartPicker({
         id={id}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-intro`}
-        className="border-border bg-background text-foreground m-auto h-[calc(100dvh-20rem)] max-h-none w-[calc(100%-1.5rem)] max-w-4xl flex-col overflow-hidden rounded-2xl border p-0 shadow-xl backdrop:bg-black/55 backdrop:backdrop-blur-xs open:flex sm:h-[calc(100dvh-clamp(3rem,12dvh,8rem))]"
+        className="border-border bg-background text-foreground m-auto h-[calc(100dvh-3rem)] max-h-none w-[calc(100%-1.5rem)] max-w-4xl flex-col overflow-hidden rounded-2xl border p-0 shadow-xl backdrop:bg-black/55 backdrop:backdrop-blur-xs open:flex sm:h-[calc(100dvh-clamp(3rem,12dvh,8rem))]"
         onCancel={(event) => {
           event.preventDefault();
           close();
@@ -207,7 +207,8 @@ export function YourDayChartPicker({
             <ul
               ref={grid}
               className={cn(
-                "grid auto-rows-(--picker-card-height) gap-3 [--picker-card-height:9rem] sm:grid-cols-2 md:grid-cols-3",
+                // On a phone a card is three short lines, so four or five show.
+                "grid auto-rows-(--picker-card-height) gap-2 [--picker-card-height:4.75rem] sm:grid-cols-2 sm:gap-3 sm:[--picker-card-height:9rem] md:grid-cols-3",
                 // Reserve the same rows on a partial last page so the controls stay put.
                 pageCount > 1 &&
                   "grid-rows-[repeat(9,var(--picker-card-height))] sm:grid-rows-[repeat(5,var(--picker-card-height))] md:grid-rows-[repeat(3,var(--picker-card-height))]",
@@ -237,10 +238,11 @@ export function YourDayChartPicker({
         )}
         <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-4 pt-2 pb-4 sm:px-6 sm:pb-5">
           <p aria-live="polite" className="text-xs">
-            <span className="block font-medium">
-              {COPY.selected(draft.length, MAX_YOUR_DAY_CHARTS)}
+            {/* The header chip shows the count; it is hidden from screen readers, so they hear it here. */}
+            <span className="sr-only">
+              {COPY.selected(draft.length, MAX_YOUR_DAY_CHARTS)}{" "}
             </span>
-            <span className="text-muted-foreground mt-0.5 block">
+            <span className="text-muted-foreground block">
               {remaining === 0 ? COPY.limitReached : COPY.remaining(remaining)}
             </span>
           </p>

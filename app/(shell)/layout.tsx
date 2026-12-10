@@ -15,6 +15,7 @@ import { staticSearchItems } from "@/features/search/search-items";
 import { skillsFor } from "@/features/skills/user-skill-store";
 import { TaskNoticeBadge, TaskNotices } from "@/features/tasks/task-notices";
 import { ThemeToggle } from "@/features/theme/theme-toggle";
+import { ForgetWhenLocked } from "@/features/vault/forget-when-locked";
 import { LockButton } from "@/features/vault/lock-button";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
@@ -106,6 +107,8 @@ export default async function ShellLayout({
           >
             {children}
           </AppFrame>
+          {/* Outside the frame, so a tucked sidebar or closed menu cannot unmount it (#1019). */}
+          {vault.personal && <ForgetWhenLocked unlocked={vault.unlocked} />}
           {signedIn && <TaskNotices markSeen={markTasksSeenAction} />}
         </SearchBox>
       </OpenThreadProvider>

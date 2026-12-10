@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -18,6 +19,13 @@ import { ReplayProvider } from "../replay/replay-provider";
 import { YOUR_DAY_COPY } from "../twin-page-copy";
 import { YourDayChart } from "./charts/your-day-chart";
 import { YourDayChartPicker } from "./charts/your-day-chart-picker";
+import {
+  browserChartStorage,
+  createChartMemory,
+  type ChartDigest,
+  type ChartMemory,
+  type ChartStorage,
+} from "./charts/your-day-chart-memory";
 import {
   dayPointCount,
   MAX_YOUR_DAY_CHARTS,
@@ -100,6 +108,8 @@ export function YourDayLayout({
   initialChartIds,
   personal = false,
   kit,
+  chartStorage = browserChartStorage,
+  chartDigest,
 }: Readonly<{
   children?: ReactNode;
   initialDate: string;
@@ -109,6 +119,10 @@ export function YourDayLayout({
   personal?: boolean;
   /** The demo's kit-card numbers by day (#984); a personal day has none yet. */
   kit?: Readonly<Record<string, YourDayKit>>;
+  /** Where the chart choice is kept; tests pass a fake (#1019). */
+  chartStorage?: () => ChartStorage | null;
+  /** How the subject ref is hashed for its key; Web Crypto unless a test stubs it. */
+  chartDigest?: ChartDigest;
 }>) {
   const [date, setDate] = useState(initialDate);
   const [cameraRequest, setCameraRequest] = useState<YourDayCameraRequest>();
@@ -135,21 +149,60 @@ export function YourDayLayout({
   const optionsFor = (ids: readonly YourDayChartId[]) =>
     particleSourceOptions(ids.flatMap((id) => chartById.get(id) ?? []));
   const particleOptions = optionsFor(chartIds);
-  const setChartIds = (next: (ids: readonly YourDayChartId[]) => YourDayChartId[]) =>
-    setCharts((current) => ({
-      chartIds: next(current.chartIds),
-      particleSelection: retainParticleSources(
-        current.particleSelection,
-        optionsFor(current.chartIds),
-      ),
-    }));
+  // Stable per catalogue, so the chart memory below can restore through it.
+  const setChartIds = useCallback(
+    (next: (ids: readonly YourDayChartId[]) => YourDayChartId[]) =>
+      setCharts((current) => ({
+        chartIds: next(current.chartIds),
+        particleSelection: retainParticleSources(
+          current.particleSelection,
+          particleSourceOptions(
+            current.chartIds.flatMap((id) => chartById.get(id) ?? []),
+          ),
+        ),
+      })),
+    [chartById],
+  );
+  // The person's own choice, per subject, once the page is in the browser (#1019).
+  // The key is a hash of the subject ref, so it is found once in the browser;
+  // a pick made before then is kept and saved, not loaded over.
+  const memory = useRef<ChartMemory | null>(null);
+  const subjectRef = demoIdentity.subject_ref;
+  const knownIds = useMemo(() => new Set(chartById.keys()), [chartById]);
+  useEffect(() => {
+    const current = createChartMemory({
+      subjectRef,
+      known: knownIds,
+      storage: chartStorage,
+      // Through `setChartIds`, so a restored choice keeps the particles in step.
+      onRestore: (ids) => setChartIds(() => ids),
+      digest: chartDigest,
+    });
+    memory.current = current;
+    return () => {
+      current.dispose();
+      if (memory.current === current) memory.current = null;
+    };
+  }, [subjectRef, knownIds, chartStorage, chartDigest, setChartIds]);
+  // Apply and Remove are saved once the new set is on the page, so the save
+  // sees the set the updater produced, not the one this render read.
+  const chosen = useRef(false);
+  const chooseCharts = (next: (ids: readonly YourDayChartId[]) => YourDayChartId[]) => {
+    chosen.current = true;
+    setChartIds(next);
+  };
+  useEffect(() => {
+    if (!chosen.current) return;
+    chosen.current = false;
+    memory.current?.choose(chartIds);
+  }, [chartIds]);
   const today = kit?.[date];
   const picker = (
     <YourDayChartPicker
       catalog={catalog}
       active={chartIds}
       onApply={(ids) => {
-        setChartIds(() => [...ids]);
+        chooseCharts(() => [...ids]);
         setCameraRequest((request) =>
           request && ids.includes(request.chartId) ? request : undefined,
         );
@@ -157,7 +210,7 @@ export function YourDayLayout({
     />
   );
   const removeChart = (gone: YourDayChartId) => {
-    setChartIds((ids) => ids.filter((chartId) => chartId !== gone));
+    chooseCharts((ids) => ids.filter((chartId) => chartId !== gone));
     setCameraRequest((request) => (request?.chartId === gone ? undefined : request));
     chartsTitle.current?.focus({ preventScroll: true });
   };
