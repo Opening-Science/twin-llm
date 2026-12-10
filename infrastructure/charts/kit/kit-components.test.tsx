@@ -1317,6 +1317,23 @@ describe("units and durations", () => {
     }
   });
 
+  test("the compact ring stays at its compact size and omits the visible title", () => {
+    const out = html(
+      <ScoreRing
+        category="sleep"
+        compact
+        title="Sleep score"
+        band="High"
+        parts={[{ label: "Duration", value: 45, max: 50 }]}
+      />,
+    );
+    expect(out).toContain('aria-label="Sleep score"');
+    expect(out).not.toContain(">Sleep score<");
+    expect(out).toContain("gap-2");
+    expect(out).toContain("max-w-[calc(100%-5.5rem)] shrink-0 space-y-1");
+    expect(out).toContain('<div class="min-w-20 basis-20">');
+  });
+
   test("stage totals use the shared duration: a whole hour reads 7 hr", () => {
     expect(hoursMinutes(420)).toBe("7 hr");
     expect(hoursMinutes(424)).toBe("7 hr 4 min");

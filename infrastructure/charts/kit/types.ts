@@ -86,6 +86,9 @@ export type InsightCardProps = Base &
     label: string;
     /** The label's heading level; 3 unless the card sits deeper in the page's outline. */
     headingLevel?: HeadingLevel;
+    headerAction?: ReactNode;
+    headerMeta?: ReactNode;
+    bodyClassName?: string;
     /** The one insight sentence; also what a screen reader reads for the chart. */
     sentence: string;
     /** Shown under the chart when state is empty, e.g. "7 nights needed". */
@@ -110,12 +113,13 @@ export type HeroValue = Readonly<{ label: string; value: string; unit?: string }
 /** C04: today in the category colour, the reference in grey. */
 export type ComparisonPairProps = Base &
   Named &
-  Readonly<{ today: HeroValue; reference: HeroValue }>;
+  Readonly<{ today: HeroValue; reference: HeroValue; emphasizePrimary?: boolean }>;
 
 /** C05: today's running total against the usual one, `now` from 0 to 1. */
 export type CumulativeDayProps = Base &
   Interactive &
   Readonly<{
+    compact?: boolean;
     today: readonly DaySample[];
     average: readonly DaySample[];
     now: number;
@@ -163,7 +167,8 @@ export type RangeBarsProps = Base &
     format?: (value: number) => string;
     /** The unit after MIN and MAX numbers, e.g. "bpm": "MAX 114 bpm". */
     unit?: string;
-    /** The chart's height in pixels, 168 by default, for a card with room to spare. */
+    showExtrema?: boolean;
+    /** Chart height in pixels, at least 112 (default 168). */
     height?: number;
   }>;
 
@@ -171,6 +176,9 @@ export type RangeBarsProps = Base &
 export type HypnogramProps = Base &
   Interactive &
   Readonly<{
+    compact?: boolean;
+    /** Fill the plot space inside a height-constrained flex column. */
+    fillHeight?: boolean;
     /** The night's stages in order. */
     spans?: readonly StageSpan[];
     /**
@@ -192,6 +200,7 @@ export type HypnogramProps = Base &
 export type ScoreRingProps = Base &
   Interactive &
   Readonly<{
+    compact?: boolean;
     title: string;
     /** A describing word for the band, e.g. "High". */
     band: string;
