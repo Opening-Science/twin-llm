@@ -81,7 +81,8 @@ export type LabCodeMatch =
 
 const isRatio = (unit: string): boolean => areCommensurable(unit, "1");
 
-const unitFits = (given: string, anchorUnit: string): boolean => {
+/** Does a unit fit an Anchor marker's: the same, or valid UCUM convertible to it (ratios exact). */
+export const unitFits = (given: string, anchorUnit: string): boolean => {
   if (given === anchorUnit) return true;
   if (!isValidUcum(given) || !isValidUcum(anchorUnit)) return false;
   if (isRatio(anchorUnit)) return false;
