@@ -60,7 +60,9 @@ test("renders replay controls and events before playback begins", () => {
   expect(html).toContain('aria-label="Next day"');
   expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>.*Replay date/);
   expect(html).not.toContain('type="date"');
-  expect(html).toMatch(/<header[^>]*>.*<h2[^>]*>Replay Clock<\/h2>.*00:00.*<\/header>/);
+  expect(html).toMatch(
+    /<section[^>]*aria-labelledby="your-day-replay"[^>]*>.*<h2[^>]*>Replay Clock<\/h2>.*00:00.*aria-label="Seek replay time"/,
+  );
   expect(html).toMatch(/font-mono[^"]*text-chart-4">00:00/);
   expect(html).toMatch(
     /class="sr-only">Sleep: Sleep; Heart rate: Sleep; Glucose: Overnight fasting</,
@@ -68,8 +70,12 @@ test("renders replay controls and events before playback begins", () => {
   expect(html).not.toContain("overlapping events");
   expect(html.match(/Replay Clock/g)).toHaveLength(1);
   expect(html).not.toContain(">Your Day</h2>");
+  expect(html).toContain("twin-replay-charts");
+  expect(html).not.toContain('href="/digital-twin"');
+  expect(html.indexOf("Existing viewer")).toBeLessThan(html.indexOf("Replay Clock"));
   expect(html.indexOf("Existing viewer")).toBeLessThan(html.indexOf("Biomarker charts"));
-  expect(html.indexOf("Biomarker charts")).toBeLessThan(html.indexOf("Daily replay"));
+  expect(html.indexOf("Biomarker charts")).toBeLessThan(html.indexOf("Replay Clock"));
+  expect(html).not.toContain("Daily replay");
   expect(html).toContain(YOUR_DAY_COPY.particlesNote);
   expect(html).toContain(">Heart rate</h4>");
   expect(html).toContain(">Sensor glucose</h4>");
@@ -86,9 +92,12 @@ test("renders replay controls and events before playback begins", () => {
   expect(html).toContain('aria-label="Play"');
   expect(html.match(/data-replay-track/g)).toHaveLength(1);
   expect(html).toContain('aria-label="Replay speed"');
-  for (const kind of ["Sleep", "Heart rate", "Glucose"]) {
-    expect(html).toContain(`aria-label="Seek to ${kind}:`);
-  }
+  // No event points under the seek bar: the event playing and the legend sit there.
+  expect(html).toContain('aria-label="Seek to Sleep:');
+  expect(html.match(/aria-label="Seek to /g)).toHaveLength(1);
+  expect(html.indexOf('aria-label="Seek replay time"')).toBeLessThan(
+    html.indexOf('aria-label="Seek to Sleep:'),
+  );
   expect(html).toContain('aria-label="Event types"');
   for (const [icon, label] of [
     ["dumbbell", "Workout"],
@@ -111,9 +120,10 @@ test("renders replay controls and events before playback begins", () => {
   expect(html).not.toMatch(/Event details|Synthetic demonstration/);
   expect(html).toContain('aria-label="Remove Heart rate chart"');
   expect(html).toMatch(
-    /<header[^>]*>.*Replay date.*aria-haspopup="dialog"[^>]*>.*?Add biomarkers<\/button>/,
+    /twin-day-tools[^>]*>.*Replay date.*aria-haspopup="dialog"[^>]*>.*?Add biomarkers<\/button>/,
   );
   expect(html).not.toContain(">Anatomy</h3>");
+  expect(html).not.toContain("not your scan");
 });
 
 test("shows an empty state without old events or charts on a non-demo date", () => {
@@ -129,7 +139,9 @@ test("shows an empty state without old events or charts on a non-demo date", () 
   expect(html).toContain("Viewer is still available.");
   expect(html).toContain("No demo replay data for this date.");
   expect(html).toMatch(/font-mono[^"]*text-foreground">--:--/);
-  expect(html).toMatch(/<header[^>]*>.*<circle cx="8" cy="8" r="6">/);
+  expect(html).toMatch(
+    /<section[^>]*aria-labelledby="your-day-replay"[^>]*>.*<circle cx="8" cy="8" r="6">/,
+  );
   expect(html).toContain("No readings for this day.");
   expect(html).not.toMatch(/Seek replay time|Seek to |<p>Synthetic demo<\/p>/);
 });
@@ -149,16 +161,17 @@ test("supports zero or six distinct cards independently of the replay controls",
   const empty = render([]);
   expect(empty).toContain("Add charts to see biomarker readings here.");
   expect(empty).toContain('aria-label="Seek replay time"');
-  expect(empty).toContain("0 of 6 charts selected");
+  expect(empty).toContain("0 charts selected");
   expect(empty).toContain('aria-label="Biomarker results pages"');
   expect(empty).toContain('aria-current="page"');
   expect(empty).toContain('aria-label="Go to first page"');
   expect(empty).toContain('aria-label="Go to last page"');
   const two = render(["heart_rate", "glucose"]);
-  expect(two).toContain("2 of 6 charts selected");
+  expect(two).toContain("2 charts selected");
   expect(two.match(/<input[^>]*type="checkbox"[^>]*checked=""/g)).toHaveLength(2);
+  // Every chart asked for shows, once each; there is no limit.
   expect(render([...chartIds, ...chartIds]).match(/aria-label="Remove /g)).toHaveLength(
-    6,
+    chartIds.length,
   );
 });
 
@@ -181,9 +194,7 @@ test("explains lab particles directly after the anatomy and particle credits", (
   expect(html).toContain(">LDL cholesterol</h4>");
   expect(html).toContain(">C-reactive protein</h4>");
   expect(html).not.toContain('aria-label="Replay particle sources"');
-  expect(html).toContain(
-    `>Particle credits</a></p><p class="text-muted-foreground text-xs">${YOUR_DAY_COPY.particlesNote}</p>`,
-  );
+  expect(html).toContain(`>Particle credits</a>. ${YOUR_DAY_COPY.particlesNote}</p>`);
 });
 
 test("the atlas viewport has an accessible name and no on-screen controls", () => {
@@ -241,7 +252,7 @@ test("personal replay shows the atlas and does not display a future chart readin
   );
   expect(html).toContain('role="img" aria-label="Organ-level 3D reference anatomy"');
   expect(html).toContain("Personal readings");
-  expect(html).toContain('class="your-day-fixed-grid ');
+  expect(html).toContain('class="twin-replay-chart-grid ');
   expect(html.match(/No reading yet at this time\./g)).toHaveLength(2);
   expect(html).not.toContain(">83");
 });
@@ -259,7 +270,7 @@ test("the compact kit grid puts sleep first and gives nightly metrics separate c
     </YourDayLayout>,
   );
   expect(html).not.toContain("your-day-lead");
-  const grid = html.slice(html.indexOf('class="your-day-grid'));
+  const grid = html.slice(html.indexOf('class="twin-replay-chart-grid'));
   const labels = [...grid.matchAll(/<article aria-label="([^"]+)"/g)].map(
     ([, label]) => label,
   );
@@ -276,11 +287,10 @@ test("the compact kit grid puts sleep first and gives nightly metrics separate c
   ]);
   expect(html).toContain("Remove Sleep chart");
   expect(html).toContain(`aria-label="${YOUR_DAY_COPY.picker.group}"`);
-  expect(html).toContain("your-day-main");
-  expect(html).toContain('class="your-day-grid your-day-fixed-grid ');
-  expect(html).toContain("your-day-cards");
-  expect(html).toContain("your-day-phone-charts");
-  expect(html).toContain("your-day-body");
+  expect(grid).toMatch(/class="twin-replay-chart-grid [^"]*\byour-day-grid\b/);
+  expect(html).toMatch(/class="twin-replay-charts [^"]*\byour-day-cards\b/);
+  expect(html).toContain("twin-workspace-content");
+  expect(html).not.toContain("your-day-phone-charts");
   expect(grid).toMatch(/<p data-chart-explanation=""[^>]*>You spent [^<]+ in deep sleep/);
   expect(grid).toMatch(
     /aria-label="Data source: Synthetic"[^>]*><svg[^]*?<\/svg><\/button><button[^>]*aria-label="Remove Sleep chart"/,
@@ -301,7 +311,5 @@ test("the compact kit grid puts sleep first and gives nightly metrics separate c
   expect(grid).toMatch(
     /<header[^>]*>[^]*?aria-label="Remove Sleep chart"[^]*?<\/header>/,
   );
-  expect(html.indexOf("your-day-replay-bar")).toBeGreaterThan(
-    html.indexOf("your-day-grid"),
-  );
+  expect(html.indexOf("Replay Clock")).toBeGreaterThan(html.indexOf("your-day-grid"));
 });

@@ -6,6 +6,10 @@ import {
   whoopAppConfig,
 } from "@/features/whoop/connection";
 import {
+  exchangeAndPersistSubjectWhoopCode,
+  syncWhoopForSubject,
+} from "@/features/whoop/subject-connection";
+import {
   createWhoopCallbackHandler,
   readWhoopCookies,
 } from "@/features/whoop/oauth-handlers";
@@ -24,6 +28,8 @@ export const GET = createWhoopCallbackHandler({
   readCookies: readWhoopCookies,
   exchangeAndPersistCode: exchangeAndPersistWhoopCode,
   syncForUser: syncWhoopForUser,
+  exchangeAndPersistSubjectCode: exchangeAndPersistSubjectWhoopCode,
+  syncForSubject: (userId, subjectId) => syncWhoopForSubject(userId, subjectId),
   auditPersonalRead: auditPersonalRead((input) => append(database(), input)),
   recordDisclosure,
   mayReadPersonal: vaultOpenFor,

@@ -13,7 +13,12 @@ import {
 } from "three";
 
 import { type DemoBodyId } from "@/packages/anatomy/demo-bodies";
-import { type AtlasFit, fitAtlasToScan, placeFittedAtlas } from "@/packages/anatomy/fit";
+import {
+  type AtlasFit,
+  fitAtlasToScan,
+  placeFittedAtlas,
+  type ScanFrame,
+} from "@/packages/anatomy/fit";
 import { fittedAtlasApiUrl } from "@/packages/anatomy/fitted-atlases";
 import { partsFor, type Highlight } from "@/packages/anatomy/highlight";
 import {
@@ -105,6 +110,7 @@ export const AnatomyLayers = ({
   onPick,
   onHeartFocus,
   frame = "scan",
+  standaloneScanFrame = null,
   onStandaloneBounds,
   standaloneEffects,
   visualization = null,
@@ -138,8 +144,12 @@ export const AnatomyLayers = ({
    * atlas in its own frame, without a scan.
    */
   frame?: "scan" | "standalone";
-  /** In the standalone frame, the atlas bounds once it is ready, to fit a camera to. */
-  onStandaloneBounds?: (box: Box3) => void;
+  standaloneScanFrame?: ScanFrame | null;
+  onStandaloneBounds?: (
+    box: Box3,
+    fit: AtlasFit | null,
+    source: ScanFrame | null,
+  ) => void;
   standaloneEffects?: (context: StandaloneAtlasEffects) => ReactNode;
   visualization?: AtlasVisualization | null;
   moving?: boolean;
@@ -264,7 +274,15 @@ export const AnatomyLayers = ({
 
   const fit = useMemo(() => {
     if (!prepared) return null;
-    if (frame === "standalone") return STANDALONE_FIT;
+    if (frame === "standalone") {
+      if (!standaloneScanFrame) return STANDALONE_FIT;
+      const { hipAnchor, mirrorX } = ATLASES[atlasId];
+      const match = fitAtlasToScan(
+        { box: prepared.box, hipAnchor, mirrorX },
+        standaloneScanFrame,
+      );
+      return match.ok ? match : STANDALONE_FIT;
+    }
     if (!scanRoot) return null;
     const entry = ATLASES[atlasId];
     if (fittedBody !== null) {
@@ -276,7 +294,7 @@ export const AnatomyLayers = ({
       { box: prepared.box, hipAnchor: entry.hipAnchor, mirrorX: entry.mirrorX },
       readScanFrame(scanRoot, statureM),
     );
-  }, [prepared, scanRoot, statureM, atlasId, fittedBody, frame]);
+  }, [prepared, scanRoot, statureM, atlasId, fittedBody, frame, standaloneScanFrame]);
 
   const transform = useMemo(() => {
     if (!fit?.ok) return null;
@@ -290,7 +308,13 @@ export const AnatomyLayers = ({
   useEffect(() => {
     fitOkRef.current = fit?.ok === true;
     if (!prepared || !fit) return;
-    if (frame === "standalone") onStandaloneBounds?.(prepared.box);
+    if (frame === "standalone") {
+      onStandaloneBounds?.(
+        prepared.box,
+        fit === STANDALONE_FIT ? null : fit,
+        standaloneScanFrame,
+      );
+    }
     onLoad({
       kind: "ready",
       presentLayers: [...prepared.presentLayers],
@@ -307,7 +331,7 @@ export const AnatomyLayers = ({
       );
     }
     invalidate();
-  }, [prepared, fit, frame, onLoad, onStandaloneBounds, invalidate]);
+  }, [prepared, fit, frame, onLoad, onStandaloneBounds, standaloneScanFrame, invalidate]);
 
   // The glow is per material and set only when the highlight or the atlas
   // changes; the frame loop never touches it.

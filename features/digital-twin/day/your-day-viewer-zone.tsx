@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { YOUR_DAY_COPY } from "../twin-page-copy";
+import { TwinHeroDayPending } from "../twin-hero-stage";
 import { yourDayZoneCookie } from "./your-day-zone";
 
 /**
@@ -20,9 +21,5 @@ export function YourDayViewerZone({
     document.cookie = yourDayZoneCookie(zone, window.location.protocol === "https:");
     router.refresh();
   }, [fallback, router]);
-  return (
-    <p role="status" className="text-muted-foreground text-sm">
-      {YOUR_DAY_COPY.personal.findingZone}
-    </p>
-  );
+  return <TwinHeroDayPending>{YOUR_DAY_COPY.personal.findingZone}</TwinHeroDayPending>;
 }
