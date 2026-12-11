@@ -162,7 +162,6 @@ function ReferenceAtlas({
   handoff,
   vitals,
   particleView,
-  showVitals = false,
   cameraRequest,
   atlasId,
   standaloneCamera,
@@ -460,7 +459,11 @@ function ReferenceAtlas({
         onAtlas={setAtlas}
         standaloneScanFrame={handoff?.frame}
         onStandaloneBounds={onBounds}
-        standaloneEffects={showVitals ? renderEffects : undefined}
+        // Always on, readings or not: the effects also turn on the organ view's
+        // see-through organs, so a selected organ is never hidden behind the
+        // others on a day (or a range's day) without a heart rate or particles.
+        // The heartbeat waits for a rate; the particles have their own gate.
+        standaloneEffects={renderEffects}
         glowCues={glowCues}
         glowPlaying={playing}
         glowReducedMotion={reducedMotion}
@@ -481,7 +484,6 @@ function ReferenceAtlas({
       playing,
       reducedMotion,
       renderEffects,
-      showVitals,
     ],
   );
 }
