@@ -141,3 +141,14 @@ export const newestViatarForProbandId = (
     return b.viatar_id - a.viatar_id;
   })[0];
 };
+
+/**
+ * When a stored scan was taken: the day its summary was built for, else when it
+ * was saved. Uploaded files arrive long after the scan, so the save time misleads.
+ */
+export const storedScanTime = (summary: unknown, syncedAt: Date): string => {
+  const day = (summary as { window?: { endDate?: unknown } } | null)?.window?.endDate;
+  return typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day)
+    ? day
+    : syncedAt.toISOString();
+};
