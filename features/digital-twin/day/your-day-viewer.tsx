@@ -421,6 +421,7 @@ function ReferenceAtlas({
           hoverHighlight={hoverHighlight}
           onPick={picking ? onPick : undefined}
           onHover={picking ? onHover : undefined}
+          organPickAssist
           reducedMotion
           onLoad={onLoad}
           frame="standalone"

@@ -112,6 +112,7 @@ export const AnatomyLayers = ({
   onPick,
   onHover,
   onHeartFocus,
+  organPickAssist = false,
   frame = "scan",
   standaloneScanFrame = null,
   onStandaloneBounds,
@@ -145,6 +146,8 @@ export const AnatomyLayers = ({
   onPick?: (picked: Picked | null) => void;
   onHover?: (target: Picked["target"] | null) => void;
   onHeartFocus?: (box: Box3) => void;
+  /** Organ views: picks look through vessels and forgive near misses (PickSurface `assist`). */
+  organPickAssist?: boolean;
   /**
    * `scan` fits the atlas to the body scan; `standalone` shows the reference
    * atlas in its own frame, without a scan.
@@ -500,6 +503,7 @@ export const AnatomyLayers = ({
       onPick={onPick ?? ignorePick}
       onHover={onHover}
       onHeartFocus={onHeartFocus}
+      assist={organPickAssist}
     />
   );
   if (!ready) return pick;

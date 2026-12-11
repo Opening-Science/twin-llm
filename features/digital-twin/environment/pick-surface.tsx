@@ -9,9 +9,15 @@ import { type AtlasLayerId } from "@/packages/anatomy/layers";
 import { type OrganSystem } from "@/packages/anatomy/systems";
 
 import {
+  ASSIST_RINGS,
+  assistRadiusPx,
+  chooseOrganPick,
   choosePick,
   isTap,
+  mostHit,
+  passesThrough,
   pickTarget,
+  TAP_MAX_MS,
   type PickablePart,
   type Picked,
   type PointerSample,
@@ -43,6 +49,12 @@ type MeshPart = PickablePart & Readonly<{ mesh: Mesh }>;
  * walk) never picks. On the focused 3D view, Enter or Space picks what is
  * in the middle of the canvas (the orbit target), so walking aims a keyboard
  * pick. Renders nothing.
+ *
+ * `assist` (organ views): the ray looks through thin structures such as the
+ * vessel tree to the organ behind (chooseOrganPick); a pointer that finds no
+ * organ tries rings of rays around it, against organ meshes only, and takes
+ * the organ most of them hit; and a slow, still mouse press still picks.
+ * Hover and click share it, so the hover label names what a click selects.
  */
 export const PickSurface = ({
   enabled,
@@ -55,8 +67,10 @@ export const PickSurface = ({
   onPick,
   onHover,
   onHeartFocus,
+  assist = false,
 }: Readonly<{
   enabled: boolean;
+  assist?: boolean;
   scanRoot: Object3D | null;
   parts: readonly MeshPart[];
   groups: readonly AtlasGroup[];
@@ -85,6 +99,7 @@ export const PickSurface = ({
     onPick,
     onHover,
     onHeartFocus,
+    assist,
   });
   useEffect(() => {
     live.current = {
@@ -98,6 +113,7 @@ export const PickSurface = ({
       onPick,
       onHover,
       onHeartFocus,
+      assist,
     };
   });
 
@@ -109,24 +125,65 @@ export const PickSurface = ({
     const down = new Map<number, PointerSample>();
     let multiTouch = false;
 
-    /** Picks along the ray through a canvas point in normalised device coordinates. */
-    const pick = (x: number, y: number, hover = false) => {
+    /** The chosen hit along the ray through a canvas point (normalised device coordinates). */
+    const cast = (x: number, y: number, meshes: readonly Mesh[]) => {
       const now = live.current;
       pointer.set(x, y);
       raycaster.setFromCamera(pointer, camera);
-      const meshes = [
-        ...(now.scanRoot ? shownMeshes(now.scanRoot) : []),
-        ...now.parts.filter((part) => part.mesh.visible).map((part) => part.mesh),
-      ];
-      const hits = raycaster.intersectObjects(meshes, false);
+      const hits = raycaster.intersectObjects(meshes as Mesh[], false);
       const mapped = hits.map((hit) => ({
         part: now.byMesh.get(hit.object as Mesh) ?? null,
         point: hit.point,
         face: hit.face,
       }));
+      const choose = now.assist ? chooseOrganPick : choosePick;
+      const index = choose(mapped, now.getDepth(), now.layers, now.hiddenSystems);
+      return index === null ? null : mapped[index]!;
+    };
+
+    /**
+     * Picks at a canvas point in normalised device coordinates. With assist, a
+     * point without an organ tries the rings within `radiusPx` of it.
+     */
+    const pick = (x: number, y: number, radiusPx: number, hover = false) => {
+      const now = live.current;
+      const shownParts = now.parts.filter((part) => part.mesh.visible);
+      const center = cast(x, y, [
+        ...(now.scanRoot ? shownMeshes(now.scanRoot) : []),
+        ...shownParts.map((part) => part.mesh),
+      ]);
+      let chosen = center;
+      const rect = element.getBoundingClientRect();
+      if (
+        now.assist &&
+        !(center?.part && !passesThrough(center.part)) &&
+        rect.width > 0 &&
+        rect.height > 0
+      ) {
+        // Organ meshes only: cheap (no vessel tree) and a vessel cannot win the vote.
+        const organs = shownParts
+          .filter((part) => !passesThrough(part))
+          .map((part) => part.mesh);
+        for (const ring of ASSIST_RINGS) {
+          const samples = ring.map(([dx, dy]) =>
+            cast(
+              x + (dx * radiusPx * 2) / rect.width,
+              y + (dy * radiusPx * 2) / rect.height,
+              organs,
+            ),
+          );
+          const best = mostHit(
+            samples.map((hit) =>
+              hit?.part ? (hit.part.group ?? `system:${hit.part.system}`) : null,
+            ),
+          );
+          if (best !== null) {
+            chosen = samples[best]!;
+            break;
+          }
+        }
+      }
       const depth = now.getDepth();
-      const index = choosePick(mapped, depth, now.layers, now.hiddenSystems);
-      const chosen = index === null ? null : mapped[index]!;
       const heart = chosen?.part ? isHeartHit(chosen.part, chosen.face) : false;
       const target = chosen ? pickTarget(chosen.part, now.groups) : null;
       if (hover) {
@@ -164,6 +221,7 @@ export const PickSurface = ({
       pick(
         ((event.clientX - rect.left) / rect.width) * 2 - 1,
         -((event.clientY - rect.top) / rect.height) * 2 + 1,
+        assistRadiusPx(event.pointerType),
         hover,
       );
     };
@@ -187,7 +245,8 @@ export const PickSurface = ({
       down.delete(event.pointerId);
       if (!start || multiTouch || event.button !== 0) return;
       const end = { x: event.clientX, y: event.clientY, t: performance.now() };
-      if (!isTap(start, end)) return;
+      const slowPressPicks = live.current.assist && event.pointerType !== "touch";
+      if (!isTap(start, end, slowPressPicks ? Infinity : TAP_MAX_MS)) return;
       pickAt(event);
     };
     const surface = element.closest<HTMLElement>(`[${WALK_SURFACE_ATTR}]`);
@@ -195,7 +254,7 @@ export const PickSurface = ({
       if (event.target !== surface || (event.key !== "Enter" && event.key !== " "))
         return;
       event.preventDefault();
-      pick(0, 0);
+      pick(0, 0, assistRadiusPx("keyboard"));
     };
     const onCancel = (event: PointerEvent) => {
       down.delete(event.pointerId);
