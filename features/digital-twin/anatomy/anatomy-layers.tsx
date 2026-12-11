@@ -47,8 +47,8 @@ import {
   setHighlighted,
   type LayerUniforms,
 } from "./layer-material";
-import { loadAtlasGltf } from "./load-atlas";
-import { loadStandaloneVascularAtlas } from "./standalone-vasculature";
+import { dropHeldAtlas, loadAtlasGltf } from "./load-atlas";
+import { loadStandaloneVascularAtlas, VESSEL_SOURCE_URL } from "./standalone-vasculature";
 import { prepareAtlas, type PreparedAtlas } from "./prepare-atlas";
 import { SCAN_RENDER_ORDER, setLayerPasses, setScanRenderOrder } from "./depth-prepass";
 import { focusesHeartHighlight, heartGroupWorldBox } from "./heart-geometry";
@@ -112,10 +112,13 @@ export const AnatomyLayers = ({
   onPick,
   onHover,
   onHeartFocus,
+  organPickAssist = false,
   frame = "scan",
   standaloneScanFrame = null,
   onStandaloneBounds,
   standaloneVessels = false,
+  holdVesselSource = false,
+  onAtlas,
   standaloneEffects,
   visualization = null,
   moving = false,
@@ -145,6 +148,8 @@ export const AnatomyLayers = ({
   onPick?: (picked: Picked | null) => void;
   onHover?: (target: Picked["target"] | null) => void;
   onHeartFocus?: (box: Box3) => void;
+  /** Organ views: picks look through vessels and forgive near misses (PickSurface `assist`). */
+  organPickAssist?: boolean;
   /**
    * `scan` fits the atlas to the body scan; `standalone` shows the reference
    * atlas in its own frame, without a scan.
@@ -157,6 +162,15 @@ export const AnatomyLayers = ({
     source: ScanFrame | null,
   ) => void;
   standaloneVessels?: boolean;
+  /**
+   * With `standaloneVessels`: keep the BodyParts3D atlas the vessels came
+   * from for the next BodyParts3D load (the Your Day replay), so it is not
+   * loaded twice. A failed HRA load always keeps it, for the fallback. Freed
+   * on unmount if nobody took it.
+   */
+  holdVesselSource?: boolean;
+  /** The prepared atlas once it draws, null before and after: its meshes, for framing a part. */
+  onAtlas?: (atlas: PreparedAtlas | null) => void;
   standaloneEffects?: (context: StandaloneAtlasEffects) => ReactNode;
   visualization?: AtlasVisualization | null;
   moving?: boolean;
@@ -215,14 +229,22 @@ export const AnatomyLayers = ({
     onLoad({ kind: "loading", percent: null });
     const load =
       frame === "standalone" && standaloneVessels
-        ? loadStandaloneVascularAtlas
+        ? (
+            from: string,
+            progress: (fraction: number | null) => void,
+            isCancelled: () => boolean,
+          ) => loadStandaloneVascularAtlas(from, progress, holdVesselSource, isCancelled)
         : loadAtlasGltf;
-    load(url, (fraction) => {
-      const percent = fraction === null ? null : Math.round(fraction * 100);
-      if (cancelled || percent === lastPercent) return;
-      lastPercent = percent ?? -1;
-      onLoad({ kind: "loading", percent });
-    })
+    load(
+      url,
+      (fraction) => {
+        const percent = fraction === null ? null : Math.round(fraction * 100);
+        if (cancelled || percent === lastPercent) return;
+        lastPercent = percent ?? -1;
+        onLoad({ kind: "loading", percent });
+      },
+      () => cancelled,
+    )
       .then((gltf) => {
         if (cancelled) {
           disposeObject3D(gltf.scene);
@@ -262,7 +284,28 @@ export const AnatomyLayers = ({
         disposeObject3D(loaded.root);
       }
     };
-  }, [requested, atlasId, fittedBody, url, retry, onLoad, frame, standaloneVessels]);
+  }, [
+    requested,
+    atlasId,
+    fittedBody,
+    url,
+    retry,
+    onLoad,
+    frame,
+    standaloneVessels,
+    holdVesselSource,
+  ]);
+  // On unmount only: a change of atlas (the HRA fallback) still takes the held copy.
+  const heldVessels = useRef(false);
+  useEffect(() => {
+    heldVessels.current ||= frame === "standalone" && standaloneVessels;
+  }, [frame, standaloneVessels]);
+  useEffect(
+    () => () => {
+      if (heldVessels.current) dropHeldAtlas(VESSEL_SOURCE_URL);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!scanRoot || !requested) return;
@@ -474,6 +517,11 @@ export const AnatomyLayers = ({
   const readDepth = useCallback(() => depthRef.current, []);
   const ready = prepared !== null && transform !== null;
   useEffect(() => {
+    if (!onAtlas || !ready) return;
+    onAtlas(prepared);
+    return () => onAtlas(null);
+  }, [onAtlas, prepared, ready]);
+  useEffect(() => {
     if (!ready || !onHeartFocus || !focusesHeartHighlight(highlight, highlightFromPick))
       return;
     const box = heartGroupWorldBox(prepared.parts, targetDepth, layers, hiddenSystems);
@@ -500,6 +548,7 @@ export const AnatomyLayers = ({
       onPick={onPick ?? ignorePick}
       onHover={onHover}
       onHeartFocus={onHeartFocus}
+      assist={organPickAssist}
     />
   );
   if (!ready) return pick;

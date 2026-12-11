@@ -6,11 +6,7 @@ import {
   Vector3,
 } from "three";
 
-import { type MEASURES } from "@/packages/personal-data/wearable-measure-codes";
-import { LOINC_SYSTEM } from "@/packages/query-tools/imported-ports";
-
-import { measureKeyFor, type YourDayChartId } from "./charts/your-day-charts";
-import { GLUCOSE_LOINCS } from "./glucose-codes";
+import { type YourDayChartId } from "./charts/your-day-charts";
 
 // The standalone BodyParts3D atlas merges meshes by system. Frame each region
 // using fractions of its body bounds (left to right, feet to head, back to front).
@@ -24,44 +20,6 @@ export type YourDayCameraRequest = Readonly<{
   chartId: YourDayChartId;
   region: YourDayRegion;
 }>;
-
-const CHART_REGIONS: Partial<Record<YourDayChartId, YourDayRegion>> = {
-  heart_rate: "heart",
-  resting_heart_rate: "heart",
-  hrv_rmssd: "heart",
-  glucose: "pancreas",
-  blood_glucose: "pancreas",
-};
-
-const MEASURE_REGIONS: Partial<Record<keyof typeof MEASURES, YourDayRegion>> = {
-  heartRate: "heart",
-  restingHeartRate: "heart",
-  hrvRmssd: "heart",
-  hrvSdnn: "heart",
-};
-
-export function yourDayChartFocus({
-  id,
-  observations,
-}: Readonly<{
-  id: YourDayChartId;
-  observations?: readonly Parameters<typeof measureKeyFor>[0][];
-}>): YourDayRegion | undefined {
-  const configured = CHART_REGIONS[id];
-  if (configured) return configured;
-  const row = observations?.[0];
-  if (!row) return undefined;
-  if (
-    row.codeSystem === LOINC_SYSTEM &&
-    row.code &&
-    GLUCOSE_LOINCS.includes(row.code) &&
-    (row.unit === "mg/dL" || row.unit === "g/L")
-  ) {
-    return "pancreas";
-  }
-  const measure = measureKeyFor(row);
-  return measure ? MEASURE_REGIONS[measure] : undefined;
-}
 
 type CameraPose = Readonly<{ target: Vector3; offset: Vector3; zoomScale: number }>;
 
@@ -98,6 +56,39 @@ export function yourDayRegionPose(
   };
 }
 
+/** Share of the body's height a selected organ's longest side fills once framed. */
+export const ORGAN_FILL = 0.45;
+/** Zoom limits for an organ, over the whole-body fit: a heart or kidney stops at 5×. */
+export const ORGAN_ZOOM = { min: 1, max: 5 } as const;
+
+/**
+ * Frames a selected organ from where the camera already looks: its centre
+ * becomes the orbit target and the zoom grows until its longest side fills
+ * ORGAN_FILL of the body's height. Both boxes are in world space, so the
+ * ratio holds whatever transform places the atlas.
+ */
+export function yourDayOrganPose(
+  current: CameraPose,
+  organ: Box3,
+  body: Box3,
+): CameraPose {
+  const span = (box: Box3) => Math.max(...box.getSize(new Vector3()).toArray());
+  const organSpan = span(organ);
+  const zoomScale =
+    organSpan > 0
+      ? MathUtils.clamp(
+          (ORGAN_FILL * body.getSize(new Vector3()).y) / organSpan,
+          ORGAN_ZOOM.min,
+          ORGAN_ZOOM.max,
+        )
+      : ORGAN_ZOOM.min;
+  return {
+    target: organ.getCenter(new Vector3()),
+    offset: current.offset.clone(),
+    zoomScale,
+  };
+}
+
 export function applyYourDayCameraPose(
   camera: Pick<OrthographicCamera, "position" | "zoom" | "updateProjectionMatrix">,
   orbitTarget: Vector3,
@@ -107,7 +98,17 @@ export function applyYourDayCameraPose(
   progress: number,
 ) {
   const t = MathUtils.smoothstep(progress, 0, 1);
-  orbitTarget.lerpVectors(from.target, to.target, t);
+  // Zoom is felt as a ratio, so it eases geometrically: a linear 1× → 5× races
+  // at the start and crawls at the end (and snaps on the way out).
+  const zoomScale =
+    from.zoomScale > 0 && to.zoomScale > 0
+      ? from.zoomScale * (to.zoomScale / from.zoomScale) ** t
+      : MathUtils.lerp(from.zoomScale, to.zoomScale, t);
+  // The point the camera ends on slides to the centre of the view in step with
+  // the zoom: its on-screen distance from the centre shrinks evenly, instead of
+  // a world-space pan the zoom magnifies into a late lurch.
+  const drift = to.target.clone().sub(from.target).multiplyScalar(from.zoomScale);
+  orbitTarget.copy(to.target).addScaledVector(drift, -(1 - t) / zoomScale);
   if (t === 1) {
     camera.position.copy(orbitTarget).add(to.offset);
   } else {
@@ -121,8 +122,6 @@ export function applyYourDayCameraPose(
     const distance = MathUtils.lerp(from.offset.length(), to.offset.length(), t);
     camera.position.copy(orbitTarget).addScaledVector(direction, distance);
   }
-  Object.assign(camera, {
-    zoom: fittedZoom * MathUtils.lerp(from.zoomScale, to.zoomScale, t),
-  });
+  Object.assign(camera, { zoom: fittedZoom * zoomScale });
   camera.updateProjectionMatrix();
 }

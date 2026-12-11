@@ -117,7 +117,7 @@ export function PersonalRangeBoard({
           />
         ))}
         {metrics.length > 0 && shown.length === 0 && (
-          <p className="surface text-muted-foreground grid place-items-center p-4 text-center text-sm">
+          <p className="surface text-muted-foreground col-span-full grid place-items-center p-4 text-center text-sm">
             {emptyText}
           </p>
         )}

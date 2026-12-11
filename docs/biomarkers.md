@@ -235,7 +235,7 @@ nothing is coloured, since the twin has no position colours.
 
 Left unmapped, on purpose: the thyroid (TSH, free T4: no atlas has the gland),
 the blood count and ferritin (no blood or marrow mesh; D12), bone (calcium,
-vitamin D: HRA has five bone groups and no single bone id), and lungs and
+vitamin D: HRA has five bone groups and no single bone id), and lungs, heart and
 blood pressure (SpO2, resting heart rate and blood pressure are not Anchor
 markers). Every code in the table must exist in the catalogue and every organ
 in `hra-groups.ts`; `organ-map.test.ts` checks both.

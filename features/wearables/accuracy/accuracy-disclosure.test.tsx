@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { withoutTags } from "@/infrastructure/without-tags";
+
 import type { KitCard } from "../kit-cards";
 import { AccuracyDetails, AccuracyDisclosure } from "./accuracy-disclosure";
 import { cardAccuracy } from "./card-accuracy";
@@ -20,8 +22,7 @@ const ouraSleep = cardAccuracy("oura", card("month:sleep.duration.", "Sleep: Dur
 
 /** The text a reader gets, tags dropped and entities read back. */
 const text = (html: string): string =>
-  html
-    .replace(/<[^>]+>/g, "")
+  withoutTags(html)
     .replace(/&#x27;/g, "'")
     .replace(/&amp;/g, "&");
 

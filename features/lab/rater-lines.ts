@@ -6,10 +6,11 @@ import { lineKey, type LineRating } from "./rating-file";
 
 /**
  * The answers a second rater sees (#351), built from evaluation runs of one
- * rated set (hb or v1h, #304). Pure, server side (it hashes with node:crypto).
+ * rated set (hb, v1h or c3, #304). Pure, server side (it hashes with node:crypto).
  *
  * Blind by construction: a `BlindLine`, the only shape sent to the browser,
- * carries the question, the reply, the reference and an opaque token. No run
+ * carries the question, the reply (without the model's thinking: see
+ * `shownReply`), the reference and an opaque token. No run
  * id, model name, item id or automatic score. The token is an HMAC-SHA256 of
  * run, item and repeat keyed by the rater's salt (#355), a random value kept
  * on the server, so the server can find the line again and the browser
@@ -22,8 +23,32 @@ export type RunLine = Readonly<{
   item_id: string;
   repeat: number;
   error: string | null;
+  /** The model's whole output, which for a thinking model includes its reasoning. */
   text: string | null;
 }>;
+
+const THINK_CLOSE = "</think>";
+
+/**
+ * The text with a model's private reasoning taken out: everything up to and
+ * including the last `</think>`, and an unclosed `<think>` block to the end.
+ * Thinking models (qwen3) write their reasoning before `</think>`, often
+ * without the opening tag.
+ */
+export const withoutThinking = (text: string): string => {
+  const close = text.toLowerCase().lastIndexOf(THINK_CLOSE);
+  const after = close === -1 ? text : text.slice(close + THINK_CLOSE.length);
+  return after.replace(/<think>[\s\S]*$/i, "").trim();
+};
+
+/**
+ * The reply a rater sees, as a user would: the whole visible reply (its
+ * Reasoning, Evidence and Answer sections included), without the model's
+ * private thinking, which would tell a thinking model from one that does
+ * not think.
+ */
+export const shownReply = (line: Pick<RunLine, "text">): string =>
+  withoutThinking(line.text ?? "");
 
 export type RunLines = Readonly<{ runId: string; lines: readonly RunLine[] }>;
 
@@ -168,7 +193,7 @@ export const raterLines = (
           repeat: line.repeat,
           scenario: item.scenario ?? "",
           question: item.question,
-          answer: line.text,
+          answer: shownReply(line),
           reference: referenceLines(entries),
           referenceKind: referenceKindOf(entries, item.answerClass),
           note: item.human ?? null,

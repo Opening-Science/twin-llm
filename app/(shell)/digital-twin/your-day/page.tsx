@@ -132,6 +132,11 @@ function SyntheticReplay({ query }: Readonly<{ query: SelectionQuery }>) {
     DEMO_TEN_DAYS.at(-1) ?? DEMO_REFERENCE_DAY,
   );
   const days = selectionDays(selection);
+  // A single day comes from the same demo history as a range, not only the ten.
+  const shown =
+    selection.mode === "day"
+      ? [...new Set([...DEMO_TEN_DAYS, selection.day])]
+      : DEMO_TEN_DAYS;
   const kit = yourDayKit(history, scope, [...new Set([...DEMO_TEN_DAYS, ...days])]);
   const metrics =
     selection.mode === "range"
@@ -164,11 +169,11 @@ function SyntheticReplay({ query }: Readonly<{ query: SelectionQuery }>) {
             }
           : null
       }
-      demoDays={yourDayReplayFixtures(DEMO_TEN_DAYS)}
+      demoDays={yourDayReplayFixtures(shown)}
       demoIdentity={scope}
       rangeTimeline={selection.mode === "range" ? demoRangeTimeline(days) : undefined}
       kit={Object.fromEntries(
-        DEMO_TEN_DAYS.flatMap((day) => (kit[day] ? [[day, kit[day]]] : [])),
+        shown.flatMap((day) => (kit[day] ? [[day, kit[day]]] : [])),
       )}
     />
   );

@@ -135,5 +135,11 @@ describe("links", () => {
     expect(legacyTenDaysHref({ range: "custom", from: "2026-10-09" })).toBe(
       "/digital-twin/your-day?range=10",
     );
+    expect(legacyTenDaysHref({ range: "7", day: "2026-10-25" })).toBe(
+      "/digital-twin/your-day?date=2026-10-25",
+    );
+    expect(legacyTenDaysHref({ range: "7", day: "2026-13-40" })).toBe(
+      "/digital-twin/your-day?range=7",
+    );
   });
 });

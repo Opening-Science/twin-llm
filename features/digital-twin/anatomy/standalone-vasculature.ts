@@ -1,11 +1,12 @@
 import { Box3, BufferAttribute, Matrix4, Mesh, type Object3D, Vector3 } from "three";
+import { type GLTF } from "three/addons/loaders/GLTFLoader.js";
 
 import { groupKey, normaliseGroup } from "@/packages/anatomy/hra-groups";
 import { atlasApiUrl, DEFAULT_ATLAS_ID } from "@/packages/anatomy/manifest";
 
 import { disposeObject3D } from "../dispose-object";
 import { heartVertexMask, heartWorldBox } from "./heart-geometry";
-import { loadAtlasGltf } from "./load-atlas";
+import { holdAtlasGltf, loadAtlasGltf } from "./load-atlas";
 
 export function replaceStandaloneVasculature(organs: Object3D, body: Object3D): void {
   const cardiovascular = body.children.find(
@@ -80,16 +81,33 @@ export function replaceStandaloneVasculature(organs: Object3D, body: Object3D): 
   organs.add(vessels);
 }
 
+/** Where the vessels come from; `holdSource` keeps it for the next load of this URL. */
+export const VESSEL_SOURCE_URL = atlasApiUrl(DEFAULT_ATLAS_ID);
+
+/**
+ * The HRA atlas at `url` with BodyParts3D's vessels in place of its own.
+ * `holdSource`: the BodyParts3D load stays parsed for the next load of
+ * VESSEL_SOURCE_URL (the Your Day replay), not loaded a second time; else it
+ * is freed once the vessels are copied out. When the HRA atlas fails it is
+ * always held: the caller falls back to BodyParts3D and takes it.
+ */
 export async function loadStandaloneVascularAtlas(
   url: string,
   onProgress: (fraction: number | null) => void,
+  holdSource = false,
+  isCancelled: () => boolean = () => false,
 ) {
   const [primary, supplement] = await Promise.allSettled([
-    loadAtlasGltf(url, onProgress),
-    loadAtlasGltf(atlasApiUrl(DEFAULT_ATLAS_ID), () => undefined),
+    loadAtlasGltf(url, onProgress, isCancelled),
+    loadAtlasGltf(VESSEL_SOURCE_URL, () => undefined, isCancelled),
   ]);
+  const release = (source: GLTF) => {
+    if (holdSource) holdAtlasGltf(VESSEL_SOURCE_URL, source);
+    else disposeObject3D(source.scene);
+  };
   if (primary.status === "rejected") {
-    if (supplement.status === "fulfilled") disposeObject3D(supplement.value.scene);
+    if (supplement.status === "fulfilled")
+      holdAtlasGltf(VESSEL_SOURCE_URL, supplement.value);
     throw primary.reason;
   }
   if (supplement.status === "fulfilled") {
@@ -101,7 +119,7 @@ export async function loadStandaloneVascularAtlas(
         error,
       );
     } finally {
-      disposeObject3D(supplement.value.scene);
+      release(supplement.value);
     }
   } else {
     console.warn(

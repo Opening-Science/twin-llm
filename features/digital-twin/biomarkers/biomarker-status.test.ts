@@ -36,8 +36,11 @@ describe("biomarkerStatus", () => {
     );
   });
 
-  test("another subject and previews read nothing, so they are ok", () => {
+  test("another person waits for their own Whoop vitals; previews read nothing", () => {
     expect(biomarkerStatus({ ...READY, subject: "other", metricsLoaded: false })).toBe(
+      "loading",
+    );
+    expect(biomarkerStatus({ ...READY, subject: "other", peopleLoaded: false })).toBe(
       "ok",
     );
     expect(
