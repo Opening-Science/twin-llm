@@ -8,8 +8,10 @@ import { EMPTY_VALUE, formatDate, formatNumber } from "@/infrastructure/format-m
 
 import { ChartDataSource } from "../../shared/chart-data-source";
 import { YOUR_DAY_COPY, YOUR_TEN_DAYS_COPY } from "../../twin-page-copy";
+import { RemoveChartButton } from "../kit/your-day-kit-cards";
+import { type YourDayChartId } from "../charts/your-day-charts";
 import { bucketOf, bucketValues, rangeBuckets } from "./range-buckets";
-import { type RangeMetric } from "./range-metrics";
+import { type RangeCardsView, type RangeMetric } from "./range-metrics";
 
 const COPY = YOUR_DAY_COPY.range;
 
@@ -25,6 +27,24 @@ const categoryOf = (metric: RangeMetric): Category =>
 
 const decimalsOf = (values: readonly (number | null)[]): number =>
   values.some((value) => value !== null && Math.abs(value) < 100) ? 1 : 0;
+
+/** A range card's header actions: any extra action, then remove when the card can go. */
+export const rangeCardActions = (
+  metric: RangeMetric,
+  cardAction: RangeCardsView["cardAction"],
+  onRemove: ((id: YourDayChartId) => void) | undefined,
+): ReactNode => {
+  const action = cardAction?.(metric);
+  if (!action && !onRemove) return undefined;
+  return (
+    <>
+      {action}
+      {onRemove && (
+        <RemoveChartButton label={metric.label} onRemove={() => onRemove(metric.id)} />
+      )}
+    </>
+  );
+};
 
 /**
  * One measure across the range: a bar a day (a week, for long ranges), the

@@ -98,6 +98,7 @@ export const YourDayPhone = ({
   data,
   card,
   picker,
+  sleepAnatomy,
 }: Readonly<{
   today: YourDayKit | undefined;
   kit: Readonly<Record<string, YourDayKit>>;
@@ -110,6 +111,7 @@ export const YourDayPhone = ({
   card: (id: string) => ReactNode;
   /** Add biomarkers, under the rows on a phone. */
   picker: ReactNode;
+  sleepAnatomy?: ReactNode;
 }>) => {
   const { cursorMs, startMs, endMs } = useReplaySnapshot();
   const [open, setOpen] = useState<string | null>(null);
@@ -181,6 +183,7 @@ export const YourDayPhone = ({
             gap={today?.scoreGap ?? null}
             when={TEN.lastNightWords}
           />
+          {sleepAnatomy}
           <button
             type="button"
             className="quiet-link self-start"

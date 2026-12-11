@@ -58,6 +58,8 @@ test("renders replay controls and events before playback begins", () => {
   );
   expect(html).toContain('aria-label="Previous day"');
   expect(html).toContain('aria-label="Next day"');
+  expect(html).toContain('aria-label="Play"');
+  expect(html).not.toContain("Replay anatomy");
   expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>.*Replay date/);
   expect(html).not.toContain('type="date"');
   expect(html).toMatch(
@@ -209,6 +211,15 @@ test("the atlas viewport has an accessible name and no on-screen controls", () =
   expect(html).toContain('role="img" aria-label="Organ-level 3D reference anatomy"');
   expect(html).not.toMatch(/<(button|select|input|summary|h[1-6])\b/);
   expect(html).not.toContain("tabindex=");
+});
+
+test("the selected organ and clear action are in the viewport before any hover", () => {
+  const html = renderToStaticMarkup(
+    <YourDayViewer organ={{ id: "heart", label: "Heart" }} onClearOrgan={() => {}} />,
+  );
+  expect(html).toMatch(
+    /bottom-3[^"]*"><div[^>]*><span>Heart<\/span><button[^>]*>Clear selection<\/button>/,
+  );
 });
 
 test("personal replay shows the atlas and does not display a future chart reading", () => {
