@@ -123,6 +123,7 @@ describe("personal columns registry (#141)", () => {
       "thread_search_embeddings",
       "oura_snapshots",
       "whoop_snapshots",
+      "subject_whoop_snapshots",
       "google_health_snapshots",
       "vitronic_snapshots",
       "vitronic_subjects",
@@ -141,6 +142,7 @@ describe("personal columns registry (#141)", () => {
       "whoop_connections",
       "google_health_connections",
       "vitronic_connections",
+      "subject_whoop_connections",
     ]);
     expect(personalTable("vitronic_connections").sealed).toEqual([
       "apiTokenEnc",

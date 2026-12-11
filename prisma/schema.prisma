@@ -38,21 +38,23 @@ model User {
   threads           Thread[]
   conversations     Conversation[]
 
-  ouraConnection         OuraConnection?
-  ouraSnapshots          OuraSnapshot[]
-  whoopConnection        WhoopConnection?
-  whoopSnapshots         WhoopSnapshot[]
-  googleHealthConnection GoogleHealthConnection?
-  googleHealthSnapshots  GoogleHealthSnapshot[]
-  vitronicConnection     VitronicConnection?
-  vitronicSubjects       VitronicSubject[]
-  vitronicSnapshots      VitronicSnapshot[]
-  genomeReports          GenomeReport[]
-  personalDatasets       PersonalDataset[]
-  skills                 UserSkill[]
-  twinNotes              TwinNote[]
-  learningConsents       LearningConsent[]
-  scheduledTasks         ScheduledTask[]
+  ouraConnection          OuraConnection?
+  ouraSnapshots           OuraSnapshot[]
+  whoopConnection         WhoopConnection?
+  whoopSnapshots          WhoopSnapshot[]
+  subjectWhoopConnections SubjectWhoopConnection[]
+  subjectWhoopSnapshots   SubjectWhoopSnapshot[]
+  googleHealthConnection  GoogleHealthConnection?
+  googleHealthSnapshots   GoogleHealthSnapshot[]
+  vitronicConnection      VitronicConnection?
+  vitronicSubjects        VitronicSubject[]
+  vitronicSnapshots       VitronicSnapshot[]
+  genomeReports           GenomeReport[]
+  personalDatasets        PersonalDataset[]
+  skills                  UserSkill[]
+  twinNotes               TwinNote[]
+  learningConsents        LearningConsent[]
+  scheduledTasks          ScheduledTask[]
 
   @@map("users")
 }
@@ -427,6 +429,49 @@ model WhoopSnapshot {
   @@map("whoop_snapshots")
 }
 
+/// Another person's Whoop, linked on the owner's machine for a scan subject who
+/// consented (not Self). Kept apart from `whoop_connections` so that person's
+/// readings never reach the owner's own chat context; deleting the subject
+/// deletes the link and everything synced from it.
+model SubjectWhoopConnection {
+  id                   String   @id @default(cuid())
+  userId               String
+  subjectId            String   @unique
+  accessTokenEnc       String
+  refreshTokenEnc      String
+  accessTokenExpiresAt DateTime
+
+  linkedAt   DateTime  @default(now())
+  lastSyncAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject VitronicSubject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("subject_whoop_connections")
+}
+
+model SubjectWhoopSnapshot {
+  id         String   @id @default(cuid())
+  userId     String
+  subjectId  String
+  startDate  String
+  endDate    String
+  /// JSON text, sealed in personal mode.
+  summary    String
+  /// Full FHIR Bundle. Server-side only. JSON text, sealed in personal mode.
+  fhirBundle String?
+  syncedAt   DateTime @default(now())
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject VitronicSubject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([subjectId, syncedAt])
+  @@map("subject_whoop_snapshots")
+}
+
 /// Linked Google Health (Fitbit) account. Both tokens are encrypted at rest, and sealed
 /// with the vault key in personal mode (#341).
 model GoogleHealthConnection {
@@ -517,8 +562,10 @@ model VitronicSubject {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  snapshots VitronicSnapshot[]
+  user            User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  snapshots       VitronicSnapshot[]
+  whoopConnection SubjectWhoopConnection?
+  whoopSnapshots  SubjectWhoopSnapshot[]
 
   @@index([userId, isSelf])
   @@map("vitronic_subjects")
