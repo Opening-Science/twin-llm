@@ -104,22 +104,27 @@ export function importedDayObservations(
   });
 }
 
-export function connectedDayObservations(
-  bundle: unknown,
-  source: string,
-  day: string,
-  zone: string,
-): DayObservation[] {
+export function connectedObservations(bundle: unknown) {
   if (
     !bundle ||
     typeof bundle !== "object" ||
     Reflect.get(bundle, "resourceType") !== "Bundle"
   )
     return [];
-  const bounds = localDayBounds(day, zone);
   return ((bundle as Bundle).entry ?? []).flatMap((entry, index) => {
     if (entry.resource?.resourceType !== "Observation") return [];
-    const resource = entry.resource as Observation;
+    return [{ resource: entry.resource as Observation, index }];
+  });
+}
+
+export function connectedDayObservations(
+  bundle: unknown,
+  source: string,
+  day: string,
+  zone: string,
+): DayObservation[] {
+  const bounds = localDayBounds(day, zone);
+  return connectedObservations(bundle).flatMap(({ resource, index }) => {
     const coding =
       resource.code.coding?.find(({ system }) => system === LOINC_SYSTEM) ??
       resource.code.coding?.[0];

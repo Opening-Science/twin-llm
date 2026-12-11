@@ -162,6 +162,7 @@ test("supports zero or six distinct cards independently of the replay controls",
   expect(empty).toContain("Add charts to see biomarker readings here.");
   expect(empty).toContain('aria-label="Seek replay time"');
   expect(empty).toContain("0 charts selected");
+  expect(empty).not.toContain('aria-label="Remove Activity chart"');
   expect(empty).toContain('aria-label="Biomarker results pages"');
   expect(empty).toContain('aria-current="page"');
   expect(empty).toContain('aria-label="Go to first page"');
@@ -173,6 +174,12 @@ test("supports zero or six distinct cards independently of the replay controls",
   expect(render([...chartIds, ...chartIds]).match(/aria-label="Remove /g)).toHaveLength(
     chartIds.length,
   );
+  const activity = render(["activity"]);
+  expect(activity).toMatch(/<article[^>]*aria-label="Activity"[^>]*data-state="default"/);
+  expect(activity).toMatch(/<article[^>]*aria-label="Activity"[^>]*gap-2 p-4/);
+  expect(activity).toMatch(/<ul class="[^"]*\bflex-\[3\][^"]*\boverflow-y-auto\b/);
+  expect(activity).toContain('aria-label="Remove Activity chart"');
+  expect(activity).toContain('aria-label="Seek to Vigorous activity at 18:00 (Oura)"');
 });
 
 test("explains lab particles directly after the anatomy and particle credits", () => {

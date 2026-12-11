@@ -12,6 +12,11 @@ import {
 import { type ReplayKey } from "@/packages/query-tools/replay/replay-day";
 
 import {
+  type ChartGlowCueList,
+  createActiveGlowSelector,
+  normalizeGlowCues,
+} from "./replay-glow-cues";
+import {
   createReplayTransport,
   type ReplayFrameClock,
   type ReplaySpan,
@@ -27,12 +32,15 @@ const browserClock: ReplayFrameClock = {
 const TransportContext = createContext<ReturnType<typeof createReplayTransport> | null>(
   null,
 );
+const NO_CUE_LISTS: readonly ChartGlowCueList[] = [];
+const GlowCueContext = createContext(NO_CUE_LISTS);
 
 type ReplayProviderProps = Readonly<{
   selection: ReplayKey;
   /** A range of days to play through instead of the selection's one day. */
   span?: ReplaySpan;
   story?: ReplayStory | null;
+  glowCueLists?: readonly ChartGlowCueList[];
   children: ReactNode;
 }>;
 
@@ -41,6 +49,7 @@ export function ReplayProvider({
   selection,
   span,
   story = null,
+  glowCueLists = NO_CUE_LISTS,
   children,
 }: ReplayProviderProps) {
   const { subject_ref, day, time_zone } = selection;
@@ -67,7 +76,9 @@ export function ReplayProvider({
   }, [transport]);
   useLayoutEffect(() => transport.setStory(story), [transport, story]);
   return (
-    <TransportContext.Provider value={transport}>{children}</TransportContext.Provider>
+    <TransportContext.Provider value={transport}>
+      <GlowCueContext.Provider value={glowCueLists}>{children}</GlowCueContext.Provider>
+    </TransportContext.Provider>
   );
 }
 
@@ -88,4 +99,19 @@ export function useReplaySnapshot() {
 
 export function useReplayActions() {
   return useTransport().actions;
+}
+
+export function useReplayGlowCues() {
+  const transport = useTransport();
+  const lists = useContext(GlowCueContext);
+  const { getSnapshot, getServerSnapshot } = useMemo(() => {
+    const initial = transport.getServerSnapshot();
+    const select = createActiveGlowSelector(normalizeGlowCues(lists, initial.selection));
+    const serverCues = select(initial.cursorMs);
+    return {
+      getSnapshot: () => select(transport.getSnapshot().cursorMs),
+      getServerSnapshot: () => serverCues,
+    };
+  }, [transport, lists]);
+  return useSyncExternalStore(transport.subscribe, getSnapshot, getServerSnapshot);
 }

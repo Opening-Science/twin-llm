@@ -2,12 +2,17 @@ import { type Biomarker } from "@/packages/biomarkers/anchor-layer";
 import { listBiomarkers } from "@/packages/biomarkers/catalogue";
 import { VITAL_ANATOMY } from "@/packages/biomarkers/vitals";
 import { MEASURES, type Measure } from "@/packages/personal-data/wearable-measure-codes";
+import { type ActivityInterval } from "@/packages/query-tools/replay/activity-intervals";
+import { type SLEEP_STAGES } from "@/packages/query-tools/replay/items";
+import { localDayBounds } from "@/packages/query-tools/replay/local-time";
 import { type ReplayDay } from "@/packages/query-tools/replay/replay-day";
 
 import { SYSTEM_LABEL } from "../../anatomy/anatomy-copy";
 import { VITAL_LABEL } from "../../biomarkers/biomarker-copy";
+import { type AtlasGlowCue, type ReplayGlowCue } from "../../replay/replay-glow-cues";
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { chartPresentation, chartUnitFor } from "./your-day-chart-units";
+import { ACTIVITY_CHART_ID, activityChart } from "./activity-chart";
 import { type DayObservation, observationCharts } from "./your-day-observations";
 import {
   anchorMarkerFor,
@@ -47,6 +52,29 @@ const sleepSourcesOf = (days: readonly ReplayDay[], staged: boolean) =>
     ),
   ].sort();
 
+/** How each sleep stage lights the atlas during replay (#992); awake stays dark. */
+export const SLEEP_GLOW = {
+  core: { color: "#728EC7", intensity: 0.4 },
+  deep: { color: "#3550E0", intensity: 0.9 },
+  rem: { color: "#C49BFF", intensity: 0.9, system: "nervous" },
+  awake: null,
+} as const satisfies Record<(typeof SLEEP_STAGES)[number], AtlasGlowCue | null>;
+
+/** The day's staged sleep as glow intervals, clipped to the local day. */
+export const sleepGlowCues = (day: ReplayDay): readonly ReplayGlowCue[] => {
+  const { start, end } = localDayBounds(day.day, day.time_zone);
+  return day.events.flatMap(({ kind, stages }) =>
+    kind === "sleep" && stages
+      ? stages.flatMap(({ stage, from, to }) => {
+          const glow = SLEEP_GLOW[stage];
+          const startMs = Math.max(start.getTime(), Date.parse(from));
+          const endMs = Math.min(end.getTime(), Date.parse(to));
+          return glow && startMs < endMs ? [{ ...glow, startMs, endMs }] : [];
+        })
+      : [],
+  );
+};
+
 /** Last night's stages and score as one chart; kit cards draw it (#984). */
 const sleepChart = (sources: readonly string[]): YourDayChartDefinition => ({
   id: SLEEP_CHART_ID,
@@ -56,20 +84,31 @@ const sleepChart = (sources: readonly string[]): YourDayChartDefinition => ({
   system: VITAL_ANATOMY.sleep.system,
   measure: null,
   sources,
+  glowCues: ({ day }) => sleepGlowCues(day),
 });
 
 export function buildPickerCatalog(
   days: readonly ReplayDay[],
   markers: readonly Biomarker[] = listBiomarkers(),
   observations: readonly DayObservation[] = [],
-  /** Offer last night's sleep as a chart; only the kit cards can draw it. */
-  options: Readonly<{ sleepChart?: boolean }> = {},
+  /**
+   * Offer last night's sleep as a chart (only the kit cards can draw it), and
+   * the day's timed activity levels as one.
+   */
+  options: Readonly<{
+    sleepChart?: boolean;
+    activity?: readonly ActivityInterval[];
+  }> = {},
 ) {
   const stagedSources = options.sleepChart ? sleepSourcesOf(days, true) : [];
-  const charts = [
+  const activitySources = [
+    ...new Set((options.activity ?? []).map(({ source }) => source)),
+  ].sort();
+  const charts: YourDayChartDefinition[] = [
     ...(stagedSources.length ? [sleepChart(stagedSources)] : []),
     ...discoverYourDayCharts(days),
     ...observationCharts(observations, markers),
+    ...(activitySources.length ? [activityChart(activitySources)] : []),
   ];
   const chartsByMeasure = new Map<Measure, YourDayChartDefinition[]>();
   for (const chart of charts) {
@@ -127,9 +166,11 @@ export function buildPickerCatalog(
     description:
       chart.id === SLEEP_CHART_ID
         ? PICKER.sleepStages
-        : chart.selector?.stream === "glucose" && chart.selector.specimen === "sensor"
-          ? PICKER.sensorGlucose
-          : PICKER.replaySeries,
+        : chart.id === ACTIVITY_CHART_ID
+          ? PICKER.activityLevels
+          : chart.selector?.stream === "glucose" && chart.selector.specimen === "sensor"
+            ? PICKER.sensorGlucose
+            : PICKER.replaySeries,
     search: chart.marker
       ? anchorSearch(chart.marker)
       : (chart.observations?.[0]?.code ?? ""),

@@ -1,0 +1,74 @@
+import { isSystemId, type SystemId } from "@/packages/anatomy/systems";
+import { belongsTo, type ReplayKey } from "@/packages/query-tools/replay/replay-day";
+
+export type AtlasGlowCue = Readonly<{
+  color: string;
+  intensity: number;
+  system?: SystemId;
+}>;
+
+export type ReplayGlowCue = AtlasGlowCue & Readonly<{ startMs: number; endMs: number }>;
+
+export type ChartGlowCueList = Readonly<{
+  chartId: string;
+  selection: ReplayKey;
+  cues: readonly ReplayGlowCue[];
+}>;
+
+export const NO_GLOW_CUES: readonly ReplayGlowCue[] = [];
+
+export function normalizeGlowCues(
+  lists: readonly ChartGlowCueList[],
+  selection: ReplayKey,
+): readonly ReplayGlowCue[] {
+  return lists.flatMap(({ chartId, selection: source, cues }) =>
+    belongsTo(source, selection)
+      ? cues.filter(({ startMs, endMs, color, intensity, system }, index) => {
+          if (
+            !Number.isFinite(startMs) ||
+            !Number.isFinite(endMs) ||
+            startMs >= endMs ||
+            !/^#[0-9a-f]{6}$/i.test(color) ||
+            !Number.isFinite(intensity) ||
+            intensity < 0 ||
+            intensity > 1 ||
+            (system !== undefined && !isSystemId(system))
+          ) {
+            console.warn("[replay] Ignoring invalid atlas glow cue", { chartId, index });
+            return false;
+          }
+          return intensity > 0;
+        })
+      : [],
+  );
+}
+
+export function createActiveGlowSelector(cues: readonly ReplayGlowCue[]) {
+  const boundaries = [
+    ...new Set(cues.flatMap(({ startMs, endMs }) => [startMs, endMs])),
+  ].sort((a, b) => a - b);
+  let interval = -1;
+  let active = NO_GLOW_CUES;
+  return (cursorMs: number): readonly ReplayGlowCue[] => {
+    if (
+      cursorMs < (boundaries[interval] ?? -Infinity) ||
+      cursorMs >= (boundaries[interval + 1] ?? Infinity)
+    ) {
+      let low = 0;
+      let high = boundaries.length;
+      while (low < high) {
+        const mid = Math.floor((low + high) / 2);
+        if (boundaries[mid] <= cursorMs) low = mid + 1;
+        else high = mid;
+      }
+      interval = low - 1;
+      const next = cues.filter(
+        ({ startMs, endMs }) => startMs <= cursorMs && cursorMs < endMs,
+      );
+      if (next.length !== active.length || next.some((cue, i) => cue !== active[i])) {
+        active = next.length === 0 ? NO_GLOW_CUES : next;
+      }
+    }
+    return active;
+  };
+}

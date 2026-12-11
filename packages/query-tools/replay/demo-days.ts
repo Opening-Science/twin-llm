@@ -1,3 +1,7 @@
+import { SYSTEMS } from "@open-twin/fhir-core";
+import { type Observation } from "fhir/r4";
+
+import { OURA_WORKOUT_INTENSITY } from "./activity-intervals";
 import { type ReplayEvent, type ReplayReading } from "./items";
 import {
   dayAfter,
@@ -551,6 +555,70 @@ const tagEvents = (one: DayPlan): readonly ReplayEvent[] => [
 
 const STALE_FROM = at("20:00");
 const ALL_DAY = 1441;
+
+/** Synthetic FHIR records with the same fields as the two Open-Twin interval mappers. */
+export function demoActivityObservations(day: ReplayDay): readonly Observation[] {
+  const plan = PLANS.find(
+    ({ subject, day: date }) => subject === day.subject_ref && date === day.day,
+  );
+  if (
+    day.origin !== "synthetic_demo" ||
+    (plan?.kind !== "full" && plan?.kind !== "stale")
+  )
+    return [];
+  const period = (from: string, to: string) => ({
+    start: iso(local(day.day, from)),
+    end: iso(local(day.day, to)),
+  });
+  const google = (
+    level: "LIGHTLY_ACTIVE" | "SEDENTARY",
+    from: string,
+    to: string,
+  ): Observation => ({
+    resourceType: "Observation",
+    status: "final",
+    code: { coding: [{ system: SYSTEMS.GOOGLE_HEALTH, code: "activity-level" }] },
+    effectivePeriod: period(from, to),
+    valueCodeableConcept: { coding: [{ system: SYSTEMS.GOOGLE_HEALTH, code: level }] },
+    component: [
+      {
+        code: { coding: [{ system: SYSTEMS.GOOGLE_HEALTH, code: "duration" }] },
+        valueQuantity: {
+          value: at(to) - at(from),
+          unit: "min",
+          system: "http://unitsofmeasure.org",
+          code: "min",
+        },
+      },
+    ],
+  });
+  const workout = (
+    activity: string,
+    intensity: "moderate" | "hard",
+    from: string,
+    to: string,
+  ): Observation => ({
+    resourceType: "Observation",
+    status: "final",
+    code: { coding: [{ system: SYSTEMS.OURA, code: "workout" }], text: activity },
+    effectivePeriod: period(from, to),
+    extension: [{ url: OURA_WORKOUT_INTENSITY, valueString: intensity }],
+    dataAbsentReason: {
+      coding: [
+        {
+          system: "http://terminology.hl7.org/CodeSystem/data-absent-reason",
+          code: "not-applicable",
+        },
+      ],
+    },
+  });
+  return [
+    google("LIGHTLY_ACTIVE", "09:10", "09:25"),
+    workout("walking", "moderate", "12:30", "13:15"),
+    ...(plan.run ? [workout("running", "hard", "18:00", "18:45")] : []),
+    google("SEDENTARY", "19:00", "19:25"),
+  ];
+}
 
 const build = (one: DayPlan): ReplayDay => {
   const nightly = nightlyReadings(one);

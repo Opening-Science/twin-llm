@@ -31,6 +31,8 @@ import { TwinDayTools } from "../twin-day-tools";
 import { TwinWorkspacePanel, TwinWorkspaceReplay } from "../twin-hero-stage";
 import { YOUR_DAY, YOUR_DAY_COPY } from "../twin-page-copy";
 import { YourDayChart } from "./charts/your-day-chart";
+import { ACTIVITY_CHART_ID } from "./charts/activity-chart";
+import { YourDayActivityChart } from "./charts/your-day-activity-chart";
 import { YourDayChartPicker } from "./charts/your-day-chart-picker";
 import {
   dayChartIds,
@@ -236,7 +238,10 @@ export function YourDayLayout({
         demoDays.map(({ chartData }) => chartData.day),
         undefined,
         demoDays.flatMap(({ observations }) => observations ?? []),
-        { sleepChart: kit !== undefined },
+        {
+          sleepChart: kit !== undefined,
+          activity: demoDays.flatMap(({ chartData }) => chartData.activity ?? []),
+        },
       ),
     [demoDays, kit],
   );
@@ -251,7 +256,12 @@ export function YourDayLayout({
   );
   const [particleSelection, setParticleSelection] = useState<ParticleSelection>({});
   const chartIds = useMemo(
-    () => dayChartIds(picked, [...chartById.keys()]),
+    () =>
+      dayChartIds(
+        picked,
+        // Activity is opt-in: a day opens on its other charts.
+        [...chartById.keys()].filter((id) => picked || id !== ACTIVITY_CHART_ID),
+      ),
     [picked, chartById],
   );
   const optionsFor = (ids: readonly YourDayChartId[]) =>
@@ -352,11 +362,48 @@ export function YourDayLayout({
     );
   const reducedMotion = useReducedMotion();
   const chartsTitle = useRef<HTMLHeadingElement>(null);
-  const data = demoDays.find(({ selection }) => selection.day === date) ?? null;
+  const data = useMemo(
+    () => demoDays.find(({ selection }) => selection.day === date) ?? null,
+    [demoDays, date],
+  );
   const range = current.mode === "range" ? current : null;
   const selection = range
     ? { ...demoIdentity, day: range.start }
     : (data?.selection ?? { ...demoIdentity, day: date });
+  // The picked charts' glow intervals: the day on show, or, in a range, every
+  // loaded day of it for the range's picks, all on the range's one clock.
+  const rangeStart = range?.start;
+  const rangeEnd = range?.end;
+  const { subject_ref: subject, time_zone: zone } = demoIdentity;
+  const glowCueLists = useMemo(() => {
+    if (rangeStart === undefined || rangeEnd === undefined) {
+      return data
+        ? chartIds.flatMap((chartId) => {
+            const cues = chartById.get(chartId)?.glowCues?.(data.chartData);
+            return cues?.length ? [{ chartId, selection: data.selection, cues }] : [];
+          })
+        : [];
+    }
+    const key = { subject_ref: subject, time_zone: zone, day: rangeStart };
+    const loaded = demoDays.filter(
+      ({ selection: one }) => one.day >= rangeStart && one.day <= rangeEnd,
+    );
+    return (rangeMetrics ?? []).flatMap(({ id: chartId }) => {
+      const glow = chartById.get(chartId)?.glowCues;
+      const cues = glow ? loaded.flatMap(({ chartData }) => glow(chartData)) : [];
+      return cues.length ? [{ chartId, selection: key, cues }] : [];
+    });
+  }, [
+    data,
+    rangeStart,
+    rangeEnd,
+    chartIds,
+    chartById,
+    demoDays,
+    subject,
+    zone,
+    rangeMetrics,
+  ]);
   // Worked out again only when the day changes: FollowReplayDay keeps the rest.
   const seriesFor = (day: string): ReadonlyMap<YourDayChartId, VitalSeries> => {
     const activeDay = demoDays.find((one) => one.selection.day === day)?.chartData.day;
@@ -415,6 +462,7 @@ export function YourDayLayout({
       selection={selection}
       span={range ? { start: range.start, end: range.end } : undefined}
       story={range ? null : data}
+      glowCueLists={glowCueLists}
     >
       <section aria-label={YOUR_DAY} className="mt-2 space-y-2">
         <TwinDayTools>
@@ -528,6 +576,21 @@ export function YourDayLayout({
                             </AnimatedChartCard>,
                           ]
                         : [];
+                    }
+                    if (id === ACTIVITY_CHART_ID) {
+                      return (
+                        <AnimatedChartCard
+                          key={id}
+                          reducedMotion={reducedMotion}
+                          spans={kit ? kitSpans.get(id) : undefined}
+                        >
+                          <YourDayActivityChart
+                            intervals={data?.chartData.activity ?? []}
+                            synthetic={!personal}
+                            onRemove={remove}
+                          />
+                        </AnimatedChartCard>
+                      );
                     }
                     // An odd last card spans the row where two fit, so no hole is left.
                     const span =

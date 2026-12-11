@@ -6,7 +6,7 @@ import { formatNumber } from "@/infrastructure/format-measure";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 
 import { type GlucoseStatus } from "../../anatomy/glucose-flow";
-import { useReplaySnapshot } from "../../replay/replay-provider";
+import { useReplayGlowCues, useReplaySnapshot } from "../../replay/replay-provider";
 import { type YourDayChartId } from "../charts/your-day-charts";
 import { PARTICLE_KINDS, type ParticleKind } from "../charts/your-day-particle-sources";
 import { type YourDayCameraRequest } from "../your-day-camera";
@@ -127,6 +127,7 @@ export function YourDayVitalsPanel({
   const { cursorMs: liveCursorMs, selection, status } = useReplaySnapshot();
   // The thumb and clock follow the pointer; the 3D effects can trail a drag.
   const cursorMs = useDeferredValue(liveCursorMs);
+  const glowCues = useReplayGlowCues();
   const labDay = day ?? selection.day;
   const carryLabs = day !== undefined;
   const [heartId, setHeart] = useState("");
@@ -181,6 +182,7 @@ export function YourDayVitalsPanel({
       >
         <TwinHeroDayViewer
           playing={status === "playing"}
+          glowCues={glowCues}
           reducedMotion={reducedMotion}
           bpm={hr.state === "available" ? hr.reading.value : null}
           particles={particles}

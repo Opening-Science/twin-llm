@@ -118,6 +118,56 @@ use seek, which publishes immediately without starting or stopping playback and
 discards the current hold. Scrubber snapping, keyboard bindings and date navigation
 belong to the controls or shell, not the transport.
 
+Your Day chart definitions can supply a `glowCues(data)` list. Only added charts
+contribute, and each cue describes a half-open interval (`startMs` to `endMs`),
+a `#RRGGBB` color, an intensity from 0 to 1, and an optional Atlas system.
+Replay selects cues using the shared cursor; gaps and removing a chart clear its
+glow. The Atlas draws a round halo behind the visible anatomy instead of
+changing its materials: a soft core with a faint rim. For the whole body it is an oval that runs the
+body's length, head to feet; for one system it is a circle around that system
+(at least a small one, so the brain alone still reads). Different systems can glow at once. Where
+multiple cues target the same anatomy, the strongest intensity wins and chart
+order breaks ties. The Atlas crossfades cue changes, including when a chart is
+removed or the replay is paused. Charts only supply cue data; they do not
+animate the glow. Glow does not reveal hidden anatomy or move the camera.
+While replay plays, the halo pulses and a ripple spreads from its centre each
+beat; pausing freezes the pulse and eases the ripple out, and reduced motion
+switches cues instantly and uses a steady glow with no ripple.
+
+Last night's **Sleep** chart (the kit's stages and score cards) supplies glow
+cues from the sleep event's stages, clipped to the replay day: core (light)
+and deep sleep give whole-body halos (`#728EC7` and `#3550E0`), REM a
+`#C49BFF` halo on the nervous system only, and awake clears it. A sleep
+interval without stage data gives no glow cues.
+
+**Activity** is available under **Add biomarkers** when timed intensity
+records are present; it is not among the charts a day opens on. Open the **27 Oct** demo and seek to **Light (09:10)**,
+**Moderate (12:30)**, or **Vigorous (18:00)** to see the whole-body halo colors
+`#94854B`, `#9C790F`, and `#F2B705`. The same renderer handles fades and pulses.
+The [chart kit's interval timeline](../infrastructure/charts/kit/interval-timeline.tsx)
+shows the current replay position and keeps overlapping intervals visible.
+Use the buttons below the plot to jump to an interval; scroll the list when
+there are more intervals than fit in the card. The lanes and the list share the
+card's height, so a taller card draws taller lanes.
+
+In a range, **Activity** is one bar a day: the minutes of light, moderate and
+vigorous activity stacked bottom to top (overlapping records of one level count
+once), with the replay's day at full strength and the levels named in each
+bar's readout. A day without timed levels has no bar. As the range replay moves
+through its days, the Atlas glows for each loaded day's activity, as on a
+single day; picked Sleep glows the same way.
+The demo uses the same FHIR fields as connected personal replay:
+
+| Source        | Timed record                                                                | Light / Moderate / Vigorous                            |
+| ------------- | --------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Oura          | `workout` with `effectivePeriod` and the `oura-workout-intensity` extension | `easy` / `moderate` / `hard`                           |
+| Google Health | `activity-level` with `effectivePeriod` and `valueCodeableConcept`          | `LIGHTLY_ACTIVE` / `MODERATELY_ACTIVE` / `VERY_ACTIVE` |
+
+Sync Google Health again to fetch timed activity levels. Daily totals do not
+give the chart timing. Sedentary, unknown, and unrecorded periods do not
+generate Activity glow cues. If activity records overlap, both are shown in
+the chart and the strongest active cue wins in the Atlas.
+
 Default replay budgets five minutes for the reference fixture, including a
 three-second hold per distinct story start reached during playback. Fast demo
 uses 45 seconds without holds. Speed only affects the historical cursor: the

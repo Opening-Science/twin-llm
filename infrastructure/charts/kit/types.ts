@@ -86,6 +86,8 @@ export type InsightCardProps = Base &
     label: string;
     /** The label's heading level; 3 unless the card sits deeper in the page's outline. */
     headingLevel?: HeadingLevel;
+    /** Compact spacing for cards in dense dashboard grids. */
+    density?: "default" | "compact";
     headerAction?: ReactNode;
     headerMeta?: ReactNode;
     bodyClassName?: string;
@@ -235,6 +237,12 @@ export type ConsistencyProps = Base &
     floor?: number;
     /** The usual range, drawn as a grey band behind the bars and named "Usual". */
     usual?: Readonly<{ low: number; high: number; label?: string }>;
+    /**
+     * Coloured parts stacked bottom first within each bar, adding up to its
+     * value (e.g. minutes at each activity level). The highlighted bar stays
+     * full strength; the others step back. Readouts should name the parts.
+     */
+    stacks?: readonly Readonly<{ color: string; values: readonly (number | null)[] }>[];
   }>;
 
 /** R1: a research figure. */

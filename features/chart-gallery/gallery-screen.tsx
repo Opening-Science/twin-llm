@@ -13,6 +13,7 @@ import {
   CumulativeDay,
   Hypnogram,
   InsightCard,
+  IntervalTimeline,
   LabResultCard,
   MonthComparison,
   Radar,
@@ -22,6 +23,7 @@ import {
   StreakGrid,
   VENDOR_LOGOS,
   WeeklyBars,
+  type IntervalLane,
 } from "@/infrastructure/charts/kit";
 import { formatMeasure } from "@/infrastructure/format-measure";
 import { Button } from "@/infrastructure/ui-kit/button";
@@ -58,6 +60,30 @@ import {
 } from "./sample-data";
 
 const STATES: readonly ChartState[] = ["default", "loading", "empty"];
+
+const ACTIVITY_LANES: readonly IntervalLane[] = [
+  {
+    id: "vigorous",
+    label: "Vigorous",
+    color: "#F2B705",
+    spans: [{ id: "run", from: 0.75, to: 0.79 }],
+  },
+  {
+    id: "moderate",
+    label: "Moderate",
+    color: "#9C790F",
+    spans: [{ id: "walk", from: 0.52, to: 0.55 }],
+  },
+  {
+    id: "light",
+    label: "Light",
+    color: "#94854B",
+    spans: [
+      { id: "morning", from: 0.38, to: 0.42 },
+      { id: "overlap", from: 0.4, to: 0.44 },
+    ],
+  },
+];
 
 const STATE_WORD: Readonly<Record<ChartState, string>> = {
   default: "Default",
@@ -391,6 +417,25 @@ export const GalleryScreen = () => (
             defaultFocus={2}
             axis={["23:04", "06:23"]}
           />
+        </InsightCard>
+      )}
+    />
+
+    <Row
+      name="Interval timeline"
+      note="Intervals share a time axis. Gaps stay blank, overlapping marks stack, and the cursor shows the current replay position."
+      render={(state) => (
+        <InsightCard
+          category="steps"
+          state={state}
+          label="Activity"
+          sentence={
+            state === "empty"
+              ? "No timed activity levels for this date."
+              : "Light activity in the morning, a midday walk, and an evening run."
+          }
+        >
+          <IntervalTimeline lanes={ACTIVITY_LANES} cursor={0.53} state={state} />
         </InsightCard>
       )}
     />

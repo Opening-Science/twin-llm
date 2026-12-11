@@ -30,16 +30,21 @@ export const InsightCard = ({
   interactive = false,
   ranges,
   headingLevel = 3,
+  density = "default",
   headerAction,
   headerMeta,
   bodyClassName,
   children,
 }: InsightCardProps) => {
   const Heading = HEADING[headingLevel];
+  const compact = density === "compact";
   return (
     <article
       aria-label={label}
-      className="surface rounded-card flex flex-col gap-3 p-5"
+      className={cn(
+        "surface rounded-card flex flex-col",
+        compact ? "gap-2 p-4" : "gap-3 p-5",
+      )}
       aria-busy={state === "loading" ? true : undefined}
       data-state={state}
     >
@@ -51,7 +56,16 @@ export const InsightCard = ({
             series ? tokenTextClass(series) : categoryTextClass(category),
           )}
         />
-        <Heading className="text-foreground min-w-0 font-sans">{label}</Heading>
+        {compact ? (
+          <div className="min-w-0">
+            <Heading className="text-foreground font-sans">{label}</Heading>
+            {state !== "loading" && (
+              <p className="text-muted-foreground text-xs">{sentence}</p>
+            )}
+          </div>
+        ) : (
+          <Heading className="text-foreground min-w-0 font-sans">{label}</Heading>
+        )}
         {ranges ? (
           <SegmentedControl
             label={`${label}: range`}
@@ -77,14 +91,14 @@ export const InsightCard = ({
           <div className="bg-chart-track h-5 w-full rounded-full motion-safe:animate-pulse" />
           <div className="bg-chart-track h-5 w-2/3 rounded-full motion-safe:animate-pulse" />
         </div>
-      ) : (
+      ) : !compact ? (
         <p data-chart-explanation="" className="text-insight text-foreground font-sans">
           {sentence}
         </p>
-      )}
+      ) : null}
       {children ? (
         <>
-          <hr className="border-border" />
+          {!compact && <hr className="border-border" />}
           <div className={bodyClassName} aria-hidden={interactive ? undefined : true}>
             {children}
           </div>

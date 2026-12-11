@@ -325,6 +325,7 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
   const update = stage?.dayEffects;
   const {
     playing,
+    glowCues,
     reducedMotion,
     bpm,
     particles,
@@ -343,6 +344,7 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
   useLayoutEffect(() => {
     update?.({
       playing,
+      glowCues,
       reducedMotion,
       bpm,
       particles,
@@ -354,6 +356,7 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
   }, [
     update,
     playing,
+    glowCues,
     reducedMotion,
     bpm,
     particles,
