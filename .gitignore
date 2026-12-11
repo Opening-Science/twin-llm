@@ -90,6 +90,9 @@ data/vitronic/
 *.[pP][cC][dD]
 *.[lL][aA][sS]
 *.[lL][aA][zZ]
+# Except our own made-up Recap objects, each listed with its hash in
+# public/recap/objects/manifest.json; the guard test refuses any other.
+!public/recap/objects/*.glb
 # Guideline full text (operator-extracted UTF-8; never commit PDFs or body text)
 data/guidelines/
 # Reference-anatomy atlases (CC BY 4.0, fetched by bun run anatomy:fetch; never commit)

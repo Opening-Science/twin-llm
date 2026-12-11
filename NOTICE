@@ -101,7 +101,7 @@ Here "this repository" is TwinLLM (`scripts/anatomy/bake-anny-rigged.py`). The w
 
 ## Natural Earth
 
-The country and state boundaries in `public/geo/natural-earth/` and the location index in `infrastructure/charts/choropleth/location-index.json` are derived from [Natural Earth](https://www.naturalearthdata.com/) 5.1.1 (1:50m admin-0 countries, 1:10m admin-1 states and provinces), which is in the public domain. Made with Natural Earth. Version, archive hashes and the simplification: `public/geo/natural-earth/README.md`.
+The country and state boundaries in `public/geo/natural-earth/` and the location index in `infrastructure/charts/choropleth/location-index.json` are derived from [Natural Earth](https://www.naturalearthdata.com/) 5.1.1 (1:50m admin-0 countries, 1:10m admin-1 states and provinces), which is in the public domain. Made with Natural Earth. Version, archive hashes and the simplification: `public/geo/natural-earth/README.md`. The land on the Twin Recap globe, `public/recap/objects/globe_v3.glb`, is built in Blender from Natural Earth's 1:110m land polygons (`ne_110m_land`), which are in the public domain. Made with Natural Earth.
 
 ## geoBoundaries
 
