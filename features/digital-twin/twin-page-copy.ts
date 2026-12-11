@@ -121,6 +121,10 @@ export const YOUR_DAY_COPY = {
     },
   },
   viewerRegion: "Anatomy viewer",
+  organView: {
+    clear: "Clear selection",
+    empty: "No readings for this organ on the selected day.",
+  },
   particlesNote:
     "Illustrative particles. LDL and CRP show the last lab result, not continuous measurements.",
   chartsTitle: "Biomarker charts",
@@ -309,6 +313,7 @@ export const YOUR_DAY_COPY = {
   },
   viewer: {
     label: "Organ-level 3D reference anatomy",
+    keyboardPick: "Press Enter or Space to select the organ at the center of the view.",
     noWebgl: "The reference atlas needs WebGL.",
     contextLost: "The 3D view lost its WebGL context.",
     failed: "The reference atlas could not be loaded.",

@@ -1,3 +1,5 @@
+import { type ReactNode } from "react";
+
 import { type OrganSystem } from "@/packages/anatomy/systems";
 
 import { SYSTEM_LABEL } from "../../anatomy/anatomy-copy";
@@ -36,6 +38,19 @@ export type RangeMetric = Readonly<{
   values: readonly (number | null)[];
   /** For a person's own measure, `observationMeasure`: finds its single-day charts when the ids differ. */
   measure?: string;
+  /** The atlas groups the measure maps to, as a single day's chart would (`your-day-organs.ts`). */
+  organs?: readonly string[];
+}>;
+
+/** Which of a range's cards Your Day shows, and what each card's header offers. */
+export type RangeCardsView = Readonly<{
+  chartIds: readonly YourDayChartId[];
+  /** False while an organ is selected: the cards are the organ's, not the picks. */
+  removable: boolean;
+  /** An extra header action for a card, such as Show anatomy. */
+  cardAction?: (metric: RangeMetric) => ReactNode;
+  /** Said in place of the cards when none are shown. */
+  emptyText?: string;
 }>;
 
 type PickerCatalog = ReturnType<typeof buildPickerCatalog>;

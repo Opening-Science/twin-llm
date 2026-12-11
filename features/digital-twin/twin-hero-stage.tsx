@@ -332,6 +332,10 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
     onParticleStatus,
     showVitals,
     cameraRequest,
+    organ,
+    onOrgan,
+    onClearOrgan,
+    onOrganAtlas,
   } = effects;
   useLayoutEffect(() => {
     const unregister = register?.("day");
@@ -350,6 +354,10 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
       onParticleStatus,
       showVitals,
       cameraRequest,
+      organ,
+      onOrgan,
+      onClearOrgan,
+      onOrganAtlas,
     });
   }, [
     update,
@@ -361,6 +369,10 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
     onParticleStatus,
     showVitals,
     cameraRequest,
+    organ,
+    onOrgan,
+    onClearOrgan,
+    onOrganAtlas,
   ]);
   return stage ? null : <YourDayViewer {...effects} />;
 }
