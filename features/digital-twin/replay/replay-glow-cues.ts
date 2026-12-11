@@ -5,6 +5,12 @@ export type AtlasGlowCue = Readonly<{
   color: string;
   intensity: number;
   system?: SystemId;
+  /**
+   * Narrows `system` to these organ groups on an atlas that has them (HRA), so
+   * REM lights the brain, not the spinal cord. Parts without a group
+   * (BodyParts3D) still follow `system`.
+   */
+  groups?: readonly string[];
 }>;
 
 export type ReplayGlowCue = AtlasGlowCue & Readonly<{ startMs: number; endMs: number }>;
@@ -23,7 +29,7 @@ export function normalizeGlowCues(
 ): readonly ReplayGlowCue[] {
   return lists.flatMap(({ chartId, selection: source, cues }) =>
     belongsTo(source, selection)
-      ? cues.filter(({ startMs, endMs, color, intensity, system }, index) => {
+      ? cues.filter(({ startMs, endMs, color, intensity, system, groups }, index) => {
           if (
             !Number.isFinite(startMs) ||
             !Number.isFinite(endMs) ||
@@ -32,7 +38,11 @@ export function normalizeGlowCues(
             !Number.isFinite(intensity) ||
             intensity < 0 ||
             intensity > 1 ||
-            (system !== undefined && !isSystemId(system))
+            (system !== undefined && !isSystemId(system)) ||
+            (groups !== undefined &&
+              (system === undefined ||
+                groups.length === 0 ||
+                groups.some((group) => typeof group !== "string")))
           ) {
             console.warn("[replay] Ignoring invalid atlas glow cue", { chartId, index });
             return false;

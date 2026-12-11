@@ -57,8 +57,19 @@ void main() {
 `;
 
 type OrderedCue = AtlasGlowCue & { order: number };
-type GlowPart = Pick<AtlasPart, "mesh" | "system">;
-type PartBounds = Readonly<{ mesh: GlowPart["mesh"]; box: Box3; system: OrganSystem }>;
+type GlowPart = Pick<AtlasPart, "mesh" | "system"> & Partial<Pick<AtlasPart, "group">>;
+type PartBounds = Readonly<{
+  mesh: GlowPart["mesh"];
+  box: Box3;
+  system: OrganSystem;
+  group: string | null;
+}>;
+
+/** A system cue with `groups` covers only those groups; a part without a group follows the system. */
+const covers = (cue: OrderedCue | undefined, part: PartBounds) =>
+  cue && (!cue.groups || part.group === null || cue.groups.includes(part.group))
+    ? cue
+    : undefined;
 
 function stronger(a: OrderedCue | undefined, b: OrderedCue | undefined) {
   if (
@@ -124,7 +135,7 @@ export function createAtlasReplayGlow(
   const local = new Matrix4();
   const allBounds = new Box3();
   const partBounds: PartBounds[] = [];
-  for (const { mesh, system } of parts) {
+  for (const { mesh, system, group = null } of parts) {
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const bounds = mesh.geometry.boundingBox;
     if (!bounds || bounds.isEmpty()) continue;
@@ -132,7 +143,7 @@ export function createAtlasReplayGlow(
       .clone()
       .applyMatrix4(local.multiplyMatrices(inverse, mesh.matrixWorld));
     allBounds.union(box);
-    partBounds.push({ mesh, box, system });
+    partBounds.push({ mesh, box, system, group });
   }
   const geometry = new PlaneGeometry(1, 1);
   const passes = new Map<string, ReturnType<typeof createCloud>>();
@@ -150,7 +161,10 @@ export function createAtlasReplayGlow(
     });
     const targets = new Map<OrderedCue, PartBounds[]>();
     for (const part of partBounds) {
-      const cue = stronger(winners.get(undefined), winners.get(part.system));
+      const cue = stronger(
+        winners.get(undefined),
+        covers(winners.get(part.system), part),
+      );
       if (!cue) continue;
       const bounds = targets.get(cue);
       if (bounds) bounds.push(part);
@@ -163,7 +177,12 @@ export function createAtlasReplayGlow(
     ordered.forEach(([cue, bounds], index) => {
       // Reuse a cloud if its color and covered anatomy match, even across different cues.
       const systems = [...new Set(bounds.map(({ system }) => system))].sort();
-      const key = JSON.stringify([cue.system, cue.color.toLowerCase(), systems]);
+      const key = JSON.stringify([
+        cue.system,
+        cue.groups ?? null,
+        cue.color.toLowerCase(),
+        systems,
+      ]);
       active.add(key);
       const pass = passes.get(key) ?? createCloud(geometry, cue, bounds);
       if (!passes.has(key)) {
