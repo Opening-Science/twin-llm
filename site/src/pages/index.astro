@@ -1,0 +1,266 @@
+---
+// The TwinLLM project page, composed from the admitted harness vocabulary only:
+// the project page spec (design/page-specs/project.md), SectionIntro, CTA_CLASS,
+// MediaCarousel, Citation and .prose sections. Facts come from the repository's
+// README, CITATION.cff and docs/models.md.
+import Base from '../layouts/Base.astro'
+import SectionIntro from '../../app/components/section/SectionIntro.vue'
+import MediaCarousel from '../../app/components/section/MediaCarousel.vue'
+import Citation from '../../app/components/ui/Citation.vue'
+import { CTA_CLASS } from '../../app/utils/ui'
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/')
+const repo = 'https://github.com/Opening-Science/twin-llm'
+const docs = (path: string) => `${repo}/blob/main/${path}`
+
+const slides = [
+  {
+    type: 'image' as const,
+    src: `${base}media/chat-light.png`,
+    alt: 'Three local models asked for a chart of a synthetic subject’s heart rate. Each column lists the tools it called with their row counts, then its answer and a heart-rate chart.',
+  },
+  {
+    type: 'image' as const,
+    src: `${base}media/digital-twin-dark.png`,
+    alt: 'The Digital Twin in dark mode: a synthetic demo body at the Skeleton depth with the anatomy panel.',
+  },
+  {
+    type: 'image' as const,
+    src: `${base}media/customize-light.png`,
+    alt: 'Customize, Skills: cards for the shipped skills with what each does and how many tools it may call.',
+  },
+  {
+    type: 'image' as const,
+    src: `${base}media/search-light.png`,
+    alt: 'The search dialog: threads matching heart rate, then matching docs.',
+  },
+  {
+    type: 'image' as const,
+    src: `${base}media/connectors-dark.png`,
+    alt: 'Customize, Connectors, in dark mode: Oura, Whoop, Google Health and BodyLoop with their setup status.',
+  },
+]
+
+const description =
+  'TwinLLM is an open source research app from the Open Science Foundation. Open models answer questions about wearables, body scans and synthetic cohorts on your own machine, and every answer shows the numbers it used.'
+---
+<Base title="TwinLLM: open models over health data, every number traced" description={description}>
+  <div class="container-main space-y-80 py-80 lg:space-y-100 lg:py-120">
+    <header class="max-w-800">
+      <h1 class="text-4xl text-black">TwinLLM: ask questions about health data and see every number the answer used</h1>
+    </header>
+
+    <section class="max-w-800 space-y-30">
+      <SectionIntro eyebrow="Open source research app" headline="Open models, closed tools, your own machine">
+        <p slot="default">
+          TwinLLM reads wearables, body scans and synthetic patient cohorts through
+          <a
+            href="https://github.com/Opening-Science/open-twin"
+            class="underline hover:text-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
+            >open-twin</a
+          >, lets one or up to three open models
+          answer a question side by side, and shows the tool calls and values behind every answer. It runs on your
+          own machine and keeps your data there.
+        </p>
+      </SectionIntro>
+      <div class="flex flex-wrap gap-16">
+        <a href={repo} class={CTA_CLASS}>Read the code on GitHub</a>
+        <a href="#run" class={CTA_CLASS}>Run it locally</a>
+      </div>
+    </section>
+
+    <section class="space-y-24" aria-label="Screens from TwinLLM">
+      <MediaCarousel client:visible slides={slides} label="Screens from TwinLLM" intervalMs={5000} />
+      <p class="max-w-800 font-mono text-sm text-gray">Screens from TwinLLM with synthetic data. No real person is shown.</p>
+    </section>
+
+    <section class="max-w-800 space-y-24">
+      <h2 class="text-3xl text-black">Answers come from tools, not from memory</h2>
+      <div class="prose">
+      <p>
+        Models never see raw records. They call a small set of closed, capped query tools, and every call is written
+        to a hash-linked audit log before the answer is shown.
+      </p>
+      <ul>
+        <li><code>latest_value</code>: the newest reading.</li>
+        <li><code>trend</code>: the direction over a window.</li>
+        <li><code>baseline</code>: your usual range.</li>
+        <li><code>sleep</code> and <code>hrv</code>: nights and recovery.</li>
+        <li><code>compare_wearables</code>: two devices side by side.</li>
+        <li><code>around_event</code>: values before and after an event.</li>
+      </ul>
+      <p>The details are in <a href={docs('docs/query-layer.md')}>the query layer</a> and <a href={docs('docs/response-schema.md')}>the response schema</a>.</p>
+      </div>
+    </section>
+
+    <section class="max-w-800 space-y-24">
+      <h2 class="text-3xl text-black">Three ways to ask</h2>
+      <div class="prose">
+      <ul>
+        <li><strong>Auto</strong> picks a research specialist for each question.</li>
+        <li><strong>Manual</strong> runs the specialists and models you choose.</li>
+        <li><strong>Compare</strong> puts two or three answers side by side, each with its reasoning, cited values and uncertainty.</li>
+      </ul>
+      <p>
+        An effort control from Quick to Ultra sets thinking and the number of model calls. At Ultra it adds a number
+        check. See <a href={docs('docs/chat-modes.md')}>chat modes</a>.
+      </p>
+      </div>
+    </section>
+
+    <section class="max-w-800 space-y-24">
+      <h2 class="text-3xl text-black">Open models, compared on the same tools</h2>
+      <div class="prose">
+      <p>
+        The baseline is <a href="https://huggingface.co/Qwen/Qwen3-8B">Qwen 3</a>, run as
+        <a href="https://ollama.com/library/qwen3/tags"><code>qwen3:4b</code> and <code>qwen3:8b</code></a> on
+        <a href="https://ollama.com">Ollama</a>. Other open models join the comparison only after they pass a live
+        tool-call test. A model that makes no tool call is reported as such.
+      </p>
+      <ul>
+        <li>
+          <a href="https://huggingface.co/swiss-ai/Apertus-8B-Instruct-2509">Apertus</a> from Swiss AI, and
+          <a href="https://huggingface.co/EPFLiGHT/Apertus-8B-MeditronFO">Apertus-8B-MeditronFO</a>, its medical
+          fine-tune by EPFLiGHT (<a href="https://arxiv.org/abs/2605.16215">paper</a>).
+        </li>
+        <li>
+          <a href="https://huggingface.co/google/medgemma-1.5-4b-it">MedGemma</a> from Google, under the
+          <a href="https://developers.google.com/health-ai-developer-foundations/terms">Health AI Developer Foundations terms</a>.
+          It has no tool calling on Ollama.
+        </li>
+        <li>
+          <a href="https://huggingface.co/EPFLiGHT/Meditron3-Qwen2.5-7B">Meditron3</a>,
+          <a href="https://huggingface.co/FreedomIntelligence/HuatuoGPT-o1-7B">HuatuoGPT-o1</a>,
+          <a href="https://huggingface.co/Intelligent-Internet/II-Medical-8B">II-Medical-8B</a> and
+          <a href="https://huggingface.co/baichuan-inc/Baichuan-M2-32B">Baichuan-M2</a>.
+        </li>
+      </ul>
+      <p>
+        Larger models run on <a href="https://docs.vllm.ai">vLLM</a>. Licences, tool support and where each one runs
+        are in <a href={docs('docs/models.md')}>the model lineup</a>.
+      </p>
+      </div>
+    </section>
+
+    <section class="max-w-800 space-y-24">
+      <h2 class="text-3xl text-black">Your data stays on your machine</h2>
+      <div class="prose">
+      <p>
+        With <code>LOCAL_ONLY=true</code> the models, embeddings and database all run locally. Third-party model
+        services get synthetic data only.
+      </p>
+      <ul>
+        <li><strong>Owner-only storage.</strong> The server does not start unless its data is open to your user only.</li>
+        <li><strong>Locked until you unlock it.</strong> Personal data opens only after your passphrase.</li>
+        <li><strong>Encrypted at rest.</strong> Threads, answers, wearable and scan snapshots in AES-256-GCM.</li>
+        <li><strong>Consent before learning.</strong> Nothing builds training sets from your data unless you allow it.</li>
+        <li><strong>A ledger of what leaves.</strong> Every send off this machine is recorded before it goes.</li>
+        <li><strong>Signed anchors.</strong> A local Ed25519 key signs the heads of the audit chain and the ledger.</li>
+      </ul>
+      <p>
+        Live lookups in <a href="https://pubmed.ncbi.nlm.nih.gov">PubMed</a> and
+        <a href="https://www.ensembl.org">Ensembl</a> are off until you switch each one on. How each protection works,
+        and what is not built yet: <a href={docs('docs/privacy-design.md')}>privacy design</a>.
+      </p>
+      </div>
+    </section>
+
+    <section class="max-w-800 space-y-24" id="run">
+      <h2 class="text-3xl text-black">Run it locally</h2>
+      <div class="prose">
+      <p>
+        You need <a href="https://bun.sh">Bun</a> 1.4, <a href="https://nodejs.org">Node.js</a> 26,
+        <a href="https://www.postgresql.org">PostgreSQL</a> 16 or later with
+        <a href="https://github.com/pgvector/pgvector">pgvector</a>, Java 21 and <a href="https://ollama.com">Ollama</a>.
+      </p>
+      <pre><code>git clone https://github.com/Opening-Science/twin-llm.git
+cd twin-llm
+bun run setup:local
+ollama pull qwen3:4b &amp;&amp; ollama pull nomic-embed-text
+bun run dev</code></pre>
+      <p>
+        Then open <code>http://localhost:3000</code>. Setup ships a synthetic
+        <a href="https://synthetichealth.github.io/synthea/">Synthea</a> cohort, so everything works without a real
+        person’s records. More in <a href={docs('docs/runbook.md')}>the runbook</a>.
+      </p>
+      </div>
+    </section>
+
+    <section class="max-w-800 space-y-24">
+      <h2 class="text-3xl text-black">Built with open tools</h2>
+      <div class="prose">
+      <ul>
+        <li>
+          <strong>App:</strong> <a href="https://www.typescriptlang.org">TypeScript</a>,
+          <a href="https://nextjs.org">Next.js</a>, <a href="https://react.dev">React</a>,
+          <a href="https://bun.sh">Bun</a>, <a href="https://tailwindcss.com">Tailwind CSS</a>,
+          <a href="https://ai-sdk.dev">AI SDK</a> and the <a href="https://modelcontextprotocol.io">Model Context Protocol</a>.
+        </li>
+        <li>
+          <strong>Data:</strong> <a href="https://www.postgresql.org">PostgreSQL</a>,
+          <a href="https://github.com/pgvector/pgvector">pgvector</a>, <a href="https://www.prisma.io">Prisma</a>,
+          <a href="https://hl7.org/fhir/R4/">FHIR R4</a>, <a href="https://github.com/Opening-Science/open-twin">open-twin</a>,
+          <a href="https://synthetichealth.github.io/synthea/">Synthea</a> and
+          <a href="https://vizhub.healthdata.org/gbd-results/">IHME GBD</a> results.
+        </li>
+        <li>
+          <strong>Body and anatomy:</strong> <a href="https://threejs.org">Three.js</a>,
+          <a href="https://r3f.docs.pmnd.rs">React Three Fiber</a>,
+          <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/desc.html">BodyParts3D</a>,
+          the <a href="https://humanatlas.io">HuBMAP Human Reference Atlas</a>,
+          <a href="https://github.com/naver/anny">ANNY</a>, <a href="https://www.blender.org">Blender</a> and
+          <a href="https://www.python.org">Python</a>.
+        </li>
+        <li>
+          <strong>Wearables and scans:</strong> <a href="https://ouraring.com">Oura</a>,
+          <a href="https://www.whoop.com">Whoop</a>, <a href="https://health.google">Google Health</a> and
+          <a href="https://www.bodyloop.com">BodyLoop</a>.
+        </li>
+      </ul>
+      </div>
+    </section>
+
+    <section class="max-w-800 space-y-24">
+      <h2 class="text-3xl text-black">Coming next</h2>
+      <div class="prose">
+      <ul>
+        <li>
+          <strong>Open models on Swiss GPUs.</strong> <a href="https://docs.vllm.ai">vLLM</a> on
+          <a href="https://www.exoscale.com/gpu/a30/">Exoscale A30</a> GPUs for a hosted demo, on synthetic data only.
+        </li>
+        <li>
+          <strong>A CT skeleton.</strong> Bones from <a href="https://github.com/Opening-Science/open-anatomy">open-anatomy</a>,
+          built from CT scans, as the Skeleton layer.
+        </li>
+        <li><strong>Anatomy fitted to each body.</strong> The reference atlas laid on each body’s own joints.</li>
+        <li>
+          <strong>The twin in a headset.</strong> <a href="https://immersive-web.github.io/webxr/">WebXR</a> viewing
+          through <a href="https://github.com/Opening-Science/open-twin-xr">open-twin-xr</a>.
+        </li>
+      </ul>
+      </div>
+    </section>
+
+    <section class="max-w-800 space-y-24">
+      <h2 class="text-3xl text-black">Research use only</h2>
+      <div class="prose">
+      <p>
+        TwinLLM gives no medical advice and is not for diagnostic use. It is a project of the
+        <a href="https://opening.science">Open Science Foundation</a>, released under the
+        <a href={docs('LICENSE')}>Apache-2.0 licence</a>. See <a href={`${repo}#intended-use`}>intended use</a>.
+      </p>
+      </div>
+    </section>
+
+    <section class="max-w-800">
+      <Citation
+        client:visible
+        authors={['Peter Dike', 'Martin Etzrodt']}
+        year={2026}
+        title="TwinLLM: open models over coded health data, with every number traced to its source"
+        venue="Software, version 0.2.0"
+        doi={repo}
+      />
+    </section>
+  </div>
+</Base>
