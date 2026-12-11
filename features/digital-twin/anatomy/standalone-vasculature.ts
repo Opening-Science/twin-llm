@@ -8,7 +8,20 @@ import { disposeObject3D } from "../dispose-object";
 import { heartVertexMask, heartWorldBox } from "./heart-geometry";
 import { holdAtlasGltf, loadAtlasGltf } from "./load-atlas";
 
-export function replaceStandaloneVasculature(organs: Object3D, body: Object3D): void {
+const VESSEL_FRAME = "vesselFrame";
+
+/**
+ * Where BodyParts3D's frame sits in `root`'s own frame after its vessels were
+ * moved in: what the vessel particles, authored on BodyParts3D, need to run
+ * along them. Null on an atlas whose vessels are its own.
+ */
+export const vesselFrameOf = (root: Object3D): Matrix4 | null => {
+  const frame: unknown = root.userData[VESSEL_FRAME];
+  return frame instanceof Matrix4 ? frame : null;
+};
+
+/** Moves BodyParts3D's vessels into `organs`; returns their frame there (`vesselFrameOf`). */
+export function replaceStandaloneVasculature(organs: Object3D, body: Object3D): Matrix4 {
   const cardiovascular = body.children.find(
     (node): node is Mesh =>
       node instanceof Mesh && node.userData.system === "cardiovascular",
@@ -67,44 +80,36 @@ export function replaceStandaloneVasculature(organs: Object3D, body: Object3D): 
   vessels.name = nativeVessel.name;
   vessels.userData = nativeVessel.userData;
   organs.updateWorldMatrix(true, false);
-  vessels.applyMatrix4(
-    organs.matrixWorld
-      .clone()
-      .invert()
-      .multiply(registration)
-      .multiply(cardiovascular.matrixWorld),
-  );
+  body.updateWorldMatrix(true, false);
+  const intoOrgans = organs.matrixWorld.clone().invert().multiply(registration);
+  vessels.applyMatrix4(intoOrgans.clone().multiply(cardiovascular.matrixWorld));
   for (const native of nativeVessels) {
     native.removeFromParent();
     disposeObject3D(native);
   }
   organs.add(vessels);
+  return intoOrgans.multiply(body.matrixWorld);
 }
 
-/** Where the vessels come from; `holdSource` keeps it for the next load of this URL. */
+/** Where the vessels come from. */
 export const VESSEL_SOURCE_URL = atlasApiUrl(DEFAULT_ATLAS_ID);
 
 /**
- * The HRA atlas at `url` with BodyParts3D's vessels in place of its own.
- * `holdSource`: the BodyParts3D load stays parsed for the next load of
- * VESSEL_SOURCE_URL (the Your Day replay), not loaded a second time; else it
- * is freed once the vessels are copied out. When the HRA atlas fails it is
- * always held: the caller falls back to BodyParts3D and takes it.
+ * The HRA atlas at `url` with BodyParts3D's vessels in place of its own. The
+ * BodyParts3D load is freed once the vessels are copied out; when the HRA
+ * atlas fails it is held instead, since the caller falls back to BodyParts3D
+ * and takes it.
  */
 export async function loadStandaloneVascularAtlas(
   url: string,
   onProgress: (fraction: number | null) => void,
-  holdSource = false,
   isCancelled: () => boolean = () => false,
 ) {
   const [primary, supplement] = await Promise.allSettled([
     loadAtlasGltf(url, onProgress, isCancelled),
     loadAtlasGltf(VESSEL_SOURCE_URL, () => undefined, isCancelled),
   ]);
-  const release = (source: GLTF) => {
-    if (holdSource) holdAtlasGltf(VESSEL_SOURCE_URL, source);
-    else disposeObject3D(source.scene);
-  };
+  const release = (source: GLTF) => disposeObject3D(source.scene);
   if (primary.status === "rejected") {
     if (supplement.status === "fulfilled")
       holdAtlasGltf(VESSEL_SOURCE_URL, supplement.value);
@@ -112,7 +117,11 @@ export async function loadStandaloneVascularAtlas(
   }
   if (supplement.status === "fulfilled") {
     try {
-      replaceStandaloneVasculature(primary.value.scene, supplement.value.scene);
+      const { scene } = primary.value;
+      scene.userData[VESSEL_FRAME] = replaceStandaloneVasculature(
+        scene,
+        supplement.value.scene,
+      );
     } catch (error) {
       console.warn(
         "[anatomy] Using native HRA vessels: could not prepare BodyParts3D vessels.",

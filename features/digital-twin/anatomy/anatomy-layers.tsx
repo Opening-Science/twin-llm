@@ -127,7 +127,6 @@ export const AnatomyLayers = ({
   standaloneScanFrame = null,
   onStandaloneBounds,
   standaloneVessels = false,
-  holdVesselSource = false,
   onAtlas,
   standaloneEffects,
   visualization = null,
@@ -174,14 +173,12 @@ export const AnatomyLayers = ({
     fit: AtlasFit | null,
     source: ScanFrame | null,
   ) => void;
-  standaloneVessels?: boolean;
   /**
-   * With `standaloneVessels`: keep the BodyParts3D atlas the vessels came
-   * from for the next BodyParts3D load (the Your Day replay), so it is not
-   * loaded twice. A failed HRA load always keeps it, for the fallback. Freed
-   * on unmount if nobody took it.
+   * BodyParts3D's vessels in place of HRA's, with the atlas's `vesselFrame`
+   * set so the vessel particles follow them. A failed HRA load keeps the
+   * BodyParts3D atlas for the fallback; freed on unmount if nobody took it.
    */
-  holdVesselSource?: boolean;
+  standaloneVessels?: boolean;
   /** The prepared atlas once it draws, null before and after: its meshes, for framing a part. */
   onAtlas?: (atlas: PreparedAtlas | null) => void;
   standaloneEffects?: (context: StandaloneAtlasEffects) => ReactNode;
@@ -249,7 +246,7 @@ export const AnatomyLayers = ({
             from: string,
             progress: (fraction: number | null) => void,
             isCancelled: () => boolean,
-          ) => loadStandaloneVascularAtlas(from, progress, holdVesselSource, isCancelled)
+          ) => loadStandaloneVascularAtlas(from, progress, isCancelled)
         : loadAtlasGltf;
     load(
       url,
@@ -300,17 +297,7 @@ export const AnatomyLayers = ({
         disposeObject3D(loaded.root);
       }
     };
-  }, [
-    requested,
-    atlasId,
-    fittedBody,
-    url,
-    retry,
-    onLoad,
-    frame,
-    standaloneVessels,
-    holdVesselSource,
-  ]);
+  }, [requested, atlasId, fittedBody, url, retry, onLoad, frame, standaloneVessels]);
   // On unmount only: a change of atlas (the HRA fallback) still takes the held copy.
   const heldVessels = useRef(false);
   useEffect(() => {
