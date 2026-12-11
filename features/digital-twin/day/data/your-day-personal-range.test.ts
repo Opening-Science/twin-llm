@@ -87,6 +87,7 @@ test("one number per measure per local day, gaps left empty, the read audited by
     (metric) => metric.label === "Heart rate" && metric.aggregation === "mean",
   );
   expect(heart?.values).toEqual([65, null, 80]);
+  expect(heart?.organs).toEqual(["heart"]);
   const total = summary.metrics.find((metric) => metric.label === "Steps");
   expect(total?.aggregation).toBe("sum");
   expect(total?.values).toEqual([1000, null, null]);

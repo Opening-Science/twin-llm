@@ -11,6 +11,7 @@ import {
 } from "../charts/your-day-charts";
 import { observationCharts } from "../charts/your-day-observations";
 import { type RangeAggregation, type RangeMetric } from "../range/range-metrics";
+import { organsForChart } from "../your-day-organs";
 import { demoLabObservations } from "./your-day-replay-demo";
 
 /**
@@ -64,6 +65,7 @@ export const demoRangeMetrics = (
           provenance: "derived",
           system: VITAL_ANATOMY.sleep.system,
           values: scores,
+          organs: organsForChart({ id: SLEEP_CHART_ID, selector: null, measure: null }),
         },
       ]
     : [];
@@ -82,6 +84,7 @@ export const demoRangeMetrics = (
         (day) =>
           (chart.observations ?? []).findLast((row) => row.day === day)?.value ?? null,
       ),
+      organs: organsForChart(chart),
     }));
   return [
     ...sleep,
@@ -113,6 +116,7 @@ export const demoRangeMetrics = (
               ? null
               : combine(values, aggregation) * chart.view.scale;
           }),
+          organs: organsForChart(chart),
         },
       ];
     }),

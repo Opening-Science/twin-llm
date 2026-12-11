@@ -91,8 +91,17 @@ const GROUP_SYSTEM: Readonly<Record<string, SystemId>> = {
   // lymphnode and palatinetonsil are deliberately unmapped (no immune system).
 };
 
-/** Full-term placenta and the liver's Couinaud segments: not general anatomy here. */
-const HIDDEN_GROUPS = new Set(["placenta", "placentafullterm", "liversegment"]);
+/**
+ * Full-term placenta and the liver's Couinaud segments: not general anatomy
+ * here. The omentum hangs in front of the intestines, so it hid them, and no
+ * reading maps to it.
+ */
+const HIDDEN_GROUPS = new Set([
+  "placenta",
+  "placentafullterm",
+  "liversegment",
+  "omentum",
+]);
 
 /** HRA male spells one of them `left_superiomedial_segment`; it is a liver segment too. */
 const LIVER_SEGMENT =

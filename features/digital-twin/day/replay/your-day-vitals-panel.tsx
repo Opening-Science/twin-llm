@@ -12,6 +12,7 @@ import { PARTICLE_KINDS, type ParticleKind } from "../charts/your-day-particle-s
 import { type YourDayCameraRequest } from "../your-day-camera";
 import { TwinHeroDayViewer } from "../../twin-hero-stage";
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
+import { type YourDayOrgan } from "../your-day-viewer";
 import {
   availableVitalSeries,
   vitalReadingAt,
@@ -109,6 +110,10 @@ export function YourDayVitalsPanel({
   cameraRequest,
   day,
   children,
+  organ,
+  onOrgan,
+  onClearOrgan,
+  onOrganAtlas,
 }: Readonly<{
   series: ReadonlyMap<YourDayChartId, VitalSeries>;
   particleOptions: ParticleSourceOptions;
@@ -123,8 +128,13 @@ export function YourDayVitalsPanel({
    */
   day?: string;
   children?: ReactNode;
+  organ: YourDayOrgan | null;
+  onOrgan: (organ: YourDayOrgan) => void;
+  onClearOrgan: () => void;
+  onOrganAtlas: (groups: ReadonlySet<string>) => void;
 }>) {
   const { cursorMs: liveCursorMs, selection, status } = useReplaySnapshot();
+  const playing = status === "playing";
   // The thumb and clock follow the pointer; the 3D effects can trail a drag.
   const cursorMs = useDeferredValue(liveCursorMs);
   const labDay = day ?? selection.day;
@@ -160,7 +170,8 @@ export function YourDayVitalsPanel({
       // seeking across days never tears down and rebuilds the particles.
       if (chart && (carryLabs || vitals?.readings.length || labs.length)) {
         const { density } = replayParticleReading(chart, vitals, labs, cursorMs);
-        models.push({ kind, density, ...chart.particleSource.style });
+        const { style, origin, glow, speed } = chart.particleSource;
+        models.push({ kind, density, ...style, ...(origin && { origin, glow, speed }) });
       }
     }
     return models;
@@ -172,7 +183,8 @@ export function YourDayVitalsPanel({
       (personal && kind === "glucose" && chart),
   );
 
-  const hasParticleNotice = particles.length > 0 && particleStatus === "error";
+  const visibleSourceControls = playing ? sourceControls : [];
+  const hasParticleNotice = playing && particles.length > 0 && particleStatus === "error";
   return (
     <>
       <section
@@ -180,7 +192,12 @@ export function YourDayVitalsPanel({
         className="surface min-w-0 p-2 empty:hidden"
       >
         <TwinHeroDayViewer
-          playing={status === "playing"}
+          switchAtlasOnPlay
+          organ={organ}
+          onOrgan={onOrgan}
+          onClearOrgan={onClearOrgan}
+          onOrganAtlas={onOrganAtlas}
+          playing={playing}
           reducedMotion={reducedMotion}
           bpm={hr.state === "available" ? hr.reading.value : null}
           particles={particles}
@@ -190,7 +207,10 @@ export function YourDayVitalsPanel({
           cameraRequest={cameraRequest}
         />
       </section>
-      {(personal || sourceControls.length > 0 || hasParticleNotice || children) && (
+      {(personal ||
+        visibleSourceControls.length > 0 ||
+        hasParticleNotice ||
+        children) && (
         <div className="surface min-w-0 space-y-2 p-2">
           {children}
           {personal && (
@@ -208,9 +228,9 @@ export function YourDayVitalsPanel({
               </div>
             </section>
           )}
-          {sourceControls.length > 0 && (
+          {visibleSourceControls.length > 0 && (
             <section aria-label="Replay particle sources" className="space-y-2 px-2 pb-2">
-              {sourceControls.map(({ kind, options, chart, vitals }) => (
+              {visibleSourceControls.map(({ kind, options, chart, vitals }) => (
                 <div key={kind}>
                   <ParticleSourcePicker
                     options={options}

@@ -8,8 +8,8 @@ import { CalendarLegend } from "../../shared/kit-day-cards";
 import { YOUR_DAY_COPY, YOUR_TEN_DAYS_COPY } from "../../twin-page-copy";
 import { type YourDayChartId } from "../charts/your-day-charts";
 import type { PersonalRangeSummary } from "../data/your-day-personal-range";
-import { RemoveChartButton } from "../kit/your-day-kit-cards";
-import { RangeMetricCard } from "./range-metric-card";
+import { rangeCardActions, RangeMetricCard } from "./range-metric-card";
+import { type RangeCardsView } from "./range-metrics";
 
 /**
  * A range of the person's own readings in Your Day (#866): which days have
@@ -30,6 +30,8 @@ export function PersonalRangeBoard({
   onPickDay,
   chartIds,
   onRemove,
+  cardAction,
+  emptyText = YOUR_DAY_COPY.chart.empty,
 }: Readonly<{
   days: readonly string[];
   /** Null when the range could not be read; the days stay pickable. */
@@ -40,7 +42,10 @@ export function PersonalRangeBoard({
   onPickDay: (day: string) => void;
   /** The measures picked with "Add biomarkers", in order. */
   chartIds: readonly YourDayChartId[];
-  onRemove: (id: YourDayChartId) => void;
+  /** Absent when the cards cannot be removed. */
+  onRemove?: (id: YourDayChartId) => void;
+  cardAction?: RangeCardsView["cardAction"];
+  emptyText?: string;
 }>) {
   const selected = Math.max(0, days.indexOf(currentDay));
   const metrics = summary?.metrics ?? [];
@@ -108,17 +113,12 @@ export function PersonalRangeBoard({
             metric={metric}
             days={days}
             selected={selected}
-            headerAction={
-              <RemoveChartButton
-                label={metric.label}
-                onRemove={() => onRemove(metric.id)}
-              />
-            }
+            headerAction={rangeCardActions(metric, cardAction, onRemove)}
           />
         ))}
         {metrics.length > 0 && shown.length === 0 && (
-          <p className="surface text-muted-foreground grid place-items-center p-4 text-center text-sm">
-            {YOUR_DAY_COPY.chart.empty}
+          <p className="surface text-muted-foreground col-span-full grid place-items-center p-4 text-center text-sm">
+            {emptyText}
           </p>
         )}
       </div>
