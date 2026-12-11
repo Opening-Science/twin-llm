@@ -25,6 +25,14 @@ test("a clicked organ is framed at its centre, from the same angle, zoomed to it
   expect(pose.offset).not.toBe(current.offset);
 });
 
+test("the same organ zooms as far in Your Twin's z-up world as in the y-up atlas", () => {
+  // After Your Twin, the atlas sits in the scan's frame: height along z, depth along y.
+  const body = new Box3(new Vector3(-0.3, -0.15, 0), new Vector3(0.3, 0.15, 1.8));
+  const current = { target: new Vector3(), offset: new Vector3(0, -3, 0), zoomScale: 1 };
+  const liver = new Box3(new Vector3(-0.15, -0.05, 1.1), new Vector3(0.1, 0.1, 1.25));
+  expect(yourDayOrganPose(current, liver, body).zoomScale).toBeCloseTo(3.24);
+});
+
 test("zooming out moves evenly on screen: no snap at the end", () => {
   const camera = new OrthographicCamera(-1, 1, 1, -1);
   const target = new Vector3();
