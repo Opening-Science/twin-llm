@@ -348,6 +348,7 @@ export const PairCard = ({
   value,
   usual,
   when,
+  todayLabel = COPY.lastNight,
   headerAction,
   headerProvenance = false,
 }: Readonly<{
@@ -357,6 +358,8 @@ export const PairCard = ({
   value: number | null;
   usual: number | null;
   when: string;
+  /** The left value's label; "Last night" unless the value is another day's. */
+  todayLabel?: string;
   headerAction?: ReactNode;
   headerProvenance?: boolean;
 }>) => (
@@ -381,7 +384,7 @@ export const PairCard = ({
       state={value === null ? "empty" : "default"}
       emphasizePrimary={headerProvenance}
       today={{
-        label: COPY.lastNight,
+        label: todayLabel,
         value: value === null ? EMPTY_VALUE : formatNumber(value, 0),
         unit,
       }}

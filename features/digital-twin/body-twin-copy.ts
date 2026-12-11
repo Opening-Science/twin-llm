@@ -4,6 +4,9 @@ export const BODY_MODEL_LOADING = "Loading 3D model…";
 export const SCAN_LIST_LOADING = "Loading scans…";
 export const SCAN_LIST_ERROR = "Could not load scans for this subject.";
 export const BODYLOOP_NO_SCANS = "No scans for this subject.";
+/** The lists came back 423: the vault locked, so the scans are there but unreadable. */
+export const BODYLOOP_LOCKED =
+  "Your data is locked. Reload the page and unlock it to see the scans.";
 export const BODYLOOP_NO_MESH = "No 3D model stored for this scan — Sync again";
 export const SCAN_SYNC = "Sync this scan";
 export const SCAN_SYNC_AGAIN = "Sync again";

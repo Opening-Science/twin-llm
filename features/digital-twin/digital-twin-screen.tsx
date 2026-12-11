@@ -188,9 +188,15 @@ export const DigitalTwinScreen = ({
       onSubjectChange={person?.onSubjectChange}
       onDemoPersonChange={person?.onDemoPersonChange}
       belowStage={
-        kit ? (
-          <TwinKitCards kit={kit} demo={(context?.subject ?? "demo") === "demo"} />
-        ) : null
+        kit
+          ? (measured) => (
+              <TwinKitCards
+                kit={kit}
+                demo={(context?.subject ?? "demo") === "demo"}
+                measured={measured}
+              />
+            )
+          : undefined
       }
     />
   );
