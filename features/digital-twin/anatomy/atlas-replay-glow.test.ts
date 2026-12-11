@@ -35,6 +35,9 @@ test("places separate clouds behind winning visible anatomy without tinting its 
   expect(focused.uTint.value.getHexString()).toBe("0000ff");
   expect(focused.uCenter.value.y).toBeGreaterThan(whole.uCenter.value.y);
   expect(focused.uCenter.value.z).toBeLessThan(-5.15);
+  // Round halos, not the anatomy's outline.
+  for (const { uHalfSize } of [whole, focused])
+    expect(uHalfSize.value.x).toBe(uHalfSize.value.y);
   expect(brain.material.emissive.getHex()).toBe(0);
   expect(glow.clouds[0].material.depthWrite).toBe(false);
   expect(glow.clouds[0].renderOrder).toBeLessThan(0);
@@ -57,6 +60,15 @@ test("cloud opacity pulses only while visible and playing", () => {
   glow.frame(camera, 0.1, true, false);
   const advanced = opacity.value;
   expect(advanced).toBeGreaterThan(start);
+  // Pausing holds the pulse; the ripple eases out over a few frames, then frames stop.
+  const ripple = glow.clouds[0].material.uniforms.uRippleStrength;
+  const rippling = ripple.value;
+  expect(rippling).toBeGreaterThan(0);
+  expect(glow.frame(camera, 0.1, false, false)).toBe(true);
+  expect(opacity.value).toBe(advanced);
+  expect(ripple.value).toBeLessThan(rippling);
+  for (let frame = 0; frame < 10; frame++) glow.frame(camera, 0.1, false, false);
+  expect(ripple.value).toBe(0);
   expect(glow.frame(camera, 0.1, false, false)).toBe(false);
   expect(opacity.value).toBe(advanced);
   expect(glow.frame(camera, 0.1, true, true)).toBe(false);

@@ -122,14 +122,17 @@ Your Day chart definitions can supply a `glowCues(data)` list. Only added charts
 contribute, and each cue describes a half-open interval (`startMs` to `endMs`),
 a `#RRGGBB` color, an intensity from 0 to 1, and an optional Atlas system.
 Replay selects cues using the shared cursor; gaps and removing a chart clear its
-glow. The Atlas draws a soft, feathered cloud behind the visible anatomy
-instead of changing its materials. Different systems can glow at once. Where
+glow. The Atlas draws a round halo behind the visible anatomy instead of
+changing its materials: a soft core with a faint rim, centred on the chest for
+the whole body, or around one system (at least a small halo, so the brain
+alone still reads). Different systems can glow at once. Where
 multiple cues target the same anatomy, the strongest intensity wins and chart
 order breaks ties. The Atlas crossfades cue changes, including when a chart is
 removed or the replay is paused. Charts only supply cue data; they do not
 animate the glow. Glow does not reveal hidden anatomy or move the camera.
-Pausing freezes the pulse, and reduced motion switches cues instantly and
-uses a steady glow.
+While replay plays, the halo pulses and a ripple spreads from its centre each
+beat; pausing freezes the pulse and eases the ripple out, and reduced motion
+switches cues instantly and uses a steady glow with no ripple.
 
 Last night's **Sleep** chart (the kit's stages and score cards) supplies glow
 cues from the sleep event's stages, clipped to the replay day: core (light)
