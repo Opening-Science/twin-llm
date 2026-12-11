@@ -5,6 +5,7 @@ import {
   dampDepth,
   depthPosition,
   layerMix,
+  partShown,
   snapDepth,
   stepStop,
   type LayerId,
@@ -61,6 +62,24 @@ describe("applyMask", () => {
     const mix = layerMix("muscle", 1);
     expect(applyMask(mix, false)).toEqual({ ...mix, visible: false });
     expect(applyMask(mix, true)).toBe(mix);
+  });
+});
+
+describe("partShown", () => {
+  const all = { muscle: true, skeleton: true, organs: true };
+  test("a hidden group hides only its own organs", () => {
+    const breast = {
+      layer: "organs",
+      system: "reproductive",
+      group: "mammarygland",
+    } as const;
+    const uterus = { layer: "organs", system: "reproductive", group: "uterus" } as const;
+    expect(partShown(breast, all, [])).toBe(true);
+    expect(partShown(breast, all, [], ["mammarygland"])).toBe(false);
+    expect(partShown(uterus, all, [], ["mammarygland"])).toBe(true);
+    expect(partShown({ layer: "organs", system: "reproductive" }, all, [], ["x"])).toBe(
+      true,
+    );
   });
 });
 

@@ -18,6 +18,7 @@ import {
   SCAN_RENDER_ORDER,
   setLayerPasses,
   setScanRenderOrder,
+  SKELETON_OVER_SCAN_ORDER,
 } from "./depth-prepass";
 
 const part = (): Mesh => new Mesh(new BoxGeometry(), new MeshStandardMaterial());
@@ -87,6 +88,21 @@ describe("depth pre-pass", () => {
     ];
     expect([...orders].sort((a, b) => a - b)).toEqual(orders);
     expect(new Set(orders).size).toBe(orders.length);
+  });
+
+  test("a rim-only skeleton over the scan draws after the scan's glass", () => {
+    const mesh = part();
+    const prepass = attachDepthPrepass(mesh, createDepthPrepassMaterial());
+    setLayerPasses(mesh, "skeleton", "rim", true);
+    expect(prepass.renderOrder).toBe(SKELETON_OVER_SCAN_ORDER.prepass);
+    expect(mesh.renderOrder).toBe(SKELETON_OVER_SCAN_ORDER.colour);
+    expect(prepass.renderOrder).toBeGreaterThan(SCAN_RENDER_ORDER);
+    expect(prepass.renderOrder).toBeLessThan(mesh.renderOrder);
+    // Only the fully faded skeleton moves; mid-fade and the other layers keep their order.
+    setLayerPasses(mesh, "skeleton", "fade", true);
+    expect(mesh.renderOrder).toBe(RENDER_ORDER.skeleton.colour);
+    setLayerPasses(mesh, "muscle", "rim", true);
+    expect(mesh.renderOrder).toBe(RENDER_ORDER.muscle.colour);
   });
 
   test("sets the scan's meshes to an order and back", () => {

@@ -39,6 +39,7 @@ import {
   type AnatomyEnvelope,
 } from "./anatomy-copy";
 import { type AnatomyAction, type AnatomyState } from "./anatomy-state";
+import { ATLAS_LOOKS } from "./atlas-look";
 import { atlasSexNote } from "./atlas-sex";
 import { highlightOptions, selectedHighlightValue } from "./highlight-options";
 
@@ -114,10 +115,22 @@ export const AnatomyControls = ({
   const highlightNotes = [
     ready && groupOptions.length === 0 ? HIGHLIGHT_SYSTEMS_ONLY : null,
     ready &&
-    litPartsHidden(state.highlight, ready.parts, state.layers, state.hiddenSystems)
+    litPartsHidden(
+      state.highlight,
+      ready.parts,
+      state.layers,
+      state.hiddenSystems,
+      state.hiddenGroups,
+    )
       ? HIGHLIGHT_HIDDEN
       : null,
   ].filter((note) => note !== null);
+  // The sheets this atlas draws as glass, each one a part the viewer may hide.
+  const faintGroups = ready
+    ? ready.groups.filter((group) =>
+        ATLAS_LOOKS[state.atlasId].faintGroups.includes(group.key),
+      )
+    : [];
   const absentLayers = ready
     ? ATLAS_LAYER_IDS.filter((layer) => !ready.presentLayers.includes(layer))
     : [];
@@ -286,6 +299,17 @@ export const AnatomyControls = ({
               </label>
             ),
           )}
+          {faintGroups.map((group) => (
+            <label key={group.key} className="flex items-center gap-1">
+              <input
+                type="checkbox"
+                checked={!state.hiddenGroups.includes(group.key)}
+                disabled={notInstalled || !state.layers.organs}
+                onChange={() => dispatch({ type: "toggleGroup", group: group.key })}
+              />
+              {group.label}
+            </label>
+          ))}
         </div>
         {ready && ready.systems.length > 0 ? (
           <div

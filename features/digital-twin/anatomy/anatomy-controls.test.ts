@@ -67,6 +67,27 @@ describe("AnatomyControls", () => {
     expect(html).toContain('aria-pressed="false">Body</button>');
   });
 
+  test("the HRA female offers its glass sheets as parts to hide; other atlases do not", () => {
+    const groups = [
+      { key: "mammarygland", label: "Mammary gland" },
+      { key: "uterus", label: "Uterus" },
+    ] as const;
+    const female = render({
+      ...initialAnatomyState,
+      atlasId: "hra-f",
+      hiddenGroups: ["mammarygland"],
+      load: ready({ groups }),
+    });
+    expect(female).toMatch(/<input type="checkbox"\/>Mammary gland<\/label>/);
+    expect(female).not.toMatch(/>Uterus<\/label>/);
+    const male = render({
+      ...initialAnatomyState,
+      atlasId: "hra-m",
+      load: ready({ groups }),
+    });
+    expect(male).not.toContain(">Mammary gland</label>");
+  });
+
   test("aria-valuetext names the two neighbours between stops", () => {
     expect(depthValueText(1.5)).toBe("Between muscle and skeleton");
     expect(render({ ...initialAnatomyState, targetDepth: 0.4 })).toContain(
