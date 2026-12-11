@@ -1,7 +1,9 @@
 /** The Body twin viewer's fixed copy and stored panel ids (bodyloop-avatar.tsx re-exports them). */
 export const BODY_TWIN_LOADING = "Loading body twin…";
+export const BODY_MODEL_LOADING = "Loading 3D model…";
+export const SCAN_LIST_LOADING = "Loading scans…";
+export const SCAN_LIST_ERROR = "Could not load scans for this subject.";
 export const BODYLOOP_NO_SCANS = "No scans for this subject.";
-export const BODYLOOP_LOADING_SCANS = "Loading scans…";
 /** The lists came back 423: the vault locked, so the scans are there but unreadable. */
 export const BODYLOOP_LOCKED =
   "Your data is locked. Reload the page and unlock it to see the scans.";
@@ -24,6 +26,7 @@ export const BODY_VIEW_LOST =
 export const BODY_VIEW_RELOAD = "Reload 3D view";
 export const DEMO_NEEDS_WEBGL = "Demo body needs WebGL.";
 export const SCAN_NEEDS_WEBGL = "Scan mesh needs WebGL.";
+export const SCAN_LOAD_ERROR = "Could not load the scan model.";
 export const TOOLBAR_PANEL = "View controls";
 export const OVERLAYS_PANEL = "Scan overlays";
 

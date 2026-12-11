@@ -121,6 +121,7 @@ export const ScanOrbitControls = ({
   camera,
   target,
   autoRotate,
+  cameraPaused = false,
   onUserRotate,
   onControls,
   walk,
@@ -128,6 +129,7 @@ export const ScanOrbitControls = ({
   readonly camera: PerspectiveCamera;
   readonly target: Vector3;
   readonly autoRotate: boolean;
+  readonly cameraPaused?: boolean;
   readonly onUserRotate: () => void;
   readonly onControls: (controls: OrbitControls | null) => void;
   /** In the environment a pan slides along the ground and stays near the body. */
@@ -234,7 +236,7 @@ export const ScanOrbitControls = ({
   // alone asks at ~30 fps. The delta keeps the turn speed independent of the rate.
   useFrame((_, delta) => {
     const controls = controlsRef.current;
-    if (!controls) return;
+    if (!controls || cameraPaused) return;
     inFrameUpdateRef.current = true;
     const moved = controls.update(Math.min(delta, MAX_ROTATE_DELTA_S));
     inFrameUpdateRef.current = false;
@@ -303,6 +305,7 @@ export const BodyScan = ({
   showLandmarks,
   resetKey,
   autoRotate,
+  cameraPaused,
   onUserRotate,
   markers,
   measures,
@@ -325,6 +328,7 @@ export const BodyScan = ({
   readonly showLandmarks: boolean;
   readonly resetKey: number;
   readonly autoRotate: boolean;
+  readonly cameraPaused?: boolean;
   readonly onUserRotate: () => void;
   readonly onScene: (scene: Group | null) => void;
   readonly onControls: (controls: OrbitControls | null) => void;
@@ -391,12 +395,14 @@ export const BodyScan = ({
           loaded = gltf.scene;
           setScene(gltf.scene);
           onScene(gltf.scene);
+          onReady?.(url);
         },
         undefined,
         () => {
           if (!cancelled) {
             setScene(null);
             onScene(null);
+            onError?.(url);
           }
         },
       );
@@ -432,6 +438,7 @@ export const BodyScan = ({
           camera={camera}
           target={target}
           autoRotate={autoRotate}
+          cameraPaused={cameraPaused}
           onUserRotate={onUserRotate}
           onControls={onControls}
           walk={walk}

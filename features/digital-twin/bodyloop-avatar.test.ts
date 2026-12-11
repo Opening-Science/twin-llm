@@ -19,7 +19,6 @@ import {
   BODYLOOP_NO_MESH,
   BODYLOOP_NO_SCANS,
   DEMO_NEEDS_WEBGL,
-  demoErrorShown,
   fitCameraToBox,
   HIDDEN_NODE_NAMES,
   hideOverlayNodes,
@@ -200,21 +199,12 @@ describe("BodyLoop avatar viewer", () => {
     expect(snapshotStature([])).toBeNull();
   });
 
-  test("the demo error belongs to the failed URL only", () => {
-    expect(
-      demoErrorShown("/api/anatomy/demo/anny-adult-m", "/api/anatomy/demo/anny-adult-m"),
-    ).toBe(true);
-    // a later success clears the failed URL back to null
-    expect(demoErrorShown(null, "/api/anatomy/demo/anny-adult-m")).toBe(false);
-    expect(
-      demoErrorShown("/api/anatomy/demo/anny-adult-f", "/api/anatomy/demo/anny-adult-m"),
-    ).toBe(false);
-  });
-
-  test("first paint while subjects load is a neutral loading line", () => {
+  test("reserves the 3D viewer footprint while subjects load without showing a canvas", () => {
     expect(BODY_TWIN_LOADING).toBe("Loading body twin…");
     const markup = renderToStaticMarkup(createElement(BodyLoopAvatar, {}));
     expect(markup).toContain(BODY_TWIN_LOADING);
+    expect(markup).toContain("twin-viewport-size");
+    expect(markup).not.toContain("<canvas");
     expect(markup).not.toContain(NO_SUBJECTS_LINE);
   });
 

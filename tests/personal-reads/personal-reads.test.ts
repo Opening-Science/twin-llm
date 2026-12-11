@@ -1266,7 +1266,7 @@ const PAGES: Readonly<Record<string, "gated" | Readonly<{ open: string }>>> = {
   },
   "app/(shell)/digital-twin/page.tsx": "gated",
   "app/(shell)/digital-twin/your-day/page.tsx": "gated",
-  "app/(shell)/digital-twin/your-10-days/page.tsx": "gated",
+  "app/(shell)/digital-twin/your-10-days/page.tsx": { open: "a redirect" },
   "app/(shell)/digital-twin/recap/page.tsx": "gated",
   "app/(shell)/docs/[[...slug]]/page.tsx": { open: "the docs" },
   "app/(shell)/lab/page.tsx": {
@@ -1298,6 +1298,9 @@ const SERVER_ACTIONS: Readonly<
 > = {
   "features/compare/start-turn.ts": {
     gated: { startTurn: "vaultRefusalForAction()" },
+  },
+  "features/digital-twin/day/your-day-actions.ts": {
+    gated: { loadReplayDay: "vaultRefusalForAction()" },
   },
   "app/(focus)/start/actions.ts": {
     gated: { startStarterThread: "startTurn(" },
@@ -1375,10 +1378,12 @@ describe("pages and server actions while locked (#142)", () => {
   });
 
   test("every gated page asks the gate before it reads", () => {
+    const gateCall =
+      /\bawait\s+lockedScreen\(\s*(?:\{\s*headingLevel:\s*[12]\s*,?\s*\}\s*,?\s*)?\)/;
     for (const [file, rule] of Object.entries(PAGES)) {
       if (rule !== "gated") continue;
       const source = readFileSync(join(ROOT, file), "utf8");
-      expect([file, source.includes("await lockedScreen()")]).toEqual([file, true]);
+      expect([file, gateCall.test(source)]).toEqual([file, true]);
     }
   });
 
