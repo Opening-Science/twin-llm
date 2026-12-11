@@ -250,13 +250,18 @@ export function createAtlasReplayGlow(
         center.setZ(back);
         projected.getSize(size);
         const extent = Math.max(size.x, size.y);
-        // A circle, not the anatomy's outline. The whole body's is centred on
-        // the chest and lets the head and feet reach past its rim; a system's
-        // wraps all of that system.
-        const whole = cue.system === undefined;
-        if (whole) center.setY(center.y + size.y * 0.08);
-        const radius = whole ? extent * 0.46 : Math.max(extent * 0.62, minRadius);
-        uniforms.uHalfSize.value.set(radius, radius);
+        // A smooth shape, not the anatomy's outline. The whole body's is an oval
+        // that runs the body's length, head to feet; a system's is a circle
+        // around all of that system.
+        if (cue.system === undefined) {
+          uniforms.uHalfSize.value.set(
+            Math.max(size.x * 0.75, size.y * 0.27),
+            size.y * 0.6,
+          );
+        } else {
+          const radius = Math.max(extent * 0.62, minRadius);
+          uniforms.uHalfSize.value.set(radius, radius);
+        }
       }
       const pulse = anyVisible && playing && !reducedMotion;
       if (pulse && wasPulsing)

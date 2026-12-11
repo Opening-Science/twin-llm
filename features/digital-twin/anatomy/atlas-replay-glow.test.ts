@@ -35,9 +35,10 @@ test("places separate clouds behind winning visible anatomy without tinting its 
   expect(focused.uTint.value.getHexString()).toBe("0000ff");
   expect(focused.uCenter.value.y).toBeGreaterThan(whole.uCenter.value.y);
   expect(focused.uCenter.value.z).toBeLessThan(-5.15);
-  // Round halos, not the anatomy's outline.
-  for (const { uHalfSize } of [whole, focused])
-    expect(uHalfSize.value.x).toBe(uHalfSize.value.y);
+  // An oval that runs the body's length (the 1-unit body box), and a round halo for one system.
+  expect(whole.uHalfSize.value.y).toBeCloseTo(0.6);
+  expect(whole.uHalfSize.value.x).toBeCloseTo(0.8 * 0.75);
+  expect(focused.uHalfSize.value.x).toBe(focused.uHalfSize.value.y);
   expect(brain.material.emissive.getHex()).toBe(0);
   expect(glow.clouds[0].material.depthWrite).toBe(false);
   expect(glow.clouds[0].renderOrder).toBeLessThan(0);

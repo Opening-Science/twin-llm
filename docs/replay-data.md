@@ -123,9 +123,9 @@ contribute, and each cue describes a half-open interval (`startMs` to `endMs`),
 a `#RRGGBB` color, an intensity from 0 to 1, and an optional Atlas system.
 Replay selects cues using the shared cursor; gaps and removing a chart clear its
 glow. The Atlas draws a round halo behind the visible anatomy instead of
-changing its materials: a soft core with a faint rim, centred on the chest for
-the whole body, or around one system (at least a small halo, so the brain
-alone still reads). Different systems can glow at once. Where
+changing its materials: a soft core with a faint rim. For the whole body it is an oval that runs the
+body's length, head to feet; for one system it is a circle around that system
+(at least a small one, so the brain alone still reads). Different systems can glow at once. Where
 multiple cues target the same anatomy, the strongest intensity wins and chart
 order breaks ties. The Atlas crossfades cue changes, including when a chart is
 removed or the replay is paused. Charts only supply cue data; they do not
