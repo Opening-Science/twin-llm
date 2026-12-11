@@ -191,7 +191,6 @@ export function YourDayVitalsPanel({
         className="surface min-w-0 p-2 empty:hidden"
       >
         <TwinHeroDayViewer
-          switchAtlasOnPlay
           organ={organ}
           onOrgan={onOrgan}
           onClearOrgan={onClearOrgan}

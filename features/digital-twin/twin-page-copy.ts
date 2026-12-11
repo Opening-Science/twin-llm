@@ -317,7 +317,6 @@ export const YOUR_DAY_COPY = {
     noWebgl: "The reference atlas needs WebGL.",
     contextLost: "The 3D view lost its WebGL context.",
     failed: "The reference atlas could not be loaded.",
-    replayFailed: "Replay anatomy could not be loaded.",
     loading: "Loading reference atlas…",
   },
 } as const;
