@@ -144,7 +144,15 @@ records are present; it is not among the charts a day opens on. Open the **27 Oc
 The [chart kit's interval timeline](../infrastructure/charts/kit/interval-timeline.tsx)
 shows the current replay position and keeps overlapping intervals visible.
 Use the buttons below the plot to jump to an interval; scroll the list when
-there are more intervals than fit in the card.
+there are more intervals than fit in the card. The lanes and the list share the
+card's height, so a taller card draws taller lanes.
+
+In a range, **Activity** is one bar a day: the minutes of light, moderate and
+vigorous activity stacked bottom to top (overlapping records of one level count
+once), with the replay's day at full strength and the levels named in each
+bar's readout. A day without timed levels has no bar. As the range replay moves
+through its days, the Atlas glows for each loaded day's activity, as on a
+single day; picked Sleep glows the same way.
 The demo uses the same FHIR fields as connected personal replay:
 
 | Source        | Timed record                                                                | Light / Moderate / Vigorous                            |

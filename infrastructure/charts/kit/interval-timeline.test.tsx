@@ -36,3 +36,11 @@ test("loading and empty states do not show interval data or the cursor", () => {
     expect(html).not.toContain("left:");
   }
 });
+
+test("fill grows each lane with its rows instead of fixing its height", () => {
+  const html = renderToStaticMarkup(<IntervalTimeline lanes={lanes} fill />);
+  expect(html).toContain("grid-template-rows:minmax(16px, 2fr) minmax(8px, 1fr)");
+  expect(html).toContain("min-height:16px");
+  expect(html).toContain("height:calc(50% - 1px)");
+  expect(html).not.toMatch(/[;"]height:16px/);
+});

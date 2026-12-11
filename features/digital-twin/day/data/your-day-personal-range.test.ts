@@ -1,5 +1,7 @@
 import { expect, mock, test } from "bun:test";
 
+import { SYSTEMS } from "@open-twin/fhir-core";
+
 import { LOINC_SYSTEM } from "@/packages/query-tools/imported-ports";
 
 import { observationCharts } from "../charts/your-day-observations";
@@ -190,4 +192,39 @@ test("a read that fails partway is still audited, with the rows decrypted so far
   );
   expect(deps.append).toHaveBeenCalledTimes(1);
   expect(deps.append.mock.calls[0]?.[0]).toMatchObject({ rowCount: 5000 });
+});
+
+test("connected timed activity levels become one Activity measure, counted in the audit", async () => {
+  const google = {
+    resourceType: "Bundle",
+    entry: [
+      {
+        resource: {
+          resourceType: "Observation",
+          status: "final",
+          code: {
+            coding: [{ system: SYSTEMS.GOOGLE_HEALTH, code: "activity-level" }],
+          },
+          effectivePeriod: {
+            start: "2026-10-25T07:15:00Z",
+            end: "2026-10-25T07:45:00Z",
+          },
+          valueCodeableConcept: {
+            coding: [{ system: SYSTEMS.GOOGLE_HEALTH, code: "VERY_ACTIVE" }],
+          },
+        },
+      },
+    ],
+  };
+  const deps = dependencies([], google);
+  const summary = await readPersonalRange(deps, actor, userId, days, zone);
+  const activity = summary.metrics.find(({ id }) => id === "activity");
+  expect(activity).toMatchObject({ source: "Google Health", values: [null, 30, null] });
+  expect(activity?.parts?.find(({ label }) => label === "Vigorous")?.values).toEqual([
+    null,
+    30,
+    null,
+  ]);
+  expect(summary.connected).toEqual(["Google Health"]);
+  expect(deps.append).toHaveBeenCalledWith(expect.objectContaining({ rowCount: 1 }));
 });

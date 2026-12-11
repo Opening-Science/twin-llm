@@ -1,5 +1,7 @@
 "use client";
 
+import { useId } from "react";
+
 import {
   ChartFocusFrame,
   ChartGroup,
@@ -43,7 +45,9 @@ export const Consistency = ({
   floor,
   usual,
   highlight,
+  stacks,
 }: ConsistencyProps) => {
+  const clipId = useId();
   const slots = values.length || 14;
   const live = state === "default" && (readouts?.some(Boolean) ?? false);
   const focus = useChartFocus({
@@ -105,8 +109,41 @@ export const Consistency = ({
                   />
                 </>
               ) : null}
-              {out.bars.map((bar, i) =>
-                bar ? (
+              {out.bars.map((bar, i) => {
+                if (!bar) return null;
+                const total = values[i] ?? 0;
+                if (state === "default" && stacks?.length && total > 0) {
+                  // Each part's share of the bar, bottom first, inside the bar's rounded shape.
+                  let bottom = bar.y + bar.height;
+                  const strength = i === lastIndex ? 1 : 0.5;
+                  return (
+                    <g
+                      key={i}
+                      className="kit-grow"
+                      clipPath={`url(#${clipId}-${i})`}
+                      fillOpacity={strength * (dimmed(focused, i) ?? 1)}
+                    >
+                      <clipPath id={`${clipId}-${i}`}>
+                        <rect {...bar} rx={bar.width / 2} />
+                      </clipPath>
+                      {stacks.map(({ color, values: part }, j) => {
+                        const height = (bar.height * (part[i] ?? 0)) / total;
+                        bottom -= height;
+                        return height > 0 ? (
+                          <rect
+                            key={j}
+                            x={bar.x}
+                            y={bottom}
+                            width={bar.width}
+                            height={height}
+                            fill={color}
+                          />
+                        ) : null;
+                      })}
+                    </g>
+                  );
+                }
+                return (
                   <rect
                     key={i}
                     {...bar}
@@ -123,8 +160,8 @@ export const Consistency = ({
                     fillOpacity={dimmed(focused, i)}
                     strokeWidth={state === "empty" ? 1.5 : undefined}
                   />
-                ) : null,
-              )}
+                );
+              })}
               {out.lineY !== null ? (
                 <line
                   x1={0}

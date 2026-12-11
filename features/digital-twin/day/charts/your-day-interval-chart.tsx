@@ -80,6 +80,7 @@ export function YourDayIntervalChart<Lane extends string>({
       sentence={sentence}
       emptyNote={emptyNote}
       interactive={state === "default"}
+      bodyClassName="flex min-h-0 flex-1 flex-col"
       headerAction={
         <button
           type="button"
@@ -91,16 +92,19 @@ export function YourDayIntervalChart<Lane extends string>({
         </button>
       }
     >
-      <div className="flex max-h-42 flex-col">
-        <div className="shrink-0">
+      {/* The lanes and the list share the card's height: a taller card gives
+          the lanes more room, a short one scrolls the list. */}
+      <div className="flex min-h-0 flex-1 flex-col gap-2">
+        <div className="max-h-28 min-h-10 flex-[2] basis-0">
           <IntervalTimeline
             lanes={lanes}
             cursor={(cursorMs - startMs) / durationMs}
             state={state}
+            fill
           />
         </div>
         {state === "default" && (
-          <ul className="mt-2 max-h-24 min-h-0 overflow-y-auto">
+          <ul className="min-h-8 flex-[3] basis-0 overflow-y-auto">
             {intervals.map(({ id, source, lane, startMs, endMs }) => {
               const { label, color, seekLabel = label } = laneDetails[lane];
               const from = time(startMs);

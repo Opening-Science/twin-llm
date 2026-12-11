@@ -177,7 +177,7 @@ test("supports zero or six distinct cards independently of the replay controls",
   const activity = render(["activity"]);
   expect(activity).toMatch(/<article[^>]*aria-label="Activity"[^>]*data-state="default"/);
   expect(activity).toMatch(/<article[^>]*aria-label="Activity"[^>]*gap-2 p-4/);
-  expect(activity).toMatch(/<ul class="[^"]*\bmax-h-24\b[^"]*\boverflow-y-auto\b/);
+  expect(activity).toMatch(/<ul class="[^"]*\bflex-\[3\][^"]*\boverflow-y-auto\b/);
   expect(activity).toContain('aria-label="Remove Activity chart"');
   expect(activity).toContain('aria-label="Seek to Vigorous activity at 18:00 (Oura)"');
 });

@@ -76,6 +76,23 @@ describe("the demo's measures over a range", () => {
     );
   });
 
+  test("Activity is each day's timed minutes, stacked by level, and not a default card", () => {
+    const activity = byId("activity");
+    expect(activity).toMatchObject({ unit: "min", aggregation: "sum" });
+    expect(activity?.parts?.map(({ label }) => label)).toEqual([
+      "Light",
+      "Moderate",
+      "Vigorous",
+    ]);
+    activity?.values.forEach((total, index) => {
+      const parts = activity.parts!.map(({ values }) => values[index] ?? null);
+      if (total === null) expect(parts).toEqual([null, null, null]);
+      else expect(parts.reduce<number>((sum, one) => sum + (one ?? 0), 0)).toBe(total);
+    });
+    expect(activity?.values.some((total) => total !== null)).toBe(true);
+    expect(demoRangeDefaults(metrics)).not.toContain("activity");
+  });
+
   test("outside the record there is nothing to pick", () => {
     const later = selectionDays(presetRange("2027-03-01", 5));
     expect(

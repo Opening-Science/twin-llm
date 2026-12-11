@@ -36,10 +36,13 @@ export function IntervalTimeline({
   lanes,
   cursor,
   state = "default",
+  fill = false,
 }: Readonly<{
   lanes: readonly IntervalLane[];
   cursor?: number;
   state?: ChartState;
+  /** Grow the lanes to fill the parent's height, each at least as tall as its rows. */
+  fill?: boolean;
 }>) {
   const tracks = useMemo(
     () =>
@@ -52,19 +55,28 @@ export function IntervalTimeline({
   return (
     <div
       data-state={state}
-      className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2"
+      className={`grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 ${fill ? "h-full items-stretch" : "items-center"}`}
+      style={
+        fill
+          ? {
+              gridTemplateRows: tracks
+                .map(({ rows }) => `minmax(${rows * 8}px, ${rows}fr)`)
+                .join(" "),
+            }
+          : undefined
+      }
       aria-hidden="true"
     >
       {tracks.map(({ id, label, color, marks, rows }) => (
         <div key={id} className="contents">
-          <span className="text-muted-foreground text-xs">{label}</span>
+          <span className="text-muted-foreground self-center text-xs">{label}</span>
           <div
             className={
               state === "loading"
                 ? "bg-chart-track rounded-sm motion-safe:animate-pulse"
                 : "bg-chart-track relative overflow-hidden rounded-sm"
             }
-            style={{ height: rows * 8 }}
+            style={fill ? { minHeight: rows * 8 } : { height: rows * 8 }}
           >
             {marks.map(({ id, from, to, row }) => (
               <span
@@ -74,7 +86,11 @@ export function IntervalTimeline({
                   left: `${from * 100}%`,
                   width: `${(to - from) * 100}%`,
                   top: `${(row / rows) * 100}%`,
-                  height: rows === 1 ? 8 : 7,
+                  height: fill
+                    ? `calc(${100 / rows}% - ${rows === 1 ? 0 : 1}px)`
+                    : rows === 1
+                      ? 8
+                      : 7,
                   backgroundColor: color,
                 }}
               />

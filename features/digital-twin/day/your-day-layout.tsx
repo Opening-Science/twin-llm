@@ -370,17 +370,40 @@ export function YourDayLayout({
   const selection = range
     ? { ...demoIdentity, day: range.start }
     : (data?.selection ?? { ...demoIdentity, day: date });
-  // The picked charts' glow intervals for the day on show; a range has none.
-  const glowCueLists = useMemo(
-    () =>
-      data && !range
+  // The picked charts' glow intervals: the day on show, or, in a range, every
+  // loaded day of it for the range's picks, all on the range's one clock.
+  const rangeStart = range?.start;
+  const rangeEnd = range?.end;
+  const { subject_ref: subject, time_zone: zone } = demoIdentity;
+  const glowCueLists = useMemo(() => {
+    if (rangeStart === undefined || rangeEnd === undefined) {
+      return data
         ? chartIds.flatMap((chartId) => {
             const cues = chartById.get(chartId)?.glowCues?.(data.chartData);
             return cues?.length ? [{ chartId, selection: data.selection, cues }] : [];
           })
-        : [],
-    [data, range, chartIds, chartById],
-  );
+        : [];
+    }
+    const key = { subject_ref: subject, time_zone: zone, day: rangeStart };
+    const loaded = demoDays.filter(
+      ({ selection: one }) => one.day >= rangeStart && one.day <= rangeEnd,
+    );
+    return (rangeMetrics ?? []).flatMap(({ id: chartId }) => {
+      const glow = chartById.get(chartId)?.glowCues;
+      const cues = glow ? loaded.flatMap(({ chartData }) => glow(chartData)) : [];
+      return cues.length ? [{ chartId, selection: key, cues }] : [];
+    });
+  }, [
+    data,
+    rangeStart,
+    rangeEnd,
+    chartIds,
+    chartById,
+    demoDays,
+    subject,
+    zone,
+    rangeMetrics,
+  ]);
   // Worked out again only when the day changes: FollowReplayDay keeps the rest.
   const seriesFor = (day: string): ReadonlyMap<YourDayChartId, VitalSeries> => {
     const activeDay = demoDays.find((one) => one.selection.day === day)?.chartData.day;
