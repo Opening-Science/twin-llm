@@ -6,7 +6,14 @@ import { MEASURES } from "@/packages/personal-data/wearable-measure-codes";
 import { buildPickerCatalog } from "./charts/your-day-picker-catalog";
 import { observationCharts, type DayObservation } from "./charts/your-day-observations";
 import { yourDayReplayFixtures } from "./data/your-day-replay-demo";
-import { chartsForOrgan, organForChart, organsForChart } from "./your-day-organs";
+import {
+  chartsForOrgan,
+  mapsToOrgan,
+  organForChart,
+  organGroups,
+  organsForChart,
+  yourDayOrgan,
+} from "./your-day-organs";
 
 const [first, second] = yourDayReplayFixtures();
 const chart = (
@@ -107,6 +114,36 @@ test("brain selection includes sleep on days with stage readings", () => {
   expect(chartsForOrgan("brain", charts, day.chartData).map(({ id }) => id)).toContain(
     "sleep",
   );
+  // The same list from the whole brain (`allenbrain`) as from the chiasm (`brain`).
+  expect(chartsForOrgan("allenbrain", charts, day.chartData)).toEqual(
+    chartsForOrgan("brain", charts, day.chartData),
+  );
+});
+
+test("HRA's two brain groups are one organ named Brain, never Allen brain", () => {
+  // A click on the whole brain, on the optic chiasm, and Sleep's Show anatomy.
+  for (const [group, label] of [
+    ["allenbrain", "Allen brain"],
+    ["brain", "Brain"],
+    ["allenbrain", undefined],
+  ] as const)
+    expect(yourDayOrgan(group, label)).toEqual({ id: "allenbrain", label: "Brain" });
+  expect(organGroups("allenbrain")).toEqual(["allenbrain", "brain"]);
+  expect(mapsToOrgan(["brain"], "allenbrain")).toBe(true);
+});
+
+test("other organs keep the app's names, the rest their own group and label", () => {
+  expect(yourDayOrgan("lung", "Lung")).toEqual({ id: "lung", label: "Lungs" });
+  expect(yourDayOrgan("bloodvasculature")).toEqual({
+    id: "bloodvasculature",
+    label: "Blood vessels",
+  });
+  expect(yourDayOrgan("smallintestine", "Small intestine")).toEqual({
+    id: "smallintestine",
+    label: "Small intestine",
+  });
+  expect(organGroups("spleen")).toEqual(["spleen"]);
+  expect(mapsToOrgan(undefined, "spleen")).toBe(false);
 });
 
 test("the organ view hides only mapped charts without readings that day", () => {

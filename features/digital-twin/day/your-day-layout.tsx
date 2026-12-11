@@ -15,8 +15,6 @@ import {
 
 import { useReducedMotion } from "@/infrastructure/ui-kit/use-reduced-motion";
 import { ATLASES, DEFAULT_ATLAS_ID } from "@/packages/anatomy/manifest";
-import { groupLabel } from "@/packages/anatomy/highlight";
-import { isTwinFocusId, twinFocus } from "@/packages/anatomy/twin-focus";
 import {
   dayAfter,
   dayBefore,
@@ -72,9 +70,13 @@ import {
 } from "./kit/your-day-kit-cards";
 import { PairCard, ScoreCard, StagesCard } from "../shared/kit-day-cards";
 import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
-import { type YourDayCameraRequest } from "./your-day-camera";
 import { fillRows } from "./your-day-grid";
-import { chartsForOrgan, organForChart } from "./your-day-organs";
+import {
+  chartsForOrgan,
+  mapsToOrgan,
+  organForChart,
+  yourDayOrgan,
+} from "./your-day-organs";
 import { YOUR_DAY_ORGAN_ATLAS, type YourDayOrgan } from "./your-day-viewer";
 
 const atlas = ATLASES[YOUR_DAY_ORGAN_ATLAS];
@@ -252,7 +254,6 @@ export function YourDayLayout({
   const [organ, setOrgan] = useState<(YourDayOrgan & { focusHeading?: boolean }) | null>(
     null,
   );
-  const [cameraRequest, setCameraRequest] = useState<YourDayCameraRequest>();
   const [atlasGroups, setAtlasGroups] = useState<ReadonlySet<string>>();
   const catalog = useMemo(
     () =>
@@ -312,11 +313,12 @@ export function YourDayLayout({
   const visibleChartIds = organ
     ? chartsForOrgan(organ.id, catalog.charts, kitDay).map(({ id }) => id)
     : chartIds;
+  const organEmpty = organ !== null && visibleChartIds.length === 0;
   // With an organ selected, a range shows every measure mapped to it with a reading.
   const visibleRangeMetrics = organ
     ? (rangeMetrics ?? []).filter(
         ({ organs, values }) =>
-          organs?.includes(organ.id) && values.some((value) => value !== null),
+          mapsToOrgan(organs, organ.id) && values.some((value) => value !== null),
       )
     : (rangeChartIds ?? []).flatMap(
         (id) => rangeMetrics?.find((metric) => metric.id === id) ?? [],
@@ -396,22 +398,15 @@ export function YourDayLayout({
   useEffect(() => {
     if (organ?.focusHeading) chartsTitle.current?.focus();
   }, [organ]);
-  const clearOrgan = () => {
-    setOrgan(null);
-    setCameraRequest(undefined);
-  };
-  const selectOrgan = useCallback((id: string, chartId: YourDayChartId) => {
-    setOrgan({
-      id,
-      label: isTwinFocusId(id) ? twinFocus(id).label : groupLabel(id),
-      focusHeading: true,
-    });
-    const region = id === "heart" || id === "pancreas" ? id : undefined;
-    setCameraRequest(region ? { chartId, region } : undefined);
+  const clearOrgan = () => setOrgan(null);
+  // The viewer frames the selected organ, wherever it was chosen.
+  // Named as a click on the twin names it: Sleep's `allenbrain` reads "Brain".
+  const selectOrgan = useCallback((group: string) => {
+    setOrgan({ ...yourDayOrgan(group), focusHeading: true });
   }, []);
   const chartOrganAction = (chart: YourDayChartDefinition) => {
     const id = organForChart(chart, atlasGroups);
-    return id ? () => selectOrgan(id, chart.id) : undefined;
+    return id ? () => selectOrgan(id) : undefined;
   };
   const showAnatomyButton = (label: string, select: () => void) => (
     <button
@@ -439,9 +434,7 @@ export function YourDayLayout({
       ? undefined
       : (metric) => {
           const id = metric.organs?.find((group) => atlasGroups?.has(group) ?? true);
-          return id
-            ? showAnatomyButton(metric.label, () => selectOrgan(id, metric.id))
-            : undefined;
+          return id ? showAnatomyButton(metric.label, () => selectOrgan(id)) : undefined;
         },
     emptyText: organ ? ORGAN.empty : undefined,
   };
@@ -504,14 +497,10 @@ export function YourDayLayout({
         }}
         reducedMotion={reducedMotion}
         personal={personal}
-        cameraRequest={cameraRequest}
         organ={organ}
         onClearOrgan={clearOrgan}
         onOrganAtlas={setAtlasGroups}
-        onOrgan={(next) => {
-          setOrgan(next);
-          setCameraRequest(undefined);
-        }}
+        onOrgan={setOrgan}
       >
         {children}
       </YourDayVitalsPanel>
@@ -578,15 +567,17 @@ export function YourDayLayout({
                   {YOUR_DAY_COPY.personal.noReadings}
                 </p>
               )}
-              {organ && visibleChartIds.length === 0 && (
+              {/* An organ without readings fills the chart area, in place of the grid. */}
+              {organEmpty && (
                 <p
                   role="status"
-                  className="surface text-muted-foreground p-4 text-center text-sm"
+                  className="surface text-muted-foreground grid min-h-(--your-day-chart-height,16rem) flex-1 place-items-center p-4 text-center text-sm"
                 >
                   {ORGAN.empty}
                 </p>
               )}
               <div
+                hidden={organEmpty}
                 className={`twin-replay-chart-grid your-day-fixed-grid relative grid min-w-0 flex-1 ${
                   kit
                     ? "your-day-grid"

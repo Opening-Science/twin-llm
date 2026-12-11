@@ -22,6 +22,7 @@ import {
   type Picked,
   type PointerSample,
 } from "./pick-part";
+import { intersectMeshes, warmTriangleRuns } from "./chunked-raycast";
 import { WALK_SURFACE_ATTR } from "./walk-controls";
 import { heartGroupWorldBox, heartWorldBox, isHeartHit } from "../anatomy/heart-geometry";
 
@@ -117,6 +118,12 @@ export const PickSurface = ({
     };
   });
 
+  // Assist raycasts run by run (chunked-raycast.ts): build the runs while idle.
+  useEffect(() => {
+    if (!enabled || !assist || parts.length === 0) return;
+    return warmTriangleRuns(parts.map((part) => part.mesh));
+  }, [enabled, assist, parts]);
+
   useEffect(() => {
     if (!enabled) return;
     const element = gl.domElement;
@@ -130,7 +137,9 @@ export const PickSurface = ({
       const now = live.current;
       pointer.set(x, y);
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(meshes as Mesh[], false);
+      const hits = now.assist
+        ? intersectMeshes(raycaster, meshes)
+        : raycaster.intersectObjects(meshes as Mesh[], false);
       const mapped = hits.map((hit) => ({
         part: now.byMesh.get(hit.object as Mesh) ?? null,
         point: hit.point,
@@ -148,10 +157,18 @@ export const PickSurface = ({
     const pick = (x: number, y: number, radiusPx: number, hover = false) => {
       const now = live.current;
       const shownParts = now.parts.filter((part) => part.mesh.visible);
-      const center = cast(x, y, [
-        ...(now.scanRoot ? shownMeshes(now.scanRoot) : []),
-        ...shownParts.map((part) => part.mesh),
-      ]);
+      const scan = now.scanRoot ? shownMeshes(now.scanRoot) : [];
+      // An organ always beats a pass-through structure, so with assist the
+      // organs go first: the vessel tree (~760k triangles in Your Day) is
+      // tested only when no organ is under the pointer.
+      const organs = now.assist
+        ? shownParts.filter((part) => !passesThrough(part)).map((part) => part.mesh)
+        : [];
+      const organFirst = now.assist ? cast(x, y, [...scan, ...organs]) : null;
+      const center =
+        organFirst?.part && !passesThrough(organFirst.part)
+          ? organFirst
+          : cast(x, y, [...scan, ...shownParts.map((part) => part.mesh)]);
       let chosen = center;
       const rect = element.getBoundingClientRect();
       if (
@@ -161,9 +178,6 @@ export const PickSurface = ({
         rect.height > 0
       ) {
         // Organ meshes only: cheap (no vessel tree) and a vessel cannot win the vote.
-        const organs = shownParts
-          .filter((part) => !passesThrough(part))
-          .map((part) => part.mesh);
         for (const ring of ASSIST_RINGS) {
           const samples = ring.map(([dx, dy]) =>
             cast(
