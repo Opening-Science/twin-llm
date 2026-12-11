@@ -171,10 +171,13 @@ export const pickVisible = (
   depth: number,
   layers: Readonly<Record<AtlasLayerId, boolean>>,
   hiddenSystems: readonly OrganSystem[],
+  hiddenGroups: readonly string[] = [],
 ): boolean =>
   target.kind !== "part" ||
-  applyMask(layerMix(target.layer, depth), partShown(target, layers, hiddenSystems))
-    .visible;
+  applyMask(
+    layerMix(target.layer, depth),
+    partShown(target, layers, hiddenSystems, hiddenGroups),
+  ).visible;
 
 /**
  * Biomarker rows whose own highlight (G2) would light the picked part. The
