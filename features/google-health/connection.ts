@@ -30,6 +30,11 @@ import {
 } from "@/infrastructure/open-twin-adapters/google-health";
 
 import type { PreparedSync } from "@/features/wearables/audited-sync";
+import {
+  linkRow,
+  type SyncLink,
+  type SyncWritePorts,
+} from "@/features/wearables/sync-link";
 import { resolveSyncDateWindow } from "@/features/wearables/sync-window";
 
 import { buildGoogleHealthSummary, type GoogleHealthSummary } from "./summary";
@@ -42,20 +47,21 @@ const sealedTokens = (
   cipher: FieldCipher,
   rowId: string,
   tokens: Readonly<{ access_token: string; refresh_token: string }>,
+  encrypt: (plaintext: string) => string = encryptGoogleHealthSecret,
 ) => ({
   accessTokenEnc: sealToken(
     cipher,
     TABLE,
     "accessTokenEnc",
     rowId,
-    encryptGoogleHealthSecret(tokens.access_token),
+    encrypt(tokens.access_token),
   ),
   refreshTokenEnc: sealToken(
     cipher,
     TABLE,
     "refreshTokenEnc",
     rowId,
-    encryptGoogleHealthSecret(tokens.refresh_token),
+    encrypt(tokens.refresh_token),
   ),
 });
 
@@ -99,6 +105,7 @@ const toExpiry = (tokens: Auth.Credentials): Date => {
   return new Date(Date.now() + 3_500_000);
 };
 
+/** The OAuth link's write; a sync stores tokens through `storeSyncedGoogleHealthTokens`. */
 export const persistGoogleHealthTokens = async (params: {
   readonly userId: string;
   readonly tokens: Auth.Credentials;
@@ -149,7 +156,14 @@ export const exchangeAndPersistGoogleHealthCode = async (params: {
   });
 };
 
-const loadClientForUser = async (userId: string): Promise<GoogleHealthClient | null> => {
+/** The client for the stored link, and the link itself, or null when not linked. */
+const loadClientForUser = async (
+  userId: string,
+): Promise<Readonly<{
+  client: GoogleHealthClient;
+  link: SyncLink;
+  subjectKey: string | null;
+}> | null> => {
   const config = googleHealthAppConfig();
   if (!config) return null;
 
@@ -172,31 +186,85 @@ const loadClientForUser = async (userId: string): Promise<GoogleHealthClient | n
     token_type: "Bearer",
   });
 
-  return client;
+  return {
+    client,
+    link: { id: connection.id, userId },
+    subjectKey: connection.subjectKey,
+  };
 };
 
-const persistRefreshedCredentials = async (
-  userId: string,
-  client: GoogleHealthClient,
-) => {
-  const tokens = getGoogleHealthCredentials(client);
-  if (!tokens.access_token || !tokens.refresh_token) return;
+/**
+ * Stores credentials refreshed during a sync on the link the sync started
+ * from. Never an upsert, and never the row a later link wrote: after Unlink
+ * this matches no row and returns false.
+ */
+export const storeSyncedGoogleHealthTokens = async (
+  link: SyncLink,
+  tokens: Auth.Credentials,
+  ports?: SyncWritePorts,
+): Promise<boolean> => {
+  if (!tokens.access_token || !tokens.refresh_token) return false;
 
-  const cipher = await cipherForUser(userId);
-  const connection = await database().googleHealthConnection.findUnique({
-    where: { userId },
-    select: { id: true },
-  });
-  if (!connection) return;
-  await database().googleHealthConnection.update({
-    where: { userId },
+  const cipher = await (ports?.cipher ?? cipherForUser)(link.userId);
+  const { count } = await (
+    ports?.database ?? database
+  )().googleHealthConnection.updateMany({
+    where: linkRow(link),
     data: {
-      ...sealedTokens(cipher, connection.id, {
-        access_token: tokens.access_token,
-        refresh_token: tokens.refresh_token,
-      }),
+      ...sealedTokens(
+        cipher,
+        link.id,
+        { access_token: tokens.access_token, refresh_token: tokens.refresh_token },
+        ports?.encrypt,
+      ),
       accessTokenExpiresAt: toExpiry(tokens),
     },
+  });
+  return count > 0;
+};
+
+/**
+ * Stores one synced snapshot, only while the link the sync started from is
+ * still there. `lastSyncAt` is written first, inside the same transaction:
+ * it locks the connection row, so an Unlink running at the same moment waits
+ * and then deletes this snapshot too, or has already deleted the row and
+ * nothing is stored. Returns false when the link is gone.
+ */
+export const saveGoogleHealthSnapshot = async (
+  link: SyncLink,
+  snapshot: Readonly<{
+    startDate: string;
+    endDate: string;
+    summary: GoogleHealthSummary;
+    fhirBundle: unknown;
+  }>,
+  ports?: SyncWritePorts,
+): Promise<boolean> => {
+  // Sealed with the person's keys (#141); refused while their vault is locked.
+  const cipher = await (ports?.cipher ?? cipherForUser)(link.userId);
+  const id = crypto.randomUUID();
+  const data = {
+    id,
+    userId: link.userId,
+    startDate: snapshot.startDate,
+    endDate: snapshot.endDate,
+    summary: sealJson(cipher, "google_health_snapshots", "summary", id, snapshot.summary),
+    fhirBundle: sealNullableJson(
+      cipher,
+      "google_health_snapshots",
+      "fhirBundle",
+      id,
+      snapshot.fhirBundle ?? null,
+    ),
+  };
+  return (ports?.database ?? database)().$transaction(async (tx) => {
+    const { count } = await tx.googleHealthConnection.updateMany({
+      where: linkRow(link),
+      data: { lastSyncAt: new Date() },
+    });
+    if (count === 0) return false;
+    await tx.googleHealthSnapshot.create({ data });
+    return true;
   });
 };
 
@@ -210,13 +278,9 @@ export const syncGoogleHealthForUser = async (
   userId: string,
   options?: { readonly startDate?: string; readonly endDate?: string },
 ): Promise<PreparedSync<GoogleHealthSummary>> => {
-  const client = await loadClientForUser(userId);
-  if (!client) throw new Error("Connect Google Health before syncing.");
-
-  const connection = await database().googleHealthConnection.findUnique({
-    where: { userId },
-    select: { subjectKey: true },
-  });
+  const loaded = await loadClientForUser(userId);
+  if (!loaded) throw new Error("Connect Google Health before syncing.");
+  const { client, link } = loaded;
 
   const { startDate, endDate } = resolveSyncDateWindow(options);
   // Google Health wants ISO timestamps; civil-date types use the wearer's zone.
@@ -233,7 +297,7 @@ export const syncGoogleHealthForUser = async (
   });
   // Under the person's shared subject, as Oura and WHOOP are (#476).
   const bundle = buildGoogleHealthFhirBundle(responses, {
-    subjectKey: connection?.subjectKey ?? userId,
+    subjectKey: loaded.subjectKey ?? userId,
     timestamp: new Date().toISOString(),
   });
 
@@ -244,46 +308,37 @@ export const syncGoogleHealthForUser = async (
     );
   }
 
-  await persistRefreshedCredentials(userId, client);
+  await storeSyncedGoogleHealthTokens(link, getGoogleHealthCredentials(client));
 
   const summary = buildGoogleHealthSummary(bundle, { startDate, endDate });
 
   const save = async () => {
-    await database().googleHealthConnection.update({
-      where: { userId },
-      data: { lastSyncAt: new Date() },
-    });
-
-    // Sealed with the person's keys (#141); refused while their vault is locked.
-    const cipher = await cipherForUser(userId);
-    const id = crypto.randomUUID();
-    await database().googleHealthSnapshot.create({
-      data: {
-        id,
-        userId,
-        startDate,
-        endDate,
-        summary: sealJson(cipher, "google_health_snapshots", "summary", id, summary),
-        fhirBundle: sealNullableJson(
-          cipher,
-          "google_health_snapshots",
-          "fhirBundle",
-          id,
-          bundle ?? null,
-        ),
-      },
+    await saveGoogleHealthSnapshot(link, {
+      startDate,
+      endDate,
+      summary,
+      fhirBundle: bundle,
     });
   };
 
   return { synced: summary, save };
 };
 
+/**
+ * Snapshots are read only while the account is linked, so rows an older
+ * Unlink left behind never reach a prompt or a page.
+ */
+const linkedSnapshots = (userId: string) => ({
+  userId,
+  user: { googleHealthConnection: { isNot: null } },
+});
+
 export const getLatestGoogleHealthSummary = async (
   userId: string,
   ports?: { readonly cipher?: (userId: string) => Promise<FieldCipher> },
 ): Promise<GoogleHealthSummary | null> => {
   const snap = await database().googleHealthSnapshot.findFirst({
-    where: { userId },
+    where: linkedSnapshots(userId),
     orderBy: { syncedAt: "desc" },
     select: { id: true, summary: true },
   });
@@ -307,7 +362,7 @@ export const getLatestGoogleHealthBundle = async (
   ports?: { readonly cipher?: (userId: string) => Promise<FieldCipher> },
 ): Promise<unknown> => {
   const snap = await database().googleHealthSnapshot.findFirst({
-    where: { userId },
+    where: linkedSnapshots(userId),
     orderBy: { syncedAt: "desc" },
     select: { id: true, fhirBundle: true },
   });
@@ -336,6 +391,20 @@ export const getGoogleHealthConnectionStatus = async (userId: string) => {
   };
 };
 
-export const disconnectGoogleHealth = async (userId: string) => {
-  await database().googleHealthConnection.deleteMany({ where: { userId } });
+/**
+ * Unlink removes the account and everything synced from it in one transaction.
+ * A snapshot left behind would still feed every personal chat turn. The
+ * connection goes first: a sync saving at the same moment holds its row
+ * (`saveGoogleHealthSnapshot`), so this waits for it and the snapshot delete
+ * then sees the snapshot it stored.
+ */
+export const disconnectGoogleHealth = async (
+  userId: string,
+  ports?: { readonly database?: typeof database },
+): Promise<void> => {
+  const db = (ports?.database ?? database)();
+  await db.$transaction([
+    db.googleHealthConnection.deleteMany({ where: { userId } }),
+    db.googleHealthSnapshot.deleteMany({ where: { userId } }),
+  ]);
 };

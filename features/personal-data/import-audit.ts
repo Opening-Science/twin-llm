@@ -1,4 +1,5 @@
 import type { AppendInput } from "@/packages/audit/append";
+import { datasetKeyRef, ownerKeyRef } from "@/packages/audit/subject-keys";
 import { type ImportKind, isGenomeImportKind } from "@/packages/personal-data/types";
 
 /**
@@ -7,7 +8,9 @@ import { type ImportKind, isGenomeImportKind } from "@/packages/personal-data/ty
  * Never a value, a unit, a code, a test or column name, a dataset name or a
  * file name, and never a hash of any of those (a short value is easy to
  * recover from its hash by trying them all). The file's own SHA-256 covers
- * the whole file, so it says nothing about any one value.
+ * the whole file, so it says nothing about any one value; but whoever holds
+ * the file can confirm it was imported, so every row's digests are keyed
+ * (`keyRef` below) rather than plain SHA-256.
  *
  * A genome VCF's rows carry no SHA-256 either: a small VCF is a known header
  * and a handful of genotypes, few enough to recover from the file's hash by
@@ -39,16 +42,27 @@ export const fileArgs = (
   sha256: file.kind !== null && isGenomeImportKind(file.kind) ? null : file.sha256,
 });
 
+/**
+ * Whose audit key digests a row (docs/privacy-design.md 2.8): the dataset's
+ * for a row about one stored dataset, destroyed when it is deleted; the
+ * person's for the rest (a review, a refused save, the list, the delete row
+ * itself, written after the dataset's key is gone), destroyed with them.
+ */
+type KeyOwner = Readonly<{ datasetId: string }> | "owner";
+
 const event = (
   context: AuditContext,
   tool: string,
   args: Readonly<Record<string, string | number | null>>,
   result: Readonly<Record<string, string | number | boolean | null>>,
   rowCount: number,
+  keyOwner: KeyOwner = "owner",
 ): AppendInput => ({
   actor: context.actor,
   sessionId: context.sessionId,
   subjectRef: null,
+  keyRef:
+    keyOwner === "owner" ? ownerKeyRef(context.actor) : datasetKeyRef(keyOwner.datasetId),
   tool,
   args,
   result,
@@ -99,6 +113,7 @@ export const saveEvent = (
           unmapped: outcome.unmapped,
         },
         outcome.rows,
+        { datasetId: outcome.datasetId },
       );
 
 /** The page read the person's dataset list: ids and counts, no rows. */
@@ -119,7 +134,9 @@ export const renameEvent = (
   datasetId: string,
   found: boolean,
 ): AppendInput =>
-  event(context, PERSONAL_DATA_AUDIT.rename, { dataset_id: datasetId }, { found }, 0);
+  event(context, PERSONAL_DATA_AUDIT.rename, { dataset_id: datasetId }, { found }, 0, {
+    datasetId,
+  });
 
 export const deleteEvent = (
   context: AuditContext,

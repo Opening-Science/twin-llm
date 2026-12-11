@@ -7,7 +7,6 @@ import { SYNTHETIC_OURA_SLEEP } from "@/features/oura/fixtures/synthetic-sync-da
 import { SYNTHETIC_WHOOP_PAYLOAD } from "@/features/whoop/fixtures/synthetic-sync-payload";
 import { buildOuraFhirBundle } from "@/infrastructure/open-twin-adapters/oura";
 import { buildWhoopFhirBundle } from "@/infrastructure/open-twin-adapters/whoop";
-import { ouraStages } from "@/packages/personal-data/oura-sleep-stages";
 
 import { localClock } from "./local-clock";
 import {
@@ -15,6 +14,7 @@ import {
   detailRowCount,
   hourBuckets,
   meanCurve,
+  ouraStages,
   stepsDetail,
   wearableDetail,
   type DetailOptions,

@@ -64,6 +64,8 @@ export const NARRATION_TOPICS = ["heart_rate", "glucose", "insulin", "body"] as 
 export const EVENT_KINDS = ["sleep", "activity", "meal", "tag"] as const;
 export const ACTIVITIES = ["walk", "run"] as const;
 export const MEALS = ["breakfast", "lunch", "snack", "dinner"] as const;
+/** Sleep stages as a ring or watch reports them; Core is Apple's word, Light Oura's. */
+export const SLEEP_STAGES = ["awake", "rem", "core", "deep"] as const;
 
 /**
  * Why a reading is missing, in the words shown to the person. A closed set we
@@ -235,16 +237,6 @@ export type AvailableReading = ReplayReading & Readonly<{ value: number }>;
 export const isAvailable = (reading: ReplayReading): reading is AvailableReading =>
   reading.availability === "available" && reading.value !== null;
 
-const sleepStageSchema = z
-  .object({
-    stage: z.enum(["light", "deep", "rem", "awake"]),
-    from: instant,
-    to: instant,
-  })
-  .strict();
-
-export type ReplaySleepStage = Readonly<z.infer<typeof sleepStageSchema>>;
-
 const eventSchemaBase = z
   .object({
     ...scope,
@@ -254,7 +246,12 @@ const eventSchemaBase = z
     label: z.string().min(1).max(80),
     activity: z.enum(ACTIVITIES).optional(),
     meal: z.enum(MEALS).optional(),
-    sleep_stages: z.array(sleepStageSchema).optional(),
+    /** A sleep event's stages in order, when the device reports them. */
+    stages: z
+      .array(
+        z.object({ stage: z.enum(SLEEP_STAGES), from: instant, to: instant }).strict(),
+      )
+      .optional(),
     from: instant,
     to: instant,
     provenance: valuedProvenance,
@@ -263,6 +260,22 @@ const eventSchemaBase = z
     evidence: z.array(z.string().min(1)).optional(),
   })
   .strict();
+
+/** Stages lie inside their sleep, in order, without overlapping. */
+const stageIssues = (event: z.infer<typeof eventSchemaBase>): readonly string[] => {
+  const stages = event.stages ?? [];
+  const start = Date.parse(event.from);
+  const end = Date.parse(event.to);
+  return stages.some(
+    (span, index) =>
+      Date.parse(span.to) <= Date.parse(span.from) ||
+      Date.parse(span.from) < start ||
+      Date.parse(span.to) > end ||
+      (index > 0 && Date.parse(span.from) < Date.parse(stages[index - 1]!.to)),
+  )
+    ? ["sleep stages lie inside the sleep, in order, without overlapping"]
+    : [];
+};
 
 const eventShapeIssues = (event: z.infer<typeof eventSchemaBase>): readonly string[] => [
   ...(Date.parse(event.to) < Date.parse(event.from)
@@ -274,22 +287,10 @@ const eventShapeIssues = (event: z.infer<typeof eventSchemaBase>): readonly stri
   ...((event.kind === "meal") !== (event.meal !== undefined)
     ? ["a meal event, and only one, names its meal"]
     : []),
-  ...(event.sleep_stages !== undefined && event.kind !== "sleep"
-    ? ["only sleep events can contain sleep stages"]
+  ...(event.stages !== undefined && event.kind !== "sleep"
+    ? ["only a sleep event has stages"]
     : []),
-  ...(event.sleep_stages?.some(({ from, to }, index, stages) => {
-    const start = Date.parse(from);
-    const end = Date.parse(to);
-    const previous = stages[index - 1];
-    return (
-      start < Date.parse(event.from) ||
-      end > Date.parse(event.to) ||
-      start >= end ||
-      (previous !== undefined && start < Date.parse(previous.to))
-    );
-  })
-    ? ["sleep stages must be ordered, non-overlapping intervals within sleep"]
-    : []),
+  ...stageIssues(event),
   ...((event.kind === "meal" || event.kind === "tag") && event.provenance !== "entered"
     ? ["a meal or a tag is entered by the person"]
     : []),

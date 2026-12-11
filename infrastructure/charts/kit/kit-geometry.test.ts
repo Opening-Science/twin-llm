@@ -26,6 +26,7 @@ import {
   stageTotalWidths,
   spacedTicks,
   stepKey,
+  isPickKey,
   weekStep,
   streakGrid,
   weekdayLetters,
@@ -169,23 +170,6 @@ describe("hypnogram", () => {
   test("steps join one stage to the next", () => {
     const out = hypnogram(spans, { width: 120, height: 100 }, 0);
     expect(out.steps).toBe("M60,62.5 L60,87.5 M90,87.5 L90,37.5");
-  });
-
-  test("an explicit replay domain preserves blank time and does not connect gaps", () => {
-    const out = hypnogram(
-      [
-        { stage: "core", start: 30, end: 60 },
-        { stage: "deep", start: 90, end: 120 },
-      ],
-      { width: 120, height: 100 },
-      0,
-      [0, 240],
-    );
-    expect(out.blocks.map(({ x, width }) => [x, width])).toEqual([
-      [15, 15],
-      [45, 15],
-    ]);
-    expect(out.steps).toBe("");
   });
 
   test("empty and backwards spans are left out", () => {
@@ -816,5 +800,16 @@ describe("series keys", () => {
     const a = seriesKeys(rows(["qwen3:8b", "qwen3:4b"]));
     const b = seriesKeys(rows(["qwen3:4b", "qwen3:8b"]));
     expect(a).toEqual(b);
+  });
+});
+
+describe("isPickKey", () => {
+  test("Enter and Space choose; the arrows and other keys only move or do nothing", () => {
+    expect([isPickKey("Enter"), isPickKey(" ")]).toEqual([true, true]);
+    expect([isPickKey("ArrowRight"), isPickKey("Escape"), isPickKey("a")]).toEqual([
+      false,
+      false,
+      false,
+    ]);
   });
 });

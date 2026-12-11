@@ -2,32 +2,13 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-
-import { glucoseEffectApiUrl } from "@/packages/anatomy/effects";
 
 import { disposeObject3D } from "../dispose-object";
 import { nextAutoRotateDelay } from "../frame-pacing";
 import { createGlucoseFlow, type GlucoseStatus } from "./glucose-flow";
+import { loadVesselParticleAsset } from "./load-vessel-particle-asset";
 
 type Flow = ReturnType<typeof createGlucoseFlow>;
-
-/** The parsed companion, or null when the route says it is not installed. */
-const loadGlucoseEffect = async () => {
-  const response = await fetch(glucoseEffectApiUrl());
-  if (response.status === 404) {
-    const body: unknown = await response.json().catch(() => null);
-    if (
-      typeof body === "object" &&
-      body !== null &&
-      "installed" in body &&
-      body.installed === false
-    )
-      return null;
-  }
-  if (!response.ok) throw new Error(`Glucose effect answered ${response.status}`);
-  return new GLTFLoader().parseAsync(await response.arrayBuffer(), "");
-};
 
 export type GlucoseParticlesModel = Readonly<{
   density: number;
@@ -62,7 +43,7 @@ export const GlucoseParticles = ({
     let cancelled = false;
     let owned: Flow | null = null;
     onStatus("loading");
-    loadGlucoseEffect()
+    loadVesselParticleAsset()
       .then((gltf) => {
         if (cancelled) {
           if (gltf) disposeObject3D(gltf.scene);

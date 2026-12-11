@@ -11,6 +11,7 @@ import {
   MY_DAY_BEATS,
   MY_DAY_DAYS_FAILED,
   MY_DAY_LOADING,
+  MY_DAY_NO_PERSON,
   MY_DAY_MOCK_NOTE,
   MY_DAY_MOCK_OPTION,
   MY_DAY_NO_BEATS,
@@ -349,8 +350,29 @@ const DayNotes = ({ day, mock }: Readonly<{ day: KioskDay; mock: boolean }>) => 
   </div>
 );
 
-export const MyDayPanel = ({ state }: Readonly<{ state: MyDayState }>) => {
+export const MyDayPanel = ({
+  state,
+  noPerson = false,
+}: Readonly<{
+  state: MyDayState;
+  /**
+   * The Demo's cohort answered with no synthetic person: say so, rather than
+   * wait for a day that will never be asked for, and never show a made-up one.
+   */
+  noPerson?: boolean;
+}>) => {
   const mock = state.choice === MOCK_CHOICE;
+  if (noPerson) {
+    return (
+      <section className="twin-my-day" aria-labelledby={TITLE_ID}>
+        <h3 id={TITLE_ID} className="text-base font-medium">
+          {MY_DAY_TITLE}
+        </h3>
+        <p className="text-muted-foreground text-xs">{MY_DAY_NOTE}</p>
+        <p className="text-muted-foreground text-xs">{MY_DAY_NO_PERSON}</p>
+      </section>
+    );
+  }
   return (
     <section className="twin-my-day" aria-labelledby={TITLE_ID}>
       <h3 id={TITLE_ID} className="text-base font-medium">

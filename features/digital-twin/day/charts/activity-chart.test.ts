@@ -23,7 +23,7 @@ test("the shared demo provides actual Oura and Google Health fields and all thre
   expect(
     fixtures.find(({ selection }) => selection.day === "2026-10-28")?.chartData.activity,
   ).toEqual([]);
-  const catalog = buildPickerCatalog([chartData.day], [], [], intervals);
+  const catalog = buildPickerCatalog([chartData.day], [], [], { activity: intervals });
   expect(catalog.entries.find(({ id }) => id === "activity")).toMatchObject({
     chartId: "activity",
     label: "Activity",

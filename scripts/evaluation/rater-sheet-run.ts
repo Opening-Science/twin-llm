@@ -5,7 +5,7 @@
  *   bun run eval:rater-sheet -- --rater <pseudonym> --key <key.json> <sheet.csv>
  *
  * Pool: reads each run's `meta.json` and `results.jsonl` and the questions
- * and key of their set (hb or v1h, the same for every run, one model per
+ * and key of their set (hb, v1h or c3, the same for every run, one model per
  * run), and writes one sheet across all of them, `rater-sheet.csv`, with
  * `rater-sheet-key.json` (each opaque id → run, model, item and repeat), in
  * `--out` or `evaluation/rater-sheets/<pool>/` (gitignored). Rows of every run

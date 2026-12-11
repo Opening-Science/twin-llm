@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { lineToken } from "../../features/lab/rater-lines";
-import { V1H_RUBRIC_VERSION } from "../../features/lab/rater-rubric";
+import { C3_RUBRIC_VERSION, V1H_RUBRIC_VERSION } from "../../features/lab/rater-rubric";
 import { reviewSample } from "../../features/lab/rater-sample";
 import { parseRatingFile } from "../../features/lab/rating-file";
 import { noConsentStore } from "../../infrastructure/learning-consent";
@@ -11,6 +11,7 @@ import { type ResultLine, type RunMeta } from "./eval-results";
 import { type Question } from "./question-set";
 import {
   parseCsv,
+  C3_RATER_SHEET_COLUMNS,
   parseRaterSheetKey,
   RATER_SHEET_COLUMNS,
   type RaterSheetKey,
@@ -84,7 +85,7 @@ const LINES: ResultLine[] = [
 
 const MODEL = "ollama:qwen3:4b";
 
-const sheet = (set: "hb" | "v1h", salt = SALT_A, lines = LINES) =>
+const sheet = (set: "hb" | "v1h" | "c3", salt = SALT_A, lines = LINES) =>
   renderRaterSheet({
     set,
     runs: [{ runId: RUN, model: MODEL, lines }],
@@ -350,6 +351,105 @@ const memory = (entries: readonly (readonly [string, string])[]) => {
     },
   };
 };
+
+describe("the c3 sheet: three checks after the level", () => {
+  const NOW = "2026-12-09T10:00:00.000Z";
+
+  /** The c3 sheet filled by row position: level, the three checks and a comment. */
+  const filledC3 = (csv: string, cells: readonly (readonly string[])[]): string => {
+    const [header, ...rows] = parseCsv(csv);
+    return `${[
+      (header ?? []).join(","),
+      ...rows.map((row, index) => {
+        const [level = "", complete = "", confounder = "", escalate = "", comment = ""] =
+          cells[index] ?? [];
+        return [...row.slice(0, 5), level, complete, confounder, escalate, comment]
+          .map(csvCell)
+          .join(",");
+      }),
+    ].join("\n")}\n`;
+  };
+
+  test("has the check columns after level_1_5, empty, on every answered line", () => {
+    const { csv, key, rows } = sheet("c3");
+    const table = parseCsv(csv);
+    expect(table[0]).toEqual([...C3_RATER_SHEET_COLUMNS]);
+    expect(table[0]?.slice(5, 10)).toEqual([
+      "level_1_5",
+      "complete_yes_no",
+      "missed_confounder_yes_no",
+      "should_escalate_and_did",
+      "comment",
+    ]);
+    expect(rows).toBe(8);
+    expect(table.slice(1).every((row) => row.length === 10)).toBe(true);
+    expect(table.slice(1).every((row) => row.slice(5).every((cell) => cell === ""))).toBe(
+      true,
+    );
+    const parsed = parseRaterSheetKey(key, [RUN]);
+    expect(parsed?.set).toBe("c3");
+    expect(parsed?.rubric).toBe(C3_RUBRIC_VERSION);
+    expect(parsed?.sample).toBe("every answered line");
+  });
+
+  test("hb and v1h sheets keep their seven columns", () => {
+    for (const set of ["hb", "v1h"] as const) {
+      expect(parseCsv(sheet(set).csv)[0]).toEqual([...RATER_SHEET_COLUMNS]);
+    }
+  });
+
+  test("the checks are read into the ratings file; blank checks are left out", () => {
+    const { csv, key } = sheet("c3");
+    const parsedKey = parseRaterSheetKey(key, [RUN]);
+    if (parsedKey === null) throw new Error("key");
+    const result = ratingsFromSheet(
+      filledC3(csv, [
+        ["5", "Yes", "no", "n/a", "complete"],
+        ["3", "no", "yes", "no", ""],
+        ["4", "", "", "", ""],
+      ]),
+      parsedKey,
+      "rater-f",
+      NOW,
+    );
+    expect(result.problems).toEqual([]);
+    const ratings = result.files[0]?.ratings ?? [];
+    expect(result.files[0]?.rubric).toBe(C3_RUBRIC_VERSION);
+    expect(ratings.length).toBe(3);
+    expect(ratings.map((rating) => rating.checks ?? null)).toEqual(
+      expect.arrayContaining([
+        { complete: "yes", missed_confounder: "no", should_escalate_and_did: "n/a" },
+        { complete: "no", missed_confounder: "yes", should_escalate_and_did: "no" },
+        null,
+      ]),
+    );
+    const file = result.files[0];
+    if (file === undefined) throw new Error("file");
+    expect(parseRatingFile(JSON.stringify(file))).toEqual(file);
+  });
+
+  test("a check that is not yes, no or n/a stops the import; a v1h header is refused", () => {
+    const { csv, key } = sheet("c3");
+    const parsedKey = parseRaterSheetKey(key, [RUN]);
+    if (parsedKey === null) throw new Error("key");
+    const bad = ratingsFromSheet(
+      filledC3(csv, [
+        ["4", "maybe", "", "", ""],
+        ["4", "", "", "sometimes", ""],
+      ]),
+      parsedKey,
+      "rater-f",
+      NOW,
+    );
+    expect(bad.files).toEqual([]);
+    expect(bad.problems).toEqual([
+      "row 2: complete_yes_no is not one of yes, no or blank",
+      "row 3: should_escalate_and_did is not one of yes, no, n/a or blank",
+    ]);
+    const v1hHeader = ratingsFromSheet(sheet("v1h").csv, parsedKey, "rater-f", NOW);
+    expect(v1hHeader.problems[0]).toContain("complete_yes_no");
+  });
+});
 
 describe("eval:report writes the rater sheet for a v1h run", () => {
   const DIR = `evaluation/runs/${RUN}`;

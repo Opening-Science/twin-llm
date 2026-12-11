@@ -85,6 +85,70 @@ describe("checkAuthOffRequest", () => {
     ).toBeNull();
   });
 
+  test("refuses a spoofed loopback Host passed on by a proxy with X-Real-IP", () => {
+    expect(
+      checkAuthOffRequest(
+        request("GET", { host: "localhost", "x-real-ip": "203.0.113.7" }),
+      ),
+    ).toEqual({ status: 403, reason: "forwarded" });
+    expect(
+      checkAuthOffRequest(
+        request("POST", { host: "127.0.0.1:3000", "x-real-ip": "2001:db8::7" }),
+      )?.reason,
+    ).toBe("forwarded");
+    expect(
+      checkAuthOffRequest(
+        request("GET", { host: "localhost", "x-real-ip": "127.0.0.1" }),
+      ),
+    ).toBeNull();
+  });
+
+  test("refuses a foreign X-Forwarded-Host", () => {
+    expect(
+      checkAuthOffRequest(
+        request("GET", {
+          host: "localhost:3000",
+          "x-forwarded-host": "twin.example.test",
+        }),
+      )?.reason,
+    ).toBe("forwarded");
+    expect(
+      checkAuthOffRequest(
+        request("GET", {
+          host: "localhost:3000",
+          "x-forwarded-host": "localhost:3000, evil.example.test",
+        }),
+      )?.reason,
+    ).toBe("forwarded");
+    expect(
+      checkAuthOffRequest(
+        request("GET", { host: "localhost:3000", "x-forwarded-host": "localhost:3000" }),
+      ),
+    ).toBeNull();
+  });
+
+  test("reads the for and host parts of Forwarded", () => {
+    const forwarded = (value: string) =>
+      checkAuthOffRequest(request("GET", { host: "localhost:3000", forwarded: value }));
+    [
+      "for=203.0.113.7",
+      'for="[2001:db8::7]:4711"',
+      'for="198.51.100.2:80";proto=https',
+      "for=127.0.0.1, for=203.0.113.7",
+      "for=unknown",
+      "for=_hidden",
+      "host=twin.example.test",
+      "garbage",
+    ].forEach((value) => expect(forwarded(value)?.reason).toBe("forwarded"));
+    [
+      "for=127.0.0.1",
+      'for="[::1]:4711";proto=http;by=127.0.0.1',
+      'for="127.0.0.1:5000"',
+      "for=127.0.0.1;host=localhost:3000",
+      "proto=https",
+    ].forEach((value) => expect(forwarded(value)).toBeNull());
+  });
+
   test("refuses a cross-site simple POST", () => {
     const refusal = checkAuthOffRequest(
       request("POST", {

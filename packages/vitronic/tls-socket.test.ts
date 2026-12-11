@@ -238,3 +238,29 @@ describe("BodyLoop client over pinned TLS", () => {
     expect(received).toEqual([]);
   });
 });
+
+describe("BodyLoop scanner name resolved before dialling", () => {
+  const scannerName = "scanner.synthetic.test";
+  const lookup = async () => [{ address: "127.0.0.1", family: 4 }];
+
+  test("a name that resolves to loopback is refused before any connection", async () => {
+    const attempt = captureTlsFingerprint({
+      baseUrl: `https://${scannerName}:${real.port}`,
+      lookup,
+    });
+    await expect(attempt).rejects.toBeInstanceOf(ScannerUrlRejectedError);
+    expect(received).toEqual([]);
+  });
+
+  test("an operator-listed name dials the address it resolved to", async () => {
+    const fp = await captureTlsFingerprint({
+      baseUrl: `https://${scannerName}:${real.port}`,
+      urlPolicy: { allowedHosts: [scannerName] },
+      lookup,
+    });
+    expect(fp).toBe(scanner.fingerprint);
+    expect(received).toEqual([
+      { url: "/api/v2/system/tls/certificate", authorization: undefined },
+    ]);
+  });
+});

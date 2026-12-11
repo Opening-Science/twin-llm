@@ -44,7 +44,7 @@ const renderChart = (id: YourDayChartId, day: string) => {
 test("plots sensor runs without bridging gaps and labels the cursor, units and provenance", () => {
   const html = renderChart("glucose", "2026-10-27");
   expect(html).toMatch(
-    /<header[^>]*>.*Daily range.*mg\/dL.*Remove Glucose chart.*<\/header>/,
+    /<header[^>]*>.*Daily range.*mg\/dL.*Remove Sensor glucose chart.*<\/header>/,
   );
   expect(html).toMatch(
     /<div class="sr-only"><p>Synthetic demo<\/p><p>measured.*Synthetic glucose sensor.*data gap.*<\/div>/,
@@ -126,6 +126,7 @@ test("shows nightly values and reference bands without an intraday axis", () => 
   const html = renderChart("hrv_rmssd", "2026-10-27");
   expect(html).toContain('data-replay-chart="nightly-summary"');
   expect(html).toContain("Nightly summary");
+  expect(html).toMatch(/space-y-2 pt-3"><p[^>]*>Nightly summary<\/p><p[^>]*text-4xl/);
   expect(html).toContain("Derived reference band:");
   expect(html).not.toMatch(/23:59|type="range"|<polyline|<rect|Daily range/);
 });

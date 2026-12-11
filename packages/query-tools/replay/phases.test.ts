@@ -409,16 +409,17 @@ describe("no evidence, no phase", () => {
     const dst = day(DEMO_PERSON_A, DEMO_DST_DAY);
     const night = dst.events.find((one) => one.id === "sleep-night-before");
     if (night === undefined) throw new Error("no night before");
+    // A nap has no stages of its own; the night's would fall outside it.
+    const { stages: _stages, ...nap } = night;
     const napped = replayDaySchema.parse({
       ...dst,
       events: [
         ...dst.events.filter((one) => one.id !== "tag-wind-down"),
         {
-          ...night,
+          ...nap,
           id: "nap",
           from: localInstant(DEMO_DST_DAY, "11:30", DEMO_TIME_ZONE).toISOString(),
           to: localInstant(DEMO_DST_DAY, "11:50", DEMO_TIME_ZONE).toISOString(),
-          sleep_stages: undefined,
         },
       ],
     });

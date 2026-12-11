@@ -95,9 +95,12 @@ earlier history are no longer in the schema and can be dropped when convenient:
 
 `model_responses."toolParts"` (nullable JSONB) keeps the tool calls an answer
 made, in step order: `[{ seq, tool, input, output, argsSha256, resultSha256,
-rowCount, at }]`. The hashes are the audit row's (`packages/audit/hash.ts`),
-so a stored part can be checked against the chain; `rowCount` is copied from
-the audit row with the same hashes and is null when none matched. An answer
+rowCount, at }]`. The hashes are plain SHA-256 (`packages/audit/hash.ts`), so a
+part can be checked against an audit row with plain digests; `rowCount` is
+copied from the audit row with the same hashes and is null when none matched.
+A row about the person's own data or a BodyLoop subject has keyed digests
+([privacy-design.md](privacy-design.md#28-keyed-audit-digests-and-crypto-shredding)),
+so its part gets null and the card counts the output's rows instead. An answer
 that used no tool stores null. `/t/[threadId]` replays the column as the
 stream's `tool-<name>` parts (`features/compare/saved-answer.ts`); the
 browser still receives only each tool's name and state.

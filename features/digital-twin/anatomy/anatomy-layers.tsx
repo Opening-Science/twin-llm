@@ -11,7 +11,7 @@ import {
   useState,
 } from "react";
 import {
-  type Box3,
+  Box3,
   Color,
   type Material,
   Matrix4,
@@ -21,7 +21,12 @@ import {
 } from "three";
 
 import { type DemoBodyId } from "@/packages/anatomy/demo-bodies";
-import { type AtlasFit, fitAtlasToScan, placeFittedAtlas } from "@/packages/anatomy/fit";
+import {
+  type AtlasFit,
+  fitAtlasToScan,
+  placeFittedAtlas,
+  type ScanFrame,
+} from "@/packages/anatomy/fit";
 import { fittedAtlasApiUrl } from "@/packages/anatomy/fitted-atlases";
 import { partsFor, type Highlight } from "@/packages/anatomy/highlight";
 import {
@@ -43,6 +48,7 @@ import { useTwinPalette } from "../use-twin-palette";
 import { type AnatomyLoad } from "./anatomy-state";
 import {
   applyMixToUniforms,
+  applySweep,
   attachLayerFade,
   blendModeFor,
   createLayerUniforms,
@@ -83,6 +89,14 @@ const STANDALONE_FIT: AtlasFit = {
   ok: true,
 };
 
+/** The Body ↔ Organs sweep (#985): its length, the cross-fade's, and the line's shape in metres. */
+const SWEEP_SECONDS = 1.2;
+const FADE_SECONDS = 0.4;
+const SWEEP_PAD = 0.04;
+const SWEEP_SOFT = 0.012;
+/** Depth at or past which the two-stop view asks for the organs. */
+const SWEEP_ORGANS_FROM = 1.5;
+
 /**
  * The reference-anatomy layers inside the Body twin canvas. Loads the atlas the
  * first time it is asked for, fits it to the scan, and every frame eases the
@@ -106,10 +120,13 @@ export const AnatomyLayers = ({
   onPick,
   onHeartFocus,
   frame = "scan",
+  standaloneScanFrame = null,
   onStandaloneBounds,
   standaloneEffects,
   visualization = null,
   moving = false,
+  sweep = false,
+  arriveSwept = false,
   glowCues,
   glowPlaying = false,
   glowReducedMotion = reducedMotion,
@@ -140,11 +157,27 @@ export const AnatomyLayers = ({
    * atlas in its own frame, without a scan.
    */
   frame?: "scan" | "standalone";
-  /** In the standalone frame, the atlas bounds once it is ready, to fit a camera to. */
-  onStandaloneBounds?: (box: Box3) => void;
+  standaloneScanFrame?: ScanFrame | null;
+  onStandaloneBounds?: (
+    box: Box3,
+    fit: AtlasFit | null,
+    source: ScanFrame | null,
+  ) => void;
   standaloneEffects?: (context: StandaloneAtlasEffects) => ReactNode;
   visualization?: AtlasVisualization | null;
   moving?: boolean;
+  /**
+   * Two stops only (#985), Body and Organs: a line sweeps down the body over
+   * SWEEP_SECONDS, the skin cut away above it and the organs shown, and back.
+   * No glass body is left behind. Reduced motion cross-fades instead.
+   */
+  sweep?: boolean;
+  /**
+   * With the sweep: when the organs are already wanted as the atlas
+   * arrives, show them at once instead of sweeping down, so a view that
+   * opens on the organs (Twin Recap's closing card) can sweep back up.
+   */
+  arriveSwept?: boolean;
   glowCues?: readonly AtlasGlowCue[];
   glowPlaying?: boolean;
   glowReducedMotion?: boolean;
@@ -176,6 +209,9 @@ export const AnatomyLayers = ({
     [],
   );
   const live = useRef({ targetDepth, layers, hiddenSystems, reducedMotion });
+  const sweepRef = useRef(0);
+  const wasReadyRef = useRef(false);
+  const boundsRef = useRef<Box3 | null>(null);
   useEffect(() => {
     live.current = { targetDepth, layers, hiddenSystems, reducedMotion };
   });
@@ -254,7 +290,15 @@ export const AnatomyLayers = ({
 
   const fit = useMemo(() => {
     if (!prepared) return null;
-    if (frame === "standalone") return STANDALONE_FIT;
+    if (frame === "standalone") {
+      if (!standaloneScanFrame) return STANDALONE_FIT;
+      const { hipAnchor, mirrorX } = ATLASES[atlasId];
+      const match = fitAtlasToScan(
+        { box: prepared.box, hipAnchor, mirrorX },
+        standaloneScanFrame,
+      );
+      return match.ok ? match : STANDALONE_FIT;
+    }
     if (!scanRoot) return null;
     const entry = ATLASES[atlasId];
     if (fittedBody !== null) {
@@ -266,7 +310,7 @@ export const AnatomyLayers = ({
       { box: prepared.box, hipAnchor: entry.hipAnchor, mirrorX: entry.mirrorX },
       readScanFrame(scanRoot, statureM),
     );
-  }, [prepared, scanRoot, statureM, atlasId, fittedBody, frame]);
+  }, [prepared, scanRoot, statureM, atlasId, fittedBody, frame, standaloneScanFrame]);
 
   const transform = useMemo(() => {
     if (!fit?.ok) return null;
@@ -280,7 +324,13 @@ export const AnatomyLayers = ({
   useEffect(() => {
     fitOkRef.current = fit?.ok === true;
     if (!prepared || !fit) return;
-    if (frame === "standalone") onStandaloneBounds?.(prepared.box);
+    if (frame === "standalone") {
+      onStandaloneBounds?.(
+        prepared.box,
+        fit === STANDALONE_FIT ? null : fit,
+        standaloneScanFrame,
+      );
+    }
     onLoad({
       kind: "ready",
       presentLayers: [...prepared.presentLayers],
@@ -297,7 +347,7 @@ export const AnatomyLayers = ({
       );
     }
     invalidate();
-  }, [prepared, fit, frame, onLoad, onStandaloneBounds, invalidate]);
+  }, [prepared, fit, frame, onLoad, onStandaloneBounds, standaloneScanFrame, invalidate]);
 
   // The glow is per material and set only when the highlight or the atlas
   // changes; the frame loop never touches it.
@@ -352,6 +402,61 @@ export const AnatomyLayers = ({
     const next = dampDepth(depthRef.current, ready ? wanted : 0, delta, reduced);
     const moving = next !== depthRef.current;
     depthRef.current = next;
+
+    if (sweep) {
+      const goal = ready && wanted >= SWEEP_ORGANS_FROM ? 1 : 0;
+      // Time-true down to 10 fps; below that it slows rather than jumps.
+      const step = Math.min(delta, 0.1) / (reduced ? FADE_SECONDS : SWEEP_SECONDS);
+      const arriving = ready && !wasReadyRef.current;
+      wasReadyRef.current = ready;
+      const before = arriving && arriveSwept && goal === 1 ? 1 : sweepRef.current;
+      const progress =
+        goal > before ? Math.min(goal, before + step) : Math.max(goal, before - step);
+      sweepRef.current = progress;
+      const eased = progress * progress * (3 - 2 * progress);
+      const root = scanRoot;
+      if (root && (boundsRef.current === null || progress === 0)) {
+        boundsRef.current = new Box3().setFromObject(root);
+      }
+      const box = boundsRef.current;
+      const line = box
+        ? box.max.z + SWEEP_PAD - eased * (box.max.z - box.min.z + 2 * SWEEP_PAD)
+        : 0;
+      const cutting = !reduced && box !== null && eased > 0 && eased < 1;
+      for (const surface of scanSurfacesRef.current) {
+        const alpha = reduced ? 1 - eased : eased >= 1 ? 0 : 1;
+        applyMixToUniforms(surface.uniforms, { alpha, fade: 0, visible: alpha > 0 });
+        applySweep(
+          surface.uniforms,
+          cutting ? { line, soft: SWEEP_SOFT, keep: "below" } : null,
+        );
+        setBlendMode(surface.material, alpha >= 1 ? "solid" : "blend");
+      }
+      if (atlas) {
+        for (const layer of ATLAS_LAYER_IDS) {
+          const alpha = layer === "organs" ? (reduced ? eased : 1) : 0;
+          applyMixToUniforms(atlas.uniforms[layer], {
+            alpha,
+            fade: 0,
+            visible: alpha > 0,
+          });
+          applySweep(
+            atlas.uniforms[layer],
+            cutting ? { line, soft: SWEEP_SOFT, keep: "above" } : null,
+          );
+        }
+        for (const part of atlas.parts) {
+          const shownPart =
+            part.layer === "organs" && eased > 0 && partShown(part, shown, hidden);
+          const mode = reduced && eased < 1 ? "fade" : "solid";
+          Object.assign(part.mesh, { visible: shownPart });
+          setBlendMode(part.mesh.material as Material, mode);
+          setLayerPasses(part.mesh, part.layer, mode);
+        }
+      }
+      if (moving || arriving || progress !== before) invalidate();
+      return;
+    }
 
     const scanMix = layerMix("scan", next);
     for (const surface of scanSurfacesRef.current) {

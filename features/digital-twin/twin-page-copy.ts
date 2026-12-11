@@ -9,12 +9,21 @@ import {
  * says where data comes from, never what it means for a person.
  */
 export const PAGE_TITLE = "Digital Twin";
-export const YOUR_TWIN = "Your Twin";
 export const YOUR_DAY = "Your Day";
-export const YOUR_TEN_DAYS = "Your 10-Days";
+export const TWIN_REPLAY_COPY = {
+  open: "Twin Replay",
+  openNote: "Replay a day or a range of days on your twin",
+  close: "Close replay",
+  closeNote: "Back to Your Twin",
+} as const;
 export const BODY_TWIN = "Body twin";
 export const BODY_TWIN_NOTE =
   "A 3D body with reference anatomy and biomarkers. Not a statement about a person.";
+export const TWIN_HERO_COPY = {
+  controls: "3D viewer controls",
+  referenceUnavailable:
+    "Reference anatomy is unavailable. Showing the model from Your Twin.",
+} as const;
 export const SOURCES_TITLE = "Sources";
 export const SOURCES_NOTE = "Where this twin's data comes from.";
 /** Title of the collapsible list under Sources. */
@@ -63,6 +72,7 @@ export const SOURCE_TEXT = {
   selfBiomarkers: "Your connected wearables.",
   demoVitals: "Vitals of a synthetic cohort person.",
   selfVitals: "Your connected wearables.",
+  otherVitals: "Their own linked Whoop.",
 } as const;
 
 /** One plain sentence per missing source, so no part of the page is a blank box. */
@@ -75,7 +85,17 @@ export const EMPTY_TEXT = {
 
 /** Your Day: the replay clock and seek bar, date picker, viewer and charts. */
 export const YOUR_DAY_COPY = {
+  loadingDay: "Loading your day",
   clock: "Replay Clock",
+  calendar: "Days",
+  phone: {
+    seeStages: "See last night's sleep stages",
+    rows: "Today's measures",
+    close: "Close",
+  },
+  calendarSentence: (day: string) => `Replaying ${day}.`,
+  calendarHint:
+    "Arrow keys move between days, Up and Down a week; Enter replays the day.",
   replayTitle: "Daily replay",
   replay: {
     noDemoDay: "No demo replay data for this date.",
@@ -101,19 +121,74 @@ export const YOUR_DAY_COPY = {
     },
   },
   viewerRegion: "Anatomy viewer",
+  particlesNote:
+    "Illustrative particles. LDL and CRP show the last lab result, not continuous measurements.",
   chartsTitle: "Biomarker charts",
+  dataSource: {
+    button: (label: string) => `Data source: ${label}`,
+    imported: "Imported",
+    explanation: {
+      measured: "A device reading. In demo data, the reading is simulated.",
+      derived: "Calculated from other readings or inputs.",
+      synthetic: "Generated for the demo, not recorded from a person.",
+      entered: "Entered by a person.",
+      imported:
+        "Imported from a file; the original measurement method is not recorded here.",
+    },
+  },
   picker: {
     group: "Replay date picker",
     dialog: "Choose replay date",
     current: "Replay date: ",
+    currentRange: "Replay range: ",
     empty: "Choose date",
     selected: "Selected date",
     today: "Today",
     previousDay: "Previous day",
     nextDay: "Next day",
+    mode: "Show",
+    dayMode: "Day",
+    rangeMode: "Range",
+    presets: "Quick ranges",
+    lastDays: (count: number) => `Last ${count} days`,
+    rangeHint: "Pick the first day, then the last.",
+    pickLast: "Now pick the last day.",
+    rangeTitle: (first: string, last: string) => `${first} to ${last}`,
+    dayCount: (count: number) => `${count} ${count === 1 ? "day" : "days"}`,
+    tooLong: (max: number) => `Choose up to ${max} days.`,
+    apply: "Apply",
+    cancel: "Cancel",
+  },
+  range: {
+    invalid: "That date or range could not be read, so one day is shown instead.",
+    tooLong: (max: number) =>
+      `Ranges can be up to ${max} days, so one day is shown instead.`,
+    personalTitle: (count: number) => `${count} days`,
+    days: "Days",
+    daysNote: "A day counts when any measure has a reading that day.",
+    measuredDays: (measured: number, total: number) =>
+      `${measured} of ${total} days have readings.`,
+    calendarHint:
+      "Arrow keys move between days, Up and Down a week; Enter focuses one. Change the range with the date picker.",
+    noMetrics: "No imported or synced readings in this range.",
+    failed: "Could not load this range's readings. The focused day is still shown.",
+    truncated: (day: string) =>
+      `Imported readings were read up to ${day}; this range holds more than one view reads at once.`,
+    connectorWindow:
+      "Synced wearables are read from their latest sync, so earlier days may show no data.",
+    aggregation: {
+      sum: "Daily total",
+      mean: "Daily average",
+      last: "Daily value",
+    },
+    dayValue: (label: string, value: string, unit: string, day: string) =>
+      `${label} was ${value} ${unit} on ${day}.`.replace(/ {2}/g, " "),
+    noDayValue: (label: string, day: string) => `No ${label} reading on ${day}.`,
+    readoutNoData: "no data",
   },
   chart: {
-    glucose: "Glucose",
+    /** Sensor (CGM) and blood readings are different measures, so each says which. */
+    glucose: "Sensor glucose",
     bloodGlucose: "Blood glucose",
     steps: "Steps",
     restingHeartRate: "Resting heart rate",
@@ -133,6 +208,20 @@ export const YOUR_DAY_COPY = {
     focus: (label: string) => `Show anatomy for ${label}`,
     resetFocus: "Return to full-body view",
     stale: "Stale · last reading",
+    kitNow: (label: string, value: string, unit: string) =>
+      `${label} is ${value} ${unit} now.`,
+    kitNowRange: (
+      label: string,
+      value: string,
+      unit: string,
+      low: string,
+      high: string,
+    ) => `${label} is ${value} ${unit} now; today it ranges from ${low} to ${high}.`,
+    kitLast: (label: string, at: string) =>
+      `No ${label} reading now; the last was at ${at}.`,
+    kitNoneYet: (label: string) => `No ${label} reading yet at this time.`,
+    kitNone: (label: string) => `No ${label} recorded today.`,
+    notYet: "No reading yet",
     band: "Derived reference band:",
     gaps: (count: number) => `${count} data ${count === 1 ? "gap" : "gaps"}`,
     to: "to",
@@ -174,10 +263,9 @@ export const YOUR_DAY_COPY = {
   chartPicker: {
     open: "Add biomarkers",
     title: "Add biomarkers",
-    selectedBadge: (count: number, max: number) => `${count}/${max} selected`,
+    selectedBadge: (count: number) => `${count} selected`,
     close: "Close biomarker picker",
-    intro: (max: number) =>
-      `Choose up to ${max} charts to personalise your daily replay.`,
+    intro: "Choose the charts to personalise your daily replay.",
     search: "Search biomarkers",
     category: "Biomarker category",
     allCategories: "All biomarkers",
@@ -185,7 +273,6 @@ export const YOUR_DAY_COPY = {
     unit: "Unit:",
     provider: "Provider:",
     noSeries: "This biomarker has no time series in Your Day replay.",
-    full: "Remove a chart from the selection to free up a slot.",
     whyUnavailable: (label: string) => `Why is ${label} unavailable?`,
     availability: (label: string) => `${label} availability`,
     pages: "Biomarker results pages",
@@ -196,10 +283,7 @@ export const YOUR_DAY_COPY = {
     page: (number: number) => `Page ${number}`,
     showing: (first: number, last: number, total: number) =>
       `Showing ${first}–${last} of ${total} ${total === 1 ? "biomarker" : "biomarkers"}`,
-    selected: (count: number, max: number) => `${count} of ${max} charts selected`,
-    limitReached: "You’ve reached the chart limit.",
-    remaining: (count: number) =>
-      `You can add ${count} more ${count === 1 ? "biomarker" : "biomarkers"}.`,
+    selected: (count: number) => `${count} ${count === 1 ? "chart" : "charts"} selected`,
     cancel: "Cancel",
     apply: "Apply selection",
     labProvider: "Lab result (Anchor catalogue)",
@@ -208,7 +292,7 @@ export const YOUR_DAY_COPY = {
     replaySeries: "Time series in Day Replay.",
     sensorGlucose: "Glucose readings from a continuous sensor.",
     sleepIntervals: "Sleep intervals in Day Replay.",
-    sleepStages: "Sleep stages in Day Replay. Select a stage on the chart to jump to it.",
+    sleepStages: "Last night's sleep stages and sleep score.",
     activityLevels:
       "Timed activity levels in Day Replay. Select an interval to jump to it.",
     sleepOnTimeline: "Sleep is shown on the replay timeline, not as a chart.",
@@ -235,59 +319,107 @@ export const YOUR_DAY_COPY = {
   },
 } as const;
 
-/** Your 10-Days: ten nights side by side, one selected (#866). */
+/** A range in Your Day: the chart kit's cards for a stretch of nights, one focused (#866). */
 export const YOUR_TEN_DAYS_COPY = {
-  rangeNav: "Nights shown",
-  rangeChoices: { "7": "Week", "10": "10 days", "30": "Month", custom: "Custom" },
-  from: "From",
-  to: "To",
-  apply: "Show",
-  customNote: (most: number) => `Up to ${most} nights.`,
-  measuredNights: (measured: number, total: number) =>
-    `${measured} of ${total} nights measured`,
   range: (first: string, last: string) => `${first} to ${last}`,
+  weekOf: (first: string, last: string) => `${first} to ${last}`,
+  weeklyAverage: "average",
+  rangeMedian: "Median",
+  weeklyMedian: "Weekly median",
+  stepsTotal: (total: string, when: string) => `${total} steps ${when}.`,
   synthetic: "Synthetic data",
-  days: "Night",
-  daysHint: "Use the arrow keys to move between nights.",
-  chartTitle: "Resting heart rate and HRV",
-  chartNote: `One point per night. The shaded band is the usual range from the ${BASELINE_WINDOW_DAYS} days before; it starts once ${BASELINE_MIN_NIGHTS} nights are on record.`,
-  resting: "Resting heart rate",
-  hrv: "HRV",
-  delta: "Difference from usual",
-  lowestNight: "Lowest in the night",
-  peak: "Highest in the day",
-  steps: "Steps",
-  stepsPartial: "partly recorded",
-  activity: "Walk and run",
-  activityValue: (walk: string, run: string) => `${walk} walk · ${run} run`,
-  lookNote: "A night to look at, not a verdict on the person.",
-  howWorkedOut: "How is this worked out?",
-  estimate: "Estimate",
-  highestInDay: "Highest",
-  activityRule: "Minutes of the walks and runs the device recorded on this day.",
   measured: "Measured",
   derived: "Derived",
-  sources: "Sources",
-  noSources: "No device recorded this day.",
-  tableCaption: (title: string) => `Resting heart rate and HRV: ${title.toLowerCase()}`,
-  date: "Date",
-  zones: "Heart-rate zones",
-  zoneNames: {
-    light: "Light",
-    moderate: "Moderate",
-    intense: "Intense",
-    very_intense: "Very intense",
+  syntheticTag: "Synthetic",
+  enteredTag: "Entered",
+  howWorkedOut: "How is this worked out?",
+  noData: "No data",
+  usual: "Usual",
+  label: {
+    stages: "Sleep: Stages",
+    score: "Sleep: Score",
+    nights: "Nights",
+    resting: "Resting heart rate",
+    hrv: "HRV",
+    heart: "Heart rate",
+    steps: "Steps",
+    weekly: "Steps: Weekly",
+    stepsTrend: "Steps: Daily",
+    scoreTrend: "Sleep: Nightly scores",
+    restingTrend: "Resting heart rate: Nightly",
+    hrvTrend: "HRV: Nightly",
   },
-  zonesNoHeartRate: "No heart rate recorded on this day.",
-  zonesNoAge: "No age on record, so no zones.",
-  zonesMax: (max: string, age: number) =>
-    `Estimated maximum ${max} bpm from age ${age}, not measured.`,
-  stripTitle: "Heart rate through the day",
-  stripNight: "Night",
-  stripLow: "Lowest in the night",
-  stripNone: "No heart rate recorded on this day.",
-  stripGapNote: "Gaps are times with no reading; they are not joined.",
-  personal: "Ten nights from your own devices are not shown here yet.",
-  openDay: "Open this day in Your Day",
-  backToTenDays: "Back to Your 10-Days",
+  /** The night that ended on a day: within the last week by its weekday, else by its date. */
+  nightByWeekday: (weekday: string) => `on ${weekday} night`,
+  nightByDate: (date: string) => `on the night of ${date}`,
+  onDay: (day: string) => `on ${day}`,
+  lastNightWords: "last night",
+  todayWords: "today",
+  deepSleep: (time: string, when: string) => `You spent ${time} in deep sleep ${when}.`,
+  noSleep: (when: string) => `No sleep was recorded ${when}.`,
+  scoreTitle: "Sleep score",
+  score: (score: number, when: string) =>
+    `Your sleep score was ${score} ${when}, from duration, bedtime and interruptions.`,
+  scoreSummary: (score: number, when: string) => `Your sleep score was ${score} ${when}.`,
+  noScore: (when: string) => `No sleep score ${when}.`,
+  nightly: (name: string, value: string, unit: string, when: string) =>
+    `${name} was ${value}${unit ? ` ${unit}` : ""} ${when}`,
+  nightlyNoUsual: `; a usual needs ${BASELINE_MIN_NIGHTS} nights on record.`,
+  nightlySame: ", the same as your usual.",
+  nightlyGap: (gap: number, above: boolean) =>
+    `, ${gap} ${above ? "above" : "below"} your usual.`,
+  noNightly: (name: string, when: string) => `No ${name} was recorded ${when}.`,
+  heartRange: (low: number, high: number, when: string) =>
+    `Your heart rate ranged from ${low} to ${high} beats per minute ${when}.`,
+  noHeart: (when: string) => `No heart rate was recorded ${when}.`,
+  noHeartYet: "No heart rate recorded yet at this time.",
+  noStepsYet: "No steps recorded yet at this time.",
+  waitingForReplay: "No readings yet at this replay time.",
+  replayRange: "Range so far",
+  heartRangeSoFar: (low: number, high: number) =>
+    `Your heart rate has ranged from ${low} to ${high} beats per minute so far today.`,
+  stepsSoFar: (total: string, more: boolean) =>
+    `${total} steps so far today, ${more ? "more" : "fewer"} than usual by now.`,
+  lastNight: "Last night",
+  latest: "Latest",
+  steps: (total: string, when: string, more: boolean, wholeDay: boolean) =>
+    `${total} steps ${when}, ${more ? "more" : "fewer"} than usual by ${wholeDay ? "the end of the day" : "then"}.`,
+  stepsNoUsual: (total: string, when: string) =>
+    `${total} steps ${when}; a usual needs ${BASELINE_MIN_NIGHTS} days on record.`,
+  noSteps: (when: string) => `No steps were recorded ${when}.`,
+  weekly: (average: string, days: number) =>
+    `You averaged ${average} steps a day on the ${days} days with steps.`,
+  noWeekly: "No steps were recorded in these 7 days.",
+  averageSteps: "Average steps",
+  measuredNights: (measured: number, total: number) =>
+    `${measured} of ${total} nights measured.`,
+  calendarHint:
+    "Arrow keys move between nights, Up and Down a week; Enter focuses one. Change the range with the date picker.",
+  readoutMeasured: "measured",
+  readoutNoData: "no data",
+  legend: {
+    measured: "Measured",
+    noData: "No data",
+    selected: "Selected",
+    notShown: "Not shown",
+  },
+  note: {
+    stages: "Synthetic stages (demo).",
+    nightly: `Usual: median of the ${BASELINE_WINDOW_DAYS} days before.`,
+    nightlyShort: `Usual: ${BASELINE_WINDOW_DAYS}-day median.`,
+    heart: "Lowest to highest, hour by hour.",
+    steps: "Grey is your usual by the same hour.",
+    weekly: "Each day against the week's average.",
+    scoreTrend: "Each night's score; the line is the range's median.",
+    nights: "A night counts as measured when it has a resting heart rate or HRV reading.",
+    stepsTrend: "Each day's total; the line is the range's median.",
+  },
+  table: {
+    caption: (title: string) => `Each night shown: ${title.toLowerCase()}`,
+    date: "Night ending",
+    resting: "Resting heart rate",
+    hrv: "HRV",
+    score: "Sleep score",
+    steps: "Steps",
+  },
 } as const;

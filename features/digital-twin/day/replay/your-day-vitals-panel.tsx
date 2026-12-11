@@ -1,21 +1,31 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useDeferredValue, useId, useMemo, useState, type ReactNode } from "react";
 
 import { formatNumber } from "@/infrastructure/format-measure";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 
-import { GLUCOSE_NOT_INSTALLED } from "../../anatomy/glucose-control";
 import { type GlucoseStatus } from "../../anatomy/glucose-flow";
 import { useReplayGlowCues, useReplaySnapshot } from "../../replay/replay-provider";
+import { type YourDayChartId } from "../charts/your-day-charts";
+import { PARTICLE_KINDS, type ParticleKind } from "../charts/your-day-particle-sources";
 import { type YourDayCameraRequest } from "../your-day-camera";
-import { YourDayViewer } from "../your-day-viewer";
+import { TwinHeroDayViewer } from "../../twin-hero-stage";
+import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import {
   availableVitalSeries,
-  glucoseParticleDensity,
   vitalReadingAt,
   type VitalSeries,
 } from "./your-day-vitals";
+import {
+  labParticleReadings,
+  replayParticleReading,
+  selectedParticleSource,
+  type ParticleSelection,
+  type ParticleSourceChart,
+  type ParticleSourceOptions,
+  type ReplayParticleModel,
+} from "./your-day-particle-model";
 
 const LABEL = { heart: "Heart rate", blood: "Blood glucose", sensor: "Sensor glucose" };
 
@@ -30,7 +40,7 @@ function VitalReadout({
   group: "heart" | "glucose";
   options: readonly VitalSeries[];
   selected: VitalSeries | undefined;
-  onSelect: (id: string) => void;
+  onSelect?: (id: string) => void;
   cursorMs: number;
   zone: string;
 }>) {
@@ -46,7 +56,7 @@ function VitalReadout({
   return (
     <div className="min-w-0">
       <p className="text-sm font-medium">{selected ? LABEL[selected.metric] : label}</p>
-      {options.length > 1 && (
+      {onSelect && options.length > 1 && (
         <div className="mt-1">
           <label htmlFor={id} className="sr-only">
             {label} animation source
@@ -91,100 +101,202 @@ function VitalReadout({
 
 export function YourDayVitalsPanel({
   series,
+  particleOptions,
+  particleSelection,
+  onParticleSource,
   reducedMotion,
   personal,
   cameraRequest,
+  day,
+  children,
 }: Readonly<{
-  series: ReadonlyMap<string, VitalSeries>;
+  series: ReadonlyMap<YourDayChartId, VitalSeries>;
+  particleOptions: ParticleSourceOptions;
+  particleSelection: ParticleSelection;
+  onParticleSource: (kind: ParticleKind, id: YourDayChartId) => void;
   reducedMotion: boolean;
   personal: boolean;
   cameraRequest?: YourDayCameraRequest;
+  /**
+   * The day the series belong to, when the replay runs over several days;
+   * a lab's last result then carries over from earlier days.
+   */
+  day?: string;
+  children?: ReactNode;
 }>) {
-  const { cursorMs, selection, status } = useReplaySnapshot();
+  const { cursorMs: liveCursorMs, selection, status } = useReplaySnapshot();
+  // The thumb and clock follow the pointer; the 3D effects can trail a drag.
+  const cursorMs = useDeferredValue(liveCursorMs);
   const glowCues = useReplayGlowCues();
+  const labDay = day ?? selection.day;
+  const carryLabs = day !== undefined;
   const [heartId, setHeart] = useState("");
-  const [glucoseId, setGlucose] = useState("");
-  const [glucoseStatus, setGlucoseStatus] = useState<GlucoseStatus>("idle");
+  const [particleStatus, setParticleStatus] = useState<GlucoseStatus>("idle");
   const [retry, setRetry] = useState(0);
   const hearts = useMemo(() => availableVitalSeries(series.values(), "heart"), [series]);
-  const glucoses = useMemo(
-    () => availableVitalSeries(series.values(), "glucose"),
-    [series],
-  );
   const heart = hearts.find(({ id }) => id === heartId) ?? hearts[0];
-  const glucose =
-    glucoses.find(({ id }) => id === glucoseId) ??
-    glucoses.find(({ metric }) => metric === "sensor") ??
-    glucoses[0];
   const hr = vitalReadingAt(heart, cursorMs);
-  const level = vitalReadingAt(glucose, cursorMs);
-  const density = glucoseParticleDensity(
-    level.state === "available" ? level.reading.value : null,
+  const groups = useMemo(
+    () =>
+      PARTICLE_KINDS.map((kind) => {
+        const options = particleOptions[kind];
+        const chart = selectedParticleSource(kind, options, particleSelection);
+        return {
+          kind,
+          options,
+          chart,
+          vitals: chart ? series.get(chart.id) : undefined,
+          labs:
+            chart && kind !== "glucose"
+              ? labParticleReadings(chart, labDay, carryLabs)
+              : [],
+        };
+      }),
+    [particleOptions, particleSelection, labDay, carryLabs, series],
   );
-  const glucoseModel = useMemo(
-    () => ({
-      density,
-      status: glucoseStatus,
-      onStatus: setGlucoseStatus,
-      retry,
-    }),
-    [density, glucoseStatus, retry],
+  const particles = useMemo(() => {
+    const models: ReplayParticleModel[] = [];
+    for (const { kind, chart, vitals, labs } of groups) {
+      // Over a range, a day without readings keeps its layer at zero, so
+      // seeking across days never tears down and rebuilds the particles.
+      if (chart && (carryLabs || vitals?.readings.length || labs.length)) {
+        const { density } = replayParticleReading(chart, vitals, labs, cursorMs);
+        models.push({ kind, density, ...chart.particleSource.style });
+      }
+    }
+    return models;
+  }, [groups, carryLabs, cursorMs]);
+  const sourceControls = groups.filter(
+    ({ kind, options, chart }) =>
+      options.length > 1 ||
+      (options.length === 1 && !chart) ||
+      (personal && kind === "glucose" && chart),
   );
 
+  const hasParticleNotice = particles.length > 0 && particleStatus === "error";
   return (
-    <div className="flex flex-col gap-2 p-2">
-      <YourDayViewer
-        playing={status === "playing"}
-        glowCues={glowCues}
-        reducedMotion={reducedMotion}
-        bpm={hr.state === "available" ? hr.reading.value : null}
-        glucose={glucose ? glucoseModel : null}
-        showVitals={heart !== undefined || glucose !== undefined}
-        cameraRequest={cameraRequest}
-      />
-      {personal && (
-        <section aria-label="Replay vitals" className="space-y-2 px-2 pb-2">
-          <p className="text-eyebrow">Personal readings</p>
-          <div className="grid gap-2 @min-[20rem]:grid-cols-2">
-            <VitalReadout
-              group="heart"
-              options={hearts}
-              selected={heart}
-              onSelect={setHeart}
-              cursorMs={cursorMs}
-              zone={selection.time_zone}
-            />
-            <VitalReadout
-              group="glucose"
-              options={glucoses}
-              selected={glucose}
-              onSelect={setGlucose}
-              cursorMs={cursorMs}
-              zone={selection.time_zone}
-            />
-          </div>
-          {glucose && (
-            <p className="text-muted-foreground text-xs">
-              Illustrative particles, not measured glucose particles or blood velocity.
+    <>
+      <section
+        aria-label={YOUR_DAY_COPY.viewerRegion}
+        className="surface min-w-0 p-2 empty:hidden"
+      >
+        <TwinHeroDayViewer
+          playing={status === "playing"}
+          glowCues={glowCues}
+          reducedMotion={reducedMotion}
+          bpm={hr.state === "available" ? hr.reading.value : null}
+          particles={particles}
+          particleRetry={retry}
+          onParticleStatus={setParticleStatus}
+          showVitals={heart !== undefined || particles.length > 0}
+          cameraRequest={cameraRequest}
+        />
+      </section>
+      {(personal || sourceControls.length > 0 || hasParticleNotice || children) && (
+        <div className="surface min-w-0 space-y-2 p-2">
+          {children}
+          {personal && (
+            <section aria-label="Replay vitals" className="space-y-2 px-2 pb-2">
+              <p className="text-eyebrow">Personal readings</p>
+              <div className="grid gap-2 @min-[20rem]:grid-cols-2">
+                <VitalReadout
+                  group="heart"
+                  options={hearts}
+                  selected={heart}
+                  onSelect={setHeart}
+                  cursorMs={cursorMs}
+                  zone={selection.time_zone}
+                />
+              </div>
+            </section>
+          )}
+          {sourceControls.length > 0 && (
+            <section aria-label="Replay particle sources" className="space-y-2 px-2 pb-2">
+              {sourceControls.map(({ kind, options, chart, vitals }) => (
+                <div key={kind}>
+                  <ParticleSourcePicker
+                    options={options}
+                    chart={chart}
+                    onSelect={(id) => onParticleSource(kind, id)}
+                  />
+                  {kind === "glucose" && chart && (
+                    <VitalReadout
+                      group="glucose"
+                      options={[]}
+                      selected={vitals}
+                      cursorMs={cursorMs}
+                      zone={selection.time_zone}
+                    />
+                  )}
+                </div>
+              ))}
+            </section>
+          )}
+          {/* Particles not fetched is a setup step for us, not news for a visitor:
+          the body simply shows no particles (docs/anatomy.md names the fetch). */}
+          {hasParticleNotice && (
+            <p role="status" className="text-muted-foreground text-xs">
+              Could not load the particles.{" "}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => setRetry((value) => value + 1)}
+              >
+                Try again
+              </button>
             </p>
           )}
-        </section>
+        </div>
       )}
-      {glucose && glucoseStatus === "missing" && (
-        <p className="text-muted-foreground text-xs">{GLUCOSE_NOT_INSTALLED}</p>
-      )}
-      {glucose && glucoseStatus === "error" && (
-        <p role="status" className="text-muted-foreground text-xs">
-          Could not load the particles.{" "}
-          <button
-            type="button"
-            className="underline"
-            onClick={() => setRetry((value) => value + 1)}
-          >
-            Try again
-          </button>
-        </p>
-      )}
+    </>
+  );
+}
+
+function ParticleSourcePicker({
+  options,
+  chart,
+  onSelect,
+}: Readonly<{
+  options: readonly ParticleSourceChart[];
+  chart: ParticleSourceChart | undefined;
+  onSelect: (id: YourDayChartId) => void;
+}>) {
+  const id = useId();
+  const label = options[0]?.particleSource.label;
+  if (!label || (chart && options.length === 1)) return null;
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="text-xs">
+        {label} particle source
+      </label>
+      <select
+        id={id}
+        className="bg-card border-input ml-2 max-w-full rounded-md border px-1 py-1 text-xs"
+        value={chart?.id ?? ""}
+        onChange={(event) => {
+          const option = options.find(({ id }) => id === event.target.value);
+          if (option) onSelect(option.id);
+        }}
+      >
+        <option value="" disabled>
+          Choose a visible chart
+        </option>
+        {options.map((option, index) => {
+          const title = `${option.label} · ${option.sources.join(", ")}`;
+          const duplicate = options.some(
+            (entry) =>
+              entry.id !== option.id &&
+              entry.label === option.label &&
+              entry.sources.join(", ") === option.sources.join(", "),
+          );
+          return (
+            <option key={option.id} value={option.id}>
+              {title}
+              {duplicate ? ` (${index + 1})` : ""}
+            </option>
+          );
+        })}
+      </select>
     </div>
   );
 }

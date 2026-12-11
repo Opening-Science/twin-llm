@@ -141,17 +141,19 @@ make it a component in `infrastructure/ui-kit/` or a class in `app/globals.css`.
 **Page widths and spacing.** A page's outer column uses one of these classes from
 `app/globals.css`, never its own `max-w-*` and padding:
 
-| Class              | Text column | For                                                       |
-| ------------------ | ----------- | --------------------------------------------------------- |
-| `.page-form`       | 34rem       | One task on its own (the first-run card)                  |
-| `.page-reading`    | 53rem       | Running text (the docs, the Synthea generator)            |
-| `.page-wide`       | 61rem       | Everything else: chat, Customize, the Lab, models, twin   |
-| `.page-extra-wide` | 75rem       | Dashboards that need wider side-by-side panels (Your Day) |
+| Class              | Text column | For                                                           |
+| ------------------ | ----------- | ------------------------------------------------------------- |
+| `.page-form`       | 34rem       | One task on its own (the first-run card)                      |
+| `.page-reading`    | 53rem       | Running text (the docs, the Synthea generator)                |
+| `.page-wide`       | 61rem       | Everything else: chat, Customize, the Lab, models             |
+| `.page-extra-wide` | 75rem       | Dashboards that need wider side-by-side panels (Digital Twin) |
 
 Each class adds the gutter at the sides (`--page-gutter`: 1rem on a phone, 1.5rem from
 640px) and the block above and below (`--page-block`: 2.5rem). Add `.page-stack` for a
 column of sections `--page-section` (2rem) apart. Inside an area that already has the
 gutter, such as the chat's answers and prompt bar, `.page-column` caps the width.
+On pages without a thread bar, the floating sidebar toggle fits inside that top
+gutter rather than adding a second one.
 
 **Accessibility the linter cannot see.** Check contrast, a visible focus ring and full
 keyboard use by eye, in the light and the dark theme. A field that turns its own outline
@@ -191,7 +193,8 @@ Use these from `infrastructure/ui-kit/` before writing classes by hand:
 - **`SegmentedControl`** for a set of exclusive options that apply immediately. It sets
   `aria-pressed`. A server-rendered group of links uses the `.segmented` and
   `.segmented-item` classes with `aria-current` instead. A row wider than its column
-  scrolls sideways inside the pill rather than widening the page.
+  scrolls sideways inside the control rather than widening the page. Digital Twin
+  navigation uses smaller corner radii without changing the shared pill default.
 - **`Switch`** for one setting that turns on or off at once (`role="switch"`, a
   real button, a label naming what it turns on).
 - **`Field`** for a labelled input or select. It connects the label, hint and error for

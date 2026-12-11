@@ -183,6 +183,8 @@ export const barsWithLine = (
 export type StreakDay = Readonly<{
   date: string;
   done: boolean;
+  /** A day outside the stretch being looked at: drawn without fill, still readable. */
+  muted?: boolean;
   /** What the readout says when this day is focused. */
   readout?: string;
 }>;
@@ -191,6 +193,7 @@ export type StreakCell = Readonly<{
   date: string;
   day: number;
   done: boolean;
+  muted: boolean;
   today: boolean;
   row: number;
   col: number;
@@ -239,6 +242,7 @@ export const streakGrid = (
       date: d.date,
       day,
       done: d.done,
+      muted: d.muted ?? false,
       today: d.date === today,
       row: Math.floor(offset / 7),
       col: offset % 7,
@@ -247,6 +251,9 @@ export const streakGrid = (
     };
   });
 };
+
+/** The keys that choose the focused mark in a picker: Enter and Space. */
+export const isPickKey = (key: string): boolean => key === "Enter" || key === " ";
 
 /** Weekday letters from the week start: M T W T F S S or S M T W T F S. */
 export const weekdayLetters = (weekStart: 0 | 1 = 1): readonly string[] => {
@@ -335,7 +342,7 @@ export type StageSpan = Readonly<{
 
 export type Hypnogram = Readonly<{
   /** In time order, each with its span's readout. */
-  blocks: readonly (Bar & StageSpan)[];
+  blocks: readonly (Bar & { stage: SleepStage; readout?: string })[];
   /** Thin verticals where one stage hands over to the next. */
   steps: string;
   laneY: Readonly<Record<SleepStage, number>>;
@@ -348,12 +355,7 @@ export type Hypnogram = Readonly<{
  * Stage spans (start and end in minutes, or any one unit) drawn as blocks
  * on four lanes across the night, joined by steps.
  */
-export const hypnogram = (
-  spans: readonly StageSpan[],
-  box: Box,
-  gap = 6,
-  domain?: readonly [number, number],
-): Hypnogram => {
+export const hypnogram = (spans: readonly StageSpan[], box: Box, gap = 6): Hypnogram => {
   const laneHeight = (box.height - gap * (STAGE_LANES.length - 1)) / STAGE_LANES.length;
   const laneY = Object.fromEntries(
     STAGE_LANES.map((s, i) => [s, i * (laneHeight + gap)]),
@@ -367,11 +369,12 @@ export const hypnogram = (
       valid.filter((s) => s.stage === stage).reduce((sum, s) => sum + s.end - s.start, 0),
     ]),
   ) as Record<SleepStage, number>;
-  const [start, end] = domain ?? [valid[0]?.start ?? 0, valid.at(-1)?.end ?? 0];
-  const span = end - start || 1;
+  const start = valid[0]?.start ?? 0;
+  const span = (valid.at(-1)?.end ?? 0) - start || 1;
   const x = (t: number): number => ((t - start) / span) * box.width;
   const blocks = valid.map((s) => ({
-    ...s,
+    stage: s.stage,
+    readout: s.readout,
     x: x(s.start),
     y: laneY[s.stage],
     width: Math.max(1, x(s.end) - x(s.start)),
@@ -381,12 +384,10 @@ export const hypnogram = (
     .slice(1)
     .map((s, i) => {
       const prev = valid[i]!;
-      if (prev.end !== s.start) return "";
       const a = laneY[prev.stage] + laneHeight / 2;
       const b = laneY[s.stage] + laneHeight / 2;
       return `M${coord(x(s.start))},${coord(a)} L${coord(x(s.start))},${coord(b)}`;
     })
-    .filter(Boolean)
     .join(" ");
   return { blocks, steps, laneY, laneHeight, minutes };
 };

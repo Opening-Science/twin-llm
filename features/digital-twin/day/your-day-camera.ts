@@ -66,7 +66,7 @@ export function yourDayChartFocus({
 type CameraPose = Readonly<{ target: Vector3; offset: Vector3; zoomScale: number }>;
 
 export function yourDayCameraPose(
-  camera: OrthographicCamera,
+  camera: Pick<OrthographicCamera, "position" | "zoom">,
   orbitTarget: Vector3,
   fittedZoom: number,
 ): CameraPose {
@@ -99,7 +99,7 @@ export function yourDayRegionPose(
 }
 
 export function applyYourDayCameraPose(
-  camera: OrthographicCamera,
+  camera: Pick<OrthographicCamera, "position" | "zoom" | "updateProjectionMatrix">,
   orbitTarget: Vector3,
   fittedZoom: number,
   from: CameraPose,

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, mock, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -8,9 +8,10 @@ import type {
 } from "@/features/connectors/ark-status-view";
 import type { BodyTwinPreview } from "./bodyloop-avatar";
 
+import { moduleMocker } from "@/tests/support/mock-module";
+
 import { BODY_PANEL_LABEL } from "./body-panel";
 import { BODY_TWIN_LOADING, BODYLOOP_NO_SCANS } from "./bodyloop-avatar";
-import { DigitalTwinScreen } from "./digital-twin-screen";
 import { type TwinContext } from "./page-sections";
 import {
   BODY_TWIN,
@@ -19,6 +20,21 @@ import {
   GENOME_TWIN,
   SOURCES_TITLE,
 } from "./twin-page-copy";
+
+// Stub the router instead of providing Next's AppRouterContext: once another
+// file loads Next's server runtime, its require hook can hand this file and
+// `next/navigation` different copies of that context.
+const router = {
+  back() {},
+  forward() {},
+  refresh() {},
+  push() {},
+  replace() {},
+  prefetch() {},
+};
+const mockModuleForFile = moduleMocker({ mock, afterAll });
+await mockModuleForFile("next/navigation", { useRouter: () => router });
+const { DigitalTwinScreen } = await import("./digital-twin-screen");
 
 /** The line that used to stand above a Demo-only picker (removed in D6). */
 const NO_SUBJECTS_LINE = "No BodyLoop subjects";
@@ -86,9 +102,10 @@ const html = (
   preview?: Parameters<typeof DigitalTwinScreen>[0]["preview"],
   bodyPreview?: BodyTwinPreview,
   contextPreview?: TwinContext,
+  hero = false,
 ) =>
   renderToStaticMarkup(
-    createElement(DigitalTwinScreen, { preview, bodyPreview, contextPreview }),
+    createElement(DigitalTwinScreen, { preview, bodyPreview, contextPreview, hero }),
   );
 
 const demoContext: TwinContext = {
@@ -224,6 +241,15 @@ describe("DigitalTwinScreen", () => {
 
   test("no Sources section before the viewer reports its subject", () => {
     expect(html({ enabled: false }, bodyEmpty)).not.toContain(`>${SOURCES_TITLE}</h2>`);
+  });
+
+  test("the hero Sources surface shows before a subject loads, with no replay buttons of its own", () => {
+    const markup = html({ enabled: false }, bodyEmpty, undefined, true);
+    expect(markup).toContain("surface twin-timeline-panel");
+    expect(markup).toContain(`>${SOURCES_TITLE}</h2>`);
+    expect(markup).not.toContain("Go to Your Day");
+    expect(markup).not.toContain("See the last 10 days");
+    expect(markup).not.toContain("<dt");
   });
 
   test("no placeholder card or developer command on the page", () => {

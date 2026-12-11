@@ -22,9 +22,11 @@ export const PERSONAL_READ_PURPOSES = [
   "connectors-page",
   "dashboard-page",
   "day-replay",
+  "day-range",
   "sync-oura",
   "sync-whoop",
   "sync-google-health",
+  "subject-whoop-summary",
 ] as const;
 
 export type PersonalReadPurpose = (typeof PERSONAL_READ_PURPOSES)[number];

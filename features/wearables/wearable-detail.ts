@@ -1,7 +1,5 @@
 import type { Bundle, Observation } from "fhir/r4";
 
-import { ouraStages } from "@/packages/personal-data/oura-sleep-stages";
-
 import { type WearableSource } from "./dashboard-headings";
 import {
   addDays,
@@ -101,6 +99,15 @@ const STEPS_CODE = "55423-8";
 const SLEEP_DURATION_CODE = "93832-4";
 const TIME_IN_BED_CODE = "103213-5";
 
+/** Oura's hypnogram: one character per 5 minutes from bedtime. */
+const OURA_PHASE: Readonly<Record<string, StageName>> = {
+  "1": "deep",
+  "2": "core",
+  "3": "rem",
+  "4": "awake",
+};
+const OURA_PHASE_MS = 5 * 60_000;
+
 /** Google's stage types. Classic sleep (ASLEEP, RESTLESS) has no stages and is left out. */
 const GOOGLE_STAGE: Readonly<Record<string, StageName>> = {
   AWAKE: "awake",
@@ -152,6 +159,19 @@ const epoch = (iso: string | undefined): number | null => {
   const ms = iso ? Date.parse(iso) : Number.NaN;
   return Number.isFinite(ms) ? ms : null;
 };
+
+/** Runs of one character become one block each. */
+export const ouraStages = (phases: string, startMs: number): readonly RawStage[] =>
+  [...phases].reduce<RawStage[]>((blocks, char, i) => {
+    const stage = OURA_PHASE[char];
+    if (!stage) return blocks;
+    const startAt = startMs + i * OURA_PHASE_MS;
+    const last = blocks.at(-1);
+    if (last && last.stage === stage && last.endMs === startAt) {
+      return [...blocks.slice(0, -1), { ...last, endMs: startAt + OURA_PHASE_MS }];
+    }
+    return [...blocks, { stage, startMs: startAt, endMs: startAt + OURA_PHASE_MS }];
+  }, []);
 
 const ouraPeriods = (all: readonly Observation[], timeZone: string): SleepPeriod[] =>
   all.flatMap((o) => {

@@ -1,21 +1,24 @@
 import { type Biomarker } from "@/packages/biomarkers/anchor-layer";
-import { type ActivityInterval } from "@/packages/query-tools/replay/activity-intervals";
 import { listBiomarkers } from "@/packages/biomarkers/catalogue";
 import { VITAL_ANATOMY } from "@/packages/biomarkers/vitals";
 import { MEASURES, type Measure } from "@/packages/personal-data/wearable-measure-codes";
+import { type ActivityInterval } from "@/packages/query-tools/replay/activity-intervals";
+import { type SLEEP_STAGES } from "@/packages/query-tools/replay/items";
+import { localDayBounds } from "@/packages/query-tools/replay/local-time";
 import { type ReplayDay } from "@/packages/query-tools/replay/replay-day";
 
 import { SYSTEM_LABEL } from "../../anatomy/anatomy-copy";
 import { VITAL_LABEL } from "../../biomarkers/biomarker-copy";
+import { type AtlasGlowCue, type ReplayGlowCue } from "../../replay/replay-glow-cues";
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
-import { chartUnitFor } from "./your-day-chart-units";
-import { SLEEP_STAGE_CHART_ID, sleepStageChart } from "./sleep-stage-chart";
+import { chartPresentation, chartUnitFor } from "./your-day-chart-units";
 import { ACTIVITY_CHART_ID, activityChart } from "./activity-chart";
 import { type DayObservation, observationCharts } from "./your-day-observations";
 import {
   anchorMarkerFor,
   discoverYourDayCharts,
   MEASURE_SYSTEMS,
+  SLEEP_CHART_ID,
   type YourDayChartDefinition,
   type YourDayChartId,
 } from "./your-day-charts";
@@ -38,28 +41,73 @@ const anchorId = (marker: Biomarker) => `anchor:${marker.id}`;
 const anchorSearch = (marker: Biomarker) =>
   `${marker.nameDe} ${marker.loincCode} ${marker.id} ${marker.unitUcum}`;
 
+const sleepSourcesOf = (days: readonly ReplayDay[], staged: boolean) =>
+  [
+    ...new Set(
+      days.flatMap(({ events }) =>
+        events
+          .filter(({ kind, stages }) => kind === "sleep" && (!staged || stages?.length))
+          .map(({ source }) => source.name),
+      ),
+    ),
+  ].sort();
+
+/** How each sleep stage lights the atlas during replay (#992); awake stays dark. */
+export const SLEEP_GLOW = {
+  core: { color: "#728EC7", intensity: 0.4 },
+  deep: { color: "#3550E0", intensity: 0.9 },
+  rem: { color: "#C49BFF", intensity: 0.9, system: "nervous" },
+  awake: null,
+} as const satisfies Record<(typeof SLEEP_STAGES)[number], AtlasGlowCue | null>;
+
+/** The day's staged sleep as glow intervals, clipped to the local day. */
+export const sleepGlowCues = (day: ReplayDay): readonly ReplayGlowCue[] => {
+  const { start, end } = localDayBounds(day.day, day.time_zone);
+  return day.events.flatMap(({ kind, stages }) =>
+    kind === "sleep" && stages
+      ? stages.flatMap(({ stage, from, to }) => {
+          const glow = SLEEP_GLOW[stage];
+          const startMs = Math.max(start.getTime(), Date.parse(from));
+          const endMs = Math.min(end.getTime(), Date.parse(to));
+          return glow && startMs < endMs ? [{ ...glow, startMs, endMs }] : [];
+        })
+      : [],
+  );
+};
+
+/** Last night's stages and score as one chart; kit cards draw it (#984). */
+const sleepChart = (sources: readonly string[]): YourDayChartDefinition => ({
+  id: SLEEP_CHART_ID,
+  selector: null,
+  view: chartPresentation("min", VITAL_LABEL.sleep, "interval"),
+  label: VITAL_LABEL.sleep,
+  system: VITAL_ANATOMY.sleep.system,
+  measure: null,
+  sources,
+  glowCues: ({ day }) => sleepGlowCues(day),
+});
+
 export function buildPickerCatalog(
   days: readonly ReplayDay[],
   markers: readonly Biomarker[] = listBiomarkers(),
   observations: readonly DayObservation[] = [],
-  activity: readonly ActivityInterval[] = [],
+  /**
+   * Offer last night's sleep as a chart (only the kit cards can draw it), and
+   * the day's timed activity levels as one.
+   */
+  options: Readonly<{
+    sleepChart?: boolean;
+    activity?: readonly ActivityInterval[];
+  }> = {},
 ) {
-  const sleeps = days.flatMap(({ events }) =>
-    events.filter(({ kind }) => kind === "sleep"),
-  );
-  const sleepSources = [...new Set(sleeps.map(({ source }) => source.name))].sort();
-  const stageSources = [
-    ...new Set(
-      sleeps.flatMap(({ source, sleep_stages }) =>
-        sleep_stages?.length ? [source.name] : [],
-      ),
-    ),
+  const stagedSources = options.sleepChart ? sleepSourcesOf(days, true) : [];
+  const activitySources = [
+    ...new Set((options.activity ?? []).map(({ source }) => source)),
   ].sort();
-  const activitySources = [...new Set(activity.map(({ source }) => source))].sort();
   const charts: YourDayChartDefinition[] = [
+    ...(stagedSources.length ? [sleepChart(stagedSources)] : []),
     ...discoverYourDayCharts(days),
     ...observationCharts(observations, markers),
-    ...(stageSources.length ? [sleepStageChart(stageSources)] : []),
     ...(activitySources.length ? [activityChart(activitySources)] : []),
   ];
   const chartsByMeasure = new Map<Measure, YourDayChartDefinition[]>();
@@ -98,7 +146,7 @@ export function buildPickerCatalog(
         ...shared,
         id: marker && index === 0 ? anchorId(marker) : chart.id,
         chartId: chart.id,
-        unit: chart.id === SLEEP_STAGE_CHART_ID ? null : chart.view.label,
+        unit: chart.view.label,
         provider: chart.sources.join(", "),
         description: marker?.loincDisplay ?? PICKER.replaySeries,
       }),
@@ -112,11 +160,11 @@ export function buildPickerCatalog(
     id: chart.id,
     chartId: chart.id,
     label: chart.label,
-    unit: chart.view.label,
+    unit: chart.id === SLEEP_CHART_ID ? null : chart.view.label,
     category: SYSTEM_LABEL[chart.system],
     provider: chart.sources.join(", "),
     description:
-      chart.id === SLEEP_STAGE_CHART_ID
+      chart.id === SLEEP_CHART_ID
         ? PICKER.sleepStages
         : chart.id === ACTIVITY_CHART_ID
           ? PICKER.activityLevels
@@ -132,7 +180,8 @@ export function buildPickerCatalog(
   );
   for (const chart of charts) if (chart.marker) matched.add(chart.marker.id);
 
-  if (!stageSources.length && sleepSources.length) {
+  const sleepSources = sleepSourcesOf(days, false);
+  if (stagedSources.length === 0 && sleepSources.length > 0) {
     entries.push({
       id: "sleep",
       chartId: null,

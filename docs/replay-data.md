@@ -76,7 +76,7 @@ does not have, never a stand-in.
 |                      | 22 Oct                        | Nothing recorded.                                                                                                                                      |
 |                      | 23 Oct                        | The ring stops syncing at 20:00: later heart rate is stale.                                                                                            |
 |                      | 28 Oct                        | No glucose sensor worn, no steps or activity recorded: heart rate, nightly values, sleep and tags only.                                                |
-|                      | 29 Sep–19 Oct                 | Nightly values only: history for a personal baseline.                                                                                                  |
+|                      | 29 Sep–19 Oct                 | Nightly values, a night of sleep with stages, and steps (a run every third day): history for a personal baseline. No heart rate by day.                |
 | `synthetic-replay-b` | 26–29 Oct 2026                | No history: no baseline can be formed.                                                                                                                 |
 
 Heart rate, steps and sensor glucose come every 15 minutes; meals and "Winding down" are
@@ -131,27 +131,14 @@ animate the glow. Glow does not reveal hidden anatomy or move the camera.
 Pausing freezes the pulse, and reduced motion switches cues instantly and
 uses a steady glow.
 
-In Your Day, open **Add biomarkers** and select **Sleep**. The chart is
-available when the replay data contains sleep stages. If six charts are
-already selected, deselect one to make room. The built-in synthetic
-demo includes stage sequences on its overnight sleep events (22:45–06:30),
-using the same five-minute Oura decoder as the wearable detail view. The chart
-clips those stages to the selected replay day. The hypnogram shows separate
-stage blocks for one recorded sleep period at a time. If there are multiple periods, use
-the **Sleep period** selector to preview another without moving replay.
-The chart switches when replay enters a sleep period, and only shows the
-cursor when replay is inside the displayed period. The text above the plot
-shows the stage under the cursor and clears when no stage is recorded there.
-Click a stage on the
-chart to jump to it, or focus the chart and use the arrow keys and Enter.
-Try **Light sleep (00:00)** or **Deep sleep (00:40)** for whole-body halos
-(`#728EC7` and `#3550E0`), **REM sleep (04:40)** for a `#C49BFF` halo on the
-nervous system only, or **Awake (02:05)** to clear it.
-Press **Play** inside a stage to see the pulse. A sleep interval without stage
-data still appears on the timeline, without inventing stages or glow cues.
+Last night's **Sleep** chart (the kit's stages and score cards) supplies glow
+cues from the sleep event's stages, clipped to the replay day: core (light)
+and deep sleep give whole-body halos (`#728EC7` and `#3550E0`), REM a
+`#C49BFF` halo on the nervous system only, and awake clears it. A sleep
+interval without stage data gives no glow cues.
 
-**Activity** is also available under **Add biomarkers** when timed intensity
-records are present. Open the **27 Oct** demo and seek to **Light (09:10)**,
+**Activity** is available under **Add biomarkers** when timed intensity
+records are present; it is not among the charts a day opens on. Open the **27 Oct** demo and seek to **Light (09:10)**,
 **Moderate (12:30)**, or **Vigorous (18:00)** to see the whole-body halo colors
 `#94854B`, `#9C790F`, and `#F2B705`. The same renderer handles fades and pulses.
 The [chart kit's interval timeline](../infrastructure/charts/kit/interval-timeline.tsx)

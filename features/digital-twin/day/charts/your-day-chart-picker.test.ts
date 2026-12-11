@@ -69,9 +69,21 @@ test("groups replay measures and Anchor lab markers under the same body systems"
       .sort(),
   ).toEqual(["anchor:BM-128", "blood_glucose", "glucose"]);
   expect(search("sleep", "Nervous").find(({ id }) => id === "sleep")).toMatchObject({
-    chartId: "sleep",
-    description: "Sleep stages in Day Replay. Select a stage on the chart to jump to it.",
+    chartId: null,
+    unavailableReason: "Sleep is shown on the replay timeline, not as a chart.",
   });
+});
+
+test("with the kit, last night's sleep is a chart to add and remove like the others", () => {
+  const kitCatalog = buildPickerCatalog(days, undefined, [], { sleepChart: true });
+  expect(kitCatalog.charts[0]?.id).toBe("sleep");
+  expect(kitCatalog.entries.find(({ id }) => id === "sleep")).toMatchObject({
+    chartId: "sleep",
+    unit: null,
+    description: "Last night's sleep stages and sleep score.",
+  });
+  expect(kitCatalog.entries.filter(({ id }) => id === "sleep")).toHaveLength(1);
+  expect(toggleYourDayChart(["sleep", "steps"], "sleep")).toEqual(["steps"]);
 });
 
 test("lists the full wearable registry even when no replay readings exist", () => {
@@ -111,7 +123,6 @@ test("discovers available series instead of listing a fixed set of charts", () =
     "heart_rate",
     "hrv_rmssd",
     "resting_heart_rate",
-    "sleep",
     "steps",
   ]);
   const day = days[0]!;
@@ -119,7 +130,6 @@ test("discovers available series instead of listing a fixed set of charts", () =
     {
       ...day,
       readings: day.readings.filter(({ stream }) => stream === "heart_rate"),
-      events: [],
     },
   ]);
   expect(heartOnly.charts.map(({ id }) => id)).toEqual(["heart_rate"]);
@@ -171,18 +181,15 @@ test("includes every Anchor biomarker without offering an unsupported replay cha
   });
 });
 
-test("draft toggles leave active charts untouched and respect the six-card limit", () => {
+test("draft toggles leave active charts untouched and have no limit", () => {
   const active = ["heart_rate", "glucose"] as const;
   const draft = toggleYourDayChart(active, "steps");
   expect(draft).toEqual(["heart_rate", "glucose", "steps"]);
   expect(active).toEqual(["heart_rate", "glucose"]);
-  expect(toggleYourDayChart(draft, "steps")).toEqual(active);
+  expect(toggleYourDayChart(draft, "steps")).toEqual([...active]);
 
-  const full = catalog.charts.map(({ id }) => id);
-  expect(toggleYourDayChart(full, "heart_rate")).not.toContain("heart_rate");
-  const alternativeDraft = [
-    ...full.filter((id) => id !== "heart_rate"),
-    "steps" as const,
-  ];
-  expect(toggleYourDayChart(alternativeDraft, "heart_rate")).toBe(alternativeDraft);
+  const others = catalog.charts.map(({ id }) => id).filter((id) => id !== "heart_rate");
+  const many = [...others, ...others.map(() => "steps" as const)].slice(0, 9);
+  expect(many.length).toBeGreaterThan(6);
+  expect(toggleYourDayChart(many, "heart_rate")).toEqual([...many, "heart_rate"]);
 });

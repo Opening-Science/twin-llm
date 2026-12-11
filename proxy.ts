@@ -8,7 +8,7 @@ import {
   authOffRefusalResponse,
   checkAuthOffRequest,
 } from "@/infrastructure/auth-off-request-guard";
-import { isAuthDisabled, syntheaEnv } from "@/infrastructure/env";
+import { isAuthDisabled, isSyntheaOnlyServer, syntheaEnv } from "@/infrastructure/env";
 
 /**
  * Next 16's request hook (formerly `middleware.ts`).
@@ -20,7 +20,10 @@ import { isAuthDisabled, syntheaEnv } from "@/infrastructure/env";
  * Requests for the generator's host (`SYNTHEA_HOST`) are answered first and
  * never reach the rest of the app: that host serves the public Synthea
  * generator only, which needs no sign-in and holds no personal data
- * (`features/synthea/synthea-host-route.ts`).
+ * (`features/synthea/synthea-host-route.ts`). A server run with auth off under
+ * the production override (`isSyntheaOnlyServer`) is that host and nothing
+ * else: every other request is not found, so no `Host` header a client sends
+ * through a reverse proxy can reach the rest of the app.
  *
  * One route is left out: `POST /api/gbd/imports` takes GBD files up to 1 GB
  * (#434). Next buffers in memory every request body the proxy sees and cuts
@@ -42,12 +45,22 @@ const notFound = (): Response =>
     headers: { "content-type": "text/plain; charset=utf-8" },
   });
 
+/** How this server runs; read from the env by `proxy`, passed in by tests. */
+export type ProxySetup = Readonly<{
+  authDisabled: boolean;
+  syntheaOnly: boolean;
+  syntheaHost: string;
+}>;
+
 /** The generator host's answer, or null for a request to any other host. */
-const syntheaHostResponse = (request: NextRequest): Response | null => {
+const syntheaHostResponse = (
+  request: NextRequest,
+  syntheaHost: string,
+): Response | null => {
   const route = syntheaHostRoute(
     request.headers.get("host"),
     request.nextUrl.pathname,
-    syntheaEnv().host,
+    syntheaHost,
   );
   if (route.kind === "other-host") return null;
   if (route.kind === "not-found") return notFound();
@@ -59,10 +72,15 @@ const syntheaHostResponse = (request: NextRequest): Response | null => {
   return NextResponse.rewrite(url, { request: { headers } });
 };
 
-const proxy = async (request: NextRequest, event: NextFetchEvent): Promise<Response> => {
-  const synthea = syntheaHostResponse(request);
+export const handleRequest = async (
+  request: NextRequest,
+  event: NextFetchEvent,
+  setup: ProxySetup,
+): Promise<Response> => {
+  const synthea = syntheaHostResponse(request, setup.syntheaHost);
   if (synthea !== null) return synthea;
-  if (!isAuthDisabled())
+  if (setup.syntheaOnly) return notFound();
+  if (!setup.authDisabled)
     return (await signedInProxy(request, event)) ?? NextResponse.next();
 
   const refusal = checkAuthOffRequest(request);
@@ -72,6 +90,13 @@ const proxy = async (request: NextRequest, event: NextFetchEvent): Promise<Respo
   }
   return applyThreadRules(request);
 };
+
+const proxy = (request: NextRequest, event: NextFetchEvent): Promise<Response> =>
+  handleRequest(request, event, {
+    authDisabled: isAuthDisabled(),
+    syntheaOnly: isSyntheaOnlyServer(),
+    syntheaHost: syntheaEnv().host,
+  });
 
 export default proxy;
 

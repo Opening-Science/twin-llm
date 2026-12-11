@@ -1,0 +1,52 @@
+import { type Group, Matrix4, OrthographicCamera, PerspectiveCamera } from "three";
+
+export function createYourDayParticleView() {
+  const orthographic = new OrthographicCamera();
+  const perspective = new PerspectiveCamera();
+  let camera: OrthographicCamera | PerspectiveCamera | null = null;
+  const placement = new Matrix4();
+  const listeners = new Set<() => void>();
+  let visible = false;
+
+  return {
+    publish(
+      source: OrthographicCamera | PerspectiveCamera,
+      anchor: Group,
+      vesselsVisible: boolean,
+    ) {
+      source.updateMatrixWorld();
+      anchor.updateWorldMatrix(true, false);
+      if (
+        camera &&
+        camera.type === source.type &&
+        visible === vesselsVisible &&
+        camera.matrixWorld.equals(source.matrixWorld) &&
+        camera.projectionMatrix.equals(source.projectionMatrix) &&
+        placement.equals(anchor.matrixWorld)
+      )
+        return;
+      visible = vesselsVisible;
+      camera =
+        source instanceof PerspectiveCamera
+          ? perspective.copy(source, false)
+          : orthographic.copy(source, false);
+      placement.copy(anchor.matrixWorld);
+      for (const listener of listeners) listener();
+    },
+    apply(anchor: Group) {
+      if (!camera) return null;
+      anchor.matrix.copy(placement);
+      Object.assign(anchor, { matrixWorldNeedsUpdate: true });
+      return camera;
+    },
+    vesselsVisible: () => visible,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
+export type YourDayParticleView = ReturnType<typeof createYourDayParticleView>;

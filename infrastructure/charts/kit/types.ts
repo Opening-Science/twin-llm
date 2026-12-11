@@ -88,8 +88,9 @@ export type InsightCardProps = Base &
     headingLevel?: HeadingLevel;
     /** Compact spacing for cards in dense dashboard grids. */
     density?: "default" | "compact";
-    /** Optional card action, independent of the chart's interactive content. */
     headerAction?: ReactNode;
+    headerMeta?: ReactNode;
+    bodyClassName?: string;
     /** The one insight sentence; also what a screen reader reads for the chart. */
     sentence: string;
     /** Shown under the chart when state is empty, e.g. "7 nights needed". */
@@ -114,12 +115,13 @@ export type HeroValue = Readonly<{ label: string; value: string; unit?: string }
 /** C04: today in the category colour, the reference in grey. */
 export type ComparisonPairProps = Base &
   Named &
-  Readonly<{ today: HeroValue; reference: HeroValue }>;
+  Readonly<{ today: HeroValue; reference: HeroValue; emphasizePrimary?: boolean }>;
 
 /** C05: today's running total against the usual one, `now` from 0 to 1. */
 export type CumulativeDayProps = Base &
   Interactive &
   Readonly<{
+    compact?: boolean;
     today: readonly DaySample[];
     average: readonly DaySample[];
     now: number;
@@ -139,12 +141,22 @@ export type WeeklyBarsProps = Base &
     hero: string;
     unit?: string;
     weekStart?: 0 | 1;
+    /** One letter per bar, for seven days that are not a calendar week, e.g. F S S M T W T. */
+    letters?: readonly string[];
   }>;
 
 /** C07: done days filled, other days on the track, today outlined. */
 export type StreakGridProps = Base &
   Interactive &
-  Readonly<{ days: readonly StreakDay[]; today: string; weekStart?: 0 | 1 }>;
+  Readonly<{
+    days: readonly StreakDay[];
+    today: string;
+    weekStart?: 0 | 1;
+    /** The outlined day, when it is not today: a calendar that picks a day. */
+    selected?: string;
+    /** Makes the grid a picker: a click, a tap, Enter or Space on a day chooses it. */
+    onSelect?: (date: string) => void;
+  }>;
 
 /** C08: one bar from minimum to maximum per bucket, MIN and MAX written. */
 export type RangeBarsProps = Base &
@@ -157,12 +169,18 @@ export type RangeBarsProps = Base &
     format?: (value: number) => string;
     /** The unit after MIN and MAX numbers, e.g. "bpm": "MAX 114 bpm". */
     unit?: string;
+    showExtrema?: boolean;
+    /** Chart height in pixels, at least 112 (default 168). */
+    height?: number;
   }>;
 
 /** C09: four lanes with a duration under each label. */
 export type HypnogramProps = Base &
   Interactive &
   Readonly<{
+    compact?: boolean;
+    /** Fill the plot space inside a height-constrained flex column. */
+    fillHeight?: boolean;
     /** The night's stages in order. */
     spans?: readonly StageSpan[];
     /**
@@ -174,16 +192,6 @@ export type HypnogramProps = Base &
     coreWord?: "Core" | "Light";
     /** Lane words; defaults to Awake, REM, Core (or `coreWord`), Deep. Overrides `coreWord`. */
     labels?: Readonly<Partial<Record<SleepStage, string>>>;
-    /** Optional stage fills in place of the kit's default palette. */
-    stageColors?: Readonly<Partial<Record<SleepStage, string>>>;
-    connectStages?: boolean;
-    compact?: boolean;
-    /** A fixed time domain and controlled cursor, in the same unit as the spans. */
-    replay?: Readonly<{
-      domain: readonly [number, number];
-      cursor: number;
-      onSeek?: (time: number) => void;
-    }>;
     /** Start and end words for the axis, e.g. ["23:04", "06:31"]. */
     axis?: readonly [string, string];
     /** How a duration in the spans' unit is written; defaults to "1 hr 5 min" from minutes. */
@@ -194,6 +202,7 @@ export type HypnogramProps = Base &
 export type ScoreRingProps = Base &
   Interactive &
   Readonly<{
+    compact?: boolean;
     title: string;
     /** A describing word for the band, e.g. "High". */
     band: string;
@@ -218,6 +227,8 @@ export type ConsistencyProps = Base &
     target: number | null;
     reference: HeroValue;
     last: HeroValue;
+    /** The bar in the category colour; the last one with a value when left out. */
+    highlight?: number;
     axis?: readonly [string, string];
     /**
      * Where the bars start instead of zero, e.g. 22:00 as 1,320 minutes, so a
@@ -286,6 +297,9 @@ export type LabResultCardProps = Base &
     sentence: string;
     rows: readonly Readonly<{ label: string; value: string }>[];
   }>;
+
+/** C19: a tiny line beside a compact row's number; a picture only. */
+export type SparklineProps = Base & Readonly<{ values: readonly (number | null)[] }>;
 
 /** C18: three to about eight axes, each on its own 0 to max; today against the reference. */
 export type RadarProps = Base & Interactive & Readonly<{ axes: readonly RadarAxis[] }>;

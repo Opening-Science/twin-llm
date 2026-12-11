@@ -17,6 +17,8 @@ import {
   RangeBars,
   ResearchFigure,
   ScoreRing,
+  Sparkline,
+  sparkRuns,
   StreakGrid,
   WeeklyBars,
   dimmed,
@@ -1189,40 +1191,6 @@ test("the consistency chart draws its usual band, named", () => {
 });
 
 describe("hypnogram options", () => {
-  test("the replay readout follows stage boundaries and clears in gaps", () => {
-    const spans = [
-      { stage: "deep", start: 0, end: 30, readout: "Deep sleep" },
-      { stage: "rem", start: 30, end: 60, readout: "REM sleep" },
-    ] as const;
-    const readout = (cursor: number) =>
-      html(
-        <Hypnogram
-          category="sleep"
-          spans={spans}
-          defaultFocus={0}
-          replay={{ domain: [0, 90], cursor }}
-        />,
-      )
-        .match(/<p[^>]*aria-live="polite"[^>]*>(.*?)<\/p>/)?.[1]
-        ?.trim();
-    expect(readout(29)).toBe("Deep sleep");
-    expect(readout(30)).toBe("REM sleep");
-    expect(readout(60)).toBe("");
-    expect(readout(-1)).toBe("");
-  });
-  test("the replay cursor uses the same fixed domain as the plotted stages", () => {
-    const out = html(
-      <Hypnogram
-        category="sleep"
-        compact
-        spans={[{ stage: "deep", start: 30, end: 60 }]}
-        replay={{ domain: [0, 240], cursor: 120 }}
-      />,
-    );
-    expect(out).toContain('<line data-replay-cursor="" x1="118" x2="118"');
-    expect(out).toContain('y2="126"');
-    expect(out).toContain('x="29.5"');
-  });
   test("totals only: one bar per lane, its total, no times and no keys", () => {
     const out = html(
       <Hypnogram
@@ -1319,6 +1287,51 @@ describe("units and durations", () => {
     expect(out).toContain("Bedtime: 25/30");
     // The score in the middle of the ring.
     expect(out).toContain(">—</text>");
+  });
+
+  test("the ring shrinks inside a narrow card instead of pushing past it (#1026)", () => {
+    const parts = [
+      { label: "Duration", value: 45, max: 50, readout: "Duration · 45 of 50" },
+    ];
+    for (const ring of [
+      ...STATES.map((state) => charts(state).ring),
+      <ScoreRing
+        key="live"
+        category="sleep"
+        title="Sleep score"
+        band="High"
+        parts={parts}
+      />,
+    ]) {
+      const out = html(ring);
+      // The words never shrink: they keep their width, capped to leave the
+      // ring's 5rem floor and the 1rem gap.
+      const TEXT = '<div class="max-w-[calc(100%-6rem)] shrink-0 space-y-2">';
+      expect(out).toContain(TEXT);
+      // The ring is the only part that gives way: it starts at full size and
+      // stops at its floor, and the text column is the only one held rigid.
+      expect(out).toContain('<div class="min-w-20 basis-33">');
+      expect(out.split("shrink-0")).toHaveLength(2);
+      // The ring fills its box rather than holding a fixed width.
+      expect(out).toMatch(/<svg[^>]*class="block h-auto w-full"/);
+    }
+  });
+
+  test("the compact ring stays at its compact size and omits the visible title", () => {
+    const out = html(
+      <ScoreRing
+        category="sleep"
+        compact
+        title="Sleep score"
+        band="High"
+        parts={[{ label: "Duration", value: 45, max: 50 }]}
+      />,
+    );
+    expect(out).toContain('aria-label="Sleep score"');
+    expect(out).not.toContain(">Sleep score<");
+    expect(out).toContain("gap-2");
+    expect(out).toContain("max-w-[calc(100%-5.5rem)] shrink-0 space-y-1");
+    expect(out).toContain('<div class="min-w-20 basis-20">');
   });
 
   test("stage totals use the shared duration: a whole hour reads 7 hr", () => {
@@ -1427,4 +1440,125 @@ test("a hero handed EMPTY_VALUE reads no data, even when the chart has values", 
   expect(out).toContain('<span class="sr-only">no data</span>');
   expect(spoken(out)).not.toContain(EMPTY_VALUE);
   expect(spoken(out)).toContain("23:48");
+});
+
+describe("picking a night (#866)", () => {
+  const nights = [52, 55, 61, 54] as const;
+  const consistency = (highlight?: number) =>
+    html(
+      <Consistency
+        category="heart"
+        values={nights}
+        target={54}
+        reference={{ label: "Usual", value: "54", unit: "bpm" }}
+        last={{ label: "Selected", value: "61", unit: "bpm" }}
+        highlight={highlight}
+      />,
+    );
+  const coloured = (out: string): number[] =>
+    [...out.matchAll(/<rect[^>]*class="([^"]*)"/g)]
+      .map((match) => match[1] ?? "")
+      .flatMap((cls, index) => (cls.includes("fill-current") ? [index] : []));
+
+  test("C13 lights the highlighted bar, and the last one when none is given", () => {
+    expect(coloured(consistency(2))).toEqual([2]);
+    expect(consistency()).toBe(consistency(nights.length - 1));
+  });
+
+  const grid = (extra: Partial<Parameters<typeof StreakGrid>[0]> = {}) =>
+    html(
+      <StreakGrid
+        category="heart"
+        days={[
+          { date: "2026-10-26", done: true },
+          { date: "2026-10-27", done: true },
+          { date: "2026-10-28", done: false, muted: true },
+        ]}
+        today="2026-10-28"
+        {...extra}
+      />,
+    );
+
+  test("C07 outlines the selected day in place of today, and is unchanged without it", () => {
+    const outlined = (out: string) =>
+      [
+        ...out.matchAll(
+          /class="([^"]*outline-foreground[^"]*)"[^>]*>(?:<span[^>]*>[^<]*<\/span>)*<span[^>]*>(\d+)</g,
+        ),
+      ].map((match) => match[2]);
+    expect(outlined(grid({ selected: "2026-10-27" }))).toEqual(["27"]);
+    expect(outlined(grid())).toEqual(["28"]);
+    expect(grid({ selected: "2026-10-28" })).toBe(grid());
+  });
+
+  test("C07 draws a muted day without fill", () => {
+    expect(grid()).toContain("border-chart-track text-muted-foreground border-2");
+  });
+
+  test("C07 with onSelect is one tab stop even without readouts", () => {
+    expect(grid()).not.toContain('tabindex="0"');
+    expect(grid({ onSelect: () => undefined })).toContain('tabindex="0"');
+  });
+});
+
+describe("seven days that are not a calendar week (#866)", () => {
+  const bars = (letters?: readonly string[]) =>
+    html(
+      <WeeklyBars
+        category="steps"
+        values={[1, 2, 3, 4, 5, 6, 7]}
+        average={4}
+        caption="Average"
+        hero="4"
+        letters={letters}
+      />,
+    );
+
+  test("C06 writes the given letters, and the calendar week without them", () => {
+    const written = (out: string) =>
+      [...out.matchAll(/<text[^>]*>([A-Z])<\/text>/g)].map((match) => match[1]).join("");
+    expect(written(bars(["F", "S", "S", "M", "T", "W", "T"]))).toBe("FSSMTWT");
+    expect(written(bars())).toBe("MTWTFSS");
+  });
+});
+
+describe("a taller range chart (#984)", () => {
+  const bars = (height?: number) =>
+    html(
+      <RangeBars
+        category="heart"
+        buckets={[
+          { min: 58, max: 70 },
+          { min: 60, max: 96 },
+        ]}
+        height={height}
+      />,
+    );
+
+  test("C08 takes the height given, and is unchanged without it", () => {
+    expect(bars(300)).toContain('height="300"');
+    expect(bars()).toBe(bars(168));
+  });
+});
+
+describe("C19 sparkline (#984)", () => {
+  test("a gap breaks the line; nothing is joined across it", () => {
+    expect(sparkRuns([1, 2, null, 3]).map((run) => run.length)).toEqual([2, 1]);
+    expect(sparkRuns([null, null])).toEqual([]);
+  });
+
+  test("the highest value sits at the top, the lowest at the bottom", () => {
+    const [run] = sparkRuns([10, 20]);
+    expect(run?.[0]?.[1]).toBe(18);
+    expect(run?.[1]?.[1]).toBe(2);
+  });
+
+  test("is a picture: hidden from screen readers, no text", () => {
+    const out = html(<Sparkline category="heart" values={[1, 3, 2]} />);
+    expect(out).toContain('aria-hidden="true"');
+    expect(out).not.toMatch(/<text/);
+    expect(html(<Sparkline category="heart" values={[]} state="loading" />)).toContain(
+      "animate-pulse",
+    );
+  });
 });

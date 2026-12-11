@@ -1,8 +1,8 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ACESFilmicToneMapping, type Group, PerspectiveCamera } from "three";
+import { ACESFilmicToneMapping, type Group, PerspectiveCamera, Vector3 } from "three";
 import { type OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 import {
@@ -10,6 +10,7 @@ import {
   demoBodyApiUrl,
   demoBodyIdFor,
 } from "@/packages/anatomy/demo-bodies";
+import { DEPTH_STOPS } from "@/packages/anatomy/layers";
 import { ATLASES } from "@/packages/anatomy/manifest";
 
 import { AnatomyLayers } from "../anatomy/anatomy-layers";
@@ -23,12 +24,55 @@ import { initialAutoRotate } from "../scan-materials";
 import { BodyScan, ContextLossWatcher, ScanEnvironment } from "../scan-scene";
 import { KIOSK_BODY_MISSING, KIOSK_VIEW_LABEL } from "./kiosk-copy";
 import { type BeatFocus } from "../day/kiosk/beat-focus";
+import { captureTurned } from "./twin-capture";
 
 const NO_MARKERS: Parameters<typeof BodyScan>[0]["markers"] = [];
 const NO_MEASURES: Parameters<typeof BodyScan>[0]["measures"] = [];
 const noop = () => undefined;
 
 export type KioskSex = "male" | "female";
+
+/** Draws one front-facing frame and returns it as a PNG data URL, or null. */
+export type TwinCapture = () => string | null;
+
+/**
+ * Opt-in (Twin Recap's saved card, #1018): hands over a capture that turns
+ * the camera back to the angle the body first faced (its front), keeping
+ * height and distance, renders, reads and turns back. Rendering and reading
+ * in the same task needs no preserveDrawingBuffer.
+ */
+const CaptureHook = ({
+  onCapture,
+  getControls,
+  rememberFront,
+  frontAngle,
+}: Readonly<{
+  onCapture: (capture: TwinCapture | null) => void;
+  getControls: () => OrbitControls | null;
+  /** The angle the body first faced, kept outside the Canvas so a context loss keeps it. */
+  rememberFront: (angle: number) => void;
+  frontAngle: () => number | null;
+}>) => {
+  const getState = useThree((state) => state.get);
+  useFrame(() => {
+    const controls = getControls();
+    if (controls) rememberFront(controls.getAzimuthalAngle());
+  });
+  useEffect(() => {
+    onCapture(() => {
+      const { gl, scene, camera } = getState();
+      const controls = getControls();
+      const first = frontAngle();
+      const turn = controls && first !== null ? first - controls.getAzimuthalAngle() : 0;
+      return captureTurned(camera, controls?.target ?? new Vector3(), turn, () => {
+        gl.render(scene, camera);
+        return gl.domElement.toDataURL("image/png");
+      });
+    });
+    return () => onCapture(null);
+  }, [frontAngle, getControls, getState, onCapture]);
+  return null;
+};
 
 type TwinState = "loading" | "ready" | "failed";
 
@@ -40,20 +84,46 @@ type TwinState = "loading" | "ready" | "failed";
  * on `data-state` whether the body has loaded. The kiosk is always dark
  * (`kiosk-screen.tsx`), so the floor is drawn for a dark stage.
  *
- * With a `focus` the twin goes to that layer and lights that organ or
- * system; without one it is the body alone. The atlas loads with the body,
- * so the first beat does not wait for it.
+ * Two views only, as on Your Twin: without a `focus` it is the plain body;
+ * with one a line sweeps down to the organs (1.2 s, a cross-fade with
+ * reduced motion) and the focus's organ or system is lit. No see-through
+ * body, no muscle or skeleton. The atlas loads with the body, so the first
+ * press does not wait for it.
  */
+const ORGANS_DEPTH = DEPTH_STOPS.find((stop) => stop.layer === "organs")?.depth ?? 3;
+
 export const KioskTwin = ({
   sex = "male",
   focus = null,
-}: Readonly<{ sex?: KioskSex; focus?: BeatFocus | null }>) => {
-  const camera = useMemo(() => new PerspectiveCamera(40, 9 / 16, 0.01, 40), []);
+  layer = "surface",
+  onAnatomyReady,
+  onCapture,
+}: Readonly<{
+  sex?: KioskSex;
+  focus?: BeatFocus | null;
+  /**
+   * Without a focus, which of the two layers shows: the surface, or the
+   * organs, reached by the same sweep. Opt-in; the kiosk never passes it.
+   */
+  layer?: "surface" | "organs";
+  /** Told once the organs have loaded, so a sweep can wait for them. Opt-in. */
+  onAnatomyReady?: () => void;
+  /** Opt-in, off by default; the kiosk never passes it. */
+  onCapture?: (capture: TwinCapture | null) => void;
+}>) => {
+  // A narrower lens than the twin page's, so the fitted body fills the stage's height.
+  const camera = useMemo(() => new PerspectiveCamera(35, 9 / 16, 0.01, 40), []);
   const controlsRef = useRef<OrbitControls | null>(null);
   const onControls = useCallback((controls: OrbitControls | null) => {
     controlsRef.current = controls;
   }, []);
   const getControls = useCallback(() => controlsRef.current, []);
+  // Outside the Canvas: a lost context remounts the view but keeps the front.
+  const front = useRef<number | null>(null);
+  const rememberFront = useCallback((angle: number) => {
+    front.current ??= angle;
+  }, []);
+  const frontAngle = useCallback(() => front.current, []);
   const [state, setState] = useState<TwinState>("loading");
   const onError = useCallback(() => setState("failed"), []);
   const onReady = useCallback(() => setState("ready"), []);
@@ -77,10 +147,17 @@ export const KioskTwin = ({
   // The twin turns once per focus (the screen keeps one object per beat); the
   // highlight follows the atlas the body's sex picked.
   useEffect(() => {
-    dispatch({ type: "depth", depth: focus?.depth ?? 0 });
+    dispatch({
+      type: "depth",
+      depth: focus?.depth ?? (layer === "organs" ? ORGANS_DEPTH : 0),
+    });
     dispatch({ type: "highlight", highlight: focus ? focus.highlights[scheme] : null });
-  }, [focus, scheme, dispatch]);
+  }, [focus, layer, scheme, dispatch]);
   const body = DEMO_BODIES[demoBodyIdFor(sex)];
+  const anatomyLoaded = anatomy.state.load.kind === "ready";
+  useEffect(() => {
+    if (anatomyLoaded) onAnatomyReady?.();
+  }, [anatomyLoaded, onAnatomyReady]);
 
   return (
     <div
@@ -105,6 +182,14 @@ export const KioskTwin = ({
       >
         {/* A lost context (a driver reset on a screen that runs all day) remounts the view. */}
         <ContextLossWatcher onLost={onLost} onFresh={noop} />
+        {onCapture ? (
+          <CaptureHook
+            onCapture={onCapture}
+            getControls={getControls}
+            rememberFront={rememberFront}
+            frontAngle={frontAngle}
+          />
+        ) : null}
         <ScanEnvironment intensity={INLINE_LIGHT.environment} />
         <hemisphereLight
           position={[0, 0, 1]}
@@ -152,6 +237,8 @@ export const KioskTwin = ({
           highlight={anatomy.state.highlight}
           reducedMotion={reduced}
           onLoad={anatomy.onLoad}
+          sweep
+          arriveSwept={focus === null && layer === "organs"}
         />
       </Canvas>
       {state === "failed" ? (
