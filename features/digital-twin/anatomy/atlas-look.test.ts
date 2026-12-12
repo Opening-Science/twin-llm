@@ -5,6 +5,8 @@ import { ATLAS_IDS } from "@/packages/anatomy/manifest";
 import {
   ATLAS_LOOKS,
   FAINT_PART_OPACITY,
+  glassOrganMode,
+  isGlassSheet,
   LIT_FAINT_OPACITY,
   lookOpacity,
   UNLIT_ORGAN_OPACITY,
@@ -25,6 +27,7 @@ describe("atlas look", () => {
       const look = ATLAS_LOOKS[id];
       expect(look.skeletonOverScan).toBe(false);
       expect(look.faintGroups).toEqual([]);
+      expect(look.litColour).toBe("focus");
       for (const part of [breast, uterus, femur]) {
         expect(lookOpacity(look, part, false, true)).toBe(1);
       }
@@ -50,5 +53,20 @@ describe("atlas look", () => {
     expect(female.skeletonOverScan).toBe(true);
     expect(lookOpacity(female, femur, false, false)).toBe(female.skeletonOpacity);
     expect(female.skeletonOpacity).toBeLessThan(1);
+  });
+
+  test("the female lit organs keep their own colour", () => {
+    expect(female.litColour).toBe("own");
+  });
+
+  test("a dimmed organ blends behind the shared glass pre-pass, a sheet on top", () => {
+    expect(glassOrganMode(female, uterus, UNLIT_ORGAN_OPACITY, "solid")).toBe("fade");
+    expect(glassOrganMode(female, breast, FAINT_PART_OPACITY, "solid")).toBe("blend");
+    expect(isGlassSheet(female, breast)).toBe(true);
+    expect(isGlassSheet(female, uterus)).toBe(false);
+    expect(glassOrganMode(female, uterus, 1, "solid")).toBe("solid");
+    // The slider's own glass modes, and other layers, are left alone.
+    expect(glassOrganMode(female, uterus, UNLIT_ORGAN_OPACITY, "rim")).toBe("rim");
+    expect(glassOrganMode(female, femur, female.skeletonOpacity, "solid")).toBe("solid");
   });
 });

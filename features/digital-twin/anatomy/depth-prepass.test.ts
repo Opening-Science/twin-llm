@@ -13,6 +13,7 @@ import {
   attachDepthPrepass,
   createDepthPrepassMaterial,
   depthPrepassOf,
+  GLASS_SHEET_ORDER,
   isDepthPrepass,
   RENDER_ORDER,
   SCAN_RENDER_ORDER,
@@ -103,6 +104,20 @@ describe("depth pre-pass", () => {
     expect(mesh.renderOrder).toBe(RENDER_ORDER.skeleton.colour);
     setLayerPasses(mesh, "muscle", "rim", true);
     expect(mesh.renderOrder).toBe(RENDER_ORDER.muscle.colour);
+  });
+
+  test("a glass sheet draws after the dimmed organs, without a pre-pass", () => {
+    const mesh = part();
+    const prepass = attachDepthPrepass(mesh, createDepthPrepassMaterial());
+    setLayerPasses(mesh, "organs", "blend", false, true);
+    expect(mesh.renderOrder).toBe(GLASS_SHEET_ORDER);
+    expect(prepass.visible).toBe(false);
+    expect(GLASS_SHEET_ORDER).toBeGreaterThan(RENDER_ORDER.organs.colour);
+    expect(GLASS_SHEET_ORDER).toBeLessThan(RENDER_ORDER.skeleton.prepass);
+    // A dimmed organ in the shared pre-pass keeps the organs' own order.
+    setLayerPasses(mesh, "organs", "fade", false, false);
+    expect(mesh.renderOrder).toBe(RENDER_ORDER.organs.colour);
+    expect(prepass.visible).toBe(true);
   });
 
   test("sets the scan's meshes to an order and back", () => {
