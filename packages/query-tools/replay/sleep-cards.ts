@@ -21,6 +21,8 @@ type Stage = "awake" | "rem" | "core" | "deep";
 export type NightStages = Readonly<{
   /** Minutes from going to sleep. */
   spans: readonly Readonly<{ stage: Stage; start: number; end: number }>[];
+  /** Going to sleep, as an instant: where the spans' minutes count from. */
+  bedAt: string;
   bed: string;
   wake: string;
   /** Minutes asleep: the night less its wakings. */
@@ -105,6 +107,7 @@ export const nightStages = (day: ReplayDay | undefined): NightStages | null => {
   const total = (Date.parse(night.to) - start) / MINUTE;
   return {
     spans,
+    bedAt: night.from,
     bed: clock(night.from, day.time_zone),
     wake: clock(night.to, day.time_zone),
     asleep: total - minutes("awake"),

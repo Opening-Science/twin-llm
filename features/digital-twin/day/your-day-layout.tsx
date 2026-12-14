@@ -67,10 +67,11 @@ import { type RangeTimeline, type YourDayDemo } from "./data/your-day-replay-dem
 import { type YourDayKit } from "./data/your-day-kit";
 import {
   ClockHeartCard,
+  ClockStagesCard,
   ClockStepsCard,
   RemoveChartButton,
 } from "./kit/your-day-kit-cards";
-import { PairCard, ScoreCard, StagesCard } from "../shared/kit-day-cards";
+import { PairCard, ScoreCard } from "../shared/kit-day-cards";
 import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
 import { fillRows } from "./your-day-grid";
 import {
@@ -657,8 +658,7 @@ export function YourDayLayout({
                               reducedMotion={reducedMotion}
                               spans={kitSpans.get("stages")}
                             >
-                              <StagesCard
-                                headerProvenance
+                              <ClockStagesCard
                                 stages={today?.stages ?? null}
                                 when={TEN.lastNightWords}
                                 fillHeight

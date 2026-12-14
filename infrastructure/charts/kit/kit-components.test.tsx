@@ -1230,6 +1230,25 @@ describe("hypnogram options", () => {
     expect(out).not.toContain("tabindex");
   });
 
+  test("a replay time draws the night up to it, on the whole night's axis, and marks it", () => {
+    const spans = [
+      { stage: "core" as const, start: 0, end: 60 },
+      { stage: "deep" as const, start: 60, end: 120 },
+      { stage: "rem" as const, start: 120, end: 240 },
+    ];
+    const partway = html(
+      <Hypnogram category="sleep" spans={spans} axis={["23:00", "03:00"]} now={90} />,
+    );
+    // Core and the first half of deep; REM is still ahead.
+    expect(partway.match(/fill-stage-/g)).toHaveLength(2);
+    expect(partway).toContain("30 min");
+    expect(partway).toContain("data-hypnogram-now");
+    expect(partway).toContain("03:00");
+    const after = html(<Hypnogram category="sleep" spans={spans} now={300} />);
+    expect(after.match(/fill-stage-/g)).toHaveLength(3);
+    expect(after).not.toContain("data-hypnogram-now");
+  });
+
   test("the core lane can say Light, and labels still win", () => {
     const light = html(
       <Hypnogram category="sleep" coreWord="Light" totals={{ core: 200 }} />,

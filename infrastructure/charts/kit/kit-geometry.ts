@@ -351,11 +351,30 @@ export type Hypnogram = Readonly<{
   minutes: Readonly<Record<SleepStage, number>>;
 }>;
 
+/** The spans' first start and last end, or null with none. */
+export const stageExtent = (
+  spans: readonly StageSpan[],
+): readonly [number, number] | null => {
+  const valid = spans.filter((s) => finite(s.start) && finite(s.end) && s.end > s.start);
+  if (valid.length === 0) return null;
+  return [Math.min(...valid.map((s) => s.start)), Math.max(...valid.map((s) => s.end))];
+};
+
+/** The stages up to `now`: later spans go, the one under way ends at `now`. */
+export const stagesUpTo = (spans: readonly StageSpan[], now: number): StageSpan[] =>
+  spans.flatMap((s) => (s.start < now ? [{ ...s, end: Math.min(s.end, now) }] : []));
+
 /**
  * Stage spans (start and end in minutes, or any one unit) drawn as blocks
- * on four lanes across the night, joined by steps.
+ * on four lanes across the night, joined by steps. `extent` fixes the time
+ * scale, so a night drawn only up to a replay time keeps the whole night's axis.
  */
-export const hypnogram = (spans: readonly StageSpan[], box: Box, gap = 6): Hypnogram => {
+export const hypnogram = (
+  spans: readonly StageSpan[],
+  box: Box,
+  gap = 6,
+  extent?: readonly [number, number],
+): Hypnogram => {
   const laneHeight = (box.height - gap * (STAGE_LANES.length - 1)) / STAGE_LANES.length;
   const laneY = Object.fromEntries(
     STAGE_LANES.map((s, i) => [s, i * (laneHeight + gap)]),
@@ -369,8 +388,8 @@ export const hypnogram = (spans: readonly StageSpan[], box: Box, gap = 6): Hypno
       valid.filter((s) => s.stage === stage).reduce((sum, s) => sum + s.end - s.start, 0),
     ]),
   ) as Record<SleepStage, number>;
-  const start = valid[0]?.start ?? 0;
-  const span = (valid.at(-1)?.end ?? 0) - start || 1;
+  const start = extent?.[0] ?? valid[0]?.start ?? 0;
+  const span = (extent?.[1] ?? valid.at(-1)?.end ?? 0) - start || 1;
   const x = (t: number): number => ((t - start) / span) * box.width;
   const blocks = valid.map((s) => ({
     stage: s.stage,

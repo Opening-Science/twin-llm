@@ -9,6 +9,8 @@ import {
   estimateRows,
   exactDecimals,
   hypnogram,
+  stageExtent,
+  stagesUpTo,
   invertedNote,
   log2Ticks,
   monthShares,
@@ -170,6 +172,23 @@ describe("hypnogram", () => {
   test("steps join one stage to the next", () => {
     const out = hypnogram(spans, { width: 120, height: 100 }, 0);
     expect(out.steps).toBe("M60,62.5 L60,87.5 M90,87.5 L90,37.5");
+  });
+
+  test("up to a replay time: on the whole night's scale, the stage under way cut short", () => {
+    const sofar = stagesUpTo(spans, 75);
+    expect(sofar.map((s) => [s.stage, s.start, s.end])).toEqual([
+      ["core", 0, 60],
+      ["deep", 60, 75],
+    ]);
+    const extent = stageExtent(spans)!;
+    expect(extent).toEqual([0, 120]);
+    const out = hypnogram(sofar, { width: 120, height: 100 }, 0, extent);
+    expect(out.blocks.map((b) => [b.stage, b.x, b.width])).toEqual([
+      ["core", 0, 60],
+      ["deep", 60, 15],
+    ]);
+    expect(out.minutes.deep).toBe(15);
+    expect(stageExtent([])).toBeNull();
   });
 
   test("empty and backwards spans are left out", () => {

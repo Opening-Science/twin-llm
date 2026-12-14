@@ -10,7 +10,7 @@ import { readingInSeriesAt, seriesOf } from "@/packages/query-tools/replay/at-ti
 import { isAvailable } from "@/packages/query-tools/replay/items";
 
 import { useReplaySnapshot } from "../../replay/replay-provider";
-import { ScoreCard, StagesCard } from "../../shared/kit-day-cards";
+import { ScoreCard } from "../../shared/kit-day-cards";
 import { YOUR_DAY_COPY, YOUR_TEN_DAYS_COPY } from "../../twin-page-copy";
 import {
   SLEEP_CHART_ID,
@@ -18,7 +18,7 @@ import {
   type YourDayChartDefinition,
 } from "../charts/your-day-charts";
 import { type YourDayKit } from "../data/your-day-kit";
-import { dayShare, hoursUpTo, stepsUpTo } from "./your-day-kit-cards";
+import { ClockStagesCard, dayShare, hoursUpTo, stepsUpTo } from "./your-day-kit-cards";
 
 /**
  * Your Day on a phone (#984): after the body and the replay, one lead card
@@ -206,11 +206,7 @@ export const YourDayPhone = ({
         closeLabel={COPY.close}
       >
         {open === "stages" ? (
-          <StagesCard
-            stages={today?.stages ?? null}
-            when={TEN.lastNightWords}
-            headerProvenance
-          />
+          <ClockStagesCard stages={today?.stages ?? null} when={TEN.lastNightWords} />
         ) : (
           openRow?.card
         )}

@@ -196,6 +196,12 @@ export type HypnogramProps = Base &
     axis?: readonly [string, string];
     /** How a duration in the spans' unit is written; defaults to "1 hr 5 min" from minutes. */
     duration?: (amount: number) => string;
+    /**
+     * A replay time in the spans' unit. Before the night ends, only the
+     * stages up to it are drawn (on the whole night's axis), the lane totals
+     * count to it, and a line marks it. Unset or past the end: the whole night.
+     */
+    now?: number;
   }>;
 
 /** C10: a segmented ring with the score inside and a breakdown beside it. */

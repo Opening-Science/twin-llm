@@ -312,7 +312,9 @@ test("the compact kit grid puts sleep first and gives nightly metrics separate c
   expect(html).toMatch(/class="twin-replay-charts [^"]*\byour-day-cards\b/);
   expect(html).toContain("twin-workspace-content");
   expect(html).not.toContain("your-day-phone-charts");
-  expect(grid).toMatch(/<p data-chart-explanation=""[^>]*>You spent [^<]+ in deep sleep/);
+  // The replay opens at 00:00, inside last night: the stages follow it.
+  expect(grid).toMatch(/<p data-chart-explanation=""[^>]*>[^<]+ in deep sleep so far\./);
+  expect(grid).toContain("data-hypnogram-now");
   expect(grid).toMatch(
     /aria-label="Data source: Synthetic"[^>]*><svg[^]*?<\/svg><\/button><button[^>]*aria-label="Remove Sleep chart"/,
   );

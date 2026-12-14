@@ -361,6 +361,7 @@ export const YOUR_TEN_DAYS_COPY = {
   lastNightWords: "last night",
   todayWords: "today",
   deepSleep: (time: string, when: string) => `You spent ${time} in deep sleep ${when}.`,
+  deepSleepSoFar: (time: string) => `${time} in deep sleep so far.`,
   noSleep: (when: string) => `No sleep was recorded ${when}.`,
   scoreTitle: "Sleep score",
   score: (score: number, when: string) =>
