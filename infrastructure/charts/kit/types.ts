@@ -86,8 +86,6 @@ export type InsightCardProps = Base &
     label: string;
     /** The label's heading level; 3 unless the card sits deeper in the page's outline. */
     headingLevel?: HeadingLevel;
-    /** Compact spacing for cards in dense dashboard grids. */
-    density?: "default" | "compact";
     headerAction?: ReactNode;
     headerMeta?: ReactNode;
     bodyClassName?: string;

@@ -1,6 +1,5 @@
 "use client";
 
-import { X } from "lucide-react";
 import { useMemo } from "react";
 
 import {
@@ -11,7 +10,7 @@ import {
 import { localClock, localDayBounds } from "@/packages/query-tools/replay/local-time";
 
 import { useReplayActions, useReplaySnapshot } from "../../replay/replay-provider";
-import { YOUR_DAY_COPY } from "../../twin-page-copy";
+import { RemoveChartButton } from "../kit/your-day-kit-cards";
 
 type IntervalLaneConfig = Readonly<{
   label: string;
@@ -75,22 +74,12 @@ export function YourDayIntervalChart<Lane extends string>({
       category={category}
       label={label}
       headingLevel={4}
-      density="compact"
       state={state}
       sentence={sentence}
       emptyNote={emptyNote}
       interactive={state === "default"}
       bodyClassName="flex min-h-0 flex-1 flex-col"
-      headerAction={
-        <button
-          type="button"
-          className="bg-muted text-muted-foreground hover:text-foreground focus-visible:outline-ring grid size-8 shrink-0 place-items-center rounded-md focus-visible:outline-2"
-          aria-label={YOUR_DAY_COPY.chart.remove(label)}
-          onClick={onRemove}
-        >
-          <X aria-hidden="true" className="size-4" />
-        </button>
-      }
+      headerAction={<RemoveChartButton label={label} onRemove={onRemove} />}
     >
       {/* The lanes and the list share the card's height: a taller card gives
           the lanes more room, a short one scrolls the list. */}
