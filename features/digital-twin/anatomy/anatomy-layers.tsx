@@ -371,7 +371,7 @@ export const AnatomyLayers = ({
   useLayoutEffect(() => {
     return () => {
       if (!replayGlow.current) return;
-      replayGlow.current?.dispose();
+      replayGlow.current.dispose();
       replayGlow.current = null;
       invalidate();
     };
