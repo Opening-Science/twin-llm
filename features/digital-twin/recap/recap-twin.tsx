@@ -100,6 +100,7 @@ export const RecapTwin = ({
         <KioskTwin layer={layer} onAnatomyReady={onAnatomyReady} onCapture={onCapture} />
       ) : (
         <YourDayViewer
+          organView={false}
           playing={bpm !== null}
           reducedMotion={reduced}
           bpm={bpm}
