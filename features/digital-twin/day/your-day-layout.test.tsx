@@ -58,6 +58,8 @@ test("renders replay controls and events before playback begins", () => {
   );
   expect(html).toContain('aria-label="Previous day"');
   expect(html).toContain('aria-label="Next day"');
+  expect(html).toContain('aria-label="Play"');
+  expect(html).not.toContain("Replay anatomy");
   expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>.*Replay date/);
   expect(html).not.toContain('type="date"');
   expect(html).toMatch(
@@ -162,6 +164,7 @@ test("supports zero or six distinct cards independently of the replay controls",
   expect(empty).toContain("Add charts to see biomarker readings here.");
   expect(empty).toContain('aria-label="Seek replay time"');
   expect(empty).toContain("0 charts selected");
+  expect(empty).not.toContain('aria-label="Remove Activity chart"');
   expect(empty).toContain('aria-label="Biomarker results pages"');
   expect(empty).toContain('aria-current="page"');
   expect(empty).toContain('aria-label="Go to first page"');
@@ -173,6 +176,18 @@ test("supports zero or six distinct cards independently of the replay controls",
   expect(render([...chartIds, ...chartIds]).match(/aria-label="Remove /g)).toHaveLength(
     chartIds.length,
   );
+  const activity = render(["activity"]);
+  expect(activity).toMatch(/<article[^>]*aria-label="Activity"[^>]*data-state="default"/);
+  // Compacted like the other cards by the grid's styles in globals.css.
+  expect(activity).toMatch(
+    /class="[^"]*\byour-day-fixed-grid\b[^"]*"><div[^>]*><article[^>]*aria-label="Activity"/,
+  );
+  expect(activity).toMatch(
+    /<article[^>]*aria-label="Activity"[\s\S]*?<p data-chart-explanation=""/,
+  );
+  expect(activity).toMatch(/<ul class="[^"]*\bflex-\[3\][^"]*\boverflow-y-auto\b/);
+  expect(activity).toContain('aria-label="Remove Activity chart"');
+  expect(activity).toContain('aria-label="Seek to Vigorous activity at 18:00 (Oura)"');
 });
 
 test("explains lab particles directly after the anatomy and particle credits", () => {
@@ -202,6 +217,15 @@ test("the atlas viewport has an accessible name and no on-screen controls", () =
   expect(html).toContain('role="img" aria-label="Organ-level 3D reference anatomy"');
   expect(html).not.toMatch(/<(button|select|input|summary|h[1-6])\b/);
   expect(html).not.toContain("tabindex=");
+});
+
+test("the selected organ and clear action are in the viewport before any hover", () => {
+  const html = renderToStaticMarkup(
+    <YourDayViewer organ={{ id: "heart", label: "Heart" }} onClearOrgan={() => {}} />,
+  );
+  expect(html).toMatch(
+    /bottom-3[^"]*"><div[^>]*><span>Heart<\/span><button[^>]*>Clear selection<\/button>/,
+  );
 });
 
 test("personal replay shows the atlas and does not display a future chart reading", () => {

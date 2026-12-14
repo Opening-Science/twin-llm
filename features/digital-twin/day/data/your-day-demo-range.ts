@@ -1,5 +1,7 @@
 import { VITAL_ANATOMY } from "@/packages/biomarkers/vitals";
+import { activityIntervals } from "@/packages/query-tools/replay/activity-intervals";
 import { seriesOf } from "@/packages/query-tools/replay/at-time";
+import { demoActivityObservations } from "@/packages/query-tools/replay/demo-days";
 import { isAvailable } from "@/packages/query-tools/replay/items";
 import { type ReplayDay } from "@/packages/query-tools/replay/replay-day";
 
@@ -10,7 +12,9 @@ import {
   type YourDayChartId,
 } from "../charts/your-day-charts";
 import { observationCharts } from "../charts/your-day-observations";
+import { activityRangeMetric } from "../range/activity-range";
 import { type RangeAggregation, type RangeMetric } from "../range/range-metrics";
+import { organsForChart } from "../your-day-organs";
 import { demoLabObservations } from "./your-day-replay-demo";
 
 /**
@@ -64,6 +68,7 @@ export const demoRangeMetrics = (
           provenance: "derived",
           system: VITAL_ANATOMY.sleep.system,
           values: scores,
+          organs: organsForChart({ id: SLEEP_CHART_ID, selector: null, measure: null }),
         },
       ]
     : [];
@@ -82,7 +87,14 @@ export const demoRangeMetrics = (
         (day) =>
           (chart.observations ?? []).findLast((row) => row.day === day)?.value ?? null,
       ),
+      organs: organsForChart(chart),
     }));
+  const activity = activityRangeMetric(days, (one) => {
+    const replay = byDay.get(one);
+    return replay
+      ? activityIntervals(demoActivityObservations(replay), replay.day, replay.time_zone)
+      : [];
+  });
   return [
     ...sleep,
     ...labs,
@@ -113,9 +125,11 @@ export const demoRangeMetrics = (
               ? null
               : combine(values, aggregation) * chart.view.scale;
           }),
+          organs: organsForChart(chart),
         },
       ];
     }),
+    ...(activity ? [activity] : []),
   ];
 };
 
