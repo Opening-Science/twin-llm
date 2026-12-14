@@ -390,9 +390,12 @@ export const AnatomyLayers = ({
     invalidate();
   }, [prepared, fit, frame, onLoad, onStandaloneBounds, standaloneScanFrame, invalidate]);
 
+  // The highlighted parts, read by the frame loop: the organ view keeps them opaque.
+  const litRef = useRef<ReadonlySet<PreparedAtlas["parts"][number]>>(new Set());
   useEffect(() => {
     if (!prepared) return;
     const lit = new Set(highlight ? partsFor(highlight, prepared.parts) : []);
+    litRef.current = lit;
     const hovered = new Set(
       hoverHighlight ? partsFor(hoverHighlight, prepared.parts) : [],
     );
@@ -406,6 +409,7 @@ export const AnatomyLayers = ({
     }
     invalidate();
     return () => {
+      litRef.current = new Set();
       for (const part of prepared.parts) {
         setHighlighted(part.mesh.material as Material, null);
       }
@@ -517,14 +521,17 @@ export const AnatomyLayers = ({
       for (const part of atlas.parts) {
         const mix = applyMask(layerMix(part.layer, next), partShown(part, shown, hidden));
         const focusOrgan = organFocusOn && part.layer === "organs";
+        const lit = litRef.current.has(part);
         // A shared depth prepass would hide the heart behind other translucent organs.
-        const mode = focusOrgan ? "blend" : blendModeFor(mix, "atlas");
+        // The lit organ draws opaque first; the see-through organs in front blend over it.
+        const mode = focusOrgan && !lit ? "blend" : blendModeFor(mix, "atlas");
         Object.assign(part.mesh, { visible: mix.visible });
         Object.assign(part.mesh.material, {
           opacity: organFocusOpacity(
             part,
             focusOrgan,
             atlasId === "bodyparts3d" && fittedBody !== null,
+            lit,
           ),
         });
         setGlucoseHeartOpacity(part.mesh.material as Material, focusOrgan);
