@@ -88,11 +88,15 @@ function LiveVitalsEffects({
   vitals,
   scheme,
   particleView,
+  needsVesselFrame,
+  onVesselsPlaced,
 }: StandaloneAtlasEffects &
   Readonly<{
     vitals: LiveValue<ReplayVitals>;
     scheme: AtlasScheme;
     particleView: YourDayParticleView;
+    needsVesselFrame: boolean;
+    onVesselsPlaced: (placed: boolean) => void;
   }>) {
   const playing = useLiveValue(vitals, (value) => value.playing);
   const reducedMotion = useLiveValue(vitals, (value) => value.reducedMotion);
@@ -105,6 +109,8 @@ function LiveVitalsEffects({
       bpm={bpm}
       scheme={scheme}
       particleView={particleView}
+      needsVesselFrame={needsVesselFrame}
+      onVesselsPlaced={onVesselsPlaced}
     />
   );
 }
@@ -142,9 +148,12 @@ type ReferenceAtlasProps = Omit<
     onFirstFrame: (source: ScanCameraHandoff | null) => void;
     handoff: ScanCameraHandoff | null;
     atlasId: AtlasId;
+    /** Reloads the atlas when it changes. */
+    atlasRetry: number;
     /** The canvas's own camera, captured before the atlas swaps in a scan-matched one. */
     standaloneCamera: RootState["camera"];
     particleView: YourDayParticleView;
+    onVesselsPlaced: (placed: boolean) => void;
     vitals: LiveValue<ReplayVitals>;
     hoveredGroup?: string;
     onHoverOrgan: (organ: YourDayOrgan | null) => void;
@@ -156,8 +165,11 @@ function ReferenceAtlas({
   handoff,
   vitals,
   particleView,
+  onVesselsPlaced,
   cameraRequest,
+  showVitals,
   atlasId,
+  atlasRetry,
   standaloneCamera,
   organ,
   onOrgan,
@@ -415,6 +427,7 @@ function ReferenceAtlas({
   });
 
   const scheme = ATLASES[atlasId].scheme;
+  const organView = atlasId === YOUR_DAY_ORGAN_ATLAS;
   const renderEffects = useCallback(
     ({ atlas }: StandaloneAtlasEffects) => (
       <LiveVitalsEffects
@@ -422,9 +435,11 @@ function ReferenceAtlas({
         vitals={vitals}
         scheme={scheme}
         particleView={particleView}
+        needsVesselFrame={organView}
+        onVesselsPlaced={onVesselsPlaced}
       />
     ),
-    [particleView, scheme, vitals],
+    [onVesselsPlaced, organView, particleView, scheme, vitals],
   );
   // The anatomy is a large tree: render it again only when its own inputs change.
   return useMemo(
@@ -434,7 +449,7 @@ function ReferenceAtlas({
         scanRoot={null}
         statureM={null}
         requested
-        retry={0}
+        retry={atlasRetry}
         targetDepth={bonesVisible ? 2 : DEPTH_MAX}
         layers={bonesVisible ? BONE_LAYERS : LAYERS}
         hiddenSystems={NO_HIDDEN_SYSTEMS}
@@ -446,19 +461,22 @@ function ReferenceAtlas({
         reducedMotion
         onLoad={onLoad}
         frame="standalone"
-        standaloneVessels={atlasId === YOUR_DAY_ORGAN_ATLAS}
+        standaloneVessels={organView}
         onAtlas={setAtlas}
         standaloneScanFrame={handoff?.frame}
         onStandaloneBounds={onBounds}
-        // Always on, readings or not: the effects also turn on the organ view's
-        // see-through organs, so a selected organ is never hidden behind the
-        // others on a day (or a range's day) without a heart rate or particles.
-        // The heartbeat waits for a rate; the particles have their own gate.
-        standaloneEffects={renderEffects}
+        // On the organ view always on, readings or not: the effects also turn
+        // on its see-through organs, so a selected organ is never hidden behind
+        // the others on a day (or a range's day) without a heart rate or
+        // particles. The heartbeat waits for a rate; the particles have their
+        // own gate. BodyParts3D (Recap, the fallback) has nothing to pick, so it
+        // keeps main's opaque organs until there are vitals to show.
+        standaloneEffects={organView || showVitals ? renderEffects : undefined}
       />
     ),
     [
       atlasId,
+      atlasRetry,
       bonesVisible,
       handoff?.frame,
       highlight,
@@ -467,8 +485,10 @@ function ReferenceAtlas({
       onHover,
       onLoad,
       onPick,
+      organView,
       picking,
       renderEffects,
+      showVitals,
     ],
   );
 }
@@ -527,9 +547,15 @@ export const YourDayViewer = memo(function YourDayViewer({
   bpm = null,
   onOrganAtlas,
   onClearOrgan,
+  organView = true,
   ...atlasEffects
 }: ViewerEffects &
   Readonly<{
+    /**
+     * Your Day's organ view: male HRA with BodyParts3D's vessels. False keeps
+     * BodyParts3D alone, as Twin Recap shows it.
+     */
+    organView?: boolean;
     embedded?: boolean;
     showStatus?: boolean;
     handoff?: ScanCameraHandoff | null;
@@ -566,8 +592,24 @@ export const YourDayViewer = memo(function YourDayViewer({
   }, []);
   // A setup without the male HRA atlas shows BodyParts3D instead of "failed",
   // with the same replay but no organ picks.
-  const [organAtlasId, setOrganAtlasId] = useState<AtlasId>(YOUR_DAY_ORGAN_ATLAS);
+  const [organAtlasId, setOrganAtlasId] = useState<AtlasId>(
+    organView ? YOUR_DAY_ORGAN_ATLAS : DEFAULT_ATLAS_ID,
+  );
   const hraOrgans = organAtlasId === YOUR_DAY_ORGAN_ATLAS;
+  // HRA without BodyParts3D's vessels has nowhere to put the particles: they
+  // stay hidden and the panel says so; its Try again loads the atlas again.
+  const [vesselsPlaced, setVesselsPlaced] = useState(true);
+  const [atlasRetry, setAtlasRetry] = useState(0);
+  const retried = useRef(particleRetry);
+  useEffect(() => {
+    if (retried.current === particleRetry) return;
+    retried.current = particleRetry;
+    if (!vesselsPlaced) setAtlasRetry((value) => value + 1);
+  }, [particleRetry, vesselsPlaced]);
+  const particlesWanted = playing && atlasEffects.showVitals && particles.length > 0;
+  useEffect(() => {
+    if (particlesWanted && !vesselsPlaced) onParticleStatus("error");
+  }, [onParticleStatus, particlesWanted, vesselsPlaced]);
   const onLoad = useCallback(
     (load: AnatomyLoad) => {
       if (load.kind === "error" && hraOrgans) {
@@ -609,7 +651,10 @@ export const YourDayViewer = memo(function YourDayViewer({
         : status === "error"
           ? COPY.failed
           : COPY.loading;
-  const hoverLabel = !message && canPick ? hoveredOrgan?.label : undefined;
+  // Only a drawn atlas can be picked: while a message shows, the view is an
+  // image, out of the tab order, with no hint promising Enter picks.
+  const interactive = canPick && !message;
+  const hoverLabel = interactive ? hoveredOrgan?.label : undefined;
   const selection = atlasEffects.organ;
   const overlayLabel = selection?.label ?? hoverLabel;
   useEffect(() => {
@@ -630,10 +675,10 @@ export const YourDayViewer = memo(function YourDayViewer({
         ref={surface}
         // Like the Your Twin view: once it can pick, it is an application, so
         // screen readers say it can be used; the hint says how.
-        role={canPick && !message ? "application" : "img"}
+        role={interactive ? "application" : "img"}
         aria-label={COPY.label}
-        aria-describedby={canPick ? pickHint : undefined}
-        tabIndex={canPick ? 0 : undefined}
+        aria-describedby={interactive ? pickHint : undefined}
+        tabIndex={interactive ? 0 : undefined}
         {...(canPick ? { [WALK_SURFACE_ATTR]: "" } : {})}
         className={`focus-visible:outline-ring absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 active:cursor-grabbing ${hoverLabel ? "cursor-pointer" : "cursor-grab"}`}
       >
@@ -641,6 +686,8 @@ export const YourDayViewer = memo(function YourDayViewer({
           <ReferenceAtlasCanvas
             {...atlasEffects}
             organAtlasId={organAtlasId}
+            atlasRetry={atlasRetry}
+            onVesselsPlaced={setVesselsPlaced}
             onLoad={onLoad}
             hoveredGroup={hoveredOrgan?.id}
             onHoverOrgan={onHoverOrgan}
@@ -652,7 +699,7 @@ export const YourDayViewer = memo(function YourDayViewer({
             onFresh={onFresh}
           />
         ) : null}
-        {!message && playing && atlasEffects.showVitals && particles.length > 0 && (
+        {!message && particlesWanted && vesselsPlaced && (
           <YourDayParticleOverlay
             key={particleRetry}
             view={particleView}
@@ -661,7 +708,7 @@ export const YourDayViewer = memo(function YourDayViewer({
           />
         )}
       </div>
-      {canPick && (
+      {interactive && (
         <p id={pickHint} className="sr-only">
           {COPY.keyboardPick}
         </p>
