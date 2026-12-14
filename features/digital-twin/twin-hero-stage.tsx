@@ -325,6 +325,7 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
   const update = stage?.dayEffects;
   const {
     playing,
+    glowCues,
     reducedMotion,
     bpm,
     particles,
@@ -332,6 +333,10 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
     onParticleStatus,
     showVitals,
     cameraRequest,
+    organ,
+    onOrgan,
+    onClearOrgan,
+    onOrganAtlas,
   } = effects;
   useLayoutEffect(() => {
     const unregister = register?.("day");
@@ -343,6 +348,7 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
   useLayoutEffect(() => {
     update?.({
       playing,
+      glowCues,
       reducedMotion,
       bpm,
       particles,
@@ -350,10 +356,15 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
       onParticleStatus,
       showVitals,
       cameraRequest,
+      organ,
+      onOrgan,
+      onClearOrgan,
+      onOrganAtlas,
     });
   }, [
     update,
     playing,
+    glowCues,
     reducedMotion,
     bpm,
     particles,
@@ -361,6 +372,10 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
     onParticleStatus,
     showVitals,
     cameraRequest,
+    organ,
+    onOrgan,
+    onClearOrgan,
+    onOrganAtlas,
   ]);
   return stage ? null : <YourDayViewer {...effects} />;
 }

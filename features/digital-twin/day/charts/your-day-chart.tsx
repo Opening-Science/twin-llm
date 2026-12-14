@@ -77,7 +77,7 @@ export function YourDayChart({
   vitalSeries?: VitalSeries;
   selected?: boolean;
   onClick?: () => void;
-  onRemove: () => void;
+  onRemove?: () => void;
   /**
    * The chart kit's card look (#984): a dot header, one sentence, kit axis
    * type. The chart itself is unchanged.
@@ -243,14 +243,16 @@ export function YourDayChart({
           {reading && (
             <ChartDataSource kind={reading.provenance} note={reading.source.name} />
           )}
-          <button
-            type="button"
-            className="bg-muted text-muted-foreground hover:text-foreground focus-visible:outline-ring relative z-10 grid size-8 shrink-0 place-items-center rounded-md focus-visible:outline-2"
-            aria-label={COPY.remove(label)}
-            onClick={onRemove}
-          >
-            <X aria-hidden="true" className="size-4" />
-          </button>
+          {onRemove && (
+            <button
+              type="button"
+              className="bg-muted text-muted-foreground hover:text-foreground focus-visible:outline-ring relative z-10 grid size-8 shrink-0 place-items-center rounded-md focus-visible:outline-2"
+              aria-label={COPY.remove(label)}
+              onClick={onRemove}
+            >
+              <X aria-hidden="true" className="size-4" />
+            </button>
+          )}
         </div>
       </header>
       {kitStyle && (

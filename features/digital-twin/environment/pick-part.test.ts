@@ -1,8 +1,17 @@
 import { describe, expect, test } from "bun:test";
 
+import { normaliseGroup } from "@/packages/anatomy/hra-groups";
+import { DEPTH_MAX } from "@/packages/anatomy/layers";
+
 import { markerRows } from "../biomarkers/biomarker-rows";
 import {
+  ASSIST_RINGS,
+  assistRadiusPx,
+  chooseOrganPick,
   choosePick,
+  mostHit,
+  PASS_THROUGH_GROUPS,
+  passesThrough,
   heartPickDismissal,
   isTap,
   linkedRows,
@@ -108,6 +117,66 @@ describe("isTap", () => {
   test("a drag or a long press is not", () => {
     expect(isTap(down, { x: 107, y: 100, t: 100 })).toBe(false);
     expect(isTap(down, { x: 100, y: 100, t: 501 })).toBe(false);
+  });
+  test("without a time cap a slow, still press is a tap, a drag still is not", () => {
+    expect(isTap(down, { x: 100, y: 100, t: 2000 }, Infinity)).toBe(true);
+    expect(isTap(down, { x: 107, y: 100, t: 2000 }, Infinity)).toBe(false);
+  });
+});
+
+describe("chooseOrganPick", () => {
+  const ORGANS = { muscle: false, skeleton: false, organs: true } as const;
+  const VESSELS = part("organs", "cardiovascular", "bloodvasculature");
+  const LYMPH = part("organs", "unassigned", "lymphnode");
+  const GALLBLADDER = part("organs", "metabolic", "gallbladder");
+
+  test("looks through vessels and lymph nodes to the organ behind", () => {
+    const hits = [{ part: VESSELS }, { part: LYMPH }, { part: LIVER }];
+    expect(chooseOrganPick(hits, DEPTH_MAX, ORGANS, [])).toBe(2);
+    // Plain choosePick takes the vessel in front: what made picking finicky.
+    expect(choosePick(hits, DEPTH_MAX, ORGANS, [])).toBe(0);
+  });
+
+  test("the nearest organ still wins over an organ behind it", () => {
+    const hits = [{ part: VESSELS }, { part: GALLBLADDER }, { part: LIVER }];
+    expect(chooseOrganPick(hits, DEPTH_MAX, ORGANS, [])).toBe(1);
+  });
+
+  test("a vessel with nothing behind it is still picked", () => {
+    expect(chooseOrganPick([{ part: VESSELS }], DEPTH_MAX, ORGANS, [])).toBe(0);
+  });
+
+  test("skips parts that do not draw and the body outline", () => {
+    expect(
+      chooseOrganPick([OUTLINE, { part: PELVIS }], DEPTH_MAX, ORGANS, []),
+    ).toBeNull();
+    expect(chooseOrganPick([OUTLINE, { part: LIVER }], DEPTH_MAX, ORGANS, [])).toBe(1);
+    expect(chooseOrganPick([], DEPTH_MAX, ORGANS, [])).toBeNull();
+  });
+
+  test("every pass-through group is a normalised HRA key", () => {
+    for (const group of PASS_THROUGH_GROUPS) expect(group).toBe(normaliseGroup(group));
+    expect(passesThrough(LIVER)).toBe(false);
+    expect(passesThrough(VESSELS)).toBe(true);
+  });
+});
+
+describe("pick assist rings", () => {
+  test("mostHit takes the organ most rays found, ties to the earlier ray", () => {
+    expect(mostHit([null, "liver", "kidney", "kidney", null])).toBe(2);
+    expect(mostHit(["liver", "kidney", null])).toBe(0);
+    expect(mostHit([null, null])).toBeNull();
+  });
+
+  test("two rings of eight, the inner at half the radius", () => {
+    expect(ASSIST_RINGS.map((ring) => ring.length)).toEqual([8, 8]);
+    expect(Math.hypot(...ASSIST_RINGS[0]![2]!)).toBeCloseTo(0.5);
+    expect(Math.hypot(...ASSIST_RINGS[1]![5]!)).toBeCloseTo(1);
+  });
+
+  test("a finger gets a wider search than a cursor", () => {
+    expect(assistRadiusPx("touch")).toBeGreaterThan(assistRadiusPx("mouse"));
+    expect(assistRadiusPx("pen")).toBe(assistRadiusPx("mouse"));
   });
 });
 

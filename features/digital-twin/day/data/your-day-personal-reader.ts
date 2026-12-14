@@ -1,9 +1,11 @@
 import { personalReadEvent } from "@/infrastructure/personal-read-audit";
 import { type AppendInput } from "@/packages/audit/append";
+import { activityIntervals } from "@/packages/query-tools/replay/activity-intervals";
 import { dayAfter, localDayBounds } from "@/packages/query-tools/replay/local-time";
 
 import {
   connectedDayObservations,
+  connectedObservations,
   importedDayObservations,
   type ImportedDayObservation,
 } from "./your-day-personal-observations";
@@ -47,8 +49,19 @@ export async function readPersonalReplay(
     ...connectedDayObservations(whoop, "WHOOP", day, zone),
     ...connectedDayObservations(google, "Google Health", day, zone),
   ];
+  const activity = activityIntervals(
+    [...connectedObservations(oura), ...connectedObservations(google)].map(
+      ({ resource }) => resource,
+    ),
+    day,
+    zone,
+  );
   await deps.append(
-    personalReadEvent({ actor, purpose: "day-replay", rowCount: observations.length }),
+    personalReadEvent({
+      actor,
+      purpose: "day-replay",
+      rowCount: observations.length + activity.length,
+    }),
   );
   const selection = { subject_ref: "personal", day, time_zone: zone };
   return {
@@ -57,6 +70,7 @@ export async function readPersonalReplay(
     events: [],
     phases: [],
     chartData: {
+      activity,
       day: {
         ...selection,
         origin: "recorded",

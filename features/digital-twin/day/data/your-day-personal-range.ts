@@ -3,6 +3,10 @@ import { type Bundle, type BundleEntry, type Observation } from "fhir/r4";
 import { personalReadEvent } from "@/infrastructure/personal-read-audit";
 import { type AppendInput } from "@/packages/audit/append";
 import {
+  activityIntervals,
+  type ActivityInterval,
+} from "@/packages/query-tools/replay/activity-intervals";
+import {
   dayAfter,
   dayBefore,
   isCalendarDay,
@@ -11,6 +15,7 @@ import {
 
 import { listBiomarkers } from "@/packages/biomarkers/catalogue";
 import { type OrganSystem } from "@/packages/anatomy/systems";
+import { MEASURES } from "@/packages/personal-data/wearable-measure-codes";
 
 import { chartUnitFor, unitIdentity } from "../charts/your-day-chart-units";
 import {
@@ -20,6 +25,7 @@ import {
   type YourDayChartId,
 } from "../charts/your-day-charts";
 import { observationMeasure, type DayObservation } from "../charts/your-day-observations";
+import { activityRangeMetric } from "../range/activity-range";
 import {
   type RangeAggregation,
   type RangeMetric,
@@ -31,6 +37,7 @@ import {
   importedRowDay,
   type ImportedDayObservation,
 } from "./your-day-personal-observations";
+import { organsForChart } from "../your-day-organs";
 
 /**
  * A person's own readings over a range in Your Day (#866): one number per
@@ -79,6 +86,7 @@ type Group = {
   source: string;
   imported: boolean;
   aggregation: RangeAggregation;
+  organs: readonly string[];
   measure: string;
   byDay: Map<string, DayBucket>;
 };
@@ -171,19 +179,25 @@ export async function readPersonalRange(
       const unit = chartUnitFor(row.unit, row.label);
       const aggregation = aggregationOf(row);
       const measure = measureKeyFor(row);
+      const marker = anchorMarkerFor(markers, row);
+      const id = idOf(row, unit.label, aggregation);
       group = {
-        id: idOf(row, unit.label, aggregation),
+        id,
         provenance: row.provenance,
-        system:
-          anchorMarkerFor(markers, row)?.systemId ??
-          (measure && MEASURE_SYSTEMS[measure]) ??
-          "unassigned",
+        system: marker?.systemId ?? (measure && MEASURE_SYSTEMS[measure]) ?? "unassigned",
         label: row.label,
         unit: unit.label,
         scale: unit.scale,
         source: row.source,
         imported,
         aggregation,
+        organs: organsForChart({
+          id,
+          selector: null,
+          measure: measure ? MEASURES[measure] : null,
+          marker,
+          observations: [row],
+        }),
         measure: observationMeasure(row),
         byDay: new Map(),
       };
@@ -207,6 +221,8 @@ export async function readPersonalRange(
   let connectedCount = 0;
   let importedThrough: string | null = null;
   const connected: string[] = [];
+  // Timed activity levels by day, from Oura workouts and Google Health activity levels.
+  const activityByDay = new Map<string, ActivityInterval[]>();
   // Audited even when a read fails partway, with the rows decrypted so far.
   try {
     const [oura, whoop, google] = await Promise.all([
@@ -273,6 +289,26 @@ export async function readPersonalRange(
       }
       if (found) connected.push(source);
     }
+
+    for (const [bundle, source] of [
+      [oura, "Oura"],
+      [google, "Google Health"],
+    ] as const) {
+      if (!isBundle(bundle)) continue;
+      for (const [day, entry] of entriesByDay(bundle, inRange)) {
+        const intervals = activityIntervals(
+          entry.flatMap(({ resource }) =>
+            resource?.resourceType === "Observation" ? [resource as Observation] : [],
+          ),
+          day,
+          zone,
+        );
+        if (intervals.length === 0) continue;
+        activityByDay.set(day, [...(activityByDay.get(day) ?? []), ...intervals]);
+        connectedCount += intervals.length;
+        if (!connected.includes(source)) connected.push(source);
+      }
+    }
   } finally {
     await deps.append(
       personalReadEvent({ actor, purpose: "day-range", rowCount: read + connectedCount }),
@@ -289,6 +325,7 @@ export async function readPersonalRange(
       aggregation: group.aggregation,
       provenance: group.provenance,
       system: group.system,
+      organs: group.organs,
       measure: group.measure,
       values: days.map((day) => {
         const bucket = group.byDay.get(day);
@@ -303,5 +340,12 @@ export async function readPersonalRange(
       }),
     }));
 
-  return { days, metrics, importedThrough, connected };
+  const activity = activityRangeMetric(days, (day) => activityByDay.get(day) ?? []);
+
+  return {
+    days,
+    metrics: activity ? [...metrics, activity] : metrics,
+    importedThrough,
+    connected,
+  };
 }

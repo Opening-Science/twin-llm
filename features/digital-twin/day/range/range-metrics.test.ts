@@ -55,6 +55,13 @@ describe("the demo's measures over a range", () => {
     expect(metrics.some(({ label }) => label === "Ferritin")).toBe(false);
   });
 
+  test("each measure names the atlas organs its single day's chart maps to", () => {
+    expect(byId("glucose")?.organs).toEqual(["pancreas"]);
+    expect(byId("resting_heart_rate")?.organs).toEqual(["heart"]);
+    expect(byId("sleep")?.organs).toContain("brain");
+    expect(byId("steps")?.organs).toEqual([]);
+  });
+
   test("a demo range opens on sleep, resting heart rate, steps and the three particle sources", () => {
     const ldl = metrics.find(({ label }) => label === "LDL cholesterol")!.id;
     const crp = metrics.find(({ label }) => label === "C-reactive protein")!.id;
@@ -74,6 +81,23 @@ describe("the demo's measures over a range", () => {
     expect(metrics.find(({ label }) => label === "LDL cholesterol")?.provenance).toBe(
       "measured",
     );
+  });
+
+  test("Activity is each day's timed minutes, stacked by level, and not a default card", () => {
+    const activity = byId("activity");
+    expect(activity).toMatchObject({ unit: "min", aggregation: "sum" });
+    expect(activity?.parts?.map(({ label }) => label)).toEqual([
+      "Light",
+      "Moderate",
+      "Vigorous",
+    ]);
+    activity?.values.forEach((total, index) => {
+      const parts = activity.parts!.map(({ values }) => values[index] ?? null);
+      if (total === null) expect(parts).toEqual([null, null, null]);
+      else expect(parts.reduce<number>((sum, one) => sum + (one ?? 0), 0)).toBe(total);
+    });
+    expect(activity?.values.some((total) => total !== null)).toBe(true);
+    expect(demoRangeDefaults(metrics)).not.toContain("activity");
   });
 
   test("outside the record there is nothing to pick", () => {
