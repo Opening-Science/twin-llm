@@ -296,6 +296,8 @@ export const YOUR_DAY_COPY = {
     sensorGlucose: "Glucose readings from a continuous sensor.",
     sleepIntervals: "Sleep intervals in Day Replay.",
     sleepStages: "Last night's sleep stages and sleep score.",
+    activityLevels:
+      "Timed activity levels in Day Replay. Select an interval to jump to it.",
     sleepOnTimeline: "Sleep is shown on the replay timeline, not as a chart.",
   },
   personal: {

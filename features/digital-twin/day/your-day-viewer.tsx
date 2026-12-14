@@ -30,6 +30,7 @@ import { type AnatomyLoad } from "../anatomy/anatomy-state";
 import { type GlucoseStatus } from "../anatomy/glucose-flow";
 import { type Picked } from "../environment/pick-part";
 import { WALK_SURFACE_ATTR } from "../environment/walk-controls";
+import { type AtlasGlowCue } from "../replay/replay-glow-cues";
 import { isBoneGroup, organGroups, yourDayOrgan } from "./your-day-organs";
 import {
   ContextLossWatcher,
@@ -61,6 +62,7 @@ const LAYERS = { muscle: false, skeleton: false, organs: true } as const;
 const BONE_LAYERS = { muscle: false, skeleton: true, organs: false } as const;
 const NO_HIDDEN_SYSTEMS = [] as const;
 const NO_PARTICLE_MODELS = [] as const;
+const NO_GLOW_CUES: readonly AtlasGlowCue[] = [];
 const ignoreParticleStatus = () => undefined;
 
 export const YOUR_DAY_ORGAN_ATLAS = "hra-m" satisfies AtlasId;
@@ -80,6 +82,7 @@ type ReplayVitals = Readonly<{
   playing: boolean;
   reducedMotion: boolean;
   bpm: number | null;
+  glowCues: readonly AtlasGlowCue[];
 }>;
 
 /** The heartbeat, read from `vitals` so a new rate re-renders only this, not the atlas. */
@@ -117,6 +120,8 @@ function LiveVitalsEffects({
 
 export type ViewerEffects = Readonly<{
   playing?: boolean;
+  /** Atlas glow for the replay's current time, from the picked charts' cues. */
+  glowCues?: readonly AtlasGlowCue[];
   reducedMotion?: boolean;
   bpm?: number | null;
   particles?: readonly ReplayParticleModel[];
@@ -140,6 +145,7 @@ type ReferenceAtlasProps = Omit<
   | "playing"
   | "reducedMotion"
   | "bpm"
+  | "glowCues"
   | "onOrganAtlas"
   | "onClearOrgan"
 > &
@@ -205,6 +211,9 @@ function ReferenceAtlas({
     },
     [onHoverOrgan],
   );
+  // The glow changes only at cue boundaries and on play or pause, not every frame.
+  const playing = useLiveValue(vitals, (value) => value.playing);
+  const glowCues = useLiveValue(vitals, (value) => value.glowCues);
   const [placement, setPlacement] = useState<{
     box: Box3;
     fit: AtlasFit | null;
@@ -472,6 +481,9 @@ function ReferenceAtlas({
         // own gate. BodyParts3D (Recap, the fallback) has nothing to pick, so it
         // keeps main's opaque organs until there are vitals to show.
         standaloneEffects={organView || showVitals ? renderEffects : undefined}
+        glowCues={glowCues}
+        glowPlaying={playing}
+        glowReducedMotion={reducedMotion}
       />
     ),
     [
@@ -489,6 +501,9 @@ function ReferenceAtlas({
       picking,
       renderEffects,
       showVitals,
+      glowCues,
+      playing,
+      reducedMotion,
     ],
   );
 }
@@ -548,6 +563,7 @@ export const YourDayViewer = memo(function YourDayViewer({
   onOrganAtlas,
   onClearOrgan,
   organView = true,
+  glowCues = NO_GLOW_CUES,
   ...atlasEffects
 }: ViewerEffects &
   Readonly<{
@@ -569,13 +585,15 @@ export const YourDayViewer = memo(function YourDayViewer({
   const surface = useRef<HTMLDivElement>(null);
   const [particleView] = useState(createYourDayParticleView);
   // Values a seek changes go to the canvases through these, not as props.
-  const [vitals] = useState(() => createLiveValue({ playing, reducedMotion, bpm }));
+  const [vitals] = useState(() =>
+    createLiveValue({ playing, reducedMotion, bpm, glowCues }),
+  );
   const [particleState] = useState(() =>
     createLiveValue({ models: particles, playing, reducedMotion }),
   );
   useLayoutEffect(
-    () => vitals.set({ playing, reducedMotion, bpm }),
-    [vitals, playing, reducedMotion, bpm],
+    () => vitals.set({ playing, reducedMotion, bpm, glowCues }),
+    [vitals, playing, reducedMotion, bpm, glowCues],
   );
   useLayoutEffect(
     () => particleState.set({ models: particles, playing, reducedMotion }),
