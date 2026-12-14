@@ -8,7 +8,7 @@
 
 Like the atlases, the GLB is never committed. `bun run anatomy:fetch` downloads it from the `anatomy-effects-v1` release into gitignored `data/anatomy/glucose-particles/` (or `$ANATOMY_DATA_DIR`) and installs it only when its bytes match the pin; provenance is in `PROVENANCE.md`. The editable Blender source, route data, authoring scripts and detailed validation reports are not in the repository; reauthoring needs them, playing the GLB does not.
 
-Both viewers use [`loadVesselParticleAsset`](../features/digital-twin/anatomy/load-vessel-particle-asset.ts) to load this file. Your Twin renders the authored glucose particles; Your Day uses the same vessel paths for glucose, LDL, and CRP.
+Both viewers use [`loadVesselParticleAsset`](../features/digital-twin/anatomy/load-vessel-particle-asset.ts) to load this file. Your Twin renders the authored glucose particles; in Your Day, pressing **Play** runs the same vessel paths for glucose, LDL, and CRP on the organ-pickable HuBMAP atlas. The paths were authored for BodyParts3D; HuBMAP shows BodyParts3D's vessels, moved by the stature scaling and heart alignment in [`standalone-vasculature.ts`](../features/digital-twin/anatomy/standalone-vasculature.ts), and the particles are moved by the same transform (`vesselFrameOf`), so they run along those vessels. Pausing stops the particles but keeps the same body.
 
 ## Reference and scope
 
@@ -49,7 +49,7 @@ For density `d` in `[0, 1]`, show only nodes with `rank < floor(d * 180 + 0.5)`:
 
 ### Your Day replay
 
-Only visible charts can drive particles. One selected source per biomarker controls density; use the source picker if more than one eligible chart is visible. Removing the active source stops its effect without switching to another chart. Re-add that chart or explicitly choose another visible source to resume.
+Only visible charts can drive particles. When an organ is selected, its displayed charts drive particles instead of the dashboard charts, and the organ's source choices do not change the dashboard's. One selected source per biomarker controls density; use the source picker if more than one eligible chart is visible. Removing the active source from the dashboard stops its effect without switching to another chart. Re-add that chart or explicitly choose another visible source to resume.
 
 | Biomarker               | Replay marker                           | Fixed display scale (full density) | Reading at the cursor                                                    |
 | ----------------------- | --------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------ |

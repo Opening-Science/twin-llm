@@ -8,8 +8,10 @@ import { EMPTY_VALUE, formatDate, formatNumber } from "@/infrastructure/format-m
 
 import { ChartDataSource } from "../../shared/chart-data-source";
 import { YOUR_DAY_COPY, YOUR_TEN_DAYS_COPY } from "../../twin-page-copy";
+import { RemoveChartButton } from "../kit/your-day-kit-cards";
+import { type YourDayChartId } from "../charts/your-day-charts";
 import { bucketOf, bucketValues, rangeBuckets } from "./range-buckets";
-import { type RangeMetric } from "./range-metrics";
+import { type RangeCardsView, type RangeMetric } from "./range-metrics";
 
 const COPY = YOUR_DAY_COPY.range;
 
@@ -17,7 +19,7 @@ const shortDay = (day: string): string =>
   formatDate(day, "weekday").replace(/ \d{4}$/, "");
 
 const categoryOf = (metric: RangeMetric): Category =>
-  /step/i.test(metric.unit) || /step/i.test(metric.label)
+  /step|activity/i.test(metric.unit) || /step|activity/i.test(metric.label)
     ? "steps"
     : /bpm|\/min|heart/i.test(`${metric.unit} ${metric.label}`)
       ? "heart"
@@ -25,6 +27,24 @@ const categoryOf = (metric: RangeMetric): Category =>
 
 const decimalsOf = (values: readonly (number | null)[]): number =>
   values.some((value) => value !== null && Math.abs(value) < 100) ? 1 : 0;
+
+/** A range card's header actions: any extra action, then remove when the card can go. */
+export const rangeCardActions = (
+  metric: RangeMetric,
+  cardAction: RangeCardsView["cardAction"],
+  onRemove: ((id: YourDayChartId) => void) | undefined,
+): ReactNode => {
+  const action = cardAction?.(metric);
+  if (!action && !onRemove) return undefined;
+  return (
+    <>
+      {action}
+      {onRemove && (
+        <RemoveChartButton label={metric.label} onRemove={() => onRemove(metric.id)} />
+      )}
+    </>
+  );
+};
 
 /**
  * One measure across the range: a bar a day (a week, for long ranges), the
@@ -47,7 +67,13 @@ export const RangeMetricCard = ({
   const values = weekly
     ? bucketValues(metric.values, buckets, metric.aggregation === "sum" ? "sum" : "mean")
     : metric.values;
-  const decimals = decimalsOf(metric.values);
+  const how = metric.aggregation === "sum" ? "sum" : "mean";
+  const parts = metric.parts?.map((part) => ({
+    ...part,
+    values: weekly ? bucketValues(part.values, buckets, how) : part.values,
+  }));
+  // Minutes stacked by part read as whole minutes.
+  const decimals = parts ? 0 : decimalsOf(metric.values);
   const value = metric.values[selected] ?? null;
   const day = days[selected]!;
   const present = metric.values.filter((one): one is number => one !== null);
@@ -62,6 +88,14 @@ export const RangeMetricCard = ({
       : shortDay(bucket.first);
   };
   const category = categoryOf(metric);
+  /** "Light 15 · Moderate 45", the parts behind one bar, so the stack is never colour alone. */
+  const partWords = (index: number) =>
+    parts
+      ?.flatMap(({ label, values: part }) => {
+        const one = part[index] ?? null;
+        return one === null || one === 0 ? [] : [`${label} ${formatNumber(one, 0)}`];
+      })
+      .join(" · ");
   return (
     <InsightCard
       category={category}
@@ -89,11 +123,14 @@ export const RangeMetricCard = ({
         category={category}
         label={metric.label}
         values={values}
-        readouts={values.map((one, index) =>
-          one === null
-            ? `${words(index)} · ${COPY.readoutNoData}`
-            : `${words(index)} · ${formatNumber(one, decimals)} ${metric.unit}`.trim(),
-        )}
+        readouts={values.map((one, index) => {
+          if (one === null) return `${words(index)} · ${COPY.readoutNoData}`;
+          const total =
+            `${words(index)} · ${formatNumber(one, decimals)} ${metric.unit}`.trim();
+          const detail = partWords(index);
+          return detail ? `${total} (${detail})` : total;
+        })}
+        stacks={parts}
         target={usual}
         highlight={bucketOf(buckets, selected)}
         reference={{
@@ -108,6 +145,20 @@ export const RangeMetricCard = ({
         }}
         axis={[shortDay(days[0]!), shortDay(days.at(-1)!)]}
       />
+      {parts && (
+        <ul className="text-muted-foreground mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+          {[...parts].reverse().map(({ label, color }) => (
+            <li key={label} className="flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="size-2 shrink-0 rounded-full"
+                style={{ backgroundColor: color }}
+              />
+              {label}
+            </li>
+          ))}
+        </ul>
+      )}
     </InsightCard>
   );
 };

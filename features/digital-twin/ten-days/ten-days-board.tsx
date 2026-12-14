@@ -16,9 +16,8 @@ import { ChartDataSource } from "../shared/chart-data-source";
 import { CalendarLegend, nightlySentence } from "../shared/kit-day-cards";
 import { YOUR_DAY_COPY, YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
 import { SLEEP_CHART_ID, type YourDayChartId } from "../day/charts/your-day-charts";
-import { RemoveChartButton } from "../day/kit/your-day-kit-cards";
-import { RangeMetricCard } from "../day/range/range-metric-card";
-import { type RangeMetric } from "../day/range/range-metrics";
+import { rangeCardActions, RangeMetricCard } from "../day/range/range-metric-card";
+import { type RangeCardsView, type RangeMetric } from "../day/range/range-metrics";
 import { type DayCards } from "@/packages/query-tools/replay/sleep-cards";
 import { bucketOf, bucketValues, rangeBuckets } from "../day/range/range-buckets";
 
@@ -387,6 +386,8 @@ export const TenDaysBoard = ({
   metrics,
   chartIds,
   onRemove,
+  cardAction,
+  emptyText = YOUR_DAY_COPY.chart.empty,
   currentDay,
   onPickDay,
 }: Readonly<{
@@ -394,7 +395,10 @@ export const TenDaysBoard = ({
   cards: readonly RangeDayCards[];
   metrics: readonly RangeMetric[];
   chartIds: readonly YourDayChartId[];
-  onRemove: (id: YourDayChartId) => void;
+  /** Absent when the cards cannot be removed. */
+  onRemove?: (id: YourDayChartId) => void;
+  cardAction?: RangeCardsView["cardAction"];
+  emptyText?: string;
   currentDay: string;
   onPickDay: (day: string) => void;
 }>) => {
@@ -411,9 +415,7 @@ export const TenDaysBoard = ({
     measured:
       one.resting_heart_rate.state === "available" || one.hrv.state === "available",
   }));
-  const remove = (metric: RangeMetric) => (
-    <RemoveChartButton label={metric.label} onRemove={() => onRemove(metric.id)} />
-  );
+  const remove = (metric: RangeMetric) => rangeCardActions(metric, cardAction, onRemove);
   // The sleep, night and steps measures keep their richer cards; the rest share one.
   const cardFor = (metric: RangeMetric) =>
     metric.id === SLEEP_CHART_ID ? (
@@ -489,7 +491,7 @@ export const TenDaysBoard = ({
         ))}
         {shown.length === 0 && (
           <p className="surface text-muted-foreground grid place-items-center p-4 text-center text-sm">
-            {YOUR_DAY_COPY.chart.empty}
+            {emptyText}
           </p>
         )}
       </div>
