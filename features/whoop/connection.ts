@@ -59,12 +59,41 @@ export const buildWhoopAuthorizeUrl = (state: string): string => {
   return getWhoopAuthorizationUrl(config, state);
 };
 
+type WhoopTokenTable = "whoop_connections" | "subject_whoop_connections";
+
+/**
+ * Both tokens sealed for one row of `table`, with their expiry. Shared by the
+ * owner's link and a scan subject's (`subject-connection.ts`).
+ */
+export const sealWhoopTokens = (
+  cipher: FieldCipher,
+  table: WhoopTokenTable,
+  id: string,
+  tokens: WhoopTokenResponse,
+  encrypt: (secret: string) => string = encryptWhoopSecret,
+) => ({
+  accessTokenEnc: sealToken(
+    cipher,
+    table,
+    "accessTokenEnc",
+    id,
+    encrypt(tokens.access_token),
+  ),
+  refreshTokenEnc: sealToken(
+    cipher,
+    table,
+    "refreshTokenEnc",
+    id,
+    encrypt(tokens.refresh_token),
+  ),
+  accessTokenExpiresAt: new Date(Date.now() + tokens.expires_in * 1000),
+});
+
 /** The OAuth link's write; a sync stores tokens through `storeSyncedWhoopTokens`. */
 export const persistWhoopTokens = async (params: {
   readonly userId: string;
   readonly tokens: WhoopTokenResponse;
 }) => {
-  const expiresAt = new Date(Date.now() + params.tokens.expires_in * 1000);
   // Sealed with the owner's keys (#341); nothing is stored while locked.
   const cipher = await cipherForUser(params.userId);
   const existing = await database().whoopConnection.findUnique({
@@ -72,23 +101,7 @@ export const persistWhoopTokens = async (params: {
     select: { id: true },
   });
   const id = existing?.id ?? newRowId();
-  const data = {
-    accessTokenEnc: sealToken(
-      cipher,
-      TABLE,
-      "accessTokenEnc",
-      id,
-      encryptWhoopSecret(params.tokens.access_token),
-    ),
-    refreshTokenEnc: sealToken(
-      cipher,
-      TABLE,
-      "refreshTokenEnc",
-      id,
-      encryptWhoopSecret(params.tokens.refresh_token),
-    ),
-    accessTokenExpiresAt: expiresAt,
-  };
+  const data = sealWhoopTokens(cipher, TABLE, id, params.tokens);
 
   await database().whoopConnection.upsert({
     where: { userId: params.userId },
@@ -121,23 +134,7 @@ export const storeSyncedWhoopTokens = async (
   const encrypt = ports?.encrypt ?? encryptWhoopSecret;
   const { count } = await (ports?.database ?? database)().whoopConnection.updateMany({
     where: linkRow(link),
-    data: {
-      accessTokenEnc: sealToken(
-        cipher,
-        TABLE,
-        "accessTokenEnc",
-        link.id,
-        encrypt(tokens.access_token),
-      ),
-      refreshTokenEnc: sealToken(
-        cipher,
-        TABLE,
-        "refreshTokenEnc",
-        link.id,
-        encrypt(tokens.refresh_token),
-      ),
-      accessTokenExpiresAt: new Date(Date.now() + tokens.expires_in * 1000),
-    },
+    data: sealWhoopTokens(cipher, TABLE, link.id, tokens, encrypt),
   });
   return count > 0;
 };
@@ -218,6 +215,37 @@ const loadAccessTokenForUser = async (
 };
 
 /**
+ * One sync window fetched from Whoop: its summary, and the FHIR bundle keyed
+ * to `subjectKey` (left out if it fails to build, so the summary still
+ * persists). Shared by the owner's sync and a scan subject's.
+ */
+export const fetchWhoopSync = async (
+  accessToken: string,
+  subjectKey: string,
+  options?: { readonly startDate?: string; readonly endDate?: string },
+) => {
+  const { startDate, endDate } = resolveSyncDateWindow(options);
+  const payload = await fetchWhoopWindow(
+    accessToken,
+    syncWindowToUtcTimestamps({ startDate, endDate }),
+  );
+  const summary = buildWhoopSummary(payload, { startDate, endDate });
+  let fhirBundle: Bundle | undefined;
+  try {
+    fhirBundle = buildWhoopFhirBundle(payload, {
+      subjectKey,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.warn(
+      "[whoop] FHIR bundle build skipped",
+      error instanceof Error ? error.name : "unknown",
+    );
+  }
+  return { startDate, endDate, summary, fhirBundle };
+};
+
+/**
  * Fetches one Whoop sync and returns the summary with the step that stores it.
  * The snapshot and `lastSyncAt` are written only when `save` runs, which
  * `auditThenSave` does after the audit row.
@@ -230,32 +258,11 @@ export const syncWhoopForUser = async (
   if (!loaded) throw new Error("Connect Whoop before syncing.");
   const { accessToken, link } = loaded;
 
-  const { startDate, endDate } = resolveSyncDateWindow(options);
-  const timestamps = syncWindowToUtcTimestamps({ startDate, endDate });
-
-  const payload = await fetchWhoopWindow(accessToken, timestamps);
-
-  const summary = buildWhoopSummary(payload, { startDate, endDate });
-
-  let fhirBundle: Bundle | undefined;
-  try {
-    fhirBundle = buildWhoopFhirBundle(payload, {
-      subjectKey: userId,
-      timestamp: new Date().toISOString(),
-    });
-  } catch (error) {
-    // Summary still persists without a FHIR bundle.
-    console.warn(
-      "[whoop] FHIR bundle build skipped",
-      error instanceof Error ? error.name : "unknown",
-    );
-  }
-
+  const fetched = await fetchWhoopSync(accessToken, userId, options);
   const save = async () => {
-    await saveWhoopSnapshot(link, { startDate, endDate, summary, fhirBundle });
+    await saveWhoopSnapshot(link, fetched);
   };
-
-  return { synced: summary, save };
+  return { synced: fetched.summary, save };
 };
 
 /**

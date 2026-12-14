@@ -1,3 +1,5 @@
+import { withoutTags } from "@/infrastructure/without-tags";
+
 import { ABSTRACT_SNIPPET_CHARS, EUTILS_BASE } from "./constants";
 
 /**
@@ -144,9 +146,7 @@ const decodeEntities = (value: string): string =>
 
 /** The text of an XML fragment: tags dropped, entities decoded, spaces folded. */
 const plainText = (xml: string): string =>
-  decodeEntities(xml.replace(/<[^>]+>/g, ""))
-    .replace(/\s+/g, " ")
-    .trim();
+  decodeEntities(withoutTags(xml)).replace(/\s+/g, " ").trim();
 
 /** Cuts at a word boundary near `max` characters and marks the cut. */
 export const snippet = (value: string, max: number = ABSTRACT_SNIPPET_CHARS): string => {

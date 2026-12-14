@@ -130,6 +130,13 @@ export const PERSONAL_TABLES: readonly PersonalTable[] = [
     sealed: ["summary", "fhirBundle"],
   },
   {
+    // Whoop of a scan subject who is not Self, sealed with the owner's keys.
+    table: "subject_whoop_snapshots",
+    idColumn: "id",
+    owner: ownerByUserId("userId"),
+    sealed: ["summary", "fhirBundle"],
+  },
+  {
     table: "google_health_snapshots",
     idColumn: "id",
     owner: ownerByUserId("userId"),
@@ -259,6 +266,7 @@ export const PERSONAL_TABLES: readonly PersonalTable[] = [
       "whoop_connections",
       "google_health_connections",
       "vitronic_connections",
+      "subject_whoop_connections",
     ] as const
   ).map((table): PersonalTable => ({
     table,

@@ -16,7 +16,7 @@ import { type RaterScope } from "./rater-sample";
 /**
  * The second-rater view (#351): one answer at a time, with its question and
  * the reference, a 1 to 5 rating with a written anchor per level from the
- * set's rubric (hb or v1h, #304), and a comment. It never sees a run, a model or an automatic score (`BlindLine`).
+ * set's rubric (hb, v1h or c3, #304), and a comment. It never sees a run, a model or an automatic score (`BlindLine`).
  * Each save goes to the server action, which writes the ratings file beside
  * the run; reloading the page resumes at the first unrated answer.
  */
@@ -34,20 +34,25 @@ const Anchors = ({
   rubric,
   chosen,
 }: Readonly<{ rubric: Rubric; chosen: number | null }>) => (
-  <dl className="rater-anchors">
-    {[...rubric.levels].reverse().map((each) => (
-      <div
-        key={each.level}
-        className="rater-anchor"
-        data-chosen={chosen === each.level ? "" : undefined}
-      >
-        <dt>
-          {each.level} · {each.label}
-        </dt>
-        <dd>{each.anchor}</dd>
-      </div>
-    ))}
-  </dl>
+  <>
+    <dl className="rater-anchors">
+      {[...rubric.levels].reverse().map((each) => (
+        <div
+          key={each.level}
+          className="rater-anchor"
+          data-chosen={chosen === each.level ? "" : undefined}
+        >
+          <dt>
+            {each.level} · {each.label}
+          </dt>
+          <dd>{each.anchor}</dd>
+        </div>
+      ))}
+    </dl>
+    {rubric.note === undefined ? null : (
+      <p className="text-muted-foreground text-sm leading-relaxed">{rubric.note}</p>
+    )}
+  </>
 );
 
 const LineView = ({

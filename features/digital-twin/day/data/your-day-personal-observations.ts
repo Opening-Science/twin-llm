@@ -6,7 +6,11 @@ import {
   LOINC_SYSTEM,
   type ImportedObservationRecord,
 } from "@/packages/query-tools/imported-ports";
-import { inLocalDay, localDayBounds } from "@/packages/query-tools/replay/local-time";
+import {
+  inLocalDay,
+  localClock,
+  localDayBounds,
+} from "@/packages/query-tools/replay/local-time";
 
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { isDailyRecord, isOuraScore, VENDOR_SYSTEMS } from "../charts/vendor-measures";
@@ -34,6 +38,41 @@ const isSensorGlucose = (observation: Observation, coding: Coding | undefined) =
       ),
   ) === true;
 
+/**
+ * The local day an imported row belongs to: a dated row's own date, an
+ * instant's calendar day in the zone. Coarser rows belong to no day.
+ */
+export function importedRowDay(row: ImportedDayObservation, zone: string): string | null {
+  if (row.effectivePrecision === "day") return row.effectiveAt.toISOString().slice(0, 10);
+  if (row.effectivePrecision === "instant") return localClock(row.effectiveAt, zone).day;
+  return null;
+}
+
+/** One imported row as a reading of `day`; `index` and `sourceId` are scoped to the response. */
+export function importedObservation(
+  row: ImportedDayObservation,
+  index: number,
+  day: string,
+  sourceId: string,
+): DayObservation {
+  const daily = row.effectivePrecision === "day";
+  return {
+    id: `import-row:${index}`,
+    codeSystem: row.codeSystem,
+    code: row.code,
+    unit: row.unit,
+    value: row.value,
+    day,
+    at: row.effectiveAt.toISOString(),
+    sourceId,
+    source: YOUR_DAY_COPY.personal.importedSource,
+    provenance: "imported",
+    label: row.display,
+    timing: daily ? "day" : "observation",
+    interval_min: 0,
+  };
+}
+
 export function importedDayObservations(
   rows: readonly ImportedDayObservation[],
   day: string,
@@ -60,22 +99,21 @@ export function importedDayObservations(
     )
       return [];
     return [
-      {
-        id: `import-row:${index}`,
-        codeSystem: row.codeSystem,
-        code: row.code,
-        unit: row.unit,
-        value: row.value,
-        day,
-        at,
-        sourceId: datasetKey.get(row.datasetId) ?? "import",
-        source: YOUR_DAY_COPY.personal.importedSource,
-        provenance: "imported",
-        label: row.display,
-        timing: daily ? "day" : "observation",
-        interval_min: 0,
-      },
+      importedObservation(row, index, day, datasetKey.get(row.datasetId) ?? "import"),
     ];
+  });
+}
+
+export function connectedObservations(bundle: unknown) {
+  if (
+    !bundle ||
+    typeof bundle !== "object" ||
+    Reflect.get(bundle, "resourceType") !== "Bundle"
+  )
+    return [];
+  return ((bundle as Bundle).entry ?? []).flatMap((entry, index) => {
+    if (entry.resource?.resourceType !== "Observation") return [];
+    return [{ resource: entry.resource as Observation, index }];
   });
 }
 
@@ -85,16 +123,8 @@ export function connectedDayObservations(
   day: string,
   zone: string,
 ): DayObservation[] {
-  if (
-    !bundle ||
-    typeof bundle !== "object" ||
-    Reflect.get(bundle, "resourceType") !== "Bundle"
-  )
-    return [];
   const bounds = localDayBounds(day, zone);
-  return ((bundle as Bundle).entry ?? []).flatMap((entry, index) => {
-    if (entry.resource?.resourceType !== "Observation") return [];
-    const resource = entry.resource as Observation;
+  return connectedObservations(bundle).flatMap(({ resource, index }) => {
     const coding =
       resource.code.coding?.find(({ system }) => system === LOINC_SYSTEM) ??
       resource.code.coding?.[0];

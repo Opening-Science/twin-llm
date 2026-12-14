@@ -164,10 +164,10 @@ describe("rhythmSource", () => {
     });
   });
 
-  test("Self's data is a measured rate; no heart rate or no person, no rhythm", () => {
+  test("a wearable's data is a measured rate; no heart rate or no person, no rhythm", () => {
     expect(rhythmSource("self", "", null)).toEqual({ kind: "measured" });
+    expect(rhythmSource("other", "", null)).toEqual({ kind: "measured" });
     expect(rhythmSource("demo", "syn-a", null)).toBeNull();
     expect(rhythmSource("demo", "", rhythm)).toBeNull();
-    expect(rhythmSource("other", "syn-a", rhythm)).toBeNull();
   });
 });

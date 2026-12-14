@@ -59,12 +59,15 @@ const post = async (
   return { ok: response.ok, body: await response.json().catch(() => null) };
 };
 
-const CodeStep = ({ code }: Readonly<{ code: string }>) => {
+const CodeStep = ({
+  code,
+  Heading,
+}: Readonly<{ code: string; Heading: "h1" | "h2" }>) => {
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
   return (
     <>
-      <h1 className="text-xl">{VAULT_COPY.codeTitle}</h1>
+      <Heading className="text-xl">{VAULT_COPY.codeTitle}</Heading>
       <p className="text-muted-foreground text-sm leading-relaxed">
         {VAULT_COPY.codeLead}
       </p>
@@ -107,7 +110,11 @@ const CodeStep = ({ code }: Readonly<{ code: string }>) => {
   );
 };
 
-export const VaultScreen = ({ initialStep }: Readonly<{ initialStep: VaultStep }>) => {
+export const VaultScreen = ({
+  initialStep,
+  headingLevel = 1,
+}: Readonly<{ initialStep: VaultStep; headingLevel?: 1 | 2 }>) => {
+  const Heading = headingLevel === 2 ? "h2" : "h1";
   const [step, setStep] = useState<VaultStep>(initialStep);
   const [passphrase, setPassphrase] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -192,10 +199,10 @@ export const VaultScreen = ({ initialStep }: Readonly<{ initialStep: VaultStep }
       <Card padding="lg" className="flex flex-col gap-4">
         <LockGlyph />
         {step === "code" && shownCode !== null ? (
-          <CodeStep code={shownCode} />
+          <CodeStep code={shownCode} Heading={Heading} />
         ) : (
           <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
-            <h1 className="text-xl">{title}</h1>
+            <Heading className="text-xl">{title}</Heading>
             <p className="text-muted-foreground text-sm leading-relaxed">{lead}</p>
             {step === "recover" ? (
               <Field

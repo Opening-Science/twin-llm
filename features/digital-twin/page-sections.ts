@@ -60,11 +60,11 @@ const biomarkerText = (context: TwinContext, empty: readonly TwinEmpty[]): strin
   return BIOMARKER_SOURCE[context.subject] ?? EMPTY_TEXT.biomarkers;
 };
 
-/** Only the Demo and Self have a vitals source; another subject never does. */
+/** The Demo's are synthetic; Self's and another subject's come from their own wearables. */
 const VITALS_SOURCE: Readonly<Record<TwinSubject, string | null>> = {
   demo: SOURCE_TEXT.demoVitals,
   self: SOURCE_TEXT.selfVitals,
-  other: null,
+  other: SOURCE_TEXT.otherVitals,
 };
 
 export const sourceLines = (

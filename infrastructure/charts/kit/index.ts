@@ -34,6 +34,11 @@ export { StreakGrid } from "./c07-streak-grid";
 export { RangeBars, withUnit } from "./c08-range-bars";
 export { dayAxis, formatClock, formatDuration } from "./format";
 export { Hypnogram, hoursMinutes } from "./c09-hypnogram";
+export {
+  IntervalTimeline,
+  type IntervalLane,
+  type IntervalSpan,
+} from "./interval-timeline";
 export { ScoreRing } from "./c10-score-ring";
 export { DeviceList, detailLine } from "./c15-device-list";
 export { VENDOR_LOGOS } from "./vendor-logos";
