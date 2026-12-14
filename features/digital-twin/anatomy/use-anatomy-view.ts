@@ -53,10 +53,39 @@ export const parseRiggedStatus = (value: unknown): Record<DemoBodyId, boolean> =
   return rigged;
 };
 
+/** How long the 3D view waits for the anatomy status before using the static demo body. */
+export const ANATOMY_STATUS_TIMEOUT_MS = 5000;
+
+/**
+ * The anatomy status, or null when it fails, is not OK, or does not answer
+ * within `timeoutMs`: a hung status never leaves the 3D view loading.
+ */
+export const fetchAnatomyStatus = async (
+  fetchStatus: (signal: AbortSignal) => Promise<Response> = (signal) =>
+    fetch("/api/anatomy/status", { signal }),
+  timeoutMs: number = ANATOMY_STATUS_TIMEOUT_MS,
+  outer?: AbortSignal,
+): Promise<unknown> => {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  outer?.addEventListener("abort", abort);
+  const timer = setTimeout(abort, timeoutMs);
+  try {
+    const response = await fetchStatus(controller.signal);
+    return response.ok ? ((await response.json()) as unknown) : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    outer?.removeEventListener("abort", abort);
+  }
+};
+
 /**
  * Anatomy UI state plus which atlases and rigged demo bodies are installed
  * (fetched once, skipped in previews). `rigged` stays null until the status
- * answers, so the demo body is not loaded twice; a failed status counts as none.
+ * answers, so the demo body is not loaded twice; a failed or hung status
+ * (after `ANATOMY_STATUS_TIMEOUT_MS`) counts as none, so the static body loads.
  */
 export const useAnatomyView = (enabled: boolean) => {
   const [state, dispatch] = useReducer(anatomyReducer, initialAnatomyState);
@@ -65,11 +94,10 @@ export const useAnatomyView = (enabled: boolean) => {
 
   useEffect(() => {
     if (!enabled) return;
-    let cancelled = false;
-    void fetch("/api/anatomy/status")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((value: unknown) => {
-        if (cancelled) return;
+    const unmounted = new AbortController();
+    void fetchAnatomyStatus(undefined, undefined, unmounted.signal).then(
+      (value: unknown) => {
+        if (unmounted.signal.aborted) return;
         setRigged(parseRiggedStatus(value));
         setFitted(parseFittedStatus(value));
         // ANATOMY_FITTED_ATLAS starts "Fit atlas to body" on; the toggle is
@@ -78,13 +106,9 @@ export const useAnatomyView = (enabled: boolean) => {
         // A missing atlas should not leave the slider stuck when another one is
         // here; the reducer keeps the status, so a later body sex can use it.
         dispatch({ type: "installed", installed: parseAnatomyStatus(value) });
-      })
-      .catch(() => {
-        if (!cancelled) setRigged(parseRiggedStatus(null));
-      });
-    return () => {
-      cancelled = true;
-    };
+      },
+    );
+    return () => unmounted.abort();
   }, [enabled]);
 
   const onLoad = useCallback((load: AnatomyLoad) => dispatch({ type: "load", load }), []);

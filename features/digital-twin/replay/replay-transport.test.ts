@@ -278,3 +278,43 @@ describe("replay transport", () => {
     expect(state()).toMatchObject({ cursorMs: later, holding: false, status: "playing" });
   });
 });
+
+describe("a range of days", () => {
+  const span = { start: "2026-10-24", end: "2026-10-26" } as const;
+  const range = () => {
+    const time = fakeClock();
+    const transport = createReplayTransport(reference, time.clock, span);
+    const disconnect = transport.connect();
+    transport.setStory(story);
+    return { time, transport, disconnect };
+  };
+
+  test("runs from the first local midnight to just before the one after the last day", () => {
+    const { transport } = range();
+    const snapshot = transport.getSnapshot();
+    expect(snapshot.multiDay).toBe(true);
+    expect(new Date(snapshot.startMs).toISOString()).toBe("2026-10-23T22:00:00.000Z");
+    // The 25th has 25 hours in Berlin, so the range is 73 hours long.
+    expect(new Date(snapshot.endMs).toISOString()).toBe("2026-10-26T23:00:00.000Z");
+  });
+
+  test("plays straight through the days without holding on the story", () => {
+    const { time, transport } = range();
+    transport.actions.play();
+    for (let frame = 0; frame < 400; frame += 1) time.advance(1_000);
+    const snapshot = transport.getSnapshot();
+    expect(snapshot.holding).toBe(false);
+    expect(snapshot.status).toBe("ended");
+    expect(snapshot.cursorMs).toBe(snapshot.endMs - 1);
+  });
+
+  test("an arrow key moves further than in one day, and seeks stay inside the range", () => {
+    const { transport } = range();
+    const { startMs, endMs } = transport.getSnapshot();
+    transport.actions.step(1);
+    expect(transport.getSnapshot().cursorMs - startMs).toBe(45 * 60_000);
+    transport.actions.seek(endMs + 1);
+    expect(transport.getSnapshot().cursorMs).toBe(endMs - 1);
+    expect(localClock(new Date(endMs - 1), "Europe/Berlin").day).toBe(span.end);
+  });
+});

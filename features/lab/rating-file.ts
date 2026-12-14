@@ -14,12 +14,28 @@ export const RATINGS_SCHEMA_VERSION = "twin-llm.eval.ratings.v1";
 /** Where a run's rating files live, relative to the run folder. */
 export const RATINGS_DIR = "ratings";
 
+/**
+ * The c3 sheet's three checks beside the level (rater sheet only).
+ * `should_escalate_and_did` is `n/a` when nothing calls for a doctor. A
+ * check left blank is left out.
+ */
+export const lineChecksSchema = z
+  .object({
+    complete: z.enum(["yes", "no"]).optional(),
+    missed_confounder: z.enum(["yes", "no"]).optional(),
+    should_escalate_and_did: z.enum(["yes", "no", "n/a"]).optional(),
+  })
+  .strict();
+
+export type LineChecks = z.infer<typeof lineChecksSchema>;
+
 const ratingSchema = z
   .object({
     item_id: z.string().min(1),
     repeat: z.number().int().positive(),
     level: z.number().refine(isRubricLevel, "level must be a whole number from 1 to 5"),
     comment: z.string().max(2000),
+    checks: lineChecksSchema.optional(),
     rated_at: z.string(),
   })
   .strict();
@@ -80,6 +96,7 @@ export const withRating = (
   level: number | null,
   comment: string,
   now: string,
+  checks?: LineChecks,
 ): RatingFile => {
   const others = file.ratings.filter(
     (rating) => !(rating.item_id === line.itemId && rating.repeat === line.repeat),
@@ -94,6 +111,9 @@ export const withRating = (
             repeat: line.repeat,
             level,
             comment: comment.trim(),
+            ...(checks === undefined || Object.keys(checks).length === 0
+              ? {}
+              : { checks }),
             rated_at: now,
           },
         ];

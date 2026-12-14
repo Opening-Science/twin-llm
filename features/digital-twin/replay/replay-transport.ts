@@ -6,15 +6,24 @@ const DEFAULT_PLAYBACK_DURATION_MS = 300_000;
 const FAST_PLAYBACK_DURATION_MS = 45_000;
 const STORY_HOLD_DURATION_MS = 3_000;
 const SEEK_STEP_MS = 15 * 60_000;
+const DAY_MS = 86_400_000;
+/** A range plays each day faster than one day alone, so a year still fits a sitting. */
+const RANGE_DAY_DURATION_MS = { default: 30_000, fast: 5_000 } as const;
+const RANGE_MAX_DURATION_MS = { default: 900_000, fast: 180_000 } as const;
 
 export type ReplaySpeed = "default" | "fast";
 type PlaybackStatus = "paused" | "playing" | "ended";
 
+/** The calendar days a replay runs over, both included; one day when left out. */
+export type ReplaySpan = Readonly<{ start: string; end: string }>;
+
 export type ReplaySnapshot = Readonly<{
   selection: ReplayKey;
   startMs: number;
-  /** Exclusive next midnight. The cursor never enters the next day. */
+  /** Exclusive midnight after the last day. The cursor never passes it. */
   endMs: number;
+  /** More than one day: the clock shows dates, and the story never holds. */
+  multiDay: boolean;
   cursorMs: number;
   status: PlaybackStatus;
   speed: ReplaySpeed;
@@ -32,17 +41,35 @@ export type ReplayFrameClock = Readonly<{
   cancel: (id: number) => void;
 }>;
 
-export function createReplayTransport(selection: ReplayKey, clock: ReplayFrameClock) {
+export function createReplayTransport(
+  selection: ReplayKey,
+  clock: ReplayFrameClock,
+  span?: ReplaySpan,
+) {
   const { subject_ref, day, time_zone } = selection;
-  const dayBounds = localDayBounds(day, time_zone);
-  const dayStartMs = dayBounds.start.getTime();
-  const dayEndMs = dayBounds.end.getTime();
+  const first = span?.start ?? day;
+  const last = span?.end ?? day;
+  const dayStartMs = localDayBounds(first, time_zone).start.getTime();
+  const dayEndMs = localDayBounds(last, time_zone).end.getTime();
   const lastCursorMs = dayEndMs - 1;
+  const multiDay = first !== last;
+  const days = Math.max(1, Math.round((dayEndMs - dayStartMs) / DAY_MS));
+  const rangeDuration = (speed: ReplaySpeed) =>
+    Math.min(
+      RANGE_MAX_DURATION_MS[speed],
+      Math.max(
+        speed === "fast" ? FAST_PLAYBACK_DURATION_MS : DEFAULT_PLAYBACK_DURATION_MS,
+        days * RANGE_DAY_DURATION_MS[speed],
+      ),
+    );
+  // An arrow key moves a quarter hour in a day, up to a day in a year.
+  const seekStepMs = Math.min(DAY_MS, SEEK_STEP_MS * days);
   const listeners = new Set<() => void>();
   let snapshot: ReplaySnapshot = {
     selection: { subject_ref, day, time_zone },
     startMs: dayStartMs,
     endMs: dayEndMs,
+    multiDay,
     cursorMs: dayStartMs,
     status: "paused",
     speed: "default",
@@ -82,13 +109,15 @@ export function createReplayTransport(selection: ReplayKey, clock: ReplayFrameCl
       if (holdRemainingMs > 0) return "playing";
     }
     const isFastPlayback = snapshot.speed === "fast";
-    const playbackBudgetWithoutHoldsMs = isFastPlayback
-      ? FAST_PLAYBACK_DURATION_MS
-      : Math.max(
-          FAST_PLAYBACK_DURATION_MS,
-          DEFAULT_PLAYBACK_DURATION_MS -
-            storyStartTimesMs.length * STORY_HOLD_DURATION_MS,
-        );
+    const playbackBudgetWithoutHoldsMs = multiDay
+      ? rangeDuration(snapshot.speed)
+      : isFastPlayback
+        ? FAST_PLAYBACK_DURATION_MS
+        : Math.max(
+            FAST_PLAYBACK_DURATION_MS,
+            DEFAULT_PLAYBACK_DURATION_MS -
+              storyStartTimesMs.length * STORY_HOLD_DURATION_MS,
+          );
     const targetCursorMs =
       replayCursorMs +
       (elapsedMs * (dayEndMs - dayStartMs)) / playbackBudgetWithoutHoldsMs;
@@ -175,7 +204,7 @@ export function createReplayTransport(selection: ReplayKey, clock: ReplayFrameCl
     },
     setStory(story: ReplayStory | null) {
       const updatedStoryStartTimesMs =
-        story !== null && belongsTo(story.selection, snapshot.selection)
+        !multiDay && story !== null && belongsTo(story.selection, snapshot.selection)
           ? [...new Set(story.phases.map(({ from }) => Date.parse(from)))]
               // Don't hold at midnight: Play and Replay should move on the first frame.
               .filter((startMs) => startMs > dayStartMs && startMs < dayEndMs)
@@ -219,7 +248,7 @@ export function createReplayTransport(selection: ReplayKey, clock: ReplayFrameCl
       replay,
       seek,
       step(direction: -1 | 1) {
-        seek(snapshot.cursorMs + direction * SEEK_STEP_MS);
+        seek(snapshot.cursorMs + direction * seekStepMs);
       },
     },
   };

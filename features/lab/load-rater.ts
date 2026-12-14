@@ -52,6 +52,10 @@ const SET_FILES: Readonly<
     questions: "evaluation/questions.v1h.v1.json",
     key: "evaluation/answer-key.v1h.v1.json",
   },
+  c3: {
+    questions: "evaluation/questions.c3.v1.json",
+    key: "evaluation/answer-key.c3.v1.json",
+  },
 };
 const MAX_FILE_BYTES = 5_000_000;
 const MAX_RUNS = 100;
