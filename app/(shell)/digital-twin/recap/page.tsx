@@ -1,4 +1,3 @@
-import { DigitalTwinFrame } from "@/features/digital-twin/digital-twin-frame";
 import { RECAP_COPY } from "@/features/digital-twin/recap/recap-copy";
 import { recapDemoDays } from "@/features/digital-twin/recap/recap-demo";
 import { buildRecap, parsePeriod } from "@/features/digital-twin/recap/recap-model";
@@ -23,15 +22,13 @@ type Query = Readonly<{ period?: string | string[]; card?: string | string[] }>;
 export default async function TwinRecapPage({
   searchParams,
 }: Readonly<{ searchParams: Promise<Query> }>) {
-  const locked = await lockedScreen();
+  const locked = await lockedScreen({ headingLevel: 2 });
   if (locked) return locked;
   if (dataMode() === "personal") {
     return (
-      <DigitalTwinFrame>
-        <section className="surface mt-6 px-4 py-5">
-          <p className="text-muted-foreground text-sm">{RECAP_COPY.personal}</p>
-        </section>
-      </DigitalTwinFrame>
+      <section className="surface mt-6 px-4 py-5">
+        <p className="text-muted-foreground text-sm">{RECAP_COPY.personal}</p>
+      </section>
     );
   }
   const query = await searchParams;

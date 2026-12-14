@@ -1,0 +1,193 @@
+import { expect, mock, test } from "bun:test";
+
+import { LOINC_SYSTEM } from "@/packages/query-tools/imported-ports";
+
+import { observationCharts } from "../charts/your-day-observations";
+import { rangeDayCharts } from "../range/range-metrics";
+import { particleSourceOptions } from "../replay/your-day-particle-model";
+import {
+  importedDayObservations,
+  type ImportedDayObservation,
+} from "./your-day-personal-observations";
+import {
+  RANGE_ROW_LIMIT,
+  readPersonalRange,
+  type PersonalRangeDeps,
+} from "./your-day-personal-range";
+
+const actor = "auth-actor";
+const userId = "app-user";
+const zone = "Europe/Berlin";
+const days = ["2026-10-24", "2026-10-25", "2026-10-26"];
+
+const row = (
+  id: string,
+  at: string,
+  value: number,
+  overrides: Partial<ImportedDayObservation> = {},
+): ImportedDayObservation => ({
+  id,
+  datasetId: "stored-dataset",
+  code: "8867-4",
+  codeSystem: LOINC_SYSTEM,
+  display: "Heart rate",
+  value,
+  unit: "/min",
+  effectiveAt: new Date(at),
+  effectivePrecision: "instant",
+  ...overrides,
+});
+
+const dependencies = (
+  pages: readonly (readonly ImportedDayObservation[])[],
+  google: unknown = null,
+) => {
+  let call = 0;
+  return {
+    readPersonalObservationPage: mock(
+      async (..._args: Parameters<PersonalRangeDeps["readPersonalObservationPage"]>) =>
+        pages[call++] ?? [],
+    ),
+    getLatestOuraBundle: mock(async (_userId: string) => null),
+    getLatestWhoopBundle: mock(async (_userId: string) => null),
+    getLatestGoogleHealthBundle: mock(async (_userId: string) => google),
+    append: mock(async (..._args: Parameters<PersonalRangeDeps["append"]>) => undefined),
+  };
+};
+
+test("one number per measure per local day, gaps left empty, the read audited by count", async () => {
+  const steps = { code: "55423-8", display: "Steps", unit: "{steps}" };
+  const deps = dependencies(
+    [
+      [
+        row("a", "2026-10-23T22:30:00Z", 60), // 00:30 on the 24th in Berlin
+        row("b", "2026-10-24T12:00:00Z", 70),
+        row("c", "2026-10-26T12:00:00Z", 80),
+        row("d", "2026-10-24T08:00:00Z", 400, steps),
+        row("e", "2026-10-24T09:00:00Z", 600, steps),
+        row("f", "2026-10-28T12:00:00Z", 99), // outside the range
+      ],
+    ],
+    {
+      resourceType: "Bundle",
+      entry: [
+        {
+          resource: {
+            resourceType: "Observation",
+            effectiveDateTime: "2026-10-25T07:00:00Z",
+            code: { coding: [{ system: LOINC_SYSTEM, code: "8867-4" }] },
+            valueQuantity: { value: 55, code: "/min" },
+          },
+        },
+      ],
+    },
+  );
+  const summary = await readPersonalRange(deps, actor, userId, days, zone);
+  const heart = summary.metrics.find(
+    (metric) => metric.label === "Heart rate" && metric.aggregation === "mean",
+  );
+  expect(heart?.values).toEqual([65, null, 80]);
+  const total = summary.metrics.find((metric) => metric.label === "Steps");
+  expect(total?.aggregation).toBe("sum");
+  expect(total?.values).toEqual([1000, null, null]);
+  const synced = summary.metrics.find((metric) => metric.source === "Google Health");
+  expect(synced?.values).toEqual([null, 55, null]);
+  expect(summary.connected).toEqual(["Google Health"]);
+  expect(summary.importedThrough).toBeNull();
+  expect(deps.readPersonalObservationPage).toHaveBeenCalledTimes(1);
+  expect(deps.readPersonalObservationPage).toHaveBeenCalledWith(
+    userId,
+    new Date("2026-10-23T22:00:00Z"),
+    new Date("2026-10-27T00:00:00Z"),
+    5000,
+    null,
+  );
+  expect(deps.getLatestGoogleHealthBundle).toHaveBeenCalledTimes(1);
+  expect(deps.append).toHaveBeenCalledTimes(1);
+  expect(deps.append.mock.calls[0]).toEqual([
+    {
+      actor,
+      sessionId: actor,
+      subjectRef: null,
+      tool: "personal.read.day-range",
+      args: { purpose: "day-range" },
+      result: { rowCount: 7 },
+      rowCount: 7,
+    },
+  ]);
+  expect(JSON.stringify(summary)).not.toContain("stored-dataset");
+});
+
+test("reads page after page, and stops at the cap saying how far it got", async () => {
+  const pageOf = (page: number) =>
+    Array.from({ length: 5000 }, (_, index) =>
+      row(
+        `r${page}-${index}`,
+        page < 10 ? "2026-10-24T12:00:00Z" : "2026-10-25T12:00:00Z",
+        60,
+      ),
+    );
+  const deps = dependencies(Array.from({ length: 30 }, (_, page) => pageOf(page)));
+  const summary = await readPersonalRange(deps, actor, userId, days, zone);
+  expect(deps.readPersonalObservationPage).toHaveBeenCalledTimes(RANGE_ROW_LIMIT / 5000);
+  expect(deps.readPersonalObservationPage.mock.calls[1]?.[4]).toBe("r0-4999");
+  expect(summary.importedThrough).toBe("2026-10-24");
+  expect(summary.metrics[0]?.values).toEqual([60, null, null]);
+});
+
+test("an empty range reads nothing", async () => {
+  const deps = dependencies([]);
+  expect(await readPersonalRange(deps, actor, userId, [], zone)).toEqual({
+    days: [],
+    metrics: [],
+    importedThrough: null,
+    connected: [],
+  });
+  expect(deps.readPersonalObservationPage).not.toHaveBeenCalled();
+  expect(deps.append).not.toHaveBeenCalled();
+});
+
+test("a range's own lab finds its single-day chart, so it drives the particles", async () => {
+  const ldl = {
+    datasetId: "lab-import",
+    code: null,
+    codeSystem: null,
+    display: "LDL cholesterol",
+    unit: "mg/dL",
+  };
+  const heart = row("h", "2026-10-24T08:00:00Z", 60);
+  const lab = row("l", "2026-10-25T08:00:00Z", 130, ldl);
+  // Two imports in the range read, only the lab on the day: numbered apart.
+  const summary = await readPersonalRange(
+    dependencies([[heart, lab]]),
+    actor,
+    userId,
+    days,
+    zone,
+  );
+  const metric = summary.metrics.find(({ label }) => label === "LDL cholesterol")!;
+  const charts = observationCharts(importedDayObservations([lab], "2026-10-25", zone));
+  expect(charts.map(({ id }) => id)).not.toContain(metric.id);
+  const found = rangeDayCharts([metric], charts);
+  expect(found.map(({ id }) => id)).toEqual(charts.map(({ id }) => id));
+  expect(particleSourceOptions(found).ldl).toHaveLength(1);
+  expect(JSON.stringify(summary)).not.toContain("lab-import");
+});
+
+test("a read that fails partway is still audited, with the rows decrypted so far", async () => {
+  const deps = dependencies([]);
+  const first = Array.from({ length: 5000 }, (_, index) =>
+    row(`r${index}`, "2026-10-24T12:00:00Z", 60),
+  );
+  let call = 0;
+  deps.readPersonalObservationPage.mockImplementation(async () => {
+    call += 1;
+    if (call === 1) return first;
+    throw new Error("page failed");
+  });
+  await expect(readPersonalRange(deps, actor, userId, days, zone)).rejects.toThrow(
+    "page failed",
+  );
+  expect(deps.append).toHaveBeenCalledTimes(1);
+  expect(deps.append.mock.calls[0]?.[0]).toMatchObject({ rowCount: 5000 });
+});

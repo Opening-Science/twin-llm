@@ -121,3 +121,21 @@ test("removing the selected glucose chart does not fall back, but restoring it r
   ).toBeCloseTo(0.3);
   expect(replayParticleReading(initial, undefined, [], cursor).density).toBe(0);
 });
+
+test("over a range a lab's last result carries over from earlier days; on one day it does not", () => {
+  const chart = {
+    observations: [
+      { day: "2026-10-26", at: "2026-10-26T07:40:00.000Z", value: 120 },
+      { day: "2026-10-27", at: "2026-10-27T07:40:00.000Z", value: 132 },
+    ],
+  } as unknown as Parameters<typeof labParticleReadings>[0];
+  expect(labParticleReadings(chart, "2026-10-27").map(({ value }) => value)).toEqual([
+    132,
+  ]);
+  expect(
+    labParticleReadings(chart, "2026-10-27", true).map(({ value }) => value),
+  ).toEqual([120, 132]);
+  expect(
+    labParticleReadings(chart, "2026-10-26", true).map(({ value }) => value),
+  ).toEqual([120]);
+});

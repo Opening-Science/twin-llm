@@ -23,6 +23,7 @@ describe("tokens under the vault key (#341)", () => {
       whoop_connections: ["accessTokenEnc", "refreshTokenEnc"],
       google_health_connections: ["accessTokenEnc", "refreshTokenEnc"],
       vitronic_connections: ["apiTokenEnc", "uploadSecretEnc"],
+      subject_whoop_connections: ["accessTokenEnc", "refreshTokenEnc"],
     });
   });
 

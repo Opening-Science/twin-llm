@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import {
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -12,41 +13,57 @@ import {
 
 import { useReducedMotion } from "@/infrastructure/ui-kit/use-reduced-motion";
 import { ATLASES, DEFAULT_ATLAS_ID } from "@/packages/anatomy/manifest";
+import {
+  dayAfter,
+  dayBefore,
+  localClock,
+  localDayBounds,
+} from "@/packages/query-tools/replay/local-time";
+import { type ReplayKey } from "@/packages/query-tools/replay/replay-day";
 
 import { ANATOMY_CHANGES_NOTE } from "../anatomy/anatomy-copy";
-import { ReplayProvider } from "../replay/replay-provider";
-import { YOUR_DAY_COPY } from "../twin-page-copy";
+import {
+  ReplayProvider,
+  useReplayActions,
+  useReplaySnapshot,
+} from "../replay/replay-provider";
+import { TwinDayTools } from "../twin-day-tools";
+import { TwinWorkspacePanel, TwinWorkspaceReplay } from "../twin-hero-stage";
+import { YOUR_DAY, YOUR_DAY_COPY } from "../twin-page-copy";
 import { YourDayChart } from "./charts/your-day-chart";
 import { YourDayChartPicker } from "./charts/your-day-chart-picker";
 import {
+  dayChartIds,
   dayPointCount,
-  MAX_YOUR_DAY_CHARTS,
   SLEEP_CHART_ID,
   type YourDayChartId,
 } from "./charts/your-day-charts";
 import { YourDayDatePicker } from "./your-day-date-picker";
+import { type TimeSelection } from "./time-selection";
 import { buildPickerCatalog } from "./charts/your-day-picker-catalog";
-import { YourDayReplay, YourDayReplayClock } from "./replay/your-day-replay";
+import { YourDayReplay } from "./replay/your-day-replay";
 import {
   particleSourceOptions,
   retainParticleSources,
   type ParticleSelection,
 } from "./replay/your-day-particle-model";
 import { YourDayVitalsPanel } from "./replay/your-day-vitals-panel";
-import { vitalSeriesForChart } from "./replay/your-day-vitals";
-import { type YourDayDemo } from "./data/your-day-replay-demo";
+import { vitalSeriesForChart, type VitalSeries } from "./replay/your-day-vitals";
+import {
+  type TimelineEvent,
+  type YourDayReplayData,
+} from "./replay/your-day-replay-events";
+import { type RangeTimeline, type YourDayDemo } from "./data/your-day-replay-demo";
 import { type YourDayKit } from "./data/your-day-kit";
-import { YourDayCalendar } from "./kit/your-day-calendar";
+import { rangeDayCharts, type RangeMetric } from "./range/range-metrics";
 import {
   ClockHeartCard,
   ClockStepsCard,
   RemoveChartButton,
 } from "./kit/your-day-kit-cards";
-import { DateChip, YourDayPhone } from "./kit/your-day-phone";
 import { PairCard, ScoreCard, StagesCard } from "../shared/kit-day-cards";
 import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
 import { yourDayChartFocus, type YourDayCameraRequest } from "./your-day-camera";
-import { fitRowToScreen } from "./your-day-fit";
 import { fillRows } from "./your-day-grid";
 
 const atlas = ATLASES[DEFAULT_ATLAS_ID];
@@ -74,7 +91,7 @@ function AnimatedChartCard({
   const isPresent = useIsPresent();
   return (
     <motion.div
-      className={`grid min-h-0 min-w-0 ${className}`}
+      className={`twin-replay-chart-cell grid min-h-0 min-w-0 ${className}`}
       inert={!isPresent}
       style={
         spans
@@ -92,6 +109,68 @@ function AnimatedChartCard({
   );
 }
 
+/**
+ * One timeline over several days: each loaded day's events, in order. A
+ * night belongs to both days it touches, so overlapping events of the same
+ * kind and name join into one.
+ */
+function mergeReplays(
+  days: readonly (readonly TimelineEvent[])[],
+  notice: string | null,
+  selection: ReplayKey,
+): YourDayReplayData {
+  const events: TimelineEvent[] = [];
+  for (const event of days
+    .flat()
+    .sort((a, b) => a.start - b.start || a.id.localeCompare(b.id))) {
+    const same = events.findLast(
+      (one) => one.kind === event.kind && one.label === event.label,
+    );
+    if (same && same.end > same.start && event.start <= same.end) {
+      events[events.indexOf(same)] = { ...same, end: Math.max(same.end, event.end) };
+    } else {
+      events.push(event);
+    }
+  }
+  return {
+    selection,
+    notice,
+    events,
+    phases: [],
+  };
+}
+
+/**
+ * The local day under the replay cursor, for a replay over several days.
+ * What it renders changes only when the day does, not on every frame. It
+ * asks for the day and the ones either side, so readings are there as play
+ * reaches them.
+ */
+function FollowReplayDay({
+  zone,
+  onDay,
+  render,
+}: Readonly<{
+  zone: string;
+  onDay?: (day: string) => void;
+  render: (day: string, pickDay: (day: string) => void) => ReactNode;
+}>) {
+  const { cursorMs } = useReplaySnapshot();
+  const { seek } = useReplayActions();
+  // A drag across days redraws the range's cards behind the thumb, not before it.
+  const day = useDeferredValue(localClock(new Date(cursorMs), zone).day);
+  useEffect(() => {
+    onDay?.(day);
+    onDay?.(dayAfter(day));
+    // A lab's last result may be from the day before.
+    onDay?.(dayBefore(day));
+  }, [day, onDay]);
+  return useMemo(
+    () => render(day, (next) => seek(localDayBounds(next, zone).start.getTime())),
+    [day, render, seek, zone],
+  );
+}
+
 export function YourDayLayout({
   children,
   initialDate,
@@ -100,17 +179,56 @@ export function YourDayLayout({
   initialChartIds,
   personal = false,
   kit,
+  timeSelection,
+  onSelectionChange,
+  renderRange,
+  rangeTools,
+  rangeMetrics,
+  rangeTimeline,
+  onDayNeeded,
+  notice,
+  busy = false,
 }: Readonly<{
   children?: ReactNode;
+  /** The day shown when no `selection` is given. */
   initialDate: string;
   demoDays: readonly YourDayDemo[];
   demoIdentity: Pick<YourDayDemo["selection"], "subject_ref" | "time_zone">;
   initialChartIds?: readonly YourDayChartId[];
   personal?: boolean;
-  /** The demo's kit-card numbers by day (#984); a personal day has none yet. */
   kit?: Readonly<Record<string, YourDayKit>>;
+  /** A day, or a range the replay plays through; with `onSelectionChange`, owned by the caller. */
+  timeSelection?: TimeSelection;
+  onSelectionChange?: (next: TimeSelection) => void;
+  /**
+   * A range's cards for the side panel, given the day under the replay cursor
+   * and a way to move the replay to a day.
+   */
+  renderRange?: (day: string, pickDay: (day: string) => void) => ReactNode;
+  /** The range's own "Add biomarkers", beside the date picker. */
+  rangeTools?: ReactNode;
+  /** The measures picked for the range; glucose, LDL and CRP among them drive the particles. */
+  rangeMetrics?: readonly RangeMetric[];
+  /**
+   * Every day's timeline events, sent with the page, so the whole range's
+   * track is drawn at once; a day's readings still load as the replay nears it.
+   */
+  rangeTimeline?: RangeTimeline;
+  /** The replay reached a day of the range whose readings are not loaded yet. */
+  onDayNeeded?: (day: string) => void;
+  /** A problem with the URL, said once above the charts. */
+  notice?: ReactNode;
+  /** A new day or range is on its way from the server. */
+  busy?: boolean;
 }>) {
-  const [date, setDate] = useState(initialDate);
+  const [localSelection, setLocalSelection] = useState<TimeSelection>(
+    () => timeSelection ?? { mode: "day", day: initialDate },
+  );
+  const current = onSelectionChange
+    ? (timeSelection ?? { mode: "day", day: initialDate })
+    : localSelection;
+  // A range has no day of its own; the replay moves through its days.
+  const date = current.mode === "day" ? current.day : current.start;
   const [cameraRequest, setCameraRequest] = useState<YourDayCameraRequest>();
   const catalog = useMemo(
     () =>
@@ -126,30 +244,38 @@ export function YourDayLayout({
     () => new Map(catalog.charts.map((chart) => [chart.id, chart])),
     [catalog],
   );
-  const [{ chartIds, particleSelection }, setCharts] = useState(() => ({
-    chartIds: [...new Set(initialChartIds ?? chartById.keys())]
-      .filter((id) => chartById.has(id))
-      .slice(0, MAX_YOUR_DAY_CHARTS),
-    particleSelection: {} as ParticleSelection,
-  }));
+  // Null until a pick: a new day then opens on its own charts. The page keeps
+  // this state across days, so picks stay and show on the days that have them.
+  const [picked, setPicked] = useState<readonly YourDayChartId[] | null>(() =>
+    initialChartIds ? [...new Set(initialChartIds)] : null,
+  );
+  const [particleSelection, setParticleSelection] = useState<ParticleSelection>({});
+  const chartIds = useMemo(
+    () => dayChartIds(picked, [...chartById.keys()]),
+    [picked, chartById],
+  );
   const optionsFor = (ids: readonly YourDayChartId[]) =>
     particleSourceOptions(ids.flatMap((id) => chartById.get(id) ?? []));
-  const particleOptions = optionsFor(chartIds);
-  const setChartIds = (next: (ids: readonly YourDayChartId[]) => YourDayChartId[]) =>
-    setCharts((current) => ({
-      chartIds: next(current.chartIds),
-      particleSelection: retainParticleSources(
-        current.particleSelection,
-        optionsFor(current.chartIds),
-      ),
-    }));
+  // A range's particles follow its own picks, as a day's follow its charts.
+  const particleOptions =
+    current.mode === "range"
+      ? particleSourceOptions(rangeDayCharts(rangeMetrics ?? [], catalog.charts))
+      : optionsFor(chartIds);
+  const setChartIds = (next: (ids: readonly YourDayChartId[]) => YourDayChartId[]) => {
+    const nextIds = next(picked ?? chartIds);
+    setPicked(nextIds);
+    setParticleSelection((selection) =>
+      retainParticleSources(selection, optionsFor(nextIds)),
+    );
+  };
   const today = kit?.[date];
   const picker = (
     <YourDayChartPicker
       catalog={catalog}
       active={chartIds}
       onApply={(ids) => {
-        setChartIds(() => [...ids]);
+        // Picks for charts this day lacks were never shown, so never dropped.
+        setChartIds((all) => [...ids, ...all.filter((id) => !chartById.has(id))]);
         setCameraRequest((request) =>
           request && ids.includes(request.chartId) ? request : undefined,
         );
@@ -226,277 +352,263 @@ export function YourDayLayout({
     );
   const reducedMotion = useReducedMotion();
   const chartsTitle = useRef<HTMLHeadingElement>(null);
-  const page = useRef<HTMLElement>(null);
-  const row = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!row.current || !page.current) return;
-    return fitRowToScreen(row.current, page.current);
-  }, []);
   const data = demoDays.find(({ selection }) => selection.day === date) ?? null;
-  const selection = data?.selection ?? { ...demoIdentity, day: date };
-  const activeDay = data?.chartData.day;
-  const vitalSeries = new Map(
-    activeDay
-      ? catalog.charts.flatMap((chart) => {
-          const series = vitalSeriesForChart(chart, activeDay, activeDay);
-          return series ? [[series.id, series] as const] : [];
-        })
-      : [],
+  const range = current.mode === "range" ? current : null;
+  const selection = range
+    ? { ...demoIdentity, day: range.start }
+    : (data?.selection ?? { ...demoIdentity, day: date });
+  // Worked out again only when the day changes: FollowReplayDay keeps the rest.
+  const seriesFor = (day: string): ReadonlyMap<YourDayChartId, VitalSeries> => {
+    const activeDay = demoDays.find((one) => one.selection.day === day)?.chartData.day;
+    return new Map(
+      activeDay
+        ? catalog.charts.flatMap((chart) => {
+            const one = vitalSeriesForChart(chart, activeDay, activeDay);
+            return one ? [[one.id, one] as const] : [];
+          })
+        : [],
+    );
+  };
+  const vitalSeries = seriesFor(date);
+  const rangeReplay = useMemo(() => {
+    if (!range) return null;
+    const loaded = demoDays.filter(
+      ({ selection: one }) => one.day >= range.start && one.day <= range.end,
+    );
+    const known = new Set(loaded.map(({ selection: one }) => one.day));
+    return mergeReplays(
+      [
+        ...loaded.map(({ events }) => events),
+        ...Object.entries(rangeTimeline ?? {}).flatMap(([day, events]) =>
+          day >= range.start && day <= range.end && !known.has(day) ? [events] : [],
+        ),
+      ],
+      loaded.find(({ notice }) => notice !== null)?.notice ?? null,
+      { ...demoIdentity, day: range.start },
+    );
+  }, [range, demoDays, demoIdentity, rangeTimeline]);
+  const vitalsFor = (day: string) => (
+    <div className="space-y-2 empty:hidden">
+      <YourDayVitalsPanel
+        key={JSON.stringify(
+          range
+            ? [selection.subject_ref, range.start, range.end, selection.time_zone]
+            : [selection.subject_ref, selection.day, selection.time_zone],
+        )}
+        series={seriesFor(day)}
+        day={range ? day : undefined}
+        particleOptions={particleOptions}
+        particleSelection={particleSelection}
+        onParticleSource={(kind, id) =>
+          setParticleSelection((selection) => ({ ...selection, [kind]: id }))
+        }
+        reducedMotion={reducedMotion}
+        personal={personal}
+        cameraRequest={cameraRequest}
+      >
+        {children}
+      </YourDayVitalsPanel>
+    </div>
   );
   return (
-    <ReplayProvider selection={selection} story={data}>
-      <section
-        ref={page}
-        aria-labelledby="your-day-title"
-        className="@container/replay mt-6 space-y-2"
-      >
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <YourDayReplayClock data={data} />
-          <div className="ml-auto flex max-w-full min-w-0 items-center gap-2">
-            {kit ? (
-              <DateChip
-                day={date}
-                calendar={(close) => (
-                  <YourDayCalendar
-                    days={demoDays.map(({ selection: one }) => ({
-                      date: one.day,
-                      measured:
-                        kit[one.day]?.resting.value != null ||
-                        kit[one.day]?.hrv.value != null,
-                    }))}
-                    selected={date}
-                    onSelect={(next) => {
-                      setDate(next);
-                      close();
-                    }}
-                  />
-                )}
-              />
-            ) : null}
-            {/* The chip is the phone's; wider screens keep Berk's date picker. */}
-            <div className={kit ? "max-sm:hidden" : undefined}>
-              <YourDayDatePicker
-                selected={date}
-                onSelect={(next) => {
-                  if (!personal) return setDate(next);
-                  const url = new URL(window.location.href);
-                  // Only the date goes in the URL; the zone stays in its cookie.
-                  url.search = new URLSearchParams({ date: next }).toString();
-                  window.location.assign(url);
-                }}
-              />
-            </div>
-            {/* On a phone with the kit, the picker sits under the rows instead (#984). */}
-            <div className={kit ? "max-sm:hidden" : undefined}>{picker}</div>
-          </div>
-          {personal && catalog.charts.length === 0 && (
-            <p role="status" className="text-muted-foreground text-sm">
-              {YOUR_DAY_COPY.personal.noReadings}
-            </p>
-          )}
-        </header>
-        <div
-          ref={row}
-          className="your-day-main grid gap-4 @2xl/replay:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]"
-        >
-          <section
-            aria-label={YOUR_DAY_COPY.viewerRegion}
-            className="your-day-body surface flex min-w-0 flex-col"
-          >
-            {children}
-            <YourDayVitalsPanel
-              key={JSON.stringify([
-                selection.subject_ref,
-                selection.day,
-                selection.time_zone,
-              ])}
-              series={vitalSeries}
-              particleOptions={particleOptions}
-              particleSelection={particleSelection}
-              onParticleSource={(kind, id) =>
-                setCharts((current) => ({
-                  ...current,
-                  particleSelection: { ...current.particleSelection, [kind]: id },
-                }))
-              }
-              reducedMotion={reducedMotion}
-              personal={personal}
-              cameraRequest={cameraRequest}
-            />
-          </section>
-          <section
-            aria-labelledby="your-day-charts"
-            className={`your-day-cards @container/charts flex min-w-0 flex-col ${kit ? "max-sm:hidden" : ""}`}
-          >
-            <h3 id="your-day-charts" ref={chartsTitle} tabIndex={-1} className="sr-only">
-              {YOUR_DAY_COPY.chartsTitle}
-            </h3>
-            <div
-              className={
-                kit
-                  ? "your-day-grid your-day-fixed-grid relative min-w-0 overflow-x-clip"
-                  : `your-day-fixed-grid relative grid min-w-0 overflow-x-clip ${chartIds.length > 1 ? "@lg/charts:grid-cols-2" : ""} ${chartIds.length > 2 ? "@min-[42rem]/charts:grid-cols-3" : ""}`
-              }
+    <ReplayProvider
+      selection={selection}
+      span={range ? { start: range.start, end: range.end } : undefined}
+      story={range ? null : data}
+    >
+      <section aria-label={YOUR_DAY} className="mt-2 space-y-2">
+        <TwinDayTools>
+          <YourDayDatePicker
+            selection={current}
+            onSelect={onSelectionChange ?? setLocalSelection}
+          />
+          {range ? rangeTools : picker}
+        </TwinDayTools>
+        {range ? (
+          <FollowReplayDay
+            zone={selection.time_zone}
+            onDay={onDayNeeded}
+            render={(day, pickDay) => (
+              <>
+                {vitalsFor(day)}
+                <TwinWorkspacePanel>
+                  <div
+                    className="your-day-range-panel flex min-w-0 flex-col gap-4"
+                    aria-busy={busy || undefined}
+                  >
+                    {notice}
+                    {renderRange?.(day, pickDay)}
+                  </div>
+                </TwinWorkspacePanel>
+              </>
+            )}
+          />
+        ) : (
+          vitalsFor(date)
+        )}
+        {range ? null : (
+          <TwinWorkspacePanel>
+            {notice && <div className="flex min-w-0 flex-col gap-4 pb-4">{notice}</div>}
+            <section
+              aria-labelledby="your-day-charts"
+              aria-busy={busy || undefined}
+              tabIndex={0}
+              className="twin-replay-charts twin-workspace-content your-day-cards @container/charts flex min-w-0 flex-col"
             >
-              <AnimatePresence
-                initial={false}
-                mode={reducedMotion ? "sync" : "popLayout"}
+              <h3
+                id="your-day-charts"
+                ref={chartsTitle}
+                tabIndex={-1}
+                className="sr-only"
               >
-                {!kit && chartIds.length === 0 && (
-                  <AnimatedChartCard key="empty" reducedMotion={reducedMotion}>
-                    <p className="surface text-muted-foreground grid place-items-center p-4 text-center text-sm">
-                      {YOUR_DAY_COPY.chart.empty}
-                    </p>
-                  </AnimatedChartCard>
-                )}
-                {chartIds.flatMap((id, index) => {
-                  const chart = chartById.get(id);
-                  if (!chart) return [];
-                  const region = yourDayChartFocus(chart);
-                  const remove = () => removeChart(id);
-                  if (id === SLEEP_CHART_ID) {
-                    // Last night's stages two wide, then its score (#984).
-                    return kit
-                      ? [
-                          <AnimatedChartCard
-                            key="stages"
-                            reducedMotion={reducedMotion}
-                            spans={kitSpans.get("stages")}
-                          >
-                            <StagesCard
-                              headerProvenance
-                              stages={today?.stages ?? null}
-                              when={TEN.lastNightWords}
-                              fillHeight
-                              headerAction={
-                                <RemoveChartButton
-                                  label={chart.label}
-                                  onRemove={remove}
-                                />
-                              }
-                            />
-                          </AnimatedChartCard>,
-                          <AnimatedChartCard
-                            key="score"
-                            reducedMotion={reducedMotion}
-                            spans={kitSpans.get("score")}
-                          >
-                            <ScoreCard
-                              headerProvenance
-                              score={today?.score ?? null}
-                              gap={today?.scoreGap ?? null}
-                              when={TEN.lastNightWords}
-                              compact
-                            />
-                          </AnimatedChartCard>,
-                        ]
-                      : [];
-                  }
-                  // An odd last card spans the row where two fit, so no hole is left.
-                  const span =
-                    index === chartIds.length - 1 && chartIds.length > 1
-                      ? `${chartIds.length % 2 === 1 ? "@lg/charts:col-span-2" : ""} ${
-                          chartIds.length % 3 === 1
-                            ? "@min-[42rem]/charts:col-span-3"
-                            : chartIds.length % 3 === 2 && chartIds.length > 2
-                              ? "@min-[42rem]/charts:col-span-2"
-                              : "@min-[42rem]/charts:col-span-1"
-                        }`
-                      : "";
-                  if (kit && KIT_CHARTS.has(id)) {
+                {YOUR_DAY_COPY.chartsTitle}
+              </h3>
+              {personal && catalog.charts.length === 0 && (
+                <p role="status" className="text-muted-foreground text-sm">
+                  {YOUR_DAY_COPY.personal.noReadings}
+                </p>
+              )}
+              <div
+                className={`twin-replay-chart-grid your-day-fixed-grid relative grid min-w-0 flex-1 ${
+                  kit
+                    ? "your-day-grid"
+                    : `${chartIds.length > 1 ? "@lg/charts:grid-cols-2" : ""} ${chartIds.length > 2 ? "@min-[42rem]/charts:grid-cols-3" : ""}`
+                }`}
+              >
+                <AnimatePresence
+                  initial={false}
+                  mode={reducedMotion ? "sync" : "popLayout"}
+                >
+                  {!kit && chartIds.length === 0 && (
+                    <AnimatedChartCard key="empty" reducedMotion={reducedMotion}>
+                      <p className="surface text-muted-foreground grid place-items-center p-4 text-center text-sm not-dark:border-transparent">
+                        {YOUR_DAY_COPY.chart.empty}
+                      </p>
+                    </AnimatedChartCard>
+                  )}
+                  {chartIds.flatMap((id, index) => {
+                    const chart = chartById.get(id);
+                    if (!chart) return [];
+                    const region = yourDayChartFocus(chart);
+                    const remove = () => removeChart(id);
+                    if (id === SLEEP_CHART_ID) {
+                      // Last night's stages two wide, then its score (#984).
+                      return kit
+                        ? [
+                            <AnimatedChartCard
+                              key="stages"
+                              reducedMotion={reducedMotion}
+                              spans={kitSpans.get("stages")}
+                            >
+                              <StagesCard
+                                headerProvenance
+                                stages={today?.stages ?? null}
+                                when={TEN.lastNightWords}
+                                fillHeight
+                                headerAction={
+                                  <RemoveChartButton
+                                    label={chart.label}
+                                    onRemove={remove}
+                                  />
+                                }
+                              />
+                            </AnimatedChartCard>,
+                            <AnimatedChartCard
+                              key="score"
+                              reducedMotion={reducedMotion}
+                              spans={kitSpans.get("score")}
+                            >
+                              <ScoreCard
+                                headerProvenance
+                                score={today?.score ?? null}
+                                gap={today?.scoreGap ?? null}
+                                when={TEN.lastNightWords}
+                                compact
+                              />
+                            </AnimatedChartCard>,
+                          ]
+                        : [];
+                    }
+                    // An odd last card spans the row where two fit, so no hole is left.
+                    const span =
+                      index === chartIds.length - 1 && chartIds.length > 1
+                        ? `${chartIds.length % 2 === 1 ? "@lg/charts:col-span-2" : ""} ${
+                            chartIds.length % 3 === 1
+                              ? "@min-[42rem]/charts:col-span-3"
+                              : chartIds.length % 3 === 2 && chartIds.length > 2
+                                ? "@min-[42rem]/charts:col-span-2"
+                                : "@min-[42rem]/charts:col-span-1"
+                          }`
+                        : "";
+                    if (kit && KIT_CHARTS.has(id)) {
+                      return (
+                        <AnimatedChartCard
+                          key={id}
+                          reducedMotion={reducedMotion}
+                          spans={kitSpans.get(id)}
+                        >
+                          {kitCard(
+                            id,
+                            true,
+                            <RemoveChartButton label={chart.label} onRemove={remove} />,
+                          )}
+                        </AnimatedChartCard>
+                      );
+                    }
                     return (
                       <AnimatedChartCard
                         key={id}
                         reducedMotion={reducedMotion}
-                        spans={kitSpans.get(id)}
+                        className={kit ? undefined : span}
+                        spans={kit ? kitSpans.get(id) : undefined}
                       >
-                        {kitCard(
-                          id,
-                          true,
-                          <RemoveChartButton label={chart.label} onRemove={remove} />,
-                        )}
+                        <YourDayChart
+                          chart={chart}
+                          data={data?.chartData ?? null}
+                          vitalSeries={vitalSeries.get(id)}
+                          selected={cameraRequest?.chartId === id}
+                          kitStyle={kit !== undefined}
+                          onClick={
+                            region
+                              ? () =>
+                                  setCameraRequest((request) =>
+                                    request?.chartId === id
+                                      ? undefined
+                                      : { chartId: id, region },
+                                  )
+                              : undefined
+                          }
+                          onRemove={remove}
+                        />
                       </AnimatedChartCard>
                     );
-                  }
-                  return (
-                    <AnimatedChartCard
-                      key={id}
-                      reducedMotion={reducedMotion}
-                      className={kit ? undefined : span}
-                      spans={kit ? kitSpans.get(id) : undefined}
-                    >
-                      <YourDayChart
-                        chart={chart}
-                        data={data?.chartData ?? null}
-                        vitalSeries={vitalSeries.get(id)}
-                        selected={cameraRequest?.chartId === id}
-                        kitStyle={kit !== undefined}
-                        onClick={
-                          region
-                            ? () =>
-                                setCameraRequest((request) =>
-                                  request?.chartId === id
-                                    ? undefined
-                                    : { chartId: id, region },
-                                )
-                            : undefined
-                        }
-                        onRemove={remove}
-                      />
-                    </AnimatedChartCard>
-                  );
-                })}
-              </AnimatePresence>
-            </div>
-          </section>
-        </div>
-        {kit ? (
-          <div className="your-day-replay-bar">
-            <YourDayReplay data={data} />
-          </div>
-        ) : (
-          <YourDayReplay data={data} />
+                  })}
+                </AnimatePresence>
+              </div>
+            </section>
+          </TwinWorkspacePanel>
         )}
-        {kit ? (
-          <YourDayPhone
-            today={today}
-            kit={kit}
-            days={demoDays.map(({ selection: one }) => one.day)}
-            chartIds={chartIds}
-            chartById={chartById}
-            data={data?.chartData ?? null}
-            picker={picker}
-            card={(id) => {
-              const chart = chartById.get(id as YourDayChartId);
-              if (!chart) return null;
-              return KIT_CHARTS.has(chart.id) ? (
-                kitCard(chart.id, false)
-              ) : (
-                <YourDayChart
-                  chart={chart}
-                  data={data?.chartData ?? null}
-                  vitalSeries={vitalSeries.get(chart.id)}
-                  kitStyle
-                  onRemove={() => removeChart(chart.id)}
-                />
-              );
-            }}
-          />
-        ) : null}
-        <p className="text-muted-foreground text-xs">
-          {atlas.attribution} {ANATOMY_CHANGES_NOTE}{" "}
-          <a href={atlas.licenceUrl} className="underline">
-            CC BY 4.0
-          </a>
-          {" · "}
-          <a
-            href="https://github.com/Opening-Science/twin-llm/blob/main/docs/glucose-particles.md#attribution"
-            className="underline"
-          >
-            Particle credits
-          </a>
-        </p>
-        <p className="text-muted-foreground text-xs">{YOUR_DAY_COPY.particlesNote}</p>
+        <TwinWorkspaceReplay>
+          <div className="twin-workspace-content twin-replay-entrance">
+            <YourDayReplay data={rangeReplay ?? data} />
+            {/* The credits ride with the pinned replay bar, under the timeline. */}
+            <p className="text-muted-foreground mt-1.5 px-1 text-[0.6875rem]/4">
+              {atlas.attribution} {ANATOMY_CHANGES_NOTE}{" "}
+              <a href={atlas.licenceUrl} className="underline">
+                CC BY 4.0
+              </a>
+              {" · "}
+              <a
+                href="https://github.com/Opening-Science/twin-llm/blob/main/docs/glucose-particles.md#attribution"
+                className="underline"
+              >
+                Particle credits
+              </a>
+              {". "}
+              {YOUR_DAY_COPY.particlesNote}
+            </p>
+          </div>
+        </TwinWorkspaceReplay>
       </section>
     </ReplayProvider>
   );
