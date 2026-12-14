@@ -1,5 +1,8 @@
 import { expect, mock, test } from "bun:test";
 
+import { SYNTHETIC_OURA_DATA } from "@/features/oura/fixtures/synthetic-sync-data";
+import { buildGoogleHealthFhirBundle } from "@/infrastructure/open-twin-adapters/google-health";
+import { buildOuraFhirBundle } from "@/infrastructure/open-twin-adapters/oura";
 import { type AppendInput } from "@/packages/audit/append";
 import { LOINC_SYSTEM } from "@/packages/query-tools/imported-ports";
 
@@ -96,6 +99,58 @@ test("refuses an over-limit import read without emitting an audit row", async ()
     "PersonalReplayRowLimit",
   );
   expect(deps.append).not.toHaveBeenCalled();
+});
+
+test("reads and audits both connectors' mapped activity intervals without exposing FHIR records", async () => {
+  const date = "2026-01-02";
+  const options = { subjectKey: "test-subject", timestamp: `${date}T20:00:00Z` };
+  const oura = buildOuraFhirBundle(
+    SYNTHETIC_OURA_DATA.filter(({ type }) => type === "workout"),
+    { types: ["workout"], start_date: date, end_date: date },
+    options,
+  );
+  const startTime = `${date}T07:15:00Z`;
+  const endTime = `${date}T07:30:00Z`;
+  const google = buildGoogleHealthFhirBundle(
+    [
+      {
+        dataPoints: [
+          {
+            name: "users/me/dataTypes/activity-level/dataPoints/fixture",
+            activityLevel: {
+              activityLevelType: "VERY_ACTIVE",
+              interval: { startTime, endTime },
+            },
+          },
+        ],
+      },
+    ],
+    options,
+  );
+  const deps = {
+    ...dependencies([]),
+    getLatestOuraBundle: async () => oura,
+    getLatestGoogleHealthBundle: async () => google,
+  };
+  const replay = await readPersonalReplay(deps, actor, userId, date, "UTC");
+  expect(replay.chartData.activity).toEqual([
+    {
+      source: "Oura",
+      level: "moderate",
+      startMs: Date.parse(`${date}T07:00:00Z`),
+      endMs: Date.parse(`${date}T07:45:00Z`),
+    },
+    {
+      source: "Google Health",
+      level: "vigorous",
+      startMs: Date.parse(startTime),
+      endMs: Date.parse(endTime),
+    },
+  ]);
+  expect(replay.events).toEqual([]);
+  expect(deps.append).toHaveBeenCalledWith(
+    expect.objectContaining({ rowCount: replay.observations.length + 2 }),
+  );
 });
 
 test("does not return personal replay data if the audit append rejects", async () => {

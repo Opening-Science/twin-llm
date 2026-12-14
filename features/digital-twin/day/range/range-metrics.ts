@@ -36,6 +36,14 @@ export type RangeMetric = Readonly<{
   values: readonly (number | null)[];
   /** For a person's own measure, `observationMeasure`: finds its single-day charts when the ids differ. */
   measure?: string;
+  /** Parts that add up to `values`, stacked bottom first within each day's bar (Activity's levels). */
+  parts?: readonly RangeMetricPart[];
+}>;
+
+export type RangeMetricPart = Readonly<{
+  label: string;
+  color: string;
+  values: readonly (number | null)[];
 }>;
 
 type PickerCatalog = ReturnType<typeof buildPickerCatalog>;
