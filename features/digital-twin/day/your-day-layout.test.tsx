@@ -82,9 +82,12 @@ test("renders replay controls and events before playback begins", () => {
   expect(html).toContain(">Heart rate</h4>");
   expect(html).toContain(">Sensor glucose</h4>");
   expect(html).toMatch(
-    /<button[^>]*aria-label="Show anatomy for Heart rate" aria-pressed="false"[^>]*><\/button>/,
+    /<button[^>]*aria-label="Show anatomy for Heart rate" aria-pressed="false"[^>]*><svg[^>]*lucide-focus/,
   );
-  expect(html).toContain('aria-label="Show anatomy for Sensor glucose"');
+  // Every chart with an organ shows its Focus button, not only the kit's cards.
+  expect(html).toMatch(
+    /<button[^>]*aria-label="Show anatomy for Sensor glucose"[^>]*><svg[^>]*lucide-focus/,
+  );
   expect(html).not.toContain('aria-label="Show anatomy for Steps"');
   expect(html).toContain("mg/dL");
   expect(chartIds).toHaveLength(6);

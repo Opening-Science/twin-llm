@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Focus, X } from "lucide-react";
 import { useId, useMemo } from "react";
 
 import { countTicks, extent, niceTicks } from "@/infrastructure/charts/chart-geometry";
@@ -202,12 +202,14 @@ export function YourDayChart({
       className="surface text-foreground data-[selected=true]:border-primary @container relative isolate flex min-h-0 min-w-0 flex-col p-4 @sm:p-5"
       data-selected={selected}
     >
+      {/* The whole card is a pointer target; the header's Focus button is the one
+          keyboards and screen readers reach, as on the kit's cards. */}
       {onClick && (
         <button
           type="button"
-          className="focus-visible:outline-ring absolute inset-0 z-1 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-4"
-          aria-label={COPY.focus(label)}
-          aria-pressed={selected}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="absolute inset-0 z-1 cursor-pointer rounded-xl"
           title={selected ? COPY.resetFocus : COPY.focus(label)}
           onClick={onClick}
         />
@@ -242,6 +244,17 @@ export function YourDayChart({
         <div className="ml-auto flex shrink-0 items-center gap-1">
           {reading && (
             <ChartDataSource kind={reading.provenance} note={reading.source.name} />
+          )}
+          {onClick && (
+            <button
+              type="button"
+              className="quiet-link focus-visible:outline-ring relative z-10 grid size-8 shrink-0 place-items-center rounded-md focus-visible:outline-2"
+              aria-label={COPY.focus(label)}
+              aria-pressed={selected}
+              onClick={onClick}
+            >
+              <Focus aria-hidden="true" className="size-4" />
+            </button>
           )}
           {onRemove && (
             <button
