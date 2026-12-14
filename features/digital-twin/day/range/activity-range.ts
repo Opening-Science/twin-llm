@@ -1,4 +1,7 @@
-import { type ActivityInterval } from "@/packages/query-tools/replay/activity-intervals";
+import {
+  type ActivityInterval,
+  type ActivityLevel,
+} from "@/packages/query-tools/replay/activity-intervals";
 
 import {
   ACTIVITY_CHART_ID,
@@ -9,16 +12,30 @@ import { type RangeMetric } from "./range-metrics";
 
 const MINUTE = 60_000;
 
-/** Minutes covered by the intervals, with overlaps counted once. */
-const coveredMinutes = (intervals: readonly ActivityInterval[]): number => {
-  let total = 0;
-  let end = -Infinity;
-  for (const { startMs, endMs } of [...intervals].sort((a, b) => a.startMs - b.startMs)) {
-    if (endMs <= end) continue;
-    total += endMs - Math.max(startMs, end);
-    end = endMs;
+/**
+ * Minutes at each level across all sources. Time covered more than once (Oura
+ * and Google Health both on, or one source's overlapping intervals) counts
+ * once, at the highest level reported for it, so a day never adds up to more
+ * minutes than it had.
+ */
+const minutesByLevel = (
+  intervals: readonly ActivityInterval[],
+): Record<ActivityLevel, number> => {
+  const minutes: Record<ActivityLevel, number> = { light: 0, moderate: 0, vigorous: 0 };
+  const edges = [
+    ...new Set(intervals.flatMap(({ startMs, endMs }) => [startMs, endMs])),
+  ].sort((a, b) => a - b);
+  for (let i = 1; i < edges.length; i++) {
+    const from = edges[i - 1]!;
+    const to = edges[i]!;
+    const covering = intervals.filter(
+      ({ startMs, endMs }) => startMs <= from && to <= endMs,
+    );
+    // ACTIVITY_LEVELS runs highest first.
+    const level = ACTIVITY_LEVELS.find((one) => covering.some((it) => it.level === one));
+    if (level) minutes[level] += (to - from) / MINUTE;
   }
-  return total / MINUTE;
+  return minutes;
 };
 
 /**
@@ -32,14 +49,13 @@ export function activityRangeMetric(
 ): RangeMetric | null {
   const perDay = days.map(activityOf);
   if (perDay.every((intervals) => intervals.length === 0)) return null;
+  const minutes = perDay.map((intervals) =>
+    intervals.length === 0 ? null : minutesByLevel(intervals),
+  );
   const parts = ACTIVITY_LEVELS.map((level) => ({
     label: ACTIVITY_DETAILS[level].label,
     color: ACTIVITY_DETAILS[level].color,
-    values: perDay.map((intervals) =>
-      intervals.length === 0
-        ? null
-        : coveredMinutes(intervals.filter((interval) => interval.level === level)),
-    ),
+    values: minutes.map((day) => (day === null ? null : day[level])),
   }));
   return {
     id: ACTIVITY_CHART_ID,
