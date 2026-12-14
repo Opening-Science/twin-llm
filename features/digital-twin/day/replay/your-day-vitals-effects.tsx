@@ -2,7 +2,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
-import { type Group, OrthographicCamera } from "three";
+import { type Group, OrthographicCamera, PerspectiveCamera } from "three";
 
 import { type StandaloneAtlasEffects } from "../../anatomy/anatomy-layers";
 import { REGULAR_PATTERN } from "../../live/heart-cycle";
@@ -31,7 +31,10 @@ export function YourDayVitalsEffects({
   // Publish the finished body pose after camera, layer, and heart updates.
   useFrame(({ gl, scene, camera }) => {
     gl.render(scene, camera);
-    if (anchor.current && camera instanceof OrthographicCamera) {
+    if (
+      anchor.current &&
+      (camera instanceof OrthographicCamera || camera instanceof PerspectiveCamera)
+    ) {
       particleView.publish(
         camera,
         anchor.current,

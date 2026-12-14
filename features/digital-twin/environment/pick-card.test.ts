@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { withoutTags } from "@/infrastructure/without-tags";
 import { organStatus } from "@/packages/biomarkers/organ-map";
 
 import { markerRows } from "../biomarkers/biomarker-rows";
@@ -45,7 +46,7 @@ const render = (props: Partial<PickCardProps> & Pick<PickCardProps, "picked">) =
 
 const texts = (html: string, tag: string) =>
   [...html.matchAll(new RegExp(`<${tag}[^>]*>(.*?)</${tag}>`, "g"))].map(([, inner]) =>
-    inner!.replace(/<[^>]+>/g, ""),
+    withoutTags(inner!),
   );
 
 describe("PickCard", () => {

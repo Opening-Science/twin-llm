@@ -28,6 +28,18 @@ export type DayObservation = Readonly<{
   interval_min: number;
 }>;
 
+/**
+ * What a reading measures, apart from the read it came in: `sourceId`
+ * numbers imports per read, so a range and a day name the same import apart.
+ */
+export const observationMeasure = (row: DayObservation): string =>
+  JSON.stringify([
+    row.source,
+    row.code === null ? row.label : [row.codeSystem, row.code],
+    unitIdentity(row.unit),
+    row.timing,
+  ]);
+
 export function observationCharts(
   rows: readonly DayObservation[],
   markers: readonly Biomarker[] = listBiomarkers(),

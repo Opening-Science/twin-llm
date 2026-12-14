@@ -105,23 +105,3 @@ export function timelineSegments(
   }
   return segments;
 }
-
-export function snapTimelineSeek(
-  instant: number,
-  events: readonly TimelineEvent[],
-  start: number,
-  end: number,
-) {
-  if (instant <= start || instant >= end - 1) return instant;
-  let closest = instant;
-  let distance = 4 * 60_000;
-  for (const event of events) {
-    const candidate = Math.max(start, event.start);
-    const delta = Math.abs(candidate - instant);
-    if (delta < distance) {
-      distance = delta;
-      closest = candidate;
-    }
-  }
-  return closest;
-}

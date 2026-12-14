@@ -1,0 +1,140 @@
+import { VITAL_ANATOMY } from "@/packages/biomarkers/vitals";
+import { seriesOf } from "@/packages/query-tools/replay/at-time";
+import { isAvailable } from "@/packages/query-tools/replay/items";
+import { type ReplayDay } from "@/packages/query-tools/replay/replay-day";
+
+import { VITAL_LABEL } from "../../biomarkers/biomarker-copy";
+import {
+  discoverYourDayCharts,
+  SLEEP_CHART_ID,
+  type YourDayChartId,
+} from "../charts/your-day-charts";
+import { observationCharts } from "../charts/your-day-observations";
+import { type RangeAggregation, type RangeMetric } from "../range/range-metrics";
+import { demoLabObservations } from "./your-day-replay-demo";
+
+/**
+ * The demo person's measures over a range (#866), one number per day, worked
+ * out on the server from the whole record, so a range's cards need no day's
+ * readings in the browser. Steps add up, a night's resting heart rate and HRV
+ * are that night's reading, a lab is that morning's result, the rest are the
+ * day's average. Each chart keeps the id it has on a single day, so a lab
+ * picked here drives the same particles as on a single day.
+ */
+
+const aggregationOf = (stream: string): RangeAggregation =>
+  stream === "steps"
+    ? "sum"
+    : stream === "resting_heart_rate" || stream === "hrv_rmssd"
+      ? "last"
+      : "mean";
+
+const combine = (values: readonly number[], how: RangeAggregation): number =>
+  how === "sum"
+    ? values.reduce((sum, value) => sum + value, 0)
+    : how === "last"
+      ? values.at(-1)!
+      : values.reduce((sum, value) => sum + value, 0) / values.length;
+
+export const demoRangeMetrics = (
+  history: readonly ReplayDay[],
+  days: readonly string[],
+  /** Each day's sleep score, from the day cards. */
+  scores: readonly (number | null)[],
+): readonly RangeMetric[] => {
+  const byDay = new Map(
+    history.filter(({ day }) => days.includes(day)).map((day) => [day.day, day]),
+  );
+  const charts = discoverYourDayCharts([...byDay.values()]);
+  const sleepSources = [
+    ...new Set(
+      [...byDay.values()].flatMap(({ events }) =>
+        events.filter(({ kind }) => kind === "sleep").map(({ source }) => source.name),
+      ),
+    ),
+  ].sort();
+  const sleep: RangeMetric[] = scores.some((score) => score !== null)
+    ? [
+        {
+          id: SLEEP_CHART_ID,
+          label: VITAL_LABEL.sleep,
+          unit: "",
+          source: sleepSources.join(", "),
+          aggregation: "last",
+          provenance: "derived",
+          system: VITAL_ANATOMY.sleep.system,
+          values: scores,
+        },
+      ]
+    : [];
+  const labs = observationCharts([...byDay.values()].flatMap(demoLabObservations))
+    // Ferritin is one reading on one day; a range has nothing to chart for it.
+    .filter((chart) => chart.particleSource !== undefined)
+    .map((chart): RangeMetric => ({
+      id: chart.id,
+      label: chart.label,
+      unit: chart.view.label,
+      source: chart.sources.join(", "),
+      aggregation: "last",
+      provenance: "measured",
+      system: chart.system,
+      values: days.map(
+        (day) =>
+          (chart.observations ?? []).findLast((row) => row.day === day)?.value ?? null,
+      ),
+    }));
+  return [
+    ...sleep,
+    ...labs,
+    ...charts.flatMap((chart): RangeMetric[] => {
+      const selector = chart.selector;
+      if (!selector) return [];
+      const aggregation = aggregationOf(selector.stream);
+      const first = [...byDay.values()]
+        .flatMap((day) => seriesOf(day, selector))
+        .find(isAvailable);
+      return [
+        {
+          id: chart.id,
+          label: chart.label,
+          unit: chart.view.label,
+          source: chart.sources.join(", "),
+          aggregation,
+          provenance: first?.provenance ?? "measured",
+          system: chart.system,
+          values: days.map((day) => {
+            const replay = byDay.get(day);
+            const values = replay
+              ? seriesOf(replay, selector)
+                  .filter(isAvailable)
+                  .map(({ value }) => value)
+              : [];
+            return values.length === 0
+              ? null
+              : combine(values, aggregation) * chart.view.scale;
+          }),
+        },
+      ];
+    }),
+  ];
+};
+
+/**
+ * The demo range's first cards: sleep, resting heart rate and steps, and the
+ * three measures that drive the body's particles, glucose, LDL and CRP.
+ */
+export const demoRangeDefaults = (
+  metrics: readonly RangeMetric[],
+): readonly YourDayChartId[] => {
+  const lab = (code: string) =>
+    metrics.find(({ id }) => id.startsWith("observations:") && id.includes(`"${code}"`))
+      ?.id;
+  return [
+    SLEEP_CHART_ID,
+    "resting_heart_rate",
+    "steps",
+    "glucose",
+    lab("2089-1"),
+    lab("1988-5"),
+  ].filter((id): id is YourDayChartId => id !== undefined);
+};

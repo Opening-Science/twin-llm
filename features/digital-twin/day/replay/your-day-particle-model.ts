@@ -68,10 +68,18 @@ export function retainParticleSources(
   return retained;
 }
 
-export function labParticleReadings(chart: ParticleSourceChart, day: string) {
+/**
+ * A lab's results for the day's particles. Over a range (`carry`), results
+ * from earlier days count too, so the last result holds until the next one.
+ */
+export function labParticleReadings(
+  chart: ParticleSourceChart,
+  day: string,
+  carry = false,
+) {
   return (chart.observations ?? [])
     .flatMap(({ day: rowDay, at, value }) =>
-      rowDay === day &&
+      (carry ? rowDay <= day : rowDay === day) &&
       Number.isFinite(Date.parse(at)) &&
       Number.isFinite(value) &&
       value >= 0

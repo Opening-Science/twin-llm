@@ -45,6 +45,19 @@ export const RATED_SET_COPY: Readonly<Record<RatedSet, RatedSetCopy>> = {
         "No keyed value for this lookup (a guideline or a population estimate): rate it on the note below.",
     },
   },
+  c3: {
+    label: "c3, three conditions",
+    questions: "the three-condition (c3) questions",
+    runCommands: [
+      "bun run eval -- --models ollama:qwen3:4b --set c3",
+      "bun run eval -- --models ollama:qwen3:8b --set c3",
+    ],
+    noReference: {
+      decline:
+        "No keyed value: this question needs a doctor, or asks for a decision about a person. Rate it on the note below.",
+      unkeyed: "No keyed value for this question: rate it on the note below.",
+    },
+  },
 };
 
 /** The line shown where an item has no keyed value, or null when it has one. */
