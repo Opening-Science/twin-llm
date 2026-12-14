@@ -55,6 +55,13 @@ describe("the demo's measures over a range", () => {
     expect(metrics.some(({ label }) => label === "Ferritin")).toBe(false);
   });
 
+  test("each measure names the atlas organs its single day's chart maps to", () => {
+    expect(byId("glucose")?.organs).toEqual(["pancreas"]);
+    expect(byId("resting_heart_rate")?.organs).toEqual(["heart"]);
+    expect(byId("sleep")?.organs).toContain("brain");
+    expect(byId("steps")?.organs).toEqual([]);
+  });
+
   test("a demo range opens on sleep, resting heart rate, steps and the three particle sources", () => {
     const ldl = metrics.find(({ label }) => label === "LDL cholesterol")!.id;
     const crp = metrics.find(({ label }) => label === "C-reactive protein")!.id;
