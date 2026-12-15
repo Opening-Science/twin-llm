@@ -26,8 +26,8 @@ test("the demo range offers the labs with organ effects as cards, with several r
   const sodium = metrics.find(({ label }) => label === "Sodium");
   expect(sodium).toBeDefined();
   expect(sodium!.values.filter((value) => value !== null).length).toBeGreaterThan(1);
-  // Ferritin has neither particles nor organ effects: still no card.
-  expect(metrics.some(({ label }) => label === "Ferritin")).toBe(false);
+  // Every lab with a result is offered, as on a single day, animated or not.
+  expect(metrics.some(({ label }) => label === "Ferritin")).toBe(true);
 });
 
 test("a range card's chart gives organ effects on the days it has results, and only then", () => {

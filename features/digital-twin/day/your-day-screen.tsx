@@ -24,6 +24,7 @@ import { type RangeTimeline, type YourDayDemo } from "./data/your-day-replay-dem
 import { PersonalRangeBoard } from "./range/personal-range-board";
 import {
   defaultRangeCharts,
+  type PickerCatalog,
   rangePickerCatalog,
   type RangeCardsView,
   type RangeMetric,
@@ -102,7 +103,6 @@ export function YourDayScreen({
       : rangeData.kind === "demo"
         ? rangeData.metrics
         : (rangeData.summary?.metrics ?? NO_METRICS);
-  const catalog = useMemo(() => rangePickerCatalog(metrics), [metrics]);
   const chartIds = useMemo(() => {
     const available = (
       picked ??
@@ -202,9 +202,13 @@ export function YourDayScreen({
       rangeChartIds={chartIds}
       rangeMetrics={metrics}
       rangeTimeline={rangeTimeline}
-      rangeTools={
-        <YourDayChartPicker catalog={catalog} active={chartIds} onApply={setPicked} />
-      }
+      rangeTools={(dayCatalog: PickerCatalog) => (
+        <YourDayChartPicker
+          catalog={rangePickerCatalog(metrics, dayCatalog)}
+          active={chartIds}
+          onApply={setPicked}
+        />
+      )}
       onDayNeeded={needDay}
       notice={
         problem === null ? null : (

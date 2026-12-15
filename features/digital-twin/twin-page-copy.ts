@@ -301,6 +301,7 @@ export const YOUR_DAY_COPY = {
     unit: "Unit:",
     provider: "Provider:",
     noSeries: "This biomarker has no time series in Your Day replay.",
+    noRangeReadings: "This chart has no readings in this range.",
     whyUnavailable: (label: string) => `Why is ${label} unavailable?`,
     availability: (label: string) => `${label} availability`,
     pages: "Biomarker results pages",

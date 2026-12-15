@@ -55,6 +55,7 @@ import {
 } from "./replay/your-day-particle-model";
 import { YourDayVitalsPanel } from "./replay/your-day-vitals-panel";
 import {
+  type PickerCatalog,
   rangeDayCharts,
   type RangeCardsView,
   type RangeMetric,
@@ -239,8 +240,11 @@ export function YourDayLayout({
     pickDay: (day: string) => void,
     view: RangeCardsView,
   ) => ReactNode;
-  /** The range's own "Add biomarkers", beside the date picker. */
-  rangeTools?: ReactNode;
+  /**
+   * The range's own "Add biomarkers", beside the date picker, given the
+   * single day's picker list so the range offers the same biomarkers.
+   */
+  rangeTools?: (dayCatalog: PickerCatalog) => ReactNode;
   /** The measures picked for the range; glucose, LDL and CRP among them drive the particles. */
   rangeChartIds?: readonly YourDayChartId[];
   /** Every measure the range has; a selected organ shows those mapped to it. */
@@ -645,7 +649,7 @@ export function YourDayLayout({
               selection={current}
               onSelect={onSelectionChange ?? setLocalSelection}
             />
-            {range ? !organ && rangeTools : picker}
+            {range ? !organ && rangeTools?.(catalog) : picker}
           </TwinDayTools>
           {range ? (
             <FollowReplayDay
