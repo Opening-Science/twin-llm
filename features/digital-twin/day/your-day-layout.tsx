@@ -644,7 +644,6 @@ export function YourDayLayout({
     <ReplayProvider
       selection={selection}
       span={range ? { start: range.start, end: range.end } : undefined}
-      story={range ? null : data}
       glowCueLists={glowCueLists}
       organCueLists={organCueLists}
     >

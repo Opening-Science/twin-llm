@@ -17,7 +17,6 @@ import {
   createReplayTransport,
   type ReplayFrameClock,
   type ReplaySpeed,
-  type ReplayStory,
 } from "./replay-transport";
 
 function fakeClock() {
@@ -62,62 +61,48 @@ const phases = storyPhases(reference, {
     "resting_heart_rate",
   ),
 });
-const story: ReplayStory = { selection: reference, phases };
-
-function setup(selection = reference, cards: ReplayStory | null = story) {
+function setup(selection = reference) {
   const time = fakeClock();
   const transport = createReplayTransport(selection, time.clock);
   const disconnect = transport.connect();
-  transport.setStory(cards);
   return { time, transport, disconnect, state: transport.getSnapshot };
 }
 
 describe("replay transport", () => {
   test.each([
-    ["default", 270_000, 330_000],
-    ["fast", 40_000, 50_000],
-  ] as const)("plays the reference day at %s speed", (speed: ReplaySpeed, min, max) => {
-    const { time, transport, state } = setup();
-    const starts = [...new Set(phases.map(({ from }) => Date.parse(from)))].sort(
-      (a, b) => a - b,
-    );
-    expect(starts[0]).toBe(state().startMs);
-    expect(phases).toHaveLength(16);
-    expect(starts.length).toBeLessThan(phases.length);
-    const holds = new Map<number, number>();
-    transport.actions.setSpeed(speed);
-    transport.actions.play();
-    let elapsed = 0;
-    while (state().status === "playing" && elapsed <= max) {
-      const before = state();
-      time.advance(20);
-      elapsed += 20;
-      if (before.holding && state().cursorMs === before.cursorMs) {
-        holds.set(before.cursorMs, (holds.get(before.cursorMs) ?? 0) + 20);
+    ["default", 300_000],
+    ["fast", 45_000],
+  ] as const)(
+    "plays the reference day at %s speed without stopping, story phases included",
+    (speed: ReplaySpeed, duration) => {
+      const { time, transport, state } = setup();
+      // The day has story phases after midnight; the clock does not stop at them.
+      const starts = phases
+        .map(({ from }) => Date.parse(from))
+        .filter((at) => at > state().startMs);
+      expect(starts.length).toBeGreaterThan(0);
+      transport.actions.setSpeed(speed);
+      transport.actions.play();
+      let elapsed = 0;
+      while (state().status === "playing" && elapsed <= duration + 1_000) {
+        const before = state().cursorMs;
+        time.advance(20);
+        elapsed += 20;
+        if (state().status === "playing")
+          expect(state().cursorMs).toBeGreaterThan(before);
       }
-    }
-    expect(elapsed).toBeGreaterThanOrEqual(min);
-    expect(elapsed).toBeLessThanOrEqual(max);
-    expect(state()).toMatchObject({ status: "ended", cursorMs: state().endMs - 1 });
-    expect(time.pending()).toHaveLength(0);
-    if (speed === "default") {
-      expect([...holds.keys()]).toEqual(starts.slice(1));
-      for (const duration of holds.values())
-        expect(duration).toBeGreaterThanOrEqual(3_000);
-    } else {
-      expect(holds.size).toBe(0);
-    }
-  });
+      expect(elapsed).toBeGreaterThanOrEqual(duration - 20);
+      expect(elapsed).toBeLessThanOrEqual(duration + 20);
+      expect(state()).toMatchObject({ status: "ended", cursorMs: state().endMs - 1 });
+      expect(time.pending()).toHaveLength(0);
+    },
+  );
 
-  test("advances on the first frame after Play and Replay even with a midnight phase", () => {
+  test("advances on the first frame after Play and Replay", () => {
     const { time, transport, state } = setup();
     for (const start of [transport.actions.play, transport.actions.replay]) {
       start();
-      expect(state()).toMatchObject({
-        status: "playing",
-        cursorMs: state().startMs,
-        holding: false,
-      });
+      expect(state()).toMatchObject({ status: "playing", cursorMs: state().startMs });
       time.advance(16);
       expect(state().cursorMs).toBeGreaterThan(state().startMs);
     }
@@ -148,39 +133,8 @@ describe("replay transport", () => {
     expect(state().cursorMs).toBe(cursorMs);
   });
 
-  test("pauses a hold, resumes its remaining time, and drops it on seeks", () => {
-    const start = localInstant(reference.day, "01:00", reference.time_zone).getTime();
-    const { time, transport, state } = setup(reference, {
-      selection: reference,
-      phases: [{ from: new Date(start).toISOString() }],
-    });
-    transport.actions.play();
-    time.advance(20_000);
-    expect(state()).toMatchObject({ cursorMs: start, holding: true });
-    time.advance(500, false);
-    transport.actions.pause();
-    time.advance(10_000);
-    expect(state()).toMatchObject({ status: "paused", cursorMs: start, holding: true });
-    transport.actions.play();
-    time.advance(2_499);
-    expect(state()).toMatchObject({ cursorMs: start, holding: true });
-    transport.actions.seek(start);
-    expect(state()).toMatchObject({ status: "playing", cursorMs: start, holding: false });
-    time.advance(100);
-    expect(state().cursorMs).toBeGreaterThan(start);
-    transport.actions.seek(start - 1);
-    time.advance(100);
-    expect(state()).toMatchObject({ cursorMs: start, holding: true });
-    transport.actions.pause();
-    transport.actions.seek(start + 600_000);
-    expect(state()).toMatchObject({ status: "paused", holding: false });
-    transport.actions.play();
-    time.advance(100);
-    expect(state().cursorMs).toBeGreaterThan(start + 600_000);
-  });
-
   test("switches speed without a jump and keeps only one scheduled frame", () => {
-    const { time, transport, state } = setup(reference, null);
+    const { time, transport, state } = setup(reference);
     transport.actions.play();
     transport.actions.play();
     time.advance(1_000);
@@ -193,7 +147,7 @@ describe("replay transport", () => {
   });
 
   test("keeps the terminal cursor in the selected day and replays it at the chosen speed", () => {
-    const { time, transport, state } = setup(reference, null);
+    const { time, transport, state } = setup(reference);
     const { actions } = transport;
     const { startMs, endMs } = state();
     actions.setSpeed("fast");
@@ -217,7 +171,7 @@ describe("replay transport", () => {
 
   test("steps by 15 elapsed minutes across the repeated local hour", () => {
     const selection = demo(DEMO_PERSON_A, DEMO_DST_DAY);
-    const { transport, state } = setup(selection, null);
+    const { transport, state } = setup(selection);
     expect(state().endMs - state().startMs).toBe(25 * 3_600_000);
     transport.actions.seek(Date.parse("2026-10-25T00:45:00Z"));
     transport.actions.step(1);
@@ -236,7 +190,7 @@ describe("replay transport", () => {
     const [late] = old.time.pending();
     old.disconnect();
     expect(old.time.pending()).toHaveLength(0);
-    const next = setup(demo(DEMO_PERSON_B, "2026-10-28"), story);
+    const next = setup(demo(DEMO_PERSON_B, "2026-10-28"));
     const original = old.state();
     late();
     old.transport.actions.replay();
@@ -245,37 +199,12 @@ describe("replay transport", () => {
     expect(next.state()).toMatchObject({
       selection: { subject_ref: DEMO_PERSON_B, day: "2026-10-28" },
       status: "paused",
-      holding: false,
     });
     // The old frame also stays invalid if React reconnects this store in Strict Mode.
     old.transport.connect();
     old.transport.actions.play();
     late();
     expect(old.time.pending()).toHaveLength(1);
-  });
-
-  test("replaces late story starts without resetting the cursor or using another person's cards", () => {
-    const { time, transport, state } = setup(reference, null);
-    const start = state().startMs + 60_000;
-    const phases = [{ from: new Date(start).toISOString() }];
-    transport.actions.play();
-    transport.setStory({
-      selection: { ...reference, subject_ref: DEMO_PERSON_B },
-      phases,
-    });
-    time.advance(500);
-    expect(state().holding).toBe(false);
-    const before = state();
-    const later = before.cursorMs + 60_000;
-    transport.setStory({
-      selection: reference,
-      phases: [{ from: new Date(later).toISOString() }],
-    });
-    expect(state()).toBe(before);
-    time.advance(500);
-    expect(state()).toMatchObject({ cursorMs: later, holding: true });
-    transport.setStory(null);
-    expect(state()).toMatchObject({ cursorMs: later, holding: false, status: "playing" });
   });
 });
 
@@ -285,7 +214,6 @@ describe("a range of days", () => {
     const time = fakeClock();
     const transport = createReplayTransport(reference, time.clock, span);
     const disconnect = transport.connect();
-    transport.setStory(story);
     return { time, transport, disconnect };
   };
 
@@ -298,12 +226,11 @@ describe("a range of days", () => {
     expect(new Date(snapshot.endMs).toISOString()).toBe("2026-10-26T23:00:00.000Z");
   });
 
-  test("plays straight through the days without holding on the story", () => {
+  test("plays straight through the days", () => {
     const { time, transport } = range();
     transport.actions.play();
     for (let frame = 0; frame < 400; frame += 1) time.advance(1_000);
     const snapshot = transport.getSnapshot();
-    expect(snapshot.holding).toBe(false);
     expect(snapshot.status).toBe("ended");
     expect(snapshot.cursorMs).toBe(snapshot.endMs - 1);
   });

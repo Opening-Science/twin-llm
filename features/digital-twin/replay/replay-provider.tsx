@@ -26,7 +26,6 @@ import {
   createReplayTransport,
   type ReplayFrameClock,
   type ReplaySpan,
-  type ReplayStory,
 } from "./replay-transport";
 
 const browserClock: ReplayFrameClock = {
@@ -47,7 +46,6 @@ type ReplayProviderProps = Readonly<{
   selection: ReplayKey;
   /** A range of days to play through instead of the selection's one day. */
   span?: ReplaySpan;
-  story?: ReplayStory | null;
   glowCueLists?: readonly ChartGlowCueList[];
   /** The picked charts' organ effects (`organCues`), as the glow's lists. */
   organCueLists?: readonly ChartOrganCueList[];
@@ -58,7 +56,6 @@ type ReplayProviderProps = Readonly<{
 export function ReplayProvider({
   selection,
   span,
-  story = null,
   glowCueLists = NO_CUE_LISTS,
   organCueLists = NO_ORGAN_CUE_LISTS,
   children,
@@ -85,7 +82,6 @@ export function ReplayProvider({
       disconnect();
     };
   }, [transport]);
-  useLayoutEffect(() => transport.setStory(story), [transport, story]);
   return (
     <TransportContext.Provider value={transport}>
       <GlowCueContext.Provider value={glowCueLists}>
