@@ -1,7 +1,15 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Box3,
   Color,
@@ -33,6 +41,7 @@ import { ATLASES, atlasApiUrl, type AtlasId } from "@/packages/anatomy/manifest"
 import { type OrganSystem } from "@/packages/anatomy/systems";
 
 import { disposeObject3D } from "../dispose-object";
+import { type AtlasGlowCue } from "../replay/replay-glow-cues";
 import { type Picked } from "../environment/pick-part";
 import { PickSurface } from "../environment/pick-surface";
 import { useTwinPalette } from "../use-twin-palette";
@@ -47,7 +56,8 @@ import {
   setHighlighted,
   type LayerUniforms,
 } from "./layer-material";
-import { loadAtlasGltf } from "./load-atlas";
+import { dropHeldAtlas, loadAtlasGltf } from "./load-atlas";
+import { loadStandaloneVascularAtlas, VESSEL_SOURCE_URL } from "./standalone-vasculature";
 import { prepareAtlas, type PreparedAtlas } from "./prepare-atlas";
 import { SCAN_RENDER_ORDER, setLayerPasses, setScanRenderOrder } from "./depth-prepass";
 import { focusesHeartHighlight, heartGroupWorldBox } from "./heart-geometry";
@@ -55,6 +65,7 @@ import { collectScanMaterials, readScanFrame } from "./scan-frame";
 import { attachGlucoseHeartOpacity, setGlucoseHeartOpacity } from "./glucose-material";
 import { organFocusOpacity } from "./organ-focus";
 import { ATLAS_LOOKS, lookOpacity } from "./atlas-look";
+import { createAtlasReplayGlow } from "./atlas-replay-glow";
 import {
   AtlasVisualizationEffect,
   resolveAtlasVisualization,
@@ -107,19 +118,27 @@ export const AnatomyLayers = ({
   hiddenSystems,
   hiddenGroups = NO_GROUP_KEYS,
   highlight,
+  hoverHighlight,
   highlightFromPick = false,
   reducedMotion,
   onLoad,
   onPick,
+  onHover,
   onHeartFocus,
+  organPickAssist = false,
   frame = "scan",
   standaloneScanFrame = null,
   onStandaloneBounds,
+  standaloneVessels = false,
+  onAtlas,
   standaloneEffects,
   visualization = null,
   moving = false,
   sweep = false,
   arriveSwept = false,
+  glowCues,
+  glowPlaying = false,
+  glowReducedMotion = reducedMotion,
 }: Readonly<{
   scanRoot: Object3D | null;
   /** The scan's measured stature in metres, when it has one; the fit prefers it. */
@@ -138,12 +157,16 @@ export const AnatomyLayers = ({
   /** Organ groups the viewer hid (`atlas-look.ts`); none by default. */
   hiddenGroups?: readonly string[];
   highlight: Highlight | null;
+  hoverHighlight?: Highlight | null;
   highlightFromPick?: boolean;
   reducedMotion: boolean;
   onLoad: (load: AnatomyLoad) => void;
   /** A tap on the body or a part, inline and in the environment; absent, nothing picks. */
   onPick?: (picked: Picked | null) => void;
+  onHover?: (target: Picked["target"] | null) => void;
   onHeartFocus?: (box: Box3) => void;
+  /** Organ views: picks look through vessels and forgive near misses (PickSurface `assist`). */
+  organPickAssist?: boolean;
   /**
    * `scan` fits the atlas to the body scan; `standalone` shows the reference
    * atlas in its own frame, without a scan.
@@ -155,6 +178,14 @@ export const AnatomyLayers = ({
     fit: AtlasFit | null,
     source: ScanFrame | null,
   ) => void;
+  /**
+   * BodyParts3D's vessels in place of HRA's, with the atlas's `vesselFrame`
+   * set so the vessel particles follow them. A failed HRA load keeps the
+   * BodyParts3D atlas for the fallback; freed on unmount if nobody took it.
+   */
+  standaloneVessels?: boolean;
+  /** The prepared atlas once it draws, null before and after: its meshes, for framing a part. */
+  onAtlas?: (atlas: PreparedAtlas | null) => void;
   standaloneEffects?: (context: StandaloneAtlasEffects) => ReactNode;
   visualization?: AtlasVisualization | null;
   moving?: boolean;
@@ -170,9 +201,12 @@ export const AnatomyLayers = ({
    * opens on the organs (Twin Recap's closing card) can sweep back up.
    */
   arriveSwept?: boolean;
+  glowCues?: readonly AtlasGlowCue[];
+  glowPlaying?: boolean;
+  glowReducedMotion?: boolean;
 }>) => {
   const invalidate = useThree((state) => state.invalidate);
-  const ring = useTwinPalette().ring;
+  const { ring, foreground } = useTwinPalette();
   const url =
     fittedBody === null ? atlasApiUrl(atlasId) : fittedAtlasApiUrl(fittedBody, atlasId);
   // State renders the atlas; the refs are what the frame loop mutates, since
@@ -219,12 +253,24 @@ export const AnatomyLayers = ({
     let loaded: PreparedAtlas | null = null;
     let lastPercent = -1;
     onLoad({ kind: "loading", percent: null });
-    loadAtlasGltf(url, (fraction) => {
-      const percent = fraction === null ? null : Math.round(fraction * 100);
-      if (cancelled || percent === lastPercent) return;
-      lastPercent = percent ?? -1;
-      onLoad({ kind: "loading", percent });
-    })
+    const load =
+      frame === "standalone" && standaloneVessels
+        ? (
+            from: string,
+            progress: (fraction: number | null) => void,
+            isCancelled: () => boolean,
+          ) => loadStandaloneVascularAtlas(from, progress, isCancelled)
+        : loadAtlasGltf;
+    load(
+      url,
+      (fraction) => {
+        const percent = fraction === null ? null : Math.round(fraction * 100);
+        if (cancelled || percent === lastPercent) return;
+        lastPercent = percent ?? -1;
+        onLoad({ kind: "loading", percent });
+      },
+      () => cancelled,
+    )
       .then((gltf) => {
         if (cancelled) {
           disposeObject3D(gltf.scene);
@@ -264,7 +310,18 @@ export const AnatomyLayers = ({
         disposeObject3D(loaded.root);
       }
     };
-  }, [requested, atlasId, fittedBody, url, retry, onLoad]);
+  }, [requested, atlasId, fittedBody, url, retry, onLoad, frame, standaloneVessels]);
+  // On unmount only: a change of atlas (the HRA fallback) still takes the held copy.
+  const heldVessels = useRef(false);
+  useEffect(() => {
+    heldVessels.current ||= frame === "standalone" && standaloneVessels;
+  }, [frame, standaloneVessels]);
+  useEffect(
+    () => () => {
+      if (heldVessels.current) dropHeldAtlas(VESSEL_SOURCE_URL);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!scanRoot || !requested) return;
@@ -346,15 +403,20 @@ export const AnatomyLayers = ({
     invalidate();
   }, [prepared, fit, frame, onLoad, onStandaloneBounds, standaloneScanFrame, invalidate]);
 
-  // The glow is per material and set only when the highlight or the atlas
-  // changes; the frame loop never touches it.
   useEffect(() => {
     if (!prepared) return;
     const lit = new Set(highlight ? partsFor(highlight, prepared.parts) : []);
     litRef.current = lit;
+    const hovered = new Set(
+      hoverHighlight ? partsFor(hoverHighlight, prepared.parts) : [],
+    );
     const colour = new Color(ring);
+    const hoverColour = new Color(foreground);
     for (const part of prepared.parts) {
-      setHighlighted(part.mesh.material as Material, lit.has(part) ? colour : null);
+      setHighlighted(
+        part.mesh.material as Material,
+        lit.has(part) ? colour : hovered.has(part) ? hoverColour : null,
+      );
     }
     invalidate();
     return () => {
@@ -363,14 +425,33 @@ export const AnatomyLayers = ({
         setHighlighted(part.mesh.material as Material, null);
       }
     };
-  }, [prepared, highlight, ring, invalidate]);
+  }, [prepared, highlight, hoverHighlight, ring, foreground, invalidate]);
 
+  const ready = prepared !== null && transform !== null;
+  const replayGlow = useRef<ReturnType<typeof createAtlasReplayGlow> | null>(null);
+  useLayoutEffect(() => {
+    return () => {
+      if (!replayGlow.current) return;
+      replayGlow.current.dispose();
+      replayGlow.current = null;
+      invalidate();
+    };
+  }, [invalidate, prepared, ready]);
+  useLayoutEffect(() => {
+    if (!ready || (!replayGlow.current && !glowCues?.length)) return;
+    replayGlow.current ??= createAtlasReplayGlow(prepared.root, prepared.parts);
+    replayGlow.current.setCues(glowCues ?? []);
+    invalidate();
+  }, [glowCues, invalidate, prepared, ready]);
   // Frames render on demand: kick one whenever an input changes.
   useEffect(() => {
     invalidate();
   }, [targetDepth, layers, hiddenSystems, hiddenGroups, organFocusOn, invalidate]);
+  useLayoutEffect(() => {
+    if (replayGlow.current) invalidate();
+  }, [glowPlaying, glowReducedMotion, invalidate]);
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     const {
       targetDepth: wanted,
       layers: shown,
@@ -483,12 +564,20 @@ export const AnatomyLayers = ({
         setLayerPasses(part.mesh, part.layer, mode, look.skeletonOverScan);
       }
     }
-    if (moving) invalidate();
+    const animatingGlow =
+      atlas === prepared &&
+      ready &&
+      replayGlow.current?.frame(camera, delta, glowPlaying, glowReducedMotion);
+    if (moving || animatingGlow) invalidate();
   });
 
   // Picks the body outline before any atlas is loaded, and atlas parts once one is.
   const readDepth = useCallback(() => depthRef.current, []);
-  const ready = prepared !== null && transform !== null;
+  useEffect(() => {
+    if (!onAtlas || !ready) return;
+    onAtlas(prepared);
+    return () => onAtlas(null);
+  }, [onAtlas, prepared, ready]);
   useEffect(() => {
     if (!ready || !onHeartFocus || !focusesHeartHighlight(highlight, highlightFromPick))
       return;
@@ -514,7 +603,9 @@ export const AnatomyLayers = ({
       layers={layers}
       hiddenSystems={hiddenSystems}
       onPick={onPick ?? ignorePick}
+      onHover={onHover}
       onHeartFocus={onHeartFocus}
+      assist={organPickAssist}
     />
   );
   if (!ready) return pick;

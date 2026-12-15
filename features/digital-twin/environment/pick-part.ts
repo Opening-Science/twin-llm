@@ -71,14 +71,105 @@ export const choosePick = <P extends PickablePart>(
   return outline >= 0 ? outline : null;
 };
 
+/**
+ * HRA groups that lie on, around or inside a larger organ: the vessel tree
+ * (in the Your Day view a dense BodyParts3D tree wraps every organ), lymph
+ * nodes, ducts, the urinary and seminal tubes, the colon's fat tags and the
+ * eye's nerves and muscles. With organ pick assist a ray looks through them
+ * to the organ behind, and they win only when nothing else is under the
+ * pointer, so a click on the liver is the liver, not a vessel over it.
+ */
+export const PASS_THROUGH_GROUPS: ReadonlySet<string> = new Set([
+  "bloodvasculature",
+  "lymphnode",
+  "ductsliver",
+  "liverducts",
+  "ductsgallbladder",
+  "gallbladderducts",
+  "ductspancreas",
+  "pancreasducts",
+  "ureter",
+  "otherurethra",
+  "urethra",
+  "vasdeferens",
+  "epiploicappendageoftransversecolon",
+  "nerveseye",
+  "muscleseye",
+]);
+
+export const passesThrough = (part: PickablePart): boolean =>
+  part.group !== null && PASS_THROUGH_GROUPS.has(part.group);
+
+/**
+ * Organ pick assist (the Your Day organ view): the nearest drawn organ along
+ * the ray, looking through the pass-through structures; else the nearest
+ * drawn pass-through one; else null. The body outline never counts.
+ */
+export const chooseOrganPick = <P extends PickablePart>(
+  hits: readonly PickHit<P>[],
+  depth: number,
+  layers: Readonly<Record<AtlasLayerId, boolean>>,
+  hiddenSystems: readonly OrganSystem[],
+): number | null => {
+  const drawn = hits.map(
+    ({ part }) =>
+      part !== null &&
+      applyMask(layerMix(part.layer, depth), partShown(part, layers, hiddenSystems))
+        .visible,
+  );
+  const organ = hits.findIndex(
+    ({ part }, index) => drawn[index] && part !== null && !passesThrough(part),
+  );
+  if (organ >= 0) return organ;
+  const thin = drawn.indexOf(true);
+  return thin >= 0 ? thin : null;
+};
+
+/**
+ * Directions of the extra rays cast around a pointer that found no organ, as
+ * unit offsets: an inner ring at half the radius, then the full radius.
+ */
+export const ASSIST_RINGS: readonly (readonly (readonly [number, number])[])[] = [
+  0.5, 1,
+].map((scale) =>
+  Array.from({ length: 8 }, (_, step) => {
+    const angle = (step * Math.PI) / 4;
+    return [Math.cos(angle) * scale, Math.sin(angle) * scale] as const;
+  }),
+);
+
+/** Screen radius, in CSS pixels, that assist searches: a finger is less exact than a cursor. */
+export const assistRadiusPx = (pointerType: string): number =>
+  pointerType === "touch" ? 22 : pointerType === "keyboard" ? 14 : 10;
+
+/**
+ * Index of the ring sample to use: the first one with the key most samples
+ * share (ties go to the earlier sample), or null when every key is null.
+ */
+export const mostHit = (keys: readonly (string | null)[]): number | null => {
+  const counts = new Map<string, number>();
+  for (const key of keys) if (key !== null) counts.set(key, (counts.get(key) ?? 0) + 1);
+  let best: number | null = null;
+  keys.forEach((key, index) => {
+    if (key === null) return;
+    if (best === null || counts.get(key)! > counts.get(keys[best]!)!) best = index;
+  });
+  return best;
+};
+
 /** Pointer travel and time under which a press counts as a tap, not a drag. */
 export const TAP_SLOP_PX = 6;
 export const TAP_MAX_MS = 500;
 
 export type PointerSample = Readonly<{ x: number; y: number; t: number }>;
 
-export const isTap = (down: PointerSample, up: PointerSample): boolean =>
-  Math.hypot(up.x - down.x, up.y - down.y) <= TAP_SLOP_PX && up.t - down.t <= TAP_MAX_MS;
+/** `maxMs` Infinity: a slow, still mouse press is a click too (the time cap is for touch). */
+export const isTap = (
+  down: PointerSample,
+  up: PointerSample,
+  maxMs: number = TAP_MAX_MS,
+): boolean =>
+  Math.hypot(up.x - down.x, up.y - down.y) <= TAP_SLOP_PX && up.t - down.t <= maxMs;
 
 export type PickTarget =
   | Readonly<{

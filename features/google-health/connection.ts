@@ -73,6 +73,7 @@ const SYNC_TYPES = [
   "daily-heart-rate-variability",
   "daily-oxygen-saturation",
   "active-minutes",
+  "activity-level",
   "distance",
   "weight",
 ] as const satisfies readonly AllType[];
