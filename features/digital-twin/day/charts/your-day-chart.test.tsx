@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ReplayProvider } from "../../replay/replay-provider";
-import { YourDayChart } from "./your-day-chart";
+import { cardTitle, YourDayChart } from "./your-day-chart";
 import { chartPresentation } from "./your-day-chart-units";
 import {
   discoverYourDayCharts,
@@ -143,4 +143,11 @@ test("shows the recorded blood observation as one dot at its actual time", () =>
   expect(html.match(/data-replay-observation/g)).toHaveLength(1);
   expect(html).toContain("Last recorded at 07:25 UTC+01:00");
   expect(html).not.toMatch(/<polyline|Daily range|aria-valuetext="00:00 UTC\+01:00, 98/);
+});
+
+test("a chart card's title drops a trailing bracketed method, nothing else", () => {
+  expect(cardTitle("Oxygen saturation (pulse oximetry)")).toBe("Oxygen saturation");
+  expect(cardTitle("Heart rate variability (RMSSD)")).toBe("Heart rate variability");
+  expect(cardTitle("LDL cholesterol")).toBe("LDL cholesterol");
+  expect(cardTitle("(RMSSD)")).toBe("(RMSSD)");
 });

@@ -63,6 +63,10 @@ const timestamp = (ms: number, zone: string) => {
   return `${time} UTC${offset}`;
 };
 
+/** A chart card's title without a trailing bracketed method: "Oxygen saturation (pulse oximetry)" reads "Oxygen saturation". */
+export const cardTitle = (label: string): string =>
+  label.replace(/\s*\([^()]*\)$/, "") || label;
+
 export function YourDayChart({
   chart,
   data,
@@ -229,7 +233,17 @@ export function YourDayChart({
                 className={tokenTextClass(accent === "warm" ? "chart-2" : "chart-3")}
               />
             ) : null}
-            {label}
+            {kitStyle && cardTitle(label) !== label ? (
+              // A measure's bracketed method (pulse oximetry) would wrap the
+              // title over several lines in a grid card; it stays in the
+              // tooltip and for screen readers.
+              <span title={label}>
+                <span aria-hidden="true">{cardTitle(label)}</span>
+                <span className="sr-only">{label}</span>
+              </span>
+            ) : (
+              label
+            )}
           </h4>
           {!kitStyle && !summary && model?.range && model.range[0] !== model.range[1] && (
             <p className="text-muted-foreground text-xs tabular-nums">
