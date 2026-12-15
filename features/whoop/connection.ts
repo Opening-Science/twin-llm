@@ -35,6 +35,14 @@ import {
   resolveSyncDateWindow,
   syncWindowToUtcTimestamps,
 } from "@/features/wearables/sync-window";
+import {
+  HISTORY_SELECT,
+  HISTORY_SNAPSHOT_LIMIT,
+  historyWindowWhere,
+  openHistoryRows,
+  todayUtc,
+  type HistoryWindow,
+} from "@/features/wearables/snapshot-history";
 
 import { buildWhoopSummary, type WhoopSummary } from "./summary";
 import { decryptWhoopSecret, encryptWhoopSecret } from "./token-crypto";
@@ -315,6 +323,40 @@ export const getLatestWhoopBundle = async (
     "fhirBundle",
     snap.id,
     snap.fhirBundle,
+  );
+};
+
+/**
+ * Every stored snapshot that can hold a day of `window`, merged into one
+ * bundle (#1053): the newest snapshot wins a metric on a day, so older
+ * syncs fill only the days and metrics newer ones lack. For Your Day,
+ * Replay and Twin Recap; the dashboard, detail route and chat keep the
+ * latest snapshot. Opened with the owner's keys like
+ * `getLatestWhoopBundle`, and never leaves the server.
+ */
+export const getWhoopHistoryBundle = async (
+  userId: string,
+  window: HistoryWindow,
+  ports?: {
+    readonly database?: typeof database;
+    readonly cipher?: (userId: string) => Promise<FieldCipher>;
+    readonly today?: () => string;
+  },
+): Promise<Bundle | null> => {
+  const rows = await (ports?.database ?? database)().whoopSnapshot.findMany({
+    where: {
+      ...linkedSnapshots(userId),
+      ...historyWindowWhere(window, (ports?.today ?? todayUtc)()),
+    },
+    orderBy: [{ syncedAt: "desc" }, { id: "desc" }],
+    take: HISTORY_SNAPSHOT_LIMIT,
+    select: HISTORY_SELECT,
+  });
+  if (rows.length === 0) return null;
+  return openHistoryRows(
+    await (ports?.cipher ?? cipherForUser)(userId),
+    "whoop_snapshots",
+    rows,
   );
 };
 
