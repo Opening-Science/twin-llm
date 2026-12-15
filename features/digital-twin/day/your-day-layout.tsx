@@ -475,9 +475,9 @@ export function YourDayLayout({
   const rangeStart = range?.start;
   const rangeEnd = range?.end;
   const { subject_ref: subject, time_zone: zone } = demoIdentity;
-  // A range's organ effects follow its visible cards, as its particles do, so
-  // removing a card removes its effects. A card's single-day chart is found as
-  // theirs is (a person's own measure by `measure`).
+  // A range's glow and organ effects follow its visible cards, as its particles
+  // do, so removing a card (Sleep, Activity, a lab) removes its effects. A card's
+  // single-day chart is found as theirs is (a person's own measure by `measure`).
   const rangeCharts = useMemo(
     () => rangeDayCharts(visibleRangeMetrics, catalog.charts),
     [visibleRangeMetrics, catalog],
@@ -495,9 +495,8 @@ export function YourDayLayout({
     const loaded = demoDays.filter(
       ({ selection: one }) => one.day >= rangeStart && one.day <= rangeEnd,
     );
-    return (rangeMetrics ?? []).flatMap(({ id: chartId }) => {
-      const glow = chartById.get(chartId)?.glowCues;
-      const cues = glow ? loaded.flatMap(({ chartData }) => glow(chartData)) : [];
+    return rangeCharts.flatMap(({ id: chartId, glowCues }) => {
+      const cues = glowCues ? loaded.flatMap(({ chartData }) => glowCues(chartData)) : [];
       return cues.length ? [{ chartId, selection: key, cues }] : [];
     });
   }, [
@@ -509,7 +508,7 @@ export function YourDayLayout({
     demoDays,
     subject,
     zone,
-    rangeMetrics,
+    rangeCharts,
   ]);
   // The picked charts' organ effects, as their glow: removing a chart removes them.
   const organCueLists = useMemo(() => {

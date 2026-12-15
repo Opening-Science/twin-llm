@@ -2,7 +2,10 @@ import { expect, test } from "bun:test";
 
 import { DEMO_PERSON_A, demoReplayDays } from "@/packages/query-tools/replay/demo-days";
 
+import { ACTIVITY_CHART_ID } from "../charts/activity-chart";
+import { SLEEP_CHART_ID } from "../charts/your-day-charts";
 import { observationCharts } from "../charts/your-day-observations";
+import { buildPickerCatalog } from "../charts/your-day-picker-catalog";
 import { demoRangeMetrics } from "../data/your-day-demo-range";
 import { yourDayReplayFixtures } from "../data/your-day-replay-demo";
 import { presetRange, selectionDays } from "../time-selection";
@@ -41,6 +44,30 @@ test("a range card's chart gives organ effects on the days it has results, and o
     withResults.map(({ selection }) => selection.day),
   );
   expect(withEffects.length).toBeGreaterThan(1);
+});
+
+test("Sleep and Activity cards drive the range's halos, and only while they are picked", () => {
+  const catalog = buildPickerCatalog(
+    loaded.map(({ chartData }) => chartData.day),
+    undefined,
+    loaded.flatMap(({ observations }) => observations ?? []),
+    {
+      sleepChart: true,
+      activity: loaded.flatMap(({ chartData }) => chartData.activity ?? []),
+    },
+  );
+  const halos = (picked: readonly string[]) =>
+    rangeDayCharts(
+      metrics.filter(({ id }) => picked.includes(id)),
+      catalog.charts,
+    ).flatMap(({ glowCues }) =>
+      glowCues ? loaded.flatMap(({ chartData }) => glowCues(chartData)) : [],
+    );
+  expect(halos([SLEEP_CHART_ID]).length).toBeGreaterThan(0);
+  expect(halos([ACTIVITY_CHART_ID]).length).toBeGreaterThan(0);
+  // Removed cards: no halo left running.
+  expect(halos([])).toEqual([]);
+  expect(halos(["steps"])).toEqual([]);
 });
 
 test("removing a range card leaves no chart behind it to ask for effects", () => {
