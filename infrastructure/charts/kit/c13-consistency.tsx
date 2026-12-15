@@ -46,6 +46,7 @@ export const Consistency = ({
   usual,
   highlight,
   stacks,
+  onPick,
 }: ConsistencyProps) => {
   const clipId = useId();
   const slots = values.length || 14;
@@ -54,6 +55,8 @@ export const Consistency = ({
     count: values.length,
     pick: (x, _y, width) => slotIndex(x, width, values.length),
     defaultFocus,
+    // Not pinned: the owner moves `highlight` to the chosen bar.
+    onPick,
   });
   const focused = live ? focus.index : null;
   // A usual band is named on a line of its own above the plot, clear of the bars.
@@ -221,7 +224,7 @@ export const Consistency = ({
             id={focus.readoutId}
             text={focused === null ? null : readouts?.[focused]}
           />
-          <ChartFocusFrame focus={focus} label={name}>
+          <ChartFocusFrame focus={focus} label={name} pickable={onPick !== undefined}>
             {chart}
           </ChartFocusFrame>
         </>

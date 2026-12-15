@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { type YourDayChartId } from "../charts/your-day-charts";
 import { PersonalRangeBoard } from "./personal-range-board";
+import { pickBucket } from "./range-metric-card";
 import { type RangeMetric } from "./range-metrics";
 
 const days = ["2026-10-24", "2026-10-25"];
@@ -50,4 +51,22 @@ test("no cards shown says the given text in their place", () => {
   expect(board({ chartIds: [], emptyText: "Nothing for this organ" })).toContain(
     "Nothing for this organ",
   );
+});
+
+test("a range card's bars are a picker that moves the replay, and say so", () => {
+  const html = board({});
+  expect(html).toContain("cursor-pointer");
+  expect(html).toContain(YOUR_DAY_COPY.range.barHint.replaceAll("'", "&#x27;"));
+});
+
+test("a bar's pick moves the replay to its day, a week's bar to its first day", () => {
+  const picked: string[] = [];
+  const pick = pickBucket([{ first: "2026-10-19" }, { first: "2026-10-26" }], (day) =>
+    picked.push(day),
+  )!;
+  pick(1);
+  pick(0);
+  pick(5);
+  expect(picked).toEqual(["2026-10-26", "2026-10-19"]);
+  expect(pickBucket([{ first: "2026-10-19" }], undefined)).toBeUndefined();
 });

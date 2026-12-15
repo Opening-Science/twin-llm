@@ -114,6 +114,7 @@ export function PersonalRangeBoard({
             days={days}
             selected={selected}
             headerAction={rangeCardActions(metric, cardAction, onRemove)}
+            onPickDay={onPickDay}
           />
         ))}
         {metrics.length > 0 && shown.length === 0 && (

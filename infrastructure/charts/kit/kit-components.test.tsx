@@ -1537,6 +1537,37 @@ describe("picking a night (#866)", () => {
     expect(grid()).toContain("border-chart-track text-muted-foreground border-2");
   });
 
+  test("C13 and C06 with onPick say their bars are choices", () => {
+    const consistency = (onPick?: (index: number) => void) =>
+      html(
+        <Consistency
+          category="heart"
+          values={[1, 2]}
+          readouts={["a", "b"]}
+          target={null}
+          reference={{ label: "Usual", value: "1" }}
+          last={{ label: "Last", value: "2" }}
+          onPick={onPick}
+        />,
+      );
+    const weekly = (onPick?: (index: number) => void) =>
+      html(
+        <WeeklyBars
+          category="steps"
+          values={[1, 2, 3, 4, 5, 6, 7]}
+          readouts={["a", "b", "c", "d", "e", "f", "g"]}
+          average={4}
+          caption="Average"
+          hero="4"
+          onPick={onPick}
+        />,
+      );
+    expect(consistency()).not.toContain("cursor-pointer");
+    expect(consistency(() => undefined)).toContain("cursor-pointer");
+    expect(weekly()).not.toContain("cursor-pointer");
+    expect(weekly(() => undefined)).toContain("cursor-pointer");
+  });
+
   test("C07 with onSelect is one tab stop even without readouts", () => {
     expect(grid()).not.toContain('tabindex="0"');
     expect(grid({ onSelect: () => undefined })).toContain('tabindex="0"');

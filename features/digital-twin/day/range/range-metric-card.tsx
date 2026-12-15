@@ -28,6 +28,18 @@ const categoryOf = (metric: RangeMetric): Category =>
 const decimalsOf = (values: readonly (number | null)[]): number =>
   values.some((value) => value !== null && Math.abs(value) < 100) ? 1 : 0;
 
+/** A bar's pick as a day for the replay: the bucket's first day (a week's bar, its Monday). */
+export const pickBucket = (
+  buckets: readonly Readonly<{ first: string }>[],
+  onPickDay: ((day: string) => void) | undefined,
+) =>
+  onPickDay === undefined
+    ? undefined
+    : (index: number) => {
+        const bucket = buckets[index];
+        if (bucket) onPickDay(bucket.first);
+      };
+
 /** A range card's header actions: any extra action, then remove when the card can go. */
 export const rangeCardActions = (
   metric: RangeMetric,
@@ -55,12 +67,15 @@ export const RangeMetricCard = ({
   days,
   selected,
   headerAction,
+  onPickDay,
 }: Readonly<{
   metric: RangeMetric;
   days: readonly string[];
   /** Position of the replay's day in `days`. */
   selected: number;
   headerAction?: ReactNode;
+  /** Moves the replay to a bar's day (a week's bar: its first day). */
+  onPickDay?: (day: string) => void;
 }>) => {
   const buckets = rangeBuckets(days);
   const weekly = buckets.length < days.length;
@@ -144,7 +159,9 @@ export const RangeMetricCard = ({
           unit: metric.unit,
         }}
         axis={[shortDay(days[0]!), shortDay(days.at(-1)!)]}
+        onPick={pickBucket(buckets, onPickDay)}
       />
+      {onPickDay && <p className="sr-only">{COPY.barHint}</p>}
       {parts && (
         <ul className="text-muted-foreground mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
           {[...parts].reverse().map(({ label, color }) => (
