@@ -101,7 +101,19 @@ To bump a pin: download the new file, record its bytes and SHA-256 in `packages/
 - `GET /api/anatomy/fitted/:fittedId` (`<body>.<atlas>`, e.g. `anny-adult-f.hra-f`): an atlas refitted to a rigged demo body in Blender, same rules, its own pins (see "Fitted atlas in the viewer"). The status also lists `fittedAtlases: [{ id, installed }]` and `fittedAtlasOn`.
 - `GET /api/anatomy/atlas/:atlasId`: the GLB. With `?v=<first 16 hex of the SHA-256>` it is `public, max-age=31536000, immutable`; otherwise `public, max-age=0, must-revalidate`. ETag is the SHA-256; a matching `If-None-Match` returns 304. A missing or partial file is a JSON 404 that says how to install it. Unknown ids are 404 and never reach the file system.
 
+- `GET /api/anatomy/nerves/:atlasId` (`hra-f`, `hra-m`): the peripheral nerves fitted to that HRA atlas, same rules, their own pins (see "Peripheral nerves").
+
 Atlases are public CC BY files from a closed list, not personal data, so the routes need no audit row. They are not served from `public/`, which Next serves with `max-age=0`.
+
+## Peripheral nerves
+
+The HRA atlases have the brain, the spinal cord and the eye nerves only. On Your Twin, the HRA atlas also shows the nerves of the trunk and limbs when their file is installed: the spinal nerve roots and cauda equina, the brachial plexus with the arm nerves, the intercostal nerves, the lumbar and sacral plexus with the leg nerves (sciatic, femoral, tibial, fibular), and the vagus. They are part of the **Nervous** system: its colour, its toggle, highlight (each group is listed under Organs, e.g. "Brachial plexus") and picking. They are not shown on the Blender-fitted atlas ("Fit atlas to body"), whose limbs are turned, or on BodyParts3D.
+
+- Source: Z-Anatomy `NervousSystem100.fbx` (CC BY-SA 4.0, based on BodyParts3D), pinned in `packages/anatomy/nerves.ts` (53,887,724 bytes, SHA-256 `3ea1aad6…dff2b1`). It is never committed and is opened only by Blender's FBX importer.
+- Build, from the repo root with the FBX in a folder of its own: `blender -b --factory-startup --python scripts/blender/fit_nerves.py -- --fbx <NervousSystem100.fbx> --atlas data/anatomy/hra.ao.glb --donor F --out data/anatomy/nerves/z-anatomy-nerves.hra-f.glb --report <report.json>` (`--atlas data/anatomy/hra-m.ao.glb --donor M` for the male file). The brain and spinal cord stay from HRA; other cranial nerves, the sympathetic trunk, the sense organs (inner ear included) and Z-Anatomy's helpers are dropped. The meshes are joined into six groups, decimated to 35% and marked `provenance: modelled`.
+- Fit: one uniform scale and a translation, no rotation and no stretch. Scale and height come from a least-squares line through four heights (brain top, top and bottom of the spinal cord, soles); across and front to back the two spinal cords' centres meet. HRA female: scale 0.965; HRA male: 1.065. The report lists the residuals and how much of each group lies inside the HRA skin.
+- Known limits: the source's arms hang closer to the body than HRA female's, so with this fit the arm and hand nerves run partly outside the arms; the cord in the source is longer than HRA's, so the upper and lowest nerve roots end 1–2 cm from the HRA cord.
+- The file is CC BY-SA 4.0, served by `GET /api/anatomy/nerves/:atlasId` beside the CC BY 4.0 atlas and installed only when its bytes match the pin. The viewer shows its credit, with the licence link, whenever the nerves show. The public download is still to be set up (TODO in `packages/anatomy/nerves.ts`); until then the file is read from `ANATOMY_DATA_DIR`. Without it the viewer looks exactly as before.
 
 ## Illustrative vessel particles
 

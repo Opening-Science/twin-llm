@@ -22,6 +22,10 @@ export const ANATOMY_NOT_INSTALLED_API =
 export const EFFECT_NOT_INSTALLED_API =
   "Anatomy effect not installed. Run bun run anatomy:fetch.";
 
+/** API response, read by developers: the nerves are made locally until their download exists. */
+export const NERVES_NOT_INSTALLED_API =
+  "Peripheral nerves not installed. Build them with scripts/blender/fit_nerves.py (docs/anatomy.md).";
+
 /** The install step is in docs/anatomy.md; the page itself never names a command. */
 export const ANATOMY_NOT_INSTALLED = "Reference anatomy is not available here.";
 export const ANATOMY_LOAD_ERROR = "Could not load the reference anatomy.";

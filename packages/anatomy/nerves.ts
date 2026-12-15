@@ -1,0 +1,91 @@
+import { type AtlasId } from "./manifest";
+
+/**
+ * Peripheral nerves for the HRA atlases, which have the brain, the spinal
+ * cord and the eye nerves but nothing in the trunk wall or the limbs.
+ *
+ * Each file is derived from Z-Anatomy's NervousSystem100.fbx (CC BY-SA 4.0,
+ * based on BodyParts3D) by `scripts/blender/fit_nerves.py`: the spinal nerve
+ * roots and cauda equina, the brachial plexus with the arm nerves, the
+ * intercostal nerves, the lumbar and sacral plexus with the leg nerves, and
+ * the vagus, fitted to that atlas with one uniform scale and a translation,
+ * and marked `provenance: modelled`. The file is CC BY-SA 4.0 like its
+ * source, is served as its own download beside the CC BY 4.0 atlas, and is
+ * never committed. Installed means present in the anatomy data dir at
+ * exactly the pinned size; without it the viewer shows the atlas as before.
+ */
+export const NERVE_ATLAS_IDS = ["hra-f", "hra-m"] as const satisfies readonly AtlasId[];
+
+export type NerveAtlasId = (typeof NERVE_ATLAS_IDS)[number];
+
+export type NerveEntry = Readonly<{
+  atlasId: NerveAtlasId;
+  name: string;
+  /** Relative to the anatomy data folder. */
+  fileName: string;
+  /** TODO: the public download (a release asset, like the effects); until then the file is made here and read from ANATOMY_DATA_DIR. */
+  url: string | null;
+  bytes: number;
+  sha256: string;
+  licenceUrl: string;
+  attribution: string;
+}>;
+
+export const CC_BY_SA_4 = "https://creativecommons.org/licenses/by-sa/4.0/";
+
+/** Approved wording; shown wherever the nerves show. */
+export const NERVE_ATTRIBUTION =
+  "Nerves from Z-Anatomy (z-anatomy.com), based on BodyParts3D © The Database Center for Life Science, CC BY-SA 4.0; fitted to this body by TwinLLM.";
+
+/** The source the files are made from, pinned so a different upload never builds silently. */
+export const NERVE_SOURCE = Object.freeze({
+  fileName: "NervousSystem100.fbx",
+  url: "https://github.com/LluisV/Z-Anatomy/raw/PC-Version/Resources/Models/FBX/NervousSystem100.fbx",
+  bytes: 53_887_724,
+  sha256: "3ea1aad64956cad27348a27b8fb50494b7cc307c6bc77bee0810ec2a67dff2b1",
+});
+
+export const NERVES: Readonly<Record<NerveAtlasId, NerveEntry>> = Object.freeze({
+  "hra-f": {
+    atlasId: "hra-f",
+    name: "Peripheral nerves for HRA female (Z-Anatomy)",
+    fileName: "nerves/z-anatomy-nerves.hra-f.glb",
+    url: null,
+    bytes: 2_080_560,
+    sha256: "0308ffdf665c9a55956f93c035d07725abdbfb74e0199b5d3e0531f7b281bf66",
+    licenceUrl: CC_BY_SA_4,
+    attribution: NERVE_ATTRIBUTION,
+  },
+  "hra-m": {
+    atlasId: "hra-m",
+    name: "Peripheral nerves for HRA male (Z-Anatomy)",
+    fileName: "nerves/z-anatomy-nerves.hra-m.glb",
+    url: null,
+    bytes: 2_088_696,
+    sha256: "4808fc23d9faab39b56180383e137968c54e9f7b7cd4d757041ac2c3696ce891",
+    licenceUrl: CC_BY_SA_4,
+    attribution: NERVE_ATTRIBUTION,
+  },
+});
+
+export const hasNerves = (id: AtlasId): id is NerveAtlasId =>
+  (NERVE_ATLAS_IDS as readonly string[]).includes(id);
+
+/** The HRA group keys the nerve meshes carry (`#VHFBrachialPlexus`), normalised. */
+export const NERVE_GROUPS = [
+  "spinalnerves",
+  "brachialplexus",
+  "intercostalnerves",
+  "lumbarplexus",
+  "sacralplexus",
+  "vagusnerve",
+] as const;
+
+export const isNerveGroup = (group: string | null): boolean =>
+  group !== null && (NERVE_GROUPS as readonly string[]).includes(group);
+
+export const nervesVersion = (id: NerveAtlasId): string => NERVES[id].sha256.slice(0, 16);
+
+/** Same-origin URL the viewer loads; `?v=` lets the route cache it forever. */
+export const nervesApiUrl = (id: NerveAtlasId): string =>
+  `/api/anatomy/nerves/${id}?v=${nervesVersion(id)}`;

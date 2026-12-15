@@ -1090,6 +1090,7 @@ export const BodyLoopAvatar = ({
                   statureM={body.kind === "scan" ? snapshotStature(properties) : null}
                   atlasId={anatomy.state.atlasId}
                   fittedBody={body.kind === "demo" && fittedOn ? demoBody.id : null}
+                  peripheralNerves
                   requested={anatomy.state.requested}
                   retry={anatomy.state.retry}
                   // The atlas cannot follow the bones, so it fades out while the body moves.
@@ -1320,7 +1321,11 @@ export const BodyLoopAvatar = ({
         <>
           {anatomy.state.requested ? (
             <div className="lg:col-start-1">
-              <AtlasCredit atlasId={anatomy.state.atlasId} fittedShown={fittedOn} />
+              <AtlasCredit
+                atlasId={anatomy.state.atlasId}
+                fittedShown={fittedOn}
+                load={anatomy.state.load}
+              />
             </div>
           ) : null}
           {belowStage ? (

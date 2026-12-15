@@ -75,6 +75,12 @@ The files were merged, simplified and shaded (ambient occlusion) by the Open Sci
 
 `bun run anatomy:fetch` also downloads `glucose-particles.glb` into `data/anatomy/glucose-particles/` (gitignored). It is a BodyParts3D derivative: illustrative particle paths baked along the BodyParts3D vessels, with no anatomy of its own. It carries the BodyParts3D credit above and the same caveat: until DBCLS confirms the relicence in writing, the worst case is share-alike under CC BY-SA 2.1 JP on this model file, never on this code. The particles are illustrative and are not measured glucose or blood flow.
 
+`scripts/blender/fit_nerves.py` makes peripheral nerves for the HRA atlases on the local machine (`data/anatomy/nerves/`, gitignored) from Z-Anatomy's `NervousSystem100.fbx`. They are not part of this repository and are licensed separately (CC BY-SA 4.0, like their source, served as their own file beside the CC BY 4.0 atlas); the viewer shows this credit whenever they are displayed:
+
+- Nerves from Z-Anatomy (z-anatomy.com), based on BodyParts3D © The Database Center for Life Science, CC BY-SA 4.0; fitted to this body by TwinLLM.
+
+The script keeps the trunk and limb nerves, simplifies them and fits them to the atlas with one uniform scale and a translation. Share-alike applies to these model files, never to this code. Pins and details: `docs/anatomy.md`.
+
 ## Synthetic demo bodies
 
 `bun run anatomy:fetch` also downloads two synthetic demo bodies into the gitignored `data/anatomy/`. They are not part of this repository and are licensed separately (Apache-2.0 code over CC0-1.0 shape assets); the viewer shows this credit whenever the demo body is displayed:
