@@ -15,6 +15,7 @@ import {
 
 import { useReducedMotion } from "@/infrastructure/ui-kit/use-reduced-motion";
 import { ATLASES, DEFAULT_ATLAS_ID } from "@/packages/anatomy/manifest";
+import { type PopulationContext } from "@/packages/biomarkers/population";
 import {
   dayAfter,
   dayBefore,
@@ -86,6 +87,7 @@ const atlas = ATLASES[YOUR_DAY_ORGAN_ATLAS];
 const TEN = YOUR_TEN_DAYS_COPY;
 const ORGAN = YOUR_DAY_COPY.organView;
 const DEFAULT_PARTICLE_SELECTION: ParticleSelection = {};
+const NO_POPULATION: PopulationContext = {};
 /** Picker charts drawn as kit cards (#984); the others keep Berk's chart. */
 const KIT_CHARTS: ReadonlySet<YourDayChartId> = new Set([
   "heart_rate",
@@ -207,6 +209,7 @@ export function YourDayLayout({
   onDayNeeded,
   notice,
   busy = false,
+  population = NO_POPULATION,
 }: Readonly<{
   children?: ReactNode;
   /** The day shown when no `selection` is given. */
@@ -245,6 +248,11 @@ export function YourDayLayout({
   notice?: ReactNode;
   /** A new day or range is on its way from the server. */
   busy?: boolean;
+  /**
+   * What a published range may depend on (sex, age), for the organ effects'
+   * range positions. Without a fact, a range that needs it gives no position.
+   */
+  population?: PopulationContext;
 }>) {
   const [localSelection, setLocalSelection] = useState<TimeSelection>(
     () => timeSelection ?? { mode: "day", day: initialDate },
@@ -326,14 +334,19 @@ export function YourDayLayout({
     : chartIds;
   const organEmpty = organ !== null && visibleChartIds.length === 0;
   // With an organ selected, a range shows every measure mapped to it with a reading.
-  const visibleRangeMetrics = organ
-    ? (rangeMetrics ?? []).filter(
-        ({ organs, values }) =>
-          mapsToOrgan(organs, organ.id) && values.some((value) => value !== null),
-      )
-    : (rangeChartIds ?? []).flatMap(
-        (id) => rangeMetrics?.find((metric) => metric.id === id) ?? [],
-      );
+  const organId = organ?.id;
+  const visibleRangeMetrics = useMemo(
+    () =>
+      organId
+        ? (rangeMetrics ?? []).filter(
+            ({ organs, values }) =>
+              mapsToOrgan(organs, organId) && values.some((value) => value !== null),
+          )
+        : (rangeChartIds ?? []).flatMap(
+            (id) => rangeMetrics?.find((metric) => metric.id === id) ?? [],
+          ),
+    [organId, rangeMetrics, rangeChartIds],
+  );
   const visibleRangeIds = visibleRangeMetrics.map(({ id }) => id);
   // A range's particles follow its own cards, as a day's follow its charts.
   const particleOptions =
@@ -462,6 +475,13 @@ export function YourDayLayout({
   const rangeStart = range?.start;
   const rangeEnd = range?.end;
   const { subject_ref: subject, time_zone: zone } = demoIdentity;
+  // A range's organ effects follow its visible cards, as its particles do, so
+  // removing a card removes its effects. A card's single-day chart is found as
+  // theirs is (a person's own measure by `measure`).
+  const rangeCharts = useMemo(
+    () => rangeDayCharts(visibleRangeMetrics, catalog.charts),
+    [visibleRangeMetrics, catalog],
+  );
   const glowCueLists = useMemo(() => {
     if (rangeStart === undefined || rangeEnd === undefined) {
       return data
@@ -490,6 +510,42 @@ export function YourDayLayout({
     subject,
     zone,
     rangeMetrics,
+  ]);
+  // The picked charts' organ effects, as their glow: removing a chart removes them.
+  const organCueLists = useMemo(() => {
+    if (rangeStart === undefined || rangeEnd === undefined) {
+      return data
+        ? chartIds.flatMap((chartId) => {
+            const cues = chartById
+              .get(chartId)
+              ?.organCues?.(data.chartData, { population });
+            return cues?.length ? [{ chartId, selection: data.selection, cues }] : [];
+          })
+        : [];
+    }
+    const key = { subject_ref: subject, time_zone: zone, day: rangeStart };
+    const loaded = demoDays.filter(
+      ({ selection: one }) => one.day >= rangeStart && one.day <= rangeEnd,
+    );
+    return rangeCharts.flatMap(({ id: chartId, organCues }) => {
+      const cues = organCues
+        ? loaded.flatMap(({ chartData }) =>
+            organCues(chartData, { carry: true, population }),
+          )
+        : [];
+      return cues.length ? [{ chartId, selection: key, cues }] : [];
+    });
+  }, [
+    data,
+    rangeStart,
+    rangeEnd,
+    chartIds,
+    chartById,
+    demoDays,
+    subject,
+    zone,
+    rangeCharts,
+    population,
   ]);
   // Worked out again only when the day changes: FollowReplayDay keeps the rest.
   const seriesFor = (day: string): ReadonlyMap<YourDayChartId, VitalSeries> => {
@@ -560,6 +616,7 @@ export function YourDayLayout({
       span={range ? { start: range.start, end: range.end } : undefined}
       story={range ? null : data}
       glowCueLists={glowCueLists}
+      organCueLists={organCueLists}
     >
       <section aria-label={YOUR_DAY} className="mt-2 space-y-2">
         <TwinDayTools>

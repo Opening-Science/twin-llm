@@ -5,6 +5,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Digital Twin organ effects in Your Day's replay: a ripple over the mapped organs at a lab sample's time, a range gauge on the organ (contour lines at the published limits and the reading), a sweep through an organ at work (the liver making total protein and SHBG, the kidneys filtering sodium and potassium, the lungs with SpO₂) and a wavefront along the vessels (lipids from or back to the liver, oxygen from the heart). Each shows for an hour of replay time after its sample, then is removed. They work in a range too: the range's lab cards drive them, as they drive the particles. Each picked biomarker chart asks for its effects from its own mapping (`organEffectPlan`), so new biomarkers get them without new code, and removing a chart removes them. A caption says in words what each effect shows. The demo has a synthetic panel every third day from 27 October to try it. Docs: `docs/replay-data.md`, "Organ effects".
+
 ### Changed
 
 - open-twin pinned at `27ccbd40db282050c79d902c793de2863fb42332`, open-twin `main` of 27 Nov 2026 (was `2fd26911c43c3007c8b87a88bf8a3647fa90ded0`). Upstream removed its reliability grades and source selection (#300); TwinLLM keeps a copy from `2fd26911` in `infrastructure/open-twin-adapters/source-reliability.ts`, so the wearable source rules (#464) are unchanged. Docs: `docs/open-twin-pins.md`.

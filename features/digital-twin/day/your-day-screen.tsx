@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { type PopulationContext } from "@/packages/biomarkers/population";
 import { type NightSummary } from "@/packages/query-tools/replay/nights";
 
 import { TenDaysBoard, type RangeDayCards } from "../ten-days/ten-days-board";
@@ -73,6 +74,7 @@ export function YourDayScreen({
   rangeTimeline,
   kit,
   personal = false,
+  population,
   children,
 }: Readonly<{
   selection: TimeSelection;
@@ -80,6 +82,8 @@ export function YourDayScreen({
   rangeData: RangeData | null;
   demoDays: readonly YourDayDemo[];
   demoIdentity: Pick<YourDayDemo["selection"], "subject_ref" | "time_zone">;
+  /** What published ranges may depend on, for the organ effects (`YourDayLayout`). */
+  population?: PopulationContext;
   /** Every range day's timeline events, when the page has them up front (the demo). */
   rangeTimeline?: RangeTimeline;
   kit?: Readonly<Record<string, YourDayKit>>;
@@ -192,6 +196,7 @@ export function YourDayScreen({
       demoIdentity={demoIdentity}
       kit={kit}
       personal={personal}
+      population={population}
       busy={busy}
       renderRange={renderRange}
       rangeChartIds={chartIds}

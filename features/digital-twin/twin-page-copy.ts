@@ -127,6 +127,27 @@ export const YOUR_DAY_COPY = {
   },
   particlesNote:
     "Illustrative particles. LDL and CRP show the last lab result, not continuous measurements.",
+  /** Organ effects from the picked charts (docs/replay-data.md, "Organ effects"). */
+  organEffects: {
+    region: "Organ effects",
+    note: "Illustrative organ effects, not a physiological simulation. A lab result shows for an hour of replay time after it was taken.",
+    ripple: (time: string, labels: readonly string[]) =>
+      `Sampled at ${time}: ${labels.join(", ")}`,
+    gauge: (label: string, value: string, position: string, organ: string) =>
+      `${label} ${value}, ${position}, shown on the ${organ}`,
+    position: {
+      below: "below the published range",
+      within: "within the published range",
+      above: "above the published range",
+    },
+    // Sodium and potassium are a whole-body state; the kidneys are shown at work, not as where they are.
+    sweep: (organ: string, verb: string, label: string) =>
+      `The ${organ} ${verb} ${label}`,
+    oxygenSweep: (value: string) => `The lungs taking up oxygen (SpO₂ ${value})`,
+    waveOut: (label: string, organ: string) => `${label} carried from the ${organ}`,
+    waveIn: (label: string, organ: string) => `${label} carried back to the ${organ}`,
+    oxygenWave: (value: string) => `Oxygen carried from the heart (SpO₂ ${value})`,
+  },
   chartsTitle: "Biomarker charts",
   dataSource: {
     button: (label: string) => `Data source: ${label}`,

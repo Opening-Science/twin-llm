@@ -18,7 +18,41 @@ import { type YourDayChartData } from "../charts/your-day-charts";
 import { type DayObservation } from "../charts/your-day-observations";
 
 const LAB_TIME = "08:40";
+const STOOL_TIME = "07:10";
 const REFERENCE = Date.parse(`${DEMO_REFERENCE_DAY}T00:00:00Z`);
+
+/**
+ * A wider synthetic panel for the organ effects, taken every third day counted
+ * from the reference day, so a range has several results to chart: each is an
+ * Anchor marker in Anchor's own unit, so its chart maps to its organs. Values
+ * are made up and ordinary; the stool sample is taken before the blood draw.
+ * The values below are the reference day's; other days wobble a few percent.
+ */
+const REFERENCE_PANEL = [
+  ["demo-alt", "1742-6", "ALT", "U/L", 32, LAB_TIME],
+  ["demo-ast", "1920-8", "AST", "U/L", 28, LAB_TIME],
+  ["demo-ggt", "2324-2", "GGT", "U/L", 34, LAB_TIME],
+  ["demo-protein", "2885-2", "Total protein", "g/L", 72, LAB_TIME],
+  ["demo-shbg", "13967-5", "SHBG", "nmol/L", 40, LAB_TIME],
+  ["demo-psa", "2857-1", "PSA", "ng/mL", 1.2, LAB_TIME],
+  ["demo-cholesterol", "2093-3", "Total cholesterol", "mg/dL", 185, LAB_TIME],
+  ["demo-hdl", "2085-9", "HDL cholesterol", "mg/dL", 55, LAB_TIME],
+  ["demo-triglycerides", "2571-8", "Triglycerides", "mg/dL", 110, LAB_TIME],
+  ["demo-lpa", "10835-7", "Lp(a)", "mg/dL", 20, LAB_TIME],
+  ["demo-sodium", "2951-2", "Sodium", "mmol/L", 140, LAB_TIME],
+  ["demo-potassium", "2823-3", "Potassium", "mmol/L", 4.3, LAB_TIME],
+  ["demo-calprotectin", "38445-3", "Calprotectin", "ug/g", 30, STOOL_TIME],
+] as const;
+const PANEL_EVERY_DAYS = 3;
+
+/** The panel on a day `offset` days from the reference day: zero wobble on the reference day itself. */
+const panelOn = (offset: number) =>
+  REFERENCE_PANEL.map(([id, code, label, unit, value, time], index) => {
+    const wobble = 0.04 * (Math.sin(0.9 * offset + index) - Math.sin(index));
+    const decimals = Number.isInteger(value) ? 0 : 1;
+    const scaled = Number((value * (1 + wobble)).toFixed(decimals));
+    return [id, code, label, unit, scaled, time] as const;
+  });
 
 /**
  * Synthetic morning lab results for the demo person, so a range has LDL and
@@ -40,17 +74,18 @@ const demoLabs = (date: string) => {
     ) / 10;
   return [
     ...(offset === 0
-      ? ([["demo-ferritin", "2276-4", "Ferritin", "ng/mL", 45]] as const)
+      ? ([["demo-ferritin", "2276-4", "Ferritin", "ng/mL", 45, LAB_TIME]] as const)
       : []),
-    ["demo-ldl", "2089-1", "LDL cholesterol", "mg/dL", ldl],
-    ["demo-crp", "1988-5", "C-reactive protein", "mg/L", crp],
+    ["demo-ldl", "2089-1", "LDL cholesterol", "mg/dL", ldl, LAB_TIME],
+    ["demo-crp", "1988-5", "C-reactive protein", "mg/L", crp, LAB_TIME],
+    ...(offset % PANEL_EVERY_DAYS === 0 ? panelOn(offset) : []),
   ] as const;
 };
 
 export const demoLabObservations = (day: ReplayDay): DayObservation[] =>
   day.readings.length === 0
     ? []
-    : demoLabs(day.day).map(([id, code, label, unit, value]): DayObservation => ({
+    : demoLabs(day.day).map(([id, code, label, unit, value, time]): DayObservation => ({
         id: `${id}:${day.day}`,
         sourceId: "demo-lab",
         source: YOUR_DAY_COPY.personal.demoLabSource,
@@ -60,7 +95,7 @@ export const demoLabObservations = (day: ReplayDay): DayObservation[] =>
         label,
         unit,
         day: day.day,
-        at: localInstant(day.day, LAB_TIME, day.time_zone).toISOString(),
+        at: localInstant(day.day, time, day.time_zone).toISOString(),
         value,
         timing: "observation",
         interval_min: 0,

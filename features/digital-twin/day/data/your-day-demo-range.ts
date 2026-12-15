@@ -73,8 +73,11 @@ export const demoRangeMetrics = (
       ]
     : [];
   const labs = observationCharts([...byDay.values()].flatMap(demoLabObservations))
-    // Ferritin is one reading on one day; a range has nothing to chart for it.
-    .filter((chart) => chart.particleSource !== undefined)
+    // Labs that move the body (particles or organ effects). Ferritin is one
+    // reading on one day with neither; a range has nothing to chart for it.
+    .filter(
+      (chart) => chart.particleSource !== undefined || chart.organCues !== undefined,
+    )
     .map((chart): RangeMetric => ({
       id: chart.id,
       label: chart.label,

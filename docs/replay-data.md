@@ -136,6 +136,61 @@ While replay plays, the halo pulses and a ripple spreads from its centre each
 beat; pausing freezes the pulse and eases the ripple out, and reduced motion
 switches cues instantly and uses a steady glow with no ripple.
 
+### Organ effects
+
+Charts can also supply `organCues(data, context)`: effects drawn on the organs
+themselves, on an atlas with organ groups (Your Day's male HRA). No chart lists
+its own. `organEffectPlan` in
+[`organ-effects.ts`](../features/digital-twin/day/charts/organ-effects.ts) works
+them out from the chart's mapping (`organsForChart`: Anchor regions through
+`region-anatomy.ts`, and `vitals.ts` for wearable measures), so a biomarker
+chart added later gets them without new code. As with the glow, only picked
+charts contribute: removing a chart removes its effects. The layout gathers them
+into `ReplayProvider`'s `organCueLists`; `useReplayOrganCues()` gives those
+under the cursor; the Atlas draws them
+([`atlas-organ-effects.ts`](../features/digital-twin/anatomy/atlas-organ-effects.ts)).
+
+| Effect               | What it shows                                                                                                           | Which charts                                                                                                                                            |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ripple**           | One ring over the mapped organs at a lab sample's time. A lab is a reading at one moment; nothing moves in between.     | Every lab result with an organ                                                                                                                          |
+| **Gauge**            | Contour lines on the organ: faint at the published range's limits (30 % and 70 % of its height), bright at the reading. | A marker with a range position for this person (`rangeChoice`, `placeValue`), not matched by the rules below. No position, no gauge.                    |
+| **Sweep**            | A band passing down through an organ while it does its job with the marker, not how well.                               | Markers in `ORGAN_WORK` whose organ they map to: the liver making total protein and SHBG, the kidneys filtering sodium and potassium; SpO₂ in the lungs |
+| **Vessel wavefront** | Crests along the vessel walls, from the liver (or back to it for HDL), or from the heart for SpO₂.                      | Markers mapped to the vessels: total cholesterol, HDL, triglycerides, Lp(a); and SpO₂                                                                   |
+
+Left out on purpose: charts that already animate (vessel particles for glucose,
+LDL and CRP; the heartbeat, breathing, HRV and sleep vitals); bones and muscles;
+markers with no single body location or D12 (they light nothing); glands, which
+map only to a whole system; and organs the atlas lacks (gonads on the male
+atlas), which draw nothing rather than a neighbour. On BodyParts3D, which has no
+organ groups, nothing draws.
+
+In a range, the effects follow the range's visible cards, as its particles do:
+each card's single-day chart (`rangeDayCharts`; a person's own measure by its
+`measure`) gives the cues of every loaded day, on the range's one clock, and
+removing a card removes them. A lab with organ effects is a range card like LDL
+and CRP. The demo takes its synthetic panel every third day counted from 27
+October, a few percent apart, so a range has several results.
+
+Effects do not persist. A result's sweep, gauge or wavefront shows for an hour
+of replay time from its time (`SHOW_MS`), then fades out; the chart's next
+result, or the day's end, cuts it short. Over a range, a result from late the
+day before shows for what is left of its hour. A ripple's cue lasts 30 minutes of replay, and its ring plays
+once when the cursor reaches it, playing or seeking; two charts sampled together
+ring once. Where two charts ask the same effect of the same organ, the first
+picked wins. Sweeps and wavefronts move only while the replay plays. Brightness
+never encodes a value, except the gauge's line height (position) and the wave's
+brightness (below, within or above, 0.45, 0.7 and 1), and SpO₂, whose sweep and
+wave are as bright as the reading. Each effect has one colour, never a warning
+colour. Reduced motion freezes sweeps and waves and shows a steady soft light
+in place of the ring. A caption under the view says in words what each effect
+shows, including that the kidneys are shown filtering sodium and potassium, not
+where they are. The demo's 27 October has a synthetic panel to try it: a stool
+sample at 07:10 (calprotectin) and a blood draw at 08:40.
+
+Ranges depend on who the person is. The page passes a `population`: the demo
+person's age is on record, sex is not, so sex-specific ranges (ALT, GGT, HDL)
+give no gauge in the demo; your own data passes none yet.
+
 Last night's **Sleep** chart (the kit's stages and score cards) supplies glow
 cues from the sleep event's stages, clipped to the replay day: core (light)
 and deep sleep give whole-body halos (`#728EC7` and `#3550E0`), REM a
