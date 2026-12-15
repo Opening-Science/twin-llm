@@ -22,6 +22,7 @@ import {
   RangeMetricCard,
 } from "../day/range/range-metric-card";
 import { type RangeCardsView, type RangeMetric } from "../day/range/range-metrics";
+import { ChartPulse } from "../day/chart-pulse";
 import { type DayCards } from "@/packages/query-tools/replay/sleep-cards";
 import { bucketOf, bucketValues, rangeBuckets } from "../day/range/range-buckets";
 
@@ -512,7 +513,7 @@ export const TenDaysBoard = ({
         <CalendarCard calendar={calendar} selectedDay={night.day} onPick={onPickDay} />
         {shown.map((metric) => (
           <div key={metric.id} className="min-w-0">
-            {cardFor(metric)}
+            <ChartPulse id={metric.id}>{cardFor(metric)}</ChartPulse>
           </div>
         ))}
         {shown.length === 0 && (

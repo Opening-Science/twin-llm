@@ -187,6 +187,15 @@ shows, including that the kidneys are shown filtering sodium and potassium, not
 where they are. The demo's 27 October has a synthetic panel to try it: a stool
 sample at 07:10 (calprotectin) and a blood draw at 08:40.
 
+A card's header dot pulses while its chart's halo or organ effects show on
+the Atlas, so an animation can be traced to the card that drives it: Total
+protein's dot pulses for the hour its liver sweep shows, Sleep's while its
+halo does. `useReplayAnimatingCharts` gives the charts whose glow or organ cues
+hold at the cursor (the cues the Atlas draws, each kept with its chart), and
+the kit's `CardPulse` tells a card's `CardDot` to pulse; in a range, a card
+pulses for its single-day charts. Particles do not pulse a dot: they show for
+as long as their chart is picked. Reduced motion rings the dot instead.
+
 Ranges depend on who the person is. The page passes a `population`: the demo
 person's age is on record, sex is not, so sex-specific ranges (ALT, GGT, HDL)
 give no gauge in the demo; your own data passes none yet.

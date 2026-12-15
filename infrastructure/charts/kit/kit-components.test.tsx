@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { EMPTY_VALUE } from "@/infrastructure/format-measure";
 
 import {
+  CardPulse,
   ComparisonPair,
   DeviceList,
   Consistency,
@@ -1633,5 +1634,24 @@ describe("C19 sparkline (#984)", () => {
     expect(html(<Sparkline category="heart" values={[]} state="loading" />)).toContain(
       "animate-pulse",
     );
+  });
+});
+
+describe("a card driving an animation elsewhere", () => {
+  const card = (on?: boolean) => {
+    const node = (
+      <InsightCard category="heart" label="LDL" sentence="LDL was 2.1 mmol/L.">
+        <p>body</p>
+      </InsightCard>
+    );
+    return html(on === undefined ? node : <CardPulse on={on}>{node}</CardPulse>);
+  };
+
+  test("C03's dot pulses only inside an on CardPulse, ringed under reduced motion", () => {
+    expect(card()).not.toContain("data-pulse");
+    expect(card(false)).not.toContain("data-pulse");
+    expect(card(true)).toContain("data-pulse");
+    expect(card(true)).toContain("motion-safe:animate-ping");
+    expect(card(true)).toContain("motion-reduce:ring-2");
   });
 });

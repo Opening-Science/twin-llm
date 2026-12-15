@@ -9,6 +9,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - Digital Twin organ effects in Your Day's replay: a ripple over the mapped organs at a lab sample's time, a range gauge on the organ (contour lines at the published limits and the reading), a sweep through an organ at work (the liver making total protein and SHBG, the kidneys filtering sodium and potassium, the lungs with SpO₂) and a wavefront along the vessels (lipids from or back to the liver, oxygen from the heart). Each shows for an hour of replay time after its sample, then is removed. They work in a range too: the range's lab cards drive them, as they drive the particles. Each picked biomarker chart asks for its effects from its own mapping (`organEffectPlan`), so new biomarkers get them without new code, and removing a chart removes them. A caption says in words what each effect shows. The demo has a synthetic panel every third day from 27 October to try it. Docs: `docs/replay-data.md`, "Organ effects".
 - Your Day ranges: a click, a tap or Enter on a range card's bar moves the replay to that day (a week's bar, to its first day), as the calendar does. The chart kit's `Consistency` and `WeeklyBars` take an optional `onPick`.
+- Your Day: a chart card's header dot pulses while the chart's halo or organ effects show on the Atlas, for a day and a range, so an animation can be matched to its card. Reduced motion rings the dot instead. The chart kit adds `CardPulse` and `CardDot`.
 
 ### Changed
 

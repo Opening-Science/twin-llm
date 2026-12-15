@@ -9,6 +9,7 @@ import { YOUR_DAY_COPY, YOUR_TEN_DAYS_COPY } from "../../twin-page-copy";
 import { type YourDayChartId } from "../charts/your-day-charts";
 import type { PersonalRangeSummary } from "../data/your-day-personal-range";
 import { rangeCardActions, RangeMetricCard } from "./range-metric-card";
+import { ChartPulse } from "../chart-pulse";
 import { type RangeCardsView } from "./range-metrics";
 
 /**
@@ -108,14 +109,15 @@ export function PersonalRangeBoard({
           <p className="sr-only">{COPY.calendarHint}</p>
         </InsightCard>
         {shown.map((metric) => (
-          <RangeMetricCard
-            key={metric.id}
-            metric={metric}
-            days={days}
-            selected={selected}
-            headerAction={rangeCardActions(metric, cardAction, onRemove)}
-            onPickDay={onPickDay}
-          />
+          <ChartPulse key={metric.id} id={metric.id}>
+            <RangeMetricCard
+              metric={metric}
+              days={days}
+              selected={selected}
+              headerAction={rangeCardActions(metric, cardAction, onRemove)}
+              onPickDay={onPickDay}
+            />
+          </ChartPulse>
         ))}
         {metrics.length > 0 && shown.length === 0 && (
           <p className="surface text-muted-foreground col-span-full grid place-items-center p-4 text-center text-sm">

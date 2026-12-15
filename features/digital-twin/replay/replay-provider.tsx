@@ -11,6 +11,7 @@ import {
 
 import { type ReplayKey } from "@/packages/query-tools/replay/replay-day";
 
+import { createAnimatingChartSelector } from "./replay-chart-pulses";
 import {
   type ChartGlowCueList,
   createActiveGlowSelector,
@@ -145,5 +146,25 @@ export function useReplayOrganCues() {
       getServerSnapshot: () => serverCues,
     };
   }, [transport, lists]);
+  return useSyncExternalStore(transport.subscribe, getSnapshot, getServerSnapshot);
+}
+
+/**
+ * The charts whose glow or organ effects show at the replay cursor, for
+ * their cards' pulsing dot; a new set only when the charts in it change.
+ */
+export function useReplayAnimatingCharts(): ReadonlySet<string> {
+  const transport = useTransport();
+  const glow = useContext(GlowCueContext);
+  const organ = useContext(OrganCueContext);
+  const { getSnapshot, getServerSnapshot } = useMemo(() => {
+    const initial = transport.getServerSnapshot();
+    const select = createAnimatingChartSelector(glow, organ, initial.selection);
+    const serverCharts = select(initial.cursorMs);
+    return {
+      getSnapshot: () => select(transport.getSnapshot().cursorMs),
+      getServerSnapshot: () => serverCharts,
+    };
+  }, [transport, glow, organ]);
   return useSyncExternalStore(transport.subscribe, getSnapshot, getServerSnapshot);
 }

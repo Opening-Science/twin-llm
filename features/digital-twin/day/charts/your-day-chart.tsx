@@ -4,7 +4,7 @@ import { Focus, X } from "lucide-react";
 import { useId, useMemo } from "react";
 
 import { countTicks, extent, niceTicks } from "@/infrastructure/charts/chart-geometry";
-import { tokenTextClass } from "@/infrastructure/charts/kit";
+import { CardDot, tokenTextClass } from "@/infrastructure/charts/kit";
 import { formatNumber } from "@/infrastructure/format-measure";
 import {
   chartSeries,
@@ -225,9 +225,8 @@ export function YourDayChart({
             }
           >
             {kitStyle ? (
-              <span
-                aria-hidden="true"
-                className={`inline-block size-2.5 rounded-full bg-current ${tokenTextClass(accent === "warm" ? "chart-2" : "chart-3")}`}
+              <CardDot
+                className={tokenTextClass(accent === "warm" ? "chart-2" : "chart-3")}
               />
             ) : null}
             {label}
