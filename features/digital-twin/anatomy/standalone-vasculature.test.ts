@@ -1,7 +1,14 @@
 import { expect, test } from "bun:test";
-import { Box3, BufferGeometry, Float32BufferAttribute, Group, Mesh } from "three";
+import {
+  Box3,
+  BufferGeometry,
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+  Vector3,
+} from "three";
 
-import { replaceStandaloneVasculature } from "./standalone-vasculature";
+import { replaceStandaloneVasculature, vesselFrameOf } from "./standalone-vasculature";
 
 const surface = (positions: number[]) =>
   new Mesh(
@@ -31,7 +38,7 @@ test("replaces only the native vessel mesh with the aligned, non-heart triangles
   native.userData.anatomical_structure_of = "#VHMBloodVasculature";
   organs.add(heart, native);
 
-  replaceStandaloneVasculature(organs, body);
+  const frame = replaceStandaloneVasculature(organs, body);
 
   expect(organs.children[0]).toBe(heart);
   expect(native.parent).toBeNull();
@@ -42,4 +49,13 @@ test("replaces only the native vessel mesh with the aligned, non-heart triangles
   expect(vessels.scale.toArray()).toEqual([2, 2, 2]);
   expect(vessels.position.toArray()).toEqual([10, 0, 0]);
   expect(new Box3().setFromObject(vessels).min.y).toBe(0);
+
+  // The particles, authored in BodyParts3D's frame, land where the vessels did.
+  const point = new Vector3(2, 0, 0);
+  expect(point.clone().applyMatrix4(frame).toArray()).toEqual(
+    point.applyMatrix4(vessels.matrix).toArray(),
+  );
+  expect(vesselFrameOf(organs)).toBeNull();
+  organs.userData.vesselFrame = frame;
+  expect(vesselFrameOf(organs)).toBe(frame);
 });

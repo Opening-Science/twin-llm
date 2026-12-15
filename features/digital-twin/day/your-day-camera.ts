@@ -65,7 +65,9 @@ export const ORGAN_ZOOM = { min: 1, max: 5 } as const;
  * Frames a selected organ from where the camera already looks: its centre
  * becomes the orbit target and the zoom grows until its longest side fills
  * ORGAN_FILL of the body's height. Both boxes are in world space, so the
- * ratio holds whatever transform places the atlas.
+ * ratio holds whatever transform places the atlas. The height is the body's
+ * longest side, not its y: after Your Twin hands over the scan's camera the
+ * world is z-up, and y is the body's depth.
  */
 export function yourDayOrganPose(
   current: CameraPose,
@@ -77,7 +79,7 @@ export function yourDayOrganPose(
   const zoomScale =
     organSpan > 0
       ? MathUtils.clamp(
-          (ORGAN_FILL * body.getSize(new Vector3()).y) / organSpan,
+          (ORGAN_FILL * span(body)) / organSpan,
           ORGAN_ZOOM.min,
           ORGAN_ZOOM.max,
         )

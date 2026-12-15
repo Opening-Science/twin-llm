@@ -1190,6 +1190,29 @@ test("the consistency chart draws its usual band, named", () => {
   expect(out).toContain('fill-opacity="0.18"');
 });
 
+test("the consistency chart stacks parts inside each bar, the highlighted one full strength", () => {
+  const out = html(
+    <Consistency
+      category="steps"
+      values={[60, null, 120]}
+      stacks={[
+        { color: "#94854B", values: [60, null, 30] },
+        { color: "#F2B705", values: [0, null, 90] },
+      ]}
+      target={90}
+      highlight={2}
+      reference={{ label: "Median", value: "90" }}
+      last={{ label: "Tue", value: "120" }}
+    />,
+  );
+  expect(out.match(/fill="#94854B"/g)).toHaveLength(2);
+  // A part with no minutes draws nothing.
+  expect(out.match(/fill="#F2B705"/g)).toHaveLength(1);
+  expect(out.match(/<clipPath/g)).toHaveLength(2);
+  expect(out).toMatch(/fill-opacity="0.5"[^>]*><clipPath/);
+  expect(out).toMatch(/fill-opacity="1"[^>]*><clipPath/);
+});
+
 describe("hypnogram options", () => {
   test("totals only: one bar per lane, its total, no times and no keys", () => {
     const out = html(

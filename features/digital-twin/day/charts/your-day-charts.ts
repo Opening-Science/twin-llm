@@ -3,6 +3,7 @@ import { type Biomarker } from "@/packages/biomarkers/anchor-layer";
 import { VITAL_ANATOMY } from "@/packages/biomarkers/vitals";
 import { MEASURES, type Measure } from "@/packages/personal-data/wearable-measure-codes";
 import { LOINC_SYSTEM } from "@/packages/query-tools/imported-ports";
+import { type ActivityInterval } from "@/packages/query-tools/replay/activity-intervals";
 import { seriesOf, type SeriesSelector } from "@/packages/query-tools/replay/at-time";
 import { isAvailable, type ReplayReading } from "@/packages/query-tools/replay/items";
 import { type ReplayDay } from "@/packages/query-tools/replay/replay-day";
@@ -12,6 +13,7 @@ import {
 } from "@/packages/query-tools/replay/nights";
 
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
+import { type ReplayGlowCue } from "../../replay/replay-glow-cues";
 import { vendorMeasureKey } from "./vendor-measures";
 import { chartPresentation, unitIdentity } from "./your-day-chart-units";
 import { type DayObservation } from "./your-day-observations";
@@ -85,7 +87,11 @@ const wearable = {
 >;
 
 export type YourDayChartId =
-  ReplayReading["stream"] | "blood_glucose" | "sleep" | `observations:${string}`;
+  | ReplayReading["stream"]
+  | "blood_glucose"
+  | "sleep"
+  | "activity"
+  | `observations:${string}`;
 /** Last night's stages and score, as one chart the picker adds and removes (#984). */
 export const SLEEP_CHART_ID = "sleep" as const;
 export type YourDayChartDefinition = Readonly<{
@@ -99,6 +105,8 @@ export type YourDayChartDefinition = Readonly<{
   marker?: Biomarker;
   observations?: readonly DayObservation[];
   particleSource?: ParticleChartSource;
+  /** Atlas glow intervals this chart contributes to the replay (#992). */
+  glowCues?: (data: YourDayChartData) => readonly ReplayGlowCue[];
 }>;
 /** How many charts a day or range opens on; any number can be added after. */
 export const DEFAULT_YOUR_DAY_CHARTS = 6;
@@ -198,6 +206,7 @@ export function plottedValueAt(
 }
 export type YourDayChartData = Readonly<{
   day: ReplayDay;
+  activity?: readonly ActivityInterval[];
   bands?: Readonly<
     Record<"resting_heart_rate" | "hrv_rmssd", ReferenceBand | Unavailable>
   >;

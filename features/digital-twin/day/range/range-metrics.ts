@@ -40,6 +40,14 @@ export type RangeMetric = Readonly<{
   measure?: string;
   /** The atlas groups the measure maps to, as a single day's chart would (`your-day-organs.ts`). */
   organs?: readonly string[];
+  /** Parts that add up to `values`, stacked bottom first within each day's bar (Activity's levels). */
+  parts?: readonly RangeMetricPart[];
+}>;
+
+export type RangeMetricPart = Readonly<{
+  label: string;
+  color: string;
+  values: readonly (number | null)[];
 }>;
 
 /** Which of a range's cards Your Day shows, and what each card's header offers. */

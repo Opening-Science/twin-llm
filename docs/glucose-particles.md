@@ -8,7 +8,7 @@
 
 Like the atlases, the GLB is never committed. `bun run anatomy:fetch` downloads it from the `anatomy-effects-v1` release into gitignored `data/anatomy/glucose-particles/` (or `$ANATOMY_DATA_DIR`) and installs it only when its bytes match the pin; provenance is in `PROVENANCE.md`. The editable Blender source, route data, authoring scripts and detailed validation reports are not in the repository; reauthoring needs them, playing the GLB does not.
 
-Both viewers use [`loadVesselParticleAsset`](../features/digital-twin/anatomy/load-vessel-particle-asset.ts) to load this file. Your Twin renders the authored glucose particles; in Your Day, pressing **Play** switches to the BodyParts3D atlas and uses the same vessel paths for glucose, LDL, and CRP. Pausing or finishing replay restores the organ-pickable HuBMAP atlas, which does not render those paths because they were authored for BodyParts3D.
+Both viewers use [`loadVesselParticleAsset`](../features/digital-twin/anatomy/load-vessel-particle-asset.ts) to load this file. Your Twin renders the authored glucose particles; in Your Day, pressing **Play** runs the same vessel paths for glucose, LDL, and CRP on the organ-pickable HuBMAP atlas. The paths were authored for BodyParts3D; HuBMAP shows BodyParts3D's vessels, moved by the stature scaling and heart alignment in [`standalone-vasculature.ts`](../features/digital-twin/anatomy/standalone-vasculature.ts), and the particles are moved by the same transform (`vesselFrameOf`), so they run along those vessels. Pausing stops the particles but keeps the same body.
 
 ## Reference and scope
 

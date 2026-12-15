@@ -30,6 +30,7 @@ import { type AnatomyLoad } from "../anatomy/anatomy-state";
 import { type GlucoseStatus } from "../anatomy/glucose-flow";
 import { type Picked } from "../environment/pick-part";
 import { WALK_SURFACE_ATTR } from "../environment/walk-controls";
+import { type AtlasGlowCue } from "../replay/replay-glow-cues";
 import { isBoneGroup, organGroups, yourDayOrgan } from "./your-day-organs";
 import {
   ContextLossWatcher,
@@ -61,6 +62,7 @@ const LAYERS = { muscle: false, skeleton: false, organs: true } as const;
 const BONE_LAYERS = { muscle: false, skeleton: true, organs: false } as const;
 const NO_HIDDEN_SYSTEMS = [] as const;
 const NO_PARTICLE_MODELS = [] as const;
+const NO_GLOW_CUES: readonly AtlasGlowCue[] = [];
 const ignoreParticleStatus = () => undefined;
 
 export const YOUR_DAY_ORGAN_ATLAS = "hra-m" satisfies AtlasId;
@@ -80,6 +82,7 @@ type ReplayVitals = Readonly<{
   playing: boolean;
   reducedMotion: boolean;
   bpm: number | null;
+  glowCues: readonly AtlasGlowCue[];
 }>;
 
 /** The heartbeat, read from `vitals` so a new rate re-renders only this, not the atlas. */
@@ -88,11 +91,15 @@ function LiveVitalsEffects({
   vitals,
   scheme,
   particleView,
+  needsVesselFrame,
+  onVesselsPlaced,
 }: StandaloneAtlasEffects &
   Readonly<{
     vitals: LiveValue<ReplayVitals>;
     scheme: AtlasScheme;
     particleView: YourDayParticleView;
+    needsVesselFrame: boolean;
+    onVesselsPlaced: (placed: boolean) => void;
   }>) {
   const playing = useLiveValue(vitals, (value) => value.playing);
   const reducedMotion = useLiveValue(vitals, (value) => value.reducedMotion);
@@ -105,12 +112,16 @@ function LiveVitalsEffects({
       bpm={bpm}
       scheme={scheme}
       particleView={particleView}
+      needsVesselFrame={needsVesselFrame}
+      onVesselsPlaced={onVesselsPlaced}
     />
   );
 }
 
 export type ViewerEffects = Readonly<{
   playing?: boolean;
+  /** Atlas glow for the replay's current time, from the picked charts' cues. */
+  glowCues?: readonly AtlasGlowCue[];
   reducedMotion?: boolean;
   bpm?: number | null;
   particles?: readonly ReplayParticleModel[];
@@ -118,7 +129,6 @@ export type ViewerEffects = Readonly<{
   onParticleStatus?: (status: GlucoseStatus) => void;
   showVitals?: boolean;
   cameraRequest?: YourDayCameraRequest;
-  switchAtlasOnPlay?: boolean;
   organ?: YourDayOrgan | null;
   onOrgan?: (organ: YourDayOrgan) => void;
   onClearOrgan?: () => void;
@@ -135,7 +145,7 @@ type ReferenceAtlasProps = Omit<
   | "playing"
   | "reducedMotion"
   | "bpm"
-  | "switchAtlasOnPlay"
+  | "glowCues"
   | "onOrganAtlas"
   | "onClearOrgan"
 > &
@@ -144,14 +154,15 @@ type ReferenceAtlasProps = Omit<
     onFirstFrame: (source: ScanCameraHandoff | null) => void;
     handoff: ScanCameraHandoff | null;
     atlasId: AtlasId;
-    active: boolean;
-    /** The canvas's own camera, captured before either atlas swaps in a scan-matched one. */
+    /** Reloads the atlas when it changes. */
+    atlasRetry: number;
+    /** The canvas's own camera, captured before the atlas swaps in a scan-matched one. */
     standaloneCamera: RootState["camera"];
     particleView: YourDayParticleView;
+    onVesselsPlaced: (placed: boolean) => void;
     vitals: LiveValue<ReplayVitals>;
     hoveredGroup?: string;
     onHoverOrgan: (organ: YourDayOrgan | null) => void;
-    holdVesselSource: boolean;
   }>;
 
 function ReferenceAtlas({
@@ -160,16 +171,16 @@ function ReferenceAtlas({
   handoff,
   vitals,
   particleView,
-  showVitals = false,
+  onVesselsPlaced,
   cameraRequest,
+  showVitals,
   atlasId,
-  active,
+  atlasRetry,
   standaloneCamera,
   organ,
   onOrgan,
   hoveredGroup,
   onHoverOrgan,
-  holdVesselSource,
 }: ReferenceAtlasProps) {
   const reducedMotion = useLiveValue(vitals, (value) => value.reducedMotion);
   const selected = organ?.id;
@@ -200,6 +211,9 @@ function ReferenceAtlas({
     },
     [onHoverOrgan],
   );
+  // The glow changes only at cue boundaries and on play or pause, not every frame.
+  const playing = useLiveValue(vitals, (value) => value.playing);
+  const glowCues = useLiveValue(vitals, (value) => value.glowCues);
   const [placement, setPlacement] = useState<{
     box: Box3;
     fit: AtlasFit | null;
@@ -236,13 +250,7 @@ function ReferenceAtlas({
   } | null>(null);
 
   useLayoutEffect(() => {
-    if (
-      !active ||
-      !box ||
-      box.isEmpty() ||
-      placement?.source !== (handoff?.frame ?? null)
-    )
-      return;
+    if (!box || box.isEmpty() || placement?.source !== (handoff?.frame ?? null)) return;
     if (!(camera instanceof OrthographicCamera || camera instanceof PerspectiveCamera))
       return;
     const center = matched ? matched.target.clone() : new Vector3();
@@ -288,7 +296,6 @@ function ReferenceAtlas({
         set({ camera: standaloneCamera });
     };
   }, [
-    active,
     box,
     camera,
     canvas,
@@ -323,7 +330,7 @@ function ReferenceAtlas({
     Object.assign(camera, { zoom: nextFit * scale });
     camera.updateProjectionMatrix();
     invalidate();
-  }, [active, box, camera, handoff, height, invalidate, matched, placement, width]);
+  }, [box, camera, handoff, height, invalidate, matched, placement, width]);
 
   // A selected organ (clicked, or a chart's "Show anatomy") is what the camera
   // frames; else a region request (Recap's heart); else the whole body.
@@ -368,7 +375,6 @@ function ReferenceAtlas({
     appliedFocus.current = focus;
     invalidate();
   }, [
-    active,
     atlas,
     box,
     camera,
@@ -381,7 +387,7 @@ function ReferenceAtlas({
     width,
   ]);
 
-  const picking = active && onOrgan !== undefined;
+  const picking = onOrgan !== undefined;
   const bonesVisible =
     atlasId === YOUR_DAY_ORGAN_ATLAS &&
     organ !== null &&
@@ -430,6 +436,7 @@ function ReferenceAtlas({
   });
 
   const scheme = ATLASES[atlasId].scheme;
+  const organView = atlasId === YOUR_DAY_ORGAN_ATLAS;
   const renderEffects = useCallback(
     ({ atlas }: StandaloneAtlasEffects) => (
       <LiveVitalsEffects
@@ -437,110 +444,92 @@ function ReferenceAtlas({
         vitals={vitals}
         scheme={scheme}
         particleView={particleView}
+        needsVesselFrame={organView}
+        onVesselsPlaced={onVesselsPlaced}
       />
     ),
-    [particleView, scheme, vitals],
+    [onVesselsPlaced, organView, particleView, scheme, vitals],
   );
   // The anatomy is a large tree: render it again only when its own inputs change.
   return useMemo(
     () => (
-      <group visible={active}>
-        <AnatomyLayers
-          atlasId={atlasId}
-          scanRoot={null}
-          statureM={null}
-          requested
-          retry={0}
-          targetDepth={bonesVisible ? 2 : DEPTH_MAX}
-          layers={bonesVisible ? BONE_LAYERS : LAYERS}
-          hiddenSystems={NO_HIDDEN_SYSTEMS}
-          highlight={highlight}
-          hoverHighlight={hoverHighlight}
-          onPick={picking ? onPick : undefined}
-          onHover={picking ? onHover : undefined}
-          organPickAssist
-          reducedMotion
-          onLoad={onLoad}
-          frame="standalone"
-          standaloneVessels={atlasId === YOUR_DAY_ORGAN_ATLAS}
-          holdVesselSource={holdVesselSource}
-          onAtlas={setAtlas}
-          standaloneScanFrame={handoff?.frame}
-          onStandaloneBounds={onBounds}
-          standaloneEffects={active && showVitals ? renderEffects : undefined}
-        />
-      </group>
+      <AnatomyLayers
+        atlasId={atlasId}
+        scanRoot={null}
+        statureM={null}
+        requested
+        retry={atlasRetry}
+        targetDepth={bonesVisible ? 2 : DEPTH_MAX}
+        layers={bonesVisible ? BONE_LAYERS : LAYERS}
+        hiddenSystems={NO_HIDDEN_SYSTEMS}
+        highlight={highlight}
+        hoverHighlight={hoverHighlight}
+        onPick={picking ? onPick : undefined}
+        onHover={picking ? onHover : undefined}
+        organPickAssist
+        reducedMotion
+        onLoad={onLoad}
+        frame="standalone"
+        standaloneVessels={organView}
+        onAtlas={setAtlas}
+        standaloneScanFrame={handoff?.frame}
+        onStandaloneBounds={onBounds}
+        // On the organ view always on, readings or not: the effects also turn
+        // on its see-through organs, so a selected organ is never hidden behind
+        // the others on a day (or a range's day) without a heart rate or
+        // particles. The heartbeat waits for a rate; the particles have their
+        // own gate. BodyParts3D (Recap, the fallback) has nothing to pick, so it
+        // keeps main's opaque organs until there are vitals to show.
+        standaloneEffects={organView || showVitals ? renderEffects : undefined}
+        glowCues={glowCues}
+        glowPlaying={playing}
+        glowReducedMotion={reducedMotion}
+      />
     ),
     [
-      active,
       atlasId,
+      atlasRetry,
       bonesVisible,
       handoff?.frame,
       highlight,
-      holdVesselSource,
       hoverHighlight,
       onBounds,
       onHover,
       onLoad,
       onPick,
+      organView,
       picking,
       renderEffects,
       showVitals,
+      glowCues,
+      playing,
+      reducedMotion,
     ],
   );
 }
 
-/** Captures the canvas's own camera once, before either atlas replaces it. */
+/** Captures the canvas's own camera once, before the atlas replaces it. */
 function ReferenceAtlasScene({
   organAtlasId,
-  holdForReplay,
-  preloadReplay,
-  replayVisible,
-  onReplayLoad,
   ...atlas
-}: Omit<
-  ReferenceAtlasProps,
-  "active" | "atlasId" | "standaloneCamera" | "holdVesselSource"
-> &
+}: Omit<ReferenceAtlasProps, "atlasId" | "standaloneCamera"> &
   Readonly<{
-    /** The organ view's atlas: male HRA, or BodyParts3D when HRA is missing. */
+    /**
+     * The one body, paused and playing: male HRA with BodyParts3D's vessels
+     * (the particles run along them), or BodyParts3D when HRA is missing.
+     */
     organAtlasId: AtlasId;
-    /** A replay will show BodyParts3D: keep the vessels' copy for it. */
-    holdForReplay: boolean;
-    preloadReplay: boolean;
-    replayVisible: boolean;
-    onReplayLoad: ReferenceAtlasProps["onLoad"];
   }>) {
   const get = useThree((state) => state.get);
   const [standaloneCamera] = useState(() => get().camera);
-  const hra = organAtlasId === YOUR_DAY_ORGAN_ATLAS;
   return (
-    <>
-      <ReferenceAtlas
-        {...atlas}
-        standaloneCamera={standaloneCamera}
-        atlasId={organAtlasId}
-        active={!replayVisible}
-        // BodyParts3D has no organ groups to pick.
-        onOrgan={hra ? atlas.onOrgan : undefined}
-        // The vessels' BodyParts3D is kept for the replay, not loaded again.
-        holdVesselSource={hra && holdForReplay}
-      />
-      {preloadReplay && (
-        <ReferenceAtlas
-          {...atlas}
-          standaloneCamera={standaloneCamera}
-          atlasId={DEFAULT_ATLAS_ID}
-          holdVesselSource={false}
-          active={replayVisible}
-          onLoad={onReplayLoad}
-          organ={null}
-          onOrgan={undefined}
-          hoveredGroup={undefined}
-          cameraRequest={undefined}
-        />
-      )}
-    </>
+    <ReferenceAtlas
+      {...atlas}
+      standaloneCamera={standaloneCamera}
+      atlasId={organAtlasId}
+      // BodyParts3D has no organ groups to pick.
+      onOrgan={organAtlasId === YOUR_DAY_ORGAN_ATLAS ? atlas.onOrgan : undefined}
+    />
   );
 }
 
@@ -571,12 +560,18 @@ export const YourDayViewer = memo(function YourDayViewer({
   playing = false,
   reducedMotion = false,
   bpm = null,
-  switchAtlasOnPlay = false,
   onOrganAtlas,
   onClearOrgan,
+  organView = true,
+  glowCues = NO_GLOW_CUES,
   ...atlasEffects
 }: ViewerEffects &
   Readonly<{
+    /**
+     * Your Day's organ view: male HRA with BodyParts3D's vessels. False keeps
+     * BodyParts3D alone, as Twin Recap shows it.
+     */
+    organView?: boolean;
     embedded?: boolean;
     showStatus?: boolean;
     handoff?: ScanCameraHandoff | null;
@@ -590,20 +585,21 @@ export const YourDayViewer = memo(function YourDayViewer({
   const surface = useRef<HTMLDivElement>(null);
   const [particleView] = useState(createYourDayParticleView);
   // Values a seek changes go to the canvases through these, not as props.
-  const [vitals] = useState(() => createLiveValue({ playing, reducedMotion, bpm }));
+  const [vitals] = useState(() =>
+    createLiveValue({ playing, reducedMotion, bpm, glowCues }),
+  );
   const [particleState] = useState(() =>
     createLiveValue({ models: particles, playing, reducedMotion }),
   );
   useLayoutEffect(
-    () => vitals.set({ playing, reducedMotion, bpm }),
-    [vitals, playing, reducedMotion, bpm],
+    () => vitals.set({ playing, reducedMotion, bpm, glowCues }),
+    [vitals, playing, reducedMotion, bpm, glowCues],
   );
   useLayoutEffect(
     () => particleState.set({ models: particles, playing, reducedMotion }),
     [particleState, particles, playing, reducedMotion],
   );
   const [status, setStatus] = useState<AnatomyLoad["kind"]>("loading");
-  const [replayStatus, setReplayStatus] = useState<AnatomyLoad["kind"]>("loading");
   const [contextLost, setContextLost] = useState(false);
   const [drawn, setDrawn] = useState<{ source: ScanCameraHandoff | null } | null>(null);
   const [hoveredOrgan, setHoveredOrgan] = useState<YourDayOrgan | null>(null);
@@ -612,10 +608,26 @@ export const YourDayViewer = memo(function YourDayViewer({
       current?.id === next?.id && current?.label === next?.label ? current : next,
     );
   }, []);
-  // A setup without the male HRA atlas shows BodyParts3D instead of "failed":
-  // the same atlas as the replay, so one load serves both, with no organ picks.
-  const [organAtlasId, setOrganAtlasId] = useState<AtlasId>(YOUR_DAY_ORGAN_ATLAS);
+  // A setup without the male HRA atlas shows BodyParts3D instead of "failed",
+  // with the same replay but no organ picks.
+  const [organAtlasId, setOrganAtlasId] = useState<AtlasId>(
+    organView ? YOUR_DAY_ORGAN_ATLAS : DEFAULT_ATLAS_ID,
+  );
   const hraOrgans = organAtlasId === YOUR_DAY_ORGAN_ATLAS;
+  // HRA without BodyParts3D's vessels has nowhere to put the particles: they
+  // stay hidden and the panel says so; its Try again loads the atlas again.
+  const [vesselsPlaced, setVesselsPlaced] = useState(true);
+  const [atlasRetry, setAtlasRetry] = useState(0);
+  const retried = useRef(particleRetry);
+  useEffect(() => {
+    if (retried.current === particleRetry) return;
+    retried.current = particleRetry;
+    if (!vesselsPlaced) setAtlasRetry((value) => value + 1);
+  }, [particleRetry, vesselsPlaced]);
+  const particlesWanted = playing && atlasEffects.showVitals && particles.length > 0;
+  useEffect(() => {
+    if (particlesWanted && !vesselsPlaced) onParticleStatus("error");
+  }, [onParticleStatus, particlesWanted, vesselsPlaced]);
   const onLoad = useCallback(
     (load: AnatomyLoad) => {
       if (load.kind === "error" && hraOrgans) {
@@ -637,7 +649,6 @@ export const YourDayViewer = memo(function YourDayViewer({
     },
     [hraOrgans, onOrganAtlas],
   );
-  const onReplayLoad = useCallback((load: AnatomyLoad) => setReplayStatus(load.kind), []);
   const onFirstFrame = useCallback(
     (source: ScanCameraHandoff | null) => setDrawn({ source }),
     [],
@@ -648,22 +659,20 @@ export const YourDayViewer = memo(function YourDayViewer({
     setHoveredOrgan(null);
   }, []);
   const onFresh = useCallback(() => setContextLost(false), []);
-  const wantsReplay = switchAtlasOnPlay && playing;
-  // On the fallback the organ view already is the replay's atlas: no second one.
-  const preloadReplay = switchAtlasOnPlay && hraOrgans && status !== "loading";
-  const replayVisible = wantsReplay && replayStatus === "ready";
-  const replayShown = replayVisible || (!hraOrgans && wantsReplay);
-  const canPick = !replayVisible && hraOrgans && atlasEffects.onOrgan !== undefined;
+  const canPick = hraOrgans && atlasEffects.onOrgan !== undefined;
   const message = !webgl
     ? COPY.noWebgl
     : contextLost
       ? COPY.contextLost
-      : replayVisible || status === "ready"
+      : status === "ready"
         ? null
         : status === "error"
           ? COPY.failed
           : COPY.loading;
-  const hoverLabel = !message && canPick ? hoveredOrgan?.label : undefined;
+  // Only a drawn atlas can be picked: while a message shows, the view is an
+  // image, out of the tab order, with no hint promising Enter picks.
+  const interactive = canPick && !message;
+  const hoverLabel = interactive ? hoveredOrgan?.label : undefined;
   const selection = atlasEffects.organ;
   const overlayLabel = selection?.label ?? hoverLabel;
   useEffect(() => {
@@ -684,22 +693,20 @@ export const YourDayViewer = memo(function YourDayViewer({
         ref={surface}
         // Like the Your Twin view: once it can pick, it is an application, so
         // screen readers say it can be used; the hint says how.
-        role={canPick && !message ? "application" : "img"}
+        role={interactive ? "application" : "img"}
         aria-label={COPY.label}
-        aria-describedby={canPick ? pickHint : undefined}
-        tabIndex={canPick ? 0 : undefined}
+        aria-describedby={interactive ? pickHint : undefined}
+        tabIndex={interactive ? 0 : undefined}
         {...(canPick ? { [WALK_SURFACE_ATTR]: "" } : {})}
         className={`focus-visible:outline-ring absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 active:cursor-grabbing ${hoverLabel ? "cursor-pointer" : "cursor-grab"}`}
       >
-        {webgl && !contextLost && (status !== "error" || switchAtlasOnPlay) ? (
+        {webgl && !contextLost && status !== "error" ? (
           <ReferenceAtlasCanvas
             {...atlasEffects}
             organAtlasId={organAtlasId}
-            holdForReplay={switchAtlasOnPlay}
+            atlasRetry={atlasRetry}
+            onVesselsPlaced={setVesselsPlaced}
             onLoad={onLoad}
-            onReplayLoad={onReplayLoad}
-            preloadReplay={preloadReplay}
-            replayVisible={replayVisible}
             hoveredGroup={hoveredOrgan?.id}
             onHoverOrgan={onHoverOrgan}
             onFirstFrame={onFirstFrame}
@@ -710,7 +717,7 @@ export const YourDayViewer = memo(function YourDayViewer({
             onFresh={onFresh}
           />
         ) : null}
-        {!message && replayShown && atlasEffects.showVitals && particles.length > 0 && (
+        {!message && particlesWanted && vesselsPlaced && (
           <YourDayParticleOverlay
             key={particleRetry}
             view={particleView}
@@ -719,17 +726,9 @@ export const YourDayViewer = memo(function YourDayViewer({
           />
         )}
       </div>
-      {canPick && (
+      {interactive && (
         <p id={pickHint} className="sr-only">
           {COPY.keyboardPick}
-        </p>
-      )}
-      {!message && wantsReplay && replayStatus === "error" && (
-        <p
-          role="status"
-          className="pointer-events-none absolute inset-x-3 top-3 text-center text-sm"
-        >
-          {COPY.replayFailed}
         </p>
       )}
       {showStatus && message ? (

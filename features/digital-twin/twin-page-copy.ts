@@ -296,6 +296,8 @@ export const YOUR_DAY_COPY = {
     sensorGlucose: "Glucose readings from a continuous sensor.",
     sleepIntervals: "Sleep intervals in Day Replay.",
     sleepStages: "Last night's sleep stages and sleep score.",
+    activityLevels:
+      "Timed activity levels in Day Replay. Select an interval to jump to it.",
     sleepOnTimeline: "Sleep is shown on the replay timeline, not as a chart.",
   },
   personal: {
@@ -317,7 +319,6 @@ export const YOUR_DAY_COPY = {
     noWebgl: "The reference atlas needs WebGL.",
     contextLost: "The 3D view lost its WebGL context.",
     failed: "The reference atlas could not be loaded.",
-    replayFailed: "Replay anatomy could not be loaded.",
     loading: "Loading reference atlas…",
   },
 } as const;

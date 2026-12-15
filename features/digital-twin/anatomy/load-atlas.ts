@@ -4,9 +4,10 @@ import { disposeObject3D } from "../dispose-object";
 
 /**
  * Parsed atlases kept for the next load of the same URL, so one file is not
- * downloaded and parsed twice. Your Day reads its vessels from BodyParts3D and
- * then shows BodyParts3D for the replay: the replay takes the copy the vessels
- * came from. Each is taken once; one nobody takes is freed by `dropHeldAtlas`.
+ * downloaded and parsed twice. Your Day reads its vessels from BodyParts3D; when
+ * the HRA atlas then fails, it falls back to BodyParts3D, and that fallback
+ * takes the copy the vessels came from. Each is taken once; one nobody takes is
+ * freed by `dropHeldAtlas`.
  */
 const held = new Map<string, GLTF>();
 
