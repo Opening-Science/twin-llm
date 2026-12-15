@@ -32,7 +32,9 @@ import { SegmentedControl } from "@/infrastructure/ui-kit/segmented-control";
 
 import { SOURCE_LABEL, type WearableSource } from "./dashboard-headings";
 import { DateRangeBar, defaultDateRange, type DateRangeValue } from "./date-range-bar";
+import { HistorySyncProgress } from "./history-sync-progress";
 import { firstLinkedSource } from "./linked-source";
+import { useHistorySync } from "./use-history-sync";
 import { WearablesDashboard } from "./wearables-dashboard";
 
 export type { WearableSource } from "./dashboard-headings";
@@ -279,6 +281,15 @@ export const WearablesScreen = ({
     else setGoogleHealthStatus(data);
   }, []);
 
+  const afterHistorySync = useCallback(
+    async (id: WearableSource) => {
+      await refreshStatus(id);
+      router.refresh();
+    },
+    [refreshStatus, router],
+  );
+  const history = useHistorySync(afterHistorySync);
+
   const sync = async (id: WearableSource, window = range) => {
     setBusy(id);
     setMessage(null);
@@ -432,7 +443,7 @@ export const WearablesScreen = ({
                 setup={setups[wearable.id]}
                 notice={cardNotice?.source === wearable.id ? cardNotice : null}
                 selected={view === "single" && source === wearable.id && status.connected}
-                busy={busy === wearable.id || busy === "both"}
+                busy={busy === wearable.id || busy === "both" || history.running}
                 onSelect={() => {
                   setView("single");
                   setSource(wearable.id);
@@ -474,7 +485,19 @@ export const WearablesScreen = ({
           onChange={setRange}
           onApplySync={() => void syncWindow()}
           syncing={busy !== null}
-          canSync={linkedCount > 0}
+          canSync={linkedCount > 0 && !history.running}
+          history={{
+            canStart: view === "single" && activeConnected && busy === null,
+            running: history.running,
+            stopping: history.run?.phase === "stopping",
+            onStart: () => void history.start(source),
+            onStop: history.stop,
+            progress: history.run && (
+              <div className="mt-3">
+                <HistorySyncProgress run={history.run} />
+              </div>
+            ),
+          }}
         />
       )}
 
@@ -497,7 +520,7 @@ export const WearablesScreen = ({
           activeSummary={activeSummary}
           ouraSummary={ouraSummary}
           whoopSummary={whoopSummary}
-          busy={busy !== null}
+          busy={busy !== null || history.running}
           onSync={() => void sync(source)}
           linkedSources={WEARABLES.filter(
             (wearable) => statuses[wearable.id].connected,
