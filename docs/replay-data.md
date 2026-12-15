@@ -186,8 +186,12 @@ wave are as bright as the reading. Each effect has one colour, never a warning
 colour. Reduced motion freezes sweeps and waves and shows a steady soft light
 in place of the ring. A caption under the view says in words what each effect
 shows, including that the kidneys are shown filtering sodium and potassium, not
-where they are. The demo's 27 October has a synthetic panel to try it: a stool
-sample at 07:10 (calprotectin) and a blood draw at 08:40.
+where they are. The demo's 27 October has a synthetic panel to try it, spread over
+the day two or so markers at a time so the effects follow one another: a stool
+sample at 07:10 (calprotectin), total cholesterol with the morning draw at
+08:40, HDL and triglycerides at 10:15, ALT and AST at 11:30, GGT and total
+protein at 13:20, sodium and potassium at 15:00, SHBG and PSA at 16:45, and
+Lp(a) at 18:10.
 
 A card's header dot pulses while its chart's halo or organ effects show on
 the Atlas, so an animation can be traced to the card that drives it: Total
