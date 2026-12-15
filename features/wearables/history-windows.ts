@@ -79,6 +79,12 @@ const monthYear = (day: string): Readonly<{ month: string; year: string }> => ({
   year: day.slice(0, 4),
 });
 
+/** A day's month and year: "Oct 2026". */
+export const monthLabel = (day: string): string => {
+  const { month, year } = monthYear(day);
+  return `${month} ${year}`;
+};
+
 /** A window in months for the progress list: "Oct–Dec 2026", "Nov 2025–Jan 2026", "Oct 2026". */
 export const windowMonths = (window: SyncDateWindow): string => {
   const from = monthYear(window.startDate);
