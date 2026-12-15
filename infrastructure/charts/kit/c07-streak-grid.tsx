@@ -102,7 +102,7 @@ export const StreakGrid = ({
                 {cell.month ? (
                   <span
                     className={cn(
-                      "text-[9px]",
+                      "text-[0.5625rem]",
                       filled ? "text-card" : "text-muted-foreground",
                     )}
                   >
