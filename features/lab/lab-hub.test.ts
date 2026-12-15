@@ -31,7 +31,7 @@ describe("labHubCards", () => {
       ["Not run yet", "off"],
       ["Read from docs/research", "neutral"],
       ["Nothing running", "neutral"],
-      ["Question sets hb and v1h", "neutral"],
+      ["Question sets hb, v1h and c3", "neutral"],
     ]);
   });
 
@@ -50,7 +50,7 @@ describe("labHubCards", () => {
       "3 runs",
       "Read from docs/research",
       "2 jobs running",
-      "Question sets hb and v1h",
+      "Question sets hb, v1h and c3",
     ]);
   });
 

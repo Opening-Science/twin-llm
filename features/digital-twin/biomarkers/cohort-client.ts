@@ -106,8 +106,12 @@ const heldBackOf = (body: unknown): readonly HeldBackNote[] => {
 };
 
 /** Oura, Whoop and Google Health (BodyLoop has no vitals); none on failure. */
-export const loadVitalSnapshot = (fetcher: Fetcher = fetch): Promise<VitalSnapshot> =>
-  getJson(fetcher, "/api/wearables/summary")
+/** `url` is the owner's summaries by default, or one subject's Whoop (`{ whoop }`). */
+export const loadVitalSnapshot = (
+  fetcher: Fetcher = fetch,
+  url = "/api/wearables/summary",
+): Promise<VitalSnapshot> =>
+  getJson(fetcher, url)
     .then((body) => ({
       metrics: VITAL_SOURCES.flatMap(
         (source) => listOrNull<FormattableMetric>(field(body, source), "metrics") ?? [],

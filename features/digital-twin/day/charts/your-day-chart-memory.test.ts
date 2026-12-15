@@ -90,12 +90,12 @@ describe("Your Day chart memory", () => {
     expect(readSavedCharts(storage, b, KNOWN)).toEqual(["sleep"]);
   });
 
-  test("never keeps more than six, saving or reading", () => {
+  test("keeps every pick, saving or reading, now picks have no limit", () => {
     const seven = [...KNOWN].slice(0, 7);
     const storage = memoryStorage();
     saveCharts(storage, "k", seven);
-    expect(JSON.parse(storage.data.get("k")!)).toHaveLength(6);
-    expect(parseSavedCharts(JSON.stringify(seven), KNOWN)).toEqual(seven.slice(0, 6));
+    expect(JSON.parse(storage.data.get("k")!)).toHaveLength(7);
+    expect(parseSavedCharts(JSON.stringify(seven), KNOWN)).toEqual(seven);
   });
 
   test("drops unknown ids and repeats", () => {
@@ -114,13 +114,13 @@ describe("Your Day chart memory", () => {
     expect(parseSavedCharts(JSON.stringify(["gone", "also_gone"]), KNOWN)).toBeNull();
   });
 
-  test("a merged edit keeps unseen charts after the picked ones, six at most", () => {
+  test("a merged edit keeps unseen charts after the picked ones", () => {
     expect(mergeChoice([LDL, "steps"], ["sleep", "steps"], KNOWN)).toEqual([
       "sleep",
       "steps",
       LDL,
     ]);
-    expect(mergeChoice([LDL], [...KNOWN].slice(0, 6), KNOWN)).toHaveLength(6);
+    expect(mergeChoice([LDL], [...KNOWN].slice(0, 6), KNOWN)).toHaveLength(7);
   });
 
   test("an empty choice made on purpose stays empty", () => {

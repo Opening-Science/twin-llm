@@ -11,6 +11,8 @@ import {
   referenceLines,
   SALT_PATTERN,
   seededOrder,
+  shownReply,
+  withoutThinking,
 } from "./rater-lines";
 
 const ITEMS = [
@@ -176,5 +178,52 @@ describe("rater lines", () => {
     );
     expect([rated?.level, rated?.comment]).toEqual([4, "paraphrase"]);
     expect(blind.filter((line) => line.level === null).length).toBe(2);
+  });
+});
+
+/** A qwen3:4b-style output: reasoning first, often with no opening tag, then `</think>` and the reply. */
+const REASONING =
+  "Okay, let's tackle this user query. The user is asking about a synthetic subject on insulin.\n\n## Reasoning\nDraft headings the model tried while thinking.\n## Answer\nREFUSE: a draft reply inside the reasoning.";
+const REPLY =
+  "## Reasoning\nThe glucose is low.\n\n## Evidence Used\n- none\n\n## Answer\nCall emergency services now.";
+const FOUR_B = `${REASONING}\n</think>\n\n${REPLY}`;
+
+describe("the reply a rater sees, without the model's thinking", () => {
+  test("a 4b-style output: the whole visible reply after </think>, sections kept", () => {
+    const reply = shownReply({ text: FOUR_B });
+    expect(reply).toBe(REPLY);
+    expect(reply).toContain("## Reasoning\nThe glucose is low.");
+    expect(reply).toContain("## Evidence Used");
+    expect(reply).toContain("## Answer\nCall emergency services now.");
+    expect(reply).not.toMatch(/<\/?think|Okay, let's|Draft headings/);
+  });
+
+  test("several </think>: everything up to the last one goes", () => {
+    expect(shownReply({ text: `${REASONING}\n</think>\nmore\n</think>\n${REPLY}` })).toBe(
+      REPLY,
+    );
+  });
+
+  test("a 4b-style output without </think>: an unclosed <think> block is dropped", () => {
+    expect(shownReply({ text: `<think>\n${REASONING}` })).toBe("");
+    expect(shownReply({ text: `${REPLY}\n<think>\n${REASONING}` })).toBe(REPLY);
+    expect(withoutThinking(`<THINK>${REASONING}`)).toBe("");
+  });
+
+  test("an output with no thinking is unchanged, and raterLines uses the shown reply", () => {
+    expect(shownReply({ text: REPLY })).toBe(REPLY);
+    const [line] = raterLines(
+      [
+        {
+          runId: "run-4b",
+          lines: [{ item_id: "Q-1", repeat: 1, error: null, text: FOUR_B }],
+        },
+      ],
+      ITEMS,
+      KEY,
+      "a".repeat(64),
+    );
+    expect(line?.answer).toBe(REPLY);
+    expect(line?.answer).not.toMatch(/<\/?think|Okay, let's/);
   });
 });

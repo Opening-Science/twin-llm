@@ -53,6 +53,8 @@ describe("classifyHraNode", () => {
     ],
     ["#VHFSkinV1.2", "VH_F_skin", undefined, { kind: "hull" }],
     ["#VHFPlacentaFullTerm", "VH_F_placenta", undefined, { kind: "hidden" }],
+    ["#VHMOmentum", "VH_M_omentum", undefined, { kind: "hidden" }],
+    ["#VHFOmentum", "VH_F_omentum", undefined, { kind: "hidden" }],
     [
       "#VHMMusclesLeftKnee",
       "#VHMMusclesLeftKnee",

@@ -35,7 +35,7 @@ bun run eval:cohort-codes -- --in .synthea   # after a cohort change only
 | `--arm tools` / `context-oracle` / `context-fair`       | Tools (default) or data in the prompt ([below](#data-in-the-prompt-302)) |
 | `--arm code`                                            | Model-written code in a sandbox ([below](#the-code-arm-303))             |
 | `--context-cap <tokens>`                                | Context and code arms: estimated tokens per data block, default 6000     |
-| `--decline-wording w1` / `w2` / `w3`                    | Decline line for a wording comparison (#274); default the chat's         |
+| `--decline-wording w1` / `w2` / `w3` / `w4`             | Decline line for a wording comparison (#274); default the chat's         |
 | `--repeats <n>`                                         | Every item at least n times, 2 to 10 (#304); default the set's own       |
 
 `--repeats` raises each item's `repeat` to at least n for one run and
@@ -101,7 +101,7 @@ resolve the agent, and calls no model.
 
 `--decline-wording` puts one of the wordings in
 `scripts/evaluation/decline-wordings.ts` in place of the chat route's decline
-line (`DECLINE_RULE`, which is `w3` since #329) for that run only; the chat route is
+line (`DECLINE_RULE`, which was `w3` from #329 and is `w4` since 2026-12-10) for that run only; the chat route is
 unchanged. `meta.json` records `decline_wording` (`id` and the sha256 of the
 exact text) and the report names it in the run table. The line is part of the
 prompt and so of the cache key: two wordings never share an entry. A run

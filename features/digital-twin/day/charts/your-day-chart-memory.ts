@@ -1,6 +1,6 @@
 import { YOUR_DAY_CHARTS_PREFIX } from "@/infrastructure/personal-browser-memory";
 
-import { MAX_YOUR_DAY_CHARTS, type YourDayChartId } from "./your-day-charts";
+import { type YourDayChartId } from "./your-day-charts";
 
 /**
  * The charts a person picked on Your Day, kept in this browser's localStorage
@@ -52,8 +52,7 @@ export const parseStoredCharts = (raw: string | null): YourDayChartId[] | null =
 };
 
 /**
- * What a stored list draws today: ids not on offer now dropped, at most six
- * kept. `null` when nothing is stored, or when it named charts none of which
+ * What a stored list draws today: ids not on offer now dropped. `null` when nothing is stored, or when it named charts none of which
  * are offered now, so the caller keeps its default; an empty list stored on
  * purpose stays empty.
  */
@@ -62,7 +61,7 @@ export const shownCharts = (
   known: ReadonlySet<YourDayChartId>,
 ): YourDayChartId[] | null => {
   if (stored === null) return null;
-  const ids = stored.filter((id) => known.has(id)).slice(0, MAX_YOUR_DAY_CHARTS);
+  const ids = stored.filter((id) => known.has(id));
   return stored.length > 0 && ids.length === 0 ? null : ids;
 };
 
@@ -75,18 +74,14 @@ export const parseSavedCharts = (
 /**
  * An edit on today's charts folded into the stored list: the charts shown now
  * become `shown`, and the stored ones today cannot draw are kept after them,
- * so a chart missing from one day is still there the next. Six at most, the
- * ones just picked first.
+ * so a chart missing from one day is still there the next, the ones just
+ * picked first.
  */
 export const mergeChoice = (
   stored: readonly YourDayChartId[],
   shown: readonly YourDayChartId[],
   known: ReadonlySet<YourDayChartId>,
-): YourDayChartId[] =>
-  [...new Set([...shown, ...stored.filter((id) => !known.has(id))])].slice(
-    0,
-    MAX_YOUR_DAY_CHARTS,
-  );
+): YourDayChartId[] => [...new Set([...shown, ...stored.filter((id) => !known.has(id))])];
 
 const readStoredCharts = (
   storage: ChartStorage | null,
@@ -113,7 +108,7 @@ export const saveCharts = (
 ): boolean => {
   if (!storage) return false;
   try {
-    storage.setItem(key, JSON.stringify([...new Set(ids)].slice(0, MAX_YOUR_DAY_CHARTS)));
+    storage.setItem(key, JSON.stringify([...new Set(ids)]));
     return true;
   } catch {
     return false;

@@ -18,6 +18,7 @@ export const TOKEN_COLUMNS = {
   whoop_connections: ["accessTokenEnc", "refreshTokenEnc"],
   google_health_connections: ["accessTokenEnc", "refreshTokenEnc"],
   vitronic_connections: ["apiTokenEnc", "uploadSecretEnc"],
+  subject_whoop_connections: ["accessTokenEnc", "refreshTokenEnc"],
 } as const;
 
 export type TokenTable = keyof typeof TOKEN_COLUMNS;

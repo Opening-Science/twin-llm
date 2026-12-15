@@ -273,6 +273,16 @@ describe("load-rater", () => {
     ).toBeNull();
   });
 
+  test("a pseudonym that climbs out of the folder is refused, and nothing is written", async () => {
+    const root = await fixture();
+    await expect(loadRaterSalt("hb", "../../../outside", true, root)).rejects.toThrow(
+      "A rater path left its folder.",
+    );
+    expect(
+      await readFile(join(root, "../outside.json"), "utf8").catch(() => null),
+    ).toBeNull();
+  });
+
   test("a set file that does not parse is left alone", async () => {
     const root = await fixture();
     await mkdir(join(root, "evaluation/rater-sets"), { recursive: true });
