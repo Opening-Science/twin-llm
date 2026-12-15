@@ -190,7 +190,9 @@ the day two or so markers at a time so the effects follow one another: a stool
 sample at 07:10 (calprotectin), total cholesterol with the morning draw at
 08:40, HDL and triglycerides at 10:15, ALT and AST at 11:30, GGT and total
 protein at 13:20, sodium and potassium at 15:00, SHBG and PSA at 16:45, and
-Lp(a) at 18:10.
+Lp(a) at 18:10. Every recorded day also has a synthetic SpO₂ spot check from a
+demo wearable at 19:30 (96 to 98 %, `demoWearableObservations`), for the
+lungs' sweep and the wavefront from the heart.
 
 A card's header dot pulses while its chart's halo or organ effects show on
 the Atlas, so an animation can be traced to the card that drives it: Total

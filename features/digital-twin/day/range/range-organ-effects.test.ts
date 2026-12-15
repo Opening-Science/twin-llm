@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 
 import { DEMO_PERSON_A, demoReplayDays } from "@/packages/query-tools/replay/demo-days";
+import { localClock } from "@/packages/query-tools/replay/local-time";
 
 import { ACTIVITY_CHART_ID } from "../charts/activity-chart";
 import { SLEEP_CHART_ID } from "../charts/your-day-charts";
@@ -76,4 +77,18 @@ test("removing a range card leaves no chart behind it to ask for effects", () =>
     "Total cholesterol",
   ]);
   expect(rangeDayCharts([], charts)).toEqual([]);
+});
+
+test("the demo's evening SpO2 spot check sweeps the lungs and sends a wave from the heart", () => {
+  const spo2 = metrics.find(({ label }) => /oxygen saturation/i.test(label));
+  expect(spo2).toBeDefined();
+  const [chart] = rangeDayCharts([spo2!], charts);
+  const day = loaded.find(({ selection }) => selection.day === "2026-10-27")!;
+  const cues = chart!.organCues!(day.chartData, {});
+  expect(cues.map(({ effect, groups, from }) => [effect, groups, from])).toEqual([
+    ["sweep", ["lung"], undefined],
+    ["wave", ["bloodvasculature"], "heart"],
+  ]);
+  const zone = day.selection.time_zone;
+  expect(localClock(new Date(cues[0]!.startMs), zone).time).toBe("19:30");
 });

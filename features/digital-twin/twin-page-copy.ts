@@ -338,6 +338,7 @@ export const YOUR_DAY_COPY = {
     findingZone: "Finding your time zone…",
     importedSource: "Imported record",
     demoLabSource: "Synthetic demo lab",
+    demoWearableSource: "Synthetic demo wearable",
   },
   viewer: {
     label: "Organ-level 3D reference anatomy",

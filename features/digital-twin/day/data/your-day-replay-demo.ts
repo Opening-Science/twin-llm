@@ -11,6 +11,7 @@ import { type ReplayDay } from "@/packages/query-tools/replay/replay-day";
 import { storyPhases } from "@/packages/query-tools/replay/phases";
 import { bandOf } from "@/packages/query-tools/replay/nights";
 import { localInstant } from "@/packages/query-tools/replay/local-time";
+import { MEASURES } from "@/packages/personal-data/wearable-measure-codes";
 
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { replayTimeline, type TimelineEvent } from "../replay/your-day-replay-events";
@@ -104,6 +105,46 @@ export const demoLabObservations = (day: ReplayDay): DayObservation[] =>
         interval_min: 0,
       }));
 
+const SPO2_TIME = "19:30";
+
+/**
+ * A synthetic evening SpO2 spot check from a wearable on every recorded day,
+ * so the demo shows the oxygen effects (the lungs' sweep and the wavefront
+ * from the heart). It comes after the panel's last sample (18:10), so it has
+ * its own moment. Ordinary values, 96 to 98 %, in the measure's own code and
+ * unit (`MEASURES.oxygenSaturation`).
+ */
+export const demoWearableObservations = (day: ReplayDay): DayObservation[] => {
+  if (day.readings.length === 0) return [];
+  const offset = Math.round(
+    (Date.parse(`${day.day}T00:00:00Z`) - REFERENCE) / 86_400_000,
+  );
+  const { code, codeSystem, display, unit } = MEASURES.oxygenSaturation;
+  return [
+    {
+      id: `demo-spo2:${day.day}`,
+      sourceId: "demo-wearable",
+      source: YOUR_DAY_COPY.personal.demoWearableSource,
+      provenance: "measured",
+      codeSystem,
+      code,
+      label: display,
+      unit,
+      day: day.day,
+      at: localInstant(day.day, SPO2_TIME, day.time_zone).toISOString(),
+      value: 97 + Math.round(Math.sin(1.3 * offset)),
+      timing: "observation",
+      interval_min: 0,
+    },
+  ];
+};
+
+/** The demo's labs and wearable spot checks for a day, as a person's imports would arrive. */
+export const demoObservations = (day: ReplayDay): DayObservation[] => [
+  ...demoLabObservations(day),
+  ...demoWearableObservations(day),
+];
+
 export type YourDayDemo = ReturnType<typeof replayTimeline> &
   Readonly<{ chartData: YourDayChartData; observations?: readonly DayObservation[] }>;
 
@@ -138,7 +179,7 @@ export function yourDayReplayFixtures(
       const restingBaseline = personalBaseline(history, day, "resting_heart_rate");
       return {
         ...replayTimeline(day, storyPhases(day, { restingBaseline })),
-        observations: demoLabObservations(day),
+        observations: demoObservations(day),
         chartData: {
           day,
           activity: activityIntervals(

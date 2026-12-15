@@ -15,7 +15,7 @@ import { observationCharts } from "../charts/your-day-observations";
 import { activityRangeMetric } from "../range/activity-range";
 import { type RangeAggregation, type RangeMetric } from "../range/range-metrics";
 import { organsForChart } from "../your-day-organs";
-import { demoLabObservations } from "./your-day-replay-demo";
+import { demoObservations } from "./your-day-replay-demo";
 
 /**
  * The demo person's measures over a range (#866), one number per day, worked
@@ -72,8 +72,9 @@ export const demoRangeMetrics = (
         },
       ]
     : [];
-  // Every lab with a result, as a single day offers them in its picker.
-  const labs = observationCharts([...byDay.values()].flatMap(demoLabObservations)).map(
+  // Every lab with a result, and the wearable's SpO2 spot checks, as a single
+  // day offers them in its picker.
+  const labs = observationCharts([...byDay.values()].flatMap(demoObservations)).map(
     (chart): RangeMetric => ({
       id: chart.id,
       label: chart.label,
