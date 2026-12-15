@@ -11,6 +11,7 @@ import {
   gaugeLevel,
   ORGAN_EFFECT_COLOR,
   organEffectPlan,
+  RANGE_SHOW_MS,
   SHOW_MS,
   VESSEL_GROUP,
 } from "./organ-effects";
@@ -141,7 +142,7 @@ test("lipid wavefronts run from the liver, and HDL back to it; brightness follow
   expect(wave("Lp(a)")?.intensity).toBe(0.6);
 });
 
-test("over a range, only a result from late the day before shows, for the rest of its hour", () => {
+test("over a range, only a result from late the day before shows, for the rest of its time", () => {
   const { start } = localDayBounds(data.day.day, data.day.time_zone);
   const late = new Date(start.getTime() - 20 * 60_000).toISOString();
   const morning = new Date(start.getTime() - 10 * 3_600_000).toISOString();
@@ -156,11 +157,21 @@ test("over a range, only a result from late the day before shows, for the rest o
     expect.objectContaining({
       effect: "sweep",
       startMs: start.getTime(),
-      endMs: Date.parse(late) + SHOW_MS,
+      endMs: Date.parse(late) + RANGE_SHOW_MS,
     }),
   ]);
-  // Its hour long over before the day began: nothing persists.
+  // Its time long over before the day began: nothing persists.
   expect(chartOrganCues(morningSodium!, data, { carry: true })).toEqual([]);
+});
+
+test("a result shows for an hour on a day and three hours over a range", () => {
+  const noon = `${DEMO_REFERENCE_DAY}T11:00:00Z`;
+  const [sodium] = observationCharts([row("2951-2", "mmol/L", 140, noon)]);
+  const sweep = (carry: boolean) =>
+    chartOrganCues(sodium!, data, { carry }).find(({ effect }) => effect === "sweep");
+  expect(sweep(false)?.endMs).toBe(Date.parse(noon) + SHOW_MS);
+  expect(sweep(true)?.endMs).toBe(Date.parse(noon) + RANGE_SHOW_MS);
+  expect(RANGE_SHOW_MS).toBe(3 * 3_600_000);
 });
 
 test("a later result within the hour ends the earlier one's effect", () => {

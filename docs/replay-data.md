@@ -173,8 +173,10 @@ October, a few percent apart, so a range has several results.
 
 Effects do not persist. A result's sweep, gauge or wavefront shows for an hour
 of replay time from its time (`SHOW_MS`), then fades out; the chart's next
-result, or the day's end, cuts it short. Over a range, a result from late the
-day before shows for what is left of its hour. A ripple's cue lasts 30 minutes of replay, and its ring plays
+result, or the day's end, cuts it short. Over a range it shows for three hours
+(`RANGE_SHOW_MS`): a range's clock runs a day in well under a minute (a week
+about 43 seconds a day at Slow), so an hour would flash by in about two
+seconds. A result from late the day before shows for what is left of its time. A ripple's cue lasts 30 minutes of replay, and its ring plays
 once when the cursor reaches it, playing or seeking; two charts sampled together
 ring once. Where two charts ask the same effect of the same organ, the first
 picked wins. Sweeps and wavefronts move only while the replay plays. Brightness

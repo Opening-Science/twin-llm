@@ -130,7 +130,8 @@ export const YOUR_DAY_COPY = {
   /** Organ effects from the picked charts (docs/replay-data.md, "Organ effects"). */
   organEffects: {
     region: "Organ effects",
-    note: "Illustrative organ effects, not a physiological simulation. A lab result shows for an hour of replay time after it was taken.",
+    note: (range: boolean) =>
+      `Illustrative organ effects, not a physiological simulation. A lab result shows for ${range ? "three hours" : "an hour"} of replay time after it was taken.`,
     ripple: (time: string, labels: readonly string[]) =>
       `Sampled at ${time}: ${labels.join(", ")}`,
     gauge: (label: string, value: string, position: string, organ: string) =>

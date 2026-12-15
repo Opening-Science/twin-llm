@@ -214,7 +214,11 @@ export function YourDayVitalsPanel({
           showVitals={heart !== undefined || particles.length > 0}
           cameraRequest={cameraRequest}
         />
-        <OrganEffectsCaption cues={organCues} zone={selection.time_zone} />
+        <OrganEffectsCaption
+          cues={organCues}
+          zone={selection.time_zone}
+          range={carryLabs}
+        />
       </section>
       {(personal ||
         visibleSourceControls.length > 0 ||
@@ -287,7 +291,13 @@ export function YourDayVitalsPanel({
 function OrganEffectsCaption({
   cues,
   zone,
-}: Readonly<{ cues: readonly AtlasOrganCue[]; zone: string }>) {
+  range,
+}: Readonly<{
+  cues: readonly AtlasOrganCue[];
+  zone: string;
+  /** A range shows each result for longer (`RANGE_SHOW_MS`). */
+  range: boolean;
+}>) {
   // Ripples of one sample time are one line naming every chart sampled then.
   const samples = new Map<number, string[]>();
   for (const { effect, at, label } of cues) {
@@ -316,7 +326,7 @@ function OrganEffectsCaption({
           <li key={line}>{line}</li>
         ))}
       </ul>
-      <p className="mt-1">{YOUR_DAY_COPY.organEffects.note}</p>
+      <p className="mt-1">{YOUR_DAY_COPY.organEffects.note(range)}</p>
     </section>
   );
 }

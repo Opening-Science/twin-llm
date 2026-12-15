@@ -68,6 +68,12 @@ export const RIPPLE_WINDOW_MS = 30 * 60_000;
 /** How long, in replay time, a result's gauge, sweep or wavefront shows before it is removed. */
 export const SHOW_MS = 60 * 60_000;
 
+/**
+ * The same over a range, whose clock runs a day in well under a minute: three
+ * hours, so an effect stays on screen long enough to be seen.
+ */
+export const RANGE_SHOW_MS = 3 * SHOW_MS;
+
 type MainEffect = "gauge" | "sweep" | "wave";
 export type OrganEffectPlan = Readonly<{
   /** The chart's mapped organs, bones and muscles left out. */
@@ -167,7 +173,10 @@ const valueText = (row: DayObservation) =>
   `${formatNumber(row.value, Number.isInteger(row.value) ? 0 : 1)} ${row.unit}`;
 
 export type OrganCueContext = Readonly<{
-  /** Over a range: a result from late the day before shows for the rest of its hour. */
+  /**
+   * Over a range: each result shows for `RANGE_SHOW_MS`, and one from late the
+   * day before shows for the rest of that time.
+   */
   carry?: boolean;
   /** What the published ranges may depend on; without it, sex- or age-specific ranges give no position. */
   population?: PopulationContext;
@@ -264,8 +273,8 @@ function heldCues(
 
 /**
  * A chart's organ cues for one replay day: a ripple at each sample's time, and
- * its main effect for an hour of replay time after each result (`SHOW_MS`),
- * cut short by the chart's next result or the day's end. Effects do not
+ * its main effect for an hour of replay time after each result (`SHOW_MS`;
+ * three hours over a range, `RANGE_SHOW_MS`), cut short by the chart's next result or the day's end. Effects do not
  * persist: a lab is a reading at one moment. A chart without a plan, or a day
  * without its results, gives none.
  */
@@ -279,6 +288,7 @@ export function chartOrganCues(
   const { start, end } = localDayBounds(day.day, day.time_zone);
   const dayStart = start.getTime();
   const dayEnd = end.getTime();
+  const showMs = carry ? RANGE_SHOW_MS : SHOW_MS;
   const rows = (chart.observations ?? [])
     .filter(
       (row) =>
@@ -288,9 +298,9 @@ export function chartOrganCues(
     )
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const today = rows.filter((row) => row.day === day.day);
-  // Over a range, a result from late the day before still has the rest of its hour.
+  // Over a range, a result from late the day before still has the rest of its time.
   const before = rows
-    .filter((row) => row.day < day.day && Date.parse(row.at) + SHOW_MS > dayStart)
+    .filter((row) => row.day < day.day && Date.parse(row.at) + showMs > dayStart)
     .at(-1);
   const label = chart.label ?? today[0]?.label ?? "";
   const cues: ReplayOrganCue[] = [];
@@ -299,7 +309,7 @@ export function chartOrganCues(
     const at = Date.parse(row.at);
     const startMs = Math.max(dayStart, at);
     const next = shown[index + 1];
-    const endMs = Math.min(dayEnd, at + SHOW_MS, next ? Date.parse(next.at) : dayEnd);
+    const endMs = Math.min(dayEnd, at + showMs, next ? Date.parse(next.at) : dayEnd);
     if (startMs < endMs)
       cues.push(...heldCues(chart, plan, row, label, { startMs, endMs }, population));
   });
