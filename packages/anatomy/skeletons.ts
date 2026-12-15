@@ -19,7 +19,7 @@ import { type AtlasId } from "./manifest";
  * body". Neither is committed.
  */
 // prettier-ignore
-export const S0859_PIN = { fileName: "s0859.reference.glb", sha256: "a4ba1917ecea4754915cce50a32f1efb36803ffa28dd752949839107e3abba8c" } as const; // open-anatomy round ff
+export const S0859_PIN = { fileName: "s0859.reference.glb", sha256: "a3722c56d12a7f15a34b481716549e8e5ed66b6d06f64cb27e719149f4f327c9" } as const; // open-anatomy round fh
 
 /**
  * TODO(open-anatomy release): the download URL. The build is published as an

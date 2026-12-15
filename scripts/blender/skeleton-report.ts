@@ -15,6 +15,12 @@ export type SkeletonReport = Readonly<{
   rmsCm: number;
   landmarks: readonly SkeletonReportRow[];
   notFitted: readonly SkeletonReportRow[];
+  /** The sideways-only ribcage stretch (Peter, 16 Dec 2026), when it is on. */
+  lateral?: Readonly<{
+    factor: number;
+    before: Readonly<{ outsideShare: number; p99Mm: number }>;
+    after: Readonly<{ outsideShare: number; p99Mm: number }>;
+  }> | null;
   fitted: Readonly<{
     heightScale: number;
     trunkShiftM: readonly number[];

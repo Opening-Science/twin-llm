@@ -222,6 +222,13 @@ const fitSkeleton = async (
   for (const row of report.landmarks) console.log(`  ${cm(row)}`);
   console.log("Not fitted, for reference:");
   for (const row of report.notFitted) console.log(`  ${cm(row)}`);
+  if (report.lateral) {
+    const { factor, before, after } = report.lateral;
+    const pct = (share: number): string => `${(share * 100).toFixed(1)} %`;
+    console.log(
+      `Ribcage stretched sideways ×${factor} (Peter, 16 Dec 2026): lung points outside the ribs ${pct(before.outsideShare)} → ${pct(after.outsideShare)}, 99th percentile ${before.p99Mm} → ${after.p99Mm} mm.`,
+    );
+  }
   console.log(
     `On ${job.body.path.split("/").pop()}: height scale ${report.fitted.heightScale}, trunk shift ${report.fitted.trunkShiftM.join(", ")} m.`,
   );

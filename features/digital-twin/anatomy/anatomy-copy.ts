@@ -53,10 +53,7 @@ export const FITTED_NOT_INSTALLED_API =
 /** API response, read by developers, so it may name the commands. */
 export const SKELETON_NOT_INSTALLED_API =
   "Skeleton not made here. Put the pinned s0859 build in the anatomy dir (bun run anatomy:fetch --skeleton s0859 checks it), then run bun run blender:fit-skeleton.";
-/**
- * The credit while s0859's ribcage shows with HRA female. DRAFT wording:
- * Peter approves the exact text before this leaves the branch.
- */
+/** The credit while s0859's ribcage shows with HRA female (as in NOTICE). */
 export const SKELETON_CREDIT =
   "Ribs, costal cartilages and sternum derived from case s0859 of the TotalSegmentator dataset v2.0.1 (small subset) by Jakob Wasserthal, doi:10.5281/zenodo.10047263; meshed by open-anatomy and scaled to this atlas's spine by TwinLLM.";
 

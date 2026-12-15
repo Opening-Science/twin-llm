@@ -26,7 +26,8 @@ vertebrae (T2 to T12) and its sternum, and of the same bones in HRA female,
 whose vertebrae are one mesh: its loose pieces are counted from the top
 (C1 and C2, five more cervical, then T1). HRA's sternum is its sternum and
 manubrium together, as s0859's is one bone. 2. One uniform scale and one
-translation, least squares over those landmarks; no rotation and no stretch,
+translation, least squares over those landmarks; no rotation and, apart from
+the sideways ribcage factor below (RIBCAGE_LATERAL_STRETCH), no stretch,
 as in the app's own fit. The ribs hang on these vertebrae and the sternum,
 so they are what the fit lines up. 3. The fitted copy takes exactly the
 transform `fit_atlas.py` gives HRA female's trunk on this body: its height
@@ -38,6 +39,7 @@ written; node names and extras are kept. No randomness.
 """
 from __future__ import annotations
 
+import re
 import sys
 import time
 from pathlib import Path
@@ -264,6 +266,93 @@ def render(out_dir: str, stem: str, every: list[bpy.types.Object], atlas: list[b
     bpy.ops.render.render(write_still=True)
 
 
+# Peter's decision, 16 Dec 2026, "for now": after the uniform fit to the spine,
+# one extra scale on the left-right axis only, about the spine's midline, so
+# the ribcage holds HRA female's lungs. Set to False to go back to the
+# uniform fit alone. Front-back and height are never stretched.
+RIBCAGE_LATERAL_STRETCH = True
+# The bones it applies to: the ribcage that is drawn. s0859's spine and pelvis
+# are not drawn (HRA's stay), so they are left as the uniform fit put them.
+RIBCAGE_LABELS = re.compile(r"(\brib$|^set of costal cartilages$|^sternum$)")
+# A lung point counts as outside when it stands this far beyond the ribcage.
+OUTSIDE_TOLERANCE_M = 0.003
+# The factor chosen is the smallest that leaves at most this share of the
+# lungs' sideways-facing points outside (|angle from left-right| <= 60°).
+LATERAL_TARGET_SHARE = 0.01
+LATERAL_STEPS = np.round(np.arange(1.0, 1.6001, 0.005), 3)
+
+
+def outside(ribcage: np.ndarray, lungs: np.ndarray, mid_x: float) -> tuple[float, float, float]:
+    """
+    Lung points beyond the ribcage, slice by slice (1 cm high): seen from the
+    spine's midline at the slice's front-back centre, a lung point is outside
+    when it stands further out than any ribcage point in its 5° sector by more
+    than the tolerance. Slices the ribcage does not reach (the apex above the
+    second rib) are not judged. Returns the share outside of all lung points,
+    of the sideways-facing ones, and the 99th percentile of how far out they are (m).
+    """
+    out = side_out = side_total = 0
+    excess: list[np.ndarray] = []
+    bins = np.linspace(-np.pi, np.pi, 73)
+    for z in np.arange(lungs[:, 2].min(), lungs[:, 2].max(), 0.01):
+        lung = lungs[(lungs[:, 2] >= z) & (lungs[:, 2] < z + 0.01)]
+        cage = ribcage[(ribcage[:, 2] >= z - 0.015) & (ribcage[:, 2] < z + 0.025)]
+        if len(lung) == 0 or len(cage) < 200:
+            continue
+        cy = (cage[:, 1].min() + cage[:, 1].max()) / 2
+        a_cage = np.clip(np.digitize(np.arctan2(cage[:, 1] - cy, cage[:, 0] - mid_x), bins) - 1, 0, 71)
+        r_cage = np.hypot(cage[:, 0] - mid_x, cage[:, 1] - cy)
+        reach = np.full(72, np.inf)
+        for i in range(72):
+            if (a_cage == i).any():
+                reach[i] = r_cage[a_cage == i].max()
+        angle = np.arctan2(lung[:, 1] - cy, lung[:, 0] - mid_x)
+        beyond = np.hypot(lung[:, 0] - mid_x, lung[:, 1] - cy) - reach[np.clip(np.digitize(angle, bins) - 1, 0, 71)]
+        sideways = np.abs(np.cos(angle)) >= 0.5
+        out += int((beyond > OUTSIDE_TOLERANCE_M).sum())
+        side_out += int((sideways & (beyond > OUTSIDE_TOLERANCE_M)).sum())
+        side_total += int(sideways.sum())
+        excess.append(beyond[np.isfinite(beyond)])
+    spread = np.concatenate(excess) if excess else np.zeros(1)
+    return out / len(lungs), side_out / max(side_total, 1), float(np.percentile(spread, 99))
+
+
+def lateral_fit(skeleton: list[bpy.types.Object], atlas: list[bpy.types.Object], spine: np.ndarray) -> dict:
+    """The sideways factor (Peter, 16 Dec 2026), applied to the drawn ribcage in place."""
+    cage = [o for o in skeleton if RIBCAGE_LABELS.search(label(o))]
+    lungs = np.vstack([coords(o) for o in atlas if fit_atlas.hra_group(o) == "lung"])
+    mid_x = float(spine[:, 0].mean())
+    points = {o.name: coords(o) for o in cage}
+    stacked = np.vstack(list(points.values()))
+
+    def stretched(factor: float) -> np.ndarray:
+        moved = stacked.copy()
+        moved[:, 0] = mid_x + (moved[:, 0] - mid_x) * factor
+        return moved
+
+    curve = []
+    chosen = float(LATERAL_STEPS[-1])
+    for factor in LATERAL_STEPS:
+        share, side_share, p99 = outside(stretched(float(factor)), lungs, mid_x)
+        curve.append({"factor": float(factor), "outsideShare": round(share, 4), "sidewaysOutsideShare": round(side_share, 4), "p99Mm": round(p99 * 1000, 1)})
+        if side_share <= LATERAL_TARGET_SHARE:
+            chosen = float(factor)
+            break
+    for obj in cage:
+        moved = points[obj.name].copy()
+        moved[:, 0] = mid_x + (moved[:, 0] - mid_x) * chosen
+        set_coords(obj, moved)
+    return {
+        "decision": "Peter, 16 Dec 2026: sideways-only stretch of the ribcage, for now",
+        "factor": chosen,
+        "midlineXM": round(mid_x, 4),
+        "toleranceMm": OUTSIDE_TOLERANCE_M * 1000,
+        "before": curve[0],
+        "after": curve[-1],
+        "curve": curve,
+    }
+
+
 def run(args: list[str]) -> None:
     skeleton_path, atlas_path, body_path = option(args, "--skeleton"), option(args, "--atlas"), option(args, "--body")
     out_atlas, out_fitted, report_path = option(args, "--out-atlas"), option(args, "--out-fitted"), option(args, "--report")
@@ -284,6 +373,7 @@ def run(args: list[str]) -> None:
     organ_rows = checks(every, atlas, scale, shift)
     for obj in skeleton:
         set_coords(obj, coords(obj) * scale + shift)
+    lateral = lateral_fit(skeleton, atlas, theirs[: len(THORACIC)]) if RIBCAGE_LATERAL_STRETCH else None
     render_dir = option(args, "--render-dir")
     stem = option(args, "--render-name", "s0859.hra-f")
     if render_dir:
@@ -316,6 +406,7 @@ def run(args: list[str]) -> None:
             ],
             "rmsCm": round(float(np.sqrt((residuals**2).sum(axis=1).mean())), 2),
             "notFitted": organ_rows,
+            "lateral": lateral,
             "fitted": trunk,
             "bones": len(skeleton),
             "triangles": sum(triangles(o) for o in skeleton),
