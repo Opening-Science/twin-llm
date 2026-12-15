@@ -2,6 +2,8 @@ import { type AtlasLayerId } from "@/packages/anatomy/layers";
 import { type AtlasId } from "@/packages/anatomy/manifest";
 import { type OrganSystem } from "@/packages/anatomy/systems";
 
+import { type BlendMode } from "./layer-material";
+
 /**
  * How an atlas is styled at the Organs view, beyond the shared tissue colours.
  * Styling only: no mesh is moved, scaled or replaced.
@@ -17,7 +19,17 @@ import { type OrganSystem } from "@/packages/anatomy/systems";
  *   the belly. Solid, they hide the heart, lungs, gut and pelvis; here they are
  *   glass, and the viewer can hide them outright.
  * - Small organs (uterus, ovaries, tubes) sit behind the bladder and gut, so
- *   when a system or group is lit, the organs not lit turn to glass.
+ *   when a system or group is lit, the organs not lit turn to glass. The lit
+ *   organs keep their own colour, only brighter (`OWN_HUE` in
+ *   `layer-material.ts`): against glass they already stand out, and a blue
+ *   tint would hide which tissue is which.
+ * - Glass organs overlap a lot in the HRA trunk (the gut folds over itself).
+ *   Blended one over another they stack into a milky wash at close range, so
+ *   the dimmed organs draw behind one shared depth pre-pass
+ *   (`glassOrganMode`): each pixel shows only the front-most dimmed organ, over
+ *   the solid lit ones. The two sheets stay plain glass on top of that
+ *   (`GLASS_SHEET_ORDER`): in the shared pre-pass they would cut away
+ *   everything behind them.
  *
  * The male atlases keep the plain look; their entries change nothing.
  */
@@ -30,6 +42,8 @@ export type AtlasLook = Readonly<{
   faintGroups: readonly string[];
   /** While something is lit, organs not lit are glass. */
   dimUnlit: boolean;
+  /** Lit parts take the theme's focus colour, or keep their own colour, brighter. */
+  litColour: "focus" | "own";
 }>;
 
 const PLAIN: AtlasLook = {
@@ -37,6 +51,7 @@ const PLAIN: AtlasLook = {
   skeletonOpacity: 1,
   faintGroups: [],
   dimUnlit: false,
+  litColour: "focus",
 };
 
 export const ATLAS_LOOKS: Readonly<Record<AtlasId, AtlasLook>> = {
@@ -47,6 +62,7 @@ export const ATLAS_LOOKS: Readonly<Record<AtlasId, AtlasLook>> = {
     skeletonOpacity: 0.55,
     faintGroups: ["mammarygland", "omentum"],
     dimUnlit: true,
+    litColour: "own",
   },
 };
 
@@ -81,4 +97,26 @@ export const lookOpacity = (
   if (lit) return faint ? LIT_FAINT_OPACITY : 1;
   const dimmed = look.dimUnlit && anyLit ? UNLIT_ORGAN_OPACITY : 1;
   return Math.min(faint ? FAINT_PART_OPACITY : 1, dimmed);
+};
+
+/** Whether a part is one of the look's see-through sheets (`faintGroups`). */
+export const isGlassSheet = (look: AtlasLook, part: LookedPart): boolean =>
+  part.layer === "organs" && part.group !== null && look.faintGroups.includes(part.group);
+
+/**
+ * How an organ the look turned to glass draws, given the mode the depth slider
+ * asks for. A dimmed organ blends behind the dimmed organs' shared depth
+ * pre-pass ("fade"), not freely ("blend"): they then never stack, and the
+ * solid lit organs (drawn first, opaque) still show through. A sheet blends
+ * freely on top of them. Any other part, or a layer already glass, keeps the
+ * slider's mode.
+ */
+export const glassOrganMode = (
+  look: AtlasLook,
+  part: LookedPart,
+  looked: number,
+  base: BlendMode,
+): BlendMode => {
+  if (part.layer !== "organs" || looked >= 1 || base !== "solid") return base;
+  return isGlassSheet(look, part) ? "blend" : "fade";
 };
