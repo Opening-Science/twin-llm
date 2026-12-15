@@ -11,7 +11,7 @@ import { YOUR_DAY_COPY, YOUR_TEN_DAYS_COPY } from "../../twin-page-copy";
 import { RemoveChartButton } from "../kit/your-day-kit-cards";
 import { type YourDayChartId } from "../charts/your-day-charts";
 import { bucketOf, bucketValues, rangeBuckets } from "./range-buckets";
-import { type RangeCardsView, type RangeMetric } from "./range-metrics";
+import { type PickDay, type RangeCardsView, type RangeMetric } from "./range-metrics";
 
 const COPY = YOUR_DAY_COPY.range;
 
@@ -28,16 +28,25 @@ const categoryOf = (metric: RangeMetric): Category =>
 const decimalsOf = (values: readonly (number | null)[]): number =>
   values.some((value) => value !== null && Math.abs(value) < 100) ? 1 : 0;
 
-/** A bar's pick as a day for the replay: the bucket's first day (a week's bar, its Monday). */
+/**
+ * A bar's pick for the replay: a day's bar moves it to the time of the day's
+ * reading (`times`), when it has one, else the day's start; a week's bar to
+ * its first day.
+ */
 export const pickBucket = (
-  buckets: readonly Readonly<{ first: string }>[],
-  onPickDay: ((day: string) => void) | undefined,
+  buckets: readonly Readonly<{ first: string; indexes?: readonly number[] }>[],
+  onPickDay: PickDay | undefined,
+  times?: readonly (string | null)[],
 ) =>
   onPickDay === undefined
     ? undefined
     : (index: number) => {
         const bucket = buckets[index];
-        if (bucket) onPickDay(bucket.first);
+        if (!bucket) return;
+        const only = bucket.indexes?.length === 1 ? bucket.indexes[0]! : null;
+        const at = only === null ? null : (times?.[only] ?? null);
+        if (at === null) onPickDay(bucket.first);
+        else onPickDay(bucket.first, at);
       };
 
 /** A range card's header actions: any extra action, then remove when the card can go. */
@@ -75,7 +84,7 @@ export const RangeMetricCard = ({
   selected: number;
   headerAction?: ReactNode;
   /** Moves the replay to a bar's day (a week's bar: its first day). */
-  onPickDay?: (day: string) => void;
+  onPickDay?: PickDay;
 }>) => {
   const buckets = rangeBuckets(days);
   const weekly = buckets.length < days.length;
@@ -159,7 +168,7 @@ export const RangeMetricCard = ({
           unit: metric.unit,
         }}
         axis={[shortDay(days[0]!), shortDay(days.at(-1)!)]}
-        onPick={pickBucket(buckets, onPickDay)}
+        onPick={pickBucket(buckets, onPickDay, metric.times)}
       />
       {onPickDay && <p className="sr-only">{COPY.barHint}</p>}
       {parts && (

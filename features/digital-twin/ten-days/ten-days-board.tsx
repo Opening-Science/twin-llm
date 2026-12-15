@@ -21,7 +21,11 @@ import {
   rangeCardActions,
   RangeMetricCard,
 } from "../day/range/range-metric-card";
-import { type RangeCardsView, type RangeMetric } from "../day/range/range-metrics";
+import {
+  type PickDay,
+  type RangeCardsView,
+  type RangeMetric,
+} from "../day/range/range-metrics";
 import { ChartPulse } from "../day/chart-pulse";
 import { type DayCards } from "@/packages/query-tools/replay/sleep-cards";
 import { bucketOf, bucketValues, rangeBuckets } from "../day/range/range-buckets";
@@ -112,6 +116,7 @@ const NightlyCard = ({
   lastOnRecord,
   headerAction,
   onPickDay,
+  times,
 }: Readonly<{
   nights: readonly NightSummary[];
   selected: number;
@@ -121,7 +126,9 @@ const NightlyCard = ({
   unit: string;
   lastOnRecord: string;
   headerAction?: ReactNode;
-  onPickDay?: (day: string) => void;
+  onPickDay?: PickDay;
+  /** When each night's reading was taken, so a bar moves the replay to it. */
+  times?: readonly (string | null)[];
 }>) => {
   const night = nights[selected]!;
   const value = valueOf(night, keyName);
@@ -174,7 +181,7 @@ const NightlyCard = ({
           unit,
         }}
         axis={[shortDay(nights[0]!.day), shortDay(nights.at(-1)!.day)]}
-        onPick={pickBucket(buckets, onPickDay)}
+        onPick={pickBucket(buckets, onPickDay, times)}
       />
       {onPickDay && <p className="sr-only">{YOUR_DAY_COPY.range.barHint}</p>}
     </InsightCard>
@@ -188,7 +195,7 @@ const WeekCard = ({
 }: Readonly<{
   cards: readonly RangeDayCards[];
   headerAction?: ReactNode;
-  onPickDay?: (day: string) => void;
+  onPickDay?: PickDay;
 }>) => {
   const totals = cards.map((one) => one.stepsTotal);
   const present = totals.filter((value): value is number => value !== null);
@@ -260,7 +267,7 @@ const TrendCard = ({
   /** How the measure is worked out, for the info button. */
   note: string;
   headerAction?: ReactNode;
-  onPickDay?: (day: string) => void;
+  onPickDay?: PickDay;
 }>) => {
   const buckets = rangeBuckets(days);
   const weekly = buckets.length < days.length;
@@ -423,7 +430,7 @@ export const TenDaysBoard = ({
   cardAction?: RangeCardsView["cardAction"];
   emptyText?: string;
   currentDay: string;
-  onPickDay: (day: string) => void;
+  onPickDay: PickDay;
 }>) => {
   const days = nights.map((night) => night.day);
   const selected = Math.max(0, days.indexOf(currentDay));
@@ -470,6 +477,7 @@ export const TenDaysBoard = ({
         lastOnRecord={lastOnRecord}
         headerAction={remove(metric)}
         onPickDay={onPickDay}
+        times={metric.times}
       />
     ) : metric.id === "steps" ? (
       days.length === 7 ? (

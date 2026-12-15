@@ -55,6 +55,7 @@ import {
 } from "./replay/your-day-particle-model";
 import { YourDayVitalsPanel } from "./replay/your-day-vitals-panel";
 import {
+  type PickDay,
   type PickerCatalog,
   rangeDayCharts,
   type RangeCardsView,
@@ -182,7 +183,7 @@ function FollowReplayDay({
 }: Readonly<{
   zone: string;
   onDay?: (day: string) => void;
-  render: (day: string, pickDay: (day: string) => void) => ReactNode;
+  render: (day: string, pickDay: PickDay) => ReactNode;
 }>) {
   const { cursorMs } = useReplaySnapshot();
   const { seek } = useReplayActions();
@@ -195,7 +196,16 @@ function FollowReplayDay({
     onDay?.(dayBefore(day));
   }, [day, onDay]);
   return useMemo(
-    () => render(day, (next) => seek(localDayBounds(next, zone).start.getTime())),
+    () =>
+      render(day, (next, at) => {
+        // A reading's own time, when it falls on the day picked; else the day's start.
+        const atMs = at === undefined ? Number.NaN : Date.parse(at);
+        seek(
+          Number.isFinite(atMs) && localClock(new Date(atMs), zone).day === next
+            ? atMs
+            : localDayBounds(next, zone).start.getTime(),
+        );
+      }),
     [day, render, seek, zone],
   );
 }
@@ -235,11 +245,7 @@ export function YourDayLayout({
    * A range's cards for the side panel, given the day under the replay cursor
    * and a way to move the replay to a day.
    */
-  renderRange?: (
-    day: string,
-    pickDay: (day: string) => void,
-    view: RangeCardsView,
-  ) => ReactNode;
+  renderRange?: (day: string, pickDay: PickDay, view: RangeCardsView) => ReactNode;
   /**
    * The range's own "Add biomarkers", beside the date picker, given the
    * single day's picker list so the range offers the same biomarkers.

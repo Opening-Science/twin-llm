@@ -230,10 +230,13 @@ glow: removing the Activity or Sleep card stops its halo, as removing a chart
 does on a single day.
 
 A range card's bars pick a day, as the calendar does: a click or a tap on a
-bar, or Enter or Space on the focused one, moves the replay to that day, and a
-week's bar (a long range) to the week's first day. Hover and the arrow keys
-still only preview a bar in the readout. The kit's `Consistency` and
-`WeeklyBars` take this as `onPick`.
+bar, or Enter or Space on the focused one, moves the replay to that day's
+reading, where the day's value is one reading with a time (`RangeMetric.times`:
+a lab's sample, a night's resting heart rate or HRV), and otherwise to the
+day's start (a total or an average, such as steps or glucose). A week's bar (a
+long range) moves it to the week's first day. Hover and the arrow keys still
+only preview a bar in the readout. The kit's `Consistency` and `WeeklyBars`
+take this as `onPick`.
 The demo uses the same FHIR fields as connected personal replay:
 
 | Source        | Timed record                                                                | Light / Moderate / Vigorous                            |

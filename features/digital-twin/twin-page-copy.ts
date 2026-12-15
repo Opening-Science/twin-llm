@@ -197,7 +197,7 @@ export const YOUR_DAY_COPY = {
     calendarHint:
       "Arrow keys move between days, Up and Down a week; Enter focuses one. Change the range with the date picker.",
     barHint:
-      "Select a bar, or press Enter on it, to move the replay to that day; a week's bar moves it to the week's first day.",
+      "Select a bar, or press Enter on it, to move the replay to that day's reading, or to the day's start when it has no single reading; a week's bar moves it to the week's first day.",
     noMetrics: "No imported or synced readings in this range.",
     failed: "Could not load this range's readings. The focused day is still shown.",
     truncated: (day: string) =>

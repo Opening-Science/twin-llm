@@ -42,7 +42,15 @@ export type RangeMetric = Readonly<{
   parts?: readonly RangeMetricPart[];
   /** The atlas groups the measure maps to, as a single day's chart would (`your-day-organs.ts`). */
   organs?: readonly string[];
+  /**
+   * When each day's value was taken (a UTC instant), where it is one reading:
+   * a lab's sample, a night's resting heart rate. A total or an average has none.
+   */
+  times?: readonly (string | null)[];
 }>;
+
+/** Moves the replay to a day: to `at`, the time of the day's reading, when there is one. */
+export type PickDay = (day: string, at?: string) => void;
 
 export type RangeMetricPart = Readonly<{
   label: string;

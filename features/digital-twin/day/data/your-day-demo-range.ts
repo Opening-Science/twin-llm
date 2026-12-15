@@ -86,6 +86,11 @@ export const demoRangeMetrics = (
         (day) =>
           (chart.observations ?? []).findLast((row) => row.day === day)?.value ?? null,
       ),
+      // The sample's time, so a bar moves the replay to it.
+      times: days.map(
+        (day) =>
+          (chart.observations ?? []).findLast((row) => row.day === day)?.at ?? null,
+      ),
       organs: organsForChart(chart),
     }),
   );
@@ -124,6 +129,15 @@ export const demoRangeMetrics = (
             return values.length === 0
               ? null
               : combine(values, aggregation) * chart.view.scale;
+          }),
+          // A night's reading is one moment; a total or an average is not.
+          ...(aggregation === "last" && {
+            times: days.map((day) => {
+              const replay = byDay.get(day);
+              return replay
+                ? (seriesOf(replay, selector).filter(isAvailable).at(-1)?.at ?? null)
+                : null;
+            }),
           }),
           organs: organsForChart(chart),
         },

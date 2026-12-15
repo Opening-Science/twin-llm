@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { DEMO_PERSON_A, demoReplayDays } from "@/packages/query-tools/replay/demo-days";
+import { localClock } from "@/packages/query-tools/replay/local-time";
 
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { buildPickerCatalog } from "../charts/your-day-picker-catalog";
@@ -114,6 +115,24 @@ describe("the demo's measures over a range", () => {
       ),
     ).toEqual([]);
   });
+});
+
+test("a lab's and a night's reading carry their time, a total or an average none", () => {
+  const ldl = metrics.find(({ label }) => label === "LDL cholesterol")!;
+  const reference = days.indexOf("2026-10-27");
+  // The reference day's blood draw is at 08:40, local time.
+  const zone = history.find(({ day }) => day === "2026-10-27")!.time_zone;
+  expect(localClock(new Date(ldl.times![reference]!), zone)).toMatchObject({
+    day: "2026-10-27",
+    time: "08:40",
+  });
+  // Each time falls on its own day, and only where there is a value.
+  ldl.values.forEach((value, index) =>
+    expect(ldl.times![index] === null).toBe(value === null),
+  );
+  const resting = metrics.find(({ id }) => id === "resting_heart_rate")!;
+  expect(resting.times?.some((at) => at !== null)).toBe(true);
+  expect(metrics.find(({ id }) => id === "steps")!.times).toBeUndefined();
 });
 
 describe("the range's picker", () => {

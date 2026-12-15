@@ -24,6 +24,7 @@ import { type RangeTimeline, type YourDayDemo } from "./data/your-day-replay-dem
 import { PersonalRangeBoard } from "./range/personal-range-board";
 import {
   defaultRangeCharts,
+  type PickDay,
   type PickerCatalog,
   rangePickerCatalog,
   type RangeCardsView,
@@ -158,7 +159,7 @@ export function YourDayScreen({
     startTransition(() => router.push(`?${selectionSearch(next)}`, { scroll: false }));
 
   const renderRange = useCallback(
-    (day: string, pickDay: (day: string) => void, view: RangeCardsView) =>
+    (day: string, pickDay: PickDay, view: RangeCardsView) =>
       rangeData === null || selection.mode !== "range" ? null : rangeData.kind ===
         "demo" ? (
         <TenDaysBoard

@@ -10,7 +10,7 @@ import { type YourDayChartId } from "../charts/your-day-charts";
 import type { PersonalRangeSummary } from "../data/your-day-personal-range";
 import { rangeCardActions, RangeMetricCard } from "./range-metric-card";
 import { ChartPulse } from "../chart-pulse";
-import { type RangeCardsView } from "./range-metrics";
+import { type PickDay, type RangeCardsView } from "./range-metrics";
 
 /**
  * A range of the person's own readings in Your Day (#866): which days have
@@ -40,7 +40,7 @@ export function PersonalRangeBoard({
   /** The day under the replay cursor. */
   currentDay: string;
   /** Moves the replay to a day. */
-  onPickDay: (day: string) => void;
+  onPickDay: PickDay;
   /** The measures picked with "Add biomarkers", in order. */
   chartIds: readonly YourDayChartId[];
   /** Absent when the cards cannot be removed. */
