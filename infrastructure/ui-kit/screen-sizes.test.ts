@@ -52,9 +52,42 @@ describe("touch targets", () => {
     expect(touch).toContain("min-width: 2.75rem;");
   });
 
-  test("leave room for Your Day's taller replay in both stage heights", () => {
-    expect(section).toContain("--twin-touch-reserve: 3rem;");
-    expect(css.match(/var\(--twin-touch-reserve, 0rem\)/g)).toHaveLength(2);
+  test("never shorten Your Day's stage", () => {
+    expect(css).not.toContain("--twin-touch-reserve");
+  });
+});
+
+describe("Your Day's cards", () => {
+  test("flow on in rows tall enough to show whole on touch screens and the booth", () => {
+    const flow = block(
+      block(
+        section,
+        "@media (pointer: coarse), (orientation: portrait) and (min-width: 1800px)",
+      ),
+      "@container replay (min-width: 42rem)",
+    );
+    expect(
+      block(flow, '.twin-workspace[data-view="day"] .twin-workspace-side'),
+    ).toContain("height: auto;");
+    expect(
+      block(
+        flow,
+        '.twin-workspace[data-view="day"] .twin-workspace-side .twin-replay-charts',
+      ),
+    ).toContain("overflow: visible;");
+    expect(
+      block(
+        flow,
+        '.twin-workspace[data-view="day"] .twin-workspace-side .twin-replay-chart-grid',
+      ),
+    ).toContain("grid-auto-rows: 16rem;");
+  });
+
+  test("on a phone are followed by the replay rather than covered by it", () => {
+    const phone = block(section, "@media (width < 48rem)");
+    expect(
+      block(phone, '.twin-workspace[data-view="day"] ~ .twin-replay-slot:not([hidden])'),
+    ).toContain("position: static;");
   });
 });
 

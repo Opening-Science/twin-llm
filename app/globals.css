@@ -247,7 +247,7 @@
       clamp(10rem, 28svh, 15rem),
       calc(
         var(--twin-view-height, 100svh) - var(--page-block) - var(--twin-replay-reserve) -
-          var(--twin-touch-reserve, 0rem) - 6rem
+          6rem
       )
     )
   );
@@ -307,7 +307,7 @@
         var(--twin-hero-height),
         calc(
           var(--twin-view-height, 100svh) - var(--twin-stage-offset, 2rem) - 1.5rem -
-            0.5rem - var(--twin-replay-reserve) - var(--twin-touch-reserve, 0rem)
+            0.5rem - var(--twin-replay-reserve)
         )
       )
     );
@@ -3463,11 +3463,34 @@
   }
 }
 
-/* The taller touch controls make Your Day's pinned replay about 3rem taller;
-   the stage keeps that room free, so the replay never covers the charts. */
-@media (pointer: coarse) {
-  .twin-workspace {
-    --twin-touch-reserve: 3rem;
+/* Your Day's cards beside the stage on a touch screen and on the booth: rather
+   than squeezing every card into the stage's height and scrolling inside the
+   panel, each card gets a row tall enough to show it whole and the page grows.
+   The stage is sticky, so the body stays in view while the cards scroll. */
+@media (pointer: coarse), (orientation: portrait) and (min-width: 1800px) {
+  @container replay (min-width: 42rem) {
+    .twin-workspace[data-view="day"] .twin-workspace-side {
+      height: auto;
+    }
+
+    .twin-workspace[data-view="day"] .twin-workspace-side .twin-replay-charts {
+      flex: none;
+      overflow: visible;
+    }
+
+    .twin-workspace[data-view="day"] .twin-workspace-side .twin-replay-chart-grid {
+      grid-auto-rows: 16rem;
+    }
+  }
+}
+
+/* A phone: the pinned stage above and a pinned replay with its credits below
+   leave too little room between them for a whole card. The replay and its
+   credits follow the cards instead, so every card can be read whole. */
+@media (width < 48rem) {
+  .twin-workspace[data-view="day"] ~ .twin-replay-slot:not([hidden]) {
+    position: static;
+    background: none;
   }
 }
 
