@@ -56,6 +56,7 @@ import {
   setHighlighted,
   type LayerUniforms,
 } from "./layer-material";
+import { femaleSkeletonSupplement } from "./female-skeleton";
 import { dropHeldAtlas, loadAtlasGltf } from "./load-atlas";
 import { loadStandaloneVascularAtlas, VESSEL_SOURCE_URL } from "./standalone-vasculature";
 import { prepareAtlas, type PreparedAtlas } from "./prepare-atlas";
@@ -83,6 +84,7 @@ export type StandaloneAtlasEffects = Readonly<{
 const NO_PARTS: PreparedAtlas["parts"] = [];
 const NO_GROUPS: PreparedAtlas["groups"] = [];
 const ignorePick = (): void => undefined;
+const ignoreProgress = (): void => undefined;
 const STANDALONE_FIT: AtlasFit = {
   matrix: new Matrix4(),
   scale: 1,
@@ -109,6 +111,7 @@ export const AnatomyLayers = ({
   statureM,
   atlasId,
   fittedBody = null,
+  skeletonUrl = null,
   requested,
   retry,
   targetDepth,
@@ -146,6 +149,12 @@ export const AnatomyLayers = ({
    * body" shows it: that file loads and takes the body's own transform.
    */
   fittedBody?: DemoBodyId | null;
+  /**
+   * Bones that join the atlas's skeleton layer, in the same frame as the
+   * atlas file: the s0859 ribcage on HRA female (`skeletonUrlFor`). Null
+   * loads the atlas alone.
+   */
+  skeletonUrl?: string | null;
   requested: boolean;
   retry: number;
   targetDepth: number;
@@ -248,7 +257,17 @@ export const AnatomyLayers = ({
             isCancelled: () => boolean,
           ) => loadStandaloneVascularAtlas(from, progress, isCancelled)
         : loadAtlasGltf;
-    load(
+    // A skeleton that fails to load leaves the atlas exactly as without it.
+    const bones =
+      skeletonUrl === null
+        ? Promise.resolve(null)
+        : loadAtlasGltf(skeletonUrl, ignoreProgress, () => cancelled).catch(
+            (error: unknown) => {
+              if (!cancelled) console.warn("[anatomy] Skeleton not loaded", error);
+              return null;
+            },
+          );
+    const atlas = load(
       url,
       (fraction) => {
         const percent = fraction === null ? null : Math.round(fraction * 100);
@@ -257,15 +276,24 @@ export const AnatomyLayers = ({
         onLoad({ kind: "loading", percent });
       },
       () => cancelled,
-    )
-      .then((gltf) => {
+    );
+    atlas.catch(() => {
+      void bones.then((skeleton) => skeleton && disposeObject3D(skeleton.scene));
+    });
+    Promise.all([atlas, bones])
+      .then(([gltf, skeleton]) => {
         if (cancelled) {
           disposeObject3D(gltf.scene);
+          if (skeleton) disposeObject3D(skeleton.scene);
           return;
         }
         let ready: PreparedAtlas;
         try {
-          ready = prepareAtlas(gltf.scene, ATLASES[atlasId]);
+          ready = prepareAtlas(
+            gltf.scene,
+            ATLASES[atlasId],
+            skeleton ? femaleSkeletonSupplement(skeleton.scene) : null,
+          );
           if (atlasId === "bodyparts3d" && fittedBody === null) {
             for (const part of ready.parts) {
               if (part.system === "cardiovascular") attachGlucoseHeartOpacity(part.mesh);
@@ -297,7 +325,17 @@ export const AnatomyLayers = ({
         disposeObject3D(loaded.root);
       }
     };
-  }, [requested, atlasId, fittedBody, url, retry, onLoad, frame, standaloneVessels]);
+  }, [
+    requested,
+    atlasId,
+    fittedBody,
+    url,
+    skeletonUrl,
+    retry,
+    onLoad,
+    frame,
+    standaloneVessels,
+  ]);
   // On unmount only: a change of atlas (the HRA fallback) still takes the held copy.
   const heldVessels = useRef(false);
   useEffect(() => {

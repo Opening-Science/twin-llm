@@ -68,12 +68,82 @@ const disposeMaterials = (material: Material | Material[]): void => {
 };
 
 /**
+ * Bones from another source that join the atlas's skeleton layer: the s0859
+ * ribcage on HRA female (`packages/anatomy/skeletons.ts`). Its meshes are
+ * already in the atlas's frame; the atlas groups they stand in for are
+ * dropped.
+ */
+export type SkeletonSupplement = Readonly<{
+  root: Object3D;
+  /** The supplement node's group key (HRA style), or null to leave it out. */
+  groupOf: (extras: Readonly<Record<string, unknown>>) => string | null;
+  /** Normalised atlas group keys the supplement replaces. */
+  replaces: ReadonlySet<string>;
+}>;
+
+type Placed = Readonly<{
+  mesh: Mesh;
+  layer: AtlasLayerId;
+  system: OrganSystem;
+  /** The raw group key, before `normaliseGroup`. */
+  raw: string | null;
+  name: string;
+  ontologyId: unknown;
+}>;
+
+const meshesOf = (from: Object3D): Mesh[] => {
+  const found: Mesh[] = [];
+  from.traverse((object) => {
+    if (isMesh(object)) found.push(object);
+  });
+  return found;
+};
+
+const drop = (mesh: Mesh): void => {
+  mesh.removeFromParent();
+  disposeObject3D(mesh);
+};
+
+/** The supplement's kept bones, moved under the atlas root; the rest is freed. */
+const placeSupplement = (root: Object3D, supplement: SkeletonSupplement): Placed[] => {
+  supplement.root.updateMatrixWorld(true);
+  const placed: Placed[] = [];
+  for (const mesh of meshesOf(supplement.root)) {
+    const tagged = taggedAncestor(mesh, supplement.root);
+    const raw = supplement.groupOf(tagged.userData);
+    if (raw === null) {
+      drop(mesh);
+      continue;
+    }
+    // `attach` keeps the world placement: the supplement is in the atlas frame.
+    root.attach(mesh);
+    placed.push({
+      mesh,
+      layer: "skeleton",
+      system: "musculoskeletal",
+      raw,
+      name: tagged.name,
+      ontologyId: tagged.userData.term,
+    });
+  }
+  disposeObject3D(supplement.root);
+  return placed;
+};
+
+/**
  * Classifies every atlas mesh into a UI layer, drops the atlas skin and
  * donor-specific parts (disposed, not just hidden), computes the normals the
  * atlases ship without, and swaps in layer materials whose uniforms are shared
- * per layer so one write per frame drives the whole layer.
+ * per layer so one write per frame drives the whole layer. A supplement's
+ * bones join the skeleton layer the same way, with the same look and
+ * highlight; the box stays the atlas's own, so the fit is the same with or
+ * without them.
  */
-export const prepareAtlas = (root: Object3D, entry: AtlasEntry): PreparedAtlas => {
+export const prepareAtlas = (
+  root: Object3D,
+  entry: AtlasEntry,
+  supplement: SkeletonSupplement | null = null,
+): PreparedAtlas => {
   root.updateMatrixWorld(true);
   const whole = new Box3().setFromObject(root);
   const uniforms: Record<AtlasLayerId, LayerUniforms> = {
@@ -84,41 +154,13 @@ export const prepareAtlas = (root: Object3D, entry: AtlasEntry): PreparedAtlas =
 
   const depthOnly = createDepthPrepassMaterial();
 
-  const meshes: Mesh[] = [];
-  root.traverse((object) => {
-    if (isMesh(object)) meshes.push(object);
-  });
-
-  const parts: AtlasPart[] = [];
-  const systems: OrganSystem[] = [];
-  const groups: AtlasGroup[] = [];
-  const partSystems: SystemId[] = [];
-  let triangles = 0;
-  for (const mesh of meshes) {
+  const placed: Placed[] = [];
+  for (const mesh of meshesOf(root)) {
     const tagged = taggedAncestor(mesh, root);
     const placement = classifyAtlasNode(entry.scheme, tagged.userData, tagged.name);
     if (placement.kind !== "layer") {
-      mesh.removeFromParent();
-      disposeObject3D(mesh);
+      drop(mesh);
       continue;
-    }
-    const geometry = mesh.geometry;
-    if (!geometry.getAttribute("normal")) geometry.computeVertexNormals();
-    const previous = mesh.material;
-    mesh.material = createLayerMaterial({
-      colour:
-        LAYER_COLOURS[placement.layer === "organs" ? placement.system : placement.layer],
-      vertexColors: geometry.getAttribute("color") !== undefined,
-      uniforms: uniforms[placement.layer],
-    });
-    disposeMaterials(previous);
-    attachDepthPrepass(mesh, depthOnly);
-    triangles += (geometry.index?.count ?? geometry.getAttribute("position").count) / 3;
-    if (placement.layer === "organs" && !systems.includes(placement.system)) {
-      systems.push(placement.system);
-    }
-    if (isSystemId(placement.system) && !partSystems.includes(placement.system)) {
-      partSystems.push(placement.system);
     }
     // Every part must light something when clicked: its HRA group, else a key
     // from its node name (HRA's `-` placeholder, or a system this app does not
@@ -129,30 +171,73 @@ export const prepareAtlas = (root: Object3D, entry: AtlasEntry): PreparedAtlas =
       (entry.scheme === "hra" || !isSystemId(placement.system)
         ? nameGroupKey(tagged.name)
         : null);
-    const group = raw === null ? null : normaliseGroup(raw);
-    if (raw !== null && group !== null && !groups.some((known) => known.key === group)) {
-      groups.push({ key: group, label: groupLabel(raw) });
-    }
-    const ontologyId = tagged.userData.ontologyid;
-    parts.push({
+    placed.push({
       mesh,
       layer: placement.layer,
       system: placement.system,
-      group,
+      raw,
       name: tagged.name,
-      ontologyId:
-        typeof ontologyId === "string" && ontologyId !== "-" ? ontologyId : null,
+      ontologyId: tagged.userData.ontologyid,
     });
   }
 
+  // Measured before the supplement replaces anything: the fit must not move.
   const kept = new Box3();
-  for (const part of parts) kept.expandByObject(part.mesh);
+  for (const part of placed) kept.expandByObject(part.mesh);
   const box = kept.isEmpty()
     ? whole
     : new Box3(
         new Vector3(kept.min.x, whole.min.y, kept.min.z),
         new Vector3(kept.max.x, whole.max.y, kept.max.z),
       );
+
+  const replaced = (part: Placed): boolean =>
+    supplement !== null &&
+    part.raw !== null &&
+    supplement.replaces.has(normaliseGroup(part.raw));
+  const atlasParts = placed.filter((part) => {
+    if (!replaced(part)) return true;
+    drop(part.mesh);
+    return false;
+  });
+  const extraParts = supplement ? placeSupplement(root, supplement) : [];
+
+  const parts: AtlasPart[] = [];
+  const systems: OrganSystem[] = [];
+  const groups: AtlasGroup[] = [];
+  const partSystems: SystemId[] = [];
+  let triangles = 0;
+  for (const part of [...atlasParts, ...extraParts]) {
+    const { mesh, layer, system, raw } = part;
+    const geometry = mesh.geometry;
+    if (!geometry.getAttribute("normal")) geometry.computeVertexNormals();
+    const previous = mesh.material;
+    mesh.material = createLayerMaterial({
+      colour: LAYER_COLOURS[layer === "organs" ? system : layer],
+      vertexColors: geometry.getAttribute("color") !== undefined,
+      uniforms: uniforms[layer],
+    });
+    disposeMaterials(previous);
+    attachDepthPrepass(mesh, depthOnly);
+    triangles += (geometry.index?.count ?? geometry.getAttribute("position").count) / 3;
+    if (layer === "organs" && !systems.includes(system)) systems.push(system);
+    if (isSystemId(system) && !partSystems.includes(system)) partSystems.push(system);
+    const group = raw === null ? null : normaliseGroup(raw);
+    if (raw !== null && group !== null && !groups.some((known) => known.key === group)) {
+      groups.push({ key: group, label: groupLabel(raw) });
+    }
+    parts.push({
+      mesh,
+      layer,
+      system,
+      group,
+      name: part.name,
+      ontologyId:
+        typeof part.ontologyId === "string" && part.ontologyId !== "-"
+          ? part.ontologyId
+          : null,
+    });
+  }
 
   const views = [
     ...new Map(

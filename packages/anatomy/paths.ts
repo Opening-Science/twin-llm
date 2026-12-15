@@ -5,6 +5,7 @@ import { EFFECTS, type EffectId } from "./effects";
 import { FITTED_ATLASES } from "./fitted-atlases";
 import { ATLASES, type AtlasId } from "./manifest";
 import { RIGGED_BODIES } from "./rigged-bodies";
+import { S0859_PIN, skeletonFileName, type SkeletonFrame } from "./skeletons";
 
 /**
  * Where the fetched atlases live. Shared by the fetch script (which reads the
@@ -43,3 +44,10 @@ export const fittedAtlasFilePath = (
   bodyId: DemoBodyId,
   atlasId: AtlasId,
 ): string => join(dir, FITTED_DIR_NAME, FITTED_ATLASES[bodyId][atlasId].fileName);
+
+/** The pinned s0859 build, copied or fetched into the anatomy dir. */
+export const skeletonSourcePath = (dir: string): string => join(dir, S0859_PIN.fileName);
+
+/** A placed copy of the s0859 bones; same closed-set guarantee. */
+export const skeletonFilePath = (dir: string, frame: SkeletonFrame): string =>
+  join(dir, FITTED_DIR_NAME, skeletonFileName(frame));

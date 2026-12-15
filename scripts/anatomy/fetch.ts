@@ -9,6 +9,7 @@
  *   bun run anatomy:fetch --rigged anny-adult-f   # one rigged demo body
  *   bun run anatomy:fetch --skip-rigged           # everything but the rigged bodies
  *   bun run anatomy:fetch --effect glucose-particles  # one anatomy effect
+ *   bun run anatomy:fetch --skeleton s0859        # check the s0859 build (not published yet)
  *   bun run anatomy:fetch --check                 # report, download nothing
  *
  * Each file is read with a size cap, checked against its pinned SHA-256, and
@@ -51,6 +52,13 @@ import {
 } from "../../packages/anatomy/effects";
 import { resolveAnatomyDir } from "../../packages/anatomy/paths";
 import {
+  S0859_ATTRIBUTION,
+  S0859_NAME,
+  S0859_PIN,
+  S0859_URL,
+  SKELETON_MAX_BYTES,
+} from "../../packages/anatomy/skeletons";
+import {
   RIGGED_ATTRIBUTION,
   RIGGED_BODIES,
   RIGGED_RELEASE_HOSTS,
@@ -82,15 +90,20 @@ export type FetchDeps = Readonly<{
   demoBodies?: Readonly<Record<DemoBodyId, DemoBodyEntry>>;
   riggedBodies?: Readonly<Record<DemoBodyId, RiggedBodyEntry>>;
   effects?: Readonly<Record<EffectId, EffectEntry>>;
+  /** The s0859 skeleton build's pin and URL (packages/anatomy/skeletons.ts). */
+  skeleton?: Readonly<{ fileName: string; sha256: string; url: string | null }>;
 }>;
 
 /** What fetching needs from an atlas or a demo body pin. */
 type PinnedFile = Readonly<{
   id: string;
   name: string;
-  url: string;
+  /** Null while the file is not published anywhere: it is only checked. */
+  url: string | null;
   fileName: string;
+  /** The exact size, or with `sizeIsCap` the most that is read. */
   bytes: number;
+  sizeIsCap?: boolean;
   sha256: string;
   attribution: string;
   /** Hosts a redirect may lead to; none means a redirect is an error. */
@@ -98,6 +111,23 @@ type PinnedFile = Readonly<{
   /** Added to a failed download, e.g. how to get the file another way. */
   fallback?: string;
 }>;
+
+export const SKELETON_IDS = ["s0859"] as const;
+
+const skeletonPin = (
+  pin: Readonly<{ fileName: string; sha256: string; url: string | null }>,
+): PinnedFile => ({
+  id: "s0859",
+  name: S0859_NAME,
+  url: pin.url,
+  fileName: pin.fileName,
+  bytes: SKELETON_MAX_BYTES,
+  sizeIsCap: true,
+  sha256: pin.sha256,
+  attribution: S0859_ATTRIBUTION,
+  fallback:
+    "It is not published yet: copy the pinned open-anatomy build into the anatomy dir by hand.",
+});
 
 const RIGGED_FALLBACK = `It comes from release ${RIGGED_RELEASE_TAG}; bun run anatomy:bake-rigged bakes it locally instead (needs uv).`;
 
@@ -124,6 +154,7 @@ type Args = Readonly<{
   demoIds: readonly string[];
   riggedIds: readonly string[];
   effectIds: readonly string[];
+  skeletonIds: readonly string[];
   check: boolean;
   skipRigged: boolean;
 }>;
@@ -133,6 +164,7 @@ const parseArgs = (argv: readonly string[]): Args => {
   const demoIds: string[] = [];
   const riggedIds: string[] = [];
   const effectIds: string[] = [];
+  const skeletonIds: string[] = [];
   let check = false;
   let skipRigged = false;
   for (let i = 0; i < argv.length; i += 1) {
@@ -150,9 +182,12 @@ const parseArgs = (argv: readonly string[]): Args => {
     } else if (argv[i] === "--effect") {
       effectIds.push(argv[i + 1] ?? "");
       i += 1;
+    } else if (argv[i] === "--skeleton") {
+      skeletonIds.push(argv[i + 1] ?? "");
+      i += 1;
     }
   }
-  return { ids, demoIds, riggedIds, effectIds, check, skipRigged };
+  return { ids, demoIds, riggedIds, effectIds, skeletonIds, check, skipRigged };
 };
 
 type Outcome = "installed" | "present" | "missing" | "failed";
@@ -175,6 +210,12 @@ const fetchOne = async (
   }
 
   const fallback = entry.fallback ? ` ${entry.fallback}` : "";
+  if (entry.url === null) {
+    io.stderr.write(
+      `${entry.name}: ${existing ? "does not match its pin" : `not in ${deps.dir}`}.${fallback}\n`,
+    );
+    return "missing";
+  }
   let response: Response;
   try {
     response = await fetchPinned(deps.fetch, entry.url, entry.redirectHosts);
@@ -204,7 +245,10 @@ const fetchOne = async (
     );
     return "failed";
   }
-  if (bytes.byteLength !== entry.bytes || deps.sha256(bytes) !== entry.sha256) {
+  if (
+    (!entry.sizeIsCap && bytes.byteLength !== entry.bytes) ||
+    deps.sha256(bytes) !== entry.sha256
+  ) {
     io.stderr.write(`Checksum mismatch for ${entry.name}; nothing written.\n`);
     return "failed";
   }
@@ -229,7 +273,18 @@ export const runAnatomyFetch = async (
   const demoBodies = deps.demoBodies ?? DEMO_BODIES;
   const riggedBodies = deps.riggedBodies ?? RIGGED_BODIES;
   const effects = deps.effects ?? EFFECTS;
-  const { ids, demoIds, riggedIds, effectIds, check, skipRigged } = parseArgs(argv);
+  const skeleton = deps.skeleton ?? { ...S0859_PIN, url: S0859_URL };
+  const { ids, demoIds, riggedIds, effectIds, skeletonIds, check, skipRigged } =
+    parseArgs(argv);
+  const unknownSkeleton = skeletonIds.find(
+    (id) => !(SKELETON_IDS as readonly string[]).includes(id),
+  );
+  if (unknownSkeleton !== undefined) {
+    io.stderr.write(
+      `Unknown skeleton "${unknownSkeleton}". Known: ${SKELETON_IDS.join(", ")}.\n`,
+    );
+    return 2;
+  }
   const unknown = ids.find((id) => !isAtlasId(id));
   if (unknown !== undefined) {
     io.stderr.write(`Unknown atlas "${unknown}". Known: ${ATLAS_IDS.join(", ")}.\n`);
@@ -250,11 +305,13 @@ export const runAnatomyFetch = async (
     return 2;
   }
   // No selection means everything; naming only atlases (or only demo bodies) fetches just those.
+  // The skeleton is never part of "everything" until it is published.
   const everything =
     ids.length === 0 &&
     demoIds.length === 0 &&
     riggedIds.length === 0 &&
-    effectIds.length === 0;
+    effectIds.length === 0 &&
+    skeletonIds.length === 0;
   const rigged = everything ? (skipRigged ? [] : DEMO_BODY_IDS) : riggedIds;
   const selected: readonly PinnedFile[] = [
     ...(everything ? ATLAS_IDS : ids.filter(isAtlasId)).map((id) => atlases[id]),
@@ -265,6 +322,7 @@ export const runAnatomyFetch = async (
     ...(everything ? EFFECT_IDS : effectIds.filter(isEffectId)).map((id) =>
       effectPin(effects[id]),
     ),
+    ...(skeletonIds.length > 0 ? [skeletonPin(skeleton)] : []),
   ];
 
   const outcomes: Outcome[] = [];

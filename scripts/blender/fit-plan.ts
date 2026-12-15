@@ -6,12 +6,21 @@
  * Outputs go to `data/anatomy/fitted/`, inside the gitignored anatomy dir:
  * they are derived from the CC BY 4.0 atlases and are never committed.
  */
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 import { ATLASES, ATLAS_IDS, type AtlasId } from "../../packages/anatomy/manifest";
 import { DEMO_BODY_IDS, type DemoBodyId } from "../../packages/anatomy/demo-bodies";
 import { FITTED_DIR_NAME } from "../../packages/anatomy/paths";
+import { FITTED_ATLASES } from "../../packages/anatomy/fitted-atlases";
 import { RIGGED_BODIES } from "../../packages/anatomy/rigged-bodies";
+import {
+  S0859_PIN,
+  SKELETON_ATLAS,
+  skeletonFileName,
+  skeletonReportName,
+  skeletonVersion,
+  type SkeletonFrame,
+} from "../../packages/anatomy/skeletons";
 
 export { FITTED_DIR_NAME };
 
@@ -90,3 +99,70 @@ export const fitArgs = (
  */
 export const isPersonalDataPath = (absolutePath: string): boolean =>
   /(^|[\\/])data[\\/]vitronic([\\/]|$)/.test(absolutePath);
+
+/**
+ * The s0859 skeleton's fit (`fit_skeleton.py`): the pinned build, HRA female
+ * and the rigged female body in; two placed copies and a report out, named
+ * after the build's pin (packages/anatomy/skeletons.ts). Blender writes them
+ * to `scratch` first; they move into place only when it succeeds.
+ */
+export type SkeletonFitJob = Readonly<{
+  skeleton: Readonly<{ path: string; sha256: string }>;
+  atlas: PinnedInput;
+  body: PinnedInput;
+  /** Blender's own fit of HRA female to the body, measured against when present. */
+  hraFitted: Readonly<{ path: string; sha256: string }>;
+  scratch: string;
+  outAtlas: string;
+  outFitted: string;
+  report: string;
+}>;
+
+export const skeletonFitJob = (anatomyDir: string): SkeletonFitJob => {
+  const atlas = ATLASES[SKELETON_ATLAS];
+  const bodyId = "anny-adult-f" satisfies SkeletonFrame & DemoBodyId;
+  const body = RIGGED_BODIES[bodyId];
+  const hra = FITTED_ATLASES[bodyId][SKELETON_ATLAS];
+  const dir = fittedDir(anatomyDir);
+  return {
+    skeleton: { path: join(anatomyDir, S0859_PIN.fileName), sha256: S0859_PIN.sha256 },
+    atlas: {
+      path: join(anatomyDir, atlas.fileName),
+      sha256: atlas.sha256,
+      bytes: atlas.bytes,
+    },
+    body: {
+      path: join(anatomyDir, body.fileName),
+      sha256: body.sha256,
+      bytes: body.bytes,
+    },
+    hraFitted: { path: join(dir, hra.sourceFileName), sha256: hra.sourceSha256 },
+    scratch: join(dir, `.s0859-${skeletonVersion()}.partial`),
+    outAtlas: join(dir, skeletonFileName("hra-f")),
+    outFitted: join(dir, skeletonFileName(bodyId)),
+    report: join(dir, skeletonReportName()),
+  };
+};
+
+/** The arguments `fit_skeleton.py` takes, writing into the job's scratch dir. */
+export const skeletonFitArgs = (
+  job: SkeletonFitJob,
+  options: Readonly<{ renderDir: string | null; hraFitted: boolean }>,
+): string[] => [
+  "--skeleton",
+  job.skeleton.path,
+  "--atlas",
+  job.atlas.path,
+  "--body",
+  job.body.path,
+  "--out-atlas",
+  join(job.scratch, basename(job.outAtlas)),
+  "--out-fitted",
+  join(job.scratch, basename(job.outFitted)),
+  "--report",
+  join(job.scratch, basename(job.report)),
+  ...(options.hraFitted ? ["--hra-fitted", job.hraFitted.path] : []),
+  ...(options.renderDir
+    ? ["--render-dir", options.renderDir, "--render-name", `s0859-${skeletonVersion()}`]
+    : []),
+];

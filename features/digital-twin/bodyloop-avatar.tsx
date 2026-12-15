@@ -42,6 +42,7 @@ import { readScanFrame } from "./anatomy/scan-frame";
 import { captureScanCamera } from "./day/scan-camera-handoff";
 import { glucoseUnavailable, type GlucoseStatus } from "./anatomy/glucose-flow";
 import { type GlucoseControlModel } from "./anatomy/glucose-control";
+import { skeletonUrlFor } from "./anatomy/female-skeleton";
 import { demoStanceFor, fittedAvailable, fittedShown } from "./anatomy/fitted-option";
 import { highlightValue } from "./anatomy/highlight-options";
 import { BodyPanel, type BodyPanelProps, type PanelTab } from "./body-panel";
@@ -946,6 +947,13 @@ export const BodyLoopAvatar = ({
     installed: anatomy.fitted,
   };
   const fittedOn = fittedShown(anatomy.state.fitAtlas, fittedContext);
+  // A female body on HRA female gets the s0859 ribcage where it is made here.
+  const skeletonUrl = skeletonUrlFor({
+    atlasId: anatomy.state.atlasId,
+    sex: bodySex,
+    fittedBody: isDemo && fittedOn ? demoBody.id : null,
+    installed: anatomy.skeletons,
+  });
   const particleControl: GlucoseControlModel = {
     density: particleDensity,
     status: particleStatus,
@@ -1090,6 +1098,7 @@ export const BodyLoopAvatar = ({
                   statureM={body.kind === "scan" ? snapshotStature(properties) : null}
                   atlasId={anatomy.state.atlasId}
                   fittedBody={body.kind === "demo" && fittedOn ? demoBody.id : null}
+                  skeletonUrl={skeletonUrl}
                   requested={anatomy.state.requested}
                   retry={anatomy.state.retry}
                   // The atlas cannot follow the bones, so it fades out while the body moves.
@@ -1320,7 +1329,11 @@ export const BodyLoopAvatar = ({
         <>
           {anatomy.state.requested ? (
             <div className="lg:col-start-1">
-              <AtlasCredit atlasId={anatomy.state.atlasId} fittedShown={fittedOn} />
+              <AtlasCredit
+                atlasId={anatomy.state.atlasId}
+                fittedShown={fittedOn}
+                skeletonShown={skeletonUrl !== null}
+              />
             </div>
           ) : null}
           {belowStage ? (
@@ -1489,6 +1502,7 @@ export const BodyLoopAvatar = ({
                       available: fittedAvailable(fittedContext),
                       shown: fittedOn,
                     }}
+                    skeletonShown={skeletonUrl !== null}
                   />
                 ),
                 panel: {

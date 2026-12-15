@@ -19,8 +19,10 @@ import {
   fittedAtlasFilePath,
   resolveAnatomyDir,
   riggedBodyFilePath,
+  skeletonFilePath,
 } from "./paths";
 import { RIGGED_BODIES } from "./rigged-bodies";
+import { type SkeletonFrame } from "./skeletons";
 
 const anatomyDir = (): string => resolveAnatomyDir(anatomyEnv().dataDir, process.cwd());
 
@@ -84,3 +86,29 @@ export const openFittedAtlas = (
   id: FittedAtlasId,
 ): Promise<Uint8Array<ArrayBuffer> | null> =>
   openPinned(fittedPath(id), fittedAtlasEntry(id).bytes);
+
+/**
+ * A placed copy of the s0859 bones is installed when `blender:fit-skeleton`
+ * has written it for the pinned build: its name carries the pin, and it is
+ * written whole (`.partial`, then renamed), so a present file is complete.
+ */
+export const statSkeleton = async (frame: SkeletonFrame): Promise<boolean> => {
+  try {
+    const info = await stat(skeletonFilePath(anatomyDir(), frame));
+    return info.isFile() && info.size > 0;
+  } catch {
+    return false;
+  }
+};
+
+/** The placed copy's bytes, or null when it is not installed. */
+export const openSkeleton = async (
+  frame: SkeletonFrame,
+): Promise<Uint8Array<ArrayBuffer> | null> => {
+  if (!(await statSkeleton(frame))) return null;
+  try {
+    return new Uint8Array(await readFile(skeletonFilePath(anatomyDir(), frame)));
+  } catch {
+    return null;
+  }
+};
