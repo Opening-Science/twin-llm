@@ -211,7 +211,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
     >
       {/* The clock and controls above the track; what is happening and the legend below it. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="flex min-w-max flex-1 items-center gap-2">
           <YourDayReplayClock data={data} />
           {notice && (
             <span className="bg-muted text-muted-foreground shrink-0 rounded-full px-2 py-0.5 text-xs">
