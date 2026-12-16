@@ -27,7 +27,7 @@ whose vertebrae are one mesh: its loose pieces are counted from the top
 (C1 and C2, five more cervical, then T1). HRA's sternum is its sternum and
 manubrium together, as s0859's is one bone. 2. One uniform scale and one
 translation, least squares over those landmarks; no rotation and, apart from
-the sideways ribcage factor below (RIBCAGE_LATERAL_STRETCH), no stretch,
+the sideways ribcage factor below (RIBCAGE_LATERAL_FACTOR), no stretch,
 as in the app's own fit. The ribs hang on these vertebrae and the sternum,
 so they are what the fit lines up. 3. The fitted copy takes exactly the
 transform `fit_atlas.py` gives HRA female's trunk on this body: its height
@@ -266,20 +266,19 @@ def render(out_dir: str, stem: str, every: list[bpy.types.Object], atlas: list[b
     bpy.ops.render.render(write_still=True)
 
 
-# Peter's decision, 16 Dec 2026, "for now": after the uniform fit to the spine,
-# one extra scale on the left-right axis only, about the spine's midline, so
-# the ribcage holds HRA female's lungs. Set to False to go back to the
+# Peter's choice, 16 Dec 2026, "for now": after the uniform fit to the spine,
+# one extra scale on the left-right axis only, about the spine's midline,
+# fixed at 1.2, so the ribcage holds more of HRA female's lungs without
+# reaching the demo body's flanks. Set to 1.0 (or remove) to go back to the
 # uniform fit alone. Front-back and height are never stretched.
-RIBCAGE_LATERAL_STRETCH = True
+RIBCAGE_LATERAL_FACTOR = 1.2
+RIBCAGE_LATERAL_STRETCH = RIBCAGE_LATERAL_FACTOR != 1.0
 # The bones it applies to: the ribcage that is drawn. s0859's spine and pelvis
 # are not drawn (HRA's stay), so they are left as the uniform fit put them.
 RIBCAGE_LABELS = re.compile(r"(\brib$|^set of costal cartilages$|^sternum$)")
-# A lung point counts as outside when it stands this far beyond the ribcage.
+# For the report only: a lung point counts as outside the ribs when it stands
+# this far beyond them.
 OUTSIDE_TOLERANCE_M = 0.003
-# The factor chosen is the smallest that leaves at most this share of the
-# lungs' sideways-facing points outside (|angle from left-right| <= 60°).
-LATERAL_TARGET_SHARE = 0.01
-LATERAL_STEPS = np.round(np.arange(1.0, 1.6001, 0.005), 3)
 
 
 def outside(ribcage: np.ndarray, lungs: np.ndarray, mid_x: float) -> tuple[float, float, float]:
@@ -330,26 +329,21 @@ def lateral_fit(skeleton: list[bpy.types.Object], atlas: list[bpy.types.Object],
         moved[:, 0] = mid_x + (moved[:, 0] - mid_x) * factor
         return moved
 
-    curve = []
-    chosen = float(LATERAL_STEPS[-1])
-    for factor in LATERAL_STEPS:
-        share, side_share, p99 = outside(stretched(float(factor)), lungs, mid_x)
-        curve.append({"factor": float(factor), "outsideShare": round(share, 4), "sidewaysOutsideShare": round(side_share, 4), "p99Mm": round(p99 * 1000, 1)})
-        if side_share <= LATERAL_TARGET_SHARE:
-            chosen = float(factor)
-            break
+    def measured(factor: float) -> dict:
+        share, side_share, p99 = outside(stretched(factor), lungs, mid_x)
+        return {"factor": factor, "outsideShare": round(share, 4), "sidewaysOutsideShare": round(side_share, 4), "p99Mm": round(p99 * 1000, 1)}
+
     for obj in cage:
         moved = points[obj.name].copy()
-        moved[:, 0] = mid_x + (moved[:, 0] - mid_x) * chosen
+        moved[:, 0] = mid_x + (moved[:, 0] - mid_x) * RIBCAGE_LATERAL_FACTOR
         set_coords(obj, moved)
     return {
-        "decision": "Peter, 16 Dec 2026: sideways-only stretch of the ribcage, for now",
-        "factor": chosen,
+        "decision": "Peter, 16 Dec 2026: sideways-only stretch of the ribcage, factor 1.2, for now",
+        "factor": RIBCAGE_LATERAL_FACTOR,
         "midlineXM": round(mid_x, 4),
         "toleranceMm": OUTSIDE_TOLERANCE_M * 1000,
-        "before": curve[0],
-        "after": curve[-1],
-        "curve": curve,
+        "before": measured(1.0),
+        "after": measured(RIBCAGE_LATERAL_FACTOR),
     }
 
 
