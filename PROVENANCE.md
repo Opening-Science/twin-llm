@@ -73,12 +73,12 @@ Downloaded by `bun run anatomy:fetch` from the `anatomy-effects-v1` release of t
 
 ## Peripheral nerves (made locally by Blender, not committed)
 
-Source: Z-Anatomy `NervousSystem100.fbx` (z-anatomy.com, based on BodyParts3D © The Database Center for Life Science, CC BY-SA 4.0), from `https://github.com/LluisV/Z-Anatomy/raw/PC-Version/Resources/Models/FBX/NervousSystem100.fbx`, 53,887,724 bytes, SHA-256 `3ea1aad64956cad27348a27b8fb50494b7cc307c6bc77bee0810ec2a67dff2b1`, downloaded 2026-12-16; pinned in `packages/anatomy/nerves.ts` and never committed. `scripts/blender/fit_nerves.py` opens it only with Blender's FBX importer, keeps the spinal nerve roots and cauda equina, the brachial plexus with the arm nerves, the intercostal nerves, the lumbar and sacral plexus with the leg nerves and the vagus, simplifies them, and fits them to the pinned HRA atlas with one uniform scale and a translation. The output goes to gitignored `data/anatomy/nerves/` (CC BY-SA 4.0) and is served only when its bytes match the pin. The public download is not set up yet.
+Source: Z-Anatomy `NervousSystem100.fbx` (z-anatomy.com, based on BodyParts3D © The Database Center for Life Science, CC BY-SA 4.0), from `https://github.com/LluisV/Z-Anatomy/raw/PC-Version/Resources/Models/FBX/NervousSystem100.fbx`, 53,887,724 bytes, SHA-256 `3ea1aad64956cad27348a27b8fb50494b7cc307c6bc77bee0810ec2a67dff2b1`, downloaded 2026-12-16; pinned in `packages/anatomy/nerves.ts` and never committed. `scripts/blender/fit_nerves.py` opens it only with Blender's FBX importer, keeps the spinal nerve roots and cauda equina, the brachial plexus with the arm nerves, the intercostal nerves, the lumbar and sacral plexus with the leg nerves and the vagus, simplifies them, and fits them to the pinned HRA atlas with one uniform scale and a translation; each arm's branches are then turned rigidly at the shoulder to the arm pose of the pinned rigged ANNY demo body (`anny-adult-f.rigged.glb` or `anny-adult-m.rigged.glb`). The output goes to gitignored `data/anatomy/nerves/` (CC BY-SA 4.0) and is served only when its bytes match the pin. The public download is not set up yet.
 
 | Nerves for          | File                                | Bytes     | SHA-256                                                            | Made       |
 | ------------------- | ----------------------------------- | --------- | ------------------------------------------------------------------ | ---------- |
-| HuBMAP HRA (female) | `nerves/z-anatomy-nerves.hra-f.glb` | 2,080,560 | `0308ffdf665c9a55956f93c035d07725abdbfb74e0199b5d3e0531f7b281bf66` | 2026-12-16 |
-| HuBMAP HRA (male)   | `nerves/z-anatomy-nerves.hra-m.glb` | 2,088,696 | `4808fc23d9faab39b56180383e137968c54e9f7b7cd4d757041ac2c3696ce891` | 2026-12-16 |
+| HuBMAP HRA (female) | `nerves/z-anatomy-nerves.hra-f.glb` | 2,083,148 | `bb7fffb3c1334d58bbb346e06e1b2e17eadf8d15c0314170461d8b22a8143ed9` | 2026-12-16 |
+| HuBMAP HRA (male)   | `nerves/z-anatomy-nerves.hra-m.glb` | 2,091,276 | `070171ded25e542f60052b5d98b3e5e1f173cd478f79d8ff0544ad0d81a6db25` | 2026-12-16 |
 
 ## Synthetic demo bodies (fetched, not committed)
 

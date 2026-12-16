@@ -8,7 +8,9 @@ import { type AtlasId } from "./manifest";
  * based on BodyParts3D) by `scripts/blender/fit_nerves.py`: the spinal nerve
  * roots and cauda equina, the brachial plexus with the arm nerves, the
  * intercostal nerves, the lumbar and sacral plexus with the leg nerves, and
- * the vagus, fitted to that atlas with one uniform scale and a translation,
+ * the vagus, fitted to that atlas with one uniform scale and a translation
+ * (each arm's branches then turned rigidly at the shoulder to the ANNY demo
+ * body's arm pose; scan bodies with other arm poses don't match yet),
  * and marked `provenance: modelled`. The file is CC BY-SA 4.0 like its
  * source, is served as its own download beside the CC BY 4.0 atlas, and is
  * never committed. Installed means present in the anatomy data dir at
@@ -51,8 +53,8 @@ export const NERVES: Readonly<Record<NerveAtlasId, NerveEntry>> = Object.freeze(
     name: "Peripheral nerves for HRA female (Z-Anatomy)",
     fileName: "nerves/z-anatomy-nerves.hra-f.glb",
     url: null,
-    bytes: 2_080_560,
-    sha256: "0308ffdf665c9a55956f93c035d07725abdbfb74e0199b5d3e0531f7b281bf66",
+    bytes: 2_083_148,
+    sha256: "bb7fffb3c1334d58bbb346e06e1b2e17eadf8d15c0314170461d8b22a8143ed9",
     licenceUrl: CC_BY_SA_4,
     attribution: NERVE_ATTRIBUTION,
   },
@@ -61,8 +63,8 @@ export const NERVES: Readonly<Record<NerveAtlasId, NerveEntry>> = Object.freeze(
     name: "Peripheral nerves for HRA male (Z-Anatomy)",
     fileName: "nerves/z-anatomy-nerves.hra-m.glb",
     url: null,
-    bytes: 2_088_696,
-    sha256: "4808fc23d9faab39b56180383e137968c54e9f7b7cd4d757041ac2c3696ce891",
+    bytes: 2_091_276,
+    sha256: "070171ded25e542f60052b5d98b3e5e1f173cd478f79d8ff0544ad0d81a6db25",
     licenceUrl: CC_BY_SA_4,
     attribution: NERVE_ATTRIBUTION,
   },
