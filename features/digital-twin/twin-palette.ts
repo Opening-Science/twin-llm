@@ -23,6 +23,7 @@ export const TWIN_TOKENS = [
   "chart-3",
   "chart-4",
   "chart-5",
+  "twin-bone",
 ] as const;
 
 export type TwinToken = (typeof TWIN_TOKENS)[number];
@@ -42,6 +43,7 @@ export const BRAND_PALETTE: Readonly<Record<TwinTheme, TwinPalette>> = {
     "chart-3": "#974391",
     "chart-4": "#6a51a4",
     "chart-5": "#6f6e66",
+    "twin-bone": "#94928a",
   },
   dark: {
     background: "#1d1d1d",
@@ -53,6 +55,7 @@ export const BRAND_PALETTE: Readonly<Record<TwinTheme, TwinPalette>> = {
     "chart-3": "#d285cb",
     "chart-4": "#aa95e8",
     "chart-5": "#c0beb2",
+    "twin-bone": "#c7c4ba",
   },
 };
 
