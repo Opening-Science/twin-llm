@@ -24,6 +24,9 @@ import {
   LAYER_COLOURS,
   LAYER_FADE_CACHE_KEY,
   NEUTRAL_INTENSITY,
+  OWN_HUE,
+  OWN_HUE_INTENSITY,
+  ownHueLift,
   applySweep,
   patchLayerFragment,
   patchLayerVertex,
@@ -325,7 +328,66 @@ describe("vividLightness", () => {
   });
 });
 
+/** Hue distance in degrees, across the 0/360 seam. */
+const hueGap = (a: number, b: number): number => {
+  const d = Math.abs(a - b) % 360;
+  return d > 180 ? 360 - d : d;
+};
+
+describe("ownHueLift", () => {
+  const tissues = Object.entries(LAYER_COLOURS).filter(([name]) => name !== "unassigned");
+
+  test("every tissue keeps its own hue when lit, never the focus blue", () => {
+    for (const ring of [BRAND_PALETTE.light.ring, BRAND_PALETTE.dark.ring]) {
+      const [, , ringHue] = oklch(new Color(ring));
+      for (const [, base] of tissues) {
+        const [, , baseHue] = oklch(new Color(base));
+        const [, , litHue] = oklch(ownHueLift(new Color(base)));
+        expect(hueGap(litHue, baseHue)).toBeLessThan(3);
+        expect(hueGap(litHue, ringHue)).toBeGreaterThan(20);
+      }
+    }
+  });
+
+  test("a lit part is lighter than it was, and no greyer", () => {
+    for (const [, base] of tissues) {
+      const [baseLightness, baseChroma] = oklch(new Color(base));
+      const [lightness, chroma] = oklch(ownHueLift(new Color(base)));
+      expect(lightness).toBeGreaterThan(baseLightness);
+      expect(chroma).toBeGreaterThan(baseChroma * 0.9);
+    }
+  });
+
+  test("leaves its input alone", () => {
+    const base = new Color(LAYER_COLOURS.cardiovascular);
+    ownHueLift(base);
+    expect(base.getHexString()).toBe(LAYER_COLOURS.cardiovascular.slice(1));
+  });
+});
+
 describe("setHighlighted", () => {
+  test("lit in its own hue, a part glows in its own colour and restores exactly", () => {
+    const material = createLayerMaterial({
+      colour: LAYER_COLOURS.reproductive,
+      vertexColors: true,
+      uniforms: createLayerUniforms(0),
+    });
+    const key = material.customProgramCacheKey();
+    expect(setHighlighted(material, OWN_HUE)).toBe(true);
+    expect(isHighlighted(material)).toBe(true);
+    expect(material.color.equals(ownHueLift(new Color(LAYER_COLOURS.reproductive)))).toBe(
+      true,
+    );
+    expect(material.emissive.getHexString()).toBe(LAYER_COLOURS.reproductive.slice(1));
+    expect(material.emissiveIntensity).toBe(OWN_HUE_INTENSITY);
+    expect(material.customProgramCacheKey()).toBe(key);
+    expect(setHighlighted(material, OWN_HUE)).toBe(false);
+    expect(setHighlighted(material, null)).toBe(true);
+    expect(material.color.getHexString()).toBe(LAYER_COLOURS.reproductive.slice(1));
+    expect(material.emissive.getHexString()).toBe("000000");
+    expect(material.emissiveIntensity).toBe(1);
+  });
+
   test("glows, then restores the exact original emissive", () => {
     const uniforms = createLayerUniforms(0);
     const material = createLayerMaterial({

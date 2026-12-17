@@ -136,7 +136,7 @@ export function YourDayChartPicker({
         id={id}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-intro`}
-        className="border-border bg-background text-foreground m-auto h-[calc(100dvh-20rem)] max-h-none w-[calc(100%-1.5rem)] max-w-4xl flex-col overflow-hidden rounded-2xl border p-0 shadow-xl backdrop:bg-black/55 backdrop:backdrop-blur-xs open:flex focus:outline-none sm:h-[calc(100dvh-clamp(3rem,12dvh,8rem))]"
+        className="border-border bg-background text-foreground m-auto h-[calc(100dvh-3rem)] max-h-none w-[calc(100%-1.5rem)] max-w-4xl flex-col overflow-hidden rounded-2xl border p-0 shadow-xl backdrop:bg-black/55 backdrop:backdrop-blur-xs open:flex focus:outline-none sm:h-[calc(100dvh-clamp(3rem,12dvh,8rem))]"
         onCancel={(event) => {
           event.preventDefault();
           close();
@@ -202,7 +202,8 @@ export function YourDayChartPicker({
             <ul
               ref={grid}
               className={cn(
-                "grid auto-rows-(--picker-card-height) gap-3 [--picker-card-height:9rem] sm:grid-cols-2 md:grid-cols-3",
+                // On a phone a card is three short lines, so four or five show.
+                "grid auto-rows-(--picker-card-height) gap-2 [--picker-card-height:4.75rem] sm:grid-cols-2 sm:gap-3 sm:[--picker-card-height:9rem] md:grid-cols-3",
                 // Reserve the same rows on a partial last page so the controls stay put.
                 pageCount > 1 &&
                   "grid-rows-[repeat(9,var(--picker-card-height))] sm:grid-rows-[repeat(5,var(--picker-card-height))] md:grid-rows-[repeat(3,var(--picker-card-height))]",

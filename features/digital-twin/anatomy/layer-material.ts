@@ -336,18 +336,61 @@ export const highlightTint = (base: Color, focus: Color): Color => {
   return new Color().setRGB(unit(r), unit(g), unit(b));
 };
 
+/**
+ * The other way to light a part: in its own colour. The hue stays the tissue's
+ * (a lit artery is still red, a lit uterus still pink); the part only lifts in
+ * lightness and chroma and glows faintly in that same hue, so it stands out
+ * from organs drawn as glass around it (`atlas-look.ts`) without turning into
+ * a blue cut-out of itself.
+ */
+/** How far the base lightness moves toward white when lit in its own hue, 0..1. */
+export const OWN_HUE_LIFT = 0.1;
+/** How much chroma a part lit in its own hue gains, before the gamut fit. */
+export const OWN_HUE_CHROMA = 1.2;
+export const OWN_HUE_INTENSITY = 0.12;
+
+/** The colour a part with base colour `base` (linear sRGB) takes when lit in its own hue. */
+export const ownHueLift = (base: Color): Color => {
+  const [baseLightness, chroma, hue] = oklchOfLinear([base.r, base.g, base.b]);
+  const lightness = baseLightness + (1 - baseLightness) * OWN_HUE_LIFT;
+  const [r, g, b] = linearSrgb([
+    lightness,
+    fitChroma(lightness, chroma * OWN_HUE_CHROMA, hue),
+    hue,
+  ]);
+  const unit = (v: number): number => Math.min(1, Math.max(0, v));
+  return new Color().setRGB(unit(r), unit(g), unit(b));
+};
+
+/**
+ * How a part is lit: tinted toward the theme's focus colour, or in its own
+ * colour (`OWN_HUE`); null clears it.
+ */
+export const OWN_HUE = "own-hue";
+export type HighlightColour = Color | typeof OWN_HUE | null;
+
 type Look = Readonly<{ color: Color; emissive: Color; emissiveIntensity: number }>;
 
 /** The look a material had before its first highlight, so clearing restores it exactly. */
 const unlitLooks = new WeakMap<Material, Look>();
 
 /** Remembers how a material looks now and returns how it looks lit. */
-const lightUp = (material: MeshStandardMaterial, highlight: Color): Look => {
+const lightUp = (
+  material: MeshStandardMaterial,
+  highlight: Color | typeof OWN_HUE,
+): Look => {
   unlitLooks.set(material, {
     color: material.color.clone(),
     emissive: material.emissive.clone(),
     emissiveIntensity: material.emissiveIntensity,
   });
+  if (highlight === OWN_HUE) {
+    return {
+      color: ownHueLift(material.color),
+      emissive: material.color.clone(),
+      emissiveIntensity: OWN_HUE_INTENSITY,
+    };
+  }
   const color = highlightTint(material.color, highlight);
   return isNeutral(highlight)
     ? { color, emissive: highlight, emissiveIntensity: NEUTRAL_INTENSITY }
@@ -355,15 +398,19 @@ const lightUp = (material: MeshStandardMaterial, highlight: Color): Look => {
 };
 
 /**
- * Lights a material in `highlight`, or clears it with null. Returns true if
- * anything changed. Materials without the standard colour terms are left
- * alone. A lit material keeps its colour until cleared, so a new highlight
- * colour (the theme changed) is a clear followed by a fresh highlight.
+ * Lights a material in `highlight` (a focus colour or `OWN_HUE`), or clears
+ * it with null. Returns true if anything changed. Materials without the
+ * standard colour terms are left alone. A lit material keeps its look until
+ * cleared, so a new highlight colour (the theme changed) is a clear followed
+ * by a fresh highlight.
  *
  * Colours are copied into the material's own Color objects rather than
  * swapped for new ones, so anything holding a reference to them stays in step.
  */
-export const setHighlighted = (material: Material, highlight: Color | null): boolean => {
+export const setHighlighted = (
+  material: Material,
+  highlight: HighlightColour,
+): boolean => {
   if (!isStandard(material)) return false;
   const unlit = unlitLooks.get(material);
   if ((highlight !== null) === (unlit !== undefined)) return false;

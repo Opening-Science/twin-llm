@@ -889,10 +889,10 @@ export const BodyLoopAvatar = ({
     onPanel({ type: "query", query: "" });
   }, [subjectId, bodyKey]);
   // A part a toggle or the slider has hidden has no card either.
-  const { targetDepth, layers: shownLayers, hiddenSystems } = anatomy.state;
+  const { targetDepth, layers: shownLayers, hiddenSystems, hiddenGroups } = anatomy.state;
   const pickedShown =
     picked === null ||
-    pickVisible(picked.target, targetDepth, shownLayers, hiddenSystems);
+    pickVisible(picked.target, targetDepth, shownLayers, hiddenSystems, hiddenGroups);
   useEffect(() => {
     if (pickedShown) return;
     setPicked(null);
@@ -1096,6 +1096,7 @@ export const BodyLoopAvatar = ({
                   targetDepth={motion.clip ? 0 : anatomy.state.targetDepth}
                   layers={anatomy.state.layers}
                   hiddenSystems={anatomy.state.hiddenSystems}
+                  hiddenGroups={anatomy.state.hiddenGroups}
                   highlight={anatomy.state.highlight}
                   highlightFromPick={pickLit}
                   reducedMotion={reducedMotion}
