@@ -79,8 +79,10 @@ import {
   organForChart,
   yourDayOrgan,
 } from "./your-day-organs";
-import { YOUR_DAY_ORGAN_ATLAS, type YourDayOrgan } from "./your-day-viewer";
+import { YOUR_DAY_ORGAN_ATLAS } from "./your-day-atlas";
+import { type YourDayOrgan } from "./your-day-viewer";
 
+// Both HRA donors (female and male) carry the same credit and licence.
 const atlas = ATLASES[YOUR_DAY_ORGAN_ATLAS];
 const TEN = YOUR_TEN_DAYS_COPY;
 const ORGAN = YOUR_DAY_COPY.organView;
