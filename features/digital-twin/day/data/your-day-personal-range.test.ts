@@ -2,6 +2,7 @@ import { expect, mock, test } from "bun:test";
 
 import { SYSTEMS } from "@open-twin/fhir-core";
 
+import { type HistoryWindow } from "@/features/wearables/snapshot-history";
 import { LOINC_SYSTEM } from "@/packages/query-tools/imported-ports";
 
 import { observationCharts } from "../charts/your-day-observations";
@@ -50,9 +51,11 @@ const dependencies = (
       async (..._args: Parameters<PersonalRangeDeps["readPersonalObservationPage"]>) =>
         pages[call++] ?? [],
     ),
-    getLatestOuraBundle: mock(async (_userId: string) => null),
-    getLatestWhoopBundle: mock(async (_userId: string) => null),
-    getLatestGoogleHealthBundle: mock(async (_userId: string) => google),
+    getOuraHistoryBundle: mock(async (_userId: string, _window: HistoryWindow) => null),
+    getWhoopHistoryBundle: mock(async (_userId: string, _window: HistoryWindow) => null),
+    getGoogleHealthHistoryBundle: mock(
+      async (_userId: string, _window: HistoryWindow) => google,
+    ),
     append: mock(async (..._args: Parameters<PersonalRangeDeps["append"]>) => undefined),
   };
 };
@@ -105,7 +108,11 @@ test("one number per measure per local day, gaps left empty, the read audited by
     5000,
     null,
   );
-  expect(deps.getLatestGoogleHealthBundle).toHaveBeenCalledTimes(1);
+  expect(deps.getGoogleHealthHistoryBundle).toHaveBeenCalledTimes(1);
+  expect(deps.getGoogleHealthHistoryBundle).toHaveBeenCalledWith(userId, {
+    from: "2026-10-24",
+    to: "2026-10-26",
+  });
   expect(deps.append).toHaveBeenCalledTimes(1);
   expect(deps.append.mock.calls[0]).toEqual([
     {

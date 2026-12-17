@@ -1,3 +1,4 @@
+import { type HistoryWindow } from "@/features/wearables/snapshot-history";
 import { type Bundle, type BundleEntry, type Observation } from "fhir/r4";
 
 import { personalReadEvent } from "@/infrastructure/personal-read-audit";
@@ -44,7 +45,8 @@ import { organsForChart } from "../your-day-organs";
  * measure per day, never the raw samples behind it. Imported rows are read a
  * page at a time and folded into daily buckets as they come, up to a cap; a
  * stopped read says how far it got instead of passing gaps off as no data.
- * Each connected wearable's latest bundle is read once for the whole range.
+ * Each connected wearable's stored history is read once for the whole range,
+ * merged across its syncs (#1053).
  */
 
 const PAGE_ROWS = 5000;
@@ -69,9 +71,12 @@ export type PersonalRangeDeps = Readonly<{
     take: number,
     afterId: string | null,
   ) => Promise<readonly ImportedDayObservation[]>;
-  getLatestOuraBundle: (userId: string) => Promise<unknown>;
-  getLatestWhoopBundle: (userId: string) => Promise<unknown>;
-  getLatestGoogleHealthBundle: (userId: string) => Promise<unknown>;
+  getOuraHistoryBundle: (userId: string, window: HistoryWindow) => Promise<unknown>;
+  getWhoopHistoryBundle: (userId: string, window: HistoryWindow) => Promise<unknown>;
+  getGoogleHealthHistoryBundle: (
+    userId: string,
+    window: HistoryWindow,
+  ) => Promise<unknown>;
   append: (input: AppendInput) => Promise<unknown>;
 }>;
 
@@ -217,6 +222,8 @@ export async function readPersonalRange(
   const lastBounds = localDayBounds(last, zone);
   const start = new Date(Math.min(firstBounds.start.getTime(), Date.parse(first)));
   const end = new Date(Math.max(lastBounds.end.getTime(), Date.parse(dayAfter(last))));
+  // Every stored sync that can hold a day of the range, not only the latest (#1053).
+  const window = { from: first, to: last };
   let read = 0;
   let connectedCount = 0;
   let importedThrough: string | null = null;
@@ -226,9 +233,9 @@ export async function readPersonalRange(
   // Audited even when a read fails partway, with the rows decrypted so far.
   try {
     const [oura, whoop, google] = await Promise.all([
-      deps.getLatestOuraBundle(userId),
-      deps.getLatestWhoopBundle(userId),
-      deps.getLatestGoogleHealthBundle(userId),
+      deps.getOuraHistoryBundle(userId, window),
+      deps.getWhoopHistoryBundle(userId, window),
+      deps.getGoogleHealthHistoryBundle(userId, window),
     ]);
 
     // Dataset keys are numbered across pages, so one import stays one source.
