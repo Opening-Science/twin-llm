@@ -66,6 +66,19 @@ describe("anatomyReducer", () => {
     expect(hidden.hiddenSystems).toEqual(["digestive"]);
   });
 
+  test("a group the viewer may hide toggles in and out, and an atlas switch shows it again", () => {
+    const hidden = run(
+      initialAnatomyState,
+      { type: "toggleGroup", group: "mammarygland" },
+      { type: "toggleGroup", group: "omentum" },
+      { type: "toggleGroup", group: "omentum" },
+    );
+    expect(hidden.hiddenGroups).toEqual(["mammarygland"]);
+    expect(
+      anatomyReducer(hidden, { type: "atlas", atlasId: "hra-f" }).hiddenGroups,
+    ).toEqual([]);
+  });
+
   test("switching atlas resets load and system filters; same atlas is a no-op", () => {
     const loaded = run(
       initialAnatomyState,

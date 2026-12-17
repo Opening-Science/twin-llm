@@ -19,6 +19,7 @@ import {
   type ConnectorSetupView,
 } from "@/features/connectors/connector-setup";
 import { loopbackHostHint, unlinkOutcome } from "@/features/connectors/connector-status";
+import { forgetPersonalBrowserMemory } from "@/infrastructure/personal-browser-memory";
 import { deviceRow } from "@/features/connectors/device-rows";
 import { GbdCard } from "@/features/connectors/gbd-card";
 import { GuidelinesCard } from "@/features/connectors/guidelines-card";
@@ -35,6 +36,7 @@ import { DateRangeBar, defaultDateRange, type DateRangeValue } from "./date-rang
 import { HistorySyncProgress } from "./history-sync-progress";
 import { firstLinkedSource } from "./linked-source";
 import { useHistorySync } from "./use-history-sync";
+import { unlinkWearable } from "./unlink-flow";
 import { WearablesDashboard } from "./wearables-dashboard";
 
 export type { WearableSource } from "./dashboard-headings";
@@ -354,10 +356,10 @@ export const WearablesScreen = ({
     setBusy(id);
     setCardNotice(null);
     try {
-      const ok = await fetch(`/api/${id}/disconnect`, { method: "DELETE" }).then(
-        (res) => res.ok,
-        () => false,
-      );
+      const ok = await unlinkWearable({
+        request: () => fetch(`/api/${id}/disconnect`, { method: "DELETE" }),
+        forget: forgetPersonalBrowserMemory,
+      });
       const outcome = unlinkOutcome(SOURCE_LABEL[id], ok);
       setMessage(outcome.message);
       if (outcome.failure) {
