@@ -32,6 +32,13 @@ const GROUP_SYSTEM: Readonly<Record<string, SystemId>> = {
   nerveseye: "nervous",
   eye: "nervous",
   muscleseye: "nervous",
+  // Peripheral nerves fitted from Z-Anatomy (packages/anatomy/nerves.ts); TwinLLM only.
+  spinalnerves: "nervous",
+  brachialplexus: "nervous",
+  intercostalnerves: "nervous",
+  lumbarplexus: "nervous",
+  sacralplexus: "nervous",
+  vagusnerve: "nervous",
 
   heart: "cardiovascular",
   bloodvasculature: "cardiovascular",

@@ -59,6 +59,7 @@ import {
 } from "./layer-material";
 import { dropHeldAtlas, loadAtlasGltf } from "./load-atlas";
 import { loadStandaloneVascularAtlas, VESSEL_SOURCE_URL } from "./standalone-vasculature";
+import { keepAtlasFrame, withPeripheralNerves } from "./peripheral-nerves";
 import { prepareAtlas, type PreparedAtlas } from "./prepare-atlas";
 import { SCAN_RENDER_ORDER, setLayerPasses, setScanRenderOrder } from "./depth-prepass";
 import { focusesHeartHighlight, heartGroupWorldBox } from "./heart-geometry";
@@ -131,6 +132,7 @@ export const AnatomyLayers = ({
   standaloneScanFrame = null,
   onStandaloneBounds,
   standaloneVessels = false,
+  peripheralNerves = false,
   onAtlas,
   standaloneEffects,
   visualization = null,
@@ -185,6 +187,12 @@ export const AnatomyLayers = ({
    * BodyParts3D atlas for the fallback; freed on unmount if nobody took it.
    */
   standaloneVessels?: boolean;
+  /**
+   * Adds the HRA atlas's peripheral nerves (`peripheral-nerves.ts`) when
+   * their file is installed, outside the Blender-fitted atlas. The caller
+   * shows their credit (`NerveCredit`).
+   */
+  peripheralNerves?: boolean;
   /** The prepared atlas once it draws, null before and after: its meshes, for framing a part. */
   onAtlas?: (atlas: PreparedAtlas | null) => void;
   standaloneEffects?: (context: StandaloneAtlasEffects) => ReactNode;
@@ -254,7 +262,7 @@ export const AnatomyLayers = ({
     let loaded: PreparedAtlas | null = null;
     let lastPercent = -1;
     onLoad({ kind: "loading", percent: null });
-    const load =
+    const loadAtlas =
       frame === "standalone" && standaloneVessels
         ? (
             from: string,
@@ -262,6 +270,10 @@ export const AnatomyLayers = ({
             isCancelled: () => boolean,
           ) => loadStandaloneVascularAtlas(from, progress, isCancelled)
         : loadAtlasGltf;
+    const load =
+      peripheralNerves && fittedBody === null
+        ? withPeripheralNerves(loadAtlas, atlasId)
+        : loadAtlas;
     load(
       url,
       (fraction) => {
@@ -279,7 +291,7 @@ export const AnatomyLayers = ({
         }
         let ready: PreparedAtlas;
         try {
-          ready = prepareAtlas(gltf.scene, ATLASES[atlasId]);
+          ready = keepAtlasFrame(prepareAtlas(gltf.scene, ATLASES[atlasId]));
           if (atlasId === "bodyparts3d" && fittedBody === null) {
             for (const part of ready.parts) {
               if (part.system === "cardiovascular") attachGlucoseHeartOpacity(part.mesh);
@@ -311,7 +323,17 @@ export const AnatomyLayers = ({
         disposeObject3D(loaded.root);
       }
     };
-  }, [requested, atlasId, fittedBody, url, retry, onLoad, frame, standaloneVessels]);
+  }, [
+    requested,
+    atlasId,
+    fittedBody,
+    url,
+    retry,
+    onLoad,
+    frame,
+    standaloneVessels,
+    peripheralNerves,
+  ]);
   // On unmount only: a change of atlas (the HRA fallback) still takes the held copy.
   const heldVessels = useRef(false);
   useEffect(() => {

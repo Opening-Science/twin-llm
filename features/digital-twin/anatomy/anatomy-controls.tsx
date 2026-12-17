@@ -38,10 +38,11 @@ import {
   SYSTEM_LABEL,
   type AnatomyEnvelope,
 } from "./anatomy-copy";
-import { type AnatomyAction, type AnatomyState } from "./anatomy-state";
+import { type AnatomyAction, type AnatomyLoad, type AnatomyState } from "./anatomy-state";
 import { ATLAS_LOOKS } from "./atlas-look";
 import { atlasSexNote } from "./atlas-sex";
 import { highlightOptions, selectedHighlightValue } from "./highlight-options";
+import { NerveCredit } from "./nerve-credit";
 
 const STEP_UP = new Set(["ArrowRight", "ArrowUp", "PageUp"]);
 
@@ -425,6 +426,7 @@ export const AnatomyControls = ({
           </a>
         </p>
       ) : null}
+      {!compact && state.requested ? <NerveCredit load={state.load} /> : null}
     </section>
   );
 };
@@ -433,15 +435,24 @@ export const AnatomyControls = ({
 export const AtlasCredit = ({
   atlasId,
   fittedShown,
-}: Readonly<{ atlasId: AtlasId; fittedShown: boolean }>) => {
+  load,
+}: Readonly<{
+  atlasId: AtlasId;
+  fittedShown: boolean;
+  /** The atlas load, so the peripheral nerves' credit shows whenever they do. */
+  load?: AnatomyLoad;
+}>) => {
   const entry = ATLASES[atlasId];
   return (
-    <p className="text-muted-foreground mt-2 text-[0.6875rem] leading-relaxed">
-      {entry.attribution}{" "}
-      {fittedShown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
-      <a href={entry.licenceUrl} target="_blank" rel="noreferrer" className="underline">
-        CC BY 4.0
-      </a>
-    </p>
+    <>
+      <p className="text-muted-foreground mt-2 text-[0.6875] leading-relaxed">
+        {entry.attribution}{" "}
+        {fittedShown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
+        <a href={entry.licenceUrl} target="_blank" rel="noreferrer" className="underline">
+          CC BY 4.0
+        </a>
+      </p>
+      {load ? <NerveCredit load={load} /> : null}
+    </>
   );
 };

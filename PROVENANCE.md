@@ -71,6 +71,15 @@ Downloaded by `bun run anatomy:fetch` from the `anatomy-effects-v1` release of t
 | ----------------- | ----------------------- | --------- | ------------------------------------------------------------------ | ---------- |
 | Glucose particles | `glucose-particles.glb` | 1,749,892 | `000834e73f4b008eb81a753a50d924ce52a8564b1cdec10bdb3911f90429d169` | 2026-11-19 |
 
+## Peripheral nerves (made locally by Blender, not committed)
+
+Source: Z-Anatomy `NervousSystem100.fbx` (z-anatomy.com, based on BodyParts3D © The Database Center for Life Science, CC BY-SA 4.0), from `https://github.com/LluisV/Z-Anatomy/raw/PC-Version/Resources/Models/FBX/NervousSystem100.fbx`, 53,887,724 bytes, SHA-256 `3ea1aad64956cad27348a27b8fb50494b7cc307c6bc77bee0810ec2a67dff2b1`, downloaded 2026-12-16; pinned in `packages/anatomy/nerves.ts` and never committed. `scripts/blender/fit_nerves.py` opens it only with Blender's FBX importer, keeps the spinal nerve roots and cauda equina, the brachial plexus with the arm nerves, the intercostal nerves, the lumbar and sacral plexus with the leg nerves and the vagus, simplifies them, and fits them to the pinned HRA atlas with one uniform scale and a translation; each arm's branches are then turned rigidly at the shoulder, elbow and wrist to the arm pose of the pinned rigged ANNY demo body (`anny-adult-f.rigged.glb` or `anny-adult-m.rigged.glb`). The output goes to gitignored `data/anatomy/nerves/` (CC BY-SA 4.0) and is served only when its bytes match the pin. The public download is not set up yet.
+
+| Nerves for          | File                                | Bytes     | SHA-256                                                            | Made       |
+| ------------------- | ----------------------------------- | --------- | ------------------------------------------------------------------ | ---------- |
+| HuBMAP HRA (female) | `nerves/z-anatomy-nerves.hra-f.glb` | 2,083,020 | `eb513800ebca2614e517ec84f4880df48191ee139e80328e3fcc39c7dd1f5598` | 2026-12-16 |
+| HuBMAP HRA (male)   | `nerves/z-anatomy-nerves.hra-m.glb` | 2,093,604 | `0f218621109549783b3e4556ee0b20c37cba41bc8b68123a6a44b09b0f3abbf6` | 2026-12-16 |
+
 ## Synthetic demo bodies (fetched, not committed)
 
 Downloaded by `bun run anatomy:fetch` from `https://opentwin.opening.science/models/` into gitignored `data/anatomy/`; every byte is checked against the pin in `packages/anatomy/demo-bodies.ts`. ANNY (NAVER LABS Europe / NAVER Corporation, arXiv:2511.03589), baked by open-twin-xr `scripts/anny/bake.py` and posed to BodyParts3D; Apache-2.0 code over CC0-1.0 shape assets; no scan of any person. The build commit behind these files is not published upstream.
