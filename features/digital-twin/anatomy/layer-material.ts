@@ -278,12 +278,33 @@ export const applyMixToUniforms = (uniforms: LayerUniforms, mix: LayerMix): void
  * The tint is worked out in OKLCH, not by mixing RGB. Mixing a pale part such
  * as the cream brain 60% toward the blue cancels the two hues out and leaves
  * lavender grey, which reads as dimmed. Here the lit part takes the focus
- * colour's hue and chroma, and only its lightness is mixed, so every part
- * lights the same clear blue while keeping some of its own lightness.
+ * colour's hue, and only its lightness is mixed, so every part lights the
+ * same clear blue while keeping some of its own lightness.
+ *
+ * The ring alone was too faint on the body (#716): the dark theme's pale ring
+ * lit the heart a washed-out sky blue beside the pale pink lungs. So the lit
+ * part's lightness moves toward the ring's, but never toward one paler than
+ * where the ring's hue is most vivid in sRGB; its chroma is lifted past the
+ * ring's (then fitted to sRGB); and the glow is the lit colour itself, not
+ * the paler ring, so the scene's light does not wash it back out. The hue
+ * still comes from the theme's ring, and the light theme's darker ring keeps
+ * its own lightness.
+ *
+ * A neutral colour (the hover's `--foreground`) has no hue to make vivid: it
+ * keeps the plain tint toward its own lightness and a fainter glow in itself.
  */
-/** How far the base lightness moves toward the highlight colour's, 0..1. */
+/** How far the base lightness moves toward the target lightness, 0..1. */
 export const HIGHLIGHT_TINT = 0.6;
-export const HIGHLIGHT_INTENSITY = 0.25;
+/** How much the ring's chroma is lifted on a lit part, before the gamut fit. */
+export const HIGHLIGHT_CHROMA = 1.6;
+export const HIGHLIGHT_INTENSITY = 0.4;
+/** The glow of a part lit in a neutral colour (hover). */
+export const NEUTRAL_INTENSITY = 0.25;
+/** Below this OKLCH chroma a focus colour counts as neutral. */
+const NEUTRAL_CHROMA = 0.03;
+
+const isNeutral = (focus: Color): boolean =>
+  oklchOfLinear([focus.r, focus.g, focus.b])[1] < NEUTRAL_CHROMA;
 
 /** The largest chroma at or below `chroma` that sRGB can show at this lightness and hue. */
 const fitChroma = (lightness: number, chroma: number, hue: number): number => {
@@ -294,12 +315,23 @@ const fitChroma = (lightness: number, chroma: number, hue: number): number => {
   return fits ?? 0;
 };
 
+/** The lightness at which sRGB shows `hue` with the most chroma (its gamut cusp), to 0.01. */
+export const vividLightness = (hue: number): number => {
+  const lightnesses = Array.from({ length: 81 }, (_, i) => 0.1 + i * 0.01);
+  return lightnesses.reduce((best, lightness) =>
+    fitChroma(lightness, 0.4, hue) > fitChroma(best, 0.4, hue) ? lightness : best,
+  );
+};
+
 /** The colour a part with base colour `base` takes when lit in `focus` (both linear sRGB). */
 export const highlightTint = (base: Color, focus: Color): Color => {
   const [baseLightness] = oklchOfLinear([base.r, base.g, base.b]);
   const [focusLightness, chroma, hue] = oklchOfLinear([focus.r, focus.g, focus.b]);
-  const lightness = baseLightness + (focusLightness - baseLightness) * HIGHLIGHT_TINT;
-  const [r, g, b] = linearSrgb([lightness, fitChroma(lightness, chroma, hue), hue]);
+  const neutral = isNeutral(focus);
+  const target = neutral ? focusLightness : Math.min(focusLightness, vividLightness(hue));
+  const lightness = baseLightness + (target - baseLightness) * HIGHLIGHT_TINT;
+  const lifted = neutral ? chroma : chroma * HIGHLIGHT_CHROMA;
+  const [r, g, b] = linearSrgb([lightness, fitChroma(lightness, lifted, hue), hue]);
   const unit = (v: number): number => Math.min(1, Math.max(0, v));
   return new Color().setRGB(unit(r), unit(g), unit(b));
 };
@@ -359,11 +391,10 @@ const lightUp = (
       emissiveIntensity: OWN_HUE_INTENSITY,
     };
   }
-  return {
-    color: highlightTint(material.color, highlight),
-    emissive: highlight,
-    emissiveIntensity: HIGHLIGHT_INTENSITY,
-  };
+  const color = highlightTint(material.color, highlight);
+  return isNeutral(highlight)
+    ? { color, emissive: highlight, emissiveIntensity: NEUTRAL_INTENSITY }
+    : { color, emissive: color.clone(), emissiveIntensity: HIGHLIGHT_INTENSITY };
 };
 
 /**
