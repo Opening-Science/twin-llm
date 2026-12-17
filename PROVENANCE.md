@@ -128,6 +128,10 @@ Copied unchanged from each company's brand assets for developers, checked agains
 
 `public/geo/natural-earth/` and `infrastructure/charts/choropleth/location-index.json` are built by `scripts/geo/build-natural-earth.ts` from Natural Earth 5.1.1 (`ne_50m_admin_0_countries.zip`, SHA-256 `5fed433373581fa648920435f937d95f2d3c0200e067409c6478dcdf1b853139`; `ne_10m_admin_1_states_provinces.zip`, SHA-256 `efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05`), simplified as `public/geo/natural-earth/README.md` describes. No code from another map library is used; the projection (Equal Earth) and the SVG paths are our own (`infrastructure/charts/choropleth/`).
 
+## Twin Recap globe (committed, public domain)
+
+`public/recap/objects/globe_v3.glb` (SHA-256 `42e730f3b4b5e6f456f97f5db3225cf8310ca03c0ae51f435f5351dffa7be9b0`) is our own Blender model. The sea sphere, materials and land extrusion are ours. The land outlines are Natural Earth's 1:110m land (`ne_110m_land.geojson`, SHA-256 `9e0729ee253ca7d7a5c4ae9395fb1902264c5377c52e224d13dd85010e2835d9`): 67 polygons kept, 60 islands under 1 square degree left out. It holds no scan or person data, and the pin and trail are drawn by the app. It is listed with its origin, source and licence in `public/recap/objects/manifest.json`.
+
 ## geoBoundaries boundaries (committed, CC BY 4.0)
 
 `public/geo/geoboundaries/admin1/KEN.json` and Kenya's states in `infrastructure/charts/choropleth/location-index.json` are built by `scripts/geo/build-geoboundaries.ts` (#422) from geoBoundaries `geoBoundaries-KEN-ADM1.geojson` (gbOpen, boundary `KEN-ADM1-32016919`; repository `wmgeolab/geoBoundaries` at commit `8ce2700661a28ee944350e2b329bbabb58d2ff83`; SHA-256 `a3e073594494eb740e42fadec63acda982f6a745bb64ee4aa152453ccc46f94e`), simplified like the Natural Earth states as `public/geo/geoboundaries/README.md` describes. geoBoundaries is CC BY 4.0 (its source, the RCMRD GeoPortal counties, is public domain); the credit is in `NOTICE` and under every map drawn from the file.
