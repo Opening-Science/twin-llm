@@ -55,10 +55,27 @@ export const withViewParts = (): TransformStream<Chunk, Chunk> => {
   });
 };
 
+/** Reads `stream` to its end, handing each chunk to `write` in order. */
+const drain = async (
+  stream: ReadableStream<Chunk>,
+  write: (chunk: Chunk) => void,
+): Promise<void> => {
+  const reader = stream.getReader();
+  const next = async (): Promise<void> => {
+    const { done, value } = await reader.read();
+    if (done) return;
+    write(value);
+    return next();
+  };
+  return next();
+};
+
 /**
  * The browser's half of one turn. The model's own parts stream through as they
- * come, each view after the tool call that drew it, without their `finish` chunk; that waits for `finished`, so metadata
- * (metrics and the response document) always lands before the stream ends.
+ * come, each view after the tool call that drew it, without their `finish`
+ * chunk; that waits for the model stream to drain and for `finished`, so the
+ * order is always all text, then metadata (metrics and the response document),
+ * then `finish`.
  * `finished` resolving to null still ends the stream, just without metadata.
  *
  * `reviewing` resolves true when an Ultra answer's number check starts (#366);
@@ -81,7 +98,6 @@ export const twinUIMessageResponse = ({
   createUIMessageStreamResponse({
     stream: createUIMessageStream<ChatUIMessage>({
       execute: async ({ writer }) => {
-        writer.merge(modelStream.pipeThrough(withViewParts()));
         void reviewing?.then((started) => {
           if (started) {
             // Not transient: the browser reads it from the message's parts.
@@ -91,10 +107,21 @@ export const twinUIMessageResponse = ({
         const heartbeat = setInterval(() => {
           writer.write({ type: "data-heartbeat", data: null, transient: true });
         }, heartbeatMs);
-        const metadata = await finished.finally(() => clearInterval(heartbeat));
-        if (metadata)
-          writer.write({ type: "message-metadata", messageMetadata: metadata });
-        writer.write({ type: "finish" });
+        try {
+          // Drained here, not merged: `merge` returns at once, so `finish`
+          // could overtake text still in flight (#1012).
+          await drain(modelStream.pipeThrough(withViewParts()), (chunk) =>
+            writer.write(chunk),
+          ).catch((error: unknown) => {
+            writer.write({ type: "error", errorText: onError(error) });
+          });
+          const metadata = await finished;
+          if (metadata)
+            writer.write({ type: "message-metadata", messageMetadata: metadata });
+          writer.write({ type: "finish" });
+        } finally {
+          clearInterval(heartbeat);
+        }
       },
       onError,
     }),
