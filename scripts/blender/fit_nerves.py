@@ -26,19 +26,19 @@ brain, top and bottom of the spinal cord, the soles); across and front to
 back the spinal cords' centres meet, so the nerve roots reach the atlas's
 cord. glTF export turns Blender's Z-up into the atlas's Y-up.
 
-Arms (`--arm-body`, Peter's decision of 16 Dec): the HRA atlases have no
-arm bones, and the viewer shows them inside the ANNY demo body, whose arms
-hang closer to the trunk than the source's. So each arm's brachial branches
-turn rigidly about that side's shoulder joint (ANNY's `upperarm01` head,
-with the body placed as the viewer places it) by the angle that puts the
-most arm nerve points inside the body's skin and within 6 cm of its arm
-bones (shoulder, elbow, wrist, fingertip), then nearest those bones. The
-roots, trunks and cords stay; the turn blends in over the first 6 cm down
-the arm, so the branches bend instead of kinking, and no distance to the
-shoulder changes. ANNY's elbow is bent about 19 degrees and the source's
-arm is nearly straight, so one rigid turn leaves part of the forearm and
-hand outside; the report gives the share. Fitted to the ANNY demo
-pose only: scan bodies with other arm poses do not match yet.
+Arms (`--arm-body`, Peter's decisions of 16 and 17 Dec): the HRA atlases
+have no arm bones, and the viewer shows them inside the ANNY demo body. The
+source arm is straight with the palm forward; ANNY's elbow is bent and its
+palm faces the thigh. So each arm's brachial branches take three rigid
+turns, at ANNY's shoulder, elbow and wrist (`upperarm01`, `lowerarm01` and
+`wrist` heads, with the body placed as the viewer places it). Each turn
+moves everything past its joint and is the one that brings those points
+least far outside the body's skin and near its bones (shoulder, elbow,
+wrist, middle fingertip). The roots, trunks and cords stay; the shoulder
+turn blends in over the first 6 cm down the arm and the elbow and wrist
+turns over 4 cm across the joint, so nothing kinks, and no distance to a
+joint changes. Fitted to the ANNY demo pose only: scan bodies with other
+arm poses do not match yet.
 `--arm-turn off` loads the body for the report but leaves the arms as they are.
 
 Every kept mesh carries `anatomical_structure_of` (the viewer's group key),
@@ -152,10 +152,15 @@ def inside_share(points: np.ndarray, skin: BVHTree) -> float:
 
 
 HIDDEN_FROM_BOX = ("Skin", "Adipose", "Placenta", "Omentum")
-# How far down the arm from the shoulder the turn blends in, so the branches bend instead of kinking.
+# How far down the arm from the shoulder the shoulder turn blends in, so the branches bend instead of kinking.
 ARM_BLEND_M = 0.06
-ARM_GRID_FLEX = np.arange(-16, 16.01, 2.0)
-ARM_GRID_ABD = np.arange(-20, 20.01, 1.0)
+# The elbow and wrist turns blend in over this span centred on the joint.
+JOINT_BLEND_M = 0.04
+# Step-halving search over each turn's rotation vector, in degrees.
+TURN_STEPS_DEG = (16.0, 8.0, 4.0, 2.0, 1.0)
+TURN_MAX_DEG = 100.0
+# How much nearness to the body's bones counts beside distance outside the skin.
+BONE_PULL = 0.25
 
 
 def smoothstep(x: np.ndarray) -> np.ndarray:
@@ -237,77 +242,114 @@ def chain_distance(points: np.ndarray, chain: np.ndarray) -> np.ndarray:
     return best
 
 
+def turn_weights(points: np.ndarray, joint: np.ndarray, down: np.ndarray, kind: str) -> np.ndarray:
+    """How much of a joint's turn each point takes: 0 above the joint, 1 past the blend."""
+    t = (points - joint) @ down
+    if kind == "shoulder":
+        return smoothstep(t / ARM_BLEND_M)
+    return smoothstep((t + JOINT_BLEND_M / 2) / JOINT_BLEND_M)
+
+
+def search_turn(score) -> np.ndarray:
+    """Deterministic step-halving search over a rotation vector (degrees), from no turn."""
+    best = np.zeros(3)
+    best_score = score(best)
+    for step in TURN_STEPS_DEG:
+        improved = True
+        while improved:
+            improved = False
+            for axis in range(3):
+                for sign in (1.0, -1.0):
+                    trial = best.copy()
+                    trial[axis] += sign * step
+                    if np.linalg.norm(trial) > TURN_MAX_DEG:
+                        continue
+                    value = score(trial)
+                    if value < best_score - 1e-7:
+                        best, best_score, improved = trial, value, True
+    return best
+
+
+def outside_stats(d: np.ndarray) -> dict:
+    """Share of points outside the skin, and how far out they are (cm)."""
+    out = np.maximum(-d, 0.0)
+    outside = out > 0
+    return {
+        "outsideShare": round(float(np.mean(outside)), 3),
+        "meanOutsideCm": round(float(out[outside].mean() * 100), 2) if outside.any() else 0.0,
+        "p90OutsideCm": round(float(np.percentile(out, 90) * 100), 2),
+        "maxOutsideCm": round(float(out.max() * 100), 2),
+    }
+
+
 def fit_arms(objs: list[bpy.types.Object], midline_x: float, body_tree: BVHTree, arm_bones: dict) -> dict:
     """
-    Turns each arm's brachial branches rigidly about that side's shoulder joint
-    so they sit inside the demo body's arm. Points medial to the shoulder (the
-    roots, trunks and cords) stay; the turn blends in over ARM_BLEND_M down the
-    arm, so nothing kinks and nothing stretches. The angle per side is the one
-    that puts the most arm points inside the body's skin and within 6 cm of
-    its arm bones (shoulder, elbow, wrist, fingertip), then nearest those bones.
+    Turns each arm's brachial branches rigidly at the demo body's shoulder,
+    then elbow, then wrist, so they sit inside its arm and hand. Each turn is
+    a rotation about that joint of everything past it; the shoulder turn
+    blends in over ARM_BLEND_M down the arm (the roots, trunks and cords
+    stay), the elbow and wrist turns over JOINT_BLEND_M across the joint, so
+    nothing kinks and no distance to a joint changes. Each turn is the one
+    that brings the points past that joint least far outside the body's skin
+    and near its bones (shoulder, elbow, wrist, middle fingertip).
     """
     clouds = [coords(o) for o in objs]
     every = np.concatenate(clouds)
     result: dict = {}
     for side, sign in (("L", 1.0), ("R", -1.0)):
         chain = arm_bones[side]
-        pivot = chain[0]
         mine = every[np.sign(every[:, 0] - midline_x) == sign]
         hand = mine[mine[:, 2] <= np.percentile(mine[:, 2], 3)].mean(axis=0)
-        axis = (hand - pivot) / np.linalg.norm(hand - pivot)
-        weight = smoothstep(((mine - pivot) @ axis) / ARM_BLEND_M)
-        arm = mine[weight > 0]
-        arm_w = weight[weight > 0]
-        pick = np.linspace(0, len(arm) - 1, min(1500, len(arm))).astype(int)
-        sample, sample_w = arm[pick], arm_w[pick]
+        shoulder_down = (hand - chain[0]) / np.linalg.norm(hand - chain[0])
+        arm = mine[turn_weights(mine, chain[0], shoulder_down, "shoulder") > 0]
+        sample = arm[np.linspace(0, len(arm) - 1, min(2000, len(arm))).astype(int)]
+        start = sample.copy()
+        stages = []
+        for k, kind in enumerate(("shoulder", "elbow", "wrist")):
+            pivot = chain[k]
+            if kind == "shoulder":
+                down = shoulder_down
+            else:
+                down = (chain[k] - chain[k - 1]) / np.linalg.norm(chain[k] - chain[k - 1])
+            w = turn_weights(sample, pivot, down, kind)
+            moving = w > 0
+            pts, pw = sample[moving], w[moving]
+            rest = chain[k:]
 
-        def turned(flex: float, abd: float) -> np.ndarray:
-            rv = np.radians([flex, abd, 0.0])[None, :] * sample_w[:, None]
-            return rotate(sample, pivot, rv)
+            def score(rv_deg: np.ndarray, pts=pts, pw=pw, pivot=pivot, rest=rest) -> float:
+                turned = rotate(pts, pivot, np.radians(rv_deg)[None, :] * pw[:, None])
+                out = np.maximum(-depths(turned, body_tree), 0.0)
+                return float(np.mean(out) + BONE_PULL * np.mean(chain_distance(turned, rest)))
 
-        def in_arm(points: np.ndarray) -> tuple[float, float]:
-            d = depths(points, body_tree)
-            near = chain_distance(points, chain)
-            return (-round(float(np.mean((d > 0) & (near < 0.06))), 2), float(np.mean(near)))
-
-        best = min(
-            ((f, a) for f in ARM_GRID_FLEX for a in ARM_GRID_ABD),
-            key=lambda fa: in_arm(turned(*fa)),
-        )
-        before = depths(sample, body_tree)
-        after = depths(turned(*best), body_tree)
+            rv = search_turn(score)
+            sample = rotate(sample, pivot, np.radians(rv)[None, :] * w[:, None])
+            stages.append((kind, pivot, down, rv))
+        forearm = (chain[2] - chain[1]) / np.linalg.norm(chain[2] - chain[1])
+        hand_idx = turn_weights(sample, chain[2], forearm, "wrist") >= 1
+        before, after = depths(start, body_tree), depths(sample, body_tree)
         result[side] = {
-            "pivotShoulderM": rounded(pivot),
-            "flexDegAboutX": float(best[0]),
-            "abductionDegAboutY": float(best[1]),
-            "turnDeg": round(float(np.degrees(np.linalg.norm(np.radians(best)))), 1),
-            "armInsideDemoBodyBefore": round(float(np.mean(before > 0)), 3),
-            "armInsideDemoBodyAfter": round(float(np.mean(after > 0)), 3),
-            "nerveHandFromShoulderM": round(float(np.linalg.norm(hand - pivot)), 3),
-            "bodyElbowWristFingerFromShoulderM": [round(float(np.linalg.norm(j - pivot)), 3) for j in chain[1:]],
-            "bodyElbowAngleDeg": round(
-                float(
-                    np.degrees(
-                        np.arccos(
-                            np.clip(
-                                ((chain[1] - chain[0]) @ (chain[2] - chain[1]))
-                                / (np.linalg.norm(chain[1] - chain[0]) * np.linalg.norm(chain[2] - chain[1])),
-                                -1,
-                                1,
-                            )
-                        )
-                    )
-                ),
-                1,
-            ),
-            "armToBonesMeanMBefore": round(float(np.mean(chain_distance(sample, chain))), 4),
-            "armToBonesMeanMAfter": round(float(np.mean(chain_distance(turned(*best), chain))), 4),
+            "turns": {
+                kind: {
+                    "pivotM": rounded(pivot),
+                    "rotationVectorDeg": [round(float(v), 1) for v in rv],
+                    "angleDeg": round(float(np.linalg.norm(rv)), 1),
+                }
+                for kind, pivot, _, rv in stages
+            },
+            "armOutsideBefore": outside_stats(before),
+            "armOutsideAfter": outside_stats(after),
+            "handPoints": int(hand_idx.sum()),
+            "handOutsideBefore": outside_stats(before[hand_idx]),
+            "handOutsideAfter": outside_stats(after[hand_idx]),
+            "armToBonesMeanMBefore": round(float(np.mean(chain_distance(start, chain))), 4),
+            "armToBonesMeanMAfter": round(float(np.mean(chain_distance(sample, chain))), 4),
         }
-        for obj, pts in zip(objs, clouds):
+        for pts in clouds:
             on_side = np.sign(pts[:, 0] - midline_x) == sign
-            w = smoothstep(((pts - pivot) @ axis) / ARM_BLEND_M) * on_side
-            rv = np.radians([best[0], best[1], 0.0])[None, :] * w[:, None]
-            pts[:] = np.where(w[:, None] > 0, rotate(pts, pivot, rv), pts)
+            for kind, pivot, down, rv in stages:
+                w = turn_weights(pts, pivot, down, kind) * on_side
+                turned = rotate(pts, pivot, np.radians(rv)[None, :] * w[:, None])
+                pts[:] = np.where(w[:, None] > 0, turned, pts)
     for obj, pts in zip(objs, clouds):
         set_coords(obj, pts)
     return result
@@ -441,7 +483,7 @@ def main() -> None:
         obj["source"] = SOURCE
         obj["fit"] = "uniform scale and translation to the HRA atlas, by TwinLLM"
         if arms and group == "BrachialPlexus":
-            obj["fit"] += "; arm branches turned rigidly at each shoulder to the ANNY demo body's arm pose"
+            obj["fit"] += "; arm branches turned rigidly at each shoulder, elbow and wrist to the ANNY demo body's arm pose"
         pts = coords(obj)
         sample = pts[:: max(1, len(pts) // 4000)]
         checks[group] = {

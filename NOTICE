@@ -79,7 +79,7 @@ The files were merged, simplified and shaded (ambient occlusion) by the Open Sci
 
 - Nerves from Z-Anatomy (z-anatomy.com), based on BodyParts3D © The Database Center for Life Science, CC BY-SA 4.0; fitted to this body by TwinLLM.
 
-The script keeps the trunk and limb nerves, simplifies them and fits them to the atlas with one uniform scale and a translation, then turns each arm's nerves rigidly at the shoulder to the ANNY demo body's arm pose. Share-alike applies to these model files, never to this code. Pins and details: `docs/anatomy.md`.
+The script keeps the trunk and limb nerves, simplifies them and fits them to the atlas with one uniform scale and a translation, then turns each arm's nerves rigidly at the shoulder, elbow and wrist to the ANNY demo body's arm pose. Share-alike applies to these model files, never to this code. Pins and details: `docs/anatomy.md`.
 
 ## Synthetic demo bodies
 

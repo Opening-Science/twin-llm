@@ -9,7 +9,7 @@ import { type AtlasId } from "./manifest";
  * roots and cauda equina, the brachial plexus with the arm nerves, the
  * intercostal nerves, the lumbar and sacral plexus with the leg nerves, and
  * the vagus, fitted to that atlas with one uniform scale and a translation
- * (each arm's branches then turned rigidly at the shoulder to the ANNY demo
+ * (each arm's branches then turned rigidly at the shoulder, elbow and wrist to the ANNY demo
  * body's arm pose; scan bodies with other arm poses don't match yet),
  * and marked `provenance: modelled`. The file is CC BY-SA 4.0 like its
  * source, is served as its own download beside the CC BY 4.0 atlas, and is
@@ -53,8 +53,8 @@ export const NERVES: Readonly<Record<NerveAtlasId, NerveEntry>> = Object.freeze(
     name: "Peripheral nerves for HRA female (Z-Anatomy)",
     fileName: "nerves/z-anatomy-nerves.hra-f.glb",
     url: null,
-    bytes: 2_083_148,
-    sha256: "bb7fffb3c1334d58bbb346e06e1b2e17eadf8d15c0314170461d8b22a8143ed9",
+    bytes: 2_083_020,
+    sha256: "eb513800ebca2614e517ec84f4880df48191ee139e80328e3fcc39c7dd1f5598",
     licenceUrl: CC_BY_SA_4,
     attribution: NERVE_ATTRIBUTION,
   },
@@ -63,8 +63,8 @@ export const NERVES: Readonly<Record<NerveAtlasId, NerveEntry>> = Object.freeze(
     name: "Peripheral nerves for HRA male (Z-Anatomy)",
     fileName: "nerves/z-anatomy-nerves.hra-m.glb",
     url: null,
-    bytes: 2_091_276,
-    sha256: "070171ded25e542f60052b5d98b3e5e1f173cd478f79d8ff0544ad0d81a6db25",
+    bytes: 2_093_604,
+    sha256: "0f218621109549783b3e4556ee0b20c37cba41bc8b68123a6a44b09b0f3abbf6",
     licenceUrl: CC_BY_SA_4,
     attribution: NERVE_ATTRIBUTION,
   },
