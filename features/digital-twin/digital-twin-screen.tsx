@@ -71,7 +71,7 @@ const SectionHead = ({
   <>
     <h2 className="font-display text-2xl tracking-tight">{title}</h2>
     {note ? (
-      <p className="text-muted-foreground mt-2 max-w-xl text-[15px] leading-relaxed">
+      <p className="text-muted-foreground mt-2 max-w-xl text-[0.9375rem] leading-relaxed">
         {note}
       </p>
     ) : null}

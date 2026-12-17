@@ -20,10 +20,10 @@ export const BiomarkerDetail = ({
   row,
   notes,
 }: Readonly<{ row: BiomarkerRow; notes: readonly string[] }>) => (
-  <span className="text-muted-foreground flex flex-col text-[11px] leading-snug font-normal">
+  <span className="text-muted-foreground flex flex-col text-[0.6875rem] leading-snug font-normal">
     {row.english ? <span>{row.english}</span> : null}
     {row.sourceStatus ? (
-      <StatusBadge tone={row.sourceStatus.tone} className="text-[11px]">
+      <StatusBadge tone={row.sourceStatus.tone} className="text-[0.6875rem]">
         {row.sourceStatus.label}
       </StatusBadge>
     ) : null}

@@ -412,7 +412,7 @@ export const AnatomyControls = ({
       </details>
 
       {!compact && state.requested ? (
-        <p className="text-muted-foreground mt-3 text-[11px] leading-relaxed">
+        <p className="text-muted-foreground mt-3 text-[0.6875rem] leading-relaxed">
           {entry.attribution}{" "}
           {fitted.shown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
           <a
@@ -436,7 +436,7 @@ export const AtlasCredit = ({
 }: Readonly<{ atlasId: AtlasId; fittedShown: boolean }>) => {
   const entry = ATLASES[atlasId];
   return (
-    <p className="text-muted-foreground mt-2 text-[11px] leading-relaxed">
+    <p className="text-muted-foreground mt-2 text-[0.6875rem] leading-relaxed">
       {entry.attribution}{" "}
       {fittedShown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
       <a href={entry.licenceUrl} target="_blank" rel="noreferrer" className="underline">
