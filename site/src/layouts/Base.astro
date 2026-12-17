@@ -1,0 +1,54 @@
+---
+// One main and one left-aligned h1 per page (web-harness/ASTRO.md). The
+// Open Science Foundation logo links to the foundation's site, top and bottom.
+import '../../app/assets/css/main.css'
+import '../../app/assets/css/accessibility.css'
+import SkipLink from '../../app/components/layout/SkipLink.vue'
+
+interface Props {
+  title: string
+  description: string
+}
+const { title, description } = Astro.props
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/')
+const logo = `${base}logo/Open-Science-Foundation_logo_positive.png`
+const linkClass =
+  'underline text-black hover:text-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue'
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href={logo} type="image/png" />
+  </head>
+  <body class="bg-white font-body text-black">
+    <header class="container-main flex flex-wrap items-center justify-between gap-24 py-24">
+      <SkipLink />
+      <a
+        href="https://opening.science"
+        class="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
+      >
+        <img src={logo} alt="Open Science Foundation" class="h-40 w-auto" />
+      </a>
+      <a href="https://github.com/Opening-Science/twin-llm" class={`font-mono text-base ${linkClass}`}>
+        TwinLLM on GitHub
+      </a>
+    </header>
+    <main id="main-content" tabindex="-1"><slot /></main>
+    <footer class="border-t border-cream">
+      <div class="container-main flex flex-wrap items-center gap-30 py-40">
+        <a
+          href="https://opening.science"
+          class="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
+        >
+          <img src={logo} alt="Open Science Foundation" class="h-40 w-auto" />
+        </a>
+        <a href="https://github.com/Opening-Science/twin-llm" class={`text-base ${linkClass}`}>GitHub</a>
+        <a href="https://github.com/Opening-Science" class={`text-base ${linkClass}`}>All projects</a>
+        <p class="font-mono text-sm text-gray">Research use only. Not medical advice.</p>
+      </div>
+    </footer>
+  </body>
+</html>
