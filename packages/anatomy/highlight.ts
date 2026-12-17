@@ -40,9 +40,13 @@ export const litPartsHidden = (
   parts: readonly PartView[],
   layers: Readonly<Record<AtlasLayerId, boolean>>,
   hiddenSystems: readonly OrganSystem[],
+  hiddenGroups: readonly string[] = [],
 ): boolean => {
   const lit = highlight ? partsFor(highlight, parts) : [];
-  return lit.length > 0 && lit.every((part) => !partShown(part, layers, hiddenSystems));
+  return (
+    lit.length > 0 &&
+    lit.every((part) => !partShown(part, layers, hiddenSystems, hiddenGroups))
+  );
 };
 
 /** HRA writes some groups tissue first in one atlas only (`#VHMDuctsLiver`, `#VHFLiverDucts`). */
