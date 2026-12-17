@@ -64,6 +64,15 @@ describe("scansToAutoSync", () => {
     ).toEqual([7, 6, 5]);
   });
 
+  test("same-day scans go by scan number, whether the time is bare or full", () => {
+    expect(
+      scansToAutoSync(
+        [scan(8, "2026-11-02T18:00:00Z", "missing"), scan(9, "2026-11-02", "missing")],
+        NOW,
+      ),
+    ).toEqual([9, 8]);
+  });
+
   test("stops at the limit", () => {
     const many = Array.from({ length: 10 }, (_, i) =>
       scan(i + 1, `2026-11-${String(i + 1).padStart(2, "0")}T10:00:00Z`, "missing"),

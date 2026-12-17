@@ -105,7 +105,7 @@ export function YourDayIntervalChart<Lane extends string>({
                     aria-current={
                       startMs <= cursorMs && cursorMs < endMs ? "time" : undefined
                     }
-                    className="hover:bg-muted focus-visible:outline-ring aria-[current=time]:bg-muted flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 aria-[current=time]:font-semibold"
+                    className="hover:bg-muted focus-visible:outline-ring aria-[current=time]:bg-muted flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 aria-[current=time]:font-semibold pointer-coarse:min-h-11"
                     onClick={() => seek(startMs)}
                   >
                     <span

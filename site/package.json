@@ -1,0 +1,30 @@
+{
+  "name": "twinllm-site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/output-check.mjs dist",
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
+    "check": "ASTRO_TELEMETRY_DISABLED=1 astro check",
+    "design:check": "node scripts/design-check.mjs && node scripts/design-policy.mjs",
+    "design:tokens": "node scripts/design-tokens.mjs",
+    "design:tokens:check": "node scripts/design-tokens.mjs --check",
+    "verify": "npm run design:check && npm run design:tokens:check && npm run check && npm run build"
+  },
+  "dependencies": {
+    "@astrojs/vue": "5.1.4",
+    "@tailwindcss/vite": "4.3.3",
+    "astro": "5.18.2",
+    "tailwindcss": "4.3.3",
+    "vue": "3.5.42"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.10",
+    "typescript": "5.9.3"
+  }
+}

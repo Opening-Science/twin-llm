@@ -99,6 +99,18 @@ export const parseSyncRequest = (body: unknown): WearableSyncRequest => {
   };
 };
 
+/**
+ * The metrics that belong to a day. A window with none is one the vendor had
+ * nothing for: Oura's age, for one, comes back for any window, so the plain
+ * count never reaches zero. The full-history walk (#1053) stops there.
+ */
+export const datedMetricCount = (metrics: readonly unknown[]): number =>
+  metrics.filter((metric) => {
+    if (typeof metric !== "object" || metric === null) return false;
+    const date: unknown = Reflect.get(metric, "date");
+    return typeof date === "string" && date !== "";
+  }).length;
+
 export const createWearableSyncHandler = (deps: WearableSyncDeps) => {
   const copy = COPY[deps.provider];
 
@@ -134,6 +146,7 @@ export const createWearableSyncHandler = (deps: WearableSyncDeps) => {
       return NextResponse.json({
         ok: true,
         metricCount: summary.metrics.length,
+        datedMetricCount: datedMetricCount(summary.metrics),
         window: summary.window,
       });
     } catch (error) {

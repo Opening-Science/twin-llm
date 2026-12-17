@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import type { Observation } from "fhir/r4";
 
 import { plainCipher } from "@/infrastructure/field-cipher";
 import type { OuraSummary } from "@/infrastructure/oura-types";
@@ -9,6 +10,7 @@ import { fakeWearableStore } from "@/tests/support/fake-wearable-store";
 import {
   disconnectOura,
   getLatestOuraSummary,
+  getOuraHistoryBundle,
   OURA_OAUTH_SCOPES,
   OURA_SYNC_TYPES,
   saveOuraSnapshot,
@@ -200,5 +202,111 @@ describe("a Oura sync racing Unlink (PR #998 review)", () => {
     expect(store.connections()[0]?.lastSyncAt).toBeInstanceOf(Date);
     expect(store.snapshots()).toHaveLength(1);
     expect(store.snapshots()[0]?.userId).toBe(USER_ID);
+  });
+});
+
+describe("getOuraHistoryBundle", () => {
+  type FindManyArgs = Readonly<{
+    where: Record<string, unknown>;
+    orderBy: unknown;
+    take: number;
+    select: Record<string, boolean>;
+  }>;
+
+  const stepsSnapshot = (id: string, day: string, value: number) => ({
+    id,
+    userId: USER_ID,
+    startDate: day,
+    endDate: day,
+    summary: JSON.stringify(STORED_SUMMARY),
+    fhirBundle: JSON.stringify({
+      resourceType: "Bundle",
+      type: "collection",
+      entry: [
+        {
+          resource: {
+            resourceType: "Observation",
+            status: "final",
+            code: { coding: [{ system: "http://loinc.org", code: "55423-8" }] },
+            effectiveDateTime: day,
+            valueQuantity: { value },
+          },
+        },
+      ],
+    }),
+    syncedAt: new Date(`${day}T20:00:00Z`),
+  });
+
+  test("reads every snapshot the range can need, only the columns it uses, and merges them", async () => {
+    const queries: FindManyArgs[] = [];
+    const rows = [
+      stepsSnapshot("newer", "2026-01-03", 900),
+      stepsSnapshot("older", "2026-01-02", 800),
+    ];
+    const database = () => ({
+      ouraSnapshot: {
+        findMany: async (args: FindManyArgs) => {
+          queries.push(args);
+          return rows.map((row) =>
+            Object.fromEntries(
+              Object.entries(row).filter(([field]) => args.select[field] === true),
+            ),
+          );
+        },
+      },
+    });
+    const merged = await getOuraHistoryBundle(
+      USER_ID,
+      { from: "2026-01-02", to: "2026-01-03" },
+      {
+        database: database as never,
+        cipher: async () => plainCipher,
+        today: () => "2026-01-05",
+      },
+    );
+    expect(queries).toEqual([
+      {
+        where: {
+          userId: USER_ID,
+          user: { ouraConnection: { isNot: null } },
+          startDate: { lte: "2026-01-04" },
+          endDate: { gte: "2026-01-01" },
+        },
+        orderBy: [{ syncedAt: "desc" }, { id: "desc" }],
+        take: 366,
+        select: {
+          id: true,
+          syncedAt: true,
+          startDate: true,
+          endDate: true,
+          fhirBundle: true,
+        },
+      },
+    ]);
+    expect(
+      (merged?.entry ?? []).map(({ resource }) =>
+        resource?.resourceType === "Observation"
+          ? (resource as Observation).valueQuantity?.value
+          : null,
+      ),
+    ).toEqual([800, 900]);
+  });
+
+  test("no stored snapshot reads as no bundle, without asking for keys", async () => {
+    let asked = false;
+    const merged = await getOuraHistoryBundle(
+      USER_ID,
+      { from: "2026-01-02", to: "2026-01-03" },
+      {
+        database: (() => ({ ouraSnapshot: { findMany: async () => [] } })) as never,
+        cipher: async () => {
+          asked = true;
+          return plainCipher;
+        },
+        today: () => "2026-01-05",
+      },
+    );
+    expect(merged).toBeNull();
+    expect(asked).toBe(false);
   });
 });

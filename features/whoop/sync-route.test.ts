@@ -224,6 +224,7 @@ describe("POST /api/whoop/sync error surface", () => {
     expect(await res.json()).toEqual({
       ok: true,
       metricCount: 6,
+      datedMetricCount: 6,
       window: { startDate: "2026-01-01", endDate: "2026-01-04" },
     });
 

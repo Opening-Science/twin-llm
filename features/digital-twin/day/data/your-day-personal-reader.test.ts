@@ -1,6 +1,7 @@
 import { expect, mock, test } from "bun:test";
 
 import { SYNTHETIC_OURA_DATA } from "@/features/oura/fixtures/synthetic-sync-data";
+import { type HistoryWindow } from "@/features/wearables/snapshot-history";
 import { buildGoogleHealthFhirBundle } from "@/infrastructure/open-twin-adapters/google-health";
 import { buildOuraFhirBundle } from "@/infrastructure/open-twin-adapters/oura";
 import { type AppendInput } from "@/packages/audit/append";
@@ -33,9 +34,9 @@ const dependencies = (
     async (..._args: Parameters<PersonalReplayDeps["readPersonalDayObservations"]>) =>
       rows,
   ),
-  getLatestOuraBundle: mock(async (_userId: string) => null),
-  getLatestWhoopBundle: mock(async (_userId: string) => null),
-  getLatestGoogleHealthBundle: mock(async (_userId: string) => ({
+  getOuraHistoryBundle: mock(async (_userId: string, _window: HistoryWindow) => null),
+  getWhoopHistoryBundle: mock(async (_userId: string, _window: HistoryWindow) => null),
+  getGoogleHealthHistoryBundle: mock(async (_userId: string, _window: HistoryWindow) => ({
     resourceType: "Bundle",
     entry: [
       {
@@ -79,9 +80,12 @@ test("reads the scoped day, audits only the returned row count, then releases th
     new Date("2026-10-26T00:00:00Z"),
     5001,
   );
-  expect(deps.getLatestOuraBundle).toHaveBeenCalledWith(userId);
-  expect(deps.getLatestWhoopBundle).toHaveBeenCalledWith(userId);
-  expect(deps.getLatestGoogleHealthBundle).toHaveBeenCalledWith(userId);
+  expect(deps.getOuraHistoryBundle).toHaveBeenCalledWith(userId, { from: day, to: day });
+  expect(deps.getWhoopHistoryBundle).toHaveBeenCalledWith(userId, { from: day, to: day });
+  expect(deps.getGoogleHealthHistoryBundle).toHaveBeenCalledWith(userId, {
+    from: day,
+    to: day,
+  });
   expect(deps.append).toHaveBeenCalledTimes(1);
   expect(returned).not.toHaveBeenCalled();
   audited.resolve();
@@ -129,8 +133,8 @@ test("reads and audits both connectors' mapped activity intervals without exposi
   );
   const deps = {
     ...dependencies([]),
-    getLatestOuraBundle: async () => oura,
-    getLatestGoogleHealthBundle: async () => google,
+    getOuraHistoryBundle: async () => oura,
+    getGoogleHealthHistoryBundle: async () => google,
   };
   const replay = await readPersonalReplay(deps, actor, userId, date, "UTC");
   expect(replay.chartData.activity).toEqual([

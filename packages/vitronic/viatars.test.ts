@@ -5,6 +5,7 @@ import {
   newestViatarForProbandId,
   scanRefsForViatars,
   scanSyncState,
+  storedScanTime,
   viatarsForProbandId,
 } from "./viatars";
 
@@ -180,5 +181,20 @@ describe("scanSyncState", () => {
         snapshot: { viatarId: 13, glbSha256: null, markers: null, presetName: null },
       }),
     ).toBe("incomplete");
+  });
+});
+
+describe("storedScanTime", () => {
+  const saved = new Date("2026-12-09T19:00:00Z");
+
+  test("uses the day the scan was taken", () => {
+    const summary = { window: { startDate: "2026-10-23", endDate: "2026-10-23" } };
+    expect(storedScanTime(summary, saved)).toBe("2026-10-23");
+  });
+
+  test("falls back to the save time when the scan day is unknown", () => {
+    const summary = { window: { startDate: "unknown", endDate: "unknown" } };
+    expect(storedScanTime(summary, saved)).toBe("2026-12-09T19:00:00.000Z");
+    expect(storedScanTime(null, saved)).toBe("2026-12-09T19:00:00.000Z");
   });
 });

@@ -82,13 +82,20 @@ export const layerMix = (layer: LayerId, depth: number): LayerMix => {
 export const applyMask = (mix: LayerMix, shown: boolean): LayerMix =>
   shown ? mix : { ...mix, visible: false };
 
-/** A part's own toggles: its layer's checkbox and, for organs, its system chip. */
+/**
+ * A part's own toggles: its layer's checkbox and, for organs, its system chip
+ * and, for a group the viewer may hide (the HRA mammary glands), its own box.
+ */
 export const partShown = (
-  part: Readonly<{ layer: AtlasLayerId; system: OrganSystem }>,
+  part: Readonly<{ layer: AtlasLayerId; system: OrganSystem; group?: string | null }>,
   layers: Readonly<Record<AtlasLayerId, boolean>>,
   hiddenSystems: readonly OrganSystem[],
+  hiddenGroups: readonly string[] = [],
 ): boolean =>
-  layers[part.layer] && (part.layer !== "organs" || !hiddenSystems.includes(part.system));
+  layers[part.layer] &&
+  (part.layer !== "organs" ||
+    (!hiddenSystems.includes(part.system) &&
+      !(part.group != null && hiddenGroups.includes(part.group))));
 
 /**
  * Exponential approach to the target, frame-rate independent. Reduced motion
