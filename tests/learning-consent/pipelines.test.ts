@@ -189,6 +189,8 @@ const NOT_LEARNING: Readonly<Record<string, string>> = {
   "blender:fit-atlas":
     "fits pinned atlases to synthetic demo bodies in Blender; no data rows",
   "blender:cleanup": "cleans the synthetic demo body in Blender; refuses BodyLoop paths",
+  "blender:fit-skeleton":
+    "fits the pinned s0859 ribcage to the HRA female spine in Blender; no data rows",
   "blender:self-check": "runs the Blender scripts on synthetic meshes; no data rows",
   "anatomy:quantise-fitted":
     "quantises the atlases fitted to synthetic demo bodies; no data rows",

@@ -387,10 +387,11 @@ describe("anatomy:fetch --skeleton", () => {
   });
 
   test("while unpublished, a missing or wrong build downloads nothing and says so", async () => {
-    for (const existing of [
+    const cases: Record<string, Uint8Array>[] = [
       {},
       { "/atlases/s0859.reference.glb": new Uint8Array([1]) },
-    ]) {
+    ];
+    for (const existing of cases) {
       const h = harness(byUrl, existing);
       const code = await runAnatomyFetch(["--skeleton", "s0859"], h.io, {
         ...h.deps,
