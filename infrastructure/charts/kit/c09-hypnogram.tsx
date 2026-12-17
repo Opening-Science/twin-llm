@@ -9,6 +9,8 @@ import {
   dimmed,
   useChartFocus,
 } from "./chart-focus";
+import { useRootScale } from "../chart-frame";
+
 import { formatDuration } from "./format";
 import {
   hypnogram,
@@ -38,6 +40,7 @@ const STAGE_FILL: Readonly<Record<SleepStage, string>> = {
 export const hoursMinutes = (minutes: number): string =>
   formatDuration(Math.max(0, minutes));
 
+/** The lane words' column, in px at the default root size; scaled with the root (#1054). */
 const LABELS = 84;
 
 /**
@@ -75,9 +78,13 @@ export const Hypnogram = ({
     return () => observer.disconnect();
   }, [fillHeight]);
 
-  const height = fillHeight && slotHeight > 0 ? slotHeight : compact ? 136 : 200;
-  const plot = height - 24;
-  const tightLanes = compact && plot / STAGE_LANES.length < 36;
+  // Words are rem-sized, so their offsets grow with the root (the booth doubles it).
+  const scale = useRootScale();
+  const labelColumn = LABELS * scale;
+  const height =
+    fillHeight && slotHeight > 0 ? slotHeight : (compact ? 136 : 200) * scale;
+  const plot = height - 24 * scale;
+  const tightLanes = compact && plot / STAGE_LANES.length < 36 * scale;
   // The blocks in time order; their order does not depend on the width.
   const order = hypnogram(spans, { width: 1, height: 1 }).blocks;
   const live = state === "default" && !totals && order.some((b) => b.readout);
@@ -90,9 +97,9 @@ export const Hypnogram = ({
     defaultFocus,
     // Between blocks, the block at that time of night.
     pick: (x, _y, width) => {
-      const at = x - LABELS;
+      const at = x - labelColumn;
       const blocks = hypnogram(spans, {
-        width: Math.max(40, width - LABELS),
+        width: Math.max(40, width - labelColumn),
         height: plot,
       }).blocks;
       const index = blocks.findIndex((b) => at >= b.x && at <= b.x + b.width);
@@ -103,7 +110,7 @@ export const Hypnogram = ({
   const chart = (
     <ChartSvg height={height}>
       {(width) => {
-        const plotWidth = Math.max(40, width - LABELS);
+        const plotWidth = Math.max(40, width - labelColumn);
         const out = hypnogram(state === "default" && !totals ? spans : [], {
           width: plotWidth,
           height: plot,
@@ -116,7 +123,7 @@ export const Hypnogram = ({
             {STAGE_LANES.map((stage) => (
               <g key={stage} transform={`translate(0 ${out.laneY[stage]})`}>
                 <text
-                  y={tightLanes ? 11 : 14}
+                  y={(tightLanes ? 11 : 14) * scale}
                   className={
                     tightLanes
                       ? "fill-foreground font-sans text-xs"
@@ -126,13 +133,13 @@ export const Hypnogram = ({
                   {word(stage)}
                 </text>
                 {state === "default" ? (
-                  <text y={tightLanes ? 24 : 30} className={AXIS_TEXT}>
+                  <text y={(tightLanes ? 24 : 30) * scale} className={AXIS_TEXT}>
                     {duration(minutesOf(stage))}
                   </text>
                 ) : null}
                 {state !== "default" ? (
                   <rect
-                    x={LABELS}
+                    x={labelColumn}
                     y={2}
                     width={plotWidth}
                     height={out.laneHeight - 4}
@@ -143,7 +150,7 @@ export const Hypnogram = ({
                 ) : null}
                 {state === "default" && widths ? (
                   <rect
-                    x={LABELS}
+                    x={labelColumn}
                     y={4}
                     width={Math.max(widths[stage] > 0 ? 4 : 0, widths[stage])}
                     height={out.laneHeight - 8}
@@ -153,7 +160,7 @@ export const Hypnogram = ({
                 ) : null}
               </g>
             ))}
-            <g transform={`translate(${LABELS} 0)`}>
+            <g transform={`translate(${labelColumn} 0)`}>
               <path d={out.steps} className="stroke-muted-foreground" strokeWidth={1} />
               {out.blocks.map((b, i) => (
                 <rect
@@ -171,7 +178,7 @@ export const Hypnogram = ({
             </g>
             {axis && !totals ? (
               <>
-                <text x={LABELS} y={height - 2} className={AXIS_TEXT}>
+                <text x={labelColumn} y={height - 2} className={AXIS_TEXT}>
                   {axis[0]}
                 </text>
                 <text x={width} y={height - 2} textAnchor="end" className={AXIS_TEXT}>
@@ -205,7 +212,7 @@ export const Hypnogram = ({
         />
       )}
       {fillHeight ? (
-        <div ref={plotSlot} className="min-h-[136px] flex-1" data-sleep-plot="">
+        <div ref={plotSlot} className="min-h-[8.5rem] flex-1" data-sleep-plot="">
           {frame}
         </div>
       ) : (

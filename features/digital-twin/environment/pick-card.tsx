@@ -152,7 +152,7 @@ export const PickCard = ({
         {facts.length > 0 ? (
           <p className="text-muted-foreground text-xs">{facts.join(" · ")}</p>
         ) : null}
-        <p className="text-muted-foreground text-[11px] leading-snug">
+        <p className="text-muted-foreground text-[0.6875rem] leading-snug">
           {part ? CARD_ATLAS_NOTE : BODY_CARD_NOTE}
         </p>
         {part ? (

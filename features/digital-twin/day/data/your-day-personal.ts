@@ -1,8 +1,8 @@
 import "server-only";
 
-import { getLatestGoogleHealthBundle } from "@/features/google-health/connection";
-import { getLatestOuraBundle } from "@/features/oura/connection";
-import { getLatestWhoopBundle } from "@/features/whoop/connection";
+import { getGoogleHealthHistoryBundle } from "@/features/google-health/connection";
+import { getOuraHistoryBundle } from "@/features/oura/connection";
+import { getWhoopHistoryBundle } from "@/features/whoop/connection";
 import { database } from "@/infrastructure/database";
 import {
   readPersonalDayObservations,
@@ -22,9 +22,9 @@ import {
 const deps: PersonalReplayDeps & PersonalRangeDeps = {
   readPersonalDayObservations,
   readPersonalObservationPage,
-  getLatestOuraBundle,
-  getLatestWhoopBundle,
-  getLatestGoogleHealthBundle,
+  getOuraHistoryBundle,
+  getWhoopHistoryBundle,
+  getGoogleHealthHistoryBundle,
   append: (input) => append(database(), input),
 };
 

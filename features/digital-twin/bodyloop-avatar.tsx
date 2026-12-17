@@ -890,10 +890,10 @@ export const BodyLoopAvatar = ({
     onPanel({ type: "query", query: "" });
   }, [subjectId, bodyKey]);
   // A part a toggle or the slider has hidden has no card either.
-  const { targetDepth, layers: shownLayers, hiddenSystems } = anatomy.state;
+  const { targetDepth, layers: shownLayers, hiddenSystems, hiddenGroups } = anatomy.state;
   const pickedShown =
     picked === null ||
-    pickVisible(picked.target, targetDepth, shownLayers, hiddenSystems);
+    pickVisible(picked.target, targetDepth, shownLayers, hiddenSystems, hiddenGroups);
   useEffect(() => {
     if (pickedShown) return;
     setPicked(null);
@@ -1099,12 +1099,14 @@ export const BodyLoopAvatar = ({
                   atlasId={anatomy.state.atlasId}
                   fittedBody={body.kind === "demo" && fittedOn ? demoBody.id : null}
                   skeletonUrl={skeletonUrl}
+                  peripheralNerves
                   requested={anatomy.state.requested}
                   retry={anatomy.state.retry}
                   // The atlas cannot follow the bones, so it fades out while the body moves.
                   targetDepth={motion.clip ? 0 : anatomy.state.targetDepth}
                   layers={anatomy.state.layers}
                   hiddenSystems={anatomy.state.hiddenSystems}
+                  hiddenGroups={anatomy.state.hiddenGroups}
                   highlight={anatomy.state.highlight}
                   highlightFromPick={pickLit}
                   reducedMotion={reducedMotion}
@@ -1177,7 +1179,7 @@ export const BodyLoopAvatar = ({
             ? labelScreen.map((row) => (
                 <div
                   key={row.id}
-                  className="bg-popover text-popover-foreground border-border pointer-events-none absolute z-10 rounded border px-1.5 py-0.5 text-[10px]"
+                  className="bg-popover text-popover-foreground border-border pointer-events-none absolute z-10 rounded border px-1.5 py-0.5 text-[0.625rem]"
                   style={{
                     left: row.x,
                     top: row.y,
@@ -1333,6 +1335,7 @@ export const BodyLoopAvatar = ({
                 atlasId={anatomy.state.atlasId}
                 fittedShown={fittedOn}
                 skeletonShown={skeletonUrl !== null}
+                load={anatomy.state.load}
               />
             </div>
           ) : null}
@@ -1520,7 +1523,7 @@ export const BodyLoopAvatar = ({
           ) : (
             <p className="text-muted-foreground mt-3 text-sm">{DEMO_NEEDS_WEBGL}</p>
           )}
-          <p className="text-muted-foreground mt-3 text-[11px] leading-relaxed">
+          <p className="text-muted-foreground mt-3 text-[0.6875rem] leading-relaxed">
             {demoRigged ? RIGGED_ATTRIBUTION : demoBody.attribution}{" "}
             <a
               href={ANNY_CODE_LICENCE_URL}

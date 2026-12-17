@@ -82,14 +82,26 @@ export const mergeScanRows = (
 
 const syncRank = (row: ListedScan): number => (row.synced ? 0 : row.incomplete ? 1 : 2);
 
-const timeOf = (row: ListedScan): number => Date.parse(row.crtime ?? "") || 0;
+/**
+ * The calendar day of a scan. Stored rows carry a bare date and live rows a full
+ * timestamp, so comparing whole times would put a live row above a stored one
+ * taken the same day; the day plus the scan number orders both alike.
+ */
+const scanDay = (crtime: string | null): string => {
+  const day = crtime?.slice(0, 10) ?? "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : "";
+};
+
+/** Newest day first, then the higher scan number; rows without a day go last. */
+export const newestScanFirst = (
+  a: Readonly<{ viatarId: number; crtime: string | null }>,
+  b: Readonly<{ viatarId: number; crtime: string | null }>,
+): number =>
+  scanDay(b.crtime).localeCompare(scanDay(a.crtime)) || b.viatarId - a.viatarId;
 
 /** Synced first, then incomplete, then not synced; newest first within each group. */
 export const orderScans = (rows: readonly ListedScan[]): readonly ListedScan[] =>
-  [...rows].sort(
-    (a, b) =>
-      syncRank(a) - syncRank(b) || timeOf(b) - timeOf(a) || b.viatarId - a.viatarId,
-  );
+  [...rows].sort((a, b) => syncRank(a) - syncRank(b) || newestScanFirst(a, b));
 
 /** Pinned scan while it is still synced, else the newest synced scan, else the first row. */
 export const pickDefaultScan = (

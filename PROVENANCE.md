@@ -71,6 +71,15 @@ Downloaded by `bun run anatomy:fetch` from the `anatomy-effects-v1` release of t
 | ----------------- | ----------------------- | --------- | ------------------------------------------------------------------ | ---------- |
 | Glucose particles | `glucose-particles.glb` | 1,749,892 | `000834e73f4b008eb81a753a50d924ce52a8564b1cdec10bdb3911f90429d169` | 2026-11-19 |
 
+## Peripheral nerves (made locally by Blender, not committed)
+
+Source: Z-Anatomy `NervousSystem100.fbx` (z-anatomy.com, based on BodyParts3D © The Database Center for Life Science, CC BY-SA 4.0), from `https://github.com/LluisV/Z-Anatomy/raw/PC-Version/Resources/Models/FBX/NervousSystem100.fbx`, 53,887,724 bytes, SHA-256 `3ea1aad64956cad27348a27b8fb50494b7cc307c6bc77bee0810ec2a67dff2b1`, downloaded 2026-12-16; pinned in `packages/anatomy/nerves.ts` and never committed. `scripts/blender/fit_nerves.py` opens it only with Blender's FBX importer, keeps the spinal nerve roots and cauda equina, the brachial plexus with the arm nerves, the intercostal nerves, the lumbar and sacral plexus with the leg nerves and the vagus, simplifies them, and fits them to the pinned HRA atlas with one uniform scale and a translation; each arm's branches are then turned rigidly at the shoulder, elbow and wrist to the arm pose of the pinned rigged ANNY demo body (`anny-adult-f.rigged.glb` or `anny-adult-m.rigged.glb`). The output goes to gitignored `data/anatomy/nerves/` (CC BY-SA 4.0) and is served only when its bytes match the pin. The public download is not set up yet.
+
+| Nerves for          | File                                | Bytes     | SHA-256                                                            | Made       |
+| ------------------- | ----------------------------------- | --------- | ------------------------------------------------------------------ | ---------- |
+| HuBMAP HRA (female) | `nerves/z-anatomy-nerves.hra-f.glb` | 2,083,020 | `eb513800ebca2614e517ec84f4880df48191ee139e80328e3fcc39c7dd1f5598` | 2026-12-16 |
+| HuBMAP HRA (male)   | `nerves/z-anatomy-nerves.hra-m.glb` | 2,093,604 | `0f218621109549783b3e4556ee0b20c37cba41bc8b68123a6a44b09b0f3abbf6` | 2026-12-16 |
+
 ## Synthetic demo bodies (fetched, not committed)
 
 Downloaded by `bun run anatomy:fetch` from `https://opentwin.opening.science/models/` into gitignored `data/anatomy/`; every byte is checked against the pin in `packages/anatomy/demo-bodies.ts`. ANNY (NAVER LABS Europe / NAVER Corporation, arXiv:2511.03589), baked by open-twin-xr `scripts/anny/bake.py` and posed to BodyParts3D; Apache-2.0 code over CC0-1.0 shape assets; no scan of any person. The build commit behind these files is not published upstream.
@@ -135,6 +144,10 @@ Copied unchanged from each company's brand assets for developers, checked agains
 ## Natural Earth boundaries (committed, public domain)
 
 `public/geo/natural-earth/` and `infrastructure/charts/choropleth/location-index.json` are built by `scripts/geo/build-natural-earth.ts` from Natural Earth 5.1.1 (`ne_50m_admin_0_countries.zip`, SHA-256 `5fed433373581fa648920435f937d95f2d3c0200e067409c6478dcdf1b853139`; `ne_10m_admin_1_states_provinces.zip`, SHA-256 `efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05`), simplified as `public/geo/natural-earth/README.md` describes. No code from another map library is used; the projection (Equal Earth) and the SVG paths are our own (`infrastructure/charts/choropleth/`).
+
+## Twin Recap globe (committed, public domain)
+
+`public/recap/objects/globe_v3.glb` (SHA-256 `42e730f3b4b5e6f456f97f5db3225cf8310ca03c0ae51f435f5351dffa7be9b0`) is our own Blender model. The sea sphere, materials and land extrusion are ours. The land outlines are Natural Earth's 1:110m land (`ne_110m_land.geojson`, SHA-256 `9e0729ee253ca7d7a5c4ae9395fb1902264c5377c52e224d13dd85010e2835d9`): 67 polygons kept, 60 islands under 1 square degree left out. It holds no scan or person data, and the pin and trail are drawn by the app. It is listed with its origin, source and licence in `public/recap/objects/manifest.json`.
 
 ## geoBoundaries boundaries (committed, CC BY 4.0)
 

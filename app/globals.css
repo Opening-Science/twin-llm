@@ -885,7 +885,7 @@
     @apply bg-muted;
   }
   .search-kbd {
-    @apply border-border rounded border px-1 py-px font-mono text-[11px];
+    @apply border-border rounded border px-1 py-px font-mono text-[0.6875rem];
   }
 
   /* --- Export notice (#531, features/app-shell/export-notice.tsx) ---
@@ -1016,7 +1016,7 @@
   /* Where a value comes from, beside the value. Measured has a solid edge,
      derived a dashed one, so the two differ without colour. */
   .provenance-tag {
-    @apply border-input text-muted-foreground inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium;
+    @apply border-input text-muted-foreground inline-flex items-center rounded-full border px-2 py-0.5 text-[0.6875rem] font-medium;
   }
 
   .provenance-tag[data-provenance="derived"] {
@@ -2107,7 +2107,7 @@
   }
 
   .task-notice-badge {
-    @apply bg-foreground text-background inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[10px] leading-none;
+    @apply bg-foreground text-background inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[0.625rem] leading-none;
   }
 
   .task-toast-region {
@@ -2193,7 +2193,7 @@
   }
 
   .setup-code {
-    @apply bg-muted text-foreground rounded px-1.5 py-0.5 font-mono text-[11px] break-all;
+    @apply bg-muted text-foreground rounded px-1.5 py-0.5 font-mono text-[0.6875rem] break-all;
   }
 
   .setup-link {
@@ -2477,7 +2477,7 @@
   }
 
   .twin-research-line {
-    @apply text-muted-foreground bg-card/80 pointer-events-none z-10 col-span-full row-start-3 mx-3 mb-2 justify-self-center rounded px-2 py-0.5 text-center text-[11px] leading-snug;
+    @apply text-muted-foreground bg-card/80 pointer-events-none z-10 col-span-full row-start-3 mx-3 mb-2 justify-self-center rounded px-2 py-0.5 text-center text-[0.6875rem] leading-snug;
   }
 
   /* On a phone the bottom is three rows, so nothing covers anything: the
@@ -2718,7 +2718,7 @@
 
   /* The tag beside a model a new chat starts with (features/models-screen). */
   .model-default-tag {
-    @apply border-input text-muted-foreground rounded-sm border px-1.5 py-px font-mono text-[10px] tracking-[0.12em] uppercase;
+    @apply border-input text-muted-foreground rounded-sm border px-1.5 py-px font-mono text-[0.625rem] tracking-[0.12em] uppercase;
   }
 
   /* Placeholder for content that is still loading. The instance sets size and
@@ -2763,7 +2763,7 @@
   }
 
   .voice-language {
-    @apply border-input text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring inline-flex h-7 min-w-9 items-center justify-center rounded-full border px-2 font-mono text-[11px] font-medium tracking-wide outline-none focus-visible:ring-2 disabled:opacity-50;
+    @apply border-input text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring inline-flex h-7 min-w-9 items-center justify-center rounded-full border px-2 font-mono text-[0.6875rem] font-medium tracking-wide outline-none focus-visible:ring-2 disabled:opacity-50;
   }
 
   .voice-talk {
@@ -3430,5 +3430,102 @@
   .recap-reveal-2,
   .recap-reveal-3 {
     animation: none !important;
+  }
+}
+
+/* --- Screen sizes (#1054) -----------------------------------------------------
+   Your Twin, Your Day and Twin Recap on a desktop, a tablet, a phone and the
+   booth panel. */
+
+/* Touch screens (tablet, phone, the booth): every control is at least 44 px
+   to tap. `:where` keeps this at zero specificity, so a component that sets
+   its own larger minimum still wins. Links inside running text keep their
+   line height. */
+@layer base {
+  @media (pointer: coarse) {
+    :where(
+      button,
+      select,
+      summary,
+      input[type="range"],
+      [role="button"],
+      [role="tab"],
+      [role="switch"],
+      label:has(> input[type="checkbox"]),
+      .recap-side-item
+    ) {
+      min-height: 2.75rem;
+    }
+
+    :where(button, [role="button"], [role="tab"], [role="switch"]) {
+      min-width: 2.75rem;
+    }
+  }
+}
+
+/* Your Day's cards beside the stage on a touch screen and on the booth: rather
+   than squeezing every card into the stage's height and scrolling inside the
+   panel, each card gets a row tall enough to show it whole and the page grows.
+   The stage is sticky, so the body stays in view while the cards scroll. */
+@media (pointer: coarse), (orientation: portrait) and (min-width: 1800px) {
+  @container replay (min-width: 42rem) {
+    .twin-workspace[data-view="day"] .twin-workspace-side {
+      height: auto;
+    }
+
+    .twin-workspace[data-view="day"] .twin-workspace-side .twin-replay-charts {
+      flex: none;
+      overflow: visible;
+    }
+
+    .twin-workspace[data-view="day"] .twin-workspace-side .twin-replay-chart-grid {
+      grid-auto-rows: 16rem;
+    }
+  }
+}
+
+/* A phone: the pinned stage above and a pinned replay with its credits below
+   leave too little room between them for a whole card. The replay and its
+   credits follow the cards instead, so every card can be read whole. */
+@media (width < 48rem) {
+  .twin-workspace[data-view="day"] ~ .twin-replay-slot:not([hidden]) {
+    position: static;
+    background: none;
+  }
+}
+
+/* The booth panel: a 4K portrait screen (2160 × 3840) at a scale of one,
+   seen from a step or two away. The shell's type and spacing double, so it
+   reads like a 1080 × 1920 screen, only sharper. Breakpoints stay in screen
+   pixels; rem-based containers follow the root. /kiosk has its own scale. */
+@media (orientation: portrait) and (min-width: 1800px) {
+  html:has(.shell-frame) {
+    font-size: 200%;
+  }
+}
+
+/* A tall portrait screen as wide as a laptop (the booth): the story card
+   fills the screen as on a phone, rather than a 9:16 card at full height
+   that is wider than the screen. */
+@media (min-width: 64rem) and (orientation: portrait) {
+  .recap-root {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-inline: 0;
+  }
+
+  .recap-root .recap-side {
+    display: none;
+  }
+
+  .recap-root .recap-column {
+    aspect-ratio: auto;
+    width: 100%;
+    height: 100dvh;
+  }
+
+  .recap-root .recap-card {
+    border-width: 0;
+    border-radius: 0;
   }
 }

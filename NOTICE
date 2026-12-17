@@ -81,6 +81,12 @@ A female body shown with HRA female also gets a ribcage from open-anatomy's s085
 
 Pin and details: `packages/anatomy/skeletons.ts`, `docs/anatomy.md`.
 
+`scripts/blender/fit_nerves.py` makes peripheral nerves for the HRA atlases on the local machine (`data/anatomy/nerves/`, gitignored) from Z-Anatomy's `NervousSystem100.fbx`. They are not part of this repository and are licensed separately (CC BY-SA 4.0, like their source, served as their own file beside the CC BY 4.0 atlas); the viewer shows this credit whenever they are displayed:
+
+- Nerves from Z-Anatomy (z-anatomy.com), based on BodyParts3D © The Database Center for Life Science, CC BY-SA 4.0; fitted to this body by TwinLLM.
+
+The script keeps the trunk and limb nerves, simplifies them and fits them to the atlas with one uniform scale and a translation, then turns each arm's nerves rigidly at the shoulder, elbow and wrist to the ANNY demo body's arm pose. Share-alike applies to these model files, never to this code. Pins and details: `docs/anatomy.md`.
+
 ## Synthetic demo bodies
 
 `bun run anatomy:fetch` also downloads two synthetic demo bodies into the gitignored `data/anatomy/`. They are not part of this repository and are licensed separately (Apache-2.0 code over CC0-1.0 shape assets); the viewer shows this credit whenever the demo body is displayed:
@@ -107,7 +113,7 @@ Here "this repository" is TwinLLM (`scripts/anatomy/bake-anny-rigged.py`). The w
 
 ## Natural Earth
 
-The country and state boundaries in `public/geo/natural-earth/` and the location index in `infrastructure/charts/choropleth/location-index.json` are derived from [Natural Earth](https://www.naturalearthdata.com/) 5.1.1 (1:50m admin-0 countries, 1:10m admin-1 states and provinces), which is in the public domain. Made with Natural Earth. Version, archive hashes and the simplification: `public/geo/natural-earth/README.md`.
+The country and state boundaries in `public/geo/natural-earth/` and the location index in `infrastructure/charts/choropleth/location-index.json` are derived from [Natural Earth](https://www.naturalearthdata.com/) 5.1.1 (1:50m admin-0 countries, 1:10m admin-1 states and provinces), which is in the public domain. Made with Natural Earth. Version, archive hashes and the simplification: `public/geo/natural-earth/README.md`. The land on the Twin Recap globe, `public/recap/objects/globe_v3.glb`, is built in Blender from Natural Earth's 1:110m land polygons (`ne_110m_land`), which are in the public domain. Made with Natural Earth.
 
 ## geoBoundaries
 
