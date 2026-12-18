@@ -54,6 +54,13 @@ export const FIT_ATLAS_TOGGLE = "Fit atlas to body";
 export const FITTED_NOT_INSTALLED_API =
   "Fitted atlas not made here. Run bun run blender:fit-atlas, then bun run anatomy:quantise-fitted.";
 
+/** API response, read by developers, so it may name the commands. */
+export const SKELETON_NOT_INSTALLED_API =
+  "Skeleton not made here. Put the pinned s0859 build in the anatomy dir (bun run anatomy:fetch --skeleton s0859 checks it), then run bun run blender:fit-skeleton.";
+/** The credit while s0859's ribcage shows with HRA female (as in NOTICE). */
+export const SKELETON_CREDIT =
+  "Ribs, costal cartilages and sternum derived from case s0859 of the TotalSegmentator dataset v2.0.1 (small subset) by Jakob Wasserthal, doi:10.5281/zenodo.10047263; meshed by open-anatomy and scaled to this atlas's spine by TwinLLM.";
+
 export const HIGHLIGHT_LABEL = "Highlight";
 export const HIGHLIGHT_NONE = "None";
 export const HIGHLIGHT_SYSTEMS = "Body systems";
@@ -124,6 +131,10 @@ export const ATLAS_COVERAGE_NOTE: Readonly<Record<AtlasId, string | null>> = {
   "hra-m":
     "Almost no muscle in this atlas. Partial skeleton: no skull, ribs, arms or hands.",
 };
+
+/** HRA female's coverage while the s0859 ribcage shows with it. */
+export const SKELETON_COVERAGE_NOTE =
+  "Almost no muscle in this atlas. Ribs and sternum come from a second donor; no skull, shoulders, arms or hands.";
 
 /** The slider's aria-valuetext: "Skeleton" or "Between muscle and skeleton". */
 export const depthValueText = (depth: number): string => {

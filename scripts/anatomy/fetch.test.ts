@@ -370,3 +370,47 @@ describe("runAnatomyFetch", () => {
     expect(h.requested).toEqual([]);
   });
 });
+
+describe("anatomy:fetch --skeleton", () => {
+  const BUILD = new Uint8Array([40, 41, 42]);
+  const pin = { fileName: "s0859.reference.glb", sha256: sha256(BUILD) };
+
+  test("checks a build copied in by hand and prints its credit", async () => {
+    const h = harness(byUrl, { "/atlases/s0859.reference.glb": BUILD });
+    const code = await runAnatomyFetch(["--skeleton", "s0859"], h.io, {
+      ...h.deps,
+      skeleton: { ...pin, url: null },
+    });
+    expect(code).toBe(0);
+    expect(h.requested).toEqual([]);
+    expect(h.out.join("")).toContain("TotalSegmentator");
+  });
+
+  test("while unpublished, a missing or wrong build downloads nothing and says so", async () => {
+    const cases: Record<string, Uint8Array>[] = [
+      {},
+      { "/atlases/s0859.reference.glb": new Uint8Array([1]) },
+    ];
+    for (const existing of cases) {
+      const h = harness(byUrl, existing);
+      const code = await runAnatomyFetch(["--skeleton", "s0859"], h.io, {
+        ...h.deps,
+        skeleton: { ...pin, url: null },
+      });
+      expect(code).toBe(1);
+      expect(h.requested).toEqual([]);
+      expect(Object.keys(h.written)).toEqual([]);
+      expect(h.err.join("")).toContain("not published yet");
+    }
+  });
+
+  test("is not part of a plain fetch, and unknown skeletons are refused", async () => {
+    const h = harness(byUrl);
+    await runAnatomyFetch(["--check"], h.io, {
+      ...h.deps,
+      skeleton: { ...pin, url: null },
+    });
+    expect(h.out.join("")).not.toContain("s0859");
+    expect(await runAnatomyFetch(["--skeleton", "s9999"], h.io, h.deps)).toBe(2);
+  });
+});

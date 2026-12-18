@@ -10,6 +10,7 @@ import {
 import { ATLAS_IDS, isAtlasId, type AtlasId } from "@/packages/anatomy/manifest";
 
 import { anatomyReducer, initialAnatomyState, type AnatomyLoad } from "./anatomy-state";
+import { parseSkeletonStatus, type SkeletonInstalled } from "./female-skeleton";
 import {
   parseFittedDefault,
   parseFittedStatus,
@@ -91,6 +92,7 @@ export const useAnatomyView = (enabled: boolean) => {
   const [state, dispatch] = useReducer(anatomyReducer, initialAnatomyState);
   const [rigged, setRigged] = useState<Record<DemoBodyId, boolean> | null>(null);
   const [fitted, setFitted] = useState<FittedInstalled | null>(null);
+  const [skeletons, setSkeletons] = useState<SkeletonInstalled | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
@@ -100,6 +102,7 @@ export const useAnatomyView = (enabled: boolean) => {
         if (unmounted.signal.aborted) return;
         setRigged(parseRiggedStatus(value));
         setFitted(parseFittedStatus(value));
+        setSkeletons(parseSkeletonStatus(value));
         // ANATOMY_FITTED_ATLAS starts "Fit atlas to body" on; the toggle is
         // not shown before the status answers, so this never undoes a choice.
         if (parseFittedDefault(value)) dispatch({ type: "fitAtlas", on: true });
@@ -113,5 +116,13 @@ export const useAnatomyView = (enabled: boolean) => {
 
   const onLoad = useCallback((load: AnatomyLoad) => dispatch({ type: "load", load }), []);
 
-  return { state, dispatch, installed: state.installed, rigged, fitted, onLoad };
+  return {
+    state,
+    dispatch,
+    installed: state.installed,
+    rigged,
+    fitted,
+    skeletons,
+    onLoad,
+  };
 };

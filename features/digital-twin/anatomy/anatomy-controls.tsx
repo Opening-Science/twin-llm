@@ -16,6 +16,8 @@ import {
   ANATOMY_DONOR_NOTE,
   ANATOMY_FIT_FAILED,
   ANATOMY_FITTED_CHANGES_NOTE,
+  SKELETON_COVERAGE_NOTE,
+  SKELETON_CREDIT,
   ANATOMY_LOAD_ERROR,
   ANATOMY_MORE,
   ANATOMY_NOT_IN_ATLAS,
@@ -70,6 +72,7 @@ export const AnatomyControls = ({
   envelope = "scan",
   posed = false,
   fitted = NOT_FITTED,
+  skeletonShown = false,
   compact = false,
   twoStop = false,
 }: Readonly<{
@@ -87,6 +90,8 @@ export const AnatomyControls = ({
    * body and atlas is made here (`fitted-option.ts`); hidden otherwise.
    */
   fitted?: FittedControl;
+  /** The s0859 ribcage is loading or shown with HRA female: its credit joins the atlas's. */
+  skeletonShown?: boolean;
   /**
    * The inline panel sized to its content (#985): the long atlas notes fold
    * under "Layers and organ systems" and the credit moves to a caption under
@@ -107,7 +112,9 @@ export const AnatomyControls = ({
   const { load } = state;
   const ready = load.kind === "ready" ? load : null;
   const entry = ATLASES[state.atlasId];
-  const coverage = ATLAS_COVERAGE_NOTE[state.atlasId];
+  const coverage = skeletonShown
+    ? SKELETON_COVERAGE_NOTE
+    : ATLAS_COVERAGE_NOTE[state.atlasId];
   const sexNote = atlasSexNote(state.bodySex, state.atlasId, installed);
   const options = highlightOptions(ready, state);
   const fromOptions = options.filter((option) => option.section === "from");
@@ -416,6 +423,7 @@ export const AnatomyControls = ({
         <p className="text-muted-foreground mt-3 text-[0.6875rem] leading-relaxed">
           {entry.attribution}{" "}
           {fitted.shown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
+          {skeletonShown ? `${SKELETON_CREDIT} ` : null}
           <a
             href={entry.licenceUrl}
             target="_blank"
@@ -435,19 +443,22 @@ export const AnatomyControls = ({
 export const AtlasCredit = ({
   atlasId,
   fittedShown,
+  skeletonShown = false,
   load,
 }: Readonly<{
   atlasId: AtlasId;
   fittedShown: boolean;
+  skeletonShown?: boolean;
   /** The atlas load, so the peripheral nerves' credit shows whenever they do. */
   load?: AnatomyLoad;
 }>) => {
   const entry = ATLASES[atlasId];
   return (
     <>
-      <p className="text-muted-foreground mt-2 text-[0.6875] leading-relaxed">
+      <p className="text-muted-foreground mt-2 leading-relaxed text-[0.6875]">
         {entry.attribution}{" "}
         {fittedShown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
+        {skeletonShown ? `${SKELETON_CREDIT} ` : null}
         <a href={entry.licenceUrl} target="_blank" rel="noreferrer" className="underline">
           CC BY 4.0
         </a>

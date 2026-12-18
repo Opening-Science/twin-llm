@@ -1,0 +1,108 @@
+import { normaliseGroup } from "./hra-groups";
+import { type AtlasId } from "./manifest";
+
+/**
+ * A skeleton layer for HRA female (`hra-f`), whose own skeleton has no ribs
+ * (docs/anatomy.md, "Female skeleton").
+ *
+ * The source is open-anatomy's s0859 build: meshes made from case s0859 of the
+ * TotalSegmentator dataset v2.0.1, small subset (CC BY 4.0). It is a torso
+ * CT, so it holds thoracic vertebrae 2 to 12, lumbar vertebrae, sacrum, hip
+ * bones, ribs 2 to 12, sternum and costal cartilages; no skull, cervical
+ * spine, first ribs, shoulder girdle, arms, hands or femurs.
+ *
+ * The pin is the build shown: one line, its file name in the anatomy dir and
+ * its SHA-256. `bun run blender:fit-skeleton` checks the file against it and
+ * writes two copies into the anatomy dir's `fitted/`, named after the pin, so
+ * a new pin never serves an older fit: the bones in HRA female's own frame,
+ * and the bones in the rigged female demo body's frame for "Fit atlas to
+ * body". Neither is committed.
+ */
+// prettier-ignore
+export const S0859_PIN = { fileName: "s0859.reference.glb", sha256: "a3722c56d12a7f15a34b481716549e8e5ed66b6d06f64cb27e719149f4f327c9" } as const; // open-anatomy round fh
+
+/**
+ * TODO(open-anatomy release): the download URL. The build is published as an
+ * open-anatomy release asset only after Peter has passed the skeleton; until
+ * then the file is copied into the anatomy dir by hand and `anatomy:fetch
+ * --skeleton s0859` only checks it.
+ */
+export const S0859_URL: string | null = null;
+
+/** Fetching reads at most this many bytes of the build; the pin is its SHA-256. */
+export const SKELETON_MAX_BYTES = 64_000_000;
+
+export const S0859_NAME = "open-anatomy s0859 skeleton (TotalSegmentator)";
+
+/** The licence condition, verbatim from the build's open-anatomy manifest. */
+export const S0859_ATTRIBUTION =
+  "Derived from case s0859 of the Small subset of TotalSegmentator Dataset, v2.0.1 (102 subjects) by Jakob Wasserthal, doi:10.5281/zenodo.10047263, licensed CC-BY-4.0";
+
+export const S0859_LICENCE_URL = "https://creativecommons.org/licenses/by/4.0/";
+
+/** The atlas this skeleton goes with; no other atlas gets it. */
+export const SKELETON_ATLAS: AtlasId = "hra-f";
+
+/** The frames a copy is written in: HRA female's own, or the rigged female body's. */
+export const SKELETON_FRAMES = ["hra-f", "anny-adult-f"] as const;
+
+export type SkeletonFrame = (typeof SKELETON_FRAMES)[number];
+
+export const isSkeletonFrame = (value: unknown): value is SkeletonFrame =>
+  typeof value === "string" && (SKELETON_FRAMES as readonly string[]).includes(value);
+
+/** Changes exactly when the pinned build changes. */
+export const skeletonVersion = (): string => S0859_PIN.sha256.slice(0, 16);
+
+/** The copy's file name inside the anatomy dir's `fitted/`. */
+export const skeletonFileName = (frame: SkeletonFrame): string =>
+  frame === "hra-f"
+    ? `s0859-${skeletonVersion()}.hra-f.glb`
+    : `${frame}.s0859-${skeletonVersion()}.fitted.glb`;
+
+/** The fit's report, beside the copies. */
+export const skeletonReportName = (): string => `s0859-${skeletonVersion()}.report.json`;
+
+/** Same-origin URL the viewer loads the copy from. */
+export const skeletonApiUrl = (frame: SkeletonFrame): string =>
+  `/api/anatomy/skeleton/${frame}?v=${skeletonVersion()}`;
+
+/**
+ * Which of s0859's bones are drawn, and which HRA female groups they stand in
+ * for. The ribcage only: ribs, costal cartilages and the sternum, which the
+ * cartilages were built to meet. HRA's sternum and manubrium give way to it.
+ * HRA keeps its own spine and pelvis: its pelvis holds its femoral heads, and
+ * its spine runs from the skull down, where s0859 starts at T2.
+ */
+export const SKELETON_DRAWN_GROUPS: ReadonlySet<string> = new Set([
+  "ribs",
+  "costalcartilages",
+  "sternum",
+]);
+
+export const HRA_GROUPS_REPLACED: ReadonlySet<string> = new Set(["sternum", "manubrium"]);
+
+/**
+ * The group key (HRA style, so `normaliseGroup` and `groupLabel` read it)
+ * of one s0859 node, from its extras: `name` is the anatomical label,
+ * `system` open-anatomy's. Null for anything that is not a bone (s0859's
+ * own organs are never drawn: HRA female's stay).
+ */
+export const skeletonGroupKey = (
+  extras: Readonly<Record<string, unknown>>,
+): string | null => {
+  if (extras.system !== "skeletal" || typeof extras.name !== "string") return null;
+  const label = extras.name.toLowerCase();
+  if (/\brib$/.test(label)) return "Ribs";
+  if (label === "set of costal cartilages") return "CostalCartilages";
+  if (label === "sternum") return "Sternum";
+  if (/\bvertebra$/.test(label)) return "Vertebrae";
+  if (label === "sacrum" || /\bhip bone$/.test(label)) return "Pelvis";
+  return null;
+};
+
+/** Whether this s0859 node is drawn: a bone of the ribcage. */
+export const skeletonNodeDrawn = (extras: Readonly<Record<string, unknown>>): boolean => {
+  const key = skeletonGroupKey(extras);
+  return key !== null && SKELETON_DRAWN_GROUPS.has(normaliseGroup(key));
+};
