@@ -11,7 +11,7 @@ import {
 } from "three";
 
 import { disposeObject3D } from "../dispose-object";
-import { createReplayParticleFlow } from "./replay-particle-flow";
+import { createReplayParticleFlow, outwardNetwork } from "./replay-particle-flow";
 
 test("three marker styles share paths but manage independent density, animation and geometry", () => {
   const scene = new Group();
@@ -140,6 +140,42 @@ test("a faster source moves its markers further in the same time", () => {
   } finally {
     slow.dispose();
     fast.dispose();
+    disposeObject3D(scene);
+  }
+});
+
+test("layers sharing an asset and origin build the outward network once", () => {
+  const scene = new Group();
+  const geometry = new SphereGeometry(1);
+  const material = new MeshBasicMaterial();
+  const nodes = Array.from({ length: 4 }, (_, rank) => {
+    const node = new Mesh(geometry, material);
+    node.name = `GlucoseParticle_${String(rank).padStart(3, "0")}`;
+    node.userData = { route: "vertical", glucosePhaseIndex: rank };
+    scene.add(node);
+    return node;
+  });
+  const animations = [
+    new AnimationClip("GlucoseFlow", 12, [
+      new VectorKeyframeTrack(
+        "GlucoseParticle_000.position",
+        [0, 12],
+        [-0.035, 0.8, 0.114, -0.035, 1.8, 0.114],
+      ),
+    ]),
+  ];
+  const asset = { scene, animations };
+  try {
+    const liver = outwardNetwork(asset, nodes, "liver");
+    expect(liver.segments.length).toBeGreaterThan(0);
+    expect(outwardNetwork(asset, nodes, "liver")).toBe(liver);
+    const heart = outwardNetwork(asset, nodes, "heart");
+    expect(heart).not.toBe(liver);
+    // The routes do not depend on the origin, so they are read once too.
+    expect(heart.routes).toBe(liver.routes);
+    // Another asset builds its own.
+    expect(outwardNetwork({ animations }, nodes, "liver")).not.toBe(liver);
+  } finally {
     disposeObject3D(scene);
   }
 });

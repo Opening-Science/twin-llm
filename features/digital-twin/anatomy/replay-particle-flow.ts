@@ -31,8 +31,10 @@ import {
   originHeat,
   outwardDistance,
   outwardParticle,
+  type OutwardSegment,
   outwardSegments,
   outwardSlots,
+  type VesselRoute,
 } from "./vessel-routes";
 
 /** How far towards white a particle is drawn at the origin itself. */
@@ -46,6 +48,41 @@ const GLOW_PULSE_DEPTH = 0.35;
 const BURST_SHARE = 0.1;
 
 const PHASE_SECONDS: Record<ParticleKind, number> = { glucose: 0, ldl: 0.9, crp: 1.8 };
+
+type Outward = Readonly<{
+  routes: readonly VesselRoute[];
+  segments: readonly OutwardSegment[];
+}>;
+
+/**
+ * The outward network per asset and origin. Building it is quadratic in the
+ * network's vertices (about 90 ms on the real paths), and it depends only on
+ * the asset and the origin, so layers sharing them build it once.
+ */
+const outwardCache = new WeakMap<
+  Pick<GLTF, "animations">,
+  { routes?: readonly VesselRoute[]; segments: Map<ParticleOrigin, Outward> }
+>();
+
+export function outwardNetwork(
+  asset: Pick<GLTF, "animations">,
+  nodes: Parameters<typeof extractVesselRoutes>[0],
+  origin: ParticleOrigin,
+): Outward {
+  let entry = outwardCache.get(asset);
+  if (!entry) outwardCache.set(asset, (entry = { segments: new Map() }));
+  const cached = entry.segments.get(origin);
+  if (cached) return cached;
+  const clip = asset.animations.find(({ name }) => name === GLUCOSE_EFFECT.clip);
+  entry.routes ??= clip ? extractVesselRoutes(nodes, clip) : [];
+  const { routes } = entry;
+  const network = {
+    routes,
+    segments: outwardSegments(routes, new Vector3(...PARTICLE_ORIGINS[origin])),
+  };
+  entry.segments.set(origin, network);
+  return network;
+}
 
 function markerGeometry(shape: ParticleStyle["shape"], authored: Mesh["geometry"]) {
   if (shape === "authored") return authored.clone().scale(4.5, 4.5, 4.5);
@@ -93,12 +130,13 @@ export function createReplayParticleFlow(
   mesh.name = origin
     ? `ReplayParticles:${kind}:${shape}:${origin}`
     : `ReplayParticles:${kind}:${shape}`;
-  const clip = asset.animations.find(({ name }) => name === GLUCOSE_EFFECT.clip);
-  const routes = origin && clip ? extractVesselRoutes(flow.particleNodes, clip) : [];
+  const { routes, segments } = origin
+    ? outwardNetwork(asset, flow.particleNodes, origin)
+    : { routes: [], segments: [] };
   const slots =
-    origin && routes.length > 0
+    routes.length > 0
       ? outwardSlots(
-          outwardSegments(routes, new Vector3(...PARTICLE_ORIGINS[origin])),
+          segments,
           authoredSpacing(routes, flow.maxParticles),
           flow.maxParticles,
           BURST_SHARE,
