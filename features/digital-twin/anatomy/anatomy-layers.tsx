@@ -47,6 +47,7 @@ import { PickSurface } from "../environment/pick-surface";
 import { useTwinPalette } from "../use-twin-palette";
 import { type AnatomyLoad } from "./anatomy-state";
 import {
+  applyBoneVeil,
   applyMixToUniforms,
   applySweep,
   attachLayerFade,
@@ -224,7 +225,7 @@ export const AnatomyLayers = ({
   glowReducedMotion?: boolean;
 }>) => {
   const invalidate = useThree((state) => state.invalidate);
-  const { ring, foreground } = useTwinPalette();
+  const { ring, foreground, "twin-bone": bone } = useTwinPalette();
   const url =
     fittedBody === null ? atlasApiUrl(atlasId) : fittedAtlasApiUrl(fittedBody, atlasId);
   // State renders the atlas; the refs are what the frame loop mutates, since
@@ -480,6 +481,13 @@ export const AnatomyLayers = ({
       }
     };
   }, [prepared, highlight, hoverHighlight, ring, foreground, atlasId, invalidate]);
+
+  // Seen through, the bones take the theme's quiet bone tone, not dark glass.
+  useEffect(() => {
+    if (!prepared) return;
+    applyBoneVeil(prepared.uniforms.skeleton, new Color(bone));
+    invalidate();
+  }, [prepared, bone, invalidate]);
 
   const ready = prepared !== null && transform !== null;
   const replayGlow = useRef<ReturnType<typeof createAtlasReplayGlow> | null>(null);

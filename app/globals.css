@@ -565,6 +565,11 @@
   /* The tint of the prompt box at Ultra effort (#366): decoration only, never
      data and never a control. */
   --effort-ultra: oklch(0.55 0.16 295);
+
+  /* The 3D twin's bones when seen through in the Organs view: a quiet warm
+     grey a little darker than the background, so the skeleton gives shape
+     without competing with the organs. Decoration only, never data. */
+  --twin-bone: oklch(0.66 0.012 95); /* #94928a */
 }
 
 .dark {
@@ -610,6 +615,9 @@
   --popover-foreground: oklch(0.978 0.0053 106.5);
 
   --effort-ultra: oklch(0.76 0.12 295);
+
+  /* Lighter than the background here, still well below the foreground. */
+  --twin-bone: oklch(0.82 0.014 95); /* #c7c4ba */
 }
 
 @theme inline {

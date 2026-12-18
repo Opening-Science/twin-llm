@@ -13,7 +13,9 @@ import {
 } from "three";
 
 import {
+  applyBoneVeil,
   attachLayerFade,
+  BONE_VEIL,
   blendModeFor,
   createLayerMaterial,
   createLayerUniforms,
@@ -61,6 +63,7 @@ describe("three 0.184 shader anchors", () => {
     expect(count(source, "#include <common>")).toBe(1);
     expect(count(source, "#include <alphahash_fragment>")).toBe(1);
     expect(count(source, "#include <emissivemap_fragment>")).toBe(1);
+    expect(count(source, "#include <opaque_fragment>")).toBe(1);
     const alpha = source.indexOf("#include <alphahash_fragment>");
     expect(alpha).toBeLessThan(source.indexOf("#include <normal_fragment_begin>"));
     expect(alpha).toBeLessThan(source.indexOf("#include <emissivemap_fragment>"));
@@ -133,6 +136,72 @@ describe("attachLayerFade", () => {
 
   test("skips materials without the standard shader", () => {
     expect(attachLayerFade(new MeshBasicMaterial(), createLayerUniforms(0))).toBeNull();
+  });
+});
+
+describe("the bones seen through in the Organs view", () => {
+  test("a soft, light layer: a faint fill and a soft line, never an opaque shell", () => {
+    expect(BONE_VEIL.floor).toBeGreaterThan(0);
+    expect(BONE_VEIL.floor).toBeLessThanOrEqual(0.1);
+    expect(BONE_VEIL.peak).toBeGreaterThan(BONE_VEIL.floor);
+    expect(BONE_VEIL.peak).toBeLessThanOrEqual(0.4);
+    expect(BONE_VEIL.tint).toBeGreaterThan(0.5);
+    expect(BONE_VEIL.tint).toBeLessThan(1);
+  });
+
+  test("puts the theme's bone token on the layer, with no rim glow of its own", () => {
+    const uniforms = createLayerUniforms(0);
+    expect(uniforms.uRimPeak.value).toBe(0.92);
+    expect(uniforms.uVeil.value.w).toBe(0);
+    const bone = new Color(BRAND_PALETTE.dark["twin-bone"]);
+    applyBoneVeil(uniforms, bone);
+    expect(uniforms.uGlassFloor.value).toBe(BONE_VEIL.floor);
+    expect(uniforms.uRimPeak.value).toBe(BONE_VEIL.peak);
+    expect(uniforms.uRimColor.value.getHex()).toBe(0);
+    expect(uniforms.uVeil.value.toArray()).toEqual([
+      bone.r,
+      bone.g,
+      bone.b,
+      BONE_VEIL.tint,
+    ]);
+  });
+
+  test("the bone token is lighter than the background in dark, darker in light", () => {
+    const lightness = (hex: string) => {
+      const c = new Color(hex);
+      return oklchOfLinear([c.r, c.g, c.b])[0];
+    };
+    for (const theme of ["dark", "light"] as const) {
+      const palette = BRAND_PALETTE[theme];
+      const bone = lightness(palette["twin-bone"]);
+      const background = lightness(palette.background);
+      const foreground = lightness(palette.foreground);
+      // Between the two, closer to neither: low contrast, never bright white.
+      expect(bone).toBeGreaterThan(Math.min(background, foreground) + 0.15);
+      expect(bone).toBeLessThan(Math.max(background, foreground) - 0.1);
+    }
+  });
+
+  test("the veil recolours only a rim-only layer, under the glows, and is off by default", () => {
+    const patched = patchLayerFragment(ShaderLib.standard.fragmentShader);
+    expect(patched).toContain("mix( uGlassFloor, uRimPeak, twinRim )");
+    const veil = patched.indexOf(
+      "outgoingLight = mix( outgoingLight - totalEmissiveRadiance",
+    );
+    expect(veil).toBeGreaterThan(-1);
+    expect(veil).toBeLessThan(patched.indexOf("#include <opaque_fragment>"));
+    expect(patched.lastIndexOf("#ifdef TWIN_RIM_ONLY", veil)).toBeGreaterThan(
+      patched.indexOf("#include <emissivemap_fragment>"),
+    );
+    expect(patched.slice(veil)).toContain("uVeil.a ) + totalEmissiveRadiance;");
+  });
+
+  test("leaves the organs' uniforms alone", () => {
+    const organs = createLayerUniforms(0);
+    applyBoneVeil(createLayerUniforms(0), new Color(BRAND_PALETTE.dark["twin-bone"]));
+    expect(organs.uVeil.value.w).toBe(0);
+    expect(organs.uRimPeak.value).toBe(0.92);
+    expect(organs.uGlassFloor.value).toBe(0);
   });
 });
 

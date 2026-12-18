@@ -38,6 +38,7 @@ Light follows the guide's "Open editorial" option, and dark follows "Evening sta
 | chart-track               | `#efeee7` cream                                   | `#323232` button                                  | ring track, future, loading    |
 | chart-band                | `#eddcb9` ochre tint                              | `#483b20` ochre tint                              | a flagged window behind a line |
 | stage-deep to stage-awake | `#3d2a65` `#533c87` `#6a51a4` `#8572bb`           | `#e0d8fd` `#c5b6f6` `#aa95e8` `#8d7dbf`           | sleep stages, deepest first    |
+| twin-bone                 | `#94928a`                                         | `#c7c4ba`                                         | 3D bones seen through, Organs  |
 
 Measured contrast, light and dark:
 

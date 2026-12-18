@@ -34,13 +34,21 @@ import { type OrganSystem } from "@/packages/anatomy/systems";
  * so the rim uses `vNormal` / `vViewPosition` directly. The anchors are checked
  * by a test; an upgrade that moves them fails loudly instead of rendering wrong.
  */
-export const LAYER_FADE_CACHE_KEY = "twin-layer-fade-v2";
+export const LAYER_FADE_CACHE_KEY = "twin-layer-fade-v3";
 
 export type LayerUniforms = Readonly<{
   uLayerAlpha: { value: number };
   uLayerFade: { value: number };
   uGlassFloor: { value: number };
+  /** How opaque the silhouette stays when fully faded. */
+  uRimPeak: { value: number };
   uRimColor: { value: Color };
+  /**
+   * A fully faded (rim-only) layer's lit colour pulled toward rgb by a, the
+   * bones' calm see-through look in the Organs view (`applyBoneVeil`). Glows
+   * (highlight, hover, live vitals) stay on top. Off (a = 0) by default.
+   */
+  uVeil: { value: Vector4 };
   /**
    * The Body ↔ Organs sweep (#985): x on (1) or off (0), y the line's world
    * height, z its soft half-width, w the side kept: +1 below the line (the
@@ -54,7 +62,9 @@ export const createLayerUniforms = (glassFloor: number): LayerUniforms => ({
   uLayerAlpha: { value: 1 },
   uLayerFade: { value: 0 },
   uGlassFloor: { value: glassFloor },
+  uRimPeak: { value: 0.92 },
   uRimColor: { value: new Color(0.55, 0.83, 1.0) },
+  uVeil: { value: new Vector4(0, 0, 0, 0) },
   uSweep: { value: new Vector4(0, 0, 0.02, 1) },
 });
 
@@ -62,13 +72,16 @@ const ANCHORS = {
   common: "#include <common>",
   alphahash: "#include <alphahash_fragment>",
   emissive: "#include <emissivemap_fragment>",
+  opaque: "#include <opaque_fragment>",
 } as const;
 
 const DECLARATIONS = `
 uniform float uLayerAlpha;
 uniform float uLayerFade;
 uniform float uGlassFloor;
+uniform float uRimPeak;
 uniform vec3 uRimColor;
+uniform vec4 uVeil;
 uniform vec4 uSweep;
 varying float vTwinUp;`;
 
@@ -82,7 +95,7 @@ float twinRim = 0.0;
     twinRim = pow( twinEdge, 2.2 );
   #endif
 #endif
-diffuseColor.a *= uLayerAlpha * mix( 1.0, mix( uGlassFloor, 0.92, twinRim ), uLayerFade );
+diffuseColor.a *= uLayerAlpha * mix( 1.0, mix( uGlassFloor, uRimPeak, twinRim ), uLayerFade );
 #ifdef TWIN_RIM_ONLY
   if ( diffuseColor.a < 0.01 ) discard;
 #endif`;
@@ -93,6 +106,12 @@ if ( uSweep.x > 0.5 ) {
   float twinBand = 1.0 - smoothstep( 0.0, uSweep.z * 3.0, abs( vTwinUp - uSweep.y ) );
   totalEmissiveRadiance += uRimColor * twinBand * 1.4;
 }`;
+
+/** The veil recolours the lit surface only; the glows stay on top of it. */
+const VEIL = `
+#ifdef TWIN_RIM_ONLY
+  outgoingLight = mix( outgoingLight - totalEmissiveRadiance, uVeil.rgb, uVeil.a ) + totalEmissiveRadiance;
+#endif`;
 
 /** The sweep cuts each surface at the line: the side not kept is discarded. */
 const SWEEP = `
@@ -128,7 +147,8 @@ export const patchLayerFragment = (source: string): string => {
   return source
     .replace(ANCHORS.common, `${ANCHORS.common}${DECLARATIONS}`)
     .replace(ANCHORS.alphahash, `${ALPHA}\n${SWEEP}\n${ANCHORS.alphahash}`)
-    .replace(ANCHORS.emissive, `${ANCHORS.emissive}${RIM}`);
+    .replace(ANCHORS.emissive, `${ANCHORS.emissive}${RIM}`)
+    .replace(ANCHORS.opaque, `${VEIL}\n${ANCHORS.opaque}`);
 };
 
 const isStandard = (material: Material): material is MeshStandardMaterial =>
@@ -258,6 +278,31 @@ export const applySweep = (
     sweep?.soft ?? 0.02,
     sweep?.keep === "above" ? -1 : 1,
   );
+};
+
+/**
+ * The skeleton in the Organs view: a calm, light, see-through layer that
+ * gives the body its shape without competing with the organs. Each face keeps a faint fill, the silhouette a soft line, and
+ * the lit colour is pulled most of the way to the theme's bone token, so the
+ * bones read as one quiet tone instead of dark glass: lighter than the
+ * background in dark, a little darker in light. No glow of its own; the
+ * highlight, hover and live glows stay on top.
+ */
+export const BONE_VEIL = {
+  /** Alpha of a face pointing at the camera. */
+  floor: 0.06,
+  /** Alpha at the silhouette: a soft line, never an opaque shell. */
+  peak: 0.32,
+  /** How far the lit colour moves to the bone token, 0..1. */
+  tint: 0.8,
+} as const;
+
+/** Puts the bone veil on a layer's uniforms in the theme's `colour` (cheap; no recompile). */
+export const applyBoneVeil = (uniforms: LayerUniforms, colour: Color): void => {
+  Object.assign(uniforms.uGlassFloor, { value: BONE_VEIL.floor });
+  Object.assign(uniforms.uRimPeak, { value: BONE_VEIL.peak });
+  uniforms.uRimColor.value.setRGB(0, 0, 0);
+  uniforms.uVeil.value.set(colour.r, colour.g, colour.b, BONE_VEIL.tint);
 };
 
 /** Writes a LayerMix into the uniforms (cheap; no recompile). */
