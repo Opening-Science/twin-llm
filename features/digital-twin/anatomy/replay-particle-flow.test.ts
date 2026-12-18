@@ -7,10 +7,11 @@ import {
   MeshBasicMaterial,
   NumberKeyframeTrack,
   SphereGeometry,
+  VectorKeyframeTrack,
 } from "three";
 
 import { disposeObject3D } from "../dispose-object";
-import { createReplayParticleFlow } from "./replay-particle-flow";
+import { createReplayParticleFlow, outwardNetwork } from "./replay-particle-flow";
 
 test("three marker styles share paths but manage independent density, animation and geometry", () => {
   const scene = new Group();
@@ -54,6 +55,127 @@ test("three marker styles share paths but manage independent density, animation 
     glucose.dispose();
     ldl.dispose();
     crp.dispose();
+    disposeObject3D(scene);
+  }
+});
+
+test("a source with an origin moves its markers outwards from that organ", () => {
+  const scene = new Group();
+  const geometry = new SphereGeometry(1);
+  const material = new MeshBasicMaterial();
+  for (let rank = 0; rank < 180; rank++) {
+    const node = new Mesh(geometry, material);
+    node.name = `GlucoseParticle_${String(rank).padStart(3, "0")}`;
+    node.userData = { route: "vertical", glucosePhaseIndex: rank };
+    scene.add(node);
+  }
+  // A vertical route through the heart's origin (y ≈ 1.3 m).
+  const animations = [
+    new AnimationClip("GlucoseFlow", 12, [
+      new VectorKeyframeTrack(
+        "GlucoseParticle_000.position",
+        [0, 12],
+        [0.017, 0.8, 0.138, 0.017, 1.8, 0.138],
+      ),
+    ]),
+  ];
+  const flow = createReplayParticleFlow({ scene, animations }, "ldl", "diamond", "heart");
+  try {
+    expect(flow.mesh.name).toBe("ReplayParticles:ldl:diamond:heart");
+    flow.setDensity(1);
+    expect(flow.mesh.count).toBeGreaterThan(0);
+    const matrix = new Matrix4();
+    const distances = () =>
+      Array.from({ length: flow.mesh.count }, (_, i) => {
+        flow.mesh.getMatrixAt(i, matrix);
+        return Math.abs(matrix.elements[13]! - 1.295);
+      });
+    const before = distances();
+    flow.update(0.1);
+    const after = distances();
+    // Markers move away from the heart, apart from any wrapping back to it.
+    const away = after.filter((distance, i) => distance > before[i]!).length;
+    expect(away).toBeGreaterThan(0.8 * after.length);
+  } finally {
+    flow.dispose();
+    disposeObject3D(scene);
+  }
+});
+
+test("a faster source moves its markers further in the same time", () => {
+  const scene = new Group();
+  const geometry = new SphereGeometry(1);
+  const material = new MeshBasicMaterial();
+  for (let rank = 0; rank < 180; rank++) {
+    const node = new Mesh(geometry, material);
+    node.name = `GlucoseParticle_${String(rank).padStart(3, "0")}`;
+    node.userData = { route: "vertical", glucosePhaseIndex: rank };
+    scene.add(node);
+  }
+  const animations = [
+    new AnimationClip("GlucoseFlow", 12, [
+      new VectorKeyframeTrack(
+        "GlucoseParticle_000.position",
+        [0, 12],
+        [0.017, 0.8, 0.138, 0.017, 1.8, 0.138],
+      ),
+    ]),
+  ];
+  const asset = { scene, animations };
+  const slow = createReplayParticleFlow(asset, "ldl", "diamond", "heart");
+  const fast = createReplayParticleFlow(asset, "ldl", "diamond", "heart");
+  try {
+    fast.setSpeed(2);
+    expect(() => fast.setSpeed(0)).toThrow(RangeError);
+    const matrix = new Matrix4();
+    const moved = (flow: typeof slow) => {
+      flow.setDensity(1);
+      flow.mesh.getMatrixAt(0, matrix);
+      const before = matrix.elements[13]!;
+      flow.update(0.05);
+      flow.mesh.getMatrixAt(0, matrix);
+      return Math.abs(matrix.elements[13]! - before);
+    };
+    expect(moved(fast)).toBeCloseTo(2 * moved(slow), 4);
+  } finally {
+    slow.dispose();
+    fast.dispose();
+    disposeObject3D(scene);
+  }
+});
+
+test("layers sharing an asset and origin build the outward network once", () => {
+  const scene = new Group();
+  const geometry = new SphereGeometry(1);
+  const material = new MeshBasicMaterial();
+  const nodes = Array.from({ length: 4 }, (_, rank) => {
+    const node = new Mesh(geometry, material);
+    node.name = `GlucoseParticle_${String(rank).padStart(3, "0")}`;
+    node.userData = { route: "vertical", glucosePhaseIndex: rank };
+    scene.add(node);
+    return node;
+  });
+  const animations = [
+    new AnimationClip("GlucoseFlow", 12, [
+      new VectorKeyframeTrack(
+        "GlucoseParticle_000.position",
+        [0, 12],
+        [-0.035, 0.8, 0.114, -0.035, 1.8, 0.114],
+      ),
+    ]),
+  ];
+  const asset = { scene, animations };
+  try {
+    const liver = outwardNetwork(asset, nodes, "liver");
+    expect(liver.segments.length).toBeGreaterThan(0);
+    expect(outwardNetwork(asset, nodes, "liver")).toBe(liver);
+    const heart = outwardNetwork(asset, nodes, "heart");
+    expect(heart).not.toBe(liver);
+    // The routes do not depend on the origin, so they are read once too.
+    expect(heart.routes).toBe(liver.routes);
+    // Another asset builds its own.
+    expect(outwardNetwork({ animations }, nodes, "liver")).not.toBe(liver);
+  } finally {
     disposeObject3D(scene);
   }
 });

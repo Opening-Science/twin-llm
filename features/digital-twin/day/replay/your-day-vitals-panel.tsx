@@ -171,7 +171,8 @@ export function YourDayVitalsPanel({
       // seeking across days never tears down and rebuilds the particles.
       if (chart && (carryLabs || vitals?.readings.length || labs.length)) {
         const { density } = replayParticleReading(chart, vitals, labs, cursorMs);
-        models.push({ kind, density, ...chart.particleSource.style });
+        const { style, origin, glow, speed } = chart.particleSource;
+        models.push({ kind, density, ...style, ...(origin && { origin, glow, speed }) });
       }
     }
     return models;

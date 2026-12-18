@@ -2,16 +2,22 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Mesh, MeshBasicMaterial } from "three";
 import { type GLTF } from "three/addons/loaders/GLTFLoader.js";
 
 import { type ReplayParticleModel } from "../day/replay/your-day-particle-model";
 import { disposeObject3D } from "../dispose-object";
 import { useTwinPalette } from "../use-twin-palette";
 import { createGlucoseFlow, type GlucoseStatus } from "./glucose-flow";
+import { SCAN_RENDER_ORDER } from "./depth-prepass";
 import { loadVesselParticleAsset } from "./load-vessel-particle-asset";
+import { loadOriginOrgans } from "./origin-organs";
 import { createReplayParticleFlow } from "./replay-particle-flow";
 
 type Layer = ReturnType<typeof createReplayParticleFlow>;
+
+/** How solid a glowing origin organ is drawn, under its particles. */
+const ORIGIN_GLOW_OPACITY = 0.6;
 
 function ReplayParticleLayer({
   asset,
@@ -24,10 +30,10 @@ function ReplayParticleLayer({
 }>) {
   const color = useTwinPalette()[model.color];
   const invalidate = useThree((state) => state.invalidate);
-  const { kind, shape, density } = model;
+  const { kind, shape, origin, glow, speed = 1, density } = model;
   const [layer, setLayer] = useState<Layer | null>(null);
   useLayoutEffect(() => {
-    const next = createReplayParticleFlow(asset, kind, shape);
+    const next = createReplayParticleFlow(asset, kind, shape, origin);
     const unregister = registerLayer(next);
     setLayer(next);
     return () => {
@@ -35,13 +41,51 @@ function ReplayParticleLayer({
       next.dispose();
       invalidate();
     };
-  }, [asset, kind, shape, registerLayer, invalidate]);
+  }, [asset, kind, shape, origin, registerLayer, invalidate]);
   useLayoutEffect(() => {
     if (!layer) return;
-    layer.mesh.material.color.set(color);
+    layer.setColor(color);
     layer.setDensity(density);
+    layer.setSpeed(speed);
     invalidate();
-  }, [layer, color, density, invalidate]);
+  }, [layer, color, density, speed, invalidate]);
+  useEffect(() => {
+    if (!layer || !origin || !glow) return;
+    const material = new MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: ORIGIN_GLOW_OPACITY,
+      toneMapped: false,
+    });
+    const meshes: Mesh[] = [];
+    let cancelled = false;
+    loadOriginOrgans()
+      .then((organs) => {
+        if (cancelled) return;
+        for (const geometry of organs.get(origin) ?? []) {
+          const mesh = new Mesh(geometry, material);
+          mesh.name = `OriginGlow:${origin}`;
+          // Under the markers; a child of them, so it shows only while they do.
+          mesh.renderOrder = SCAN_RENDER_ORDER;
+          mesh.frustumCulled = false;
+          layer.mesh.add(mesh);
+          meshes.push(mesh);
+        }
+        layer.setGlow(material);
+        invalidate();
+      })
+      .catch((error: unknown) => {
+        console.warn("[anatomy] The origin organ could not be lit", error);
+      });
+    return () => {
+      cancelled = true;
+      // The organ shapes are shared and kept; only this layer's material goes.
+      for (const mesh of meshes) mesh.removeFromParent();
+      layer.setGlow(null);
+      material.dispose();
+      invalidate();
+    };
+  }, [layer, origin, glow, color, invalidate]);
   return layer ? <primitive object={layer.mesh} /> : null;
 }
 
@@ -164,7 +208,7 @@ export function ReplayParticleEffects({
   return asset
     ? models.map((model) => (
         <ReplayParticleLayer
-          key={`${model.kind}:${model.shape}`}
+          key={`${model.kind}:${model.shape}:${model.origin ?? "authored"}:${model.glow === true}`}
           asset={asset}
           model={model}
           registerLayer={registerLayer}
