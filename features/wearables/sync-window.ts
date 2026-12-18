@@ -4,7 +4,7 @@ import { isoLocalDate } from "@/infrastructure/format-measure";
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MS_PER_DAY = 86_400_000;
 const DEFAULT_INCLUSIVE_DAYS = 14;
-const MAX_INCLUSIVE_DAYS = 90;
+export const MAX_INCLUSIVE_DAYS = 90;
 
 export type SyncDateWindow = {
   readonly startDate: string;
@@ -19,7 +19,7 @@ const defaultWindow = (): SyncDateWindow => {
   return { startDate: isoLocalDate(start), endDate: isoLocalDate(end) };
 };
 
-const parseUtcDate = (value: string): number | null => {
+export const parseUtcDate = (value: string): number | null => {
   if (!ISO_DATE_RE.test(value)) return null;
   const [y, m, d] = value.split("-").map(Number);
   const ms = Date.UTC(y, m - 1, d);
@@ -58,7 +58,7 @@ const ymd = (day: string): [number, number, number] => {
   return [y!, m! - 1, d!];
 };
 
-const shiftDays = (day: string, days: number): string =>
+export const shiftDays = (day: string, days: number): string =>
   utcDay(new Date(Date.UTC(...ymd(day)) + days * MS_PER_DAY));
 
 const earlier = (a: string, b: string) => (a < b ? a : b);

@@ -11,6 +11,7 @@ import {
 
 import {
   HIGHLIGHT_INTENSITY,
+  highlightTint,
   setHighlighted,
   setLiveGlow,
 } from "../anatomy/layer-material";
@@ -130,7 +131,8 @@ describe("setLiveGlow", () => {
     };
     setHighlighted(material, new Color(HIGHLIGHT_COLOUR));
     setLiveGlow(material, 0.5, red);
-    const expected = new Color(HIGHLIGHT_COLOUR)
+    // The highlight glows in its lit colour, so the live glow adds to that.
+    const expected = highlightTint(plain.color, new Color(HIGHLIGHT_COLOUR))
       .multiplyScalar(HIGHLIGHT_INTENSITY)
       .add(new Color(1, 0, 0).multiplyScalar(0.5));
     expect(material.emissive.r).toBeCloseTo(expected.r, 10);

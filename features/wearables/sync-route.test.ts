@@ -5,6 +5,7 @@ import type { PersonalRead } from "@/infrastructure/personal-read-audit";
 
 import {
   createWearableSyncHandler,
+  datedMetricCount,
   type WearableSyncDeps,
   type WearableSyncProvider,
   type WearableSyncRequest,
@@ -137,9 +138,27 @@ describe("POST /api/{provider}/sync", () => {
     );
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, metricCount: 1, window: WINDOW });
+    expect(await res.json()).toEqual({
+      ok: true,
+      metricCount: 1,
+      datedMetricCount: 0,
+      window: WINDOW,
+    });
     expect(syncCalls).toEqual([[USER_ID, { sandbox: true, ...WINDOW }]]);
     expect(logged).toEqual([]);
+  });
+
+  test("counts only the metrics that belong to a day", () => {
+    expect(
+      datedMetricCount([
+        { key: "personal.age", value: 41 },
+        { key: "sleep.score.long_sleep.2026-01-02", value: 80, date: "2026-01-02" },
+        { key: "whoop.recovery.score.2026-01-03", value: 64, date: "2026-01-03" },
+        { key: "broken", date: "" },
+        null,
+        "text",
+      ]),
+    ).toBe(2);
   });
 
   test("a sync writes one audit row with the metric count, no values", async () => {

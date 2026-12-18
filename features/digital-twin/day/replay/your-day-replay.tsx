@@ -211,7 +211,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
     >
       {/* The clock and controls above the track; what is happening and the legend below it. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="flex min-w-max flex-1 items-center gap-2">
           <YourDayReplayClock data={data} />
           {notice && (
             <span className="bg-muted text-muted-foreground shrink-0 rounded-full px-2 py-0.5 text-xs">
@@ -219,7 +219,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
             </span>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 pointer-coarse:-my-1.5">
           <span className="text-foreground mr-1 text-xs tabular-nums">
             {stampAt(cursorMs, zone, multiDay)} /{" "}
             {multiDay ? dateAt(endMs - 1, zone) : timeAt(endMs - 1, zone)}
@@ -262,7 +262,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
       </div>
       <div className="mt-0.5 px-1.5">
         {/* A little room above and below the seek track, so it is easy to grab. */}
-        <div className="relative my-2">
+        <div className="relative my-2 pointer-coarse:my-0">
           <TimelineTrack segments={segments} startMs={startMs} endMs={endMs} />
           <input
             type="range"
@@ -295,7 +295,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
           ) : active ? (
             <button
               type="button"
-              className="focus-visible:outline-ring flex h-4 max-w-xs min-w-0 items-center gap-2 rounded-sm text-left text-xs hover:underline focus-visible:outline-2"
+              className="focus-visible:outline-ring flex h-4 max-w-xs min-w-0 items-center gap-2 rounded-sm text-left text-xs hover:underline focus-visible:outline-2 pointer-coarse:-my-3.5"
               aria-label={eventLabel(active)}
               title={`${active.label} · ${eventRange(active)}`}
               onClick={() => jump(active)}
