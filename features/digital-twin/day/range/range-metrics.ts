@@ -38,11 +38,19 @@ export type RangeMetric = Readonly<{
   values: readonly (number | null)[];
   /** For a person's own measure, `observationMeasure`: finds its single-day charts when the ids differ. */
   measure?: string;
-  /** The atlas groups the measure maps to, as a single day's chart would (`your-day-organs.ts`). */
-  organs?: readonly string[];
   /** Parts that add up to `values`, stacked bottom first within each day's bar (Activity's levels). */
   parts?: readonly RangeMetricPart[];
+  /** The atlas groups the measure maps to, as a single day's chart would (`your-day-organs.ts`). */
+  organs?: readonly string[];
+  /**
+   * When each day's value was taken (a UTC instant), where it is one reading:
+   * a lab's sample, a night's resting heart rate. A total or an average has none.
+   */
+  times?: readonly (string | null)[];
 }>;
+
+/** Moves the replay to a day: to `at`, the time of the day's reading, when there is one. */
+export type PickDay = (day: string, at?: string) => void;
 
 export type RangeMetricPart = Readonly<{
   label: string;
@@ -61,20 +69,52 @@ export type RangeCardsView = Readonly<{
   emptyText?: string;
 }>;
 
-type PickerCatalog = ReturnType<typeof buildPickerCatalog>;
+export type PickerCatalog = ReturnType<typeof buildPickerCatalog>;
 
-/** The picker's catalog for a range: one entry per measure the range has. */
-export const rangePickerCatalog = (metrics: readonly RangeMetric[]): PickerCatalog => {
-  const entries = metrics.map((metric): PickerEntry => ({
-    id: metric.id,
-    chartId: metric.id,
-    label: metric.label,
-    unit: metric.unit || null,
-    category: SYSTEM_LABEL[metric.system],
-    provider: metric.source,
-    description: YOUR_DAY_COPY.range.aggregation[metric.aggregation],
-    search: `${metric.label} ${metric.unit}`,
-  }));
+/** A picker entry for one of the range's measures. */
+const metricEntry = (metric: RangeMetric): PickerEntry => ({
+  id: metric.id,
+  chartId: metric.id,
+  label: metric.label,
+  unit: metric.unit || null,
+  category: SYSTEM_LABEL[metric.system],
+  provider: metric.source,
+  description: YOUR_DAY_COPY.range.aggregation[metric.aggregation],
+  search: `${metric.label} ${metric.unit}`,
+});
+
+/**
+ * A range's "Add biomarkers": the same list as a single day's (`day`, from
+ * `buildPickerCatalog`: the charts, then the Anchor catalogue and wearable
+ * measures without one), each chart offered when the range has its measure
+ * and otherwise shown disabled, saying so. A measure of the range the day's
+ * list lacks (a person's own) is added. Without `day`, the range's measures.
+ */
+export const rangePickerCatalog = (
+  metrics: readonly RangeMetric[],
+  day?: Pick<PickerCatalog, "entries" | "charts">,
+): PickerCatalog => {
+  const metricFor = new Map<string, RangeMetric>();
+  for (const metric of metrics)
+    for (const id of [
+      metric.id,
+      ...rangeDayCharts([metric], day?.charts ?? []).map(({ id }) => id),
+    ])
+      if (!metricFor.has(id)) metricFor.set(id, metric);
+  const used = new Set<string>();
+  const entries: PickerEntry[] = (day?.entries ?? []).map((entry) => {
+    if (entry.chartId === null) return entry;
+    const metric = metricFor.get(entry.chartId);
+    if (!metric || used.has(metric.id))
+      return {
+        ...entry,
+        chartId: null,
+        unavailableReason: YOUR_DAY_COPY.chartPicker.noRangeReadings,
+      };
+    used.add(metric.id);
+    return { ...entry, chartId: metric.id };
+  });
+  entries.push(...metrics.filter(({ id }) => !used.has(id)).map(metricEntry));
   const categories = [...new Set(entries.map(({ category }) => category))].sort((a, b) =>
     a.localeCompare(b, "en"),
   );

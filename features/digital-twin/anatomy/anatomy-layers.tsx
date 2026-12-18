@@ -42,6 +42,7 @@ import { type OrganSystem } from "@/packages/anatomy/systems";
 
 import { disposeObject3D } from "../dispose-object";
 import { type AtlasGlowCue } from "../replay/replay-glow-cues";
+import { type AtlasOrganCue } from "../replay/replay-organ-cues";
 import { type Picked } from "../environment/pick-part";
 import { PickSurface } from "../environment/pick-surface";
 import { useTwinPalette } from "../use-twin-palette";
@@ -64,6 +65,7 @@ import { focusesHeartHighlight, heartGroupWorldBox } from "./heart-geometry";
 import { collectScanMaterials, readScanFrame } from "./scan-frame";
 import { attachGlucoseHeartOpacity, setGlucoseHeartOpacity } from "./glucose-material";
 import { organFocusOpacity } from "./organ-focus";
+import { createAtlasOrganEffects } from "./atlas-organ-effects";
 import { createAtlasReplayGlow } from "./atlas-replay-glow";
 import {
   AtlasVisualizationEffect,
@@ -134,6 +136,7 @@ export const AnatomyLayers = ({
   sweep = false,
   arriveSwept = false,
   glowCues,
+  organCues,
   glowPlaying = false,
   glowReducedMotion = reducedMotion,
 }: Readonly<{
@@ -197,6 +200,12 @@ export const AnatomyLayers = ({
    */
   arriveSwept?: boolean;
   glowCues?: readonly AtlasGlowCue[];
+  /**
+   * Organ effects (ripple, gauge, sweep, wavefront) for the replay's current
+   * time; they draw on organ groups, so only on an atlas that has them (HRA).
+   * They play and pause with the glow and follow its reduced motion.
+   */
+  organCues?: readonly AtlasOrganCue[];
   glowPlaying?: boolean;
   glowReducedMotion?: boolean;
 }>) => {
@@ -390,9 +399,12 @@ export const AnatomyLayers = ({
     invalidate();
   }, [prepared, fit, frame, onLoad, onStandaloneBounds, standaloneScanFrame, invalidate]);
 
+  // The highlighted parts, read by the frame loop: the organ view keeps them opaque.
+  const litRef = useRef<ReadonlySet<PreparedAtlas["parts"][number]>>(new Set());
   useEffect(() => {
     if (!prepared) return;
     const lit = new Set(highlight ? partsFor(highlight, prepared.parts) : []);
+    litRef.current = lit;
     const hovered = new Set(
       hoverHighlight ? partsFor(hoverHighlight, prepared.parts) : [],
     );
@@ -406,6 +418,7 @@ export const AnatomyLayers = ({
     }
     invalidate();
     return () => {
+      litRef.current = new Set();
       for (const part of prepared.parts) {
         setHighlighted(part.mesh.material as Material, null);
       }
@@ -432,8 +445,23 @@ export const AnatomyLayers = ({
   useEffect(() => {
     invalidate();
   }, [targetDepth, layers, hiddenSystems, organFocusOn, invalidate]);
+  const organEffects = useRef<ReturnType<typeof createAtlasOrganEffects> | null>(null);
   useLayoutEffect(() => {
-    if (replayGlow.current) invalidate();
+    return () => {
+      if (!organEffects.current) return;
+      organEffects.current.dispose();
+      organEffects.current = null;
+      invalidate();
+    };
+  }, [invalidate, prepared, ready]);
+  useLayoutEffect(() => {
+    if (!ready || (!organEffects.current && !organCues?.length)) return;
+    organEffects.current ??= createAtlasOrganEffects(prepared.root, prepared.parts);
+    organEffects.current.setCues(organCues ?? []);
+    invalidate();
+  }, [organCues, invalidate, prepared, ready]);
+  useLayoutEffect(() => {
+    if (replayGlow.current || organEffects.current) invalidate();
   }, [glowPlaying, glowReducedMotion, invalidate]);
 
   useFrame(({ camera }, delta) => {
@@ -517,14 +545,17 @@ export const AnatomyLayers = ({
       for (const part of atlas.parts) {
         const mix = applyMask(layerMix(part.layer, next), partShown(part, shown, hidden));
         const focusOrgan = organFocusOn && part.layer === "organs";
+        const lit = litRef.current.has(part);
         // A shared depth prepass would hide the heart behind other translucent organs.
-        const mode = focusOrgan ? "blend" : blendModeFor(mix, "atlas");
+        // The lit organ draws opaque first; the see-through organs in front blend over it.
+        const mode = focusOrgan && !lit ? "blend" : blendModeFor(mix, "atlas");
         Object.assign(part.mesh, { visible: mix.visible });
         Object.assign(part.mesh.material, {
           opacity: organFocusOpacity(
             part,
             focusOrgan,
             atlasId === "bodyparts3d" && fittedBody !== null,
+            lit,
           ),
         });
         setGlucoseHeartOpacity(part.mesh.material as Material, focusOrgan);
@@ -536,7 +567,11 @@ export const AnatomyLayers = ({
       atlas === prepared &&
       ready &&
       replayGlow.current?.frame(camera, delta, glowPlaying, glowReducedMotion);
-    if (moving || animatingGlow) invalidate();
+    const animatingOrgans =
+      atlas === prepared &&
+      ready &&
+      organEffects.current?.frame(delta, glowPlaying, glowReducedMotion);
+    if (moving || animatingGlow || animatingOrgans) invalidate();
   });
 
   // Picks the body outline before any atlas is loaded, and atlas parts once one is.

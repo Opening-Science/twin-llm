@@ -82,9 +82,12 @@ test("renders replay controls and events before playback begins", () => {
   expect(html).toContain(">Heart rate</h4>");
   expect(html).toContain(">Sensor glucose</h4>");
   expect(html).toMatch(
-    /<button[^>]*aria-label="Show anatomy for Heart rate" aria-pressed="false"[^>]*><\/button>/,
+    /<button[^>]*aria-label="Show anatomy for Heart rate" aria-pressed="false"[^>]*><svg[^>]*lucide-focus/,
   );
-  expect(html).toContain('aria-label="Show anatomy for Sensor glucose"');
+  // Every chart with an organ shows its Focus button, not only the kit's cards.
+  expect(html).toMatch(
+    /<button[^>]*aria-label="Show anatomy for Sensor glucose"[^>]*><svg[^>]*lucide-focus/,
+  );
   expect(html).not.toContain('aria-label="Show anatomy for Steps"');
   expect(html).toContain("mg/dL");
   expect(chartIds).toHaveLength(6);
@@ -315,7 +318,9 @@ test("the compact kit grid puts sleep first and gives nightly metrics separate c
   expect(html).toMatch(/class="twin-replay-charts [^"]*\byour-day-cards\b/);
   expect(html).toContain("twin-workspace-content");
   expect(html).not.toContain("your-day-phone-charts");
-  expect(grid).toMatch(/<p data-chart-explanation=""[^>]*>You spent [^<]+ in deep sleep/);
+  // The replay opens at 00:00, inside last night: the stages follow it.
+  expect(grid).toMatch(/<p data-chart-explanation=""[^>]*>[^<]+ in deep sleep so far\./);
+  expect(grid).toContain("data-hypnogram-now");
   expect(grid).toMatch(
     /aria-label="Data source: Synthetic"[^>]*><svg[^]*?<\/svg><\/button><button[^>]*aria-label="Remove Sleep chart"/,
   );

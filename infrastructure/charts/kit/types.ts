@@ -141,6 +141,8 @@ export type WeeklyBarsProps = Base &
     weekStart?: 0 | 1;
     /** One letter per bar, for seven days that are not a calendar week, e.g. F S S M T W T. */
     letters?: readonly string[];
+    /** Makes the bars a picker: a click, a tap, Enter or Space on a bar chooses it. */
+    onPick?: (index: number) => void;
   }>;
 
 /** C07: done days filled, other days on the track, today outlined. */
@@ -194,6 +196,12 @@ export type HypnogramProps = Base &
     axis?: readonly [string, string];
     /** How a duration in the spans' unit is written; defaults to "1 hr 5 min" from minutes. */
     duration?: (amount: number) => string;
+    /**
+     * A replay time in the spans' unit. Before the night ends, only the
+     * stages up to it are drawn (on the whole night's axis), the lane totals
+     * count to it, and a line marks it. Unset or past the end: the whole night.
+     */
+    now?: number;
   }>;
 
 /** C10: a segmented ring with the score inside and a breakdown beside it. */
@@ -241,6 +249,11 @@ export type ConsistencyProps = Base &
      * full strength; the others step back. Readouts should name the parts.
      */
     stacks?: readonly Readonly<{ color: string; values: readonly (number | null)[] }>[];
+    /**
+     * Makes the bars a picker: a click, a tap, Enter or Space on a bar chooses
+     * it (the index of `values`). Hover still previews; choosing is not a toggle.
+     */
+    onPick?: (index: number) => void;
   }>;
 
 /** R1: a research figure. */

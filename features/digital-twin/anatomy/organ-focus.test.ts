@@ -24,6 +24,18 @@ describe("organ focus", () => {
     );
   });
 
+  test("keeps the highlighted organ opaque so a deep organ can be seen", () => {
+    expect(
+      organFocusOpacity({ system: "metabolic", group: "pancreas" }, true, false, true),
+    ).toBe(1);
+    expect(
+      organFocusOpacity({ system: "cardiovascular", group: null }, true, false, true),
+    ).toBe(1);
+    expect(
+      organFocusOpacity({ system: "metabolic", group: "pancreas" }, true, false, false),
+    ).toBe(0.12);
+  });
+
   test("restores normal opacity outside focus mode", () => {
     expect(
       organFocusOpacity({ system: "cardiovascular", group: "heart" }, false, false),

@@ -326,6 +326,7 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
   const {
     playing,
     glowCues,
+    organCues,
     reducedMotion,
     bpm,
     particles,
@@ -349,6 +350,7 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
     update?.({
       playing,
       glowCues,
+      organCues,
       reducedMotion,
       bpm,
       particles,
@@ -365,6 +367,7 @@ export function TwinHeroDayViewer(effects: ViewerEffects) {
     update,
     playing,
     glowCues,
+    organCues,
     reducedMotion,
     bpm,
     particles,

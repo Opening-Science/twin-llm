@@ -15,7 +15,7 @@ import { observationCharts } from "../charts/your-day-observations";
 import { activityRangeMetric } from "../range/activity-range";
 import { type RangeAggregation, type RangeMetric } from "../range/range-metrics";
 import { organsForChart } from "../your-day-organs";
-import { demoLabObservations } from "./your-day-replay-demo";
+import { demoObservations } from "./your-day-replay-demo";
 
 /**
  * The demo person's measures over a range (#866), one number per day, worked
@@ -72,10 +72,10 @@ export const demoRangeMetrics = (
         },
       ]
     : [];
-  const labs = observationCharts([...byDay.values()].flatMap(demoLabObservations))
-    // Ferritin is one reading on one day; a range has nothing to chart for it.
-    .filter((chart) => chart.particleSource !== undefined)
-    .map((chart): RangeMetric => ({
+  // Every lab with a result, and the wearable's SpO2 spot checks, as a single
+  // day offers them in its picker.
+  const labs = observationCharts([...byDay.values()].flatMap(demoObservations)).map(
+    (chart): RangeMetric => ({
       id: chart.id,
       label: chart.label,
       unit: chart.view.label,
@@ -87,8 +87,14 @@ export const demoRangeMetrics = (
         (day) =>
           (chart.observations ?? []).findLast((row) => row.day === day)?.value ?? null,
       ),
+      // The sample's time, so a bar moves the replay to it.
+      times: days.map(
+        (day) =>
+          (chart.observations ?? []).findLast((row) => row.day === day)?.at ?? null,
+      ),
       organs: organsForChart(chart),
-    }));
+    }),
+  );
   const activity = activityRangeMetric(days, (one) => {
     const replay = byDay.get(one);
     return replay
@@ -124,6 +130,15 @@ export const demoRangeMetrics = (
             return values.length === 0
               ? null
               : combine(values, aggregation) * chart.view.scale;
+          }),
+          // A night's reading is one moment; a total or an average is not.
+          ...(aggregation === "last" && {
+            times: days.map((day) => {
+              const replay = byDay.get(day);
+              return replay
+                ? (seriesOf(replay, selector).filter(isAvailable).at(-1)?.at ?? null)
+                : null;
+            }),
           }),
           organs: organsForChart(chart),
         },

@@ -6,7 +6,12 @@ import { formatNumber } from "@/infrastructure/format-measure";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 
 import { type GlucoseStatus } from "../../anatomy/glucose-flow";
-import { useReplayGlowCues, useReplaySnapshot } from "../../replay/replay-provider";
+import {
+  useReplayGlowCues,
+  useReplayOrganCues,
+  useReplaySnapshot,
+} from "../../replay/replay-provider";
+import { type AtlasOrganCue } from "../../replay/replay-organ-cues";
 import { type YourDayChartId } from "../charts/your-day-charts";
 import { PARTICLE_KINDS, type ParticleKind } from "../charts/your-day-particle-sources";
 import { type YourDayCameraRequest } from "../your-day-camera";
@@ -138,6 +143,7 @@ export function YourDayVitalsPanel({
   // The thumb and clock follow the pointer; the 3D effects can trail a drag.
   const cursorMs = useDeferredValue(liveCursorMs);
   const glowCues = useReplayGlowCues();
+  const organCues = useReplayOrganCues();
   const labDay = day ?? selection.day;
   const carryLabs = day !== undefined;
   const [heartId, setHeart] = useState("");
@@ -199,6 +205,7 @@ export function YourDayVitalsPanel({
           onOrganAtlas={onOrganAtlas}
           playing={playing}
           glowCues={glowCues}
+          organCues={organCues}
           reducedMotion={reducedMotion}
           bpm={hr.state === "available" ? hr.reading.value : null}
           particles={particles}
@@ -206,6 +213,11 @@ export function YourDayVitalsPanel({
           onParticleStatus={setParticleStatus}
           showVitals={heart !== undefined || particles.length > 0}
           cameraRequest={cameraRequest}
+        />
+        <OrganEffectsCaption
+          cues={organCues}
+          zone={selection.time_zone}
+          range={carryLabs}
         />
       </section>
       {(personal ||
@@ -268,6 +280,54 @@ export function YourDayVitalsPanel({
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * What the organ effects under the cursor show, in words: the gauge's position,
+ * and the sweep's "filtering" or "making", which the picture alone cannot say.
+ * Polite, so a seek does not interrupt a screen reader.
+ */
+function OrganEffectsCaption({
+  cues,
+  zone,
+  range,
+}: Readonly<{
+  cues: readonly AtlasOrganCue[];
+  zone: string;
+  /** A range shows each result for longer (`RANGE_SHOW_MS`). */
+  range: boolean;
+}>) {
+  // Ripples of one sample time are one line naming every chart sampled then.
+  const samples = new Map<number, string[]>();
+  for (const { effect, at, label } of cues) {
+    if (effect !== "ripple" || at === undefined) continue;
+    const names = samples.get(at) ?? [];
+    if (!names.includes(label)) names.push(label);
+    samples.set(at, names);
+  }
+  const lines = [
+    ...[...samples].map(([at, names]) =>
+      YOUR_DAY_COPY.organEffects.ripple(localClock(new Date(at), zone).time, names),
+    ),
+    ...new Set(
+      cues.filter(({ effect }) => effect !== "ripple").map(({ label }) => label),
+    ),
+  ];
+  if (lines.length === 0) return null;
+  return (
+    <section
+      aria-label={YOUR_DAY_COPY.organEffects.region}
+      aria-live="polite"
+      className="text-muted-foreground px-2 pt-2 text-xs"
+    >
+      <ul className="space-y-0.5">
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+      <p className="mt-1">{YOUR_DAY_COPY.organEffects.note(range)}</p>
+    </section>
   );
 }
 

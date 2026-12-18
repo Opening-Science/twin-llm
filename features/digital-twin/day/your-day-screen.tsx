@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { type PopulationContext } from "@/packages/biomarkers/population";
 import { type NightSummary } from "@/packages/query-tools/replay/nights";
 
 import { TenDaysBoard, type RangeDayCards } from "../ten-days/ten-days-board";
@@ -23,6 +24,8 @@ import { type RangeTimeline, type YourDayDemo } from "./data/your-day-replay-dem
 import { PersonalRangeBoard } from "./range/personal-range-board";
 import {
   defaultRangeCharts,
+  type PickDay,
+  type PickerCatalog,
   rangePickerCatalog,
   type RangeCardsView,
   type RangeMetric,
@@ -73,6 +76,7 @@ export function YourDayScreen({
   rangeTimeline,
   kit,
   personal = false,
+  population,
   children,
 }: Readonly<{
   selection: TimeSelection;
@@ -80,6 +84,8 @@ export function YourDayScreen({
   rangeData: RangeData | null;
   demoDays: readonly YourDayDemo[];
   demoIdentity: Pick<YourDayDemo["selection"], "subject_ref" | "time_zone">;
+  /** What published ranges may depend on, for the organ effects (`YourDayLayout`). */
+  population?: PopulationContext;
   /** Every range day's timeline events, when the page has them up front (the demo). */
   rangeTimeline?: RangeTimeline;
   kit?: Readonly<Record<string, YourDayKit>>;
@@ -98,7 +104,6 @@ export function YourDayScreen({
       : rangeData.kind === "demo"
         ? rangeData.metrics
         : (rangeData.summary?.metrics ?? NO_METRICS);
-  const catalog = useMemo(() => rangePickerCatalog(metrics), [metrics]);
   const chartIds = useMemo(() => {
     const available = (
       picked ??
@@ -154,7 +159,7 @@ export function YourDayScreen({
     startTransition(() => router.push(`?${selectionSearch(next)}`, { scroll: false }));
 
   const renderRange = useCallback(
-    (day: string, pickDay: (day: string) => void, view: RangeCardsView) =>
+    (day: string, pickDay: PickDay, view: RangeCardsView) =>
       rangeData === null || selection.mode !== "range" ? null : rangeData.kind ===
         "demo" ? (
         <TenDaysBoard
@@ -192,14 +197,19 @@ export function YourDayScreen({
       demoIdentity={demoIdentity}
       kit={kit}
       personal={personal}
+      population={population}
       busy={busy}
       renderRange={renderRange}
       rangeChartIds={chartIds}
       rangeMetrics={metrics}
       rangeTimeline={rangeTimeline}
-      rangeTools={
-        <YourDayChartPicker catalog={catalog} active={chartIds} onApply={setPicked} />
-      }
+      rangeTools={(dayCatalog: PickerCatalog) => (
+        <YourDayChartPicker
+          catalog={rangePickerCatalog(metrics, dayCatalog)}
+          active={chartIds}
+          onApply={setPicked}
+        />
+      )}
       onDayNeeded={needDay}
       notice={
         problem === null ? null : (

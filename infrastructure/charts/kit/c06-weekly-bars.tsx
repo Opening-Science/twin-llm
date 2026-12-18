@@ -45,6 +45,7 @@ export const WeeklyBars = ({
   letters: ownLetters,
   label,
   defaultFocus,
+  onPick,
 }: WeeklyBarsProps) => {
   const letters = ownLetters ?? weekdayLetters(weekStart);
   const slots = values.length || 7;
@@ -54,6 +55,7 @@ export const WeeklyBars = ({
     pick: (x, _y, width) => slotIndex(x, width, values.length),
     defaultFocus,
     tap: true,
+    onPick,
   });
   const focused = live ? focus.index : null;
   const chart = (
@@ -142,7 +144,7 @@ export const WeeklyBars = ({
             id={focus.readoutId}
             text={focused === null ? null : readouts?.[focused]}
           />
-          <ChartFocusFrame focus={focus} label={name}>
+          <ChartFocusFrame focus={focus} label={name} pickable={onPick !== undefined}>
             {chart}
           </ChartFocusFrame>
         </>
