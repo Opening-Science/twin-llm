@@ -4,7 +4,18 @@ import {
   createStarterQuestionsHandler,
   type StarterHandlerDeps,
 } from "./starter-handler";
+import { parseStarterEvent, type StarterEvent, takeLines } from "./starter-progress";
 import { fallbackStarters } from "./starter-questions";
+
+/** Every event of a streamed answer, in order. */
+const eventsOf = async (res: Response): Promise<readonly (StarterEvent | null)[]> =>
+  takeLines(`${await res.text()}\n`).lines.map(parseStarterEvent);
+
+/** The result event's body: what the page shows. */
+const resultOf = async (res: Response) => {
+  const last = (await eventsOf(res)).at(-1);
+  return last?.type === "result" ? last.result : null;
+};
 
 const post = (body: unknown) =>
   new Request("http://localhost/api/onboarding/starters", {
@@ -45,7 +56,8 @@ describe("POST /api/onboarding/starters", () => {
       post({ roles: ["astronaut", "self-tracker"], dataChoice: "own", interest: "  " }),
     );
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
+    expect(res.headers.get("content-type")).toBe("application/x-ndjson");
+    expect(await resultOf(res)).toEqual({
       source: "model",
       questions: [
         "What does HRV measure on my ring?",
@@ -78,7 +90,7 @@ describe("POST /api/onboarding/starters", () => {
     const res = await handler(
       post({ roles: ["student"], dataChoice: null, interest: "" }),
     );
-    const body = (await res.json()) as unknown;
+    const body = await resultOf(res);
     expect(res.status).toBe(200);
     expect(body).toEqual({
       source: "fallback",
@@ -103,7 +115,52 @@ describe("POST /api/onboarding/starters", () => {
     );
     const res = await handler(post({ roles: [], dataChoice: "demo", interest: "" }));
     expect(res.status).toBe(200);
+    await res.text();
     expect(linkedFlags).toEqual([false]);
+  });
+
+  test("streams the steps and reasoning in order, then the result", async () => {
+    const handler = createStarterQuestionsHandler(
+      deps({
+        generate:
+          () =>
+          async ({ onProgress }) => {
+            onProgress?.({ kind: "step", step: "model" });
+            onProgress?.({ kind: "step", step: "writing" });
+            onProgress?.({ kind: "reasoning", delta: "Sleep first." });
+            return "What does HRV measure on my ring?";
+          },
+      }),
+    );
+    const events = await eventsOf(
+      await handler(post({ roles: [], dataChoice: null, interest: "" })),
+    );
+    expect(events.map((event) => event?.type)).toEqual([
+      "step",
+      "step",
+      "step",
+      "reasoning",
+      "result",
+    ]);
+    expect(events.slice(0, 3)).toEqual([
+      { type: "step", step: "interest" },
+      { type: "step", step: "model" },
+      { type: "step", step: "writing" },
+    ]);
+  });
+
+  test("a model that runs out of time says so, so the page can offer to try again", async () => {
+    const handler = createStarterQuestionsHandler(
+      deps({ generate: () => () => new Promise<string>(() => undefined), timeoutMs: 5 }),
+    );
+    const result = await resultOf(
+      await handler(post({ roles: ["student"], dataChoice: null, interest: "" })),
+    );
+    expect(result).toEqual({
+      source: "fallback",
+      questions: fallbackStarters({ roles: ["student"], dataChoice: null }),
+      timedOut: true,
+    });
   });
 
   test("a malformed body is a 400 sentence; no actor is a 401", async () => {
