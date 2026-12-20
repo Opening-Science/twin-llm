@@ -289,6 +289,41 @@ describe("runTwinTurn", () => {
     expect(error).toBe(failure);
   });
 
+  test("an error part mid-answer (a model out of time) ends the turn once, as an error", async () => {
+    const timeout = new DOMException("The model stopped sending", "TimeoutError");
+    const model = new MockLanguageModelV4({
+      doStream: async () =>
+        streamOf([
+          { type: "text-start", id: "t" },
+          { type: "text-delta", id: "t", delta: "Partly" },
+          { type: "error", error: timeout },
+        ]),
+    });
+    const events: HookEvent[] = [];
+    const errors: unknown[] = [];
+    const result = runTwinTurn(
+      { model, tools: {}, mode: "synthetic", loadAudit: async () => [] },
+      {
+        turnId: "turn-timeout",
+        messages: [{ role: "user", content: "Question" }],
+        wearables: NO_WEARABLES,
+      },
+      {
+        onFirstToken: () => void events.push("first-token"),
+        onFinish: async () => void events.push("finish"),
+        onError: async (error) => {
+          events.push("error");
+          errors.push(error);
+        },
+        onAbort: () => void events.push("abort"),
+      },
+    );
+    await result.consumeStream({ onError: () => undefined });
+    await Bun.sleep(20);
+    expect(events).toEqual(["first-token", "error"]);
+    expect(errors).toEqual([timeout]);
+  });
+
   test("onAbort gets the text written so far, parsed, and a document (#373)", async () => {
     const controller = new AbortController();
     const model = new MockLanguageModelV4({
@@ -318,6 +353,109 @@ describe("runTwinTurn", () => {
     expect(stopped.parsed.answerText).toBe("Written so far");
     expect(stopped.toolResults).toEqual([]);
     expect((await stopped.buildDocument()).data_basis.tool_calls).toEqual([]);
+  });
+
+  test("an answer written beside a lookup is stored whole, not only the last step's", async () => {
+    const calls = { count: 0 };
+    const model = new MockLanguageModelV4({
+      doStream: async () => {
+        calls.count += 1;
+        if (calls.count === 1) {
+          return streamOf([
+            { type: "text-start", id: "t1" },
+            { type: "text-delta", id: "t1", delta: "Glucose was 80.78 mg/dL." },
+            { type: "text-end", id: "t1" },
+            ...toolCall("c1"),
+          ]);
+        }
+        return streamOf([
+          { type: "finish", finishReason: { unified: "stop", raw: "stop" }, usage },
+        ]);
+      },
+    });
+    const { finish } = await run(model);
+    expect(calls.count).toBe(2);
+    expect(finish.text).toBe("Glucose was 80.78 mg/dL.");
+    expect(finish.parsed.answerText).toBe("Glucose was 80.78 mg/dL.");
+    expect(finish.toolResults.map((result) => result.toolName)).toEqual(["trend"]);
+  });
+
+  test("text from every step is kept in order", async () => {
+    const calls = { count: 0 };
+    const model = new MockLanguageModelV4({
+      doStream: async () => {
+        calls.count += 1;
+        return calls.count === 1
+          ? streamOf([
+              { type: "text-start", id: "t1" },
+              { type: "text-delta", id: "t1", delta: "Looking it up. " },
+              { type: "text-end", id: "t1" },
+              ...toolCall("c1"),
+            ])
+          : streamOf(text("Done"));
+      },
+    });
+    const { finish } = await run(model);
+    expect(finish.text).toBe("Looking it up. Done more");
+  });
+
+  test("Stop keeps the text of earlier steps as well as the one being written", async () => {
+    const controller = new AbortController();
+    const calls = { count: 0 };
+    const model = new MockLanguageModelV4({
+      doStream: async ({ abortSignal }) => {
+        calls.count += 1;
+        if (calls.count === 1) {
+          return streamOf([
+            { type: "text-start", id: "t1" },
+            { type: "text-delta", id: "t1", delta: "First step. " },
+            { type: "text-end", id: "t1" },
+            ...toolCall("c1"),
+          ]);
+        }
+        return {
+          stream: new ReadableStream({
+            start: (stream) => {
+              stream.enqueue({ type: "text-start", id: "t2" } as never);
+              stream.enqueue({ type: "text-delta", id: "t2", delta: "Second" } as never);
+              abortSignal?.addEventListener("abort", () =>
+                stream.error(abortSignal.reason),
+              );
+            },
+          }),
+        };
+      },
+    });
+    const stopped = await new Promise<TwinTurnStopped>((resolve, reject) => {
+      const result = runTwinTurn(
+        {
+          model,
+          tools: createChatTools(
+            { actor: "test", sessionId: "turn-stop-steps", mode: "synthetic" },
+            { query: ports },
+          ),
+          mode: "synthetic",
+          loadAudit: async () => [],
+        },
+        {
+          turnId: "turn-stop-steps",
+          messages: [{ role: "user", content: "Question" }],
+          wearables: NO_WEARABLES,
+          abortSignal: controller.signal,
+        },
+        {
+          onFirstToken: () => {
+            if (calls.count === 2) setTimeout(() => controller.abort(), 10);
+          },
+          onFinish: async () => reject(new Error("finished")),
+          onError: async (error) => reject(error),
+          onAbort: resolve,
+        },
+      );
+      void result.consumeStream({ onError: () => undefined });
+    });
+    expect(stopped.text).toBe("First step. Second");
+    expect(stopped.toolResults.map((result) => result.toolName)).toEqual(["trend"]);
   });
 
   test("an abort reported as an error keeps the finished steps' tool results (#373)", async () => {

@@ -5,6 +5,7 @@ import {
   PROVIDER_NOT_PERMITTED_FOR_DATA_MODE,
   PROVIDER_NOT_PERMITTED_SENTENCE,
 } from "@/infrastructure/data-mode-policy";
+import { MODEL_TIMED_OUT_SENTENCE } from "@/infrastructure/first-byte-timeout-fetch";
 import { GENOME_IDS_BLOCKED_SENTENCE } from "@/infrastructure/free-text-check";
 import {
   GENOME_THREAD_LOCAL_ONLY,
@@ -172,6 +173,29 @@ describe("streamAnswer (SPEC 8.2)", () => {
     );
     expect(result.ending).toBe("FAILED");
     expect(result.refusal).toBe(GENOME_IDS_BLOCKED_SENTENCE);
+  });
+
+  test("the out-of-time sentence fails the column as timed out, not as a refusal", async () => {
+    const result = await streamAnswer(
+      REQUEST,
+      () => undefined,
+      streamed([
+        ...TEXT,
+        { type: "error", errorText: MODEL_TIMED_OUT_SENTENCE },
+        { type: "finish" },
+      ]),
+    );
+    expect([result.ending, result.refusal, result.timedOut]).toEqual([
+      "FAILED",
+      null,
+      true,
+    ]);
+    const other = await streamAnswer(
+      REQUEST,
+      () => undefined,
+      streamed([{ type: "start" }, { type: "error", errorText: "something else" }]),
+    );
+    expect(other.timedOut).toBeUndefined();
   });
 
   test("chunks that fail the schema are dropped, not fatal", async () => {

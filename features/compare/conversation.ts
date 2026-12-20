@@ -61,6 +61,8 @@ export type AnswerState = Readonly<{
   lost?: boolean;
   /** The person pressed Stop. */
   stopped?: boolean;
+  /** The model sent nothing, or stopped sending, within its time limit. */
+  timedOut?: true;
   /** An Ultra number check is running. */
   reviewing?: boolean;
   /** TwinLLM's own sentence for an answer no model gave. */

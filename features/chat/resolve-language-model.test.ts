@@ -338,6 +338,24 @@ describe("exoscale routing and data policy", () => {
     expect((error as DOMException).name).toBe("TimeoutError");
   });
 
+  test("a local Ollama call gives up after its first-byte limit too", async () => {
+    const { ollamaFetch } = await import("./resolve-language-model");
+    const silent = (async (_input: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      })) as unknown as typeof fetch;
+    const local = ollamaFetch({
+      firstByteTimeoutMs: 20,
+      idleTimeoutMs: 20,
+      fetch: silent,
+    });
+    const error = await local("http://127.0.0.1:11434/api/chat").then(
+      () => null,
+      (reason: unknown) => reason,
+    );
+    expect((error as DOMException).name).toBe("TimeoutError");
+  });
+
   test("an id no server listed throws a plain error, never a guess", async () => {
     const { EXOSCALE_MODEL_NOT_LISTED, exoscaleTarget } =
       await import("./resolve-language-model");
