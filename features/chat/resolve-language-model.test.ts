@@ -338,6 +338,45 @@ describe("exoscale routing and data policy", () => {
     expect((error as DOMException).name).toBe("TimeoutError");
   });
 
+  // Unlike the Ollama provider (see `timeoutAsErrorPart`), the OpenAI-compatible
+  // provider already reports a reply that stalls after its headers through
+  // onError, so the turn is stored as failed with no extra middleware.
+  test("a reply that stalls after its headers ends failed, through onError", async () => {
+    const { exoscaleTarget } = await import("./resolve-language-model");
+    const { createOpenAI } = await import("@ai-sdk/openai");
+    const { streamText } = await import("ai");
+    const { isTimeoutError } = await import("@/infrastructure/first-byte-timeout-fetch");
+    let calls = 0;
+    const headersThenNothing = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      calls += 1;
+      const body = new ReadableStream<Uint8Array>({
+        start: (controller) => {
+          init?.signal?.addEventListener("abort", () =>
+            controller.error(init.signal?.reason),
+          );
+        },
+      });
+      return new Response(body, { headers: { "content-type": "text/event-stream" } });
+    }) as unknown as typeof fetch;
+    const target = exoscaleTarget("Qwen/Qwen3-8B", {
+      baseUrlFor,
+      apiKey: null,
+      firstByteTimeoutMs: 20,
+      fetch: headersThenNothing,
+    });
+    const errors: unknown[] = [];
+    const result = streamText({
+      model: createOpenAI(target).chat("Qwen/Qwen3-8B"),
+      prompt: "Synthetic question",
+      onError: ({ error }) => {
+        errors.push(error);
+      },
+    });
+    await result.consumeStream();
+    expect(calls).toBe(1);
+    expect(errors.map(isTimeoutError)).toEqual([true]);
+  });
+
   test("a local Ollama call gives up after its first-byte limit too", async () => {
     const { ollamaFetch } = await import("./resolve-language-model");
     const silent = (async (_input: RequestInfo | URL, init?: RequestInit) =>
