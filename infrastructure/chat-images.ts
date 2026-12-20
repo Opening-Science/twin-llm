@@ -93,3 +93,21 @@ export const imagePlaceholderLine = (count: number): string =>
   count === 1
     ? "[An image was shared here and is not kept.]"
     : `[${String(count)} images were shared here and are not kept.]`;
+
+/**
+ * What a model that can see is sent in place of a question when the person
+ * attached images and typed nothing.
+ */
+export const IMAGE_ONLY_INSTRUCTION =
+  "(Image only, no question typed. Say what the image shows and what in it may matter for my health.)";
+
+/**
+ * What a model that cannot see is sent when the question was images only:
+ * it was given no image, so it is asked to say so rather than guess.
+ */
+export const IMAGE_ONLY_NOT_SEEN_INSTRUCTION =
+  "(I shared an image with no question typed, but you were not sent it because you can't see images. Say so briefly.)";
+
+/** The thread title a question with images and no words gives a new thread. */
+export const imageOnlyTitle = (count: number): string =>
+  count === 1 ? "Question about an image" : "Question about images";

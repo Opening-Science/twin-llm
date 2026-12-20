@@ -6,6 +6,8 @@ import { generateText } from "ai";
 
 import {
   CHAT_IMAGES_REFUSED,
+  IMAGE_ONLY_INSTRUCTION,
+  IMAGE_ONLY_NOT_SEEN_INSTRUCTION,
   IMAGE_TOO_LARGE_SENTENCE,
   IMAGE_TYPE_SENTENCE,
   IMAGES_NOT_LOCAL_SENTENCE,
@@ -295,5 +297,59 @@ describe("the messages a model gets", () => {
     });
     // The earlier question's image is not sent again.
     expect(JSON.stringify(bodies[0])).not.toContain(PNG.toString("base64"));
+  });
+});
+
+describe("a question of images only", () => {
+  const ONLY = [
+    {
+      role: "user" as const,
+      content: "",
+      images: [{ mediaType: "image/jpeg", data: JPEG.toString("base64") }],
+    },
+  ];
+  const body = (messages: unknown) => ({ modelId: "m", turnId: "t", messages });
+
+  test("the request may have no words on the last question, only with images", () => {
+    expect(chatRequestSchema.safeParse(body(ONLY)).success).toBe(true);
+    expect(
+      incognitoChatRequestSchema.safeParse({ modelId: "m", messages: ONLY }).success,
+    ).toBe(true);
+    expect(
+      chatRequestSchema.safeParse(body([{ role: "user", content: "" }])).success,
+    ).toBe(false);
+    expect(
+      chatRequestSchema.safeParse(
+        body([
+          ...ONLY,
+          { role: "assistant", content: "Answer" },
+          { role: "user", content: "Next" },
+        ]),
+      ).success,
+    ).toBe(false);
+    expect(
+      chatRequestSchema.safeParse(
+        body([{ role: "assistant", content: "", images: ONLY[0]?.images }]),
+      ).success,
+    ).toBe(false);
+  });
+
+  test("a model that can see gets the fixed instruction with the image", () => {
+    const sent = [{ mediaType: "image/jpeg" as const, data: JPEG.toString("base64") }];
+    expect(modelMessagesOf(ONLY, sent)).toEqual([
+      {
+        role: "user",
+        content: [
+          { type: "text", text: IMAGE_ONLY_INSTRUCTION },
+          { type: "file", data: JPEG.toString("base64"), mediaType: "image/jpeg" },
+        ],
+      },
+    ]);
+  });
+
+  test("a model that cannot see is told it was not sent the image", () => {
+    expect(modelMessagesOf(ONLY)).toEqual([
+      { role: "user", content: IMAGE_ONLY_NOT_SEEN_INSTRUCTION },
+    ]);
   });
 });

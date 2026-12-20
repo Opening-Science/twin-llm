@@ -534,3 +534,39 @@ describe("the export route (SERVER-SPEC 3.7)", () => {
     expect(run.audit.map((row) => row.tool)).toEqual(["genome.thread.export_refused"]);
   });
 });
+
+describe("a prompt sent with images, in every export", () => {
+  const IMAGE = { mediaType: "image/jpeg" as const, data: "/9j/4AAQSkZJRgABAQ" };
+  const withWords: TurnState = { ...TURN, imageCount: 2, images: [IMAGE, IMAGE] };
+  const imagesOnly: TurnState = { ...TURN, id: "turn-2", prompt: "", imageCount: 1 };
+  const markdown = threadMarkdown(
+    { title: "Question about images", turns: [withWords, imagesOnly] },
+    "2026-12-20",
+  );
+
+  test("says how many, not kept, under the question; images only is the heading", () => {
+    expect(markdown).toContain(
+      "## 1. How did heart rate change for synthetic subject 29bbf012?\n\n_2 images, not kept._",
+    );
+    expect(markdown).toContain("## 2. 1 image, not kept\n");
+  });
+
+  test("no bytes, type, size or hash, in Markdown, FHIR or print", () => {
+    const fhir = JSON.stringify(
+      fhirDocument("Question about images", markdown, "2026-12-20"),
+    );
+    const print = printPage("Question about images", markdown);
+    for (const text of [markdown, fhir, print]) {
+      expect(text).not.toContain(IMAGE.data);
+      expect(text).not.toContain("image/jpeg");
+      expect(text).not.toMatch(/[0-9a-f]{64}/);
+    }
+    const content = (
+      fhirDocument("Question about images", markdown, "2026-12-20").content as {
+        attachment: { contentType: string };
+      }[]
+    ).map((each) => each.attachment.contentType);
+    // One attachment, the Markdown: no entry stands for an image.
+    expect(content).toEqual(["text/markdown; charset=utf-8"]);
+  });
+});

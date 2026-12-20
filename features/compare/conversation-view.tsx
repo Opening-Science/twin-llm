@@ -40,9 +40,11 @@ export const PromptBubble = ({ turn }: Readonly<{ turn: TurnState }>) => (
       </div>
     ) : null}
     <TurnImages turn={turn} />
-    <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap">
-      {displayText(turn)}
-    </p>
+    {displayText(turn) === "" ? null : (
+      <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap">
+        {displayText(turn)}
+      </p>
+    )}
   </div>
 );
 

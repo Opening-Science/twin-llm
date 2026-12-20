@@ -18,7 +18,10 @@ import { DEFAULT_UNCHECKED_ANSWERS, type UncheckedAnswers } from "./unchecked-an
  * Images (`infrastructure/chat-images.ts`) go only with the current prompt,
  * and only while this tab still holds them. An earlier prompt that had
  * images, or the current one after a reload, carries a placeholder line in
- * their place ("[An image was shared here and is not kept.]").
+ * their place ("[An image was shared here and is not kept.]"); a prompt of
+ * images only is then that line alone. A current prompt of images only that
+ * still has them goes with no words; the server gives the model an
+ * instruction in their place (`IMAGE_ONLY_INSTRUCTION`).
  */
 
 /** The chat route's limits: 1–100 messages, each 1–32,000 characters. */
@@ -32,6 +35,8 @@ const promptOf = (turn: TurnState): string =>
 const withPlaceholder = (prompt: string, imageCount: number | undefined): string => {
   if (imageCount === undefined || imageCount <= 0) return prompt;
   const line = imagePlaceholderLine(imageCount);
+  // A prompt of images only reads back as the line alone.
+  if (prompt.trim() === "") return line;
   return `${prompt.slice(0, MAX_CONTENT - line.length - 2)}\n\n${line}`;
 };
 
@@ -54,9 +59,8 @@ export const modelHistory = (
   unchecked: UncheckedAnswers = DEFAULT_UNCHECKED_ANSWERS,
 ): HistoryMessage[] => {
   const past = earlier.flatMap((turn): HistoryMessage[] => {
-    const typed = promptOf(turn).trim();
-    if (typed === "") return [];
-    const prompt = withPlaceholder(typed, turn.imageCount);
+    const prompt = withPlaceholder(promptOf(turn).trim(), turn.imageCount);
+    if (prompt === "") return [];
     const answer = keptAnswer(
       turn.answers.find((each) => each.modelId === modelId),
       unchecked,

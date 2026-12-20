@@ -6,6 +6,8 @@ import {
   CHAT_IMAGES_REFUSED,
   type ChatImage,
   type ChatImageType,
+  IMAGE_ONLY_INSTRUCTION,
+  IMAGE_ONLY_NOT_SEEN_INSTRUCTION,
   IMAGE_TOO_LARGE_SENTENCE,
   IMAGE_TYPE_SENTENCE,
   IMAGES_NOT_LOCAL_SENTENCE,
@@ -149,7 +151,9 @@ export const chatImagesEvent = (
  * when `images` are given, carries them as file parts (base64, image media
  * type) after its text; the Ollama provider sends those as its `images`. Any
  * `images` field a message came with is dropped here, so a model that cannot
- * see gets the words only.
+ * see gets the words only. A last question with no words (images only, the
+ * one message the request schema lets be empty) gets `IMAGE_ONLY_INSTRUCTION`
+ * when its images are sent, else `IMAGE_ONLY_NOT_SEEN_INSTRUCTION`.
  */
 export const modelMessagesOf = (
   messages: readonly RequestMessage[],
@@ -160,11 +164,21 @@ export const modelMessagesOf = (
     if (message.role === "assistant") {
       return { role: "assistant", content: message.content };
     }
-    if (!last || images.length === 0) return { role: "user", content: message.content };
+    // A question of images only gets a fixed instruction in place of its words.
+    const imageOnly =
+      last &&
+      message.content.trim() === "" &&
+      ((message.images?.length ?? 0) > 0 || images.length > 0);
+    if (!last || images.length === 0) {
+      return {
+        role: "user",
+        content: imageOnly ? IMAGE_ONLY_NOT_SEEN_INSTRUCTION : message.content,
+      };
+    }
     return {
       role: "user",
       content: [
-        { type: "text", text: message.content },
+        { type: "text", text: imageOnly ? IMAGE_ONLY_INSTRUCTION : message.content },
         // AI SDK 7: an image is a file part with an image media type.
         ...images.map((image) => ({
           type: "file" as const,

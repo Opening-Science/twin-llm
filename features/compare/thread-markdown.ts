@@ -1,3 +1,4 @@
+import { imagesNotKeptLabel } from "@/infrastructure/chat-images";
 import { formatDate } from "@/infrastructure/format-measure";
 import {
   GBD_HEADING,
@@ -37,7 +38,8 @@ import {
  * stored-value check reads. Stored metric keys appear here and nowhere on
  * screen; nothing else that the screen keeps back (text before the Answer
  * section, a withheld answer) is written. An answer shown with no lookup
- * carries the same note as on screen.
+ * carries the same note as on screen. A prompt sent with images says only
+ * "1 image, not kept" (or the number), in every format built from this.
  */
 
 export const EXPORT_DISCLAIMER =
@@ -139,12 +141,24 @@ const answerBlock = (answer: AnswerState, unchecked: UncheckedAnswers): string[]
   ];
 };
 
-/** The person's bubble: its skill, then its text (a starter's short text, else the prompt). */
-const turnHeading = (turn: TurnState, index: number): string[] => [
-  `## ${String(index + 1)}. ${turn.skill ? `/${turn.skill} ` : ""}${oneLine(displayText(turn))}`,
-  "",
-  ...(turn.scheduled === true ? [SCHEDULED_LINE, ""] : []),
-];
+/**
+ * The person's bubble: its skill, then its text (a starter's short text, else
+ * the prompt). A prompt sent with images says only how many there were ("1
+ * image, not kept"): never their type, size, hash or name, which stay in the
+ * audit chain. A prompt of images only has that as its heading.
+ */
+const turnHeading = (turn: TurnState, index: number): string[] => {
+  const text =
+    `${turn.skill ? `/${turn.skill} ` : ""}${oneLine(displayText(turn))}`.trim();
+  const count = turn.imageCount ?? 0;
+  const images = count > 0 ? imagesNotKeptLabel(count) : null;
+  return [
+    `## ${String(index + 1)}. ${text === "" ? (images ?? "") : text}`,
+    "",
+    ...(images === null || text === "" ? [] : [`_${images}._`, ""]),
+    ...(turn.scheduled === true ? [SCHEDULED_LINE, ""] : []),
+  ];
+};
 
 export type ExportableThread = Readonly<{ title: string; turns: readonly TurnState[] }>;
 

@@ -173,3 +173,30 @@ describe("a turn with images keeps their count only", () => {
     }
   });
 });
+
+describe("a prompt of images only", () => {
+  test("is planned with an empty prompt and a title that says so", () => {
+    const one = planTurn(
+      { prompt: "  ", modelIds: ["qwen3:4b"], imageCount: 1 },
+      CATALOG,
+      "ollama",
+    );
+    expect(one.ok && [one.plan.prompt, one.plan.title, one.plan.imageCount]).toEqual([
+      "",
+      "Question about an image",
+      1,
+    ]);
+    const two = planTurn(
+      { prompt: "", modelIds: ["qwen3:4b"], imageCount: 2 },
+      CATALOG,
+      "ollama",
+    );
+    expect(two.ok && two.plan.title).toBe("Question about images");
+  });
+
+  test("with no images it is still refused as empty", () => {
+    expect(
+      planTurn({ prompt: "", modelIds: ["qwen3:4b"], imageCount: 0 }, CATALOG, "ollama"),
+    ).toEqual({ ok: false, error: EMPTY_PROMPT_SENTENCE });
+  });
+});

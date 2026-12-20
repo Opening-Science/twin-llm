@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { imageOnlyTitle } from "@/infrastructure/chat-images";
 import { incognitoSessionId } from "@/infrastructure/incognito";
 import { useThreadHistory } from "@/infrastructure/thread-history-store";
 import { buildUiContext, type UiState } from "@/infrastructure/ui-context";
@@ -72,7 +73,11 @@ const readSummaries = async () => {
   }
 };
 
-const displayTitle = (send: PromptSend): string => send.label ?? send.prompt;
+const displayTitle = (send: PromptSend): string =>
+  send.label ??
+  (send.prompt === "" && (send.images?.length ?? 0) > 0
+    ? imageOnlyTitle(send.images?.length ?? 0)
+    : send.prompt);
 
 export const useConversation = ({
   threadId: initialThreadId,

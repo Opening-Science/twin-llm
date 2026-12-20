@@ -177,3 +177,25 @@ describe("images in the history", () => {
     );
   });
 });
+
+describe("a prompt of images only", () => {
+  const IMAGE = { mediaType: "image/jpeg" as const, data: "/9j/4AAQ" };
+
+  test("goes with no words while this tab holds the images", () => {
+    expect(
+      modelHistory([], turn("t1", "", [], { images: [IMAGE], imageCount: 1 }), "a"),
+    ).toEqual([{ role: "user", content: "", images: [IMAGE] }]);
+  });
+
+  test("reads back as the placeholder line alone, later and after a reload", () => {
+    const saved = turn("t1", "", [answer("a")], { imageCount: 1 });
+    expect(modelHistory([saved], turn("t2", "And?", []), "a")).toEqual([
+      { role: "user", content: "[An image was shared here and is not kept.]" },
+      { role: "assistant", content: "a says 72 bpm." },
+      { role: "user", content: "And?" },
+    ]);
+    expect(modelHistory([], saved, "a")).toEqual([
+      { role: "user", content: "[An image was shared here and is not kept.]" },
+    ]);
+  });
+});

@@ -244,7 +244,7 @@ export const PromptBar = ({
   const canSend =
     !sending &&
     !readingImages &&
-    draft.trim() !== "" &&
+    (draft.trim() !== "" || images.length > 0) &&
     picked.length > 0 &&
     problem === null;
   const hint = promptHint({

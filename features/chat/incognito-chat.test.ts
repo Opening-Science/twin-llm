@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { MockLanguageModelV4 } from "ai/test";
 
+import { IMAGE_ONLY_INSTRUCTION } from "@/infrastructure/chat-images";
 import {
   INCOGNITO_LOCAL_ONLY,
   INCOGNITO_LOCAL_ONLY_SENTENCE,
@@ -402,6 +403,25 @@ describe("POST /api/chat/incognito with an image", () => {
       1,
     ]);
     expect(JSON.stringify(run.db.audits)).not.toContain(PNG);
+  });
+
+  test("a question of images only reaches the model with the fixed instruction", async () => {
+    const run = harness({ vision: true });
+    const response = await run.handle(
+      post({
+        modelId: MODEL,
+        messages: [
+          { role: "user", content: "", images: [{ mediaType: "image/png", data: PNG }] },
+        ],
+      }),
+    );
+    expect(response.status).toBe(200);
+    await response.text();
+    const question = run.model.doStreamCalls[0]?.prompt.at(-1)?.content;
+    expect(Array.isArray(question) ? question[0] : question).toEqual({
+      type: "text",
+      text: IMAGE_ONLY_INSTRUCTION,
+    });
   });
 
   test("a model that cannot see gets the words only", async () => {

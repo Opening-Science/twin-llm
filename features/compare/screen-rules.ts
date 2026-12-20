@@ -1,4 +1,5 @@
 import { DEFAULT_EFFORT, type EffortLevel } from "@/infrastructure/chat-effort";
+import { imageOnlyTitle } from "@/infrastructure/chat-images";
 
 import type { TurnState } from "./conversation";
 
@@ -22,9 +23,14 @@ export const displayText = (turn: Pick<TurnState, "prompt" | "label">): string =
   turn.label ?? turn.prompt;
 
 /** The page's hidden heading: the first turn's display text, or the product name. */
-export const pageHeading = (turns: readonly TurnState[]): string => {
+export const pageHeading = (
+  turns: readonly Pick<TurnState, "prompt" | "label" | "imageCount">[],
+): string => {
   const first = turns[0];
-  return first === undefined ? "TwinLLM" : displayText(first);
+  if (first === undefined) return "TwinLLM";
+  const text = displayText(first);
+  // A first prompt of images only has no words to head the page with.
+  return text === "" ? imageOnlyTitle(first.imageCount ?? 1) : text;
 };
 
 /** A thread carries on at the effort its last turn ran at; a new chat starts at Balanced. */
