@@ -67,8 +67,8 @@ import { SCAN_RENDER_ORDER, setLayerPasses, setScanRenderOrder } from "./depth-p
 import { focusesHeartHighlight, heartGroupWorldBox } from "./heart-geometry";
 import { collectScanMaterials, readScanFrame } from "./scan-frame";
 import { attachGlucoseHeartOpacity, setGlucoseHeartOpacity } from "./glucose-material";
-import { organFocusOpacity } from "./organ-focus";
-import { ATLAS_LOOKS, glassOrganMode, isGlassSheet, lookOpacity } from "./atlas-look";
+import { organPartLook } from "./organ-focus";
+import { ATLAS_LOOKS, isGlassSheet, lookOpacity } from "./atlas-look";
 import { createAtlasReplayGlow } from "./atlas-replay-glow";
 import { easeSweep, stepSweep, stepVeil, sweepWanted } from "./sweep-step";
 import {
@@ -645,15 +645,18 @@ export const AnatomyLayers = ({
             part.layer === "organs" &&
             eased > 0 &&
             partShown(part, shown, hidden, hiddenParts);
-          const looked = lookOpacity(look, part, lit.has(part), lit.size > 0);
-          const mode = glassOrganMode(
+          const { opacity, mode, glucoseHeart } = organPartLook({
+            focus: organFocusOn,
             look,
             part,
-            looked,
-            reduced && eased < 1 ? "fade" : "solid",
-          );
+            lit: lit.has(part),
+            anyLit: lit.size > 0,
+            base: reduced && eased < 1 ? "fade" : "solid",
+            mergedHeartWithoutMask: atlasId === "bodyparts3d" && fittedBody !== null,
+          });
           Object.assign(part.mesh, { visible: shownPart });
-          Object.assign(part.mesh.material, { opacity: looked });
+          Object.assign(part.mesh.material, { opacity });
+          setGlucoseHeartOpacity(part.mesh.material as Material, glucoseHeart);
           setBlendMode(part.mesh.material as Material, mode);
           setLayerPasses(part.mesh, part.layer, mode, false, isGlassSheet(look, part));
         }
@@ -678,27 +681,20 @@ export const AnatomyLayers = ({
           layerMix(part.layer, next),
           partShown(part, shown, hidden, hiddenParts),
         );
-        const focusOrgan = organFocusOn && part.layer === "organs";
-        const looked = focusOrgan
-          ? 1
-          : lookOpacity(look, part, lit.has(part), lit.size > 0);
-        // A shared depth prepass would hide the heart behind other translucent
-        // organs. A dimmed organ under the atlas look shares one with the other
-        // dimmed organs only, so they cannot stack into a wash (`atlas-look.ts`).
-        const mode = focusOrgan
-          ? "blend"
-          : glassOrganMode(look, part, looked, blendModeFor(mix, "atlas"));
-        Object.assign(part.mesh, { visible: mix.visible });
-        Object.assign(part.mesh.material, {
-          opacity: focusOrgan
-            ? organFocusOpacity(
-                part,
-                focusOrgan,
-                atlasId === "bodyparts3d" && fittedBody !== null,
-              )
-            : looked,
+        // A dimmed organ under the atlas look shares a depth prepass with the
+        // other dimmed organs only, so they cannot stack into a wash (`atlas-look.ts`).
+        const { opacity, mode, glucoseHeart } = organPartLook({
+          focus: organFocusOn,
+          look,
+          part,
+          lit: lit.has(part),
+          anyLit: lit.size > 0,
+          base: blendModeFor(mix, "atlas"),
+          mergedHeartWithoutMask: atlasId === "bodyparts3d" && fittedBody !== null,
         });
-        setGlucoseHeartOpacity(part.mesh.material as Material, focusOrgan);
+        Object.assign(part.mesh, { visible: mix.visible });
+        Object.assign(part.mesh.material, { opacity });
+        setGlucoseHeartOpacity(part.mesh.material as Material, glucoseHeart);
         setBlendMode(part.mesh.material as Material, mode);
         setLayerPasses(
           part.mesh,
