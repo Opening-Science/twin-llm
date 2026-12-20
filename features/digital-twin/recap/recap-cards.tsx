@@ -54,6 +54,8 @@ type CardProps = Readonly<{
   speed?: number;
   /** The story is held (paused, pressed or a sheet open): the flight waits too. */
   holding?: boolean;
+  /** The small print under the period chips. */
+  note?: string;
   /** The closing card's twin, for the saved PNG. */
   onTwinCapture?: (capture: TwinCapture | null) => void;
 }>;
@@ -226,6 +228,7 @@ export const RecapCardBody = ({
   onGlobeStill,
   speed = 1,
   holding = false,
+  note = COPY.synthetic,
 }: CardProps) => {
   switch (card.kind) {
     case "intro":
@@ -254,7 +257,7 @@ export const RecapCardBody = ({
               </Link>
             ))}
           </nav>
-          <p className="recap-fine">{COPY.synthetic}</p>
+          <p className="recap-fine">{note}</p>
         </>
       );
     case "headline":

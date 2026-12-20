@@ -1,0 +1,178 @@
+import { describe, expect, test } from "bun:test";
+
+import { buildOuraFhirBundle } from "@/infrastructure/open-twin-adapters/oura";
+
+import { RECAP_COPY } from "./recap-copy";
+import { recapDemoDays, type RecapDay } from "./recap-demo";
+import { buildRecap } from "./recap-model";
+import { type PersonalRecapDay } from "./recap-personal";
+import {
+  ouraSleepPeriods,
+  personalHistory,
+  recapDates,
+  recapDevices,
+} from "./recap-personal-history";
+
+/** Made-up rows only: no real wearer, device record or date of theirs. */
+const empty = (date: string): RecapDay => ({
+  date,
+  sleepMinutes: null,
+  bedtime: null,
+  wake: null,
+  restingHr: null,
+  hrvMs: null,
+  steps: null,
+  activeMinutes: null,
+  glucoseInRange: null,
+  walkKm: null,
+  walkMinutes: null,
+});
+
+const NONE = {
+  sleep: null,
+  rhythm: null,
+  heart: null,
+  hrv: null,
+  activity: null,
+} as const;
+
+const row = (
+  date: string,
+  day: Partial<RecapDay> = {},
+  sources: Partial<PersonalRecapDay["sources"]> = {},
+): PersonalRecapDay => ({
+  day: { ...empty(date), ...day },
+  sources: { ...NONE, ...sources },
+});
+
+describe("recapDates", () => {
+  test("ends on today, oldest first, across a month end", () => {
+    expect(recapDates("2026-03-02", 4)).toEqual([
+      "2026-02-27",
+      "2026-02-28",
+      "2026-03-01",
+      "2026-03-02",
+    ]);
+  });
+
+  test("reads 400 days by default, enough for six months and the stretch before", () => {
+    const dates = recapDates("2026-12-01");
+    expect(dates).toHaveLength(400);
+    expect(dates.at(-1)).toBe("2026-12-01");
+  });
+});
+
+describe("personalHistory", () => {
+  test("ends on the last day with a reading, so a device that stopped syncing still shows", () => {
+    const rows = [
+      row("2026-01-01"),
+      row("2026-01-02", { steps: 4000 }, { activity: "WHOOP" }),
+      row("2026-01-03"),
+      row("2026-01-04", { restingHr: 58 }, { heart: "WHOOP" }),
+      row("2026-01-05"),
+      row("2026-01-06"),
+    ];
+    expect(personalHistory(rows).map((day) => day.date)).toEqual([
+      "2026-01-01",
+      "2026-01-02",
+      "2026-01-03",
+      "2026-01-04",
+    ]);
+  });
+
+  test("keeps gaps as gaps, never filled in", () => {
+    const rows = [
+      row("2026-01-01", { steps: 100 }),
+      row("2026-01-02"),
+      row("2026-01-03", { steps: 200 }),
+    ];
+    expect(personalHistory(rows)[1]).toEqual(empty("2026-01-02"));
+  });
+
+  test("no readings at all gives no history", () => {
+    expect(personalHistory([row("2026-01-01"), row("2026-01-02")])).toEqual([]);
+  });
+});
+
+describe("recapDevices", () => {
+  test("lists the devices used, in the adapter's order, once each", () => {
+    const rows = [
+      row("2026-01-01", {}, { activity: "WHOOP", heart: "WHOOP" }),
+      row("2026-01-02", {}, { sleep: "Oura", hrv: "Oura" }),
+    ];
+    expect(recapDevices(rows)).toEqual(["Oura", "WHOOP"]);
+  });
+
+  test("nothing used gives nothing", () => {
+    expect(recapDevices([row("2026-01-01")])).toEqual([]);
+  });
+});
+
+describe("buildRecap source", () => {
+  const receiptSources = (recap: ReturnType<typeof buildRecap>) =>
+    recap.cards.flatMap((card) => (card.receipt ? [card.receipt.source] : []));
+
+  test("the demo keeps the synthetic ring by default", () => {
+    const sources = receiptSources(buildRecap(recapDemoDays(), "30d"));
+    expect(sources.length).toBeGreaterThan(0);
+    expect(
+      sources.some((source) => source.includes(RECAP_COPY.receipt.source.ring)),
+    ).toBe(true);
+  });
+
+  test("a person's own Recap names their devices instead", () => {
+    const recap = buildRecap(
+      recapDemoDays(),
+      "30d",
+      undefined,
+      undefined,
+      "Oura · WHOOP",
+    );
+    const sources = receiptSources(recap);
+    expect(sources.some((source) => source.includes("Oura · WHOOP"))).toBe(true);
+    expect(
+      sources.some((source) => source.includes(RECAP_COPY.receipt.source.ring)),
+    ).toBe(false);
+  });
+});
+
+describe("ouraSleepPeriods", () => {
+  const bundle = buildOuraFhirBundle(
+    [
+      {
+        type: "sleep",
+        data: {
+          next_token: null,
+          data: [
+            {
+              id: "sleep-synthetic-night",
+              day: "2026-11-02",
+              type: "long_sleep",
+              bedtime_start: "2026-11-01T23:40:00+01:00",
+              bedtime_end: "2026-11-02T07:10:00+01:00",
+              total_sleep_duration: 26_460,
+              average_hrv: 48,
+              lowest_heart_rate: 51,
+            },
+          ],
+        },
+      },
+    ],
+    { types: ["sleep"], start_date: "2026-11-02", end_date: "2026-11-02" },
+    { subjectKey: "synthetic-subject-a", timestamp: "2026-11-03T00:00:00Z" },
+  );
+
+  test("reads a night from a bundle built the way a sync builds it, on the day it ends", () => {
+    const periods = ouraSleepPeriods(bundle, "Europe/Berlin");
+    expect(periods).toHaveLength(1);
+    expect(periods[0]?.device).toBe("Oura");
+    expect(periods[0]?.day).toBe("2026-11-02");
+    expect(Date.parse(periods[0]!.end) - Date.parse(periods[0]!.start)).toBe(
+      7.5 * 60 * 60_000,
+    );
+  });
+
+  test("no bundle gives no periods", () => {
+    expect(ouraSleepPeriods(null, "Europe/Berlin")).toEqual([]);
+  });
+});

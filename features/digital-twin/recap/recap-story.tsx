@@ -104,12 +104,16 @@ export const RecapStory = ({
   initialCard,
   closeHref,
   basePath,
+  real = false,
 }: Readonly<{
   recap: Recap;
   initialCard?: string;
   closeHref: string;
   basePath: string;
+  /** The person's own data: the note says so instead of "synthetic". */
+  real?: boolean;
 }>) => {
+  const note = real ? COPY.own : COPY.synthetic;
   const router = useRouter();
   const reduced = usePrefersReduced();
   const sheetHeading = useId();
@@ -174,7 +178,8 @@ export const RecapStory = ({
   const last = index === count - 1;
 
   const periodHref = useCallback(
-    (period: RecapPeriod) => `${basePath}?period=${period}`,
+    (period: RecapPeriod) =>
+      `${basePath}${basePath.includes("?") ? "&" : "?"}period=${period}`,
     [basePath],
   );
 
@@ -416,7 +421,7 @@ export const RecapStory = ({
             </Link>
           ))}
         </nav>
-        <p className="recap-fine">{COPY.synthetic}</p>
+        <p className="recap-fine">{note}</p>
       </aside>
 
       <div className="recap-column">
@@ -487,6 +492,7 @@ export const RecapStory = ({
               live
               reduced={reduced}
               periodHref={periodHref}
+              note={note}
               onAnswer={() => setAnswered(true)}
               onReceipt={card.receipt ? () => setSheet("receipt") : undefined}
               onTwinCapture={onTwinCapture}

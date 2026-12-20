@@ -8,6 +8,7 @@ import { database } from "@/infrastructure/database";
 import {
   newRowId,
   openJson,
+  openNullableJson,
   sealJson,
   sealNullableJson,
 } from "@/infrastructure/field-cipher";
@@ -210,4 +211,24 @@ export const disconnectSubjectWhoop = async (userId: string, subjectId: string) 
     db.subjectWhoopConnection.deleteMany({ where: { userId, subjectId } }),
     db.subjectWhoopSnapshot.deleteMany({ where: { userId, subjectId } }),
   ]);
+};
+
+/** The latest FHIR bundle, read only while the subject's Whoop is linked. */
+export const getLatestSubjectWhoopBundle = async (
+  userId: string,
+  subjectId: string,
+): Promise<unknown> => {
+  const snap = await database().subjectWhoopSnapshot.findFirst({
+    where: { userId, subjectId, subject: { whoopConnection: { isNot: null } } },
+    orderBy: { syncedAt: "desc" },
+    select: { id: true, fhirBundle: true },
+  });
+  if (!snap) return null;
+  return openNullableJson(
+    await cipherForUser(userId),
+    SNAPSHOTS,
+    "fhirBundle",
+    snap.id,
+    snap.fhirBundle,
+  );
 };

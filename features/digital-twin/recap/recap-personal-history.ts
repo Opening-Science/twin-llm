@@ -1,0 +1,76 @@
+import type { Bundle, Observation } from "fhir/r4";
+
+import { localClock } from "@/packages/query-tools/replay/local-time";
+
+import {
+  type PersonalRecapDay,
+  RECAP_KINDS,
+  type RecapDevice,
+  type SleepPeriod,
+} from "./recap-personal";
+import { type RecapDay } from "./recap-demo";
+
+/**
+ * Real-data steps 2 and 3 for Twin Recap (#1034): the days a person's own
+ * Recap is read over, and how their rows become the story's history. Pure.
+ */
+
+/** How far back a personal Recap reads: enough for the six-month period and the stretch before it. */
+export const RECAP_HISTORY_DAYS = 400;
+
+/** `count` local days ending on `today` (YYYY-MM-DD), oldest first. */
+export const recapDates = (today: string, count: number = RECAP_HISTORY_DAYS): string[] =>
+  Array.from({ length: count }, (_, index) => {
+    const at = new Date(`${today}T12:00:00Z`);
+    at.setUTCDate(at.getUTCDate() - (count - 1 - index));
+    return at.toISOString().slice(0, 10);
+  });
+
+const hasData = (day: RecapDay) =>
+  Object.entries(day).some(([key, value]) => key !== "date" && value !== null);
+
+/**
+ * The history the story is built from: every day up to the last one with
+ * any reading, so a device that stopped syncing still shows its last weeks
+ * rather than an empty period. Gaps before that stay gaps.
+ */
+export const personalHistory = (
+  rows: readonly PersonalRecapDay[],
+): readonly RecapDay[] => {
+  const days = rows.map((row) => row.day);
+  const last = days.findLastIndex(hasData);
+  return last < 0 ? [] : days.slice(0, last + 1);
+};
+
+/** The devices the history's numbers came from, in the adapter's order, for the receipts. */
+export const recapDevices = (
+  rows: readonly PersonalRecapDay[],
+): readonly RecapDevice[] => {
+  const used = new Set(
+    rows.flatMap((row) => RECAP_KINDS.map((kind) => row.sources[kind])),
+  );
+  return (["Oura", "WHOOP", "Google Health", "imported"] as const).filter((device) =>
+    used.has(device),
+  );
+};
+
+const OURA = "http://opentwin.ch/fhir/CodeSystem/oura";
+
+/**
+ * Oura's sleeps from its bundle, for the bedtime card: each sleep's start and
+ * end as Oura sent them, counted for the local day it ends on. Rests are left
+ * out, as on the wearable dashboard. Only Oura (and imported sleep) give
+ * bedtimes in recap-personal, so WHOOP and Google Health are not read here.
+ */
+export const ouraSleepPeriods = (bundle: unknown, zone: string): readonly SleepPeriod[] =>
+  ((bundle as Bundle | null)?.entry ?? []).flatMap((entry): SleepPeriod[] => {
+    const o = entry.resource as Observation | undefined;
+    if (o?.resourceType !== "Observation" || o.code.text === "rest") return [];
+    const isSleep = (o.code.coding ?? []).some(
+      (c) => c.system === OURA && c.code === "sleep-score",
+    );
+    const start = o.effectivePeriod?.start;
+    const end = o.effectivePeriod?.end;
+    if (!isSleep || !start || !end || Date.parse(end) <= Date.parse(start)) return [];
+    return [{ device: "Oura", day: localClock(new Date(end), zone).day, start, end }];
+  });
