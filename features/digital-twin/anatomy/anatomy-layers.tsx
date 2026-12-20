@@ -70,6 +70,7 @@ import { attachGlucoseHeartOpacity, setGlucoseHeartOpacity } from "./glucose-mat
 import { organFocusOpacity } from "./organ-focus";
 import { ATLAS_LOOKS, glassOrganMode, isGlassSheet, lookOpacity } from "./atlas-look";
 import { createAtlasReplayGlow } from "./atlas-replay-glow";
+import { easeSweep, stepSweep } from "./sweep-step";
 import {
   AtlasVisualizationEffect,
   resolveAtlasVisualization,
@@ -97,13 +98,9 @@ const STANDALONE_FIT: AtlasFit = {
   ok: true,
 };
 
-/** The Body ↔ Organs sweep (#985): its length, the cross-fade's, and the line's shape in metres. */
-const SWEEP_SECONDS = 1.2;
-const FADE_SECONDS = 0.4;
+/** The Body ↔ Organs sweep's line (#985, timing in `sweep-step.ts`): its shape in metres. */
 const SWEEP_PAD = 0.04;
 const SWEEP_SOFT = 0.012;
-/** Depth at or past which the two-stop view asks for the organs. */
-const SWEEP_ORGANS_FROM = 1.5;
 
 /**
  * The reference-anatomy layers inside the Body twin canvas. Loads the atlas the
@@ -211,7 +208,8 @@ export const AnatomyLayers = ({
   /**
    * Two stops only (#985), Body and Organs: a line sweeps down the body over
    * SWEEP_SECONDS, the skin cut away above it and the organs shown, and back.
-   * No glass body is left behind. Reduced motion cross-fades instead.
+   * No glass body is left behind. Reduced motion cross-fades instead. A new
+   * body (the demo, a Vitronic scan) starts on its surface and sweeps again.
    */
   sweep?: boolean;
   /**
@@ -261,6 +259,8 @@ export const AnatomyLayers = ({
   const litRef = useRef<ReadonlySet<PreparedAtlas["parts"][number]>>(new Set());
   const sweepRef = useRef(0);
   const wasReadyRef = useRef(false);
+  /** The body the sweep last drew, so a new body starts on its surface. */
+  const bodyRef = useRef<Object3D | null>(null);
   const boundsRef = useRef<Box3 | null>(null);
   useEffect(() => {
     live.current = { targetDepth, layers, hiddenSystems, hiddenGroups, reducedMotion };
@@ -530,18 +530,25 @@ export const AnatomyLayers = ({
     depthRef.current = next;
 
     if (sweep) {
-      const goal = ready && wanted >= SWEEP_ORGANS_FROM ? 1 : 0;
-      // Time-true down to 10 fps; below that it slows rather than jumps.
-      const step = Math.min(delta, 0.1) / (reduced ? FADE_SECONDS : SWEEP_SECONDS);
       const arriving = ready && !wasReadyRef.current;
       wasReadyRef.current = ready;
-      const before = arriving && arriveSwept && goal === 1 ? 1 : sweepRef.current;
-      const progress =
-        goal > before ? Math.min(goal, before + step) : Math.max(goal, before - step);
+      const newBody =
+        scanRoot !== null && bodyRef.current !== null && bodyRef.current !== scanRoot;
+      if (scanRoot !== null) bodyRef.current = scanRoot;
+      const { before, progress } = stepSweep({
+        progress: sweepRef.current,
+        ready,
+        wanted,
+        delta,
+        reduced,
+        arriving,
+        arriveSwept,
+        newBody,
+      });
       sweepRef.current = progress;
-      const eased = progress * progress * (3 - 2 * progress);
+      const eased = easeSweep(progress);
       const root = scanRoot;
-      if (root && (boundsRef.current === null || progress === 0)) {
+      if (root && (boundsRef.current === null || newBody || progress === 0)) {
         boundsRef.current = new Box3().setFromObject(root);
       }
       const box = boundsRef.current;
