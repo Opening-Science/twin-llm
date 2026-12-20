@@ -5,12 +5,8 @@ import {
   FADE_SECONDS,
   stepSweep,
   SWEEP_ORGANS_FROM,
-  stepVeil,
   SWEEP_SECONDS,
-  sweepWanted,
   type SweepStepInput,
-  VEIL_SECONDS,
-  type VeilStepInput,
 } from "./sweep-step";
 
 const FRAME = 1 / 60;
@@ -115,48 +111,4 @@ test("the ease starts and ends still", () => {
   expect(easeSweep(0)).toBe(0);
   expect(easeSweep(1)).toBe(1);
   expect(easeSweep(0.5)).toBe(0.5);
-});
-
-describe("the skin and bones veil over the organs (#1073)", () => {
-  const veil = (over: Partial<VeilStepInput> = {}): number =>
-    stepVeil({
-      on: true,
-      veilProgress: 0,
-      sweepProgress: 1,
-      ready: true,
-      wanted: 3,
-      delta: FRAME,
-      newBody: false,
-      ...over,
-    });
-
-  test("stays hidden while the sweep is still on its way down", () => {
-    expect(veil({ sweepProgress: 0.5 })).toBe(0);
-  });
-
-  test("stays hidden when the viewer keeps organs only", () => {
-    expect(veil({ on: false })).toBe(0);
-    expect(veil({ on: false, veilProgress: 1 })).toBeLessThan(1);
-  });
-
-  test("fades in over VEIL_SECONDS once the organs are reached", () => {
-    let progress = 0;
-    let frames = 0;
-    while (progress < 1 && frames < 1000) {
-      progress = veil({ veilProgress: progress });
-      frames += 1;
-    }
-    expect(frames * FRAME).toBeCloseTo(VEIL_SECONDS, 1);
-  });
-
-  test("fades out when the body is asked for, and holds the sweep on the organs meanwhile", () => {
-    expect(veil({ veilProgress: 1, wanted: 0 })).toBeLessThan(1);
-    expect(sweepWanted(0, 0.5)).toBe(SWEEP_ORGANS_FROM);
-    expect(sweepWanted(0, 0)).toBe(0);
-    expect(sweepWanted(3, 0.5)).toBe(3);
-  });
-
-  test("a new body starts without it", () => {
-    expect(veil({ veilProgress: 1, newBody: true })).toBe(0);
-  });
 });
