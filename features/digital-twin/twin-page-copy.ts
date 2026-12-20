@@ -23,6 +23,7 @@ export const TWIN_HERO_COPY = {
   controls: "3D viewer controls",
   referenceUnavailable:
     "Reference anatomy is unavailable. Showing the model from Your Twin.",
+  retry: "Try again",
 } as const;
 export const SOURCES_TITLE = "Sources";
 export const SOURCES_NOTE = "Where this twin's data comes from.";
@@ -339,6 +340,7 @@ export const YOUR_DAY_COPY = {
     noWebgl: "The reference atlas needs WebGL.",
     contextLost: "The 3D view lost its WebGL context.",
     failed: "The reference atlas could not be loaded.",
+    retry: "Try again",
     loading: "Loading reference atlas…",
   },
 } as const;

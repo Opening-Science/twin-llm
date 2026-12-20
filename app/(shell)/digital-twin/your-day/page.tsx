@@ -25,11 +25,15 @@ import {
   YOUR_DAY_ZONE_COOKIE,
   zoneFromCookie,
 } from "@/features/digital-twin/day/your-day-zone";
-import { TwinHeroDayPending } from "@/features/digital-twin/twin-hero-stage";
+import {
+  TwinHeroDayBody,
+  TwinHeroDayPending,
+} from "@/features/digital-twin/twin-hero-stage";
 import { YOUR_DAY_COPY } from "@/features/digital-twin/twin-page-copy";
 import { lockedScreen } from "@/features/vault/page-gate";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { dataMode } from "@/infrastructure/data-mode";
+import { vitronicEnv } from "@/infrastructure/env";
 import { vaultDecisionForPage } from "@/infrastructure/vault-runtime";
 import {
   DEMO_PERSON_A,
@@ -106,11 +110,15 @@ export default function YourDayPage({
   searchParams,
 }: Readonly<{ searchParams: Promise<SelectionQuery> }>) {
   return (
-    <Suspense
-      fallback={<TwinHeroDayPending>{YOUR_DAY_COPY.loadingDay}</TwinHeroDayPending>}
-    >
-      <DayReplay searchParams={searchParams} />
-    </Suspense>
+    <>
+      {/* Opened directly, Your Twin is not mounted: Your Day reads its body itself (#1069). */}
+      <TwinHeroDayBody bodyLoopConfigured={vitronicEnv() !== null} />
+      <Suspense
+        fallback={<TwinHeroDayPending>{YOUR_DAY_COPY.loadingDay}</TwinHeroDayPending>}
+      >
+        <DayReplay searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 

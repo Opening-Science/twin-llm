@@ -1,5 +1,6 @@
 import { ATLASES, DEFAULT_ATLAS_ID, type AtlasId } from "@/packages/anatomy/manifest";
 
+import { type AnatomyLoad } from "../anatomy/anatomy-state";
 import { atlasForBody, atlasSexNote, type BodySex } from "../anatomy/atlas-sex";
 
 /**
@@ -38,6 +39,25 @@ export const yourDayAtlas = (
   chain: readonly AtlasId[],
   failed: ReadonlySet<AtlasId>,
 ): AtlasId => chain.find((id) => !failed.has(id)) ?? chain.at(-1) ?? DEFAULT_ATLAS_ID;
+
+/** Nothing failed yet: the chain starts at the body's own atlas. */
+export const NO_FAILED_ATLASES: ReadonlySet<AtlasId> = new Set();
+
+/**
+ * Whether a Try again loads the atlases again: one failed (a failure is
+ * otherwise kept until the page reloads), or the vessels found no place for
+ * the particles. A retry clears the failures, so the chain starts again at
+ * the body's own atlas (#1069).
+ */
+export const yourDayAtlasNeedsRetry = ({
+  failed,
+  status,
+  vesselsPlaced,
+}: Readonly<{
+  failed: ReadonlySet<AtlasId>;
+  status: AnatomyLoad["kind"];
+  vesselsPlaced: boolean;
+}>): boolean => failed.size > 0 || status === "error" || !vesselsPlaced;
 
 /** Your Twin's note when the atlas donor and the body differ, from what failed here. */
 export const yourDayAtlasNote = (

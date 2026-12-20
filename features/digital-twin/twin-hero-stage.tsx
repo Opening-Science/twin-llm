@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -22,6 +23,10 @@ import {
 import { TWIN_HERO_COPY, YOUR_DAY_COPY } from "./twin-page-copy";
 import { type ScanCameraHandoff } from "./day/scan-camera-handoff";
 import { type BodySex } from "./anatomy/atlas-sex";
+import { loadCohortPeople } from "./biomarkers/cohort-client";
+import { freshTwinBodySex } from "./day/your-day-body-sex";
+import { loadSubjects } from "./load-subjects";
+import { useTwinPerson } from "./twin-person-selection";
 
 type View = "twin" | "day";
 type Layer = View | "day-loading";
@@ -33,7 +38,8 @@ const Stage = createContext<{
   register: (layer: Layer) => () => void;
   dayEffects: (effects: ViewerEffects) => void;
   setScanCamera: (read: (() => ScanCameraHandoff | null) | null) => void;
-  setBodySex: (sex: BodySex | null) => void;
+  setBodySex: (sex: BodySex | null | undefined) => void;
+  setDayBodySex: (sex: BodySex | null) => void;
 } | null>(null);
 
 const EMPTY: ViewerEffects = {};
@@ -67,7 +73,13 @@ export function TwinHeroStage({
   const [day, setDay] = useState<ViewerEffects | null>(null);
   const [handoff, setHandoff] = useState<ScanCameraHandoff | null>(null);
   // Your Twin's body sex: Your Day shows the same donor's organs (#1064).
-  const [bodySex, setBodySex] = useState<BodySex | null>(null);
+  // Undefined while Your Twin is not mounted (Your Day opened directly); then
+  // Your Day's own reading of the same body is used (#1069).
+  const [twinBodySex, setBodySex] = useState<BodySex | null | undefined>(undefined);
+  const [dayBodySex, setDayBodySex] = useState<BodySex | null>(null);
+  // A Try again on "unavailable": the viewer clears its failed atlases.
+  const [atlasRetry, setAtlasRetry] = useState(0);
+  const bodySex = twinBodySex === undefined ? dayBodySex : twinBodySex;
   const [atlasState, setAtlasState] = useState<{
     handoff: ScanCameraHandoff | null;
     status: ViewerAvailability;
@@ -88,6 +100,7 @@ export function TwinHeroStage({
       scanCamera.current = read;
     },
     setBodySex,
+    setDayBodySex,
     atlasAvailability: (status: ViewerAvailability, source: ScanCameraHandoff | null) => {
       setAtlasState({ handoff: source, status });
     },
@@ -252,6 +265,7 @@ export function TwinHeroStage({
                     showStatus={!hasTwinFrame}
                     handoff={handoff}
                     bodySex={bodySex}
+                    atlasRetryRequest={atlasRetry}
                     onAvailability={actions.atlasAvailability}
                     {...(view === "day" && active
                       ? day
@@ -270,7 +284,14 @@ export function TwinHeroStage({
                     role="status"
                     className="bg-card text-card-foreground absolute inset-x-2 bottom-2 z-10 rounded-md p-2 text-xs"
                   >
-                    {TWIN_HERO_COPY.referenceUnavailable}
+                    {TWIN_HERO_COPY.referenceUnavailable}{" "}
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={() => setAtlasRetry((value) => value + 1)}
+                    >
+                      {TWIN_HERO_COPY.retry}
+                    </button>
                   </p>
                 )}
             </div>
@@ -319,8 +340,43 @@ export function useTwinHeroBodySex(sex: BodySex | null) {
   useLayoutEffect(() => {
     if (!setBodySex) return;
     setBodySex(sex);
-    return () => setBodySex(null);
+    return () => setBodySex(undefined);
   }, [setBodySex, sex]);
+}
+
+/**
+ * Your Day's own reading of Your Twin's body, for when Your Twin is not
+ * mounted (a direct open or reload of Your Day): the same subject and
+ * synthetic person Your Twin would start on (your-day-body-sex.ts).
+ */
+export function TwinHeroDayBody({
+  bodyLoopConfigured,
+}: Readonly<{ bodyLoopConfigured: boolean }>) {
+  const setDayBodySex = useContext(Stage)?.setDayBodySex;
+  const person = useTwinPerson();
+  const subjectId = person?.subjectId;
+  const personRef = person?.demoPersonRef;
+  useEffect(() => {
+    if (!setDayBodySex) return;
+    let cancelled = false;
+    void Promise.all([
+      loadSubjects({
+        bodyLoopConfigured,
+        fetchSubjects: () =>
+          fetch("/api/vitronic/subjects").then((response) =>
+            response.ok ? response.json() : null,
+          ),
+      }).catch(() => []),
+      loadCohortPeople(),
+    ]).then(([subjects, people]) => {
+      if (cancelled) return;
+      setDayBodySex(freshTwinBodySex({ subjects, subjectId, people, personRef }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [bodyLoopConfigured, personRef, setDayBodySex, subjectId]);
+  return null;
 }
 
 export function TwinHeroDayPending({ children }: Readonly<{ children: ReactNode }>) {

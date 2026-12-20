@@ -55,8 +55,10 @@ import {
 import { type ScanCameraHandoff } from "./scan-camera-handoff";
 import {
   isOrganAtlas,
+  NO_FAILED_ATLASES,
   yourDayAtlas,
   yourDayAtlasChain,
+  yourDayAtlasNeedsRetry,
   yourDayAtlasNote,
 } from "./your-day-atlas";
 
@@ -68,7 +70,6 @@ const NO_HIDDEN_SYSTEMS = [] as const;
 const NO_PARTICLE_MODELS = [] as const;
 const NO_GLOW_CUES: readonly AtlasGlowCue[] = [];
 const ignoreParticleStatus = () => undefined;
-const NO_FAILED_ATLASES: ReadonlySet<AtlasId> = new Set();
 
 export type YourDayOrgan = Readonly<{ id: string; label: string }>;
 
@@ -567,6 +568,7 @@ export const YourDayViewer = memo(function YourDayViewer({
   organView = true,
   glowCues = NO_GLOW_CUES,
   bodySex = null,
+  atlasRetryRequest = 0,
   ...atlasEffects
 }: ViewerEffects &
   Readonly<{
@@ -577,6 +579,8 @@ export const YourDayViewer = memo(function YourDayViewer({
     organView?: boolean;
     /** The Your Twin body's sex, which picks the HRA donor; null keeps male. */
     bodySex?: BodySex | null;
+    /** Bumped by a Try again outside the viewer: the atlases load again. */
+    atlasRetryRequest?: number;
     embedded?: boolean;
     showStatus?: boolean;
     handoff?: ScanCameraHandoff | null;
@@ -629,12 +633,28 @@ export const YourDayViewer = memo(function YourDayViewer({
   // stay hidden and the panel says so; its Try again loads the atlas again.
   const [vesselsPlaced, setVesselsPlaced] = useState(true);
   const [atlasRetry, setAtlasRetry] = useState(0);
-  const retried = useRef(particleRetry);
+  // A Try again (the particles', the stage's or the viewer's own) clears the
+  // failed atlases, so the body's own atlas is tried again (#1069).
+  const [ownRetry, setOwnRetry] = useState(0);
+  const retryRequest = particleRetry + atlasRetryRequest + ownRetry;
+  const retried = useRef(retryRequest);
   useEffect(() => {
-    if (retried.current === particleRetry) return;
-    retried.current = particleRetry;
-    if (!vesselsPlaced) setAtlasRetry((value) => value + 1);
-  }, [particleRetry, vesselsPlaced]);
+    if (retried.current === retryRequest) return;
+    retried.current = retryRequest;
+    if (!yourDayAtlasNeedsRetry({ failed, status, vesselsPlaced })) return;
+    setFailed(NO_FAILED_ATLASES);
+    setStatus("loading");
+    setAtlasRetry((value) => value + 1);
+  }, [failed, retryRequest, status, vesselsPlaced]);
+  const retryButton = (
+    <button
+      type="button"
+      className="pointer-events-auto underline"
+      onClick={() => setOwnRetry((value) => value + 1)}
+    >
+      {COPY.retry}
+    </button>
+  );
   const particlesWanted = playing && atlasEffects.showVitals && particles.length > 0;
   useEffect(() => {
     if (particlesWanted && !vesselsPlaced) onParticleStatus("error");
@@ -745,6 +765,7 @@ export const YourDayViewer = memo(function YourDayViewer({
       {sexNote && !message ? (
         <p className="bg-card text-card-foreground pointer-events-none absolute inset-x-2 top-2 z-10 rounded-md p-2 text-xs">
           {sexNote}
+          {failed.size > 0 ? <> {retryButton}</> : null}
         </p>
       ) : null}
       {showStatus && message ? (
@@ -752,7 +773,10 @@ export const YourDayViewer = memo(function YourDayViewer({
           role="status"
           className="text-muted-foreground not-dark:text-primary-foreground absolute inset-0 grid place-items-center p-4 text-center text-sm"
         >
-          {message}
+          <span>
+            {message}
+            {status === "error" && !contextLost && webgl ? <> {retryButton}</> : null}
+          </span>
         </p>
       ) : null}
       {overlayLabel && (

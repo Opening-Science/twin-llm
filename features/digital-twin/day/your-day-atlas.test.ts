@@ -8,9 +8,11 @@ import { VITAL_ANATOMY } from "@/packages/biomarkers/vitals";
 import { MALE_ATLAS_ON_FEMALE, NO_FEMALE_ATLAS } from "../anatomy/anatomy-copy";
 import {
   isOrganAtlas,
+  NO_FAILED_ATLASES,
   YOUR_DAY_ORGAN_ATLAS,
   yourDayAtlas,
   yourDayAtlasChain,
+  yourDayAtlasNeedsRetry,
   yourDayAtlasNote,
 } from "./your-day-atlas";
 
@@ -108,5 +110,36 @@ describe("Your Day's organ keys on HRA female", () => {
       expect(groups).toContain(id);
     for (const vital of Object.values(VITAL_ANATOMY))
       for (const id of vital.hraGroups) expect(groups).toContain(id);
+  });
+});
+
+describe("yourDayAtlasNeedsRetry: a Try again clears a failed atlas (#1069)", () => {
+  test("a failed atlas, a failed view or unplaced vessels load again", () => {
+    const hraFemaleFailed = new Set(["hra-f" as const]);
+    expect(
+      yourDayAtlasNeedsRetry({
+        failed: hraFemaleFailed,
+        status: "ready",
+        vesselsPlaced: true,
+      }),
+    ).toBe(true);
+    expect(
+      yourDayAtlasNeedsRetry({ failed: NONE, status: "error", vesselsPlaced: true }),
+    ).toBe(true);
+    expect(
+      yourDayAtlasNeedsRetry({ failed: NONE, status: "ready", vesselsPlaced: false }),
+    ).toBe(true);
+  });
+
+  test("a body drawn on its own atlas is left alone", () => {
+    expect(
+      yourDayAtlasNeedsRetry({ failed: NONE, status: "ready", vesselsPlaced: true }),
+    ).toBe(false);
+  });
+
+  test("after the retry clears the failures, a female body tries HRA female first again", () => {
+    const chain = yourDayAtlasChain("female", true);
+    expect(yourDayAtlas(chain, new Set(["hra-f" as const]))).toBe("hra-m");
+    expect(yourDayAtlas(chain, NO_FAILED_ATLASES)).toBe("hra-f");
   });
 });
