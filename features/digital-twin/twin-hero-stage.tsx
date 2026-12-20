@@ -21,6 +21,7 @@ import {
 } from "./day/your-day-viewer";
 import { TWIN_HERO_COPY, YOUR_DAY_COPY } from "./twin-page-copy";
 import { type ScanCameraHandoff } from "./day/scan-camera-handoff";
+import { type BodySex } from "./anatomy/atlas-sex";
 
 type View = "twin" | "day";
 type Layer = View | "day-loading";
@@ -32,6 +33,7 @@ const Stage = createContext<{
   register: (layer: Layer) => () => void;
   dayEffects: (effects: ViewerEffects) => void;
   setScanCamera: (read: (() => ScanCameraHandoff | null) | null) => void;
+  setBodySex: (sex: BodySex | null) => void;
 } | null>(null);
 
 const EMPTY: ViewerEffects = {};
@@ -64,6 +66,8 @@ export function TwinHeroStage({
   const [replay, setReplay] = useState<HTMLDivElement | null>(null);
   const [day, setDay] = useState<ViewerEffects | null>(null);
   const [handoff, setHandoff] = useState<ScanCameraHandoff | null>(null);
+  // Your Twin's body sex: Your Day shows the same donor's organs (#1064).
+  const [bodySex, setBodySex] = useState<BodySex | null>(null);
   const [atlasState, setAtlasState] = useState<{
     handoff: ScanCameraHandoff | null;
     status: ViewerAvailability;
@@ -83,6 +87,7 @@ export function TwinHeroStage({
     setScanCamera: (read: (() => ScanCameraHandoff | null) | null) => {
       scanCamera.current = read;
     },
+    setBodySex,
     atlasAvailability: (status: ViewerAvailability, source: ScanCameraHandoff | null) => {
       setAtlasState({ handoff: source, status });
     },
@@ -246,6 +251,7 @@ export function TwinHeroStage({
                     embedded
                     showStatus={!hasTwinFrame}
                     handoff={handoff}
+                    bodySex={bodySex}
                     onAvailability={actions.atlasAvailability}
                     {...(view === "day" && active
                       ? day
@@ -305,6 +311,16 @@ export function TwinHeroViewport({
     return () => setScanCamera?.(null);
   }, [readCamera, setScanCamera]);
   return stage ? stage.scan && createPortal(children, stage.scan) : children;
+}
+
+/** Shares Your Twin's body sex with Your Day; null when the body's is not known. */
+export function useTwinHeroBodySex(sex: BodySex | null) {
+  const setBodySex = useContext(Stage)?.setBodySex;
+  useLayoutEffect(() => {
+    if (!setBodySex) return;
+    setBodySex(sex);
+    return () => setBodySex(null);
+  }, [setBodySex, sex]);
 }
 
 export function TwinHeroDayPending({ children }: Readonly<{ children: ReactNode }>) {

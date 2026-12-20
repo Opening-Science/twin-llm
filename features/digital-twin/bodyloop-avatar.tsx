@@ -128,7 +128,7 @@ import { hasMeasured, measuredKit, type MeasuredKit } from "./measured-kit";
 import { type TwinContext } from "./page-sections";
 import { initialPanel, panelReducer } from "./panel-state";
 import { ViewToolbar } from "./view-toolbar";
-import { TwinHeroViewport } from "./twin-hero-stage";
+import { TwinHeroViewport, useTwinHeroBodySex } from "./twin-hero-stage";
 import { useWheelGate, WHEEL_ZOOM_HINT } from "./wheel-zoom";
 
 import { BodyTwinLoading, BodyViewportLoading } from "./body-twin-loading";
@@ -682,6 +682,8 @@ export const BodyLoopAvatar = ({
   useEffect(() => {
     anatomyDispatch({ type: "bodySex", sex: bodySex });
   }, [anatomyDispatch, bodySex]);
+  // Your Day picks its organ atlas from the same body (#1064).
+  useTwinHeroBodySex(bodySex);
   // The toolbar and the overlays fold away; inline the choice is remembered per viewer.
   const [toolbarOpen, toggleToolbar] = usePanelOpen(PANEL_IDS.toolbar);
   const [overlaysOpen, toggleOverlays] = usePanelOpen(PANEL_IDS.overlays);
