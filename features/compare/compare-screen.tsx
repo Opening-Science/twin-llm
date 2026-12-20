@@ -202,6 +202,7 @@ export const CompareScreen = ({
               {...(threadPersonRef === undefined
                 ? {}
                 : { threadSubjectRef: threadPersonRef })}
+              synthetic={dataMode === "synthetic"}
               lastTurnModelIds={lastTurnModelIds(initialTurns)}
               initialEffort={lastTurnEffort(initialTurns)}
               showSuggestions={turns.length === 0}
