@@ -54,7 +54,7 @@ import {
 } from "./prompt-menus";
 import { SourcesMenu } from "./sources-menu";
 import { SuggestionChips } from "./suggestion-chips";
-import { chipSend, type SuggestedQuestion } from "./suggestion-send";
+import { bindToSubject, chipSend, type SuggestedQuestion } from "./suggestion-send";
 import { useVoice } from "./voice-context";
 
 /**
@@ -119,6 +119,7 @@ export const PromptBar = ({
   sourceFacts,
   initialDraft,
   subjectRef,
+  threadSubjectRef,
   lastTurnModelIds,
   initialEffort,
   showSuggestions,
@@ -136,6 +137,11 @@ export const PromptBar = ({
   sourceFacts: PromptSourceFacts;
   initialDraft?: string;
   subjectRef?: string;
+  /**
+   * Synthetic mode: the subject the thread's earlier prompts named, so a
+   * typed follow-up stays about that person. Left out in personal mode.
+   */
+  threadSubjectRef?: string;
   lastTurnModelIds: readonly string[] | null;
   initialEffort: EffortLevel;
   showSuggestions: boolean;
@@ -157,6 +163,7 @@ export const PromptBar = ({
   );
   const [effort, setEffort] = useState<EffortLevel>(initialEffort);
   const [chip, setChip] = useState<SuggestedQuestion | null>(null);
+  const [chipSubject, setChipSubject] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | undefined>(undefined);
@@ -281,7 +288,10 @@ export const PromptBar = ({
     if (!canSend) return;
     const sent =
       skill === null
-        ? { ...chipSend(draft, chip), skill: null }
+        ? {
+            ...bindToSubject(chipSend(draft, chip), threadSubjectRef ?? chipSubject),
+            skill: null,
+          }
         : { prompt: skill.prompt, label: null, skill: skill.skill.name };
     onSend({ ...sent, models: picked, effort });
     setDraft("");
@@ -368,6 +378,7 @@ export const PromptBar = ({
             setChip(question);
             box.current?.focus();
           }}
+          onSubject={setChipSubject}
         />
       ) : null}
       <form

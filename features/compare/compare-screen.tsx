@@ -16,7 +16,7 @@ import { EmptyState, IncognitoBanner } from "./empty-state";
 import { outputEntriesOf, OutputsPanel, useOutputsMode } from "./outputs-panel";
 import { PromptBar } from "./prompt-bar";
 import { lastTurnEffort, lastTurnModelIds } from "./screen-rules";
-import { TwinCard, type TwinCardFocus } from "./twin-card";
+import { threadSubject, TwinCard, type TwinCardFocus } from "./twin-card";
 import {
   closeTwinCard,
   type SpokenAnswer,
@@ -94,6 +94,15 @@ export const CompareScreen = ({
     entries.some((entry) => entry.view.id === enlargedId);
   const empty = turns.length === 0 && twinAt === null;
   const pickOrgan = (picked: TwinFocusId) => setOrgan(picked);
+  // A typed follow-up in a synthetic thread stays about the person the
+  // thread asked about (the last prompt naming one), as the twin card does.
+  const threadPersonRef =
+    dataMode === "synthetic"
+      ? threadSubject(
+          dataMode,
+          turns.map((turn) => turn.prompt),
+        ).personRef
+      : undefined;
   // The turn asked aloud, so its answer is read back; a typed turn clears it.
   const [spoken, setSpoken] = useState<SpokenTurn | null>(null);
   const [twinTurn, setTwinTurn] = useState<TwinCardFocus | null>(null);
@@ -190,6 +199,9 @@ export const CompareScreen = ({
               sourceFacts={sourceFacts}
               {...(initialDraft === undefined ? {} : { initialDraft })}
               {...(subjectRef === undefined ? {} : { subjectRef })}
+              {...(threadPersonRef === undefined
+                ? {}
+                : { threadSubjectRef: threadPersonRef })}
               lastTurnModelIds={lastTurnModelIds(initialTurns)}
               initialEffort={lastTurnEffort(initialTurns)}
               showSuggestions={turns.length === 0}

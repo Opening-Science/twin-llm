@@ -6,7 +6,15 @@
 
 export type Suggestion = Readonly<{ label: string; prompt: string }>;
 
-export type Suggestions = Readonly<{ heading: string; questions: readonly Suggestion[] }>;
+export type Suggestions = Readonly<{
+  heading: string;
+  questions: readonly Suggestion[];
+  /**
+   * The synthetic subject the chips are about, so a question typed into the
+   * box under them is about the same person. Personal chips leave it out.
+   */
+  subject?: Readonly<{ ref: string; label: string }>;
+}>;
 
 export const NO_SUGGESTIONS: Suggestions = { heading: "", questions: [] };
 
@@ -167,7 +175,11 @@ export const cohortSuggestions = (
   );
   return questions.length === 0
     ? NO_SUGGESTIONS
-    : { heading: `From ${subject.label}, synthetic`, questions };
+    : {
+        heading: `From ${subject.label}, synthetic`,
+        questions,
+        subject: { ref: subject.ref, label: subject.label },
+      };
 };
 
 /** Chips about the person's linked wearables, from days with data per key. */

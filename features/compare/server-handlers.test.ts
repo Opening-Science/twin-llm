@@ -65,6 +65,7 @@ describe("suggested questions (SERVER-SPEC 3.9)", () => {
       { loinc: "29463-7", n: 2 },
     ]);
     expect(chips.heading).toBe("From Synthetic person 1, synthetic");
+    expect(chips.subject).toEqual({ ref: "29bbf012", label: "Synthetic person 1" });
     expect(chips.questions.map((chip) => chip.label)).toEqual([
       "How has their heart rate changed over time?",
       "What is their latest HbA1c?",
