@@ -436,6 +436,11 @@ describe("Organs view: organs only, no skin-and-bones switch", () => {
       );
       expect(html).not.toContain("Skin and bones");
       expect(html).not.toContain("Organs only");
+      // The View group still renders, with the stop for this depth pressed.
+      expect(html).toContain('role="group" aria-label="View"');
+      const organs = targetDepth >= 1.5;
+      expect(html).toContain(`aria-pressed="${organs}">Organs</button>`);
+      expect(html).toContain(`aria-pressed="${!organs}">Body</button>`);
     }
   });
 });
