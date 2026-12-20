@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import { imagesNotKeptLabel } from "@/infrastructure/chat-images";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
@@ -8,7 +8,9 @@ import { cn } from "@/infrastructure/ui";
 import type { TwinFocusId } from "@/packages/anatomy/twin-focus";
 
 import { AnswerColumn } from "./answer-column";
-import type { TurnState } from "./conversation";
+import { changedModel, columnModelChoices } from "./change-model";
+import type { ModeContext } from "./chat-modes";
+import type { PickedModel, TurnState } from "./conversation";
 import { imageSource } from "./image-attach";
 import { ImageViewer } from "./image-viewer";
 import { enlargeLabel, openViewer, type ViewerState } from "./image-viewer-model";
@@ -22,6 +24,8 @@ import type { UncheckedAnswers } from "./unchecked-answers";
  * turn-level error. The page frame (Outputs panel grid, sticky prompt bar)
  * is the screen's.
  */
+
+const NO_IDS: readonly string[] = Object.freeze([]);
 
 /** Columns side by side from the large breakpoint: one, two or three. */
 const GRID: Readonly<Record<number, string>> = {
@@ -99,15 +103,19 @@ const TurnItem = ({
   turn,
   index,
   catalog,
+  modeContext,
   uncheckedAnswers,
   onRetry,
+  onChangeModel,
   onOrganPick,
 }: Readonly<{
   turn: TurnState;
   index: number;
   catalog: readonly CatalogModel[] | null;
+  modeContext: ModeContext | null;
   uncheckedAnswers: UncheckedAnswers;
   onRetry: (answerId: string) => void;
+  onChangeModel?: (answerId: string, model: PickedModel) => void;
   onOrganPick?: (organ: TwinFocusId) => void;
 }>) => (
   <li className="flex flex-col gap-4">
@@ -128,6 +136,18 @@ const TurnItem = ({
           catalog={catalog}
           uncheckedAnswers={uncheckedAnswers}
           onRetry={() => onRetry(answer.id)}
+          modelChoices={
+            onChangeModel === undefined
+              ? null
+              : columnModelChoices(turn, answer, modeContext)
+          }
+          onChangeModel={(modelId) => {
+            const model =
+              modeContext === null
+                ? null
+                : changedModel(modelId, modeContext, turn.prompt, turn.answers.length);
+            if (model !== null) onChangeModel?.(answer.id, model);
+          }}
           {...(onOrganPick === undefined ? {} : { onOrganPick })}
         />
       ))}
@@ -145,6 +165,9 @@ export const ConversationView = ({
   compactCard,
   error,
   onRetry,
+  incognito = false,
+  localModelIds = NO_IDS,
+  onChangeModel,
   onOrganPick,
 }: Readonly<{
   turns: readonly TurnState[];
@@ -158,8 +181,17 @@ export const ConversationView = ({
   compactCard: ReactNode;
   error: string | null;
   onRetry: (answerId: string) => void;
+  /** Whether the chat is incognito, so "Change model" offers only models on this machine. */
+  incognito?: boolean;
+  localModelIds?: readonly string[];
+  /** "Change model" on an answer that did not finish; left out, not offered. */
+  onChangeModel?: (answerId: string, model: PickedModel) => void;
   onOrganPick?: (organ: TwinFocusId) => void;
 }>) => {
+  const modeContext = useMemo<ModeContext | null>(
+    () => (catalog === null ? null : { catalog, incognito, localModelIds }),
+    [catalog, incognito, localModelIds],
+  );
   const twinItem =
     twinAt === null ? null : (
       <li key="twin-card" className="flex flex-col">
@@ -178,8 +210,10 @@ export const ConversationView = ({
             turn={turn}
             index={index}
             catalog={catalog}
+            modeContext={modeContext}
             uncheckedAnswers={uncheckedAnswers}
             onRetry={onRetry}
+            {...(onChangeModel === undefined ? {} : { onChangeModel })}
             {...(onOrganPick === undefined ? {} : { onOrganPick })}
           />,
         ])}

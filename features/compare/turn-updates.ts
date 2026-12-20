@@ -7,7 +7,7 @@ import {
 import type { UiContext } from "@/infrastructure/ui-context";
 
 import type { StreamProgress, StreamResult } from "./answer-stream";
-import type { AnswerState, PromptSend, TurnState } from "./conversation";
+import type { AnswerState, PickedModel, PromptSend, TurnState } from "./conversation";
 
 /**
  * The conversation's state changes, as pure functions (SPEC 2.3, 2.7, 8,
@@ -139,9 +139,23 @@ export const withProgress =
           reviewing: progress.reviewing,
         };
 
-/** "Try again": streaming again with nothing kept. */
-export const retriedAnswer = (answer: AnswerState): AnswerState =>
-  streamingAnswer(answer.id, answer.modelId, answer.modelName);
+/** "Try again": streaming again with nothing kept but a model change still to store. */
+export const retriedAnswer = (answer: AnswerState): AnswerState => ({
+  ...streamingAnswer(answer.id, answer.modelId, answer.modelName),
+  ...(answer.modelChanged === true ? { modelChanged: true } : {}),
+});
+
+/**
+ * "Change model": streaming again on another model with nothing kept, as
+ * "Try again" does, under the new model's id and name. The column keeps its
+ * id, which is the stored row's.
+ */
+export const modelChangedAnswer =
+  (model: PickedModel) =>
+  (answer: AnswerState): AnswerState =>
+    answer.status === "STREAMING" || answer.modelId === model.id
+      ? answer
+      : { ...streamingAnswer(answer.id, model.id, model.name), modelChanged: true };
 
 /** The person pressed Stop: failed, stopped, no longer reviewing, nothing measured. */
 export const stoppedAnswer = (answer: AnswerState): AnswerState =>

@@ -60,6 +60,8 @@ export type AnswerRequest = Readonly<{
   skill?: string;
   uiContext?: UiContext;
   effort?: EffortLevel;
+  /** The stored answer row to move to `modelId` first ("Change model"); saved chats only. */
+  changesAnswerId?: string;
 }>;
 
 /** A same-origin POST; the default sends to the chat routes of this app. */
@@ -126,6 +128,9 @@ export const requestBody = (request: AnswerRequest, incognito: boolean): string 
           ...(request.skill === undefined ? {} : { skill: request.skill }),
           ...(request.uiContext === undefined ? {} : { uiContext: request.uiContext }),
           ...(request.effort === undefined ? {} : { effort: request.effort }),
+          ...(request.changesAnswerId === undefined
+            ? {}
+            : { changesAnswerId: request.changesAnswerId }),
         },
   );
 

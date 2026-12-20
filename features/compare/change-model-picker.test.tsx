@@ -1,0 +1,81 @@
+import { describe, expect, test } from "bun:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { AnswerColumn, FAILED_HEADING, LOST_HEADING } from "./answer-column";
+import { CHANGE_MODEL, type ModelChoices } from "./change-model";
+import { mayAsk } from "./change-model-picker";
+import type { AnswerState } from "./conversation";
+
+/** Synthetic answers only; no person's data. */
+
+const CHOICES: ModelChoices = {
+  current: "qwen3:4b",
+  label: "Model",
+  choices: [
+    { id: "qwen3:4b", name: "Qwen3 4B", note: null },
+    { id: "qwen3:8b", name: "Qwen3 8B", note: "already answering" },
+    { id: "llama3:8b", name: "Llama 3 8B", note: null },
+  ],
+};
+
+const answer = (over: Partial<AnswerState> = {}): AnswerState => ({
+  id: "answer-synthetic-1",
+  modelId: "qwen3:4b",
+  modelName: "Qwen3 4B",
+  status: "FAILED",
+  text: "",
+  metrics: null,
+  ...over,
+});
+
+const render = (each: AnswerState, choices: ModelChoices | null = CHOICES) =>
+  renderToStaticMarkup(
+    createElement(AnswerColumn, {
+      answer: each,
+      prompt: "How did synthetic subject 29bbf012 sleep?",
+      catalog: null,
+      uncheckedAnswers: "show",
+      onRetry: () => undefined,
+      modelChoices: choices,
+      onChangeModel: () => undefined,
+    }),
+  );
+
+describe("Ask", () => {
+  test("runs only for another model that can be chosen", () => {
+    expect(mayAsk(CHOICES, "llama3:8b")).toBe(true);
+    expect(mayAsk(CHOICES, "qwen3:4b")).toBe(false);
+    expect(mayAsk(CHOICES, "qwen3:8b")).toBe(false);
+    expect(mayAsk(CHOICES, "not-listed")).toBe(false);
+  });
+});
+
+describe("Change model beside Try again", () => {
+  test("on an answer that failed, was refused or was stopped", () => {
+    for (const each of [
+      answer(),
+      answer({ refusal: "Not here." }),
+      answer({ stopped: true }),
+    ]) {
+      const html = render(each);
+      expect(html).toContain("Try again");
+      expect(html).toContain(`>${CHANGE_MODEL}</button>`);
+      expect(html).toContain('aria-haspopup="dialog"');
+    }
+  });
+
+  test("the buttons sit outside the alert, so it reads only the notice", () => {
+    const html = render(answer());
+    const alert = /<div role="alert"[^>]*>([\s\S]*?)<\/div><\/div>/.exec(html)?.[1] ?? "";
+    expect(alert).toContain(FAILED_HEADING);
+    expect(alert).not.toContain("Try again");
+  });
+
+  test("not on a lost connection, nor when the column offers no choices", () => {
+    const lost = render(answer({ lost: true }));
+    expect(lost).toContain(LOST_HEADING);
+    expect(lost).not.toContain(CHANGE_MODEL);
+    expect(render(answer(), null)).not.toContain(CHANGE_MODEL);
+  });
+});

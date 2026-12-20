@@ -9,7 +9,7 @@ import { useThreadHistory } from "@/infrastructure/thread-history-store";
 import { buildUiContext, type UiState } from "@/infrastructure/ui-context";
 
 import { type AnswerRequest, streamAnswer } from "./answer-stream";
-import type { AnswerState, PromptSend, TurnState } from "./conversation";
+import type { AnswerState, PickedModel, PromptSend, TurnState } from "./conversation";
 import { historyForTurn } from "./model-history";
 import { showThreadAddress } from "./screen-rules";
 import { startTurn } from "./start-turn";
@@ -20,6 +20,7 @@ import {
   confirmedTurn,
   finishedAnswer,
   incognitoTurn,
+  modelChangedAnswer,
   provisionalTurn,
   retriedAnswer,
   scheduledStillWriting,
@@ -35,9 +36,9 @@ import {
  * One conversation's state and its streams (SPEC 2.3, 2.8, 7.7–7.8, 8).
  *
  * Every column in the streaming state with no open stream gets exactly one
- * request, whether it was just sent, retried, or found still writing when a
- * saved thread opened. Provisional and scheduled turns never stream from
- * here. Stop ends only the streams this tab opened.
+ * request, whether it was just sent, retried, moved to another model, or
+ * found still writing when a saved thread opened. Provisional and scheduled
+ * turns never stream from here. Stop ends only the streams this tab opened.
  */
 
 /** Fixed sentence for a turn that could not start for an unexpected reason. */
@@ -137,6 +138,9 @@ export const useConversation = ({
           ? {}
           : { uiContext: turn.uiContext }),
         ...(turn.effort === undefined ? {} : { effort: turn.effort }),
+        ...(incognito || answer.modelChanged !== true
+          ? {}
+          : { changesAnswerId: answer.id }),
       };
       void streamAnswer(
         request,
@@ -263,6 +267,10 @@ export const useConversation = ({
     setTurns((current) => withAnswer(current, answerId, retriedAnswer));
   }, []);
 
+  const changeModel = useCallback((answerId: string, model: PickedModel) => {
+    setTurns((current) => withAnswer(current, answerId, modelChangedAnswer(model)));
+  }, []);
+
   const openTwin = useCallback(() => {
     setTwinAt((at) => at ?? turnsRef.current.length);
   }, []);
@@ -277,6 +285,7 @@ export const useConversation = ({
     send,
     stop,
     retry,
+    changeModel,
     openTwin,
     closeTwin: () => setTwinAt(null),
   };

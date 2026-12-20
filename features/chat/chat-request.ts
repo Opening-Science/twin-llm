@@ -27,6 +27,9 @@ import { uiContextSchema } from "@/infrastructure/ui-context";
  * shape is checked here; that only the last message carries them, how many,
  * their type by their first bytes and their size are checked before any
  * model is called (`checkChatImages`), so a refusal can say which.
+ *
+ * `changesAnswerId` ("Change model") names the turn's stored answer row to
+ * move to `modelId` before it is answered (`features/chat/answer-model-change.ts`).
  */
 const MAX_MESSAGES = 100;
 const MAX_MESSAGE_CHARS = 32_000;
@@ -68,6 +71,7 @@ export const chatRequestSchema = z.object({
   skill: z.string().regex(SKILL_NAME_PATTERN).optional(),
   uiContext: uiContextSchema.optional(),
   effort: effortSchema.optional(),
+  changesAnswerId: z.string().min(1).max(MAX_MODEL_ID_CHARS).optional(),
 });
 
 export type ChatRequest = Readonly<z.infer<typeof chatRequestSchema>>;

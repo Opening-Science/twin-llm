@@ -356,4 +356,12 @@ describe("request bodies (SERVER-SPEC 3.12)", () => {
       ["messages", "modelId", "turnId"],
     );
   });
+
+  test("a model change names the stored row to move, in a saved chat only", () => {
+    const moved: AnswerRequest = { ...REQUEST, changesAnswerId: "answer-synthetic-1" };
+    expect(JSON.parse(requestBody(moved, false))).toMatchObject({
+      changesAnswerId: "answer-synthetic-1",
+    });
+    expect(JSON.parse(requestBody(moved, true))).not.toHaveProperty("changesAnswerId");
+  });
 });

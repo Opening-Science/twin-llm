@@ -205,6 +205,9 @@ export const CompareScreen = ({
                 }
                 error={conversation.error}
                 onRetry={conversation.retry}
+                incognito={incognito}
+                localModelIds={localModelIds}
+                onChangeModel={conversation.changeModel}
                 onOrganPick={pickOrgan}
               />
             )}

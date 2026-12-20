@@ -66,6 +66,12 @@ export type AnswerState = Readonly<{
   reviewing?: boolean;
   /** TwinLLM's own sentence for an answer no model gave. */
   refusal?: string;
+  /**
+   * The person moved this column to another model ("Change model"). Its
+   * requests then ask the server to move the stored answer row to the new
+   * model first; once moved, asking again changes nothing.
+   */
+  modelChanged?: true;
   metrics: ModelResponseMetrics | null;
   reasoningText?: string | null;
   attribution?: readonly EvidenceAttribution[];

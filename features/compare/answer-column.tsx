@@ -11,6 +11,8 @@ import { Button } from "@/infrastructure/ui-kit/button";
 import type { TwinFocusId } from "@/packages/anatomy/twin-focus";
 
 import { AnswerViews } from "./answer-views";
+import { type ModelChoices, mayChangeModel } from "./change-model";
+import { ChangeModelPicker } from "./change-model-picker";
 import {
   finishedAnswer,
   isUnchecked,
@@ -37,7 +39,7 @@ import { UNCHECKED_NOTE, type UncheckedAnswers } from "./unchecked-answers";
  * One answerer's column in a turn (SPEC 2.4–2.7, 4–6): who answered, the
  * steps it took, the answer or why there is none, and once finished its
  * reasoning, evidence and measured figures. Columns are independent: "Try
- * again" resets only this one.
+ * again" and "Change model" reset only this one.
  */
 
 export const WRITING_THE_ANSWER = "Writing the answer…";
@@ -73,22 +75,30 @@ const Notice = ({
   line,
   warning,
   onRetry,
+  change = null,
 }: Readonly<{
   role: "alert" | "status";
   heading: string;
   line: ReactNode;
   warning: boolean;
   onRetry: () => void;
+  /** "Change model" beside "Try again", where the column offers it. */
+  change?: ReactNode;
 }>) => (
-  <div role={role} className="flex flex-col items-start gap-2 text-sm">
-    <p className="flex items-center gap-2 font-medium">
-      {warning ? <WarningMark /> : null}
-      {heading}
-    </p>
-    <div className="text-muted-foreground">{line}</div>
-    <Button size="sm" onClick={onRetry}>
-      Try again
-    </Button>
+  <div className="flex flex-col items-start gap-2 text-sm">
+    <div role={role} className="flex flex-col items-start gap-2">
+      <p className="flex items-center gap-2 font-medium">
+        {warning ? <WarningMark /> : null}
+        {heading}
+      </p>
+      <div className="text-muted-foreground">{line}</div>
+    </div>
+    <div className="flex flex-wrap items-center gap-2">
+      <Button size="sm" onClick={onRetry}>
+        Try again
+      </Button>
+      {change}
+    </div>
   </div>
 );
 
@@ -99,6 +109,8 @@ export const AnswerColumn = ({
   catalog,
   uncheckedAnswers,
   onRetry,
+  modelChoices = null,
+  onChangeModel,
   onOrganPick,
 }: Readonly<{
   answer: AnswerState;
@@ -108,6 +120,9 @@ export const AnswerColumn = ({
   catalog: readonly CatalogModel[] | null;
   uncheckedAnswers: UncheckedAnswers;
   onRetry: () => void;
+  /** The models "Change model" offers; null or left out, no such button. */
+  modelChoices?: ModelChoices | null;
+  onChangeModel?: (modelId: string) => void;
   onOrganPick?: (organ: TwinFocusId) => void;
 }>) => {
   const prefix = useId();
@@ -135,6 +150,13 @@ export const AnswerColumn = ({
     views,
     ...(onOrganPick === undefined ? {} : { onOrganPick }),
   };
+
+  const change =
+    modelChoices === null ||
+    onChangeModel === undefined ||
+    !mayChangeModel(answer) ? null : (
+      <ChangeModelPicker choices={modelChoices} onChange={onChangeModel} />
+    );
 
   const traceLabel =
     live?.kind === "answer" ? WRITING_THE_ANSWER : STREAM_STATUS_LINES.waiting;
@@ -174,6 +196,7 @@ export const AnswerColumn = ({
             line={STOPPED_LINE}
             warning={false}
             onRetry={onRetry}
+            change={change}
           />
         </>
       );
@@ -187,6 +210,7 @@ export const AnswerColumn = ({
           line={answer.refusal}
           warning
           onRetry={onRetry}
+          change={change}
         />
       );
     }
@@ -207,6 +231,7 @@ export const AnswerColumn = ({
           line={FAILED_LINE}
           warning
           onRetry={onRetry}
+          change={change}
         />
       );
     }

@@ -1,3 +1,4 @@
+import { changeAnswerModel } from "@/features/chat/answer-model-change-runtime";
 import { answerOwnership } from "@/features/chat/answer-ownership";
 import {
   chatRequestSchema,
@@ -22,6 +23,7 @@ import {
   modelCanThink,
   modelLacksTools,
   turnAgentOf,
+  turnModelName,
 } from "@/infrastructure/model-catalog";
 import { withUnlocked } from "@/infrastructure/vault-runtime";
 
@@ -34,7 +36,9 @@ import { withUnlocked } from "@/infrastructure/vault-runtime";
  * model the active provider offers (or an agent over one, `agent:<id>`), and
  * target a turn this person owns whose answer has not already finished.
  * Auto (`agent:auto`) runs as the agent its column names, which the turn
- * stored when it started. Every refusal is a plain sentence; internal errors
+ * stored when it started. "Change model" (`changesAnswerId`) first moves the
+ * turn's stored answer row to the requested model
+ * (`features/chat/answer-model-change.ts`). Every refusal is a plain sentence; internal errors
  * stay in the server log. A start that fails before the model is called
  * leaves the answer FAILED (`features/compare/answer-start.ts`).
  *
@@ -75,6 +79,23 @@ export const POST = withUnlocked(async (request: Request): Promise<Response> => 
         ? "That model isn't one of the free models TwinLLM offers."
         : "That model isn't available for the active LLM provider.",
     );
+  }
+
+  // "Change model": the stored row moves to the picked model before it is answered.
+  if (call.changesAnswerId !== undefined) {
+    const changed = await changeAnswerModel(actorId, {
+      turnId: call.turnId,
+      answerId: call.changesAnswerId,
+      modelId: call.modelId,
+      nameFor: (answers) =>
+        turnModelName(
+          { id: call.modelId, name: call.modelId },
+          models,
+          currentPrompt(call.messages),
+          answers,
+        ),
+    });
+    if (!changed.ok) return refuse(changed.status, changed.error);
   }
 
   const ownership = await answerOwnership(actorId, call);
