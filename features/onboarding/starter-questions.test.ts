@@ -188,11 +188,37 @@ describe("generateStarterQuestions", () => {
       timeoutMs: 5,
       logError: log.logError,
     });
-    expect(result).toEqual({ source: "fallback", questions: fallbackStarters(context) });
+    expect(result).toEqual({
+      source: "fallback",
+      questions: fallbackStarters(context),
+      timedOut: true,
+    });
     expect(aborted).toBe(true);
     expect(log.calls).toEqual([
       ["[onboarding] starter questions timed out", "TimeoutError"],
     ]);
+  });
+
+  test("a request the person leaves stops the model", async () => {
+    const log = quietLog();
+    const left = new AbortController();
+    let aborted = false;
+    const pending = generateStarterQuestions(context, {
+      generate: ({ abortSignal }) =>
+        new Promise<string>((_resolve, reject) => {
+          abortSignal.addEventListener("abort", () => {
+            aborted = true;
+            reject(new DOMException("aborted", "AbortError"));
+          });
+        }),
+      timeoutMs: 1000,
+      logError: log.logError,
+      abortSignal: left.signal,
+    });
+    left.abort();
+    const result = await pending;
+    expect(aborted).toBe(true);
+    expect(result).toEqual({ source: "fallback", questions: fallbackStarters(context) });
   });
 
   test("an answer with no usable question falls back", async () => {
