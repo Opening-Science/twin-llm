@@ -337,3 +337,20 @@ test("the compact kit grid puts sleep first and gives nightly metrics separate c
   );
   expect(html.indexOf("Replay Clock")).toBeGreaterThan(html.indexOf("your-day-grid"));
 });
+
+test("the chart picker offers saved panels and a way to save the selection (#944)", () => {
+  const html = renderToStaticMarkup(
+    <YourDayLayout
+      initialDate="2026-10-27"
+      demoDays={demoDays}
+      demoIdentity={demoIdentity}
+    >
+      <p>Viewer</p>
+    </YourDayLayout>,
+  );
+  const panels = YOUR_DAY_COPY.chartPicker.panels;
+  expect(html).toContain(`>${panels.title}</h3>`);
+  expect(html).toContain(panels.none);
+  expect(html).toContain(`>${panels.nameLabel}</label>`);
+  expect(html).toContain(panels.save);
+});

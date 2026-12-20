@@ -5,8 +5,13 @@
  * here, so the lock and Unlink flows need not know the feature.
  */
 export const YOUR_DAY_CHARTS_PREFIX = "twinllm.your-day.charts.";
+/** Named chart sets a person saved on Your Day (#944). */
+export const YOUR_DAY_PANELS_PREFIX = "twinllm.your-day.panels.";
 
-export const PERSONAL_MEMORY_PREFIXES: readonly string[] = [YOUR_DAY_CHARTS_PREFIX];
+export const PERSONAL_MEMORY_PREFIXES: readonly string[] = [
+  YOUR_DAY_CHARTS_PREFIX,
+  YOUR_DAY_PANELS_PREFIX,
+];
 
 export type ForgettableStorage = Pick<Storage, "length" | "key" | "removeItem">;
 

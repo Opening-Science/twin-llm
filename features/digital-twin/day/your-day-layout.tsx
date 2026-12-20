@@ -36,6 +36,7 @@ import { YourDayChart } from "./charts/your-day-chart";
 import { ACTIVITY_CHART_ID } from "./charts/activity-chart";
 import { YourDayActivityChart } from "./charts/your-day-activity-chart";
 import { YourDayChartPicker } from "./charts/your-day-chart-picker";
+import { useSavedPanels } from "./charts/use-saved-panels";
 import {
   browserChartStorage,
   createChartMemory,
@@ -365,6 +366,11 @@ export function YourDayLayout({
     memory.current?.choose(picked);
   }, [picked]);
   const today = kit?.[date];
+  const savedPanels = useSavedPanels({
+    subjectRef,
+    storage: chartStorage,
+    digest: chartDigest,
+  });
   const picker = !organ && (
     <YourDayChartPicker
       catalog={catalog}
@@ -373,6 +379,13 @@ export function YourDayLayout({
         // Picks for charts this day lacks were never shown, so never dropped.
         chooseCharts((all) => [...ids, ...all.filter((id) => !chartById.has(id))])
       }
+      panels={{
+        list: savedPanels.panels,
+        onSave: savedPanels.save,
+        onRemove: savedPanels.remove,
+        // A panel replaces the picks, the ones this day lacks too (#944).
+        onUse: (panel) => chooseCharts(() => [...panel.charts]),
+      }}
     />
   );
   const removeChart = (gone: YourDayChartId) => {
