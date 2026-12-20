@@ -1113,6 +1113,7 @@ export const BodyLoopAvatar = ({
                   moving={motion.clip !== null}
                   // Body ↔ Organs and a change of body are Twin Recap's sweep (#985), not a fade.
                   sweep
+                  veil={anatomy.state.veil}
                   visualization={
                     liveMode === "glucose"
                       ? {

@@ -70,7 +70,7 @@ import { attachGlucoseHeartOpacity, setGlucoseHeartOpacity } from "./glucose-mat
 import { organFocusOpacity } from "./organ-focus";
 import { ATLAS_LOOKS, glassOrganMode, isGlassSheet, lookOpacity } from "./atlas-look";
 import { createAtlasReplayGlow } from "./atlas-replay-glow";
-import { easeSweep, stepSweep } from "./sweep-step";
+import { easeSweep, stepSweep, stepVeil, sweepWanted } from "./sweep-step";
 import {
   AtlasVisualizationEffect,
   resolveAtlasVisualization,
@@ -101,6 +101,8 @@ const STANDALONE_FIT: AtlasFit = {
 /** The Body ↔ Organs sweep's line (#985, timing in `sweep-step.ts`): its shape in metres. */
 const SWEEP_PAD = 0.04;
 const SWEEP_SOFT = 0.012;
+/** The depth whose skin and bones mix is the veil over the organs (#1073). */
+const VEIL_DEPTH = 3;
 
 /**
  * The reference-anatomy layers inside the Body twin canvas. Loads the atlas the
@@ -139,6 +141,7 @@ export const AnatomyLayers = ({
   visualization = null,
   moving = false,
   sweep = false,
+  veil = false,
   arriveSwept = false,
   glowCues,
   glowPlaying = false,
@@ -213,6 +216,11 @@ export const AnatomyLayers = ({
    */
   sweep?: boolean;
   /**
+   * With the sweep: keep the see-through skin and bones (#1073) over the
+   * organs once the sweep has reached them, instead of the organs alone.
+   */
+  veil?: boolean;
+  /**
    * With the sweep: when the organs are already wanted as the atlas
    * arrives, show them at once instead of sweeping down, so a view that
    * opens on the organs (Twin Recap's closing card) can sweep back up.
@@ -258,6 +266,7 @@ export const AnatomyLayers = ({
   /** The parts the highlight lights now, for the atlas look's glass. */
   const litRef = useRef<ReadonlySet<PreparedAtlas["parts"][number]>>(new Set());
   const sweepRef = useRef(0);
+  const veilRef = useRef(0);
   const wasReadyRef = useRef(false);
   /** The body the sweep last drew, so a new body starts on its surface. */
   const bodyRef = useRef<Object3D | null>(null);
@@ -508,7 +517,7 @@ export const AnatomyLayers = ({
   // Frames render on demand: kick one whenever an input changes.
   useEffect(() => {
     invalidate();
-  }, [targetDepth, layers, hiddenSystems, hiddenGroups, organFocusOn, invalidate]);
+  }, [targetDepth, layers, hiddenSystems, hiddenGroups, organFocusOn, veil, invalidate]);
   useLayoutEffect(() => {
     if (replayGlow.current) invalidate();
   }, [glowPlaying, glowReducedMotion, invalidate]);
@@ -538,7 +547,7 @@ export const AnatomyLayers = ({
       const { before, progress } = stepSweep({
         progress: sweepRef.current,
         ready,
-        wanted,
+        wanted: sweepWanted(wanted, newBody ? 0 : veilRef.current),
         delta,
         reduced,
         arriving,
@@ -546,6 +555,18 @@ export const AnatomyLayers = ({
         newBody,
       });
       sweepRef.current = progress;
+      const veilBefore = veilRef.current;
+      const veiled = stepVeil({
+        on: veil,
+        veilProgress: veilBefore,
+        sweepProgress: progress,
+        ready,
+        wanted,
+        delta,
+        newBody,
+      });
+      veilRef.current = veiled;
+      const veilEased = easeSweep(veiled);
       const eased = easeSweep(progress);
       const root = scanRoot;
       if (root && (boundsRef.current === null || newBody || progress === 0)) {
@@ -558,6 +579,19 @@ export const AnatomyLayers = ({
       const cutting = !reduced && box !== null && eased > 0 && eased < 1;
       for (const surface of scanSurfacesRef.current) {
         const alpha = reduced ? 1 - eased : eased >= 1 ? 0 : 1;
+        if (veilEased > 0) {
+          // Over the organs, the skin is the Organs view's glass (#1073).
+          const glass = layerMix("scan", VEIL_DEPTH);
+          const veiledAlpha = glass.alpha * veilEased;
+          applyMixToUniforms(surface.uniforms, {
+            ...glass,
+            alpha: veiledAlpha,
+            visible: veiledAlpha > 0,
+          });
+          applySweep(surface.uniforms, null);
+          setBlendMode(surface.material, "blend");
+          continue;
+        }
         applyMixToUniforms(surface.uniforms, { alpha, fade: 0, visible: alpha > 0 });
         applySweep(
           surface.uniforms,
@@ -566,7 +600,18 @@ export const AnatomyLayers = ({
         setBlendMode(surface.material, alpha >= 1 ? "solid" : "blend");
       }
       if (atlas) {
+        const fullBones = layerMix("skeleton", VEIL_DEPTH);
+        const bones = {
+          ...fullBones,
+          alpha: fullBones.alpha * veilEased,
+          visible: fullBones.alpha * veilEased > 0,
+        };
         for (const layer of ATLAS_LAYER_IDS) {
+          if (layer === "skeleton" && veilEased > 0) {
+            applyMixToUniforms(atlas.uniforms[layer], bones);
+            applySweep(atlas.uniforms[layer], null);
+            continue;
+          }
           const alpha = layer === "organs" ? (reduced ? eased : 1) : 0;
           applyMixToUniforms(atlas.uniforms[layer], {
             alpha,
@@ -579,6 +624,23 @@ export const AnatomyLayers = ({
           );
         }
         for (const part of atlas.parts) {
+          if (part.layer === "skeleton" && veilEased > 0) {
+            const mix = applyMask(bones, partShown(part, shown, hidden, hiddenParts));
+            const mode = blendModeFor(mix, "atlas");
+            Object.assign(part.mesh, { visible: mix.visible });
+            Object.assign(part.mesh.material, {
+              opacity: lookOpacity(look, part, lit.has(part), lit.size > 0),
+            });
+            setBlendMode(part.mesh.material as Material, mode);
+            setLayerPasses(
+              part.mesh,
+              part.layer,
+              mode,
+              look.skeletonOverScan,
+              isGlassSheet(look, part),
+            );
+            continue;
+          }
           const shownPart =
             part.layer === "organs" &&
             eased > 0 &&
@@ -596,7 +658,8 @@ export const AnatomyLayers = ({
           setLayerPasses(part.mesh, part.layer, mode, false, isGlassSheet(look, part));
         }
       }
-      if (moving || arriving || progress !== before) invalidate();
+      if (moving || arriving || progress !== before || veiled !== veilBefore)
+        invalidate();
       return;
     }
 
