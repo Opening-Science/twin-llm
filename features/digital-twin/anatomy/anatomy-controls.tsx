@@ -63,6 +63,12 @@ const TWO_STOPS = DEPTH_STOPS.filter(
   (stop) => stop.layer === "scan" || stop.layer === "organs",
 );
 const TWO_STOP_LABEL = "View";
+/** What the Organs view draws over the organs (#1073). */
+const VEIL_LABEL = "Organs view shows";
+const VEIL_OPTIONS = [
+  { on: false, label: "Organs only" },
+  { on: true, label: "Skin and bones" },
+] as const;
 
 export const AnatomyControls = ({
   state,
@@ -192,7 +198,27 @@ export const AnatomyControls = ({
             </button>
           ))}
         </div>
-      ) : (
+      ) : null}
+      {twoStop && state.targetDepth >= 1.5 ? (
+        <div role="group" aria-label={VEIL_LABEL} className="mt-2 grid grid-cols-2 gap-1">
+          {VEIL_OPTIONS.map((option) => (
+            <button
+              key={option.label}
+              type="button"
+              className="chip"
+              aria-pressed={state.veil === option.on}
+              disabled={notInstalled}
+              onClick={() => {
+                dispatch({ type: "veil", on: option.on });
+                onInteract();
+              }}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {twoStop ? null : (
         <>
           <div className="flex items-baseline justify-between gap-3">
             <label htmlFor={sliderId} className="text-muted-foreground text-xs">

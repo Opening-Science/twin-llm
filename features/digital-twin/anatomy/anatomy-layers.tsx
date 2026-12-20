@@ -67,9 +67,10 @@ import { SCAN_RENDER_ORDER, setLayerPasses, setScanRenderOrder } from "./depth-p
 import { focusesHeartHighlight, heartGroupWorldBox } from "./heart-geometry";
 import { collectScanMaterials, readScanFrame } from "./scan-frame";
 import { attachGlucoseHeartOpacity, setGlucoseHeartOpacity } from "./glucose-material";
-import { organFocusOpacity } from "./organ-focus";
-import { ATLAS_LOOKS, glassOrganMode, isGlassSheet, lookOpacity } from "./atlas-look";
+import { organPartLook } from "./organ-focus";
+import { ATLAS_LOOKS, isGlassSheet, lookOpacity } from "./atlas-look";
 import { createAtlasReplayGlow } from "./atlas-replay-glow";
+import { easeSweep, stepSweep, stepVeil, sweepWanted } from "./sweep-step";
 import {
   AtlasVisualizationEffect,
   resolveAtlasVisualization,
@@ -97,13 +98,11 @@ const STANDALONE_FIT: AtlasFit = {
   ok: true,
 };
 
-/** The Body ↔ Organs sweep (#985): its length, the cross-fade's, and the line's shape in metres. */
-const SWEEP_SECONDS = 1.2;
-const FADE_SECONDS = 0.4;
+/** The Body ↔ Organs sweep's line (#985, timing in `sweep-step.ts`): its shape in metres. */
 const SWEEP_PAD = 0.04;
 const SWEEP_SOFT = 0.012;
-/** Depth at or past which the two-stop view asks for the organs. */
-const SWEEP_ORGANS_FROM = 1.5;
+/** The depth whose skin and bones mix is the veil over the organs (#1073). */
+const VEIL_DEPTH = 3;
 
 /**
  * The reference-anatomy layers inside the Body twin canvas. Loads the atlas the
@@ -142,6 +141,7 @@ export const AnatomyLayers = ({
   visualization = null,
   moving = false,
   sweep = false,
+  veil = false,
   arriveSwept = false,
   glowCues,
   glowPlaying = false,
@@ -211,9 +211,15 @@ export const AnatomyLayers = ({
   /**
    * Two stops only (#985), Body and Organs: a line sweeps down the body over
    * SWEEP_SECONDS, the skin cut away above it and the organs shown, and back.
-   * No glass body is left behind. Reduced motion cross-fades instead.
+   * No glass body is left behind. Reduced motion cross-fades instead. A new
+   * body (the demo, a Vitronic scan) starts on its surface and sweeps again.
    */
   sweep?: boolean;
+  /**
+   * With the sweep: keep the see-through skin and bones (#1073) over the
+   * organs once the sweep has reached them, instead of the organs alone.
+   */
+  veil?: boolean;
   /**
    * With the sweep: when the organs are already wanted as the atlas
    * arrives, show them at once instead of sweeping down, so a view that
@@ -260,7 +266,10 @@ export const AnatomyLayers = ({
   /** The parts the highlight lights now, for the atlas look's glass. */
   const litRef = useRef<ReadonlySet<PreparedAtlas["parts"][number]>>(new Set());
   const sweepRef = useRef(0);
+  const veilRef = useRef(0);
   const wasReadyRef = useRef(false);
+  /** The body the sweep last drew, so a new body starts on its surface. */
+  const bodyRef = useRef<Object3D | null>(null);
   const boundsRef = useRef<Box3 | null>(null);
   useEffect(() => {
     live.current = { targetDepth, layers, hiddenSystems, hiddenGroups, reducedMotion };
@@ -508,7 +517,7 @@ export const AnatomyLayers = ({
   // Frames render on demand: kick one whenever an input changes.
   useEffect(() => {
     invalidate();
-  }, [targetDepth, layers, hiddenSystems, hiddenGroups, organFocusOn, invalidate]);
+  }, [targetDepth, layers, hiddenSystems, hiddenGroups, organFocusOn, veil, invalidate]);
   useLayoutEffect(() => {
     if (replayGlow.current) invalidate();
   }, [glowPlaying, glowReducedMotion, invalidate]);
@@ -530,18 +539,37 @@ export const AnatomyLayers = ({
     depthRef.current = next;
 
     if (sweep) {
-      const goal = ready && wanted >= SWEEP_ORGANS_FROM ? 1 : 0;
-      // Time-true down to 10 fps; below that it slows rather than jumps.
-      const step = Math.min(delta, 0.1) / (reduced ? FADE_SECONDS : SWEEP_SECONDS);
       const arriving = ready && !wasReadyRef.current;
       wasReadyRef.current = ready;
-      const before = arriving && arriveSwept && goal === 1 ? 1 : sweepRef.current;
-      const progress =
-        goal > before ? Math.min(goal, before + step) : Math.max(goal, before - step);
+      const newBody =
+        scanRoot !== null && bodyRef.current !== null && bodyRef.current !== scanRoot;
+      if (scanRoot !== null) bodyRef.current = scanRoot;
+      const { before, progress } = stepSweep({
+        progress: sweepRef.current,
+        ready,
+        wanted: sweepWanted(wanted, newBody ? 0 : veilRef.current),
+        delta,
+        reduced,
+        arriving,
+        arriveSwept,
+        newBody,
+      });
       sweepRef.current = progress;
-      const eased = progress * progress * (3 - 2 * progress);
+      const veilBefore = veilRef.current;
+      const veiled = stepVeil({
+        on: veil,
+        veilProgress: veilBefore,
+        sweepProgress: progress,
+        ready,
+        wanted,
+        delta,
+        newBody,
+      });
+      veilRef.current = veiled;
+      const veilEased = easeSweep(veiled);
+      const eased = easeSweep(progress);
       const root = scanRoot;
-      if (root && (boundsRef.current === null || progress === 0)) {
+      if (root && (boundsRef.current === null || newBody || progress === 0)) {
         boundsRef.current = new Box3().setFromObject(root);
       }
       const box = boundsRef.current;
@@ -551,6 +579,19 @@ export const AnatomyLayers = ({
       const cutting = !reduced && box !== null && eased > 0 && eased < 1;
       for (const surface of scanSurfacesRef.current) {
         const alpha = reduced ? 1 - eased : eased >= 1 ? 0 : 1;
+        if (veilEased > 0) {
+          // Over the organs, the skin is the Organs view's glass (#1073).
+          const glass = layerMix("scan", VEIL_DEPTH);
+          const veiledAlpha = glass.alpha * veilEased;
+          applyMixToUniforms(surface.uniforms, {
+            ...glass,
+            alpha: veiledAlpha,
+            visible: veiledAlpha > 0,
+          });
+          applySweep(surface.uniforms, null);
+          setBlendMode(surface.material, "blend");
+          continue;
+        }
         applyMixToUniforms(surface.uniforms, { alpha, fade: 0, visible: alpha > 0 });
         applySweep(
           surface.uniforms,
@@ -559,7 +600,18 @@ export const AnatomyLayers = ({
         setBlendMode(surface.material, alpha >= 1 ? "solid" : "blend");
       }
       if (atlas) {
+        const fullBones = layerMix("skeleton", VEIL_DEPTH);
+        const bones = {
+          ...fullBones,
+          alpha: fullBones.alpha * veilEased,
+          visible: fullBones.alpha * veilEased > 0,
+        };
         for (const layer of ATLAS_LAYER_IDS) {
+          if (layer === "skeleton" && veilEased > 0) {
+            applyMixToUniforms(atlas.uniforms[layer], bones);
+            applySweep(atlas.uniforms[layer], null);
+            continue;
+          }
           const alpha = layer === "organs" ? (reduced ? eased : 1) : 0;
           applyMixToUniforms(atlas.uniforms[layer], {
             alpha,
@@ -572,24 +624,45 @@ export const AnatomyLayers = ({
           );
         }
         for (const part of atlas.parts) {
+          if (part.layer === "skeleton" && veilEased > 0) {
+            const mix = applyMask(bones, partShown(part, shown, hidden, hiddenParts));
+            const mode = blendModeFor(mix, "atlas");
+            Object.assign(part.mesh, { visible: mix.visible });
+            Object.assign(part.mesh.material, {
+              opacity: lookOpacity(look, part, lit.has(part), lit.size > 0),
+            });
+            setBlendMode(part.mesh.material as Material, mode);
+            setLayerPasses(
+              part.mesh,
+              part.layer,
+              mode,
+              look.skeletonOverScan,
+              isGlassSheet(look, part),
+            );
+            continue;
+          }
           const shownPart =
             part.layer === "organs" &&
             eased > 0 &&
             partShown(part, shown, hidden, hiddenParts);
-          const looked = lookOpacity(look, part, lit.has(part), lit.size > 0);
-          const mode = glassOrganMode(
+          const { opacity, mode, glucoseHeart } = organPartLook({
+            focus: organFocusOn,
             look,
             part,
-            looked,
-            reduced && eased < 1 ? "fade" : "solid",
-          );
+            lit: lit.has(part),
+            anyLit: lit.size > 0,
+            base: reduced && eased < 1 ? "fade" : "solid",
+            mergedHeartWithoutMask: atlasId === "bodyparts3d" && fittedBody !== null,
+          });
           Object.assign(part.mesh, { visible: shownPart });
-          Object.assign(part.mesh.material, { opacity: looked });
+          Object.assign(part.mesh.material, { opacity });
+          setGlucoseHeartOpacity(part.mesh.material as Material, glucoseHeart);
           setBlendMode(part.mesh.material as Material, mode);
           setLayerPasses(part.mesh, part.layer, mode, false, isGlassSheet(look, part));
         }
       }
-      if (moving || arriving || progress !== before) invalidate();
+      if (moving || arriving || progress !== before || veiled !== veilBefore)
+        invalidate();
       return;
     }
 
@@ -608,27 +681,20 @@ export const AnatomyLayers = ({
           layerMix(part.layer, next),
           partShown(part, shown, hidden, hiddenParts),
         );
-        const focusOrgan = organFocusOn && part.layer === "organs";
-        const looked = focusOrgan
-          ? 1
-          : lookOpacity(look, part, lit.has(part), lit.size > 0);
-        // A shared depth prepass would hide the heart behind other translucent
-        // organs. A dimmed organ under the atlas look shares one with the other
-        // dimmed organs only, so they cannot stack into a wash (`atlas-look.ts`).
-        const mode = focusOrgan
-          ? "blend"
-          : glassOrganMode(look, part, looked, blendModeFor(mix, "atlas"));
-        Object.assign(part.mesh, { visible: mix.visible });
-        Object.assign(part.mesh.material, {
-          opacity: focusOrgan
-            ? organFocusOpacity(
-                part,
-                focusOrgan,
-                atlasId === "bodyparts3d" && fittedBody !== null,
-              )
-            : looked,
+        // A dimmed organ under the atlas look shares a depth prepass with the
+        // other dimmed organs only, so they cannot stack into a wash (`atlas-look.ts`).
+        const { opacity, mode, glucoseHeart } = organPartLook({
+          focus: organFocusOn,
+          look,
+          part,
+          lit: lit.has(part),
+          anyLit: lit.size > 0,
+          base: blendModeFor(mix, "atlas"),
+          mergedHeartWithoutMask: atlasId === "bodyparts3d" && fittedBody !== null,
         });
-        setGlucoseHeartOpacity(part.mesh.material as Material, focusOrgan);
+        Object.assign(part.mesh, { visible: mix.visible });
+        Object.assign(part.mesh.material, { opacity });
+        setGlucoseHeartOpacity(part.mesh.material as Material, glucoseHeart);
         setBlendMode(part.mesh.material as Material, mode);
         setLayerPasses(
           part.mesh,

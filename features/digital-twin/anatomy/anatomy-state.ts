@@ -56,6 +56,11 @@ export type AnatomyState = Readonly<{
    * where one is made here (`fitted-option.ts` decides). Off by default.
    */
   fitAtlas: boolean;
+  /**
+   * Organs view on Your Twin: keep the see-through skin and bones (#1073)
+   * over the organs. Off, the organs alone, as in Twin Recap.
+   */
+  veil: boolean;
   layers: Readonly<Record<AtlasLayerId, boolean>>;
   hiddenSystems: readonly OrganSystem[];
   /** Organ groups the viewer hid on their own (`atlas-look.ts`); atlas-specific keys. */
@@ -84,6 +89,7 @@ export type AnatomyAction =
   | Readonly<{ type: "installed"; installed: Readonly<Record<AtlasId, boolean>> | null }>
   | Readonly<{ type: "bodySex"; sex: BodySex | null }>
   | Readonly<{ type: "fitAtlas"; on: boolean }>
+  | Readonly<{ type: "veil"; on: boolean }>
   | Readonly<{ type: "toggleLayer"; layer: AtlasLayerId }>
   | Readonly<{ type: "toggleSystem"; system: OrganSystem }>
   | Readonly<{ type: "toggleGroup"; group: string }>
@@ -99,6 +105,7 @@ export const initialAnatomyState: AnatomyState = {
   bodySex: null,
   atlasChosen: false,
   fitAtlas: false,
+  veil: false,
   layers: { muscle: true, skeleton: true, organs: true },
   hiddenSystems: [],
   hiddenGroups: [],
@@ -171,6 +178,9 @@ export const anatomyReducer = (
     case "fitAtlas":
       // The same atlas, placed another way: highlight, layers and depth stay.
       return action.on === state.fitAtlas ? state : { ...state, fitAtlas: action.on };
+    case "veil":
+      // How the Organs view looks, not what it shows: nothing else changes.
+      return action.on === state.veil ? state : { ...state, veil: action.on };
     case "toggleLayer":
       // A toggle only hides or shows; the atlas loads when someone moves past the scan.
       return {

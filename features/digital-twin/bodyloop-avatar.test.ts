@@ -87,6 +87,16 @@ describe("BodyLoop avatar viewer", () => {
     expect(source).not.toContain("obj.visible");
   });
 
+  test("Body ↔ Organs and a change of body use Twin Recap's sweep, not the depth fade", () => {
+    const source = readFileSync(join(import.meta.dir, "bodyloop-avatar.tsx"), "utf8");
+    const layers = source.slice(source.indexOf("<AnatomyLayers"));
+    const props = layers.slice(0, layers.indexOf("/>"));
+    expect(props).toMatch(/\n\s+sweep\n/);
+    // The kiosk (and Twin Recap through it) draws the same sweep.
+    const kiosk = readFileSync(join(import.meta.dir, "kiosk/kiosk-twin.tsx"), "utf8");
+    expect(kiosk).toMatch(/\n\s+sweep\n/);
+  });
+
   test("source wires anatomy layers, zoom limits, disposal and on-demand frames", () => {
     const source = viewerSource();
     expect(source).toContain("<AnatomyLayers");

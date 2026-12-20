@@ -1104,7 +1104,7 @@ export const BodyLoopAvatar = ({
                   peripheralNerves
                   requested={anatomy.state.requested}
                   retry={anatomy.state.retry}
-                  // The atlas cannot follow the bones, so it fades out while the body moves.
+                  // The atlas cannot follow the bones, so it sweeps away while the body moves.
                   targetDepth={motion.clip ? 0 : anatomy.state.targetDepth}
                   layers={anatomy.state.layers}
                   hiddenSystems={anatomy.state.hiddenSystems}
@@ -1113,6 +1113,9 @@ export const BodyLoopAvatar = ({
                   highlightFromPick={pickLit}
                   reducedMotion={reducedMotion}
                   moving={motion.clip !== null}
+                  // Body ↔ Organs and a change of body are Twin Recap's sweep (#985), not a fade.
+                  sweep
+                  veil={anatomy.state.veil}
                   visualization={
                     liveMode === "glucose"
                       ? {
