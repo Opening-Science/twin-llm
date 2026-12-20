@@ -3418,6 +3418,41 @@
   color: var(--foreground);
   font-weight: 600;
 }
+
+/* A landscape screen (a laptop, a monitor) is too short for the body above
+   the beat: at 1440 × 900 the beat ran under the footer and off the screen.
+   There the body stands on the left at full height and the beat sits beside
+   it, so neither has to shrink and the body still never jumps between beats. */
+@media (orientation: landscape) {
+  .kiosk,
+  .kiosk[data-phase="attract"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "head head"
+      "stage panel"
+      "foot foot";
+  }
+
+  .kiosk-head {
+    grid-area: head;
+  }
+
+  .kiosk-stage {
+    grid-area: stage;
+  }
+
+  .kiosk-panel {
+    display: grid;
+    grid-area: panel;
+    align-content: center;
+    min-height: 0;
+  }
+
+  .kiosk-foot {
+    grid-area: foot;
+  }
+}
 /* --- Kiosk (end) ------------------------------------------------------------- */
 
 /* Twin Recap's motion (#1018): slow fades only; reduced motion stills them. */
