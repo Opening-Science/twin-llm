@@ -104,16 +104,21 @@ export const RecapStory = ({
   initialCard,
   closeHref,
   basePath,
-  real = false,
+  data = "synthetic",
 }: Readonly<{
   recap: Recap;
   initialCard?: string;
   closeHref: string;
   basePath: string;
-  /** The person's own data: the note says so instead of "synthetic". */
-  real?: boolean;
+  /**
+   * Whose numbers these are: the demo's, the viewer's own, or a scan
+   * subject's. Real numbers start hidden, so a saved or shared card carries
+   * none unless the viewer shows them.
+   */
+  data?: "synthetic" | "own" | "subject";
 }>) => {
-  const note = real ? COPY.own : COPY.synthetic;
+  const note =
+    data === "own" ? COPY.own : data === "subject" ? COPY.subject : COPY.synthetic;
   const router = useRouter();
   const reduced = usePrefersReduced();
   const sheetHeading = useId();
@@ -129,7 +134,7 @@ export const RecapStory = ({
   const [speed, setSpeed] = useState<Speed>(1);
   const [answered, setAnswered] = useState(false);
   const [sheet, setSheet] = useState<"receipt" | "settings" | null>(null);
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState(data !== "synthetic");
   const [saving, setSaving] = useState<Saving>("idle");
   const [landedAt, setLandedAt] = useState<number | null>(null);
   const [stillOnly, setStillOnly] = useState(false);

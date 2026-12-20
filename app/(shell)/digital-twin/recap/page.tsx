@@ -1,21 +1,16 @@
 import { cookies } from "next/headers";
 
-import { connectedDayObservations } from "@/features/digital-twin/day/data/your-day-personal-observations";
 import {
   YOUR_DAY_ZONE_COOKIE,
   zoneFromCookie,
 } from "@/features/digital-twin/day/your-day-zone";
-import { personalRecapDays } from "@/features/digital-twin/recap/recap-personal";
+import { RECAP_COPY } from "@/features/digital-twin/recap/recap-copy";
 import {
-  ouraSleepPeriods,
   personalHistory,
   recapDates,
   recapDevices,
 } from "@/features/digital-twin/recap/recap-personal-history";
-import { getLatestGoogleHealthBundle } from "@/features/google-health/connection";
-import { getLatestOuraBundle } from "@/features/oura/connection";
-import { getLatestWhoopBundle } from "@/features/whoop/connection";
-import { getLatestSubjectWhoopBundle } from "@/features/whoop/subject-connection";
+import { readPersonalRecap } from "@/features/digital-twin/recap/recap-personal-server";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { vaultDecisionForPage } from "@/infrastructure/vault-runtime";
 import { localClock } from "@/packages/query-tools/replay/local-time";
@@ -56,28 +51,18 @@ async function PersonalRecap({
   subject?: string;
 }>) {
   const gate = await vaultDecisionForPage();
-  if (!gate.ok || !gate.actorId) return null;
-  const userId = await findAppUserId(gate.actorId);
-  if (!userId) return null;
+  const userId = gate.ok && gate.actorId ? await findAppUserId(gate.actorId) : null;
+  if (!gate.ok || !gate.actorId || !userId) {
+    return (
+      <section className="surface mt-6 px-4 py-5">
+        <p className="text-muted-foreground text-sm">{RECAP_COPY.unavailable}</p>
+      </section>
+    );
+  }
   const zone =
     zoneFromCookie((await cookies()).get(YOUR_DAY_ZONE_COOKIE)?.value) ?? "Europe/Zurich";
-  const bundles: readonly (readonly [unknown, string])[] = subject
-    ? [[await getLatestSubjectWhoopBundle(userId, subject), "WHOOP"]]
-    : [
-        [await getLatestOuraBundle(userId), "Oura"],
-        [await getLatestWhoopBundle(userId), "WHOOP"],
-        [await getLatestGoogleHealthBundle(userId), "Google Health"],
-      ];
   const dates = recapDates(localClock(new Date(), zone).day);
-  const observations = bundles.flatMap(([bundle, source]) =>
-    bundle === null
-      ? []
-      : dates.flatMap((day) => connectedDayObservations(bundle, source, day, zone)),
-  );
-  const sleepPeriods = bundles.flatMap(([bundle, source]) =>
-    source === "Oura" ? ouraSleepPeriods(bundle, zone) : [],
-  );
-  const rows = personalRecapDays(dates, observations, sleepPeriods, zone);
+  const rows = await readPersonalRecap(gate.actorId, userId, dates, zone, subject);
   const recap = buildRecap(
     personalHistory(rows),
     period,
@@ -95,7 +80,7 @@ async function PersonalRecap({
       initialCard={card}
       closeHref="/digital-twin"
       basePath={base}
-      real
+      data={subject ? "subject" : "own"}
     />
   );
 }

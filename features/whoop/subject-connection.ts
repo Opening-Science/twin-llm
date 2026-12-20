@@ -8,7 +8,6 @@ import { database } from "@/infrastructure/database";
 import {
   newRowId,
   openJson,
-  openNullableJson,
   sealJson,
   sealNullableJson,
 } from "@/infrastructure/field-cipher";
@@ -16,6 +15,14 @@ import { cipherForUser } from "@/infrastructure/field-cipher-runtime";
 import { whoopEnv } from "@/infrastructure/env";
 
 import type { PreparedSync } from "@/features/wearables/audited-sync";
+import {
+  HISTORY_SELECT,
+  HISTORY_SNAPSHOT_LIMIT,
+  historyWindowWhere,
+  type HistoryWindow,
+  openHistoryRows,
+  todayUtc,
+} from "@/features/wearables/snapshot-history";
 
 import { fetchWhoopSync, sealWhoopTokens, whoopAppConfig } from "./connection";
 import type { WhoopSummary } from "./summary";
@@ -213,22 +220,27 @@ export const disconnectSubjectWhoop = async (userId: string, subjectId: string) 
   ]);
 };
 
-/** The latest FHIR bundle, read only while the subject's Whoop is linked. */
-export const getLatestSubjectWhoopBundle = async (
+/**
+ * Every stored sync of the subject's Whoop that can hold a day of `window`,
+ * merged like `getWhoopHistoryBundle` (#1053), read only while it is linked.
+ * For Twin Recap; never leaves the server.
+ */
+export const getSubjectWhoopHistoryBundle = async (
   userId: string,
   subjectId: string,
-): Promise<unknown> => {
-  const snap = await database().subjectWhoopSnapshot.findFirst({
-    where: { userId, subjectId, subject: { whoopConnection: { isNot: null } } },
-    orderBy: { syncedAt: "desc" },
-    select: { id: true, fhirBundle: true },
+  window: HistoryWindow,
+): Promise<Bundle | null> => {
+  const rows = await database().subjectWhoopSnapshot.findMany({
+    where: {
+      userId,
+      subjectId,
+      subject: { whoopConnection: { isNot: null } },
+      ...historyWindowWhere(window, todayUtc()),
+    },
+    orderBy: [{ syncedAt: "desc" }, { id: "desc" }],
+    take: HISTORY_SNAPSHOT_LIMIT,
+    select: HISTORY_SELECT,
   });
-  if (!snap) return null;
-  return openNullableJson(
-    await cipherForUser(userId),
-    SNAPSHOTS,
-    "fhirBundle",
-    snap.id,
-    snap.fhirBundle,
-  );
+  if (rows.length === 0) return null;
+  return openHistoryRows(await cipherForUser(userId), SNAPSHOTS, rows);
 };
