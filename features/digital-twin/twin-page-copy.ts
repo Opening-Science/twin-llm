@@ -299,6 +299,26 @@ export const YOUR_DAY_COPY = {
     activityLevels:
       "Timed activity levels in Day Replay. Select an interval to jump to it.",
     sleepOnTimeline: "Sleep is shown on the replay timeline, not as a chart.",
+    panels: {
+      title: "Saved panels",
+      none: "No saved panels yet. Pick one to six charts below and save them under a name.",
+      show: (name: string, count: number) =>
+        `Show ${name}: ${count} ${count === 1 ? "chart" : "charts"}`,
+      count: (count: number) => `${count} ${count === 1 ? "chart" : "charts"}`,
+      notOnOffer: "None of these charts can be shown with this data.",
+      remove: (name: string) => `Delete saved panel ${name}`,
+      nameLabel: "Panel name",
+      namePlaceholder: "Name this selection",
+      save: "Save as panel",
+      saved: (name: string) => `Saved panel ${name}.`,
+      replaces: (name: string) => `A panel called ${name} exists; saving replaces it.`,
+      problem: {
+        name: "Give the panel a name of up to 40 characters.",
+        empty: "Pick at least one chart to save a panel.",
+        tooMany: "A panel holds up to six charts.",
+        unsupported: "A panel can only hold charts that can be shown here.",
+      },
+    },
   },
   personal: {
     signIn: "Sign in to replay your data.",
