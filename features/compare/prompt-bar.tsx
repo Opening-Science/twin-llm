@@ -54,7 +54,12 @@ import {
 } from "./prompt-menus";
 import { SourcesMenu } from "./sources-menu";
 import { SuggestionChips } from "./suggestion-chips";
-import { bindToSubject, chipSend, type SuggestedQuestion } from "./suggestion-send";
+import {
+  bindToSubject,
+  chipSend,
+  leadSubject,
+  type SuggestedQuestion,
+} from "./suggestion-send";
 import { useVoice } from "./voice-context";
 
 /**
@@ -120,6 +125,7 @@ export const PromptBar = ({
   initialDraft,
   subjectRef,
   threadSubjectRef,
+  synthetic,
   lastTurnModelIds,
   initialEffort,
   showSuggestions,
@@ -142,6 +148,8 @@ export const PromptBar = ({
    * typed follow-up stays about that person. Left out in personal mode.
    */
   threadSubjectRef?: string;
+  /** A synthetic chat: only then is a typed question bound to a subject. */
+  synthetic: boolean;
   lastTurnModelIds: readonly string[] | null;
   initialEffort: EffortLevel;
   showSuggestions: boolean;
@@ -289,7 +297,10 @@ export const PromptBar = ({
     const sent =
       skill === null
         ? {
-            ...bindToSubject(chipSend(draft, chip), threadSubjectRef ?? chipSubject),
+            ...bindToSubject(
+              chipSend(draft, chip),
+              leadSubject(synthetic, threadSubjectRef, chipSubject),
+            ),
             skill: null,
           }
         : { prompt: skill.prompt, label: null, skill: skill.skill.name };

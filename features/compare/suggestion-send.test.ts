@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { bindToSubject, chipSend, MAX_CHIPS, parseSuggestions } from "./suggestion-send";
+import {
+  bindToSubject,
+  chipSend,
+  leadSubject,
+  MAX_CHIPS,
+  parseSuggestions,
+} from "./suggestion-send";
 
 const CHIP = {
   label: "How has their heart rate changed?",
@@ -90,6 +96,29 @@ describe("a typed question is about the person on screen", () => {
   test("no subject on screen: sent unchanged", () => {
     const plain = { prompt: "What does HbA1c measure?", label: null };
     expect(bindToSubject(plain, null)).toEqual(plain);
+  });
+
+  test("a question that starts with an acronym keeps its case", () => {
+    expect(bindToSubject({ prompt: "LDL cholesterol?", label: null }, PERSON)).toEqual({
+      prompt: `For synthetic subject ${PERSON}, LDL cholesterol?`,
+      label: "LDL cholesterol?",
+    });
+    expect(bindToSubject({ prompt: "A", label: null }, PERSON).prompt).toBe(
+      `For synthetic subject ${PERSON}, a`,
+    );
+  });
+
+  test("the thread's subject comes first, then the chips'", () => {
+    const other = "11111111-2222-4333-8444-555555555555";
+    expect(leadSubject(true, PERSON, other)).toBe(PERSON);
+    expect(leadSubject(true, undefined, other)).toBe(other);
+    expect(leadSubject(true, undefined, null)).toBeNull();
+  });
+
+  test("a personal chat never binds a typed question, whatever the chips named", () => {
+    expect(leadSubject(false, PERSON, PERSON)).toBeNull();
+    const typed = chipSend("What is their latest HbA1c?", null);
+    expect(bindToSubject(typed, leadSubject(false, undefined, PERSON))).toEqual(typed);
   });
 });
 

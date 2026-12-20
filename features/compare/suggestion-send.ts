@@ -58,8 +58,23 @@ export const chipSend = (typed: string, chip: SuggestedQuestion | null): ChipSen
   return { prompt, label: text === prompt ? null : text };
 };
 
-const lowerFirst = (text: string): string =>
-  text === "" ? text : `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+/** "What is…" → "what is…"; an acronym such as "LDL cholesterol?" keeps its case. */
+const lowerFirst = (text: string): string => {
+  const second = text.charAt(1);
+  if (text === "" || second !== second.toLowerCase()) return text;
+  return `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+};
+
+/**
+ * The subject a typed question is bound to: the thread's, else the chips'.
+ * Only in a synthetic chat; a personal question never gets the "For
+ * synthetic subject" lead, whatever the suggestions route sent.
+ */
+export const leadSubject = (
+  synthetic: boolean,
+  threadSubjectRef: string | undefined,
+  chipSubject: string | null,
+): string | null => (synthetic ? (threadSubjectRef ?? chipSubject) : null);
 
 /**
  * A typed question in a synthetic chat is about the person on screen: the
