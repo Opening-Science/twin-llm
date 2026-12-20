@@ -8,6 +8,7 @@ import { type YourDayChartId } from "../your-day-charts";
 import {
   panelChartsOnOffer,
   panelName,
+  PANEL_NAME_MAX,
   panelProblem,
   type SavedPanel,
 } from "../your-day-panels";
@@ -40,9 +41,10 @@ export function PickerPanels({
         <p className="text-muted-foreground text-xs">{COPY.none}</p>
       ) : (
         <ul className="flex flex-wrap gap-2">
-          {panels.map((panel) => {
+          {panels.map((panel, index) => {
             const onOffer = panelChartsOnOffer(panel, supported);
-            const noteId = `${titleId}-${panel.name}-note`;
+            // By place, not name: a name with a space would split the id in two.
+            const noteId = `${titleId}-${index}-note`;
             return (
               <li
                 key={panel.name}
@@ -130,7 +132,7 @@ export function PanelSaveForm({
       <input
         id={inputId}
         value={name}
-        maxLength={80}
+        maxLength={PANEL_NAME_MAX}
         placeholder={COPY.namePlaceholder}
         aria-describedby={hintId}
         onChange={(event) => {
