@@ -41,7 +41,7 @@ export const createAnswerStart = (deps: AnswerStartDeps) => {
     appUserId: string,
     call: ChatRequest,
     agent: CatalogAgent | null = null,
-    model: Readonly<{ canThink: boolean }> = { canThink: false },
+    model: Readonly<{ canThink: boolean; noTools?: boolean }> = { canThink: false },
     stop: RunningAnswer | null = null,
   ): Promise<Response> => {
     try {

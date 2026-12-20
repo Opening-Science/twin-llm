@@ -6,6 +6,8 @@ import {
 import type { ResponseDocumentV1 } from "@/infrastructure/response-document/document-v1";
 import { splitThinking } from "@/infrastructure/think-block";
 
+import { DEFAULT_UNCHECKED_ANSWERS, type UncheckedAnswers } from "./unchecked-answers";
+
 /**
  * Which part of a reply a column shows (SPEC 2.4, 2.5, 5.1). Pure.
  *
@@ -91,13 +93,36 @@ export const finishedAnswer = (reply: string): FinishedAnswer => {
   return { answer: parsed.answerText.trim(), uncertainty: parsed.uncertaintyText };
 };
 
-/** The document withholds the answer: it abstained, or declined decision support. */
+type WithholdFacts = Pick<ResponseDocumentV1, "abstained" | "answer_class">;
+
+const isDeclined = (document: WithholdFacts): boolean =>
+  document.answer_class === "declined_decision_support";
+
+/**
+ * The document withholds the answer: it declined decision support, or it
+ * abstained and answers with no lookup are withheld (the default).
+ */
 export const isWithheld = (
-  document: Pick<ResponseDocumentV1, "abstained" | "answer_class"> | null | undefined,
+  document: WithholdFacts | null | undefined,
+  unchecked: UncheckedAnswers = DEFAULT_UNCHECKED_ANSWERS,
 ): boolean =>
   document !== null &&
   document !== undefined &&
-  (document.abstained || document.answer_class === "declined_decision_support");
+  (isDeclined(document) || (document.abstained && unchecked === "withhold"));
+
+/**
+ * The answer is shown with the not-checked note: it abstained, was not a
+ * decline, and answers with no lookup are shown.
+ */
+export const isUnchecked = (
+  document: WithholdFacts | null | undefined,
+  unchecked: UncheckedAnswers,
+): boolean =>
+  unchecked === "show" &&
+  document !== null &&
+  document !== undefined &&
+  document.abstained &&
+  !isDeclined(document);
 
 /** The muted line of a finished answer with nothing to show. */
 export const silentAnswerLine = (lookups: number): string =>

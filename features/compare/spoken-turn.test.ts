@@ -52,6 +52,27 @@ describe("spokenAnswer", () => {
     ).toBe("d");
   });
 
+  test("an answer with no lookup is read only when such answers are shown", () => {
+    const abstained = answer({
+      document: {
+        abstained: true,
+        answer_class: "information",
+      } as AnswerState["document"],
+    });
+    const spoken = { index: 0, language: "en" } as const;
+    expect(spokenAnswer([turn([abstained])], spoken)).toBeNull();
+    expect(spokenAnswer([turn([abstained])], spoken, "show")?.text).toBe(
+      "Here is your heart on the twin.",
+    );
+    const declined = answer({
+      document: {
+        abstained: true,
+        answer_class: "declined_decision_support",
+      } as AnswerState["document"],
+    });
+    expect(spokenAnswer([turn([declined])], spoken, "show")).toBeNull();
+  });
+
   test("an answer with no words is not read", () => {
     expect(
       spokenAnswer([turn([answer({ text: "" })])], { index: 0, language: "en" }),

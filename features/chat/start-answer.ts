@@ -148,7 +148,7 @@ export const createStartAnswer =
     call: ChatRequest,
     agent: CatalogAgent | null = null,
     /** What the called model can do: `canThink` when Ollama lists `thinking`. */
-    model: Readonly<{ canThink: boolean }> = { canThink: false },
+    model: Readonly<{ canThink: boolean; noTools?: boolean }> = { canThink: false },
     stop: RunningAnswer | null = null,
   ): Promise<Response> => {
     const refuse = async (
@@ -319,6 +319,7 @@ export const createStartAnswer =
       ...(twinNotes === null ? {} : { twinNotes }),
       ...(stop === null ? {} : { stop }),
       effort,
+      ...(model.noTools === true ? { noTools: true } : {}),
       ...summaries,
     });
   };

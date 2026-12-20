@@ -77,6 +77,31 @@ describe("the history each model receives", () => {
     }
   });
 
+  test("an answer with no lookup is dropped when withheld, kept when shown", () => {
+    const earlier = [turn("t1", "Earlier?", [answer("a", { document: WITHHELD })])];
+    const now = turn("t2", "Now?", []);
+    expect(modelHistory(earlier, now, "a", "withhold")).toEqual([
+      { role: "user", content: "Earlier?" },
+      { role: "user", content: "Now?" },
+    ]);
+    expect(modelHistory(earlier, now, "a", "show")).toEqual([
+      { role: "user", content: "Earlier?" },
+      { role: "assistant", content: "a says 72 bpm." },
+      { role: "user", content: "Now?" },
+    ]);
+    expect(historyForTurn([...earlier, now], "t2", "a", "show")).toHaveLength(3);
+  });
+
+  test("a declined answer stays out of the history in both choices", () => {
+    const earlier = [turn("t1", "Dose?", [answer("a", { document: DECLINED })])];
+    for (const choice of ["withhold", "show"] as const) {
+      expect(modelHistory(earlier, turn("t2", "Now?", []), "a", choice)).toEqual([
+        { role: "user", content: "Dose?" },
+        { role: "user", content: "Now?" },
+      ]);
+    }
+  });
+
   test("a leaked thinking block never goes back to the model", () => {
     const earlier = [
       turn("t1", "Q?", [answer("a", { text: "<think>hidden</think>Visible answer." })]),

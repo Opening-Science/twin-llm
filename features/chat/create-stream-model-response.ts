@@ -114,6 +114,12 @@ export type StreamContext = Readonly<{
    * audited by `start-answer`. Left out, Balanced as before.
    */
   effort?: AppliedEffort | null;
+  /**
+   * The called model cannot use tools (Ollama lists no `tools` for it): the
+   * turn runs with none, so the model answers from what it knows and the
+   * answer counts as one that looked nothing up.
+   */
+  noTools?: boolean;
   /** Set on an answer `POST /api/chat/stop` can end (#373). */
   stop?: RunningAnswer;
 }>;
@@ -242,7 +248,7 @@ export const createStreamModelResponse =
     const genome = deps.genomeTools(scope);
     const variants = await deps.variantTools(scope);
     const gbdLocal = deps.gbdLocal === undefined ? undefined : await deps.gbdLocal();
-    const { tools, offeredTools } = createTurnTools(
+    const offered = createTurnTools(
       scope,
       {
         query: deps.query,
@@ -263,6 +269,8 @@ export const createStreamModelResponse =
       },
       skill,
     );
+    const { tools, offeredTools } =
+      context.noTools === true ? { tools: {}, offeredTools: new Set<string>() } : offered;
 
     const promptDeps = {
       tools,

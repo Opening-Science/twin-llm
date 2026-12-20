@@ -13,6 +13,7 @@ import { historyForTurn } from "./model-history";
 import { showThreadAddress } from "./screen-rules";
 import { startTurn } from "./start-turn";
 import { stopAnswer } from "./stop-answers";
+import type { UncheckedAnswers } from "./unchecked-answers";
 import {
   answersToStream,
   confirmedTurn,
@@ -54,6 +55,8 @@ type Options = Readonly<{
   threadId: string | null;
   initialTurns: readonly TurnState[];
   incognito: boolean;
+  /** Whether an answer that looked nothing up stays in the history sent on. */
+  uncheckedAnswers: UncheckedAnswers;
   /** What is on screen now, for the on-screen context a saved turn carries. */
   uiOf: (turns: readonly TurnState[], twinOpen: boolean) => UiState;
 }>;
@@ -75,6 +78,7 @@ export const useConversation = ({
   threadId: initialThreadId,
   initialTurns,
   incognito,
+  uncheckedAnswers,
   uiOf,
 }: Options) => {
   const router = useRouter();
@@ -92,10 +96,12 @@ export const useConversation = ({
   }, [twinAt]);
   const turnsRef = useRef(turns);
   const uiRef = useRef(uiOf);
+  const uncheckedRef = useRef(uncheckedAnswers);
   useEffect(() => {
     turnsRef.current = turns;
     uiRef.current = uiOf;
-  }, [turns, uiOf]);
+    uncheckedRef.current = uncheckedAnswers;
+  }, [turns, uiOf, uncheckedAnswers]);
 
   // A refreshed server read brings scheduled answers as they are written.
   const [seenInitial, setSeenInitial] = useState(initialTurns);
@@ -115,7 +121,12 @@ export const useConversation = ({
       const request: AnswerRequest = {
         modelId: answer.modelId,
         ...(incognito ? {} : { turnId: turn.id }),
-        messages: historyForTurn(turnsRef.current, turn.id, answer.modelId),
+        messages: historyForTurn(
+          turnsRef.current,
+          turn.id,
+          answer.modelId,
+          uncheckedRef.current,
+        ),
         ...(turn.skill ? { skill: turn.skill } : {}),
         ...(incognito || turn.uiContext === undefined
           ? {}

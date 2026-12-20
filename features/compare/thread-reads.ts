@@ -9,6 +9,7 @@ import { findAppUserId } from "@/infrastructure/current-user";
 import { database } from "@/infrastructure/database";
 import { cipherForUser } from "@/infrastructure/field-cipher-runtime";
 
+import { uncheckedAnswersSetting } from "./chat-settings";
 import type { OwnedThread } from "./conversation";
 import { loadOwnedThread, type StoredThread, type ThreadReads } from "./owned-thread";
 
@@ -102,5 +103,6 @@ export const threadReads: ThreadReads = {
 
 export const ownedThread = cache(
   async (threadId: string): Promise<OwnedThread> =>
-    (await loadOwnedThread(threadId, threadReads)) ?? notFound(),
+    (await loadOwnedThread(threadId, threadReads, await uncheckedAnswersSetting())) ??
+    notFound(),
 );

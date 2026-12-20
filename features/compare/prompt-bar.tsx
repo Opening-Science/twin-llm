@@ -55,11 +55,13 @@ import {
 import { SourcesMenu } from "./sources-menu";
 import { SuggestionChips } from "./suggestion-chips";
 import { chipSend, type SuggestedQuestion } from "./suggestion-send";
+import type { UncheckedAnswers } from "./unchecked-answers";
+import { UncheckedAnswersPicker } from "./unchecked-answers-picker";
 import { useVoice } from "./voice-context";
 
 /**
  * The prompt bar (SPEC 3.3, 7): suggested questions on an empty thread, the
- * composer with its Sources, mode and effort controls and linked wearables,
+ * composer with its Sources, mode, effort and no-lookup controls and linked wearables,
  * Send (Stop while answers stream), and one hint line. The sticky frame
  * around it is the screen's.
  */
@@ -124,6 +126,8 @@ export const PromptBar = ({
   showSuggestions,
   sending,
   streaming,
+  uncheckedAnswers,
+  onUncheckedAnswers,
   onSend,
   onStop,
   onTwin,
@@ -141,6 +145,8 @@ export const PromptBar = ({
   showSuggestions: boolean;
   sending: boolean;
   streaming: boolean;
+  uncheckedAnswers: UncheckedAnswers;
+  onUncheckedAnswers: (choice: UncheckedAnswers) => void;
   onSend: (send: PromptSend) => void;
   onStop: () => void;
   onTwin: () => void;
@@ -462,6 +468,11 @@ export const PromptBar = ({
                 disabled={sending}
               />
               <EffortPicker effort={effort} onChange={setEffort} disabled={sending} />
+              <UncheckedAnswersPicker
+                choice={uncheckedAnswers}
+                onChange={onUncheckedAnswers}
+                disabled={sending || streaming}
+              />
             </>
           )}
           <WearableChips

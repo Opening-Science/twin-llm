@@ -19,6 +19,7 @@ import { fetchChatCatalog } from "@/infrastructure/fetch-model-catalog";
 import {
   findCatalogRow,
   modelCanThink,
+  modelLacksTools,
   turnAgentOf,
 } from "@/infrastructure/model-catalog";
 import { withUnlocked } from "@/infrastructure/vault-runtime";
@@ -97,7 +98,10 @@ export const POST = withUnlocked(async (request: Request): Promise<Response> => 
       ownership.appUserId,
       call,
       agent,
-      { canThink: modelCanThink(agent?.baseModelId ?? call.modelId, models) },
+      {
+        canThink: modelCanThink(agent?.baseModelId ?? call.modelId, models),
+        noTools: modelLacksTools(agent?.baseModelId ?? call.modelId, models),
+      },
       running,
     );
     // A refusal ran no model; a stream takes itself off the list when it ends.

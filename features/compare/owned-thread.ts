@@ -8,6 +8,7 @@ import {
 
 import type { OwnedThread, TurnState } from "./conversation";
 import { savedAnswer, type StoredAnswerRow } from "./saved-answer";
+import { DEFAULT_UNCHECKED_ANSWERS, type UncheckedAnswers } from "./unchecked-answers";
 
 /**
  * Who may read a thread: the person who wrote it, nobody else (SERVER-SPEC
@@ -70,6 +71,7 @@ export const inPickOrder = <T extends Readonly<{ position: number | null }>>(
 export const loadOwnedThread = async (
   threadId: string,
   reads: ThreadReads,
+  unchecked: UncheckedAnswers = DEFAULT_UNCHECKED_ANSWERS,
 ): Promise<OwnedThread | null> => {
   const actor = await reads.actorId();
   if (actor === null) return null;
@@ -89,12 +91,15 @@ export const loadOwnedThread = async (
       ...(turn.scheduled ? { scheduled: true as const } : {}),
       answers: inPickOrder(turn.responses).map((row) => {
         const opened = openResponse(cipher, row);
-        return savedAnswer({
-          ...opened,
-          reasoningText: opened.reasoningText ?? null,
-          tokensPerSecond: decimal(row.tokensPerSecond),
-          costUsd: decimal(row.costUsd) ?? 0,
-        });
+        return savedAnswer(
+          {
+            ...opened,
+            reasoningText: opened.reasoningText ?? null,
+            tokensPerSecond: decimal(row.tokensPerSecond),
+            costUsd: decimal(row.costUsd) ?? 0,
+          },
+          unchecked,
+        );
       }),
     };
   });

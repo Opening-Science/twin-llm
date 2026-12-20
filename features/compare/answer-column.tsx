@@ -12,6 +12,7 @@ import type { TwinFocusId } from "@/packages/anatomy/twin-focus";
 import { AnswerViews } from "./answer-views";
 import {
   finishedAnswer,
+  isUnchecked,
   isWithheld,
   silentAnswerLine,
   stoppedAnswerText,
@@ -29,6 +30,7 @@ import { ReadAloud } from "./read-aloud";
 import { StatsFooter } from "./stats-footer";
 import { ClaimSummary } from "./claim-summary";
 import { type Reveal, ToolSteps } from "./tool-steps";
+import { UNCHECKED_NOTE, type UncheckedAnswers } from "./unchecked-answers";
 
 /**
  * One answerer's column in a turn (SPEC 2.4–2.7, 4–6): who answered, the
@@ -93,12 +95,14 @@ export const AnswerColumn = ({
   answer,
   prompt,
   catalog,
+  uncheckedAnswers,
   onRetry,
   onOrganPick,
 }: Readonly<{
   answer: AnswerState;
   prompt: string;
   catalog: readonly CatalogModel[] | null;
+  uncheckedAnswers: UncheckedAnswers;
   onRetry: () => void;
   onOrganPick?: (organ: TwinFocusId) => void;
 }>) => {
@@ -109,7 +113,8 @@ export const AnswerColumn = ({
   const tools = answer.tools ?? [];
   const views = answer.views ?? [];
   const document = answer.document ?? null;
-  const withheld = isWithheld(document);
+  const withheld = isWithheld(document, uncheckedAnswers);
+  const unchecked = isUnchecked(document, uncheckedAnswers);
   const streaming = answer.status === "STREAMING";
   const complete = answer.status === "COMPLETE";
   const frame = answer.profileFrame ?? null;
@@ -211,6 +216,11 @@ export const AnswerColumn = ({
     }
     return (
       <>
+        {unchecked ? (
+          <p role="note" className="text-muted-foreground text-xs leading-snug">
+            {UNCHECKED_NOTE}
+          </p>
+        ) : null}
         {frame === null ? null : <ProfileHeader frame={frame} />}
         {document?.interpretation.kind === "narration" ? (
           <p className="text-eyebrow">{UNVERIFIED_NARRATION}</p>

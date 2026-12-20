@@ -307,3 +307,23 @@ describe("agents in the catalog (#218)", () => {
     ]);
   });
 });
+
+describe("models that cannot use tools", () => {
+  test("Ollama's capabilities mark a model without tools, and only then", async () => {
+    const { parseOllamaTags: parse, modelLacksTools: lacks } =
+      await import("./model-catalog");
+    const rows = parse({
+      models: [
+        { name: "meditron:8b", capabilities: ["completion"] },
+        { name: "qwen3:8b", capabilities: ["completion", "tools", "thinking"] },
+        { name: "old-model:latest" },
+      ],
+    });
+    expect(rows?.find((row) => row.id === "meditron:8b")?.noTools).toBe(true);
+    expect(rows?.find((row) => row.id === "qwen3:8b")?.noTools).toBeUndefined();
+    expect(rows?.find((row) => row.id === "old-model")?.noTools).toBeUndefined();
+    expect(lacks("meditron:8b", rows ?? [])).toBe(true);
+    expect(lacks("qwen3:8b", rows ?? [])).toBe(false);
+    expect(lacks("not-listed", rows ?? [])).toBe(false);
+  });
+});

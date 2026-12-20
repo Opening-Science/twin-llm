@@ -103,6 +103,19 @@ describe("a saved answer row as answer state (SERVER-SPEC 3.6, SPEC 8.5)", () =>
     expect(answer.reasoningText).toBeNull();
     expect(answer.views).toEqual([]);
     expect(answer.numberSources).toEqual([]);
+    // Shown with a warning: its words come back, the document unchanged.
+    const shown = savedAnswer({ ...ROW, responseDocument: abstained }, "show");
+    expect(shown.document?.abstained).toBe(true);
+    expect(shown.text).toBe(ROW.text);
+    // A declined answer stays withheld either way.
+    const declined = savedAnswer(
+      {
+        ...ROW,
+        responseDocument: { ...abstained, answer_class: "declined_decision_support" },
+      },
+      "show",
+    );
+    expect(declined.text).toBe("");
   });
 
   test("an invalid stored document is dropped and the answer reads as plain text", () => {

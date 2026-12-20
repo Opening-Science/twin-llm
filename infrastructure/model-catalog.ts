@@ -49,6 +49,11 @@ export type CatalogModel = {
    * may switch `think` on (#366). Absent for every other provider.
    */
   readonly thinking?: true;
+  /**
+   * Set when Ollama lists capabilities for the model and `tools` is not one
+   * of them: the chat then sends the question with no tools.
+   */
+  readonly noTools?: true;
 };
 
 /** An agent as the catalog offers it, with its base model already chosen. */
@@ -186,6 +191,10 @@ export const parseOllamaTags = (
         provider: "Ollama",
         providerId: "ollama",
         ...(tag.capabilities?.includes("thinking") === true ? { thinking: true } : {}),
+        // Ollama refuses a request with tools for a model that lists no `tools`.
+        ...(tag.capabilities !== undefined && !tag.capabilities.includes("tools")
+          ? { noTools: true }
+          : {}),
         ...windowOf(
           runWindow === undefined
             ? tag.details?.context_length
@@ -423,6 +432,16 @@ export const findCatalogRow = <Row extends AgentRow>(
     },
   };
 };
+
+/**
+ * Whether the model a turn calls is one Ollama lists without the `tools`
+ * capability: such a model gets the question with no tools and answers from
+ * what it knows, so its answer always looked nothing up.
+ */
+export const modelLacksTools = (
+  modelId: string,
+  catalog: readonly Readonly<{ id: string; noTools?: true }>[],
+): boolean => catalog.find((row) => row.id === modelId)?.noTools === true;
 
 /** Whether the model a turn calls lists the `thinking` capability. */
 export const modelCanThink = (

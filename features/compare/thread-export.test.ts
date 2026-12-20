@@ -18,6 +18,7 @@ import { fhirDocument } from "./thread-fhir";
 import { exportFormat, createThreadExportHandler } from "./thread-export-handler";
 import { EXPORT_DISCLAIMER, exportSlug, threadMarkdown } from "./thread-markdown";
 import { markdownBodyHtml, printPage } from "./thread-print";
+import { UNCHECKED_NOTE } from "./unchecked-answers";
 
 const answer = (over: Partial<AnswerState>): AnswerState => ({
   id: "r1",
@@ -216,6 +217,35 @@ describe("the Markdown export (SPEC 9.1, 9.2)", () => {
     );
     expect(withheld).not.toContain("72.5");
     expect(withheld).toContain("_Withheld: it did not rest on enough data._");
+  });
+
+  test("an answer with no lookup, when shown, is written under its note", () => {
+    const thread = (document: ResponseDocumentV1) => ({
+      title: "t",
+      turns: [{ ...TURN, answers: [answer({ text: REPLY, document })] }],
+    });
+    const abstained: ResponseDocumentV1 = {
+      ...SOURCED,
+      sufficient_data: false,
+      abstained: true,
+      data_basis: {
+        ...SOURCED.data_basis,
+        sources: { ...SOURCED.data_basis.sources, guidelines: [] },
+      },
+    };
+    const shown = threadMarkdown(thread(abstained), "2026-10-28", "show");
+    expect(shown).toContain(
+      `_${UNCHECKED_NOTE}_\n\nHeart rate fell from 78 to 72.5 bpm.`,
+    );
+    expect(shown).not.toContain("_Withheld: it did not rest on enough data._");
+    const declined = threadMarkdown(
+      thread({ ...abstained, answer_class: "declined_decision_support" }),
+      "2026-10-28",
+      "show",
+    );
+    expect(declined).not.toContain("72.5");
+    expect(declined).not.toContain(UNCHECKED_NOTE);
+    expect(declined).toContain("_Withheld: it did not rest on enough data._");
   });
 
   test("references the panel lists, in its words, each with its note", () => {

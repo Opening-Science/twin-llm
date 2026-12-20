@@ -9,6 +9,7 @@ import type { TwinFocusId } from "@/packages/anatomy/twin-focus";
 import { AnswerColumn } from "./answer-column";
 import type { TurnState } from "./conversation";
 import { displayText, pageHeading } from "./screen-rules";
+import type { UncheckedAnswers } from "./unchecked-answers";
 
 /**
  * The conversation itself (SPEC 3.1, 3.2, 11): an ordered list of turns,
@@ -47,12 +48,14 @@ const TurnItem = ({
   turn,
   index,
   catalog,
+  uncheckedAnswers,
   onRetry,
   onOrganPick,
 }: Readonly<{
   turn: TurnState;
   index: number;
   catalog: readonly CatalogModel[] | null;
+  uncheckedAnswers: UncheckedAnswers;
   onRetry: (answerId: string) => void;
   onOrganPick?: (organ: TwinFocusId) => void;
 }>) => (
@@ -71,6 +74,7 @@ const TurnItem = ({
           answer={answer}
           prompt={turn.prompt}
           catalog={catalog}
+          uncheckedAnswers={uncheckedAnswers}
           onRetry={() => onRetry(answer.id)}
           {...(onOrganPick === undefined ? {} : { onOrganPick })}
         />
@@ -82,6 +86,7 @@ const TurnItem = ({
 export const ConversationView = ({
   turns,
   catalog,
+  uncheckedAnswers,
   twinAt,
   twinCard,
   banner,
@@ -92,6 +97,7 @@ export const ConversationView = ({
 }: Readonly<{
   turns: readonly TurnState[];
   catalog: readonly CatalogModel[] | null;
+  uncheckedAnswers: UncheckedAnswers;
   /** The twin card sits after this many turns; null when closed. */
   twinAt: number | null;
   twinCard: ReactNode;
@@ -120,6 +126,7 @@ export const ConversationView = ({
             turn={turn}
             index={index}
             catalog={catalog}
+            uncheckedAnswers={uncheckedAnswers}
             onRetry={onRetry}
             {...(onOrganPick === undefined ? {} : { onOrganPick })}
           />,
