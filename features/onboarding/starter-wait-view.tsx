@@ -16,8 +16,9 @@ import {
 /**
  * The last Get started step while the model writes the first questions: the
  * three steps in order with the one now running, how long it has taken, and
- * the model's reasoning as it streams, when it gives any. Only the steps are
- * a live region; the reasoning would be read out word by word.
+ * the model's reasoning as it streams, when it gives any. Only the step's
+ * name is announced, once when it changes: the seconds and the reasoning
+ * change too often to be read out.
  */
 export const StarterWaitView = ({
   wait,
@@ -36,9 +37,14 @@ export const StarterWaitView = ({
     if (box !== null) box.scrollTop = box.scrollHeight;
   }, [wait.reasoning]);
 
+  const current = STARTER_STEPS.find((step) => step.id === wait.step);
+
   return (
     <div className="flex flex-col gap-4">
-      <ol role="status" className="flex flex-col gap-2">
+      <p role="status" className="sr-only">
+        {current === undefined ? "" : `${current.label}…`}
+      </p>
+      <ol className="flex flex-col gap-2">
         {STARTER_STEPS.map((step) => {
           const state = stepState(step.id, wait.step);
           return (
@@ -56,7 +62,10 @@ export const StarterWaitView = ({
                 {state === "now" ? "…" : ""}
               </span>
               {state === "now" && (
-                <span className="metric text-muted-foreground ml-auto text-xs">
+                <span
+                  aria-hidden
+                  className="metric text-muted-foreground ml-auto text-xs"
+                >
                   {STARTER_WAIT_COPY.waited(elapsedMs)}
                 </span>
               )}
