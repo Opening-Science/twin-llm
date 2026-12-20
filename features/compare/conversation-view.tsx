@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { imagesNotKeptLabel } from "@/infrastructure/chat-images";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
@@ -9,6 +9,9 @@ import type { TwinFocusId } from "@/packages/anatomy/twin-focus";
 
 import { AnswerColumn } from "./answer-column";
 import type { TurnState } from "./conversation";
+import { imageSource } from "./image-attach";
+import { ImageViewer } from "./image-viewer";
+import { enlargeLabel, openViewer, type ViewerState } from "./image-viewer-model";
 import { displayText, pageHeading } from "./screen-rules";
 import type { UncheckedAnswers } from "./unchecked-answers";
 
@@ -53,22 +56,37 @@ export const PromptBubble = ({ turn }: Readonly<{ turn: TurnState }>) => (
  * (a saved thread, after a reload) how many there were, since none is kept.
  */
 const TurnImages = ({ turn }: Readonly<{ turn: TurnState }>) => {
+  const [viewer, setViewer] = useState<ViewerState>(null);
   const images = turn.images ?? [];
   if (images.length > 0) {
     return (
-      <ul aria-label="Images sent with this prompt" className="flex flex-wrap gap-1.5">
-        {images.map((image, index) => (
-          <li key={`${String(index)}-${image.data.slice(-16)}`}>
-            {/* A data URL held in memory; next/image would add nothing here. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`data:${image.mediaType};base64,${image.data}`}
-              alt={`Image ${String(index + 1)} of ${String(images.length)}`}
-              className="border-border size-16 rounded-md border object-cover"
-            />
-          </li>
-        ))}
-      </ul>
+      <>
+        <ul aria-label="Images sent with this prompt" className="flex flex-wrap gap-1.5">
+          {images.map((image, index) => (
+            <li key={`${String(index)}-${image.data.slice(-16)}`}>
+              <button
+                type="button"
+                aria-label={enlargeLabel(index)}
+                onClick={() => setViewer(openViewer(index, images.length))}
+                className="focus-visible:outline-ring block cursor-zoom-in rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                {/* A data URL held in memory; next/image would add nothing here. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={imageSource(image)}
+                  alt=""
+                  className="border-border size-16 rounded-md border object-cover"
+                />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <ImageViewer
+          sources={images.map(imageSource)}
+          state={viewer}
+          onChange={setViewer}
+        />
+      </>
     );
   }
   const count = turn.imageCount ?? 0;

@@ -67,6 +67,10 @@ export const scaledSize = (
   };
 };
 
+/** An image held in memory as the `data:` URL a thumbnail or the viewer shows. */
+export const imageSource = (image: ChatImage): string =>
+  `data:${image.mediaType};base64,${image.data}`;
+
 /** The base64 part of a `data:` URL. */
 export const base64OfDataUrl = (url: string): string => url.slice(url.indexOf(",") + 1);
 

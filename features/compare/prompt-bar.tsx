@@ -44,7 +44,14 @@ import {
 } from "./chat-modes";
 import type { PromptSend, PromptSourceFacts } from "./conversation";
 import { EffortPicker } from "./effort-picker";
-import { type AttachedImage, prepareImage, takeImageFiles } from "./image-attach";
+import {
+  type AttachedImage,
+  imageSource,
+  prepareImage,
+  takeImageFiles,
+} from "./image-attach";
+import { ImageViewer } from "./image-viewer";
+import { enlargeLabel, openViewer, type ViewerState } from "./image-viewer-model";
 import { ModePicker } from "./mode-picker";
 import { promptHint } from "./prompt-hint";
 import { PushToTalk } from "./push-to-talk";
@@ -205,6 +212,7 @@ export const PromptBar = ({
   const [images, setImages] = useState<readonly AttachedImage[]>([]);
   const [readingImages, setReadingImages] = useState(false);
   const [imageNotice, setImageNotice] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<ViewerState>(null);
   const wearables = useWearableStatus();
   const voice = useVoice();
 
@@ -499,13 +507,20 @@ export const PromptBar = ({
           <ul aria-label="Attached images" className="flex flex-wrap gap-2 px-1">
             {images.map((image, index) => (
               <li key={image.id} className="relative">
-                {/* A data URL held in memory; next/image would add nothing here. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`data:${image.mediaType};base64,${image.data}`}
-                  alt={`Attached image ${String(index + 1)}`}
-                  className="border-border size-14 rounded-md border object-cover"
-                />
+                <button
+                  type="button"
+                  aria-label={enlargeLabel(index)}
+                  onClick={() => setViewer(openViewer(index, images.length))}
+                  className="focus-visible:outline-ring block cursor-zoom-in rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  {/* A data URL held in memory; next/image would add nothing here. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imageSource(image)}
+                    alt=""
+                    className="border-border size-14 rounded-md border object-cover"
+                  />
+                </button>
                 <button
                   type="button"
                   aria-label={`Remove image ${String(index + 1)}`}
@@ -519,6 +534,11 @@ export const PromptBar = ({
             ))}
           </ul>
         ) : null}
+        <ImageViewer
+          sources={images.map(imageSource)}
+          state={viewer}
+          onChange={setViewer}
+        />
         <label id={labelId} htmlFor={`${labelId}-box`} className="sr-only">
           Your prompt
         </label>

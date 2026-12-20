@@ -5,6 +5,7 @@ import {
   IMAGE_FILE_TOO_LARGE_NOTICE,
   IMAGE_KIND_NOTICE,
   IMAGE_LIMIT_NOTICE,
+  imageSource,
   scaledSize,
   takeImageFiles,
 } from "./image-attach";
@@ -59,4 +60,10 @@ describe("scaledSize", () => {
 
 test("base64OfDataUrl keeps only the bytes", () => {
   expect(base64OfDataUrl("data:image/jpeg;base64,/9j/4AAQ")).toBe("/9j/4AAQ");
+});
+
+test("imageSource is the data URL base64OfDataUrl reads back", () => {
+  const url = imageSource({ mediaType: "image/jpeg", data: "/9j/4AAQ" });
+  expect(url).toBe("data:image/jpeg;base64,/9j/4AAQ");
+  expect(base64OfDataUrl(url)).toBe("/9j/4AAQ");
 });
