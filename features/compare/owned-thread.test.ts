@@ -216,3 +216,25 @@ describe("who may read a thread (SERVER-SPEC 3.6)", () => {
     ).toBeNull();
   });
 });
+
+describe("a saved turn's images (only their count is stored)", () => {
+  test("the count comes through; a turn without images has none", async () => {
+    const [first] = THREAD.turns;
+    if (first === undefined) throw new Error("no turn");
+    const withImages: StoredThread = {
+      ...THREAD,
+      turns: [
+        { ...first, imageCount: 2 },
+        { ...first, id: "turn-2", imageCount: null },
+      ],
+    };
+    const thread = await loadOwnedThread(
+      "thread-1",
+      reads({ readThread: async () => withImages }),
+    );
+    expect(thread?.turns.map((turn) => [turn.imageCount, turn.images])).toEqual([
+      [2, undefined],
+      [undefined, undefined],
+    ]);
+  });
+});

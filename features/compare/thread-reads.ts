@@ -34,6 +34,7 @@ const readThread = async (threadId: string): Promise<StoredThread | null> => {
           skillName: true,
           bubbleTextSealed: true,
           origin: true,
+          imageCount: true,
           answers: {
             orderBy: { openedAt: "asc" },
             select: {
@@ -71,6 +72,7 @@ const readThread = async (threadId: string): Promise<StoredThread | null> => {
       skill: exchange.skillName,
       label: exchange.bubbleTextSealed,
       scheduled: exchange.origin === "schedule",
+      imageCount: exchange.imageCount,
       responses: exchange.answers.map((answer) => ({
         id: answer.id,
         modelId: answer.answererRef,

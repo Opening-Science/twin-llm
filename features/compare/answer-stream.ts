@@ -7,6 +7,11 @@ import {
 } from "ai";
 
 import type { EffortLevel } from "@/infrastructure/chat-effort";
+import {
+  CHAT_IMAGE_SENTENCES,
+  CHAT_IMAGES_REFUSED,
+  type ChatImage,
+} from "@/infrastructure/chat-images";
 import { type ChatView, viewsOf } from "@/infrastructure/chat-view";
 import {
   PROVIDER_NOT_PERMITTED_FOR_DATA_MODE,
@@ -40,7 +45,12 @@ import { toolCardsOf, toolNameOf } from "./tool-cards";
  * refusal; any other text the server or a provider sent is dropped.
  */
 
-export type HistoryMessage = Readonly<{ role: "user" | "assistant"; content: string }>;
+/** One message; only the question being sent may carry `images`. */
+export type HistoryMessage = Readonly<{
+  role: "user" | "assistant";
+  content: string;
+  images?: readonly ChatImage[];
+}>;
 
 /** One answer's request. Incognito sends no turn id and never on-screen context. */
 export type AnswerRequest = Readonly<{
@@ -128,6 +138,13 @@ export const refusalOfBody = (body: unknown): string | null => {
   if (code === GENOME_THREAD_LOCAL_ONLY) return GENOME_THREAD_SENTENCE;
   if (code === INCOGNITO_LOCAL_ONLY) return INCOGNITO_LOCAL_ONLY_SENTENCE;
   if (isSkillRefusalCode(code) && typeof error === "string") return error;
+  if (
+    code === CHAT_IMAGES_REFUSED &&
+    typeof error === "string" &&
+    CHAT_IMAGE_SENTENCES.includes(error)
+  ) {
+    return error;
+  }
   return null;
 };
 

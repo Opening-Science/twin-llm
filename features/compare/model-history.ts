@@ -1,3 +1,4 @@
+import { imagePlaceholderLine } from "@/infrastructure/chat-images";
 import { splitThinking } from "@/infrastructure/think-block";
 
 import type { HistoryMessage } from "./answer-stream";
@@ -13,6 +14,11 @@ import { DEFAULT_UNCHECKED_ANSWERS, type UncheckedAnswers } from "./unchecked-an
  * a failed, stopped or withheld answer leaves its prompt alone. An answer
  * that looked nothing up is withheld unless answers with no lookup are shown
  * (`unchecked-answers.ts`); a declined one always is.
+ *
+ * Images (`infrastructure/chat-images.ts`) go only with the current prompt,
+ * and only while this tab still holds them. An earlier prompt that had
+ * images, or the current one after a reload, carries a placeholder line in
+ * their place ("[An image was shared here and is not kept.]").
  */
 
 /** The chat route's limits: 1–100 messages, each 1–32,000 characters. */
@@ -21,6 +27,13 @@ const MAX_CONTENT = 32_000;
 
 const promptOf = (turn: TurnState): string =>
   turn.skill ? `/${turn.skill} ${turn.prompt}` : turn.prompt;
+
+/** The prompt with the placeholder line for images it no longer holds, which always fits. */
+const withPlaceholder = (prompt: string, imageCount: number | undefined): string => {
+  if (imageCount === undefined || imageCount <= 0) return prompt;
+  const line = imagePlaceholderLine(imageCount);
+  return `${prompt.slice(0, MAX_CONTENT - line.length - 2)}\n\n${line}`;
+};
 
 const keptAnswer = (
   answer: AnswerState | undefined,
@@ -41,8 +54,9 @@ export const modelHistory = (
   unchecked: UncheckedAnswers = DEFAULT_UNCHECKED_ANSWERS,
 ): HistoryMessage[] => {
   const past = earlier.flatMap((turn): HistoryMessage[] => {
-    const prompt = promptOf(turn).trim();
-    if (prompt === "") return [];
+    const typed = promptOf(turn).trim();
+    if (typed === "") return [];
+    const prompt = withPlaceholder(typed, turn.imageCount);
     const answer = keptAnswer(
       turn.answers.find((each) => each.modelId === modelId),
       unchecked,
@@ -54,9 +68,15 @@ export const modelHistory = (
           { role: "assistant", content: clip(answer) },
         ];
   });
+  const images = current.images ?? [];
   const messages: HistoryMessage[] = [
     ...past,
-    { role: "user", content: clip(current.prompt) },
+    images.length > 0
+      ? { role: "user", content: clip(current.prompt), images }
+      : {
+          role: "user",
+          content: clip(withPlaceholder(current.prompt, current.imageCount)),
+        },
   ];
   const kept = messages.slice(-MAX_MESSAGES);
   // The window must start on a prompt, never on an answer.

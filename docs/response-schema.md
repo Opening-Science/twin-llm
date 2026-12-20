@@ -85,7 +85,8 @@ documents. Its `ui.context` audit row is left out of `tool_calls` too.
 `thorough`, `deep`, `ultra`), `thinking` (`on`, `off`, `unavailable`,
 `provider-default`), `max_steps` and `review`. It is set by the chat host and absent from
 the evaluation harness's documents and older ones. Its `chat.effort` audit row is left
-out of `tool_calls`, and so is the `chat.stop` row of a stopped answer (#373).
+out of `tool_calls`, and so are the `chat.stop` row of a stopped answer (#373) and the
+`chat.images` row of a question sent with images.
 `number_review` (#366) is the Ultra number check: `reviewer`,
 `status` (`done` or `failed`), `items` (each `text`, `verdict` of `supported`,
 `unsupported` or `unchecked`, a `note` for `unsupported`, and `matched`, what the

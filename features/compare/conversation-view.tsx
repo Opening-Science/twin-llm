@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+import { imagesNotKeptLabel } from "@/infrastructure/chat-images";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
 import { cn } from "@/infrastructure/ui";
 import type { TwinFocusId } from "@/packages/anatomy/twin-focus";
@@ -38,11 +39,41 @@ export const PromptBubble = ({ turn }: Readonly<{ turn: TurnState }>) => (
         ) : null}
       </div>
     ) : null}
+    <TurnImages turn={turn} />
     <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap">
       {displayText(turn)}
     </p>
   </div>
 );
+
+/**
+ * The prompt's images: small pictures while this tab still holds them, else
+ * (a saved thread, after a reload) how many there were, since none is kept.
+ */
+const TurnImages = ({ turn }: Readonly<{ turn: TurnState }>) => {
+  const images = turn.images ?? [];
+  if (images.length > 0) {
+    return (
+      <ul aria-label="Images sent with this prompt" className="flex flex-wrap gap-1.5">
+        {images.map((image, index) => (
+          <li key={`${String(index)}-${image.data.slice(-16)}`}>
+            {/* A data URL held in memory; next/image would add nothing here. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`data:${image.mediaType};base64,${image.data}`}
+              alt={`Image ${String(index + 1)} of ${String(images.length)}`}
+              className="border-border size-16 rounded-md border object-cover"
+            />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  const count = turn.imageCount ?? 0;
+  return count > 0 ? (
+    <p className="text-muted-foreground text-xs">{imagesNotKeptLabel(count)}</p>
+  ) : null;
+};
 
 const TurnItem = ({
   turn,
@@ -73,6 +104,7 @@ const TurnItem = ({
           key={answer.id}
           answer={answer}
           prompt={turn.prompt}
+          {...(turn.imageCount === undefined ? {} : { imageCount: turn.imageCount })}
           catalog={catalog}
           uncheckedAnswers={uncheckedAnswers}
           onRetry={() => onRetry(answer.id)}

@@ -2,6 +2,7 @@
 
 import { type ReactNode, useId, useState } from "react";
 
+import { IMAGES_NOT_SEEN_NOTE } from "@/infrastructure/chat-images";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
 import { UNVERIFIED_NARRATION } from "@/infrastructure/response-document/copy";
 import { STREAM_STATUS_LINES } from "@/infrastructure/response-document/stream-copy";
@@ -19,7 +20,7 @@ import {
   streamingView,
 } from "./answer-text";
 import { ColumnHeader } from "./column-header";
-import { answerEffortLine, autoLine, traceStateOf } from "./column-lines";
+import { answerEffortLine, autoLine, imagesNotSeen, traceStateOf } from "./column-lines";
 import type { AnswerState } from "./conversation";
 import { EvidencePanel } from "./evidence-panel";
 import { hasPanel } from "./evidence-lines";
@@ -94,6 +95,7 @@ const Notice = ({
 export const AnswerColumn = ({
   answer,
   prompt,
+  imageCount,
   catalog,
   uncheckedAnswers,
   onRetry,
@@ -101,6 +103,8 @@ export const AnswerColumn = ({
 }: Readonly<{
   answer: AnswerState;
   prompt: string;
+  /** How many images the turn's prompt had; left out, none. */
+  imageCount?: number;
   catalog: readonly CatalogModel[] | null;
   uncheckedAnswers: UncheckedAnswers;
   onRetry: () => void;
@@ -272,6 +276,15 @@ export const AnswerColumn = ({
         autoLine={autoLine(answer, prompt, catalog)}
         effortLine={answerEffortLine(document)}
       />
+      {imagesNotSeen(
+        answer,
+        imageCount === undefined ? { prompt } : { prompt, imageCount },
+        catalog,
+      ) ? (
+        <p role="note" className="text-muted-foreground text-xs leading-snug">
+          {IMAGES_NOT_SEEN_NOTE}
+        </p>
+      ) : null}
       {showTrace ? (
         <ToolSteps
           prefix={prefix}

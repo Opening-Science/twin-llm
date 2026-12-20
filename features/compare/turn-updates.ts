@@ -49,6 +49,9 @@ const turnOf = (
   ...(send.skill === null ? {} : { skill: send.skill }),
   effort: send.effort,
   ...(extras.uiContext === undefined ? {} : { uiContext: extras.uiContext }),
+  ...(send.images === undefined || send.images.length === 0
+    ? {}
+    : { images: send.images, imageCount: send.images.length }),
 });
 
 /** Shown at once while the server writes the turn; nothing streams against it. */

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { effortSchema } from "@/infrastructure/chat-effort";
+import { chatImagesSchema } from "@/infrastructure/chat-images";
 import { SKILL_NAME_PATTERN } from "@/infrastructure/skill-gate";
 import { uiContextSchema } from "@/infrastructure/ui-context";
 
@@ -20,6 +21,11 @@ import { uiContextSchema } from "@/infrastructure/ui-context";
  *
  * `effort` (#366) is one of five steps (`infrastructure/chat-effort.ts`); left
  * out, Balanced.
+ *
+ * A message may carry `images` (base64, `infrastructure/chat-images.ts`). The
+ * shape is checked here; that only the last message carries them, how many,
+ * their type by their first bytes and their size are checked before any
+ * model is called (`checkChatImages`), so a refusal can say which.
  */
 const MAX_MESSAGES = 100;
 const MAX_MESSAGE_CHARS = 32_000;
@@ -28,6 +34,7 @@ const MAX_MODEL_ID_CHARS = 200;
 const conversationMessage = z.object({
   role: z.enum(["user", "assistant"]),
   content: z.string().min(1).max(MAX_MESSAGE_CHARS),
+  images: chatImagesSchema.optional(),
 });
 
 export const chatRequestSchema = z.object({

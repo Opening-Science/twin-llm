@@ -207,6 +207,7 @@ export const useConversation = ({
         models: prompt.models,
         skill: prompt.skill,
         label: prompt.label,
+        imageCount: prompt.images?.length ?? 0,
       }).catch(() => ({ ok: false as const, error: TURN_DID_NOT_START }));
       setSending(false);
       if (!result.ok) {

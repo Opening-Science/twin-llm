@@ -3,6 +3,7 @@ import type { DataMode } from "@/infrastructure/data-mode-policy";
 import {
   type CatalogAgent,
   findCatalogRow,
+  modelCanSee,
   modelCanThink,
   modelLacksTools,
   turnAgentOf,
@@ -179,6 +180,7 @@ export const createIncognitoChatHandler = (deps: IncognitoChatDeps) => {
       return await startAnswer(actorId, appUserId ?? "", call, agent, {
         canThink: modelCanThink(agent?.baseModelId ?? body.modelId, models),
         noTools: modelLacksTools(agent?.baseModelId ?? body.modelId, models),
+        canSee: modelCanSee(agent?.baseModelId ?? body.modelId, models),
       });
     } catch (error) {
       console.error(

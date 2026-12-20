@@ -39,6 +39,8 @@ export type StoredThread = Readonly<{
     skill: string | null;
     label: string | null;
     scheduled: boolean;
+    /** How many images the question had; the images were never stored. */
+    imageCount?: number | null;
     responses: readonly SealedAnswerRow[];
   }>[];
 }>;
@@ -89,6 +91,7 @@ export const loadOwnedThread = async (
       skill: turn.skill,
       ...(label === null ? {} : { label }),
       ...(turn.scheduled ? { scheduled: true as const } : {}),
+      ...((turn.imageCount ?? 0) > 0 ? { imageCount: turn.imageCount ?? 0 } : {}),
       answers: inPickOrder(turn.responses).map((row) => {
         const opened = openResponse(cipher, row);
         return savedAnswer(

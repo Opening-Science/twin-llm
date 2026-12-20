@@ -8,9 +8,11 @@ import {
   badgeLetter,
   cardBadge,
   fineTuneId,
+  imagesNotSeen,
   stepStateOf,
   traceStateOf,
 } from "./column-lines";
+import type { AnswerState } from "./conversation";
 
 const agentRow = (id: string, name: string, base: string): CatalogModel => ({
   id: `agent:${id}`,
@@ -112,5 +114,55 @@ describe("steps and badges (SPEC 5.3)", () => {
     expect(traceStateOf({ status: "COMPLETE", reviewing: true })).toBe("working");
     expect(traceStateOf({ status: "COMPLETE" })).toBe("done");
     expect(traceStateOf({ status: "FAILED" })).toBe("failed");
+  });
+});
+
+describe("the note on a column whose model got the words only", () => {
+  const ollama = (id: string, vision: boolean): CatalogModel => ({
+    id,
+    name: id,
+    provider: "Ollama",
+    providerId: "ollama",
+    contextTokens: 16_384,
+    ...(vision ? { vision: true as const } : {}),
+  });
+  const SEEING: readonly CatalogModel[] = [
+    ollama("medgemma2:26b", true),
+    ollama("qwen3:8b", false),
+    { ...agentRow("auto", "Auto", "qwen3:8b"), id: AUTO_MODEL_ID },
+    agentRow("eyes", "Eye specialist", "medgemma2:26b"),
+  ];
+  const column = (modelId: string, over: Partial<AnswerState> = {}): AnswerState => ({
+    id: `row-${modelId}`,
+    modelId,
+    modelName: modelId,
+    status: "COMPLETE",
+    text: "",
+    metrics: null,
+    ...over,
+  });
+  const turn = { prompt: "What does this show?", imageCount: 1 };
+
+  test("a model without vision gets the note; one with vision does not", () => {
+    expect(imagesNotSeen(column("qwen3:8b"), turn, SEEING)).toBe(true);
+    expect(imagesNotSeen(column("medgemma2:26b"), turn, SEEING)).toBe(false);
+  });
+
+  test("an agent is judged by its base model", () => {
+    expect(imagesNotSeen(column("agent:eyes"), turn, SEEING)).toBe(false);
+  });
+
+  test("Auto is judged by the model its pick ran on", () => {
+    expect(
+      imagesNotSeen(column(AUTO_MODEL_ID, { modelName: "Auto" }), turn, SEEING),
+    ).toBe(true);
+  });
+
+  test("no images, no catalog, or no model ran: no note", () => {
+    expect(imagesNotSeen(column("qwen3:8b"), { prompt: "Hi" }, SEEING)).toBe(false);
+    expect(imagesNotSeen(column("qwen3:8b"), turn, null)).toBe(false);
+    expect(
+      imagesNotSeen(column("qwen3:8b", { status: "FAILED", refusal: "x" }), turn, SEEING),
+    ).toBe(false);
   });
 });

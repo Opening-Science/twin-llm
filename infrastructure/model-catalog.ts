@@ -54,6 +54,11 @@ export type CatalogModel = {
    * of them: the chat then sends the question with no tools.
    */
   readonly noTools?: true;
+  /**
+   * Set when Ollama lists the `vision` capability for the model: a question's
+   * attached images are sent to it. Absent for every other provider.
+   */
+  readonly vision?: true;
 };
 
 /** An agent as the catalog offers it, with its base model already chosen. */
@@ -195,6 +200,7 @@ export const parseOllamaTags = (
         ...(tag.capabilities !== undefined && !tag.capabilities.includes("tools")
           ? { noTools: true }
           : {}),
+        ...(tag.capabilities?.includes("vision") === true ? { vision: true } : {}),
         ...windowOf(
           runWindow === undefined
             ? tag.details?.context_length
@@ -442,6 +448,12 @@ export const modelLacksTools = (
   modelId: string,
   catalog: readonly Readonly<{ id: string; noTools?: true }>[],
 ): boolean => catalog.find((row) => row.id === modelId)?.noTools === true;
+
+/** Whether the model a turn calls lists the `vision` capability, so it may get images. */
+export const modelCanSee = (
+  modelId: string,
+  catalog: readonly Readonly<{ id: string; vision?: true }>[],
+): boolean => catalog.find((row) => row.id === modelId)?.vision === true;
 
 /** Whether the model a turn calls lists the `thinking` capability. */
 export const modelCanThink = (

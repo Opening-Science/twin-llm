@@ -13,6 +13,7 @@ import type { QueryToolPorts } from "@/packages/query-tools/ports";
 import { type AuditTransaction, appendInTransaction } from "@/packages/audit/append";
 
 import { type AppliedEffort, applyEffort } from "@/infrastructure/chat-effort";
+import type { ChatImage } from "@/infrastructure/chat-images";
 
 import { createChatTools } from "./chat-tools";
 import type { ResponseToolCall } from "./response/document-v1";
@@ -81,6 +82,7 @@ const run = (
   model: MockLanguageModelV4,
   effort: AppliedEffort | null = null,
   auditRows: readonly ResponseToolCall[] = [],
+  images: readonly ChatImage[] | undefined = undefined,
 ) =>
   new Promise<{ finish: TwinTurnFinish; firstTokens: number; audited: string[] }>(
     (resolve, reject) => {
@@ -107,6 +109,7 @@ const run = (
             { role: "assistant", content: "First answer" },
             { role: "user", content: "Second question" },
           ],
+          ...(images === undefined ? {} : { images }),
           wearables: NO_WEARABLES,
         },
         {
@@ -446,6 +449,38 @@ describe("runTwinTurn at an effort (#366)", () => {
       max_steps: 12,
       review: true,
     });
+    expect(document.data_basis.tool_calls).toEqual([]);
+  });
+
+  test("a model that can see gets the images on the last question only, as file parts", async () => {
+    const model = new MockLanguageModelV4({ doStream: async () => streamOf(text("Hi")) });
+    const image: ChatImage = { mediaType: "image/jpeg", data: "/9j/4AAQ" };
+    await run(model, null, [], [image]);
+    const prompt = model.doStreamCalls[0]?.prompt.slice(1) ?? [];
+    expect(prompt.map((message) => message.role)).toEqual(["user", "assistant", "user"]);
+    const parts = (index: number) => {
+      const content = prompt[index]?.content;
+      return Array.isArray(content) ? content.map((part) => part.type) : content;
+    };
+    expect([parts(0), parts(2)]).toEqual([["text"], ["text", "file"]]);
+    expect(prompt[2]?.content).toContainEqual(
+      expect.objectContaining({ type: "file", mediaType: "image/jpeg" }),
+    );
+  });
+
+  test("the images row records the turn and is not a data lookup", async () => {
+    const model = new MockLanguageModelV4({ doStream: async () => streamOf(text("Hi")) });
+    const { finish } = await run(model, null, [
+      {
+        seq: 1,
+        tool: "chat.images",
+        args_sha256: "a".repeat(64),
+        result_sha256: "b".repeat(64),
+        row_count: 1,
+        ts: "2026-12-20T10:00:00.000Z",
+      },
+    ]);
+    const document = await finish.buildDocument();
     expect(document.data_basis.tool_calls).toEqual([]);
   });
 

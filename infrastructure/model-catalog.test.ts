@@ -327,3 +327,22 @@ describe("models that cannot use tools", () => {
     expect(lacks("not-listed", rows ?? [])).toBe(false);
   });
 });
+
+describe("models that can see images", () => {
+  test("Ollama's capabilities mark a model with vision, and only then", async () => {
+    const { parseOllamaTags: parse, modelCanSee: sees } = await import("./model-catalog");
+    const rows = parse({
+      models: [
+        { name: "medgemma2:26b", capabilities: ["completion", "tools", "vision"] },
+        { name: "qwen3:8b", capabilities: ["completion", "tools", "thinking"] },
+        { name: "old-model:latest" },
+      ],
+    });
+    expect(rows?.find((row) => row.id === "medgemma2:26b")?.vision).toBe(true);
+    expect(rows?.find((row) => row.id === "qwen3:8b")?.vision).toBeUndefined();
+    expect(rows?.find((row) => row.id === "old-model")?.vision).toBeUndefined();
+    expect(sees("medgemma2:26b", rows ?? [])).toBe(true);
+    expect(sees("qwen3:8b", rows ?? [])).toBe(false);
+    expect(sees("not-listed", rows ?? [])).toBe(false);
+  });
+});

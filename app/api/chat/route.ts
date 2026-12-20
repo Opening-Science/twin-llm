@@ -18,6 +18,7 @@ import { isAuthDisabled, serverEnv } from "@/infrastructure/env";
 import { fetchChatCatalog } from "@/infrastructure/fetch-model-catalog";
 import {
   findCatalogRow,
+  modelCanSee,
   modelCanThink,
   modelLacksTools,
   turnAgentOf,
@@ -101,6 +102,7 @@ export const POST = withUnlocked(async (request: Request): Promise<Response> => 
       {
         canThink: modelCanThink(agent?.baseModelId ?? call.modelId, models),
         noTools: modelLacksTools(agent?.baseModelId ?? call.modelId, models),
+        canSee: modelCanSee(agent?.baseModelId ?? call.modelId, models),
       },
       running,
     );

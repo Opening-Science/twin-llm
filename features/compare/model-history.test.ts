@@ -135,3 +135,45 @@ describe("the history each model receives", () => {
     expect(messages.at(-1)).toEqual({ role: "user", content: "Last?" });
   });
 });
+
+describe("images in the history", () => {
+  const IMAGE = { mediaType: "image/jpeg" as const, data: "/9j/4AAQ" };
+
+  test("only the current prompt carries images, while this tab holds them", () => {
+    const messages = modelHistory(
+      [turn("t1", "Earlier?", [answer("a")], { images: [IMAGE], imageCount: 1 })],
+      turn("t2", "This one?", [], { images: [IMAGE, IMAGE], imageCount: 2 }),
+      "a",
+    );
+    expect(messages).toEqual([
+      {
+        role: "user",
+        content: "Earlier?\n\n[An image was shared here and is not kept.]",
+      },
+      { role: "assistant", content: "a says 72 bpm." },
+      { role: "user", content: "This one?", images: [IMAGE, IMAGE] },
+    ]);
+  });
+
+  test("a saved turn's images become the placeholder line, now and later", () => {
+    const saved = turn("t1", "What is this?", [], { imageCount: 2 });
+    expect(modelHistory([], saved, "a")).toEqual([
+      {
+        role: "user",
+        content: "What is this?\n\n[2 images were shared here and are not kept.]",
+      },
+    ]);
+    expect(modelHistory([saved], turn("t2", "And now?", []), "a")[0]?.content).toBe(
+      "What is this?\n\n[2 images were shared here and are not kept.]",
+    );
+  });
+
+  test("the placeholder line still fits after a prompt at the length limit", () => {
+    const long = "x".repeat(32_000);
+    const [message] = modelHistory([], turn("t1", long, [], { imageCount: 1 }), "a");
+    expect(message?.content.length).toBe(32_000);
+    expect(message?.content.endsWith("[An image was shared here and is not kept.]")).toBe(
+      true,
+    );
+  });
+});
