@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { DEMO_SUBJECT_ID } from "../demo-subject";
-import { freshTwinBodySex } from "./your-day-body-sex";
+import { freshTwinBodySex, stageBodySex } from "./your-day-body-sex";
 
 const SELF = { id: "s-self", label: "Self", isSelf: true };
 const OTHER = { id: "s-other", label: "Other", isSelf: false };
@@ -46,5 +46,18 @@ describe("freshTwinBodySex: Your Day opened directly reads Your Twin's body (#10
     expect(
       freshTwinBodySex({ subjects: [SELF], subjectId: "s-gone", people: PEOPLE }),
     ).toBeNull();
+  });
+});
+
+describe("stageBodySex: the atlas waits until the body's sex is known", () => {
+  test("Your Twin mounted: its sex wins, a scan's null included", () => {
+    expect(stageBodySex("male", "female")).toBe("male");
+    expect(stageBodySex(null, "female")).toBeNull();
+  });
+
+  test("opened directly: Your Day's own reading, and undefined (hold) until it arrives", () => {
+    expect(stageBodySex(undefined, undefined)).toBeUndefined();
+    expect(stageBodySex(undefined, "female")).toBe("female");
+    expect(stageBodySex(undefined, null)).toBeNull();
   });
 });

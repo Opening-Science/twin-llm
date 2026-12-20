@@ -59,6 +59,30 @@ export const yourDayAtlasNeedsRetry = ({
   vesselsPlaced: boolean;
 }>): boolean => failed.size > 0 || status === "error" || !vesselsPlaced;
 
+/**
+ * What the stage hears: "failed" only when every atlas failed to load, the
+ * one case a Try again can mend; no WebGL or a lost context is "unavailable".
+ */
+export const yourDayAvailability = ({
+  webgl,
+  contextLost,
+  status,
+  drawnHere,
+}: Readonly<{
+  webgl: boolean;
+  contextLost: boolean;
+  status: AnatomyLoad["kind"];
+  /** The first frame is drawn, for the current camera handoff. */
+  drawnHere: boolean;
+}>): "loading" | "ready" | "unavailable" | "failed" =>
+  !webgl || contextLost
+    ? "unavailable"
+    : status === "error"
+      ? "failed"
+      : status === "ready" && drawnHere
+        ? "ready"
+        : "loading";
+
 /** Your Twin's note when the atlas donor and the body differ, from what failed here. */
 export const yourDayAtlasNote = (
   sex: BodySex | null,

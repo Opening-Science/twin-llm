@@ -14,6 +14,7 @@ import {
   yourDayAtlasChain,
   yourDayAtlasNeedsRetry,
   yourDayAtlasNote,
+  yourDayAvailability,
 } from "./your-day-atlas";
 
 const NONE = new Set<never>();
@@ -141,5 +142,32 @@ describe("yourDayAtlasNeedsRetry: a Try again clears a failed atlas (#1069)", ()
     const chain = yourDayAtlasChain("female", true);
     expect(yourDayAtlas(chain, new Set(["hra-f" as const]))).toBe("hra-m");
     expect(yourDayAtlas(chain, NO_FAILED_ATLASES)).toBe("hra-f");
+  });
+});
+
+describe("yourDayAvailability: only a failed load offers a Try again", () => {
+  const base = {
+    webgl: true,
+    contextLost: false,
+    status: "loading" as const,
+    drawnHere: false,
+  };
+
+  test("every atlas failed: failed, which a Try again can mend", () => {
+    expect(yourDayAvailability({ ...base, status: "error" })).toBe("failed");
+  });
+
+  test("no WebGL or a lost context: unavailable, even when the load failed too", () => {
+    expect(yourDayAvailability({ ...base, webgl: false, status: "error" })).toBe(
+      "unavailable",
+    );
+    expect(yourDayAvailability({ ...base, contextLost: true })).toBe("unavailable");
+  });
+
+  test("ready once drawn for this handoff, loading before", () => {
+    expect(yourDayAvailability({ ...base, status: "ready", drawnHere: true })).toBe(
+      "ready",
+    );
+    expect(yourDayAvailability({ ...base, status: "ready" })).toBe("loading");
   });
 });

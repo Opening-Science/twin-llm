@@ -24,7 +24,7 @@ import { TWIN_HERO_COPY, YOUR_DAY_COPY } from "./twin-page-copy";
 import { type ScanCameraHandoff } from "./day/scan-camera-handoff";
 import { type BodySex } from "./anatomy/atlas-sex";
 import { loadCohortPeople } from "./biomarkers/cohort-client";
-import { freshTwinBodySex } from "./day/your-day-body-sex";
+import { freshTwinBodySex, stageBodySex } from "./day/your-day-body-sex";
 import { loadSubjects } from "./load-subjects";
 import { useTwinPerson } from "./twin-person-selection";
 
@@ -40,6 +40,8 @@ const Stage = createContext<{
   setScanCamera: (read: (() => ScanCameraHandoff | null) | null) => void;
   setBodySex: (sex: BodySex | null | undefined) => void;
   setDayBodySex: (sex: BodySex | null) => void;
+  /** Your Twin is mounted and shares its body, so Your Day reads none itself. */
+  twinMounted: boolean;
 } | null>(null);
 
 const EMPTY: ViewerEffects = {};
@@ -76,10 +78,12 @@ export function TwinHeroStage({
   // Undefined while Your Twin is not mounted (Your Day opened directly); then
   // Your Day's own reading of the same body is used (#1069).
   const [twinBodySex, setBodySex] = useState<BodySex | null | undefined>(undefined);
-  const [dayBodySex, setDayBodySex] = useState<BodySex | null>(null);
-  // A Try again on "unavailable": the viewer clears its failed atlases.
+  // Undefined until Your Day has read it; the atlas waits for one of the two.
+  const [dayBodySex, setDayBodySex] = useState<BodySex | null | undefined>(undefined);
+  // A Try again when the atlas failed: the viewer clears its failed atlases.
   const [atlasRetry, setAtlasRetry] = useState(0);
-  const bodySex = twinBodySex === undefined ? dayBodySex : twinBodySex;
+  const bodySex = stageBodySex(twinBodySex, dayBodySex);
+  const twinMounted = twinBodySex !== undefined;
   const [atlasState, setAtlasState] = useState<{
     handoff: ScanCameraHandoff | null;
     status: ViewerAvailability;
@@ -231,8 +235,8 @@ export function TwinHeroStage({
   }, []);
   // Stable across seeks: a 3D canvas below re-renders whenever a context above it changes.
   const stage = useMemo(
-    () => ({ ...actions, scan, panel, replay }),
-    [actions, scan, panel, replay],
+    () => ({ ...actions, scan, panel, replay, twinMounted }),
+    [actions, scan, panel, replay, twinMounted],
   );
   return (
     <Stage.Provider value={stage}>
@@ -264,7 +268,8 @@ export function TwinHeroStage({
                     embedded
                     showStatus={!hasTwinFrame}
                     handoff={handoff}
-                    bodySex={bodySex}
+                    bodySex={bodySex ?? null}
+                    holdAtlas={bodySex === undefined}
                     atlasRetryRequest={atlasRetry}
                     onAvailability={actions.atlasAvailability}
                     {...(view === "day" && active
@@ -279,19 +284,25 @@ export function TwinHeroStage({
                 dayReady &&
                 hasTwinFrame &&
                 replayUiReady &&
-                atlas === "unavailable" && (
+                (atlas === "unavailable" || atlas === "failed") && (
                   <p
                     role="status"
                     className="bg-card text-card-foreground absolute inset-x-2 bottom-2 z-10 rounded-md p-2 text-xs"
                   >
-                    {TWIN_HERO_COPY.referenceUnavailable}{" "}
-                    <button
-                      type="button"
-                      className="underline"
-                      onClick={() => setAtlasRetry((value) => value + 1)}
-                    >
-                      {TWIN_HERO_COPY.retry}
-                    </button>
+                    {TWIN_HERO_COPY.referenceUnavailable}
+                    {/* Only a failed load can be tried again; no WebGL cannot. */}
+                    {atlas === "failed" && (
+                      <>
+                        {" "}
+                        <button
+                          type="button"
+                          className="underline"
+                          onClick={() => setAtlasRetry((value) => value + 1)}
+                        >
+                          {TWIN_HERO_COPY.retry}
+                        </button>
+                      </>
+                    )}
                   </p>
                 )}
             </div>
@@ -352,12 +363,14 @@ export function useTwinHeroBodySex(sex: BodySex | null) {
 export function TwinHeroDayBody({
   bodyLoopConfigured,
 }: Readonly<{ bodyLoopConfigured: boolean }>) {
-  const setDayBodySex = useContext(Stage)?.setDayBodySex;
+  const stage = useContext(Stage);
+  const setDayBodySex = stage?.setDayBodySex;
+  const twinMounted = stage?.twinMounted ?? false;
   const person = useTwinPerson();
   const subjectId = person?.subjectId;
   const personRef = person?.demoPersonRef;
   useEffect(() => {
-    if (!setDayBodySex) return;
+    if (!setDayBodySex || twinMounted) return;
     let cancelled = false;
     void Promise.all([
       loadSubjects({
@@ -375,7 +388,7 @@ export function TwinHeroDayBody({
     return () => {
       cancelled = true;
     };
-  }, [bodyLoopConfigured, personRef, setDayBodySex, subjectId]);
+  }, [bodyLoopConfigured, personRef, setDayBodySex, subjectId, twinMounted]);
   return null;
 }
 

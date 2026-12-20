@@ -21,6 +21,16 @@ export type FreshTwinBody = Readonly<{
   personRef?: string;
 }>;
 
+/**
+ * The body sex Your Day's atlas follows: Your Twin's while it is mounted,
+ * else Your Day's own reading. Undefined while neither is known: the atlas
+ * waits, so a female body does not load HRA male first and then HRA female.
+ */
+export const stageBodySex = (
+  twin: BodySex | null | undefined,
+  day: BodySex | null | undefined,
+): BodySex | null | undefined => (twin === undefined ? day : twin);
+
 export const freshTwinBodySex = ({
   subjects,
   subjectId,

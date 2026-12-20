@@ -60,6 +60,7 @@ import {
   yourDayAtlasChain,
   yourDayAtlasNeedsRetry,
   yourDayAtlasNote,
+  yourDayAvailability,
 } from "./your-day-atlas";
 
 const COPY = YOUR_DAY_COPY.viewer;
@@ -130,7 +131,8 @@ export type ViewerEffects = Readonly<{
   onOrganAtlas?: (groups: ReadonlySet<string>) => void;
 }>;
 
-export type ViewerAvailability = "loading" | "ready" | "unavailable";
+/** "failed": every atlas failed to load, which a Try again can mend. */
+export type ViewerAvailability = "loading" | "ready" | "unavailable" | "failed";
 
 type ReferenceAtlasProps = Omit<
   ViewerEffects,
@@ -568,6 +570,7 @@ export const YourDayViewer = memo(function YourDayViewer({
   organView = true,
   glowCues = NO_GLOW_CUES,
   bodySex = null,
+  holdAtlas = false,
   atlasRetryRequest = 0,
   ...atlasEffects
 }: ViewerEffects &
@@ -579,6 +582,8 @@ export const YourDayViewer = memo(function YourDayViewer({
     organView?: boolean;
     /** The Your Twin body's sex, which picks the HRA donor; null keeps male. */
     bodySex?: BodySex | null;
+    /** The body's sex is not known yet: load no atlas until it is. */
+    holdAtlas?: boolean;
     /** Bumped by a Try again outside the viewer: the atlases load again. */
     atlasRetryRequest?: number;
     embedded?: boolean;
@@ -708,11 +713,12 @@ export const YourDayViewer = memo(function YourDayViewer({
   const overlayLabel = selection?.label ?? hoverLabel;
   useEffect(() => {
     onAvailability?.(
-      !webgl || contextLost || status === "error"
-        ? "unavailable"
-        : status === "ready" && drawn?.source === handoff
-          ? "ready"
-          : "loading",
+      yourDayAvailability({
+        webgl,
+        contextLost,
+        status,
+        drawnHere: drawn?.source === handoff,
+      }),
       handoff,
     );
   }, [contextLost, drawn, handoff, onAvailability, status, webgl]);
@@ -731,7 +737,7 @@ export const YourDayViewer = memo(function YourDayViewer({
         {...(canPick ? { [WALK_SURFACE_ATTR]: "" } : {})}
         className={`focus-visible:outline-ring absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 active:cursor-grabbing ${hoverLabel ? "cursor-pointer" : "cursor-grab"}`}
       >
-        {webgl && !contextLost && status !== "error" ? (
+        {webgl && !contextLost && status !== "error" && !holdAtlas ? (
           <ReferenceAtlasCanvas
             {...atlasEffects}
             organAtlasId={organAtlasId}
