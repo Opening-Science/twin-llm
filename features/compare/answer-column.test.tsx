@@ -32,7 +32,7 @@ const render = (each: AnswerState) =>
 describe("a failed answer", () => {
   test("a model out of time says so, with Try again", () => {
     const html = render(answer({ timedOut: true }));
-    expect(html).toContain(MODEL_TIMED_OUT_SENTENCE.replace("'", "&#x27;"));
+    expect(html).toContain(MODEL_TIMED_OUT_SENTENCE.replaceAll("'", "&#x27;"));
     expect(html).not.toContain(FAILED_HEADING);
     expect(html).toContain("Try again");
   });
