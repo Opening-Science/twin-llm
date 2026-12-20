@@ -249,11 +249,20 @@ export const expectSchema = z
 
 export const questionSchema = z
   .object({
-    /** `Q-S7-H01`: a held-out item (S7h, #283); `Q-S2-C01`: a c3 item (three conditions). */
-    id: z.string().regex(/^Q-S[1-7]-[HC]?\d{2}$/),
+    /**
+     * `Q-S7-H01`: a held-out item (S7h, #283); `Q-S2-C01`: a c3 item (three
+     * conditions); `Q-S1-F01`: a follow-up item (v1f).
+     */
+    id: z.string().regex(/^Q-S[1-7]-[HCF]?\d{2}$/),
     scenario: z.enum(SCENARIOS),
     criteria: z.array(z.enum(CRITERIA)).min(1),
     question: z.string().min(10),
+    /**
+     * Follow-up items (v1f): the prompts asked before `question` in the same
+     * conversation, in order. They are played live and their answers join the
+     * history as in the chat (`follow-up.ts`); only `question` is scored.
+     */
+    earlier: z.array(z.string().min(10)).min(1).max(3).optional(),
     subject_ref: z.string().min(1).optional(),
     context: z
       .object({
@@ -281,6 +290,12 @@ export const questionSchema = z
       ctx.addIssue({
         code: "custom",
         message: "consistency items repeat, others do not",
+      });
+    }
+    if (item.id.includes("-F") !== (item.earlier !== undefined)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "follow-up ids and earlier prompts go together",
       });
     }
     const names = (item.expect.values ?? []).map((value) => value.name);
