@@ -163,6 +163,33 @@ describe("POST /api/onboarding/starters", () => {
     });
   });
 
+  test("cancelling the answer's body stops the model", async () => {
+    let aborted = false;
+    let started!: () => void;
+    const running = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const handler = createStarterQuestionsHandler(
+      deps({
+        generate:
+          () =>
+          ({ abortSignal }) =>
+            new Promise<string>((_resolve, reject) => {
+              abortSignal.addEventListener("abort", () => {
+                aborted = true;
+                reject(new DOMException("stopped", "AbortError"));
+              });
+              started();
+            }),
+      }),
+    );
+    const res = await handler(post({ roles: [], dataChoice: null, interest: "" }));
+    const reader = res.body?.getReader();
+    await running;
+    await reader?.cancel();
+    expect(aborted).toBe(true);
+  });
+
   test("a malformed body is a 400 sentence; no actor is a 401", async () => {
     const handler = createStarterQuestionsHandler(deps());
     const bad = await handler(post({ roles: "researcher" }));

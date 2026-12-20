@@ -64,11 +64,16 @@ export const createStarterQuestionsHandler =
     if (blocked) return blocked;
 
     const encoder = new TextEncoder();
+    // Stops the model when the page cancels its reading (Skip, Try again or
+    // leaving), as well as when the request itself is aborted.
+    const cancelled = new AbortController();
+    const stopped = AbortSignal.any([request.signal, cancelled.signal]);
     const stream = new ReadableStream<Uint8Array>({
+      cancel: () => cancelled.abort(),
       start: async (controller) => {
         const send = (event: StarterEvent) => {
           // The person may have skipped or left; their request's signal stops the model.
-          if (request.signal.aborted) return;
+          if (stopped.aborted) return;
           try {
             controller.enqueue(encoder.encode(encodeStarterEvent(event)));
           } catch {
@@ -101,7 +106,7 @@ export const createStarterQuestionsHandler =
             generate: deps.generate(linked.length > 0, clerkId),
             timeoutMs: deps.timeoutMs,
             logError: deps.logError,
-            abortSignal: request.signal,
+            abortSignal: stopped,
             onProgress: (progress) =>
               send(
                 progress.kind === "step"
