@@ -318,10 +318,15 @@ export const LiveSourcesList = ({
               <span className="text-foreground font-medium">Never sent:</span>{" "}
               {source.keeps}
             </p>
+            {/* Under the text, not beside it: as a badge beside the column this
+                sentence would not shrink and squeeze the text to one word a line. */}
+            {localOnly && (
+              <StatusBadge tone="off" className="mt-2 flex shrink items-baseline">
+                {LIVE_SOURCES_LOCAL_ONLY_NOTE}
+              </StatusBadge>
+            )}
           </div>
-          {localOnly ? (
-            <StatusBadge tone="off">{LIVE_SOURCES_LOCAL_ONLY_NOTE}</StatusBadge>
-          ) : (
+          {!localOnly && (
             <Switch
               checked={enabled.includes(source.id)}
               label={`Live ${source.label} lookups`}
