@@ -45,6 +45,8 @@ import {
 } from "./replay/your-day-particle-view";
 import {
   applyYourDayCameraPose,
+  organAtlasBox,
+  organWorldBox,
   yourDayCameraPose,
   yourDayOrganPose,
   yourDayRegionPose,
@@ -68,15 +70,6 @@ const NO_GLOW_CUES: readonly AtlasGlowCue[] = [];
 const ignoreParticleStatus = () => undefined;
 const NO_FAILED_ATLASES: ReadonlySet<AtlasId> = new Set();
 
-/** World box of an organ's meshes (all its groups), or null when the atlas has none. */
-const organWorldBox = (atlas: PreparedAtlas, organ: string): Box3 | null => {
-  const groups = organGroups(organ);
-  const box = new Box3();
-  for (const part of atlas.parts)
-    if (part.group !== null && groups.includes(part.group))
-      box.union(new Box3().setFromObject(part.mesh));
-  return box.isEmpty() ? null : box;
-};
 export type YourDayOrgan = Readonly<{ id: string; label: string }>;
 
 type ReplayVitals = Readonly<{
@@ -349,12 +342,19 @@ function ReferenceAtlas({
       !(camera instanceof OrthographicCamera || camera instanceof PerspectiveCamera)
     )
       return;
-    // An organ picked before the meshes are ready waits for them.
-    if (selected && !atlas) return;
+    // An organ or region asked for before the meshes are ready waits for them.
+    if ((selected || cameraRequest) && !atlas) return;
     const from = yourDayCameraPose(camera, orbit.target, zoom);
     const home = matchedPose.current;
     const organ = selected && atlas ? organWorldBox(atlas, selected) : null;
-    const to = yourDayRegionPose(from, box, cameraRequest?.region);
+    const region = cameraRequest?.region;
+    // The region's own meshes when the atlas has them (HRA); else the fractions.
+    const to = yourDayRegionPose(
+      from,
+      box,
+      region,
+      region && atlas ? organAtlasBox(atlas, region) : null,
+    );
     transition.current = {
       from,
       to:
