@@ -58,10 +58,14 @@ export const chipSend = (typed: string, chip: SuggestedQuestion | null): ChipSen
   return { prompt, label: text === prompt ? null : text };
 };
 
-/** "What is…" → "what is…"; an acronym such as "LDL cholesterol?" keeps its case. */
+/**
+ * "What is…" → "what is…". An acronym such as "LDL cholesterol?" keeps its
+ * case, and so does the word "I" ("I think…", "I've…").
+ */
 const lowerFirst = (text: string): string => {
   const second = text.charAt(1);
-  if (text === "" || second !== second.toLowerCase()) return text;
+  if (text === "" || second !== second.toLowerCase() || /^I(?=[\s'’]|$)/u.test(text))
+    return text;
   return `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 };
 

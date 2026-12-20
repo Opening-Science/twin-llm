@@ -108,6 +108,23 @@ describe("a typed question is about the person on screen", () => {
     );
   });
 
+  test("the word I keeps its capital; a word that starts with I does not", () => {
+    const lead = (prompt: string) =>
+      bindToSubject({ prompt, label: null }, PERSON).prompt;
+    expect(lead("I think my glucose rose?")).toBe(
+      `For synthetic subject ${PERSON}, I think my glucose rose?`,
+    );
+    expect(lead("I've had a fever, is it in my record?")).toBe(
+      `For synthetic subject ${PERSON}, I've had a fever, is it in my record?`,
+    );
+    expect(lead("I’m asking about HbA1c")).toBe(
+      `For synthetic subject ${PERSON}, I’m asking about HbA1c`,
+    );
+    expect(lead("Is their glucose high?")).toBe(
+      `For synthetic subject ${PERSON}, is their glucose high?`,
+    );
+  });
+
   test("the thread's subject comes first, then the chips'", () => {
     const other = "11111111-2222-4333-8444-555555555555";
     expect(leadSubject(true, PERSON, other)).toBe(PERSON);
