@@ -190,6 +190,58 @@ describe("POST /api/onboarding/starters", () => {
     expect(aborted).toBe(true);
   });
 
+  test("the model's time counts from when the request arrived", async () => {
+    let clock = 1_000;
+    let timeLeft = -1;
+    const handler = createStarterQuestionsHandler(
+      deps({
+        timeoutMs: 40_000,
+        now: () => clock,
+        guard: async () => {
+          clock += 3_000;
+          return null;
+        },
+        loadLinkedNames: async () => {
+          clock += 2_000;
+          return [];
+        },
+        generate: () => async () => {
+          timeLeft = 40_000 - (clock - 1_000);
+          return "What does HRV measure on my ring?";
+        },
+      }),
+    );
+    const result = await resultOf(
+      await handler(post({ roles: [], dataChoice: null, interest: "" })),
+    );
+    expect(result?.source).toBe("model");
+    expect(timeLeft).toBe(35_000);
+  });
+
+  test("a request whose guard and sources read used up the time falls back at once", async () => {
+    let clock = 0;
+    let called = false;
+    const handler = createStarterQuestionsHandler(
+      deps({
+        timeoutMs: 40_000,
+        now: () => clock,
+        guard: async () => {
+          clock += 41_000;
+          return null;
+        },
+        generate: () => () => {
+          called = true;
+          return new Promise<string>(() => undefined);
+        },
+      }),
+    );
+    const result = await resultOf(
+      await handler(post({ roles: ["student"], dataChoice: null, interest: "" })),
+    );
+    expect(called).toBe(true);
+    expect(result?.timedOut).toBe(true);
+  });
+
   test("a malformed body is a 400 sentence; no actor is a 401", async () => {
     const handler = createStarterQuestionsHandler(deps());
     const bad = await handler(post({ roles: "researcher" }));

@@ -33,6 +33,8 @@ export type StarterHandlerDeps = Readonly<{
   logError: (message: string, errorName: string) => void;
   /** Rate limit and bot check, as for chat; a Response means refused. */
   guard?: (request: Request, clerkId: string) => Promise<Response | null>;
+  /** The clock, so the time limit is tested without waiting. */
+  now?: () => number;
 }>;
 
 const bodySchema = z.object({
@@ -44,6 +46,10 @@ const bodySchema = z.object({
 export const createStarterQuestionsHandler =
   (deps: StarterHandlerDeps) =>
   async (request: Request): Promise<Response> => {
+    // The model's time counts from here, so the guard and the sources read
+    // come out of it and the page never gives up before the server does.
+    const now = deps.now ?? Date.now;
+    const arrived = now();
     const parsed = bodySchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
       return Response.json(
@@ -104,7 +110,7 @@ export const createStarterQuestionsHandler =
           },
           {
             generate: deps.generate(linked.length > 0, clerkId),
-            timeoutMs: deps.timeoutMs,
+            timeoutMs: Math.max(0, deps.timeoutMs - (now() - arrived)),
             logError: deps.logError,
             abortSignal: stopped,
             onProgress: (progress) =>
