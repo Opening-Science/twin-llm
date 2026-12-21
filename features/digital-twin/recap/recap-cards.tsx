@@ -521,13 +521,13 @@ export const RecapCardBody = ({
         <>
           <Kicker>{card.share.kicker}</Kicker>
           <Hero>
+            {/* Always the demo body: this card is the one saved and shared as a PNG. */}
             <RecapTwin
               live={live}
               reduced={reduced}
               view="body"
               sweep="up"
               onCapture={onTwinCapture}
-              bodyUrl={bodyUrl}
             />
             <p className="recap-line">{COPY.closing}</p>
             {card.persona ? <p className="recap-giant-rest">{card.persona}</p> : null}

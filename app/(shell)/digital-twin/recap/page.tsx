@@ -76,12 +76,13 @@ async function PersonalRecap({
   // The twin page passes whoever is picked; picking yourself is your own Recap.
   const other = subject ? await otherSubject(userId, subject) : undefined;
   const rows = await readPersonalRecap(gate.actorId, userId, dates, zone, other);
-  // Their own scan in the body views: the subject's, else Self's; the demo body without one.
+  // Their own scan in the body views (not the shared closing card): the subject's, else
+  // Self's; the demo body without one or with the vault locked.
   const bodyUrl = await recapScanUrl({
     userId,
     actor: gate.actorId,
     subjectId: other ?? null,
-  }).catch(() => null);
+  });
   const recap = buildRecap(
     personalHistory(rows),
     period,
