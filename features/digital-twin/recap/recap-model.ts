@@ -1,6 +1,6 @@
 // The kit's index is a client module; its formatters are plain functions.
 import { formatDuration } from "@/infrastructure/charts/kit/format";
-import { formatNumber } from "@/infrastructure/format-measure";
+import { formatDate, formatNumber } from "@/infrastructure/format-measure";
 import {
   type NightStages,
   type SleepScore,
@@ -61,6 +61,8 @@ export type Bars = Readonly<{
 export type Mover = Readonly<{
   label: string;
   sentence: string;
+  /** A saved card's line under the label: "Up 317 steps a day against your previous 30 days." */
+  line: string;
   /** Before and now, written: "7 hr 39 min → 7 hr 25 min". */
   fromTo: string;
   rise: boolean;
@@ -249,13 +251,18 @@ const eveningClock = (minutes: number): string => {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 };
 
-const MONTH = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
-const SHORT = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  timeZone: "UTC",
-});
+// "16 Oct" and "Oct" from the shared month table, not from ICU: bun on
+// macOS and on Linux carry different ICU, which spell September "Sept" or
+// "Sep", so the same recap would read differently on each.
+const SHORT = {
+  format: (date: Date): string => formatDate(date.toISOString().slice(0, 10), "short"),
+};
+const MONTH = { format: (date: Date): string => SHORT.format(date).split(" ")[1] ?? "" };
 const dateOf = (day: string) => new Date(`${day}T12:00:00Z`);
+
+/** How `bucketed` groups a stretch of days: by day, by week or by month. */
+export const bucketOf = (days: number): "day" | "week" | "month" =>
+  days <= 7 ? "day" : days > 49 ? "month" : "week";
 
 /** Up to seven buckets: one per day for a week or less, else per week or per month. */
 const bucketed = (
@@ -263,7 +270,7 @@ const bucketed = (
   pick: (day: RecapDay) => number | null,
   readout: (label: string, value: number) => string,
 ): Bars => {
-  if (days.length <= 7) {
+  if (bucketOf(days.length) === "day") {
     const letters = days.map((day) =>
       new Intl.DateTimeFormat("en-GB", { weekday: "narrow", timeZone: "UTC" }).format(
         dateOf(day.date),
@@ -279,7 +286,7 @@ const bucketed = (
       average: mean(values),
     };
   }
-  const byMonth = days.length > 49;
+  const byMonth = bucketOf(days.length) === "month";
   const groups = new Map<string, RecapDay[]>();
   days.forEach((day, i) => {
     const key = byMonth
@@ -287,7 +294,12 @@ const bucketed = (
       : String(Math.floor((days.length - 1 - i) / 7));
     groups.set(key, [...(groups.get(key) ?? []), day]);
   });
-  const entries = [...groups.entries()].slice(-7);
+  // Weeks count back from the last day, so the first can be a stub of a
+  // day or two: leave it off, so every week bar covers seven days.
+  const whole = [...groups.entries()].filter(
+    ([, group], i, all) => byMonth || group.length === 7 || all.length === 1 || i > 0,
+  );
+  const entries = whole.slice(-7);
   const values = entries.map(([, group]) => {
     const value = mean(group.map(pick));
     return value === null ? null : Math.round(value);
@@ -295,17 +307,19 @@ const bucketed = (
   const labels = entries.map(([key, group]) =>
     byMonth
       ? MONTH.format(dateOf(`${key}-15`))
-      : `w/c ${SHORT.format(dateOf(group[0]!.date))}`,
+      : `Week of ${SHORT.format(dateOf(group[0]!.date))}`,
   );
   return {
     values,
-    letters: entries.map(([key], i) =>
-      byMonth ? MONTH.format(dateOf(`${key}-15`)).slice(0, 1) : String(i + 1),
+    // What each bar is, on its own: the month ("Oct") or the week's first day ("30 Sep").
+    letters: entries.map(([key, group]) =>
+      byMonth ? MONTH.format(dateOf(`${key}-15`)) : SHORT.format(dateOf(group[0]!.date)),
     ),
     readouts: values.map((value, i) =>
       value === null ? null : readout(labels[i]!, value),
     ),
-    average: mean(values),
+    // Over every day, the stub too, so it matches the period's own average.
+    average: mean(days.map(pick)),
   };
 };
 
@@ -356,7 +370,18 @@ const changeWord = (value: number, unit: string): string =>
       ? hoursMinutes(Math.abs(value))
       : `${formatNumber(Math.abs(value), 0)} ${unit === "%" ? (Math.round(Math.abs(value)) === 1 ? "point" : "points") : unit}`;
 
-const movers = (now: readonly RecapDay[], before: readonly RecapDay[]): Mover[] =>
+/** A change with what it is per: "317 steps a day", "12 min a night". */
+const PER: Readonly<Partial<Record<keyof RecapDay, string>>> = {
+  steps: " steps a day",
+  sleepMinutes: " a night",
+  activeMinutes: " a day",
+};
+
+const movers = (
+  now: readonly RecapDay[],
+  before: readonly RecapDay[],
+  against: string,
+): Mover[] =>
   MARKERS.flatMap((marker) => {
     const a = mean(now.map((day) => day[marker.key]));
     const b = mean(before.map((day) => day[marker.key]));
@@ -370,6 +395,11 @@ const movers = (now: readonly RecapDay[], before: readonly RecapDay[]): Mover[] 
         mover: {
           label: marker.label,
           sentence: COPY.moved(marker.label, delta > 0, changeWord(delta, marker.unit)),
+          line: COPY.movedLine(
+            delta > 0,
+            `${changeWord(delta, marker.unit)}${PER[marker.key] ?? ""}`,
+            against,
+          ),
           fromTo: `${valueWord(b, marker.unit)} → ${valueWord(a, marker.unit)}`,
           rise: delta > 0,
           private: marker.key === "glucoseInRange",
@@ -482,7 +512,13 @@ const breakdownOf = (
         by === "day"
           ? WEEKDAY.format(dateOf(key))
           : by === "week"
-            ? `w/c ${SHORT.format(dateOf(group[0]!.date))}`
+            ? group.length === 7
+              ? `Week of ${SHORT.format(dateOf(group[0]!.date))}`
+              : // A stub of a few days before the whole weeks: its dates, not a week.
+                [group[0]!, group.at(-1)!]
+                  .map((day) => SHORT.format(dateOf(day.date)))
+                  .filter((label, i, both) => i === 0 || label !== both[0])
+                  .join(" – ")
             : MONTH.format(dateOf(`${key}-15`));
       return { label, value: value === null ? null : format(value) };
     }),
@@ -582,7 +618,15 @@ const storyOf = (
           ? SHORT.format(dateOf(last))
           : `${SHORT.format(dateOf(first))} – ${SHORT.format(dateOf(last))}`
         : "",
-    share: { kicker: COPY.title, big: word, line: COPY.notMedical },
+    // The footer already says "not clinical advice": the line gives the dates.
+    share: {
+      kicker: COPY.title,
+      big: `${word.charAt(0).toUpperCase()}${word.slice(1)}`,
+      line:
+        first && last && first !== last
+          ? `${SHORT.format(dateOf(first))} – ${SHORT.format(dateOf(last))}`
+          : "",
+    },
     receipt: null,
     timing: "text",
   });
@@ -918,7 +962,7 @@ const storyOf = (
     });
   }
 
-  const moved = length > 10 ? movers(now, before) : [];
+  const moved = length > 10 ? movers(now, before, against) : [];
   if (moved.length > 0) {
     const open = moved.find((one) => !one.private);
     cards.push({
@@ -929,7 +973,7 @@ const storyOf = (
       share: {
         kicker: COPY.cardTitle.movers,
         big: open?.label ?? COPY.cardTitle.movers,
-        line: open?.sentence ?? "",
+        line: open?.line ?? "",
       },
       receipt: {
         rows: moved.map((one) => ({ label: one.label, value: one.fromTo })),
@@ -982,7 +1026,7 @@ const storyOf = (
         share: {
           kicker: COPY.cardTitle.receipts,
           big: receipts.map((one) => one.hero).join(" · "),
-          line: COPY.receiptsLine,
+          line: COPY.receiptsLine(bucketOf(days.length)),
         },
         receipt: {
           rows: receipts.map((one) => ({ label: one.label, value: one.hero })),
@@ -1005,7 +1049,7 @@ const storyOf = (
       share: {
         kicker: COPY.cardTitle.steps,
         big: steps[0]?.text ?? "",
-        line: COPY.notAdvice,
+        line: COPY.oneIdea,
       },
       receipt: null,
       timing: "text",

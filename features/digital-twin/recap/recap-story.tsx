@@ -11,6 +11,8 @@ import {
   useState,
 } from "react";
 
+import { hoursMinutes } from "@/infrastructure/charts/kit";
+
 import { RecapCardBody } from "./recap-cards";
 import { RECAP_COPY as COPY } from "./recap-copy";
 import { RecapCopyProvider } from "./recap-copy-context";
@@ -32,6 +34,7 @@ import {
 import { posterFor, shareTextOf } from "./recap-poster";
 import { shareRoute } from "./recap-route";
 import { RecapReceipt } from "./recap-receipt";
+import { shareChartOf } from "./recap-share-chart";
 import { type TwinCapture } from "../kiosk/kiosk-twin";
 import {
   type Poster,
@@ -354,6 +357,8 @@ export const RecapStory = ({
     const route = shareRoute(card.route, card.locationInShares);
     return route === null ? null : routeImageUrl(route, getComputedStyle(element).color);
   };
+  // The chart the card shows, drawn into its saved PNG (fixed labels only, never a name), with "Hide numbers" applied.
+  const chart = shareChartOf(card, hidden, hoursMinutes);
   const fileName = shareFileName(saved.title, recap.period);
 
   // The closing card saves as a poster: its persona, your twin from the front, three numbers.
@@ -375,7 +380,7 @@ export const RecapStory = ({
     const poster = posterOf(element);
     const ok = poster
       ? await savePoster(element, poster, fileName, twinCapture.current?.() ?? null)
-      : await saveShareCard(element, text, fileName, pictureOf(element));
+      : await saveShareCard(element, text, fileName, pictureOf(element), chart);
     setSaving(ok ? "done" : "idle");
   };
 
@@ -394,7 +399,7 @@ export const RecapStory = ({
     void (
       poster
         ? posterFile(element, poster, fileName, twinCapture.current?.() ?? null)
-        : shareCardFile(element, text, fileName, pictureOf(element))
+        : shareCardFile(element, text, fileName, pictureOf(element), chart)
     )
       .then((file) => {
         if (cancelled) return;
