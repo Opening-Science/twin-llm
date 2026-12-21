@@ -13,6 +13,7 @@ const run = (events: readonly KioskEvent[], beats = 3): KioskSession =>
 
 const press = (nowMs: number): KioskEvent => ({ type: "press", nowMs });
 const tick = (nowMs: number): KioskEvent => ({ type: "tick", nowMs });
+const voice = (nowMs: number): KioskEvent => ({ type: "voice", nowMs });
 
 describe("kioskSession", () => {
   test("waits in the attract loop until a press", () => {
@@ -63,6 +64,15 @@ describe("kioskSession", () => {
       beat: 1,
       lastPressMs: IDLE_RESET_MS - 1,
     });
+  });
+
+  test("speaking keeps the visit going on the same beat, and starts nothing in the attract loop", () => {
+    expect(run([press(0), voice(IDLE_RESET_MS - 1), tick(IDLE_RESET_MS + 10)])).toEqual({
+      phase: "day",
+      beat: 0,
+      lastPressMs: IDLE_RESET_MS - 1,
+    });
+    expect(run([voice(0)])).toBe(ATTRACT);
   });
 
   test("every way back is the very value it started from, so nothing of the visit is kept", () => {

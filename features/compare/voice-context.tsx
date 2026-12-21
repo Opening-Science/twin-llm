@@ -47,7 +47,8 @@ const VoiceContext = createContext<Voice>({
 
 export const useVoice = (): Voice => useContext(VoiceContext);
 
-const readVoiceOn = async (): Promise<boolean> => {
+/** Whether the speech sidecar is set up here; no on any failure. */
+export const readVoiceOn = async (): Promise<boolean> => {
   try {
     const response = await fetch("/api/voice/status");
     if (!response.ok) return false;

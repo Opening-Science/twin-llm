@@ -33,6 +33,7 @@ import { kioskHint } from "./kiosk-hint";
 import { ATTRACT, type KioskEvent, kioskSession } from "./kiosk-session";
 import { type KioskInput, keyboardTrigger, type KioskTrigger } from "./kiosk-trigger";
 import { NOTHING_SHOWN, type TwinShown } from "./twin-shown";
+import { KioskVoice, useVoiceOn } from "./kiosk-voice";
 
 const KioskTwin = dynamic(() => import("./kiosk-twin").then((mod) => mod.KioskTwin), {
   ssr: false,
@@ -57,6 +58,9 @@ const DEFAULT_TRIGGERS: readonly KioskTrigger[] = [keyboardTrigger];
  * beat, drawn as one chart-kit card, and the twin lights the beat's organ. The last beat, or a minute with no press, goes back to the
  * attract loop with nothing of the visit kept (`kiosk-session.ts`). The
  * screen draws what the day says and computes nothing.
+ *
+ * When voice is set up on the machine, a microphone under the twin takes
+ * spoken questions (`kiosk-voice.tsx`), fresh for each visit.
  *
  * The kiosk is always dark, whatever the machine's setting: the pale body
  * reads against a dark room, and nobody at a kiosk picks a theme.
@@ -120,6 +124,20 @@ export const KioskScreen = ({
   }, [playing]);
   const hint = kioskHint(session, count, nowMs);
 
+  const voiceOn = useVoiceOn();
+  const voiceActivity = useCallback(
+    () => dispatch({ type: "voice", nowMs: Date.now() }),
+    [],
+  );
+  // A new visit for the voice each time the kiosk goes back to the start, so
+  // nothing said or picked there reaches the next person.
+  const [visit, setVisit] = useState({ playing, resets, count: 0 });
+  if (visit.resets !== resets || (visit.playing && !playing)) {
+    setVisit({ playing, resets, count: visit.count + 1 });
+  } else if (visit.playing !== playing) {
+    setVisit({ ...visit, playing });
+  }
+
   // Back in the attract loop (or reset by staff), focus leaves whatever the
   // last visitor reached.
   useEffect(() => {
@@ -145,6 +163,7 @@ export const KioskScreen = ({
         ) : hydrated ? (
           <p className="kiosk-twin-note">{KIOSK_NEEDS_WEBGL}</p>
         ) : null}
+        {voiceOn ? <KioskVoice key={visit.count} onActivity={voiceActivity} /> : null}
       </div>
       <div className="kiosk-panel">
         {index !== null && focus ? (

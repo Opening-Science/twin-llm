@@ -11,6 +11,7 @@ import { startRecording } from "@/infrastructure/speech/recorder";
 
 import {
   type Hold,
+  isHoldKey,
   MICROPHONE_LINES,
   pushToTalkLabel,
   type PushToTalkPhase,
@@ -25,7 +26,8 @@ import {
  * `/api/voice/transcribe` and on to the speech sidecar on this machine; the
  * text comes back and is sent like a typed prompt. Beside it the language the
  * sidecar listens and speaks in, English or German. Shown only when voice is
- * set up.
+ * set up. With `holdKey` that key held anywhere on the page works the button
+ * too (the kiosk's M, for a desk test or a USB button).
  */
 
 const MicIcon = () => (
@@ -51,6 +53,7 @@ export const PushToTalk = ({
   onLanguage,
   onHeard,
   onListen,
+  holdKey,
 }: Readonly<{
   language: SpeechLanguage;
   disabled: boolean;
@@ -58,6 +61,8 @@ export const PushToTalk = ({
   onHeard: (heard: VoiceHeard) => void;
   /** Called as the microphone opens, so nothing the app is saying gets recorded. */
   onListen?: () => void;
+  /** A key that, held anywhere on the page, holds the button. */
+  holdKey?: string;
 }>) => {
   const [phase, setPhase] = useState<PushToTalkPhase>("idle");
   const [problem, setProblem] = useState<string | null>(null);
@@ -103,6 +108,31 @@ export const PushToTalk = ({
     if (result.ok) onHeard(result.heard);
     else setProblem(result.message);
   };
+
+  // The hold key reads the latest begin and finish, so the listener is added once.
+  const latest = useRef({ begin, finish });
+  useEffect(() => {
+    latest.current = { begin, finish };
+  });
+  useEffect(() => {
+    if (holdKey === undefined) return;
+    const down = (event: globalThis.KeyboardEvent) => {
+      if (!isHoldKey(event, holdKey)) return;
+      event.preventDefault();
+      if (!event.repeat) latest.current.begin();
+    };
+    const up = (event: globalThis.KeyboardEvent) => {
+      if (!isHoldKey(event, holdKey)) return;
+      event.preventDefault();
+      void latest.current.finish();
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+    };
+  }, [holdKey]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== " " && event.key !== "Enter") return;

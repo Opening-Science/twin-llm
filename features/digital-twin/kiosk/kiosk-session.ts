@@ -7,7 +7,7 @@
  * - `day`: someone pressed. The day plays beat by beat, a press going on.
  *
  * A press on the last beat ends the day, and so does a stretch with no press
- * (`IDLE_RESET_MS`) or a reset (staff at the kiosk pressing Escape). Either
+ * (`IDLE_RESET_MS`; speaking counts as a press for this, `voice`) or a reset (staff at the kiosk pressing Escape). Either
  * way the session goes back to exactly `ATTRACT`, the value it started from:
  * nothing of the visit is kept.
  */
@@ -20,6 +20,8 @@ export type KioskEvent =
   | Readonly<{ type: "press"; nowMs: number }>
   | Readonly<{ type: "back"; nowMs: number }>
   | Readonly<{ type: "tick"; nowMs: number }>
+  /** Someone is speaking or was just heard: the visit goes on, on the same beat. */
+  | Readonly<{ type: "voice"; nowMs: number }>
   | Readonly<{ type: "reset" }>;
 
 export const ATTRACT: KioskSession = Object.freeze({ phase: "attract" });
@@ -50,6 +52,8 @@ export const kioskSession = (
         beat: Math.max(session.beat - 1, 0),
         lastPressMs: event.nowMs,
       };
+    case "voice":
+      return { ...session, lastPressMs: event.nowMs };
     case "tick":
       return event.nowMs - session.lastPressMs >= IDLE_RESET_MS ? ATTRACT : session;
   }

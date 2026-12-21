@@ -4034,6 +4034,62 @@
   outline-offset: -6px;
 }
 
+/* Push to talk (kiosk-voice.tsx): the chat's microphone, drawn large at the
+   foot of the twin and above the screen-wide press, so holding it never
+   moves the day on. Only the buttons take a press; the words do not. */
+.kiosk-voice {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 11;
+  display: grid;
+  justify-items: end;
+  gap: 0.5em;
+  padding: 0 clamp(0.5rem, 2vw, 4rem) clamp(0.25rem, 1vh, 2rem);
+  font-size: clamp(0.9rem, 1.45vh, 3.8rem);
+  pointer-events: none;
+}
+
+/* The words stay in the free space beside the body, three lines at most. */
+.kiosk-heard {
+  display: -webkit-box;
+  max-width: min(100%, 13em);
+  overflow: hidden;
+  color: color-mix(in oklab, var(--stage-foreground) 80%, transparent);
+  text-align: right;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.kiosk-voice .voice-control {
+  gap: 0.6em;
+  pointer-events: auto;
+}
+
+.kiosk-voice .voice-language {
+  height: 2.4em;
+  min-width: 3em;
+  font-size: 0.8em;
+}
+
+.kiosk-voice .voice-talk {
+  width: 3.4em;
+  height: 3.4em;
+}
+
+.kiosk-voice .voice-talk svg {
+  width: 1.6em;
+  height: 1.6em;
+}
+
+/* The status line names a problem in words, under the button's own label. */
+.kiosk-voice .voice-status {
+  order: -1;
+  max-width: 16em;
+  font-size: 0.8em;
+  white-space: normal;
+}
+
 /* The day strip: midnight to midnight, a tick per beat time. Shapes carry the
    meaning (tall solid tick = now, ring over a hatched band = worth a look). */
 .kiosk-strip {

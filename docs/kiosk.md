@@ -79,6 +79,23 @@ the attract loop, so a desk test, a USB button that sends a key, or staff at the
 all work. The light ring on the kiosk's stand will be a third with the same shape, once
 how it talks to the browser is decided.
 
+## Voice
+
+When the speech service runs on the machine (`VOICE_SIDECAR_URL`, see
+[voice.md](voice.md)), a microphone stands at the foot of the twin (#616,
+`kiosk-voice.tsx`). Hold it, or hold M, speak and let go: the service on the same
+machine writes the words down and the kiosk shows them. EN or DE beside it picks the
+language. Speaking keeps a visit going like a press does, holding the microphone never
+moves the day on, and what was said and the language picked are dropped on the way back
+to the attract loop. Without the service the microphone is not drawn.
+
+Still open: the speech routes need a signed-in person and the kiosk has none. With
+sign-in off (`AUTH_DISABLED=true`) voice works under `bun run dev`, but a production
+build refuses sign-in off (`infrastructure/env.ts`), so the kiosk machine needs its own
+answer before the panel run. Chromium asks once for the microphone; on the kiosk machine
+allow it for the page in advance (the `AudioCaptureAllowedUrls` policy), so no visitor
+sees the question.
+
 ## Running it on the screen
 
 The demo body has to be on the machine first (`bun run anatomy:fetch`, see

@@ -114,3 +114,13 @@ export const DEMO_BODY_BAKED_BY: Readonly<Record<DemoBake, string>> = {
  */
 export const demoBodyCredit = (bake: DemoBake): string =>
   `Body: ANNY, NAVER LABS Europe / NAVER Corporation; baked by ${DEMO_BODY_BAKED_BY[bake]}. Apache-2.0 code, CC0 shapes derived from MakeHuman. arXiv:2511.03589.`;
+/** Beside the microphone before anything is heard (#616). */
+export const KIOSK_VOICE_HINT = "Hold the microphone and speak.";
+
+/**
+ * What the speech service wrote down, shown until the next question. The
+ * service sometimes puts its own quotation marks round the words; the kiosk
+ * puts one pair.
+ */
+export const kioskHeard = (text: string): string =>
+  `You said: “${text.trim().replace(/^["'“”„]+|["'“”„]+$/g, "")}”`;

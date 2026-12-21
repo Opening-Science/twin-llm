@@ -95,6 +95,36 @@ export const startHold = (
   };
 };
 
+/** A key press, as far as the hold key needs it. */
+export type HoldKeyEvent = Readonly<{
+  key: string;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  target: unknown;
+}>;
+
+/**
+ * Whether a key on the window holds the button (the kiosk's M): that key in
+ * either case, with no modifier, and never while someone types into a
+ * field.
+ */
+export const isHoldKey = (event: HoldKeyEvent, holdKey: string): boolean => {
+  if (event.key.toLowerCase() !== holdKey.toLowerCase()) return false;
+  if (event.altKey || event.ctrlKey || event.metaKey) return false;
+  const target = event.target as {
+    tagName?: unknown;
+    isContentEditable?: unknown;
+  } | null;
+  const tag = typeof target?.tagName === "string" ? target.tagName : "";
+  return (
+    tag !== "INPUT" &&
+    tag !== "TEXTAREA" &&
+    tag !== "SELECT" &&
+    target?.isContentEditable !== true
+  );
+};
+
 const VOICE_LANGUAGE_KEY = "twinllm.voice.language";
 
 /** German when the browser's first language is German, English otherwise. */
