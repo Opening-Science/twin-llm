@@ -281,18 +281,3 @@ describe("installed status", () => {
     );
   });
 });
-
-describe("the Organs view veil (#1073)", () => {
-  test("is off by default and switches without touching depth or layers", () => {
-    expect(initialAnatomyState.veil).toBe(false);
-    const on = run(
-      initialAnatomyState,
-      { type: "depth", depth: 3 },
-      { type: "veil", on: true },
-    );
-    expect(on.veil).toBe(true);
-    expect(on.targetDepth).toBe(3);
-    expect(on.layers).toBe(initialAnatomyState.layers);
-    expect(anatomyReducer(on, { type: "veil", on: true })).toBe(on);
-  });
-});

@@ -422,30 +422,25 @@ describe("highlight picker", () => {
   });
 });
 
-describe("Organs view: organs only or skin and bones (#1073)", () => {
-  const twoStop = (state: AnatomyState): string =>
-    renderToStaticMarkup(
-      createElement(AnatomyControls, {
-        state,
-        installed: ALL_INSTALLED,
-        dispatch: () => undefined,
-        onInteract: () => undefined,
-        twoStop: true,
-      }),
-    );
-
-  test("the switch shows only in Organs view, organs only by default", () => {
-    expect(twoStop({ ...initialAnatomyState, targetDepth: 0 })).not.toContain(
-      "Skin and bones",
-    );
-    const organs = twoStop({ ...initialAnatomyState, targetDepth: 3 });
-    expect(organs).toContain('aria-label="Organs view shows"');
-    expect(organs).toContain('aria-pressed="true">Organs only</button>');
-    expect(organs).toContain('aria-pressed="false">Skin and bones</button>');
-  });
-
-  test("skin and bones pressed when the veil is on", () => {
-    const html = twoStop({ ...initialAnatomyState, targetDepth: 3, veil: true });
-    expect(html).toContain('aria-pressed="true">Skin and bones</button>');
+describe("Organs view: organs only, no skin-and-bones switch", () => {
+  test("the two-stop controls offer no switch in Organs view or Body view", () => {
+    for (const targetDepth of [0, 3]) {
+      const html = renderToStaticMarkup(
+        createElement(AnatomyControls, {
+          state: { ...initialAnatomyState, targetDepth },
+          installed: ALL_INSTALLED,
+          dispatch: () => undefined,
+          onInteract: () => undefined,
+          twoStop: true,
+        }),
+      );
+      expect(html).not.toContain("Skin and bones");
+      expect(html).not.toContain("Organs only");
+      // The View group still renders, with the stop for this depth pressed.
+      expect(html).toContain('role="group" aria-label="View"');
+      const organs = targetDepth >= 1.5;
+      expect(html).toContain(`aria-pressed="${organs}">Organs</button>`);
+      expect(html).toContain(`aria-pressed="${!organs}">Body</button>`);
+    }
   });
 });
