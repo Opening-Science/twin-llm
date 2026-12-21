@@ -1,4 +1,4 @@
-import { Box3, type Object3D, Vector3 } from "three";
+import { Box3, Mesh, type Object3D, Vector3 } from "three";
 import { type GLTF } from "three/addons/loaders/GLTFLoader.js";
 
 import { type AtlasId } from "@/packages/anatomy/manifest";
@@ -6,8 +6,10 @@ import { hasNerves, isNerveGroup, nervesApiUrl } from "@/packages/anatomy/nerves
 
 import { disposeObject3D } from "../dispose-object";
 import { type AnatomyLoad } from "./anatomy-state";
+import { matchLimbs } from "./limb-match";
 import { loadAtlasGltf } from "./load-atlas";
 import { type PreparedAtlas } from "./prepare-atlas";
+import { fittedVesselNames } from "./standalone-vasculature";
 
 export type LoadAtlas = (
   url: string,
@@ -25,6 +27,25 @@ export const addPeripheralNerves = (atlas: Object3D, nerves: Object3D): void => 
   atlas.updateMatrixWorld(true);
   nerves.updateMatrixWorld(true);
   for (const node of [...nerves.children]) atlas.attach(node);
+  matchFittedLimbs(atlas);
+};
+
+/**
+ * When the atlas carries BodyParts3D's vessels fitted to its anatomy (Your
+ * Twin's female demo body), puts them and the nerves in the same arms and
+ * legs (`limb-match.ts`). Any other atlas is left as it is.
+ */
+const matchFittedLimbs = (atlas: Object3D) => {
+  let vessels: Mesh | null = null;
+  atlas.traverse((node) => {
+    if (!vessels && node instanceof Mesh && fittedVesselNames(node)) vessels = node;
+  });
+  const names = vessels && fittedVesselNames(vessels);
+  if (!vessels || !names) return;
+  if (!matchLimbs(atlas, vessels, names))
+    console.warn(
+      "[anatomy] Vessels and nerves left apart in the limbs: landmarks missing.",
+    );
 };
 
 /**

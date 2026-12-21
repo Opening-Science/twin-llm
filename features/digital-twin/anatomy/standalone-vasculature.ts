@@ -27,6 +27,15 @@ import {
 
 const VESSEL_FRAME = "vesselFrame";
 
+const fittedNames = new WeakMap<Mesh, readonly string[]>();
+/**
+ * BodyParts3D's structure names for vessels fitted to an atlas's anatomy, by
+ * their `_structure` id: what `matchLimbs` reads the arm joints from. Null for
+ * any other mesh.
+ */
+export const fittedVesselNames = (mesh: Mesh): readonly string[] | null =>
+  fittedNames.get(mesh) ?? null;
+
 /**
  * Where BodyParts3D's frame sits in `root`'s own frame after its vessels were
  * moved in: what the vessel particles, authored on BodyParts3D, need to run
@@ -187,15 +196,11 @@ export function replaceStandaloneVasculature(
   if (fitToAnatomy && !fit)
     console.warn("[anatomy] Vessels registered at the heart: anatomy landmarks missing.");
   const intoOrgans = fromOrgans.clone().multiply(fit?.registration ?? registration);
-  if (fit)
-    bakeFit(
-      geometry,
-      fit,
-      cardiovascular.matrixWorld,
-      fromOrgans,
-      structuresOf(cardiovascular),
-    );
-  else vessels.applyMatrix4(intoOrgans.clone().multiply(cardiovascular.matrixWorld));
+  const names = structuresOf(cardiovascular);
+  if (fit) {
+    bakeFit(geometry, fit, cardiovascular.matrixWorld, fromOrgans, names);
+    if (names) fittedNames.set(vessels, names);
+  } else vessels.applyMatrix4(intoOrgans.clone().multiply(cardiovascular.matrixWorld));
   for (const native of nativeVessels) {
     native.removeFromParent();
     disposeObject3D(native);
