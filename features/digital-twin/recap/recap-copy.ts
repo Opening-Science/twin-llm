@@ -27,6 +27,13 @@ export const firstName = (label: string | null | undefined): string | null =>
 const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
 
+/** Night counts in words, so a saved card's caption carries no digit under Hide numbers. */
+const NIGHTS: Readonly<Record<number, string>> = {
+  7: "seven",
+  10: "ten",
+  14: "fourteen",
+};
+
 /** How a recap names its person, in the places a sentence needs them. */
 const personOf = (viewer: RecapViewer) => {
   if (viewer.kind === "own") {
@@ -157,6 +164,9 @@ export const recapCopy = (viewer: RecapViewer) => {
     usualBed: "Usual",
     lastBed: "Last night",
     bedtimes: "Lights out",
+    /** What the bedtime bars show, for a saved card where no readout can explain them. */
+    bedtimesNote: (nights: number, gap: boolean) =>
+      `The last ${NIGHTS[nights] ?? "few"} nights, one bar each: a taller bar is a later night.${gap ? " A gap is a night with no record." : ""}`,
     walks: (count: number) => `on ${plural(count, "walk", "walks")} with location on`,
     trailNote: "Synthetic route",
     /** The trail card's note when its route came from imported GPX files. */
@@ -178,6 +188,11 @@ export const recapCopy = (viewer: RecapViewer) => {
       shifting: "Shifting nights",
     },
     personaNote: `A pattern in ${who.possessive} data, not clinical advice.`,
+    /** What moved, on a saved card under its label: the change and what it is against. */
+    movedLine: (up: boolean, amount: string, against: string) =>
+      `${up ? "Up" : "Down"} ${amount} against ${against}.`,
+    /** Next steps, on a saved card: the footer already says it is not clinical advice. */
+    oneIdea: "One idea to try.",
     moved: (label: string, up: boolean, amount: string) =>
       `${label} ${up ? "up" : "down"} ${amount}`,
     movedNote: `Against ${who.possessive} own earlier days`,
@@ -238,7 +253,9 @@ export const recapCopy = (viewer: RecapViewer) => {
     copied: "Copied",
     preparing: "Preparing…",
     shareFailed: "Couldn't share. Try Save",
-    receiptsLine: "Month by month: sleep and steps.",
+    /** Names how the receipts' bars are grouped, which follows the period's length. */
+    receiptsLine: (by: "day" | "week" | "month") =>
+      `${by === "day" ? "Day by day" : by === "week" ? "Week by week" : "Month by month"}: sleep and steps.`,
     // Your own ideas are put to you; a subject's name no one, as they are not the reader.
     tip: who.own
       ? {

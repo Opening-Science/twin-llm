@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { bigSizeOf, footerLines, shareFileName, wrapLines } from "./recap-save";
+import {
+  bigLines,
+  bigSizeOf,
+  centredTop,
+  footerLines,
+  shareFileName,
+  wrapLines,
+} from "./recap-save";
 
 describe("wrapLines", () => {
   const measure = (line: string) => line.length;
@@ -149,5 +156,32 @@ describe("footerLines", () => {
     expect(footerLines(footer, 12, measure).every((line) => line.length <= 12)).toBe(
       true,
     );
+  });
+});
+
+describe("bigLines", () => {
+  const measure = (line: string) => line.length;
+  const big = "7 hr 21 min · 9,726";
+
+  test("keeps the big words on one line when they fit", () => {
+    expect(bigLines(big, 30, measure)).toEqual([big]);
+  });
+
+  test("splits at the dot, leaving no dot at a line's end", () => {
+    expect(bigLines(big, 15, measure)).toEqual(["7 hr 21 min", "9,726"]);
+  });
+
+  test("word-wraps when there is no dot", () => {
+    expect(bigLines("Steady sleeper", 8, measure)).toEqual(["Steady", "sleeper"]);
+  });
+});
+
+describe("centredTop", () => {
+  test("centres a short block in the room", () => {
+    expect(centredTop(200, 300, 1700)).toBe(900);
+  });
+
+  test("never starts above the top when the block fills the room", () => {
+    expect(centredTop(2000, 300, 1700)).toBe(300);
   });
 });

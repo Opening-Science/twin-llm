@@ -480,7 +480,7 @@ export const RecapCardBody = ({
       return (
         <>
           <Kicker>{card.title}</Kicker>
-          <Line>{COPY.receiptsLine}</Line>
+          <Line>{card.share.line}</Line>
           <div className="recap-receipts">
             {card.receipts.map((receipt) => (
               <Plate key={receipt.label}>
