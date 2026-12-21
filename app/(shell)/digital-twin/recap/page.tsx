@@ -22,6 +22,7 @@ import {
   routeWindow,
   withRouteWalk,
 } from "@/features/digital-twin/recap/recap-real-routes";
+import { onFootByDay, withOnFoot } from "@/features/digital-twin/recap/recap-pace";
 import { recapScanUrl } from "@/features/digital-twin/recap/recap-scan";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { database } from "@/infrastructure/database";
@@ -124,9 +125,11 @@ async function PersonalRecap({
   // Walks from imported GPX routes (Customize · Data) fill days a wearable left empty.
   const walks = routesByDay(routes, zone);
   const filled = withRouteWalk(walks);
+  // The same tracks as walks and runs by pace, for the Walking and running card.
+  const onFoot = withOnFoot(onFootByDay(routes, zone));
   const recap = asOwnRoutes(
     buildRecap(
-      personalHistory(rows.map((row) => ({ ...row, day: filled(row.day) }))),
+      personalHistory(rows.map((row) => ({ ...row, day: onFoot(filled(row.day)) }))),
       period,
       undefined,
       routeOfDay(walks),

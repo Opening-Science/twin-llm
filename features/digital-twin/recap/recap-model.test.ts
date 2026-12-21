@@ -36,7 +36,7 @@ describe("parsePeriod", () => {
 });
 
 describe("buildRecap", () => {
-  test("the story grows with the period: six cards for a day, ten for a week, twelve for six months", () => {
+  test("the story grows with the period: six cards for a day, eleven for a week, thirteen for six months", () => {
     expect(ids("1d")).toEqual([
       "intro",
       "headline",
@@ -53,6 +53,7 @@ describe("buildRecap", () => {
       "heart",
       "activity",
       "trail",
+      "pace",
       "rhythm",
       "steps",
       "share",
@@ -65,6 +66,7 @@ describe("buildRecap", () => {
       "heart",
       "activity",
       "trail",
+      "pace",
       "rhythm",
       "movers",
       "receipts",
