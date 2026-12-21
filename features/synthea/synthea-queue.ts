@@ -48,6 +48,8 @@ export type QueueDeps = Readonly<{
   resultTtlMs: number;
   /** How many jobs may wait behind the running one. */
   maxQueued: number;
+  /** Hears each change of a job's state (not its progress), for the activity tray. */
+  onChange?: (job: JobView) => void;
 }>;
 
 export type JobView = Readonly<{
@@ -101,7 +103,16 @@ export const createJobQueue = (deps: QueueDeps): JobQueue => {
     if (current === undefined) return null;
     const next = { ...current, ...change };
     jobs.set(id, next);
+    if (next.state !== current.state) tell(next);
     return next;
+  };
+
+  const tell = (job: Job): void => {
+    try {
+      deps.onChange?.(view(job));
+    } catch (error) {
+      deps.logError("[synthea] a change listener failed", error);
+    }
   };
 
   const waiting = (): readonly Job[] =>
@@ -205,6 +216,7 @@ export const createJobQueue = (deps: QueueDeps): JobQueue => {
       endedAt: null,
     };
     jobs.set(job.id, job);
+    tell(job);
     pump();
     return { ok: true, job: view(jobs.get(job.id) ?? job) };
   };

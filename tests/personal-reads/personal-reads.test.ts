@@ -735,6 +735,16 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
     kind: "exempt",
     why: "the illustrative mock day from a fixture; no subject is read",
   },
+  "GET /api/activity": {
+    kind: "exempt",
+    why: "the viewer's long jobs (docs/activity.md): fixed labels and skill names, times and app paths, no question, answer or value",
+    whileLocked: "answers no jobs while locked without counting as use",
+  },
+  "GET /api/activity/events": {
+    kind: "exempt",
+    why: "the same jobs as a Server-Sent Events feed (docs/activity.md)",
+    whileLocked: "says locked and ends while locked, without counting as use",
+  },
   "GET /api/tasks/notice": {
     kind: "exempt",
     why: "counts unseen scheduled runs (#54): skill names and thread ids, no question or answer",
