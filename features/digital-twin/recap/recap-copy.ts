@@ -193,8 +193,14 @@ export const recapCopy = (viewer: RecapViewer) => {
     paceNote: "The demo body walks and runs; it is not recorded motion",
     paceObject: (clip: "walk" | "run") =>
       clip === "walk" ? "The demo body, walking" : "The demo body, running",
-    latestWalk: (km: string, time: string | null) =>
-      time === null ? `Latest walk: ${km} km` : `Latest walk: ${km} km · ${time}`,
+    // Each number keeps its unit on the same line ("3.4 km", "38 min"):
+    // the spaces inside them do not break.
+    latestWalk: (km: string, time: string | null) => {
+      const distance = `${km}\u00a0km`;
+      return time === null
+        ? `Latest walk: ${distance}`
+        : `Latest walk: ${distance} · ${time.replaceAll(" ", "\u00a0")}`;
+    },
     rhythm: (bed: string, spread: number) =>
       `${who.Possessive} lights went out around ${bed}, give or take ${spread} minutes.`,
     persona: {

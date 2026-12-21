@@ -1155,6 +1155,21 @@
       @apply h-[min(16rem,34cqh)];
     }
 
+    /* Where you moved: only the globe or map frame gives up height, down to
+       10rem, and stays square; the latest walk below it keeps its size. So
+       the card fits above Save on a short laptop screen (1280 × 720). */
+    .recap-card .recap-hero:has(> .recap-globe-frame) {
+      @apply min-h-0 shrink;
+    }
+
+    .recap-card .recap-hero:has(> .recap-globe-frame) > :not(.recap-globe-frame) {
+      @apply shrink-0;
+    }
+
+    .recap-card .recap-hero > .recap-globe-frame {
+      @apply h-[min(20rem,calc(100cqi-3rem))] min-h-40 w-auto max-w-full;
+    }
+
     /* A hero with the twin in it may shrink, but only the twin gives up
        height, down to 10rem (8rem for the small twin beside a chart); the
        words beside it keep their size. So a card fits above Save on a
@@ -1364,7 +1379,7 @@
   }
 
   .recap-arrival {
-    @apply text-center font-mono text-xl tabular-nums opacity-0 transition-opacity duration-700 data-shown:opacity-100;
+    @apply text-center font-mono text-xl text-balance tabular-nums opacity-0 transition-opacity duration-700 data-shown:opacity-100;
   }
 
   /* The big one: a giant number, its words, and a dot per night. */
