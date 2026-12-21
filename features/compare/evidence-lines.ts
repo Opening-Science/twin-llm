@@ -33,13 +33,17 @@ type Document = ResponseDocumentV1;
 const isDeclined = (document: Document | null): boolean =>
   document?.answer_class === "declined_decision_support";
 
-/** At most one banner per kind, in order: declined, abstained, guideline only. */
-export const panelBanners = (document: Document | null): string[] => {
+/**
+ * At most one banner per kind, in order: declined, abstained, guideline only.
+ * The abstained banner says the reply is withheld, so an answer shown with
+ * no lookup (`withheld` false) does not carry it; its column has its own note.
+ */
+export const panelBanners = (document: Document | null, withheld = true): string[] => {
   if (document === null) return [];
   const declined = isDeclined(document);
   return [
     ...(declined ? [DECLINED_BANNER] : []),
-    ...(!declined && document.abstained ? [ABSTAIN_BANNER] : []),
+    ...(!declined && document.abstained && withheld ? [ABSTAIN_BANNER] : []),
     ...(!declined &&
     !document.sufficient_data &&
     document.data_basis.sources.guidelines.length > 0

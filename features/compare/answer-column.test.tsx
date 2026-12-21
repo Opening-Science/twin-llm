@@ -6,6 +6,7 @@ import { MODEL_TIMED_OUT_SENTENCE } from "@/infrastructure/first-byte-timeout-fe
 
 import { AnswerColumn, FAILED_HEADING } from "./answer-column";
 import type { AnswerState } from "./conversation";
+import { DEFAULT_UNCHECKED_ANSWERS } from "./unchecked-answers";
 
 /** Synthetic answers only; no person's data. */
 
@@ -25,6 +26,7 @@ const render = (each: AnswerState) =>
       answer: each,
       prompt: "How did synthetic subject 29bbf012 sleep?",
       catalog: null,
+      uncheckedAnswers: DEFAULT_UNCHECKED_ANSWERS,
       onRetry: () => undefined,
     }),
   );

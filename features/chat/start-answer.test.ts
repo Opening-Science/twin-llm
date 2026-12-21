@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { describe, expect, test } from "bun:test";
 
 import {
@@ -10,6 +12,11 @@ import {
   GENOME_THREAD_SENTENCE,
 } from "@/infrastructure/genome-thread-policy";
 import { type AppliedEffort, EFFORT_AUDIT_TOOL } from "@/infrastructure/chat-effort";
+import {
+  CHAT_IMAGES_REFUSED,
+  IMAGES_NOT_LOCAL_SENTENCE,
+  IMAGES_ONLY_NOW_SENTENCE,
+} from "@/infrastructure/chat-images";
 import type { LiveSourceId } from "@/infrastructure/live-sources";
 import type { CatalogAgent } from "@/infrastructure/model-catalog";
 import type { TurnSkill } from "@/infrastructure/skill-gate";
@@ -18,6 +25,7 @@ import { WEARABLE_SOURCES_TOOL_PREFIX } from "@/infrastructure/wearable-source-a
 import type { AppendInput } from "@/packages/audit/append";
 import { sha256Hex } from "@/packages/audit/hash";
 
+import { CHAT_IMAGES_AUDIT_TOOL } from "./chat-images";
 import type { ChatRequest } from "./chat-request";
 import { type ChatProviderSettings, createStartAnswer } from "./start-answer";
 import type { StreamContext } from "./stream-model-response";
@@ -931,5 +939,111 @@ describe("chat start: wearable sources row (#464)", () => {
     );
     expect((await refusedTurn.startAnswer(ACTOR, APP_USER, CALL)).status).toBe(400);
     expect(refusedTurn.sources).toEqual([]);
+  });
+});
+
+describe("chat start: images in the question", () => {
+  const OLLAMA: ChatProviderSettings = {
+    dataMode: "synthetic",
+    provider: "ollama",
+    exoscalePersonalData: "off",
+  };
+  // A made-up JPEG: the signature, then zeros.
+  const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(28)]);
+  const IMAGE = { mediaType: "image/jpeg" as const, data: JPEG.toString("base64") };
+  const WITH_IMAGE: ChatRequest = {
+    ...CALL,
+    messages: [{ role: "user", content: "What does this show?", images: [IMAGE] }],
+  };
+
+  test("a model that can see: audited with count, type, size and hash, then streamed with them", async () => {
+    const { startAnswer, calls, audits, streamed } = harness(OLLAMA, NO_WEARABLES);
+    const response = await startAnswer(ACTOR, APP_USER, WITH_IMAGE, null, {
+      canThink: false,
+      canSee: true,
+    });
+    expect(response.status).toBe(200);
+    expect(calls).toEqual([`wearables synthetic ${APP_USER}`, "audit", "stream"]);
+    expect(audits).toEqual([
+      {
+        actor: ACTOR,
+        sessionId: CALL.turnId,
+        subjectRef: null,
+        tool: CHAT_IMAGES_AUDIT_TOOL,
+        args: {
+          modelId: CALL.modelId,
+          images: [
+            {
+              mediaType: "image/jpeg",
+              bytes: JPEG.length,
+              sha256: createHash("sha256").update(JPEG).digest("hex"),
+            },
+          ],
+        },
+        result: { sent: 1 },
+        rowCount: 1,
+      },
+    ]);
+    expect(streamed.map((context) => context.images)).toEqual([[IMAGE]]);
+  });
+
+  test("a model that cannot see gets the words only: no images row, no images streamed", async () => {
+    const { startAnswer, calls, streamed } = harness(OLLAMA, NO_WEARABLES);
+    const response = await startAnswer(ACTOR, APP_USER, WITH_IMAGE, null, {
+      canThink: false,
+    });
+    expect(response.status).toBe(200);
+    expect(calls).toEqual([`wearables synthetic ${APP_USER}`, "stream"]);
+    expect(streamed.map((context) => context.images)).toEqual([undefined]);
+  });
+
+  test("a hosted model is refused before anything is read; the sentence is stored", async () => {
+    const { startAnswer, calls, refused } = harness(
+      { dataMode: "synthetic", provider: "exoscale", exoscalePersonalData: "off" },
+      NO_WEARABLES,
+    );
+    const response = await startAnswer(ACTOR, APP_USER, WITH_IMAGE, null, {
+      canThink: false,
+      canSee: true,
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      code: CHAT_IMAGES_REFUSED,
+      error: IMAGES_NOT_LOCAL_SENTENCE,
+    });
+    expect(calls).toEqual(["refused"]);
+    expect(refused).toEqual([refusedRow(IMAGES_NOT_LOCAL_SENTENCE)]);
+  });
+
+  test("an image on an earlier message is refused", async () => {
+    const { startAnswer, calls } = harness(OLLAMA, NO_WEARABLES);
+    const response = await startAnswer(
+      ACTOR,
+      APP_USER,
+      {
+        ...CALL,
+        messages: [
+          { role: "user", content: "First", images: [IMAGE] },
+          { role: "assistant", content: "Answer" },
+          { role: "user", content: "Second" },
+        ],
+      },
+      null,
+      { canThink: false, canSee: true },
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      code: CHAT_IMAGES_REFUSED,
+      error: IMAGES_ONLY_NOW_SENTENCE,
+    });
+    expect(calls).toEqual(["refused"]);
+  });
+
+  test("if the images row cannot be written, the model is not called", async () => {
+    const { startAnswer, calls } = harness(OLLAMA, NO_WEARABLES, { auditFails: true });
+    await expect(
+      startAnswer(ACTOR, APP_USER, WITH_IMAGE, null, { canThink: false, canSee: true }),
+    ).rejects.toThrow("audit-down");
+    expect(calls).not.toContain("stream");
   });
 });

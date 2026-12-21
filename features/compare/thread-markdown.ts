@@ -1,3 +1,4 @@
+import { imagesNotKeptLabel } from "@/infrastructure/chat-images";
 import { formatDate } from "@/infrastructure/format-measure";
 import {
   GBD_HEADING,
@@ -15,18 +16,30 @@ import {
 import { readableTitle } from "@/infrastructure/readable-title";
 import { citedValueLine } from "@/infrastructure/wearable-provenance";
 
-import { finishedAnswer, isWithheld, stoppedAnswerText } from "./answer-text";
+import {
+  finishedAnswer,
+  isUnchecked,
+  isWithheld,
+  stoppedAnswerText,
+} from "./answer-text";
 import type { AnswerState, TurnState } from "./conversation";
 import { panelContent } from "./evidence-lines";
 import { displayText } from "./screen-rules";
 import { lookupLine, sharedMeasureNames } from "./tool-cards";
+import {
+  DEFAULT_UNCHECKED_ANSWERS,
+  UNCHECKED_NOTE,
+  type UncheckedAnswers,
+} from "./unchecked-answers";
 
 /**
  * A saved thread as Markdown (SPEC 9.1, 9.2): the one export text that the
  * FHIR document and the print page are built from, and the text the
  * stored-value check reads. Stored metric keys appear here and nowhere on
  * screen; nothing else that the screen keeps back (text before the Answer
- * section, a withheld answer) is written.
+ * section, a withheld answer) is written. An answer shown with no lookup
+ * carries the same note as on screen. A prompt sent with images says only
+ * "1 image, not kept" (or the number), in every format built from this.
  */
 
 export const EXPORT_DISCLAIMER =
@@ -36,6 +49,7 @@ const STOPPED_LINE = "_Stopped before it finished._";
 const STREAMING_LINE = "_Still being written when this was exported._";
 const WITHHELD_LINE = "_Withheld: it did not rest on enough data._";
 const NO_ANSWER_LINE = "_No written answer._";
+const UNCHECKED_LINE = `_${UNCHECKED_NOTE}_`;
 const SCHEDULED_LINE = "_Asked by a scheduled task._";
 
 const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
@@ -88,7 +102,7 @@ const referenceLines = (answer: AnswerState): string[] => {
   ];
 };
 
-const answerBody = (answer: AnswerState): string[] => {
+const answerBody = (answer: AnswerState, unchecked: UncheckedAnswers): string[] => {
   if (answer.stopped === true) {
     const written = stoppedAnswerText(answer.text);
     return [...(written === "" ? [] : [written, ""]), STOPPED_LINE];
@@ -97,10 +111,11 @@ const answerBody = (answer: AnswerState): string[] => {
     return [`_Refused or failed: ${answer.refusal ?? "no answer"}_`];
   }
   if (answer.status === "STREAMING") return [STREAMING_LINE];
-  if (isWithheld(answer.document)) return [WITHHELD_LINE];
+  if (isWithheld(answer.document, unchecked)) return [WITHHELD_LINE];
   const finished = finishedAnswer(answer.text);
   const frame = answer.profileFrame ?? null;
   return [
+    ...(isUnchecked(answer.document, unchecked) ? [UNCHECKED_LINE, ""] : []),
     ...(frame === null ? [] : frameHeaderMarkdown(frame)),
     finished.answer === "" ? NO_ANSWER_LINE : finished.answer,
     ...(finished.uncertainty === null
@@ -112,7 +127,7 @@ const answerBody = (answer: AnswerState): string[] => {
   ];
 };
 
-const answerBlock = (answer: AnswerState): string[] => {
+const answerBlock = (answer: AnswerState, unchecked: UncheckedAnswers): string[] => {
   const tools = answer.tools ?? [];
   const names = sharedMeasureNames(tools);
   return [
@@ -121,21 +136,37 @@ const answerBlock = (answer: AnswerState): string[] => {
     ...(tools.length === 0
       ? []
       : ["Lookups:", ...tools.map((card) => lookupLine(card, names)), ""]),
-    ...answerBody(answer),
+    ...answerBody(answer, unchecked),
     "",
   ];
 };
 
-/** The person's bubble: its skill, then its text (a starter's short text, else the prompt). */
-const turnHeading = (turn: TurnState, index: number): string[] => [
-  `## ${String(index + 1)}. ${turn.skill ? `/${turn.skill} ` : ""}${oneLine(displayText(turn))}`,
-  "",
-  ...(turn.scheduled === true ? [SCHEDULED_LINE, ""] : []),
-];
+/**
+ * The person's bubble: its skill, then its text (a starter's short text, else
+ * the prompt). A prompt sent with images says only how many there were ("1
+ * image, not kept"): never their type, size, hash or name, which stay in the
+ * audit chain. A prompt of images only has that as its heading.
+ */
+const turnHeading = (turn: TurnState, index: number): string[] => {
+  const text =
+    `${turn.skill ? `/${turn.skill} ` : ""}${oneLine(displayText(turn))}`.trim();
+  const count = turn.imageCount ?? 0;
+  const images = count > 0 ? imagesNotKeptLabel(count) : null;
+  return [
+    `## ${String(index + 1)}. ${text === "" ? (images ?? "") : text}`,
+    "",
+    ...(images === null || text === "" ? [] : [`_${images}._`, ""]),
+    ...(turn.scheduled === true ? [SCHEDULED_LINE, ""] : []),
+  ];
+};
 
 export type ExportableThread = Readonly<{ title: string; turns: readonly TurnState[] }>;
 
-export const threadMarkdown = (thread: ExportableThread, today: string): string => {
+export const threadMarkdown = (
+  thread: ExportableThread,
+  today: string,
+  unchecked: UncheckedAnswers = DEFAULT_UNCHECKED_ANSWERS,
+): string => {
   const lines = [
     `# ${readableTitle(thread.title)}`,
     "",
@@ -143,7 +174,7 @@ export const threadMarkdown = (thread: ExportableThread, today: string): string 
     "",
     ...thread.turns.flatMap((turn, index) => [
       ...turnHeading(turn, index),
-      ...turn.answers.flatMap(answerBlock),
+      ...turn.answers.flatMap((answer) => answerBlock(answer, unchecked)),
     ]),
   ];
   return `${lines

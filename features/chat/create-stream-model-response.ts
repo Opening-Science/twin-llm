@@ -1,6 +1,7 @@
 import type { LanguageModel } from "ai";
 
 import type { AppliedEffort } from "@/infrastructure/chat-effort";
+import type { ChatImage } from "@/infrastructure/chat-images";
 import type { DataMode, LlmProvider } from "@/infrastructure/data-mode-policy";
 import type { GoogleHealthSummary } from "@/infrastructure/google-health-types";
 import type { KnowledgeSourceId } from "@/infrastructure/knowledge-sources";
@@ -118,6 +119,18 @@ export type StreamContext = Readonly<{
    * audited by `start-answer`. Left out, Balanced as before.
    */
   effort?: AppliedEffort | null;
+  /**
+   * The called model cannot use tools (Ollama lists no `tools` for it): the
+   * turn runs with none, so the model answers from what it knows and the
+   * answer counts as one that looked nothing up.
+   */
+  noTools?: boolean;
+  /**
+   * The question's images, already checked and audited by `start-answer`;
+   * set only for a local model that lists `vision`. Left out, the model gets
+   * the words only.
+   */
+  images?: readonly ChatImage[];
   /** Set on an answer `POST /api/chat/stop` can end (#373). */
   stop?: RunningAnswer;
 }>;
@@ -246,7 +259,7 @@ export const createStreamModelResponse =
     const genome = deps.genomeTools(scope);
     const variants = await deps.variantTools(scope);
     const gbdLocal = deps.gbdLocal === undefined ? undefined : await deps.gbdLocal();
-    const { tools, offeredTools } = createTurnTools(
+    const offered = createTurnTools(
       scope,
       {
         query: deps.query,
@@ -267,6 +280,8 @@ export const createStreamModelResponse =
       },
       skill,
     );
+    const { tools, offeredTools } =
+      context.noTools === true ? { tools: {}, offeredTools: new Set<string>() } : offered;
 
     const promptDeps = {
       tools,
@@ -293,6 +308,7 @@ export const createStreamModelResponse =
       threadId: context.threadId ?? null,
       mode: settings.dataMode,
       messageCount: messages.length,
+      imageCount: context.images?.length ?? 0,
       wearables: turnWearables,
       noteIds: notes?.ids ?? [],
       hasTools: Object.keys(tools).length > 0,
@@ -321,6 +337,7 @@ export const createStreamModelResponse =
         // A Compare or Specialists turn runs one of these per answer (#856).
         answerId: modelId,
         messages,
+        ...(context.images === undefined ? {} : { images: context.images }),
         wearables: turnWearables,
         abortSignal: context.stop?.signal,
       },

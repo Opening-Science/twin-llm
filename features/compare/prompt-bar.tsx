@@ -2,7 +2,14 @@
 
 import { SignInButton } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
-import { type FormEvent, type KeyboardEvent, useId, useRef, useState } from "react";
+import {
+  type ClipboardEvent,
+  type FormEvent,
+  type KeyboardEvent,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import { AppAuth } from "@/features/auth/app-auth";
 import {
@@ -23,6 +30,7 @@ import {
 import { useWearableStatus } from "@/features/wearables/use-wearable-status";
 import { WearableChips, WearableSlashMenu } from "@/features/wearables/wearable-slash";
 import type { EffortLevel } from "@/infrastructure/chat-effort";
+import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGES } from "@/infrastructure/chat-images";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
 
 import {
@@ -36,6 +44,14 @@ import {
 } from "./chat-modes";
 import type { PromptSend, PromptSourceFacts } from "./conversation";
 import { EffortPicker } from "./effort-picker";
+import {
+  type AttachedImage,
+  imageSource,
+  prepareImage,
+  takeImageFiles,
+} from "./image-attach";
+import { ImageViewer } from "./image-viewer";
+import { enlargeLabel, openViewer, type ViewerState } from "./image-viewer-model";
 import { ModePicker } from "./mode-picker";
 import { promptHint } from "./prompt-hint";
 import { PushToTalk } from "./push-to-talk";
@@ -60,13 +76,19 @@ import {
   leadSubject,
   type SuggestedQuestion,
 } from "./suggestion-send";
+import type { UncheckedAnswers } from "./unchecked-answers";
+import { UncheckedAnswersPicker } from "./unchecked-answers-picker";
 import { useVoice } from "./voice-context";
 
 /**
  * The prompt bar (SPEC 3.3, 7): suggested questions on an empty thread, the
- * composer with its Sources, mode and effort controls and linked wearables,
+ * composer with its Sources, mode, effort and no-lookup controls and linked wearables,
  * Send (Stop while answers stream), and one hint line. The sticky frame
  * around it is the screen's.
+ *
+ * Images (`image-attach.ts`): up to four PNG, JPEG or WebP images, attached
+ * with the button or pasted, are scaled down in the browser and shown as
+ * small pictures with a remove button until the prompt is sent with them.
  */
 
 export const CATALOG_FAILED =
@@ -104,6 +126,26 @@ const StopSquare = () => (
   </svg>
 );
 
+const PictureIcon = () => (
+  <svg
+    viewBox="0 0 20 20"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+    className="size-3.5"
+  >
+    <rect x="3" y="4" width="14" height="12" rx="2" />
+    <circle cx="7.5" cy="8.5" r="1.25" />
+    <path d="M3.5 14l4-4 3 3 2-2 4 4" />
+  </svg>
+);
+
+const IMAGE_ACCEPT = CHAT_IMAGE_TYPES.join(",");
+
 const SEND_BUTTON =
   "bg-primary text-primary-foreground hover:bg-primary/90 inline-flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -131,6 +173,8 @@ export const PromptBar = ({
   showSuggestions,
   sending,
   streaming,
+  uncheckedAnswers,
+  onUncheckedAnswers,
   onSend,
   onStop,
   onTwin,
@@ -155,6 +199,8 @@ export const PromptBar = ({
   showSuggestions: boolean;
   sending: boolean;
   streaming: boolean;
+  uncheckedAnswers: UncheckedAnswers;
+  onUncheckedAnswers: (choice: UncheckedAnswers) => void;
   onSend: (send: PromptSend) => void;
   onStop: () => void;
   onTwin: () => void;
@@ -162,6 +208,7 @@ export const PromptBar = ({
 }>) => {
   const router = useRouter();
   const box = useRef<HTMLTextAreaElement>(null);
+  const filePicker = useRef<HTMLInputElement>(null);
   const hintId = useId();
   const labelId = useId();
   const context: ModeContext = { catalog: catalog ?? [], incognito, localModelIds };
@@ -177,6 +224,10 @@ export const PromptBar = ({
   const [notice, setNotice] = useState<string | undefined>(undefined);
   const [connectOpen, setConnectOpen] = useState(false);
   const [heard, setHeard] = useState<string | null>(null);
+  const [images, setImages] = useState<readonly AttachedImage[]>([]);
+  const [readingImages, setReadingImages] = useState(false);
+  const [imageNotice, setImageNotice] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<ViewerState>(null);
   const wearables = useWearableStatus();
   const voice = useVoice();
 
@@ -214,7 +265,11 @@ export const PromptBar = ({
     catalog === null ? CATALOG_FAILED : modeProblem(modes, context, typedPrompt);
   const picked = pickedModels(modes, context, typedPrompt);
   const canSend =
-    !sending && draft.trim() !== "" && picked.length > 0 && problem === null;
+    !sending &&
+    !readingImages &&
+    (draft.trim() !== "" || images.length > 0) &&
+    picked.length > 0 &&
+    problem === null;
   const hint = promptHint({
     skill: skill === null ? null : skill.skill,
     incognito,
@@ -223,6 +278,49 @@ export const PromptBar = ({
     problem: catalog === null ? null : problem,
     modeLine: MODE_COPY[modes.mode].line,
   });
+
+  /** What a send carries of the attached images: their type and bytes only. */
+  const sentImages = () =>
+    images.length === 0
+      ? {}
+      : { images: images.map(({ mediaType, data }) => ({ mediaType, data })) };
+
+  const attachFiles = async (files: readonly File[]) => {
+    if (files.length === 0 || readingImages) return;
+    const { take, notice } = takeImageFiles(files, images.length);
+    setImageNotice(notice);
+    if (take.length === 0) return;
+    setReadingImages(true);
+    const prepared = await Promise.all(take.map((file) => prepareImage(file)));
+    setReadingImages(false);
+    const failed = prepared.find((each) => !each.ok);
+    if (failed !== undefined && !failed.ok) setImageNotice(failed.notice);
+    const added = prepared.flatMap((each) =>
+      each.ok ? [{ ...each.image, id: crypto.randomUUID() }] : [],
+    );
+    setImages((current) => [...current, ...added].slice(0, MAX_CHAT_IMAGES));
+  };
+
+  const removeImage = (id: string) => {
+    setImages((current) => current.filter((image) => image.id !== id));
+    setImageNotice(null);
+    box.current?.focus();
+  };
+
+  const clearImages = () => {
+    setImages([]);
+    setImageNotice(null);
+  };
+
+  /** A pasted image is attached; a paste that also holds text pastes the text only. */
+  const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    const files = [...event.clipboardData.files].filter((file) =>
+      file.type.startsWith("image/"),
+    );
+    if (files.length === 0 || event.clipboardData.types.includes("text/plain")) return;
+    event.preventDefault();
+    void attachFiles(files);
+  };
 
   const changeDraft = (next: string) => {
     setDraft(next);
@@ -241,7 +339,7 @@ export const PromptBar = ({
     const prompt = spokenSkill?.prompt ?? spoken.text.trim();
     const models = pickedModels(modes, context, prompt);
     changeDraft(spoken.text);
-    const blocked = sending || streaming || models.length === 0;
+    const blocked = sending || streaming || readingImages || models.length === 0;
     if (blocked || modeProblem(modes, context, prompt) !== null) {
       return;
     }
@@ -252,7 +350,9 @@ export const PromptBar = ({
       models,
       effort,
       spoken: spoken.language,
+      ...sentImages(),
     });
+    clearImages();
     setDraft("");
     setChip(null);
     setDismissed(null);
@@ -304,7 +404,8 @@ export const PromptBar = ({
             skill: null,
           }
         : { prompt: skill.prompt, label: null, skill: skill.skill.name };
-    onSend({ ...sent, models: picked, effort });
+    onSend({ ...sent, models: picked, effort, ...sentImages() });
+    clearImages();
     setDraft("");
     setChip(null);
     setDismissed(null);
@@ -424,6 +525,42 @@ export const PromptBar = ({
             onClose={() => setConnectOpen(false)}
           />
         </div>
+        {images.length > 0 ? (
+          <ul aria-label="Attached images" className="flex flex-wrap gap-2 px-1">
+            {images.map((image, index) => (
+              <li key={image.id} className="relative">
+                <button
+                  type="button"
+                  aria-label={enlargeLabel(index)}
+                  onClick={() => setViewer(openViewer(index, images.length))}
+                  className="focus-visible:outline-ring block cursor-zoom-in rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  {/* A data URL held in memory; next/image would add nothing here. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imageSource(image)}
+                    alt=""
+                    className="border-border size-14 rounded-md border object-cover"
+                  />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Remove image ${String(index + 1)}`}
+                  disabled={sending}
+                  onClick={() => removeImage(image.id)}
+                  className="bg-background border-input hover:bg-muted text-muted-foreground hover:text-foreground absolute -top-1.5 -right-1.5 inline-flex size-5 items-center justify-center rounded-full border text-xs leading-none transition-colors"
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <ImageViewer
+          sources={images.map(imageSource)}
+          state={viewer}
+          onChange={setViewer}
+        />
         <label id={labelId} htmlFor={`${labelId}-box`} className="sr-only">
           Your prompt
         </label>
@@ -439,6 +576,7 @@ export const PromptBar = ({
               setChip(null);
           }}
           onKeyDown={onKeyDown}
+          onPaste={onPaste}
           placeholder={`${incognito ? "Ask in incognito…" : "Ask TwinLLM…"}  @ for sources, / for commands`}
           role="combobox"
           aria-controls={`${labelId}-menus`}
@@ -463,6 +601,37 @@ export const PromptBar = ({
           >
             <span aria-hidden="true">@</span>
           </button>
+          <button
+            type="button"
+            aria-label={
+              readingImages
+                ? "Attaching images…"
+                : images.length >= MAX_CHAT_IMAGES
+                  ? `Attach images (up to ${String(MAX_CHAT_IMAGES)} reached)`
+                  : "Attach images"
+            }
+            title="Attach images (PNG, JPEG or WebP)"
+            disabled={sending || readingImages || images.length >= MAX_CHAT_IMAGES}
+            onClick={() => filePicker.current?.click()}
+            className={`${ICON_BUTTON} disabled:cursor-not-allowed disabled:opacity-50`}
+          >
+            <PictureIcon />
+          </button>
+          <input
+            ref={filePicker}
+            type="file"
+            accept={IMAGE_ACCEPT}
+            multiple
+            hidden
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(event) => {
+              const files = [...(event.target.files ?? [])];
+              // Cleared, so picking the same file again still reads it.
+              if (filePicker.current !== null) filePicker.current.value = "";
+              void attachFiles(files);
+            }}
+          />
           {catalog === null ? (
             <span className="text-muted-foreground flex items-center gap-2 text-xs">
               {CATALOG_FAILED}
@@ -484,6 +653,11 @@ export const PromptBar = ({
                 disabled={sending}
               />
               <EffortPicker effort={effort} onChange={setEffort} disabled={sending} />
+              <UncheckedAnswersPicker
+                choice={uncheckedAnswers}
+                onChange={onUncheckedAnswers}
+                disabled={sending || streaming}
+              />
             </>
           )}
           <WearableChips
@@ -530,7 +704,7 @@ export const PromptBar = ({
         aria-live="polite"
         className="text-muted-foreground mt-2 text-center text-xs leading-snug"
       >
-        {heard ?? hint}
+        {heard ?? imageNotice ?? hint}
       </p>
     </div>
   );

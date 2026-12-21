@@ -36,6 +36,7 @@ import {
 } from "./thread-markdown";
 import { pdfFileName, threadPdf } from "./thread-pdf";
 import { printPage } from "./thread-print";
+import { DEFAULT_UNCHECKED_ANSWERS, type UncheckedAnswers } from "./unchecked-answers";
 
 /**
  * `GET /api/threads/<id>/export` (SERVER-SPEC 3.7): two requests make an
@@ -60,6 +61,11 @@ export type ThreadExportDeps = Readonly<{
   freeTextChecker: (actor: string, typed: readonly string[]) => CheckFreeText;
   dataMode: () => "synthetic" | "personal";
   today: () => string;
+  /**
+   * The viewer's choice for answers with no lookup; withheld when not given.
+   * `loadOwnedThread` must read the thread with the same choice.
+   */
+  uncheckedAnswers?: () => Promise<UncheckedAnswers>;
   /** Writes the PDF; `threadPdf` unless a test hands in another. */
   writePdf?: typeof threadPdf;
 }>;
@@ -164,7 +170,8 @@ export const createThreadExportHandler =
     }
 
     const today = deps.today();
-    const markdown = threadMarkdown(thread, today);
+    const unchecked = (await deps.uncheckedAnswers?.()) ?? DEFAULT_UNCHECKED_ANSWERS;
+    const markdown = threadMarkdown(thread, today, unchecked);
     const typed = thread.turns.map((turn) => turn.prompt);
     const checked = await deps
       .freeTextChecker(

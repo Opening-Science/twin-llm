@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { displayModelName, friendlyModelName } from "./model-names";
+import { displayModelName, friendlyModelName, huggingFaceModelName } from "./model-names";
 
 describe("friendlyModelName", () => {
   test("our three fine-tunes", () => {
@@ -40,5 +40,29 @@ describe("friendlyModelName", () => {
     ).toEqual([null, null, null, null, null, null]);
     expect(displayModelName("qwen3:8b")).toBe("qwen3:8b");
     expect(displayModelName("twinllm-qwen3-4b-base")).toBe("TwinLLM 4B (base)");
+  });
+});
+
+describe("huggingFaceModelName", () => {
+  test("a Hugging Face GGUF reads as its repository and quantisation", () => {
+    expect(
+      [
+        "hf.co/unsloth/Apertus-8B-Instruct-2509-GGUF:Q4_K_M",
+        "hf.co/mradermacher/Meditron3-8B-i1-GGUF:i1-Q4_K_M",
+        "hf.co/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M",
+        "hf.co/baichuan-inc/Baichuan-M2-32B-Q4_K_M-GGUF:latest",
+      ].map(displayModelName),
+    ).toEqual([
+      "Apertus-8B-Instruct-2509 (Q4_K_M)",
+      "Meditron3-8B (Q4_K_M)",
+      "Inkling-2-Mini (Q4_K_M)",
+      "Baichuan-M2-32B-Q4_K_M",
+    ]);
+  });
+
+  test("any other id gets null", () => {
+    expect(
+      ["qwen3:8b", "hf.co/org/model:Q4", "hf.co/-GGUF"].map(huggingFaceModelName),
+    ).toEqual([null, null, null]);
   });
 });

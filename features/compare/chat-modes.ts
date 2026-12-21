@@ -333,7 +333,7 @@ export const specialistModel = (id: string, context: ModeContext): string | null
  * A specialist's row on a model: its plain `agent:<id>` row on its own
  * model, else the pair `agent:<id>@<model>`.
  */
-const rowOnModel = (id: string, modelId: string, context: ModeContext): string => {
+export const rowOnModel = (id: string, modelId: string, context: ModeContext): string => {
   const specialist = specialistOf(id);
   const own = findCatalogRow(specialist, context.catalog)?.agent?.baseModelId;
   return own === modelId

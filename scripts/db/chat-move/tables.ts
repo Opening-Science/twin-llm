@@ -54,7 +54,7 @@ export const EXCHANGES: TableMove = {
     copy("skill", "skill_name"),
     { from: "scheduled", to: "origin", kind: "origin" },
   ],
-  added: ["schedule_id"],
+  added: ["schedule_id", "image_count"],
 };
 
 export const ANSWERS: TableMove = {

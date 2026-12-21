@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { TOO_MANY_IMAGES_SENTENCE } from "@/infrastructure/chat-images";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
 
 import {
@@ -139,5 +140,63 @@ describe("the turn plan (SERVER-SPEC 3.1)", () => {
       "ollama",
     );
     expect(long.ok && long.plan.title.length).toBeLessThanOrEqual(80);
+  });
+});
+
+describe("a turn with images keeps their count only", () => {
+  test("the count goes on the plan; none, no field", () => {
+    const plan = (imageCount?: number) =>
+      planTurn(
+        {
+          prompt: "What is this?",
+          modelIds: ["qwen3:4b"],
+          ...(imageCount === undefined ? {} : { imageCount }),
+        },
+        CATALOG,
+        "ollama",
+      );
+    const two = plan(2);
+    expect(two.ok && two.plan.imageCount).toBe(2);
+    const none = plan(0);
+    expect(none.ok && "imageCount" in none.plan).toBe(false);
+  });
+
+  test("more than four, or a count that is not one, is refused", () => {
+    for (const count of [5, -1, 1.5]) {
+      expect(
+        planTurn(
+          { prompt: "What is this?", modelIds: ["qwen3:4b"], imageCount: count },
+          CATALOG,
+          "ollama",
+        ),
+      ).toEqual({ ok: false, error: TOO_MANY_IMAGES_SENTENCE });
+    }
+  });
+});
+
+describe("a prompt of images only", () => {
+  test("is planned with an empty prompt and a title that says so", () => {
+    const one = planTurn(
+      { prompt: "  ", modelIds: ["qwen3:4b"], imageCount: 1 },
+      CATALOG,
+      "ollama",
+    );
+    expect(one.ok && [one.plan.prompt, one.plan.title, one.plan.imageCount]).toEqual([
+      "",
+      "Question about an image",
+      1,
+    ]);
+    const two = planTurn(
+      { prompt: "", modelIds: ["qwen3:4b"], imageCount: 2 },
+      CATALOG,
+      "ollama",
+    );
+    expect(two.ok && two.plan.title).toBe("Question about images");
+  });
+
+  test("with no images it is still refused as empty", () => {
+    expect(
+      planTurn({ prompt: "", modelIds: ["qwen3:4b"], imageCount: 0 }, CATALOG, "ollama"),
+    ).toEqual({ ok: false, error: EMPTY_PROMPT_SENTENCE });
   });
 });

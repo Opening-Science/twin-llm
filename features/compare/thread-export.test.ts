@@ -18,6 +18,7 @@ import { fhirDocument } from "./thread-fhir";
 import { exportFormat, createThreadExportHandler } from "./thread-export-handler";
 import { EXPORT_DISCLAIMER, exportSlug, threadMarkdown } from "./thread-markdown";
 import { markdownBodyHtml, printPage } from "./thread-print";
+import { UNCHECKED_NOTE } from "./unchecked-answers";
 
 const answer = (over: Partial<AnswerState>): AnswerState => ({
   id: "r1",
@@ -216,6 +217,35 @@ describe("the Markdown export (SPEC 9.1, 9.2)", () => {
     );
     expect(withheld).not.toContain("72.5");
     expect(withheld).toContain("_Withheld: it did not rest on enough data._");
+  });
+
+  test("an answer with no lookup, when shown, is written under its note", () => {
+    const thread = (document: ResponseDocumentV1) => ({
+      title: "t",
+      turns: [{ ...TURN, answers: [answer({ text: REPLY, document })] }],
+    });
+    const abstained: ResponseDocumentV1 = {
+      ...SOURCED,
+      sufficient_data: false,
+      abstained: true,
+      data_basis: {
+        ...SOURCED.data_basis,
+        sources: { ...SOURCED.data_basis.sources, guidelines: [] },
+      },
+    };
+    const shown = threadMarkdown(thread(abstained), "2026-10-28", "show");
+    expect(shown).toContain(
+      `_${UNCHECKED_NOTE}_\n\nHeart rate fell from 78 to 72.5 bpm.`,
+    );
+    expect(shown).not.toContain("_Withheld: it did not rest on enough data._");
+    const declined = threadMarkdown(
+      thread({ ...abstained, answer_class: "declined_decision_support" }),
+      "2026-10-28",
+      "show",
+    );
+    expect(declined).not.toContain("72.5");
+    expect(declined).not.toContain(UNCHECKED_NOTE);
+    expect(declined).toContain("_Withheld: it did not rest on enough data._");
   });
 
   test("references the panel lists, in its words, each with its note", () => {
@@ -502,5 +532,41 @@ describe("the export route (SERVER-SPEC 3.7)", () => {
     });
     expect((await exportThread("t", "print", "confirmed")).status).toBe(403);
     expect(run.audit.map((row) => row.tool)).toEqual(["genome.thread.export_refused"]);
+  });
+});
+
+describe("a prompt sent with images, in every export", () => {
+  const IMAGE = { mediaType: "image/jpeg" as const, data: "/9j/4AAQSkZJRgABAQ" };
+  const withWords: TurnState = { ...TURN, imageCount: 2, images: [IMAGE, IMAGE] };
+  const imagesOnly: TurnState = { ...TURN, id: "turn-2", prompt: "", imageCount: 1 };
+  const markdown = threadMarkdown(
+    { title: "Question about images", turns: [withWords, imagesOnly] },
+    "2026-12-20",
+  );
+
+  test("says how many, not kept, under the question; images only is the heading", () => {
+    expect(markdown).toContain(
+      "## 1. How did heart rate change for synthetic subject 29bbf012?\n\n_2 images, not kept._",
+    );
+    expect(markdown).toContain("## 2. 1 image, not kept\n");
+  });
+
+  test("no bytes, type, size or hash, in Markdown, FHIR or print", () => {
+    const fhir = JSON.stringify(
+      fhirDocument("Question about images", markdown, "2026-12-20"),
+    );
+    const print = printPage("Question about images", markdown);
+    for (const text of [markdown, fhir, print]) {
+      expect(text).not.toContain(IMAGE.data);
+      expect(text).not.toContain("image/jpeg");
+      expect(text).not.toMatch(/[0-9a-f]{64}/);
+    }
+    const content = (
+      fhirDocument("Question about images", markdown, "2026-12-20").content as {
+        attachment: { contentType: string };
+      }[]
+    ).map((each) => each.attachment.contentType);
+    // One attachment, the Markdown: no entry stands for an image.
+    expect(content).toEqual(["text/markdown; charset=utf-8"]);
   });
 });
