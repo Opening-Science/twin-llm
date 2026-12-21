@@ -33,8 +33,18 @@ await mockModuleForFile("@/features/chat/wearable-context", {
     vitronicSummary: null,
   }),
 });
+// The answer stops here, before its stream port. Bun does not always carry a
+// module mock to a module another file loaded under its own mock of the same
+// module: after chat-route-data-mode.test.ts, a mocked streamModelResponse
+// here was not the one called, and the real one waited on a local model
+// until the 5 s timeout. Stopping one port earlier, at a module no other
+// file mocks, means this test can never reach a real model.
+const STOP = new Error("stop before the stream (synthetic)");
 await mockModuleForFile("@/features/onboarding/onboarding-store", {
-  loadDisabledSources: async () => [],
+  loadDisabledSources: async () => {
+    called.push("loadDisabledSources");
+    throw STOP;
+  },
 });
 await mockModuleForFile("@/features/memory/note-store", {
   notesBeforeThread: async () => {
@@ -47,12 +57,6 @@ await mockModuleForFile("@/infrastructure/live-source-store", {
 });
 await mockModuleForFile("@/packages/audit/append", {
   append: async () => undefined,
-});
-await mockModuleForFile("@/features/chat/stream-model-response", {
-  streamModelResponse: async () => {
-    called.push("streamModelResponse");
-    return new Response("streamed");
-  },
 });
 
 const originalEnv = { ...process.env };
@@ -80,12 +84,11 @@ afterAll(async () => {
 
 describe("answer runtime ports (#1023)", () => {
   test("a module mocked after the runtime loaded is the one it calls", async () => {
-    const response = await startAnswer("actor-1", "user-synthetic-1", CALL);
-    expect(await response.text()).toBe("streamed");
+    await expect(startAnswer("actor-1", "user-synthetic-1", CALL)).rejects.toBe(STOP);
     expect(called).toEqual([
       "loadGenomeThread",
       "notesBeforeThread",
-      "streamModelResponse",
+      "loadDisabledSources",
     ]);
   });
 });
