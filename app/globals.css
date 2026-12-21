@@ -1084,8 +1084,11 @@
     @apply justify-self-end;
   }
 
+  /* Taller than the screen with a long receipt: it scrolls, and the bottom
+     padding lets the last row scroll fully into view rather than stopping
+     half cut. No fade: the Recap has no gradients (docs/brand.md). */
   .recap-side-cards {
-    @apply max-h-[calc(100dvh-3rem)] justify-self-start overflow-y-auto pe-2;
+    @apply max-h-[calc(100dvh-3rem)] justify-self-start overflow-y-auto pe-2 pb-10;
   }
 
   .recap-side-title {
@@ -1501,12 +1504,14 @@
     @apply flex justify-between gap-4;
   }
 
+  /* A long label ("Resting heart rate, your previous 7 days") wraps rather
+     than pushing its value out of the narrow side column. */
   .recap-receipt-rows dt {
-    @apply text-muted-foreground shrink-0 whitespace-nowrap;
+    @apply text-muted-foreground min-w-0;
   }
 
   .recap-receipt-rows dd {
-    @apply text-end font-mono tabular-nums;
+    @apply max-w-[60%] shrink-0 text-end font-mono break-words tabular-nums;
   }
 
   .recap-receipt-meta {
