@@ -103,6 +103,19 @@ describe("a saved answer row as answer state (SERVER-SPEC 3.6, SPEC 8.5)", () =>
     expect(answer.reasoningText).toBeNull();
     expect(answer.views).toEqual([]);
     expect(answer.numberSources).toEqual([]);
+    // Shown with a warning: its words come back, the document unchanged.
+    const shown = savedAnswer({ ...ROW, responseDocument: abstained }, "show");
+    expect(shown.document?.abstained).toBe(true);
+    expect(shown.text).toBe(ROW.text);
+    // A declined answer stays withheld either way.
+    const declined = savedAnswer(
+      {
+        ...ROW,
+        responseDocument: { ...abstained, answer_class: "declined_decision_support" },
+      },
+      "show",
+    );
+    expect(declined.text).toBe("");
   });
 
   test("an invalid stored document is dropped and the answer reads as plain text", () => {
@@ -201,5 +214,27 @@ describe("who may read a thread (SERVER-SPEC 3.6)", () => {
     expect(
       await loadOwnedThread("thread-1", reads({ readThread: async () => null })),
     ).toBeNull();
+  });
+});
+
+describe("a saved turn's images (only their count is stored)", () => {
+  test("the count comes through; a turn without images has none", async () => {
+    const [first] = THREAD.turns;
+    if (first === undefined) throw new Error("no turn");
+    const withImages: StoredThread = {
+      ...THREAD,
+      turns: [
+        { ...first, imageCount: 2 },
+        { ...first, id: "turn-2", imageCount: null },
+      ],
+    };
+    const thread = await loadOwnedThread(
+      "thread-1",
+      reads({ readThread: async () => withImages }),
+    );
+    expect(thread?.turns.map((turn) => [turn.imageCount, turn.images])).toEqual([
+      [2, undefined],
+      [undefined, undefined],
+    ]);
   });
 });

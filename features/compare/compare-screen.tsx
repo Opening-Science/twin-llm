@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import type { Command } from "@/features/commands/registry";
@@ -10,6 +11,7 @@ import { cn } from "@/infrastructure/ui";
 import type { UiState } from "@/infrastructure/ui-context";
 import type { TwinFocusId } from "@/packages/anatomy/twin-focus";
 
+import { isUnchecked } from "./answer-text";
 import type { ChatSettings, PromptSourceFacts, TurnState } from "./conversation";
 import { ConversationView } from "./conversation-view";
 import { EmptyState, IncognitoBanner } from "./empty-state";
@@ -24,6 +26,11 @@ import {
   twinTurnOf,
 } from "./spoken-turn";
 import { SpokenTurnReader } from "./spoken-turn-reader";
+import {
+  DEFAULT_UNCHECKED_ANSWERS,
+  type UncheckedAnswers,
+  uncheckedAnswersCookie,
+} from "./unchecked-answers";
 import { useConversation } from "./use-conversation";
 import { VoiceProvider } from "./voice-context";
 
@@ -45,11 +52,22 @@ export type CompareScreenProps = Readonly<
     localModelIds?: readonly string[];
     initialDraft?: string;
     subjectRef?: string;
+    /** The stored choice for answers with no lookup, read from its cookie. */
+    uncheckedAnswers?: UncheckedAnswers;
   } & ChatSettings
 >;
 
 const NO_TURNS: readonly TurnState[] = Object.freeze([]);
 const NO_IDS: readonly string[] = Object.freeze([]);
+
+/**
+ * A saved answer that looked nothing up came from the server without its
+ * words while such answers were withheld: showing them needs a fresh read.
+ */
+const loadedWithoutWords = (turns: readonly TurnState[]): boolean =>
+  turns.some((turn) =>
+    turn.answers.some((answer) => isUnchecked(answer.document, "show")),
+  );
 
 export const CompareScreen = ({
   catalog,
@@ -61,9 +79,25 @@ export const CompareScreen = ({
   localModelIds = NO_IDS,
   initialDraft,
   subjectRef,
+  uncheckedAnswers: storedUnchecked = DEFAULT_UNCHECKED_ANSWERS,
   dataMode,
   bodyLoopConfigured,
 }: CompareScreenProps) => {
+  const router = useRouter();
+  const [uncheckedAnswers, setUncheckedAnswers] =
+    useState<UncheckedAnswers>(storedUnchecked);
+  const chooseUnchecked = (choice: UncheckedAnswers) => {
+    document.cookie = uncheckedAnswersCookie(choice);
+    setUncheckedAnswers(choice);
+    // The thread page is keyed on the choice, so the fresh read remounts it.
+    if (
+      choice === "show" &&
+      storedUnchecked === "withhold" &&
+      loadedWithoutWords(initialTurns)
+    ) {
+      router.refresh();
+    }
+  };
   const [outputsMode, setOutputsMode] = useOutputsMode();
   const [enlargedId, setEnlargedId] = useState<string | null>(null);
   const [organ, setOrgan] = useState<TwinFocusId | null>(null);
@@ -81,6 +115,7 @@ export const CompareScreen = ({
     threadId: threadId ?? null,
     initialTurns,
     incognito,
+    uncheckedAnswers,
     uiOf,
   });
   const { turns, twinAt } = conversation;
@@ -118,7 +153,12 @@ export const CompareScreen = ({
 
   return (
     <VoiceProvider>
-      <SpokenTurnReader turns={turns} spoken={spoken} onAnswer={followSpoken} />
+      <SpokenTurnReader
+        turns={turns}
+        spoken={spoken}
+        uncheckedAnswers={uncheckedAnswers}
+        onAnswer={followSpoken}
+      />
       <div className="flex min-h-full flex-col">
         <div
           className={cn(
@@ -149,6 +189,7 @@ export const CompareScreen = ({
               <ConversationView
                 turns={turns}
                 catalog={catalog}
+                uncheckedAnswers={uncheckedAnswers}
                 twinAt={twinAt}
                 twinCard={
                   <TwinCard
@@ -173,6 +214,9 @@ export const CompareScreen = ({
                 }
                 error={conversation.error}
                 onRetry={conversation.retry}
+                incognito={incognito}
+                localModelIds={localModelIds}
+                onChangeModel={conversation.changeModel}
                 onOrganPick={pickOrgan}
               />
             )}
@@ -208,6 +252,8 @@ export const CompareScreen = ({
               showSuggestions={turns.length === 0}
               sending={conversation.sending}
               streaming={conversation.streaming}
+              uncheckedAnswers={uncheckedAnswers}
+              onUncheckedAnswers={chooseUnchecked}
               onSend={(send) => {
                 setSpoken(
                   send.spoken === undefined

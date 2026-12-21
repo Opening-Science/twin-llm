@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { NewChatScreen } from "@/features/compare/new-chat-screen";
-import { chatSettings } from "@/features/compare/chat-settings";
+import { chatSettings, uncheckedAnswersSetting } from "@/features/compare/chat-settings";
 import { loadPromptSourceFacts } from "@/features/compare/prompt-source-facts";
 import { skillCommand } from "@/features/commands/registry";
 import { skillsFor } from "@/features/skills/user-skill-store";
@@ -53,6 +53,7 @@ export default async function HomePage({
         subjectDraft((await searchParams).subject)
       }
       subjectRef={subjectRefParam((await searchParams).subject)}
+      uncheckedAnswers={await uncheckedAnswersSetting()}
       {...chatSettings()}
     />
   );

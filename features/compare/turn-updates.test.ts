@@ -7,6 +7,7 @@ import {
   confirmedTurn,
   finishedAnswer,
   incognitoTurn,
+  modelChangedAnswer,
   provisionalTurn,
   retriedAnswer,
   scheduledStillWriting,
@@ -176,6 +177,17 @@ describe("one column at a time (SPEC 2.7, 8)", () => {
     expect(stoppedAnswer(done)).toBe(done);
   });
 
+  test("a model out of time ends its column failed and timed out; Try again clears that", () => {
+    const timedOut = finishedAnswer(
+      first as AnswerState,
+      result({ ending: "FAILED", timedOut: true }),
+      null,
+      NOW,
+    );
+    expect([timedOut.status, timedOut.timedOut]).toEqual(["FAILED", true]);
+    expect(retriedAnswer(timedOut).timedOut).toBeUndefined();
+  });
+
   test("Try again resets one column with nothing kept", () => {
     const done = finishedAnswer(
       first as AnswerState,
@@ -191,6 +203,41 @@ describe("one column at a time (SPEC 2.7, 8)", () => {
       text: "",
       metrics: null,
     });
+  });
+
+  test("Change model resets one column on the new model, with nothing kept", () => {
+    const failed = finishedAnswer(
+      first as AnswerState,
+      result({ ending: "FAILED", text: "partial words" }),
+      null,
+      NOW,
+    );
+    const moved = modelChangedAnswer({ id: "llama3:8b", name: "Llama 3 8B" })(failed);
+    expect(moved).toEqual({
+      id: failed.id,
+      modelId: "llama3:8b",
+      modelName: "Llama 3 8B",
+      status: "STREAMING",
+      text: "",
+      metrics: null,
+      modelChanged: true,
+    });
+    // Try again after a change still asks the server to store the move.
+    const again = retriedAnswer(
+      finishedAnswer(moved, result({ ending: "FAILED" }), null, NOW),
+    );
+    expect([again.modelId, again.modelChanged]).toEqual(["llama3:8b", true]);
+  });
+
+  test("Change model leaves a streaming column, or one already on that model, alone", () => {
+    const streaming = first as AnswerState;
+    expect(modelChangedAnswer({ id: "llama3:8b", name: "Llama 3 8B" })(streaming)).toBe(
+      streaming,
+    );
+    const failed = finishedAnswer(streaming, result({ ending: "FAILED" }), null, NOW);
+    expect(
+      modelChangedAnswer({ id: failed.modelId, name: failed.modelName })(failed),
+    ).toBe(failed);
   });
 });
 

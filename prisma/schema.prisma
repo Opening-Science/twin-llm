@@ -274,6 +274,9 @@ model Exchange {
   /// The scheduled task that asked it; null for a person, or when the task
   /// that asked an old scheduled turn cannot be told apart.
   scheduleId       String?        @map("schedule_id")
+  /// How many images the question carried. Their bytes are never stored: the
+  /// thread shows "1 image, not kept" and later turns send a placeholder line.
+  imageCount       Int?           @map("image_count")
 
   conversation Conversation   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   schedule     ScheduledTask? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)

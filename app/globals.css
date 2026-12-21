@@ -2126,6 +2126,51 @@
     @apply pointer-events-auto flex flex-wrap items-center gap-3 px-4 py-3 shadow-lg;
   }
 
+  /* ── Activity tray (docs/activity.md) ── its own block: the corner pill and
+     the list of long jobs. Bottom right, clear of the task toast at the top;
+     above the research footer until the screen is wide enough for both, so
+     the footer's "not clinical advice" is never covered. */
+  .activity-tray-region {
+    @apply pointer-events-none fixed right-4 bottom-16 z-40 lg:bottom-4;
+  }
+
+  .activity-tray {
+    @apply pointer-events-auto flex flex-col items-end gap-2;
+  }
+
+  .activity-pill {
+    @apply flex items-center gap-2 rounded-full px-3 py-1.5 shadow-md;
+  }
+
+  .activity-panel {
+    @apply flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 p-4 shadow-lg;
+  }
+
+  .activity-list {
+    @apply flex max-h-72 flex-col gap-2 overflow-y-auto;
+  }
+
+  .activity-row {
+    @apply flex items-center gap-3;
+  }
+
+  .activity-notify {
+    @apply flex items-center justify-between gap-3 border-t pt-3;
+  }
+
+  .activity-dot {
+    @apply bg-muted-foreground size-2 shrink-0 rounded-full;
+  }
+
+  .activity-dot[data-state="running"] {
+    @apply bg-primary motion-safe:animate-pulse;
+  }
+
+  .activity-dot[data-state="failed"] {
+    @apply bg-destructive;
+  }
+  /* ── end of the activity tray ── */
+
   /* A number in the answer that a tool call holds: a quiet dotted underline,
      no colour of its own, so it reads as text first and a link second. */
   .compare-number-link {

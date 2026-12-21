@@ -78,6 +78,8 @@ describe("the panel's banners and initial state (SPEC 6)", () => {
     expect(panelBanners(null)).toEqual([]);
     expect(panelBanners(DOC)).toEqual([]);
     expect(panelBanners({ ...DOC, abstained: true })).toEqual([ABSTAIN_BANNER]);
+    // Shown with a warning, the reply is not withheld, so the banner does not say it is.
+    expect(panelBanners({ ...DOC, abstained: true }, false)).toEqual([]);
     expect(
       panelBanners({
         ...DOC,

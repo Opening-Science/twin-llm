@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { CompareScreen } from "@/features/compare/compare-screen";
-import { chatSettings } from "@/features/compare/chat-settings";
+import { chatSettings, uncheckedAnswersSetting } from "@/features/compare/chat-settings";
 import { loadPromptSourceFacts } from "@/features/compare/prompt-source-facts";
 import { skillCommand } from "@/features/commands/registry";
 import { ownedThread } from "@/features/compare/thread-reads";
@@ -32,24 +32,27 @@ export default async function ThreadPage({
   const { threadId } = await params;
   const actor = await resolveActorId();
   const appUserId = actor === null ? null : await findAppUserId(actor);
-  const [thread, catalog, skills, sourceFacts] = await Promise.all([
+  const [thread, catalog, skills, sourceFacts, uncheckedAnswers] = await Promise.all([
     ownedThread(threadId),
     fetchChatCatalog(runnableSkills()),
     skillsFor(appUserId),
     loadPromptSourceFacts(appUserId, false),
+    uncheckedAnswersSetting(),
   ]);
 
   return (
     <>
       <ThreadTitle threadId={thread.id} title={thread.title} />
       <CompareScreen
-        // Remounts once a scheduled run's answer is written (#54), with the stored rows.
-        key={`${thread.id}:${scheduledStillWriting(thread.turns) ? "writing" : "settled"}`}
+        // Remounts once a scheduled run's answer is written (#54), or answers with
+        // no lookup are shown or withheld, with the stored rows.
+        key={`${thread.id}:${scheduledStillWriting(thread.turns) ? "writing" : "settled"}:${uncheckedAnswers}`}
         catalog={catalog}
         threadId={thread.id}
         initialTurns={thread.turns}
         skills={skills.map(skillCommand)}
         sourceFacts={sourceFacts}
+        uncheckedAnswers={uncheckedAnswers}
         {...chatSettings()}
       />
     </>

@@ -1,4 +1,5 @@
 import { exportStep } from "@/features/compare/export-notice";
+import { uncheckedAnswersSetting } from "@/features/compare/chat-settings";
 import { loadOwnedThread } from "@/features/compare/owned-thread";
 import {
   createThreadExportHandler,
@@ -17,7 +18,8 @@ import { withUnlocked } from "@/infrastructure/vault-runtime";
 type RouteContext = { params: Promise<{ threadId: string }> };
 
 const exportThread = createThreadExportHandler({
-  loadOwnedThread: (threadId) => loadOwnedThread(threadId, threadReads),
+  loadOwnedThread: async (threadId) =>
+    loadOwnedThread(threadId, threadReads, await uncheckedAnswersSetting()),
   actorId: resolveActorId,
   recipientIsLocal: () => serverEnv().LOCAL_ONLY,
   appendAudit: (input) => append(database(), input),
@@ -25,6 +27,7 @@ const exportThread = createThreadExportHandler({
   freeTextChecker: freeTextCheckerFor,
   dataMode: () => serverEnv().DATA_MODE,
   today: () => utcDay(new Date()),
+  uncheckedAnswers: uncheckedAnswersSetting,
 });
 
 /**

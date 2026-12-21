@@ -89,7 +89,7 @@ export const EvidencePanel = ({
 }>) => {
   const bodyId = useId();
   const [open, setOpen] = useState(() => panelStartsOpen(document));
-  const banners = panelBanners(document);
+  const banners = panelBanners(document, withheld);
   const content = panelContent({
     reasoning,
     attribution,

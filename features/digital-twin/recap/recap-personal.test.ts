@@ -485,11 +485,14 @@ describe("personal recap days", () => {
 
   test("active minutes are the day's WHOOP workouts added up", () => {
     const workouts: Workout[] = [
-      { device: "WHOOP", day: DAY, minutes: 45.5 },
-      { device: "WHOOP", day: DAY, minutes: 30 },
+      { device: "WHOOP", day: DAY, minutes: 45.5, sport: "running", km: 8.25 },
+      { device: "WHOOP", day: DAY, minutes: 30, sport: "yoga", km: null },
+      { device: "WHOOP", day: "2026-11-01", minutes: 60, sport: "cycling", km: 25 },
     ];
     const day = personalRecapDays([DAY], whoop(), [], ZONE, workouts)[0]!;
     expect(day.day.activeMinutes).toBe(76);
+    // The day keeps its own workouts, with sport and distance, for the walk and run card.
+    expect(day.workouts).toEqual(workouts.slice(0, 2));
     // No steps from WHOOP, so the activity card names WHOOP for its minutes.
     expect(day.day.steps).toBeNull();
     expect(day.sources.activity).toBe("WHOOP");
@@ -500,7 +503,9 @@ describe("personal recap days", () => {
   });
 
   test("steps keep naming their own device when WHOOP adds the minutes", () => {
-    const workouts: Workout[] = [{ device: "WHOOP", day: DAY, minutes: 20 }];
+    const workouts: Workout[] = [
+      { device: "WHOOP", day: DAY, minutes: 20, sport: "walking", km: null },
+    ];
     const day = personalRecapDays(
       [DAY],
       [...oura([NIGHT], 9_120), ...whoop()],

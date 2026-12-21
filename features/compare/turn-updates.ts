@@ -7,7 +7,7 @@ import {
 import type { UiContext } from "@/infrastructure/ui-context";
 
 import type { StreamProgress, StreamResult } from "./answer-stream";
-import type { AnswerState, PromptSend, TurnState } from "./conversation";
+import type { AnswerState, PickedModel, PromptSend, TurnState } from "./conversation";
 
 /**
  * The conversation's state changes, as pure functions (SPEC 2.3, 2.7, 8,
@@ -49,6 +49,9 @@ const turnOf = (
   ...(send.skill === null ? {} : { skill: send.skill }),
   effort: send.effort,
   ...(extras.uiContext === undefined ? {} : { uiContext: extras.uiContext }),
+  ...(send.images === undefined || send.images.length === 0
+    ? {}
+    : { images: send.images, imageCount: send.images.length }),
 });
 
 /** Shown at once while the server writes the turn; nothing streams against it. */
@@ -136,9 +139,23 @@ export const withProgress =
           reviewing: progress.reviewing,
         };
 
-/** "Try again": streaming again with nothing kept. */
-export const retriedAnswer = (answer: AnswerState): AnswerState =>
-  streamingAnswer(answer.id, answer.modelId, answer.modelName);
+/** "Try again": streaming again with nothing kept but a model change still to store. */
+export const retriedAnswer = (answer: AnswerState): AnswerState => ({
+  ...streamingAnswer(answer.id, answer.modelId, answer.modelName),
+  ...(answer.modelChanged === true ? { modelChanged: true } : {}),
+});
+
+/**
+ * "Change model": streaming again on another model with nothing kept, as
+ * "Try again" does, under the new model's id and name. The column keeps its
+ * id, which is the stored row's.
+ */
+export const modelChangedAnswer =
+  (model: PickedModel) =>
+  (answer: AnswerState): AnswerState =>
+    answer.status === "STREAMING" || answer.modelId === model.id
+      ? answer
+      : { ...streamingAnswer(answer.id, model.id, model.name), modelChanged: true };
 
 /** The person pressed Stop: failed, stopped, no longer reviewing, nothing measured. */
 export const stoppedAnswer = (answer: AnswerState): AnswerState =>
@@ -148,7 +165,7 @@ export const stoppedAnswer = (answer: AnswerState): AnswerState =>
 
 /**
  * The one update after a stream ends (unless stopped): final status, lost
- * flag, refusal, metrics, document, number sources and completion time (only
+ * and timed-out flags, refusal, metrics, document, number sources and completion time (only
  * on COMPLETE), and the reasoning and cited values parsed from the full
  * reply against the summaries read just now.
  */
@@ -161,7 +178,7 @@ export const finishedAnswer = (
   if (answer.status !== "STREAMING") return answer;
   const complete = result.ending === "COMPLETE";
   const parsed = parseTwinAnswer(result.text, summaries);
-  const { refusal: _drop, lost: _lost, ...rest } = answer;
+  const { refusal: _drop, lost: _lost, timedOut: _timedOut, ...rest } = answer;
   return {
     ...rest,
     status: complete ? "COMPLETE" : "FAILED",
@@ -171,6 +188,7 @@ export const finishedAnswer = (
     profileFrame: result.profileFrame,
     reviewing: false,
     ...(result.ending === "LOST" ? { lost: true } : {}),
+    ...(result.timedOut === true ? { timedOut: true } : {}),
     ...(result.refusal === null ? {} : { refusal: result.refusal }),
     metrics: complete ? result.metrics : null,
     document: result.document,

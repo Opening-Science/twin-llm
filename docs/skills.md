@@ -354,7 +354,10 @@ a StatusLattice while it runs or after it answered, failed or was refused (a bad
 skipped or interrupted run). Pause and Resume act at once; Delete becomes Undo for five
 seconds, as for a thread. The panel refreshes every 10 seconds only while a run is in progress, since each refresh counts as use of the vault and would otherwise keep it from idle-locking.
 
-**Notifications.** In-app only: no OS, email or push notification. With a task's bell on,
+**Notifications.** In the app, and in the browser only if you ask: no email or push
+notification. Each run also shows in the activity tray (`docs/activity.md`); if you switch
+on its browser notifications, a finished run whose bell is on raises one while the tab is
+hidden, with the words "Scheduled /skill finished." and nothing more. With a task's bell on,
 a run that posted a message counts as unseen; the shell polls `GET /api/tasks/notice`
 every 30 seconds, shows the count beside Customize in the sidebar and a toast with a link
 to the thread. Opening Customize · Tasks, or the toast's link, marks them seen. The notice

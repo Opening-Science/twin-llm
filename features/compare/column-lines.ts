@@ -1,7 +1,12 @@
 import { autoChoiceLineFor } from "@/infrastructure/agent-router";
 import { AGENT_ID_PREFIX } from "@/infrastructure/agents";
 import { effortLine } from "@/infrastructure/chat-effort";
-import { AUTO_MODEL_ID, type CatalogModel } from "@/infrastructure/model-catalog";
+import {
+  AUTO_MODEL_ID,
+  type CatalogModel,
+  modelCanSee,
+  turnAgentOf,
+} from "@/infrastructure/model-catalog";
 import { friendlyModelName } from "@/infrastructure/model-names";
 import type { ResponseDocumentV1 } from "@/infrastructure/response-document/document-v1";
 import type { StatusTone } from "@/infrastructure/ui-kit/status-badge";
@@ -42,6 +47,24 @@ export const autoLine = (
     return auto?.baseModelName ?? specialist.agent?.baseModelName ?? null;
   };
   return autoChoiceLineFor(prompt, answer.modelName, modelNameOf);
+};
+
+/**
+ * Whether a column's answer was written without the turn's images: the turn
+ * had some, and the model it ran on (an agent's or Auto's pick's base model,
+ * found as the chat route finds it) does not list `vision`. False when the
+ * catalog did not load, so the note is never shown on a guess, and for an
+ * answer no model gave.
+ */
+export const imagesNotSeen = (
+  answer: Pick<AnswerState, "modelId" | "modelName" | "status" | "refusal">,
+  turn: Readonly<{ prompt: string; imageCount?: number }>,
+  catalog: readonly CatalogModel[] | null,
+): boolean => {
+  if ((turn.imageCount ?? 0) === 0 || catalog === null) return false;
+  if (answer.refusal !== undefined || answer.status === "FAILED") return false;
+  const agent = turnAgentOf(answer.modelId, catalog, turn.prompt, answer.modelName);
+  return !modelCanSee(agent?.baseModelId ?? answer.modelId, catalog);
 };
 
 /** A card's state as a step of the trace: no data is a step that ran and found nothing. */
