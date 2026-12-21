@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { localPiper, speechEngines, voiceSetupSchema } from "./engines";
-import { createSpeechSidecar } from "./speech-sidecar";
+import { createSpeechSidecar, sweepLeftoverFolders } from "./speech-sidecar";
 
 /**
  * `bun run voice:serve`: the speech sidecar on 127.0.0.1 (docs/voice.md).
@@ -59,6 +59,9 @@ if (missing.length > 0) {
 
 const workDir = join(home, "work");
 mkdirSync(workDir, { recursive: true, mode: 0o700 });
+// A sidecar stopped mid-request can leave that request's audio behind.
+const swept = await sweepLeftoverFolders(workDir);
+if (swept > 0) console.log(`removed ${swept} leftover request folder(s)`);
 
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 

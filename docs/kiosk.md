@@ -113,7 +113,8 @@ never leaves the browser. Once the phrase is heard, the question is recorded fro
 never what came before) until the speaker stops, 15 seconds at most. It goes to the
 speech service on the same machine and is answered as above. The speech service writes it
 to a folder of its own for the length of the request and removes it when the request ends
-(`scripts/voice/speech-sidecar.ts`); nothing is kept or logged. While an answer is read
+(`scripts/voice/speech-sidecar.ts`), and one left by a crash when it next starts;
+nothing is kept or logged. While an answer is read
 aloud the phrase is not taken, so the kiosk does not wake itself. Every file comes from this app
 (`/api/wake-word/`), so it needs no network.
 

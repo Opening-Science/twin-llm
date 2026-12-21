@@ -104,7 +104,8 @@ threads are the machine's cores, at most eight.
 
 `voice:serve` listens on 127.0.0.1 only; the host is fixed and only `--port` changes. Each
 request gets its own folder under the setup's `work/` for its audio, removed when the
-request ends. The log has the call, the language and the timings, never the text or the
+request ends; a folder left by a sidecar stopped mid-request is removed when it next
+starts. The log has the call, the language and the timings, never the text or the
 audio.
 
 ### A local voice of your own (optional)
