@@ -280,6 +280,57 @@ describe("POST /api/{provider}/sync", () => {
     });
   }
 
+  // #1101: a range the sync cannot cover used to sync the last 14 days and
+  // still answer ok, so it looked as if the whole range had synced.
+  for (const { provider } of PROVIDERS) {
+    test(`${provider}: a 91-day range returns 400 naming the 90-day limit, and never syncs`, async () => {
+      const before = disclosures.length;
+      const res = await createWearableSyncHandler(deps(provider))(
+        syncRequest({ startDate: "2026-01-01", endDate: "2026-04-01" }),
+      );
+
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({
+        error: "A sync covers at most 90 days; this range is 91 days.",
+      });
+      expect(syncCalls).toEqual([]);
+      expect(auditRows).toEqual([]);
+      expect(disclosures.length).toBe(before);
+    });
+  }
+
+  test("a 90-day range is synced as asked", async () => {
+    const range = { startDate: "2026-01-01", endDate: "2026-03-31" };
+    const res = await createWearableSyncHandler(deps("oura"))(syncRequest(range));
+    expect(res.status).toBe(200);
+    expect(syncCalls).toEqual([[USER_ID, { sandbox: undefined, ...range }]]);
+  });
+
+  for (const [why, body, error] of [
+    [
+      "a missing end date",
+      { startDate: "2026-01-01" },
+      "Give both a start and an end date, or neither for the last 14 days.",
+    ],
+    [
+      "a day that does not exist",
+      { startDate: "2026-02-30", endDate: "2026-03-02" },
+      "Dates must be real days, written as YYYY-MM-DD.",
+    ],
+    [
+      "a start after the end",
+      { startDate: "2026-03-02", endDate: "2026-03-01" },
+      "The start date is after the end date.",
+    ],
+  ] as const) {
+    test(`${why} returns 400 with the reason, and never syncs`, async () => {
+      const res = await createWearableSyncHandler(deps("whoop"))(syncRequest(body));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error });
+      expect(syncCalls).toEqual([]);
+    });
+  }
+
   test("a missing user row returns 400 and never syncs", async () => {
     const res = await createWearableSyncHandler({
       ...deps("oura"),

@@ -9,6 +9,7 @@ import {
   type SyncedProvider,
   vendorSyncDisclosure,
 } from "./audited-sync";
+import { syncWindowProblem } from "./sync-window";
 
 /**
  * Wearable sync POST, as one factory for Oura, Whoop and Google Health. The
@@ -131,6 +132,10 @@ export const createWearableSyncHandler = (deps: WearableSyncDeps) => {
 
     const body: unknown = await request.json().catch(() => ({}));
     const { sandbox, startDate, endDate } = parseSyncRequest(body);
+    // Checked before anything is audited or fetched, so a range the sync
+    // cannot cover is refused with the reason, never synced as another (#1101).
+    const problem = syncWindowProblem({ startDate, endDate });
+    if (problem !== null) return NextResponse.json({ error: problem }, { status: 400 });
 
     try {
       const summary = await auditThenSave(
