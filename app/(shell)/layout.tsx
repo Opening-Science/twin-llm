@@ -2,6 +2,7 @@ import { SignInButton, UserButton } from "@clerk/nextjs";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
+import { ActivityTray } from "@/features/activity/activity-tray";
 import { AppFrame } from "@/features/app-shell/app-frame";
 import { BrandLine } from "@/features/app-shell/brand-line";
 import { threadsForViewer } from "@/features/app-shell/load-threads";
@@ -110,6 +111,7 @@ export default async function ShellLayout({
           {/* Outside the frame, so a tucked sidebar or closed menu cannot unmount it (#1019). */}
           {vault.personal && <ForgetWhenLocked unlocked={vault.unlocked} />}
           {signedIn && <TaskNotices markSeen={markTasksSeenAction} />}
+          {signedIn && <ActivityTray />}
         </SearchBox>
       </OpenThreadProvider>
     </ThreadHistoryProvider>

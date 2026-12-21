@@ -258,17 +258,19 @@ export const claimTask = async (
     })
   ).count === 1;
 
+/** Ends a run; true when it left a notice, because the task's bell is on for this result. */
 export const finishTaskRun = async (
   task: DueTaskRow,
   result: TaskRunResult,
   now: Date = new Date(),
-): Promise<void> => {
+): Promise<boolean> => {
   // The task may have been deleted while it ran; then there is nothing to update.
   const row = await database().scheduledTask.findUnique({
     where: { id: task.id },
     select: { notify: true },
   });
-  if (row === null) return;
+  if (row === null) return false;
+  const notice = leavesNotice(row.notify, result.status);
   await database().scheduledTask.update({
     where: { id: task.id },
     data: {
@@ -279,10 +281,11 @@ export const finishTaskRun = async (
       ...(result.threadId === null || task.threadId !== null
         ? {}
         : { threadId: result.threadId }),
-      ...(leavesNotice(row.notify, result.status) ? { unseen: true } : {}),
+      ...(notice ? { unseen: true } : {}),
     },
     select: { id: true },
   });
+  return notice;
 };
 
 /**

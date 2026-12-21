@@ -193,6 +193,7 @@ const OUTBOUND: Readonly<Record<string, Entry>> = {
   },
 
   // The browser calling this app.
+  "features/activity/activity-tray.tsx": { exempt: SAME_ORIGIN },
   "features/connectors/use-connector-status.ts": { exempt: SAME_ORIGIN },
   "features/digital-twin/anatomy/load-vessel-particle-asset.ts": { exempt: SAME_ORIGIN },
   "features/digital-twin/day/kiosk/use-my-day.ts": { exempt: SAME_ORIGIN },

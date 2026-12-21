@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
+import { generatorChanged } from "@/infrastructure/activity/activity-publish";
 import { syntheaEnv } from "@/infrastructure/env";
 import { processSingleton } from "@/infrastructure/process-singleton";
 
@@ -44,6 +45,7 @@ export const syntheaQueue = processSingleton<JobQueue>("twinllm.synthea.queue", 
     timeoutMs: env.jobTimeoutMs,
     resultTtlMs: RESULT_TTL_MS,
     maxQueued: env.queueMax,
+    onChange: generatorChanged,
   });
 });
 
