@@ -5,15 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ACESFilmicToneMapping, type Group, PerspectiveCamera, Vector3 } from "three";
 import { type OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-import {
-  DEMO_BODIES,
-  demoBodyApiUrl,
-  demoBodyIdFor,
-} from "@/packages/anatomy/demo-bodies";
+import { DEMO_BODIES, demoBodyIdFor } from "@/packages/anatomy/demo-bodies";
 import { DEPTH_STOPS } from "@/packages/anatomy/layers";
 import { ATLASES } from "@/packages/anatomy/manifest";
 
 import { AnatomyLayers } from "../anatomy/anatomy-layers";
+import { demoStanceFor } from "../anatomy/fitted-option";
 import { useAnatomyView } from "../anatomy/use-anatomy-view";
 import {
   HEMISPHERE_GROUND,
@@ -21,7 +18,10 @@ import {
   INLINE_LIGHT,
 } from "../environment/environment-look";
 import { initialAutoRotate } from "../scan-materials";
+import { BodyMotion } from "../motion/body-motion";
+import { bindRig } from "../motion/rig-map";
 import { BodyScan, ContextLossWatcher, ScanEnvironment } from "../scan-scene";
+import { kioskBodyUrl } from "./kiosk-body-url";
 import { KIOSK_BODY_MISSING, KIOSK_VIEW_LABEL } from "./kiosk-copy";
 import { type BeatFocus } from "../day/kiosk/beat-focus";
 import { captureTurned } from "./twin-capture";
@@ -99,6 +99,7 @@ export const KioskTwin = ({
   onAnatomyReady,
   onCapture,
   bodyUrl = null,
+  clip,
 }: Readonly<{
   sex?: KioskSex;
   focus?: BeatFocus | null;
@@ -118,6 +119,12 @@ export const KioskTwin = ({
    * stays on its surface: no sweep.
    */
   bodyUrl?: string | null;
+  /**
+   * A motion clip for the body, Your Twin's own Walk or Run (BodyMotion):
+   * Twin Recap's Walking and running card. Opt-in; the kiosk never passes
+   * it. Null holds the body still; with reduced motion it never moves.
+   */
+  clip?: "walk" | "run" | null;
 }>) => {
   // A narrower lens than the twin page's, so the fitted body fills the stage's height.
   const camera = useMemo(() => new PerspectiveCamera(35, 9 / 16, 0.01, 40), []);
@@ -162,6 +169,19 @@ export const KioskTwin = ({
     dispatch({ type: "highlight", highlight: focus ? focus.highlights[scheme] : null });
   }, [focus, layer, scheme, dispatch]);
   const body = DEMO_BODIES[demoBodyIdFor(sex)];
+  // A clip needs bones: the rigged bake of the demo body, as Your Twin loads it when
+  // installed. Until the status answers there is no URL, so the body loads once.
+  const url = kioskBodyUrl({
+    bodyUrl,
+    moving: clip !== undefined,
+    rigged: anatomy.rigged,
+    id: body.id,
+  });
+  // The skeleton binding, made once per body while it is at rest; only when a clip is asked for.
+  const binding = useMemo(
+    () => (clip !== undefined && scene ? bindRig(scene) : null),
+    [clip, scene],
+  );
   const anatomyLoaded = anatomy.state.load.kind === "ready";
   useEffect(() => {
     if (anatomyLoaded) onAnatomyReady?.();
@@ -211,28 +231,37 @@ export const KioskTwin = ({
           color={INLINE_LIGHT.keyColor}
         />
         <directionalLight position={[0, 2.5, 1.5]} intensity={INLINE_LIGHT.rim} />
-        <BodyScan
-          url={bodyUrl ?? demoBodyApiUrl(body.id)}
-          kind={bodyUrl ? "scan" : "demo"}
-          onError={onError}
-          onReady={onReady}
-          dark
-          camera={camera}
-          showLandmarks={false}
-          resetKey={0}
-          autoRotate={initialAutoRotate(reduced)}
-          onUserRotate={noop}
-          markers={NO_MARKERS}
-          measures={NO_MEASURES}
-          highlightId={null}
-          onHover={noop}
-          onLabels={noop}
-          onScene={setScene}
-          onControls={onControls}
-          world={null}
-          walk={false}
-          getControls={getControls}
-        />
+        {url === null ? null : (
+          <BodyScan
+            url={url}
+            kind={bodyUrl ? "scan" : "demo"}
+            onError={onError}
+            onReady={onReady}
+            dark
+            camera={camera}
+            showLandmarks={false}
+            resetKey={0}
+            autoRotate={initialAutoRotate(reduced)}
+            onUserRotate={noop}
+            markers={NO_MARKERS}
+            measures={NO_MEASURES}
+            highlightId={null}
+            onHover={noop}
+            onLabels={noop}
+            onScene={setScene}
+            onControls={onControls}
+            world={null}
+            walk={false}
+            getControls={getControls}
+          />
+        )}
+        {clip !== undefined ? (
+          <BodyMotion
+            binding={binding}
+            clip={reduced ? null : clip}
+            stance={bodyUrl ? null : demoStanceFor(body.id, anatomy.state.atlasId, false)}
+          />
+        ) : null}
         <AnatomyLayers
           scanRoot={scene}
           statureM={null}

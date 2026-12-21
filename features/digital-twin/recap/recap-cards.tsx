@@ -12,6 +12,8 @@ import {
   WeeklyBars,
 } from "@/infrastructure/charts/kit";
 
+import { formatNumber } from "@/infrastructure/format-measure";
+
 import { RECAP_COPY as COPY } from "./recap-copy";
 import { useRecapCopy } from "./recap-copy-context";
 import {
@@ -222,6 +224,81 @@ const Guess = ({
   );
 };
 
+/** How long the demo body plays each clip on the Walking and running card. */
+export const PACE_CLIP_MS = 6000;
+
+/** The clip on screen: each in turn for PACE_CLIP_MS at the story's speed, held while it is held. */
+const usePaceClip = (
+  clips: readonly ("walk" | "run")[],
+  live: boolean,
+  holding: boolean,
+  speed: number,
+): "walk" | "run" | null => {
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (!live || holding || clips.length < 2) return;
+    const tick = 200;
+    const timer = window.setInterval(() => setElapsed((ms) => ms + tick * speed), tick);
+    return () => window.clearInterval(timer);
+  }, [live, holding, speed, clips.length]);
+  if (!live) return null;
+  return clips[Math.min(clips.length - 1, Math.floor(elapsed / PACE_CLIP_MS))] ?? null;
+};
+
+const Pace = ({
+  card,
+  live,
+  reduced,
+  holding,
+  speed,
+  onReceipt,
+}: Readonly<{
+  card: Extract<RecapCard, { kind: "pace" }>;
+  live: boolean;
+  reduced: boolean;
+  holding: boolean;
+  speed: number;
+  onReceipt?: () => void;
+}>) => {
+  const copy = useRecapCopy();
+  const clip = usePaceClip(card.clips, live, holding, speed);
+  const speeds = [
+    ...(card.walk === null
+      ? []
+      : [{ kind: "walk" as const, label: copy.paceWalking, pace: card.walk }]),
+    ...(card.run === null
+      ? []
+      : [{ kind: "run" as const, label: copy.paceRunning, pace: card.run }]),
+  ];
+  return (
+    <>
+      <Kicker>{card.title}</Kicker>
+      <Line>{card.sentence}</Line>
+      <Hero>
+        <RecapTwin
+          live={live}
+          reduced={reduced}
+          view="body"
+          size="small"
+          clip={clip}
+          label={clip === null ? undefined : copy.paceObject(clip)}
+        />
+        <dl className="recap-stats" data-count={speeds.length}>
+          {speeds.map((one) => (
+            <div key={one.kind} data-accent="activity">
+              <dt>{one.label}</dt>
+              <dd>{copy.kmh(formatNumber(one.pace.kmh, 1))}</dd>
+              <dt>{copy.paceCount(one.pace.count, one.kind)}</dt>
+            </div>
+          ))}
+        </dl>
+      </Hero>
+      <p className="recap-fine">{copy.paceNote}</p>
+      <HowLink onReceipt={onReceipt} />
+    </>
+  );
+};
+
 export const RecapCardBody = ({
   card,
   period,
@@ -427,6 +504,17 @@ export const RecapCardBody = ({
           </p>
           <HowLink onReceipt={onReceipt} />
         </>
+      );
+    case "pace":
+      return (
+        <Pace
+          card={card}
+          live={live}
+          reduced={reduced}
+          holding={holding}
+          speed={speed}
+          onReceipt={onReceipt}
+        />
       );
     case "rhythm":
       return (

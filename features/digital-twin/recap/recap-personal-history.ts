@@ -27,8 +27,15 @@ export const recapDates = (today: string, count: number = RECAP_HISTORY_DAYS): s
     return at.toISOString().slice(0, 10);
   });
 
+/** A reading: any value but the date, where no walks or runs is not one. */
 const hasData = (day: RecapDay) =>
-  Object.entries(day).some(([key, value]) => key !== "date" && value !== null);
+  Object.entries(day).some(
+    ([key, value]) =>
+      key !== "date" &&
+      value !== null &&
+      value !== undefined &&
+      !(Array.isArray(value) && value.length === 0),
+  );
 
 /**
  * The history the story is built from: every day up to the last one with

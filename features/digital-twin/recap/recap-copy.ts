@@ -113,6 +113,7 @@ export const recapCopy = (viewer: RecapViewer) => {
       heart: "Heart",
       activity: "Activity",
       trail: `Where ${who.subject} moved`,
+      pace: "Walking and running",
       rhythm: `${who.Possessive} rhythm`,
       movers: "What moved",
       receipts: "Receipts",
@@ -177,6 +178,21 @@ export const recapCopy = (viewer: RecapViewer) => {
     globeObject:
       "A globe that turns and zooms down to a synthetic walk, then the walk drawn flat",
     globeObjectImported: `A globe that turns and zooms down to ${who.possessive} walk, then the walk drawn flat`,
+    /** The Walking and running card's sentence; either speed may be missing, never both. */
+    pace: (walk: string | null, run: string | null) =>
+      walk !== null && run !== null
+        ? `${who.Subject} walked at ${walk} and ran at ${run} on average.`
+        : walk !== null
+          ? `${who.Subject} walked at ${walk} on average.`
+          : `${who.Subject} ran at ${run ?? ""} on average.`,
+    paceWalking: "Walking",
+    paceRunning: "Running",
+    kmh: (speed: string) => `${speed} km/h`,
+    paceCount: (count: number, kind: "walk" | "run") =>
+      kind === "walk" ? plural(count, "walk", "walks") : plural(count, "run", "runs"),
+    paceNote: "The demo body walks and runs; it is not recorded motion",
+    paceObject: (clip: "walk" | "run") =>
+      clip === "walk" ? "The demo body, walking" : "The demo body, running",
     latestWalk: (km: string, time: string | null) =>
       time === null ? `Latest walk: ${km} km` : `Latest walk: ${km} km · ${time}`,
     rhythm: (bed: string, spread: number) =>
@@ -215,6 +231,9 @@ export const recapCopy = (viewer: RecapViewer) => {
       close: "Close receipt",
       title: (card: string) => `Receipt · ${card}`,
       by: { day: "By day", week: "By week", month: "By month", compared: "Compared" },
+      /** The pace card's breakdown follows one kind only: say which. */
+      paceBy: (by: string, kind: "walk" | "run") =>
+        `${by}, ${kind === "walk" ? "walking" : "running"}`,
       noData: "No data",
       sourceLabel: "Source",
       coverageLabel: "Coverage",
@@ -227,6 +246,8 @@ export const recapCopy = (viewer: RecapViewer) => {
         sensor: "Synthetic glucose sensor (demo)",
         location: "Synthetic phone location (demo)",
         gpx: `${who.Possessive} imported GPX walks`,
+        demoPace: "Synthetic walks and runs (demo)",
+        whoopPace: "WHOOP workouts with distance",
       },
       averageAsleep: "Average asleep",
       nightsOver: "Nights over 7 h",
@@ -238,6 +259,11 @@ export const recapCopy = (viewer: RecapViewer) => {
       active: "Active minutes a day",
       distance: "Distance walked",
       walks: "Walks",
+      walkingSpeed: "Average walking speed",
+      runningSpeed: "Average running speed",
+      runs: "Runs",
+      paceCoverage: (walks: number, runs: number, whoop: boolean) =>
+        `${plural(walks, "walk", "walks")} and ${plural(runs, "run", "runs")}, over ${whoop ? "moving time; a workout over its whole length" : "moving time"}`,
       usualBed: "Usual lights out",
       spread: "Give or take",
       gap: "Gaps are left as gaps, never filled in.",

@@ -11,6 +11,19 @@ import { dayBefore } from "@/packages/query-tools/replay/local-time";
  * few days have nothing synced (the ring off its charger).
  */
 
+/**
+ * One walk or run on foot with its distance and moving time, for the
+ * Walking and running card. Never made up from steps or a day's distance:
+ * only a recorded walk or run (a GPX track, a WHOOP workout with distance)
+ * or, in synthetic mode, the demo person's.
+ */
+export type OnFoot = Readonly<{
+  kind: "walk" | "run";
+  km: number;
+  minutes: number;
+  source: "gpx" | "whoop" | "demo";
+}>;
+
 export type RecapDay = Readonly<{
   date: string;
   /** Minutes asleep the night before this day. */
@@ -29,6 +42,8 @@ export type RecapDay = Readonly<{
   walkKm: number | null;
   /** How long that walk took, in minutes. */
   walkMinutes: number | null;
+  /** The day's recorded walks and runs on foot; absent or empty when it had none. */
+  onFoot?: readonly OnFoot[];
 }>;
 
 export const RECAP_DEMO_LAST_DAY = "2026-10-29";
@@ -72,6 +87,14 @@ const dayAt = (date: string, index: number): RecapDay => {
   const walkDay = index % 3 === 1 || weekend;
   const steps = Math.round(6200 + 2600 * t + 2400 * n(5) + (walkDay ? 2200 : 0));
   const walkKm = walkDay ? Math.round((3 + 4 * noise(index, 10)) * 10) / 10 : null;
+  // About 5 km an hour, a little faster or slower on the day.
+  const walkMinutes = walkKm === null ? null : Math.round(walkKm * (11 + 2 * n(11)));
+  // A run about twice a week, 4 to 8 km at 5:30 to 6:30 a kilometre.
+  const runKm =
+    index % 7 === 3 || index % 7 === 6
+      ? Math.round((4 + 4 * noise(index, 12)) * 10) / 10
+      : null;
+  const runMinutes = runKm === null ? null : Math.round(runKm * (6 + n(13)));
   return {
     date,
     sleepMinutes,
@@ -84,8 +107,29 @@ const dayAt = (date: string, index: number): RecapDay => {
     glucoseInRange:
       index >= RECAP_DEMO_LENGTH - 35 ? Math.round(86 + 4 * t + 10 * n(9)) : null,
     walkKm,
-    // About 5 km an hour, a little faster or slower on the day.
-    walkMinutes: walkKm === null ? null : Math.round(walkKm * (11 + 2 * n(11))),
+    walkMinutes,
+    onFoot: [
+      ...(walkKm === null || walkMinutes === null
+        ? []
+        : [
+            {
+              kind: "walk" as const,
+              km: walkKm,
+              minutes: walkMinutes,
+              source: "demo" as const,
+            },
+          ]),
+      ...(runKm === null || runMinutes === null
+        ? []
+        : [
+            {
+              kind: "run" as const,
+              km: runKm,
+              minutes: runMinutes,
+              source: "demo" as const,
+            },
+          ]),
+    ],
   };
 };
 

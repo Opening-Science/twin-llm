@@ -279,8 +279,8 @@ export const AnatomyLayers = ({
           progress: (fraction: number | null) => void,
           isCancelled: () => boolean,
         ) =>
-          // Your Day's particles need the vessels in one frame; Your Twin fits them to the organs.
-          loadStandaloneVascularAtlas(from, progress, isCancelled, frame === "scan")
+          // Fitted to the organs; Your Day's particles follow through `vesselWarpOf`.
+          loadStandaloneVascularAtlas(from, progress, isCancelled, true)
       : loadAtlasGltf;
     const load =
       peripheralNerves && fittedBody === null
