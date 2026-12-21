@@ -42,7 +42,13 @@ export const parsePeriod = (value: string | string[] | undefined): RecapPeriod =
 };
 
 /** The words a saved card is drawn from: small line, big line, last line. */
-export type ShareText = Readonly<{ kicker: string; big: string; line: string }>;
+export type ShareText = Readonly<{
+  kicker: string;
+  big: string;
+  line: string;
+  /** The small print at the foot; personal data when not given. */
+  footer?: string;
+}>;
 
 export type Bars = Readonly<{
   values: readonly (number | null)[];

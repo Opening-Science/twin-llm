@@ -146,3 +146,30 @@ test("the closing card shows your twin, three numbers, and says it is not clinic
   expect(share.kind === "share" && share.stats).toHaveLength(3);
   expect(html).toContain("not clinical advice");
 });
+
+describe("the closing card's footer", () => {
+  const recap = buildRecap(recapDemoDays(), "30d", lastNight);
+  const share = recap.cards.find((card) => card.kind === "share")!;
+  const closing = (footer?: string) =>
+    renderToStaticMarkup(
+      <RecapCardBody
+        card={share}
+        period="30d"
+        live={false}
+        reduced
+        periodHref={(one) => `/digital-twin/recap?period=${one}`}
+        footer={footer}
+      />,
+    );
+
+  test("names synthetic data on the demo", () => {
+    expect(closing()).toContain("TwinLLM · demo data, not clinical advice");
+    expect(closing()).not.toContain("personal data");
+  });
+
+  test("names personal data when the story passes it", () => {
+    expect(closing("TwinLLM · personal data, not clinical advice")).toContain(
+      "TwinLLM · personal data, not clinical advice",
+    );
+  });
+});

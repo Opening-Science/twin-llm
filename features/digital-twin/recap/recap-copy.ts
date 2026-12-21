@@ -65,7 +65,9 @@ export const recapCopy = (viewer: RecapViewer) => {
     unavailable:
       "Twin Recap could not open your data just now. Unlock again or reload the page.",
     notMedical: "Not clinical advice",
+    /** The footer of the closing card, saved cards and copied text: it names the data, like the left column. */
     shareFooter: "TwinLLM · personal data, not clinical advice",
+    shareFooterSynthetic: "TwinLLM · demo data, not clinical advice",
     notAdvice: "Ideas to try, not clinical advice",
     close: "Close Twin Recap",
     next: "Next card",

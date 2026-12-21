@@ -129,6 +129,9 @@ export const RecapStory = ({
 }>) => {
   const note =
     data === "own" ? COPY.own : data === "subject" ? COPY.subject : COPY.synthetic;
+  // The footer names the data the same way: the demo's is synthetic.
+  const footer =
+    data === "own" || data === "subject" ? COPY.shareFooter : COPY.shareFooterSynthetic;
   const router = useRouter();
   const reduced = usePrefersReduced();
   const sheetHeading = useId();
@@ -343,7 +346,7 @@ export const RecapStory = ({
 
   // What Save and Copy text use: on a subject's recap, words that name no one.
   const saved = savedOf(card);
-  const text = shareTextOf(saved.share, hidden);
+  const text = { ...shareTextOf(saved.share, hidden), footer };
   // A walk's card shares its route with the first and last 200 m cut, and
   // none at all when location is kept out of shares.
   const pictureOf = (element: HTMLElement): string | null => {
@@ -356,12 +359,13 @@ export const RecapStory = ({
   // The closing card saves as a poster: its persona, your twin from the front, three numbers.
   const posterOf = (element: HTMLElement): Poster | null => {
     const style = getComputedStyle(element);
-    return posterFor(
+    const poster = posterFor(
       card,
       hidden,
       (accent: RecapAccent) =>
         style.getPropertyValue(ACCENT_TOKEN[accent]).trim() || style.color,
     );
+    return poster ? { ...poster, footer } : null;
   };
 
   const save = async () => {
@@ -412,7 +416,7 @@ export const RecapStory = ({
 
   const share = () => {
     const file = shareReady.current;
-    const words = [text.kicker, text.big, text.line, COPY.shareFooter].join("\n");
+    const words = [text.kicker, text.big, text.line, footer].join("\n");
     const failed = () => setSaving("failed");
     if (file && navigator.canShare?.({ files: [file] })) {
       navigator.share({ files: [file], title: COPY.title }).catch((error: unknown) => {
@@ -525,6 +529,7 @@ export const RecapStory = ({
                 reduced={reduced}
                 periodHref={periodHref}
                 note={note}
+                footer={footer}
                 onAnswer={() => setAnswered(true)}
                 onReceipt={card.receipt ? () => setSheet("receipt") : undefined}
                 onTwinCapture={onTwinCapture}

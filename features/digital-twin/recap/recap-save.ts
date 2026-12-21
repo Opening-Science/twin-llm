@@ -130,7 +130,7 @@ export const drawShareCard = (
   );
 
   context.font = `400 36px ${paint.mono}`;
-  context.fillText(RECAP_COPY.shareFooter, margin, height - 200);
+  context.fillText(text.footer ?? RECAP_COPY.shareFooter, margin, height - 200);
   return true;
 };
 
@@ -256,6 +256,8 @@ export type Poster = Readonly<{
   kicker: string;
   title: string;
   stats: readonly Readonly<{ label: string; value: string; color: string }>[];
+  /** The small print at the foot; personal data when not given. */
+  footer?: string;
 }>;
 
 /** Where the poster's twin stands: about half the height, centred. */
@@ -318,7 +320,7 @@ export const drawPoster = (
   context.textAlign = "center";
   context.fillStyle = paint.soft;
   context.font = `400 32px ${paint.mono}`;
-  context.fillText(RECAP_COPY.shareFooter, width / 2, 1820);
+  context.fillText(poster.footer ?? RECAP_COPY.shareFooter, width / 2, 1820);
   return true;
 };
 

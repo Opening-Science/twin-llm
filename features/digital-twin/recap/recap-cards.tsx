@@ -58,6 +58,8 @@ type CardProps = Readonly<{
   holding?: boolean;
   /** The small print under the period chips. */
   note?: string;
+  /** The closing card's footer: synthetic or personal data, like `note`. */
+  footer?: string;
   /** The closing card's twin, for the saved PNG. */
   onTwinCapture?: (capture: TwinCapture | null) => void;
   /** The person's own scan for the body views (personal mode); null keeps the demo body. */
@@ -236,6 +238,7 @@ export const RecapCardBody = ({
   speed = 1,
   holding = false,
   note = COPY.synthetic,
+  footer = COPY.shareFooterSynthetic,
   bodyUrl = null,
 }: CardProps) => {
   // Words about the person this recap is about; the rest are the same on every recap.
@@ -556,7 +559,7 @@ export const RecapCardBody = ({
               ))}
             </dl>
           </Hero>
-          <p className="recap-fine">{COPY.shareFooter}</p>
+          <p className="recap-fine">{footer}</p>
         </>
       );
   }
