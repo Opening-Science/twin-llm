@@ -88,9 +88,16 @@ machine writes the words down and the kiosk shows them. EN or DE beside it picks
 language. A named organ turns the twin to it ("show me my heart", "zeig mir mein
 Herz"): a fixed word list in English and German (`kiosk-words.ts`), with no language
 model, so it works with no network. Only whole words count, the first organ named wins,
-and the twin goes back to the beat's own organ at the next press. Speaking keeps a
-visit going like a press does, holding the microphone never moves the day on, and what
-was said and the language picked are dropped on the way back to the attract loop. Without the service the microphone is not drawn.
+and the twin goes back to the beat's own organ at the next press. The kiosk then
+answers in a sentence, shown under the words and read aloud with a voice on the machine
+itself, never one that speaks through a server (`kiosk-answer.ts`): the heart rate
+or blood sugar at a time named, at the beat on screen or over the day, the night's
+sleep, or the organ named. The figures are the day's illustrative readings and the answer says
+so; a time named gets the closest reading, with that reading's own time. The answers are
+fixed rules, with no language model. Without a voice of that language on the machine
+the answer is shown only. Speaking keeps a visit going like a press does, holding the
+microphone never moves the day on, and what was said and the language picked are dropped
+on the way back to the attract loop. Without the service the microphone is not drawn.
 
 Still open: the speech routes need a signed-in person and the kiosk has none. With
 sign-in off (`AUTH_DISABLED=true`) voice works under `bun run dev`, but a production

@@ -118,10 +118,6 @@ export const demoBodyCredit = (bake: DemoBake): string =>
 /** Beside the microphone before anything is heard (#616). */
 export const KIOSK_VOICE_HINT = "Hold the microphone and speak.";
 
-/** Under what was heard when it named no organ: what the kiosk can do. */
-export const KIOSK_VOICE_TRY =
-  "Ask for an organ: “show me the heart” or “zeig mir das Herz”.";
-
 /**
  * What the speech service wrote down, shown until the next question. The
  * service sometimes puts its own quotation marks round the words; the kiosk

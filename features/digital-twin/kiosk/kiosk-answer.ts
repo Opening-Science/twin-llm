@@ -1,0 +1,219 @@
+import type { SpeechLanguage } from "@/infrastructure/speech/contract";
+import { twinFocus, type TwinFocusId } from "@/packages/anatomy/twin-focus";
+import { type DayReading } from "@/packages/query-tools/day-beats";
+import { type MockNight } from "@/packages/query-tools/mock-night";
+
+import { spokenFocusId, spokenWords } from "./kiosk-words";
+
+/**
+ * Voice on the kiosk, part 3 (#616): a short spoken answer from the kiosk's
+ * own synthetic day, in the language picked. Fixed rules, no language
+ * model, so it answers with no network: the heart rate or blood sugar at a
+ * time named (or at the beat on screen, or over the whole day), the night's
+ * sleep, or the organ named. The figures are the day's illustrative
+ * readings, and every answer with a figure says so. Pure.
+ */
+
+export type KioskAnswerSource = Readonly<{
+  readings: readonly DayReading[];
+  night: MockNight | null;
+  /** The time of the beat on screen; null in the attract loop. */
+  beatTime: string | null;
+}>;
+
+type Topic = "heart_rate" | "glucose" | "sleep";
+
+const TOPIC_WORDS: Readonly<Record<Topic, readonly string[]>> = {
+  sleep: ["sleep", "slept", "sleeping", "schlaf", "schlafen", "geschlafen", "schlief"],
+  glucose: ["sugar", "glucose", "blutzucker", "zucker", "glukose"],
+  heart_rate: ["pulse", "bpm", "puls", "herzfrequenz", "herzschlag", "heartbeat"],
+};
+
+/** What the question is about; "heart rate" is two words, so it is read as a pair. */
+export const answerTopic = (text: string): Topic | null => {
+  const words = spokenWords(text);
+  const has = (topic: Topic) => words.some((word) => TOPIC_WORDS[topic].includes(word));
+  if (has("sleep")) return "sleep";
+  if (has("glucose")) return "glucose";
+  const heartRate = words.some(
+    (word, index) =>
+      word === "heart" && ["rate", "rates"].includes(words[index + 1] ?? ""),
+  );
+  return heartRate || has("heart_rate") ? "heart_rate" : null;
+};
+
+const pad = (n: number): string => String(n).padStart(2, "0");
+
+/**
+ * A time named in the question, as "HH:MM": "20:30", "20.30", "8.30 pm",
+ * "8 p.m.", "20 Uhr 30", "um 8 Uhr". Null when none is named. "am" and
+ * "pm" are read in English only: in German "am" means "on" or "at".
+ */
+export const askedTime = (text: string, language: SpeechLanguage): string | null => {
+  const lower = text.toLowerCase();
+  const meridiem =
+    language === "de"
+      ? null
+      : /\b(1[0-2]|0?[1-9])(?:[:.]([0-5]\d))?\s*([ap])\.?\s?m\b/.exec(lower);
+  if (meridiem) {
+    const hour = (Number(meridiem[1]) % 12) + (meridiem[3] === "p" ? 12 : 0);
+    return `${pad(hour)}:${meridiem[2] ?? "00"}`;
+  }
+  const clock = /\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/.exec(lower);
+  if (clock) return `${pad(Number(clock[1]))}:${clock[2]}`;
+  const uhr = /\b([01]?\d|2[0-3])\s*uhr(?:\s*([0-5]\d))?\b/.exec(lower);
+  if (uhr) return `${pad(Number(uhr[1]))}:${uhr[2] ?? "00"}`;
+  return null;
+};
+
+const minutes = (time: string): number => {
+  const [hours, mins] = time.split(":").map(Number);
+  return (hours ?? 0) * 60 + (mins ?? 0);
+};
+
+/** The reading closest in time to `time` that has a value for `pick`. */
+const nearest = (
+  readings: readonly DayReading[],
+  time: string,
+  pick: (reading: DayReading) => number | null,
+): Readonly<{ time: string; value: number }> | null => {
+  let best: Readonly<{ time: string; value: number }> | null = null;
+  for (const reading of readings) {
+    const value = pick(reading);
+    if (value === null) continue;
+    if (
+      best === null ||
+      Math.abs(minutes(reading.time) - minutes(time)) <
+        Math.abs(minutes(best.time) - minutes(time))
+    ) {
+      best = { time: reading.time, value };
+    }
+  }
+  return best;
+};
+
+const ILLUSTRATIVE: Readonly<Record<SpeechLanguage, string>> = {
+  en: "An illustration, not a measurement.",
+  de: "Eine Illustration, keine Messung.",
+};
+
+const MEASURE_WORDS: Readonly<
+  Record<
+    "heart_rate" | "glucose",
+    Readonly<Record<SpeechLanguage, Readonly<{ name: string; unit: string }>>>
+  >
+> = {
+  heart_rate: {
+    en: { name: "heart rate", unit: "beats a minute" },
+    de: { name: "die Herzfrequenz", unit: "Schlägen pro Minute" },
+  },
+  glucose: {
+    en: { name: "blood sugar", unit: "milligrams per decilitre" },
+    de: { name: "der Blutzucker", unit: "Milligramm pro Deziliter" },
+  },
+};
+
+const measureAnswer = (
+  topic: "heart_rate" | "glucose",
+  time: string | null,
+  readings: readonly DayReading[],
+  language: SpeechLanguage,
+): string | null => {
+  const pick = (reading: DayReading) =>
+    topic === "heart_rate" ? reading.heartRatePerMin : reading.glucoseMgDl;
+  const words = MEASURE_WORDS[topic][language];
+  if (time !== null) {
+    const at = nearest(readings, time, pick);
+    if (at === null) return null;
+    return language === "en"
+      ? `At ${at.time} this person's ${words.name} was about ${at.value} ${words.unit}. ${ILLUSTRATIVE.en}`
+      : `Um ${at.time} Uhr lag ${words.name} dieser Person bei etwa ${at.value} ${words.unit}. ${ILLUSTRATIVE.de}`;
+  }
+  const values = readings.map(pick).filter((value): value is number => value !== null);
+  if (values.length === 0) return null;
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  return language === "en"
+    ? `Over the day this person's ${words.name} went from about ${low} to ${high} ${words.unit}. ${ILLUSTRATIVE.en}`
+    : `Über den Tag lag ${words.name} dieser Person zwischen etwa ${low} und ${high} ${words.unit}. ${ILLUSTRATIVE.de}`;
+};
+
+const BANDS_DE: Readonly<Record<string, string>> = {
+  High: "hoch",
+  Medium: "mittel",
+  Low: "niedrig",
+};
+
+const sleepAnswer = (night: MockNight, language: SpeechLanguage): string => {
+  const score = night.score.parts.reduce((sum, part) => sum + part.value, 0);
+  return language === "en"
+    ? `This person slept from ${night.bedtime} to ${night.wake}. The sleep score is ${score}, ${night.score.band.toLowerCase()}. ${ILLUSTRATIVE.en}`
+    : `Diese Person hat von ${night.bedtime} bis ${night.wake} Uhr geschlafen. Der Schlafwert ist ${score}, ${BANDS_DE[night.score.band] ?? night.score.band}. ${ILLUSTRATIVE.de}`;
+};
+
+/** Each focus in German, with its article. */
+const FOCUS_DE: Readonly<Record<TwinFocusId, string>> = {
+  heart: "das Herz",
+  lung: "die Lunge",
+  brain: "das Gehirn",
+  liver: "die Leber",
+  kidney: "die Nieren",
+  pancreas: "die Bauchspeicheldrüse",
+  bloodvasculature: "die Blutgefäße",
+  musculoskeletal: "der Bewegungsapparat",
+  cardiovascular: "das Herz-Kreislauf-System",
+  respiratory: "die Atemwege",
+  nervous: "das Nervensystem",
+  digestive: "das Verdauungssystem",
+  metabolic: "der Stoffwechsel",
+  endocrine: "das Hormonsystem",
+  reproductive: "die Fortpflanzungsorgane",
+  integumentary: "die Haut",
+};
+
+/** The foci named in the plural: "Here are the lungs", "Hier sind die Nieren". */
+const PLURAL_EN: ReadonlySet<TwinFocusId> = new Set([
+  "lung",
+  "kidney",
+  "bloodvasculature",
+]);
+const PLURAL_DE: ReadonlySet<TwinFocusId> = new Set([
+  "kidney",
+  "bloodvasculature",
+  "respiratory",
+  "reproductive",
+]);
+
+export const focusAnswer = (id: TwinFocusId, language: SpeechLanguage): string =>
+  language === "en"
+    ? `Here ${PLURAL_EN.has(id) ? "are" : "is"} the ${twinFocus(id).label.toLowerCase()}.`
+    : `Hier ${PLURAL_DE.has(id) ? "sind" : "ist"} ${FOCUS_DE[id]}.`;
+
+/** When the question is none of the above: what the kiosk can answer. */
+export const KIOSK_ANSWER_HELP: Readonly<Record<SpeechLanguage, string>> = {
+  en: "I can tell you about this person's heart rate, blood sugar and sleep, or show you an organ.",
+  de: "Ich kann über Herzfrequenz, Blutzucker und Schlaf dieser Person sprechen oder ein Organ zeigen.",
+};
+
+/** The answer to what was heard, in the language picked. Never empty. */
+export const kioskAnswer = (
+  text: string,
+  language: SpeechLanguage,
+  source: KioskAnswerSource,
+): string => {
+  const topic = answerTopic(text);
+  if (topic === "sleep" && source.night !== null)
+    return sleepAnswer(source.night, language);
+  if (topic === "heart_rate" || topic === "glucose") {
+    const answer = measureAnswer(
+      topic,
+      askedTime(text, language) ?? source.beatTime,
+      source.readings,
+      language,
+    );
+    if (answer !== null) return answer;
+  }
+  const focus = spokenFocusId(text);
+  if (focus !== null) return focusAnswer(focus, language);
+  return KIOSK_ANSWER_HELP[language];
+};

@@ -1,0 +1,85 @@
+import { describe, expect, test } from "bun:test";
+
+import { mockDayReadings } from "@/packages/query-tools/mock-day";
+import { mockNight } from "@/packages/query-tools/mock-night";
+
+import { answerTopic, askedTime, KIOSK_ANSWER_HELP, kioskAnswer } from "./kiosk-answer";
+
+const SOURCE = { readings: mockDayReadings("blood"), night: mockNight(), beatTime: null };
+
+describe("the kiosk's spoken answers", () => {
+  test("knows what a question is about, in English and German", () => {
+    expect(answerTopic("What was the heart rate at 8 pm?")).toBe("heart_rate");
+    expect(answerTopic("Wie war der Puls?")).toBe("heart_rate");
+    expect(answerTopic("And the blood sugar?")).toBe("glucose");
+    expect(answerTopic("Wie hoch war der Blutzucker?")).toBe("glucose");
+    expect(answerTopic("How did this person sleep?")).toBe("sleep");
+    expect(answerTopic("Wie hat sie geschlafen?")).toBe("sleep");
+    // The heart alone is an organ, not its rate.
+    expect(answerTopic("Show me my heart")).toBeNull();
+  });
+
+  test("reads a time from the question, and am or pm in English only", () => {
+    expect(askedTime("at 20:30", "en")).toBe("20:30");
+    expect(askedTime("at 8.30 p.m.", "en")).toBe("20:30");
+    expect(askedTime("at 8 pm", "en")).toBe("20:00");
+    expect(askedTime("at 12 am", "en")).toBe("00:00");
+    expect(askedTime("um 20 Uhr 30", "de")).toBe("20:30");
+    expect(askedTime("um 8 Uhr", "de")).toBe("08:00");
+    expect(askedTime("Puls um 9 am Abend", "de")).toBeNull();
+    expect(askedTime("no time here", "en")).toBeNull();
+  });
+
+  test("a time named gets the closest reading, and says it is an illustration", () => {
+    const answer = kioskAnswer("What was the heart rate at 3 am?", "en", SOURCE);
+    expect(answer).toBe(
+      "At 03:00 this person's heart rate was about 52 beats a minute. An illustration, not a measurement.",
+    );
+    expect(kioskAnswer("Wie war der Puls um 3 Uhr?", "de", SOURCE)).toBe(
+      "Um 03:00 Uhr lag die Herzfrequenz dieser Person bei etwa 52 Schlägen pro Minute. Eine Illustration, keine Messung.",
+    );
+  });
+
+  test("with no time named it answers for the beat on screen, or else the whole day", () => {
+    expect(
+      kioskAnswer("And the blood sugar?", "en", { ...SOURCE, beatTime: "07:30" }),
+    ).toBe(
+      "At 07:30 this person's blood sugar was about 95 milligrams per decilitre. An illustration, not a measurement.",
+    );
+    expect(kioskAnswer("What was the heart rate?", "en", SOURCE)).toBe(
+      "Over the day this person's heart rate went from about 52 to 160 beats a minute. An illustration, not a measurement.",
+    );
+  });
+
+  test("tells the night's sleep", () => {
+    expect(kioskAnswer("How did this person sleep?", "en", SOURCE)).toBe(
+      "This person slept from 23:10 to 06:30. The sleep score is 86, high. An illustration, not a measurement.",
+    );
+    expect(kioskAnswer("Wie war der Schlaf?", "de", SOURCE)).toBe(
+      "Diese Person hat von 23:10 bis 06:30 Uhr geschlafen. Der Schlafwert ist 86, hoch. Eine Illustration, keine Messung.",
+    );
+  });
+
+  test("an organ named gets a short line, a German one with its article", () => {
+    expect(kioskAnswer("Show me my heart", "en", SOURCE)).toBe("Here is the heart.");
+    expect(kioskAnswer("Show me the blood vessels", "en", SOURCE)).toBe(
+      "Here are the blood vessels.",
+    );
+    expect(kioskAnswer("Show me the lungs", "en", SOURCE)).toBe("Here are the lungs.");
+    expect(kioskAnswer("Zeig mir die Leber", "de", SOURCE)).toBe("Hier ist die Leber.");
+    expect(kioskAnswer("Zeig mir die Nieren", "de", SOURCE)).toBe(
+      "Hier sind die Nieren.",
+    );
+  });
+
+  test("anything else gets what the kiosk can answer", () => {
+    expect(kioskAnswer("Hello, what is this?", "en", SOURCE)).toBe(KIOSK_ANSWER_HELP.en);
+    expect(kioskAnswer("Hallo", "de", SOURCE)).toBe(KIOSK_ANSWER_HELP.de);
+  });
+
+  test("without a night, a sleep question still gets an answer", () => {
+    expect(kioskAnswer("How did they sleep?", "en", { ...SOURCE, night: null })).toBe(
+      KIOSK_ANSWER_HELP.en,
+    );
+  });
+});

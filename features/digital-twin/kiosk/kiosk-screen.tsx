@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import type { SpeechLanguage } from "@/infrastructure/speech/contract";
 import { type KioskDay } from "@/packages/query-tools/kiosk-day";
 import { type DayReading } from "@/packages/query-tools/day-beats";
 import { type MockNight } from "@/packages/query-tools/mock-night";
@@ -35,6 +36,7 @@ import { type KioskInput, keyboardTrigger, type KioskTrigger } from "./kiosk-tri
 import { NOTHING_SHOWN, type TwinShown } from "./twin-shown";
 import { KioskVoice, useVoiceOn } from "./kiosk-voice";
 import { spokenFocus, spokenFocusId } from "./kiosk-words";
+import { kioskAnswer } from "./kiosk-answer";
 
 const KioskTwin = dynamic(() => import("./kiosk-twin").then((mod) => mod.KioskTwin), {
   ssr: false,
@@ -159,6 +161,12 @@ export const KioskScreen = ({
     },
     [index, visit.count],
   );
+  const beatTime = beat?.time ?? null;
+  const answerFor = useCallback(
+    (text: string, language: SpeechLanguage) =>
+      kioskAnswer(text, language, { readings, night, beatTime }),
+    [readings, night, beatTime],
+  );
   const focus =
     spoken !== null && spoken.visit === visit.count && spoken.beat === index
       ? spoken.focus
@@ -195,6 +203,7 @@ export const KioskScreen = ({
             moment={index}
             onActivity={voiceActivity}
             onHeard={onHeard}
+            answerFor={answerFor}
           />
         ) : null}
       </div>
