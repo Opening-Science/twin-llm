@@ -4126,17 +4126,24 @@
 
 .kiosk-wake-note {
   max-width: min(100%, 16em);
-  color: color-mix(in oklab, var(--stage-foreground) 60%, transparent);
-  font-size: 0.7em;
+  /* As the footer's small print: a promise about the microphone must read easily. */
+  color: var(--muted-foreground);
+  font-size: clamp(0.8rem, 1.15vh, 3rem);
+  line-height: 1.45;
   text-align: right;
+  text-wrap: pretty;
 }
 
-/* The wake word's models are CC BY 4.0: their credit shows while they listen. */
+/* The wake word's models are CC BY 4.0: their credit shows while they listen,
+   as the footer's small print. */
 .kiosk-wake-credit {
-  max-width: min(100%, 20em);
-  color: color-mix(in oklab, var(--stage-foreground) 45%, transparent);
-  font-size: 0.6em;
+  max-width: min(100%, 16em);
+  /* The footer's small print: the same size and colour, readable from where a visitor stands. */
+  color: var(--muted-foreground);
+  font-size: clamp(0.8rem, 1.15vh, 3rem);
+  line-height: 1.45;
   text-align: right;
+  text-wrap: pretty;
 }
 
 /* Under the words: which organ the twin now shows, or what to ask for. */
