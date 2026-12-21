@@ -9,6 +9,7 @@ import {
   progressOf,
   heldForTwin,
   TWIN_WAIT_MS,
+  twinStateOf,
   waitsForTwin,
 } from "./recap-timer";
 
@@ -71,6 +72,13 @@ describe("a card that waits for its twin", () => {
     expect(heldForTwin("heart", "unavailable", false)).toBe(false);
     expect(heldForTwin("heart", "loading", true)).toBe(false);
     expect(heldForTwin("activity", "loading", false)).toBe(false);
+  });
+
+  test("an atlas that failed to load holds nothing, like one that cannot load", () => {
+    expect(twinStateOf("failed")).toBe("unavailable");
+    expect(heldForTwin("heart", twinStateOf("failed"), false)).toBe(false);
+    expect(twinStateOf("loading")).toBe("loading");
+    expect(twinStateOf("ready")).toBe("ready");
   });
 
   test("the cap is longer than a cold atlas load but still a cap", () => {
