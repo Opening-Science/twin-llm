@@ -157,6 +157,7 @@ export const RECAP_COPY = {
       ring: "Synthetic ring (demo)",
       sensor: "Synthetic glucose sensor (demo)",
       location: "Synthetic phone location (demo)",
+      gpx: "Your imported GPX walks",
     },
     averageAsleep: "Average asleep",
     nightsOver: "Nights over 7 h",

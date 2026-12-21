@@ -5,7 +5,7 @@ import type { RouteRecord } from "@/packages/personal-data/route-points";
 import type { RecapDay } from "./recap-demo";
 import { buildRecap } from "./recap-model";
 import {
-  keepRoutesOutOfShares,
+  asOwnRoutes,
   routeOfDay,
   routesByDay,
   routeWindow,
@@ -89,7 +89,7 @@ describe("imported routes on Recap days", () => {
       empty(`2026-10-${String(index + 1).padStart(2, "0")}`),
     );
     const byDay = routesByDay([walk("2026-10-27T07:00:00Z", 2_400, 30)], "Europe/Zurich");
-    const recap = keepRoutesOutOfShares(
+    const recap = asOwnRoutes(
       buildRecap(days.map(withRouteWalk(byDay)), "30d", undefined, routeOfDay(byDay)),
     );
     const trail = recap.cards.find((card) => card.kind === "trail");
@@ -97,6 +97,7 @@ describe("imported routes on Recap days", () => {
     expect(trail.km).toBe(2.4);
     expect(trail.route).toHaveLength(21);
     expect(trail.locationInShares).toBe(false);
+    expect(trail.receipt?.source).toBe("Your imported GPX walks");
     expect(shareRoute(trail.route, trail.locationInShares)).toBeNull();
   });
 

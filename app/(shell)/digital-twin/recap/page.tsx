@@ -12,7 +12,7 @@ import {
 } from "@/features/digital-twin/recap/recap-personal-history";
 import { readPersonalRecap } from "@/features/digital-twin/recap/recap-personal-server";
 import {
-  keepRoutesOutOfShares,
+  asOwnRoutes,
   routeOfDay,
   routesByDay,
   routeWindow,
@@ -98,7 +98,7 @@ async function PersonalRecap({
   // Walks from imported GPX routes (Customize · Data) fill days a wearable left empty.
   const walks = routesByDay(routes, zone);
   const filled = withRouteWalk(walks);
-  const recap = keepRoutesOutOfShares(
+  const recap = asOwnRoutes(
     buildRecap(
       personalHistory(rows.map((row) => ({ ...row, day: filled(row.day) }))),
       period,

@@ -1,6 +1,7 @@
 import type { RouteRecord } from "@/packages/personal-data/route-points";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 
+import { RECAP_COPY } from "./recap-copy";
 import type { RecapDay } from "./recap-demo";
 import type { Recap } from "./recap-model";
 import type { WalkRoute } from "./recap-route";
@@ -88,12 +89,22 @@ export const routeOfDay =
     byDay.get(day.date)?.route ?? null;
 
 /**
- * A real person's routes stay out of saved and shared pictures until they
- * turn location in shares on; there is no such switch yet, so they stay out.
+ * The trail card of a real person's walks: its receipt names the GPX files
+ * as the source, and the routes stay out of saved and shared pictures until
+ * they turn location in shares on (there is no such switch yet).
  */
-export const keepRoutesOutOfShares = (recap: Recap): Recap => ({
+export const asOwnRoutes = (recap: Recap): Recap => ({
   ...recap,
   cards: recap.cards.map((card) =>
-    card.kind === "trail" ? { ...card, locationInShares: false } : card,
+    card.kind === "trail"
+      ? {
+          ...card,
+          locationInShares: false,
+          receipt:
+            card.receipt === null
+              ? null
+              : { ...card.receipt, source: RECAP_COPY.receipt.source.gpx },
+        }
+      : card,
   ),
 });
