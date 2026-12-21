@@ -46,6 +46,15 @@ import { defaultStateDir } from "./storage-hardening";
 /** How long a cloud model may stay silent before the first byte of its answer. */
 export const DEFAULT_FIRST_BYTE_TIMEOUT_S = 120;
 
+/**
+ * How long a local Ollama model may take before the first byte of each model
+ * call: long enough for a big model to load from disk and read the prompt.
+ */
+export const DEFAULT_OLLAMA_FIRST_BYTE_TIMEOUT_S = 180;
+
+/** How long a local Ollama model may go without sending anything once it has started. */
+export const DEFAULT_OLLAMA_IDLE_TIMEOUT_S = 120;
+
 /** How long the local Carbon-X sidecar may take for one answer. */
 export const DEFAULT_CARBON_X_TIMEOUT_S = 120;
 
@@ -409,6 +418,22 @@ const serverEnvSchema = z
         .int("OLLAMA_NUM_CTX must be a whole number of tokens")
         .min(MIN_OLLAMA_NUM_CTX, `OLLAMA_NUM_CTX must be at least ${MIN_OLLAMA_NUM_CTX}`)
         .default(DEFAULT_OLLAMA_NUM_CTX),
+    ),
+    OLLAMA_FIRST_BYTE_TIMEOUT_S: z.preprocess(
+      blankAsMissing,
+      z.coerce
+        .number()
+        .int("OLLAMA_FIRST_BYTE_TIMEOUT_S must be a whole number of seconds")
+        .positive("OLLAMA_FIRST_BYTE_TIMEOUT_S must be above 0")
+        .default(DEFAULT_OLLAMA_FIRST_BYTE_TIMEOUT_S),
+    ),
+    OLLAMA_IDLE_TIMEOUT_S: z.preprocess(
+      blankAsMissing,
+      z.coerce
+        .number()
+        .int("OLLAMA_IDLE_TIMEOUT_S must be a whole number of seconds")
+        .positive("OLLAMA_IDLE_TIMEOUT_S must be above 0")
+        .default(DEFAULT_OLLAMA_IDLE_TIMEOUT_S),
     ),
     REMOTE_GPU_BASE_URLS: urlList(),
     REMOTE_GPU_API_KEY: maybeText(),

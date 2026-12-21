@@ -7,7 +7,7 @@ import {
   TooltipBody,
   useMeasuredWidth,
 } from "@/infrastructure/charts/chart-frame";
-import { truncateLabel } from "@/infrastructure/charts/chart-geometry";
+import { fitLabel } from "@/infrastructure/charts/chart-geometry";
 
 /**
  * Horizontal bars, one series: a label, a thin bar with round ends, and the
@@ -28,6 +28,8 @@ export type BarItem = Readonly<{
 const ROW = 28;
 const BAR = 8;
 const VALUE_SPACE = 52;
+/** The label's font size in pixels, as its text-[12px] class sets it. */
+const LABEL_FONT = 12;
 
 export const BarList = ({
   items,
@@ -43,7 +45,6 @@ export const BarList = ({
   const labelWidth = Math.min(260, Math.round(width * 0.42));
   const plotStart = labelWidth + 8;
   const plotWidth = Math.max(20, width - plotStart - VALUE_SPACE);
-  const maxChars = Math.max(8, Math.floor(labelWidth / 6.6));
   const height = items.length * ROW;
   const hovered = hover === null ? null : items[hover];
 
@@ -84,7 +85,7 @@ export const BarList = ({
                 textAnchor="end"
                 className="fill-foreground text-[12px]"
               >
-                {truncateLabel(item.label, maxChars)}
+                {fitLabel(item.label, labelWidth, LABEL_FONT)}
               </text>
               <rect
                 x={plotStart}

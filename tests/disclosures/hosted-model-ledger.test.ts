@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { createOpenAI } from "@ai-sdk/openai";
-import { generateText } from "ai";
+import { generateText, streamText } from "ai";
 
 import {
   type Disclosure,
@@ -50,6 +50,31 @@ const COMPLETION = {
   usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
 };
 
+/**
+ * The completion as the provider sends it: whole, or, for a streamed request,
+ * as server-sent chunks with the same text.
+ */
+const completionResponse = (
+  init: RequestInit | undefined,
+  completion: typeof COMPLETION,
+): Response => {
+  const body: unknown = JSON.parse(String(init?.body ?? "{}"));
+  if (Reflect.get(Object(body), "stream") !== true) return Response.json(completion);
+  const chunk = (delta: object, finish: string | null) =>
+    `data: ${JSON.stringify({
+      id: completion.id,
+      object: "chat.completion.chunk",
+      created: completion.created,
+      model: completion.model,
+      choices: [{ index: 0, delta, finish_reason: finish }],
+    })}\n\n`;
+  const content = completion.choices[0]?.message.content ?? "";
+  return new Response(
+    `${chunk({ role: "assistant", content }, null)}${chunk({}, "stop")}data: [DONE]\n\n`,
+    { headers: { "content-type": "text/event-stream" } },
+  );
+};
+
 type Network = { requests: string[]; fetch: typeof fetch };
 
 const fakeNetwork = (): Network => {
@@ -58,7 +83,7 @@ const fakeNetwork = (): Network => {
     requests,
     fetch: (async (_input: unknown, init?: RequestInit) => {
       requests.push(String(init?.body ?? ""));
-      return Response.json(COMPLETION);
+      return completionResponse(init, COMPLETION);
     }) as unknown as typeof fetch,
   };
 };
@@ -240,8 +265,8 @@ const startersWith = (network: Network, book: Ledger) =>
     resolveModel: (_modelId, { disclosure }) =>
       hostedModel(network, book.record, "notRecorded" in disclosure ? CHAT : disclosure),
     recordSend: async () => undefined,
-    generateText: async ({ model, system, prompt, abortSignal, maxRetries }) =>
-      generateText({ model, system, prompt, abortSignal, maxRetries }),
+    streamText: ({ model, system, prompt, abortSignal, maxRetries }) =>
+      streamText({ model, system, prompt, abortSignal, maxRetries }),
   });
 
 const starterCall = {

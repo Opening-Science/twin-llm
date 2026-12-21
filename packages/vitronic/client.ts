@@ -10,7 +10,6 @@ import {
   tlsCertificatePath,
   viatarListPath,
   viatarPath,
-  type MeasurementCollection,
 } from "./paths";
 import { scannerOrigin, scannerRequestUrl, type ScannerUrlPolicy } from "./base-url";
 import { resolveScannerAddress, type ScannerLookup } from "./scanner-address";
@@ -24,8 +23,10 @@ import { modelNamesFromMap, parseModelsResponse, pickGlbModel } from "./models";
 import { viatarsForProbandId, type VitronicViatar } from "./viatars";
 import { GlbTooLargeError, readBoundedBytes } from "./glb";
 import { VitronicScannerHttpError } from "./sync-errors";
+import { COLLECTION_TO_SCOPE, type VitronicMeasurementSets } from "./measurement-sets";
 
 export type { VitronicScanRef, VitronicViatar } from "./viatars";
+export type { VitronicMeasurementSets } from "./measurement-sets";
 
 export type VitronicBearerConfig = Readonly<{
   baseUrl: string;
@@ -43,27 +44,6 @@ const addressResolver =
   (config: Pick<VitronicBearerConfig, "urlPolicy" | "lookup">) =>
   (hostname: string): Promise<string> =>
     resolveScannerAddress(hostname, config.urlPolicy, config.lookup);
-
-export type VitronicMeasurementSets = Readonly<{
-  height?: unknown;
-  distance?: unknown;
-  angle?: unknown;
-  axis?: unknown;
-  cross_section?: unknown;
-  marker?: unknown;
-  properties?: unknown;
-}>;
-
-const COLLECTION_TO_SCOPE: Record<MeasurementCollection, keyof VitronicMeasurementSets> =
-  {
-    heights: "height",
-    distances: "distance",
-    angles: "angle",
-    axes: "axis",
-    crosssections: "cross_section",
-    markers: "marker",
-    properties: "properties",
-  };
 
 const pinMode = (config: VitronicBearerConfig): TlsPinMode => {
   const fp = config.tlsFingerprintSha256;

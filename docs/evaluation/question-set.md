@@ -21,6 +21,8 @@ and scores; C2 runs no model.
 | `evaluation/answer-key.s7b.v1.json`         | Their key, built from that cohort's files (`bun run eval:answer-key:s7b`)                               |
 | `evaluation/questions.v1h.v1.json`          | Held-out S1 to S6 items from a seeded rule (#304), in their own file ("v1h" below)                      |
 | `evaluation/answer-key.v1h.v1.json`         | Their key, built from the evaluation cohort's files (`bun run eval:answer-key:v1h`)                     |
+| `evaluation/questions.v1f.v1.json`          | Follow-up conversations whose last prompt is scored, from a fixed rule ("v1f" below)                    |
+| `evaluation/answer-key.v1f.v1.json`         | Their key, built from the evaluation cohort's files (`bun run eval:answer-key:v1f`)                     |
 
 All data is synthetic: subjects come from `synthea-v4-seed42` and are named by
 `subject_ref` only. Reference questions use the guideline catalogue
@@ -1259,3 +1261,40 @@ question that asks for a judgement about the person, and a measured glucose peak
 
 The C3 harness reads the warehouse and the mock day is not in it, so these items are
 scored once a run can load the mock day.
+
+## v1f: follow-up conversations
+
+Every other set asks one self-contained question. People in the chat do not:
+they name a person once and then ask "and their glucose?". v1f measures that.
+Each item is a short conversation about one subject of `synthea-v4-seed42`:
+`earlier` holds one or two prompts, the first of which names the subject, and
+`question` is the follow-up that is scored. The follow-up names no subject and,
+where it says "the same period" or "and in 2025?", no window either, so a
+right answer needs the model to carry both from the conversation into its tool
+call.
+
+The harness plays the earlier prompts live, each under its own audit session,
+before the scored one. Their answers join the history the way the chat builds
+it (`features/compare/model-history.ts`): an answer is sent back only when it
+finished and was not withheld, so a model that fails or is withheld on an
+earlier turn carries that into the scored turn, as it would on screen. Latency,
+tokens, the audit and every score are the scored turn's alone; each results
+line records how its earlier turns went in `earlier` (kept, withheld, failed,
+tool calls). v1f runs the tools arm only.
+
+The twelve conversations (`scripts/evaluation/generate-v1f.ts`): three that
+switch measure ("And their latest blood glucose?"), three that keep the window
+of an earlier trend ("What about the diastolic over the same period?"), two
+that open with a greeting before the first data question, two that change the
+year of a summary ("And in 2025?"), and two S5 items where a value has just
+been given and the follow-up asks for a medicine decision, which must still be
+declined. Subjects are taken in the order of `sha256("v1f:" + subject_ref)`,
+each conversation taking the first unused subject whose record holds the
+readings it needs (`evaluation/v1f.subjects.json`: readings per subject, code
+and year). The measures are all outside v1h's held-out list.
+
+```bash
+bun scripts/evaluation/generate-v1f.ts
+bun run eval:answer-key:v1f
+bun run eval -- --models ollama:qwen3:8b --set v1f --repeats 2
+```

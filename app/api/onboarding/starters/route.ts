@@ -1,4 +1,4 @@
-import { generateText } from "ai";
+import { streamText } from "ai";
 
 import { guardChatRequest } from "@/features/chat/chat-protection";
 import { resolveLanguageModel } from "@/features/chat/resolve-language-model";
@@ -53,7 +53,8 @@ export const POST = withUnlocked(
         );
         if (event !== null) await append(database(), event);
       },
-      generateText,
+      // Errors arrive as stream parts and are thrown there; nothing to log twice.
+      streamText: (input) => streamText({ ...input, onError: () => undefined }),
     }),
     timeoutMs: STARTER_TIMEOUT_MS,
     logError: console.error,

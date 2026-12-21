@@ -171,6 +171,7 @@ describe("GET /api/anatomy/status", () => {
         { id: "hra-f", installed: false },
         { id: "anny-adult-f", installed: false },
       ],
+      ctReference: false,
     });
   });
 

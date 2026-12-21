@@ -165,7 +165,7 @@ export const stoppedAnswer = (answer: AnswerState): AnswerState =>
 
 /**
  * The one update after a stream ends (unless stopped): final status, lost
- * flag, refusal, metrics, document, number sources and completion time (only
+ * and timed-out flags, refusal, metrics, document, number sources and completion time (only
  * on COMPLETE), and the reasoning and cited values parsed from the full
  * reply against the summaries read just now.
  */
@@ -178,7 +178,7 @@ export const finishedAnswer = (
   if (answer.status !== "STREAMING") return answer;
   const complete = result.ending === "COMPLETE";
   const parsed = parseTwinAnswer(result.text, summaries);
-  const { refusal: _drop, lost: _lost, ...rest } = answer;
+  const { refusal: _drop, lost: _lost, timedOut: _timedOut, ...rest } = answer;
   return {
     ...rest,
     status: complete ? "COMPLETE" : "FAILED",
@@ -188,6 +188,7 @@ export const finishedAnswer = (
     profileFrame: result.profileFrame,
     reviewing: false,
     ...(result.ending === "LOST" ? { lost: true } : {}),
+    ...(result.timedOut === true ? { timedOut: true } : {}),
     ...(result.refusal === null ? {} : { refusal: result.refusal }),
     metrics: complete ? result.metrics : null,
     document: result.document,

@@ -3,6 +3,7 @@
 import { useId, type KeyboardEvent } from "react";
 
 import { litPartsHidden } from "@/packages/anatomy/highlight";
+import { S0859_LICENCE_URL } from "@/packages/anatomy/skeletons";
 import {
   ATLAS_LAYER_IDS,
   DEPTH_MAX,
@@ -18,6 +19,7 @@ import {
   ANATOMY_FITTED_CHANGES_NOTE,
   SKELETON_COVERAGE_NOTE,
   SKELETON_CREDIT,
+  VESSELS_CREDIT,
   ANATOMY_LOAD_ERROR,
   ANATOMY_MORE,
   ANATOMY_NOT_IN_ATLAS,
@@ -39,6 +41,11 @@ import {
   LAYER_LABEL,
   SYSTEM_LABEL,
   type AnatomyEnvelope,
+  CT_REFERENCE_CREDIT,
+  CT_REFERENCE_FAILED,
+  CT_REFERENCE_HEART,
+  CT_REFERENCE_LABEL,
+  CT_REFERENCE_NOTE,
 } from "./anatomy-copy";
 import { type AnatomyAction, type AnatomyLoad, type AnatomyState } from "./anatomy-state";
 import { ATLAS_LOOKS } from "./atlas-look";
@@ -51,6 +58,24 @@ const STEP_UP = new Set(["ArrowRight", "ArrowUp", "PageUp"]);
 export type FittedControl = Readonly<{ available: boolean; shown: boolean }>;
 
 const NOT_FITTED: FittedControl = { available: false, shown: false };
+
+/** The female demo's CT reference view (s0859, option a): a third view beside Body and Organs. */
+export type CtControl = Readonly<{
+  available: boolean;
+  on: boolean;
+  onChange: (on: boolean) => void;
+  /** Turns the camera to the CT's heart; null until the build has loaded. */
+  onHeart: (() => void) | null;
+  failed: boolean;
+}>;
+
+const NO_CT: CtControl = {
+  available: false,
+  on: false,
+  onChange: () => undefined,
+  onHeart: null,
+  failed: false,
+};
 const STEP_DOWN = new Set(["ArrowLeft", "ArrowDown", "PageDown"]);
 
 /**
@@ -73,8 +98,10 @@ export const AnatomyControls = ({
   posed = false,
   fitted = NOT_FITTED,
   skeletonShown = false,
+  vesselsShown = false,
   compact = false,
   twoStop = false,
+  ct = NO_CT,
 }: Readonly<{
   state: AnatomyState;
   /** null until /api/anatomy/status answers (or if it cannot be reached). */
@@ -92,6 +119,8 @@ export const AnatomyControls = ({
   fitted?: FittedControl;
   /** The s0859 ribcage is loading or shown with HRA female: its credit joins the atlas's. */
   skeletonShown?: boolean;
+  /** BodyParts3D's vessels in this atlas (`fullBodyVesselsOn`): their credit joins too. */
+  vesselsShown?: boolean;
   /**
    * The inline panel sized to its content (#985): the long atlas notes fold
    * under "Layers and organ systems" and the credit moves to a caption under
@@ -103,6 +132,8 @@ export const AnatomyControls = ({
    * slider and no Muscle or Skeleton; the move between them is the sweep.
    */
   twoStop?: boolean;
+  /** The female demo's CT reference view, as a third chip in the two-view toggle. */
+  ct?: CtControl;
 }>) => {
   const sliderId = useId();
   const listId = useId();
@@ -171,19 +202,25 @@ export const AnatomyControls = ({
       className="border-input rounded-md border p-3"
     >
       {twoStop ? (
-        <div role="group" aria-label={TWO_STOP_LABEL} className="grid grid-cols-2 gap-1">
+        <div
+          role="group"
+          aria-label={TWO_STOP_LABEL}
+          className={`grid gap-1 ${ct.available ? "grid-cols-3" : "grid-cols-2"}`}
+        >
           {TWO_STOPS.map((stop) => (
             <button
               key={stop.layer}
               type="button"
               className="chip"
               aria-pressed={
-                stop.layer === "organs"
+                !(ct.available && ct.on) &&
+                (stop.layer === "organs"
                   ? state.targetDepth >= 1.5
-                  : state.targetDepth < 1.5
+                  : state.targetDepth < 1.5)
               }
               disabled={notInstalled}
               onClick={() => {
+                ct.onChange(false);
                 dispatch({ type: "depth", depth: stop.depth });
                 onInteract();
               }}
@@ -191,8 +228,34 @@ export const AnatomyControls = ({
               {LAYER_LABEL[stop.layer]}
             </button>
           ))}
+          {ct.available ? (
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={ct.on}
+              onClick={() => {
+                ct.onChange(true);
+                onInteract();
+              }}
+            >
+              {CT_REFERENCE_LABEL}
+            </button>
+          ) : null}
         </div>
-      ) : (
+      ) : null}
+      {twoStop && ct.available && ct.on ? (
+        <div className="mt-2 space-y-2">
+          <p className="text-muted-foreground text-xs">
+            {ct.failed ? CT_REFERENCE_FAILED : CT_REFERENCE_NOTE}
+          </p>
+          {ct.onHeart ? (
+            <button type="button" className="chip" onClick={ct.onHeart}>
+              {CT_REFERENCE_HEART}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {twoStop ? null : (
         <>
           <div className="flex items-baseline justify-between gap-3">
             <label htmlFor={sliderId} className="text-muted-foreground text-xs">
@@ -285,8 +348,11 @@ export const AnatomyControls = ({
         ) : null}
         {ready && !ready.fitOk ? <p>{ANATOMY_FIT_FAILED}</p> : null}
         {compact ? null : atlasNotes}
-        {/* What this atlas lacks stays in sight: it changes what the layers show. */}
-        {state.requested && coverage ? <p>{coverage}</p> : null}
+        {/* What this atlas lacks stays in sight: it changes what the layers show.
+            The CT reference shows no atlas, so its own note says what it holds. */}
+        {state.requested && coverage && !(ct.available && ct.on) ? (
+          <p>{coverage}</p>
+        ) : null}
       </div>
 
       <details className="mt-3">
@@ -424,6 +490,7 @@ export const AnatomyControls = ({
           {entry.attribution}{" "}
           {fitted.shown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
           {skeletonShown ? `${SKELETON_CREDIT} ` : null}
+          {vesselsShown ? `${VESSELS_CREDIT} ` : null}
           <a
             href={entry.licenceUrl}
             target="_blank"
@@ -444,21 +511,43 @@ export const AtlasCredit = ({
   atlasId,
   fittedShown,
   skeletonShown = false,
+  ctShown = false,
+  vesselsShown = false,
   load,
 }: Readonly<{
   atlasId: AtlasId;
   fittedShown: boolean;
   skeletonShown?: boolean;
+  /** The CT reference is shown instead of the atlas: its credit alone. */
+  ctShown?: boolean;
+  /** BodyParts3D's vessels drawn in this atlas (`fullBodyVesselsOn`): its credit too. */
+  vesselsShown?: boolean;
   /** The atlas load, so the peripheral nerves' credit shows whenever they do. */
   load?: AnatomyLoad;
 }>) => {
   const entry = ATLASES[atlasId];
+  if (ctShown) {
+    return (
+      <p className="text-muted-foreground mt-2 leading-relaxed text-[0.6875]">
+        {CT_REFERENCE_CREDIT}{" "}
+        <a
+          href={S0859_LICENCE_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="underline"
+        >
+          CC BY 4.0
+        </a>
+      </p>
+    );
+  }
   return (
     <>
       <p className="text-muted-foreground mt-2 leading-relaxed text-[0.6875]">
         {entry.attribution}{" "}
         {fittedShown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
         {skeletonShown ? `${SKELETON_CREDIT} ` : null}
+        {vesselsShown ? `${VESSELS_CREDIT} ` : null}
         <a href={entry.licenceUrl} target="_blank" rel="noreferrer" className="underline">
           CC BY 4.0
         </a>

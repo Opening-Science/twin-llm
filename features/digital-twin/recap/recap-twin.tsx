@@ -3,9 +3,10 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 
+import { type ViewerAvailability } from "../day/your-day-viewer";
 import { type TwinCapture } from "../kiosk/kiosk-twin";
 
-import { RECAP_COPY as COPY } from "./recap-copy";
+import { useRecapCopy } from "./recap-copy-context";
 
 /**
  * Your twin on a recap card (#1018), from the views the site already has,
@@ -69,14 +70,18 @@ export const RecapTwin = ({
   live,
   reduced,
   view = "organs",
+  onAvailability,
   bpm = null,
   size = "large",
   sweep,
   onCapture,
+  bodyUrl = null,
 }: Readonly<{
   live: boolean;
   reduced: boolean;
   view?: "body" | "organs";
+  /** The organs view says when it has drawn, so the card's timer can wait for it. */
+  onAvailability?: (availability: ViewerAvailability) => void;
   /** Beats the organs view's heart and frames it. */
   bpm?: number | null;
   size?: "large" | "small";
@@ -84,8 +89,14 @@ export const RecapTwin = ({
   sweep?: "down" | "up";
   /** The closing card hands its twin's front-facing capture to Save. */
   onCapture?: (capture: TwinCapture | null) => void;
+  /**
+   * The person's own scan for the body view, in personal mode; null keeps
+   * the demo body. A scan stays on its surface: the sweep is the demo's.
+   */
+  bodyUrl?: string | null;
 }>) => {
-  const { layer, onAnatomyReady } = useSweep(sweep, live, reduced);
+  const { layer, onAnatomyReady } = useSweep(bodyUrl ? undefined : sweep, live, reduced);
+  const COPY = useRecapCopy();
   return (
     <div
       className="recap-twin"
@@ -97,12 +108,18 @@ export const RecapTwin = ({
       {!live ? (
         <div className="body-stage" />
       ) : view === "body" ? (
-        <KioskTwin layer={layer} onAnatomyReady={onAnatomyReady} onCapture={onCapture} />
+        <KioskTwin
+          bodyUrl={bodyUrl}
+          layer={layer}
+          onAnatomyReady={onAnatomyReady}
+          onCapture={onCapture}
+        />
       ) : (
         <YourDayViewer
           organView={false}
           playing={bpm !== null}
           reducedMotion={reduced}
+          onAvailability={onAvailability}
           bpm={bpm}
           showVitals={bpm !== null}
           cameraRequest={
@@ -110,7 +127,7 @@ export const RecapTwin = ({
           }
         />
       )}
-      {view === "body" && sweep !== "up" ? (
+      {view === "body" && sweep !== "up" && bodyUrl === null ? (
         // The surface at once, faded out once the live twin has loaded (as the globe's still is).
         // A local PNG over a canvas; next/image would add a wrapper and nothing else.
         // eslint-disable-next-line @next/next/no-img-element

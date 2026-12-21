@@ -52,6 +52,7 @@ const GATED: Readonly<Record<string, Gated>> = {
   "eval:answer-key:s7h": ANSWER_KEY,
   "eval:answer-key:hb": ANSWER_KEY,
   "eval:answer-key:v1h": ANSWER_KEY,
+  "eval:answer-key:v1f": ANSWER_KEY,
   "eval:answer-key:c3": ANSWER_KEY,
   "disclosure:prepare": {
     entry: "scripts/disclosure/prepare.ts",
@@ -264,6 +265,8 @@ const NOT_LEARNING: Readonly<Record<string, string>> = {
 /** Entry files in the learning folders that are not a package script's pipeline. */
 const OTHER_ENTRIES: Readonly<Record<string, string>> = {
   "scripts/evaluation/build-router-fixture.ts": NOT_LEARNING["eval:router-fixture"] ?? "",
+  "scripts/evaluation/generate-v1f.ts":
+    "writes the v1f questions from the committed synthetic subjects table; reads no database",
   "scripts/heart-brain/run.ts": NOT_LEARNING["heart-brain"] ?? "",
   "scripts/heart-brain/oracle-run.ts": NOT_LEARNING["heart-brain:oracle"] ?? "",
   "scripts/heart-brain/af-subset-run.ts": NOT_LEARNING["heart-brain:af-subset"] ?? "",

@@ -133,8 +133,8 @@ export type TwinTurnFinish = Readonly<{
 }>;
 
 /**
- * What a turn had when its signal fired. `text` is the step being written, as
- * `TwinTurnFinish.text` is the last step's; `toolResults` are the finished steps'.
+ * What a turn had when its signal fired. `text` is everything written so far,
+ * every step's, as `TwinTurnFinish.text` is; `toolResults` are the finished steps'.
  */
 export type TwinTurnStopped = Omit<TwinTurnFinish, "usage">;
 
@@ -237,6 +237,15 @@ const toolsOfAnswer = (tools: ToolSet, turnId: string, answerId: string): ToolSe
     }),
   );
 
+/**
+ * The answer's text: every step's, in order, as the browser joins the text
+ * parts it streamed. The SDK's own `text` is the last step's only, so a model
+ * that wrote its answer beside a lookup and then nothing would be stored
+ * with no words although the live view showed them.
+ */
+export const wholeText = (steps: readonly Readonly<{ text: string }>[]): string =>
+  steps.map((step) => step.text).join("");
+
 export const runTwinTurn = (
   deps: TwinTurnDeps,
   { turnId, answerId, messages, images, wearables, abortSignal }: TwinTurnInput,
@@ -248,7 +257,10 @@ export const runTwinTurn = (
   const maxSteps = deps.effort?.maxSteps ?? MAX_STEPS;
   const thinking = deps.effort ? thinkingProviderOptions(deps.effort) : null;
 
-  /** Text of the step being written; a new step starts over, as `onFinish`'s `text` does. */
+  /**
+   * Text written so far, every step's, as the live view shows it and
+   * `onFinish` stores it; `ended` once Stop or a model error ended the turn.
+   */
   const writing = { text: "", ended: false };
   /** For an abort reported as an error, where the SDK hands over no steps. */
   const finishedSteps: TurnStep[] = [];
@@ -311,10 +323,7 @@ export const runTwinTurn = (
     messages: modelMessagesOf(messages, images),
     tools,
     stopWhen: isStepCount(maxSteps),
-    prepareStep: ({ stepNumber }) => {
-      writing.text = "";
-      return lastStepWithoutTools(stepNumber, maxSteps);
-    },
+    prepareStep: ({ stepNumber }) => lastStepWithoutTools(stepNumber, maxSteps),
     // Merged over the model's defaults (`think: false` on Ollama), only when on.
     ...(thinking === null ? {} : { providerOptions: thinking }),
     abortSignal,
@@ -326,9 +335,13 @@ export const runTwinTurn = (
     onStepFinish: (step) => {
       finishedSteps.push(step);
     },
-    onFinish: async ({ text, totalUsage, steps }) => {
+    onFinish: async ({ totalUsage, steps }) => {
       // A provider may end its stream quietly on abort; that is not an answer.
       if (abortSignal?.aborted) return stoppedWith(steps);
+      // An error part (a model out of time, say) has already ended the turn as
+      // failed; the SDK still finishes the step, with nothing to store.
+      if (writing.ended) return;
+      const text = wholeText(steps);
       const toolResults = toolResultsOf(steps);
       const parsed = parseTurn(text, wearables, toolResults);
       await hooks.onFinish({
@@ -346,6 +359,8 @@ export const runTwinTurn = (
     onError: async ({ error }) => {
       // A provider may report the abort as an error part; the person asked for this.
       if (abortSignal?.aborted) return stoppedWith(finishedSteps);
+      if (writing.ended) return;
+      writing.ended = true;
       await hooks.onError(error);
     },
     onAbort: ({ steps }) => stoppedWith(steps),

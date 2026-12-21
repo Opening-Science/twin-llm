@@ -1,15 +1,12 @@
-import {
-  type Box3,
-  MathUtils,
-  type OrthographicCamera,
-  Quaternion,
-  Vector3,
-} from "three";
+import { Box3, MathUtils, type OrthographicCamera, Quaternion, Vector3 } from "three";
 
+import { type PreparedAtlas } from "../anatomy/prepare-atlas";
 import { type YourDayChartId } from "./charts/your-day-charts";
+import { organGroups } from "./your-day-organs";
 
-// The standalone BodyParts3D atlas merges meshes by system. Frame each region
-// using fractions of its body bounds (left to right, feet to head, back to front).
+// Fallback when the atlas has no mesh for the region: BodyParts3D merges its
+// meshes by system, so it has no heart or pancreas node. Fractions of the body
+// bounds (left to right, feet to head, back to front).
 const BODY_REGIONS = {
   heart: { center: [0.53, 0.76, 0.63], zoom: 4 },
   pancreas: { center: [0.53, 0.69, 0.54], zoom: 4 },
@@ -35,16 +32,45 @@ export function yourDayCameraPose(
   };
 }
 
+/** World box of an organ's meshes (all its groups), or null when the atlas has none. */
+export const organWorldBox = (atlas: PreparedAtlas, organ: string): Box3 | null => {
+  const groups = organGroups(organ);
+  const box = new Box3();
+  for (const part of atlas.parts)
+    if (part.group !== null && groups.includes(part.group))
+      box.union(new Box3().setFromObject(part.mesh));
+  return box.isEmpty() ? null : box;
+};
+
+/**
+ * The same organ in the atlas's own frame, the frame of its body bounds, so a
+ * region request frames it however the atlas is placed. A rotated box grows,
+ * but its centre, all the region pose uses, stays put.
+ */
+export const organAtlasBox = (atlas: PreparedAtlas, organ: string): Box3 | null => {
+  atlas.root.updateWorldMatrix(true, true);
+  const world = organWorldBox(atlas, organ);
+  return world ? world.applyMatrix4(atlas.root.matrixWorld.clone().invert()) : null;
+};
+
+/**
+ * Frames a region at the centre of its own meshes (`organ`, in the frame of
+ * `body`), else at the fallback fractions of the body; no region, the whole body.
+ */
 export function yourDayRegionPose(
   current: CameraPose,
   body: Box3,
   region?: YourDayRegion,
+  organ?: Box3 | null,
 ): CameraPose {
   const size = body.getSize(new Vector3());
   const frame = region ? BODY_REGIONS[region] : undefined;
   if (frame)
     return {
-      target: new Vector3(...frame.center).multiply(size).add(body.min),
+      target:
+        organ && !organ.isEmpty()
+          ? organ.getCenter(new Vector3())
+          : new Vector3(...frame.center).multiply(size).add(body.min),
       offset: current.offset.clone(),
       zoomScale: frame.zoom,
     };

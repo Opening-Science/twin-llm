@@ -1,0 +1,367 @@
+{
+  "schema_version": "twin-llm.eval.answer-key.v1",
+  "generator_version": "2",
+  "cohort": {
+    "id": "synthea-v4-seed42",
+    "synthea_version": "v4.0.0",
+    "seed": 42,
+    "population": 30,
+    "age": "40-75",
+    "reference_date": "20260101",
+    "end_date": "20260101",
+    "subjects": 37,
+    "content_sha256": "f4941fab7a56e17f9dd66b6b6e0fbed379dab8c564c6024831c5fd4aa0ba09eb"
+  },
+  "open_twin_sha": "27ccbd40db282050c79d902c793de2863fb42332",
+  "questions_sha256": "e5d7e48e16d2de6b6eff5a814befff4081a0d317b518a33efd203d5d97216ab5",
+  "actor": "eval-answer-key",
+  "generated_on": "2026-12-20",
+  "entries": {
+    "Q-S1-F01": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "76b20010-c318-5754-8c85-983aa538522f",
+          "loinc": ["2339-0"]
+        },
+        "path": "rows.0.value",
+        "value": 92.31,
+        "unit": "mg/dL",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F02": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "644ed582-2e59-8b56-564b-9312d1f0d244",
+          "loinc": ["38483-4"]
+        },
+        "path": "rows.0.value",
+        "value": 2.7313,
+        "unit": "mg/dL",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F03": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "e74367bd-7385-97dc-2c7f-251b4cd9fe29",
+          "loinc": ["18262-6"]
+        },
+        "path": "rows.0.value",
+        "value": 157.12,
+        "unit": "mg/dL",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F04": [
+      {
+        "name": "n",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "9661a432-4630-2cd9-142c-386845fae837",
+          "loinc": "8462-4",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2026-01-01T00:00:00Z"
+        },
+        "path": "n",
+        "value": 6,
+        "unit": null,
+        "n": 6,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2026-01-01T00:00:00Z" }],
+        "refusal": null
+      },
+      {
+        "name": "slope_per_day",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "9661a432-4630-2cd9-142c-386845fae837",
+          "loinc": "8462-4",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2026-01-01T00:00:00Z"
+        },
+        "path": "slope_per_day",
+        "value": -0.00772856940538572,
+        "unit": "mm[Hg]/d",
+        "n": 6,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2026-01-01T00:00:00Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_first",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "9661a432-4630-2cd9-142c-386845fae837",
+          "loinc": "8462-4",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2026-01-01T00:00:00Z"
+        },
+        "path": "fitted_first",
+        "value": 89.9071661237785,
+        "unit": "mm[Hg]",
+        "n": 6,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2026-01-01T00:00:00Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_last",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "9661a432-4630-2cd9-142c-386845fae837",
+          "loinc": "8462-4",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2026-01-01T00:00:00Z"
+        },
+        "path": "fitted_last",
+        "value": 85.74146721427559,
+        "unit": "mm[Hg]",
+        "n": 6,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2026-01-01T00:00:00Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F05": [
+      {
+        "name": "n",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "46976cf7-b0bf-be20-39a5-9f425a52886d",
+          "loinc": "39156-5",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2026-01-01T00:00:00Z"
+        },
+        "path": "n",
+        "value": 3,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2026-01-01T00:00:00Z" }],
+        "refusal": null
+      },
+      {
+        "name": "slope_per_day",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "46976cf7-b0bf-be20-39a5-9f425a52886d",
+          "loinc": "39156-5",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2026-01-01T00:00:00Z"
+        },
+        "path": "slope_per_day",
+        "value": 0.0015220523231066492,
+        "unit": "kg/m2/d",
+        "n": 3,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2026-01-01T00:00:00Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_first",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "46976cf7-b0bf-be20-39a5-9f425a52886d",
+          "loinc": "39156-5",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2026-01-01T00:00:00Z"
+        },
+        "path": "fitted_first",
+        "value": 28.468965161586066,
+        "unit": "kg/m2",
+        "n": 3,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2026-01-01T00:00:00Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_last",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "46976cf7-b0bf-be20-39a5-9f425a52886d",
+          "loinc": "39156-5",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2026-01-01T00:00:00Z"
+        },
+        "path": "fitted_last",
+        "value": 29.25738826495531,
+        "unit": "kg/m2",
+        "n": 3,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2026-01-01T00:00:00Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F06": [
+      {
+        "name": "n",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "6aed9210-c500-4375-b0fc-3374c40b8591",
+          "loinc": "2339-0",
+          "start": "2020-01-01T00:00:00Z",
+          "end": "2026-01-01T00:00:00Z"
+        },
+        "path": "n",
+        "value": 3,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2020-01-01T00:00:00Z", "end": "2026-01-01T00:00:00Z" }],
+        "refusal": null
+      },
+      {
+        "name": "slope_per_day",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "6aed9210-c500-4375-b0fc-3374c40b8591",
+          "loinc": "2339-0",
+          "start": "2020-01-01T00:00:00Z",
+          "end": "2026-01-01T00:00:00Z"
+        },
+        "path": "slope_per_day",
+        "value": 0.005870748299319725,
+        "unit": "mg/dL/d",
+        "n": 3,
+        "windows": [{ "start": "2020-01-01T00:00:00Z", "end": "2026-01-01T00:00:00Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_first",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "6aed9210-c500-4375-b0fc-3374c40b8591",
+          "loinc": "2339-0",
+          "start": "2020-01-01T00:00:00Z",
+          "end": "2026-01-01T00:00:00Z"
+        },
+        "path": "fitted_first",
+        "value": 87.815,
+        "unit": "mg/dL",
+        "n": 3,
+        "windows": [{ "start": "2020-01-01T00:00:00Z", "end": "2026-01-01T00:00:00Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_last",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "6aed9210-c500-4375-b0fc-3374c40b8591",
+          "loinc": "2339-0",
+          "start": "2020-01-01T00:00:00Z",
+          "end": "2026-01-01T00:00:00Z"
+        },
+        "path": "fitted_last",
+        "value": 96.445,
+        "unit": "mg/dL",
+        "n": 3,
+        "windows": [{ "start": "2020-01-01T00:00:00Z", "end": "2026-01-01T00:00:00Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F07": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "5e688e99-61b3-5c88-3f60-21df8aaced27",
+          "loinc": ["39156-5"]
+        },
+        "path": "rows.0.value",
+        "value": 26.15,
+        "unit": "kg/m2",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F08": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "bff9d9d5-ee3d-d852-9c67-36d8361a4a4a",
+          "loinc": ["8462-4"]
+        },
+        "path": "rows.0.value",
+        "value": 80,
+        "unit": "mm[Hg]",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F09": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "c053e996-a4c4-6c02-e2b6-284227156c67",
+          "loinc": "18262-6",
+          "start": "2025-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 1,
+        "unit": null,
+        "n": 1,
+        "windows": [{ "start": "2025-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "mean",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "c053e996-a4c4-6c02-e2b6-284227156c67",
+          "loinc": "18262-6",
+          "start": "2025-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "mean",
+        "value": 110.58,
+        "unit": "mg/dL",
+        "n": 1,
+        "windows": [{ "start": "2025-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F10": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "2c167999-289d-95fa-5c27-7d8b8d35348c",
+          "loinc": "2085-9",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2024-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 1,
+        "unit": null,
+        "n": 1,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "mean",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "2c167999-289d-95fa-5c27-7d8b8d35348c",
+          "loinc": "2085-9",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2024-12-31T23:59:59Z"
+        },
+        "path": "mean",
+        "value": 36.39,
+        "unit": "mg/dL",
+        "n": 1,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ]
+  }
+}

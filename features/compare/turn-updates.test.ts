@@ -177,6 +177,17 @@ describe("one column at a time (SPEC 2.7, 8)", () => {
     expect(stoppedAnswer(done)).toBe(done);
   });
 
+  test("a model out of time ends its column failed and timed out; Try again clears that", () => {
+    const timedOut = finishedAnswer(
+      first as AnswerState,
+      result({ ending: "FAILED", timedOut: true }),
+      null,
+      NOW,
+    );
+    expect([timedOut.status, timedOut.timedOut]).toEqual(["FAILED", true]);
+    expect(retriedAnswer(timedOut).timedOut).toBeUndefined();
+  });
+
   test("Try again resets one column with nothing kept", () => {
     const done = finishedAnswer(
       first as AnswerState,

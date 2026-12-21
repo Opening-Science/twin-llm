@@ -1,12 +1,19 @@
 // The kit's index is a client module; its formatters are plain functions.
 import { formatDuration } from "@/infrastructure/charts/kit/format";
-import { formatNumber } from "@/infrastructure/format-measure";
+import { formatDate, formatNumber } from "@/infrastructure/format-measure";
 import {
   type NightStages,
   type SleepScore,
 } from "@/packages/query-tools/replay/sleep-cards";
 
-import { RECAP_COPY as COPY } from "./recap-copy";
+import {
+  OWN_RECAP,
+  RECAP_COPY as COPY,
+  type RecapCopy,
+  recapCopy,
+  type RecapViewer,
+  UNNAMED_SUBJECT,
+} from "./recap-copy";
 import { type RecapDay } from "./recap-demo";
 import { type WalkRoute } from "./recap-route";
 
@@ -35,7 +42,13 @@ export const parsePeriod = (value: string | string[] | undefined): RecapPeriod =
 };
 
 /** The words a saved card is drawn from: small line, big line, last line. */
-export type ShareText = Readonly<{ kicker: string; big: string; line: string }>;
+export type ShareText = Readonly<{
+  kicker: string;
+  big: string;
+  line: string;
+  /** The small print at the foot; personal data when not given. */
+  footer?: string;
+}>;
 
 export type Bars = Readonly<{
   values: readonly (number | null)[];
@@ -48,6 +61,8 @@ export type Bars = Readonly<{
 export type Mover = Readonly<{
   label: string;
   sentence: string;
+  /** A saved card's line under the label: "Up 317 steps a day against your previous 30 days." */
+  line: string;
   /** Before and now, written: "7 hr 39 min → 7 hr 25 min". */
   fromTo: string;
   rise: boolean;
@@ -117,7 +132,16 @@ type CardBody =
       hrvSeries: readonly (number | null)[];
       sentence: string;
     }>
-  | Readonly<{ kind: "activity"; bars: Bars; hero: string; sentence: string }>
+  | Readonly<{
+      kind: "activity";
+      bars: Bars;
+      hero: string;
+      /** What the hero counts: "steps", or "min" for a device with no steps. */
+      heroUnit: "steps" | "min";
+      /** The bars' caption, which names the same measure as the hero. */
+      caption: string;
+      sentence: string;
+    }>
   | Readonly<{
       kind: "trail";
       walks: number;
@@ -131,6 +155,8 @@ type CardBody =
        * for the synthetic walk; real walks start hidden (real-data step 5).
        */
       locationInShares: boolean;
+      /** True when the route came from imported GPX files; absent for the synthetic walk. */
+      imported?: true;
     }>
   | Readonly<{
       kind: "rhythm";
@@ -158,13 +184,30 @@ type CardBody =
 
 export type RecapCardKind = CardBody["kind"];
 
+/** What a card saves and copies, and the title its file is named after. */
+export const savedOf = (
+  card: Readonly<{
+    share: ShareText;
+    title: string;
+    saved?: { share: ShareText; title: string };
+  }>,
+): Readonly<{ share: ShareText; title: string }> =>
+  card.saved ?? { share: card.share, title: card.title };
+
 type Built = CardBody &
   Readonly<{
     /** Stable id for links and the card list: the kind. */
     id: RecapCardKind;
     /** Its title in the card list and for screen readers. */
     title: string;
+    /** The card's words as the screen shows them, and as Save draws them on your own recap. */
     share: ShareText;
+    /**
+     * On a subject's recap, what Save draws, Copy text copies and the saved
+     * file is named after: the same words naming no one ("They slept…"), so
+     * their name stays on the screen. Read it through `savedOf`.
+     */
+    saved?: Readonly<{ share: ShareText; title: string }>;
     receipt: ReceiptSheet | null;
     timing: CardTiming;
   }>;
@@ -178,6 +221,8 @@ export type RecapCard = Built &
   }>;
 
 export type Recap = Readonly<{
+  /** Whose recap it is, which its words follow. */
+  viewer: RecapViewer;
   period: RecapPeriod;
   periodWord: string;
   cards: readonly RecapCard[];
@@ -206,13 +251,18 @@ const eveningClock = (minutes: number): string => {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 };
 
-const MONTH = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
-const SHORT = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  timeZone: "UTC",
-});
+// "16 Oct" and "Oct" from the shared month table, not from ICU: bun on
+// macOS and on Linux carry different ICU, which spell September "Sept" or
+// "Sep", so the same recap would read differently on each.
+const SHORT = {
+  format: (date: Date): string => formatDate(date.toISOString().slice(0, 10), "short"),
+};
+const MONTH = { format: (date: Date): string => SHORT.format(date).split(" ")[1] ?? "" };
 const dateOf = (day: string) => new Date(`${day}T12:00:00Z`);
+
+/** How `bucketed` groups a stretch of days: by day, by week or by month. */
+export const bucketOf = (days: number): "day" | "week" | "month" =>
+  days <= 7 ? "day" : days > 49 ? "month" : "week";
 
 /** Up to seven buckets: one per day for a week or less, else per week or per month. */
 const bucketed = (
@@ -220,7 +270,7 @@ const bucketed = (
   pick: (day: RecapDay) => number | null,
   readout: (label: string, value: number) => string,
 ): Bars => {
-  if (days.length <= 7) {
+  if (bucketOf(days.length) === "day") {
     const letters = days.map((day) =>
       new Intl.DateTimeFormat("en-GB", { weekday: "narrow", timeZone: "UTC" }).format(
         dateOf(day.date),
@@ -236,7 +286,7 @@ const bucketed = (
       average: mean(values),
     };
   }
-  const byMonth = days.length > 49;
+  const byMonth = bucketOf(days.length) === "month";
   const groups = new Map<string, RecapDay[]>();
   days.forEach((day, i) => {
     const key = byMonth
@@ -244,7 +294,12 @@ const bucketed = (
       : String(Math.floor((days.length - 1 - i) / 7));
     groups.set(key, [...(groups.get(key) ?? []), day]);
   });
-  const entries = [...groups.entries()].slice(-7);
+  // Weeks count back from the last day, so the first can be a stub of a
+  // day or two: leave it off, so every week bar covers seven days.
+  const whole = [...groups.entries()].filter(
+    ([, group], i, all) => byMonth || group.length === 7 || all.length === 1 || i > 0,
+  );
+  const entries = whole.slice(-7);
   const values = entries.map(([, group]) => {
     const value = mean(group.map(pick));
     return value === null ? null : Math.round(value);
@@ -252,17 +307,19 @@ const bucketed = (
   const labels = entries.map(([key, group]) =>
     byMonth
       ? MONTH.format(dateOf(`${key}-15`))
-      : `w/c ${SHORT.format(dateOf(group[0]!.date))}`,
+      : `Week of ${SHORT.format(dateOf(group[0]!.date))}`,
   );
   return {
     values,
-    letters: entries.map(([key], i) =>
-      byMonth ? MONTH.format(dateOf(`${key}-15`)).slice(0, 1) : String(i + 1),
+    // What each bar is, on its own: the month ("Oct") or the week's first day ("30 Sep").
+    letters: entries.map(([key, group]) =>
+      byMonth ? MONTH.format(dateOf(`${key}-15`)) : SHORT.format(dateOf(group[0]!.date)),
     ),
     readouts: values.map((value, i) =>
       value === null ? null : readout(labels[i]!, value),
     ),
-    average: mean(values),
+    // Over every day, the stub too, so it matches the period's own average.
+    average: mean(days.map(pick)),
   };
 };
 
@@ -313,7 +370,18 @@ const changeWord = (value: number, unit: string): string =>
       ? hoursMinutes(Math.abs(value))
       : `${formatNumber(Math.abs(value), 0)} ${unit === "%" ? (Math.round(Math.abs(value)) === 1 ? "point" : "points") : unit}`;
 
-const movers = (now: readonly RecapDay[], before: readonly RecapDay[]): Mover[] =>
+/** A change with what it is per: "317 steps a day", "12 min a night". */
+const PER: Readonly<Partial<Record<keyof RecapDay, string>>> = {
+  steps: " steps a day",
+  sleepMinutes: " a night",
+  activeMinutes: " a day",
+};
+
+const movers = (
+  now: readonly RecapDay[],
+  before: readonly RecapDay[],
+  against: string,
+): Mover[] =>
   MARKERS.flatMap((marker) => {
     const a = mean(now.map((day) => day[marker.key]));
     const b = mean(before.map((day) => day[marker.key]));
@@ -327,6 +395,11 @@ const movers = (now: readonly RecapDay[], before: readonly RecapDay[]): Mover[] 
         mover: {
           label: marker.label,
           sentence: COPY.moved(marker.label, delta > 0, changeWord(delta, marker.unit)),
+          line: COPY.movedLine(
+            delta > 0,
+            `${changeWord(delta, marker.unit)}${PER[marker.key] ?? ""}`,
+            against,
+          ),
           fromTo: `${valueWord(b, marker.unit)} → ${valueWord(a, marker.unit)}`,
           rise: delta > 0,
           private: marker.key === "glucoseInRange",
@@ -353,7 +426,11 @@ const persona = (beds: readonly number[]) => {
  * against their own earlier days, never a fixed target. With no earlier days
  * to compare, only the general ones.
  */
-const nextSteps = (now: readonly RecapDay[], before: readonly RecapDay[]): NextStep[] => {
+const nextSteps = (
+  COPY: RecapCopy,
+  now: readonly RecapDay[],
+  before: readonly RecapDay[],
+): NextStep[] => {
   const was = (pick: (day: RecapDay) => number | null) => mean(before.map(pick));
   const is = (pick: (day: RecapDay) => number | null) => mean(now.map(pick));
   const lower = (pick: (day: RecapDay) => number | null) => {
@@ -435,7 +512,13 @@ const breakdownOf = (
         by === "day"
           ? WEEKDAY.format(dateOf(key))
           : by === "week"
-            ? `w/c ${SHORT.format(dateOf(group[0]!.date))}`
+            ? group.length === 7
+              ? `Week of ${SHORT.format(dateOf(group[0]!.date))}`
+              : // A stub of a few days before the whole weeks: its dates, not a week.
+                [group[0]!, group.at(-1)!]
+                  .map((day) => SHORT.format(dateOf(day.date)))
+                  .filter((label, i, both) => i === 0 || label !== both[0])
+                  .join(" – ")
             : MONTH.format(dateOf(`${key}-15`));
       return { label, value: value === null ? null : format(value) };
     }),
@@ -467,7 +550,36 @@ export const buildRecap = (
   lastNight: LastNight = { stages: null, score: null },
   /** The route of a walk day, when the data has one. */
   routeOf: (day: RecapDay) => WalkRoute | null = () => null,
+  /** Where a person's own numbers came from (e.g. "Oura"); the demo ring by default. */
+  source: string = COPY.receipt.source.ring,
+  /** Whose recap it is: yours by default, or a subject's, named on screen only. */
+  viewer: RecapViewer = OWN_RECAP,
 ): Recap => {
+  const build = (one: RecapViewer) =>
+    storyOf(recapCopy(one), history, period, lastNight, routeOf, source);
+  const shown = { ...build(viewer), viewer };
+  if (viewer.kind === "own" || viewer.name === null) return shown;
+  // The same story without the name, for what a card saves or copies.
+  const unnamed = build(UNNAMED_SUBJECT).cards;
+  return {
+    ...shown,
+    cards: shown.cards.map((card) => {
+      const plain = unnamed.find((one) => one.id === card.id);
+      return plain
+        ? { ...card, saved: { share: plain.share, title: plain.title } }
+        : card;
+    }),
+  };
+};
+
+const storyOf = (
+  COPY: RecapCopy,
+  history: readonly RecapDay[],
+  period: RecapPeriod,
+  lastNight: LastNight,
+  routeOf: (day: RecapDay) => WalkRoute | null,
+  source: string,
+): Omit<Recap, "viewer"> => {
   const length = PERIOD_DAYS[period];
   const days = history.slice(-length);
   const earlier = history.slice(-2 * length, -length);
@@ -494,7 +606,7 @@ export const buildRecap = (
   const last = days.at(-1)?.date;
   const cards: Built[] = [];
   const asleep = (day: RecapDay) => day.sleepMinutes;
-  const ring = COPY.receipt.source.ring;
+  const ring = source;
 
   cards.push({
     id: "intro",
@@ -506,7 +618,15 @@ export const buildRecap = (
           ? SHORT.format(dateOf(last))
           : `${SHORT.format(dateOf(first))} – ${SHORT.format(dateOf(last))}`
         : "",
-    share: { kicker: COPY.title, big: word, line: COPY.notMedical },
+    // The footer already says "not clinical advice": the line gives the dates.
+    share: {
+      kicker: COPY.title,
+      big: `${word.charAt(0).toUpperCase()}${word.slice(1)}`,
+      line:
+        first && last && first !== last
+          ? `${SHORT.format(dateOf(first))} – ${SHORT.format(dateOf(last))}`
+          : "",
+    },
     receipt: null,
     timing: "text",
   });
@@ -696,8 +816,9 @@ export const buildRecap = (
   }
 
   const stepsAvg = mean(days.map((day) => day.steps));
+  const activeAvg = mean(days.map((day) => day.activeMinutes));
   if (stepsAvg !== null) {
-    const active = mean(days.map((day) => day.activeMinutes)) ?? 0;
+    const active = activeAvg ?? 0;
     const hero = formatNumber(Math.round(stepsAvg), 0);
     const sentence = COPY.activity(Math.round(active));
     cards.push({
@@ -710,6 +831,8 @@ export const buildRecap = (
         (label, value) => `${label} · ${formatNumber(value, 0)} steps`,
       ),
       hero,
+      heroUnit: "steps",
+      caption: COPY.stepsCaption,
       sentence,
       share: { kicker: COPY.cardTitle.activity, big: hero, line: sentence },
       receipt: {
@@ -724,6 +847,36 @@ export const buildRecap = (
         ),
         source: ring,
         coverage: coverageOf(days, (day) => day.steps, "days"),
+      },
+      timing: "chart",
+    });
+  } else if (activeAvg !== null) {
+    // A device with no steps (WHOOP): the card stands on active minutes.
+    const hero = formatNumber(Math.round(activeAvg), 0);
+    const sentence = COPY.activeOnly;
+    cards.push({
+      id: "activity",
+      kind: "activity",
+      title: COPY.cardTitle.activity,
+      bars: bucketed(
+        days,
+        (day) => day.activeMinutes,
+        (label, value) => `${label} · ${formatNumber(value, 0)} min`,
+      ),
+      hero,
+      heroUnit: "min",
+      caption: COPY.activeCaption,
+      sentence,
+      share: { kicker: COPY.cardTitle.activity, big: `${hero} min`, line: sentence },
+      receipt: {
+        rows: [{ label: COPY.receipt.active, value: `${hero} min` }],
+        ...breakdownOf(
+          days,
+          (day) => day.activeMinutes,
+          (v) => `${formatNumber(Math.round(v), 0)} min`,
+        ),
+        source: ring,
+        coverage: coverageOf(days, (day) => day.activeMinutes, "days"),
       },
       timing: "chart",
     });
@@ -809,7 +962,7 @@ export const buildRecap = (
     });
   }
 
-  const moved = length > 10 ? movers(now, before) : [];
+  const moved = length > 10 ? movers(now, before, against) : [];
   if (moved.length > 0) {
     const open = moved.find((one) => !one.private);
     cards.push({
@@ -820,7 +973,7 @@ export const buildRecap = (
       share: {
         kicker: COPY.cardTitle.movers,
         big: open?.label ?? COPY.cardTitle.movers,
-        line: open?.sentence ?? "",
+        line: open?.line ?? "",
       },
       receipt: {
         rows: moved.map((one) => ({ label: one.label, value: one.fromTo })),
@@ -873,7 +1026,7 @@ export const buildRecap = (
         share: {
           kicker: COPY.cardTitle.receipts,
           big: receipts.map((one) => one.hero).join(" · "),
-          line: COPY.receiptsLine,
+          line: COPY.receiptsLine(bucketOf(days.length)),
         },
         receipt: {
           rows: receipts.map((one) => ({ label: one.label, value: one.hero })),
@@ -887,7 +1040,7 @@ export const buildRecap = (
   }
 
   if (!short) {
-    const steps = nextSteps(now, before);
+    const steps = nextSteps(COPY, now, before);
     cards.push({
       id: "steps",
       kind: "steps",
@@ -896,7 +1049,7 @@ export const buildRecap = (
       share: {
         kicker: COPY.cardTitle.steps,
         big: steps[0]?.text ?? "",
-        line: COPY.notAdvice,
+        line: COPY.oneIdea,
       },
       receipt: null,
       timing: "text",
@@ -907,7 +1060,11 @@ export const buildRecap = (
     card.kind === "headline" || card.kind === "rhythm"
       ? [card.share.big]
       : card.kind === "activity"
-        ? [COPY.stepsADay(card.hero)]
+        ? [
+            card.heroUnit === "steps"
+              ? COPY.stepsADay(card.hero)
+              : COPY.activeADay(card.hero),
+          ]
         : card.kind === "trail"
           ? [card.share.line]
           : [],

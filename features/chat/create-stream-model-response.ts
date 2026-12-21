@@ -23,6 +23,10 @@ import {
   type ModelDisclosure,
   type UnrecordedModelCall,
 } from "@/infrastructure/disclosure-ledger";
+import {
+  isTimeoutError,
+  MODEL_TIMED_OUT_SENTENCE,
+} from "@/infrastructure/first-byte-timeout-fetch";
 import { GENOME_IDS_BLOCKED_SENTENCE } from "@/infrastructure/free-text-check";
 import { chatStopEvent } from "@/infrastructure/chat-stop";
 import type { AppendInput } from "@/packages/audit/append";
@@ -470,9 +474,13 @@ export const createStreamModelResponse =
       },
     );
 
-    // Fixed sentences only; a blocked send (#356) says why, so the column shows it.
+    // Fixed sentences only; a blocked send (#356) and a model out of time say why.
     const failureText = (error: unknown): string =>
-      isGenomeIdsBlocked(error) ? GENOME_IDS_BLOCKED_SENTENCE : USER_FACING_FAILURE;
+      isGenomeIdsBlocked(error)
+        ? GENOME_IDS_BLOCKED_SENTENCE
+        : isTimeoutError(error)
+          ? MODEL_TIMED_OUT_SENTENCE
+          : USER_FACING_FAILURE;
 
     return twinUIMessageResponse({
       modelStream: turn.toUIMessageStream<ChatUIMessage>({

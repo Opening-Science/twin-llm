@@ -1,5 +1,5 @@
 /**
- * A `fetch` for a cloud model that gives up when the answer has not started
+ * A `fetch` for a model call that gives up when the answer has not started
  * after `timeoutMs`: no response headers, or headers but no first body byte.
  *
  * vLLM can send headers at once and then stall before the first token, so the
@@ -8,6 +8,11 @@
  * retry, so a silent stall fails once instead of three times. Once the
  * first byte is in, or the caller aborts, the timer is cleared and a slow
  * answer is left to stream for as long as it needs.
+ *
+ * With `idleTimeoutMs` (local Ollama models) the body is also given up when
+ * no new chunk has come for that long after the first: a model that started
+ * and then hangs fails too, with its own message, instead of streaming
+ * nothing forever. Each chunk starts the idle timer again.
  *
  * Pure: `fetch` and the timer are passed in, so tests need no network, no
  * real waiting and no `server-only`.
@@ -27,22 +32,49 @@ const SYSTEM_TIMER: TimerPort = {
 };
 
 export const FIRST_BYTE_TIMEOUT_MESSAGE = "The model sent nothing before the time limit";
+export const IDLE_TIMEOUT_MESSAGE = "The model stopped sending before the time limit";
 
-const firstByteTimeoutError = (): DOMException =>
-  new DOMException(FIRST_BYTE_TIMEOUT_MESSAGE, "TimeoutError");
+/** What the person reads when a model call ran out of time; the column then offers Try again. */
+export const MODEL_TIMED_OUT_SENTENCE = "This model didn't answer in time.";
+
+const timeoutError = (message: string): DOMException =>
+  new DOMException(message, "TimeoutError");
+
+/** Whether an error is, or was caused by, one of these time limits (any `TimeoutError`). */
+export const isTimeoutError = (error: unknown): boolean => {
+  for (let at = error, depth = 0; at !== null && at !== undefined && depth < 5; depth++) {
+    if (typeof at !== "object") return false;
+    if ((at as { name?: unknown }).name === "TimeoutError") return true;
+    at = (at as { cause?: unknown }).cause;
+  }
+  return false;
+};
 
 export const withFirstByteTimeout =
-  (deps: Readonly<{ fetch: Fetch; timeoutMs: number; timer?: TimerPort }>): Fetch =>
+  (
+    deps: Readonly<{
+      fetch: Fetch;
+      timeoutMs: number;
+      /** Left out, no limit once the first byte is in. */
+      idleTimeoutMs?: number;
+      timer?: TimerPort;
+    }>,
+  ): Fetch =>
   async (input, init) => {
     const timer = deps.timer ?? SYSTEM_TIMER;
     const timeout = new AbortController();
     const caller = init?.signal ?? null;
     let onBodyTimeout: (() => void) | null = null;
 
-    const handle = timer.set(
-      () => timeout.abort(firstByteTimeoutError()),
+    let handle = timer.set(
+      () => timeout.abort(timeoutError(FIRST_BYTE_TIMEOUT_MESSAGE)),
       deps.timeoutMs,
     );
+    const idleMs = deps.idleTimeoutMs;
+    const restartIdle = (ms: number): void => {
+      timer.clear(handle);
+      handle = timer.set(() => timeout.abort(timeoutError(IDLE_TIMEOUT_MESSAGE)), ms);
+    };
     const stopTimer = (): void => {
       timer.clear(handle);
       caller?.removeEventListener("abort", stopTimer);
@@ -81,12 +113,19 @@ export const withFirstByteTimeout =
         let chunk: Awaited<ReturnType<typeof reader.read>>;
         try {
           chunk = await reader.read();
-        } finally {
+        } catch (error) {
           stopTimer();
+          throw error;
         }
         if (timeout.signal.aborted) return;
-        if (chunk.done) controller.close();
-        else controller.enqueue(chunk.value);
+        if (chunk.done) {
+          stopTimer();
+          controller.close();
+          return;
+        }
+        if (idleMs === undefined) stopTimer();
+        else restartIdle(idleMs);
+        controller.enqueue(chunk.value);
       },
       cancel: (reason) => {
         stopTimer();

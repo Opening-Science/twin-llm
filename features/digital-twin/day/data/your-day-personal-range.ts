@@ -114,7 +114,7 @@ const isBundle = (value: unknown): value is Bundle =>
  * A bundle's entries by the range days they can belong to, so each day reads
  * only its own few entries; `connectedDayObservations` still decides.
  */
-const entriesByDay = (
+export const entriesByDay = (
   bundle: Bundle,
   inRange: ReadonlySet<string>,
 ): Map<string, BundleEntry[]> => {

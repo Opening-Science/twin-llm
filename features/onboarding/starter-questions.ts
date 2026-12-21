@@ -2,6 +2,7 @@ import { isGenomeIdsBlocked } from "@/infrastructure/disclosure-ledger";
 import { GENOME_IDS_BLOCKED_SENTENCE } from "@/infrastructure/free-text-check";
 import { splitThinking } from "@/infrastructure/think-block";
 import { type DataChoiceId, type RoleId, ROLES } from "./onboarding-steps";
+import type { StarterProgress } from "./starter-progress";
 
 /**
  * Three first questions for the last onboarding step.
@@ -145,6 +146,8 @@ export type StarterResult = Readonly<{
   source: StarterSource;
   /** The fixed refusal when the request was blocked for genome identifiers. */
   notice?: string;
+  /** The model ran out of time, so the page can offer to try again. */
+  timedOut?: true;
 }>;
 
 /** `typed` is what the person wrote themselves: their interest, when given (#414). */
@@ -154,6 +157,8 @@ export type StarterGenerate = (
     prompt: string;
     abortSignal: AbortSignal;
     typed: readonly string[];
+    /** Steps and reasoning as the model runs, for the page to show. */
+    onProgress?: (progress: StarterProgress) => void;
   }>,
 ) => Promise<string>;
 
@@ -166,6 +171,9 @@ export type StarterDeps = Readonly<{
   generate: StarterGenerate;
   timeoutMs: number;
   logError: (message: string, errorName: string) => void;
+  onProgress?: (progress: StarterProgress) => void;
+  /** The request's own signal: the person skipped or left, so the model stops. */
+  abortSignal?: AbortSignal;
 }>;
 
 const TIMEOUT = Symbol("timeout");
@@ -177,6 +185,8 @@ export const generateStarterQuestions = async (
 ): Promise<StarterResult> => {
   const fixed = fallbackStarters(context);
   const controller = new AbortController();
+  const stop = () => controller.abort();
+  deps.abortSignal?.addEventListener("abort", stop, { once: true });
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<typeof TIMEOUT>((resolve) => {
     timer = setTimeout(() => resolve(TIMEOUT), deps.timeoutMs);
@@ -189,13 +199,14 @@ export const generateStarterQuestions = async (
         prompt: buildStarterPrompt(context),
         abortSignal: controller.signal,
         typed: starterTyped(context),
+        ...(deps.onProgress === undefined ? {} : { onProgress: deps.onProgress }),
       }),
       timeout,
     ]);
     if (outcome === TIMEOUT) {
       controller.abort();
       deps.logError("[onboarding] starter questions timed out", "TimeoutError");
-      return { questions: fixed, source: "fallback" };
+      return { questions: fixed, source: "fallback", timedOut: true };
     }
     const fromModel = parseStarterQuestions(outcome);
     if (fromModel.length === 0) {
@@ -217,5 +228,6 @@ export const generateStarterQuestions = async (
       : { questions: fixed, source: "fallback" };
   } finally {
     clearTimeout(timer);
+    deps.abortSignal?.removeEventListener("abort", stop);
   }
 };

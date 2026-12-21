@@ -37,7 +37,7 @@ describe("provider-whoop FHIR bundle golden", () => {
   test("Patient first, then observations in mapper order", () => {
     expect((bundle.entry ?? []).map((e) => e.resource?.resourceType)).toEqual([
       "Patient",
-      ...Array.from({ length: 12 }, () => "Observation"),
+      ...Array.from({ length: 13 }, () => "Observation"),
     ]);
   });
 
@@ -101,6 +101,11 @@ describe("provider-whoop FHIR bundle golden", () => {
       {
         code: [`${WHOOP}|workout`],
         effective: { start: "2026-01-02T19:00:00.000Z", end: "2026-01-02T19:30:00.000Z" },
+        value: null,
+      },
+      {
+        code: [`${WHOOP}|sleep-period`],
+        effective: { start: "2026-01-01T23:10:00.000Z", end: "2026-01-02T06:40:00.000Z" },
         value: null,
       },
     ]);

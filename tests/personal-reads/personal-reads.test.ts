@@ -647,6 +647,7 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
   "POST /api/vitronic/subjects": { kind: "exempt", why: WRITE },
   "PUT /api/vitronic/subjects/[subjectId]/default": { kind: "exempt", why: WRITE },
   "POST /api/vitronic/subjects/[subjectId]/files": { kind: "exempt", why: WRITE },
+  "POST /api/vitronic/subjects/[subjectId]/import": { kind: "exempt", why: WRITE },
   "POST /api/vitronic/subjects/[subjectId]/sync": { kind: "exempt", why: WRITE },
   "POST /api/vitronic/upload/[connectionId]": {
     kind: "exempt",
@@ -685,6 +686,11 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
     why: NOT_PERSONAL,
   },
   "GET /api/anatomy/skeleton/[frame]": {
+    whileLocked: OPEN_NOT_PERSONAL,
+    kind: "exempt",
+    why: NOT_PERSONAL,
+  },
+  "GET /api/anatomy/reference": {
     whileLocked: OPEN_NOT_PERSONAL,
     kind: "exempt",
     why: NOT_PERSONAL,
@@ -951,6 +957,7 @@ describe("every personal read route writes its audit rows", () => {
       store: emptyStore,
       audit: record.append,
       sessionId: () => "session-1",
+      listSubjects: async () => [],
     });
     expect(record.rows.map((row) => row.tool)).toEqual(["personal-data.list"]);
   });
@@ -1196,6 +1203,7 @@ describe("locked personal data (#142)", () => {
       "POST /api/vitronic/connect",
       "POST /api/vitronic/subjects",
       "POST /api/vitronic/subjects/[subjectId]/files",
+      "POST /api/vitronic/subjects/[subjectId]/import",
       "POST /api/vitronic/subjects/[subjectId]/sync",
       "POST /api/vitronic/subjects/[subjectId]/whoop/sync",
       "POST /api/vitronic/sync",

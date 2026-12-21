@@ -25,19 +25,19 @@ The ui-kit's `StepTrace`, `UndoButton`, `HoldToConfirm`, `StatusLattice` and `Ra
 
 Synced (not vendored) at SHA:
 
-- `27ccbd40db282050c79d902c793de2863fb42332`
+- `117e045196bbb904cd985d4a787a16300bef2076`
 
 See `docs/open-twin-pins.md` and `scripts/sync-open-twin.sh`. Checkout lives in gitignored `.open-twin/`.
 
 | Package                             | Path                                         | Pin                                        |
 | ----------------------------------- | -------------------------------------------- | ------------------------------------------ |
-| `@open-twin/fhir-core`              | `.open-twin/packages/fhir-core`              | `27ccbd40db282050c79d902c793de2863fb42332` |
-| `@open-twin/fhir-r4`                | `.open-twin/packages/fhir-r4`                | `27ccbd40db282050c79d902c793de2863fb42332` |
-| `@open-twin/aggregate`              | `.open-twin/packages/aggregate`              | `27ccbd40db282050c79d902c793de2863fb42332` |
-| `@open-twin/provider-oura`          | `.open-twin/packages/provider-oura`          | `27ccbd40db282050c79d902c793de2863fb42332` |
-| `@open-twin/provider-google-health` | `.open-twin/packages/provider-google-health` | `27ccbd40db282050c79d902c793de2863fb42332` |
-| `@open-twin/provider-whoop`         | `.open-twin/packages/provider-whoop`         | `27ccbd40db282050c79d902c793de2863fb42332` |
-| `@open-twin/anchor-layer`           | `.open-twin/packages/anchor-layer`           | `27ccbd40db282050c79d902c793de2863fb42332` |
+| `@open-twin/fhir-core`              | `.open-twin/packages/fhir-core`              | `117e045196bbb904cd985d4a787a16300bef2076` |
+| `@open-twin/fhir-r4`                | `.open-twin/packages/fhir-r4`                | `117e045196bbb904cd985d4a787a16300bef2076` |
+| `@open-twin/aggregate`              | `.open-twin/packages/aggregate`              | `117e045196bbb904cd985d4a787a16300bef2076` |
+| `@open-twin/provider-oura`          | `.open-twin/packages/provider-oura`          | `117e045196bbb904cd985d4a787a16300bef2076` |
+| `@open-twin/provider-google-health` | `.open-twin/packages/provider-google-health` | `117e045196bbb904cd985d4a787a16300bef2076` |
+| `@open-twin/provider-whoop`         | `.open-twin/packages/provider-whoop`         | `117e045196bbb904cd985d4a787a16300bef2076` |
+| `@open-twin/anchor-layer`           | `.open-twin/packages/anchor-layer`           | `117e045196bbb904cd985d4a787a16300bef2076` |
 
 `@open-twin/anchor-layer` is used for its data only (`data/anchor-layer.v1.json`, sha256 `7adc42afaa03ee568a9f8eea5b451a8b51c9851e116f90951009d1b31894682e`, checked against its sidecar by `bun run sync:verify`). Upstream compiled it from the Anchor workbook `2026_07_28_OpenTwin_AnchorLayer_v3_Consolidated.xlsx` (source sha256 `42c027317bad0511ae3faed46f3ae49c2fb86f175fe8c58982d403c32d8f987e`). What TwinLLM adds on top is listed in `docs/biomarkers.md`.
 
@@ -104,7 +104,7 @@ Downloaded by `bun run anatomy:fetch` from the [`anatomy-rigged-v1`](https://git
 
 ## Female skeleton (copied locally, not committed)
 
-Open-anatomy's s0859 build: meshes made by open-anatomy from case s0859 of the TotalSegmentator dataset v2.0.1, small subset (Jakob Wasserthal, doi:10.5281/zenodo.10047263, CC BY 4.0). Not published yet, so it is copied by hand into gitignored `data/anatomy/`; `bun run anatomy:fetch --skeleton s0859` checks it against the pin in `packages/anatomy/skeletons.ts`. `bun run blender:fit-skeleton` runs `scripts/blender/fit_skeleton.py` in Blender 5.2.x LTS on it, the pinned HRA female atlas and the rigged female demo body, and writes two placed copies of its bones and a report to gitignored `data/anatomy/fitted/`, named after the pin, never committed. The viewer draws its ribs, costal cartilages and sternum with HRA female. Credit: `NOTICE`.
+Open-anatomy's s0859 build: meshes made by open-anatomy from case s0859 of the TotalSegmentator dataset v2.0.1, small subset (Jakob Wasserthal, doi:10.5281/zenodo.10047263, CC BY 4.0). Not published yet, so it is copied by hand into gitignored `data/anatomy/`; `bun run anatomy:fetch --skeleton s0859` checks it against the pin in `packages/anatomy/skeletons.ts`. `bun run blender:fit-skeleton` runs `scripts/blender/fit_skeleton.py` in Blender 5.2.x LTS on it, the pinned HRA female atlas and the rigged female demo body, and writes two placed copies of its bones and a report to gitignored `data/anatomy/fitted/`, named after the pin, never committed. The viewer draws its ribs, costal cartilages and sternum with HRA female. The female demo's "CT reference" view serves the pinned build itself, unplaced (`/api/anatomy/reference`, only when its bytes match the pin), and draws all of it, bones and organs, with tissue colours and the CT slice steps smoothed in the browser; nothing is written back. Credit: `NOTICE`.
 
 | Build          | File                  | Bytes      | SHA-256                                                            |
 | -------------- | --------------------- | ---------- | ------------------------------------------------------------------ |

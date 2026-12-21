@@ -36,6 +36,7 @@ import { YourDayChart } from "./charts/your-day-chart";
 import { ACTIVITY_CHART_ID } from "./charts/activity-chart";
 import { YourDayActivityChart } from "./charts/your-day-activity-chart";
 import { YourDayChartPicker } from "./charts/your-day-chart-picker";
+import { useSavedPanels } from "./charts/use-saved-panels";
 import {
   browserChartStorage,
   createChartMemory,
@@ -86,8 +87,10 @@ import {
   organForChart,
   yourDayOrgan,
 } from "./your-day-organs";
-import { YOUR_DAY_ORGAN_ATLAS, type YourDayOrgan } from "./your-day-viewer";
+import { YOUR_DAY_ORGAN_ATLAS } from "./your-day-atlas";
+import { type YourDayOrgan } from "./your-day-viewer";
 
+// Both HRA donors (female and male) carry the same credit and licence.
 const atlas = ATLASES[YOUR_DAY_ORGAN_ATLAS];
 const TEN = YOUR_TEN_DAYS_COPY;
 const ORGAN = YOUR_DAY_COPY.organView;
@@ -363,6 +366,11 @@ export function YourDayLayout({
     memory.current?.choose(picked);
   }, [picked]);
   const today = kit?.[date];
+  const savedPanels = useSavedPanels({
+    subjectRef,
+    storage: chartStorage,
+    digest: chartDigest,
+  });
   const picker = !organ && (
     <YourDayChartPicker
       catalog={catalog}
@@ -371,6 +379,13 @@ export function YourDayLayout({
         // Picks for charts this day lacks were never shown, so never dropped.
         chooseCharts((all) => [...ids, ...all.filter((id) => !chartById.has(id))])
       }
+      panels={{
+        list: savedPanels.panels,
+        onSave: savedPanels.save,
+        onRemove: savedPanels.remove,
+        // A panel replaces the picks, the ones this day lacks too (#944).
+        onUse: (panel) => chooseCharts(() => [...panel.charts]),
+      }}
     />
   );
   const removeChart = (gone: YourDayChartId) => {

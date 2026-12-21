@@ -9,6 +9,7 @@ import { SYSTEMS } from "@open-twin/fhir-core";
 import type { Bundle } from "fhir/r4";
 
 import { personSubject, withPersonPatient } from "./person-subject";
+import { withWhoopSleepPeriods } from "./whoop-sleep-period";
 import {
   fetchWhoopWorkouts,
   withWhoopWorkouts,
@@ -17,6 +18,7 @@ import {
 
 export type { WhoopWorkout };
 export { fetchWhoopWorkouts, WHOOP_HR_ZONES, whoopSportName } from "./whoop-workout";
+export { WHOOP_SLEEP_PERIOD_CODE } from "./whoop-sleep-period";
 
 /** Upstream recovery / cycles / sleep plus the workouts this host fetches itself. */
 export type WhoopHostPayload = WhoopSyncPayload & {
@@ -78,12 +80,16 @@ export const buildWhoopFhirBundle = (
 ): Bundle => {
   const subject = personSubject(options.subjectKey);
   return withPersonPatient(
-    withWhoopWorkouts(
-      buildWhoopBundleFromPayload(
-        { recovery: payload.recovery, cycles: payload.cycles, sleep: payload.sleep },
-        { subject, subjectKey: options.subjectKey, timestamp: options.timestamp },
+    withWhoopSleepPeriods(
+      withWhoopWorkouts(
+        buildWhoopBundleFromPayload(
+          { recovery: payload.recovery, cycles: payload.cycles, sleep: payload.sleep },
+          { subject, subjectKey: options.subjectKey, timestamp: options.timestamp },
+        ),
+        payload.workouts,
+        { ...options, subject },
       ),
-      payload.workouts,
+      payload.sleep,
       { ...options, subject },
     ),
     { subjectKey: options.subjectKey, identifierSystem: SYSTEMS.WHOOP_IDENTIFIER },

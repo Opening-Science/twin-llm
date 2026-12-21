@@ -9,6 +9,7 @@ import {
   getViatar,
   listViatarsForProbandId,
   type VitronicBearerConfig,
+  type VitronicMeasurementSets,
   type VitronicViatar,
 } from "@/packages/vitronic/client";
 import { parseScannerHosts, scannerOrigin } from "@/packages/vitronic/base-url";
@@ -22,6 +23,7 @@ import {
 } from "@/infrastructure/field-cipher";
 import { cipherForUser } from "@/infrastructure/field-cipher-runtime";
 import { openToken, sealToken } from "@/infrastructure/connector-tokens";
+import { exportFitsSubject } from "@/packages/vitronic/bodyloop-export";
 import { persistGlb, loadGlb } from "@/packages/vitronic/glb";
 import { buildStoredGeometry } from "@/packages/vitronic/geometry";
 import {
@@ -60,6 +62,8 @@ import { decryptVitronicSecret, encryptVitronicSecret } from "./token-crypto";
 export const VITRONIC_AUDIT_TOOL = "vitronic.sync";
 export const VITRONIC_SCANS_AUDIT_TOOL = "vitronic.scans";
 export const VITRONIC_FILES_AUDIT_TOOL = "vitronic.files";
+/** A BodyLoop export (scan, measurements and mesh) imported from files. */
+export const VITRONIC_IMPORT_AUDIT_TOOL = "vitronic.import";
 export const VITRONIC_SUBJECTS_AUDIT_TOOL = "vitronic.subjects";
 export const VITRONIC_SUBJECTS_LIST_AUDIT_TOOL = "vitronic.subjects.list";
 export const VITRONIC_SUBJECT_DEFAULT_AUDIT_TOOL = "vitronic.subjects.default";
@@ -215,7 +219,7 @@ export type VitronicSnapshotTx = {
   vitronicSubject: {
     updateMany: (args: {
       where: { id: string; userId: string; probandId: number | null; isSelf?: true };
-      data: { probandId: number };
+      data: { probandId: number | null };
     }) => Promise<{ count: number }>;
   };
   vitronicSnapshot: {
@@ -229,6 +233,10 @@ export type VitronicSnapshotTx = {
     update: (args: {
       where: { userId: string };
       data: { lastSyncAt: Date; probandId?: number };
+    }) => Promise<unknown>;
+    updateMany: (args: {
+      where: { userId: string };
+      data: { lastSyncAt: Date };
     }) => Promise<unknown>;
   };
 };
@@ -331,6 +339,8 @@ const persistSnapshot = async (params: {
   readonly tool?: string;
   readonly ports?: Partial<VitronicSnapshotPorts>;
   readonly scannerKey?: { readonly saved: number | null; readonly used: number };
+  /** For an export import: the export's scanner key, checked in the write's transaction. */
+  readonly importKey?: number | null;
 }) => {
   const ports = { ...defaultSnapshotPorts(), ...params.ports };
   const owned = await ports.database().vitronicSubject.findFirst({
@@ -456,6 +466,36 @@ const persistSnapshot = async (params: {
           lastSyncAt: syncedAt,
           ...(changed ? { probandId: scannerKey.used } : {}),
         },
+      });
+    });
+  } else if (params.importKey !== undefined) {
+    const exportKey = params.importKey;
+    const subjectWhere = { id: key.subjectId, userId: params.userId };
+    await ports.database().$transaction(async (tx) => {
+      // As a scanner pull does, the subject row is written (unchanged) first, so
+      // a key edit cannot land between this check and the snapshot. A subject
+      // with a key takes only an export carrying it; one without a key, any.
+      const keyed =
+        exportKey != null &&
+        (
+          await tx.vitronicSubject.updateMany({
+            where: { ...subjectWhere, probandId: exportKey },
+            data: { probandId: exportKey },
+          })
+        ).count === 1;
+      const keyless =
+        !keyed &&
+        (
+          await tx.vitronicSubject.updateMany({
+            where: { ...subjectWhere, probandId: null },
+            data: { probandId: null },
+          })
+        ).count === 1;
+      if (!keyed && !keyless) throw new VitronicScanKeyConflictError();
+      await tx.vitronicSnapshot.upsert(write);
+      await tx.vitronicConnection.updateMany({
+        where: { userId: params.userId },
+        data: { lastSyncAt: syncedAt },
       });
     });
   } else {
@@ -988,32 +1028,95 @@ const pullScannerIntoSnapshot = async (params: {
     userId: params.userId,
     actor: params.actor,
     scannerKey: { saved: subject.probandId, used: probandId },
-    input: {
-      subjectId: subject.id,
-      scan_id: String(viatar.viatar_id),
-      viatar: {
-        viatar_id: viatar.viatar_id,
-        proband_id: viatar.proband_id,
-        meta: viatar.meta,
-      },
-      effectiveDateTime: viatar.meta?.crtime ?? undefined,
-      presetName: presetNameFromViatar(viatar),
-      height: Array.isArray(sets.height) ? (sets.height as HeightRow[]) : undefined,
-      distance: Array.isArray(sets.distance)
-        ? (sets.distance as DistanceRow[])
-        : undefined,
-      angle: Array.isArray(sets.angle) ? (sets.angle as AngleRow[]) : undefined,
-      axis: sets.axis,
-      cross_section: sets.cross_section,
-      marker: sets.marker,
-      properties: Array.isArray(sets.properties)
-        ? (sets.properties as PropertyRow[])
-        : undefined,
-      glb,
-      glbModelName,
-    },
+    input: scannerSnapshotInput(subject.id, viatar, sets, glb, glbModelName),
   });
 };
+
+/** A scan as the scanner describes it, in the shape a snapshot is written from. */
+const scannerSnapshotInput = (
+  subjectId: string,
+  viatar: VitronicViatar,
+  sets: VitronicMeasurementSets,
+  glb: Uint8Array | undefined,
+  glbModelName: string | undefined,
+): VitronicIngestInput => ({
+  subjectId,
+  scan_id: String(viatar.viatar_id),
+  viatar: {
+    viatar_id: viatar.viatar_id,
+    proband_id: viatar.proband_id,
+    meta: viatar.meta,
+  },
+  effectiveDateTime: viatar.meta?.crtime ?? undefined,
+  presetName: presetNameFromViatar(viatar),
+  height: Array.isArray(sets.height) ? (sets.height as HeightRow[]) : undefined,
+  distance: Array.isArray(sets.distance) ? (sets.distance as DistanceRow[]) : undefined,
+  angle: Array.isArray(sets.angle) ? (sets.angle as AngleRow[]) : undefined,
+  axis: sets.axis,
+  cross_section: sets.cross_section,
+  marker: sets.marker,
+  properties: Array.isArray(sets.properties)
+    ? (sets.properties as PropertyRow[])
+    : undefined,
+  glb,
+  glbModelName,
+});
+
+/**
+ * A BodyLoop export (the scan record, its measurement sets and the mesh, as the
+ * scanner exports them to files) stored as a scanner pull of the same scan
+ * would be: keyed on its viatar id, so a scan already listed for the subject
+ * is updated in place. For a subject with a scanner key (proband id) the
+ * export must carry that key: one for another person is refused before
+ * anything is written, the mesh included. A subject made from files, with no
+ * key, takes the export as the files route does.
+ */
+export const importScannerExport = async (params: {
+  readonly userId: string;
+  readonly actor: string;
+  readonly subjectId: string;
+  readonly viatar: VitronicViatar;
+  readonly sets: VitronicMeasurementSets;
+  readonly glb: Uint8Array | undefined;
+  readonly glbModelName?: string;
+}) => {
+  const subject = await requireSubjectForUser(params.userId, params.subjectId);
+  if (!exportFitsSubject(subject.probandId, params.viatar.proband_id))
+    throw new VitronicScanKeyConflictError();
+  return storeExportSnapshot({
+    userId: params.userId,
+    actor: params.actor,
+    exportKey: params.viatar.proband_id ?? null,
+    input: scannerSnapshotInput(
+      subject.id,
+      params.viatar,
+      params.sets,
+      params.glb,
+      params.glbModelName,
+    ),
+  });
+};
+
+/**
+ * Stores an imported export's snapshot. The scanner key is checked again in
+ * the write's transaction: the check in `importScannerExport` refuses early,
+ * before the mesh is written; this one holds against a key edit meanwhile.
+ */
+export const storeExportSnapshot = (params: {
+  readonly userId: string;
+  readonly actor: string;
+  readonly exportKey: number | null;
+  readonly input: VitronicIngestInput;
+  readonly ports?: Partial<VitronicSnapshotPorts>;
+}) =>
+  persistSnapshot({
+    userId: params.userId,
+    actor: params.actor,
+    tool: VITRONIC_IMPORT_AUDIT_TOOL,
+    input: params.input,
+    importKey: params.exportKey,
+    ...(params.ports ? { ports: params.ports } : {}),
+  });
 
 export const syncVitronicSubjectScan = async (params: {
   readonly userId: string;

@@ -5,6 +5,7 @@ import {
   type ImportKind,
   type ObservationDraft,
   type ParsedOk,
+  type RouteDraft,
   type TableCell,
   type TableColumn,
   type Unmapped,
@@ -54,6 +55,10 @@ export type ReviewSummary = Readonly<{
     tableRows: number;
     tableColumns: number;
     variants: number;
+    /** GPX tracks that would be stored, one route each. */
+    routes: number;
+    /** Their distance together, in km to two places. */
+    routeKm: number;
     unmapped: number;
   }>;
   /** Null for every format but a VCF. */
@@ -104,6 +109,14 @@ const extent = (values: readonly string[]): DateRange | null =>
 /** Earliest and latest date in what would be stored, as ISO text. */
 export const dateRangeOf = (parsed: ParsedOk): DateRange | null => {
   if (parsed.kind === "vcf") return null;
+  if (parsed.kind === "gpx") {
+    return extent(
+      parsed.routes.flatMap((route) => [
+        route.startedAt.toISOString(),
+        route.endedAt.toISOString(),
+      ]),
+    );
+  }
   if (parsed.kind === "table") {
     const dateColumns = parsed.table.columns.flatMap((column, index) =>
       column.type === "date" ? [index] : [],
@@ -243,9 +256,26 @@ const variantPreview = (rows: readonly VariantDraft[]) =>
       row.filter,
     ]);
 
+const ROUTE_PREVIEW_COLUMNS = ["track", "started", "ended", "km", "points"] as const;
+
+/** One row per track: when and how far, never where. */
+const routePreview = (routes: readonly RouteDraft[]) =>
+  routes
+    .slice(0, PREVIEW_ROWS)
+    .map((route): readonly TableCell[] => [
+      route.sourceRef,
+      route.startedAt.toISOString(),
+      route.endedAt.toISOString(),
+      Math.round(route.distanceM / 10) / 100,
+      route.points.length,
+    ]);
+
 export const reviewSummary = (parsed: ParsedOk, file: FileFacts): ReviewSummary => {
   const observations =
-    parsed.kind === "table" || parsed.kind === "vcf" ? [] : parsed.observations;
+    parsed.kind === "table" || parsed.kind === "vcf" || parsed.kind === "gpx"
+      ? []
+      : parsed.observations;
+  const routes = parsed.kind === "gpx" ? parsed.routes : [];
   const variants = parsed.kind === "vcf" ? parsed.variants : [];
   const clinicalRecords = parsed.kind === "fhir" ? parsed.clinical.length : 0;
   const tableRows = parsed.kind === "table" ? parsed.table.rows.length : 0;
@@ -255,13 +285,17 @@ export const reviewSummary = (parsed: ParsedOk, file: FileFacts): ReviewSummary 
     fileName: file.fileName,
     byteSize: file.byteSize,
     sha256: file.sha256,
-    rowsToStore: observations.length + clinicalRecords + tableRows + variants.length,
+    rowsToStore:
+      observations.length + clinicalRecords + tableRows + variants.length + routes.length,
     counts: {
       observations: observations.length,
       clinicalRecords,
       tableRows,
       tableColumns: parsed.kind === "table" ? parsed.table.columns.length : 0,
       variants: variants.length,
+      routes: routes.length,
+      routeKm:
+        Math.round(routes.reduce((sum, route) => sum + route.distanceM, 0) / 10) / 100,
       unmapped: unmappedCount(parsed.unmapped),
     },
     genome: parsed.kind === "vcf" ? genomeReview(variants, parsed) : null,
@@ -283,10 +317,12 @@ export const reviewSummary = (parsed: ParsedOk, file: FileFacts): ReviewSummary 
           }
         : parsed.kind === "vcf"
           ? { columns: VARIANT_PREVIEW_COLUMNS, rows: variantPreview(variants) }
-          : {
-              columns: OBSERVATION_PREVIEW_COLUMNS,
-              rows: observationPreview(observations),
-            },
+          : parsed.kind === "gpx"
+            ? { columns: ROUTE_PREVIEW_COLUMNS, rows: routePreview(routes) }
+            : {
+                columns: OBSERVATION_PREVIEW_COLUMNS,
+                rows: observationPreview(observations),
+              },
     notes: parsed.notes,
   };
 };
