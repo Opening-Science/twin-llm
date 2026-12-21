@@ -13,6 +13,8 @@ const job = (id: string): Activity => ({
   href: null,
   pausable: false,
   notify: true,
+  run: null,
+  pid: null,
 });
 
 describe("createActivityHub", () => {

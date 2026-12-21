@@ -3,7 +3,13 @@ import "server-only";
 import { processSingleton } from "@/infrastructure/process-singleton";
 
 import { activityHub } from "./activity-hub";
-import { type Activity, generatorState, labelOf, PAUSABLE } from "./activity-model";
+import {
+  type Activity,
+  generatorState,
+  labelOf,
+  NO_PROCESS,
+  PAUSABLE,
+} from "./activity-model";
 
 /** What the publisher needs of a Synthea generator job: its id and queue state. */
 export type GeneratorJob = Readonly<{
@@ -44,6 +50,7 @@ export const taskStarted = (task: TaskRun, now: number = Date.now()): void => {
     href: task.threadId === null ? "/customize/tasks" : `/t/${task.threadId}`,
     pausable: PAUSABLE.task,
     notify: false,
+    ...NO_PROCESS,
   };
   startedTasks().set(task.id, activity);
   activityHub().publish(task.actorId, activity);
@@ -72,6 +79,7 @@ export const taskFinished = (
     href: null,
     pausable: PAUSABLE.task,
     notify: false,
+    ...NO_PROCESS,
   };
   activityHub().publish(task.actorId, {
     ...base,
@@ -111,6 +119,7 @@ const publishGenerator = (owner: string, view: GeneratorJob, now: number): void 
     href: "/synthea",
     pausable: PAUSABLE.generator,
     notify: true,
+    ...NO_PROCESS,
   });
   if (state !== "running") forget(view.id);
 };
