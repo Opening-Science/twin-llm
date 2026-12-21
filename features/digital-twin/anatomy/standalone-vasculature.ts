@@ -37,6 +37,41 @@ export const fittedVesselNames = (mesh: Mesh): readonly string[] | null =>
   fittedNames.get(mesh) ?? null;
 
 /**
+ * Moves a point given in BodyParts3D's frame to where the anatomy fit put the
+ * vessels around it, still in that frame, so `vesselFrameOf` then carries it
+ * onto them. Changes `point` in place.
+ */
+export type VesselWarp = (point: Vector3) => void;
+
+const fittedWarps = new WeakMap<Object3D, VesselWarp>();
+/**
+ * How the vessels in `root` were bent past their frame when fitted to its
+ * anatomy: what the particles riding them need on top of `vesselFrameOf`.
+ * Null when the frame alone placed them.
+ */
+export const vesselWarpOf = (root: Object3D): VesselWarp | null =>
+  fittedWarps.get(root) ?? null;
+
+/**
+ * The fit as a `VesselWarp`: from BodyParts3D's frame into world space, through
+ * the fit, then back out through the fit's overall step, which the frame holds.
+ */
+export const warpInFrame = (
+  fit: VesselFit,
+  bodyWorld: Matrix4,
+  sideAt: (point: Vector3) => -1 | 0 | 1 | null = () => null,
+): VesselWarp => {
+  const intoWorld = bodyWorld.clone();
+  const outOfFit = bodyWorld.clone().invert().multiply(fit.registration.clone().invert());
+  const normal = new Vector3();
+  return (point) => {
+    point.applyMatrix4(intoWorld);
+    fit.warp(point, normal.set(0, 1, 0), sideAt(point) ?? fit.sideOf(point));
+    point.applyMatrix4(outOfFit);
+  };
+};
+
+/**
  * Where BodyParts3D's frame sits in `root`'s own frame after its vessels were
  * moved in: what the vessel particles, authored on BodyParts3D, need to run
  * along them. Null on an atlas whose vessels are its own.
@@ -78,13 +113,59 @@ const vesselSides = (
   return (vertex: number) => sides.get(structure.getX(vertex)) ?? 0;
 };
 
+/** Cells (m) for finding the vessel a particle runs in. */
+const SIDE_CELL = 0.005;
+
+/**
+ * The leg of the vessel nearest a world-space point, as `vesselSides` gave it:
+ * so a particle follows the vessel it rides in, not the leg its own place
+ * suggests where the two legs' vessels meet. Kept vertices only; null when
+ * none is within a cell or so.
+ */
+const sideByPlace = (
+  geometry: BufferGeometry,
+  fromWorld: Matrix4,
+  sideOfVertex: (vertex: number) => -1 | 0 | 1,
+  kept: (vertex: number) => boolean,
+) => {
+  const position = geometry.getAttribute("position");
+  const cells = new Map<number, { at: Vector3; side: -1 | 0 | 1 }>();
+  const cellOf = (value: number) => Math.floor(value / SIDE_CELL);
+  // One number per cell; exact within ±500 cells (2.5 m) of the origin.
+  const keyOf = (x: number, y: number, z: number) =>
+    ((x + 512) * 1024 + (y + 512)) * 1024 + z + 512;
+  const point = new Vector3();
+  for (let i = 0; i < position.count; i += 1) {
+    if (!kept(i)) continue;
+    point.fromBufferAttribute(position, i).applyMatrix4(fromWorld);
+    const key = keyOf(cellOf(point.x), cellOf(point.y), cellOf(point.z));
+    if (!cells.has(key)) cells.set(key, { at: point.clone(), side: sideOfVertex(i) });
+  }
+  return (at: Vector3): -1 | 0 | 1 | null => {
+    const [x, y, z] = [cellOf(at.x), cellOf(at.y), cellOf(at.z)];
+    let best: -1 | 0 | 1 | null = null;
+    let bestDistance = Infinity;
+    for (let dx = -1; dx <= 1; dx += 1)
+      for (let dy = -1; dy <= 1; dy += 1)
+        for (let dz = -1; dz <= 1; dz += 1) {
+          const cell = cells.get(keyOf(x + dx, y + dy, z + dz));
+          const distance = cell ? cell.at.distanceToSquared(at) : Infinity;
+          if (cell && distance < bestDistance) {
+            best = cell.side;
+            bestDistance = distance;
+          }
+        }
+    return best;
+  };
+};
+
 /** Bakes `fit` into world-space copies of the vessel vertices, then into `organs`' frame. */
 const bakeFit = (
   geometry: BufferGeometry,
   fit: VesselFit,
   fromWorld: Matrix4,
   intoOrgans: Matrix4,
-  names: readonly string[] | null,
+  sideOfVertex: (vertex: number) => -1 | 0 | 1,
 ) => {
   const position = geometry.getAttribute("position");
   const normal = geometry.getAttribute("normal");
@@ -94,7 +175,6 @@ const bakeFit = (
   const intoOrgansNormal = new Matrix4().extractRotation(intoOrgans);
   const point = new Vector3();
   const direction = new Vector3();
-  const sideOfVertex = vesselSides(geometry, fit, fromWorld, names);
   for (let i = 0; i < position.count; i += 1) {
     point.fromBufferAttribute(position, i).applyMatrix4(fromWorld);
     if (normal)
@@ -117,10 +197,10 @@ const bakeFit = (
 /**
  * Moves BodyParts3D's vessels into `organs`; returns their frame there
  * (`vesselFrameOf`). By default they are registered at the heart and scaled by
- * stature, one matrix, so particles authored on BodyParts3D follow them
- * exactly (Your Day). With `fitToAnatomy` they are fitted to the atlas's
- * brain, trachea, heart, spine and legs instead (`vessel-fit.ts`, Your Twin);
- * the frame is then the fit's overall step only.
+ * stature, one matrix. With `fitToAnatomy` they are fitted to the atlas's
+ * brain, trachea, heart, spine and legs instead (`vessel-fit.ts`); the frame is
+ * then the fit's overall step only, and `vesselWarpOf` carries particles
+ * authored on BodyParts3D the rest of the way.
  */
 export function replaceStandaloneVasculature(
   organs: Object3D,
@@ -198,8 +278,16 @@ export function replaceStandaloneVasculature(
   const intoOrgans = fromOrgans.clone().multiply(fit?.registration ?? registration);
   const names = structuresOf(cardiovascular);
   if (fit) {
-    bakeFit(geometry, fit, cardiovascular.matrixWorld, fromOrgans, names);
+    const sideOfVertex = vesselSides(geometry, fit, cardiovascular.matrixWorld, names);
+    const sideAt = sideByPlace(
+      geometry,
+      cardiovascular.matrixWorld,
+      sideOfVertex,
+      (vertex) => !dropped(vertex),
+    );
+    bakeFit(geometry, fit, cardiovascular.matrixWorld, fromOrgans, sideOfVertex);
     if (names) fittedNames.set(vessels, names);
+    fittedWarps.set(organs, warpInFrame(fit, body.matrixWorld, sideAt));
   } else vessels.applyMatrix4(intoOrgans.clone().multiply(cardiovascular.matrixWorld));
   for (const native of nativeVessels) {
     native.removeFromParent();

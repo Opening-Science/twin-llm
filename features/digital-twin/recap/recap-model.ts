@@ -92,7 +92,10 @@ export type NextStep = Readonly<{
 }>;
 
 /** How long a card stays before moving on (spec §3): the guess waits for its answer. */
-export type CardTiming = "text" | "chart" | "flight" | "guess";
+export type CardTiming = "text" | "chart" | "flight" | "guess" | "motion";
+
+/** One average speed: total distance over total moving time, so a long walk counts for more. */
+export type PaceAverage = Readonly<{ kmh: number; count: number; km: number }>;
 
 export type Receipt = Readonly<{
   label: string;
@@ -157,6 +160,16 @@ type CardBody =
       locationInShares: boolean;
       /** True when the route came from imported GPX files; absent for the synthetic walk. */
       imported?: true;
+    }>
+  | Readonly<{
+      kind: "pace";
+      /** Average walking speed over the period's walks; null when there were none. */
+      walk: PaceAverage | null;
+      /** Average running speed over its runs; null when there were none. */
+      run: PaceAverage | null;
+      sentence: string;
+      /** The demo body's clips in order: a walk, then a run, for the speeds there are. */
+      clips: readonly ("walk" | "run")[];
     }>
   | Readonly<{
       kind: "rhythm";
@@ -334,6 +347,7 @@ const ACCENT: Readonly<Record<RecapCardKind, RecapAccent>> = {
   heart: "heart",
   activity: "activity",
   trail: "activity",
+  pace: "activity",
   rhythm: "sleep",
   movers: "vitals",
   receipts: "none",
@@ -922,6 +936,82 @@ const storyOf = (
         coverage: COPY.receipt.walkCoverage(walks.length, days.length),
       },
       timing: "flight",
+    });
+  }
+
+  const moves = days.flatMap((day) => day.onFoot ?? []);
+  const averageOf = (kind: "walk" | "run"): PaceAverage | null => {
+    const some = moves.filter((move) => move.kind === kind && move.minutes > 0);
+    const km = some.reduce((sum, move) => sum + move.km, 0);
+    const minutes = some.reduce((sum, move) => sum + move.minutes, 0);
+    return some.length === 0 || minutes <= 0
+      ? null
+      : { kmh: Math.round((km / (minutes / 60)) * 10) / 10, count: some.length, km };
+  };
+  const walkPace = averageOf("walk");
+  const runPace = averageOf("run");
+  if (walkPace !== null || runPace !== null) {
+    const kmh = (pace: PaceAverage | null) =>
+      pace === null ? null : COPY.kmh(formatNumber(pace.kmh, 1));
+    const sentence = COPY.pace(kmh(walkPace), kmh(runPace));
+    const sources = new Set(moves.map((move) => move.source));
+    const dayKmh = (kind: "walk" | "run") => (day: RecapDay) => {
+      const some = (day.onFoot ?? []).filter((move) => move.kind === kind);
+      const minutes = some.reduce((sum, move) => sum + move.minutes, 0);
+      return minutes <= 0
+        ? null
+        : some.reduce((sum, move) => sum + move.km, 0) / (minutes / 60);
+    };
+    const paceBreakdown = (kind: "walk" | "run") => {
+      const breakdown = breakdownOf(days, dayKmh(kind), (v) =>
+        COPY.kmh(formatNumber(v, 1)),
+      );
+      return { ...breakdown, by: COPY.receipt.paceBy(breakdown.by, kind) };
+    };
+    cards.push({
+      id: "pace",
+      kind: "pace",
+      title: COPY.cardTitle.pace,
+      walk: walkPace,
+      run: runPace,
+      sentence,
+      clips: [
+        ...(walkPace === null ? [] : (["walk"] as const)),
+        ...(runPace === null ? [] : (["run"] as const)),
+      ],
+      share: {
+        kicker: COPY.cardTitle.pace,
+        big: kmh(walkPace) ?? kmh(runPace) ?? "",
+        line: sentence,
+      },
+      receipt: {
+        rows: [
+          ...(walkPace === null
+            ? []
+            : [
+                { label: COPY.receipt.walkingSpeed, value: kmh(walkPace)! },
+                { label: COPY.receipt.walks, value: String(walkPace.count) },
+              ]),
+          ...(runPace === null
+            ? []
+            : [
+                { label: COPY.receipt.runningSpeed, value: kmh(runPace)! },
+                { label: COPY.receipt.runs, value: String(runPace.count) },
+              ]),
+        ],
+        ...paceBreakdown(walkPace === null ? "run" : "walk"),
+        source: [
+          ...(sources.has("demo") ? [COPY.receipt.source.demoPace] : []),
+          ...(sources.has("gpx") ? [COPY.receipt.source.gpx] : []),
+          ...(sources.has("whoop") ? [COPY.receipt.source.whoopPace] : []),
+        ].join(" · "),
+        coverage: COPY.receipt.paceCoverage(
+          walkPace?.count ?? 0,
+          runPace?.count ?? 0,
+          sources.has("whoop"),
+        ),
+      },
+      timing: "motion",
     });
   }
 
