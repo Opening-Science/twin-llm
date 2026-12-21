@@ -4,6 +4,7 @@ import {
   BufferGeometry,
   Float32BufferAttribute,
   Group,
+  Matrix4,
   Mesh,
   Vector3,
 } from "three";
@@ -12,7 +13,10 @@ import {
   fullBodyVesselsOn,
   replaceStandaloneVasculature,
   vesselFrameOf,
+  vesselWarpOf,
+  warpInFrame,
 } from "./standalone-vasculature";
+import { type VesselFit } from "./vessel-fit";
 
 const surface = (positions: number[]) =>
   new Mesh(
@@ -105,6 +109,50 @@ test("without anatomy landmarks the anatomy fit falls back to the heart", () => 
   expect(fitted.organs.children[1]?.matrix.toArray()).toEqual(
     plain.organs.children[1]?.matrix.toArray(),
   );
+  // Registered at the heart only, the frame alone carries the particles.
+  expect(vesselWarpOf(fitted.organs)).toBeNull();
+});
+
+test("a particle warped in BodyParts3D's frame lands where the fit put its vessel", () => {
+  const registration = new Matrix4()
+    .makeScale(1.1, 1.1, 1.1)
+    .setPosition(0.02, -0.1, 0.03);
+  const bend = (point: Vector3) => point.add(new Vector3(0.05 * point.y, 0, -0.01));
+  const fit: VesselFit = {
+    registration,
+    sideOf: () => 0,
+    warp: (point) => {
+      bend(point.applyMatrix4(registration));
+    },
+  };
+  const bodyWorld = new Matrix4().makeTranslation(0.3, 0, -0.2);
+  const fromOrgans = new Matrix4().makeTranslation(-1, 0.5, 0).invert();
+  // The frame `replaceStandaloneVasculature` returns for a fit.
+  const frame = fromOrgans.clone().multiply(registration).multiply(bodyWorld);
+  const warp = warpInFrame(fit, bodyWorld);
+  for (const authored of [new Vector3(0, 1.4, 0.1), new Vector3(-0.2, 0.3, 0)]) {
+    const vessel = authored.clone().applyMatrix4(bodyWorld);
+    fit.warp(vessel, new Vector3(0, 1, 0));
+    vessel.applyMatrix4(fromOrgans);
+    const particle = authored.clone();
+    warp(particle);
+    expect(particle.applyMatrix4(frame).distanceTo(vessel)).toBeLessThan(1e-9);
+  }
+});
+
+test("a particle follows the leg of the vessel it rides in, not the leg its place suggests", () => {
+  const sides: number[] = [];
+  const fit: VesselFit = {
+    registration: new Matrix4(),
+    sideOf: () => 0,
+    warp: (_point, _normal, side = 0) => void sides.push(side),
+  };
+  const fromVessel = warpInFrame(fit, new Matrix4(), (point) =>
+    point.x > 0 ? -1 : null,
+  );
+  fromVessel(new Vector3(0.01, -0.2, 0));
+  fromVessel(new Vector3(-0.01, -0.2, 0));
+  expect(sides).toEqual([-1, 0]);
 });
 
 test("only Your Twin's female demo body on HRA female takes BodyParts3D's vessels", () => {

@@ -10,16 +10,19 @@ import { useTwinPalette } from "../use-twin-palette";
 import { createGlucoseFlow, type GlucoseStatus } from "./glucose-flow";
 import { loadVesselParticleAsset } from "./load-vessel-particle-asset";
 import { createReplayParticleFlow } from "./replay-particle-flow";
+import { type VesselWarp } from "./standalone-vasculature";
 
 type Layer = ReturnType<typeof createReplayParticleFlow>;
 
 function ReplayParticleLayer({
   asset,
   model,
+  warp,
   registerLayer,
 }: Readonly<{
   asset: GLTF;
   model: ReplayParticleModel;
+  warp: VesselWarp | null;
   registerLayer: (layer: Layer) => () => void;
 }>) {
   const color = useTwinPalette()[model.color];
@@ -27,7 +30,7 @@ function ReplayParticleLayer({
   const { kind, shape, density } = model;
   const [layer, setLayer] = useState<Layer | null>(null);
   useLayoutEffect(() => {
-    const next = createReplayParticleFlow(asset, kind, shape);
+    const next = createReplayParticleFlow(asset, kind, shape, warp);
     const unregister = registerLayer(next);
     setLayer(next);
     return () => {
@@ -35,7 +38,7 @@ function ReplayParticleLayer({
       next.dispose();
       invalidate();
     };
-  }, [asset, kind, shape, registerLayer, invalidate]);
+  }, [asset, kind, shape, warp, registerLayer, invalidate]);
   useLayoutEffect(() => {
     if (!layer) return;
     layer.mesh.material.color.set(color);
@@ -51,12 +54,15 @@ export function ReplayParticleEffects({
   playing,
   reducedMotion,
   vesselsVisible,
+  warp = null,
 }: Readonly<{
   models: readonly ReplayParticleModel[];
   onStatus: (status: GlucoseStatus) => void;
   playing: boolean;
   reducedMotion: boolean;
   vesselsVisible: () => boolean;
+  /** Where the vessels were fitted past their frame (`vesselWarpOf`). */
+  warp?: VesselWarp | null;
 }>) {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
@@ -167,6 +173,7 @@ export function ReplayParticleEffects({
           key={`${model.kind}:${model.shape}`}
           asset={asset}
           model={model}
+          warp={warp}
           registerLayer={registerLayer}
         />
       ))

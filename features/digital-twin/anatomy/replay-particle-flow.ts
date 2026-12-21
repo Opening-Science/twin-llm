@@ -1,10 +1,12 @@
 import {
   DynamicDrawUsage,
   InstancedMesh,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   OctahedronGeometry,
   SphereGeometry,
+  Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { type GLTF } from "three/addons/loaders/GLTFLoader.js";
@@ -13,6 +15,7 @@ import {
   type ParticleKind,
   type ParticleStyle,
 } from "../day/charts/your-day-particle-sources";
+import { type VesselWarp } from "./standalone-vasculature";
 import { SCAN_RENDER_ORDER } from "./depth-prepass";
 import { createGlucoseFlow } from "./glucose-flow";
 
@@ -41,6 +44,7 @@ export function createReplayParticleFlow(
   asset: Pick<GLTF, "scene" | "animations">,
   kind: ParticleKind,
   shape: ParticleStyle["shape"],
+  warp: VesselWarp | null = null,
 ) {
   const flow = createGlucoseFlow(asset.scene.clone(), asset.animations);
   const authored = flow.particleNodes.find((node) => node instanceof Mesh);
@@ -63,11 +67,22 @@ export function createReplayParticleFlow(
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   flow.update(PHASE_SECONDS[kind]);
 
+  const marker = new Matrix4();
+  const at = new Vector3();
   const updateMarkers = () => {
     // The animation tree stays detached. Its world matrices are already in Atlas space.
     flow.root.updateMatrixWorld(true);
-    for (let i = 0; i < mesh.count; i++)
-      mesh.setMatrixAt(i, flow.particleNodes[i]!.matrixWorld);
+    for (let i = 0; i < mesh.count; i++) {
+      const node = flow.particleNodes[i]!;
+      if (!warp) {
+        mesh.setMatrixAt(i, node.matrixWorld);
+        continue;
+      }
+      // Only the position follows the fitted vessels; size and turn stay authored.
+      marker.copy(node.matrixWorld);
+      warp(at.setFromMatrixPosition(marker));
+      mesh.setMatrixAt(i, marker.setPosition(at));
+    }
     mesh.instanceMatrix.needsUpdate = true;
   };
   return {
