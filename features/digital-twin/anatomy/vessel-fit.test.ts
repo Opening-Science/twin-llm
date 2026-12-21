@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Vector3 } from "three";
+import { BufferGeometry, Float32BufferAttribute, Group, Mesh, Vector3 } from "three";
 
 import {
   type AtlasAnatomy,
@@ -8,6 +8,7 @@ import {
   heightShift,
   legLine,
   legTransform,
+  maleOnlyVertices,
   similarityFit,
   smoothstep,
 } from "./vessel-fit";
@@ -140,5 +141,51 @@ describe("fitting BodyParts3D's vessels to an HRA atlas", () => {
     const head = new Vector3(0.05, 1.62, 0);
     fit.warp(head, new Vector3(0, 1, 0));
     close(head, new Vector3(0.05, 1.62, 0), 6);
+  });
+
+  test("a vessel given its leg follows that leg as a whole, even at the midline", () => {
+    const fit = fitVessels(
+      anatomy((p) => p.clone()),
+      anatomy((p) => p.clone(), 0.15),
+    );
+    if (!fit) throw new Error("No fit");
+    expect(fit.sideOf(new Vector3(0.1, 0.4, 0))).toBe(1);
+    expect(fit.sideOf(new Vector3(-0.1, 0.4, 0))).toBe(-1);
+    expect(fit.sideOf(new Vector3(0.01, 0.4, 0))).toBe(0);
+    const left = new Vector3(-0.002, 0.4, 0);
+    const right = left.clone();
+    fit.warp(left, new Vector3(0, 1, 0), 1);
+    fit.warp(right, new Vector3(0, 1, 0), -1);
+    expect(left.x).toBeGreaterThan(0.02);
+    expect(right.x).toBeLessThan(-0.02);
+  });
+
+  test("a female atlas drops the male donor's genital vessels, and only those", () => {
+    const vessels = new Mesh(
+      new BufferGeometry()
+        .setAttribute(
+          "position",
+          new Float32BufferAttribute([0, 0, 0, 1, 0, 0, 2, 0, 0], 3),
+        )
+        .setAttribute("_structure", new Float32BufferAttribute([0, 1, 2], 1)),
+    );
+    const body = new Group();
+    body.userData.structures = [
+      { name: "femoral artery" },
+      { name: "left dorsal artery of penis" },
+      { name: "left testicular vein" },
+    ];
+    body.add(vessels);
+    const organs = (group: string) => {
+      const root = new Group();
+      const organ = new Mesh(new BufferGeometry());
+      organ.userData.anatomical_structure_of = group;
+      root.add(organ);
+      return root;
+    };
+    expect([...(maleOnlyVertices(organs("#VHFUterus"), vessels) ?? [])]).toEqual([
+      0, 1, 1,
+    ]);
+    expect(maleOnlyVertices(organs("#VHMHeart"), vessels)).toBeNull();
   });
 });

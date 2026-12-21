@@ -19,8 +19,10 @@ import { heartWorldBox } from "./heart-geometry";
  * 2. What is left at those landmarks, sideways and front to back only, eased
  *    by height between them: the vessels bend a little, their lengths stay.
  * 3. Each leg turned and scaled as a whole onto the HRA leg, from the skin's
- *    centre line at the thigh and the ankle, eased in from the bottom of the
- *    spine down to the thigh.
+ *    centre line at mid-thigh and the ankle, eased in from the bottom of the
+ *    spine down to the thigh. Mid-thigh rather than higher: the female upper
+ *    thigh's skin bulges further back, which put the femoral artery about
+ *    5 cm behind the femur.
  */
 
 const structuresSchema = z.array(z.object({ name: z.string() }));
@@ -127,7 +129,7 @@ export const legLine = (
 ): LegLine | null => {
   const at = (fraction: number) =>
     bandCentre(skin, mid, side, skin.floor + fraction * (crotch - skin.floor));
-  const top = at(0.8);
+  const top = at(0.65);
   const bottom = at(0.1);
   return top && bottom ? { top, bottom } : null;
 };
@@ -185,7 +187,8 @@ const endOf = (points: readonly Vector3[], top: boolean): Vector3 | null => {
 };
 
 const structureNames = new WeakMap<Mesh, readonly string[] | null>();
-const structuresOf = (mesh: Mesh): readonly string[] | null => {
+/** BodyParts3D's structure names, by the `_structure` id on each vertex. */
+export const structuresOf = (mesh: Mesh): readonly string[] | null => {
   const known = structureNames.get(mesh);
   if (known !== undefined) return known;
   let node: Object3D | null = mesh;
@@ -215,6 +218,27 @@ const structurePoints = (
 
 const BRAIN_PART = /nerve|spinal cord|ganglion/;
 const VERTEBRA = /vertebra/;
+
+/** BodyParts3D's donor is male; these vessels have no place in a female atlas. */
+const MALE_ONLY_VESSEL =
+  /penis|testicular|scrot|spermatic|prostat|cremaster|seminal|epididym/;
+
+/** Vertices of male-only vessels, for an atlas from a female donor; null otherwise. */
+export const maleOnlyVertices = (organs: Object3D, vessels: Mesh): Uint8Array | null => {
+  let female = false;
+  organs.traverse((node) => {
+    const raw = node instanceof Mesh ? groupKey(node.userData, node.name) : null;
+    if (raw && FEMALE_GROUPS.has(normaliseGroup(raw))) female = true;
+  });
+  const names = structuresOf(vessels);
+  const ids = vessels.geometry.getAttribute("_structure");
+  if (!female || !names || !ids) return null;
+  const mask = new Uint8Array(ids.count);
+  for (let i = 0; i < ids.count; i += 1)
+    mask[i] = MALE_ONLY_VESSEL.test(names[ids.getX(i)] ?? "") ? 1 : 0;
+  return mask;
+};
+const FEMALE_GROUPS = new Set(["uterus", "ovary", "vagina", "fallopiantube"]);
 
 export type AtlasAnatomy = Readonly<{
   landmarks: Landmarks;
@@ -281,9 +305,21 @@ const anatomyFrom = (
 export type VesselFit = Readonly<{
   /** Step 1 alone, as a matrix: for what needs one frame, such as particles. */
   registration: Matrix4;
-  /** All three steps, in world space; `normal` is turned with the point. */
-  warp: (point: Vector3, normal: Vector3) => void;
+  /**
+   * Which leg a vessel belongs to, from its centre in world space: 1 left,
+   * -1 right, 0 near the midline.
+   */
+  sideOf: (centre: Vector3) => -1 | 0 | 1;
+  /**
+   * All three steps, in world space; `normal` is turned with the point. With
+   * `side` from `sideOf`, the whole vessel follows that leg, so a vessel near
+   * the midline is not torn between the two.
+   */
+  warp: (point: Vector3, normal: Vector3, side?: -1 | 0 | 1) => void;
 }>;
+
+/** Closer to the midline than this (m), a vessel is shared by both legs. */
+const MIDLINE = 0.03;
 
 /** The fit of BodyParts3D (`source`) onto an HRA atlas (`target`), both in world space. */
 export const fitVessels = (
@@ -336,19 +372,26 @@ export const fitVessels = (
   const turned = new Vector3();
   return {
     registration: new Matrix4().makeScale(scale, scale, scale).setPosition(offset),
-    warp: (point, normal) => {
+    sideOf: (centre) => {
+      const out = stepTwo(centre.clone()).x - sourceMid;
+      if (Math.abs(out) < MIDLINE) return 0;
+      return out > 0 ? 1 : -1;
+    },
+    warp: (point, normal, side = 0) => {
       stepTwo(point);
       const out = point.x - sourceMid;
       const weight =
         smoothstep(easeTop, easeBottom, point.y) *
         // At the midline the two legs meet; below the crotch each leg is whole.
-        Math.max(
-          smoothstep(0.005, 0.03, Math.abs(out)),
-          smoothstep(sourceCrotch + 0.01, sourceCrotch - 0.03, point.y),
-        ) *
+        (side === 0
+          ? Math.max(
+              smoothstep(0.005, MIDLINE, Math.abs(out)),
+              smoothstep(sourceCrotch + 0.01, sourceCrotch - 0.03, point.y),
+            )
+          : 1) *
         (1 - smoothstep(handsFrom, handsTo, Math.abs(out)));
       if (weight <= 0) return;
-      const { transform } = out > 0 ? left : right;
+      const { transform } = (side === 0 ? out > 0 : side > 0) ? left : right;
       transform.apply(leg.copy(point));
       point.lerp(leg, weight);
       turned.copy(normal).applyQuaternion(transform.turn);
