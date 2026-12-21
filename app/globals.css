@@ -4101,6 +4101,10 @@
   font-size: 0.85em;
 }
 
+.kiosk-wake-pill[data-phase="listening"] {
+  border-color: var(--primary);
+}
+
 .kiosk-wake-dot {
   width: 0.6em;
   height: 0.6em;
@@ -4227,12 +4231,18 @@
 /* The attract loop's call, under the turning twin. */
 .kiosk-attract {
   display: grid;
+  transition: opacity 0.4s ease;
   height: 100%;
   align-content: center;
   gap: 0.5em;
   justify-items: center;
   font-size: clamp(0.95rem, 1.5vh, 4rem);
   text-align: center;
+}
+
+/* While voice has the screen, the call steps back: one thing at a time. */
+.kiosk[data-voice="engaged"] .kiosk-attract {
+  opacity: 0;
 }
 
 .kiosk-attract-call {

@@ -106,11 +106,15 @@ my heart" works like a hold of the microphone. It is off until the machine sets
 `KIOSK_WAKE_WORD` (after `bun run wake-word:fetch`); `hey-buddy` is Hey Buddy's own
 "Hey buddy" model, a stand-in until the "Hey twin" model trained for TwinLLM is pinned.
 The phrase is heard in the browser by small models run on the processor
-(`kiosk-wake-word.ts`, `packages/wake-word/`). Before it, the sound lives only in a
-rolling second of memory and goes nowhere; after it, the question is recorded until the
-speaker stops (15 seconds at most), sent to the speech service on the same machine and
-answered as above, and nothing is kept. While an answer is read aloud the phrase is not
-taken, so the kiosk does not wake itself. Every file comes from this app
+(`kiosk-wake-word.ts`, `packages/wake-word/`). Before it, the sound lives only in memory
+(the models' rolling two seconds and the last 0.3 seconds), is overwritten as it goes and
+never leaves the browser. Once the phrase is heard, the question is recorded from those
+0.3 seconds (by then the phrase has been heard, so they hold its end or what came after,
+never what came before) until the speaker stops, 15 seconds at most. It goes to the
+speech service on the same machine and is answered as above. The speech service writes it
+to a folder of its own for the length of the request and removes it when the request ends
+(`scripts/voice/speech-sidecar.ts`); nothing is kept or logged. While an answer is read
+aloud the phrase is not taken, so the kiosk does not wake itself. Every file comes from this app
 (`/api/wake-word/`), so it needs no network.
 
 While it listens the screen says so, always: "Listening for “Hey twin”" with a live dot,

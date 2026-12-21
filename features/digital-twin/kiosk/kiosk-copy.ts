@@ -126,15 +126,20 @@ export const KIOSK_VOICE_HINT = "Hold the microphone and speak.";
 export const kioskHeard = (text: string): string =>
   `You said: “${text.trim().replace(/^["'“”„]+|["'“”„]+$/g, "")}”`;
 
-/** Always on screen while the kiosk listens for its wake word (#616). */
-export const kioskWakePill = (phrase: string): string => `Listening for “${phrase}”`;
+/** Where the wake word is: waiting for it, heard and taking the question, writing it down. */
+export type WakePhase = "idle" | "listening" | "writing";
+
+/** The pill, always on screen while the kiosk listens for its wake word (#616). */
+export const kioskWakePill = (phrase: string, phase: WakePhase = "idle"): string =>
+  phase === "listening"
+    ? `Heard “${phrase}”. Listening…`
+    : phase === "writing"
+      ? "Writing down what you said…"
+      : `Listening for “${phrase}”`;
 
 /** Under it: what listening means, the on-screen half of the sign at the stand. */
 export const KIOSK_WAKE_NOTE =
-  "Only those words are listened for. Nothing is recorded before them, and nothing is kept.";
+  "Only those words are listened for. Nothing before them leaves this screen, and nothing is kept.";
 
 /** After the wake word, while the question is spoken. */
-export const KIOSK_WAKE_HEARD = "Listening… stop talking to send.";
-
-/** While the question is written down. */
-export const KIOSK_WAKE_WRITING = "Writing down what you said…";
+export const KIOSK_WAKE_ASK = "Ask your question, then stop talking.";

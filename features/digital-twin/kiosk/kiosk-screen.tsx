@@ -134,6 +134,8 @@ export const KioskScreen = ({
 
   const voiceOn = useVoiceOn();
   const wake = useWakeWord(wakeWord?.id ?? null, wakeWord?.phrase ?? "", voiceOn);
+  // Voice has the screen (a question, an answer): the attract call steps back.
+  const [voiceEngaged, setVoiceEngaged] = useState(false);
   const voiceActivity = useCallback(
     () => dispatch({ type: "voice", nowMs: Date.now() }),
     [],
@@ -188,7 +190,11 @@ export const KioskScreen = ({
   const [shown, setShown] = useState<TwinShown>(NOTHING_SHOWN);
 
   return (
-    <div className="kiosk dark" data-phase={session.phase}>
+    <div
+      className="kiosk dark"
+      data-phase={session.phase}
+      data-voice={voiceEngaged ? "engaged" : undefined}
+    >
       <header className="kiosk-head">
         <h1 className="kiosk-title">{KIOSK_TITLE}</h1>
         <p className="kiosk-subtitle">{KIOSK_SUBTITLE}</p>
@@ -210,6 +216,7 @@ export const KioskScreen = ({
             onHeard={onHeard}
             answerFor={answerFor}
             wakeWord={wake}
+            onEngaged={setVoiceEngaged}
           />
         ) : null}
       </div>
@@ -230,7 +237,7 @@ export const KioskScreen = ({
             }
           />
         ) : (
-          <div className="kiosk-attract">
+          <div className="kiosk-attract" aria-hidden={voiceEngaged || undefined}>
             <p className="kiosk-attract-call">{KIOSK_ATTRACT}</p>
             <p className="kiosk-attract-note">{KIOSK_ATTRACT_NOTE}</p>
           </div>

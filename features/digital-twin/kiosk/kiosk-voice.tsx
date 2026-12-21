@@ -19,11 +19,11 @@ import { type WakeWordId } from "@/packages/wake-word/manifest";
 
 import {
   KIOSK_VOICE_HINT,
-  KIOSK_WAKE_HEARD,
+  KIOSK_WAKE_ASK,
   KIOSK_WAKE_NOTE,
-  KIOSK_WAKE_WRITING,
   kioskHeard,
   kioskWakePill,
+  type WakePhase,
 } from "./kiosk-copy";
 import { startWakeWord, type WakeWordEvents, withoutWakePhrase } from "./kiosk-wake-word";
 
@@ -46,6 +46,9 @@ import { startWakeWord, type WakeWordEvents, withoutWakePhrase } from "./kiosk-w
 
 /** The kiosk's hold key, for a desk test or a USB button that sends a key. */
 export const KIOSK_HOLD_KEY = "m";
+
+/** How long, in the attract loop, a question and its answer stay after it was read. */
+export const KIOSK_HEARD_HOLD_MS = 20_000;
 
 /** Whether voice is set up on this machine; off until the server says so. */
 export const useVoiceOn = (): boolean => {
@@ -122,6 +125,7 @@ export const KioskVoice = ({
   onHeard,
   answerFor,
   wakeWord = null,
+  onEngaged,
 }: Readonly<{
   /** The beat on screen (null in the attract loop): a new one clears what was heard. */
   moment: number | null;
@@ -132,6 +136,8 @@ export const KioskVoice = ({
   answerFor?: (text: string, language: SpeechLanguage) => string;
   /** The screen's wake word, when the machine sets one. */
   wakeWord?: WakeWord | null;
+  /** Whether voice has the screen now (a question, an answer), so the start call can step back. */
+  onEngaged?: (engaged: boolean) => void;
 }>) => {
   const [language, setLanguage] = useState<SpeechLanguage>(() =>
     defaultVoiceLanguage(navigator.languages),
@@ -164,7 +170,7 @@ export const KioskVoice = ({
   };
 
   // After the wake word: listening for the question, then writing it down.
-  const [wakePhase, setWakePhase] = useState<"idle" | "listening" | "writing">("idle");
+  const [wakePhase, setWakePhase] = useState<WakePhase>("idle");
   const [wakeProblem, setWakeProblem] = useState<string | null>(null);
   const latest = useRef({ answerHeard, language, speaking: player.speakingId !== null });
   useEffect(() => {
@@ -201,27 +207,46 @@ export const KioskVoice = ({
     });
   }, [wakeWord, onActivity]);
 
+  const speaking = player.speakingId !== null;
+  const engaged =
+    wakePhase !== "idle" || heard !== null || wakeProblem !== null || speaking;
+  useEffect(() => {
+    onEngaged?.(engaged);
+  }, [engaged, onEngaged]);
+  useEffect(() => () => onEngaged?.(false), [onEngaged]);
+  // In the attract loop nothing moves the twin on, so what was heard steps
+  // back by itself once the answer has been read, and the call comes back.
+  useEffect(() => {
+    if (moment !== null || wakePhase !== "idle" || speaking) return;
+    if (heard === null && wakeProblem === null) return;
+    const timer = setTimeout(() => {
+      setHeard(null);
+      setWakeProblem(null);
+    }, KIOSK_HEARD_HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [moment, wakePhase, speaking, heard, wakeProblem]);
+
   return (
     <div className="kiosk-voice">
       {wakeWord?.listening ? (
         <div className="kiosk-wake">
-          <p className="kiosk-wake-pill">
+          <p className="kiosk-wake-pill" data-phase={wakePhase} aria-live="polite">
             <span className="kiosk-wake-dot" aria-hidden="true" />
-            {kioskWakePill(wakeWord.phrase)}
+            {kioskWakePill(wakeWord.phrase, wakePhase)}
           </p>
           <p className="kiosk-wake-note">{KIOSK_WAKE_NOTE}</p>
         </div>
       ) : null}
-      <p className="kiosk-heard" aria-live="polite">
-        {wakePhase === "listening"
-          ? KIOSK_WAKE_HEARD
-          : wakePhase === "writing"
-            ? KIOSK_WAKE_WRITING
+      {wakePhase === "writing" ? null : (
+        <p className="kiosk-heard" aria-live="polite">
+          {wakePhase === "listening"
+            ? KIOSK_WAKE_ASK
             : heard === null
               ? KIOSK_VOICE_HINT
               : kioskHeard(heard.text)}
-      </p>
-      {heard?.answer ? (
+        </p>
+      )}
+      {wakePhase === "idle" && heard?.answer ? (
         <p className="kiosk-heard-shows" lang={language}>
           {heard.answer}
         </p>
