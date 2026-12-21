@@ -22,6 +22,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
+import { prepareSkinnedBounds } from "./skinned-bounds";
 import { loadAtlasGltf } from "./anatomy/load-atlas";
 import { prepareDemoBody } from "./demo-body";
 import { type WorldLook } from "./environment/environment-look";
@@ -392,6 +393,8 @@ export const BodyScan = ({
             release: releaseImage,
           });
           hideOverlayNodes(gltf.scene);
+          // A skinned scan's box and sphere, from its posed bones, before the camera fit.
+          prepareSkinnedBounds(gltf.scene);
           loaded = gltf.scene;
           setScene(gltf.scene);
           onScene(gltf.scene);

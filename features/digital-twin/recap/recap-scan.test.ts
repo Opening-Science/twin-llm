@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { PersonalDataLockedError } from "@/infrastructure/field-cipher-runtime";
+
 import { pickRecapSnapshot, recapScanUrl, type RecapScanPorts } from "./recap-scan";
 
 const SNAPSHOTS = [
@@ -66,5 +68,27 @@ describe("recapScanUrl", () => {
     const fake = ports(null);
     expect(await recapScanUrl({ userId: "u1", actor: "a1" }, fake)).toBeNull();
     expect(fake.asked).toHaveLength(1);
+  });
+
+  test("a locked vault: null, so the demo body shows", async () => {
+    const fake = {
+      ...ports({ id: "subj-self", defaultViatarId: 10 }),
+      listSnapshots: async () => {
+        throw new PersonalDataLockedError();
+      },
+    };
+    expect(await recapScanUrl({ userId: "u1", actor: "a1" }, fake)).toBeNull();
+  });
+
+  test("any other failure is not hidden", async () => {
+    const fake = {
+      ...ports({ id: "subj-self", defaultViatarId: 10 }),
+      listSnapshots: async () => {
+        throw new Error("database down");
+      },
+    };
+    expect(recapScanUrl({ userId: "u1", actor: "a1" }, fake)).rejects.toThrow(
+      "database down",
+    );
   });
 });

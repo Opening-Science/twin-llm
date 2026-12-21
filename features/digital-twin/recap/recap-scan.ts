@@ -2,6 +2,7 @@ import "server-only";
 
 import { listSnapshotsForSubject } from "@/features/vitronic/connection";
 import { database } from "@/infrastructure/database";
+import { PersonalDataLockedError } from "@/infrastructure/field-cipher-runtime";
 
 /**
  * The person's own scan for Twin Recap's body view, in personal mode: the
@@ -58,7 +59,14 @@ export const recapScanUrl = async (
 ): Promise<string | null> => {
   const subject = await ports.findSubject(params.userId, params.subjectId ?? null);
   if (!subject) return null;
-  const snapshots = await ports.listSnapshots(params.userId, subject.id, params.actor);
+  let snapshots: readonly RecapSnapshot[];
+  try {
+    snapshots = await ports.listSnapshots(params.userId, subject.id, params.actor);
+  } catch (error) {
+    // A locked vault: no scan to show, so the demo body stays.
+    if (error instanceof PersonalDataLockedError) return null;
+    throw error;
+  }
   const id = pickRecapSnapshot(snapshots, subject.defaultViatarId);
   return id === null ? null : recapScanPath(id);
 };
