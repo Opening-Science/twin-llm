@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { buildOuraFhirBundle } from "@/infrastructure/open-twin-adapters/oura";
+import { buildWhoopFhirBundle } from "@/infrastructure/open-twin-adapters/whoop";
 
 import { RECAP_COPY } from "./recap-copy";
 import { recapDemoDays, type RecapDay } from "./recap-demo";
@@ -11,6 +12,7 @@ import {
   personalHistory,
   recapDates,
   recapDevices,
+  whoopSleepPeriods,
 } from "./recap-personal-history";
 
 /** Made-up rows only: no real wearer, device record or date of theirs. */
@@ -174,5 +176,47 @@ describe("ouraSleepPeriods", () => {
 
   test("no bundle gives no periods", () => {
     expect(ouraSleepPeriods(null, "Europe/Berlin")).toEqual([]);
+  });
+});
+
+describe("whoopSleepPeriods", () => {
+  /** A made-up WHOOP night and nap, built the way a sync builds them. */
+  const bundle = buildWhoopFhirBundle(
+    {
+      recovery: [],
+      cycles: [],
+      sleep: [
+        {
+          id: "sleep-synthetic-night",
+          start: "2026-11-01T22:40:00.000Z",
+          end: "2026-11-02T06:10:00.000Z",
+          nap: false,
+        },
+        {
+          id: "sleep-synthetic-nap",
+          start: "2026-11-02T13:00:00.000Z",
+          end: "2026-11-02T13:40:00.000Z",
+          nap: true,
+        },
+      ],
+      workouts: [],
+    },
+    { subjectKey: "synthetic-subject-a", timestamp: "2026-11-03T00:00:00Z" },
+  );
+
+  test("reads the main sleep on the local day it ends, and never a nap", () => {
+    expect(whoopSleepPeriods(bundle, "Europe/Berlin")).toEqual([
+      {
+        device: "WHOOP",
+        day: "2026-11-02",
+        start: "2026-11-01T22:40:00.000Z",
+        end: "2026-11-02T06:10:00.000Z",
+      },
+    ]);
+  });
+
+  test("an Oura bundle gives no WHOOP periods, and no bundle none", () => {
+    expect(whoopSleepPeriods(null, "Europe/Berlin")).toEqual([]);
+    expect(ouraSleepPeriods(bundle, "Europe/Berlin")).toEqual([]);
   });
 });

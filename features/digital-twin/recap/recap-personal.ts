@@ -31,11 +31,12 @@ export type RecapKind = (typeof RECAP_KINDS)[number];
 /**
  * Which device wins, per card kind (Peter, 7 Dec): Oura for sleep and HRV,
  * WHOOP when there is no Oura activity. Bedtimes come from Oura sleep
- * periods, then an imported sleep series; with neither, rhythm drops out.
+ * periods, then an imported sleep series, then WHOOP's main sleeps; with
+ * none of them, rhythm drops out.
  */
 export const RECAP_PRIMARY: Readonly<Record<RecapKind, readonly RecapDevice[]>> = {
   sleep: ["Oura", "imported", "WHOOP", "Google Health"],
-  rhythm: ["Oura", "imported"],
+  rhythm: ["Oura", "imported", "WHOOP"],
   heart: ["Oura", "WHOOP", "Google Health", "imported"],
   hrv: ["Oura", "WHOOP", "Google Health", "imported"],
   activity: ["Oura", "WHOOP", "Google Health", "imported"],

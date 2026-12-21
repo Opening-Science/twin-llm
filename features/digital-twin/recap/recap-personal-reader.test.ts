@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { buildOuraFhirBundle } from "@/infrastructure/open-twin-adapters/oura";
+import { buildWhoopFhirBundle } from "@/infrastructure/open-twin-adapters/whoop";
 import { type AppendInput } from "@/packages/audit/append";
 
 import { readPersonalRecap, type PersonalRecapDeps } from "./recap-personal-reader";
@@ -51,6 +52,24 @@ const ouraBundle = buildOuraFhirBundle(
   { subjectKey: "synthetic-subject-a", timestamp: "2026-11-03T00:00:00Z" },
 );
 
+/** A made-up WHOOP night, built the way a sync builds it. */
+const whoopBundle = buildWhoopFhirBundle(
+  {
+    recovery: [],
+    cycles: [],
+    sleep: [
+      {
+        id: "sleep-synthetic-whoop",
+        start: "2026-11-02T22:10:00.000Z",
+        end: "2026-11-03T05:40:00.000Z",
+        nap: false,
+      },
+    ],
+    workouts: [],
+  },
+  { subjectKey: "synthetic-subject-a", timestamp: "2026-11-04T00:00:00Z" },
+);
+
 const ZONE = "Europe/Berlin";
 const DATES = recapDates("2026-11-04", 5);
 
@@ -84,6 +103,28 @@ describe("readPersonalRecap", () => {
     expect(night?.day.sleepMinutes).toBe(441);
     expect(night?.day.bedtime).not.toBeNull();
     expect(night?.sources.rhythm).toBe("Oura");
+  });
+
+  test("WHOOP alone gives bedtimes, for the owner and for a subject", async () => {
+    const { deps } = fakeDeps({
+      getOuraHistoryBundle: async () => null,
+      getWhoopHistoryBundle: async () => whoopBundle,
+      getSubjectWhoopHistoryBundle: async () => whoopBundle,
+    });
+    for (const subjectId of [undefined, "subject-a"]) {
+      const rows = await readPersonalRecap(
+        deps,
+        "actor-a",
+        "user-a",
+        DATES,
+        ZONE,
+        subjectId,
+      );
+      const night = rows.find((row) => row.day.date === "2026-11-03");
+      // 23:10 and 06:40 in Berlin: 310 minutes after 18:00, 400 after midnight.
+      expect(night?.day).toMatchObject({ bedtime: 310, wake: 400 });
+      expect(night?.sources.rhythm).toBe("WHOOP");
+    }
   });
 
   test("a day with nothing stays a row of nulls", async () => {
