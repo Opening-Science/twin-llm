@@ -44,8 +44,8 @@ const DEFAULT_TRIGGERS: readonly KioskTrigger[] = [keyboardTrigger];
 /**
  * The kiosk: one portrait screen, the twin standing full length in the
  * middle, the title above and the research line below. Built for an 85-inch
- * portrait panel (1080 × 1920 and up); on a landscape screen the same column
- * stands in the centre.
+ * portrait panel (1080 × 1920 and up); on a landscape screen the body stands
+ * on the left and the beat beside it (globals.css).
  *
  * Nobody there: the attract loop. The plain body turns on the dark stage
  * and the screen asks for a press. Like Your Twin there are two views only,

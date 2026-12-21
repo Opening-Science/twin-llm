@@ -3094,7 +3094,7 @@
    metres away, so type is sized from the screen's height, not the root size.
    The upper bounds sit where a 4K panel (2160 × 3840) still scales with its
    height; they only stop a very tall window running away.
-   On a landscape screen the same column stands in the centre. */
+   On a landscape screen the body and the beat stand side by side (below). */
 .kiosk {
   display: grid;
   position: relative;
