@@ -14,7 +14,12 @@ import {
   connectedDayObservations,
   importedDayObservations,
 } from "../day/data/your-day-personal-observations";
-import { personalRecapDays, RECAP_PRIMARY, type SleepPeriod } from "./recap-personal";
+import {
+  personalRecapDays,
+  RECAP_PRIMARY,
+  type SleepPeriod,
+  type Workout,
+} from "./recap-personal";
 
 /**
  * Every fixture here is a small made-up provider record run through the same
@@ -468,7 +473,7 @@ describe("personal recap days", () => {
     expect(days[1]!.day.sleepMinutes).toBe(441);
   });
 
-  test("glucose, walks and active minutes have no source yet", () => {
+  test("glucose and walks have no source yet, nor active minutes without WHOOP", () => {
     const day = one(oura([NIGHT], 9_120)).day;
     expect([day.glucoseInRange, day.walkKm, day.walkMinutes, day.activeMinutes]).toEqual([
       null,
@@ -476,5 +481,34 @@ describe("personal recap days", () => {
       null,
       null,
     ]);
+  });
+
+  test("active minutes are the day's WHOOP workouts added up", () => {
+    const workouts: Workout[] = [
+      { device: "WHOOP", day: DAY, minutes: 45.5 },
+      { device: "WHOOP", day: DAY, minutes: 30 },
+    ];
+    const day = personalRecapDays([DAY], whoop(), [], ZONE, workouts)[0]!;
+    expect(day.day.activeMinutes).toBe(76);
+    // No steps from WHOOP, so the activity card names WHOOP for its minutes.
+    expect(day.day.steps).toBeNull();
+    expect(day.sources.activity).toBe("WHOOP");
+  });
+
+  test("a day WHOOP recorded without a workout is 0 active minutes", () => {
+    expect(one(whoop()).day.activeMinutes).toBe(0);
+  });
+
+  test("steps keep naming their own device when WHOOP adds the minutes", () => {
+    const workouts: Workout[] = [{ device: "WHOOP", day: DAY, minutes: 20 }];
+    const day = personalRecapDays(
+      [DAY],
+      [...oura([NIGHT], 9_120), ...whoop()],
+      [],
+      ZONE,
+      workouts,
+    )[0]!;
+    expect(day.day).toMatchObject({ steps: 9_120, activeMinutes: 20 });
+    expect(day.sources.activity).toBe("Oura");
   });
 });

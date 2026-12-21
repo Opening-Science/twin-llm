@@ -7,7 +7,11 @@ import { type AppendInput } from "@/packages/audit/append";
 import { entriesByDay } from "../day/data/your-day-personal-range";
 import { connectedDayObservations } from "../day/data/your-day-personal-observations";
 import { personalRecapDays, type PersonalRecapDay } from "./recap-personal";
-import { ouraSleepPeriods, whoopSleepPeriods } from "./recap-personal-history";
+import {
+  ouraSleepPeriods,
+  whoopSleepPeriods,
+  whoopWorkouts,
+} from "./recap-personal-history";
 
 /**
  * Reads a person's own Twin Recap (#1034): every stored sync that can hold a
@@ -83,6 +87,12 @@ export async function readPersonalRecap(
           : [],
     );
     const periodsByDay = Map.groupBy(periods, (period) => period.day);
+    const workoutsByDay = Map.groupBy(
+      bundles.flatMap(([bundle, source]) =>
+        source === "WHOOP" ? whoopWorkouts(bundle, zone) : [],
+      ),
+      (workout) => workout.day,
+    );
     return dates.map(
       (day) =>
         personalRecapDays(
@@ -90,6 +100,7 @@ export async function readPersonalRecap(
           byDay.get(day) ?? [],
           periodsByDay.get(day) ?? [],
           zone,
+          workoutsByDay.get(day) ?? [],
         )[0]!,
     );
   } finally {

@@ -7,6 +7,7 @@ import {
   RECAP_KINDS,
   type RecapDevice,
   type SleepPeriod,
+  type Workout,
 } from "./recap-personal";
 import { type RecapDay } from "./recap-demo";
 
@@ -96,4 +97,28 @@ export const whoopSleepPeriods = (
     const end = o.effectivePeriod?.end;
     if (!isPeriod || !start || !end || Date.parse(end) <= Date.parse(start)) return [];
     return [{ device: "WHOOP", day: localClock(new Date(end), zone).day, start, end }];
+  });
+
+/**
+ * WHOOP's workouts from its bundle, for active minutes: each workout's length
+ * from its start and end, counted for the local day it starts on. Workouts
+ * without both times, or ending first, are left out.
+ */
+export const whoopWorkouts = (bundle: unknown, zone: string): readonly Workout[] =>
+  ((bundle as Bundle | null)?.entry ?? []).flatMap((entry): Workout[] => {
+    const o = entry.resource as Observation | undefined;
+    if (o?.resourceType !== "Observation") return [];
+    const isWorkout = (o.code.coding ?? []).some(
+      (c) => c.system === WHOOP && c.code === "workout",
+    );
+    const start = Date.parse(o.effectivePeriod?.start ?? "");
+    const end = Date.parse(o.effectivePeriod?.end ?? "");
+    if (!isWorkout || !(end > start)) return [];
+    return [
+      {
+        device: "WHOOP",
+        day: localClock(new Date(start), zone).day,
+        minutes: (end - start) / 60_000,
+      },
+    ];
   });

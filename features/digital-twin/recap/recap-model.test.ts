@@ -9,6 +9,8 @@ import {
 import { buildRecap, parsePeriod, RECAP_PERIODS } from "./recap-model";
 
 const days = recapDemoDays();
+const present = (values: readonly (number | null)[]): number[] =>
+  values.filter((value): value is number => value !== null);
 const ids = (
   period: (typeof RECAP_PERIODS)[number],
   history: readonly RecapDay[] = days,
@@ -87,6 +89,36 @@ describe("buildRecap", () => {
     expect(ids("1d")).not.toContain("rhythm");
     const headline = buildRecap(days, "1d").cards[1];
     expect(headline?.share.line).toBe("You slept this long last night.");
+  });
+
+  test("with steps, the activity card counts steps and names its active minutes", () => {
+    const card = buildRecap(days, "7d").cards.find((one) => one.kind === "activity");
+    expect(card?.kind === "activity" && [card.heroUnit, card.caption]).toEqual([
+      "steps",
+      "Steps a day",
+    ]);
+    expect(card?.receipt?.rows.map((row) => row.label)).toEqual([
+      "Steps a day",
+      "Active minutes a day",
+    ]);
+  });
+
+  test("with no steps, the activity card stands on active minutes", () => {
+    const noSteps = days.map((day) => ({ ...day, steps: null }));
+    const recap = buildRecap(noSteps, "7d");
+    const card = recap.cards.find((one) => one.kind === "activity");
+    const minutes = present(noSteps.slice(-7).map((day) => day.activeMinutes));
+    const hero = String(Math.round(minutes.reduce((a, b) => a + b, 0) / minutes.length));
+    expect(card?.kind === "activity" && card).toMatchObject({
+      hero,
+      heroUnit: "min",
+      caption: "Active minutes a day",
+      sentence: "Your daily average of active minutes, from your workouts.",
+      share: { big: `${hero} min` },
+    });
+    expect(card?.receipt?.rows).toEqual([
+      { label: "Active minutes a day", value: `${hero} min` },
+    ]);
   });
 
   test("cards with no data drop out", () => {

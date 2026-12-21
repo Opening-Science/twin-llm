@@ -117,7 +117,16 @@ type CardBody =
       hrvSeries: readonly (number | null)[];
       sentence: string;
     }>
-  | Readonly<{ kind: "activity"; bars: Bars; hero: string; sentence: string }>
+  | Readonly<{
+      kind: "activity";
+      bars: Bars;
+      hero: string;
+      /** What the hero counts: "steps", or "min" for a device with no steps. */
+      heroUnit: "steps" | "min";
+      /** The bars' caption, which names the same measure as the hero. */
+      caption: string;
+      sentence: string;
+    }>
   | Readonly<{
       kind: "trail";
       walks: number;
@@ -698,8 +707,9 @@ export const buildRecap = (
   }
 
   const stepsAvg = mean(days.map((day) => day.steps));
+  const activeAvg = mean(days.map((day) => day.activeMinutes));
   if (stepsAvg !== null) {
-    const active = mean(days.map((day) => day.activeMinutes)) ?? 0;
+    const active = activeAvg ?? 0;
     const hero = formatNumber(Math.round(stepsAvg), 0);
     const sentence = COPY.activity(Math.round(active));
     cards.push({
@@ -712,6 +722,8 @@ export const buildRecap = (
         (label, value) => `${label} · ${formatNumber(value, 0)} steps`,
       ),
       hero,
+      heroUnit: "steps",
+      caption: COPY.stepsCaption,
       sentence,
       share: { kicker: COPY.cardTitle.activity, big: hero, line: sentence },
       receipt: {
@@ -726,6 +738,36 @@ export const buildRecap = (
         ),
         source: ring,
         coverage: coverageOf(days, (day) => day.steps, "days"),
+      },
+      timing: "chart",
+    });
+  } else if (activeAvg !== null) {
+    // A device with no steps (WHOOP): the card stands on active minutes.
+    const hero = formatNumber(Math.round(activeAvg), 0);
+    const sentence = COPY.activeOnly;
+    cards.push({
+      id: "activity",
+      kind: "activity",
+      title: COPY.cardTitle.activity,
+      bars: bucketed(
+        days,
+        (day) => day.activeMinutes,
+        (label, value) => `${label} · ${formatNumber(value, 0)} min`,
+      ),
+      hero,
+      heroUnit: "min",
+      caption: COPY.activeCaption,
+      sentence,
+      share: { kicker: COPY.cardTitle.activity, big: `${hero} min`, line: sentence },
+      receipt: {
+        rows: [{ label: COPY.receipt.active, value: `${hero} min` }],
+        ...breakdownOf(
+          days,
+          (day) => day.activeMinutes,
+          (v) => `${formatNumber(Math.round(v), 0)} min`,
+        ),
+        source: ring,
+        coverage: coverageOf(days, (day) => day.activeMinutes, "days"),
       },
       timing: "chart",
     });
@@ -909,7 +951,11 @@ export const buildRecap = (
     card.kind === "headline" || card.kind === "rhythm"
       ? [card.share.big]
       : card.kind === "activity"
-        ? [COPY.stepsADay(card.hero)]
+        ? [
+            card.heroUnit === "steps"
+              ? COPY.stepsADay(card.hero)
+              : COPY.activeADay(card.hero),
+          ]
         : card.kind === "trail"
           ? [card.share.line]
           : [],
