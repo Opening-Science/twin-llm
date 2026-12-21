@@ -39,7 +39,7 @@ import { vaultDecisionForPage } from "@/infrastructure/vault-runtime";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 import { recapDemoDays } from "@/features/digital-twin/recap/recap-demo";
 import { buildRecap, parsePeriod } from "@/features/digital-twin/recap/recap-model";
-import { demoWalkRoute } from "@/features/digital-twin/recap/recap-route";
+import { demoStreetWalk } from "@/features/digital-twin/recap/recap-street-walks";
 import { RecapStory } from "@/features/digital-twin/recap/recap-story";
 import { lockedScreen } from "@/features/vault/page-gate";
 import { dataMode } from "@/infrastructure/data-mode";
@@ -196,7 +196,7 @@ export default async function TwinRecapPage({
     (day) =>
       day.walkKm === null || day.walkMinutes === null
         ? null
-        : demoWalkRoute(day.walkKm, day.walkMinutes),
+        : demoStreetWalk(day.walkKm, day.walkMinutes),
   );
   const card = Array.isArray(query.card) ? query.card[0] : query.card;
   return (

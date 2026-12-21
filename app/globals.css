@@ -1344,6 +1344,27 @@
     @apply text-foreground absolute inset-0 size-full opacity-0 transition-opacity duration-700 data-shown:opacity-100 motion-reduce:transition-none;
   }
 
+  /* Prototype: the walk over an offline street map (?map=1), credited to OpenStreetMap. */
+  .recap-street-map {
+    @apply absolute inset-0 overflow-hidden rounded-2xl opacity-0 transition-opacity duration-700 data-shown:opacity-100 motion-reduce:transition-none;
+  }
+
+  .recap-street-map .maplibregl-ctrl-attrib {
+    @apply bg-card/80 text-muted-foreground text-[0.625rem];
+  }
+
+  .recap-street-map .maplibregl-ctrl-attrib a {
+    @apply text-muted-foreground;
+  }
+
+  .recap-street-start {
+    @apply border-foreground bg-card block size-3.5 rounded-full border-2;
+  }
+
+  .recap-street-end {
+    @apply bg-foreground block size-2 rounded-full;
+  }
+
   .recap-arrival {
     @apply text-center font-mono text-xl tabular-nums opacity-0 transition-opacity duration-700 data-shown:opacity-100;
   }
