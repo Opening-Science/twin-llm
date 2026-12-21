@@ -59,8 +59,8 @@ const OURA = "http://opentwin.ch/fhir/CodeSystem/oura";
 /**
  * Oura's sleeps from its bundle, for the bedtime card: each sleep's start and
  * end as Oura sent them, counted for the local day it ends on. Rests are left
- * out, as on the wearable dashboard. Only Oura (and imported sleep) give
- * bedtimes in recap-personal, so WHOOP and Google Health are not read here.
+ * out, as on the wearable dashboard. Oura, imported sleep and WHOOP give
+ * bedtimes in recap-personal; Google Health is not read here.
  */
 export const ouraSleepPeriods = (bundle: unknown, zone: string): readonly SleepPeriod[] =>
   ((bundle as Bundle | null)?.entry ?? []).flatMap((entry): SleepPeriod[] => {
@@ -73,4 +73,27 @@ export const ouraSleepPeriods = (bundle: unknown, zone: string): readonly SleepP
     const end = o.effectivePeriod?.end;
     if (!isSleep || !start || !end || Date.parse(end) <= Date.parse(start)) return [];
     return [{ device: "Oura", day: localClock(new Date(end), zone).day, start, end }];
+  });
+
+const WHOOP = "http://opentwin.ch/fhir/CodeSystem/whoop";
+
+/**
+ * WHOOP's main sleeps from its bundle, for the bedtime card: the sleep-period
+ * Observations the WHOOP adapter adds (whoop-sleep-period.ts), which already
+ * leave naps out. Each counts for the local day it ends on, as Oura's do.
+ */
+export const whoopSleepPeriods = (
+  bundle: unknown,
+  zone: string,
+): readonly SleepPeriod[] =>
+  ((bundle as Bundle | null)?.entry ?? []).flatMap((entry): SleepPeriod[] => {
+    const o = entry.resource as Observation | undefined;
+    if (o?.resourceType !== "Observation") return [];
+    const isPeriod = (o.code.coding ?? []).some(
+      (c) => c.system === WHOOP && c.code === "sleep-period",
+    );
+    const start = o.effectivePeriod?.start;
+    const end = o.effectivePeriod?.end;
+    if (!isPeriod || !start || !end || Date.parse(end) <= Date.parse(start)) return [];
+    return [{ device: "WHOOP", day: localClock(new Date(end), zone).day, start, end }];
   });

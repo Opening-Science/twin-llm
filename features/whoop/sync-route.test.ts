@@ -309,6 +309,7 @@ describe("POST /api/whoop/sync error surface", () => {
       "http://loinc.org|103213-5",
       "http://opentwin.ch/fhir/CodeSystem/whoop|workout",
       "http://opentwin.ch/fhir/CodeSystem/whoop|workout",
+      "http://opentwin.ch/fhir/CodeSystem/whoop|sleep-period",
     ]);
   });
 });

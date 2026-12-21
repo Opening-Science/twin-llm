@@ -443,6 +443,16 @@ describe("personal recap days", () => {
     expect(one([], [importedNight]).sources.rhythm).toBe("imported");
   });
 
+  test("WHOOP's main sleep gives bedtimes only after Oura and an imported series", () => {
+    const night = ouraPeriod(NIGHT);
+    const whoopNight: SleepPeriod = { ...night, device: "WHOOP" };
+    const importedNight: SleepPeriod = { ...night, device: "imported" };
+    expect(one([], [whoopNight]).day).toMatchObject({ bedtime: 340, wake: 430 });
+    expect(one([], [whoopNight]).sources.rhythm).toBe("WHOOP");
+    expect(one([], [whoopNight, importedNight]).sources.rhythm).toBe("imported");
+    expect(one([], [whoopNight, night]).sources.rhythm).toBe("Oura");
+  });
+
   test("with no sleep periods, rhythm drops out", () => {
     const day = one(oura([NIGHT]));
     expect(day.day).toMatchObject({ bedtime: null, wake: null });
