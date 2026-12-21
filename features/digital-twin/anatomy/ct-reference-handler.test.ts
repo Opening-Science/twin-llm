@@ -13,6 +13,7 @@ describe("GET /api/anatomy/reference: the pinned s0859 build, unplaced", () => {
   test("serves the bytes as a GLB, cached for good under the pin", async () => {
     const GET = createCtReferenceHandler({
       openCtReference: async () => new Uint8Array([1, 2, 3]),
+      statCtReference: async () => true,
     });
     const response = await GET(request());
     expect(response.status).toBe(200);
@@ -24,16 +25,34 @@ describe("GET /api/anatomy/reference: the pinned s0859 build, unplaced", () => {
     );
   });
 
-  test("a browser holding the pin gets a 304", async () => {
+  test("a browser holding the pin gets a 304 without the file being read", async () => {
+    let reads = 0;
     const GET = createCtReferenceHandler({
-      openCtReference: async () => new Uint8Array([1]),
+      openCtReference: async () => {
+        reads += 1;
+        return new Uint8Array([1]);
+      },
+      statCtReference: async () => true,
     });
     const response = await GET(request({ "if-none-match": `"${S0859_PIN.sha256}"` }));
     expect(response.status).toBe(304);
+    expect(reads).toBe(0);
+  });
+
+  test("a held pin whose build is gone gets a 404, not a 304", async () => {
+    const GET = createCtReferenceHandler({
+      openCtReference: async () => null,
+      statCtReference: async () => false,
+    });
+    const response = await GET(request({ "if-none-match": `"${S0859_PIN.sha256}"` }));
+    expect(response.status).toBe(404);
   });
 
   test("missing, or not the pinned build: 404, not cached", async () => {
-    const GET = createCtReferenceHandler({ openCtReference: async () => null });
+    const GET = createCtReferenceHandler({
+      openCtReference: async () => null,
+      statCtReference: async () => false,
+    });
     const response = await GET(request());
     expect(response.status).toBe(404);
     expect(response.headers.get("cache-control")).toBe("no-store");

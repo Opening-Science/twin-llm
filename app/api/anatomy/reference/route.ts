@@ -1,4 +1,4 @@
 import { createCtReferenceHandler } from "@/features/digital-twin/anatomy/ct-reference-handler";
-import { openCtReference } from "@/packages/anatomy/atlas-store";
+import { openCtReference, statCtReference } from "@/packages/anatomy/atlas-store";
 
-export const GET = createCtReferenceHandler({ openCtReference });
+export const GET = createCtReferenceHandler({ openCtReference, statCtReference });
