@@ -114,8 +114,13 @@ export const DEMO_BODY_BAKED_BY: Readonly<Record<DemoBake, string>> = {
  */
 export const demoBodyCredit = (bake: DemoBake): string =>
   `Body: ANNY, NAVER LABS Europe / NAVER Corporation; baked by ${DEMO_BODY_BAKED_BY[bake]}. Apache-2.0 code, CC0 shapes derived from MakeHuman. arXiv:2511.03589.`;
+
 /** Beside the microphone before anything is heard (#616). */
 export const KIOSK_VOICE_HINT = "Hold the microphone and speak.";
+
+/** Under what was heard when it named no organ: what the kiosk can do. */
+export const KIOSK_VOICE_TRY =
+  "Ask for an organ: “show me the heart” or “zeig mir das Herz”.";
 
 /**
  * What the speech service wrote down, shown until the next question. The

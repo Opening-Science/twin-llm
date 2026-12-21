@@ -4082,6 +4082,14 @@
   height: 1.6em;
 }
 
+/* Under the words: which organ the twin now shows, or what to ask for. */
+.kiosk-heard-shows {
+  max-width: min(100%, 15em);
+  color: color-mix(in oklab, var(--stage-foreground) 65%, transparent);
+  font-size: 0.85em;
+  text-align: right;
+}
+
 /* The status line names a problem in words, under the button's own label. */
 .kiosk-voice .voice-status {
   order: -1;

@@ -85,9 +85,12 @@ When the speech service runs on the machine (`VOICE_SIDECAR_URL`, see
 [voice.md](voice.md)), a microphone stands at the foot of the twin (#616,
 `kiosk-voice.tsx`). Hold it, or hold M, speak and let go: the service on the same
 machine writes the words down and the kiosk shows them. EN or DE beside it picks the
-language. Speaking keeps a visit going like a press does, holding the microphone never
-moves the day on, and what was said and the language picked are dropped on the way back
-to the attract loop. Without the service the microphone is not drawn.
+language. A named organ turns the twin to it ("show me my heart", "zeig mir mein
+Herz"): a fixed word list in English and German (`kiosk-words.ts`), with no language
+model, so it works with no network. Only whole words count, the first organ named wins,
+and the twin goes back to the beat's own organ at the next press. Speaking keeps a
+visit going like a press does, holding the microphone never moves the day on, and what
+was said and the language picked are dropped on the way back to the attract loop. Without the service the microphone is not drawn.
 
 Still open: the speech routes need a signed-in person and the kiosk has none. With
 sign-in off (`AUTH_DISABLED=true`) voice works under `bun run dev`, but a production

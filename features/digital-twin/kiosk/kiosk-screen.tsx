@@ -28,12 +28,13 @@ import {
   kioskHintText,
 } from "./kiosk-copy";
 import { KioskAnatomyCredit, KioskBodyCredit } from "./kiosk-credits";
-import { beatFocus } from "../day/kiosk/beat-focus";
+import { type BeatFocus, beatFocus } from "../day/kiosk/beat-focus";
 import { kioskHint } from "./kiosk-hint";
 import { ATTRACT, type KioskEvent, kioskSession } from "./kiosk-session";
 import { type KioskInput, keyboardTrigger, type KioskTrigger } from "./kiosk-trigger";
 import { NOTHING_SHOWN, type TwinShown } from "./twin-shown";
 import { KioskVoice, useVoiceOn } from "./kiosk-voice";
+import { spokenFocus, spokenFocusId } from "./kiosk-words";
 
 const KioskTwin = dynamic(() => import("./kiosk-twin").then((mod) => mod.KioskTwin), {
   ssr: false,
@@ -60,7 +61,8 @@ const DEFAULT_TRIGGERS: readonly KioskTrigger[] = [keyboardTrigger];
  * screen draws what the day says and computes nothing.
  *
  * When voice is set up on the machine, a microphone under the twin takes
- * spoken questions (`kiosk-voice.tsx`), fresh for each visit.
+ * spoken questions (`kiosk-voice.tsx`), fresh for each visit. A named organ
+ * turns the twin to it until the next press (`kiosk-words.ts`).
  *
  * The kiosk is always dark, whatever the machine's setting: the pale body
  * reads against a dark room, and nobody at a kiosk picks a theme.
@@ -103,7 +105,7 @@ export const KioskScreen = ({
   const index = playing ? session.beat : null;
   const beat = index === null ? undefined : day.beats[index];
   // One focus object per beat, so the twin turns only when the beat changes.
-  const focus = useMemo(() => (beat ? beatFocus(beat) : null), [beat]);
+  const dayFocus = useMemo(() => (beat ? beatFocus(beat) : null), [beat]);
 
   useEffect(() => {
     const stops = triggers.map((trigger) => trigger(send));
@@ -138,6 +140,30 @@ export const KioskScreen = ({
     setVisit({ ...visit, playing });
   }
 
+  // A spoken organ holds the twin until the beat changes or the visit ends.
+  // `turn` counts questions, so asking for the same organ again turns back to it.
+  const [spoken, setSpoken] = useState<Readonly<{
+    focus: BeatFocus;
+    beat: number | null;
+    visit: number;
+    turn: number;
+  }> | null>(null);
+  const onHeard = useCallback(
+    (text: string) => {
+      const id = spokenFocusId(text);
+      if (id === null) return;
+      setSpoken((last) => {
+        const turn = (last?.turn ?? 0) + 1;
+        return { focus: spokenFocus(id, turn), beat: index, visit: visit.count, turn };
+      });
+    },
+    [index, visit.count],
+  );
+  const focus =
+    spoken !== null && spoken.visit === visit.count && spoken.beat === index
+      ? spoken.focus
+      : dayFocus;
+
   // Back in the attract loop (or reset by staff), focus leaves whatever the
   // last visitor reached.
   useEffect(() => {
@@ -163,7 +189,14 @@ export const KioskScreen = ({
         ) : hydrated ? (
           <p className="kiosk-twin-note">{KIOSK_NEEDS_WEBGL}</p>
         ) : null}
-        {voiceOn ? <KioskVoice key={visit.count} onActivity={voiceActivity} /> : null}
+        {voiceOn ? (
+          <KioskVoice
+            key={visit.count}
+            moment={index}
+            onActivity={voiceActivity}
+            onHeard={onHeard}
+          />
+        ) : null}
       </div>
       <div className="kiosk-panel">
         {index !== null && focus ? (
