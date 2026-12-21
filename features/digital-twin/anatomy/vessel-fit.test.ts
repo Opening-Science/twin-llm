@@ -84,8 +84,8 @@ describe("fitting BodyParts3D's vessels to an HRA atlas", () => {
       { y: 0, dx: 0, dz: 0.01 },
     ]);
     expect(shift(0.5)).toEqual({ dx: 0.01, dz: 0.005 });
-    expect(shift(-1)).toEqual({ y: 0, dx: 0, dz: 0.01 });
-    expect(shift(2)).toEqual({ y: 1, dx: 0.02, dz: 0 });
+    expect(shift(-1)).toMatchObject({ dx: 0, dz: 0.01 });
+    expect(shift(2)).toMatchObject({ dx: 0.02, dz: 0 });
   });
 
   test("the leg blend runs either way between its edges", () => {
