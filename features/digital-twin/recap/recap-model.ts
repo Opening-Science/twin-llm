@@ -1,6 +1,6 @@
 // The kit's index is a client module; its formatters are plain functions.
 import { formatDuration } from "@/infrastructure/charts/kit/format";
-import { formatNumber } from "@/infrastructure/format-measure";
+import { formatDate, formatNumber } from "@/infrastructure/format-measure";
 import {
   type NightStages,
   type SleepScore,
@@ -251,12 +251,13 @@ const eveningClock = (minutes: number): string => {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 };
 
-const MONTH = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
-const SHORT = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  timeZone: "UTC",
-});
+// "16 Oct" and "Oct" from the shared month table, not from ICU: bun on
+// macOS and on Linux carry different ICU, which spell September "Sept" or
+// "Sep", so the same recap would read differently on each.
+const SHORT = {
+  format: (date: Date): string => formatDate(date.toISOString().slice(0, 10), "short"),
+};
+const MONTH = { format: (date: Date): string => SHORT.format(date).split(" ")[1] ?? "" };
 const dateOf = (day: string) => new Date(`${day}T12:00:00Z`);
 
 /** How `bucketed` groups a stretch of days: by day, by week or by month. */

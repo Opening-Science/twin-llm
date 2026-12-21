@@ -159,7 +159,7 @@ describe("what the bars and bedtimes say", () => {
     const weeks = shareChartOf(card("activity"), false, hoursMinutes);
     expect(
       weeks?.kind === "bars" &&
-        weeks.bars.letters.every((l) => /^\d+ [A-Z][a-z]+$/.test(l)),
+        weeks.bars.letters.every((l) => /^\d+ [A-Z][a-z]{2}$/.test(l)),
     ).toBe(true);
     const months = buildRecap(recapDemoDays(), "6m", lastNight).cards.find(
       (c) => c.kind === "activity",
