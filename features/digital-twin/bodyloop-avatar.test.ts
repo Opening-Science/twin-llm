@@ -92,9 +92,10 @@ describe("BodyLoop avatar viewer", () => {
     const layers = source.slice(source.indexOf("<AnatomyLayers"));
     const props = layers.slice(0, layers.indexOf("/>"));
     expect(props).toMatch(/\n\s+sweep\n/);
-    // The kiosk (and Twin Recap through it) draws the same sweep.
+    // The kiosk (and Twin Recap through it) draws the same sweep on the demo
+    // body; a person's own scan has no organs fitted to it, so it never sweeps.
     const kiosk = readFileSync(join(import.meta.dir, "kiosk/kiosk-twin.tsx"), "utf8");
-    expect(kiosk).toMatch(/\n\s+sweep\n/);
+    expect(kiosk).toContain("sweep={bodyUrl === null}");
   });
 
   test("source wires anatomy layers, zoom limits, disposal and on-demand frames", () => {
