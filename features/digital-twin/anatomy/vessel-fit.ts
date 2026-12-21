@@ -57,22 +57,61 @@ export const similarityFit = (pairs: readonly Pair[], anchor: Pair) => {
   return { scale, offset: targetMean.addScaledVector(sourceMean, -scale) };
 };
 
-export type Level = Readonly<{ y: number; dx: number; dz: number }>;
+export type Level = Readonly<{ y: number; dx: number; dz: number; dy?: number }>;
+type Shift = Readonly<{ dx: number; dy: number; dz: number }>;
 
-/** Sideways and front-to-back shift by height: linear between levels, held past the ends. */
+/**
+ * Between two levels the body may be stretched or squeezed up and down, but
+ * never to less than this fraction of its height, so nothing folds over.
+ */
+const LEAST_STRETCH = 0.5;
+
+/**
+ * Below the lowest level (the bottom of the spine) the up-and-down shift fades
+ * out over this height (m), through the pelvis: the legs are fitted on their
+ * own, and the bladder sits where it should without it.
+ */
+const PELVIS_FADE = 0.12;
+
+/**
+ * The shift by height, sideways, front to back and up and down: linear
+ * between levels, held past the ends, except that the up-and-down part fades
+ * out below the lowest (`PELVIS_FADE`). That part is left out when it would
+ * squeeze any stretch below `LEAST_STRETCH`, or turn it over.
+ */
 export const heightShift = (levels: readonly Level[]) => {
   const sorted = [...levels].sort((a, b) => a.y - b.y);
-  return (y: number): Readonly<{ dx: number; dz: number }> => {
+  const folds = sorted.some((level, i) => {
+    const below = sorted[i - 1];
+    if (!below) return false;
+    const span = level.y - below.y;
+    return level.y + (level.dy ?? 0) - (below.y + (below.dy ?? 0)) < LEAST_STRETCH * span;
+  });
+  const at = (level: Level): Shift => ({
+    dx: level.dx,
+    dy: folds ? 0 : (level.dy ?? 0),
+    dz: level.dz,
+  });
+  return (y: number): Shift => {
     const first = sorted[0];
     const last = sorted[sorted.length - 1];
-    if (!first || !last) return { dx: 0, dz: 0 };
-    if (y <= first.y) return first;
-    if (y >= last.y) return last;
+    if (!first || !last) return { dx: 0, dy: 0, dz: 0 };
+    if (y <= first.y) {
+      const below = at(first);
+      return { ...below, dy: below.dy * Math.max(0, 1 - (first.y - y) / PELVIS_FADE) };
+    }
+    if (y >= last.y) return at(last);
     const upper = sorted.findIndex((level) => level.y >= y);
-    const a = sorted[upper - 1] ?? first;
-    const b = sorted[upper] ?? last;
-    const t = b.y === a.y ? 0 : (y - a.y) / (b.y - a.y);
-    return { dx: a.dx + (b.dx - a.dx) * t, dz: a.dz + (b.dz - a.dz) * t };
+    const a = at(sorted[upper - 1] ?? first);
+    const b = at(sorted[upper] ?? last);
+    const ay = (sorted[upper - 1] ?? first).y;
+    const by = (sorted[upper] ?? last).y;
+    const t = by === ay ? 0 : (y - ay) / (by - ay);
+    return {
+      dx: a.dx + (b.dx - a.dx) * t,
+      dy: a.dy + (b.dy - a.dy) * t,
+      dz: a.dz + (b.dz - a.dz) * t,
+    };
   };
 };
 
@@ -217,7 +256,8 @@ const structurePoints = (
   );
 
 const BRAIN_PART = /nerve|spinal cord|ganglion/;
-const VERTEBRA = /vertebra/;
+/** The vertebrae, the atlas and axis (C1, C2) included, as HRA's vertebrae mesh has them. */
+const VERTEBRA = /vertebra|^atlas$|^axis$/;
 
 /** BodyParts3D's donor is male; these vessels have no place in a female atlas. */
 const MALE_ONLY_VESSEL =
@@ -335,16 +375,17 @@ export const fitVessels = (
   const { scale, offset } = similarityFit(pairs, heart);
   if (!Number.isFinite(scale) || scale <= 0) return null;
   const registered = (point: Vector3) => point.multiplyScalar(scale).add(offset);
+  // Levels at each landmark's registered height, so each lands where it should.
   const shift = heightShift(
     pairs.map(({ source: from, target: to }) => {
       const at = registered(from.clone());
-      return { y: to.y, dx: to.x - at.x, dz: to.z - at.z };
+      return { y: at.y, dx: to.x - at.x, dy: to.y - at.y, dz: to.z - at.z };
     }),
   );
   const stepTwo = (point: Vector3) => {
     registered(point);
-    const { dx, dz } = shift(point.y);
-    return point.add(new Vector3(dx, 0, dz));
+    const { dx, dy, dz } = shift(point.y);
+    return point.add(new Vector3(dx, dy, dz));
   };
 
   const sourceSkin = skinOf(source.skin.points.map((point) => stepTwo(point.clone())));

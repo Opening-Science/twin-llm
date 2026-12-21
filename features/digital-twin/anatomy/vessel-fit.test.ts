@@ -83,9 +83,32 @@ describe("fitting BodyParts3D's vessels to an HRA atlas", () => {
       { y: 1, dx: 0.02, dz: 0 },
       { y: 0, dx: 0, dz: 0.01 },
     ]);
-    expect(shift(0.5)).toEqual({ dx: 0.01, dz: 0.005 });
+    expect(shift(0.5)).toEqual({ dx: 0.01, dy: 0, dz: 0.005 });
     expect(shift(-1)).toMatchObject({ dx: 0, dz: 0.01 });
     expect(shift(2)).toMatchObject({ dx: 0.02, dz: 0 });
+  });
+
+  test("the up-and-down shift lands each level, then fades out below the lowest", () => {
+    const shift = heightShift([
+      { y: 1.5, dx: 0, dy: 0.04, dz: 0 },
+      { y: 1.2, dx: 0, dy: 0, dz: 0 },
+      { y: 1, dx: 0, dy: 0.03, dz: 0 },
+    ]);
+    expect(shift(1.5).dy).toBeCloseTo(0.04, 9);
+    expect(shift(1.35).dy).toBeCloseTo(0.02, 9);
+    expect(shift(1.6).dy).toBeCloseTo(0.04, 9);
+    // Through the pelvis it fades to nothing, 0.12 m below the lowest level.
+    expect(shift(0.94).dy).toBeCloseTo(0.015, 9);
+    expect(shift(0.8).dy).toBe(0);
+  });
+
+  test("an up-and-down shift that would fold the body over is left out", () => {
+    // Moving the upper level down past most of the gap would squeeze it below half.
+    const shift = heightShift([
+      { y: 1.1, dx: 0.01, dy: -0.08, dz: 0 },
+      { y: 1, dx: 0, dy: 0, dz: 0 },
+    ]);
+    expect(shift(1.1)).toEqual({ dx: 0.01, dy: 0, dz: 0 });
   });
 
   test("the leg blend runs either way between its edges", () => {
