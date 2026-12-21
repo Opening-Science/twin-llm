@@ -43,3 +43,24 @@ export const progressOf = (clock: CardClock, length: number): number =>
 
 export const isDue = (clock: CardClock, length: number): boolean =>
   clock.elapsed >= length;
+
+/**
+ * The longest a card waits for its 3D twin before its timer runs anyway. On
+ * a cold load the organ atlas can take longer than the card itself, and the
+ * story moved on while only "Loading reference atlas…" had shown.
+ */
+export const TWIN_WAIT_MS = 12_000;
+
+/** What the card's 3D view says about itself, as the Your Day viewer reports it. */
+export type TwinState = "loading" | "ready" | "unavailable";
+
+/** The cards whose timer waits for their 3D view: the heart card's beating organs. */
+export const waitsForTwin = (kind: string): boolean => kind === "heart";
+
+/**
+ * Whether the open card's timer is held for its twin: only while a card that
+ * waits is still loading it, and not past `TWIN_WAIT_MS`. A view that cannot
+ * load (no WebGL, an error) holds nothing.
+ */
+export const heldForTwin = (kind: string, twin: TwinState, waitedOut: boolean): boolean =>
+  waitsForTwin(kind) && twin === "loading" && !waitedOut;
