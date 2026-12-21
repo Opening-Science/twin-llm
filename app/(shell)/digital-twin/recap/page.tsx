@@ -11,6 +11,7 @@ import {
   recapDevices,
 } from "@/features/digital-twin/recap/recap-personal-history";
 import { readPersonalRecap } from "@/features/digital-twin/recap/recap-personal-server";
+import { recapScanUrl } from "@/features/digital-twin/recap/recap-scan";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { database } from "@/infrastructure/database";
 import { vaultDecisionForPage } from "@/infrastructure/vault-runtime";
@@ -75,6 +76,13 @@ async function PersonalRecap({
   // The twin page passes whoever is picked; picking yourself is your own Recap.
   const other = subject ? await otherSubject(userId, subject) : undefined;
   const rows = await readPersonalRecap(gate.actorId, userId, dates, zone, other);
+  // Their own scan in the body views (not the shared closing card): the subject's, else
+  // Self's; the demo body without one or with the vault locked.
+  const bodyUrl = await recapScanUrl({
+    userId,
+    actor: gate.actorId,
+    subjectId: other ?? null,
+  });
   const recap = buildRecap(
     personalHistory(rows),
     period,
@@ -93,6 +101,7 @@ async function PersonalRecap({
       closeHref="/digital-twin"
       basePath={base}
       data={other ? "subject" : "own"}
+      bodyUrl={bodyUrl}
     />
   );
 }

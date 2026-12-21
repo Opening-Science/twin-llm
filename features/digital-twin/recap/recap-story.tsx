@@ -106,6 +106,7 @@ export const RecapStory = ({
   closeHref,
   basePath,
   data = "synthetic",
+  bodyUrl = null,
 }: Readonly<{
   recap: Recap;
   initialCard?: string;
@@ -117,6 +118,8 @@ export const RecapStory = ({
    * none unless the viewer shows them.
    */
   data?: "synthetic" | "own" | "subject";
+  /** The person's own scan for the body views (personal mode); null keeps the demo body. */
+  bodyUrl?: string | null;
 }>) => {
   const note =
     data === "own" ? COPY.own : data === "subject" ? COPY.subject : COPY.synthetic;
@@ -501,6 +504,7 @@ export const RecapStory = ({
               onAnswer={() => setAnswered(true)}
               onReceipt={card.receipt ? () => setSheet("receipt") : undefined}
               onTwinCapture={onTwinCapture}
+              bodyUrl={bodyUrl}
               onFlightDone={onFlightDone}
               onGlobeStill={onGlobeStill}
               speed={speed}

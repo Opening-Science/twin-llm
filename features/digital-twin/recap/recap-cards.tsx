@@ -58,6 +58,8 @@ type CardProps = Readonly<{
   note?: string;
   /** The closing card's twin, for the saved PNG. */
   onTwinCapture?: (capture: TwinCapture | null) => void;
+  /** The person's own scan for the body views (personal mode); null keeps the demo body. */
+  bodyUrl?: string | null;
 }>;
 
 const Kicker = ({ children }: Readonly<{ children: string }>) => (
@@ -229,6 +231,7 @@ export const RecapCardBody = ({
   speed = 1,
   holding = false,
   note = COPY.synthetic,
+  bodyUrl = null,
 }: CardProps) => {
   switch (card.kind) {
     case "intro":
@@ -240,7 +243,13 @@ export const RecapCardBody = ({
             <span className="recap-title-period">{COPY.periodWord[period]}</span>
           </h2>
           <Hero>
-            <RecapTwin live={live} reduced={reduced} view="body" sweep="down" />
+            <RecapTwin
+              live={live}
+              reduced={reduced}
+              view="body"
+              sweep="down"
+              bodyUrl={bodyUrl}
+            />
             <p className="recap-line">{COPY.introLine(COPY.periodWord[period])}</p>
           </Hero>
           <nav aria-label={COPY.periodsLabel} className="recap-chips">
@@ -512,6 +521,7 @@ export const RecapCardBody = ({
         <>
           <Kicker>{card.share.kicker}</Kicker>
           <Hero>
+            {/* Always the demo body: this card is the one saved and shared as a PNG. */}
             <RecapTwin
               live={live}
               reduced={reduced}
