@@ -7,7 +7,7 @@ import { type OrbitControls } from "three/examples/jsm/controls/OrbitControls.js
 
 import { DEMO_BODIES, demoBodyIdFor } from "@/packages/anatomy/demo-bodies";
 import { DEPTH_STOPS } from "@/packages/anatomy/layers";
-import { ATLASES } from "@/packages/anatomy/manifest";
+import { type AtlasId, ATLASES } from "@/packages/anatomy/manifest";
 
 import { AnatomyLayers } from "../anatomy/anatomy-layers";
 import { demoStanceFor } from "../anatomy/fitted-option";
@@ -102,6 +102,7 @@ export const KioskTwin = ({
   bodyUrl = null,
   clip,
   hraOrgans = true,
+  onAtlas,
 }: Readonly<{
   sex?: KioskSex;
   focus?: BeatFocus | null;
@@ -128,6 +129,12 @@ export const KioskTwin = ({
    * Your Twin.
    */
   hraOrgans?: boolean;
+  /**
+   * Told the atlas the organs are drawn from once it has loaded, and again if
+   * it changes: HRA, or BodyParts3D when HRA is not installed. For its credit
+   * (`ATLASES[id].attribution`). Opt-in.
+   */
+  onAtlas?: (id: AtlasId) => void;
   /**
    * A motion clip for the body, Your Twin's own Walk or Run (BodyMotion):
    * Twin Recap's Walking and running card. Opt-in; the kiosk never passes
@@ -196,6 +203,10 @@ export const KioskTwin = ({
   useEffect(() => {
     if (anatomyLoaded) onAnatomyReady?.();
   }, [anatomyLoaded, onAnatomyReady]);
+  const drawnAtlas = anatomyLoaded ? anatomy.state.atlasId : null;
+  useEffect(() => {
+    if (drawnAtlas !== null) onAtlas?.(drawnAtlas);
+  }, [drawnAtlas, onAtlas]);
 
   return (
     <div
