@@ -1,4 +1,5 @@
 import type { EffortLevel } from "@/infrastructure/chat-effort";
+import type { ChatImage } from "@/infrastructure/chat-images";
 import type { ChatView } from "@/infrastructure/chat-view";
 import type { GbdProfileFrame } from "@/infrastructure/gbd-profile-frame";
 import type { LiveSourceId } from "@/infrastructure/live-sources";
@@ -67,6 +68,12 @@ export type AnswerState = Readonly<{
   reviewing?: boolean;
   /** TwinLLM's own sentence for an answer no model gave. */
   refusal?: string;
+  /**
+   * The person moved this column to another model ("Change model"). Its
+   * requests then ask the server to move the stored answer row to the new
+   * model first; once moved, asking again changes nothing.
+   */
+  modelChanged?: true;
   metrics: ModelResponseMetrics | null;
   reasoningText?: string | null;
   attribution?: readonly EvidenceAttribution[];
@@ -93,6 +100,13 @@ export type TurnState = Readonly<{
   uiContext?: UiContext;
   /** Kept in memory for retries only. */
   effort?: EffortLevel;
+  /**
+   * The images sent with the prompt, kept in this tab's memory only, so a
+   * column asked again gets them too. Never stored; a reload has none.
+   */
+  images?: readonly ChatImage[];
+  /** How many images the prompt had; a saved turn keeps this, never the images. */
+  imageCount?: number;
   /** Shown while the server writes the turn; nothing streams against it. */
   provisional?: true;
 }>;
@@ -118,6 +132,8 @@ export type PromptSend = Readonly<{
   label: string | null;
   /** The language it was spoken in, when it was; kept in the browser only. */
   spoken?: SpeechLanguage;
+  /** Images attached to the prompt, already scaled down; kept in the browser only. */
+  images?: readonly ChatImage[];
 }>;
 
 /** Facts the `@` sources list may offer (server read, plain values only). */

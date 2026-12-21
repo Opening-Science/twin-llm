@@ -15,6 +15,7 @@ import {
   type ParsedTwinAnswer,
   parseTwinAnswer,
 } from "@/infrastructure/parse-twin-answer";
+import type { ChatImage } from "@/infrastructure/chat-images";
 import { CHAT_STOP_AUDIT_TOOL } from "@/infrastructure/chat-stop";
 import { skillOfAuditTool, type TurnSkill } from "@/infrastructure/skill-gate";
 import { UI_CONTEXT_AUDIT_TOOL, type UiContext } from "@/infrastructure/ui-context";
@@ -27,6 +28,7 @@ import { drainGuidelineTurn } from "@/packages/guidelines/collector";
 import { drainKnowledgeTurn } from "@/packages/knowledge/collector";
 import { drainLiteratureTurn } from "@/packages/literature/collector";
 
+import { CHAT_IMAGES_AUDIT_TOOL, modelMessagesOf } from "./chat-images";
 import type { ChatRequest } from "./chat-request";
 import { buildResponseDocumentV1, twinBodyShown } from "./response/build-document";
 import type { ResponseDocumentV1, ResponseToolCall } from "./response/document-v1";
@@ -100,6 +102,12 @@ export type TwinTurnInput = Readonly<{
    */
   answerId?: string;
   messages: ChatRequest["messages"];
+  /**
+   * Images for the last message, sent as image file parts (a local model that
+   * lists `vision`, already checked and audited by the caller). Left out, the
+   * model gets the words only, whatever the messages carry.
+   */
+  images?: readonly ChatImage[];
   wearables: TwinTurnWearables;
   abortSignal?: AbortSignal;
 }>;
@@ -240,7 +248,7 @@ export const wholeText = (steps: readonly Readonly<{ text: string }>[]): string 
 
 export const runTwinTurn = (
   deps: TwinTurnDeps,
-  { turnId, answerId, messages, wearables, abortSignal }: TwinTurnInput,
+  { turnId, answerId, messages, images, wearables, abortSignal }: TwinTurnInput,
   hooks: TwinTurnHooks,
 ) => {
   const tools =
@@ -260,8 +268,8 @@ export const runTwinTurn = (
   const documentOf =
     (parsed: ParsedTwinAnswer, toolResults: readonly TwinTurnToolResult[]) =>
     async () => {
-      // The skill-run, UI context, effort, stop and wearable sources (#464)
-      // rows record the turn; they read nothing, so they are not tool calls.
+      // The skill-run, UI context, effort, images, stop and wearable sources
+      // (#464) rows record the turn; they read nothing, so they are not tool calls.
       // Another answer of the same turn writes to the same session: keep
       // only the rows this answer's own tool calls wrote (#856).
       const own = answerId === undefined ? null : drainAnswerAudit(turnId, answerId);
@@ -271,6 +279,7 @@ export const runTwinTurn = (
           skillOfAuditTool(row.tool) === null &&
           row.tool !== UI_CONTEXT_AUDIT_TOOL &&
           row.tool !== EFFORT_AUDIT_TOOL &&
+          row.tool !== CHAT_IMAGES_AUDIT_TOOL &&
           row.tool !== CHAT_STOP_AUDIT_TOOL &&
           !row.tool.startsWith(WEARABLE_SOURCES_TOOL_PREFIX),
       );
@@ -311,10 +320,7 @@ export const runTwinTurn = (
   return streamText({
     model: deps.model,
     system,
-    messages: messages.map((message) => ({
-      role: message.role,
-      content: message.content,
-    })),
+    messages: modelMessagesOf(messages, images),
     tools,
     stopWhen: isStepCount(maxSteps),
     prepareStep: ({ stepNumber }) => lastStepWithoutTools(stepNumber, maxSteps),

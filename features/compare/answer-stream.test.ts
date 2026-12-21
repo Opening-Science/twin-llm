@@ -17,6 +17,11 @@ import {
 } from "@/infrastructure/incognito";
 import { NUMBER_REVIEW_PART } from "@/infrastructure/number-review";
 import { SKILL_NOT_OFFERED, skillNotOffered } from "@/infrastructure/skill-gate";
+import {
+  CHAT_IMAGES_REFUSED,
+  IMAGES_NOT_LOCAL_SENTENCE,
+  TOO_MANY_IMAGES_SENTENCE,
+} from "@/infrastructure/chat-images";
 
 import {
   type AnswerRequest,
@@ -270,6 +275,15 @@ describe("streamAnswer (SPEC 8.2)", () => {
       [{ code: GENOME_THREAD_LOCAL_ONLY, error: "anything" }, GENOME_THREAD_SENTENCE],
       [{ code: INCOGNITO_LOCAL_ONLY, error: "anything" }, INCOGNITO_LOCAL_ONLY_SENTENCE],
       [skillNotOffered("sleep"), skillNotOffered("sleep").error],
+      [
+        { code: CHAT_IMAGES_REFUSED, error: IMAGES_NOT_LOCAL_SENTENCE },
+        IMAGES_NOT_LOCAL_SENTENCE,
+      ],
+      [
+        { code: CHAT_IMAGES_REFUSED, error: TOO_MANY_IMAGES_SENTENCE },
+        TOO_MANY_IMAGES_SENTENCE,
+      ],
+      [{ code: CHAT_IMAGES_REFUSED, error: "raw provider text" }, null],
       [{ code: "SOMETHING_ELSE", error: "raw provider text" }, null],
       [{ error: "That request didn't look right." }, null],
     ];
@@ -365,5 +379,13 @@ describe("request bodies (SERVER-SPEC 3.12)", () => {
     expect(Object.keys(JSON.parse(requestBody(REQUEST, false)) as object).sort()).toEqual(
       ["messages", "modelId", "turnId"],
     );
+  });
+
+  test("a model change names the stored row to move, in a saved chat only", () => {
+    const moved: AnswerRequest = { ...REQUEST, changesAnswerId: "answer-synthetic-1" };
+    expect(JSON.parse(requestBody(moved, false))).toMatchObject({
+      changesAnswerId: "answer-synthetic-1",
+    });
+    expect(JSON.parse(requestBody(moved, true))).not.toHaveProperty("changesAnswerId");
   });
 });

@@ -77,6 +77,8 @@ export const writeTurn = async (input: TurnWrite): Promise<StartTurnResult> => {
             turnId,
             input.plan.label,
           ),
+    // How many images the prompt had; their bytes are never stored.
+    imageCount: input.plan.imageCount ?? null,
     answers: { create: rows },
   };
   try {

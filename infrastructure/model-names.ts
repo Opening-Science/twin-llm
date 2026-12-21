@@ -38,6 +38,20 @@ export const friendlyModelName = (modelId: string): string | null => {
   return `TwinLLM ${label} (${extras.join(", ")})`;
 };
 
+/**
+ * A GGUF pulled from Hugging Face (`hf.co/<org>/<repo>-GGUF:<quant>`) reads
+ * as its repository without the GGUF suffix, with the quantisation after it:
+ * "Apertus-8B-Instruct-2509 (Q4_K_M)". `latest` adds nothing. Any other id
+ * gets null.
+ */
+export const huggingFaceModelName = (modelId: string): string | null => {
+  const match = /^hf\.co\/[^/]+\/([^:]+?)(?:-i1)?-GGUF(?::(.+))?$/i.exec(modelId);
+  const repo = match?.[1];
+  if (repo === undefined || repo === "") return null;
+  const quant = (match?.[2] ?? "").replace(/^(?:i1|UD)-/i, "");
+  return quant === "" || quant === "latest" ? repo : `${repo} (${quant})`;
+};
+
 /** The catalog name for an id: the friendly one when there is one, else the id. */
 export const displayModelName = (modelId: string): string =>
-  friendlyModelName(modelId) ?? modelId;
+  friendlyModelName(modelId) ?? huggingFaceModelName(modelId) ?? modelId;

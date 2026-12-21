@@ -25,6 +25,8 @@ export type ChatDisclosureInput = Readonly<{
   threadId: string | null;
   mode: DataMode;
   messageCount: number;
+  /** Images the question carries to the model (only ever to a local one). */
+  imageCount?: number;
   wearables: WearableSummaries;
   noteIds: readonly string[];
   /** True when the turn offers tools, whose results go back to the model. */
@@ -51,6 +53,7 @@ export const chatDisclosure = (input: ChatDisclosureInput): ModelDisclosure => {
   );
   const categories: readonly DisclosureCategory[] = [
     CATEGORY.question,
+    ...((input.imageCount ?? 0) > 0 ? [CATEGORY.images] : []),
     ...(input.messageCount > 1 ? [CATEGORY.history] : []),
     ...(input.wearables.oura !== null ||
     input.wearables.whoop !== null ||
