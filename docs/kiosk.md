@@ -99,6 +99,24 @@ the answer is shown only. Speaking keeps a visit going like a press does, holdin
 microphone never moves the day on, and what was said and the language picked are dropped
 on the way back to the attract loop. Without the service the microphone is not drawn.
 
+### Wake word
+
+The kiosk can also listen for a phrase, so nobody needs to touch it: "Hey twin, show me
+my heart" works like a hold of the microphone. It is off until the machine sets
+`KIOSK_WAKE_WORD` (after `bun run wake-word:fetch`); `hey-buddy` is Hey Buddy's own
+"Hey buddy" model, a stand-in until the "Hey twin" model trained for TwinLLM is pinned.
+The phrase is heard in the browser by small models run on the processor
+(`kiosk-wake-word.ts`, `packages/wake-word/`). Before it, the sound lives only in a
+rolling second of memory and goes nowhere; after it, the question is recorded until the
+speaker stops (15 seconds at most), sent to the speech service on the same machine and
+answered as above, and nothing is kept. While an answer is read aloud the phrase is not
+taken, so the kiosk does not wake itself. Every file comes from this app
+(`/api/wake-word/`), so it needs no network.
+
+While it listens the screen says so, always: "Listening for “Hey twin”" with a live dot,
+and under it that only those words are listened for, nothing is recorded before them
+and nothing is kept. Put up a printed sign at the stand that says the same.
+
 Still open: the speech routes need a signed-in person and the kiosk has none. With
 sign-in off (`AUTH_DISABLED=true`) voice works under `bun run dev`, but a production
 build refuses sign-in off (`infrastructure/env.ts`), so the kiosk machine needs its own

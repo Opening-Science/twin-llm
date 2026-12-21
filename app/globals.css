@@ -4082,6 +4082,51 @@
   height: 1.6em;
 }
 
+/* The wake word (kiosk-voice.tsx): always on screen while the kiosk listens,
+   a pill with a live dot and the line that says what listening means. */
+.kiosk-wake {
+  display: grid;
+  justify-items: end;
+  gap: 0.3em;
+  margin-bottom: 0.4em;
+}
+
+.kiosk-wake-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.3em 0.9em;
+  border: 1px solid color-mix(in oklab, var(--stage-foreground) 45%, transparent);
+  border-radius: 999px;
+  font-size: 0.85em;
+}
+
+.kiosk-wake-dot {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kiosk-wake-dot {
+    animation: kiosk-wake-pulse 2s ease-in-out infinite;
+  }
+}
+
+@keyframes kiosk-wake-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.kiosk-wake-note {
+  max-width: min(100%, 16em);
+  color: color-mix(in oklab, var(--stage-foreground) 60%, transparent);
+  font-size: 0.7em;
+  text-align: right;
+}
+
 /* Under the words: which organ the twin now shows, or what to ask for. */
 .kiosk-heard-shows {
   max-width: min(100%, 15em);

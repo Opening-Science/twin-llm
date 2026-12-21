@@ -9,6 +9,8 @@ import {
   EXOSCALE_PERSONAL_DATA_SETTINGS,
   type ExoscalePersonalData,
 } from "./data-mode-policy";
+import { WAKE_WORD_IDS, type WakeWordId } from "@/packages/wake-word/manifest";
+
 import { parseDirtyFlag } from "./build-stamp";
 import { MIN_LAUNCH_TOKEN_LENGTH } from "./launch-token";
 import { isLoopbackUrl } from "./loopback";
@@ -557,6 +559,9 @@ const serverEnvSchema = z
         .positive("VOICE_SIDECAR_TIMEOUT_S must be above 0")
         .default(DEFAULT_VOICE_SIDECAR_TIMEOUT_S),
     ),
+    // The kiosk's wake word (#616): the phrase it listens for, from the closed
+    // list in packages/wake-word/manifest.ts. Unset leaves it off.
+    KIOSK_WAKE_WORD: z.preprocess(blankAsMissing, z.enum(WAKE_WORD_IDS).optional()),
     GBD_MCP_URL: maybeUrl(),
     GBD_MCP_TOKEN: maybeText(),
     // Live PubMed lookups (#6): NCBI asks E-utilities callers to name their
@@ -1044,11 +1049,14 @@ export type VoiceEnv = Readonly<{
   /** The speech sidecar's root; null leaves voice off. Always loopback (checked at startup). */
   sidecarUrl: string | null;
   timeoutMs: number;
+  /** The phrase the kiosk listens for; null leaves the wake word off. */
+  kioskWakeWord: WakeWordId | null;
 }>;
 
 export const voiceEnv = (env: ServerEnv = serverEnv()): VoiceEnv =>
   Object.freeze({
     sidecarUrl: env.VOICE_SIDECAR_URL ?? null,
+    kioskWakeWord: env.KIOSK_WAKE_WORD ?? null,
     timeoutMs: env.VOICE_SIDECAR_TIMEOUT_S * 1000,
   });
 

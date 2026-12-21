@@ -25,6 +25,7 @@ describe("voice env", () => {
     expect(voiceEnv(parseServerEnv(BASE))).toEqual({
       sidecarUrl: null,
       timeoutMs: 30_000,
+      kioskWakeWord: null,
     });
   });
 
@@ -37,6 +38,7 @@ describe("voice env", () => {
     expect(voiceEnv(env)).toEqual({
       sidecarUrl: "http://127.0.0.1:8095",
       timeoutMs: 12_000,
+      kioskWakeWord: null,
     });
   });
 
@@ -49,6 +51,18 @@ describe("voice env", () => {
   test("a time limit that is not a whole positive number stops the boot", () => {
     expect(parseError({ ...BASE, VOICE_SIDECAR_TIMEOUT_S: "0" })).toContain(
       "VOICE_SIDECAR_TIMEOUT_S must be above 0",
+    );
+  });
+
+  test("the kiosk's wake word is off until named, and only a listed one is taken", () => {
+    expect(
+      voiceEnv(parseServerEnv({ ...BASE, KIOSK_WAKE_WORD: "" })).kioskWakeWord,
+    ).toBeNull();
+    expect(
+      voiceEnv(parseServerEnv({ ...BASE, KIOSK_WAKE_WORD: "hey-buddy" })).kioskWakeWord,
+    ).toBe("hey-buddy");
+    expect(parseError({ ...BASE, KIOSK_WAKE_WORD: "hey-anyone" })).toContain(
+      "KIOSK_WAKE_WORD",
     );
   });
 });

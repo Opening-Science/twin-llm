@@ -63,6 +63,17 @@ Downloaded by `bun run anatomy:fetch` from `https://opentwin.opening.science/mod
 | HuBMAP HRA (female) | `hra.ao.glb`         | 15,388,344 | `37468cf1180b0367a698d40eefd962df0b12a53c1ce74a29d8b70a8af5dc0eb1` | `"dksd31cn5gxs95tq0"` | 2026-08-18    |
 | HuBMAP HRA (male)   | `hra-m.ao.glb`       | 8,489,716  | `5d820f289a529ef6ee6d2a1158c867d33f25dceaf269eebbbcd46f85b602addc` | `"dksd31t6ixvk51ypg"` | 2026-08-18    |
 
+## Kiosk wake word models (fetched, not committed)
+
+Downloaded by `bun run wake-word:fetch` from Hugging Face `benjamin-paine/hey-buddy` at commit `68a13d58e216e8e4837559ae665ca3e9769b41c2` into gitignored `data/wake-word/`; every byte is checked against the pin in `packages/wake-word/manifest.ts`. Hey Buddy! by Benjamin Paine, models CC BY 4.0 (model card), run in the browser by `hey-buddy-onnx` 0.1.2 (Apache-2.0) and `onnxruntime-web` (MIT), both from npm. `hey-buddy.onnx` listens for "Hey buddy": a stand-in until the "Hey twin" model trained for TwinLLM is pinned here.
+
+| Model                   | File                    | Bytes     | SHA-256                                                            |
+| ----------------------- | ----------------------- | --------- | ------------------------------------------------------------------ |
+| Mel spectrogram         | `mel-spectrogram.onnx`  | 1,087,958 | `ba2b0e0f8b7b875369a2c89cb13360ff53bac436f2895cced9f479fa65eb176f` |
+| Speech embedding        | `speech-embedding.onnx` | 1,326,578 | `70d164290c1d095d1d4ee149bc5e00543250a7316b59f31d056cff7bd3075c1f` |
+| Voice activity (Silero) | `silero-vad.onnx`       | 1,807,522 | `a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28` |
+| "Hey buddy" (stand-in)  | `hey-buddy.onnx`        | 1,186,048 | `dfeb1222f8b45da7b151aa66882404632a4d058860828ac29a6756616fbaf397` |
+
 ## Anatomy effects (release download, not committed)
 
 Downloaded by `bun run anatomy:fetch` from the `anatomy-effects-v1` release of this repository into gitignored `data/anatomy/glucose-particles/`; every byte is checked against the pin in `packages/anatomy/effects.ts`. Made by the Open Science Foundation from the BodyParts3D atlas (`bodyparts3d.ao.glb`, pinned above) in Blender: particle paths measured inside the vessels and baked as animation. The Blender source and route scripts are not published.

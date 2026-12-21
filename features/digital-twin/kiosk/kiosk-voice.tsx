@@ -1,15 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { PushToTalk } from "@/features/compare/push-to-talk";
-import { defaultVoiceLanguage } from "@/features/compare/push-to-talk-model";
+import {
+  defaultVoiceLanguage,
+  transcribeRecording,
+  type VoiceHeard,
+} from "@/features/compare/push-to-talk-model";
 import { readVoiceOn } from "@/features/compare/voice-context";
-import type { SpeechLanguage } from "@/infrastructure/speech/contract";
-
+import {
+  SPEECH_FAILURE_MESSAGES,
+  type SpeechLanguage,
+} from "@/infrastructure/speech/contract";
 import { useSpeechPlayer } from "@/infrastructure/speech/use-speech-player";
+import { encodeWav } from "@/infrastructure/speech/wav";
+import { type WakeWordId } from "@/packages/wake-word/manifest";
 
-import { KIOSK_VOICE_HINT, kioskHeard } from "./kiosk-copy";
+import {
+  KIOSK_VOICE_HINT,
+  KIOSK_WAKE_HEARD,
+  KIOSK_WAKE_NOTE,
+  KIOSK_WAKE_WRITING,
+  kioskHeard,
+  kioskWakePill,
+} from "./kiosk-copy";
+import { startWakeWord, type WakeWordEvents, withoutWakePhrase } from "./kiosk-wake-word";
 
 /**
  * Push to talk on the kiosk (#616, part 1): the chat's microphone button,
@@ -19,6 +35,10 @@ import { KIOSK_VOICE_HINT, kioskHeard } from "./kiosk-copy";
  * twin to it (part 2, `kiosk-words.ts`); the screen does the turning. The
  * screen's answer is shown under the words and read aloud with a voice on
  * this machine (part 3, `kiosk-answer.ts`); a new hold stops it.
+ *
+ * With a wake word set for the machine (part 4, `kiosk-wake-word.ts`), the
+ * phrase works like a hold: the question after it is written down and
+ * answered the same way, and the kiosk says always that it listens.
  *
  * The language starts from the browser's and is kept in memory only: the
  * screen mounts this afresh for each visit, so the next person starts clean.
@@ -42,11 +62,66 @@ export const useVoiceOn = (): boolean => {
   return on;
 };
 
+export type WakeWord = Readonly<{
+  /** Whether it is listening for its phrase now. */
+  listening: boolean;
+  phrase: string;
+  /** Hands the events to the visit on screen; returns a function that takes them back. */
+  subscribe: (events: WakeWordEvents) => () => void;
+}>;
+
+/**
+ * The wake word for the whole screen: started once while voice is on, so a
+ * new visit neither reloads the models nor reopens the microphone. Null when
+ * the machine sets none.
+ */
+export const useWakeWord = (
+  id: WakeWordId | null,
+  phrase: string,
+  voiceOn: boolean,
+): WakeWord | null => {
+  const [listening, setListening] = useState(false);
+  const handlers = useRef<WakeWordEvents | null>(null);
+  useEffect(() => {
+    if (id === null || !voiceOn) return;
+    let stop: (() => void) | null = null;
+    let live = true;
+    startWakeWord(id, {
+      onWake: () => handlers.current?.onWake(),
+      onQuestion: (audio) => handlers.current?.onQuestion(audio),
+    }).then(
+      (stopListening) => {
+        if (live) {
+          stop = stopListening;
+          setListening(true);
+        } else stopListening();
+      },
+      (error: unknown) => console.error("The kiosk's wake word could not start", error),
+    );
+    return () => {
+      live = false;
+      stop?.();
+      setListening(false);
+    };
+  }, [id, voiceOn]);
+  const subscribe = useCallback((events: WakeWordEvents) => {
+    handlers.current = events;
+    return () => {
+      if (handlers.current === events) handlers.current = null;
+    };
+  }, []);
+  return useMemo(
+    () => (id === null ? null : { listening, phrase, subscribe }),
+    [id, listening, phrase, subscribe],
+  );
+};
+
 export const KioskVoice = ({
   moment,
   onActivity,
   onHeard,
   answerFor,
+  wakeWord = null,
 }: Readonly<{
   /** The beat on screen (null in the attract loop): a new one clears what was heard. */
   moment: number | null;
@@ -55,6 +130,8 @@ export const KioskVoice = ({
   onHeard?: (text: string) => void;
   /** The answer to what was heard, in the language picked; read aloud. */
   answerFor?: (text: string, language: SpeechLanguage) => string;
+  /** The screen's wake word, when the machine sets one. */
+  wakeWord?: WakeWord | null;
 }>) => {
   const [language, setLanguage] = useState<SpeechLanguage>(() =>
     defaultVoiceLanguage(navigator.languages),
@@ -75,16 +152,81 @@ export const KioskVoice = ({
   // The twin moved on, so the answer being read for the last beat stops too.
   useEffect(() => stop, [moment, stop]);
 
+  /** A question written down, by a hold or after the wake word. */
+  const answerHeard = (next: VoiceHeard) => {
+    const answer = answerFor?.(next.text, language) ?? null;
+    const id = `kiosk:${turn + 1}`;
+    setTurn(turn + 1);
+    setHeard({ text: next.text, answer });
+    onActivity();
+    onHeard?.(next.text);
+    if (answer !== null) player.speak(id, answer, language);
+  };
+
+  // After the wake word: listening for the question, then writing it down.
+  const [wakePhase, setWakePhase] = useState<"idle" | "listening" | "writing">("idle");
+  const [wakeProblem, setWakeProblem] = useState<string | null>(null);
+  const latest = useRef({ answerHeard, language, speaking: player.speakingId !== null });
+  useEffect(() => {
+    latest.current = { answerHeard, language, speaking: player.speakingId !== null };
+  });
+  useEffect(() => {
+    if (wakeWord === null) return;
+    return wakeWord.subscribe({
+      onWake: () => {
+        // The kiosk's own voice reading an answer is not a visitor.
+        if (latest.current.speaking) return;
+        setWakeProblem(null);
+        setWakePhase("listening");
+        onActivity();
+      },
+      onQuestion: (audio) => {
+        setWakePhase("writing");
+        void transcribeRecording(encodeWav(audio), latest.current.language).then(
+          (result) => {
+            setWakePhase("idle");
+            if (result.ok) {
+              latest.current.answerHeard({
+                ...result.heard,
+                text: withoutWakePhrase(result.heard.text, wakeWord.phrase),
+              });
+            } else setWakeProblem(result.message);
+          },
+          () => {
+            setWakePhase("idle");
+            setWakeProblem(SPEECH_FAILURE_MESSAGES.SPEECH_FAILED);
+          },
+        );
+      },
+    });
+  }, [wakeWord, onActivity]);
+
   return (
     <div className="kiosk-voice">
+      {wakeWord?.listening ? (
+        <div className="kiosk-wake">
+          <p className="kiosk-wake-pill">
+            <span className="kiosk-wake-dot" aria-hidden="true" />
+            {kioskWakePill(wakeWord.phrase)}
+          </p>
+          <p className="kiosk-wake-note">{KIOSK_WAKE_NOTE}</p>
+        </div>
+      ) : null}
       <p className="kiosk-heard" aria-live="polite">
-        {heard === null ? KIOSK_VOICE_HINT : kioskHeard(heard.text)}
+        {wakePhase === "listening"
+          ? KIOSK_WAKE_HEARD
+          : wakePhase === "writing"
+            ? KIOSK_WAKE_WRITING
+            : heard === null
+              ? KIOSK_VOICE_HINT
+              : kioskHeard(heard.text)}
       </p>
       {heard?.answer ? (
         <p className="kiosk-heard-shows" lang={language}>
           {heard.answer}
         </p>
       ) : null}
+      {wakeProblem ? <p className="kiosk-heard-shows">{wakeProblem}</p> : null}
       {player.problem ? (
         <p className="kiosk-heard-shows">{player.problem.message}</p>
       ) : null}
@@ -96,15 +238,7 @@ export const KioskVoice = ({
           stop();
           onActivity();
         }}
-        onHeard={(next) => {
-          const answer = answerFor?.(next.text, language) ?? null;
-          const id = `kiosk:${turn + 1}`;
-          setTurn(turn + 1);
-          setHeard({ text: next.text, answer });
-          onActivity();
-          onHeard?.(next.text);
-          if (answer !== null) player.speak(id, answer, language);
-        }}
+        onHeard={answerHeard}
         holdKey={KIOSK_HOLD_KEY}
       />
     </div>

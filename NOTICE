@@ -156,3 +156,11 @@ The made-up walks in `features/digital-twin/recap/zurich-street-walks.json` and 
 The map's fonts, fetched into `data/maps/fonts/` and not part of this repository, are Noto Sans, Copyright 2022 The Noto Project Authors (https://github.com/notofonts), under the SIL Open Font License 1.1 (kept beside them as `OFL.txt`). Its icons, in `data/maps/sprites/`, come from Protomaps basemaps-assets and are derived from tangrams/icons, Copyright (c) 2017 Mapzen, under the MIT License (kept beside them as `LICENSE-tangrams-icons.txt`).
 
 MapLibre GL JS (https://github.com/maplibre/maplibre-gl-js) and PMTiles (https://github.com/protomaps/PMTiles) are npm dependencies under the BSD 3-Clause License.
+
+## Kiosk wake word models
+
+`bun run wake-word:fetch` downloads the kiosk's wake word models into the gitignored `data/wake-word/`. They are not part of this repository and are licensed separately (CC BY 4.0):
+
+- Hey Buddy! wake word models by Benjamin Paine, huggingface.co/benjamin-paine/hey-buddy, CC BY 4.0. Run in the browser by hey-buddy-onnx (Apache-2.0) and ONNX Runtime Web (MIT).
+
+Pin and details: `packages/wake-word/manifest.ts`, `docs/kiosk.md`.

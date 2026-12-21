@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import type { SpeechLanguage } from "@/infrastructure/speech/contract";
+import { type WakeWordId } from "@/packages/wake-word/manifest";
 import { type KioskDay } from "@/packages/query-tools/kiosk-day";
 import { type DayReading } from "@/packages/query-tools/day-beats";
 import { type MockNight } from "@/packages/query-tools/mock-night";
@@ -34,7 +35,7 @@ import { kioskHint } from "./kiosk-hint";
 import { ATTRACT, type KioskEvent, kioskSession } from "./kiosk-session";
 import { type KioskInput, keyboardTrigger, type KioskTrigger } from "./kiosk-trigger";
 import { NOTHING_SHOWN, type TwinShown } from "./twin-shown";
-import { KioskVoice, useVoiceOn } from "./kiosk-voice";
+import { KioskVoice, useVoiceOn, useWakeWord } from "./kiosk-voice";
 import { spokenFocus, spokenFocusId } from "./kiosk-words";
 import { kioskAnswer } from "./kiosk-answer";
 
@@ -74,6 +75,7 @@ export const KioskScreen = ({
   night = null,
   readings = [],
   triggers = DEFAULT_TRIGGERS,
+  wakeWord = null,
 }: Readonly<{
   day: KioskDay;
   /** The illustrative night before the day, for the sleep beats' cards. */
@@ -81,6 +83,8 @@ export const KioskScreen = ({
   /** The illustrative readings behind the day, for the beat charts. */
   readings?: readonly DayReading[];
   triggers?: readonly KioskTrigger[];
+  /** The wake word the machine sets (`KIOSK_WAKE_WORD`), or null for none. */
+  wakeWord?: Readonly<{ id: WakeWordId; phrase: string }> | null;
 }>) => {
   const webgl = useWebglAvailable();
   // The probe answers only after hydration; until then neither the twin nor the note shows.
@@ -129,6 +133,7 @@ export const KioskScreen = ({
   const hint = kioskHint(session, count, nowMs);
 
   const voiceOn = useVoiceOn();
+  const wake = useWakeWord(wakeWord?.id ?? null, wakeWord?.phrase ?? "", voiceOn);
   const voiceActivity = useCallback(
     () => dispatch({ type: "voice", nowMs: Date.now() }),
     [],
@@ -204,6 +209,7 @@ export const KioskScreen = ({
             onActivity={voiceActivity}
             onHeard={onHeard}
             answerFor={answerFor}
+            wakeWord={wake}
           />
         ) : null}
       </div>
