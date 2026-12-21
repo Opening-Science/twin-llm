@@ -5,9 +5,12 @@ import {
   type RouteRecord,
 } from "@/packages/personal-data/route-points";
 
+import { append, type AppendInput } from "@/packages/audit/append";
+
 import { database } from "./database";
-import { openJson } from "./field-cipher";
-import { cipherForUser } from "./field-cipher-runtime";
+import { type FieldCipher, openJson } from "./field-cipher";
+import { cipherForUser, PersonalDataLockedError } from "./field-cipher-runtime";
+import { personalReadEvent } from "./personal-read-audit";
 
 /**
  * The routes of imported GPX files (`personal_routes`), for Twin Recap's
@@ -47,37 +50,88 @@ export const ownsRouteSubject = async (
     where: { id: subjectId, userId, isSelf: false },
   })) > 0;
 
+type RouteRow = Readonly<{
+  id: string;
+  startedAt: Date;
+  endedAt: Date;
+  distanceM: string;
+  points: string;
+}>;
+
+export type RouteReadDeps = Readonly<{
+  findRows: (
+    userId: string,
+    subjectId: string | null,
+    from: Date,
+    to: Date,
+  ) => Promise<readonly RouteRow[]>;
+  cipherFor: (userId: string) => Promise<FieldCipher>;
+  append: (input: AppendInput) => Promise<unknown>;
+}>;
+
+const openRow = (cipher: FieldCipher, row: RouteRow): RouteRecord | null => {
+  const distanceM = Number(cipher.openText(ROUTES, "distance_m", row.id, row.distanceM));
+  const points = decodeRoutePoints(
+    openJson(cipher, ROUTES, "points", row.id, row.points),
+  );
+  if (!Number.isFinite(distanceM) || points.length < 2) return null;
+  return { startedAt: row.startedAt, endedAt: row.endedAt, distanceM, points };
+};
+
 /**
  * Every route of one person (subject null) or one of their subjects that
- * started between `from` and `to`, opened. A row that does not open is left
- * out rather than shown wrong.
+ * started between `from` and `to`, opened, with one audit row that counts
+ * them (`personal.read.twin-recap-routes`), written before they are returned.
+ * A vault that is locked, or locks during the read, gives no routes, so the
+ * Recap still shows without its trail. A row that does not open for any
+ * other reason is left out rather than shown wrong.
  */
-export const readRoutes = async (
-  userId: string,
-  subjectId: string | null,
-  from: Date,
-  to: Date,
-): Promise<readonly RouteRecord[]> => {
-  const rows = await database().personalRoute.findMany({
-    where: { userId, subjectId, startedAt: { gte: from, lt: to } },
-    orderBy: { startedAt: "asc" },
-    select: { id: true, startedAt: true, endedAt: true, distanceM: true, points: true },
-  });
-  if (rows.length === 0) return [];
-  const cipher = await cipherForUser(userId);
-  return rows.flatMap((row) => {
-    try {
-      const distanceM = Number(
-        cipher.openText(ROUTES, "distance_m", row.id, row.distanceM),
-      );
-      const points = decodeRoutePoints(
-        openJson(cipher, ROUTES, "points", row.id, row.points),
-      );
-      if (!Number.isFinite(distanceM) || points.length < 2) return [];
-      return [{ startedAt: row.startedAt, endedAt: row.endedAt, distanceM, points }];
-    } catch (error) {
-      console.error("[personal-routes] a route did not open:", (error as Error).name);
-      return [];
+export const readRoutesWith =
+  (deps: RouteReadDeps) =>
+  async (
+    actor: string,
+    userId: string,
+    subjectId: string | null,
+    from: Date,
+    to: Date,
+  ): Promise<readonly RouteRecord[]> => {
+    const rows = await deps.findRows(userId, subjectId, from, to);
+    let routes: RouteRecord[] = [];
+    if (rows.length > 0) {
+      try {
+        const cipher = await deps.cipherFor(userId);
+        routes = rows.flatMap((row) => {
+          try {
+            const route = openRow(cipher, row);
+            return route === null ? [] : [route];
+          } catch (error) {
+            if (error instanceof PersonalDataLockedError) throw error;
+            console.error(
+              "[personal-routes] a route did not open:",
+              (error as Error).name,
+            );
+            return [];
+          }
+        });
+      } catch (error) {
+        if (error instanceof PersonalDataLockedError) return [];
+        throw error;
+      }
     }
-  });
-};
+    // The read is audited before anything is returned; a failed append fails the read.
+    await deps.append(
+      personalReadEvent({ actor, purpose: "twin-recap-routes", rowCount: routes.length }),
+    );
+    return routes;
+  };
+
+export const readRoutes = readRoutesWith({
+  findRows: (userId, subjectId, from, to) =>
+    database().personalRoute.findMany({
+      where: { userId, subjectId, startedAt: { gte: from, lt: to } },
+      orderBy: { startedAt: "asc" },
+      select: { id: true, startedAt: true, endedAt: true, distanceM: true, points: true },
+    }),
+  cipherFor: cipherForUser,
+  append: (input) => append(database(), input),
+});

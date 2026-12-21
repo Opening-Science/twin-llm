@@ -86,7 +86,9 @@ async function PersonalRecap({
   const span = routeWindow(dates);
   const [rows, routes] = await Promise.all([
     readPersonalRecap(gate.actorId, userId, dates, zone, other),
-    span === null ? [] : readRoutes(userId, other ?? null, span.from, span.to),
+    span === null
+      ? []
+      : readRoutes(gate.actorId, userId, other ?? null, span.from, span.to),
   ]);
   // Their own scan in the body views (not the shared closing card): the subject's, else
   // Self's; the demo body without one or with the vault locked.

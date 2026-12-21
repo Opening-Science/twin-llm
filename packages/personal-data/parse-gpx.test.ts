@@ -130,4 +130,45 @@ describe("GPX walks", () => {
     );
     expect(parsed).toMatchObject({ ok: false, refusal: { code: "doctype" } });
   });
+
+  test("unclosed tags are read in one pass, not one search per tag", () => {
+    // A pattern that searched ahead for each closing tag took about 2 s on 20,000 of these.
+    const many = 20_000;
+    const files = [
+      gpx(`<trk><trkseg>${'<trkpt lat="1" lon="2">'.repeat(many)}`),
+      gpx(`${"<trk>".repeat(many)}`),
+      `<gpx>${'<trkpt lat="1" lon="2"'.repeat(many)}`,
+      gpx(`<trk><trkseg>${'<trkpt lat="1" lon="2"><time>'.repeat(many)}`),
+    ];
+    for (const file of files) {
+      const started = performance.now();
+      const parsed = parseGpx(file);
+      expect(performance.now() - started).toBeLessThan(500);
+      expect(parsed).toMatchObject({ ok: false, refusal: { code: "no-tracks" } });
+    }
+  });
+
+  test("a point left open ends where the next one starts", () => {
+    const parsed = routesOf(
+      parseGpx(
+        gpx(
+          `<trk><trkseg><trkpt lat="47" lon="8"><time>2026-10-01T08:00:00Z</time><trkpt lat="47.001" lon="8"><time>2026-10-01T08:00:30Z</time></trkseg>`,
+        ),
+      ),
+    );
+    expect(parsed.routes[0]?.points).toHaveLength(2);
+  });
+
+  test("comments and CDATA in a point never hide its time", () => {
+    const parsed = routesOf(
+      parseGpx(
+        gpx(
+          `<trk><!-- <trk> --><trkseg><trkpt lat="1" lon="2"><time><![CDATA[2026-10-01T08:00:00Z]]></time></trkpt><trkpt lat="1.001" lon="2"/><trkpt lat="1.002" lon="2"><time>2026-10-01T08:01:00Z</time></trkpt></trkseg></trk>`,
+        ),
+      ),
+    );
+    expect(parsed.routes).toHaveLength(1);
+    expect(parsed.routes[0]?.points).toHaveLength(2);
+    expect(parsed.unmapped[0]?.count).toBe(1);
+  });
 });

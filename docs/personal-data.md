@@ -202,8 +202,9 @@ yourself or one of your scan subjects. They feed only Twin Recap's "Where you mo
 - **Only latitude, longitude and time are kept.** Elevation, heart rate and other
   extensions are left out. Waypoints (`wpt`) and planned routes (`rte`) are reported,
   never stored, since they are not walks.
-- **Read without an XML library**, with plain patterns; a file with a DOCTYPE is refused,
-  so no entity is ever expanded.
+- **Read without an XML library**, in one forward scan of the tags, so a file of broken or
+  unclosed tags takes no longer than a good one (50 MB in well under a second). A file
+  with a DOCTYPE is refused, so no entity is ever expanded.
 - **In the Recap** a route only fills a day whose wearable gave no walking distance, so
   nothing is made up: no route, no trail card. A real route stays out of saved and shared
   pictures, and a shared picture never shows its first and last 200 m.
@@ -318,7 +319,9 @@ SHA-256 is the zip's.
   ([genome.md](genome.md#imported-vcf)). A save whose audit row cannot be written
   is undone.
 - **A GPX route is where you went.** No chat tool reads `personal_routes` or lists a GPX
-  dataset; only the Recap page opens a route, for the period it shows.
+  dataset; only the Recap page opens a route, for the period it shows, and writes one
+  audit row that counts them (`personal.read.twin-recap-routes`). With the vault locked
+  the Recap shows without its trail.
 - **Fixtures are made up.** Tests use the hand-made files in
   `tests/fixtures/personal-import/` (see its `PROVENANCE`) and an in-memory store; never a
   person's data.
