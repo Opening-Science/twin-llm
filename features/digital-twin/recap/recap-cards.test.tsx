@@ -11,7 +11,7 @@ import { dayCards } from "@/packages/query-tools/replay/sleep-cards";
 import { RecapCardBody } from "./recap-cards";
 import { recapDemoDays } from "./recap-demo";
 import { buildRecap, RECAP_PERIODS } from "./recap-model";
-import { RecapOpen } from "./recap-open";
+import { RecapOpen, recapHref } from "./recap-open";
 
 const night = dayCards(demoReplayDays(DEMO_PERSON_A), DEMO_TEN_DAYS.at(-1)!);
 const lastNight = { stages: night.stages, score: night.score };
@@ -76,6 +76,13 @@ test("the Twin Recap button opens the last seven days", () => {
   const html = renderToStaticMarkup(<RecapOpen />);
   expect(html).toContain('href="/digital-twin/recap?period=7d"');
   expect(html).toContain("Twin Recap");
+});
+
+test("the Twin Recap button carries the person picked on the twin page", () => {
+  expect(recapHref("synthetic-subject-b")).toBe(
+    "/digital-twin/recap?subject=synthetic-subject-b&period=7d",
+  );
+  expect(recapHref(undefined)).toBe("/digital-twin/recap?period=7d");
 });
 
 test("next steps say which card suggested them and jump back to it", () => {

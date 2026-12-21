@@ -12,6 +12,7 @@ import {
 } from "@/features/digital-twin/recap/recap-personal-history";
 import { readPersonalRecap } from "@/features/digital-twin/recap/recap-personal-server";
 import { findAppUserId } from "@/infrastructure/current-user";
+import { database } from "@/infrastructure/database";
 import { vaultDecisionForPage } from "@/infrastructure/vault-runtime";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 import { recapDemoDays } from "@/features/digital-twin/recap/recap-demo";
@@ -32,6 +33,15 @@ type Query = Readonly<{
   card?: string | string[];
   subject?: string | string[];
 }>;
+
+/** A scan subject of this user who is not Self, or undefined. */
+const otherSubject = async (userId: string, id: string) =>
+  (
+    await database().vitronicSubject.findFirst({
+      where: { id, userId, isSelf: false },
+      select: { id: true },
+    })
+  )?.id;
 
 const one = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
@@ -62,7 +72,9 @@ async function PersonalRecap({
   const zone =
     zoneFromCookie((await cookies()).get(YOUR_DAY_ZONE_COOKIE)?.value) ?? "Europe/Zurich";
   const dates = recapDates(localClock(new Date(), zone).day);
-  const rows = await readPersonalRecap(gate.actorId, userId, dates, zone, subject);
+  // The twin page passes whoever is picked; picking yourself is your own Recap.
+  const other = subject ? await otherSubject(userId, subject) : undefined;
+  const rows = await readPersonalRecap(gate.actorId, userId, dates, zone, other);
   const recap = buildRecap(
     personalHistory(rows),
     period,
@@ -70,17 +82,17 @@ async function PersonalRecap({
     undefined,
     recapDevices(rows).join(" · ") || undefined,
   );
-  const base = subject
-    ? `/digital-twin/recap?${new URLSearchParams({ subject }).toString()}`
+  const base = other
+    ? `/digital-twin/recap?${new URLSearchParams({ subject: other }).toString()}`
     : "/digital-twin/recap";
   return (
     <RecapStory
-      key={`${subject ?? "self"}-${period}`}
+      key={`${other ?? "self"}-${period}`}
       recap={recap}
       initialCard={card}
       closeHref="/digital-twin"
       basePath={base}
-      data={subject ? "subject" : "own"}
+      data={other ? "subject" : "own"}
     />
   );
 }
