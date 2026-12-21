@@ -22,6 +22,7 @@ import {
 } from "./recap-model";
 import { RecapGlobe } from "./recap-objects";
 import { countedText } from "./recap-motion";
+import { type TwinState } from "./recap-timer";
 import { RecapTwin } from "./recap-twin";
 import { type TwinCapture } from "../kiosk/kiosk-twin";
 
@@ -60,6 +61,8 @@ type CardProps = Readonly<{
   onTwinCapture?: (capture: TwinCapture | null) => void;
   /** The person's own scan for the body views (personal mode); null keeps the demo body. */
   bodyUrl?: string | null;
+  /** The heart card's organs have drawn, or cannot: its timer waits for this. */
+  onTwinState?: (state: TwinState) => void;
 }>;
 
 const Kicker = ({ children }: Readonly<{ children: string }>) => (
@@ -228,6 +231,7 @@ export const RecapCardBody = ({
   onTwinCapture,
   onFlightDone,
   onGlobeStill,
+  onTwinState,
   speed = 1,
   holding = false,
   note = COPY.synthetic,
@@ -335,7 +339,12 @@ export const RecapCardBody = ({
           <Big>{`${card.resting.now} bpm`}</Big>
           <Line>{card.sentence}</Line>
           <Hero>
-            <RecapTwin live={live} reduced={reduced} bpm={card.resting.now} />
+            <RecapTwin
+              live={live}
+              reduced={reduced}
+              bpm={card.resting.now}
+              onAvailability={onTwinState}
+            />
           </Hero>
           <Plate>
             {card.resting.before !== null ? (

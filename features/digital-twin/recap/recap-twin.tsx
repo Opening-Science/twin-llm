@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 
+import { type ViewerAvailability } from "../day/your-day-viewer";
 import { type TwinCapture } from "../kiosk/kiosk-twin";
 
 import { RECAP_COPY as COPY } from "./recap-copy";
@@ -69,6 +70,7 @@ export const RecapTwin = ({
   live,
   reduced,
   view = "organs",
+  onAvailability,
   bpm = null,
   size = "large",
   sweep,
@@ -78,6 +80,8 @@ export const RecapTwin = ({
   live: boolean;
   reduced: boolean;
   view?: "body" | "organs";
+  /** The organs view says when it has drawn, so the card's timer can wait for it. */
+  onAvailability?: (availability: ViewerAvailability) => void;
   /** Beats the organs view's heart and frames it. */
   bpm?: number | null;
   size?: "large" | "small";
@@ -114,6 +118,7 @@ export const RecapTwin = ({
           organView={false}
           playing={bpm !== null}
           reducedMotion={reduced}
+          onAvailability={onAvailability}
           bpm={bpm}
           showVitals={bpm !== null}
           cameraRequest={

@@ -45,8 +45,12 @@ import {
   type CardClock,
   cardLength,
   flightCardLength,
+  heldForTwin,
   isDue,
   progressOf,
+  TWIN_WAIT_MS,
+  type TwinState,
+  waitsForTwin,
 } from "./recap-timer";
 import {
   CARD_MS,
@@ -143,6 +147,8 @@ export const RecapStory = ({
   const [landedAt, setLandedAt] = useState<number | null>(null);
   const [stillOnly, setStillOnly] = useState(false);
   const onGlobeStill = useCallback(() => setStillOnly(true), []);
+  const [twin, setTwin] = useState<TwinState>("loading");
+  const [twinWaitedOut, setTwinWaitedOut] = useState(false);
   const fill = useRef<HTMLSpanElement>(null);
   const cardElement = useRef<HTMLElement>(null);
   const press = useRef<Press | null>(null);
@@ -201,6 +207,8 @@ export const RecapStory = ({
     setIndex(next);
     setLandedAt(null);
     setStillOnly(false);
+    setTwin("loading");
+    setTwinWaitedOut(false);
     setSaving("idle");
     setSheet(null);
     setAnswered(false);
@@ -225,7 +233,8 @@ export const RecapStory = ({
 
   // The timer fills the open segment, then the story moves on. Time on a
   // card survives a pause (recap-timer.ts); a new card starts from zero.
-  const waiting = card.timing === "guess" && !answered;
+  const waiting =
+    (card.timing === "guess" && !answered) || heldForTwin(card.kind, twin, twinWaitedOut);
   const holding = held || paused || sheet !== null;
   const stopped = reduced || holding || waiting || last;
   const clock = useRef<CardClock>({ index, elapsed: 0 });
@@ -257,6 +266,16 @@ export const RecapStory = ({
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [index, stopped, go, card.timing, speed, landedAt, stillOnly]);
+
+  // The heart card's timer waits for its organs to draw, up to a cap, so a
+  // cold load never moves on while only "Loading reference atlas…" shows.
+  // Pause and taps work as on any card; the cap runs in real time.
+  const twinPending = waitsForTwin(card.kind) && twin === "loading" && !twinWaitedOut;
+  useEffect(() => {
+    if (!twinPending) return;
+    const timer = window.setTimeout(() => setTwinWaitedOut(true), TWIN_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [twinPending, index]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -507,6 +526,7 @@ export const RecapStory = ({
               bodyUrl={bodyUrl}
               onFlightDone={onFlightDone}
               onGlobeStill={onGlobeStill}
+              onTwinState={setTwin}
               speed={speed}
               holding={holding}
               onJump={(id) => {
