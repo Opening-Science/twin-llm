@@ -191,11 +191,12 @@ const ouraPeriods = (all: readonly Observation[], timeZone: string): SleepPeriod
   });
 
 /**
- * WHOOP's sleeps: its few Observations per sleep, all at the start, are one period. Each night's scores are dated at the sleep's start. Where the
- * bundle also has the sleep period the WHOOP adapter adds (start and end, naps
- * left out), its end gives the length, and a night with only a period (WHOOP
- * did not score it) still counts, as in Twin Recap. Nights stored before the
- * adapter added periods keep their time in bed as the length.
+ * WHOOP's sleeps: the few Observations it writes per sleep, all dated at the
+ * start, make one period. Where the bundle also has the sleep period the WHOOP
+ * adapter adds (start and end, naps left out), its end gives the length, and a
+ * night with only a period (WHOOP did not score it) still counts, as in Twin
+ * Recap. Nights stored before the adapter added periods keep their time in bed
+ * as the length.
  */
 const whoopPeriods = (all: readonly Observation[], timeZone: string): SleepPeriod[] => {
   const periodEnds = new Map(
