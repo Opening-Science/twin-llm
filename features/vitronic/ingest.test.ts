@@ -14,7 +14,11 @@ import type { AppendInput } from "@/packages/audit/append";
 import { buildTinyGlb } from "@/packages/vitronic/tiny-glb";
 import type { VitronicSummary } from "@/infrastructure/vitronic-types";
 
-import type { VitronicIngestInput, VitronicSnapshotPorts } from "./connection";
+import type {
+  storeExportSnapshot as StoreExportSnapshot,
+  VitronicIngestInput,
+  VitronicSnapshotPorts,
+} from "./connection";
 import type { createVitronicSyncHandler as CreateSyncHandler } from "./sync-handler";
 import { SYNTHETIC_INGEST_BODY } from "./fixtures/synthetic-measurements";
 
@@ -107,6 +111,7 @@ let loadGlb: (
 ) => Promise<Uint8Array | null>;
 let VitronicSubjectNotOwnedError: new () => Error;
 let createVitronicSyncHandler: typeof CreateSyncHandler;
+let storeExportSnapshot: typeof StoreExportSnapshot;
 let ingestVitronicForUser: (params: {
   readonly userId: string;
   readonly actor: string;
@@ -133,7 +138,7 @@ beforeAll(async () => {
   const { resetServerEnvCacheForTests } = await import("@/infrastructure/env");
   resetServerEnvCacheForTests();
   ({ persistGlb, loadGlb } = await import("@/packages/vitronic/glb"));
-  ({ ingestVitronicForUser, VitronicSubjectNotOwnedError } =
+  ({ ingestVitronicForUser, VitronicSubjectNotOwnedError, storeExportSnapshot } =
     await import("./connection"));
   ({ createVitronicSyncHandler } = await import("./sync-handler"));
 });
@@ -457,4 +462,68 @@ test("the live sync route accepts a corrected scan key and rejects invalid keys"
     expect((await submit({ probandId })).status).toBe(400);
   }
   expect(received).toEqual([undefined, 42]);
+});
+
+describe("an imported export is stored only under a subject its key fits", () => {
+  /** Subject id -> scanner key, as the subjects table holds it now. */
+  const KEYS: Readonly<Record<string, number | null>> = {
+    "sub-self": 7,
+    "sub-file": null,
+  };
+
+  const importPorts = (): Partial<VitronicSnapshotPorts> => {
+    const base = testPorts().database!();
+    return {
+      ...testPorts(),
+      database: () => ({
+        ...base,
+        $transaction: async (work) =>
+          work({
+            vitronicSubject: {
+              // Counts a row only if its key is the one the write expects.
+              updateMany: async ({ where }) => ({
+                count:
+                  SUBJECT_OWNERS[where.id] === where.userId &&
+                  KEYS[where.id] === where.probandId
+                    ? 1
+                    : 0,
+              }),
+            },
+            vitronicSnapshot: {
+              findFirst: async () => null,
+              upsert: base.vitronicSnapshot.upsert,
+            },
+            vitronicConnection: {
+              update: async () => ({}),
+              updateMany: base.vitronicConnection.updateMany,
+            },
+          }),
+      }),
+    };
+  };
+
+  const store = (subjectId: string, exportKey: number | null) =>
+    storeExportSnapshot({
+      userId: USER_ID,
+      actor: ACTOR,
+      exportKey,
+      input: { subjectId, scan_id: "4242", viatar: { viatar_id: 4242 } },
+      ports: importPorts(),
+    });
+
+  test("a subject with a key takes an export carrying that key", async () => {
+    await store("sub-self", 7);
+    expect(recorded.snapshots).toHaveLength(1);
+  });
+
+  test("a subject made from files, with no key, takes any export", async () => {
+    await store("sub-file", 8);
+    expect(recorded.snapshots).toHaveLength(1);
+  });
+
+  test("an export carrying another key is refused in the transaction", async () => {
+    await expect(store("sub-self", 8)).rejects.toThrow();
+    await expect(store("sub-self", null)).rejects.toThrow();
+    expect(recorded.snapshots).toHaveLength(0);
+  });
 });

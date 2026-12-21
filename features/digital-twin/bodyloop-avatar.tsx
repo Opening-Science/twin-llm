@@ -1621,7 +1621,7 @@ export const BodyLoopAvatar = ({
               ) : null}
             </div>
           ) : null}
-          {preview === undefined && subjectId.length > 0 ? (
+          {preview === undefined && subjectId.length > 0 && !isDemo ? (
             <BodyLoopExportImport
               subjectId={subjectId}
               onImported={() => void reloadScanLists(subjectId)}

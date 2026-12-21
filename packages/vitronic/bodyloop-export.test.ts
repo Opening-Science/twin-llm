@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { strToU8, zipSync } from "fflate";
 
+import { buildStoredGeometry } from "./geometry";
 import {
   ExportReadError,
   exportFitsSubject,
@@ -9,6 +10,14 @@ import {
   pairExportFiles,
   readExportZip,
 } from "./bodyloop-export";
+
+/** A marker as the export writes one: `path` where the API says `marker_path`. */
+const AT_MARKER = {
+  path: "avatar.top",
+  label: "Top",
+  position: [0, 1.75, 0],
+  normal: [0, 1, 0],
+};
 
 /** A synthetic export zip laid out as the scanner writes one; no real person. */
 const PERSON = {
@@ -39,14 +48,24 @@ const exportZip = (files: Record<string, unknown> = {}) =>
       "proband.json": strToU8(JSON.stringify(PERSON)),
       "measurements.json": strToU8(
         JSON.stringify({
-          heights: [{ label: "Body height", path: "h/body", height: 1.75, details: {} }],
+          heights: [
+            {
+              label: "Body height",
+              path: "avatar.height",
+              height: 1.75,
+              details: { at_marker: AT_MARKER },
+            },
+          ],
           crosssections: [
             {
               label: "Waist",
-              path: "c/waist",
-              areas: [],
-              circumferences: [0.8],
-              details: {},
+              path: "torso.waist",
+              areas: { convex_area: 0.05, perimeter_area: 0.05 },
+              circumferences: {
+                convex_circumference: 0.8,
+                perimeter_circumference: 0.82,
+              },
+              details: { at_marker: AT_MARKER },
             },
           ],
           properties: [{ label: "Volume", path: "p/volume", value: 0.07 }],
@@ -108,7 +127,56 @@ describe("reading a BodyLoop export zip", () => {
     expect(Object.keys(sets).sort()).toEqual(
       ["angle", "axis", "cross_section", "distance", "height", "properties"].sort(),
     );
-    expect(sets.height).toEqual(measurements.heights);
+    expect(sets.height).toEqual([
+      {
+        label: "Body height",
+        height: 1.75,
+        height_path: "avatar.height",
+        at_marker: "avatar.top",
+        details: {
+          at_marker: {
+            label: "Top",
+            marker_path: "avatar.top",
+            position: [0, 1.75, 0],
+            normal: [0, 1, 0],
+          },
+        },
+      },
+    ]);
+    expect(sets.properties).toEqual([
+      { label: "Volume", value: 0.07, property_path: "p/volume" },
+    ]);
+  });
+
+  test("the renamed rows are what the body geometry reads", () => {
+    const { measurements } = readExportZip(exportZip());
+    const geometry = buildStoredGeometry(measurementSetsOf(measurements));
+    expect(
+      geometry.measures.map(({ kind, path, value, positions }) => ({
+        kind,
+        path,
+        value,
+        positions,
+      })),
+    ).toEqual([
+      { kind: "height", path: "avatar.height", value: 1.75, positions: [[0, 1.75, 0]] },
+      {
+        kind: "crosssection",
+        path: "torso.waist",
+        value: 0.8,
+        positions: [[0, 1.75, 0]],
+      },
+    ]);
+  });
+
+  test("a malformed measurement row refuses the export", () => {
+    const bad = zipSync({
+      m: {
+        "viatar.json": strToU8('{"viatar_id":1,"proband_id":2}'),
+        "measurements.json": strToU8('{"heights":[{"path":"a","height":"tall"}]}'),
+      },
+    });
+    expect(() => readExportZip(bad)).toThrow(ExportReadError);
   });
 });
 

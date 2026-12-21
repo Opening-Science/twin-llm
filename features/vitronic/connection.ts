@@ -219,7 +219,7 @@ export type VitronicSnapshotTx = {
   vitronicSubject: {
     updateMany: (args: {
       where: { id: string; userId: string; probandId: number | null; isSelf?: true };
-      data: { probandId: number };
+      data: { probandId: number | null };
     }) => Promise<{ count: number }>;
   };
   vitronicSnapshot: {
@@ -233,6 +233,10 @@ export type VitronicSnapshotTx = {
     update: (args: {
       where: { userId: string };
       data: { lastSyncAt: Date; probandId?: number };
+    }) => Promise<unknown>;
+    updateMany: (args: {
+      where: { userId: string };
+      data: { lastSyncAt: Date };
     }) => Promise<unknown>;
   };
 };
@@ -335,6 +339,8 @@ const persistSnapshot = async (params: {
   readonly tool?: string;
   readonly ports?: Partial<VitronicSnapshotPorts>;
   readonly scannerKey?: { readonly saved: number | null; readonly used: number };
+  /** For an export import: the export's scanner key, checked in the write's transaction. */
+  readonly importKey?: number | null;
 }) => {
   const ports = { ...defaultSnapshotPorts(), ...params.ports };
   const owned = await ports.database().vitronicSubject.findFirst({
@@ -460,6 +466,36 @@ const persistSnapshot = async (params: {
           lastSyncAt: syncedAt,
           ...(changed ? { probandId: scannerKey.used } : {}),
         },
+      });
+    });
+  } else if (params.importKey !== undefined) {
+    const exportKey = params.importKey;
+    const subjectWhere = { id: key.subjectId, userId: params.userId };
+    await ports.database().$transaction(async (tx) => {
+      // As a scanner pull does, the subject row is written (unchanged) first, so
+      // a key edit cannot land between this check and the snapshot. A subject
+      // with a key takes only an export carrying it; one without a key, any.
+      const keyed =
+        exportKey != null &&
+        (
+          await tx.vitronicSubject.updateMany({
+            where: { ...subjectWhere, probandId: exportKey },
+            data: { probandId: exportKey },
+          })
+        ).count === 1;
+      const keyless =
+        !keyed &&
+        (
+          await tx.vitronicSubject.updateMany({
+            where: { ...subjectWhere, probandId: null },
+            data: { probandId: null },
+          })
+        ).count === 1;
+      if (!keyed && !keyless) throw new VitronicScanKeyConflictError();
+      await tx.vitronicSnapshot.upsert(write);
+      await tx.vitronicConnection.updateMany({
+        where: { userId: params.userId },
+        data: { lastSyncAt: syncedAt },
       });
     });
   } else {
@@ -1047,10 +1083,10 @@ export const importScannerExport = async (params: {
   const subject = await requireSubjectForUser(params.userId, params.subjectId);
   if (!exportFitsSubject(subject.probandId, params.viatar.proband_id))
     throw new VitronicScanKeyConflictError();
-  return persistSnapshot({
+  return storeExportSnapshot({
     userId: params.userId,
     actor: params.actor,
-    tool: VITRONIC_IMPORT_AUDIT_TOOL,
+    exportKey: params.viatar.proband_id ?? null,
     input: scannerSnapshotInput(
       subject.id,
       params.viatar,
@@ -1060,6 +1096,27 @@ export const importScannerExport = async (params: {
     ),
   });
 };
+
+/**
+ * Stores an imported export's snapshot. The scanner key is checked again in
+ * the write's transaction: the check in `importScannerExport` refuses early,
+ * before the mesh is written; this one holds against a key edit meanwhile.
+ */
+export const storeExportSnapshot = (params: {
+  readonly userId: string;
+  readonly actor: string;
+  readonly exportKey: number | null;
+  readonly input: VitronicIngestInput;
+  readonly ports?: Partial<VitronicSnapshotPorts>;
+}) =>
+  persistSnapshot({
+    userId: params.userId,
+    actor: params.actor,
+    tool: VITRONIC_IMPORT_AUDIT_TOOL,
+    input: params.input,
+    importKey: params.exportKey,
+    ...(params.ports ? { ports: params.ports } : {}),
+  });
 
 export const syncVitronicSubjectScan = async (params: {
   readonly userId: string;

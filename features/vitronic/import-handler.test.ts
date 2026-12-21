@@ -44,7 +44,10 @@ const scan = JSON.stringify({
   proband_id: 7,
   crtime: "2026-12-01T09:00:00Z",
 });
-const measurements = JSON.stringify({ heights: [{ height: 1.75 }], crosssections: [] });
+const measurements = JSON.stringify({
+  heights: [{ path: "avatar.height", label: "Body height", height: 1.75 }],
+  crosssections: [],
+});
 
 const post = (handler: ReturnType<typeof setup>["handler"], body: FormData) =>
   handler(
@@ -76,7 +79,10 @@ describe("importing one scan of a BodyLoop export", () => {
         proband_id: 7,
         meta: { crtime: "2026-12-01T09:00:00Z" },
       },
-      sets: { height: [{ height: 1.75 }], cross_section: [] },
+      sets: {
+        height: [{ height_path: "avatar.height", label: "Body height", height: 1.75 }],
+        cross_section: [],
+      },
     });
     expect(calls[0]!.glb).toEqual(GLB);
   });
@@ -97,6 +103,17 @@ describe("importing one scan of a BodyLoop export", () => {
       }),
     );
     expect(extraKey.status).toBe(400);
+    expect(calls).toHaveLength(0);
+  });
+
+  test("refuses a measurement row that is not the export's shape", async () => {
+    const { handler, calls } = setup();
+    const bad = JSON.stringify({ heights: [{ path: "avatar.height", height: "tall" }] });
+    const response = await post(
+      handler,
+      form({ scan, measurements: bad, glb: new Blob([GLB]) }),
+    );
+    expect(response.status).toBe(400);
     expect(calls).toHaveLength(0);
   });
 

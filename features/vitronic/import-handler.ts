@@ -75,6 +75,24 @@ export const IMPORT_COPY = {
   failed: "Could not store the BodyLoop export.",
 } as const;
 
+/**
+ * The request's form. Read here so the raw body (as large as the mesh) is
+ * unreachable once parsed, and only the form's copy is held after this.
+ */
+const readForm = async (request: Request): Promise<FormData | "too-large" | null> => {
+  const body = await request.arrayBuffer().catch(() => null);
+  if (!body) return null;
+  // A body that reached the proxy's buffer may have been cut.
+  if (reachedProxyLimit(body.byteLength)) return "too-large";
+  try {
+    return await new Response(body, {
+      headers: { "content-type": request.headers.get("content-type") ?? "" },
+    }).formData();
+  } catch {
+    return null;
+  }
+};
+
 export const createVitronicImportHandler = (deps: VitronicImportDeps) => {
   return async (request: Request, context: ImportRouteContext) => {
     if (!deps.vitronicEnv()) return fail(IMPORT_COPY.notConfigured, 503);
@@ -93,19 +111,9 @@ export const createVitronicImportHandler = (deps: VitronicImportDeps) => {
     if (declaresOverProxyLimit(request.headers.get("content-length"))) {
       return fail(UPLOAD_TOO_LARGE, 413);
     }
-    const body = await request.arrayBuffer().catch(() => null);
-    if (!body) return fail(IMPORT_COPY.incomplete, 400);
-    // A body that reached the proxy's buffer may have been cut.
-    if (reachedProxyLimit(body.byteLength)) return fail(UPLOAD_TOO_LARGE, 413);
-
-    let form: FormData;
-    try {
-      form = await new Response(body, {
-        headers: { "content-type": request.headers.get("content-type") ?? "" },
-      }).formData();
-    } catch {
-      return fail(IMPORT_COPY.incomplete, 400);
-    }
+    const form = await readForm(request);
+    if (form === "too-large") return fail(UPLOAD_TOO_LARGE, 413);
+    if (!form) return fail(IMPORT_COPY.incomplete, 400);
     if ([...form.keys()].some((key) => !FIELDS.has(key))) {
       return fail(IMPORT_COPY.incomplete, 400);
     }
