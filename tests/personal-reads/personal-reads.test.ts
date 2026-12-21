@@ -655,6 +655,11 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
     whileLocked:
       "called by the scanner, not the browser; while locked it opens no secret, answers 423 and writes a vault.locked.skip row (#341)",
   },
+  "GET /api/maps/[...path]": {
+    whileLocked: OPEN_NOT_PERSONAL,
+    kind: "exempt",
+    why: "the offline street map's files: an OpenStreetMap city extract, fonts and icons, the same for everyone",
+  },
   "GET /api/anatomy/status": {
     whileLocked: OPEN_NOT_PERSONAL,
     kind: "exempt",

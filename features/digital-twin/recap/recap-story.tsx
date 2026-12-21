@@ -231,12 +231,11 @@ export const RecapStory = ({
   );
 
   // The address names the card, so a link or a reload opens on it.
+  // The prototype's street map switch (?map=1) stays on as cards change.
   useEffect(() => {
-    window.history.replaceState(
-      null,
-      "",
-      recapLink(basePath, { period: recap.period, card: card.id }),
-    );
+    const link = recapLink(basePath, { period: recap.period, card: card.id });
+    const streetMap = new URLSearchParams(window.location.search).get("map") === "1";
+    window.history.replaceState(null, "", streetMap ? `${link}&map=1` : link);
   }, [basePath, recap.period, card.id]);
 
   // The timer fills the open segment, then the story moves on. Time on a
