@@ -120,12 +120,14 @@ export const saveEvent = (
 export const listEvent = (
   context: AuditContext,
   datasets: readonly Readonly<{ id: string; rowCount: number }>[],
+  /** Scan subjects whose names were opened for the GPX picker. */
+  subjects: number = 0,
 ): AppendInput =>
   event(
     context,
     PERSONAL_DATA_AUDIT.list,
     {},
-    { datasets: datasets.length },
+    { datasets: datasets.length, subjects },
     datasets.length,
   );
 

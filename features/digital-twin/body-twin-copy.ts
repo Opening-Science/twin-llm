@@ -37,3 +37,15 @@ export const PANEL_IDS = {
   /** Not a panel: the Heart chambers toggle (#53), kept the same way. */
   heartChambers: "twin-heart-chambers",
 } as const;
+
+/** Importing scans from a BodyLoop file export into a subject. */
+export const EXPORT_IMPORT_COPY = {
+  open: "Import BodyLoop export",
+  importing: "Importing…",
+  hint: "Pick each scan's .glb and .zip from the export (01_Scan.glb with 01_Scan.zip). The person's details in the zip are not read or sent.",
+  sending: "importing…",
+  stored: "stored",
+  unpaired: "no matching .glb or .zip with the same name",
+  unreadable: "could not read this export",
+  failed: "could not be stored",
+} as const;

@@ -18,17 +18,21 @@ export type ChartDigest = (data: Uint8Array<ArrayBuffer>) => Promise<ArrayBuffer
 
 const sha256: ChartDigest = (data) => crypto.subtle.digest("SHA-256", data);
 
-/** The storage key for a subject, or `null` when it cannot be hashed here. */
+/**
+ * The storage key for a subject, or `null` when it cannot be hashed here.
+ * Saved panels (#944) use the same hash under their own prefix.
+ */
 export const chartMemoryKey = async (
   subjectRef: string,
   digest: ChartDigest = sha256,
+  prefix: string = CHART_MEMORY_PREFIX,
 ): Promise<string | null> => {
   try {
     const hash = await digest(new TextEncoder().encode(subjectRef));
     const hex = Array.from(new Uint8Array(hash), (byte) =>
       byte.toString(16).padStart(2, "0"),
     ).join("");
-    return `${CHART_MEMORY_PREFIX}${hex}`;
+    return `${prefix}${hex}`;
   } catch {
     return null;
   }

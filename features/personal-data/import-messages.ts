@@ -16,5 +16,7 @@ export const IMPORT_MESSAGES = {
   saveFailed: "The import could not be saved. Nothing was stored; try again.",
   notFound: "That dataset is not there any more.",
   badName: "Give the dataset a name.",
+  noSubject:
+    "That person is not one of your subjects any more. Pick who walked it again.",
   failed: "Something went wrong. Try again.",
 } as const;

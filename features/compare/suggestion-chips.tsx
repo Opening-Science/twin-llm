@@ -38,11 +38,18 @@ const useSuggestions = (subjectRef: string | undefined): Suggestions | null => {
 export const SuggestionChips = ({
   subjectRef,
   onPick,
+  onSubject,
 }: Readonly<{
   subjectRef?: string;
   onPick: (question: SuggestedQuestion) => void;
+  /** The synthetic subject the chips are about, or null when they name none. */
+  onSubject?: (subjectRef: string | null) => void;
 }>) => {
   const suggestions = useSuggestions(subjectRef);
+  const named = suggestions?.subjectRef ?? null;
+  useEffect(() => {
+    onSubject?.(named);
+  }, [named, onSubject]);
   if (suggestions === null || suggestions.questions.length === 0) return null;
   return (
     <div className="mb-2 flex flex-col gap-1.5">

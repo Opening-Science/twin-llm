@@ -23,6 +23,7 @@ export const TWIN_HERO_COPY = {
   controls: "3D viewer controls",
   referenceUnavailable:
     "Reference anatomy is unavailable. Showing the model from Your Twin.",
+  retry: "Try again",
 } as const;
 export const SOURCES_TITLE = "Sources";
 export const SOURCES_NOTE = "Where this twin's data comes from.";
@@ -299,6 +300,26 @@ export const YOUR_DAY_COPY = {
     activityLevels:
       "Timed activity levels in Day Replay. Select an interval to jump to it.",
     sleepOnTimeline: "Sleep is shown on the replay timeline, not as a chart.",
+    panels: {
+      title: "Saved panels",
+      none: "No saved panels yet. Pick one to six charts below and save them under a name.",
+      show: (name: string, count: number) =>
+        `Show ${name}: ${count} ${count === 1 ? "chart" : "charts"}`,
+      count: (count: number) => `${count} ${count === 1 ? "chart" : "charts"}`,
+      notOnOffer: "None of these charts can be shown with this data.",
+      remove: (name: string) => `Delete saved panel ${name}`,
+      nameLabel: "Panel name",
+      namePlaceholder: "Name this selection",
+      save: "Save as panel",
+      saved: (name: string) => `Saved panel ${name}.`,
+      replaces: (name: string) => `A panel called ${name} exists; saving replaces it.`,
+      problem: {
+        name: "Give the panel a name of up to 40 characters.",
+        empty: "Pick at least one chart to save a panel.",
+        tooMany: "A panel holds up to six charts.",
+        unsupported: "A panel can only hold charts that can be shown here.",
+      },
+    },
   },
   personal: {
     signIn: "Sign in to replay your data.",
@@ -319,6 +340,7 @@ export const YOUR_DAY_COPY = {
     noWebgl: "The reference atlas needs WebGL.",
     contextLost: "The 3D view lost its WebGL context.",
     failed: "The reference atlas could not be loaded.",
+    retry: "Try again",
     loading: "Loading reference atlas…",
   },
 } as const;

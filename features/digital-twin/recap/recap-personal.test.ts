@@ -14,7 +14,12 @@ import {
   connectedDayObservations,
   importedDayObservations,
 } from "../day/data/your-day-personal-observations";
-import { personalRecapDays, RECAP_PRIMARY, type SleepPeriod } from "./recap-personal";
+import {
+  personalRecapDays,
+  RECAP_PRIMARY,
+  type SleepPeriod,
+  type Workout,
+} from "./recap-personal";
 
 /**
  * Every fixture here is a small made-up provider record run through the same
@@ -238,11 +243,14 @@ describe("personal recap days", () => {
     expect(day.sources).toMatchObject({ sleep: "Oura", hrv: "Oura" });
   });
 
-  test("Oura's lowest sleep heart rate is not taken for a resting heart rate", () => {
-    // Oura sends 103222-6 "Heart rate.minimum", a different statistic.
-    expect(one(oura([NIGHT])).sources.heart).toBeNull();
-    expect(one([...oura([NIGHT]), ...whoop()]).day.restingHr).toBe(58);
-    expect(one([...oura([NIGHT]), ...whoop()]).sources.heart).toBe("WHOOP");
+  test("Oura's lowest overnight heart rate stands in for resting, as Oura's app shows it", () => {
+    // Oura sends 103222-6 "Heart rate.minimum" for the night.
+    expect(one(oura([NIGHT])).day.restingHr).toBe(NIGHT.lowest);
+    expect(one(oura([NIGHT])).sources.heart).toBe("Oura");
+    // Oura comes first for heart, so WHOOP's recovery does not replace it.
+    expect(one([...oura([NIGHT]), ...whoop()]).sources.heart).toBe("Oura");
+    // The night's reading, never a nap's.
+    expect(one(oura([NIGHT, NAP])).day.restingHr).toBe(NIGHT.lowest);
   });
 
   test("a nap synced after the night never replaces the night", () => {
@@ -284,6 +292,47 @@ describe("personal recap days", () => {
     expect(day.sources).toMatchObject({ heart: "WHOOP", hrv: "WHOOP", sleep: null });
   });
 
+  test("WHOOP's time asleep is its time in bed times its efficiency, per sleep", () => {
+    const sleep = {
+      id: "sleep-synthetic-w",
+      start: "2026-11-01T23:00:00.000Z",
+      end: "2026-11-02T06:30:00.000Z",
+      timezone_offset: "+01:00",
+      nap: false,
+      score_state: "SCORED",
+      score: {
+        stage_summary: { total_in_bed_time_milli: 27_000_000 },
+        sleep_performance_percentage: 90,
+        sleep_efficiency_percentage: 90,
+      },
+    };
+    const rows = (efficiency?: number) =>
+      connectedDayObservations(
+        buildWhoopFhirBundle(
+          {
+            ...WHOOP_PAYLOAD,
+            sleep: [
+              {
+                ...sleep,
+                score: { ...sleep.score, sleep_efficiency_percentage: efficiency },
+              },
+            ],
+          } as unknown as WhoopHostPayload,
+          META,
+        ),
+        "WHOOP",
+        DAY,
+        ZONE,
+      );
+    // 450 minutes in bed at 90% is 405 minutes asleep.
+    expect(one(rows(90)).day.sleepMinutes).toBe(405);
+    expect(one(rows(90)).sources.sleep).toBe("WHOOP");
+    // Without its efficiency the sleep stays empty rather than guessed.
+    expect(one(rows(undefined)).day.sleepMinutes).toBeNull();
+    // Oura still comes first for sleep.
+    expect(one([...rows(90), ...oura([NIGHT])]).day.sleepMinutes).toBe(441);
+  });
+
   test("Google's daily HRV average wins over its later 5-minute samples", () => {
     const day = one(
       google([
@@ -309,8 +358,8 @@ describe("personal recap days", () => {
 
   test("two devices on one night are never averaged: the primary wins", () => {
     const day = one([...whoop(), ...google([googleDailyHrv(39)]), ...oura([NIGHT])]);
-    expect(day.day).toMatchObject({ hrvMs: 49, restingHr: 58, sleepMinutes: 441 });
-    expect(day.sources).toMatchObject({ hrv: "Oura", heart: "WHOOP", sleep: "Oura" });
+    expect(day.day).toMatchObject({ hrvMs: 49, restingHr: 51, sleepMinutes: 441 });
+    expect(day.sources).toMatchObject({ hrv: "Oura", heart: "Oura", sleep: "Oura" });
   });
 
   test("an imported sleep comes before WHOOP's, after Oura's", () => {
@@ -399,6 +448,16 @@ describe("personal recap days", () => {
     expect(one([], [importedNight]).sources.rhythm).toBe("imported");
   });
 
+  test("WHOOP's main sleep gives bedtimes only after Oura and an imported series", () => {
+    const night = ouraPeriod(NIGHT);
+    const whoopNight: SleepPeriod = { ...night, device: "WHOOP" };
+    const importedNight: SleepPeriod = { ...night, device: "imported" };
+    expect(one([], [whoopNight]).day).toMatchObject({ bedtime: 340, wake: 430 });
+    expect(one([], [whoopNight]).sources.rhythm).toBe("WHOOP");
+    expect(one([], [whoopNight, importedNight]).sources.rhythm).toBe("imported");
+    expect(one([], [whoopNight, night]).sources.rhythm).toBe("Oura");
+  });
+
   test("with no sleep periods, rhythm drops out", () => {
     const day = one(oura([NIGHT]));
     expect(day.day).toMatchObject({ bedtime: null, wake: null });
@@ -414,7 +473,7 @@ describe("personal recap days", () => {
     expect(days[1]!.day.sleepMinutes).toBe(441);
   });
 
-  test("glucose, walks and active minutes have no source yet", () => {
+  test("glucose and walks have no source yet, nor active minutes without WHOOP", () => {
     const day = one(oura([NIGHT], 9_120)).day;
     expect([day.glucoseInRange, day.walkKm, day.walkMinutes, day.activeMinutes]).toEqual([
       null,
@@ -422,5 +481,34 @@ describe("personal recap days", () => {
       null,
       null,
     ]);
+  });
+
+  test("active minutes are the day's WHOOP workouts added up", () => {
+    const workouts: Workout[] = [
+      { device: "WHOOP", day: DAY, minutes: 45.5 },
+      { device: "WHOOP", day: DAY, minutes: 30 },
+    ];
+    const day = personalRecapDays([DAY], whoop(), [], ZONE, workouts)[0]!;
+    expect(day.day.activeMinutes).toBe(76);
+    // No steps from WHOOP, so the activity card names WHOOP for its minutes.
+    expect(day.day.steps).toBeNull();
+    expect(day.sources.activity).toBe("WHOOP");
+  });
+
+  test("a day WHOOP recorded without a workout is 0 active minutes", () => {
+    expect(one(whoop()).day.activeMinutes).toBe(0);
+  });
+
+  test("steps keep naming their own device when WHOOP adds the minutes", () => {
+    const workouts: Workout[] = [{ device: "WHOOP", day: DAY, minutes: 20 }];
+    const day = personalRecapDays(
+      [DAY],
+      [...oura([NIGHT], 9_120), ...whoop()],
+      [],
+      ZONE,
+      workouts,
+    )[0]!;
+    expect(day.day).toMatchObject({ steps: 9_120, activeMinutes: 20 });
+    expect(day.sources.activity).toBe("Oura");
   });
 });

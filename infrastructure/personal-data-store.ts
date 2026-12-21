@@ -2,12 +2,15 @@ import "server-only";
 
 import { Prisma } from "@/generated/prisma/client";
 import { CHUNK_ROWS } from "@/packages/personal-data/limits";
+import { encodeRoutePoints } from "@/packages/personal-data/route-points";
 import type { SavePlan } from "@/packages/personal-data/save-plan";
 import { storedColumns, storedRows } from "@/packages/personal-data/stored-table";
 import {
   type EffectivePrecision,
   IMPORT_KINDS,
+  isChatListedKind,
   isGenomeImportKind,
+  isRouteImportKind,
   isImportKind,
   type ImportKind,
 } from "@/packages/personal-data/types";
@@ -108,6 +111,7 @@ const CLINICAL = "personal_clinical_records";
 const TABLES = "personal_tables";
 const CHUNKS = "personal_table_chunks";
 const VARIANTS = "personal_variants";
+const ROUTES = "personal_routes";
 
 const toView =
   (cipher: FieldCipher) =>
@@ -250,6 +254,26 @@ const save = async (plan: SavePlan): Promise<SaveOutcome> => {
   const observations = plan.observations.map((row) => observationRow(cipher, ids, row));
   const clinical = plan.clinical.map((row) => clinicalRow(cipher, ids, row));
   const variants = plan.variants.map((row) => variantRow(cipher, ids, row));
+  const routes = plan.routes.map((route) => {
+    const id = newRowId();
+    return {
+      id,
+      datasetId,
+      userId,
+      subjectId: plan.routeSubjectId,
+      startedAt: route.startedAt,
+      endedAt: route.endedAt,
+      distanceM: cipher.sealText(
+        ROUTES,
+        "distance_m",
+        id,
+        String(Math.round(route.distanceM)),
+      ),
+      pointCount: route.points.length,
+      points: sealJson(cipher, ROUTES, "points", id, encodeRoutePoints(route.points)),
+      sourceRef: cipher.sealText(ROUTES, "source_ref", id, route.sourceRef),
+    };
+  });
   const table =
     plan.table === null
       ? null
@@ -290,6 +314,10 @@ const save = async (plan: SavePlan): Promise<SaveOutcome> => {
         }
         for (const batch of batches(variants)) {
           await tx.personalVariant.createMany({ data: batch });
+        }
+        // One route can hold 100,000 points: written one row at a time.
+        for (const route of routes) {
+          await tx.personalRoute.create({ data: route, select: { id: true } });
         }
         if (table !== null) {
           await tx.personalTable.create({ data: table });
@@ -349,7 +377,7 @@ export const personalDataStore = (): PersonalDataStore => ({
         select: { rowCount: true },
       });
       if (row === null) return null;
-      // Cascades to observations, clinical records, variants, the table and its chunks.
+      // Cascades to observations, clinical records, variants, routes, the table and its chunks.
       await tx.personalDataset.delete({ where: { id } });
       return row.rowCount;
     }),
@@ -461,11 +489,15 @@ const byDateNameId =
  * Fixed `findMany` / `groupBy` only, each capped by the caller's `take`.
  * Coded reads are held to LOINC; a series by name is held to rows with no code.
  * A genome VCF is not listed at all: its rows are read only under
- * `permitVcfVariantsRequest`, never by these tools.
+ * `permitVcfVariantsRequest`, never by these tools. A GPX route file is not
+ * listed by any chat tool: only Twin Recap reads its points.
  */
-/** Kinds the imported-data chat tools may list: every one but a genome file. */
-const CHAT_LISTED_KINDS: ImportKind[] = IMPORT_KINDS.filter(
-  (kind) => !isGenomeImportKind(kind),
+/** Kinds the imported-data chat tools may list: not a genome file, not a route file. */
+export const CHAT_LISTED_KINDS: ImportKind[] = IMPORT_KINDS.filter(isChatListedKind);
+
+/** Kinds the genome tool may name back: every one but a route file. */
+export const GENOME_TOOL_KINDS: ImportKind[] = IMPORT_KINDS.filter(
+  (kind) => !isRouteImportKind(kind),
 );
 
 /** The genome kinds: an imported VCF. */
@@ -774,7 +806,7 @@ export const genomeVariantReads = (
     const cipher = await cipherForUser(id);
     return (
       await database().personalDataset.findMany({
-        where: { userId: id },
+        where: { userId: id, kind: { in: GENOME_TOOL_KINDS } },
         orderBy: { createdAt: "desc" },
         select: SELECT,
       })

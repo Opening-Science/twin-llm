@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { createOpenAI } from "@ai-sdk/openai";
-import { generateText } from "ai";
+import { generateText, streamText } from "ai";
 
 import {
   type Disclosure,
@@ -60,11 +60,36 @@ const COMPLETION = {
   usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
 };
 
+/**
+ * The completion as the provider sends it: whole, or, for a streamed request,
+ * as server-sent chunks with the same text.
+ */
+const completionResponse = (
+  init: RequestInit | undefined,
+  completion: typeof COMPLETION,
+): Response => {
+  const body: unknown = JSON.parse(String(init?.body ?? "{}"));
+  if (Reflect.get(Object(body), "stream") !== true) return Response.json(completion);
+  const chunk = (delta: object, finish: string | null) =>
+    `data: ${JSON.stringify({
+      id: completion.id,
+      object: "chat.completion.chunk",
+      created: completion.created,
+      model: completion.model,
+      choices: [{ index: 0, delta, finish_reason: finish }],
+    })}\n\n`;
+  const content = completion.choices[0]?.message.content ?? "";
+  return new Response(
+    `${chunk({ role: "assistant", content }, null)}${chunk({}, "stop")}data: [DONE]\n\n`,
+    { headers: { "content-type": "text/event-stream" } },
+  );
+};
+
 const network = () => {
   const requests: string[] = [];
   const fetchFn = (async (_input: unknown, init?: RequestInit) => {
     requests.push(String(init?.body ?? ""));
-    return Response.json(COMPLETION);
+    return completionResponse(init, COMPLETION);
   }) as unknown as typeof fetch;
   return { requests, fetch: fetchFn };
 };
@@ -275,7 +300,7 @@ describe("starter questions (#414)", () => {
       },
       dataMode: () => "personal",
       recordSend: async () => undefined,
-      generateText,
+      streamText,
     })(true, "user_synthetic_1");
     const result = await generateStarterQuestions(
       { roles: ["self-tracker"], dataChoice: "own", interest, connected: ["Oura"] },

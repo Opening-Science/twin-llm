@@ -87,6 +87,40 @@ export const truncateLabel = (label: string, max: number): string =>
   label.length <= max ? label : `${label.slice(0, Math.max(1, max - 1))}…`;
 
 /**
+ * Rough width of one character as a share of the font size, by its shape:
+ * capitals and wide letters take more room than lower case, narrow letters
+ * and punctuation less. On the generous side, so an estimate never runs past
+ * the space it was given; no font is measured.
+ */
+const charWidth = (char: string): number => {
+  if ("iljtfI.,:;'|!()[] ".includes(char)) return 0.34;
+  if ("mwMW".includes(char)) return 0.9;
+  if (/[A-Z]/.test(char)) return 0.72;
+  if (/[0-9]/.test(char)) return 0.62;
+  if (char === "_" || char === "-" || char === "…") return 0.6;
+  return 0.58;
+};
+
+/** Estimated width in pixels of `label` set at `fontPx`. */
+export const labelWidth = (label: string, fontPx: number): number =>
+  [...label].reduce((sum, char) => sum + charWidth(char) * fontPx, 0);
+
+/**
+ * A label cut from its end, with an ellipsis, until its estimated width fits
+ * `widthPx` at `fontPx`. A label set right-aligned against a column grows to
+ * the left, so one that does not fit would lose its start too.
+ */
+export const fitLabel = (label: string, widthPx: number, fontPx: number): string => {
+  if (labelWidth(label, fontPx) <= widthPx) return label;
+  const chars = [...label];
+  for (let keep = chars.length - 1; keep > 1; keep -= 1) {
+    const cut = `${chars.slice(0, keep).join("")}…`;
+    if (labelWidth(cut, fontPx) <= widthPx) return cut;
+  }
+  return `${chars[0] ?? ""}…`;
+};
+
+/**
  * 1 January of every year inside [start, end], so a year label sits where that
  * year begins; a span inside one year gets its start instead.
  */

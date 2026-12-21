@@ -32,6 +32,8 @@ describe("reviewSummary", () => {
       tableRows: 0,
       tableColumns: 0,
       variants: 0,
+      routes: 0,
+      routeKm: 0,
       unmapped: 4,
     });
     expect(review.dateRange).toEqual({
@@ -228,6 +230,8 @@ describe("a genome VCF", () => {
       tableRows: 0,
       tableColumns: 0,
       variants: 4,
+      routes: 0,
+      routeKm: 0,
       unmapped: 1,
     });
     expect(review.dateRange).toBeNull();
