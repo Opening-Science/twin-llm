@@ -1,0 +1,358 @@
+import { Box3, Matrix4, Mesh, type Object3D, Quaternion, Vector3 } from "three";
+import { z } from "zod";
+
+import { groupKey, normaliseGroup } from "@/packages/anatomy/hra-groups";
+
+import { heartWorldBox } from "./heart-geometry";
+
+/**
+ * Fits BodyParts3D's vessels to an HRA atlas by anatomy rather than at the
+ * heart alone, for Your Twin's female demo body (`fullBodyVesselsOn`). The two
+ * donors differ in proportion and stance: anchored at the heart only, the head
+ * and neck arteries sat 4–5 cm beside the HRA brain and trachea, and the leg
+ * vessels about 5 cm inside the HRA legs, which stand wider apart.
+ *
+ * Three steps, none of which redraws a vessel:
+ * 1. Placed at the heart, so the aorta leaves the HRA heart, and scaled
+ *    uniformly, least squares over the brain, trachea and the top and bottom
+ *    of the spine.
+ * 2. What is left at those landmarks, sideways and front to back only, eased
+ *    by height between them: the vessels bend a little, their lengths stay.
+ * 3. Each leg turned and scaled as a whole onto the HRA leg, from the skin's
+ *    centre line at the thigh and the ankle, eased in from the bottom of the
+ *    spine down to the thigh.
+ */
+
+const structuresSchema = z.array(z.object({ name: z.string() }));
+
+export type LandmarkId = "brain" | "trachea" | "heart" | "spineTop" | "spineBottom";
+export const LANDMARKS: readonly LandmarkId[] = [
+  "brain",
+  "trachea",
+  "heart",
+  "spineTop",
+  "spineBottom",
+];
+type Landmarks = Readonly<Record<LandmarkId, Vector3>>;
+
+export type Pair = Readonly<{ source: Vector3; target: Vector3 }>;
+
+/**
+ * Uniform scale and offset (no turn) taking the sources to the targets, least
+ * squares, with `anchor` (one of the pairs) placed exactly.
+ */
+export const similarityFit = (pairs: readonly Pair[], anchor: Pair) => {
+  const sourceMean = anchor.source.clone();
+  const targetMean = anchor.target.clone();
+  let crossed = 0;
+  let spread = 0;
+  for (const { source, target } of pairs) {
+    const a = source.clone().sub(sourceMean);
+    crossed += a.dot(target.clone().sub(targetMean));
+    spread += a.lengthSq();
+  }
+  const scale = crossed / spread;
+  return { scale, offset: targetMean.addScaledVector(sourceMean, -scale) };
+};
+
+export type Level = Readonly<{ y: number; dx: number; dz: number }>;
+
+/** Sideways and front-to-back shift by height: linear between levels, held past the ends. */
+export const heightShift = (levels: readonly Level[]) => {
+  const sorted = [...levels].sort((a, b) => a.y - b.y);
+  return (y: number): Readonly<{ dx: number; dz: number }> => {
+    const first = sorted[0];
+    const last = sorted[sorted.length - 1];
+    if (!first || !last) return { dx: 0, dz: 0 };
+    if (y <= first.y) return first;
+    if (y >= last.y) return last;
+    const upper = sorted.findIndex((level) => level.y >= y);
+    const a = sorted[upper - 1] ?? first;
+    const b = sorted[upper] ?? last;
+    const t = b.y === a.y ? 0 : (y - a.y) / (b.y - a.y);
+    return { dx: a.dx + (b.dx - a.dx) * t, dz: a.dz + (b.dz - a.dz) * t };
+  };
+};
+
+export const smoothstep = (edge0: number, edge1: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+};
+
+/** Centre line of one leg's skin, at a thigh and an ankle height. */
+export type LegLine = Readonly<{ top: Vector3; bottom: Vector3 }>;
+
+type Skin = Readonly<{ points: readonly Vector3[]; floor: number; height: number }>;
+
+const skinOf = (points: readonly Vector3[]): Skin | null => {
+  if (points.length === 0) return null;
+  let floor = Infinity;
+  let top = -Infinity;
+  for (const { y } of points) {
+    floor = Math.min(floor, y);
+    top = Math.max(top, y);
+  }
+  return { points, floor, height: top - floor };
+};
+
+/** The lowest height between the legs where the skin closes over the midline. */
+export const crotchHeight = (skin: Skin, mid: number): number | null => {
+  const near = 0.006 * skin.height;
+  const close = skin.points.filter(({ x }) => Math.abs(x - mid) < near).map(({ y }) => y);
+  const low = skin.floor + 0.2 * skin.height;
+  const high = skin.floor + 0.6 * skin.height;
+  const candidates = close.filter((y) => y > low && y < high);
+  return candidates.length > 0 ? Math.min(...candidates) : null;
+};
+
+const bandCentre = (skin: Skin, mid: number, side: 1 | -1, y: number): Vector3 | null => {
+  const half = 0.006 * skin.height;
+  const reach = 0.15 * skin.height;
+  const centre = new Vector3();
+  let count = 0;
+  for (const point of skin.points) {
+    const out = (point.x - mid) * side;
+    if (Math.abs(point.y - y) > half || out <= 0 || out > reach) continue;
+    centre.add(point);
+    count += 1;
+  }
+  return count > 0 ? centre.divideScalar(count).setY(y) : null;
+};
+
+export const legLine = (
+  skin: Skin,
+  mid: number,
+  crotch: number,
+  side: 1 | -1,
+): LegLine | null => {
+  const at = (fraction: number) =>
+    bandCentre(skin, mid, side, skin.floor + fraction * (crotch - skin.floor));
+  const top = at(0.8);
+  const bottom = at(0.1);
+  return top && bottom ? { top, bottom } : null;
+};
+
+/** Turns and scales a leg as a whole about its thigh point, onto another leg's line. */
+export const legTransform = (from: LegLine, to: LegLine) => {
+  const fromAxis = from.bottom.clone().sub(from.top);
+  const toAxis = to.bottom.clone().sub(to.top);
+  const scale = toAxis.length() / fromAxis.length();
+  const turn = new Quaternion().setFromUnitVectors(
+    fromAxis.normalize(),
+    toAxis.normalize(),
+  );
+  return {
+    turn,
+    apply: (point: Vector3) =>
+      point.sub(from.top).applyQuaternion(turn).multiplyScalar(scale).add(to.top),
+  };
+};
+
+/** Every vertex of `root`'s meshes in world space, from those `keep` accepts. */
+const worldPoints = (
+  root: Object3D,
+  keep: (mesh: Mesh) => boolean,
+  vertex?: (mesh: Mesh, index: number) => boolean,
+): Vector3[] => {
+  const points: Vector3[] = [];
+  root.updateWorldMatrix(true, true);
+  root.traverse((node) => {
+    if (!(node instanceof Mesh) || !keep(node)) return;
+    const position = node.geometry.getAttribute("position");
+    for (let i = 0; i < position.count; i += 1) {
+      if (vertex && !vertex(node, i)) continue;
+      points.push(
+        new Vector3().fromBufferAttribute(position, i).applyMatrix4(node.matrixWorld),
+      );
+    }
+  });
+  return points;
+};
+
+const centre = (points: readonly Vector3[]): Vector3 | null =>
+  points.length > 0
+    ? new Box3().setFromPoints([...points]).getCenter(new Vector3())
+    : null;
+
+/** The mean of the highest or lowest few per cent of `points`: an end of the spine. */
+const endOf = (points: readonly Vector3[], top: boolean): Vector3 | null => {
+  if (points.length === 0) return null;
+  const sorted = [...points].sort((a, b) => (top ? b.y - a.y : a.y - b.y));
+  const few = sorted.slice(0, Math.max(1, Math.round(points.length * 0.04)));
+  return few
+    .reduce((sum, point) => sum.add(point), new Vector3())
+    .divideScalar(few.length);
+};
+
+const structureNames = new WeakMap<Mesh, readonly string[] | null>();
+const structuresOf = (mesh: Mesh): readonly string[] | null => {
+  const known = structureNames.get(mesh);
+  if (known !== undefined) return known;
+  let node: Object3D | null = mesh;
+  while (node && node.userData.structures === undefined) node = node.parent;
+  const parsed = structuresSchema.safeParse(node?.userData.structures);
+  const names = parsed.success ? parsed.data.map(({ name }) => name) : null;
+  structureNames.set(mesh, names);
+  return names;
+};
+
+/** Vertices of BodyParts3D structures whose name passes `test`, in one system. */
+const structurePoints = (
+  body: Object3D,
+  system: string,
+  test: (name: string) => boolean,
+): Vector3[] =>
+  worldPoints(
+    body,
+    (mesh) => mesh.userData.system === system,
+    (mesh, index) => {
+      const structures = structuresOf(mesh);
+      const id = mesh.geometry.getAttribute("_structure")?.getX(index);
+      const name = id === undefined ? undefined : structures?.[id];
+      return name !== undefined && test(name);
+    },
+  );
+
+const BRAIN_PART = /nerve|spinal cord|ganglion/;
+const VERTEBRA = /vertebra/;
+
+export type AtlasAnatomy = Readonly<{
+  landmarks: Landmarks;
+  skin: Skin;
+  /** The body's midline, sideways: the middle of the spine. */
+  mid: number;
+}>;
+
+/** BodyParts3D's landmarks, read from its structure names; null when any is missing. */
+export const bodyParts3dAnatomy = (
+  body: Object3D,
+  cardiovascular: Mesh,
+): AtlasAnatomy | null => {
+  const spine = structurePoints(body, "musculoskeletal", (name) => VERTEBRA.test(name));
+  const brain = centre(
+    structurePoints(body, "nervous", (name) => !BRAIN_PART.test(name)),
+  );
+  const trachea = centre(
+    structurePoints(body, "respiratory", (name) => name === "trachea"),
+  );
+  const heart = heartWorldBox(cardiovascular, true)?.getCenter(new Vector3()) ?? null;
+  const skin = skinOf(
+    worldPoints(body, (mesh) => mesh.userData.system === "integumentary"),
+  );
+  return anatomyFrom(brain, trachea, heart, spine, skin);
+};
+
+/** An HRA atlas's landmarks, read from its organ groups; null when any is missing. */
+export const hraAnatomy = (organs: Object3D): AtlasAnatomy | null => {
+  const inGroup =
+    (...groups: string[]) =>
+    (mesh: Mesh) => {
+      const raw = groupKey(mesh.userData, mesh.name);
+      return raw !== null && groups.includes(normaliseGroup(raw));
+    };
+  return anatomyFrom(
+    centre(worldPoints(organs, inGroup("allenbrain", "brain"))),
+    centre(worldPoints(organs, inGroup("trachea"))),
+    centre(worldPoints(organs, inGroup("heart"))),
+    worldPoints(organs, inGroup("vertebrae")),
+    skinOf(worldPoints(organs, inGroup("skin"))),
+  );
+};
+
+const anatomyFrom = (
+  brain: Vector3 | null,
+  trachea: Vector3 | null,
+  heart: Vector3 | null,
+  spine: readonly Vector3[],
+  skin: Skin | null,
+): AtlasAnatomy | null => {
+  const spineTop = endOf(spine, true);
+  const spineBottom = endOf(spine, false);
+  const middle = centre(spine);
+  if (!brain || !trachea || !heart || !spineTop || !spineBottom || !middle || !skin)
+    return null;
+  return {
+    landmarks: { brain, trachea, heart, spineTop, spineBottom },
+    skin,
+    mid: middle.x,
+  };
+};
+
+export type VesselFit = Readonly<{
+  /** Step 1 alone, as a matrix: for what needs one frame, such as particles. */
+  registration: Matrix4;
+  /** All three steps, in world space; `normal` is turned with the point. */
+  warp: (point: Vector3, normal: Vector3) => void;
+}>;
+
+/** The fit of BodyParts3D (`source`) onto an HRA atlas (`target`), both in world space. */
+export const fitVessels = (
+  source: AtlasAnatomy,
+  target: AtlasAnatomy,
+): VesselFit | null => {
+  const pairs = LANDMARKS.map((id) => ({
+    source: source.landmarks[id],
+    target: target.landmarks[id],
+  }));
+  const heart = pairs[LANDMARKS.indexOf("heart")];
+  if (!heart) return null;
+  const { scale, offset } = similarityFit(pairs, heart);
+  if (!Number.isFinite(scale) || scale <= 0) return null;
+  const registered = (point: Vector3) => point.multiplyScalar(scale).add(offset);
+  const shift = heightShift(
+    pairs.map(({ source: from, target: to }) => {
+      const at = registered(from.clone());
+      return { y: to.y, dx: to.x - at.x, dz: to.z - at.z };
+    }),
+  );
+  const stepTwo = (point: Vector3) => {
+    registered(point);
+    const { dx, dz } = shift(point.y);
+    return point.add(new Vector3(dx, 0, dz));
+  };
+
+  const sourceSkin = skinOf(source.skin.points.map((point) => stepTwo(point.clone())));
+  const sourceMid = stepTwo(source.landmarks.spineBottom.clone()).x;
+  const sourceCrotch = sourceSkin && crotchHeight(sourceSkin, sourceMid);
+  const targetCrotch = crotchHeight(target.skin, target.mid);
+  if (!sourceSkin || sourceCrotch === null || targetCrotch === null) return null;
+  const lines = ([1, -1] as const).map((side) => {
+    const from = legLine(sourceSkin, sourceMid, sourceCrotch, side);
+    const to = legLine(target.skin, target.mid, targetCrotch, side);
+    return from && to ? { from, transform: legTransform(from, to) } : null;
+  });
+  const [left, right] = lines;
+  if (!left || !right) return null;
+  // Eased in from the bottom of the spine, where the aorta divides, down to the
+  // thigh, so the pelvis takes up the donors' different hip heights gently. It
+  // is read before the legs move; the hands, further out, keep still.
+  const easeTop = target.landmarks.spineBottom.y;
+  const easeBottom = Math.min(left.from.top.y, right.from.top.y);
+  const handsFrom = 0.105 * source.skin.height * scale;
+  const handsTo = 0.118 * source.skin.height * scale;
+  if (!(easeTop > easeBottom)) return null;
+
+  const leg = new Vector3();
+  const turned = new Vector3();
+  return {
+    registration: new Matrix4().makeScale(scale, scale, scale).setPosition(offset),
+    warp: (point, normal) => {
+      stepTwo(point);
+      const out = point.x - sourceMid;
+      const weight =
+        smoothstep(easeTop, easeBottom, point.y) *
+        // At the midline the two legs meet; below the crotch each leg is whole.
+        Math.max(
+          smoothstep(0.005, 0.03, Math.abs(out)),
+          smoothstep(sourceCrotch + 0.01, sourceCrotch - 0.03, point.y),
+        ) *
+        (1 - smoothstep(handsFrom, handsTo, Math.abs(out)));
+      if (weight <= 0) return;
+      const { transform } = out > 0 ? left : right;
+      transform.apply(leg.copy(point));
+      point.lerp(leg, weight);
+      turned.copy(normal).applyQuaternion(transform.turn);
+      normal.lerp(turned, weight).normalize();
+    },
+  };
+};

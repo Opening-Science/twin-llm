@@ -74,7 +74,7 @@ export const CT_REFERENCE_CREDIT =
 export const CT_REFERENCE_NOT_INSTALLED_API =
   "CT reference not here. Put the pinned s0859 build in the anatomy dir; bun run anatomy:fetch --skeleton s0859 checks it.";
 /** BodyParts3D's vessels drawn in an HRA atlas (`fullBodyVesselsOn`). */
-export const VESSELS_CREDIT = `Blood vessels: ${ATLASES.bodyparts3d.attribution} Scaled to this atlas's height and placed at its heart by TwinLLM.`;
+export const VESSELS_CREDIT = `Blood vessels: ${ATLASES.bodyparts3d.attribution} Fitted to this atlas's heart, brain, trachea, spine and legs by TwinLLM.`;
 
 export const HIGHLIGHT_LABEL = "Highlight";
 export const HIGHLIGHT_NONE = "None";

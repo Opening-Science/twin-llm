@@ -1,4 +1,12 @@
-import { Box3, BufferAttribute, Matrix4, Mesh, type Object3D, Vector3 } from "three";
+import {
+  Box3,
+  BufferAttribute,
+  type BufferGeometry,
+  Matrix4,
+  Mesh,
+  type Object3D,
+  Vector3,
+} from "three";
 import { type GLTF } from "three/addons/loaders/GLTFLoader.js";
 
 import { groupKey, normaliseGroup } from "@/packages/anatomy/hra-groups";
@@ -8,6 +16,7 @@ import { disposeObject3D } from "../dispose-object";
 import { type BodySex } from "./atlas-sex";
 import { heartVertexMask, heartWorldBox } from "./heart-geometry";
 import { holdAtlasGltf, loadAtlasGltf } from "./load-atlas";
+import { bodyParts3dAnatomy, fitVessels, hraAnatomy, type VesselFit } from "./vessel-fit";
 
 const VESSEL_FRAME = "vesselFrame";
 
@@ -21,8 +30,53 @@ export const vesselFrameOf = (root: Object3D): Matrix4 | null => {
   return frame instanceof Matrix4 ? frame : null;
 };
 
-/** Moves BodyParts3D's vessels into `organs`; returns their frame there (`vesselFrameOf`). */
-export function replaceStandaloneVasculature(organs: Object3D, body: Object3D): Matrix4 {
+/** Bakes `fit` into world-space copies of the vessel vertices, then into `organs`' frame. */
+const bakeFit = (
+  geometry: BufferGeometry,
+  fit: VesselFit,
+  fromWorld: Matrix4,
+  intoOrgans: Matrix4,
+) => {
+  const position = geometry.getAttribute("position");
+  const normal = geometry.getAttribute("normal");
+  const positions = new Float32Array(position.count * 3);
+  const normals = normal ? new Float32Array(position.count * 3) : null;
+  const toWorldNormal = new Matrix4().extractRotation(fromWorld);
+  const intoOrgansNormal = new Matrix4().extractRotation(intoOrgans);
+  const point = new Vector3();
+  const direction = new Vector3();
+  for (let i = 0; i < position.count; i += 1) {
+    point.fromBufferAttribute(position, i).applyMatrix4(fromWorld);
+    if (normal)
+      direction.fromBufferAttribute(normal, i).applyMatrix4(toWorldNormal).normalize();
+    else direction.set(0, 1, 0);
+    fit.warp(point, direction);
+    point.applyMatrix4(intoOrgans).toArray(positions, i * 3);
+    if (normals)
+      direction
+        .applyMatrix4(intoOrgansNormal)
+        .normalize()
+        .toArray(normals, i * 3);
+  }
+  geometry.setAttribute("position", new BufferAttribute(positions, 3));
+  if (normals) geometry.setAttribute("normal", new BufferAttribute(normals, 3));
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+};
+
+/**
+ * Moves BodyParts3D's vessels into `organs`; returns their frame there
+ * (`vesselFrameOf`). By default they are registered at the heart and scaled by
+ * stature, one matrix, so particles authored on BodyParts3D follow them
+ * exactly (Your Day). With `fitToAnatomy` they are fitted to the atlas's
+ * brain, trachea, heart, spine and legs instead (`vessel-fit.ts`, Your Twin);
+ * the frame is then the fit's overall step only.
+ */
+export function replaceStandaloneVasculature(
+  organs: Object3D,
+  body: Object3D,
+  fitToAnatomy = false,
+): Matrix4 {
   const cardiovascular = body.children.find(
     (node): node is Mesh =>
       node instanceof Mesh && node.userData.system === "cardiovascular",
@@ -81,9 +135,16 @@ export function replaceStandaloneVasculature(organs: Object3D, body: Object3D): 
   vessels.name = nativeVessel.name;
   vessels.userData = nativeVessel.userData;
   organs.updateWorldMatrix(true, false);
-  body.updateWorldMatrix(true, false);
-  const intoOrgans = organs.matrixWorld.clone().invert().multiply(registration);
-  vessels.applyMatrix4(intoOrgans.clone().multiply(cardiovascular.matrixWorld));
+  body.updateWorldMatrix(true, true);
+  const fromOrgans = organs.matrixWorld.clone().invert();
+  const source = fitToAnatomy ? bodyParts3dAnatomy(body, cardiovascular) : null;
+  const target = source && hraAnatomy(organs);
+  const fit = source && target ? fitVessels(source, target) : null;
+  if (fitToAnatomy && !fit)
+    console.warn("[anatomy] Vessels registered at the heart: anatomy landmarks missing.");
+  const intoOrgans = fromOrgans.clone().multiply(fit?.registration ?? registration);
+  if (fit) bakeFit(geometry, fit, cardiovascular.matrixWorld, fromOrgans);
+  else vessels.applyMatrix4(intoOrgans.clone().multiply(cardiovascular.matrixWorld));
   for (const native of nativeVessels) {
     native.removeFromParent();
     disposeObject3D(native);
@@ -123,6 +184,7 @@ export async function loadStandaloneVascularAtlas(
   url: string,
   onProgress: (fraction: number | null) => void,
   isCancelled: () => boolean = () => false,
+  fitToAnatomy = false,
 ) {
   const [primary, supplement] = await Promise.allSettled([
     loadAtlasGltf(url, onProgress, isCancelled),
@@ -140,6 +202,7 @@ export async function loadStandaloneVascularAtlas(
       scene.userData[VESSEL_FRAME] = replaceStandaloneVasculature(
         scene,
         supplement.value.scene,
+        fitToAnatomy,
       );
     } catch (error) {
       console.warn(
