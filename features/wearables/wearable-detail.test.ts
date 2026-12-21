@@ -188,6 +188,77 @@ describe("WHOOP", () => {
     });
   });
 
+  test("a night WHOOP did not score still has its bedtime, from the sleep period", () => {
+    const detail = wearableDetail(
+      buildWhoopFhirBundle(
+        {
+          ...SYNTHETIC_WHOOP_PAYLOAD,
+          sleep: [
+            ...SYNTHETIC_WHOOP_PAYLOAD.sleep,
+            {
+              id: "sleep-unscored",
+              start: "2026-01-02T22:30:00.000Z",
+              end: "2026-01-03T06:00:00.000Z",
+              nap: false,
+              score_state: "UNSCORABLE",
+            },
+          ],
+        },
+        { subjectKey: "synthetic-subject-a", timestamp: "2026-01-04T00:00:00Z" },
+      ),
+      options({ source: "whoop", timeZone: "Europe/Zurich" }),
+    );
+    // 22:30 UTC is 23:30 in Zurich: 330 minutes after 6 PM.
+    expect(detail.nights.status === "ok" && detail.nights.nights.at(-1)).toEqual({
+      day: "2026-01-03",
+      bedtime: 330,
+      asleep: null,
+    });
+  });
+
+  test("of two sleeps in a night, the longer by its period is the main one", () => {
+    const scored = (id: string, start: string, end: string, inBedMinutes: number) => ({
+      id,
+      start,
+      end,
+      nap: false,
+      score_state: "SCORED",
+      score: {
+        sleep_performance_percentage: 80,
+        stage_summary: { total_in_bed_time_milli: inBedMinutes * 60_000 },
+      },
+    });
+    const detail = wearableDetail(
+      buildWhoopFhirBundle(
+        {
+          ...SYNTHETIC_WHOOP_PAYLOAD,
+          sleep: [
+            // A one-hour doze whose time in bed was recorded far too long.
+            scored(
+              "sleep-doze",
+              "2026-01-01T20:00:00.000Z",
+              "2026-01-01T21:00:00.000Z",
+              600,
+            ),
+            scored(
+              "sleep-night",
+              "2026-01-01T23:10:00.000Z",
+              "2026-01-02T06:40:00.000Z",
+              60,
+            ),
+          ],
+        },
+        { subjectKey: "synthetic-subject-a", timestamp: "2026-01-04T00:00:00Z" },
+      ),
+      options({ source: "whoop", timeZone: "Europe/Zurich" }),
+    );
+    expect(detail.nights.status === "ok" && detail.nights.nights.at(-1)).toEqual({
+      day: "2026-01-02",
+      bedtime: 370,
+      asleep: null,
+    });
+  });
+
   test("with nothing in the window, every chart is missing", () => {
     const detail = wearableDetail(
       whoopBundle,
