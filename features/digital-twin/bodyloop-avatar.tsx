@@ -10,7 +10,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ACESFilmicToneMapping, Box3, type Group, PerspectiveCamera } from "three";
+import {
+  ACESFilmicToneMapping,
+  Box3,
+  type Group,
+  type Object3D,
+  PerspectiveCamera,
+} from "three";
 import { type OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 import type { VitronicPropertyRow } from "@/features/vitronic/vitronic-status-view";
@@ -43,6 +49,9 @@ import { captureScanCamera } from "./day/scan-camera-handoff";
 import { glucoseUnavailable, type GlucoseStatus } from "./anatomy/glucose-flow";
 import { type GlucoseControlModel } from "./anatomy/glucose-control";
 import { skeletonUrlFor } from "./anatomy/female-skeleton";
+import { skeletonVersion } from "@/packages/anatomy/skeletons";
+import { ctReferenceAvailable, ctReferenceUrl } from "./anatomy/ct-reference";
+import { CtReferenceScene } from "./anatomy/ct-reference-scene";
 import { demoStanceFor, fittedAvailable, fittedShown } from "./anatomy/fitted-option";
 import { highlightValue } from "./anatomy/highlight-options";
 import { BodyPanel, type BodyPanelProps, type PanelTab } from "./body-panel";
@@ -361,6 +370,13 @@ export const BodyLoopAvatar = ({
   } | null>(null);
   const [liveStatus, setLiveStatus] = useState<LiveStatus>(IDLE_STATUS);
   const [scanScene, setScanScene] = useState<Group | null>(null);
+  // The female demo's CT reference view (s0859, option a), instead of the body and atlas.
+  const [ctOn, setCtOn] = useState(false);
+  const [ctScene, setCtScene] = useState<Group | null>(null);
+  const [ctHeart, setCtHeart] = useState<Object3D | null>(null);
+  const [ctFailed, setCtFailed] = useState(false);
+  const onCtReady = useCallback(() => setCtFailed(false), []);
+  const onCtError = useCallback(() => setCtFailed(true), []);
   const [modelLoad, setModelLoad] = useState<{
     url: string;
     status: "ready" | "error";
@@ -561,13 +577,14 @@ export const BodyLoopAvatar = ({
     if (idleRef.current) window.clearTimeout(idleRef.current);
     setWantRotate(false);
     setAutoRotate(false);
-    if (scanScene) {
-      setHeartFocus({ kind: "body", box: new Box3().setFromObject(scanScene) });
+    const shownScene = ctScene ?? scanScene;
+    if (shownScene) {
+      setHeartFocus({ kind: "body", box: new Box3().setFromObject(shownScene) });
     } else {
       setHeartFocus(null);
       setResetKey((value) => value + 1);
     }
-  }, [scanScene]);
+  }, [scanScene, ctScene]);
 
   const listedScans = useMemo(
     () => orderScans(mergeScanRows(scans, snapshots, subjectKind)),
@@ -981,6 +998,23 @@ export const BodyLoopAvatar = ({
     fittedBody: isDemo && fittedOn ? demoBody.id : null,
     installed: anatomy.skeletons,
   });
+  const ctAvailable = ctReferenceAvailable({
+    demo: isDemo,
+    sex: bodySex,
+    installed: anatomy.ctReference,
+  });
+  const ctShown = ctAvailable && ctOn;
+  const ctControl = {
+    available: ctAvailable,
+    on: ctShown,
+    onChange: (on: boolean) => {
+      if (on !== ctOn) setHeartFocus(null);
+      if (on) setCtFailed(false);
+      setCtOn(on);
+    },
+    onHeart: ctHeart ? () => onHeartFocus(new Box3().setFromObject(ctHeart)) : null,
+    failed: ctFailed,
+  };
   const particleControl: GlucoseControlModel = {
     density: particleDensity,
     status: particleStatus,
@@ -1018,8 +1052,11 @@ export const BodyLoopAvatar = ({
   // is the same either way, so the canvas never remounts.
   const viewport = (body: BodyModel) => {
     const currentLoad = body.url === modelLoad?.url ? modelLoad.status : null;
-    const ready = currentLoad === "ready" && scanScene !== null;
-    const failed = currentLoad === "error";
+    // In the CT reference view the body is not drawn: the cover follows the CT's load.
+    const ready = ctShown
+      ? ctScene !== null
+      : currentLoad === "ready" && scanScene !== null;
+    const failed = ctShown ? ctFailed : currentLoad === "error";
     const shared = hero && !environment.active;
     const stage = (
       <div
@@ -1079,95 +1116,116 @@ export const BodyLoopAvatar = ({
                   color={light.keyColor}
                 />
                 <directionalLight position={[0, 2.5, 1.5]} intensity={light.rim} />
-                <BodyScan
-                  url={body.url}
-                  kind={body.kind}
-                  onError={onModelError}
-                  onReady={onModelReady}
-                  dark={look ? look.world.dark : dark}
-                  camera={camera}
-                  showLandmarks={body.kind === "scan" && showLandmarks}
-                  resetKey={resetKey}
-                  autoRotate={autoRotate && !background}
-                  cameraPaused={background}
-                  onUserRotate={onUserRotate}
-                  markers={body.kind === "scan" ? shownMarkers : NO_MARKERS}
-                  measures={body.kind === "scan" ? shownMeasures : NO_MEASURES}
-                  highlightId={highlightId ?? panel.hoverId}
-                  onHover={onHover}
-                  onLabels={setLabelScreen}
-                  onScene={setScanScene}
-                  onControls={onControls}
-                  world={look?.world ?? null}
-                  walk={environment.active}
-                  getControls={getControls}
-                />
-                <BodyMotion
-                  binding={motion.binding}
-                  clip={motion.clip}
-                  tempo={motion.tempo}
-                  video={motion.video}
-                  rates={motion.rates}
-                  stance={
-                    body.kind === "demo"
-                      ? demoStanceFor(demoBody.id, anatomy.state.atlasId, fittedOn)
-                      : null
-                  }
-                />
+                {ctShown ? (
+                  <CtReferenceScene
+                    url={ctReferenceUrl(skeletonVersion())}
+                    camera={camera}
+                    dark={look ? look.world.dark : dark}
+                    resetKey={resetKey}
+                    autoRotate={autoRotate && !background}
+                    reducedMotion={reducedMotion}
+                    onUserRotate={onUserRotate}
+                    onControls={onControls}
+                    onScene={setCtScene}
+                    onHeart={setCtHeart}
+                    onReady={onCtReady}
+                    onError={onCtError}
+                  />
+                ) : (
+                  <>
+                    <BodyScan
+                      url={body.url}
+                      kind={body.kind}
+                      onError={onModelError}
+                      onReady={onModelReady}
+                      dark={look ? look.world.dark : dark}
+                      camera={camera}
+                      showLandmarks={body.kind === "scan" && showLandmarks}
+                      resetKey={resetKey}
+                      autoRotate={autoRotate && !background}
+                      cameraPaused={background}
+                      onUserRotate={onUserRotate}
+                      markers={body.kind === "scan" ? shownMarkers : NO_MARKERS}
+                      measures={body.kind === "scan" ? shownMeasures : NO_MEASURES}
+                      highlightId={highlightId ?? panel.hoverId}
+                      onHover={onHover}
+                      onLabels={setLabelScreen}
+                      onScene={setScanScene}
+                      onControls={onControls}
+                      world={look?.world ?? null}
+                      walk={environment.active}
+                      getControls={getControls}
+                    />
+                    <BodyMotion
+                      binding={motion.binding}
+                      clip={motion.clip}
+                      tempo={motion.tempo}
+                      video={motion.video}
+                      rates={motion.rates}
+                      stance={
+                        body.kind === "demo"
+                          ? demoStanceFor(demoBody.id, anatomy.state.atlasId, fittedOn)
+                          : null
+                      }
+                    />
+                  </>
+                )}
                 <HeartFocus
                   request={background ? null : heartFocus}
                   getControls={getControls}
                   reducedMotion={reducedMotion}
                 />
                 <ProjectAnchor point={picked?.point ?? null} store={anchorStore} />
-                <AnatomyLayers
-                  scanRoot={scanScene}
-                  statureM={body.kind === "scan" ? snapshotStature(properties) : null}
-                  atlasId={anatomy.state.atlasId}
-                  fittedBody={body.kind === "demo" && fittedOn ? demoBody.id : null}
-                  skeletonUrl={skeletonUrl}
-                  peripheralNerves
-                  requested={anatomy.state.requested}
-                  retry={anatomy.state.retry}
-                  // The atlas cannot follow the bones, so it sweeps away while the body moves.
-                  targetDepth={motion.clip ? 0 : anatomy.state.targetDepth}
-                  layers={anatomy.state.layers}
-                  hiddenSystems={anatomy.state.hiddenSystems}
-                  hiddenGroups={anatomy.state.hiddenGroups}
-                  highlight={anatomy.state.highlight}
-                  highlightFromPick={pickLit}
-                  reducedMotion={reducedMotion}
-                  moving={motion.clip !== null}
-                  // Body ↔ Organs and a change of body are Twin Recap's sweep (#985), not a fade.
-                  sweep
-                  visualization={
-                    liveMode === "glucose"
-                      ? {
-                          kind: "glucose",
-                          model: {
-                            density: particleDensity,
-                            retry: particleRetry,
-                            status: particleStatus,
-                            onStatus: setParticleStatus,
-                          },
-                        }
-                      : liveMode === "hr" || playing
+                {ctShown ? null : (
+                  <AnatomyLayers
+                    scanRoot={scanScene}
+                    statureM={body.kind === "scan" ? snapshotStature(properties) : null}
+                    atlasId={anatomy.state.atlasId}
+                    fittedBody={body.kind === "demo" && fittedOn ? demoBody.id : null}
+                    skeletonUrl={skeletonUrl}
+                    peripheralNerves
+                    requested={anatomy.state.requested}
+                    retry={anatomy.state.retry}
+                    // The atlas cannot follow the bones, so it sweeps away while the body moves.
+                    targetDepth={motion.clip ? 0 : anatomy.state.targetDepth}
+                    layers={anatomy.state.layers}
+                    hiddenSystems={anatomy.state.hiddenSystems}
+                    hiddenGroups={anatomy.state.hiddenGroups}
+                    highlight={anatomy.state.highlight}
+                    highlightFromPick={pickLit}
+                    reducedMotion={reducedMotion}
+                    moving={motion.clip !== null}
+                    // Body ↔ Organs and a change of body are Twin Recap's sweep (#985), not a fade.
+                    sweep
+                    visualization={
+                      liveMode === "glucose"
                         ? {
-                            kind: "hr",
+                            kind: "glucose",
                             model: {
-                              enabled: liveOn,
-                              vitals: liveVitals,
-                              heartBpm: animationHeart.bpm,
-                              chambers,
-                              onStatus: setLiveStatus,
+                              density: particleDensity,
+                              retry: particleRetry,
+                              status: particleStatus,
+                              onStatus: setParticleStatus,
                             },
                           }
-                        : null
-                  }
-                  onLoad={anatomy.onLoad}
-                  onPick={onPick}
-                  onHeartFocus={onHeartFocus}
-                />
+                        : liveMode === "hr" || playing
+                          ? {
+                              kind: "hr",
+                              model: {
+                                enabled: liveOn,
+                                vitals: liveVitals,
+                                heartBpm: animationHeart.bpm,
+                                chambers,
+                                onStatus: setLiveStatus,
+                              },
+                            }
+                          : null
+                    }
+                    onLoad={anatomy.onLoad}
+                    onPick={onPick}
+                    onHeartFocus={onHeartFocus}
+                  />
+                )}
               </Canvas>
             </div>
           )}
@@ -1364,6 +1422,7 @@ export const BodyLoopAvatar = ({
                 atlasId={anatomy.state.atlasId}
                 fittedShown={fittedOn}
                 skeletonShown={skeletonUrl !== null}
+                ctShown={ctShown}
                 load={anatomy.state.load}
               />
             </div>
@@ -1535,6 +1594,7 @@ export const BodyLoopAvatar = ({
                       shown: fittedOn,
                     }}
                     skeletonShown={skeletonUrl !== null}
+                    ct={ctControl}
                   />
                 ),
                 panel: {

@@ -61,6 +61,19 @@ export const SKELETON_NOT_INSTALLED_API =
 export const SKELETON_CREDIT =
   "Ribs, costal cartilages and sternum derived from case s0859 of the TotalSegmentator dataset v2.0.1 (small subset) by Jakob Wasserthal, doi:10.5281/zenodo.10047263; meshed by open-anatomy and scaled to this atlas's spine by TwinLLM.";
 
+/** The female demo's third view (s0859, option a). */
+export const CT_REFERENCE_LABEL = "CT reference";
+export const CT_REFERENCE_NOTE =
+  "One woman's torso CT from a public research dataset, shown in its own frame and size, not fitted to this body. It runs from the second rib to the hips: bones, heart, aorta, liver, stomach, pancreas, spleen and kidneys; no lungs, gut, brain or limbs.";
+export const CT_REFERENCE_FAILED = "The CT reference could not be loaded.";
+export const CT_REFERENCE_HEART = "Focus the heart";
+/** The credit while the CT reference shows (as in NOTICE). */
+export const CT_REFERENCE_CREDIT =
+  "CT reference derived from case s0859 of the TotalSegmentator dataset v2.0.1 (small subset) by Jakob Wasserthal, doi:10.5281/zenodo.10047263; meshed by open-anatomy; coloured and smoothed by TwinLLM.";
+/** API response, read by developers, so it may name the command. */
+export const CT_REFERENCE_NOT_INSTALLED_API =
+  "CT reference not here. Put the pinned s0859 build in the anatomy dir; bun run anatomy:fetch --skeleton s0859 checks it.";
+
 export const HIGHLIGHT_LABEL = "Highlight";
 export const HIGHLIGHT_NONE = "None";
 export const HIGHLIGHT_SYSTEMS = "Body systems";

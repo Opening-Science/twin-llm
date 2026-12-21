@@ -79,6 +79,10 @@ A female body shown with HRA female also gets a ribcage from open-anatomy's s085
 
 - Ribs, costal cartilages and sternum derived from case s0859 of the TotalSegmentator dataset v2.0.1 (small subset) by Jakob Wasserthal, doi:10.5281/zenodo.10047263; meshed by open-anatomy and scaled to this atlas's spine by TwinLLM.
 
+The female demo body's "CT reference" view shows the same s0859 build whole, unplaced, in its own CT frame and size: its bones and its ten organs (heart, aorta, inferior vena cava, liver, gallbladder, stomach, pancreas, spleen and both kidneys). TwinLLM colours each tissue and smooths the CT slice steps in the browser; the file itself is not changed. The viewer shows this credit instead of the atlas's while the view is displayed:
+
+- CT reference derived from case s0859 of the TotalSegmentator dataset v2.0.1 (small subset) by Jakob Wasserthal, doi:10.5281/zenodo.10047263; meshed by open-anatomy; coloured and smoothed by TwinLLM.
+
 Pin and details: `packages/anatomy/skeletons.ts`, `docs/anatomy.md`.
 
 `scripts/blender/fit_nerves.py` makes peripheral nerves for the HRA atlases on the local machine (`data/anatomy/nerves/`, gitignored) from Z-Anatomy's `NervousSystem100.fbx`. They are not part of this repository and are licensed separately (CC BY-SA 4.0, like their source, served as their own file beside the CC BY 4.0 atlas); the viewer shows this credit whenever they are displayed:
