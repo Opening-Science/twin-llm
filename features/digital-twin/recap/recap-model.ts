@@ -140,6 +140,11 @@ type CardBody =
        * for the synthetic walk; real walks start hidden (real-data step 5).
        */
       locationInShares: boolean;
+      /**
+       * Whose imported walks these are: "own" for yours, "subject" for a
+       * picked subject's. Absent for the synthetic walk.
+       */
+      walker?: "own" | "subject";
     }>
   | Readonly<{
       kind: "rhythm";

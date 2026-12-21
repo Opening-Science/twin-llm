@@ -110,9 +110,15 @@ export const RECAP_COPY = {
   bedtimes: "Lights out",
   walks: (count: number) => `on ${plural(count, "walk", "walks")} with location on`,
   trailNote: "Synthetic route",
+  trailNoteOwn: "Your route, from your GPX files",
+  trailNoteSubject: "Their route, from imported GPX files",
   onWalks: (walks: number) => `on ${walks} ${walks === 1 ? "walk" : "walks"}`,
   globeObject:
     "A globe that turns and zooms down to a synthetic walk, then the walk drawn flat",
+  globeObjectOwn:
+    "A globe that turns and zooms down to your walk, then the walk drawn flat",
+  globeObjectSubject:
+    "A globe that turns and zooms down to their walk, then the walk drawn flat",
   latestWalk: (km: string, time: string | null) =>
     time === null ? `Latest walk: ${km} km` : `Latest walk: ${km} km · ${time}`,
   rhythm: (bed: string, spread: number) =>

@@ -106,6 +106,7 @@ async function PersonalRecap({
       routeOfDay(walks),
       recapDevices(rows).join(" · ") || undefined,
     ),
+    other ? "subject" : "own",
   );
   const base = other
     ? `/digital-twin/recap?${new URLSearchParams({ subject: other }).toString()}`

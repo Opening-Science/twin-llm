@@ -38,6 +38,32 @@ describe("RecapCardBody", () => {
     }
   });
 
+  test("the trail card says whose walk it is: synthetic, yours or a subject's", () => {
+    const trail = buildRecap(recapDemoDays(), "30d", lastNight).cards.find(
+      (card) => card.kind === "trail",
+    )!;
+    const draw = (walker?: "own" | "subject") =>
+      renderToStaticMarkup(
+        <RecapCardBody
+          card={walker === undefined ? trail : { ...trail, walker }}
+          period="30d"
+          live={false}
+          reduced
+          periodHref={(one) => `/digital-twin/recap?period=${one}`}
+        />,
+      );
+    expect(draw()).toContain("Synthetic route");
+    expect(draw()).toContain("zooms down to a synthetic walk");
+    const own = draw("own");
+    expect(own).toContain("Your route, from your GPX files");
+    expect(own).toContain("zooms down to your walk");
+    expect(own).not.toContain("ynthetic");
+    const theirs = draw("subject");
+    expect(theirs).toContain("Their route, from imported GPX files");
+    expect(theirs).toContain("zooms down to their walk");
+    expect(theirs).not.toContain("Your route");
+  });
+
   test("the intro offers every period and marks the open one", () => {
     const recap = buildRecap(recapDemoDays(), "30d", lastNight);
     const html = renderToStaticMarkup(

@@ -93,13 +93,14 @@ export const routeOfDay =
  * as the source, and the routes stay out of saved and shared pictures until
  * they turn location in shares on (there is no such switch yet).
  */
-export const asOwnRoutes = (recap: Recap): Recap => ({
+export const asOwnRoutes = (recap: Recap, walker: "own" | "subject"): Recap => ({
   ...recap,
   cards: recap.cards.map((card) =>
     card.kind === "trail"
       ? {
           ...card,
           locationInShares: false,
+          walker,
           receipt:
             card.receipt === null
               ? null
