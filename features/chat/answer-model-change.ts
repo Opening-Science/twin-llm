@@ -29,10 +29,16 @@ export type ModelChangeRow = Readonly<{
 export type ModelChangeDeps = Readonly<{
   findRow: (answerId: string) => Promise<ModelChangeRow | null>;
   findAppUserId: (actorId: string) => Promise<string | null>;
+  /**
+   * Moves the row only while it is still in one of `movable` (checked in the
+   * same write), and says whether it moved: an answer that started writing
+   * again, or finished, since it was read stays where it is.
+   */
   moveRow: (
     answerId: string,
     model: Readonly<{ modelId: string; modelName: string }>,
-  ) => Promise<void>;
+    movable: readonly AnswerStatus[],
+  ) => Promise<boolean>;
 }>;
 
 export type ModelChange = Readonly<{
@@ -54,6 +60,9 @@ export const CHANGE_STILL_WRITING =
   "That model is still writing its answer. Reload the thread to read it.";
 export const CHANGE_TAKEN =
   "That model has already answered this question. Pick another one.";
+/** An answer may move only from these: it did not finish and is not writing. */
+export const MOVABLE: readonly AnswerStatus[] = ["FAILED", "REFUSED", "STOPPED"];
+
 export const CHANGE_NOT_STORED =
   "We couldn't move that answer to the new model just now. Try again in a moment.";
 
@@ -76,13 +85,16 @@ export const createAnswerModelChange =
     if (row.status === "COMPLETE") return refused(409, CHANGE_FINISHED);
     if (row.status === "STREAMING") return refused(409, CHANGE_STILL_WRITING);
     if (row.otherModelIds.includes(change.modelId)) return refused(409, CHANGE_TAKEN);
+    let moved: boolean;
     try {
-      await deps.moveRow(change.answerId, {
-        modelId: change.modelId,
-        modelName: change.nameFor(row.answers),
-      });
+      moved = await deps.moveRow(
+        change.answerId,
+        { modelId: change.modelId, modelName: change.nameFor(row.answers) },
+        MOVABLE,
+      );
     } catch {
       return refused(503, CHANGE_NOT_STORED);
     }
-    return { ok: true };
+    // It started writing again, or finished, between the read and the move.
+    return moved ? { ok: true } : refused(409, CHANGE_STILL_WRITING);
   };

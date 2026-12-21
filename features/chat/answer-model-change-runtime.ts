@@ -1,6 +1,6 @@
 import "server-only";
 
-import { statusOf } from "@/infrastructure/answer-state";
+import { stateOf, statusOf } from "@/infrastructure/answer-state";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { database } from "@/infrastructure/database";
 
@@ -43,10 +43,11 @@ const findRow = async (answerId: string): Promise<ModelChangeRow | null> => {
 export const changeAnswerModel = createAnswerModelChange({
   findRow,
   findAppUserId,
-  moveRow: async (answerId, model) => {
-    await database().answer.update({
-      where: { id: answerId },
+  moveRow: async (answerId, model, movable) => {
+    const { count } = await database().answer.updateMany({
+      where: { id: answerId, state: { in: movable.map(stateOf) } },
       data: { answererRef: model.modelId, answererLabel: model.modelName },
     });
+    return count === 1;
   },
 });

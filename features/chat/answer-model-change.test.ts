@@ -8,6 +8,7 @@ import {
   CHANGE_STILL_WRITING,
   CHANGE_TAKEN,
   createAnswerModelChange,
+  MOVABLE,
   type ModelChangeDeps,
   type ModelChangeRow,
 } from "./answer-model-change";
@@ -30,16 +31,23 @@ const CHANGE = {
   nameFor: (answers: number) => `Llama 3 8B (${String(answers)})`,
 };
 
-const setup = (row: ModelChangeRow | null = ROW, failMove = false) => {
+const setup = (
+  row: ModelChangeRow | null = ROW,
+  failMove = false,
+  changedSince = false,
+) => {
   const moves: unknown[] = [];
   const deps: ModelChangeDeps = {
     findRow: (answerId) => Promise.resolve(answerId === CHANGE.answerId ? row : null),
     findAppUserId: (actorId) =>
       Promise.resolve(actorId === "actor-synthetic-1" ? "user-synthetic-1" : null),
-    moveRow: (answerId, model) => {
+    moveRow: (answerId, model, movable) => {
       if (failMove) return Promise.reject(new Error("unique"));
+      if (changedSince || row === null || !movable.includes(row.status)) {
+        return Promise.resolve(false);
+      }
       moves.push({ answerId, ...model });
-      return Promise.resolve();
+      return Promise.resolve(true);
     },
   };
   return { change: createAnswerModelChange(deps), moves };
@@ -119,5 +127,19 @@ describe("Change model on a saved answer", () => {
       status: 503,
       error: CHANGE_NOT_STORED,
     });
+  });
+
+  test("an answer that starts writing again before the move stays where it is", async () => {
+    const { change, moves } = setup(ROW, false, true);
+    expect(await change("actor-synthetic-1", CHANGE)).toEqual({
+      ok: false,
+      status: 409,
+      error: CHANGE_STILL_WRITING,
+    });
+    expect(moves).toEqual([]);
+  });
+
+  test("only an answer that did not finish and is not writing may move", () => {
+    expect([...MOVABLE].sort()).toEqual(["FAILED", "REFUSED", "STOPPED"]);
   });
 });
