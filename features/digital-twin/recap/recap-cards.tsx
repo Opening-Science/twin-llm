@@ -13,6 +13,7 @@ import {
 } from "@/infrastructure/charts/kit";
 
 import { RECAP_COPY as COPY } from "./recap-copy";
+import { useRecapCopy } from "./recap-copy-context";
 import {
   type NextStep,
   type RecapCard,
@@ -57,6 +58,8 @@ type CardProps = Readonly<{
   holding?: boolean;
   /** The small print under the period chips. */
   note?: string;
+  /** The closing card's footer: synthetic or personal data, like `note`. */
+  footer?: string;
   /** The closing card's twin, for the saved PNG. */
   onTwinCapture?: (capture: TwinCapture | null) => void;
   /** The person's own scan for the body views (personal mode); null keeps the demo body. */
@@ -235,8 +238,11 @@ export const RecapCardBody = ({
   speed = 1,
   holding = false,
   note = COPY.synthetic,
+  footer = COPY.shareFooterSynthetic,
   bodyUrl = null,
 }: CardProps) => {
+  // Words about the person this recap is about; the rest are the same on every recap.
+  const copy = useRecapCopy();
   switch (card.kind) {
     case "intro":
       return (
@@ -254,7 +260,7 @@ export const RecapCardBody = ({
               sweep="down"
               bodyUrl={bodyUrl}
             />
-            <p className="recap-line">{COPY.introLine(COPY.periodWord[period])}</p>
+            <p className="recap-line">{copy.introLine(COPY.periodWord[period])}</p>
           </Hero>
           <nav aria-label={COPY.periodsLabel} className="recap-chips">
             {RECAP_PERIODS.map((one) => (
@@ -407,7 +413,7 @@ export const RecapCardBody = ({
             <RecapGlobe
               live={live}
               reduced={reduced}
-              label={COPY.globeObject}
+              label={card.imported ? copy.globeObjectImported : COPY.globeObject}
               arrival={card.latest}
               route={card.route}
               paused={holding}
@@ -416,7 +422,9 @@ export const RecapCardBody = ({
               onStill={onGlobeStill}
             />
           </Hero>
-          <p className="recap-fine">{COPY.trailNote}</p>
+          <p className="recap-fine">
+            {card.imported ? copy.trailNoteImported : COPY.trailNote}
+          </p>
           <HowLink onReceipt={onReceipt} />
         </>
       );
@@ -440,7 +448,7 @@ export const RecapCardBody = ({
               />
             </Plate>
           </Hero>
-          <p className="recap-fine">{COPY.personaNote}</p>
+          <p className="recap-fine">{copy.personaNote}</p>
           <HowLink onReceipt={onReceipt} />
         </>
       );
@@ -464,7 +472,7 @@ export const RecapCardBody = ({
               ))}
             </ol>
           </Hero>
-          <p className="recap-fine">{COPY.movedNote}</p>
+          <p className="recap-fine">{copy.movedNote}</p>
           <HowLink onReceipt={onReceipt} />
         </>
       );
@@ -472,7 +480,7 @@ export const RecapCardBody = ({
       return (
         <>
           <Kicker>{card.title}</Kicker>
-          <Line>{COPY.receiptsLine}</Line>
+          <Line>{card.share.line}</Line>
           <div className="recap-receipts">
             {card.receipts.map((receipt) => (
               <Plate key={receipt.label}>
@@ -540,7 +548,7 @@ export const RecapCardBody = ({
               sweep="up"
               onCapture={onTwinCapture}
             />
-            <p className="recap-line">{COPY.closing}</p>
+            <p className="recap-line">{copy.closing}</p>
             {card.persona ? <p className="recap-giant-rest">{card.persona}</p> : null}
             <dl className="recap-stats">
               {card.stats.map((stat) => (
@@ -551,7 +559,7 @@ export const RecapCardBody = ({
               ))}
             </dl>
           </Hero>
-          <p className="recap-fine">{COPY.shareFooter}</p>
+          <p className="recap-fine">{footer}</p>
         </>
       );
   }

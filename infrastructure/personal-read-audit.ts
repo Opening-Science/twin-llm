@@ -28,6 +28,7 @@ export const PERSONAL_READ_PURPOSES = [
   "sync-google-health",
   "subject-whoop-summary",
   "twin-recap",
+  "twin-recap-routes",
 ] as const;
 
 export type PersonalReadPurpose = (typeof PERSONAL_READ_PURPOSES)[number];

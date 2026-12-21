@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { type ViewerAvailability } from "../day/your-day-viewer";
 import { type TwinCapture } from "../kiosk/kiosk-twin";
 
-import { RECAP_COPY as COPY } from "./recap-copy";
+import { useRecapCopy } from "./recap-copy-context";
 
 /**
  * Your twin on a recap card (#1018), from the views the site already has,
@@ -96,6 +96,7 @@ export const RecapTwin = ({
   bodyUrl?: string | null;
 }>) => {
   const { layer, onAnatomyReady } = useSweep(bodyUrl ? undefined : sweep, live, reduced);
+  const COPY = useRecapCopy();
   return (
     <div
       className="recap-twin"

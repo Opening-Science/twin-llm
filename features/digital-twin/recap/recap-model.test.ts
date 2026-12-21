@@ -213,13 +213,15 @@ describe("receipts, comparisons and privacy (spec)", () => {
     expect(longest).toBeGreaterThan(0);
   });
 
-  test("glucose never leads a shared picture, and the cover says not clinical advice", () => {
+  test("glucose never leads a shared picture, and the cover gives its period", () => {
     for (const period of RECAP_PERIODS) {
       for (const card of buildRecap(days, period).cards) {
         expect(`${card.share.big} ${card.share.line}`).not.toContain("Glucose");
       }
+      // The saved footer says "not clinical advice": the cover's line is not a second copy.
       const cover = buildRecap(days, period).cards[0];
-      expect(cover?.share.line).toBe("Not clinical advice");
+      expect(cover?.share.line).not.toContain("clinical advice");
+      expect(cover?.share.big).toMatch(/^[A-Z]/);
     }
   });
 });

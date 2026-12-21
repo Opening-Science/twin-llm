@@ -200,6 +200,7 @@ const OUTBOUND: Readonly<Record<string, Entry>> = {
   "features/digital-twin/subject-whoop-row.tsx": { exempt: SAME_ORIGIN },
   "features/app-shell/export-notice.tsx": { exempt: SAME_ORIGIN },
   "features/personal-data/dataset-list.tsx": { exempt: SAME_ORIGIN },
+  "features/personal-data/gpx-import.tsx": { exempt: SAME_ORIGIN },
   "features/personal-data/import-panel.tsx": { exempt: SAME_ORIGIN },
   "features/synthea/synthea-generator.tsx": { exempt: SAME_ORIGIN },
   "features/vault/vault-screen.tsx": { exempt: SAME_ORIGIN },

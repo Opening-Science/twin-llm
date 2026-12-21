@@ -11,6 +11,11 @@ import {
   personalDataStore,
   type PersonalDataStore,
 } from "@/infrastructure/personal-data-store";
+import {
+  listRouteSubjects,
+  ownsRouteSubject,
+  type RouteSubject,
+} from "@/infrastructure/personal-routes";
 import { append, type AppendInput } from "@/packages/audit/append";
 import { MAX_FILE_BYTES } from "@/packages/personal-data/limits";
 import { parseImport } from "@/packages/personal-data/parse-import";
@@ -62,6 +67,9 @@ export type ImportPorts = Readonly<{
   sessionId: () => string;
   /** GENOME_ASSUME_BUILD: read only when a VCF names no build. */
   assumeBuild: () => "GRCh38" | null;
+  /** The scan subjects (not Self) a GPX file may be filed under. */
+  listSubjects: (userId: string) => Promise<readonly RouteSubject[]>;
+  ownsSubject: (userId: string, subjectId: string) => Promise<boolean>;
 }>;
 
 const defaultPorts = (): ImportPorts => ({
@@ -73,6 +81,8 @@ const defaultPorts = (): ImportPorts => ({
   audit: (input) => append(database(), input),
   sessionId: () => crypto.randomUUID(),
   assumeBuild: () => genomeEnv().assumeBuild,
+  listSubjects: listRouteSubjects,
+  ownsSubject: ownsRouteSubject,
 });
 
 const portsWith = (overrides: Partial<ImportPorts>): ImportPorts => ({
@@ -281,6 +291,15 @@ export const postSaveResponse = async (
   if ((await ports.store.findBySha(userId, upload.sha256)) !== null) {
     return refuse("duplicate", IMPORT_MESSAGES.duplicate, 409);
   }
+  // A GPX file is the person's own walks unless they picked one of their subjects.
+  const rawSubject = upload.form.get("subject");
+  const subjectId =
+    upload.kind === "gpx" && typeof rawSubject === "string" && rawSubject !== ""
+      ? rawSubject
+      : null;
+  if (subjectId !== null && !(await ports.ownsSubject(userId, subjectId))) {
+    return refuse("subject", IMPORT_MESSAGES.noSubject, 404);
+  }
   const rawName = upload.form.get("name");
   const plan = savePlan(parsed, {
     userId,
@@ -288,6 +307,7 @@ export const postSaveResponse = async (
     fileName: upload.fileName,
     sha256: upload.sha256,
     byteSize: upload.bytes.byteLength,
+    subjectId,
   });
   if (plan.dataset.rowCount === 0) {
     return refuse("nothing-to-store", IMPORT_MESSAGES.nothingToStore, 422);
@@ -326,7 +346,12 @@ export const postSaveResponse = async (
 export type YourDataState =
   | Readonly<{ state: "synthetic" }>
   | Readonly<{ state: "signed-out" }>
-  | Readonly<{ state: "ready"; datasets: readonly DatasetView[] }>;
+  | Readonly<{
+      state: "ready";
+      datasets: readonly DatasetView[];
+      /** Whose walks a GPX file can be: these subjects, besides the person themself. */
+      subjects: readonly RouteSubject[];
+    }>;
 
 /** The signed-in person's datasets for the page, audited as a read. */
 export const loadYourData = async (
@@ -337,9 +362,12 @@ export const loadYourData = async (
   const actor = await ports.resolveActorId();
   if (!actor) return { state: "signed-out" };
   const userId = await ports.findUserId(actor);
-  const datasets = userId === null ? [] : await ports.store.list(userId);
-  await ports.audit(listEvent(auditContext(actor, ports), datasets));
-  return { state: "ready", datasets };
+  const [datasets, subjects] =
+    userId === null
+      ? [[], []]
+      : await Promise.all([ports.store.list(userId), ports.listSubjects(userId)]);
+  await ports.audit(listEvent(auditContext(actor, ports), datasets, subjects.length));
+  return { state: "ready", datasets, subjects };
 };
 
 export const patchDatasetResponse = async (

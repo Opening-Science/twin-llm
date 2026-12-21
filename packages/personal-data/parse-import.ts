@@ -1,6 +1,7 @@
 import { MAX_FILE_BYTES } from "./limits";
 import { parseAppleHealth } from "./parse-apple-health";
 import { parseFhir } from "./parse-fhir";
+import { parseGpx } from "./parse-gpx";
 import { parseLabCsv } from "./parse-lab-csv";
 import { parseResearchTable } from "./parse-research-table";
 import { parseVcf, type VcfOptions } from "./parse-vcf";
@@ -47,5 +48,7 @@ export const parseImport = (
       return parseLabCsv(text);
     case "table":
       return parseResearchTable(text);
+    case "gpx":
+      return parseGpx(text);
   }
 };

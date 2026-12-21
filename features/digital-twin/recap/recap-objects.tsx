@@ -72,17 +72,20 @@ export const RecapRoute = ({
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
       />
+      {/* Rounded like the line: server and browser trig can differ in the last digits. */}
       {start ? (
         <circle
-          cx={start.x}
-          cy={start.y}
+          cx={start.x.toFixed(1)}
+          cy={start.y.toFixed(1)}
           r={7}
           fill="none"
           stroke="currentColor"
           strokeWidth={2}
         />
       ) : null}
-      {end ? <circle cx={end.x} cy={end.y} r={4} fill="currentColor" /> : null}
+      {end ? (
+        <circle cx={end.x.toFixed(1)} cy={end.y.toFixed(1)} r={4} fill="currentColor" />
+      ) : null}
     </svg>
   );
 };

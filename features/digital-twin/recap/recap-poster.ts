@@ -1,4 +1,4 @@
-import { type RecapAccent, type RecapCard, type ShareText } from "./recap-model";
+import { type RecapAccent, type RecapCard, savedOf, type ShareText } from "./recap-model";
 import { type Poster } from "./recap-save";
 import { maskNumbers } from "./recap-steps";
 
@@ -25,9 +25,10 @@ export const posterFor = (
 ): Poster | null => {
   if (card.kind !== "share") return null;
   const mask = (text: string) => (hidden ? maskNumbers(text) : text);
+  const { share } = savedOf(card);
   return {
-    kicker: mask(card.share.kicker),
-    title: mask(card.persona ?? card.share.big),
+    kicker: mask(share.kicker),
+    title: mask(card.persona ?? share.big),
     stats: card.stats.map((stat) => ({
       label: stat.label,
       value: mask(stat.value),

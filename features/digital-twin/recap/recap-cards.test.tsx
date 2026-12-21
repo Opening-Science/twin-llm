@@ -8,7 +8,9 @@ import {
 } from "@/packages/query-tools/replay/demo-days";
 import { dayCards } from "@/packages/query-tools/replay/sleep-cards";
 
+import { RecapCopyProvider } from "./recap-copy-context";
 import { RecapCardBody } from "./recap-cards";
+import { OWN_RECAP, type RecapViewer } from "./recap-copy";
 import { recapDemoDays } from "./recap-demo";
 import { buildRecap, RECAP_PERIODS } from "./recap-model";
 import { RecapOpen, recapHref } from "./recap-open";
@@ -36,6 +38,40 @@ describe("RecapCardBody", () => {
         }
       }
     }
+  });
+
+  test("the trail card says whose walk it is: synthetic, yours or a subject's", () => {
+    const trail = buildRecap(recapDemoDays(), "30d", lastNight).cards.find(
+      (card) => card.kind === "trail",
+    )!;
+    const draw = (viewer?: RecapViewer) => {
+      const body = (
+        <RecapCardBody
+          card={viewer === undefined ? trail : { ...trail, imported: true }}
+          period="30d"
+          live={false}
+          reduced
+          periodHref={(one) => `/digital-twin/recap?period=${one}`}
+        />
+      );
+      return renderToStaticMarkup(
+        viewer === undefined ? (
+          body
+        ) : (
+          <RecapCopyProvider viewer={viewer}>{body}</RecapCopyProvider>
+        ),
+      );
+    };
+    expect(draw()).toContain("Synthetic route");
+    expect(draw()).toContain("zooms down to a synthetic walk");
+    const own = draw(OWN_RECAP);
+    expect(own).toContain("Your route, from your GPX files");
+    expect(own).toContain("zooms down to your walk");
+    expect(own).not.toContain("ynthetic");
+    const theirs = draw({ kind: "subject", name: "Alex" });
+    expect(theirs).toContain("Alex&#x27;s route, from imported GPX files");
+    expect(theirs).toContain("zooms down to Alex&#x27;s walk");
+    expect(theirs).not.toContain("Your route");
   });
 
   test("the intro offers every period and marks the open one", () => {
@@ -109,4 +145,31 @@ test("the closing card shows your twin, three numbers, and says it is not clinic
   );
   expect(share.kind === "share" && share.stats).toHaveLength(3);
   expect(html).toContain("not clinical advice");
+});
+
+describe("the closing card's footer", () => {
+  const recap = buildRecap(recapDemoDays(), "30d", lastNight);
+  const share = recap.cards.find((card) => card.kind === "share")!;
+  const closing = (footer?: string) =>
+    renderToStaticMarkup(
+      <RecapCardBody
+        card={share}
+        period="30d"
+        live={false}
+        reduced
+        periodHref={(one) => `/digital-twin/recap?period=${one}`}
+        footer={footer}
+      />,
+    );
+
+  test("names synthetic data on the demo", () => {
+    expect(closing()).toContain("TwinLLM · demo data, not clinical advice");
+    expect(closing()).not.toContain("personal data");
+  });
+
+  test("names personal data when the story passes it", () => {
+    expect(closing("TwinLLM · personal data, not clinical advice")).toContain(
+      "TwinLLM · personal data, not clinical advice",
+    );
+  });
 });
