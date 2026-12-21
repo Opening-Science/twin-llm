@@ -366,7 +366,7 @@ export const RecapCardBody = ({
       return (
         <>
           <Kicker>{card.title}</Kicker>
-          <Big>{`${card.hero} steps`}</Big>
+          <Big>{`${card.hero} ${card.heroUnit}`}</Big>
           <Line>{card.sentence}</Line>
           <Hero>
             <RecapTwin live={live} reduced={reduced} size="small" />
@@ -374,12 +374,12 @@ export const RecapCardBody = ({
           <Plate>
             <WeeklyBars
               category="steps"
-              label={COPY.stepsCaption}
+              label={card.caption}
               values={card.bars.values}
               readouts={card.bars.readouts}
               letters={card.bars.letters}
               average={card.bars.average}
-              caption={COPY.stepsCaption}
+              caption={card.caption}
               hero={card.hero}
             />
           </Plate>

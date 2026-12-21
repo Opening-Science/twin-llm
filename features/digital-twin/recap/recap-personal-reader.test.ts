@@ -127,6 +127,39 @@ describe("readPersonalRecap", () => {
     }
   });
 
+  test("WHOOP workouts give a subject's active minutes", async () => {
+    const bundle = buildWhoopFhirBundle(
+      {
+        recovery: [],
+        cycles: [],
+        sleep: [],
+        workouts: [
+          {
+            id: "workout-synthetic",
+            start: "2026-11-02T17:00:00.000Z",
+            end: "2026-11-02T17:40:00.000Z",
+            sport_name: "cycling",
+            score_state: "SCORED",
+            score: { strain: 9 },
+          },
+        ],
+      },
+      { subjectKey: "synthetic-subject-a", timestamp: "2026-11-04T00:00:00Z" },
+    );
+    const { deps } = fakeDeps({ getSubjectWhoopHistoryBundle: async () => bundle });
+    const rows = await readPersonalRecap(
+      deps,
+      "actor-a",
+      "user-a",
+      DATES,
+      ZONE,
+      "subject-a",
+    );
+    const day = rows.find((row) => row.day.date === "2026-11-02");
+    expect(day?.day.activeMinutes).toBe(40);
+    expect(day?.sources.activity).toBe("WHOOP");
+  });
+
   test("a day with nothing stays a row of nulls", async () => {
     const { deps } = fakeDeps();
     const rows = await readPersonalRecap(deps, "actor-a", "user-a", DATES, ZONE);

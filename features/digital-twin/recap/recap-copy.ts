@@ -99,6 +99,10 @@ export const RECAP_COPY = {
   activity: (active: number) => `Your daily average, ${active} minutes of it active.`,
   stepsCaption: "Steps a day",
   stepsADay: (steps: string) => `${steps} steps a day`,
+  /** The activity card for a device with no steps: active minutes from workouts. */
+  activeOnly: "Your daily average of active minutes, from your workouts.",
+  activeCaption: "Active minutes a day",
+  activeADay: (minutes: string) => `${minutes} active minutes a day`,
   walked: (distance: string, walks: number) =>
     `You walked ${distance} on ${walks} ${walks === 1 ? "walk" : "walks"}.`,
   usualBed: "Usual",

@@ -18,8 +18,8 @@ import { type RecapDay } from "./recap-demo";
  *
  * A gap stays a gap: a day with nothing is a row of nulls, a value in a unit
  * we can't read is left out, and nothing is borrowed from another day or
- * device. Glucose, walks with location and active minutes have no source
- * yet, so they stay null and their cards drop out.
+ * device. Active minutes come from WHOOP's workouts. Glucose and walks with
+ * location have no source yet, so they stay null and their cards drop out.
  */
 
 export const RECAP_DEVICES = ["Oura", "WHOOP", "Google Health", "imported"] as const;
@@ -50,6 +50,32 @@ export type SleepPeriod = Readonly<{
   start: string;
   end: string;
 }>;
+
+/** One workout, counted for the local day it starts on. */
+export type Workout = Readonly<{
+  device: RecapDevice;
+  day: string;
+  minutes: number;
+}>;
+
+/**
+ * A day's active minutes: the total length of WHOOP's workouts that day. A
+ * day WHOOP recorded with no workout is 0, since the wearer was tracked and
+ * did not train; a day WHOOP has nothing for stays empty, never guessed.
+ */
+const activeMinutes = (
+  rows: readonly DayObservation[],
+  workouts: readonly Workout[],
+): Found | null => {
+  const own = workouts.filter((workout) => workout.device === "WHOOP");
+  const recorded = own.length > 0 || rows.some((row) => deviceOf(row) === "WHOOP");
+  return recorded
+    ? {
+        device: "WHOOP",
+        value: Math.round(own.reduce((sum, workout) => sum + workout.minutes, 0)),
+      }
+    : null;
+};
 
 export type PersonalRecapDay = Readonly<{
   day: RecapDay;
@@ -319,17 +345,23 @@ const rhythm = (periods: readonly SleepPeriod[], zone: string): Rhythm | null =>
 
 /**
  * One `RecapDay` per date in `dates`, in that order, from the person's own
- * observations and sleep periods. Dates with nothing give a row of nulls.
+ * observations, sleep periods and workouts. Dates with nothing give a row of
+ * nulls.
  */
 export const personalRecapDays = (
   dates: readonly string[],
   observations: readonly DayObservation[],
   sleepPeriods: readonly SleepPeriod[],
   zone: string,
+  workouts: readonly Workout[] = [],
 ): readonly PersonalRecapDay[] =>
   dates.map((date) => {
     const rows = observations.filter((row) => row.day === date);
     const periods = sleepPeriods.filter((period) => period.day === date);
+    const active = activeMinutes(
+      rows,
+      workouts.filter((workout) => workout.day === date),
+    );
     const sleeps = readings(rows, "sleepDuration");
     const nights = (device: RecapDevice) => nightOf(sleeps, device, periods);
     const sleep = pick(rows, "sleepDuration", RECAP_PRIMARY.sleep, nights);
@@ -346,7 +378,7 @@ export const personalRecapDays = (
         restingHr: resting === null ? null : Math.round(resting.value),
         hrvMs: hrv === null ? null : Math.round(hrv.value),
         steps: walked?.value ?? null,
-        activeMinutes: null,
+        activeMinutes: active?.value ?? null,
         glucoseInRange: null,
         walkKm: null,
         walkMinutes: null,
@@ -356,7 +388,7 @@ export const personalRecapDays = (
         rhythm: night?.device ?? null,
         heart: resting?.device ?? null,
         hrv: hrv?.device ?? null,
-        activity: walked?.device ?? null,
+        activity: walked?.device ?? active?.device ?? null,
       },
     };
   });

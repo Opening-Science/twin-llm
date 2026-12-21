@@ -13,6 +13,7 @@ import {
   recapDates,
   recapDevices,
   whoopSleepPeriods,
+  whoopWorkouts,
 } from "./recap-personal-history";
 
 /** Made-up rows only: no real wearer, device record or date of theirs. */
@@ -218,5 +219,45 @@ describe("whoopSleepPeriods", () => {
   test("an Oura bundle gives no WHOOP periods, and no bundle none", () => {
     expect(whoopSleepPeriods(null, "Europe/Berlin")).toEqual([]);
     expect(ouraSleepPeriods(bundle, "Europe/Berlin")).toEqual([]);
+  });
+});
+
+describe("whoopWorkouts", () => {
+  /** Made-up WHOOP workouts, built the way a sync builds them. */
+  const workout = (id: string, start: string, end: string) => ({
+    id,
+    start,
+    end,
+    sport_name: "running",
+    score_state: "SCORED",
+    score: { strain: 10, average_heart_rate: 140, kilojoule: 1_500 },
+  });
+  const bundle = buildWhoopFhirBundle(
+    {
+      recovery: [],
+      cycles: [],
+      sleep: [],
+      workouts: [
+        workout(
+          "workout-evening",
+          "2026-11-02T17:00:00.000Z",
+          "2026-11-02T17:45:30.000Z",
+        ),
+        // 23:30 UTC is 00:30 the next day in Berlin, so it counts for that day.
+        workout("workout-late", "2026-11-02T23:30:00.000Z", "2026-11-03T00:00:00.000Z"),
+      ],
+    },
+    { subjectKey: "synthetic-subject-a", timestamp: "2026-11-04T00:00:00Z" },
+  );
+
+  test("each workout's length, on the local day it starts", () => {
+    expect(whoopWorkouts(bundle, "Europe/Berlin")).toEqual([
+      { device: "WHOOP", day: "2026-11-02", minutes: 45.5 },
+      { device: "WHOOP", day: "2026-11-03", minutes: 30 },
+    ]);
+  });
+
+  test("no bundle gives no workouts", () => {
+    expect(whoopWorkouts(null, "Europe/Berlin")).toEqual([]);
   });
 });
