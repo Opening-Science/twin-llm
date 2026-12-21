@@ -238,11 +238,14 @@ describe("personal recap days", () => {
     expect(day.sources).toMatchObject({ sleep: "Oura", hrv: "Oura" });
   });
 
-  test("Oura's lowest sleep heart rate is not taken for a resting heart rate", () => {
-    // Oura sends 103222-6 "Heart rate.minimum", a different statistic.
-    expect(one(oura([NIGHT])).sources.heart).toBeNull();
-    expect(one([...oura([NIGHT]), ...whoop()]).day.restingHr).toBe(58);
-    expect(one([...oura([NIGHT]), ...whoop()]).sources.heart).toBe("WHOOP");
+  test("Oura's lowest overnight heart rate stands in for resting, as Oura's app shows it", () => {
+    // Oura sends 103222-6 "Heart rate.minimum" for the night.
+    expect(one(oura([NIGHT])).day.restingHr).toBe(NIGHT.lowest);
+    expect(one(oura([NIGHT])).sources.heart).toBe("Oura");
+    // Oura comes first for heart, so WHOOP's recovery does not replace it.
+    expect(one([...oura([NIGHT]), ...whoop()]).sources.heart).toBe("Oura");
+    // The night's reading, never a nap's.
+    expect(one(oura([NIGHT, NAP])).day.restingHr).toBe(NIGHT.lowest);
   });
 
   test("a nap synced after the night never replaces the night", () => {
@@ -284,6 +287,47 @@ describe("personal recap days", () => {
     expect(day.sources).toMatchObject({ heart: "WHOOP", hrv: "WHOOP", sleep: null });
   });
 
+  test("WHOOP's time asleep is its time in bed times its efficiency, per sleep", () => {
+    const sleep = {
+      id: "sleep-synthetic-w",
+      start: "2026-11-01T23:00:00.000Z",
+      end: "2026-11-02T06:30:00.000Z",
+      timezone_offset: "+01:00",
+      nap: false,
+      score_state: "SCORED",
+      score: {
+        stage_summary: { total_in_bed_time_milli: 27_000_000 },
+        sleep_performance_percentage: 90,
+        sleep_efficiency_percentage: 90,
+      },
+    };
+    const rows = (efficiency?: number) =>
+      connectedDayObservations(
+        buildWhoopFhirBundle(
+          {
+            ...WHOOP_PAYLOAD,
+            sleep: [
+              {
+                ...sleep,
+                score: { ...sleep.score, sleep_efficiency_percentage: efficiency },
+              },
+            ],
+          } as unknown as WhoopHostPayload,
+          META,
+        ),
+        "WHOOP",
+        DAY,
+        ZONE,
+      );
+    // 450 minutes in bed at 90% is 405 minutes asleep.
+    expect(one(rows(90)).day.sleepMinutes).toBe(405);
+    expect(one(rows(90)).sources.sleep).toBe("WHOOP");
+    // Without its efficiency the sleep stays empty rather than guessed.
+    expect(one(rows(undefined)).day.sleepMinutes).toBeNull();
+    // Oura still comes first for sleep.
+    expect(one([...rows(90), ...oura([NIGHT])]).day.sleepMinutes).toBe(441);
+  });
+
   test("Google's daily HRV average wins over its later 5-minute samples", () => {
     const day = one(
       google([
@@ -309,8 +353,8 @@ describe("personal recap days", () => {
 
   test("two devices on one night are never averaged: the primary wins", () => {
     const day = one([...whoop(), ...google([googleDailyHrv(39)]), ...oura([NIGHT])]);
-    expect(day.day).toMatchObject({ hrvMs: 49, restingHr: 58, sleepMinutes: 441 });
-    expect(day.sources).toMatchObject({ hrv: "Oura", heart: "WHOOP", sleep: "Oura" });
+    expect(day.day).toMatchObject({ hrvMs: 49, restingHr: 51, sleepMinutes: 441 });
+    expect(day.sources).toMatchObject({ hrv: "Oura", heart: "Oura", sleep: "Oura" });
   });
 
   test("an imported sleep comes before WHOOP's, after Oura's", () => {
