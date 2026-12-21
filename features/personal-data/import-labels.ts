@@ -68,7 +68,8 @@ export const previewCellLabel = (cell: TableCell): string =>
 
 /**
  * What a dataset holds, for its line in the list: a VCF's variant records
- * (its kind label already names GRCh38), else rows and the date range.
+ * (its kind label already names GRCh38), a GPX file's routes, else rows,
+ * with the date range.
  */
 export const datasetContentsLabel = (
   dataset: Readonly<{
@@ -80,4 +81,6 @@ export const datasetContentsLabel = (
 ): string =>
   dataset.kind === "vcf"
     ? countLabel(dataset.rowCount, "variant record", "variant records")
-    : `${countLabel(dataset.rowCount, "row", "rows")} · ${dateRangeLabel(dataset.firstAt, dataset.lastAt)}`;
+    : dataset.kind === "gpx"
+      ? `${countLabel(dataset.rowCount, "route", "routes")} · ${dateRangeLabel(dataset.firstAt, dataset.lastAt)}`
+      : `${countLabel(dataset.rowCount, "row", "rows")} · ${dateRangeLabel(dataset.firstAt, dataset.lastAt)}`;

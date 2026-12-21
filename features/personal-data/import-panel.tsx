@@ -5,9 +5,11 @@ import { useState } from "react";
 
 import { Button } from "@/infrastructure/ui-kit/button";
 import { Field } from "@/infrastructure/ui-kit/field";
+import type { RouteSubject } from "@/infrastructure/personal-routes";
 import { MAX_FILE_BYTES } from "@/packages/personal-data/limits";
 import type { ImportKind } from "@/packages/personal-data/types";
 
+import { GpxImport } from "./gpx-import";
 import { IMPORT_FORMATS, ISSUES_URL, NEXT_FORMATS } from "./import-formats";
 import { byteSizeLabel, countLabel } from "./import-labels";
 import { IMPORT_MESSAGES } from "./import-messages";
@@ -43,7 +45,9 @@ const send = async <T,>(
   }
 };
 
-export const ImportPanel = () => {
+export const ImportPanel = ({
+  subjects = [],
+}: Readonly<{ subjects?: readonly RouteSubject[] }>) => {
   const router = useRouter();
   const [state, setState] = useState<Step>({ step: "closed" });
   const [kind, setKind] = useState<ImportKind>("fhir");
@@ -95,7 +99,7 @@ export const ImportPanel = () => {
       setState({ step: "review", reviewed, error: payload.error });
       return;
     }
-    setSaved(payload.dataset.name);
+    setSaved(`Saved “${payload.dataset.name}”.`);
     reset();
     router.refresh();
   };
@@ -114,7 +118,7 @@ export const ImportPanel = () => {
         </Button>
         {saved !== null && (
           <p role="status" className="text-muted-foreground text-sm">
-            Saved “{saved}”.
+            {saved}
           </p>
         )}
       </div>
@@ -230,33 +234,47 @@ export const ImportPanel = () => {
           </p>
         )}
       </fieldset>
-      <div className="mt-4">
-        <Field
-          label="File"
-          type="file"
-          accept={format.accept}
-          disabled={reading}
-          hint="Up to 50 MB. Read on this machine; nothing is stored before you review it."
-          error={state.step === "choose" ? (state.error ?? undefined) : undefined}
-          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+      {kind === "gpx" ? (
+        <GpxImport
+          subjects={subjects}
+          onCancel={reset}
+          onSaved={(message) => {
+            setSaved(message);
+            reset();
+            router.refresh();
+          }}
         />
-      </div>
-      {reading && (
-        <div role="status" className="mt-4 flex items-center gap-3 text-sm">
-          <progress aria-label="Reading the file" className="h-1.5 w-40" />
-          <span className="text-muted-foreground">
-            Reading {file === null ? "the file" : byteSizeLabel(file.size)}…
-          </span>
-        </div>
+      ) : (
+        <>
+          <div className="mt-4">
+            <Field
+              label="File"
+              type="file"
+              accept={format.accept}
+              disabled={reading}
+              hint="Up to 50 MB. Read on this machine; nothing is stored before you review it."
+              error={state.step === "choose" ? (state.error ?? undefined) : undefined}
+              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            />
+          </div>
+          {reading && (
+            <div role="status" className="mt-4 flex items-center gap-3 text-sm">
+              <progress aria-label="Reading the file" className="h-1.5 w-40" />
+              <span className="text-muted-foreground">
+                Reading {file === null ? "the file" : byteSizeLabel(file.size)}…
+              </span>
+            </div>
+          )}
+          <div className="mt-4 flex gap-3">
+            <Button variant="primary" disabled={reading} onClick={() => void review()}>
+              Review
+            </Button>
+            <Button disabled={reading} onClick={reset}>
+              Cancel
+            </Button>
+          </div>
+        </>
       )}
-      <div className="mt-4 flex gap-3">
-        <Button variant="primary" disabled={reading} onClick={() => void review()}>
-          Review
-        </Button>
-        <Button disabled={reading} onClick={reset}>
-          Cancel
-        </Button>
-      </div>
     </section>
   );
 };

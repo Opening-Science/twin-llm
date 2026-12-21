@@ -407,7 +407,13 @@ export const RecapCardBody = ({
             <RecapGlobe
               live={live}
               reduced={reduced}
-              label={COPY.globeObject}
+              label={
+                card.walker === "own"
+                  ? COPY.globeObjectOwn
+                  : card.walker === "subject"
+                    ? COPY.globeObjectSubject
+                    : COPY.globeObject
+              }
               arrival={card.latest}
               route={card.route}
               paused={holding}
@@ -416,7 +422,13 @@ export const RecapCardBody = ({
               onStill={onGlobeStill}
             />
           </Hero>
-          <p className="recap-fine">{COPY.trailNote}</p>
+          <p className="recap-fine">
+            {card.walker === "own"
+              ? COPY.trailNoteOwn
+              : card.walker === "subject"
+                ? COPY.trailNoteSubject
+                : COPY.trailNote}
+          </p>
           <HowLink onReceipt={onReceipt} />
         </>
       );

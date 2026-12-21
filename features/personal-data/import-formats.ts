@@ -56,6 +56,13 @@ export const IMPORT_FORMATS: readonly ImportFormat[] = [
       "One person's VCF 4.x, plain or gzip, on GRCh38. Genotypes are read only by models on this machine.",
     accept: ".vcf,.gz,.vcf.gz,text/vcf,application/gzip",
   },
+  {
+    kind: "gpx",
+    label: "GPX walks",
+    detail:
+      "Recorded tracks from a watch or phone, one or more files, for you or a scan subject. Shown only on Twin Recap's Where you moved card, never read by the chat.",
+    accept: ".gpx,application/gpx+xml,application/xml,text/xml",
+  },
 ];
 
 export type NextFormat = Readonly<{ label: string; issue: number }>;

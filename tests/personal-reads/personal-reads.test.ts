@@ -957,6 +957,7 @@ describe("every personal read route writes its audit rows", () => {
       store: emptyStore,
       audit: record.append,
       sessionId: () => "session-1",
+      listSubjects: async () => [],
     });
     expect(record.rows.map((row) => row.tool)).toEqual(["personal-data.list"]);
   });
