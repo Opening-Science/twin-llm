@@ -71,6 +71,7 @@ const PERSONAL: readonly RecapCardKind[] = [
   "heart",
   "activity",
   "trail",
+  "pace",
   "rhythm",
   "movers",
   "share",

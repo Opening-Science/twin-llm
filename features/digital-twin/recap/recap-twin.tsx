@@ -76,6 +76,8 @@ export const RecapTwin = ({
   sweep,
   onCapture,
   bodyUrl = null,
+  clip,
+  label,
 }: Readonly<{
   live: boolean;
   reduced: boolean;
@@ -94,6 +96,10 @@ export const RecapTwin = ({
    * the demo body. A scan stays on its surface: the sweep is the demo's.
    */
   bodyUrl?: string | null;
+  /** The body view's motion clip (the Walking and running card); never on a scan. */
+  clip?: "walk" | "run" | null;
+  /** What the twin shows, for screen readers, when it is more than the twin. */
+  label?: string;
 }>) => {
   const { layer, onAnatomyReady } = useSweep(bodyUrl ? undefined : sweep, live, reduced);
   const COPY = useRecapCopy();
@@ -102,7 +108,7 @@ export const RecapTwin = ({
       className="recap-twin"
       data-size={size}
       data-view={view}
-      aria-label={COPY.twinLabel}
+      aria-label={label ?? COPY.twinLabel}
       role="img"
     >
       {!live ? (
@@ -113,6 +119,7 @@ export const RecapTwin = ({
           layer={layer}
           onAnatomyReady={onAnatomyReady}
           onCapture={onCapture}
+          clip={clip}
         />
       ) : (
         <YourDayViewer
