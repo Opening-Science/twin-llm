@@ -13,6 +13,7 @@ import {
 } from "@/infrastructure/charts/kit";
 
 import { RECAP_COPY as COPY } from "./recap-copy";
+import { useRecapCopy } from "./recap-copy-context";
 import {
   type NextStep,
   type RecapCard,
@@ -237,6 +238,8 @@ export const RecapCardBody = ({
   note = COPY.synthetic,
   bodyUrl = null,
 }: CardProps) => {
+  // Words about the person this recap is about; the rest are the same on every recap.
+  const copy = useRecapCopy();
   switch (card.kind) {
     case "intro":
       return (
@@ -254,7 +257,7 @@ export const RecapCardBody = ({
               sweep="down"
               bodyUrl={bodyUrl}
             />
-            <p className="recap-line">{COPY.introLine(COPY.periodWord[period])}</p>
+            <p className="recap-line">{copy.introLine(COPY.periodWord[period])}</p>
           </Hero>
           <nav aria-label={COPY.periodsLabel} className="recap-chips">
             {RECAP_PERIODS.map((one) => (
@@ -407,13 +410,7 @@ export const RecapCardBody = ({
             <RecapGlobe
               live={live}
               reduced={reduced}
-              label={
-                card.walker === "own"
-                  ? COPY.globeObjectOwn
-                  : card.walker === "subject"
-                    ? COPY.globeObjectSubject
-                    : COPY.globeObject
-              }
+              label={card.imported ? copy.globeObjectImported : COPY.globeObject}
               arrival={card.latest}
               route={card.route}
               paused={holding}
@@ -423,11 +420,7 @@ export const RecapCardBody = ({
             />
           </Hero>
           <p className="recap-fine">
-            {card.walker === "own"
-              ? COPY.trailNoteOwn
-              : card.walker === "subject"
-                ? COPY.trailNoteSubject
-                : COPY.trailNote}
+            {card.imported ? copy.trailNoteImported : COPY.trailNote}
           </p>
           <HowLink onReceipt={onReceipt} />
         </>
@@ -452,7 +445,7 @@ export const RecapCardBody = ({
               />
             </Plate>
           </Hero>
-          <p className="recap-fine">{COPY.personaNote}</p>
+          <p className="recap-fine">{copy.personaNote}</p>
           <HowLink onReceipt={onReceipt} />
         </>
       );
@@ -476,7 +469,7 @@ export const RecapCardBody = ({
               ))}
             </ol>
           </Hero>
-          <p className="recap-fine">{COPY.movedNote}</p>
+          <p className="recap-fine">{copy.movedNote}</p>
           <HowLink onReceipt={onReceipt} />
         </>
       );
@@ -552,7 +545,7 @@ export const RecapCardBody = ({
               sweep="up"
               onCapture={onTwinCapture}
             />
-            <p className="recap-line">{COPY.closing}</p>
+            <p className="recap-line">{copy.closing}</p>
             {card.persona ? <p className="recap-giant-rest">{card.persona}</p> : null}
             <dl className="recap-stats">
               {card.stats.map((stat) => (

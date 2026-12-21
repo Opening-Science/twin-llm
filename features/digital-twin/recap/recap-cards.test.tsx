@@ -8,7 +8,9 @@ import {
 } from "@/packages/query-tools/replay/demo-days";
 import { dayCards } from "@/packages/query-tools/replay/sleep-cards";
 
+import { RecapCopyProvider } from "./recap-copy-context";
 import { RecapCardBody } from "./recap-cards";
+import { OWN_RECAP, type RecapViewer } from "./recap-copy";
 import { recapDemoDays } from "./recap-demo";
 import { buildRecap, RECAP_PERIODS } from "./recap-model";
 import { RecapOpen, recapHref } from "./recap-open";
@@ -42,25 +44,33 @@ describe("RecapCardBody", () => {
     const trail = buildRecap(recapDemoDays(), "30d", lastNight).cards.find(
       (card) => card.kind === "trail",
     )!;
-    const draw = (walker?: "own" | "subject") =>
-      renderToStaticMarkup(
+    const draw = (viewer?: RecapViewer) => {
+      const body = (
         <RecapCardBody
-          card={walker === undefined ? trail : { ...trail, walker }}
+          card={viewer === undefined ? trail : { ...trail, imported: true }}
           period="30d"
           live={false}
           reduced
           periodHref={(one) => `/digital-twin/recap?period=${one}`}
-        />,
+        />
       );
+      return renderToStaticMarkup(
+        viewer === undefined ? (
+          body
+        ) : (
+          <RecapCopyProvider viewer={viewer}>{body}</RecapCopyProvider>
+        ),
+      );
+    };
     expect(draw()).toContain("Synthetic route");
     expect(draw()).toContain("zooms down to a synthetic walk");
-    const own = draw("own");
+    const own = draw(OWN_RECAP);
     expect(own).toContain("Your route, from your GPX files");
     expect(own).toContain("zooms down to your walk");
     expect(own).not.toContain("ynthetic");
-    const theirs = draw("subject");
-    expect(theirs).toContain("Their route, from imported GPX files");
-    expect(theirs).toContain("zooms down to their walk");
+    const theirs = draw({ kind: "subject", name: "Alex" });
+    expect(theirs).toContain("Alex&#x27;s route, from imported GPX files");
+    expect(theirs).toContain("zooms down to Alex&#x27;s walk");
     expect(theirs).not.toContain("Your route");
   });
 

@@ -4,7 +4,11 @@ import {
   YOUR_DAY_ZONE_COOKIE,
   zoneFromCookie,
 } from "@/features/digital-twin/day/your-day-zone";
-import { RECAP_COPY } from "@/features/digital-twin/recap/recap-copy";
+import {
+  firstName,
+  OWN_RECAP,
+  RECAP_COPY,
+} from "@/features/digital-twin/recap/recap-copy";
 import {
   personalHistory,
   recapDates,
@@ -21,6 +25,10 @@ import {
 import { recapScanUrl } from "@/features/digital-twin/recap/recap-scan";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { database } from "@/infrastructure/database";
+import {
+  cipherForUser,
+  PersonalDataLockedError,
+} from "@/infrastructure/field-cipher-runtime";
 import { readRoutes } from "@/infrastructure/personal-routes";
 import { vaultDecisionForPage } from "@/infrastructure/vault-runtime";
 import { localClock } from "@/packages/query-tools/replay/local-time";
@@ -44,13 +52,28 @@ type Query = Readonly<{
 }>;
 
 /** A scan subject of this user who is not Self, or undefined. */
-const otherSubject = async (userId: string, id: string) =>
-  (
-    await database().vitronicSubject.findFirst({
-      where: { id, userId, isSelf: false },
-      select: { id: true },
-    })
-  )?.id;
+/**
+ * A subject of this person's other than Self, with the first name their
+ * recap uses on screen; null when the label does not open (a locked vault),
+ * and the recap then says "they".
+ */
+const otherSubject = async (userId: string, id: string) => {
+  const row = await database().vitronicSubject.findFirst({
+    where: { id, userId, isSelf: false },
+    select: { id: true, label: true },
+  });
+  if (!row) return undefined;
+  try {
+    const cipher = await cipherForUser(userId);
+    return {
+      id: row.id,
+      name: firstName(cipher.openText("vitronic_subjects", "label", row.id, row.label)),
+    };
+  } catch (error) {
+    if (error instanceof PersonalDataLockedError) return { id: row.id, name: null };
+    throw error;
+  }
+};
 
 const one = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
@@ -82,7 +105,8 @@ async function PersonalRecap({
     zoneFromCookie((await cookies()).get(YOUR_DAY_ZONE_COOKIE)?.value) ?? "Europe/Zurich";
   const dates = recapDates(localClock(new Date(), zone).day);
   // The twin page passes whoever is picked; picking yourself is your own Recap.
-  const other = subject ? await otherSubject(userId, subject) : undefined;
+  const picked = subject ? await otherSubject(userId, subject) : undefined;
+  const other = picked?.id;
   const span = routeWindow(dates);
   const [rows, routes] = await Promise.all([
     readPersonalRecap(gate.actorId, userId, dates, zone, other),
@@ -107,8 +131,8 @@ async function PersonalRecap({
       undefined,
       routeOfDay(walks),
       recapDevices(rows).join(" · ") || undefined,
+      picked ? { kind: "subject", name: picked.name } : OWN_RECAP,
     ),
-    other ? "subject" : "own",
   );
   const base = other
     ? `/digital-twin/recap?${new URLSearchParams({ subject: other }).toString()}`

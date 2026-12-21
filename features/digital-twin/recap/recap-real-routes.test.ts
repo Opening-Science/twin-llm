@@ -91,7 +91,6 @@ describe("imported routes on Recap days", () => {
     const byDay = routesByDay([walk("2026-10-27T07:00:00Z", 2_400, 30)], "Europe/Zurich");
     const recap = asOwnRoutes(
       buildRecap(days.map(withRouteWalk(byDay)), "30d", undefined, routeOfDay(byDay)),
-      "own",
     );
     const trail = recap.cards.find((card) => card.kind === "trail");
     if (trail?.kind !== "trail") throw new Error("expected a trail card");
@@ -99,7 +98,7 @@ describe("imported routes on Recap days", () => {
     expect(trail.route).toHaveLength(21);
     expect(trail.locationInShares).toBe(false);
     expect(trail.receipt?.source).toBe("Your imported GPX walks");
-    expect(trail.walker).toBe("own");
+    expect(trail.imported).toBe(true);
     expect(shareRoute(trail.route, trail.locationInShares)).toBeNull();
   });
 

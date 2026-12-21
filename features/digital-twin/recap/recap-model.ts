@@ -6,7 +6,14 @@ import {
   type SleepScore,
 } from "@/packages/query-tools/replay/sleep-cards";
 
-import { RECAP_COPY as COPY } from "./recap-copy";
+import {
+  OWN_RECAP,
+  RECAP_COPY as COPY,
+  type RecapCopy,
+  recapCopy,
+  type RecapViewer,
+  UNNAMED_SUBJECT,
+} from "./recap-copy";
 import { type RecapDay } from "./recap-demo";
 import { type WalkRoute } from "./recap-route";
 
@@ -140,11 +147,8 @@ type CardBody =
        * for the synthetic walk; real walks start hidden (real-data step 5).
        */
       locationInShares: boolean;
-      /**
-       * Whose imported walks these are: "own" for yours, "subject" for a
-       * picked subject's. Absent for the synthetic walk.
-       */
-      walker?: "own" | "subject";
+      /** True when the route came from imported GPX files; absent for the synthetic walk. */
+      imported?: true;
     }>
   | Readonly<{
       kind: "rhythm";
@@ -172,13 +176,30 @@ type CardBody =
 
 export type RecapCardKind = CardBody["kind"];
 
+/** What a card saves and copies, and the title its file is named after. */
+export const savedOf = (
+  card: Readonly<{
+    share: ShareText;
+    title: string;
+    saved?: { share: ShareText; title: string };
+  }>,
+): Readonly<{ share: ShareText; title: string }> =>
+  card.saved ?? { share: card.share, title: card.title };
+
 type Built = CardBody &
   Readonly<{
     /** Stable id for links and the card list: the kind. */
     id: RecapCardKind;
     /** Its title in the card list and for screen readers. */
     title: string;
+    /** The card's words as the screen shows them, and as Save draws them on your own recap. */
     share: ShareText;
+    /**
+     * On a subject's recap, what Save draws, Copy text copies and the saved
+     * file is named after: the same words naming no one ("They slept…"), so
+     * their name stays on the screen. Read it through `savedOf`.
+     */
+    saved?: Readonly<{ share: ShareText; title: string }>;
     receipt: ReceiptSheet | null;
     timing: CardTiming;
   }>;
@@ -192,6 +213,8 @@ export type RecapCard = Built &
   }>;
 
 export type Recap = Readonly<{
+  /** Whose recap it is, which its words follow. */
+  viewer: RecapViewer;
   period: RecapPeriod;
   periodWord: string;
   cards: readonly RecapCard[];
@@ -367,7 +390,11 @@ const persona = (beds: readonly number[]) => {
  * against their own earlier days, never a fixed target. With no earlier days
  * to compare, only the general ones.
  */
-const nextSteps = (now: readonly RecapDay[], before: readonly RecapDay[]): NextStep[] => {
+const nextSteps = (
+  COPY: RecapCopy,
+  now: readonly RecapDay[],
+  before: readonly RecapDay[],
+): NextStep[] => {
   const was = (pick: (day: RecapDay) => number | null) => mean(before.map(pick));
   const is = (pick: (day: RecapDay) => number | null) => mean(now.map(pick));
   const lower = (pick: (day: RecapDay) => number | null) => {
@@ -483,7 +510,34 @@ export const buildRecap = (
   routeOf: (day: RecapDay) => WalkRoute | null = () => null,
   /** Where a person's own numbers came from (e.g. "Oura"); the demo ring by default. */
   source: string = COPY.receipt.source.ring,
+  /** Whose recap it is: yours by default, or a subject's, named on screen only. */
+  viewer: RecapViewer = OWN_RECAP,
 ): Recap => {
+  const build = (one: RecapViewer) =>
+    storyOf(recapCopy(one), history, period, lastNight, routeOf, source);
+  const shown = { ...build(viewer), viewer };
+  if (viewer.kind === "own" || viewer.name === null) return shown;
+  // The same story without the name, for what a card saves or copies.
+  const unnamed = build(UNNAMED_SUBJECT).cards;
+  return {
+    ...shown,
+    cards: shown.cards.map((card) => {
+      const plain = unnamed.find((one) => one.id === card.id);
+      return plain
+        ? { ...card, saved: { share: plain.share, title: plain.title } }
+        : card;
+    }),
+  };
+};
+
+const storyOf = (
+  COPY: RecapCopy,
+  history: readonly RecapDay[],
+  period: RecapPeriod,
+  lastNight: LastNight,
+  routeOf: (day: RecapDay) => WalkRoute | null,
+  source: string,
+): Omit<Recap, "viewer"> => {
   const length = PERIOD_DAYS[period];
   const days = history.slice(-length);
   const earlier = history.slice(-2 * length, -length);
@@ -936,7 +990,7 @@ export const buildRecap = (
   }
 
   if (!short) {
-    const steps = nextSteps(now, before);
+    const steps = nextSteps(COPY, now, before);
     cards.push({
       id: "steps",
       kind: "steps",

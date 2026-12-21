@@ -1,7 +1,7 @@
 import type { RouteRecord } from "@/packages/personal-data/route-points";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 
-import { RECAP_COPY } from "./recap-copy";
+import { recapCopy } from "./recap-copy";
 import type { RecapDay } from "./recap-demo";
 import type { Recap } from "./recap-model";
 import type { WalkRoute } from "./recap-route";
@@ -93,18 +93,18 @@ export const routeOfDay =
  * as the source, and the routes stay out of saved and shared pictures until
  * they turn location in shares on (there is no such switch yet).
  */
-export const asOwnRoutes = (recap: Recap, walker: "own" | "subject"): Recap => ({
+export const asOwnRoutes = (recap: Recap): Recap => ({
   ...recap,
   cards: recap.cards.map((card) =>
     card.kind === "trail"
       ? {
           ...card,
           locationInShares: false,
-          walker,
+          imported: true,
           receipt:
             card.receipt === null
               ? null
-              : { ...card.receipt, source: RECAP_COPY.receipt.source.gpx },
+              : { ...card.receipt, source: recapCopy(recap.viewer).receipt.source.gpx },
         }
       : card,
   ),
