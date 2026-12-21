@@ -11,9 +11,17 @@ import {
   recapDevices,
 } from "@/features/digital-twin/recap/recap-personal-history";
 import { readPersonalRecap } from "@/features/digital-twin/recap/recap-personal-server";
+import {
+  keepRoutesOutOfShares,
+  routeOfDay,
+  routesByDay,
+  routeWindow,
+  withRouteWalk,
+} from "@/features/digital-twin/recap/recap-real-routes";
 import { recapScanUrl } from "@/features/digital-twin/recap/recap-scan";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { database } from "@/infrastructure/database";
+import { readRoutes } from "@/infrastructure/personal-routes";
 import { vaultDecisionForPage } from "@/infrastructure/vault-runtime";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 import { recapDemoDays } from "@/features/digital-twin/recap/recap-demo";
@@ -75,7 +83,11 @@ async function PersonalRecap({
   const dates = recapDates(localClock(new Date(), zone).day);
   // The twin page passes whoever is picked; picking yourself is your own Recap.
   const other = subject ? await otherSubject(userId, subject) : undefined;
-  const rows = await readPersonalRecap(gate.actorId, userId, dates, zone, other);
+  const span = routeWindow(dates);
+  const [rows, routes] = await Promise.all([
+    readPersonalRecap(gate.actorId, userId, dates, zone, other),
+    span === null ? [] : readRoutes(userId, other ?? null, span.from, span.to),
+  ]);
   // Their own scan in the body views (not the shared closing card): the subject's, else
   // Self's; the demo body without one or with the vault locked.
   const bodyUrl = await recapScanUrl({
@@ -83,12 +95,17 @@ async function PersonalRecap({
     actor: gate.actorId,
     subjectId: other ?? null,
   });
-  const recap = buildRecap(
-    personalHistory(rows),
-    period,
-    undefined,
-    undefined,
-    recapDevices(rows).join(" · ") || undefined,
+  // Walks from imported GPX routes (Customize · Data) fill days a wearable left empty.
+  const walks = routesByDay(routes, zone);
+  const filled = withRouteWalk(walks);
+  const recap = keepRoutesOutOfShares(
+    buildRecap(
+      personalHistory(rows.map((row) => ({ ...row, day: filled(row.day) }))),
+      period,
+      undefined,
+      routeOfDay(walks),
+      recapDevices(rows).join(" · ") || undefined,
+    ),
   );
   const base = other
     ? `/digital-twin/recap?${new URLSearchParams({ subject: other }).toString()}`

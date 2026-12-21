@@ -5,6 +5,7 @@ import type {
   ImportKind,
   ObservationDraft,
   ParsedOk,
+  RouteDraft,
   TableCell,
   TableColumn,
   VariantDraft,
@@ -37,6 +38,10 @@ export type SavePlan = Readonly<{
   chunks: readonly (readonly (readonly TableCell[])[])[];
   /** A VCF's records, in file order. */
   variants: readonly VariantDraft[];
+  /** A GPX file's tracks, in file order. */
+  routes: readonly RouteDraft[];
+  /** Whose routes they are: a scan subject's id, or null for the person themself. */
+  routeSubjectId: string | null;
 }>;
 
 // Control characters (C0 and DEL) never belong in a name shown on a page.
@@ -67,11 +72,16 @@ export const savePlan = (
     fileName: string;
     sha256: string;
     byteSize: number;
+    /** Only read for a GPX file. */
+    subjectId?: string | null;
   }>,
 ): SavePlan => {
   const range = dateRangeOf(parsed);
   const observations =
-    parsed.kind === "table" || parsed.kind === "vcf" ? [] : parsed.observations;
+    parsed.kind === "table" || parsed.kind === "vcf" || parsed.kind === "gpx"
+      ? []
+      : parsed.observations;
+  const routes = parsed.kind === "gpx" ? parsed.routes : [];
   const clinical = parsed.kind === "fhir" ? parsed.clinical : [];
   const tableRows = parsed.kind === "table" ? parsed.table.rows : [];
   const variants = parsed.kind === "vcf" ? parsed.variants : [];
@@ -84,7 +94,11 @@ export const savePlan = (
       sha256: input.sha256,
       byteSize: input.byteSize,
       rowCount:
-        observations.length + clinical.length + tableRows.length + variants.length,
+        observations.length +
+        clinical.length +
+        tableRows.length +
+        variants.length +
+        routes.length,
       firstAt: range?.first ?? null,
       lastAt: range?.last ?? null,
       genomeBuild: parsed.kind === "vcf" ? parsed.build : null,
@@ -97,5 +111,7 @@ export const savePlan = (
         : null,
     chunks: chunkRows(tableRows),
     variants,
+    routes,
+    routeSubjectId: parsed.kind === "gpx" ? (input.subjectId ?? null) : null,
   };
 };

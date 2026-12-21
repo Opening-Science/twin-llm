@@ -191,12 +191,33 @@ the text decoded in 1 MB steps and split into lines, so neither is ever held who
 - **Tests** use `scripts/genome-synth` output (plain, gzip and two gzip members) and
   made-up lines, never a person's genome.
 
+### GPX walks
+
+Recorded tracks from a watch or phone (GPX 1.0 or 1.1), one or more files at once, for
+yourself or one of your scan subjects. They feed only Twin Recap's "Where you moved" card.
+
+- **One route per track**, its segments joined in time order. A point needs a latitude, a
+  longitude and a time; a route is placed on the day it started in your time zone, like
+  every other Recap day.
+- **Only latitude, longitude and time are kept.** Elevation, heart rate and other
+  extensions are left out. Waypoints (`wpt`) and planned routes (`rte`) are reported,
+  never stored, since they are not walks.
+- **Read without an XML library**, with plain patterns; a file with a DOCTYPE is refused,
+  so no entity is ever expanded.
+- **In the Recap** a route only fills a day whose wearable gave no walking distance, so
+  nothing is made up: no route, no trail card. A real route stays out of saved and shared
+  pictures, and a shared picture never shows its first and last 200 m.
+- **Refused files.** Not GPX (`not-gpx`), a DOCTYPE (`doctype`), no track with times
+  (`no-tracks`).
+- **Tests** use `tests/fixtures/gpx/synthetic-walks.gpx`, two made-up loops.
+
 Every file must be UTF-8 (a BOM is fine).
 
 ## What is stored
 
 Migration `20261027220000_personal_imports` adds five tables and
-`20261030120000_personal_variants` a sixth, all owned by a user and
+`20261030120000_personal_variants` a sixth and `20261221120000_personal_routes` a
+seventh, all owned by a user and
 deleted with the user or the dataset (cascade). They never touch `subjects`,
 `observations` or the other warehouse tables.
 
@@ -208,12 +229,16 @@ deleted with the user or the dataset (cascade). They never touch `subjects`,
 | `personal_tables`           | `columns` (JSON: name, type, missing count) and `row_count`                                                                                                                                                                                             |
 | `personal_table_chunks`     | Up to 1,000 rows each as a JSON array of arrays in column order, `chunk_index`                                                                                                                                                                          |
 | `personal_variants`         | A VCF's records: `chrom`, `pos`, `variant_id`, `ref`, `alt`, `genotype` (GT as written, null for a no-call), `filter`                                                                                                                                   |
+| `personal_routes`           | A GPX file's tracks: `subject_id` (null for yourself), `started_at`, `ended_at`, `distance_m`, `point_count`, `points` (JSON lat, lon, seconds from start), `source_ref`; deleted with its dataset or subject                                           |
 
 CHECK constraints hold `kind`, `status`, `effective_precision` and `resource_type` to
 their values; migration `20261028120000_personal_import_kinds` adds `apple-health` and
 `wearable` to `kind`. Migration `20261030120000_personal_variants` adds `vcf`, the
 `personal_variants` table and `genome_build` on `personal_datasets`: `GRCh38` for a VCF
-and null for every other kind, held by a CHECK. The file itself is not kept, only the rows above. For a zip, the
+and null for every other kind, held by a CHECK. Migration
+`20261221120000_personal_routes` adds `gpx` and the `personal_routes` table; a route's
+points, distance and `source_ref` are sealed in personal mode, its times stay plain so a
+period's routes are found without opening any. The file itself is not kept, only the rows above. For a zip, the
 SHA-256 is the zip's.
 
 ## Privacy
@@ -292,6 +317,8 @@ SHA-256 is the zip's.
   `genome_variants` (#307) reads them, by rsID or `chrN:pos`, at most 50 names a call
   ([genome.md](genome.md#imported-vcf)). A save whose audit row cannot be written
   is undone.
+- **A GPX route is where you went.** No chat tool reads `personal_routes` or lists a GPX
+  dataset; only the Recap page opens a route, for the period it shows.
 - **Fixtures are made up.** Tests use the hand-made files in
   `tests/fixtures/personal-import/` (see its `PROVENANCE`) and an in-memory store; never a
   person's data.
@@ -304,17 +331,18 @@ SHA-256 is the zip's.
 
 ## Code
 
-| Part                           | Where                                                        |
-| ------------------------------ | ------------------------------------------------------------ |
-| Parsers, review, save plan     | `packages/personal-data/`                                    |
-| Apple Health, wearable exports | `parse-apple-health.ts`, `parse-wearable-export.ts`          |
-| Genome VCF and its build       | `parse-vcf.ts`, `vcf-build.ts`                               |
-| Routes and audit rows          | `features/personal-data/import-routes.ts`, `import-audit.ts` |
-| Screens                        | `features/personal-data/*.tsx`                               |
-| Store                          | `infrastructure/personal-data-store.ts`                      |
-| Policy                         | `permitImportedDataStore`, `permitImportedDataRequest`       |
-| Chat tools (#181)              | `packages/query-tools/imported-*.ts`, `importedDataReads`    |
-| Variant lookup (#307)          | `imported-variants.ts`, `genomeVariantReads`                 |
-| Upload size through `proxy.ts` | `proxyClientMaxBodySize` in `next.config.ts` (52 MB)         |
-| Unlock gate (#142)             | `withUnlocked` in `infrastructure/vault-runtime.ts`          |
-| Learning consent (#145)        | `infrastructure/learning-consent.ts`, `features/privacy/`    |
+| Part                           | Where                                                                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parsers, review, save plan     | `packages/personal-data/`                                                                                                                                           |
+| Apple Health, wearable exports | `parse-apple-health.ts`, `parse-wearable-export.ts`                                                                                                                 |
+| Genome VCF and its build       | `parse-vcf.ts`, `vcf-build.ts`                                                                                                                                      |
+| GPX walks                      | `parse-gpx.ts`, `route-points.ts`, `features/personal-data/gpx-import.tsx`, `infrastructure/personal-routes.ts`, `features/digital-twin/recap/recap-real-routes.ts` |
+| Routes and audit rows          | `features/personal-data/import-routes.ts`, `import-audit.ts`                                                                                                        |
+| Screens                        | `features/personal-data/*.tsx`                                                                                                                                      |
+| Store                          | `infrastructure/personal-data-store.ts`                                                                                                                             |
+| Policy                         | `permitImportedDataStore`, `permitImportedDataRequest`                                                                                                              |
+| Chat tools (#181)              | `packages/query-tools/imported-*.ts`, `importedDataReads`                                                                                                           |
+| Variant lookup (#307)          | `imported-variants.ts`, `genomeVariantReads`                                                                                                                        |
+| Upload size through `proxy.ts` | `proxyClientMaxBodySize` in `next.config.ts` (52 MB)                                                                                                                |
+| Unlock gate (#142)             | `withUnlocked` in `infrastructure/vault-runtime.ts`                                                                                                                 |
+| Learning consent (#145)        | `infrastructure/learning-consent.ts`, `features/privacy/`                                                                                                           |

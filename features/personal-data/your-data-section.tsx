@@ -16,8 +16,9 @@ export const YourDataSection = ({ data }: Readonly<{ data: YourDataState }>) => 
     </h2>
     <p className="text-muted-foreground mt-1 max-w-2xl text-sm leading-relaxed">
       Bring your own records and research files: FHIR records, lab results as CSV, health
-      and wearable exports, a genome VCF, or any table you want to explore. You see what
-      will be stored before anything is saved, and you can delete an import at any time.
+      and wearable exports, GPX walks, a genome VCF, or any table you want to explore. You
+      see what will be stored before anything is saved, and you can delete an import at
+      any time.
     </p>
     <p className="mt-2 max-w-2xl text-sm leading-relaxed">
       Stored on this machine in TwinLLM&apos;s database, encrypted with your passphrase.
@@ -35,7 +36,7 @@ export const YourDataSection = ({ data }: Readonly<{ data: YourDataState }>) => 
       </p>
     ) : (
       <>
-        <ImportPanel />
+        <ImportPanel subjects={data.subjects} />
         <DatasetList datasets={data.datasets} />
       </>
     )}
