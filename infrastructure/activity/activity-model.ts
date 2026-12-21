@@ -41,7 +41,22 @@ export type Activity = Readonly<{
    * switched notifications on.
    */
   notify: boolean;
+  /**
+   * The run's own folder name under `evaluation/runs/`, for an evaluation run;
+   * null for every other kind.
+   */
+  run: string | null;
+  /**
+   * The operating-system process id of a running evaluation, read from the
+   * `pid` file its runner writes; null once the job is not running, when the
+   * file is missing, and for every other kind. A process id can be reused
+   * after a crash, so whoever pauses checks the process first.
+   */
+  pid: number | null;
 }>;
+
+/** No folder and no process: what every job but a running evaluation carries. */
+export const NO_PROCESS: Readonly<{ run: null; pid: null }> = { run: null, pid: null };
 
 /** The fixed name of each kind. */
 export const LABEL: Readonly<Record<ActivityKind, string>> = {
@@ -116,7 +131,9 @@ export const readActivity = (value: unknown): Activity | null => {
     (v.endedAt === null || typeof v.endedAt === "number") &&
     (v.href === null || typeof v.href === "string") &&
     typeof v.pausable === "boolean" &&
-    typeof v.notify === "boolean";
+    typeof v.notify === "boolean" &&
+    (v.run === undefined || v.run === null || typeof v.run === "string") &&
+    (v.pid === undefined || v.pid === null || typeof v.pid === "number");
   return ok ? (v as unknown as Activity) : null;
 };
 
@@ -141,9 +158,19 @@ export const labStep = (
   running: Activity | null,
   state: FileJobState,
   now: number,
+  /** The newest evaluation run's folder and process id, when known; null for a cohort. */
+  found: Readonly<{ run: string; pid: number | null }> | null = null,
 ): Readonly<{ publish: Activity | null; running: Activity | null }> => {
+  const seen = found === null ? NO_PROCESS : { run: found.run, pid: found.pid };
   if (state === "working") {
-    if (running !== null) return { publish: null, running };
+    if (running !== null) {
+      // The pid file can land after the first look: publish once it does.
+      if (running.run === seen.run && running.pid === seen.pid) {
+        return { publish: null, running };
+      }
+      const updated: Activity = { ...running, ...seen };
+      return { publish: updated, running: updated };
+    }
     const started: Activity = {
       id: `${kind}-${now}`,
       kind,
@@ -154,6 +181,7 @@ export const labStep = (
       href: kind === "evaluation" ? "/lab/evaluations" : "/lab/jobs",
       pausable: PAUSABLE[kind],
       notify: true,
+      ...seen,
     };
     return { publish: started, running: started };
   }
@@ -162,6 +190,7 @@ export const labStep = (
     ...running,
     state: state === "done" ? "done" : "failed",
     endedAt: now,
+    pid: null,
   };
   return { publish: ended, running: null };
 };

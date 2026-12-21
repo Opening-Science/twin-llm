@@ -41,6 +41,8 @@ describe("scheduled tasks", () => {
       href: "/t/th9",
       notify: true,
       pausable: false,
+      run: null,
+      pid: null,
     });
   });
 

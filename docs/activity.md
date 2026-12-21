@@ -33,6 +33,8 @@ type Activity = {
   href: string | null; // where the result is in the app: a path, or null
   pausable: boolean; // a process of its own that the Mac companion may pause
   notify: boolean; // whether a finish may raise a notification outside the page
+  run: string | null; // an evaluation's folder under evaluation/runs/; null otherwise
+  pid: number | null; // a running evaluation's process id; null otherwise
 };
 ```
 
@@ -59,6 +61,17 @@ of it.
 `cohort`, which run as processes of their own started from the command line; the Mac
 companion pauses and resumes them by process id. `task` and `generator` run inside the
 server and are never pausable.
+
+The process id comes from the run itself: `bun run eval` writes its own id to
+`evaluation/runs/<run-id>/pid` as the run starts and removes the file as the process
+exits, Ctrl-C and a kill included. An evaluation job carries it as `pid` only while the
+run is running; once `meta.json` is there, or the run has gone quiet and failed, `pid` is
+null even if a crash left the file behind. A process id can be reused after a crash, so
+the Mac companion checks that the process is alive and is the evaluation runner before it
+pauses. Nothing in a run's results or `meta.json` uses the file.
+
+A cohort's `pid` is null for now: cohorts are started by `synthea:generate`, `synthea:s7`
+or the generator page, and none of them writes one yet. Pausing a cohort waits for that.
 
 ## The feed
 

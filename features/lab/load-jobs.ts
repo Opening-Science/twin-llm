@@ -222,6 +222,34 @@ export const loadJobStates = async (): Promise<readonly JobState[]> => {
   ];
 };
 
+/** A process id as the evaluation runner writes it: digits and a newline. */
+export const parsePid = (text: string | null): number | null => {
+  const trimmed = text?.trim() ?? "";
+  if (!/^\d{1,10}$/.test(trimmed)) return null;
+  const pid = Number(trimmed);
+  return pid > 1 ? pid : null;
+};
+
+/**
+ * For the activity tray (docs/activity.md): the newest evaluation run's folder
+ * name and, while it has no meta.json, the process id in its `pid` file. The
+ * file is read only when it is a small regular file.
+ */
+export const loadEvalRunProcess = async (): Promise<Readonly<{
+  run: string;
+  pid: number | null;
+}> | null> => {
+  const root = process.cwd();
+  const run = await newestEvalRunFiles(root);
+  if (run === null) return null;
+  if (run.finishedMs !== null) return { run: run.id, pid: null };
+  const path = join(root, EVAL_RUNS_DIR, run.id, "pid");
+  const found = await stat(path).catch(() => null);
+  if (found === null || !found.isFile() || found.size > 32)
+    return { run: run.id, pid: null };
+  return { run: run.id, pid: parsePid(await readFile(path, "utf8").catch(() => null)) };
+};
+
 /** The Verifiability checks and how long this load took to run them. */
 export const loadTimedChecks = async (): Promise<
   Readonly<{ section: LabSection; job: LabJob }>

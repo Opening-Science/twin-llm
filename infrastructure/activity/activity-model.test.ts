@@ -25,6 +25,8 @@ const job = (over: Partial<Activity> = {}): Activity => ({
   href: "/synthea",
   pausable: false,
   notify: true,
+  run: null,
+  pid: null,
   ...over,
 });
 
@@ -52,6 +54,14 @@ describe("words", () => {
     );
     expect(pillWords([job({ state: "done", endedAt: 2 })])).toBe("1 finished");
   });
+});
+
+test("a job read back may leave out the run and pid, but not give them the wrong type", () => {
+  const { run: _run, pid: _pid, ...older } = job();
+  expect(readActivity(older)).not.toBeNull();
+  expect(readActivity(job({ run: "r1", pid: 7 }))).not.toBeNull();
+  expect(readActivity({ ...job(), pid: "7" })).toBeNull();
+  expect(readActivity({ ...job(), run: 3 })).toBeNull();
 });
 
 describe("the list", () => {
@@ -110,6 +120,36 @@ describe("Lab runs from their files", () => {
       labStep("cohort", labStep("cohort", null, "working", 1).running, "error", 2).publish
         ?.state,
     ).toBe("failed");
+  });
+
+  test("an evaluation job carries its run folder, and its process id only while running", () => {
+    const started = labStep("evaluation", null, "working", 100, { run: "r1", pid: null });
+    expect(started.publish).toMatchObject({ run: "r1", pid: null });
+    // The pid file lands after the first look: the job is published again with it.
+    const withPid = labStep("evaluation", started.running, "working", 110, {
+      run: "r1",
+      pid: 4242,
+    });
+    expect(withPid.publish).toMatchObject({ id: started.publish!.id, pid: 4242 });
+    expect(
+      labStep("evaluation", withPid.running, "working", 120, { run: "r1", pid: 4242 })
+        .publish,
+    ).toBeNull();
+    // A finished or stopped run never names a process, even when a stale file is left.
+    for (const state of ["done", "error"] as const) {
+      const ended = labStep("evaluation", withPid.running, state, 130, {
+        run: "r1",
+        pid: 4242,
+      });
+      expect(ended.publish).toMatchObject({ run: "r1", pid: null });
+    }
+  });
+
+  test("a cohort, a task and a generator job never carry a folder or process", () => {
+    expect(labStep("cohort", null, "working", 1).publish).toMatchObject({
+      run: null,
+      pid: null,
+    });
   });
 
   test("an old finish found at the first look says nothing", () => {

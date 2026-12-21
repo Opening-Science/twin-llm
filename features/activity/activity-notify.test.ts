@@ -14,6 +14,8 @@ const done: Activity = {
   href: "/lab/evaluations",
   pausable: true,
   notify: true,
+  run: null,
+  pid: null,
 };
 const page = { choice: "on", hidden: true, support: "granted" } as const;
 

@@ -7,13 +7,15 @@ import {
   labStep,
 } from "@/infrastructure/activity/activity-model";
 
-import { loadJobStates } from "./load-jobs";
+import { loadEvalRunProcess, loadJobStates } from "./load-jobs";
 
 /**
  * The Lab's command-line runs in the activity tray (docs/activity.md): every
  * ten seconds, while somebody is watching, the evaluation and cohort folders'
  * file times say whether a run is going on, and a change is published with
- * no owner, as the Lab page itself shows these runs to any viewer.
+ * no owner, as the Lab page itself shows these runs to any viewer. An
+ * evaluation job also carries its run folder and the process id the runner
+ * wrote there, for the Mac companion's pause.
  */
 
 const LOOK_EVERY_MS = 10_000;
@@ -29,7 +31,10 @@ export const watchLabActivity = (): (() => void) => {
     cohort: null,
   };
   const look = async (): Promise<void> => {
-    const [evaluation, cohort] = (await loadJobStates()) as readonly FileJobState[];
+    const [[evaluation, cohort], evalProcess] = await Promise.all([
+      loadJobStates() as Promise<readonly FileJobState[]>,
+      loadEvalRunProcess(),
+    ]);
     const now = Date.now();
     (
       [
@@ -37,7 +42,13 @@ export const watchLabActivity = (): (() => void) => {
         ["cohort", cohort ?? "none"],
       ] as const
     ).forEach(([kind, state]) => {
-      const step = labStep(kind, running[kind], state, now);
+      const step = labStep(
+        kind,
+        running[kind],
+        state,
+        now,
+        kind === "evaluation" ? evalProcess : null,
+      );
       running[kind] = step.running;
       if (step.publish !== null) activityHub().publish(null, step.publish);
     });

@@ -15,6 +15,8 @@ const job = (id: string): Activity => ({
   href: "/synthea",
   pausable: false,
   notify: true,
+  run: null,
+  pid: null,
 });
 
 /** Opens a stream and returns a reader of its text so far. */
