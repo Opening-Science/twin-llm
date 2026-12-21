@@ -73,6 +73,7 @@ export const RecapTwin = ({
   size = "large",
   sweep,
   onCapture,
+  bodyUrl = null,
 }: Readonly<{
   live: boolean;
   reduced: boolean;
@@ -84,8 +85,13 @@ export const RecapTwin = ({
   sweep?: "down" | "up";
   /** The closing card hands its twin's front-facing capture to Save. */
   onCapture?: (capture: TwinCapture | null) => void;
+  /**
+   * The person's own scan for the body view, in personal mode; null keeps
+   * the demo body. A scan stays on its surface: the sweep is the demo's.
+   */
+  bodyUrl?: string | null;
 }>) => {
-  const { layer, onAnatomyReady } = useSweep(sweep, live, reduced);
+  const { layer, onAnatomyReady } = useSweep(bodyUrl ? undefined : sweep, live, reduced);
   return (
     <div
       className="recap-twin"
@@ -97,7 +103,12 @@ export const RecapTwin = ({
       {!live ? (
         <div className="body-stage" />
       ) : view === "body" ? (
-        <KioskTwin layer={layer} onAnatomyReady={onAnatomyReady} onCapture={onCapture} />
+        <KioskTwin
+          bodyUrl={bodyUrl}
+          layer={layer}
+          onAnatomyReady={onAnatomyReady}
+          onCapture={onCapture}
+        />
       ) : (
         <YourDayViewer
           organView={false}
@@ -110,7 +121,7 @@ export const RecapTwin = ({
           }
         />
       )}
-      {view === "body" && sweep !== "up" ? (
+      {view === "body" && sweep !== "up" && bodyUrl === null ? (
         // The surface at once, faded out once the live twin has loaded (as the globe's still is).
         // A local PNG over a canvas; next/image would add a wrapper and nothing else.
         // eslint-disable-next-line @next/next/no-img-element
