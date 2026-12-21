@@ -120,6 +120,8 @@ export const RecapTwin = ({
           onAnatomyReady={onAnatomyReady}
           onCapture={onCapture}
           clip={clip}
+          // Recap keeps the atlas Your Twin shows for the body.
+          hraOrgans={false}
         />
       ) : (
         <YourDayViewer

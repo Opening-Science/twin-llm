@@ -7,7 +7,7 @@ import { type OrbitControls } from "three/examples/jsm/controls/OrbitControls.js
 
 import { DEMO_BODIES, demoBodyIdFor } from "@/packages/anatomy/demo-bodies";
 import { DEPTH_STOPS } from "@/packages/anatomy/layers";
-import { ATLASES } from "@/packages/anatomy/manifest";
+import { type AtlasId, ATLASES } from "@/packages/anatomy/manifest";
 
 import { AnatomyLayers } from "../anatomy/anatomy-layers";
 import { demoStanceFor } from "../anatomy/fitted-option";
@@ -21,6 +21,7 @@ import { initialAutoRotate } from "../scan-materials";
 import { BodyMotion } from "../motion/body-motion";
 import { bindRig } from "../motion/rig-map";
 import { BodyScan, ContextLossWatcher, ScanEnvironment } from "../scan-scene";
+import { kioskAtlasFor, kioskFullBodyVessels } from "./kiosk-atlas";
 import { kioskBodyUrl } from "./kiosk-body-url";
 import { KIOSK_BODY_MISSING, KIOSK_VIEW_LABEL } from "./kiosk-copy";
 import { type BeatFocus } from "../day/kiosk/beat-focus";
@@ -100,6 +101,8 @@ export const KioskTwin = ({
   onCapture,
   bodyUrl = null,
   clip,
+  hraOrgans = true,
+  onAtlas,
 }: Readonly<{
   sex?: KioskSex;
   focus?: BeatFocus | null;
@@ -119,6 +122,19 @@ export const KioskTwin = ({
    * stays on its surface: no sweep.
    */
   bodyUrl?: string | null;
+  /**
+   * The organs from the HRA atlas for the body's sex, with BodyParts3D's
+   * vessels fitted in (`kiosk-atlas.ts`), so a beat lights its own organ. On
+   * by default, for the kiosk; off, the atlas follows the body's sex as on
+   * Your Twin.
+   */
+  hraOrgans?: boolean;
+  /**
+   * Told the atlas the organs are drawn from once it has loaded, and again if
+   * it changes: HRA, or BodyParts3D when HRA is not installed. For its credit
+   * (`ATLASES[id].attribution`). Opt-in.
+   */
+  onAtlas?: (id: AtlasId) => void;
   /**
    * A motion clip for the body, Your Twin's own Walk or Run (BodyMotion):
    * Twin Recap's Walking and running card. Opt-in; the kiosk never passes
@@ -157,7 +173,8 @@ export const KioskTwin = ({
   const { dispatch } = anatomy;
   useEffect(() => {
     dispatch({ type: "bodySex", sex });
-  }, [dispatch, sex]);
+    if (hraOrgans) dispatch({ type: "atlas", atlasId: kioskAtlasFor(sex) });
+  }, [dispatch, sex, hraOrgans]);
   const scheme = ATLASES[anatomy.state.atlasId].scheme;
   // The twin turns once per focus (the screen keeps one object per beat); the
   // highlight follows the atlas the body's sex picked.
@@ -186,6 +203,10 @@ export const KioskTwin = ({
   useEffect(() => {
     if (anatomyLoaded) onAnatomyReady?.();
   }, [anatomyLoaded, onAnatomyReady]);
+  const drawnAtlas = anatomyLoaded ? anatomy.state.atlasId : null;
+  useEffect(() => {
+    if (drawnAtlas !== null) onAtlas?.(drawnAtlas);
+  }, [drawnAtlas, onAtlas]);
 
   return (
     <div
@@ -266,6 +287,7 @@ export const KioskTwin = ({
           scanRoot={scene}
           statureM={null}
           atlasId={anatomy.state.atlasId}
+          standaloneVessels={hraOrgans && kioskFullBodyVessels(anatomy.state.atlasId)}
           requested
           retry={anatomy.state.retry}
           targetDepth={anatomy.state.targetDepth}
