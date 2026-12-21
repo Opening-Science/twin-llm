@@ -67,6 +67,25 @@ export const bigSizeOf = (
   return floor;
 };
 
+/**
+ * The footer's lines on a saved card: one when it fits inside the margins,
+ * else split at its comma ("TwinLLM · personal data" over "not clinical
+ * advice"), and only then word-wrapped.
+ */
+export const footerLines = (
+  text: string,
+  width: number,
+  measure: (line: string) => number,
+): string[] => {
+  if (measure(text) <= width) return [text];
+  const comma = text.lastIndexOf(", ");
+  if (comma > 0) {
+    const parts = [text.slice(0, comma), text.slice(comma + 2)];
+    if (parts.every((part) => measure(part) <= width)) return parts;
+  }
+  return wrapLines(text, width, measure);
+};
+
 /** Gap between the big words and the line under them, as on the card on screen. */
 export const LINE_GAP = 72;
 
@@ -156,7 +175,11 @@ export const drawShareCard = (
   );
 
   context.font = `400 36px ${paint.mono}`;
-  context.fillText(text.footer ?? RECAP_COPY.shareFooter, margin, height - 200);
+  footerLines(
+    text.footer ?? RECAP_COPY.shareFooter,
+    column,
+    (line) => context.measureText(line).width,
+  ).forEach((line, i) => context.fillText(line, margin, height - 200 + i * 48));
   return true;
 };
 
@@ -346,7 +369,11 @@ export const drawPoster = (
   context.textAlign = "center";
   context.fillStyle = paint.soft;
   context.font = `400 32px ${paint.mono}`;
-  context.fillText(poster.footer ?? RECAP_COPY.shareFooter, width / 2, 1820);
+  footerLines(
+    poster.footer ?? RECAP_COPY.shareFooter,
+    width - margin * 2,
+    (line) => context.measureText(line).width,
+  ).forEach((line, i) => context.fillText(line, width / 2, 1820 + i * 44));
   return true;
 };
 

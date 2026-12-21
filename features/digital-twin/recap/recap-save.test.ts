@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { bigSizeOf, shareFileName, wrapLines } from "./recap-save";
+import { bigSizeOf, footerLines, shareFileName, wrapLines } from "./recap-save";
 
 describe("wrapLines", () => {
   const measure = (line: string) => line.length;
@@ -127,5 +127,27 @@ describe("bigSizeOf", () => {
 
   test("stops at the floor for words that cannot fit on one line", () => {
     expect(bigSizeOf("a".repeat(40), 888, mono)).toBe(88);
+  });
+});
+
+describe("footerLines", () => {
+  const measure = (line: string) => line.length;
+  const footer = "TwinLLM · personal data, not clinical advice";
+
+  test("keeps the footer on one line when it fits", () => {
+    expect(footerLines(footer, 60, measure)).toEqual([footer]);
+  });
+
+  test("splits at the comma when it does not", () => {
+    expect(footerLines(footer, 30, measure)).toEqual([
+      "TwinLLM · personal data",
+      "not clinical advice",
+    ]);
+  });
+
+  test("word-wraps when even the halves are too long", () => {
+    expect(footerLines(footer, 12, measure).every((line) => line.length <= 12)).toBe(
+      true,
+    );
   });
 });
