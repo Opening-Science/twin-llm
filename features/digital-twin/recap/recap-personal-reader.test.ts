@@ -158,6 +158,9 @@ describe("readPersonalRecap", () => {
     const day = rows.find((row) => row.day.date === "2026-11-02");
     expect(day?.day.activeMinutes).toBe(40);
     expect(day?.sources.activity).toBe("WHOOP");
+    expect(day?.workouts).toEqual([
+      { device: "WHOOP", day: "2026-11-02", minutes: 40, sport: "cycling", km: null },
+    ]);
   });
 
   test("a day with nothing stays a row of nulls", async () => {

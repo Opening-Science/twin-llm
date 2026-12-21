@@ -100,9 +100,10 @@ export const whoopSleepPeriods = (
   });
 
 /**
- * WHOOP's workouts from its bundle, for active minutes: each workout's length
- * from its start and end, counted for the local day it starts on. Workouts
- * without both times, or ending first, are left out.
+ * WHOOP's workouts from its bundle: each workout's length from its start and
+ * end, counted for the local day it starts on, with its sport name and its
+ * distance when WHOOP has one. Workouts without both times, or ending first,
+ * are left out.
  */
 export const whoopWorkouts = (bundle: unknown, zone: string): readonly Workout[] =>
   ((bundle as Bundle | null)?.entry ?? []).flatMap((entry): Workout[] => {
@@ -119,6 +120,18 @@ export const whoopWorkouts = (bundle: unknown, zone: string): readonly Workout[]
         device: "WHOOP",
         day: localClock(new Date(start), zone).day,
         minutes: (end - start) / 60_000,
+        sport: o.code.text?.trim().toLowerCase() || "workout",
+        km: workoutKm(o),
       },
     ];
   });
+
+/** A WHOOP workout's distance in kilometres, from its distance component in metres. */
+const workoutKm = (o: Observation): number | null => {
+  const metres = o.component?.find((c) =>
+    (c.code.coding ?? []).some(
+      (coding) => coding.system === WHOOP && coding.code === "workout-distance",
+    ),
+  )?.valueQuantity?.value;
+  return typeof metres === "number" && metres >= 0 ? metres / 1000 : null;
+};

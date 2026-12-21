@@ -56,6 +56,10 @@ export type Workout = Readonly<{
   device: RecapDevice;
   day: string;
   minutes: number;
+  /** The device's sport name, lower-cased ("running", "walking"); "workout" when it sent none. */
+  sport: string;
+  /** Distance in kilometres, or null when the device recorded none (WHOOP only has it with GPS). */
+  km: number | null;
 }>;
 
 /**
@@ -81,6 +85,8 @@ export type PersonalRecapDay = Readonly<{
   day: RecapDay;
   /** The device each kind came from, or null when the kind has nothing that day. */
   sources: Readonly<Record<RecapKind, RecapDevice | null>>;
+  /** The day's workouts, for cards that need more than active minutes (walks and runs). */
+  workouts: readonly Workout[];
 }>;
 
 type MeasureKey = keyof typeof MEASURES;
@@ -358,10 +364,8 @@ export const personalRecapDays = (
   dates.map((date) => {
     const rows = observations.filter((row) => row.day === date);
     const periods = sleepPeriods.filter((period) => period.day === date);
-    const active = activeMinutes(
-      rows,
-      workouts.filter((workout) => workout.day === date),
-    );
+    const dayWorkouts = workouts.filter((workout) => workout.day === date);
+    const active = activeMinutes(rows, dayWorkouts);
     const sleeps = readings(rows, "sleepDuration");
     const nights = (device: RecapDevice) => nightOf(sleeps, device, periods);
     const sleep = pick(rows, "sleepDuration", RECAP_PRIMARY.sleep, nights);
@@ -390,5 +394,6 @@ export const personalRecapDays = (
         hrv: hrv?.device ?? null,
         activity: walked?.device ?? active?.device ?? null,
       },
+      workouts: dayWorkouts,
     };
   });
