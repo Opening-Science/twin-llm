@@ -3328,6 +3328,114 @@
   }
 }
 
+/* In portrait the card scales with the screen's height, as everything else
+   on the kiosk does, so any portrait screen keeps the proportions of
+   1080 x 1920 (zoom 1.45 there): a step is never more than the height over
+   1324 px. Fixed steps let a 720 x 1280 screen draw nearly the 1920 card in
+   two-thirds of the height, and the card ran under the footer. Landscape
+   keeps the steps above: its card sits beside the twin with room to spare. */
+@media (orientation: portrait) {
+  .kiosk-card {
+    zoom: 0.6;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 900px) {
+  .kiosk-card {
+    zoom: 0.68;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1000px) {
+  .kiosk-card {
+    zoom: 0.75;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1100px) {
+  .kiosk-card {
+    zoom: 0.83;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1200px) {
+  .kiosk-card {
+    zoom: 0.9;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1280px) {
+  .kiosk-card {
+    zoom: 0.96;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1400px) {
+  .kiosk-card {
+    zoom: 1.05;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1500px) {
+  .kiosk-card {
+    zoom: 1.13;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1600px) {
+  .kiosk-card {
+    zoom: 1.2;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1700px) {
+  .kiosk-card {
+    zoom: 1.28;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1800px) {
+  .kiosk-card {
+    zoom: 1.36;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1920px) {
+  .kiosk-card {
+    zoom: 1.45;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 2160px) {
+  .kiosk-card {
+    zoom: 1.63;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 2560px) {
+  .kiosk-card {
+    zoom: 1.93;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 2880px) {
+  .kiosk-card {
+    zoom: 2.17;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 3200px) {
+  .kiosk-card {
+    zoom: 2.41;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 3840px) {
+  .kiosk-card {
+    zoom: 2.9;
+  }
+}
+
 .kiosk-beat-count {
   font-size: 0.85em;
   font-variant-numeric: tabular-nums;
