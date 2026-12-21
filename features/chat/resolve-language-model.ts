@@ -107,6 +107,28 @@ export const exoscaleTarget = (
 };
 
 /**
+ * The fetch a local Ollama chat goes through: it gives up when a model call
+ * has sent nothing after `firstByteTimeoutMs` (a big model loading from disk
+ * included), or has gone quiet for `idleTimeoutMs` once it started, so a
+ * model that never answers ends as failed instead of "Thinking…" for ever.
+ */
+export const ollamaFetch = (
+  deps: Readonly<{
+    firstByteTimeoutMs: number;
+    idleTimeoutMs: number;
+    fetch: typeof fetch;
+  }>,
+): typeof fetch =>
+  asFetch(
+    withFirstByteTimeout({
+      fetch: deps.fetch,
+      timeoutMs: deps.firstByteTimeoutMs,
+      idleTimeoutMs: deps.idleTimeoutMs,
+    }),
+    deps.fetch,
+  );
+
+/**
  * Resolves a LanguageModel for the given catalog id.
  *
  * Providers:
@@ -171,7 +193,11 @@ export const resolveLanguageModel = (
     return ollamaChatModel(modelId, {
       baseUrl: ollamaBaseUrl,
       numCtx: env.OLLAMA_NUM_CTX,
-      fetch: sendFetch,
+      fetch: ollamaFetch({
+        firstByteTimeoutMs: env.OLLAMA_FIRST_BYTE_TIMEOUT_S * 1000,
+        idleTimeoutMs: env.OLLAMA_IDLE_TIMEOUT_S * 1000,
+        fetch: sendFetch,
+      }),
     });
   }
 

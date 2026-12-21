@@ -2,6 +2,7 @@
 
 import { type ReactNode, useId, useState } from "react";
 
+import { MODEL_TIMED_OUT_SENTENCE } from "@/infrastructure/first-byte-timeout-fetch";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
 import { UNVERIFIED_NARRATION } from "@/infrastructure/response-document/copy";
 import { STREAM_STATUS_LINES } from "@/infrastructure/response-document/stream-copy";
@@ -194,7 +195,7 @@ export const AnswerColumn = ({
       ) : (
         <Notice
           role="alert"
-          heading={FAILED_HEADING}
+          heading={answer.timedOut === true ? MODEL_TIMED_OUT_SENTENCE : FAILED_HEADING}
           line={FAILED_LINE}
           warning
           onRetry={onRetry}
