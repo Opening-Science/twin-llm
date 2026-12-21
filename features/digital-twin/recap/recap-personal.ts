@@ -105,13 +105,64 @@ type Found = Readonly<{ device: RecapDevice; value: number }>;
 
 type Reading = Readonly<{ device: RecapDevice; row: DayObservation; value: number }>;
 
+const WHOOP_SYSTEM = "http://opentwin.ch/fhir/CodeSystem/whoop";
+/** LOINC "Heart rate.minimum": the lowest heart rate of an Oura night. */
+const LOWEST_HEART_RATE = "103222-6";
+const TIME_IN_BED = "103213-5";
+
 /** Every row that reads as `key` in the card's unit, with the device it came from. */
-const readings = (rows: readonly DayObservation[], key: MeasureKey): Reading[] =>
+const directReadings = (rows: readonly DayObservation[], key: MeasureKey): Reading[] =>
   rows.flatMap((row) => {
     const device = deviceOf(row);
     const value = device === null || measureOf(row) !== key ? null : valueIn(key, row);
     return device === null || value === null ? [] : [{ device, row, value }];
   });
+
+/**
+ * Oura sends no daily resting heart rate. Its app shows the night's lowest
+ * heart rate as resting, so the Recap does the same, for Oura only; the
+ * main night's reading is used, never a nap's.
+ */
+const ouraResting = (rows: readonly DayObservation[]): Reading[] =>
+  rows.flatMap((row) =>
+    deviceOf(row) === "Oura" && row.code === LOWEST_HEART_RATE && PER_MINUTE.has(row.unit)
+      ? [{ device: "Oura" as const, row, value: row.value }]
+      : [],
+  );
+
+/**
+ * WHOOP sends a sleep's time in bed and its efficiency (time asleep as a
+ * share of time in bed), not the time asleep, so it is worked out per sleep
+ * from those two readings of the same sleep. A sleep missing either stays empty.
+ */
+const whoopAsleep = (rows: readonly DayObservation[]): Reading[] => {
+  const own = rows.filter((row) => deviceOf(row) === "WHOOP");
+  return own.flatMap((bed) => {
+    if (bed.code !== TIME_IN_BED || bed.unit !== "min") return [];
+    const efficiency = own.find(
+      (row) =>
+        row.codeSystem === WHOOP_SYSTEM &&
+        row.code === "sleep-efficiency" &&
+        row.unit === "%" &&
+        row.at === bed.at,
+    );
+    return efficiency === undefined
+      ? []
+      : [
+          {
+            device: "WHOOP" as const,
+            row: bed,
+            value: Math.round((bed.value * efficiency.value) / 100),
+          },
+        ];
+  });
+};
+
+const readings = (rows: readonly DayObservation[], key: MeasureKey): Reading[] => [
+  ...directReadings(rows, key),
+  ...(key === "restingHeartRate" ? ouraResting(rows) : []),
+  ...(key === "sleepDuration" ? whoopAsleep(rows) : []),
+];
 
 const span = (period: SleepPeriod) => Date.parse(period.end) - Date.parse(period.start);
 

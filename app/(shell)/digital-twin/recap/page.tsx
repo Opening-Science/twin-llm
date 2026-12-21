@@ -1,4 +1,20 @@
+import { cookies } from "next/headers";
+
+import {
+  YOUR_DAY_ZONE_COOKIE,
+  zoneFromCookie,
+} from "@/features/digital-twin/day/your-day-zone";
 import { RECAP_COPY } from "@/features/digital-twin/recap/recap-copy";
+import {
+  personalHistory,
+  recapDates,
+  recapDevices,
+} from "@/features/digital-twin/recap/recap-personal-history";
+import { readPersonalRecap } from "@/features/digital-twin/recap/recap-personal-server";
+import { findAppUserId } from "@/infrastructure/current-user";
+import { database } from "@/infrastructure/database";
+import { vaultDecisionForPage } from "@/infrastructure/vault-runtime";
+import { localClock } from "@/packages/query-tools/replay/local-time";
 import { recapDemoDays } from "@/features/digital-twin/recap/recap-demo";
 import { buildRecap, parsePeriod } from "@/features/digital-twin/recap/recap-model";
 import { demoWalkRoute } from "@/features/digital-twin/recap/recap-route";
@@ -12,7 +28,74 @@ import {
 } from "@/packages/query-tools/replay/demo-days";
 import { dayCards } from "@/packages/query-tools/replay/sleep-cards";
 
-type Query = Readonly<{ period?: string | string[]; card?: string | string[] }>;
+type Query = Readonly<{
+  period?: string | string[];
+  card?: string | string[];
+  subject?: string | string[];
+}>;
+
+/** A scan subject of this user who is not Self, or undefined. */
+const otherSubject = async (userId: string, id: string) =>
+  (
+    await database().vitronicSubject.findFirst({
+      where: { id, userId, isSelf: false },
+      select: { id: true },
+    })
+  )?.id;
+
+const one = (value: string | string[] | undefined) =>
+  Array.isArray(value) ? value[0] : value;
+
+/**
+ * Your own Recap (#1034): the same cards and periods, from your Oura, WHOOP
+ * and Google Health data, or a scan subject's linked WHOOP (?subject=).
+ * Devices are never averaged; recap-personal picks one per card per day.
+ */
+async function PersonalRecap({
+  period,
+  card,
+  subject,
+}: Readonly<{
+  period: ReturnType<typeof parsePeriod>;
+  card?: string;
+  subject?: string;
+}>) {
+  const gate = await vaultDecisionForPage();
+  const userId = gate.ok && gate.actorId ? await findAppUserId(gate.actorId) : null;
+  if (!gate.ok || !gate.actorId || !userId) {
+    return (
+      <section className="surface mt-6 px-4 py-5">
+        <p className="text-muted-foreground text-sm">{RECAP_COPY.unavailable}</p>
+      </section>
+    );
+  }
+  const zone =
+    zoneFromCookie((await cookies()).get(YOUR_DAY_ZONE_COOKIE)?.value) ?? "Europe/Zurich";
+  const dates = recapDates(localClock(new Date(), zone).day);
+  // The twin page passes whoever is picked; picking yourself is your own Recap.
+  const other = subject ? await otherSubject(userId, subject) : undefined;
+  const rows = await readPersonalRecap(gate.actorId, userId, dates, zone, other);
+  const recap = buildRecap(
+    personalHistory(rows),
+    period,
+    undefined,
+    undefined,
+    recapDevices(rows).join(" · ") || undefined,
+  );
+  const base = other
+    ? `/digital-twin/recap?${new URLSearchParams({ subject: other }).toString()}`
+    : "/digital-twin/recap";
+  return (
+    <RecapStory
+      key={`${other ?? "self"}-${period}`}
+      recap={recap}
+      initialCard={card}
+      closeHref="/digital-twin"
+      basePath={base}
+      data={other ? "subject" : "own"}
+    />
+  );
+}
 
 /**
  * Twin Recap (#1018): the synthetic demo person's habits and numbers as a
@@ -24,15 +107,17 @@ export default async function TwinRecapPage({
 }: Readonly<{ searchParams: Promise<Query> }>) {
   const locked = await lockedScreen({ headingLevel: 2 });
   if (locked) return locked;
-  if (dataMode() === "personal") {
-    return (
-      <section className="surface mt-6 px-4 py-5">
-        <p className="text-muted-foreground text-sm">{RECAP_COPY.personal}</p>
-      </section>
-    );
-  }
   const query = await searchParams;
   const period = parsePeriod(query.period);
+  if (dataMode() === "personal") {
+    return (
+      <PersonalRecap
+        period={period}
+        card={one(query.card)}
+        subject={one(query.subject)}
+      />
+    );
+  }
   const lastDay = DEMO_TEN_DAYS.at(-1);
   const night = lastDay ? dayCards(demoReplayDays(DEMO_PERSON_A), lastDay) : null;
   const recap = buildRecap(

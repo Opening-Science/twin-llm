@@ -14,6 +14,10 @@ export const RECAP_COPY = {
   open: "Twin Recap",
   openNote: "Your habits and numbers, card by card",
   synthetic: "Synthetic demo data · not clinical advice",
+  own: "Your own wearable data · not clinical advice",
+  subject: "Wearable data from a linked device · not clinical advice",
+  unavailable:
+    "Twin Recap could not open your data just now. Unlock again or reload the page.",
   notMedical: "Not clinical advice",
   shareFooter: "TwinLLM · personal data, not clinical advice",
   notAdvice: "Ideas to try, not clinical advice",
@@ -25,8 +29,6 @@ export const RECAP_COPY = {
   save: "Save",
   saving: "Saving…",
   saveAgain: "Saved",
-  personal:
-    "Twin Recap uses the synthetic demo person for now. Your own wearables come next, behind the usual consent.",
   periodsLabel: "Period",
   cardsLabel: "Cards",
   periodWord: {

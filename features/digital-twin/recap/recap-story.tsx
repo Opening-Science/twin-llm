@@ -104,12 +104,21 @@ export const RecapStory = ({
   initialCard,
   closeHref,
   basePath,
+  data = "synthetic",
 }: Readonly<{
   recap: Recap;
   initialCard?: string;
   closeHref: string;
   basePath: string;
+  /**
+   * Whose numbers these are: the demo's, the viewer's own, or a scan
+   * subject's. Real numbers start hidden, so a saved or shared card carries
+   * none unless the viewer shows them.
+   */
+  data?: "synthetic" | "own" | "subject";
 }>) => {
+  const note =
+    data === "own" ? COPY.own : data === "subject" ? COPY.subject : COPY.synthetic;
   const router = useRouter();
   const reduced = usePrefersReduced();
   const sheetHeading = useId();
@@ -125,7 +134,7 @@ export const RecapStory = ({
   const [speed, setSpeed] = useState<Speed>(1);
   const [answered, setAnswered] = useState(false);
   const [sheet, setSheet] = useState<"receipt" | "settings" | null>(null);
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState(data !== "synthetic");
   const [saving, setSaving] = useState<Saving>("idle");
   const [landedAt, setLandedAt] = useState<number | null>(null);
   const [stillOnly, setStillOnly] = useState(false);
@@ -174,7 +183,8 @@ export const RecapStory = ({
   const last = index === count - 1;
 
   const periodHref = useCallback(
-    (period: RecapPeriod) => `${basePath}?period=${period}`,
+    (period: RecapPeriod) =>
+      `${basePath}${basePath.includes("?") ? "&" : "?"}period=${period}`,
     [basePath],
   );
 
@@ -416,7 +426,7 @@ export const RecapStory = ({
             </Link>
           ))}
         </nav>
-        <p className="recap-fine">{COPY.synthetic}</p>
+        <p className="recap-fine">{note}</p>
       </aside>
 
       <div className="recap-column">
@@ -487,6 +497,7 @@ export const RecapStory = ({
               live
               reduced={reduced}
               periodHref={periodHref}
+              note={note}
               onAnswer={() => setAnswered(true)}
               onReceipt={card.receipt ? () => setSheet("receipt") : undefined}
               onTwinCapture={onTwinCapture}

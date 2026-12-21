@@ -467,6 +467,8 @@ export const buildRecap = (
   lastNight: LastNight = { stages: null, score: null },
   /** The route of a walk day, when the data has one. */
   routeOf: (day: RecapDay) => WalkRoute | null = () => null,
+  /** Where a person's own numbers came from (e.g. "Oura"); the demo ring by default. */
+  source: string = COPY.receipt.source.ring,
 ): Recap => {
   const length = PERIOD_DAYS[period];
   const days = history.slice(-length);
@@ -494,7 +496,7 @@ export const buildRecap = (
   const last = days.at(-1)?.date;
   const cards: Built[] = [];
   const asleep = (day: RecapDay) => day.sleepMinutes;
-  const ring = COPY.receipt.source.ring;
+  const ring = source;
 
   cards.push({
     id: "intro",
