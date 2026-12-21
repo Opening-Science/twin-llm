@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { ATLASES } from "@/packages/anatomy/manifest";
 
-import { AnatomyControls } from "./anatomy-controls";
+import { AnatomyControls, AtlasCredit } from "./anatomy-controls";
 import {
   ANATOMY_CHANGES_NOTE,
   ANATOMY_FIT_FAILED,
@@ -17,6 +17,7 @@ import {
   FIT_ATLAS_TOGGLE,
   HIGHLIGHT_HIDDEN,
   HIGHLIGHT_SYSTEMS_ONLY,
+  VESSELS_CREDIT,
 } from "./anatomy-copy";
 import { initialAnatomyState, type AnatomyState } from "./anatomy-state";
 import {
@@ -442,5 +443,32 @@ describe("Organs view: organs only, no skin-and-bones switch", () => {
       expect(html).toContain(`aria-pressed="${organs}">Organs</button>`);
       expect(html).toContain(`aria-pressed="${!organs}">Body</button>`);
     }
+  });
+});
+
+describe("BodyParts3D's vessels in HRA female: both credits", () => {
+  const credit = (vesselsShown: boolean) =>
+    renderToStaticMarkup(
+      createElement(AtlasCredit, { atlasId: "hra-f", fittedShown: false, vesselsShown }),
+    ).replaceAll("&#x27;", "'");
+
+  test("the stage credit names BodyParts3D only while its vessels show", () => {
+    expect(credit(true)).toContain(ATLASES["hra-f"].attribution);
+    expect(credit(true)).toContain(VESSELS_CREDIT);
+    expect(VESSELS_CREDIT).toContain(ATLASES.bodyparts3d.attribution);
+    expect(credit(false)).not.toContain(VESSELS_CREDIT);
+  });
+
+  test("the panel credit does the same", () => {
+    const html = renderToStaticMarkup(
+      createElement(AnatomyControls, {
+        state: { ...initialAnatomyState, atlasId: "hra-f", requested: true },
+        installed: ALL_INSTALLED,
+        dispatch: () => undefined,
+        onInteract: () => undefined,
+        vesselsShown: true,
+      }),
+    ).replaceAll("&#x27;", "'");
+    expect(html).toContain(VESSELS_CREDIT);
   });
 });

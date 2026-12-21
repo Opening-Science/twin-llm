@@ -52,6 +52,7 @@ import { skeletonUrlFor } from "./anatomy/female-skeleton";
 import { skeletonVersion } from "@/packages/anatomy/skeletons";
 import { ctReferenceAvailable, ctReferenceUrl } from "./anatomy/ct-reference";
 import { CtReferenceScene } from "./anatomy/ct-reference-scene";
+import { fullBodyVesselsOn } from "./anatomy/standalone-vasculature";
 import { demoStanceFor, fittedAvailable, fittedShown } from "./anatomy/fitted-option";
 import { highlightValue } from "./anatomy/highlight-options";
 import { BodyPanel, type BodyPanelProps, type PanelTab } from "./body-panel";
@@ -998,6 +999,13 @@ export const BodyLoopAvatar = ({
     fittedBody: isDemo && fittedOn ? demoBody.id : null,
     installed: anatomy.skeletons,
   });
+  // The female demo body on HRA female: BodyParts3D's vessels, head to feet.
+  const fullBodyVessels = fullBodyVesselsOn({
+    demo: isDemo,
+    sex: bodySex,
+    atlasId: anatomy.state.atlasId,
+    fitted: fittedOn,
+  });
   const ctAvailable = ctReferenceAvailable({
     demo: isDemo,
     sex: bodySex,
@@ -1183,6 +1191,7 @@ export const BodyLoopAvatar = ({
                     atlasId={anatomy.state.atlasId}
                     fittedBody={body.kind === "demo" && fittedOn ? demoBody.id : null}
                     skeletonUrl={skeletonUrl}
+                    standaloneVessels={fullBodyVessels}
                     peripheralNerves
                     requested={anatomy.state.requested}
                     retry={anatomy.state.retry}
@@ -1423,6 +1432,7 @@ export const BodyLoopAvatar = ({
                 fittedShown={fittedOn}
                 skeletonShown={skeletonUrl !== null}
                 ctShown={ctShown}
+                vesselsShown={fullBodyVessels}
                 load={anatomy.state.load}
               />
             </div>
@@ -1595,6 +1605,7 @@ export const BodyLoopAvatar = ({
                     }}
                     skeletonShown={skeletonUrl !== null}
                     ct={ctControl}
+                    vesselsShown={fullBodyVessels}
                   />
                 ),
                 panel: {
