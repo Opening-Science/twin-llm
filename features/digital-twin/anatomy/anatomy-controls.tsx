@@ -19,6 +19,7 @@ import {
   ANATOMY_FITTED_CHANGES_NOTE,
   SKELETON_COVERAGE_NOTE,
   SKELETON_CREDIT,
+  VESSELS_CREDIT,
   ANATOMY_LOAD_ERROR,
   ANATOMY_MORE,
   ANATOMY_NOT_IN_ATLAS,
@@ -97,6 +98,7 @@ export const AnatomyControls = ({
   posed = false,
   fitted = NOT_FITTED,
   skeletonShown = false,
+  vesselsShown = false,
   compact = false,
   twoStop = false,
   ct = NO_CT,
@@ -117,6 +119,8 @@ export const AnatomyControls = ({
   fitted?: FittedControl;
   /** The s0859 ribcage is loading or shown with HRA female: its credit joins the atlas's. */
   skeletonShown?: boolean;
+  /** BodyParts3D's vessels in this atlas (`fullBodyVesselsOn`): their credit joins too. */
+  vesselsShown?: boolean;
   /**
    * The inline panel sized to its content (#985): the long atlas notes fold
    * under "Layers and organ systems" and the credit moves to a caption under
@@ -486,6 +490,7 @@ export const AnatomyControls = ({
           {entry.attribution}{" "}
           {fitted.shown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
           {skeletonShown ? `${SKELETON_CREDIT} ` : null}
+          {vesselsShown ? `${VESSELS_CREDIT} ` : null}
           <a
             href={entry.licenceUrl}
             target="_blank"
@@ -507,6 +512,7 @@ export const AtlasCredit = ({
   fittedShown,
   skeletonShown = false,
   ctShown = false,
+  vesselsShown = false,
   load,
 }: Readonly<{
   atlasId: AtlasId;
@@ -514,6 +520,8 @@ export const AtlasCredit = ({
   skeletonShown?: boolean;
   /** The CT reference is shown instead of the atlas: its credit alone. */
   ctShown?: boolean;
+  /** BodyParts3D's vessels drawn in this atlas (`fullBodyVesselsOn`): its credit too. */
+  vesselsShown?: boolean;
   /** The atlas load, so the peripheral nerves' credit shows whenever they do. */
   load?: AnatomyLoad;
 }>) => {
@@ -539,6 +547,7 @@ export const AtlasCredit = ({
         {entry.attribution}{" "}
         {fittedShown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
         {skeletonShown ? `${SKELETON_CREDIT} ` : null}
+        {vesselsShown ? `${VESSELS_CREDIT} ` : null}
         <a href={entry.licenceUrl} target="_blank" rel="noreferrer" className="underline">
           CC BY 4.0
         </a>

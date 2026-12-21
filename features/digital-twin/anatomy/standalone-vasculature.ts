@@ -2,9 +2,10 @@ import { Box3, BufferAttribute, Matrix4, Mesh, type Object3D, Vector3 } from "th
 import { type GLTF } from "three/addons/loaders/GLTFLoader.js";
 
 import { groupKey, normaliseGroup } from "@/packages/anatomy/hra-groups";
-import { atlasApiUrl, DEFAULT_ATLAS_ID } from "@/packages/anatomy/manifest";
+import { atlasApiUrl, type AtlasId, DEFAULT_ATLAS_ID } from "@/packages/anatomy/manifest";
 
 import { disposeObject3D } from "../dispose-object";
+import { type BodySex } from "./atlas-sex";
 import { heartVertexMask, heartWorldBox } from "./heart-geometry";
 import { holdAtlasGltf, loadAtlasGltf } from "./load-atlas";
 
@@ -90,6 +91,24 @@ export function replaceStandaloneVasculature(organs: Object3D, body: Object3D): 
   organs.add(vessels);
   return intoOrgans.multiply(body.matrixWorld);
 }
+
+/**
+ * Your Twin's female demo body on HRA female shows BodyParts3D's vessels, head
+ * to feet, as the male view does; HRA's own run only from the hips to the
+ * head. Not on the Blender-fitted atlas, whose limbs are turned.
+ */
+export const fullBodyVesselsOn = (
+  context: Readonly<{
+    demo: boolean;
+    sex: BodySex | null;
+    atlasId: AtlasId;
+    fitted: boolean;
+  }>,
+): boolean =>
+  context.demo &&
+  context.sex === "female" &&
+  context.atlasId === "hra-f" &&
+  !context.fitted;
 
 /** Where the vessels come from. */
 export const VESSEL_SOURCE_URL = atlasApiUrl(DEFAULT_ATLAS_ID);

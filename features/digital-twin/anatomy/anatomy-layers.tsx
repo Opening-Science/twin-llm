@@ -190,7 +190,8 @@ export const AnatomyLayers = ({
   ) => void;
   /**
    * BodyParts3D's vessels in place of HRA's, with the atlas's `vesselFrame`
-   * set so the vessel particles follow them. A failed HRA load keeps the
+   * set so the vessel particles follow them (Your Day, and Your Twin's female
+   * demo body: `fullBodyVesselsOn`). A failed HRA load keeps the
    * BodyParts3D atlas for the fallback; freed on unmount if nobody took it.
    */
   standaloneVessels?: boolean;
@@ -272,14 +273,13 @@ export const AnatomyLayers = ({
     let loaded: PreparedAtlas | null = null;
     let lastPercent = -1;
     onLoad({ kind: "loading", percent: null });
-    const loadAtlas =
-      frame === "standalone" && standaloneVessels
-        ? (
-            from: string,
-            progress: (fraction: number | null) => void,
-            isCancelled: () => boolean,
-          ) => loadStandaloneVascularAtlas(from, progress, isCancelled)
-        : loadAtlasGltf;
+    const loadAtlas = standaloneVessels
+      ? (
+          from: string,
+          progress: (fraction: number | null) => void,
+          isCancelled: () => boolean,
+        ) => loadStandaloneVascularAtlas(from, progress, isCancelled)
+      : loadAtlasGltf;
     const load =
       peripheralNerves && fittedBody === null
         ? withPeripheralNerves(loadAtlas, atlasId)
@@ -369,8 +369,8 @@ export const AnatomyLayers = ({
   // On unmount only: a change of atlas (the HRA fallback) still takes the held copy.
   const heldVessels = useRef(false);
   useEffect(() => {
-    heldVessels.current ||= frame === "standalone" && standaloneVessels;
-  }, [frame, standaloneVessels]);
+    heldVessels.current ||= standaloneVessels;
+  }, [standaloneVessels]);
   useEffect(
     () => () => {
       if (heldVessels.current) dropHeldAtlas(VESSEL_SOURCE_URL);

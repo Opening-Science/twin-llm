@@ -8,7 +8,11 @@ import {
   Vector3,
 } from "three";
 
-import { replaceStandaloneVasculature, vesselFrameOf } from "./standalone-vasculature";
+import {
+  fullBodyVesselsOn,
+  replaceStandaloneVasculature,
+  vesselFrameOf,
+} from "./standalone-vasculature";
 
 const surface = (positions: number[]) =>
   new Mesh(
@@ -58,4 +62,14 @@ test("replaces only the native vessel mesh with the aligned, non-heart triangles
   expect(vesselFrameOf(organs)).toBeNull();
   organs.userData.vesselFrame = frame;
   expect(vesselFrameOf(organs)).toBe(frame);
+});
+
+test("only Your Twin's female demo body on HRA female takes BodyParts3D's vessels", () => {
+  const female = { demo: true, sex: "female", atlasId: "hra-f", fitted: false } as const;
+  expect(fullBodyVesselsOn(female)).toBe(true);
+  expect(fullBodyVesselsOn({ ...female, sex: "male" })).toBe(false);
+  expect(fullBodyVesselsOn({ ...female, demo: false, sex: null })).toBe(false);
+  expect(fullBodyVesselsOn({ ...female, atlasId: "bodyparts3d" })).toBe(false);
+  expect(fullBodyVesselsOn({ ...female, atlasId: "hra-m" })).toBe(false);
+  expect(fullBodyVesselsOn({ ...female, fitted: true })).toBe(false);
 });
