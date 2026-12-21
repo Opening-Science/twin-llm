@@ -46,6 +46,7 @@ const row = (
 ): PersonalRecapDay => ({
   day: { ...empty(date), ...day },
   sources: { ...NONE, ...sources },
+  workouts: [],
 });
 
 describe("recapDates", () => {
@@ -224,13 +225,19 @@ describe("whoopSleepPeriods", () => {
 
 describe("whoopWorkouts", () => {
   /** Made-up WHOOP workouts, built the way a sync builds them. */
-  const workout = (id: string, start: string, end: string) => ({
+  const workout = (
+    id: string,
+    start: string,
+    end: string,
+    sport_name?: string,
+    distance_meter?: number | null,
+  ) => ({
     id,
     start,
     end,
-    sport_name: "running",
+    sport_name,
     score_state: "SCORED",
-    score: { strain: 10, average_heart_rate: 140, kilojoule: 1_500 },
+    score: { strain: 10, average_heart_rate: 140, kilojoule: 1_500, distance_meter },
   });
   const bundle = buildWhoopFhirBundle(
     {
@@ -242,18 +249,27 @@ describe("whoopWorkouts", () => {
           "workout-evening",
           "2026-11-02T17:00:00.000Z",
           "2026-11-02T17:45:30.000Z",
+          "Running",
+          8_250,
         ),
         // 23:30 UTC is 00:30 the next day in Berlin, so it counts for that day.
-        workout("workout-late", "2026-11-02T23:30:00.000Z", "2026-11-03T00:00:00.000Z"),
+        // No GPS, so no distance; no sport name, so the sync calls it "workout".
+        workout(
+          "workout-late",
+          "2026-11-02T23:30:00.000Z",
+          "2026-11-03T00:00:00.000Z",
+          undefined,
+          null,
+        ),
       ],
     },
     { subjectKey: "synthetic-subject-a", timestamp: "2026-11-04T00:00:00Z" },
   );
 
-  test("each workout's length, on the local day it starts", () => {
+  test("each workout's length, sport and distance, on the local day it starts", () => {
     expect(whoopWorkouts(bundle, "Europe/Berlin")).toEqual([
-      { device: "WHOOP", day: "2026-11-02", minutes: 45.5 },
-      { device: "WHOOP", day: "2026-11-03", minutes: 30 },
+      { device: "WHOOP", day: "2026-11-02", minutes: 45.5, sport: "running", km: 8.25 },
+      { device: "WHOOP", day: "2026-11-03", minutes: 30, sport: "workout", km: null },
     ]);
   });
 
