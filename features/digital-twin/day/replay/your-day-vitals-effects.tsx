@@ -7,7 +7,7 @@ import { type Group, Matrix4, OrthographicCamera, PerspectiveCamera } from "thre
 import { type AtlasScheme } from "@/packages/anatomy/manifest";
 
 import { type StandaloneAtlasEffects } from "../../anatomy/anatomy-layers";
-import { vesselFrameOf } from "../../anatomy/standalone-vasculature";
+import { vesselFrameOf, vesselWarpOf } from "../../anatomy/standalone-vasculature";
 import { REGULAR_PATTERN } from "../../live/heart-cycle";
 import { LiveConditioning } from "../../live/live-conditioning";
 import { NO_LIVE_VITALS } from "../../live/live-rates";
@@ -53,6 +53,11 @@ export function YourDayVitalsEffects({
     () => onVesselsPlaced(placement !== null),
     [onVesselsPlaced, placement],
   );
+  // Fitted vessels bend past that frame; each particle follows them there.
+  useLayoutEffect(() => {
+    particleView.setWarp(vesselWarpOf(atlas.root));
+    return () => particleView.setWarp(null);
+  }, [atlas, particleView]);
   // Publish the finished body pose after camera, layer, and heart updates.
   useFrame(({ gl, scene, camera }) => {
     gl.render(scene, camera);

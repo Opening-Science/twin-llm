@@ -66,3 +66,17 @@ test("the overlay ignores repeated body draws and wakes for view or vessel chang
   view.publish(camera, anchor, false);
   expect(updates).toBe(3);
 });
+
+test("the overlay hears when the body's vessels are fitted, once per change", () => {
+  const view = createYourDayParticleView();
+  let heard = 0;
+  const stop = view.subscribe(() => (heard += 1));
+  const warp = (point: Vector3) => void point.setY(point.y + 0.01);
+  expect(view.warp()).toBeNull();
+  view.setWarp(warp);
+  view.setWarp(warp);
+  expect(view.warp()).toBe(warp);
+  view.setWarp(null);
+  stop();
+  expect([heard, view.warp()]).toEqual([2, null]);
+});
