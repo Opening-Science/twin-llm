@@ -48,6 +48,7 @@ import { highlightValue } from "./anatomy/highlight-options";
 import { BodyPanel, type BodyPanelProps, type PanelTab } from "./body-panel";
 import { useBiomarkerTab } from "./biomarkers/use-biomarker-tab";
 import { SubjectWhoopRow } from "./subject-whoop-row";
+import { BodyLoopExportImport } from "./bodyloop-export-import";
 import {
   DEMO_BODY_NOTE,
   DEMO_BODY_PICKER,
@@ -600,6 +601,30 @@ export const BodyLoopAvatar = ({
     subjectId.length > 0 &&
     selectedScan !== undefined &&
     (isPinned || selectedScan.synced);
+
+  // After a sync or an import: the subject's scans and snapshots read again.
+  const reloadScanLists = async (forSubject: string) => {
+    const [snaps, scanList] = await Promise.all([
+      fetch(`/api/vitronic/subjects/${forSubject}/snapshots`),
+      fetch(`/api/vitronic/subjects/${forSubject}/scans`),
+    ]);
+    const snapBody: unknown = snaps.ok ? await snaps.json() : null;
+    const scanBody: unknown = scanList.ok ? await scanList.json() : null;
+    setScanLists((current) =>
+      current?.subjectId === forSubject
+        ? {
+            ...current,
+            scans: isScansPayload(scanBody)
+              ? (scanBody.scans ?? NO_SCANS)
+              : current.scans,
+            snapshots: isSnapshotsPayload(snapBody)
+              ? (snapBody.snapshots ?? NO_SNAPSHOTS)
+              : current.snapshots,
+            error: !isScansPayload(scanBody) || !isSnapshotsPayload(snapBody),
+          }
+        : current,
+    );
+  };
 
   const saveDefault = (next: number | null) => {
     setSavingDefault(true);
@@ -1578,32 +1603,8 @@ export const BodyLoopAvatar = ({
                       method: "POST",
                       headers: { "content-type": "application/json" },
                       body: JSON.stringify({ viatarId: selectedViatar }),
-                    }).then(async (response) => {
-                      if (!response.ok) return;
-                      const [snaps, scanList] = await Promise.all([
-                        fetch(`/api/vitronic/subjects/${subjectId}/snapshots`),
-                        fetch(`/api/vitronic/subjects/${subjectId}/scans`),
-                      ]);
-                      const snapBody: unknown = snaps.ok ? await snaps.json() : null;
-                      const scanBody: unknown = scanList.ok
-                        ? await scanList.json()
-                        : null;
-                      setScanLists((current) =>
-                        current?.subjectId === subjectId
-                          ? {
-                              ...current,
-                              scans: isScansPayload(scanBody)
-                                ? (scanBody.scans ?? NO_SCANS)
-                                : current.scans,
-                              snapshots: isSnapshotsPayload(snapBody)
-                                ? (snapBody.snapshots ?? NO_SNAPSHOTS)
-                                : current.snapshots,
-                              error:
-                                !isScansPayload(scanBody) ||
-                                !isSnapshotsPayload(snapBody),
-                            }
-                          : current,
-                      );
+                    }).then((response) => {
+                      if (response.ok) void reloadScanLists(subjectId);
                     });
                   }}
                 >
@@ -1619,6 +1620,12 @@ export const BodyLoopAvatar = ({
                 </Button>
               ) : null}
             </div>
+          ) : null}
+          {preview === undefined && subjectId.length > 0 ? (
+            <BodyLoopExportImport
+              subjectId={subjectId}
+              onImported={() => void reloadScanLists(subjectId)}
+            />
           ) : null}
           {defaultError ? (
             <p className="text-muted-foreground mt-2 text-xs">{SCAN_DEFAULT_FAILED}</p>

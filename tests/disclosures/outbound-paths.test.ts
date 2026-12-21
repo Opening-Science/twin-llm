@@ -196,6 +196,7 @@ const OUTBOUND: Readonly<Record<string, Entry>> = {
   "features/connectors/use-connector-status.ts": { exempt: SAME_ORIGIN },
   "features/digital-twin/anatomy/load-vessel-particle-asset.ts": { exempt: SAME_ORIGIN },
   "features/digital-twin/day/kiosk/use-my-day.ts": { exempt: SAME_ORIGIN },
+  "features/digital-twin/bodyloop-export-import.tsx": { exempt: SAME_ORIGIN },
   "features/digital-twin/subject-whoop-row.tsx": { exempt: SAME_ORIGIN },
   "features/app-shell/export-notice.tsx": { exempt: SAME_ORIGIN },
   "features/personal-data/dataset-list.tsx": { exempt: SAME_ORIGIN },

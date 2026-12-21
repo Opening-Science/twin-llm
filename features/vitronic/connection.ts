@@ -9,6 +9,7 @@ import {
   getViatar,
   listViatarsForProbandId,
   type VitronicBearerConfig,
+  type VitronicMeasurementSets,
   type VitronicViatar,
 } from "@/packages/vitronic/client";
 import { parseScannerHosts, scannerOrigin } from "@/packages/vitronic/base-url";
@@ -22,6 +23,7 @@ import {
 } from "@/infrastructure/field-cipher";
 import { cipherForUser } from "@/infrastructure/field-cipher-runtime";
 import { openToken, sealToken } from "@/infrastructure/connector-tokens";
+import { exportFitsSubject } from "@/packages/vitronic/bodyloop-export";
 import { persistGlb, loadGlb } from "@/packages/vitronic/glb";
 import { buildStoredGeometry } from "@/packages/vitronic/geometry";
 import {
@@ -60,6 +62,8 @@ import { decryptVitronicSecret, encryptVitronicSecret } from "./token-crypto";
 export const VITRONIC_AUDIT_TOOL = "vitronic.sync";
 export const VITRONIC_SCANS_AUDIT_TOOL = "vitronic.scans";
 export const VITRONIC_FILES_AUDIT_TOOL = "vitronic.files";
+/** A BodyLoop export (scan, measurements and mesh) imported from files. */
+export const VITRONIC_IMPORT_AUDIT_TOOL = "vitronic.import";
 export const VITRONIC_SUBJECTS_AUDIT_TOOL = "vitronic.subjects";
 export const VITRONIC_SUBJECTS_LIST_AUDIT_TOOL = "vitronic.subjects.list";
 export const VITRONIC_SUBJECT_DEFAULT_AUDIT_TOOL = "vitronic.subjects.default";
@@ -988,30 +992,72 @@ const pullScannerIntoSnapshot = async (params: {
     userId: params.userId,
     actor: params.actor,
     scannerKey: { saved: subject.probandId, used: probandId },
-    input: {
-      subjectId: subject.id,
-      scan_id: String(viatar.viatar_id),
-      viatar: {
-        viatar_id: viatar.viatar_id,
-        proband_id: viatar.proband_id,
-        meta: viatar.meta,
-      },
-      effectiveDateTime: viatar.meta?.crtime ?? undefined,
-      presetName: presetNameFromViatar(viatar),
-      height: Array.isArray(sets.height) ? (sets.height as HeightRow[]) : undefined,
-      distance: Array.isArray(sets.distance)
-        ? (sets.distance as DistanceRow[])
-        : undefined,
-      angle: Array.isArray(sets.angle) ? (sets.angle as AngleRow[]) : undefined,
-      axis: sets.axis,
-      cross_section: sets.cross_section,
-      marker: sets.marker,
-      properties: Array.isArray(sets.properties)
-        ? (sets.properties as PropertyRow[])
-        : undefined,
-      glb,
-      glbModelName,
-    },
+    input: scannerSnapshotInput(subject.id, viatar, sets, glb, glbModelName),
+  });
+};
+
+/** A scan as the scanner describes it, in the shape a snapshot is written from. */
+const scannerSnapshotInput = (
+  subjectId: string,
+  viatar: VitronicViatar,
+  sets: VitronicMeasurementSets,
+  glb: Uint8Array | undefined,
+  glbModelName: string | undefined,
+): VitronicIngestInput => ({
+  subjectId,
+  scan_id: String(viatar.viatar_id),
+  viatar: {
+    viatar_id: viatar.viatar_id,
+    proband_id: viatar.proband_id,
+    meta: viatar.meta,
+  },
+  effectiveDateTime: viatar.meta?.crtime ?? undefined,
+  presetName: presetNameFromViatar(viatar),
+  height: Array.isArray(sets.height) ? (sets.height as HeightRow[]) : undefined,
+  distance: Array.isArray(sets.distance) ? (sets.distance as DistanceRow[]) : undefined,
+  angle: Array.isArray(sets.angle) ? (sets.angle as AngleRow[]) : undefined,
+  axis: sets.axis,
+  cross_section: sets.cross_section,
+  marker: sets.marker,
+  properties: Array.isArray(sets.properties)
+    ? (sets.properties as PropertyRow[])
+    : undefined,
+  glb,
+  glbModelName,
+});
+
+/**
+ * A BodyLoop export (the scan record, its measurement sets and the mesh, as the
+ * scanner exports them to files) stored as a scanner pull of the same scan
+ * would be: keyed on its viatar id, so a scan already listed for the subject
+ * is updated in place. For a subject with a scanner key (proband id) the
+ * export must carry that key: one for another person is refused before
+ * anything is written, the mesh included. A subject made from files, with no
+ * key, takes the export as the files route does.
+ */
+export const importScannerExport = async (params: {
+  readonly userId: string;
+  readonly actor: string;
+  readonly subjectId: string;
+  readonly viatar: VitronicViatar;
+  readonly sets: VitronicMeasurementSets;
+  readonly glb: Uint8Array | undefined;
+  readonly glbModelName?: string;
+}) => {
+  const subject = await requireSubjectForUser(params.userId, params.subjectId);
+  if (!exportFitsSubject(subject.probandId, params.viatar.proband_id))
+    throw new VitronicScanKeyConflictError();
+  return persistSnapshot({
+    userId: params.userId,
+    actor: params.actor,
+    tool: VITRONIC_IMPORT_AUDIT_TOOL,
+    input: scannerSnapshotInput(
+      subject.id,
+      params.viatar,
+      params.sets,
+      params.glb,
+      params.glbModelName,
+    ),
   });
 };
 
