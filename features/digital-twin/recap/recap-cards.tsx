@@ -22,7 +22,7 @@ import {
 } from "./recap-model";
 import { RecapGlobe } from "./recap-objects";
 import { countedText } from "./recap-motion";
-import { type TwinState } from "./recap-timer";
+import { type TwinState, twinStateOf } from "./recap-timer";
 import { RecapTwin } from "./recap-twin";
 import { type TwinCapture } from "../kiosk/kiosk-twin";
 
@@ -343,7 +343,9 @@ export const RecapCardBody = ({
               live={live}
               reduced={reduced}
               bpm={card.resting.now}
-              onAvailability={onTwinState}
+              onAvailability={
+                onTwinState && ((availability) => onTwinState(twinStateOf(availability)))
+              }
             />
           </Hero>
           <Plate>

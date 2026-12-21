@@ -54,6 +54,13 @@ export const TWIN_WAIT_MS = 12_000;
 /** What the card's 3D view says about itself, as the Your Day viewer reports it. */
 export type TwinState = "loading" | "ready" | "unavailable";
 
+/**
+ * The Your Day viewer's report as Recap reads it: an atlas that failed to
+ * load (#1093) holds nothing, like one that cannot load.
+ */
+export const twinStateOf = (availability: TwinState | "failed"): TwinState =>
+  availability === "failed" ? "unavailable" : availability;
+
 /** The cards whose timer waits for their 3D view: the heart card's beating organs. */
 export const waitsForTwin = (kind: string): boolean => kind === "heart";
 
