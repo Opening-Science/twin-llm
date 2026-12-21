@@ -8,10 +8,13 @@ import { VITAL_ANATOMY } from "@/packages/biomarkers/vitals";
 import { MALE_ATLAS_ON_FEMALE, NO_FEMALE_ATLAS } from "../anatomy/anatomy-copy";
 import {
   isOrganAtlas,
+  NO_FAILED_ATLASES,
   YOUR_DAY_ORGAN_ATLAS,
   yourDayAtlas,
   yourDayAtlasChain,
+  yourDayAtlasNeedsRetry,
   yourDayAtlasNote,
+  yourDayAvailability,
 } from "./your-day-atlas";
 
 const NONE = new Set<never>();
@@ -108,5 +111,63 @@ describe("Your Day's organ keys on HRA female", () => {
       expect(groups).toContain(id);
     for (const vital of Object.values(VITAL_ANATOMY))
       for (const id of vital.hraGroups) expect(groups).toContain(id);
+  });
+});
+
+describe("yourDayAtlasNeedsRetry: a Try again clears a failed atlas (#1069)", () => {
+  test("a failed atlas, a failed view or unplaced vessels load again", () => {
+    const hraFemaleFailed = new Set(["hra-f" as const]);
+    expect(
+      yourDayAtlasNeedsRetry({
+        failed: hraFemaleFailed,
+        status: "ready",
+        vesselsPlaced: true,
+      }),
+    ).toBe(true);
+    expect(
+      yourDayAtlasNeedsRetry({ failed: NONE, status: "error", vesselsPlaced: true }),
+    ).toBe(true);
+    expect(
+      yourDayAtlasNeedsRetry({ failed: NONE, status: "ready", vesselsPlaced: false }),
+    ).toBe(true);
+  });
+
+  test("a body drawn on its own atlas is left alone", () => {
+    expect(
+      yourDayAtlasNeedsRetry({ failed: NONE, status: "ready", vesselsPlaced: true }),
+    ).toBe(false);
+  });
+
+  test("after the retry clears the failures, a female body tries HRA female first again", () => {
+    const chain = yourDayAtlasChain("female", true);
+    expect(yourDayAtlas(chain, new Set(["hra-f" as const]))).toBe("hra-m");
+    expect(yourDayAtlas(chain, NO_FAILED_ATLASES)).toBe("hra-f");
+  });
+});
+
+describe("yourDayAvailability: only a failed load offers a Try again", () => {
+  const base = {
+    webgl: true,
+    contextLost: false,
+    status: "loading" as const,
+    drawnHere: false,
+  };
+
+  test("every atlas failed: failed, which a Try again can mend", () => {
+    expect(yourDayAvailability({ ...base, status: "error" })).toBe("failed");
+  });
+
+  test("no WebGL or a lost context: unavailable, even when the load failed too", () => {
+    expect(yourDayAvailability({ ...base, webgl: false, status: "error" })).toBe(
+      "unavailable",
+    );
+    expect(yourDayAvailability({ ...base, contextLost: true })).toBe("unavailable");
+  });
+
+  test("ready once drawn for this handoff, loading before", () => {
+    expect(yourDayAvailability({ ...base, status: "ready", drawnHere: true })).toBe(
+      "ready",
+    );
+    expect(yourDayAvailability({ ...base, status: "ready" })).toBe("loading");
   });
 });
