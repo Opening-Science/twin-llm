@@ -2,6 +2,7 @@ import { createAnatomyStatusHandler } from "@/features/digital-twin/anatomy/stat
 import { anatomyEnv } from "@/infrastructure/env";
 import {
   statAtlas,
+  statCtReference,
   statFittedAtlas,
   statRiggedBody,
   statSkeleton,
@@ -12,5 +13,6 @@ export const GET = createAnatomyStatusHandler({
   statRiggedBody,
   statFittedAtlas,
   statSkeleton,
+  statCtReference,
   fittedAtlasOn: () => anatomyEnv().fittedAtlasOn,
 });
