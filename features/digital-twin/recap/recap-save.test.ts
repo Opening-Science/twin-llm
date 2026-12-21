@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { shareFileName, wrapLines } from "./recap-save";
+import { bigSizeOf, shareFileName, wrapLines } from "./recap-save";
 
 describe("wrapLines", () => {
   const measure = (line: string) => line.length;
@@ -108,5 +108,24 @@ describe("brand fonts on saved cards", () => {
       null,
     );
     expect(fonts).toContain(`700 104px ${BRAND_FONTS.sans}`);
+  });
+});
+
+describe("bigSizeOf", () => {
+  // A monospace stand-in: every character is 0.6 of the font size wide.
+  const mono = (line: string, size: number) => line.length * size * 0.6;
+
+  test("keeps a short number at full size", () => {
+    expect(bigSizeOf("55 bpm", 888, mono)).toBe(150);
+  });
+
+  test('shrinks "7 hr 24 min" until it fits on one line', () => {
+    const size = bigSizeOf("7 hr 24 min", 888, mono);
+    expect(size).toBeLessThan(150);
+    expect(mono("7 hr 24 min", size)).toBeLessThanOrEqual(888);
+  });
+
+  test("stops at the floor for words that cannot fit on one line", () => {
+    expect(bigSizeOf("a".repeat(40), 888, mono)).toBe(88);
   });
 });

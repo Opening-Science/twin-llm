@@ -49,6 +49,27 @@ export const wrapLines = (
       return [...lines, word];
     }, []);
 
+/**
+ * The size of a saved card's big words: the largest, from `start` down,
+ * that keeps them on one line, so "7 hr 24 min" never breaks. Words too
+ * long for one line even at `floor` wrap at that size.
+ */
+export const bigSizeOf = (
+  text: string,
+  width: number,
+  measureAt: (line: string, size: number) => number,
+  start = 150,
+  floor = 88,
+): number => {
+  for (let size = start; size > floor; size -= 2) {
+    if (measureAt(text, size) <= width) return size;
+  }
+  return floor;
+};
+
+/** Gap between the big words and the line under them, as on the card on screen. */
+export const LINE_GAP = 72;
+
 export const shareFileName = (title: string, period: string): string =>
   `twin-recap-${period}-${title
     .toLowerCase()
@@ -112,21 +133,26 @@ export const drawShareCard = (
   context.fillText(text.kicker.toUpperCase(), margin + 48, 180);
 
   context.fillStyle = paint.ink;
-  const bigSize = text.big.length > 24 ? 112 : 150;
+  const bigSize = bigSizeOf(text.big, column, (line, size) => {
+    context.font = `700 ${size}px ${paint.mono}`;
+    return context.measureText(line).width;
+  });
   context.font = `700 ${bigSize}px ${paint.mono}`;
   const big = wrapLines(text.big, column, (line) => context.measureText(line).width);
   big.forEach((line, i) => context.fillText(line, margin, 320 + i * bigSize * 1.08));
+  const bigEnd = 320 + big.length * bigSize * 1.08;
 
   if (twin) {
-    const wordsEnd = 320 + big.length * bigSize * 1.08 + 48;
-    const place = twinPlacement(twin, width, Math.max(TWIN_BOX.top, wordsEnd));
+    const place = twinPlacement(twin, width, Math.max(TWIN_BOX.top, bigEnd + 48));
     context.drawImage(twin, place.x, place.y, place.width, place.height);
   }
 
+  // Under the twin when there is one; else straight under the big words, with no gap.
+  const lineTop = twin ? height - 520 : bigEnd + LINE_GAP;
   context.fillStyle = paint.soft;
   context.font = `400 56px ${paint.font}`;
   wrapLines(text.line, column, (line) => context.measureText(line).width).forEach(
-    (line, i) => context.fillText(line, margin, height - 520 + i * 72),
+    (line, i) => context.fillText(line, margin, lineTop + i * 72),
   );
 
   context.font = `400 36px ${paint.mono}`;
