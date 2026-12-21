@@ -37,5 +37,7 @@ describe("the wake word's files", () => {
 
   test("names the licence the models need credited under", () => {
     expect(WAKE_WORD_SOURCE.attribution).toContain("CC BY 4.0");
+    expect(WAKE_WORD_SOURCE.screenCredit).toContain("Benjamin Paine");
+    expect(WAKE_WORD_SOURCE.screenCredit).toContain("CC BY 4.0");
   });
 });

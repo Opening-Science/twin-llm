@@ -15,7 +15,7 @@ import {
 } from "@/infrastructure/speech/contract";
 import { useSpeechPlayer } from "@/infrastructure/speech/use-speech-player";
 import { encodeWav } from "@/infrastructure/speech/wav";
-import { type WakeWordId } from "@/packages/wake-word/manifest";
+import { WAKE_WORD_SOURCE, type WakeWordId } from "@/packages/wake-word/manifest";
 
 import {
   KIOSK_VOICE_HINT,
@@ -235,6 +235,7 @@ export const KioskVoice = ({
             {kioskWakePill(wakeWord.phrase, wakePhase)}
           </p>
           <p className="kiosk-wake-note">{KIOSK_WAKE_NOTE}</p>
+          <p className="kiosk-wake-credit">{WAKE_WORD_SOURCE.screenCredit}</p>
         </div>
       ) : null}
       {wakePhase === "writing" ? null : (

@@ -4131,6 +4131,14 @@
   text-align: right;
 }
 
+/* The wake word's models are CC BY 4.0: their credit shows while they listen. */
+.kiosk-wake-credit {
+  max-width: min(100%, 20em);
+  color: color-mix(in oklab, var(--stage-foreground) 45%, transparent);
+  font-size: 0.6em;
+  text-align: right;
+}
+
 /* Under the words: which organ the twin now shows, or what to ask for. */
 .kiosk-heard-shows {
   max-width: min(100%, 15em);

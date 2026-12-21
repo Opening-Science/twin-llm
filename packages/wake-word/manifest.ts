@@ -17,6 +17,8 @@ export const WAKE_WORD_SOURCE = Object.freeze({
   revision: "68a13d58e216e8e4837559ae665ca3e9769b41c2",
   attribution:
     "Hey Buddy! models by Benjamin Paine (huggingface.co/benjamin-paine/hey-buddy), CC BY 4.0",
+  /** The credit on screen while the kiosk listens: the models are used unchanged. */
+  screenCredit: "Wake word: Hey Buddy! by Benjamin Paine, CC BY 4.0",
 });
 
 export type WakeWordFile = Readonly<{
