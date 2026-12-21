@@ -13,6 +13,7 @@ import {
 
 import { RecapCardBody } from "./recap-cards";
 import { RECAP_COPY as COPY } from "./recap-copy";
+import { recapLink } from "./recap-link";
 import {
   type Recap,
   type RecapAccent,
@@ -183,8 +184,7 @@ export const RecapStory = ({
   const last = index === count - 1;
 
   const periodHref = useCallback(
-    (period: RecapPeriod) =>
-      `${basePath}${basePath.includes("?") ? "&" : "?"}period=${period}`,
+    (period: RecapPeriod) => recapLink(basePath, { period }),
     [basePath],
   );
 
@@ -216,7 +216,7 @@ export const RecapStory = ({
     window.history.replaceState(
       null,
       "",
-      `${basePath}?period=${recap.period}&card=${card.id}`,
+      recapLink(basePath, { period: recap.period, card: card.id }),
     );
   }, [basePath, recap.period, card.id]);
 
