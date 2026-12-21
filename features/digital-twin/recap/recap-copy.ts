@@ -231,6 +231,9 @@ export const recapCopy = (viewer: RecapViewer) => {
       close: "Close receipt",
       title: (card: string) => `Receipt · ${card}`,
       by: { day: "By day", week: "By week", month: "By month", compared: "Compared" },
+      /** The pace card's breakdown follows one kind only: say which. */
+      paceBy: (by: string, kind: "walk" | "run") =>
+        `${by}, ${kind === "walk" ? "walking" : "running"}`,
       noData: "No data",
       sourceLabel: "Source",
       coverageLabel: "Coverage",

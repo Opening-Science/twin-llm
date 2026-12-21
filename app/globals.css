@@ -1469,10 +1469,6 @@
     @apply grid-cols-1;
   }
 
-  .recap-stats > div[data-moving="false"] {
-    @apply opacity-50 transition-opacity;
-  }
-
   /* A card's receipt: a sheet over the card on a phone, a panel on the
      right on a wide screen. A gap reads "No data" in its own quiet style. */
   .recap-sheet {

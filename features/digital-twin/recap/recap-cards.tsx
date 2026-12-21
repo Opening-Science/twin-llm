@@ -285,13 +285,7 @@ const Pace = ({
         />
         <dl className="recap-stats" data-count={speeds.length}>
           {speeds.map((one) => (
-            <div
-              key={one.kind}
-              data-accent="activity"
-              data-moving={
-                clip === null || reduced ? undefined : String(clip === one.kind)
-              }
-            >
+            <div key={one.kind} data-accent="activity">
               <dt>{one.label}</dt>
               <dd>{copy.kmh(formatNumber(one.pace.kmh, 1))}</dd>
               <dt>{copy.paceCount(one.pace.count, one.kind)}</dt>

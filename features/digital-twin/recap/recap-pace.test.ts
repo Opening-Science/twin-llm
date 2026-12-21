@@ -5,8 +5,16 @@ import type { RouteRecord } from "@/packages/personal-data/route-points";
 import { OWN_RECAP, type RecapViewer } from "./recap-copy";
 import { type OnFoot, type RecapDay, recapDemoDays } from "./recap-demo";
 import { buildRecap, savedOf } from "./recap-model";
-import { kindOfPace, onFootByDay, onFootOfRoute, withOnFoot } from "./recap-pace";
+import {
+  kindOfPace,
+  onFootByDay,
+  onFootOfRoute,
+  onFootOfWorkout,
+  withOnFoot,
+  withWhoopOnFoot,
+} from "./recap-pace";
 import { personalHistory } from "./recap-personal-history";
+import type { Workout } from "./recap-personal";
 
 /** A made-up straight track north from 47° N: `steps` points, `metres` apart, `seconds` apart. */
 const track = (
@@ -93,6 +101,78 @@ describe("walks and runs from GPX tracks", () => {
     expect(
       personalHistory([{ day: day("2026-10-01") }, { day: quiet }] as never),
     ).toHaveLength(1);
+  });
+});
+
+test("the card's breakdown says it follows walking, or running when there were no walks", () => {
+  const card = (moves: readonly OnFoot[]) =>
+    buildRecap(
+      Array.from({ length: 30 }, (_, at) =>
+        day(`2026-10-${String(at + 1).padStart(2, "0")}`, moves),
+      ),
+      "30d",
+    ).cards.find((one) => one.kind === "pace");
+  const walk: OnFoot = { kind: "walk", km: 2.5, minutes: 30, source: "gpx" };
+  const run: OnFoot = { kind: "run", km: 5, minutes: 30, source: "gpx" };
+  expect(card([walk, run])?.receipt?.by).toBe("By week, walking");
+  expect(card([run])?.receipt?.by).toBe("By week, running");
+});
+
+describe("walks and runs from WHOOP workouts", () => {
+  const workout = (over: Partial<Workout> = {}): Workout => ({
+    device: "WHOOP",
+    day: "2026-10-01",
+    minutes: 30,
+    sport: "running",
+    km: 5,
+    ...over,
+  });
+
+  test("a WHOOP run or walk with a distance counts, by the sport WHOOP named", () => {
+    expect(onFootOfWorkout(workout())).toEqual({
+      kind: "run",
+      km: 5,
+      minutes: 30,
+      source: "whoop",
+    });
+    expect(onFootOfWorkout(workout({ sport: "walking", km: 2.5 }))?.kind).toBe("walk");
+  });
+
+  test("another sport, no GPS distance, no time or an impossible speed is left out", () => {
+    for (const over of [
+      { sport: "cycling" },
+      { sport: "workout" },
+      { km: null },
+      { km: 0 },
+      { minutes: 0 },
+      { km: 50 }, // 100 km/h: a GPS fault, not a run
+      { sport: "walking", km: 0.2 }, // 0.4 km/h: standing, not a walk
+      { device: "Oura" as const },
+    ]) {
+      expect(onFootOfWorkout(workout(over))).toBeNull();
+    }
+  });
+
+  test("a day's imported track wins over WHOOP's workout of the same kind, never both", () => {
+    const gpxRun: OnFoot = { kind: "run", km: 5.1, minutes: 29, source: "gpx" };
+    const both = withWhoopOnFoot([workout(), workout({ sport: "walking", km: 2.5 })])(
+      day("2026-10-01", [gpxRun]),
+    );
+    expect(both.onFoot).toEqual([
+      gpxRun,
+      { kind: "walk", km: 2.5, minutes: 30, source: "whoop" },
+    ]);
+    const none = day("2026-10-01");
+    expect(withWhoopOnFoot([workout({ km: null })])(none)).toBe(none);
+  });
+
+  test("the card names WHOOP as a source and says a workout counts over its whole length", () => {
+    const days = Array.from({ length: 7 }, (_, at) =>
+      withWhoopOnFoot([workout()])(day(`2026-10-0${at + 1}`)),
+    );
+    const card = buildRecap(days, "7d").cards.find((one) => one.kind === "pace");
+    expect(card?.receipt?.source).toBe("WHOOP workouts with distance");
+    expect(card?.receipt?.coverage).toContain("a workout over its whole length");
   });
 });
 

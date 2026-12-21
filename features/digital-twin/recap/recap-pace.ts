@@ -2,6 +2,7 @@ import type { RouteRecord } from "@/packages/personal-data/route-points";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 
 import type { OnFoot, RecapDay } from "./recap-demo";
+import type { Workout } from "./recap-personal";
 
 /**
  * Walks and runs from imported GPX tracks, for the Walking and running card.
@@ -11,6 +12,10 @@ import type { OnFoot, RecapDay } from "./recap-demo";
  * running, so a track between WALK_KMH and RUN_KMH is a walk, up to
  * MAX_ON_FOOT_KMH a run; slower or faster is not on foot (or not moving) and
  * is left out, never guessed.
+ *
+ * WHOOP's own walks and runs count too, by the sport WHOOP named, when it
+ * recorded a distance (it does only with GPS); a workout without one has no
+ * speed and is left out.
  */
 
 export const MOVING_MS = 0.5;
@@ -91,4 +96,43 @@ export const withOnFoot =
     return more === undefined
       ? day
       : { ...day, onFoot: [...(day.onFoot ?? []), ...more] };
+  };
+
+/** WHOOP's sport names for a walk and a run, as the reader lower-cases them. */
+const WHOOP_SPORT: Readonly<Record<string, OnFoot["kind"]>> = {
+  walking: "walk",
+  running: "run",
+};
+
+/**
+ * A WHOOP workout as a walk or a run, or null: another sport, no distance, no
+ * time, or a speed no walk or run has (a GPS fault), which is left out.
+ */
+export const onFootOfWorkout = (workout: Workout): OnFoot | null => {
+  const kind = WHOOP_SPORT[workout.sport];
+  if (workout.device !== "WHOOP" || kind === undefined) return null;
+  if (workout.km === null || workout.km <= 0 || workout.minutes <= 0) return null;
+  const kmh = workout.km / (workout.minutes / 60);
+  if (kmh < WALK_KMH || kmh > MAX_ON_FOOT_KMH) return null;
+  return {
+    kind,
+    km: Math.round(workout.km * 100) / 100,
+    minutes: Math.round(workout.minutes * 10) / 10,
+    source: "whoop",
+  };
+};
+
+/**
+ * A day with its WHOOP walks and runs added. A day that already has a walk
+ * (or a run) from an imported track keeps only that: the same outing is often
+ * both a WHOOP workout and an exported GPX file, and must not count twice.
+ */
+export const withWhoopOnFoot =
+  (workouts: readonly Workout[]) =>
+  (day: RecapDay): RecapDay => {
+    const had = new Set((day.onFoot ?? []).map((move) => move.kind));
+    const more = workouts
+      .map(onFootOfWorkout)
+      .filter((move): move is OnFoot => move !== null && !had.has(move.kind));
+    return more.length === 0 ? day : { ...day, onFoot: [...(day.onFoot ?? []), ...more] };
   };

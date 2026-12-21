@@ -962,6 +962,12 @@ const storyOf = (
         ? null
         : some.reduce((sum, move) => sum + move.km, 0) / (minutes / 60);
     };
+    const paceBreakdown = (kind: "walk" | "run") => {
+      const breakdown = breakdownOf(days, dayKmh(kind), (v) =>
+        COPY.kmh(formatNumber(v, 1)),
+      );
+      return { ...breakdown, by: COPY.receipt.paceBy(breakdown.by, kind) };
+    };
     cards.push({
       id: "pace",
       kind: "pace",
@@ -993,9 +999,7 @@ const storyOf = (
                 { label: COPY.receipt.runs, value: String(runPace.count) },
               ]),
         ],
-        ...breakdownOf(days, dayKmh(walkPace === null ? "run" : "walk"), (v) =>
-          COPY.kmh(formatNumber(v, 1)),
-        ),
+        ...paceBreakdown(walkPace === null ? "run" : "walk"),
         source: [
           ...(sources.has("demo") ? [COPY.receipt.source.demoPace] : []),
           ...(sources.has("gpx") ? [COPY.receipt.source.gpx] : []),
