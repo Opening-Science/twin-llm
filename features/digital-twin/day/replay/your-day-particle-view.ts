@@ -1,5 +1,7 @@
 import { type Group, Matrix4, OrthographicCamera, PerspectiveCamera } from "three";
 
+import { type VesselWarp } from "../../anatomy/standalone-vasculature";
+
 export function createYourDayParticleView() {
   const orthographic = new OrthographicCamera();
   const perspective = new PerspectiveCamera();
@@ -7,6 +9,7 @@ export function createYourDayParticleView() {
   const placement = new Matrix4();
   const listeners = new Set<() => void>();
   let visible = false;
+  let warp: VesselWarp | null = null;
 
   return {
     publish(
@@ -40,6 +43,13 @@ export function createYourDayParticleView() {
       return camera;
     },
     vesselsVisible: () => visible,
+    /** How the particles bend past `placement` onto fitted vessels (`vesselWarpOf`). */
+    setWarp(next: VesselWarp | null) {
+      if (next === warp) return;
+      warp = next;
+      for (const listener of listeners) listener();
+    },
+    warp: () => warp,
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {
