@@ -1155,27 +1155,25 @@
       @apply h-[min(16rem,34cqh)];
     }
 
-    /* A hero that is only the twin gives up height first, down to 10rem, so
-       a card's chart and legend stay in view above Save on a laptop screen
-       (the Heart card at 1280 × 800). Words are never squeezed: a hero with
-       anything beside the twin keeps the rule above. */
-    .recap-card .recap-hero:has(> .recap-twin:only-child) {
-      @apply min-h-40 shrink basis-0;
+    /* A hero with the twin in it may shrink, but only the twin gives up
+       height, down to 10rem (8rem for the small twin beside a chart); the
+       words beside it keep their size. So a card fits above Save on a
+       laptop screen (1280 × 800) without scrolling, and on a taller one the
+       twin keeps its full size. */
+    .recap-card .recap-hero:has(> .recap-twin) {
+      @apply min-h-0 shrink;
     }
 
-    .recap-card .recap-hero:has(> .recap-twin:only-child) > .recap-twin {
-      @apply h-full max-h-[min(26rem,52cqh)];
+    .recap-card .recap-hero:has(> .recap-twin) > :not(.recap-twin) {
+      @apply shrink-0;
     }
 
-    /* The small twin beside a chart (Activity) may go to 8rem. */
-    .recap-card .recap-hero:has(> .recap-twin[data-size="small"]:only-child) {
+    .recap-card .recap-hero:has(> .recap-twin) > .recap-twin {
+      @apply min-h-40 shrink;
+    }
+
+    .recap-card .recap-hero:has(> .recap-twin) > .recap-twin[data-size="small"] {
       @apply min-h-32;
-    }
-
-    .recap-card
-      .recap-hero:has(> .recap-twin[data-size="small"]:only-child)
-      > .recap-twin {
-      @apply max-h-[min(16rem,34cqh)];
     }
   }
 
