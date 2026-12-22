@@ -89,3 +89,44 @@ Two parts of the server start other programs, and neither passes on the
 launch key: Synthea's Java gets an environment of its own, and the Lab's
 `git` check is not in the app. `app-mode-children.test.ts` fails if a new
 one appears, until it is looked at.
+
+## Anatomy files
+
+A standalone build also writes `.next/standalone/anatomy-manifest.json`
+(`scripts/anatomy/write-manifest.ts`, run by `bun run build`). It lists every
+pinned anatomy file from the same list `bun run anatomy:fetch` uses
+(`allPinnedFiles` in `packages/anatomy/pinned-files.ts`), so the two cannot
+drift apart. Each entry has its `id`, `name`, `fileName` (inside the anatomy
+dir), `url` (null when the file is not published), `sha256`, `bytes`,
+`sizeIsCap`, `redirectHosts`, `attribution`, `licenceUrl` and `delivery`:
+
+- `bundled`: the app ships it and copies it into `ANATOMY_DATA_DIR` at first
+  run;
+- `fetch`: the app downloads it from `url`, following a redirect only to a
+  host in `redirectHosts`, reading no more than `bytes`, and keeps it only if
+  its SHA-256 matches;
+- `unavailable`: made or copied on a developer's machine only (the fitted
+  atlases, the s0859 skeleton and the Z-Anatomy nerves), or held back until
+  its licence is settled. The app goes without it.
+
+Which files ship inside the app, and which it may not download, are build
+settings, not code, each a comma-separated list of ids:
+
+- `TWINLLM_ANATOMY_BUNDLED`: shipped inside the app. Unset, none.
+- `TWINLLM_ANATOMY_WITHHELD`: neither shipped nor downloaded. Unset, the
+  licence-pending files (`LICENCE_PENDING`): BodyParts3D, whose written
+  relicence confirmation is pending (docs/anatomy.md), and the glucose
+  particles, which are baked along its vessels. Set empty, none. The
+  website is not affected.
+
+An id that names no file stops the build. Everything else with an address
+is downloaded.
+
+The Z-Anatomy nerves are CC BY-SA 4.0, a share-alike licence. They have no
+address yet, so the app goes without them; shipping or publishing them is a
+licence decision.
+
+The site reads one folder, `ANATOMY_DATA_DIR`. A missing file is a plain 404
+from its route, and the page says the reference anatomy is not available,
+without naming a command. Each model's credit shows wherever it is drawn, so
+only the files present are credited.

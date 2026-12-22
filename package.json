@@ -19,7 +19,7 @@
     "dev:https": "next dev -H 127.0.0.1 --experimental-https --experimental-https-key ./certificates/localhost-key.pem --experimental-https-cert ./certificates/localhost.pem",
     "dev:behind-https": "next dev -H 127.0.0.1 -p 3011",
     "https:gateway": "HTTPS_GATEWAY_HOST=127.0.0.1 HTTPS_GATEWAY_PORT=3000 HTTPS_GATEWAY_UPSTREAM_PORT=3011 bun scripts/local-https-gateway.mjs",
-    "build": "NODE_OPTIONS='--max-old-space-size=8192' next build",
+    "build": "NODE_OPTIONS='--max-old-space-size=8192' next build && bun scripts/anatomy/write-manifest.ts",
     "start": "next start -H 127.0.0.1",
     "typecheck": "NODE_OPTIONS='--max-old-space-size=8192' tsc --noEmit",
     "typecheck:tests": "NODE_OPTIONS='--max-old-space-size=8192' tsc --noEmit -p tsconfig.test.json",
