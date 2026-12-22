@@ -7,7 +7,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-OPEN_TWIN_SHA="${1:-${OPEN_TWIN_SHA:-117e045196bbb904cd985d4a787a16300bef2076}}"
+OPEN_TWIN_SHA="${1:-${OPEN_TWIN_SHA:-aa92cf40713ffd3f4e1d5682ea3ae324ad1e4c7a}}"
 OPEN_TWIN_REPO="${OPEN_TWIN_REPO:-https://github.com/Opening-Science/open-twin.git}"
 DEST="${ROOT}/.open-twin"
 PACKAGES=(fhir-core fhir-r4 aggregate provider-oura provider-google-health provider-whoop provider-vitronic anchor-layer)
