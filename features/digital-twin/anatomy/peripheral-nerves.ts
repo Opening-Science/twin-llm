@@ -9,7 +9,7 @@ import { type AnatomyLoad } from "./anatomy-state";
 import { matchLimbs } from "./limb-match";
 import { loadAtlasGltf } from "./load-atlas";
 import { type PreparedAtlas } from "./prepare-atlas";
-import { fittedVesselNames } from "./standalone-vasculature";
+import { fittedVesselNames, followVesselMove } from "./standalone-vasculature";
 
 export type LoadAtlas = (
   url: string,
@@ -42,10 +42,15 @@ const matchFittedLimbs = (atlas: Object3D) => {
   });
   const names = vessels && fittedVesselNames(vessels);
   if (!vessels || !names) return;
-  if (!matchLimbs(atlas, vessels, names))
+  const match = matchLimbs(atlas, vessels, names);
+  if (!match) {
     console.warn(
       "[anatomy] Vessels and nerves left apart in the limbs: landmarks missing.",
     );
+    return;
+  }
+  // The particles riding the arm vessels follow them.
+  followVesselMove(atlas, match.moveArms);
 };
 
 /**

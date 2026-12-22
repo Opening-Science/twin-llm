@@ -215,7 +215,13 @@ type LegReport = Readonly<{ degrees: number; before: number; after: number }>;
 export type LimbMatch = Readonly<{
   arms: Readonly<Record<"left" | "right", ArmReport | null>>;
   legs: Readonly<Record<"left" | "right", LegReport | null>>;
+  /**
+   * Moves a point in the atlas's frame as the arm vessels around it were
+   * moved, in place: what the particles riding those vessels need.
+   */
+  moveArms: (point: Vector3) => void;
 }>;
+type ArmMatch = Readonly<{ report: ArmReport; move: (point: Vector3) => void }>;
 
 const ARM_JOINTS = {
   shoulder: (side: string) => (name: string) => name === `${side} axillary vein`,
@@ -231,7 +237,8 @@ const ARTERY = /artery|arch/;
 
 /**
  * Turns one arm's vessels onto that arm's nerves; changes `points` and
- * `normals` in place. Null when a joint vessel or the arm nerves are missing.
+ * `normals` in place, and returns the same motion for any point. Null when a
+ * joint vessel or the arm nerves are missing.
  */
 const matchArm = (
   side: 1 | -1,
@@ -240,7 +247,7 @@ const matchArm = (
   structureOf: (vertex: number) => number,
   names: readonly string[],
   nerves: readonly Vector3[],
-): ArmReport | null => {
+): ArmMatch | null => {
   const label = side > 0 ? "left" : "right";
   const { points, normals } = vessels;
   const byStructure = new Map<number, number[]>();
@@ -264,6 +271,14 @@ const matchArm = (
 
   const hand = wrist.clone().addScaledVector(wrist.clone().sub(elbow), 0.8);
   const chain = [shoulder, elbow, wrist, hand];
+  // Which points are this arm's, as its vessels were chosen: before any turn.
+  const line = chain.map((joint) => joint.clone());
+  const top = shoulder.y + 0.02;
+  const inArm = (point: Vector3) =>
+    (point.x - mid) * side > 0 &&
+    point.y <= top &&
+    distanceToChain(point, line) <= ARM_REACH;
+  const steps: { turn: Turn; weightOf: (point: Vector3) => number }[] = [];
   const arm: number[] = [];
   const arteries: number[] = [];
   for (const [id, vertices] of byStructure) {
@@ -291,8 +306,9 @@ const matchArm = (
             .clone()
             .sub(joints[k - 1]!)
             .normalize();
+    const at = pivot.clone();
     const weightOf = (point: Vector3) => {
-      const t = point.clone().sub(pivot).dot(down);
+      const t = point.clone().sub(at).dot(down);
       return k === 0
         ? smoothstep(0, ARM_BLEND, t)
         : smoothstep(-JOINT_BLEND / 2, JOINT_BLEND / 2, t);
@@ -304,6 +320,7 @@ const matchArm = (
       meanScore(movingPoints, movingWeights, trial, near),
     );
     angles.push(turn.degrees.length());
+    steps.push({ turn, weightOf });
     for (const i of arm) {
       const weight = weightOf(points[i]!);
       if (weight <= 0) continue;
@@ -316,11 +333,17 @@ const matchArm = (
   }
   const round = (value: number) => Math.round(value * 10) / 10;
   return {
-    shoulder: round(angles[0] ?? 0),
-    elbow: round(angles[1] ?? 0),
-    wrist: round(angles[2] ?? 0),
-    before: round(before * 100),
-    after: round(score(scored) * 100),
+    report: {
+      shoulder: round(angles[0] ?? 0),
+      elbow: round(angles[1] ?? 0),
+      wrist: round(angles[2] ?? 0),
+      before: round(before * 100),
+      after: round(score(scored) * 100),
+    },
+    move: (point: Vector3) => {
+      if (!inArm(point)) return;
+      for (const { turn, weightOf } of steps) applyTurn(point, turn, weightOf(point));
+    },
   };
 };
 
@@ -360,9 +383,12 @@ export const matchLimbs = (
     .filter(({ group }) => ARM_NERVES.has(group))
     .flatMap(({ mesh }) => worldVertices(mesh).points);
   const structureOf = (vertex: number) => structure.getX(vertex);
-  const arms = {
-    left: matchArm(1, mid, vesselVertices, structureOf, names, armNerves),
-    right: matchArm(-1, mid, vesselVertices, structureOf, names, armNerves),
+  const left = matchArm(1, mid, vesselVertices, structureOf, names, armNerves);
+  const right = matchArm(-1, mid, vesselVertices, structureOf, names, armNerves);
+  const arms = { left: left?.report ?? null, right: right?.report ?? null };
+  const moveArms = (point: Vector3) => {
+    left?.move(point);
+    right?.move(point);
   };
   vesselVertices.save();
 
@@ -415,5 +441,5 @@ export const matchLimbs = (
     };
   }
   for (const { save } of legMeshes) save();
-  return { arms, legs };
+  return { arms, legs, moveArms };
 };

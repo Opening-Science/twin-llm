@@ -53,6 +53,33 @@ export const vesselWarpOf = (root: Object3D): VesselWarp | null =>
   fittedWarps.get(root) ?? null;
 
 /**
+ * Adds a later move of the fitted vessels to `root`'s warp, given in the
+ * root's own frame (the arms turned onto the nerves, `limb-match.ts`), so the
+ * particles follow it too. Nothing when the vessels were not fitted.
+ */
+export const followVesselMove = (root: Object3D, move: (point: Vector3) => void) => {
+  const warp = fittedWarps.get(root);
+  const frame = vesselFrameOf(root);
+  if (!warp || !frame) return;
+  root.updateMatrixWorld(true);
+  fittedWarps.set(root, thenInRoot(warp, root.matrixWorld.clone().multiply(frame), move));
+};
+
+/** `warp`, then `move` in the root's frame, which `intoRoot` leads into. */
+export const thenInRoot = (
+  warp: VesselWarp,
+  intoRoot: Matrix4,
+  move: (point: Vector3) => void,
+): VesselWarp => {
+  const outOfRoot = intoRoot.clone().invert();
+  return (point) => {
+    warp(point);
+    move(point.applyMatrix4(intoRoot));
+    point.applyMatrix4(outOfRoot);
+  };
+};
+
+/**
  * The fit as a `VesselWarp`: from BodyParts3D's frame into world space, through
  * the fit, then back out through the fit's overall step, which the frame holds.
  */
