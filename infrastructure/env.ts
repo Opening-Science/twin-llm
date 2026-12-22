@@ -376,6 +376,8 @@ const serverEnvSchema = z
     ALLOW_AUTH_DISABLED_IN_PRODUCTION: blankableFlag(),
     LOCAL_ONLY: flag(),
     LOCAL_USER_ID: z.string().min(1).default("local"),
+    // The Mac app's launch key (docs/mac-app.md); read through `launchTokenSetting`.
+    TWINLLM_LAUNCH_TOKEN: z.string().optional(),
     DATABASE_URL: z
       .string({ message: "DATABASE_URL is required" })
       .min(1, "DATABASE_URL is required")
@@ -975,6 +977,10 @@ export type SyntheaEnv = Readonly<{
   /** PATH for the Java process, which gets no other server variable. */
   childPath: string;
 }>;
+
+/** The Mac app's launch key as set, or undefined (infrastructure/launch-token.ts reads it). */
+export const launchTokenSetting = (env: ServerEnv = serverEnv()): string | undefined =>
+  env.TWINLLM_LAUNCH_TOKEN;
 
 export const syntheaEnv = (env: ServerEnv = serverEnv()): SyntheaEnv =>
   Object.freeze({

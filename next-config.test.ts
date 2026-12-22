@@ -1,0 +1,23 @@
+import { expect, test } from "bun:test";
+
+import { nextConfigFor, STANDALONE_NEVER } from "./next.config";
+
+test("standalone output only with TWINLLM_STANDALONE=1", () => {
+  expect(nextConfigFor({ TWINLLM_STANDALONE: "1" }).output).toBe("standalone");
+  for (const value of [undefined, "", "0", "true", "yes", " 1"]) {
+    expect(nextConfigFor({ TWINLLM_STANDALONE: value }).output).toBeUndefined();
+  }
+});
+
+test("without the setting the config is the website's, unchanged", () => {
+  expect(nextConfigFor({})).toBe(nextConfigFor({ TWINLLM_STANDALONE: "0" }));
+  expect(nextConfigFor({}).outputFileTracingExcludes).toBeUndefined();
+});
+
+test("a standalone build never carries personal data, runs or local settings", () => {
+  const excludes = nextConfigFor({ TWINLLM_STANDALONE: "1" }).outputFileTracingExcludes;
+  expect(excludes?.["/*"]).toEqual([...STANDALONE_NEVER]);
+  expect(STANDALONE_NEVER).toContain("data/real/**");
+  expect(STANDALONE_NEVER).toContain("evaluation/runs/**");
+  expect(STANDALONE_NEVER).toContain(".env*");
+});

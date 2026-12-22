@@ -21,6 +21,7 @@ import { LockButton } from "@/features/vault/lock-button";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { serverEnv } from "@/infrastructure/env";
+import { launchCookieRefused } from "@/infrastructure/launch-gate";
 import { LanguageSwitch } from "@/infrastructure/locale/language-switch";
 import { isClerkEnabled } from "@/infrastructure/public-env";
 import { ThreadHistoryProvider } from "@/infrastructure/thread-history-store";
@@ -42,6 +43,8 @@ export const dynamic = "force-dynamic";
 export default async function ShellLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
+  // Before any read: no chat titles without the Mac app's launch cookie.
+  if (await launchCookieRefused()) return null;
   const env = serverEnv();
   const signInConfigured = isClerkEnabled();
   const [vault, actor, cookieJar] = await Promise.all([
