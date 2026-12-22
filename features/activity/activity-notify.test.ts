@@ -16,6 +16,7 @@ const done: Activity = {
   notify: true,
   run: null,
   pid: null,
+  progress: null,
 };
 const page = { choice: "on", hidden: true, support: "granted" } as const;
 

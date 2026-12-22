@@ -35,6 +35,7 @@ type Activity = {
   notify: boolean; // whether a finish may raise a notification outside the page
   run: string | null; // an evaluation's folder under evaluation/runs/; null otherwise
   pid: number | null; // a running evaluation's process id; null otherwise
+  progress: { done: number; total: number } | null; // an evaluation's count; null otherwise
 };
 ```
 
@@ -69,6 +70,24 @@ run is running; once `meta.json` is there, or the run has gone quiet and failed,
 null even if a crash left the file behind. A process id can be reused after a crash, so
 the Mac companion checks that the process is alive and is the evaluation runner before it
 pauses. Nothing in a run's results or `meta.json` uses the file.
+
+## Progress
+
+An evaluation job carries `progress`: how many result lines the run has written out of
+how many it will write, such as `{"done":32,"total":650}`, for the tray and the Mac
+companion's Dynamic Island ("Evaluation 32/650"). It is counts only, never what a line
+says.
+
+- `total`: `bun run eval` writes it to `evaluation/runs/<run-id>/total` before the first
+  item (items, times their repeats, times models), and removes the file with `pid` as the
+  process exits. Nothing in a run's results or `meta.json` uses it.
+- `done`: the newline bytes in the run's `results.jsonl`, counted and never decoded, at
+  most `total`. A line still being written is not counted.
+- While the run is going, a change in the count is published at the next look, every
+  10 s. Once `meta.json` is there the job is done and shows `total` of `total`; a run that
+  stopped keeps the last count seen.
+- `progress` is null until the `total` file is there, for a run started before this
+  existed, and for every other kind. Training and benchmark jobs are not in the feed yet.
 
 A cohort's `pid` is null for now: cohorts are started by `synthea:generate`, `synthea:s7`
 or the generator page, and none of them writes one yet. Pausing a cohort waits for that.

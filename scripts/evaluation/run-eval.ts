@@ -49,6 +49,17 @@ const writeRunPid = async (dir: string): Promise<void> => {
   await writeFile(path, `${process.pid}\n`);
   pidFiles.push(path);
 };
+
+/**
+ * The run folder's `total` file: how many result lines the run will append,
+ * for the activity feed's progress (docs/activity.md). Removed with `pid` as
+ * the process exits; nothing in a run's results or meta.json uses it.
+ */
+const writeRunTotal = async (dir: string, total: number): Promise<void> => {
+  const path = join(dir, "total");
+  await writeFile(path, `${total}\n`);
+  pidFiles.push(path);
+};
 const CACHE_DIR = "evaluation/cache";
 
 const exists = (path: string): Promise<boolean> =>
@@ -242,6 +253,7 @@ if (isMain) {
     },
     appendResult: (runId, line) =>
       appendFile(join(RUNS_DIR, runId, "results.jsonl"), line),
+    announceTotal: (runId, total) => writeRunTotal(join(RUNS_DIR, runId), total),
     writeMeta: (runId, json) => writeFile(join(RUNS_DIR, runId, "meta.json"), json),
     now: () => performance.now(),
     today: isoLocalDate,

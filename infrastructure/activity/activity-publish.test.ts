@@ -43,6 +43,7 @@ describe("scheduled tasks", () => {
       pausable: false,
       run: null,
       pid: null,
+      progress: null,
     });
   });
 

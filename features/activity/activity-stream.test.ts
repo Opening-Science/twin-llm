@@ -17,6 +17,7 @@ const job = (id: string): Activity => ({
   notify: true,
   run: null,
   pid: null,
+  progress: null,
 });
 
 /** Opens a stream and returns a reader of its text so far. */

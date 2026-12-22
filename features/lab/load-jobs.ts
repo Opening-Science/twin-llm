@@ -1,5 +1,6 @@
 import "server-only";
 
+import { createReadStream } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -230,24 +231,69 @@ export const parsePid = (text: string | null): number | null => {
   return pid > 1 ? pid : null;
 };
 
+/** A run's total as the evaluation runner writes it: digits and a newline; null otherwise. */
+export const parseTotal = (text: string | null): number | null => {
+  const trimmed = text?.trim() ?? "";
+  if (!/^\d{1,9}$/.test(trimmed)) return null;
+  const total = Number(trimmed);
+  return total > 0 ? total : null;
+};
+
+/** A small regular file's text, or null: what `pid` and `total` are read with. */
+const readSmallFile = async (path: string): Promise<string | null> => {
+  const found = await stat(path).catch(() => null);
+  if (found === null || !found.isFile() || found.size > 32) return null;
+  return readFile(path, "utf8").catch(() => null);
+};
+
+/**
+ * How many lines a file holds, counted as newline bytes and never decoded:
+ * a results file's lines are counted, never read. 0 when it is missing.
+ */
+export const countNewlines = async (path: string): Promise<number> => {
+  const found = await stat(path).catch(() => null);
+  if (found === null || !found.isFile()) return 0;
+  let lines = 0;
+  try {
+    for await (const chunk of createReadStream(path) as AsyncIterable<Buffer>) {
+      for (let at = chunk.indexOf(10); at !== -1; at = chunk.indexOf(10, at + 1))
+        lines += 1;
+    }
+  } catch {
+    return 0;
+  }
+  return lines;
+};
+
 /**
  * For the activity tray (docs/activity.md): the newest evaluation run's folder
- * name and, while it has no meta.json, the process id in its `pid` file. The
- * file is read only when it is a small regular file.
+ * name and, while it has no meta.json, the process id in its `pid` file and
+ * its progress: the lines in results.jsonl out of the `total` the runner
+ * wrote. Both files are read only when they are small regular files.
  */
 export const loadEvalRunProcess = async (): Promise<Readonly<{
   run: string;
   pid: number | null;
+  progress: Readonly<{ done: number; total: number }> | null;
 }> | null> => {
   const root = process.cwd();
   const run = await newestEvalRunFiles(root);
   if (run === null) return null;
-  if (run.finishedMs !== null) return { run: run.id, pid: null };
-  const path = join(root, EVAL_RUNS_DIR, run.id, "pid");
-  const found = await stat(path).catch(() => null);
-  if (found === null || !found.isFile() || found.size > 32)
-    return { run: run.id, pid: null };
-  return { run: run.id, pid: parsePid(await readFile(path, "utf8").catch(() => null)) };
+  if (run.finishedMs !== null) return { run: run.id, pid: null, progress: null };
+  const dir = join(root, EVAL_RUNS_DIR, run.id);
+  const [pidText, totalText] = await Promise.all([
+    readSmallFile(join(dir, "pid")),
+    readSmallFile(join(dir, "total")),
+  ]);
+  const total = parseTotal(totalText);
+  const progress =
+    total === null
+      ? null
+      : {
+          done: Math.min(await countNewlines(join(dir, "results.jsonl")), total),
+          total,
+        };
+  return { run: run.id, pid: parsePid(pidText), progress };
 };
 
 /** The Verifiability checks and how long this load took to run them. */
