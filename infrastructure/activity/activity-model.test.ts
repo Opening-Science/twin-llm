@@ -11,6 +11,8 @@ import {
   labStep,
   ordered,
   pillWords,
+  progressPercent,
+  progressWords,
   readActivity,
   readProgress,
   upsert,
@@ -232,5 +234,22 @@ describe("an evaluation's progress", () => {
     }
     expect(readActivity({ ...job(), progress: { done: 9, total: 4 } })).toBeNull();
     expect(readActivity({ ...job(), progress: undefined })).not.toBeNull();
+  });
+});
+
+describe("a job's count in the tray", () => {
+  test("reads as done of total, with thousands marked", () => {
+    expect(progressWords(job({ progress: { done: 32, total: 650 } }))).toBe("32 of 650");
+    expect(progressWords(job({ progress: { done: 1200, total: 2600 } }))).toBe(
+      "1,200 of 2,600",
+    );
+    expect(progressWords(job())).toBeNull();
+  });
+
+  test("its bar never shows done before the last line", () => {
+    expect(progressPercent(job({ progress: { done: 649, total: 650 } }))).toBe(99);
+    expect(progressPercent(job({ progress: { done: 650, total: 650 } }))).toBe(100);
+    expect(progressPercent(job({ progress: { done: 0, total: 3 } }))).toBe(0);
+    expect(progressPercent(job())).toBeNull();
   });
 });

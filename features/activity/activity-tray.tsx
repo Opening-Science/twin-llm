@@ -10,6 +10,8 @@ import {
   finishSentence,
   ordered,
   pillWords,
+  progressPercent,
+  progressWords,
   readActivity,
   upsert,
 } from "@/infrastructure/activity/activity-model";
@@ -108,8 +110,25 @@ export const ActivityTray = () => {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm">{job.label}</span>
                       <span className="text-muted-foreground block text-xs">
-                        {`${STATE_WORDS[job.state]} ${whenWords(job)}`}
+                        {[
+                          `${STATE_WORDS[job.state]} ${whenWords(job)}`,
+                          progressWords(job),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
+                      {job.state === "running" && job.progress !== null && (
+                        <span
+                          role="progressbar"
+                          aria-label={`${job.label}: ${progressWords(job)}`}
+                          aria-valuemin={0}
+                          aria-valuemax={job.progress.total}
+                          aria-valuenow={job.progress.done}
+                          className="activity-progress"
+                        >
+                          <span style={{ width: `${progressPercent(job)}%` }} />
+                        </span>
+                      )}
                     </span>
                     {job.href !== null && (
                       <Link

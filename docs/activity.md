@@ -86,6 +86,11 @@ says.
 - While the run is going, a change in the count is published at the next look, every
   10 s. Once `meta.json` is there the job is done and shows `total` of `total`; a run that
   stopped keeps the last count seen.
+- The tray shows the count after the job's words, such as "Running since 09:27 · 32 of
+  650", with a thin bar under it while the run goes on.
+- The Lab watcher remembers the run it has seen for as long as the server process lives,
+  so a watcher started again for a new viewer carries on the same job instead of opening a
+  second one.
 - `progress` is null until the `total` file is there, for a run started before this
   existed, and for every other kind. Training and benchmark jobs are not in the feed yet.
 
