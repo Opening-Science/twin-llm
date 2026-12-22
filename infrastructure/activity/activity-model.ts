@@ -176,6 +176,19 @@ export const pillWords = (list: readonly Activity[]): string | null => {
   return list.length === 0 ? null : `${list.length} finished`;
 };
 
+/** A job's count in words, such as "32 of 650", or null without one. */
+export const progressWords = (activity: Activity): string | null => {
+  if (activity.progress === null) return null;
+  const count = (n: number) => n.toLocaleString("en-GB");
+  return `${count(activity.progress.done)} of ${count(activity.progress.total)}`;
+};
+
+/** How much of a job's count is done, 0 to 100, or null without one. */
+export const progressPercent = (activity: Activity): number | null =>
+  activity.progress === null
+    ? null
+    : Math.floor((activity.progress.done / activity.progress.total) * 100);
+
 /** A Lab file job's state, as `loadJobStates` reads it from file times. */
 export type FileJobState = "done" | "working" | "error" | "none";
 
