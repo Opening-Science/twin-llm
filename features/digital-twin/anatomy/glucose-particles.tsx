@@ -7,6 +7,7 @@ import { disposeObject3D } from "../dispose-object";
 import { nextAutoRotateDelay } from "../frame-pacing";
 import { createGlucoseFlow, type GlucoseStatus } from "./glucose-flow";
 import { loadVesselParticleAsset } from "./load-vessel-particle-asset";
+import { type VesselWarp } from "./standalone-vasculature";
 
 type Flow = ReturnType<typeof createGlucoseFlow>;
 
@@ -24,12 +25,15 @@ export const GlucoseParticles = ({
   vesselsVisible,
   playing = true,
   presentation = "authored",
+  warp = null,
 }: Readonly<{
   model: GlucoseParticlesModel;
   reducedMotion: boolean;
   vesselsVisible: () => boolean;
   playing?: boolean;
   presentation?: Parameters<typeof createGlucoseFlow>[2];
+  /** How the vessels were fitted past the caller's placement (`vesselWarpOf`). */
+  warp?: VesselWarp | null;
 }>) => {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
@@ -86,6 +90,12 @@ export const GlucoseParticles = ({
     invalidate();
   }, [flow, density, playing, reducedMotion, invalidate]);
 
+  // A still flow (reduced motion, paused) is placed on the fitted vessels once.
+  useEffect(() => {
+    flow?.update(0, warp);
+    invalidate();
+  }, [flow, warp, invalidate]);
+
   useEffect(() => {
     const onVisibility = () => {
       lastFrameRef.current = null;
@@ -124,7 +134,7 @@ export const GlucoseParticles = ({
     }
     const now = performance.now();
     if (lastFrameRef.current !== null) {
-      flow.update(Math.min((now - lastFrameRef.current) / 1000, 0.1));
+      flow.update(Math.min((now - lastFrameRef.current) / 1000, 0.1), warp);
     }
     lastFrameRef.current = now;
     if (timerRef.current !== null) return;

@@ -65,7 +65,8 @@ import {
 
 const COPY = YOUR_DAY_COPY.viewer;
 // Two views only (#984, #985): organs, no muscle or skeleton rim behind them.
-const LAYERS = { muscle: false, skeleton: false, organs: true } as const;
+/** The organs, with the bones seen through behind them (#1150). */
+const LAYERS = { muscle: false, skeleton: true, organs: true } as const;
 const BONE_LAYERS = { muscle: false, skeleton: true, organs: false } as const;
 const NO_HIDDEN_SYSTEMS = [] as const;
 const NO_PARTICLE_MODELS = [] as const;
@@ -471,6 +472,7 @@ function ReferenceAtlas({
         onPick={picking ? onPick : undefined}
         onHover={picking ? onHover : undefined}
         organPickAssist
+        fullStrengthBones
         reducedMotion
         onLoad={onLoad}
         frame="standalone"

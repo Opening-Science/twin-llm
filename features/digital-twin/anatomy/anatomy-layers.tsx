@@ -34,6 +34,7 @@ import {
   ATLAS_LAYER_IDS,
   dampDepth,
   layerMix,
+  sweptLayerMix,
   partShown,
   type AtlasLayerId,
 } from "@/packages/anatomy/layers";
@@ -129,6 +130,7 @@ export const AnatomyLayers = ({
   onHover,
   onHeartFocus,
   organPickAssist = false,
+  fullStrengthBones = false,
   frame = "scan",
   standaloneScanFrame = null,
   onStandaloneBounds,
@@ -177,6 +179,11 @@ export const AnatomyLayers = ({
   onHeartFocus?: (box: Box3) => void;
   /** Organ views: picks look through vessels and forgive near misses (PickSurface `assist`). */
   organPickAssist?: boolean;
+  /**
+   * See-through bones at the veil's full strength, not the atlas look's
+   * fainter ones, as the sweep draws them (#1150): Your Day's organ view.
+   */
+  fullStrengthBones?: boolean;
   /**
    * `scan` fits the atlas to the body scan; `standalone` shows the reference
    * atlas in its own frame, without a scan.
@@ -238,6 +245,7 @@ export const AnatomyLayers = ({
     atlasId,
     fitted: fittedBody !== null,
     moving,
+    vessels: standaloneVessels,
   });
   const organFocusOn =
     activeVisualization?.focus === "heart" ||
@@ -568,34 +576,39 @@ export const AnatomyLayers = ({
         setBlendMode(surface.material, alpha >= 1 ? "solid" : "blend");
       }
       if (atlas) {
+        // The organs, with the bones seen through behind them (#1150).
+        const shownBy = reduced ? eased : 1;
         for (const layer of ATLAS_LAYER_IDS) {
-          const alpha = layer === "organs" ? (reduced ? eased : 1) : 0;
-          applyMixToUniforms(atlas.uniforms[layer], {
-            alpha,
-            fade: 0,
-            visible: alpha > 0,
-          });
+          applyMixToUniforms(atlas.uniforms[layer], sweptLayerMix(layer, shownBy));
           applySweep(
             atlas.uniforms[layer],
             cutting ? { line, soft: SWEEP_SOFT, keep: "above" } : null,
           );
         }
         for (const part of atlas.parts) {
+          const swept = sweptLayerMix(part.layer, shownBy);
           const shownPart =
-            part.layer === "organs" &&
-            eased > 0 &&
-            partShown(part, shown, hidden, hiddenParts);
+            swept.visible && eased > 0 && partShown(part, shown, hidden, hiddenParts);
           const { opacity, mode, glucoseHeart } = organPartLook({
             focus: organFocusOn,
             look,
             part,
             lit: lit.has(part),
             anyLit: lit.size > 0,
-            base: reduced && eased < 1 ? "fade" : "solid",
+            base:
+              part.layer === "organs"
+                ? reduced && eased < 1
+                  ? "fade"
+                  : "solid"
+                : blendModeFor(swept, "atlas"),
             mergedHeartWithoutMask: atlasId === "bodyparts3d" && fittedBody !== null,
           });
           Object.assign(part.mesh, { visible: shownPart });
-          Object.assign(part.mesh.material, { opacity });
+          // The bones at the veil's full strength (#1150), not the atlas
+          // look's fainter ones: behind the organs they were barely seen.
+          Object.assign(part.mesh.material, {
+            opacity: part.layer === "skeleton" ? 1 : opacity,
+          });
           setGlucoseHeartOpacity(part.mesh.material as Material, glucoseHeart);
           setBlendMode(part.mesh.material as Material, mode);
           setLayerPasses(part.mesh, part.layer, mode, false, isGlassSheet(look, part));
@@ -632,7 +645,9 @@ export const AnatomyLayers = ({
           mergedHeartWithoutMask: atlasId === "bodyparts3d" && fittedBody !== null,
         });
         Object.assign(part.mesh, { visible: mix.visible });
-        Object.assign(part.mesh.material, { opacity });
+        Object.assign(part.mesh.material, {
+          opacity: fullStrengthBones && part.layer === "skeleton" ? 1 : opacity,
+        });
         setGlucoseHeartOpacity(part.mesh.material as Material, glucoseHeart);
         setBlendMode(part.mesh.material as Material, mode);
         setLayerPasses(

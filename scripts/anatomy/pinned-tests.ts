@@ -12,7 +12,7 @@ export type PinnedTest = { readonly file: string; readonly tests: number };
 
 export const PINNED_TESTS: readonly PinnedTest[] = [
   // The pinned glucose effect (#948).
-  { file: "features/digital-twin/anatomy/glucose-flow.test.ts", tests: 7 },
+  { file: "features/digital-twin/anatomy/glucose-flow.test.ts", tests: 9 },
   // Every pinned atlas (#162).
   { file: "features/digital-twin/anatomy/selectable-parts.test.ts", tests: 5 },
   // The male and female HRA atlases (#693).

@@ -102,8 +102,9 @@ export const passesThrough = (part: PickablePart): boolean =>
 
 /**
  * Organ pick assist (the Your Day organ view): the nearest drawn organ along
- * the ray, looking through the pass-through structures; else the nearest
- * drawn pass-through one; else null. The body outline never counts.
+ * the ray, looking through the pass-through structures and the see-through
+ * bones (#1150); else the nearest drawn pass-through one; else the nearest
+ * see-through bone; else null. The body outline never counts.
  */
 export const chooseOrganPick = <P extends PickablePart>(
   hits: readonly PickHit<P>[],
@@ -111,18 +112,22 @@ export const chooseOrganPick = <P extends PickablePart>(
   layers: Readonly<Record<AtlasLayerId, boolean>>,
   hiddenSystems: readonly OrganSystem[],
 ): number | null => {
-  const drawn = hits.map(
-    ({ part }) =>
-      part !== null &&
-      applyMask(layerMix(part.layer, depth), partShown(part, layers, hiddenSystems))
-        .visible,
+  const mixes = hits.map(({ part }) =>
+    part === null
+      ? null
+      : applyMask(layerMix(part.layer, depth), partShown(part, layers, hiddenSystems)),
   );
+  const drawn = (index: number) => mixes[index]?.visible === true;
+  const glass = (index: number) => (mixes[index]?.fade ?? 0) >= 0.5;
   const organ = hits.findIndex(
-    ({ part }, index) => drawn[index] && part !== null && !passesThrough(part),
+    ({ part }, index) =>
+      drawn(index) && !glass(index) && part !== null && !passesThrough(part),
   );
   if (organ >= 0) return organ;
-  const thin = drawn.indexOf(true);
-  return thin >= 0 ? thin : null;
+  const thin = hits.findIndex((_, index) => drawn(index) && !glass(index));
+  if (thin >= 0) return thin;
+  const bone = hits.findIndex((_, index) => drawn(index));
+  return bone >= 0 ? bone : null;
 };
 
 /**

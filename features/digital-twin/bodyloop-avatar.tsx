@@ -1030,6 +1030,7 @@ export const BodyLoopAvatar = ({
       anatomy.state.atlasId,
       fittedOn,
       motion.clip !== null,
+      fullBodyVessels,
     ),
     onDensity: setParticleDensity,
     onRetry: () => setParticleRetry((value) => value + 1),
