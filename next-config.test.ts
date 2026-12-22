@@ -21,3 +21,13 @@ test("a standalone build never carries personal data, runs or local settings", (
   expect(STANDALONE_NEVER).toContain("evaluation/runs/**");
   expect(STANDALONE_NEVER).toContain(".env*");
 });
+
+test("a standalone build writes no cache into its read-only bundle", () => {
+  const app = nextConfigFor({ TWINLLM_STANDALONE: "1" });
+  expect(app.images?.unoptimized).toBe(true);
+  expect(app.experimental?.isrFlushToDisk).toBe(false);
+  expect(app.experimental?.proxyClientMaxBodySize).toBe("52mb");
+  const website = nextConfigFor({});
+  expect(website.images?.unoptimized).not.toBe(true);
+  expect(website.experimental?.isrFlushToDisk).not.toBe(false);
+});

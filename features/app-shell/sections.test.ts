@@ -1,8 +1,15 @@
 import { describe, expect, test } from "bun:test";
 
-import { isCurrentSection, SECTIONS } from "./sections";
+import { isCurrentSection, SECTIONS, sectionsFor } from "./sections";
 
 describe("sections", () => {
+  test("the Mac app's server shows all but the Lab", () => {
+    expect(sectionsFor(true).map(({ key }) => key)).toEqual(
+      SECTIONS.map(({ key }) => key).filter((key) => key !== "lab"),
+    );
+    expect(sectionsFor(false)).toBe(SECTIONS);
+  });
+
   test("are listed in the sidebar's order", () => {
     expect(SECTIONS.map(({ key, href }) => [key, href])).toEqual([
       ["home", "/"],

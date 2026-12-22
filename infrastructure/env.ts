@@ -10,6 +10,7 @@ import {
   type ExoscalePersonalData,
 } from "./data-mode-policy";
 import { parseDirtyFlag } from "./build-stamp";
+import { MIN_LAUNCH_TOKEN_LENGTH } from "./launch-token";
 import { isLoopbackUrl } from "./loopback";
 import { DEFAULT_OLLAMA_NUM_CTX, MIN_OLLAMA_NUM_CTX } from "./ollama-context";
 import { defaultStateDir } from "./storage-hardening";
@@ -345,14 +346,73 @@ const checkAuthOnKeys = (env: AuthOnView, report: Report): void =>
 type AuthOffView = Readonly<{
   NODE_ENV?: string;
   ALLOW_AUTH_DISABLED_IN_PRODUCTION: boolean;
+  TWINLLM_APP: boolean;
+  TWINLLM_LAUNCH_TOKEN?: string;
+  HOSTNAME?: string;
+  LOCAL_ONLY: boolean;
 }>;
+
+/** The names a server bound to this machine only may listen on. */
+const LOOPBACK_HOSTNAMES: ReadonlySet<string> = new Set([
+  "127.0.0.1",
+  "::1",
+  "localhost",
+]);
+
+/**
+ * What the Mac app's server must have to run auth off in production
+ * (docs/mac-app.md): each failed condition is named, the key itself never.
+ */
+const appModeProblems = (
+  env: AuthOffView,
+): readonly Readonly<{ path: string; message: string }>[] => [
+  ...((env.TWINLLM_LAUNCH_TOKEN ?? "").length < MIN_LAUNCH_TOKEN_LENGTH
+    ? [
+        {
+          path: "TWINLLM_LAUNCH_TOKEN",
+          message: `TWINLLM_APP=1 needs TWINLLM_LAUNCH_TOKEN of at least ${MIN_LAUNCH_TOKEN_LENGTH} characters`,
+        },
+      ]
+    : []),
+  ...(LOOPBACK_HOSTNAMES.has(env.HOSTNAME ?? "")
+    ? []
+    : [
+        {
+          path: "HOSTNAME",
+          message:
+            "TWINLLM_APP=1 needs HOSTNAME=127.0.0.1, ::1 or localhost, so no other machine can reach it",
+        },
+      ]),
+  ...(env.LOCAL_ONLY
+    ? []
+    : [
+        {
+          path: "LOCAL_ONLY",
+          message: "TWINLLM_APP=1 runs local only; unset LOCAL_ONLY=false",
+        },
+      ]),
+  ...(env.ALLOW_AUTH_DISABLED_IN_PRODUCTION
+    ? [
+        {
+          path: "ALLOW_AUTH_DISABLED_IN_PRODUCTION",
+          message:
+            "TWINLLM_APP=1 is not the Synthea-only server; unset ALLOW_AUTH_DISABLED_IN_PRODUCTION",
+        },
+      ]
+    : []),
+];
 
 /**
  * Auth off makes every caller the data owner. That is only acceptable on a
  * developer's own machine, so a production server refuses it unless someone
- * has explicitly said otherwise.
+ * has explicitly said otherwise: the Synthea-only host, or the Mac app's own
+ * server (`TWINLLM_APP=1`), which answers only its launch key on loopback.
  */
 const checkAuthOffOutsideDev = (env: AuthOffView, report: Report): void => {
+  if (env.TWINLLM_APP) {
+    appModeProblems(env).forEach(report);
+    return;
+  }
   if (env.NODE_ENV === "production" && !env.ALLOW_AUTH_DISABLED_IN_PRODUCTION) {
     report({
       path: "AUTH_DISABLED",
@@ -378,6 +438,12 @@ const serverEnvSchema = z
     LOCAL_USER_ID: z.string().min(1).default("local"),
     // The Mac app's launch key (docs/mac-app.md); read through `launchTokenSetting`.
     TWINLLM_LAUNCH_TOKEN: z.string().optional(),
+    // The Mac app's own server (docs/mac-app.md); read through `isAppMode`.
+    TWINLLM_APP: z
+      .preprocess(blankAsMissing, z.enum(["1", "0"]).default("0"))
+      .transform((raw) => raw === "1"),
+    // The address Next's server listens on; the app mode checks it is this machine.
+    HOSTNAME: maybeText(),
     DATABASE_URL: z
       .string({ message: "DATABASE_URL is required" })
       .min(1, "DATABASE_URL is required")
@@ -562,6 +628,11 @@ const serverEnvSchema = z
 
     if (authOff) {
       checkAuthOffOutsideDev(env, report);
+    } else if (env.TWINLLM_APP) {
+      report({
+        path: "TWINLLM_APP",
+        message: "TWINLLM_APP=1 runs auth off; set AUTH_DISABLED=true",
+      });
     } else {
       checkAuthOnKeys(env, report);
     }
@@ -635,7 +706,12 @@ export type ServerEnv = Readonly<z.infer<typeof serverEnvSchema>>;
  * No LLM_PROVIDER means ollama with LOCAL_ONLY=true and exoscale otherwise.
  * There is no quiet fallback: exoscale without EXOSCALE_BASE_URLS fails startup.
  */
-export const applyLocalOnlyDefaults = (source: NodeJS.ProcessEnv): NodeJS.ProcessEnv => {
+export const applyLocalOnlyDefaults = (raw: NodeJS.ProcessEnv): NodeJS.ProcessEnv => {
+  // The Mac app's server is local only unless told otherwise, which it refuses.
+  const source =
+    raw.TWINLLM_APP?.trim() === "1" && !raw.LOCAL_ONLY?.trim()
+      ? { ...raw, LOCAL_ONLY: "true" }
+      : raw;
   if (source.LLM_PROVIDER?.trim()) return source;
   const fallback = source.LOCAL_ONLY === "true" ? "ollama" : "exoscale";
   return { ...source, LLM_PROVIDER: fallback };
@@ -708,6 +784,9 @@ export const isAuthDisabled = (): boolean => {
   const { AUTH_DISABLED, LOCAL_MVP } = serverEnv();
   return AUTH_DISABLED || LOCAL_MVP;
 };
+
+/** The Mac app's own server: auth off on loopback, local only, behind its launch key. */
+export const isAppMode = (env: ServerEnv = serverEnv()): boolean => env.TWINLLM_APP;
 
 /**
  * Auth off under the production override: the server is a public host for the

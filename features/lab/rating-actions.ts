@@ -2,7 +2,8 @@
 
 import { z } from "zod";
 
-import { isAuthDisabled } from "@/infrastructure/env";
+import { WEBSITE_ONLY_MESSAGE } from "@/infrastructure/website-only";
+import { isAppMode, isAuthDisabled } from "@/infrastructure/env";
 
 import {
   loadRaterLines,
@@ -52,6 +53,7 @@ const errorName = (error: unknown): string =>
   error instanceof Error ? error.name : typeof error;
 
 export const saveRating = async (input: unknown): Promise<ActionResult<null>> => {
+  if (isAppMode()) return { ok: false, message: WEBSITE_ONLY_MESSAGE };
   if (!isAuthDisabled()) return { ok: false, message: NOT_LOCAL };
   const parsed = saveSchema.safeParse(input);
   const set = parsed.success ? ratedSetOf(parsed.data.set) : null;
@@ -97,6 +99,7 @@ export const exportRatings = async (
   setName?: unknown,
   scopeName?: unknown,
 ): Promise<ActionResult<string>> => {
+  if (isAppMode()) return { ok: false, message: WEBSITE_ONLY_MESSAGE };
   if (!isAuthDisabled()) return { ok: false, message: NOT_LOCAL };
   const set: RatedSet | null = ratedSetOf(setName);
   if (set === null) return { ok: false, message: "That set is not one this view rates." };
