@@ -130,6 +130,7 @@ export const AnatomyLayers = ({
   onHover,
   onHeartFocus,
   organPickAssist = false,
+  fullStrengthBones = false,
   frame = "scan",
   standaloneScanFrame = null,
   onStandaloneBounds,
@@ -178,6 +179,11 @@ export const AnatomyLayers = ({
   onHeartFocus?: (box: Box3) => void;
   /** Organ views: picks look through vessels and forgive near misses (PickSurface `assist`). */
   organPickAssist?: boolean;
+  /**
+   * See-through bones at the veil's full strength, not the atlas look's
+   * fainter ones, as the sweep draws them (#1150): Your Day's organ view.
+   */
+  fullStrengthBones?: boolean;
   /**
    * `scan` fits the atlas to the body scan; `standalone` shows the reference
    * atlas in its own frame, without a scan.
@@ -639,7 +645,9 @@ export const AnatomyLayers = ({
           mergedHeartWithoutMask: atlasId === "bodyparts3d" && fittedBody !== null,
         });
         Object.assign(part.mesh, { visible: mix.visible });
-        Object.assign(part.mesh.material, { opacity });
+        Object.assign(part.mesh.material, {
+          opacity: fullStrengthBones && part.layer === "skeleton" ? 1 : opacity,
+        });
         setGlucoseHeartOpacity(part.mesh.material as Material, glucoseHeart);
         setBlendMode(part.mesh.material as Material, mode);
         setLayerPasses(
