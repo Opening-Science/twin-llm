@@ -16,8 +16,10 @@ import { heartWorldBox } from "./heart-geometry";
  * 1. Placed at the heart, so the aorta leaves the HRA heart, and scaled
  *    uniformly, least squares over the brain, trachea and the top and bottom
  *    of the spine.
- * 2. What is left at those landmarks, sideways and front to back only, eased
- *    by height between them: the vessels bend a little, their lengths stay.
+ * 2. What is left at those landmarks, sideways, front to back and up and
+ *    down, eased by height between them, and up and down also at the
+ *    kidneys, so they do not ride up with the bottom of the spine: the
+ *    vessels bend a little, up and down they stretch a little.
  * 3. Each leg turned and scaled as a whole onto the HRA leg, from the skin's
  *    centre line at mid-thigh and the ankle, eased in from the bottom of the
  *    spine down to the thigh. Mid-thigh rather than higher: the female upper
@@ -238,15 +240,15 @@ export const structuresOf = (mesh: Mesh): readonly string[] | null => {
   return names;
 };
 
-/** Vertices of BodyParts3D structures whose name passes `test`, in one system. */
+/** Vertices of BodyParts3D structures whose name passes `test`, in one system (null: any). */
 const structurePoints = (
   body: Object3D,
-  system: string,
+  system: string | null,
   test: (name: string) => boolean,
 ): Vector3[] =>
   worldPoints(
     body,
-    (mesh) => mesh.userData.system === system,
+    (mesh) => system === null || mesh.userData.system === system,
     (mesh, index) => {
       const structures = structuresOf(mesh);
       const id = mesh.geometry.getAttribute("_structure")?.getX(index);
@@ -285,6 +287,8 @@ export type AtlasAnatomy = Readonly<{
   skin: Skin;
   /** The body's midline, sideways: the middle of the spine. */
   mid: number;
+  /** The middle of both kidneys, when the atlas has them. */
+  kidneys: Vector3 | null;
 }>;
 
 /** BodyParts3D's landmarks, read from its structure names; null when any is missing. */
@@ -303,8 +307,10 @@ export const bodyParts3dAnatomy = (
   const skin = skinOf(
     worldPoints(body, (mesh) => mesh.userData.system === "integumentary"),
   );
-  return anatomyFrom(brain, trachea, heart, spine, skin);
+  const kidneys = centre(structurePoints(body, null, (name) => KIDNEY.test(name)));
+  return anatomyFrom(brain, trachea, heart, spine, skin, kidneys);
 };
+const KIDNEY = /^(left|right) kidney$/;
 
 /** An HRA atlas's landmarks, read from its organ groups; null when any is missing. */
 export const hraAnatomy = (organs: Object3D): AtlasAnatomy | null => {
@@ -320,6 +326,7 @@ export const hraAnatomy = (organs: Object3D): AtlasAnatomy | null => {
     centre(worldPoints(organs, inGroup("heart"))),
     worldPoints(organs, inGroup("vertebrae")),
     skinOf(worldPoints(organs, inGroup("skin"))),
+    centre(worldPoints(organs, inGroup("kidney"))),
   );
 };
 
@@ -329,6 +336,7 @@ const anatomyFrom = (
   heart: Vector3 | null,
   spine: readonly Vector3[],
   skin: Skin | null,
+  kidneys: Vector3 | null,
 ): AtlasAnatomy | null => {
   const spineTop = endOf(spine, true);
   const spineBottom = endOf(spine, false);
@@ -339,6 +347,7 @@ const anatomyFrom = (
     landmarks: { brain, trachea, heart, spineTop, spineBottom },
     skin,
     mid: middle.x,
+    kidneys,
   };
 };
 
@@ -362,6 +371,21 @@ export type VesselFit = Readonly<{
 const MIDLINE = 0.03;
 
 /** The fit of BodyParts3D (`source`) onto an HRA atlas (`target`), both in world space. */
+/** An up-and-down level at the kidneys, between the spine's ends; null without them. */
+const kidneyLevel = (
+  from: Vector3 | null,
+  to: Vector3 | null,
+  registered: (point: Vector3) => Vector3,
+  levels: readonly Level[],
+): Level | null => {
+  if (!from || !to) return null;
+  const at = registered(from.clone());
+  const heights = levels.map((level) => level.y);
+  if (at.y <= Math.min(...heights) || at.y >= Math.max(...heights)) return null;
+  const { dx, dz } = heightShift(levels)(at.y);
+  return { y: at.y, dx, dy: to.y - at.y, dz };
+};
+
 export const fitVessels = (
   source: AtlasAnatomy,
   target: AtlasAnatomy,
@@ -376,12 +400,13 @@ export const fitVessels = (
   if (!Number.isFinite(scale) || scale <= 0) return null;
   const registered = (point: Vector3) => point.multiplyScalar(scale).add(offset);
   // Levels at each landmark's registered height, so each lands where it should.
-  const shift = heightShift(
-    pairs.map(({ source: from, target: to }) => {
-      const at = registered(from.clone());
-      return { y: at.y, dx: to.x - at.x, dy: to.y - at.y, dz: to.z - at.z };
-    }),
-  );
+  const levels = pairs.map(({ source: from, target: to }) => {
+    const at = registered(from.clone());
+    return { y: at.y, dx: to.x - at.x, dy: to.y - at.y, dz: to.z - at.z };
+  });
+  // The kidneys set the height only; sideways and front to back stay as eased.
+  const kidneys = kidneyLevel(source.kidneys, target.kidneys, registered, levels);
+  const shift = heightShift(kidneys ? [...levels, kidneys] : levels);
   const stepTwo = (point: Vector3) => {
     registered(point);
     const { dx, dy, dz } = shift(point.y);

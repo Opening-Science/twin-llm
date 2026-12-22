@@ -43,7 +43,11 @@ const skinPoints = (legOut = 0.1): Vector3[] => {
   return points;
 };
 
-const anatomy = (map: (point: Vector3) => Vector3, legOut = 0.1): AtlasAnatomy => {
+const anatomy = (
+  map: (point: Vector3) => Vector3,
+  legOut = 0.1,
+  kidneys: Vector3 | null = new Vector3(0, 1.1, -0.03),
+): AtlasAnatomy => {
   const points = skinPoints(legOut).map(map);
   const floor = Math.min(...points.map(({ y }) => y));
   const top = Math.max(...points.map(({ y }) => y));
@@ -57,6 +61,7 @@ const anatomy = (map: (point: Vector3) => Vector3, legOut = 0.1): AtlasAnatomy =
     },
     skin: { points, floor, height: top - floor },
     mid: map(new Vector3()).x,
+    kidneys: kidneys && map(kidneys),
   };
 };
 
@@ -164,6 +169,27 @@ describe("fitting BodyParts3D's vessels to an HRA atlas", () => {
     const head = new Vector3(0.05, 1.62, 0);
     fit.warp(head, new Vector3(0, 1, 0));
     close(head, new Vector3(0.05, 1.62, 0), 6);
+  });
+
+  test("the kidneys set the height between the spine's ends, and nothing else", () => {
+    const fit = fitVessels(
+      anatomy((p) => p.clone()),
+      anatomy((p) => p.clone(), 0.1, new Vector3(0, 1.12, -0.03)),
+    );
+    if (!fit) throw new Error("No fit");
+    const kidney = new Vector3(0.05, 1.1, -0.03);
+    fit.warp(kidney, new Vector3(0, 1, 0));
+    close(kidney, new Vector3(0.05, 1.12, -0.03), 6);
+    const brain = new Vector3(0, 1.6, 0.02);
+    fit.warp(brain, new Vector3(0, 1, 0));
+    close(brain, new Vector3(0, 1.6, 0.02), 6);
+    // Without kidneys in either atlas the fit holds as before.
+    expect(
+      fitVessels(
+        anatomy((p) => p.clone(), 0.1, null),
+        anatomy((p) => p.clone()),
+      ),
+    ).not.toBeNull();
   });
 
   test("a vessel given its leg follows that leg as a whole, even at the midline", () => {
