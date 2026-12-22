@@ -129,9 +129,11 @@ const proxy = (request: NextRequest, event: NextFetchEvent): Promise<Response> =
 export default proxy;
 
 export const config = {
-  // Everything except Next internals and static files, plus every API route
-  // except the GBD upload (see above; `/api/gbd/imports/<sha256>` stays in).
+  // Everything except Next's own files, the site icon and the folders of
+  // `public/`, and the GBD upload (see above; `/api/gbd/imports/<sha256>`
+  // stays in). Left out by folder, not by a path's ending: a page at
+  // `/docs/x.csv` must still pass the launch key (docs/mac-app.md).
   matcher: [
-    "/((?!api/gbd/imports/?$)(?:(?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest))(?:.*)|api|trpc))(.*)",
+    "/((?!_next/|favicon\\.ico$|brand/|fonts/|geo/|recap/|api/gbd/imports/?$).*)",
   ],
 };

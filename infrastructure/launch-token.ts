@@ -47,17 +47,23 @@ const digest = (value: string): Buffer => createHash("sha256").update(value).dig
 const sameKey = (given: string, token: string): boolean =>
   timingSafeEqual(digest(given), digest(token));
 
-/** Why the request may not go on, or null when it may. */
-export const checkLaunchToken = (
-  request: Request,
+/** Why a request carrying this cookie value (null: none) may not go on, or null when it may. */
+export const checkLaunchCookie = (
+  given: string | null,
   launch: LaunchToken,
 ): LaunchRefusal | null => {
   if (launch.kind === "off") return null;
   if (launch.kind === "too-short") return "too-short";
-  const given = cookieValue(request.headers.get("cookie"), LAUNCH_COOKIE);
   if (given === null) return "missing";
   return sameKey(given, launch.token) ? null : "wrong";
 };
+
+/** Why the request may not go on, or null when it may. */
+export const checkLaunchToken = (
+  request: Request,
+  launch: LaunchToken,
+): LaunchRefusal | null =>
+  checkLaunchCookie(cookieValue(request.headers.get("cookie"), LAUNCH_COOKIE), launch);
 
 /** A refusal: 403, no body, so nothing about the app is shown. */
 export const launchRefusalResponse = (): Response =>

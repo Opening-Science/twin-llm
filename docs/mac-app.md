@@ -41,6 +41,12 @@ browser tab, cannot use the server the app started.
 - The server never sets the cookie, and the key never goes in a URL.
 - A key shorter than 32 characters is a mistake: every request is refused
   and the server logs it once.
-- Static files (`_next/*`, the `public` folder) are outside the proxy and are
-  served without the cookie. None of them holds personal data.
+- The proxy leaves out only Next's own files (`_next/*`), the site icon and
+  the folders of `public/`, which are served without the cookie and hold
+  nothing personal. It leaves them out by folder, not by how a path ends: a
+  page such as `/docs/x.csv` still needs the cookie. `app-routes-launch.test.ts`
+  fails if a page or route lands outside the proxy, or `public/` gains a
+  folder the matcher does not name.
+- As a second guard, every layout that reads data checks the cookie before
+  its first read (`infrastructure/launch-gate.ts`), and draws nothing without it.
 - Unset or empty, nothing changes.
