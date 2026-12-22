@@ -232,6 +232,30 @@ export const YOUR_DAY_COPY = {
     nightlySummary: "Nightly summary",
     dailySummary: "Daily summary",
     lastObservation: "Last recorded at",
+    /** A day with one reading: the pair's labels and its sentence. */
+    singleAt: (time: string) => `At ${time}`,
+    previous: "Previous",
+    previousOn: (day: string) => `Previous · ${day}`,
+    kitSingle: (
+      label: string,
+      value: string,
+      unit: string,
+      time: string,
+      previous: Readonly<{
+        value: string;
+        day: string;
+        gap: string;
+        above: boolean;
+        same: boolean;
+      }> | null,
+    ) =>
+      `${label} was ${value} ${unit} at ${time}, the day's one reading${
+        previous === null
+          ? "."
+          : previous.same
+            ? `, the same as the previous result on ${previous.day}.`
+            : `, ${previous.gap} ${unit} ${previous.above ? "above" : "below"} the previous result (${previous.value} ${unit} on ${previous.day}).`
+      }`.replace(/ {2}/g, " "),
     cursor: "replay cursor",
     remove: (label: string) => `Remove ${label} chart`,
     sleepPeriod: "Sleep period",

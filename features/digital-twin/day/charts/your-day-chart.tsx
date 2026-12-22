@@ -4,8 +4,8 @@ import { Focus, X } from "lucide-react";
 import { useId, useMemo } from "react";
 
 import { countTicks, extent, niceTicks } from "@/infrastructure/charts/chart-geometry";
-import { CardDot, tokenTextClass } from "@/infrastructure/charts/kit";
-import { formatNumber } from "@/infrastructure/format-measure";
+import { CardDot, ComparisonPair, tokenTextClass } from "@/infrastructure/charts/kit";
+import { EMPTY_VALUE, formatDate, formatNumber } from "@/infrastructure/format-measure";
 import {
   chartSeries,
   readingInSeriesAt,
@@ -25,6 +25,7 @@ import {
   type YourDayChartData,
   type YourDayChartDefinition,
 } from "./your-day-charts";
+import { type DayObservation } from "./your-day-observations";
 
 const COPY = YOUR_DAY_COPY.chart;
 const TICKS = [0, 0.25, 0.5, 0.75, 1];
@@ -147,6 +148,11 @@ export function YourDayChart({
       ),
     [startMs, endMs, duration, zone],
   );
+  // A day with one reading has nothing to plot: the card shows the value, as
+  // the nightly summaries do, with the time it was taken.
+  const single =
+    !summary && model?.observations.length === 1 ? model.observations[0]! : null;
+  const valueCard = summary || single !== null;
   const current = model ? readingInSeriesAt(model.series, cursorMs) : null;
   const currentReading = selector
     ? current?.state === "available"
@@ -157,25 +163,54 @@ export function YourDayChart({
         return cursorMs >= from && cursorMs < intervalEndMs(from, interval_min);
       }) ?? null);
   const vital = vitalSeries ? vitalReadingAt(vitalSeries, cursorMs) : null;
-  const reading = vital
-    ? vital.state === "available"
-      ? vital.reading
+  // A vital's one reading still waits for the replay clock, as its chart did.
+  const reading = single
+    ? !vital || cursorMs >= Date.parse(single.at)
+      ? single
       : null
-    : summary || points
-      ? (model?.observations.at(-1) ?? null)
-      : intervals &&
-          currentReading &&
-          cursorMs >=
-            intervalEndMs(Date.parse(currentReading.at), currentReading.interval_min)
-        ? null
-        : currentReading;
+    : vital
+      ? vital.state === "available"
+        ? vital.reading
+        : null
+      : summary || points
+        ? (model?.observations.at(-1) ?? null)
+        : intervals &&
+            currentReading &&
+            cursorMs >=
+              intervalEndMs(Date.parse(currentReading.at), currentReading.interval_min)
+          ? null
+          : currentReading;
   const dotValue =
     model && presentation === "line" ? plottedValueAt(model.segments, cursorMs) : null;
   const cursorTime = timestamp(cursorMs, zone);
   const observationTime =
     points && reading ? timestamp(Date.parse(reading.at), zone) : null;
-  const value = reading ? valueText(reading.value * (vital ? 1 : scale)) : null;
-  const readingDetail = vital ?? (!selector || summary || points ? null : current);
+  const value = reading
+    ? valueText(reading.value * (vital && !single ? 1 : scale))
+    : null;
+  const readingDetail = single
+    ? reading
+      ? null
+      : vital
+    : (vital ?? (!selector || summary || points ? null : current));
+  const singleTime = single ? clockAt(Date.parse(single.at), zone).time : null;
+  // The result before this day's one, for the pair's grey side, as HRV's usual.
+  const previous =
+    single && data && !selector
+      ? (chart.observations ?? [])
+          .filter((row) => row.day < data.day.day && Number.isFinite(row.value))
+          .reduce<DayObservation | null>(
+            (last, row) =>
+              !last || Date.parse(row.at) > Date.parse(last.at) ? row : last,
+            null,
+          )
+      : null;
+  const previousValue = previous ? valueText(previous.value * scale) : null;
+  const previousDay = previous ? formatDate(previous.day, "short") : null;
+  const gap =
+    reading && previous
+      ? Math.round((reading.value - previous.value) * scale * 10) / 10
+      : null;
   const detail =
     readingDetail?.state === "stale"
       ? `${COPY.stale} ${timestamp(Date.parse(readingDetail.reading.at), zone)}`
@@ -287,30 +322,73 @@ export function YourDayChart({
             data-chart-explanation=""
             className="text-insight text-foreground mt-3 font-sans"
           >
-            {kitSentence({
-              label,
-              value,
-              unit,
-              range:
-                model?.range && model.range[0] !== model.range[1]
-                  ? [valueText(model.range[0]), valueText(model.range[1])]
-                  : null,
-              lastAt:
-                readingDetail?.state === "stale"
-                  ? clockAt(Date.parse(readingDetail.reading.at), zone).time
-                  : null,
-              any: (model?.observations.length ?? 0) > 0,
-            })}
+            {singleTime && value !== null
+              ? COPY.kitSingle(
+                  label,
+                  value,
+                  unit,
+                  singleTime,
+                  previousValue && previousDay && gap !== null
+                    ? {
+                        value: previousValue,
+                        day: previousDay,
+                        gap: valueText(Math.abs(gap)),
+                        above: gap > 0,
+                        same: gap === 0,
+                      }
+                    : null,
+                )
+              : kitSentence({
+                  label,
+                  value,
+                  unit,
+                  range:
+                    model?.range && model.range[0] !== model.range[1]
+                      ? [valueText(model.range[0]), valueText(model.range[1])]
+                      : null,
+                  lastAt:
+                    readingDetail?.state === "stale"
+                      ? clockAt(Date.parse(readingDetail.reading.at), zone).time
+                      : null,
+                  any: (model?.observations.length ?? 0) > 0,
+                })}
           </p>
           <hr className="border-border" />
         </>
       )}
-      {!summary && !kitStyle && observationTime && (
+      {!valueCard && !kitStyle && observationTime && (
         <p className="text-muted-foreground mt-3 text-xs">
           {`${vital ? "Reading at cursor:" : COPY.lastObservation} ${observationTime}`}
         </p>
       )}
-      {summary ? (
+      {single ? (
+        // As HRV's card: the day's value large in the chart's colour, the
+        // previous result beside it in grey.
+        <div
+          data-single-reading=""
+          className="flex flex-1 flex-col justify-center gap-2 py-3"
+        >
+          <ComparisonPair
+            category={accent === "warm" ? "activity" : "heart"}
+            label={label}
+            state={value === null ? "empty" : "default"}
+            emphasizePrimary
+            today={{
+              label: COPY.singleAt(singleTime!),
+              value: value ?? EMPTY_VALUE,
+              unit,
+            }}
+            reference={{
+              label: previousDay ? COPY.previousOn(previousDay) : COPY.previous,
+              value: previousValue ?? EMPTY_VALUE,
+              ...(previousValue !== null && { unit }),
+            }}
+          />
+          {value === null && (
+            <p className="text-muted-foreground text-center text-xs">{COPY.notYet}</p>
+          )}
+        </div>
+      ) : valueCard ? (
         <div className="space-y-2 pt-3">
           {!kitStyle && (
             <p className="text-muted-foreground text-xs">
@@ -358,7 +436,7 @@ export function YourDayChart({
       {!kitStyle && vital && detail && (
         <p className="text-muted-foreground mt-1 text-xs">{detail}</p>
       )}
-      {!summary && (
+      {!valueCard && (
         <div className="mt-3 flex min-h-0 flex-1 flex-col pl-9 text-xs tabular-nums">
           <div
             className={`relative min-h-24 flex-1 ${kitStyle ? "" : "@2xl/replay:min-h-16"}`}

@@ -87,26 +87,31 @@ test("applies the unit conversion to the rendered value and range", () => {
   expect(html).toContain('aria-valuetext="00:00 UTC+01:00, 1.0 bpm"');
 });
 
+const reading = (id: string, day: string, at: string, value: number) => ({
+  id,
+  sourceId: "test-lab",
+  source: "Test lab",
+  provenance: "entered" as const,
+  codeSystem: null,
+  code: null,
+  label: "An analyte",
+  unit: "mg/dL",
+  day,
+  at,
+  value,
+  timing: "observation" as const,
+  interval_min: 0,
+});
+
 test("places converted observation dots on the converted axis", () => {
   const fixture = fixtures.find(({ selection }) => selection.day === "2026-10-27")!;
-  const reading = (id: string, at: string, value: number) => ({
-    id,
-    sourceId: "test-lab",
-    source: "Test lab",
-    provenance: "entered" as const,
-    codeSystem: null,
-    code: null,
-    label: "An analyte",
+  const gL = (id: string, at: string, value: number) => ({
+    ...reading(id, "2026-10-27", at, value),
     unit: "g/L",
-    day: "2026-10-27",
-    at,
-    value,
-    timing: "observation" as const,
-    interval_min: 0,
   });
   const [chart] = observationCharts([
-    reading("first", "2026-10-27T07:00:00.000Z", 0.9),
-    reading("second", "2026-10-27T15:00:00.000Z", 1.1),
+    gL("first", "2026-10-27T07:00:00.000Z", 0.9),
+    gL("second", "2026-10-27T15:00:00.000Z", 1.1),
   ]);
   const html = renderToStaticMarkup(
     <ReplayProvider selection={fixture.selection}>
@@ -138,11 +143,34 @@ test("plots step buckets as bars rather than a connected line", () => {
   expect(html).not.toContain("<polyline");
 });
 
-test("shows the recorded blood observation as one dot at its actual time", () => {
+test("shows a day's one reading as a pair, its value and time, not a chart", () => {
   const html = renderChart("blood_glucose", "2026-10-27");
-  expect(html.match(/data-replay-observation/g)).toHaveLength(1);
-  expect(html).toContain("Last recorded at 07:25 UTC+01:00");
-  expect(html).not.toMatch(/<polyline|Daily range|aria-valuetext="00:00 UTC\+01:00, 98/);
+  expect(html).toContain("data-single-reading");
+  // Today's value large, then the previous result's place in grey.
+  expect(html).toMatch(/At 07:25<\/p><p[^>]*><span class="text-5xl[^>]*>\d+<\/span>/);
+  expect(html).toContain("Previous");
+  expect(html).not.toMatch(
+    /data-replay-observation|type="range"|<polyline|Daily range|Last recorded at/,
+  );
+});
+
+test("a day's one result sits beside the previous one, in words on the kit's card", () => {
+  const fixture = fixtures.find(({ selection }) => selection.day === "2026-10-27")!;
+  const [chart] = observationCharts([
+    reading("before", "2026-10-21", "2026-10-21T07:00:00.000Z", 90),
+    reading("today", "2026-10-27", "2026-10-27T07:40:00.000Z", 96),
+  ]);
+  const html = renderToStaticMarkup(
+    <ReplayProvider selection={fixture.selection}>
+      <YourDayChart chart={chart!} data={fixture.chartData} kitStyle />
+    </ReplayProvider>,
+  );
+  expect(html).toContain("At 08:40");
+  expect(html).toContain("Previous · 21 Oct");
+  expect(html).toContain(
+    "An analyte was 96 mg/dL at 08:40, the day&#x27;s one reading, 6 mg/dL above the previous result (90 mg/dL on 21 Oct).",
+  );
+  expect(html).not.toContain('type="range"');
 });
 
 test("a chart card's title drops a trailing bracketed method, nothing else", () => {
