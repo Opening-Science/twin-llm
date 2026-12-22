@@ -1,7 +1,7 @@
 # The Mac app's server
 
 The Mac app carries its own copy of this website's server and starts it on
-this Mac. Two settings make that possible. Without them nothing changes.
+this Mac. Three settings make that possible. Without them nothing changes.
 
 ## Standalone build: `TWINLLM_STANDALONE=1`
 
@@ -21,9 +21,9 @@ project. Mark such a path as the Lab's loaders do:
 "Dynamic filesystem access causes tracing of the whole project" when one is
 missed.
 
-A production server refuses auth off (`AUTH_DISABLED`) on purpose, so the
-standalone server does not yet start as the app runs it. That is the next
-step (`TWINLLM_APP=1`), not part of these two settings.
+Next's image optimizer is off in this build (`images.unoptimized`): it
+writes a cache into `.next/cache`, which is inside the app's read-only
+bundle, and every image is local, so it would gain nothing.
 
 ## Launch key: `TWINLLM_LAUNCH_TOKEN`
 
@@ -50,3 +50,42 @@ browser tab, cannot use the server the app started.
 - As a second guard, every layout that reads data checks the cookie before
   its first read (`infrastructure/launch-gate.ts`), and draws nothing without it.
 - Unset or empty, nothing changes.
+
+## App mode: `TWINLLM_APP=1`
+
+A production server refuses auth off (`AUTH_DISABLED`) on purpose. The app's
+own server is the one exception, and only when it is held to this Mac and
+this app. With `TWINLLM_APP=1` the server starts only if all of these hold
+(`infrastructure/env.ts`); otherwise it names each one that fails, never the
+key itself:
+
+- `AUTH_DISABLED=true`: the app has no sign-in;
+- `TWINLLM_LAUNCH_TOKEN` of at least 32 characters (above);
+- `HOSTNAME` is `127.0.0.1`, `::1` or `localhost`, so no other machine
+  reaches it;
+- local only: `LOCAL_ONLY` is on by default, and `LOCAL_ONLY=false` is
+  refused. So the model runs in Ollama on this Mac, and the PostHog,
+  Arcjet and Clerk keys and `GBD_MCP_URL` are refused if set;
+- not `ALLOW_AUTH_DISABLED_IN_PRODUCTION`, which is the Synthea host's.
+
+The app should also pass `DATA_MODE`, `DATABASE_URL`, `TWINLLM_STATE_DIR`,
+`VITRONIC_DATA_DIR` (its default is inside the bundle) and a fixed `PORT`,
+so the wearables' sign-in addresses stay the same.
+
+The app's server leaves out what is the website's only
+(`infrastructure/website-only.ts`):
+
+- the Lab (`/lab` and under it) and the public Synthea generator
+  (`/synthea`, `/api/synthea`) are not found. The proxy answers 404 after
+  the launch key, and the Lab and Synthea layouts and the generator's start
+  route check again;
+- the Lab's rating actions refuse to run;
+- the sidebar, search and the agent page have no link to the Lab;
+- the activity feed does not watch the Lab's run folders. It still shows
+  the viewer's other jobs, to the app's web view and to anything that
+  sends the launch cookie.
+
+Two parts of the server start other programs, and neither passes on the
+launch key: Synthea's Java gets an environment of its own, and the Lab's
+`git` check is not in the app. `app-mode-children.test.ts` fails if a new
+one appears, until it is looked at.

@@ -27,7 +27,7 @@ import {
 } from "@/infrastructure/ui-kit/nav-icons";
 
 import { dayKey, groupByDay, type ViewerDay } from "./day-groups";
-import { isCurrentSection, SECTIONS, type SectionKey } from "./sections";
+import { isCurrentSection, type Section, type SectionKey } from "./sections";
 import { SHELL_COPY } from "./shell-copy";
 import { threadIdOfPath } from "./thread-crumb";
 
@@ -54,6 +54,8 @@ export type SidebarData = Readonly<{
   renderedAt: string;
   signedIn: boolean;
   vaultLocked: boolean;
+  /** The section links this server shows (`sectionsFor`). */
+  sections: readonly Section[];
   slots: SidebarSlots;
 }>;
 
@@ -129,7 +131,7 @@ export const SidebarPanel = ({
 
       <nav aria-label={copy.sectionsLabel} className="flex shrink-0 flex-col px-3 pb-4">
         {data.slots.searchRow}
-        {SECTIONS.map((section) => {
+        {data.sections.map((section) => {
           const Icon = SECTION_ICON[section.key];
           return (
             <Link

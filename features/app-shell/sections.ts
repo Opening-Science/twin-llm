@@ -19,6 +19,10 @@ export const SECTIONS: readonly Section[] = [
   { key: "start", href: "/start" },
 ];
 
+/** The sections a server shows: the Mac app's has no Lab (docs/mac-app.md). */
+export const sectionsFor = (appMode: boolean): readonly Section[] =>
+  appMode ? SECTIONS.filter((section) => section.key !== "lab") : SECTIONS;
+
 /**
  * Home is current on `/` and on any saved thread (the compare screen is
  * both); every other section on its path and anything under it after a

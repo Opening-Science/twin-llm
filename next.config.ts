@@ -103,6 +103,12 @@ export const nextConfigFor = (
         // Never carried, whatever a trace finds: personal data, evaluation
         // runs and their answer cache, and local settings with secrets.
         outputFileTracingExcludes: { "/*": [...STANDALONE_NEVER] },
+        // The app's bundle is read-only, and Next writes its caches into
+        // `.next/cache` inside it: the image optimizer's (every image is
+        // local, so it gains nothing) and the page and fetch cache's, which
+        // stays in memory instead.
+        images: { unoptimized: true },
+        experimental: { ...config.experimental, isrFlushToDisk: false },
       }
     : config;
 

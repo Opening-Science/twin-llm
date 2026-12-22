@@ -61,6 +61,7 @@ const LOCAL = {
   syntheaOnly: false,
   syntheaHost: SYNTHEA,
   launch: { kind: "off" },
+  appMode: false,
 } as const;
 const SYNTHEA_ONLY = { ...LOCAL, syntheaOnly: true } as const;
 
@@ -182,5 +183,55 @@ describe("proxy with the Mac app's launch key", () => {
       { ...LOCAL, launch: { kind: "too-short" } },
     );
     expect(response.status).toBe(403);
+  });
+});
+
+describe("proxy on the Mac app's own server (TWINLLM_APP=1)", () => {
+  const KEY = "k".repeat(64);
+  const APP_MODE = {
+    ...LOCAL,
+    launch: { kind: "on", token: KEY },
+    appMode: true,
+  } as const;
+  const withKey = { host: "127.0.0.1:3000", cookie: `twinllm_launch=${KEY}` };
+
+  test("the Lab and the Synthea generator are not found, with the key", async () => {
+    const paths = [
+      "/lab",
+      "/lab/",
+      "/lab/evaluations",
+      "/lab/rate?set=hb",
+      "/synthea",
+      "/synthea/docs",
+      "/api/synthea/jobs",
+      "/api/synthea/jobs/x/download",
+    ];
+    const answers = await Promise.all(
+      paths.map(async (path) => {
+        const response = await answer(path, withKey, APP_MODE);
+        return [path, response.status, passedOn(response)];
+      }),
+    );
+    expect(answers).toEqual(paths.map((path) => [path, 404, false]));
+  });
+
+  test("without the key they are refused first, like every page", async () => {
+    const response = await answer("/lab", { host: "127.0.0.1:3000" }, APP_MODE);
+    expect(response.status).toBe(403);
+  });
+
+  test("the rest of the app goes on, the activity feed included", async () => {
+    const paths = ["/", "/labx", "/docs", "/customize/data", "/api/activity/events"];
+    const answers = await Promise.all(
+      paths.map(async (path) => passedOn(await answer(path, withKey, APP_MODE))),
+    );
+    expect(answers).toEqual(paths.map(() => true));
+  });
+
+  test("the website keeps its Lab and generator", async () => {
+    const website = { ...APP_MODE, appMode: false } as const;
+    for (const path of ["/lab", "/synthea", "/api/synthea/jobs"]) {
+      expect(passedOn(await answer(path, withKey, website))).toBe(true);
+    }
   });
 });

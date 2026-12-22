@@ -2,6 +2,7 @@ import { activityStream } from "@/features/activity/activity-stream";
 import { watchLabActivity } from "@/features/lab/lab-activity";
 import { activityHub } from "@/infrastructure/activity/activity-hub";
 import { resolveActorId } from "@/infrastructure/auth-actor";
+import { isAppMode } from "@/infrastructure/env";
 import { vaultOpenFor, vaultShellState } from "@/infrastructure/vault-runtime";
 
 /**
@@ -15,8 +16,9 @@ export const GET = async (request: Request): Promise<Response> => {
   const actorId = await resolveActorId().catch(() => null);
   if (actorId === null) return new Response(null, { status: 401 });
   const openAtStart = (await vaultShellState()).unlocked;
-  // The Lab's runs are found by looking at their folders, only while a feed is open.
-  activityHub().addWatcher("lab", watchLabActivity);
+  // The Lab's runs are found by looking at their folders, only while a feed is
+  // open. The Mac app's server has no Lab, so it never looks (docs/mac-app.md).
+  if (!isAppMode()) activityHub().addWatcher("lab", watchLabActivity);
   return activityStream({
     hub: activityHub(),
     actorId,

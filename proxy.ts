@@ -1,6 +1,7 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { type NextFetchEvent, NextResponse, type NextRequest } from "next/server";
 
+import { isWebsiteOnlyPath } from "@/infrastructure/website-only";
 import { syntheaHostRoute } from "@/features/synthea/synthea-host-route";
 import { SYNTHEA_HOST_HEADER } from "@/features/synthea/synthea-paths";
 import { guardThreadRequest } from "@/features/threads/thread-protection";
@@ -9,6 +10,7 @@ import {
   checkAuthOffRequest,
 } from "@/infrastructure/auth-off-request-guard";
 import {
+  isAppMode,
   isAuthDisabled,
   isSyntheaOnlyServer,
   launchTokenSetting,
@@ -38,7 +40,9 @@ import {
  *
  * With the Mac app's launch key set (`TWINLLM_LAUNCH_TOKEN`,
  * infrastructure/launch-token.ts), every request without its cookie is
- * refused first, with a bare 403, before any of the above.
+ * refused first, with a bare 403, before any of the above. The Mac app's own
+ * server (`TWINLLM_APP=1`) then answers the website's own parts, the Lab and
+ * the Synthea generator, not found (features/app-mode/website-only.ts).
  *
  * One route is left out: `POST /api/gbd/imports` takes GBD files up to 1 GB
  * (#434). Next buffers in memory every request body the proxy sees and cuts
@@ -66,6 +70,7 @@ export type ProxySetup = Readonly<{
   syntheaOnly: boolean;
   syntheaHost: string;
   launch: LaunchToken;
+  appMode: boolean;
 }>;
 
 // Logged once per process: a key too short to trust refuses every request.
@@ -104,6 +109,7 @@ export const handleRequest = async (
     }
     return launchRefusalResponse();
   }
+  if (setup.appMode && isWebsiteOnlyPath(request.nextUrl.pathname)) return notFound();
   const synthea = syntheaHostResponse(request, setup.syntheaHost);
   if (synthea !== null) return synthea;
   if (setup.syntheaOnly) return notFound();
@@ -124,6 +130,7 @@ const proxy = (request: NextRequest, event: NextFetchEvent): Promise<Response> =
     syntheaOnly: isSyntheaOnlyServer(),
     syntheaHost: syntheaEnv().host,
     launch: readLaunchToken(launchTokenSetting()),
+    appMode: isAppMode(),
   });
 
 export default proxy;

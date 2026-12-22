@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { ActivityTray } from "@/features/activity/activity-tray";
 import { AppFrame } from "@/features/app-shell/app-frame";
+import { sectionsFor } from "@/features/app-shell/sections";
 import { BrandLine } from "@/features/app-shell/brand-line";
 import { threadsForViewer } from "@/features/app-shell/load-threads";
 import { OpenThreadProvider } from "@/features/app-shell/open-thread";
@@ -20,7 +21,7 @@ import { ForgetWhenLocked } from "@/features/vault/forget-when-locked";
 import { LockButton } from "@/features/vault/lock-button";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
-import { serverEnv } from "@/infrastructure/env";
+import { isAppMode, serverEnv } from "@/infrastructure/env";
 import { launchCookieRefused } from "@/infrastructure/launch-gate";
 import { LanguageSwitch } from "@/infrastructure/locale/language-switch";
 import { isClerkEnabled } from "@/infrastructure/public-env";
@@ -46,6 +47,8 @@ export default async function ShellLayout({
   // Before any read: no chat titles without the Mac app's launch cookie.
   if (await launchCookieRefused()) return null;
   const env = serverEnv();
+  // The Mac app's server has no Lab: no link, no search entry (docs/mac-app.md).
+  const appMode = isAppMode(env);
   const signInConfigured = isClerkEnabled();
   const [vault, actor, cookieJar] = await Promise.all([
     vaultShellState(),
@@ -58,11 +61,13 @@ export default async function ShellLayout({
   const skills = await skillsFor(appUserId);
 
   const statics = staticSearchItems({
-    lab: LAB_PARTS.map((part) => ({
-      title: LAB_TITLE[part],
-      line: LAB_LINE[part],
-      path: LAB_PATH[part],
-    })),
+    lab: appMode
+      ? null
+      : LAB_PARTS.map((part) => ({
+          title: LAB_TITLE[part],
+          line: LAB_LINE[part],
+          path: LAB_PATH[part],
+        })),
     commands: paletteCommands(skills.map(skillCommand)).map(({ name, description }) => ({
       name,
       description,
@@ -82,6 +87,7 @@ export default async function ShellLayout({
               renderedAt: new Date().toISOString(),
               signedIn,
               vaultLocked: !vault.unlocked,
+              sections: sectionsFor(appMode),
               slots: {
                 searchRow: <SearchRow />,
                 customizeBadge: <TaskNoticeBadge />,

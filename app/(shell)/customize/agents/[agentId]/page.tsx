@@ -5,6 +5,7 @@ import { loadRoster } from "@/features/agents/load-roster";
 import { baseModelScores } from "@/features/agents/roster";
 import { loadResults } from "@/features/lab/load-results";
 import { runnableSkills } from "@/features/skills/load-skills";
+import { isAppMode } from "@/infrastructure/env";
 
 /** One agent: its model, skill and tools, literature, routing and scores (#221). */
 export default async function CustomizeAgentPage({
@@ -21,6 +22,7 @@ export default async function CustomizeAgentPage({
     <AgentScreen
       entry={entry}
       usageNote={roster.usageNote}
+      labLink={!isAppMode()}
       scores={
         entry.baseModel === null ? [] : baseModelScores(results.runs, entry.baseModel.id)
       }

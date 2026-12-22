@@ -75,9 +75,10 @@ const AFTER_LAB: readonly Page[] = [
   { title: "Get started", href: "/start", keywords: "setup, onboarding" },
 ];
 
-export const pageItems = (lab: readonly LabPage[]): readonly SearchItem[] => [
-  ...BEFORE_LAB.map(page),
-  ...lab.map(({ title, line, path }) =>
+/** With `lab` null (the Mac app's server) no Lab page is offered. */
+export const pageItems = (lab: readonly LabPage[] | null): readonly SearchItem[] => [
+  ...BEFORE_LAB.filter((item) => lab !== null || item.href !== "/lab").map(page),
+  ...(lab ?? []).map(({ title, line, path }) =>
     page({ title: `Lab · ${title}`, href: path, keywords: line }),
   ),
   ...AFTER_LAB.map(page),
@@ -111,7 +112,7 @@ export type StaticSearchItems = Readonly<{
 }>;
 
 export const staticSearchItems = (
-  input: Readonly<{ lab: readonly LabPage[]; commands: readonly CommandEntry[] }>,
+  input: Readonly<{ lab: readonly LabPage[] | null; commands: readonly CommandEntry[] }>,
 ): StaticSearchItems => ({
   pages: pageItems(input.lab),
   commands: commandItems(input.commands),
