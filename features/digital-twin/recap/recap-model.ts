@@ -46,6 +46,13 @@ export type ShareText = Readonly<{
   kicker: string;
   big: string;
   line: string;
+  /**
+   * A smaller line under the sentence: on Where you moved, the latest walk,
+   * so a saved picture says whose route it shows.
+   */
+  detail?: string;
+  /** A note on the saved picture, drawn only when the picture is: why the route has gaps. */
+  pictureNote?: string;
   /** The small print at the foot; personal data when not given. */
   footer?: string;
 }>;
@@ -920,6 +927,8 @@ const storyOf = (
         kicker: COPY.cardTitle.trail,
         big: total,
         line: COPY.walked(total, walks.length),
+        ...(latest ? { detail: latest } : {}),
+        pictureNote: COPY.routeTrimmed,
       },
       receipt: {
         rows: [

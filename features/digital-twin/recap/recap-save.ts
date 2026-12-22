@@ -94,6 +94,28 @@ export const footerLines = (
 };
 
 /**
+ * The detail's lines on a saved card: one when it fits, else split at its
+ * first " · " ("Latest walk: 6.2 km" over "1 h 12 min"), and only then
+ * word-wrapped.
+ */
+export const detailLines = (
+  text: string,
+  width: number,
+  measure: (line: string) => number,
+): string[] => {
+  if (measure(text) <= width) return [text];
+  const dot = text.indexOf(" · ");
+  if (dot > 0) {
+    const parts = [text.slice(0, dot), text.slice(dot + 3)];
+    if (parts.every((part) => measure(part) <= width)) return parts;
+  }
+  return wrapLines(text, width, measure);
+};
+
+/** The detail's size and line height on a saved card, and its gap below the sentence. */
+const DETAIL = { size: 48, line: 64, gap: 32 } as const;
+
+/**
  * The big words' lines on a saved card: one when they fit, else split at
  * their " · " ("7 hr 21 min" over "9,726", no dot left at a line's end),
  * and only then word-wrapped.
@@ -200,7 +222,12 @@ export const drawShareCard = (
   const bigHeight = big.length * bigSize * 1.08;
   context.font = `400 56px ${paint.font}`;
   const lines = wrapLines(text.line, column, (line) => context.measureText(line).width);
-  const linesHeight = lines.length * 72;
+  context.font = `400 ${DETAIL.size}px ${paint.mono}`;
+  const details = text.detail
+    ? detailLines(text.detail, column, (line) => context.measureText(line).width)
+    : [];
+  const detailHeight = details.length ? DETAIL.gap + details.length * DETAIL.line : 0;
+  const linesHeight = lines.length * 72 + detailHeight;
   const wordsHeight = bigHeight + LINE_GAP + linesHeight;
   const room = height - CHART_FOOT - WORDS_TOP;
   const wanted = chart && !twin ? chartHeight(chart.chart, column) : 0;
@@ -230,6 +257,19 @@ export const drawShareCard = (
   context.fillStyle = paint.soft;
   context.font = `400 56px ${paint.font}`;
   lines.forEach((line, i) => context.fillText(line, margin, lineTop + i * 72));
+  context.font = `400 ${DETAIL.size}px ${paint.mono}`;
+  details.forEach((line, i) =>
+    context.fillText(
+      line,
+      margin,
+      lineTop + lines.length * 72 + DETAIL.gap + i * DETAIL.line,
+    ),
+  );
+  // Only with a picture: says the route's gaps are on purpose.
+  if (twin && text.pictureNote) {
+    context.font = `400 32px ${paint.mono}`;
+    context.fillText(text.pictureNote, margin, lineTop + linesHeight + DETAIL.gap);
+  }
 
   // The chart the card shows on screen, under its sentence, clear of the footer.
   if (chart && drawn) {

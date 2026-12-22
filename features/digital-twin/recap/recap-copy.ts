@@ -179,6 +179,8 @@ export const recapCopy = (viewer: RecapViewer) => {
       ? "Your route, from your GPX files"
       : `${who.Possessive} route, from imported GPX files`,
     onWalks: (walks: number) => `on ${walks} ${walks === 1 ? "walk" : "walks"}`,
+    /** Under a saved route: its first and last 200 m are cut, so it never shows a front door. */
+    routeTrimmed: "Start and end left out",
     globeObject:
       "A globe that turns and zooms down to a synthetic walk, then the walk drawn flat",
     globeObjectImported: `A globe that turns and zooms down to ${who.possessive} walk, then the walk drawn flat`,
