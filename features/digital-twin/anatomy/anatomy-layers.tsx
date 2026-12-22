@@ -598,7 +598,11 @@ export const AnatomyLayers = ({
             mergedHeartWithoutMask: atlasId === "bodyparts3d" && fittedBody !== null,
           });
           Object.assign(part.mesh, { visible: shownPart });
-          Object.assign(part.mesh.material, { opacity });
+          // The bones at the veil's full strength (#1150), not the atlas
+          // look's fainter ones: behind the organs they were barely seen.
+          Object.assign(part.mesh.material, {
+            opacity: part.layer === "skeleton" ? 1 : opacity,
+          });
           setGlucoseHeartOpacity(part.mesh.material as Material, glucoseHeart);
           setBlendMode(part.mesh.material as Material, mode);
           setLayerPasses(part.mesh, part.layer, mode, false, isGlassSheet(look, part));
