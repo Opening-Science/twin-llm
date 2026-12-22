@@ -1,7 +1,9 @@
 import {
   AnimationMixer,
   LoopRepeat,
+  Matrix4,
   Mesh,
+  Vector3,
   type AnimationClip,
   type BufferGeometry,
   type Material,
@@ -12,19 +14,49 @@ import { GLUCOSE_EFFECT } from "@/packages/anatomy/effects";
 import { type AtlasId } from "@/packages/anatomy/manifest";
 
 import { SCAN_RENDER_ORDER } from "./depth-prepass";
+import { type VesselWarp } from "./standalone-vasculature";
 
 /** `missing`: the file is not fetched here, which is a setup step, not a failure. */
 export type GlucoseStatus = "idle" | "loading" | "ready" | "missing" | "error";
 
+/**
+ * Why the particles cannot show, or null. They are authored on BodyParts3D's
+ * vessels, so another atlas has them only while it draws those vessels
+ * (`vessels`, fitted to it by `replaceStandaloneVasculature`).
+ */
 export const glucoseUnavailable = (
   atlasId: AtlasId,
   fitted: boolean,
   moving: boolean,
+  vessels = false,
 ): string | null => {
-  if (atlasId !== "bodyparts3d") return "Particles are available only with BodyParts3D.";
+  if (atlasId !== "bodyparts3d" && !vessels)
+    return "Particles are available only with BodyParts3D.";
   if (fitted) return "Particles are not available with a fitted atlas.";
   if (moving) return "Particles are available only in the standing pose.";
   return null;
+};
+
+const toRoot = new Matrix4();
+const toParent = new Matrix4();
+const at = new Vector3();
+/** Warps each particle's position, keeping where it was in `authored`. */
+const warpParticles = (
+  root: Object3D,
+  particles: readonly { node: Object3D }[],
+  warp: VesselWarp,
+  authored: Map<Object3D, Vector3>,
+): void => {
+  root.updateMatrixWorld(true);
+  toRoot.copy(root.matrixWorld).invert();
+  for (const { node } of particles) {
+    const parent = node.parent;
+    if (!parent) continue;
+    authored.set(node, node.position.clone());
+    warp(at.setFromMatrixPosition(node.matrixWorld).applyMatrix4(toRoot));
+    toParent.copy(parent.matrixWorld).invert();
+    node.position.copy(at.applyMatrix4(root.matrixWorld).applyMatrix4(toParent));
+  }
 };
 
 /** Typed implementation of the handoff's metadata/name and visibility contract. */
@@ -80,6 +112,8 @@ export const createGlucoseFlow = (
       Object.assign(material, { depthTest: false, depthWrite: false, transparent: true });
     }
   }
+  /** Each warped particle's authored position, put back before the next step. */
+  const authored = new Map<Object3D, Vector3>();
   const mixer = new AnimationMixer(root);
   const action = mixer.clipAction(clip);
   action.setLoop(LoopRepeat, Infinity);
@@ -100,8 +134,16 @@ export const createGlucoseFlow = (
         Object.assign(node, { visible: rank < count });
       return count;
     },
-    update(deltaSeconds: number): void {
+    /**
+     * Steps the animation; with a warp, each particle's position then follows
+     * the fitted vessels (`vesselWarpOf`), in the flow root's frame. Each step
+     * starts again from the authored positions, so the warp never stacks.
+     */
+    update(deltaSeconds: number, warp: VesselWarp | null = null): void {
+      for (const [node, position] of authored) node.position.copy(position);
+      authored.clear();
       mixer.update(deltaSeconds);
+      if (warp) warpParticles(root, particles, warp, authored);
     },
     dispose(): void {
       mixer.stopAllAction();

@@ -68,6 +68,22 @@ const presence = (layer: LayerId, depth: number): number => {
   return 1;
 };
 
+const ORGANS_STOP =
+  DEPTH_STOPS.find((stop) => stop.layer === "organs")?.depth ?? DEPTH_MAX;
+
+/**
+ * A layer in the Body ↔ Organs sweep (#985), which has no depth slider: the
+ * organs, and the bones seen through as at the Organs stop (#1073), both at
+ * `shown` (0..1); the scan and muscle are not drawn.
+ */
+export const sweptLayerMix = (layer: LayerId, shown: number): LayerMix => {
+  if (layer !== "organs" && layer !== "skeleton")
+    return { alpha: 0, fade: 0, visible: false };
+  const atStop = layerMix(layer, ORGANS_STOP);
+  const alpha = atStop.alpha * shown;
+  return { alpha, fade: atStop.fade, visible: alpha > VISIBLE_EPSILON };
+};
+
 export const layerMix = (layer: LayerId, depth: number): LayerMix => {
   const d = clamp(depth, DEPTH_MIN, DEPTH_MAX);
   const i = LAYER_INDEX[layer];

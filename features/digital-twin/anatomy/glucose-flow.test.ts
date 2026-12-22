@@ -10,6 +10,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   NumberKeyframeTrack,
+  type Vector3,
   type Object3D,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -92,6 +93,27 @@ describe("glucose flow", () => {
     flow.update(11);
     expect(root.children[0].position.x).toBeCloseTo(0.5, 6);
     expect(root.children[90].visible).toBe(false);
+    flow.dispose();
+  });
+
+  test("a warp moves each particle from its authored place, and never stacks", () => {
+    const { root, clips } = pool();
+    const scene = new Group();
+    scene.position.set(5, 0, 0);
+    scene.add(root);
+    const flow = createGlucoseFlow(root, clips);
+    const up = (point: Vector3) => void point.setY(point.y + 0.1);
+    flow.update(1, up);
+    expect(root.children[0].position.x).toBe(1);
+    expect(root.children[0].position.y).toBeCloseTo(0.1, 9);
+    flow.update(1, up);
+    expect(root.children[0].position.x).toBe(2);
+    expect(root.children[0].position.y).toBeCloseTo(0.1, 9);
+    // A still flow is placed once, at the same phase.
+    flow.update(0, up);
+    expect(root.children[0].position.y).toBeCloseTo(0.1, 9);
+    flow.update(0);
+    expect(root.children[0].position.y).toBe(0);
     flow.dispose();
   });
 
@@ -227,6 +249,14 @@ describe("glucose atlas integration policy", () => {
       "Particles are not available with a fitted atlas.",
     );
     expect(glucoseUnavailable("bodyparts3d", false, true)).toBe(
+      "Particles are available only in the standing pose.",
+    );
+  });
+
+  test("HRA has them while it draws BodyParts3D's fitted vessels", () => {
+    expect(glucoseUnavailable("hra-f", false, false, true)).toBeNull();
+    expect(glucoseUnavailable("hra-m", false, false, true)).toBeNull();
+    expect(glucoseUnavailable("hra-f", false, true, true)).toBe(
       "Particles are available only in the standing pose.",
     );
   });

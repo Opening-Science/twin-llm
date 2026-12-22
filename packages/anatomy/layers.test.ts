@@ -8,6 +8,7 @@ import {
   partShown,
   snapDepth,
   stepStop,
+  sweptLayerMix,
   type LayerId,
 } from "./layers";
 
@@ -118,5 +119,23 @@ describe("stops", () => {
     expect(depthPosition(2)).toEqual({ exact: "skeleton" });
     expect(depthPosition(1.5)).toEqual({ between: ["muscle", "skeleton"] });
     expect(depthPosition(0.3)).toEqual({ between: ["scan", "muscle"] });
+  });
+});
+
+describe("the Body ↔ Organs sweep", () => {
+  test("draws the organs solid and the bones seen through, as at the Organs stop", () => {
+    expect(sweptLayerMix("organs", 1)).toEqual(layerMix("organs", 3));
+    expect(sweptLayerMix("skeleton", 1)).toEqual(layerMix("skeleton", 3));
+    expect(sweptLayerMix("skeleton", 1)).toMatchObject({ fade: 1, visible: true });
+  });
+
+  test("draws neither the scan nor muscle", () => {
+    expect(sweptLayerMix("muscle", 1).visible).toBe(false);
+    expect(sweptLayerMix("scan", 1).visible).toBe(false);
+  });
+
+  test("fades the bones in with the organs", () => {
+    expect(sweptLayerMix("skeleton", 0.5).alpha).toBeCloseTo(0.5, 9);
+    expect(sweptLayerMix("skeleton", 0).visible).toBe(false);
   });
 });
