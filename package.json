@@ -74,6 +74,7 @@
     "vitronic:reference-list": "bun --preload ./features/chat/response/preload-server-only.mjs scripts/vitronic/reference-list.ts",
     "anatomy:fetch": "bun scripts/anatomy/fetch.ts",
     "anatomy:bake-rigged": "bun scripts/anatomy/bake-rigged.ts",
+    "anatomy:bake-fitted-vessels": "bun scripts/anatomy/bake-fitted-vessels.ts",
     "blender:fit-atlas": "bun scripts/blender/run.ts fit-atlas",
     "blender:fit-skeleton": "bun scripts/blender/run.ts fit-skeleton",
     "blender:cleanup": "bun scripts/blender/run.ts cleanup",
