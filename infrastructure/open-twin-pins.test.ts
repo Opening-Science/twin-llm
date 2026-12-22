@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { LOINC_CODINGS } from "@open-twin/fhir-core";
@@ -35,7 +35,34 @@ const ANCHOR_JSON = fileURLToPath(
   import.meta.resolve("@open-twin/anchor-layer/data/anchor-layer.v1.json"),
 );
 
+/**
+ * The pin as scripts/sync-open-twin.sh sets it, and the commit the local copy
+ * is at. A copy left behind after a pin change looks like a code bug: tests of
+ * the new behaviour fail with no hint that the code under test is old.
+ */
+const PIN = /OPEN_TWIN_SHA:-([0-9a-f]{40})/.exec(
+  readFileSync(
+    fileURLToPath(new URL("../scripts/sync-open-twin.sh", import.meta.url)),
+    "utf8",
+  ),
+)?.[1];
+const COPY = fileURLToPath(new URL("../.open-twin", import.meta.url));
+
 describe("open-twin pin smoke", () => {
+  test.skipIf(!existsSync(`${COPY}/.git`))(
+    "the local open-twin copy is at the pinned commit",
+    () => {
+      const head = Bun.spawnSync(["git", "-C", COPY, "rev-parse", "HEAD"])
+        .stdout.toString()
+        .trim();
+      expect(PIN).toMatch(/^[0-9a-f]{40}$/);
+      if (head !== PIN)
+        throw new Error(
+          `open-twin copy is at ${head.slice(0, 8)}, the pin is ${PIN!.slice(0, 8)}: run bun run sync:open-twin && bun install`,
+        );
+    },
+  );
+
   test("fhir-r4 exports normaliseBundle", () => {
     expect(typeof normaliseBundle).toBe("function");
   });
