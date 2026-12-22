@@ -101,20 +101,29 @@ export const rangePickerCatalog = (
       ...rangeDayCharts([metric], day?.charts ?? []).map(({ id }) => id),
     ])
       if (!metricFor.has(id)) metricFor.set(id, metric);
-  const used = new Set<string>();
+  // Each range measure is offered once, by the first of the day's charts that
+  // read it; a later one names that chart instead of claiming no readings.
+  const usedBy = new Map<string, string>();
   const entries: PickerEntry[] = (day?.entries ?? []).map((entry) => {
     if (entry.chartId === null) return entry;
     const metric = metricFor.get(entry.chartId);
-    if (!metric || used.has(metric.id))
+    if (!metric)
       return {
         ...entry,
         chartId: null,
         unavailableReason: YOUR_DAY_COPY.chartPicker.noRangeReadings,
       };
-    used.add(metric.id);
+    const first = usedBy.get(metric.id);
+    if (first !== undefined)
+      return {
+        ...entry,
+        chartId: null,
+        unavailableReason: YOUR_DAY_COPY.chartPicker.sameRangeMeasure(first),
+      };
+    usedBy.set(metric.id, entry.label);
     return { ...entry, chartId: metric.id };
   });
-  entries.push(...metrics.filter(({ id }) => !used.has(id)).map(metricEntry));
+  entries.push(...metrics.filter(({ id }) => !usedBy.has(id)).map(metricEntry));
   const categories = [...new Set(entries.map(({ category }) => category))].sort((a, b) =>
     a.localeCompare(b, "en"),
   );

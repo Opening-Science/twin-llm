@@ -184,8 +184,8 @@ brightness (below, within or above, 0.45, 0.7 and 1), and SpO₂, whose sweep an
 wave are as bright as the reading. Each effect has one colour, never a warning
 colour. Reduced motion freezes sweeps and waves and shows a steady soft light
 in place of the ring. A caption under the view says in words what each effect
-shows, including that the kidneys are shown filtering sodium and potassium, not
-where they are. The demo's 27 October has a synthetic panel to try it, spread over
+shows. For sodium and potassium it says the sweep shows the kidneys' role in
+filtering them, not where they are, since both are held throughout the body. The demo's 27 October has a synthetic panel to try it, spread over
 the day two or so markers at a time so the effects follow one another: a stool
 sample at 07:10 (calprotectin), total cholesterol with the morning draw at
 08:40, HDL and triglycerides at 10:15, ALT and AST at 11:30, GGT and total

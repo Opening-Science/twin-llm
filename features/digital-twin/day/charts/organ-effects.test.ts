@@ -110,7 +110,16 @@ test("a lab rings once at its sample time and shows its effect for an hour, then
       groups: ["kidney", "renalpelvis"],
     }),
   );
-  expect(cues.find(({ effect }) => effect === "sweep")?.label).toContain("filtering");
+  expect(cues.find(({ effect }) => effect === "sweep")?.label).toBe(
+    "The role of the kidneys in filtering sodium, not where sodium is: it is held throughout the body",
+  );
+});
+
+test("a sweep for a marker an organ makes says only that", () => {
+  const sweep = chartOrganCues(chart("Total protein"), data, adult).find(
+    ({ effect }) => effect === "sweep",
+  );
+  expect(sweep?.label).toBe("The liver making total protein");
 });
 
 test("the gauge needs a position: no range, or a range that needs an unknown fact, gives none", () => {

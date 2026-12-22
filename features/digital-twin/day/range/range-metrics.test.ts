@@ -4,7 +4,12 @@ import { DEMO_PERSON_A, demoReplayDays } from "@/packages/query-tools/replay/dem
 import { localClock } from "@/packages/query-tools/replay/local-time";
 
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
-import { buildPickerCatalog } from "../charts/your-day-picker-catalog";
+import {
+  type YourDayChartDefinition,
+  type YourDayChartId,
+} from "../charts/your-day-charts";
+import { type DayObservation, observationMeasure } from "../charts/your-day-observations";
+import { buildPickerCatalog, type PickerEntry } from "../charts/your-day-picker-catalog";
 import { demoRangeDefaults, demoRangeMetrics } from "../data/your-day-demo-range";
 import { yourDayReplayFixtures } from "../data/your-day-replay-demo";
 import { presetRange, selectionDays } from "../time-selection";
@@ -177,6 +182,47 @@ describe("the range's picker", () => {
       chartId: null,
       unavailableReason: YOUR_DAY_COPY.chartPicker.noRangeReadings,
     });
+  });
+
+  test("two of the day's charts of one range measure: the first is offered, the second names it", () => {
+    const metric = metrics.find(({ label }) => label === "Ferritin")!;
+    const entry = (id: YourDayChartId, label: string): PickerEntry => ({
+      id,
+      chartId: id,
+      label,
+      unit: metric.unit || null,
+      category: "Blood",
+      provider: "Lab",
+      description: "",
+      search: label,
+    });
+    // Both charts read the same measure, so a person's own range measure maps to both.
+    const row = {
+      source: "lab",
+      codeSystem: "http://loinc.org",
+      code: "2276-4",
+      label: "Ferritin",
+      unit: "ng/mL",
+      timing: "observation",
+    } as DayObservation;
+    const catalog = rangePickerCatalog(
+      [{ ...metric, id: "observations:own-ferritin", measure: observationMeasure(row) }],
+      {
+        entries: [
+          entry("observations:ferritin-a", "Ferritin"),
+          entry("observations:ferritin-b", "Ferritin (lab B)"),
+        ],
+        charts: ["observations:ferritin-a", "observations:ferritin-b"].map(
+          (id) => ({ id, observations: [row] }) as unknown as YourDayChartDefinition,
+        ),
+      },
+    );
+    expect(catalog.entries[0]).toMatchObject({ chartId: "observations:own-ferritin" });
+    expect(catalog.entries[1]).toMatchObject({
+      chartId: null,
+      unavailableReason: YOUR_DAY_COPY.chartPicker.sameRangeMeasure("Ferritin"),
+    });
+    expect(catalog.entries).toHaveLength(2);
   });
 
   test("starts on the preferred measures it has, else the first few", () => {

@@ -141,9 +141,11 @@ export const YOUR_DAY_COPY = {
       within: "within the published range",
       above: "above the published range",
     },
-    // Sodium and potassium are a whole-body state; the kidneys are shown at work, not as where they are.
     sweep: (organ: string, verb: string, label: string) =>
       `The ${organ} ${verb} ${label}`,
+    // Sodium and potassium are a whole-body state; the kidneys are shown at work, not as where they are.
+    sweepRole: (organ: string, verb: string, label: string) =>
+      `The role of the ${organ} in ${verb} ${label}, not where ${label} is: it is held throughout the body`,
     oxygenSweep: (value: string) => `The lungs taking up oxygen (SpO₂ ${value})`,
     waveOut: (label: string, organ: string) => `${label} carried from the ${organ}`,
     waveIn: (label: string, organ: string) => `${label} carried back to the ${organ}`,
@@ -302,6 +304,8 @@ export const YOUR_DAY_COPY = {
     provider: "Provider:",
     noSeries: "This biomarker has no time series in Your Day replay.",
     noRangeReadings: "This chart has no readings in this range.",
+    sameRangeMeasure: (label: string) =>
+      `In a range, this measure is shown once, as ${label}. Add that chart instead.`,
     whyUnavailable: (label: string) => `Why is ${label} unavailable?`,
     availability: (label: string) => `${label} availability`,
     pages: "Biomarker results pages",

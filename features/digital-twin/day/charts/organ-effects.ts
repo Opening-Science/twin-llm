@@ -46,17 +46,20 @@ export const VESSEL_GROUP = "bloodvasculature";
 /**
  * What an organ does with a marker, for the sweep, keyed by LOINC so any chart
  * of that code gets it. The organ must also be one the marker maps to.
- * Sodium and potassium: the mapping keeps `electrolyte_balance` unlit as a
- * whole-body state, so the kidneys are shown filtering them, not as where
- * they are (stakeholder review, still to agree).
+ * Sodium and potassium (`wholeBody`): the mapping keeps `electrolyte_balance`
+ * unlit as a whole-body state, so the kidneys are shown filtering them, not as
+ * where they are, and their caption says so (`COPY.sweepRole`).
  */
 export const ORGAN_WORK: Readonly<
-  Record<string, Readonly<{ groups: readonly string[]; verb: string }>>
+  Record<
+    string,
+    Readonly<{ groups: readonly string[]; verb: string; wholeBody?: boolean }>
+  >
 > = {
   "2885-2": { groups: ["liver"], verb: "making" }, // Total protein (BM-125)
   "13967-5": { groups: ["liver"], verb: "making" }, // SHBG (BM-346)
-  "2951-2": { groups: ["kidney"], verb: "filtering" }, // Sodium (BM-286)
-  "2823-3": { groups: ["kidney"], verb: "filtering" }, // Potassium (BM-177)
+  "2951-2": { groups: ["kidney"], verb: "filtering", wholeBody: true }, // Sodium (BM-286)
+  "2823-3": { groups: ["kidney"], verb: "filtering", wholeBody: true }, // Potassium (BM-177)
 };
 
 /** Vessel markers carried back to the liver rather than from it: HDL (BM-140). */
@@ -236,7 +239,8 @@ function heldCues(
   }
   if (plan.main === "sweep") {
     const groups = plan.workGroups ?? plan.groups;
-    const verb = ORGAN_WORK[row.code ?? ""]?.verb ?? "processing";
+    const work = ORGAN_WORK[row.code ?? ""];
+    const verb = work?.verb ?? "processing";
     return [
       {
         ...span,
@@ -244,7 +248,11 @@ function heldCues(
         groups,
         color: ORGAN_EFFECT_COLOR.sweep,
         intensity: 0.8,
-        label: COPY.sweep(organName(groups[0]!), verb, label.toLowerCase()),
+        label: (work?.wholeBody ? COPY.sweepRole : COPY.sweep)(
+          organName(groups[0]!),
+          verb,
+          label.toLowerCase(),
+        ),
       },
     ];
   }
