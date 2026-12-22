@@ -1655,3 +1655,22 @@ describe("a card driving an animation elsewhere", () => {
     expect(card(true)).toContain("motion-reduce:ring-2");
   });
 });
+
+test("an emphasized number never breaks and steps down in size as it grows", () => {
+  const pair = (value: string) =>
+    html(
+      <ComparisonPair
+        category="heart"
+        emphasizePrimary
+        today={{ label: "At 08:40", value, unit: "ng/mL" }}
+        reference={{ label: "Previous", value: "41", unit: "ng/mL" }}
+      />,
+    );
+  const big = (value: string) =>
+    pair(value).match(/<span class="([^"]*leading-none[^"]*)">/)?.[1];
+  expect(big("46")).toBe("text-5xl leading-none whitespace-nowrap");
+  expect(big("1,234")).toBe("text-4xl leading-none whitespace-nowrap");
+  expect(big("12,345.6")).toBe("text-3xl leading-none whitespace-nowrap");
+  expect(big("123,456.78")).toBe("text-2xl leading-none whitespace-nowrap");
+  expect(pair("12,345.6")).not.toContain("wrap-anywhere");
+});
