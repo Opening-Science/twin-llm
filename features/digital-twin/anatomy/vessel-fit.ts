@@ -16,8 +16,10 @@ import { heartWorldBox } from "./heart-geometry";
  * 1. Placed at the heart, so the aorta leaves the HRA heart, and scaled
  *    uniformly, least squares over the brain, trachea and the top and bottom
  *    of the spine.
- * 2. What is left at those landmarks, sideways and front to back only, eased
- *    by height between them: the vessels bend a little, their lengths stay.
+ * 2. What is left at those landmarks, sideways, front to back and up and
+ *    down, eased by height between them, and up and down also at the
+ *    kidneys, so they do not ride up with the bottom of the spine: the
+ *    vessels bend a little, up and down they stretch a little.
  * 3. Each leg turned and scaled as a whole onto the HRA leg, from the skin's
  *    centre line at mid-thigh and the ankle, eased in from the bottom of the
  *    spine down to the thigh. Mid-thigh rather than higher: the female upper
@@ -57,22 +59,61 @@ export const similarityFit = (pairs: readonly Pair[], anchor: Pair) => {
   return { scale, offset: targetMean.addScaledVector(sourceMean, -scale) };
 };
 
-export type Level = Readonly<{ y: number; dx: number; dz: number }>;
+export type Level = Readonly<{ y: number; dx: number; dz: number; dy?: number }>;
+type Shift = Readonly<{ dx: number; dy: number; dz: number }>;
 
-/** Sideways and front-to-back shift by height: linear between levels, held past the ends. */
+/**
+ * Between two levels the body may be stretched or squeezed up and down, but
+ * never to less than this fraction of its height, so nothing folds over.
+ */
+const LEAST_STRETCH = 0.5;
+
+/**
+ * Below the lowest level (the bottom of the spine) the up-and-down shift fades
+ * out over this height (m), through the pelvis: the legs are fitted on their
+ * own, and the bladder sits where it should without it.
+ */
+const PELVIS_FADE = 0.12;
+
+/**
+ * The shift by height, sideways, front to back and up and down: linear
+ * between levels, held past the ends, except that the up-and-down part fades
+ * out below the lowest (`PELVIS_FADE`). That part is left out when it would
+ * squeeze any stretch below `LEAST_STRETCH`, or turn it over.
+ */
 export const heightShift = (levels: readonly Level[]) => {
   const sorted = [...levels].sort((a, b) => a.y - b.y);
-  return (y: number): Readonly<{ dx: number; dz: number }> => {
+  const folds = sorted.some((level, i) => {
+    const below = sorted[i - 1];
+    if (!below) return false;
+    const span = level.y - below.y;
+    return level.y + (level.dy ?? 0) - (below.y + (below.dy ?? 0)) < LEAST_STRETCH * span;
+  });
+  const at = (level: Level): Shift => ({
+    dx: level.dx,
+    dy: folds ? 0 : (level.dy ?? 0),
+    dz: level.dz,
+  });
+  return (y: number): Shift => {
     const first = sorted[0];
     const last = sorted[sorted.length - 1];
-    if (!first || !last) return { dx: 0, dz: 0 };
-    if (y <= first.y) return first;
-    if (y >= last.y) return last;
+    if (!first || !last) return { dx: 0, dy: 0, dz: 0 };
+    if (y <= first.y) {
+      const below = at(first);
+      return { ...below, dy: below.dy * Math.max(0, 1 - (first.y - y) / PELVIS_FADE) };
+    }
+    if (y >= last.y) return at(last);
     const upper = sorted.findIndex((level) => level.y >= y);
-    const a = sorted[upper - 1] ?? first;
-    const b = sorted[upper] ?? last;
-    const t = b.y === a.y ? 0 : (y - a.y) / (b.y - a.y);
-    return { dx: a.dx + (b.dx - a.dx) * t, dz: a.dz + (b.dz - a.dz) * t };
+    const a = at(sorted[upper - 1] ?? first);
+    const b = at(sorted[upper] ?? last);
+    const ay = (sorted[upper - 1] ?? first).y;
+    const by = (sorted[upper] ?? last).y;
+    const t = by === ay ? 0 : (y - ay) / (by - ay);
+    return {
+      dx: a.dx + (b.dx - a.dx) * t,
+      dy: a.dy + (b.dy - a.dy) * t,
+      dz: a.dz + (b.dz - a.dz) * t,
+    };
   };
 };
 
@@ -199,15 +240,15 @@ export const structuresOf = (mesh: Mesh): readonly string[] | null => {
   return names;
 };
 
-/** Vertices of BodyParts3D structures whose name passes `test`, in one system. */
+/** Vertices of BodyParts3D structures whose name passes `test`, in one system (null: any). */
 const structurePoints = (
   body: Object3D,
-  system: string,
+  system: string | null,
   test: (name: string) => boolean,
 ): Vector3[] =>
   worldPoints(
     body,
-    (mesh) => mesh.userData.system === system,
+    (mesh) => system === null || mesh.userData.system === system,
     (mesh, index) => {
       const structures = structuresOf(mesh);
       const id = mesh.geometry.getAttribute("_structure")?.getX(index);
@@ -217,7 +258,8 @@ const structurePoints = (
   );
 
 const BRAIN_PART = /nerve|spinal cord|ganglion/;
-const VERTEBRA = /vertebra/;
+/** The vertebrae, the atlas and axis (C1, C2) included, as HRA's vertebrae mesh has them. */
+const VERTEBRA = /vertebra|^atlas$|^axis$/;
 
 /** BodyParts3D's donor is male; these vessels have no place in a female atlas. */
 const MALE_ONLY_VESSEL =
@@ -245,6 +287,8 @@ export type AtlasAnatomy = Readonly<{
   skin: Skin;
   /** The body's midline, sideways: the middle of the spine. */
   mid: number;
+  /** The middle of both kidneys, when the atlas has them. */
+  kidneys: Vector3 | null;
 }>;
 
 /** BodyParts3D's landmarks, read from its structure names; null when any is missing. */
@@ -263,8 +307,10 @@ export const bodyParts3dAnatomy = (
   const skin = skinOf(
     worldPoints(body, (mesh) => mesh.userData.system === "integumentary"),
   );
-  return anatomyFrom(brain, trachea, heart, spine, skin);
+  const kidneys = centre(structurePoints(body, null, (name) => KIDNEY.test(name)));
+  return anatomyFrom(brain, trachea, heart, spine, skin, kidneys);
 };
+const KIDNEY = /^(left|right) kidney$/;
 
 /** An HRA atlas's landmarks, read from its organ groups; null when any is missing. */
 export const hraAnatomy = (organs: Object3D): AtlasAnatomy | null => {
@@ -280,6 +326,7 @@ export const hraAnatomy = (organs: Object3D): AtlasAnatomy | null => {
     centre(worldPoints(organs, inGroup("heart"))),
     worldPoints(organs, inGroup("vertebrae")),
     skinOf(worldPoints(organs, inGroup("skin"))),
+    centre(worldPoints(organs, inGroup("kidney"))),
   );
 };
 
@@ -289,6 +336,7 @@ const anatomyFrom = (
   heart: Vector3 | null,
   spine: readonly Vector3[],
   skin: Skin | null,
+  kidneys: Vector3 | null,
 ): AtlasAnatomy | null => {
   const spineTop = endOf(spine, true);
   const spineBottom = endOf(spine, false);
@@ -299,6 +347,7 @@ const anatomyFrom = (
     landmarks: { brain, trachea, heart, spineTop, spineBottom },
     skin,
     mid: middle.x,
+    kidneys,
   };
 };
 
@@ -322,6 +371,21 @@ export type VesselFit = Readonly<{
 const MIDLINE = 0.03;
 
 /** The fit of BodyParts3D (`source`) onto an HRA atlas (`target`), both in world space. */
+/** An up-and-down level at the kidneys, between the spine's ends; null without them. */
+const kidneyLevel = (
+  from: Vector3 | null,
+  to: Vector3 | null,
+  registered: (point: Vector3) => Vector3,
+  levels: readonly Level[],
+): Level | null => {
+  if (!from || !to) return null;
+  const at = registered(from.clone());
+  const heights = levels.map((level) => level.y);
+  if (at.y <= Math.min(...heights) || at.y >= Math.max(...heights)) return null;
+  const { dx, dz } = heightShift(levels)(at.y);
+  return { y: at.y, dx, dy: to.y - at.y, dz };
+};
+
 export const fitVessels = (
   source: AtlasAnatomy,
   target: AtlasAnatomy,
@@ -335,16 +399,18 @@ export const fitVessels = (
   const { scale, offset } = similarityFit(pairs, heart);
   if (!Number.isFinite(scale) || scale <= 0) return null;
   const registered = (point: Vector3) => point.multiplyScalar(scale).add(offset);
-  const shift = heightShift(
-    pairs.map(({ source: from, target: to }) => {
-      const at = registered(from.clone());
-      return { y: to.y, dx: to.x - at.x, dz: to.z - at.z };
-    }),
-  );
+  // Levels at each landmark's registered height, so each lands where it should.
+  const levels = pairs.map(({ source: from, target: to }) => {
+    const at = registered(from.clone());
+    return { y: at.y, dx: to.x - at.x, dy: to.y - at.y, dz: to.z - at.z };
+  });
+  // The kidneys set the height only; sideways and front to back stay as eased.
+  const kidneys = kidneyLevel(source.kidneys, target.kidneys, registered, levels);
+  const shift = heightShift(kidneys ? [...levels, kidneys] : levels);
   const stepTwo = (point: Vector3) => {
     registered(point);
-    const { dx, dz } = shift(point.y);
-    return point.add(new Vector3(dx, 0, dz));
+    const { dx, dy, dz } = shift(point.y);
+    return point.add(new Vector3(dx, dy, dz));
   };
 
   const sourceSkin = skinOf(source.skin.points.map((point) => stepTwo(point.clone())));

@@ -43,7 +43,11 @@ const skinPoints = (legOut = 0.1): Vector3[] => {
   return points;
 };
 
-const anatomy = (map: (point: Vector3) => Vector3, legOut = 0.1): AtlasAnatomy => {
+const anatomy = (
+  map: (point: Vector3) => Vector3,
+  legOut = 0.1,
+  kidneys: Vector3 | null = new Vector3(0, 1.1, -0.03),
+): AtlasAnatomy => {
   const points = skinPoints(legOut).map(map);
   const floor = Math.min(...points.map(({ y }) => y));
   const top = Math.max(...points.map(({ y }) => y));
@@ -57,6 +61,7 @@ const anatomy = (map: (point: Vector3) => Vector3, legOut = 0.1): AtlasAnatomy =
     },
     skin: { points, floor, height: top - floor },
     mid: map(new Vector3()).x,
+    kidneys: kidneys && map(kidneys),
   };
 };
 
@@ -83,9 +88,32 @@ describe("fitting BodyParts3D's vessels to an HRA atlas", () => {
       { y: 1, dx: 0.02, dz: 0 },
       { y: 0, dx: 0, dz: 0.01 },
     ]);
-    expect(shift(0.5)).toEqual({ dx: 0.01, dz: 0.005 });
+    expect(shift(0.5)).toEqual({ dx: 0.01, dy: 0, dz: 0.005 });
     expect(shift(-1)).toMatchObject({ dx: 0, dz: 0.01 });
     expect(shift(2)).toMatchObject({ dx: 0.02, dz: 0 });
+  });
+
+  test("the up-and-down shift lands each level, then fades out below the lowest", () => {
+    const shift = heightShift([
+      { y: 1.5, dx: 0, dy: 0.04, dz: 0 },
+      { y: 1.2, dx: 0, dy: 0, dz: 0 },
+      { y: 1, dx: 0, dy: 0.03, dz: 0 },
+    ]);
+    expect(shift(1.5).dy).toBeCloseTo(0.04, 9);
+    expect(shift(1.35).dy).toBeCloseTo(0.02, 9);
+    expect(shift(1.6).dy).toBeCloseTo(0.04, 9);
+    // Through the pelvis it fades to nothing, 0.12 m below the lowest level.
+    expect(shift(0.94).dy).toBeCloseTo(0.015, 9);
+    expect(shift(0.8).dy).toBe(0);
+  });
+
+  test("an up-and-down shift that would fold the body over is left out", () => {
+    // Moving the upper level down past most of the gap would squeeze it below half.
+    const shift = heightShift([
+      { y: 1.1, dx: 0.01, dy: -0.08, dz: 0 },
+      { y: 1, dx: 0, dy: 0, dz: 0 },
+    ]);
+    expect(shift(1.1)).toEqual({ dx: 0.01, dy: 0, dz: 0 });
   });
 
   test("the leg blend runs either way between its edges", () => {
@@ -141,6 +169,27 @@ describe("fitting BodyParts3D's vessels to an HRA atlas", () => {
     const head = new Vector3(0.05, 1.62, 0);
     fit.warp(head, new Vector3(0, 1, 0));
     close(head, new Vector3(0.05, 1.62, 0), 6);
+  });
+
+  test("the kidneys set the height between the spine's ends, and nothing else", () => {
+    const fit = fitVessels(
+      anatomy((p) => p.clone()),
+      anatomy((p) => p.clone(), 0.1, new Vector3(0, 1.12, -0.03)),
+    );
+    if (!fit) throw new Error("No fit");
+    const kidney = new Vector3(0.05, 1.1, -0.03);
+    fit.warp(kidney, new Vector3(0, 1, 0));
+    close(kidney, new Vector3(0.05, 1.12, -0.03), 6);
+    const brain = new Vector3(0, 1.6, 0.02);
+    fit.warp(brain, new Vector3(0, 1, 0));
+    close(brain, new Vector3(0, 1.6, 0.02), 6);
+    // Without kidneys in either atlas the fit holds as before.
+    expect(
+      fitVessels(
+        anatomy((p) => p.clone(), 0.1, null),
+        anatomy((p) => p.clone()),
+      ),
+    ).not.toBeNull();
   });
 
   test("a vessel given its leg follows that leg as a whole, even at the midline", () => {
