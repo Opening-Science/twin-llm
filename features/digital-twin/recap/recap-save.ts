@@ -76,8 +76,8 @@ export const bigSizeOf = (
 
 /**
  * The footer's lines on a saved card: one when it fits inside the margins,
- * else split at its comma ("TwinLLM · personal data" over "not clinical
- * advice"), and only then word-wrapped.
+ * else split at its last " · " ("TwinLLM · Synthetic demo data" over "not
+ * clinical advice"), and only then word-wrapped.
  */
 export const footerLines = (
   text: string,
@@ -85,9 +85,9 @@ export const footerLines = (
   measure: (line: string) => number,
 ): string[] => {
   if (measure(text) <= width) return [text];
-  const comma = text.lastIndexOf(", ");
-  if (comma > 0) {
-    const parts = [text.slice(0, comma), text.slice(comma + 2)];
+  const dot = text.lastIndexOf(" · ");
+  if (dot > 0) {
+    const parts = [text.slice(0, dot), text.slice(dot + 3)];
     if (parts.every((part) => measure(part) <= width)) return parts;
   }
   return wrapLines(text, width, measure);

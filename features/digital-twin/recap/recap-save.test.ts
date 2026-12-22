@@ -139,15 +139,15 @@ describe("bigSizeOf", () => {
 
 describe("footerLines", () => {
   const measure = (line: string) => line.length;
-  const footer = "TwinLLM · personal data, not clinical advice";
+  const footer = "TwinLLM · Personal wearable data · not clinical advice";
 
   test("keeps the footer on one line when it fits", () => {
     expect(footerLines(footer, 60, measure)).toEqual([footer]);
   });
 
-  test("splits at the comma when it does not", () => {
-    expect(footerLines(footer, 30, measure)).toEqual([
-      "TwinLLM · personal data",
+  test("splits at its last dot when it does not", () => {
+    expect(footerLines(footer, 34, measure)).toEqual([
+      "TwinLLM · Personal wearable data",
       "not clinical advice",
     ]);
   });

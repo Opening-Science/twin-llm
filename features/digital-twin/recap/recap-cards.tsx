@@ -58,10 +58,8 @@ type CardProps = Readonly<{
   speed?: number;
   /** The story is held (paused, pressed or a sheet open): the flight waits too. */
   holding?: boolean;
-  /** The small print under the period chips. */
+  /** The small print on the opening and closing cards: synthetic or personal data. */
   note?: string;
-  /** The closing card's footer: synthetic or personal data, like `note`. */
-  footer?: string;
   /** The closing card's twin, for the saved PNG. */
   onTwinCapture?: (capture: TwinCapture | null) => void;
   /** The person's own scan for the body views (personal mode); null keeps the demo body. */
@@ -315,7 +313,6 @@ export const RecapCardBody = ({
   speed = 1,
   holding = false,
   note = COPY.synthetic,
-  footer = COPY.shareFooterSynthetic,
   bodyUrl = null,
 }: CardProps) => {
   // Words about the person this recap is about; the rest are the same on every recap.
@@ -647,7 +644,7 @@ export const RecapCardBody = ({
               ))}
             </dl>
           </Hero>
-          <p className="recap-fine">{footer}</p>
+          <p className="recap-fine">{note}</p>
         </>
       );
   }

@@ -132,7 +132,7 @@ export const RecapStory = ({
 }>) => {
   const note =
     data === "own" ? COPY.own : data === "subject" ? COPY.subject : COPY.synthetic;
-  // The footer names the data the same way: the demo's is synthetic.
+  // Saved cards and copied text carry the same line with TwinLLM before it.
   const footer =
     data === "own" || data === "subject" ? COPY.shareFooter : COPY.shareFooterSynthetic;
   const router = useRouter();
@@ -533,7 +533,6 @@ export const RecapStory = ({
                 reduced={reduced}
                 periodHref={periodHref}
                 note={note}
-                footer={footer}
                 onAnswer={() => setAnswered(true)}
                 onReceipt={card.receipt ? () => setSheet("receipt") : undefined}
                 onTwinCapture={onTwinCapture}

@@ -10,7 +10,7 @@ import { dayCards } from "@/packages/query-tools/replay/sleep-cards";
 
 import { RecapCopyProvider } from "./recap-copy-context";
 import { RecapCardBody } from "./recap-cards";
-import { OWN_RECAP, type RecapViewer } from "./recap-copy";
+import { OWN_RECAP, RECAP_COPY as COPY, type RecapViewer } from "./recap-copy";
 import { recapDemoDays } from "./recap-demo";
 import { buildRecap, RECAP_PERIODS } from "./recap-model";
 import { RecapOpen, recapHref } from "./recap-open";
@@ -147,10 +147,10 @@ test("the closing card shows your twin, three numbers, and says it is not clinic
   expect(html).toContain("not clinical advice");
 });
 
-describe("the closing card's footer", () => {
+describe("the closing card's small print", () => {
   const recap = buildRecap(recapDemoDays(), "30d", lastNight);
   const share = recap.cards.find((card) => card.kind === "share")!;
-  const closing = (footer?: string) =>
+  const closing = (note?: string) =>
     renderToStaticMarkup(
       <RecapCardBody
         card={share}
@@ -158,18 +158,16 @@ describe("the closing card's footer", () => {
         live={false}
         reduced
         periodHref={(one) => `/digital-twin/recap?period=${one}`}
-        footer={footer}
+        note={note}
       />,
     );
 
-  test("names synthetic data on the demo", () => {
-    expect(closing()).toContain("TwinLLM · demo data, not clinical advice");
-    expect(closing()).not.toContain("personal data");
+  test("is the opening card's line: synthetic data on the demo", () => {
+    expect(closing()).toContain(COPY.synthetic);
+    expect(closing()).not.toContain("TwinLLM ·");
   });
 
-  test("names personal data when the story passes it", () => {
-    expect(closing("TwinLLM · personal data, not clinical advice")).toContain(
-      "TwinLLM · personal data, not clinical advice",
-    );
+  test("names the person's own data when the story passes it", () => {
+    expect(closing(COPY.own)).toContain(COPY.own);
   });
 });
