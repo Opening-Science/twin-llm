@@ -238,6 +238,7 @@ export const AnatomyLayers = ({
     atlasId,
     fitted: fittedBody !== null,
     moving,
+    vessels: standaloneVessels,
   });
   const organFocusOn =
     activeVisualization?.focus === "heart" ||
