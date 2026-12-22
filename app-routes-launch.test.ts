@@ -22,8 +22,9 @@ const SKIP_ALLOWED: Readonly<Record<string, string>> = {
 };
 
 /** The layouts that read data, each checking the key before any read, as a second guard. */
+// The layouts that read data. The root layout reads none, and is drawn
+// while the site is built, where the server's settings are not read.
 const GATED_LAYOUTS: string[] = [
-  "app/layout.tsx",
   "app/(shell)/layout.tsx",
   "app/(shell)/t/[threadId]/layout.tsx",
 ];

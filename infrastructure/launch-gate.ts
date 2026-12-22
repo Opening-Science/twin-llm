@@ -6,13 +6,12 @@ import { launchTokenSetting } from "./env";
 import { checkLaunchCookie, LAUNCH_COOKIE, readLaunchToken } from "./launch-token";
 
 /**
- * The launch key checked again where a page is drawn (docs/mac-app.md). The
- * proxy's matcher leaves out paths that end like a static file (`.csv`,
- * `.zip`, `.svg` …), whether or not a file is there, so a page path such as
- * `/docs/x.csv` reaches the layouts without passing the proxy. Every layout
- * that reads data calls this first, before any query: Next renders layouts
- * side by side, so a check in the root layout alone would not stop a nested
- * one from reading.
+ * The launch key checked again where a page is drawn (docs/mac-app.md), as a
+ * second guard behind the proxy. Every layout that reads data calls this
+ * first, before any query: Next renders layouts side by side, so a check in
+ * one layout does not stop another from reading. The root layout reads no
+ * data and does not call it, because it is also drawn while the site is
+ * built, where the server's settings are not read.
  *
  * True when the request must not be drawn. Without the key, always false.
  */

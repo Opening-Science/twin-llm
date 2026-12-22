@@ -7,7 +7,6 @@ import { htmlLang } from "@/infrastructure/locale/locale";
 import { LocaleProvider } from "@/infrastructure/locale/locale-provider";
 import { serverLocale } from "@/infrastructure/locale/server-locale";
 import { ThemeProvider } from "@/features/theme/theme-provider";
-import { launchCookieRefused } from "@/infrastructure/launch-gate";
 import { isClerkEnabled } from "@/infrastructure/public-env";
 
 import "./globals.css";
@@ -25,14 +24,6 @@ const WithAuth = ({ children }: Readonly<{ children: ReactNode }>) =>
 export default async function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
-  // Without the Mac app's launch cookie, nothing of the app is drawn (docs/mac-app.md).
-  if (await launchCookieRefused()) {
-    return (
-      <html lang="en">
-        <body />
-      </html>
-    );
-  }
   const locale = await serverLocale();
   return (
     // The theme script sets the class on <html> before React hydrates.
