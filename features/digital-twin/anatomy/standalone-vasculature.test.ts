@@ -12,6 +12,7 @@ import {
 import {
   fullBodyVesselsOn,
   replaceStandaloneVasculature,
+  thenInRoot,
   vesselFrameOf,
   vesselWarpOf,
   warpInFrame,
@@ -138,6 +139,17 @@ test("a particle warped in BodyParts3D's frame lands where the fit put its vesse
     warp(particle);
     expect(particle.applyMatrix4(frame).distanceTo(vessel)).toBeLessThan(1e-9);
   }
+});
+
+test("a later move of the vessels, in the atlas's frame, carries the particles too", () => {
+  const intoRoot = new Matrix4().makeScale(2, 2, 2).setPosition(0, 1, 0);
+  const lift = (point: Vector3) => void point.setY(point.y + 0.1);
+  const warp = thenInRoot((point) => void point.setX(point.x + 0.01), intoRoot, lift);
+  const particle = new Vector3(0.1, 0.2, 0);
+  warp(particle);
+  // In the root's frame: warped (0.11, 0.2) → (0.22, 1.4), lifted to 1.5, then back.
+  expect(particle.x).toBeCloseTo(0.11, 9);
+  expect(particle.y).toBeCloseTo(0.25, 9);
 });
 
 test("a particle follows the leg of the vessel it rides in, not the leg its place suggests", () => {
