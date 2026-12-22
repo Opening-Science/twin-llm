@@ -25,19 +25,19 @@ The ui-kit's `StepTrace`, `UndoButton`, `HoldToConfirm`, `StatusLattice` and `Ra
 
 Synced (not vendored) at SHA:
 
-- `117e045196bbb904cd985d4a787a16300bef2076`
+- `3acbc49e69713b35a6138e4a37bc57401f809fe9`
 
 See `docs/open-twin-pins.md` and `scripts/sync-open-twin.sh`. Checkout lives in gitignored `.open-twin/`.
 
 | Package                             | Path                                         | Pin                                        |
 | ----------------------------------- | -------------------------------------------- | ------------------------------------------ |
-| `@open-twin/fhir-core`              | `.open-twin/packages/fhir-core`              | `117e045196bbb904cd985d4a787a16300bef2076` |
-| `@open-twin/fhir-r4`                | `.open-twin/packages/fhir-r4`                | `117e045196bbb904cd985d4a787a16300bef2076` |
-| `@open-twin/aggregate`              | `.open-twin/packages/aggregate`              | `117e045196bbb904cd985d4a787a16300bef2076` |
-| `@open-twin/provider-oura`          | `.open-twin/packages/provider-oura`          | `117e045196bbb904cd985d4a787a16300bef2076` |
-| `@open-twin/provider-google-health` | `.open-twin/packages/provider-google-health` | `117e045196bbb904cd985d4a787a16300bef2076` |
-| `@open-twin/provider-whoop`         | `.open-twin/packages/provider-whoop`         | `117e045196bbb904cd985d4a787a16300bef2076` |
-| `@open-twin/anchor-layer`           | `.open-twin/packages/anchor-layer`           | `117e045196bbb904cd985d4a787a16300bef2076` |
+| `@open-twin/fhir-core`              | `.open-twin/packages/fhir-core`              | `3acbc49e69713b35a6138e4a37bc57401f809fe9` |
+| `@open-twin/fhir-r4`                | `.open-twin/packages/fhir-r4`                | `3acbc49e69713b35a6138e4a37bc57401f809fe9` |
+| `@open-twin/aggregate`              | `.open-twin/packages/aggregate`              | `3acbc49e69713b35a6138e4a37bc57401f809fe9` |
+| `@open-twin/provider-oura`          | `.open-twin/packages/provider-oura`          | `3acbc49e69713b35a6138e4a37bc57401f809fe9` |
+| `@open-twin/provider-google-health` | `.open-twin/packages/provider-google-health` | `3acbc49e69713b35a6138e4a37bc57401f809fe9` |
+| `@open-twin/provider-whoop`         | `.open-twin/packages/provider-whoop`         | `3acbc49e69713b35a6138e4a37bc57401f809fe9` |
+| `@open-twin/anchor-layer`           | `.open-twin/packages/anchor-layer`           | `3acbc49e69713b35a6138e4a37bc57401f809fe9` |
 
 `@open-twin/anchor-layer` is used for its data only (`data/anchor-layer.v1.json`, sha256 `7adc42afaa03ee568a9f8eea5b451a8b51c9851e116f90951009d1b31894682e`, checked against its sidecar by `bun run sync:verify`). Upstream compiled it from the Anchor workbook `2026_07_28_OpenTwin_AnchorLayer_v3_Consolidated.xlsx` (source sha256 `42c027317bad0511ae3faed46f3ae49c2fb86f175fe8c58982d403c32d8f987e`). What TwinLLM adds on top is listed in `docs/biomarkers.md`.
 
