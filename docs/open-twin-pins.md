@@ -8,7 +8,7 @@ of `@open-twin/anchor-layer` from a **gitignored** checkout at a pinned SHA. `@o
 ## Pin
 
 - Repo: https://github.com/Opening-Science/open-twin
-- SHA: `3acbc49e69713b35a6138e4a37bc57401f809fe9` (open-twin `main`, 2026-12-22, the merge of #327; was `117e045196bbb904cd985d4a787a16300bef2076`). WHOOP: a sleep whose `timezone_offset` is "Z" is read as "+00:00", a record in an unexpected shape is skipped on its own (counted in one validation issue), and a page that fails as a whole keeps the sleeps from the pages before it (#327). Google Health builds against `@googleapis/health` 7.2.0 (#328). The rest is dependency bumps (#321–#325).
+- SHA: `aa92cf40713ffd3f4e1d5682ea3ae324ad1e4c7a` (open-twin `main`, 2026-12-22, the merge of #319; was `117e045196bbb904cd985d4a787a16300bef2076`). WHOOP: a sleep whose `timezone_offset` is "Z" is read as "+00:00", a record in an unexpected shape is skipped on its own (counted in one validation issue), and a page that fails as a whole keeps the sleeps from the pages before it (#327). Google Health builds against `@googleapis/health` 7.2.0 (#328). Aggregate: a source appended to an existing preference is reported as a conflict, and a corrupt catalogue snapshot gives `invalid-catalogue` (#319); TwinLLM does not call the configuration update. The rest is dependency bumps (#321–#325).
 - Local tree: `.open-twin/` (created by `scripts/sync-open-twin.sh`)
 - App deps: `file:.open-twin/packages/<name>` in `package.json`
 - `anchor-layer`: only `data/anchor-layer.v1.json` is imported (its loader uses `node:fs`); see `docs/biomarkers.md`
