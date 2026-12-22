@@ -3295,6 +3295,13 @@
   line-height: 1.45;
 }
 
+/* The anatomy's credit, under the footer line: the same small print, so a
+   visitor can read whose models the twin is drawn from. */
+.kiosk-credit {
+  margin-top: 0.35em;
+  text-wrap: pretty;
+}
+
 /* The day's beat, under the twin. */
 .kiosk-panel {
   width: min(100%, calc(100dvh * 0.75));
@@ -3355,7 +3362,7 @@
 
 @media (orientation: portrait) and (min-height: 900px) {
   .kiosk-card {
-    zoom: 0.68;
+    zoom: 0.61; /* 0.68 before the anatomy credit took a line */
   }
 }
 
