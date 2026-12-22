@@ -12,6 +12,7 @@ import {
   ordered,
   pillWords,
   readActivity,
+  readProgress,
   upsert,
 } from "./activity-model";
 
@@ -27,6 +28,7 @@ const job = (over: Partial<Activity> = {}): Activity => ({
   notify: true,
   run: null,
   pid: null,
+  progress: null,
   ...over,
 });
 
@@ -166,4 +168,69 @@ test("a generator job's queue state, as the tray reads it", () => {
   expect(generatorState("timed-out")).toBe("failed");
   expect(generatorState("downloaded")).toBeNull();
   expect(generatorState("expired")).toBeNull();
+});
+
+describe("an evaluation's progress", () => {
+  const run = (done: number, total = 650) => ({
+    run: "2026-12-22-ollama-x",
+    pid: 4242,
+    progress: { done, total },
+  });
+
+  test("starts with the count, publishes as it grows, and not while it stays", () => {
+    const started = labStep("evaluation", null, "working", 100, run(0));
+    expect(started.publish?.progress).toEqual({ done: 0, total: 650 });
+    const grew = labStep("evaluation", started.running, "working", 200, run(32));
+    expect(grew.publish?.progress).toEqual({ done: 32, total: 650 });
+    expect(
+      labStep("evaluation", grew.running, "working", 300, run(32)).publish,
+    ).toBeNull();
+  });
+
+  test("a total that lands after the first look is published", () => {
+    const started = labStep("evaluation", null, "working", 100, {
+      run: "r",
+      pid: null,
+      progress: null,
+    });
+    expect(started.publish?.progress).toBeNull();
+    const later = labStep("evaluation", started.running, "working", 200, {
+      run: "r",
+      pid: 7,
+      progress: { done: 1, total: 4 },
+    });
+    expect(later.publish).toMatchObject({ pid: 7, progress: { done: 1, total: 4 } });
+  });
+
+  test("a finished run shows all of it; a stopped one keeps the last count", () => {
+    const seen = labStep("evaluation", null, "working", 100, run(648)).running;
+    expect(labStep("evaluation", seen, "done", 200).publish?.progress).toEqual({
+      done: 650,
+      total: 650,
+    });
+    expect(labStep("evaluation", seen, "error", 200).publish?.progress).toEqual({
+      done: 648,
+      total: 650,
+    });
+  });
+
+  test("every other kind carries none", () => {
+    expect(labStep("cohort", null, "working", 1).publish?.progress).toBeNull();
+  });
+
+  test("reads back only whole counts, done never above total", () => {
+    expect(readProgress({ done: 3, total: 4 })).toEqual({ done: 3, total: 4 });
+    for (const bad of [
+      null,
+      { done: 5, total: 4 },
+      { done: -1, total: 4 },
+      { done: 1, total: 0 },
+      { done: 1.5, total: 4 },
+      { done: "1", total: 4 },
+    ]) {
+      expect(readProgress(bad)).toBeNull();
+    }
+    expect(readActivity({ ...job(), progress: { done: 9, total: 4 } })).toBeNull();
+    expect(readActivity({ ...job(), progress: undefined })).not.toBeNull();
+  });
 });

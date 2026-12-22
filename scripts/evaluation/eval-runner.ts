@@ -216,6 +216,12 @@ export type EvalDeps = Readonly<{
   /** False when the run directory already exists. */
   prepareRun: (runId: string) => Promise<boolean>;
   appendResult: (runId: string, line: string) => Promise<void>;
+  /**
+   * Optional: told once, before the first item, how many result lines the run
+   * will append, for the activity feed's progress (docs/activity.md). Nothing
+   * in the results or meta.json depends on it.
+   */
+  announceTotal?: (runId: string, total: number) => Promise<void>;
   writeMeta: (runId: string, json: string) => Promise<void>;
   now: () => number;
   today: () => string;
@@ -1117,6 +1123,18 @@ export const agentMeta = (
         },
       };
 
+/**
+ * How many result lines a run appends: one per repeat of each item, for each
+ * model that resolved, as the loop in `runEval` writes them.
+ */
+export const resultLineCount = (
+  items: readonly Readonly<{ repeat: number }>[],
+  models: readonly unknown[],
+  resolved: readonly unknown[],
+): number =>
+  models.filter((_, index) => resolved[index]).length *
+  items.reduce((sum, item) => sum + item.repeat, 0);
+
 export const runEval = async (
   argv: readonly string[],
   io: EvalIo,
@@ -1139,6 +1157,7 @@ export const runEval = async (
     io.stdout.write(
       `Run ${runId}: ${items.length} items × ${models.length} models, arm ${options.arm}${options.replay ? " (replay)" : ""}\n`,
     );
+    await deps.announceTotal?.(runId, resultLineCount(items, models, resolved));
 
     const lines: ResultLine[] = [];
     for (const [index, spec] of models.entries()) {

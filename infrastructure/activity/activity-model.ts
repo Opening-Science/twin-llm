@@ -53,10 +53,39 @@ export type Activity = Readonly<{
    * after a crash, so whoever pauses checks the process first.
    */
   pid: number | null;
+  /**
+   * How far a job has got: result lines written out of the total the runner
+   * announced, for an evaluation run; null when either is unknown, and for
+   * every other kind. Counts only, never what the lines say.
+   */
+  progress: Progress | null;
 }>;
 
-/** No folder and no process: what every job but a running evaluation carries. */
-export const NO_PROCESS: Readonly<{ run: null; pid: null }> = { run: null, pid: null };
+/** Done out of total, both whole numbers, done never above total. */
+export type Progress = Readonly<{ done: number; total: number }>;
+
+/** No folder, process or count: what every job but a running evaluation carries. */
+export const NO_PROCESS: Readonly<{ run: null; pid: null; progress: null }> = {
+  run: null,
+  pid: null,
+  progress: null,
+};
+
+/** A count read back, or null when it is not one: whole numbers, 0 ≤ done ≤ total, total > 0. */
+export const readProgress = (value: unknown): Progress | null => {
+  if (typeof value !== "object" || value === null) return null;
+  const { done, total } = value as Record<string, unknown>;
+  return Number.isInteger(done) &&
+    Number.isInteger(total) &&
+    (total as number) > 0 &&
+    (done as number) >= 0 &&
+    (done as number) <= (total as number)
+    ? { done: done as number, total: total as number }
+    : null;
+};
+
+const sameProgress = (a: Progress | null, b: Progress | null): boolean =>
+  a === b || (a !== null && b !== null && a.done === b.done && a.total === b.total);
 
 /** The fixed name of each kind. */
 export const LABEL: Readonly<Record<ActivityKind, string>> = {
@@ -133,7 +162,10 @@ export const readActivity = (value: unknown): Activity | null => {
     typeof v.pausable === "boolean" &&
     typeof v.notify === "boolean" &&
     (v.run === undefined || v.run === null || typeof v.run === "string") &&
-    (v.pid === undefined || v.pid === null || typeof v.pid === "number");
+    (v.pid === undefined || v.pid === null || typeof v.pid === "number") &&
+    (v.progress === undefined ||
+      v.progress === null ||
+      readProgress(v.progress) !== null);
   return ok ? (v as unknown as Activity) : null;
 };
 
@@ -158,14 +190,26 @@ export const labStep = (
   running: Activity | null,
   state: FileJobState,
   now: number,
-  /** The newest evaluation run's folder and process id, when known; null for a cohort. */
-  found: Readonly<{ run: string; pid: number | null }> | null = null,
+  /** The newest evaluation run's folder, process id and count, when known; null for a cohort. */
+  found: Readonly<{
+    run: string;
+    pid: number | null;
+    progress?: Progress | null;
+  }> | null = null,
 ): Readonly<{ publish: Activity | null; running: Activity | null }> => {
-  const seen = found === null ? NO_PROCESS : { run: found.run, pid: found.pid };
+  const seen =
+    found === null
+      ? NO_PROCESS
+      : { run: found.run, pid: found.pid, progress: found.progress ?? null };
   if (state === "working") {
     if (running !== null) {
-      // The pid file can land after the first look: publish once it does.
-      if (running.run === seen.run && running.pid === seen.pid) {
+      // The pid and total files can land after the first look, and the count
+      // grows: publish whenever any of them changes.
+      if (
+        running.run === seen.run &&
+        running.pid === seen.pid &&
+        sameProgress(running.progress, seen.progress)
+      ) {
         return { publish: null, running };
       }
       const updated: Activity = { ...running, ...seen };
@@ -186,11 +230,18 @@ export const labStep = (
     return { publish: started, running: started };
   }
   if (running === null) return { publish: null, running: null };
+  // A run is done once meta.json is written, after its last line: all of it.
+  // One that stopped keeps the last count seen.
+  const done = state === "done";
   const ended: Activity = {
     ...running,
-    state: state === "done" ? "done" : "failed",
+    state: done ? "done" : "failed",
     endedAt: now,
     pid: null,
+    progress:
+      done && running.progress !== null
+        ? { done: running.progress.total, total: running.progress.total }
+        : running.progress,
   };
   return { publish: ended, running: null };
 };
