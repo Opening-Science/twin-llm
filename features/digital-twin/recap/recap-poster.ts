@@ -14,6 +14,8 @@ export const shareTextOf = (text: ShareText, hidden: boolean): ShareText =>
         kicker: maskNumbers(text.kicker),
         big: maskNumbers(text.big),
         line: maskNumbers(text.line),
+        ...(text.detail === undefined ? {} : { detail: maskNumbers(text.detail) }),
+        ...(text.pictureNote === undefined ? {} : { pictureNote: text.pictureNote }),
       }
     : text;
 

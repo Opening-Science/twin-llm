@@ -420,7 +420,9 @@ export const RecapStory = ({
 
   const share = () => {
     const file = shareReady.current;
-    const words = [text.kicker, text.big, text.line, footer].join("\n");
+    const words = [text.kicker, text.big, text.line, text.detail, footer]
+      .filter(Boolean)
+      .join("\n");
     const failed = () => setSaving("failed");
     if (file && navigator.canShare?.({ files: [file] })) {
       navigator.share({ files: [file], title: COPY.title }).catch((error: unknown) => {
