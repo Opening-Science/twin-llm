@@ -34,6 +34,7 @@ import {
   ATLAS_LAYER_IDS,
   dampDepth,
   layerMix,
+  sweptLayerMix,
   partShown,
   type AtlasLayerId,
 } from "@/packages/anatomy/layers";
@@ -569,30 +570,31 @@ export const AnatomyLayers = ({
         setBlendMode(surface.material, alpha >= 1 ? "solid" : "blend");
       }
       if (atlas) {
+        // The organs, with the bones seen through behind them (#1150).
+        const shownBy = reduced ? eased : 1;
         for (const layer of ATLAS_LAYER_IDS) {
-          const alpha = layer === "organs" ? (reduced ? eased : 1) : 0;
-          applyMixToUniforms(atlas.uniforms[layer], {
-            alpha,
-            fade: 0,
-            visible: alpha > 0,
-          });
+          applyMixToUniforms(atlas.uniforms[layer], sweptLayerMix(layer, shownBy));
           applySweep(
             atlas.uniforms[layer],
             cutting ? { line, soft: SWEEP_SOFT, keep: "above" } : null,
           );
         }
         for (const part of atlas.parts) {
+          const swept = sweptLayerMix(part.layer, shownBy);
           const shownPart =
-            part.layer === "organs" &&
-            eased > 0 &&
-            partShown(part, shown, hidden, hiddenParts);
+            swept.visible && eased > 0 && partShown(part, shown, hidden, hiddenParts);
           const { opacity, mode, glucoseHeart } = organPartLook({
             focus: organFocusOn,
             look,
             part,
             lit: lit.has(part),
             anyLit: lit.size > 0,
-            base: reduced && eased < 1 ? "fade" : "solid",
+            base:
+              part.layer === "organs"
+                ? reduced && eased < 1
+                  ? "fade"
+                  : "solid"
+                : blendModeFor(swept, "atlas"),
             mergedHeartWithoutMask: atlasId === "bodyparts3d" && fittedBody !== null,
           });
           Object.assign(part.mesh, { visible: shownPart });
