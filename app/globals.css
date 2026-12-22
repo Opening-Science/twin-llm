@@ -3362,7 +3362,7 @@
 
 @media (orientation: portrait) and (min-height: 900px) {
   .kiosk-card {
-    zoom: 0.64; /* 0.68 before the anatomy credit took a line */
+    zoom: 0.61; /* 0.68 before the anatomy credit took a line */
   }
 }
 
