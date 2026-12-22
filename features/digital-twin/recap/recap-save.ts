@@ -112,6 +112,12 @@ export const detailLines = (
   return wrapLines(text, width, measure);
 };
 
+/**
+ * The note under a saved picture ("Start and end left out"): its size, its
+ * gap below the picture, and the room the picture gives up for it.
+ */
+const PICTURE_NOTE = { size: 32, gap: 8, room: 56 } as const;
+
 /** The detail's size and line height on a saved card, and its gap below the sentence. */
 const DETAIL = { size: 48, line: 64, gap: 32 } as const;
 
@@ -174,8 +180,9 @@ export const twinPlacement = (
   image: Sized,
   canvasWidth: number,
   top: number = TWIN_BOX.top,
+  bottom: number = TWIN_BOX.bottom,
 ): Readonly<{ x: number; y: number; width: number; height: number }> => {
-  const room = Math.max(0, TWIN_BOX.bottom - top);
+  const room = Math.max(0, bottom - top);
   const scale = Math.min(room / image.height, (canvasWidth * 0.8) / image.width);
   const width = image.width * scale;
   const height = image.height * scale;
@@ -248,8 +255,22 @@ export const drawShareCard = (
   const bigEnd = top + bigHeight;
 
   if (twin) {
-    const place = twinPlacement(twin, width, Math.max(TWIN_BOX.top, bigEnd + 48));
+    // A picture with a note keeps the foot of its box for the note, right under it.
+    const note = text.pictureNote ? PICTURE_NOTE : null;
+    const place = twinPlacement(
+      twin,
+      width,
+      Math.max(TWIN_BOX.top, bigEnd + 48),
+      TWIN_BOX.bottom - (note ? note.room : 0),
+    );
     context.drawImage(twin, place.x, place.y, place.width, place.height);
+    if (note && text.pictureNote) {
+      context.fillStyle = paint.soft;
+      context.font = `400 ${note.size}px ${paint.mono}`;
+      context.textAlign = "center";
+      context.fillText(text.pictureNote, width / 2, place.y + place.height + note.gap);
+      context.textAlign = "left";
+    }
   }
 
   // Under the twin when there is one; else straight under the big words.
@@ -265,11 +286,6 @@ export const drawShareCard = (
       lineTop + lines.length * 72 + DETAIL.gap + i * DETAIL.line,
     ),
   );
-  // Only with a picture: says the route's gaps are on purpose.
-  if (twin && text.pictureNote) {
-    context.font = `400 32px ${paint.mono}`;
-    context.fillText(text.pictureNote, margin, lineTop + linesHeight + DETAIL.gap);
-  }
 
   // The chart the card shows on screen, under its sentence, clear of the footer.
   if (chart && drawn) {

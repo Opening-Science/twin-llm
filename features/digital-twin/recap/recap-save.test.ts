@@ -55,6 +55,18 @@ describe("twinPlacement", () => {
     expect(place.y).toBeGreaterThanOrEqual(820);
     expect(place.y + place.height).toBeLessThanOrEqual(TWIN_BOX.bottom);
   });
+
+  test("ends higher when the picture keeps room for a note under it", async () => {
+    const { twinPlacement, TWIN_BOX } = await import("./recap-save");
+    const place = twinPlacement(
+      { width: 400, height: 400 },
+      1080,
+      TWIN_BOX.top,
+      TWIN_BOX.bottom - 56,
+    );
+    expect(place.y).toBeGreaterThanOrEqual(TWIN_BOX.top);
+    expect(place.y + place.height).toBeLessThanOrEqual(TWIN_BOX.bottom - 56);
+  });
 });
 
 describe("opaqueBounds", () => {
