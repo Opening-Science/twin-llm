@@ -61,7 +61,7 @@ export const SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
 ] as const;
 
-const config: NextConfig = {
+const config = {
   transpilePackages: OPEN_TWIN_SOURCE_PACKAGES,
   env: BUILD_ENV,
   headers: async () => [{ source: "/:path*", headers: [...SECURITY_HEADERS] }],
@@ -75,6 +75,35 @@ const config: NextConfig = {
     // refuse a body that reaches this limit with a 413 (infrastructure/proxy-body-limit.ts).
     proxyClientMaxBodySize: PROXY_BODY_LIMIT,
   },
-};
+} satisfies NextConfig;
 
-export default config;
+/** Paths a standalone build never carries (see `nextConfigFor`). */
+export const STANDALONE_NEVER = [
+  "data/real/**",
+  "evaluation/runs/**",
+  "evaluation/cache/**",
+  ".env*",
+] as const;
+
+/**
+ * With `TWINLLM_STANDALONE=1` the build also writes `.next/standalone`: a
+ * server with only the node_modules it traced, for the Mac app to carry
+ * (docs/mac-app.md). Files the app reads at run
+ * time that no import names (data/anatomy, the open-twin packages, which are
+ * symlinks into .open-twin) are not traced, so the app's packaging copies
+ * them. Without the setting nothing changes.
+ */
+export const nextConfigFor = (
+  env: Readonly<Record<string, string | undefined>>,
+): NextConfig =>
+  env.TWINLLM_STANDALONE === "1"
+    ? {
+        ...config,
+        output: "standalone",
+        // Never carried, whatever a trace finds: personal data, evaluation
+        // runs and their answer cache, and local settings with secrets.
+        outputFileTracingExcludes: { "/*": [...STANDALONE_NEVER] },
+      }
+    : config;
+
+export default nextConfigFor(process.env);

@@ -280,7 +280,7 @@ export const loadEvalRunProcess = async (): Promise<Readonly<{
   const run = await newestEvalRunFiles(root);
   if (run === null) return null;
   if (run.finishedMs !== null) return { run: run.id, pid: null, progress: null };
-  const dir = join(root, EVAL_RUNS_DIR, run.id);
+  const dir = join(/* turbopackIgnore: true */ root, EVAL_RUNS_DIR, run.id);
   const [pidText, totalText] = await Promise.all([
     readSmallFile(join(dir, "pid")),
     readSmallFile(join(dir, "total")),
