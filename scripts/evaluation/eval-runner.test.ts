@@ -2083,12 +2083,18 @@ describe("the run's total, for the activity feed's progress", () => {
         told.push({ runId, total, linesSoFar: written.get(runId) ?? 0 });
       },
     });
-    const append = deps.appendResult;
-    deps.appendResult = async (runId, line) => {
-      written.set(runId, (written.get(runId) ?? 0) + 1);
-      await append(runId, line);
+    const counting: EvalDeps = {
+      ...deps,
+      appendResult: async (runId, line) => {
+        written.set(runId, (written.get(runId) ?? 0) + 1);
+        await deps.appendResult(runId, line);
+      },
     };
-    await runEval([...MODELS, ...THREE_ITEMS, "--run-id", "counted"], capture().io, deps);
+    await runEval(
+      [...MODELS, ...THREE_ITEMS, "--run-id", "counted"],
+      capture().io,
+      counting,
+    );
     expect(told).toHaveLength(1);
     expect(told[0]).toMatchObject({ runId: "counted", linesSoFar: 0 });
     // The wrapper saw every line, so "0 so far" was measured, not assumed.
