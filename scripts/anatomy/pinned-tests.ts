@@ -17,6 +17,8 @@ export const PINNED_TESTS: readonly PinnedTest[] = [
   { file: "features/digital-twin/anatomy/selectable-parts.test.ts", tests: 5 },
   // The male and female HRA atlases (#693).
   { file: "packages/anatomy/atlas-groups.test.ts", tests: 11 },
+  // BodyParts3D's vessels baked as fitted to HRA female.
+  { file: "scripts/anatomy/bake-fitted-vessels.test.ts", tests: 2 },
 ];
 
 export const EXPECTED_PINNED_TESTS = PINNED_TESTS.reduce(
