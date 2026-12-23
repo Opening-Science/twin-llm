@@ -79,7 +79,9 @@ describe("synthetic display scope", () => {
     });
     expect(DEMO_SUBJECT_WHERE).toEqual({
       isSynthetic: true,
-      cohortId: { in: ["open-twin-synthea-trimmed-3", "synthea-v4-seed42"] },
+      cohortId: {
+        in: ["open-twin-synthea-trimmed-3", "synthea-v4-seed42", "synthea-v4-seed2412"],
+      },
     });
   });
 

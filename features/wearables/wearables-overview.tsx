@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import { setupGap, type ConnectorSetupView } from "@/features/connectors/connector-setup";
 import { deviceRow } from "@/features/connectors/device-rows";
 import { DeviceList } from "@/infrastructure/charts/kit";
 import { formatDate, isoLocalDate } from "@/infrastructure/format-measure";
@@ -38,7 +37,8 @@ import type { ConnectorStatus } from "./wearables-screen";
 type Props = Readonly<{
   statuses: Readonly<Record<WearableSource, ConnectorStatus>>;
   summaries: Readonly<Record<WearableSource, Summary | null>>;
-  setups: Readonly<Record<WearableSource, ConnectorSetupView>>;
+  /** The Mac app's server: a source without app keys is "Coming soon" (docs/mac-app.md). */
+  appMode?: boolean;
 }>;
 
 const PERIODS: readonly KitSection["id"][] = ["daily", "weekly", "monthly"];
@@ -101,7 +101,7 @@ const LinkedView = ({
   );
 };
 
-export const WearablesOverview = ({ statuses, summaries, setups }: Props) => {
+export const WearablesOverview = ({ statuses, summaries, appMode = false }: Props) => {
   const connected = {
     oura: statuses.oura.connected,
     whoop: statuses.whoop.connected,
@@ -118,17 +118,15 @@ export const WearablesOverview = ({ statuses, summaries, setups }: Props) => {
       connected: statuses[id].connected,
       lastSyncAt: statuses[id].lastSyncAt,
       failed: false,
-      idleDetail: statuses[id].configured ? null : setupGap(setups[id]),
+      // Setup details are for Connectors; here a row only says whether it is linked.
+      notSetUp: appMode ? "app" : "plain",
     });
+  const anyConfigured = WEARABLE_ORDER.some((id) => statuses[id].configured);
 
   if (linked.length === 0) {
     return (
       <div className="flex flex-col gap-4">
-        <Body>
-          {overviewEmptyText({
-            anyConfigured: WEARABLE_ORDER.some((id) => statuses[id].configured),
-          })}
-        </Body>
+        <Body>{overviewEmptyText({ anyConfigured, appMode })}</Body>
         <div className="max-w-2xl">
           <DeviceList
             category="vitals"
@@ -136,12 +134,14 @@ export const WearablesOverview = ({ statuses, summaries, setups }: Props) => {
             rows={WEARABLE_ORDER.map(rowFor)}
           />
         </div>
-        <Link
-          href={OVERVIEW_LINK.href}
-          className={buttonClassName({ variant: "primary", className: "self-start" })}
-        >
-          {OVERVIEW_LINK.label}
-        </Link>
+        {appMode && !anyConfigured ? null : (
+          <Link
+            href={OVERVIEW_LINK.href}
+            className={buttonClassName({ variant: "primary", className: "self-start" })}
+          >
+            {OVERVIEW_LINK.label}
+          </Link>
+        )}
       </div>
     );
   }

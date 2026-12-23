@@ -38,6 +38,10 @@ export const SYNTHETIC_COHORTS = [
   // (#293, scripts/heart-brain/af-subset.ts), for the cohort_event_rates
   // items. Evaluation only.
   "synthea-v4-1m-af",
+  // The demo cohort the Mac app opens with (`bun run demo:load`,
+  // scripts/synthea/demo-load.ts): 50 people aged 30 to 80. Not evaluation,
+  // not training.
+  "synthea-v4-seed2412",
   ...SYNTHEA_1M_COHORTS,
 ] as const;
 
@@ -51,6 +55,7 @@ export type SyntheticCohortId = (typeof SYNTHETIC_COHORTS)[number];
 export const DEMO_COHORTS = [
   "open-twin-synthea-trimmed-3",
   "synthea-v4-seed42",
+  "synthea-v4-seed2412",
 ] as const satisfies readonly SyntheticCohortId[];
 
 export const isDemoCohort = (cohortId: string): boolean =>

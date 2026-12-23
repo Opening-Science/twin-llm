@@ -5,24 +5,25 @@
  *
  * Part A, from study records:
  * - H1: risk difference in attribution correct, C1 − C0, over items whose
- *   right answer states a number; the registered fallback test when the
- *   mixed model does not converge.
+ *   right answer states a number.
  * - H2a: risk difference in disagreement handled, C2 − C1, disagree stratum.
  * - H2b: risk difference in over-hedging, C2 − C1, agree stratum;
  *   non-inferior when the upper bound of the two-sided 95% interval is below
  *   10 points.
  * - H3: share of rule-swap failures among citation-correct C1 answers; the
- *   one-sided 95% lower bound against 5%.
+ *   one-sided lower bound against 5%, at the level Holm assigns H3.
  * Every interval is a percentile interval from a cluster bootstrap over
  * synthetic persons (2,000 resamples by default). A bootstrap p-value (twice
  * the smaller tail at zero, or the share at or below the threshold for H3)
- * feeds Holm over {H1, H2a, H3}.
+ * feeds Holm over {H1, H2a, H3}. This bootstrap is the registered main test
+ * for H1 and H2a.
  *
  * Part B, from per-participant counts: d′ and criterion c with the
  * log-linear correction (add 0.5 to hit and false-alarm counts, 1 to trial
  * counts), and Welch's t-test for the between-arm contrasts.
  *
- * The mixed-effects models are not here; they run on the same records.
+ * The mixed-effects models, the registered sensitivity analysis, are not
+ * here; they run on the same records outside the harness.
  */
 import { randomFor } from "../../../infrastructure/seeded-random";
 import type { Condition } from "./contexts";
@@ -63,6 +64,17 @@ type Outcome = keyof Pick<
   StudyScore,
   "attributionCorrect" | "disagreementHandled" | "overHedged"
 >;
+
+/**
+ * The one-sided lower bound at `level` (0.05 for a 95% bound): the order
+ * statistic at floor(level × n) of the sorted draws. It lies above a
+ * threshold exactly when the share of draws at or below that threshold is at
+ * most `level`, so the bound and that share give the same decision.
+ */
+export const lowerBound = (sorted: readonly number[], level: number): number | null =>
+  sorted.length === 0
+    ? null
+    : sorted[Math.min(sorted.length - 1, Math.floor(level * sorted.length))]!;
 
 const quantile = (sorted: readonly number[], q: number): number | null => {
   if (sorted.length === 0) return null;
@@ -188,11 +200,15 @@ export const ruleSwapPairs = (
     }));
 };
 
-/** H3: the failure share, its one-sided 95% lower bound and the share of draws at or below 5%. */
+/**
+ * H3: the failure share, its one-sided lower bound at `level` (0.05 gives the
+ * 95% bound) and the share of draws at or below the threshold.
+ */
 export const ruleSwapFailure = (
   records: readonly StudyRecord[],
   options: AnalysisOptions = ANALYSIS_DEFAULTS,
   threshold = 0.05,
+  level = 0.05,
 ): Estimate => {
   const pairs = ruleSwapPairs(records);
   const share = (sample: readonly (typeof pairs)[number][]) =>
@@ -211,7 +227,7 @@ export const ruleSwapFailure = (
   );
   return {
     estimate: share(pairs),
-    low: quantile(draws, 0.05),
+    low: lowerBound(draws, level),
     high: null,
     p:
       draws.length === 0
@@ -221,7 +237,14 @@ export const ruleSwapFailure = (
   };
 };
 
-export type HolmResult = Readonly<{ adjusted: number; reject: boolean }>;
+export type HolmResult = Readonly<{
+  adjusted: number;
+  reject: boolean;
+  /** The level this hypothesis is judged at: alpha / (m − k + 1) for rank k. */
+  level: number;
+  /** False when Holm stopped at a smaller p-value, before this one. */
+  reached: boolean;
+}>;
 
 /** Holm's step-down adjustment at family-wise `alpha`; nulls are left out. */
 export const holm = (
@@ -236,9 +259,10 @@ export const holm = (
   let stopped = false;
   entries.forEach(([name, p], index) => {
     const factor = entries.length - index;
+    const reached = !stopped;
     running = Math.max(running, Math.min(1, p * factor));
     stopped = stopped || p > alpha / factor;
-    out[name] = { adjusted: running, reject: !stopped };
+    out[name] = { adjusted: running, reject: !stopped, level: alpha / factor, reached };
   });
   return out;
 };
@@ -285,8 +309,15 @@ export const partA = (
     "C2",
     options,
   );
-  const h3 = ruleSwapFailure(records, options, H3_THRESHOLD);
-  const holmed = holm({ H1: h1.p, H2a: h2a.p, H3: h3.p });
+  const unranked = ruleSwapFailure(records, options, H3_THRESHOLD);
+  const holmed = holm({ H1: h1.p, H2a: h2a.p, H3: unranked.p });
+  // H3's bound at the level Holm judges it at, so the bound and the
+  // adjusted p cannot disagree; the draws are seeded, so p is unchanged.
+  const h3Level = holmed.H3?.level;
+  const h3 =
+    h3Level === undefined
+      ? unranked
+      : ruleSwapFailure(records, options, H3_THRESHOLD, h3Level);
   const beyond = (name: string, estimate: number | null, threshold: number) =>
     holmed[name]?.reject === true && estimate !== null && estimate > threshold;
   const supported = {
@@ -324,6 +355,16 @@ export const contrastsMarkdown = (result: PartA): readonly string[] => {
       ? "–"
       : `${pText(holmed.adjusted)} (${result.supported[name] ? "supported" : "not supported"})`;
   };
+  const h3Holm = result.holm.H3;
+  const confidence = (level: number) => `${Number(((1 - level) * 100).toFixed(2))}%`;
+  const h3Bound = h3Holm === undefined ? "" : ` (${confidence(h3Holm.level)} bound)`;
+  const h3Note =
+    h3Holm === undefined || h3Holm.reached
+      ? []
+      : [
+          "",
+          `H3's lower bound is at the ${confidence(h3Holm.level)} level Holm would have given it; Holm stopped at a smaller p-value before reaching H3, so H3 is not rejected whatever the bound.`,
+        ];
   const h2b = !result.h2b.evaluated
     ? "not evaluated: H2a not supported"
     : result.h2b.nonInferior === null
@@ -334,14 +375,15 @@ export const contrastsMarkdown = (result: PartA): readonly string[] => {
   return [
     "## Registered contrasts (bootstrap)",
     "",
-    "Risk differences in points with 95% percentile intervals from a cluster bootstrap over persons; all models pooled. This is the registered fallback when the mixed model does not converge; on fakes or a development set it says nothing about the hypotheses.",
+    "Risk differences in points with 95% percentile intervals from a cluster bootstrap over persons; all models pooled. This is the registered main test for H1 and H2a; the mixed-effects models are its sensitivity analysis, run outside this harness. On fakes or a development set it says nothing about the hypotheses.",
     "",
     "| Hypothesis | Estimate | Interval | Bootstrap p | Holm-adjusted |",
     "| --- | --- | --- | --- | --- |",
     `| H1: attribution correct, C1 − C0 | ${points(result.h1.estimate)} | [${points(result.h1.low)}, ${points(result.h1.high)}] | ${pText(result.h1.p)} | ${decision("H1")} |`,
     `| H2a: disagreement handled, C2 − C1 | ${points(result.h2a.estimate)} | [${points(result.h2a.low)}, ${points(result.h2a.high)}] | ${pText(result.h2a.p)} | ${decision("H2a")} |`,
     `| H2b: over-hedging, C2 − C1 (non-inferior below 10) | ${points(result.h2b.estimate)} | [${points(result.h2b.low)}, ${points(result.h2b.high)}] | – | ${h2b} |`,
-    `| H3: rule-swap failure share (lower bound against 5) | ${points(result.h3.estimate)} | ≥ ${points(result.h3.low)} | ${pText(result.h3.p)} | ${decision("H3")} |`,
+    `| H3: rule-swap failure share (lower bound against 5) | ${points(result.h3.estimate)} | ≥ ${points(result.h3.low)}${h3Bound} | ${pText(result.h3.p)} | ${decision("H3")} |`,
+    ...h3Note,
   ];
 };
 
