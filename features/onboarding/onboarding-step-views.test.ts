@@ -8,7 +8,7 @@ import {
 } from "@/infrastructure/live-sources";
 
 import { LiveSourcesList, PurposeStep } from "./onboarding-step-views";
-import { DEMO_MISSING_HINT, EMPTY_ANSWERS } from "./onboarding-steps";
+import { EMPTY_ANSWERS } from "./onboarding-steps";
 
 const purpose = (demo: boolean) =>
   renderToStaticMarkup(
@@ -24,18 +24,18 @@ const purpose = (demo: boolean) =>
 const radios = (markup: string) => markup.match(/<input[^>]*type="radio"[^>]*>/g) ?? [];
 
 describe("the purpose step's data choices (#477)", () => {
-  test("without synthetic people the demo cannot be picked and says why", () => {
+  test("without synthetic people the demo is not offered at all", () => {
     const markup = purpose(false);
-    const [demo, own] = radios(markup);
-    expect(demo).toContain("disabled");
-    expect(own).not.toContain("disabled");
-    expect(markup).toContain(DEMO_MISSING_HINT);
+    expect(radios(markup)).toHaveLength(1);
+    expect(markup).not.toContain("Explore the synthetic demo cohort");
+    expect(markup).not.toContain("disabled");
+    expect(markup).toContain("Use my own data");
   });
 
   test("with synthetic people both can be picked", () => {
     const markup = purpose(true);
+    expect(radios(markup)).toHaveLength(2);
     expect(radios(markup).every((radio) => !radio.includes("disabled"))).toBe(true);
-    expect(markup).not.toContain(DEMO_MISSING_HINT);
   });
 });
 

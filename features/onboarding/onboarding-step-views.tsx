@@ -36,7 +36,6 @@ import { HIDDEN_SOURCES_NOTE, usableSourceGroups } from "./usable-sources";
 import {
   DATA_CHOICES,
   type DataChoiceId,
-  DEMO_MISSING_HINT,
   type OnboardingAnswers,
   type RoleId,
   ROLES,
@@ -81,21 +80,17 @@ export const PurposeStep = ({
     <fieldset>
       <legend className="text-eyebrow mb-2">Start with</legend>
       <div className="grid gap-2">
-        {DATA_CHOICES.map((choice) => {
-          const missing = choice.id === "demo" && !demo;
-          return (
-            <ChoiceOption
-              key={choice.id}
-              type="radio"
-              name="data-choice"
-              checked={answers.dataChoice === choice.id}
-              onChange={() => onDataChoice(choice.id)}
-              label={choice.label}
-              hint={missing ? DEMO_MISSING_HINT : choice.hint}
-              disabled={missing}
-            />
-          );
-        })}
+        {DATA_CHOICES.filter((choice) => demo || choice.id !== "demo").map((choice) => (
+          <ChoiceOption
+            key={choice.id}
+            type="radio"
+            name="data-choice"
+            checked={answers.dataChoice === choice.id}
+            onChange={() => onDataChoice(choice.id)}
+            label={choice.label}
+            hint={choice.hint}
+          />
+        ))}
       </div>
     </fieldset>
     <LaterNote>This tailors the starter questions at the end. {dataModeNote}</LaterNote>

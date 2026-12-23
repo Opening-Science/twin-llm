@@ -16,6 +16,7 @@ import { ensureAppUser, findAppUserId } from "@/infrastructure/current-user";
 import {
   exoscalePersonalData,
   gbdEnv,
+  isAppMode,
   isAuthDisabled,
   serverEnv,
 } from "@/infrastructure/env";
@@ -76,6 +77,7 @@ export default async function StartPage() {
         exoscalePersonalData: exoscalePersonalData(env),
       }}
       demo={demo}
+      appMode={isAppMode()}
       onStartThread={startStarterThread}
     />
   );
