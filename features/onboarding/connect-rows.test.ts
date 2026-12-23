@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { connectGroups, linkedNames, sourceAvailability } from "./connect-rows";
+import {
+  type ConnectFacts,
+  connectGroups,
+  connectOffers,
+  linkedNames,
+  skipConnect,
+  sourceAvailability,
+} from "./connect-rows";
 
 const off = { configured: false, connected: false };
 
@@ -116,5 +123,39 @@ describe("source availability", () => {
       note: "Needs Ark and local Carbon-X",
     });
     expect(all["vcf-variants"]).toEqual({ available: true, note: null });
+  });
+});
+
+describe("set up once: the Connect step offers only what is left", () => {
+  const facts = (over: Partial<ConnectFacts> = {}): ConnectFacts => ({
+    oura: { configured: true, connected: true },
+    whoop: { configured: true, connected: false },
+    googleHealth: { configured: false, connected: false },
+    bodyloop: { configured: true, connected: true },
+    arkEnabled: true,
+    ...over,
+  });
+
+  test("linked sources are named on one line, not offered again", () => {
+    const { groups, linked } = connectOffers(connectGroups(facts()));
+    expect(linked).toEqual(["Oura", "BodyLoop", "Ark"]);
+    expect(groups.flatMap((group) => group.rows.map((row) => row.id))).toEqual([
+      "whoop",
+      "google-health",
+    ]);
+  });
+
+  test("in the Mac app a source this server cannot set up is left out", () => {
+    const rows = connectGroups(facts(), { appMode: true }).flatMap((group) => group.rows);
+    expect(rows.some((row) => row.state === "not-set-up")).toBe(false);
+    expect(rows.map((row) => row.id)).not.toContain("google-health");
+    expect(connectGroups(facts()).flatMap((group) => group.rows)).toHaveLength(5);
+  });
+
+  test("with nothing left to link, the step is skipped", () => {
+    const allLinked = facts({ whoop: { configured: true, connected: true } });
+    expect(skipConnect(connectGroups(allLinked, { appMode: true }))).toBe(true);
+    expect(skipConnect(connectGroups(allLinked))).toBe(false);
+    expect(skipConnect(connectGroups(facts(), { appMode: true }))).toBe(false);
   });
 });

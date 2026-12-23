@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
+import { countDemoPeople } from "@/features/onboarding/demo-people";
 import { connectGroups, sourceAvailability } from "@/features/onboarding/connect-rows";
-import { countSubjects } from "@/features/lab/load-simulation";
 import { OnboardingFlow } from "@/features/onboarding/onboarding-flow";
 import {
   demoAvailable,
@@ -16,6 +16,7 @@ import { ensureAppUser, findAppUserId } from "@/infrastructure/current-user";
 import {
   exoscalePersonalData,
   gbdEnv,
+  isAppMode,
   isAuthDisabled,
   serverEnv,
 } from "@/infrastructure/env";
@@ -48,7 +49,7 @@ export default async function StartPage() {
     loadOnboardingOrEmpty(appUserId),
     loadConnectFacts(appUserId),
     countIndexedDocuments(),
-    countSubjects(),
+    countDemoPeople(),
   ]);
   const demo = demoAvailable(people);
 
@@ -57,7 +58,7 @@ export default async function StartPage() {
       initialAnswers={withAvailableChoice(stored.answers, demo)}
       // A finished flow reopens at the start; an unfinished one where it was left.
       initialStep={stored.completed ? 0 : stored.step}
-      connectGroups={connectGroups(facts)}
+      connectGroups={connectGroups(facts, { appMode: isAppMode() })}
       sourceAvailability={sourceAvailability({
         dataMode: env.DATA_MODE,
         guidelineDocuments: documents.guidelines,
@@ -76,6 +77,7 @@ export default async function StartPage() {
         exoscalePersonalData: exoscalePersonalData(env),
       }}
       demo={demo}
+      appMode={isAppMode()}
       onStartThread={startStarterThread}
     />
   );
