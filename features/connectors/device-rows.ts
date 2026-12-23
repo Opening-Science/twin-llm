@@ -21,6 +21,13 @@ export type DeviceRowInput = Readonly<{
   failed: boolean;
   /** Shown while the source is not linked, e.g. what it is for. */
   idleDetail?: string | null;
+  /**
+   * How a source this server has no app keys for reads: "setup" names it on
+   * the Connectors page, where its setup is; "plain" reads as not linked, on
+   * the Dashboard; "app" says it is coming, in the Mac app, whose person
+   * never sets keys (docs/mac-app.md).
+   */
+  notSetUp?: "setup" | "plain" | "app";
 }>;
 
 /** A link with no sync for longer than this is stale. */
@@ -64,10 +71,14 @@ export type DeviceStatus = NonNullable<DeviceRow["status"]>;
 
 /** One word per state; the tone is the second cue, never the only one. */
 export const deviceStatus = (
-  { configured, connected, lastSyncAt, failed }: DeviceRowInput,
+  { configured, connected, lastSyncAt, failed, notSetUp = "setup" }: DeviceRowInput,
   now: number,
 ): DeviceStatus => {
-  if (!configured) return { word: "Not set up", tone: "neutral" };
+  if (!configured) {
+    if (notSetUp === "app") return { word: "Coming soon", tone: "neutral" };
+    if (notSetUp === "plain") return { word: "Not linked", tone: "neutral" };
+    return { word: "Not set up", tone: "neutral" };
+  }
   if (failed) return { word: "Error", tone: "warn" };
   if (!connected) return { word: "Not linked", tone: "neutral" };
   const then = lastSyncAt ? Date.parse(lastSyncAt) : Number.NaN;
