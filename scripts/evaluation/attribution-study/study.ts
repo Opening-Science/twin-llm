@@ -4,13 +4,16 @@
  *   bun run attribution:study -- --items .attribution-study/dev-seed6509/items.json --model fake:first_listed
  *   bun run attribution:study -- --items <items.json> --model ollama:qwen3:4b --repeats 3 --counterfactual
  *   bun run attribution:study -- --items <items.json> --model ollama:qwen3:4b --temperature 0
+ *   bun run attribution:study -- --items <items.json> --model ollama:qwen3:4b --resume
  *   bun run attribution:study -- --report <records.jsonl>
  *
  * Runs every item (and, with --counterfactual, its variants) under the
  * conditions asked for (default C0,C1,C2), writes one JSON line per answer
  * to `records.jsonl` as it lands and the report to `report.md`, both in
  * --out (default: beside the items, `run-<model>`). `--report` only
- * rewrites the report from a records file. A model is `fake:<policy>` or
+ * rewrites the report from a records file. `--resume` keeps the answers
+ * already in --out's `records.jsonl` and asks only the missing ones, so a
+ * run can be stopped and started again in pieces. A model is `fake:<policy>` or
  * `ollama:<tag>` on this machine; nothing leaves it. The items are synthetic;
  * the run reads no person's data and has no path to a database.
  */
@@ -23,6 +26,7 @@ import { studyItems } from "./counterfactual";
 import { studyReport } from "./report";
 import {
   type AnswerModel,
+  answerKey,
   FAKE_POLICIES,
   fakeModel,
   ollamaModel,
@@ -58,6 +62,7 @@ export type StudyArgs =
       conditions: readonly Condition[];
       repeats: number;
       counterfactual: boolean;
+      resume: boolean;
       out: string;
     }>;
 
@@ -88,6 +93,7 @@ export const parseStudyArgs = (argv: readonly string[]): StudyArgs | string => {
     conditions: conditions as Condition[],
     repeats,
     counterfactual: argv.includes("--counterfactual"),
+    resume: argv.includes("--resume"),
     out:
       flag(argv, "--out") ??
       join(dirname(items), `run-${model.id.replace(/[^a-z0-9.-]+/gi, "-")}`),
@@ -99,6 +105,29 @@ const readRecords = (text: string): readonly StudyRecord[] =>
     .split("\n")
     .filter((line) => line.trim() !== "")
     .map((line) => JSON.parse(line) as StudyRecord);
+
+/** The saved records of an earlier run; a missing file is an empty run. */
+const readSaved = async (
+  path: string,
+): Promise<Readonly<{ records: readonly StudyRecord[]; dropped: number }>> => {
+  let text = "";
+  try {
+    text = await readFile(path, "utf8");
+  } catch {
+    return { records: [], dropped: 0 };
+  }
+  const records: StudyRecord[] = [];
+  let dropped = 0;
+  for (const line of text.split("\n")) {
+    if (line.trim() === "") continue;
+    try {
+      records.push(JSON.parse(line) as StudyRecord);
+    } catch {
+      dropped += 1;
+    }
+  }
+  return { records, dropped };
+};
 
 const reportMeta = (records: readonly StudyRecord[]) => ({
   title: "Source attribution study",
@@ -137,14 +166,56 @@ export const runStudyCli = async (
   const out = resolve(args.out);
   await mkdir(out, { recursive: true });
   const recordsPath = join(out, "records.jsonl");
-  await writeFile(recordsPath, "");
   const cells = studyCells(studyItems(file.items, args.counterfactual), args.conditions);
-  const records = await runStudy({
-    cells,
-    models: [args.model],
-    repeats: args.repeats,
-    onRecord: (record) => appendFile(recordsPath, `${JSON.stringify(record)}\n`),
-  });
+  const done = new Map<string, StudyRecord>();
+  if (args.resume) {
+    const saved = await readSaved(recordsPath);
+    const planned = new Set(
+      cells.flatMap(({ study, condition }) =>
+        Array.from({ length: args.repeats }, (_, index) =>
+          answerKey({
+            model: args.model.id,
+            itemId: study.item.id,
+            condition,
+            repeat: index + 1,
+          }),
+        ),
+      ),
+    );
+    const stray = saved.records.find((record) => !planned.has(answerKey(record)));
+    if (stray !== undefined) {
+      io.stderr.write(
+        `${recordsPath} holds ${answerKey(stray)}, which this run would not ask; resume with the same items, model, conditions and repeats, or choose another --out.\n`,
+      );
+      return 1;
+    }
+    for (const record of saved.records) done.set(answerKey(record), record);
+    // A line cut off by a stop is dropped, so its answer is asked again.
+    if (saved.dropped > 0) {
+      await writeFile(
+        recordsPath,
+        saved.records.map((r) => `${JSON.stringify(r)}\n`).join(""),
+      );
+    }
+    io.stdout.write(
+      `Resuming: ${done.size} answers kept${saved.dropped > 0 ? `, ${saved.dropped} unreadable line dropped` : ""}\n`,
+    );
+  } else {
+    await writeFile(recordsPath, "");
+  }
+  let records: readonly StudyRecord[];
+  try {
+    records = await runStudy({
+      cells,
+      models: [args.model],
+      repeats: args.repeats,
+      done,
+      onRecord: (record) => appendFile(recordsPath, `${JSON.stringify(record)}\n`),
+    });
+  } catch (caught) {
+    io.stderr.write(`${caught instanceof Error ? caught.message : String(caught)}\n`);
+    return 1;
+  }
   await writeFile(join(out, "report.md"), studyReport(records, reportMeta(records)));
   const errors = records.filter((record) => record.error !== null).length;
   io.stdout.write(
