@@ -98,7 +98,7 @@ describe("generate-local.sh presets", () => {
       err: "synthea: population must be a positive whole number (got: 0)",
     });
     expect(dryRun(["--preset", "big"]).err).toBe(
-      "synthea: unknown preset: big (eval, training or held-out)",
+      "synthea: unknown preset: big (eval, training, held-out or demo)",
     );
     expect(dryRun(["--age", "4075"]).err).toBe(
       "synthea: age must look like 40-75 (got: 4075)",
@@ -112,6 +112,7 @@ describe("generate-local.sh presets", () => {
         preset.endDate,
       ]),
     ).toEqual([
+      ["20260101", "20260101"],
       ["20260101", "20260101"],
       ["20260101", "20260101"],
       ["20260101", "20260101"],

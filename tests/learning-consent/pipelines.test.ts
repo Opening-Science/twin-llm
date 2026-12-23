@@ -189,7 +189,8 @@ const NOT_LEARNING: Readonly<Record<string, string>> = {
     "writes the reference-scan list (identifiers only) to the ignored vitronic folder; no learning",
   "anatomy:fetch": PUBLIC,
   "anatomy:bake-rigged": "bakes shipped anatomy meshes; no data rows",
-  "anatomy:bake-fitted-vessels": "bakes fitted reference vessels from the pinned atlases; no data rows",
+  "anatomy:bake-fitted-vessels":
+    "bakes fitted reference vessels from the pinned atlases; no data rows",
   "blender:fit-atlas":
     "fits pinned atlases to synthetic demo bodies in Blender; no data rows",
   "blender:cleanup": "cleans the synthetic demo body in Blender; refuses BodyLoop paths",
@@ -208,6 +209,8 @@ const NOT_LEARNING: Readonly<Record<string, string>> = {
   "synthea:generate": GENERATOR,
   "synthea:s7": GENERATOR,
   "synthea:pin": GENERATOR,
+  "demo:load":
+    "makes the synthetic demo cohort from fixed seeds and loads it into the warehouse; reads no person's rows",
   "rhythm-bench":
     "benchmarks the rhythm detector on simulated signals and the public PhysioNet AFDB, never the app's rows",
   "rhythm-bench:resolution":

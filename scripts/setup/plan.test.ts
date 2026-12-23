@@ -688,7 +688,7 @@ describe("pageReadiness", () => {
     };
     expect(pageReadiness(state).map((page) => page.detail)).toEqual([
       "no synthetic cohort loaded: bun run setup:local",
-      "needs open-twin-synthea-trimmed-3 or synthea-v4-seed42: bun run setup:local",
+      "needs open-twin-synthea-trimmed-3 or synthea-v4-seed42 or synthea-v4-seed2412: bun run setup:local",
       "all installed",
       "rigged bodies missing (anny-adult-f.rigged.glb): bun run anatomy:fetch downloads them from release anatomy-rigged-v1; offline, bun run anatomy:bake-rigged after installing uv (uv not found: brew install uv)",
       "Ollama not answering at http://127.0.0.1:11434: start it (ollama serve), then ollama pull qwen3:8b && ollama pull nomic-embed-text",

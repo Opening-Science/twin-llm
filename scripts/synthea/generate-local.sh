@@ -8,6 +8,7 @@
 #   bun run synthea:generate -- --preset eval             # synthea-v4-seed42 (N=30, 40–75)
 #   bun run synthea:generate -- --preset training         # synthea-v4-seed4242 (N=10,000)
 #   bun run synthea:generate -- --preset held-out         # synthea-v4-seed9001 (N=1,000)
+#   bun run synthea:generate -- --preset demo             # synthea-v4-seed2412 (N=50, 30–80), the Mac app's demo
 #   bun run synthea:generate -- --population 12 --seed 7 --age 40-75   # → .synthea/synthea-v4-seed7/fhir
 #   bun run synthea:generate -- --preset training --population 12 --dry-run
 #
@@ -77,7 +78,8 @@ case "$PRESET" in
   eval) P_POPULATION=30 P_SEED=42 P_CLINICIAN_SEED=43 P_AGE=40-75 P_REFERENCE_DATE=20260101 P_END_DATE=20260101 ;;
   training) P_POPULATION=10000 P_SEED=4242 P_CLINICIAN_SEED=4243 P_AGE=40-75 P_REFERENCE_DATE=20260101 P_END_DATE=20260101 ;;
   held-out) P_POPULATION=1000 P_SEED=9001 P_CLINICIAN_SEED=9002 P_AGE=40-75 P_REFERENCE_DATE=20260101 P_END_DATE=20260101 ;;
-  *) die "unknown preset: $PRESET (eval, training or held-out)" ;;
+  demo) P_POPULATION=50 P_SEED=2412 P_CLINICIAN_SEED=2413 P_AGE=30-80 P_REFERENCE_DATE=20260101 P_END_DATE=20260101 ;;
+  *) die "unknown preset: $PRESET (eval, training, held-out or demo)" ;;
 esac
 
 POPULATION="${ARG_POPULATION:-${SYNTHEA_POPULATION:-$P_POPULATION}}"
@@ -141,7 +143,12 @@ else
 fi
 OUT_DIR="${ROOT}/${OUT_REL}"
 CACHE_DIR="${ROOT}/.synthea/cache"
-JAR="${CACHE_DIR}/synthea-with-dependencies.jar"
+# SYNTHEA_JAR names a JAR elsewhere; it is checked like the cached one and never
+# downloaded over. JAVA_HOME, when set, picks the Java.
+JAR="${SYNTHEA_JAR:-${CACHE_DIR}/synthea-with-dependencies.jar}"
+if [[ -n "${JAVA_HOME:-}" ]]; then
+  PATH="$JAVA_HOME/bin:$PATH"
+fi
 PROPS="${OUT_DIR}/synthea.properties"
 
 require_java() {
@@ -165,6 +172,8 @@ java_version() {
 ensure_jar() {
   mkdir -p "$CACHE_DIR"
   if [[ ! -f "$JAR" ]]; then
+    [[ -z "${SYNTHEA_JAR:-}" && -z "${SYNTHEA_NO_DOWNLOAD:-}" ]] ||
+      die "no Synthea JAR at $JAR, and this run does not download"
     command -v curl >/dev/null 2>&1 || die "curl is required to download the Synthea JAR"
     echo "synthea: downloading $SYNTHEA_VERSION …"
     curl -fsSL -o "$JAR.partial" "$SYNTHEA_JAR_URL"

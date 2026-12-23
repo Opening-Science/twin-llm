@@ -11,10 +11,12 @@ import { DEMO_SUBJECT_WHERE } from "@/packages/query-tools/synthetic-display";
 import { demoSubjectOnly } from "./cohort-ports";
 
 describe("Demo cohorts", () => {
-  test("lists the fixtures and the evaluation cohort, never training or held-out", () => {
+  test("lists the fixtures, the evaluation cohort and the Mac app's demo, never training or held-out", () => {
     expect(DEMO_SUBJECT_WHERE).toEqual({
       isSynthetic: true,
-      cohortId: { in: ["open-twin-synthea-trimmed-3", "synthea-v4-seed42"] },
+      cohortId: {
+        in: ["open-twin-synthea-trimmed-3", "synthea-v4-seed42", "synthea-v4-seed2412"],
+      },
     });
     expect(
       SYNTHETIC_COHORTS.filter((id) => !(DEMO_COHORTS as readonly string[]).includes(id)),
