@@ -14,6 +14,8 @@ const KNOWN: Readonly<Record<string, string>> = {
   "features/synthea/synthea-runner.ts": "an environment of its own",
   // The Lab's `git rev-parse`; the Mac app's server has no Lab.
   "features/lab/run-lab-checks.ts": "website only",
+  // demo:load on a synthetic server's first start; never in the Mac app, and PATH, HOME, DATABASE_URL and DATA_MODE only.
+  "infrastructure/demo-first-start-runtime.ts": "never in app mode",
 };
 
 const STARTS_A_PROGRAM = /node:child_process|Bun\.spawn|\bnew Worker\(/;
