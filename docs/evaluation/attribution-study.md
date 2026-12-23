@@ -141,7 +141,11 @@ recorded as an error and counted as a failure (on the agree stratum, as over-hed
 sends a seed hashed from model, item, condition and repeat (`callSeed`), so
 a rerun of a cell asks Ollama for the same draw, and redirects are refused.
 Each answer is a line of `records.jsonl` with its full prompt, seed, answer
-and score; `report.md` gives every outcome per condition with
+and score. A run started again with `--resume` keeps the answers already in
+its `records.jsonl` (errors included), asks only the missing ones and drops a
+line cut off by the stop; it refuses a file from a different run (other items,
+model, conditions or repeats) or an answer whose saved prompt differs, so a
+long run can go in pieces. Without `--resume` the file starts empty; `report.md` gives every outcome per condition with
 the Wilson 95% interval, citation precision and recall, the verdict counts,
 and the counterfactual tests. Each pairs a C1 answer with its variant (same
 model, item and repeat): the rule swap over citation-correct answers (H3),
