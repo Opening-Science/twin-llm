@@ -18,7 +18,8 @@ import {
 
 import { SYNTHETIC_WHOOP_PAYLOAD } from "@/features/whoop/fixtures/synthetic-sync-payload";
 
-const OPTIONS = { subjectKey: "synthetic-wearer-1", timestamp: "2026-01-05T00:00:00Z" };
+const SYNTHETIC_SUBJECT = "synthetic-wearer-1";
+const OPTIONS = { subjectKey: SYNTHETIC_SUBJECT, timestamp: "2026-01-05T00:00:00Z" };
 
 const observations = (bundle: Bundle): Observation[] =>
   (bundle.entry ?? [])
