@@ -171,7 +171,9 @@ export const CompareScreen = ({
           )}
         >
           {hasPanel ? (
-            <div className="xl:col-start-2 xl:row-start-1">
+            // The cell runs the whole thread's height, so the panel inside can
+            // stick in view as the thread scrolls (`.compare-outputs-panel`).
+            <div className="xl:col-start-2 xl:row-start-1 xl:self-stretch">
               <OutputsPanel
                 entries={entries}
                 mode={outputsMode}
