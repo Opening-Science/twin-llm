@@ -171,6 +171,13 @@ const canChat = ({ name, capabilities }: z.infer<typeof ollamaTag>): boolean =>
   capabilities === undefined ? !/embed/i.test(name) : capabilities.includes("completion");
 
 /**
+ * Copies made for a benchmark run (`b1-gpt-oss-20b`): the evaluation calls
+ * them by tag, but nobody should pick one to chat with.
+ */
+const isBenchmarkCopy = ({ name }: z.infer<typeof ollamaTag>): boolean =>
+  /^b\d+-/.test(name);
+
+/**
  * Ollama `GET /api/tags`. The tag stays in the id (`qwen3:8b`) because Ollama
  * resolves a bare name only to `:latest`; that one suffix is dropped.
  *
@@ -185,7 +192,7 @@ export const parseOllamaTags = (
   const tags = validRows(payload, "models", ollamaTag);
   if (tags === null) return null;
   return tags
-    .filter(canChat)
+    .filter((tag) => canChat(tag) && !isBenchmarkCopy(tag))
     .map((tag): CatalogModel => {
       const id = tag.name.endsWith(":latest")
         ? tag.name.slice(0, -":latest".length)
