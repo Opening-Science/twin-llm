@@ -59,6 +59,7 @@ describe("parseStudyArgs", () => {
       conditions: ["C0", "C1", "C2"],
       repeats: 1,
       counterfactual: false,
+      resume: false,
       out: join(dir, "run-fake-first-listed"),
     });
   });
@@ -110,6 +111,54 @@ describe("runStudyCli", () => {
       0,
     );
     expect(await readFile(join(out, "report.md"), "utf8")).toBe(report);
+  });
+
+  test("--resume keeps saved answers and asks only the missing ones", async () => {
+    const out = join(dir, "resume");
+    const args = ["--items", itemsPath, "--model", "fake:first_listed", "--out", out];
+    expect(await runStudyCli(args, io().io)).toBe(0);
+    const recordsPath = join(out, "records.jsonl");
+    const full = (await readFile(recordsPath, "utf8")).trim().split("\n");
+    const report = await readFile(join(out, "report.md"), "utf8");
+
+    // A stop after three answers, the last line cut off part-way.
+    await writeFile(
+      recordsPath,
+      `${full.slice(0, 3).join("\n")}\n${full[3].slice(0, 40)}`,
+    );
+    const resumed = io();
+    expect(await runStudyCli([...args, "--resume"], resumed.io)).toBe(0);
+    expect(resumed.out.join("")).toContain(
+      "Resuming: 3 answers kept, 1 unreadable line dropped",
+    );
+    const after = (await readFile(recordsPath, "utf8")).trim().split("\n");
+    expect(after).toEqual(full);
+    expect(await readFile(join(out, "report.md"), "utf8")).toBe(report);
+
+    // Nothing left to ask: the file stays as it is.
+    expect(await runStudyCli([...args, "--resume"], io().io)).toBe(0);
+    expect((await readFile(recordsPath, "utf8")).trim().split("\n")).toEqual(full);
+  });
+
+  test("--resume refuses saved answers from a different run", async () => {
+    const out = join(dir, "resume-other");
+    const base = ["--items", itemsPath, "--model", "fake:first_listed", "--out", out];
+    expect(await runStudyCli([...base, "--repeats", "2"], io().io)).toBe(0);
+    const result = io();
+    expect(await runStudyCli([...base, "--resume"], result.io)).toBe(1);
+    expect(result.err.join("")).toContain("which this run would not ask");
+  });
+
+  test("--resume with no saved file runs everything", async () => {
+    const out = join(dir, "resume-fresh");
+    const result = io();
+    expect(
+      await runStudyCli(
+        ["--items", itemsPath, "--model", "fake:first_listed", "--out", out, "--resume"],
+        result.io,
+      ),
+    ).toBe(0);
+    expect(result.out.join("")).toContain("Resuming: 0 answers kept");
   });
 
   test("refuses a file that is not a W1 items file", async () => {

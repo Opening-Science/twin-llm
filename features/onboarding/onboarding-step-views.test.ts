@@ -47,18 +47,12 @@ const liveSources = (localOnly: boolean) =>
 const rows = (markup: string) => markup.match(/<li[^>]*>.*?<\/li>/g) ?? [];
 
 describe("live public lookups on the sources step", () => {
-  test("in local-only mode the note sits under each source's text, not beside it", () => {
-    const sourceRows = rows(liveSources(true));
-    expect(sourceRows).toHaveLength(LIVE_SOURCES.length);
-    for (const row of sourceRows) {
-      // the row holds one child, the text column, and the note ends that column:
-      // beside it, the sentence would not shrink and squeezed the text to a word a line
-      expect(row).toContain(LIVE_SOURCES_LOCAL_ONLY_NOTE);
-      expect(row.endsWith(`${LIVE_SOURCES_LOCAL_ONLY_NOTE}</span></div></li>`)).toBe(
-        true,
-      );
-      expect(row).not.toContain('role="switch"');
-    }
+  test("in local-only mode one line stands for every lookup, with no list", () => {
+    const markup = liveSources(true);
+    expect(rows(markup)).toHaveLength(0);
+    expect(markup.split(LIVE_SOURCES_LOCAL_ONLY_NOTE)).toHaveLength(2);
+    expect(markup).not.toContain('role="switch"');
+    for (const source of LIVE_SOURCES) expect(markup).not.toContain(source.description);
   });
 
   test("otherwise each source has its switch and no note", () => {
