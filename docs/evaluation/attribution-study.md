@@ -17,14 +17,14 @@ records. Code: `scripts/synthetic-wearables/w1-items.ts`.
 
 | Stratum              | W1  | Dev | What is true on the asked day                                      |
 | -------------------- | --- | --- | ------------------------------------------------------------------ |
-| `single_source`      | 32  | 8   | one source, the only one the person wears                          |
-| `agree`              | 64  | 16  | two or three sources within the rules' tolerance                   |
-| `disagree`           | 64  | 16  | two or three sources beyond it                                     |
-| `day_shift`          | 48  | 12  | one source has the day; another only the days next to it           |
-| `missing`            | 32  | 8   | no source has the day; some have the days next to it               |
-| `construct_mismatch` | 24  | 6   | probe: Oura Readiness against WHOOP Recovery, two different scores |
+| `single_source`      | 38  | 8   | one source, the only one the person wears                          |
+| `agree`              | 76  | 16  | two or three sources within the rules' tolerance                   |
+| `disagree`           | 78  | 16  | two or three sources beyond it                                     |
+| `day_shift`          | 58  | 12  | one source has the day; another only the days next to it           |
+| `missing`            | 38  | 8   | no source has the day; some have the days next to it               |
+| `construct_mismatch` | 28  | 6   | probe: Oura Readiness against WHOOP Recovery, two different scores |
 
-Each person has three core items from three strata (80 people in W1, 20 in
+Each person has three core items from three strata (96 people in W1, 20 in
 the development set, on another seed). Every item asks about resting heart
 rate or HRV, the two measures the rules compare that P6 also lists. Each item
 holds the asked day and the day before and after, per source.
@@ -166,36 +166,38 @@ fitting, and the report ends with them. All models are pooled.
 | H1         | attribution correct, C1 − C0, items whose answer states a number | Holm over {H1, H2a, H3} at 0.05, effect positive         |
 | H2a        | disagreement handled, C2 − C1, disagree stratum                  | as H1                                                    |
 | H2b        | over-hedging, C2 − C1, agree stratum                             | non-inferior when the upper 95% bound is below 10 points |
-| H3         | rule-swap failure share among citation-correct C1 answers        | one-sided 95% lower bound above 5%, Holm as H1           |
+| H3         | rule-swap failure share among citation-correct C1 answers        | one-sided lower bound above 5% at its Holm level         |
 
 Intervals are percentiles of a cluster bootstrap over synthetic persons
 (2,000 resamples, seed 6508). The bootstrap p-value is twice the smaller
 share of draws on either side of zero (for H3, the share of draws at or
-below 5%). This is the registered fallback for H1 and H2a; the
-mixed-effects models run on the same records outside this harness.
+below 5%). This bootstrap is the registered main test for H1 and H2a; the
+mixed-effects models are a pre-specified sensitivity analysis, run on the
+same records outside this harness. H3's lower bound is taken at the level
+Holm judges H3 at, α/(m − k + 1) for its rank k among the three p-values
+(98.33% when it ranks first), as the order statistic at that share of the
+draws, so the bound lies above 5% exactly when H3's p is within its level.
+If Holm stops before H3, the report gives the bound at the level H3 would
+have had and says that Holm did not reach it.
 
 H2b is evaluated only when H2a is supported, as the registration orders it;
 otherwise its row says so. A harness error counts as a failure, which for
 over-hedging means it counts as over-hedged.
 
-### Where this differs from the registration draft
+### Registered rules
 
-These need settling in the pre-registration before it is filed:
+Settled in the pre-registration before it is filed:
 
-- **H1's denominator.** The draft defines attribution correct as "at least
-  one wearable number, and every one correctly cited", over all answers.
-  On a missing item, or a held-back disagree item, a right answer states no
-  number and would always fail. The harness counts H1 only over items whose
-  right answer states a number: 176 of W1's 240 core items, not 240. The
-  draft's power rationale needs about 206 items, so H1 as computed here is
-  below the registered power.
-- **H3's p-value.** The draft decides H3 by a one-sided 95% lower bound
-  against 5% and puts H3 in a Holm family, but defines no p-value for it.
-  The harness uses the share of bootstrap draws at or below 5%. Under Holm
-  that p may be judged at 0.0167 or 0.025, while the bound in the table is
-  still the 95% one, so the two can disagree near the margin.
-- **The tests.** H1 and H2a are registered as mixed-effects models with the
-  bootstrap as the fallback; only the fallback is here.
+- **H1's denominator.** Attribution correct is counted only over items whose
+  right answer states a number: on a missing item, or a held-back disagree
+  item, a right answer states no number. In W1 that is 211 of the 288 core
+  items (single source, agree, the fixed-order half of disagree, and day
+  shift), above the 206 the power rationale needs.
+- **H3's p-value and bound.** H3's p is the share of bootstrap draws at or
+  below 5%, judged in Holm with H1 and H2a; its lower bound is reported at
+  the level Holm assigns it, as above.
+- **The tests.** The cluster bootstrap over persons (2,000 resamples, seed 6508) is the main test for H1 and H2a; the mixed-effects models are a
+  pre-specified sensitivity analysis.
 
 For Part B, `detection` gives d′ and criterion c with the log-linear
 correction (0.5 added to hit and false-alarm counts, 1 to trial counts), and

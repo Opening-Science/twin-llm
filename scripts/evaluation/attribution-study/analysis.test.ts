@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { randomFor } from "../../../infrastructure/seeded-random";
 import { DEV_OPTIONS, generateW1 } from "../../synthetic-wearables/w1-items";
 
 import {
@@ -8,6 +9,7 @@ import {
   detection,
   holm,
   incompleteBeta,
+  lowerBound,
   partA,
   probit,
   riskDifference,
@@ -79,9 +81,9 @@ describe("welch", () => {
 describe("holm", () => {
   test("step-down: stops at the first test it cannot reject", () => {
     expect(holm({ H1: 0.01, H2a: 0.04, H3: 0.03 })).toEqual({
-      H1: { adjusted: 0.03, reject: true },
-      H3: { adjusted: 0.06, reject: false },
-      H2a: { adjusted: 0.06, reject: false },
+      H1: { adjusted: 0.03, reject: true, level: 0.05 / 3, reached: true },
+      H3: { adjusted: 0.06, reject: false, level: 0.025, reached: true },
+      H2a: { adjusted: 0.06, reject: false, level: 0.05, reached: false },
     });
   });
 
@@ -145,6 +147,46 @@ describe("partA", () => {
     expect(h3.p).toBe(0);
   });
 
+  test("H3's bound is at its Holm level and agrees with the adjusted p", () => {
+    const result = partA(records, QUICK);
+    const h3 = result.holm.H3!;
+    expect(h3.level).toBeCloseTo(0.05 / 3, 10);
+    expect(result.h3.low).toBe(ruleSwapFailure(records, QUICK, 0.05, h3.level).low);
+    expect(result.h3.low! > 0.05).toBe(h3.reject);
+    expect(contrastsMarkdown(result).find((line) => line.startsWith("| H3:"))).toContain(
+      "(98.33% bound)",
+    );
+  });
+
+  test("when Holm stops before H3, the report says the bound was not reached", () => {
+    const result = partA(records, QUICK);
+    const stopped = {
+      ...result,
+      holm: {
+        ...result.holm,
+        H3: { adjusted: 1, reject: false, level: 0.025, reached: false },
+      },
+    };
+    const lines = contrastsMarkdown(stopped);
+    expect(lines.find((line) => line.startsWith("| H3:"))).toContain("(97.5% bound)");
+    expect(lines.join("\n")).toContain(
+      "Holm stopped at a smaller p-value before reaching H3",
+    );
+  });
+
+  test("lowerBound decides as the share of draws at or below the threshold", () => {
+    const random = randomFor(11, "bound");
+    for (let trial = 0; trial < 200; trial += 1) {
+      const n = 20 + Math.floor(random() * 200);
+      const draws = Array.from({ length: n }, () => Math.round(random() * 20) / 100).sort(
+        (a, b) => a - b,
+      );
+      const level = [0.05, 0.025, 0.05 / 3][trial % 3]!;
+      const share = draws.filter((value) => value <= 0.05).length / n;
+      expect(lowerBound(draws, level)! > 0.05).toBe(share <= level);
+    }
+  });
+
   test("H2b reports non-inferiority from the upper bound", () => {
     const result = partA(records, QUICK);
     expect(result.h2b.estimate).toBe(0);
@@ -179,8 +221,9 @@ describe("partA", () => {
 describe("contrastsMarkdown", () => {
   test("H2b says it was not evaluated when H2a is not supported", () => {
     const row =
-      contrastsMarkdown(partA(records, QUICK)).find((line) => line.startsWith("| H2b:")) ??
-      "";
+      contrastsMarkdown(partA(records, QUICK)).find((line) =>
+        line.startsWith("| H2b:"),
+      ) ?? "";
     expect(row).toContain("not evaluated: H2a not supported");
   });
 

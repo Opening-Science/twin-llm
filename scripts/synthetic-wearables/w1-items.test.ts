@@ -30,10 +30,10 @@ const onDay = (item: W1Item): readonly W1Metric[] =>
   item.metrics.filter((metric) => metric.date === item.askedDay);
 
 describe("generateW1", () => {
-  test("the registered counts: 240 core items over 80 people, and 24 probes", () => {
+  test("the registered counts: 288 core items over 96 people, and 28 probes", () => {
     const counts = countW1(w1);
-    expect(core).toHaveLength(240);
-    expect(counts.people).toBe(80);
+    expect(core).toHaveLength(288);
+    expect(counts.people).toBe(96);
     expect(counts.byStratum).toEqual({ ...W1_QUOTAS, construct_mismatch: W1_PROBES });
   });
 
