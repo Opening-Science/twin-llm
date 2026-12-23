@@ -105,12 +105,15 @@ describe("the demo cohort choice (#477)", () => {
     expect(demoAvailable("unread")).toBe(false);
   });
 
-  test("a saved demo answer is dropped when the demo is not there", () => {
+  test("without the demo, the only choice left is picked", () => {
     const saved = { ...EMPTY_ANSWERS, dataChoice: "demo" as const };
-    expect(withAvailableChoice(saved, false).dataChoice).toBeNull();
+    expect(withAvailableChoice(saved, false).dataChoice).toBe("own");
     expect(withAvailableChoice(saved, true).dataChoice).toBe("demo");
     const own = { ...EMPTY_ANSWERS, dataChoice: "own" as const };
     expect(withAvailableChoice(own, false).dataChoice).toBe("own");
+    // The only choice is picked, so Continue needs just a role.
+    expect(withAvailableChoice(EMPTY_ANSWERS, false).dataChoice).toBe("own");
+    expect(withAvailableChoice(EMPTY_ANSWERS, true).dataChoice).toBeNull();
   });
 });
 

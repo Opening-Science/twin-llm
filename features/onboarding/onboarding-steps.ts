@@ -71,12 +71,15 @@ export const purposeNote = (
   { demo, appMode }: Readonly<{ demo: boolean; appMode: boolean }>,
 ): string => (appMode && !demo ? "" : dataModeNote);
 
-/** A saved "demo" answer is dropped when the demo is not there to explore. */
+/**
+ * Without the demo, "Use my own data" is the only choice, so it is picked:
+ * a saved "demo" answer or no answer becomes "own", and Continue works at once.
+ */
 export const withAvailableChoice = (
   answers: OnboardingAnswers,
   demo: boolean,
 ): OnboardingAnswers =>
-  !demo && answers.dataChoice === "demo" ? { ...answers, dataChoice: null } : answers;
+  !demo && answers.dataChoice !== "own" ? { ...answers, dataChoice: "own" } : answers;
 
 export type OnboardingAnswers = Readonly<{
   roles: readonly RoleId[];
