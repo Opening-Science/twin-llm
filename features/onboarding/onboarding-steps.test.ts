@@ -6,10 +6,12 @@ import {
   demoAvailable,
   EMPTY_ANSWERS,
   isLastStep,
+  moveStep,
   normaliseAnswers,
   onboardingReducer,
   purposeNote,
   type OnboardingState,
+  openingStep,
   stepLabel,
   withAvailableChoice,
 } from "./onboarding-steps";
@@ -125,5 +127,23 @@ describe("the purpose step's data-mode sentence", () => {
   test("stays everywhere else", () => {
     expect(purposeNote(note, { demo: true, appMode: true })).toBe(note);
     expect(purposeNote(note, { demo: false, appMode: false })).toBe(note);
+  });
+});
+
+describe("a skipped step is passed over", () => {
+  test("forward and back step over Connect when it is skipped", () => {
+    expect(moveStep(0, 1, ["connect"])).toBe(2);
+    expect(moveStep(2, -1, ["connect"])).toBe(0);
+    expect(moveStep(0, 1)).toBe(1);
+  });
+
+  test("a saved place on a skipped step opens at the next one", () => {
+    expect(openingStep(1, ["connect"])).toBe(2);
+    expect(openingStep(1)).toBe(1);
+  });
+
+  test("the progress counts only the steps shown", () => {
+    expect(stepLabel(2, ["connect"])).toBe("Step 2 of 4");
+    expect(stepLabel(2)).toBe("Step 3 of 5");
   });
 });

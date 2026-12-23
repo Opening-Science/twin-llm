@@ -20,7 +20,12 @@ import { cn } from "@/infrastructure/ui";
 import { buttonClassName } from "@/infrastructure/ui-kit/button";
 import { StatusBadge, type StatusTone } from "@/infrastructure/ui-kit/status-badge";
 
-import type { ConnectGroup, ConnectState, SourceAvailability } from "./connect-rows";
+import {
+  type ConnectGroup,
+  connectOffers,
+  type ConnectState,
+  type SourceAvailability,
+} from "./connect-rows";
 import {
   dataModeSentence,
   HOW_TO_SWITCH,
@@ -104,56 +109,68 @@ const CONNECT_TONE: Readonly<Record<ConnectState, StatusTone>> = {
   "not-set-up": "off",
 };
 
-export const ConnectStep = ({ groups }: { readonly groups: readonly ConnectGroup[] }) => (
-  <div className="flex flex-col gap-5">
-    {groups.map((group) => (
-      <section key={group.label} aria-label={group.label}>
-        <h2 className="text-eyebrow mb-2">{group.label}</h2>
-        <ul className="border-border divide-border divide-y rounded-lg border">
-          {group.rows.map((row) => (
-            <li
-              key={row.id}
-              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-x-2 text-sm font-medium">
-                  {row.name}
-                  <StatusBadge tone={CONNECT_TONE[row.state]}>
-                    {row.stateLabel}
-                  </StatusBadge>
-                </p>
-                <p className="text-muted-foreground text-xs leading-relaxed">
-                  {row.purpose}
-                </p>
-              </div>
-              {row.action &&
-                (row.action.external ? (
-                  <a href={row.action.href} className={buttonClassName({ size: "sm" })}>
-                    {row.action.label}
-                  </a>
-                ) : (
-                  <Link
-                    href={row.action.href}
-                    className={buttonClassName({ size: "sm" })}
-                  >
-                    {row.action.label}
-                  </Link>
-                ))}
-            </li>
-          ))}
-        </ul>
-      </section>
-    ))}
-    <LaterNote>
-      Linking opens the vendor&rsquo;s sign-in and returns to Connectors; come back here
-      from Get started in the sidebar. Change anytime on the{" "}
-      <Link href="/customize/connectors" className="underline underline-offset-2">
-        Connectors
-      </Link>{" "}
-      page.
-    </LaterNote>
-  </div>
-);
+export const ConnectStep = ({
+  groups: all,
+}: {
+  readonly groups: readonly ConnectGroup[];
+}) => {
+  const { groups, linked } = connectOffers(all);
+  return (
+    <div className="flex flex-col gap-5">
+      {linked.length > 0 ? (
+        <p className="text-muted-foreground text-sm">
+          Already linked: {linked.join(", ")}.
+        </p>
+      ) : null}
+      {groups.map((group) => (
+        <section key={group.label} aria-label={group.label}>
+          <h2 className="text-eyebrow mb-2">{group.label}</h2>
+          <ul className="border-border divide-border divide-y rounded-lg border">
+            {group.rows.map((row) => (
+              <li
+                key={row.id}
+                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-x-2 text-sm font-medium">
+                    {row.name}
+                    <StatusBadge tone={CONNECT_TONE[row.state]}>
+                      {row.stateLabel}
+                    </StatusBadge>
+                  </p>
+                  <p className="text-muted-foreground text-xs leading-relaxed">
+                    {row.purpose}
+                  </p>
+                </div>
+                {row.action &&
+                  (row.action.external ? (
+                    <a href={row.action.href} className={buttonClassName({ size: "sm" })}>
+                      {row.action.label}
+                    </a>
+                  ) : (
+                    <Link
+                      href={row.action.href}
+                      className={buttonClassName({ size: "sm" })}
+                    >
+                      {row.action.label}
+                    </Link>
+                  ))}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <LaterNote>
+        Linking opens the vendor&rsquo;s sign-in and returns to Connectors; come back here
+        from Get started in the sidebar. Change anytime on the{" "}
+        <Link href="/customize/connectors" className="underline underline-offset-2">
+          Connectors
+        </Link>{" "}
+        page.
+      </LaterNote>
+    </div>
+  );
+};
 
 const ChevronIcon = ({ open }: { readonly open: boolean }) => (
   <svg
