@@ -22,12 +22,14 @@ import { type AtlasId } from "./manifest";
 export const S0859_PIN = { fileName: "s0859.reference.glb", sha256: "a3722c56d12a7f15a34b481716549e8e5ed66b6d06f64cb27e719149f4f327c9" } as const; // open-anatomy round fh
 
 /**
- * TODO(open-anatomy release): the download URL. The build is published as an
- * open-anatomy release asset only after Peter has passed the skeleton; until
- * then the file is copied into the anatomy dir by hand and `anatomy:fetch
- * --skeleton s0859` only checks it.
+ * The release of this repository that carries the s0859 build, CC BY 4.0, on
+ * its own: never in the same release as the CC BY-SA nerves (#1067).
  */
-export const S0859_URL: string | null = null;
+export const RIBCAGE_RELEASE_TAG = "anatomy-ribcage-v1";
+
+/** The download; GitHub answers with a redirect to its asset host. */
+export const S0859_URL: string | null =
+  `https://github.com/Opening-Science/twin-llm/releases/download/${RIBCAGE_RELEASE_TAG}/${S0859_PIN.fileName}`;
 
 /** Fetching reads at most this many bytes of the build; the pin is its SHA-256. */
 export const SKELETON_MAX_BYTES = 64_000_000;

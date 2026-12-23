@@ -9,6 +9,7 @@ import {
 } from "../../packages/anatomy/demo-bodies";
 import { EFFECTS, type EffectEntry, type EffectId } from "../../packages/anatomy/effects";
 import { ATLASES, type AtlasEntry, type AtlasId } from "../../packages/anatomy/manifest";
+import { NERVES, NERVES_RELEASE_TAG } from "../../packages/anatomy/nerves";
 import {
   RIGGED_ATTRIBUTION,
   RIGGED_BODIES,
@@ -119,6 +120,12 @@ const harness = (
     demoBodies: SYNTHETIC_DEMO,
     riggedBodies: SYNTHETIC_RIGGED,
     effects: SYNTHETIC_EFFECTS,
+    // Unpublished here, so a plain fetch leaves them out; their own tests publish them.
+    skeleton: { fileName: "s0859.reference.glb", sha256: "0".repeat(64), url: null },
+    nerves: {
+      "hra-f": { ...NERVES["hra-f"], url: null },
+      "hra-m": { ...NERVES["hra-m"], url: null },
+    },
   };
   const io = {
     stdout: { write: (chunk: string) => void out.push(chunk) },
@@ -404,7 +411,7 @@ describe("anatomy:fetch --skeleton", () => {
     }
   });
 
-  test("is not part of a plain fetch, and unknown skeletons are refused", async () => {
+  test("is not part of a plain fetch while unpublished, and unknown skeletons are refused", async () => {
     const h = harness(byUrl);
     await runAnatomyFetch(["--check"], h.io, {
       ...h.deps,
@@ -412,5 +419,80 @@ describe("anatomy:fetch --skeleton", () => {
     });
     expect(h.out.join("")).not.toContain("s0859");
     expect(await runAnatomyFetch(["--skeleton", "s9999"], h.io, h.deps)).toBe(2);
+  });
+
+  test("once published, a plain fetch downloads it through its release's redirect", async () => {
+    const url =
+      "https://github.com/Opening-Science/twin-llm/releases/download/anatomy-ribcage-v1/s0859.reference.glb";
+    const serve = (asked: string): Response =>
+      asked === url
+        ? new Response(null, { status: 302, headers: { location: `${ASSET_HOST}s0859` } })
+        : asked === `${ASSET_HOST}s0859`
+          ? new Response(BUILD)
+          : byUrl(asked);
+    const h = harness(serve);
+    const code = await runAnatomyFetch(["--skip-rigged"], h.io, {
+      ...h.deps,
+      fetch: async (asked) => {
+        h.requested.push(asked);
+        return serve(asked);
+      },
+      skeleton: { ...pin, url },
+    });
+    expect(code).toBe(0);
+    expect(h.written["/atlases/s0859.reference.glb"]).toEqual(BUILD);
+    expect(h.out.join("")).toContain("TotalSegmentator");
+  });
+});
+
+describe("anatomy:fetch --nerves", () => {
+  const FILE = new Uint8Array([50, 51, 52, 53]);
+  const url = `https://github.com/Opening-Science/twin-llm/releases/download/${NERVES_RELEASE_TAG}/z-anatomy-nerves.hra-f.glb`;
+  const published = {
+    "hra-f": { ...NERVES["hra-f"], url, bytes: 4, sha256: sha256(FILE) },
+    "hra-m": { ...NERVES["hra-m"], url: null },
+  };
+  const serve = (asked: string): Response =>
+    asked === url
+      ? new Response(null, {
+          status: 302,
+          headers: { location: `${ASSET_HOST}nerves-f` },
+        })
+      : asked === `${ASSET_HOST}nerves-f`
+        ? new Response(FILE)
+        : byUrl(asked);
+
+  test("downloads one atlas's nerves from their own release, into the nerves folder, with the share-alike credit", async () => {
+    const h = harness(serve);
+    const code = await runAnatomyFetch(["--nerves", "hra-f"], h.io, {
+      ...h.deps,
+      fetch: async (asked) => {
+        h.requested.push(asked);
+        return serve(asked);
+      },
+      nerves: published,
+    });
+    expect(code).toBe(0);
+    expect(Object.keys(h.written)).toEqual([
+      "/atlases/nerves/z-anatomy-nerves.hra-f.glb",
+    ]);
+    expect(h.out.join("")).toContain("CC BY-SA 4.0");
+  });
+
+  test("a plain fetch takes the published ones only, and unknown atlases are refused", async () => {
+    const h = harness(serve);
+    expect(
+      await runAnatomyFetch(["--skip-rigged"], h.io, {
+        ...h.deps,
+        fetch: async (asked) => {
+          h.requested.push(asked);
+          return serve(asked);
+        },
+        nerves: published,
+      }),
+    ).toBe(0);
+    expect(h.requested).toContain(url);
+    expect(h.requested.some((asked) => asked.includes("hra-m.glb"))).toBe(false);
+    expect(await runAnatomyFetch(["--nerves", "bodyparts3d"], h.io, h.deps)).toBe(2);
   });
 });
