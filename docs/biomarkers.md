@@ -127,6 +127,34 @@ What drives the live twin, and the one rule that is a judgement (`features/digit
   The Demo never shows it: the cohort has no HRV, and none is made up. The rule is
   tested on synthetic series only.
 
+## Wearable scores: third-party markers (#1055)
+
+WHOOP and Oura compute some numbers with their own undisclosed methods. These
+scores have no LOINC code, so they are not clinical measures. They still travel
+with the record: each one is an Observation under the vendor's own code system
+(`http://opentwin.ch/fhir/CodeSystem/whoop` or `…/oura`). The Observation also
+carries the tag `https://opening.science/twinllm|third-party-marker` ("Third-party
+marker: a vendor's own score, not a clinical measure") so no reader takes it for a
+clinical measure. Code: `infrastructure/open-twin-adapters/third-party-marker.ts`,
+applied by the WHOOP and Oura bundle builders.
+
+| Vendor | Code                | What it is                                                                |
+| ------ | ------------------- | ------------------------------------------------------------------------- |
+| WHOOP  | `recovery-score`    | Recovery, 0–100                                                           |
+| WHOOP  | `day-strain`        | Day strain                                                                |
+| WHOOP  | `sleep-performance` | Sleep performance, % (WHOOP's sleep score)                                |
+| WHOOP  | `workout-strain`    | Workout strain, a component of the `workout` Observation, which is tagged |
+| Oura   | `readiness-score`   | Readiness, 0–100, with its contributor scores as components               |
+| Oura   | `sleep-score`       | Sleep score, 0–100, with its contributors and score deltas as components  |
+| Oura   | `activity-score`    | Activity score, 0–100, with its contributor scores as components          |
+| Oura   | `resilience-level`  | Resilience level, with its contributor scores as components               |
+
+A test fails if open-twin declares a new WHOOP or Oura score (`{score}` unit) that
+this list does not cover. Readings with a LOINC code (steps, heart rate during
+workouts, workout duration, resting heart rate) are measurements and are not
+tagged. Neither are vendor readings that measure something physical without a
+LOINC code yet, such as HRV (RMSSD) or sleep efficiency.
+
 ## From Anchor, unchanged
 
 From `@open-twin/anchor-layer` at the pin in `docs/open-twin-pins.md`
