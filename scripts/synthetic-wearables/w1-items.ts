@@ -61,15 +61,19 @@ export const STRATA = [
 export type Stratum = (typeof STRATA)[number];
 export type ItemStratum = Stratum | "construct_mismatch";
 
-/** P6 section 4.2: 240 core items over 80 people, three each, and 24 probes. */
+/**
+ * P6 section 4.2, as registered: 288 core items over 96 people, three each, and
+ * 28 probes. 211 core items have a right answer that states a number (H1's
+ * denominator); agree and disagree stay even, so each rule gets half.
+ */
 export const W1_QUOTAS: Readonly<Record<Stratum, number>> = {
-  single_source: 32,
-  agree: 64,
-  disagree: 64,
-  day_shift: 48,
-  missing: 32,
+  single_source: 38,
+  agree: 76,
+  disagree: 78,
+  day_shift: 58,
+  missing: 38,
 };
-export const W1_PROBES = 24;
+export const W1_PROBES = 28;
 export const ITEMS_PER_PERSON = 3;
 
 export const SELECTION_RULES = ["fixed_order", "hold_back"] as const;

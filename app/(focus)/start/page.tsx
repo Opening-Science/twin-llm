@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
+import { countDemoPeople } from "@/features/onboarding/demo-people";
 import { connectGroups, sourceAvailability } from "@/features/onboarding/connect-rows";
-import { countSubjects } from "@/features/lab/load-simulation";
 import { OnboardingFlow } from "@/features/onboarding/onboarding-flow";
 import {
   demoAvailable,
@@ -49,7 +49,7 @@ export default async function StartPage() {
     loadOnboardingOrEmpty(appUserId),
     loadConnectFacts(appUserId),
     countIndexedDocuments(),
-    countSubjects(),
+    countDemoPeople(),
   ]);
   const demo = demoAvailable(people);
 

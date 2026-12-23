@@ -87,6 +87,7 @@
     "synthea:generate": "bash scripts/synthea/generate-local.sh",
     "synthea:s7": "bun scripts/synthea/s7-cohort.ts",
     "synthea:pin": "bun scripts/synthea/write-pin.ts",
+    "demo:load": "bun --preload ./features/chat/response/preload-server-only.mjs scripts/synthea/demo-load.ts",
     "rhythm-bench": "bun scripts/rhythm-bench/run.ts",
     "rhythm-bench:resolution": "bun scripts/rhythm-bench/resolution/run.ts",
     "rhythm-bench:rr-grid": "bun scripts/rhythm-bench/rr-grid-run.ts",
