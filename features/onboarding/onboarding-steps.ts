@@ -52,16 +52,24 @@ export const DATA_CHOICES = [
 
 export type DataChoiceId = (typeof DATA_CHOICES)[number]["id"];
 
-/** What the demo choice says when no synthetic people are loaded (#477). */
-export const DEMO_MISSING_HINT =
-  "No synthetic people are loaded on this machine yet. Whoever runs TwinLLM here can load them.";
-
 /**
- * The demo cohort can be chosen only when synthetic people are loaded; a count
- * that is personal mode or could not be read offers it as missing (#477).
+ * The demo cohort is offered only when synthetic people are loaded; a count
+ * that is personal mode or could not be read leaves it out (#477). A choice
+ * that cannot be picked is not shown (plans/ecosystem.md, "Hide what isn't
+ * here").
  */
 export const demoAvailable = (people: number | "personal" | "unread"): boolean =>
   typeof people === "number" && people > 0;
+
+/**
+ * The data-mode sentence under the purpose step. In the Mac app with no demo
+ * people, "This server runs on synthetic data" next to "Use my own data"
+ * alone reads as a contradiction, so it is left out there.
+ */
+export const purposeNote = (
+  dataModeNote: string,
+  { demo, appMode }: Readonly<{ demo: boolean; appMode: boolean }>,
+): string => (appMode && !demo ? "" : dataModeNote);
 
 /** A saved "demo" answer is dropped when the demo is not there to explore. */
 export const withAvailableChoice = (

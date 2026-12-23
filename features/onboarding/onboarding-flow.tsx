@@ -26,6 +26,7 @@ import {
   ONBOARDING_STEPS,
   type OnboardingAnswers,
   onboardingReducer,
+  purposeNote,
   type OnboardingStepId,
   stepLabel,
 } from "./onboarding-steps";
@@ -147,6 +148,7 @@ export const OnboardingFlow = ({
   sourceAvailability,
   residency,
   demo,
+  appMode = false,
   onStartThread,
 }: {
   readonly initialAnswers: OnboardingAnswers;
@@ -156,6 +158,8 @@ export const OnboardingFlow = ({
   readonly residency: ResidencyConfig;
   /** Whether synthetic people are loaded, so the demo cohort can be chosen (#477). */
   readonly demo: boolean;
+  /** The Mac app's server (`TWINLLM_APP=1`). */
+  readonly appMode?: boolean;
   readonly onStartThread: (question: string) => Promise<StartThreadResult>;
 }) => {
   const router = useRouter();
@@ -358,7 +362,10 @@ export const OnboardingFlow = ({
           {stepId === "purpose" && (
             <PurposeStep
               answers={state.answers}
-              dataModeNote={dataModeSentence(residency.dataMode)}
+              dataModeNote={purposeNote(dataModeSentence(residency.dataMode), {
+                demo,
+                appMode,
+              })}
               demo={demo}
               onToggleRole={(role) => dispatch({ type: "toggle-role", role })}
               onDataChoice={(choice) => dispatch({ type: "set-data-choice", choice })}

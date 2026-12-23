@@ -8,6 +8,7 @@ import {
   isLastStep,
   normaliseAnswers,
   onboardingReducer,
+  purposeNote,
   type OnboardingState,
   stepLabel,
   withAvailableChoice,
@@ -110,5 +111,16 @@ describe("the demo cohort choice (#477)", () => {
     expect(withAvailableChoice(saved, true).dataChoice).toBe("demo");
     const own = { ...EMPTY_ANSWERS, dataChoice: "own" as const };
     expect(withAvailableChoice(own, false).dataChoice).toBe("own");
+  });
+});
+
+describe("the purpose step's data-mode sentence", () => {
+  const note = "This server runs on synthetic data.";
+  test("is left out in the Mac app when there are no demo people", () => {
+    expect(purposeNote(note, { demo: false, appMode: true })).toBe("");
+  });
+  test("stays everywhere else", () => {
+    expect(purposeNote(note, { demo: true, appMode: true })).toBe(note);
+    expect(purposeNote(note, { demo: false, appMode: false })).toBe(note);
   });
 });
