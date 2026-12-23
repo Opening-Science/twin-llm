@@ -77,6 +77,7 @@ export default async function StartPage() {
         exoscalePersonalData: exoscalePersonalData(env),
       }}
       demo={demo}
+      appMode={isAppMode()}
       onStartThread={startStarterThread}
     />
   );

@@ -53,6 +53,19 @@ describe("deviceStatus", () => {
       tone: "warn",
     });
   });
+
+  test("a source without app keys is not linked on the Dashboard, coming soon in the Mac app", () => {
+    expect(deviceStatus(input({ configured: false, notSetUp: "plain" }), NOW)).toEqual({
+      word: "Not linked",
+      tone: "neutral",
+    });
+    expect(deviceStatus(input({ configured: false, notSetUp: "app" }), NOW)).toEqual({
+      word: "Coming soon",
+      tone: "neutral",
+    });
+    // Only a missing key changes: a linked source reads the same everywhere.
+    expect(deviceStatus(input({ notSetUp: "app" }), NOW).word).toBe("Linked");
+  });
 });
 
 describe("syncedPhrase", () => {

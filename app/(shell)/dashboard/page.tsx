@@ -1,5 +1,4 @@
 import { readConnectorSummaries } from "@/features/connectors/connector-summaries";
-import { connectorSetupViews } from "@/features/connectors/connector-setup";
 import { threadsForViewer } from "@/features/app-shell/load-threads";
 import { DashboardScreen } from "@/features/dashboard/dashboard-screen";
 import { RecentChats } from "@/features/dashboard/recent-chats";
@@ -22,8 +21,8 @@ import { resolveActorId } from "@/infrastructure/auth-actor";
 import { ensureAppUser, findAppUserId } from "@/infrastructure/current-user";
 import { database } from "@/infrastructure/database";
 import {
-  envLooksEmpty,
   googleHealthEnv,
+  isAppMode,
   isAuthDisabled,
   ouraEnv,
   serverEnv,
@@ -50,12 +49,6 @@ const notLinked = (configured: boolean) => ({
 
 /** The wearables section: what Connectors reads, under the Dashboard's own audit row. */
 const loadWearables = async (clerkId: string | null, appUserId: string | null) => {
-  const setups = connectorSetupViews(serverEnv(), envLooksEmpty);
-  const wearableSetups = {
-    oura: setups.oura,
-    whoop: setups.whoop,
-    "google-health": setups["google-health"],
-  };
   if (!clerkId || !appUserId) {
     return {
       statuses: {
@@ -64,7 +57,6 @@ const loadWearables = async (clerkId: string | null, appUserId: string | null) =
         "google-health": notLinked(googleHealthEnv() !== null),
       },
       summaries: { oura: null, whoop: null, "google-health": null },
-      setups: wearableSetups,
     };
   }
   const [oura, whoop, googleHealth, summaries] = await Promise.all([
@@ -80,7 +72,6 @@ const loadWearables = async (clerkId: string | null, appUserId: string | null) =
       whoop: summaries.whoopSummary,
       "google-health": summaries.googleHealthSummary,
     },
-    setups: wearableSetups,
   };
 };
 
@@ -105,7 +96,7 @@ export default async function DashboardPage() {
   return (
     <DashboardScreen
       slots={{
-        wearables: <WearablesOverview {...wearables} />,
+        wearables: <WearablesOverview {...wearables} appMode={isAppMode()} />,
         twin: <DayGlanceCard />,
         chat: <RecentChats threads={threads} />,
       }}
