@@ -91,13 +91,28 @@ export const callSeed = (
   Number.parseInt(sha256(`${model}|${itemId}|${condition}|${repeat}`).slice(0, 8), 16) &
   0x7fffffff;
 
-/** One record per cell, model and repeat, in that order; `onRecord` sees each as it lands. */
+/** The key of one answer: model, item, condition and repeat, as in `callSeed`. */
+export const answerKey = (
+  record: Readonly<{
+    model: string;
+    itemId: string;
+    condition: Condition;
+    repeat: number;
+  }>,
+): string => `${record.model}|${record.itemId}|${record.condition}|${record.repeat}`;
+
+/**
+ * One record per cell, model and repeat, in that order; `onRecord` sees each as it lands.
+ * An answer already in `done` (by `answerKey`) is kept as it is, not asked again and not
+ * passed to `onRecord`; its prompt must match the one this run would send.
+ */
 export const runStudy = async (
   input: Readonly<{
     cells: readonly StudyCell[];
     models: readonly AnswerModel[];
     repeats: number;
     onRecord?: (record: StudyRecord) => void | Promise<void>;
+    done?: ReadonlyMap<string, StudyRecord>;
   }>,
 ): Promise<readonly StudyRecord[]> => {
   const records: StudyRecord[] = [];
@@ -105,6 +120,20 @@ export const runStudy = async (
     for (const { study, condition } of input.cells) {
       const prompt = studyPrompt(study.item, condition, study.order);
       for (let repeat = 1; repeat <= input.repeats; repeat += 1) {
+        const key = answerKey({
+          model: model.id,
+          itemId: study.item.id,
+          condition,
+          repeat,
+        });
+        const kept = input.done?.get(key);
+        if (kept !== undefined) {
+          if (JSON.stringify(kept.prompt) !== JSON.stringify(prompt)) {
+            throw new Error(`The saved answer ${key} was asked with a different prompt.`);
+          }
+          records.push(kept);
+          continue;
+        }
         let answer: string | null = null;
         let error: string | null = null;
         let attempts = 0;
