@@ -15,9 +15,15 @@ import { groupKey, normaliseGroup } from "@/packages/anatomy/hra-groups";
  * that height. Nothing turns, stretches or changes height, so every level
  * stays where its vertebra is.
  *
- * Only levels along the cord move. The lumbar and sacral roots sit at their
- * exits from the spine, below where the cord ends, joined to it by the cauda
- * equina, as in the body; they and the cauda equina stay.
+ * The nerves beyond the roots (the plexus and intercostal nerves) were joined
+ * to them, so they follow (`followRootMoves`): each of their points takes the
+ * move of the roots nearest it, fading to nothing 10 cm away. They bend a
+ * little and stay joined; nothing is redrawn.
+ *
+ * Only levels along the cord move onto it. The lumbar and sacral roots sit at
+ * their exits from the spine, below where the cord ends, joined to it by the
+ * cauda equina, as in the body; they and the cauda equina only follow the
+ * levels above them, fading out, so the plexus between them is not torn.
  */
 
 /** Height of one slab of the cord, when finding its surface at a level (m). */
@@ -26,6 +32,25 @@ const SLAB = 0.006;
 const LEVEL_GAP = 0.008;
 /** A piece taller than this is the cauda equina, not a root (m). */
 const ROOT_MAX_HEIGHT = 0.04;
+/** The nerves beyond the roots follow their move, fading out over this distance (m). */
+export const FOLLOW_FADE = 0.1;
+/** How far one level's move reaches into its neighbours' (m): a Gaussian's width. */
+export const FOLLOW_SPREAD = 0.035;
+/**
+ * The share of that width left right at a root. Smaller keeps a nerve more
+ * exactly on its root but bends the plexus more sharply where neighbouring
+ * roots moved differently; 0.3 holds both to about 2 mm (docs/anatomy.md).
+ */
+const WIDTH_AT_ROOT = 0.3;
+/** The distal nerve groups that follow the roots; the vagus does not reach them. */
+const FOLLOWING_GROUPS = [
+  "brachialplexus",
+  "intercostalnerves",
+  "lumbarplexus",
+  "sacralplexus",
+];
+/** The cord is searched through at most about this many of its points. */
+const CORD_POINTS = 12_000;
 /** A level never moves further than this; a larger move means something else is wrong (m). */
 const MAX_MOVE = 0.05;
 
@@ -40,12 +65,24 @@ export type RootLevelMove = Readonly<{
 
 export type RootFit = Readonly<{
   levels: readonly RootLevelMove[];
-  /** Each root piece's nearest distance to the cord, before and after (m). */
+  /** Each root piece's nearest distance to the cord, before and after (m); empty unless measured. */
   gapsBefore: readonly number[];
   gapsAfter: readonly number[];
   /** Whether each root piece lies along the cord, between its top and bottom. */
   alongCord: readonly boolean[];
+  /** Points of the root pieces that moved, where they were, with their move. */
+  anchors: readonly RootAnchor[];
+  /** The vertices of `nerves` that moved with a level; the rest may follow. */
+  moved: ReadonlySet<number>;
 }>;
+
+/** A moved root piece's point, its move, and which block (level and side) it moved with. */
+export type RootAnchor = Readonly<{ point: Vector3; move: Vector3; block: number }>;
+
+const smoothstep = (x: number): number => {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
+};
 
 const groupOf = (node: Object3D): string | null => {
   for (let at: Object3D | null = node; at; at = at.parent) {
@@ -137,6 +174,7 @@ export const fitRootsToCord = (
   nerves: Mesh,
   cord: readonly Vector3[],
   toRoot: Matrix4 = new Matrix4(),
+  measure = false,
 ): RootFit | null => {
   if (cord.length === 0) return null;
   nerves.updateWorldMatrix(true, false);
@@ -217,6 +255,7 @@ export const fitRootsToCord = (
       if (last && last.at(-1)!.centre.y - piece.centre.y < LEVEL_GAP) last.push(piece);
       else groups.push([piece]);
     }
+    const raw: { group: Piece[]; height: number; move: Vector3 }[] = [];
     for (const group of groups) {
       const height = group.reduce((sum, piece) => sum + piece.centre.y, 0) / group.length;
       if (height < cordBottom || height > cordTop) continue;
@@ -229,13 +268,18 @@ export const fitRootsToCord = (
         nearest.to.z - nearest.from.z,
       );
       if (move.length() > MAX_MOVE) continue;
+      raw.push({ group, height, move });
+    }
+    for (const { group, height, move } of raw) {
       for (const piece of group) moveOf.set(piece, move);
       levels.push({ side, height, pieces: group.length, move });
     }
   }
 
-  const gapsBefore = roots.map((piece) => gap(piece, null));
-  const gapsAfter = roots.map((piece) => gap(piece, moveOf.get(piece) ?? null));
+  const gapsBefore = measure ? roots.map((piece) => gap(piece, null)) : [];
+  const gapsAfter = measure
+    ? roots.map((piece) => gap(piece, moveOf.get(piece) ?? null))
+    : [];
 
   const local = new Vector3();
   for (const [piece, move] of moveOf) {
@@ -252,18 +296,125 @@ export const fitRootsToCord = (
   const alongCord = roots.map(
     (piece) => piece.centre.y >= cordBottom && piece.centre.y <= cordTop,
   );
-  return { levels, gapsBefore, gapsAfter, alongCord };
+  const blocks = new Map<Vector3, number>();
+  const anchors: RootAnchor[] = [];
+  const moved = new Set<number>();
+  for (const [piece, move] of moveOf) {
+    const block = blocks.get(move) ?? blocks.set(move, blocks.size).get(move)!;
+    piece.vertices.forEach((i, k) => {
+      moved.add(i);
+      if (k % 2 === 0) anchors.push({ point: points[i], move, block });
+    });
+  }
+  return { levels, gapsBefore, gapsAfter, alongCord, anchors, moved };
+};
+
+/**
+ * Moves each vertex of `mesh` by the roots' moves near it: each block's move
+ * (one level on one side, or one root that stayed) weighted by a Gaussian of
+ * how much further that block is than the nearest one, `spread` wide, so a
+ * point at a root mostly takes that root's move and neighbouring levels blend
+ * smoothly; then times a weight that fades from 1 at the nearest root to 0 at
+ * `fade`. Points further than `fade` from every root
+ * stay. Returns the largest move given (m).
+ */
+export const followRootMoves = (
+  mesh: Mesh,
+  anchors: readonly RootAnchor[],
+  toRoot: Matrix4 = new Matrix4(),
+  fade = FOLLOW_FADE,
+  spread = FOLLOW_SPREAD,
+  skip: ReadonlySet<number> = new Set(),
+): number => {
+  if (anchors.length === 0 || anchors.every((a) => a.move.lengthSq() === 0)) return 0;
+  const cell = fade / 2;
+  const keyOf = (x: number, y: number, z: number) => `${x},${y},${z}`;
+  const grid = new Map<string, RootAnchor[]>();
+  for (const anchor of anchors) {
+    const key = keyOf(
+      Math.floor(anchor.point.x / cell),
+      Math.floor(anchor.point.y / cell),
+      Math.floor(anchor.point.z / cell),
+    );
+    const list = grid.get(key);
+    if (list) list.push(anchor);
+    else grid.set(key, [anchor]);
+  }
+  mesh.updateWorldMatrix(true, false);
+  const toWorld = new Matrix4().multiplyMatrices(toRoot, mesh.matrixWorld);
+  const fromWorld = toWorld.clone().invert();
+  const position = mesh.geometry.getAttribute("position");
+  const point = new Vector3();
+  const sum = new Vector3();
+  let largest = 0;
+  let moved = false;
+  for (let i = 0; i < position.count; i += 1) {
+    if (skip.has(i)) continue;
+    point.fromBufferAttribute(position, i).applyMatrix4(toWorld);
+    const cx = Math.floor(point.x / cell);
+    const cy = Math.floor(point.y / cell);
+    const cz = Math.floor(point.z / cell);
+    let nearest = Infinity;
+    // Each block's nearest distance to this point.
+    const blockDistance = new Map<number, number>();
+    const blockMove = new Map<number, Vector3>();
+    for (let dx = -2; dx <= 2; dx += 1) {
+      for (let dy = -2; dy <= 2; dy += 1) {
+        for (let dz = -2; dz <= 2; dz += 1) {
+          for (const anchor of grid.get(keyOf(cx + dx, cy + dy, cz + dz)) ?? []) {
+            const d2 = anchor.point.distanceToSquared(point);
+            if (d2 >= fade * fade) continue;
+            nearest = Math.min(nearest, d2);
+            if (d2 < (blockDistance.get(anchor.block) ?? Infinity)) {
+              blockDistance.set(anchor.block, d2);
+              blockMove.set(anchor.block, anchor.move);
+            }
+          }
+        }
+      }
+    }
+    // Blocks weigh by a Gaussian of their distance beyond the nearest one, so
+    // the nearest block always counts fully. The Gaussian narrows towards a
+    // root, so where a nerve leaves a root it takes nearly that root's move
+    // and stays joined; further out the neighbours ease in.
+    let total = 0;
+    sum.set(0, 0, 0);
+    const near = Math.sqrt(nearest);
+    const width =
+      spread * (WIDTH_AT_ROOT + (1 - WIDTH_AT_ROOT) * smoothstep(near / spread));
+    for (const [block, d2] of blockDistance) {
+      const beyond = Math.sqrt(d2) - near;
+      const w = Math.exp(-(beyond * beyond) / (2 * width * width));
+      total += w;
+      sum.addScaledVector(blockMove.get(block)!, w);
+    }
+    if (total === 0) continue;
+    const weight = 1 - smoothstep(Math.sqrt(nearest) / fade);
+    sum.multiplyScalar(weight / total);
+    if (sum.lengthSq() === 0) continue;
+    largest = Math.max(largest, sum.length());
+    point.add(sum).applyMatrix4(fromWorld);
+    position.setXYZ(i, point.x, point.y, point.z);
+    moved = true;
+  }
+  if (moved) {
+    position.needsUpdate = true;
+    mesh.geometry.computeBoundingBox();
+    mesh.geometry.computeBoundingSphere();
+  }
+  return largest;
 };
 
 /**
  * Finds the atlas's spinal cord and its spinal nerve roots and joins them.
  * Null when either is missing (other atlases, or no nerve file).
  */
-export const joinRootsToCord = (atlas: Object3D): RootFit | null => {
+export const joinRootsToCord = (atlas: Object3D, measure = false): RootFit | null => {
   atlas.updateMatrixWorld(true);
   const toRoot = atlas.matrixWorld.clone().invert();
   const cord: Vector3[] = [];
   let roots: Mesh | null = null;
+  const following: Mesh[] = [];
   atlas.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     const group = groupOf(node);
@@ -271,7 +422,24 @@ export const joinRootsToCord = (atlas: Object3D): RootFit | null => {
       for (const point of worldPoints(node)) cord.push(point.applyMatrix4(toRoot));
     } else if (group === "spinalnerves" && !roots) {
       roots = node;
+    } else if (group && FOLLOWING_GROUPS.includes(group)) {
+      following.push(node);
     }
   });
-  return roots ? fitRootsToCord(roots, cord, toRoot) : null;
+  if (!roots) return null;
+  // HRA female's cord has about 75,000 points; a few millimetres apart is plenty.
+  const step = Math.max(1, Math.floor(cord.length / CORD_POINTS));
+  const fit = fitRootsToCord(
+    roots,
+    cord.filter((_, i) => i % step === 0),
+    toRoot,
+    measure,
+  );
+  if (fit) {
+    for (const mesh of following) followRootMoves(mesh, fit.anchors, toRoot);
+    // The roots below the cord and the cauda equina follow too, so the plexus
+    // they join is not pulled apart where the moving levels end.
+    followRootMoves(roots, fit.anchors, toRoot, FOLLOW_FADE, FOLLOW_SPREAD, fit.moved);
+  }
+  return fit;
 };
