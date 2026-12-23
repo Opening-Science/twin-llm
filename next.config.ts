@@ -83,6 +83,9 @@ export const STANDALONE_NEVER = [
   "evaluation/runs/**",
   "evaluation/cache/**",
   ".env*",
+  // The made-up test files: the data import routes' trace reaches them, but
+  // the app never reads them.
+  "tests/**",
 ] as const;
 
 /**
@@ -101,7 +104,7 @@ export const nextConfigFor = (
         ...config,
         output: "standalone",
         // Never carried, whatever a trace finds: personal data, evaluation
-        // runs and their answer cache, and local settings with secrets.
+        // runs and their answer cache, local settings with secrets, and tests.
         outputFileTracingExcludes: { "/*": [...STANDALONE_NEVER] },
         // The app's bundle is read-only, and Next writes its caches into
         // `.next/cache` inside it: the image optimizer's (every image is

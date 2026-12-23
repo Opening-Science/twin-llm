@@ -20,6 +20,7 @@ test("a standalone build never carries personal data, runs or local settings", (
   expect(STANDALONE_NEVER).toContain("data/real/**");
   expect(STANDALONE_NEVER).toContain("evaluation/runs/**");
   expect(STANDALONE_NEVER).toContain(".env*");
+  expect(STANDALONE_NEVER).toContain("tests/**");
 });
 
 test("a standalone build writes no cache into its read-only bundle", () => {
