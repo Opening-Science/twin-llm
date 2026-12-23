@@ -16,6 +16,7 @@ import { ensureAppUser, findAppUserId } from "@/infrastructure/current-user";
 import {
   exoscalePersonalData,
   gbdEnv,
+  isAppMode,
   isAuthDisabled,
   serverEnv,
 } from "@/infrastructure/env";
@@ -57,7 +58,7 @@ export default async function StartPage() {
       initialAnswers={withAvailableChoice(stored.answers, demo)}
       // A finished flow reopens at the start; an unfinished one where it was left.
       initialStep={stored.completed ? 0 : stored.step}
-      connectGroups={connectGroups(facts)}
+      connectGroups={connectGroups(facts, { appMode: isAppMode() })}
       sourceAvailability={sourceAvailability({
         dataMode: env.DATA_MODE,
         guidelineDocuments: documents.guidelines,

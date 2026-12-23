@@ -131,8 +131,38 @@ export type OnboardingAction =
   | Readonly<{ type: "set-interest"; interest: string }>
   | Readonly<{ type: "set-disabled-sources"; disabled: readonly KnowledgeSourceId[] }>
   | Readonly<{ type: "set-live-sources"; enabled: readonly LiveSourceId[] }>
-  | Readonly<{ type: "next" }>
-  | Readonly<{ type: "back" }>;
+  | Readonly<{ type: "next"; skip?: readonly OnboardingStepId[] }>
+  | Readonly<{ type: "back"; skip?: readonly OnboardingStepId[] }>;
+
+/**
+ * The step one move forward or back, passing over skipped steps (a step with
+ * nothing left to do). The first and last steps are never skipped.
+ */
+export const moveStep = (
+  step: number,
+  direction: 1 | -1,
+  skip: readonly OnboardingStepId[] = [],
+): number => {
+  let next = clampStep(step + direction);
+  while (next > 0 && next < LAST_STEP && skip.includes(ONBOARDING_STEPS[next]!)) {
+    next = clampStep(next + direction);
+  }
+  return next;
+};
+
+/** The step to open at: a skipped one opens at the step after it. */
+export const openingStep = (
+  step: number,
+  skip: readonly OnboardingStepId[] = [],
+): number => {
+  const at = clampStep(step);
+  return skip.includes(ONBOARDING_STEPS[at]!) ? moveStep(at, 1, skip) : at;
+};
+
+/** The steps shown, for the progress dots: the skipped ones are not counted. */
+export const shownSteps = (
+  skip: readonly OnboardingStepId[] = [],
+): readonly OnboardingStepId[] => ONBOARDING_STEPS.filter((id) => !skip.includes(id));
 
 export const onboardingReducer = (
   state: OnboardingState,
@@ -171,9 +201,9 @@ export const onboardingReducer = (
         answers: { ...answers, liveSources: normaliseLiveSources(action.enabled) },
       };
     case "next":
-      return { ...state, step: clampStep(state.step + 1) };
+      return { ...state, step: moveStep(state.step, 1, action.skip) };
     case "back":
-      return { ...state, step: clampStep(state.step - 1) };
+      return { ...state, step: moveStep(state.step, -1, action.skip) };
   }
 };
 
@@ -188,6 +218,12 @@ export const canContinue = (state: OnboardingState): boolean =>
 
 export const isLastStep = (step: number): boolean => clampStep(step) === LAST_STEP;
 
-/** "Step 2 of 5", for the progress dots' label. */
-export const stepLabel = (step: number): string =>
-  `Step ${String(clampStep(step) + 1)} of ${String(ONBOARDING_STEPS.length)}`;
+/** "Step 2 of 5", for the progress dots' label, counting only the steps shown. */
+export const stepLabel = (
+  step: number,
+  skip: readonly OnboardingStepId[] = [],
+): string => {
+  const shown = shownSteps(skip);
+  const at = Math.max(0, shown.indexOf(ONBOARDING_STEPS[clampStep(step)]!));
+  return `Step ${String(at + 1)} of ${String(shown.length)}`;
+};

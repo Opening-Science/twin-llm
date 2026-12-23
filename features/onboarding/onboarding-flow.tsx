@@ -1,14 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useReducer, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
 
 import type { KnowledgeSourceId } from "@/infrastructure/knowledge-sources";
 import { Button } from "@/infrastructure/ui-kit/button";
 import { cn } from "@/infrastructure/ui";
 import { Card } from "@/infrastructure/ui-kit/card";
 
-import type { ConnectGroup, SourceAvailability } from "./connect-rows";
+import { type ConnectGroup, type SourceAvailability, skipConnect } from "./connect-rows";
 import { dataModeSentence, interestHint, type ResidencyConfig } from "./data-residency";
 import { saveOnboardingAnswers, skipOnboarding } from "./onboarding-actions";
 import { ProgressDots } from "./onboarding-parts";
@@ -23,7 +23,10 @@ import {
   canContinue,
   isLastStep,
   MAX_INTEREST_LENGTH,
+  moveStep,
   ONBOARDING_STEPS,
+  openingStep,
+  shownSteps,
   type OnboardingAnswers,
   onboardingReducer,
   type OnboardingStepId,
@@ -159,10 +162,16 @@ export const OnboardingFlow = ({
   readonly onStartThread: (question: string) => Promise<StartThreadResult>;
 }) => {
   const router = useRouter();
-  const [state, dispatch] = useReducer(onboardingReducer, {
-    step: initialStep,
-    answers: initialAnswers,
-  });
+  // A step with nothing left to do is passed over (plans/ecosystem.md, "Set up once").
+  const skip: readonly OnboardingStepId[] = useMemo(
+    () => (skipConnect(connectGroups) ? ["connect"] : []),
+    [connectGroups],
+  );
+  const [state, dispatch] = useReducer(
+    onboardingReducer,
+    { step: initialStep, answers: initialAnswers },
+    (initial) => ({ ...initial, step: openingStep(initial.step, skip) }),
+  );
   const [explore, setExplore] = useState<ExplorePhase>({ phase: "ask" });
   const [ownQuestion, setOwnQuestion] = useState("");
   const [busy, setBusy] = useState(false);
@@ -203,8 +212,8 @@ export const OnboardingFlow = ({
 
   const move = (direction: "next" | "back") => {
     setError(null);
-    const target = Math.max(0, state.step + (direction === "next" ? 1 : -1));
-    dispatch({ type: direction });
+    const target = moveStep(state.step, direction === "next" ? 1 : -1, skip);
+    dispatch({ type: direction, skip });
     void persist(target, false);
   };
 
@@ -337,9 +346,9 @@ export const OnboardingFlow = ({
     <div className="page-form flex flex-col">
       <Card as="section" padding="lg" className="flex flex-col">
         <ProgressDots
-          step={state.step}
-          total={ONBOARDING_STEPS.length}
-          label={stepLabel(state.step)}
+          step={shownSteps(skip).indexOf(stepId)}
+          total={shownSteps(skip).length}
+          label={stepLabel(state.step, skip)}
         />
         {/* Focused by script on each step so the question is read out. It is
             not a control and is never reached by Tab, so it shows no ring. */}
