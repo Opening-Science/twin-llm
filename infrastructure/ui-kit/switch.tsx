@@ -2,16 +2,27 @@
 
 import { cn } from "@/infrastructure/ui";
 
-/** An invisible `::before` past the track, so a finger has at least 24px to hit. */
+/**
+ * An invisible `::before` past the track, so a finger has at least 24px to
+ * hit; on a touch screen it reaches 44 by 44px, 4px at the sides and 12px
+ * above and below the 20px track.
+ */
 export const SWITCH_HIT_AREA =
-  "before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-['']";
+  "before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-[''] pointer-coarse:before:-inset-y-3";
+
+/**
+ * The touch rule in globals.css makes every switch at least 44px high and
+ * wide. The track keeps its own shape instead; the hit area above grows.
+ */
+export const SWITCH_KEEPS_SHAPE = "min-h-0 min-w-0";
 
 /**
  * An on/off switch. `role="switch"` with `aria-checked`, a real button so
  * Space and Enter work, and a label that names what it turns on. The track
  * is 20px high; an invisible `::before` reaches 5px past it above and
  * below and 3px at the sides, so a finger has 30 by 42px to hit, past the
- * 24px minimum, and nothing around it moves.
+ * 24px minimum, and nothing around it moves. On a touch screen the track
+ * keeps that shape and only the `::before` grows, to 44 by 44px.
  */
 export const Switch = ({
   checked,
@@ -33,6 +44,7 @@ export const Switch = ({
     onClick={() => onChange(!checked)}
     className={cn(
       "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+      SWITCH_KEEPS_SHAPE,
       SWITCH_HIT_AREA,
       checked ? "bg-primary border-primary" : "bg-muted border-input",
     )}
