@@ -285,7 +285,7 @@ describe("BodyLoop avatar viewer", () => {
       ["Markers · Custom", "chart-3"],
       ["Heights", "chart-5"],
       ["Distances", "chart-4"],
-      ["Crosssections", "chart-2"],
+      ["Cross-sections", "chart-2"],
       ["Angles", "chart-3"],
     ]);
     expect(legend).not.toContain("style=");

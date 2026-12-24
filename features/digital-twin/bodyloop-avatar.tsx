@@ -1614,7 +1614,7 @@ export const BodyLoopAvatar = ({
         inEnvironment
           ? "twin-environment"
           : hero
-            ? "mt-4 grid min-w-0 gap-3"
+            ? "mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3"
             : "twin-view-grid"
       }
     >

@@ -33,9 +33,11 @@ export const ScanOverlayBox = ({
   >
     <fieldset className="px-1.5">
       <legend className="sr-only">{OVERLAYS_PANEL}</legend>
-      <div className="grid grid-cols-2 gap-1 text-xs sm:grid-cols-4">
+      {/* The box lives in a narrow side panel: as many columns as fit a whole
+          label, never squeezed into four, so no label is cut. */}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-1 text-xs">
         {OVERLAY_OPTIONS.map(({ key, label }) => (
-          <label key={key} className="flex items-center gap-1">
+          <label key={key} className="flex min-w-0 items-center gap-1">
             <input
               type="checkbox"
               checked={overlays[key]}
