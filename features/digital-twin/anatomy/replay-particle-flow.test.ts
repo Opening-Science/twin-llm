@@ -259,9 +259,33 @@ test("LDL and CRP picked together share the liver's glow by turns", () => {
     shape: "authored",
   } as const;
   expect(glowTurns([glucose, ldl, crp])).toEqual([
-    { index: 0, count: 1 },
-    { index: 0, count: 2 },
-    { index: 1, count: 2 },
+    { index: 0, count: 1, still: false },
+    { index: 0, count: 2, still: false },
+    { index: 1, count: 2, still: false },
   ]);
-  expect(glowTurns([crp])).toEqual([{ index: 0, count: 1 }]);
+  expect(glowTurns([crp])).toEqual([{ index: 0, count: 1, still: false }]);
+  // LDL not sampled yet (density 0): CRP keeps the liver to itself.
+  expect(glowTurns([{ ...ldl, density: 0 }, crp])).toEqual([
+    { index: 0, count: 1, still: false },
+    { index: 0, count: 1, still: false },
+  ]);
+  expect(glowTurns([ldl, crp], true)).toEqual([
+    { index: 0, count: 2, still: true },
+    { index: 1, count: 2, still: true },
+  ]);
+});
+
+test("three glows on one organ still share it: each one turn, the shares summing to 1", () => {
+  const turns = [0, 1, 2].map((index) => ({ index, count: 3 }));
+  for (const seconds of [0, 0.4, 1.6, 2.5, 3.9, 4.7, 10.1]) {
+    const shares = turns.map((turn) => glowWeight(seconds, turn));
+    expect(shares.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1);
+  }
+  expect(glowWeight(3.2, turns[2])).toBeCloseTo(1);
+});
+
+test("still (reduced motion), shared glows show an equal share and a lone one shows whole", () => {
+  expect(glowWeight(0, { index: 0, count: 2, still: true })).toBe(0.5);
+  expect(glowWeight(0, { index: 1, count: 2, still: true })).toBe(0.5);
+  expect(glowWeight(0, { index: 0, count: 1, still: true })).toBe(1);
 });

@@ -23,6 +23,12 @@ import { loadAtlasGltf } from "./load-atlas";
 /** Organ shapes, by origin, in the particles' frame. */
 export type OriginOrgans = ReadonlyMap<ParticleOrigin, readonly BufferGeometry[]>;
 
+/** An atlas's origin organs, each baked the first time a glow asks for it. */
+export type OriginOrganSource = Readonly<{
+  shapes: (origin: ParticleOrigin) => readonly BufferGeometry[];
+  dispose: () => void;
+}>;
+
 /** The organ atlas the origins were read from, for a body without organ groups. */
 const ORGAN_ATLAS = "hra-m";
 
@@ -51,43 +57,55 @@ function bakedGeometry(mesh: Mesh, frame: Matrix4) {
  * part's shape taken from `root` and through `rootToParticles` (the
  * particles' placement, inverted, after the root's own matrix). So the glow
  * covers the liver that is drawn (HRA female's on a female body) wherever the
- * particles' vessels were fitted. Null when no part is an origin (BodyParts3D).
+ * particles' vessels were fitted. An organ is baked only when a glow asks for
+ * it, once. Null when no part is an origin (BodyParts3D).
  */
 export function atlasOriginOrgans(
   root: Object3D,
   parts: readonly Readonly<{ mesh: Mesh; group: string | null }>[],
   rootToParticles: Matrix4,
-): OriginOrgans | null {
-  root.updateMatrixWorld(true);
-  const outOfRoot = root.matrixWorld.clone().invert();
-  const byOrgan = new Map<ParticleOrigin, BufferGeometry[]>();
+): OriginOrganSource | null {
+  const byOrgan = new Map<ParticleOrigin, Mesh[]>();
   for (const { mesh, group } of parts) {
     if (!group || !isParticleOrigin(group)) continue;
-    const frame = rootToParticles.clone().multiply(outOfRoot);
-    byOrgan.set(group, [...(byOrgan.get(group) ?? []), bakedGeometry(mesh, frame)]);
+    byOrgan.set(group, [...(byOrgan.get(group) ?? []), mesh]);
   }
-  return byOrgan.size > 0 ? byOrgan : null;
+  if (byOrgan.size === 0) return null;
+  const baked = new Map<ParticleOrigin, BufferGeometry[]>();
+  return {
+    shapes(origin) {
+      const done = baked.get(origin);
+      if (done) return done;
+      root.updateMatrixWorld(true);
+      const frame = rootToParticles.clone().multiply(root.matrixWorld.clone().invert());
+      const shapes = (byOrgan.get(origin) ?? []).map((mesh) =>
+        bakedGeometry(mesh, frame),
+      );
+      baked.set(origin, shapes);
+      return shapes;
+    },
+    dispose() {
+      for (const shapes of baked.values()) for (const shape of shapes) shape.dispose();
+      baked.clear();
+    },
+  };
 }
 
-/** Copies of `organs` with every point moved by `move` (a vessel warp). */
-export function movedOrgans(organs: OriginOrgans, move: (point: Vector3) => void) {
+/** Copies of `shapes` with every point moved by `move` (a vessel warp). */
+export function movedShapes(
+  shapes: readonly BufferGeometry[],
+  move: (point: Vector3) => void,
+): BufferGeometry[] {
   const point = new Vector3();
-  const moved = new Map<ParticleOrigin, BufferGeometry[]>();
-  for (const [origin, shapes] of organs) {
-    moved.set(
-      origin,
-      shapes.map((shape) => {
-        const copy = shape.clone();
-        const positions = copy.getAttribute("position");
-        for (let i = 0; i < positions.count; i++) {
-          move(point.fromBufferAttribute(positions, i));
-          positions.setXYZ(i, point.x, point.y, point.z);
-        }
-        return copy;
-      }),
-    );
-  }
-  return moved as OriginOrgans;
+  return shapes.map((shape) => {
+    const copy = shape.clone();
+    const positions = copy.getAttribute("position");
+    for (let i = 0; i < positions.count; i++) {
+      move(point.fromBufferAttribute(positions, i));
+      positions.setXYZ(i, point.x, point.y, point.z);
+    }
+    return copy;
+  });
 }
 
 let organs: Promise<OriginOrgans> | null = null;

@@ -1,6 +1,6 @@
 import { type Group, Matrix4, OrthographicCamera, PerspectiveCamera } from "three";
 
-import { type OriginOrgans } from "../../anatomy/origin-organs";
+import { type OriginOrganSource } from "../../anatomy/origin-organs";
 import { type VesselWarp } from "../../anatomy/standalone-vasculature";
 
 export function createYourDayParticleView() {
@@ -11,7 +11,7 @@ export function createYourDayParticleView() {
   const listeners = new Set<() => void>();
   let visible = false;
   let warp: VesselWarp | null = null;
-  let organs: OriginOrgans | null = null;
+  let organs: OriginOrganSource | null = null;
 
   return {
     publish(
@@ -53,7 +53,7 @@ export function createYourDayParticleView() {
     },
     warp: () => warp,
     /** The origin organs of the atlas on screen, in the particles' frame (`atlasOriginOrgans`). */
-    setOrgans(next: OriginOrgans | null) {
+    setOrgans(next: OriginOrganSource | null) {
       if (next === organs) return;
       organs = next;
       for (const listener of listeners) listener();

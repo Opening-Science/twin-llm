@@ -45,23 +45,28 @@ const GLOW_PULSE_SECONDS = 1.6;
 /** Share of the glow's opacity the pulse takes away at its faintest. */
 const GLOW_PULSE_DEPTH = 0.35;
 
+/** A glow's turn among the glows on one organ; `still` under reduced motion. */
+export type GlowTurn = Readonly<{ index: number; count: number; still?: boolean }>;
+
 /**
  * How strongly an origin organ's glow shows at `seconds` of replay, 0 to 1.
- * Alone it swells and fades on its period. When sources share an organ (LDL
- * and CRP both leave the liver), their glows take turns, each crossfading
- * into the next over one period, so every colour shows in turn instead of
- * the one drawn last covering the others.
+ * Alone it swells and fades on its period. When showing sources share an
+ * organ (LDL and CRP both leave the liver), their glows take turns, one
+ * period each, crossfading into the next, so every colour shows in turn
+ * instead of the one drawn last covering the others; the shares always sum
+ * to 1. Still (reduced motion), shared glows show an equal share each.
  */
-export function glowWeight(
-  seconds: number,
-  turn: Readonly<{ index: number; count: number }> = { index: 0, count: 1 },
-) {
+export function glowWeight(seconds: number, turn: GlowTurn = { index: 0, count: 1 }) {
   if (turn.count <= 1) {
+    if (turn.still) return 1;
     const wave = 0.5 + 0.5 * Math.cos((2 * Math.PI * seconds) / GLOW_PULSE_SECONDS);
     return 1 - GLOW_PULSE_DEPTH * (1 - wave);
   }
-  const cycle = turn.count * GLOW_PULSE_SECONDS;
-  return 0.5 + 0.5 * Math.cos(2 * Math.PI * (seconds / cycle - turn.index / turn.count));
+  if (turn.still) return 1 / turn.count;
+  const at = (((seconds / GLOW_PULSE_SECONDS) % turn.count) + turn.count) % turn.count;
+  const apart = Math.abs(at - turn.index);
+  const distance = Math.min(apart, turn.count - apart);
+  return distance >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * distance);
 }
 
 /** Share of the slots near the organ that always show, for a burst that does not swamp the flow. */
@@ -172,7 +177,7 @@ export function createReplayParticleFlow(
   let time = PHASE_SECONDS[kind];
   /** The glow pulses on real time, whatever the flow's speed. */
   let pulseTime = 0;
-  let glowTurn = { index: 0, count: 1 };
+  let glowTurn: GlowTurn = { index: 0, count: 1 };
   let speed = 1;
   if (!outward) flow.update(time);
 
@@ -228,8 +233,8 @@ export function createReplayParticleFlow(
       updateMarkers();
     },
     /** This glow's turn among the glows on the same organ (`glowWeight`). */
-    setGlowTurn(index: number, count: number) {
-      glowTurn = { index, count };
+    setGlowTurn(turn: GlowTurn) {
+      glowTurn = turn;
       updateMarkers();
     },
     /** How fast the outward flow runs, as a multiple of the authored speed. */

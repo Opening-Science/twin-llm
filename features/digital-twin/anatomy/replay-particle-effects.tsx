@@ -2,7 +2,7 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Mesh, MeshBasicMaterial } from "three";
+import { type BufferGeometry, Mesh, MeshBasicMaterial } from "three";
 import { type GLTF } from "three/addons/loaders/GLTFLoader.js";
 
 import { type ReplayParticleModel } from "../day/replay/your-day-particle-model";
@@ -11,8 +11,8 @@ import { useTwinPalette } from "../use-twin-palette";
 import { createGlucoseFlow, type GlucoseStatus } from "./glucose-flow";
 import { SCAN_RENDER_ORDER } from "./depth-prepass";
 import { loadVesselParticleAsset } from "./load-vessel-particle-asset";
-import { loadOriginOrgans, movedOrgans, type OriginOrgans } from "./origin-organs";
-import { createReplayParticleFlow } from "./replay-particle-flow";
+import { loadOriginOrgans, movedShapes, type OriginOrganSource } from "./origin-organs";
+import { createReplayParticleFlow, type GlowTurn } from "./replay-particle-flow";
 import { type VesselWarp } from "./standalone-vasculature";
 
 type Layer = ReturnType<typeof createReplayParticleFlow>;
@@ -21,16 +21,22 @@ type Layer = ReturnType<typeof createReplayParticleFlow>;
 const ORIGIN_GLOW_OPACITY = 0.6;
 
 /**
- * Each model's turn among the glows on its organ, in the models' order, so
- * LDL and CRP picked together both light the liver, one after the other.
+ * Each model's turn among the showing glows on its organ, in the models'
+ * order, so LDL and CRP picked together both light the liver, one after the
+ * other. A source with no reading (density 0) shows nothing and takes no turn.
  */
-export function glowTurns(models: readonly ReplayParticleModel[]) {
-  const sharing = (origin: ReplayParticleModel["origin"]) =>
-    models.filter((model) => model.glow && model.origin === origin);
+export function glowTurns(
+  models: readonly ReplayParticleModel[],
+  still = false,
+): GlowTurn[] {
+  const showing = (model: ReplayParticleModel) =>
+    Boolean(model.glow && model.origin && model.density > 0);
   return models.map((model) => {
-    if (!model.glow || !model.origin) return { index: 0, count: 1 };
-    const glows = sharing(model.origin);
-    return { index: glows.indexOf(model), count: glows.length };
+    if (!showing(model)) return { index: 0, count: 1, still };
+    const glows = models.filter(
+      (other) => showing(other) && other.origin === model.origin,
+    );
+    return { index: glows.indexOf(model), count: glows.length, still };
   });
 }
 
@@ -45,8 +51,8 @@ function ReplayParticleLayer({
   asset: GLTF;
   model: ReplayParticleModel;
   warp: VesselWarp | null;
-  organs: OriginOrgans | null;
-  glowTurn: Readonly<{ index: number; count: number }>;
+  organs: OriginOrganSource | null;
+  glowTurn: GlowTurn;
   registerLayer: (layer: Layer) => () => void;
 }>) {
   const color = useTwinPalette()[model.color];
@@ -71,8 +77,12 @@ function ReplayParticleLayer({
     invalidate();
   }, [layer, color, density, speed, invalidate]);
   useLayoutEffect(() => {
-    layer?.setGlowTurn(glowTurn.index, glowTurn.count);
-  }, [layer, glowTurn.index, glowTurn.count]);
+    layer?.setGlowTurn({
+      index: glowTurn.index,
+      count: glowTurn.count,
+      still: glowTurn.still,
+    });
+  }, [layer, glowTurn.index, glowTurn.count, glowTurn.still]);
   useEffect(() => {
     if (!layer || !origin || !glow) return;
     const material = new MeshBasicMaterial({
@@ -83,18 +93,21 @@ function ReplayParticleLayer({
     });
     const meshes: Mesh[] = [];
     let cancelled = false;
-    let owned: OriginOrgans | null = null;
+    let owned: readonly BufferGeometry[] = [];
     // The organs of the atlas on screen; else HRA male's, placed on
     // BodyParts3D and bent with the vessels the particles ride.
-    const shapes: Promise<OriginOrgans> = organs
-      ? Promise.resolve(organs)
-      : loadOriginOrgans().then((loaded) =>
-          warp ? (owned = movedOrgans(loaded, warp)) : loaded,
-        );
+    const shapes: Promise<readonly BufferGeometry[]> = organs
+      ? Promise.resolve(organs.shapes(origin))
+      : loadOriginOrgans().then((loaded) => {
+          const shared = loaded.get(origin) ?? [];
+          if (!warp || cancelled) return shared;
+          owned = movedShapes(shared, warp);
+          return owned;
+        });
     shapes
       .then((found) => {
         if (cancelled) return;
-        for (const geometry of found.get(origin) ?? []) {
+        for (const geometry of found) {
           const mesh = new Mesh(geometry, material);
           mesh.name = `OriginGlow:${origin}`;
           // Under the markers; a child of them, so it shows only while they do.
@@ -113,8 +126,7 @@ function ReplayParticleLayer({
       cancelled = true;
       // The organ shapes are shared and kept; only this layer's material and bent copies go.
       for (const mesh of meshes) mesh.removeFromParent();
-      for (const copies of owned?.values() ?? [])
-        for (const copy of copies) copy.dispose();
+      for (const copy of owned) copy.dispose();
       layer.setGlow(null);
       material.dispose();
       invalidate();
@@ -140,7 +152,7 @@ export function ReplayParticleEffects({
   /** Where the vessels were fitted past their frame (`vesselWarpOf`). */
   warp?: VesselWarp | null;
   /** The origin organs of the atlas on screen (`atlasOriginOrgans`); null loads HRA male's. */
-  organs?: OriginOrgans | null;
+  organs?: OriginOrganSource | null;
 }>) {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
@@ -249,7 +261,7 @@ export function ReplayParticleEffects({
     invalidate();
   });
 
-  const turns = glowTurns(models);
+  const turns = glowTurns(models, reducedMotion);
   return asset
     ? models.map((model, i) => (
         <ReplayParticleLayer
