@@ -504,7 +504,7 @@ describe("Take apart (#935)", () => {
     const apart = html(true, 0.5, true);
     expect(apart).toContain('aria-valuetext="Layers"');
     expect(apart).toContain(TAKE_APART_RESET);
-    expect(apart).toContain(TAKE_APART_MIXED_BONES.replace("'", "&#x27;"));
+    expect(apart).toContain(TAKE_APART_MIXED_BONES.replaceAll("'", "&#x27;"));
     expect(apart).toContain(TAKE_APART_NECK_NOTE);
     expect(apart).toContain("<summary");
     const his = html(true, 0.5, false);
@@ -524,7 +524,7 @@ describe("Take apart (#935)", () => {
     expect(without).toContain(
       TAKE_APART_MIXED_BONES_NO_RIBCAGE.replaceAll("'", "&#x27;"),
     );
-    expect(without).not.toContain(TAKE_APART_MIXED_BONES.replace("'", "&#x27;"));
+    expect(without).not.toContain(TAKE_APART_MIXED_BONES.replaceAll("'", "&#x27;"));
     expect(without).toContain("Vessels, ribs, skull, spine and limbs");
   });
 });
