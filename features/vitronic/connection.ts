@@ -24,7 +24,7 @@ import {
 import { cipherForUser } from "@/infrastructure/field-cipher-runtime";
 import { openToken, sealToken } from "@/infrastructure/connector-tokens";
 import { exportFitsSubject } from "@/packages/vitronic/bodyloop-export";
-import { persistGlb, loadGlb } from "@/packages/vitronic/glb";
+import { discardGlb, persistGlb, loadGlb } from "@/packages/vitronic/glb";
 import { buildStoredGeometry } from "@/packages/vitronic/geometry";
 import {
   buildVitronicSummary,
@@ -257,6 +257,11 @@ export type VitronicSnapshotPorts = {
         where: { subjectId_viatarId: { subjectId: string; viatarId: number } };
         select: { id: true; glbSha256: true };
       }) => Promise<{ id: string; glbSha256: string | null } | null>;
+      /** Whether any of the owner's snapshots still points at a mesh file. */
+      findFirst: (args: {
+        where: { userId: string; glbSha256: string };
+        select: { id: true };
+      }) => Promise<{ id: string } | null>;
       upsert: SnapshotUpsert;
     };
     vitronicConnection: {
@@ -273,6 +278,8 @@ export type VitronicSnapshotPorts = {
     bytes: Uint8Array,
     cipher: FieldCipher,
   ) => Promise<string>;
+  /** Removes a mesh file no snapshot points at (glb.ts discardGlb). */
+  readonly discardGlb: (userId: string, sha: string) => Promise<void>;
   readonly cipher: (userId: string) => Promise<FieldCipher>;
 };
 
@@ -281,6 +288,7 @@ const defaultSnapshotPorts = (): VitronicSnapshotPorts =>
     database,
     append: (input: AppendInput) => append(database(), input),
     persistGlb,
+    discardGlb,
     cipher: cipherForUser,
   }) as unknown as VitronicSnapshotPorts;
 
@@ -436,74 +444,90 @@ const persistSnapshot = async (params: {
     update,
   };
 
-  const scannerKey = params.scannerKey;
-  if (scannerKey) {
-    const changed = scannerKey.saved !== scannerKey.used;
-    await ports.database().$transaction(async (tx) => {
-      // Serialize scanner snapshot writes and key edits on the subject row.
-      const subject = await tx.vitronicSubject.updateMany({
-        where: {
-          id: key.subjectId,
-          userId: params.userId,
-          probandId: scannerKey.saved,
-          ...(changed ? { isSelf: true } : {}),
-        },
-        data: { probandId: scannerKey.used },
+  try {
+    const scannerKey = params.scannerKey;
+    if (scannerKey) {
+      const changed = scannerKey.saved !== scannerKey.used;
+      await ports.database().$transaction(async (tx) => {
+        // Serialize scanner snapshot writes and key edits on the subject row.
+        const subject = await tx.vitronicSubject.updateMany({
+          where: {
+            id: key.subjectId,
+            userId: params.userId,
+            probandId: scannerKey.saved,
+            ...(changed ? { isSelf: true } : {}),
+          },
+          data: { probandId: scannerKey.used },
+        });
+        if (subject.count !== 1) throw new VitronicScanKeyConflictError();
+        if (
+          changed &&
+          (await tx.vitronicSnapshot.findFirst({
+            where: { subjectId: key.subjectId },
+            select: { id: true },
+          }))
+        )
+          throw new VitronicScanKeyConflictError();
+        await tx.vitronicSnapshot.upsert(write);
+        await tx.vitronicConnection.update({
+          where: { userId: params.userId },
+          data: {
+            lastSyncAt: syncedAt,
+            ...(changed ? { probandId: scannerKey.used } : {}),
+          },
+        });
       });
-      if (subject.count !== 1) throw new VitronicScanKeyConflictError();
-      if (
-        changed &&
-        (await tx.vitronicSnapshot.findFirst({
-          where: { subjectId: key.subjectId },
-          select: { id: true },
-        }))
-      )
-        throw new VitronicScanKeyConflictError();
-      await tx.vitronicSnapshot.upsert(write);
-      await tx.vitronicConnection.update({
-        where: { userId: params.userId },
-        data: {
-          lastSyncAt: syncedAt,
-          ...(changed ? { probandId: scannerKey.used } : {}),
-        },
+    } else if (params.importKey !== undefined) {
+      const exportKey = params.importKey;
+      const subjectWhere = { id: key.subjectId, userId: params.userId };
+      await ports.database().$transaction(async (tx) => {
+        // As a scanner pull does, the subject row is written (unchanged) first, so
+        // a key edit cannot land between this check and the snapshot. A subject
+        // with a key takes only an export carrying it; one without a key, any.
+        const keyed =
+          exportKey != null &&
+          (
+            await tx.vitronicSubject.updateMany({
+              where: { ...subjectWhere, probandId: exportKey },
+              data: { probandId: exportKey },
+            })
+          ).count === 1;
+        const keyless =
+          !keyed &&
+          (
+            await tx.vitronicSubject.updateMany({
+              where: { ...subjectWhere, probandId: null },
+              data: { probandId: null },
+            })
+          ).count === 1;
+        if (!keyed && !keyless) throw new VitronicScanKeyConflictError();
+        await tx.vitronicSnapshot.upsert(write);
+        await tx.vitronicConnection.updateMany({
+          where: { userId: params.userId },
+          data: { lastSyncAt: syncedAt },
+        });
       });
-    });
-  } else if (params.importKey !== undefined) {
-    const exportKey = params.importKey;
-    const subjectWhere = { id: key.subjectId, userId: params.userId };
-    await ports.database().$transaction(async (tx) => {
-      // As a scanner pull does, the subject row is written (unchanged) first, so
-      // a key edit cannot land between this check and the snapshot. A subject
-      // with a key takes only an export carrying it; one without a key, any.
-      const keyed =
-        exportKey != null &&
-        (
-          await tx.vitronicSubject.updateMany({
-            where: { ...subjectWhere, probandId: exportKey },
-            data: { probandId: exportKey },
-          })
-        ).count === 1;
-      const keyless =
-        !keyed &&
-        (
-          await tx.vitronicSubject.updateMany({
-            where: { ...subjectWhere, probandId: null },
-            data: { probandId: null },
-          })
-        ).count === 1;
-      if (!keyed && !keyless) throw new VitronicScanKeyConflictError();
-      await tx.vitronicSnapshot.upsert(write);
-      await tx.vitronicConnection.updateMany({
+    } else {
+      await ports.database().vitronicSnapshot.upsert(write);
+      await ports.database().vitronicConnection.updateMany({
         where: { userId: params.userId },
         data: { lastSyncAt: syncedAt },
       });
-    });
-  } else {
-    await ports.database().vitronicSnapshot.upsert(write);
-    await ports.database().vitronicConnection.updateMany({
-      where: { userId: params.userId },
-      data: { lastSyncAt: syncedAt },
-    });
+    }
+  } catch (error) {
+    // The write failed after this call stored a new mesh file: remove it unless a
+    // snapshot already points at it, so no scan is left on disk out of the app's reach.
+    if (glbSha256 && existing?.glbSha256 !== glbSha256) {
+      const used = await ports
+        .database()
+        .vitronicSnapshot.findFirst({
+          where: { userId: params.userId, glbSha256 },
+          select: { id: true },
+        })
+        .catch(() => ({ id: "unknown" }));
+      if (!used) await ports.discardGlb(params.userId, glbSha256).catch(() => undefined);
+    }
+    throw error;
   }
 
   await ports.append({

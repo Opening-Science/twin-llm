@@ -72,6 +72,13 @@ test("each cause gets its own reason code", async () => {
   expect(await reasonOf(wrapped)).toBe("unreachable");
 });
 
+test("an error that is its own cause's cause does not loop", async () => {
+  const a = new Error("a") as Error & { cause?: unknown };
+  const b = new Error("b", { cause: a });
+  a.cause = b;
+  expect(scannerSyncErrorResponse(a, label).status).toBe(500);
+});
+
 test("an unreachable scanner's address stays in no answer", async () => {
   const refused = Object.assign(new Error("connect ECONNREFUSED 10.0.0.9:443"), {
     code: "ECONNREFUSED",

@@ -7,10 +7,12 @@
  * - "certificate": the scanner's certificate no longer matches the saved one;
  * - "not-connected": BodyLoop is not connected;
  * - "not-found": the scanner no longer lists the scan;
+ * - "scan-key": the subject's scan key changed meanwhile;
  * - "unreachable": the scanner could not be reached;
  * - "scanner": the scanner answered with an error;
  * - "offline": the request never got an answer from this site (a network error);
- * - "other": a fault on this side (the database…) or any other answer.
+ * - "server": a fault on this side (the database…), worth another try;
+ * - "other": any other answer (not configured, signed out…), where a retry cannot help.
  */
 export type SyncFailure =
   | "locked"
@@ -18,9 +20,11 @@ export type SyncFailure =
   | "certificate"
   | "not-connected"
   | "not-found"
+  | "scan-key"
   | "unreachable"
   | "scanner"
   | "offline"
+  | "server"
   | "other";
 
 /**
@@ -39,8 +43,10 @@ const REASONS: Readonly<Record<string, SyncFailure>> = {
   certificate: "certificate",
   "not-connected": "not-connected",
   "not-found": "not-found",
+  "scan-key": "scan-key",
   unreachable: "unreachable",
   scanner: "scanner",
+  server: "server",
 };
 
 const MODELS: ReadonlySet<string> = new Set<SyncedModel>([
@@ -92,13 +98,14 @@ export const syncScan = async (
 
 /**
  * A retry can help only where the cause may pass by itself: never after a refused token,
- * a changed certificate, no connection, a scan the scanner no longer has or a locked vault.
+ * a changed certificate, no connection, a scan the scanner no longer has, a changed scan
+ * key, a locked vault or an answer without a code (not configured, signed out…).
  */
 export const syncRetryHelps = (reason: SyncFailure): boolean =>
   reason === "unreachable" ||
   reason === "scanner" ||
   reason === "offline" ||
-  reason === "other";
+  reason === "server";
 
 /** The model was skipped and fetching it again can help (a failed download, not the size). */
 export const modelRetryHelps = (model: SyncedModel): boolean =>

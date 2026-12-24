@@ -63,6 +63,8 @@ const testPorts = (
     },
     vitronicSnapshot: {
       findUnique: async () => stored,
+      findFirst: async (args: { where: { userId: string; glbSha256: string } }) =>
+        meshesInUse.has(args.where.glbSha256) ? { id: "other-row" } : null,
       upsert: async (args: {
         where: { subjectId_viatarId: { subjectId: string; viatarId: number } };
         create: Record<string, unknown>;
@@ -92,14 +94,19 @@ const testPorts = (
     };
   },
   persistGlb,
+  discardGlb,
   cipher: async () => cipher,
 });
+
+/** Mesh files some other stored snapshot points at (for the clean-up after a failed write). */
+const meshesInUse = new Set<string>();
 
 /** A synthetic install stores JSON text as it is (#141). */
 const parsed = (value: unknown): unknown => JSON.parse(String(value));
 
 const originalEnv = { ...process.env };
 let dataDir = "";
+let discardGlb: (userId: string, sha: string) => Promise<void>;
 let persistGlb: (
   userId: string,
   bytes: Uint8Array,
@@ -139,7 +146,7 @@ beforeAll(async () => {
   });
   const { resetServerEnvCacheForTests } = await import("@/infrastructure/env");
   resetServerEnvCacheForTests();
-  ({ persistGlb, loadGlb } = await import("@/packages/vitronic/glb"));
+  ({ persistGlb, loadGlb, discardGlb } = await import("@/packages/vitronic/glb"));
   ({ ingestVitronicForUser, VitronicSubjectNotOwnedError, storeExportSnapshot } =
     await import("./connection"));
   ({ createVitronicSyncHandler } = await import("./sync-handler"));
@@ -546,6 +553,46 @@ describe("an imported export is stored only under a subject its key fits", () =>
   test("a subject made from files, with no key, takes any export", async () => {
     await store("sub-file", 8);
     expect(recorded.snapshots).toHaveLength(1);
+  });
+
+  test("a refused write removes the model file it stored, so no scan is left out of reach", async () => {
+    const glb = buildTinyGlb();
+    const attempt = storeExportSnapshot({
+      userId: USER_ID,
+      actor: ACTOR,
+      exportKey: 8,
+      input: { subjectId: "sub-self", scan_id: "4243", viatar: { viatar_id: 4243 }, glb },
+      ports: importPorts(),
+    });
+    await expect(attempt).rejects.toThrow();
+    const sha = createHash("sha256").update(glb).digest("hex");
+    expect(await loadGlb(USER_ID, sha, plainCipher)).toBeNull();
+  });
+
+  test("a refused write keeps a model file another snapshot points at", async () => {
+    const glb = buildTinyGlb();
+    glb[glb.length - 1] = (glb[glb.length - 1] ?? 0) ^ 2;
+    const sha = createHash("sha256").update(glb).digest("hex");
+    await persistGlb(USER_ID, glb, plainCipher);
+    meshesInUse.add(sha);
+    try {
+      const attempt = storeExportSnapshot({
+        userId: USER_ID,
+        actor: ACTOR,
+        exportKey: 8,
+        input: {
+          subjectId: "sub-self",
+          scan_id: "4244",
+          viatar: { viatar_id: 4244 },
+          glb,
+        },
+        ports: importPorts(),
+      });
+      await expect(attempt).rejects.toThrow();
+      expect(await loadGlb(USER_ID, sha, plainCipher)).toEqual(glb);
+    } finally {
+      meshesInUse.delete(sha);
+    }
   });
 
   test("an export carrying another key is refused in the transaction", async () => {

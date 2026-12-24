@@ -36,11 +36,13 @@ const UNREACHABLE_CODES = new Set([
   "ETIMEDOUT",
 ]);
 
-const codeOf = (error: unknown): string | undefined => {
+/** The network code of an error or its causes, a few levels deep (a cause loop ends). */
+const codeOf = (error: unknown, depth = 0): string | undefined => {
+  if (depth > 4) return undefined;
   const code = (error as { code?: unknown } | null)?.code;
   if (typeof code === "string") return code;
   const cause = (error as { cause?: unknown } | null)?.cause;
-  return cause && cause !== error ? codeOf(cause) : undefined;
+  return cause && cause !== error ? codeOf(cause, depth + 1) : undefined;
 };
 
 const failure = (status: number, reason: ScannerSyncReason, error: string) =>

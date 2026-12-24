@@ -175,6 +175,7 @@ import {
   SCAN_SYNC,
   SCAN_SYNC_AGAIN,
   SCAN_SYNC_RETRY,
+  scanAutoSyncFailedText,
   scanModelSkippedText,
   scanSyncFailedText,
   SCAN_RESYNC,
@@ -582,19 +583,26 @@ export const BodyLoopAvatar = ({
         // Stops at the first failure and never retries by itself (a refused token or a
         // changed certificate least of all); the reason is kept for the page.
         let stoppedBy: SyncFailure = "other";
+        // A scan saved without its model says why, as a sync by hand does.
+        let skipped: ShownSyncModel | null = null;
         const outcome = await autoSyncScans(
           fresh,
           (viatarId) =>
             syncScan(subjectId, viatarId).then((result) => {
               if (!result.ok) stoppedBy = result.reason;
+              else if (modelSkipped(result.model))
+                skipped ??= { subjectId, viatarId, model: result.model };
               return result.ok;
             }),
           () => cancelled,
         );
         if (cancelled) return;
-        // A failure shown for a scan this round has now fetched is over.
+        // A failure shown for a scan this round has now fetched is over; a note about a
+        // skipped model gives way only to a model saved this time.
         setSyncFailure((shown) => clearedBySync(shown, subjectId, outcome.synced));
-        setSyncModel((shown) => clearedBySync(shown, subjectId, outcome.synced));
+        setSyncModel(
+          (shown) => skipped ?? clearedBySync(shown, subjectId, outcome.synced),
+        );
         if (outcome.synced.length > 0) await loadLists();
         if (cancelled) return;
         setAutoSyncing(0);
@@ -2020,7 +2028,7 @@ export const BodyLoopAvatar = ({
             <p role="status" className="text-muted-foreground mt-2 text-xs">
               {autoSyncStoppedByScanner(autoSyncStopped)
                 ? SCAN_AUTO_SYNC_STOPPED
-                : scanSyncFailedText(autoSyncStopped)}
+                : scanAutoSyncFailedText(autoSyncStopped)}
             </p>
           ) : null}
           {currentLists?.error || (currentLists?.locked && listedScans.length === 0) ? (

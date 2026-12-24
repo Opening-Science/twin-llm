@@ -17,39 +17,55 @@ export const SCAN_DEFAULT_TAG = "default";
 export const SCAN_DEFAULT_FAILED = "Could not save the default scan.";
 export const SCAN_SYNC_FAILED = "Could not sync this scan.";
 export const SCAN_SYNC_RETRY = "Try again";
-/** A failed sync by hand, by reason (scan-sync.ts). */
-export const scanSyncFailedText = (
-  reason:
-    | "locked"
-    | "token"
-    | "certificate"
-    | "not-connected"
-    | "not-found"
-    | "unreachable"
-    | "scanner"
-    | "offline"
-    | "other",
-): string => {
+/** The cause after a failed sync, by reason (scan-sync.ts); none where it is this side's fault. */
+const syncFailureCause = (reason: SyncFailureReason): string | null => {
   switch (reason) {
     case "locked":
-      return `${SCAN_SYNC_FAILED} Your data is locked. Reload the page and unlock it.`;
+      return "Your data is locked. Reload the page and unlock it.";
     case "token":
-      return `${SCAN_SYNC_FAILED} The scanner did not accept the access token. Check BodyLoop in Connectors.`;
+      return "The scanner did not accept the access token. Check BodyLoop in Connectors.";
     case "certificate":
-      return `${SCAN_SYNC_FAILED} The scanner's certificate has changed. Check it with the scanner's operator before connecting again.`;
+      return "The scanner's certificate has changed. Check it with the scanner's operator before connecting again.";
     case "not-connected":
-      return `${SCAN_SYNC_FAILED} BodyLoop is not connected. Connect it in Connectors.`;
+      return "BodyLoop is not connected. Connect it in Connectors.";
     case "not-found":
-      return `${SCAN_SYNC_FAILED} The scanner no longer lists this scan.`;
+      return "The scanner no longer lists this scan.";
+    case "scan-key":
+      return "The person's scan key changed. Check BodyLoop in Connectors.";
     case "unreachable":
-      return `${SCAN_SYNC_FAILED} The scanner could not be reached. Check that it is on and connected.`;
+      return "The scanner could not be reached. Check that it is on and connected.";
     case "scanner":
-      return `${SCAN_SYNC_FAILED} The scanner did not answer as expected.`;
+      return "The scanner did not answer as expected.";
     case "offline":
-      return `${SCAN_SYNC_FAILED} Check the connection, then try again.`;
+      return "Check the connection, then try again.";
     default:
-      return SCAN_SYNC_FAILED;
+      return null;
   }
+};
+type SyncFailureReason =
+  | "locked"
+  | "token"
+  | "certificate"
+  | "not-connected"
+  | "not-found"
+  | "scan-key"
+  | "unreachable"
+  | "scanner"
+  | "offline"
+  | "server"
+  | "other";
+/** A failed sync by hand, by reason (scan-sync.ts). */
+export function scanSyncFailedText(reason: SyncFailureReason): string {
+  const cause = syncFailureCause(reason);
+  return cause ? `${SCAN_SYNC_FAILED} ${cause}` : SCAN_SYNC_FAILED;
+}
+export const SCAN_AUTO_SYNC_FAILED = "Could not fetch the new scans.";
+/** The automatic round stopped for a cause that is not the scanner's: it names no single scan. */
+export const scanAutoSyncFailedText = (reason: SyncFailureReason): string => {
+  const cause = syncFailureCause(reason);
+  return cause && reason !== "not-found"
+    ? `${SCAN_AUTO_SYNC_FAILED} ${cause}`
+    : SCAN_AUTO_SYNC_FAILED;
 };
 /** The sync worked but the 3D model was skipped (scan-sync.ts); the limit is MAX_GLB_BYTES. */
 export const scanModelSkippedText = (

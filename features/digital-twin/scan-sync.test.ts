@@ -4,6 +4,7 @@ import { MAX_GLB_MB } from "@/packages/vitronic/glb-limit";
 
 import {
   SCAN_SYNC_FAILED,
+  scanAutoSyncFailedText,
   scanModelSkippedText,
   scanSyncFailedText,
 } from "./body-twin-copy";
@@ -64,8 +65,9 @@ describe("syncScan: a sync that fails says why", () => {
       [404, "not-found", "not-found"],
       [504, "unreachable", "unreachable"],
       [502, "scanner", "scanner"],
-      [500, "server", "other"],
-      [409, "scan-key", "other"],
+      [500, "server", "server"],
+      [409, "scan-key", "scan-key"],
+      [500, "odd", "other"],
     ];
     for (const [status, reason, expected] of cases) {
       expect(await syncScan("s1", 42, reply(status, { reason }))).toEqual({
@@ -105,6 +107,8 @@ describe("what the page says", () => {
     expect(scanSyncFailedText("unreachable")).toContain("could not be reached");
     expect(scanSyncFailedText("scanner")).toContain("scanner");
     expect(scanSyncFailedText("offline")).toContain("connection");
+    expect(scanSyncFailedText("scan-key")).toContain("scan key");
+    expect(scanSyncFailedText("server")).toBe(SCAN_SYNC_FAILED);
     expect(scanSyncFailedText("other")).toBe(SCAN_SYNC_FAILED);
   });
 
@@ -115,9 +119,11 @@ describe("what the page says", () => {
       "certificate",
       "not-connected",
       "not-found",
+      "scan-key",
+      "other",
     ] as const)
       expect(syncRetryHelps(reason)).toBe(false);
-    for (const reason of ["unreachable", "scanner", "offline", "other"] as const)
+    for (const reason of ["unreachable", "scanner", "offline", "server"] as const)
       expect(syncRetryHelps(reason)).toBe(true);
   });
 
@@ -138,6 +144,16 @@ describe("what the page says", () => {
     expect(modelSkipped("none")).toBe(false);
     expect(modelRetryHelps("failed-kept")).toBe(true);
     expect(modelRetryHelps("too-large")).toBe(false);
+  });
+
+  test("the automatic sync's line names its cause but no single scan", () => {
+    expect(scanAutoSyncFailedText("token")).toBe(
+      "Could not fetch the new scans. The scanner did not accept the access token. Check BodyLoop in Connectors.",
+    );
+    expect(scanAutoSyncFailedText("not-found")).toBe("Could not fetch the new scans.");
+    expect(scanAutoSyncFailedText("server")).toBe("Could not fetch the new scans.");
+    for (const reason of ["token", "certificate", "scan-key", "locked"] as const)
+      expect(scanAutoSyncFailedText(reason)).not.toContain("this scan");
   });
 
   test("the automatic sync blames the scanner only when it is the scanner", () => {
