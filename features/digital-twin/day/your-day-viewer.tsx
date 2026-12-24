@@ -21,6 +21,8 @@ import { type Highlight } from "@/packages/anatomy/highlight";
 
 import { AnatomyLayers, type StandaloneAtlasEffects } from "../anatomy/anatomy-layers";
 import { type PreparedAtlas } from "../anatomy/prepare-atlas";
+import { type ExplodeRequest } from "../anatomy/explode-view";
+import { BACK_TO_WHOLE, TAKE_APART } from "../anatomy/anatomy-copy";
 import { type AnatomyLoad } from "../anatomy/anatomy-state";
 import { type BodySex } from "../anatomy/atlas-sex";
 import { type GlucoseStatus } from "../anatomy/glucose-flow";
@@ -71,6 +73,9 @@ const BONE_LAYERS = { muscle: false, skeleton: true, organs: false } as const;
 const NO_HIDDEN_SYSTEMS = [] as const;
 const NO_PARTICLE_MODELS = [] as const;
 const NO_GLOW_CUES: readonly AtlasGlowCue[] = [];
+/** The camera's focus while the body is apart and nothing is picked, and how far it steps back. */
+const APART_VIEW = "apart";
+const APART_ZOOM = 0.8;
 const ignoreParticleStatus = () => undefined;
 
 export type YourDayOrgan = Readonly<{ id: string; label: string }>;
@@ -161,6 +166,8 @@ type ReferenceAtlasProps = Omit<
     vitals: LiveValue<ReplayVitals>;
     hoveredGroup?: string;
     onHoverOrgan: (organ: YourDayOrgan | null) => void;
+    /** The body taken apart (#935); a selected organ then comes out on its own. */
+    apart: boolean;
   }>;
 
 function ReferenceAtlas({
@@ -179,9 +186,18 @@ function ReferenceAtlas({
   onOrgan,
   hoveredGroup,
   onHoverOrgan,
+  apart,
 }: ReferenceAtlasProps) {
   const reducedMotion = useLiveValue(vitals, (value) => value.reducedMotion);
   const selected = organ?.id;
+  const explode = useMemo<ExplodeRequest>(
+    () => ({
+      step: apart ? "apart" : "whole",
+      organ: apart && selected ? organGroups(selected) : [],
+      reducedMotion,
+    }),
+    [apart, selected, reducedMotion],
+  );
   // An organ lights all its groups: the brain is two (yourDayOrgan).
   const highlight = useMemo<Highlight | null>(
     () => (selected ? { kind: "groups", ids: [...organGroups(selected)] } : null),
@@ -331,8 +347,12 @@ function ReferenceAtlas({
   }, [box, camera, handoff, height, invalidate, matched, placement, width]);
 
   // A selected organ (clicked, or a chart's "Show anatomy") is what the camera
-  // frames; else a region request (Recap's heart); else the whole body.
-  const focus = selected ?? cameraRequest;
+  // frames; else a region request (Recap's heart); else the whole body. While
+  // the body is apart the picked organ comes to the front itself, so the camera
+  // keeps the whole view.
+  // Apart, the camera also steps back, so the organs' lanes fit.
+  const framed = apart ? undefined : selected;
+  const focus = framed ?? cameraRequest ?? (apart ? APART_VIEW : undefined);
   useLayoutEffect(() => {
     const orbit = orbitRef.current;
     const zoom = fittedZoom.current;
@@ -347,10 +367,10 @@ function ReferenceAtlas({
     )
       return;
     // An organ or region asked for before the meshes are ready waits for them.
-    if ((selected || cameraRequest) && !atlas) return;
+    if ((framed || cameraRequest) && !atlas) return;
     const from = yourDayCameraPose(camera, orbit.target, zoom);
     const home = matchedPose.current;
-    const organ = selected && atlas ? organWorldBox(atlas, selected) : null;
+    const organ = framed && atlas ? organWorldBox(atlas, framed) : null;
     const region = cameraRequest?.region;
     // The region's own meshes when the atlas has them (HRA); else the fractions.
     const to = yourDayRegionPose(
@@ -359,21 +379,25 @@ function ReferenceAtlas({
       region,
       region && atlas ? organAtlasBox(atlas, region) : null,
     );
+    const whole =
+      home && placement?.fit
+        ? cameraRequest
+          ? {
+              ...to,
+              target: to.target.applyMatrix4(placement.fit.matrix),
+              offset: to.offset.normalize().multiplyScalar(home.offset.length()),
+            }
+          : home
+        : to;
     transition.current = {
       from,
       to:
         organ && atlas
           ? // World boxes: the fit is already in them.
             yourDayOrganPose(from, organ, new Box3().setFromObject(atlas.root))
-          : home && placement?.fit
-            ? cameraRequest
-              ? {
-                  ...to,
-                  target: to.target.applyMatrix4(placement.fit.matrix),
-                  offset: to.offset.normalize().multiplyScalar(home.offset.length()),
-                }
-              : home
-            : to,
+          : focus === APART_VIEW
+            ? { ...whole, zoomScale: whole.zoomScale * APART_ZOOM }
+            : whole,
       elapsed: 0,
       duration: focus ? 0.65 : 0.85,
     };
@@ -385,10 +409,10 @@ function ReferenceAtlas({
     camera,
     cameraRequest,
     focus,
+    framed,
     height,
     invalidate,
     placement,
-    selected,
     width,
   ]);
 
@@ -487,12 +511,16 @@ function ReferenceAtlas({
         // own gate. BodyParts3D (Recap, the fallback) has nothing to pick, so it
         // keeps main's opaque organs until there are vitals to show.
         standaloneEffects={organView || showVitals ? renderEffects : undefined}
-        glowCues={glowCues}
+        // The glow lights organs where they sit, so it waits while the body is apart.
+        glowCues={apart ? NO_GLOW_CUES : glowCues}
         glowPlaying={playing}
         glowReducedMotion={reducedMotion}
+        explode={explode}
       />
     ),
     [
+      apart,
+      explode,
       atlasId,
       atlasRetry,
       bonesVisible,
@@ -710,6 +738,9 @@ export const YourDayViewer = memo(function YourDayViewer({
   // Only a drawn atlas can be picked: while a message shows, the view is an
   // image, out of the tab order, with no hint promising Enter picks.
   const interactive = canPick && !message;
+  // Taking the body apart (#935): only while the organs can be picked.
+  const [apartWanted, setApartWanted] = useState(false);
+  const apart = apartWanted && interactive;
   const hoverLabel = interactive ? hoveredOrgan?.label : undefined;
   const selection = atlasEffects.organ;
   const overlayLabel = selection?.label ?? hoverLabel;
@@ -754,9 +785,11 @@ export const YourDayViewer = memo(function YourDayViewer({
             particleView={particleView}
             onLost={onLost}
             onFresh={onFresh}
+            apart={apart}
           />
         ) : null}
-        {!message && particlesWanted && vesselsPlaced && (
+        {/* The particles run along the vessels in place, so they wait while the body is apart. */}
+        {!message && particlesWanted && vesselsPlaced && !apart && (
           <YourDayParticleOverlay
             key={particleRetry}
             view={particleView}
@@ -787,6 +820,20 @@ export const YourDayViewer = memo(function YourDayViewer({
           </span>
         </p>
       ) : null}
+      {interactive && (
+        <div
+          className={`absolute right-3 z-10 ${sexNote && !message ? "top-16" : "top-3"}`}
+        >
+          <button
+            type="button"
+            className="chip bg-card"
+            aria-pressed={apart}
+            onClick={() => setApartWanted((on) => !on)}
+          >
+            {apart ? BACK_TO_WHOLE : TAKE_APART}
+          </button>
+        </div>
+      )}
       {overlayLabel && (
         <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center">
           <div className="bg-card text-card-foreground border-border flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border px-3 py-1 text-center text-sm font-medium shadow-sm">
