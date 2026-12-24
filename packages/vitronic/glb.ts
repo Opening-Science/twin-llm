@@ -1,6 +1,6 @@
 import "server-only";
 
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 
 import { vitronicEnv } from "@/infrastructure/env";
@@ -13,7 +13,9 @@ import {
   writeOwnerOnly,
 } from "@/infrastructure/mesh-files";
 
-export const MAX_GLB_BYTES = 100 * 1024 * 1024;
+import { MAX_GLB_BYTES } from "./glb-limit";
+
+export { MAX_GLB_BYTES };
 
 export class GlbTooLargeError extends Error {
   readonly status = 413;
@@ -62,6 +64,21 @@ export const persistGlb = async (
     : bytes;
   await writeOwnerOnly(target, body);
   return sha;
+};
+
+/**
+ * Removes a mesh file this write left with no snapshot pointing at it (a database fault
+ * after the file was written), so no body scan stays on disk where the app cannot show
+ * or delete it. Both the plain and the sealed name; a missing file is fine.
+ */
+export const discardGlb = async (userId: string, sha: string): Promise<void> => {
+  if (!/^[0-9a-f]{64}$/.test(sha)) return;
+  const dir = join(/* turbopackIgnore: true */ dataDir(), safeUserId(userId));
+  await Promise.all(
+    [false, true].map((sealed) =>
+      rm(join(dir, meshFileName(sha, sealed)), { force: true }),
+    ),
+  );
 };
 
 /** Read a response body, aborting if it exceeds MAX_GLB_BYTES. */

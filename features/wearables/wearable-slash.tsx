@@ -1,6 +1,19 @@
 "use client";
 
+import { useReducer, useRef } from "react";
+
 import { cn } from "@/infrastructure/ui";
+import { ConfirmStep } from "@/infrastructure/ui-kit/confirm-step";
+import { focusIfFree } from "@/infrastructure/ui-kit/focus-free";
+import {
+  UNLINK_CANCEL,
+  UNLINK_CONFIRM,
+  UNLINK_IDLE,
+  unlinkFailed,
+  unlinkQuestion,
+  type UnlinkState,
+  unlinkStep,
+} from "@/infrastructure/unlink-copy";
 
 import type { WearableStatus } from "./use-wearable-status";
 
@@ -155,12 +168,25 @@ type WearableChipsProps = {
   readonly oura: WearableStatus | null;
   readonly whoop: WearableStatus | null;
   readonly googleHealth: WearableStatus | null;
-  readonly onDisconnectOura?: () => void;
-  readonly onDisconnectWhoop?: () => void;
-  readonly onDisconnectGoogleHealth?: () => void;
+  /** Each answers whether the wearable is now unlinked. */
+  readonly onDisconnectOura?: () => Promise<boolean>;
+  readonly onDisconnectWhoop?: () => Promise<boolean>;
+  readonly onDisconnectGoogleHealth?: () => Promise<boolean>;
+  /** After an unlink worked and its chip went away: where focus goes next. */
+  readonly afterUnlink?: () => void;
+  /** Starting state, for tests: a question open or a failure shown. */
+  readonly initial?: UnlinkState;
 };
 
-/** Skill-style chips for wearables that are already linked. */
+type Chip = Readonly<{ id: string; label: string; onRemove?: () => Promise<boolean> }>;
+
+/**
+ * Skill-style chips for wearables that are already linked. The × asks first,
+ * because unlinking deletes the synced data for good. The question and a
+ * failure open in the row, under the chips, so they fit a phone. While the
+ * request runs a second tap does nothing; a failed unlink leaves the chip and
+ * says so, and focus goes back to its ×.
+ */
 export const WearableChips = ({
   oura,
   whoop,
@@ -168,22 +194,18 @@ export const WearableChips = ({
   onDisconnectOura,
   onDisconnectWhoop,
   onDisconnectGoogleHealth,
+  afterUnlink,
+  initial = UNLINK_IDLE,
 }: WearableChipsProps) => {
-  const chips: { id: string; label: string; onRemove?: () => void }[] = [];
-  if (oura?.connected) {
-    chips.push({
-      id: "oura",
-      label: "Oura",
-      onRemove: onDisconnectOura,
-    });
-  }
-  if (whoop?.connected) {
-    chips.push({
-      id: "whoop",
-      label: "Whoop",
-      onRemove: onDisconnectWhoop,
-    });
-  }
+  const [unlink, step] = useReducer(unlinkStep, initial);
+  const removers = useRef(new Map<string, HTMLButtonElement>());
+  // The × that opened the question, focused again after "Keep it linked".
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const chips: Chip[] = [];
+  if (oura?.connected)
+    chips.push({ id: "oura", label: "Oura", onRemove: onDisconnectOura });
+  if (whoop?.connected)
+    chips.push({ id: "whoop", label: "WHOOP", onRemove: onDisconnectWhoop });
   if (googleHealth?.connected) {
     chips.push({
       id: "google-health",
@@ -192,22 +214,47 @@ export const WearableChips = ({
     });
   }
   if (chips.length === 0) return null;
+  const asked = chips.find((chip) => chip.id === unlink.asking && chip.onRemove);
+  const failed = chips.find((chip) => chip.id === unlink.failed);
+
+  const confirm = (chip: Chip) => {
+    const remove = chip.onRemove;
+    if (remove === undefined || unlink.running !== null) return;
+    step({ kind: "confirm", id: chip.id });
+    void remove()
+      .catch(() => false)
+      .then((ok) => {
+        step({ kind: "done", id: chip.id, ok });
+        requestAnimationFrame(() =>
+          ok ? afterUnlink?.() : focusIfFree(removers.current.get(chip.id)),
+        );
+      });
+  };
 
   return (
     <>
       {chips.map((chip) => (
         <span
           key={chip.id}
-          className="border-foreground/25 bg-muted/40 text-foreground inline-flex items-center gap-1.5 rounded-full border py-1 pr-1.5 pl-2.5 text-xs font-medium"
+          className="border-foreground/25 bg-muted/40 text-foreground inline-flex items-center gap-1.5 rounded-full border py-1 pr-1.5 pl-3 text-xs font-medium"
           title={`${chip.label} linked`}
         >
           <span className="bg-foreground size-1.5 rounded-full" aria-hidden />
           {chip.label}
           {chip.onRemove ? (
             <button
+              ref={(node) => {
+                if (node) removers.current.set(chip.id, node);
+                else removers.current.delete(chip.id);
+              }}
               type="button"
-              onClick={chip.onRemove}
-              className="text-muted-foreground hover:text-foreground rounded-full p-0.5 transition-colors"
+              disabled={unlink.running !== null}
+              aria-expanded={unlink.asking === chip.id}
+              onClick={(event) => {
+                opener.current = event.currentTarget;
+                step({ kind: "ask", id: chip.id });
+              }}
+              className="text-muted-foreground hover:text-foreground relative inline-flex size-4 min-h-0 min-w-0 items-center justify-center rounded-full transition-colors after:absolute after:-inset-1 after:content-[''] disabled:opacity-50 pointer-coarse:size-6 pointer-coarse:after:-inset-2.5"
               aria-label={`Disconnect ${chip.label}`}
             >
               <svg
@@ -225,6 +272,25 @@ export const WearableChips = ({
           ) : null}
         </span>
       ))}
+      {asked ? (
+        <div className="basis-full">
+          <ConfirmStep
+            text={unlinkQuestion(asked.label)}
+            confirmLabel={UNLINK_CONFIRM}
+            cancelLabel={UNLINK_CANCEL}
+            destroys
+            busy={unlink.running === asked.id}
+            returnFocus={opener}
+            onConfirm={() => confirm(asked)}
+            onCancel={() => step({ kind: "cancel" })}
+          />
+        </div>
+      ) : null}
+      {failed ? (
+        <p role="alert" className="text-destructive basis-full text-xs">
+          {unlinkFailed(failed.label)}
+        </p>
+      ) : null}
     </>
   );
 };

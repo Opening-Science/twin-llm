@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { type ViewerAvailability } from "../day/your-day-viewer";
 
 import { useRecapCopy } from "./recap-copy-context";
-import { createTwinReporter, type TwinPicture } from "./recap-twin-capture";
+import { connectTwin, createTwinReporter, type TwinPicture } from "./recap-twin-capture";
 
 /**
  * Your twin on a recap card (#1018), from the views the site already has,
@@ -105,11 +105,10 @@ export const RecapTwin = ({
   // Save gets the twin with whether it moves, as the drawing reports it, and
   // a twin that is gone when the card leaves (recap-twin-capture.ts).
   const [reporter] = useState(createTwinReporter);
-  useEffect(() => {
-    if (!onCapture) return;
-    reporter.to(onCapture);
-    return () => reporter.leave();
-  }, [reporter, onCapture]);
+  useEffect(
+    () => (onCapture ? connectTwin(reporter, onCapture) : undefined),
+    [reporter, onCapture],
+  );
   const COPY = useRecapCopy();
   return (
     <div
@@ -128,6 +127,7 @@ export const RecapTwin = ({
           onAnatomyReady={onAnatomyReady}
           onCapture={onCapture ? reporter.capture : undefined}
           onSweepRest={onCapture ? reporter.rest : undefined}
+          onDrawn={onCapture ? reporter.drawn : undefined}
           clip={clip}
           // Recap keeps the atlas Your Twin shows for the body.
           hraOrgans={false}

@@ -17,6 +17,7 @@ import {
   splitLines,
   twinNoteFieldsSchema,
 } from "@/infrastructure/twin-notes";
+import { type DeleteResult, deleteCopy } from "@/infrastructure/ui-kit/delete-copy";
 import { append } from "@/packages/audit/append";
 
 import { deleteNote, noteExists, setNotesOff, updateNote } from "./note-store";
@@ -38,6 +39,8 @@ const COPY = {
   failed: "The change wasn't saved. Try again.",
   saved: "Saved.",
 } as const;
+
+const NOTE_DELETE = deleteCopy("note");
 
 const text = (form: FormData, key: string): string => {
   const value = form.get(key);
@@ -94,11 +97,20 @@ export const editNote = async (
   return { message: COPY.saved, saved: true };
 };
 
-export const removeNote = async (form: FormData): Promise<void> => {
-  if ((await vaultRefusalForAction()) !== null) return;
+/**
+ * Deletes one note, once its five seconds of Undo have passed. It answers
+ * whether the note is gone, so the page says "Note deleted." only then. The
+ * page is not refreshed here: the note's own place shows the result.
+ */
+export const removeNote = async (id: string): Promise<DeleteResult> => {
+  const failed = { ok: false, message: NOTE_DELETE.failed } as const;
+  const refusal = await vaultRefusalForAction();
+  if (refusal !== null) return { ok: false, message: refusal };
   const who = await owner();
-  const id = text(form, "id");
-  if (who === null || id === "" || !(await noteExists(who.userId, id))) return;
+  if (who === null) return { ok: false, message: COPY.signIn };
+  if (id === "" || !(await noteExists(who.userId, id))) {
+    return { ok: false, message: COPY.gone };
+  }
   try {
     await append(
       database(),
@@ -110,10 +122,11 @@ export const removeNote = async (form: FormData): Promise<void> => {
       }),
     );
     await deleteNote(who.userId, id);
+    return { ok: true };
   } catch (error) {
     console.error("[memory] could not delete a note", errorName(error));
+    return failed;
   }
-  revalidatePath("/customize/memory");
 };
 
 /**

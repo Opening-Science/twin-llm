@@ -30,6 +30,7 @@ import {
 } from "@/features/commands/registry";
 import { useWearableStatus } from "@/features/wearables/use-wearable-status";
 import { WearableChips, WearableSlashMenu } from "@/features/wearables/wearable-slash";
+import { focusIfFree } from "@/infrastructure/ui-kit/focus-free";
 import type { EffortLevel } from "@/infrastructure/chat-effort";
 import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGES } from "@/infrastructure/chat-images";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
@@ -188,13 +189,12 @@ const PHONE_BOX_MAX = 160;
 const SEND_BUTTON =
   "bg-primary text-primary-foreground hover:bg-primary/90 inline-flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
-const disconnect = async (path: "oura" | "whoop" | "google-health"): Promise<void> => {
-  const routes = {
-    oura: () => fetch("/api/oura/disconnect", { method: "DELETE" }),
-    whoop: () => fetch("/api/whoop/disconnect", { method: "DELETE" }),
-    "google-health": () => fetch("/api/google-health/disconnect", { method: "DELETE" }),
-  } as const;
-  await routes[path]().catch(() => undefined);
+/** Unlinks one wearable and answers whether the server did; a failure keeps its chip. */
+const disconnect = async (path: "oura" | "whoop" | "google-health"): Promise<boolean> => {
+  const response = await fetch(`/api/${path}/disconnect`, { method: "DELETE" }).catch(
+    () => null,
+  );
+  return response?.ok === true;
 };
 
 export const PromptBar = ({
@@ -599,16 +599,21 @@ export const PromptBar = ({
     />
   ) : null;
 
+  const unlinkChip = async (path: "oura" | "whoop" | "google-health") => {
+    const ok = await disconnect(path);
+    if (ok) wearables.refresh();
+    return ok;
+  };
+
   const wearableChips = (
     <WearableChips
       oura={wearables.oura}
       whoop={wearables.whoop}
       googleHealth={wearables.googleHealth}
-      onDisconnectOura={() => void disconnect("oura").then(wearables.refresh)}
-      onDisconnectWhoop={() => void disconnect("whoop").then(wearables.refresh)}
-      onDisconnectGoogleHealth={() =>
-        void disconnect("google-health").then(wearables.refresh)
-      }
+      onDisconnectOura={() => unlinkChip("oura")}
+      onDisconnectWhoop={() => unlinkChip("whoop")}
+      onDisconnectGoogleHealth={() => unlinkChip("google-health")}
+      afterUnlink={() => focusIfFree(box.current)}
     />
   );
 
@@ -914,11 +919,9 @@ export const PromptBar = ({
               </>
             )}
             {linked.length > 0 ? (
-              <div className="ask-row">
+              <div className="ask-row flex-col items-stretch gap-2 py-3">
                 <span>{ASK_ROW_LABELS.wearables}</span>
-                <span className="flex flex-wrap justify-end gap-1.5">
-                  {wearableChips}
-                </span>
+                <span className="flex flex-wrap gap-x-2 gap-y-3">{wearableChips}</span>
               </div>
             ) : null}
             <p className="text-muted-foreground text-xs leading-snug">

@@ -25,7 +25,14 @@ import { kioskAtlasFor, kioskFullBodyVessels } from "./kiosk-atlas";
 import { kioskBodyUrl } from "./kiosk-body-url";
 import { KIOSK_BODY_MISSING, KIOSK_VIEW_LABEL } from "./kiosk-copy";
 import { type BeatFocus } from "../day/kiosk/beat-focus";
-import { captureTurned } from "./twin-capture";
+import {
+  captureAtRatio,
+  capturePixelRatio,
+  captureTurned,
+  type TwinDrawn,
+  twinDrawn,
+} from "./twin-capture";
+import { POSTER_TWIN } from "../recap/recap-save";
 
 const NO_MARKERS: Parameters<typeof BodyScan>[0]["markers"] = [];
 const NO_MEASURES: Parameters<typeof BodyScan>[0]["measures"] = [];
@@ -65,9 +72,25 @@ const CaptureHook = ({
       const controls = getControls();
       const first = frontAngle();
       const turn = controls && first !== null ? first - controls.getAzimuthalAngle() : 0;
-      return captureTurned(camera, controls?.target ?? new Vector3(), turn, () => {
-        gl.render(scene, camera);
-        return gl.domElement.toDataURL("image/png");
+      // Drawn at a ratio that fills the saved card's box (capturePixelRatio),
+      // then put back and drawn again as the screen shows it.
+      const before = gl.getPixelRatio();
+      const ratio = capturePixelRatio(
+        gl.domElement.clientHeight,
+        before,
+        POSTER_TWIN.bottom - POSTER_TWIN.top,
+      );
+      // Resizing clears the canvas: it is drawn again at once, so no blank frame shows.
+      return captureAtRatio({
+        current: before,
+        ratio,
+        setRatio: (next) => gl.setPixelRatio(next),
+        draw: () =>
+          captureTurned(camera, controls?.target ?? new Vector3(), turn, () => {
+            gl.render(scene, camera);
+            return gl.domElement.toDataURL("image/png");
+          }),
+        redraw: () => gl.render(scene, camera),
       });
     });
     return () => onCapture(null);
@@ -99,6 +122,7 @@ export const KioskTwin = ({
   layer = "surface",
   onAnatomyReady,
   onSweepRest,
+  onDrawn,
   onCapture,
   bodyUrl = null,
   clip,
@@ -116,6 +140,8 @@ export const KioskTwin = ({
   onAnatomyReady?: () => void;
   /** Told when the sweep comes to rest and starts moving (AnatomyLayers). Opt-in. */
   onSweepRest?: (atRest: boolean) => void;
+  /** Told whether the twin a capture would show has drawn (twinDrawn). Opt-in. */
+  onDrawn?: (drawn: TwinDrawn) => void;
   /** Opt-in, off by default; the kiosk never passes it. */
   onCapture?: (capture: TwinCapture | null) => void;
   /**
@@ -206,6 +232,10 @@ export const KioskTwin = ({
   useEffect(() => {
     if (anatomyLoaded) onAnatomyReady?.();
   }, [anatomyLoaded, onAnatomyReady]);
+  const drawn = twinDrawn(state);
+  useEffect(() => {
+    onDrawn?.(drawn);
+  }, [drawn, onDrawn]);
   const drawnAtlas = anatomyLoaded ? anatomy.state.atlasId : null;
   useEffect(() => {
     if (drawnAtlas !== null) onAtlas?.(drawnAtlas);

@@ -38,7 +38,9 @@ import { RecapReceipt } from "./recap-receipt";
 import { shareChartOf } from "./recap-share-chart";
 import {
   createCaptureWait,
+  saveOutcome,
   saveStillWanted,
+  showCard,
   type TwinPicture,
 } from "./recap-twin-capture";
 import {
@@ -222,13 +224,14 @@ export const RecapStory = ({
   const card = recap.cards[index]!;
   // Which card is shown, for a Save that waits on its twin.
   const shownCardKey = useRef("");
-  useEffect(() => {
-    shownCardKey.current = `${recap.period}:${card.id}`;
-    // Recap closed (or the card changing): no card is shown until the next one says so.
-    return () => {
-      shownCardKey.current = "";
-    };
-  }, [recap.period, card.id]);
+  const setShownCard = useCallback((key: string) => {
+    shownCardKey.current = key;
+  }, []);
+  // Recap closed (or the card changing): no card is shown until the next one says so.
+  useEffect(
+    () => showCard(setShownCard, `${recap.period}:${card.id}`),
+    [recap.period, card.id, setShownCard],
+  );
   const last = index === count - 1;
 
   const periodHref = useCallback(
@@ -417,12 +420,15 @@ export const RecapStory = ({
         return;
       }
       setSaving(
-        (await savePoster(element, poster, fileName, twin?.() ?? null)) ? "done" : "idle",
+        await saveOutcome(() => savePoster(element, poster, fileName, twin?.() ?? null)),
       );
       return;
     }
-    const ok = await saveShareCard(element, text, fileName, pictureOf(element), chart);
-    setSaving(ok ? "done" : "idle");
+    setSaving(
+      await saveOutcome(() =>
+        saveShareCard(element, text, fileName, pictureOf(element), chart),
+      ),
+    );
   };
 
   // The phone's own share sheet with the picture; else the words, copied.
