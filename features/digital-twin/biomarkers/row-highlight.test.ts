@@ -6,7 +6,7 @@ import {
   NO_SINGLE_LOCATION,
 } from "@/packages/biomarkers/region-anatomy";
 
-import { SEE_WITH_DEPTH } from "./biomarker-copy";
+import { SEE_WITH_ORGANS } from "./biomarker-copy";
 import { markerRows } from "./biomarker-rows";
 import { lightsSomething, rowHighlight, rowNotes } from "./row-highlight";
 
@@ -58,7 +58,10 @@ describe("rowNotes", () => {
         requested: false,
         ready: null,
       }),
-    ).toEqual([GLAND_NOT_MODELLED, SEE_WITH_DEPTH]);
+    ).toEqual([GLAND_NOT_MODELLED, SEE_WITH_ORGANS]);
+    // The depth slider is gone; the note names the Body or Organs switch.
+    expect(SEE_WITH_ORGANS).not.toMatch(/depth/i);
+    expect(SEE_WITH_ORGANS).toContain("Organs");
   });
 
   test("a mesh the loaded atlas lacks: PSA on the female atlas", () => {

@@ -46,16 +46,14 @@ export const DASHBOARD_SECTIONS: readonly DashboardSection[] = [
 ];
 
 /**
- * The spot under the twin where "Replay my day" will open once the replay
- * work lands (#860–#867). Named here so the link has one place to go; until
- * then it has no link and says so.
+ * "Replay my day": a link under the twin section to Your Day, where a day
+ * plays back on the twin.
  */
 export const REPLAY_MY_DAY = {
   id: "replay-my-day",
   title: "Replay my day",
-  line: "A day played back on the twin. It opens from here once the replay is built.",
-  href: null,
-  status: "Coming",
+  line: "A day played back on the twin.",
+  href: "/digital-twin/your-day",
 } as const;
 
 export const RECENT_CHATS = {
