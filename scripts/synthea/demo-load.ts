@@ -30,6 +30,7 @@ import { fileURLToPath } from "node:url";
 import { DEMO_COHORT_ARCHIVE } from "../../infrastructure/local-artefacts";
 import { cohortContentSha256 } from "./cohort-checksum";
 import { COHORT_PRESETS, DEMO_CONTENT_SHA256 } from "./cohort-presets";
+import { unpackTarZst } from "./unpack-tar-zst";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const PRESET = COHORT_PRESETS.demo;
@@ -183,13 +184,8 @@ const unpackArchive = async (path: string): Promise<void> => {
   await rm(unpacked, { recursive: true, force: true });
   await mkdir(unpacked, { recursive: true });
   try {
-    const untar = spawnSync(
-      "sh",
-      ["-c", 'zstd -dc "$1" | tar -xf - -C "$2"', "sh", path, unpacked],
-      { stdio: ["ignore", "ignore", "pipe"] },
-    );
-    if (untar.status !== 0)
-      fail(`unpacking failed: ${String(untar.stderr).trim().slice(-300)}`);
+    const untar = await unpackTarZst(path, unpacked);
+    if (untar !== null) fail(`unpacking failed: ${untar}`);
     const fhir = join(unpacked, "fhir");
     const manifest = JSON.parse(
       await readFile(join(unpacked, "manifest.json"), "utf8").catch(() => "{}"),
