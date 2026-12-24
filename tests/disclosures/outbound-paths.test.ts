@@ -232,6 +232,8 @@ const SCRIPTS: Readonly<Record<string, string>> = {
   "scripts/local-https-gateway.mjs": "a TLS gateway on loopback in front of the app",
   "scripts/voice/serve.ts":
     "the speech sidecar on loopback; whisper.cpp, and a local voice only if the person set one up, run on this machine",
+  "scripts/wake-word/fetch.ts":
+    "downloads the kiosk's pinned wake word models from Hugging Face, checked against their SHA-256; nothing about a person",
   "scripts/voice/round-trip.ts":
     "times the speech sidecar on loopback with fixed sentences; refuses any other address",
   "scripts/oura-oauth-proxy.mjs": "a redirect proxy on localhost for the OAuth return",

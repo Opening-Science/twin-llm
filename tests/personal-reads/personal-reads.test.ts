@@ -718,6 +718,11 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
     kind: "exempt",
     why: NOT_PERSONAL,
   },
+  "GET /api/wake-word/[file]": {
+    whileLocked: OPEN_NOT_PERSONAL,
+    kind: "exempt",
+    why: NOT_PERSONAL,
+  },
   "GET /api/anatomy/nerves/[atlasId]": {
     whileLocked: OPEN_NOT_PERSONAL,
     kind: "exempt",
