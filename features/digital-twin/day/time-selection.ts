@@ -127,7 +127,6 @@ export const parseTimeSelection = (
   return { selection: { mode: "day", day: fallbackDay }, problem: null };
 };
 
-/** The query string of a selection. */
 /** The address's query for a selection; `subject` keeps whose body the day plays on. */
 export const selectionSearch = (
   selection: TimeSelection,
