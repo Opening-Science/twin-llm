@@ -118,6 +118,14 @@ const TWO_STOPS = DEPTH_STOPS.filter(
 );
 const TWO_STOP_LABEL = "View";
 
+/**
+ * Which part of the controls to draw (redesign step 2): "panel" is what stays in the side
+ * panel (Body | Organs, the take-apart slider and the notices, which must never hide in a
+ * closed menu); "view" is what moves into View's Anatomy section (CT reference, Focus the
+ * heart, Fit atlas, layers and systems, highlight, atlas); "all" is both, as before.
+ */
+export type AnatomyPart = "all" | "panel" | "view";
+
 export const AnatomyControls = ({
   state,
   installed,
@@ -132,7 +140,10 @@ export const AnatomyControls = ({
   twoStop = false,
   ct = NO_CT,
   apart = NO_APART,
+  part = "all",
 }: Readonly<{
+  /** The part to draw; see AnatomyPart. */
+  part?: AnatomyPart;
   state: AnatomyState;
   /** null until /api/anatomy/status answers (or if it cannot be reached). */
   installed: Readonly<Record<AtlasId, boolean>> | null;
@@ -241,16 +252,21 @@ export const AnatomyControls = ({
     onInteract();
   };
 
+  const inPanel = part !== "view";
+  const inView = part !== "panel";
+  // In View the CT reference is its own chip, beside the layers, not a third stop.
+  const ctAsStop = ct.available && part === "all";
+
   return (
     <section
       aria-label="Reference anatomy"
-      className="border-input rounded-md border p-3"
+      className={part === "view" ? undefined : "border-input rounded-md border p-3"}
     >
-      {twoStop ? (
+      {twoStop && inPanel ? (
         <div
           role="group"
           aria-label={TWO_STOP_LABEL}
-          className={`grid gap-1 ${ct.available ? "grid-cols-3" : "grid-cols-2"}`}
+          className={`grid gap-1 ${ctAsStop ? "grid-cols-3" : "grid-cols-2"}`}
         >
           {TWO_STOPS.map((stop) => (
             <button
@@ -271,7 +287,7 @@ export const AnatomyControls = ({
               {LAYER_LABEL[stop.layer]}
             </button>
           ))}
-          {ct.available ? (
+          {ctAsStop ? (
             <button
               type="button"
               className="chip"
@@ -286,7 +302,20 @@ export const AnatomyControls = ({
           ) : null}
         </div>
       ) : null}
-      {apartOffered && apart.missing ? (
+      {twoStop && ct.available && part === "view" ? (
+        <button
+          type="button"
+          className="chip"
+          aria-pressed={ct.on}
+          onClick={() => {
+            ct.onChange(!ct.on);
+            onInteract();
+          }}
+        >
+          {CT_REFERENCE_LABEL}
+        </button>
+      ) : null}
+      {!inPanel ? null : apartOffered && apart.missing ? (
         <p className="text-muted-foreground mt-2 text-xs">{TAKE_APART_NEEDS_HRA}</p>
       ) : apartOffered && apart.store ? (
         <TakeApartSlider
@@ -296,7 +325,7 @@ export const AnatomyControls = ({
           onInteract={onInteract}
         />
       ) : null}
-      {twoStop && ct.available && ct.on ? (
+      {twoStop && ct.available && ct.on && inView ? (
         <div className="mt-2 space-y-2">
           <p className="text-muted-foreground text-xs">
             {ct.failed ? CT_REFERENCE_FAILED : CT_REFERENCE_NOTE}
@@ -308,7 +337,7 @@ export const AnatomyControls = ({
           ) : null}
         </div>
       ) : null}
-      {twoStop ? null : (
+      {twoStop || !inPanel ? null : (
         <>
           <div className="flex items-baseline justify-between gap-3">
             <label htmlFor={sliderId} className="text-muted-foreground text-xs">
@@ -363,7 +392,7 @@ export const AnatomyControls = ({
         </>
       )}
 
-      {fitted.available ? (
+      {fitted.available && inView ? (
         <label className="mt-2 flex items-center gap-1.5 text-xs">
           <input
             type="checkbox"
@@ -375,170 +404,176 @@ export const AnatomyControls = ({
         </label>
       ) : null}
 
-      <div aria-live="polite" className="text-muted-foreground mt-2 space-y-1 text-xs">
-        {notInstalled ? <p>{ANATOMY_NOT_INSTALLED}</p> : null}
-        {sexNote ? <p className="text-foreground">{sexNote}</p> : null}
-        {load.kind === "loading" ? (
-          <p>
-            {anatomyLoading(null)}
-            {/* Visual progress only: a changing number in a live region is announced every step. */}
-            {load.percent !== null ? (
-              <span aria-hidden="true"> {Math.round(load.percent)}%</span>
-            ) : null}
-          </p>
-        ) : null}
-        {load.kind === "error" ? (
-          <p>
-            {ANATOMY_LOAD_ERROR}{" "}
-            <button
-              type="button"
-              className="underline"
-              onClick={() => dispatch({ type: "retry" })}
-            >
-              {ANATOMY_RETRY}
-            </button>
-          </p>
-        ) : null}
-        {ready && !ready.fitOk ? <p>{ANATOMY_FIT_FAILED}</p> : null}
-        {compact ? null : atlasNotes}
-        {/* What this atlas lacks stays in sight: it changes what the layers show.
+      {inPanel ? (
+        <div aria-live="polite" className="text-muted-foreground mt-2 space-y-1 text-xs">
+          {notInstalled ? <p>{ANATOMY_NOT_INSTALLED}</p> : null}
+          {sexNote ? <p className="text-foreground">{sexNote}</p> : null}
+          {load.kind === "loading" ? (
+            <p>
+              {anatomyLoading(null)}
+              {/* Visual progress only: a changing number in a live region is announced every step. */}
+              {load.percent !== null ? (
+                <span aria-hidden="true"> {Math.round(load.percent)}%</span>
+              ) : null}
+            </p>
+          ) : null}
+          {load.kind === "error" ? (
+            <p>
+              {ANATOMY_LOAD_ERROR}{" "}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => dispatch({ type: "retry" })}
+              >
+                {ANATOMY_RETRY}
+              </button>
+            </p>
+          ) : null}
+          {ready && !ready.fitOk ? <p>{ANATOMY_FIT_FAILED}</p> : null}
+          {compact ? null : atlasNotes}
+          {/* What this atlas lacks stays in sight: it changes what the layers show.
             The CT reference shows no atlas, so its own note says what it holds. */}
-        {state.requested && coverage && !(ct.available && ct.on) ? (
-          <p>{coverage}</p>
-        ) : null}
-      </div>
+          {state.requested && coverage && !(ct.available && ct.on) ? (
+            <p>{coverage}</p>
+          ) : null}
+        </div>
+      ) : null}
 
-      <details className="mt-3">
-        <summary className="text-muted-foreground cursor-pointer text-xs">
-          Layers and organ systems
-        </summary>
-        <div className="mt-2 flex flex-wrap gap-3 text-xs">
-          {ATLAS_LAYER_IDS.filter((layer) => !twoStop || layer === "organs").map(
-            (layer) => (
-              <label key={layer} className="flex items-center gap-1">
+      {inView ? (
+        <details className="mt-3" open={part === "view" ? true : undefined}>
+          <summary className="text-muted-foreground cursor-pointer text-xs">
+            Layers and organ systems
+          </summary>
+          <div className="mt-2 flex flex-wrap gap-3 text-xs">
+            {ATLAS_LAYER_IDS.filter((layer) => !twoStop || layer === "organs").map(
+              (layer) => (
+                <label key={layer} className="flex items-center gap-1">
+                  <input
+                    type="checkbox"
+                    checked={state.layers[layer]}
+                    disabled={notInstalled}
+                    onChange={() => dispatch({ type: "toggleLayer", layer })}
+                  />
+                  {LAYER_LABEL[layer]}
+                </label>
+              ),
+            )}
+            {faintGroups.map((group) => (
+              <label key={group.key} className="flex items-center gap-1">
                 <input
                   type="checkbox"
-                  checked={state.layers[layer]}
-                  disabled={notInstalled}
-                  onChange={() => dispatch({ type: "toggleLayer", layer })}
+                  checked={!state.hiddenGroups.includes(group.key)}
+                  disabled={notInstalled || !state.layers.organs}
+                  onChange={() => dispatch({ type: "toggleGroup", group: group.key })}
                 />
-                {LAYER_LABEL[layer]}
+                {group.label}
               </label>
-            ),
-          )}
-          {faintGroups.map((group) => (
-            <label key={group.key} className="flex items-center gap-1">
-              <input
-                type="checkbox"
-                checked={!state.hiddenGroups.includes(group.key)}
-                disabled={notInstalled || !state.layers.organs}
-                onChange={() => dispatch({ type: "toggleGroup", group: group.key })}
-              />
-              {group.label}
-            </label>
-          ))}
-        </div>
-        {ready && ready.systems.length > 0 ? (
-          <div
-            className="mt-2 flex flex-wrap gap-1"
-            role="group"
-            aria-label="Organ systems"
-          >
-            {ready.systems.map((system) => (
-              <button
-                key={system}
-                type="button"
-                className="chip"
-                aria-pressed={!state.hiddenSystems.includes(system)}
-                onClick={() => dispatch({ type: "toggleSystem", system })}
-              >
-                {SYSTEM_LABEL[system]}
-              </button>
             ))}
           </div>
-        ) : null}
-        {ready ? (
-          <>
-            <label
-              htmlFor={highlightId}
-              className="text-muted-foreground mt-3 block text-xs"
+          {ready && ready.systems.length > 0 ? (
+            <div
+              className="mt-2 flex flex-wrap gap-1"
+              role="group"
+              aria-label="Organ systems"
             >
-              {HIGHLIGHT_LABEL}
-            </label>
-            <select
-              id={highlightId}
-              value={selectedHighlightValue(state)}
-              onChange={(event) => {
-                const option = options.find((item) => item.value === event.target.value);
-                // The row's own option is the current highlight already.
-                if (option && option.section !== "from") {
-                  dispatch({ type: "highlight", highlight: option.highlight });
-                }
-              }}
-              className="border-input text-foreground mt-1 w-full rounded-md border px-2 py-1.5 text-sm"
-            >
-              <option value={options[0].value}>{options[0].label}</option>
-              {fromOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
+              {ready.systems.map((system) => (
+                <button
+                  key={system}
+                  type="button"
+                  className="chip"
+                  aria-pressed={!state.hiddenSystems.includes(system)}
+                  onClick={() => dispatch({ type: "toggleSystem", system })}
+                >
+                  {SYSTEM_LABEL[system]}
+                </button>
               ))}
-              <optgroup label={HIGHLIGHT_SYSTEMS}>
-                {systemOptions.map((option) => (
+            </div>
+          ) : null}
+          {ready ? (
+            <>
+              <label
+                htmlFor={highlightId}
+                className="text-muted-foreground mt-3 block text-xs"
+              >
+                {HIGHLIGHT_LABEL}
+              </label>
+              <select
+                id={highlightId}
+                value={selectedHighlightValue(state)}
+                onChange={(event) => {
+                  const option = options.find(
+                    (item) => item.value === event.target.value,
+                  );
+                  // The row's own option is the current highlight already.
+                  if (option && option.section !== "from") {
+                    dispatch({ type: "highlight", highlight: option.highlight });
+                  }
+                }}
+                className="border-input text-foreground mt-1 w-full rounded-md border px-2 py-1.5 text-sm"
+              >
+                <option value={options[0].value}>{options[0].label}</option>
+                {fromOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}
-              </optgroup>
-              {groupOptions.length > 0 ? (
-                <optgroup label={HIGHLIGHT_GROUPS}>
-                  {groupOptions.map((option) => (
+                <optgroup label={HIGHLIGHT_SYSTEMS}>
+                  {systemOptions.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
                     </option>
                   ))}
                 </optgroup>
+                {groupOptions.length > 0 ? (
+                  <optgroup label={HIGHLIGHT_GROUPS}>
+                    {groupOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null}
+              </select>
+              {highlightNotes.length > 0 ? (
+                <p className="text-muted-foreground mt-1 text-xs">
+                  {highlightNotes.join(" ")}
+                </p>
               ) : null}
-            </select>
-            {highlightNotes.length > 0 ? (
-              <p className="text-muted-foreground mt-1 text-xs">
-                {highlightNotes.join(" ")}
-              </p>
-            ) : null}
-          </>
-        ) : null}
-        <label htmlFor={pickerId} className="text-muted-foreground mt-3 block text-xs">
-          Reference atlas
-        </label>
-        <select
-          id={pickerId}
-          value={state.atlasId}
-          onChange={(event) => {
-            const next = ATLAS_IDS.find((id) => id === event.target.value);
-            if (next) dispatch({ type: "atlas", atlasId: next });
-          }}
-          className="border-input text-foreground mt-1 w-full rounded-md border px-2 py-1.5 text-sm"
-        >
-          {ATLAS_IDS.map((id) => (
-            <option key={id} value={id} disabled={installed !== null && !installed[id]}>
-              {ATLAS_OPTION_LABEL[id]}
-              {installed !== null && !installed[id] ? " (not installed)" : ""}
-            </option>
-          ))}
-        </select>
-        <p className="text-muted-foreground mt-1 text-xs">{ANATOMY_DONOR_NOTE}</p>
-        {compact && state.requested ? (
-          <div className="text-muted-foreground mt-3 space-y-1 text-xs">
-            <p>{ANATOMY_SHORT_NOTE}</p>
-            <details>
-              <summary className="cursor-pointer">{ANATOMY_MORE}</summary>
-              <div className="mt-1 space-y-1">{atlasNotes}</div>
-            </details>
-          </div>
-        ) : null}
-      </details>
+            </>
+          ) : null}
+          <label htmlFor={pickerId} className="text-muted-foreground mt-3 block text-xs">
+            Reference atlas
+          </label>
+          <select
+            id={pickerId}
+            value={state.atlasId}
+            onChange={(event) => {
+              const next = ATLAS_IDS.find((id) => id === event.target.value);
+              if (next) dispatch({ type: "atlas", atlasId: next });
+            }}
+            className="border-input text-foreground mt-1 w-full rounded-md border px-2 py-1.5 text-sm"
+          >
+            {ATLAS_IDS.map((id) => (
+              <option key={id} value={id} disabled={installed !== null && !installed[id]}>
+                {ATLAS_OPTION_LABEL[id]}
+                {installed !== null && !installed[id] ? " (not installed)" : ""}
+              </option>
+            ))}
+          </select>
+          <p className="text-muted-foreground mt-1 text-xs">{ANATOMY_DONOR_NOTE}</p>
+          {compact && state.requested ? (
+            <div className="text-muted-foreground mt-3 space-y-1 text-xs">
+              <p>{ANATOMY_SHORT_NOTE}</p>
+              <details>
+                <summary className="cursor-pointer">{ANATOMY_MORE}</summary>
+                <div className="mt-1 space-y-1">{atlasNotes}</div>
+              </details>
+            </div>
+          ) : null}
+        </details>
+      ) : null}
 
-      {!compact && state.requested ? (
+      {!compact && state.requested && inPanel ? (
         <p className="text-muted-foreground mt-3 text-[0.6875rem] leading-relaxed">
           {entry.attribution}{" "}
           {fitted.shown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
@@ -554,7 +589,7 @@ export const AnatomyControls = ({
           </a>
         </p>
       ) : null}
-      {!compact && state.requested ? <NerveCredit load={state.load} /> : null}
+      {!compact && state.requested && inPanel ? <NerveCredit load={state.load} /> : null}
     </section>
   );
 };

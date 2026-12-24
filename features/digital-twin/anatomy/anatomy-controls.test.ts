@@ -591,3 +591,32 @@ describe("BodyParts3D's vessels in HRA female: both credits", () => {
     expect(html).toContain(VESSELS_CREDIT);
   });
 });
+
+describe("AnatomyControls parts (View in the panel's second face)", () => {
+  const renderPart = (part: "panel" | "view", state: AnatomyState) =>
+    renderToStaticMarkup(
+      createElement(AnatomyControls, {
+        state,
+        installed: ALL_INSTALLED,
+        dispatch: () => undefined,
+        onInteract: () => undefined,
+        twoStop: true,
+        part,
+      }),
+    );
+
+  test("the panel keeps Body and Organs and the notices, not the layers", () => {
+    const html = renderPart("panel", initialAnatomyState);
+    expect(html).toContain('aria-label="View"');
+    expect(html).toContain('aria-live="polite"');
+    expect(html).not.toContain("Layers and organ systems");
+  });
+
+  test("View holds the layers, open, without the stops or the notices", () => {
+    const html = renderPart("view", initialAnatomyState);
+    expect(html).not.toContain('aria-label="View"');
+    expect(html).not.toContain('aria-live="polite"');
+    expect(html).toContain('<details class="mt-3" open="">');
+    expect(html).toContain("Layers and organ systems");
+  });
+});

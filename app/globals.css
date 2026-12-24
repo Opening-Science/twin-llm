@@ -4015,3 +4015,58 @@
     border-radius: 0;
   }
 }
+
+/* View, the body panel's second face (redesign step 2): the button sits on the picture,
+   bottom left, and the face replaces the panel's tabs while open. */
+.twin-view-button {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 15;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--background) 85%, transparent);
+  color: var(--foreground);
+  padding: 0.25rem 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  backdrop-filter: blur(6px);
+}
+.twin-view-button[aria-expanded="true"] {
+  border-color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 14%, var(--background));
+}
+.twin-view-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.twin-view-face {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.twin-view-face-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+.twin-view-face-section {
+  border-top: 1px solid var(--border);
+  padding-top: 0.5rem;
+}
+.twin-view-face-section > summary {
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.twin-view-face-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  min-width: 0;
+}
