@@ -176,16 +176,20 @@
     height: auto;
   }
 
+  /* No scroll box of its own: the panel is as tall as its content and the
+     page scrolls, so the slider is never cut by a box's edge. */
   .twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-workspace-controls {
-    max-height: min(24rem, 55svh);
+    max-height: none;
+    overflow: visible;
+    mask-image: none;
+    animation: none;
   }
-}
 
-.take-apart-range {
-  scroll-margin-top: calc(
-    var(--twin-pane-height, 15rem) + var(--page-block, 1rem) + 2.5rem
-  );
-  scroll-margin-bottom: 1rem;
+  /* Pinned, the stage leaves room under it for the slider, its stop names and
+     the line under them. */
+  .twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-hero-stage {
+    height: min(var(--twin-pane-height), 45svh);
+  }
 }
 
 /* Scrolled down, the panel's top edge fades out, so a row half under it

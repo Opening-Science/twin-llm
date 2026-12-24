@@ -28,6 +28,7 @@ import {
   takeApartSourceRole,
 } from "./anatomy-copy";
 import { type TakeApartSource } from "./take-apart-pieces";
+import { revealBesideStage } from "./take-apart-reveal";
 import { type TakeApartState, type TakeApartStore } from "./take-apart-store";
 
 const useTakeApart = (store: TakeApartStore): TakeApartState =>
@@ -80,7 +81,25 @@ export const TakeApartSlider = ({
 }>) => {
   const id = useId();
   const range = useRef<HTMLInputElement>(null);
+  const whole = useRef<HTMLDivElement>(null);
   const state = useTakeApart(store);
+  // The slider with its stop names, shown whole (take-apart-reveal.ts).
+  const reveal = (fallback: HTMLElement) => revealBesideStage(whole.current ?? fallback);
+  // The stage widening or narrowing moves the panel: the slider in use comes back into view.
+  const { wide } = state;
+  useEffect(() => {
+    if (document.activeElement !== range.current) return;
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        if (whole.current) revealBesideStage(whole.current);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [wide]);
   const { t, status, count, hovered, sources } = state;
   // Her own ribcage is drawn only when its placed copy loaded: the text follows what is drawn.
   const ribcage = sources.includes("s0859");
@@ -114,7 +133,7 @@ export const TakeApartSlider = ({
               : TAKE_APART_HOVER_HINT))
           : null;
   return (
-    <div className="mt-2 space-y-1">
+    <div ref={whole} className="mt-2 space-y-1">
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={id} className="text-xs font-medium">
           {TAKE_APART}
@@ -136,13 +155,11 @@ export const TakeApartSlider = ({
         aria-valuetext={takeApartValueText(t)}
         onChange={(event) => set(Number(event.currentTarget.value))}
         // The stage stays pinned at the top while the slider is offered
-        // (globals.css): touched, the slider moves clear of it, so the body
-        // and the slider are on screen together. Only up and down: the
-        // thumb stays under the finger.
-        onPointerDown={(event) =>
-          event.currentTarget.scrollIntoView({ block: "nearest" })
-        }
-        onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest" })}
+        // (globals.css): touched, the slider and its stop names move clear
+        // of it and of the panel's edge, so the body and the slider are on
+        // screen together. Only up and down: the thumb stays under the finger.
+        onPointerDown={(event) => reveal(event.currentTarget)}
+        onFocus={(event) => reveal(event.currentTarget)}
         className="take-apart-range w-full accent-current"
       />
       <div
