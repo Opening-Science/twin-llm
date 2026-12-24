@@ -36,6 +36,7 @@ import {
 } from "@/packages/anatomy/demo-bodies";
 import { type Highlight } from "@/packages/anatomy/highlight";
 import { ATLASES, type AtlasScheme } from "@/packages/anatomy/manifest";
+import { MAX_GLB_MB } from "@/packages/vitronic/glb-limit";
 import { RIGGED_ATTRIBUTION, riggedBodyApiUrl } from "@/packages/anatomy/rigged-bodies";
 import { Button } from "@/infrastructure/ui-kit/button";
 import {
@@ -173,6 +174,10 @@ import {
   BODYLOOP_NO_MESH,
   SCAN_SYNC,
   SCAN_SYNC_AGAIN,
+  SCAN_SYNC_RETRY,
+  scanAutoSyncFailedText,
+  scanModelSkippedText,
+  scanSyncFailedText,
   SCAN_RESYNC,
   SCAN_SET_DEFAULT,
   SCAN_CLEAR_DEFAULT,
@@ -205,6 +210,19 @@ import {
 import { scanLabel, isScansPayload, isSnapshotsPayload } from "./body-twin-payloads";
 import { loadSubjects } from "./load-subjects";
 import { autoSyncScans, scansToAutoSync } from "./scan-auto-sync";
+import {
+  type ShownSyncFailure,
+  autoSyncStoppedByScanner,
+  clearedBySync,
+  modelRetryHelps,
+  modelSkipped,
+  syncFailureFor,
+  syncModelFor,
+  syncRetryHelps,
+  type ShownSyncModel,
+  type SyncFailure,
+  syncScan,
+} from "./scan-sync";
 export {
   BODY_TWIN_LOADING,
   BODYLOOP_NO_SCANS,
@@ -392,9 +410,16 @@ export const BodyLoopAvatar = ({
   >([]);
   const [savingDefault, setSavingDefault] = useState(false);
   const [defaultError, setDefaultError] = useState(false);
-  // #613: scans the scanner lists that were never stored are fetched on open.
+  // A sync by hand: running (the buttons wait), and the last failure with the
+  // person and scan it was for, shown only while both are on screen.
+  const [syncing, setSyncing] = useState(false);
+  const [syncFailure, setSyncFailure] = useState<ShownSyncFailure | null>(null);
+  // A sync that saved the measurements but skipped the model, and why.
+  const [syncModel, setSyncModel] = useState<ShownSyncModel | null>(null);
+  // #613: scans the scanner lists that were never stored are fetched on open;
+  // why the round stopped, if it did.
   const [autoSyncing, setAutoSyncing] = useState(0);
-  const [autoSyncStopped, setAutoSyncStopped] = useState(false);
+  const [autoSyncStopped, setAutoSyncStopped] = useState<SyncFailure | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   // Live vitals: on in the environment, off inline until asked (battery on an
   // 8 GB Air), never with reduced motion.
@@ -546,7 +571,7 @@ export const BodyLoopAvatar = ({
         return nextScans;
       });
     setAutoSyncing(0);
-    setAutoSyncStopped(false);
+    setAutoSyncStopped(null);
     void loadLists()
       .then(async (listed) => {
         // Once per open: the lists read after the fetch do not start another round.
@@ -555,21 +580,33 @@ export const BodyLoopAvatar = ({
           subjectKind === "scanner" ? scansToAutoSync(listed, Date.now()) : [];
         if (cancelled || fresh.length === 0) return;
         setAutoSyncing(fresh.length);
+        // Stops at the first failure and never retries by itself (a refused token or a
+        // changed certificate least of all); the reason is kept for the page.
+        let stoppedBy: SyncFailure = "other";
+        // A scan saved without its model says why, as a sync by hand does.
+        let skipped: ShownSyncModel | null = null;
         const outcome = await autoSyncScans(
           fresh,
           (viatarId) =>
-            fetch(`/api/vitronic/subjects/${subjectId}/sync`, {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ viatarId }),
-            }).then((response) => response.ok),
+            syncScan(subjectId, viatarId).then((result) => {
+              if (!result.ok) stoppedBy = result.reason;
+              else if (modelSkipped(result.model))
+                skipped ??= { subjectId, viatarId, model: result.model };
+              return result.ok;
+            }),
           () => cancelled,
         );
         if (cancelled) return;
+        // A failure shown for a scan this round has now fetched is over; a note about a
+        // skipped model gives way only to a model saved this time.
+        setSyncFailure((shown) => clearedBySync(shown, subjectId, outcome.synced));
+        setSyncModel(
+          (shown) => skipped ?? clearedBySync(shown, subjectId, outcome.synced),
+        );
         if (outcome.synced.length > 0) await loadLists();
         if (cancelled) return;
         setAutoSyncing(0);
-        setAutoSyncStopped(outcome.stopped);
+        setAutoSyncStopped(outcome.stopped ? stoppedBy : null);
       })
       .catch(() => {
         if (cancelled) return;
@@ -672,12 +709,22 @@ export const BodyLoopAvatar = ({
 
   // After a sync or an import: the subject's scans and snapshots read again.
   const reloadScanLists = async (forSubject: string) => {
-    const [snaps, scanList] = await Promise.all([
+    const lists = await Promise.all([
       fetch(`/api/vitronic/subjects/${forSubject}/snapshots`),
       fetch(`/api/vitronic/subjects/${forSubject}/scans`),
-    ]);
-    const snapBody: unknown = snaps.ok ? await snaps.json() : null;
-    const scanBody: unknown = scanList.ok ? await scanList.json() : null;
+    ]).catch(() => null);
+    if (!lists) {
+      // The reload failed outright: the lists on screen may be stale, so say so.
+      setScanLists((current) =>
+        current?.subjectId === forSubject ? { ...current, error: true } : current,
+      );
+      return;
+    }
+    const [snaps, scanList] = lists;
+    const snapBody: unknown = snaps.ok ? await snaps.json().catch(() => null) : null;
+    const scanBody: unknown = scanList.ok
+      ? await scanList.json().catch(() => null)
+      : null;
     setScanLists((current) =>
       current?.subjectId === forSubject
         ? {
@@ -717,6 +764,35 @@ export const BodyLoopAvatar = ({
       .catch(() => setDefaultError(true))
       .finally(() => setSavingDefault(false));
   };
+  // The person on screen now, read when a slow sync answers.
+  const shownSubject = useRef(subjectId);
+  useEffect(() => {
+    shownSubject.current = subjectId;
+  }, [subjectId]);
+  const syncNow = () => {
+    const forSubject = subjectId;
+    const forScan = selectedViatar;
+    setSyncing(true);
+    setSyncFailure(null);
+    setSyncModel(null);
+    void syncScan(forSubject, forScan)
+      .then((result) => {
+        if (!result.ok) {
+          setSyncFailure({
+            subjectId: forSubject,
+            viatarId: forScan,
+            reason: result.reason,
+          });
+          return;
+        }
+        if (modelSkipped(result.model))
+          setSyncModel({ subjectId: forSubject, viatarId: forScan, model: result.model });
+        if (shownSubject.current === forSubject) void reloadScanLists(forSubject);
+      })
+      .finally(() => setSyncing(false));
+  };
+  const shownSyncFailure = syncFailureFor(syncFailure, subjectId, selectedViatar);
+  const shownSyncModel = syncModelFor(syncModel, subjectId, selectedViatar);
   const syncLabel =
     scanState === "complete"
       ? SCAN_RESYNC
@@ -1734,7 +1810,7 @@ export const BodyLoopAvatar = ({
             setSubjectId(event.target.value);
             setScanLists(null);
             setAutoSyncing(0);
-            setAutoSyncStopped(false);
+            setAutoSyncStopped(null);
             setViatarId("");
             onSubjectChange?.(event.target.value);
           }}
@@ -1887,18 +1963,7 @@ export const BodyLoopAvatar = ({
           {scannerActions || defaultActions ? (
             <div className="mt-3 flex flex-wrap gap-2">
               {scannerActions ? (
-                <Button
-                  disabled={autoSyncing > 0}
-                  onClick={() => {
-                    void fetch(`/api/vitronic/subjects/${subjectId}/sync`, {
-                      method: "POST",
-                      headers: { "content-type": "application/json" },
-                      body: JSON.stringify({ viatarId: selectedViatar }),
-                    }).then((response) => {
-                      if (response.ok) void reloadScanLists(subjectId);
-                    });
-                  }}
-                >
+                <Button disabled={autoSyncing > 0 || syncing} onClick={syncNow}>
                   {syncLabel}
                 </Button>
               ) : null}
@@ -1918,6 +1983,40 @@ export const BodyLoopAvatar = ({
               onImported={() => void reloadScanLists(subjectId)}
             />
           ) : null}
+          {shownSyncFailure ? (
+            <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              <p className="text-muted-foreground">
+                {scanSyncFailedText(shownSyncFailure)}
+              </p>
+              {syncRetryHelps(shownSyncFailure) ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={syncing || autoSyncing > 0}
+                  onClick={syncNow}
+                >
+                  {SCAN_SYNC_RETRY}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+          {shownSyncModel && modelSkipped(shownSyncModel) ? (
+            <div role="status" className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              <p className="text-muted-foreground">
+                {scanModelSkippedText(shownSyncModel, MAX_GLB_MB)}
+              </p>
+              {modelRetryHelps(shownSyncModel) ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={syncing || autoSyncing > 0}
+                  onClick={syncNow}
+                >
+                  {SCAN_SYNC_RETRY}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
           {defaultError ? (
             <p className="text-muted-foreground mt-2 text-xs">{SCAN_DEFAULT_FAILED}</p>
           ) : null}
@@ -1927,7 +2026,9 @@ export const BodyLoopAvatar = ({
             </p>
           ) : autoSyncStopped ? (
             <p role="status" className="text-muted-foreground mt-2 text-xs">
-              {SCAN_AUTO_SYNC_STOPPED}
+              {autoSyncStoppedByScanner(autoSyncStopped)
+                ? SCAN_AUTO_SYNC_STOPPED
+                : scanAutoSyncFailedText(autoSyncStopped)}
             </p>
           ) : null}
           {currentLists?.error || (currentLists?.locked && listedScans.length === 0) ? (
