@@ -32,10 +32,9 @@ export type OriginOrganSource = Readonly<{
 /** The organ atlas the origins were read from, for a body without organ groups. */
 const ORGAN_ATLAS = "hra-m";
 
-/** A mesh's positions in the particle frame, as plain floats, without its other attributes. */
-function bakedGeometry(mesh: Mesh, frame: Matrix4) {
+/** A mesh's positions through `matrix` (into the particle frame), as plain floats, without its other attributes. */
+function bakedGeometry(mesh: Mesh, matrix: Matrix4) {
   const source = mesh.geometry.getAttribute("position");
-  const matrix = frame.clone().multiply(mesh.matrixWorld);
   const positions = new Float32Array(source.count * 3);
   const point = new Vector3();
   for (let i = 0; i < source.count; i++) {
@@ -58,17 +57,24 @@ function bakedGeometry(mesh: Mesh, frame: Matrix4) {
  * particles' placement, inverted, after the root's own matrix). So the glow
  * covers the liver that is drawn (HRA female's on a female body) wherever the
  * particles' vessels were fitted. An organ is baked only when a glow asks for
- * it, once. Null when no part is an origin (BodyParts3D).
+ * it, once, from where each organ rested when the source was made. Null
+ * when no part is an origin (BodyParts3D).
  */
 export function atlasOriginOrgans(
   root: Object3D,
   parts: readonly Readonly<{ mesh: Mesh; group: string | null }>[],
   rootToParticles: Matrix4,
 ): OriginOrganSource | null {
-  const byOrgan = new Map<ParticleOrigin, Mesh[]>();
+  // Each organ's place in the root, read now, while the body is whole: a
+  // glow asking later (the body taken apart, organs still moving back) still
+  // gets the resting place.
+  root.updateMatrixWorld(true);
+  const outOfRoot = root.matrixWorld.clone().invert();
+  const byOrgan = new Map<ParticleOrigin, { mesh: Mesh; inRoot: Matrix4 }[]>();
   for (const { mesh, group } of parts) {
     if (!group || !isParticleOrigin(group)) continue;
-    byOrgan.set(group, [...(byOrgan.get(group) ?? []), mesh]);
+    const inRoot = outOfRoot.clone().multiply(mesh.matrixWorld);
+    byOrgan.set(group, [...(byOrgan.get(group) ?? []), { mesh, inRoot }]);
   }
   if (byOrgan.size === 0) return null;
   const baked = new Map<ParticleOrigin, BufferGeometry[]>();
@@ -76,10 +82,8 @@ export function atlasOriginOrgans(
     shapes(origin) {
       const done = baked.get(origin);
       if (done) return done;
-      root.updateMatrixWorld(true);
-      const frame = rootToParticles.clone().multiply(root.matrixWorld.clone().invert());
-      const shapes = (byOrgan.get(origin) ?? []).map((mesh) =>
-        bakedGeometry(mesh, frame),
+      const shapes = (byOrgan.get(origin) ?? []).map(({ mesh, inRoot }) =>
+        bakedGeometry(mesh, rootToParticles.clone().multiply(inRoot)),
       );
       baked.set(origin, shapes);
       return shapes;
@@ -127,7 +131,10 @@ export function loadOriginOrgans() {
         const raw = groupKey(node.userData, node.name);
         const group = raw && normaliseGroup(raw);
         if (!group || !isParticleOrigin(group)) return;
-        byOrgan.set(group, [...(byOrgan.get(group) ?? []), bakedGeometry(node, frame)]);
+        byOrgan.set(group, [
+          ...(byOrgan.get(group) ?? []),
+          bakedGeometry(node, frame.clone().multiply(node.matrixWorld)),
+        ]);
       });
       disposeObject3D(scene);
       return byOrgan;
