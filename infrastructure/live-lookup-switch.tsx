@@ -34,7 +34,7 @@ export const LiveLookupSwitch = ({
 }>) => {
   const [confirming, setConfirming] = useState(false);
   return (
-    <div className={inRow ? "contents" : "flex flex-col items-start gap-2"}>
+    <div className={inRow ? "contents" : "flex w-full flex-col items-start gap-2"}>
       <span className="flex items-center gap-2 text-sm">
         <Switch
           checked={on}
@@ -48,7 +48,7 @@ export const LiveLookupSwitch = ({
         {stateLabel}
       </span>
       {confirming ? (
-        <div className={inRow ? "col-span-2" : undefined}>
+        <div className={inRow ? "col-span-2 w-full" : "w-full"}>
           <ConfirmStep
             text={liveLookupConfirmText(source)}
             confirmLabel={TURN_ON.confirm}

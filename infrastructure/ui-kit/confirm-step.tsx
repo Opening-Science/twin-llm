@@ -27,7 +27,7 @@ export const firstFocus = (destroys: boolean): "confirm" | "cancel" =>
 // Every answer has a border, transparent on the filled one, so both are the
 // same height.
 const ANSWER =
-  "min-h-9 w-full rounded-md border px-3 py-2 text-center pointer-coarse:min-h-11";
+  "min-h-9 flex-1 basis-36 rounded-md border px-3 py-2 text-center pointer-coarse:min-h-11";
 const FILLED = `${ANSWER} border-transparent`;
 
 export const answerLooks = (
@@ -119,12 +119,14 @@ export const ConfirmStep = ({
       ref={group}
       role="group"
       aria-labelledby={questionId}
-      className="bg-muted @container scroll-my-4 rounded-lg p-4 text-sm leading-relaxed"
+      className="bg-muted scroll-my-4 rounded-lg p-4 text-sm leading-relaxed lg:text-xs"
     >
       <p id={questionId}>{text}</p>
-      {/* Side by side when both fit their words, otherwise stacked; in a
-          wide box the pair stops at 24rem instead of stretching. */}
-      <div className="mt-3 grid max-w-sm grid-cols-1 gap-2 @[18.5rem]:grid-cols-2">
+      {/* Each answer starts at 9rem and grows: side by side from 296 px,
+          stacked at full width below, at most 24rem as a pair. No container
+          query, so a parent that sizes to its content still gives the box
+          the width of its words. */}
+      <div className="mt-3 flex max-w-sm flex-wrap gap-2">
         <button
           type="button"
           disabled={busy}

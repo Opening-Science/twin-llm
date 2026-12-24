@@ -83,7 +83,7 @@ export const SubjectWhoopView = ({
   if (!status.configured) {
     return (
       <p className="text-muted-foreground mt-2 text-xs">
-        Whoop is not set up on this machine.
+        WHOOP is not set up on this machine.
       </p>
     );
   }
@@ -92,13 +92,13 @@ export const SubjectWhoopView = ({
       {status.connected ? (
         <>
           <span className="text-muted-foreground text-xs">
-            {label}&rsquo;s Whoop is linked. {synced(status.lastSyncAt)}
+            {label}&rsquo;s WHOOP is linked. {synced(status.lastSyncAt)}
           </span>
           <Button disabled={busy} onClick={onSync}>
-            Sync Whoop
+            Sync WHOOP
           </Button>
           <Button ref={unlinkButton} disabled={busy || confirming} onClick={onAskUnlink}>
-            Unlink Whoop
+            Unlink WHOOP
           </Button>
           {confirming ? (
             <div className="basis-full">
@@ -122,10 +122,10 @@ export const SubjectWhoopView = ({
             className={buttonClassName({})}
             href={`/api/whoop/authorize?subject=${encodeURIComponent(subjectId)}`}
           >
-            Link {label}&rsquo;s Whoop
+            Link {label}&rsquo;s WHOOP
           </a>
           <span className="text-muted-foreground text-xs">
-            {label} signs in to Whoop on the next page.
+            {label} signs in to WHOOP on the next page.
           </span>
         </>
       )}
@@ -133,7 +133,7 @@ export const SubjectWhoopView = ({
         <span role="status" className="text-muted-foreground basis-full text-xs">
           {failure === "unlink"
             ? unlinkOtherFailed(label)
-            : "Whoop did not answer. Try again."}
+            : "WHOOP did not answer. Try again."}
         </span>
       )}
     </div>

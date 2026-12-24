@@ -226,7 +226,7 @@ const WearableCard = ({
             {confirming ? (
               <div className="basis-full">
                 <ConfirmStep
-                  text={unlinkQuestion(SOURCE_LABEL[id])}
+                  text={unlinkQuestion(name)}
                   confirmLabel={UNLINK_CONFIRM}
                   cancelLabel={UNLINK_CANCEL}
                   destroys
@@ -245,7 +245,7 @@ const WearableCard = ({
           </>
         ) : (
           <a ref={linkButton} href={linkHref} className={buttonClassName({ size: "sm" })}>
-            {notice?.retry ? "Try again" : `Link ${SOURCE_LABEL[id]}`}
+            {notice?.retry ? "Try again" : `Link ${name}`}
           </a>
         )
       }
@@ -404,7 +404,10 @@ export const WearablesScreen = ({
         request: () => fetch(`/api/${id}/disconnect`, { method: "DELETE" }),
         forget: forgetPersonalBrowserMemory,
       });
-      const outcome = unlinkOutcome(SOURCE_LABEL[id], ok);
+      const outcome = unlinkOutcome(
+        WEARABLES.find((wearable) => wearable.id === id)?.name ?? SOURCE_LABEL[id],
+        ok,
+      );
       setMessage(outcome.message);
       if (outcome.failure) {
         setCardNotice({ source: id, text: outcome.failure, failed: true, retry: false });

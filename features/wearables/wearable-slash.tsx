@@ -254,7 +254,7 @@ export const WearableChips = ({
                 opener.current = event.currentTarget;
                 step({ kind: "ask", id: chip.id });
               }}
-              className="text-muted-foreground hover:text-foreground relative inline-flex size-6 min-h-0 min-w-0 items-center justify-center rounded-full transition-colors after:absolute after:-inset-2.5 after:content-[''] disabled:opacity-50"
+              className="text-muted-foreground hover:text-foreground relative inline-flex size-4 min-h-0 min-w-0 items-center justify-center rounded-full transition-colors after:absolute after:-inset-1 after:content-[''] disabled:opacity-50 pointer-coarse:size-6 pointer-coarse:after:-inset-2.5"
               aria-label={`Disconnect ${chip.label}`}
             >
               <svg

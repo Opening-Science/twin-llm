@@ -29,7 +29,7 @@ describe("unlinking a wearable asks first", () => {
       "Unlink Oura? Its synced data on this machine is deleted, and that can’t be undone. You can link it again later.",
     );
     expect(unlinkOtherQuestion("Demo person, synthetic data")).toBe(
-      "Unlink Whoop for Demo person, synthetic data? Their synced data on this machine is deleted, and that can’t be undone. It can be linked again later.",
+      "Unlink WHOOP for Demo person, synthetic data? Their synced data on this machine is deleted, and that can’t be undone. It can be linked again later.",
     );
     expect([UNLINK_CONFIRM, UNLINK_CANCEL]).toEqual([
       "Unlink and delete",
@@ -137,9 +137,11 @@ describe("unlinking a wearable asks first", () => {
     );
     expect(html).toContain('aria-label="Disconnect WHOOP"');
     expect(html).not.toContain(">Whoop<");
-    // 24 px drawn; the touch area reaches 44 px through ::after.
-    expect(html).toContain("size-6 min-h-0 min-w-0");
-    expect(html).toContain("after:-inset-2.5");
+    // As on main with a mouse (16 px); on touch 24 px drawn and 44 px to tap
+    // through ::after, with a row gap so wrapped chips' areas do not meet.
+    expect(html).toContain("size-4 min-h-0 min-w-0");
+    expect(html).toContain("after:-inset-1");
+    expect(html).toContain("pointer-coarse:size-6 pointer-coarse:after:-inset-2.5");
   });
 
   test("the chip's failure line is drawn under the chips, and the chip stays", () => {
@@ -184,19 +186,19 @@ describe("unlinking a wearable asks first", () => {
 
   test("another person's failed unlink keeps the row linked and says so", () => {
     const html = whoop("unlink");
-    expect(html).toContain("Unlink Whoop</button>");
+    expect(html).toContain("Unlink WHOOP</button>");
     expect(html).toContain(unlinkOtherFailed("Demo person, synthetic data"));
     expect(unlinkOtherFailed("Demo person, synthetic data")).toBe(
-      "Couldn’t unlink Whoop for Demo person, synthetic data. It is still linked; try again.",
+      "Couldn’t unlink WHOOP for Demo person, synthetic data. It is still linked; try again.",
     );
-    expect(html).not.toContain("Whoop did not answer");
+    expect(html).not.toContain("WHOOP did not answer");
     // A failed sync keeps its own sentence.
-    expect(whoop("sync")).toContain("Whoop did not answer. Try again.");
+    expect(whoop("sync")).toContain("WHOOP did not answer. Try again.");
   });
 
   test("another person's question starts on Keep it linked", () => {
     const html = whoop(null, true);
-    expect(html).toContain("Unlink Whoop for Demo person, synthetic data?");
+    expect(html).toContain("Unlink WHOOP for Demo person, synthetic data?");
     expect(html.match(/<button[^>]*data-first-focus[^>]*>([^<]+)</)?.[1]).toBe(
       UNLINK_CANCEL,
     );
@@ -232,8 +234,8 @@ describe("unlinking a wearable asks first", () => {
         onCancelUnlink: () => undefined,
       }),
     ).replaceAll("<!-- -->", "");
-    expect(html).toContain("Link Demo person, synthetic data’s Whoop");
-    expect(html).not.toContain("Unlink Whoop");
+    expect(html).toContain("Link Demo person, synthetic data’s WHOOP");
+    expect(html).not.toContain("Unlink WHOOP");
     expect(html).not.toContain("is linked");
   });
 });

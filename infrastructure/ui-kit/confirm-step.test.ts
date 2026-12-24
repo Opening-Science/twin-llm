@@ -97,7 +97,8 @@ describe("ConfirmStep: one explicit step for turning on and for unlinking", () =
     for (const label of [UNLINK_CANCEL, UNLINK_CONFIRM]) {
       const classes = classOf(label).split(" ");
       for (const size of [
-        "w-full",
+        "flex-1",
+        "basis-36",
         "rounded-md",
         "border",
         "px-3",
@@ -111,7 +112,10 @@ describe("ConfirmStep: one explicit step for turning on and for unlinking", () =
     expect(classOf(UNLINK_CONFIRM)).toContain("border-destructive/60");
     // Side by side when both fit, stacked otherwise; the inner corners are
     // smaller than the box's.
-    expect(html).toContain("@[18.5rem]:grid-cols-2");
+    // No container query: in a parent that sizes to its content the box
+    // still takes the width of its words.
+    expect(html).not.toContain("@container");
+    expect(html).toContain("flex max-w-sm flex-wrap gap-2");
     expect(html).toContain("rounded-lg p-4");
     // Scrolled in whole, with 16 px to spare at either edge.
     expect(html).toContain("scroll-my-4");
