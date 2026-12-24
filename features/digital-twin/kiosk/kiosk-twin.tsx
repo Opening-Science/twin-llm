@@ -98,6 +98,7 @@ export const KioskTwin = ({
   focus = null,
   layer = "surface",
   onAnatomyReady,
+  onSweepRest,
   onCapture,
   bodyUrl = null,
   clip,
@@ -113,6 +114,8 @@ export const KioskTwin = ({
   layer?: "surface" | "organs";
   /** Told once the organs have loaded, so a sweep can wait for them. Opt-in. */
   onAnatomyReady?: () => void;
+  /** Told when the sweep comes to rest and starts moving (AnatomyLayers). Opt-in. */
+  onSweepRest?: (atRest: boolean) => void;
   /** Opt-in, off by default; the kiosk never passes it. */
   onCapture?: (capture: TwinCapture | null) => void;
   /**
@@ -298,6 +301,7 @@ export const KioskTwin = ({
           onLoad={anatomy.onLoad}
           sweep={bodyUrl === null}
           arriveSwept={focus === null && layer === "organs"}
+          onSweepRest={onSweepRest}
         />
       </Canvas>
       {state === "failed" ? (
