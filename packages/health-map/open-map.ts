@@ -1,0 +1,190 @@
+import { z } from "zod";
+
+import {
+  MAP_VIEWS,
+  MAX_OPEN_DOTS,
+  usableLinks,
+  type HealthMap,
+  type MapDot,
+  type MapLink,
+  type MapView,
+} from "./shape";
+
+/**
+ * Open the map: the small part of a person's map that fits one question, at
+ * most 12 dots, with the accepted links between them. A view that would open
+ * with fewer than 6 dots is filled with the view's best-linked dots, so the
+ * question still has some context. Unaccepted links are never returned and
+ * never used to pick dots.
+ */
+
+/** A view opens with at least this many dots when it has them. */
+export const MIN_OPEN_DOTS = 6;
+
+export const openMapInput = z
+  .object({
+    question: z.string().trim().min(1).max(2000),
+    view: z.enum(MAP_VIEWS).optional(),
+    /** Dot ids to start from, when the question is about something on screen. */
+    dots: z.array(z.string().trim().min(1).max(80)).max(MAX_OPEN_DOTS).optional(),
+  })
+  .strict();
+export type OpenMapInput = z.infer<typeof openMapInput>;
+
+export type OpenedLink = Pick<
+  MapLink,
+  "id" | "from" | "to" | "kind" | "text" | "sources" | "at" | "window" | "confidence"
+>;
+
+export type OpenedMap = Readonly<{
+  view: MapView;
+  dots: readonly MapDot[];
+  links: readonly OpenedLink[];
+  /** The links as plain sentences, for phones and screen readers. */
+  linkList: readonly string[];
+  /** Dots in this view that were left out to keep it small. */
+  leftOut: number;
+  /** Ids asked for that are not in the map. */
+  unknown: readonly string[];
+}>;
+
+const STOP_WORDS: ReadonlySet<string> = new Set([
+  "about",
+  "after",
+  "and",
+  "are",
+  "but",
+  "can",
+  "could",
+  "did",
+  "does",
+  "for",
+  "from",
+  "had",
+  "has",
+  "have",
+  "how",
+  "into",
+  "know",
+  "low",
+  "lower",
+  "more",
+  "much",
+  "not",
+  "the",
+  "than",
+  "that",
+  "this",
+  "was",
+  "week",
+  "were",
+  "what",
+  "when",
+  "which",
+  "why",
+  "with",
+  "you",
+  "your",
+]);
+
+const words = (text: string): string[] =>
+  text
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length >= 3 && !STOP_WORDS.has(word));
+
+/** Two words match when one starts the other and the shared part is 4+ letters. */
+const wordsMatch = (a: string, b: string): boolean =>
+  a === b || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)));
+
+const score = (dot: MapDot, asked: readonly string[]): number => {
+  const own = [...words(dot.label), ...(dot.organ === null ? [] : [dot.organ])];
+  return asked.filter((word) => own.some((mine) => wordsMatch(word, mine))).length;
+};
+
+const mostCommonView = (dots: readonly MapDot[]): MapView | undefined => {
+  const counts = new Map<MapView, number>();
+  for (const dot of dots)
+    for (const view of dot.views) counts.set(view, (counts.get(view) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+};
+
+const toOpened = ({
+  id,
+  from,
+  to,
+  kind,
+  text,
+  sources,
+  at,
+  window,
+  confidence,
+}: MapLink): OpenedLink => ({
+  id,
+  from,
+  to,
+  kind,
+  text,
+  sources,
+  at,
+  window,
+  confidence,
+});
+
+export const openMap = (map: HealthMap, input: OpenMapInput): OpenedMap => {
+  const byId = new Map(map.dots.map((dot) => [dot.id, dot]));
+  const asked = input.dots ?? [];
+  const named = asked.flatMap((id) => byId.get(id) ?? []);
+  const unknown = asked.filter((id) => !byId.has(id));
+  const questionWords = words(input.question);
+  const matched = map.dots
+    .map((dot) => ({ dot, score: score(dot, questionWords) }))
+    .filter(({ score: s }) => s > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(({ dot }) => dot);
+
+  const view = input.view ?? mostCommonView([...named, ...matched]) ?? "daily";
+  const inView = (dot: MapDot) => dot.views.includes(view);
+  const links = usableLinks(map.links);
+  const degree = (dot: MapDot) =>
+    links.filter((link) => link.from === dot.id || link.to === dot.id).length;
+
+  const chosen: MapDot[] = [];
+  const add = (dot: MapDot) => {
+    if (chosen.length < MAX_OPEN_DOTS && !chosen.includes(dot)) chosen.push(dot);
+  };
+  named.forEach(add);
+  matched.filter(inView).forEach(add);
+  // Neighbours over accepted links, nearest first, inside the view.
+  for (let i = 0; i < chosen.length && chosen.length < MAX_OPEN_DOTS; i += 1) {
+    const here = chosen[i]?.id;
+    for (const link of links) {
+      const other =
+        link.from === here ? link.to : link.to === here ? link.from : undefined;
+      const dot = other === undefined ? undefined : byId.get(other);
+      if (dot !== undefined && inView(dot)) add(dot);
+    }
+  }
+  if (chosen.length < MIN_OPEN_DOTS) {
+    map.dots
+      .filter(inView)
+      .sort((a, b) => degree(b) - degree(a))
+      .forEach((dot) => {
+        if (chosen.length < MIN_OPEN_DOTS) add(dot);
+      });
+  }
+
+  const shown = new Set(chosen.map((dot) => dot.id));
+  const opened = links.filter((link) => shown.has(link.from) && shown.has(link.to));
+  const label = (id: string) => byId.get(id)?.label ?? id;
+  return {
+    view,
+    dots: chosen,
+    links: opened.map(toOpened),
+    linkList: opened.map(
+      (link) => `${label(link.from)} and ${label(link.to)}: ${link.text}`,
+    ),
+    leftOut: map.dots.filter((dot) => inView(dot) && !shown.has(dot.id)).length,
+    unknown,
+  };
+};

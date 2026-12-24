@@ -19,6 +19,10 @@ import { createGbdEstimateTool } from "@/packages/gbd-local/ai-tools";
 import { GBD_PROFILE_TOOL } from "@/packages/gbd-local/constants";
 import { createGbdTools } from "@/packages/gbd-mcp/ai-tools";
 import { createGuidelineTools } from "@/packages/guidelines/ai-tools";
+import {
+  createHealthMapTools,
+  type HealthMapToolDeps,
+} from "@/packages/health-map/ai-tools";
 import { createKnowledgeTools } from "@/packages/knowledge/ai-tools";
 import { createLiveSourceTools } from "@/packages/live-sources/ai-tools";
 import type { LiveTurn } from "@/packages/live-sources/refusals";
@@ -179,6 +183,13 @@ export const createChatTools = (
      * carries its definition.
      */
     skillTools?: readonly string[];
+    /**
+     * The health map's tools (`open_map`, `connect_two_things`, `remember_it`),
+     * over a made-up person's map. Off by default: no caller passes this yet,
+     * so the tool list and the prompt are unchanged. A personal scope never
+     * gets them.
+     */
+    healthMap?: HealthMapToolDeps;
   }>,
 ) => {
   const make = options?.factories ?? CHAT_TOOL_FACTORIES;
@@ -233,6 +244,9 @@ export const createChatTools = (
     options.live.enabled.length > 0 &&
     !options.live.incognito
       ? make.live(scope, options.live)
+      : {}),
+    ...(options?.healthMap !== undefined && scope.mode === "synthetic"
+      ? createHealthMapTools(options.healthMap)
       : {}),
   };
 };
