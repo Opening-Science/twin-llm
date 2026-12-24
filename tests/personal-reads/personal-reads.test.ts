@@ -706,6 +706,11 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
     kind: "exempt",
     why: NOT_PERSONAL,
   },
+  "GET /api/scans/[id]/[...file]": {
+    whileLocked: OPEN_NOT_PERSONAL,
+    kind: "exempt",
+    why: NOT_PERSONAL,
+  },
   "GET /api/anatomy/nerves/[atlasId]": {
     whileLocked: OPEN_NOT_PERSONAL,
     kind: "exempt",
@@ -1329,6 +1334,7 @@ const PAGES: Readonly<Record<string, "gated" | Readonly<{ open: string }>>> = {
   "app/(shell)/lab/design/page.tsx": { open: "made-up chart examples; reads no data" },
   "app/(shell)/lab/rate/page.tsx": { open: "answers of synthetic evaluation runs" },
   "app/(shell)/models/page.tsx": { open: "the model list" },
+  "app/(shell)/scans/page.tsx": { open: "prepared open-data scans (CC BY 4.0); no person's data" },
   "app/synthea/layout.tsx": { open: "the public Synthea generator" },
   "app/synthea/page.tsx": { open: "the public Synthea generator" },
   "app/synthea/docs/page.tsx": { open: "the public Synthea generator" },

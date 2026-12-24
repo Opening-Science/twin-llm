@@ -207,6 +207,7 @@ const OUTBOUND: Readonly<Record<string, Entry>> = {
   "features/personal-data/dataset-list.tsx": { exempt: SAME_ORIGIN },
   "features/personal-data/gpx-import.tsx": { exempt: SAME_ORIGIN },
   "features/personal-data/import-panel.tsx": { exempt: SAME_ORIGIN },
+  "features/scan-viewer/scan-viewer.tsx": { exempt: SAME_ORIGIN },
   "features/synthea/synthea-generator.tsx": { exempt: SAME_ORIGIN },
   "features/vault/vault-screen.tsx": { exempt: SAME_ORIGIN },
 };
