@@ -27,7 +27,7 @@ import { RecapGlobe } from "./recap-objects";
 import { countedText } from "./recap-motion";
 import { type TwinState, twinStateOf } from "./recap-timer";
 import { RecapTwin } from "./recap-twin";
-import { type TwinCapture } from "../kiosk/kiosk-twin";
+import { type TwinPicture } from "./recap-twin-capture";
 
 /**
  * What each Twin Recap card shows (#1018): a kicker, one bold message, and
@@ -66,7 +66,7 @@ type CardProps = Readonly<{
    */
   demoNote?: string;
   /** The closing card's twin, for the saved PNG. */
-  onTwinCapture?: (capture: TwinCapture | null) => void;
+  onTwinCapture?: (twin: TwinPicture) => void;
   /** The person's own scan for the body views (personal mode); null keeps the demo body. */
   bodyUrl?: string | null;
   /** The heart card's organs have drawn, or cannot: its timer waits for this. */

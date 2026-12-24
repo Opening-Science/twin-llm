@@ -1,59 +1,76 @@
 import { describe, expect, test } from "bun:test";
 
-import { SWEEP_SECONDS } from "../anatomy/sweep-step";
-import { createCaptureWait, SWEEP_SETTLE_MS, twinSettled } from "./recap-twin-capture";
+import { stepSweep, sweepAtRest, SWEEP_SECONDS } from "../anatomy/sweep-step";
+import { createCaptureWait } from "./recap-twin-capture";
 
 const still = () => "data:image/png;base64,synthetic";
 
-describe("the closing card's twin is saved only once it has stopped moving", () => {
-  test("not while the sweep holds or runs; once it has run and settled", () => {
-    const sweep = { sweeping: true, reduced: false };
-    expect(twinSettled({ ...sweep, swept: false, ended: false })).toBe(false);
-    expect(twinSettled({ ...sweep, swept: true, ended: false })).toBe(false);
-    expect(twinSettled({ ...sweep, swept: true, ended: true })).toBe(true);
+/** The closing card's sweep from the organs back up, frame by frame at `fps`. */
+const sweepUp = (fps: number) => {
+  let progress = 1;
+  const rests: boolean[] = [];
+  for (let frame = 0; frame < fps * 10; frame++) {
+    const step = stepSweep({
+      progress,
+      ready: true,
+      wanted: 0,
+      delta: 1 / fps,
+      reduced: false,
+      arriving: false,
+      arriveSwept: false,
+      newBody: false,
+    });
+    rests.push(sweepAtRest(step.before, step.progress));
+    progress = step.progress;
+  }
+  return { rests, firstRest: rests.indexOf(true), progress };
+};
+
+describe("when the sweep is at rest comes from the drawing, not a clock", () => {
+  test("at 60 frames a second it rests once the sweep is done, not before", () => {
+    const { rests, firstRest, progress } = sweepUp(60);
+    expect(progress).toBe(0);
+    expect(rests.slice(0, firstRest).every((rest) => !rest)).toBe(true);
+    expect(firstRest / 60).toBeGreaterThanOrEqual(SWEEP_SECONDS);
   });
 
-  test("at once with reduced motion, or with no sweep (a scan)", () => {
-    expect(
-      twinSettled({ sweeping: true, reduced: true, swept: false, ended: false }),
-    ).toBe(true);
-    expect(
-      twinSettled({ sweeping: false, reduced: false, swept: false, ended: false }),
-    ).toBe(true);
-  });
-
-  test("the settle time covers the whole sweep", () => {
-    expect(SWEEP_SETTLE_MS).toBeGreaterThan(SWEEP_SECONDS * 1000);
+  test("a slow renderer (5 frames a second) sweeps for longer, and is waited for", () => {
+    const { firstRest, progress } = sweepUp(5);
+    expect(progress).toBe(0);
+    // Each frame steps at most 0.1 s: 12 moving frames (2.4 s), then the first at rest.
+    expect(firstRest).toBe(12);
+    expect(firstRest / 5).toBe(SWEEP_SECONDS * 2);
   });
 });
 
-describe("Save waits for the finished twin", () => {
-  test("a finished twin is used at once", async () => {
+describe("Save waits for a twin at rest", () => {
+  test("a twin at rest is saved at once, at either end", async () => {
     const wait = createCaptureWait();
-    wait.set(still);
+    wait.set({ capture: still, moving: false });
     expect(await wait.next(10)).toBe(still);
   });
 
-  test("a Save during the sweep gets the twin once the sweep has ended", async () => {
+  test("a paused card draws no twin: nothing to wait for", async () => {
     const wait = createCaptureWait();
+    wait.set({ capture: null, moving: false });
+    const started = Date.now();
+    expect(await wait.next(1000)).toBeNull();
+    expect(Date.now() - started).toBeLessThan(100);
+  });
+
+  test("Save in the middle of the sweep gets the twin once it rests", async () => {
+    const wait = createCaptureWait();
+    wait.set({ capture: still, moving: true });
     const saved = wait.next(1000);
-    wait.set(null);
-    setTimeout(() => wait.set(still), 20);
+    setTimeout(() => wait.set({ capture: still, moving: false }), 20);
     expect(await saved).toBe(still);
   });
 
-  test("never hangs: no twin in time saves the card without one", async () => {
+  test("never hangs: a twin still moving in time saves the card without it", async () => {
     const wait = createCaptureWait();
+    wait.set({ capture: still, moving: true });
     expect(await wait.next(20)).toBeNull();
-    // A late twin still serves the next Save.
-    wait.set(still);
+    wait.set({ capture: still, moving: false });
     expect(await wait.next(10)).toBe(still);
-  });
-
-  test("a twin that is gone again is waited for anew", async () => {
-    const wait = createCaptureWait();
-    wait.set(still);
-    wait.set(null);
-    expect(await wait.next(20)).toBeNull();
   });
 });

@@ -87,7 +87,7 @@ import { TakeApartScene } from "./take-apart-scene";
 import { type TakeApartStore } from "./take-apart-store";
 import { ATLAS_LOOKS, isGlassSheet, PLAIN_LOOK } from "./atlas-look";
 import { createAtlasReplayGlow } from "./atlas-replay-glow";
-import { easeSweep, stepSweep } from "./sweep-step";
+import { easeSweep, stepSweep, sweepAtRest } from "./sweep-step";
 import {
   AtlasVisualizationEffect,
   resolveAtlasVisualization,
@@ -158,6 +158,7 @@ export const AnatomyLayers = ({
   moving = false,
   sweep = false,
   arriveSwept = false,
+  onSweepRest,
   glowCues,
   glowPlaying = false,
   glowReducedMotion = reducedMotion,
@@ -244,6 +245,12 @@ export const AnatomyLayers = ({
    * opens on the organs (Twin Recap's closing card) can sweep back up.
    */
   arriveSwept?: boolean;
+  /**
+   * With the sweep: told when it comes to rest (true) and starts moving
+   * (false), from the frames drawn; once per change. Twin Recap saves its
+   * poster only at rest.
+   */
+  onSweepRest?: (atRest: boolean) => void;
   glowCues?: readonly AtlasGlowCue[];
   glowPlaying?: boolean;
   glowReducedMotion?: boolean;
@@ -295,6 +302,7 @@ export const AnatomyLayers = ({
   /** The parts the highlight lights now, for the atlas look's glass. */
   const litRef = useRef<ReadonlySet<PreparedAtlas["parts"][number]>>(new Set());
   const sweepRef = useRef(0);
+  const sweepRestRef = useRef<boolean | null>(null);
   const wasReadyRef = useRef(false);
   /** The body the sweep last drew, so a new body starts on its surface. */
   const bodyRef = useRef<Object3D | null>(null);
@@ -649,6 +657,11 @@ export const AnatomyLayers = ({
         newBody,
       });
       sweepRef.current = progress;
+      const atRest = sweepAtRest(before, progress);
+      if (sweepRestRef.current !== atRest) {
+        sweepRestRef.current = atRest;
+        onSweepRest?.(atRest);
+      }
       const eased = easeSweep(progress);
       const root = scanRoot;
       if (root && (boundsRef.current === null || newBody || progress === 0)) {

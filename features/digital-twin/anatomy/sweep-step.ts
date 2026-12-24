@@ -48,6 +48,14 @@ export const stepSweep = ({
   return { before, progress: next };
 };
 
+/**
+ * Whether the sweep is at rest: this frame did not move it, so the frame
+ * already drawn shows where it stands. Taken from the drawing, not a clock:
+ * below 10 frames a second the sweep runs slower than SWEEP_SECONDS.
+ */
+export const sweepAtRest = (before: number, progress: number): boolean =>
+  before === progress;
+
 /** The sweep's ease: the line and the cross-fade share it. */
 export const easeSweep = (progress: number): number =>
   progress * progress * (3 - 2 * progress);

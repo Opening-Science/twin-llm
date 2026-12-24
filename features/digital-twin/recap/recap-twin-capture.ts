@@ -1,60 +1,49 @@
-import { SWEEP_SECONDS } from "../anatomy/sweep-step";
 import { type TwinCapture } from "../kiosk/kiosk-twin";
 
 /**
- * The closing card's twin is saved only once it has finished moving: its
- * sweep from the organs back up to the body runs SWEEP_SECONDS, and a Save in
- * that window caught the body half cut away. These pieces are pure so the
- * timing is tested rather than trusted.
+ * The closing card's twin is saved only while it is at rest: its sweep from
+ * the organs back up to the body runs over several frames, and a Save in
+ * that window caught the body half cut away. When it rests comes from the
+ * drawing (AnatomyLayers' `onSweepRest`), not a clock, so a slow renderer
+ * that sweeps for longer is waited for too. At rest at either end, organs or
+ * body, is a finished picture. Pure, so the waiting is tested, not trusted.
  */
 
-/** After the sweep's own time, a few frames more for the last one to draw. */
-export const SWEEP_SETTLE_MS = SWEEP_SECONDS * 1000 + 200;
+/** How long Save waits for a moving twin to rest before saving without it. */
+export const POSTER_TWIN_WAIT_MS = 6000;
 
-/** How long Save waits for a finished twin before saving the card without it. */
-export const TWIN_WAIT_MS = 6000;
-
-/**
- * Whether the twin shows its finished state: no sweep (a scan, or a card
- * without one), reduced motion (it shows the end at once), or the sweep has
- * run and settled.
- */
-export const twinSettled = (
-  state: Readonly<{
-    sweeping: boolean;
-    reduced: boolean;
-    swept: boolean;
-    ended: boolean;
-  }>,
-): boolean => !state.sweeping || state.reduced || (state.swept && state.ended);
+/** What the twin hands Save: its capture, and whether it is moving now. */
+export type TwinPicture = Readonly<{ capture: TwinCapture | null; moving: boolean }>;
 
 /**
- * The finished twin's capture, now or once it comes: `set` hands it in (null
- * while it moves or once it is gone), `next` resolves with it, or with null
- * after `waitMs` so Save never hangs.
+ * The twin's capture at rest, now or once it comes. With no twin at all (a
+ * paused card draws none) there is nothing to wait for. A twin still moving
+ * after `waitMs` gives null: no picture rather than a half-cut one.
  */
 export const createCaptureWait = () => {
-  let current: TwinCapture | null = null;
+  let state: TwinPicture = { capture: null, moving: false };
   let waiting: ((capture: TwinCapture | null) => void)[] = [];
+  const settle = (capture: TwinCapture | null) => {
+    const ready = waiting;
+    waiting = [];
+    for (const resolve of ready) resolve(capture);
+  };
   return {
-    set(capture: TwinCapture | null) {
-      current = capture;
-      if (capture === null) return;
-      const ready = waiting;
-      waiting = [];
-      for (const resolve of ready) resolve(capture);
+    set(next: TwinPicture) {
+      state = next;
+      if (!next.moving) settle(next.capture);
     },
-    next(waitMs: number = TWIN_WAIT_MS): Promise<TwinCapture | null> {
-      if (current !== null) return Promise.resolve(current);
+    next(waitMs: number = POSTER_TWIN_WAIT_MS): Promise<TwinCapture | null> {
+      if (!state.moving) return Promise.resolve(state.capture);
       return new Promise((resolve) => {
-        const timer = setTimeout(() => {
-          waiting = waiting.filter((one) => one !== done);
-          resolve(null);
-        }, waitMs);
         const done = (capture: TwinCapture | null) => {
           clearTimeout(timer);
           resolve(capture);
         };
+        const timer = setTimeout(() => {
+          waiting = waiting.filter((one) => one !== done);
+          resolve(null);
+        }, waitMs);
         waiting.push(done);
       });
     },

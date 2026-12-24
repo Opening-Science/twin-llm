@@ -36,8 +36,7 @@ import { posterFor, shareTextOf } from "./recap-poster";
 import { shareRoute } from "./recap-route";
 import { RecapReceipt } from "./recap-receipt";
 import { shareChartOf } from "./recap-share-chart";
-import { type TwinCapture } from "../kiosk/kiosk-twin";
-import { createCaptureWait } from "./recap-twin-capture";
+import { createCaptureWait, type TwinPicture } from "./recap-twin-capture";
 import {
   type Poster,
   posterFile,
@@ -212,9 +211,10 @@ export const RecapStory = ({
   });
 
   const onTwinCapture = useCallback(
-    (capture: TwinCapture | null) => twinWait.set(capture),
+    (twin: TwinPicture) => twinWait.set(twin),
     [twinWait],
   );
+
   const card = recap.cards[index]!;
   const last = index === count - 1;
 
