@@ -9,7 +9,9 @@ import {
   isAllowedCohort,
   SYNTHETIC_COHORTS,
 } from "../../packages/query-tools/scope";
+import { DEMO_COHORT_ARCHIVE } from "../../infrastructure/local-artefacts";
 import { MIN_OLLAMA_NUM_CTX } from "../../infrastructure/ollama-context";
+import { COHORT_PRESETS } from "../synthea/cohort-presets";
 import { EVAL_COHORT, EVAL_RELEASE, FIXTURE_COHORT, RELEASE_10K } from "./cohort-pins";
 import {
   checkTool,
@@ -143,6 +145,7 @@ export type StepId =
   | "anatomy"
   | "rigged"
   | "cohort"
+  | "demo"
   | "example"
   | "training-sample"
   | "anchor-key"
@@ -172,6 +175,7 @@ export type Action =
     >
   | Readonly<{ kind: "load-10k" }>
   | Readonly<{ kind: "load-fixtures" }>
+  | Readonly<{ kind: "load-demo" }>
   | Readonly<{ kind: "insert-example"; clerkId: string }>
   | Readonly<{
       kind: "install-rigged";
@@ -495,6 +499,45 @@ const cohortStep = (state: DetectedState, options: SetupOptions): Step => {
 };
 
 /**
+ * The demo people (synthea-v4-seed2412), so onboarding always has someone to
+ * explore: the same 60 synthetic people the Mac app bundles, from their
+ * pinned release archive (`demo:load --from-archive`). Their own cohort, so
+ * this step never reads or writes the evaluation cohort or the fixtures.
+ */
+const demoStep = (state: DetectedState, options: SetupOptions): Step => {
+  const base = {
+    id: "demo",
+    title: `Demo people (${DEMO_COHORT_ID})`,
+    after: ["migrate"],
+  } as const;
+  if (options.cohort === "none")
+    return { ...base, status: "off", reason: "not loaded (--skip-cohort)" };
+  if (state.dataMode !== "synthetic")
+    return {
+      ...base,
+      status: "off",
+      reason: `only with DATA_MODE=synthetic (now ${state.dataMode ?? "unset"})`,
+    };
+  if (databaseProblem(state) !== null)
+    return { ...base, status: "blocked", reason: "needs the database" };
+  const have = loadedCohorts(state.database)[DEMO_COHORT_ID] ?? 0;
+  if (have > 0)
+    return {
+      ...base,
+      status: "skip",
+      reason: `${DEMO_COHORT_ID} already has ${have} people`,
+    };
+  const zstd = fixFor(state, "zstd");
+  if (zstd !== null) return { ...base, status: "blocked", reason: zstd };
+  return {
+    ...base,
+    status: "run",
+    action: { kind: "load-demo" },
+    note: `download ${DEMO_COHORT_ARCHIVE.archive} (${(DEMO_COHORT_ARCHIVE.archiveBytes / 1e6).toFixed(1)} MB) from release ${DEMO_COHORT_ARCHIVE.tag}, verify, load with demo:load --from-archive`,
+  };
+};
+
+/**
  * The example thread: added for the local user when auth is off and the app
  * runs on synthetic data, once. It is never added with personal data on.
  */
@@ -653,6 +696,9 @@ const ANCHOR_KEY_STEP: Step = {
   action: { kind: "command", argv: ["bun", "run", "anchor:init"] },
 };
 
+/** The demo people's cohort: the Mac app's own, never the evaluation cohort. */
+export const DEMO_COHORT_ID = COHORT_PRESETS.demo.cohortId;
+
 const gigabytes = (bytes: number): string => `${(bytes / 1e9).toFixed(1)} GB`;
 
 /** Every step `setup:local` takes, in order, with what it will do and why. */
@@ -719,6 +765,7 @@ export const planSetup = (
     ANCHOR_KEY_STEP,
     anatomyStep(state),
     riggedStep(state),
+    demoStep(state, options),
     cohort,
     trainingSampleStep(state, options, cohort),
     exampleStep(state, options.skipExample === true),

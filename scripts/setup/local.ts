@@ -31,6 +31,7 @@ import {
   SetupBlocked,
   SetupError,
 } from "./cohort-load";
+import { loadDemoCohort } from "./demo-cohort";
 import { currentPlatform, detectState, openSql } from "./detect";
 import {
   databaseTarget,
@@ -223,6 +224,8 @@ const perform = async (root: string, action: Action): Promise<string> => {
       return loadRelease10k(root);
     case "load-fixtures":
       return loadFixtures(root);
+    case "load-demo":
+      return loadDemoCohort(root);
     case "insert-example":
       return addExampleThread(root, action.clerkId);
   }
