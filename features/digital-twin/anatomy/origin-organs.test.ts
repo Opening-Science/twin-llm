@@ -53,3 +53,24 @@ test("bent copies follow the vessel warp and leave the shared shapes alone", () 
   expect(firstPoint(moved[0]!).x).toBeCloseTo(before.x + 1);
   expect(firstPoint(shape).x).toBe(before.x);
 });
+
+test("an organ moving when first asked for (the body coming back together) bakes at rest", () => {
+  const root = new Group();
+  const liver = new Mesh(new BoxGeometry(1, 1, 1));
+  liver.position.set(0, 1, 0);
+  root.add(liver);
+  const organs = atlasOriginOrgans(
+    root,
+    [{ mesh: liver, group: "liver" }],
+    new Matrix4(),
+  );
+  liver.position.set(0.4, 1.3, 0.2);
+  liver.updateMatrixWorld(true);
+  const corner = firstPoint(liver.geometry);
+  expect(firstPoint(organs!.shapes("liver")[0]!).toArray()).toEqual([
+    corner.x,
+    corner.y + 1,
+    corner.z,
+  ]);
+  organs!.dispose();
+});
