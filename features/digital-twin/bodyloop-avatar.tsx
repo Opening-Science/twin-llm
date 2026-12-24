@@ -8,9 +8,17 @@ import {
   useReducer,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { ACESFilmicToneMapping, Box3, type Group, PerspectiveCamera } from "three";
+import {
+  ACESFilmicToneMapping,
+  Box3,
+  type Group,
+  type Object3D,
+  PerspectiveCamera,
+  type Vector3,
+} from "three";
 import { type OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 import type { VitronicPropertyRow } from "@/features/vitronic/vitronic-status-view";
@@ -28,6 +36,7 @@ import {
 } from "@/packages/anatomy/demo-bodies";
 import { type Highlight } from "@/packages/anatomy/highlight";
 import { ATLASES, type AtlasScheme } from "@/packages/anatomy/manifest";
+import { MAX_GLB_MB } from "@/packages/vitronic/glb-limit";
 import { RIGGED_ATTRIBUTION, riggedBodyApiUrl } from "@/packages/anatomy/rigged-bodies";
 import { Button } from "@/infrastructure/ui-kit/button";
 import {
@@ -35,18 +44,34 @@ import {
   usePanelOpen,
 } from "@/infrastructure/ui-kit/collapsible-panel";
 import { Field } from "@/infrastructure/ui-kit/field";
-import { Legend } from "@/infrastructure/ui-kit/legend";
-import { AnatomyControls, AtlasCredit } from "./anatomy/anatomy-controls";
+import {
+  AnatomyControls,
+  type ApartControl,
+  AtlasCredit,
+} from "./anatomy/anatomy-controls";
+import { TakeApartLayerNames } from "./anatomy/take-apart-slider";
+import {
+  type ApartBorrow,
+  apartAtlasStep,
+  apartViewOf,
+  createTakeApartStore,
+} from "./anatomy/take-apart-store";
 import { AnatomyLayers } from "./anatomy/anatomy-layers";
 import { readScanFrame } from "./anatomy/scan-frame";
 import { captureScanCamera } from "./day/scan-camera-handoff";
 import { glucoseUnavailable, type GlucoseStatus } from "./anatomy/glucose-flow";
 import { type GlucoseControlModel } from "./anatomy/glucose-control";
+import { skeletonUrlFor } from "./anatomy/female-skeleton";
+import { skeletonVersion } from "@/packages/anatomy/skeletons";
+import { ctReferenceAvailable, ctReferenceUrl } from "./anatomy/ct-reference";
+import { CtReferenceScene } from "./anatomy/ct-reference-scene";
+import { fullBodyVesselsOn } from "./anatomy/standalone-vasculature";
 import { demoStanceFor, fittedAvailable, fittedShown } from "./anatomy/fitted-option";
 import { highlightValue } from "./anatomy/highlight-options";
 import { BodyPanel, type BodyPanelProps, type PanelTab } from "./body-panel";
 import { useBiomarkerTab } from "./biomarkers/use-biomarker-tab";
 import { SubjectWhoopRow } from "./subject-whoop-row";
+import { BodyLoopExportImport } from "./bodyloop-export-import";
 import {
   DEMO_BODY_NOTE,
   DEMO_BODY_PICKER,
@@ -103,31 +128,40 @@ import { useEnvironment, useLocalHour } from "./environment/use-environment";
 import { WALK_SURFACE_ATTR } from "./environment/walk-controls";
 import { type BodySex } from "./anatomy/atlas-sex";
 import {
-  DEMO_SUBJECT_ID,
   defaultSubjectId,
   demoBodySex,
   isDemoSubject,
+  PEOPLE_FAILED,
+  PEOPLE_LOADING,
+  PEOPLE_TRY_AGAIN,
+  shownSubjectId,
   subjectOptions,
   type DemoSexPick,
 } from "./demo-subject";
+import { subjectToShare } from "./picked-person";
 import { mergeScanRows, orderScans, pickDefaultScan } from "./scan-default";
 import { initialAutoRotate } from "./scan-materials";
 import { useTwinPalette } from "./use-twin-palette";
 import { HeartFocus, type CameraFocusRequest } from "./heart-focus";
 import {
   DEFAULT_OVERLAYS,
-  OVERLAY_OPTIONS,
-  overlayLegendItems,
   parseSnapshotGeometry,
   visibleMarkers,
   visibleMeasures,
   type OverlayToggles,
 } from "./scan-overlays";
+import {
+  choiceFor,
+  LANDMARKS_START,
+  landmarkView,
+  type ScanChoice,
+} from "./landmark-view";
+import { ScanOverlayBox } from "./scan-overlay-box";
 import { hasMeasured, measuredKit, type MeasuredKit } from "./measured-kit";
 import { type TwinContext } from "./page-sections";
 import { initialPanel, panelReducer } from "./panel-state";
 import { ViewToolbar } from "./view-toolbar";
-import { TwinHeroViewport } from "./twin-hero-stage";
+import { TwinHeroViewport, useTwinHeroBodySex } from "./twin-hero-stage";
 import { useWheelGate, WHEEL_ZOOM_HINT } from "./wheel-zoom";
 
 import { BodyTwinLoading, BodyViewportLoading } from "./body-twin-loading";
@@ -140,6 +174,10 @@ import {
   BODYLOOP_NO_MESH,
   SCAN_SYNC,
   SCAN_SYNC_AGAIN,
+  SCAN_SYNC_RETRY,
+  scanAutoSyncFailedText,
+  scanModelSkippedText,
+  scanSyncFailedText,
   SCAN_RESYNC,
   SCAN_SET_DEFAULT,
   SCAN_CLEAR_DEFAULT,
@@ -152,7 +190,6 @@ import {
   SCAN_NEEDS_WEBGL,
   SCAN_LOAD_ERROR,
   TOOLBAR_PANEL,
-  OVERLAYS_PANEL,
   PANEL_IDS,
 } from "./body-twin-copy";
 import {
@@ -163,6 +200,7 @@ import {
 } from "./body-twin-types";
 import {
   AUTO_ROTATE_IDLE_MS,
+  MAX_ZOOM_DISTANCE,
   ZOOM_STEP,
   ScanEnvironment,
   BodyScan,
@@ -172,6 +210,19 @@ import {
 import { scanLabel, isScansPayload, isSnapshotsPayload } from "./body-twin-payloads";
 import { loadSubjects } from "./load-subjects";
 import { autoSyncScans, scansToAutoSync } from "./scan-auto-sync";
+import {
+  type ShownSyncFailure,
+  autoSyncStoppedByScanner,
+  clearedBySync,
+  modelRetryHelps,
+  modelSkipped,
+  syncFailureFor,
+  syncModelFor,
+  syncRetryHelps,
+  type ShownSyncModel,
+  type SyncFailure,
+  syncScan,
+} from "./scan-sync";
 export {
   BODY_TWIN_LOADING,
   BODYLOOP_NO_SCANS,
@@ -317,12 +368,26 @@ export const BodyLoopAvatar = ({
   );
   // Previews know their subjects up front; live, the list (or its failure) decides.
   const [subjectsReady, setSubjectsReady] = useState(preview !== undefined);
+  // The people list failed: the demo stands in, and is not shared as a pick.
+  const [subjectsFailed, setSubjectsFailed] = useState(false);
   const [demoSexPick, setDemoSexPick] = useState<DemoSexPick | null>(null);
-  const subjectId =
-    subjectsReady || isDemoSubject(chosenSubjectId)
-      ? chosenSubjectId || defaultSubjectId(subjects)
-      : "";
+  // Each "Try again" loads the people list once more.
+  const [subjectsAttempt, setSubjectsAttempt] = useState(0);
+  const [subjectsRetrying, setSubjectsRetrying] = useState(false);
+  const subjectId = shownSubjectId({
+    chosen: chosenSubjectId,
+    ready: subjectsReady,
+    failed: subjectsFailed,
+    real: subjects,
+  });
   const isDemo = isDemoSubject(subjectId);
+  // The person shown is the person picked, even when nobody chose one yet
+  // (Self, else the first scanned person, else the demo): Recap and Replay
+  // follow it, so they never play your readings under someone else's body.
+  useEffect(() => {
+    const shared = subjectToShare(subjectId, preview !== undefined, subjectsFailed);
+    if (shared !== null) onSubjectChange?.(shared);
+  }, [onSubjectChange, preview, subjectId, subjectsFailed]);
   const currentLists = scanLists?.subjectId === subjectId ? scanLists : null;
   const loadingScanLists =
     preview === undefined && Boolean(subjectId) && !isDemo && !currentLists;
@@ -331,12 +396,13 @@ export const BodyLoopAvatar = ({
   const [viatarId, setViatarId] = useState(
     preview?.selectedViatarId !== undefined ? String(preview.selectedViatarId) : "",
   );
-  const [showLandmarks, setShowLandmarks] = useState(true);
+  // Landmarks and the chosen row belong to the scan they were set for (see `scanKey`).
+  const [landmarksChoice, setLandmarksChoice] = useState<ScanChoice<boolean>>(null);
   const [resetKey, setResetKey] = useState(0);
   const [overlays, setOverlays] = useState<OverlayToggles>(DEFAULT_OVERLAYS);
   const [wantRotate, setWantRotate] = useState(!hero);
   const [autoRotate, setAutoRotate] = useState(!hero);
-  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [chosenRow, setChosenRow] = useState<ScanChoice<string | null>>(null);
   const [panel, onPanel] = useReducer(panelReducer, initialPanel);
   const onHover = useCallback((id: string | null) => onPanel({ type: "hover", id }), []);
   const [labelScreen, setLabelScreen] = useState<
@@ -344,9 +410,16 @@ export const BodyLoopAvatar = ({
   >([]);
   const [savingDefault, setSavingDefault] = useState(false);
   const [defaultError, setDefaultError] = useState(false);
-  // #613: scans the scanner lists that were never stored are fetched on open.
+  // A sync by hand: running (the buttons wait), and the last failure with the
+  // person and scan it was for, shown only while both are on screen.
+  const [syncing, setSyncing] = useState(false);
+  const [syncFailure, setSyncFailure] = useState<ShownSyncFailure | null>(null);
+  // A sync that saved the measurements but skipped the model, and why.
+  const [syncModel, setSyncModel] = useState<ShownSyncModel | null>(null);
+  // #613: scans the scanner lists that were never stored are fetched on open;
+  // why the round stopped, if it did.
   const [autoSyncing, setAutoSyncing] = useState(0);
-  const [autoSyncStopped, setAutoSyncStopped] = useState(false);
+  const [autoSyncStopped, setAutoSyncStopped] = useState<SyncFailure | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   // Live vitals: on in the environment, off inline until asked (battery on an
   // 8 GB Air), never with reduced motion.
@@ -359,6 +432,13 @@ export const BodyLoopAvatar = ({
   } | null>(null);
   const [liveStatus, setLiveStatus] = useState<LiveStatus>(IDLE_STATUS);
   const [scanScene, setScanScene] = useState<Group | null>(null);
+  // The female demo's CT reference view (s0859, option a), instead of the body and atlas.
+  const [ctOn, setCtOn] = useState(false);
+  const [ctScene, setCtScene] = useState<Group | null>(null);
+  const [ctHeart, setCtHeart] = useState<Object3D | null>(null);
+  const [ctFailed, setCtFailed] = useState(false);
+  const onCtReady = useCallback(() => setCtFailed(false), []);
+  const onCtError = useCallback(() => setCtFailed(true), []);
   const [modelLoad, setModelLoad] = useState<{
     url: string;
     status: "ready" | "error";
@@ -413,13 +493,17 @@ export const BodyLoopAvatar = ({
     let cancelled = false;
     void loadSubjects({
       bodyLoopConfigured,
+      // A refused list (a locked vault, an error) is a failure, not "no people".
       fetchSubjects: () =>
-        fetch("/api/vitronic/subjects").then((response) =>
-          response.ok ? response.json() : null,
-        ),
+        fetch("/api/vitronic/subjects").then((response) => {
+          if (!response.ok) throw new Error(`subjects ${response.status}`);
+          return response.json();
+        }),
     })
       .then((rows) => {
         if (cancelled) return;
+        setSubjectsFailed(false);
+        setSubjectsRetrying(false);
         // No BodyLoop connection or no subjects: the demo subject still works.
         setSubjects(rows);
         setSubjectId((current) =>
@@ -431,13 +515,15 @@ export const BodyLoopAvatar = ({
       })
       .catch(() => {
         if (cancelled) return;
-        setSubjectId(DEMO_SUBJECT_ID);
+        // The demo is shown, not chosen: the choice comes back on a retry.
+        setSubjectsFailed(true);
+        setSubjectsRetrying(false);
         setSubjectsReady(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [preview, bodyLoopConfigured]);
+  }, [preview, bodyLoopConfigured, subjectsAttempt]);
 
   const selectedSubject = subjects.find((row) => row.id === subjectId);
   const subjectKind: "scanner" | "file" =
@@ -485,7 +571,7 @@ export const BodyLoopAvatar = ({
         return nextScans;
       });
     setAutoSyncing(0);
-    setAutoSyncStopped(false);
+    setAutoSyncStopped(null);
     void loadLists()
       .then(async (listed) => {
         // Once per open: the lists read after the fetch do not start another round.
@@ -494,21 +580,33 @@ export const BodyLoopAvatar = ({
           subjectKind === "scanner" ? scansToAutoSync(listed, Date.now()) : [];
         if (cancelled || fresh.length === 0) return;
         setAutoSyncing(fresh.length);
+        // Stops at the first failure and never retries by itself (a refused token or a
+        // changed certificate least of all); the reason is kept for the page.
+        let stoppedBy: SyncFailure = "other";
+        // A scan saved without its model says why, as a sync by hand does.
+        let skipped: ShownSyncModel | null = null;
         const outcome = await autoSyncScans(
           fresh,
           (viatarId) =>
-            fetch(`/api/vitronic/subjects/${subjectId}/sync`, {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ viatarId }),
-            }).then((response) => response.ok),
+            syncScan(subjectId, viatarId).then((result) => {
+              if (!result.ok) stoppedBy = result.reason;
+              else if (modelSkipped(result.model))
+                skipped ??= { subjectId, viatarId, model: result.model };
+              return result.ok;
+            }),
           () => cancelled,
         );
         if (cancelled) return;
+        // A failure shown for a scan this round has now fetched is over; a note about a
+        // skipped model gives way only to a model saved this time.
+        setSyncFailure((shown) => clearedBySync(shown, subjectId, outcome.synced));
+        setSyncModel(
+          (shown) => skipped ?? clearedBySync(shown, subjectId, outcome.synced),
+        );
         if (outcome.synced.length > 0) await loadLists();
         if (cancelled) return;
         setAutoSyncing(0);
-        setAutoSyncStopped(outcome.stopped);
+        setAutoSyncStopped(outcome.stopped ? stoppedBy : null);
       })
       .catch(() => {
         if (cancelled) return;
@@ -559,13 +657,14 @@ export const BodyLoopAvatar = ({
     if (idleRef.current) window.clearTimeout(idleRef.current);
     setWantRotate(false);
     setAutoRotate(false);
-    if (scanScene) {
-      setHeartFocus({ kind: "body", box: new Box3().setFromObject(scanScene) });
+    const shownScene = ctScene ?? scanScene;
+    if (shownScene) {
+      setHeartFocus({ kind: "body", box: new Box3().setFromObject(shownScene) });
     } else {
       setHeartFocus(null);
       setResetKey((value) => value + 1);
     }
-  }, [scanScene]);
+  }, [scanScene, ctScene]);
 
   const listedScans = useMemo(
     () => orderScans(mergeScanRows(scans, snapshots, subjectKind)),
@@ -580,6 +679,14 @@ export const BodyLoopAvatar = ({
   const selectedViatar = Number.parseInt(shownViatarId, 10);
   const selectedScan = listedScans.find((row) => row.viatarId === selectedViatar);
   const snapshot = snapshots.find((row) => row.viatarId === selectedViatar);
+  // Each scan opens without landmarks and with no row chosen, whatever the last one had.
+  const scanKey = `${subjectId}:${snapshot?.id ?? ""}`;
+  const showLandmarks = choiceFor(landmarksChoice, scanKey, LANDMARKS_START);
+  const highlightId = choiceFor(chosenRow, scanKey, null);
+  const setHighlightId = useCallback(
+    (id: string | null) => setChosenRow({ scan: scanKey, value: id }),
+    [scanKey],
+  );
   const scanState = selectedScan
     ? selectedScan.incomplete
       ? "incomplete"
@@ -599,6 +706,40 @@ export const BodyLoopAvatar = ({
     subjectId.length > 0 &&
     selectedScan !== undefined &&
     (isPinned || selectedScan.synced);
+
+  // After a sync or an import: the subject's scans and snapshots read again.
+  const reloadScanLists = async (forSubject: string) => {
+    const lists = await Promise.all([
+      fetch(`/api/vitronic/subjects/${forSubject}/snapshots`),
+      fetch(`/api/vitronic/subjects/${forSubject}/scans`),
+    ]).catch(() => null);
+    if (!lists) {
+      // The reload failed outright: the lists on screen may be stale, so say so.
+      setScanLists((current) =>
+        current?.subjectId === forSubject ? { ...current, error: true } : current,
+      );
+      return;
+    }
+    const [snaps, scanList] = lists;
+    const snapBody: unknown = snaps.ok ? await snaps.json().catch(() => null) : null;
+    const scanBody: unknown = scanList.ok
+      ? await scanList.json().catch(() => null)
+      : null;
+    setScanLists((current) =>
+      current?.subjectId === forSubject
+        ? {
+            ...current,
+            scans: isScansPayload(scanBody)
+              ? (scanBody.scans ?? NO_SCANS)
+              : current.scans,
+            snapshots: isSnapshotsPayload(snapBody)
+              ? (snapBody.snapshots ?? NO_SNAPSHOTS)
+              : current.snapshots,
+            error: !isScansPayload(scanBody) || !isSnapshotsPayload(snapBody),
+          }
+        : current,
+    );
+  };
 
   const saveDefault = (next: number | null) => {
     setSavingDefault(true);
@@ -623,6 +764,35 @@ export const BodyLoopAvatar = ({
       .catch(() => setDefaultError(true))
       .finally(() => setSavingDefault(false));
   };
+  // The person on screen now, read when a slow sync answers.
+  const shownSubject = useRef(subjectId);
+  useEffect(() => {
+    shownSubject.current = subjectId;
+  }, [subjectId]);
+  const syncNow = () => {
+    const forSubject = subjectId;
+    const forScan = selectedViatar;
+    setSyncing(true);
+    setSyncFailure(null);
+    setSyncModel(null);
+    void syncScan(forSubject, forScan)
+      .then((result) => {
+        if (!result.ok) {
+          setSyncFailure({
+            subjectId: forSubject,
+            viatarId: forScan,
+            reason: result.reason,
+          });
+          return;
+        }
+        if (modelSkipped(result.model))
+          setSyncModel({ subjectId: forSubject, viatarId: forScan, model: result.model });
+        if (shownSubject.current === forSubject) void reloadScanLists(forSubject);
+      })
+      .finally(() => setSyncing(false));
+  };
+  const shownSyncFailure = syncFailureFor(syncFailure, subjectId, selectedViatar);
+  const shownSyncModel = syncModelFor(syncModel, subjectId, selectedViatar);
   const syncLabel =
     scanState === "complete"
       ? SCAN_RESYNC
@@ -681,8 +851,13 @@ export const BodyLoopAvatar = ({
   useEffect(() => {
     anatomyDispatch({ type: "bodySex", sex: bodySex });
   }, [anatomyDispatch, bodySex]);
+  // Your Day picks its organ atlas from the same body (#1064).
+  useTwinHeroBodySex(bodySex);
   // The toolbar and the overlays fold away; inline the choice is remembered per viewer.
-  const [toolbarOpen, toggleToolbar] = usePanelOpen(PANEL_IDS.toolbar);
+  // View controls start closed on every visit and width; a press opens them
+  // for this visit only, so the panel keeps its size and the slider in view.
+  const [toolbarOpen, setToolbarOpen] = useState(false);
+  const toggleToolbar = useCallback(() => setToolbarOpen((open) => !open), []);
   const [overlaysOpen, toggleOverlays] = usePanelOpen(PANEL_IDS.overlays);
   // G3b: a tap on the body picks a part, lights it and opens its card.
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -889,10 +1064,10 @@ export const BodyLoopAvatar = ({
     onPanel({ type: "query", query: "" });
   }, [subjectId, bodyKey]);
   // A part a toggle or the slider has hidden has no card either.
-  const { targetDepth, layers: shownLayers, hiddenSystems } = anatomy.state;
+  const { targetDepth, layers: shownLayers, hiddenSystems, hiddenGroups } = anatomy.state;
   const pickedShown =
     picked === null ||
-    pickVisible(picked.target, targetDepth, shownLayers, hiddenSystems);
+    pickVisible(picked.target, targetDepth, shownLayers, hiddenSystems, hiddenGroups);
   useEffect(() => {
     if (pickedShown) return;
     setPicked(null);
@@ -925,6 +1100,124 @@ export const BodyLoopAvatar = ({
         .join(" · ")
     : null;
 
+  // Taking the twin apart on one slider (#935), offered with the organs on
+  // any atlas: the pieces are fitted to HRA, so on another atlas the first
+  // move borrows the HRA atlas for this body's sex, and back at 0 the chosen
+  // atlas returns. The Body view, a moving body or "Fit atlas to body" puts
+  // it back together.
+  const [takeApart] = useState(createTakeApartStore);
+  const onHra = anatomy.state.atlasId === "hra-m" || anatomy.state.atlasId === "hra-f";
+  const apartAtlas: "hra-m" | "hra-f" = onHra
+    ? (anatomy.state.atlasId as "hra-m" | "hra-f")
+    : bodySex === "female"
+      ? "hra-f"
+      : "hra-m";
+  // The atlas to return to at 0, and whether it had been chosen, while HRA is borrowed.
+  const [apartBorrowed, setApartBorrowed] = useState<ApartBorrow | null>(null);
+  // Once offered, the slider stays while an atlas loads (borrowed, returned or
+  // reloaded), so the panel and the stage never change layout under it.
+  const [apartSeen, setApartSeen] = useState(false);
+  const loadReady = anatomy.state.load.kind === "ready";
+  const apartMissing = anatomy.state.installed?.[apartAtlas] === false;
+  const apartOffered =
+    (loadReady ||
+      apartBorrowed !== null ||
+      (apartSeen && anatomy.state.load.kind !== "error")) &&
+    anatomy.state.targetDepth >= 1.5 &&
+    !anatomy.state.fitAtlas &&
+    motion.clip === null;
+  useEffect(() => {
+    if (apartOffered) setApartSeen(true);
+  }, [apartOffered]);
+  // The pieces show once HRA itself is ready.
+  const apartAvailable = apartOffered && onHra && anatomy.state.load.kind === "ready";
+  const { atlasId: shownAtlas, atlasChosen } = anatomy.state;
+  useEffect(
+    () =>
+      takeApart.subscribe(() => {
+        const step = apartAtlasStep({
+          t: takeApart.get().t,
+          shown: shownAtlas,
+          chosen: atlasChosen,
+          hra: apartAtlas,
+          missing: apartMissing,
+          borrowed: apartBorrowed,
+        });
+        if (!step) return;
+        if (step.kind === "borrow") {
+          setApartBorrowed(step.keep);
+          takeApart.set({ status: "loading" });
+          anatomyDispatch({ type: "atlas", atlasId: step.atlasId, chosen: atlasChosen });
+        } else {
+          setApartBorrowed(null);
+          anatomyDispatch({ type: "atlas", atlasId: step.atlasId, chosen: step.chosen });
+        }
+      }),
+    [
+      takeApart,
+      apartMissing,
+      apartBorrowed,
+      shownAtlas,
+      atlasChosen,
+      apartAtlas,
+      anatomyDispatch,
+    ],
+  );
+  const apartView = useSyncExternalStore(
+    takeApart.subscribe,
+    () => apartViewOf(takeApart.get()),
+    () => "whole",
+  );
+  const apartOn = apartAvailable && apartView !== "whole";
+  // The scan's markers hide only once the pieces stand in for it: while they
+  // load, or if they fail, the whole scan still shows with its markers.
+  const apartStatus = useSyncExternalStore(
+    takeApart.subscribe,
+    () => takeApart.get().status,
+    () => "idle" as const,
+  );
+  const apartShown = apartOn && apartStatus === "ready";
+  useEffect(() => {
+    if (!apartOffered) takeApart.set({ t: 0 });
+  }, [apartOffered, takeApart]);
+  // Each stop is framed whole; back to the body, it frames the body again.
+  const apartFramed = useRef("whole");
+  // Where the camera was before the twin came apart: back at 0 it returns there exactly.
+  const apartFrom = useRef<{ position: Vector3; target: Vector3 } | null>(null);
+  useEffect(() => {
+    const view = apartOn ? apartView : "whole";
+    if (view === apartFramed.current) return;
+    const leaving = apartFramed.current === "whole";
+    apartFramed.current = view;
+    const live = getControls();
+    if (leaving && live)
+      apartFrom.current = {
+        position: camera.position.clone(),
+        target: live.target.clone(),
+      };
+    // The layers and the grid are far wider than a body: let the camera step back for them.
+    const controls = getControls();
+    if (controls)
+      Object.assign(controls, {
+        maxDistance: view === "whole" ? MAX_ZOOM_DISTANCE : 4 * MAX_ZOOM_DISTANCE,
+      });
+    const frames = takeApart.get().frames;
+    const shownScene = ctScene ?? scanScene;
+    const box =
+      view !== "whole" && frames
+        ? frames[view.split(/[:#]/)[0] as keyof typeof frames].clone()
+        : shownScene
+          ? new Box3().setFromObject(shownScene)
+          : null;
+    if (!box) return;
+    if (idleRef.current) window.clearTimeout(idleRef.current);
+    setWantRotate(false);
+    setAutoRotate(false);
+    if (view === "whole") {
+      setHeartFocus({ kind: "body", box, pose: apartFrom.current ?? undefined });
+      apartFrom.current = null;
+    } else setHeartFocus({ kind: "whole", box });
+  }, [apartOn, apartView, ctScene, scanScene, takeApart, getControls, camera]);
   if (!subjectsReady) return <BodyTwinLoading />;
 
   const demoBody = DEMO_BODIES[demoBodyIdFor(demoSex)];
@@ -946,6 +1239,44 @@ export const BodyLoopAvatar = ({
     installed: anatomy.fitted,
   };
   const fittedOn = fittedShown(anatomy.state.fitAtlas, fittedContext);
+  // A female body on HRA female gets the s0859 ribcage where it is made here.
+  const skeletonUrl = skeletonUrlFor({
+    atlasId: anatomy.state.atlasId,
+    sex: bodySex,
+    fittedBody: isDemo && fittedOn ? demoBody.id : null,
+    installed: anatomy.skeletons,
+  });
+  // The female demo body on HRA female: BodyParts3D's vessels, head to feet.
+  const fullBodyVessels = fullBodyVesselsOn({
+    demo: isDemo,
+    sex: bodySex,
+    atlasId: anatomy.state.atlasId,
+    fitted: fittedOn,
+  });
+  const apartControl: ApartControl = {
+    available: apartOffered,
+    missing: apartMissing && !onHra,
+    store: takeApart,
+    female: anatomy.state.atlasId === "hra-f",
+    reducedMotion,
+  };
+  const ctAvailable = ctReferenceAvailable({
+    demo: isDemo,
+    sex: bodySex,
+    installed: anatomy.ctReference,
+  });
+  const ctShown = ctAvailable && ctOn;
+  const ctControl = {
+    available: ctAvailable,
+    on: ctShown,
+    onChange: (on: boolean) => {
+      if (on !== ctOn) setHeartFocus(null);
+      if (on) setCtFailed(false);
+      setCtOn(on);
+    },
+    onHeart: ctHeart ? () => onHeartFocus(new Box3().setFromObject(ctHeart)) : null,
+    failed: ctFailed,
+  };
   const particleControl: GlucoseControlModel = {
     density: particleDensity,
     status: particleStatus,
@@ -953,6 +1284,7 @@ export const BodyLoopAvatar = ({
       anatomy.state.atlasId,
       fittedOn,
       motion.clip !== null,
+      fullBodyVessels,
     ),
     onDensity: setParticleDensity,
     onRetry: () => setParticleRetry((value) => value + 1),
@@ -967,6 +1299,7 @@ export const BodyLoopAvatar = ({
       organ={pickedOrgan}
       selectedId={biomarkers.selectedId}
       store={anchorStore}
+      docked={apartOn && !environment.active}
       onSelectRow={(id) => {
         biomarkers.onSelect(id);
         // The row and its notes are on the Biomarkers tab, so the panel shows it.
@@ -983,8 +1316,21 @@ export const BodyLoopAvatar = ({
   // is the same either way, so the canvas never remounts.
   const viewport = (body: BodyModel) => {
     const currentLoad = body.url === modelLoad?.url ? modelLoad.status : null;
-    const ready = currentLoad === "ready" && scanScene !== null;
-    const failed = currentLoad === "error";
+    // The scan's markers, measurement lines and landmark names belong to the
+    // whole scan: hidden while it is apart, back at 0 with the same tick boxes.
+    const landmarks = landmarkView({
+      kind: body.kind,
+      apart: apartShown,
+      landmarksOn: showLandmarks,
+      shown: { markers: shownMarkers, measures: shownMeasures },
+      all: geometry,
+      chosen: highlightId,
+    });
+    // In the CT reference view the body is not drawn: the cover follows the CT's load.
+    const ready = ctShown
+      ? ctScene !== null
+      : currentLoad === "ready" && scanScene !== null;
+    const failed = ctShown ? ctFailed : currentLoad === "error";
     const shared = hero && !environment.active;
     const stage = (
       <div
@@ -1003,6 +1349,8 @@ export const BodyLoopAvatar = ({
           // keys walk (walk-controls.tsx). Inline, focus is also what lets the
           // wheel zoom (wheel-zoom.ts).
           ref={setView}
+          // Taken apart, the stage turns to the body stage's dark (globals.css), so pale bones read in light too.
+          data-apart={(apartOn && !environment.active) || undefined}
           tabIndex={ready && !glLost ? 0 : undefined}
           role={ready && !glLost ? "application" : "group"}
           aria-label={VIEW_LABEL}
@@ -1044,90 +1392,123 @@ export const BodyLoopAvatar = ({
                   color={light.keyColor}
                 />
                 <directionalLight position={[0, 2.5, 1.5]} intensity={light.rim} />
-                <BodyScan
-                  url={body.url}
-                  kind={body.kind}
-                  onError={onModelError}
-                  onReady={onModelReady}
-                  dark={look ? look.world.dark : dark}
-                  camera={camera}
-                  showLandmarks={body.kind === "scan" && showLandmarks}
-                  resetKey={resetKey}
-                  autoRotate={autoRotate && !background}
-                  cameraPaused={background}
-                  onUserRotate={onUserRotate}
-                  markers={body.kind === "scan" ? shownMarkers : NO_MARKERS}
-                  measures={body.kind === "scan" ? shownMeasures : NO_MEASURES}
-                  highlightId={highlightId ?? panel.hoverId}
-                  onHover={onHover}
-                  onLabels={setLabelScreen}
-                  onScene={setScanScene}
-                  onControls={onControls}
-                  world={look?.world ?? null}
-                  walk={environment.active}
-                  getControls={getControls}
-                />
-                <BodyMotion
-                  binding={motion.binding}
-                  clip={motion.clip}
-                  tempo={motion.tempo}
-                  video={motion.video}
-                  rates={motion.rates}
-                  stance={
-                    body.kind === "demo"
-                      ? demoStanceFor(demoBody.id, anatomy.state.atlasId, fittedOn)
-                      : null
-                  }
-                />
+                {ctShown ? (
+                  <CtReferenceScene
+                    url={ctReferenceUrl(skeletonVersion())}
+                    camera={camera}
+                    dark={look ? look.world.dark : dark}
+                    resetKey={resetKey}
+                    autoRotate={autoRotate && !background}
+                    reducedMotion={reducedMotion}
+                    onUserRotate={onUserRotate}
+                    onControls={onControls}
+                    onScene={setCtScene}
+                    onHeart={setCtHeart}
+                    onReady={onCtReady}
+                    onError={onCtError}
+                  />
+                ) : (
+                  <>
+                    <BodyScan
+                      url={body.url}
+                      kind={body.kind}
+                      onError={onModelError}
+                      onReady={onModelReady}
+                      dark={look ? look.world.dark : dark}
+                      camera={camera}
+                      showLandmarks={landmarks.on}
+                      resetKey={resetKey}
+                      autoRotate={autoRotate && !background}
+                      cameraPaused={background}
+                      onUserRotate={onUserRotate}
+                      markers={landmarks.on ? landmarks.markers : NO_MARKERS}
+                      measures={landmarks.on ? landmarks.measures : NO_MEASURES}
+                      highlightId={highlightId ?? panel.hoverId}
+                      onHover={onHover}
+                      onLabels={setLabelScreen}
+                      onScene={setScanScene}
+                      onControls={onControls}
+                      world={look?.world ?? null}
+                      walk={environment.active}
+                      getControls={getControls}
+                    />
+                    <BodyMotion
+                      binding={motion.binding}
+                      clip={motion.clip}
+                      tempo={motion.tempo}
+                      video={motion.video}
+                      rates={motion.rates}
+                      stance={
+                        body.kind === "demo"
+                          ? demoStanceFor(demoBody.id, anatomy.state.atlasId, fittedOn)
+                          : null
+                      }
+                    />
+                  </>
+                )}
                 <HeartFocus
                   request={background ? null : heartFocus}
                   getControls={getControls}
                   reducedMotion={reducedMotion}
                 />
                 <ProjectAnchor point={picked?.point ?? null} store={anchorStore} />
-                <AnatomyLayers
-                  scanRoot={scanScene}
-                  statureM={body.kind === "scan" ? snapshotStature(properties) : null}
-                  atlasId={anatomy.state.atlasId}
-                  fittedBody={body.kind === "demo" && fittedOn ? demoBody.id : null}
-                  requested={anatomy.state.requested}
-                  retry={anatomy.state.retry}
-                  // The atlas cannot follow the bones, so it fades out while the body moves.
-                  targetDepth={motion.clip ? 0 : anatomy.state.targetDepth}
-                  layers={anatomy.state.layers}
-                  hiddenSystems={anatomy.state.hiddenSystems}
-                  highlight={anatomy.state.highlight}
-                  highlightFromPick={pickLit}
-                  reducedMotion={reducedMotion}
-                  moving={motion.clip !== null}
-                  visualization={
-                    liveMode === "glucose"
-                      ? {
-                          kind: "glucose",
-                          model: {
-                            density: particleDensity,
-                            retry: particleRetry,
-                            status: particleStatus,
-                            onStatus: setParticleStatus,
-                          },
-                        }
-                      : liveMode === "hr" || playing
-                        ? {
-                            kind: "hr",
-                            model: {
-                              enabled: liveOn,
-                              vitals: liveVitals,
-                              heartBpm: animationHeart.bpm,
-                              chambers,
-                              onStatus: setLiveStatus,
-                            },
-                          }
-                        : null
-                  }
-                  onLoad={anatomy.onLoad}
-                  onPick={onPick}
-                  onHeartFocus={onHeartFocus}
-                />
+                {ctShown ? null : (
+                  <AnatomyLayers
+                    scanRoot={scanScene}
+                    statureM={body.kind === "scan" ? snapshotStature(properties) : null}
+                    atlasId={anatomy.state.atlasId}
+                    fittedBody={body.kind === "demo" && fittedOn ? demoBody.id : null}
+                    skeletonUrl={skeletonUrl}
+                    standaloneVessels={fullBodyVessels}
+                    peripheralNerves
+                    requested={anatomy.state.requested}
+                    retry={anatomy.state.retry}
+                    // The atlas cannot follow the bones, so it sweeps away while the body moves.
+                    targetDepth={motion.clip ? 0 : anatomy.state.targetDepth}
+                    layers={anatomy.state.layers}
+                    hiddenSystems={anatomy.state.hiddenSystems}
+                    hiddenGroups={anatomy.state.hiddenGroups}
+                    highlight={anatomy.state.highlight}
+                    highlightFromPick={pickLit}
+                    reducedMotion={reducedMotion}
+                    moving={motion.clip !== null}
+                    // Body ↔ Organs and a change of body are Twin Recap's sweep (#985), not a fade.
+                    sweep
+                    // The live effects run along the organs in place, so they wait while the body is apart.
+                    visualization={
+                      apartOn
+                        ? null
+                        : liveMode === "glucose"
+                          ? {
+                              kind: "glucose",
+                              model: {
+                                density: particleDensity,
+                                retry: particleRetry,
+                                status: particleStatus,
+                                onStatus: setParticleStatus,
+                              },
+                            }
+                          : liveMode === "hr" || playing
+                            ? {
+                                kind: "hr",
+                                model: {
+                                  enabled: liveOn,
+                                  vitals: liveVitals,
+                                  heartBpm: animationHeart.bpm,
+                                  chambers,
+                                  onStatus: setLiveStatus,
+                                },
+                              }
+                            : null
+                    }
+                    onLoad={anatomy.onLoad}
+                    // While apart the pieces name themselves under the pointer.
+                    onPick={apartOn ? undefined : onPick}
+                    onHeartFocus={apartOn ? undefined : onHeartFocus}
+                    takeApart={apartAvailable ? takeApart : null}
+                    takeApartSurface={body.kind === "scan" ? "scan" : "demo"}
+                  />
+                )}
               </Canvas>
             </div>
           )}
@@ -1164,11 +1545,11 @@ export const BodyLoopAvatar = ({
               {WHEEL_ZOOM_HINT}
             </p>
           ) : null}
-          {ready && body.kind === "scan" && showLandmarks
+          {ready && landmarks.on
             ? labelScreen.map((row) => (
                 <div
                   key={row.id}
-                  className="bg-popover text-popover-foreground border-border pointer-events-none absolute z-10 rounded border px-1.5 py-0.5 text-[10px]"
+                  className="bg-popover text-popover-foreground border-border pointer-events-none absolute z-10 rounded border px-1.5 py-0.5 text-[0.625rem]"
                   style={{
                     left: row.x,
                     top: row.y,
@@ -1181,6 +1562,9 @@ export const BodyLoopAvatar = ({
             : null}
         </div>
         {environment.active ? null : pickCard}
+        {apartOn && !environment.active ? (
+          <TakeApartLayerNames store={takeApart} />
+        ) : null}
       </div>
     );
     return shared ? (
@@ -1257,7 +1641,8 @@ export const BodyLoopAvatar = ({
               body.kind === "scan"
                 ? {
                     shown: showLandmarks,
-                    onToggle: () => setShowLandmarks((value) => !value),
+                    onToggle: () =>
+                      setLandmarksChoice({ scan: scanKey, value: !showLandmarks }),
                   }
                 : undefined
             }
@@ -1320,7 +1705,14 @@ export const BodyLoopAvatar = ({
         <>
           {anatomy.state.requested ? (
             <div className="lg:col-start-1">
-              <AtlasCredit atlasId={anatomy.state.atlasId} fittedShown={fittedOn} />
+              <AtlasCredit
+                atlasId={anatomy.state.atlasId}
+                fittedShown={fittedOn}
+                skeletonShown={skeletonUrl !== null}
+                ctShown={ctShown}
+                vesselsShown={fullBodyVessels}
+                load={anatomy.state.load}
+              />
             </div>
           ) : null}
           {belowStage ? (
@@ -1406,8 +1798,10 @@ export const BodyLoopAvatar = ({
   );
 
   return (
-    <div>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+    // The pickers sit side by side only where their column has room: in the
+    // slim panel beside a widened stage they stack, so no label is cut short.
+    <div className="@container/pickers">
+      <div className="mt-3 grid gap-3 @md/pickers:grid-cols-2">
         <Field
           as="select"
           label="Subject"
@@ -1416,7 +1810,7 @@ export const BodyLoopAvatar = ({
             setSubjectId(event.target.value);
             setScanLists(null);
             setAutoSyncing(0);
-            setAutoSyncStopped(false);
+            setAutoSyncStopped(null);
             setViatarId("");
             onSubjectChange?.(event.target.value);
           }}
@@ -1467,6 +1861,22 @@ export const BodyLoopAvatar = ({
           </Field>
         )}
       </div>
+      {subjectsFailed ? (
+        <p role="status" className="text-muted-foreground mt-2 text-xs">
+          {PEOPLE_FAILED}{" "}
+          <button
+            type="button"
+            className="underline"
+            disabled={subjectsRetrying}
+            onClick={() => {
+              setSubjectsRetrying(true);
+              setSubjectsAttempt((attempt) => attempt + 1);
+            }}
+          >
+            {subjectsRetrying ? PEOPLE_LOADING : PEOPLE_TRY_AGAIN}
+          </button>
+        </p>
+      ) : null}
       {isDemo ? (
         <>
           <p className="text-muted-foreground mt-2 text-xs">{DEMO_BODY_NOTE}</p>
@@ -1489,6 +1899,10 @@ export const BodyLoopAvatar = ({
                       available: fittedAvailable(fittedContext),
                       shown: fittedOn,
                     }}
+                    skeletonShown={skeletonUrl !== null}
+                    ct={ctControl}
+                    vesselsShown={fullBodyVessels}
+                    apart={apartControl}
                   />
                 ),
                 panel: {
@@ -1506,7 +1920,7 @@ export const BodyLoopAvatar = ({
           ) : (
             <p className="text-muted-foreground mt-3 text-sm">{DEMO_NEEDS_WEBGL}</p>
           )}
-          <p className="text-muted-foreground mt-3 text-[11px] leading-relaxed">
+          <p className="text-muted-foreground mt-3 text-[0.6875rem] leading-relaxed">
             {demoRigged ? RIGGED_ATTRIBUTION : demoBody.attribution}{" "}
             <a
               href={ANNY_CODE_LICENCE_URL}
@@ -1541,6 +1955,7 @@ export const BodyLoopAvatar = ({
           <p className="text-muted-foreground mt-2 text-xs">Label is {LABEL_HINT}.</p>
           {preview === undefined && selectedSubject && !selectedSubject.isSelf ? (
             <SubjectWhoopRow
+              key={selectedSubject.id}
               subjectId={selectedSubject.id}
               label={selectedSubject.label}
               onChanged={() => setVitalsRefresh((n) => n + 1)}
@@ -1549,42 +1964,7 @@ export const BodyLoopAvatar = ({
           {scannerActions || defaultActions ? (
             <div className="mt-3 flex flex-wrap gap-2">
               {scannerActions ? (
-                <Button
-                  disabled={autoSyncing > 0}
-                  onClick={() => {
-                    void fetch(`/api/vitronic/subjects/${subjectId}/sync`, {
-                      method: "POST",
-                      headers: { "content-type": "application/json" },
-                      body: JSON.stringify({ viatarId: selectedViatar }),
-                    }).then(async (response) => {
-                      if (!response.ok) return;
-                      const [snaps, scanList] = await Promise.all([
-                        fetch(`/api/vitronic/subjects/${subjectId}/snapshots`),
-                        fetch(`/api/vitronic/subjects/${subjectId}/scans`),
-                      ]);
-                      const snapBody: unknown = snaps.ok ? await snaps.json() : null;
-                      const scanBody: unknown = scanList.ok
-                        ? await scanList.json()
-                        : null;
-                      setScanLists((current) =>
-                        current?.subjectId === subjectId
-                          ? {
-                              ...current,
-                              scans: isScansPayload(scanBody)
-                                ? (scanBody.scans ?? NO_SCANS)
-                                : current.scans,
-                              snapshots: isSnapshotsPayload(snapBody)
-                                ? (snapBody.snapshots ?? NO_SNAPSHOTS)
-                                : current.snapshots,
-                              error:
-                                !isScansPayload(scanBody) ||
-                                !isSnapshotsPayload(snapBody),
-                            }
-                          : current,
-                      );
-                    });
-                  }}
-                >
+                <Button disabled={autoSyncing > 0 || syncing} onClick={syncNow}>
                   {syncLabel}
                 </Button>
               ) : null}
@@ -1598,6 +1978,46 @@ export const BodyLoopAvatar = ({
               ) : null}
             </div>
           ) : null}
+          {preview === undefined && subjectId.length > 0 && !isDemo ? (
+            <BodyLoopExportImport
+              subjectId={subjectId}
+              onImported={() => void reloadScanLists(subjectId)}
+            />
+          ) : null}
+          {shownSyncFailure ? (
+            <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              <p className="text-muted-foreground">
+                {scanSyncFailedText(shownSyncFailure)}
+              </p>
+              {syncRetryHelps(shownSyncFailure) ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={syncing || autoSyncing > 0}
+                  onClick={syncNow}
+                >
+                  {SCAN_SYNC_RETRY}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+          {shownSyncModel && modelSkipped(shownSyncModel) ? (
+            <div role="status" className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              <p className="text-muted-foreground">
+                {scanModelSkippedText(shownSyncModel, MAX_GLB_MB)}
+              </p>
+              {modelRetryHelps(shownSyncModel) ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={syncing || autoSyncing > 0}
+                  onClick={syncNow}
+                >
+                  {SCAN_SYNC_RETRY}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
           {defaultError ? (
             <p className="text-muted-foreground mt-2 text-xs">{SCAN_DEFAULT_FAILED}</p>
           ) : null}
@@ -1607,7 +2027,9 @@ export const BodyLoopAvatar = ({
             </p>
           ) : autoSyncStopped ? (
             <p role="status" className="text-muted-foreground mt-2 text-xs">
-              {SCAN_AUTO_SYNC_STOPPED}
+              {autoSyncStoppedByScanner(autoSyncStopped)
+                ? SCAN_AUTO_SYNC_STOPPED
+                : scanAutoSyncFailedText(autoSyncStopped)}
             </p>
           ) : null}
           {currentLists?.error || (currentLists?.locked && listedScans.length === 0) ? (
@@ -1641,34 +2063,17 @@ export const BodyLoopAvatar = ({
               {(readyMesh && snapshot) ||
               geometry.markers.length + geometry.measures.length > 0 ? (
                 <>
-                  <CollapsiblePanel
-                    label={OVERLAYS_PANEL}
-                    open={overlaysOpen}
-                    onToggle={toggleOverlays}
-                    className="twin-panel mt-3"
-                  >
-                    <fieldset className="px-1.5">
-                      <legend className="sr-only">{OVERLAYS_PANEL}</legend>
-                      <div className="grid grid-cols-2 gap-1 text-xs sm:grid-cols-4">
-                        {OVERLAY_OPTIONS.map(({ key, label }) => (
-                          <label key={key} className="flex items-center gap-1">
-                            <input
-                              type="checkbox"
-                              checked={overlays[key]}
-                              onChange={() =>
-                                setOverlays((current) => ({
-                                  ...current,
-                                  [key]: !current[key],
-                                }))
-                              }
-                            />
-                            {label}
-                          </label>
-                        ))}
-                      </div>
-                      <Legend items={overlayLegendItems()} className="mt-2 gap-y-1" />
-                    </fieldset>
-                  </CollapsiblePanel>
+                  {/* The tick boxes and their legend only while Landmarks is on (no boxes for dots nobody sees), or without a 3D view, where there is no Landmarks button to reach them. */}
+                  {showLandmarks || !(showWebgl && readyMesh && snapshot) ? (
+                    <ScanOverlayBox
+                      open={overlaysOpen}
+                      onToggle={toggleOverlays}
+                      overlays={overlays}
+                      onChange={(key) =>
+                        setOverlays((current) => ({ ...current, [key]: !current[key] }))
+                      }
+                    />
+                  ) : null}
                   {showWebgl && readyMesh && snapshot ? (
                     viewer(
                       { kind: "scan", url: `/api/vitronic/avatar/${snapshot.id}` },
@@ -1681,6 +2086,7 @@ export const BodyLoopAvatar = ({
                             installed={anatomy.installed}
                             dispatch={anatomy.dispatch}
                             onInteract={onUserRotate}
+                            apart={apartControl}
                           />
                         ),
                         panel: scanPanel,

@@ -71,9 +71,27 @@ The Markdown notes in `knowledge/opentwin/` are © 2026 Open Science Foundation,
 
 The files were merged, simplified and shaded (ambient occlusion) by the Open Science Foundation's open-twin-xr; TwinLLM only positions them. Pins and details: `docs/anatomy.md`.
 
+On the female demo body with HRA female, and in Your Day's organ view, the HRA atlas is drawn with BodyParts3D's blood vessels in place of its own, which run only from the hips to the head. TwinLLM fits them to the atlas: placed at its heart and scaled uniformly to its brain, trachea and spine, shifted a little sideways, front to back and up and down by height so they meet those organs (the up-and-down shift fading out through the pelvis), and each leg turned and scaled as a whole onto the atlas's leg. With the peripheral nerves shown, each arm's vessels are also turned rigidly at the shoulder, elbow and wrist onto the arm nerves. The vessel particles, authored on BodyParts3D, are moved by the same fit, in Your Day and on the female demo body. On HRA female the male donor's genital vessels are left out. No vessel is redrawn. Both credits above are shown while they are displayed, and the BodyParts3D caveat above applies to them. `bun run anatomy:bake-fitted-vessels` writes the same fitted vessels, without the turn onto the nerves, as one file on the local machine (`data/anatomy/fitted/bodyparts3d-vessels.hra-f.glb`, gitignored), for apps that cannot run the fit. It is a BodyParts3D derivative with the same credit and caveat: until DBCLS confirms the relicence in writing, the worst case is share-alike under CC BY-SA 2.1 JP on this model file, never on this code.
+
 `bun run blender:fit-atlas` makes fitted copies of these atlases on the local machine (`data/anatomy/fitted/`, gitignored): the limbs are turned toward a demo body's joints (and, only with `--stretch`, lengthened or shortened along their own axes). They are derivatives and keep the credit above. BodyParts3D derivatives carry the BodyParts3D credit; until DBCLS confirms the relicence in writing, the worst case is share-alike under CC BY-SA 2.1 JP on those model files, never on this code. HRA derivatives are CC BY 4.0; cite the HRA 3D reference organs (Browne et al. 2022) and add "Courtesy of the U.S. National Library of Medicine", since the HRA organs come from the Visible Human data. `bun run anatomy:quantise-fitted` stores them with quantised positions (`*.fitted.quantised.glb`), and the Digital Twin shows them on the demo bodies only when "Fit atlas to body" is ticked, with the atlas's own credit and a note that it was refitted limb by limb in Blender. The scripts in `scripts/blender/` are this repository's code; they run inside Blender (GPL) as plain scripts and are not Blender add-ons.
 
 `bun run anatomy:fetch` also downloads `glucose-particles.glb` into `data/anatomy/glucose-particles/` (gitignored). It is a BodyParts3D derivative: illustrative particle paths baked along the BodyParts3D vessels, with no anatomy of its own. It carries the BodyParts3D credit above and the same caveat: until DBCLS confirms the relicence in writing, the worst case is share-alike under CC BY-SA 2.1 JP on this model file, never on this code. The particles are illustrative and are not measured glucose or blood flow.
+
+A female body shown with HRA female also gets a ribcage from open-anatomy's s0859 build (`s0859.reference.glb`, copied into the gitignored `data/anatomy/` and placed there by `bun run blender:fit-skeleton`; not part of this repository). It is licensed separately (CC BY 4.0); the viewer shows this credit beside the HRA credit whenever it is displayed:
+
+- Ribs, costal cartilages and sternum derived from case s0859 of the TotalSegmentator dataset v2.0.1 (small subset) by Jakob Wasserthal, doi:10.5281/zenodo.10047263; meshed by open-anatomy and scaled to this atlas's spine by TwinLLM.
+
+The female demo body's "CT reference" view shows the same s0859 build whole, unplaced, in its own CT frame and size: its bones and its ten organs (heart, aorta, inferior vena cava, liver, gallbladder, stomach, pancreas, spleen and both kidneys). TwinLLM colours each tissue and smooths the CT slice steps in the browser; the file itself is not changed. The viewer shows this credit instead of the atlas's while the view is displayed:
+
+- CT reference derived from case s0859 of the TotalSegmentator dataset v2.0.1 (small subset) by Jakob Wasserthal, doi:10.5281/zenodo.10047263; meshed by open-anatomy; coloured and smoothed by TwinLLM.
+
+Pin and details: `packages/anatomy/skeletons.ts`, `docs/anatomy.md`.
+
+`scripts/blender/fit_nerves.py` makes peripheral nerves for the HRA atlases on the local machine (`data/anatomy/nerves/`, gitignored) from Z-Anatomy's `NervousSystem100.fbx`. They are not part of this repository and are licensed separately (CC BY-SA 4.0, like their source, served as their own file beside the CC BY 4.0 atlas); the viewer shows this credit whenever they are displayed:
+
+- Nerves from Z-Anatomy (z-anatomy.com), based on BodyParts3D © The Database Center for Life Science, CC BY-SA 4.0; fitted to this body by TwinLLM.
+
+The script keeps the trunk and limb nerves, simplifies them and fits them to the atlas with one uniform scale and a translation, then turns each arm's nerves rigidly at the shoulder, elbow and wrist to the ANNY demo body's arm pose. On the female demo body the viewer also turns each leg's nerves rigidly, as a whole, onto the fitted blood vessels' leg; nothing is redrawn. Share-alike applies to these model files, never to this code. Pins and details: `docs/anatomy.md`.
 
 ## Synthetic demo bodies
 
@@ -101,7 +119,7 @@ Here "this repository" is TwinLLM (`scripts/anatomy/bake-anny-rigged.py`). The w
 
 ## Natural Earth
 
-The country and state boundaries in `public/geo/natural-earth/` and the location index in `infrastructure/charts/choropleth/location-index.json` are derived from [Natural Earth](https://www.naturalearthdata.com/) 5.1.1 (1:50m admin-0 countries, 1:10m admin-1 states and provinces), which is in the public domain. Made with Natural Earth. Version, archive hashes and the simplification: `public/geo/natural-earth/README.md`.
+The country and state boundaries in `public/geo/natural-earth/` and the location index in `infrastructure/charts/choropleth/location-index.json` are derived from [Natural Earth](https://www.naturalearthdata.com/) 5.1.1 (1:50m admin-0 countries, 1:10m admin-1 states and provinces), which is in the public domain. Made with Natural Earth. Version, archive hashes and the simplification: `public/geo/natural-earth/README.md`. The land on the Twin Recap globe, `public/recap/objects/globe_v3.glb`, is built in Blender from Natural Earth's 1:110m land polygons (`ne_110m_land`), which are in the public domain. Made with Natural Earth.
 
 ## geoBoundaries
 
@@ -110,3 +128,13 @@ Kenya's county boundaries in `public/geo/geoboundaries/admin1/KEN.json`, and Ken
 ## IHME Global Burden of Disease
 
 `bun run gbd:import` reads GBD 2023 results that a person downloads from IHME's GBD Results Tool (https://vizhub.healthdata.org/gbd-results/) with their own IHME account. Those results are free for non-commercial use with attribution under the IHME Free-of-Charge Non-Commercial User Agreement; they are not part of this repository and stay in the person's local database. Every figure is shown as "Population estimate (IHME GBD 2023), not a statement about this person." The location map in `packages/gbd-local/location-table.ts` holds GBD location ids, names and levels from IHME's public location metadata file (https://github.com/ihmeuw/CHAIN_IHME_adultmortality_edu_sysreview, `loction_metadata.csv`) with ISO 3166 codes; it holds no estimates. The cause table in `packages/gbd-local/cause-table.ts` holds GBD 2023 cause ids, parents, levels and names from `cause.py` of IHME's vivarium-gbd-mapping package (https://github.com/ihmeuw/vivarium-suite, `libs/gbd-mapping`), Copyright 2016 Institute for Health Metrics and Evaluation, under the BSD 3-Clause License (`LICENSES/BSD-3-Clause-vivarium-gbd-mapping.txt`); it holds no estimates. Details: `docs/gbd.md`.
+
+## OpenStreetMap and the offline street map
+
+The street map behind Twin Recap's Where you moved card (`?map=1`, `docs/offline-map.md`) draws map data from OpenStreetMap, © OpenStreetMap contributors, available under the Open Database License 1.0 (ODbL, https://www.openstreetmap.org/copyright). The map shows "© OpenStreetMap contributors" in its corner. The city extract, `data/maps/zurich.pmtiles`, is cut with the `pmtiles extract` command (go-pmtiles) from the Protomaps daily basemap build of 21 December 2026 (Protomaps Basemap 4.15.2, made with Planetiler 0.10.2 from OpenStreetMap data of 21 December 2026, https://protomaps.com). It is a database derived from OpenStreetMap and so is under the ODbL 1.0. It stays on the machine where it was fetched: it is not committed to this repository and not shipped in any app bundle. Shipping it in an app would make the app distribute an ODbL database, with the share-alike terms that brings, so that is a separate decision. Protomaps' basemap code is under the BSD 3-Clause License and its map design under CC0.
+
+The made-up walks in `features/digital-twin/recap/zurich-street-walks.json` and `tests/fixtures/gpx/zurich-street-walk.gpx` follow real Zürich streets, so they are derived from OpenStreetMap data, © OpenStreetMap contributors, and are available under the ODbL 1.0. Nobody walked them; `scripts/make-zurich-street-walks.ts` makes them.
+
+The map's fonts, fetched into `data/maps/fonts/` and not part of this repository, are Noto Sans, Copyright 2022 The Noto Project Authors (https://github.com/notofonts), under the SIL Open Font License 1.1 (kept beside them as `OFL.txt`). Its icons, in `data/maps/sprites/`, come from Protomaps basemaps-assets and are derived from tangrams/icons, Copyright (c) 2017 Mapzen, under the MIT License (kept beside them as `LICENSE-tangrams-icons.txt`).
+
+MapLibre GL JS (https://github.com/maplibre/maplibre-gl-js) and PMTiles (https://github.com/protomaps/PMTiles) are npm dependencies under the BSD 3-Clause License.

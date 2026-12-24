@@ -5,8 +5,10 @@ import {
   dampDepth,
   depthPosition,
   layerMix,
+  partShown,
   snapDepth,
   stepStop,
+  sweptLayerMix,
   type LayerId,
 } from "./layers";
 
@@ -64,6 +66,24 @@ describe("applyMask", () => {
   });
 });
 
+describe("partShown", () => {
+  const all = { muscle: true, skeleton: true, organs: true };
+  test("a hidden group hides only its own organs", () => {
+    const breast = {
+      layer: "organs",
+      system: "reproductive",
+      group: "mammarygland",
+    } as const;
+    const uterus = { layer: "organs", system: "reproductive", group: "uterus" } as const;
+    expect(partShown(breast, all, [])).toBe(true);
+    expect(partShown(breast, all, [], ["mammarygland"])).toBe(false);
+    expect(partShown(uterus, all, [], ["mammarygland"])).toBe(true);
+    expect(partShown({ layer: "organs", system: "reproductive" }, all, [], ["x"])).toBe(
+      true,
+    );
+  });
+});
+
 describe("dampDepth", () => {
   test("approaches the target and snaps once close", () => {
     expect(dampDepth(0, 2, 0.02, false)).toBeCloseTo(2 - 2 * Math.exp(-0.14), 9);
@@ -99,5 +119,23 @@ describe("stops", () => {
     expect(depthPosition(2)).toEqual({ exact: "skeleton" });
     expect(depthPosition(1.5)).toEqual({ between: ["muscle", "skeleton"] });
     expect(depthPosition(0.3)).toEqual({ between: ["scan", "muscle"] });
+  });
+});
+
+describe("the Body ↔ Organs sweep", () => {
+  test("draws the organs solid and the bones seen through, as at the Organs stop", () => {
+    expect(sweptLayerMix("organs", 1)).toEqual(layerMix("organs", 3));
+    expect(sweptLayerMix("skeleton", 1)).toEqual(layerMix("skeleton", 3));
+    expect(sweptLayerMix("skeleton", 1)).toMatchObject({ fade: 1, visible: true });
+  });
+
+  test("draws neither the scan nor muscle", () => {
+    expect(sweptLayerMix("muscle", 1).visible).toBe(false);
+    expect(sweptLayerMix("scan", 1).visible).toBe(false);
+  });
+
+  test("fades the bones in with the organs", () => {
+    expect(sweptLayerMix("skeleton", 0.5).alpha).toBeCloseTo(0.5, 9);
+    expect(sweptLayerMix("skeleton", 0).visible).toBe(false);
   });
 });

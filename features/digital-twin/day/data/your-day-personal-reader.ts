@@ -1,3 +1,4 @@
+import { type HistoryWindow } from "@/features/wearables/snapshot-history";
 import { personalReadEvent } from "@/infrastructure/personal-read-audit";
 import { type AppendInput } from "@/packages/audit/append";
 import { activityIntervals } from "@/packages/query-tools/replay/activity-intervals";
@@ -20,9 +21,12 @@ export type PersonalReplayDeps = Readonly<{
     end: Date,
     take: number,
   ) => Promise<readonly ImportedDayObservation[]>;
-  getLatestOuraBundle: (userId: string) => Promise<unknown>;
-  getLatestWhoopBundle: (userId: string) => Promise<unknown>;
-  getLatestGoogleHealthBundle: (userId: string) => Promise<unknown>;
+  getOuraHistoryBundle: (userId: string, window: HistoryWindow) => Promise<unknown>;
+  getWhoopHistoryBundle: (userId: string, window: HistoryWindow) => Promise<unknown>;
+  getGoogleHealthHistoryBundle: (
+    userId: string,
+    window: HistoryWindow,
+  ) => Promise<unknown>;
   append: (input: AppendInput) => Promise<unknown>;
 }>;
 
@@ -36,11 +40,13 @@ export async function readPersonalReplay(
   const bounds = localDayBounds(day, zone);
   const start = new Date(Math.min(bounds.start.getTime(), Date.parse(day)));
   const end = new Date(Math.max(bounds.end.getTime(), Date.parse(dayAfter(day))));
+  // Every stored sync that can hold this day, not only the latest (#1053).
+  const window = { from: day, to: day };
   const [imported, oura, whoop, google] = await Promise.all([
     deps.readPersonalDayObservations(userId, start, end, ROW_LIMIT + 1),
-    deps.getLatestOuraBundle(userId),
-    deps.getLatestWhoopBundle(userId),
-    deps.getLatestGoogleHealthBundle(userId),
+    deps.getOuraHistoryBundle(userId, window),
+    deps.getWhoopHistoryBundle(userId, window),
+    deps.getGoogleHealthHistoryBundle(userId, window),
   ]);
   if (imported.length > ROW_LIMIT) throw new Error("PersonalReplayRowLimit");
   const observations = [

@@ -310,12 +310,15 @@ export const ModePicker = ({
   prompt,
   onChange,
   disabled = false,
+  container,
 }: Readonly<{
   state: ModeState;
   context: ModeContext;
   prompt: string;
   onChange: (state: ModeState) => void;
   disabled?: boolean;
+  /** Where the panel is drawn; inside the phone's ask sheet, the sheet itself. */
+  container?: HTMLElement | null;
 }>) => {
   const summary = modeSummary(state, context, prompt);
   const modes = offeredModes(context);
@@ -332,6 +335,7 @@ export const ModePicker = ({
       </PopoverTrigger>
       <PopoverContent
         side="top"
+        container={container}
         className="flex w-[22rem] max-w-[calc(100vw-2rem)] flex-col gap-3 p-3"
       >
         <SegmentedControl<ChatMode>

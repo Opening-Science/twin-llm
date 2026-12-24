@@ -1,3 +1,6 @@
+import { ATLASES, type AtlasId } from "@/packages/anatomy/manifest";
+
+import { kioskFullBodyVessels } from "./kiosk-atlas";
 import { type KioskHint } from "./kiosk-hint";
 
 /**
@@ -67,4 +70,28 @@ export const kioskHintText = (hint: KioskHint): string => {
         hint.seconds === 1 ? "second" : "seconds"
       }. Press to stay.`;
   }
+};
+
+/**
+ * The anatomy's credit, under the footer: the atlas the organs are drawn
+ * from (`KioskTwin`'s `onAtlas`), BodyParts3D too when its vessels are
+ * fitted into an HRA body. A short form of the pinned credits in
+ * packages/anatomy/manifest.ts, so it fits under the card on a small portrait
+ * screen: it still names the makers, the copyright, the licence, a link and
+ * that the models were changed, as CC BY 4.0 asks. Null until the atlas has
+ * loaded.
+ */
+export const KIOSK_CREDIT_BODYPARTS3D =
+  "BodyParts3D, © The Database Center for Life Science";
+export const KIOSK_CREDIT_HRA = "HuBMAP Human Reference Atlas (humanatlas.io)";
+export const KIOSK_CREDIT_CHANGES = "changed by open-twin-xr and TwinLLM";
+
+export const kioskAnatomyCredit = (atlasId: AtlasId | null): string | null => {
+  if (atlasId === null) return null;
+  if (ATLASES[atlasId].scheme !== "hra")
+    return `Anatomy: ${KIOSK_CREDIT_BODYPARTS3D}, CC BY 4.0; ${KIOSK_CREDIT_CHANGES}.`;
+  const vessels = kioskFullBodyVessels(atlasId)
+    ? ` and ${KIOSK_CREDIT_BODYPARTS3D}, both`
+    : ",";
+  return `Anatomy: ${KIOSK_CREDIT_HRA}${vessels} CC BY 4.0; ${KIOSK_CREDIT_CHANGES}.`;
 };

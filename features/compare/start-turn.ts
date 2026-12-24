@@ -27,6 +27,8 @@ export const startTurn = async (
     models: readonly PickedModel[];
     skill?: string | null;
     label?: string | null;
+    /** How many images the prompt carries; never the images (they are not kept). */
+    imageCount?: number;
   }>,
 ): Promise<StartTurnResult> => {
   const actorId = await resolveActorId();
@@ -40,6 +42,7 @@ export const startTurn = async (
       modelIds: input.models.map((model) => model.id),
       skill: input.skill ?? null,
       label: input.label ?? null,
+      imageCount: input.imageCount ?? 0,
     },
     await fetchChatCatalog(runnableSkills()),
     serverEnv().LLM_PROVIDER,

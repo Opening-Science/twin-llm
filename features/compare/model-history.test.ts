@@ -77,6 +77,31 @@ describe("the history each model receives", () => {
     }
   });
 
+  test("an answer with no lookup is dropped when withheld, kept when shown", () => {
+    const earlier = [turn("t1", "Earlier?", [answer("a", { document: WITHHELD })])];
+    const now = turn("t2", "Now?", []);
+    expect(modelHistory(earlier, now, "a", "withhold")).toEqual([
+      { role: "user", content: "Earlier?" },
+      { role: "user", content: "Now?" },
+    ]);
+    expect(modelHistory(earlier, now, "a", "show")).toEqual([
+      { role: "user", content: "Earlier?" },
+      { role: "assistant", content: "a says 72 bpm." },
+      { role: "user", content: "Now?" },
+    ]);
+    expect(historyForTurn([...earlier, now], "t2", "a", "show")).toHaveLength(3);
+  });
+
+  test("a declined answer stays out of the history in both choices", () => {
+    const earlier = [turn("t1", "Dose?", [answer("a", { document: DECLINED })])];
+    for (const choice of ["withhold", "show"] as const) {
+      expect(modelHistory(earlier, turn("t2", "Now?", []), "a", choice)).toEqual([
+        { role: "user", content: "Dose?" },
+        { role: "user", content: "Now?" },
+      ]);
+    }
+  });
+
   test("a leaked thinking block never goes back to the model", () => {
     const earlier = [
       turn("t1", "Q?", [answer("a", { text: "<think>hidden</think>Visible answer." })]),
@@ -108,5 +133,69 @@ describe("the history each model receives", () => {
     expect(messages.length).toBeLessThanOrEqual(100);
     expect(messages[0]?.role).toBe("user");
     expect(messages.at(-1)).toEqual({ role: "user", content: "Last?" });
+  });
+});
+
+describe("images in the history", () => {
+  const IMAGE = { mediaType: "image/jpeg" as const, data: "/9j/4AAQ" };
+
+  test("only the current prompt carries images, while this tab holds them", () => {
+    const messages = modelHistory(
+      [turn("t1", "Earlier?", [answer("a")], { images: [IMAGE], imageCount: 1 })],
+      turn("t2", "This one?", [], { images: [IMAGE, IMAGE], imageCount: 2 }),
+      "a",
+    );
+    expect(messages).toEqual([
+      {
+        role: "user",
+        content: "Earlier?\n\n[An image was shared here and is not kept.]",
+      },
+      { role: "assistant", content: "a says 72 bpm." },
+      { role: "user", content: "This one?", images: [IMAGE, IMAGE] },
+    ]);
+  });
+
+  test("a saved turn's images become the placeholder line, now and later", () => {
+    const saved = turn("t1", "What is this?", [], { imageCount: 2 });
+    expect(modelHistory([], saved, "a")).toEqual([
+      {
+        role: "user",
+        content: "What is this?\n\n[2 images were shared here and are not kept.]",
+      },
+    ]);
+    expect(modelHistory([saved], turn("t2", "And now?", []), "a")[0]?.content).toBe(
+      "What is this?\n\n[2 images were shared here and are not kept.]",
+    );
+  });
+
+  test("the placeholder line still fits after a prompt at the length limit", () => {
+    const long = "x".repeat(32_000);
+    const [message] = modelHistory([], turn("t1", long, [], { imageCount: 1 }), "a");
+    expect(message?.content.length).toBe(32_000);
+    expect(message?.content.endsWith("[An image was shared here and is not kept.]")).toBe(
+      true,
+    );
+  });
+});
+
+describe("a prompt of images only", () => {
+  const IMAGE = { mediaType: "image/jpeg" as const, data: "/9j/4AAQ" };
+
+  test("goes with no words while this tab holds the images", () => {
+    expect(
+      modelHistory([], turn("t1", "", [], { images: [IMAGE], imageCount: 1 }), "a"),
+    ).toEqual([{ role: "user", content: "", images: [IMAGE] }]);
+  });
+
+  test("reads back as the placeholder line alone, later and after a reload", () => {
+    const saved = turn("t1", "", [answer("a")], { imageCount: 1 });
+    expect(modelHistory([saved], turn("t2", "And?", []), "a")).toEqual([
+      { role: "user", content: "[An image was shared here and is not kept.]" },
+      { role: "assistant", content: "a says 72 bpm." },
+      { role: "user", content: "And?" },
+    ]);
+    expect(modelHistory([], saved, "a")).toEqual([
+      { role: "user", content: "[An image was shared here and is not kept.]" },
+    ]);
   });
 });

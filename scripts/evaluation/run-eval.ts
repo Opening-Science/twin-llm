@@ -25,6 +25,7 @@
  * `evaluation/runs/<run-id>/`; both are gitignored.
  */
 import { execFileSync } from "node:child_process";
+import { rmSync } from "node:fs";
 import { access, appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -35,6 +36,30 @@ import { withLocalGbd } from "./gbd-local-route";
 import { type CacheStore } from "./model-cache";
 
 const RUNS_DIR = "evaluation/runs";
+
+/**
+ * The run folder's `pid` file: this process's id, for the activity feed's
+ * Mac companion, which may pause a running evaluation (docs/activity.md). It
+ * is removed as the process exits; one left by a crash is ignored once the
+ * run is no longer running. Nothing in a run's results or meta.json uses it.
+ */
+const pidFiles: string[] = [];
+const writeRunPid = async (dir: string): Promise<void> => {
+  const path = join(dir, "pid");
+  await writeFile(path, `${process.pid}\n`);
+  pidFiles.push(path);
+};
+
+/**
+ * The run folder's `total` file: how many result lines the run will append,
+ * for the activity feed's progress (docs/activity.md). Removed with `pid` as
+ * the process exits; nothing in a run's results or meta.json uses it.
+ */
+const writeRunTotal = async (dir: string, total: number): Promise<void> => {
+  const path = join(dir, "total");
+  await writeFile(path, `${total}\n`);
+  pidFiles.push(path);
+};
 const CACHE_DIR = "evaluation/cache";
 
 const exists = (path: string): Promise<boolean> =>
@@ -223,10 +248,12 @@ if (isMain) {
       const dir = join(RUNS_DIR, runId);
       if (await exists(dir)) return false;
       await mkdir(dir, { recursive: true });
+      await writeRunPid(dir);
       return true;
     },
     appendResult: (runId, line) =>
       appendFile(join(RUNS_DIR, runId, "results.jsonl"), line),
+    announceTotal: (runId, total) => writeRunTotal(join(RUNS_DIR, runId), total),
     writeMeta: (runId, json) => writeFile(join(RUNS_DIR, runId, "meta.json"), json),
     now: () => performance.now(),
     today: isoLocalDate,
@@ -244,6 +271,12 @@ if (isMain) {
     learning: databaseLearningGate(),
   };
 
+  process.on("exit", () => {
+    for (const path of pidFiles) rmSync(path, { force: true });
+  });
+  // Ctrl-C and a kill end through process.exit, so the pid file goes with them.
+  process.once("SIGINT", () => process.exit(130));
+  process.once("SIGTERM", () => process.exit(143));
   const code = await runEval(process.argv.slice(2), process, deps);
   process.exit(code);
 }

@@ -232,6 +232,12 @@ export const PERSONAL_TABLES: readonly PersonalTable[] = [
     },
   },
   {
+    table: "personal_routes",
+    idColumn: "id",
+    owner: ownerByUserId("user_id"),
+    sealed: ["distance_m", "points", "source_ref"],
+  },
+  {
     table: "twin_notes",
     idColumn: "id",
     owner: ownerByUserId("user_id"),

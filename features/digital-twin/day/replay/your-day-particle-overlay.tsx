@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useRef, useSyncExternalStore } from "react";
 import { type Group } from "three";
 
 import { type GlucoseStatus } from "../../anatomy/glucose-flow";
@@ -28,6 +28,8 @@ function ParticleScene({ view, state, onStatus }: OverlayProps) {
   const playing = useLiveValue(state, (value) => value.playing);
   const reducedMotion = useLiveValue(state, (value) => value.reducedMotion);
   const placement = useRef<Group>(null);
+  const warp = useSyncExternalStore(view.subscribe, view.warp, view.warp);
+  const organs = useSyncExternalStore(view.subscribe, view.organs, view.organs);
   const invalidate = useThree((state) => state.invalidate);
   const canvas = useThree((state) => state.gl.domElement);
   useEffect(() => view.subscribe(invalidate), [view, invalidate]);
@@ -53,6 +55,8 @@ function ParticleScene({ view, state, onStatus }: OverlayProps) {
         reducedMotion={reducedMotion}
         onStatus={onStatus}
         vesselsVisible={view.vesselsVisible}
+        warp={warp}
+        organs={organs}
       />
     </group>
   );

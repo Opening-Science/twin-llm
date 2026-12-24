@@ -72,7 +72,26 @@ const wearableRow = (
   };
 };
 
-export const connectGroups = (facts: ConnectFacts): readonly ConnectGroup[] => {
+/**
+ * The step's rows. In the Mac app (`appMode`), a source this server cannot
+ * set up is left out rather than shown as "Not set up": the person there never
+ * sets app keys (plans/ecosystem.md, "Hide what isn't here").
+ */
+export const connectGroups = (
+  facts: ConnectFacts,
+  { appMode = false }: Readonly<{ appMode?: boolean }> = {},
+): readonly ConnectGroup[] => {
+  const groups = allConnectGroups(facts);
+  if (!appMode) return groups;
+  return groups
+    .map((group) => ({
+      ...group,
+      rows: group.rows.filter((row) => row.state !== "not-set-up"),
+    }))
+    .filter((group) => group.rows.length > 0);
+};
+
+const allConnectGroups = (facts: ConnectFacts): readonly ConnectGroup[] => {
   const bodyloopState: ConnectState = !facts.bodyloop.configured
     ? "not-set-up"
     : facts.bodyloop.connected
@@ -131,6 +150,27 @@ export const connectGroups = (facts: ConnectFacts): readonly ConnectGroup[] => {
     },
   ];
 };
+
+/** Linked, or turned on: nothing left to do for it on this step. */
+const isDone = (row: ConnectRow): boolean => row.state === "linked" || row.state === "on";
+
+/**
+ * What the step offers: only rows that still need linking, and the names of
+ * those already linked, for one line. A link made once, here or on another of
+ * the person's devices, is not offered again (plans/ecosystem.md, "Set up once").
+ */
+export const connectOffers = (
+  groups: readonly ConnectGroup[],
+): Readonly<{ groups: readonly ConnectGroup[]; linked: readonly string[] }> => ({
+  groups: groups
+    .map((group) => ({ ...group, rows: group.rows.filter((row) => !isDone(row)) }))
+    .filter((group) => group.rows.length > 0),
+  linked: groups.flatMap((group) => group.rows.filter(isDone).map((row) => row.name)),
+});
+
+/** Whether the flow skips the step: nothing is left to link. */
+export const skipConnect = (groups: readonly ConnectGroup[]): boolean =>
+  connectOffers(groups).groups.length === 0;
 
 /** Display names of linked sources, for the starter prompt. */
 export const linkedNames = (groups: readonly ConnectGroup[]): readonly string[] =>

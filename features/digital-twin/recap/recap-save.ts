@@ -1,6 +1,13 @@
 import { RECAP_COPY } from "./recap-copy";
 import { type ShareText } from "./recap-model";
 import { fitRoute, type WalkRoute } from "./recap-route";
+import {
+  type ChartPaint,
+  chartHeight,
+  chartPaintOf,
+  drawShareChart,
+  type ShareChart,
+} from "./recap-share-chart";
 
 /**
  * "Save this card" (#1018): the card's words drawn afresh on a 1080 × 1920
@@ -49,6 +56,104 @@ export const wrapLines = (
       return [...lines, word];
     }, []);
 
+/**
+ * The size of a saved card's big words: the largest, from `start` down,
+ * that keeps them on one line, so "7 hr 24 min" never breaks. Words too
+ * long for one line even at `floor` wrap at that size.
+ */
+export const bigSizeOf = (
+  text: string,
+  width: number,
+  measureAt: (line: string, size: number) => number,
+  start = 150,
+  floor = 88,
+): number => {
+  for (let size = start; size > floor; size -= 2) {
+    if (measureAt(text, size) <= width) return size;
+  }
+  return floor;
+};
+
+/**
+ * The footer's lines on a saved card: one when it fits inside the margins,
+ * else split at its last " · " ("TwinLLM · Synthetic demo data" over "not
+ * clinical advice"), and only then word-wrapped.
+ */
+export const footerLines = (
+  text: string,
+  width: number,
+  measure: (line: string) => number,
+): string[] => {
+  if (measure(text) <= width) return [text];
+  const dot = text.lastIndexOf(" · ");
+  if (dot > 0) {
+    const parts = [text.slice(0, dot), text.slice(dot + 3)];
+    if (parts.every((part) => measure(part) <= width)) return parts;
+  }
+  return wrapLines(text, width, measure);
+};
+
+/**
+ * The detail's lines on a saved card: one when it fits, else split at its
+ * first " · " ("Latest walk: 6.2 km" over "1 h 12 min"), and only then
+ * word-wrapped.
+ */
+export const detailLines = (
+  text: string,
+  width: number,
+  measure: (line: string) => number,
+): string[] => {
+  if (measure(text) <= width) return [text];
+  const dot = text.indexOf(" · ");
+  if (dot > 0) {
+    const parts = [text.slice(0, dot), text.slice(dot + 3)];
+    if (parts.every((part) => measure(part) <= width)) return parts;
+  }
+  return wrapLines(text, width, measure);
+};
+
+/**
+ * The note under a saved picture ("Start and end left out"): its size, its
+ * gap below the picture, and the room the picture gives up for it.
+ */
+const PICTURE_NOTE = { size: 32, gap: 8, room: 56 } as const;
+
+/** The detail's size and line height on a saved card, and its gap below the sentence. */
+const DETAIL = { size: 48, line: 64, gap: 32 } as const;
+
+/**
+ * The big words' lines on a saved card: one when they fit, else split at
+ * their " · " ("7 hr 21 min" over "9,726", no dot left at a line's end),
+ * and only then word-wrapped.
+ */
+export const bigLines = (
+  text: string,
+  width: number,
+  measure: (line: string) => number,
+): string[] => {
+  if (measure(text) <= width) return [text];
+  const parts = text.split(" · ");
+  if (parts.length > 1 && parts.every((part) => measure(part) <= width)) return parts;
+  return wrapLines(text, width, measure);
+};
+
+/** Where a saved chart must stop above the footer, and the least height worth drawing. */
+const CHART_FOOT = 300;
+const CHART_MIN = 220;
+/** Where the big words start at the highest, and the gap between the sentence and the chart. */
+const WORDS_TOP = 320;
+const CHART_GAP = 64;
+
+/**
+ * Where a block of `block` px starts so it sits centred between `from` and
+ * `to`, never above `from`: no card keeps an empty half under its words.
+ */
+export const centredTop = (block: number, from: number, to: number): number =>
+  from + Math.max(0, (to - from - block) / 2);
+
+/** Gap between the big words and the line under them, as on the card on screen. */
+export const LINE_GAP = 72;
+
 export const shareFileName = (title: string, period: string): string =>
   `twin-recap-${period}-${title
     .toLowerCase()
@@ -75,8 +180,9 @@ export const twinPlacement = (
   image: Sized,
   canvasWidth: number,
   top: number = TWIN_BOX.top,
+  bottom: number = TWIN_BOX.bottom,
 ): Readonly<{ x: number; y: number; width: number; height: number }> => {
-  const room = Math.max(0, TWIN_BOX.bottom - top);
+  const room = Math.max(0, bottom - top);
   const scale = Math.min(room / image.height, (canvasWidth * 0.8) / image.width);
   const width = image.width * scale;
   const height = image.height * scale;
@@ -93,6 +199,8 @@ export const drawShareCard = (
   text: ShareText,
   paint: Paint,
   twin: (CanvasImageSource & Sized) | null = null,
+  /** The card's own chart, drawn under its words; never with a picture. */
+  chart: Readonly<{ chart: ShareChart; paint: ChartPaint }> | null = null,
 ) => {
   const { width, height } = SHARE_SIZE;
   const context = canvas.getContext("2d");
@@ -111,26 +219,91 @@ export const drawShareCard = (
   context.font = `400 40px ${paint.mono}`;
   context.fillText(text.kicker.toUpperCase(), margin + 48, 180);
 
-  context.fillStyle = paint.ink;
-  const bigSize = text.big.length > 24 ? 112 : 150;
+  // Measure first: the big words, the sentence and the chart, so the block can be centred.
+  const bigSize = bigSizeOf(text.big, column, (line, size) => {
+    context.font = `700 ${size}px ${paint.mono}`;
+    return context.measureText(line).width;
+  });
   context.font = `700 ${bigSize}px ${paint.mono}`;
-  const big = wrapLines(text.big, column, (line) => context.measureText(line).width);
-  big.forEach((line, i) => context.fillText(line, margin, 320 + i * bigSize * 1.08));
+  const big = bigLines(text.big, column, (line) => context.measureText(line).width);
+  const bigHeight = big.length * bigSize * 1.08;
+  context.font = `400 56px ${paint.font}`;
+  const lines = wrapLines(text.line, column, (line) => context.measureText(line).width);
+  context.font = `400 ${DETAIL.size}px ${paint.mono}`;
+  const details = text.detail
+    ? detailLines(text.detail, column, (line) => context.measureText(line).width)
+    : [];
+  const detailHeight = details.length ? DETAIL.gap + details.length * DETAIL.line : 0;
+  const linesHeight = lines.length * 72 + detailHeight;
+  const wordsHeight = bigHeight + LINE_GAP + linesHeight;
+  const room = height - CHART_FOOT - WORDS_TOP;
+  const wanted = chart && !twin ? chartHeight(chart.chart, column) : 0;
+  const tall = Math.min(wanted, room - wordsHeight - CHART_GAP);
+  const drawn = chart && !twin && tall >= CHART_MIN ? tall : 0;
+  // With a picture the layout stays as it was; else the words (and chart) sit centred, with no hole.
+  const top = twin
+    ? WORDS_TOP
+    : centredTop(
+        wordsHeight + (drawn ? CHART_GAP + drawn : 0),
+        WORDS_TOP,
+        height - CHART_FOOT,
+      );
+
+  context.fillStyle = paint.ink;
+  context.font = `700 ${bigSize}px ${paint.mono}`;
+  big.forEach((line, i) => context.fillText(line, margin, top + i * bigSize * 1.08));
+  const bigEnd = top + bigHeight;
 
   if (twin) {
-    const wordsEnd = 320 + big.length * bigSize * 1.08 + 48;
-    const place = twinPlacement(twin, width, Math.max(TWIN_BOX.top, wordsEnd));
+    // A picture with a note keeps the foot of its box for the note, right under it.
+    const note = text.pictureNote ? PICTURE_NOTE : null;
+    const place = twinPlacement(
+      twin,
+      width,
+      Math.max(TWIN_BOX.top, bigEnd + 48),
+      TWIN_BOX.bottom - (note ? note.room : 0),
+    );
     context.drawImage(twin, place.x, place.y, place.width, place.height);
+    if (note && text.pictureNote) {
+      context.fillStyle = paint.soft;
+      context.font = `400 ${note.size}px ${paint.mono}`;
+      context.textAlign = "center";
+      context.fillText(text.pictureNote, width / 2, place.y + place.height + note.gap);
+      context.textAlign = "left";
+    }
   }
 
+  // Under the twin when there is one; else straight under the big words.
+  const lineTop = twin ? height - 520 : bigEnd + LINE_GAP;
   context.fillStyle = paint.soft;
   context.font = `400 56px ${paint.font}`;
-  wrapLines(text.line, column, (line) => context.measureText(line).width).forEach(
-    (line, i) => context.fillText(line, margin, height - 520 + i * 72),
+  lines.forEach((line, i) => context.fillText(line, margin, lineTop + i * 72));
+  context.font = `400 ${DETAIL.size}px ${paint.mono}`;
+  details.forEach((line, i) =>
+    context.fillText(
+      line,
+      margin,
+      lineTop + lines.length * 72 + DETAIL.gap + i * DETAIL.line,
+    ),
   );
 
+  // The chart the card shows on screen, under its sentence, clear of the footer.
+  if (chart && drawn) {
+    drawShareChart(
+      canvas,
+      chart.chart,
+      { x: margin, y: lineTop + linesHeight + CHART_GAP, width: column, height: drawn },
+      chart.paint,
+    );
+    context.textBaseline = "top";
+  }
+
   context.font = `400 36px ${paint.mono}`;
-  context.fillText(RECAP_COPY.shareFooter, margin, height - 200);
+  footerLines(
+    text.footer ?? RECAP_COPY.shareFooter,
+    column,
+    (line) => context.measureText(line).width,
+  ).forEach((line, i) => context.fillText(line, margin, height - 200 + i * 48));
   return true;
 };
 
@@ -147,6 +320,21 @@ export const paintOf = (element: HTMLElement): Paint => {
     font: BRAND_FONTS.sans,
     mono: BRAND_FONTS.mono,
   };
+};
+
+/** A saved chart's colours, from the card's own custom properties, so the PNG matches the screen. */
+const chartPaintFor = (element: HTMLElement, paint: Paint): ChartPaint => {
+  const style = getComputedStyle(element);
+  return chartPaintOf(
+    (name, fallback) => style.getPropertyValue(name).trim() || fallback,
+    {
+      ink: paint.ink,
+      soft: paint.soft,
+      font: paint.font,
+      mono: paint.mono,
+      accent: paint.accent,
+    },
+  );
 };
 
 const imageOf = (url: string | null): Promise<HTMLImageElement | null> =>
@@ -213,12 +401,15 @@ const pngOf = async (
   element: HTMLElement,
   text: ShareText,
   twinUrl: string | null,
+  chart: ShareChart | null,
 ): Promise<Blob | null> => {
   await brandFontsReady();
   const canvas = Object.assign(document.createElement("canvas"), SHARE_SIZE);
   const image = await imageOf(twinUrl);
   const twin = image ? trimmed(image) : null;
-  if (!drawShareCard(canvas, text, paintOf(element), twin)) return null;
+  const paint = paintOf(element);
+  const drawn = chart ? { chart, paint: chartPaintFor(element, paint) } : null;
+  if (!drawShareCard(canvas, text, paint, twin, drawn)) return null;
   // A canvas PNG carries no EXIF and no camera data: nothing to strip.
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
 };
@@ -229,8 +420,9 @@ export const shareCardFile = async (
   text: ShareText,
   fileName: string,
   twinUrl: string | null = null,
+  chart: ShareChart | null = null,
 ): Promise<File | null> => {
-  const blob = await pngOf(element, text, twinUrl);
+  const blob = await pngOf(element, text, twinUrl, chart);
   return blob ? new File([blob], fileName, { type: "image/png" }) : null;
 };
 
@@ -239,8 +431,9 @@ export const saveShareCard = async (
   text: ShareText,
   fileName: string,
   twinUrl: string | null = null,
+  chart: ShareChart | null = null,
 ): Promise<boolean> => {
-  const blob = await pngOf(element, text, twinUrl);
+  const blob = await pngOf(element, text, twinUrl, chart);
   if (!blob) return false;
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -256,6 +449,8 @@ export type Poster = Readonly<{
   kicker: string;
   title: string;
   stats: readonly Readonly<{ label: string; value: string; color: string }>[];
+  /** The small print at the foot; personal data when not given. */
+  footer?: string;
 }>;
 
 /** Where the poster's twin stands: about half the height, centred. */
@@ -308,7 +503,18 @@ export const drawPoster = (
     context.fill();
     context.textAlign = "left";
     context.fillStyle = paint.soft;
-    context.font = `400 30px ${paint.mono}`;
+    // The label shrinks to stay inside its tile ("Nights over 7 h" ran into the next one).
+    const labelSize = bigSizeOf(
+      stat.label,
+      tileWidth - 56,
+      (line, size) => {
+        context.font = `400 ${size}px ${paint.mono}`;
+        return context.measureText(line).width;
+      },
+      30,
+      20,
+    );
+    context.font = `400 ${labelSize}px ${paint.mono}`;
     context.fillText(stat.label, x + 28, y + 62);
     context.fillStyle = stat.color;
     context.font = `700 68px ${paint.mono}`;
@@ -318,7 +524,11 @@ export const drawPoster = (
   context.textAlign = "center";
   context.fillStyle = paint.soft;
   context.font = `400 32px ${paint.mono}`;
-  context.fillText(RECAP_COPY.shareFooter, width / 2, 1820);
+  footerLines(
+    poster.footer ?? RECAP_COPY.shareFooter,
+    width - margin * 2,
+    (line) => context.measureText(line).width,
+  ).forEach((line, i) => context.fillText(line, width / 2, 1820 + i * 44));
   return true;
 };
 

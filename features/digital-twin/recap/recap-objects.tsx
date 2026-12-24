@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { fitRoute, routeCentre, svgPoints, type WalkRoute } from "./recap-route";
@@ -26,6 +27,12 @@ const RecapGlobeScene = dynamic(
   { ssr: false },
 );
 
+/** Prototype: the walk over an offline street map, loaded only with ?map=1. */
+const RecapStreetMap = dynamic(
+  () => import("./recap-street-map").then((mod) => mod.RecapStreetMap),
+  { ssr: false },
+);
+
 /** The still, faded out once the live scene has drawn its first frame. */
 const Still = ({ src, hidden }: Readonly<{ src: string; hidden: boolean }>) => (
   // A local PNG under a canvas; next/image would add a wrapper and nothing else.
@@ -40,6 +47,9 @@ const Still = ({ src, hidden }: Readonly<{ src: string; hidden: boolean }>) => (
 
 /** The flat route view's box; the SVG scales it to the frame. */
 const ROUTE_BOX = { width: 320, height: 320, pad: 28 } as const;
+
+// Ring and dot centres are rounded like the line's points (svgPoints), so the
+// server's and the browser's floating point never disagree at hydration.
 
 /**
  * The walk drawn flat, as a run tracker draws it: local Web Mercator, north
@@ -72,17 +82,20 @@ export const RecapRoute = ({
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
       />
+      {/* Rounded like the line: server and browser trig can differ in the last digits. */}
       {start ? (
         <circle
-          cx={start.x}
-          cy={start.y}
+          cx={start.x.toFixed(1)}
+          cy={start.y.toFixed(1)}
           r={7}
           fill="none"
           stroke="currentColor"
           strokeWidth={2}
         />
       ) : null}
-      {end ? <circle cx={end.x} cy={end.y} r={4} fill="currentColor" /> : null}
+      {end ? (
+        <circle cx={end.x.toFixed(1)} cy={end.y.toFixed(1)} r={4} fill="currentColor" />
+      ) : null}
     </svg>
   );
 };
@@ -126,6 +139,9 @@ export const RecapGlobe = ({
   onStill?: () => void;
 }>) => {
   const files = RECAP_GLOBE;
+  // Null outside the app router (the card tests): no street map there.
+  const params = useSearchParams() as ReturnType<typeof useSearchParams> | null;
+  const streetMap = params?.get("map") === "1";
   const scene = useScene();
   const [arrived, setArrived] = useState(false);
   const landed = useRef(onLanded);
@@ -167,7 +183,11 @@ export const RecapGlobe = ({
             />
           ) : null}
         </div>
-        {route === null ? null : <RecapRoute route={route} shown={flat} />}
+        {route === null ? null : streetMap ? (
+          <RecapStreetMap route={route} shown={flat} />
+        ) : (
+          <RecapRoute route={route} shown={flat} />
+        )}
       </div>
       <p
         className="recap-arrival"

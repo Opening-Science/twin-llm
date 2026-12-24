@@ -157,18 +157,18 @@ const SOURCES: readonly DeviceRow[] = [
   {
     // Oura's only official mark is its wordmark, not in the repository yet.
     name: "Oura",
-    detail: "Made-up: synced 4 min ago",
+    detail: "Synthetic data: synced 4 min ago",
     status: { word: "Linked", tone: "ok" },
   },
   {
     name: "WHOOP",
-    detail: "Made-up: synced 2 hours ago",
+    detail: "Synthetic data: synced 2 hours ago",
     status: { word: "Linked", tone: "ok" },
     logo: VENDOR_LOGOS.whoop,
   },
   {
     name: "Google Health",
-    detail: "Connected to Google Health · made-up: synced 12 minutes ago",
+    detail: "Connected to Google Health · synthetic data: synced 12 minutes ago",
     status: { word: "Linked", tone: "ok" },
     logo: VENDOR_LOGOS.googleHealth,
   },
@@ -184,7 +184,7 @@ export const GalleryScreen = () => (
       <h1 className="text-display">Chart kit</h1>
       <p className="text-muted-foreground max-w-prose leading-relaxed">
         The chart kit for TwinLLM in the Open Science Foundation brand. Every component in
-        its default, loading and empty states. All data on this page is made up.
+        its default, loading and empty states. All data on this page is synthetic.
       </p>
     </header>
 
@@ -538,13 +538,13 @@ export const GalleryScreen = () => (
           rows={[
             {
               name: "Oura",
-              detail: "Made-up: synced 4 minutes ago",
+              detail: "Synthetic data: synced 4 minutes ago",
               status: { word: "Linked", tone: "ok" },
               href: "/lab/design",
             },
             {
               name: "WHOOP",
-              detail: "Made-up: last sync 3 days ago",
+              detail: "Synthetic data: last sync 3 days ago",
               status: { word: "Stale", tone: "warn" },
               href: "/lab/design",
             },
@@ -586,7 +586,8 @@ export const GalleryScreen = () => (
           rows={[
             {
               name: "Google Health",
-              detail: "Connected to Google Health · made-up: synced 12 minutes ago",
+              detail:
+                "Connected to Google Health · synthetic data: synced 12 minutes ago",
               logo: VENDOR_LOGOS.googleHealth,
               href: "/lab/design",
               actions: (
@@ -616,10 +617,10 @@ export const GalleryScreen = () => (
             category="vitals"
             framed={false}
             rows={[
-              { name: "Oura", detail: "Made-up: synced 4 min ago" },
+              { name: "Oura", detail: "Synthetic data: synced 4 min ago" },
               {
                 name: "Google Health",
-                detail: "Made-up: synced 12 minutes ago",
+                detail: "Synthetic data: synced 12 minutes ago",
                 logo: VENDOR_LOGOS.googleHealth,
               },
               {
@@ -861,7 +862,7 @@ export const GalleryScreen = () => (
           category="vitals"
           series="chart-1"
           label="Specialists by model"
-          sentence="Made-up: each specialist scores a little higher on qwen3:8b than on qwen3:4b."
+          sentence="Synthetic data: each specialist scores a little higher on qwen3:8b than on qwen3:4b."
         >
           <ResearchFigure
             kind="estimates"
@@ -874,7 +875,7 @@ export const GalleryScreen = () => (
           category="vitals"
           series="chart-3"
           label="Ratios on a log axis"
-          sentence="The within-person estimate is 3.09 (2.07 to 4.63); the made-up rows show the spread near 1."
+          sentence="The within-person estimate is 3.09 (2.07 to 4.63); the synthetic rows show the spread near 1."
         >
           <ResearchFigure
             kind="estimates"
@@ -913,7 +914,7 @@ export const GalleryScreen = () => (
           sentence={
             state === "empty"
               ? "The observed value and its null appear once the run has finished."
-              : "A made-up AUC of 0.58 sits above most of its made-up null draws."
+              : "On synthetic data, an AUC of 0.58 sits above most of its null draws."
           }
           emptyNote="No run yet"
         >
@@ -943,7 +944,7 @@ export const GalleryScreen = () => (
           category="vitals"
           series="chart-2"
           label="Observed against a null"
-          sentence="Made-up: an AUC of 0.61 against a shuffled null of 0.50 (0.46 to 0.54)."
+          sentence="Synthetic data: an AUC of 0.61 against a shuffled null of 0.50 (0.46 to 0.54)."
         >
           <ResearchFigure
             kind="null"

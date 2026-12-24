@@ -2072,3 +2072,56 @@ describe("--decline-wording (#274)", () => {
     expect(cache.entries.size).toBe(2);
   });
 });
+
+describe("the run's total, for the activity feed's progress", () => {
+  test("is announced once, before the first line, and equals the lines written", async () => {
+    const told: Array<Readonly<{ runId: string; total: number; linesSoFar: number }>> =
+      [];
+    const written = new Map<string, number>();
+    const { deps, files } = harness({
+      announceTotal: async (runId, total) => {
+        told.push({ runId, total, linesSoFar: written.get(runId) ?? 0 });
+      },
+    });
+    const counting: EvalDeps = {
+      ...deps,
+      appendResult: async (runId, line) => {
+        written.set(runId, (written.get(runId) ?? 0) + 1);
+        await deps.appendResult(runId, line);
+      },
+    };
+    await runEval(
+      [...MODELS, ...THREE_ITEMS, "--run-id", "counted"],
+      capture().io,
+      counting,
+    );
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatchObject({ runId: "counted", linesSoFar: 0 });
+    // The wrapper saw every line, so "0 so far" was measured, not assumed.
+    expect(written.get("counted")).toBe(told[0]?.total);
+    expect(told[0]?.total).toBe(linesOf(files.get("counted/results.jsonl")).length);
+  });
+
+  test("counts every repeat", async () => {
+    let total = 0;
+    const { deps, files } = harness({
+      announceTotal: async (_runId, count) => {
+        total = count;
+      },
+    });
+    await runEval(
+      [...MODELS, ...THREE_ITEMS, "--repeats", "3", "--run-id", "again"],
+      capture().io,
+      deps,
+    );
+    expect(total).toBe(linesOf(files.get("again/results.jsonl")).length);
+    expect(total).toBe(12);
+  });
+
+  test("a run without it still runs", async () => {
+    const { deps, files } = harness();
+    expect(deps.announceTotal).toBeUndefined();
+    await runEval([...MODELS, ...THREE_ITEMS, "--run-id", "quiet"], capture().io, deps);
+    expect(linesOf(files.get("quiet/results.jsonl")).length).toBeGreaterThan(0);
+  });
+});

@@ -87,10 +87,13 @@ describe("PickCard", () => {
     expect(html).not.toContain("<ul");
   });
 
-  test("the body outline points to the depth slider and lists nothing", () => {
+  test("the body outline points to the Organs view and lists nothing", () => {
     const html = render({ picked: BODY });
     expect(texts(html, "h3")).toEqual([BODY_CARD_TITLE]);
     expect(texts(html, "p")).toEqual([BODY_CARD_NOTE]);
+    // The depth slider is gone; the words must name the control that exists.
+    expect(BODY_CARD_NOTE).not.toMatch(/depth/i);
+    expect(BODY_CARD_NOTE).toContain("Organs");
     expect(html).not.toContain("<h4");
   });
 

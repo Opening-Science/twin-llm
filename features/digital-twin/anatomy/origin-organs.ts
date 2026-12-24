@@ -1,6 +1,13 @@
 "use client";
 
-import { BufferAttribute, BufferGeometry, Matrix4, Mesh, Vector3 } from "three";
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Matrix4,
+  Mesh,
+  type Object3D,
+  Vector3,
+} from "three";
 
 import { groupKey, normaliseGroup } from "@/packages/anatomy/hra-groups";
 import { atlasApiUrl } from "@/packages/anatomy/manifest";
@@ -13,7 +20,10 @@ import {
 import { disposeObject3D } from "../dispose-object";
 import { loadAtlasGltf } from "./load-atlas";
 
-/** The organ atlas the origins were read from. */
+/** Organ shapes, by origin, in the particles' frame. */
+export type OriginOrgans = ReadonlyMap<ParticleOrigin, readonly BufferGeometry[]>;
+
+/** The organ atlas the origins were read from, for a body without organ groups. */
 const ORGAN_ATLAS = "hra-m";
 
 /** A mesh's positions in the particle frame, as plain floats, without its other attributes. */
@@ -36,7 +46,51 @@ function bakedGeometry(mesh: Mesh, frame: Matrix4) {
   return geometry;
 }
 
-let organs: Promise<ReadonlyMap<ParticleOrigin, readonly BufferGeometry[]>> | null = null;
+/**
+ * The origin organs of the atlas on screen, in the particles' frame: each
+ * part's shape taken from `root` and through `rootToParticles` (the
+ * particles' placement, inverted, after the root's own matrix). So the glow
+ * covers the liver that is drawn (HRA female's on a female body) wherever the
+ * particles' vessels were fitted. Null when no part is an origin (BodyParts3D).
+ */
+export function atlasOriginOrgans(
+  root: Object3D,
+  parts: readonly Readonly<{ mesh: Mesh; group: string | null }>[],
+  rootToParticles: Matrix4,
+): OriginOrgans | null {
+  root.updateMatrixWorld(true);
+  const outOfRoot = root.matrixWorld.clone().invert();
+  const byOrgan = new Map<ParticleOrigin, BufferGeometry[]>();
+  for (const { mesh, group } of parts) {
+    if (!group || !isParticleOrigin(group)) continue;
+    const frame = rootToParticles.clone().multiply(outOfRoot);
+    byOrgan.set(group, [...(byOrgan.get(group) ?? []), bakedGeometry(mesh, frame)]);
+  }
+  return byOrgan.size > 0 ? byOrgan : null;
+}
+
+/** Copies of `organs` with every point moved by `move` (a vessel warp). */
+export function movedOrgans(organs: OriginOrgans, move: (point: Vector3) => void) {
+  const point = new Vector3();
+  const moved = new Map<ParticleOrigin, BufferGeometry[]>();
+  for (const [origin, shapes] of organs) {
+    moved.set(
+      origin,
+      shapes.map((shape) => {
+        const copy = shape.clone();
+        const positions = copy.getAttribute("position");
+        for (let i = 0; i < positions.count; i++) {
+          move(point.fromBufferAttribute(positions, i));
+          positions.setXYZ(i, point.x, point.y, point.z);
+        }
+        return copy;
+      }),
+    );
+  }
+  return moved as OriginOrgans;
+}
+
+let organs: Promise<OriginOrgans> | null = null;
 
 /**
  * The shapes of the organs particles can start from, placed on the body the

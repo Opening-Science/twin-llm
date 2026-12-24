@@ -307,3 +307,42 @@ describe("agents in the catalog (#218)", () => {
     ]);
   });
 });
+
+describe("models that cannot use tools", () => {
+  test("Ollama's capabilities mark a model without tools, and only then", async () => {
+    const { parseOllamaTags: parse, modelLacksTools: lacks } =
+      await import("./model-catalog");
+    const rows = parse({
+      models: [
+        { name: "meditron:8b", capabilities: ["completion"] },
+        { name: "qwen3:8b", capabilities: ["completion", "tools", "thinking"] },
+        { name: "old-model:latest" },
+      ],
+    });
+    expect(rows?.find((row) => row.id === "meditron:8b")?.noTools).toBe(true);
+    expect(rows?.find((row) => row.id === "qwen3:8b")?.noTools).toBeUndefined();
+    expect(rows?.find((row) => row.id === "old-model")?.noTools).toBeUndefined();
+    expect(lacks("meditron:8b", rows ?? [])).toBe(true);
+    expect(lacks("qwen3:8b", rows ?? [])).toBe(false);
+    expect(lacks("not-listed", rows ?? [])).toBe(false);
+  });
+});
+
+describe("models that can see images", () => {
+  test("Ollama's capabilities mark a model with vision, and only then", async () => {
+    const { parseOllamaTags: parse, modelCanSee: sees } = await import("./model-catalog");
+    const rows = parse({
+      models: [
+        { name: "medgemma2:26b", capabilities: ["completion", "tools", "vision"] },
+        { name: "qwen3:8b", capabilities: ["completion", "tools", "thinking"] },
+        { name: "old-model:latest" },
+      ],
+    });
+    expect(rows?.find((row) => row.id === "medgemma2:26b")?.vision).toBe(true);
+    expect(rows?.find((row) => row.id === "qwen3:8b")?.vision).toBeUndefined();
+    expect(rows?.find((row) => row.id === "old-model")?.vision).toBeUndefined();
+    expect(sees("medgemma2:26b", rows ?? [])).toBe(true);
+    expect(sees("qwen3:8b", rows ?? [])).toBe(false);
+    expect(sees("not-listed", rows ?? [])).toBe(false);
+  });
+});

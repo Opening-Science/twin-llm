@@ -8,6 +8,7 @@ import { studyPrompt } from "./contexts";
 import { studyItems } from "./counterfactual";
 import {
   type AnswerModel,
+  answerKey,
   fakeModel,
   listedReadings,
   ollamaModel,
@@ -53,6 +54,52 @@ describe("runStudy", () => {
       expect(record.score).not.toBeNull();
       expect(record.error).toBeNull();
     }
+  });
+
+  test("answers in done are kept, not asked again and not passed to onRecord", async () => {
+    const cells = studyCells(studyItems(items.slice(0, 2), false), ["C1"]);
+    const model = fakeModel("first_listed");
+    const first = await runStudy({ cells, models: [model], repeats: 2 });
+    const done = new Map(first.slice(0, 3).map((record) => [answerKey(record), record]));
+    let calls = 0;
+    const counting: AnswerModel = {
+      id: model.id,
+      answer: (prompt, seed) => {
+        calls += 1;
+        return model.answer(prompt, seed);
+      },
+    };
+    const seen: string[] = [];
+    const again = await runStudy({
+      cells,
+      models: [counting],
+      repeats: 2,
+      done,
+      onRecord: (record) => {
+        seen.push(answerKey(record));
+      },
+    });
+    expect(again).toEqual(first);
+    expect(calls).toBe(1);
+    expect(seen).toEqual([answerKey(first[3])]);
+  });
+
+  test("a kept answer asked with another prompt stops the run", async () => {
+    const cells = studyCells(studyItems(items.slice(0, 1), false), ["C1"]);
+    const [record] = await runStudy({
+      cells,
+      models: [fakeModel("first_listed")],
+      repeats: 1,
+    });
+    const changed = { ...record, prompt: { ...record.prompt, system: "older prompt" } };
+    await expect(
+      runStudy({
+        cells,
+        models: [fakeModel("first_listed")],
+        repeats: 1,
+        done: new Map([[answerKey(record), changed]]),
+      }),
+    ).rejects.toThrow("different prompt");
   });
 
   test("each call carries a seed: the same on a rerun, different between repeats", async () => {

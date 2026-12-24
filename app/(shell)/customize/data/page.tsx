@@ -31,7 +31,7 @@ const DATASETS = [
   {
     href: "/docs/genome-synthetic",
     title: "Synthetic genomes",
-    detail: "Made-up VCFs for trying the genome track without anyone's DNA.",
+    detail: "Synthetic VCFs for trying the genome track without anyone's DNA.",
   },
 ] as const;
 

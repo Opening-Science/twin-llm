@@ -182,7 +182,7 @@ Set `LLM_PROVIDER` to `exoscale`, `ollama`, `openrouter`, `remote-gpu` or (legac
 
 - Exoscale: `EXOSCALE_BASE_URLS`, optional `EXOSCALE_API_KEY` and `EXOSCALE_FIRST_BYTE_TIMEOUT_S`, `LOCAL_ONLY=false`. See [Exoscale](#exoscale).
 - Infomaniak (legacy): `INFOMANIAK_API_TOKEN`, `INFOMANIAK_PRODUCT_ID`, optional `INFOMANIAK_BASE_URL` (default already ends in `/openai/v1`). Catalog is `GET {that base}/models`, not `{base}/v1/models`.
-- Ollama: `OLLAMA_BASE_URL` (default `http://127.0.0.1:11434/v1`), optional `OLLAMA_NUM_CTX` (default `16384`). See [Ollama context](#ollama-context).
+- Ollama: `OLLAMA_BASE_URL` (default `http://127.0.0.1:11434/v1`), optional `OLLAMA_NUM_CTX` (default `16384`). See [Ollama context](#ollama-context). Optional `OLLAMA_FIRST_BYTE_TIMEOUT_S` (default `180`: seconds each model call may take before it sends anything, loading from disk included) and `OLLAMA_IDLE_TIMEOUT_S` (default `120`: seconds it may go quiet once it started). Past either, the answer fails with "This model didn't answer in time." and can be asked again; it is never retried on its own.
 - OpenRouter: `OPENROUTER_API_KEY`, and `DATA_MODE=synthetic` with no linked snapshot.
 - Remote GPU: `REMOTE_GPU_BASE_URLS`, a comma list of loopback tunnel URLs ending in `/v1` (one per vLLM port), optional `REMOTE_GPU_API_KEY` (vLLM `--api-key`), `DATA_MODE=synthetic` and `LOCAL_ONLY=false`. The catalog merges `GET {url}/models` from every URL and sends each model to the URL that listed it; a closed tunnel is skipped. Setup: [runbook](runbook.md#remote-gpu-runpod-ssh-tunnel).
 

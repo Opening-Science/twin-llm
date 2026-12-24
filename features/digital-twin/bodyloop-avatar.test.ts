@@ -33,6 +33,8 @@ import {
   ZOOM_STEP,
 } from "./bodyloop-avatar";
 import { initialPanel } from "./panel-state";
+import { ScanOverlayBox } from "./scan-overlay-box";
+import { DEFAULT_OVERLAYS } from "./scan-overlays";
 
 /** The line that used to stand above a Demo-only picker (removed in D6). */
 const NO_SUBJECTS_LINE = "No BodyLoop subjects";
@@ -85,6 +87,17 @@ describe("BodyLoop avatar viewer", () => {
     expect(source).toContain(SCAN_RESYNC);
     expect(source).not.toContain("camera.near =");
     expect(source).not.toContain("obj.visible");
+  });
+
+  test("Body ↔ Organs and a change of body use Twin Recap's sweep, not the depth fade", () => {
+    const source = readFileSync(join(import.meta.dir, "bodyloop-avatar.tsx"), "utf8");
+    const layers = source.slice(source.indexOf("<AnatomyLayers"));
+    const props = layers.slice(0, layers.indexOf("/>"));
+    expect(props).toMatch(/\n\s+sweep\n/);
+    // The kiosk (and Twin Recap through it) draws the same sweep on the demo
+    // body; a person's own scan has no organs fitted to it, so it never sweeps.
+    const kiosk = readFileSync(join(import.meta.dir, "kiosk/kiosk-twin.tsx"), "utf8");
+    expect(kiosk).toContain("sweep={bodyUrl === null}");
   });
 
   test("source wires anatomy layers, zoom limits, disposal and on-demand frames", () => {
@@ -243,21 +256,18 @@ describe("BodyLoop avatar viewer", () => {
     expect(markup).not.toContain('aria-label="3D view"');
     expect(markup).not.toContain("Reset view");
     expect(markup).not.toContain("Pause");
+    // Without a 3D view there is no Landmarks button, so the tick boxes show.
     expect(markup).toContain("Scan overlays");
     expect(markup).toContain("not a name");
   });
 
   test("the View fieldset ends with a legend of the overlay colours", () => {
     const markup = renderToStaticMarkup(
-      createElement(BodyLoopAvatar, {
-        forceFallback: true,
-        preview: {
-          subjects: [{ id: "sub-synthetic", label: "Synthetic", isSelf: false }],
-          scans: [{ viatarId: 1, crtime: "2026-07-10T12:00:00.000Z" }],
-          snapshots: [{ id: "snap-1", viatarId: 1, hasAvatar: true, properties: [] }],
-          selectedSubjectId: "sub-synthetic",
-          selectedViatarId: 1,
-        },
+      createElement(ScanOverlayBox, {
+        open: true,
+        onToggle: () => undefined,
+        overlays: DEFAULT_OVERLAYS,
+        onChange: () => undefined,
       }),
     );
     const fieldset = markup.slice(

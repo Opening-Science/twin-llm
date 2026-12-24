@@ -15,6 +15,7 @@ import {
   dayCount,
   lastDayOf,
   MAX_RANGE_DAYS,
+  matchingPreset,
   presetRange,
   RANGE_PRESETS,
   rangeOf,
@@ -67,7 +68,7 @@ const DAY_CLASS_NAMES = {
   weeks: "[&>tr:last-child>td]:pb-0",
   day: "group px-0.5 pb-1 last:pr-0 first:pl-0",
   day_button: cn(
-    "hover:bg-muted min-h-8 w-full rounded-md border border-transparent text-xs",
+    "hover:bg-muted pointer-coarse:min-h-11 pointer-coarse:min-w-0 min-h-8 w-full rounded-md border border-transparent text-xs",
     "group-data-outside:text-muted-foreground",
     "group-[[data-today]:not([data-selected])]:border-input",
     "group-data-selected:bg-foreground group-data-selected:text-background",
@@ -156,6 +157,9 @@ export function YourDayDatePicker({
     draft.from !== undefined && draft.to !== undefined
       ? rangeOf(draft.from, draft.to)
       : null;
+  const chosenPreset = matchingPreset(
+    drafted === null || drafted === "too-long" ? null : drafted,
+  );
   const draftStatus =
     draft.from === undefined
       ? COPY.rangeHint
@@ -185,7 +189,7 @@ export function YourDayDatePicker({
         <button
           ref={trigger}
           type="button"
-          className="hover:bg-muted min-h-8 min-w-0 flex-1 truncate rounded-md px-1 text-xs font-medium"
+          className="hover:bg-muted min-h-8 min-w-0 flex-1 truncate rounded-md px-1 text-xs font-medium pointer-coarse:min-h-11"
           aria-expanded={isOpen}
           aria-controls={isOpen ? panelId : undefined}
           aria-haspopup="dialog"
@@ -202,7 +206,7 @@ export function YourDayDatePicker({
           id={panelId}
           role="dialog"
           aria-label={COPY.dialog}
-          className="twin-day-date-popover border-border bg-popover text-popover-foreground absolute top-full left-0 mt-2 w-[min(100cqw,19rem)] rounded-xl border p-3 shadow-xl @lg/replay:right-0 @lg/replay:left-auto"
+          className="twin-day-date-popover border-border bg-popover text-popover-foreground absolute top-full left-0 mt-2 w-[min(100cqw,19rem)] rounded-xl border p-3 shadow-xl @lg/replay:right-0 @lg/replay:left-auto pointer-coarse:w-[min(100cqw,22rem)]"
         >
           <SegmentedControl
             label={COPY.mode}
@@ -242,7 +246,7 @@ export function YourDayDatePicker({
                 <button
                   type="button"
                   onClick={() => choose({ mode: "day", day: isoLocalDate() })}
-                  className="border-input hover:bg-muted min-h-8 rounded-md border px-3 text-xs font-medium"
+                  className="border-input hover:bg-muted min-h-8 rounded-md border px-3 text-xs font-medium pointer-coarse:min-h-11"
                 >
                   {COPY.today}
                 </button>
@@ -259,8 +263,9 @@ export function YourDayDatePicker({
                   <button
                     key={count}
                     type="button"
+                    aria-pressed={count === chosenPreset}
                     onClick={() => choose(presetRange(anchor, count))}
-                    className="border-input hover:bg-muted min-h-8 rounded-md border px-2 text-xs"
+                    className="border-input hover:bg-muted aria-pressed:border-foreground/60 aria-pressed:bg-muted aria-pressed:text-foreground min-h-8 rounded-md border px-2 text-xs aria-pressed:font-medium"
                   >
                     {COPY.lastDays(count)}
                   </button>
@@ -310,7 +315,7 @@ export function YourDayDatePicker({
                   <button
                     type="button"
                     onClick={close}
-                    className="border-input hover:bg-muted min-h-8 rounded-md border px-3 text-xs font-medium"
+                    className="border-input hover:bg-muted min-h-8 rounded-md border px-3 text-xs font-medium pointer-coarse:min-h-11"
                   >
                     {COPY.cancel}
                   </button>

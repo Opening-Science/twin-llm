@@ -12,7 +12,10 @@ import {
   WeeklyBars,
 } from "@/infrastructure/charts/kit";
 
+import { formatNumber } from "@/infrastructure/format-measure";
+
 import { RECAP_COPY as COPY } from "./recap-copy";
+import { useRecapCopy } from "./recap-copy-context";
 import {
   type NextStep,
   type RecapCard,
@@ -22,8 +25,9 @@ import {
 } from "./recap-model";
 import { RecapGlobe } from "./recap-objects";
 import { countedText } from "./recap-motion";
+import { type TwinState, twinStateOf } from "./recap-timer";
 import { RecapTwin } from "./recap-twin";
-import { type TwinCapture } from "../kiosk/kiosk-twin";
+import { type TwinPicture } from "./recap-twin-capture";
 
 /**
  * What each Twin Recap card shows (#1018): a kicker, one bold message, and
@@ -54,8 +58,19 @@ type CardProps = Readonly<{
   speed?: number;
   /** The story is held (paused, pressed or a sheet open): the flight waits too. */
   holding?: boolean;
+  /** The small print on the opening and closing cards: synthetic or personal data. */
+  note?: string;
+  /**
+   * The line for cards that always draw the demo body (the closing card, the
+   * walking and running card), on real data; the usual note otherwise.
+   */
+  demoNote?: string;
   /** The closing card's twin, for the saved PNG. */
-  onTwinCapture?: (capture: TwinCapture | null) => void;
+  onTwinCapture?: (twin: TwinPicture) => void;
+  /** The person's own scan for the body views (personal mode); null keeps the demo body. */
+  bodyUrl?: string | null;
+  /** The heart card's organs have drawn, or cannot: its timer waits for this. */
+  onTwinState?: (state: TwinState) => void;
 }>;
 
 const Kicker = ({ children }: Readonly<{ children: string }>) => (
@@ -212,6 +227,85 @@ const Guess = ({
   );
 };
 
+/** How long the demo body plays each clip on the Walking and running card. */
+export const PACE_CLIP_MS = 6000;
+
+/** The clip on screen: each in turn for PACE_CLIP_MS at the story's speed, held while it is held. */
+const usePaceClip = (
+  clips: readonly ("walk" | "run")[],
+  live: boolean,
+  holding: boolean,
+  speed: number,
+): "walk" | "run" | null => {
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (!live || holding || clips.length < 2) return;
+    const tick = 200;
+    const timer = window.setInterval(() => setElapsed((ms) => ms + tick * speed), tick);
+    return () => window.clearInterval(timer);
+  }, [live, holding, speed, clips.length]);
+  if (!live) return null;
+  return clips[Math.min(clips.length - 1, Math.floor(elapsed / PACE_CLIP_MS))] ?? null;
+};
+
+const Pace = ({
+  card,
+  live,
+  reduced,
+  holding,
+  speed,
+  onReceipt,
+  demoNote,
+}: Readonly<{
+  card: Extract<RecapCard, { kind: "pace" }>;
+  live: boolean;
+  reduced: boolean;
+  holding: boolean;
+  speed: number;
+  onReceipt?: () => void;
+  /** This card always draws the demo body: said so on real data. */
+  demoNote?: string;
+}>) => {
+  const copy = useRecapCopy();
+  const clip = usePaceClip(card.clips, live, holding, speed);
+  const speeds = [
+    ...(card.walk === null
+      ? []
+      : [{ kind: "walk" as const, label: copy.paceWalking, pace: card.walk }]),
+    ...(card.run === null
+      ? []
+      : [{ kind: "run" as const, label: copy.paceRunning, pace: card.run }]),
+  ];
+  return (
+    <>
+      <Kicker>{card.title}</Kicker>
+      <Line>{card.sentence}</Line>
+      <Hero>
+        <RecapTwin
+          live={live}
+          reduced={reduced}
+          view="body"
+          size="small"
+          clip={clip}
+          label={clip === null ? undefined : copy.paceObject(clip)}
+        />
+        <dl className="recap-stats" data-count={speeds.length}>
+          {speeds.map((one) => (
+            <div key={one.kind} data-accent="activity">
+              <dt>{one.label}</dt>
+              <dd>{copy.kmh(formatNumber(one.pace.kmh, 1))}</dd>
+              <dt>{copy.paceCount(one.pace.count, one.kind)}</dt>
+            </div>
+          ))}
+        </dl>
+      </Hero>
+      <p className="recap-fine">{copy.paceNote}</p>
+      {demoNote ? <p className="recap-fine">{demoNote}</p> : null}
+      <HowLink onReceipt={onReceipt} />
+    </>
+  );
+};
+
 export const RecapCardBody = ({
   card,
   period,
@@ -224,9 +318,15 @@ export const RecapCardBody = ({
   onTwinCapture,
   onFlightDone,
   onGlobeStill,
+  onTwinState,
   speed = 1,
   holding = false,
+  note = COPY.synthetic,
+  demoNote,
+  bodyUrl = null,
 }: CardProps) => {
+  // Words about the person this recap is about; the rest are the same on every recap.
+  const copy = useRecapCopy();
   switch (card.kind) {
     case "intro":
       return (
@@ -237,8 +337,14 @@ export const RecapCardBody = ({
             <span className="recap-title-period">{COPY.periodWord[period]}</span>
           </h2>
           <Hero>
-            <RecapTwin live={live} reduced={reduced} view="body" sweep="down" />
-            <p className="recap-line">{COPY.introLine(COPY.periodWord[period])}</p>
+            <RecapTwin
+              live={live}
+              reduced={reduced}
+              view="body"
+              sweep="down"
+              bodyUrl={bodyUrl}
+            />
+            <p className="recap-line">{copy.introLine(COPY.periodWord[period])}</p>
           </Hero>
           <nav aria-label={COPY.periodsLabel} className="recap-chips">
             {RECAP_PERIODS.map((one) => (
@@ -254,7 +360,7 @@ export const RecapCardBody = ({
               </Link>
             ))}
           </nav>
-          <p className="recap-fine">{COPY.synthetic}</p>
+          <p className="recap-fine">{note}</p>
         </>
       );
     case "headline":
@@ -323,7 +429,14 @@ export const RecapCardBody = ({
           <Big>{`${card.resting.now} bpm`}</Big>
           <Line>{card.sentence}</Line>
           <Hero>
-            <RecapTwin live={live} reduced={reduced} bpm={card.resting.now} />
+            <RecapTwin
+              live={live}
+              reduced={reduced}
+              bpm={card.resting.now}
+              onAvailability={
+                onTwinState && ((availability) => onTwinState(twinStateOf(availability)))
+              }
+            />
           </Hero>
           <Plate>
             {card.resting.before !== null ? (
@@ -354,7 +467,7 @@ export const RecapCardBody = ({
       return (
         <>
           <Kicker>{card.title}</Kicker>
-          <Big>{`${card.hero} steps`}</Big>
+          <Big>{`${card.hero} ${card.heroUnit}`}</Big>
           <Line>{card.sentence}</Line>
           <Hero>
             <RecapTwin live={live} reduced={reduced} size="small" />
@@ -362,12 +475,12 @@ export const RecapCardBody = ({
           <Plate>
             <WeeklyBars
               category="steps"
-              label={COPY.stepsCaption}
+              label={card.caption}
               values={card.bars.values}
               readouts={card.bars.readouts}
               letters={card.bars.letters}
               average={card.bars.average}
-              caption={COPY.stepsCaption}
+              caption={card.caption}
               hero={card.hero}
             />
           </Plate>
@@ -384,7 +497,7 @@ export const RecapCardBody = ({
             <RecapGlobe
               live={live}
               reduced={reduced}
-              label={COPY.globeObject}
+              label={card.imported ? copy.globeObjectImported : COPY.globeObject}
               arrival={card.latest}
               route={card.route}
               paused={holding}
@@ -393,9 +506,23 @@ export const RecapCardBody = ({
               onStill={onGlobeStill}
             />
           </Hero>
-          <p className="recap-fine">{COPY.trailNote}</p>
+          <p className="recap-fine">
+            {card.imported ? copy.trailNoteImported : COPY.trailNote}
+          </p>
           <HowLink onReceipt={onReceipt} />
         </>
+      );
+    case "pace":
+      return (
+        <Pace
+          card={card}
+          live={live}
+          reduced={reduced}
+          holding={holding}
+          speed={speed}
+          onReceipt={onReceipt}
+          demoNote={demoNote}
+        />
       );
     case "rhythm":
       return (
@@ -417,7 +544,7 @@ export const RecapCardBody = ({
               />
             </Plate>
           </Hero>
-          <p className="recap-fine">{COPY.personaNote}</p>
+          <p className="recap-fine">{copy.personaNote}</p>
           <HowLink onReceipt={onReceipt} />
         </>
       );
@@ -441,7 +568,7 @@ export const RecapCardBody = ({
               ))}
             </ol>
           </Hero>
-          <p className="recap-fine">{COPY.movedNote}</p>
+          <p className="recap-fine">{copy.movedNote}</p>
           <HowLink onReceipt={onReceipt} />
         </>
       );
@@ -449,7 +576,7 @@ export const RecapCardBody = ({
       return (
         <>
           <Kicker>{card.title}</Kicker>
-          <Line>{COPY.receiptsLine}</Line>
+          <Line>{card.share.line}</Line>
           <div className="recap-receipts">
             {card.receipts.map((receipt) => (
               <Plate key={receipt.label}>
@@ -509,6 +636,7 @@ export const RecapCardBody = ({
         <>
           <Kicker>{card.share.kicker}</Kicker>
           <Hero>
+            {/* Always the demo body: this card is the one saved and shared as a PNG. */}
             <RecapTwin
               live={live}
               reduced={reduced}
@@ -516,7 +644,7 @@ export const RecapCardBody = ({
               sweep="up"
               onCapture={onTwinCapture}
             />
-            <p className="recap-line">{COPY.closing}</p>
+            <p className="recap-line">{copy.closing}</p>
             {card.persona ? <p className="recap-giant-rest">{card.persona}</p> : null}
             <dl className="recap-stats">
               {card.stats.map((stat) => (
@@ -527,7 +655,7 @@ export const RecapCardBody = ({
               ))}
             </dl>
           </Hero>
-          <p className="recap-fine">{COPY.shareFooter}</p>
+          <p className="recap-fine">{demoNote ?? note}</p>
         </>
       );
   }

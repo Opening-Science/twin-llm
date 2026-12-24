@@ -15,6 +15,72 @@ export const SCAN_SET_DEFAULT = "Set as default";
 export const SCAN_CLEAR_DEFAULT = "Clear default";
 export const SCAN_DEFAULT_TAG = "default";
 export const SCAN_DEFAULT_FAILED = "Could not save the default scan.";
+export const SCAN_SYNC_FAILED = "Could not sync this scan.";
+export const SCAN_SYNC_RETRY = "Try again";
+/** The cause after a failed sync, by reason (scan-sync.ts); none where it is this side's fault. */
+const syncFailureCause = (reason: SyncFailureReason): string | null => {
+  switch (reason) {
+    case "locked":
+      return "Your data is locked. Reload the page and unlock it.";
+    case "token":
+      return "The scanner did not accept the access token. Check BodyLoop in Connectors.";
+    case "certificate":
+      return "The scanner's certificate has changed. Check it with the scanner's operator before connecting again.";
+    case "not-connected":
+      return "BodyLoop is not connected. Connect it in Connectors.";
+    case "not-found":
+      return "The scanner no longer lists this scan.";
+    case "scan-key":
+      return "This person's scan key has changed. Check BodyLoop in Connectors.";
+    case "unreachable":
+      return "The scanner could not be reached. Check that it is on and connected.";
+    case "scanner":
+      return "The scanner did not answer as expected.";
+    case "offline":
+      return "Check the connection, then try again.";
+    default:
+      return null;
+  }
+};
+type SyncFailureReason =
+  | "locked"
+  | "token"
+  | "certificate"
+  | "not-connected"
+  | "not-found"
+  | "scan-key"
+  | "unreachable"
+  | "scanner"
+  | "offline"
+  | "server"
+  | "other";
+/** A failed sync by hand, by reason (scan-sync.ts). */
+export function scanSyncFailedText(reason: SyncFailureReason): string {
+  const cause = syncFailureCause(reason);
+  return cause ? `${SCAN_SYNC_FAILED} ${cause}` : SCAN_SYNC_FAILED;
+}
+export const SCAN_AUTO_SYNC_FAILED = "Could not fetch the new scans.";
+/** The automatic round stopped for a cause that is not the scanner's: it names no single scan. */
+export const scanAutoSyncFailedText = (reason: SyncFailureReason): string => {
+  const cause = syncFailureCause(reason);
+  return cause && reason !== "not-found"
+    ? `${SCAN_AUTO_SYNC_FAILED} ${cause}`
+    : SCAN_AUTO_SYNC_FAILED;
+};
+/** The sync worked but the 3D model was skipped (scan-sync.ts); the limit is MAX_GLB_BYTES. */
+export const scanModelSkippedText = (
+  model: "too-large" | "failed" | "too-large-kept" | "failed-kept",
+  limitMb: number,
+): string => {
+  const kept = model.endsWith("-kept");
+  if (model.startsWith("too-large"))
+    return kept
+      ? `Measurements saved. This scan's 3D model is over the ${limitMb} MB limit. The earlier 3D model is kept.`
+      : `Measurements saved. This scan's 3D model is over the ${limitMb} MB limit, so it was left out.`;
+  return kept
+    ? "Measurements saved. The 3D model could not be downloaded. The earlier 3D model is kept."
+    : "Measurements saved. The 3D model could not be downloaded.";
+};
 export const scanAutoSyncing = (count: number): string =>
   count === 1
     ? "Fetching a new scan from the scanner…"
@@ -36,4 +102,16 @@ export const PANEL_IDS = {
   overlays: "twin-scan-overlays",
   /** Not a panel: the Heart chambers toggle (#53), kept the same way. */
   heartChambers: "twin-heart-chambers",
+} as const;
+
+/** Importing scans from a BodyLoop file export into a subject. */
+export const EXPORT_IMPORT_COPY = {
+  open: "Import BodyLoop export",
+  importing: "Importing…",
+  hint: "Pick each scan's .glb and .zip from the export (01_Scan.glb with 01_Scan.zip). The person's details in the zip are not read or sent.",
+  sending: "importing…",
+  stored: "stored",
+  unpaired: "no matching .glb or .zip with the same name",
+  unreadable: "could not read this export",
+  failed: "could not be stored",
 } as const;

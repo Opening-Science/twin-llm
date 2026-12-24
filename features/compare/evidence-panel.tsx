@@ -73,12 +73,17 @@ const Chips = ({ chips }: Readonly<{ chips: readonly EvidenceChip[] }>) => (
   </ul>
 );
 
+/** The panel's button; on a phone it also names the speed figures inside. */
+export const panelButtonWords = (open: boolean, withSpeed: boolean): string =>
+  `${open ? "Hide" : "Show"} ${withSpeed ? "reasoning, evidence & speed" : "reasoning & evidence"}`;
+
 export const EvidencePanel = ({
   reasoning,
   attribution,
   document,
   withheld,
   contractStates,
+  phoneFooter,
 }: Readonly<{
   reasoning: string | null | undefined;
   attribution: readonly EvidenceAttribution[];
@@ -86,10 +91,15 @@ export const EvidencePanel = ({
   withheld: boolean;
   /** Interpreter contract states; no caller passes them today. */
   contractStates?: readonly ContractStateRow[];
+  /**
+   * Below lg the answer's speed, tokens and cost sit in here, at the end of
+   * the open panel, and the button names them (docs/phone-view.md).
+   */
+  phoneFooter?: ReactNode;
 }>) => {
   const bodyId = useId();
   const [open, setOpen] = useState(() => panelStartsOpen(document));
-  const banners = panelBanners(document);
+  const banners = panelBanners(document, withheld);
   const content = panelContent({
     reasoning,
     attribution,
@@ -110,7 +120,14 @@ export const EvidencePanel = ({
         onClick={() => setOpen((was) => !was)}
         className="hover:text-foreground self-start underline-offset-2 hover:underline"
       >
-        {open ? "Hide reasoning & evidence" : "Show reasoning & evidence"}
+        {phoneFooter === undefined ? (
+          panelButtonWords(open, false)
+        ) : (
+          <>
+            <span className="lg:hidden">{panelButtonWords(open, true)}</span>
+            <span className="max-lg:hidden">{panelButtonWords(open, false)}</span>
+          </>
+        )}
       </button>
       {!open && content.chips.length > 0 ? <Chips chips={content.chips} /> : null}
       <div id={bodyId} hidden={!open} className="flex flex-col gap-3">
@@ -185,6 +202,9 @@ export const EvidencePanel = ({
                   <li key={line}>{line}</li>
                 ))}
               </ul>
+            )}
+            {phoneFooter === undefined ? null : (
+              <div className="lg:hidden">{phoneFooter}</div>
             )}
           </>
         ) : null}

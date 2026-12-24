@@ -7,6 +7,7 @@
  * that never finishes is not fetched on every open.
  */
 import type { BodyTwinScan } from "./body-twin-types";
+import { newestScanFirst } from "./scan-default";
 
 /** At most this many per open, so a long backlog does not hold the page. */
 export const AUTO_SYNC_LIMIT = 3;
@@ -31,7 +32,7 @@ export const scansToAutoSync = (
 ): readonly number[] =>
   scans
     .filter((scan) => wanted(scan, now))
-    .sort((a, b) => timeOf(b) - timeOf(a) || b.viatarId - a.viatarId)
+    .sort(newestScanFirst)
     .slice(0, limit)
     .map((scan) => scan.viatarId);
 

@@ -1,10 +1,12 @@
 import { type Metadata } from "next";
 import { headers } from "next/headers";
+import { notFound } from "next/navigation";
 import { type ReactNode } from "react";
 
 import { ResearchFooter } from "@/features/app-shell/research-footer";
 import { SYNTHEA_HOST_HEADER, syntheaPaths } from "@/features/synthea/synthea-paths";
 import { ThemeToggle } from "@/features/theme/theme-toggle";
+import { isAppMode } from "@/infrastructure/env";
 
 /** Reads the request's headers, so it renders per request. */
 export const dynamic = "force-dynamic";
@@ -19,11 +21,12 @@ export const metadata: Metadata = {
  * The generator's own frame: a header with its two pages, the theme toggle,
  * and a footer that credits Synthea. No sidebar and no link into the rest of
  * TwinLLM, because on its own host (synthea.opening.science) nothing else is
- * served.
+ * served. The Mac app's server has no generator (docs/mac-app.md).
  */
 export default async function SyntheaLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
+  if (isAppMode()) notFound();
   const paths = syntheaPaths((await headers()).get(SYNTHEA_HOST_HEADER) === "1");
   return (
     <div className="flex min-h-dvh flex-col">
@@ -49,7 +52,7 @@ export default async function SyntheaLayout({
       </main>
       <footer className="border-border text-muted-foreground border-t px-4 py-3 text-center text-xs leading-relaxed">
         <p>
-          Synthetic data only: every person here is made up by a simulation. Made with{" "}
+          Synthetic data only: every person here comes from a simulation. Made with{" "}
           <a
             href="https://github.com/synthetichealth/synthea"
             className="underline underline-offset-2"

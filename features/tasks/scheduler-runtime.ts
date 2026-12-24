@@ -7,6 +7,8 @@ import { processSingleton } from "@/infrastructure/process-singleton";
 import { vaultOpenFor } from "@/infrastructure/vault-runtime";
 import { append } from "@/packages/audit/append";
 
+import { taskFinished, taskStarted } from "@/infrastructure/activity/activity-publish";
+
 import { createRunTask, type RunTaskDeps } from "./run-task";
 import { dueDecision } from "./schedule";
 import { createTaskScheduler } from "./task-scheduler";
@@ -45,7 +47,11 @@ export const startTaskScheduler: (runTurn: RunTaskDeps["runTurn"]) => true = (ru
       openQuestion: openTaskQuestion,
       runTurn,
       appendAudit: (input) => append(database(), input),
-      finish: (task, result) => finishTaskRun(task, result),
+      finish: async (task, result) => {
+        const notify = await finishTaskRun(task, result);
+        // The activity tray hears the end (docs/activity.md); its bell follows the task's.
+        taskFinished(task, { status: result.status, notify, threadId: result.threadId });
+      },
       logError,
     });
     const scheduler = createTaskScheduler({
@@ -60,6 +66,7 @@ export const startTaskScheduler: (runTurn: RunTaskDeps["runTurn"]) => true = (ru
       run: async (task, now) => {
         const decision = dueDecision(task.schedule, task.nextRunAt, now, task.createdAt);
         if (!decision.due) return;
+        taskStarted(task);
         await runTask(task, {
           scheduledFor: decision.scheduledFor,
           missed: decision.missed,

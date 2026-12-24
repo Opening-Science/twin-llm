@@ -34,6 +34,22 @@ export const EVAL_COHORT_ARCHIVE = {
   downloadDir: ".synthea/downloads",
 } as const;
 
+/**
+ * The demo people (synthea-v4-seed2412, `demo:load`) as a release asset: the
+ * 60 patient files in `fhir/`, their synthetic wearables and scans, and the
+ * generator's `manifest.json`. Made on an arm64 Mac by `demo:load`, the same
+ * files the Mac app bundles. `setup:local` and `demo:load --from-archive`
+ * load it; it is never the evaluation cohort.
+ */
+export const DEMO_COHORT_ARCHIVE = {
+  tag: "demo-cohort-v1",
+  archive: "demo-cohort-synthea-v4-seed2412.tar.zst",
+  url: "https://github.com/Opening-Science/twin-llm/releases/download/demo-cohort-v1/demo-cohort-synthea-v4-seed2412.tar.zst",
+  archiveBytes: 6_675_893,
+  archiveSha256: "4c921ceefa62fb3068758ddf09ce8164336c7299a054020bc7e9a7765902c428",
+  downloadDir: ".synthea/downloads",
+} as const;
+
 /** `bun run sbom` writes the CycloneDX file here (gitignored). */
 export const SBOM_PATH = ".sbom/twin-llm.cdx.json";
 

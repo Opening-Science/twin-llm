@@ -14,9 +14,19 @@ describe("wearables overview copy", () => {
     );
   });
 
-  test("with no app keys on this server, it says the keys come first", () => {
+  test("never names app keys or settings: those stay on Connectors", () => {
     expect(overviewEmptyText({ anyConfigured: false })).toBe(
-      "No wearable is linked yet. Each one needs its app keys on this server first; Customize\u00a0·\u00a0Connectors lists which are missing, then links Oura, WHOOP or Google Health.",
+      overviewEmptyText({ anyConfigured: true }),
+    );
+    expect(overviewEmptyText({ anyConfigured: false })).not.toMatch(/key|env|setup/i);
+  });
+
+  test("in the Mac app with no wearable to link yet, it says linking is coming", () => {
+    expect(overviewEmptyText({ anyConfigured: false, appMode: true })).toBe(
+      "Linking Oura, WHOOP or Google Health is coming soon to the Mac app. Their daily, weekly and monthly cards will show here.",
+    );
+    expect(overviewEmptyText({ anyConfigured: true, appMode: true })).toBe(
+      overviewEmptyText({ anyConfigured: true }),
     );
   });
 

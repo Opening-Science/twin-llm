@@ -7,11 +7,17 @@ import {
 } from "ai";
 
 import type { EffortLevel } from "@/infrastructure/chat-effort";
+import {
+  CHAT_IMAGE_SENTENCES,
+  CHAT_IMAGES_REFUSED,
+  type ChatImage,
+} from "@/infrastructure/chat-images";
 import { type ChatView, viewsOf } from "@/infrastructure/chat-view";
 import {
   PROVIDER_NOT_PERMITTED_FOR_DATA_MODE,
   PROVIDER_NOT_PERMITTED_SENTENCE,
 } from "@/infrastructure/data-mode-policy";
+import { MODEL_TIMED_OUT_SENTENCE } from "@/infrastructure/first-byte-timeout-fetch";
 import { GENOME_IDS_BLOCKED_SENTENCE } from "@/infrastructure/free-text-check";
 import { type GbdProfileFrame, profileFrameOf } from "@/infrastructure/gbd-profile-frame";
 import {
@@ -40,7 +46,12 @@ import { toolCardsOf, toolNameOf } from "./tool-cards";
  * refusal; any other text the server or a provider sent is dropped.
  */
 
-export type HistoryMessage = Readonly<{ role: "user" | "assistant"; content: string }>;
+/** One message; only the question being sent may carry `images`. */
+export type HistoryMessage = Readonly<{
+  role: "user" | "assistant";
+  content: string;
+  images?: readonly ChatImage[];
+}>;
 
 /** One answer's request. Incognito sends no turn id and never on-screen context. */
 export type AnswerRequest = Readonly<{
@@ -50,6 +61,8 @@ export type AnswerRequest = Readonly<{
   skill?: string;
   uiContext?: UiContext;
   effort?: EffortLevel;
+  /** The stored answer row to move to `modelId` first ("Change model"); saved chats only. */
+  changesAnswerId?: string;
 }>;
 
 /** A same-origin POST; the default sends to the chat routes of this app. */
@@ -77,6 +90,8 @@ export type StreamResult = StreamProgress &
     toolParts: readonly NumberSourcePart[];
     /** The person stopped it; the caller has already marked the column. */
     aborted: boolean;
+    /** The model ran out of time (`MODEL_TIMED_OUT_SENTENCE`); a failed answer. */
+    timedOut?: true;
   }>;
 
 export type StreamOptions = Readonly<{ incognito?: boolean; signal?: AbortSignal }>;
@@ -116,6 +131,9 @@ export const requestBody = (request: AnswerRequest, incognito: boolean): string 
           ...(request.skill === undefined ? {} : { skill: request.skill }),
           ...(request.uiContext === undefined ? {} : { uiContext: request.uiContext }),
           ...(request.effort === undefined ? {} : { effort: request.effort }),
+          ...(request.changesAnswerId === undefined
+            ? {}
+            : { changesAnswerId: request.changesAnswerId }),
         },
   );
 
@@ -128,6 +146,13 @@ export const refusalOfBody = (body: unknown): string | null => {
   if (code === GENOME_THREAD_LOCAL_ONLY) return GENOME_THREAD_SENTENCE;
   if (code === INCOGNITO_LOCAL_ONLY) return INCOGNITO_LOCAL_ONLY_SENTENCE;
   if (isSkillRefusalCode(code) && typeof error === "string") return error;
+  if (
+    code === CHAT_IMAGES_REFUSED &&
+    typeof error === "string" &&
+    CHAT_IMAGE_SENTENCES.includes(error)
+  ) {
+    return error;
+  }
   return null;
 };
 
@@ -285,10 +310,13 @@ export const streamAnswer = async (
     }
     if (options.signal?.aborted === true) return failed(progress, null, true);
     if (seen.error !== null) {
-      return failed(
+      const ended = failed(
         progress,
         seen.error === GENOME_IDS_BLOCKED_SENTENCE ? GENOME_IDS_BLOCKED_SENTENCE : null,
       );
+      return seen.error === MODEL_TIMED_OUT_SENTENCE
+        ? { ...ended, timedOut: true }
+        : ended;
     }
     return {
       ...progress,

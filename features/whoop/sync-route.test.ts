@@ -224,6 +224,7 @@ describe("POST /api/whoop/sync error surface", () => {
     expect(await res.json()).toEqual({
       ok: true,
       metricCount: 6,
+      datedMetricCount: 6,
       window: { startDate: "2026-01-01", endDate: "2026-01-04" },
     });
 
@@ -308,6 +309,7 @@ describe("POST /api/whoop/sync error surface", () => {
       "http://loinc.org|103213-5",
       "http://opentwin.ch/fhir/CodeSystem/whoop|workout",
       "http://opentwin.ch/fhir/CodeSystem/whoop|workout",
+      "http://opentwin.ch/fhir/CodeSystem/whoop|sleep-period",
     ]);
   });
 });

@@ -23,6 +23,7 @@ import {
   type ParticleOrigin,
 } from "@/packages/anatomy/particle-origins";
 
+import { type VesselWarp } from "./standalone-vasculature";
 import { SCAN_RENDER_ORDER } from "./depth-prepass";
 import { createGlucoseFlow } from "./glucose-flow";
 import {
@@ -31,8 +32,10 @@ import {
   originHeat,
   outwardDistance,
   outwardParticle,
+  type OutwardSegment,
   outwardSegments,
   outwardSlots,
+  type VesselRoute,
 } from "./vessel-routes";
 
 /** How far towards white a particle is drawn at the origin itself. */
@@ -42,10 +45,64 @@ const GLOW_PULSE_SECONDS = 1.6;
 /** Share of the glow's opacity the pulse takes away at its faintest. */
 const GLOW_PULSE_DEPTH = 0.35;
 
+/**
+ * How strongly an origin organ's glow shows at `seconds` of replay, 0 to 1.
+ * Alone it swells and fades on its period. When sources share an organ (LDL
+ * and CRP both leave the liver), their glows take turns, each crossfading
+ * into the next over one period, so every colour shows in turn instead of
+ * the one drawn last covering the others.
+ */
+export function glowWeight(
+  seconds: number,
+  turn: Readonly<{ index: number; count: number }> = { index: 0, count: 1 },
+) {
+  if (turn.count <= 1) {
+    const wave = 0.5 + 0.5 * Math.cos((2 * Math.PI * seconds) / GLOW_PULSE_SECONDS);
+    return 1 - GLOW_PULSE_DEPTH * (1 - wave);
+  }
+  const cycle = turn.count * GLOW_PULSE_SECONDS;
+  return 0.5 + 0.5 * Math.cos(2 * Math.PI * (seconds / cycle - turn.index / turn.count));
+}
+
 /** Share of the slots near the organ that always show, for a burst that does not swamp the flow. */
 const BURST_SHARE = 0.1;
 
 const PHASE_SECONDS: Record<ParticleKind, number> = { glucose: 0, ldl: 0.9, crp: 1.8 };
+
+type Outward = Readonly<{
+  routes: readonly VesselRoute[];
+  segments: readonly OutwardSegment[];
+}>;
+
+/**
+ * The outward network per asset and origin. Building it is quadratic in the
+ * network's vertices (about 90 ms on the real paths), and it depends only on
+ * the asset and the origin, so layers sharing them build it once.
+ */
+const outwardCache = new WeakMap<
+  Pick<GLTF, "animations">,
+  { routes?: readonly VesselRoute[]; segments: Map<ParticleOrigin, Outward> }
+>();
+
+export function outwardNetwork(
+  asset: Pick<GLTF, "animations">,
+  nodes: Parameters<typeof extractVesselRoutes>[0],
+  origin: ParticleOrigin,
+): Outward {
+  let entry = outwardCache.get(asset);
+  if (!entry) outwardCache.set(asset, (entry = { segments: new Map() }));
+  const cached = entry.segments.get(origin);
+  if (cached) return cached;
+  const clip = asset.animations.find(({ name }) => name === GLUCOSE_EFFECT.clip);
+  entry.routes ??= clip ? extractVesselRoutes(nodes, clip) : [];
+  const { routes } = entry;
+  const network = {
+    routes,
+    segments: outwardSegments(routes, new Vector3(...PARTICLE_ORIGINS[origin])),
+  };
+  entry.segments.set(origin, network);
+  return network;
+}
 
 function markerGeometry(shape: ParticleStyle["shape"], authored: Mesh["geometry"]) {
   if (shape === "authored") return authored.clone().scale(4.5, 4.5, 4.5);
@@ -71,6 +128,7 @@ export function createReplayParticleFlow(
   kind: ParticleKind,
   shape: ParticleStyle["shape"],
   origin?: ParticleOrigin,
+  warp: VesselWarp | null = null,
 ) {
   const flow = createGlucoseFlow(asset.scene.clone(), asset.animations);
   const authored = flow.particleNodes.find((node) => node instanceof Mesh);
@@ -93,12 +151,13 @@ export function createReplayParticleFlow(
   mesh.name = origin
     ? `ReplayParticles:${kind}:${shape}:${origin}`
     : `ReplayParticles:${kind}:${shape}`;
-  const clip = asset.animations.find(({ name }) => name === GLUCOSE_EFFECT.clip);
-  const routes = origin && clip ? extractVesselRoutes(flow.particleNodes, clip) : [];
+  const { routes, segments } = origin
+    ? outwardNetwork(asset, flow.particleNodes, origin)
+    : { routes: [], segments: [] };
   const slots =
-    origin && routes.length > 0
+    routes.length > 0
       ? outwardSlots(
-          outwardSegments(routes, new Vector3(...PARTICLE_ORIGINS[origin])),
+          segments,
           authoredSpacing(routes, flow.maxParticles),
           flow.maxParticles,
           BURST_SHARE,
@@ -113,6 +172,7 @@ export function createReplayParticleFlow(
   let time = PHASE_SECONDS[kind];
   /** The glow pulses on real time, whatever the flow's speed. */
   let pulseTime = 0;
+  let glowTurn = { index: 0, count: 1 };
   let speed = 1;
   if (!outward) flow.update(time);
 
@@ -123,6 +183,7 @@ export function createReplayParticleFlow(
   const tint = new Color();
   const white = new Color(1, 1, 1);
   let glow: Readonly<{ material: MeshBasicMaterial; opacity: number }> | null = null;
+  const at = new Vector3();
   const updateMarkers = () => {
     // The animation tree stays detached. Its world matrices are already in Atlas space.
     flow.root.updateMatrixWorld(true);
@@ -135,14 +196,18 @@ export function createReplayParticleFlow(
         matrix
           .compose(position, node.quaternion, scale.setScalar(size))
           .premultiply(flow.root.matrixWorld);
-        mesh.setMatrixAt(i, matrix);
-      } else mesh.setMatrixAt(i, node.matrixWorld);
+      } else matrix.copy(node.matrixWorld);
+      // Fitted vessels (#1133): only the position follows them; size and turn stay.
+      if (warp) {
+        warp(at.setFromMatrixPosition(matrix));
+        matrix.setPosition(at);
+      }
+      mesh.setMatrixAt(i, matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     if (glow) {
-      const wave = 0.5 + 0.5 * Math.cos((2 * Math.PI * pulseTime) / GLOW_PULSE_SECONDS);
-      glow.material.opacity = glow.opacity * (1 - GLOW_PULSE_DEPTH * (1 - wave));
+      glow.material.opacity = glow.opacity * glowWeight(pulseTime, glowTurn);
     }
   };
   return {
@@ -162,6 +227,11 @@ export function createReplayParticleFlow(
       glow = material && { material, opacity: material.opacity };
       updateMarkers();
     },
+    /** This glow's turn among the glows on the same organ (`glowWeight`). */
+    setGlowTurn(index: number, count: number) {
+      glowTurn = { index, count };
+      updateMarkers();
+    },
     /** How fast the outward flow runs, as a multiple of the authored speed. */
     setSpeed(multiplier: number) {
       if (!Number.isFinite(multiplier) || multiplier <= 0) {
@@ -174,8 +244,9 @@ export function createReplayParticleFlow(
       mesh.count = density > 0 ? burst + Math.round(density * (capacity - burst)) : 0;
       updateMarkers();
     },
-    update(deltaSeconds: number) {
-      pulseTime += deltaSeconds;
+    /** `glowClock`: the glows' shared clock, so glows on one organ stay in turn. */
+    update(deltaSeconds: number, glowClock?: number) {
+      pulseTime = glowClock ?? pulseTime + deltaSeconds;
       // Only the outward flow has a speed; the authored clip always plays at 1x.
       time += outward ? deltaSeconds * speed : deltaSeconds;
       if (!outward) flow.update(deltaSeconds);

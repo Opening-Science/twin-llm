@@ -7,14 +7,19 @@ import {
   confirmedTurn,
   finishedAnswer,
   incognitoTurn,
+  modelChangedAnswer,
   provisionalTurn,
+  readingStored,
+  readingStoredAnswers,
   retriedAnswer,
   scheduledStillWriting,
   stoppedAnswer,
+  STORED_READ_LIMIT_MS,
   summariesOf,
   withAnswer,
   withProgress,
   withScheduledFrom,
+  withStoredAnswers,
   withTurnReplaced,
 } from "./turn-updates";
 
@@ -176,6 +181,17 @@ describe("one column at a time (SPEC 2.7, 8)", () => {
     expect(stoppedAnswer(done)).toBe(done);
   });
 
+  test("a model out of time ends its column failed and timed out; Try again clears that", () => {
+    const timedOut = finishedAnswer(
+      first as AnswerState,
+      result({ ending: "FAILED", timedOut: true }),
+      null,
+      NOW,
+    );
+    expect([timedOut.status, timedOut.timedOut]).toEqual(["FAILED", true]);
+    expect(retriedAnswer(timedOut).timedOut).toBeUndefined();
+  });
+
   test("Try again resets one column with nothing kept", () => {
     const done = finishedAnswer(
       first as AnswerState,
@@ -191,6 +207,41 @@ describe("one column at a time (SPEC 2.7, 8)", () => {
       text: "",
       metrics: null,
     });
+  });
+
+  test("Change model resets one column on the new model, with nothing kept", () => {
+    const failed = finishedAnswer(
+      first as AnswerState,
+      result({ ending: "FAILED", text: "partial words" }),
+      null,
+      NOW,
+    );
+    const moved = modelChangedAnswer({ id: "llama3:8b", name: "Llama 3 8B" })(failed);
+    expect(moved).toEqual({
+      id: failed.id,
+      modelId: "llama3:8b",
+      modelName: "Llama 3 8B",
+      status: "STREAMING",
+      text: "",
+      metrics: null,
+      modelChanged: true,
+    });
+    // Try again after a change still asks the server to store the move.
+    const again = retriedAnswer(
+      finishedAnswer(moved, result({ ending: "FAILED" }), null, NOW),
+    );
+    expect([again.modelId, again.modelChanged]).toEqual(["llama3:8b", true]);
+  });
+
+  test("Change model leaves a streaming column, or one already on that model, alone", () => {
+    const streaming = first as AnswerState;
+    expect(modelChangedAnswer({ id: "llama3:8b", name: "Llama 3 8B" })(streaming)).toBe(
+      streaming,
+    );
+    const failed = finishedAnswer(streaming, result({ ending: "FAILED" }), null, NOW);
+    expect(
+      modelChangedAnswer({ id: failed.modelId, name: failed.modelName })(failed),
+    ).toBe(failed);
   });
 });
 
@@ -219,6 +270,69 @@ describe("scheduled turns (SPEC 2.8)", () => {
     const typed = incognitoTurn("t", SEND);
     const fresh = { ...scheduled, answers: [] };
     expect(withScheduledFrom([typed, scheduled], [fresh])).toEqual([typed, fresh]);
+  });
+});
+
+describe("a lost answer reads its stored row (#1012)", () => {
+  const turn = incognitoTurn("t", SEND);
+  const id = turn.answers[0]?.id ?? "";
+  const lostTurn = (at: Date): TurnState[] =>
+    withAnswer([turn], id, (a) =>
+      readingStored(
+        finishedAnswer(a, result({ ending: "LOST", text: "" }), null, at),
+        at,
+      ),
+    );
+  const storedAs = (status: AnswerState["status"], text = ""): TurnState[] =>
+    withAnswer([turn], id, (a) => ({ ...a, status, text }));
+  const answerOf = (turns: readonly TurnState[]) => turns[0]?.answers[0];
+
+  test("only a lost answer starts reading; a failed or complete one does not", () => {
+    const lost = answerOf(lostTurn(NOW));
+    expect(lost?.lost).toBe(true);
+    expect(lost?.readingStoredSince).toBe(NOW.toISOString());
+    expect(readingStoredAnswers(lostTurn(NOW))).toBe(true);
+    const failed = finishedAnswer(
+      turn.answers[0] as AnswerState,
+      result({ ending: "FAILED" }),
+      null,
+      NOW,
+    );
+    expect(readingStored(failed, NOW).readingStoredSince).toBeUndefined();
+    const complete = finishedAnswer(turn.answers[0] as AnswerState, result(), null, NOW);
+    expect(readingStored(complete, NOW).readingStoredSince).toBeUndefined();
+  });
+
+  test("the stored answer replaces the column once the server has finished it", () => {
+    const shown = withStoredAnswers(
+      lostTurn(NOW),
+      storedAs("COMPLETE", "## Answer\nStored whole."),
+      NOW,
+    );
+    expect(answerOf(shown)?.status).toBe("COMPLETE");
+    expect(answerOf(shown)?.text).toBe("## Answer\nStored whole.");
+    expect(answerOf(shown)?.lost).toBeUndefined();
+    expect(readingStoredAnswers(shown)).toBe(false);
+  });
+
+  test("a row still being written keeps the column reading, until the limit", () => {
+    const later = new Date(NOW.getTime() + STORED_READ_LIMIT_MS - 1);
+    expect(
+      answerOf(withStoredAnswers(lostTurn(NOW), storedAs("STREAMING"), later))
+        ?.readingStoredSince,
+    ).toBe(NOW.toISOString());
+    const past = new Date(NOW.getTime() + STORED_READ_LIMIT_MS);
+    const given = answerOf(withStoredAnswers(lostTurn(NOW), storedAs("STREAMING"), past));
+    expect(given?.readingStoredSince).toBeUndefined();
+    expect(given?.lost).toBe(true);
+  });
+
+  test("a row that is gone leaves the lost notice; other columns are untouched", () => {
+    const given = answerOf(withStoredAnswers(lostTurn(NOW), [], NOW));
+    expect(given?.readingStoredSince).toBeUndefined();
+    expect(given?.lost).toBe(true);
+    const plain = [incognitoTurn("u", SEND)];
+    expect(withStoredAnswers(plain, [], NOW)).toEqual(plain);
   });
 });
 

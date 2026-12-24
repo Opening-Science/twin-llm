@@ -12,7 +12,9 @@
  * (#300): written while the server runs and once more on shutdown. Then the
  * task scheduler (#54): one tick loop per process that runs the person's
  * scheduled skills through the chat's own turn pipeline. With no task it
- * only reads an empty list.
+ * only reads an empty list. Last, a synthetic server with no demo people
+ * loads them in the background from the checked archive, when setup left it
+ * on disk (`infrastructure/demo-first-start.ts`).
  */
 export const register = async (): Promise<void> => {
   if (process.env.NEXT_RUNTIME === "nodejs") {
@@ -31,5 +33,7 @@ export const register = async (): Promise<void> => {
     const tasks = await import("./features/tasks/scheduler-runtime");
     const turns = await import("./features/compare/scheduled-turn-runtime");
     tasks.startTaskScheduler(turns.runScheduledTurn);
+    const demo = await import("./infrastructure/demo-first-start-runtime");
+    demo.startDemoFirstStart();
   }
 };

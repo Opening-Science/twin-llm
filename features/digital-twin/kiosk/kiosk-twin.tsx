@@ -5,15 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ACESFilmicToneMapping, type Group, PerspectiveCamera, Vector3 } from "three";
 import { type OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-import {
-  DEMO_BODIES,
-  demoBodyApiUrl,
-  demoBodyIdFor,
-} from "@/packages/anatomy/demo-bodies";
+import { DEMO_BODIES, demoBodyIdFor } from "@/packages/anatomy/demo-bodies";
 import { DEPTH_STOPS } from "@/packages/anatomy/layers";
-import { ATLASES } from "@/packages/anatomy/manifest";
+import { type AtlasId, ATLASES } from "@/packages/anatomy/manifest";
 
 import { AnatomyLayers } from "../anatomy/anatomy-layers";
+import { demoStanceFor } from "../anatomy/fitted-option";
 import { useAnatomyView } from "../anatomy/use-anatomy-view";
 import {
   HEMISPHERE_GROUND,
@@ -21,10 +18,21 @@ import {
   INLINE_LIGHT,
 } from "../environment/environment-look";
 import { initialAutoRotate } from "../scan-materials";
+import { BodyMotion } from "../motion/body-motion";
+import { bindRig } from "../motion/rig-map";
 import { BodyScan, ContextLossWatcher, ScanEnvironment } from "../scan-scene";
+import { kioskAtlasFor, kioskFullBodyVessels } from "./kiosk-atlas";
+import { kioskBodyUrl } from "./kiosk-body-url";
 import { KIOSK_BODY_MISSING, KIOSK_VIEW_LABEL } from "./kiosk-copy";
 import { type BeatFocus } from "../day/kiosk/beat-focus";
-import { captureTurned } from "./twin-capture";
+import {
+  captureAtRatio,
+  capturePixelRatio,
+  captureTurned,
+  type TwinDrawn,
+  twinDrawn,
+} from "./twin-capture";
+import { POSTER_TWIN } from "../recap/recap-save";
 
 const NO_MARKERS: Parameters<typeof BodyScan>[0]["markers"] = [];
 const NO_MEASURES: Parameters<typeof BodyScan>[0]["measures"] = [];
@@ -64,9 +72,25 @@ const CaptureHook = ({
       const controls = getControls();
       const first = frontAngle();
       const turn = controls && first !== null ? first - controls.getAzimuthalAngle() : 0;
-      return captureTurned(camera, controls?.target ?? new Vector3(), turn, () => {
-        gl.render(scene, camera);
-        return gl.domElement.toDataURL("image/png");
+      // Drawn at a ratio that fills the saved card's box (capturePixelRatio),
+      // then put back and drawn again as the screen shows it.
+      const before = gl.getPixelRatio();
+      const ratio = capturePixelRatio(
+        gl.domElement.clientHeight,
+        before,
+        POSTER_TWIN.bottom - POSTER_TWIN.top,
+      );
+      // Resizing clears the canvas: it is drawn again at once, so no blank frame shows.
+      return captureAtRatio({
+        current: before,
+        ratio,
+        setRatio: (next) => gl.setPixelRatio(next),
+        draw: () =>
+          captureTurned(camera, controls?.target ?? new Vector3(), turn, () => {
+            gl.render(scene, camera);
+            return gl.domElement.toDataURL("image/png");
+          }),
+        redraw: () => gl.render(scene, camera),
       });
     });
     return () => onCapture(null);
@@ -97,7 +121,13 @@ export const KioskTwin = ({
   focus = null,
   layer = "surface",
   onAnatomyReady,
+  onSweepRest,
+  onDrawn,
   onCapture,
+  bodyUrl = null,
+  clip,
+  hraOrgans = true,
+  onAtlas,
 }: Readonly<{
   sex?: KioskSex;
   focus?: BeatFocus | null;
@@ -108,8 +138,38 @@ export const KioskTwin = ({
   layer?: "surface" | "organs";
   /** Told once the organs have loaded, so a sweep can wait for them. Opt-in. */
   onAnatomyReady?: () => void;
+  /** Told when the sweep comes to rest and starts moving (AnatomyLayers). Opt-in. */
+  onSweepRest?: (atRest: boolean) => void;
+  /** Told whether the twin a capture would show has drawn (twinDrawn). Opt-in. */
+  onDrawn?: (drawn: TwinDrawn) => void;
   /** Opt-in, off by default; the kiosk never passes it. */
   onCapture?: (capture: TwinCapture | null) => void;
+  /**
+   * The person's own BodyLoop scan (`/api/vitronic/avatar/[snapshotId]`)
+   * instead of the demo body: Twin Recap in personal mode. Opt-in; the
+   * kiosk never passes it. A scan has no organs fitted to it, so the view
+   * stays on its surface: no sweep.
+   */
+  bodyUrl?: string | null;
+  /**
+   * The organs from the HRA atlas for the body's sex, with BodyParts3D's
+   * vessels fitted in (`kiosk-atlas.ts`), so a beat lights its own organ. On
+   * by default, for the kiosk; off, the atlas follows the body's sex as on
+   * Your Twin.
+   */
+  hraOrgans?: boolean;
+  /**
+   * Told the atlas the organs are drawn from once it has loaded, and again if
+   * it changes: HRA, or BodyParts3D when HRA is not installed. For its credit
+   * (`ATLASES[id].attribution`). Opt-in.
+   */
+  onAtlas?: (id: AtlasId) => void;
+  /**
+   * A motion clip for the body, Your Twin's own Walk or Run (BodyMotion):
+   * Twin Recap's Walking and running card. Opt-in; the kiosk never passes
+   * it. Null holds the body still; with reduced motion it never moves.
+   */
+  clip?: "walk" | "run" | null;
 }>) => {
   // A narrower lens than the twin page's, so the fitted body fills the stage's height.
   const camera = useMemo(() => new PerspectiveCamera(35, 9 / 16, 0.01, 40), []);
@@ -142,7 +202,8 @@ export const KioskTwin = ({
   const { dispatch } = anatomy;
   useEffect(() => {
     dispatch({ type: "bodySex", sex });
-  }, [dispatch, sex]);
+    if (hraOrgans) dispatch({ type: "atlas", atlasId: kioskAtlasFor(sex) });
+  }, [dispatch, sex, hraOrgans]);
   const scheme = ATLASES[anatomy.state.atlasId].scheme;
   // The twin turns once per focus (the screen keeps one object per beat); the
   // highlight follows the atlas the body's sex picked.
@@ -154,10 +215,31 @@ export const KioskTwin = ({
     dispatch({ type: "highlight", highlight: focus ? focus.highlights[scheme] : null });
   }, [focus, layer, scheme, dispatch]);
   const body = DEMO_BODIES[demoBodyIdFor(sex)];
+  // A clip needs bones: the rigged bake of the demo body, as Your Twin loads it when
+  // installed. Until the status answers there is no URL, so the body loads once.
+  const url = kioskBodyUrl({
+    bodyUrl,
+    moving: clip !== undefined,
+    rigged: anatomy.rigged,
+    id: body.id,
+  });
+  // The skeleton binding, made once per body while it is at rest; only when a clip is asked for.
+  const binding = useMemo(
+    () => (clip !== undefined && scene ? bindRig(scene) : null),
+    [clip, scene],
+  );
   const anatomyLoaded = anatomy.state.load.kind === "ready";
   useEffect(() => {
     if (anatomyLoaded) onAnatomyReady?.();
   }, [anatomyLoaded, onAnatomyReady]);
+  const drawn = twinDrawn(state);
+  useEffect(() => {
+    onDrawn?.(drawn);
+  }, [drawn, onDrawn]);
+  const drawnAtlas = anatomyLoaded ? anatomy.state.atlasId : null;
+  useEffect(() => {
+    if (drawnAtlas !== null) onAtlas?.(drawnAtlas);
+  }, [drawnAtlas, onAtlas]);
 
   return (
     <div
@@ -203,32 +285,42 @@ export const KioskTwin = ({
           color={INLINE_LIGHT.keyColor}
         />
         <directionalLight position={[0, 2.5, 1.5]} intensity={INLINE_LIGHT.rim} />
-        <BodyScan
-          url={demoBodyApiUrl(body.id)}
-          kind="demo"
-          onError={onError}
-          onReady={onReady}
-          dark
-          camera={camera}
-          showLandmarks={false}
-          resetKey={0}
-          autoRotate={initialAutoRotate(reduced)}
-          onUserRotate={noop}
-          markers={NO_MARKERS}
-          measures={NO_MEASURES}
-          highlightId={null}
-          onHover={noop}
-          onLabels={noop}
-          onScene={setScene}
-          onControls={onControls}
-          world={null}
-          walk={false}
-          getControls={getControls}
-        />
+        {url === null ? null : (
+          <BodyScan
+            url={url}
+            kind={bodyUrl ? "scan" : "demo"}
+            onError={onError}
+            onReady={onReady}
+            dark
+            camera={camera}
+            showLandmarks={false}
+            resetKey={0}
+            autoRotate={initialAutoRotate(reduced)}
+            onUserRotate={noop}
+            markers={NO_MARKERS}
+            measures={NO_MEASURES}
+            highlightId={null}
+            onHover={noop}
+            onLabels={noop}
+            onScene={setScene}
+            onControls={onControls}
+            world={null}
+            walk={false}
+            getControls={getControls}
+          />
+        )}
+        {clip !== undefined ? (
+          <BodyMotion
+            binding={binding}
+            clip={reduced ? null : clip}
+            stance={bodyUrl ? null : demoStanceFor(body.id, anatomy.state.atlasId, false)}
+          />
+        ) : null}
         <AnatomyLayers
           scanRoot={scene}
           statureM={null}
           atlasId={anatomy.state.atlasId}
+          standaloneVessels={hraOrgans && kioskFullBodyVessels(anatomy.state.atlasId)}
           requested
           retry={anatomy.state.retry}
           targetDepth={anatomy.state.targetDepth}
@@ -237,8 +329,9 @@ export const KioskTwin = ({
           highlight={anatomy.state.highlight}
           reducedMotion={reduced}
           onLoad={anatomy.onLoad}
-          sweep
+          sweep={bodyUrl === null}
           arriveSwept={focus === null && layer === "organs"}
+          onSweepRest={onSweepRest}
         />
       </Canvas>
       {state === "failed" ? (

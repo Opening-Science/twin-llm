@@ -417,6 +417,12 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
     kind: "exempt",
     why: "lists the person's own ark.* and genome.* audit rows: tool, time, hash prefix; no health data",
   },
+  "GET /api/app/links": {
+    kind: "exempt",
+    why: "the Mac app's list of linked services: connection rows only (source, linked at), never a token or snapshot",
+  },
+  "POST /api/app/links": { kind: "exempt", why: WRITE },
+  "POST /api/app/readings": { kind: "exempt", why: WRITE },
   "POST /api/genome/run": { kind: "exempt", why: WRITE },
   "POST /api/personal-data/review": {
     kind: "audited",
@@ -647,12 +653,18 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
   "POST /api/vitronic/subjects": { kind: "exempt", why: WRITE },
   "PUT /api/vitronic/subjects/[subjectId]/default": { kind: "exempt", why: WRITE },
   "POST /api/vitronic/subjects/[subjectId]/files": { kind: "exempt", why: WRITE },
+  "POST /api/vitronic/subjects/[subjectId]/import": { kind: "exempt", why: WRITE },
   "POST /api/vitronic/subjects/[subjectId]/sync": { kind: "exempt", why: WRITE },
   "POST /api/vitronic/upload/[connectionId]": {
     kind: "exempt",
     why: "a scanner's upload, checked against its own secret; it stores nothing yet (the shape is pending)",
     whileLocked:
       "called by the scanner, not the browser; while locked it opens no secret, answers 423 and writes a vault.locked.skip row (#341)",
+  },
+  "GET /api/maps/[...path]": {
+    whileLocked: OPEN_NOT_PERSONAL,
+    kind: "exempt",
+    why: "the offline street map's files: an OpenStreetMap city extract, fonts and icons, the same for everyone",
   },
   "GET /api/anatomy/status": {
     whileLocked: OPEN_NOT_PERSONAL,
@@ -680,6 +692,26 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
     why: NOT_PERSONAL,
   },
   "GET /api/anatomy/fitted/[fittedId]": {
+    whileLocked: OPEN_NOT_PERSONAL,
+    kind: "exempt",
+    why: NOT_PERSONAL,
+  },
+  "GET /api/anatomy/skeleton/[frame]": {
+    whileLocked: OPEN_NOT_PERSONAL,
+    kind: "exempt",
+    why: NOT_PERSONAL,
+  },
+  "GET /api/anatomy/reference": {
+    whileLocked: OPEN_NOT_PERSONAL,
+    kind: "exempt",
+    why: NOT_PERSONAL,
+  },
+  "GET /api/scans/[id]/[...file]": {
+    whileLocked: OPEN_NOT_PERSONAL,
+    kind: "exempt",
+    why: NOT_PERSONAL,
+  },
+  "GET /api/anatomy/nerves/[atlasId]": {
     whileLocked: OPEN_NOT_PERSONAL,
     kind: "exempt",
     why: NOT_PERSONAL,
@@ -718,6 +750,16 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
     whileLocked: OPEN_NOT_PERSONAL,
     kind: "exempt",
     why: "the illustrative mock day from a fixture; no subject is read",
+  },
+  "GET /api/activity": {
+    kind: "exempt",
+    why: "the viewer's long jobs (docs/activity.md): fixed labels and skill names, times and app paths, no question, answer or value",
+    whileLocked: "answers no jobs while locked without counting as use",
+  },
+  "GET /api/activity/events": {
+    kind: "exempt",
+    why: "the same jobs as a Server-Sent Events feed (docs/activity.md)",
+    whileLocked: "says locked and ends while locked, without counting as use",
   },
   "GET /api/tasks/notice": {
     kind: "exempt",
@@ -941,6 +983,7 @@ describe("every personal read route writes its audit rows", () => {
       store: emptyStore,
       audit: record.append,
       sessionId: () => "session-1",
+      listSubjects: async () => [],
     });
     expect(record.rows.map((row) => row.tool)).toEqual(["personal-data.list"]);
   });
@@ -1155,6 +1198,7 @@ describe("locked personal data (#142)", () => {
       "DELETE /api/personal-data/datasets/[id]",
       "DELETE /api/threads/[threadId]",
       "DELETE /api/vitronic/subjects/[subjectId]/whoop",
+      "GET /api/app/links",
       "GET /api/ark/status",
       "GET /api/chat/suggestions",
       "GET /api/genome/report",
@@ -1170,6 +1214,8 @@ describe("locked personal data (#142)", () => {
       "GET /api/wearables/detail",
       "GET /api/wearables/summary",
       "PATCH /api/personal-data/datasets/[id]",
+      "POST /api/app/links",
+      "POST /api/app/readings",
       "POST /api/chat",
       "POST /api/chat/incognito",
       "POST /api/chat/stop",
@@ -1186,6 +1232,7 @@ describe("locked personal data (#142)", () => {
       "POST /api/vitronic/connect",
       "POST /api/vitronic/subjects",
       "POST /api/vitronic/subjects/[subjectId]/files",
+      "POST /api/vitronic/subjects/[subjectId]/import",
       "POST /api/vitronic/subjects/[subjectId]/sync",
       "POST /api/vitronic/subjects/[subjectId]/whoop/sync",
       "POST /api/vitronic/sync",
@@ -1282,10 +1329,12 @@ const PAGES: Readonly<Record<string, "gated" | Readonly<{ open: string }>>> = {
   },
   "app/(shell)/lab/benchmark/page.tsx": { open: "the rhythm benchmark's result file" },
   "app/(shell)/lab/jobs/page.tsx": { open: "file times of command-line jobs" },
+  "app/(shell)/lab/layout.tsx": { open: "not found in the Mac app; reads no data" },
   "app/(shell)/lab/results/page.tsx": { open: "committed research summaries" },
   "app/(shell)/lab/design/page.tsx": { open: "made-up chart examples; reads no data" },
   "app/(shell)/lab/rate/page.tsx": { open: "answers of synthetic evaluation runs" },
   "app/(shell)/models/page.tsx": { open: "the model list" },
+  "app/(shell)/scans/page.tsx": { open: "prepared open-data scans (CC BY 4.0); no person's data" },
   "app/synthea/layout.tsx": { open: "the public Synthea generator" },
   "app/synthea/page.tsx": { open: "the public Synthea generator" },
   "app/synthea/docs/page.tsx": { open: "the public Synthea generator" },
@@ -1298,6 +1347,9 @@ const SERVER_ACTIONS: Readonly<
 > = {
   "features/compare/start-turn.ts": {
     gated: { startTurn: "vaultRefusalForAction()" },
+  },
+  "features/compare/stored-turns.ts": {
+    gated: { readStoredTurns: "vaultRefusalForAction()" },
   },
   "features/digital-twin/day/your-day-actions.ts": {
     gated: { loadReplayDay: "vaultRefusalForAction()" },

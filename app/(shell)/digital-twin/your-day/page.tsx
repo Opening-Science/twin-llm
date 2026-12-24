@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import {
@@ -25,11 +26,23 @@ import {
   YOUR_DAY_ZONE_COOKIE,
   zoneFromCookie,
 } from "@/features/digital-twin/day/your-day-zone";
-import { TwinHeroDayPending } from "@/features/digital-twin/twin-hero-stage";
+import {
+  PICKED_PERSON_COPY,
+  replayDecision,
+} from "@/features/digital-twin/picked-person";
+import {
+  hasSelfSubject,
+  pickedPerson,
+} from "@/features/digital-twin/picked-person-server";
+import {
+  TwinHeroDayBody,
+  TwinHeroDayPending,
+} from "@/features/digital-twin/twin-hero-stage";
 import { YOUR_DAY_COPY } from "@/features/digital-twin/twin-page-copy";
 import { lockedScreen } from "@/features/vault/page-gate";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { dataMode } from "@/infrastructure/data-mode";
+import { vitronicEnv } from "@/infrastructure/env";
 import { vaultDecisionForPage } from "@/infrastructure/vault-runtime";
 import {
   DEMO_PERSON_A,
@@ -57,12 +70,46 @@ const COPY = YOUR_DAY_COPY.personal;
  * links redirect here.
  */
 
-async function PersonalReplay({ query }: Readonly<{ query: SelectionQuery }>) {
+type ReplayQuery = SelectionQuery & Readonly<{ subject?: string | string[] }>;
+
+const REPLAY = PICKED_PERSON_COPY.replay;
+
+/**
+ * Said in place of the replay when the person picked on Your Twin is someone
+ * else: Replay reads only your own readings, and never plays them under their
+ * body. The way back is one the person can take.
+ */
+const NotYourDay = ({ text, next }: Readonly<{ text: string; next: string }>) => (
+  <section className="surface mt-6 px-4 py-5 text-sm">
+    <p role="status">{text}</p>
+    <p className="text-muted-foreground mt-2">{next}</p>
+    <p className="mt-3">
+      <Link href={REPLAY.twinHref} className="underline">
+        {REPLAY.backToTwin}
+      </Link>
+    </p>
+  </section>
+);
+
+async function PersonalReplay({ query }: Readonly<{ query: ReplayQuery }>) {
   const gate = await vaultDecisionForPage();
   if (!gate.ok) return (await lockedScreen({ headingLevel: 2 })) ?? <p>{COPY.signIn}</p>;
   if (!gate.actorId || !gate.keys) return <p>{COPY.unlock}</p>;
   const userId = await findAppUserId(gate.actorId);
   if (!userId) return <p>{COPY.noAccount}</p>;
+  const who = await pickedPerson(
+    userId,
+    Array.isArray(query.subject) ? query.subject[0] : query.subject,
+  );
+  const decision = replayDecision(
+    who,
+    who.kind === "own" || who.kind === "demo" ? true : await hasSelfSubject(userId),
+  );
+  if (decision.kind === "notice") {
+    return <NotYourDay text={decision.text} next={decision.next ?? ""} />;
+  }
+  // The demo body is a reference body: your own day plays on it, and says so.
+  const onDemo = decision.kind === "own" && decision.onDemoBody;
   // The zone comes from a first-party cookie, never the URL (your-day-zone.ts).
   const stored = (await cookies()).get(YOUR_DAY_ZONE_COOKIE)?.value;
   const timeZone = zoneFromCookie(stored);
@@ -101,6 +148,7 @@ async function PersonalReplay({ query }: Readonly<{ query: SelectionQuery }>) {
       rangeData={selection.mode === "range" ? { kind: "personal", summary } : null}
       demoDays={[replay]}
       demoIdentity={replay.selection}
+      bodyNote={onDemo ? REPLAY.onDemoBody : undefined}
     >
       <div className="p-4 text-sm">
         <p>{COPY.heading(timeZone)}</p>
@@ -112,19 +160,23 @@ async function PersonalReplay({ query }: Readonly<{ query: SelectionQuery }>) {
 
 export default function YourDayPage({
   searchParams,
-}: Readonly<{ searchParams: Promise<SelectionQuery> }>) {
+}: Readonly<{ searchParams: Promise<ReplayQuery> }>) {
   return (
-    <Suspense
-      fallback={<TwinHeroDayPending>{YOUR_DAY_COPY.loadingDay}</TwinHeroDayPending>}
-    >
-      <DayReplay searchParams={searchParams} />
-    </Suspense>
+    <>
+      {/* Opened directly, Your Twin is not mounted: Your Day reads its body itself (#1069). */}
+      <TwinHeroDayBody bodyLoopConfigured={vitronicEnv() !== null} />
+      <Suspense
+        fallback={<TwinHeroDayPending>{YOUR_DAY_COPY.loadingDay}</TwinHeroDayPending>}
+      >
+        <DayReplay searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 
 async function DayReplay({
   searchParams,
-}: Readonly<{ searchParams: Promise<SelectionQuery> }>) {
+}: Readonly<{ searchParams: Promise<ReplayQuery> }>) {
   const query = await searchParams;
   const personal = dataMode() === "personal";
   return personal ? <PersonalReplay query={query} /> : <SyntheticReplay query={query} />;

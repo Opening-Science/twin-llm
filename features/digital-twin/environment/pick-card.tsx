@@ -65,7 +65,16 @@ export type PickCardProps = Readonly<{
   /** null when the selected row is clicked again, as in the Biomarkers tab. */
   onSelectRow: (id: string | null) => void;
   onClose: () => void;
+  /**
+   * Docked at the bottom of the view instead of beside the point: while the
+   * body is taken apart the tapped organ sits in the middle, so a card beside
+   * it would cover it.
+   */
+  docked?: boolean;
 }>;
+
+/** The docked card's place: the bottom left, at most this share of the view's height. */
+const DOCKED_STYLE = { left: 12, bottom: 12, top: "auto", maxHeight: "40%" } as const;
 
 /** The lines under the title: system, layer and the ontology id, when there is one. */
 export const cardFacts = (picked: Picked): readonly string[] => {
@@ -93,6 +102,7 @@ export const PickCard = ({
   store,
   onSelectRow,
   onClose,
+  docked = false,
 }: PickCardProps) => {
   const titleId = useId();
   const cardRef = useRef<HTMLElement | null>(null);
@@ -127,7 +137,7 @@ export const PickCard = ({
   const facts = cardFacts(picked);
   return (
     <>
-      {anchor && !anchor.behind ? (
+      {anchor && !anchor.behind && !docked ? (
         <span
           aria-hidden="true"
           className="twin-pick-dot"
@@ -139,7 +149,7 @@ export const PickCard = ({
         role="group"
         aria-labelledby={titleId}
         className="twin-pick-card"
-        style={{ left: place.left, top: place.top }}
+        style={docked ? DOCKED_STYLE : { left: place.left, top: place.top }}
       >
         <div className="flex items-start justify-between gap-2">
           <h3 id={titleId} aria-live="polite" className="text-sm font-medium">
@@ -152,7 +162,7 @@ export const PickCard = ({
         {facts.length > 0 ? (
           <p className="text-muted-foreground text-xs">{facts.join(" · ")}</p>
         ) : null}
-        <p className="text-muted-foreground text-[11px] leading-snug">
+        <p className="text-muted-foreground text-[0.6875rem] leading-snug">
           {part ? CARD_ATLAS_NOTE : BODY_CARD_NOTE}
         </p>
         {part ? (

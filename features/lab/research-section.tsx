@@ -42,7 +42,7 @@ const CATEGORY = "vitals";
 const SOURCES: readonly (readonly [string, string])[] = [
   [
     "Synthetic cohort (Synthea)",
-    "Made-up patient records from the open Synthea generator; no real person is in them.",
+    "Synthetic patient records from the open Synthea generator; no real person is in them.",
   ],
   [
     "Question sets (v1, v1h, s7, s7b, s7h)",

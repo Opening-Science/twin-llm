@@ -13,6 +13,7 @@ import type { QueryToolPorts } from "@/packages/query-tools/ports";
 import { type AuditTransaction, appendInTransaction } from "@/packages/audit/append";
 
 import { type AppliedEffort, applyEffort } from "@/infrastructure/chat-effort";
+import type { ChatImage } from "@/infrastructure/chat-images";
 
 import { createChatTools } from "./chat-tools";
 import type { ResponseToolCall } from "./response/document-v1";
@@ -81,6 +82,7 @@ const run = (
   model: MockLanguageModelV4,
   effort: AppliedEffort | null = null,
   auditRows: readonly ResponseToolCall[] = [],
+  images: readonly ChatImage[] | undefined = undefined,
 ) =>
   new Promise<{ finish: TwinTurnFinish; firstTokens: number; audited: string[] }>(
     (resolve, reject) => {
@@ -107,6 +109,7 @@ const run = (
             { role: "assistant", content: "First answer" },
             { role: "user", content: "Second question" },
           ],
+          ...(images === undefined ? {} : { images }),
           wearables: NO_WEARABLES,
         },
         {
@@ -289,6 +292,41 @@ describe("runTwinTurn", () => {
     expect(error).toBe(failure);
   });
 
+  test("an error part mid-answer (a model out of time) ends the turn once, as an error", async () => {
+    const timeout = new DOMException("The model stopped sending", "TimeoutError");
+    const model = new MockLanguageModelV4({
+      doStream: async () =>
+        streamOf([
+          { type: "text-start", id: "t" },
+          { type: "text-delta", id: "t", delta: "Partly" },
+          { type: "error", error: timeout },
+        ]),
+    });
+    const events: HookEvent[] = [];
+    const errors: unknown[] = [];
+    const result = runTwinTurn(
+      { model, tools: {}, mode: "synthetic", loadAudit: async () => [] },
+      {
+        turnId: "turn-timeout",
+        messages: [{ role: "user", content: "Question" }],
+        wearables: NO_WEARABLES,
+      },
+      {
+        onFirstToken: () => void events.push("first-token"),
+        onFinish: async () => void events.push("finish"),
+        onError: async (error) => {
+          events.push("error");
+          errors.push(error);
+        },
+        onAbort: () => void events.push("abort"),
+      },
+    );
+    await result.consumeStream({ onError: () => undefined });
+    await Bun.sleep(20);
+    expect(events).toEqual(["first-token", "error"]);
+    expect(errors).toEqual([timeout]);
+  });
+
   test("onAbort gets the text written so far, parsed, and a document (#373)", async () => {
     const controller = new AbortController();
     const model = new MockLanguageModelV4({
@@ -318,6 +356,109 @@ describe("runTwinTurn", () => {
     expect(stopped.parsed.answerText).toBe("Written so far");
     expect(stopped.toolResults).toEqual([]);
     expect((await stopped.buildDocument()).data_basis.tool_calls).toEqual([]);
+  });
+
+  test("an answer written beside a lookup is stored whole, not only the last step's", async () => {
+    const calls = { count: 0 };
+    const model = new MockLanguageModelV4({
+      doStream: async () => {
+        calls.count += 1;
+        if (calls.count === 1) {
+          return streamOf([
+            { type: "text-start", id: "t1" },
+            { type: "text-delta", id: "t1", delta: "Glucose was 80.78 mg/dL." },
+            { type: "text-end", id: "t1" },
+            ...toolCall("c1"),
+          ]);
+        }
+        return streamOf([
+          { type: "finish", finishReason: { unified: "stop", raw: "stop" }, usage },
+        ]);
+      },
+    });
+    const { finish } = await run(model);
+    expect(calls.count).toBe(2);
+    expect(finish.text).toBe("Glucose was 80.78 mg/dL.");
+    expect(finish.parsed.answerText).toBe("Glucose was 80.78 mg/dL.");
+    expect(finish.toolResults.map((result) => result.toolName)).toEqual(["trend"]);
+  });
+
+  test("text from every step is kept in order", async () => {
+    const calls = { count: 0 };
+    const model = new MockLanguageModelV4({
+      doStream: async () => {
+        calls.count += 1;
+        return calls.count === 1
+          ? streamOf([
+              { type: "text-start", id: "t1" },
+              { type: "text-delta", id: "t1", delta: "Looking it up. " },
+              { type: "text-end", id: "t1" },
+              ...toolCall("c1"),
+            ])
+          : streamOf(text("Done"));
+      },
+    });
+    const { finish } = await run(model);
+    expect(finish.text).toBe("Looking it up. Done more");
+  });
+
+  test("Stop keeps the text of earlier steps as well as the one being written", async () => {
+    const controller = new AbortController();
+    const calls = { count: 0 };
+    const model = new MockLanguageModelV4({
+      doStream: async ({ abortSignal }) => {
+        calls.count += 1;
+        if (calls.count === 1) {
+          return streamOf([
+            { type: "text-start", id: "t1" },
+            { type: "text-delta", id: "t1", delta: "First step. " },
+            { type: "text-end", id: "t1" },
+            ...toolCall("c1"),
+          ]);
+        }
+        return {
+          stream: new ReadableStream({
+            start: (stream) => {
+              stream.enqueue({ type: "text-start", id: "t2" } as never);
+              stream.enqueue({ type: "text-delta", id: "t2", delta: "Second" } as never);
+              abortSignal?.addEventListener("abort", () =>
+                stream.error(abortSignal.reason),
+              );
+            },
+          }),
+        };
+      },
+    });
+    const stopped = await new Promise<TwinTurnStopped>((resolve, reject) => {
+      const result = runTwinTurn(
+        {
+          model,
+          tools: createChatTools(
+            { actor: "test", sessionId: "turn-stop-steps", mode: "synthetic" },
+            { query: ports },
+          ),
+          mode: "synthetic",
+          loadAudit: async () => [],
+        },
+        {
+          turnId: "turn-stop-steps",
+          messages: [{ role: "user", content: "Question" }],
+          wearables: NO_WEARABLES,
+          abortSignal: controller.signal,
+        },
+        {
+          onFirstToken: () => {
+            if (calls.count === 2) setTimeout(() => controller.abort(), 10);
+          },
+          onFinish: async () => reject(new Error("finished")),
+          onError: async (error) => reject(error),
+          onAbort: resolve,
+        },
+      );
+      void result.consumeStream({ onError: () => undefined });
+    });
+    expect(stopped.text).toBe("First step. Second");
+    expect(stopped.toolResults.map((result) => result.toolName)).toEqual(["trend"]);
   });
 
   test("an abort reported as an error keeps the finished steps' tool results (#373)", async () => {
@@ -446,6 +587,38 @@ describe("runTwinTurn at an effort (#366)", () => {
       max_steps: 12,
       review: true,
     });
+    expect(document.data_basis.tool_calls).toEqual([]);
+  });
+
+  test("a model that can see gets the images on the last question only, as file parts", async () => {
+    const model = new MockLanguageModelV4({ doStream: async () => streamOf(text("Hi")) });
+    const image: ChatImage = { mediaType: "image/jpeg", data: "/9j/4AAQ" };
+    await run(model, null, [], [image]);
+    const prompt = model.doStreamCalls[0]?.prompt.slice(1) ?? [];
+    expect(prompt.map((message) => message.role)).toEqual(["user", "assistant", "user"]);
+    const parts = (index: number) => {
+      const content = prompt[index]?.content;
+      return Array.isArray(content) ? content.map((part) => part.type) : content;
+    };
+    expect([parts(0), parts(2)]).toEqual([["text"], ["text", "file"]]);
+    expect(prompt[2]?.content).toContainEqual(
+      expect.objectContaining({ type: "file", mediaType: "image/jpeg" }),
+    );
+  });
+
+  test("the images row records the turn and is not a data lookup", async () => {
+    const model = new MockLanguageModelV4({ doStream: async () => streamOf(text("Hi")) });
+    const { finish } = await run(model, null, [
+      {
+        seq: 1,
+        tool: "chat.images",
+        args_sha256: "a".repeat(64),
+        result_sha256: "b".repeat(64),
+        row_count: 1,
+        ts: "2026-12-20T10:00:00.000Z",
+      },
+    ]);
+    const document = await finish.buildDocument();
     expect(document.data_basis.tool_calls).toEqual([]);
   });
 

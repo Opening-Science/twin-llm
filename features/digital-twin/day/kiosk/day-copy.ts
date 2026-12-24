@@ -33,7 +33,7 @@ export const MY_DAY_PROFILES = [
 ] as const;
 export const MY_DAY_MOCK_OPTION = "Illustrative day (mock)";
 export const MY_DAY_MOCK_NOTE =
-  "Illustrative mock: made-up values for a made-up person, not this person's readings.";
+  "Illustrative mock: synthetic data for a synthetic person, not this person's readings.";
 export const MY_DAY_LOADING = "Loading the day…";
 export const MY_DAY_NO_PERSON = "No demo person on this database yet.";
 export const MY_DAY_BEATS = "Beats of the day";

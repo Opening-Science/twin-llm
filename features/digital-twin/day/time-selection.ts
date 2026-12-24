@@ -11,7 +11,10 @@ import { dayAfter, isCalendarDay } from "@/packages/query-tools/replay/local-tim
 
 export const YOUR_DAY_HREF = "/digital-twin/your-day";
 export const MAX_RANGE_DAYS = 365;
-export const RANGE_PRESETS = [7, 10, 30, 90, 365] as const;
+/** The quick ranges, in days: a week, a month, 3 and 6 months, a year (#1053). */
+export const RANGE_PRESETS = [7, 30, 90, 180, 365] as const;
+/** Ranges a link may ask for: the quick ranges, and ten days for old Your 10-Days links. */
+const LINKED_RANGES: readonly number[] = [...RANGE_PRESETS, 10];
 
 export type DaySelection = Readonly<{ mode: "day"; day: string }>;
 export type RangeSelection = Readonly<{ mode: "range"; start: string; end: string }>;
@@ -62,6 +65,14 @@ export const presetRange = (end: string, count: number): RangeSelection => ({
   end,
 });
 
+/** The quick range a selection is, so its chip shows as chosen; else null. */
+export const matchingPreset = (selection: TimeSelection | null): number | null =>
+  selection === null || selection.mode !== "range"
+    ? null
+    : (RANGE_PRESETS.find(
+        (count) => presetRange(selection.end, count).start === selection.start,
+      ) ?? null);
+
 /** Where a new preset ends: the day shown, or the last day of the range shown. */
 export const lastDayOf = (selection: TimeSelection): string =>
   selection.mode === "day" ? selection.day : selection.end;
@@ -110,19 +121,23 @@ export const parseTimeSelection = (
   }
   if (range !== undefined) {
     const count = Number(range);
-    if (!RANGE_PRESETS.some((preset) => preset === count)) return fail("invalid");
+    if (!LINKED_RANGES.includes(count)) return fail("invalid");
     return { selection: presetRange(anchor, count), problem: null };
   }
   return { selection: { mode: "day", day: fallbackDay }, problem: null };
 };
 
-/** The query string of a selection. */
-export const selectionSearch = (selection: TimeSelection): string =>
-  new URLSearchParams(
-    selection.mode === "day"
+/** The address's query for a selection; `subject` keeps whose body the day plays on. */
+export const selectionSearch = (
+  selection: TimeSelection,
+  subject?: string | null,
+): string =>
+  new URLSearchParams({
+    ...(selection.mode === "day"
       ? { date: selection.day }
-      : { start: selection.start, end: selection.end },
-  ).toString();
+      : { start: selection.start, end: selection.end }),
+    ...(subject ? { subject } : {}),
+  }).toString();
 
 export const selectionHref = (selection: TimeSelection): string =>
   `${YOUR_DAY_HREF}?${selectionSearch(selection)}`;

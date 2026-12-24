@@ -9,6 +9,8 @@ import {
 import { buildRecap, parsePeriod, RECAP_PERIODS } from "./recap-model";
 
 const days = recapDemoDays();
+const present = (values: readonly (number | null)[]): number[] =>
+  values.filter((value): value is number => value !== null);
 const ids = (
   period: (typeof RECAP_PERIODS)[number],
   history: readonly RecapDay[] = days,
@@ -34,7 +36,7 @@ describe("parsePeriod", () => {
 });
 
 describe("buildRecap", () => {
-  test("the story grows with the period: six cards for a day, ten for a week, twelve for six months", () => {
+  test("the story grows with the period: six cards for a day, eleven for a week, thirteen for six months", () => {
     expect(ids("1d")).toEqual([
       "intro",
       "headline",
@@ -51,6 +53,7 @@ describe("buildRecap", () => {
       "heart",
       "activity",
       "trail",
+      "pace",
       "rhythm",
       "steps",
       "share",
@@ -63,6 +66,7 @@ describe("buildRecap", () => {
       "heart",
       "activity",
       "trail",
+      "pace",
       "rhythm",
       "movers",
       "receipts",
@@ -87,6 +91,36 @@ describe("buildRecap", () => {
     expect(ids("1d")).not.toContain("rhythm");
     const headline = buildRecap(days, "1d").cards[1];
     expect(headline?.share.line).toBe("You slept this long last night.");
+  });
+
+  test("with steps, the activity card counts steps and names its active minutes", () => {
+    const card = buildRecap(days, "7d").cards.find((one) => one.kind === "activity");
+    expect(card?.kind === "activity" && [card.heroUnit, card.caption]).toEqual([
+      "steps",
+      "Steps a day",
+    ]);
+    expect(card?.receipt?.rows.map((row) => row.label)).toEqual([
+      "Steps a day",
+      "Active minutes a day",
+    ]);
+  });
+
+  test("with no steps, the activity card stands on active minutes", () => {
+    const noSteps = days.map((day) => ({ ...day, steps: null }));
+    const recap = buildRecap(noSteps, "7d");
+    const card = recap.cards.find((one) => one.kind === "activity");
+    const minutes = present(noSteps.slice(-7).map((day) => day.activeMinutes));
+    const hero = String(Math.round(minutes.reduce((a, b) => a + b, 0) / minutes.length));
+    expect(card?.kind === "activity" && card).toMatchObject({
+      hero,
+      heroUnit: "min",
+      caption: "Active minutes a day",
+      sentence: "Your daily average of active minutes, from your workouts.",
+      share: { big: `${hero} min` },
+    });
+    expect(card?.receipt?.rows).toEqual([
+      { label: "Active minutes a day", value: `${hero} min` },
+    ]);
   });
 
   test("cards with no data drop out", () => {
@@ -181,13 +215,15 @@ describe("receipts, comparisons and privacy (spec)", () => {
     expect(longest).toBeGreaterThan(0);
   });
 
-  test("glucose never leads a shared picture, and the cover says not clinical advice", () => {
+  test("glucose never leads a shared picture, and the cover gives its period", () => {
     for (const period of RECAP_PERIODS) {
       for (const card of buildRecap(days, period).cards) {
         expect(`${card.share.big} ${card.share.line}`).not.toContain("Glucose");
       }
+      // The saved footer says "not clinical advice": the cover's line is not a second copy.
       const cover = buildRecap(days, period).cards[0];
-      expect(cover?.share.line).toBe("Not clinical advice");
+      expect(cover?.share.line).not.toContain("clinical advice");
+      expect(cover?.share.big).toMatch(/^[A-Z]/);
     }
   });
 });

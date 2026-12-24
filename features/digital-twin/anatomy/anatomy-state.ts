@@ -58,6 +58,8 @@ export type AnatomyState = Readonly<{
   fitAtlas: boolean;
   layers: Readonly<Record<AtlasLayerId, boolean>>;
   hiddenSystems: readonly OrganSystem[];
+  /** Organ groups the viewer hid on their own (`atlas-look.ts`); atlas-specific keys. */
+  hiddenGroups: readonly string[];
   /** What glows, if anything. Group keys are atlas-specific, so an atlas switch clears it. */
   highlight: Highlight | null;
   /** The Biomarkers-tab row behind the highlight, if one set it (it may light nothing). */
@@ -78,12 +80,18 @@ export type AnatomyAction =
   | Readonly<{ type: "depth"; depth: number }>
   | Readonly<{ type: "release" }>
   | Readonly<{ type: "step"; direction: 1 | -1 }>
-  | Readonly<{ type: "atlas"; atlasId: AtlasId }>
+  | Readonly<{
+      type: "atlas";
+      atlasId: AtlasId;
+      /** Whether the atlas counts as chosen (default yes); the take-apart slider borrows HRA without choosing it. */
+      chosen?: boolean;
+    }>
   | Readonly<{ type: "installed"; installed: Readonly<Record<AtlasId, boolean>> | null }>
   | Readonly<{ type: "bodySex"; sex: BodySex | null }>
   | Readonly<{ type: "fitAtlas"; on: boolean }>
   | Readonly<{ type: "toggleLayer"; layer: AtlasLayerId }>
   | Readonly<{ type: "toggleSystem"; system: OrganSystem }>
+  | Readonly<{ type: "toggleGroup"; group: string }>
   | Readonly<{ type: "highlight"; highlight: Highlight | null; from?: HighlightFrom }>
   | Readonly<{ type: "load"; load: AnatomyLoad }>
   | Readonly<{ type: "retry" }>;
@@ -98,6 +106,7 @@ export const initialAnatomyState: AnatomyState = {
   fitAtlas: false,
   layers: { muscle: true, skeleton: true, organs: true },
   hiddenSystems: [],
+  hiddenGroups: [],
   highlight: null,
   highlightFrom: null,
   load: { kind: "idle" },
@@ -117,6 +126,7 @@ const switchAtlas = (state: AnatomyState, atlasId: AtlasId): AnatomyState => {
     ...state,
     atlasId,
     hiddenSystems: [],
+    hiddenGroups: [],
     highlight: from ? from.highlights[ATLASES[atlasId].scheme] : null,
     load: { kind: "idle" },
   };
@@ -141,7 +151,7 @@ export const anatomyReducer = (
     case "atlas":
       return action.atlasId === state.atlasId
         ? state
-        : { ...switchAtlas(state, action.atlasId), atlasChosen: true };
+        : { ...switchAtlas(state, action.atlasId), atlasChosen: action.chosen ?? true };
     case "installed": {
       // A choice made before the status arrived is kept unless it is missing;
       // otherwise the atlas follows the body's sex.
@@ -178,6 +188,13 @@ export const anatomyReducer = (
         hiddenSystems: state.hiddenSystems.includes(action.system)
           ? state.hiddenSystems.filter((system) => system !== action.system)
           : [...state.hiddenSystems, action.system],
+      };
+    case "toggleGroup":
+      return {
+        ...state,
+        hiddenGroups: state.hiddenGroups.includes(action.group)
+          ? state.hiddenGroups.filter((group) => group !== action.group)
+          : [...state.hiddenGroups, action.group],
       };
     case "highlight":
       return {

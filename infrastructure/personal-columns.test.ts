@@ -134,6 +134,7 @@ describe("personal columns registry (#141)", () => {
       "personal_tables",
       "personal_table_chunks",
       "personal_variants",
+      "personal_routes",
       "twin_notes",
       "scheduled_tasks",
       "onboarding_profiles",

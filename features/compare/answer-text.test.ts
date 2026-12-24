@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   finishedAnswer,
+  isUnchecked,
   isWithheld,
   mayBecomeHeading,
   silentAnswerLine,
@@ -146,6 +147,26 @@ describe("withheld and silent answers (SPEC 2.5)", () => {
     expect(
       isWithheld({ abstained: false, answer_class: "declined_decision_support" }),
     ).toBe(true);
+  });
+
+  test("an answer with no lookup is shown when chosen; a declined one never is", () => {
+    const abstained = { abstained: true, answer_class: "information" } as const;
+    const declined = {
+      abstained: true,
+      answer_class: "declined_decision_support",
+    } as const;
+    expect(isWithheld(abstained, "withhold")).toBe(true);
+    expect(isWithheld(abstained, "show")).toBe(false);
+    expect(isUnchecked(abstained, "show")).toBe(true);
+    expect(isUnchecked(abstained, "withhold")).toBe(false);
+    for (const choice of ["withhold", "show"] as const) {
+      expect(isWithheld(declined, choice)).toBe(true);
+      expect(isUnchecked(declined, choice)).toBe(false);
+      expect(isUnchecked({ abstained: false, answer_class: "information" }, choice)).toBe(
+        false,
+      );
+      expect(isUnchecked(null, choice)).toBe(false);
+    }
   });
 
   test("the silent line agrees with the number of lookups", () => {

@@ -62,7 +62,7 @@ export const InsightCard = ({
           />
         ) : null}
         {(headerMeta || headerAction) && (
-          <div className="ml-auto flex shrink-0 items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1 pointer-coarse:-my-1.5">
             {headerMeta}
             {headerAction}
           </div>

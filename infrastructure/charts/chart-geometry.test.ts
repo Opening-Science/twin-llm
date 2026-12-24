@@ -4,7 +4,9 @@ import {
   countTicks,
   dateAxisTicks,
   extent,
+  fitLabel,
   fitTimeTicks,
+  labelWidth,
   labelIndexes,
   nearestIndex,
   niceTicks,
@@ -55,6 +57,22 @@ describe("helpers", () => {
     expect(labelIndexes(88, 8)).toEqual([0, 11, 22, 33, 44, 55, 66, 87]);
     expect(labelIndexes(3, 10)).toEqual([0, 1, 2]);
     expect(labelIndexes(0, 5)).toEqual([]);
+  });
+
+  test("fitLabel keeps a label that fits and cuts one that does not from its end", () => {
+    expect(fitLabel("answered", 140, 12)).toBe("answered");
+    const cut = fitLabel("SUBJECT_SCOPE_VIOLATION", 139, 12);
+    expect(cut.startsWith("SUBJECT_")).toBe(true);
+    expect(cut.endsWith("…")).toBe(true);
+    expect(labelWidth(cut, 12)).toBeLessThanOrEqual(139);
+  });
+
+  test("capitals count wider than lower case", () => {
+    expect(labelWidth("SCOPE", 12)).toBeGreaterThan(labelWidth("scope", 12));
+  });
+
+  test("fitLabel always keeps at least one character", () => {
+    expect(fitLabel("MIXED_UNITS", 5, 12)).toBe("M…");
   });
 
   test("truncateLabel cuts with an ellipsis", () => {

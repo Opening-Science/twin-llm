@@ -24,6 +24,16 @@ const thread = (id: string): ShellThread => ({
 });
 
 describe("static items", () => {
+  test("the Mac app's server, with no Lab, offers no Lab page", () => {
+    const hrefs = pageItems(null).flatMap((item) =>
+      item.href === undefined ? [] : [item.href],
+    );
+    expect(hrefs.filter((href) => href === "/lab" || href.startsWith("/lab/"))).toEqual(
+      [],
+    );
+    expect(hrefs).toContain("/docs");
+  });
+
   test("pages in the box's order, Lab parts after the Lab", () => {
     expect(
       pageItems([{ title: "Long jobs", line: "jobs", path: "/lab/jobs" }]).map(
@@ -35,8 +45,17 @@ describe("static items", () => {
       "Customize",
       "Customize · Agents",
       "Customize · Connectors",
+      "Customize · Memory",
+      "Customize · Tasks",
+      "Customize · Privacy",
+      "Customize · Settings",
+      "Customize · New skill",
       "Digital Twin",
+      "Digital Twin · Your Day",
+      "Digital Twin · Twin Recap",
+      "Scans",
       "Customize · Data",
+      "Synthetic cohort · Overview",
       "Synthetic cohort · Subjects",
       "Synthetic cohort · Training data",
       "Models",

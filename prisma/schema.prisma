@@ -274,6 +274,9 @@ model Exchange {
   /// The scheduled task that asked it; null for a person, or when the task
   /// that asked an old scheduled turn cannot be told apart.
   scheduleId       String?        @map("schedule_id")
+  /// How many images the question carried. Their bytes are never stored: the
+  /// thread shows "1 image, not kept" and later turns send a placeholder line.
+  imageCount       Int?           @map("image_count")
 
   conversation Conversation   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   schedule     ScheduledTask? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
@@ -566,6 +569,7 @@ model VitronicSubject {
   snapshots       VitronicSnapshot[]
   whoopConnection SubjectWhoopConnection?
   whoopSnapshots  SubjectWhoopSnapshot[]
+  routes          PersonalRoute[]
 
   @@index([userId, isSelf])
   @@map("vitronic_subjects")
@@ -648,7 +652,7 @@ model GenomeReport {
 model PersonalDataset {
   id             String   @id @default(cuid())
   userId         String   @map("user_id")
-  /// "fhir", "lab-csv", "table", "apple-health", "wearable" or "vcf".
+  /// "fhir", "lab-csv", "table", "apple-health", "wearable", "vcf" or "gpx".
   kind           String
   name           String
   sourceFileName String   @map("source_file_name")
@@ -660,7 +664,7 @@ model PersonalDataset {
   byteSize       Int      @map("byte_size")
   /// "ready": written whole in one transaction.
   status         String   @default("ready")
-  /// Rows stored: observations plus clinical records, or table rows.
+  /// Rows stored: observations plus clinical records, table rows, or routes.
   rowCount       Int      @map("row_count")
   /// Earliest and latest date stored, ISO text as the review showed it.
   firstAt        String?  @map("first_at")
@@ -676,6 +680,7 @@ model PersonalDataset {
   table           PersonalTable?
   tableChunks     PersonalTableChunk[]
   variants        PersonalVariant[]
+  routes          PersonalRoute[]
 
   @@unique([userId, sha256Index])
   @@index([userId, createdAt])
@@ -707,9 +712,14 @@ model PersonalObservation {
   lookupIndex        String?  @map("lookup_index")
   /// Keyed hash of system, code, name and unit: one series, for grouping.
   seriesIndex        String?  @map("series_index")
+  /// Keyed hash of `sourceRef`, set only for readings the Mac app passes on
+  /// from the iPhone: one reading, so a resent day or sample replaces its row.
+  /// Null for imported rows (null keys never clash in the unique index).
+  sourceIndex        String?  @map("source_index")
 
   dataset PersonalDataset @relation(fields: [datasetId], references: [id], onDelete: Cascade)
 
+  @@unique([datasetId, sourceIndex])
   @@index([datasetId])
   @@index([userId, lookupIndex, effectiveAt])
   @@index([userId, datasetId, seriesIndex])
@@ -767,6 +777,34 @@ model PersonalTableChunk {
 
   @@unique([datasetId, chunkIndex])
   @@map("personal_table_chunks")
+}
+
+/// One recorded track of an imported GPX file: where a person walked, for
+/// Twin Recap's "Where you moved" card. Never read by a chat tool. The points
+/// are sealed in personal mode (#141); the times stay plain so a period's
+/// routes are found without opening any. `subjectId` is a scan subject the
+/// person picked, or null for the person themself.
+model PersonalRoute {
+  id         String   @id @default(cuid())
+  datasetId  String   @map("dataset_id")
+  userId     String   @map("user_id")
+  subjectId  String?  @map("subject_id")
+  startedAt  DateTime @map("started_at")
+  endedAt    DateTime @map("ended_at")
+  /// Metres along the ground, as text; sealed in personal mode.
+  distanceM  String   @map("distance_m")
+  pointCount Int      @map("point_count")
+  /// JSON [[lat, lon, seconds from start], ...]; sealed in personal mode.
+  points     String
+  /// "track 2": where it came from in the file; sealed in personal mode.
+  sourceRef  String   @map("source_ref")
+
+  dataset PersonalDataset  @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  subject VitronicSubject? @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([datasetId])
+  @@index([userId, subjectId, startedAt])
+  @@map("personal_routes")
 }
 
 /// One record of an imported genome VCF (#180, docs/personal-data.md): the

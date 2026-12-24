@@ -6,6 +6,11 @@ import {
   turnModelName,
 } from "@/infrastructure/model-catalog";
 import { readableTitle } from "@/infrastructure/readable-title";
+import {
+  imageOnlyTitle,
+  MAX_CHAT_IMAGES,
+  TOO_MANY_IMAGES_SENTENCE,
+} from "@/infrastructure/chat-images";
 
 import type { PickedModel } from "./conversation";
 
@@ -32,6 +37,8 @@ export type TurnPlanInput = Readonly<{
   modelIds: readonly string[];
   skill?: string | null;
   label?: string | null;
+  /** How many images the prompt carries; the images themselves never come here. */
+  imageCount?: number;
 }>;
 
 export type TurnPlan = Readonly<{
@@ -40,6 +47,8 @@ export type TurnPlan = Readonly<{
   skill: string | null;
   label: string | null;
   title: string;
+  /** Set when the prompt carried images: how many, so the thread can say so. */
+  imageCount?: number;
 }>;
 
 export type PlanResult =
@@ -55,10 +64,17 @@ export const planTurn = (
   provider: string,
 ): PlanResult => {
   const prompt = input.prompt.trim();
-  if (prompt === "") return { ok: false, error: EMPTY_PROMPT_SENTENCE };
+  const imageCount = input.imageCount ?? 0;
+  // A prompt may be images only; with neither, there is nothing to send.
+  if (prompt === "" && !(Number.isInteger(imageCount) && imageCount > 0)) {
+    return { ok: false, error: EMPTY_PROMPT_SENTENCE };
+  }
   const ids = [...new Set(input.modelIds)];
   if (ids.length < MIN_SELECTED_MODELS || ids.length > MAX_SELECTED_MODELS) {
     return { ok: false, error: MODEL_COUNT_SENTENCE };
+  }
+  if (!Number.isInteger(imageCount) || imageCount < 0 || imageCount > MAX_CHAT_IMAGES) {
+    return { ok: false, error: TOO_MANY_IMAGES_SENTENCE };
   }
   if (catalog === null) return { ok: false, error: NO_CATALOG_SENTENCE };
   if (ids.some((id) => findCatalogRow(id, catalog) === null)) {
@@ -84,7 +100,11 @@ export const planTurn = (
       })),
       skill,
       label: label === "" || label === prompt ? null : label,
-      title: planTitle(prompt, skill),
+      title:
+        prompt === "" && skill === null
+          ? imageOnlyTitle(imageCount)
+          : planTitle(prompt, skill),
+      ...(imageCount > 0 ? { imageCount } : {}),
     },
   };
 };

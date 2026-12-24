@@ -45,11 +45,56 @@ const BEFORE_LAB: readonly Page[] = [
     href: "/customize/connectors",
     keywords: "wearables, Oura, Whoop, Google Health, Ark, genome",
   },
+  {
+    title: "Customize · Memory",
+    href: "/customize/memory",
+    keywords: "twin notes, compact, load notes into new chats",
+  },
+  {
+    title: "Customize · Tasks",
+    href: "/customize/tasks",
+    keywords: "scheduled, schedule a skill, daily, weekly, notify",
+  },
+  {
+    title: "Customize · Privacy",
+    href: "/customize/privacy",
+    keywords: "consent, training, what left this machine, disclosure record",
+  },
+  {
+    title: "Customize · Settings",
+    href: "/customize/settings",
+    keywords: "knowledge sources, live lookups, PubMed, Ensembl, safe defaults",
+  },
+  {
+    title: "Customize · New skill",
+    href: "/customize/skills/new",
+    keywords: "make a skill, own skill",
+  },
   { title: "Digital Twin", href: "/digital-twin", keywords: "body, anatomy, organs, 3D" },
+  {
+    title: "Digital Twin · Your Day",
+    href: "/digital-twin/your-day",
+    keywords: "Twin Replay, replay a day, ten days, sleep, heart rate",
+  },
+  {
+    title: "Digital Twin · Twin Recap",
+    href: "/digital-twin/recap",
+    keywords: "recap, story, last days, where you moved",
+  },
+  {
+    title: "Scans",
+    href: "/scans",
+    keywords: "open-data scans, examples, organ outlines, sizes",
+  },
   {
     title: "Customize · Data",
     href: "/customize/data",
     keywords: "your imports, synthetic cohort",
+  },
+  {
+    title: "Synthetic cohort · Overview",
+    href: "/customize/data/cohort",
+    keywords: "synthetic people, totals, sex and age, measurements",
   },
   {
     title: "Synthetic cohort · Subjects",
@@ -75,9 +120,10 @@ const AFTER_LAB: readonly Page[] = [
   { title: "Get started", href: "/start", keywords: "setup, onboarding" },
 ];
 
-export const pageItems = (lab: readonly LabPage[]): readonly SearchItem[] => [
-  ...BEFORE_LAB.map(page),
-  ...lab.map(({ title, line, path }) =>
+/** With `lab` null (the Mac app's server) no Lab page is offered. */
+export const pageItems = (lab: readonly LabPage[] | null): readonly SearchItem[] => [
+  ...BEFORE_LAB.filter((item) => lab !== null || item.href !== "/lab").map(page),
+  ...(lab ?? []).map(({ title, line, path }) =>
     page({ title: `Lab · ${title}`, href: path, keywords: line }),
   ),
   ...AFTER_LAB.map(page),
@@ -111,7 +157,7 @@ export type StaticSearchItems = Readonly<{
 }>;
 
 export const staticSearchItems = (
-  input: Readonly<{ lab: readonly LabPage[]; commands: readonly CommandEntry[] }>,
+  input: Readonly<{ lab: readonly LabPage[] | null; commands: readonly CommandEntry[] }>,
 ): StaticSearchItems => ({
   pages: pageItems(input.lab),
   commands: commandItems(input.commands),

@@ -13,23 +13,31 @@ import {
 } from "three";
 
 import {
+  applyBoneVeil,
   attachLayerFade,
+  BONE_VEIL,
   blendModeFor,
   createLayerMaterial,
   createLayerUniforms,
   HIGHLIGHT_INTENSITY,
+  HIGHLIGHT_TINT,
   highlightTint,
   isHighlighted,
   LAYER_COLOURS,
   LAYER_FADE_CACHE_KEY,
+  NEUTRAL_INTENSITY,
+  OWN_HUE,
+  OWN_HUE_INTENSITY,
+  ownHueLift,
   applySweep,
   patchLayerFragment,
   patchLayerVertex,
   RIM_ONLY_FADE,
   setBlendMode,
   setHighlighted,
+  vividLightness,
 } from "./layer-material";
-import { oklchOfLinear } from "@/infrastructure/ui-kit/oklch-contrast";
+import { inGamut, oklchOfLinear } from "@/infrastructure/ui-kit/oklch-contrast";
 
 import { BRAND_PALETTE } from "../twin-palette";
 
@@ -55,6 +63,7 @@ describe("three 0.184 shader anchors", () => {
     expect(count(source, "#include <common>")).toBe(1);
     expect(count(source, "#include <alphahash_fragment>")).toBe(1);
     expect(count(source, "#include <emissivemap_fragment>")).toBe(1);
+    expect(count(source, "#include <opaque_fragment>")).toBe(1);
     const alpha = source.indexOf("#include <alphahash_fragment>");
     expect(alpha).toBeLessThan(source.indexOf("#include <normal_fragment_begin>"));
     expect(alpha).toBeLessThan(source.indexOf("#include <emissivemap_fragment>"));
@@ -127,6 +136,72 @@ describe("attachLayerFade", () => {
 
   test("skips materials without the standard shader", () => {
     expect(attachLayerFade(new MeshBasicMaterial(), createLayerUniforms(0))).toBeNull();
+  });
+});
+
+describe("the bones seen through in the Organs view", () => {
+  test("a soft, light layer: a faint fill and a soft line, never an opaque shell", () => {
+    expect(BONE_VEIL.floor).toBeGreaterThan(0);
+    expect(BONE_VEIL.floor).toBeLessThanOrEqual(0.1);
+    expect(BONE_VEIL.peak).toBeGreaterThan(BONE_VEIL.floor);
+    expect(BONE_VEIL.peak).toBeLessThanOrEqual(0.4);
+    expect(BONE_VEIL.tint).toBeGreaterThan(0.5);
+    expect(BONE_VEIL.tint).toBeLessThan(1);
+  });
+
+  test("puts the theme's bone token on the layer, with no rim glow of its own", () => {
+    const uniforms = createLayerUniforms(0);
+    expect(uniforms.uRimPeak.value).toBe(0.92);
+    expect(uniforms.uVeil.value.w).toBe(0);
+    const bone = new Color(BRAND_PALETTE.dark["twin-bone"]);
+    applyBoneVeil(uniforms, bone);
+    expect(uniforms.uGlassFloor.value).toBe(BONE_VEIL.floor);
+    expect(uniforms.uRimPeak.value).toBe(BONE_VEIL.peak);
+    expect(uniforms.uRimColor.value.getHex()).toBe(0);
+    expect(uniforms.uVeil.value.toArray()).toEqual([
+      bone.r,
+      bone.g,
+      bone.b,
+      BONE_VEIL.tint,
+    ]);
+  });
+
+  test("the bone token is lighter than the background in dark, darker in light", () => {
+    const lightness = (hex: string) => {
+      const c = new Color(hex);
+      return oklchOfLinear([c.r, c.g, c.b])[0];
+    };
+    for (const theme of ["dark", "light"] as const) {
+      const palette = BRAND_PALETTE[theme];
+      const bone = lightness(palette["twin-bone"]);
+      const background = lightness(palette.background);
+      const foreground = lightness(palette.foreground);
+      // Between the two, closer to neither: low contrast, never bright white.
+      expect(bone).toBeGreaterThan(Math.min(background, foreground) + 0.15);
+      expect(bone).toBeLessThan(Math.max(background, foreground) - 0.1);
+    }
+  });
+
+  test("the veil recolours only a rim-only layer, under the glows, and is off by default", () => {
+    const patched = patchLayerFragment(ShaderLib.standard.fragmentShader);
+    expect(patched).toContain("mix( uGlassFloor, uRimPeak, twinRim )");
+    const veil = patched.indexOf(
+      "outgoingLight = mix( outgoingLight - totalEmissiveRadiance",
+    );
+    expect(veil).toBeGreaterThan(-1);
+    expect(veil).toBeLessThan(patched.indexOf("#include <opaque_fragment>"));
+    expect(patched.lastIndexOf("#ifdef TWIN_RIM_ONLY", veil)).toBeGreaterThan(
+      patched.indexOf("#include <emissivemap_fragment>"),
+    );
+    expect(patched.slice(veil)).toContain("uVeil.a ) + totalEmissiveRadiance;");
+  });
+
+  test("leaves the organs' uniforms alone", () => {
+    const organs = createLayerUniforms(0);
+    applyBoneVeil(createLayerUniforms(0), new Color(BRAND_PALETTE.dark["twin-bone"]));
+    expect(organs.uVeil.value.w).toBe(0);
+    expect(organs.uRimPeak.value).toBe(0.92);
+    expect(organs.uGlassFloor.value).toBe(0);
   });
 });
 
@@ -286,6 +361,18 @@ describe("highlightTint", () => {
     expect(liver).toBeGreaterThan(ringLightness);
   });
 
+  test("lights the heart clearly apart from the unlit lungs in both themes (#716)", () => {
+    const [lungs] = oklch(new Color(LAYER_COLOURS.respiratory));
+    for (const ring of rings) {
+      const [heart, chroma] = oklch(
+        highlightTint(new Color(LAYER_COLOURS.cardiovascular), new Color(ring)),
+      );
+      const [, ringChroma] = oklch(new Color(ring));
+      expect(lungs - heart).toBeGreaterThan(0.15);
+      expect(chroma).toBeGreaterThan(ringChroma);
+    }
+  });
+
   test("leaves its inputs alone", () => {
     const base = new Color(LAYER_COLOURS.nervous);
     const ring = new Color(BRAND_PALETTE.light.ring);
@@ -295,7 +382,81 @@ describe("highlightTint", () => {
   });
 });
 
+describe("vividLightness", () => {
+  test("is where sRGB shows the ring's hue with the most chroma", () => {
+    for (const ring of [BRAND_PALETTE.light.ring, BRAND_PALETTE.dark.ring]) {
+      const [, , hue] = oklch(new Color(ring));
+      const vivid = vividLightness(hue);
+      const chromaAt = (lightness: number): number =>
+        Array.from({ length: 41 }, (_, i) => i * 0.01)
+          .filter((c) => inGamut([lightness, c, hue]))
+          .at(-1) ?? 0;
+      expect(chromaAt(vivid)).toBeGreaterThanOrEqual(chromaAt(vivid - 0.1));
+      expect(chromaAt(vivid)).toBeGreaterThanOrEqual(chromaAt(vivid + 0.1));
+    }
+  });
+});
+
+/** Hue distance in degrees, across the 0/360 seam. */
+const hueGap = (a: number, b: number): number => {
+  const d = Math.abs(a - b) % 360;
+  return d > 180 ? 360 - d : d;
+};
+
+describe("ownHueLift", () => {
+  const tissues = Object.entries(LAYER_COLOURS).filter(([name]) => name !== "unassigned");
+
+  test("every tissue keeps its own hue when lit, never the focus blue", () => {
+    for (const ring of [BRAND_PALETTE.light.ring, BRAND_PALETTE.dark.ring]) {
+      const [, , ringHue] = oklch(new Color(ring));
+      for (const [, base] of tissues) {
+        const [, , baseHue] = oklch(new Color(base));
+        const [, , litHue] = oklch(ownHueLift(new Color(base)));
+        expect(hueGap(litHue, baseHue)).toBeLessThan(3);
+        expect(hueGap(litHue, ringHue)).toBeGreaterThan(20);
+      }
+    }
+  });
+
+  test("a lit part is lighter than it was, and no greyer", () => {
+    for (const [, base] of tissues) {
+      const [baseLightness, baseChroma] = oklch(new Color(base));
+      const [lightness, chroma] = oklch(ownHueLift(new Color(base)));
+      expect(lightness).toBeGreaterThan(baseLightness);
+      expect(chroma).toBeGreaterThan(baseChroma * 0.9);
+    }
+  });
+
+  test("leaves its input alone", () => {
+    const base = new Color(LAYER_COLOURS.cardiovascular);
+    ownHueLift(base);
+    expect(base.getHexString()).toBe(LAYER_COLOURS.cardiovascular.slice(1));
+  });
+});
+
 describe("setHighlighted", () => {
+  test("lit in its own hue, a part glows in its own colour and restores exactly", () => {
+    const material = createLayerMaterial({
+      colour: LAYER_COLOURS.reproductive,
+      vertexColors: true,
+      uniforms: createLayerUniforms(0),
+    });
+    const key = material.customProgramCacheKey();
+    expect(setHighlighted(material, OWN_HUE)).toBe(true);
+    expect(isHighlighted(material)).toBe(true);
+    expect(material.color.equals(ownHueLift(new Color(LAYER_COLOURS.reproductive)))).toBe(
+      true,
+    );
+    expect(material.emissive.getHexString()).toBe(LAYER_COLOURS.reproductive.slice(1));
+    expect(material.emissiveIntensity).toBe(OWN_HUE_INTENSITY);
+    expect(material.customProgramCacheKey()).toBe(key);
+    expect(setHighlighted(material, OWN_HUE)).toBe(false);
+    expect(setHighlighted(material, null)).toBe(true);
+    expect(material.color.getHexString()).toBe(LAYER_COLOURS.reproductive.slice(1));
+    expect(material.emissive.getHexString()).toBe("000000");
+    expect(material.emissiveIntensity).toBe(1);
+  });
+
   test("glows, then restores the exact original emissive", () => {
     const uniforms = createLayerUniforms(0);
     const material = createLayerMaterial({
@@ -312,7 +473,8 @@ describe("setHighlighted", () => {
 
     expect(setHighlighted(material, new Color(HIGHLIGHT_COLOUR))).toBe(true);
     expect(isHighlighted(material)).toBe(true);
-    expect(material.emissive.getHexString()).toBe(HIGHLIGHT_COLOUR.slice(1));
+    // The glow is the lit colour itself, not the paler ring (#716).
+    expect(material.emissive.equals(tinted)).toBe(true);
     expect(material.emissiveIntensity).toBe(HIGHLIGHT_INTENSITY);
     expect(material.color.equals(tinted)).toBe(true);
     // A uniform change only: same program, no recompile.
@@ -341,14 +503,32 @@ describe("setHighlighted", () => {
     setHighlighted(material, new Color(BRAND_PALETTE.dark.ring));
     expect(setHighlighted(material, null)).toBe(true);
     expect(setHighlighted(material, new Color(BRAND_PALETTE.light.ring))).toBe(true);
-    expect(material.emissive.getHexString()).toBe("1c4e8f");
-    expect(
-      material.color.equals(
-        highlightTint(new Color("#d6a06a"), new Color(BRAND_PALETTE.light.ring)),
-      ),
-    ).toBe(true);
+    const lit = highlightTint(new Color("#d6a06a"), new Color(BRAND_PALETTE.light.ring));
+    expect(material.color.equals(lit)).toBe(true);
+    expect(material.emissive.equals(lit)).toBe(true);
     setHighlighted(material, null);
     expect(material.color.getHexString()).toBe("d6a06a");
+  });
+
+  test("a neutral hover colour keeps its own lightness and a fainter glow in itself", () => {
+    for (const foreground of [
+      BRAND_PALETTE.light.foreground,
+      BRAND_PALETTE.dark.foreground,
+    ]) {
+      const material = createLayerMaterial({
+        colour: LAYER_COLOURS.skeleton,
+        vertexColors: false,
+        uniforms: createLayerUniforms(0),
+      });
+      const hover = new Color(foreground);
+      const [bone] = oklch(new Color(LAYER_COLOURS.skeleton));
+      const [hoverLightness] = oklch(hover);
+      setHighlighted(material, hover);
+      const [lit] = oklch(material.color);
+      expect(lit).toBeCloseTo(bone + (hoverLightness - bone) * HIGHLIGHT_TINT, 2);
+      expect(material.emissive.equals(hover)).toBe(true);
+      expect(material.emissiveIntensity).toBe(NEUTRAL_INTENSITY);
+    }
   });
 
   test("leaves materials without an emissive term alone", () => {
@@ -367,6 +547,6 @@ describe("setHighlighted", () => {
     setHighlighted(material, new Color(HIGHLIGHT_COLOUR));
     expect(setBlendMode(material, "fade")).toBe(true);
     expect(material.transparent).toBe(true);
-    expect(material.emissive.getHexString()).toBe(HIGHLIGHT_COLOUR.slice(1));
+    expect(isHighlighted(material)).toBe(true);
   });
 });

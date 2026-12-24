@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { pickEndDate, pickStartDate, windowLimits } from "./sync-window";
+import {
+  pickEndDate,
+  pickStartDate,
+  resolveSyncDateWindow,
+  SyncWindowError,
+  windowLimits,
+} from "./sync-window";
 
 const TODAY = "2026-11-18";
 const THIRTY = { startDate: "2026-10-20", endDate: "2026-11-18" } as const;
@@ -43,5 +49,26 @@ describe("the date pickers' window", () => {
   test("a cleared or malformed pick keeps the window", () => {
     expect(pickStartDate(THIRTY, "")).toEqual(THIRTY);
     expect(pickEndDate(THIRTY, "2026-02-31", TODAY)).toEqual(THIRTY);
+  });
+});
+
+describe("resolveSyncDateWindow (#1101)", () => {
+  test("no dates is the last 14 days, ending today", () => {
+    const { startDate, endDate } = resolveSyncDateWindow();
+    const days = (Date.parse(endDate) - Date.parse(startDate)) / 86_400_000 + 1;
+    expect(days).toBe(14);
+  });
+
+  test("a range of up to 90 days is kept as asked", () => {
+    const range = { startDate: "2026-01-01", endDate: "2026-03-31" };
+    expect(resolveSyncDateWindow(range)).toEqual(range);
+  });
+
+  test("a longer range throws, naming the limit, rather than syncing 14 days", () => {
+    expect(() =>
+      resolveSyncDateWindow({ startDate: "2026-01-01", endDate: "2026-04-01" }),
+    ).toThrow(
+      new SyncWindowError("A sync covers at most 90 days; this range is 91 days."),
+    );
   });
 });

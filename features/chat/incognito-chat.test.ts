@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { MockLanguageModelV4 } from "ai/test";
 
+import { IMAGE_ONLY_INSTRUCTION } from "@/infrastructure/chat-images";
 import {
   INCOGNITO_LOCAL_ONLY,
   INCOGNITO_LOCAL_ONLY_SENTENCE,
@@ -114,7 +115,12 @@ const localModel = () => {
 };
 
 const harness = (
-  options: Readonly<{ chatIsLocal?: boolean; signedIn?: boolean; agents?: boolean }> = {},
+  options: Readonly<{
+    chatIsLocal?: boolean;
+    signedIn?: boolean;
+    agents?: boolean;
+    vision?: boolean;
+  }> = {},
 ) => {
   const db = fakeDatabase();
   const model = localModel();
@@ -153,7 +159,7 @@ const harness = (
             ],
             { provider: "ollama", chatIsLocal: true, skills: [] },
           )
-        : [{ id: MODEL }];
+        : [{ id: MODEL, ...(options.vision === true ? { vision: true as const } : {}) }];
     },
     chatIsLocal: () => options.chatIsLocal ?? true,
     findAppUserId: async (actorId) => {
@@ -366,6 +372,68 @@ describe("POST /api/chat/incognito with an agent (#218)", () => {
     const response = await run.handle(post({ ...BODY, modelId: "agent:gp" }));
     expect(response.status).toBe(400);
     expect(run.resolved).toEqual([]);
+  });
+});
+
+describe("POST /api/chat/incognito with an image", () => {
+  // A made-up PNG: the signature, then zeros.
+  const PNG = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    Buffer.alloc(24),
+  ]).toString("base64");
+  const WITH_IMAGE = {
+    modelId: MODEL,
+    messages: [
+      { role: "user", content: PROMPT, images: [{ mediaType: "image/png", data: PNG }] },
+    ],
+  };
+
+  test("a model that can see gets it; only audit rows are written, none with the bytes", async () => {
+    const run = harness({ vision: true });
+    const response = await run.handle(post(WITH_IMAGE));
+    expect(response.status).toBe(200);
+    await response.text();
+    const question = run.model.doStreamCalls[0]?.prompt.at(-1)?.content;
+    expect(
+      Array.isArray(question) ? question.map((part) => part.type) : question,
+    ).toEqual(["text", "file"]);
+    expect(run.db.writes.filter(({ table }) => table !== "audit_events")).toEqual([]);
+    expect(run.db.audits.map((row) => [row.tool, row.rowCount])).toContainEqual([
+      "chat.images",
+      1,
+    ]);
+    expect(JSON.stringify(run.db.audits)).not.toContain(PNG);
+  });
+
+  test("a question of images only reaches the model with the fixed instruction", async () => {
+    const run = harness({ vision: true });
+    const response = await run.handle(
+      post({
+        modelId: MODEL,
+        messages: [
+          { role: "user", content: "", images: [{ mediaType: "image/png", data: PNG }] },
+        ],
+      }),
+    );
+    expect(response.status).toBe(200);
+    await response.text();
+    const question = run.model.doStreamCalls[0]?.prompt.at(-1)?.content;
+    expect(Array.isArray(question) ? question[0] : question).toEqual({
+      type: "text",
+      text: IMAGE_ONLY_INSTRUCTION,
+    });
+  });
+
+  test("a model that cannot see gets the words only", async () => {
+    const run = harness();
+    const response = await run.handle(post(WITH_IMAGE));
+    expect(response.status).toBe(200);
+    await response.text();
+    const question = run.model.doStreamCalls[0]?.prompt.at(-1)?.content;
+    expect(
+      Array.isArray(question) ? question.map((part) => part.type) : question,
+    ).toEqual(["text"]);
+    expect(run.db.audits.map((row) => row.tool)).not.toContain("chat.images");
   });
 });
 

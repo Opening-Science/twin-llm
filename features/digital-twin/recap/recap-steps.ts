@@ -16,6 +16,8 @@ export const CARD_MS: Readonly<Record<CardTiming, number>> = {
   // A cap only: the globe card moves on a breath after its flight lands.
   flight: 14000,
   guess: 4000,
+  // The Walking and running card: the demo body walks, then runs (PACE_CLIP_MS each).
+  motion: 12000,
 };
 
 /** Playback speeds, in the order the speed button steps through them. */

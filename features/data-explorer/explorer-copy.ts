@@ -16,7 +16,7 @@ export const DATA_LEDE =
 export const INTRO_TITLE = "What am I looking at?";
 
 export const INTRO_PARAGRAPHS = [
-  "These are made-up people. Synthea is a simulator: it invents residents and lives out their health records year by year, from check-ups and lab tests to hospital stays, using published statistics so the population looks realistic. No real person is in here.",
+  "These are synthetic people. Synthea is a simulator: it invents residents and lives out their health records year by year, from check-ups and lab tests to hospital stays, using published statistics so the population looks realistic. No real person is in here.",
   "TwinLLM's chat tools, the evaluation and the training conversations all read these rows. Only numbers with a unit are charted here.",
 ] as const;
 
@@ -75,6 +75,8 @@ export const COHORT_ROLES: Readonly<Record<string, string>> = {
     "Supplementary evaluation cohort for the rhythm and heart-brain items (S7b): 17 people aged 65 to 90. Never train on it.",
   "synthea-v4-1m-af":
     "Evaluation cohort for the cohort event rate items (hb): every person with atrial fibrillation in the 1M batches. Never train on it.",
+  "synthea-v4-seed2412":
+    "Demo cohort the Mac app opens with: 50 people aged 30 to 80, with synthetic wearables and body scans. Not for evaluation or training.",
 };
 
 export const EVAL_COHORT_ID = "synthea-v4-seed42";

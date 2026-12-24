@@ -3,7 +3,10 @@ import { describe, expect, test } from "bun:test";
 import type { InferUIMessageChunk } from "ai";
 
 import { timeseriesView } from "@/infrastructure/chat-view";
-import type { ChatUIMessage } from "@/infrastructure/model-response-metrics";
+import type {
+  ChatUIMessage,
+  ModelResponseMetrics,
+} from "@/infrastructure/model-response-metrics";
 
 import { twinUIMessageResponse, withViewParts } from "./twin-ui-stream";
 
@@ -124,5 +127,103 @@ describe("twinUIMessageResponse and the number check (#366)", () => {
   test("no check, no part", async () => {
     expect(await partsOf(Promise.resolve(false))).not.toContain("data-number-review");
     expect(await partsOf()).not.toContain("data-number-review");
+  });
+});
+
+describe("twinUIMessageResponse order: all text, then metadata, then finish", () => {
+  const METRICS: ModelResponseMetrics = {
+    modelId: "qwen3:4b",
+    timeToFirstTokenMs: 200,
+    tokensPerSecond: 12,
+    inputTokens: 900,
+    outputTokens: 40,
+    totalTokens: 940,
+    costUsd: 0,
+  };
+
+  const FINISH = '"type":"finish"';
+
+  const pause = (ms: number): Promise<void> =>
+    new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    });
+
+  /**
+   * Synthetic text in two halves. `finished` settles where `settleAt` says:
+   * between the halves (the store write wins the race) or as the stream closes.
+   */
+  const twoHalves = (settleAt: "between" | "close") => {
+    let settle: (metadata: ModelResponseMetrics | null) => void = () => undefined;
+    const finished = new Promise<ModelResponseMetrics | null>((resolve) => {
+      settle = resolve;
+    });
+    const modelStream = new ReadableStream<Chunk>({
+      start: async (controller) => {
+        controller.enqueue({ type: "start" });
+        controller.enqueue({ type: "text-start", id: "t1" });
+        controller.enqueue({ type: "text-delta", id: "t1", delta: "first half " });
+        if (settleAt === "between") settle(METRICS);
+        await pause(20);
+        controller.enqueue({ type: "text-delta", id: "t1", delta: "second half" });
+        controller.enqueue({ type: "text-end", id: "t1" });
+        controller.close();
+        if (settleAt === "close") settle(METRICS);
+      },
+    });
+    return { modelStream, finished };
+  };
+
+  const NEEDLES = [
+    '"first half "',
+    '"second half"',
+    '"text-end"',
+    '"message-metadata"',
+    FINISH,
+  ] as const;
+
+  const inOrder = (body: string): boolean => {
+    const positions = NEEDLES.map((needle) => body.indexOf(needle));
+    return positions.every(
+      (at, i) => at !== -1 && (i === 0 || at > (positions[i - 1] ?? -1)),
+    );
+  };
+
+  test.each(["between", "close"] as const)(
+    "finished settling %s the text still ends the stream after every text part",
+    async (settleAt) => {
+      const body = await twinUIMessageResponse({
+        ...twoHalves(settleAt),
+        onError: () => "failed",
+        heartbeatMs: 5,
+      }).text();
+      expect(inOrder(body)).toBe(true);
+    },
+  );
+
+  test("keep-alives go out while the model is quiet and stop after finish", async () => {
+    const body = await twinUIMessageResponse({
+      ...twoHalves("close"),
+      onError: () => "failed",
+      heartbeatMs: 5,
+    }).text();
+    expect(body).toContain('"data-heartbeat"');
+    expect(body.slice(body.indexOf(FINISH))).not.toContain("data-heartbeat");
+  });
+
+  test("a model stream that fails shows the safe message, never the provider's", async () => {
+    const modelStream = new ReadableStream<Chunk>({
+      start: (controller) => {
+        controller.enqueue({ type: "start" });
+        controller.error(new Error("provider secret: upstream 502 at 10.0.0.7"));
+      },
+    });
+    const body = await twinUIMessageResponse({
+      modelStream,
+      finished: Promise.resolve(null),
+      onError: () => "The model could not answer.",
+      heartbeatMs: 5,
+    }).text();
+    expect(body).toContain("The model could not answer.");
+    expect(body).not.toContain("provider secret");
   });
 });

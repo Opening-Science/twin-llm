@@ -63,7 +63,7 @@
   position: absolute;
   z-index: 2;
   inset: 0;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--border);
   border-radius: inherit;
   pointer-events: none;
 }
@@ -154,6 +154,69 @@
   overscroll-behavior-y: contain;
 }
 
+/* While the take-apart slider is offered, the stage stays pinned at the top
+   as the page scrolls, and the slider keeps clear of it, so the body and the
+   slider are on screen together in a narrow window or on a phone. */
+.twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-hero-stage {
+  position: sticky;
+  top: var(--page-block);
+  z-index: 5;
+  /* Pinned over the panel as the page scrolls: a soft shadow shows it sits
+     above, so the panel's edge reads as passing under, not cut. */
+  box-shadow: 0 0.75rem 1.25rem -0.75rem rgb(0 0 0 / 0.35);
+}
+
+/* Between the one-column layout and a row wide enough to give the stage
+   about 600px beside a 24rem panel, while the slider is offered, the stage
+   stays on top and the panel under it: the same sizes at every stop. */
+@container replay (min-width: 42rem) and (max-width: 61.999rem) {
+  .twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-workspace-side {
+    height: auto;
+  }
+
+  /* No scroll box of its own: the panel is as tall as its content and the
+     page scrolls, so the slider is never cut by a box's edge. */
+  .twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-workspace-controls {
+    max-height: none;
+    overflow: visible;
+    mask-image: none;
+    animation: none;
+  }
+
+  /* Pinned, the stage leaves room under it for the slider, its stop names and
+     the line under them. */
+  .twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-hero-stage {
+    height: min(var(--twin-pane-height), 45svh);
+  }
+}
+
+/* Scrolled down, the panel's top edge fades out, so a row half under it
+   reads as "more above" rather than cut off. At the top nothing fades. */
+@property --twin-controls-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes twin-controls-fade {
+  to {
+    --twin-controls-fade: 1.75rem;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .twin-workspace-controls {
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--twin-controls-fade));
+    animation: twin-controls-fade linear both;
+    animation-timeline: scroll(self);
+    animation-range: 0 2rem;
+  }
+}
+
 @container replay (min-width: 42rem) {
   .twin-workspace-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
@@ -161,6 +224,13 @@
 
   .twin-workspace-side {
     height: var(--twin-pane-height);
+  }
+
+  /* Your Twin keeps one set of proportions in every state: the stage takes
+     most of the row and the panel stays slim beside it, at the same height.
+     Taking the twin apart never resizes the stage; the camera fits each stop. */
+  .twin-workspace[data-view="twin"] .twin-workspace-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 24rem);
   }
 
   .twin-workspace-controls {
@@ -290,7 +360,7 @@
   bottom: 0;
   z-index: 6;
   padding-block: 0.375rem 0.5rem;
-  background: linear-gradient(to top, var(--color-background) 80%, transparent);
+  background: linear-gradient(to top, var(--background) 80%, transparent);
 }
 
 @media (width >= 64rem) {
@@ -565,6 +635,11 @@
   /* The tint of the prompt box at Ultra effort (#366): decoration only, never
      data and never a control. */
   --effort-ultra: oklch(0.55 0.16 295);
+
+  /* The 3D twin's bones when seen through in the Organs view: a quiet warm
+     grey a little darker than the background, so the skeleton gives shape
+     without competing with the organs. Decoration only, never data. */
+  --twin-bone: oklch(0.66 0.012 95); /* #94928a */
 }
 
 .dark {
@@ -610,6 +685,9 @@
   --popover-foreground: oklch(0.978 0.0053 106.5);
 
   --effort-ultra: oklch(0.76 0.12 295);
+
+  /* Lighter than the background here, still well below the foreground. */
+  --twin-bone: oklch(0.82 0.014 95); /* #c7c4ba */
 }
 
 @theme inline {
@@ -747,12 +825,12 @@
   *,
   ::before,
   ::after {
-    border-color: var(--color-border);
+    border-color: var(--border);
   }
 
   body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
+    background-color: var(--background);
+    color: var(--foreground);
     font-family: var(--font-sans);
     font-synthesis-weight: none;
     text-rendering: optimizeLegibility;
@@ -762,7 +840,7 @@
      any ancestor with hidden overflow, and cards and table rows have it. Any
      component that removes the outline must provide its own visible focus. */
   :focus-visible {
-    outline: 2px solid var(--color-ring);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 
@@ -816,7 +894,7 @@
     @apply bg-muted text-foreground;
   }
   .shell-toggle {
-    @apply text-muted-foreground hover:text-foreground hover:bg-muted bg-background/80 fixed top-3 left-3 z-40 inline-flex size-9 items-center justify-center rounded-lg backdrop-blur;
+    @apply text-muted-foreground hover:text-foreground hover:bg-muted bg-background/80 fixed top-3 left-3 z-40 inline-flex size-9 items-center justify-center rounded-lg backdrop-blur after:absolute after:-inset-1 after:content-[""];
   }
   [data-sidebar="pinned"] .shell-toggle {
     @apply lg:hidden;
@@ -853,6 +931,31 @@
   .shell-main:not(:has(.thread-bar)) {
     @apply lg:pt-10;
   }
+  /* The ask page fills the screen. On a phone without a thread bar the band
+     above takes 3rem of it, so the page is that much shorter and the ask box
+     stays above the research footer. */
+  .compare-page {
+    @apply flex min-h-full flex-col;
+  }
+  .shell-main:not(:has(.thread-bar)) > .compare-page {
+    @apply max-lg:min-h-[calc(100%-3rem)];
+  }
+  /* On a short phone screen the pinned ask area would slide over the
+     subtitle, so it steps aside while the keyboard is up (the page shrinks
+     to under 520px). With More open on a screen under 700px the whole
+     greeting steps aside: the person is choosing a question, and the list
+     with the ask box below it would otherwise cover the title. */
+  @media (max-height: 520px) {
+    .compare-empty-line {
+      @apply max-lg:hidden;
+    }
+  }
+  @media (max-height: 700px) {
+    .compare-page:has(.suggestion-more[aria-expanded="true"]) .compare-empty > h1,
+    .compare-page:has(.suggestion-more[aria-expanded="true"]) .compare-empty-line {
+      @apply max-lg:hidden;
+    }
+  }
   [data-sidebar="pinned"] .shell-main:not(:has(.thread-bar)) {
     @apply lg:pt-0;
   }
@@ -885,7 +988,7 @@
     @apply bg-muted;
   }
   .search-kbd {
-    @apply border-border rounded border px-1 py-px font-mono text-[11px];
+    @apply border-border rounded border px-1 py-px font-mono text-[0.6875rem];
   }
 
   /* --- Export notice (#531, features/app-shell/export-notice.tsx) ---
@@ -901,6 +1004,22 @@
     @apply mt-4 flex justify-end gap-2;
   }
   /* --- end Export notice (#531) --- */
+
+  /* Below lg the activity ring sits at the header row's right end (the
+     activity tray's block): the thread's "…" and the home's incognito button
+     step left for it while it shows. */
+  .thread-bar-ring-space {
+    @apply hidden;
+  }
+  body:has(.activity-pill) .thread-bar-ring-space {
+    @apply block w-11 shrink-0 lg:hidden;
+  }
+  .compare-incognito-place {
+    @apply fixed top-2.5 right-4 z-40 sm:right-6;
+  }
+  body:has(.activity-pill) .compare-incognito-place {
+    @apply right-[4.25rem] sm:right-[5.25rem] lg:right-6;
+  }
 
   /* A saved thread's title row; it leaves room for the floating button. */
   /* 10px off the top, centred on the same line as .shell-toggle (top-3 + size-9 / 2 = 30px). */
@@ -918,8 +1037,10 @@
   /* The research footer (features/app-shell/research-footer.tsx). From 640px
      both sentences, each kept whole; the dot only where both fit on one line.
      On a phone one line that opens in place. */
+  /* From lg the activity pill sits in the footer's right margin: the same
+     margin on both sides keeps the text centred and out from under it. */
   .research-footer {
-    @apply border-border text-muted-foreground border-t px-4 py-1.5 text-center text-xs leading-snug;
+    @apply border-border text-muted-foreground border-t px-4 py-1.5 text-center text-xs leading-snug lg:px-32;
   }
   .research-footer-half {
     @apply inline-block;
@@ -970,7 +1091,7 @@
     line-height: var(--text-xs--line-height);
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--color-muted-foreground);
+    color: var(--muted-foreground);
   }
 
   /* A large measured value; in this product the number is the headline. */
@@ -988,7 +1109,7 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     line-height: var(--text-xs--line-height);
-    color: var(--color-muted-foreground);
+    color: var(--muted-foreground);
     transition-property: color, opacity;
     transition-duration: 150ms;
     transition-timing-function: var(--default-transition-timing-function);
@@ -997,14 +1118,14 @@
     opacity: 0.45;
   }
   .metric-value {
-    color: var(--color-foreground);
+    color: var(--foreground);
     font-weight: 700;
   }
 
   /* A card-like framed area. */
   .surface {
-    background-color: var(--color-card);
-    border: 1px solid var(--color-border);
+    background-color: var(--card);
+    border: 1px solid var(--border);
     border-radius: var(--radius-xl);
   }
 
@@ -1016,7 +1137,7 @@
   /* Where a value comes from, beside the value. Measured has a solid edge,
      derived a dashed one, so the two differ without colour. */
   .provenance-tag {
-    @apply border-input text-muted-foreground inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium;
+    @apply border-input text-muted-foreground inline-flex items-center rounded-full border px-2 py-0.5 text-[0.6875rem] font-medium;
   }
 
   .provenance-tag[data-provenance="derived"] {
@@ -1076,8 +1197,11 @@
     @apply justify-self-end;
   }
 
+  /* Taller than the screen with a long receipt: it scrolls, and the bottom
+     padding lets the last row scroll fully into view rather than stopping
+     half cut. No fade: the Recap has no gradients (docs/brand.md). */
   .recap-side-cards {
-    @apply max-h-[calc(100dvh-3rem)] justify-self-start overflow-y-auto pe-2;
+    @apply max-h-[calc(100dvh-3rem)] justify-self-start overflow-y-auto pe-2 pb-10;
   }
 
   .recap-side-title {
@@ -1142,6 +1266,42 @@
 
     .recap-card .recap-twin[data-size="small"] {
       @apply h-[min(16rem,34cqh)];
+    }
+
+    /* Where you moved: only the globe or map frame gives up height, down to
+       10rem, and stays square; the latest walk below it keeps its size. So
+       the card fits above Save on a short laptop screen (1280 × 720). */
+    .recap-card .recap-hero:has(> .recap-globe-frame) {
+      @apply min-h-0 shrink;
+    }
+
+    .recap-card .recap-hero:has(> .recap-globe-frame) > :not(.recap-globe-frame) {
+      @apply shrink-0;
+    }
+
+    .recap-card .recap-hero > .recap-globe-frame {
+      @apply h-[min(20rem,calc(100cqi-3rem))] min-h-40 w-auto max-w-full;
+    }
+
+    /* A hero with the twin in it may shrink, but only the twin gives up
+       height, down to 10rem (8rem for the small twin beside a chart); the
+       words beside it keep their size. So a card fits above Save on a
+       laptop screen (1280 × 800) without scrolling, and on a taller one the
+       twin keeps its full size. */
+    .recap-card .recap-hero:has(> .recap-twin) {
+      @apply min-h-0 shrink;
+    }
+
+    .recap-card .recap-hero:has(> .recap-twin) > :not(.recap-twin) {
+      @apply shrink-0;
+    }
+
+    .recap-card .recap-hero:has(> .recap-twin) > .recap-twin {
+      @apply min-h-40 shrink;
+    }
+
+    .recap-card .recap-hero:has(> .recap-twin) > .recap-twin[data-size="small"] {
+      @apply min-h-32;
     }
   }
 
@@ -1310,8 +1470,29 @@
     @apply text-foreground absolute inset-0 size-full opacity-0 transition-opacity duration-700 data-shown:opacity-100 motion-reduce:transition-none;
   }
 
+  /* Prototype: the walk over an offline street map (?map=1), credited to OpenStreetMap. */
+  .recap-street-map {
+    @apply absolute inset-0 overflow-hidden rounded-2xl opacity-0 transition-opacity duration-700 data-shown:opacity-100 motion-reduce:transition-none;
+  }
+
+  .recap-street-map .maplibregl-ctrl-attrib {
+    @apply bg-card/80 text-muted-foreground text-[0.625rem];
+  }
+
+  .recap-street-map .maplibregl-ctrl-attrib a {
+    @apply text-muted-foreground;
+  }
+
+  .recap-street-start {
+    @apply border-foreground bg-card block size-3.5 rounded-full border-2;
+  }
+
+  .recap-street-end {
+    @apply bg-foreground block size-2 rounded-full;
+  }
+
   .recap-arrival {
-    @apply text-center font-mono text-xl tabular-nums opacity-0 transition-opacity duration-700 data-shown:opacity-100;
+    @apply text-center font-mono text-xl text-balance tabular-nums opacity-0 transition-opacity duration-700 data-shown:opacity-100;
   }
 
   /* The big one: a giant number, its words, and a dot per night. */
@@ -1449,6 +1630,15 @@
     --recap-stat: var(--recap-accent);
   }
 
+  /* The Walking and running card: two speeds, the one the body is moving at lit. */
+  .recap-stats[data-count="2"] {
+    @apply grid-cols-2;
+  }
+
+  .recap-stats[data-count="1"] {
+    @apply grid-cols-1;
+  }
+
   /* A card's receipt: a sheet over the card on a phone, a panel on the
      right on a wide screen. A gap reads "No data" in its own quiet style. */
   .recap-sheet {
@@ -1493,12 +1683,14 @@
     @apply flex justify-between gap-4;
   }
 
+  /* A long label ("Resting heart rate, your previous 7 days") wraps rather
+     than pushing its value out of the narrow side column. */
   .recap-receipt-rows dt {
-    @apply text-muted-foreground shrink-0 whitespace-nowrap;
+    @apply text-muted-foreground min-w-0;
   }
 
   .recap-receipt-rows dd {
-    @apply text-end font-mono tabular-nums;
+    @apply max-w-[60%] shrink-0 text-end font-mono break-words tabular-nums;
   }
 
   .recap-receipt-meta {
@@ -1581,6 +1773,40 @@
   .bottom-sheet-body {
     @apply flex max-h-[88dvh] flex-col gap-3 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))];
   }
+
+  /* ── The prompt bar on a phone (docs/phone-view.md) ── Below lg one row:
+     +, the box and Send, in a rounded bar. The controls sit behind + in the
+     ask sheet; a changed setting shows as a quiet chip above the bar. From
+     lg none of this shows and the desktop bar is as it was. */
+  .prompt-form {
+    @apply max-lg:gap-1 max-lg:rounded-[1.625rem] max-lg:p-1.5;
+  }
+  .prompt-form button[type="submit"] {
+    @apply max-lg:relative max-lg:size-10 max-lg:rounded-full max-lg:after:absolute max-lg:after:-inset-0.5 max-lg:after:content-[""];
+  }
+  .ask-plus {
+    @apply border-input hover:bg-muted text-foreground relative inline-flex size-10 shrink-0 items-center justify-center rounded-full border transition-colors after:absolute after:-inset-0.5 after:content-[""] lg:hidden;
+  }
+  .ask-chips {
+    @apply mb-2 flex flex-wrap gap-1.5 self-start rounded-full text-left lg:hidden;
+  }
+  .ask-chip {
+    @apply bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-xs;
+  }
+  .ask-sheet {
+    @apply flex flex-col gap-1;
+  }
+  .ask-row {
+    @apply border-border flex min-h-12 items-center justify-between gap-3 border-b py-1 text-[0.9375rem];
+  }
+  .ask-row > button,
+  .ask-row-action {
+    @apply text-foreground hover:bg-muted min-h-11 rounded-full px-3 text-sm font-medium disabled:opacity-50;
+  }
+  .ask-row > button[data-slot="popover-trigger"] {
+    @apply border-input border;
+  }
+  /* ── end of the prompt bar on a phone ── */
 
   /* Your Day on a phone (#984): one line per measure, a tap opens its card. */
   .compact-rows {
@@ -1837,7 +2063,7 @@
      on the text), so the box around it carries the focus ring while it has
      the keyboard. */
   .surface:has(> textarea:focus-visible) {
-    outline: 2px solid var(--color-ring);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 
@@ -1916,9 +2142,9 @@
   .step-trace-working {
     background: linear-gradient(
         90deg,
-        var(--color-muted-foreground) 35%,
-        var(--color-foreground) 50%,
-        var(--color-muted-foreground) 65%
+        var(--muted-foreground) 35%,
+        var(--foreground) 50%,
+        var(--muted-foreground) 65%
       )
       0 0 / 250% 100%;
     background-clip: text;
@@ -2086,7 +2312,7 @@
   @media (prefers-reduced-motion: reduce) {
     .step-trace-working {
       background: none;
-      color: var(--color-muted-foreground);
+      color: var(--muted-foreground);
       animation: none;
     }
     .step-trace-waiting,
@@ -2107,7 +2333,7 @@
   }
 
   .task-notice-badge {
-    @apply bg-foreground text-background inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[10px] leading-none;
+    @apply bg-foreground text-background inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[0.625rem] leading-none;
   }
 
   .task-toast-region {
@@ -2117,6 +2343,91 @@
   .task-toast {
     @apply pointer-events-auto flex flex-wrap items-center gap-3 px-4 py-3 shadow-lg;
   }
+
+  /* ── Activity tray (docs/activity.md) ── its own block: the corner pill and
+     the list of long jobs. Below lg (docs/phone-view.md) it is a small ring
+     with the number at the right end of the header row, where the thread's
+     "…" and the home's incognito button step left for it, and its list opens
+     downwards. From lg it is the pill, bottom right in the research footer's
+     right margin, kept free for it, below the prompt bar, and its list opens
+     upwards. Neither covers the send button or the footer's "not clinical
+     advice". */
+  .activity-tray-region {
+    @apply pointer-events-none fixed top-2 right-4 left-4 z-40 sm:right-6 lg:top-auto lg:right-4 lg:bottom-1 lg:left-auto;
+  }
+
+  .activity-tray {
+    @apply flex flex-col-reverse items-end gap-2 lg:flex-col;
+  }
+
+  .activity-tray > * {
+    @apply pointer-events-auto;
+  }
+
+  .activity-pill {
+    @apply flex items-center gap-2 rounded-full px-3 py-1.5 shadow-md max-lg:size-11 max-lg:justify-center max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none;
+  }
+
+  .activity-ring {
+    @apply relative grid size-6 place-items-center lg:hidden;
+  }
+  .activity-ring > svg {
+    @apply absolute inset-0 size-6 fill-none stroke-[2.4];
+  }
+  .activity-ring > svg > circle {
+    @apply stroke-border;
+  }
+  .activity-ring > svg > path {
+    @apply stroke-primary;
+    stroke-linecap: round;
+  }
+  .activity-ring[data-state="done"] > svg > path {
+    @apply hidden;
+  }
+  .activity-ring[data-state="done"] > svg > circle {
+    @apply stroke-muted-foreground;
+  }
+  .activity-ring > span {
+    @apply text-foreground text-[0.6875rem] leading-none font-semibold tabular-nums;
+  }
+
+  .activity-panel {
+    @apply flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 p-4 shadow-lg;
+  }
+
+  .activity-list {
+    @apply flex max-h-72 flex-col gap-2 overflow-y-auto;
+  }
+
+  .activity-row {
+    @apply flex items-center gap-3;
+  }
+
+  /* A running job's count as a thin bar under its words. */
+  .activity-progress {
+    @apply bg-muted mt-1.5 block h-1 w-full overflow-hidden rounded-full;
+  }
+
+  .activity-progress > span {
+    @apply bg-primary block h-full rounded-full motion-safe:transition-[width] motion-safe:duration-500;
+  }
+
+  .activity-notify {
+    @apply flex items-center justify-between gap-3 border-t pt-3;
+  }
+
+  .activity-dot {
+    @apply bg-muted-foreground size-2 shrink-0 rounded-full;
+  }
+
+  .activity-dot[data-state="running"] {
+    @apply bg-primary motion-safe:animate-pulse;
+  }
+
+  .activity-dot[data-state="failed"] {
+    @apply bg-destructive;
+  }
+  /* ── end of the activity tray ── */
 
   /* A number in the answer that a tool call holds: a quiet dotted underline,
      no colour of its own, so it reads as text first and a link second. */
@@ -2193,7 +2504,7 @@
   }
 
   .setup-code {
-    @apply bg-muted text-foreground rounded px-1.5 py-0.5 font-mono text-[11px] break-all;
+    @apply bg-muted text-foreground rounded px-1.5 py-0.5 font-mono text-[0.6875rem] break-all;
   }
 
   .setup-link {
@@ -2422,6 +2733,31 @@
     border: 1px solid var(--border);
   }
 
+  /* Taken apart (take-apart-slider.tsx), the twin's stage fades to the body
+     stage's dark in both themes: pale bones and vessels read against it as
+     they do in dark. Only the colour changes, never the layout. */
+  .wearables-hero[data-apart]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(180deg, var(--stage-top), var(--stage-bottom) 70%);
+    opacity: 1;
+    transition: opacity 0.4s ease;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wearables-hero[data-apart]::before {
+      transition: none;
+    }
+  }
+
   /* The Body twin's full-screen environment. The canvas fills every grid
      cell; the toolbar and scene panel float top left, the rail top right, and
      the research-use line sits in the bottom row. The same elements as the
@@ -2477,7 +2813,7 @@
   }
 
   .twin-research-line {
-    @apply text-muted-foreground bg-card/80 pointer-events-none z-10 col-span-full row-start-3 mx-3 mb-2 justify-self-center rounded px-2 py-0.5 text-center text-[11px] leading-snug;
+    @apply text-muted-foreground bg-card/80 pointer-events-none z-10 col-span-full row-start-3 mx-3 mb-2 justify-self-center rounded px-2 py-0.5 text-center text-[0.6875rem] leading-snug;
   }
 
   /* On a phone the bottom is three rows, so nothing covers anything: the
@@ -2707,18 +3043,18 @@
     height: 0.25rem;
     overflow: hidden;
     border-radius: 9999px;
-    background-color: var(--color-border);
+    background-color: var(--border);
   }
   .measure-bar > span {
     display: block;
     height: 100%;
     border-radius: 9999px;
-    background-color: color-mix(in oklab, var(--color-muted-foreground) 70%, transparent);
+    background-color: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
   }
 
   /* The tag beside a model a new chat starts with (features/models-screen). */
   .model-default-tag {
-    @apply border-input text-muted-foreground rounded-sm border px-1.5 py-px font-mono text-[10px] tracking-[0.12em] uppercase;
+    @apply border-input text-muted-foreground rounded-sm border px-1.5 py-px font-mono text-[0.625rem] tracking-[0.12em] uppercase;
   }
 
   /* Placeholder for content that is still loading. The instance sets size and
@@ -2727,7 +3063,7 @@
      pulse (see the end of this file). */
   .skeleton {
     border-radius: var(--radius-md);
-    background-color: var(--color-muted);
+    background-color: var(--muted);
     animation: placeholder-pulse 1.6s ease-in-out infinite;
   }
 
@@ -2763,7 +3099,7 @@
   }
 
   .voice-language {
-    @apply border-input text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring inline-flex h-7 min-w-9 items-center justify-center rounded-full border px-2 font-mono text-[11px] font-medium tracking-wide outline-none focus-visible:ring-2 disabled:opacity-50;
+    @apply border-input text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring inline-flex h-7 min-w-9 items-center justify-center rounded-full border px-2 font-mono text-[0.6875rem] font-medium tracking-wide outline-none focus-visible:ring-2 disabled:opacity-50;
   }
 
   .voice-talk {
@@ -2797,7 +3133,7 @@
       position: absolute;
       inset: -4px;
       border-radius: 9999px;
-      border: 2px solid var(--color-primary);
+      border: 2px solid var(--primary);
       animation: voice-ring 1.2s ease-out infinite;
     }
   }
@@ -3086,7 +3422,7 @@
    metres away, so type is sized from the screen's height, not the root size.
    The upper bounds sit where a 4K panel (2160 × 3840) still scales with its
    height; they only stop a very tall window running away.
-   On a landscape screen the same column stands in the centre. */
+   On a landscape screen the body and the beat stand side by side (below). */
 .kiosk {
   display: grid;
   position: relative;
@@ -3171,6 +3507,13 @@
   line-height: 1.45;
 }
 
+/* The anatomy's credit, under the footer line: the same small print, so a
+   visitor can read whose models the twin is drawn from. */
+.kiosk-credit {
+  margin-top: 0.35em;
+  text-wrap: pretty;
+}
+
 /* The day's beat, under the twin. */
 .kiosk-panel {
   width: min(100%, calc(100dvh * 0.75));
@@ -3212,6 +3555,114 @@
 }
 
 @media (min-height: 3200px) {
+  .kiosk-card {
+    zoom: 2.9;
+  }
+}
+
+/* In portrait the card scales with the screen's height, as everything else
+   on the kiosk does, so any portrait screen keeps the proportions of
+   1080 x 1920 (zoom 1.45 there): a step is never more than the height over
+   1324 px. Fixed steps let a 720 x 1280 screen draw nearly the 1920 card in
+   two-thirds of the height, and the card ran under the footer. Landscape
+   keeps the steps above: its card sits beside the twin with room to spare. */
+@media (orientation: portrait) {
+  .kiosk-card {
+    zoom: 0.6;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 900px) {
+  .kiosk-card {
+    zoom: 0.61; /* 0.68 before the anatomy credit took a line */
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1000px) {
+  .kiosk-card {
+    zoom: 0.75;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1100px) {
+  .kiosk-card {
+    zoom: 0.83;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1200px) {
+  .kiosk-card {
+    zoom: 0.9;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1280px) {
+  .kiosk-card {
+    zoom: 0.96;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1400px) {
+  .kiosk-card {
+    zoom: 1.05;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1500px) {
+  .kiosk-card {
+    zoom: 1.13;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1600px) {
+  .kiosk-card {
+    zoom: 1.2;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1700px) {
+  .kiosk-card {
+    zoom: 1.28;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1800px) {
+  .kiosk-card {
+    zoom: 1.36;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 1920px) {
+  .kiosk-card {
+    zoom: 1.45;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 2160px) {
+  .kiosk-card {
+    zoom: 1.63;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 2560px) {
+  .kiosk-card {
+    zoom: 1.93;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 2880px) {
+  .kiosk-card {
+    zoom: 2.17;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 3200px) {
+  .kiosk-card {
+    zoom: 2.41;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 3840px) {
   .kiosk-card {
     zoom: 2.9;
   }
@@ -3410,6 +3861,41 @@
   color: var(--foreground);
   font-weight: 600;
 }
+
+/* A landscape screen (a laptop, a monitor) is too short for the body above
+   the beat: at 1440 × 900 the beat ran under the footer and off the screen.
+   There the body stands on the left at full height and the beat sits beside
+   it, so neither has to shrink and the body still never jumps between beats. */
+@media (orientation: landscape) {
+  .kiosk,
+  .kiosk[data-phase="attract"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "head head"
+      "stage panel"
+      "foot foot";
+  }
+
+  .kiosk-head {
+    grid-area: head;
+  }
+
+  .kiosk-stage {
+    grid-area: stage;
+  }
+
+  .kiosk-panel {
+    display: grid;
+    grid-area: panel;
+    align-content: center;
+    min-height: 0;
+  }
+
+  .kiosk-foot {
+    grid-area: foot;
+  }
+}
 /* --- Kiosk (end) ------------------------------------------------------------- */
 
 /* Twin Recap's motion (#1018): slow fades only; reduced motion stills them. */
@@ -3430,5 +3916,102 @@
   .recap-reveal-2,
   .recap-reveal-3 {
     animation: none !important;
+  }
+}
+
+/* --- Screen sizes (#1054) -----------------------------------------------------
+   Your Twin, Your Day and Twin Recap on a desktop, a tablet, a phone and the
+   booth panel. */
+
+/* Touch screens (tablet, phone, the booth): every control is at least 44 px
+   to tap. `:where` keeps this at zero specificity, so a component that sets
+   its own larger minimum still wins. Links inside running text keep their
+   line height. */
+@layer base {
+  @media (pointer: coarse) {
+    :where(
+      button,
+      select,
+      summary,
+      input[type="range"],
+      [role="button"],
+      [role="tab"],
+      [role="switch"],
+      label:has(> input[type="checkbox"]),
+      .recap-side-item
+    ) {
+      min-height: 2.75rem;
+    }
+
+    :where(button, [role="button"], [role="tab"], [role="switch"]) {
+      min-width: 2.75rem;
+    }
+  }
+}
+
+/* Your Day's cards beside the stage on a touch screen and on the booth: rather
+   than squeezing every card into the stage's height and scrolling inside the
+   panel, each card gets a row tall enough to show it whole and the page grows.
+   The stage is sticky, so the body stays in view while the cards scroll. */
+@media (pointer: coarse), (orientation: portrait) and (min-width: 1800px) {
+  @container replay (min-width: 42rem) {
+    .twin-workspace[data-view="day"] .twin-workspace-side {
+      height: auto;
+    }
+
+    .twin-workspace[data-view="day"] .twin-workspace-side .twin-replay-charts {
+      flex: none;
+      overflow: visible;
+    }
+
+    .twin-workspace[data-view="day"] .twin-workspace-side .twin-replay-chart-grid {
+      grid-auto-rows: 16rem;
+    }
+  }
+}
+
+/* A phone: the pinned stage above and a pinned replay with its credits below
+   leave too little room between them for a whole card. The replay and its
+   credits follow the cards instead, so every card can be read whole. */
+@media (width < 48rem) {
+  .twin-workspace[data-view="day"] ~ .twin-replay-slot:not([hidden]) {
+    position: static;
+    background: none;
+  }
+}
+
+/* The booth panel: a 4K portrait screen (2160 × 3840) at a scale of one,
+   seen from a step or two away. The shell's type and spacing double, so it
+   reads like a 1080 × 1920 screen, only sharper. Breakpoints stay in screen
+   pixels; rem-based containers follow the root. /kiosk has its own scale. */
+@media (orientation: portrait) and (min-width: 1800px) {
+  html:has(.shell-frame) {
+    font-size: 200%;
+  }
+}
+
+/* A tall portrait screen as wide as a laptop (the booth): the story card
+   fills the screen as on a phone, rather than a 9:16 card at full height
+   that is wider than the screen. */
+@media (min-width: 64rem) and (orientation: portrait) {
+  .recap-root {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-inline: 0;
+  }
+
+  .recap-root .recap-side {
+    display: none;
+  }
+
+  .recap-root .recap-column {
+    aspect-ratio: auto;
+    width: 100%;
+    height: 100dvh;
+  }
+
+  .recap-root .recap-card {
+    border-width: 0;
+    border-radius: 0;
   }
 }

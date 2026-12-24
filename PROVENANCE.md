@@ -25,19 +25,19 @@ The ui-kit's `StepTrace`, `UndoButton`, `HoldToConfirm`, `StatusLattice` and `Ra
 
 Synced (not vendored) at SHA:
 
-- `27ccbd40db282050c79d902c793de2863fb42332`
+- `aa92cf40713ffd3f4e1d5682ea3ae324ad1e4c7a`
 
 See `docs/open-twin-pins.md` and `scripts/sync-open-twin.sh`. Checkout lives in gitignored `.open-twin/`.
 
 | Package                             | Path                                         | Pin                                        |
 | ----------------------------------- | -------------------------------------------- | ------------------------------------------ |
-| `@open-twin/fhir-core`              | `.open-twin/packages/fhir-core`              | `27ccbd40db282050c79d902c793de2863fb42332` |
-| `@open-twin/fhir-r4`                | `.open-twin/packages/fhir-r4`                | `27ccbd40db282050c79d902c793de2863fb42332` |
-| `@open-twin/aggregate`              | `.open-twin/packages/aggregate`              | `27ccbd40db282050c79d902c793de2863fb42332` |
-| `@open-twin/provider-oura`          | `.open-twin/packages/provider-oura`          | `27ccbd40db282050c79d902c793de2863fb42332` |
-| `@open-twin/provider-google-health` | `.open-twin/packages/provider-google-health` | `27ccbd40db282050c79d902c793de2863fb42332` |
-| `@open-twin/provider-whoop`         | `.open-twin/packages/provider-whoop`         | `27ccbd40db282050c79d902c793de2863fb42332` |
-| `@open-twin/anchor-layer`           | `.open-twin/packages/anchor-layer`           | `27ccbd40db282050c79d902c793de2863fb42332` |
+| `@open-twin/fhir-core`              | `.open-twin/packages/fhir-core`              | `aa92cf40713ffd3f4e1d5682ea3ae324ad1e4c7a` |
+| `@open-twin/fhir-r4`                | `.open-twin/packages/fhir-r4`                | `aa92cf40713ffd3f4e1d5682ea3ae324ad1e4c7a` |
+| `@open-twin/aggregate`              | `.open-twin/packages/aggregate`              | `aa92cf40713ffd3f4e1d5682ea3ae324ad1e4c7a` |
+| `@open-twin/provider-oura`          | `.open-twin/packages/provider-oura`          | `aa92cf40713ffd3f4e1d5682ea3ae324ad1e4c7a` |
+| `@open-twin/provider-google-health` | `.open-twin/packages/provider-google-health` | `aa92cf40713ffd3f4e1d5682ea3ae324ad1e4c7a` |
+| `@open-twin/provider-whoop`         | `.open-twin/packages/provider-whoop`         | `aa92cf40713ffd3f4e1d5682ea3ae324ad1e4c7a` |
+| `@open-twin/anchor-layer`           | `.open-twin/packages/anchor-layer`           | `aa92cf40713ffd3f4e1d5682ea3ae324ad1e4c7a` |
 
 `@open-twin/anchor-layer` is used for its data only (`data/anchor-layer.v1.json`, sha256 `7adc42afaa03ee568a9f8eea5b451a8b51c9851e116f90951009d1b31894682e`, checked against its sidecar by `bun run sync:verify`). Upstream compiled it from the Anchor workbook `2026_07_28_OpenTwin_AnchorLayer_v3_Consolidated.xlsx` (source sha256 `42c027317bad0511ae3faed46f3ae49c2fb86f175fe8c58982d403c32d8f987e`). What TwinLLM adds on top is listed in `docs/biomarkers.md`.
 
@@ -71,6 +71,15 @@ Downloaded by `bun run anatomy:fetch` from the `anatomy-effects-v1` release of t
 | ----------------- | ----------------------- | --------- | ------------------------------------------------------------------ | ---------- |
 | Glucose particles | `glucose-particles.glb` | 1,749,892 | `000834e73f4b008eb81a753a50d924ce52a8564b1cdec10bdb3911f90429d169` | 2026-11-19 |
 
+## Peripheral nerves (made locally by Blender, not committed)
+
+Source: Z-Anatomy `NervousSystem100.fbx` (z-anatomy.com, based on BodyParts3D © The Database Center for Life Science, CC BY-SA 4.0), from `https://github.com/LluisV/Z-Anatomy/raw/PC-Version/Resources/Models/FBX/NervousSystem100.fbx`, 53,887,724 bytes, SHA-256 `3ea1aad64956cad27348a27b8fb50494b7cc307c6bc77bee0810ec2a67dff2b1`, downloaded 2026-12-16; pinned in `packages/anatomy/nerves.ts` and never committed. `scripts/blender/fit_nerves.py` opens it only with Blender's FBX importer, keeps the spinal nerve roots and cauda equina, the brachial plexus with the arm nerves, the intercostal nerves, the lumbar and sacral plexus with the leg nerves and the vagus, simplifies them, and fits them to the pinned HRA atlas with one uniform scale and a translation; each arm's branches are then turned rigidly at the shoulder, elbow and wrist to the arm pose of the pinned rigged ANNY demo body (`anny-adult-f.rigged.glb` or `anny-adult-m.rigged.glb`). The output goes to gitignored `data/anatomy/nerves/` (CC BY-SA 4.0) and is served only when its bytes match the pin. The public download is not set up yet.
+
+| Nerves for          | File                                | Bytes     | SHA-256                                                            | Made       |
+| ------------------- | ----------------------------------- | --------- | ------------------------------------------------------------------ | ---------- |
+| HuBMAP HRA (female) | `nerves/z-anatomy-nerves.hra-f.glb` | 2,083,020 | `eb513800ebca2614e517ec84f4880df48191ee139e80328e3fcc39c7dd1f5598` | 2026-12-16 |
+| HuBMAP HRA (male)   | `nerves/z-anatomy-nerves.hra-m.glb` | 2,093,604 | `0f218621109549783b3e4556ee0b20c37cba41bc8b68123a6a44b09b0f3abbf6` | 2026-12-16 |
+
 ## Synthetic demo bodies (fetched, not committed)
 
 Downloaded by `bun run anatomy:fetch` from `https://opentwin.opening.science/models/` into gitignored `data/anatomy/`; every byte is checked against the pin in `packages/anatomy/demo-bodies.ts`. ANNY (NAVER LABS Europe / NAVER Corporation, arXiv:2511.03589), baked by open-twin-xr `scripts/anny/bake.py` and posed to BodyParts3D; Apache-2.0 code over CC0-1.0 shape assets; no scan of any person. The build commit behind these files is not published upstream.
@@ -92,6 +101,14 @@ Downloaded by `bun run anatomy:fetch` from the [`anatomy-rigged-v1`](https://git
 ## Fitted atlases and cleaned meshes (made locally by Blender, not committed)
 
 `bun run blender:fit-atlas` runs `scripts/blender/fit_atlas.py` in Blender 5.2.x LTS (GPL; the scripts drive it as plain scripts, they are not add-ons and ship no Blender code) on the pinned atlases and rigged demo bodies above, after checking each file's SHA-256. It writes fitted atlases and their reports to gitignored `data/anatomy/fitted/`: derivatives of BodyParts3D and HRA under those atlases' licences (`NOTICE`, `docs/anatomy.md`), never committed. `bun run anatomy:quantise-fitted` (glTF-Transform and meshoptimizer, MIT, dev dependencies) writes quantised copies beside them, pinned by size and SHA-256 in `packages/anatomy/fitted-atlases.ts` and served to the viewer only behind "Fit atlas to body". `bun run blender:cleanup` writes cleaned copies of the synthetic ANNY demo body to gitignored `data/anatomy/cleanup-demo/`. No scan of any person, no SMPL or SMPL-X asset and no ANNY SMPL-X topology are used.
+
+## Female skeleton (copied locally, not committed)
+
+Open-anatomy's s0859 build: meshes made by open-anatomy from case s0859 of the TotalSegmentator dataset v2.0.1, small subset (Jakob Wasserthal, doi:10.5281/zenodo.10047263, CC BY 4.0). Not published yet, so it is copied by hand into gitignored `data/anatomy/`; `bun run anatomy:fetch --skeleton s0859` checks it against the pin in `packages/anatomy/skeletons.ts`. `bun run blender:fit-skeleton` runs `scripts/blender/fit_skeleton.py` in Blender 5.2.x LTS on it, the pinned HRA female atlas and the rigged female demo body, and writes two placed copies of its bones and a report to gitignored `data/anatomy/fitted/`, named after the pin, never committed. The viewer draws its ribs, costal cartilages and sternum with HRA female. The female demo's "CT reference" view serves the pinned build itself, unplaced (`/api/anatomy/reference`, only when its bytes match the pin), and draws all of it, bones and organs, with tissue colours and the CT slice steps smoothed in the browser; nothing is written back. Credit: `NOTICE`.
+
+| Build          | File                  | Bytes      | SHA-256                                                            |
+| -------------- | --------------------- | ---------- | ------------------------------------------------------------------ |
+| s0859 round fh | `s0859.reference.glb` | 26,953,880 | `a3722c56d12a7f15a34b481716549e8e5ed66b6d06f64cb27e719149f4f327c9` |
 
 ## Motion from video (local tool, nothing committed)
 
@@ -127,6 +144,10 @@ Copied unchanged from each company's brand assets for developers, checked agains
 ## Natural Earth boundaries (committed, public domain)
 
 `public/geo/natural-earth/` and `infrastructure/charts/choropleth/location-index.json` are built by `scripts/geo/build-natural-earth.ts` from Natural Earth 5.1.1 (`ne_50m_admin_0_countries.zip`, SHA-256 `5fed433373581fa648920435f937d95f2d3c0200e067409c6478dcdf1b853139`; `ne_10m_admin_1_states_provinces.zip`, SHA-256 `efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05`), simplified as `public/geo/natural-earth/README.md` describes. No code from another map library is used; the projection (Equal Earth) and the SVG paths are our own (`infrastructure/charts/choropleth/`).
+
+## Twin Recap globe (committed, public domain)
+
+`public/recap/objects/globe_v3.glb` (SHA-256 `42e730f3b4b5e6f456f97f5db3225cf8310ca03c0ae51f435f5351dffa7be9b0`) is our own Blender model. The sea sphere, materials and land extrusion are ours. The land outlines are Natural Earth's 1:110m land (`ne_110m_land.geojson`, SHA-256 `9e0729ee253ca7d7a5c4ae9395fb1902264c5377c52e224d13dd85010e2835d9`): 67 polygons kept, 60 islands under 1 square degree left out. It holds no scan or person data, and the pin and trail are drawn by the app. It is listed with its origin, source and licence in `public/recap/objects/manifest.json`.
 
 ## geoBoundaries boundaries (committed, CC BY 4.0)
 

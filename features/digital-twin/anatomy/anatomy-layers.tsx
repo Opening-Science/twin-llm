@@ -34,6 +34,7 @@ import {
   ATLAS_LAYER_IDS,
   dampDepth,
   layerMix,
+  sweptLayerMix,
   partShown,
   type AtlasLayerId,
 } from "@/packages/anatomy/layers";
@@ -48,25 +49,48 @@ import { PickSurface } from "../environment/pick-surface";
 import { useTwinPalette } from "../use-twin-palette";
 import { type AnatomyLoad } from "./anatomy-state";
 import {
+  applyBoneVeil,
   applyMixToUniforms,
   applySweep,
   attachLayerFade,
   blendModeFor,
   createLayerUniforms,
+  OWN_HUE,
   setBlendMode,
   setHighlighted,
   type LayerUniforms,
 } from "./layer-material";
+import { femaleSkeletonSupplement } from "./female-skeleton";
 import { dropHeldAtlas, loadAtlasGltf } from "./load-atlas";
 import { loadStandaloneVascularAtlas, VESSEL_SOURCE_URL } from "./standalone-vasculature";
+import { keepAtlasFrame, withPeripheralNerves } from "./peripheral-nerves";
 import { prepareAtlas, type PreparedAtlas } from "./prepare-atlas";
 import { SCAN_RENDER_ORDER, setLayerPasses, setScanRenderOrder } from "./depth-prepass";
 import { focusesHeartHighlight, heartGroupWorldBox } from "./heart-geometry";
-import { collectScanMaterials, readScanFrame } from "./scan-frame";
+import { collectScanMaterials, hipJointsFor, readScanFrame } from "./scan-frame";
 import { attachGlucoseHeartOpacity, setGlucoseHeartOpacity } from "./glucose-material";
-import { organFocusOpacity } from "./organ-focus";
+import { organPartLook } from "./organ-focus";
+import {
+  applyExplode,
+  apartPickable,
+  explodePlan,
+  type ExplodePlan,
+  type ExplodeProgress,
+  type ExplodeRequest,
+  explodeTarget,
+  partFade,
+  restoreExplode,
+  stepExplode,
+  WHOLE,
+} from "./explode-view";
+import { keepAtlasAnatomy } from "./take-apart-fit";
+import { type TakeApartSurfaceFrom } from "./take-apart-scan-surface";
+import { TakeApartScene } from "./take-apart-scene";
+import { type TakeApartStore } from "./take-apart-store";
+import { ATLAS_LOOKS, isGlassSheet, PLAIN_LOOK } from "./atlas-look";
 import { createAtlasOrganEffects } from "./atlas-organ-effects";
 import { createAtlasReplayGlow } from "./atlas-replay-glow";
+import { easeSweep, stepSweep, sweepAtRest } from "./sweep-step";
 import {
   AtlasVisualizationEffect,
   resolveAtlasVisualization,
@@ -84,7 +108,9 @@ export type StandaloneAtlasEffects = Readonly<{
 
 const NO_PARTS: PreparedAtlas["parts"] = [];
 const NO_GROUPS: PreparedAtlas["groups"] = [];
+const NO_GROUP_KEYS: readonly string[] = [];
 const ignorePick = (): void => undefined;
+const ignoreProgress = (): void => undefined;
 const STANDALONE_FIT: AtlasFit = {
   matrix: new Matrix4(),
   scale: 1,
@@ -92,13 +118,9 @@ const STANDALONE_FIT: AtlasFit = {
   ok: true,
 };
 
-/** The Body ↔ Organs sweep (#985): its length, the cross-fade's, and the line's shape in metres. */
-const SWEEP_SECONDS = 1.2;
-const FADE_SECONDS = 0.4;
+/** The Body ↔ Organs sweep's line (#985, timing in `sweep-step.ts`): its shape in metres. */
 const SWEEP_PAD = 0.04;
 const SWEEP_SOFT = 0.012;
-/** Depth at or past which the two-stop view asks for the organs. */
-const SWEEP_ORGANS_FROM = 1.5;
 
 /**
  * The reference-anatomy layers inside the Body twin canvas. Loads the atlas the
@@ -111,11 +133,13 @@ export const AnatomyLayers = ({
   statureM,
   atlasId,
   fittedBody = null,
+  skeletonUrl = null,
   requested,
   retry,
   targetDepth,
   layers,
   hiddenSystems,
+  hiddenGroups = NO_GROUP_KEYS,
   highlight,
   hoverHighlight,
   highlightFromPick = false,
@@ -125,20 +149,26 @@ export const AnatomyLayers = ({
   onHover,
   onHeartFocus,
   organPickAssist = false,
+  fullStrengthBones = false,
   frame = "scan",
   standaloneScanFrame = null,
   onStandaloneBounds,
   standaloneVessels = false,
+  peripheralNerves = false,
   onAtlas,
   standaloneEffects,
   visualization = null,
   moving = false,
   sweep = false,
   arriveSwept = false,
+  onSweepRest,
   glowCues,
   organCues,
   glowPlaying = false,
   glowReducedMotion = reducedMotion,
+  explode = null,
+  takeApart = null,
+  takeApartSurface = "demo",
 }: Readonly<{
   scanRoot: Object3D | null;
   /** The scan's measured stature in metres, when it has one; the fit prefers it. */
@@ -149,11 +179,19 @@ export const AnatomyLayers = ({
    * body" shows it: that file loads and takes the body's own transform.
    */
   fittedBody?: DemoBodyId | null;
+  /**
+   * Bones that join the atlas's skeleton layer, in the same frame as the
+   * atlas file: the s0859 ribcage on HRA female (`skeletonUrlFor`). Null
+   * loads the atlas alone.
+   */
+  skeletonUrl?: string | null;
   requested: boolean;
   retry: number;
   targetDepth: number;
   layers: Readonly<Record<AtlasLayerId, boolean>>;
   hiddenSystems: readonly OrganSystem[];
+  /** Organ groups the viewer hid (`atlas-look.ts`); none by default. */
+  hiddenGroups?: readonly string[];
   highlight: Highlight | null;
   hoverHighlight?: Highlight | null;
   highlightFromPick?: boolean;
@@ -165,6 +203,11 @@ export const AnatomyLayers = ({
   onHeartFocus?: (box: Box3) => void;
   /** Organ views: picks look through vessels and forgive near misses (PickSurface `assist`). */
   organPickAssist?: boolean;
+  /**
+   * See-through bones at the veil's full strength, not the atlas look's
+   * fainter ones, as the sweep draws them (#1150): Your Day's organ view.
+   */
+  fullStrengthBones?: boolean;
   /**
    * `scan` fits the atlas to the body scan; `standalone` shows the reference
    * atlas in its own frame, without a scan.
@@ -178,10 +221,17 @@ export const AnatomyLayers = ({
   ) => void;
   /**
    * BodyParts3D's vessels in place of HRA's, with the atlas's `vesselFrame`
-   * set so the vessel particles follow them. A failed HRA load keeps the
+   * set so the vessel particles follow them (Your Day, and Your Twin's female
+   * demo body: `fullBodyVesselsOn`). A failed HRA load keeps the
    * BodyParts3D atlas for the fallback; freed on unmount if nobody took it.
    */
   standaloneVessels?: boolean;
+  /**
+   * Adds the HRA atlas's peripheral nerves (`peripheral-nerves.ts`) when
+   * their file is installed, outside the Blender-fitted atlas. The caller
+   * shows their credit (`NerveCredit`).
+   */
+  peripheralNerves?: boolean;
   /** The prepared atlas once it draws, null before and after: its meshes, for framing a part. */
   onAtlas?: (atlas: PreparedAtlas | null) => void;
   standaloneEffects?: (context: StandaloneAtlasEffects) => ReactNode;
@@ -190,7 +240,8 @@ export const AnatomyLayers = ({
   /**
    * Two stops only (#985), Body and Organs: a line sweeps down the body over
    * SWEEP_SECONDS, the skin cut away above it and the organs shown, and back.
-   * No glass body is left behind. Reduced motion cross-fades instead.
+   * No glass body is left behind. Reduced motion cross-fades instead. A new
+   * body (the demo, a Vitronic scan) starts on its surface and sweeps again.
    */
   sweep?: boolean;
   /**
@@ -199,6 +250,12 @@ export const AnatomyLayers = ({
    * opens on the organs (Twin Recap's closing card) can sweep back up.
    */
   arriveSwept?: boolean;
+  /**
+   * With the sweep: told when it comes to rest (true) and starts moving
+   * (false), from the frames drawn; once per change. Twin Recap saves its
+   * poster only at rest.
+   */
+  onSweepRest?: (atRest: boolean) => void;
   glowCues?: readonly AtlasGlowCue[];
   /**
    * Organ effects (ripple, gauge, sweep, wavefront) for the replay's current
@@ -208,9 +265,15 @@ export const AnatomyLayers = ({
   organCues?: readonly AtlasOrganCue[];
   glowPlaying?: boolean;
   glowReducedMotion?: boolean;
+  /** The take-apart slider (#935): its pieces load the first time it leaves the body. */
+  takeApart?: TakeApartStore | null;
+  /** The slider's Body figure: the open scan's own surface ("scan") or the demo body. */
+  takeApartSurface?: TakeApartSurfaceFrom;
+  /** Taking the body apart (#935, `explode-view.ts`); null or absent keeps it whole. */
+  explode?: ExplodeRequest | null;
 }>) => {
   const invalidate = useThree((state) => state.invalidate);
-  const { ring, foreground } = useTwinPalette();
+  const { ring, foreground, "twin-bone": bone } = useTwinPalette();
   const url =
     fittedBody === null ? atlasApiUrl(atlasId) : fittedAtlasApiUrl(fittedBody, atlasId);
   // State renders the atlas; the refs are what the frame loop mutates, since
@@ -224,6 +287,7 @@ export const AnatomyLayers = ({
     atlasId,
     fitted: fittedBody !== null,
     moving,
+    vessels: standaloneVessels,
   });
   const organFocusOn =
     activeVisualization?.focus === "heart" ||
@@ -235,13 +299,46 @@ export const AnatomyLayers = ({
       ) === true,
     [],
   );
-  const live = useRef({ targetDepth, layers, hiddenSystems, reducedMotion });
+  const live = useRef({
+    targetDepth,
+    layers,
+    hiddenSystems,
+    hiddenGroups,
+    reducedMotion,
+    explode,
+  });
+  /** The explode plan for the drawn atlas, made the first time it is taken apart. */
+  const explodeRef = useRef<ExplodePlan | null>(null);
+  const explodeProgressRef = useRef<ExplodeProgress>(WHOLE);
+  /** The organ last picked while apart, kept while it goes back. */
+  const explodeOrganRef = useRef<readonly string[]>([]);
+  /** The parts the highlight lights now, for the atlas look's glass. */
+  const litRef = useRef<ReadonlySet<PreparedAtlas["parts"][number]>>(new Set());
   const sweepRef = useRef(0);
+  const sweepRestRef = useRef<boolean | null>(null);
   const wasReadyRef = useRef(false);
+  /** The body the sweep last drew, so a new body starts on its surface. */
+  const bodyRef = useRef<Object3D | null>(null);
   const boundsRef = useRef<Box3 | null>(null);
   useEffect(() => {
-    live.current = { targetDepth, layers, hiddenSystems, reducedMotion };
+    live.current = {
+      targetDepth,
+      layers,
+      hiddenSystems,
+      hiddenGroups,
+      reducedMotion,
+      explode,
+    };
   });
+  // A new atlas starts whole; the old one's meshes go back where they were.
+  useEffect(
+    () => () => {
+      if (explodeRef.current) restoreExplode(explodeRef.current);
+      explodeRef.current = null;
+      explodeProgressRef.current = WHOLE;
+    },
+    [prepared],
+  );
 
   useEffect(() => {
     if (!requested) return;
@@ -249,15 +346,30 @@ export const AnatomyLayers = ({
     let loaded: PreparedAtlas | null = null;
     let lastPercent = -1;
     onLoad({ kind: "loading", percent: null });
+    const loadAtlas = standaloneVessels
+      ? (
+          from: string,
+          progress: (fraction: number | null) => void,
+          isCancelled: () => boolean,
+        ) =>
+          // Fitted to the organs; Your Day's particles follow through `vesselWarpOf`.
+          loadStandaloneVascularAtlas(from, progress, isCancelled, true)
+      : loadAtlasGltf;
     const load =
-      frame === "standalone" && standaloneVessels
-        ? (
-            from: string,
-            progress: (fraction: number | null) => void,
-            isCancelled: () => boolean,
-          ) => loadStandaloneVascularAtlas(from, progress, isCancelled)
-        : loadAtlasGltf;
-    load(
+      peripheralNerves && fittedBody === null
+        ? withPeripheralNerves(loadAtlas, atlasId)
+        : loadAtlas;
+    // A skeleton that fails to load leaves the atlas exactly as without it.
+    const bones =
+      skeletonUrl === null
+        ? Promise.resolve(null)
+        : loadAtlasGltf(skeletonUrl, ignoreProgress, () => cancelled).catch(
+            (error: unknown) => {
+              if (!cancelled) console.warn("[anatomy] Skeleton not loaded", error);
+              return null;
+            },
+          );
+    const atlas = load(
       url,
       (fraction) => {
         const percent = fraction === null ? null : Math.round(fraction * 100);
@@ -266,15 +378,27 @@ export const AnatomyLayers = ({
         onLoad({ kind: "loading", percent });
       },
       () => cancelled,
-    )
-      .then((gltf) => {
+    );
+    atlas.catch(() => {
+      void bones.then((skeleton) => skeleton && disposeObject3D(skeleton.scene));
+    });
+    Promise.all([atlas, bones])
+      .then(([gltf, skeleton]) => {
         if (cancelled) {
           disposeObject3D(gltf.scene);
+          if (skeleton) disposeObject3D(skeleton.scene);
           return;
         }
         let ready: PreparedAtlas;
         try {
-          ready = prepareAtlas(gltf.scene, ATLASES[atlasId]);
+          if (atlasId === "hra-m" || atlasId === "hra-f") keepAtlasAnatomy(gltf.scene);
+          ready = keepAtlasFrame(
+            prepareAtlas(
+              gltf.scene,
+              ATLASES[atlasId],
+              skeleton ? femaleSkeletonSupplement(skeleton.scene) : null,
+            ),
+          );
           if (atlasId === "bodyparts3d" && fittedBody === null) {
             for (const part of ready.parts) {
               if (part.system === "cardiovascular") attachGlucoseHeartOpacity(part.mesh);
@@ -306,12 +430,23 @@ export const AnatomyLayers = ({
         disposeObject3D(loaded.root);
       }
     };
-  }, [requested, atlasId, fittedBody, url, retry, onLoad, frame, standaloneVessels]);
+  }, [
+    requested,
+    atlasId,
+    fittedBody,
+    url,
+    skeletonUrl,
+    retry,
+    onLoad,
+    frame,
+    standaloneVessels,
+    peripheralNerves,
+  ]);
   // On unmount only: a change of atlas (the HRA fallback) still takes the held copy.
   const heldVessels = useRef(false);
   useEffect(() => {
-    heldVessels.current ||= frame === "standalone" && standaloneVessels;
-  }, [frame, standaloneVessels]);
+    heldVessels.current ||= standaloneVessels;
+  }, [standaloneVessels]);
   useEffect(
     () => () => {
       if (heldVessels.current) dropHeldAtlas(VESSEL_SOURCE_URL);
@@ -358,7 +493,7 @@ export const AnatomyLayers = ({
     }
     return fitAtlasToScan(
       { box: prepared.box, hipAnchor: entry.hipAnchor, mirrorX: entry.mirrorX },
-      readScanFrame(scanRoot, statureM),
+      readScanFrame(scanRoot, statureM, hipJointsFor(entry.scheme)),
     );
   }, [prepared, scanRoot, statureM, atlasId, fittedBody, frame, standaloneScanFrame]);
 
@@ -399,8 +534,6 @@ export const AnatomyLayers = ({
     invalidate();
   }, [prepared, fit, frame, onLoad, onStandaloneBounds, standaloneScanFrame, invalidate]);
 
-  // The highlighted parts, read by the frame loop: the organ view keeps them opaque.
-  const litRef = useRef<ReadonlySet<PreparedAtlas["parts"][number]>>(new Set());
   useEffect(() => {
     if (!prepared) return;
     const lit = new Set(highlight ? partsFor(highlight, prepared.parts) : []);
@@ -408,7 +541,8 @@ export const AnatomyLayers = ({
     const hovered = new Set(
       hoverHighlight ? partsFor(hoverHighlight, prepared.parts) : [],
     );
-    const colour = new Color(ring);
+    const ownHue = ATLAS_LOOKS[atlasId].litColour === "own" && explode?.step !== "apart";
+    const colour = ownHue ? OWN_HUE : new Color(ring);
     const hoverColour = new Color(foreground);
     for (const part of prepared.parts) {
       setHighlighted(
@@ -423,7 +557,23 @@ export const AnatomyLayers = ({
         setHighlighted(part.mesh.material as Material, null);
       }
     };
-  }, [prepared, highlight, hoverHighlight, ring, foreground, invalidate]);
+  }, [
+    prepared,
+    highlight,
+    hoverHighlight,
+    ring,
+    foreground,
+    atlasId,
+    explode?.step,
+    invalidate,
+  ]);
+
+  // Seen through, the bones take the theme's quiet bone tone, not dark glass.
+  useEffect(() => {
+    if (!prepared) return;
+    applyBoneVeil(prepared.uniforms.skeleton, new Color(bone));
+    invalidate();
+  }, [prepared, bone, invalidate]);
 
   const ready = prepared !== null && transform !== null;
   const replayGlow = useRef<ReturnType<typeof createAtlasReplayGlow> | null>(null);
@@ -444,7 +594,15 @@ export const AnatomyLayers = ({
   // Frames render on demand: kick one whenever an input changes.
   useEffect(() => {
     invalidate();
-  }, [targetDepth, layers, hiddenSystems, organFocusOn, invalidate]);
+  }, [
+    targetDepth,
+    layers,
+    hiddenSystems,
+    hiddenGroups,
+    organFocusOn,
+    explode,
+    invalidate,
+  ]);
   const organEffects = useRef<ReturnType<typeof createAtlasOrganEffects> | null>(null);
   useLayoutEffect(() => {
     return () => {
@@ -469,27 +627,72 @@ export const AnatomyLayers = ({
       targetDepth: wanted,
       layers: shown,
       hiddenSystems: hidden,
+      hiddenGroups: hiddenParts,
       reducedMotion: reduced,
+      explode: apart,
     } = live.current;
     const atlas = preparedRef.current;
     const ready = atlas !== null && fitOkRef.current;
+    // Taking the body apart moves the meshes before they are drawn.
+    const explodeWanted = ready ? explodeTarget(apart) : WHOLE;
+    const explodeBefore = explodeProgressRef.current;
+    if (apart && apart.organ.length > 0) explodeOrganRef.current = apart.organ;
+    let explodePlanNow = explodeRef.current;
+    if (atlas && (explodeWanted.apart > 0 || explodeBefore.apart > 0)) {
+      if (!explodePlanNow || explodePlanNow.parts !== atlas.parts) {
+        explodePlanNow = explodePlan(atlas.root, atlas.parts);
+        explodeRef.current = explodePlanNow;
+      }
+      const explodeNow = stepExplode(
+        explodeBefore,
+        explodeWanted,
+        delta,
+        apart?.reducedMotion ?? reduced,
+      );
+      explodeProgressRef.current = explodeNow;
+      if (explodeNow.organ === 0 && !apart?.organ.length) explodeOrganRef.current = [];
+      applyExplode(explodePlanNow, explodeNow, explodeOrganRef.current);
+    }
+    const explodeNow = explodeProgressRef.current;
+    const explodeMoving =
+      explodeNow.apart !== explodeBefore.apart ||
+      explodeNow.organ !== explodeBefore.organ;
+    const fadeOf = (index: number) =>
+      explodePlanNow && explodeNow.apart > 0
+        ? partFade(explodePlanNow, index, explodeNow, explodeOrganRef.current)
+        : 1;
+    // Taken apart, every atlas draws plainly (`PLAIN_LOOK`).
+    const look = explodeNow.apart > 0 ? PLAIN_LOOK : ATLAS_LOOKS[atlasId];
+    const lit = litRef.current;
     const next = dampDepth(depthRef.current, ready ? wanted : 0, delta, reduced);
     const moving = next !== depthRef.current;
     depthRef.current = next;
 
     if (sweep) {
-      const goal = ready && wanted >= SWEEP_ORGANS_FROM ? 1 : 0;
-      // Time-true down to 10 fps; below that it slows rather than jumps.
-      const step = Math.min(delta, 0.1) / (reduced ? FADE_SECONDS : SWEEP_SECONDS);
       const arriving = ready && !wasReadyRef.current;
       wasReadyRef.current = ready;
-      const before = arriving && arriveSwept && goal === 1 ? 1 : sweepRef.current;
-      const progress =
-        goal > before ? Math.min(goal, before + step) : Math.max(goal, before - step);
+      const newBody =
+        scanRoot !== null && bodyRef.current !== null && bodyRef.current !== scanRoot;
+      if (scanRoot !== null) bodyRef.current = scanRoot;
+      const { before, progress, goal } = stepSweep({
+        progress: sweepRef.current,
+        ready,
+        wanted,
+        delta,
+        reduced,
+        arriving,
+        arriveSwept,
+        newBody,
+      });
       sweepRef.current = progress;
-      const eased = progress * progress * (3 - 2 * progress);
+      const atRest = sweepAtRest(progress, goal);
+      if (sweepRestRef.current !== atRest) {
+        sweepRestRef.current = atRest;
+        onSweepRest?.(atRest);
+      }
+      const eased = easeSweep(progress);
       const root = scanRoot;
-      if (root && (boundsRef.current === null || progress === 0)) {
+      if (root && (boundsRef.current === null || newBody || progress === 0)) {
         boundsRef.current = new Box3().setFromObject(root);
       }
       const box = boundsRef.current;
@@ -507,28 +710,47 @@ export const AnatomyLayers = ({
         setBlendMode(surface.material, alpha >= 1 ? "solid" : "blend");
       }
       if (atlas) {
+        // The organs, with the bones seen through behind them (#1150).
+        const shownBy = reduced ? eased : 1;
         for (const layer of ATLAS_LAYER_IDS) {
-          const alpha = layer === "organs" ? (reduced ? eased : 1) : 0;
-          applyMixToUniforms(atlas.uniforms[layer], {
-            alpha,
-            fade: 0,
-            visible: alpha > 0,
-          });
+          applyMixToUniforms(atlas.uniforms[layer], sweptLayerMix(layer, shownBy));
           applySweep(
             atlas.uniforms[layer],
             cutting ? { line, soft: SWEEP_SOFT, keep: "above" } : null,
           );
         }
-        for (const part of atlas.parts) {
+        atlas.parts.forEach((part, index) => {
+          const swept = sweptLayerMix(part.layer, shownBy);
           const shownPart =
-            part.layer === "organs" && eased > 0 && partShown(part, shown, hidden);
-          const mode = reduced && eased < 1 ? "fade" : "solid";
+            swept.visible && eased > 0 && partShown(part, shown, hidden, hiddenParts);
+          const { opacity, mode, glucoseHeart } = organPartLook({
+            focus: organFocusOn,
+            look,
+            part,
+            lit: lit.has(part),
+            anyLit: lit.size > 0,
+            base:
+              part.layer === "organs"
+                ? reduced && eased < 1
+                  ? "fade"
+                  : "solid"
+                : blendModeFor(swept, "atlas"),
+            mergedHeartWithoutMask: atlasId === "bodyparts3d" && fittedBody !== null,
+          });
           Object.assign(part.mesh, { visible: shownPart });
-          setBlendMode(part.mesh.material as Material, mode);
-          setLayerPasses(part.mesh, part.layer, mode);
-        }
+          // The bones at the veil's full strength (#1150), not the atlas
+          // look's fainter ones: behind the organs they were barely seen.
+          const fade = fadeOf(index);
+          const faded = fade < 1 ? "blend" : mode;
+          Object.assign(part.mesh.material, {
+            opacity: (part.layer === "skeleton" ? 1 : opacity) * fade,
+          });
+          setGlucoseHeartOpacity(part.mesh.material as Material, glucoseHeart);
+          setBlendMode(part.mesh.material as Material, faded);
+          setLayerPasses(part.mesh, part.layer, faded, false, isGlassSheet(look, part));
+        });
       }
-      if (moving || arriving || progress !== before) invalidate();
+      if (moving || arriving || progress !== before || explodeMoving) invalidate();
       return;
     }
 
@@ -542,26 +764,38 @@ export const AnatomyLayers = ({
       for (const layer of ATLAS_LAYER_IDS) {
         applyMixToUniforms(atlas.uniforms[layer], layerMix(layer, next));
       }
-      for (const part of atlas.parts) {
-        const mix = applyMask(layerMix(part.layer, next), partShown(part, shown, hidden));
-        const focusOrgan = organFocusOn && part.layer === "organs";
-        const lit = litRef.current.has(part);
-        // A shared depth prepass would hide the heart behind other translucent organs.
-        // The lit organ draws opaque first; the see-through organs in front blend over it.
-        const mode = focusOrgan && !lit ? "blend" : blendModeFor(mix, "atlas");
-        Object.assign(part.mesh, { visible: mix.visible });
-        Object.assign(part.mesh.material, {
-          opacity: organFocusOpacity(
-            part,
-            focusOrgan,
-            atlasId === "bodyparts3d" && fittedBody !== null,
-            lit,
-          ),
+      atlas.parts.forEach((part, index) => {
+        const mix = applyMask(
+          layerMix(part.layer, next),
+          partShown(part, shown, hidden, hiddenParts),
+        );
+        // A dimmed organ under the atlas look shares a depth prepass with the
+        // other dimmed organs only, so they cannot stack into a wash (`atlas-look.ts`).
+        const { opacity, mode, glucoseHeart } = organPartLook({
+          focus: organFocusOn,
+          look,
+          part,
+          lit: lit.has(part),
+          anyLit: lit.size > 0,
+          base: blendModeFor(mix, "atlas"),
+          mergedHeartWithoutMask: atlasId === "bodyparts3d" && fittedBody !== null,
         });
-        setGlucoseHeartOpacity(part.mesh.material as Material, focusOrgan);
-        setBlendMode(part.mesh.material as Material, mode);
-        setLayerPasses(part.mesh, part.layer, mode);
-      }
+        Object.assign(part.mesh, { visible: mix.visible });
+        const fade = fadeOf(index);
+        const faded = fade < 1 ? "blend" : mode;
+        Object.assign(part.mesh.material, {
+          opacity: (fullStrengthBones && part.layer === "skeleton" ? 1 : opacity) * fade,
+        });
+        setGlucoseHeartOpacity(part.mesh.material as Material, glucoseHeart);
+        setBlendMode(part.mesh.material as Material, faded);
+        setLayerPasses(
+          part.mesh,
+          part.layer,
+          faded,
+          look.skeletonOverScan,
+          isGlassSheet(look, part),
+        );
+      });
     }
     const animatingGlow =
       atlas === prepared &&
@@ -571,7 +805,7 @@ export const AnatomyLayers = ({
       atlas === prepared &&
       ready &&
       organEffects.current?.frame(delta, glowPlaying, glowReducedMotion);
-    if (moving || animatingGlow || animatingOrgans) invalidate();
+    if (moving || animatingGlow || animatingOrgans || explodeMoving) invalidate();
   });
 
   // Picks the body outline before any atlas is loaded, and atlas parts once one is.
@@ -596,11 +830,17 @@ export const AnatomyLayers = ({
     hiddenSystems,
     targetDepth,
   ]);
+  // While apart the vessels and nerves stay as a frame, so a tap lands on an organ.
+  const apartNow = explode?.step === "apart";
+  const apartParts = useMemo(
+    () => (ready && apartNow ? apartPickable(prepared.root, prepared.parts) : NO_PARTS),
+    [ready, apartNow, prepared],
+  );
   const pick = (
     <PickSurface
       enabled={onPick !== undefined}
       scanRoot={scanRoot}
-      parts={ready ? prepared.parts : NO_PARTS}
+      parts={ready ? (apartNow ? apartParts : prepared.parts) : NO_PARTS}
       groups={ready ? prepared.groups : NO_GROUPS}
       getDepth={readDepth}
       layers={layers}
@@ -621,6 +861,15 @@ export const AnatomyLayers = ({
         scale={transform.scale}
       >
         <primitive object={prepared.root} />
+        {takeApart && (atlasId === "hra-m" || atlasId === "hra-f") ? (
+          <TakeApartScene
+            atlas={prepared}
+            female={atlasId === "hra-f"}
+            store={takeApart}
+            scanRoot={scanRoot}
+            surfaceFrom={takeApartSurface}
+          />
+        ) : null}
         {frame === "standalone" && standaloneEffects?.({ atlas: prepared })}
         {activeVisualization ? (
           <AtlasVisualizationEffect

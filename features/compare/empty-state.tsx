@@ -16,7 +16,10 @@ import {
  */
 
 export const EMPTY_LINE =
-  "Ask a research question, optionally with your wearable context. Up to three open models answer side by side; open any answer for its reasoning and the metrics it cited. For research and visualisation only.";
+  "Ask a research question, optionally with your wearable context. Auto picks a specialist to answer, or compare up to three open models side by side. Open any answer for its reasoning and the metrics it cited. For research and visualisation only.";
+
+/** The phone's one short sentence (docs/phone-view.md); from lg the full line. */
+export const EMPTY_LINE_PHONE = "Ask a research question about your health data.";
 
 export const incognitoTooltip = (incognito: boolean): string =>
   incognito ? "End the incognito chat" : "Start an incognito chat";
@@ -58,7 +61,7 @@ export const IncognitoToggle = ({ incognito }: Readonly<{ incognito: boolean }>)
       aria-label={INCOGNITO_TOGGLE_LABEL}
       title={tooltip}
       onClick={() => router.push(incognito ? NEW_CHAT_HREF : INCOGNITO_HREF)}
-      className="compare-incognito-toggle text-muted-foreground hover:text-foreground hover:bg-muted inline-flex size-9 items-center justify-center rounded-full transition-colors"
+      className="compare-incognito-toggle text-muted-foreground hover:text-foreground hover:bg-muted relative inline-flex size-9 items-center justify-center rounded-full transition-colors after:absolute after:-inset-1 after:content-['']"
     >
       <IncognitoMark className="size-5" />
     </button>
@@ -69,15 +72,16 @@ export const EmptyState = ({
   incognito,
   showToggle,
 }: Readonly<{ incognito: boolean; showToggle: boolean }>) => (
-  <div className="relative mx-auto flex w-full max-w-2xl flex-col items-center gap-4 pt-[12vh] text-center">
+  <div className="compare-empty relative mx-auto flex w-full max-w-2xl flex-col items-center gap-4 pt-[12vh] text-center">
     {showToggle ? (
-      <div className="fixed top-2.5 right-4 z-20 sm:right-6">
+      <div className="compare-incognito-place">
         <IncognitoToggle incognito={incognito} />
       </div>
     ) : null}
     <h1 className="text-display">TwinLLM</h1>
-    <p className="text-muted-foreground max-w-xl text-[15px] leading-relaxed">
-      {EMPTY_LINE}
+    <p className="compare-empty-line text-muted-foreground max-w-xl text-[15px] leading-relaxed">
+      <span className="lg:hidden">{EMPTY_LINE_PHONE}</span>
+      <span className="max-lg:hidden">{EMPTY_LINE}</span>
     </p>
     {incognito ? <IncognitoBanner /> : null}
   </div>

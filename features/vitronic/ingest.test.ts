@@ -14,7 +14,11 @@ import type { AppendInput } from "@/packages/audit/append";
 import { buildTinyGlb } from "@/packages/vitronic/tiny-glb";
 import type { VitronicSummary } from "@/infrastructure/vitronic-types";
 
-import type { VitronicIngestInput, VitronicSnapshotPorts } from "./connection";
+import type {
+  storeExportSnapshot as StoreExportSnapshot,
+  VitronicIngestInput,
+  VitronicSnapshotPorts,
+} from "./connection";
 import type { createVitronicSyncHandler as CreateSyncHandler } from "./sync-handler";
 import { SYNTHETIC_INGEST_BODY } from "./fixtures/synthetic-measurements";
 
@@ -41,6 +45,7 @@ const recorded = {
 
 const testPorts = (
   cipher: FieldCipher = plainCipher,
+  stored: { id: string; glbSha256: string | null } | null = null,
 ): Partial<VitronicSnapshotPorts> => ({
   database: () => ({
     // Only a scanner sync opens a transaction; these ingests do not.
@@ -57,7 +62,9 @@ const testPorts = (
           : null,
     },
     vitronicSnapshot: {
-      findUnique: async () => null,
+      findUnique: async () => stored,
+      findFirst: async (args: { where: { userId: string; glbSha256: string } }) =>
+        meshesInUse.has(args.where.glbSha256) ? { id: "other-row" } : null,
       upsert: async (args: {
         where: { subjectId_viatarId: { subjectId: string; viatarId: number } };
         create: Record<string, unknown>;
@@ -87,14 +94,19 @@ const testPorts = (
     };
   },
   persistGlb,
+  discardGlb,
   cipher: async () => cipher,
 });
+
+/** Mesh files some other stored snapshot points at (for the clean-up after a failed write). */
+const meshesInUse = new Set<string>();
 
 /** A synthetic install stores JSON text as it is (#141). */
 const parsed = (value: unknown): unknown => JSON.parse(String(value));
 
 const originalEnv = { ...process.env };
 let dataDir = "";
+let discardGlb: (userId: string, sha: string) => Promise<void>;
 let persistGlb: (
   userId: string,
   bytes: Uint8Array,
@@ -107,6 +119,7 @@ let loadGlb: (
 ) => Promise<Uint8Array | null>;
 let VitronicSubjectNotOwnedError: new () => Error;
 let createVitronicSyncHandler: typeof CreateSyncHandler;
+let storeExportSnapshot: typeof StoreExportSnapshot;
 let ingestVitronicForUser: (params: {
   readonly userId: string;
   readonly actor: string;
@@ -117,6 +130,7 @@ let ingestVitronicForUser: (params: {
   readonly glbSha256: string | null;
   readonly fhirBundle: null;
   readonly viatarId: number;
+  readonly keptEarlierModel: boolean;
 }>;
 
 beforeAll(async () => {
@@ -132,8 +146,8 @@ beforeAll(async () => {
   });
   const { resetServerEnvCacheForTests } = await import("@/infrastructure/env");
   resetServerEnvCacheForTests();
-  ({ persistGlb, loadGlb } = await import("@/packages/vitronic/glb"));
-  ({ ingestVitronicForUser, VitronicSubjectNotOwnedError } =
+  ({ persistGlb, loadGlb, discardGlb } = await import("@/packages/vitronic/glb"));
+  ({ ingestVitronicForUser, VitronicSubjectNotOwnedError, storeExportSnapshot } =
     await import("./connection"));
   ({ createVitronicSyncHandler } = await import("./sync-handler"));
 });
@@ -267,6 +281,31 @@ describe("ingestVitronicForUser", () => {
     expect(result.summary.metrics).toEqual([]);
     expect(recorded.snapshots[0]?.create.glbModelName).toBe("avatar_3d.glb");
     expect(Number.isInteger(recorded.snapshots[0]?.create.viatarId)).toBe(true);
+  });
+
+  test("a sync without a new model keeps the scan's earlier model and says so", async () => {
+    const earlier = { id: "snap-1", glbSha256: "e".repeat(64) };
+    const result = await ingestVitronicForUser({
+      userId: USER_ID,
+      actor: ACTOR,
+      input: { subjectId: "sub-self", scan_id: 4 },
+      ports: testPorts(plainCipher, earlier),
+    });
+    const write = recorded.snapshots[0];
+    expect(write?.update).not.toHaveProperty("glbSha256");
+    expect(write?.update).not.toHaveProperty("glbModelName");
+    expect(result.glbSha256).toBeNull();
+    expect(result.keptEarlierModel).toBe(true);
+  });
+
+  test("a scan with no earlier model keeps nothing", async () => {
+    const result = await ingestVitronicForUser({
+      userId: USER_ID,
+      actor: ACTOR,
+      input: { subjectId: "sub-self", scan_id: 5 },
+      ports: testPorts(plainCipher, { id: "snap-2", glbSha256: null }),
+    });
+    expect(result.keptEarlierModel).toBe(false);
   });
 
   test("re-ingest upserts the same subjectId+viatarId and writes markers on update", async () => {
@@ -457,4 +496,108 @@ test("the live sync route accepts a corrected scan key and rejects invalid keys"
     expect((await submit({ probandId })).status).toBe(400);
   }
   expect(received).toEqual([undefined, 42]);
+});
+
+describe("an imported export is stored only under a subject its key fits", () => {
+  /** Subject id -> scanner key, as the subjects table holds it now. */
+  const KEYS: Readonly<Record<string, number | null>> = {
+    "sub-self": 7,
+    "sub-file": null,
+  };
+
+  const importPorts = (): Partial<VitronicSnapshotPorts> => {
+    const base = testPorts().database!();
+    return {
+      ...testPorts(),
+      database: () => ({
+        ...base,
+        $transaction: async (work) =>
+          work({
+            vitronicSubject: {
+              // Counts a row only if its key is the one the write expects.
+              updateMany: async ({ where }) => ({
+                count:
+                  SUBJECT_OWNERS[where.id] === where.userId &&
+                  KEYS[where.id] === where.probandId
+                    ? 1
+                    : 0,
+              }),
+            },
+            vitronicSnapshot: {
+              findFirst: async () => null,
+              upsert: base.vitronicSnapshot.upsert,
+            },
+            vitronicConnection: {
+              update: async () => ({}),
+              updateMany: base.vitronicConnection.updateMany,
+            },
+          }),
+      }),
+    };
+  };
+
+  const store = (subjectId: string, exportKey: number | null) =>
+    storeExportSnapshot({
+      userId: USER_ID,
+      actor: ACTOR,
+      exportKey,
+      input: { subjectId, scan_id: "4242", viatar: { viatar_id: 4242 } },
+      ports: importPorts(),
+    });
+
+  test("a subject with a key takes an export carrying that key", async () => {
+    await store("sub-self", 7);
+    expect(recorded.snapshots).toHaveLength(1);
+  });
+
+  test("a subject made from files, with no key, takes any export", async () => {
+    await store("sub-file", 8);
+    expect(recorded.snapshots).toHaveLength(1);
+  });
+
+  test("a refused write removes the model file it stored, so no scan is left out of reach", async () => {
+    const glb = buildTinyGlb();
+    const attempt = storeExportSnapshot({
+      userId: USER_ID,
+      actor: ACTOR,
+      exportKey: 8,
+      input: { subjectId: "sub-self", scan_id: "4243", viatar: { viatar_id: 4243 }, glb },
+      ports: importPorts(),
+    });
+    await expect(attempt).rejects.toThrow();
+    const sha = createHash("sha256").update(glb).digest("hex");
+    expect(await loadGlb(USER_ID, sha, plainCipher)).toBeNull();
+  });
+
+  test("a refused write keeps a model file another snapshot points at", async () => {
+    const glb = buildTinyGlb();
+    glb[glb.length - 1] = (glb[glb.length - 1] ?? 0) ^ 2;
+    const sha = createHash("sha256").update(glb).digest("hex");
+    await persistGlb(USER_ID, glb, plainCipher);
+    meshesInUse.add(sha);
+    try {
+      const attempt = storeExportSnapshot({
+        userId: USER_ID,
+        actor: ACTOR,
+        exportKey: 8,
+        input: {
+          subjectId: "sub-self",
+          scan_id: "4244",
+          viatar: { viatar_id: 4244 },
+          glb,
+        },
+        ports: importPorts(),
+      });
+      await expect(attempt).rejects.toThrow();
+      expect(await loadGlb(USER_ID, sha, plainCipher)).toEqual(glb);
+    } finally {
+      meshesInUse.delete(sha);
+    }
+  });
+
+  test("an export carrying another key is refused in the transaction", async () => {
+    await expect(store("sub-self", 8)).rejects.toThrow();
+    await expect(store("sub-self", null)).rejects.toThrow();
+    expect(recorded.snapshots).toHaveLength(0);
+  });
 });

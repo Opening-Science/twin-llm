@@ -53,7 +53,8 @@ const LAB_PRESETS = {
     // A lab vital in the chart kit's colours; glucose (chart-2) and CRP
     // (chart-4) keep their own, so the three stay apart on the body.
     style: { color: CATEGORY_TOKEN.vitals, shape: "diamond" },
-    origin: "heart",
+    // The liver releases LDL's precursor (VLDL) and clears LDL, as in #1060.
+    origin: "liver",
     glow: true,
     speed: 1.2,
     fullDensity: 300, // mg/dL

@@ -1,14 +1,21 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
+import { imagesNotKeptLabel } from "@/infrastructure/chat-images";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
 import { cn } from "@/infrastructure/ui";
 import type { TwinFocusId } from "@/packages/anatomy/twin-focus";
 
 import { AnswerColumn } from "./answer-column";
-import type { TurnState } from "./conversation";
+import { changedModel, columnModelChoices } from "./change-model";
+import type { ModeContext } from "./chat-modes";
+import type { PickedModel, TurnState } from "./conversation";
+import { imageSource } from "./image-attach";
+import { ImageViewer } from "./image-viewer";
+import { enlargeLabel, openViewer, type ViewerState } from "./image-viewer-model";
 import { displayText, pageHeading } from "./screen-rules";
+import type { UncheckedAnswers } from "./unchecked-answers";
 
 /**
  * The conversation itself (SPEC 3.1, 3.2, 11): an ordered list of turns,
@@ -17,6 +24,8 @@ import { displayText, pageHeading } from "./screen-rules";
  * turn-level error. The page frame (Outputs panel grid, sticky prompt bar)
  * is the screen's.
  */
+
+const NO_IDS: readonly string[] = Object.freeze([]);
 
 /** Columns side by side from the large breakpoint: one, two or three. */
 const GRID: Readonly<Record<number, string>> = {
@@ -37,23 +46,76 @@ export const PromptBubble = ({ turn }: Readonly<{ turn: TurnState }>) => (
         ) : null}
       </div>
     ) : null}
-    <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap">
-      {displayText(turn)}
-    </p>
+    <TurnImages turn={turn} />
+    {displayText(turn) === "" ? null : (
+      <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap">
+        {displayText(turn)}
+      </p>
+    )}
   </div>
 );
+
+/**
+ * The prompt's images: small pictures while this tab still holds them, else
+ * (a saved thread, after a reload) how many there were, since none is kept.
+ */
+const TurnImages = ({ turn }: Readonly<{ turn: TurnState }>) => {
+  const [viewer, setViewer] = useState<ViewerState>(null);
+  const images = turn.images ?? [];
+  if (images.length > 0) {
+    return (
+      <>
+        <ul aria-label="Images sent with this prompt" className="flex flex-wrap gap-1.5">
+          {images.map((image, index) => (
+            <li key={`${String(index)}-${image.data.slice(-16)}`}>
+              <button
+                type="button"
+                aria-label={enlargeLabel(index)}
+                onClick={() => setViewer(openViewer(index, images.length))}
+                className="focus-visible:outline-ring block cursor-zoom-in rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                {/* A data URL held in memory; next/image would add nothing here. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={imageSource(image)}
+                  alt=""
+                  className="border-border size-16 rounded-md border object-cover"
+                />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <ImageViewer
+          sources={images.map(imageSource)}
+          state={viewer}
+          onChange={setViewer}
+        />
+      </>
+    );
+  }
+  const count = turn.imageCount ?? 0;
+  return count > 0 ? (
+    <p className="text-muted-foreground text-xs">{imagesNotKeptLabel(count)}</p>
+  ) : null;
+};
 
 const TurnItem = ({
   turn,
   index,
   catalog,
+  modeContext,
+  uncheckedAnswers,
   onRetry,
+  onChangeModel,
   onOrganPick,
 }: Readonly<{
   turn: TurnState;
   index: number;
   catalog: readonly CatalogModel[] | null;
+  modeContext: ModeContext | null;
+  uncheckedAnswers: UncheckedAnswers;
   onRetry: (answerId: string) => void;
+  onChangeModel?: (answerId: string, model: PickedModel) => void;
   onOrganPick?: (organ: TwinFocusId) => void;
 }>) => (
   <li className="flex flex-col gap-4">
@@ -70,8 +132,22 @@ const TurnItem = ({
           key={answer.id}
           answer={answer}
           prompt={turn.prompt}
+          {...(turn.imageCount === undefined ? {} : { imageCount: turn.imageCount })}
           catalog={catalog}
+          uncheckedAnswers={uncheckedAnswers}
           onRetry={() => onRetry(answer.id)}
+          modelChoices={
+            onChangeModel === undefined
+              ? null
+              : columnModelChoices(turn, answer, modeContext)
+          }
+          onChangeModel={(modelId) => {
+            const model =
+              modeContext === null
+                ? null
+                : changedModel(modelId, modeContext, turn.prompt, turn.answers.length);
+            if (model !== null) onChangeModel?.(answer.id, model);
+          }}
           {...(onOrganPick === undefined ? {} : { onOrganPick })}
         />
       ))}
@@ -82,16 +158,21 @@ const TurnItem = ({
 export const ConversationView = ({
   turns,
   catalog,
+  uncheckedAnswers,
   twinAt,
   twinCard,
   banner,
   compactCard,
   error,
   onRetry,
+  incognito = false,
+  localModelIds = NO_IDS,
+  onChangeModel,
   onOrganPick,
 }: Readonly<{
   turns: readonly TurnState[];
   catalog: readonly CatalogModel[] | null;
+  uncheckedAnswers: UncheckedAnswers;
   /** The twin card sits after this many turns; null when closed. */
   twinAt: number | null;
   twinCard: ReactNode;
@@ -100,8 +181,17 @@ export const ConversationView = ({
   compactCard: ReactNode;
   error: string | null;
   onRetry: (answerId: string) => void;
+  /** Whether the chat is incognito, so "Change model" offers only models on this machine. */
+  incognito?: boolean;
+  localModelIds?: readonly string[];
+  /** "Change model" on an answer that did not finish; left out, not offered. */
+  onChangeModel?: (answerId: string, model: PickedModel) => void;
   onOrganPick?: (organ: TwinFocusId) => void;
 }>) => {
+  const modeContext = useMemo<ModeContext | null>(
+    () => (catalog === null ? null : { catalog, incognito, localModelIds }),
+    [catalog, incognito, localModelIds],
+  );
   const twinItem =
     twinAt === null ? null : (
       <li key="twin-card" className="flex flex-col">
@@ -120,7 +210,10 @@ export const ConversationView = ({
             turn={turn}
             index={index}
             catalog={catalog}
+            modeContext={modeContext}
+            uncheckedAnswers={uncheckedAnswers}
             onRetry={onRetry}
+            {...(onChangeModel === undefined ? {} : { onChangeModel })}
             {...(onOrganPick === undefined ? {} : { onOrganPick })}
           />,
         ])}

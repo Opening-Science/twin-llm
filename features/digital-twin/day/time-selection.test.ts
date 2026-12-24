@@ -5,12 +5,15 @@ import {
   legacyTenDaysHref,
   MAX_RANGE_DAYS,
   parseTimeSelection,
+  matchingPreset,
   presetRange,
+  RANGE_PRESETS,
   rangeOf,
   selectionDays,
   selectionHref,
   shiftDay,
 } from "./time-selection";
+import { YOUR_DAY_COPY } from "../twin-page-copy";
 
 const FALLBACK = "2026-10-27";
 const ANCHOR = "2026-10-29";
@@ -141,5 +144,26 @@ describe("links", () => {
     expect(legacyTenDaysHref({ range: "7", day: "2026-13-40" })).toBe(
       "/digital-twin/your-day?range=7",
     );
+  });
+});
+
+describe("the quick ranges (#1053)", () => {
+  test("a week, a month, 3 and 6 months and a year, each within the longest range", () => {
+    expect(RANGE_PRESETS.map(YOUR_DAY_COPY.picker.lastDays)).toEqual([
+      "Last 7 days",
+      "Last 30 days",
+      "Last 3 months",
+      "Last 6 months",
+      "Last year",
+    ]);
+    expect(RANGE_PRESETS.every((count) => count <= MAX_RANGE_DAYS)).toBe(true);
+  });
+
+  test("a range that is a quick range is that one; others are none", () => {
+    expect(matchingPreset(presetRange("2026-10-29", 30))).toBe(30);
+    expect(matchingPreset(presetRange("2026-10-29", 365))).toBe(365);
+    expect(matchingPreset(presetRange("2026-10-29", 10))).toBeNull();
+    expect(matchingPreset({ mode: "day", day: "2026-10-29" })).toBeNull();
+    expect(matchingPreset(null)).toBeNull();
   });
 });

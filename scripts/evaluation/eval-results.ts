@@ -42,7 +42,8 @@ export const ANSWER_KEY_PATH = "evaluation/answer-key.v1.json";
  * so the S7 hash never changes either; `s7h` the held-out S7 items drawn by a
  * seeded rule fixed before any output was seen (#283), scored apart from the
  * S7 and S7b development sets; `v1h` the held-out S1 to S6 items drawn the
- * same way (#304), scored apart from v1.
+ * same way (#304), scored apart from v1; `v1f` follow-up conversations whose
+ * last prompt names no subject or measure, scored on that last turn only.
  */
 export const QUESTION_SETS = {
   v1: { questions: QUESTIONS_PATH, key: ANSWER_KEY_PATH },
@@ -69,6 +70,10 @@ export const QUESTION_SETS = {
   c3: {
     questions: "evaluation/questions.c3.v1.json",
     key: "evaluation/answer-key.c3.v1.json",
+  },
+  v1f: {
+    questions: "evaluation/questions.v1f.v1.json",
+    key: "evaluation/answer-key.v1f.v1.json",
   },
 } as const;
 
@@ -222,6 +227,23 @@ export const resultLineSchema = z
      * arm (#303).
      */
     arm: z.enum(["context", "context-oracle", "context-fair", "code"]).optional(),
+    /**
+     * Follow-up items (v1f): each earlier turn, in order, as it fed the scored
+     * one. Every other field of the line is the scored (last) turn's, except
+     * `cache_hit` and `model_calls`, which count the earlier turns' calls too.
+     */
+    earlier: z
+      .array(
+        z
+          .object({
+            kept: z.boolean(),
+            withheld: z.boolean(),
+            failed: z.boolean(),
+            tool_calls: z.number().int().nonnegative(),
+          })
+          .strict(),
+      )
+      .optional(),
     /** The data block of a context-arm line: its size and whether rows were cut. */
     context: z
       .object({

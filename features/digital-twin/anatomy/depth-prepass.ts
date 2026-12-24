@@ -26,6 +26,22 @@ export const RENDER_ORDER: Readonly<
 
 export const SCAN_RENDER_ORDER = 7;
 
+/**
+ * A rim-only skeleton drawn after the scan's glass (`atlas-look.ts`): its
+ * pre-pass then cannot hide the glass behind the bones, so they stay a ghost.
+ */
+export const SKELETON_OVER_SCAN_ORDER: Readonly<{ prepass: number; colour: number }> = {
+  prepass: 8,
+  colour: 9,
+};
+
+/**
+ * A see-through sheet of organs (the HRA mammary glands and omentum,
+ * `atlas-look.ts`) draws after the other glass organs and writes no depth, so
+ * the organs behind it still read through it rather than being cut away.
+ */
+export const GLASS_SHEET_ORDER = 2.5;
+
 /** One depth-only material serves every pre-pass of an atlas. */
 export const createDepthPrepassMaterial = (): MeshBasicMaterial =>
   new MeshBasicMaterial({
@@ -74,10 +90,17 @@ export const setLayerPasses = (
   mesh: Mesh,
   layer: AtlasLayerId,
   mode: BlendMode,
+  overScan = false,
+  sheet = false,
 ): void => {
-  const order = RENDER_ORDER[layer];
+  const order =
+    overScan && layer === "skeleton" && mode === "rim"
+      ? SKELETON_OVER_SCAN_ORDER
+      : RENDER_ORDER[layer];
   const prepass = prepasses.get(mesh);
-  Object.assign(mesh, { renderOrder: order.colour });
+  const colour =
+    sheet && layer === "organs" && mode === "blend" ? GLASS_SHEET_ORDER : order.colour;
+  Object.assign(mesh, { renderOrder: colour });
   if (prepass) {
     Object.assign(prepass, {
       renderOrder: order.prepass,

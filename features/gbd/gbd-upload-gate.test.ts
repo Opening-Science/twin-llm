@@ -4,7 +4,12 @@ import { checkGbdUploadRequest } from "./gbd-upload-gate";
 
 /** The proxy's checks, made by the upload route itself (#434). */
 
-const SETUP = { authDisabled: true, onSyntheaHost: false, syntheaOnly: false } as const;
+const SETUP = {
+  authDisabled: true,
+  onSyntheaHost: false,
+  syntheaOnly: false,
+  launch: { kind: "off" },
+} as const;
 
 const post = (headers: Readonly<Record<string, string>>) =>
   new Request("http://localhost:3000/api/gbd/imports", { method: "POST", headers });
@@ -72,5 +77,30 @@ describe("checkGbdUploadRequest (#434)", () => {
         { ...SETUP, syntheaOnly: true },
       ),
     ).toEqual({ kind: "synthea-only" });
+  });
+});
+
+describe("the Mac app's launch key on the upload route", () => {
+  const KEY = "k".repeat(64);
+  const APP = { ...SETUP, launch: { kind: "on", token: KEY } } as const;
+  const local = { host: "localhost:3000", "sec-fetch-site": "same-origin" };
+
+  test("the upload needs the key's cookie, as every other route does", () => {
+    expect(
+      checkGbdUploadRequest(post({ ...local, cookie: `twinllm_launch=${KEY}` }), APP),
+    ).toBeNull();
+    expect(checkGbdUploadRequest(post(local), APP)).toEqual({ kind: "launch" });
+    expect(
+      checkGbdUploadRequest(post({ ...local, cookie: "twinllm_launch=nope" }), APP),
+    ).toEqual({ kind: "launch" });
+  });
+
+  test("it comes first, so a refused upload never reaches the other checks", () => {
+    expect(
+      checkGbdUploadRequest(post({ host: "203.0.113.9" }), {
+        ...APP,
+        onSyntheaHost: true,
+      }),
+    ).toEqual({ kind: "launch" });
   });
 });

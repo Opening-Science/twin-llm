@@ -52,6 +52,7 @@ const GATED: Readonly<Record<string, Gated>> = {
   "eval:answer-key:s7h": ANSWER_KEY,
   "eval:answer-key:hb": ANSWER_KEY,
   "eval:answer-key:v1h": ANSWER_KEY,
+  "eval:answer-key:v1f": ANSWER_KEY,
   "eval:answer-key:c3": ANSWER_KEY,
   "disclosure:prepare": {
     entry: "scripts/disclosure/prepare.ts",
@@ -142,6 +143,8 @@ const NOT_LEARNING: Readonly<Record<string, string>> = {
   "test:isolation": TOOLING,
   "test:live-db":
     "runs the live database tests on a throwaway database with their own synthetic rows; no learning",
+  "test:pinned":
+    "runs the tests that check the pinned anatomy files; reads no person's data, no learning",
   postinstall: TOOLING,
   prepare: TOOLING,
   "db:generate": DB,
@@ -150,6 +153,7 @@ const NOT_LEARNING: Readonly<Record<string, string>> = {
   "db:push": DB,
   "db:pull": DB,
   "db:upgrade": DB,
+  "db:release-upgrade": DB,
   "db:verify": DB,
   "db:chat-backfill": DB,
   "db:chat-parity": DB,
@@ -186,9 +190,13 @@ const NOT_LEARNING: Readonly<Record<string, string>> = {
     "writes the reference-scan list (identifiers only) to the ignored vitronic folder; no learning",
   "anatomy:fetch": PUBLIC,
   "anatomy:bake-rigged": "bakes shipped anatomy meshes; no data rows",
+  "anatomy:bake-fitted-vessels":
+    "bakes fitted reference vessels from the pinned atlases; no data rows",
   "blender:fit-atlas":
     "fits pinned atlases to synthetic demo bodies in Blender; no data rows",
   "blender:cleanup": "cleans the synthetic demo body in Blender; refuses BodyLoop paths",
+  "blender:fit-skeleton":
+    "fits the pinned s0859 ribcage to the HRA female spine in Blender; no data rows",
   "blender:self-check": "runs the Blender scripts on synthetic meshes; no data rows",
   "anatomy:quantise-fitted":
     "quantises the atlases fitted to synthetic demo bodies; no data rows",
@@ -202,6 +210,8 @@ const NOT_LEARNING: Readonly<Record<string, string>> = {
   "synthea:generate": GENERATOR,
   "synthea:s7": GENERATOR,
   "synthea:pin": GENERATOR,
+  "demo:load":
+    "makes the synthetic demo cohort from fixed seeds and loads it into the warehouse; reads no person's rows",
   "rhythm-bench":
     "benchmarks the rhythm detector on simulated signals and the public PhysioNet AFDB, never the app's rows",
   "rhythm-bench:resolution":
@@ -260,6 +270,8 @@ const NOT_LEARNING: Readonly<Record<string, string>> = {
 /** Entry files in the learning folders that are not a package script's pipeline. */
 const OTHER_ENTRIES: Readonly<Record<string, string>> = {
   "scripts/evaluation/build-router-fixture.ts": NOT_LEARNING["eval:router-fixture"] ?? "",
+  "scripts/evaluation/generate-v1f.ts":
+    "writes the v1f questions from the committed synthetic subjects table; reads no database",
   "scripts/heart-brain/run.ts": NOT_LEARNING["heart-brain"] ?? "",
   "scripts/heart-brain/oracle-run.ts": NOT_LEARNING["heart-brain:oracle"] ?? "",
   "scripts/heart-brain/af-subset-run.ts": NOT_LEARNING["heart-brain:af-subset"] ?? "",
