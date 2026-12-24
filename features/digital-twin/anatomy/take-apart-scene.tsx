@@ -150,16 +150,6 @@ export const TakeApartScene = ({
   const lastT = useRef(-1);
   const point = useRef(new Vector3());
   useFrame(() => {
-    // Development only: where the camera and the atlas root stand, so page
-    // pictures can wait for both to settle (tools/page-shots).
-    if (process.env.NODE_ENV === "development")
-      Object.assign(window, {
-        __takeApartView: {
-          camera: [...camera.position.toArray(), ...camera.quaternion.toArray()],
-          root: [...atlas.root.matrixWorld.elements],
-          frame: performance.now(),
-        },
-      });
     const group = groupRef.current;
     if (!group || !built) return;
     // The pieces are in the atlas root's frame: stand where the root stands.
@@ -197,6 +187,14 @@ export const TakeApartScene = ({
       store.set({ feet });
     } else if (store.get().feet) store.set({ feet: null });
   });
+
+  // Development only: the live camera and atlas root, so page pictures can
+  // wait until both settle (tools/page-shots). Read live, not copied in a
+  // frame, which would miss the camera's last step.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
+    Object.assign(window, { __takeApartView: { camera, root: atlas.root } });
+  }, [camera, atlas]);
 
   useEffect(
     () => () => {
