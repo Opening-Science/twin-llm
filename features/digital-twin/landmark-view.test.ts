@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 
 import { type StoredMarker, type StoredMeasure } from "@/packages/vitronic/geometry";
 
-import { LANDMARKS_START, landmarkView } from "./landmark-view";
+import {
+  choiceFor,
+  LANDMARKS_START,
+  landmarkView,
+  type ScanChoice,
+} from "./landmark-view";
 
 /** Synthetic rows, no person's data. */
 const marker = (path: string, source: StoredMarker["source"] = "auto"): StoredMarker =>
@@ -78,5 +83,15 @@ describe("landmarks on a scan", () => {
   test("never on the demo body", () => {
     expect(view({ kind: "demo" }).on).toBe(false);
     expect(view({ kind: "demo", landmarksOn: false, chosen: "m/a" }).on).toBe(false);
+  });
+
+  test("scan A with Landmarks on and a row chosen; scan B opens without either", () => {
+    const landmarks: ScanChoice<boolean> = { scan: "person:scan-a", value: true };
+    const chosen: ScanChoice<string | null> = { scan: "person:scan-a", value: "m/a" };
+    expect(choiceFor(landmarks, "person:scan-a", LANDMARKS_START)).toBe(true);
+    expect(choiceFor(chosen, "person:scan-a", null)).toBe("m/a");
+    expect(choiceFor(landmarks, "person:scan-b", LANDMARKS_START)).toBe(false);
+    expect(choiceFor(chosen, "person:scan-b", null)).toBeNull();
+    expect(choiceFor(landmarks, "other:scan-a", LANDMARKS_START)).toBe(false);
   });
 });

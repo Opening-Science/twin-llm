@@ -90,6 +90,11 @@ export const TAKE_APART_MIXED_BONES_NO_RIBCAGE =
   "Her pelvis is her own (HRA female); her ribcage could not be loaded here, so the ribs, skull, spine and limbs are BodyParts3D's, from a male donor.";
 export const TAKE_APART_MIXED_BONES =
   "Her pelvis and ribcage are her own (HRA female and an open CT scan); the skull, spine and limbs are BodyParts3D's, from a male donor.";
+/** The same, with a scan open: its sex is not known, so no "her". */
+export const TAKE_APART_MIXED_BONES_SCAN =
+  "The pelvis and organs are from a female reference atlas and the ribcage from an open CT scan; the skull, spine and limbs are BodyParts3D's, from a male donor.";
+export const TAKE_APART_MIXED_BONES_SCAN_NO_RIBCAGE =
+  "The pelvis and organs are from a female reference atlas; the other bones are BodyParts3D's, from a male donor.";
 export const TAKE_APART_SOURCES = "Sources";
 /** While a scan is apart: its own surface is the Body figure; the rest is reference anatomy. */
 export const TAKE_APART_SCAN_SURFACE =

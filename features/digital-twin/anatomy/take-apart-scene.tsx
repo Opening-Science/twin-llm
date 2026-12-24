@@ -147,7 +147,12 @@ export const TakeApartScene = ({
           female,
           surface,
           surfaceFrom: scan
-            ? { source: "scan", map: scan.map, vertexColors: scan.vertexColors }
+            ? {
+                source: "scan",
+                map: scan.map,
+                vertexColors: scan.vertexColors,
+                side: scan.side,
+              }
             : undefined,
         });
         disposeObject3D(bodyParts3d.scene);

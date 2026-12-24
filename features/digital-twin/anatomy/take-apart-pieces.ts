@@ -7,6 +7,7 @@ import {
   type Matrix4,
   Mesh,
   type Object3D,
+  type Side,
   type Texture,
   Vector3,
 } from "three";
@@ -51,6 +52,7 @@ export type TakeApartPiece = Readonly<{
   /** The body surface only: the scan's own texture (shared with the scan) or vertex colours. */
   map?: Texture | null;
   vertexColors?: boolean;
+  side?: Side;
 }>;
 
 /** "scan": the open scan's own surface, credited by the panel's line, not in the sources list. */
@@ -225,6 +227,7 @@ export type TakeApartInput = Readonly<{
     source: "anny" | "scan";
     map: Texture | null;
     vertexColors: boolean;
+    side?: Side;
   }>;
 }>;
 
@@ -345,11 +348,12 @@ export const takeApartPieces = (input: TakeApartInput): readonly TakeApartPiece[
     const from = surfaceFrom ?? { source: "anny", map: null, vertexColors: false };
     add("body surface", "body", surface, new Color("#d9c2b0"), from.source);
     const piece = pieces[pieces.length - 1];
-    if (piece && (from.map || from.vertexColors))
+    if (piece && (from.map || from.vertexColors || from.side !== undefined))
       pieces[pieces.length - 1] = {
         ...piece,
         map: from.map,
         vertexColors: from.vertexColors,
+        side: from.side,
       };
   }
   return pieces;

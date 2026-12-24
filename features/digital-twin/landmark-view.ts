@@ -5,6 +5,15 @@ import { scanOverlaysOn } from "./anatomy/take-apart-store";
 /** Off when a scan opens: the scan shows clean until Landmarks is pressed. */
 export const LANDMARKS_START = false;
 
+/**
+ * A choice made for one scan (Landmarks on, a chosen row): another person or
+ * scan opens with the default again, so scan B never inherits scan A's.
+ */
+export type ScanChoice<T> = Readonly<{ scan: string; value: T }> | null;
+
+export const choiceFor = <T>(choice: ScanChoice<T>, scan: string, fallback: T): T =>
+  choice !== null && choice.scan === scan ? choice.value : fallback;
+
 export type LandmarkView = Readonly<{
   /** Whether any marker, line or name is drawn on the body. */
   on: boolean;

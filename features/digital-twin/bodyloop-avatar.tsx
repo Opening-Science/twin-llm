@@ -149,7 +149,12 @@ import {
   visibleMeasures,
   type OverlayToggles,
 } from "./scan-overlays";
-import { LANDMARKS_START, landmarkView } from "./landmark-view";
+import {
+  choiceFor,
+  LANDMARKS_START,
+  landmarkView,
+  type ScanChoice,
+} from "./landmark-view";
 import { ScanOverlayBox } from "./scan-overlay-box";
 import { hasMeasured, measuredKit, type MeasuredKit } from "./measured-kit";
 import { type TwinContext } from "./page-sections";
@@ -373,12 +378,13 @@ export const BodyLoopAvatar = ({
   const [viatarId, setViatarId] = useState(
     preview?.selectedViatarId !== undefined ? String(preview.selectedViatarId) : "",
   );
-  const [showLandmarks, setShowLandmarks] = useState(LANDMARKS_START);
+  // Landmarks and the chosen row belong to the scan they were set for (see `scanKey`).
+  const [landmarksChoice, setLandmarksChoice] = useState<ScanChoice<boolean>>(null);
   const [resetKey, setResetKey] = useState(0);
   const [overlays, setOverlays] = useState<OverlayToggles>(DEFAULT_OVERLAYS);
   const [wantRotate, setWantRotate] = useState(!hero);
   const [autoRotate, setAutoRotate] = useState(!hero);
-  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [chosenRow, setChosenRow] = useState<ScanChoice<string | null>>(null);
   const [panel, onPanel] = useReducer(panelReducer, initialPanel);
   const onHover = useCallback((id: string | null) => onPanel({ type: "hover", id }), []);
   const [labelScreen, setLabelScreen] = useState<
@@ -636,6 +642,14 @@ export const BodyLoopAvatar = ({
   const selectedViatar = Number.parseInt(shownViatarId, 10);
   const selectedScan = listedScans.find((row) => row.viatarId === selectedViatar);
   const snapshot = snapshots.find((row) => row.viatarId === selectedViatar);
+  // Each scan opens without landmarks and with no row chosen, whatever the last one had.
+  const scanKey = `${subjectId}:${snapshot?.id ?? ""}`;
+  const showLandmarks = choiceFor(landmarksChoice, scanKey, LANDMARKS_START);
+  const highlightId = choiceFor(chosenRow, scanKey, null);
+  const setHighlightId = useCallback(
+    (id: string | null) => setChosenRow({ scan: scanKey, value: id }),
+    [scanKey],
+  );
   const scanState = selectedScan
     ? selectedScan.incomplete
       ? "incomplete"
@@ -1079,6 +1093,14 @@ export const BodyLoopAvatar = ({
     () => "whole",
   );
   const apartOn = apartAvailable && apartView !== "whole";
+  // The scan's markers hide only once the pieces stand in for it: while they
+  // load, or if they fail, the whole scan still shows with its markers.
+  const apartStatus = useSyncExternalStore(
+    takeApart.subscribe,
+    () => takeApart.get().status,
+    () => "idle" as const,
+  );
+  const apartShown = apartOn && apartStatus === "ready";
   useEffect(() => {
     if (!apartOffered) takeApart.set({ t: 0 });
   }, [apartOffered, takeApart]);
@@ -1222,7 +1244,7 @@ export const BodyLoopAvatar = ({
     // whole scan: hidden while it is apart, back at 0 with the same tick boxes.
     const landmarks = landmarkView({
       kind: body.kind,
-      apart: apartOn,
+      apart: apartShown,
       landmarksOn: showLandmarks,
       shown: { markers: shownMarkers, measures: shownMeasures },
       all: geometry,
@@ -1543,7 +1565,8 @@ export const BodyLoopAvatar = ({
               body.kind === "scan"
                 ? {
                     shown: showLandmarks,
-                    onToggle: () => setShowLandmarks((value) => !value),
+                    onToggle: () =>
+                      setLandmarksChoice({ scan: scanKey, value: !showLandmarks }),
                   }
                 : undefined
             }
@@ -1938,8 +1961,8 @@ export const BodyLoopAvatar = ({
               {(readyMesh && snapshot) ||
               geometry.markers.length + geometry.measures.length > 0 ? (
                 <>
-                  {/* The tick boxes and their legend only while Landmarks is on: no boxes for dots nobody sees. */}
-                  {showLandmarks ? (
+                  {/* The tick boxes and their legend only while Landmarks is on (no boxes for dots nobody sees), or without a 3D view, where there is no Landmarks button to reach them. */}
+                  {showLandmarks || !(showWebgl && readyMesh && snapshot) ? (
                     <ScanOverlayBox
                       open={overlaysOpen}
                       onToggle={toggleOverlays}

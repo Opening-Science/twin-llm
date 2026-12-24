@@ -256,8 +256,8 @@ describe("BodyLoop avatar viewer", () => {
     expect(markup).not.toContain('aria-label="3D view"');
     expect(markup).not.toContain("Reset view");
     expect(markup).not.toContain("Pause");
-    // Landmarks start off, so the overlay tick boxes wait for them.
-    expect(markup).not.toContain("Scan overlays");
+    // Without a 3D view there is no Landmarks button, so the tick boxes show.
+    expect(markup).toContain("Scan overlays");
     expect(markup).toContain("not a name");
   });
 

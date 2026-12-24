@@ -1,10 +1,15 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  DoubleSide,
+  FrontSide,
   type Material,
+  Matrix3,
   Matrix4,
   type Mesh,
   type Object3D,
+  type Side,
+  type SkinnedMesh,
   type Texture,
   Vector3,
 } from "three";
@@ -26,6 +31,8 @@ export type ScanSurface = Readonly<{
   map: Texture | null;
   /** True when the copy carries the scan's vertex colours instead of a texture. */
   vertexColors: boolean;
+  /** DoubleSide when any of the scan's materials draws both sides. */
+  side: Side;
 }>;
 
 /** Whether `node` is shown below `root`, the root's own visibility aside (the slider hides it). */
@@ -35,6 +42,9 @@ const shownBelow = (root: Object3D, node: Object3D): boolean => {
   }
   return true;
 };
+
+const sideOf = (material: Material | Material[]): Side =>
+  (Array.isArray(material) ? material[0] : material)?.side ?? FrontSide;
 
 const mapOf = (material: Material | Material[]): Texture | null => {
   const first = Array.isArray(material) ? material[0] : material;
@@ -77,37 +87,85 @@ export const scanSurfaceIn = (
   const withUv = onlyMap !== null && meshes.every((m) => m.geometry.getAttribute("uv"));
   const withColour =
     !withUv && meshes.every((m) => m.geometry.getAttribute("color") !== undefined);
+  // The scan's own normals when every mesh has them and none is posed by
+  // bones or morphs (those move the points, so the normals are made again).
+  const withNormals = meshes.every(
+    (m) =>
+      m.geometry.getAttribute("normal") !== undefined &&
+      !(m as SkinnedMesh).isSkinnedMesh &&
+      Object.keys(m.geometry.morphAttributes).length === 0,
+  );
+  // Two-sided if any of the scan's materials is.
+  const side = meshes.some((m) => sideOf(m.material) === DoubleSide)
+    ? DoubleSide
+    : FrontSide;
 
+  // Sized in advance: a scan can have half a million triangles.
   const count = meshes.reduce((n, m) => n + m.geometry.getAttribute("position").count, 0);
+  const indexCount = meshes.reduce(
+    (n, m) => n + (m.geometry.index?.count ?? m.geometry.getAttribute("position").count),
+    0,
+  );
   const positions = new Float32Array(count * 3);
+  const normals = withNormals ? new Float32Array(count * 3) : null;
   const uvs = withUv ? new Float32Array(count * 2) : null;
   const colours = withColour ? new Float32Array(count * 3) : null;
-  const indices: number[] = [];
+  const indices = new Uint32Array(indexCount);
   const point = new Vector3();
   const place = new Matrix4();
+  const turn = new Matrix3();
   let offset = 0;
+  let at = 0;
   for (const mesh of meshes) {
-    const source = mesh.geometry.getAttribute("position");
+    const geometry = mesh.geometry;
+    const source = geometry.getAttribute("position");
     place.multiplyMatrices(toAtlas, mesh.matrixWorld);
     for (let i = 0; i < source.count; i += 1) {
       // Posed: morph targets and, on a skinned scan, its bones.
       mesh.getVertexPosition(i, point).applyMatrix4(place);
-      positions.set([point.x, point.y, point.z], (offset + i) * 3);
+      positions[(offset + i) * 3] = point.x;
+      positions[(offset + i) * 3 + 1] = point.y;
+      positions[(offset + i) * 3 + 2] = point.z;
+    }
+    if (normals) {
+      turn.getNormalMatrix(place);
+      const normal = geometry.getAttribute("normal");
+      for (let i = 0; i < normal.count; i += 1) {
+        point.fromBufferAttribute(normal, i).applyMatrix3(turn).normalize();
+        normals[(offset + i) * 3] = point.x;
+        normals[(offset + i) * 3 + 1] = point.y;
+        normals[(offset + i) * 3 + 2] = point.z;
+      }
     }
     if (uvs) {
-      const uv = mesh.geometry.getAttribute("uv");
-      for (let i = 0; i < uv.count; i += 1)
-        uvs.set([uv.getX(i), uv.getY(i)], (offset + i) * 2);
+      const uv = geometry.getAttribute("uv");
+      for (let i = 0; i < uv.count; i += 1) {
+        uvs[(offset + i) * 2] = uv.getX(i);
+        uvs[(offset + i) * 2 + 1] = uv.getY(i);
+      }
     }
     if (colours) {
-      const colour = mesh.geometry.getAttribute("color");
-      for (let i = 0; i < colour.count; i += 1)
-        colours.set([colour.getX(i), colour.getY(i), colour.getZ(i)], (offset + i) * 3);
+      const colour = geometry.getAttribute("color");
+      for (let i = 0; i < colour.count; i += 1) {
+        colours[(offset + i) * 3] = colour.getX(i);
+        colours[(offset + i) * 3 + 1] = colour.getY(i);
+        colours[(offset + i) * 3 + 2] = colour.getZ(i);
+      }
     }
-    const index = mesh.geometry.index;
-    if (index)
-      for (let i = 0; i < index.count; i += 1) indices.push(index.getX(i) + offset);
-    else for (let i = 0; i < source.count; i += 1) indices.push(i + offset);
+    // A mirrored placement (negative determinant) turns the faces inside out:
+    // each triangle's order is swapped so its front stays outside.
+    const mirrored = place.determinant() < 0;
+    const index = geometry.index;
+    const n = index?.count ?? source.count;
+    for (let k = 0; k < n; k += 3) {
+      const a = (index ? index.getX(k) : k) + offset;
+      const b = (index ? index.getX(k + 1) : k + 1) + offset;
+      const c = (index ? index.getX(k + 2) : k + 2) + offset;
+      indices[at] = a;
+      indices[at + 1] = mirrored ? c : b;
+      indices[at + 2] = mirrored ? b : c;
+      at += 3;
+    }
     offset += source.count;
   }
 
@@ -120,7 +178,8 @@ export const scanSurfaceIn = (
   geometry.setAttribute("position", new BufferAttribute(positions, 3));
   if (uvs) geometry.setAttribute("uv", new BufferAttribute(uvs, 2));
   if (colours) geometry.setAttribute("color", new BufferAttribute(colours, 3));
-  geometry.setIndex(new BufferAttribute(Uint32Array.from(indices), 1));
-  geometry.computeVertexNormals();
-  return { geometry, map: withUv ? onlyMap : null, vertexColors: withColour };
+  geometry.setIndex(new BufferAttribute(indices, 1));
+  if (normals) geometry.setAttribute("normal", new BufferAttribute(normals, 3));
+  else geometry.computeVertexNormals();
+  return { geometry, map: withUv ? onlyMap : null, vertexColors: withColour, side };
 };

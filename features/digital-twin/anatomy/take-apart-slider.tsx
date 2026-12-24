@@ -20,6 +20,8 @@ import {
   TAKE_APART_LOADING,
   TAKE_APART_MIXED_BONES,
   TAKE_APART_MIXED_BONES_NO_RIBCAGE,
+  TAKE_APART_MIXED_BONES_SCAN,
+  TAKE_APART_MIXED_BONES_SCAN_NO_RIBCAGE,
   TAKE_APART_NECK_NOTE,
   TAKE_APART_RESET,
   TAKE_APART_SCAN_SURFACE,
@@ -69,6 +71,21 @@ export const takeApartCredit = (
 };
 
 /**
+ * Whose bones the pieces are, on the female atlas: "her" on the female demo
+ * body; neutral with a scan open, whose sex is not known. Null on the male atlas.
+ */
+export const mixedBonesLine = (
+  female: boolean,
+  ribcage: boolean,
+  scan: boolean,
+): string | null => {
+  if (!female) return null;
+  if (scan)
+    return ribcage ? TAKE_APART_MIXED_BONES_SCAN : TAKE_APART_MIXED_BONES_SCAN_NO_RIBCAGE;
+  return ribcage ? TAKE_APART_MIXED_BONES : TAKE_APART_MIXED_BONES_NO_RIBCAGE;
+};
+
+/**
  * The take-apart slider (#935), under the two views when the organs show: a
  * native range input, so arrows, Page Up and Down, Home and End and screen
  * readers work as they do everywhere, with its three stops named under it.
@@ -94,6 +111,11 @@ export const TakeApartSlider = ({
     revealBesideStage(whole.current ?? fallback);
   };
   const { t, status, count, hovered, sources, surface } = state;
+  const mixed = mixedBonesLine(
+    female,
+    sources.includes("s0859"),
+    surface === "scan" || surface === "scan-missing",
+  );
   // The open scan's own surface is said in one line, not credited as a source.
   const credited = sources.filter(
     (source): source is Exclude<TakeApartSource, "scan"> => source !== "scan",
@@ -200,9 +222,7 @@ export const TakeApartSlider = ({
       ) : null}
       {t > 0 && status === "ready" ? (
         <div className="text-muted-foreground space-y-1 text-xs leading-snug">
-          {female ? (
-            <p>{ribcage ? TAKE_APART_MIXED_BONES : TAKE_APART_MIXED_BONES_NO_RIBCAGE}</p>
-          ) : null}
+          {mixed ? <p>{mixed}</p> : null}
           {surface === "scan" ? <p>{TAKE_APART_SCAN_SURFACE}</p> : null}
           {surface === "scan-missing" ? <p>{TAKE_APART_SCAN_SURFACE_MISSING}</p> : null}
           {/* The vessel tree is BodyParts3D's on both bodies. */}
