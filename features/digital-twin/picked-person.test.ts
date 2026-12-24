@@ -4,6 +4,7 @@ import {
   DEMO_SUBJECT_ID,
   defaultSubjectId,
   PEOPLE_FAILED,
+  PEOPLE_LOADING,
   PEOPLE_TRY_AGAIN,
   shownSubjectId,
 } from "./demo-subject";
@@ -305,5 +306,12 @@ describe("a people list that failed", () => {
       "Your people could not be loaded. The demo body is shown.",
     );
     expect(PEOPLE_TRY_AGAIN).toBe("Try again");
+    expect(PEOPLE_LOADING).toBe("Loading…");
   });
+});
+
+test("a poster saved from real data says it draws the demo body, in one short footer", () => {
+  expect(PICKED_PERSON_COPY.recap.posterFooterOnDemoBody).toBe(
+    "TwinLLM · Wearable data, demo body · not clinical advice",
+  );
 });

@@ -51,6 +51,7 @@ export const shownSubjectId = (
 /** Said under the picker while the people list has failed. */
 export const PEOPLE_FAILED = "Your people could not be loaded. The demo body is shown.";
 export const PEOPLE_TRY_AGAIN = "Try again";
+export const PEOPLE_LOADING = "Loading…";
 
 /** A body picked by hand for the Demo, and for which synthetic person. */
 export type DemoSexPick = Readonly<{ personRef: string; sex: DemoSex }>;

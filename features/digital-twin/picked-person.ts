@@ -94,6 +94,8 @@ export const PICKED_PERSON_COPY = {
       `Your Recap for the ${period} is empty: ${RECAP_EMPTY_REASON}`,
     emptySubject: (name: string | null, period: string) =>
       `${name ? `${name}'s` : "This person's"} Recap for the ${period} is empty: ${RECAP_EMPTY_REASON}`,
+    /** A poster saved from real data: its closing card always draws the demo body. */
+    posterFooterOnDemoBody: "TwinLLM · Wearable data, demo body · not clinical advice",
     otherPeriods: "Other periods",
     /** The line every card carries when your own Recap stands beside the demo body. */
     onDemoBody:

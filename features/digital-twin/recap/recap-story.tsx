@@ -148,7 +148,8 @@ export const RecapStory = ({
       : data === "subject"
         ? PICKED_PERSON_COPY.recap.subjectOnDemoBody
         : undefined;
-  const posterFooter = data === "synthetic" ? footer : `${footer} · demo body shown`;
+  const posterFooter =
+    data === "synthetic" ? footer : PICKED_PERSON_COPY.recap.posterFooterOnDemoBody;
   const router = useRouter();
   const reduced = usePrefersReduced();
   const sheetHeading = useId();

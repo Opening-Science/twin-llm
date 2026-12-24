@@ -119,6 +119,7 @@ import {
   demoBodySex,
   isDemoSubject,
   PEOPLE_FAILED,
+  PEOPLE_LOADING,
   PEOPLE_TRY_AGAIN,
   shownSubjectId,
   subjectOptions,
@@ -337,6 +338,7 @@ export const BodyLoopAvatar = ({
   const [demoSexPick, setDemoSexPick] = useState<DemoSexPick | null>(null);
   // Each "Try again" loads the people list once more.
   const [subjectsAttempt, setSubjectsAttempt] = useState(0);
+  const [subjectsRetrying, setSubjectsRetrying] = useState(false);
   const subjectId = shownSubjectId({
     chosen: chosenSubjectId,
     ready: subjectsReady,
@@ -458,6 +460,7 @@ export const BodyLoopAvatar = ({
       .then((rows) => {
         if (cancelled) return;
         setSubjectsFailed(false);
+        setSubjectsRetrying(false);
         // No BodyLoop connection or no subjects: the demo subject still works.
         setSubjects(rows);
         setSubjectId((current) =>
@@ -471,6 +474,7 @@ export const BodyLoopAvatar = ({
         if (cancelled) return;
         // The demo is shown, not chosen: the choice comes back on a retry.
         setSubjectsFailed(true);
+        setSubjectsRetrying(false);
         setSubjectsReady(true);
       });
     return () => {
@@ -1608,9 +1612,13 @@ export const BodyLoopAvatar = ({
           <button
             type="button"
             className="underline"
-            onClick={() => setSubjectsAttempt((attempt) => attempt + 1)}
+            disabled={subjectsRetrying}
+            onClick={() => {
+              setSubjectsRetrying(true);
+              setSubjectsAttempt((attempt) => attempt + 1);
+            }}
           >
-            {PEOPLE_TRY_AGAIN}
+            {subjectsRetrying ? PEOPLE_LOADING : PEOPLE_TRY_AGAIN}
           </button>
         </p>
       ) : null}
