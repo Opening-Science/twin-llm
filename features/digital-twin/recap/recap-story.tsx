@@ -14,6 +14,7 @@ import {
 import { hoursMinutes } from "@/infrastructure/charts/kit";
 
 import { RecapCardBody } from "./recap-cards";
+import { PICKED_PERSON_COPY } from "../picked-person";
 import { RECAP_COPY as COPY } from "./recap-copy";
 import { RecapCopyProvider } from "./recap-copy-context";
 import { recapLink } from "./recap-link";
@@ -139,6 +140,15 @@ export const RecapStory = ({
   // Saved cards and copied text carry the same line with TwinLLM before it.
   const footer =
     data === "own" || data === "subject" ? COPY.shareFooter : COPY.shareFooterSynthetic;
+  // The closing card and the walking card always draw the demo body: on real
+  // data they say so, and so does the poster saved from the closing card.
+  const demoNote =
+    data === "own"
+      ? PICKED_PERSON_COPY.recap.onDemoBody
+      : data === "subject"
+        ? PICKED_PERSON_COPY.recap.subjectOnDemoBody
+        : undefined;
+  const posterFooter = data === "synthetic" ? footer : `${footer} · demo body shown`;
   const router = useRouter();
   const reduced = usePrefersReduced();
   const sheetHeading = useId();
@@ -373,7 +383,7 @@ export const RecapStory = ({
       (accent: RecapAccent) =>
         style.getPropertyValue(ACCENT_TOKEN[accent]).trim() || style.color,
     );
-    return poster ? { ...poster, footer } : null;
+    return poster ? { ...poster, footer: posterFooter } : null;
   };
 
   const save = async () => {
@@ -539,6 +549,7 @@ export const RecapStory = ({
                 reduced={reduced}
                 periodHref={periodHref}
                 note={note}
+                demoNote={demoNote}
                 onAnswer={() => setAnswered(true)}
                 onReceipt={card.receipt ? () => setSheet("receipt") : undefined}
                 onTwinCapture={onTwinCapture}

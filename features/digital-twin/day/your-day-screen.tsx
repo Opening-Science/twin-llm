@@ -73,6 +73,7 @@ export function YourDayScreen({
   rangeTimeline,
   kit,
   personal = false,
+  bodyNote,
   children,
 }: Readonly<{
   selection: TimeSelection;
@@ -84,6 +85,8 @@ export function YourDayScreen({
   rangeTimeline?: RangeTimeline;
   kit?: Readonly<Record<string, YourDayKit>>;
   personal?: boolean;
+  /** Said above the charts, where it is seen: e.g. your own day on the demo body. */
+  bodyNote?: string;
   children?: ReactNode;
 }>) {
   const router = useRouter();
@@ -206,10 +209,17 @@ export function YourDayScreen({
       }
       onDayNeeded={needDay}
       notice={
-        problem === null ? null : (
-          <p role="alert" className="text-muted-foreground text-sm">
-            {problem === "too-long" ? COPY.tooLong(MAX_RANGE_DAYS) : COPY.invalid}
-          </p>
+        problem === null && bodyNote === undefined ? null : (
+          <>
+            {bodyNote === undefined ? null : (
+              <p className="text-muted-foreground text-sm">{bodyNote}</p>
+            )}
+            {problem === null ? null : (
+              <p role="alert" className="text-muted-foreground text-sm">
+                {problem === "too-long" ? COPY.tooLong(MAX_RANGE_DAYS) : COPY.invalid}
+              </p>
+            )}
+          </>
         )
       }
     >

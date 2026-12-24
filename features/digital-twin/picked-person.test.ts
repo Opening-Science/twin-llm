@@ -1,10 +1,17 @@
 import { describe, expect, test } from "bun:test";
 
-import { DEMO_SUBJECT_ID, defaultSubjectId } from "./demo-subject";
+import {
+  DEMO_SUBJECT_ID,
+  defaultSubjectId,
+  PEOPLE_FAILED,
+  PEOPLE_TRY_AGAIN,
+  shownSubjectId,
+} from "./demo-subject";
 import {
   otherPeriodLinks,
   PICKED_PERSON_COPY,
   recapBase,
+  recapBodyNote,
   recapDecision,
   replayDecision,
   replayHref,
@@ -250,5 +257,53 @@ describe("on the demo body, changing period or date keeps the demo body", () => 
     expect(PICKED_PERSON_COPY.recap.subjectOnDemoBody).toContain(
       "not a scan of this person",
     );
+  });
+});
+
+describe("which line the Recap page puts on its cards", () => {
+  test("the demo body's line whenever no scan is drawn, for you or for someone else", () => {
+    expect(recapBodyNote(null, false)).toBe(PICKED_PERSON_COPY.recap.onDemoBody);
+    expect(recapBodyNote(null, true)).toBe(PICKED_PERSON_COPY.recap.subjectOnDemoBody);
+    expect(recapBodyNote("/api/vitronic/avatar/synthetic-scan", false)).toBeUndefined();
+  });
+});
+
+describe("a people list that failed", () => {
+  const people = [
+    { id: "synthetic-other", label: "Robin", isSelf: false },
+    { id: "synthetic-third", label: "Sam", isSelf: false },
+  ];
+  test("shows the demo body but keeps the person picked, who comes back on a retry", () => {
+    const picked = "synthetic-third";
+    expect(shownSubjectId({ chosen: picked, ready: true, failed: true, real: [] })).toBe(
+      DEMO_SUBJECT_ID,
+    );
+    // The demo shown after a failure is not shared as a pick.
+    expect(subjectToShare(DEMO_SUBJECT_ID, false, true)).toBeNull();
+    // Try again: the list loads, the flag clears, the person picked is shown and shared again.
+    const after = shownSubjectId({
+      chosen: picked,
+      ready: true,
+      failed: false,
+      real: people,
+    });
+    expect(after).toBe(picked);
+    expect(subjectToShare(after, false, false)).toBe(picked);
+  });
+
+  test("with nothing picked, a successful retry shows the first person, not the demo", () => {
+    expect(shownSubjectId({ chosen: "", ready: true, failed: false, real: people })).toBe(
+      "synthetic-other",
+    );
+    expect(shownSubjectId({ chosen: "", ready: false, failed: false, real: [] })).toBe(
+      "",
+    );
+  });
+
+  test("says so on screen, with a way to try again", () => {
+    expect(PEOPLE_FAILED).toBe(
+      "Your people could not be loaded. The demo body is shown.",
+    );
+    expect(PEOPLE_TRY_AGAIN).toBe("Try again");
   });
 });

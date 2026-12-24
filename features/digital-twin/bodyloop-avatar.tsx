@@ -115,10 +115,12 @@ import { useEnvironment, useLocalHour } from "./environment/use-environment";
 import { WALK_SURFACE_ATTR } from "./environment/walk-controls";
 import { type BodySex } from "./anatomy/atlas-sex";
 import {
-  DEMO_SUBJECT_ID,
   defaultSubjectId,
   demoBodySex,
   isDemoSubject,
+  PEOPLE_FAILED,
+  PEOPLE_TRY_AGAIN,
+  shownSubjectId,
   subjectOptions,
   type DemoSexPick,
 } from "./demo-subject";
@@ -333,10 +335,14 @@ export const BodyLoopAvatar = ({
   // The people list failed: the demo stands in, and is not shared as a pick.
   const [subjectsFailed, setSubjectsFailed] = useState(false);
   const [demoSexPick, setDemoSexPick] = useState<DemoSexPick | null>(null);
-  const subjectId =
-    subjectsReady || isDemoSubject(chosenSubjectId)
-      ? chosenSubjectId || defaultSubjectId(subjects)
-      : "";
+  // Each "Try again" loads the people list once more.
+  const [subjectsAttempt, setSubjectsAttempt] = useState(0);
+  const subjectId = shownSubjectId({
+    chosen: chosenSubjectId,
+    ready: subjectsReady,
+    failed: subjectsFailed,
+    real: subjects,
+  });
   const isDemo = isDemoSubject(subjectId);
   // The person shown is the person picked, even when nobody chose one yet
   // (Self, else the first scanned person, else the demo): Recap and Replay
@@ -451,6 +457,7 @@ export const BodyLoopAvatar = ({
     })
       .then((rows) => {
         if (cancelled) return;
+        setSubjectsFailed(false);
         // No BodyLoop connection or no subjects: the demo subject still works.
         setSubjects(rows);
         setSubjectId((current) =>
@@ -462,14 +469,14 @@ export const BodyLoopAvatar = ({
       })
       .catch(() => {
         if (cancelled) return;
-        setSubjectId(DEMO_SUBJECT_ID);
+        // The demo is shown, not chosen: the choice comes back on a retry.
         setSubjectsFailed(true);
         setSubjectsReady(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [preview, bodyLoopConfigured]);
+  }, [preview, bodyLoopConfigured, subjectsAttempt]);
 
   const selectedSubject = subjects.find((row) => row.id === subjectId);
   const subjectKind: "scanner" | "file" =
@@ -1595,6 +1602,18 @@ export const BodyLoopAvatar = ({
           </Field>
         )}
       </div>
+      {subjectsFailed ? (
+        <p role="status" className="text-muted-foreground mt-2 text-xs">
+          {PEOPLE_FAILED}{" "}
+          <button
+            type="button"
+            className="underline"
+            onClick={() => setSubjectsAttempt((attempt) => attempt + 1)}
+          >
+            {PEOPLE_TRY_AGAIN}
+          </button>
+        </p>
+      ) : null}
       {isDemo ? (
         <>
           <p className="text-muted-foreground mt-2 text-xs">{DEMO_BODY_NOTE}</p>

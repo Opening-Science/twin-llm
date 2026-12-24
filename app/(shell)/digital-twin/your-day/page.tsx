@@ -140,13 +140,11 @@ async function PersonalReplay({ query }: Readonly<{ query: ReplayQuery }>) {
       rangeData={selection.mode === "range" ? { kind: "personal", summary } : null}
       demoDays={[replay]}
       demoIdentity={replay.selection}
+      bodyNote={onDemo ? REPLAY.onDemoBody : undefined}
     >
       <div className="p-4 text-sm">
         <p>{COPY.heading(timeZone)}</p>
         <p className="text-muted-foreground mt-2">{COPY.sources}</p>
-        {onDemo ? (
-          <p className="text-muted-foreground mt-2">{REPLAY.onDemoBody}</p>
-        ) : null}
       </div>
     </YourDayScreen>
   );

@@ -57,6 +57,20 @@ export const recapBase = (subject: string | null): string =>
     ? `/digital-twin/recap?${new URLSearchParams({ subject }).toString()}`
     : "/digital-twin/recap";
 
+/**
+ * The line every Recap card carries when the body it draws is the demo body
+ * (picked, or no scan to show); undefined when it draws a scan.
+ */
+export const recapBodyNote = (
+  bodyUrl: string | null,
+  forSubject: boolean,
+): string | undefined =>
+  bodyUrl !== null
+    ? undefined
+    : forSubject
+      ? PICKED_PERSON_COPY.recap.subjectOnDemoBody
+      : PICKED_PERSON_COPY.recap.onDemoBody;
+
 /** An empty Recap's way to its other periods, keeping whose Recap it is. */
 export const otherPeriodLinks = (
   base: string,

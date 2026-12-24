@@ -29,6 +29,29 @@ export const subjectOptions = (
 export const defaultSubjectId = (real: readonly RealSubject[]): string =>
   (real.find((row) => row.isSelf) ?? real[0])?.id ?? DEMO_SUBJECT_ID;
 
+/**
+ * The subject Your Twin shows: the demo while the people list has failed
+ * (the choice is kept, so it comes back on a retry), nothing until the list
+ * decides, then the choice, else Self, else the first person, else the demo.
+ */
+export const shownSubjectId = (
+  state: Readonly<{
+    chosen: string;
+    ready: boolean;
+    failed: boolean;
+    real: readonly RealSubject[];
+  }>,
+): string =>
+  state.failed
+    ? DEMO_SUBJECT_ID
+    : state.ready || isDemoSubject(state.chosen)
+      ? state.chosen || defaultSubjectId(state.real)
+      : "";
+
+/** Said under the picker while the people list has failed. */
+export const PEOPLE_FAILED = "Your people could not be loaded. The demo body is shown.";
+export const PEOPLE_TRY_AGAIN = "Try again";
+
 /** A body picked by hand for the Demo, and for which synthetic person. */
 export type DemoSexPick = Readonly<{ personRef: string; sex: DemoSex }>;
 

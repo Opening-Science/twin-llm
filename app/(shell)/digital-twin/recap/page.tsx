@@ -10,6 +10,7 @@ import {
   otherPeriodLinks,
   PICKED_PERSON_COPY,
   recapBase,
+  recapBodyNote,
   recapDecision,
 } from "@/features/digital-twin/picked-person";
 import { DEMO_SUBJECT_ID } from "@/features/digital-twin/demo-subject";
@@ -137,12 +138,7 @@ async function PersonalRecap({
   );
   const base = recapBase(other ?? (onDemoBody ? DEMO_SUBJECT_ID : null));
   // Whenever the body is the demo body (picked, or no scan to show), say so.
-  const demoNote =
-    bodyUrl !== null
-      ? undefined
-      : picked
-        ? PICKED_PERSON_COPY.recap.subjectOnDemoBody
-        : PICKED_PERSON_COPY.recap.onDemoBody;
+  const demoNote = recapBodyNote(bodyUrl, picked !== undefined);
   if (recapIsEmpty(recap)) {
     // Say it is empty, for this period, and keep the way to the others.
     const words = RECAP_COPY.periodWord[period];
