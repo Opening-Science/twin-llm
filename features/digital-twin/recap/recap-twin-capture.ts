@@ -1,4 +1,5 @@
 import { type TwinCapture } from "../kiosk/kiosk-twin";
+import { type TwinDrawn } from "../kiosk/twin-capture";
 
 /**
  * The closing card's twin is saved only while it is at rest: its sweep from
@@ -24,8 +25,16 @@ export type TwinPicture = Readonly<{ capture: TwinCapture | null; moving: boolea
 export const createTwinReporter = () => {
   let capture: TwinCapture | null = null;
   let atRest = true;
+  let drawn: TwinDrawn = "loading";
   let emit: ((twin: TwinPicture) => void) | null = null;
-  const send = () => emit?.({ capture, moving: capture !== null && !atRest });
+  // A twin still loading is waited for like one that moves; a failed one is none.
+  const send = () => {
+    const shown = drawn === "failed" ? null : capture;
+    emit?.({
+      capture: shown,
+      moving: shown !== null && (drawn === "loading" || !atRest),
+    });
+  };
   return {
     to(next: (twin: TwinPicture) => void) {
       emit = next;
@@ -39,11 +48,50 @@ export const createTwinReporter = () => {
       atRest = next;
       send();
     },
+    drawn(next: TwinDrawn) {
+      drawn = next;
+      send();
+    },
     leave() {
       emit?.({ capture: null, moving: false });
       emit = null;
     },
   };
+};
+
+/**
+ * Where a Save ends: done, idle (nothing saved), or failed when anything in
+ * it threw, so the button never stays on "Saving…".
+ */
+export const saveOutcome = async (
+  run: () => Promise<boolean>,
+): Promise<"done" | "idle" | "failed"> => {
+  try {
+    return (await run()) ? "done" : "idle";
+  } catch {
+    return "failed";
+  }
+};
+
+/**
+ * RecapTwin's effect: the reporter reports to `onCapture` while the twin is
+ * shown, and says the twin is gone when it leaves (the returned cleanup).
+ */
+export const connectTwin = (
+  reporter: ReturnType<typeof createTwinReporter>,
+  onCapture: (twin: TwinPicture) => void,
+): (() => void) => {
+  reporter.to(onCapture);
+  return () => reporter.leave();
+};
+
+/**
+ * RecapStory's effect: which card is shown, for a Save that waits on its
+ * twin; "" again once the card or Recap goes (the returned cleanup).
+ */
+export const showCard = (setShown: (key: string) => void, key: string): (() => void) => {
+  setShown(key);
+  return () => setShown("");
 };
 
 /**
