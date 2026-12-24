@@ -243,7 +243,7 @@ const ThreadBarFor = ({ threadId }: Readonly<{ threadId: string }>) => {
               size="sm"
               aria-label="Thread actions"
               title={THREAD_BAR_COPY.menuTip}
-              className="h-[30px] px-3"
+              className="relative h-[30px] px-3 after:absolute after:-inset-x-1 after:-inset-y-[7px] after:content-['']"
             >
               <DotsIcon />
             </Button>
@@ -268,6 +268,9 @@ const ThreadBarFor = ({ threadId }: Readonly<{ threadId: string }>) => {
           </PopoverContent>
         </Popover>
       </div>
+
+      {/* Room for the activity ring while it shows, below lg (globals.css). */}
+      <span aria-hidden="true" className="thread-bar-ring-space" />
 
       {exporting !== null && (
         <ExportNotice

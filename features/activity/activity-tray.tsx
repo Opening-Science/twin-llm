@@ -9,6 +9,8 @@ import {
   type Activity,
   finishSentence,
   ordered,
+  pillCount,
+  pillLabel,
   pillWords,
   progressPercent,
   progressWords,
@@ -27,7 +29,8 @@ import {
 
 /**
  * The activity tray (docs/activity.md): one events feed for the whole shell,
- * a small pill in the corner while there are jobs, and a list of them when
+ * a small pill in the corner while there are jobs (below lg a ring with the
+ * number in the header row), and a list of them when
  * opened, with the switch for browser notifications. Nothing shows while
  * there is no job, and nothing while the vault is locked.
  */
@@ -87,6 +90,8 @@ export const ActivityTray = () => {
   });
   const jobs = ordered(useActivityFeed(onChange));
   const pill = pillWords(jobs);
+  const count = pillCount(jobs);
+  const label = pillLabel(jobs) ?? undefined;
   const running = jobs.some((one) => one.state === "running");
 
   return (
@@ -168,6 +173,7 @@ export const ActivityTray = () => {
           <button
             type="button"
             className="activity-pill surface"
+            aria-label={label}
             aria-expanded={open}
             aria-controls="activity-list"
             onClick={() => {
@@ -178,11 +184,23 @@ export const ActivityTray = () => {
             }}
           >
             <span
-              className="activity-dot"
+              className="activity-dot max-lg:hidden"
               data-state={running ? "running" : "done"}
               aria-hidden
             />
-            <span className="text-xs">{pill}</span>
+            <span className="text-xs max-lg:hidden">{pill}</span>
+            {/* Below lg: a small ring with the number, in the header row. */}
+            <span
+              className="activity-ring"
+              data-state={running ? "running" : "done"}
+              aria-hidden
+            >
+              <svg viewBox="0 0 24 24" focusable="false">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 2a10 10 0 0 1 9.5 13.1" />
+              </svg>
+              <span>{count?.count}</span>
+            </span>
           </button>
         </div>
       )}
