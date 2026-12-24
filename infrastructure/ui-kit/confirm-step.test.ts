@@ -101,5 +101,12 @@ describe("ConfirmStep: one explicit step for turning on and for unlinking", () =
   test("turning on keeps the action as the clear button", () => {
     expect(answerLooks(false).confirm).toContain("bg-primary");
     expect(answerLooks(false).cancel).not.toContain("bg-primary");
+    const html = render({});
+    const classOf = (label: string) =>
+      html.match(new RegExp(`<button[^>]*class="([^"]+)"[^>]*>${label}</button>`))?.[1] ??
+      "";
+    expect(classOf(TURN_ON.confirm)).toContain("bg-primary");
+    expect(classOf(TURN_ON.confirm)).not.toContain("text-destructive");
+    expect(classOf(TURN_ON.cancel)).not.toContain("bg-primary");
   });
 });
