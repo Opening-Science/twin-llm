@@ -15,6 +15,21 @@ export const SCAN_SET_DEFAULT = "Set as default";
 export const SCAN_CLEAR_DEFAULT = "Clear default";
 export const SCAN_DEFAULT_TAG = "default";
 export const SCAN_DEFAULT_FAILED = "Could not save the default scan.";
+export const SCAN_SYNC_FAILED = "Could not sync this scan.";
+export const SCAN_SYNC_RETRY = "Try again";
+/** A failed sync by hand, by reason (scan-sync.ts). */
+export const scanSyncFailedText = (
+  reason: "locked" | "too-large" | "scanner" | "offline" | "other",
+): string =>
+  reason === "locked"
+    ? `${SCAN_SYNC_FAILED} Your data is locked. Reload the page and unlock it.`
+    : reason === "too-large"
+      ? "This scan is too large to sync."
+      : reason === "scanner"
+        ? `${SCAN_SYNC_FAILED} The scanner did not answer as expected.`
+        : reason === "offline"
+          ? `${SCAN_SYNC_FAILED} Check the connection, then try again.`
+          : SCAN_SYNC_FAILED;
 export const scanAutoSyncing = (count: number): string =>
   count === 1
     ? "Fetching a new scan from the scanner…"

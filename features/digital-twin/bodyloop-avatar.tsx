@@ -173,6 +173,8 @@ import {
   BODYLOOP_NO_MESH,
   SCAN_SYNC,
   SCAN_SYNC_AGAIN,
+  SCAN_SYNC_RETRY,
+  scanSyncFailedText,
   SCAN_RESYNC,
   SCAN_SET_DEFAULT,
   SCAN_CLEAR_DEFAULT,
@@ -205,6 +207,12 @@ import {
 import { scanLabel, isScansPayload, isSnapshotsPayload } from "./body-twin-payloads";
 import { loadSubjects } from "./load-subjects";
 import { autoSyncScans, scansToAutoSync } from "./scan-auto-sync";
+import {
+  type ShownSyncFailure,
+  syncFailureFor,
+  syncRetryHelps,
+  syncScan,
+} from "./scan-sync";
 export {
   BODY_TWIN_LOADING,
   BODYLOOP_NO_SCANS,
@@ -392,6 +400,10 @@ export const BodyLoopAvatar = ({
   >([]);
   const [savingDefault, setSavingDefault] = useState(false);
   const [defaultError, setDefaultError] = useState(false);
+  // A sync by hand: running (the buttons wait), and the last failure with the
+  // person and scan it was for, shown only while both are on screen.
+  const [syncing, setSyncing] = useState(false);
+  const [syncFailure, setSyncFailure] = useState<ShownSyncFailure | null>(null);
   // #613: scans the scanner lists that were never stored are fetched on open.
   const [autoSyncing, setAutoSyncing] = useState(0);
   const [autoSyncStopped, setAutoSyncStopped] = useState(false);
@@ -717,6 +729,31 @@ export const BodyLoopAvatar = ({
       .catch(() => setDefaultError(true))
       .finally(() => setSavingDefault(false));
   };
+  // The person on screen now, read when a slow sync answers.
+  const shownSubject = useRef(subjectId);
+  useEffect(() => {
+    shownSubject.current = subjectId;
+  }, [subjectId]);
+  const syncNow = () => {
+    const forSubject = subjectId;
+    const forScan = selectedViatar;
+    setSyncing(true);
+    setSyncFailure(null);
+    void syncScan(forSubject, forScan)
+      .then((result) => {
+        if (!result.ok) {
+          setSyncFailure({
+            subjectId: forSubject,
+            viatarId: forScan,
+            reason: result.reason,
+          });
+        } else if (shownSubject.current === forSubject) {
+          void reloadScanLists(forSubject);
+        }
+      })
+      .finally(() => setSyncing(false));
+  };
+  const shownSyncFailure = syncFailureFor(syncFailure, subjectId, selectedViatar);
   const syncLabel =
     scanState === "complete"
       ? SCAN_RESYNC
@@ -1887,18 +1924,7 @@ export const BodyLoopAvatar = ({
           {scannerActions || defaultActions ? (
             <div className="mt-3 flex flex-wrap gap-2">
               {scannerActions ? (
-                <Button
-                  disabled={autoSyncing > 0}
-                  onClick={() => {
-                    void fetch(`/api/vitronic/subjects/${subjectId}/sync`, {
-                      method: "POST",
-                      headers: { "content-type": "application/json" },
-                      body: JSON.stringify({ viatarId: selectedViatar }),
-                    }).then((response) => {
-                      if (response.ok) void reloadScanLists(subjectId);
-                    });
-                  }}
-                >
+                <Button disabled={autoSyncing > 0 || syncing} onClick={syncNow}>
                   {syncLabel}
                 </Button>
               ) : null}
@@ -1917,6 +1943,23 @@ export const BodyLoopAvatar = ({
               subjectId={subjectId}
               onImported={() => void reloadScanLists(subjectId)}
             />
+          ) : null}
+          {shownSyncFailure ? (
+            <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              <p className="text-muted-foreground">
+                {scanSyncFailedText(shownSyncFailure)}
+              </p>
+              {syncRetryHelps(shownSyncFailure) ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={syncing}
+                  onClick={syncNow}
+                >
+                  {SCAN_SYNC_RETRY}
+                </Button>
+              ) : null}
+            </div>
           ) : null}
           {defaultError ? (
             <p className="text-muted-foreground mt-2 text-xs">{SCAN_DEFAULT_FAILED}</p>
