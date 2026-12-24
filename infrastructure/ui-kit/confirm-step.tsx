@@ -94,7 +94,14 @@ export const ConfirmStep = ({
   const group = useRef<HTMLDivElement>(null);
   const once = useRef(createOnce());
   useEffect(() => {
-    group.current?.querySelector<HTMLElement>("[data-first-focus]")?.focus();
+    const box = group.current;
+    if (box === null) return;
+    // Focus without the browser's own scroll, which stops once the button
+    // shows; then bring the whole question in, 16 px clear of the edge
+    // (scroll-my-4), with no motion when reduced motion is asked for.
+    box.querySelector<HTMLElement>("[data-first-focus]")?.focus({ preventScroll: true });
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    box.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
   }, []);
   const cancel = () => {
     if (busy) return;
@@ -112,7 +119,7 @@ export const ConfirmStep = ({
       ref={group}
       role="group"
       aria-labelledby={questionId}
-      className="bg-muted @container rounded-lg p-4 text-sm leading-relaxed"
+      className="bg-muted @container scroll-my-4 rounded-lg p-4 text-sm leading-relaxed"
     >
       <p id={questionId}>{text}</p>
       {/* Side by side when both fit their words, otherwise stacked; in a
