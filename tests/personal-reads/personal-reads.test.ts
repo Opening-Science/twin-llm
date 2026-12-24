@@ -1340,6 +1340,9 @@ const SERVER_ACTIONS: Readonly<
   "features/compare/start-turn.ts": {
     gated: { startTurn: "vaultRefusalForAction()" },
   },
+  "features/compare/stored-turns.ts": {
+    gated: { readStoredTurns: "vaultRefusalForAction()" },
+  },
   "features/digital-twin/day/your-day-actions.ts": {
     gated: { loadReplayDay: "vaultRefusalForAction()" },
   },

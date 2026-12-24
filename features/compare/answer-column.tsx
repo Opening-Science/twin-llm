@@ -51,6 +51,8 @@ export const FAILED_LINE =
 export const LOST_HEADING = "The connection closed while this model was still working.";
 export const LOST_LINE =
   "The server keeps going and stores the answer; reload the thread to read it, or ask this model again.";
+export const READING_STORED_LINE =
+  "The connection dropped. Your answer is still being written and will appear here when it's ready.";
 export const STOPPED_HEADING = "You stopped this answer";
 export const STOPPED_LINE =
   "Anything it had already written stays here, and this model can be asked again.";
@@ -217,6 +219,9 @@ export const AnswerColumn = ({
     }
 
     if (!complete) {
+      if (answer.readingStoredSince !== undefined) {
+        return <StatusLine text={READING_STORED_LINE} />;
+      }
       return answer.lost === true ? (
         <Notice
           role="alert"
