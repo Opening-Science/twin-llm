@@ -60,7 +60,8 @@ export function YourDayVitalsEffects({
     return () => particleView.setWarp(null);
   }, [atlas, particleView]);
   // The glow lights the origin organ of the atlas on screen (HRA female's on
-  // a female body), in the particles' frame; BodyParts3D has none, so null.
+  // a female body), in the particles' frame, each baked only when a glow asks
+  // for it; BodyParts3D has none, so null.
   useLayoutEffect(() => {
     if (!placement) return;
     atlas.root.updateMatrix();
@@ -69,8 +70,7 @@ export function YourDayVitalsEffects({
     particleView.setOrgans(organs);
     return () => {
       particleView.setOrgans(null);
-      for (const shapes of organs?.values() ?? [])
-        for (const shape of shapes) shape.dispose();
+      organs?.dispose();
     };
   }, [atlas, placement, particleView]);
   // Publish the finished body pose after camera, layer, and heart updates.

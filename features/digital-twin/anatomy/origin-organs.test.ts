@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { BoxGeometry, Group, Matrix4, Mesh, Vector3 } from "three";
 
-import { atlasOriginOrgans, movedOrgans } from "./origin-organs";
+import { atlasOriginOrgans, movedShapes } from "./origin-organs";
 
 const firstPoint = (geometry: { getAttribute: (name: "position") => unknown }) =>
   new Vector3().fromBufferAttribute(
@@ -26,10 +26,15 @@ test("the glow takes the liver of the atlas on screen, in the particles' frame",
     ],
     rootToParticles,
   );
-  expect([...(organs?.keys() ?? [])]).toEqual(["liver"]);
+  const shapes = organs!.shapes("liver");
+  expect(shapes).toHaveLength(1);
+  // Baked once, when first asked for; other organs have none here.
+  expect(organs!.shapes("liver")).toBe(shapes);
+  expect(organs!.shapes("heart")).toEqual([]);
   const corner = firstPoint(liver.geometry);
-  const baked = firstPoint(organs!.get("liver")![0]!);
+  const baked = firstPoint(shapes[0]!);
   expect(baked.toArray()).toEqual([corner.x, corner.y + 1, corner.z + 2]);
+  organs!.dispose();
 });
 
 test("an atlas without organ groups (BodyParts3D) has none, so HRA male's are loaded", () => {
@@ -44,10 +49,7 @@ test("an atlas without organ groups (BodyParts3D) has none, so HRA male's are lo
 test("bent copies follow the vessel warp and leave the shared shapes alone", () => {
   const shape = new BoxGeometry(1, 1, 1);
   const before = firstPoint(shape);
-  const moved = movedOrgans(
-    new Map([["liver", [shape]]]),
-    (point) => void point.setX(point.x + 1),
-  );
-  expect(firstPoint(moved.get("liver")![0]!).x).toBeCloseTo(before.x + 1);
+  const moved = movedShapes([shape], (point) => void point.setX(point.x + 1));
+  expect(firstPoint(moved[0]!).x).toBeCloseTo(before.x + 1);
   expect(firstPoint(shape).x).toBe(before.x);
 });
