@@ -15,7 +15,7 @@ export default async function SyntheaPage() {
         <p className="text-eyebrow">Synthetic patients · Synthea {SYNTHEA_VERSION}</p>
         <h1 className="text-display">Generate synthetic patients</h1>
         <p className="text-muted-foreground max-w-prose leading-relaxed">
-          Make a few made-up patient records, each a full simulated life with visits,
+          Make a few synthetic patient records, each a full simulated life with visits,
           conditions, medications and measurements, for research and software testing. No
           record describes a real person.
         </p>

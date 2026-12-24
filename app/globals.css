@@ -154,6 +154,69 @@
   overscroll-behavior-y: contain;
 }
 
+/* While the take-apart slider is offered, the stage stays pinned at the top
+   as the page scrolls, and the slider keeps clear of it, so the body and the
+   slider are on screen together in a narrow window or on a phone. */
+.twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-hero-stage {
+  position: sticky;
+  top: var(--page-block);
+  z-index: 5;
+  /* Pinned over the panel as the page scrolls: a soft shadow shows it sits
+     above, so the panel's edge reads as passing under, not cut. */
+  box-shadow: 0 0.75rem 1.25rem -0.75rem rgb(0 0 0 / 0.35);
+}
+
+/* Between the one-column layout and a row wide enough to give the stage
+   about 600px beside a 24rem panel, while the slider is offered, the stage
+   stays on top and the panel under it: the same sizes at every stop. */
+@container replay (min-width: 42rem) and (max-width: 61.999rem) {
+  .twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-workspace-side {
+    height: auto;
+  }
+
+  /* No scroll box of its own: the panel is as tall as its content and the
+     page scrolls, so the slider is never cut by a box's edge. */
+  .twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-workspace-controls {
+    max-height: none;
+    overflow: visible;
+    mask-image: none;
+    animation: none;
+  }
+
+  /* Pinned, the stage leaves room under it for the slider, its stop names and
+     the line under them. */
+  .twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-hero-stage {
+    height: min(var(--twin-pane-height), 45svh);
+  }
+}
+
+/* Scrolled down, the panel's top edge fades out, so a row half under it
+   reads as "more above" rather than cut off. At the top nothing fades. */
+@property --twin-controls-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes twin-controls-fade {
+  to {
+    --twin-controls-fade: 1.75rem;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .twin-workspace-controls {
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--twin-controls-fade));
+    animation: twin-controls-fade linear both;
+    animation-timeline: scroll(self);
+    animation-range: 0 2rem;
+  }
+}
+
 @container replay (min-width: 42rem) {
   .twin-workspace-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
@@ -161,6 +224,13 @@
 
   .twin-workspace-side {
     height: var(--twin-pane-height);
+  }
+
+  /* Your Twin keeps one set of proportions in every state: the stage takes
+     most of the row and the panel stays slim beside it, at the same height.
+     Taking the twin apart never resizes the stage; the camera fits each stop. */
+  .twin-workspace[data-view="twin"] .twin-workspace-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 24rem);
   }
 
   .twin-workspace-controls {
@@ -824,7 +894,7 @@
     @apply bg-muted text-foreground;
   }
   .shell-toggle {
-    @apply text-muted-foreground hover:text-foreground hover:bg-muted bg-background/80 fixed top-3 left-3 z-40 inline-flex size-9 items-center justify-center rounded-lg backdrop-blur;
+    @apply text-muted-foreground hover:text-foreground hover:bg-muted bg-background/80 fixed top-3 left-3 z-40 inline-flex size-9 items-center justify-center rounded-lg backdrop-blur after:absolute after:-inset-1 after:content-[""];
   }
   [data-sidebar="pinned"] .shell-toggle {
     @apply lg:hidden;
@@ -860,6 +930,31 @@
   }
   .shell-main:not(:has(.thread-bar)) {
     @apply lg:pt-10;
+  }
+  /* The ask page fills the screen. On a phone without a thread bar the band
+     above takes 3rem of it, so the page is that much shorter and the ask box
+     stays above the research footer. */
+  .compare-page {
+    @apply flex min-h-full flex-col;
+  }
+  .shell-main:not(:has(.thread-bar)) > .compare-page {
+    @apply max-lg:min-h-[calc(100%-3rem)];
+  }
+  /* On a short phone screen the pinned ask area would slide over the
+     subtitle, so it steps aside while the keyboard is up (the page shrinks
+     to under 520px). With More open on a screen under 700px the whole
+     greeting steps aside: the person is choosing a question, and the list
+     with the ask box below it would otherwise cover the title. */
+  @media (max-height: 520px) {
+    .compare-empty-line {
+      @apply max-lg:hidden;
+    }
+  }
+  @media (max-height: 700px) {
+    .compare-page:has(.suggestion-more[aria-expanded="true"]) .compare-empty > h1,
+    .compare-page:has(.suggestion-more[aria-expanded="true"]) .compare-empty-line {
+      @apply max-lg:hidden;
+    }
   }
   [data-sidebar="pinned"] .shell-main:not(:has(.thread-bar)) {
     @apply lg:pt-0;
@@ -910,6 +1005,22 @@
   }
   /* --- end Export notice (#531) --- */
 
+  /* Below lg the activity ring sits at the header row's right end (the
+     activity tray's block): the thread's "…" and the home's incognito button
+     step left for it while it shows. */
+  .thread-bar-ring-space {
+    @apply hidden;
+  }
+  body:has(.activity-pill) .thread-bar-ring-space {
+    @apply block w-11 shrink-0 lg:hidden;
+  }
+  .compare-incognito-place {
+    @apply fixed top-2.5 right-4 z-40 sm:right-6;
+  }
+  body:has(.activity-pill) .compare-incognito-place {
+    @apply right-[4.25rem] sm:right-[5.25rem] lg:right-6;
+  }
+
   /* A saved thread's title row; it leaves room for the floating button. */
   /* 10px off the top, centred on the same line as .shell-toggle (top-3 + size-9 / 2 = 30px). */
   .thread-bar {
@@ -926,8 +1037,10 @@
   /* The research footer (features/app-shell/research-footer.tsx). From 640px
      both sentences, each kept whole; the dot only where both fit on one line.
      On a phone one line that opens in place. */
+  /* From lg the activity pill sits in the footer's right margin: the same
+     margin on both sides keeps the text centred and out from under it. */
   .research-footer {
-    @apply border-border text-muted-foreground border-t px-4 py-1.5 text-center text-xs leading-snug;
+    @apply border-border text-muted-foreground border-t px-4 py-1.5 text-center text-xs leading-snug lg:px-32;
   }
   .research-footer-half {
     @apply inline-block;
@@ -1661,6 +1774,40 @@
     @apply flex max-h-[88dvh] flex-col gap-3 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))];
   }
 
+  /* ── The prompt bar on a phone (docs/phone-view.md) ── Below lg one row:
+     +, the box and Send, in a rounded bar. The controls sit behind + in the
+     ask sheet; a changed setting shows as a quiet chip above the bar. From
+     lg none of this shows and the desktop bar is as it was. */
+  .prompt-form {
+    @apply max-lg:gap-1 max-lg:rounded-[1.625rem] max-lg:p-1.5;
+  }
+  .prompt-form button[type="submit"] {
+    @apply max-lg:relative max-lg:size-10 max-lg:rounded-full max-lg:after:absolute max-lg:after:-inset-0.5 max-lg:after:content-[""];
+  }
+  .ask-plus {
+    @apply border-input hover:bg-muted text-foreground relative inline-flex size-10 shrink-0 items-center justify-center rounded-full border transition-colors after:absolute after:-inset-0.5 after:content-[""] lg:hidden;
+  }
+  .ask-chips {
+    @apply mb-2 flex flex-wrap gap-1.5 self-start rounded-full text-left lg:hidden;
+  }
+  .ask-chip {
+    @apply bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-xs;
+  }
+  .ask-sheet {
+    @apply flex flex-col gap-1;
+  }
+  .ask-row {
+    @apply border-border flex min-h-12 items-center justify-between gap-3 border-b py-1 text-[0.9375rem];
+  }
+  .ask-row > button,
+  .ask-row-action {
+    @apply text-foreground hover:bg-muted min-h-11 rounded-full px-3 text-sm font-medium disabled:opacity-50;
+  }
+  .ask-row > button[data-slot="popover-trigger"] {
+    @apply border-input border;
+  }
+  /* ── end of the prompt bar on a phone ── */
+
   /* Your Day on a phone (#984): one line per measure, a tap opens its card. */
   .compact-rows {
     @apply divide-border flex flex-col divide-y overflow-hidden;
@@ -2198,19 +2345,50 @@
   }
 
   /* ── Activity tray (docs/activity.md) ── its own block: the corner pill and
-     the list of long jobs. Bottom right, clear of the task toast at the top;
-     above the research footer until the screen is wide enough for both, so
-     the footer's "not clinical advice" is never covered. */
+     the list of long jobs. Below lg (docs/phone-view.md) it is a small ring
+     with the number at the right end of the header row, where the thread's
+     "…" and the home's incognito button step left for it, and its list opens
+     downwards. From lg it is the pill, bottom right in the research footer's
+     right margin, kept free for it, below the prompt bar, and its list opens
+     upwards. Neither covers the send button or the footer's "not clinical
+     advice". */
   .activity-tray-region {
-    @apply pointer-events-none fixed right-4 bottom-16 z-40 lg:bottom-4;
+    @apply pointer-events-none fixed top-2 right-4 left-4 z-40 sm:right-6 lg:top-auto lg:right-4 lg:bottom-1 lg:left-auto;
   }
 
   .activity-tray {
-    @apply pointer-events-auto flex flex-col items-end gap-2;
+    @apply flex flex-col-reverse items-end gap-2 lg:flex-col;
+  }
+
+  .activity-tray > * {
+    @apply pointer-events-auto;
   }
 
   .activity-pill {
-    @apply flex items-center gap-2 rounded-full px-3 py-1.5 shadow-md;
+    @apply flex items-center gap-2 rounded-full px-3 py-1.5 shadow-md max-lg:size-11 max-lg:justify-center max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none;
+  }
+
+  .activity-ring {
+    @apply relative grid size-6 place-items-center lg:hidden;
+  }
+  .activity-ring > svg {
+    @apply absolute inset-0 size-6 fill-none stroke-[2.4];
+  }
+  .activity-ring > svg > circle {
+    @apply stroke-border;
+  }
+  .activity-ring > svg > path {
+    @apply stroke-primary;
+    stroke-linecap: round;
+  }
+  .activity-ring[data-state="done"] > svg > path {
+    @apply hidden;
+  }
+  .activity-ring[data-state="done"] > svg > circle {
+    @apply stroke-muted-foreground;
+  }
+  .activity-ring > span {
+    @apply text-foreground text-[0.6875rem] leading-none font-semibold tabular-nums;
   }
 
   .activity-panel {
@@ -2553,6 +2731,31 @@
         var(--card)
       );
     border: 1px solid var(--border);
+  }
+
+  /* Taken apart (take-apart-slider.tsx), the twin's stage fades to the body
+     stage's dark in both themes: pale bones and vessels read against it as
+     they do in dark. Only the colour changes, never the layout. */
+  .wearables-hero[data-apart]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(180deg, var(--stage-top), var(--stage-bottom) 70%);
+    opacity: 1;
+    transition: opacity 0.4s ease;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wearables-hero[data-apart]::before {
+      transition: none;
+    }
   }
 
   /* The Body twin's full-screen environment. The canvas fills every grid

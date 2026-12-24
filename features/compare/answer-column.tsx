@@ -284,6 +284,8 @@ export const AnswerColumn = ({
 
   const attribution = answer.attribution ?? [];
   const reasoning = withheld ? null : answer.reasoningText;
+  const stats =
+    complete && answer.metrics !== null ? <StatsFooter metrics={answer.metrics} /> : null;
   const panel =
     complete && hasPanel({ reasoning, attribution, document }) ? (
       <EvidencePanel
@@ -291,6 +293,7 @@ export const AnswerColumn = ({
         attribution={attribution}
         document={document}
         withheld={withheld}
+        {...(stats === null ? {} : { phoneFooter: stats })}
       />
     ) : null;
 
@@ -332,9 +335,12 @@ export const AnswerColumn = ({
       {/* Grows so footers line up; an empty body (a withheld answer) adds no gap. */}
       <div className="flex flex-1 flex-col gap-4 text-sm empty:-mt-4">{body()}</div>
       {panel}
-      {complete && answer.metrics !== null ? (
-        <StatsFooter metrics={answer.metrics} />
-      ) : null}
+      {/* Below lg the figures sit inside the panel when there is one. */}
+      {stats === null ? null : panel === null ? (
+        stats
+      ) : (
+        <div className="max-lg:hidden">{stats}</div>
+      )}
     </section>
   );
 };

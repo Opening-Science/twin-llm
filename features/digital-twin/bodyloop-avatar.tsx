@@ -8,6 +8,7 @@ import {
   useReducer,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import {
@@ -16,6 +17,7 @@ import {
   type Group,
   type Object3D,
   PerspectiveCamera,
+  type Vector3,
 } from "three";
 import { type OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
@@ -42,7 +44,18 @@ import {
 } from "@/infrastructure/ui-kit/collapsible-panel";
 import { Field } from "@/infrastructure/ui-kit/field";
 import { Legend } from "@/infrastructure/ui-kit/legend";
-import { AnatomyControls, AtlasCredit } from "./anatomy/anatomy-controls";
+import {
+  AnatomyControls,
+  type ApartControl,
+  AtlasCredit,
+} from "./anatomy/anatomy-controls";
+import { TakeApartLayerNames } from "./anatomy/take-apart-slider";
+import {
+  type ApartBorrow,
+  apartAtlasStep,
+  apartViewOf,
+  createTakeApartStore,
+} from "./anatomy/take-apart-store";
 import { AnatomyLayers } from "./anatomy/anatomy-layers";
 import { readScanFrame } from "./anatomy/scan-frame";
 import { captureScanCamera } from "./day/scan-camera-handoff";
@@ -179,6 +192,7 @@ import {
 } from "./body-twin-types";
 import {
   AUTO_ROTATE_IDLE_MS,
+  MAX_ZOOM_DISTANCE,
   ZOOM_STEP,
   ScanEnvironment,
   BodyScan,
@@ -752,7 +766,10 @@ export const BodyLoopAvatar = ({
   // Your Day picks its organ atlas from the same body (#1064).
   useTwinHeroBodySex(bodySex);
   // The toolbar and the overlays fold away; inline the choice is remembered per viewer.
-  const [toolbarOpen, toggleToolbar] = usePanelOpen(PANEL_IDS.toolbar);
+  // View controls start closed on every visit and width; a press opens them
+  // for this visit only, so the panel keeps its size and the slider in view.
+  const [toolbarOpen, setToolbarOpen] = useState(false);
+  const toggleToolbar = useCallback(() => setToolbarOpen((open) => !open), []);
   const [overlaysOpen, toggleOverlays] = usePanelOpen(PANEL_IDS.overlays);
   // G3b: a tap on the body picks a part, lights it and opens its card.
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -995,6 +1012,116 @@ export const BodyLoopAvatar = ({
         .join(" · ")
     : null;
 
+  // Taking the twin apart on one slider (#935), offered with the organs on
+  // any atlas: the pieces are fitted to HRA, so on another atlas the first
+  // move borrows the HRA atlas for this body's sex, and back at 0 the chosen
+  // atlas returns. The Body view, a moving body or "Fit atlas to body" puts
+  // it back together.
+  const [takeApart] = useState(createTakeApartStore);
+  const onHra = anatomy.state.atlasId === "hra-m" || anatomy.state.atlasId === "hra-f";
+  const apartAtlas: "hra-m" | "hra-f" = onHra
+    ? (anatomy.state.atlasId as "hra-m" | "hra-f")
+    : bodySex === "female"
+      ? "hra-f"
+      : "hra-m";
+  // The atlas to return to at 0, and whether it had been chosen, while HRA is borrowed.
+  const [apartBorrowed, setApartBorrowed] = useState<ApartBorrow | null>(null);
+  // Once offered, the slider stays while an atlas loads (borrowed, returned or
+  // reloaded), so the panel and the stage never change layout under it.
+  const [apartSeen, setApartSeen] = useState(false);
+  const loadReady = anatomy.state.load.kind === "ready";
+  const apartMissing = anatomy.state.installed?.[apartAtlas] === false;
+  const apartOffered =
+    (loadReady ||
+      apartBorrowed !== null ||
+      (apartSeen && anatomy.state.load.kind !== "error")) &&
+    anatomy.state.targetDepth >= 1.5 &&
+    !anatomy.state.fitAtlas &&
+    motion.clip === null;
+  useEffect(() => {
+    if (apartOffered) setApartSeen(true);
+  }, [apartOffered]);
+  // The pieces show once HRA itself is ready.
+  const apartAvailable = apartOffered && onHra && anatomy.state.load.kind === "ready";
+  const { atlasId: shownAtlas, atlasChosen } = anatomy.state;
+  useEffect(
+    () =>
+      takeApart.subscribe(() => {
+        const step = apartAtlasStep({
+          t: takeApart.get().t,
+          shown: shownAtlas,
+          chosen: atlasChosen,
+          hra: apartAtlas,
+          missing: apartMissing,
+          borrowed: apartBorrowed,
+        });
+        if (!step) return;
+        if (step.kind === "borrow") {
+          setApartBorrowed(step.keep);
+          takeApart.set({ status: "loading" });
+          anatomyDispatch({ type: "atlas", atlasId: step.atlasId, chosen: atlasChosen });
+        } else {
+          setApartBorrowed(null);
+          anatomyDispatch({ type: "atlas", atlasId: step.atlasId, chosen: step.chosen });
+        }
+      }),
+    [
+      takeApart,
+      apartMissing,
+      apartBorrowed,
+      shownAtlas,
+      atlasChosen,
+      apartAtlas,
+      anatomyDispatch,
+    ],
+  );
+  const apartView = useSyncExternalStore(
+    takeApart.subscribe,
+    () => apartViewOf(takeApart.get()),
+    () => "whole",
+  );
+  const apartOn = apartAvailable && apartView !== "whole";
+  useEffect(() => {
+    if (!apartOffered) takeApart.set({ t: 0 });
+  }, [apartOffered, takeApart]);
+  // Each stop is framed whole; back to the body, it frames the body again.
+  const apartFramed = useRef("whole");
+  // Where the camera was before the twin came apart: back at 0 it returns there exactly.
+  const apartFrom = useRef<{ position: Vector3; target: Vector3 } | null>(null);
+  useEffect(() => {
+    const view = apartOn ? apartView : "whole";
+    if (view === apartFramed.current) return;
+    const leaving = apartFramed.current === "whole";
+    apartFramed.current = view;
+    const live = getControls();
+    if (leaving && live)
+      apartFrom.current = {
+        position: camera.position.clone(),
+        target: live.target.clone(),
+      };
+    // The layers and the grid are far wider than a body: let the camera step back for them.
+    const controls = getControls();
+    if (controls)
+      Object.assign(controls, {
+        maxDistance: view === "whole" ? MAX_ZOOM_DISTANCE : 4 * MAX_ZOOM_DISTANCE,
+      });
+    const frames = takeApart.get().frames;
+    const shownScene = ctScene ?? scanScene;
+    const box =
+      view !== "whole" && frames
+        ? frames[view.split(/[:#]/)[0] as keyof typeof frames].clone()
+        : shownScene
+          ? new Box3().setFromObject(shownScene)
+          : null;
+    if (!box) return;
+    if (idleRef.current) window.clearTimeout(idleRef.current);
+    setWantRotate(false);
+    setAutoRotate(false);
+    if (view === "whole") {
+      setHeartFocus({ kind: "body", box, pose: apartFrom.current ?? undefined });
+      apartFrom.current = null;
+    } else setHeartFocus({ kind: "whole", box });
+  }, [apartOn, apartView, ctScene, scanScene, takeApart, getControls, camera]);
   if (!subjectsReady) return <BodyTwinLoading />;
 
   const demoBody = DEMO_BODIES[demoBodyIdFor(demoSex)];
@@ -1030,6 +1157,13 @@ export const BodyLoopAvatar = ({
     atlasId: anatomy.state.atlasId,
     fitted: fittedOn,
   });
+  const apartControl: ApartControl = {
+    available: apartOffered,
+    missing: apartMissing && !onHra,
+    store: takeApart,
+    female: anatomy.state.atlasId === "hra-f",
+    reducedMotion,
+  };
   const ctAvailable = ctReferenceAvailable({
     demo: isDemo,
     sex: bodySex,
@@ -1069,6 +1203,7 @@ export const BodyLoopAvatar = ({
       organ={pickedOrgan}
       selectedId={biomarkers.selectedId}
       store={anchorStore}
+      docked={apartOn && !environment.active}
       onSelectRow={(id) => {
         biomarkers.onSelect(id);
         // The row and its notes are on the Biomarkers tab, so the panel shows it.
@@ -1108,6 +1243,8 @@ export const BodyLoopAvatar = ({
           // keys walk (walk-controls.tsx). Inline, focus is also what lets the
           // wheel zoom (wheel-zoom.ts).
           ref={setView}
+          // Taken apart, the stage turns to the body stage's dark (globals.css), so pale bones read in light too.
+          data-apart={(apartOn && !environment.active) || undefined}
           tabIndex={ready && !glLost ? 0 : undefined}
           role={ready && !glLost ? "application" : "group"}
           aria-label={VIEW_LABEL}
@@ -1231,33 +1368,38 @@ export const BodyLoopAvatar = ({
                     moving={motion.clip !== null}
                     // Body ↔ Organs and a change of body are Twin Recap's sweep (#985), not a fade.
                     sweep
+                    // The live effects run along the organs in place, so they wait while the body is apart.
                     visualization={
-                      liveMode === "glucose"
-                        ? {
-                            kind: "glucose",
-                            model: {
-                              density: particleDensity,
-                              retry: particleRetry,
-                              status: particleStatus,
-                              onStatus: setParticleStatus,
-                            },
-                          }
-                        : liveMode === "hr" || playing
+                      apartOn
+                        ? null
+                        : liveMode === "glucose"
                           ? {
-                              kind: "hr",
+                              kind: "glucose",
                               model: {
-                                enabled: liveOn,
-                                vitals: liveVitals,
-                                heartBpm: animationHeart.bpm,
-                                chambers,
-                                onStatus: setLiveStatus,
+                                density: particleDensity,
+                                retry: particleRetry,
+                                status: particleStatus,
+                                onStatus: setParticleStatus,
                               },
                             }
-                          : null
+                          : liveMode === "hr" || playing
+                            ? {
+                                kind: "hr",
+                                model: {
+                                  enabled: liveOn,
+                                  vitals: liveVitals,
+                                  heartBpm: animationHeart.bpm,
+                                  chambers,
+                                  onStatus: setLiveStatus,
+                                },
+                              }
+                            : null
                     }
                     onLoad={anatomy.onLoad}
-                    onPick={onPick}
-                    onHeartFocus={onHeartFocus}
+                    // While apart the pieces name themselves under the pointer.
+                    onPick={apartOn ? undefined : onPick}
+                    onHeartFocus={apartOn ? undefined : onHeartFocus}
+                    takeApart={apartAvailable ? takeApart : null}
                   />
                 )}
               </Canvas>
@@ -1313,6 +1455,9 @@ export const BodyLoopAvatar = ({
             : null}
         </div>
         {environment.active ? null : pickCard}
+        {apartOn && !environment.active ? (
+          <TakeApartLayerNames store={takeApart} />
+        ) : null}
       </div>
     );
     return shared ? (
@@ -1545,8 +1690,10 @@ export const BodyLoopAvatar = ({
   );
 
   return (
-    <div>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+    // The pickers sit side by side only where their column has room: in the
+    // slim panel beside a widened stage they stack, so no label is cut short.
+    <div className="@container/pickers">
+      <div className="mt-3 grid gap-3 @md/pickers:grid-cols-2">
         <Field
           as="select"
           label="Subject"
@@ -1647,6 +1794,7 @@ export const BodyLoopAvatar = ({
                     skeletonShown={skeletonUrl !== null}
                     ct={ctControl}
                     vesselsShown={fullBodyVessels}
+                    apart={apartControl}
                   />
                 ),
                 panel: {
@@ -1821,6 +1969,7 @@ export const BodyLoopAvatar = ({
                             installed={anatomy.installed}
                             dispatch={anatomy.dispatch}
                             onInteract={onUserRotate}
+                            apart={apartControl}
                           />
                         ),
                         panel: scanPanel,

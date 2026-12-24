@@ -258,8 +258,8 @@ export const SPECIALISTS_BY_MODEL = [
 /** P3's published ratios (docs/research): wide intervals near 1 read better on a log axis. */
 export const P3_RATIOS = [
   { label: "Within person", estimate: 3.09, low: 2.07, high: 4.63 },
-  { label: "Made-up wide", estimate: 1.6, low: 1.0, high: 7.2 },
-  { label: "Made-up near 1", estimate: 1.12, low: 0.9, high: 1.4 },
+  { label: "Synthetic wide", estimate: 1.6, low: 1.0, high: 7.2 },
+  { label: "Synthetic near 1", estimate: 1.12, low: 0.9, high: 1.4 },
 ];
 
 /** P3's rule change (docs/research): observed against the expected value on its row. */

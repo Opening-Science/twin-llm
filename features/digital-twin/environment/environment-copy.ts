@@ -21,7 +21,7 @@ export const VIEW_LABEL =
 export const pickedLabel = (name: string): string => `Picked: ${name}`;
 export const CARD_ATLAS_NOTE = "Reference anatomy from a donor atlas, not this body.";
 export const BODY_CARD_TITLE = "Body outline";
-export const BODY_CARD_NOTE = "Move the depth slider to see muscle, skeleton and organs.";
+export const BODY_CARD_NOTE = "Switch to Organs to see inside the body.";
 export const LINKED_BIOMARKERS = "Linked biomarkers";
 export const NO_LINKED_BIOMARKERS = "No Anchor biomarker is linked to this part.";
 export const CLOSE_CARD = "Close";

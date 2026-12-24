@@ -176,6 +176,26 @@ export const pillWords = (list: readonly Activity[]): string | null => {
   return list.length === 0 ? null : `${list.length} finished`;
 };
 
+/**
+ * The pill's number and state, for the phone's ring in the header row: the
+ * running jobs while any run, else all of them (finished or failed), or null.
+ */
+export const pillCount = (
+  list: readonly Activity[],
+): Readonly<{ count: number; running: boolean }> | null => {
+  const running = list.filter((one) => one.state === "running").length;
+  if (running > 0) return { count: running, running: true };
+  return list.length === 0 ? null : { count: list.length, running: false };
+};
+
+/** What the pill says to a screen reader: "1 job running", "2 jobs finished". */
+export const pillLabel = (list: readonly Activity[]): string | null => {
+  const pill = pillCount(list);
+  if (pill === null) return null;
+  const jobs = pill.count === 1 ? "job" : "jobs";
+  return `${String(pill.count)} ${jobs} ${pill.running ? "running" : "finished"}`;
+};
+
 /** A job's count in words, such as "32 of 650", or null without one. */
 export const progressWords = (activity: Activity): string | null => {
   if (activity.progress === null) return null;

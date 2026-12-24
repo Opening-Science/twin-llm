@@ -1,6 +1,8 @@
 "use client";
 
-import { useId, type KeyboardEvent } from "react";
+import { TakeApartSlider } from "./take-apart-slider";
+import { type TakeApartStore } from "./take-apart-store";
+import { useId, useSyncExternalStore, type KeyboardEvent } from "react";
 
 import { litPartsHidden } from "@/packages/anatomy/highlight";
 import { S0859_LICENCE_URL } from "@/packages/anatomy/skeletons";
@@ -30,6 +32,8 @@ import {
   anatomyLoading,
   anatomyTypicalNote,
   ATLAS_COVERAGE_NOTE,
+  TAKE_APART_COVERAGE_NOTE,
+  TAKE_APART_NEEDS_HRA,
   ATLAS_OPTION_LABEL,
   depthValueText,
   FIT_ATLAS_TOGGLE,
@@ -76,6 +80,26 @@ const NO_CT: CtControl = {
   onHeart: null,
   failed: false,
 };
+/** Taking the twin apart (#935): the slider, offered with the Organs view only. */
+export type ApartControl = Readonly<{
+  available: boolean;
+  store: TakeApartStore | null;
+  female: boolean;
+  /** BodyParts3D's vessels show, so their note about the neck does too. */
+  reducedMotion: boolean;
+  /** The HRA atlas the slider takes apart on is not installed: one line says so instead. */
+  missing?: boolean;
+}>;
+
+const noSubscribe = () => () => undefined;
+
+const NO_APART: ApartControl = {
+  available: false,
+  store: null,
+  female: false,
+  reducedMotion: false,
+};
+
 const STEP_DOWN = new Set(["ArrowLeft", "ArrowDown", "PageDown"]);
 
 /**
@@ -102,6 +126,7 @@ export const AnatomyControls = ({
   compact = false,
   twoStop = false,
   ct = NO_CT,
+  apart = NO_APART,
 }: Readonly<{
   state: AnatomyState;
   /** null until /api/anatomy/status answers (or if it cannot be reached). */
@@ -132,6 +157,8 @@ export const AnatomyControls = ({
    * slider and no Muscle or Skeleton; the move between them is the sweep.
    */
   twoStop?: boolean;
+  /** Taking the body apart, under the two views when the organs show. */
+  apart?: ApartControl;
   /** The female demo's CT reference view, as a third chip in the two-view toggle. */
   ct?: CtControl;
 }>) => {
@@ -143,9 +170,22 @@ export const AnatomyControls = ({
   const { load } = state;
   const ready = load.kind === "ready" ? load : null;
   const entry = ATLASES[state.atlasId];
-  const coverage = skeletonShown
+  // Taken apart, the bones are BodyParts3D's whole skeleton: the atlas's own coverage no longer applies.
+  const apartNow = useSyncExternalStore(
+    apart.store?.subscribe ?? noSubscribe,
+    () => (apart.store?.get().t ?? 0) > 0,
+    () => false,
+  );
+  const atlasCoverage = skeletonShown
     ? SKELETON_COVERAGE_NOTE
     : ATLAS_COVERAGE_NOTE[state.atlasId];
+  const apartOffered =
+    twoStop && apart.available && apart.store !== null && !(ct.available && ct.on);
+  const coverage = apartNow
+    ? null
+    : atlasCoverage && apartOffered
+      ? `${atlasCoverage} ${TAKE_APART_COVERAGE_NOTE}`
+      : atlasCoverage;
   const sexNote = atlasSexNote(state.bodySex, state.atlasId, installed);
   const options = highlightOptions(ready, state);
   const fromOptions = options.filter((option) => option.section === "from");
@@ -242,6 +282,16 @@ export const AnatomyControls = ({
             </button>
           ) : null}
         </div>
+      ) : null}
+      {apartOffered && apart.missing ? (
+        <p className="text-muted-foreground mt-2 text-xs">{TAKE_APART_NEEDS_HRA}</p>
+      ) : apartOffered && apart.store ? (
+        <TakeApartSlider
+          store={apart.store}
+          female={apart.female}
+          reducedMotion={apart.reducedMotion}
+          onInteract={onInteract}
+        />
       ) : null}
       {twoStop && ct.available && ct.on ? (
         <div className="mt-2 space-y-2">

@@ -73,7 +73,7 @@ describe("dayGlance", () => {
     });
   });
 
-  test("the mock day says it is made up, and only three windows are listed", () => {
+  test("the mock day says it is synthetic, and only three windows are listed", () => {
     const glance = dayGlance({
       day: day([
         window("09:00", 150),
@@ -88,7 +88,7 @@ describe("dayGlance", () => {
     expect(glance.worth).toHaveLength(3);
     expect(glance.more).toBe("and 1 more on the Digital Twin page");
     expect(glance.notes).toEqual([
-      "Illustrative mock: made-up values for a made-up person, not this person's readings.",
+      "Illustrative mock: synthetic data for a synthetic person, not this person's readings.",
       KIOSK_DAY_NOTICE,
       "Times are UTC.",
     ]);
