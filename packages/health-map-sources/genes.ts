@@ -1,0 +1,125 @@
+/**
+ * The Genes view: a few well understood variants from the synthetic report's
+ * catalogue (scripts/genome-synth/variants.tsv), each joined to a trait by one
+ * paper. The wording is about groups of people, never a result about the
+ * person, and no dot says which allele anyone carries. APOE and MTHFR are left
+ * out: APOE carries dementia risk, and MTHFR's evidence is contested.
+ *
+ * Each DOI was opened and checked against Crossref on 24 Dec 2026 (title,
+ * journal, first author, volume, pages), and each text and reason against the
+ * paper's PubMed abstract (PMIDs 10233211, 11788828, 12879365). `at` is the paper's issue date; where
+ * Crossref gives a month only, it is the first of that month.
+ */
+import { SYSTEM, type MapDot, type MapLink } from "./shape";
+
+type GeneLinkSpec = Readonly<{
+  rsid: string;
+  gene: string;
+  variantLabel: string;
+  traitId: string;
+  traitLabel: string;
+  organ: string | null;
+  text: string;
+  at: string;
+  paper: Readonly<{ label: string; doi: string }>;
+  confidence: MapLink["confidence"];
+}>;
+
+const GROUPS = "It is about groups of people, not a result about you.";
+
+export const GENE_LINKS: readonly GeneLinkSpec[] = [
+  {
+    rsid: "rs762551",
+    gene: "CYP1A2",
+    variantLabel: "CYP1A2 variant",
+    traitId: "trait-caffeine-breakdown",
+    traitLabel: "Caffeine breakdown",
+    organ: "liver",
+    text: `Published research ties this CYP1A2 variant to how fast caffeine is broken down, in people who smoke. ${GROUPS}`,
+    at: "1999-04-01",
+    paper: {
+      label: "Sachse et al. 1999, British Journal of Clinical Pharmacology 47:445–449",
+      doi: "10.1046/j.1365-2125.1999.00898.x",
+    },
+    confidence: {
+      level: "low",
+      reason:
+        "One study: the difference showed in 51 smokers and not in 185 non-smokers.",
+    },
+  },
+  {
+    rsid: "rs4988235",
+    gene: "MCM6",
+    variantLabel: "Lactase persistence variant",
+    traitId: "trait-milk-sugar",
+    traitLabel: "Milk sugar digestion",
+    organ: null,
+    text: `One of the better understood variant and trait links: near the lactase gene, it goes with digesting milk sugar as an adult. ${GROUPS}`,
+    at: "2002-01-14",
+    paper: {
+      label: "Enattah et al. 2002, Nature Genetics 30:233–237",
+      doi: "10.1038/ng826",
+    },
+    confidence: {
+      level: "high",
+      reason:
+        "Found in nine Finnish families and confirmed in 236 people from four populations in the same paper.",
+    },
+  },
+  {
+    rsid: "rs1815739",
+    gene: "ACTN3",
+    variantLabel: "ACTN3 variant",
+    traitId: "trait-sprint-performance",
+    traitLabel: "Sprint performance",
+    organ: null,
+    text: `This ACTN3 variant is rarer among elite sprint athletes than among other people. ${GROUPS}`,
+    at: "2003-09-01",
+    paper: {
+      label: "Yang et al. 2003, American Journal of Human Genetics 73:627–631",
+      doi: "10.1086/377590",
+    },
+    confidence: {
+      level: "low",
+      reason:
+        "A difference between groups of athletes; it says little about any one person.",
+    },
+  },
+];
+
+const variantId = (rsid: string): string => `variant-${rsid}`;
+
+export const genesView = (): Readonly<{
+  dots: readonly MapDot[];
+  links: readonly MapLink[];
+}> => ({
+  dots: GENE_LINKS.flatMap((spec): MapDot[] => [
+    {
+      id: variantId(spec.rsid),
+      label: spec.variantLabel,
+      views: ["genes"],
+      codes: [{ system: SYSTEM.rsid, code: spec.rsid }],
+      organ: spec.organ,
+    },
+    {
+      id: spec.traitId,
+      label: spec.traitLabel,
+      views: ["genes"],
+      codes: [],
+      organ: spec.organ,
+    },
+  ]),
+  links: GENE_LINKS.map((spec) => ({
+    id: `gene-${spec.rsid}`,
+    from: variantId(spec.rsid),
+    to: spec.traitId,
+    kind: "research",
+    suggestedBy: null,
+    accepted: true,
+    at: spec.at,
+    text: spec.text,
+    sources: [{ label: spec.paper.label, ref: `https://doi.org/${spec.paper.doi}` }],
+    window: null,
+    confidence: spec.confidence,
+  })),
+});
