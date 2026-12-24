@@ -231,7 +231,10 @@ export const CompareScreen = ({
         </div>
         <div
           className={cn(
-            "bg-background/80 sticky bottom-0 z-10 px-(--page-gutter) pb-3 backdrop-blur",
+            "bg-background/80 z-10 px-(--page-gutter) pb-3 backdrop-blur",
+            // Pinned only once a chat has started. On the empty page it follows
+            // the subtitle, so a narrow screen never draws it over that text (#1122).
+            !empty && "sticky bottom-0",
             hasPanel &&
               (enlarged ? "xl:pr-[calc(30rem+3rem)]" : "xl:pr-[calc(18rem+3rem)]"),
           )}

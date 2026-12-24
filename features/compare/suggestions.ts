@@ -176,7 +176,7 @@ export const cohortSuggestions = (
   return questions.length === 0
     ? NO_SUGGESTIONS
     : {
-        heading: `From ${subject.label}, synthetic`,
+        heading: `Suggested for ${subject.label}`,
         questions,
         subject: { ref: subject.ref, label: subject.label },
       };
