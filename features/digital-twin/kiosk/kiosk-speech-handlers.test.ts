@@ -21,6 +21,7 @@ const setup = (overrides: Partial<KioskSpeechDeps> = {}) => {
   let clock = 0;
   const handlers = createKioskSpeechHandlers({
     on: () => true,
+    onlyLoopback: async () => true,
     config: () => ({
       baseUrl: "http://127.0.0.1:8095",
       timeoutMs: 1000,
@@ -203,6 +204,45 @@ describe("kiosk speech routes", () => {
     expect((await handlers.transcribe(transcribeRequest(clip(1)))).status).toBe(429);
     release();
     expect((await first).status).toBe(200);
+  });
+});
+
+describe("kiosk speech routes, the server and the upload", () => {
+  test("stay off while the server can be reached from the network", async () => {
+    const { handlers, heard, spoken } = setup({ onlyLoopback: async () => false });
+    const response = await handlers.transcribe(transcribeRequest(clip(1)));
+    expect(response.status).toBe(503);
+    expect((await response.json()).code).toBe("KIOSK_NOT_LOCAL");
+    expect(
+      (await handlers.speak(speakRequest({ language: "en", answer: { kind: "help" } })))
+        .status,
+    ).toBe(503);
+    expect(heard).toEqual([]);
+    expect(spoken).toEqual([]);
+  });
+
+  test("drop a stalled upload, so the next clip is not kept busy", async () => {
+    const { handlers } = setup({ clipReadMs: 50 });
+    const head = clip(1).slice(0, 100);
+    const stalled = new Request(
+      "http://127.0.0.1:3009/api/kiosk/voice/transcribe?language=en",
+      {
+        method: "POST",
+        headers: LOCAL,
+        body: new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(head);
+            // Never closes: the sender stopped sending.
+          },
+        }),
+        // @ts-expect-error: Bun and Node need this for a streamed request body.
+        duplex: "half",
+      },
+    );
+    const started = Date.now();
+    expect((await handlers.transcribe(stalled)).status).toBe(400);
+    expect(Date.now() - started).toBeLessThan(2000);
+    expect((await handlers.transcribe(transcribeRequest(clip(1)))).status).toBe(200);
   });
 });
 

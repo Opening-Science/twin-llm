@@ -132,7 +132,13 @@ for everyone else:
 - They are off, and answer not found, unless the machine sets `KIOSK_VOICE=true`. Only
   the kiosk machine does.
 - They answer only this machine: a loopback host, nothing forwarded, and from a browser
-  only the same origin (the checks of `auth-off-request-guard.ts`).
+  only the same origin (the checks of `auth-off-request-guard.ts`). A sender chooses
+  the Host header, so this holds only while the server listens on 127.0.0.1. Start
+  the kiosk with `bun run start` (or `bun run dev`), which do; before answering, the
+  routes try the server's own port on each of the machine's network addresses
+  (`kiosk-loopback-check.ts`) and stay off if any answers.
+- A clip must arrive within 5 seconds; a stalled upload is dropped, so it cannot
+  keep the kiosk busy.
 - Speak takes the key of one of the kiosk's fixed answers (`kioskAnswerKeySchema`),
   never text. The server builds the sentence from the key and the kiosk's own
   synthetic day, so nobody at the machine can make it say words of their own.

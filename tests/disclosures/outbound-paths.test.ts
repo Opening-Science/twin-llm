@@ -174,6 +174,10 @@ const OUTBOUND: Readonly<Record<string, Entry>> = {
     exempt: "the speech sidecar, refused unless its address is loopback",
   },
   "infrastructure/speech/fake-speech-sidecar.ts": { exempt: "a test double on loopback" },
+  "features/digital-twin/kiosk/kiosk-loopback-check.ts": {
+    exempt:
+      "opens a connection to this server's own port on this machine's addresses, sends nothing, and closes it",
+  },
   "packages/vitronic/base-url.ts": {
     exempt:
       "the BodyLoop scanner on the local network: the request carries the pairing token and ids, the scan comes in. Not in the design's table (privacy-design 2.5)",

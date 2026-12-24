@@ -33,7 +33,11 @@ export { KIOSK_ANSWERS_PER_MINUTE, KIOSK_CLIP_SECONDS, KIOSK_CLIPS_PER_MINUTE };
  *
  * - Off unless the machine sets KIOSK_VOICE=true; off, both answer not found.
  * - Only requests from this machine (loopback host, no forwarding, same-origin
- *   browser requests), the checks the auth-off server already makes.
+ *   browser requests), the checks the auth-off server already makes. A sender
+ *   chooses the Host header, so the routes also stay off while the server can
+ *   be reached on any network address (`kiosk-loopback-check.ts`).
+ * - A clip must arrive within 5 seconds; a stalled upload is dropped, so it
+ *   cannot keep the kiosk busy.
  * - Speak takes the key of one of the kiosk's fixed answers, never text. The
  *   sentence is built here from the synthetic day, so nobody at the machine
  *   can make the kiosk say words of their own.
@@ -52,6 +56,10 @@ export const KIOSK_CLIP_BYTES =
 export type KioskSpeechDeps = Readonly<{
   /** KIOSK_VOICE=true on this machine. */
   on: () => boolean;
+  /** The server listens on 127.0.0.1 only (`kiosk-loopback-check.ts`). */
+  onlyLoopback: () => Promise<boolean>;
+  /** How long a clip may take to arrive; a stalled upload is dropped after this. */
+  clipReadMs?: number;
   config: () => SpeechConfig;
   /** The kiosk's synthetic day: the same readings and night the page shows. */
   source: () => Pick<KioskAnswerSource, "readings" | "night">;
@@ -81,6 +89,17 @@ const refused = (): Response =>
 export const KIOSK_BUSY =
   "The kiosk is busy. Please tap instead, or try again in a minute.";
 
+export const KIOSK_NOT_LOCAL =
+  "The kiosk's voice is off because this server can be reached from the network.";
+
+const notLocal = (): Response =>
+  Response.json(
+    { code: "KIOSK_NOT_LOCAL", error: KIOSK_NOT_LOCAL },
+    { status: 503, headers: NO_STORE },
+  );
+
+export const CLIP_READ_MS = 5_000;
+
 const busy = (): Response =>
   Response.json(
     { code: "KIOSK_BUSY", error: KIOSK_BUSY },
@@ -90,23 +109,43 @@ const busy = (): Response =>
 const badRequest = (error: string): Response =>
   Response.json({ error }, { status: 400, headers: NO_STORE });
 
-/** The body, or null once it passes `max` bytes; a chunked body is counted as it comes. */
-const readCapped = async (request: Request, max: number): Promise<Uint8Array | null> => {
+/**
+ * The body, or null once it passes `max` bytes or takes longer than `ms` to
+ * arrive; a chunked body is counted as it comes, and a stalled one is dropped.
+ */
+const readCapped = async (
+  request: Request,
+  max: number,
+  ms: number = CLIP_READ_MS,
+): Promise<Uint8Array | null> => {
   const declared = Number(request.headers.get("content-length") ?? "0");
   if (declared > max) return null;
   if (request.body === null) return new Uint8Array(0);
   const reader = request.body.getReader();
   const parts: Uint8Array[] = [];
   let bytes = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    bytes += value.byteLength;
-    if (bytes > max) {
-      await reader.cancel();
-      return null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<"late">((resolve) => {
+    timer = setTimeout(() => resolve("late"), ms);
+  });
+  try {
+    for (;;) {
+      const next = await Promise.race([reader.read(), late]);
+      if (next === "late") {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      const { done, value } = next;
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > max) {
+        await reader.cancel();
+        return null;
+      }
+      parts.push(value);
     }
-    parts.push(value);
+  } finally {
+    clearTimeout(timer);
   }
   const body = new Uint8Array(bytes);
   let offset = 0;
@@ -127,21 +166,22 @@ export const createKioskSpeechHandlers = (
   // One clip at a time on the speech service, for the whole machine.
   let transcribing = false;
 
-  const gate = (request: Request): Response | null => {
+  const gate = async (request: Request): Promise<Response | null> => {
     if (!deps.on()) return notFound();
     if (checkAuthOffRequest(request) !== null) return refused();
+    if (!(await deps.onlyLoopback())) return notLocal();
     return null;
   };
 
   const transcribe = async (request: Request): Promise<Response> => {
-    const stop = gate(request);
+    const stop = await gate(request);
     if (stop) return stop;
     const language = new URL(request.url).searchParams.get("language");
     if (!isSpeechLanguage(language)) return voiceFailure("SPEECH_BAD_AUDIO");
     if (transcribing || !limits.clips.take()) return busy();
     transcribing = true;
     try {
-      const wav = await readCapped(request, KIOSK_CLIP_BYTES);
+      const wav = await readCapped(request, KIOSK_CLIP_BYTES, deps.clipReadMs);
       if (wav === null) return voiceFailure("SPEECH_BAD_AUDIO");
       const info = wavInfo(wav);
       if (
@@ -163,7 +203,7 @@ export const createKioskSpeechHandlers = (
   };
 
   const speak = async (request: Request): Promise<Response> => {
-    const stop = gate(request);
+    const stop = await gate(request);
     if (stop) return stop;
     const body = await readCapped(request, 1024);
     if (body === null) return badRequest("That is not one of the kiosk's answers.");

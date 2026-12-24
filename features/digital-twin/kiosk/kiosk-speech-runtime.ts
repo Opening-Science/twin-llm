@@ -5,6 +5,7 @@ import { speakText, transcribeSpeech } from "@/infrastructure/speech/sidecar-cli
 import { mockDayReadings } from "@/packages/query-tools/mock-day";
 import { mockNight } from "@/packages/query-tools/mock-night";
 
+import { servesOnlyLoopback } from "./kiosk-loopback-check";
 import { createKioskSpeechHandlers } from "./kiosk-speech-handlers";
 
 /**
@@ -13,6 +14,7 @@ import { createKioskSpeechHandlers } from "./kiosk-speech-handlers";
  */
 export const kioskSpeechHandlers = createKioskSpeechHandlers({
   on: () => voiceEnv().kioskVoice,
+  onlyLoopback: servesOnlyLoopback,
   config: () => {
     const env = voiceEnv();
     return {
