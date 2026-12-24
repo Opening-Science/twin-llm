@@ -16,6 +16,7 @@ import {
   type LiveSourceId,
   setLiveSourceEnabled,
 } from "@/infrastructure/live-sources";
+import { LiveLookupSwitch } from "@/infrastructure/live-lookup-switch";
 import { cn } from "@/infrastructure/ui";
 import { buttonClassName } from "@/infrastructure/ui-kit/button";
 import { StatusBadge, type StatusTone } from "@/infrastructure/ui-kit/status-badge";
@@ -290,7 +291,8 @@ export const SourcesStep = ({
 /**
  * Live public lookups (#6) on the sources step: off by default, each with what
  * a lookup sends and what it never sends, the same words as Customize ·
- * Connectors. In local-only mode a note replaces the switches.
+ * Connectors. Turning one on asks first, as Settings does. In local-only
+ * mode a note replaces the switches.
  */
 export const LiveSourcesList = ({
   enabled,
@@ -322,7 +324,10 @@ export const LiveSourcesList = ({
       </p>
       <ul className="border-border divide-border mt-2 divide-y rounded-lg border">
         {LIVE_SOURCES.map((source) => (
-          <li key={source.id} className="flex items-start gap-3 px-3 py-2.5">
+          <li
+            key={source.id}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 px-3 py-2.5"
+          >
             <div className="min-w-0 flex-1">
               <p className="text-sm">{source.label}</p>
               <p className="text-muted-foreground text-xs leading-relaxed">
@@ -339,9 +344,10 @@ export const LiveSourcesList = ({
                 {source.keeps}
               </p>
             </div>
-            <Switch
-              checked={enabled.includes(source.id)}
-              label={`Live ${source.label} lookups`}
+            <LiveLookupSwitch
+              source={source}
+              inRow
+              on={enabled.includes(source.id)}
               onChange={(next) =>
                 onChange(setLiveSourceEnabled(enabled, source.id, next))
               }
