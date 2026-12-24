@@ -27,7 +27,7 @@ import { RecapGlobe } from "./recap-objects";
 import { countedText } from "./recap-motion";
 import { type TwinState, twinStateOf } from "./recap-timer";
 import { RecapTwin } from "./recap-twin";
-import { type TwinCapture } from "../kiosk/kiosk-twin";
+import { type TwinPicture } from "./recap-twin-capture";
 
 /**
  * What each Twin Recap card shows (#1018): a kicker, one bold message, and
@@ -60,8 +60,13 @@ type CardProps = Readonly<{
   holding?: boolean;
   /** The small print on the opening and closing cards: synthetic or personal data. */
   note?: string;
+  /**
+   * The line for cards that always draw the demo body (the closing card, the
+   * walking and running card), on real data; the usual note otherwise.
+   */
+  demoNote?: string;
   /** The closing card's twin, for the saved PNG. */
-  onTwinCapture?: (capture: TwinCapture | null) => void;
+  onTwinCapture?: (twin: TwinPicture) => void;
   /** The person's own scan for the body views (personal mode); null keeps the demo body. */
   bodyUrl?: string | null;
   /** The heart card's organs have drawn, or cannot: its timer waits for this. */
@@ -250,6 +255,7 @@ const Pace = ({
   holding,
   speed,
   onReceipt,
+  demoNote,
 }: Readonly<{
   card: Extract<RecapCard, { kind: "pace" }>;
   live: boolean;
@@ -257,6 +263,8 @@ const Pace = ({
   holding: boolean;
   speed: number;
   onReceipt?: () => void;
+  /** This card always draws the demo body: said so on real data. */
+  demoNote?: string;
 }>) => {
   const copy = useRecapCopy();
   const clip = usePaceClip(card.clips, live, holding, speed);
@@ -292,6 +300,7 @@ const Pace = ({
         </dl>
       </Hero>
       <p className="recap-fine">{copy.paceNote}</p>
+      {demoNote ? <p className="recap-fine">{demoNote}</p> : null}
       <HowLink onReceipt={onReceipt} />
     </>
   );
@@ -313,6 +322,7 @@ export const RecapCardBody = ({
   speed = 1,
   holding = false,
   note = COPY.synthetic,
+  demoNote,
   bodyUrl = null,
 }: CardProps) => {
   // Words about the person this recap is about; the rest are the same on every recap.
@@ -511,6 +521,7 @@ export const RecapCardBody = ({
           holding={holding}
           speed={speed}
           onReceipt={onReceipt}
+          demoNote={demoNote}
         />
       );
     case "rhythm":
@@ -644,7 +655,7 @@ export const RecapCardBody = ({
               ))}
             </dl>
           </Hero>
-          <p className="recap-fine">{note}</p>
+          <p className="recap-fine">{demoNote ?? note}</p>
         </>
       );
   }

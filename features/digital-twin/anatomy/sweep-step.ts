@@ -38,15 +38,23 @@ export const stepSweep = ({
   arriving,
   arriveSwept,
   newBody,
-}: SweepStepInput): Readonly<{ before: number; progress: number }> => {
+}: SweepStepInput): Readonly<{ before: number; progress: number; goal: number }> => {
   const goal = ready && wanted >= SWEEP_ORGANS_FROM ? 1 : 0;
   // Time-true down to 10 fps; below that it slows rather than jumps.
   const step = Math.min(delta, 0.1) / (reduced ? FADE_SECONDS : SWEEP_SECONDS);
   const before = newBody ? 0 : arriving && arriveSwept && goal === 1 ? 1 : progress;
   const next =
     goal > before ? Math.min(goal, before + step) : Math.max(goal, before - step);
-  return { before, progress: next };
+  return { before, progress: next, goal };
 };
+
+/**
+ * Whether the sweep is at rest: it has reached its goal, so the frame drawn
+ * shows where it ends. A frame with no time passed mid-sweep is not rest.
+ * Taken from the drawing, not a clock: below 10 frames a second the sweep
+ * runs slower than SWEEP_SECONDS.
+ */
+export const sweepAtRest = (progress: number, goal: number): boolean => progress === goal;
 
 /** The sweep's ease: the line and the cross-fade share it. */
 export const easeSweep = (progress: number): number =>

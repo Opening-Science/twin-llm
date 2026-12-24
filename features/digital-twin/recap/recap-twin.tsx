@@ -4,9 +4,9 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 
 import { type ViewerAvailability } from "../day/your-day-viewer";
-import { type TwinCapture } from "../kiosk/kiosk-twin";
 
 import { useRecapCopy } from "./recap-copy-context";
+import { createTwinReporter, type TwinPicture } from "./recap-twin-capture";
 
 /**
  * Your twin on a recap card (#1018), from the views the site already has,
@@ -90,7 +90,7 @@ export const RecapTwin = ({
   /** The body view's sweep: down to the organs, or back up to the surface. */
   sweep?: "down" | "up";
   /** The closing card hands its twin's front-facing capture to Save. */
-  onCapture?: (capture: TwinCapture | null) => void;
+  onCapture?: (twin: TwinPicture) => void;
   /**
    * The person's own scan for the body view, in personal mode; null keeps
    * the demo body. A scan stays on its surface: the sweep is the demo's.
@@ -102,6 +102,14 @@ export const RecapTwin = ({
   label?: string;
 }>) => {
   const { layer, onAnatomyReady } = useSweep(bodyUrl ? undefined : sweep, live, reduced);
+  // Save gets the twin with whether it moves, as the drawing reports it, and
+  // a twin that is gone when the card leaves (recap-twin-capture.ts).
+  const [reporter] = useState(createTwinReporter);
+  useEffect(() => {
+    if (!onCapture) return;
+    reporter.to(onCapture);
+    return () => reporter.leave();
+  }, [reporter, onCapture]);
   const COPY = useRecapCopy();
   return (
     <div
@@ -118,7 +126,8 @@ export const RecapTwin = ({
           bodyUrl={bodyUrl}
           layer={layer}
           onAnatomyReady={onAnatomyReady}
-          onCapture={onCapture}
+          onCapture={onCapture ? reporter.capture : undefined}
+          onSweepRest={onCapture ? reporter.rest : undefined}
           clip={clip}
           // Recap keeps the atlas Your Twin shows for the body.
           hraOrgans={false}

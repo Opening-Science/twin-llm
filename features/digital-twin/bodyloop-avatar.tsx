@@ -36,6 +36,7 @@ import {
 } from "@/packages/anatomy/demo-bodies";
 import { type Highlight } from "@/packages/anatomy/highlight";
 import { ATLASES, type AtlasScheme } from "@/packages/anatomy/manifest";
+import { MAX_GLB_MB } from "@/packages/vitronic/glb-limit";
 import { RIGGED_ATTRIBUTION, riggedBodyApiUrl } from "@/packages/anatomy/rigged-bodies";
 import { Button } from "@/infrastructure/ui-kit/button";
 import {
@@ -43,7 +44,6 @@ import {
   usePanelOpen,
 } from "@/infrastructure/ui-kit/collapsible-panel";
 import { Field } from "@/infrastructure/ui-kit/field";
-import { Legend } from "@/infrastructure/ui-kit/legend";
 import {
   AnatomyControls,
   type ApartControl,
@@ -128,26 +128,35 @@ import { useEnvironment, useLocalHour } from "./environment/use-environment";
 import { WALK_SURFACE_ATTR } from "./environment/walk-controls";
 import { type BodySex } from "./anatomy/atlas-sex";
 import {
-  DEMO_SUBJECT_ID,
   defaultSubjectId,
   demoBodySex,
   isDemoSubject,
+  PEOPLE_FAILED,
+  PEOPLE_LOADING,
+  PEOPLE_TRY_AGAIN,
+  shownSubjectId,
   subjectOptions,
   type DemoSexPick,
 } from "./demo-subject";
+import { subjectToShare } from "./picked-person";
 import { mergeScanRows, orderScans, pickDefaultScan } from "./scan-default";
 import { initialAutoRotate } from "./scan-materials";
 import { useTwinPalette } from "./use-twin-palette";
 import { HeartFocus, type CameraFocusRequest } from "./heart-focus";
 import {
   DEFAULT_OVERLAYS,
-  OVERLAY_OPTIONS,
-  overlayLegendItems,
   parseSnapshotGeometry,
   visibleMarkers,
   visibleMeasures,
   type OverlayToggles,
 } from "./scan-overlays";
+import {
+  choiceFor,
+  LANDMARKS_START,
+  landmarkView,
+  type ScanChoice,
+} from "./landmark-view";
+import { ScanOverlayBox } from "./scan-overlay-box";
 import { hasMeasured, measuredKit, type MeasuredKit } from "./measured-kit";
 import { type TwinContext } from "./page-sections";
 import { initialPanel, panelReducer } from "./panel-state";
@@ -165,6 +174,10 @@ import {
   BODYLOOP_NO_MESH,
   SCAN_SYNC,
   SCAN_SYNC_AGAIN,
+  SCAN_SYNC_RETRY,
+  scanAutoSyncFailedText,
+  scanModelSkippedText,
+  scanSyncFailedText,
   SCAN_RESYNC,
   SCAN_SET_DEFAULT,
   SCAN_CLEAR_DEFAULT,
@@ -177,7 +190,6 @@ import {
   SCAN_NEEDS_WEBGL,
   SCAN_LOAD_ERROR,
   TOOLBAR_PANEL,
-  OVERLAYS_PANEL,
   PANEL_IDS,
 } from "./body-twin-copy";
 import {
@@ -198,6 +210,19 @@ import {
 import { scanLabel, isScansPayload, isSnapshotsPayload } from "./body-twin-payloads";
 import { loadSubjects } from "./load-subjects";
 import { autoSyncScans, scansToAutoSync } from "./scan-auto-sync";
+import {
+  type ShownSyncFailure,
+  autoSyncStoppedByScanner,
+  clearedBySync,
+  modelRetryHelps,
+  modelSkipped,
+  syncFailureFor,
+  syncModelFor,
+  syncRetryHelps,
+  type ShownSyncModel,
+  type SyncFailure,
+  syncScan,
+} from "./scan-sync";
 export {
   BODY_TWIN_LOADING,
   BODYLOOP_NO_SCANS,
@@ -343,12 +368,26 @@ export const BodyLoopAvatar = ({
   );
   // Previews know their subjects up front; live, the list (or its failure) decides.
   const [subjectsReady, setSubjectsReady] = useState(preview !== undefined);
+  // The people list failed: the demo stands in, and is not shared as a pick.
+  const [subjectsFailed, setSubjectsFailed] = useState(false);
   const [demoSexPick, setDemoSexPick] = useState<DemoSexPick | null>(null);
-  const subjectId =
-    subjectsReady || isDemoSubject(chosenSubjectId)
-      ? chosenSubjectId || defaultSubjectId(subjects)
-      : "";
+  // Each "Try again" loads the people list once more.
+  const [subjectsAttempt, setSubjectsAttempt] = useState(0);
+  const [subjectsRetrying, setSubjectsRetrying] = useState(false);
+  const subjectId = shownSubjectId({
+    chosen: chosenSubjectId,
+    ready: subjectsReady,
+    failed: subjectsFailed,
+    real: subjects,
+  });
   const isDemo = isDemoSubject(subjectId);
+  // The person shown is the person picked, even when nobody chose one yet
+  // (Self, else the first scanned person, else the demo): Recap and Replay
+  // follow it, so they never play your readings under someone else's body.
+  useEffect(() => {
+    const shared = subjectToShare(subjectId, preview !== undefined, subjectsFailed);
+    if (shared !== null) onSubjectChange?.(shared);
+  }, [onSubjectChange, preview, subjectId, subjectsFailed]);
   const currentLists = scanLists?.subjectId === subjectId ? scanLists : null;
   const loadingScanLists =
     preview === undefined && Boolean(subjectId) && !isDemo && !currentLists;
@@ -357,12 +396,13 @@ export const BodyLoopAvatar = ({
   const [viatarId, setViatarId] = useState(
     preview?.selectedViatarId !== undefined ? String(preview.selectedViatarId) : "",
   );
-  const [showLandmarks, setShowLandmarks] = useState(true);
+  // Landmarks and the chosen row belong to the scan they were set for (see `scanKey`).
+  const [landmarksChoice, setLandmarksChoice] = useState<ScanChoice<boolean>>(null);
   const [resetKey, setResetKey] = useState(0);
   const [overlays, setOverlays] = useState<OverlayToggles>(DEFAULT_OVERLAYS);
   const [wantRotate, setWantRotate] = useState(!hero);
   const [autoRotate, setAutoRotate] = useState(!hero);
-  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [chosenRow, setChosenRow] = useState<ScanChoice<string | null>>(null);
   const [panel, onPanel] = useReducer(panelReducer, initialPanel);
   const onHover = useCallback((id: string | null) => onPanel({ type: "hover", id }), []);
   const [labelScreen, setLabelScreen] = useState<
@@ -370,9 +410,16 @@ export const BodyLoopAvatar = ({
   >([]);
   const [savingDefault, setSavingDefault] = useState(false);
   const [defaultError, setDefaultError] = useState(false);
-  // #613: scans the scanner lists that were never stored are fetched on open.
+  // A sync by hand: running (the buttons wait), and the last failure with the
+  // person and scan it was for, shown only while both are on screen.
+  const [syncing, setSyncing] = useState(false);
+  const [syncFailure, setSyncFailure] = useState<ShownSyncFailure | null>(null);
+  // A sync that saved the measurements but skipped the model, and why.
+  const [syncModel, setSyncModel] = useState<ShownSyncModel | null>(null);
+  // #613: scans the scanner lists that were never stored are fetched on open;
+  // why the round stopped, if it did.
   const [autoSyncing, setAutoSyncing] = useState(0);
-  const [autoSyncStopped, setAutoSyncStopped] = useState(false);
+  const [autoSyncStopped, setAutoSyncStopped] = useState<SyncFailure | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   // Live vitals: on in the environment, off inline until asked (battery on an
   // 8 GB Air), never with reduced motion.
@@ -446,13 +493,17 @@ export const BodyLoopAvatar = ({
     let cancelled = false;
     void loadSubjects({
       bodyLoopConfigured,
+      // A refused list (a locked vault, an error) is a failure, not "no people".
       fetchSubjects: () =>
-        fetch("/api/vitronic/subjects").then((response) =>
-          response.ok ? response.json() : null,
-        ),
+        fetch("/api/vitronic/subjects").then((response) => {
+          if (!response.ok) throw new Error(`subjects ${response.status}`);
+          return response.json();
+        }),
     })
       .then((rows) => {
         if (cancelled) return;
+        setSubjectsFailed(false);
+        setSubjectsRetrying(false);
         // No BodyLoop connection or no subjects: the demo subject still works.
         setSubjects(rows);
         setSubjectId((current) =>
@@ -464,13 +515,15 @@ export const BodyLoopAvatar = ({
       })
       .catch(() => {
         if (cancelled) return;
-        setSubjectId(DEMO_SUBJECT_ID);
+        // The demo is shown, not chosen: the choice comes back on a retry.
+        setSubjectsFailed(true);
+        setSubjectsRetrying(false);
         setSubjectsReady(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [preview, bodyLoopConfigured]);
+  }, [preview, bodyLoopConfigured, subjectsAttempt]);
 
   const selectedSubject = subjects.find((row) => row.id === subjectId);
   const subjectKind: "scanner" | "file" =
@@ -518,7 +571,7 @@ export const BodyLoopAvatar = ({
         return nextScans;
       });
     setAutoSyncing(0);
-    setAutoSyncStopped(false);
+    setAutoSyncStopped(null);
     void loadLists()
       .then(async (listed) => {
         // Once per open: the lists read after the fetch do not start another round.
@@ -527,21 +580,33 @@ export const BodyLoopAvatar = ({
           subjectKind === "scanner" ? scansToAutoSync(listed, Date.now()) : [];
         if (cancelled || fresh.length === 0) return;
         setAutoSyncing(fresh.length);
+        // Stops at the first failure and never retries by itself (a refused token or a
+        // changed certificate least of all); the reason is kept for the page.
+        let stoppedBy: SyncFailure = "other";
+        // A scan saved without its model says why, as a sync by hand does.
+        let skipped: ShownSyncModel | null = null;
         const outcome = await autoSyncScans(
           fresh,
           (viatarId) =>
-            fetch(`/api/vitronic/subjects/${subjectId}/sync`, {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ viatarId }),
-            }).then((response) => response.ok),
+            syncScan(subjectId, viatarId).then((result) => {
+              if (!result.ok) stoppedBy = result.reason;
+              else if (modelSkipped(result.model))
+                skipped ??= { subjectId, viatarId, model: result.model };
+              return result.ok;
+            }),
           () => cancelled,
         );
         if (cancelled) return;
+        // A failure shown for a scan this round has now fetched is over; a note about a
+        // skipped model gives way only to a model saved this time.
+        setSyncFailure((shown) => clearedBySync(shown, subjectId, outcome.synced));
+        setSyncModel(
+          (shown) => skipped ?? clearedBySync(shown, subjectId, outcome.synced),
+        );
         if (outcome.synced.length > 0) await loadLists();
         if (cancelled) return;
         setAutoSyncing(0);
-        setAutoSyncStopped(outcome.stopped);
+        setAutoSyncStopped(outcome.stopped ? stoppedBy : null);
       })
       .catch(() => {
         if (cancelled) return;
@@ -614,6 +679,14 @@ export const BodyLoopAvatar = ({
   const selectedViatar = Number.parseInt(shownViatarId, 10);
   const selectedScan = listedScans.find((row) => row.viatarId === selectedViatar);
   const snapshot = snapshots.find((row) => row.viatarId === selectedViatar);
+  // Each scan opens without landmarks and with no row chosen, whatever the last one had.
+  const scanKey = `${subjectId}:${snapshot?.id ?? ""}`;
+  const showLandmarks = choiceFor(landmarksChoice, scanKey, LANDMARKS_START);
+  const highlightId = choiceFor(chosenRow, scanKey, null);
+  const setHighlightId = useCallback(
+    (id: string | null) => setChosenRow({ scan: scanKey, value: id }),
+    [scanKey],
+  );
   const scanState = selectedScan
     ? selectedScan.incomplete
       ? "incomplete"
@@ -636,12 +709,22 @@ export const BodyLoopAvatar = ({
 
   // After a sync or an import: the subject's scans and snapshots read again.
   const reloadScanLists = async (forSubject: string) => {
-    const [snaps, scanList] = await Promise.all([
+    const lists = await Promise.all([
       fetch(`/api/vitronic/subjects/${forSubject}/snapshots`),
       fetch(`/api/vitronic/subjects/${forSubject}/scans`),
-    ]);
-    const snapBody: unknown = snaps.ok ? await snaps.json() : null;
-    const scanBody: unknown = scanList.ok ? await scanList.json() : null;
+    ]).catch(() => null);
+    if (!lists) {
+      // The reload failed outright: the lists on screen may be stale, so say so.
+      setScanLists((current) =>
+        current?.subjectId === forSubject ? { ...current, error: true } : current,
+      );
+      return;
+    }
+    const [snaps, scanList] = lists;
+    const snapBody: unknown = snaps.ok ? await snaps.json().catch(() => null) : null;
+    const scanBody: unknown = scanList.ok
+      ? await scanList.json().catch(() => null)
+      : null;
     setScanLists((current) =>
       current?.subjectId === forSubject
         ? {
@@ -681,6 +764,35 @@ export const BodyLoopAvatar = ({
       .catch(() => setDefaultError(true))
       .finally(() => setSavingDefault(false));
   };
+  // The person on screen now, read when a slow sync answers.
+  const shownSubject = useRef(subjectId);
+  useEffect(() => {
+    shownSubject.current = subjectId;
+  }, [subjectId]);
+  const syncNow = () => {
+    const forSubject = subjectId;
+    const forScan = selectedViatar;
+    setSyncing(true);
+    setSyncFailure(null);
+    setSyncModel(null);
+    void syncScan(forSubject, forScan)
+      .then((result) => {
+        if (!result.ok) {
+          setSyncFailure({
+            subjectId: forSubject,
+            viatarId: forScan,
+            reason: result.reason,
+          });
+          return;
+        }
+        if (modelSkipped(result.model))
+          setSyncModel({ subjectId: forSubject, viatarId: forScan, model: result.model });
+        if (shownSubject.current === forSubject) void reloadScanLists(forSubject);
+      })
+      .finally(() => setSyncing(false));
+  };
+  const shownSyncFailure = syncFailureFor(syncFailure, subjectId, selectedViatar);
+  const shownSyncModel = syncModelFor(syncModel, subjectId, selectedViatar);
   const syncLabel =
     scanState === "complete"
       ? SCAN_RESYNC
@@ -1057,6 +1169,14 @@ export const BodyLoopAvatar = ({
     () => "whole",
   );
   const apartOn = apartAvailable && apartView !== "whole";
+  // The scan's markers hide only once the pieces stand in for it: while they
+  // load, or if they fail, the whole scan still shows with its markers.
+  const apartStatus = useSyncExternalStore(
+    takeApart.subscribe,
+    () => takeApart.get().status,
+    () => "idle" as const,
+  );
+  const apartShown = apartOn && apartStatus === "ready";
   useEffect(() => {
     if (!apartOffered) takeApart.set({ t: 0 });
   }, [apartOffered, takeApart]);
@@ -1196,6 +1316,16 @@ export const BodyLoopAvatar = ({
   // is the same either way, so the canvas never remounts.
   const viewport = (body: BodyModel) => {
     const currentLoad = body.url === modelLoad?.url ? modelLoad.status : null;
+    // The scan's markers, measurement lines and landmark names belong to the
+    // whole scan: hidden while it is apart, back at 0 with the same tick boxes.
+    const landmarks = landmarkView({
+      kind: body.kind,
+      apart: apartShown,
+      landmarksOn: showLandmarks,
+      shown: { markers: shownMarkers, measures: shownMeasures },
+      all: geometry,
+      chosen: highlightId,
+    });
     // In the CT reference view the body is not drawn: the cover follows the CT's load.
     const ready = ctShown
       ? ctScene !== null
@@ -1286,13 +1416,13 @@ export const BodyLoopAvatar = ({
                       onReady={onModelReady}
                       dark={look ? look.world.dark : dark}
                       camera={camera}
-                      showLandmarks={body.kind === "scan" && showLandmarks}
+                      showLandmarks={landmarks.on}
                       resetKey={resetKey}
                       autoRotate={autoRotate && !background}
                       cameraPaused={background}
                       onUserRotate={onUserRotate}
-                      markers={body.kind === "scan" ? shownMarkers : NO_MARKERS}
-                      measures={body.kind === "scan" ? shownMeasures : NO_MEASURES}
+                      markers={landmarks.on ? landmarks.markers : NO_MARKERS}
+                      measures={landmarks.on ? landmarks.measures : NO_MEASURES}
                       highlightId={highlightId ?? panel.hoverId}
                       onHover={onHover}
                       onLabels={setLabelScreen}
@@ -1376,6 +1506,7 @@ export const BodyLoopAvatar = ({
                     onPick={apartOn ? undefined : onPick}
                     onHeartFocus={apartOn ? undefined : onHeartFocus}
                     takeApart={apartAvailable ? takeApart : null}
+                    takeApartSurface={body.kind === "scan" ? "scan" : "demo"}
                   />
                 )}
               </Canvas>
@@ -1414,7 +1545,7 @@ export const BodyLoopAvatar = ({
               {WHEEL_ZOOM_HINT}
             </p>
           ) : null}
-          {ready && body.kind === "scan" && showLandmarks
+          {ready && landmarks.on
             ? labelScreen.map((row) => (
                 <div
                   key={row.id}
@@ -1510,7 +1641,8 @@ export const BodyLoopAvatar = ({
               body.kind === "scan"
                 ? {
                     shown: showLandmarks,
-                    onToggle: () => setShowLandmarks((value) => !value),
+                    onToggle: () =>
+                      setLandmarksChoice({ scan: scanKey, value: !showLandmarks }),
                   }
                 : undefined
             }
@@ -1678,7 +1810,7 @@ export const BodyLoopAvatar = ({
             setSubjectId(event.target.value);
             setScanLists(null);
             setAutoSyncing(0);
-            setAutoSyncStopped(false);
+            setAutoSyncStopped(null);
             setViatarId("");
             onSubjectChange?.(event.target.value);
           }}
@@ -1729,6 +1861,22 @@ export const BodyLoopAvatar = ({
           </Field>
         )}
       </div>
+      {subjectsFailed ? (
+        <p role="status" className="text-muted-foreground mt-2 text-xs">
+          {PEOPLE_FAILED}{" "}
+          <button
+            type="button"
+            className="underline"
+            disabled={subjectsRetrying}
+            onClick={() => {
+              setSubjectsRetrying(true);
+              setSubjectsAttempt((attempt) => attempt + 1);
+            }}
+          >
+            {subjectsRetrying ? PEOPLE_LOADING : PEOPLE_TRY_AGAIN}
+          </button>
+        </p>
+      ) : null}
       {isDemo ? (
         <>
           <p className="text-muted-foreground mt-2 text-xs">{DEMO_BODY_NOTE}</p>
@@ -1816,18 +1964,7 @@ export const BodyLoopAvatar = ({
           {scannerActions || defaultActions ? (
             <div className="mt-3 flex flex-wrap gap-2">
               {scannerActions ? (
-                <Button
-                  disabled={autoSyncing > 0}
-                  onClick={() => {
-                    void fetch(`/api/vitronic/subjects/${subjectId}/sync`, {
-                      method: "POST",
-                      headers: { "content-type": "application/json" },
-                      body: JSON.stringify({ viatarId: selectedViatar }),
-                    }).then((response) => {
-                      if (response.ok) void reloadScanLists(subjectId);
-                    });
-                  }}
-                >
+                <Button disabled={autoSyncing > 0 || syncing} onClick={syncNow}>
                   {syncLabel}
                 </Button>
               ) : null}
@@ -1847,6 +1984,40 @@ export const BodyLoopAvatar = ({
               onImported={() => void reloadScanLists(subjectId)}
             />
           ) : null}
+          {shownSyncFailure ? (
+            <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              <p className="text-muted-foreground">
+                {scanSyncFailedText(shownSyncFailure)}
+              </p>
+              {syncRetryHelps(shownSyncFailure) ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={syncing || autoSyncing > 0}
+                  onClick={syncNow}
+                >
+                  {SCAN_SYNC_RETRY}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+          {shownSyncModel && modelSkipped(shownSyncModel) ? (
+            <div role="status" className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              <p className="text-muted-foreground">
+                {scanModelSkippedText(shownSyncModel, MAX_GLB_MB)}
+              </p>
+              {modelRetryHelps(shownSyncModel) ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={syncing || autoSyncing > 0}
+                  onClick={syncNow}
+                >
+                  {SCAN_SYNC_RETRY}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
           {defaultError ? (
             <p className="text-muted-foreground mt-2 text-xs">{SCAN_DEFAULT_FAILED}</p>
           ) : null}
@@ -1856,7 +2027,9 @@ export const BodyLoopAvatar = ({
             </p>
           ) : autoSyncStopped ? (
             <p role="status" className="text-muted-foreground mt-2 text-xs">
-              {SCAN_AUTO_SYNC_STOPPED}
+              {autoSyncStoppedByScanner(autoSyncStopped)
+                ? SCAN_AUTO_SYNC_STOPPED
+                : scanAutoSyncFailedText(autoSyncStopped)}
             </p>
           ) : null}
           {currentLists?.error || (currentLists?.locked && listedScans.length === 0) ? (
@@ -1890,34 +2063,17 @@ export const BodyLoopAvatar = ({
               {(readyMesh && snapshot) ||
               geometry.markers.length + geometry.measures.length > 0 ? (
                 <>
-                  <CollapsiblePanel
-                    label={OVERLAYS_PANEL}
-                    open={overlaysOpen}
-                    onToggle={toggleOverlays}
-                    className="twin-panel mt-3"
-                  >
-                    <fieldset className="px-1.5">
-                      <legend className="sr-only">{OVERLAYS_PANEL}</legend>
-                      <div className="grid grid-cols-2 gap-1 text-xs sm:grid-cols-4">
-                        {OVERLAY_OPTIONS.map(({ key, label }) => (
-                          <label key={key} className="flex items-center gap-1">
-                            <input
-                              type="checkbox"
-                              checked={overlays[key]}
-                              onChange={() =>
-                                setOverlays((current) => ({
-                                  ...current,
-                                  [key]: !current[key],
-                                }))
-                              }
-                            />
-                            {label}
-                          </label>
-                        ))}
-                      </div>
-                      <Legend items={overlayLegendItems()} className="mt-2 gap-y-1" />
-                    </fieldset>
-                  </CollapsiblePanel>
+                  {/* The tick boxes and their legend only while Landmarks is on (no boxes for dots nobody sees), or without a 3D view, where there is no Landmarks button to reach them. */}
+                  {showLandmarks || !(showWebgl && readyMesh && snapshot) ? (
+                    <ScanOverlayBox
+                      open={overlaysOpen}
+                      onToggle={toggleOverlays}
+                      overlays={overlays}
+                      onChange={(key) =>
+                        setOverlays((current) => ({ ...current, [key]: !current[key] }))
+                      }
+                    />
+                  ) : null}
                   {showWebgl && readyMesh && snapshot ? (
                     viewer(
                       { kind: "scan", url: `/api/vitronic/avatar/${snapshot.id}` },

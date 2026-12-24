@@ -14,6 +14,7 @@ import {
 import { hoursMinutes } from "@/infrastructure/charts/kit";
 
 import { RecapCardBody } from "./recap-cards";
+import { PICKED_PERSON_COPY } from "../picked-person";
 import { RECAP_COPY as COPY } from "./recap-copy";
 import { RecapCopyProvider } from "./recap-copy-context";
 import { recapLink } from "./recap-link";
@@ -35,7 +36,11 @@ import { posterFor, shareTextOf } from "./recap-poster";
 import { shareRoute } from "./recap-route";
 import { RecapReceipt } from "./recap-receipt";
 import { shareChartOf } from "./recap-share-chart";
-import { type TwinCapture } from "../kiosk/kiosk-twin";
+import {
+  createCaptureWait,
+  saveStillWanted,
+  type TwinPicture,
+} from "./recap-twin-capture";
 import {
   type Poster,
   posterFile,
@@ -116,6 +121,7 @@ export const RecapStory = ({
   basePath,
   data = "synthetic",
   bodyUrl = null,
+  noteOverride,
 }: Readonly<{
   recap: Recap;
   initialCard?: string;
@@ -129,12 +135,25 @@ export const RecapStory = ({
   data?: "synthetic" | "own" | "subject";
   /** The person's own scan for the body views (personal mode); null keeps the demo body. */
   bodyUrl?: string | null;
+  /** A line every card carries in place of the usual one, e.g. your own data on the demo body. */
+  noteOverride?: string;
 }>) => {
   const note =
-    data === "own" ? COPY.own : data === "subject" ? COPY.subject : COPY.synthetic;
+    noteOverride ??
+    (data === "own" ? COPY.own : data === "subject" ? COPY.subject : COPY.synthetic);
   // Saved cards and copied text carry the same line with TwinLLM before it.
   const footer =
     data === "own" || data === "subject" ? COPY.shareFooter : COPY.shareFooterSynthetic;
+  // The closing card and the walking card always draw the demo body: on real
+  // data they say so, and so does the poster saved from the closing card.
+  const demoNote =
+    data === "own"
+      ? PICKED_PERSON_COPY.recap.onDemoBody
+      : data === "subject"
+        ? PICKED_PERSON_COPY.recap.subjectOnDemoBody
+        : undefined;
+  const posterFooter =
+    data === "synthetic" ? footer : PICKED_PERSON_COPY.recap.posterFooterOnDemoBody;
   const router = useRouter();
   const reduced = usePrefersReduced();
   const sheetHeading = useId();
@@ -160,7 +179,8 @@ export const RecapStory = ({
   const fill = useRef<HTMLSpanElement>(null);
   const cardElement = useRef<HTMLElement>(null);
   const press = useRef<Press | null>(null);
-  const twinCapture = useRef<TwinCapture | null>(null);
+  // The closing card's twin, once it has finished its sweep (recap-twin-capture.ts).
+  const [twinWait] = useState(createCaptureWait);
   const root = useRef<HTMLDivElement>(null);
   const sheetElement = useRef<HTMLElement>(null);
 
@@ -194,10 +214,21 @@ export const RecapStory = ({
     trapRef.current = trap;
   });
 
-  const onTwinCapture = useCallback((capture: TwinCapture | null) => {
-    twinCapture.current = capture;
-  }, []);
+  const onTwinCapture = useCallback(
+    (twin: TwinPicture) => twinWait.set(twin),
+    [twinWait],
+  );
+
   const card = recap.cards[index]!;
+  // Which card is shown, for a Save that waits on its twin.
+  const shownCardKey = useRef("");
+  useEffect(() => {
+    shownCardKey.current = `${recap.period}:${card.id}`;
+    // Recap closed (or the card changing): no card is shown until the next one says so.
+    return () => {
+      shownCardKey.current = "";
+    };
+  }, [recap.period, card.id]);
   const last = index === count - 1;
 
   const periodHref = useCallback(
@@ -369,7 +400,7 @@ export const RecapStory = ({
       (accent: RecapAccent) =>
         style.getPropertyValue(ACCENT_TOKEN[accent]).trim() || style.color,
     );
-    return poster ? { ...poster, footer } : null;
+    return poster ? { ...poster, footer: posterFooter } : null;
   };
 
   const save = async () => {
@@ -377,9 +408,20 @@ export const RecapStory = ({
     if (!element) return;
     setSaving("busy");
     const poster = posterOf(element);
-    const ok = poster
-      ? await savePoster(element, poster, fileName, twinCapture.current?.() ?? null)
-      : await saveShareCard(element, text, fileName, pictureOf(element), chart);
+    if (poster) {
+      const startedOn = shownCardKey.current;
+      const twin = await twinWait.next();
+      // Left while waiting (another card, another period): no poster of it.
+      if (!saveStillWanted(startedOn, shownCardKey.current)) {
+        setSaving("idle");
+        return;
+      }
+      setSaving(
+        (await savePoster(element, poster, fileName, twin?.() ?? null)) ? "done" : "idle",
+      );
+      return;
+    }
+    const ok = await saveShareCard(element, text, fileName, pictureOf(element), chart);
     setSaving(ok ? "done" : "idle");
   };
 
@@ -397,7 +439,9 @@ export const RecapStory = ({
     const poster = posterOf(element);
     void (
       poster
-        ? posterFile(element, poster, fileName, twinCapture.current?.() ?? null)
+        ? twinWait
+            .next()
+            .then((capture) => posterFile(element, poster, fileName, capture?.() ?? null))
         : shareCardFile(element, text, fileName, pictureOf(element), chart)
     )
       .then((file) => {
@@ -535,6 +579,7 @@ export const RecapStory = ({
                 reduced={reduced}
                 periodHref={periodHref}
                 note={note}
+                demoNote={demoNote}
                 onAnswer={() => setAnswered(true)}
                 onReceipt={card.receipt ? () => setSheet("receipt") : undefined}
                 onTwinCapture={onTwinCapture}

@@ -20,8 +20,12 @@ import {
   TAKE_APART_LOADING,
   TAKE_APART_MIXED_BONES,
   TAKE_APART_MIXED_BONES_NO_RIBCAGE,
+  TAKE_APART_MIXED_BONES_SCAN,
+  TAKE_APART_MIXED_BONES_SCAN_NO_RIBCAGE,
   TAKE_APART_NECK_NOTE,
   TAKE_APART_RESET,
+  TAKE_APART_SCAN_SURFACE,
+  TAKE_APART_SCAN_SURFACE_MISSING,
   TAKE_APART_SOURCES,
   TAKE_APART_STOP_NAMES,
   takeApartCount,
@@ -50,7 +54,10 @@ export const takeApartValue = (value: number, reducedMotion: boolean): number =>
   reducedMotion ? STOPS[nearestStop(value)] : Math.min(1, Math.max(0, value));
 
 /** The credit for each source of what is on screen. */
-export const takeApartCredit = (source: TakeApartSource, female: boolean): string => {
+export const takeApartCredit = (
+  source: Exclude<TakeApartSource, "scan">,
+  female: boolean,
+): string => {
   switch (source) {
     case "hra":
       return ATLASES[female ? "hra-f" : "hra-m"].attribution;
@@ -61,6 +68,21 @@ export const takeApartCredit = (source: TakeApartSource, female: boolean): strin
     case "anny":
       return DEMO_BODIES[female ? "anny-adult-f" : "anny-adult-m"].attribution;
   }
+};
+
+/**
+ * Whose bones the pieces are, on the female atlas: "her" on the female demo
+ * body; neutral with a scan open, whose sex is not known. Null on the male atlas.
+ */
+export const mixedBonesLine = (
+  female: boolean,
+  ribcage: boolean,
+  scan: boolean,
+): string | null => {
+  if (!female) return null;
+  if (scan)
+    return ribcage ? TAKE_APART_MIXED_BONES_SCAN : TAKE_APART_MIXED_BONES_SCAN_NO_RIBCAGE;
+  return ribcage ? TAKE_APART_MIXED_BONES : TAKE_APART_MIXED_BONES_NO_RIBCAGE;
 };
 
 /**
@@ -88,7 +110,16 @@ export const TakeApartSlider = ({
     used.current = true;
     revealBesideStage(whole.current ?? fallback);
   };
-  const { t, status, count, hovered, sources } = state;
+  const { t, status, count, hovered, sources, surface } = state;
+  const mixed = mixedBonesLine(
+    female,
+    sources.includes("s0859"),
+    surface === "scan" || surface === "scan-missing",
+  );
+  // The open scan's own surface is said in one line, not credited as a source.
+  const credited = sources.filter(
+    (source): source is Exclude<TakeApartSource, "scan"> => source !== "scan",
+  );
   // Back at Body the default atlas may return: the viewer is rebuilt and the
   // page reflows (it can even scroll to the top) while the slider loses focus.
   // A slider used since the last return comes back clear on each reflow for
@@ -191,9 +222,9 @@ export const TakeApartSlider = ({
       ) : null}
       {t > 0 && status === "ready" ? (
         <div className="text-muted-foreground space-y-1 text-xs leading-snug">
-          {female ? (
-            <p>{ribcage ? TAKE_APART_MIXED_BONES : TAKE_APART_MIXED_BONES_NO_RIBCAGE}</p>
-          ) : null}
+          {mixed ? <p>{mixed}</p> : null}
+          {surface === "scan" ? <p>{TAKE_APART_SCAN_SURFACE}</p> : null}
+          {surface === "scan-missing" ? <p>{TAKE_APART_SCAN_SURFACE_MISSING}</p> : null}
           {/* The vessel tree is BodyParts3D's on both bodies. */}
           <p>{TAKE_APART_NECK_NOTE}</p>
           <details>
@@ -201,7 +232,7 @@ export const TakeApartSlider = ({
               {TAKE_APART_SOURCES}
             </summary>
             <ul className="mt-1 space-y-1">
-              {sources.map((source) => (
+              {credited.map((source) => (
                 <li key={source}>
                   {takeApartSourceRole(source, female, ribcage)}:{" "}
                   {takeApartCredit(source, female)}
