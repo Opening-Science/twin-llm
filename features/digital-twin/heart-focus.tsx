@@ -126,6 +126,14 @@ export const applyHeartFocus = (
   Object.assign(controls, { enableDamping: damping });
 };
 
+/** Development only: each camera fit, for page checks (tools/page-shots/apart-probe.mjs). */
+const focusLog = (entry: Record<string, unknown>) => {
+  if (process.env.NODE_ENV !== "development") return;
+  const list = (window as { __focusLog?: unknown[] }).__focusLog ?? [];
+  list.push({ ...entry, at: Math.round(performance.now()) });
+  Object.assign(window, { __focusLog: list });
+};
+
 /** Frame the heart or return to the body; clearing a request cancels without snapping. */
 export const HeartFocus = ({
   request,
@@ -141,6 +149,13 @@ export const HeartFocus = ({
   const transition = useRef<{ focus: CameraFocus; elapsed: number } | null>(null);
   const done = useRef(false);
   useEffect(() => {
+    focusLog({
+      event: "request",
+      kind: request?.kind ?? null,
+      pose: Boolean(request?.pose),
+      box: request?.box.getSize(new Vector3()).toArray(),
+      replaced: transition.current !== null && !done.current,
+    });
     transition.current = null;
     done.current = false;
     invalidate();
@@ -154,6 +169,12 @@ export const HeartFocus = ({
     request?.kind === "whole" || (request?.kind === "body" && !request.pose);
   useEffect(() => {
     if (!wholeRequest) return;
+    focusLog({
+      event: "refit",
+      width,
+      height,
+      replaced: transition.current !== null && !done.current,
+    });
     transition.current = null;
     done.current = false;
     invalidate();
@@ -183,6 +204,18 @@ export const HeartFocus = ({
               : bodyCameraFocus(camera, controls, request.box),
         elapsed: 0,
       };
+      const f = transition.current.focus;
+      focusLog({
+        event: "start",
+        kind: request.kind,
+        aspect: camera.aspect,
+        fov: camera.getEffectiveFOV(),
+        zoom: camera.zoom,
+        view: camera.view ? { ...camera.view } : null,
+        canvas: [width, height],
+        distance: f.position.distanceTo(f.target),
+        position: f.position.toArray(),
+      });
     }
     const next = transition.current;
     // The whole view follows the stage as it widens or narrows under it.
@@ -199,6 +232,15 @@ export const HeartFocus = ({
     const progress = reducedMotion ? 1 : Math.min(1, next.elapsed / duration);
     applyHeartFocus(camera, controls, next.focus, progress);
     done.current = progress === 1;
+    if (done.current)
+      focusLog({
+        event: "done",
+        kind: request.kind,
+        aspect: camera.aspect,
+        canvas: [width, height],
+        position: camera.position.toArray(),
+        distance: camera.position.distanceTo(controls.target),
+      });
     if (!done.current) invalidate();
   });
   return null;
