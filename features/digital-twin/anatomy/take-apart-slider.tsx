@@ -91,21 +91,27 @@ export const TakeApartSlider = ({
   const { t, status, count, hovered, sources } = state;
   // Back at Body the default atlas may return: the viewer is rebuilt and the
   // page reflows (it can even scroll to the top) while the slider loses focus.
-  // A slider used since the last return comes back clear on each reflow for a
-  // few seconds.
+  // A slider used since the last return comes back clear on each reflow for
+  // up to four seconds, until the person scrolls, touches or presses a key.
   const atRest = t === 0;
   useEffect(() => {
     const block = whole.current;
     if (!atRest || !used.current || !block) return;
     used.current = false;
-    const settle = () => revealBesideStage(block);
-    const watch = new ResizeObserver(settle);
-    watch.observe(document.body);
-    const stop = setTimeout(() => watch.disconnect(), 4000);
-    return () => {
-      clearTimeout(stop);
+    const watch = new ResizeObserver(() => revealBesideStage(block));
+    // The person scrolling, touching or pressing a key ends it at once: it
+    // must never fight someone moving away.
+    const personal = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+    const end = () => {
       watch.disconnect();
+      clearTimeout(timer);
+      for (const kind of personal) window.removeEventListener(kind, end, true);
     };
+    const timer = setTimeout(end, 4000);
+    for (const kind of personal)
+      window.addEventListener(kind, end, { capture: true, passive: true });
+    watch.observe(document.body);
+    return end;
   }, [atRest]);
   // Her own ribcage is drawn only when its placed copy loaded: the text follows what is drawn.
   const ribcage = sources.includes("s0859");
