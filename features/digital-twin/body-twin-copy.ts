@@ -31,7 +31,7 @@ const syncFailureCause = (reason: SyncFailureReason): string | null => {
     case "not-found":
       return "The scanner no longer lists this scan.";
     case "scan-key":
-      return "The person's scan key changed. Check BodyLoop in Connectors.";
+      return "This person's scan key has changed. Check BodyLoop in Connectors.";
     case "unreachable":
       return "The scanner could not be reached. Check that it is on and connected.";
     case "scanner":

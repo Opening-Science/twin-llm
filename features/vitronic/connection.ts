@@ -517,6 +517,9 @@ const persistSnapshot = async (params: {
   } catch (error) {
     // The write failed after this call stored a new mesh file: remove it unless a
     // snapshot already points at it, so no scan is left on disk out of the app's reach.
+    // If that check fails too (the database is down), the file stays: the safe side.
+    // Two syncs of the same model at once can lose the file for the one that commits;
+    // its next sync writes it again.
     if (glbSha256 && existing?.glbSha256 !== glbSha256) {
       const used = await ports
         .database()
