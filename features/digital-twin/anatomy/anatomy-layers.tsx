@@ -66,7 +66,7 @@ import { keepAtlasFrame, withPeripheralNerves } from "./peripheral-nerves";
 import { prepareAtlas, type PreparedAtlas } from "./prepare-atlas";
 import { SCAN_RENDER_ORDER, setLayerPasses, setScanRenderOrder } from "./depth-prepass";
 import { focusesHeartHighlight, heartGroupWorldBox } from "./heart-geometry";
-import { collectScanMaterials, readScanFrame } from "./scan-frame";
+import { collectScanMaterials, hipJointsFor, readScanFrame } from "./scan-frame";
 import { attachGlucoseHeartOpacity, setGlucoseHeartOpacity } from "./glucose-material";
 import { organPartLook } from "./organ-focus";
 import { ATLAS_LOOKS, isGlassSheet } from "./atlas-look";
@@ -427,7 +427,7 @@ export const AnatomyLayers = ({
     }
     return fitAtlasToScan(
       { box: prepared.box, hipAnchor: entry.hipAnchor, mirrorX: entry.mirrorX },
-      readScanFrame(scanRoot, statureM),
+      readScanFrame(scanRoot, statureM, hipJointsFor(entry.scheme)),
     );
   }, [prepared, scanRoot, statureM, atlasId, fittedBody, frame, standaloneScanFrame]);
 
