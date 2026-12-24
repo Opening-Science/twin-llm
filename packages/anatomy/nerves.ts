@@ -25,13 +25,21 @@ export type NerveEntry = Readonly<{
   name: string;
   /** Relative to the anatomy data folder. */
   fileName: string;
-  /** TODO: the public download (a release asset, like the effects); until then the file is made here and read from ANATOMY_DATA_DIR. */
+  /** The release asset (`NERVES_RELEASE_TAG`); GitHub answers with a redirect to its asset host. */
   url: string | null;
   bytes: number;
   sha256: string;
   licenceUrl: string;
   attribution: string;
 }>;
+
+/**
+ * The release of this repository that carries the nerve files. CC BY-SA 4.0,
+ * so a release of their own, never bundled with the CC BY 4.0 files (#1067).
+ */
+export const NERVES_RELEASE_TAG = "anatomy-nerves-v1";
+
+const NERVES_RELEASE_BASE = `https://github.com/Opening-Science/twin-llm/releases/download/${NERVES_RELEASE_TAG}`;
 
 export const CC_BY_SA_4 = "https://creativecommons.org/licenses/by-sa/4.0/";
 
@@ -52,7 +60,7 @@ export const NERVES: Readonly<Record<NerveAtlasId, NerveEntry>> = Object.freeze(
     atlasId: "hra-f",
     name: "Peripheral nerves for HRA female (Z-Anatomy)",
     fileName: "nerves/z-anatomy-nerves.hra-f.glb",
-    url: null,
+    url: `${NERVES_RELEASE_BASE}/z-anatomy-nerves.hra-f.glb`,
     bytes: 2_083_020,
     sha256: "eb513800ebca2614e517ec84f4880df48191ee139e80328e3fcc39c7dd1f5598",
     licenceUrl: CC_BY_SA_4,
@@ -62,7 +70,7 @@ export const NERVES: Readonly<Record<NerveAtlasId, NerveEntry>> = Object.freeze(
     atlasId: "hra-m",
     name: "Peripheral nerves for HRA male (Z-Anatomy)",
     fileName: "nerves/z-anatomy-nerves.hra-m.glb",
-    url: null,
+    url: `${NERVES_RELEASE_BASE}/z-anatomy-nerves.hra-m.glb`,
     bytes: 2_093_604,
     sha256: "0f218621109549783b3e4556ee0b20c37cba41bc8b68123a6a44b09b0f3abbf6",
     licenceUrl: CC_BY_SA_4,
@@ -72,6 +80,9 @@ export const NERVES: Readonly<Record<NerveAtlasId, NerveEntry>> = Object.freeze(
 
 export const hasNerves = (id: AtlasId): id is NerveAtlasId =>
   (NERVE_ATLAS_IDS as readonly string[]).includes(id);
+
+export const isNerveAtlasId = (value: unknown): value is NerveAtlasId =>
+  typeof value === "string" && (NERVE_ATLAS_IDS as readonly string[]).includes(value);
 
 /** The HRA group keys the nerve meshes carry (`#VHFBrachialPlexus`), normalised. */
 export const NERVE_GROUPS = [
