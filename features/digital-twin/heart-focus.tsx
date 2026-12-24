@@ -141,6 +141,17 @@ export const HeartFocus = ({
     done.current = false;
     invalidate();
   }, [request, invalidate]);
+  // The whole view refits when the stage widens or narrows under it (the twin
+  // taken apart), from wherever the camera is.
+  const width = useThree((state) => state.size.width);
+  const height = useThree((state) => state.size.height);
+  const wholeRequest = request?.kind === "whole";
+  useEffect(() => {
+    if (!wholeRequest) return;
+    transition.current = null;
+    done.current = false;
+    invalidate();
+  }, [wholeRequest, width, height, invalidate]);
   useFrame((_, delta) => {
     if (!request || done.current || !(camera instanceof PerspectiveCamera)) return;
     const controls = getControls();
@@ -161,6 +172,15 @@ export const HeartFocus = ({
       };
     }
     const next = transition.current;
+    // The whole view follows the stage as it widens or narrows under it.
+    if (request.kind === "whole") {
+      const fresh = wholeBoxFocus(camera, controls, request.box);
+      next.focus = {
+        ...next.focus,
+        position: fresh.position,
+        target: fresh.target,
+      };
+    }
     next.elapsed += Math.min(delta, 0.05);
     const duration = request.kind === "heart" ? HEART_FOCUS_SECONDS : BODY_RESET_SECONDS;
     const progress = reducedMotion ? 1 : Math.min(1, next.elapsed / duration);

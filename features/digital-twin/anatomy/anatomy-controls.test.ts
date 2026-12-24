@@ -465,7 +465,6 @@ describe("Take apart (#935)", () => {
           available,
           store: createTakeApartStore({ ...TAKE_APART_START, t, status: "ready" }),
           female,
-          vesselsFromBodyParts3d: female,
           reducedMotion: false,
         },
       }),
@@ -487,7 +486,11 @@ describe("Take apart (#935)", () => {
     expect(apart).toContain(TAKE_APART_RESET);
     expect(apart).toContain(TAKE_APART_MIXED_BONES.replace("'", "&#x27;"));
     expect(apart).toContain(TAKE_APART_NECK_NOTE);
-    expect(html(true, 0.5, false)).not.toContain("pelvis and ribcage");
+    expect(apart).toContain("<summary");
+    const his = html(true, 0.5, false);
+    expect(his).not.toContain("pelvis and ribcage");
+    // His vessels are BodyParts3D's too: the same note.
+    expect(his).toContain(TAKE_APART_NECK_NOTE);
   });
 });
 

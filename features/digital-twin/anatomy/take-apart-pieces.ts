@@ -42,6 +42,11 @@ export type TakeApartPiece = Readonly<{
   colour: Color;
   /** Where the piece's shape comes from, for the sources line. */
   source: TakeApartSource;
+  /**
+   * Shown only in the grid, with its name: too thin to read in the layers,
+   * where it would look like a stray line (the eyes' nerves).
+   */
+  gridOnly?: boolean;
 }>;
 
 export type TakeApartSource = "hra" | "bodyparts3d" | "s0859" | "anny";
@@ -207,7 +212,17 @@ export const takeApartPieces = (input: TakeApartInput): readonly TakeApartPiece[
     geometry: BufferGeometry,
     colour: Color,
     source: TakeApartSource,
-  ) => pieces.push({ name, layer, geometry, colour, source, ...centred(geometry) });
+    gridOnly = false,
+  ) =>
+    pieces.push({
+      name,
+      layer,
+      geometry,
+      colour,
+      source,
+      gridOnly,
+      ...centred(geometry),
+    });
 
   atlas.root.updateMatrixWorld(true);
   const fromWorld = atlas.root.matrixWorld.clone().invert();
@@ -283,6 +298,7 @@ export const takeApartPieces = (input: TakeApartInput): readonly TakeApartPiece[
       bakedGeometry(part.mesh, inRoot(part.mesh)),
       colourOf(part.mesh.material, ORGAN),
       "hra",
+      group === "nerveseye",
     );
   }
   if (surface) add("body surface", "body", surface, new Color("#d9c2b0"), "anny");

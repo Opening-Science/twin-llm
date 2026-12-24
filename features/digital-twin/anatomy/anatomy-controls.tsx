@@ -84,7 +84,6 @@ export type ApartControl = Readonly<{
   store: TakeApartStore | null;
   female: boolean;
   /** BodyParts3D's vessels show, so their note about the neck does too. */
-  vesselsFromBodyParts3d: boolean;
   reducedMotion: boolean;
 }>;
 
@@ -94,7 +93,6 @@ const NO_APART: ApartControl = {
   available: false,
   store: null,
   female: false,
-  vesselsFromBodyParts3d: false,
   reducedMotion: false,
 };
 
@@ -280,7 +278,6 @@ export const AnatomyControls = ({
         <TakeApartSlider
           store={apart.store}
           female={apart.female}
-          vesselsFromBodyParts3d={apart.vesselsFromBodyParts3d}
           reducedMotion={apart.reducedMotion}
           onInteract={onInteract}
         />

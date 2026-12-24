@@ -26,6 +26,12 @@ export type TakeApartState = Readonly<{
   feet: Readonly<Record<TakeApartLayer, ScreenPoint>> | null;
   /** The boxes the camera frames at each stop, in world space, once loaded. */
   frames: Readonly<{ body: Box3; layers: Box3; pieces: Box3 }> | null;
+  /**
+   * The stage widens for the pieces. Set when a move of the slider ends (a
+   * drag released, a key, a stop or Reset), never during a drag, so the
+   * slider does not move under the pointer.
+   */
+  wide: boolean;
 }>;
 
 export const TAKE_APART_START: TakeApartState = {
@@ -36,6 +42,7 @@ export const TAKE_APART_START: TakeApartState = {
   hovered: null,
   feet: null,
   frames: null,
+  wide: false,
 };
 
 export type TakeApartStore = Readonly<{

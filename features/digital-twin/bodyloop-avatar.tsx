@@ -146,7 +146,7 @@ import { hasMeasured, measuredKit, type MeasuredKit } from "./measured-kit";
 import { type TwinContext } from "./page-sections";
 import { initialPanel, panelReducer } from "./panel-state";
 import { ViewToolbar } from "./view-toolbar";
-import { TwinHeroViewport, useTwinHeroBodySex } from "./twin-hero-stage";
+import { TwinHeroViewport, useTwinHeroBodySex, useTwinHeroWide } from "./twin-hero-stage";
 import { useWheelGate, WHEEL_ZOOM_HINT } from "./wheel-zoom";
 
 import { BodyTwinLoading, BodyViewportLoading } from "./body-twin-loading";
@@ -995,8 +995,15 @@ export const BodyLoopAvatar = ({
     () => "whole",
   );
   const apartOn = apartAvailable && apartView !== "whole";
+  const apartWide = useSyncExternalStore(
+    takeApart.subscribe,
+    () => takeApart.get().wide,
+    () => false,
+  );
+  // The stage widens once a move of the slider ends, not during a drag.
+  useTwinHeroWide(apartAvailable && apartWide && !environment.active);
   useEffect(() => {
-    if (!apartAvailable) takeApart.set({ t: 0 });
+    if (!apartAvailable) takeApart.set({ t: 0, wide: false });
   }, [apartAvailable, takeApart]);
   // Each stop is framed whole; back to the body, it frames the body again.
   const apartFramed = useRef("whole");
@@ -1063,7 +1070,6 @@ export const BodyLoopAvatar = ({
     available: apartAvailable,
     store: takeApart,
     female: anatomy.state.atlasId === "hra-f",
-    vesselsFromBodyParts3d: fullBodyVessels,
     reducedMotion,
   };
   const ctAvailable = ctReferenceAvailable({
@@ -1145,6 +1151,8 @@ export const BodyLoopAvatar = ({
           // keys walk (walk-controls.tsx). Inline, focus is also what lets the
           // wheel zoom (wheel-zoom.ts).
           ref={setView}
+          // Taken apart, the stage turns to the body stage's dark (globals.css), so pale bones read in light too.
+          data-apart={(apartOn && !environment.active) || undefined}
           tabIndex={ready && !glLost ? 0 : undefined}
           role={ready && !glLost ? "application" : "group"}
           aria-label={VIEW_LABEL}

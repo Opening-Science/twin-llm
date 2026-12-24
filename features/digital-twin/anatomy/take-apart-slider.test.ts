@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { STOPS } from "@/packages/anatomy/take-apart";
 
-import { SKELETON_CREDIT } from "./anatomy-copy";
+import { SKELETON_CREDIT, takeApartSourceRole } from "./anatomy-copy";
 import { takeApartCredit, takeApartValue, takeApartValueText } from "./take-apart-slider";
 import { apartViewOf, createTakeApartStore, TAKE_APART_START } from "./take-apart-store";
 
@@ -48,5 +48,16 @@ describe("the take-apart slider", () => {
     store.set({ t: 0.2 });
     store.set({ t: 0.2 });
     expect(calls).toBe(1);
+  });
+});
+
+describe("what each source gives", () => {
+  test("his vessels are named as BodyParts3D's, as hers are", () => {
+    expect(takeApartSourceRole("bodyparts3d", false)).toContain("vessels");
+    expect(takeApartSourceRole("bodyparts3d", true)).toContain("Vessels");
+    expect(takeApartSourceRole("s0859", true)).toBe("Ribcage");
+  });
+  test("the stage starts narrow", () => {
+    expect(TAKE_APART_START.wide).toBe(false);
   });
 });

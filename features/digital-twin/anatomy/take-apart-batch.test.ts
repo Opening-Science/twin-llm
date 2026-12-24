@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { BoxGeometry, Color, Matrix4, Vector3 } from "three";
 
-import { buildTakeApartBatch } from "./take-apart-batch";
+import { buildTakeApartBatch, gridOnlyShown } from "./take-apart-batch";
 import { type TakeApartPiece } from "./take-apart-pieces";
 
 const piece = (
@@ -74,5 +74,16 @@ describe("buildTakeApartBatch", () => {
     const narrow = built.frames().pieces;
     const ratio = (b: typeof wide) => (b.max.x - b.min.x) / (b.max.y - b.min.y);
     expect(ratio(narrow)).toBeLessThan(ratio(wide));
+  });
+});
+
+describe("a piece shown only in the grid (the eyes' nerves)", () => {
+  test("hidden through the layers, whole by the grid", () => {
+    expect(gridOnlyShown(0)).toBe(0);
+    expect(gridOnlyShown(0.5)).toBe(0);
+    expect(gridOnlyShown(0.6)).toBe(0);
+    expect(gridOnlyShown(0.7)).toBeGreaterThan(0);
+    expect(gridOnlyShown(0.75)).toBe(1);
+    expect(gridOnlyShown(1)).toBe(1);
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 
 import { DEMO_BODIES } from "@/packages/anatomy/demo-bodies";
 import { ATLASES } from "@/packages/anatomy/manifest";
@@ -21,8 +21,10 @@ import {
   TAKE_APART_MIXED_BONES,
   TAKE_APART_NECK_NOTE,
   TAKE_APART_RESET,
+  TAKE_APART_SOURCES,
   TAKE_APART_STOP_NAMES,
   takeApartCount,
+  takeApartSourceRole,
 } from "./anatomy-copy";
 import { type TakeApartSource } from "./take-apart-pieces";
 import { type TakeApartState, type TakeApartStore } from "./take-apart-store";
@@ -67,23 +69,36 @@ export const takeApartCredit = (source: TakeApartSource, female: boolean): strin
 export const TakeApartSlider = ({
   store,
   female,
-  vesselsFromBodyParts3d,
   reducedMotion,
   onInteract,
 }: Readonly<{
   store: TakeApartStore;
   female: boolean;
-  vesselsFromBodyParts3d: boolean;
   reducedMotion: boolean;
   onInteract: () => void;
 }>) => {
   const id = useId();
+  const range = useRef<HTMLInputElement>(null);
   const state = useTakeApart(store);
   const { t, status, count, hovered, sources } = state;
   const set = (value: number) => {
     store.set({ t: takeApartValue(value, reducedMotion) });
     onInteract();
   };
+  // A stop or Reset is a whole move: the stage follows at once.
+  const jump = (value: number) => {
+    set(value);
+    store.set({ wide: store.get().t > 0 });
+  };
+  // React's onChange is every step of a drag; the native change event is its
+  // end (or a key), when the stage may widen or narrow.
+  useEffect(() => {
+    const input = range.current;
+    if (!input) return;
+    const settle = () => store.set({ wide: store.get().t > 0 });
+    input.addEventListener("change", settle);
+    return () => input.removeEventListener("change", settle);
+  }, [store]);
   const line =
     status === "loading"
       ? TAKE_APART_LOADING
@@ -102,12 +117,13 @@ export const TakeApartSlider = ({
           {TAKE_APART}
         </label>
         {t > 0 ? (
-          <button type="button" className="chip" onClick={() => set(0)}>
+          <button type="button" className="chip" onClick={() => jump(0)}>
             {TAKE_APART_RESET}
           </button>
         ) : null}
       </div>
       <input
+        ref={range}
         id={id}
         type="range"
         min={0}
@@ -128,7 +144,7 @@ export const TakeApartSlider = ({
             type="button"
             tabIndex={-1}
             className="hover:text-foreground"
-            onClick={() => set(STOPS[stop])}
+            onClick={() => jump(STOPS[stop])}
           >
             {TAKE_APART_STOP_NAMES[stop]}
           </button>
@@ -142,10 +158,20 @@ export const TakeApartSlider = ({
       {t > 0 && status === "ready" ? (
         <div className="text-muted-foreground space-y-1 text-xs leading-snug">
           {female ? <p>{TAKE_APART_MIXED_BONES}</p> : null}
-          {vesselsFromBodyParts3d ? <p>{TAKE_APART_NECK_NOTE}</p> : null}
-          {sources.map((source) => (
-            <p key={source}>{takeApartCredit(source, female)}</p>
-          ))}
+          {/* The vessel tree is BodyParts3D's on both bodies. */}
+          <p>{TAKE_APART_NECK_NOTE}</p>
+          <details>
+            <summary className="hover:text-foreground cursor-pointer">
+              {TAKE_APART_SOURCES}
+            </summary>
+            <ul className="mt-1 space-y-1">
+              {sources.map((source) => (
+                <li key={source}>
+                  {takeApartSourceRole(source, female)}: {takeApartCredit(source, female)}
+                </li>
+              ))}
+            </ul>
+          </details>
         </div>
       ) : null}
     </div>
@@ -167,7 +193,8 @@ export const TakeApartLayerNames = ({ store }: Readonly<{ store: TakeApartStore 
       {TAKE_APART_LAYERS.map((layer) => (
         <span
           key={layer}
-          className="text-muted-foreground absolute -translate-x-1/2 text-xs font-medium"
+          // Over the dark stage in both themes.
+          className="absolute -translate-x-1/2 text-xs font-medium text-[color-mix(in_oklab,var(--stage-foreground)_80%,transparent)]"
           style={{ left: feet[layer].x, top: feet[layer].y }}
         >
           {TAKE_APART_LAYER_NAMES[layer]}

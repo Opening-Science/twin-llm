@@ -88,6 +88,18 @@ export const TAKE_APART_HOVER_HINT = "Point at a piece, or tap it, to see its na
 /** Said once on the female twin: whose bones these are. */
 export const TAKE_APART_MIXED_BONES =
   "Her pelvis and ribcage are her own (HRA female and an open CT scan); the skull, spine and limbs are BodyParts3D's, from a male donor.";
+export const TAKE_APART_SOURCES = "Sources";
+/** What each source gives the pieces, before its credit. */
+export const takeApartSourceRole = (
+  source: "hra" | "bodyparts3d" | "s0859" | "anny",
+  female: boolean,
+): string =>
+  ({
+    hra: female ? "Organs and pelvis" : "Organs",
+    bodyparts3d: female ? "Vessels, skull, spine and limbs" : "Bones and vessels",
+    s0859: "Ribcage",
+    anny: "Body",
+  })[source];
 /** Said wherever BodyParts3D's vessels show. */
 export const TAKE_APART_NECK_NOTE =
   "Some neck vessels are missing in the source, BodyParts3D.";

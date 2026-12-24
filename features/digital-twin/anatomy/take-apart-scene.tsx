@@ -19,18 +19,12 @@ import { type TakeApartStore } from "./take-apart-store";
 
 const ignore = () => undefined;
 
-/** The colour waiting pieces dim towards: the page behind the canvas. */
-const pageColour = (): Color => {
-  if (typeof document === "undefined") return new Color("#ffffff");
-  const raw = getComputedStyle(document.body).backgroundColor;
-  const colour = new Color();
-  try {
-    colour.setStyle(raw);
-  } catch {
-    colour.set("#ffffff");
-  }
-  return colour;
-};
+/**
+ * The colour waiting pieces dim towards: the dark body stage the twin's stage
+ * turns to while apart, in both themes (`--stage-top` to `--stage-bottom` in
+ * globals.css, about this grey between them).
+ */
+const STAGE_COLOUR = new Color("#24262a");
 
 /** The demo body's surface, set on the atlas's box as BodyParts3D's pose matches it. */
 const surfaceOn = (body: Object3D, atlas: PreparedAtlas) => {
@@ -116,7 +110,7 @@ export const TakeApartScene = ({
         made = buildTakeApartBatch(
           pieces,
           size.width / Math.max(size.height, 1),
-          pageColour(),
+          STAGE_COLOUR.clone(),
         );
         store.set({ status: "ready", count: made.count, sources: sourcesOf(pieces) });
         setBuilt(made);

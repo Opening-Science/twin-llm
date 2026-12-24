@@ -163,6 +163,12 @@
     height: var(--twin-pane-height);
   }
 
+  /* Taken apart, the layers and the grid are wide: the stage takes most of
+     the row and the panel stays slim beside it, at the same height. */
+  .twin-workspace[data-wide] .twin-workspace-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 24rem);
+  }
+
   .twin-workspace-controls {
     max-height: 100%;
     overflow-y: auto;
@@ -2553,6 +2559,31 @@
         var(--card)
       );
     border: 1px solid var(--border);
+  }
+
+  /* Taken apart (take-apart-slider.tsx), the twin's stage fades to the body
+     stage's dark in both themes: pale bones and vessels read against it as
+     they do in dark. Only the colour changes, never the layout. */
+  .wearables-hero[data-apart]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(180deg, var(--stage-top), var(--stage-bottom) 70%);
+    opacity: 1;
+    transition: opacity 0.4s ease;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wearables-hero[data-apart]::before {
+      transition: none;
+    }
   }
 
   /* The Body twin's full-screen environment. The canvas fills every grid

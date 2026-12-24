@@ -71,6 +71,12 @@ const flatOf = (piece: TakeApartPiece) => {
   return flatLay(position.array as ArrayLike<number>);
 };
 
+/** How much of a grid-only piece shows at t: none up to the layers, all past 0.75. */
+export const gridOnlyShown = (t: number): number => {
+  const k = Math.min(1, Math.max(0, (t - 0.6) / 0.15));
+  return k * k * (3 - 2 * k);
+};
+
 export const buildTakeApartBatch = (
   pieces: readonly TakeApartPiece[],
   aspect: number,
@@ -127,6 +133,8 @@ export const buildTakeApartBatch = (
   );
   ids.forEach((id, i) => batch.setColorAt(id, colours[i] ?? new Color()));
 
+  // A piece shown only in the grid grows in on the way from the layers to the grid.
+  const gridOnly = solid.map((p) => p.gridOnly === true);
   const motions: PieceMotion[] = solid.map((p, i) => ({
     layer: p.layer,
     home: p.home.clone(),
@@ -203,7 +211,11 @@ export const buildTakeApartBatch = (
       if (id === undefined) return;
       batch.setMatrixAt(
         id,
-        matrix.compose(pose.position, pose.turn, scale.setScalar(pose.scale)),
+        matrix.compose(
+          pose.position,
+          pose.turn,
+          scale.setScalar(pose.scale * (gridOnly[i] ? gridOnlyShown(t) : 1)),
+        ),
       );
       batch.setColorAt(id, tint.copy(colours[i] ?? tint).lerp(background, pose.dim));
     });
