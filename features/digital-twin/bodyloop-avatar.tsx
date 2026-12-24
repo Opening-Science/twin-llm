@@ -79,6 +79,7 @@ import {
   DEMO_SEX_LABEL,
   type DemoSex,
 } from "./anatomy/demo-copy";
+import { organsViewOn } from "./anatomy/anatomy-state";
 import { useAnatomyView } from "./anatomy/use-anatomy-view";
 import { BodyMotion } from "./motion/body-motion";
 import { motionLines } from "./motion/motion-copy";
@@ -1300,6 +1301,7 @@ export const BodyLoopAvatar = ({
       selectedId={biomarkers.selectedId}
       store={anchorStore}
       docked={apartOn && !environment.active}
+      organsOn={organsViewOn(anatomy.state.targetDepth, ctShown)}
       onSelectRow={(id) => {
         biomarkers.onSelect(id);
         // The row and its notes are on the Biomarkers tab, so the panel shows it.

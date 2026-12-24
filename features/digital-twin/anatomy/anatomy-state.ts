@@ -132,6 +132,13 @@ const switchAtlas = (state: AnatomyState, atlasId: AtlasId): AnatomyState => {
   };
 };
 
+/**
+ * Whether the Organs view is the one on screen: the view's Organs chip is
+ * pressed from this depth, unless the CT reference is shown instead.
+ */
+export const organsViewOn = (targetDepth: number, ctShown: boolean): boolean =>
+  !ctShown && targetDepth >= 1.5;
+
 const withDepth = (state: AnatomyState, depth: number): AnatomyState => {
   const targetDepth = Math.min(DEPTH_MAX, Math.max(DEPTH_MIN, depth));
   return { ...state, targetDepth, requested: state.requested || targetDepth > DEPTH_MIN };
