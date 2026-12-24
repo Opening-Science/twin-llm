@@ -193,8 +193,8 @@ export const TakeApartScene = ({
   // frame, which would miss the camera's last step.
   useEffect(() => {
     if (process.env.NODE_ENV !== "development") return;
-    Object.assign(window, { __takeApartView: { camera, root: atlas.root } });
-  }, [camera, atlas]);
+    Object.assign(window, { __takeApartView: { camera, root: atlas.root, store } });
+  }, [camera, atlas, store]);
 
   useEffect(
     () => () => {
