@@ -49,11 +49,11 @@ describe("the server's chips", () => {
       prompt: `Prompt ${String(index)}`,
     }));
     const parsed = parseSuggestions({
-      heading: "From Synthetic person 1, synthetic",
+      heading: "Suggested for Synthetic person 1",
       questions: [...questions, { label: "", prompt: "x" }],
     });
     expect(parsed?.questions.length).toBe(MAX_CHIPS);
-    expect(parsed?.heading).toBe("From Synthetic person 1, synthetic");
+    expect(parsed?.heading).toBe("Suggested for Synthetic person 1");
   });
 
   test("anything else reads as no chips", () => {
@@ -142,7 +142,7 @@ describe("a typed question is about the person on screen", () => {
 describe("the subject the chips are about", () => {
   test("a valid subject ref is kept, lower case", () => {
     const parsed = parseSuggestions({
-      heading: "From Synthetic person 1, synthetic",
+      heading: "Suggested for Synthetic person 1",
       questions: [CHIP],
       subject: { ref: PERSON.toUpperCase(), label: "Synthetic person 1" },
     });
