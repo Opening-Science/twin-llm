@@ -82,7 +82,7 @@ import {
   stepExplode,
   WHOLE,
 } from "./explode-view";
-import { ATLAS_LOOKS, isGlassSheet } from "./atlas-look";
+import { ATLAS_LOOKS, isGlassSheet, PLAIN_LOOK } from "./atlas-look";
 import { createAtlasReplayGlow } from "./atlas-replay-glow";
 import { easeSweep, stepSweep } from "./sweep-step";
 import {
@@ -513,7 +513,8 @@ export const AnatomyLayers = ({
     const hovered = new Set(
       hoverHighlight ? partsFor(hoverHighlight, prepared.parts) : [],
     );
-    const colour = ATLAS_LOOKS[atlasId].litColour === "own" ? OWN_HUE : new Color(ring);
+    const ownHue = ATLAS_LOOKS[atlasId].litColour === "own" && explode?.step !== "apart";
+    const colour = ownHue ? OWN_HUE : new Color(ring);
     const hoverColour = new Color(foreground);
     for (const part of prepared.parts) {
       setHighlighted(
@@ -528,7 +529,16 @@ export const AnatomyLayers = ({
         setHighlighted(part.mesh.material as Material, null);
       }
     };
-  }, [prepared, highlight, hoverHighlight, ring, foreground, atlasId, invalidate]);
+  }, [
+    prepared,
+    highlight,
+    hoverHighlight,
+    ring,
+    foreground,
+    atlasId,
+    explode?.step,
+    invalidate,
+  ]);
 
   // Seen through, the bones take the theme's quiet bone tone, not dark glass.
   useEffect(() => {
@@ -608,7 +618,8 @@ export const AnatomyLayers = ({
       explodePlanNow && explodeNow.apart > 0
         ? partFade(explodePlanNow, index, explodeNow, explodeOrganRef.current)
         : 1;
-    const look = ATLAS_LOOKS[atlasId];
+    // Taken apart, every atlas draws plainly (`PLAIN_LOOK`).
+    const look = explodeNow.apart > 0 ? PLAIN_LOOK : ATLAS_LOOKS[atlasId];
     const lit = litRef.current;
     const next = dampDepth(depthRef.current, ready ? wanted : 0, delta, reduced);
     const moving = next !== depthRef.current;

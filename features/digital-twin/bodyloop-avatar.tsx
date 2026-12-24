@@ -16,6 +16,7 @@ import {
   type Group,
   type Object3D,
   PerspectiveCamera,
+  Vector3,
 } from "three";
 import { type OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
@@ -281,6 +282,10 @@ export type InitialFocus = Readonly<{
 }>;
 
 export type FocusRequest = Readonly<{ focus: InitialFocus; at: number }>;
+
+/** While apart the camera frames the body widened by this share of its width each side, and raised by this share of its height. */
+const APART_WIDEN = 0.7;
+const APART_RAISE = 0.25;
 
 export type PickedPart = Readonly<{ group: string | null; system: string | null }>;
 
@@ -752,6 +757,26 @@ export const BodyLoopAvatar = ({
     () => ({ step: apartOn ? "apart" : "whole", organ: apartOrgan, reducedMotion }),
     [apartOn, apartOrgan, reducedMotion],
   );
+  // Apart, the camera steps back so the organs' lanes beside and above the
+  // body fit; back to whole, it frames the body again.
+  const apartFramed = useRef(false);
+  useEffect(() => {
+    if (apartOn === apartFramed.current) return;
+    apartFramed.current = apartOn;
+    const shownScene = ctScene ?? scanScene;
+    if (!shownScene) return;
+    const box = new Box3().setFromObject(shownScene);
+    if (apartOn) {
+      const size = box.getSize(new Vector3());
+      box.min.x -= APART_WIDEN * size.x;
+      box.max.x += APART_WIDEN * size.x;
+      box.max.y += APART_RAISE * size.y;
+    }
+    if (idleRef.current) window.clearTimeout(idleRef.current);
+    setWantRotate(false);
+    setAutoRotate(false);
+    setHeartFocus({ kind: "body", box });
+  }, [apartOn, ctScene, scanScene]);
   const apartControl = useMemo<ApartControl>(
     () => ({
       available: apartAvailable,

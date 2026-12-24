@@ -73,6 +73,9 @@ const BONE_LAYERS = { muscle: false, skeleton: true, organs: false } as const;
 const NO_HIDDEN_SYSTEMS = [] as const;
 const NO_PARTICLE_MODELS = [] as const;
 const NO_GLOW_CUES: readonly AtlasGlowCue[] = [];
+/** The camera's focus while the body is apart and nothing is picked, and how far it steps back. */
+const APART_VIEW = "apart";
+const APART_ZOOM = 0.8;
 const ignoreParticleStatus = () => undefined;
 
 export type YourDayOrgan = Readonly<{ id: string; label: string }>;
@@ -347,8 +350,9 @@ function ReferenceAtlas({
   // frames; else a region request (Recap's heart); else the whole body. While
   // the body is apart the picked organ comes to the front itself, so the camera
   // keeps the whole view.
+  // Apart, the camera also steps back, so the organs' lanes fit.
   const framed = apart ? undefined : selected;
-  const focus = framed ?? cameraRequest;
+  const focus = framed ?? cameraRequest ?? (apart ? APART_VIEW : undefined);
   useLayoutEffect(() => {
     const orbit = orbitRef.current;
     const zoom = fittedZoom.current;
@@ -375,21 +379,25 @@ function ReferenceAtlas({
       region,
       region && atlas ? organAtlasBox(atlas, region) : null,
     );
+    const whole =
+      home && placement?.fit
+        ? cameraRequest
+          ? {
+              ...to,
+              target: to.target.applyMatrix4(placement.fit.matrix),
+              offset: to.offset.normalize().multiplyScalar(home.offset.length()),
+            }
+          : home
+        : to;
     transition.current = {
       from,
       to:
         organ && atlas
           ? // World boxes: the fit is already in them.
             yourDayOrganPose(from, organ, new Box3().setFromObject(atlas.root))
-          : home && placement?.fit
-            ? cameraRequest
-              ? {
-                  ...to,
-                  target: to.target.applyMatrix4(placement.fit.matrix),
-                  offset: to.offset.normalize().multiplyScalar(home.offset.length()),
-                }
-              : home
-            : to,
+          : focus === APART_VIEW
+            ? { ...whole, zoomScale: whole.zoomScale * APART_ZOOM }
+            : whole,
       elapsed: 0,
       duration: focus ? 0.65 : 0.85,
     };

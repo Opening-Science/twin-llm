@@ -1,11 +1,9 @@
 import { Box3, Matrix4, type Object3D, Vector3 } from "three";
 
 import {
-  bodyCentre,
   explodeOffset,
   type ExplodeVector,
-  RING,
-  ringVectors,
+  laneVectors,
   type Vec3,
 } from "@/packages/anatomy/explode";
 
@@ -17,8 +15,9 @@ import { type AtlasPart } from "./prepare-atlas";
  * Taking the twin apart (#935), in the viewer: Your Twin and Your Day.
  *
  * - Whole: the body as it is.
- * - Apart: the organs (bones included) move out to an even ring around the
- *   body (`ringVectors`, `packages/anatomy/explode.ts`). What runs through the
+ * - Apart: the organs (bones included) move to their own slots in columns
+ *   beside the body and a row above the head (`laneVectors`,
+ *   `packages/anatomy/explode.ts`), the same on every atlas. What runs through the
  *   whole body, the blood vessels and the nerves, stays in place as a faint
  *   frame and cannot be tapped, so a tap lands on an organ. Small parts (ducts,
  *   calyces, eye muscles) travel with the nearest organ.
@@ -54,7 +53,7 @@ export const LIFT_M = 0.25;
 /** ...and this share of the body's height above it, at the chest, clear of a card docked below. */
 export const LIFT_UP_SHARE = 0.22;
 /** What the vessels and nerves fade to while the body is apart. */
-export const FRAME_OPACITY = 0.3;
+export const FRAME_OPACITY = 0.12;
 /** What everything but the tapped organ fades to. */
 export const FADED_OPACITY = 0.15;
 /** An organ taller than this share of the body runs through it (the vessel tree): a frame, as are the nerves. */
@@ -85,7 +84,7 @@ export const ORGAN_CLUSTERS: readonly (readonly string[])[] = [
   ["urinarybladder", "otherurethra", "prostate", "vasdeferens"],
   ["uterus", "fallopiantube", "ligamentsuterusovaries", "ovary", "vagina"],
   ["vertebrae", "intervertebraldisk", "spinalcord"],
-  ["sternum", "manubrium"],
+  ["ribs", "costalcartilages", "sternum", "manubrium"],
   ["mouth", "palatinetonsil", "hyoid"],
   ["knee", "kneeligaments", "ligamentsknee", "musclesknee"],
 ];
@@ -93,10 +92,6 @@ export const ORGAN_CLUSTERS: readonly (readonly string[])[] = [
 const CLUSTER_OF = new Map(
   ORGAN_CLUSTERS.flatMap((list) => list.map((key) => [key, list[0]!] as const)),
 );
-
-/** The ring stays this share of the body's height inside its top and bottom, and reaches at least `RING_MIN_M`. */
-export const RING_MARGIN_SHARE = 0.15;
-export const RING_MIN_M = 0.2;
 
 type Part = Pick<AtlasPart, "mesh" | "system" | "group">;
 
@@ -215,18 +210,13 @@ export const explodePlan = (root: Object3D, parts: readonly Part[]): ExplodePlan
   const whole = new Box3();
   for (const organ of all) whole.union(organ.box);
   const wholeSize = whole.getSize(new Vector3());
-  // The ring goes round the organs, reaching up to the top of the head and
-  // down towards the feet, so it stays inside the view the body fills.
-  const centre = bodyCentre(leaders.map(({ centre }) => ({ centre, given: null })));
-  const reach = (room: number) =>
-    Math.max(RING_MIN_M, room - RING_MARGIN_SHARE * wholeSize.y);
-  const vectors = ringVectors(
-    leaders.map(({ centre, size }) => ({ centre, size })),
-    {
+  const vectors = laneVectors(
+    leaders.map(({ key, box, centre }) => ({
+      key,
       centre,
-      up: reach(whole.max.y - centre[1]) / (1 + RING.stagger),
-      down: reach(centre[1] - whole.min.y) / (1 + RING.stagger),
-    },
+      size: asVec3(box.getSize(new Vector3())),
+    })),
+    { min: asVec3(whole.min), max: asVec3(whole.max) },
   );
   const ringOf = new Map<string, ExplodeVector>(
     leaders.map((organ, i) => [organ.key, vectors[i]!]),

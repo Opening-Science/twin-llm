@@ -105,104 +105,135 @@ export const parseExplode = (value: unknown): ExplodeVector | null => {
   return { direction: scale(direction, 1 / len), distance };
 };
 
-/** One organ for the ring layout: where its middle is and how big it is (its box's diagonal, m). */
-export type RingPart = Readonly<{ centre: Vec3; size: number }>;
+/** One organ for the lane layout: its key, middle and size (box extents, m), in the front view. */
+export type LanePart = Readonly<{ key: string; centre: Vec3; size: Vec3 }>;
 
-/** The ring the organs move out to, around the organs' centre in the front view (m). */
-export const RING = {
-  /** Half-width, and the reach above and below, before an organ's own size is added. */
-  across: 0.32,
-  up: 0.45,
-  down: 0.45,
-  /** Every other organ round the ring sits this much further out, so neighbours do not touch. */
-  stagger: 0.14,
-  /** Every organ also comes this far forward, in front of what stays behind. */
-  forward: 0.08,
-  /** Neighbours round the ring are at least this share of an even spacing apart. */
-  spacing: 0.85,
-} as const;
-
-const TAU = Math.PI * 2;
-
-/** Pushes sorted angles apart until each neighbour (round the circle) is at least `gap` away. */
-const spreadAngles = (sorted: readonly number[], gap: number): number[] => {
-  const angles = [...sorted];
-  const n = angles.length;
-  if (n < 2) return angles;
-  for (let round = 0; round < 400; round++) {
-    let moved = false;
-    for (let k = 0; k < n; k++) {
-      const next = (k + 1) % n;
-      const ahead = angles[next]! + (next === 0 ? TAU : 0);
-      const short = gap - (ahead - angles[k]!);
-      if (short > 1e-9) {
-        angles[k]! -= short / 2;
-        angles[next]! += short / 2;
-        moved = true;
-      }
-    }
-    if (!moved) break;
-  }
-  return angles;
-};
+/** The body's box (m): its arms set the side lanes, its head the row above. */
+export type LaneBody = Readonly<{ min: Vec3; max: Vec3 }>;
 
 /**
- * Taking the twin apart (#935): every organ moves out along its own direction
- * from the organs' centre, in the front view, to a ring round them, so each
- * keeps its side (the liver goes to the body's right, the brain up, the
- * bladder down). Organs that crowd one direction are fanned out until
- * neighbours are `spacing` of an even share of the circle apart, in the same
- * order. Body systems overlap in the trunk, so moving each system as a block
- * barely moved them; one ring of organs reads at a glance.
- *
- * - place: on the ellipse `across` wide, reaching `up` above and `down` below
- *   `centre` (by default `RING` round the organs' own centre), plus half the
- *   organ's size, every other organ `stagger` further out; and `forward` in
- *   front of where it was.
+ * Where each organ goes when the twin is taken apart (#935), by its key: in
+ * a row above the head, or in a column beside the body, on the organ's own
+ * side (the body's right is −x, so the viewer's left). Each list runs left to
+ * right (the row) or top to bottom (a column), so every atlas puts an organ
+ * in the same place. Paired organs move as one, side by side.
+ */
+export const LANE_ORDER = {
+  above: ["ribs", "lung", "mouth", "brain"],
+  bodyRight: ["vertebrae", "mammarygland", "liver", "kidney", "uterus"],
+  bodyLeft: [
+    "heart",
+    "thymus",
+    "spleen",
+    "pancreas",
+    "smallintestine",
+    "largeintestine",
+    "urinarybladder",
+    "pelvis",
+  ],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+
+export type LaneName = keyof typeof LANE_ORDER;
+
+/** Spacing of the lanes (m). */
+export const LANES = {
+  /** Between the body and a lane, and between neighbours in the row. */
+  gap: 0.05,
+  /** Between neighbours in a column: spread over the body's height, within these. */
+  minGap: 0.02,
+  maxGap: 0.1,
+  /** Every organ also comes this far forward, in front of what stays behind. */
+  forward: 0.08,
+} as const;
+
+const LANE_OF = new Map<string, readonly [LaneName, number]>(
+  (Object.keys(LANE_ORDER) as LaneName[]).flatMap((lane) =>
+    LANE_ORDER[lane].map((key, index) => [key, [lane, index] as const] as const),
+  ),
+);
+
+/**
+ * Taking the twin apart (#935): every organ moves to its own slot (`LANE_ORDER`)
+ * in a column beside the body or the row above the head, so nothing sits over
+ * the body or over another organ, and each atlas lays out the same. An organ
+ * the table does not name joins the column on its own side, after the named
+ * ones, higher organs first. A column is spread over the body's height,
+ * centred on its middle; the row sits just above the head, centred on the
+ * body. Moving each body system as a block barely moved HRA's organs, which
+ * all sit in the trunk, and an angle round a ring put organs over the legs.
  *
  * Returns each organ's move, as a direction and a distance, in the same order.
  */
-export const ringVectors = (
-  parts: readonly RingPart[],
-  ring: Readonly<{ centre?: Vec3; across?: number; up?: number; down?: number }> = {},
+export const laneVectors = (
+  parts: readonly LanePart[],
+  body: LaneBody,
 ): readonly ExplodeVector[] => {
-  const n = parts.length;
-  if (n === 0) return [];
-  const centre =
-    ring.centre ??
-    bodyCentre(parts.map((part) => ({ centre: part.centre, given: null })));
-  const across = ring.across ?? RING.across;
-  const up = ring.up ?? RING.up;
-  const down = ring.down ?? RING.down;
-  const own = parts.map((part, index) => {
-    const dx = (part.centre[0] - centre[0]) / across;
-    const dy = (part.centre[1] - centre[1]) / (part.centre[1] >= centre[1] ? up : down);
-    // An organ at the centre has no side: it goes forward-up, then is fanned out.
-    return Math.hypot(dx, dy) < 1e-3 ? Math.PI / 2 + index * 1e-3 : Math.atan2(dy, dx);
+  const midX = (body.min[0] + body.max[0]) / 2;
+  const midY = (body.min[1] + body.max[1]) / 2;
+  const height = body.max[1] - body.min[1];
+  const lanes: Record<LaneName, { index: number; rank: number }[]> = {
+    above: [],
+    bodyRight: [],
+    bodyLeft: [],
+  };
+  parts.forEach((part, index) => {
+    const slot = LANE_OF.get(part.key);
+    if (slot) lanes[slot[0]].push({ index, rank: slot[1] });
+    else
+      lanes[part.centre[0] < midX ? "bodyRight" : "bodyLeft"].push({
+        index,
+        rank: 1000 - part.centre[1],
+      });
   });
-  const order = parts.map((_, index) => index).sort((a, b) => own[a]! - own[b]!);
-  const angles = spreadAngles(
-    order.map((index) => own[index]!),
-    (RING.spacing * TAU) / n,
-  );
-  const vectors: ExplodeVector[] = new Array(n);
-  order.forEach((index, k) => {
-    const part = parts[index]!;
-    const angle = angles[k]!;
-    const out = 1 + (k % 2 === 1 ? RING.stagger : 0);
-    const pad = part.size / 2;
-    const sin = Math.sin(angle);
-    const target: Vec3 = [
-      centre[0] + (across * out + pad) * Math.cos(angle),
-      centre[1] + ((sin >= 0 ? up : down) * out + pad) * sin,
-      part.centre[2] + RING.forward,
-    ];
-    const move = sub(target, part.centre);
+  const targets: Vec3[] = new Array(parts.length);
+  const place = (index: number, x: number, y: number) => {
+    targets[index] = [x, y, parts[index]!.centre[2] + LANES.forward];
+  };
+  for (const lane of Object.values(lanes)) lane.sort((a, b) => a.rank - b.rank);
+
+  // The row above the head, left to right, bottoms level.
+  const row = lanes.above;
+  const rowWidth =
+    row.reduce((sum, { index }) => sum + parts[index]!.size[0], 0) +
+    LANES.gap * Math.max(0, row.length - 1);
+  let x = midX - rowWidth / 2;
+  for (const { index } of row) {
+    const [w, h] = parts[index]!.size;
+    place(index, x + w / 2, body.max[1] + LANES.gap + h / 2);
+    x += w + LANES.gap;
+  }
+
+  // A column beside the body, top to bottom, centred on the body's middle.
+  const column = (lane: readonly { index: number }[], side: -1 | 1) => {
+    if (lane.length === 0) return;
+    const width = Math.max(...lane.map(({ index }) => parts[index]!.size[0]));
+    const cx =
+      side < 0
+        ? body.min[0] - LANES.gap - width / 2
+        : body.max[0] + LANES.gap + width / 2;
+    const heights = lane.reduce((sum, { index }) => sum + parts[index]!.size[1], 0);
+    const gap =
+      lane.length > 1
+        ? Math.min(
+            LANES.maxGap,
+            Math.max(LANES.minGap, (height - heights) / (lane.length - 1)),
+          )
+        : 0;
+    let y = Math.min(body.max[1], midY + (heights + gap * (lane.length - 1)) / 2);
+    for (const { index } of lane) {
+      const h = parts[index]!.size[1];
+      place(index, cx, y - h / 2);
+      y -= h + gap;
+    }
+  };
+  column(lanes.bodyRight, -1);
+  column(lanes.bodyLeft, 1);
+
+  return parts.map((part, index) => {
+    const move = sub(targets[index]!, part.centre);
     const distance = length(move);
-    vectors[index] =
-      distance < 1e-9
-        ? { direction: FORWARD, distance: 0 }
-        : { direction: scale(move, 1 / distance), distance };
+    return distance < 1e-9
+      ? { direction: FORWARD, distance: 0 }
+      : { direction: scale(move, 1 / distance), distance };
   });
-  return vectors;
 };
