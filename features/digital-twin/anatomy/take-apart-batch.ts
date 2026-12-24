@@ -7,6 +7,7 @@ import {
   Matrix4,
   Mesh,
   MeshStandardMaterial,
+  type Object3D,
   Quaternion,
   Vector3,
 } from "three";
@@ -110,7 +111,12 @@ export const buildTakeApartBatch = (
   batch.name = "take-apart";
   batch.perObjectFrustumCulled = false;
   const ids = solid.map((p) => batch.addInstance(batch.addGeometry(p.geometry)));
-  const colours = solid.map((p) => p.colour.clone());
+  // On a dark page the vessels' deep red would vanish: a lighter red there.
+  const dark =
+    background.r * 0.2126 + background.g * 0.7152 + background.b * 0.0722 < 0.25;
+  const colours = solid.map((p) =>
+    dark && p.layer === "vessels" ? new Color("#e0645c") : p.colour.clone(),
+  );
   ids.forEach((id, i) => batch.setColorAt(id, colours[i] ?? new Color()));
 
   const motions: PieceMotion[] = solid.map((p, i) => ({
@@ -268,3 +274,17 @@ export const trianglesOf = (pieces: readonly TakeApartPiece[]): number =>
       n + (p.geometry.index?.count ?? p.geometry.getAttribute("position").count) / 3,
     0,
   );
+
+/** While apart the pieces stand in for the atlas: one shows, the other hides. */
+export const standInFor = (
+  atlasRoot: Object3D,
+  pieces: Object3D | null,
+  apart: boolean,
+): void => {
+  const root = atlasRoot;
+  root.visible = !apart;
+  if (pieces) {
+    const group = pieces;
+    group.visible = apart;
+  }
+};

@@ -8,10 +8,11 @@ import { AnatomyControls, AtlasCredit } from "./anatomy-controls";
 import {
   ANATOMY_CHANGES_NOTE,
   ANATOMY_FIT_FAILED,
-  APART_HINT,
-  APART_ORGAN_HINT,
-  BACK_TO_WHOLE,
   TAKE_APART,
+  TAKE_APART_MIXED_BONES,
+  TAKE_APART_NECK_NOTE,
+  TAKE_APART_RESET,
+  TAKE_APART_STOP_NAMES,
   ANATOMY_FITTED_CHANGES_NOTE,
   ANATOMY_LOAD_ERROR,
   ANATOMY_NOT_INSTALLED,
@@ -31,6 +32,7 @@ import {
   DEMO_TYPICAL_NOTE,
 } from "./demo-copy";
 import { highlightOptions, highlightValue } from "./highlight-options";
+import { createTakeApartStore, TAKE_APART_START } from "./take-apart-store";
 
 const ALL_INSTALLED = { bodyparts3d: true, "hra-f": true, "hra-m": true } as const;
 
@@ -451,7 +453,7 @@ describe("Organs view: organs only, no skin-and-bones switch", () => {
 });
 
 describe("Take apart (#935)", () => {
-  const html = (apart: { available: boolean; on: boolean; organOut: boolean }) =>
+  const html = (available: boolean, t = 0, female = false) =>
     renderToStaticMarkup(
       createElement(AnatomyControls, {
         state: { ...initialAnatomyState, targetDepth: 3 },
@@ -459,23 +461,33 @@ describe("Take apart (#935)", () => {
         dispatch: () => undefined,
         onInteract: () => undefined,
         twoStop: true,
-        apart: { ...apart, onChange: () => undefined },
+        apart: {
+          available,
+          store: createTakeApartStore({ ...TAKE_APART_START, t, status: "ready" }),
+          female,
+          vesselsFromBodyParts3d: female,
+          reducedMotion: false,
+        },
       }),
     );
 
-  test("offered only when available, as a toggle with a hint while apart", () => {
-    expect(html({ available: false, on: false, organOut: false })).not.toContain(
-      TAKE_APART,
-    );
-    expect(html({ available: true, on: false, organOut: false })).toContain(
-      `aria-pressed="false">${TAKE_APART}</button>`,
-    );
-    const apart = html({ available: true, on: true, organOut: false });
-    expect(apart).toContain(`aria-pressed="true">${BACK_TO_WHOLE}</button>`);
-    expect(apart).toContain(APART_HINT);
-    expect(html({ available: true, on: true, organOut: true })).toContain(
-      APART_ORGAN_HINT,
-    );
+  test("offered only when available, as a slider with its three stops named", () => {
+    expect(html(false)).not.toContain(TAKE_APART);
+    const offered = html(true);
+    expect(offered).toContain('type="range"');
+    expect(offered).toContain('aria-valuetext="Body"');
+    for (const name of Object.values(TAKE_APART_STOP_NAMES))
+      expect(offered).toContain(name);
+    expect(offered).not.toContain(TAKE_APART_RESET);
+  });
+
+  test("apart: Reset, and on the female her mixed bones and the neck note", () => {
+    const apart = html(true, 0.5, true);
+    expect(apart).toContain('aria-valuetext="Layers"');
+    expect(apart).toContain(TAKE_APART_RESET);
+    expect(apart).toContain(TAKE_APART_MIXED_BONES.replace("'", "&#x27;"));
+    expect(apart).toContain(TAKE_APART_NECK_NOTE);
+    expect(html(true, 0.5, false)).not.toContain("pelvis and ribcage");
   });
 });
 

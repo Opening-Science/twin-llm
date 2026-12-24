@@ -10,6 +10,7 @@ import { ATLASES } from "@/packages/anatomy/manifest";
 import { femaleSkeletonSupplement } from "./female-skeleton";
 import { prepareAtlas } from "./prepare-atlas";
 import { replaceStandaloneVasculature, vesselFitOf } from "./standalone-vasculature";
+import { keepAtlasAnatomy, takeApartFit } from "./take-apart-fit";
 import {
   HER_OWN_BONES,
   organName,
@@ -127,5 +128,29 @@ describe.skipIf(!installed)("the pieces, from the real files", () => {
     ).toBeGreaterThanOrEqual(20);
     expect(pieces.filter((p) => p.name === "heart")).toHaveLength(1);
     expect(sourcesOf(pieces)).toEqual(["hra", "bodyparts3d", "s0859"]);
+  }, 120_000);
+
+  test("male with HRA's own vessels: the bones are fitted from the landmarks kept at load", async () => {
+    const root = await parse("hra-m.ao.glb");
+    keepAtlasAnatomy(root);
+    const atlas = prepareAtlas(root, ATLASES["hra-m"]);
+    const bodyParts3d = await parse("bodyparts3d.ao.glb");
+    const fit = takeApartFit(root, bodyParts3d);
+    expect(fit).not.toBeNull();
+    if (!fit) return;
+    const pieces = takeApartPieces({
+      atlas,
+      fit,
+      bodyParts3d,
+      female: false,
+      surface: null,
+      vesselSource: "hra",
+    });
+    expect(pieces.find((p) => p.layer === "vessels")?.source).toBe("hra");
+    const skull = boxOf(
+      pieces.filter((p) => /frontal bone|occipital bone|parietal bone/.test(p.name)),
+    );
+    const brain = pieces.find((p) => p.name === "allen brain");
+    expect(skull.containsPoint(brain?.home ?? new Vector3(9, 9, 9))).toBe(true);
   }, 120_000);
 });

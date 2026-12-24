@@ -8,6 +8,7 @@ import {
   useReducer,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import {
@@ -16,7 +17,6 @@ import {
   type Group,
   type Object3D,
   PerspectiveCamera,
-  Vector3,
 } from "three";
 import { type OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
@@ -48,7 +48,8 @@ import {
   type ApartControl,
   AtlasCredit,
 } from "./anatomy/anatomy-controls";
-import { type ExplodeRequest, organKeyOf } from "./anatomy/explode-view";
+import { TakeApartLayerNames } from "./anatomy/take-apart-slider";
+import { apartViewOf, createTakeApartStore } from "./anatomy/take-apart-store";
 import { AnatomyLayers } from "./anatomy/anatomy-layers";
 import { readScanFrame } from "./anatomy/scan-frame";
 import { captureScanCamera } from "./day/scan-camera-handoff";
@@ -282,10 +283,6 @@ export type InitialFocus = Readonly<{
 }>;
 
 export type FocusRequest = Readonly<{ focus: InitialFocus; at: number }>;
-
-/** While apart the camera frames the body widened by this share of its width each side, and raised by this share of its height. */
-const APART_WIDEN = 0.7;
-const APART_RAISE = 0.25;
 
 export type PickedPart = Readonly<{ group: string | null; system: string | null }>;
 
@@ -743,52 +740,6 @@ export const BodyLoopAvatar = ({
   // G3b: a tap on the body picks a part, lights it and opens its card.
   const [picked, setPicked] = useState<Picked | null>(null);
   const [anchorStore] = useState(createAnchorStore);
-  // Taking the twin apart (#935): only with the organs drawn; the Body view,
-  // a moving body or a new atlas puts it back together.
-  const [apartWanted, setApartWanted] = useState(false);
-  const apartAvailable =
-    anatomy.state.load.kind === "ready" && anatomy.state.targetDepth >= 1.5;
-  const apartOn = apartWanted && apartAvailable;
-  const apartOrgan = useMemo<readonly string[]>(
-    () => (apartOn && picked?.target.kind === "part" ? [organKeyOf(picked.target)] : []),
-    [apartOn, picked],
-  );
-  const explode = useMemo<ExplodeRequest>(
-    () => ({ step: apartOn ? "apart" : "whole", organ: apartOrgan, reducedMotion }),
-    [apartOn, apartOrgan, reducedMotion],
-  );
-  // Apart, the camera steps back so the organs' lanes beside and above the
-  // body fit; back to whole, it frames the body again.
-  const apartFramed = useRef(false);
-  useEffect(() => {
-    if (apartOn === apartFramed.current) return;
-    apartFramed.current = apartOn;
-    const shownScene = ctScene ?? scanScene;
-    if (!shownScene) return;
-    const box = new Box3().setFromObject(shownScene);
-    if (apartOn) {
-      const size = box.getSize(new Vector3());
-      box.min.x -= APART_WIDEN * size.x;
-      box.max.x += APART_WIDEN * size.x;
-      box.max.y += APART_RAISE * size.y;
-    }
-    if (idleRef.current) window.clearTimeout(idleRef.current);
-    setWantRotate(false);
-    setAutoRotate(false);
-    setHeartFocus({ kind: "body", box });
-  }, [apartOn, ctScene, scanScene]);
-  const apartControl = useMemo<ApartControl>(
-    () => ({
-      available: apartAvailable,
-      on: apartOn,
-      organOut: apartOrgan.length > 0,
-      onChange: setApartWanted,
-    }),
-    [apartAvailable, apartOn, apartOrgan],
-  );
-  useEffect(() => {
-    if (!apartAvailable) setApartWanted(false);
-  }, [apartAvailable]);
   const scheme = ATLASES[anatomy.state.atlasId].scheme;
   const pickLit = anatomy.state.highlightFrom?.id.startsWith(PICK_PREFIX) === true;
   const onPick = useCallback(
@@ -1027,6 +978,45 @@ export const BodyLoopAvatar = ({
         .join(" · ")
     : null;
 
+  // Taking the twin apart on one slider (#935): with the organs drawn on HRA,
+  // on the body as it stands. The Body view, a moving body, "Fit atlas to
+  // body" or a new atlas puts it back together.
+  const [takeApart] = useState(createTakeApartStore);
+  const apartAvailable =
+    anatomy.state.load.kind === "ready" &&
+    anatomy.state.targetDepth >= 1.5 &&
+    (anatomy.state.atlasId === "hra-m" || anatomy.state.atlasId === "hra-f") &&
+    !anatomy.state.fitAtlas &&
+    motion.clip === null;
+  const apartView = useSyncExternalStore(
+    takeApart.subscribe,
+    () => apartViewOf(takeApart.get()),
+    () => "whole",
+  );
+  const apartOn = apartAvailable && apartView !== "whole";
+  useEffect(() => {
+    if (!apartAvailable) takeApart.set({ t: 0 });
+  }, [apartAvailable, takeApart]);
+  // Each stop is framed whole; back to the body, it frames the body again.
+  const apartFramed = useRef("whole");
+  useEffect(() => {
+    const view = apartOn ? apartView : "whole";
+    if (view === apartFramed.current) return;
+    apartFramed.current = view;
+    const frames = takeApart.get().frames;
+    const shownScene = ctScene ?? scanScene;
+    const box =
+      view !== "whole" && frames
+        ? frames[view.split(":")[0] as keyof typeof frames].clone()
+        : shownScene
+          ? new Box3().setFromObject(shownScene)
+          : null;
+    if (!box) return;
+    if (idleRef.current) window.clearTimeout(idleRef.current);
+    setWantRotate(false);
+    setAutoRotate(false);
+    setHeartFocus({ kind: "body", box });
+  }, [apartOn, apartView, ctScene, scanScene, takeApart]);
   if (!subjectsReady) return <BodyTwinLoading />;
 
   const demoBody = DEMO_BODIES[demoBodyIdFor(demoSex)];
@@ -1062,6 +1052,13 @@ export const BodyLoopAvatar = ({
     atlasId: anatomy.state.atlasId,
     fitted: fittedOn,
   });
+  const apartControl: ApartControl = {
+    available: apartAvailable,
+    store: takeApart,
+    female: anatomy.state.atlasId === "hra-f",
+    vesselsFromBodyParts3d: fullBodyVessels,
+    reducedMotion,
+  };
   const ctAvailable = ctReferenceAvailable({
     demo: isDemo,
     sex: bodySex,
@@ -1292,11 +1289,10 @@ export const BodyLoopAvatar = ({
                             : null
                     }
                     onLoad={anatomy.onLoad}
-                    onPick={onPick}
-                    // While apart a tapped heart comes to the front itself; flying to
-                    // where it was would leave the view empty.
+                    // While apart the pieces name themselves under the pointer.
+                    onPick={apartOn ? undefined : onPick}
                     onHeartFocus={apartOn ? undefined : onHeartFocus}
-                    explode={motion.clip ? null : explode}
+                    takeApart={apartAvailable ? takeApart : null}
                   />
                 )}
               </Canvas>
@@ -1352,6 +1348,9 @@ export const BodyLoopAvatar = ({
             : null}
         </div>
         {environment.active ? null : pickCard}
+        {apartOn && !environment.active ? (
+          <TakeApartLayerNames store={takeApart} />
+        ) : null}
       </div>
     );
     return shared ? (

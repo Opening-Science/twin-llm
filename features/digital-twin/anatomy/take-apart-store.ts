@@ -1,0 +1,77 @@
+import { type Box3 } from "three";
+
+import { nearestStop, type TakeApartLayer } from "@/packages/anatomy/take-apart";
+
+import { type TakeApartSource } from "./take-apart-pieces";
+
+/**
+ * What the take-apart slider and its 3D scene share (#935). The slider writes
+ * `t`; the scene, which loads the pieces the first time `t` leaves 0, writes
+ * back how far it got, the name under the pointer and where each layer's name
+ * goes on screen. A small external store, so a drag does not re-render the
+ * whole twin.
+ */
+export type TakeApartStatus = "idle" | "loading" | "ready" | "error";
+
+export type ScreenPoint = Readonly<{ x: number; y: number }>;
+
+export type TakeApartState = Readonly<{
+  t: number;
+  status: TakeApartStatus;
+  /** Pieces to see at the last stop. */
+  count: number;
+  sources: readonly TakeApartSource[];
+  hovered: string | null;
+  /** Where each layer's name sits, in canvas pixels; null when the layers are not apart. */
+  feet: Readonly<Record<TakeApartLayer, ScreenPoint>> | null;
+  /** The boxes the camera frames at each stop, in world space, once loaded. */
+  frames: Readonly<{ body: Box3; layers: Box3; pieces: Box3 }> | null;
+}>;
+
+export const TAKE_APART_START: TakeApartState = {
+  t: 0,
+  status: "idle",
+  count: 0,
+  sources: [],
+  hovered: null,
+  feet: null,
+  frames: null,
+};
+
+export type TakeApartStore = Readonly<{
+  get: () => TakeApartState;
+  set: (change: Partial<TakeApartState>) => void;
+  subscribe: (listener: () => void) => () => void;
+}>;
+
+export const createTakeApartStore = (
+  start: TakeApartState = TAKE_APART_START,
+): TakeApartStore => {
+  let state = start;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => state,
+    set: (change) => {
+      const next = { ...state, ...change };
+      const keys = Object.keys(change) as (keyof TakeApartState)[];
+      if (keys.every((key) => next[key] === state[key])) return;
+      state = next;
+      for (const listener of listeners) listener();
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+};
+
+/**
+ * Which view the camera frames: "whole" at 0, else the nearest stop, with
+ * ":ready" once the pieces' boxes are known. A plain string, so a drag
+ * between two stops changes nothing to re-render.
+ */
+export const apartViewOf = (state: TakeApartState): string => {
+  if (state.t <= 0) return "whole";
+  const stop = nearestStop(state.t);
+  return state.frames ? stop : `${stop}:loading`;
+};

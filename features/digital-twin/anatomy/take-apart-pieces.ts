@@ -182,11 +182,20 @@ export type TakeApartInput = Readonly<{
   female: boolean;
   /** The body surface, already in the atlas root's frame; null leaves the layer out. */
   surface: BufferGeometry | null;
+  /** Whose vessel tree the atlas carries: BodyParts3D's fitted one, or HRA's own. */
+  vesselSource?: TakeApartSource;
 }>;
 
 /** Every piece the twin comes apart into, in the atlas root's frame. */
 export const takeApartPieces = (input: TakeApartInput): readonly TakeApartPiece[] => {
-  const { atlas, fit, bodyParts3d, female, surface } = input;
+  const {
+    atlas,
+    fit,
+    bodyParts3d,
+    female,
+    surface,
+    vesselSource = "bodyparts3d",
+  } = input;
   const pieces: TakeApartPiece[] = [];
   const add = (
     name: string,
@@ -243,7 +252,7 @@ export const takeApartPieces = (input: TakeApartInput): readonly TakeApartPiece[
         "vessels",
         bakedGeometry(part.mesh, inRoot(part.mesh)),
         VESSEL,
-        "bodyparts3d",
+        vesselSource,
       );
       continue;
     }
@@ -266,7 +275,7 @@ export const takeApartPieces = (input: TakeApartInput): readonly TakeApartPiece[
       false,
     );
     for (const piece of vessels) pieces.splice(pieces.indexOf(piece), 1);
-    if (tree) add("blood vessels", "vessels", tree, VESSEL, "bodyparts3d");
+    if (tree) add("blood vessels", "vessels", tree, VESSEL, vesselSource);
   }
   if (surface) add("body surface", "body", surface, new Color("#d9c2b0"), "anny");
   return pieces;

@@ -1,5 +1,7 @@
 "use client";
 
+import { TakeApartSlider } from "./take-apart-slider";
+import { type TakeApartStore } from "./take-apart-store";
 import { useId, type KeyboardEvent } from "react";
 
 import { litPartsHidden } from "@/packages/anatomy/highlight";
@@ -46,10 +48,6 @@ import {
   CT_REFERENCE_HEART,
   CT_REFERENCE_LABEL,
   CT_REFERENCE_NOTE,
-  APART_HINT,
-  APART_ORGAN_HINT,
-  BACK_TO_WHOLE,
-  TAKE_APART,
 } from "./anatomy-copy";
 import { type AnatomyAction, type AnatomyLoad, type AnatomyState } from "./anatomy-state";
 import { ATLAS_LOOKS } from "./atlas-look";
@@ -80,20 +78,22 @@ const NO_CT: CtControl = {
   onHeart: null,
   failed: false,
 };
-/** Taking the twin apart (#935): offered with the Organs view only. */
+/** Taking the twin apart (#935): the slider, offered with the Organs view only. */
 export type ApartControl = Readonly<{
   available: boolean;
-  on: boolean;
-  /** An organ is out on its own. */
-  organOut: boolean;
-  onChange: (on: boolean) => void;
+  store: TakeApartStore | null;
+  female: boolean;
+  /** BodyParts3D's vessels show, so their note about the neck does too. */
+  vesselsFromBodyParts3d: boolean;
+  reducedMotion: boolean;
 }>;
 
 const NO_APART: ApartControl = {
   available: false,
-  on: false,
-  organOut: false,
-  onChange: () => undefined,
+  store: null,
+  female: false,
+  vesselsFromBodyParts3d: false,
+  reducedMotion: false,
 };
 
 const STEP_DOWN = new Set(["ArrowLeft", "ArrowDown", "PageDown"]);
@@ -266,25 +266,14 @@ export const AnatomyControls = ({
           ) : null}
         </div>
       ) : null}
-      {twoStop && apart.available && !(ct.available && ct.on) ? (
-        <div className="mt-2 space-y-1">
-          <button
-            type="button"
-            className="chip w-full"
-            aria-pressed={apart.on}
-            onClick={() => {
-              apart.onChange(!apart.on);
-              onInteract();
-            }}
-          >
-            {apart.on ? BACK_TO_WHOLE : TAKE_APART}
-          </button>
-          {apart.on ? (
-            <p className="text-muted-foreground text-xs" role="status">
-              {apart.organOut ? APART_ORGAN_HINT : APART_HINT}
-            </p>
-          ) : null}
-        </div>
+      {twoStop && apart.available && apart.store && !(ct.available && ct.on) ? (
+        <TakeApartSlider
+          store={apart.store}
+          female={apart.female}
+          vesselsFromBodyParts3d={apart.vesselsFromBodyParts3d}
+          reducedMotion={apart.reducedMotion}
+          onInteract={onInteract}
+        />
       ) : null}
       {twoStop && ct.available && ct.on ? (
         <div className="mt-2 space-y-2">

@@ -66,6 +66,31 @@ export const CT_REFERENCE_LABEL = "CT reference";
 
 /** Taking the twin apart (#935): the toggle, and the hint while apart. */
 export const TAKE_APART = "Take apart";
+
+/** The take-apart slider (#935): its three stops, in order. */
+export const TAKE_APART_STOP_NAMES = {
+  body: "Body",
+  layers: "Layers",
+  pieces: "Every piece",
+} as const;
+/** Each layer's name, under its figure while the layers stand apart. */
+export const TAKE_APART_LAYER_NAMES = {
+  body: "Body",
+  bones: "Bones",
+  organs: "Organs",
+  vessels: "Vessels",
+} as const;
+export const TAKE_APART_RESET = "Reset";
+export const TAKE_APART_LOADING = "Loading the pieces…";
+export const TAKE_APART_FAILED = "The pieces could not be loaded.";
+export const takeApartCount = (count: number): string => `${count} pieces`;
+export const TAKE_APART_HOVER_HINT = "Point at a piece, or tap it, to see its name.";
+/** Said once on the female twin: whose bones these are. */
+export const TAKE_APART_MIXED_BONES =
+  "Her pelvis and ribcage are her own (HRA female and an open CT scan); the skull, spine and limbs are BodyParts3D's, from a male donor.";
+/** Said wherever BodyParts3D's vessels show. */
+export const TAKE_APART_NECK_NOTE =
+  "Some neck vessels are missing in the source, BodyParts3D.";
 export const BACK_TO_WHOLE = "Back to whole";
 export const APART_HINT = "Tap an organ to look at it on its own.";
 export const APART_ORGAN_HINT =

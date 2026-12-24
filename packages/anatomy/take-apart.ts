@@ -40,6 +40,8 @@ export const LAYER_WINDOWS: Readonly<Record<TakeApartLayer, readonly [number, nu
 /** Layers still waiting step back this far and dim by this share while another settles. */
 export const WAIT_BACK_M = 0.45;
 export const WAIT_DIM = 0.85;
+/** The vessel tree, as wide as the body, fades almost away while it waits, so it never crosses the rows of bones. */
+export const VESSELS_WAIT_DIM = 0.97;
 
 export type Box = Readonly<{ min: Vector3; max: Vector3 }>;
 
@@ -319,7 +321,8 @@ export const poseAt = (piece: PieceMotion, t: number, into: PoseTarget): PiecePo
   position.lerpVectors(piece.layered, piece.grid, k);
   position.setZ(position.z + Math.sin(Math.PI * k) * 0.3 - wait * WAIT_BACK_M);
   turn.slerpQuaternions(IDENTITY, piece.flat, k);
-  return { position, turn, scale: 1 + (piece.shown - 1) * k, dim: wait * WAIT_DIM };
+  const waitDim = piece.layer === "vessels" ? VESSELS_WAIT_DIM : WAIT_DIM;
+  return { position, turn, scale: 1 + (piece.shown - 1) * k, dim: wait * waitDim };
 };
 
 /** The body surface's opacity: faint inside the whole body, solid alone, first to fade in the second half. */

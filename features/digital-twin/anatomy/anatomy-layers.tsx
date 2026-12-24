@@ -82,6 +82,9 @@ import {
   stepExplode,
   WHOLE,
 } from "./explode-view";
+import { keepAtlasAnatomy } from "./take-apart-fit";
+import { TakeApartScene } from "./take-apart-scene";
+import { type TakeApartStore } from "./take-apart-store";
 import { ATLAS_LOOKS, isGlassSheet, PLAIN_LOOK } from "./atlas-look";
 import { createAtlasReplayGlow } from "./atlas-replay-glow";
 import { easeSweep, stepSweep } from "./sweep-step";
@@ -159,6 +162,7 @@ export const AnatomyLayers = ({
   glowPlaying = false,
   glowReducedMotion = reducedMotion,
   explode = null,
+  takeApart = null,
 }: Readonly<{
   scanRoot: Object3D | null;
   /** The scan's measured stature in metres, when it has one; the fit prefers it. */
@@ -243,6 +247,8 @@ export const AnatomyLayers = ({
   glowCues?: readonly AtlasGlowCue[];
   glowPlaying?: boolean;
   glowReducedMotion?: boolean;
+  /** The take-apart slider (#935): its pieces load the first time it leaves the body. */
+  takeApart?: TakeApartStore | null;
   /** Taking the body apart (#935, `explode-view.ts`); null or absent keeps it whole. */
   explode?: ExplodeRequest | null;
 }>) => {
@@ -364,6 +370,7 @@ export const AnatomyLayers = ({
         }
         let ready: PreparedAtlas;
         try {
+          if (atlasId === "hra-m" || atlasId === "hra-f") keepAtlasAnatomy(gltf.scene);
           ready = keepAtlasFrame(
             prepareAtlas(
               gltf.scene,
@@ -809,6 +816,14 @@ export const AnatomyLayers = ({
         scale={transform.scale}
       >
         <primitive object={prepared.root} />
+        {takeApart && (atlasId === "hra-m" || atlasId === "hra-f") ? (
+          <TakeApartScene
+            atlas={prepared}
+            female={atlasId === "hra-f"}
+            store={takeApart}
+            scanRoot={scanRoot}
+          />
+        ) : null}
         {frame === "standalone" && standaloneEffects?.({ atlas: prepared })}
         {activeVisualization ? (
           <AtlasVisualizationEffect
