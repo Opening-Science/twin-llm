@@ -3,7 +3,12 @@ import "server-only";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { database } from "@/infrastructure/database";
 import { authOffRefusalResponse } from "@/infrastructure/auth-off-request-guard";
-import { isAuthDisabled, isSyntheaOnlyServer } from "@/infrastructure/env";
+import {
+  isAuthDisabled,
+  isSyntheaOnlyServer,
+  launchTokenSetting,
+} from "@/infrastructure/env";
+import { launchRefusalResponse, readLaunchToken } from "@/infrastructure/launch-token";
 import { append } from "@/packages/audit/append";
 import {
   deleteGbdImport,
@@ -56,8 +61,10 @@ export const gbdUploadGate = (
     authDisabled: isAuthDisabled(),
     onSyntheaHost,
     syntheaOnly: isSyntheaOnlyServer(),
+    launch: readLaunchToken(launchTokenSetting()),
   });
   if (refusal === null) return null;
+  if (refusal.kind === "launch") return launchRefusalResponse();
   if (refusal.kind === "auth-off") {
     console.warn(`[gbd] upload request refused (${refusal.refusal.reason})`);
     return authOffRefusalResponse(refusal.refusal);

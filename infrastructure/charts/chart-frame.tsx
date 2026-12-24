@@ -4,6 +4,8 @@ import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } fro
 
 import { type Size, tooltipPosition } from "@/infrastructure/chart-tooltip";
 
+import { rootScale } from "./root-scale";
+
 /**
  * Shared pieces of the Data page and Lab charts: the measured width they draw at,
  * and the hover tooltip placed beside the hovered mark.
@@ -28,6 +30,23 @@ export const useMeasuredWidth = (
     return () => observer.disconnect();
   }, []);
   return [ref, width] as const;
+};
+
+/**
+ * The root type's scale (`rootScale`), read after mount and again when the
+ * window resizes, since the booth's larger root follows a media query. 1 in
+ * the server render.
+ */
+export const useRootScale = (): number => {
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    const update = () =>
+      setScale(rootScale(getComputedStyle(document.documentElement).fontSize));
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+  return scale;
 };
 
 export type HoverAnchor = Readonly<{ x: number; y: number }>;

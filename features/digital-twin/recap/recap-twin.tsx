@@ -3,9 +3,10 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 
-import { type TwinCapture } from "../kiosk/kiosk-twin";
+import { type ViewerAvailability } from "../day/your-day-viewer";
 
-import { RECAP_COPY as COPY } from "./recap-copy";
+import { useRecapCopy } from "./recap-copy-context";
+import { connectTwin, createTwinReporter, type TwinPicture } from "./recap-twin-capture";
 
 /**
  * Your twin on a recap card (#1018), from the views the site already has,
@@ -69,40 +70,74 @@ export const RecapTwin = ({
   live,
   reduced,
   view = "organs",
+  onAvailability,
   bpm = null,
   size = "large",
   sweep,
   onCapture,
+  bodyUrl = null,
+  clip,
+  label,
 }: Readonly<{
   live: boolean;
   reduced: boolean;
   view?: "body" | "organs";
+  /** The organs view says when it has drawn, so the card's timer can wait for it. */
+  onAvailability?: (availability: ViewerAvailability) => void;
   /** Beats the organs view's heart and frames it. */
   bpm?: number | null;
   size?: "large" | "small";
   /** The body view's sweep: down to the organs, or back up to the surface. */
   sweep?: "down" | "up";
   /** The closing card hands its twin's front-facing capture to Save. */
-  onCapture?: (capture: TwinCapture | null) => void;
+  onCapture?: (twin: TwinPicture) => void;
+  /**
+   * The person's own scan for the body view, in personal mode; null keeps
+   * the demo body. A scan stays on its surface: the sweep is the demo's.
+   */
+  bodyUrl?: string | null;
+  /** The body view's motion clip (the Walking and running card); never on a scan. */
+  clip?: "walk" | "run" | null;
+  /** What the twin shows, for screen readers, when it is more than the twin. */
+  label?: string;
 }>) => {
-  const { layer, onAnatomyReady } = useSweep(sweep, live, reduced);
+  const { layer, onAnatomyReady } = useSweep(bodyUrl ? undefined : sweep, live, reduced);
+  // Save gets the twin with whether it moves, as the drawing reports it, and
+  // a twin that is gone when the card leaves (recap-twin-capture.ts).
+  const [reporter] = useState(createTwinReporter);
+  useEffect(
+    () => (onCapture ? connectTwin(reporter, onCapture) : undefined),
+    [reporter, onCapture],
+  );
+  const COPY = useRecapCopy();
   return (
     <div
       className="recap-twin"
       data-size={size}
       data-view={view}
-      aria-label={COPY.twinLabel}
+      aria-label={label ?? COPY.twinLabel}
       role="img"
     >
       {!live ? (
         <div className="body-stage" />
       ) : view === "body" ? (
-        <KioskTwin layer={layer} onAnatomyReady={onAnatomyReady} onCapture={onCapture} />
+        <KioskTwin
+          bodyUrl={bodyUrl}
+          layer={layer}
+          onAnatomyReady={onAnatomyReady}
+          onCapture={onCapture ? reporter.capture : undefined}
+          onSweepRest={onCapture ? reporter.rest : undefined}
+          onDrawn={onCapture ? reporter.drawn : undefined}
+          clip={clip}
+          // Recap keeps the atlas Your Twin shows for the body.
+          hraOrgans={false}
+        />
       ) : (
         <YourDayViewer
           organView={false}
           playing={bpm !== null}
           reducedMotion={reduced}
+          onAvailability={onAvailability}
           bpm={bpm}
           showVitals={bpm !== null}
           cameraRequest={
@@ -110,7 +145,7 @@ export const RecapTwin = ({
           }
         />
       )}
-      {view === "body" && sweep !== "up" ? (
+      {view === "body" && sweep !== "up" && bodyUrl === null ? (
         // The surface at once, faded out once the live twin has loaded (as the globe's still is).
         // A local PNG over a canvas; next/image would add a wrapper and nothing else.
         // eslint-disable-next-line @next/next/no-img-element

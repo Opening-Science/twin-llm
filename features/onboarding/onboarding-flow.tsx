@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useReducer, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
 
 import type { KnowledgeSourceId } from "@/infrastructure/knowledge-sources";
 import { Button } from "@/infrastructure/ui-kit/button";
+import { cn } from "@/infrastructure/ui";
 import { Card } from "@/infrastructure/ui-kit/card";
 
-import type { ConnectGroup, SourceAvailability } from "./connect-rows";
+import { type ConnectGroup, type SourceAvailability, skipConnect } from "./connect-rows";
 import { dataModeSentence, interestHint, type ResidencyConfig } from "./data-residency";
 import { saveOnboardingAnswers, skipOnboarding } from "./onboarding-actions";
 import { ProgressDots } from "./onboarding-parts";
@@ -22,13 +23,27 @@ import {
   canContinue,
   isLastStep,
   MAX_INTEREST_LENGTH,
+  moveStep,
   ONBOARDING_STEPS,
+  openingStep,
+  shownSteps,
   type OnboardingAnswers,
   onboardingReducer,
+  purposeNote,
   type OnboardingStepId,
   stepLabel,
 } from "./onboarding-steps";
+import {
+  nextStarterWait,
+  parseStarterEvent,
+  type StarterEvent,
+  STARTER_WAIT_LIMIT_MS,
+  STARTER_WAIT_START,
+  type StarterWait,
+  takeLines,
+} from "./starter-progress";
 import { fallbackStarters, type StarterResult } from "./starter-questions";
+import { StarterTimedOut, StarterWaitView } from "./starter-wait-view";
 
 /**
  * The first-run card at /start: one question per step, dots for progress,
@@ -84,11 +99,18 @@ const PICK_COPY: Readonly<Record<StarterResult["source"], Copy>> = {
 
 type ExplorePhase =
   | Readonly<{ phase: "ask" }>
-  | Readonly<{ phase: "thinking" }>
+  | Readonly<{ phase: "thinking"; wait: StarterWait; startedAt: number }>
   | Readonly<{ phase: "pick"; result: StarterResult }>;
 
+/**
+ * Reads the streamed answer (`starter-progress.ts`), handing each step and
+ * piece of reasoning to `onEvent`, and returns the result; null when the
+ * request failed, was stopped or ended without one.
+ */
 const fetchStarters = async (
   answers: OnboardingAnswers,
+  signal: AbortSignal,
+  onEvent: (event: StarterEvent) => void,
 ): Promise<StarterResult | null> => {
   try {
     const res = await fetch("/api/onboarding/starters", {
@@ -99,14 +121,24 @@ const fetchStarters = async (
         dataChoice: answers.dataChoice,
         interest: answers.interest,
       }),
+      signal,
     });
-    if (!res.ok) return null;
-    const data = (await res.json()) as StarterResult;
-    if (!Array.isArray(data.questions)) return null;
-    // Only a string notice is shown: the server's fixed refusal sentence (#414).
-    return typeof data.notice === "string"
-      ? data
-      : { questions: data.questions, source: data.source };
+    if (!res.ok || res.body === null) return null;
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = "";
+    let result: StarterResult | null = null;
+    for (;;) {
+      const { value, done } = await reader.read();
+      const { lines, rest } = takeLines(done ? `${buffer}\n` : buffer + value);
+      buffer = rest;
+      for (const line of lines) {
+        const event = parseStarterEvent(line);
+        if (event === null) continue;
+        if (event.type === "result") result = event.result;
+        else onEvent(event);
+      }
+      if (done) return result;
+    }
   } catch {
     return null;
   }
@@ -119,6 +151,7 @@ export const OnboardingFlow = ({
   sourceAvailability,
   residency,
   demo,
+  appMode = false,
   onStartThread,
 }: {
   readonly initialAnswers: OnboardingAnswers;
@@ -128,16 +161,27 @@ export const OnboardingFlow = ({
   readonly residency: ResidencyConfig;
   /** Whether synthetic people are loaded, so the demo cohort can be chosen (#477). */
   readonly demo: boolean;
+  /** The Mac app's server (`TWINLLM_APP=1`). */
+  readonly appMode?: boolean;
   readonly onStartThread: (question: string) => Promise<StartThreadResult>;
 }) => {
   const router = useRouter();
-  const [state, dispatch] = useReducer(onboardingReducer, {
-    step: initialStep,
-    answers: initialAnswers,
-  });
+  // A step with nothing left to do is passed over (plans/ecosystem.md, "Set up once").
+  const skip: readonly OnboardingStepId[] = useMemo(
+    () => (skipConnect(connectGroups) ? ["connect"] : []),
+    [connectGroups],
+  );
+  const [state, dispatch] = useReducer(
+    onboardingReducer,
+    { step: initialStep, answers: initialAnswers },
+    (initial) => ({ ...initial, step: openingStep(initial.step, skip) }),
+  );
   const [explore, setExplore] = useState<ExplorePhase>({ phase: "ask" });
   const [ownQuestion, setOwnQuestion] = useState("");
   const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  /** The starter request now running, so Skip and the time limit can stop it. */
+  const starterRun = useRef<AbortController | null>(null);
   const [error, setError] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
@@ -172,8 +216,8 @@ export const OnboardingFlow = ({
 
   const move = (direction: "next" | "back") => {
     setError(null);
-    const target = Math.max(0, state.step + (direction === "next" ? 1 : -1));
-    dispatch({ type: direction });
+    const target = moveStep(state.step, direction === "next" ? 1 : -1, skip);
+    dispatch({ type: direction, skip });
     void persist(target, false);
   };
 
@@ -202,16 +246,55 @@ export const OnboardingFlow = ({
 
   const askForStarters = async () => {
     setError(null);
-    setExplore({ phase: "thinking" });
+    starterRun.current?.abort();
+    const run = new AbortController();
+    starterRun.current = run;
+    const startedAt = Date.now();
+    setNow(startedAt);
+    setExplore({ phase: "thinking", wait: STARTER_WAIT_START, startedAt });
     void persist(state.step, false);
+    let timedOut = false;
+    const limit = setTimeout(() => {
+      timedOut = true;
+      run.abort();
+    }, STARTER_WAIT_LIMIT_MS);
+    const result = await fetchStarters(state.answers, run.signal, (event) => {
+      if (run.signal.aborted) return;
+      setExplore((phase) =>
+        phase.phase === "thinking"
+          ? { ...phase, wait: nextStarterWait(phase.wait, event) }
+          : phase,
+      );
+    });
+    clearTimeout(limit);
+    // Skipped, or a newer request took over: that one sets the phase.
+    if (starterRun.current !== run || (run.signal.aborted && !timedOut)) return;
+    starterRun.current = null;
     // The route already falls back on any model trouble; this covers the
-    // request itself failing, with the same fixed starters.
-    const result = (await fetchStarters(state.answers)) ?? {
-      questions: fallbackStarters(state.answers),
-      source: "fallback" as const,
-    };
-    setExplore({ phase: "pick", result });
+    // request itself failing or running past the limit, with the same fixed
+    // starters.
+    setExplore({
+      phase: "pick",
+      result: result ?? {
+        questions: fallbackStarters(state.answers),
+        source: "fallback",
+        ...(timedOut ? { timedOut: true as const } : {}),
+      },
+    });
   };
+
+  /** Stop waiting for the model and pick from the fixed starters. */
+  const skipStarters = () => {
+    starterRun.current?.abort();
+    starterRun.current = null;
+    setExplore({
+      phase: "pick",
+      result: { questions: fallbackStarters(state.answers), source: "fallback" },
+    });
+  };
+
+  // Stop a running request when the page goes away.
+  useEffect(() => () => starterRun.current?.abort(), []);
 
   const startThread = async (question: string) => {
     const prompt = question.trim();
@@ -254,15 +337,22 @@ export const OnboardingFlow = ({
   };
 
   const thinking = stepId === "explore" && explore.phase === "thinking";
+
+  // A clock for the "12 s" beside the running step.
+  useEffect(() => {
+    if (!thinking) return;
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, [thinking]);
   const picking = stepId === "explore" && explore.phase === "pick";
 
   return (
     <div className="page-form flex flex-col">
       <Card as="section" padding="lg" className="flex flex-col">
         <ProgressDots
-          step={state.step}
-          total={ONBOARDING_STEPS.length}
-          label={stepLabel(state.step)}
+          step={shownSteps(skip).indexOf(stepId)}
+          total={shownSteps(skip).length}
+          label={stepLabel(state.step, skip)}
         />
         {/* Focused by script on each step so the question is read out. It is
             not a control and is never reached by Tab, so it shows no ring. */}
@@ -281,7 +371,10 @@ export const OnboardingFlow = ({
           {stepId === "purpose" && (
             <PurposeStep
               answers={state.answers}
-              dataModeNote={dataModeSentence(residency.dataMode)}
+              dataModeNote={purposeNote(dataModeSentence(residency.dataMode), {
+                demo,
+                appMode,
+              })}
               demo={demo}
               onToggleRole={(role) => dispatch({ type: "toggle-role", role })}
               onDataChoice={(choice) => dispatch({ type: "set-data-choice", choice })}
@@ -333,16 +426,18 @@ export const OnboardingFlow = ({
               </p>
             </div>
           )}
-          {thinking && (
-            <div role="status" className="flex flex-col gap-2">
-              <p className="text-sm">Thinking of a first question&hellip;</p>
-              <div className="skeleton h-10 rounded-lg" aria-hidden />
-              <div className="skeleton h-10 rounded-lg" aria-hidden />
-              <div className="skeleton h-10 rounded-lg" aria-hidden />
-            </div>
+          {explore.phase === "thinking" && thinking && (
+            <StarterWaitView
+              wait={explore.wait}
+              elapsedMs={Math.max(0, now - explore.startedAt)}
+              onSkip={skipStarters}
+            />
           )}
           {picking && (
             <div className="flex flex-col gap-4">
+              {explore.result.timedOut === true && (
+                <StarterTimedOut onRetry={() => void askForStarters()} />
+              )}
               {explore.result.notice !== undefined && (
                 <p role="status" className="text-sm leading-relaxed">
                   {explore.result.notice}
@@ -416,7 +511,9 @@ export const OnboardingFlow = ({
           >
             Back
           </Button>
-          <div className="flex items-center gap-2">
+          {/* Hidden while the model writes: the wait has its own Skip, and a
+              second one here would end Get started instead. */}
+          <div className={cn("flex items-center gap-2", thinking && "invisible")}>
             <Button variant="ghost" onClick={onSkip} disabled={busy || thinking}>
               Skip
             </Button>

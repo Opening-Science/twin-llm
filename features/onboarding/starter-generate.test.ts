@@ -1,7 +1,21 @@
 import { describe, expect, test } from "bun:test";
 
-import { createStarterGenerate, starterDisclosure } from "./starter-generate";
+import {
+  createStarterGenerate,
+  type StarterStreamPart,
+  starterDisclosure,
+} from "./starter-generate";
+import { parseStarterEvent, takeLines } from "./starter-progress";
 import { createStarterQuestionsHandler } from "./starter-handler";
+
+/** A model stream that sends these parts, then ends. */
+const streamOf = (...parts: StarterStreamPart[]) => ({
+  fullStream: (async function* () {
+    yield* parts;
+  })(),
+});
+
+const says = (text: string) => streamOf({ type: "text-delta", text });
 
 const call = {
   system: "sys",
@@ -21,7 +35,7 @@ describe("createStarterGenerate", () => {
         return modelId;
       },
       recordSend: async () => undefined,
-      generateText: async () => ({ text: "ok" }),
+      streamText: () => says("ok"),
     });
     await generate(true, "user_synthetic_1")(call);
     expect(typed).toEqual([["sleep after hard training days"]]);
@@ -37,7 +51,7 @@ describe("createStarterGenerate", () => {
         return modelId;
       },
       recordSend: async () => undefined,
-      generateText: async () => ({ text: "ok" }),
+      streamText: () => says("ok"),
     });
     await generate(false, "user_synthetic_1")(call);
     expect(seen).toEqual([
@@ -65,9 +79,8 @@ describe("createStarterGenerate", () => {
         return modelId;
       },
       recordSend: async () => undefined,
-      generateText: async ({ model, system, prompt, maxRetries }) => ({
-        text: `${model}|${system}|${prompt}|${String(maxRetries)}`,
-      }),
+      streamText: ({ model, system, prompt, maxRetries }) =>
+        says(`${model}|${system}|${prompt}|${String(maxRetries)}`),
     });
     expect(await generate(true, "local")(call)).toBe("qwen3:8b|sys|p|0");
     expect(await generate(false, "local")(call)).toBe("qwen3:8b|sys|p|0");
@@ -88,9 +101,9 @@ describe("createStarterGenerate", () => {
           `audit ${input.actor} ${input.modelId} ${String(input.hasWearableNarrative)}`,
         );
       },
-      generateText: async () => {
+      streamText: () => {
         steps.push("generate");
-        return { text: "ok" };
+        return says("ok");
       },
     });
     expect(await generate(true, "user_synthetic_1")(call)).toBe("ok");
@@ -112,9 +125,9 @@ describe("createStarterGenerate", () => {
       recordSend: async () => {
         steps.push("audit");
       },
-      generateText: async () => {
+      streamText: () => {
         steps.push("generate");
-        return { text: "never" };
+        return says("never");
       },
     });
     await expect(generate(true, "local")(call)).rejects.toThrow(
@@ -123,13 +136,83 @@ describe("createStarterGenerate", () => {
     expect(steps).toEqual([]);
   });
 
+  test("reports the model loading, then writing with its reasoning, and returns only the text", async () => {
+    const progress: string[] = [];
+    const generate = createStarterGenerate({
+      dataMode: () => "synthetic",
+      loadModelIds: async () => ["qwen3:8b"],
+      resolveModel: (modelId) => modelId,
+      recordSend: async () => undefined,
+      streamText: () =>
+        streamOf(
+          { type: "start" },
+          { type: "reasoning-delta", text: "They track sleep. " },
+          { type: "reasoning-delta", text: "Ask about baselines." },
+          { type: "text-delta", text: "What is my sleep baseline?" },
+        ),
+    });
+    const text = await generate(
+      false,
+      "local",
+    )({
+      ...call,
+      onProgress: (item) =>
+        progress.push(item.kind === "step" ? `step ${item.step}` : `+${item.delta}`),
+    });
+    expect(text).toBe("What is my sleep baseline?");
+    expect(progress).toEqual([
+      "step model",
+      "step writing",
+      "+They track sleep. ",
+      "+Ask about baselines.",
+    ]);
+  });
+
+  test("a <think> block in the text is passed on as reasoning, without its tags", async () => {
+    const reasoning: string[] = [];
+    const generate = createStarterGenerate({
+      dataMode: () => "synthetic",
+      loadModelIds: async () => ["qwen3:8b"],
+      resolveModel: (modelId) => modelId,
+      recordSend: async () => undefined,
+      streamText: () =>
+        streamOf(
+          { type: "text-delta", text: "<think>Sleep and " },
+          { type: "text-delta", text: "HRV.</think>\n" },
+          { type: "text-delta", text: "How does my HRV follow my sleep?" },
+        ),
+    });
+    const text = await generate(
+      false,
+      "local",
+    )({
+      ...call,
+      onProgress: (item) => {
+        if (item.kind === "reasoning") reasoning.push(item.delta);
+      },
+    });
+    expect(reasoning.join("")).toBe("Sleep and HRV.");
+    expect(text).toContain("How does my HRV follow my sleep?");
+  });
+
+  test("an error part from the stream is thrown, so the step falls back", async () => {
+    const generate = createStarterGenerate({
+      dataMode: () => "synthetic",
+      loadModelIds: async () => ["qwen3:8b"],
+      resolveModel: (modelId) => modelId,
+      recordSend: async () => undefined,
+      streamText: () => streamOf({ type: "error", error: new RangeError("model gone") }),
+    });
+    await expect(generate(false, "local")(call)).rejects.toThrow("model gone");
+  });
+
   test("no catalog is an error, which the starter step turns into fixed starters", async () => {
     const generate = createStarterGenerate({
       dataMode: () => "synthetic",
       loadModelIds: async () => null,
       resolveModel: () => "never",
       recordSend: async () => undefined,
-      generateText: async () => ({ text: "never" }),
+      streamText: () => says("never"),
     });
     await expect(generate(false, "local")(call)).rejects.toThrow(
       "No model in the active catalog",
@@ -153,9 +236,9 @@ describe("starter questions with a failed audit write", () => {
           steps.push(`audit ${actor}`);
           throw new Error("audit-down");
         },
-        generateText: async () => {
+        streamText: () => {
           steps.push("generate");
-          return { text: "What does HRV measure on my ring?" };
+          return says("What does HRV measure on my ring?");
         },
       }),
       timeoutMs: 1000,
@@ -168,7 +251,9 @@ describe("starter questions with a failed audit write", () => {
         body: JSON.stringify({ roles: ["student"], dataChoice: null, interest: "" }),
       }),
     );
-    const body = (await response.json()) as { source: string };
+    const lines = takeLines(await response.text()).lines.map(parseStarterEvent);
+    const last = lines.at(-1);
+    const body = last?.type === "result" ? last.result : { source: "none" };
     expect(response.status).toBe(200);
     expect(body.source).toBe("fallback");
     expect(steps).toEqual(["audit user_synthetic_1"]);

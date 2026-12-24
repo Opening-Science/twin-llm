@@ -23,6 +23,7 @@ import {
   type ParticleOrigin,
 } from "@/packages/anatomy/particle-origins";
 
+import { type VesselWarp } from "./standalone-vasculature";
 import { SCAN_RENDER_ORDER } from "./depth-prepass";
 import { createGlucoseFlow } from "./glucose-flow";
 import {
@@ -108,6 +109,7 @@ export function createReplayParticleFlow(
   kind: ParticleKind,
   shape: ParticleStyle["shape"],
   origin?: ParticleOrigin,
+  warp: VesselWarp | null = null,
 ) {
   const flow = createGlucoseFlow(asset.scene.clone(), asset.animations);
   const authored = flow.particleNodes.find((node) => node instanceof Mesh);
@@ -161,6 +163,7 @@ export function createReplayParticleFlow(
   const tint = new Color();
   const white = new Color(1, 1, 1);
   let glow: Readonly<{ material: MeshBasicMaterial; opacity: number }> | null = null;
+  const at = new Vector3();
   const updateMarkers = () => {
     // The animation tree stays detached. Its world matrices are already in Atlas space.
     flow.root.updateMatrixWorld(true);
@@ -173,8 +176,13 @@ export function createReplayParticleFlow(
         matrix
           .compose(position, node.quaternion, scale.setScalar(size))
           .premultiply(flow.root.matrixWorld);
-        mesh.setMatrixAt(i, matrix);
-      } else mesh.setMatrixAt(i, node.matrixWorld);
+      } else matrix.copy(node.matrixWorld);
+      // Fitted vessels (#1133): only the position follows them; size and turn stay.
+      if (warp) {
+        warp(at.setFromMatrixPosition(matrix));
+        matrix.setPosition(at);
+      }
+      mesh.setMatrixAt(i, matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;

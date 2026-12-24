@@ -9,8 +9,12 @@ import {
 import type { Bundle } from "fhir/r4";
 
 import { personSubject, withPersonPatient } from "./person-subject";
+import { withThirdPartyMarkers } from "./third-party-marker";
 
-/** Every Observation names the person's shared subject (person-subject.ts), not an Oura-only one. */
+/**
+ * Every Observation names the person's shared subject (person-subject.ts), not an
+ * Oura-only one, and each score is tagged as a third-party marker (third-party-marker.ts).
+ */
 export const buildOuraFhirBundle = (
   data: readonly OuraTypedData[],
   request: {
@@ -21,18 +25,20 @@ export const buildOuraFhirBundle = (
   options: { readonly subjectKey: string; readonly timestamp: string },
 ): Bundle =>
   withPersonPatient(
-    buildOuraBundle(
-      [...data],
-      {
-        types: [...request.types],
-        start_date: request.start_date,
-        end_date: request.end_date,
-      },
-      {
-        subject: personSubject(options.subjectKey),
-        subjectKey: options.subjectKey,
-        timestamp: options.timestamp,
-      },
+    withThirdPartyMarkers(
+      buildOuraBundle(
+        [...data],
+        {
+          types: [...request.types],
+          start_date: request.start_date,
+          end_date: request.end_date,
+        },
+        {
+          subject: personSubject(options.subjectKey),
+          subjectKey: options.subjectKey,
+          timestamp: options.timestamp,
+        },
+      ),
     ),
     { subjectKey: options.subjectKey, identifierSystem: SYSTEMS.OURA_IDENTIFIER },
   );

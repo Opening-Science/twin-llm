@@ -36,6 +36,14 @@ import { YourDayChart } from "./charts/your-day-chart";
 import { ACTIVITY_CHART_ID } from "./charts/activity-chart";
 import { YourDayActivityChart } from "./charts/your-day-activity-chart";
 import { YourDayChartPicker } from "./charts/your-day-chart-picker";
+import { useSavedPanels } from "./charts/use-saved-panels";
+import {
+  browserChartStorage,
+  createChartMemory,
+  type ChartDigest,
+  type ChartMemory,
+  type ChartStorage,
+} from "./charts/your-day-chart-memory";
 import {
   dayChartIds,
   dayPointCount,
@@ -79,8 +87,10 @@ import {
   organForChart,
   yourDayOrgan,
 } from "./your-day-organs";
-import { YOUR_DAY_ORGAN_ATLAS, type YourDayOrgan } from "./your-day-viewer";
+import { YOUR_DAY_ORGAN_ATLAS } from "./your-day-atlas";
+import { type YourDayOrgan } from "./your-day-viewer";
 
+// Both HRA donors (female and male) carry the same credit and licence.
 const atlas = ATLASES[YOUR_DAY_ORGAN_ATLAS];
 const TEN = YOUR_TEN_DAYS_COPY;
 const ORGAN = YOUR_DAY_COPY.organView;
@@ -206,6 +216,8 @@ export function YourDayLayout({
   onDayNeeded,
   notice,
   busy = false,
+  chartStorage = browserChartStorage,
+  chartDigest,
 }: Readonly<{
   children?: ReactNode;
   /** The day shown when no `selection` is given. */
@@ -244,6 +256,10 @@ export function YourDayLayout({
   notice?: ReactNode;
   /** A new day or range is on its way from the server. */
   busy?: boolean;
+  /** Where the chart choice is kept; tests pass a fake (#1019). */
+  chartStorage?: () => ChartStorage | null;
+  /** How the subject ref is hashed for its key; Web Crypto unless a test stubs it. */
+  chartDigest?: ChartDigest;
 }>) {
   const [localSelection, setLocalSelection] = useState<TimeSelection>(
     () => timeSelection ?? { mode: "day", day: initialDate },
@@ -303,19 +319,77 @@ export function YourDayLayout({
       retainParticleSources(selection, optionsFor(nextIds)),
     );
   };
+  // The person's own choice, per subject, once the page is in the browser (#1019).
+  // The key is a hash of the subject ref, so it is found once in the browser;
+  // a pick made before then is kept and saved, not loaded over.
+  const memory = useRef<ChartMemory | null>(null);
+  const subjectRef = demoIdentity.subject_ref;
+  const knownIds = useMemo(() => new Set(chartById.keys()), [chartById]);
+  // Stable per catalogue, so the memory is not rebuilt on every render; a
+  // restored choice keeps the particles in step, as `setChartIds` does.
+  const restoreCharts = useCallback(
+    (ids: readonly YourDayChartId[]) => {
+      setPicked(ids);
+      setParticleSelection((selection) =>
+        retainParticleSources(
+          selection,
+          particleSourceOptions(ids.flatMap((id) => chartById.get(id) ?? [])),
+        ),
+      );
+    },
+    [chartById],
+  );
+  useEffect(() => {
+    const current = createChartMemory({
+      subjectRef,
+      known: knownIds,
+      storage: chartStorage,
+      onRestore: restoreCharts,
+      digest: chartDigest,
+    });
+    memory.current = current;
+    return () => {
+      current.dispose();
+      if (memory.current === current) memory.current = null;
+    };
+  }, [subjectRef, knownIds, chartStorage, chartDigest, restoreCharts]);
+  // Apply and Remove are saved once the new picks are on the page, so the save
+  // sees the picks the updater produced, not the ones this render read.
+  const chosen = useRef(false);
+  const chooseCharts = (next: (ids: readonly YourDayChartId[]) => YourDayChartId[]) => {
+    chosen.current = true;
+    setChartIds(next);
+  };
+  useEffect(() => {
+    if (!chosen.current || !picked) return;
+    chosen.current = false;
+    memory.current?.choose(picked);
+  }, [picked]);
   const today = kit?.[date];
+  const savedPanels = useSavedPanels({
+    subjectRef,
+    storage: chartStorage,
+    digest: chartDigest,
+  });
   const picker = !organ && (
     <YourDayChartPicker
       catalog={catalog}
       active={chartIds}
       onApply={(ids) =>
         // Picks for charts this day lacks were never shown, so never dropped.
-        setChartIds((all) => [...ids, ...all.filter((id) => !chartById.has(id))])
+        chooseCharts((all) => [...ids, ...all.filter((id) => !chartById.has(id))])
       }
+      panels={{
+        list: savedPanels.panels,
+        onSave: savedPanels.save,
+        onRemove: savedPanels.remove,
+        // A panel replaces the picks, the ones this day lacks too (#944).
+        onUse: (panel) => chooseCharts(() => [...panel.charts]),
+      }}
     />
   );
   const removeChart = (gone: YourDayChartId) => {
-    setChartIds((ids) => ids.filter((chartId) => chartId !== gone));
+    chooseCharts((ids) => ids.filter((chartId) => chartId !== gone));
     chartsTitle.current?.focus({ preventScroll: true });
   };
   const kitDay =

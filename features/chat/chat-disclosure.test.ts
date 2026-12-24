@@ -118,3 +118,21 @@ describe("numberReviewDisclosure (#366)", () => {
     });
   });
 });
+
+describe("chatDisclosure: images", () => {
+  test("a question with images names them as a category, with no reference to them", () => {
+    const disclosure = chatDisclosure({
+      actor: "user_synthetic_1",
+      turnId: "turn-synthetic-1",
+      threadId: null,
+      mode: "synthetic",
+      messageCount: 1,
+      imageCount: 2,
+      wearables: NONE,
+      noteIds: [],
+      hasTools: false,
+    });
+    expect(disclosure.categories).toEqual(["question text", "images"]);
+    expect(disclosure.refs).toEqual([]);
+  });
+});

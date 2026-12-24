@@ -48,6 +48,17 @@ export const COHORT_PRESETS = {
     endDate: "20260101",
     out: ".synthea/synthea-v4-seed9001",
   },
+  demo: {
+    cohortId: "synthea-v4-seed2412",
+    role: "demo",
+    population: 50,
+    seed: 2412,
+    clinicianSeed: 2413,
+    age: "30-80",
+    referenceDate: "20260101",
+    endDate: "20260101",
+    out: ".synthea/synthea-v4-seed2412",
+  },
 } as const;
 
 export type CohortPresetName = keyof typeof COHORT_PRESETS;
@@ -60,6 +71,16 @@ export type CohortPresetName = keyof typeof COHORT_PRESETS;
  */
 export const EVAL_CONTENT_SHA256 =
   "f4941fab7a56e17f9dd66b6b6e0fbed379dab8c564c6024831c5fd4aa0ba09eb";
+
+/**
+ * `contentSha256` of `--preset demo` (60 patient files: 50 living, 10 who
+ * died), the cohort `bun run demo:load` loads for the Mac app. Two runs on an
+ * arm64 Mac (Apple silicon, Java 21), where the app is packaged, gave this
+ * value; Synthea's floating point can give another on another processor, so
+ * demo:load refuses a different one rather than load other people.
+ */
+export const DEMO_CONTENT_SHA256 =
+  "07d1d8544e234d1108a2f15e5882b1d505b50d78735c04d54422f69f2163496c";
 
 /**
  * How `generate-local.sh` runs Synthea for every cohort, so that the same seeds

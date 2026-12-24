@@ -72,6 +72,9 @@ void main() {
 }
 `;
 
+/** Named so a view that moves the body away (taking the twin apart) can hide the pool under it. */
+export const FLOOR_POOL_NAME = "floor-pool";
+
 export const FloorPool = ({
   object,
   dark,
@@ -116,6 +119,7 @@ export const FloorPool = ({
   const diameter = placement.radius * 2;
   return (
     <mesh
+      name={FLOOR_POOL_NAME}
       geometry={geometry}
       material={material}
       position={[placement.x, placement.y, placement.z]}

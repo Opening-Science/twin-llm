@@ -1,6 +1,7 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { type NextFetchEvent, NextResponse, type NextRequest } from "next/server";
 
+import { isWebsiteOnlyPath } from "@/infrastructure/website-only";
 import { syntheaHostRoute } from "@/features/synthea/synthea-host-route";
 import { SYNTHEA_HOST_HEADER } from "@/features/synthea/synthea-paths";
 import { guardThreadRequest } from "@/features/threads/thread-protection";
@@ -8,7 +9,19 @@ import {
   authOffRefusalResponse,
   checkAuthOffRequest,
 } from "@/infrastructure/auth-off-request-guard";
-import { isAuthDisabled, isSyntheaOnlyServer, syntheaEnv } from "@/infrastructure/env";
+import {
+  isAppMode,
+  isAuthDisabled,
+  isSyntheaOnlyServer,
+  launchTokenSetting,
+  syntheaEnv,
+} from "@/infrastructure/env";
+import {
+  checkLaunchToken,
+  type LaunchToken,
+  launchRefusalResponse,
+  readLaunchToken,
+} from "@/infrastructure/launch-token";
 
 /**
  * Next 16's request hook (formerly `middleware.ts`).
@@ -24,6 +37,12 @@ import { isAuthDisabled, isSyntheaOnlyServer, syntheaEnv } from "@/infrastructur
  * the production override (`isSyntheaOnlyServer`) is that host and nothing
  * else: every other request is not found, so no `Host` header a client sends
  * through a reverse proxy can reach the rest of the app.
+ *
+ * With the Mac app's launch key set (`TWINLLM_LAUNCH_TOKEN`,
+ * infrastructure/launch-token.ts), every request without its cookie is
+ * refused first, with a bare 403, before any of the above. The Mac app's own
+ * server (`TWINLLM_APP=1`) then answers the website's own parts, the Lab and
+ * the Synthea generator, not found (features/app-mode/website-only.ts).
  *
  * One route is left out: `POST /api/gbd/imports` takes GBD files up to 1 GB
  * (#434). Next buffers in memory every request body the proxy sees and cuts
@@ -50,7 +69,12 @@ export type ProxySetup = Readonly<{
   authDisabled: boolean;
   syntheaOnly: boolean;
   syntheaHost: string;
+  launch: LaunchToken;
+  appMode: boolean;
 }>;
+
+// Logged once per process: a key too short to trust refuses every request.
+let saidTooShort = false;
 
 /** The generator host's answer, or null for a request to any other host. */
 const syntheaHostResponse = (
@@ -77,6 +101,15 @@ export const handleRequest = async (
   event: NextFetchEvent,
   setup: ProxySetup,
 ): Promise<Response> => {
+  const launchRefusal = checkLaunchToken(request, setup.launch);
+  if (launchRefusal !== null) {
+    if (launchRefusal === "too-short" && !saidTooShort) {
+      saidTooShort = true;
+      console.error("[proxy] TWINLLM_LAUNCH_TOKEN is too short; refusing every request");
+    }
+    return launchRefusalResponse();
+  }
+  if (setup.appMode && isWebsiteOnlyPath(request.nextUrl.pathname)) return notFound();
   const synthea = syntheaHostResponse(request, setup.syntheaHost);
   if (synthea !== null) return synthea;
   if (setup.syntheaOnly) return notFound();
@@ -96,14 +129,18 @@ const proxy = (request: NextRequest, event: NextFetchEvent): Promise<Response> =
     authDisabled: isAuthDisabled(),
     syntheaOnly: isSyntheaOnlyServer(),
     syntheaHost: syntheaEnv().host,
+    launch: readLaunchToken(launchTokenSetting()),
+    appMode: isAppMode(),
   });
 
 export default proxy;
 
 export const config = {
-  // Everything except Next internals and static files, plus every API route
-  // except the GBD upload (see above; `/api/gbd/imports/<sha256>` stays in).
+  // Everything except Next's own files, the site icon and the folders of
+  // `public/`, and the GBD upload (see above; `/api/gbd/imports/<sha256>`
+  // stays in). Left out by folder, not by a path's ending: a page at
+  // `/docs/x.csv` must still pass the launch key (docs/mac-app.md).
   matcher: [
-    "/((?!api/gbd/imports/?$)(?:(?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest))(?:.*)|api|trpc))(.*)",
+    "/((?!_next/|favicon\\.ico$|brand/|fonts/|geo/|recap/|api/gbd/imports/?$).*)",
   ],
 };

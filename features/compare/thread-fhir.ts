@@ -6,6 +6,12 @@ import { exportSlug, markdownFileName } from "./thread-markdown";
  * The Markdown export as a FHIR R4 DocumentReference (SPEC 9.3): tagged
  * research use only, the Markdown as one base64 attachment. No Patient and
  * no subject: the document names nobody.
+ *
+ * A prompt sent with images appears only as the Markdown's "1 image, not
+ * kept" line, inside the one attachment. No Attachment, Media or Binary
+ * entry stands for an image: each would invite a content type, size, hash or
+ * title (FHIR's own Attachment fields) and, as a separate entry, say more
+ * than the count. The images were never kept, so there is nothing to link.
  */
 
 export const FHIR_TAG_SYSTEM = "https://opening.science/twinllm";

@@ -1,5 +1,5 @@
 import { type ReferenceKind } from "./rater-lines";
-import { type RatedSet } from "./rater-rubric";
+import { RATED_SETS, type RatedSet } from "./rater-rubric";
 import { type RaterScope } from "./rater-sample";
 
 /**
@@ -81,3 +81,9 @@ export const ratePath = (
   const text = query.toString();
   return text === "" ? "/lab/rate" : `/lab/rate?${text}`;
 };
+
+/** "hb, v1h and c3": every set this view rates, so the words never name fewer. */
+export const ratedSetNames = (sets: readonly RatedSet[] = RATED_SETS): string =>
+  sets.length < 2
+    ? sets.join("")
+    : `${sets.slice(0, -1).join(", ")} and ${sets[sets.length - 1] ?? ""}`;

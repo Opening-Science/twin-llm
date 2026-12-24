@@ -184,7 +184,12 @@ const ScoresTable = ({ scores }: Readonly<{ scores: BaseModelScores }>) => (
 const ScoresSection = ({
   entry,
   scores,
-}: Readonly<{ entry: RosterEntry; scores: readonly BaseModelScores[] }>) => (
+  labLink,
+}: Readonly<{
+  entry: RosterEntry;
+  scores: readonly BaseModelScores[];
+  labLink: boolean;
+}>) => (
   <Section id="scores" title="Evaluation of its base model">
     <Muted>
       The evaluation harness calls the base model, not the agent, so these are the
@@ -197,11 +202,18 @@ const ScoresSection = ({
     ) : scores.length === 0 ? (
       <Muted>
         No evaluation run of <span className="font-mono">{entry.baseModel.id}</span> on
-        this machine. The{" "}
-        <Link href="/lab/evaluations" className="underline">
-          Lab&rsquo;s evaluation runs page
-        </Link>{" "}
-        says how to make one.
+        this machine.{" "}
+        {labLink ? (
+          <>
+            The{" "}
+            <Link href="/lab/evaluations" className="underline">
+              Lab&rsquo;s evaluation runs page
+            </Link>{" "}
+            says how to make one.
+          </>
+        ) : (
+          "Evaluations run on the website, not in the Mac app."
+        )}
       </Muted>
     ) : (
       scores.map((table) => <ScoresTable key={table.runId} scores={table} />)
@@ -233,10 +245,13 @@ export const AgentScreen = ({
   entry,
   scores,
   usageNote,
+  labLink = true,
 }: Readonly<{
   entry: RosterEntry;
   scores: readonly BaseModelScores[];
   usageNote: string | null;
+  /** False on the Mac app's server, which has no Lab (docs/mac-app.md). */
+  labLink?: boolean;
 }>) => (
   <article aria-labelledby="agent-name">
     <Link
@@ -272,7 +287,7 @@ export const AgentScreen = ({
     <SkillSection entry={entry} />
     <LiteratureSection entry={entry} />
     <RoutingSection entry={entry} />
-    <ScoresSection entry={entry} scores={scores} />
+    <ScoresSection entry={entry} scores={scores} labLink={labLink} />
     <UsageSection entry={entry} note={usageNote} />
   </article>
 );

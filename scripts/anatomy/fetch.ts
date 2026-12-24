@@ -9,6 +9,8 @@
  *   bun run anatomy:fetch --rigged anny-adult-f   # one rigged demo body
  *   bun run anatomy:fetch --skip-rigged           # everything but the rigged bodies
  *   bun run anatomy:fetch --effect glucose-particles  # one anatomy effect
+ *   bun run anatomy:fetch --skeleton s0859        # the s0859 ribcage (CC BY 4.0)
+ *   bun run anatomy:fetch --nerves hra-f          # one atlas's peripheral nerves (CC BY-SA 4.0)
  *   bun run anatomy:fetch --check                 # report, download nothing
  *
  * Each file is read with a size cap, checked against its pinned SHA-256, and
@@ -43,18 +45,30 @@ import {
 import {
   EFFECT_IDS,
   EFFECTS,
-  EFFECTS_RELEASE_HOSTS,
-  EFFECTS_RELEASE_TAG,
   isEffectId,
   type EffectEntry,
   type EffectId,
 } from "../../packages/anatomy/effects";
 import { resolveAnatomyDir } from "../../packages/anatomy/paths";
 import {
-  RIGGED_ATTRIBUTION,
+  atlasPin,
+  demoBodyPin,
+  effectPin,
+  type PinnedFile,
+  nervePin,
+  riggedPin,
+  skeletonPin,
+} from "../../packages/anatomy/pinned-files";
+import {
+  isNerveAtlasId,
+  NERVE_ATLAS_IDS,
+  NERVES,
+  type NerveAtlasId,
+  type NerveEntry,
+} from "../../packages/anatomy/nerves";
+import { S0859_PIN, S0859_URL } from "../../packages/anatomy/skeletons";
+import {
   RIGGED_BODIES,
-  RIGGED_RELEASE_HOSTS,
-  RIGGED_RELEASE_TAG,
   type RiggedBodyEntry,
 } from "../../packages/anatomy/rigged-bodies";
 import {
@@ -82,37 +96,13 @@ export type FetchDeps = Readonly<{
   demoBodies?: Readonly<Record<DemoBodyId, DemoBodyEntry>>;
   riggedBodies?: Readonly<Record<DemoBodyId, RiggedBodyEntry>>;
   effects?: Readonly<Record<EffectId, EffectEntry>>;
+  /** The s0859 skeleton build's pin and URL (packages/anatomy/skeletons.ts). */
+  skeleton?: Readonly<{ fileName: string; sha256: string; url: string | null }>;
+  /** The peripheral nerve files' pins and URLs (packages/anatomy/nerves.ts). */
+  nerves?: Readonly<Record<NerveAtlasId, NerveEntry>>;
 }>;
 
-/** What fetching needs from an atlas or a demo body pin. */
-type PinnedFile = Readonly<{
-  id: string;
-  name: string;
-  url: string;
-  fileName: string;
-  bytes: number;
-  sha256: string;
-  attribution: string;
-  /** Hosts a redirect may lead to; none means a redirect is an error. */
-  redirectHosts?: readonly string[];
-  /** Added to a failed download, e.g. how to get the file another way. */
-  fallback?: string;
-}>;
-
-const RIGGED_FALLBACK = `It comes from release ${RIGGED_RELEASE_TAG}; bun run anatomy:bake-rigged bakes it locally instead (needs uv).`;
-
-const riggedPin = (entry: RiggedBodyEntry): PinnedFile => ({
-  ...entry,
-  attribution: RIGGED_ATTRIBUTION,
-  redirectHosts: RIGGED_RELEASE_HOSTS,
-  fallback: RIGGED_FALLBACK,
-});
-
-const effectPin = (entry: EffectEntry): PinnedFile => ({
-  ...entry,
-  redirectHosts: EFFECTS_RELEASE_HOSTS,
-  fallback: `It comes from release ${EFFECTS_RELEASE_TAG}.`,
-});
+export const SKELETON_IDS = ["s0859"] as const;
 
 const BODYPARTS3D_NOTE =
   "BodyParts3D: DBCLS relicensed it to CC BY 4.0 on 2025-02-27; written confirmation is still pending (docs/anatomy.md).";
@@ -124,6 +114,8 @@ type Args = Readonly<{
   demoIds: readonly string[];
   riggedIds: readonly string[];
   effectIds: readonly string[];
+  skeletonIds: readonly string[];
+  nerveIds: readonly string[];
   check: boolean;
   skipRigged: boolean;
 }>;
@@ -133,6 +125,8 @@ const parseArgs = (argv: readonly string[]): Args => {
   const demoIds: string[] = [];
   const riggedIds: string[] = [];
   const effectIds: string[] = [];
+  const skeletonIds: string[] = [];
+  const nerveIds: string[] = [];
   let check = false;
   let skipRigged = false;
   for (let i = 0; i < argv.length; i += 1) {
@@ -150,9 +144,15 @@ const parseArgs = (argv: readonly string[]): Args => {
     } else if (argv[i] === "--effect") {
       effectIds.push(argv[i + 1] ?? "");
       i += 1;
+    } else if (argv[i] === "--skeleton") {
+      skeletonIds.push(argv[i + 1] ?? "");
+      i += 1;
+    } else if (argv[i] === "--nerves") {
+      nerveIds.push(argv[i + 1] ?? "");
+      i += 1;
     }
   }
-  return { ids, demoIds, riggedIds, effectIds, check, skipRigged };
+  return { ids, demoIds, riggedIds, effectIds, skeletonIds, nerveIds, check, skipRigged };
 };
 
 type Outcome = "installed" | "present" | "missing" | "failed";
@@ -175,6 +175,12 @@ const fetchOne = async (
   }
 
   const fallback = entry.fallback ? ` ${entry.fallback}` : "";
+  if (entry.url === null) {
+    io.stderr.write(
+      `${entry.name}: ${existing ? "does not match its pin" : `not in ${deps.dir}`}.${fallback}\n`,
+    );
+    return "missing";
+  }
   let response: Response;
   try {
     response = await fetchPinned(deps.fetch, entry.url, entry.redirectHosts);
@@ -204,7 +210,10 @@ const fetchOne = async (
     );
     return "failed";
   }
-  if (bytes.byteLength !== entry.bytes || deps.sha256(bytes) !== entry.sha256) {
+  if (
+    (!entry.sizeIsCap && bytes.byteLength !== entry.bytes) ||
+    deps.sha256(bytes) !== entry.sha256
+  ) {
     io.stderr.write(`Checksum mismatch for ${entry.name}; nothing written.\n`);
     return "failed";
   }
@@ -229,7 +238,26 @@ export const runAnatomyFetch = async (
   const demoBodies = deps.demoBodies ?? DEMO_BODIES;
   const riggedBodies = deps.riggedBodies ?? RIGGED_BODIES;
   const effects = deps.effects ?? EFFECTS;
-  const { ids, demoIds, riggedIds, effectIds, check, skipRigged } = parseArgs(argv);
+  const skeleton = deps.skeleton ?? { ...S0859_PIN, url: S0859_URL };
+  const nerves = deps.nerves ?? NERVES;
+  const { ids, demoIds, riggedIds, effectIds, skeletonIds, nerveIds, check, skipRigged } =
+    parseArgs(argv);
+  const unknownNerves = nerveIds.find((id) => !isNerveAtlasId(id));
+  if (unknownNerves !== undefined) {
+    io.stderr.write(
+      `No nerve file for "${unknownNerves}". Known: ${NERVE_ATLAS_IDS.join(", ")}.\n`,
+    );
+    return 2;
+  }
+  const unknownSkeleton = skeletonIds.find(
+    (id) => !(SKELETON_IDS as readonly string[]).includes(id),
+  );
+  if (unknownSkeleton !== undefined) {
+    io.stderr.write(
+      `Unknown skeleton "${unknownSkeleton}". Known: ${SKELETON_IDS.join(", ")}.\n`,
+    );
+    return 2;
+  }
   const unknown = ids.find((id) => !isAtlasId(id));
   if (unknown !== undefined) {
     io.stderr.write(`Unknown atlas "${unknown}". Known: ${ATLAS_IDS.join(", ")}.\n`);
@@ -250,21 +278,33 @@ export const runAnatomyFetch = async (
     return 2;
   }
   // No selection means everything; naming only atlases (or only demo bodies) fetches just those.
+  // The ribcage and the nerves join "everything" once they have a download.
   const everything =
     ids.length === 0 &&
     demoIds.length === 0 &&
     riggedIds.length === 0 &&
-    effectIds.length === 0;
+    effectIds.length === 0 &&
+    skeletonIds.length === 0 &&
+    nerveIds.length === 0;
   const rigged = everything ? (skipRigged ? [] : DEMO_BODY_IDS) : riggedIds;
   const selected: readonly PinnedFile[] = [
-    ...(everything ? ATLAS_IDS : ids.filter(isAtlasId)).map((id) => atlases[id]),
-    ...(everything ? DEMO_BODY_IDS : demoIds.filter(isDemoBodyId)).map(
-      (id) => demoBodies[id],
+    ...(everything ? ATLAS_IDS : ids.filter(isAtlasId)).map((id) =>
+      atlasPin(atlases[id]),
+    ),
+    ...(everything ? DEMO_BODY_IDS : demoIds.filter(isDemoBodyId)).map((id) =>
+      demoBodyPin(demoBodies[id]),
     ),
     ...rigged.filter(isDemoBodyId).map((id) => riggedPin(riggedBodies[id])),
     ...(everything ? EFFECT_IDS : effectIds.filter(isEffectId)).map((id) =>
       effectPin(effects[id]),
     ),
+    ...(skeletonIds.length > 0 || (everything && skeleton.url)
+      ? [skeletonPin(skeleton)]
+      : []),
+    ...(everything
+      ? NERVE_ATLAS_IDS.filter((id) => nerves[id].url)
+      : nerveIds.filter(isNerveAtlasId)
+    ).map((id) => nervePin(nerves[id])),
   ];
 
   const outcomes: Outcome[] = [];

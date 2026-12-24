@@ -1,4 +1,4 @@
-import { type AtlasId } from "@/packages/anatomy/manifest";
+import { ATLASES, type AtlasId } from "@/packages/anatomy/manifest";
 import { depthPosition, type LayerId } from "@/packages/anatomy/layers";
 import { type OrganSystem } from "@/packages/anatomy/systems";
 
@@ -21,6 +21,10 @@ export const ANATOMY_NOT_INSTALLED_API =
 
 export const EFFECT_NOT_INSTALLED_API =
   "Anatomy effect not installed. Run bun run anatomy:fetch.";
+
+/** API response, read by developers: the nerves are made locally until their download exists. */
+export const NERVES_NOT_INSTALLED_API =
+  "Peripheral nerves not installed. Build them with scripts/blender/fit_nerves.py (docs/anatomy.md).";
 
 /** The install step is in docs/anatomy.md; the page itself never names a command. */
 export const ANATOMY_NOT_INSTALLED = "Reference anatomy is not available here.";
@@ -49,6 +53,90 @@ export const FIT_ATLAS_TOGGLE = "Fit atlas to body";
 /** API response, read by developers, so it may name the commands. */
 export const FITTED_NOT_INSTALLED_API =
   "Fitted atlas not made here. Run bun run blender:fit-atlas, then bun run anatomy:quantise-fitted.";
+
+/** API response, read by developers, so it may name the commands. */
+export const SKELETON_NOT_INSTALLED_API =
+  "Skeleton not made here. Put the pinned s0859 build in the anatomy dir (bun run anatomy:fetch --skeleton s0859 checks it), then run bun run blender:fit-skeleton.";
+/** The credit while s0859's ribcage shows with HRA female (as in NOTICE). */
+export const SKELETON_CREDIT =
+  "Ribs, costal cartilages and sternum derived from case s0859 of the TotalSegmentator dataset v2.0.1 (small subset) by Jakob Wasserthal, doi:10.5281/zenodo.10047263; meshed by open-anatomy and scaled to this atlas's spine by TwinLLM.";
+
+/** The female demo's third view (s0859, option a). */
+export const CT_REFERENCE_LABEL = "CT reference";
+
+/** Taking the twin apart (#935): the toggle, and the hint while apart. */
+export const TAKE_APART = "Take apart";
+
+/** The take-apart slider (#935): its three stops, in order. */
+export const TAKE_APART_STOP_NAMES = {
+  body: "Body",
+  layers: "Layers",
+  pieces: "Every piece",
+} as const;
+/** Each layer's name, under its figure while the layers stand apart. */
+export const TAKE_APART_LAYER_NAMES = {
+  body: "Body",
+  bones: "Bones",
+  organs: "Organs",
+  vessels: "Vessels",
+} as const;
+export const TAKE_APART_RESET = "Reset";
+export const TAKE_APART_LOADING = "Loading the pieces…";
+export const TAKE_APART_FAILED = "The pieces could not be loaded.";
+export const takeApartCount = (count: number): string => `${count} pieces`;
+export const TAKE_APART_HOVER_HINT = "Point at a piece, or tap it, to see its name.";
+/** Said once on the female twin: whose bones these are. */
+export const TAKE_APART_MIXED_BONES_NO_RIBCAGE =
+  "Her pelvis is her own (HRA female); her ribcage could not be loaded here, so the ribs, skull, spine and limbs are BodyParts3D's, from a male donor.";
+export const TAKE_APART_MIXED_BONES =
+  "Her pelvis and ribcage are her own (HRA female and an open CT scan); the skull, spine and limbs are BodyParts3D's, from a male donor.";
+/** The same, with a scan open: its sex is not known, so no "her". */
+export const TAKE_APART_MIXED_BONES_SCAN =
+  "The pelvis and organs are from a female reference atlas and the ribcage from an open CT scan; the skull, spine and limbs are BodyParts3D's, from a male donor.";
+export const TAKE_APART_MIXED_BONES_SCAN_NO_RIBCAGE =
+  "The pelvis and organs are from a female reference atlas; the other bones are BodyParts3D's, from a male donor.";
+export const TAKE_APART_SOURCES = "Sources";
+/** While a scan is apart: its own surface is the Body figure; the rest is reference anatomy. */
+export const TAKE_APART_SCAN_SURFACE =
+  "The body is this scan's own surface. The bones, organs and vessels are reference anatomy, not this person's.";
+/** A scan whose surface could not be read: the Body figure is left out, never the demo body. */
+export const TAKE_APART_SCAN_SURFACE_MISSING =
+  "This scan's surface could not be shown here, so the body is left out. The bones, organs and vessels are reference anatomy, not this person's.";
+/** What each source gives the pieces, before its credit. */
+export const takeApartSourceRole = (
+  source: "hra" | "bodyparts3d" | "s0859" | "anny",
+  female: boolean,
+  ribcage = true,
+): string =>
+  ({
+    hra: female ? "Organs and pelvis" : "Organs",
+    bodyparts3d: female
+      ? ribcage
+        ? "Vessels, skull, spine and limbs"
+        : "Vessels, ribs, skull, spine and limbs"
+      : "Bones and vessels",
+    s0859: "Ribcage",
+    anny: "Body",
+  })[source];
+/** Said wherever BodyParts3D's vessels show. */
+export const TAKE_APART_NECK_NOTE =
+  "Some neck vessels are missing in the source, BodyParts3D.";
+export const BACK_TO_WHOLE = "Back to whole";
+export const APART_HINT = "Tap an organ to look at it on its own.";
+export const APART_ORGAN_HINT =
+  "Drag to turn it. Tap another organ, or go back to the whole body.";
+export const CT_REFERENCE_NOTE =
+  "One woman's torso CT from a public research dataset, shown in its own frame and size, not fitted to this body. It runs from the second rib to the hips: bones, heart, aorta, liver, stomach, pancreas, spleen and kidneys; no lungs, gut, brain or limbs.";
+export const CT_REFERENCE_FAILED = "The CT reference could not be loaded.";
+export const CT_REFERENCE_HEART = "Focus the heart";
+/** The credit while the CT reference shows (as in NOTICE). */
+export const CT_REFERENCE_CREDIT =
+  "CT reference derived from case s0859 of the TotalSegmentator dataset v2.0.1 (small subset) by Jakob Wasserthal, doi:10.5281/zenodo.10047263; meshed by open-anatomy; coloured and smoothed by TwinLLM.";
+/** API response, read by developers, so it may name the command. */
+export const CT_REFERENCE_NOT_INSTALLED_API =
+  "CT reference not here. Put the pinned s0859 build in the anatomy dir; bun run anatomy:fetch --skeleton s0859 checks it.";
+/** BodyParts3D's vessels drawn in an HRA atlas (`fullBodyVesselsOn`). */
+export const VESSELS_CREDIT = `Blood vessels: ${ATLASES.bodyparts3d.attribution} Fitted to this atlas's heart, brain, trachea, spine and legs by TwinLLM.`;
 
 export const HIGHLIGHT_LABEL = "Highlight";
 export const HIGHLIGHT_NONE = "None";
@@ -120,6 +208,19 @@ export const ATLAS_COVERAGE_NOTE: Readonly<Record<AtlasId, string | null>> = {
   "hra-m":
     "Almost no muscle in this atlas. Partial skeleton: no skull, ribs, arms or hands.",
 };
+
+/** HRA female's coverage while the s0859 ribcage shows with it. */
+export const SKELETON_COVERAGE_NOTE =
+  "Almost no muscle in this atlas. Ribs and sternum come from a second donor; no skull, shoulders, arms or hands.";
+
+/** In place of the take-apart slider when the HRA atlas it needs is not installed. */
+export const TAKE_APART_NEEDS_HRA =
+  "Take apart needs the HRA atlas, which isn't installed here.";
+
+/** Added to the coverage note at 0 when the take-apart slider is offered, so
+ * the full skeleton at Layers does not read as a contradiction. */
+export const TAKE_APART_COVERAGE_NOTE =
+  "Taken apart, the bones are a whole skeleton from BodyParts3D.";
 
 /** The slider's aria-valuetext: "Skeleton" or "Between muscle and skeleton". */
 export const depthValueText = (depth: number): string => {

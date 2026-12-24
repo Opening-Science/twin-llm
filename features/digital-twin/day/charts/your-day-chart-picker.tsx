@@ -2,7 +2,7 @@
 
 import { Check, Plus, X } from "lucide-react";
 import { animate } from "motion/mini";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { cn } from "@/infrastructure/ui";
 import { Button } from "@/infrastructure/ui-kit/button";
@@ -12,12 +12,23 @@ import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { PickerCard } from "./picker/picker-card";
 import { PickerFilters } from "./picker/picker-filters";
 import { PickerPagination } from "./picker/picker-pagination";
+import { PanelSaveForm, PickerPanels } from "./picker/picker-panels";
 import { toggleYourDayChart, type YourDayChartId } from "./your-day-charts";
 import {
   type buildPickerCatalog,
   filterPickerCatalog,
   paginatePickerCatalog,
 } from "./your-day-picker-catalog";
+import { type SavedPanel } from "./your-day-panels";
+
+/** Saved panels for the picker (#944); without them the picker has none. */
+export type PickerPanelProps = Readonly<{
+  list: readonly SavedPanel[];
+  onSave: (panel: SavedPanel) => void;
+  onRemove: (name: string) => void;
+  /** Show this panel's charts in place of the ones on screen. */
+  onUse: (panel: SavedPanel) => void;
+}>;
 
 const COPY = YOUR_DAY_COPY.chartPicker;
 const outline =
@@ -30,10 +41,12 @@ export function YourDayChartPicker({
   catalog,
   active,
   onApply,
+  panels,
 }: Readonly<{
   catalog: ReturnType<typeof buildPickerCatalog>;
   active: readonly YourDayChartId[];
   onApply: (ids: readonly YourDayChartId[]) => void;
+  panels?: PickerPanelProps;
 }>) {
   const id = useId();
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
@@ -52,6 +65,13 @@ export function YourDayChartPicker({
   const results = filterPickerCatalog(catalog.entries, query, category);
   const pagination = paginatePickerCatalog(results, page);
   const { entries, pageCount } = pagination;
+  const supported = useMemo(
+    () =>
+      new Set(
+        catalog.entries.flatMap(({ chartId }) => (chartId === null ? [] : [chartId])),
+      ),
+    [catalog],
+  );
 
   useLayoutEffect(() => {
     const direction = pageDirection.current;
@@ -136,7 +156,7 @@ export function YourDayChartPicker({
         id={id}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-intro`}
-        className="border-border bg-background text-foreground m-auto h-[calc(100dvh-20rem)] max-h-none w-[calc(100%-1.5rem)] max-w-4xl flex-col overflow-hidden rounded-2xl border p-0 shadow-xl backdrop:bg-black/55 backdrop:backdrop-blur-xs open:flex focus:outline-none sm:h-[calc(100dvh-clamp(3rem,12dvh,8rem))]"
+        className="border-border bg-background text-foreground m-auto h-[calc(100dvh-3rem)] max-h-none w-[calc(100%-1.5rem)] max-w-4xl flex-col overflow-hidden rounded-2xl border p-0 shadow-xl backdrop:bg-black/55 backdrop:backdrop-blur-xs open:flex focus:outline-none sm:h-[calc(100dvh-clamp(3rem,12dvh,8rem))]"
         onCancel={(event) => {
           event.preventDefault();
           close();
@@ -179,6 +199,19 @@ export function YourDayChartPicker({
           ref={resultsArea}
           className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pt-2 pb-3 sm:px-6"
         >
+          {panels && (
+            <PickerPanels
+              dialogId={id}
+              panels={panels.list}
+              supported={supported}
+              onUse={(panel) => {
+                if (closing.current) return;
+                panels.onUse(panel);
+                close();
+              }}
+              onRemove={panels.onRemove}
+            />
+          )}
           <PickerFilters
             searchRef={search}
             query={query}
@@ -202,7 +235,8 @@ export function YourDayChartPicker({
             <ul
               ref={grid}
               className={cn(
-                "grid auto-rows-(--picker-card-height) gap-3 [--picker-card-height:9rem] sm:grid-cols-2 md:grid-cols-3",
+                // On a phone a card is three short lines, so four or five show.
+                "grid auto-rows-(--picker-card-height) gap-2 [--picker-card-height:4.75rem] sm:grid-cols-2 sm:gap-3 sm:[--picker-card-height:9rem] md:grid-cols-3",
                 // Reserve the same rows on a partial last page so the controls stay put.
                 pageCount > 1 &&
                   "grid-rows-[repeat(9,var(--picker-card-height))] sm:grid-rows-[repeat(5,var(--picker-card-height))] md:grid-rows-[repeat(3,var(--picker-card-height))]",
@@ -230,6 +264,15 @@ export function YourDayChartPicker({
           />
         )}
         <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-4 pt-2 pb-4 sm:px-6 sm:pb-5">
+          {panels && (
+            <PanelSaveForm
+              dialogId={id}
+              draft={draft}
+              panels={panels.list}
+              supported={supported}
+              onSave={panels.onSave}
+            />
+          )}
           <p aria-live="polite" className="text-xs font-medium">
             {COPY.selected(draft.length)}
           </p>

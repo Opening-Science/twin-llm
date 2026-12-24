@@ -93,6 +93,13 @@ import {
   RESULTS_SCHEMA_VERSION,
   type RunMeta,
 } from "./eval-results";
+import {
+  type EarlierRecord,
+  type EarlierTurn,
+  earlierRecord,
+  type FollowUpMessage,
+  followUpMessages,
+} from "./follow-up";
 import { gbdProbeRefusal, type GbdProbeRows, missingEnvNotice } from "./gbd-local-route";
 import { type CacheStore, createCachedModel, findCacheError } from "./model-cache";
 import {
@@ -209,6 +216,12 @@ export type EvalDeps = Readonly<{
   /** False when the run directory already exists. */
   prepareRun: (runId: string) => Promise<boolean>;
   appendResult: (runId: string, line: string) => Promise<void>;
+  /**
+   * Optional: told once, before the first item, how many result lines the run
+   * will append, for the activity feed's progress (docs/activity.md). Nothing
+   * in the results or meta.json depends on it.
+   */
+  announceTotal?: (runId: string, total: number) => Promise<void>;
   writeMeta: (runId: string, json: string) => Promise<void>;
   now: () => number;
   today: () => string;
@@ -448,7 +461,8 @@ const runTurn = (
   model: LanguageModel,
   agent: EvalAgent | null,
   scope: SessionScope,
-  question: string,
+  /** The prompt, after the earlier turns of a follow-up item (v1f). */
+  messages: readonly FollowUpMessage[],
   timeoutMs: number,
   label: string,
   declineWording: DeclineWordingId | null,
@@ -497,7 +511,7 @@ const runTurn = (
       },
       {
         turnId: scope.sessionId,
-        messages: [{ role: "user", content: question }],
+        messages: [...messages],
         wearables: NO_WEARABLES,
         abortSignal: deps.timeoutSignal(timeoutMs),
       },
@@ -676,13 +690,43 @@ const runItem = async (
     return { ...failedLine(item, repeat, spec, resolved.mock), error: "CONTEXT_FAILED" };
   }
   const code = context?.code ?? null;
+  // Follow-up items (v1f): the earlier prompts run first, live, each under its
+  // own audit session, and feed the scored turn's history as the chat does.
+  // Latency, tokens and the audit below are the scored turn's alone.
+  if (item.earlier !== undefined && input.arm !== "tools") {
+    throw new Error("follow-up items run the tools arm only");
+  }
+  const earlierTurns: EarlierTurn[] = [];
+  const earlierRecords: EarlierRecord[] = [];
+  for (const [index, prompt] of (item.earlier ?? []).entries()) {
+    const turn = String(index + 1);
+    const earlierRun = await runTurn(
+      deps,
+      cached.model,
+      agent,
+      { ...scope, sessionId: `${scope.sessionId}:t${turn}` },
+      followUpMessages(earlierTurns, prompt),
+      input.timeoutMs,
+      `${label} t${turn}`,
+      input.declineWording,
+      null,
+    );
+    const done = earlierRun.outcome.kind === "finished" ? earlierRun.outcome : null;
+    const played: EarlierTurn = {
+      prompt,
+      text: done?.finish.text ?? null,
+      document: done?.document ?? null,
+    };
+    earlierTurns.push(played);
+    earlierRecords.push(earlierRecord(played, done?.finish.toolResults.length ?? 0));
+  }
   const startedAt = deps.now();
   const run = await runTurn(
     deps,
     cached.model,
     agent,
     scope,
-    item.question,
+    followUpMessages(earlierTurns, item.question),
     input.timeoutMs,
     label,
     input.declineWording,
@@ -741,6 +785,7 @@ const runItem = async (
     text: finished?.finish.text ?? null,
     answer_text: finished?.finish.parsed.answerText ?? null,
     document: finished?.document ?? null,
+    ...(earlierRecords.length === 0 ? {} : { earlier: earlierRecords }),
     ...(context === null
       ? {
           audit: auditLines(auditRows.rows, finished?.finish.toolResults ?? []),
@@ -1078,6 +1123,18 @@ export const agentMeta = (
         },
       };
 
+/**
+ * How many result lines a run appends: one per repeat of each item, for each
+ * model that resolved, as the loop in `runEval` writes them.
+ */
+export const resultLineCount = (
+  items: readonly Readonly<{ repeat: number }>[],
+  models: readonly unknown[],
+  resolved: readonly unknown[],
+): number =>
+  models.filter((_, index) => resolved[index]).length *
+  items.reduce((sum, item) => sum + item.repeat, 0);
+
 export const runEval = async (
   argv: readonly string[],
   io: EvalIo,
@@ -1100,6 +1157,7 @@ export const runEval = async (
     io.stdout.write(
       `Run ${runId}: ${items.length} items × ${models.length} models, arm ${options.arm}${options.replay ? " (replay)" : ""}\n`,
     );
+    await deps.announceTotal?.(runId, resultLineCount(items, models, resolved));
 
     const lines: ResultLine[] = [];
     for (const [index, spec] of models.entries()) {

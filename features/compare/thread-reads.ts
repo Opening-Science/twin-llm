@@ -9,6 +9,7 @@ import { findAppUserId } from "@/infrastructure/current-user";
 import { database } from "@/infrastructure/database";
 import { cipherForUser } from "@/infrastructure/field-cipher-runtime";
 
+import { uncheckedAnswersSetting } from "./chat-settings";
 import type { OwnedThread } from "./conversation";
 import { loadOwnedThread, type StoredThread, type ThreadReads } from "./owned-thread";
 
@@ -33,6 +34,7 @@ const readThread = async (threadId: string): Promise<StoredThread | null> => {
           skillName: true,
           bubbleTextSealed: true,
           origin: true,
+          imageCount: true,
           answers: {
             orderBy: { openedAt: "asc" },
             select: {
@@ -70,6 +72,7 @@ const readThread = async (threadId: string): Promise<StoredThread | null> => {
       skill: exchange.skillName,
       label: exchange.bubbleTextSealed,
       scheduled: exchange.origin === "schedule",
+      imageCount: exchange.imageCount,
       responses: exchange.answers.map((answer) => ({
         id: answer.id,
         modelId: answer.answererRef,
@@ -102,5 +105,6 @@ export const threadReads: ThreadReads = {
 
 export const ownedThread = cache(
   async (threadId: string): Promise<OwnedThread> =>
-    (await loadOwnedThread(threadId, threadReads)) ?? notFound(),
+    (await loadOwnedThread(threadId, threadReads, await uncheckedAnswersSetting())) ??
+    notFound(),
 );

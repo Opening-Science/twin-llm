@@ -56,7 +56,13 @@ describe("framing headers", () => {
 });
 
 const SYNTHEA = "synthea.example.test";
-const LOCAL = { authDisabled: true, syntheaOnly: false, syntheaHost: SYNTHEA } as const;
+const LOCAL = {
+  authDisabled: true,
+  syntheaOnly: false,
+  syntheaHost: SYNTHEA,
+  launch: { kind: "off" },
+  appMode: false,
+} as const;
 const SYNTHEA_ONLY = { ...LOCAL, syntheaOnly: true } as const;
 
 const answer = (
@@ -114,5 +120,118 @@ describe("proxy on a server that serves only the Synthea generator", () => {
     const jobs = await answer("/api/synthea/jobs", { host: SYNTHEA }, SYNTHEA_ONLY);
     expect(passedOn(jobs)).toBe(true);
     expect((await answer("/start", { host: SYNTHEA }, SYNTHEA_ONLY)).status).toBe(404);
+  });
+});
+
+describe("proxy with the Mac app's launch key", () => {
+  const KEY = "k".repeat(64);
+  const APP = { ...LOCAL, launch: { kind: "on", token: KEY } } as const;
+  const local = { host: "localhost:3000" };
+
+  test("unset, nothing changes", async () => {
+    expect(passedOn(await answer("/", local, LOCAL))).toBe(true);
+  });
+
+  test("a page or API request with the key's cookie goes on", async () => {
+    for (const path of ["/", "/api/chat", "/lab/evaluations"]) {
+      const response = await answer(
+        path,
+        { ...local, cookie: `twinllm_launch=${KEY}` },
+        APP,
+      );
+      expect(passedOn(response)).toBe(true);
+    }
+  });
+
+  test("without it, or with another value, the answer is a bare 403", async () => {
+    const cookies = [
+      undefined,
+      "theme=dark",
+      `twinllm_launch=${"x".repeat(64)}`,
+      `twinllm_launch=${KEY.slice(1)}`,
+      `twinllm_launch=${KEY}x`,
+      "twinllm_launch=",
+    ];
+    for (const cookie of cookies) {
+      const response = await answer(
+        "/api/chat",
+        cookie === undefined ? local : { ...local, cookie },
+        APP,
+      );
+      expect(response.status).toBe(403);
+      expect(passedOn(response)).toBe(false);
+      expect(await response.text()).toBe("");
+    }
+  });
+
+  test("it comes before the Synthea host and the auth-off checks", async () => {
+    const response = await answer("/", { host: SYNTHEA }, APP);
+    expect(response.status).toBe(403);
+    const forwarded = await answer(
+      "/",
+      { host: "localhost", "x-real-ip": "203.0.113.7", cookie: `twinllm_launch=${KEY}` },
+      APP,
+    );
+    expect(forwarded.status).toBe(403);
+    expect(passedOn(forwarded)).toBe(false);
+  });
+
+  test("a key too short to trust refuses everything, the right cookie included", async () => {
+    const response = await answer(
+      "/",
+      { ...local, cookie: "twinllm_launch=short" },
+      { ...LOCAL, launch: { kind: "too-short" } },
+    );
+    expect(response.status).toBe(403);
+  });
+});
+
+describe("proxy on the Mac app's own server (TWINLLM_APP=1)", () => {
+  const KEY = "k".repeat(64);
+  const APP_MODE = {
+    ...LOCAL,
+    launch: { kind: "on", token: KEY },
+    appMode: true,
+  } as const;
+  const withKey = { host: "127.0.0.1:3000", cookie: `twinllm_launch=${KEY}` };
+
+  test("the Lab and the Synthea generator are not found, with the key", async () => {
+    const paths = [
+      "/lab",
+      "/lab/",
+      "/lab/evaluations",
+      "/lab/rate?set=hb",
+      "/synthea",
+      "/synthea/docs",
+      "/api/synthea/jobs",
+      "/api/synthea/jobs/x/download",
+    ];
+    const answers = await Promise.all(
+      paths.map(async (path) => {
+        const response = await answer(path, withKey, APP_MODE);
+        return [path, response.status, passedOn(response)];
+      }),
+    );
+    expect(answers).toEqual(paths.map((path) => [path, 404, false]));
+  });
+
+  test("without the key they are refused first, like every page", async () => {
+    const response = await answer("/lab", { host: "127.0.0.1:3000" }, APP_MODE);
+    expect(response.status).toBe(403);
+  });
+
+  test("the rest of the app goes on, the activity feed included", async () => {
+    const paths = ["/", "/labx", "/docs", "/customize/data", "/api/activity/events"];
+    const answers = await Promise.all(
+      paths.map(async (path) => passedOn(await answer(path, withKey, APP_MODE))),
+    );
+    expect(answers).toEqual(paths.map(() => true));
+  });
+
+  test("the website keeps its Lab and generator", async () => {
+    const website = { ...APP_MODE, appMode: false } as const;
+    for (const path of ["/lab", "/synthea", "/api/synthea/jobs"]) {
+      expect(passedOn(await answer(path, withKey, website))).toBe(true);
+    }
   });
 });

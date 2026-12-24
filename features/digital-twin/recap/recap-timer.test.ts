@@ -7,6 +7,10 @@ import {
   flightCardLength,
   isDue,
   progressOf,
+  heldForTwin,
+  TWIN_WAIT_MS,
+  twinStateOf,
+  waitsForTwin,
 } from "./recap-timer";
 
 describe("the card timer", () => {
@@ -49,5 +53,35 @@ describe("the globe card without its flight (review, #1022)", () => {
   test("a flying globe still moves on a breath after landing", () => {
     expect(flightCardLength(14000, 6000, 7000, false)).toBe(7000 + AFTER_FLIGHT_MS);
     expect(flightCardLength(14000, 6000, null, false)).toBe(14000);
+  });
+});
+
+describe("a card that waits for its twin", () => {
+  test("only the heart card waits for its organs", () => {
+    expect(waitsForTwin("heart")).toBe(true);
+    expect(waitsForTwin("activity")).toBe(false);
+    expect(waitsForTwin("sleep")).toBe(false);
+  });
+
+  test("its timer is held while the organs load, and runs once they have drawn", () => {
+    expect(heldForTwin("heart", "loading", false)).toBe(true);
+    expect(heldForTwin("heart", "ready", false)).toBe(false);
+  });
+
+  test("a view that cannot load holds nothing, and the cap ends the wait", () => {
+    expect(heldForTwin("heart", "unavailable", false)).toBe(false);
+    expect(heldForTwin("heart", "loading", true)).toBe(false);
+    expect(heldForTwin("activity", "loading", false)).toBe(false);
+  });
+
+  test("an atlas that failed to load holds nothing, like one that cannot load", () => {
+    expect(twinStateOf("failed")).toBe("unavailable");
+    expect(heldForTwin("heart", twinStateOf("failed"), false)).toBe(false);
+    expect(twinStateOf("loading")).toBe("loading");
+    expect(twinStateOf("ready")).toBe("ready");
+  });
+
+  test("the cap is longer than a cold atlas load but still a cap", () => {
+    expect(TWIN_WAIT_MS).toBe(12_000);
   });
 });

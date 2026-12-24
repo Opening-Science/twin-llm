@@ -1,6 +1,10 @@
 import type { ChatRequest } from "@/features/chat/chat-request";
 import type { RunningAnswer } from "@/features/chat/running-answers";
-import { createStartAnswer, type StartAnswerDeps } from "@/features/chat/start-answer";
+import {
+  type AnswerModel,
+  createStartAnswer,
+  type StartAnswerDeps,
+} from "@/features/chat/start-answer";
 import type { CatalogAgent } from "@/infrastructure/model-catalog";
 import type { AnswerStatus } from "@/infrastructure/answer-state";
 
@@ -41,7 +45,7 @@ export const createAnswerStart = (deps: AnswerStartDeps) => {
     appUserId: string,
     call: ChatRequest,
     agent: CatalogAgent | null = null,
-    model: Readonly<{ canThink: boolean }> = { canThink: false },
+    model: AnswerModel = { canThink: false },
     stop: RunningAnswer | null = null,
   ): Promise<Response> => {
     try {

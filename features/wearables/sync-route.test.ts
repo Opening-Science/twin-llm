@@ -5,6 +5,7 @@ import type { PersonalRead } from "@/infrastructure/personal-read-audit";
 
 import {
   createWearableSyncHandler,
+  datedMetricCount,
   type WearableSyncDeps,
   type WearableSyncProvider,
   type WearableSyncRequest,
@@ -137,9 +138,27 @@ describe("POST /api/{provider}/sync", () => {
     );
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, metricCount: 1, window: WINDOW });
+    expect(await res.json()).toEqual({
+      ok: true,
+      metricCount: 1,
+      datedMetricCount: 0,
+      window: WINDOW,
+    });
     expect(syncCalls).toEqual([[USER_ID, { sandbox: true, ...WINDOW }]]);
     expect(logged).toEqual([]);
+  });
+
+  test("counts only the metrics that belong to a day", () => {
+    expect(
+      datedMetricCount([
+        { key: "personal.age", value: 41 },
+        { key: "sleep.score.long_sleep.2026-01-02", value: 80, date: "2026-01-02" },
+        { key: "whoop.recovery.score.2026-01-03", value: 64, date: "2026-01-03" },
+        { key: "broken", date: "" },
+        null,
+        "text",
+      ]),
+    ).toBe(2);
   });
 
   test("a sync writes one audit row with the metric count, no values", async () => {
@@ -257,6 +276,57 @@ describe("POST /api/{provider}/sync", () => {
 
       expect(res.status).toBe(401);
       expect(await res.json()).toEqual({ error: signIn });
+      expect(syncCalls).toEqual([]);
+    });
+  }
+
+  // #1101: a range the sync cannot cover used to sync the last 14 days and
+  // still answer ok, so it looked as if the whole range had synced.
+  for (const { provider } of PROVIDERS) {
+    test(`${provider}: a 91-day range returns 400 naming the 90-day limit, and never syncs`, async () => {
+      const before = disclosures.length;
+      const res = await createWearableSyncHandler(deps(provider))(
+        syncRequest({ startDate: "2026-01-01", endDate: "2026-04-01" }),
+      );
+
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({
+        error: "A sync covers at most 90 days; this range is 91 days.",
+      });
+      expect(syncCalls).toEqual([]);
+      expect(auditRows).toEqual([]);
+      expect(disclosures.length).toBe(before);
+    });
+  }
+
+  test("a 90-day range is synced as asked", async () => {
+    const range = { startDate: "2026-01-01", endDate: "2026-03-31" };
+    const res = await createWearableSyncHandler(deps("oura"))(syncRequest(range));
+    expect(res.status).toBe(200);
+    expect(syncCalls).toEqual([[USER_ID, { sandbox: undefined, ...range }]]);
+  });
+
+  for (const [why, body, error] of [
+    [
+      "a missing end date",
+      { startDate: "2026-01-01" },
+      "Give both a start and an end date, or neither for the last 14 days.",
+    ],
+    [
+      "a day that does not exist",
+      { startDate: "2026-02-30", endDate: "2026-03-02" },
+      "Dates must be real days, written as YYYY-MM-DD.",
+    ],
+    [
+      "a start after the end",
+      { startDate: "2026-03-02", endDate: "2026-03-01" },
+      "The start date is after the end date.",
+    ],
+  ] as const) {
+    test(`${why} returns 400 with the reason, and never syncs`, async () => {
+      const res = await createWearableSyncHandler(deps("whoop"))(syncRequest(body));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error });
       expect(syncCalls).toEqual([]);
     });
   }

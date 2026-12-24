@@ -10,12 +10,14 @@ import { isWearableSourceId } from "@/infrastructure/wearable-provenance";
 
 import { isWithheld } from "./answer-text";
 import type { AnswerState } from "./conversation";
+import { DEFAULT_UNCHECKED_ANSWERS, type UncheckedAnswers } from "./unchecked-answers";
 import { storedAsLiveParts, storedToolCards } from "./tool-cards";
 
 /**
  * A stored answer row as the view's answer state (SERVER-SPEC 3.6, SPEC
  * 8.5): what may leave the server. A withheld answer's words, views and
- * number links stay here; tool outputs stay here except the views
+ * number links stay here (an answer that looked nothing up is withheld
+ * only when such answers are, `unchecked-answers.ts`); tool outputs stay here except the views
  * themselves and a population profile's frame; number sources say which
  * call and row hold a number, never the value read.
  */
@@ -74,7 +76,10 @@ const metricsOf = (row: StoredAnswerRow): ModelResponseMetrics => ({
   costUsd: row.costUsd,
 });
 
-export const savedAnswer = (row: StoredAnswerRow): AnswerState => {
+export const savedAnswer = (
+  row: StoredAnswerRow,
+  unchecked: UncheckedAnswers = DEFAULT_UNCHECKED_ANSWERS,
+): AnswerState => {
   const base = { id: row.id, modelId: row.modelId, modelName: row.modelName };
   const completedAt = row.completedAt?.toISOString() ?? null;
   if (row.status === "REFUSED") {
@@ -91,7 +96,7 @@ export const savedAnswer = (row: StoredAnswerRow): AnswerState => {
     return { ...base, status: "STREAMING", text: "", metrics: null };
   }
   const document = toResponseDocument(row.responseDocument);
-  const withheld = isWithheld(document);
+  const withheld = isWithheld(document, unchecked);
   const stored = toStoredToolParts(row.toolParts) ?? [];
   const parts = storedAsLiveParts(stored);
   const text = withheld ? "" : row.text;

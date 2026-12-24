@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { shareFileName, wrapLines } from "./recap-save";
+import {
+  bigLines,
+  bigSizeOf,
+  centredTop,
+  footerLines,
+  shareFileName,
+  wrapLines,
+} from "./recap-save";
 
 describe("wrapLines", () => {
   const measure = (line: string) => line.length;
@@ -47,6 +54,18 @@ describe("twinPlacement", () => {
     const place = twinPlacement({ width: 300, height: 400 }, 1080, 820);
     expect(place.y).toBeGreaterThanOrEqual(820);
     expect(place.y + place.height).toBeLessThanOrEqual(TWIN_BOX.bottom);
+  });
+
+  test("ends higher when the picture keeps room for a note under it", async () => {
+    const { twinPlacement, TWIN_BOX } = await import("./recap-save");
+    const place = twinPlacement(
+      { width: 400, height: 400 },
+      1080,
+      TWIN_BOX.top,
+      TWIN_BOX.bottom - 56,
+    );
+    expect(place.y).toBeGreaterThanOrEqual(TWIN_BOX.top);
+    expect(place.y + place.height).toBeLessThanOrEqual(TWIN_BOX.bottom - 56);
   });
 });
 
@@ -108,5 +127,73 @@ describe("brand fonts on saved cards", () => {
       null,
     );
     expect(fonts).toContain(`700 104px ${BRAND_FONTS.sans}`);
+  });
+});
+
+describe("bigSizeOf", () => {
+  // A monospace stand-in: every character is 0.6 of the font size wide.
+  const mono = (line: string, size: number) => line.length * size * 0.6;
+
+  test("keeps a short number at full size", () => {
+    expect(bigSizeOf("55 bpm", 888, mono)).toBe(150);
+  });
+
+  test('shrinks "7 hr 24 min" until it fits on one line', () => {
+    const size = bigSizeOf("7 hr 24 min", 888, mono);
+    expect(size).toBeLessThan(150);
+    expect(mono("7 hr 24 min", size)).toBeLessThanOrEqual(888);
+  });
+
+  test("stops at the floor for words that cannot fit on one line", () => {
+    expect(bigSizeOf("a".repeat(40), 888, mono)).toBe(88);
+  });
+});
+
+describe("footerLines", () => {
+  const measure = (line: string) => line.length;
+  const footer = "TwinLLM · Personal wearable data · not clinical advice";
+
+  test("keeps the footer on one line when it fits", () => {
+    expect(footerLines(footer, 60, measure)).toEqual([footer]);
+  });
+
+  test("splits at its last dot when it does not", () => {
+    expect(footerLines(footer, 34, measure)).toEqual([
+      "TwinLLM · Personal wearable data",
+      "not clinical advice",
+    ]);
+  });
+
+  test("word-wraps when even the halves are too long", () => {
+    expect(footerLines(footer, 12, measure).every((line) => line.length <= 12)).toBe(
+      true,
+    );
+  });
+});
+
+describe("bigLines", () => {
+  const measure = (line: string) => line.length;
+  const big = "7 hr 21 min · 9,726";
+
+  test("keeps the big words on one line when they fit", () => {
+    expect(bigLines(big, 30, measure)).toEqual([big]);
+  });
+
+  test("splits at the dot, leaving no dot at a line's end", () => {
+    expect(bigLines(big, 15, measure)).toEqual(["7 hr 21 min", "9,726"]);
+  });
+
+  test("word-wraps when there is no dot", () => {
+    expect(bigLines("Steady sleeper", 8, measure)).toEqual(["Steady", "sleeper"]);
+  });
+});
+
+describe("centredTop", () => {
+  test("centres a short block in the room", () => {
+    expect(centredTop(200, 300, 1700)).toBe(900);
+  });
+
+  test("never starts above the top when the block fills the room", () => {
+    expect(centredTop(2000, 300, 1700)).toBe(300);
   });
 });

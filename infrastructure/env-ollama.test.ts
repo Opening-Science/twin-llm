@@ -42,3 +42,40 @@ describe("OLLAMA_NUM_CTX", () => {
     );
   });
 });
+
+describe("OLLAMA_FIRST_BYTE_TIMEOUT_S and OLLAMA_IDLE_TIMEOUT_S", () => {
+  test("default to 180 s and 120 s, also when blank", () => {
+    const env = parseServerEnv(BASE);
+    expect([env.OLLAMA_FIRST_BYTE_TIMEOUT_S, env.OLLAMA_IDLE_TIMEOUT_S]).toEqual([
+      180, 120,
+    ]);
+    const blank = parseServerEnv({
+      ...BASE,
+      OLLAMA_FIRST_BYTE_TIMEOUT_S: "",
+      OLLAMA_IDLE_TIMEOUT_S: "",
+    });
+    expect([blank.OLLAMA_FIRST_BYTE_TIMEOUT_S, blank.OLLAMA_IDLE_TIMEOUT_S]).toEqual([
+      180, 120,
+    ]);
+  });
+
+  test("take other whole numbers of seconds", () => {
+    const env = parseServerEnv({
+      ...BASE,
+      OLLAMA_FIRST_BYTE_TIMEOUT_S: "600",
+      OLLAMA_IDLE_TIMEOUT_S: "30",
+    });
+    expect([env.OLLAMA_FIRST_BYTE_TIMEOUT_S, env.OLLAMA_IDLE_TIMEOUT_S]).toEqual([
+      600, 30,
+    ]);
+  });
+
+  test("refuse zero and fractions", () => {
+    expect(parseError({ ...BASE, OLLAMA_FIRST_BYTE_TIMEOUT_S: "0" })).toContain(
+      "  - OLLAMA_FIRST_BYTE_TIMEOUT_S: OLLAMA_FIRST_BYTE_TIMEOUT_S must be above 0",
+    );
+    expect(parseError({ ...BASE, OLLAMA_IDLE_TIMEOUT_S: "1.5" })).toContain(
+      "  - OLLAMA_IDLE_TIMEOUT_S: OLLAMA_IDLE_TIMEOUT_S must be a whole number of seconds",
+    );
+  });
+});

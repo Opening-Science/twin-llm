@@ -34,6 +34,7 @@ import {
 } from "@/infrastructure/wearable-source-audit";
 import type { AppendInput } from "@/packages/audit/append";
 
+import { chatImagesEvent, checkChatImages } from "./chat-images";
 import type { ChatRequest } from "./chat-request";
 import type { RunningAnswer } from "./running-answers";
 import type { StreamContext } from "./stream-model-response";
@@ -99,6 +100,15 @@ import { NO_WEARABLES, type WearableContext } from "./wearable-context";
  *
  * Stop (#373): the chat route passes `stop` so `POST /api/chat/stop` can end
  * the answer. A scheduled run (#54) passes none, so it runs to its end.
+ *
+ * Images: a question's attached images are checked first, before any other
+ * rule (`checkChatImages`): only the last message may carry them, at most
+ * four, each a PNG, JPEG or WebP by its first bytes and at most 5 MB, and
+ * only when the chat model runs on this machine. A model that lists `vision`
+ * (`canSee`) gets them: the `chat.images` audit row (count, and the digest of
+ * each image's type, size and SHA-256, never the bytes) is written after every
+ * other check and before the model is called; if that write fails, the model
+ * is not called. Any other model gets the words only.
  */
 
 export type ChatProviderSettings = Readonly<{
@@ -138,6 +148,17 @@ export type StartAnswerDeps = Readonly<{
   ) => Promise<void>;
 }>;
 
+/**
+ * What the called model can do: `canThink` when Ollama lists `thinking`,
+ * `noTools` when it lists capabilities without `tools`, `canSee` when it
+ * lists `vision`.
+ */
+export type AnswerModel = Readonly<{
+  canThink: boolean;
+  noTools?: boolean;
+  canSee?: boolean;
+}>;
+
 type Refusal = Readonly<{ code: string; error: string }>;
 
 export const createStartAnswer =
@@ -147,8 +168,7 @@ export const createStartAnswer =
     appUserId: string,
     call: ChatRequest,
     agent: CatalogAgent | null = null,
-    /** What the called model can do: `canThink` when Ollama lists `thinking`. */
-    model: Readonly<{ canThink: boolean }> = { canThink: false },
+    model: AnswerModel = { canThink: false },
     stop: RunningAnswer | null = null,
   ): Promise<Response> => {
     const refuse = async (
@@ -158,6 +178,11 @@ export const createStartAnswer =
       await deps.markRefused({ turnId: call.turnId, modelId: call.modelId, sentence });
       return Response.json({ code: refusal.code, error: refusal.error }, { status: 400 });
     };
+
+    const imageCheck = checkChatImages(call.messages, {
+      chatIsLocal: deps.chatIsLocal(),
+    });
+    if (!imageCheck.ok) return refuse(imageCheck.refusal);
 
     const settings = deps.settings();
     const agentSkill = call.skill === undefined ? (agent?.skill ?? null) : null;
@@ -280,6 +305,13 @@ export const createStartAnswer =
       effortEvent(effort, { actor: actorId, sessionId: call.turnId, modelId }),
     );
 
+    const images = model.canSee === true ? imageCheck.images : [];
+    if (images.length > 0) {
+      await deps.appendAudit(
+        chatImagesEvent(images, { actor: actorId, sessionId: call.turnId, modelId }),
+      );
+    }
+
     const notes =
       deps.loadTwinNotes === undefined
         ? null
@@ -319,6 +351,12 @@ export const createStartAnswer =
       ...(twinNotes === null ? {} : { twinNotes }),
       ...(stop === null ? {} : { stop }),
       effort,
+      ...(model.noTools === true ? { noTools: true } : {}),
+      ...(images.length === 0
+        ? {}
+        : {
+            images: images.map(({ mediaType, data }) => ({ mediaType, data })),
+          }),
       ...summaries,
     });
   };

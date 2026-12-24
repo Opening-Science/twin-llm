@@ -24,10 +24,13 @@ export const EffortPicker = ({
   effort,
   onChange,
   disabled = false,
+  container,
 }: Readonly<{
   effort: EffortLevel;
   onChange: (effort: EffortLevel) => void;
   disabled?: boolean;
+  /** Where the panel is drawn; inside the phone's ask sheet, the sheet itself. */
+  container?: HTMLElement | null;
 }>) => {
   const inputId = useId();
   const lineId = useId();
@@ -44,7 +47,18 @@ export const EffortPicker = ({
           {copy.label}
         </span>
       </PopoverTrigger>
-      <PopoverContent side="top" className="w-80 p-4">
+      <PopoverContent
+        // In the phone's ask sheet the panel opens under its row, the sheet's
+        // full width, clear of the row names and the screen edge.
+        side={container === undefined || container === null ? "top" : "bottom"}
+        align={container === undefined || container === null ? "center" : "end"}
+        collisionPadding={16}
+        className={cn(
+          "max-w-[calc(100vw-2rem)] p-4",
+          container === undefined || container === null ? "w-80" : "w-[calc(100vw-2rem)]",
+        )}
+        container={container}
+      >
         <label htmlFor={inputId} className="flex items-baseline justify-between text-sm">
           <span className="font-medium">Effort</span>
           <span

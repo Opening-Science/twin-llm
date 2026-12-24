@@ -59,6 +59,7 @@ const refusedResponse = (result: Refused): Response =>
 /** The unlock cookie: a session cookie the page's scripts cannot read. */
 export const unlockCookie = (token: string, secure: boolean): string =>
   [
+    // The Mac companion's activity feed relies on this name, Path and SameSite (docs/activity.md).
     `${VAULT_COOKIE}=${token}`,
     "Path=/",
     "HttpOnly",

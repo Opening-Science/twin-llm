@@ -11,13 +11,19 @@ import {
   useState,
 } from "react";
 
+import { hoursMinutes } from "@/infrastructure/charts/kit";
+
 import { RecapCardBody } from "./recap-cards";
+import { PICKED_PERSON_COPY } from "../picked-person";
 import { RECAP_COPY as COPY } from "./recap-copy";
+import { RecapCopyProvider } from "./recap-copy-context";
+import { recapLink } from "./recap-link";
 import {
   type Recap,
   type RecapAccent,
   RECAP_PERIODS,
   type RecapPeriod,
+  savedOf,
 } from "./recap-model";
 import {
   cardAnnouncement,
@@ -29,7 +35,14 @@ import {
 import { posterFor, shareTextOf } from "./recap-poster";
 import { shareRoute } from "./recap-route";
 import { RecapReceipt } from "./recap-receipt";
-import { type TwinCapture } from "../kiosk/kiosk-twin";
+import { shareChartOf } from "./recap-share-chart";
+import {
+  createCaptureWait,
+  saveOutcome,
+  saveStillWanted,
+  showCard,
+  type TwinPicture,
+} from "./recap-twin-capture";
 import {
   type Poster,
   posterFile,
@@ -44,8 +57,12 @@ import {
   type CardClock,
   cardLength,
   flightCardLength,
+  heldForTwin,
   isDue,
   progressOf,
+  TWIN_WAIT_MS,
+  type TwinState,
+  waitsForTwin,
 } from "./recap-timer";
 import {
   CARD_MS,
@@ -104,12 +121,41 @@ export const RecapStory = ({
   initialCard,
   closeHref,
   basePath,
+  data = "synthetic",
+  bodyUrl = null,
+  noteOverride,
 }: Readonly<{
   recap: Recap;
   initialCard?: string;
   closeHref: string;
   basePath: string;
+  /**
+   * Whose numbers these are: the demo's, the viewer's own, or a scan
+   * subject's. Real numbers start hidden, so a saved or shared card carries
+   * none unless the viewer shows them.
+   */
+  data?: "synthetic" | "own" | "subject";
+  /** The person's own scan for the body views (personal mode); null keeps the demo body. */
+  bodyUrl?: string | null;
+  /** A line every card carries in place of the usual one, e.g. your own data on the demo body. */
+  noteOverride?: string;
 }>) => {
+  const note =
+    noteOverride ??
+    (data === "own" ? COPY.own : data === "subject" ? COPY.subject : COPY.synthetic);
+  // Saved cards and copied text carry the same line with TwinLLM before it.
+  const footer =
+    data === "own" || data === "subject" ? COPY.shareFooter : COPY.shareFooterSynthetic;
+  // The closing card and the walking card always draw the demo body: on real
+  // data they say so, and so does the poster saved from the closing card.
+  const demoNote =
+    data === "own"
+      ? PICKED_PERSON_COPY.recap.onDemoBody
+      : data === "subject"
+        ? PICKED_PERSON_COPY.recap.subjectOnDemoBody
+        : undefined;
+  const posterFooter =
+    data === "synthetic" ? footer : PICKED_PERSON_COPY.recap.posterFooterOnDemoBody;
   const router = useRouter();
   const reduced = usePrefersReduced();
   const sheetHeading = useId();
@@ -125,15 +171,18 @@ export const RecapStory = ({
   const [speed, setSpeed] = useState<Speed>(1);
   const [answered, setAnswered] = useState(false);
   const [sheet, setSheet] = useState<"receipt" | "settings" | null>(null);
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState(data !== "synthetic");
   const [saving, setSaving] = useState<Saving>("idle");
   const [landedAt, setLandedAt] = useState<number | null>(null);
   const [stillOnly, setStillOnly] = useState(false);
   const onGlobeStill = useCallback(() => setStillOnly(true), []);
+  const [twin, setTwin] = useState<TwinState>("loading");
+  const [twinWaitedOut, setTwinWaitedOut] = useState(false);
   const fill = useRef<HTMLSpanElement>(null);
   const cardElement = useRef<HTMLElement>(null);
   const press = useRef<Press | null>(null);
-  const twinCapture = useRef<TwinCapture | null>(null);
+  // The closing card's twin, once it has finished its sweep (recap-twin-capture.ts).
+  const [twinWait] = useState(createCaptureWait);
   const root = useRef<HTMLDivElement>(null);
   const sheetElement = useRef<HTMLElement>(null);
 
@@ -167,14 +216,26 @@ export const RecapStory = ({
     trapRef.current = trap;
   });
 
-  const onTwinCapture = useCallback((capture: TwinCapture | null) => {
-    twinCapture.current = capture;
-  }, []);
+  const onTwinCapture = useCallback(
+    (twin: TwinPicture) => twinWait.set(twin),
+    [twinWait],
+  );
+
   const card = recap.cards[index]!;
+  // Which card is shown, for a Save that waits on its twin.
+  const shownCardKey = useRef("");
+  const setShownCard = useCallback((key: string) => {
+    shownCardKey.current = key;
+  }, []);
+  // Recap closed (or the card changing): no card is shown until the next one says so.
+  useEffect(
+    () => showCard(setShownCard, `${recap.period}:${card.id}`),
+    [recap.period, card.id, setShownCard],
+  );
   const last = index === count - 1;
 
   const periodHref = useCallback(
-    (period: RecapPeriod) => `${basePath}?period=${period}`,
+    (period: RecapPeriod) => recapLink(basePath, { period }),
     [basePath],
   );
 
@@ -188,6 +249,8 @@ export const RecapStory = ({
     setIndex(next);
     setLandedAt(null);
     setStillOnly(false);
+    setTwin("loading");
+    setTwinWaitedOut(false);
     setSaving("idle");
     setSheet(null);
     setAnswered(false);
@@ -202,17 +265,17 @@ export const RecapStory = ({
   );
 
   // The address names the card, so a link or a reload opens on it.
+  // The prototype's street map switch (?map=1) stays on as cards change.
   useEffect(() => {
-    window.history.replaceState(
-      null,
-      "",
-      `${basePath}?period=${recap.period}&card=${card.id}`,
-    );
+    const link = recapLink(basePath, { period: recap.period, card: card.id });
+    const streetMap = new URLSearchParams(window.location.search).get("map") === "1";
+    window.history.replaceState(null, "", streetMap ? `${link}&map=1` : link);
   }, [basePath, recap.period, card.id]);
 
   // The timer fills the open segment, then the story moves on. Time on a
   // card survives a pause (recap-timer.ts); a new card starts from zero.
-  const waiting = card.timing === "guess" && !answered;
+  const waiting =
+    (card.timing === "guess" && !answered) || heldForTwin(card.kind, twin, twinWaitedOut);
   const holding = held || paused || sheet !== null;
   const stopped = reduced || holding || waiting || last;
   const clock = useRef<CardClock>({ index, elapsed: 0 });
@@ -244,6 +307,16 @@ export const RecapStory = ({
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [index, stopped, go, card.timing, speed, landedAt, stillOnly]);
+
+  // The heart card's timer waits for its organs to draw, up to a cap, so a
+  // cold load never moves on while only "Loading reference atlas…" shows.
+  // Pause and taps work as on any card; the cap runs in real time.
+  const twinPending = waitsForTwin(card.kind) && twin === "loading" && !twinWaitedOut;
+  useEffect(() => {
+    if (!twinPending) return;
+    const timer = window.setTimeout(() => setTwinWaitedOut(true), TWIN_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [twinPending, index]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -307,7 +380,9 @@ export const RecapStory = ({
     setHeld(false);
   };
 
-  const text = shareTextOf(card.share, hidden);
+  // What Save and Copy text use: on a subject's recap, words that name no one.
+  const saved = savedOf(card);
+  const text = { ...shareTextOf(saved.share, hidden), footer };
   // A walk's card shares its route with the first and last 200 m cut, and
   // none at all when location is kept out of shares.
   const pictureOf = (element: HTMLElement): string | null => {
@@ -315,17 +390,20 @@ export const RecapStory = ({
     const route = shareRoute(card.route, card.locationInShares);
     return route === null ? null : routeImageUrl(route, getComputedStyle(element).color);
   };
-  const fileName = shareFileName(card.title, recap.period);
+  // The chart the card shows, drawn into its saved PNG (fixed labels only, never a name), with "Hide numbers" applied.
+  const chart = shareChartOf(card, hidden, hoursMinutes);
+  const fileName = shareFileName(saved.title, recap.period);
 
   // The closing card saves as a poster: its persona, your twin from the front, three numbers.
   const posterOf = (element: HTMLElement): Poster | null => {
     const style = getComputedStyle(element);
-    return posterFor(
+    const poster = posterFor(
       card,
       hidden,
       (accent: RecapAccent) =>
         style.getPropertyValue(ACCENT_TOKEN[accent]).trim() || style.color,
     );
+    return poster ? { ...poster, footer: posterFooter } : null;
   };
 
   const save = async () => {
@@ -333,10 +411,24 @@ export const RecapStory = ({
     if (!element) return;
     setSaving("busy");
     const poster = posterOf(element);
-    const ok = poster
-      ? await savePoster(element, poster, fileName, twinCapture.current?.() ?? null)
-      : await saveShareCard(element, text, fileName, pictureOf(element));
-    setSaving(ok ? "done" : "idle");
+    if (poster) {
+      const startedOn = shownCardKey.current;
+      const twin = await twinWait.next();
+      // Left while waiting (another card, another period): no poster of it.
+      if (!saveStillWanted(startedOn, shownCardKey.current)) {
+        setSaving("idle");
+        return;
+      }
+      setSaving(
+        await saveOutcome(() => savePoster(element, poster, fileName, twin?.() ?? null)),
+      );
+      return;
+    }
+    setSaving(
+      await saveOutcome(() =>
+        saveShareCard(element, text, fileName, pictureOf(element), chart),
+      ),
+    );
   };
 
   // The phone's own share sheet with the picture; else the words, copied.
@@ -353,8 +445,10 @@ export const RecapStory = ({
     const poster = posterOf(element);
     void (
       poster
-        ? posterFile(element, poster, fileName, twinCapture.current?.() ?? null)
-        : shareCardFile(element, text, fileName, pictureOf(element))
+        ? twinWait
+            .next()
+            .then((capture) => posterFile(element, poster, fileName, capture?.() ?? null))
+        : shareCardFile(element, text, fileName, pictureOf(element), chart)
     )
       .then((file) => {
         if (cancelled) return;
@@ -376,7 +470,9 @@ export const RecapStory = ({
 
   const share = () => {
     const file = shareReady.current;
-    const words = [text.kicker, text.big, text.line, COPY.shareFooter].join("\n");
+    const words = [text.kicker, text.big, text.line, text.detail, footer]
+      .filter(Boolean)
+      .join("\n");
     const failed = () => setSaving("failed");
     if (file && navigator.canShare?.({ files: [file] })) {
       navigator.share({ files: [file], title: COPY.title }).catch((error: unknown) => {
@@ -390,271 +486,277 @@ export const RecapStory = ({
   };
 
   return (
-    <div
-      ref={root}
-      className="recap-root dark"
-      role="dialog"
-      aria-modal="true"
-      aria-label={COPY.title}
-    >
-      <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {cardAnnouncement(card.title, index, count)}
-      </p>
-      <aside className="recap-side recap-side-periods">
-        <p className="recap-side-title">{COPY.title}</p>
-        <nav aria-label={COPY.periodsLabel} className="recap-side-list">
-          {RECAP_PERIODS.map((period) => (
-            <Link
-              key={period}
-              href={periodHref(period)}
-              replace
-              scroll={false}
-              aria-current={period === recap.period ? "page" : undefined}
-              className="recap-side-item"
-            >
-              {COPY.periodWord[period]}
-            </Link>
-          ))}
-        </nav>
-        <p className="recap-fine">{COPY.synthetic}</p>
-      </aside>
+    <RecapCopyProvider viewer={recap.viewer}>
+      <div
+        ref={root}
+        className="recap-root dark"
+        role="dialog"
+        aria-modal="true"
+        aria-label={COPY.title}
+      >
+        <p className="sr-only" aria-live="polite" aria-atomic="true">
+          {cardAnnouncement(card.title, index, count)}
+        </p>
+        <aside className="recap-side recap-side-periods">
+          <p className="recap-side-title">{COPY.title}</p>
+          <nav aria-label={COPY.periodsLabel} className="recap-side-list">
+            {RECAP_PERIODS.map((period) => (
+              <Link
+                key={period}
+                href={periodHref(period)}
+                replace
+                scroll={false}
+                aria-current={period === recap.period ? "page" : undefined}
+                className="recap-side-item"
+              >
+                {COPY.periodWord[period]}
+              </Link>
+            ))}
+          </nav>
+          <p className="recap-fine">{note}</p>
+        </aside>
 
-      <div className="recap-column">
-        <article
-          ref={cardElement}
-          tabIndex={-1}
-          className="recap-card"
-          data-accent={card.accent}
-          data-reduced={reduced || undefined}
-          onPointerDown={onPointerDown}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerCancel}
-          onPointerLeave={onPointerCancel}
-        >
-          <div className="recap-top">
-            <div className="recap-segments" aria-hidden="true">
-              {recap.cards.map((one, i) => (
-                <span
-                  key={one.id}
-                  className="recap-segment"
-                  data-done={i < index || undefined}
-                >
-                  {i === index ? (
-                    <span ref={fill} className="recap-segment-fill" />
-                  ) : null}
-                </span>
-              ))}
-            </div>
-            <div className="recap-controls">
-              <p className="recap-count">{`${index + 1} / ${count}`}</p>
-              {reduced ? null : (
+        <div className="recap-column">
+          <article
+            ref={cardElement}
+            tabIndex={-1}
+            className="recap-card"
+            data-accent={card.accent}
+            data-reduced={reduced || undefined}
+            onPointerDown={onPointerDown}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerCancel}
+            onPointerLeave={onPointerCancel}
+          >
+            <div className="recap-top">
+              <div className="recap-segments" aria-hidden="true">
+                {recap.cards.map((one, i) => (
+                  <span
+                    key={one.id}
+                    className="recap-segment"
+                    data-done={i < index || undefined}
+                  >
+                    {i === index ? (
+                      <span ref={fill} className="recap-segment-fill" />
+                    ) : null}
+                  </span>
+                ))}
+              </div>
+              <div className="recap-controls">
+                <p className="recap-count">{`${index + 1} / ${count}`}</p>
+                {reduced ? null : (
+                  <button
+                    type="button"
+                    className="recap-icon-button"
+                    aria-label={paused ? COPY.play : COPY.pause}
+                    aria-pressed={paused}
+                    onClick={() => setPaused((now) => !now)}
+                  >
+                    {paused ? "▶" : "❚❚"}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="recap-icon-button"
-                  aria-label={paused ? COPY.play : COPY.pause}
-                  aria-pressed={paused}
-                  onClick={() => setPaused((now) => !now)}
+                  aria-label={COPY.settings}
+                  aria-expanded={sheet === "settings"}
+                  onClick={() =>
+                    setSheet((now) => (now === "settings" ? null : "settings"))
+                  }
                 >
-                  {paused ? "▶" : "❚❚"}
+                  ⋯
                 </button>
-              )}
-              <button
-                type="button"
-                className="recap-icon-button"
-                aria-label={COPY.settings}
-                aria-expanded={sheet === "settings"}
-                onClick={() =>
-                  setSheet((now) => (now === "settings" ? null : "settings"))
-                }
-              >
-                ⋯
-              </button>
-              <button
-                type="button"
-                className="recap-icon-button"
-                aria-label={COPY.close}
-                onClick={close}
-              >
-                ✕
-              </button>
+                <button
+                  type="button"
+                  className="recap-icon-button"
+                  aria-label={COPY.close}
+                  onClick={close}
+                >
+                  ✕
+                </button>
+              </div>
             </div>
-          </div>
 
-          <div key={card.id} className="recap-body">
-            <RecapCardBody
-              card={card}
-              period={recap.period}
-              live
-              reduced={reduced}
-              periodHref={periodHref}
-              onAnswer={() => setAnswered(true)}
-              onReceipt={card.receipt ? () => setSheet("receipt") : undefined}
-              onTwinCapture={onTwinCapture}
-              onFlightDone={onFlightDone}
-              onGlobeStill={onGlobeStill}
-              speed={speed}
-              holding={holding}
-              onJump={(id) => {
-                const target = recap.cards.findIndex((one) => one.id === id);
-                if (target >= 0) show(target);
-              }}
-            />
-          </div>
-
-          {sheet === "receipt" && card.receipt ? (
-            <section
-              ref={sheetElement}
-              tabIndex={-1}
-              className="recap-sheet"
-              data-kind="receipt"
-              role="dialog"
-              aria-labelledby={sheetHeading}
-            >
-              <button
-                type="button"
-                className="recap-icon-button recap-sheet-close"
-                aria-label={COPY.receipt.close}
-                onClick={() => setSheet(null)}
-              >
-                ✕
-              </button>
-              <RecapReceipt
-                title={card.title}
-                receipt={card.receipt}
-                headingId={sheetHeading}
+            <div key={card.id} className="recap-body">
+              <RecapCardBody
+                card={card}
+                period={recap.period}
+                live
+                reduced={reduced}
+                periodHref={periodHref}
+                note={note}
+                demoNote={demoNote}
+                onAnswer={() => setAnswered(true)}
+                onReceipt={card.receipt ? () => setSheet("receipt") : undefined}
+                onTwinCapture={onTwinCapture}
+                bodyUrl={bodyUrl}
+                onFlightDone={onFlightDone}
+                onGlobeStill={onGlobeStill}
+                onTwinState={setTwin}
+                speed={speed}
+                holding={holding}
+                onJump={(id) => {
+                  const target = recap.cards.findIndex((one) => one.id === id);
+                  if (target >= 0) show(target);
+                }}
               />
-            </section>
-          ) : null}
+            </div>
 
-          {sheet === "settings" ? (
-            <section
-              ref={sheetElement}
-              tabIndex={-1}
-              className="recap-sheet"
-              data-kind="settings"
-              role="dialog"
-              aria-labelledby={sheetHeading}
-            >
-              <button
-                type="button"
-                className="recap-icon-button recap-sheet-close"
-                aria-label={COPY.closeSettings}
-                onClick={() => setSheet(null)}
+            {sheet === "receipt" && card.receipt ? (
+              <section
+                ref={sheetElement}
+                tabIndex={-1}
+                className="recap-sheet"
+                data-kind="receipt"
+                role="dialog"
+                aria-labelledby={sheetHeading}
               >
-                ✕
-              </button>
-              <div className="recap-settings">
-                <h3 id={sheetHeading} className="recap-receipt-title">
-                  {COPY.settings}
-                </h3>
-                <div className="recap-settings-row">
-                  <span>{COPY.hideNote}</span>
-                  <button
-                    type="button"
-                    className="recap-toggle"
-                    aria-pressed={hidden}
-                    onClick={() => setHidden((now) => !now)}
-                  >
-                    {COPY.hideNumbers}
-                  </button>
-                </div>
-                {reduced ? null : (
+                <button
+                  type="button"
+                  className="recap-icon-button recap-sheet-close"
+                  aria-label={COPY.receipt.close}
+                  onClick={() => setSheet(null)}
+                >
+                  ✕
+                </button>
+                <RecapReceipt
+                  title={card.title}
+                  receipt={card.receipt}
+                  headingId={sheetHeading}
+                />
+              </section>
+            ) : null}
+
+            {sheet === "settings" ? (
+              <section
+                ref={sheetElement}
+                tabIndex={-1}
+                className="recap-sheet"
+                data-kind="settings"
+                role="dialog"
+                aria-labelledby={sheetHeading}
+              >
+                <button
+                  type="button"
+                  className="recap-icon-button recap-sheet-close"
+                  aria-label={COPY.closeSettings}
+                  onClick={() => setSheet(null)}
+                >
+                  ✕
+                </button>
+                <div className="recap-settings">
+                  <h3 id={sheetHeading} className="recap-receipt-title">
+                    {COPY.settings}
+                  </h3>
                   <div className="recap-settings-row">
-                    <span>{COPY.speedLabel}</span>
+                    <span>{COPY.hideNote}</span>
                     <button
                       type="button"
                       className="recap-toggle"
-                      aria-label={COPY.speed(speed)}
-                      onClick={() => setSpeed(nextSpeed)}
+                      aria-pressed={hidden}
+                      onClick={() => setHidden((now) => !now)}
                     >
-                      {`${speed}×`}
+                      {COPY.hideNumbers}
                     </button>
                   </div>
-                )}
-                <div className="recap-settings-row">
-                  <span>{COPY.shareNote}</span>
-                  <button
-                    type="button"
-                    className="recap-toggle"
-                    onClick={share}
-                    disabled={preparing}
-                    aria-busy={preparing || undefined}
-                  >
-                    {preparing
-                      ? COPY.preparing
-                      : saving === "copied"
-                        ? COPY.copied
-                        : saving === "failed"
-                          ? COPY.shareFailed
-                          : COPY.shareCard}
-                  </button>
+                  {reduced ? null : (
+                    <div className="recap-settings-row">
+                      <span>{COPY.speedLabel}</span>
+                      <button
+                        type="button"
+                        className="recap-toggle"
+                        aria-label={COPY.speed(speed)}
+                        onClick={() => setSpeed(nextSpeed)}
+                      >
+                        {`${speed}×`}
+                      </button>
+                    </div>
+                  )}
+                  <div className="recap-settings-row">
+                    <span>{COPY.shareNote}</span>
+                    <button
+                      type="button"
+                      className="recap-toggle"
+                      onClick={share}
+                      disabled={preparing}
+                      aria-busy={preparing || undefined}
+                    >
+                      {preparing
+                        ? COPY.preparing
+                        : saving === "copied"
+                          ? COPY.copied
+                          : saving === "failed"
+                            ? COPY.shareFailed
+                            : COPY.shareCard}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </section>
-          ) : null}
+              </section>
+            ) : null}
 
-          <div className="recap-bottom">
-            <button
-              type="button"
-              className="recap-nav-button"
-              aria-label={COPY.back}
-              disabled={index === 0}
-              onClick={() => go("back")}
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              className="recap-save"
-              onClick={save}
-              disabled={saving === "busy"}
-            >
-              {saving === "busy"
-                ? COPY.saving
-                : saving === "done"
-                  ? COPY.saveAgain
-                  : COPY.save}
-            </button>
-            <button
-              type="button"
-              className="recap-nav-button"
-              aria-label={COPY.next}
-              disabled={last}
-              onClick={() => go("next")}
-            >
-              ›
-            </button>
-          </div>
-        </article>
-      </div>
-
-      <aside className="recap-side recap-side-cards">
-        <p className="recap-side-title">{COPY.cardsLabel}</p>
-        <ol className="recap-side-list">
-          {recap.cards.map((one, i) => (
-            <li key={one.id}>
+            <div className="recap-bottom">
               <button
                 type="button"
-                className="recap-side-item"
-                aria-current={i === index ? "step" : undefined}
-                onClick={() => show(i)}
+                className="recap-nav-button"
+                aria-label={COPY.back}
+                disabled={index === 0}
+                onClick={() => go("back")}
               >
-                <span
-                  className="recap-side-dot"
-                  data-accent={one.accent}
-                  aria-hidden="true"
-                />
-                {one.title}
+                ‹
               </button>
-            </li>
-          ))}
-        </ol>
-        {card.receipt ? (
-          <div className="recap-side-receipt">
-            <RecapReceipt title={card.title} receipt={card.receipt} />
-          </div>
-        ) : null}
-      </aside>
-    </div>
+              <button
+                type="button"
+                className="recap-save"
+                onClick={save}
+                disabled={saving === "busy"}
+              >
+                {saving === "busy"
+                  ? COPY.saving
+                  : saving === "done"
+                    ? COPY.saveAgain
+                    : COPY.save}
+              </button>
+              <button
+                type="button"
+                className="recap-nav-button"
+                aria-label={COPY.next}
+                disabled={last}
+                onClick={() => go("next")}
+              >
+                ›
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <aside className="recap-side recap-side-cards">
+          <p className="recap-side-title">{COPY.cardsLabel}</p>
+          <ol className="recap-side-list">
+            {recap.cards.map((one, i) => (
+              <li key={one.id}>
+                <button
+                  type="button"
+                  className="recap-side-item"
+                  aria-current={i === index ? "step" : undefined}
+                  onClick={() => show(i)}
+                >
+                  <span
+                    className="recap-side-dot"
+                    data-accent={one.accent}
+                    aria-hidden="true"
+                  />
+                  {one.title}
+                </button>
+              </li>
+            ))}
+          </ol>
+          {card.receipt ? (
+            <div className="recap-side-receipt">
+              <RecapReceipt title={card.title} receipt={card.receipt} />
+            </div>
+          ) : null}
+        </aside>
+      </div>
+    </RecapCopyProvider>
   );
 };

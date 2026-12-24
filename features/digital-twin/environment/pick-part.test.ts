@@ -154,6 +154,18 @@ describe("chooseOrganPick", () => {
     expect(chooseOrganPick([], DEPTH_MAX, ORGANS, [])).toBeNull();
   });
 
+  test("looks through the see-through bones, which win only when alone (#1150)", () => {
+    const WITH_BONES = { muscle: false, skeleton: true, organs: true } as const;
+    const RIB = part("skeleton", "musculoskeletal", "rib");
+    expect(
+      chooseOrganPick([{ part: RIB }, { part: LIVER }], DEPTH_MAX, WITH_BONES, []),
+    ).toBe(1);
+    expect(
+      chooseOrganPick([{ part: RIB }, { part: VESSELS }], DEPTH_MAX, WITH_BONES, []),
+    ).toBe(1);
+    expect(chooseOrganPick([{ part: RIB }], DEPTH_MAX, WITH_BONES, [])).toBe(0);
+  });
+
   test("every pass-through group is a normalised HRA key", () => {
     for (const group of PASS_THROUGH_GROUPS) expect(group).toBe(normaliseGroup(group));
     expect(passesThrough(LIVER)).toBe(false);

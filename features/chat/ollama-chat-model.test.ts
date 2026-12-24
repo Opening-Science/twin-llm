@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
-import { generateText } from "ai";
+import { generateText, streamText } from "ai";
+
+import { asFetch } from "@/infrastructure/as-fetch";
+import {
+  FIRST_BYTE_TIMEOUT_MESSAGE,
+  IDLE_TIMEOUT_MESSAGE,
+  isTimeoutError,
+  withFirstByteTimeout,
+} from "@/infrastructure/first-byte-timeout-fetch";
 
 import { ollamaChatModel } from "./ollama-chat-model";
 
@@ -62,5 +70,108 @@ describe("ollamaChatModel", () => {
     });
     expect(calls.map((call) => call.url)).toEqual(["http://localhost:11434/api/chat"]);
     expect(calls[0]?.body).toMatchObject({ options: { num_ctx: 32_768 } });
+  });
+});
+
+/** Ollama's stream: headers at once, then `lines` as NDJSON, then nothing more. */
+const stallingFetch = (lines: readonly object[]) => {
+  let calls = 0;
+  const call = async (_input: RequestInfo | URL, init?: RequestInit) => {
+    calls += 1;
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        for (const line of lines) {
+          controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`));
+        }
+        init?.signal?.addEventListener("abort", () =>
+          controller.error(init.signal?.reason),
+        );
+      },
+    });
+    return new Response(body, { headers: { "content-type": "application/x-ndjson" } });
+  };
+  return { fetch: asFetch(call, fetch), calls: () => calls };
+};
+
+const timedOutRun = async (lines: readonly object[]) => {
+  const stalling = stallingFetch(lines);
+  const errors: unknown[] = [];
+  const finished: string[] = [];
+  const result = streamText({
+    model: ollamaChatModel("qwen3:4b", {
+      baseUrl: "http://127.0.0.1:11434/v1",
+      numCtx: 16_384,
+      fetch: asFetch(
+        withFirstByteTimeout({ fetch: stalling.fetch, timeoutMs: 20, idleTimeoutMs: 20 }),
+        fetch,
+      ),
+    }),
+    prompt: "Synthetic question",
+    onError: ({ error }) => {
+      errors.push(error);
+    },
+    onFinish: ({ finishReason }) => {
+      finished.push(finishReason);
+    },
+  });
+  await result.consumeStream();
+  return { errors, finished, calls: stalling.calls() };
+};
+
+describe("ollamaChatModel past its time limits", () => {
+  test("a model that never sends fails once, as a TimeoutError, not retried", async () => {
+    const { errors, finished, calls } = await timedOutRun([]);
+    // The SDK still finishes the step, as "error"; `runTwinTurn` stores nothing from it.
+    expect(finished).toEqual(["error"]);
+    expect(calls).toBe(1);
+    expect(errors).toHaveLength(1);
+    expect(isTimeoutError(errors[0])).toBe(true);
+    expect((errors[0] as Error).message).toContain(FIRST_BYTE_TIMEOUT_MESSAGE);
+  });
+
+  test("no headers at all fails once too, through the SDK's own error path", async () => {
+    let calls = 0;
+    const silent = asFetch(
+      async (_input: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          calls += 1;
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        }),
+      fetch,
+    );
+    const errors: unknown[] = [];
+    const result = streamText({
+      model: ollamaChatModel("qwen3:4b", {
+        baseUrl: "http://127.0.0.1:11434/v1",
+        numCtx: 16_384,
+        fetch: asFetch(
+          withFirstByteTimeout({ fetch: silent, timeoutMs: 20, idleTimeoutMs: 20 }),
+          fetch,
+        ),
+      }),
+      prompt: "Synthetic question",
+      onError: ({ error }) => {
+        errors.push(error);
+      },
+    });
+    await result.consumeStream();
+    expect(calls).toBe(1);
+    expect(errors.map(isTimeoutError)).toEqual([true]);
+  });
+
+  test("a model that starts and then hangs fails the same way", async () => {
+    const { errors, calls } = await timedOutRun([
+      {
+        model: "qwen3:4b",
+        created_at: "2026-12-20T00:00:00Z",
+        message: { role: "assistant", content: "Partly" },
+        done: false,
+      },
+    ]);
+    expect(calls).toBe(1);
+    expect(errors).toHaveLength(1);
+    expect(isTimeoutError(errors[0])).toBe(true);
+    expect((errors[0] as Error).message).toContain(IDLE_TIMEOUT_MESSAGE);
   });
 });

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 
 import type { TurnState } from "./conversation";
 import { type SpokenAnswer, spokenAnswer, type SpokenTurn } from "./spoken-turn";
+import type { UncheckedAnswers } from "./unchecked-answers";
 import { useVoice } from "./voice-context";
 
 /**
@@ -14,15 +15,17 @@ import { useVoice } from "./voice-context";
 export const SpokenTurnReader = ({
   turns,
   spoken,
+  uncheckedAnswers,
   onAnswer,
 }: Readonly<{
   turns: readonly TurnState[];
   spoken: SpokenTurn | null;
+  uncheckedAnswers: UncheckedAnswers;
   onAnswer?: (answer: SpokenAnswer) => void;
 }>) => {
   const { on, player } = useVoice();
   const readFor = useRef<number | null>(null);
-  const found = spokenAnswer(turns, spoken);
+  const found = spokenAnswer(turns, spoken, uncheckedAnswers);
   const answered = useRef(onAnswer);
   useEffect(() => {
     answered.current = onAnswer;

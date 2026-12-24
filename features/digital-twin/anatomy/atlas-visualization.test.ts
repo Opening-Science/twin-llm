@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Group } from "three";
+import { Group, Matrix4 } from "three";
 
 import { LiveConditioning } from "../live/live-conditioning";
 import { REGULAR_PATTERN } from "../live/heart-cycle";
@@ -7,9 +7,10 @@ import { NO_LIVE_VITALS } from "../live/live-rates";
 import {
   AtlasVisualizationEffect,
   resolveAtlasVisualization,
+  VesselGlucose,
+  vesselPlacement,
   type AtlasVisualization,
 } from "./atlas-visualization";
-import { GlucoseParticles } from "./glucose-particles";
 
 const HR = {
   kind: "hr",
@@ -97,11 +98,36 @@ describe("atlas visualization", () => {
       reducedMotion: true,
       vesselsVisible,
     });
-    expect(effect.type).toBe(GlucoseParticles);
-    expect(effect.props).toEqual({
+    expect(effect.type).toBe(VesselGlucose);
+    expect(effect.props).toMatchObject({
       model: GLUCOSE.model,
+      needsFrame: false,
       reducedMotion: true,
       vesselsVisible,
     });
+  });
+
+  test("glucose shows on HRA only while BodyParts3D's vessels are drawn on it", () => {
+    for (const atlasId of ["hra-f", "hra-m"] as const) {
+      expect(
+        resolveAtlasVisualization(GLUCOSE, { ...CONTEXT, atlasId, vessels: true }),
+      ).toEqual({ effect: GLUCOSE, focus: "heart" });
+      expect(
+        resolveAtlasVisualization(GLUCOSE, { ...CONTEXT, atlasId, vessels: false }),
+      ).toBeNull();
+    }
+  });
+
+  test("the particles sit in the vessels' frame, after the atlas root's own matrix", () => {
+    const root = new Group();
+    expect(vesselPlacement(root)).toBeNull();
+    root.position.set(0, 1, 0);
+    root.userData.vesselFrame = new Matrix4().makeScale(2, 2, 2);
+    const placement = vesselPlacement(root);
+    if (!placement) throw new Error("No placement");
+    expect(placement.elements).toEqual(
+      new Matrix4().makeTranslation(0, 1, 0).multiply(new Matrix4().makeScale(2, 2, 2))
+        .elements,
+    );
   });
 });

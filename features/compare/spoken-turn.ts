@@ -4,6 +4,7 @@ import type { TwinFocusId } from "@/packages/anatomy/twin-focus";
 
 import { finishedAnswer, isWithheld } from "./answer-text";
 import type { TurnState } from "./conversation";
+import { DEFAULT_UNCHECKED_ANSWERS, type UncheckedAnswers } from "./unchecked-answers";
 
 /**
  * Which turn was asked aloud, and the answer to read back (#616). Kept in the
@@ -28,18 +29,20 @@ export type SpokenAnswer = Readonly<{
 /**
  * The first answer of the spoken turn that finished with words to say: the
  * one to read aloud. Null while every answer is still running, and for one
- * that failed, was stopped or withheld.
+ * that failed, was stopped or withheld. An answer that looked nothing up is
+ * read aloud only when such answers are shown, as the column shows it.
  */
 export const spokenAnswer = (
   turns: readonly TurnState[],
   spoken: SpokenTurn | null,
+  unchecked: UncheckedAnswers = DEFAULT_UNCHECKED_ANSWERS,
 ): SpokenAnswer | null => {
   if (spoken === null) return null;
   const turn = turns[spoken.index];
   if (turn === undefined) return null;
   const answers = turn.answers.flatMap((answer) => {
     if (answer.status !== "COMPLETE" || answer.stopped === true) return [];
-    if (answer.refusal !== undefined || isWithheld(answer.document)) return [];
+    if (answer.refusal !== undefined || isWithheld(answer.document, unchecked)) return [];
     const text = finishedAnswer(answer.text).answer;
     if (text === "") return [];
     const shown = (answer.views ?? []).find((view) => view.kind === "twin.body");

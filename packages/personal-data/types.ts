@@ -14,6 +14,7 @@ export const IMPORT_KINDS = [
   "apple-health",
   "wearable",
   "vcf",
+  "gpx",
 ] as const;
 
 export type ImportKind = (typeof IMPORT_KINDS)[number];
@@ -26,6 +27,16 @@ export const isImportKind = (value: unknown): value is ImportKind =>
  * a model may only read them on this machine, under `permitVcfVariantsRequest`.
  */
 export const isGenomeImportKind = (kind: ImportKind): boolean => kind === "vcf";
+
+/**
+ * A GPS route file. Its points are where the person went: read only by Twin
+ * Recap's "Where you moved" card, never by any chat tool.
+ */
+export const isRouteImportKind = (kind: ImportKind): boolean => kind === "gpx";
+
+/** The kinds the imported-data chat tools may list: not genome, not routes. */
+export const isChatListedKind = (kind: ImportKind): boolean =>
+  !isGenomeImportKind(kind) && !isRouteImportKind(kind);
 
 /** How much of a date the source gave: `2024`, `2024-03`, `2024-03-01` or a time. */
 export type EffectivePrecision = "year" | "month" | "day" | "instant";
@@ -79,6 +90,22 @@ export type VariantDraft = Readonly<{
 }>;
 
 export type GenomeBuildSource = "file" | "assumed";
+
+/** One point of a recorded route: degrees, and its time as the file gave it. */
+export type RoutePointDraft = Readonly<{ lat: number; lon: number; at: Date }>;
+
+/** One track of a GPX file (its segments joined), in time order. */
+export type RouteDraft = Readonly<{
+  /** The track's name as written, or null. */
+  name: string | null;
+  startedAt: Date;
+  endedAt: Date;
+  /** Metres along the ground, point to point. */
+  distanceM: number;
+  points: readonly RoutePointDraft[];
+  /** `track 2`: where it came from in the file. */
+  sourceRef: string;
+}>;
 
 export type ColumnType = "number" | "date" | "text";
 
@@ -141,6 +168,7 @@ export type ParsedImport =
         observations: readonly ObservationDraft[];
       }>)
   | (ParsedBase & Readonly<{ ok: true; kind: "table"; table: TableDraft }>)
+  | (ParsedBase & Readonly<{ ok: true; kind: "gpx"; routes: readonly RouteDraft[] }>)
   | (ParsedBase &
       Readonly<{
         ok: true;

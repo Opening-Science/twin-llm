@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { effortSchema } from "@/infrastructure/chat-effort";
+import { chatImagesSchema } from "@/infrastructure/chat-images";
 import { SKILL_NAME_PATTERN } from "@/infrastructure/skill-gate";
 import { uiContextSchema } from "@/infrastructure/ui-context";
 
@@ -20,6 +21,15 @@ import { uiContextSchema } from "@/infrastructure/ui-context";
  *
  * `effort` (#366) is one of five steps (`infrastructure/chat-effort.ts`); left
  * out, Balanced.
+ *
+ * A message may carry `images` (base64, `infrastructure/chat-images.ts`), and
+ * the last one, the question being sent, may then have no words. The
+ * shape is checked here; that only the last message carries them, how many,
+ * their type by their first bytes and their size are checked before any
+ * model is called (`checkChatImages`), so a refusal can say which.
+ *
+ * `changesAnswerId` ("Change model") names the turn's stored answer row to
+ * move to `modelId` before it is answered (`features/chat/answer-model-change.ts`).
  */
 const MAX_MESSAGES = 100;
 const MAX_MESSAGE_CHARS = 32_000;
@@ -27,16 +37,41 @@ const MAX_MODEL_ID_CHARS = 200;
 
 const conversationMessage = z.object({
   role: z.enum(["user", "assistant"]),
-  content: z.string().min(1).max(MAX_MESSAGE_CHARS),
+  content: z.string().max(MAX_MESSAGE_CHARS),
+  images: chatImagesSchema.optional(),
 });
+
+type ConversationMessage = Readonly<{
+  role: "user" | "assistant";
+  content: string;
+  images?: readonly unknown[];
+}>;
+
+/**
+ * Every message has words, except that the question being sent (the last
+ * message, from the person) may be images only.
+ */
+export const messagesHaveWords = (messages: readonly ConversationMessage[]): boolean =>
+  messages.every(
+    (message, index) =>
+      message.content !== "" ||
+      (index === messages.length - 1 &&
+        message.role === "user" &&
+        (message.images?.length ?? 0) > 0),
+  );
 
 export const chatRequestSchema = z.object({
   modelId: z.string().min(1).max(MAX_MODEL_ID_CHARS),
   turnId: z.string().min(1),
-  messages: z.array(conversationMessage).min(1).max(MAX_MESSAGES),
+  messages: z
+    .array(conversationMessage)
+    .min(1)
+    .max(MAX_MESSAGES)
+    .refine(messagesHaveWords),
   skill: z.string().regex(SKILL_NAME_PATTERN).optional(),
   uiContext: uiContextSchema.optional(),
   effort: effortSchema.optional(),
+  changesAnswerId: z.string().min(1).max(MAX_MODEL_ID_CHARS).optional(),
 });
 
 export type ChatRequest = Readonly<z.infer<typeof chatRequestSchema>>;
@@ -50,7 +85,11 @@ export type ChatRequest = Readonly<z.infer<typeof chatRequestSchema>>;
 export const incognitoChatRequestSchema = z
   .object({
     modelId: z.string().min(1).max(MAX_MODEL_ID_CHARS),
-    messages: z.array(conversationMessage.strict()).min(1).max(MAX_MESSAGES),
+    messages: z
+      .array(conversationMessage.strict())
+      .min(1)
+      .max(MAX_MESSAGES)
+      .refine(messagesHaveWords),
     skill: z.string().regex(SKILL_NAME_PATTERN).optional(),
     effort: effortSchema.optional(),
   })

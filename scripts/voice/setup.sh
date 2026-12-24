@@ -15,7 +15,7 @@
 # stops. Nothing runs on a GPU.
 #
 # Usage: scripts/voice/setup.sh [--home DIR] [--model small|base] [--yes]
-# Needs: git, cmake, a C++ compiler, curl, sha256sum.
+# Needs: git, cmake, a C++ compiler, curl, and shasum or GNU sha256sum.
 set -euo pipefail
 
 HOME_DIR="${VOICE_HOME:-$HOME/.local/share/twinllm-voice}"
@@ -46,9 +46,25 @@ case "$MODEL" in
   *) echo "voice:setup: --model is small or base" >&2; exit 2 ;;
 esac
 
-for tool in git cmake curl sha256sum; do
+for tool in git cmake curl; do
   command -v "$tool" > /dev/null || { echo "voice:setup: $tool is missing" >&2; exit 1; }
 done
+
+# shasum (Perl) takes the same flags on macOS and Linux. Recent macOS also has
+# a BSD sha256sum without --check --status, so GNU sha256sum comes second, and
+# without nproc the CPU count comes from sysctl.
+if command -v shasum > /dev/null; then
+  sha256_ok() { shasum -a 256 --check --status; }
+elif command -v sha256sum > /dev/null; then
+  sha256_ok() { sha256sum --check --status; }
+else
+  echo "voice:setup: sha256sum or shasum is missing" >&2; exit 1
+fi
+if command -v nproc > /dev/null; then
+  CPUS="$(nproc)"
+else
+  CPUS="$(sysctl -n hw.ncpu)"
+fi
 
 cat <<PLAN
 Voice setup into $HOME_DIR
@@ -68,12 +84,12 @@ chmod 700 "$HOME_DIR"
 # fetch URL DEST SHA256: download to a .part file, check, then move into place.
 fetch() {
   local url="$1" dest="$2" want="$3"
-  if [[ -f "$dest" ]] && echo "$want  $dest" | sha256sum --check --status; then
+  if [[ -f "$dest" ]] && echo "$want  $dest" | sha256_ok; then
     echo "have $(basename "$dest")"
     return
   fi
   curl --fail --location --proto '=https' --tlsv1.2 --output "$dest.part" "$url"
-  if ! echo "$want  $dest.part" | sha256sum --check --status; then
+  if ! echo "$want  $dest.part" | sha256_ok; then
     rm -f "$dest.part"
     echo "voice:setup: $(basename "$dest") does not match its pinned SHA-256; stopped" >&2
     exit 1
@@ -94,11 +110,11 @@ if [[ "$GOT" != "$WHISPER_COMMIT" ]]; then
 fi
 cmake -S "$SRC" -B "$SRC/build" -DCMAKE_BUILD_TYPE=Release \
   -DGGML_CUDA=OFF -DGGML_VULKAN=OFF -DGGML_METAL=OFF -DWHISPER_BUILD_TESTS=OFF
-cmake --build "$SRC/build" --config Release --target whisper-cli -j "$(nproc)"
+cmake --build "$SRC/build" --config Release --target whisper-cli -j "$CPUS"
 
 fetch "$WHISPER_MODELS/$MODEL_FILE" "$HOME_DIR/models/$MODEL_FILE" "$MODEL_SHA256"
 
-THREADS="$(( $(nproc) > 8 ? 8 : $(nproc) ))"
+THREADS="$(( CPUS > 8 ? 8 : CPUS ))"
 cat > "$HOME_DIR/voice.json" <<JSON
 {
   "whisper": {

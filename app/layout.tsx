@@ -1,5 +1,5 @@
 import { ClerkProvider } from "@clerk/nextjs";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
 import { PostHogProvider } from "@/features/analytics/posthog-provider";
@@ -10,6 +10,17 @@ import { ThemeProvider } from "@/features/theme/theme-provider";
 import { isClerkEnabled } from "@/infrastructure/public-env";
 
 import "./globals.css";
+
+/**
+ * Next's own viewport, plus: an on-screen keyboard shrinks the page rather
+ * than covering it, so the prompt bar at the bottom stays above the keyboard
+ * where the browser supports it (docs/phone-view.md).
+ */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
+};
 
 export const metadata: Metadata = {
   title: "TwinLLM",

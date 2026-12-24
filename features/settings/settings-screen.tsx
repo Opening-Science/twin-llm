@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { type KeyboardEvent, useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
-import { Button, buttonClassName } from "@/infrastructure/ui-kit/button";
 import { Card } from "@/infrastructure/ui-kit/card";
+import { ConfirmStep, TURN_ON } from "@/infrastructure/ui-kit/confirm-step";
 import { StatusBadge } from "@/infrastructure/ui-kit/status-badge";
 import { Switch } from "@/infrastructure/ui-kit/switch";
 
@@ -206,8 +206,11 @@ const SettingItem = ({
         </div>
       </div>
       {confirming && control.kind === "switch" && control.confirmOn !== null ? (
-        <ConfirmTurnOn
+        <ConfirmStep
           text={control.confirmOn}
+          confirmLabel={TURN_ON.confirm}
+          cancelLabel={TURN_ON.cancel}
+          busy={disabled}
           onConfirm={() => onConfirm(row, control.target, true)}
           onCancel={onCancel}
         />
@@ -218,41 +221,5 @@ const SettingItem = ({
         </p>
       )}
     </li>
-  );
-};
-
-/** The explicit step before a riskier choice; focus moves to it and Escape cancels. */
-const ConfirmTurnOn = ({
-  text,
-  onConfirm,
-  onCancel,
-}: Readonly<{ text: string; onConfirm: () => void; onCancel: () => void }>) => {
-  const confirm = useRef<HTMLButtonElement>(null);
-  useEffect(() => confirm.current?.focus(), []);
-  const escape = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === "Escape") onCancel();
-  };
-  return (
-    <div
-      role="group"
-      aria-label="Confirm this change"
-      className="bg-muted rounded-md p-3 text-xs leading-relaxed"
-    >
-      <p>{text}</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <button
-          ref={confirm}
-          type="button"
-          onClick={onConfirm}
-          onKeyDown={escape}
-          className={buttonClassName({ variant: "primary", size: "sm" })}
-        >
-          Turn on
-        </button>
-        <Button size="sm" variant="ghost" onClick={onCancel} onKeyDown={escape}>
-          Keep it off
-        </Button>
-      </div>
-    </div>
   );
 };

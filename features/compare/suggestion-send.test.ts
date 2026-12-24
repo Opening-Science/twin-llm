@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { chipSend, MAX_CHIPS, parseSuggestions } from "./suggestion-send";
+import {
+  bindToSubject,
+  chipSend,
+  leadSubject,
+  MAX_CHIPS,
+  parseSuggestions,
+} from "./suggestion-send";
 
 const CHIP = {
   label: "How has their heart rate changed?",
@@ -43,11 +49,11 @@ describe("the server's chips", () => {
       prompt: `Prompt ${String(index)}`,
     }));
     const parsed = parseSuggestions({
-      heading: "From Synthetic person 1, synthetic",
+      heading: "Suggested for Synthetic person 1",
       questions: [...questions, { label: "", prompt: "x" }],
     });
     expect(parsed?.questions.length).toBe(MAX_CHIPS);
-    expect(parsed?.heading).toBe("From Synthetic person 1, synthetic");
+    expect(parsed?.heading).toBe("Suggested for Synthetic person 1");
   });
 
   test("anything else reads as no chips", () => {
@@ -57,5 +63,96 @@ describe("the server's chips", () => {
       heading: "",
       questions: [],
     });
+  });
+});
+
+const PERSON = "080b069b-5108-46b6-ecef-6aacd3b9ef3f";
+
+describe("a typed question is about the person on screen", () => {
+  test("a typed question with no subject gets the chip's lead; the bubble shows what was typed", () => {
+    expect(bindToSubject(chipSend("What is their latest HbA1c?", null), PERSON)).toEqual({
+      prompt: `For synthetic subject ${PERSON}, what is their latest HbA1c?`,
+      label: "What is their latest HbA1c?",
+    });
+  });
+
+  test("a follow-up keeps its own words as the bubble", () => {
+    expect(bindToSubject({ prompt: "And their glucose?", label: null }, PERSON)).toEqual({
+      prompt: `For synthetic subject ${PERSON}, and their glucose?`,
+      label: "And their glucose?",
+    });
+  });
+
+  test("a chip's grounded prompt is sent unchanged", () => {
+    const sent = chipSend(CHIP.label, CHIP);
+    expect(bindToSubject(sent, PERSON)).toEqual(sent);
+  });
+
+  test("a prompt that names a subject itself is sent unchanged", () => {
+    const own = { prompt: `How old is ${PERSON.toUpperCase()}?`, label: null };
+    expect(bindToSubject(own, PERSON)).toEqual(own);
+  });
+
+  test("no subject on screen: sent unchanged", () => {
+    const plain = { prompt: "What does HbA1c measure?", label: null };
+    expect(bindToSubject(plain, null)).toEqual(plain);
+  });
+
+  test("a question that starts with an acronym keeps its case", () => {
+    expect(bindToSubject({ prompt: "LDL cholesterol?", label: null }, PERSON)).toEqual({
+      prompt: `For synthetic subject ${PERSON}, LDL cholesterol?`,
+      label: "LDL cholesterol?",
+    });
+    expect(bindToSubject({ prompt: "A", label: null }, PERSON).prompt).toBe(
+      `For synthetic subject ${PERSON}, a`,
+    );
+  });
+
+  test("the word I keeps its capital; a word that starts with I does not", () => {
+    const lead = (prompt: string) =>
+      bindToSubject({ prompt, label: null }, PERSON).prompt;
+    expect(lead("I think my glucose rose?")).toBe(
+      `For synthetic subject ${PERSON}, I think my glucose rose?`,
+    );
+    expect(lead("I've had a fever, is it in my record?")).toBe(
+      `For synthetic subject ${PERSON}, I've had a fever, is it in my record?`,
+    );
+    expect(lead("I’m asking about HbA1c")).toBe(
+      `For synthetic subject ${PERSON}, I’m asking about HbA1c`,
+    );
+    expect(lead("Is their glucose high?")).toBe(
+      `For synthetic subject ${PERSON}, is their glucose high?`,
+    );
+  });
+
+  test("the thread's subject comes first, then the chips'", () => {
+    const other = "11111111-2222-4333-8444-555555555555";
+    expect(leadSubject(true, PERSON, other)).toBe(PERSON);
+    expect(leadSubject(true, undefined, other)).toBe(other);
+    expect(leadSubject(true, undefined, null)).toBeNull();
+  });
+
+  test("a personal chat never binds a typed question, whatever the chips named", () => {
+    expect(leadSubject(false, PERSON, PERSON)).toBeNull();
+    const typed = chipSend("What is their latest HbA1c?", null);
+    expect(bindToSubject(typed, leadSubject(false, undefined, PERSON))).toEqual(typed);
+  });
+});
+
+describe("the subject the chips are about", () => {
+  test("a valid subject ref is kept, lower case", () => {
+    const parsed = parseSuggestions({
+      heading: "Suggested for Synthetic person 1",
+      questions: [CHIP],
+      subject: { ref: PERSON.toUpperCase(), label: "Synthetic person 1" },
+    });
+    expect(parsed?.subjectRef).toBe(PERSON);
+  });
+
+  test("anything that is not a subject ref is dropped", () => {
+    for (const subject of [{ ref: "subject_ref" }, { ref: 42 }, "x", null, {}]) {
+      const parsed = parseSuggestions({ heading: "h", questions: [CHIP], subject });
+      expect(parsed?.subjectRef).toBeUndefined();
+    }
   });
 });

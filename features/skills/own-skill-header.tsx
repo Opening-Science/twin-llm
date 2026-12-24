@@ -1,22 +1,22 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { draftHref } from "@/infrastructure/shell-links";
 import { BackLink } from "@/infrastructure/ui-kit/back-link";
-import { Button } from "@/infrastructure/ui-kit/button";
 
 import type { UserSkillRow } from "./user-skill";
 
 /**
  * The top of your own skill's page (#486): back to Skills as on a shipped
- * skill's page, its name, Try and Delete. The delete action is passed in so
- * the header renders without the database.
+ * skill's page, its name, Try and Delete. The delete button is passed in
+ * (`OwnSkillEditor`), so the header renders without the database.
  */
 export const OwnSkillHeader = ({
   skill,
-  deleteAction,
+  deleteControl,
 }: Readonly<{
   skill: Pick<UserSkillRow, "id" | "name">;
-  deleteAction: (form: FormData) => Promise<void>;
+  deleteControl: ReactNode;
 }>) => (
   <div className="mb-6">
     <BackLink href="/customize">Skills</BackLink>
@@ -28,12 +28,7 @@ export const OwnSkillHeader = ({
         <Link href={draftHref(skill.name)} className="chip">
           Try
         </Link>
-        <form action={deleteAction}>
-          <input type="hidden" name="id" value={skill.id} />
-          <Button type="submit" variant="ghost" className="text-destructive">
-            Delete skill
-          </Button>
-        </form>
+        {deleteControl}
       </div>
     </div>
   </div>

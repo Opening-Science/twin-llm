@@ -13,6 +13,7 @@ import { SCAN_RENDER_ORDER } from "./depth-prepass";
 import { loadVesselParticleAsset } from "./load-vessel-particle-asset";
 import { loadOriginOrgans } from "./origin-organs";
 import { createReplayParticleFlow } from "./replay-particle-flow";
+import { type VesselWarp } from "./standalone-vasculature";
 
 type Layer = ReturnType<typeof createReplayParticleFlow>;
 
@@ -22,10 +23,12 @@ const ORIGIN_GLOW_OPACITY = 0.6;
 function ReplayParticleLayer({
   asset,
   model,
+  warp,
   registerLayer,
 }: Readonly<{
   asset: GLTF;
   model: ReplayParticleModel;
+  warp: VesselWarp | null;
   registerLayer: (layer: Layer) => () => void;
 }>) {
   const color = useTwinPalette()[model.color];
@@ -33,7 +36,7 @@ function ReplayParticleLayer({
   const { kind, shape, origin, glow, speed = 1, density } = model;
   const [layer, setLayer] = useState<Layer | null>(null);
   useLayoutEffect(() => {
-    const next = createReplayParticleFlow(asset, kind, shape, origin);
+    const next = createReplayParticleFlow(asset, kind, shape, origin, warp);
     const unregister = registerLayer(next);
     setLayer(next);
     return () => {
@@ -41,7 +44,7 @@ function ReplayParticleLayer({
       next.dispose();
       invalidate();
     };
-  }, [asset, kind, shape, origin, registerLayer, invalidate]);
+  }, [asset, kind, shape, origin, warp, registerLayer, invalidate]);
   useLayoutEffect(() => {
     if (!layer) return;
     layer.setColor(color);
@@ -95,12 +98,15 @@ export function ReplayParticleEffects({
   playing,
   reducedMotion,
   vesselsVisible,
+  warp = null,
 }: Readonly<{
   models: readonly ReplayParticleModel[];
   onStatus: (status: GlucoseStatus) => void;
   playing: boolean;
   reducedMotion: boolean;
   vesselsVisible: () => boolean;
+  /** Where the vessels were fitted past their frame (`vesselWarpOf`). */
+  warp?: VesselWarp | null;
 }>) {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
@@ -211,6 +217,7 @@ export function ReplayParticleEffects({
           key={`${model.kind}:${model.shape}:${model.origin ?? "authored"}:${model.glow === true}`}
           asset={asset}
           model={model}
+          warp={warp}
           registerLayer={registerLayer}
         />
       ))

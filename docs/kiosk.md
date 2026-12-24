@@ -6,8 +6,9 @@ full length and turning slowly, the title above it and the research line below.
 
 It reads no person's data. The body is the ANNY demo mesh ([anatomy.md](anatomy.md)),
 never a scan, so the page needs no sign-in, no unlock and no sidebar. It is always
-dark, whatever the machine's theme. On a landscape screen the same portrait column
-stands in the centre. Type and spacing follow the screen's height, so a 4K panel
+dark, whatever the machine's theme. On a landscape screen (a laptop, a monitor) the
+body stands on the left at full height and the beat sits beside it, since the body
+above the beat would leave the beat too little room. Type and spacing follow the screen's height, so a 4K panel
 (2160 × 3840) at a scale of one reads like a 1080 × 1920 one, only sharper.
 
 ## The day
@@ -26,7 +27,10 @@ its stages and score, from the illustrative mock night beside the day
 (`fixtures/mock-night.json`, not part of the kiosk-day contract); a narrated beat has no
 chart. The body sentence drops the contract's "(placeholder, …)" threshold note, which is
 for the people who set the rule. The twin goes to the Organs view and lights the beat's organ, through the same
-`beatFocus` as the twin page's day panel. A window's beat reads "Worth a look" with the
+`beatFocus` as the twin page's day panel. The organs are the HuBMAP Human Reference Atlas for the body's
+sex, one part per organ, so a beat lights its organ alone (the liver, not the whole
+digestive system). BodyParts3D's vessels are fitted in, as in Your Day, since HRA's own run
+only from the hips to the head. Without HRA installed, the kiosk falls back to BodyParts3D. A window's beat reads "Worth a look" with the
 day panel's eye and a note beside it, never a colour alone. The one disclaimer on screen is the footer; each card carries its source as a tag. The kiosk stands on the same dark
 stage as Your Day (`--stage-top`, `--stage-bottom`), and the cards scale up with the
 screen's height so they read from a metre and a half.

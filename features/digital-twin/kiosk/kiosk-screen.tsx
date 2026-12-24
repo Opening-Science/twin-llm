@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { type AtlasId } from "@/packages/anatomy/manifest";
 import { type KioskDay } from "@/packages/query-tools/kiosk-day";
 import { type DayReading } from "@/packages/query-tools/day-beats";
 import { type MockNight } from "@/packages/query-tools/mock-night";
@@ -20,6 +21,7 @@ import {
   KIOSK_ATTRACT,
   KIOSK_ATTRACT_NOTE,
   KIOSK_FOOTER,
+  kioskAnatomyCredit,
   KIOSK_NEEDS_WEBGL,
   KIOSK_NEXT,
   KIOSK_START,
@@ -44,8 +46,8 @@ const DEFAULT_TRIGGERS: readonly KioskTrigger[] = [keyboardTrigger];
 /**
  * The kiosk: one portrait screen, the twin standing full length in the
  * middle, the title above and the research line below. Built for an 85-inch
- * portrait panel (1080 × 1920 and up); on a landscape screen the same column
- * stands in the centre.
+ * portrait panel (1080 × 1920 and up); on a landscape screen the body stands
+ * on the left and the beat beside it (globals.css).
  *
  * Nobody there: the attract loop. The plain body turns on the dark stage
  * and the screen asks for a press. Like Your Twin there are two views only,
@@ -125,6 +127,10 @@ export const KioskScreen = ({
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   }, [playing, resets]);
 
+  // The atlas the twin's organs are drawn from, for the credit under the footer.
+  const [atlas, setAtlas] = useState<AtlasId | null>(null);
+  const credit = kioskAnatomyCredit(atlas);
+
   return (
     <div className="kiosk dark" data-phase={session.phase}>
       <header className="kiosk-head">
@@ -133,7 +139,7 @@ export const KioskScreen = ({
       </header>
       <div className="kiosk-stage">
         {webgl ? (
-          <KioskTwin focus={focus} />
+          <KioskTwin focus={focus} onAtlas={setAtlas} />
         ) : hydrated ? (
           <p className="kiosk-twin-note">{KIOSK_NEEDS_WEBGL}</p>
         ) : null}
@@ -163,6 +169,7 @@ export const KioskScreen = ({
       </div>
       <footer className="kiosk-foot">
         <p>{KIOSK_FOOTER}</p>
+        {credit ? <p className="kiosk-credit">{credit}</p> : null}
       </footer>
       {/* The whole screen is the one control: a press starts the day or goes on. */}
       <button

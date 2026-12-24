@@ -4,7 +4,7 @@ import { isoLocalDate } from "@/infrastructure/format-measure";
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MS_PER_DAY = 86_400_000;
 const DEFAULT_INCLUSIVE_DAYS = 14;
-const MAX_INCLUSIVE_DAYS = 90;
+export const MAX_INCLUSIVE_DAYS = 90;
 
 export type SyncDateWindow = {
   readonly startDate: string;
@@ -19,7 +19,7 @@ const defaultWindow = (): SyncDateWindow => {
   return { startDate: isoLocalDate(start), endDate: isoLocalDate(end) };
 };
 
-const parseUtcDate = (value: string): number | null => {
+export const parseUtcDate = (value: string): number | null => {
   if (!ISO_DATE_RE.test(value)) return null;
   const [y, m, d] = value.split("-").map(Number);
   const ms = Date.UTC(y, m - 1, d);
@@ -29,28 +29,50 @@ const parseUtcDate = (value: string): number | null => {
   return ms;
 };
 
+type SyncDateOptions = Readonly<{ startDate?: string; endDate?: string }>;
+
 /**
- * Resolve an optional YYYY-MM-DD sync window.
- * Defaults to the last 14 days (including today). Invalid input
- * (bad format, start > end, or more than 90 inclusive days) falls back.
+ * What is wrong with a requested window, in words for the person, or null
+ * when it can be synced. No dates at all is fine: that is the default window.
  */
-export const resolveSyncDateWindow = (options?: {
-  readonly startDate?: string;
-  readonly endDate?: string;
-}): SyncDateWindow => {
+export const syncWindowProblem = (options?: SyncDateOptions): string | null => {
   const startRaw = options?.startDate;
   const endRaw = options?.endDate;
-  if (!startRaw || !endRaw) return defaultWindow();
-
+  if (!startRaw && !endRaw) return null;
+  if (!startRaw || !endRaw) {
+    return "Give both a start and an end date, or neither for the last 14 days.";
+  }
   const startMs = parseUtcDate(startRaw);
   const endMs = parseUtcDate(endRaw);
-  if (startMs === null || endMs === null) return defaultWindow();
-  if (startMs > endMs) return defaultWindow();
-
+  if (startMs === null || endMs === null) {
+    return "Dates must be real days, written as YYYY-MM-DD.";
+  }
+  if (startMs > endMs) return "The start date is after the end date.";
   const inclusiveDays = Math.floor((endMs - startMs) / MS_PER_DAY) + 1;
-  if (inclusiveDays > MAX_INCLUSIVE_DAYS) return defaultWindow();
+  return inclusiveDays > MAX_INCLUSIVE_DAYS
+    ? `A sync covers at most ${MAX_INCLUSIVE_DAYS} days; this range is ${inclusiveDays} days.`
+    : null;
+};
 
-  return { startDate: startRaw, endDate: endRaw };
+/** A requested window that cannot be synced; its message says why. */
+export class SyncWindowError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SyncWindowError";
+  }
+}
+
+/**
+ * Resolve an optional YYYY-MM-DD sync window. With no dates, the last 14
+ * days (including today). Dates that cannot be synced (one missing, a bad
+ * format, start after end, or more than 90 inclusive days) throw
+ * `SyncWindowError` rather than quietly syncing a different window (#1101).
+ */
+export const resolveSyncDateWindow = (options?: SyncDateOptions): SyncDateWindow => {
+  const problem = syncWindowProblem(options);
+  if (problem !== null) throw new SyncWindowError(problem);
+  const { startDate, endDate } = options ?? {};
+  return startDate && endDate ? { startDate, endDate } : defaultWindow();
 };
 
 const ymd = (day: string): [number, number, number] => {
@@ -58,7 +80,7 @@ const ymd = (day: string): [number, number, number] => {
   return [y!, m! - 1, d!];
 };
 
-const shiftDays = (day: string, days: number): string =>
+export const shiftDays = (day: string, days: number): string =>
   utcDay(new Date(Date.UTC(...ymd(day)) + days * MS_PER_DAY));
 
 const earlier = (a: string, b: string) => (a < b ? a : b);

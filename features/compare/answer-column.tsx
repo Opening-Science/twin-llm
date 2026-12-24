@@ -2,6 +2,8 @@
 
 import { type ReactNode, useId, useState } from "react";
 
+import { IMAGES_NOT_SEEN_NOTE } from "@/infrastructure/chat-images";
+import { MODEL_TIMED_OUT_SENTENCE } from "@/infrastructure/first-byte-timeout-fetch";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
 import { UNVERIFIED_NARRATION } from "@/infrastructure/response-document/copy";
 import { STREAM_STATUS_LINES } from "@/infrastructure/response-document/stream-copy";
@@ -10,15 +12,18 @@ import { Button } from "@/infrastructure/ui-kit/button";
 import type { TwinFocusId } from "@/packages/anatomy/twin-focus";
 
 import { AnswerViews } from "./answer-views";
+import { type ModelChoices, mayChangeModel } from "./change-model";
+import { ChangeModelPicker } from "./change-model-picker";
 import {
   finishedAnswer,
+  isUnchecked,
   isWithheld,
   silentAnswerLine,
   stoppedAnswerText,
   streamingView,
 } from "./answer-text";
 import { ColumnHeader } from "./column-header";
-import { answerEffortLine, autoLine, traceStateOf } from "./column-lines";
+import { answerEffortLine, autoLine, imagesNotSeen, traceStateOf } from "./column-lines";
 import type { AnswerState } from "./conversation";
 import { EvidencePanel } from "./evidence-panel";
 import { hasPanel } from "./evidence-lines";
@@ -29,12 +34,13 @@ import { ReadAloud } from "./read-aloud";
 import { StatsFooter } from "./stats-footer";
 import { ClaimSummary } from "./claim-summary";
 import { type Reveal, ToolSteps } from "./tool-steps";
+import { UNCHECKED_NOTE, type UncheckedAnswers } from "./unchecked-answers";
 
 /**
  * One answerer's column in a turn (SPEC 2.4–2.7, 4–6): who answered, the
  * steps it took, the answer or why there is none, and once finished its
  * reasoning, evidence and measured figures. Columns are independent: "Try
- * again" resets only this one.
+ * again" and "Change model" reset only this one.
  */
 
 export const WRITING_THE_ANSWER = "Writing the answer…";
@@ -45,6 +51,8 @@ export const FAILED_LINE =
 export const LOST_HEADING = "The connection closed while this model was still working.";
 export const LOST_LINE =
   "The server keeps going and stores the answer; reload the thread to read it, or ask this model again.";
+export const READING_STORED_LINE =
+  "The connection dropped. Your answer is still being written and will appear here when it's ready.";
 export const STOPPED_HEADING = "You stopped this answer";
 export const STOPPED_LINE =
   "Anything it had already written stays here, and this model can be asked again.";
@@ -70,36 +78,54 @@ const Notice = ({
   line,
   warning,
   onRetry,
+  change = null,
 }: Readonly<{
   role: "alert" | "status";
   heading: string;
   line: ReactNode;
   warning: boolean;
   onRetry: () => void;
+  /** "Change model" beside "Try again", where the column offers it. */
+  change?: ReactNode;
 }>) => (
-  <div role={role} className="flex flex-col items-start gap-2 text-sm">
-    <p className="flex items-center gap-2 font-medium">
-      {warning ? <WarningMark /> : null}
-      {heading}
-    </p>
-    <div className="text-muted-foreground">{line}</div>
-    <Button size="sm" onClick={onRetry}>
-      Try again
-    </Button>
+  <div className="flex flex-col items-start gap-2 text-sm">
+    <div role={role} className="flex flex-col items-start gap-2">
+      <p className="flex items-center gap-2 font-medium">
+        {warning ? <WarningMark /> : null}
+        {heading}
+      </p>
+      <div className="text-muted-foreground">{line}</div>
+    </div>
+    <div className="flex flex-wrap items-center gap-2">
+      <Button size="sm" onClick={onRetry}>
+        Try again
+      </Button>
+      {change}
+    </div>
   </div>
 );
 
 export const AnswerColumn = ({
   answer,
   prompt,
+  imageCount,
   catalog,
+  uncheckedAnswers,
   onRetry,
+  modelChoices = null,
+  onChangeModel,
   onOrganPick,
 }: Readonly<{
   answer: AnswerState;
   prompt: string;
+  /** How many images the turn's prompt had; left out, none. */
+  imageCount?: number;
   catalog: readonly CatalogModel[] | null;
+  uncheckedAnswers: UncheckedAnswers;
   onRetry: () => void;
+  /** The models "Change model" offers; null or left out, no such button. */
+  modelChoices?: ModelChoices | null;
+  onChangeModel?: (modelId: string) => void;
   onOrganPick?: (organ: TwinFocusId) => void;
 }>) => {
   const prefix = useId();
@@ -109,7 +135,8 @@ export const AnswerColumn = ({
   const tools = answer.tools ?? [];
   const views = answer.views ?? [];
   const document = answer.document ?? null;
-  const withheld = isWithheld(document);
+  const withheld = isWithheld(document, uncheckedAnswers);
+  const unchecked = isUnchecked(document, uncheckedAnswers);
   const streaming = answer.status === "STREAMING";
   const complete = answer.status === "COMPLETE";
   const frame = answer.profileFrame ?? null;
@@ -126,6 +153,13 @@ export const AnswerColumn = ({
     views,
     ...(onOrganPick === undefined ? {} : { onOrganPick }),
   };
+
+  const change =
+    modelChoices === null ||
+    onChangeModel === undefined ||
+    !mayChangeModel(answer) ? null : (
+      <ChangeModelPicker choices={modelChoices} onChange={onChangeModel} />
+    );
 
   const traceLabel =
     live?.kind === "answer" ? WRITING_THE_ANSWER : STREAM_STATUS_LINES.waiting;
@@ -165,6 +199,7 @@ export const AnswerColumn = ({
             line={STOPPED_LINE}
             warning={false}
             onRetry={onRetry}
+            change={change}
           />
         </>
       );
@@ -178,11 +213,15 @@ export const AnswerColumn = ({
           line={answer.refusal}
           warning
           onRetry={onRetry}
+          change={change}
         />
       );
     }
 
     if (!complete) {
+      if (answer.readingStoredSince !== undefined) {
+        return <StatusLine text={READING_STORED_LINE} />;
+      }
       return answer.lost === true ? (
         <Notice
           role="alert"
@@ -194,10 +233,11 @@ export const AnswerColumn = ({
       ) : (
         <Notice
           role="alert"
-          heading={FAILED_HEADING}
+          heading={answer.timedOut === true ? MODEL_TIMED_OUT_SENTENCE : FAILED_HEADING}
           line={FAILED_LINE}
           warning
           onRetry={onRetry}
+          change={change}
         />
       );
     }
@@ -211,6 +251,11 @@ export const AnswerColumn = ({
     }
     return (
       <>
+        {unchecked ? (
+          <p role="note" className="text-muted-foreground text-xs leading-snug">
+            {UNCHECKED_NOTE}
+          </p>
+        ) : null}
         {frame === null ? null : <ProfileHeader frame={frame} />}
         {document?.interpretation.kind === "narration" ? (
           <p className="text-eyebrow">{UNVERIFIED_NARRATION}</p>
@@ -239,6 +284,8 @@ export const AnswerColumn = ({
 
   const attribution = answer.attribution ?? [];
   const reasoning = withheld ? null : answer.reasoningText;
+  const stats =
+    complete && answer.metrics !== null ? <StatsFooter metrics={answer.metrics} /> : null;
   const panel =
     complete && hasPanel({ reasoning, attribution, document }) ? (
       <EvidencePanel
@@ -246,6 +293,7 @@ export const AnswerColumn = ({
         attribution={attribution}
         document={document}
         withheld={withheld}
+        {...(stats === null ? {} : { phoneFooter: stats })}
       />
     ) : null;
 
@@ -262,6 +310,15 @@ export const AnswerColumn = ({
         autoLine={autoLine(answer, prompt, catalog)}
         effortLine={answerEffortLine(document)}
       />
+      {imagesNotSeen(
+        answer,
+        imageCount === undefined ? { prompt } : { prompt, imageCount },
+        catalog,
+      ) ? (
+        <p role="note" className="text-muted-foreground text-xs leading-snug">
+          {IMAGES_NOT_SEEN_NOTE}
+        </p>
+      ) : null}
       {showTrace ? (
         <ToolSteps
           prefix={prefix}
@@ -278,9 +335,12 @@ export const AnswerColumn = ({
       {/* Grows so footers line up; an empty body (a withheld answer) adds no gap. */}
       <div className="flex flex-1 flex-col gap-4 text-sm empty:-mt-4">{body()}</div>
       {panel}
-      {complete && answer.metrics !== null ? (
-        <StatsFooter metrics={answer.metrics} />
-      ) : null}
+      {/* Below lg the figures sit inside the panel when there is one. */}
+      {stats === null ? null : panel === null ? (
+        stats
+      ) : (
+        <div className="max-lg:hidden">{stats}</div>
+      )}
     </section>
   );
 };

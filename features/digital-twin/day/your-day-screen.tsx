@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -73,6 +73,7 @@ export function YourDayScreen({
   rangeTimeline,
   kit,
   personal = false,
+  bodyNote,
   children,
 }: Readonly<{
   selection: TimeSelection;
@@ -84,9 +85,13 @@ export function YourDayScreen({
   rangeTimeline?: RangeTimeline;
   kit?: Readonly<Record<string, YourDayKit>>;
   personal?: boolean;
+  /** Said above the charts, where it is seen: e.g. your own day on the demo body. */
+  bodyNote?: string;
   children?: ReactNode;
 }>) {
   const router = useRouter();
+  // Whose body the day plays on (?subject=) stays when the date changes.
+  const subject = useSearchParams().get("subject");
   const [busy, startTransition] = useTransition();
   const [loaded, setLoaded] = useState<Readonly<Record<string, YourDayDemo>>>({});
   const asked = useRef(new Set<string>());
@@ -151,7 +156,9 @@ export function YourDayScreen({
   }, [needDay, rangeDays]);
 
   const change = (next: TimeSelection) =>
-    startTransition(() => router.push(`?${selectionSearch(next)}`, { scroll: false }));
+    startTransition(() =>
+      router.push(`?${selectionSearch(next, subject)}`, { scroll: false }),
+    );
 
   const renderRange = useCallback(
     (day: string, pickDay: (day: string) => void, view: RangeCardsView) =>
@@ -202,10 +209,17 @@ export function YourDayScreen({
       }
       onDayNeeded={needDay}
       notice={
-        problem === null ? null : (
-          <p role="alert" className="text-muted-foreground text-sm">
-            {problem === "too-long" ? COPY.tooLong(MAX_RANGE_DAYS) : COPY.invalid}
-          </p>
+        problem === null && bodyNote === undefined ? null : (
+          <>
+            {bodyNote === undefined ? null : (
+              <p className="text-muted-foreground text-sm">{bodyNote}</p>
+            )}
+            {problem === null ? null : (
+              <p role="alert" className="text-muted-foreground text-sm">
+                {problem === "too-long" ? COPY.tooLong(MAX_RANGE_DAYS) : COPY.invalid}
+              </p>
+            )}
+          </>
         )
       }
     >

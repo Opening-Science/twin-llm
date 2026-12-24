@@ -191,15 +191,23 @@ const OUTBOUND: Readonly<Record<string, Entry>> = {
   "features/synthea/synthea-runner.ts": {
     exempt: "runs the Synthea jar on this machine; synthetic people only",
   },
+  "infrastructure/demo-first-start-runtime.ts": {
+    exempt:
+      "runs demo:load on this machine from an archive already on disk; synthetic people only, nothing fetched",
+  },
 
   // The browser calling this app.
+  "features/activity/activity-tray.tsx": { exempt: SAME_ORIGIN },
   "features/connectors/use-connector-status.ts": { exempt: SAME_ORIGIN },
   "features/digital-twin/anatomy/load-vessel-particle-asset.ts": { exempt: SAME_ORIGIN },
   "features/digital-twin/day/kiosk/use-my-day.ts": { exempt: SAME_ORIGIN },
+  "features/digital-twin/bodyloop-export-import.tsx": { exempt: SAME_ORIGIN },
   "features/digital-twin/subject-whoop-row.tsx": { exempt: SAME_ORIGIN },
   "features/app-shell/export-notice.tsx": { exempt: SAME_ORIGIN },
   "features/personal-data/dataset-list.tsx": { exempt: SAME_ORIGIN },
+  "features/personal-data/gpx-import.tsx": { exempt: SAME_ORIGIN },
   "features/personal-data/import-panel.tsx": { exempt: SAME_ORIGIN },
+  "features/scan-viewer/scan-viewer.tsx": { exempt: SAME_ORIGIN },
   "features/synthea/synthea-generator.tsx": { exempt: SAME_ORIGIN },
   "features/vault/vault-screen.tsx": { exempt: SAME_ORIGIN },
 };
@@ -212,6 +220,7 @@ const SCRIPTS: Readonly<Record<string, string>> = {
     "fetches open-access papers from PubMed Central with the fixed search terms in packages/literature; nothing about a person",
   "scripts/release/pinned-fetch.ts": "downloads pinned release artefacts",
   "scripts/setup/cohort-load.ts": "downloads the pinned synthetic cohort",
+  "scripts/setup/demo-cohort.ts": "downloads the pinned synthetic demo people",
   "scripts/setup/detect.ts": "asks the local Ollama which models it has",
   "scripts/setup/dev.ts":
     "briefly listens on the redirect proxies' local ports to see they are free; sends nothing",

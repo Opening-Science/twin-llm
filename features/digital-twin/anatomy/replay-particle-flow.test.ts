@@ -7,6 +7,7 @@ import {
   MeshBasicMaterial,
   NumberKeyframeTrack,
   SphereGeometry,
+  Vector3,
   VectorKeyframeTrack,
 } from "three";
 
@@ -176,6 +177,49 @@ test("layers sharing an asset and origin build the outward network once", () => 
     // Another asset builds its own.
     expect(outwardNetwork({ animations }, nodes, "liver")).not.toBe(liver);
   } finally {
+    disposeObject3D(scene);
+  }
+});
+
+test("a fitted body's warp moves each marker's position but keeps its authored size", () => {
+  const scene = new Group();
+  const geometry = new SphereGeometry(1);
+  const material = new MeshBasicMaterial();
+  for (let rank = 0; rank < 180; rank++) {
+    const node = new Mesh(geometry, material);
+    node.name = `GlucoseParticle_${String(rank).padStart(3, "0")}`;
+    node.position.set(rank * 0.01, 1 - rank * 0.005, 0);
+    node.scale.setScalar(0.5);
+    scene.add(node);
+  }
+  const asset = { scene, animations: [new AnimationClip("GlucoseFlow", 12, [])] };
+  const plain = createReplayParticleFlow(asset, "glucose", "authored");
+  const warped = createReplayParticleFlow(
+    asset,
+    "glucose",
+    "authored",
+    undefined,
+    (point) => void point.setX(point.x + point.y * 0.2),
+  );
+  try {
+    plain.setDensity(1);
+    warped.setDensity(1);
+    const before = new Matrix4();
+    const after = new Matrix4();
+    for (let i = 0; i < plain.mesh.count; i++) {
+      plain.mesh.getMatrixAt(i, before);
+      warped.mesh.getMatrixAt(i, after);
+      const from = new Vector3().setFromMatrixPosition(before);
+      const to = from.clone().setX(from.x + from.y * 0.2);
+      // Instance matrices are stored in single precision.
+      expect(new Vector3().setFromMatrixPosition(after).distanceTo(to)).toBeLessThan(
+        1e-6,
+      );
+      expect(after.getMaxScaleOnAxis()).toBeCloseTo(before.getMaxScaleOnAxis());
+    }
+  } finally {
+    plain.dispose();
+    warped.dispose();
     disposeObject3D(scene);
   }
 });

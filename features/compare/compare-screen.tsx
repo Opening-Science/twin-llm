@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import type { Command } from "@/features/commands/registry";
@@ -10,13 +11,14 @@ import { cn } from "@/infrastructure/ui";
 import type { UiState } from "@/infrastructure/ui-context";
 import type { TwinFocusId } from "@/packages/anatomy/twin-focus";
 
+import { isUnchecked } from "./answer-text";
 import type { ChatSettings, PromptSourceFacts, TurnState } from "./conversation";
 import { ConversationView } from "./conversation-view";
 import { EmptyState, IncognitoBanner } from "./empty-state";
 import { outputEntriesOf, OutputsPanel, useOutputsMode } from "./outputs-panel";
 import { PromptBar } from "./prompt-bar";
 import { lastTurnEffort, lastTurnModelIds } from "./screen-rules";
-import { TwinCard, type TwinCardFocus } from "./twin-card";
+import { threadSubject, TwinCard, type TwinCardFocus } from "./twin-card";
 import {
   closeTwinCard,
   type SpokenAnswer,
@@ -24,6 +26,11 @@ import {
   twinTurnOf,
 } from "./spoken-turn";
 import { SpokenTurnReader } from "./spoken-turn-reader";
+import {
+  DEFAULT_UNCHECKED_ANSWERS,
+  type UncheckedAnswers,
+  uncheckedAnswersCookie,
+} from "./unchecked-answers";
 import { useConversation } from "./use-conversation";
 import { VoiceProvider } from "./voice-context";
 
@@ -45,11 +52,22 @@ export type CompareScreenProps = Readonly<
     localModelIds?: readonly string[];
     initialDraft?: string;
     subjectRef?: string;
+    /** The stored choice for answers with no lookup, read from its cookie. */
+    uncheckedAnswers?: UncheckedAnswers;
   } & ChatSettings
 >;
 
 const NO_TURNS: readonly TurnState[] = Object.freeze([]);
 const NO_IDS: readonly string[] = Object.freeze([]);
+
+/**
+ * A saved answer that looked nothing up came from the server without its
+ * words while such answers were withheld: showing them needs a fresh read.
+ */
+const loadedWithoutWords = (turns: readonly TurnState[]): boolean =>
+  turns.some((turn) =>
+    turn.answers.some((answer) => isUnchecked(answer.document, "show")),
+  );
 
 export const CompareScreen = ({
   catalog,
@@ -61,9 +79,25 @@ export const CompareScreen = ({
   localModelIds = NO_IDS,
   initialDraft,
   subjectRef,
+  uncheckedAnswers: storedUnchecked = DEFAULT_UNCHECKED_ANSWERS,
   dataMode,
   bodyLoopConfigured,
 }: CompareScreenProps) => {
+  const router = useRouter();
+  const [uncheckedAnswers, setUncheckedAnswers] =
+    useState<UncheckedAnswers>(storedUnchecked);
+  const chooseUnchecked = (choice: UncheckedAnswers) => {
+    document.cookie = uncheckedAnswersCookie(choice);
+    setUncheckedAnswers(choice);
+    // The thread page is keyed on the choice, so the fresh read remounts it.
+    if (
+      choice === "show" &&
+      storedUnchecked === "withhold" &&
+      loadedWithoutWords(initialTurns)
+    ) {
+      router.refresh();
+    }
+  };
   const [outputsMode, setOutputsMode] = useOutputsMode();
   const [enlargedId, setEnlargedId] = useState<string | null>(null);
   const [organ, setOrgan] = useState<TwinFocusId | null>(null);
@@ -81,6 +115,7 @@ export const CompareScreen = ({
     threadId: threadId ?? null,
     initialTurns,
     incognito,
+    uncheckedAnswers,
     uiOf,
   });
   const { turns, twinAt } = conversation;
@@ -94,6 +129,15 @@ export const CompareScreen = ({
     entries.some((entry) => entry.view.id === enlargedId);
   const empty = turns.length === 0 && twinAt === null;
   const pickOrgan = (picked: TwinFocusId) => setOrgan(picked);
+  // A typed follow-up in a synthetic thread stays about the person the
+  // thread asked about (the last prompt naming one), as the twin card does.
+  const threadPersonRef =
+    dataMode === "synthetic"
+      ? threadSubject(
+          dataMode,
+          turns.map((turn) => turn.prompt),
+        ).personRef
+      : undefined;
   // The turn asked aloud, so its answer is read back; a typed turn clears it.
   const [spoken, setSpoken] = useState<SpokenTurn | null>(null);
   const [twinTurn, setTwinTurn] = useState<TwinCardFocus | null>(null);
@@ -109,8 +153,13 @@ export const CompareScreen = ({
 
   return (
     <VoiceProvider>
-      <SpokenTurnReader turns={turns} spoken={spoken} onAnswer={followSpoken} />
-      <div className="flex min-h-full flex-col">
+      <SpokenTurnReader
+        turns={turns}
+        spoken={spoken}
+        uncheckedAnswers={uncheckedAnswers}
+        onAnswer={followSpoken}
+      />
+      <div className="compare-page">
         <div
           className={cn(
             "mx-auto w-full flex-1 px-(--page-gutter) pt-(--page-block) pb-6",
@@ -122,7 +171,9 @@ export const CompareScreen = ({
           )}
         >
           {hasPanel ? (
-            <div className="xl:col-start-2 xl:row-start-1">
+            // The cell runs the whole thread's height, so the panel inside can
+            // stick in view as the thread scrolls (`.compare-outputs-panel`).
+            <div className="xl:col-start-2 xl:row-start-1 xl:self-stretch">
               <OutputsPanel
                 entries={entries}
                 mode={outputsMode}
@@ -140,6 +191,7 @@ export const CompareScreen = ({
               <ConversationView
                 turns={turns}
                 catalog={catalog}
+                uncheckedAnswers={uncheckedAnswers}
                 twinAt={twinAt}
                 twinCard={
                   <TwinCard
@@ -164,6 +216,9 @@ export const CompareScreen = ({
                 }
                 error={conversation.error}
                 onRetry={conversation.retry}
+                incognito={incognito}
+                localModelIds={localModelIds}
+                onChangeModel={conversation.changeModel}
                 onOrganPick={pickOrgan}
               />
             )}
@@ -176,7 +231,12 @@ export const CompareScreen = ({
         </div>
         <div
           className={cn(
-            "bg-background/80 sticky bottom-0 z-10 px-(--page-gutter) pb-3 backdrop-blur",
+            "bg-background/80 z-10 px-(--page-gutter) pb-3 backdrop-blur",
+            // Pinned once a chat has started. On the empty page it follows the
+            // subtitle from lg, so a narrow window never draws it over that text
+            // (#1122); on a phone it stays pinned, so the suggestions opened with
+            // "More" never push it out of view.
+            empty ? "max-lg:sticky max-lg:bottom-0" : "sticky bottom-0",
             hasPanel &&
               (enlarged ? "xl:pr-[calc(30rem+3rem)]" : "xl:pr-[calc(18rem+3rem)]"),
           )}
@@ -190,11 +250,17 @@ export const CompareScreen = ({
               sourceFacts={sourceFacts}
               {...(initialDraft === undefined ? {} : { initialDraft })}
               {...(subjectRef === undefined ? {} : { subjectRef })}
+              {...(threadPersonRef === undefined
+                ? {}
+                : { threadSubjectRef: threadPersonRef })}
+              synthetic={dataMode === "synthetic"}
               lastTurnModelIds={lastTurnModelIds(initialTurns)}
               initialEffort={lastTurnEffort(initialTurns)}
               showSuggestions={turns.length === 0}
               sending={conversation.sending}
               streaming={conversation.streaming}
+              uncheckedAnswers={uncheckedAnswers}
+              onUncheckedAnswers={chooseUnchecked}
               onSend={(send) => {
                 setSpoken(
                   send.spoken === undefined

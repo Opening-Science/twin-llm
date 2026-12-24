@@ -34,13 +34,21 @@ import { type OrganSystem } from "@/packages/anatomy/systems";
  * so the rim uses `vNormal` / `vViewPosition` directly. The anchors are checked
  * by a test; an upgrade that moves them fails loudly instead of rendering wrong.
  */
-export const LAYER_FADE_CACHE_KEY = "twin-layer-fade-v2";
+export const LAYER_FADE_CACHE_KEY = "twin-layer-fade-v3";
 
 export type LayerUniforms = Readonly<{
   uLayerAlpha: { value: number };
   uLayerFade: { value: number };
   uGlassFloor: { value: number };
+  /** How opaque the silhouette stays when fully faded. */
+  uRimPeak: { value: number };
   uRimColor: { value: Color };
+  /**
+   * A fully faded (rim-only) layer's lit colour pulled toward rgb by a, the
+   * bones' calm see-through look in the Organs view (`applyBoneVeil`). Glows
+   * (highlight, hover, live vitals) stay on top. Off (a = 0) by default.
+   */
+  uVeil: { value: Vector4 };
   /**
    * The Body ↔ Organs sweep (#985): x on (1) or off (0), y the line's world
    * height, z its soft half-width, w the side kept: +1 below the line (the
@@ -54,7 +62,9 @@ export const createLayerUniforms = (glassFloor: number): LayerUniforms => ({
   uLayerAlpha: { value: 1 },
   uLayerFade: { value: 0 },
   uGlassFloor: { value: glassFloor },
+  uRimPeak: { value: 0.92 },
   uRimColor: { value: new Color(0.55, 0.83, 1.0) },
+  uVeil: { value: new Vector4(0, 0, 0, 0) },
   uSweep: { value: new Vector4(0, 0, 0.02, 1) },
 });
 
@@ -62,13 +72,16 @@ const ANCHORS = {
   common: "#include <common>",
   alphahash: "#include <alphahash_fragment>",
   emissive: "#include <emissivemap_fragment>",
+  opaque: "#include <opaque_fragment>",
 } as const;
 
 const DECLARATIONS = `
 uniform float uLayerAlpha;
 uniform float uLayerFade;
 uniform float uGlassFloor;
+uniform float uRimPeak;
 uniform vec3 uRimColor;
+uniform vec4 uVeil;
 uniform vec4 uSweep;
 varying float vTwinUp;`;
 
@@ -82,7 +95,7 @@ float twinRim = 0.0;
     twinRim = pow( twinEdge, 2.2 );
   #endif
 #endif
-diffuseColor.a *= uLayerAlpha * mix( 1.0, mix( uGlassFloor, 0.92, twinRim ), uLayerFade );
+diffuseColor.a *= uLayerAlpha * mix( 1.0, mix( uGlassFloor, uRimPeak, twinRim ), uLayerFade );
 #ifdef TWIN_RIM_ONLY
   if ( diffuseColor.a < 0.01 ) discard;
 #endif`;
@@ -93,6 +106,12 @@ if ( uSweep.x > 0.5 ) {
   float twinBand = 1.0 - smoothstep( 0.0, uSweep.z * 3.0, abs( vTwinUp - uSweep.y ) );
   totalEmissiveRadiance += uRimColor * twinBand * 1.4;
 }`;
+
+/** The veil recolours the lit surface only; the glows stay on top of it. */
+const VEIL = `
+#ifdef TWIN_RIM_ONLY
+  outgoingLight = mix( outgoingLight - totalEmissiveRadiance, uVeil.rgb, uVeil.a ) + totalEmissiveRadiance;
+#endif`;
 
 /** The sweep cuts each surface at the line: the side not kept is discarded. */
 const SWEEP = `
@@ -128,7 +147,8 @@ export const patchLayerFragment = (source: string): string => {
   return source
     .replace(ANCHORS.common, `${ANCHORS.common}${DECLARATIONS}`)
     .replace(ANCHORS.alphahash, `${ALPHA}\n${SWEEP}\n${ANCHORS.alphahash}`)
-    .replace(ANCHORS.emissive, `${ANCHORS.emissive}${RIM}`);
+    .replace(ANCHORS.emissive, `${ANCHORS.emissive}${RIM}`)
+    .replace(ANCHORS.opaque, `${VEIL}\n${ANCHORS.opaque}`);
 };
 
 const isStandard = (material: Material): material is MeshStandardMaterial =>
@@ -260,6 +280,31 @@ export const applySweep = (
   );
 };
 
+/**
+ * The skeleton in the Organs view: a calm, light, see-through layer that
+ * gives the body its shape without competing with the organs. Each face keeps a faint fill, the silhouette a soft line, and
+ * the lit colour is pulled most of the way to the theme's bone token, so the
+ * bones read as one quiet tone instead of dark glass: lighter than the
+ * background in dark, a little darker in light. No glow of its own; the
+ * highlight, hover and live glows stay on top.
+ */
+export const BONE_VEIL = {
+  /** Alpha of a face pointing at the camera. */
+  floor: 0.06,
+  /** Alpha at the silhouette: a soft line, never an opaque shell. */
+  peak: 0.32,
+  /** How far the lit colour moves to the bone token, 0..1. */
+  tint: 0.8,
+} as const;
+
+/** Puts the bone veil on a layer's uniforms in the theme's `colour` (cheap; no recompile). */
+export const applyBoneVeil = (uniforms: LayerUniforms, colour: Color): void => {
+  Object.assign(uniforms.uGlassFloor, { value: BONE_VEIL.floor });
+  Object.assign(uniforms.uRimPeak, { value: BONE_VEIL.peak });
+  uniforms.uRimColor.value.setRGB(0, 0, 0);
+  uniforms.uVeil.value.set(colour.r, colour.g, colour.b, BONE_VEIL.tint);
+};
+
 /** Writes a LayerMix into the uniforms (cheap; no recompile). */
 export const applyMixToUniforms = (uniforms: LayerUniforms, mix: LayerMix): void => {
   Object.assign(uniforms.uLayerAlpha, { value: mix.alpha });
@@ -278,12 +323,33 @@ export const applyMixToUniforms = (uniforms: LayerUniforms, mix: LayerMix): void
  * The tint is worked out in OKLCH, not by mixing RGB. Mixing a pale part such
  * as the cream brain 60% toward the blue cancels the two hues out and leaves
  * lavender grey, which reads as dimmed. Here the lit part takes the focus
- * colour's hue and chroma, and only its lightness is mixed, so every part
- * lights the same clear blue while keeping some of its own lightness.
+ * colour's hue, and only its lightness is mixed, so every part lights the
+ * same clear blue while keeping some of its own lightness.
+ *
+ * The ring alone was too faint on the body (#716): the dark theme's pale ring
+ * lit the heart a washed-out sky blue beside the pale pink lungs. So the lit
+ * part's lightness moves toward the ring's, but never toward one paler than
+ * where the ring's hue is most vivid in sRGB; its chroma is lifted past the
+ * ring's (then fitted to sRGB); and the glow is the lit colour itself, not
+ * the paler ring, so the scene's light does not wash it back out. The hue
+ * still comes from the theme's ring, and the light theme's darker ring keeps
+ * its own lightness.
+ *
+ * A neutral colour (the hover's `--foreground`) has no hue to make vivid: it
+ * keeps the plain tint toward its own lightness and a fainter glow in itself.
  */
-/** How far the base lightness moves toward the highlight colour's, 0..1. */
+/** How far the base lightness moves toward the target lightness, 0..1. */
 export const HIGHLIGHT_TINT = 0.6;
-export const HIGHLIGHT_INTENSITY = 0.25;
+/** How much the ring's chroma is lifted on a lit part, before the gamut fit. */
+export const HIGHLIGHT_CHROMA = 1.6;
+export const HIGHLIGHT_INTENSITY = 0.4;
+/** The glow of a part lit in a neutral colour (hover). */
+export const NEUTRAL_INTENSITY = 0.25;
+/** Below this OKLCH chroma a focus colour counts as neutral. */
+const NEUTRAL_CHROMA = 0.03;
+
+const isNeutral = (focus: Color): boolean =>
+  oklchOfLinear([focus.r, focus.g, focus.b])[1] < NEUTRAL_CHROMA;
 
 /** The largest chroma at or below `chroma` that sRGB can show at this lightness and hue. */
 const fitChroma = (lightness: number, chroma: number, hue: number): number => {
@@ -294,15 +360,59 @@ const fitChroma = (lightness: number, chroma: number, hue: number): number => {
   return fits ?? 0;
 };
 
+/** The lightness at which sRGB shows `hue` with the most chroma (its gamut cusp), to 0.01. */
+export const vividLightness = (hue: number): number => {
+  const lightnesses = Array.from({ length: 81 }, (_, i) => 0.1 + i * 0.01);
+  return lightnesses.reduce((best, lightness) =>
+    fitChroma(lightness, 0.4, hue) > fitChroma(best, 0.4, hue) ? lightness : best,
+  );
+};
+
 /** The colour a part with base colour `base` takes when lit in `focus` (both linear sRGB). */
 export const highlightTint = (base: Color, focus: Color): Color => {
   const [baseLightness] = oklchOfLinear([base.r, base.g, base.b]);
   const [focusLightness, chroma, hue] = oklchOfLinear([focus.r, focus.g, focus.b]);
-  const lightness = baseLightness + (focusLightness - baseLightness) * HIGHLIGHT_TINT;
-  const [r, g, b] = linearSrgb([lightness, fitChroma(lightness, chroma, hue), hue]);
+  const neutral = isNeutral(focus);
+  const target = neutral ? focusLightness : Math.min(focusLightness, vividLightness(hue));
+  const lightness = baseLightness + (target - baseLightness) * HIGHLIGHT_TINT;
+  const lifted = neutral ? chroma : chroma * HIGHLIGHT_CHROMA;
+  const [r, g, b] = linearSrgb([lightness, fitChroma(lightness, lifted, hue), hue]);
   const unit = (v: number): number => Math.min(1, Math.max(0, v));
   return new Color().setRGB(unit(r), unit(g), unit(b));
 };
+
+/**
+ * The other way to light a part: in its own colour. The hue stays the tissue's
+ * (a lit artery is still red, a lit uterus still pink); the part only lifts in
+ * lightness and chroma and glows faintly in that same hue, so it stands out
+ * from organs drawn as glass around it (`atlas-look.ts`) without turning into
+ * a blue cut-out of itself.
+ */
+/** How far the base lightness moves toward white when lit in its own hue, 0..1. */
+export const OWN_HUE_LIFT = 0.1;
+/** How much chroma a part lit in its own hue gains, before the gamut fit. */
+export const OWN_HUE_CHROMA = 1.2;
+export const OWN_HUE_INTENSITY = 0.12;
+
+/** The colour a part with base colour `base` (linear sRGB) takes when lit in its own hue. */
+export const ownHueLift = (base: Color): Color => {
+  const [baseLightness, chroma, hue] = oklchOfLinear([base.r, base.g, base.b]);
+  const lightness = baseLightness + (1 - baseLightness) * OWN_HUE_LIFT;
+  const [r, g, b] = linearSrgb([
+    lightness,
+    fitChroma(lightness, chroma * OWN_HUE_CHROMA, hue),
+    hue,
+  ]);
+  const unit = (v: number): number => Math.min(1, Math.max(0, v));
+  return new Color().setRGB(unit(r), unit(g), unit(b));
+};
+
+/**
+ * How a part is lit: tinted toward the theme's focus colour, or in its own
+ * colour (`OWN_HUE`); null clears it.
+ */
+export const OWN_HUE = "own-hue";
+export type HighlightColour = Color | typeof OWN_HUE | null;
 
 type Look = Readonly<{ color: Color; emissive: Color; emissiveIntensity: number }>;
 
@@ -310,29 +420,42 @@ type Look = Readonly<{ color: Color; emissive: Color; emissiveIntensity: number 
 const unlitLooks = new WeakMap<Material, Look>();
 
 /** Remembers how a material looks now and returns how it looks lit. */
-const lightUp = (material: MeshStandardMaterial, highlight: Color): Look => {
+const lightUp = (
+  material: MeshStandardMaterial,
+  highlight: Color | typeof OWN_HUE,
+): Look => {
   unlitLooks.set(material, {
     color: material.color.clone(),
     emissive: material.emissive.clone(),
     emissiveIntensity: material.emissiveIntensity,
   });
-  return {
-    color: highlightTint(material.color, highlight),
-    emissive: highlight,
-    emissiveIntensity: HIGHLIGHT_INTENSITY,
-  };
+  if (highlight === OWN_HUE) {
+    return {
+      color: ownHueLift(material.color),
+      emissive: material.color.clone(),
+      emissiveIntensity: OWN_HUE_INTENSITY,
+    };
+  }
+  const color = highlightTint(material.color, highlight);
+  return isNeutral(highlight)
+    ? { color, emissive: highlight, emissiveIntensity: NEUTRAL_INTENSITY }
+    : { color, emissive: color.clone(), emissiveIntensity: HIGHLIGHT_INTENSITY };
 };
 
 /**
- * Lights a material in `highlight`, or clears it with null. Returns true if
- * anything changed. Materials without the standard colour terms are left
- * alone. A lit material keeps its colour until cleared, so a new highlight
- * colour (the theme changed) is a clear followed by a fresh highlight.
+ * Lights a material in `highlight` (a focus colour or `OWN_HUE`), or clears
+ * it with null. Returns true if anything changed. Materials without the
+ * standard colour terms are left alone. A lit material keeps its look until
+ * cleared, so a new highlight colour (the theme changed) is a clear followed
+ * by a fresh highlight.
  *
  * Colours are copied into the material's own Color objects rather than
  * swapped for new ones, so anything holding a reference to them stays in step.
  */
-export const setHighlighted = (material: Material, highlight: Color | null): boolean => {
+export const setHighlighted = (
+  material: Material,
+  highlight: HighlightColour,
+): boolean => {
   if (!isStandard(material)) return false;
   const unlit = unlitLooks.get(material);
   if ((highlight !== null) === (unlit !== undefined)) return false;

@@ -6,6 +6,8 @@ import { streamText } from "ai";
 import { asFetch } from "./as-fetch";
 import {
   FIRST_BYTE_TIMEOUT_MESSAGE,
+  IDLE_TIMEOUT_MESSAGE,
+  isTimeoutError,
   type TimerPort,
   withFirstByteTimeout,
 } from "./first-byte-timeout-fetch";
@@ -202,5 +204,72 @@ describe("withFirstByteTimeout", () => {
 
     expect(silent.calls()).toBe(1);
     expect(errors.map((error) => (error as Error).name)).toEqual(["TimeoutError"]);
+  });
+});
+
+describe("withFirstByteTimeout with an idle limit (local models)", () => {
+  const idleFetch = (
+    body: ReturnType<typeof pushFetch>,
+    clock: ReturnType<typeof fakeTimer>,
+  ) =>
+    withFirstByteTimeout({
+      fetch: body.fetch,
+      timeoutMs: 180_000,
+      idleTimeoutMs: 120_000,
+      timer: clock.timer,
+    });
+
+  test("no first byte still fails with the first-byte message", async () => {
+    const body = pushFetch();
+    const clock = fakeTimer();
+    const response = await idleFetch(body, clock)("http://127.0.0.1:11434/api/chat");
+    const pending = rejection(response.text());
+    clock.fire();
+    const error = (await pending) as DOMException;
+    expect([error.name, error.message]).toEqual([
+      "TimeoutError",
+      FIRST_BYTE_TIMEOUT_MESSAGE,
+    ]);
+  });
+
+  test("a model that goes quiet after it started fails with the idle message", async () => {
+    const body = pushFetch();
+    const clock = fakeTimer();
+    const response = await idleFetch(body, clock)("http://127.0.0.1:11434/api/chat");
+    const pending = rejection(response.text());
+    body.push('{"message":{"content":"Hel"}}\n');
+    await Bun.sleep(0);
+    clock.fire();
+    const error = (await pending) as DOMException;
+    expect([error.name, error.message]).toEqual(["TimeoutError", IDLE_TIMEOUT_MESSAGE]);
+    expect(body.signal()?.aborted).toBe(true);
+  });
+
+  test("each chunk starts the idle limit again, and the end clears it", async () => {
+    const body = pushFetch();
+    const clock = fakeTimer();
+    const response = await idleFetch(body, clock)("http://127.0.0.1:11434/api/chat");
+    const text = response.text();
+    body.push("a");
+    await Bun.sleep(0);
+    body.push("b");
+    await Bun.sleep(0);
+    // The first-byte timer, then the idle timer after "a", each cleared by the next chunk.
+    expect(clock.cleared().slice(0, 2)).toEqual([1, 2]);
+    body.end();
+    expect(await text).toBe("ab");
+    clock.fire();
+    expect(body.signal()?.aborted).toBe(false);
+  });
+});
+
+describe("isTimeoutError", () => {
+  test("finds a TimeoutError itself or as a cause, and nothing else", () => {
+    const timeout = new DOMException(IDLE_TIMEOUT_MESSAGE, "TimeoutError");
+    expect(isTimeoutError(timeout)).toBe(true);
+    expect(isTimeoutError(new Error("wrapped", { cause: timeout }))).toBe(true);
+    expect(isTimeoutError(new Error("provider failed"))).toBe(false);
+    expect(isTimeoutError(null)).toBe(false);
+    expect(isTimeoutError("TimeoutError")).toBe(false);
   });
 });

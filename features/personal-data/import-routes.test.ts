@@ -27,6 +27,9 @@ const FIXTURES = join(import.meta.dir, "../../tests/fixtures/personal-import");
 const LAB = new Uint8Array(readFileSync(join(FIXTURES, "lab-results.csv")));
 const LAB_SHA = fileSha256(LAB);
 const TABLE = new Uint8Array(readFileSync(join(FIXTURES, "research-table.tsv")));
+const GPX = new Uint8Array(
+  readFileSync(join(import.meta.dir, "../../tests/fixtures/gpx/synthetic-walks.gpx")),
+);
 
 /** An in-memory stand-in for the personal_* tables, scoped by user like the real store. */
 const fakeStore = () => {
@@ -91,6 +94,8 @@ const setup = (overrides: Partial<ImportPorts> = {}) => {
     },
     sessionId: () => "session-1",
     assumeBuild: () => null,
+    listSubjects: async () => [{ id: "subject-1", label: "Subject A" }],
+    ownsSubject: async (_userId, subjectId) => subjectId === "subject-1",
     ...overrides,
   };
   return { ports, audits, rows };
@@ -322,7 +327,7 @@ describe("list, rename and delete", () => {
       keyRef: "owner:actor-1",
       tool: "personal-data.list",
       args: {},
-      result: { datasets: 1 },
+      result: { datasets: 1, subjects: 1 },
       rowCount: 1,
     });
   });
@@ -439,6 +444,7 @@ describe("audit rows carry no values", () => {
       "rows_deleted",
       "sha256",
       "stored",
+      "subjects",
       "unmapped",
     ]);
   });
@@ -623,5 +629,73 @@ describe("genome VCF (synthetic, from genome-synth)", () => {
       setup({ assumeBuild: () => "GRCh38" }).ports,
     );
     expect(assumed.status).toBe(200);
+  });
+});
+
+describe("GPX walks", () => {
+  const gpxUpload = (fields: Readonly<Record<string, string>>) =>
+    upload(GPX, { kind: "gpx", sha256: fileSha256(GPX), ...fields }, "walks.gpx");
+
+  test("review counts routes and their distance, and previews when, never where", async () => {
+    const { ports } = setup();
+    const response = await postReviewResponse(gpxUpload({}), ports);
+    const payload = (await response.json()) as Readonly<{
+      review: Readonly<{
+        counts: Readonly<{ routes: number; routeKm: number }>;
+        preview: Readonly<{ columns: readonly string[]; rows: readonly unknown[][] }>;
+      }>;
+    }>;
+    expect(payload.review.counts.routes).toBe(2);
+    expect(payload.review.counts.routeKm).toBeGreaterThan(4);
+    expect(payload.review.preview.columns).toEqual([
+      "track",
+      "started",
+      "ended",
+      "km",
+      "points",
+    ]);
+    expect(JSON.stringify(payload.review.preview.rows)).not.toContain("47.3");
+  });
+
+  test("saved as the person's own walks when no subject is picked", async () => {
+    const { ports, rows } = setup();
+    const response = await postSaveResponse(gpxUpload({ subject: "" }), ports);
+    expect(response.status).toBe(200);
+    const [saved] = [...rows.values()];
+    expect(saved?.plan.dataset.rowCount).toBe(2);
+    expect(saved?.plan.routes).toHaveLength(2);
+    expect(saved?.plan.routeSubjectId).toBeNull();
+  });
+
+  test("saved under a subject the person has", async () => {
+    const { ports, rows } = setup();
+    const response = await postSaveResponse(gpxUpload({ subject: "subject-1" }), ports);
+    expect(response.status).toBe(200);
+    expect([...rows.values()][0]?.plan.routeSubjectId).toBe("subject-1");
+  });
+
+  test("someone else's subject is refused and audited; nothing is stored", async () => {
+    const { ports, rows, audits } = setup();
+    const response = await postSaveResponse(gpxUpload({ subject: "subject-9" }), ports);
+    expect(response.status).toBe(404);
+    expect(rows.size).toBe(0);
+    expect(audits.at(-1)?.result).toEqual({ stored: false, refused: "subject" });
+  });
+
+  test("a subject sent with any other kind of file is ignored", async () => {
+    const { ports, rows } = setup();
+    await postSaveResponse(
+      upload(LAB, { kind: "lab-csv", sha256: LAB_SHA, subject: "subject-1" }),
+      ports,
+    );
+    expect([...rows.values()][0]?.plan.routeSubjectId).toBeNull();
+  });
+
+  test("the page offers the person's subjects for GPX files", async () => {
+    const { ports } = setup();
+    const state = await loadYourData(ports);
+    expect(state.state === "ready" ? state.subjects : null).toEqual([
+      { id: "subject-1", label: "Subject A" },
+    ]);
   });
 });

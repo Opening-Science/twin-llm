@@ -1,6 +1,12 @@
-import { defaultSettingsMiddleware, type LanguageModel, wrapLanguageModel } from "ai";
+import {
+  defaultSettingsMiddleware,
+  type LanguageModel,
+  type LanguageModelMiddleware,
+  wrapLanguageModel,
+} from "ai";
 import { createOllama } from "ollama-ai-provider-v2";
 
+import { isTimeoutError } from "@/infrastructure/first-byte-timeout-fetch";
 import { ollamaApiRoot } from "@/infrastructure/ollama-context";
 
 /**
@@ -28,6 +34,40 @@ export const ollamaProviderOptions = (numCtx: number) => ({
   ollama: { think: false, options: { num_ctx: numCtx } },
 });
 
+/**
+ * A time limit that runs out once the reply has started (`withFirstByteTimeout`
+ * in `resolve-language-model.ts`) errors the reply's body, and the AI SDK then
+ * fails the whole stream without calling any `onError`: the turn would never
+ * be stored as failed. This turns that one error into an error part, so the
+ * turn ends through `onError` like any other model failure. Every other
+ * error, a Stop included, passes through unchanged.
+ */
+export const timeoutAsErrorPart: LanguageModelMiddleware = {
+  wrapStream: async ({ doStream }) => {
+    const result = await doStream();
+    const reader = result.stream.getReader();
+    type Part = Awaited<ReturnType<typeof reader.read>>["value"];
+    const stream = new ReadableStream<NonNullable<Part>>({
+      pull: async (controller) => {
+        try {
+          const { done, value } = await reader.read();
+          if (done) controller.close();
+          else controller.enqueue(value);
+        } catch (error) {
+          if (!isTimeoutError(error)) {
+            controller.error(error);
+            return;
+          }
+          controller.enqueue({ type: "error", error } as NonNullable<Part>);
+          controller.close();
+        }
+      },
+      cancel: (reason) => reader.cancel(reason),
+    });
+    return { ...result, stream };
+  },
+};
+
 export const ollamaChatModel = (
   modelId: string,
   config: OllamaChatModelConfig,
@@ -41,8 +81,11 @@ export const ollamaChatModel = (
     // `ai` pins; both are the same "v4" model spec and differ only in how
     // readonly their JSON types are, so the model passes through unchanged.
     model: native as unknown as WrappableModel,
-    middleware: defaultSettingsMiddleware({
-      settings: { providerOptions: ollamaProviderOptions(config.numCtx) },
-    }),
+    middleware: [
+      defaultSettingsMiddleware({
+        settings: { providerOptions: ollamaProviderOptions(config.numCtx) },
+      }),
+      timeoutAsErrorPart,
+    ],
   });
 };

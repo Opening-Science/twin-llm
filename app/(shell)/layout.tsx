@@ -2,7 +2,9 @@ import { SignInButton, UserButton } from "@clerk/nextjs";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
+import { ActivityTray } from "@/features/activity/activity-tray";
 import { AppFrame } from "@/features/app-shell/app-frame";
+import { sectionsFor } from "@/features/app-shell/sections";
 import { BrandLine } from "@/features/app-shell/brand-line";
 import { threadsForViewer } from "@/features/app-shell/load-threads";
 import { OpenThreadProvider } from "@/features/app-shell/open-thread";
@@ -15,10 +17,12 @@ import { staticSearchItems } from "@/features/search/search-items";
 import { skillsFor } from "@/features/skills/user-skill-store";
 import { TaskNoticeBadge, TaskNotices } from "@/features/tasks/task-notices";
 import { ThemeToggle } from "@/features/theme/theme-toggle";
+import { ForgetWhenLocked } from "@/features/vault/forget-when-locked";
 import { LockButton } from "@/features/vault/lock-button";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
-import { serverEnv } from "@/infrastructure/env";
+import { isAppMode, serverEnv } from "@/infrastructure/env";
+import { launchCookieRefused } from "@/infrastructure/launch-gate";
 import { LanguageSwitch } from "@/infrastructure/locale/language-switch";
 import { isClerkEnabled } from "@/infrastructure/public-env";
 import { ThreadHistoryProvider } from "@/infrastructure/thread-history-store";
@@ -40,7 +44,11 @@ export const dynamic = "force-dynamic";
 export default async function ShellLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
+  // Before any read: no chat titles without the Mac app's launch cookie.
+  if (await launchCookieRefused()) return null;
   const env = serverEnv();
+  // The Mac app's server has no Lab: no link, no search entry (docs/mac-app.md).
+  const appMode = isAppMode(env);
   const signInConfigured = isClerkEnabled();
   const [vault, actor, cookieJar] = await Promise.all([
     vaultShellState(),
@@ -53,11 +61,13 @@ export default async function ShellLayout({
   const skills = await skillsFor(appUserId);
 
   const statics = staticSearchItems({
-    lab: LAB_PARTS.map((part) => ({
-      title: LAB_TITLE[part],
-      line: LAB_LINE[part],
-      path: LAB_PATH[part],
-    })),
+    lab: appMode
+      ? null
+      : LAB_PARTS.map((part) => ({
+          title: LAB_TITLE[part],
+          line: LAB_LINE[part],
+          path: LAB_PATH[part],
+        })),
     commands: paletteCommands(skills.map(skillCommand)).map(({ name, description }) => ({
       name,
       description,
@@ -77,6 +87,7 @@ export default async function ShellLayout({
               renderedAt: new Date().toISOString(),
               signedIn,
               vaultLocked: !vault.unlocked,
+              sections: sectionsFor(appMode),
               slots: {
                 searchRow: <SearchRow />,
                 customizeBadge: <TaskNoticeBadge />,
@@ -106,7 +117,10 @@ export default async function ShellLayout({
           >
             {children}
           </AppFrame>
+          {/* Outside the frame, so a tucked sidebar or closed menu cannot unmount it (#1019). */}
+          {vault.personal && <ForgetWhenLocked unlocked={vault.unlocked} />}
           {signedIn && <TaskNotices markSeen={markTasksSeenAction} />}
+          {signedIn && <ActivityTray />}
         </SearchBox>
       </OpenThreadProvider>
     </ThreadHistoryProvider>

@@ -24,6 +24,11 @@ export type SoftDeleteControls = Readonly<{
 
 export const useSoftDelete = (
   commit: Commit,
+  /**
+   * After a delete that ran because the person left inside the window, with
+   * its failure or null: the place they are now can refresh its lists.
+   */
+  afterLeave?: (failure: string | null) => void,
 ): Readonly<{
   phase: SoftDeletePhase;
   error: string | null;
@@ -32,9 +37,11 @@ export const useSoftDelete = (
   const [phase, setPhase] = useState<SoftDeletePhase>("shown");
   const [error, setError] = useState<string | null>(null);
   const latest = useRef(commit);
+  const left = useRef(afterLeave);
   useEffect(() => {
     latest.current = commit;
-  }, [commit]);
+    left.current = afterLeave;
+  }, [commit, afterLeave]);
   const [item] = useState<SoftDelete>(() =>
     createSoftDelete((next, failure) => {
       setPhase(next);
@@ -42,7 +49,15 @@ export const useSoftDelete = (
     }),
   );
 
-  useEffect(() => () => item.leave(() => latest.current()), [item]);
+  useEffect(
+    () => () =>
+      item.leave(async () => {
+        const failure = await latest.current();
+        left.current?.(failure);
+        return failure;
+      }),
+    [item],
+  );
 
   const guard = guardsUnload(phase);
   useEffect(() => {

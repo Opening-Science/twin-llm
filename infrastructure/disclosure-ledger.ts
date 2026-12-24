@@ -53,6 +53,7 @@ export const directionLabel = (value: string): "Sent" | "Received" | "Blocked" =
 /** What a request carried, in words a person reads. Fixed strings only. */
 export const CATEGORY = {
   question: "question text",
+  images: "images",
   history: "earlier messages",
   answers: "answers",
   wearable: "wearable summary",

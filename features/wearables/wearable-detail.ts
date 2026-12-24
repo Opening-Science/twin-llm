@@ -190,8 +190,25 @@ const ouraPeriods = (all: readonly Observation[], timeZone: string): SleepPeriod
     ];
   });
 
-/** WHOOP writes a few Observations per sleep, all at its start; one period per start. */
+/**
+ * WHOOP's sleeps: the few Observations it writes per sleep, all dated at the
+ * start, make one period. Where the bundle also has the sleep period the WHOOP
+ * adapter adds (start and end, naps left out), its end gives the length, and a
+ * night with only a period (WHOOP did not score it) still counts, as in Twin
+ * Recap. Nights stored before the adapter added periods keep their time in bed
+ * as the length.
+ */
 const whoopPeriods = (all: readonly Observation[], timeZone: string): SleepPeriod[] => {
+  const periodEnds = new Map(
+    all.flatMap((o): [number, number][] => {
+      if (!coded(o.code, WHOOP, ["sleep-period"])) return [];
+      const startMs = epoch(o.effectivePeriod?.start);
+      const endMs = epoch(o.effectivePeriod?.end);
+      return startMs === null || endMs === null || endMs <= startMs
+        ? []
+        : [[startMs, endMs]];
+    }),
+  );
   const byStart = all.reduce<Map<string, Observation[]>>((map, o) => {
     const isSleep =
       coded(o.code, WHOOP, ["sleep-performance", "sleep-efficiency"]) ||
@@ -202,12 +219,26 @@ const whoopPeriods = (all: readonly Observation[], timeZone: string): SleepPerio
       o,
     ]);
   }, new Map());
-  return [...byStart].flatMap(([iso, group]) => {
+  const scored = [...byStart].flatMap(([iso, group]): SleepPeriod[] => {
     const start = localClock(iso, timeZone);
     if (!start) return [];
+    const endMs = periodEnds.get(start.epochMs);
     const inBed = group.find((o) => coded(o.code, LOINC, [TIME_IN_BED_CODE]));
-    return [{ start, length: (inBed && quantity(inBed)) ?? 0, asleep: null, stages: [] }];
+    const length =
+      endMs === undefined
+        ? ((inBed && quantity(inBed)) ?? 0)
+        : (endMs - start.epochMs) / 60_000;
+    return [{ start, length, asleep: null, stages: [] }];
   });
+  const seen = new Set(scored.map(({ start }) => start.epochMs));
+  const periodOnly = [...periodEnds].flatMap(([startMs, endMs]): SleepPeriod[] => {
+    if (seen.has(startMs)) return [];
+    const start = localClock(new Date(startMs).toISOString(), timeZone);
+    return start
+      ? [{ start, length: (endMs - startMs) / 60_000, asleep: null, stages: [] }]
+      : [];
+  });
+  return [...scored, ...periodOnly];
 };
 
 const googlePeriods = (all: readonly Observation[], timeZone: string): SleepPeriod[] => {

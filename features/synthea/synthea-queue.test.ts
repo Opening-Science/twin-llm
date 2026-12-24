@@ -174,3 +174,36 @@ describe("createJobQueue", () => {
     expect(queue.status("job-1")).toBe(null);
   });
 });
+
+describe("the activity tray's hook", () => {
+  test("hears each change of state, not each patient finished", async () => {
+    const heard: string[] = [];
+    const { queue, runs } = harness({
+      onChange: (job) => heard.push(`${job.id}:${job.state}`),
+    });
+    queue.submit(OPTIONS);
+    queue.submit(OPTIONS);
+    await settle();
+    runs[0]!.progress(1);
+    runs[0]!.progress(2);
+    runs[0]!.finish(OK);
+    await settle();
+    expect(heard).toEqual([
+      "job-1:queued",
+      "job-1:running",
+      "job-2:queued",
+      "job-1:done",
+      "job-2:running",
+    ]);
+  });
+
+  test("a failing listener is logged and the queue goes on", () => {
+    const { queue, errors } = harness({
+      onChange: () => {
+        throw new Error("listener");
+      },
+    });
+    expect(queue.submit(OPTIONS).ok).toBe(true);
+    expect(errors.length).toBeGreaterThan(0);
+  });
+});

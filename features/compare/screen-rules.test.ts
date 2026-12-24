@@ -98,3 +98,8 @@ describe("New chat resets (SPEC 7.9)", () => {
     expect(nextGeneration(2, "/", "/")).toBe(2);
   });
 });
+
+test("a first prompt of images only heads the page with what it was", () => {
+  expect(pageHeading([{ prompt: "", imageCount: 2 }])).toBe("Question about images");
+  expect(pageHeading([{ prompt: "", imageCount: 1 }])).toBe("Question about an image");
+});

@@ -38,6 +38,23 @@ describe("orderScans", () => {
     ]);
   });
 
+  test("same-day stored rows open newest first, by scan number", () => {
+    const ordered = orderScans([
+      row(45, "synced", "2026-10-26"),
+      row(46, "synced", "2026-10-26"),
+      row(44, "synced", "2026-10-25"),
+    ]);
+    expect(ordered.map((r) => r.viatarId)).toEqual([46, 45, 44]);
+  });
+
+  test("on the same day a live row does not jump a stored row with a higher number", () => {
+    const ordered = orderScans([
+      row(46, "synced", "2026-10-26"),
+      row(45, "synced", "2026-10-26T15:30:00.000Z"),
+    ]);
+    expect(ordered.map((r) => r.viatarId)).toEqual([46, 45]);
+  });
+
   test("rows without a date fall back to the higher scan number", () => {
     const ordered = orderScans([row(22, "synced"), row(28, "synced"), row(25, "synced")]);
     expect(ordered.map((r) => r.viatarId)).toEqual([28, 25, 22]);
