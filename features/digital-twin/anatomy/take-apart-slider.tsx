@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 
 import { DEMO_BODIES } from "@/packages/anatomy/demo-bodies";
 import { ATLASES } from "@/packages/anatomy/manifest";
@@ -85,6 +85,21 @@ export const TakeApartSlider = ({
   // The slider with its stop names, shown whole (take-apart-reveal.ts).
   const reveal = (fallback: HTMLElement) => revealBesideStage(whole.current ?? fallback);
   const { t, status, count, hovered, sources } = state;
+  // Back at Body the atlas may change and the panel above shortens or grows,
+  // moving the slider; in use, it comes back clear once the page has settled.
+  const atRest = t === 0;
+  useEffect(() => {
+    const block = whole.current;
+    if (!block || !block.contains(document.activeElement)) return;
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => revealBesideStage(block));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [atRest, status, sources.length]);
   // Her own ribcage is drawn only when its placed copy loaded: the text follows what is drawn.
   const ribcage = sources.includes("s0859");
   const set = (value: number) => {
