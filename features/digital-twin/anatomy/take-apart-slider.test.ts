@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { Box3 } from "three";
 
 import { STOPS } from "@/packages/anatomy/take-apart";
 
@@ -37,6 +38,11 @@ describe("the take-apart slider", () => {
     expect(apartViewOf(store.get())).toBe("layers:loading");
     expect(apartViewOf({ ...TAKE_APART_START, t: 0.95, frames: null })).toBe(
       "pieces:loading",
+    );
+    // New frames (the atlas moved, the grid laid out again): the camera follows.
+    const frames = { body: new Box3(), layers: new Box3(), pieces: new Box3() };
+    expect(apartViewOf({ ...TAKE_APART_START, t: 0.5, frames, framesVersion: 2 })).toBe(
+      "layers#2",
     );
   });
 

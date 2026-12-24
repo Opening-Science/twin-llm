@@ -1031,7 +1031,7 @@ export const BodyLoopAvatar = ({
     const shownScene = ctScene ?? scanScene;
     const box =
       view !== "whole" && frames
-        ? frames[view.split(":")[0] as keyof typeof frames].clone()
+        ? frames[view.split(/[:#]/)[0] as keyof typeof frames].clone()
         : shownScene
           ? new Box3().setFromObject(shownScene)
           : null;

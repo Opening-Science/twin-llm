@@ -68,6 +68,10 @@ export const TakeApartScene = ({
   const camera = useThree((state) => state.camera);
   const invalidate = useThree((state) => state.invalidate);
   const scene = useThree((state) => state.scene);
+  // A new layout (and so new pieces, which lay out on arrival) counts up; the
+  // frames are made again when it or the atlas root's place changes.
+  const layoutCount = useRef(0);
+  const framesSignature = useRef("");
   const [wanted, setWanted] = useState(() => store.get().t > 0);
 
   useEffect(
@@ -133,6 +137,7 @@ export const TakeApartScene = ({
 
   useEffect(() => {
     built?.layout(size.width / Math.max(size.height, 1));
+    layoutCount.current += 1;
     invalidate();
   }, [built, size.width, size.height, invalidate]);
 
@@ -155,7 +160,13 @@ export const TakeApartScene = ({
       built.update(t);
       lastT.current = t;
     }
-    if (!store.get().frames) {
+    // The frames follow the atlas root and the grid's layout: new ones only
+    // when either changed (rounded, so float noise is no change).
+    const signature = `${layoutCount.current}:${group.matrixWorld.elements
+      .map((value) => value.toFixed(4))
+      .join(",")}`;
+    if (signature !== framesSignature.current) {
+      framesSignature.current = signature;
       const frames = built.frames();
       store.set({
         frames: {
@@ -163,6 +174,7 @@ export const TakeApartScene = ({
           layers: frames.layers.applyMatrix4(group.matrixWorld),
           pieces: frames.pieces.applyMatrix4(group.matrixWorld),
         },
+        framesVersion: store.get().framesVersion + 1,
       });
     }
     // Layer names, under each figure, only while the layers stand apart.

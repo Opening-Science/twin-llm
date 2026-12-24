@@ -26,6 +26,8 @@ export type TakeApartState = Readonly<{
   feet: Readonly<Record<TakeApartLayer, ScreenPoint>> | null;
   /** The boxes the camera frames at each stop, in world space, once loaded. */
   frames: Readonly<{ body: Box3; layers: Box3; pieces: Box3 }> | null;
+  /** Counts each new set of frames (the atlas moved, or the grid was laid out again), so the camera follows. */
+  framesVersion: number;
   /**
    * The stage widens for the pieces. Set when a move of the slider ends (a
    * drag released, a key, a stop or Reset), never during a drag, so the
@@ -42,6 +44,7 @@ export const TAKE_APART_START: TakeApartState = {
   hovered: null,
   feet: null,
   frames: null,
+  framesVersion: 0,
   wide: false,
 };
 
@@ -74,11 +77,11 @@ export const createTakeApartStore = (
 
 /**
  * Which view the camera frames: "whole" at 0, else the nearest stop, with
- * ":ready" once the pieces' boxes are known. A plain string, so a drag
+ * ":loading" until the pieces' boxes are known and then "#" and their version. A plain string, so a drag
  * between two stops changes nothing to re-render.
  */
 export const apartViewOf = (state: TakeApartState): string => {
   if (state.t <= 0) return "whole";
   const stop = nearestStop(state.t);
-  return state.frames ? stop : `${stop}:loading`;
+  return state.frames ? `${stop}#${state.framesVersion}` : `${stop}:loading`;
 };
