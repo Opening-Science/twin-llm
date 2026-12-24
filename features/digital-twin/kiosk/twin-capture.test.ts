@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { PerspectiveCamera, Vector3 } from "three";
 
+import { POSTER_TWIN } from "../recap/recap-save";
 import { capturePixelRatio, captureTurned, twinDrawn } from "./twin-capture";
 
 const sideOn = () => {
@@ -43,38 +44,34 @@ describe("captureTurned (review, #1022)", () => {
 });
 
 describe("when there is a twin to save (twinDrawn)", () => {
-  test("the demo body waits for its organs too; a scan only for itself", () => {
-    expect(twinDrawn({ body: "loading", anatomy: "ready", sweeps: true })).toBe(
-      "loading",
-    );
-    expect(twinDrawn({ body: "ready", anatomy: "loading", sweeps: true })).toBe(
-      "loading",
-    );
-    expect(twinDrawn({ body: "ready", anatomy: "idle", sweeps: true })).toBe("loading");
-    expect(twinDrawn({ body: "ready", anatomy: "ready", sweeps: true })).toBe("drawn");
-    expect(twinDrawn({ body: "ready", anatomy: "loading", sweeps: false })).toBe("drawn");
+  test("a loaded body is a twin, organs still loading or not", () => {
+    expect(twinDrawn("ready")).toBe("drawn");
   });
 
-  test("organs that failed to load do not hold Save; a body that failed is none", () => {
-    expect(twinDrawn({ body: "ready", anatomy: "error", sweeps: true })).toBe("drawn");
-    expect(twinDrawn({ body: "failed", anatomy: "ready", sweeps: true })).toBe("failed");
+  test("a body still loading is waited for; one that failed is none", () => {
+    expect(twinDrawn("loading")).toBe("loading");
+    expect(twinDrawn("failed")).toBe("failed");
   });
 });
 
 describe("the capture's pixel ratio (capturePixelRatio)", () => {
-  test("a twin drawn smaller than the saved card's box is captured larger", () => {
-    // A 380 px tall canvas at one pixel per point: 875 / 380, rounded up to a quarter.
-    expect(capturePixelRatio(380, 1)).toBe(2.5);
-    expect(capturePixelRatio(380, 1) * 380).toBeGreaterThanOrEqual(700);
+  const box = POSTER_TWIN.bottom - POSTER_TWIN.top;
+
+  test("a twin drawn smaller than the poster's box is captured large enough for it", () => {
+    // The closing card's canvas in the film: 416 pt tall at one pixel per point.
+    const ratio = capturePixelRatio(416, 1, box);
+    expect(ratio).toBe(2.5);
+    expect(ratio * 416).toBeGreaterThanOrEqual(box);
   });
 
-  test("never below the screen's own ratio, never above three", () => {
-    expect(capturePixelRatio(2000, 1.5)).toBe(1.5);
-    expect(capturePixelRatio(100, 1)).toBe(3);
+  test("the cap of three still reaches the box from a canvas a third its height", () => {
+    expect(capturePixelRatio(box / 3, 1, box) * (box / 3)).toBeGreaterThanOrEqual(box);
+    expect(capturePixelRatio(100, 1, box)).toBe(3);
   });
 
-  test("a canvas with no height keeps the screen's ratio", () => {
-    expect(capturePixelRatio(0, 1.5)).toBe(1.5);
-    expect(capturePixelRatio(Number.NaN, 2)).toBe(2);
+  test("never below the screen's own ratio; no height keeps it", () => {
+    expect(capturePixelRatio(2000, 1.5, box)).toBe(1.5);
+    expect(capturePixelRatio(0, 1.5, box)).toBe(1.5);
+    expect(capturePixelRatio(Number.NaN, 2, box)).toBe(2);
   });
 });

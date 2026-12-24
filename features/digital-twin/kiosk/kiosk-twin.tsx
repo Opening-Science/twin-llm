@@ -31,6 +31,7 @@ import {
   type TwinDrawn,
   twinDrawn,
 } from "./twin-capture";
+import { POSTER_TWIN } from "../recap/recap-save";
 
 const NO_MARKERS: Parameters<typeof BodyScan>[0]["markers"] = [];
 const NO_MEASURES: Parameters<typeof BodyScan>[0]["measures"] = [];
@@ -73,7 +74,11 @@ const CaptureHook = ({
       // Drawn at a ratio that fills the saved card's box (capturePixelRatio),
       // then put back and drawn again as the screen shows it.
       const before = gl.getPixelRatio();
-      const ratio = capturePixelRatio(gl.domElement.clientHeight, before);
+      const ratio = capturePixelRatio(
+        gl.domElement.clientHeight,
+        before,
+        POSTER_TWIN.bottom - POSTER_TWIN.top,
+      );
       if (ratio !== before) gl.setPixelRatio(ratio);
       try {
         return captureTurned(camera, controls?.target ?? new Vector3(), turn, () => {
@@ -82,8 +87,9 @@ const CaptureHook = ({
         });
       } finally {
         if (ratio !== before) {
+          // Resizing clears the canvas: draw it again at once, so no blank frame shows.
           gl.setPixelRatio(before);
-          getState().invalidate();
+          gl.render(scene, camera);
         }
       }
     });
@@ -226,11 +232,7 @@ export const KioskTwin = ({
   useEffect(() => {
     if (anatomyLoaded) onAnatomyReady?.();
   }, [anatomyLoaded, onAnatomyReady]);
-  const drawn = twinDrawn({
-    body: state,
-    anatomy: anatomy.state.load.kind,
-    sweeps: bodyUrl === null,
-  });
+  const drawn = twinDrawn(state);
   useEffect(() => {
     onDrawn?.(drawn);
   }, [drawn, onDrawn]);
