@@ -9,7 +9,7 @@ import {
 } from "@/packages/biomarkers/marker-highlight";
 
 import { type AnatomyLoad } from "../anatomy/anatomy-state";
-import { SEE_WITH_DEPTH } from "./biomarker-copy";
+import { SEE_WITH_ORGANS } from "./biomarker-copy";
 import { type BiomarkerRow } from "./biomarker-rows";
 
 type ReadyLoad = Extract<AnatomyLoad, { kind: "ready" }>;
@@ -37,13 +37,13 @@ export const lightsSomething = (
 
 /**
  * The lines under a selected row: why nothing lights, or how to see it. The
- * atlas loads only once someone moves past the scan, and the highlight never
- * moves the depth (G1), so before that the row says where to look.
+ * atlas loads only once someone switches to Organs, and the highlight never
+ * switches by itself (G1), so before that the row says where to look.
  */
 export const rowNotes = (lit: RowHighlight, atlas: AtlasView): readonly string[] => {
   const notes = lit.note ? [lit.note] : [];
   if (!lit.highlight) return notes;
-  if (!atlas.requested) return [...notes, SEE_WITH_DEPTH];
+  if (!atlas.requested) return [...notes, SEE_WITH_ORGANS];
   if (atlas.ready && !lightsSomething(lit.highlight, atlas.ready)) {
     return [...notes, NOT_IN_ATLAS];
   }

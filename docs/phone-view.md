@@ -10,9 +10,11 @@ changes only where things show; the settings, their defaults and what is sent ar
   written. The box grows as you type, up to about six lines. `@` and `/` still open their
   menus when typed.
 - **+** opens the ask sheet (`BottomSheet`, a native `<dialog>`: focus moves in and comes
-  back to +, Escape or a tap outside closes it). Its rows are Sources, Images, Model,
-  Effort, Answers with no lookup and any linked wearables, each showing its current value;
-  the pickers open inside the sheet. Under them is the mode's own line, which a phone no
+  back to +, Escape or a tap outside closes it). Its rows are Sources, Commands, Images,
+  Model, Effort, Answers with no lookup and any linked wearables, each showing its current
+  value; the pickers open inside the sheet. Commands types `/` in an empty box to open the
+  list, since the short placeholder no longer mentions it; with words typed it says to
+  clear the box first and changes nothing. Under them is the mode's own line, which a phone no
   longer shows under the bar.
 - A setting that changes what an answer may contain shows as a quiet chip above the bar
   whenever it differs from its default (`features/compare/ask-settings.ts`): any mode but

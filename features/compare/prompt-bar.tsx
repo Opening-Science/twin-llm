@@ -44,6 +44,7 @@ import {
   askChips,
   ASK_SHEET_LINE,
   chipsLabel,
+  commandsRow,
   linkedChip,
   phonePlaceholder,
 } from "./ask-settings";
@@ -497,6 +498,13 @@ export const PromptBar = ({
     box.current?.focus();
   };
 
+  /** Types "/" in an empty box, which opens the commands list. */
+  const startCommand = () => {
+    setDismissed(null);
+    changeDraft("/");
+    box.current?.focus();
+  };
+
   /** Leaves the sheet, then runs what its row asked for once focus is back. */
   const fromSheet = (then: () => void) => {
     setSheetOpen(false);
@@ -844,6 +852,17 @@ export const PromptBar = ({
                 onClick={() => fromSheet(startMention)}
               >
                 @ Add a source
+              </button>
+            </div>
+            <div className="ask-row">
+              <span>{ASK_ROW_LABELS.commands}</span>
+              <button
+                type="button"
+                className="ask-row-action"
+                disabled={!commandsRow(draft).enabled}
+                onClick={() => fromSheet(startCommand)}
+              >
+                {commandsRow(draft).label}
               </button>
             </div>
             <div className="ask-row">

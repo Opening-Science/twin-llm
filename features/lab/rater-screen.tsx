@@ -6,7 +6,7 @@ import { Card } from "@/infrastructure/ui-kit/card";
 import { Field } from "@/infrastructure/ui-kit/field";
 
 import { LabDetail } from "./lab-detail";
-import { RATED_SET_COPY, ratePath } from "./rated-set-copy";
+import { RATED_SET_COPY, ratePath, ratedSetNames } from "./rated-set-copy";
 import { type BlindLine } from "./rater-lines";
 import { RATED_SETS, type RatedSet } from "./rater-rubric";
 import { type RaterScope } from "./rater-sample";
@@ -91,8 +91,8 @@ const Frame = ({
     about={
       <>
         <p>
-          For the hb and v1h runs in evaluation/runs/, one set at a time, each with its
-          own rubric (
+          For the {ratedSetNames()} runs in evaluation/runs/, one set at a time, each with
+          its own rubric (
           <Link href="/docs/evaluation/second-rater" className="setup-link">
             docs/evaluation/second-rater.md
           </Link>
@@ -153,7 +153,7 @@ export const RaterScreen = ({
     {state.kind === "unknown-set" && (
       <Card padding="md">
         <p className="text-sm leading-relaxed">
-          This view rates the hb and v1h sets only. Pick one above.
+          This view rates the {ratedSetNames()} sets only. Pick one above.
         </p>
       </Card>
     )}

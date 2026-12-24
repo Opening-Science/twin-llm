@@ -38,13 +38,12 @@ describe("dashboard sections", () => {
     );
   });
 
-  test("Replay my day has a named place and no link until the replay exists", () => {
+  test("Replay my day links to Your Day, with no Coming mark", () => {
     expect(REPLAY_MY_DAY).toEqual({
       id: "replay-my-day",
       title: "Replay my day",
-      line: "A day played back on the twin. It opens from here once the replay is built.",
-      href: null,
-      status: "Coming",
+      line: "A day played back on the twin.",
+      href: "/digital-twin/your-day",
     });
   });
 
