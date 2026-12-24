@@ -8,3 +8,5 @@
 # #962: "synthetic-wearer-1", a synthetic subject key in a test, moved to a constant.
 8878f8c6ddba4530cde361b1b29609287c0c8f43:features/digital-twin/day/data/your-day-personal-observations.test.ts:generic-api-key:95
 8878f8c6ddba4530cde361b1b29609287c0c8f43:features/digital-twin/day/data/your-day-personal-observations.test.ts:generic-api-key:171
+# #1055: "synthetic-wearer-1", a synthetic subject key in a test, moved to a constant in 2bd93ec6.
+c4fb864ad789ea46b3f5b16dcb699dc20445b7b9:features/wearables/third-party-marker.test.ts:generic-api-key:21
