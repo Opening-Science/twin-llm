@@ -6,7 +6,6 @@ import { scannerSyncErrorResponse } from "@/features/vitronic/scanner-sync-error
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { vitronicEnv } from "@/infrastructure/env";
-import { GlbTooLargeError } from "@/packages/vitronic/glb";
 import { withUnlocked } from "@/infrastructure/vault-runtime";
 
 type RouteContext = { params: Promise<{ subjectId: string }> };
@@ -45,11 +44,10 @@ export const POST = withUnlocked(async (request: Request, context: RouteContext)
       glbSha256: result.glbSha256,
       viatarId: result.viatarId,
       window: result.summary.window,
+      // The measurements are saved even when the model is not: says why it was skipped.
+      model: result.model,
     });
   } catch (error) {
-    if (error instanceof GlbTooLargeError) {
-      return NextResponse.json({ error: "BodyLoop mesh is too large." }, { status: 413 });
-    }
     return scannerSyncErrorResponse(error, "[vitronic] subject sync failed");
   }
 });

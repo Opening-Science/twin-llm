@@ -18,3 +18,10 @@ export class VitronicScanKeyConflictError extends Error {
     this.name = "VitronicScanKeyConflictError";
   }
 }
+
+export class VitronicNotConnectedError extends Error {
+  constructor() {
+    super("Connect BodyLoop before syncing.");
+    this.name = "VitronicNotConnectedError";
+  }
+}

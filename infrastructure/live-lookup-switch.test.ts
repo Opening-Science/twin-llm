@@ -45,7 +45,18 @@ describe("one question before a live lookup is turned on", () => {
       "confirmOn: liveLookupConfirmText(source)",
     );
     expect(source("features/settings/settings-screen.tsx")).toContain(
-      'from "@/infrastructure/ui-kit/confirm-turn-on"',
+      'from "@/infrastructure/ui-kit/confirm-step"',
     );
+  });
+  test("while another lookup's save runs, Turn on waits too", () => {
+    // Pressing Turn on during another save could show this switch off although
+    // it was stored, if that other save failed.
+    expect(source("infrastructure/live-lookup-switch.tsx")).toContain("busy={disabled}");
+    expect(source("features/connectors/live-sources-card.tsx")).toContain(
+      "disabled={!canSave || pending}",
+    );
+    const settings = source("features/settings/settings-screen.tsx");
+    expect(settings).toContain("disabled={pending}");
+    expect(settings).toContain("busy={disabled}");
   });
 });

@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { type LiveSource, liveLookupConfirmText } from "./live-sources";
-import { ConfirmTurnOn } from "./ui-kit/confirm-turn-on";
+import { ConfirmStep, TURN_ON } from "./ui-kit/confirm-step";
 import { Switch } from "./ui-kit/switch";
 
 /**
@@ -21,6 +21,7 @@ export const LiveLookupSwitch = ({
 }: Readonly<{
   source: LiveSource;
   on: boolean;
+  /** While a save runs (or saving isn't possible): "Turn on" waits too. */
   disabled?: boolean;
   /** Words beside the switch, such as "Lookups on"; the question opens below both. */
   stateLabel?: string;
@@ -33,7 +34,7 @@ export const LiveLookupSwitch = ({
 }>) => {
   const [confirming, setConfirming] = useState(false);
   return (
-    <div className={inRow ? "contents" : "flex flex-col items-start gap-2"}>
+    <div className={inRow ? "contents" : "flex w-full flex-col items-start gap-2"}>
       <span className="flex items-center gap-2 text-sm">
         <Switch
           checked={on}
@@ -47,9 +48,12 @@ export const LiveLookupSwitch = ({
         {stateLabel}
       </span>
       {confirming ? (
-        <div className={inRow ? "col-span-2" : undefined}>
-          <ConfirmTurnOn
+        <div className={inRow ? "col-span-2 w-full" : "w-full"}>
+          <ConfirmStep
             text={liveLookupConfirmText(source)}
+            confirmLabel={TURN_ON.confirm}
+            cancelLabel={TURN_ON.cancel}
+            busy={disabled}
             onConfirm={() => {
               setConfirming(false);
               onChange(true);
