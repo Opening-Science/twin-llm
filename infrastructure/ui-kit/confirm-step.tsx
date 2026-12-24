@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, type RefObject, useEffect, useId, useRef } from "react";
 
-import { Button, buttonClassName } from "./button";
+import { buttonClassName } from "./button";
 import { focusIfFree } from "./focus-free";
 
 /** The words for turning on a riskier choice (Settings, live lookups). */
@@ -15,6 +15,29 @@ export const TURN_ON = { confirm: "Turn on", cancel: "Keep it off" } as const;
  */
 export const firstFocus = (destroys: boolean): "confirm" | "cancel" =>
   destroys ? "cancel" : "confirm";
+
+/**
+ * How the two answers look. Before something that deletes, the way out is
+ * the clear button and the deletion is quieter, in the colour Delete skill
+ * has; turning a choice on keeps the action as the clear button. Both stay
+ * the same size.
+ */
+export const answerLooks = (
+  destroys: boolean,
+): Readonly<{ confirm: string; cancel: string }> =>
+  destroys
+    ? {
+        confirm: buttonClassName({
+          variant: "ghost",
+          size: "sm",
+          className: "text-destructive hover:text-destructive/80",
+        }),
+        cancel: buttonClassName({ variant: "primary", size: "sm" }),
+      }
+    : {
+        confirm: buttonClassName({ variant: "primary", size: "sm" }),
+        cancel: buttonClassName({ variant: "ghost", size: "sm" }),
+      };
 
 /**
  * A press that may run once per opening of the step: a second Enter or a
@@ -75,6 +98,7 @@ export const ConfirmStep = ({
     if (event.key === "Escape") cancel();
   };
   const focus = firstFocus(destroys);
+  const looks = answerLooks(destroys);
   return (
     <div
       ref={group}
@@ -90,20 +114,20 @@ export const ConfirmStep = ({
           data-first-focus={focus === "confirm" ? "" : undefined}
           onClick={() => once.current(onConfirm)}
           onKeyDown={escape}
-          className={buttonClassName({ variant: "primary", size: "sm" })}
+          className={looks.confirm}
         >
           {confirmLabel}
         </button>
-        <Button
-          size="sm"
-          variant="ghost"
+        <button
+          type="button"
           disabled={busy}
           data-first-focus={focus === "cancel" ? "" : undefined}
           onClick={cancel}
           onKeyDown={escape}
+          className={looks.cancel}
         >
           {cancelLabel}
-        </Button>
+        </button>
       </div>
     </div>
   );

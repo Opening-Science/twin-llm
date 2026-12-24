@@ -4,7 +4,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { UNLINK_CANCEL, UNLINK_CONFIRM, unlinkQuestion } from "../unlink-copy";
-import { ConfirmStep, createOnce, firstFocus, TURN_ON } from "./confirm-step";
+import {
+  answerLooks,
+  ConfirmStep,
+  createOnce,
+  firstFocus,
+  TURN_ON,
+} from "./confirm-step";
 
 const render = (props: Partial<Parameters<typeof ConfirmStep>[0]>) =>
   renderToStaticMarkup(
@@ -73,5 +79,27 @@ describe("ConfirmStep: one explicit step for turning on and for unlinking", () =
     const named = html.match(/aria-labelledby="([^"]+)"/)?.[1];
     expect(named).toBeDefined();
     expect(html).toContain(`<p id="${named}">Unlink Oura?`);
+  });
+
+  test("before a delete, the way out is the clear button and the deletion is quieter and red", () => {
+    const html = render({
+      destroys: true,
+      confirmLabel: UNLINK_CONFIRM,
+      cancelLabel: UNLINK_CANCEL,
+    });
+    const classOf = (label: string) =>
+      html.match(new RegExp(`<button[^>]*class="([^"]+)"[^>]*>${label}</button>`))?.[1] ??
+      "";
+    expect(classOf(UNLINK_CANCEL)).toContain("bg-primary");
+    expect(classOf(UNLINK_CONFIRM)).toContain("text-destructive");
+    expect(classOf(UNLINK_CONFIRM)).not.toContain("bg-primary");
+    // Same size for both.
+    expect(classOf(UNLINK_CANCEL)).toContain("px-2.5 py-1 text-xs");
+    expect(classOf(UNLINK_CONFIRM)).toContain("px-2.5 py-1 text-xs");
+  });
+
+  test("turning on keeps the action as the clear button", () => {
+    expect(answerLooks(false).confirm).toContain("bg-primary");
+    expect(answerLooks(false).cancel).not.toContain("bg-primary");
   });
 });
