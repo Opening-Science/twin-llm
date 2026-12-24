@@ -9,7 +9,7 @@ import {
   type LiveSourceId,
   setLiveSourceEnabled,
 } from "@/infrastructure/live-sources";
-import { Switch } from "@/infrastructure/ui-kit/switch";
+import { LiveLookupSwitch } from "@/infrastructure/live-lookup-switch";
 
 import { ConnectorCard } from "./connector-card";
 import { saveLiveSourceChoice } from "./live-source-actions";
@@ -17,7 +17,8 @@ import { saveLiveSourceChoice } from "./live-source-actions";
 /**
  * Live public lookups (#6) on Customize · Connectors: one card per source with
  * its switch, off by default, and exactly what a lookup sends and what it
- * never sends. In local-only mode the switches are replaced by a note.
+ * never sends. Turning one on asks first, as Settings does. In local-only
+ * mode the switches are replaced by a note.
  */
 export const LiveSourceCards = ({
   initialEnabled,
@@ -68,15 +69,13 @@ export const LiveSourceCards = ({
             }
             actions={
               localOnly ? null : (
-                <span className="flex items-center gap-2 text-sm">
-                  <Switch
-                    checked={on}
-                    disabled={!canSave || pending}
-                    label={`Live ${source.label} lookups`}
-                    onChange={(next) => toggle(source.id, next)}
-                  />
-                  {on ? "Lookups on" : "Lookups off"}
-                </span>
+                <LiveLookupSwitch
+                  source={source}
+                  on={on}
+                  disabled={!canSave || pending}
+                  stateLabel={on ? "Lookups on" : "Lookups off"}
+                  onChange={(next) => toggle(source.id, next)}
+                />
               )
             }
           >
