@@ -16,7 +16,7 @@ import {
  */
 
 export const EMPTY_LINE =
-  "Ask a research question, optionally with your wearable context. Up to three open models answer side by side; open any answer for its reasoning and the metrics it cited. For research and visualisation only.";
+  "Ask a research question, optionally with your wearable context. Auto picks a specialist to answer, or compare up to three open models side by side. Open any answer for its reasoning and the metrics it cited. For research and visualisation only.";
 
 export const incognitoTooltip = (incognito: boolean): string =>
   incognito ? "End the incognito chat" : "Start an incognito chat";
