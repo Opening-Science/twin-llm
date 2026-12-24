@@ -26,10 +26,10 @@ import { structuresOf } from "./vessel-fit";
  *   On HRA female her own pelvis and the s0859 ribcage take the place of
  *   BodyParts3D's hip bones, sacrum and ribs.
  * - organs: the atlas's own organs, its heart included.
- * - vessels: the fitted vessel tree as one piece. It already leaves out
- *   BodyParts3D's heart, so it starts at the aorta and the venae cavae, and
- *   on a female atlas the male donor's genital vessels. Its neck is as the
- *   source has it: nothing is drawn in.
+ * - vessels: BodyParts3D's vessel tree as one piece, head to feet, by the
+ *   same fit. Its heart is left out, so it starts at the aorta and the venae
+ *   cavae, and on a female atlas so are the male donor's genital vessels. Its
+ *   neck is as the source has it: nothing is drawn in.
  * - body: the surface, given by the caller.
  */
 export type TakeApartPiece = Readonly<{
@@ -66,6 +66,19 @@ const NOT_AN_ORGAN = new Set(["bloodvasculature", "mouth"]);
 
 /** HRA female's skeleton groups kept with BodyParts3D's bones: her pelvis and the s0859 ribcage. */
 const HER_SKELETON = new Set(["pelvis", "ribs", "sternum", "costalcartilages"]);
+
+/** BodyParts3D's heart, its walls, valves and coronaries: the atlas's own heart stands for it. */
+export const HEART_STRUCTURE =
+  /atrium|ventricle|myocardial|valve|papillary|coronary|cardiac vein|interventricular|^(left|right) marginal vein$|conus artery/;
+
+/** BodyParts3D's donor is male; these vessels have no place on her. */
+const MALE_ONLY_VESSEL =
+  /penis|testicular|scrot|spermatic|prostat|cremaster|seminal|epididym/;
+
+/** HRA's own nervous organs; any other nervous part is a peripheral nerve added from Z-Anatomy. */
+const HRA_NERVOUS = new Set(["allenbrain", "brain", "spinalcord", "nerveseye"]);
+const isPeripheralNerve = (part: Readonly<{ system: string; group: string | null }>) =>
+  part.system === "nervous" && !HRA_NERVOUS.has(part.group ?? "");
 
 const BONE = new Color("#e6dccb");
 const VESSEL = new Color("#b83a32");
@@ -182,20 +195,11 @@ export type TakeApartInput = Readonly<{
   female: boolean;
   /** The body surface, already in the atlas root's frame; null leaves the layer out. */
   surface: BufferGeometry | null;
-  /** Whose vessel tree the atlas carries: BodyParts3D's fitted one, or HRA's own. */
-  vesselSource?: TakeApartSource;
 }>;
 
 /** Every piece the twin comes apart into, in the atlas root's frame. */
 export const takeApartPieces = (input: TakeApartInput): readonly TakeApartPiece[] => {
-  const {
-    atlas,
-    fit,
-    bodyParts3d,
-    female,
-    surface,
-    vesselSource = "bodyparts3d",
-  } = input;
+  const { atlas, fit, bodyParts3d, female, surface } = input;
   const pieces: TakeApartPiece[] = [];
   const add = (
     name: string,
@@ -211,10 +215,33 @@ export const takeApartPieces = (input: TakeApartInput): readonly TakeApartPiece[
 
   bodyParts3d.updateMatrixWorld(true);
   let boneMesh: Mesh | null = null;
+  let vesselMesh: Mesh | null = null;
   bodyParts3d.traverse((node) => {
     // BodyParts3D's bones (its muscles are another mesh of the same system).
     if (node instanceof Mesh && node.name === "musculoskeletalbone") boneMesh ??= node;
+    if (node instanceof Mesh && node.name === "cardiovascularorgan") vesselMesh ??= node;
   });
+  // The vessel tree, head to feet, by the same fit as the bones, so they meet.
+  // Its heart is left out (the atlas's own heart is the organ), so it starts at
+  // the aorta and the venae cavae.
+  if (vesselMesh) {
+    const branches = fittedStructures(
+      vesselMesh,
+      (name) =>
+        name !== "" &&
+        !HEART_STRUCTURE.test(name) &&
+        !(female && MALE_ONLY_VESSEL.test(name)),
+      fit,
+    );
+    const tree = mergeGeometries(
+      branches.map((branch) => branch.geometry),
+      false,
+    );
+    if (tree) {
+      tree.computeVertexNormals();
+      add("blood vessels", "vessels", tree, VESSEL, "bodyparts3d");
+    }
+  }
   if (boneMesh)
     for (const bone of fittedStructures(
       boneMesh,
@@ -246,16 +273,9 @@ export const takeApartPieces = (input: TakeApartInput): readonly TakeApartPiece[
       continue;
     }
     if (part.layer !== "organs") continue;
-    if (group === "bloodvasculature") {
-      add(
-        "blood vessels",
-        "vessels",
-        bakedGeometry(part.mesh, inRoot(part.mesh)),
-        VESSEL,
-        vesselSource,
-      );
-      continue;
-    }
+    // The atlas's own vessel tree gives way to BodyParts3D's whole one above;
+    // the peripheral nerves are not organs to lay out.
+    if (group === "bloodvasculature" || isPeripheralNerve(part)) continue;
     if (NOT_AN_ORGAN.has(group)) continue;
     add(
       organName(part.name),
@@ -264,18 +284,6 @@ export const takeApartPieces = (input: TakeApartInput): readonly TakeApartPiece[
       colourOf(part.mesh.material, ORGAN),
       "hra",
     );
-  }
-  // Several meshes of one vessel tree (rare) become one piece.
-  const vessels = pieces.filter((piece) => piece.layer === "vessels");
-  if (vessels.length > 1) {
-    const tree = mergeGeometries(
-      vessels.map((piece) =>
-        piece.geometry.clone().translate(piece.home.x, piece.home.y, piece.home.z),
-      ),
-      false,
-    );
-    for (const piece of vessels) pieces.splice(pieces.indexOf(piece), 1);
-    if (tree) add("blood vessels", "vessels", tree, VESSEL, vesselSource);
   }
   if (surface) add("body surface", "body", surface, new Color("#d9c2b0"), "anny");
   return pieces;

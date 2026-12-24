@@ -144,9 +144,14 @@ describe.skipIf(!installed)("the pieces, from the real files", () => {
       bodyParts3d,
       female: false,
       surface: null,
-      vesselSource: "hra",
     });
-    expect(pieces.find((p) => p.layer === "vessels")?.source).toBe("hra");
+    // The vessel tree is BodyParts3D's, head to feet, whichever vessels the atlas shows.
+    const vessels = pieces.find((p) => p.layer === "vessels");
+    expect(vessels?.source).toBe("bodyparts3d");
+    expect(vessels?.size.y ?? 0).toBeGreaterThan(1.5);
+    expect(
+      pieces.some((p) => /plexus|sciatic|femoral nerve|spinal nerve/.test(p.name)),
+    ).toBe(false);
     const skull = boxOf(
       pieces.filter((p) => /frontal bone|occipital bone|parietal bone/.test(p.name)),
     );

@@ -10,7 +10,7 @@ import { TAKE_APART_LAYERS } from "@/packages/anatomy/take-apart";
 import { disposeObject3D } from "../dispose-object";
 import { loadAtlasGltf } from "./load-atlas";
 import { type PreparedAtlas } from "./prepare-atlas";
-import { VESSEL_SOURCE_URL, vesselFitOf } from "./standalone-vasculature";
+import { VESSEL_SOURCE_URL } from "./standalone-vasculature";
 import { takeApartFit } from "./take-apart-fit";
 import { buildTakeApartBatch, standInFor, type TakeApartBatch } from "./take-apart-batch";
 import { bakedGeometry, sourcesOf, takeApartPieces } from "./take-apart-pieces";
@@ -108,7 +108,6 @@ export const TakeApartScene = ({
           bodyParts3d: bodyParts3d.scene,
           female,
           surface,
-          vesselSource: vesselFitOf(atlas.root) ? "bodyparts3d" : "hra",
         });
         disposeObject3D(bodyParts3d.scene);
         if (body) disposeObject3D(body.scene);
