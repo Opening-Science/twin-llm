@@ -1,0 +1,78 @@
+import { describe, expect, test } from "bun:test";
+import { BoxGeometry, Color, Matrix4, Vector3 } from "three";
+
+import { buildTakeApartBatch } from "./take-apart-batch";
+import { type TakeApartPiece } from "./take-apart-pieces";
+
+const piece = (
+  name: string,
+  layer: TakeApartPiece["layer"],
+  at: [number, number, number],
+  size: [number, number, number],
+): TakeApartPiece => ({
+  name,
+  layer,
+  geometry: new BoxGeometry(...size),
+  home: new Vector3(...at),
+  size: new Vector3(...size),
+  colour: new Color("#e6dccb"),
+  source: "bodyparts3d",
+});
+
+const pieces = [
+  piece("body surface", "body", [0, 0.9, 0], [0.5, 1.8, 0.3]),
+  piece("left femur", "bones", [0.1, 0.5, 0], [0.05, 0.45, 0.05]),
+  piece("hyoid", "bones", [0, 1.5, 0.03], [0.02, 0.01, 0.01]),
+  piece("heart", "organs", [0.02, 1.25, 0.03], [0.12, 0.13, 0.1]),
+  piece("blood vessels", "vessels", [0, 0.9, 0], [0.45, 1.7, 0.2]),
+];
+
+const matrixOf = (batch: ReturnType<typeof buildTakeApartBatch>, id: number) =>
+  batch.batch.getMatrixAt(id, new Matrix4());
+
+describe("buildTakeApartBatch", () => {
+  test("one batched piece per bone, organ and vessel tree; the surface on its own", () => {
+    const built = buildTakeApartBatch(pieces, 1.6, new Color("#ffffff"));
+    expect(built.count).toBe(4);
+    expect(built.surface).not.toBeNull();
+  });
+
+  test("at 0 every piece is exactly home", () => {
+    const built = buildTakeApartBatch(pieces, 1.6, new Color("#ffffff"));
+    built.update(0.8);
+    built.update(0);
+    const at = new Vector3().setFromMatrixPosition(matrixOf(built, 0));
+    expect(at.distanceTo(new Vector3(0.1, 0.5, 0))).toBeLessThan(1e-6); // stored as 32-bit floats
+  });
+
+  test("names say when a piece is shown at another size", () => {
+    const built = buildTakeApartBatch(pieces, 1.6, new Color("#ffffff"));
+    expect(built.nameOf(0)).toBe("left femur");
+    expect(built.nameOf(1)).toBe("hyoid (shown larger than life)");
+    expect(built.nameOf(3)).toBe("blood vessels (shown at half size)");
+    expect(built.nameOf(99)).toBeNull();
+  });
+
+  test("the layer names stand under four figures, left to right", () => {
+    const built = buildTakeApartBatch(pieces, 1.6, new Color("#ffffff"));
+    const { body, bones, organs, vessels } = built.layerFeet;
+    expect(body.x).toBeLessThan(bones.x);
+    expect(bones.x).toBeLessThan(organs.x);
+    expect(organs.x).toBeLessThan(vessels.x);
+  });
+
+  test("a narrow window gives a narrower, taller grid", () => {
+    const many = [
+      ...pieces,
+      ...Array.from({ length: 30 }, (_, i) =>
+        piece(`rib ${i}`, "bones", [0, 1.2, 0], [0.2 - i * 0.004, 0.03, 0.02]),
+      ),
+    ];
+    const built = buildTakeApartBatch(many, 1.6, new Color("#ffffff"));
+    const wide = built.frames().pieces;
+    built.layout(0.5);
+    const narrow = built.frames().pieces;
+    const ratio = (b: typeof wide) => (b.max.x - b.min.x) / (b.max.y - b.min.y);
+    expect(ratio(narrow)).toBeLessThan(ratio(wide));
+  });
+});
