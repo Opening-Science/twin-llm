@@ -31,12 +31,26 @@ export const ASK_SHEET_TITLE = "Ask with";
 /** What the sheet's rows are called, in the order they stand. */
 export const ASK_ROW_LABELS = {
   sources: "Sources",
+  commands: "Commands",
   images: "Images",
   mode: "Model",
   effort: "Effort",
   unchecked: UNCHECKED_ANSWERS_TITLE,
   wearables: "Linked wearables",
 } as const;
+
+/**
+ * The Commands row: on a phone the short placeholder no longer says "/ for
+ * commands", so the sheet offers them. The list opens only for a box that
+ * holds nothing but the command, so with words typed the row says so
+ * instead of replacing them.
+ */
+export const commandsRow = (
+  draft: string,
+): Readonly<{ label: string; enabled: boolean }> =>
+  draft.trim() === ""
+    ? { label: "/ Pick a command", enabled: true }
+    : { label: "Clear the box to pick a command", enabled: false };
 
 export const ASK_SHEET_LINE =
   "A setting that differs from its default shows above the box.";
