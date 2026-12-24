@@ -155,7 +155,12 @@ export const YOUR_DAY_COPY = {
     dayMode: "Day",
     rangeMode: "Range",
     presets: "Quick ranges",
-    lastDays: (count: number) => `Last ${count} days`,
+    lastDays: (count: number) =>
+      count === 365
+        ? "Last year"
+        : count % 30 === 0 && count >= 90
+          ? `Last ${String(count / 30)} months`
+          : `Last ${String(count)} days`,
     rangeHint: "Pick the first day, then the last.",
     pickLast: "Now pick the last day.",
     rangeTitle: (first: string, last: string) => `${first} to ${last}`,

@@ -15,6 +15,7 @@ import {
   dayCount,
   lastDayOf,
   MAX_RANGE_DAYS,
+  matchingPreset,
   presetRange,
   RANGE_PRESETS,
   rangeOf,
@@ -156,6 +157,9 @@ export function YourDayDatePicker({
     draft.from !== undefined && draft.to !== undefined
       ? rangeOf(draft.from, draft.to)
       : null;
+  const chosenPreset = matchingPreset(
+    drafted === null || drafted === "too-long" ? null : drafted,
+  );
   const draftStatus =
     draft.from === undefined
       ? COPY.rangeHint
@@ -259,8 +263,9 @@ export function YourDayDatePicker({
                   <button
                     key={count}
                     type="button"
+                    aria-pressed={count === chosenPreset}
                     onClick={() => choose(presetRange(anchor, count))}
-                    className="border-input hover:bg-muted min-h-8 rounded-md border px-2 text-xs"
+                    className="border-input hover:bg-muted aria-pressed:border-foreground/60 aria-pressed:bg-muted aria-pressed:text-foreground min-h-8 rounded-md border px-2 text-xs aria-pressed:font-medium"
                   >
                     {COPY.lastDays(count)}
                   </button>
