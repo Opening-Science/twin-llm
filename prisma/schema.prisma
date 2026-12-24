@@ -712,9 +712,14 @@ model PersonalObservation {
   lookupIndex        String?  @map("lookup_index")
   /// Keyed hash of system, code, name and unit: one series, for grouping.
   seriesIndex        String?  @map("series_index")
+  /// Keyed hash of `sourceRef`, set only for readings the Mac app passes on
+  /// from the iPhone: one reading, so a resent day or sample replaces its row.
+  /// Null for imported rows (null keys never clash in the unique index).
+  sourceIndex        String?  @map("source_index")
 
   dataset PersonalDataset @relation(fields: [datasetId], references: [id], onDelete: Cascade)
 
+  @@unique([datasetId, sourceIndex])
   @@index([datasetId])
   @@index([userId, lookupIndex, effectiveAt])
   @@index([userId, datasetId, seriesIndex])

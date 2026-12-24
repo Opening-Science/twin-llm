@@ -119,6 +119,34 @@ Tokens are never logged or sent back. Scopes are checked but not stored:
 the connection tables hold none. Nothing is fetched from the vendor when a
 link arrives; the next sync uses it, and refreshes an expired access token.
 
+## Readings from the phone: `/api/app/readings`
+
+With Apple Health sharing on, the paired iPhone sends its readings to the Mac
+app, which hands them to its server (`features/app-readings`). They are stored
+as the person's own data, sealed as an import's rows are, in one standing
+dataset, "Apple Health from your iPhone", that shows in Customize · Data and
+can be deleted there ([personal-data.md](personal-data.md)). The route answers
+only in app mode and for a person's own data (404 otherwise, so a demo install
+collects nothing), behind the launch key and the vault gate.
+
+- `POST /api/app/readings` with
+  `{"batch":UUID,"start":true?,"observations":[{"code","codeSystem","display","value","unit","effectiveAt":ISO 8601,"effectivePrecision":"instant"|"day","sourceRef":"apple-health:…"}]}`,
+  at most 2,000 readings and about 1 MB:
+  - 200 `{"stored","replaced","unchanged","skipped"}`: new readings added, a
+    resent day or sample with a new value replaced, the same one left, and
+    readings in a code or unit this site does not store skipped; one audit
+    row `app.readings.stored` with counts only;
+  - 409 `{"reason":"removed"}`: the person deleted the shared readings, so
+    nothing is stored and the phone switches sharing off; only a first
+    share, `"start":true` (which may carry no readings), makes the dataset
+    again;
+  - 423: the data is locked (the gate's answer), so the phone tries again;
+  - 400 `{"reason":"bad-body"}`: anything else, naming no field.
+
+Batches for one person are stored one at a time, each in one transaction. A
+retry is harmless: the batch id is not kept, and a resent reading meets its own
+row. Nothing about a reading is logged or sent back.
+
 ## Anatomy files
 
 A standalone build also writes `.next/standalone/anatomy-manifest.json`
