@@ -6,6 +6,7 @@ import {
   connectTwin,
   createCaptureWait,
   createTwinReporter,
+  saveOutcome,
   saveStillWanted,
   showCard,
 } from "./recap-twin-capture";
@@ -219,5 +220,17 @@ describe("the effects RecapTwin and RecapStory run", () => {
     expect(source("recap-story.tsx")).toContain(
       "if (!saveStillWanted(startedOn, shownCardKey.current))",
     );
+  });
+});
+
+describe("Save never stays on Saving… (saveOutcome)", () => {
+  test("saved, not saved, or failed when anything in it throws", async () => {
+    expect(await saveOutcome(async () => true)).toBe("done");
+    expect(await saveOutcome(async () => false)).toBe("idle");
+    expect(
+      await saveOutcome(async () => {
+        throw new Error("synthetic: context lost");
+      }),
+    ).toBe("failed");
   });
 });

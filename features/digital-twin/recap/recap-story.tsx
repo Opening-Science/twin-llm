@@ -38,6 +38,7 @@ import { RecapReceipt } from "./recap-receipt";
 import { shareChartOf } from "./recap-share-chart";
 import {
   createCaptureWait,
+  saveOutcome,
   saveStillWanted,
   showCard,
   type TwinPicture,
@@ -419,12 +420,15 @@ export const RecapStory = ({
         return;
       }
       setSaving(
-        (await savePoster(element, poster, fileName, twin?.() ?? null)) ? "done" : "idle",
+        await saveOutcome(() => savePoster(element, poster, fileName, twin?.() ?? null)),
       );
       return;
     }
-    const ok = await saveShareCard(element, text, fileName, pictureOf(element), chart);
-    setSaving(ok ? "done" : "idle");
+    setSaving(
+      await saveOutcome(() =>
+        saveShareCard(element, text, fileName, pictureOf(element), chart),
+      ),
+    );
   };
 
   // The phone's own share sheet with the picture; else the words, copied.

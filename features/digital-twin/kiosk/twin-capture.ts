@@ -57,3 +57,36 @@ export const capturePixelRatio = (
   const wanted = Math.ceil((boxPx / canvasCssHeight) * 4) / 4;
   return Math.max(current, Math.min(MOST_CAPTURE_RATIO, wanted));
 };
+
+/**
+ * A capture at another pixel ratio: set it, draw and read, then always put
+ * the screen's ratio back and draw once more (a resize clears the canvas).
+ * A draw that throws (a lost graphics context) gives null; a redraw that
+ * throws is let go, so a capture never throws.
+ */
+export const captureAtRatio = (
+  step: Readonly<{
+    current: number;
+    ratio: number;
+    setRatio: (ratio: number) => void;
+    draw: () => string | null;
+    redraw: () => void;
+  }>,
+): string | null => {
+  const changed = step.ratio !== step.current;
+  try {
+    if (changed) step.setRatio(step.ratio);
+    return step.draw();
+  } catch {
+    return null;
+  } finally {
+    if (changed) {
+      try {
+        step.setRatio(step.current);
+        step.redraw();
+      } catch {
+        // The screen draws again on its next frame.
+      }
+    }
+  }
+};

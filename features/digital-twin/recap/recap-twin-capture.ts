@@ -60,6 +60,20 @@ export const createTwinReporter = () => {
 };
 
 /**
+ * Where a Save ends: done, idle (nothing saved), or failed when anything in
+ * it threw, so the button never stays on "Saving…".
+ */
+export const saveOutcome = async (
+  run: () => Promise<boolean>,
+): Promise<"done" | "idle" | "failed"> => {
+  try {
+    return (await run()) ? "done" : "idle";
+  } catch {
+    return "failed";
+  }
+};
+
+/**
  * RecapTwin's effect: the reporter reports to `onCapture` while the twin is
  * shown, and says the twin is gone when it leaves (the returned cleanup).
  */

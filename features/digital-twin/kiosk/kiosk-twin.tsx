@@ -26,6 +26,7 @@ import { kioskBodyUrl } from "./kiosk-body-url";
 import { KIOSK_BODY_MISSING, KIOSK_VIEW_LABEL } from "./kiosk-copy";
 import { type BeatFocus } from "../day/kiosk/beat-focus";
 import {
+  captureAtRatio,
   capturePixelRatio,
   captureTurned,
   type TwinDrawn,
@@ -79,19 +80,18 @@ const CaptureHook = ({
         before,
         POSTER_TWIN.bottom - POSTER_TWIN.top,
       );
-      if (ratio !== before) gl.setPixelRatio(ratio);
-      try {
-        return captureTurned(camera, controls?.target ?? new Vector3(), turn, () => {
-          gl.render(scene, camera);
-          return gl.domElement.toDataURL("image/png");
-        });
-      } finally {
-        if (ratio !== before) {
-          // Resizing clears the canvas: draw it again at once, so no blank frame shows.
-          gl.setPixelRatio(before);
-          gl.render(scene, camera);
-        }
-      }
+      // Resizing clears the canvas: it is drawn again at once, so no blank frame shows.
+      return captureAtRatio({
+        current: before,
+        ratio,
+        setRatio: (next) => gl.setPixelRatio(next),
+        draw: () =>
+          captureTurned(camera, controls?.target ?? new Vector3(), turn, () => {
+            gl.render(scene, camera);
+            return gl.domElement.toDataURL("image/png");
+          }),
+        redraw: () => gl.render(scene, camera),
+      });
     });
     return () => onCapture(null);
   }, [frontAngle, getControls, getState, onCapture]);

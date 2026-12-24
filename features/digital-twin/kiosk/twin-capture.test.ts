@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { PerspectiveCamera, Vector3 } from "three";
 
 import { POSTER_TWIN } from "../recap/recap-save";
-import { capturePixelRatio, captureTurned, twinDrawn } from "./twin-capture";
+import {
+  captureAtRatio,
+  capturePixelRatio,
+  captureTurned,
+  twinDrawn,
+} from "./twin-capture";
 
 const sideOn = () => {
   const camera = new PerspectiveCamera(35, 9 / 16, 0.01, 40);
@@ -73,5 +78,52 @@ describe("the capture's pixel ratio (capturePixelRatio)", () => {
     expect(capturePixelRatio(2000, 1.5, box)).toBe(1.5);
     expect(capturePixelRatio(0, 1.5, box)).toBe(1.5);
     expect(capturePixelRatio(Number.NaN, 2, box)).toBe(2);
+  });
+});
+
+describe("a capture at another ratio (captureAtRatio)", () => {
+  const run = (draw: () => string | null, redraw: () => void, ratio = 2.5) => {
+    const set: number[] = [];
+    const redraws: number[] = [];
+    const out = captureAtRatio({
+      current: 1,
+      ratio,
+      setRatio: (next) => set.push(next),
+      draw,
+      redraw: () => {
+        redraws.push(set.at(-1)!);
+        redraw();
+      },
+    });
+    return { out, set, redraws };
+  };
+
+  test("draws at the ratio, then puts the screen's back and draws again", () => {
+    const { out, set, redraws } = run(
+      () => "data:image/png;base64,synthetic",
+      () => {},
+    );
+    expect(out).toBe("data:image/png;base64,synthetic");
+    expect(set).toEqual([2.5, 1]);
+    expect(redraws).toEqual([1]);
+  });
+
+  test("a render that throws (a lost context) gives no picture and never throws", () => {
+    const lost = () => {
+      throw new Error("synthetic: context lost");
+    };
+    const { out, set } = run(lost, lost);
+    expect(out).toBeNull();
+    expect(set).toEqual([2.5, 1]);
+  });
+
+  test("at the screen's own ratio nothing is set or redrawn", () => {
+    const { set, redraws } = run(
+      () => null,
+      () => {},
+      1,
+    );
+    expect(set).toEqual([]);
+    expect(redraws).toEqual([]);
   });
 });
