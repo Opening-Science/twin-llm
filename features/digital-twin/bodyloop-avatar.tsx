@@ -152,7 +152,7 @@ import { hasMeasured, measuredKit, type MeasuredKit } from "./measured-kit";
 import { type TwinContext } from "./page-sections";
 import { initialPanel, panelReducer } from "./panel-state";
 import { ViewToolbar } from "./view-toolbar";
-import { TwinHeroViewport, useTwinHeroBodySex, useTwinHeroWide } from "./twin-hero-stage";
+import { TwinHeroViewport, useTwinHeroBodySex } from "./twin-hero-stage";
 import { useWheelGate, WHEEL_ZOOM_HINT } from "./wheel-zoom";
 
 import { BodyTwinLoading, BodyViewportLoading } from "./body-twin-loading";
@@ -742,7 +742,10 @@ export const BodyLoopAvatar = ({
   // Your Day picks its organ atlas from the same body (#1064).
   useTwinHeroBodySex(bodySex);
   // The toolbar and the overlays fold away; inline the choice is remembered per viewer.
-  const [toolbarOpen, toggleToolbar] = usePanelOpen(PANEL_IDS.toolbar);
+  // View controls start closed on every visit and width; a press opens them
+  // for this visit only, so the panel keeps its size and the slider in view.
+  const [toolbarOpen, setToolbarOpen] = useState(false);
+  const toggleToolbar = useCallback(() => setToolbarOpen((open) => !open), []);
   const [overlaysOpen, toggleOverlays] = usePanelOpen(PANEL_IDS.overlays);
   // G3b: a tap on the body picks a part, lights it and opens its card.
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -1045,15 +1048,8 @@ export const BodyLoopAvatar = ({
     () => "whole",
   );
   const apartOn = apartAvailable && apartView !== "whole";
-  const apartWide = useSyncExternalStore(
-    takeApart.subscribe,
-    () => takeApart.get().wide,
-    () => false,
-  );
-  // The stage widens once a move of the slider ends, not during a drag.
-  useTwinHeroWide(apartAvailable && apartWide && !environment.active);
   useEffect(() => {
-    if (!apartOffered) takeApart.set({ t: 0, wide: false });
+    if (!apartOffered) takeApart.set({ t: 0 });
   }, [apartOffered, takeApart]);
   // Each stop is framed whole; back to the body, it frames the body again.
   const apartFramed = useRef("whole");

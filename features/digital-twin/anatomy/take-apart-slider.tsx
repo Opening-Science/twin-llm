@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useSyncExternalStore } from "react";
+import { useId, useRef, useSyncExternalStore } from "react";
 
 import { DEMO_BODIES } from "@/packages/anatomy/demo-bodies";
 import { ATLASES } from "@/packages/anatomy/manifest";
@@ -80,26 +80,10 @@ export const TakeApartSlider = ({
   onInteract: () => void;
 }>) => {
   const id = useId();
-  const range = useRef<HTMLInputElement>(null);
   const whole = useRef<HTMLDivElement>(null);
   const state = useTakeApart(store);
   // The slider with its stop names, shown whole (take-apart-reveal.ts).
   const reveal = (fallback: HTMLElement) => revealBesideStage(whole.current ?? fallback);
-  // The stage widening or narrowing moves the panel: the slider in use comes back into view.
-  const { wide } = state;
-  useEffect(() => {
-    if (document.activeElement !== range.current) return;
-    let second = 0;
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => {
-        if (whole.current) revealBesideStage(whole.current);
-      });
-    });
-    return () => {
-      cancelAnimationFrame(first);
-      cancelAnimationFrame(second);
-    };
-  }, [wide]);
   const { t, status, count, hovered, sources } = state;
   // Her own ribcage is drawn only when its placed copy loaded: the text follows what is drawn.
   const ribcage = sources.includes("s0859");
@@ -107,20 +91,6 @@ export const TakeApartSlider = ({
     store.set({ t: takeApartValue(value, reducedMotion) });
     onInteract();
   };
-  // A stop or Reset is a whole move: the stage follows at once.
-  const jump = (value: number) => {
-    set(value);
-    store.set({ wide: store.get().t > 0 });
-  };
-  // React's onChange is every step of a drag; the native change event is its
-  // end (or a key), when the stage may widen or narrow.
-  useEffect(() => {
-    const input = range.current;
-    if (!input) return;
-    const settle = () => store.set({ wide: store.get().t > 0 });
-    input.addEventListener("change", settle);
-    return () => input.removeEventListener("change", settle);
-  }, [store]);
   const line =
     status === "loading"
       ? TAKE_APART_LOADING
@@ -139,13 +109,12 @@ export const TakeApartSlider = ({
           {TAKE_APART}
         </label>
         {t > 0 ? (
-          <button type="button" className="chip" onClick={() => jump(0)}>
+          <button type="button" className="chip" onClick={() => set(0)}>
             {TAKE_APART_RESET}
           </button>
         ) : null}
       </div>
       <input
-        ref={range}
         id={id}
         type="range"
         min={0}
@@ -174,7 +143,7 @@ export const TakeApartSlider = ({
             type="button"
             tabIndex={-1}
             className={`hover:text-foreground ${["justify-self-start", "justify-self-center", "justify-self-end"][index] ?? ""}`}
-            onClick={() => jump(STOPS[stop])}
+            onClick={() => set(STOPS[stop])}
           >
             {TAKE_APART_STOP_NAMES[stop]}
           </button>

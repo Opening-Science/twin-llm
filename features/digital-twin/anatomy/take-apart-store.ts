@@ -29,12 +29,6 @@ export type TakeApartState = Readonly<{
   frames: Readonly<{ body: Box3; layers: Box3; pieces: Box3 }> | null;
   /** Counts each new set of frames (the atlas moved, or the grid was laid out again), so the camera follows. */
   framesVersion: number;
-  /**
-   * The stage widens for the pieces. Set when a move of the slider ends (a
-   * drag released, a key, a stop or Reset), never during a drag, so the
-   * slider does not move under the pointer.
-   */
-  wide: boolean;
 }>;
 
 export const TAKE_APART_START: TakeApartState = {
@@ -46,7 +40,6 @@ export const TAKE_APART_START: TakeApartState = {
   feet: null,
   frames: null,
   framesVersion: 0,
-  wide: false,
 };
 
 export type TakeApartStore = Readonly<{

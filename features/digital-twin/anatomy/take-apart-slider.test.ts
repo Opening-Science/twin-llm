@@ -68,9 +68,6 @@ describe("what each source gives", () => {
     expect(takeApartSourceRole("bodyparts3d", true)).toContain("Vessels");
     expect(takeApartSourceRole("s0859", true)).toBe("Ribcage");
   });
-  test("the stage starts narrow", () => {
-    expect(TAKE_APART_START.wide).toBe(false);
-  });
 });
 
 describe("the slider on an atlas other than HRA (the default male on BodyParts3D)", () => {

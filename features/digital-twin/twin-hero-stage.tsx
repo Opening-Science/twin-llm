@@ -40,8 +40,6 @@ const Stage = createContext<{
   setScanCamera: (read: (() => ScanCameraHandoff | null) | null) => void;
   setBodySex: (sex: BodySex | null | undefined) => void;
   setDayBodySex: (sex: BodySex | null) => void;
-  /** Your Twin asks for the whole width (the twin taken apart). */
-  setWide: (wide: boolean) => void;
   /** Your Twin is mounted and shares its body, so Your Day reads none itself. */
   twinMounted: boolean;
 } | null>(null);
@@ -84,7 +82,6 @@ export function TwinHeroStage({
   const [dayBodySex, setDayBodySex] = useState<BodySex | null | undefined>(undefined);
   // A Try again when the atlas failed: the viewer clears its failed atlases.
   const [atlasRetry, setAtlasRetry] = useState(0);
-  const [wide, setWide] = useState(false);
   const bodySex = stageBodySex(twinBodySex, dayBodySex);
   const twinMounted = twinBodySex !== undefined;
   const [atlasState, setAtlasState] = useState<{
@@ -108,7 +105,6 @@ export function TwinHeroStage({
     },
     setBodySex,
     setDayBodySex,
-    setWide,
     atlasAvailability: (status: ViewerAvailability, source: ScanCameraHandoff | null) => {
       setAtlasState({ handoff: source, status });
     },
@@ -246,11 +242,7 @@ export function TwinHeroStage({
     <Stage.Provider value={stage}>
       <div ref={root} className="@container/replay">
         {/* Your Day pins the stage beside (or above) everything after it (globals.css). */}
-        <div
-          className="twin-workspace"
-          data-view={view}
-          data-wide={(view === "twin" && wide) || undefined}
-        >
+        <div className="twin-workspace" data-view={view}>
           <div className="twin-workspace-grid mt-6" hidden={!active}>
             <div
               data-twin-hero-stage=""
@@ -351,19 +343,6 @@ export function TwinHeroViewport({
     return () => setScanCamera?.(null);
   }, [readCamera, setScanCamera]);
   return stage ? stage.scan && createPortal(children, stage.scan) : children;
-}
-
-/**
- * Widens the stage to most of the row while Your Twin is taken apart, with the
- * panel slim beside it; narrow again on leaving.
- */
-export function useTwinHeroWide(wide: boolean) {
-  const setWide = useContext(Stage)?.setWide;
-  useLayoutEffect(() => {
-    if (!setWide) return;
-    setWide(wide);
-    return () => setWide(false);
-  }, [setWide, wide]);
 }
 
 /** Shares Your Twin's body sex with Your Day; null when the body's is not known. */
