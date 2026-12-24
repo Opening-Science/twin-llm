@@ -52,6 +52,18 @@ const fittedWarps = new WeakMap<Object3D, VesselWarp>();
 export const vesselWarpOf = (root: Object3D): VesselWarp | null =>
   fittedWarps.get(root) ?? null;
 
+/** The anatomy fit that placed the vessels in a root, and the step from fit space into that root. */
+export type RootFit = Readonly<{ fit: VesselFit; intoRoot: Matrix4 }>;
+
+const rootFits = new WeakMap<Object3D, RootFit>();
+/**
+ * The anatomy fit that bent BodyParts3D's vessels into `root`: other
+ * BodyParts3D structures (the bones, when the twin is taken apart) are placed
+ * by the same fit, so they meet the vessels. Null when the vessels were not
+ * fitted.
+ */
+export const vesselFitOf = (root: Object3D): RootFit | null => rootFits.get(root) ?? null;
+
 /**
  * Adds a later move of the fitted vessels to `root`'s warp, given in the
  * root's own frame (the arms turned onto the nerves, `limb-match.ts`), so the
@@ -314,6 +326,7 @@ export function replaceStandaloneVasculature(
     );
     bakeFit(geometry, fit, cardiovascular.matrixWorld, fromOrgans, sideOfVertex);
     if (names) fittedNames.set(vessels, names);
+    rootFits.set(organs, { fit, intoRoot: fromOrgans.clone() });
     fittedWarps.set(organs, warpInFrame(fit, body.matrixWorld, sideAt));
   } else vessels.applyMatrix4(intoOrgans.clone().multiply(cardiovascular.matrixWorld));
   for (const native of nativeVessels) {
