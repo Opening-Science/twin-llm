@@ -334,6 +334,13 @@ describe("a question of images only", () => {
     ).toBe(false);
   });
 
+  test("a picture with no question asks what it shows, not about health", () => {
+    expect(IMAGE_ONLY_INSTRUCTION).toBe(
+      "(Image only, no question typed. Say what the image shows. Don't judge health or give advice.)",
+    );
+    expect(IMAGE_ONLY_INSTRUCTION).not.toMatch(/my health|may matter/i);
+  });
+
   test("a model that can see gets the fixed instruction with the image", () => {
     const sent = [{ mediaType: "image/jpeg" as const, data: JPEG.toString("base64") }];
     expect(modelMessagesOf(ONLY, sent)).toEqual([
