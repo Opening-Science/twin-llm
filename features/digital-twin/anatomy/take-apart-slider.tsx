@@ -81,25 +81,32 @@ export const TakeApartSlider = ({
 }>) => {
   const id = useId();
   const whole = useRef<HTMLDivElement>(null);
+  const used = useRef(false);
   const state = useTakeApart(store);
   // The slider with its stop names, shown whole (take-apart-reveal.ts).
-  const reveal = (fallback: HTMLElement) => revealBesideStage(whole.current ?? fallback);
+  const reveal = (fallback: HTMLElement) => {
+    used.current = true;
+    revealBesideStage(whole.current ?? fallback);
+  };
   const { t, status, count, hovered, sources } = state;
-  // Back at Body the atlas may change and the panel above shortens or grows,
-  // moving the slider; in use, it comes back clear once the page has settled.
+  // Back at Body the default atlas may return: the viewer is rebuilt and the
+  // page reflows (it can even scroll to the top) while the slider loses focus.
+  // A slider used since the last return comes back clear on each reflow for a
+  // few seconds.
   const atRest = t === 0;
   useEffect(() => {
     const block = whole.current;
-    if (!block || !block.contains(document.activeElement)) return;
-    let second = 0;
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => revealBesideStage(block));
-    });
+    if (!atRest || !used.current || !block) return;
+    used.current = false;
+    const settle = () => revealBesideStage(block);
+    const watch = new ResizeObserver(settle);
+    watch.observe(document.body);
+    const stop = setTimeout(() => watch.disconnect(), 4000);
     return () => {
-      cancelAnimationFrame(first);
-      cancelAnimationFrame(second);
+      clearTimeout(stop);
+      watch.disconnect();
     };
-  }, [atRest, status, sources.length]);
+  }, [atRest]);
   // Her own ribcage is drawn only when its placed copy loaded: the text follows what is drawn.
   const ribcage = sources.includes("s0859");
   const set = (value: number) => {
@@ -118,7 +125,14 @@ export const TakeApartSlider = ({
               : TAKE_APART_HOVER_HINT))
           : null;
   return (
-    <div ref={whole} className="mt-2 space-y-1">
+    <div
+      ref={whole}
+      className="mt-2 space-y-1"
+      // A stop name or Reset counts as using the slider too.
+      onPointerDownCapture={() => {
+        used.current = true;
+      }}
+    >
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={id} className="text-xs font-medium">
           {TAKE_APART}
