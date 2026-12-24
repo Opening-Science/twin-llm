@@ -200,12 +200,14 @@ export const ScanViewer = ({
 
         <figure className="flex flex-col gap-2">
           <div
-            className="relative mx-auto overflow-hidden rounded-md bg-black"
+            // The room left above and below the picture: more on a phone, where the
+            // title and switches take a larger share of the screen.
+            className="relative mx-auto overflow-hidden rounded-md bg-black [--scan-room:28rem] max-sm:[--scan-room:38rem]"
             // As wide as the column, but never taller than the screen leaves room for,
             // so the slice control below stays on the first screen.
             style={{
               aspectRatio: `${widthMm} / ${heightMm}`,
-              width: `min(100%, calc((100dvh - 28rem) * ${widthMm / heightMm}))`,
+              width: `min(100%, calc((100dvh - var(--scan-room)) * ${widthMm / heightMm}))`,
             }}
           >
             {sliceLoad === "mismatch" || sliceLoad === "missing" ? (
