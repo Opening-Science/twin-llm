@@ -4,11 +4,18 @@ import {
   YOUR_DAY_ZONE_COOKIE,
   zoneFromCookie,
 } from "@/features/digital-twin/day/your-day-zone";
+import Link from "next/link";
+
 import {
-  firstName,
-  OWN_RECAP,
-  RECAP_COPY,
-} from "@/features/digital-twin/recap/recap-copy";
+  otherPeriodLinks,
+  PICKED_PERSON_COPY,
+  recapBase,
+  recapBodyNote,
+  recapDecision,
+} from "@/features/digital-twin/picked-person";
+import { DEMO_SUBJECT_ID } from "@/features/digital-twin/demo-subject";
+import { pickedPerson } from "@/features/digital-twin/picked-person-server";
+import { OWN_RECAP, RECAP_COPY } from "@/features/digital-twin/recap/recap-copy";
 import {
   personalHistory,
   recapDates,
@@ -29,16 +36,15 @@ import {
 } from "@/features/digital-twin/recap/recap-pace";
 import { recapScanUrl } from "@/features/digital-twin/recap/recap-scan";
 import { findAppUserId } from "@/infrastructure/current-user";
-import { database } from "@/infrastructure/database";
-import {
-  cipherForUser,
-  PersonalDataLockedError,
-} from "@/infrastructure/field-cipher-runtime";
 import { readRoutes } from "@/infrastructure/personal-routes";
 import { vaultDecisionForPage } from "@/infrastructure/vault-runtime";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 import { recapDemoDays } from "@/features/digital-twin/recap/recap-demo";
-import { buildRecap, parsePeriod } from "@/features/digital-twin/recap/recap-model";
+import {
+  buildRecap,
+  parsePeriod,
+  recapIsEmpty,
+} from "@/features/digital-twin/recap/recap-model";
 import { demoStreetWalk } from "@/features/digital-twin/recap/recap-street-walks";
 import { RecapStory } from "@/features/digital-twin/recap/recap-story";
 import { lockedScreen } from "@/features/vault/page-gate";
@@ -55,30 +61,6 @@ type Query = Readonly<{
   card?: string | string[];
   subject?: string | string[];
 }>;
-
-/** A scan subject of this user who is not Self, or undefined. */
-/**
- * A subject of this person's other than Self, with the first name their
- * recap uses on screen; null when the label does not open (a locked vault),
- * and the recap then says "they".
- */
-const otherSubject = async (userId: string, id: string) => {
-  const row = await database().vitronicSubject.findFirst({
-    where: { id, userId, isSelf: false },
-    select: { id: true, label: true },
-  });
-  if (!row) return undefined;
-  try {
-    const cipher = await cipherForUser(userId);
-    return {
-      id: row.id,
-      name: firstName(cipher.openText("vitronic_subjects", "label", row.id, row.label)),
-    };
-  } catch (error) {
-    if (error instanceof PersonalDataLockedError) return { id: row.id, name: null };
-    throw error;
-  }
-};
 
 const one = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
@@ -110,7 +92,11 @@ async function PersonalRecap({
     zoneFromCookie((await cookies()).get(YOUR_DAY_ZONE_COOKIE)?.value) ?? "Europe/Zurich";
   const dates = recapDates(localClock(new Date(), zone).day);
   // The twin page passes whoever is picked; picking yourself is your own Recap.
-  const picked = subject ? await otherSubject(userId, subject) : undefined;
+  // Someone who can't be opened is said so, never replaced by your own story.
+  const decision = recapDecision(await pickedPerson(userId, subject));
+  if (decision.kind === "notice") return <RecapNotice text={decision.text} ownLink />;
+  const picked = decision.kind === "subject" ? decision : undefined;
+  const onDemoBody = decision.kind === "own" && decision.onDemoBody;
   const other = picked?.id;
   const span = routeWindow(dates);
   const [rows, routes] = await Promise.all([
@@ -121,11 +107,14 @@ async function PersonalRecap({
   ]);
   // Their own scan in the body views (not the shared closing card): the subject's, else
   // Self's; the demo body without one or with the vault locked.
-  const bodyUrl = await recapScanUrl({
-    userId,
-    actor: gate.actorId,
-    subjectId: other ?? null,
-  });
+  // The demo body stays the demo body: no one's scan stands in for it.
+  const bodyUrl = onDemoBody
+    ? null
+    : await recapScanUrl({
+        userId,
+        actor: gate.actorId,
+        subjectId: other ?? null,
+      });
   // Walks from imported GPX routes (Customize · Data) fill days a wearable left empty.
   const walks = routesByDay(routes, zone);
   const filled = withRouteWalk(walks);
@@ -147,9 +136,24 @@ async function PersonalRecap({
       picked ? { kind: "subject", name: picked.name } : OWN_RECAP,
     ),
   );
-  const base = other
-    ? `/digital-twin/recap?${new URLSearchParams({ subject: other }).toString()}`
-    : "/digital-twin/recap";
+  const base = recapBase(other ?? (onDemoBody ? DEMO_SUBJECT_ID : null));
+  // Whenever the body is the demo body (picked, or no scan to show), say so.
+  const demoNote = recapBodyNote(bodyUrl, picked !== undefined);
+  if (recapIsEmpty(recap)) {
+    // Say it is empty, for this period, and keep the way to the others.
+    const words = RECAP_COPY.periodWord[period];
+    return (
+      <RecapNotice
+        text={
+          picked
+            ? PICKED_PERSON_COPY.recap.emptySubject(picked.name, words)
+            : PICKED_PERSON_COPY.recap.emptyOwn(words)
+        }
+        ownLink={picked !== undefined}
+        periods={otherPeriodLinks(base, period)}
+      />
+    );
+  }
   return (
     <RecapStory
       key={`${other ?? "self"}-${period}`}
@@ -159,9 +163,47 @@ async function PersonalRecap({
       basePath={base}
       data={other ? "subject" : "own"}
       bodyUrl={bodyUrl}
+      noteOverride={demoNote}
     />
   );
 }
+
+/** A plain sentence in place of the story, with the other periods and a way to your own Recap. */
+const RecapNotice = ({
+  text,
+  ownLink,
+  periods = [],
+}: Readonly<{
+  text: string;
+  ownLink: boolean;
+  periods?: readonly Readonly<{ href: string; label: string }>[];
+}>) => (
+  <section className="surface mt-6 px-4 py-5">
+    <p className="text-sm" role="status">
+      {text}
+    </p>
+    {periods.length > 0 ? (
+      <nav aria-label={PICKED_PERSON_COPY.recap.otherPeriods} className="mt-3 text-sm">
+        <ul className="flex flex-wrap gap-x-4 gap-y-2">
+          {periods.map((one) => (
+            <li key={one.href}>
+              <Link href={one.href} className="underline">
+                {one.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    ) : null}
+    {ownLink ? (
+      <p className="mt-3 text-sm">
+        <Link href={PICKED_PERSON_COPY.recap.ownHref} className="underline">
+          {PICKED_PERSON_COPY.recap.openOwn}
+        </Link>
+      </p>
+    ) : null}
+  </section>
+);
 
 /**
  * Twin Recap (#1018): the synthetic demo person's habits and numbers as a

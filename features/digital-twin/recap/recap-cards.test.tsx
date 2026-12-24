@@ -170,4 +170,28 @@ describe("the closing card's small print", () => {
   test("names the person's own data when the story passes it", () => {
     expect(closing(COPY.own)).toContain(COPY.own);
   });
+
+  test("the closing and walking cards say they draw the demo body, when told to", () => {
+    const recap = buildRecap(recapDemoDays(), "30d", lastNight);
+    const line =
+      "Your own readings. The demo body is a reference body, not a scan of you";
+    for (const kind of ["share", "pace"] as const) {
+      const card = recap.cards.find((one) => one.kind === kind);
+      if (card === undefined) throw new Error(`no ${kind} card in the demo recap`);
+      const render = (demoNote?: string) =>
+        renderToStaticMarkup(
+          <RecapCardBody
+            card={card}
+            period="30d"
+            live={false}
+            reduced
+            periodHref={(one) => `/digital-twin/recap?period=${one}`}
+            note={COPY.own}
+            demoNote={demoNote}
+          />,
+        );
+      expect(render(`${line} · not clinical advice`)).toContain(line);
+      expect(render()).not.toContain(line);
+    }
+  });
 });

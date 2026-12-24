@@ -128,13 +128,17 @@ import { useEnvironment, useLocalHour } from "./environment/use-environment";
 import { WALK_SURFACE_ATTR } from "./environment/walk-controls";
 import { type BodySex } from "./anatomy/atlas-sex";
 import {
-  DEMO_SUBJECT_ID,
   defaultSubjectId,
   demoBodySex,
   isDemoSubject,
+  PEOPLE_FAILED,
+  PEOPLE_LOADING,
+  PEOPLE_TRY_AGAIN,
+  shownSubjectId,
   subjectOptions,
   type DemoSexPick,
 } from "./demo-subject";
+import { subjectToShare } from "./picked-person";
 import { mergeScanRows, orderScans, pickDefaultScan } from "./scan-default";
 import { initialAutoRotate } from "./scan-materials";
 import { useTwinPalette } from "./use-twin-palette";
@@ -343,12 +347,26 @@ export const BodyLoopAvatar = ({
   );
   // Previews know their subjects up front; live, the list (or its failure) decides.
   const [subjectsReady, setSubjectsReady] = useState(preview !== undefined);
+  // The people list failed: the demo stands in, and is not shared as a pick.
+  const [subjectsFailed, setSubjectsFailed] = useState(false);
   const [demoSexPick, setDemoSexPick] = useState<DemoSexPick | null>(null);
-  const subjectId =
-    subjectsReady || isDemoSubject(chosenSubjectId)
-      ? chosenSubjectId || defaultSubjectId(subjects)
-      : "";
+  // Each "Try again" loads the people list once more.
+  const [subjectsAttempt, setSubjectsAttempt] = useState(0);
+  const [subjectsRetrying, setSubjectsRetrying] = useState(false);
+  const subjectId = shownSubjectId({
+    chosen: chosenSubjectId,
+    ready: subjectsReady,
+    failed: subjectsFailed,
+    real: subjects,
+  });
   const isDemo = isDemoSubject(subjectId);
+  // The person shown is the person picked, even when nobody chose one yet
+  // (Self, else the first scanned person, else the demo): Recap and Replay
+  // follow it, so they never play your readings under someone else's body.
+  useEffect(() => {
+    const shared = subjectToShare(subjectId, preview !== undefined, subjectsFailed);
+    if (shared !== null) onSubjectChange?.(shared);
+  }, [onSubjectChange, preview, subjectId, subjectsFailed]);
   const currentLists = scanLists?.subjectId === subjectId ? scanLists : null;
   const loadingScanLists =
     preview === undefined && Boolean(subjectId) && !isDemo && !currentLists;
@@ -446,13 +464,17 @@ export const BodyLoopAvatar = ({
     let cancelled = false;
     void loadSubjects({
       bodyLoopConfigured,
+      // A refused list (a locked vault, an error) is a failure, not "no people".
       fetchSubjects: () =>
-        fetch("/api/vitronic/subjects").then((response) =>
-          response.ok ? response.json() : null,
-        ),
+        fetch("/api/vitronic/subjects").then((response) => {
+          if (!response.ok) throw new Error(`subjects ${response.status}`);
+          return response.json();
+        }),
     })
       .then((rows) => {
         if (cancelled) return;
+        setSubjectsFailed(false);
+        setSubjectsRetrying(false);
         // No BodyLoop connection or no subjects: the demo subject still works.
         setSubjects(rows);
         setSubjectId((current) =>
@@ -464,13 +486,15 @@ export const BodyLoopAvatar = ({
       })
       .catch(() => {
         if (cancelled) return;
-        setSubjectId(DEMO_SUBJECT_ID);
+        // The demo is shown, not chosen: the choice comes back on a retry.
+        setSubjectsFailed(true);
+        setSubjectsRetrying(false);
         setSubjectsReady(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [preview, bodyLoopConfigured]);
+  }, [preview, bodyLoopConfigured, subjectsAttempt]);
 
   const selectedSubject = subjects.find((row) => row.id === subjectId);
   const subjectKind: "scanner" | "file" =
@@ -1729,6 +1753,22 @@ export const BodyLoopAvatar = ({
           </Field>
         )}
       </div>
+      {subjectsFailed ? (
+        <p role="status" className="text-muted-foreground mt-2 text-xs">
+          {PEOPLE_FAILED}{" "}
+          <button
+            type="button"
+            className="underline"
+            disabled={subjectsRetrying}
+            onClick={() => {
+              setSubjectsRetrying(true);
+              setSubjectsAttempt((attempt) => attempt + 1);
+            }}
+          >
+            {subjectsRetrying ? PEOPLE_LOADING : PEOPLE_TRY_AGAIN}
+          </button>
+        </p>
+      ) : null}
       {isDemo ? (
         <>
           <p className="text-muted-foreground mt-2 text-xs">{DEMO_BODY_NOTE}</p>
