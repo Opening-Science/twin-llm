@@ -1,7 +1,19 @@
 import { describe, expect, test } from "bun:test";
 
 import { COHORT_PRESETS, EVALUATION_COHORT_IDS } from "./cohort-presets";
-import { demoSteps, LOAD_ENV, settingsProblem, summaryLine } from "./demo-load";
+import { DEMO_COHORT_ARCHIVE } from "../../infrastructure/local-artefacts";
+import { DEMO_CONTENT_SHA256 } from "./cohort-presets";
+import {
+  archiveBytesProblem,
+  DEMO_PATIENT_FILES,
+  demoSteps,
+  LOAD_ENV,
+  loadSteps,
+  parseDemoArgs,
+  settingsProblem,
+  summaryLine,
+  unpackedDemoProblem,
+} from "./demo-load";
 
 describe("demo:load", () => {
   test("loads only into a synthetic database it is given", () => {
@@ -62,5 +74,56 @@ describe("demo:load", () => {
     ).toBe(
       "demo:load synthea-v4-seed2412: 60 people, 77624 observations, 2468 conditions, 3653 medication requests",
     );
+  });
+
+  test("--from-archive loads the pinned archive, by default from .synthea/downloads", () => {
+    expect(parseDemoArgs([], "/repo")).toEqual({ kind: "generate" });
+    expect(parseDemoArgs(["--from-archive"], "/repo")).toEqual({
+      kind: "archive",
+      path: `/repo/.synthea/downloads/${DEMO_COHORT_ARCHIVE.archive}`,
+    });
+    expect(parseDemoArgs(["--from-archive", "x.tar.zst"], "/repo")).toEqual({
+      kind: "archive",
+      path: "/repo/x.tar.zst",
+    });
+    expect(parseDemoArgs(["--other"], "/repo")).toBeNull();
+    expect(parseDemoArgs(["--from-archive", "a", "b"], "/repo")).toBeNull();
+  });
+
+  test("from an archive it only loads: nothing is generated", () => {
+    expect(loadSteps().map((step) => step.label)).toEqual([
+      "load people",
+      "load wearables",
+      "load scans",
+    ]);
+    expect(demoSteps().slice(3)).toEqual([...loadSteps()]);
+  });
+
+  test("refuses an archive that is not the pinned one", () => {
+    const pinned = {
+      bytes: DEMO_COHORT_ARCHIVE.archiveBytes,
+      sha256: DEMO_COHORT_ARCHIVE.archiveSha256,
+    };
+    expect(archiveBytesProblem(pinned)).toBeNull();
+    expect(archiveBytesProblem({ ...pinned, sha256: "0".repeat(64) })).toContain(
+      "not the pinned",
+    );
+    expect(archiveBytesProblem({ ...pinned, bytes: 1 })).toContain("not the pinned");
+  });
+
+  test("refuses unpacked files that are not the demo people", () => {
+    const right = {
+      files: DEMO_PATIENT_FILES,
+      contentSha256: DEMO_CONTENT_SHA256,
+      manifestCohortId: "synthea-v4-seed2412",
+    };
+    expect(unpackedDemoProblem(right)).toBeNull();
+    expect(unpackedDemoProblem({ ...right, files: 37 })).toContain("37 patient files");
+    expect(unpackedDemoProblem({ ...right, contentSha256: "x" })).toContain(
+      "contentSha256 x",
+    );
+    expect(
+      unpackedDemoProblem({ ...right, manifestCohortId: "synthea-v4-seed42" }),
+    ).toContain("synthea-v4-seed42");
   });
 });

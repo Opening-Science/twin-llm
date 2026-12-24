@@ -231,6 +231,74 @@ jobs:
           TWINLLM_STATE_DIR: ${{ runner.temp }}/twinllm-state
           VITRONIC_DATA_DIR: ${{ runner.temp }}/vitronic
 
+  # A database made and filled by the last release still opens and reads
+  # after this checkout upgrades it (#1056, docs/storage.md "Your data across
+  # releases"). Made-up rows on a throwaway service database only.
+  release-upgrade:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: scratch
+          POSTGRES_DB: twin_llm
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d twin_llm"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:scratch@127.0.0.1:5432/twin_llm
+      DATA_MODE: synthetic
+      LOCAL_MVP: "true"
+      AUTH_DISABLED: "true"
+      LLM_PROVIDER: ollama
+      PRELOAD: ./features/chat/response/preload-server-only.mjs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The release tags, to find the last release.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+      - name: Check out the last release
+        run: |
+          tag=$(git tag --list 'v*' --merged HEAD --sort=-v:refname | head -n 1)
+          test -n "$tag" || { echo "no release tag before this commit"; exit 1; }
+          echo "last release: $tag"
+          git worktree add --detach "$RUNNER_TEMP/release" "$tag"
+      - name: The release makes and fills the database
+        working-directory: ${{ runner.temp }}/release
+        env:
+          TWINLLM_STATE_DIR: ${{ runner.temp }}/twinllm-state
+          VITRONIC_DATA_DIR: ${{ runner.temp }}/vitronic
+        run: |
+          bun run sync:open-twin
+          bun install --frozen-lockfile
+          bun run db:generate
+          bun run db:deploy
+          bun --preload "$PRELOAD" scripts/vault/ci-db.ts seed
+          bun --preload "$PRELOAD" scripts/vault/ci-db.ts state | grep '^{' > "$RUNNER_TEMP/before.json"
+      - run: bun run sync:open-twin
+      - run: bun install --frozen-lockfile
+      - run: bun run db:generate
+      - name: This checkout upgrades it
+        env:
+          TWINLLM_STATE_DIR: ${{ runner.temp }}/twinllm-state
+          VITRONIC_DATA_DIR: ${{ runner.temp }}/vitronic
+        run: |
+          bun run db:upgrade
+          bun --preload "$PRELOAD" scripts/vault/ci-db.ts state | grep '^{' > "$RUNNER_TEMP/after.json"
+      - run: bun run db:release-upgrade "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/after.json"
+        env:
+          TWINLLM_STATE_DIR: ${{ runner.temp }}/twinllm-state
+          VITRONIC_DATA_DIR: ${{ runner.temp }}/vitronic
+
   gitleaks:
     runs-on: ubuntu-latest
     steps:

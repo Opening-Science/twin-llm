@@ -61,7 +61,7 @@ ollama pull qwen3:4b && ollama pull nomic-embed-text
 bun run dev
 ```
 
-`setup:local` checks what is missing, writes `.env.local`, creates the database, downloads the anatomy and the synthetic evaluation cohort, and ends with a checklist. It is safe to re-run. `bun run doctor` prints the same checks without changing anything. Open <http://localhost:3000>. Wearables, the 10,000-person cohort and everything else: [`docs/runbook.md`](docs/runbook.md).
+`setup:local` checks what is missing, writes `.env.local`, creates the database, downloads the anatomy, the synthetic evaluation cohort and 60 synthetic demo people to explore, and ends with a checklist. It is safe to re-run. `bun run doctor` prints the same checks without changing anything. Open <http://localhost:3000>. Wearables, the 10,000-person cohort and everything else: [`docs/runbook.md`](docs/runbook.md).
 
 ## Privacy
 

@@ -111,6 +111,26 @@ The chat stays strict. The query tools and `show_view` use `scope.ts`, which in 
 - Prints one line per file (observation rows, conditions, medication requests), totals, the cohort's subject, condition and medication request counts, and numeric rows per LOINC. It prints no values. Exit code 1 on any rejected bundle.
 - Safe to re-run: a bundle whose sha256 is already stored is reported as `already ingested` (from `alreadyIngested`, not from a zero insert count).
 
+## Demo people
+
+Onboarding offers the synthetic demo whenever demo people are in the
+warehouse, so every synthetic install should have some. The demo cohort
+(`synthea-v4-seed2412`) is the Mac app's: 60 people (50 living, 10 who died),
+with synthetic wearables and BodyLoop scans. It is its own cohort and shares
+no person with the evaluation cohort.
+
+- `setup:local` (step "Demo people") downloads the pinned release archive
+  (`DEMO_COHORT_ARCHIVE`, release `demo-cohort-v1`, 6.7 MB), checks its size
+  and SHA-256, and runs `bun run demo:load -- --from-archive`, which checks it
+  again, checks the patient files against `DEMO_CONTENT_SHA256` and loads all
+  three parts. No Java. Skipped once the cohort is loaded.
+- A synthetic server with no demo people, outside the Mac app, loads them on
+  start in the background when that archive is already in
+  `.synthea/downloads/` (`infrastructure/demo-first-start.ts`); it fetches
+  nothing. A database reset after setup gets them back this way.
+- `bun run demo:load` builds the same people with Synthea instead (needs Java
+  and the JAR); the Mac app's release uses it.
+
 ## Fixtures
 
 Byte copies of the three open-twin trimmed bundles live under `tests/fixtures/synthea/`. `bp-panel.json` is a small hand-made bundle (two blood pressure panels and one HbA1c, two years apart) for the component path. `clinical/clinical-records.json` is hand-made too: two conditions (one resolved SNOMED, one active ICD-10) and two medication requests (one coded inline with dosage text, one through a Medication reference without), in a subfolder so `warehouse:ingest tests/fixtures/synthea` does not load it. Provenance: `tests/fixtures/synthea/PROVENANCE`. Generated bundles are never committed.

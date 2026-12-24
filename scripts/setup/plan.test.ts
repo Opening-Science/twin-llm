@@ -132,6 +132,7 @@ describe("planSetup", () => {
       "anchor-key: run command",
       "anatomy: skip all installed",
       "rigged: skip both installed",
+      "demo: run load-demo",
       "cohort: skip warehouse already has synthea-v4-seed42 (37 subjects)",
       "training-sample: skip training-data/out/sample-synthea-v4-seed42.jsonl is there",
       "example: run insert-example",
@@ -148,6 +149,7 @@ describe("planSetup", () => {
       "anchor-key: run command",
       "anatomy: run command",
       "rigged: run install-rigged",
+      "demo: run load-demo",
       "cohort: run load-eval",
       "training-sample: run command",
       "example: run insert-example",
@@ -955,5 +957,53 @@ describe("ollamaContextSummary", () => {
         "OLLAMA_NUM_CTX must be a whole number of at least 8192; the app will not start",
     });
     expect(ollamaContextSummary({ kind: "not-used", provider: "exoscale" })).toBeNull();
+  });
+});
+
+describe("the demo people step", () => {
+  /** The same machine with other cohorts in its warehouse. */
+  const withWarehouse = (state: DetectedState, warehouse: readonly CohortRows[]) =>
+    state.database.kind === "ok"
+      ? { ...state, database: { ...state.database, warehouse } }
+      : state;
+  const demo = (state: DetectedState, options: SetupOptions = { cohort: "eval" }) =>
+    planSetup(state, options).find((step) => step.id === "demo");
+
+  test("loads the pinned archive when the demo people are missing", () => {
+    expect(demo(ready)).toEqual({
+      id: "demo",
+      title: "Demo people (synthea-v4-seed2412)",
+      after: ["migrate"],
+      status: "run",
+      action: { kind: "load-demo" },
+      note: "download demo-cohort-synthea-v4-seed2412.tar.zst (6.7 MB) from release demo-cohort-v1, verify, load with demo:load --from-archive",
+    });
+  });
+
+  test("is skipped once they are loaded", () => {
+    const loaded = withWarehouse(ready, [
+      cohortRows("synthea-v4-seed42", 37),
+      cohortRows("synthea-v4-seed2412", 60),
+    ]);
+    const step = demo(loaded);
+    expect(step?.status).toBe("skip");
+    expect(step?.status === "skip" ? step.reason : "").toBe(
+      "synthea-v4-seed2412 already has 60 people",
+    );
+  });
+
+  test("is off with --skip-cohort and outside synthetic mode", () => {
+    expect(demo(ready, { cohort: "none" })?.status).toBe("off");
+    expect(demo({ ...ready, dataMode: "personal" })?.status).toBe("off");
+  });
+
+  test("never changes what the evaluation cohort step does", () => {
+    const withDemo = withWarehouse(ready, [
+      cohortRows("synthea-v4-seed42", 37),
+      cohortRows("synthea-v4-seed2412", 60),
+    ]);
+    const cohort = (state: DetectedState) =>
+      planSetup(state, { cohort: "eval" }).find((step) => step.id === "cohort");
+    expect(cohort(withDemo)?.status).toBe(cohort(ready)?.status);
   });
 });
