@@ -43,8 +43,11 @@ const shownBelow = (root: Object3D, node: Object3D): boolean => {
   return true;
 };
 
+/** DoubleSide when any of a mesh's materials draws both sides. */
 const sideOf = (material: Material | Material[]): Side =>
-  (Array.isArray(material) ? material[0] : material)?.side ?? FrontSide;
+  (Array.isArray(material) ? material : [material]).some((m) => m.side === DoubleSide)
+    ? DoubleSide
+    : FrontSide;
 
 const mapOf = (material: Material | Material[]): Texture | null => {
   const first = Array.isArray(material) ? material[0] : material;
