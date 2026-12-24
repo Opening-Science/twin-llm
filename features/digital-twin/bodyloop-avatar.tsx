@@ -43,7 +43,6 @@ import {
   usePanelOpen,
 } from "@/infrastructure/ui-kit/collapsible-panel";
 import { Field } from "@/infrastructure/ui-kit/field";
-import { Legend } from "@/infrastructure/ui-kit/legend";
 import {
   AnatomyControls,
   type ApartControl,
@@ -145,13 +144,18 @@ import { useTwinPalette } from "./use-twin-palette";
 import { HeartFocus, type CameraFocusRequest } from "./heart-focus";
 import {
   DEFAULT_OVERLAYS,
-  OVERLAY_OPTIONS,
-  overlayLegendItems,
   parseSnapshotGeometry,
   visibleMarkers,
   visibleMeasures,
   type OverlayToggles,
 } from "./scan-overlays";
+import {
+  choiceFor,
+  LANDMARKS_START,
+  landmarkView,
+  type ScanChoice,
+} from "./landmark-view";
+import { ScanOverlayBox } from "./scan-overlay-box";
 import { hasMeasured, measuredKit, type MeasuredKit } from "./measured-kit";
 import { type TwinContext } from "./page-sections";
 import { initialPanel, panelReducer } from "./panel-state";
@@ -181,7 +185,6 @@ import {
   SCAN_NEEDS_WEBGL,
   SCAN_LOAD_ERROR,
   TOOLBAR_PANEL,
-  OVERLAYS_PANEL,
   PANEL_IDS,
 } from "./body-twin-copy";
 import {
@@ -375,12 +378,13 @@ export const BodyLoopAvatar = ({
   const [viatarId, setViatarId] = useState(
     preview?.selectedViatarId !== undefined ? String(preview.selectedViatarId) : "",
   );
-  const [showLandmarks, setShowLandmarks] = useState(true);
+  // Landmarks and the chosen row belong to the scan they were set for (see `scanKey`).
+  const [landmarksChoice, setLandmarksChoice] = useState<ScanChoice<boolean>>(null);
   const [resetKey, setResetKey] = useState(0);
   const [overlays, setOverlays] = useState<OverlayToggles>(DEFAULT_OVERLAYS);
   const [wantRotate, setWantRotate] = useState(!hero);
   const [autoRotate, setAutoRotate] = useState(!hero);
-  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [chosenRow, setChosenRow] = useState<ScanChoice<string | null>>(null);
   const [panel, onPanel] = useReducer(panelReducer, initialPanel);
   const onHover = useCallback((id: string | null) => onPanel({ type: "hover", id }), []);
   const [labelScreen, setLabelScreen] = useState<
@@ -638,6 +642,14 @@ export const BodyLoopAvatar = ({
   const selectedViatar = Number.parseInt(shownViatarId, 10);
   const selectedScan = listedScans.find((row) => row.viatarId === selectedViatar);
   const snapshot = snapshots.find((row) => row.viatarId === selectedViatar);
+  // Each scan opens without landmarks and with no row chosen, whatever the last one had.
+  const scanKey = `${subjectId}:${snapshot?.id ?? ""}`;
+  const showLandmarks = choiceFor(landmarksChoice, scanKey, LANDMARKS_START);
+  const highlightId = choiceFor(chosenRow, scanKey, null);
+  const setHighlightId = useCallback(
+    (id: string | null) => setChosenRow({ scan: scanKey, value: id }),
+    [scanKey],
+  );
   const scanState = selectedScan
     ? selectedScan.incomplete
       ? "incomplete"
@@ -1081,6 +1093,14 @@ export const BodyLoopAvatar = ({
     () => "whole",
   );
   const apartOn = apartAvailable && apartView !== "whole";
+  // The scan's markers hide only once the pieces stand in for it: while they
+  // load, or if they fail, the whole scan still shows with its markers.
+  const apartStatus = useSyncExternalStore(
+    takeApart.subscribe,
+    () => takeApart.get().status,
+    () => "idle" as const,
+  );
+  const apartShown = apartOn && apartStatus === "ready";
   useEffect(() => {
     if (!apartOffered) takeApart.set({ t: 0 });
   }, [apartOffered, takeApart]);
@@ -1220,6 +1240,16 @@ export const BodyLoopAvatar = ({
   // is the same either way, so the canvas never remounts.
   const viewport = (body: BodyModel) => {
     const currentLoad = body.url === modelLoad?.url ? modelLoad.status : null;
+    // The scan's markers, measurement lines and landmark names belong to the
+    // whole scan: hidden while it is apart, back at 0 with the same tick boxes.
+    const landmarks = landmarkView({
+      kind: body.kind,
+      apart: apartShown,
+      landmarksOn: showLandmarks,
+      shown: { markers: shownMarkers, measures: shownMeasures },
+      all: geometry,
+      chosen: highlightId,
+    });
     // In the CT reference view the body is not drawn: the cover follows the CT's load.
     const ready = ctShown
       ? ctScene !== null
@@ -1310,13 +1340,13 @@ export const BodyLoopAvatar = ({
                       onReady={onModelReady}
                       dark={look ? look.world.dark : dark}
                       camera={camera}
-                      showLandmarks={body.kind === "scan" && showLandmarks}
+                      showLandmarks={landmarks.on}
                       resetKey={resetKey}
                       autoRotate={autoRotate && !background}
                       cameraPaused={background}
                       onUserRotate={onUserRotate}
-                      markers={body.kind === "scan" ? shownMarkers : NO_MARKERS}
-                      measures={body.kind === "scan" ? shownMeasures : NO_MEASURES}
+                      markers={landmarks.on ? landmarks.markers : NO_MARKERS}
+                      measures={landmarks.on ? landmarks.measures : NO_MEASURES}
                       highlightId={highlightId ?? panel.hoverId}
                       onHover={onHover}
                       onLabels={setLabelScreen}
@@ -1400,6 +1430,7 @@ export const BodyLoopAvatar = ({
                     onPick={apartOn ? undefined : onPick}
                     onHeartFocus={apartOn ? undefined : onHeartFocus}
                     takeApart={apartAvailable ? takeApart : null}
+                    takeApartSurface={body.kind === "scan" ? "scan" : "demo"}
                   />
                 )}
               </Canvas>
@@ -1438,7 +1469,7 @@ export const BodyLoopAvatar = ({
               {WHEEL_ZOOM_HINT}
             </p>
           ) : null}
-          {ready && body.kind === "scan" && showLandmarks
+          {ready && landmarks.on
             ? labelScreen.map((row) => (
                 <div
                   key={row.id}
@@ -1534,7 +1565,8 @@ export const BodyLoopAvatar = ({
               body.kind === "scan"
                 ? {
                     shown: showLandmarks,
-                    onToggle: () => setShowLandmarks((value) => !value),
+                    onToggle: () =>
+                      setLandmarksChoice({ scan: scanKey, value: !showLandmarks }),
                   }
                 : undefined
             }
@@ -1929,34 +1961,17 @@ export const BodyLoopAvatar = ({
               {(readyMesh && snapshot) ||
               geometry.markers.length + geometry.measures.length > 0 ? (
                 <>
-                  <CollapsiblePanel
-                    label={OVERLAYS_PANEL}
-                    open={overlaysOpen}
-                    onToggle={toggleOverlays}
-                    className="twin-panel mt-3"
-                  >
-                    <fieldset className="px-1.5">
-                      <legend className="sr-only">{OVERLAYS_PANEL}</legend>
-                      <div className="grid grid-cols-2 gap-1 text-xs sm:grid-cols-4">
-                        {OVERLAY_OPTIONS.map(({ key, label }) => (
-                          <label key={key} className="flex items-center gap-1">
-                            <input
-                              type="checkbox"
-                              checked={overlays[key]}
-                              onChange={() =>
-                                setOverlays((current) => ({
-                                  ...current,
-                                  [key]: !current[key],
-                                }))
-                              }
-                            />
-                            {label}
-                          </label>
-                        ))}
-                      </div>
-                      <Legend items={overlayLegendItems()} className="mt-2 gap-y-1" />
-                    </fieldset>
-                  </CollapsiblePanel>
+                  {/* The tick boxes and their legend only while Landmarks is on (no boxes for dots nobody sees), or without a 3D view, where there is no Landmarks button to reach them. */}
+                  {showLandmarks || !(showWebgl && readyMesh && snapshot) ? (
+                    <ScanOverlayBox
+                      open={overlaysOpen}
+                      onToggle={toggleOverlays}
+                      overlays={overlays}
+                      onChange={(key) =>
+                        setOverlays((current) => ({ ...current, [key]: !current[key] }))
+                      }
+                    />
+                  ) : null}
                   {showWebgl && readyMesh && snapshot ? (
                     viewer(
                       { kind: "scan", url: `/api/vitronic/avatar/${snapshot.id}` },

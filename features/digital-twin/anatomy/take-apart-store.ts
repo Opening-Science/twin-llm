@@ -4,6 +4,7 @@ import { type AtlasId } from "@/packages/anatomy/manifest";
 import { nearestStop, type TakeApartLayer } from "@/packages/anatomy/take-apart";
 
 import { type TakeApartSource } from "./take-apart-pieces";
+import { type TakeApartSurfaceShown } from "./take-apart-scan-surface";
 
 /**
  * What the take-apart slider and its 3D scene share (#935). The slider writes
@@ -22,6 +23,8 @@ export type TakeApartState = Readonly<{
   /** Pieces to see at the last stop. */
   count: number;
   sources: readonly TakeApartSource[];
+  /** The Body figure: the demo body, the open scan's surface, or none because the scan's could not be used. */
+  surface: TakeApartSurfaceShown | null;
   hovered: string | null;
   /** Where each layer's name sits, in canvas pixels; null when the layers are not apart. */
   feet: Readonly<Record<TakeApartLayer, ScreenPoint>> | null;
@@ -36,6 +39,7 @@ export const TAKE_APART_START: TakeApartState = {
   status: "idle",
   count: 0,
   sources: [],
+  surface: null,
   hovered: null,
   feet: null,
   frames: null,
@@ -114,3 +118,11 @@ export const apartAtlasStep = ({
     return { kind: "return", atlasId: borrowed.atlasId, chosen: borrowed.chosen };
   return null;
 };
+
+/**
+ * Whether the scan's markers, measurement lines and landmark names show: they
+ * belong to the whole scan, so they hide while it is apart and come back at 0,
+ * with the tick boxes as they were (nothing here changes them).
+ */
+export const scanOverlaysOn = (kind: "scan" | "demo", apart: boolean): boolean =>
+  kind === "scan" && !apart;

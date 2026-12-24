@@ -4,6 +4,7 @@ import {
   type BufferGeometry,
   Color,
   DoubleSide,
+  FrontSide,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
@@ -189,7 +190,14 @@ export const buildTakeApartBatch = (
     ? new Mesh(
         surfacePiece.geometry,
         new MeshStandardMaterial({
-          color: surfacePiece.colour,
+          // The scan's own texture or colours when it has them; white lets them show as they are.
+          color:
+            surfacePiece.map || surfacePiece.vertexColors
+              ? 0xffffff
+              : surfacePiece.colour,
+          map: surfacePiece.map ?? null,
+          vertexColors: surfacePiece.vertexColors ?? false,
+          side: surfacePiece.side ?? FrontSide,
           roughness: 0.7,
           transparent: true,
           depthWrite: false,
