@@ -163,15 +163,17 @@ export const TakeApartSlider = ({
         className="take-apart-range w-full accent-current"
       />
       <div
-        className="text-muted-foreground flex justify-between text-[11px]"
+        // Three equal columns: "Layers" sits under the middle of the track,
+        // whatever the widths of the names either side.
+        className="text-muted-foreground grid grid-cols-3 text-[11px]"
         aria-hidden="true"
       >
-        {(Object.keys(STOPS) as StopName[]).map((stop) => (
+        {(Object.keys(STOPS) as StopName[]).map((stop, index) => (
           <button
             key={stop}
             type="button"
             tabIndex={-1}
-            className="hover:text-foreground"
+            className={`hover:text-foreground ${["justify-self-start", "justify-self-center", "justify-self-end"][index] ?? ""}`}
             onClick={() => jump(STOPS[stop])}
           >
             {TAKE_APART_STOP_NAMES[stop]}

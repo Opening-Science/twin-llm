@@ -161,6 +161,9 @@
   position: sticky;
   top: var(--page-block);
   z-index: 5;
+  /* Pinned over the panel as the page scrolls: a soft shadow shows it sits
+     above, so the panel's edge reads as passing under, not cut. */
+  box-shadow: 0 0.75rem 1.25rem -0.75rem rgb(0 0 0 / 0.35);
 }
 
 /* Between the one-column layout and a row wide enough to give the apart
