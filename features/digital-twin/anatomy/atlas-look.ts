@@ -31,7 +31,10 @@ import { type BlendMode } from "./layer-material";
  *   (`GLASS_SHEET_ORDER`): in the shared pre-pass they would cut away
  *   everything behind them.
  *
- * The male atlases keep the plain look; their entries change nothing.
+ * The male atlases keep the plain look; their entries change nothing. Taken
+ * apart, HRA female takes the plain look too: its organs then stand alone, so
+ * the glass that kept them readable in place is not needed, and every atlas
+ * reads the same, the lit organ in the focus colour.
  */
 export type AtlasLook = Readonly<{
   /** The fully faded skeleton draws after the scan's glass, as a rim only. */
@@ -46,7 +49,8 @@ export type AtlasLook = Readonly<{
   litColour: "focus" | "own";
 }>;
 
-const PLAIN: AtlasLook = {
+/** The male atlases' look; HRA female takes it too while the twin is apart (#935). */
+export const PLAIN_LOOK: AtlasLook = {
   skeletonOverScan: false,
   skeletonOpacity: 1,
   faintGroups: [],
@@ -55,8 +59,8 @@ const PLAIN: AtlasLook = {
 };
 
 export const ATLAS_LOOKS: Readonly<Record<AtlasId, AtlasLook>> = {
-  bodyparts3d: PLAIN,
-  "hra-m": PLAIN,
+  bodyparts3d: PLAIN_LOOK,
+  "hra-m": PLAIN_LOOK,
   "hra-f": {
     skeletonOverScan: true,
     skeletonOpacity: 0.55,

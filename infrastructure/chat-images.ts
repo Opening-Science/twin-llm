@@ -96,10 +96,11 @@ export const imagePlaceholderLine = (count: number): string =>
 
 /**
  * What a model that can see is sent in place of a question when the person
- * attached images and typed nothing.
+ * attached images and typed nothing. It asks only what the picture shows: a
+ * picture with no question is not a request to judge someone's health.
  */
 export const IMAGE_ONLY_INSTRUCTION =
-  "(Image only, no question typed. Say what the image shows and what in it may matter for my health.)";
+  "(Image only, no question typed. Say what the image shows. Don't judge health or give advice.)";
 
 /**
  * What a model that cannot see is sent when the question was images only:
