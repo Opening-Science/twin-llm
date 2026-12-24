@@ -202,6 +202,10 @@ export const ATLAS_COVERAGE_NOTE: Readonly<Record<AtlasId, string | null>> = {
 export const SKELETON_COVERAGE_NOTE =
   "Almost no muscle in this atlas. Ribs and sternum come from a second donor; no skull, shoulders, arms or hands.";
 
+/** In place of the take-apart slider when the HRA atlas it needs is not installed. */
+export const TAKE_APART_NEEDS_HRA =
+  "Take apart needs the HRA atlas, which isn't installed here.";
+
 /** Added to the coverage note at 0 when the take-apart slider is offered, so
  * the full skeleton at Layers does not read as a contradiction. */
 export const TAKE_APART_COVERAGE_NOTE =

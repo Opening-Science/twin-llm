@@ -9,6 +9,7 @@ import {
   ANATOMY_CHANGES_NOTE,
   ATLAS_COVERAGE_NOTE,
   TAKE_APART_COVERAGE_NOTE,
+  TAKE_APART_NEEDS_HRA,
   ANATOMY_FIT_FAILED,
   TAKE_APART,
   TAKE_APART_MIXED_BONES,
@@ -525,6 +526,42 @@ describe("Take apart (#935)", () => {
     );
     expect(without).not.toContain(TAKE_APART_MIXED_BONES.replace("'", "&#x27;"));
     expect(without).toContain("Vessels, ribs, skull, spine and limbs");
+  });
+});
+
+describe("Take apart on the untouched page: the male on BodyParts3D", () => {
+  const html = (missing: boolean) =>
+    renderToStaticMarkup(
+      createElement(AnatomyControls, {
+        state: {
+          ...initialAnatomyState,
+          atlasId: "bodyparts3d",
+          requested: true,
+          targetDepth: 3,
+        },
+        installed: ALL_INSTALLED,
+        dispatch: () => undefined,
+        onInteract: () => undefined,
+        twoStop: true,
+        apart: {
+          available: true,
+          store: createTakeApartStore(TAKE_APART_START),
+          female: false,
+          reducedMotion: false,
+          missing,
+        },
+      }),
+    ).replaceAll("&#x27;", "'");
+
+  test("the slider is offered there too", () => {
+    expect(initialAnatomyState.atlasId).toBe("bodyparts3d");
+    expect(html(false)).toContain(TAKE_APART);
+    expect(html(false)).toContain('type="range"');
+  });
+
+  test("with the HRA atlas not installed, one line says so instead", () => {
+    expect(html(true)).not.toContain('type="range"');
+    expect(html(true)).toContain(TAKE_APART_NEEDS_HRA);
   });
 });
 

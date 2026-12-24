@@ -33,6 +33,7 @@ import {
   anatomyTypicalNote,
   ATLAS_COVERAGE_NOTE,
   TAKE_APART_COVERAGE_NOTE,
+  TAKE_APART_NEEDS_HRA,
   ATLAS_OPTION_LABEL,
   depthValueText,
   FIT_ATLAS_TOGGLE,
@@ -86,6 +87,8 @@ export type ApartControl = Readonly<{
   female: boolean;
   /** BodyParts3D's vessels show, so their note about the neck does too. */
   reducedMotion: boolean;
+  /** The HRA atlas the slider takes apart on is not installed: one line says so instead. */
+  missing?: boolean;
 }>;
 
 const noSubscribe = () => () => undefined;
@@ -280,7 +283,9 @@ export const AnatomyControls = ({
           ) : null}
         </div>
       ) : null}
-      {apartOffered && apart.store ? (
+      {apartOffered && apart.missing ? (
+        <p className="text-muted-foreground mt-2 text-xs">{TAKE_APART_NEEDS_HRA}</p>
+      ) : apartOffered && apart.store ? (
         <TakeApartSlider
           store={apart.store}
           female={apart.female}

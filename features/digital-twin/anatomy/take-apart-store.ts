@@ -1,5 +1,6 @@
 import { type Box3 } from "three";
 
+import { type AtlasId } from "@/packages/anatomy/manifest";
 import { nearestStop, type TakeApartLayer } from "@/packages/anatomy/take-apart";
 
 import { type TakeApartSource } from "./take-apart-pieces";
@@ -84,4 +85,39 @@ export const apartViewOf = (state: TakeApartState): string => {
   if (state.t <= 0) return "whole";
   const stop = nearestStop(state.t);
   return state.frames ? `${stop}#${state.framesVersion}` : `${stop}:loading`;
+};
+
+/** The atlas held while the slider borrows HRA, to return to at 0. */
+export type ApartBorrow = Readonly<{ atlasId: AtlasId; chosen: boolean }>;
+
+/**
+ * What the slider does to the atlas as `t` moves: on an atlas other than HRA
+ * the first move borrows the HRA atlas for the body (`borrow`), and back at 0
+ * the atlas it borrowed from returns (`return`). Nothing when HRA is shown,
+ * or when the HRA atlas is not installed.
+ */
+export const apartAtlasStep = ({
+  t,
+  shown,
+  chosen,
+  hra,
+  missing,
+  borrowed,
+}: Readonly<{
+  t: number;
+  shown: AtlasId;
+  chosen: boolean;
+  hra: "hra-m" | "hra-f";
+  missing: boolean;
+  borrowed: ApartBorrow | null;
+}>):
+  | Readonly<{ kind: "borrow"; atlasId: AtlasId; keep: ApartBorrow }>
+  | Readonly<{ kind: "return"; atlasId: AtlasId; chosen: boolean }>
+  | null => {
+  const onHra = shown === "hra-m" || shown === "hra-f";
+  if (t > 0 && !onHra && !missing && borrowed === null)
+    return { kind: "borrow", atlasId: hra, keep: { atlasId: shown, chosen } };
+  if (t <= 0 && borrowed !== null)
+    return { kind: "return", atlasId: borrowed.atlasId, chosen: borrowed.chosen };
+  return null;
 };

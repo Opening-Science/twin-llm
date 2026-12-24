@@ -80,7 +80,12 @@ export type AnatomyAction =
   | Readonly<{ type: "depth"; depth: number }>
   | Readonly<{ type: "release" }>
   | Readonly<{ type: "step"; direction: 1 | -1 }>
-  | Readonly<{ type: "atlas"; atlasId: AtlasId }>
+  | Readonly<{
+      type: "atlas";
+      atlasId: AtlasId;
+      /** Whether the atlas counts as chosen (default yes); the take-apart slider borrows HRA without choosing it. */
+      chosen?: boolean;
+    }>
   | Readonly<{ type: "installed"; installed: Readonly<Record<AtlasId, boolean>> | null }>
   | Readonly<{ type: "bodySex"; sex: BodySex | null }>
   | Readonly<{ type: "fitAtlas"; on: boolean }>
@@ -146,7 +151,7 @@ export const anatomyReducer = (
     case "atlas":
       return action.atlasId === state.atlasId
         ? state
-        : { ...switchAtlas(state, action.atlasId), atlasChosen: true };
+        : { ...switchAtlas(state, action.atlasId), atlasChosen: action.chosen ?? true };
     case "installed": {
       // A choice made before the status arrived is kept unless it is missing;
       // otherwise the atlas follows the body's sex.

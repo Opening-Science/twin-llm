@@ -5,7 +5,12 @@ import { STOPS } from "@/packages/anatomy/take-apart";
 
 import { SKELETON_CREDIT, takeApartSourceRole } from "./anatomy-copy";
 import { takeApartCredit, takeApartValue, takeApartValueText } from "./take-apart-slider";
-import { apartViewOf, createTakeApartStore, TAKE_APART_START } from "./take-apart-store";
+import {
+  apartAtlasStep,
+  apartViewOf,
+  createTakeApartStore,
+  TAKE_APART_START,
+} from "./take-apart-store";
 
 describe("the take-apart slider", () => {
   test("a screen reader hears the stop, or the two stops it is between", () => {
@@ -65,5 +70,39 @@ describe("what each source gives", () => {
   });
   test("the stage starts narrow", () => {
     expect(TAKE_APART_START.wide).toBe(false);
+  });
+});
+
+describe("the slider on an atlas other than HRA (the default male on BodyParts3D)", () => {
+  const base = {
+    shown: "bodyparts3d" as const,
+    chosen: false,
+    hra: "hra-m" as const,
+    missing: false,
+    borrowed: null,
+  };
+
+  test("the first move borrows HRA without choosing it, keeping what to return to", () => {
+    expect(apartAtlasStep({ ...base, t: 0 })).toBeNull();
+    expect(apartAtlasStep({ ...base, t: 0.3 })).toEqual({
+      kind: "borrow",
+      atlasId: "hra-m",
+      keep: { atlasId: "bodyparts3d", chosen: false },
+    });
+  });
+
+  test("back at 0 the atlas it borrowed from returns, as chosen as it was", () => {
+    const borrowed = { atlasId: "bodyparts3d" as const, chosen: false };
+    expect(apartAtlasStep({ ...base, shown: "hra-m", borrowed, t: 0.5 })).toBeNull();
+    expect(apartAtlasStep({ ...base, shown: "hra-m", borrowed, t: 0 })).toEqual({
+      kind: "return",
+      atlasId: "bodyparts3d",
+      chosen: false,
+    });
+  });
+
+  test("on HRA, or with HRA not installed, the atlas is left alone", () => {
+    expect(apartAtlasStep({ ...base, shown: "hra-f", hra: "hra-f", t: 0.5 })).toBeNull();
+    expect(apartAtlasStep({ ...base, missing: true, t: 0.5 })).toBeNull();
   });
 });

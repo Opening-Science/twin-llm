@@ -135,7 +135,15 @@ export const TakeApartSlider = ({
         value={t}
         aria-valuetext={takeApartValueText(t)}
         onChange={(event) => set(Number(event.currentTarget.value))}
-        className="w-full accent-current"
+        // The stage stays pinned at the top while the slider is offered
+        // (globals.css): touched, the slider moves clear of it, so the body
+        // and the slider are on screen together. Only up and down: the
+        // thumb stays under the finger.
+        onPointerDown={(event) =>
+          event.currentTarget.scrollIntoView({ block: "nearest" })
+        }
+        onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest" })}
+        className="take-apart-range w-full accent-current"
       />
       <div
         className="text-muted-foreground flex justify-between text-[11px]"

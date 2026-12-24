@@ -50,7 +50,12 @@ import {
   AtlasCredit,
 } from "./anatomy/anatomy-controls";
 import { TakeApartLayerNames } from "./anatomy/take-apart-slider";
-import { apartViewOf, createTakeApartStore } from "./anatomy/take-apart-store";
+import {
+  type ApartBorrow,
+  apartAtlasStep,
+  apartViewOf,
+  createTakeApartStore,
+} from "./anatomy/take-apart-store";
 import { AnatomyLayers } from "./anatomy/anatomy-layers";
 import { readScanFrame } from "./anatomy/scan-frame";
 import { captureScanCamera } from "./day/scan-camera-handoff";
@@ -980,16 +985,60 @@ export const BodyLoopAvatar = ({
         .join(" · ")
     : null;
 
-  // Taking the twin apart on one slider (#935): with the organs drawn on HRA,
-  // on the body as it stands. The Body view, a moving body, "Fit atlas to
-  // body" or a new atlas puts it back together.
+  // Taking the twin apart on one slider (#935), offered with the organs on
+  // any atlas: the pieces are fitted to HRA, so on another atlas the first
+  // move borrows the HRA atlas for this body's sex, and back at 0 the chosen
+  // atlas returns. The Body view, a moving body or "Fit atlas to body" puts
+  // it back together.
   const [takeApart] = useState(createTakeApartStore);
-  const apartAvailable =
-    anatomy.state.load.kind === "ready" &&
+  const onHra = anatomy.state.atlasId === "hra-m" || anatomy.state.atlasId === "hra-f";
+  const apartAtlas: "hra-m" | "hra-f" = onHra
+    ? (anatomy.state.atlasId as "hra-m" | "hra-f")
+    : bodySex === "female"
+      ? "hra-f"
+      : "hra-m";
+  // The atlas to return to at 0, and whether it had been chosen, while HRA is borrowed.
+  const [apartBorrowed, setApartBorrowed] = useState<ApartBorrow | null>(null);
+  const apartMissing = anatomy.state.installed?.[apartAtlas] === false;
+  const apartOffered =
+    (anatomy.state.load.kind === "ready" || apartBorrowed !== null) &&
     anatomy.state.targetDepth >= 1.5 &&
-    (anatomy.state.atlasId === "hra-m" || anatomy.state.atlasId === "hra-f") &&
     !anatomy.state.fitAtlas &&
     motion.clip === null;
+  // The pieces show once HRA itself is ready.
+  const apartAvailable = apartOffered && onHra && anatomy.state.load.kind === "ready";
+  const { atlasId: shownAtlas, atlasChosen } = anatomy.state;
+  useEffect(
+    () =>
+      takeApart.subscribe(() => {
+        const step = apartAtlasStep({
+          t: takeApart.get().t,
+          shown: shownAtlas,
+          chosen: atlasChosen,
+          hra: apartAtlas,
+          missing: apartMissing,
+          borrowed: apartBorrowed,
+        });
+        if (!step) return;
+        if (step.kind === "borrow") {
+          setApartBorrowed(step.keep);
+          takeApart.set({ status: "loading" });
+          anatomyDispatch({ type: "atlas", atlasId: step.atlasId, chosen: atlasChosen });
+        } else {
+          setApartBorrowed(null);
+          anatomyDispatch({ type: "atlas", atlasId: step.atlasId, chosen: step.chosen });
+        }
+      }),
+    [
+      takeApart,
+      apartMissing,
+      apartBorrowed,
+      shownAtlas,
+      atlasChosen,
+      apartAtlas,
+      anatomyDispatch,
+    ],
+  );
   const apartView = useSyncExternalStore(
     takeApart.subscribe,
     () => apartViewOf(takeApart.get()),
@@ -1004,8 +1053,8 @@ export const BodyLoopAvatar = ({
   // The stage widens once a move of the slider ends, not during a drag.
   useTwinHeroWide(apartAvailable && apartWide && !environment.active);
   useEffect(() => {
-    if (!apartAvailable) takeApart.set({ t: 0, wide: false });
-  }, [apartAvailable, takeApart]);
+    if (!apartOffered) takeApart.set({ t: 0, wide: false });
+  }, [apartOffered, takeApart]);
   // Each stop is framed whole; back to the body, it frames the body again.
   const apartFramed = useRef("whole");
   // Where the camera was before the twin came apart: back at 0 it returns there exactly.
@@ -1080,7 +1129,8 @@ export const BodyLoopAvatar = ({
     fitted: fittedOn,
   });
   const apartControl: ApartControl = {
-    available: apartAvailable,
+    available: apartOffered,
+    missing: apartMissing && !onHra,
     store: takeApart,
     female: anatomy.state.atlasId === "hra-f",
     reducedMotion,

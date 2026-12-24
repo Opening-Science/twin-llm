@@ -154,6 +154,22 @@
   overscroll-behavior-y: contain;
 }
 
+/* While the take-apart slider is offered, the stage stays pinned at the top
+   as the page scrolls, and the slider keeps clear of it, so the body and the
+   slider are on screen together in a narrow window or on a phone. */
+.twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-hero-stage {
+  position: sticky;
+  top: var(--page-block);
+  z-index: 5;
+}
+
+.take-apart-range {
+  scroll-margin-top: calc(
+    var(--twin-pane-height, 15rem) + var(--page-block, 1rem) + 2.5rem
+  );
+  scroll-margin-bottom: 1rem;
+}
+
 /* Scrolled down, the panel's top edge fades out, so a row half under it
    reads as "more above" rather than cut off. At the top nothing fades. */
 @property --twin-controls-fade {
