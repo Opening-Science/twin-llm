@@ -4,7 +4,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { MODEL_TIMED_OUT_SENTENCE } from "@/infrastructure/first-byte-timeout-fetch";
 
-import { AnswerColumn, FAILED_HEADING } from "./answer-column";
+import {
+  AnswerColumn,
+  FAILED_HEADING,
+  LOST_HEADING,
+  READING_STORED_LINE,
+} from "./answer-column";
 import type { AnswerState } from "./conversation";
 import { DEFAULT_UNCHECKED_ANSWERS } from "./unchecked-answers";
 
@@ -43,5 +48,23 @@ describe("a failed answer", () => {
     const html = render(answer());
     expect(html).toContain(FAILED_HEADING);
     expect(html).not.toContain("in time");
+  });
+});
+
+describe("a lost answer (#1012)", () => {
+  test("while its stored row is read, a calm status and no alarm or Try again", () => {
+    const html = render(
+      answer({ lost: true, readingStoredSince: "2026-11-14T10:00:00.000Z" }),
+    );
+    expect(html).toContain(READING_STORED_LINE.replaceAll("'", "&#x27;"));
+    expect(html).toContain('role="status"');
+    expect(html).not.toContain(LOST_HEADING);
+    expect(html).not.toContain("Try again");
+  });
+
+  test("once reading gives up, the lost notice with Try again", () => {
+    const html = render(answer({ lost: true }));
+    expect(html).toContain(LOST_HEADING);
+    expect(html).toContain("Try again");
   });
 });

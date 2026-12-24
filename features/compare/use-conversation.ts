@@ -22,6 +22,8 @@ import {
   incognitoTurn,
   modelChangedAnswer,
   provisionalTurn,
+  readingStored,
+  readingStoredAnswers,
   retriedAnswer,
   scheduledStillWriting,
   stoppedAnswer,
@@ -29,8 +31,10 @@ import {
   withAnswer,
   withProgress,
   withScheduledFrom,
+  withStoredAnswers,
   withTurnReplaced,
 } from "./turn-updates";
+import { readStoredTurns } from "./stored-turns";
 
 /**
  * One conversation's state and its streams (SPEC 2.3, 2.8, 7.7–7.8, 8).
@@ -43,6 +47,9 @@ import {
 
 /** Fixed sentence for a turn that could not start for an unexpected reason. */
 export const TURN_DID_NOT_START = "Your prompt didn't go through. Send it again.";
+
+/** How often a lost answer reads its stored row again (#1012). */
+export const STORED_READ_MS = 5_000;
 
 /** How often a thread with a scheduled answer still being written reads its rows again. */
 export const SCHEDULED_REFRESH_MS = 5_000;
@@ -161,9 +168,10 @@ export const useConversation = ({
         // The linked wearables may have synced while the answer ran.
         const summaries = await readSummaries();
         setTurns((current) =>
-          withAnswer(current, answer.id, (each) =>
-            finishedAnswer(each, result, summaries, new Date()),
-          ),
+          withAnswer(current, answer.id, (each) => {
+            const finished = finishedAnswer(each, result, summaries, new Date());
+            return incognito ? finished : readingStored(finished, new Date());
+          }),
         );
         release();
       });
@@ -185,6 +193,21 @@ export const useConversation = ({
     const timer = setInterval(() => router.refresh(), SCHEDULED_REFRESH_MS);
     return () => clearInterval(timer);
   }, [writing, router]);
+
+  // A lost answer of a stored thread: read its row until the server has
+  // finished it (#1012). A server action, not a refresh, so the screen keeps
+  // its state and no second stream starts.
+  const reading = !incognito && threadId !== null && readingStoredAnswers(turns);
+  useEffect(() => {
+    if (!reading || threadId === null) return;
+    const timer = setInterval(() => {
+      void readStoredTurns(threadId).then((stored) => {
+        if (stored !== null)
+          setTurns((current) => withStoredAnswers(current, stored, new Date()));
+      });
+    }, STORED_READ_MS);
+    return () => clearInterval(timer);
+  }, [reading, threadId, incognito]);
 
   const streaming = answersToStream(turns).length > 0;
 

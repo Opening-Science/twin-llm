@@ -60,6 +60,12 @@ export type AnswerState = Readonly<{
   profileFrame?: GbdProfileFrame | null;
   /** The body stopped before the server said it was done. */
   lost?: boolean;
+  /**
+   * When a lost answer started being read back from its stored row: the
+   * server keeps writing after the connection closes, so the column reads
+   * the row again until it is done (#1012).
+   */
+  readingStoredSince?: string;
   /** The person pressed Stop. */
   stopped?: boolean;
   /** The model sent nothing, or stopped sending, within its time limit. */
