@@ -35,7 +35,17 @@ export type OpenMapInput = z.infer<typeof openMapInput>;
 
 export type OpenedLink = Pick<
   MapLink,
-  "id" | "from" | "to" | "kind" | "text" | "sources" | "at" | "window" | "confidence"
+  | "id"
+  | "from"
+  | "to"
+  | "kind"
+  | "text"
+  | "sources"
+  | "at"
+  | "window"
+  | "confidence"
+  | "size"
+  | "next"
 >;
 
 export type OpenedMap = Readonly<{
@@ -162,6 +172,8 @@ const toOpened = ({
   at,
   window,
   confidence,
+  size,
+  next,
 }: MapLink): OpenedLink => ({
   id,
   from,
@@ -172,6 +184,8 @@ const toOpened = ({
   at,
   window,
   confidence,
+  size: size ?? null,
+  next: next ?? null,
 });
 
 export const openMap = (map: HealthMap, input: OpenMapInput): OpenedMap => {
@@ -245,7 +259,9 @@ export const openMap = (map: HealthMap, input: OpenMapInput): OpenedMap => {
     dots: chosen,
     links: opened.map(toOpened),
     linkList: opened.map(
-      (link) => `${label(link.from)} and ${label(link.to)}: ${link.text}`,
+      (link) =>
+        `${label(link.from)} and ${label(link.to)}: ${link.text}` +
+        (link.size ? ` (${link.size})` : ""),
     ),
     context: chosen.slice(fits).map((dot) => dot.id),
     leftOut: map.dots.filter((dot) => inView(dot) && !shown.has(dot.id)).length,

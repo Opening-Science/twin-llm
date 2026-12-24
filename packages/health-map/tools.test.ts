@@ -25,7 +25,7 @@ describe("open the map", () => {
     expect(opened.dots.length).toBeGreaterThanOrEqual(MIN_OPEN_DOTS);
     expect(opened.dots.length).toBeLessThanOrEqual(MAX_OPEN_DOTS);
     expect(opened.linkList).toContain(
-      "Scan, March and Liver: Liver volume measured from an outline you checked on the March scan. The scan, the outline and the date stay attached.",
+      "Scan, March and Liver: The March scan measured the liver from an outline you checked. With one scan, no change can be seen yet. (1,721 ml on 12 March)",
     );
   });
 

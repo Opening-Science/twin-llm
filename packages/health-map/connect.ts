@@ -26,7 +26,7 @@ export type PathStep = Readonly<{
   to: string;
   link: Pick<
     MapLink,
-    "id" | "kind" | "text" | "sources" | "at" | "window" | "confidence"
+    "id" | "kind" | "text" | "sources" | "at" | "window" | "confidence" | "size" | "next"
   >;
 }>;
 
@@ -80,11 +80,21 @@ export const connect = (map: HealthMap, input: ConnectInput): Connection => {
   const steps: PathStep[] = [];
   for (let here = to.id, link = cameBy.get(here); link; link = cameBy.get(here)) {
     const previous = link.from === here ? link.to : link.from;
-    const { id, kind, text, sources, at, window, confidence } = link;
+    const { id, kind, text, sources, at, window, confidence, size, next } = link;
     steps.unshift({
       from: label(previous),
       to: label(here),
-      link: { id, kind, text, sources, at, window, confidence },
+      link: {
+        id,
+        kind,
+        text,
+        sources,
+        at,
+        window,
+        confidence,
+        size: size ?? null,
+        next: next ?? null,
+      },
     });
     here = previous;
   }

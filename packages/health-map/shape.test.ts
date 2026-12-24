@@ -132,6 +132,45 @@ describe("a map link", () => {
   });
 });
 
+describe("a link's next step", () => {
+  const next = (text: string, openQuestion: boolean, sources = LINK.sources) => ({
+    ...LINK,
+    next: { text, sources, openQuestion },
+  });
+
+  test("is sourced, or marked as an open question", () => {
+    expect(issues(next("Ask for the eGFR result as well.", false))).toEqual([]);
+    expect(
+      issues(next("A week of earlier training would be a fair test.", true, [])),
+    ).toEqual([]);
+    expect(
+      issues(next("A week of earlier training would be a fair test.", false, [])),
+    ).toEqual(["a next step needs a source, or is marked as an open question"]);
+  });
+
+  test("never gives treatment advice, a diagnosis or a cause", () => {
+    for (const text of [
+      "Ask your doctor to treat this.",
+      "This could be diagnosed as insomnia.",
+      "A higher dose would help.",
+      "Late training causes short sleep.",
+      "Short sleep leads to lower recovery.",
+      "Sleep was short because of training.",
+    ]) {
+      expect(issues(next(text, true, []))).toEqual([
+        "a next step says what to look at or ask, never a treatment, diagnosis or cause",
+      ]);
+    }
+  });
+
+  test("size and next step may be left out or null", () => {
+    expect(issues({ ...LINK, size: null, next: null })).toEqual([]);
+    expect(issues({ ...LINK, size: "38 minutes shorter (12 days against 29)" })).toEqual(
+      [],
+    );
+  });
+});
+
 describe("a map as a whole", () => {
   const dot = (id: string, views: ("daily" | "population")[] = ["daily"]) => ({
     id,
@@ -183,6 +222,21 @@ describe("the made-up person", () => {
       expect(count).toBeGreaterThanOrEqual(6);
       expect(count).toBeLessThanOrEqual(12);
     }
+  });
+
+  test("every link says something: a size where data exists, never filing", () => {
+    expect(map.links.filter((link) => link.kind === "person")).toEqual([]);
+    for (const link of map.links.filter((l) => l.kind === "measured")) {
+      expect(link.size ?? null).not.toBeNull();
+      expect(link.window).not.toBeNull();
+    }
+  });
+
+  test("the event the person logged is a detail of its dot", () => {
+    expect(map.dots.find((dot) => dot.id === "exam-week")?.addedByPerson).toEqual({
+      at: "2026-11-16",
+      window: { start: "2026-11-16", end: "2026-11-22" },
+    });
   });
 
   test("its one suggestion starts unaccepted", () => {

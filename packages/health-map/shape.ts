@@ -57,6 +57,18 @@ export const mapDot = z
     codes: z.array(code),
     /** The twin's organ key, so the body can light it up. */
     organ: z.enum(TWIN_FOCUS_ORGANS).nullable(),
+    /**
+     * Set when the person added this dot themselves, such as an event they
+     * logged. It is a detail of the dot, not a link: a link to it needs
+     * something measured to say.
+     */
+    addedByPerson: z
+      .object({
+        at: isoDate,
+        window: z.object({ start: isoDate, end: isoDate }).strict().nullable(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 export type MapDot = z.infer<typeof mapDot>;
@@ -92,6 +104,33 @@ export type MapSource = z.infer<typeof mapSource>;
  */
 const GBD_ATTRIBUTIONS: readonly string[] = [GBD_LOCAL_ATTRIBUTION, GBD_ATTRIBUTION_LINE];
 
+/**
+ * Words a next step may not use: it says what to look at or ask, never a
+ * treatment, a diagnosis or a cause.
+ */
+const NOT_A_NEXT_STEP =
+  /\b(?:treat\w*|diagnos\w*|prescri\w*|doses?|dosage|medication\w*|cure[sd]?|causes?|caused|leads? to|because)\b/i;
+
+export const isPlainNextStep = (text: string): boolean => !NOT_A_NEXT_STEP.test(text);
+
+export const nextStep = z
+  .object({
+    /** One plain sentence: what to look at or ask next. */
+    text: plainText(300).refine(isPlainNextStep, {
+      message:
+        "a next step says what to look at or ask, never a treatment, diagnosis or cause",
+    }),
+    sources: z.array(mapSource),
+    /** True when nothing backs it yet: it is shown as an open question. */
+    openQuestion: z.boolean(),
+  })
+  .strict()
+  .refine((next) => next.openQuestion || next.sources.length > 0, {
+    message: "a next step needs a source, or is marked as an open question",
+    path: ["sources"],
+  });
+export type NextStep = z.infer<typeof nextStep>;
+
 export const mapLink = z
   .object({
     id: plainText(80),
@@ -113,6 +152,13 @@ export const mapLink = z
     confidence: z
       .object({ level: z.enum(["low", "medium", "high"]), reason: plainText(300) })
       .strict(),
+    /**
+     * How much, in words with its numbers, from the source: "38 minutes
+     * shorter (12 days against 29)". Null when the data has no size.
+     */
+    size: plainText(200).nullable().optional(),
+    /** What to look at or ask next, or null. */
+    next: nextStep.nullable().optional(),
   })
   .strict()
   .refine((link) => link.from !== link.to, {
