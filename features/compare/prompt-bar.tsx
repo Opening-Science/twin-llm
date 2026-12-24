@@ -7,6 +7,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -32,7 +33,20 @@ import { WearableChips, WearableSlashMenu } from "@/features/wearables/wearable-
 import type { EffortLevel } from "@/infrastructure/chat-effort";
 import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGES } from "@/infrastructure/chat-images";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
+import { cn } from "@/infrastructure/ui";
+import { BottomSheet } from "@/infrastructure/ui-kit/bottom-sheet";
+import { useBelowLg } from "@/infrastructure/ui-kit/use-below-lg";
 
+import {
+  ASK_MORE_LABEL,
+  ASK_ROW_LABELS,
+  ASK_SHEET_TITLE,
+  askChips,
+  ASK_SHEET_LINE,
+  chipsLabel,
+  linkedChip,
+  phonePlaceholder,
+} from "./ask-settings";
 import {
   droppedModels,
   initialModeState,
@@ -40,6 +54,7 @@ import {
   type ModeContext,
   modeProblem,
   type ModeState,
+  modeSummary,
   pickedModels,
 } from "./chat-modes";
 import type { PromptSend, PromptSourceFacts } from "./conversation";
@@ -89,6 +104,11 @@ import { useVoice } from "./voice-context";
  * Images (`image-attach.ts`): up to four PNG, JPEG or WebP images, attached
  * with the button or pasted, are scaled down in the browser and shown as
  * small pictures with a remove button until the prompt is sent with them.
+ *
+ * Below lg (docs/phone-view.md) the composer is one row: +, the box and
+ * Send. The controls move behind + into one sheet, each showing its current
+ * value; a setting that differs from its default shows as a quiet chip above
+ * the bar, and the hint line shows only when it says more than the mode.
  */
 
 export const CATALOG_FAILED =
@@ -144,7 +164,25 @@ const PictureIcon = () => (
   </svg>
 );
 
+const PlusIcon = () => (
+  <svg
+    viewBox="0 0 20 20"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    aria-hidden="true"
+    focusable="false"
+    className="size-5"
+  >
+    <path d="M10 4v12M4 10h12" />
+  </svg>
+);
+
 const IMAGE_ACCEPT = CHAT_IMAGE_TYPES.join(",");
+
+/** The tallest the phone's one-row box grows before it scrolls, in pixels. */
+const PHONE_BOX_MAX = 160;
 
 const SEND_BUTTON =
   "bg-primary text-primary-foreground hover:bg-primary/90 inline-flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-50";
@@ -228,8 +266,22 @@ export const PromptBar = ({
   const [readingImages, setReadingImages] = useState(false);
   const [imageNotice, setImageNotice] = useState<string | null>(null);
   const [viewer, setViewer] = useState<ViewerState>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const phone = useBelowLg();
   const wearables = useWearableStatus();
   const voice = useVoice();
+
+  // The phone's box starts one row high and grows with what is typed.
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (element === null) return;
+    if (!phone) {
+      element.style.height = "";
+      return;
+    }
+    element.style.height = "auto";
+    element.style.height = `${String(Math.min(element.scrollHeight, PHONE_BOX_MAX))}px`;
+  }, [draft, phone]);
 
   const commands = paletteCommands(skills);
   const slash = dismissed === draft ? null : slashQuery(draft);
@@ -278,6 +330,22 @@ export const PromptBar = ({
     problem: catalog === null ? null : problem,
     modeLine: MODE_COPY[modes.mode].line,
   });
+
+  const chips = askChips({
+    mode: modes.mode,
+    modeSummary: modeSummary(modes, context, typedPrompt),
+    effort,
+    unchecked: uncheckedAnswers,
+  });
+  const linked = [
+    wearables.oura?.connected === true ? "Oura" : null,
+    wearables.whoop?.connected === true ? "Whoop" : null,
+    wearables.googleHealth?.connected === true ? "Google Health" : null,
+  ].filter((name): name is string => name !== null);
+  // On a phone the hint line shows only when it says more than the mode does;
+  // the mode's own line is in the sheet. A screen reader still hears it.
+  const plainHint =
+    heard === null && imageNotice === null && hint === MODE_COPY[modes.mode].line;
 
   /** What a send carries of the attached images: their type and bytes only. */
   const sentImages = () =>
@@ -422,6 +490,19 @@ export const PromptBar = ({
     box.current?.focus();
   };
 
+  const startMention = () => {
+    const next = draft === "" || /\s$/.test(draft) ? `${draft}@` : `${draft} @`;
+    setDismissed(null);
+    changeDraft(next);
+    box.current?.focus();
+  };
+
+  /** Leaves the sheet, then runs what its row asked for once focus is back. */
+  const fromSheet = (then: () => void) => {
+    setSheetOpen(false);
+    requestAnimationFrame(then);
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (slash !== null) {
@@ -480,6 +561,64 @@ export const PromptBar = ({
     </button>
   );
 
+  const sendArea = (
+    <AppAuth>
+      {(auth) =>
+        auth.isLoaded && !auth.isSignedIn ? (
+          <SignInButton mode="modal">
+            <button
+              type="button"
+              className="border-input hover:bg-muted rounded-lg border px-3 py-1.5 text-xs font-medium"
+            >
+              Sign in to send
+            </button>
+          </SignInButton>
+        ) : (
+          sendButton
+        )
+      }
+    </AppAuth>
+  );
+
+  // Mounted once, in the row the screen shows: it listens for its key.
+  const pushToTalk = voice.on ? (
+    <PushToTalk
+      language={voice.language}
+      disabled={sending || streaming}
+      onLanguage={voice.setLanguage}
+      onHeard={sendSpoken}
+      onListen={voice.player.stop}
+    />
+  ) : null;
+
+  const wearableChips = (
+    <WearableChips
+      oura={wearables.oura}
+      whoop={wearables.whoop}
+      googleHealth={wearables.googleHealth}
+      onDisconnectOura={() => void disconnect("oura").then(wearables.refresh)}
+      onDisconnectWhoop={() => void disconnect("whoop").then(wearables.refresh)}
+      onDisconnectGoogleHealth={() =>
+        void disconnect("google-health").then(wearables.refresh)
+      }
+    />
+  );
+
+  const catalogFailed = (
+    <span className="text-muted-foreground flex items-center gap-2 text-xs">
+      {CATALOG_FAILED}
+      <button
+        type="button"
+        onClick={() => router.refresh()}
+        className="border-input hover:bg-muted text-foreground rounded-full border px-2.5 py-1 text-xs font-medium"
+      >
+        Try again
+      </button>
+    </span>
+  );
+
+  const phoneChips = [...chips.map((chip) => chip.label), ...linked.map(linkedChip)];
+
   return (
     <div className="flex w-full flex-col">
       {showSuggestions ? (
@@ -493,9 +632,24 @@ export const PromptBar = ({
           onSubject={setChipSubject}
         />
       ) : null}
+      {catalog === null ? <p className="mb-2 px-1 lg:hidden">{catalogFailed}</p> : null}
+      {phoneChips.length > 0 ? (
+        <button
+          type="button"
+          className="ask-chips"
+          aria-label={chipsLabel(phoneChips)}
+          onClick={() => setSheetOpen(true)}
+        >
+          {phoneChips.map((label) => (
+            <span key={label} className="ask-chip">
+              {label}
+            </span>
+          ))}
+        </button>
+      ) : null}
       <form
         onSubmit={onSubmit}
-        className="surface relative flex flex-col gap-2 p-3"
+        className="prompt-form surface relative flex flex-col gap-2 p-3"
         data-incognito={incognito ? "" : undefined}
         data-effort={effort === "ultra" ? "ultra" : undefined}
       >
@@ -564,39 +718,54 @@ export const PromptBar = ({
         <label id={labelId} htmlFor={`${labelId}-box`} className="sr-only">
           Your prompt
         </label>
-        <textarea
-          ref={box}
-          id={`${labelId}-box`}
-          rows={2}
-          value={draft}
-          disabled={sending}
-          onChange={(event) => {
-            changeDraft(event.target.value);
-            if (chip !== null && !event.target.value.startsWith(chip.label))
-              setChip(null);
-          }}
-          onKeyDown={onKeyDown}
-          onPaste={onPaste}
-          placeholder={`${incognito ? "Ask in incognito…" : "Ask TwinLLM…"}  @ for sources, / for commands`}
-          role="combobox"
-          aria-controls={`${labelId}-menus`}
-          aria-expanded={slash !== null || mention !== null}
-          aria-autocomplete="list"
-          aria-activedescendant={activeDescendant}
-          aria-describedby={hintId}
-          className="placeholder:text-muted-foreground max-h-60 min-h-[3rem] w-full resize-none bg-transparent px-1 text-[15px] leading-relaxed outline-none disabled:opacity-60"
-        />
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-end gap-2">
+          <button
+            type="button"
+            aria-label={ASK_MORE_LABEL}
+            aria-haspopup="dialog"
+            aria-expanded={sheetOpen}
+            onClick={() => setSheetOpen(true)}
+            className="ask-plus"
+          >
+            <PlusIcon />
+          </button>
+          <textarea
+            ref={box}
+            id={`${labelId}-box`}
+            rows={phone ? 1 : 2}
+            value={draft}
+            disabled={sending}
+            onChange={(event) => {
+              changeDraft(event.target.value);
+              if (chip !== null && !event.target.value.startsWith(chip.label))
+                setChip(null);
+            }}
+            onKeyDown={onKeyDown}
+            onPaste={onPaste}
+            placeholder={
+              phone
+                ? phonePlaceholder(incognito)
+                : `${incognito ? "Ask in incognito…" : "Ask TwinLLM…"}  @ for sources, / for commands`
+            }
+            role="combobox"
+            aria-controls={`${labelId}-menus`}
+            aria-expanded={slash !== null || mention !== null}
+            aria-autocomplete="list"
+            aria-activedescendant={activeDescendant}
+            aria-describedby={hintId}
+            className="placeholder:text-muted-foreground max-h-60 w-full flex-1 resize-none bg-transparent px-1 text-[15px] leading-relaxed outline-none disabled:opacity-60 max-lg:self-center max-lg:py-2 max-lg:text-base lg:min-h-[3rem]"
+          />
+          <span className="flex shrink-0 items-center gap-1.5 lg:hidden">
+            {phone ? pushToTalk : null}
+            {sendArea}
+          </span>
+        </div>
+        <div className="hidden flex-wrap items-center gap-1.5 lg:flex">
           <button
             type="button"
             aria-label="Sources"
             aria-expanded={mention !== null}
-            onClick={() => {
-              const next = draft === "" || /\s$/.test(draft) ? `${draft}@` : `${draft} @`;
-              setDismissed(null);
-              changeDraft(next);
-              box.current?.focus();
-            }}
+            onClick={startMention}
             className={ICON_BUTTON}
           >
             <span aria-hidden="true">@</span>
@@ -633,16 +802,7 @@ export const PromptBar = ({
             }}
           />
           {catalog === null ? (
-            <span className="text-muted-foreground flex items-center gap-2 text-xs">
-              {CATALOG_FAILED}
-              <button
-                type="button"
-                onClick={() => router.refresh()}
-                className="border-input hover:bg-muted text-foreground rounded-full border px-2.5 py-1 text-xs font-medium"
-              >
-                Try again
-              </button>
-            </span>
+            catalogFailed
           ) : (
             <>
               <ModePicker
@@ -660,49 +820,101 @@ export const PromptBar = ({
               />
             </>
           )}
-          <WearableChips
-            oura={wearables.oura}
-            whoop={wearables.whoop}
-            googleHealth={wearables.googleHealth}
-            onDisconnectOura={() => void disconnect("oura").then(wearables.refresh)}
-            onDisconnectWhoop={() => void disconnect("whoop").then(wearables.refresh)}
-            onDisconnectGoogleHealth={() =>
-              void disconnect("google-health").then(wearables.refresh)
-            }
-          />
+          {wearableChips}
           <span className="ml-auto flex items-center gap-1.5">
-            {voice.on ? (
-              <PushToTalk
-                language={voice.language}
-                disabled={sending || streaming}
-                onLanguage={voice.setLanguage}
-                onHeard={sendSpoken}
-                onListen={voice.player.stop}
-              />
-            ) : null}
-            <AppAuth>
-              {(auth) =>
-                auth.isLoaded && !auth.isSignedIn ? (
-                  <SignInButton mode="modal">
-                    <button
-                      type="button"
-                      className="border-input hover:bg-muted rounded-lg border px-3 py-1.5 text-xs font-medium"
-                    >
-                      Sign in to send
-                    </button>
-                  </SignInButton>
-                ) : (
-                  sendButton
-                )
-              }
-            </AppAuth>
+            {phone ? null : pushToTalk}
+            {sendArea}
           </span>
         </div>
       </form>
+      <BottomSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        label={ASK_SHEET_TITLE}
+        closeLabel="Close the ask settings"
+      >
+        {(dialog) => (
+          <div className="ask-sheet">
+            <h2 className="text-base font-semibold">{ASK_SHEET_TITLE}</h2>
+            <div className="ask-row">
+              <span>{ASK_ROW_LABELS.sources}</span>
+              <button
+                type="button"
+                className="ask-row-action"
+                onClick={() => fromSheet(startMention)}
+              >
+                @ Add a source
+              </button>
+            </div>
+            <div className="ask-row">
+              <span>{ASK_ROW_LABELS.images}</span>
+              <button
+                type="button"
+                className="ask-row-action"
+                disabled={sending || readingImages || images.length >= MAX_CHAT_IMAGES}
+                onClick={() => fromSheet(() => filePicker.current?.click())}
+              >
+                {images.length === 0
+                  ? "Add an image"
+                  : `${String(images.length)} of ${String(MAX_CHAT_IMAGES)} added`}
+              </button>
+            </div>
+            {catalog === null ? (
+              <div className="ask-row">{catalogFailed}</div>
+            ) : (
+              <>
+                <div className="ask-row">
+                  <span>{ASK_ROW_LABELS.mode}</span>
+                  <ModePicker
+                    state={modes}
+                    context={context}
+                    prompt={typedPrompt}
+                    onChange={setModes}
+                    disabled={sending}
+                    container={dialog}
+                  />
+                </div>
+                <div className="ask-row">
+                  <span>{ASK_ROW_LABELS.effort}</span>
+                  <EffortPicker
+                    effort={effort}
+                    onChange={setEffort}
+                    disabled={sending}
+                    container={dialog}
+                  />
+                </div>
+                <div className="ask-row">
+                  <span>{ASK_ROW_LABELS.unchecked}</span>
+                  <UncheckedAnswersPicker
+                    choice={uncheckedAnswers}
+                    onChange={onUncheckedAnswers}
+                    disabled={sending || streaming}
+                    container={dialog}
+                  />
+                </div>
+              </>
+            )}
+            {linked.length > 0 ? (
+              <div className="ask-row">
+                <span>{ASK_ROW_LABELS.wearables}</span>
+                <span className="flex flex-wrap justify-end gap-1.5">
+                  {wearableChips}
+                </span>
+              </div>
+            ) : null}
+            <p className="text-muted-foreground text-xs leading-snug">
+              {MODE_COPY[modes.mode].line} {ASK_SHEET_LINE}
+            </p>
+          </div>
+        )}
+      </BottomSheet>
       <p
         id={hintId}
         aria-live="polite"
-        className="text-muted-foreground mt-2 text-center text-xs leading-snug"
+        className={cn(
+          "text-muted-foreground mt-2 text-center text-xs leading-snug",
+          plainHint && "max-lg:sr-only",
+        )}
       >
         {heard ?? imageNotice ?? hint}
       </p>

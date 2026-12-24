@@ -159,7 +159,7 @@ export const CompareScreen = ({
         uncheckedAnswers={uncheckedAnswers}
         onAnswer={followSpoken}
       />
-      <div className="flex min-h-full flex-col">
+      <div className="compare-page">
         <div
           className={cn(
             "mx-auto w-full flex-1 px-(--page-gutter) pt-(--page-block) pb-6",
@@ -232,9 +232,11 @@ export const CompareScreen = ({
         <div
           className={cn(
             "bg-background/80 z-10 px-(--page-gutter) pb-3 backdrop-blur",
-            // Pinned only once a chat has started. On the empty page it follows
-            // the subtitle, so a narrow screen never draws it over that text (#1122).
-            !empty && "sticky bottom-0",
+            // Pinned once a chat has started. On the empty page it follows the
+            // subtitle from lg, so a narrow window never draws it over that text
+            // (#1122); on a phone it stays pinned, so the suggestions opened with
+            // "More" never push it out of view.
+            empty ? "max-lg:sticky max-lg:bottom-0" : "sticky bottom-0",
             hasPanel &&
               (enlarged ? "xl:pr-[calc(30rem+3rem)]" : "xl:pr-[calc(18rem+3rem)]"),
           )}

@@ -1,13 +1,17 @@
 "use client";
 
 import { X } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 /**
  * A sheet that rises from the bottom of a phone screen, on the native
  * `<dialog>`: it traps focus, Escape closes it, and focus returns to what
  * opened it. A tap on the dimmed page outside closes it too (`closedby`). Open and shut
  * follow `open`; the dialog's own close tells the caller through `onClose`.
+ *
+ * `children` may be a function of the dialog element, for a popover inside
+ * that has to be drawn in the dialog (the top layer) to be seen and reached.
+ * While such a popover is open, Escape closes the popover only.
  */
 export const BottomSheet = ({
   open,
@@ -21,9 +25,10 @@ export const BottomSheet = ({
   /** The sheet's accessible name, e.g. the card it holds. */
   label: string;
   closeLabel: string;
-  children: ReactNode;
+  children: ReactNode | ((dialog: HTMLDialogElement | null) => ReactNode);
 }>) => {
   const ref = useRef<HTMLDialogElement>(null);
+  const [dialogElement, setDialogElement] = useState<HTMLDialogElement | null>(null);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -32,10 +37,18 @@ export const BottomSheet = ({
   }, [open]);
   return (
     <dialog
-      ref={ref}
+      ref={(element) => {
+        ref.current = element;
+        setDialogElement(element);
+      }}
       aria-label={label}
       className="bottom-sheet"
       onClose={onClose}
+      onCancel={(event) => {
+        // An open popover inside takes this Escape; the sheet stays.
+        if (event.currentTarget.querySelector("[data-radix-popper-content-wrapper]"))
+          event.preventDefault();
+      }}
       // A tap on the dimmed page outside closes it, as Escape does (native `closedby`).
       {...{ closedby: "any" }}
     >
@@ -48,7 +61,11 @@ export const BottomSheet = ({
         >
           <X aria-hidden="true" className="size-4" />
         </button>
-        {open ? children : null}
+        {open
+          ? typeof children === "function"
+            ? children(dialogElement)
+            : children
+          : null}
       </div>
     </dialog>
   );
