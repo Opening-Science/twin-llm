@@ -31,10 +31,13 @@ export const UncheckedAnswersPicker = ({
   choice,
   onChange,
   disabled = false,
+  container,
 }: Readonly<{
   choice: UncheckedAnswers;
   onChange: (choice: UncheckedAnswers) => void;
   disabled?: boolean;
+  /** Where the panel is drawn; inside the phone's ask sheet, the sheet itself. */
+  container?: HTMLElement | null;
 }>) => {
   const name = useId();
   return (
@@ -46,7 +49,11 @@ export const UncheckedAnswersPicker = ({
       >
         {PILL_WORDS[choice]}
       </PopoverTrigger>
-      <PopoverContent side="top" className="w-80 p-4">
+      <PopoverContent
+        side="top"
+        className="w-80 max-w-[calc(100vw-2rem)] p-4"
+        container={container}
+      >
         <fieldset className="flex flex-col gap-3 text-sm">
           <legend className="mb-2 font-medium">{UNCHECKED_ANSWERS_TITLE}</legend>
           {CHOICES.map((each) => (

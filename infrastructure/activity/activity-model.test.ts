@@ -10,6 +10,8 @@ import {
   labelOf,
   labStep,
   ordered,
+  pillCount,
+  pillLabel,
   pillWords,
   progressPercent,
   progressWords,
@@ -57,6 +59,21 @@ describe("words", () => {
       "1 running",
     );
     expect(pillWords([job({ state: "done", endedAt: 2 })])).toBe("1 finished");
+  });
+
+  test("the phone's ring counts the same jobs and says them in full", () => {
+    expect(pillCount([])).toBeNull();
+    expect(pillLabel([])).toBeNull();
+    const two = [job(), job({ id: "b" }), job({ id: "c", state: "done", endedAt: 2 })];
+    expect(pillCount(two)).toEqual({ count: 2, running: true });
+    expect(pillLabel(two)).toBe("2 jobs running");
+    expect(pillLabel([job()])).toBe("1 job running");
+    const ended = [
+      job({ state: "done", endedAt: 2 }),
+      job({ id: "b", state: "failed", endedAt: 3 }),
+    ];
+    expect(pillCount(ended)).toEqual({ count: 2, running: false });
+    expect(pillLabel(ended)).toBe("2 jobs finished");
   });
 });
 

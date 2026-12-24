@@ -1,7 +1,10 @@
 # Activity tray and events feed
 
-Long work shows in one place: a small pill in the bottom right corner of every shell
-page while a job runs or has just finished, opening into a list of jobs. The same jobs
+Long work shows in one place: a small pill on every shell page while a job runs or has
+just finished, opening into a list of jobs. On a wide screen it sits bottom right, in the
+research footer's right margin, which is kept free for it. Below the lg width (phones and
+tablets, [phone-view.md](phone-view.md)) it is a small ring with the number at the right end
+of the header row, read out as "1 job running", and its list opens downwards. The same jobs
 go out on a local events feed, which the tray reads and a Mac companion may read too.
 
 Code: `infrastructure/activity/` (the job record, the hub, how features publish),
