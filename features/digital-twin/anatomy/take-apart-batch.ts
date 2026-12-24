@@ -337,3 +337,27 @@ export const standInFor = (
     group.visible = apart;
   }
 };
+
+export type TakeApartFrames = Readonly<{ body: Box3; layers: Box3; pieces: Box3 }>;
+
+/**
+ * The frames in world space, measured again only when the atlas root's place
+ * or the grid's layout changed since the last measure (rounded, so float
+ * noise is no change): `measure` gives new frames, or null when nothing moved.
+ */
+export const frameTracker = (built: Pick<TakeApartBatch, "frames">) => {
+  let last = "";
+  return {
+    measure: (matrixWorld: Matrix4, layout: number): TakeApartFrames | null => {
+      const key = `${layout}:${matrixWorld.elements.map((v) => v.toFixed(4)).join(",")}`;
+      if (key === last) return null;
+      last = key;
+      const frames = built.frames();
+      return {
+        body: frames.body.applyMatrix4(matrixWorld),
+        layers: frames.layers.applyMatrix4(matrixWorld),
+        pieces: frames.pieces.applyMatrix4(matrixWorld),
+      };
+    },
+  };
+};

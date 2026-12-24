@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { BoxGeometry, Color, Matrix4, Vector3 } from "three";
 
-import { buildTakeApartBatch, gridOnlyShown } from "./take-apart-batch";
+import { buildTakeApartBatch, frameTracker, gridOnlyShown } from "./take-apart-batch";
 import { type TakeApartPiece } from "./take-apart-pieces";
 
 const piece = (
@@ -102,5 +102,27 @@ describe("the layers frame", () => {
     const surfaceAt = built.surface?.position.x ?? Number.NaN;
     expect(surfaceAt - 0.25).toBeGreaterThanOrEqual(frame.min.x - 1e-6);
     expect(surfaceAt + 0.25).toBeLessThanOrEqual(frame.max.x + 1e-6);
+  });
+});
+
+describe("the frames follow the atlas root", () => {
+  test("measured again when the root moves after the first measure, not when it stays", () => {
+    const built = buildTakeApartBatch(pieces, 1.6, new Color("#ffffff"));
+    const tracker = frameTracker(built);
+    const first = tracker.measure(new Matrix4(), 1);
+    expect(first).not.toBeNull();
+    expect(tracker.measure(new Matrix4(), 1)).toBeNull();
+    // The root settles 0.3 m to the side and at 1.1 times the size (still loading before).
+    const moved = new Matrix4()
+      .makeTranslation(0.3, 0, 0)
+      .multiply(new Matrix4().makeScale(1.1, 1.1, 1.1));
+    const second = tracker.measure(moved, 1);
+    expect(second).not.toBeNull();
+    const want = first?.layers.clone().applyMatrix4(moved);
+    expect(second?.layers.min.distanceTo(want?.min ?? new Vector3())).toBeLessThan(1e-9);
+    expect(second?.layers.max.distanceTo(want?.max ?? new Vector3())).toBeLessThan(1e-9);
+    expect(tracker.measure(moved, 1)).toBeNull();
+    // A new grid layout is measured again too.
+    expect(tracker.measure(moved, 2)).not.toBeNull();
   });
 });
