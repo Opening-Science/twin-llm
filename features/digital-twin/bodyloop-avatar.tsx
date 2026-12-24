@@ -35,7 +35,7 @@ import {
   demoBodyIdFor,
 } from "@/packages/anatomy/demo-bodies";
 import { type Highlight } from "@/packages/anatomy/highlight";
-import { ATLASES, type AtlasId, type AtlasScheme } from "@/packages/anatomy/manifest";
+import { ATLASES, type AtlasScheme } from "@/packages/anatomy/manifest";
 import { RIGGED_ATTRIBUTION, riggedBodyApiUrl } from "@/packages/anatomy/rigged-bodies";
 import { Button } from "@/infrastructure/ui-kit/button";
 import {
@@ -1002,20 +1002,21 @@ export const BodyLoopAvatar = ({
       : "hra-m";
   // The atlas to return to at 0, and whether it had been chosen, while HRA is borrowed.
   const [apartBorrowed, setApartBorrowed] = useState<ApartBorrow | null>(null);
-  // The atlas being returned to at 0, until it has loaded: the slider stays
-  // offered meanwhile, so the panel and the stage keep their layout.
-  const [apartReturning, setApartReturning] = useState<AtlasId | null>(null);
+  // Once offered, the slider stays while an atlas loads (borrowed, returned or
+  // reloaded), so the panel and the stage never change layout under it.
+  const [apartSeen, setApartSeen] = useState(false);
   const loadReady = anatomy.state.load.kind === "ready";
-  useEffect(() => {
-    if (apartReturning !== null && loadReady && anatomy.state.atlasId === apartReturning)
-      setApartReturning(null);
-  }, [apartReturning, loadReady, anatomy.state.atlasId]);
   const apartMissing = anatomy.state.installed?.[apartAtlas] === false;
   const apartOffered =
-    (loadReady || apartBorrowed !== null || apartReturning !== null) &&
+    (loadReady ||
+      apartBorrowed !== null ||
+      (apartSeen && anatomy.state.load.kind !== "error")) &&
     anatomy.state.targetDepth >= 1.5 &&
     !anatomy.state.fitAtlas &&
     motion.clip === null;
+  useEffect(() => {
+    if (apartOffered) setApartSeen(true);
+  }, [apartOffered]);
   // The pieces show once HRA itself is ready.
   const apartAvailable = apartOffered && onHra && anatomy.state.load.kind === "ready";
   const { atlasId: shownAtlas, atlasChosen } = anatomy.state;
@@ -1037,7 +1038,6 @@ export const BodyLoopAvatar = ({
           anatomyDispatch({ type: "atlas", atlasId: step.atlasId, chosen: atlasChosen });
         } else {
           setApartBorrowed(null);
-          setApartReturning(step.atlasId);
           anatomyDispatch({ type: "atlas", atlasId: step.atlasId, chosen: step.chosen });
         }
       }),
