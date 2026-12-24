@@ -87,3 +87,20 @@ describe("a piece shown only in the grid (the eyes' nerves)", () => {
     expect(gridOnlyShown(1)).toBe(1);
   });
 });
+
+describe("the layers frame", () => {
+  test("holds every figure where it stands, even for a body off the atlas's middle", () => {
+    const off = pieces.map((p) => ({ ...p, home: p.home.clone().setX(p.home.x + 0.6) }));
+    const built = buildTakeApartBatch(off, 1.6, new Color("#ffffff"));
+    built.update(0.5);
+    const frame = built.frames().layers;
+    for (let id = 0; id < built.count; id++) {
+      const at = new Vector3().setFromMatrixPosition(matrixOf(built, id));
+      expect(at.x).toBeGreaterThanOrEqual(frame.min.x - 1e-6);
+      expect(at.x).toBeLessThanOrEqual(frame.max.x + 1e-6);
+    }
+    const surfaceAt = built.surface?.position.x ?? Number.NaN;
+    expect(surfaceAt - 0.25).toBeGreaterThanOrEqual(frame.min.x - 1e-6);
+    expect(surfaceAt + 0.25).toBeLessThanOrEqual(frame.max.x + 1e-6);
+  });
+});

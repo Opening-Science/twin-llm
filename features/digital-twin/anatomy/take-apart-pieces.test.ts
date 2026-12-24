@@ -106,6 +106,9 @@ describe.skipIf(!installed)("the pieces, from the real files", () => {
     expect(pieces.filter((p) => p.layer === "vessels")).toHaveLength(1);
     expect(pieces.filter((p) => p.name === "heart")).toHaveLength(1);
     expect(pieces.find((p) => p.name === "heart")?.layer).toBe("organs");
+    // HRA's hyoid is not a second hyoid; its "other urethra" is named the urethra.
+    expect(pieces.filter((p) => p.name === "hyoid")).toHaveLength(1);
+    expect(pieces.some((p) => p.name === "urethra")).toBe(true);
     expect(sourcesOf(pieces)).toEqual(["hra", "bodyparts3d"]);
 
     // The fit that placed the vessels places the bones too: HRA's brain sits inside BodyParts3D's skull.

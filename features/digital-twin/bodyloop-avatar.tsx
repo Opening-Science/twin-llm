@@ -17,6 +17,7 @@ import {
   type Group,
   type Object3D,
   PerspectiveCamera,
+  type Vector3,
 } from "three";
 import { type OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
@@ -1007,10 +1008,19 @@ export const BodyLoopAvatar = ({
   }, [apartAvailable, takeApart]);
   // Each stop is framed whole; back to the body, it frames the body again.
   const apartFramed = useRef("whole");
+  // Where the camera was before the twin came apart: back at 0 it returns there exactly.
+  const apartFrom = useRef<{ position: Vector3; target: Vector3 } | null>(null);
   useEffect(() => {
     const view = apartOn ? apartView : "whole";
     if (view === apartFramed.current) return;
+    const leaving = apartFramed.current === "whole";
     apartFramed.current = view;
+    const live = getControls();
+    if (leaving && live)
+      apartFrom.current = {
+        position: camera.position.clone(),
+        target: live.target.clone(),
+      };
     // The layers and the grid are far wider than a body: let the camera step back for them.
     const controls = getControls();
     if (controls)
@@ -1029,8 +1039,11 @@ export const BodyLoopAvatar = ({
     if (idleRef.current) window.clearTimeout(idleRef.current);
     setWantRotate(false);
     setAutoRotate(false);
-    setHeartFocus({ kind: view === "whole" ? "body" : "whole", box });
-  }, [apartOn, apartView, ctScene, scanScene, takeApart, getControls]);
+    if (view === "whole") {
+      setHeartFocus({ kind: "body", box, pose: apartFrom.current ?? undefined });
+      apartFrom.current = null;
+    } else setHeartFocus({ kind: "whole", box });
+  }, [apartOn, apartView, ctScene, scanScene, takeApart, getControls, camera]);
   if (!subjectsReady) return <BodyTwinLoading />;
 
   const demoBody = DEMO_BODIES[demoBodyIdFor(demoSex)];

@@ -62,9 +62,12 @@ const outlineOf = (pieces: readonly TakeApartPiece[]) =>
 
 /** The grid's one layout input per piece: bones lie flat on their own axes; organs and vessels stay upright. */
 const flatOf = (piece: TakeApartPiece) => {
-  const [a = 0, b = 0] = [piece.size.x, piece.size.y, piece.size.z].sort((x, y) => y - x);
-  // A long thin organ (the spinal cord) lies flat too, so it does not hang down through the rows.
-  const long = piece.layer === "organs" && a > 4 * b;
+  const [a = 0, b = 0, c = 0] = [piece.size.x, piece.size.y, piece.size.z].sort(
+    (x, y) => y - x,
+  );
+  // A long thin organ (the spinal cord) or a thin curved tube (the urethra)
+  // lies flat too, so it does not hang down through the rows.
+  const long = piece.layer === "organs" && (a > 4 * b || c < 0.15 * a);
   if (piece.layer !== "bones" && !long)
     return { turn: new Quaternion(), width: piece.size.x, height: piece.size.y };
   const position = piece.geometry.getAttribute("position");
@@ -96,7 +99,7 @@ export const buildTakeApartBatch = (
   for (const layer of TAKE_APART_LAYERS)
     if (outlines[layer].isEmpty())
       outlines[layer] = new Box3(centre.clone(), centre.clone());
-  const { shift, width: layersWidth } = layerShifts(outlines);
+  const { shift } = layerShifts(outlines);
 
   const flats = solid.map(flatOf);
   const items: GridItem[] = solid.map((p, i) => ({
@@ -250,12 +253,38 @@ export const buildTakeApartBatch = (
     }),
   ) as Record<TakeApartLayer, Vector3>;
 
+  const layeredBox = () => {
+    const box = new Box3();
+    solid.forEach((p, i) => {
+      const at = motions[i]?.layered ?? p.home;
+      box.union(
+        new Box3(
+          at.clone().addScaledVector(p.size, -0.5),
+          at.clone().addScaledVector(p.size, 0.5),
+        ),
+      );
+    });
+    if (surfacePiece) {
+      const at = surfacePiece.home
+        .clone()
+        .setX(surfacePiece.home.x + shift.body + centre.x);
+      box.union(
+        new Box3(
+          at.clone().addScaledVector(surfacePiece.size, -0.5),
+          at.clone().addScaledVector(surfacePiece.size, 0.5),
+        ),
+      );
+    }
+    // Room under the feet for the layer names.
+    box.min.y -= 0.1;
+    return box;
+  };
+
   const frames = () => ({
     body: whole.clone(),
-    layers: new Box3(
-      new Vector3(centre.x - layersWidth / 2, whole.min.y - 0.1, whole.min.z),
-      new Vector3(centre.x + layersWidth / 2, whole.max.y, whole.max.z),
-    ),
+    // Where the layered pieces really stand (and the surface where it ends
+    // up), so the frame holds them whatever the atlas's own offset.
+    layers: layeredBox(),
     pieces: gridBox.clone(),
   });
 

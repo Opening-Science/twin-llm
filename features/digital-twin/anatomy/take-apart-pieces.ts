@@ -202,7 +202,9 @@ export const organName = (name: string): string =>
     .replace(/_/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .toLowerCase();
+    .toLowerCase()
+    // HRA's "other urethra" is the urethra.
+    .replace(/^other /, "");
 
 export type TakeApartInput = Readonly<{
   atlas: PreparedAtlas;
@@ -314,8 +316,11 @@ export const takeApartPieces = (input: TakeApartInput): readonly TakeApartPiece[
     // the peripheral nerves are not organs to lay out.
     if (group === "bloodvasculature" || isPeripheralNerve(part)) continue;
     if (NOT_AN_ORGAN.has(group)) continue;
+    // A bone the atlas files with the organs (the hyoid) is already among BodyParts3D's bones.
+    const organ = organName(part.name);
+    if (pieces.some((piece) => piece.layer === "bones" && piece.name === organ)) continue;
     add(
-      organName(part.name),
+      organ,
       "organs",
       bakedGeometry(part.mesh, inRoot(part.mesh)),
       colourOf(part.mesh.material, ORGAN),

@@ -18,6 +18,8 @@ export const BODY_RESET_SECONDS = 0.85;
 export type CameraFocusRequest = Readonly<{
   kind: "heart" | "body" | "whole";
   box: Box3;
+  /** Body only: go back exactly to this camera (where it was before the twin came apart). */
+  pose?: Readonly<{ position: Vector3; target: Vector3 }>;
 }>;
 
 export type CameraFocus = Readonly<{
@@ -148,7 +150,8 @@ export const HeartFocus = ({
   // the camera is: back at 0 the body is framed as it was before.
   const width = useThree((state) => state.size.width);
   const height = useThree((state) => state.size.height);
-  const wholeRequest = request?.kind === "whole" || request?.kind === "body";
+  const wholeRequest =
+    request?.kind === "whole" || (request?.kind === "body" && !request.pose);
   useEffect(() => {
     if (!wholeRequest) return;
     transition.current = null;
@@ -165,8 +168,15 @@ export const HeartFocus = ({
       controls.update(0);
       Object.assign(controls, { enableDamping: damping });
       transition.current = {
-        focus:
-          request.kind === "heart"
+        focus: request.pose
+          ? {
+              fromPosition: camera.position.clone(),
+              fromTarget: controls.target.clone(),
+              position: request.pose.position.clone(),
+              target: request.pose.target.clone(),
+              orbit: true,
+            }
+          : request.kind === "heart"
             ? heartCameraFocus(camera, controls, request.box)
             : request.kind === "whole"
               ? wholeBoxFocus(camera, controls, request.box)
