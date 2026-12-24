@@ -7,6 +7,7 @@ import { type Group, Matrix4, OrthographicCamera, PerspectiveCamera } from "thre
 import { type AtlasScheme } from "@/packages/anatomy/manifest";
 
 import { type StandaloneAtlasEffects } from "../../anatomy/anatomy-layers";
+import { atlasOriginOrgans } from "../../anatomy/origin-organs";
 import { vesselFrameOf, vesselWarpOf } from "../../anatomy/standalone-vasculature";
 import { REGULAR_PATTERN } from "../../live/heart-cycle";
 import { LiveConditioning } from "../../live/live-conditioning";
@@ -58,6 +59,20 @@ export function YourDayVitalsEffects({
     particleView.setWarp(vesselWarpOf(atlas.root));
     return () => particleView.setWarp(null);
   }, [atlas, particleView]);
+  // The glow lights the origin organ of the atlas on screen (HRA female's on
+  // a female body), in the particles' frame; BodyParts3D has none, so null.
+  useLayoutEffect(() => {
+    if (!placement) return;
+    atlas.root.updateMatrix();
+    const rootToParticles = placement.clone().invert().multiply(atlas.root.matrix);
+    const organs = atlasOriginOrgans(atlas.root, atlas.parts, rootToParticles);
+    particleView.setOrgans(organs);
+    return () => {
+      particleView.setOrgans(null);
+      for (const shapes of organs?.values() ?? [])
+        for (const shape of shapes) shape.dispose();
+    };
+  }, [atlas, placement, particleView]);
   // Publish the finished body pose after camera, layer, and heart updates.
   useFrame(({ gl, scene, camera }) => {
     gl.render(scene, camera);

@@ -45,6 +45,25 @@ const GLOW_PULSE_SECONDS = 1.6;
 /** Share of the glow's opacity the pulse takes away at its faintest. */
 const GLOW_PULSE_DEPTH = 0.35;
 
+/**
+ * How strongly an origin organ's glow shows at `seconds` of replay, 0 to 1.
+ * Alone it swells and fades on its period. When sources share an organ (LDL
+ * and CRP both leave the liver), their glows take turns, each crossfading
+ * into the next over one period, so every colour shows in turn instead of
+ * the one drawn last covering the others.
+ */
+export function glowWeight(
+  seconds: number,
+  turn: Readonly<{ index: number; count: number }> = { index: 0, count: 1 },
+) {
+  if (turn.count <= 1) {
+    const wave = 0.5 + 0.5 * Math.cos((2 * Math.PI * seconds) / GLOW_PULSE_SECONDS);
+    return 1 - GLOW_PULSE_DEPTH * (1 - wave);
+  }
+  const cycle = turn.count * GLOW_PULSE_SECONDS;
+  return 0.5 + 0.5 * Math.cos(2 * Math.PI * (seconds / cycle - turn.index / turn.count));
+}
+
 /** Share of the slots near the organ that always show, for a burst that does not swamp the flow. */
 const BURST_SHARE = 0.1;
 
@@ -153,6 +172,7 @@ export function createReplayParticleFlow(
   let time = PHASE_SECONDS[kind];
   /** The glow pulses on real time, whatever the flow's speed. */
   let pulseTime = 0;
+  let glowTurn = { index: 0, count: 1 };
   let speed = 1;
   if (!outward) flow.update(time);
 
@@ -187,8 +207,7 @@ export function createReplayParticleFlow(
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     if (glow) {
-      const wave = 0.5 + 0.5 * Math.cos((2 * Math.PI * pulseTime) / GLOW_PULSE_SECONDS);
-      glow.material.opacity = glow.opacity * (1 - GLOW_PULSE_DEPTH * (1 - wave));
+      glow.material.opacity = glow.opacity * glowWeight(pulseTime, glowTurn);
     }
   };
   return {
@@ -208,6 +227,11 @@ export function createReplayParticleFlow(
       glow = material && { material, opacity: material.opacity };
       updateMarkers();
     },
+    /** This glow's turn among the glows on the same organ (`glowWeight`). */
+    setGlowTurn(index: number, count: number) {
+      glowTurn = { index, count };
+      updateMarkers();
+    },
     /** How fast the outward flow runs, as a multiple of the authored speed. */
     setSpeed(multiplier: number) {
       if (!Number.isFinite(multiplier) || multiplier <= 0) {
@@ -220,8 +244,9 @@ export function createReplayParticleFlow(
       mesh.count = density > 0 ? burst + Math.round(density * (capacity - burst)) : 0;
       updateMarkers();
     },
-    update(deltaSeconds: number) {
-      pulseTime += deltaSeconds;
+    /** `glowClock`: the glows' shared clock, so glows on one organ stay in turn. */
+    update(deltaSeconds: number, glowClock?: number) {
+      pulseTime = glowClock ?? pulseTime + deltaSeconds;
       // Only the outward flow has a speed; the authored clip always plays at 1x.
       time += outward ? deltaSeconds * speed : deltaSeconds;
       if (!outward) flow.update(deltaSeconds);
