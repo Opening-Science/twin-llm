@@ -15,8 +15,14 @@ import {
   type MapDot,
   type MapLink,
   type PaperHit,
+  figureKey,
+  isPlainNextStep,
+  POPULATION_CHOOSE_MESSAGE,
   POPULATION_EMPTY_MESSAGE,
+  POPULATION_NEXT,
   POPULATION_NO_MATCH_MESSAGE,
+  populationNoFigureMessage,
+  shortPlace,
   populationCoverageNote,
   populationView,
   SYSTEM,
@@ -24,9 +30,6 @@ import {
 
 const ALL_IDS = { causeIds: [493, 494, 589, 976], riskIds: [105, 107, 367] };
 const IMPORTED_ON = "2026-12-20";
-
-const view = (ids = ALL_IDS, importedOn: string | null = IMPORTED_ON) =>
-  populationView({ ...ids, importedOn });
 
 /** The shape's checks, as the plan lists them. */
 const checkShape = (dots: readonly MapDot[], links: readonly MapLink[]) => {
@@ -78,72 +81,153 @@ describe("matching table", () => {
 });
 
 describe("population view", () => {
-  test("with everything imported: 7 dots, 6 links, population view only, no numbers", () => {
-    const result = view();
-    if (result.kind !== "view") throw new Error("expected a view");
+  const SELECTION = {
+    place: "Made-up Land",
+    year: 2021,
+    sex: "both sexes",
+    age: "all ages",
+  };
+  const made = (
+    val: number,
+    lower: number | null = null,
+    upper: number | null = null,
+  ) => ({
+    val,
+    lower,
+    upper,
+  });
+  /** Made-up figures, not IHME data: every pair, with a total for two of them. */
+  const FIGURES = new Map([
+    [figureKey(107, 493), { attributed: made(1000, 800, 1200), total: made(4000) }],
+    [figureKey(107, 494), { attributed: made(500, 400, 600), total: null }],
+    [figureKey(107, 589), { attributed: made(200), total: made(800) }],
+    [figureKey(105, 589), { attributed: made(100), total: null }],
+    [figureKey(367, 493), { attributed: made(900), total: null }],
+  ]);
+  const full = (figures = FIGURES, ids = ALL_IDS) =>
+    populationView({ ...ids, importedOn: IMPORTED_ON, selection: SELECTION, figures });
+  const asView = (result: ReturnType<typeof populationView>) => {
+    if (result.kind !== "view") throw new Error(`expected a view: ${result.message}`);
+    return result;
+  };
+
+  test("with every figure: 6 dots, 5 links, population view only, the comparison offered once", () => {
+    const result = asView(full());
     checkShape(result.dots, result.links);
-    expect(result.dots).toHaveLength(7);
-    expect(result.links).toHaveLength(6);
+    expect(result.dots).toHaveLength(6);
+    expect(result.links).toHaveLength(5);
     expect(result.dots.every((dot) => dot.views.join() === "population")).toBe(true);
     for (const link of result.links) {
       expect(link.kind).toBe("population");
       expect(link.at).toBe(IMPORTED_ON);
       expect(link.sources[0]?.label).toBe(GBD_LOCAL_ATTRIBUTION);
       expect(link.sources.some((source) => source.label.includes("2023"))).toBe(true);
-      expect(link.text.replace("type 2", "")).not.toMatch(/\d/);
+      expect(link.text).toContain("It is about a group, not you.");
+      expect(link.text).not.toMatch(/\d/);
+      expect(link.next).toBeNull();
+      expect((link.size ?? "").length).toBeLessThanOrEqual(200);
     }
+    expect(result.next).toEqual(POPULATION_NEXT);
+    expect(isPlainNextStep(result.next)).toBe(true);
   });
 
-  test("BMI is matched but has no link, so it is not in the view", () => {
-    const result = view();
-    if (result.kind !== "view") throw new Error("expected a view");
-    expect(result.dots.some((dot) => dot.codes.some((c) => c.code === "39156-5"))).toBe(
-      false,
+  test("the size leads with the share when the cause's total is imported, with no range on the share", () => {
+    const size = (id: string) =>
+      asView(full()).links.find((link) => link.id === id)?.size;
+    expect(size("population-107-493")).toBe(
+      "In Made-up Land, 2021, both sexes, all ages, GBD puts about 25 in 100 of the healthy years lost to ischaemic heart disease down to high blood pressure: 1,000 per 100,000 (range 800–1,200).",
     );
-    expect(result.dots.some((dot) => dot.codes.some((c) => c.code === "370"))).toBe(
-      false,
-    );
-  });
-
-  test("glucose and type 2 diabetes is not worded as an ordinary risk", () => {
-    const result = view();
-    if (result.kind !== "view") throw new Error("expected a view");
-    const link = result.links.find((entry) => entry.id === "population-105-976");
-    expect(link?.text).toContain(
-      "Diabetes is diagnosed by high glucose, so this is not a separate risk",
+    expect(size("population-107-494")).toBe(
+      "Made-up Land, 2021, both sexes, all ages: about 500 healthy years lost per 100,000 people (range 400–600).",
     );
   });
 
-  test("a dot carries the person's matching codes, so estimates come through them", () => {
-    const result = view();
-    if (result.kind !== "view") throw new Error("expected a view");
-    const heart = result.dots.find((dot) => dot.id === "gbd-cause-493");
+  test("a pair without a figure for the chosen group is not drawn, and no nearest figure is used", () => {
+    const result = asView(
+      full(new Map([[figureKey(107, 494), FIGURES.get(figureKey(107, 494))!]])),
+    );
+    expect(result.links.map((link) => link.id)).toEqual(["population-107-494"]);
+    expect(result.dots.map((dot) => dot.id).sort()).toEqual([
+      "gbd-cause-494",
+      "gbd-risk-107",
+    ]);
+    expect(full(new Map())).toEqual({
+      kind: "empty",
+      message: populationNoFigureMessage(SELECTION),
+    });
+  });
+
+  test("before a group is chosen it asks for one", () => {
+    expect(populationView({ ...ALL_IDS, importedOn: IMPORTED_ON })).toEqual({
+      kind: "empty",
+      message: POPULATION_CHOOSE_MESSAGE,
+    });
+  });
+
+  test("glucose and type 2 diabetes, and BMI, are not in the view", () => {
+    const result = asView(full());
+    expect(result.links.some((link) => link.id === "population-105-976")).toBe(false);
+    expect(
+      result.dots.some((dot) =>
+        dot.codes.some((c) => c.code === "976" || c.code === "370"),
+      ),
+    ).toBe(false);
+  });
+
+  test("a dot carries the person's matching codes and everyday names", () => {
+    const heart = asView(full()).dots.find((dot) => dot.id === "gbd-cause-493");
     expect(heart?.codes).toEqual([
       { system: SYSTEM.gbdCause, code: "493" },
       { system: SYSTEM.snomed, code: "414545008" },
       { system: SYSTEM.snomed, code: "22298006" },
     ]);
     expect(heart?.organ).toBe("heart");
+    expect(heart?.alsoCalled).toContain("heart disease");
+  });
+
+  test("short place labels keep the size short", () => {
+    expect(shortPlace("United Kingdom of Great Britain and Northern Ireland")).toBe(
+      "the UK",
+    );
+    expect(shortPlace("Switzerland")).toBe("Switzerland");
+    const long = {
+      ...SELECTION,
+      place: shortPlace("United Kingdom of Great Britain and Northern Ireland"),
+      age: "age-standardised",
+    };
+    const result = asView(
+      populationView({
+        ...ALL_IDS,
+        importedOn: IMPORTED_ON,
+        selection: long,
+        figures: new Map([
+          [
+            figureKey(107, 589),
+            { attributed: made(99999, 88888, 111111), total: made(222222) },
+          ],
+        ]),
+      }),
+    );
+    expect((result.links[0]?.size ?? "").length).toBeLessThanOrEqual(200);
   });
 
   test("nothing imported: no links, and it says how to add the data", () => {
-    expect(view(ALL_IDS, null)).toEqual({
+    expect(populationView({ ...ALL_IDS, importedOn: null })).toEqual({
       kind: "empty",
       message: POPULATION_EMPTY_MESSAGE,
     });
   });
 
   test("an id missing from the imported data drops its links", () => {
-    const result = view({ causeIds: [493, 494, 589, 976], riskIds: [107, 367] });
-    if (result.kind !== "view") throw new Error("expected a view");
+    const result = asView(
+      full(FIGURES, { causeIds: [493, 494, 589], riskIds: [107, 367] }),
+    );
     expect(result.links.map((link) => link.id).sort()).toEqual([
       "population-107-493",
       "population-107-494",
       "population-107-589",
       "population-367-493",
     ]);
-    expect(result.dots.some((dot) => dot.id === "gbd-risk-105")).toBe(false);
-    expect(result.dots.some((dot) => dot.id === "gbd-cause-976")).toBe(false);
   });
 
   test("the made-up risk export holds none of the linked causes, so the view says so", () => {
@@ -154,23 +238,29 @@ describe("population view", () => {
       riskIds: parsed.rows.flatMap((row) => (row.reiId === null ? [] : [row.reiId])),
     };
     expect(ids.riskIds).toContain(107);
-    expect(view(ids)).toEqual({ kind: "empty", message: POPULATION_NO_MATCH_MESSAGE });
+    expect(populationView({ ...ids, importedOn: IMPORTED_ON })).toEqual({
+      kind: "empty",
+      message: POPULATION_NO_MATCH_MESSAGE,
+    });
   });
 });
 
 describe("genes view", () => {
   const { dots, links } = genesView();
 
-  test("three variants, each joined to a trait by one checked paper", () => {
-    checkShape(dots, links);
+  test("two variants, each joined to a trait by one checked paper, four dots that each say something", () => {
+    const ids = new Set(dots.map((dot) => dot.id));
+    expect(ids.size).toBe(4);
+    for (const link of links) {
+      expect(ids.has(link.from) && ids.has(link.to)).toBe(true);
+      expect(link.kind).toBe("research");
+      expect(link.window).toBeNull();
+      expect(link.at).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
     expect(links.map((link) => link.sources[0]?.ref)).toEqual([
       "https://doi.org/10.1046/j.1365-2125.1999.00898.x",
       "https://doi.org/10.1038/ng826",
-      "https://doi.org/10.1086/377590",
     ]);
-    expect(links.every((link) => link.kind === "research" && link.window === null)).toBe(
-      true,
-    );
   });
 
   test("wording is about groups of people, and no dot names an allele", () => {
@@ -190,17 +280,40 @@ describe("genes view", () => {
     ).toBe(false);
   });
 
-  test("ACTN3 and the CYP1A2 smoker-only finding are low confidence; lactase is high", () => {
+  test("caffeine leads with the plain finding and keeps the ratio with its source; lactase has no size", () => {
+    const caffeine = links.find((link) => link.id === "gene-rs762551");
+    expect(
+      caffeine?.size?.startsWith(
+        "Faster in 51 smokers, no difference in 185 non-smokers",
+      ),
+    ).toBe(true);
+    expect(caffeine?.size).not.toContain("1.37");
+    expect(caffeine?.sources[0]?.label).toContain("1.37 against 0.88 in smokers");
+    expect(links.find((link) => link.id === "gene-rs4988235")?.size).toBeNull();
+    expect(links.every((link) => (link.size ?? "").length <= 200)).toBe(true);
+    expect(dots.every((dot) => (dot.alsoCalled?.length ?? 0) > 0)).toBe(true);
+  });
+
+  test("every next step is something to look at or ask, with no advice or prediction", () => {
+    for (const link of links) {
+      expect(link.next).not.toBeNull();
+      expect(isPlainNextStep(link.next as NonNullable<MapLink["next"]>)).toBe(true);
+      expect(link.next?.text).not.toMatch(
+        /\b(diet|eat|avoid|train|should|risk of|you will|likely)\b/i,
+      );
+    }
+  });
+
+  test("the smoker-only caffeine finding is low confidence; lactase is high", () => {
     const level = (rsid: string) =>
       links.find((link) => link.id === `gene-${rsid}`)?.confidence.level;
-    expect(level("rs1815739")).toBe("low");
     expect(level("rs762551")).toBe("low");
     expect(level("rs4988235")).toBe("high");
   });
 
-  test("APOE and MTHFR are left out", () => {
+  test("APOE, MTHFR and ACTN3 are left out", () => {
     const rsids = dots.flatMap((dot) => dot.codes.map((c) => c.code));
-    for (const rsid of ["rs429358", "rs7412", "rs1801133", "rs1801131"]) {
+    for (const rsid of ["rs429358", "rs7412", "rs1801133", "rs1801131", "rs1815739"]) {
       expect(rsids).not.toContain(rsid);
     }
   });
@@ -270,7 +383,22 @@ describe("attaching papers", () => {
   });
 
   test("population links keep their GBD sources only", async () => {
-    const result = view();
+    const result = populationView({
+      ...ALL_IDS,
+      importedOn: IMPORTED_ON,
+      selection: {
+        place: "Made-up Land",
+        year: 2021,
+        sex: "both sexes",
+        age: "all ages",
+      },
+      figures: new Map([
+        [
+          figureKey(107, 494),
+          { attributed: { val: 1, lower: null, upper: null }, total: null },
+        ],
+      ]),
+    });
     if (result.kind !== "view") throw new Error("expected a view");
     const link = result.links[0] as MapLink;
     expect(

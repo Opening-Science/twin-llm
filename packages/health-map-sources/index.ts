@@ -18,11 +18,20 @@ export {
   type PaperSearch,
 } from "./papers";
 export {
+  figureKey,
+  POPULATION_CHOOSE_MESSAGE,
   POPULATION_EMPTY_MESSAGE,
+  POPULATION_NEXT,
   POPULATION_NO_MATCH_MESSAGE,
+  POPULATION_PAIRS,
+  populationNoFigureMessage,
+  shortPlace,
   populationCoverageNote,
   populationView,
   type GbdImported,
+  type PairFigure,
+  type PopulationFigure,
+  type PopulationSelection,
   type PopulationView,
 } from "./population";
 export * from "./shape";

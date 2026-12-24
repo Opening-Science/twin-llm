@@ -1,6 +1,7 @@
 /**
  * The health map's shared shape, as ~/Developer/plans/health-map-plan.md gives
- * it (confirmed 24 Dec 2026). The Language model chat owns it in
+ * it (confirmed 24 Dec 2026, with the optional fields of feat/health-map-core
+ * b55d7950). The Language model chat owns it in
  * `packages/health-map/`; until that package is on main this copy lets the
  * sources build against it. Replace these with an import from there.
  */
@@ -16,6 +17,8 @@ export type MapDot = Readonly<{
   views: readonly MapView[];
   codes: readonly MapCode[];
   organ: string | null;
+  /** Everyday names for the dot, up to 12. */
+  alsoCalled?: readonly string[];
 }>;
 
 export type MapSource = Readonly<{ label: string; ref: string }>;
@@ -32,7 +35,24 @@ export type MapLink = Readonly<{
   sources: readonly MapSource[];
   window: Readonly<{ start: string; end: string }> | null;
   confidence: Readonly<{ level: "low" | "medium" | "high"; reason: string }>;
+  /** How big the effect is, with its numbers, from the source; null when it gives none. */
+  size?: string | null;
+  /** What to look at or ask next. */
+  next?: NextStep | null;
 }>;
+
+export type NextStep = Readonly<{
+  text: string;
+  sources: readonly MapSource[];
+  openQuestion: boolean;
+}>;
+
+/** The words a next step may not use, as the map's own check has them. */
+const NOT_A_NEXT_STEP =
+  /\b(?:treat\w*|diagnos\w*|prescri\w*|doses?|dosage|medication\w*|cure[sd]?|causes?|caused|leads? to|because)\b/i;
+
+export const isPlainNextStep = (next: NextStep): boolean =>
+  !NOT_A_NEXT_STEP.test(next.text) && (next.openQuestion || next.sources.length > 0);
 
 /**
  * Code systems. LOINC, SNOMED CT and RxNorm are their FHIR system URIs; rsIDs
