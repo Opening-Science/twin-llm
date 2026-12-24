@@ -593,6 +593,12 @@ export const buildRecap = (
   };
 };
 
+/** True when a recap has no card drawn from data: only its opening, tips and closing. */
+export const recapIsEmpty = (recap: Pick<Recap, "cards">): boolean =>
+  recap.cards.every(
+    (card) => card.kind === "intro" || card.kind === "steps" || card.kind === "share",
+  );
+
 const storyOf = (
   COPY: RecapCopy,
   history: readonly RecapDay[],

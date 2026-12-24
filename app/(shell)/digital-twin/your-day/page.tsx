@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import {
@@ -25,6 +26,8 @@ import {
   YOUR_DAY_ZONE_COOKIE,
   zoneFromCookie,
 } from "@/features/digital-twin/day/your-day-zone";
+import { PICKED_PERSON_COPY } from "@/features/digital-twin/picked-person";
+import { pickedPerson } from "@/features/digital-twin/picked-person-server";
 import {
   TwinHeroDayBody,
   TwinHeroDayPending,
@@ -53,12 +56,38 @@ const COPY = YOUR_DAY_COPY.personal;
  * links redirect here.
  */
 
-async function PersonalReplay({ query }: Readonly<{ query: SelectionQuery }>) {
+type ReplayQuery = SelectionQuery & Readonly<{ subject?: string | string[] }>;
+
+const REPLAY = PICKED_PERSON_COPY.replay;
+
+/**
+ * Said in place of the replay when the person picked on Your Twin is not you:
+ * Replay reads only your own readings, and never plays them under their body.
+ */
+const NotYourDay = ({ text }: Readonly<{ text: string }>) => (
+  <section className="surface mt-6 px-4 py-5 text-sm">
+    <p role="status">{text}</p>
+    <p className="text-muted-foreground mt-2">{REPLAY.pickYourself}</p>
+    <p className="mt-3">
+      <Link href={REPLAY.twinHref} className="underline">
+        {REPLAY.backToTwin}
+      </Link>
+    </p>
+  </section>
+);
+
+async function PersonalReplay({ query }: Readonly<{ query: ReplayQuery }>) {
   const gate = await vaultDecisionForPage();
   if (!gate.ok) return (await lockedScreen({ headingLevel: 2 })) ?? <p>{COPY.signIn}</p>;
   if (!gate.actorId || !gate.keys) return <p>{COPY.unlock}</p>;
   const userId = await findAppUserId(gate.actorId);
   if (!userId) return <p>{COPY.noAccount}</p>;
+  const who = await pickedPerson(
+    userId,
+    Array.isArray(query.subject) ? query.subject[0] : query.subject,
+  );
+  if (who.kind === "subject") return <NotYourDay text={REPLAY.subject(who.name)} />;
+  if (who.kind !== "own") return <NotYourDay text={REPLAY[who.kind]} />;
   // The zone comes from a first-party cookie, never the URL (your-day-zone.ts).
   const stored = (await cookies()).get(YOUR_DAY_ZONE_COOKIE)?.value;
   const timeZone = zoneFromCookie(stored);
@@ -108,7 +137,7 @@ async function PersonalReplay({ query }: Readonly<{ query: SelectionQuery }>) {
 
 export default function YourDayPage({
   searchParams,
-}: Readonly<{ searchParams: Promise<SelectionQuery> }>) {
+}: Readonly<{ searchParams: Promise<ReplayQuery> }>) {
   return (
     <>
       {/* Opened directly, Your Twin is not mounted: Your Day reads its body itself (#1069). */}
@@ -124,7 +153,7 @@ export default function YourDayPage({
 
 async function DayReplay({
   searchParams,
-}: Readonly<{ searchParams: Promise<SelectionQuery> }>) {
+}: Readonly<{ searchParams: Promise<ReplayQuery> }>) {
   const query = await searchParams;
   const personal = dataMode() === "personal";
   return personal ? <PersonalReplay query={query} /> : <SyntheticReplay query={query} />;
