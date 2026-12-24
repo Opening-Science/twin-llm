@@ -37,6 +37,7 @@ import { shareRoute } from "./recap-route";
 import { RecapReceipt } from "./recap-receipt";
 import { shareChartOf } from "./recap-share-chart";
 import { type TwinCapture } from "../kiosk/kiosk-twin";
+import { createCaptureWait } from "./recap-twin-capture";
 import {
   type Poster,
   posterFile,
@@ -175,7 +176,8 @@ export const RecapStory = ({
   const fill = useRef<HTMLSpanElement>(null);
   const cardElement = useRef<HTMLElement>(null);
   const press = useRef<Press | null>(null);
-  const twinCapture = useRef<TwinCapture | null>(null);
+  // The closing card's twin, once it has finished its sweep (recap-twin-capture.ts).
+  const [twinWait] = useState(createCaptureWait);
   const root = useRef<HTMLDivElement>(null);
   const sheetElement = useRef<HTMLElement>(null);
 
@@ -209,9 +211,10 @@ export const RecapStory = ({
     trapRef.current = trap;
   });
 
-  const onTwinCapture = useCallback((capture: TwinCapture | null) => {
-    twinCapture.current = capture;
-  }, []);
+  const onTwinCapture = useCallback(
+    (capture: TwinCapture | null) => twinWait.set(capture),
+    [twinWait],
+  );
   const card = recap.cards[index]!;
   const last = index === count - 1;
 
@@ -393,7 +396,7 @@ export const RecapStory = ({
     setSaving("busy");
     const poster = posterOf(element);
     const ok = poster
-      ? await savePoster(element, poster, fileName, twinCapture.current?.() ?? null)
+      ? await savePoster(element, poster, fileName, (await twinWait.next())?.() ?? null)
       : await saveShareCard(element, text, fileName, pictureOf(element), chart);
     setSaving(ok ? "done" : "idle");
   };
@@ -412,7 +415,9 @@ export const RecapStory = ({
     const poster = posterOf(element);
     void (
       poster
-        ? posterFile(element, poster, fileName, twinCapture.current?.() ?? null)
+        ? twinWait
+            .next()
+            .then((capture) => posterFile(element, poster, fileName, capture?.() ?? null))
         : shareCardFile(element, text, fileName, pictureOf(element), chart)
     )
       .then((file) => {

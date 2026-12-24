@@ -7,6 +7,7 @@ import { type ViewerAvailability } from "../day/your-day-viewer";
 import { type TwinCapture } from "../kiosk/kiosk-twin";
 
 import { useRecapCopy } from "./recap-copy-context";
+import { SWEEP_SETTLE_MS, twinSettled } from "./recap-twin-capture";
 
 /**
  * Your twin on a recap card (#1018), from the views the site already has,
@@ -56,14 +57,21 @@ const useSweep = (sweep: "down" | "up" | undefined, live: boolean, reduced: bool
   const end: Layer = sweep === "down" ? "organs" : "surface";
   const [loaded, setLoaded] = useState(false);
   const [swept, setSwept] = useState(false);
+  const [ended, setEnded] = useState(false);
   const onAnatomyReady = useCallback(() => setLoaded(true), []);
   useEffect(() => {
     if (!live || reduced || sweep === undefined || !loaded) return;
     const timer = window.setTimeout(() => setSwept(true), SWEEP_HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [live, reduced, sweep, loaded]);
+  useEffect(() => {
+    if (!swept || reduced) return;
+    const timer = window.setTimeout(() => setEnded(true), SWEEP_SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [swept, reduced]);
   const layer: Layer = sweep === undefined ? "surface" : reduced || swept ? end : start;
-  return { layer, onAnatomyReady };
+  const settled = twinSettled({ sweeping: sweep !== undefined, reduced, swept, ended });
+  return { layer, onAnatomyReady, settled };
 };
 
 export const RecapTwin = ({
@@ -101,7 +109,20 @@ export const RecapTwin = ({
   /** What the twin shows, for screen readers, when it is more than the twin. */
   label?: string;
 }>) => {
-  const { layer, onAnatomyReady } = useSweep(bodyUrl ? undefined : sweep, live, reduced);
+  const { layer, onAnatomyReady, settled } = useSweep(
+    bodyUrl ? undefined : sweep,
+    live,
+    reduced,
+  );
+  // Save gets the twin only once it has finished moving; null while it sweeps.
+  const [capture, setCapture] = useState<TwinCapture | null>(null);
+  const keepCapture = useCallback(
+    (next: TwinCapture | null) => setCapture(() => next),
+    [],
+  );
+  useEffect(() => {
+    onCapture?.(settled ? capture : null);
+  }, [onCapture, settled, capture]);
   const COPY = useRecapCopy();
   return (
     <div
@@ -118,7 +139,7 @@ export const RecapTwin = ({
           bodyUrl={bodyUrl}
           layer={layer}
           onAnatomyReady={onAnatomyReady}
-          onCapture={onCapture}
+          onCapture={onCapture ? keepCapture : undefined}
           clip={clip}
           // Recap keeps the atlas Your Twin shows for the body.
           hraOrgans={false}
