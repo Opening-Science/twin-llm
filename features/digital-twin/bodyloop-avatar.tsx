@@ -1268,7 +1268,9 @@ export const BodyLoopAvatar = ({
                     }
                     onLoad={anatomy.onLoad}
                     onPick={onPick}
-                    onHeartFocus={onHeartFocus}
+                    // While apart a tapped heart comes to the front itself; flying to
+                    // where it was would leave the view empty.
+                    onHeartFocus={apartOn ? undefined : onHeartFocus}
                     explode={motion.clip ? null : explode}
                   />
                 )}

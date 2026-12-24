@@ -344,8 +344,11 @@ function ReferenceAtlas({
   }, [box, camera, handoff, height, invalidate, matched, placement, width]);
 
   // A selected organ (clicked, or a chart's "Show anatomy") is what the camera
-  // frames; else a region request (Recap's heart); else the whole body.
-  const focus = selected ?? cameraRequest;
+  // frames; else a region request (Recap's heart); else the whole body. While
+  // the body is apart the picked organ comes to the front itself, so the camera
+  // keeps the whole view.
+  const framed = apart ? undefined : selected;
+  const focus = framed ?? cameraRequest;
   useLayoutEffect(() => {
     const orbit = orbitRef.current;
     const zoom = fittedZoom.current;
@@ -360,10 +363,10 @@ function ReferenceAtlas({
     )
       return;
     // An organ or region asked for before the meshes are ready waits for them.
-    if ((selected || cameraRequest) && !atlas) return;
+    if ((framed || cameraRequest) && !atlas) return;
     const from = yourDayCameraPose(camera, orbit.target, zoom);
     const home = matchedPose.current;
-    const organ = selected && atlas ? organWorldBox(atlas, selected) : null;
+    const organ = framed && atlas ? organWorldBox(atlas, framed) : null;
     const region = cameraRequest?.region;
     // The region's own meshes when the atlas has them (HRA); else the fractions.
     const to = yourDayRegionPose(
@@ -398,10 +401,10 @@ function ReferenceAtlas({
     camera,
     cameraRequest,
     focus,
+    framed,
     height,
     invalidate,
     placement,
-    selected,
     width,
   ]);
 
@@ -500,13 +503,15 @@ function ReferenceAtlas({
         // own gate. BodyParts3D (Recap, the fallback) has nothing to pick, so it
         // keeps main's opaque organs until there are vitals to show.
         standaloneEffects={organView || showVitals ? renderEffects : undefined}
-        glowCues={glowCues}
+        // The glow lights organs where they sit, so it waits while the body is apart.
+        glowCues={apart ? NO_GLOW_CUES : glowCues}
         glowPlaying={playing}
         glowReducedMotion={reducedMotion}
         explode={explode}
       />
     ),
     [
+      apart,
       explode,
       atlasId,
       atlasRetry,
