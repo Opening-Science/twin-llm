@@ -39,6 +39,7 @@ import { shareChartOf } from "./recap-share-chart";
 import {
   createCaptureWait,
   saveStillWanted,
+  showCard,
   type TwinPicture,
 } from "./recap-twin-capture";
 import {
@@ -222,13 +223,14 @@ export const RecapStory = ({
   const card = recap.cards[index]!;
   // Which card is shown, for a Save that waits on its twin.
   const shownCardKey = useRef("");
-  useEffect(() => {
-    shownCardKey.current = `${recap.period}:${card.id}`;
-    // Recap closed (or the card changing): no card is shown until the next one says so.
-    return () => {
-      shownCardKey.current = "";
-    };
-  }, [recap.period, card.id]);
+  const setShownCard = useCallback((key: string) => {
+    shownCardKey.current = key;
+  }, []);
+  // Recap closed (or the card changing): no card is shown until the next one says so.
+  useEffect(
+    () => showCard(setShownCard, `${recap.period}:${card.id}`),
+    [recap.period, card.id, setShownCard],
+  );
   const last = index === count - 1;
 
   const periodHref = useCallback(

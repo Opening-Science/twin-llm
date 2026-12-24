@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 
 import { stepSweep, sweepAtRest, SWEEP_SECONDS } from "../anatomy/sweep-step";
 import {
+  connectTwin,
   createCaptureWait,
   createTwinReporter,
   saveStillWanted,
+  showCard,
 } from "./recap-twin-capture";
 
 const still = () => "data:image/png;base64,synthetic";
@@ -85,6 +88,7 @@ describe("RecapTwin's wiring, from the drawing to Save", () => {
     const reporter = createTwinReporter();
     reporter.to((twin) => wait.set(twin));
     reporter.capture(still);
+    reporter.drawn("drawn");
     return { wait, reporter };
   };
 
@@ -140,5 +144,80 @@ describe("RecapTwin's wiring, from the drawing to Save", () => {
     });
     expect(step.progress).toBe(0.5);
     expect(sweepAtRest(step.progress, step.goal)).toBe(false);
+  });
+});
+
+describe("a twin still loading is waited for", () => {
+  test("Save before the body has drawn gets it once it has", async () => {
+    const wait = createCaptureWait();
+    const reporter = createTwinReporter();
+    reporter.to((twin) => wait.set(twin));
+    reporter.capture(still);
+    reporter.rest(true);
+    const saved = wait.next(1000);
+    let done = false;
+    void saved.then(() => (done = true));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(done).toBe(false);
+    reporter.drawn("drawn");
+    expect(await saved).toBe(still);
+  });
+
+  test("a body that failed to load is no twin: nothing to wait for", async () => {
+    const wait = createCaptureWait();
+    const reporter = createTwinReporter();
+    reporter.to((twin) => wait.set(twin));
+    reporter.capture(still);
+    reporter.drawn("failed");
+    expect(await wait.next(1000)).toBeNull();
+  });
+});
+
+describe("the effects RecapTwin and RecapStory run", () => {
+  const source = (file: string) =>
+    readFileSync(new URL(`./${file}`, import.meta.url), "utf8").replace(/\s+/g, " ");
+
+  test("RecapTwin: connected, the twin reports; on leaving, Save stops waiting", async () => {
+    const wait = createCaptureWait();
+    const reporter = createTwinReporter();
+    const cleanup = connectTwin(reporter, (twin) => wait.set(twin));
+    reporter.capture(still);
+    reporter.drawn("drawn");
+    reporter.rest(false);
+    const saved = wait.next(5000);
+    cleanup();
+    expect(await saved).toBeNull();
+    // Gone for good: a late report from the old twin reaches no one.
+    reporter.rest(true);
+    expect(await wait.next(10)).toBeNull();
+  });
+
+  test("RecapStory: the shown card is known while shown, and none once it goes", () => {
+    const shown = { current: "" };
+    const cleanup = showCard((key) => (shown.current = key), "30d:share");
+    expect(saveStillWanted("30d:share", shown.current)).toBe(true);
+    cleanup();
+    expect(saveStillWanted("30d:share", shown.current)).toBe(false);
+  });
+
+  test("both components run these as their effects", () => {
+    expect(source("recap-twin.tsx")).toContain(
+      "useEffect( () => (onCapture ? connectTwin(reporter, onCapture) : undefined),",
+    );
+    expect(source("recap-twin.tsx")).toContain(
+      "onSweepRest={onCapture ? reporter.rest : undefined}",
+    );
+    expect(source("recap-twin.tsx")).toContain(
+      "onCapture={onCapture ? reporter.capture : undefined}",
+    );
+    expect(source("recap-twin.tsx")).toContain(
+      "onDrawn={onCapture ? reporter.drawn : undefined}",
+    );
+    expect(source("recap-story.tsx")).toContain(
+      "useEffect( () => showCard(setShownCard, `${recap.period}:${card.id}`),",
+    );
+    expect(source("recap-story.tsx")).toContain(
+      "if (!saveStillWanted(startedOn, shownCardKey.current))",
+    );
   });
 });
