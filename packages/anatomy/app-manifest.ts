@@ -32,9 +32,16 @@ export type AnatomyManifest = Readonly<{ version: 1; files: readonly ManifestFil
 /**
  * Held back from the app until their licence is settled (docs/anatomy.md):
  * BodyParts3D's written relicence confirmation is pending, and the glucose
- * particles are baked along its vessels. The website is not affected.
+ * particles are baked along its vessels. The peripheral nerves are CC BY-SA
+ * 4.0 (Z-Anatomy) and stay out of the apps until their licence is decided,
+ * though they now have a download. The website is not affected.
  */
-export const LICENCE_PENDING: readonly string[] = ["bodyparts3d", "glucose-particles"];
+export const LICENCE_PENDING: readonly string[] = [
+  "bodyparts3d",
+  "glucose-particles",
+  "nerves.hra-f",
+  "nerves.hra-m",
+];
 
 /** The ids in a comma list such as `TWINLLM_ANATOMY_BUNDLED=hra-f,hra-m`. */
 export const parseIdList = (value: string | undefined): readonly string[] =>

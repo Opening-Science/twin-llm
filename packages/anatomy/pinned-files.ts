@@ -8,7 +8,7 @@ import {
 } from "./effects";
 import { FITTED_ATLASES } from "./fitted-atlases";
 import { ATLAS_IDS, ATLASES, type AtlasEntry } from "./manifest";
-import { NERVE_ATLAS_IDS, NERVES } from "./nerves";
+import { NERVE_ATLAS_IDS, NERVES, NERVES_RELEASE_TAG, type NerveEntry } from "./nerves";
 import {
   RIGGED_ATTRIBUTION,
   RIGGED_BODIES,
@@ -22,6 +22,7 @@ import {
   S0859_NAME,
   S0859_PIN,
   S0859_URL,
+  RIBCAGE_RELEASE_TAG,
   SKELETON_MAX_BYTES,
 } from "./skeletons";
 
@@ -115,8 +116,10 @@ export const skeletonPin = (
   sha256: pin.sha256,
   attribution: S0859_ATTRIBUTION,
   licenceUrl: S0859_LICENCE_URL,
-  fallback:
-    "It is not published yet: copy the pinned open-anatomy build into the anatomy dir by hand.",
+  redirectHosts: RIGGED_RELEASE_HOSTS,
+  fallback: pin.url
+    ? `It comes from release ${RIBCAGE_RELEASE_TAG}.`
+    : "It is not published yet: copy the pinned open-anatomy build into the anatomy dir by hand.",
 });
 
 /** Made here by Blender, never downloaded (packages/anatomy/fitted-atlases.ts). */
@@ -138,21 +141,24 @@ const fittedPins = (): readonly PinnedFile[] =>
     }),
   );
 
-/** Baked here from Z-Anatomy, never downloaded yet (packages/anatomy/nerves.ts). */
+/** Made from Z-Anatomy by `fit_nerves.py`; downloaded from their own release (packages/anatomy/nerves.ts). */
+export const nervePin = (entry: NerveEntry): PinnedFile => ({
+  id: `nerves.${entry.atlasId}`,
+  name: entry.name,
+  url: entry.url,
+  fileName: entry.fileName,
+  bytes: entry.bytes,
+  sha256: entry.sha256,
+  attribution: entry.attribution,
+  licenceUrl: entry.licenceUrl,
+  redirectHosts: RIGGED_RELEASE_HOSTS,
+  fallback: entry.url
+    ? `It comes from release ${NERVES_RELEASE_TAG}.`
+    : "It is not published yet: build it with scripts/blender/fit_nerves.py (docs/anatomy.md).",
+});
+
 const nervePins = (): readonly PinnedFile[] =>
-  NERVE_ATLAS_IDS.map((atlasId) => {
-    const entry = NERVES[atlasId];
-    return {
-      id: `nerves.${atlasId}`,
-      name: entry.name,
-      url: entry.url,
-      fileName: entry.fileName,
-      bytes: entry.bytes,
-      sha256: entry.sha256,
-      attribution: entry.attribution,
-      licenceUrl: entry.licenceUrl,
-    };
-  });
+  NERVE_ATLAS_IDS.map((atlasId) => nervePin(NERVES[atlasId]));
 
 /** Every pinned anatomy file, in a fixed order. */
 export const allPinnedFiles = (): readonly PinnedFile[] => [
