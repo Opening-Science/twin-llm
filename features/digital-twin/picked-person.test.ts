@@ -4,6 +4,7 @@ import { DEMO_SUBJECT_ID, defaultSubjectId } from "./demo-subject";
 import {
   otherPeriodLinks,
   PICKED_PERSON_COPY,
+  recapBase,
   recapDecision,
   replayDecision,
   replayHref,
@@ -12,6 +13,8 @@ import {
   type SubjectRow,
 } from "./picked-person";
 import { recapHref } from "./recap/recap-open";
+import { recapLink } from "./recap/recap-link";
+import { parseTimeSelection, selectionSearch } from "./day/time-selection";
 import { buildRecap, recapIsEmpty } from "./recap/recap-model";
 import { personalHistory } from "./recap/recap-personal-history";
 import { recapDemoDays } from "./recap/recap-demo";
@@ -209,5 +212,43 @@ describe("from the person Your Twin shows to each page", () => {
       kind: "notice",
       text: PICKED_PERSON_COPY.replay.unknown,
     });
+  });
+});
+
+describe("on the demo body, changing period or date keeps the demo body", () => {
+  test("Recap's own address keeps subject=demo, for a reload, a period and an empty notice's links", () => {
+    const base = recapBase(DEMO_SUBJECT_ID);
+    expect(base).toBe("/digital-twin/recap?subject=demo");
+    expect(recapLink(base, { period: "30d" })).toBe(
+      "/digital-twin/recap?subject=demo&period=30d",
+    );
+    expect(
+      otherPeriodLinks(base, "7d").every((one) => one.href.includes("subject=demo")),
+    ).toBe(true);
+    expect(recapBase(null)).toBe("/digital-twin/recap");
+  });
+
+  test("Replay's date change keeps subject=demo, and the page still plays your day on it", async () => {
+    const day = parseTimeSelection({ date: "2026-12-20" }, "2026-12-24").selection;
+    const search = selectionSearch(day, DEMO_SUBJECT_ID);
+    expect(search).toBe("date=2026-12-20&subject=demo");
+    const subject = new URLSearchParams(search).get("subject") ?? undefined;
+    expect(replayDecision(await resolvePickedPerson(subject, lookup), false)).toEqual({
+      kind: "own",
+      onDemoBody: true,
+    });
+    expect(selectionSearch(day)).toBe("date=2026-12-20");
+  });
+
+  test("a people list that failed is not shared as a pick of the demo", () => {
+    expect(subjectToShare(DEMO_SUBJECT_ID, false, true)).toBeNull();
+    expect(subjectToShare(DEMO_SUBJECT_ID, false, false)).toBe(DEMO_SUBJECT_ID);
+  });
+
+  test("the demo body's line, for your own Recap and for someone without a scan", () => {
+    expect(PICKED_PERSON_COPY.recap.onDemoBody).toStartWith("Your own readings.");
+    expect(PICKED_PERSON_COPY.recap.subjectOnDemoBody).toContain(
+      "not a scan of this person",
+    );
   });
 });

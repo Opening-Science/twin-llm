@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -87,6 +87,8 @@ export function YourDayScreen({
   children?: ReactNode;
 }>) {
   const router = useRouter();
+  // Whose body the day plays on (?subject=) stays when the date changes.
+  const subject = useSearchParams().get("subject");
   const [busy, startTransition] = useTransition();
   const [loaded, setLoaded] = useState<Readonly<Record<string, YourDayDemo>>>({});
   const asked = useRef(new Set<string>());
@@ -151,7 +153,9 @@ export function YourDayScreen({
   }, [needDay, rangeDays]);
 
   const change = (next: TimeSelection) =>
-    startTransition(() => router.push(`?${selectionSearch(next)}`, { scroll: false }));
+    startTransition(() =>
+      router.push(`?${selectionSearch(next, subject)}`, { scroll: false }),
+    );
 
   const renderRange = useCallback(
     (day: string, pickDay: (day: string) => void, view: RangeCardsView) =>

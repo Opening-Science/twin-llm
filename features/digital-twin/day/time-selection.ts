@@ -128,12 +128,17 @@ export const parseTimeSelection = (
 };
 
 /** The query string of a selection. */
-export const selectionSearch = (selection: TimeSelection): string =>
-  new URLSearchParams(
-    selection.mode === "day"
+/** The address's query for a selection; `subject` keeps whose body the day plays on. */
+export const selectionSearch = (
+  selection: TimeSelection,
+  subject?: string | null,
+): string =>
+  new URLSearchParams({
+    ...(selection.mode === "day"
       ? { date: selection.day }
-      : { start: selection.start, end: selection.end },
-  ).toString();
+      : { start: selection.start, end: selection.end }),
+    ...(subject ? { subject } : {}),
+  }).toString();
 
 export const selectionHref = (selection: TimeSelection): string =>
   `${YOUR_DAY_HREF}?${selectionSearch(selection)}`;

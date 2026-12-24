@@ -41,8 +41,21 @@ export const replayHref = (subjectId?: string): string =>
  * or the one shown when nobody picked (Self, else the first scanned person,
  * else the demo). Null in a preview, and before the list decides.
  */
-export const subjectToShare = (subjectId: string, preview: boolean): string | null =>
-  preview || subjectId === "" ? null : subjectId;
+export const subjectToShare = (
+  subjectId: string,
+  preview: boolean,
+  /** The people list failed: the demo then stands in, and is not a pick. */
+  listFailed = false,
+): string | null => (preview || listFailed || subjectId === "" ? null : subjectId);
+
+/**
+ * Recap's own address, which a reload, a period or a card link starts from:
+ * it keeps the person picked, the demo body included.
+ */
+export const recapBase = (subject: string | null): string =>
+  subject
+    ? `/digital-twin/recap?${new URLSearchParams({ subject }).toString()}`
+    : "/digital-twin/recap";
 
 /** An empty Recap's way to its other periods, keeping whose Recap it is. */
 export const otherPeriodLinks = (
@@ -71,6 +84,9 @@ export const PICKED_PERSON_COPY = {
     /** The line every card carries when your own Recap stands beside the demo body. */
     onDemoBody:
       "Your own readings. The demo body is a reference body, not a scan of you · not clinical advice",
+    /** Another person's Recap when they have no scan: the demo body stands in. */
+    subjectOnDemoBody:
+      "Readings from a linked device. The demo body is a reference body, not a scan of this person · not clinical advice",
   },
   replay: {
     unknown:

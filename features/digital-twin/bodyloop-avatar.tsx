@@ -330,6 +330,8 @@ export const BodyLoopAvatar = ({
   );
   // Previews know their subjects up front; live, the list (or its failure) decides.
   const [subjectsReady, setSubjectsReady] = useState(preview !== undefined);
+  // The people list failed: the demo stands in, and is not shared as a pick.
+  const [subjectsFailed, setSubjectsFailed] = useState(false);
   const [demoSexPick, setDemoSexPick] = useState<DemoSexPick | null>(null);
   const subjectId =
     subjectsReady || isDemoSubject(chosenSubjectId)
@@ -340,9 +342,9 @@ export const BodyLoopAvatar = ({
   // (Self, else the first scanned person, else the demo): Recap and Replay
   // follow it, so they never play your readings under someone else's body.
   useEffect(() => {
-    const shared = subjectToShare(subjectId, preview !== undefined);
+    const shared = subjectToShare(subjectId, preview !== undefined, subjectsFailed);
     if (shared !== null) onSubjectChange?.(shared);
-  }, [onSubjectChange, preview, subjectId]);
+  }, [onSubjectChange, preview, subjectId, subjectsFailed]);
   const currentLists = scanLists?.subjectId === subjectId ? scanLists : null;
   const loadingScanLists =
     preview === undefined && Boolean(subjectId) && !isDemo && !currentLists;
@@ -440,10 +442,12 @@ export const BodyLoopAvatar = ({
     let cancelled = false;
     void loadSubjects({
       bodyLoopConfigured,
+      // A refused list (a locked vault, an error) is a failure, not "no people".
       fetchSubjects: () =>
-        fetch("/api/vitronic/subjects").then((response) =>
-          response.ok ? response.json() : null,
-        ),
+        fetch("/api/vitronic/subjects").then((response) => {
+          if (!response.ok) throw new Error(`subjects ${response.status}`);
+          return response.json();
+        }),
     })
       .then((rows) => {
         if (cancelled) return;
@@ -459,6 +463,7 @@ export const BodyLoopAvatar = ({
       .catch(() => {
         if (cancelled) return;
         setSubjectId(DEMO_SUBJECT_ID);
+        setSubjectsFailed(true);
         setSubjectsReady(true);
       });
     return () => {

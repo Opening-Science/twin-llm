@@ -9,8 +9,10 @@ import Link from "next/link";
 import {
   otherPeriodLinks,
   PICKED_PERSON_COPY,
+  recapBase,
   recapDecision,
 } from "@/features/digital-twin/picked-person";
+import { DEMO_SUBJECT_ID } from "@/features/digital-twin/demo-subject";
 import { pickedPerson } from "@/features/digital-twin/picked-person-server";
 import { OWN_RECAP, RECAP_COPY } from "@/features/digital-twin/recap/recap-copy";
 import {
@@ -133,9 +135,14 @@ async function PersonalRecap({
       picked ? { kind: "subject", name: picked.name } : OWN_RECAP,
     ),
   );
-  const base = other
-    ? `/digital-twin/recap?${new URLSearchParams({ subject: other }).toString()}`
-    : "/digital-twin/recap";
+  const base = recapBase(other ?? (onDemoBody ? DEMO_SUBJECT_ID : null));
+  // Whenever the body is the demo body (picked, or no scan to show), say so.
+  const demoNote =
+    bodyUrl !== null
+      ? undefined
+      : picked
+        ? PICKED_PERSON_COPY.recap.subjectOnDemoBody
+        : PICKED_PERSON_COPY.recap.onDemoBody;
   if (recapIsEmpty(recap)) {
     // Say it is empty, for this period, and keep the way to the others.
     const words = RECAP_COPY.periodWord[period];
@@ -160,7 +167,7 @@ async function PersonalRecap({
       basePath={base}
       data={other ? "subject" : "own"}
       bodyUrl={bodyUrl}
-      noteOverride={onDemoBody ? PICKED_PERSON_COPY.recap.onDemoBody : undefined}
+      noteOverride={demoNote}
     />
   );
 }
