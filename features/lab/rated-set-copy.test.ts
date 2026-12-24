@@ -5,8 +5,11 @@ import {
   noReferenceText,
   RATED_SET_COPY,
   ratePath,
+  ratedSetNames,
 } from "./rated-set-copy";
 import { RATED_SETS } from "./rater-rubric";
+
+import { readFileSync } from "node:fs";
 
 describe("rated set copy (#304)", () => {
   test("hb keeps its line where an item has no tool value", () => {
@@ -43,5 +46,18 @@ describe("rated set copy (#304)", () => {
     expect(ratePath("v1h", "rater-b", "all")).toBe(
       "/lab/rate?set=v1h&rater=rater-b&all=1",
     );
+  });
+});
+
+describe("the second-rater page names every set it rates", () => {
+  test("hb, v1h and c3", () => {
+    expect(ratedSetNames()).toBe("hb, v1h and c3");
+    expect(ratedSetNames(["hb", "v1h"])).toBe("hb and v1h");
+    expect(ratedSetNames(["c3"])).toBe("c3");
+  });
+
+  test("no sentence on the page names a fixed, shorter list", () => {
+    const page = readFileSync(new URL("./rater-screen.tsx", import.meta.url), "utf8");
+    expect(page).not.toContain("hb and v1h");
   });
 });

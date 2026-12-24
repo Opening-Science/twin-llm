@@ -68,7 +68,7 @@ export const NO_COHORT =
 export const SELF_NO_LABS = "No lab source yet. Vitals come from connected wearables.";
 export const OTHER_NO_LABS =
   "No lab source for this person yet. Vitals come from their own linked Whoop.";
-export const SEE_WITH_DEPTH = "Move Depth past the scan to see it.";
+export const SEE_WITH_ORGANS = "Switch to Organs to see it.";
 
 export const VITAL_LABEL: Readonly<Record<VitalId, string>> = {
   heartRate: "Heart rate",
