@@ -256,8 +256,6 @@ jobs:
       LOCAL_MVP: "true"
       AUTH_DISABLED: "true"
       LLM_PROVIDER: ollama
-      TWINLLM_STATE_DIR: ${{ runner.temp }}/twinllm-state
-      VITRONIC_DATA_DIR: ${{ runner.temp }}/vitronic
       PRELOAD: ./features/chat/response/preload-server-only.mjs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -276,6 +274,9 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/release" "$tag"
       - name: The release makes and fills the database
         working-directory: ${{ runner.temp }}/release
+        env:
+          TWINLLM_STATE_DIR: ${{ runner.temp }}/twinllm-state
+          VITRONIC_DATA_DIR: ${{ runner.temp }}/vitronic
         run: |
           bun run sync:open-twin
           bun install --frozen-lockfile
@@ -287,10 +288,16 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run db:generate
       - name: This checkout upgrades it
+        env:
+          TWINLLM_STATE_DIR: ${{ runner.temp }}/twinllm-state
+          VITRONIC_DATA_DIR: ${{ runner.temp }}/vitronic
         run: |
           bun run db:upgrade
           bun --preload "$PRELOAD" scripts/vault/ci-db.ts state | grep '^{' > "$RUNNER_TEMP/after.json"
       - run: bun run db:release-upgrade "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/after.json"
+        env:
+          TWINLLM_STATE_DIR: ${{ runner.temp }}/twinllm-state
+          VITRONIC_DATA_DIR: ${{ runner.temp }}/vitronic
 
   gitleaks:
     runs-on: ubuntu-latest
