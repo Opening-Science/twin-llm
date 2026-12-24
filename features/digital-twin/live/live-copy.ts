@@ -110,7 +110,7 @@ export const NIGHT_TOGGLE = "Night playback";
 export const NIGHT_NEEDS_READINGS =
   "Night playback needs readings through the night, which the wearable syncs don't store yet.";
 export const NIGHT_ABOUT =
-  "A synthetic night made up by a seeded generator, not a recording of anyone: heart rate, breathing rate and sleep stage every five minutes drive the twin. A visual cue, not a physiological model.";
+  "A synthetic night from a seeded generator, not a recording of anyone: heart rate, breathing rate and sleep stage every five minutes drive the twin. A visual cue, not a physiological model.";
 export const NIGHT_GAP =
   "No reading at this time, so the twin stands still. Nothing is filled in.";
 export const NIGHT_REDUCED_MOTION =

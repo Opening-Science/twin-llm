@@ -52,7 +52,7 @@ export default async function SyntheaLayout({
       </main>
       <footer className="border-border text-muted-foreground border-t px-4 py-3 text-center text-xs leading-relaxed">
         <p>
-          Synthetic data only: every person here is made up by a simulation. Made with{" "}
+          Synthetic data only: every person here comes from a simulation. Made with{" "}
           <a
             href="https://github.com/synthetichealth/synthea"
             className="underline underline-offset-2"

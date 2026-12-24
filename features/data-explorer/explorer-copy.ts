@@ -16,7 +16,7 @@ export const DATA_LEDE =
 export const INTRO_TITLE = "What am I looking at?";
 
 export const INTRO_PARAGRAPHS = [
-  "These are made-up people. Synthea is a simulator: it invents residents and lives out their health records year by year, from check-ups and lab tests to hospital stays, using published statistics so the population looks realistic. No real person is in here.",
+  "These are synthetic people. Synthea is a simulator: it invents residents and lives out their health records year by year, from check-ups and lab tests to hospital stays, using published statistics so the population looks realistic. No real person is in here.",
   "TwinLLM's chat tools, the evaluation and the training conversations all read these rows. Only numbers with a unit are charted here.",
 ] as const;
 
