@@ -89,11 +89,10 @@ async function PersonalRecap({
   const dates = recapDates(localClock(new Date(), zone).day);
   // The twin page passes whoever is picked; picking yourself is your own Recap.
   // Someone who can't be opened is said so, never replaced by your own story.
-  const who = await pickedPerson(userId, subject);
-  if (who.kind === "demo" || who.kind === "unknown") {
-    return <RecapNotice text={PICKED_PERSON_COPY.recap[who.kind]} ownLink />;
-  }
-  const picked = who.kind === "subject" ? who : undefined;
+  const decision = recapDecision(await pickedPerson(userId, subject));
+  if (decision.kind === "notice") return <RecapNotice text={decision.text} ownLink />;
+  const picked = decision.kind === "subject" ? decision : undefined;
+  const onDemoBody = decision.kind === "own" && decision.onDemoBody;
   const other = picked?.id;
   const span = routeWindow(dates);
   const [rows, routes] = await Promise.all([
@@ -104,11 +103,14 @@ async function PersonalRecap({
   ]);
   // Their own scan in the body views (not the shared closing card): the subject's, else
   // Self's; the demo body without one or with the vault locked.
-  const bodyUrl = await recapScanUrl({
-    userId,
-    actor: gate.actorId,
-    subjectId: other ?? null,
-  });
+  // The demo body stays the demo body: no one's scan stands in for it.
+  const bodyUrl = onDemoBody
+    ? null
+    : await recapScanUrl({
+        userId,
+        actor: gate.actorId,
+        subjectId: other ?? null,
+      });
   // Walks from imported GPX routes (Customize · Data) fill days a wearable left empty.
   const walks = routesByDay(routes, zone);
   const filled = withRouteWalk(walks);
@@ -157,6 +159,7 @@ async function PersonalRecap({
       basePath={base}
       data={other ? "subject" : "own"}
       bodyUrl={bodyUrl}
+      noteOverride={onDemoBody ? PICKED_PERSON_COPY.recap.onDemoBody : undefined}
     />
   );
 }

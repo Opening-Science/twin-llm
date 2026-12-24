@@ -4,11 +4,14 @@ import { DEMO_SUBJECT_ID, defaultSubjectId } from "./demo-subject";
 import {
   otherPeriodLinks,
   PICKED_PERSON_COPY,
+  recapDecision,
+  replayDecision,
   replayHref,
   resolvePickedPerson,
   subjectToShare,
   type SubjectRow,
 } from "./picked-person";
+import { recapHref } from "./recap/recap-open";
 import { buildRecap, recapIsEmpty } from "./recap/recap-model";
 import { personalHistory } from "./recap/recap-personal-history";
 import { recapDemoDays } from "./recap/recap-demo";
@@ -123,5 +126,88 @@ describe("an empty Recap", () => {
     expect(theirs.every((one) => one.href.includes("subject=synthetic-other"))).toBe(
       true,
     );
+  });
+});
+
+/** A synthetic user's scanned people, as the subjects list and the database have them. */
+type Person = Readonly<{ id: string; label: string; isSelf: boolean }>;
+
+/**
+ * The whole way, from the person Your Twin shows to what each page does: the
+ * shown person is shared, the buttons carry it in their address, and each
+ * page reads it back from the address and decides.
+ */
+const journey = async (people: readonly Person[], picked?: string) => {
+  const shown = picked ?? defaultSubjectId(people);
+  const shared = subjectToShare(shown, false) ?? undefined;
+  const lookupOf = async (id: string) => {
+    const row = people.find((one) => one.id === id);
+    return row
+      ? { id: row.id, isSelf: row.isSelf, name: row.isSelf ? null : row.label }
+      : null;
+  };
+  const subjectIn = (href: string) =>
+    new URL(href, "https://twin.invalid").searchParams.get("subject") ?? undefined;
+  const recapWho = await resolvePickedPerson(subjectIn(recapHref(shared)), lookupOf);
+  const replayWho = await resolvePickedPerson(subjectIn(replayHref(shared)), lookupOf);
+  return {
+    recap: recapDecision(recapWho),
+    replay: replayDecision(
+      replayWho,
+      people.some((one) => one.isSelf),
+    ),
+  };
+};
+
+const SELF: Person = { id: "synthetic-self", label: "Self", isSelf: true };
+const ROBIN: Person = { id: "synthetic-other", label: "Robin", isSelf: false };
+const SAM: Person = { id: "synthetic-third", label: "Sam", isSelf: false };
+
+describe("from the person Your Twin shows to each page", () => {
+  test("own data and no scanned people: your own Recap and day, beside the demo body, said so", async () => {
+    const { recap, replay } = await journey([]);
+    expect(recap).toEqual({ kind: "own", onDemoBody: true });
+    expect(replay).toEqual({ kind: "own", onDemoBody: true });
+    expect(PICKED_PERSON_COPY.recap.onDemoBody).toContain("not a scan of you");
+    expect(PICKED_PERSON_COPY.replay.onDemoBody).toContain("not a scan of you");
+  });
+
+  test("scanned people and none marked as you: theirs in Recap, and Replay offers the demo body", async () => {
+    const { recap, replay } = await journey([ROBIN, SAM]);
+    expect(recap).toEqual({ kind: "subject", id: "synthetic-other", name: "Robin" });
+    expect(replay).toEqual({
+      kind: "notice",
+      text: "Twin Replay has no day data for Robin here: it plays only your own readings.",
+      next: "To play your own day, pick the demo body on Your Twin: your readings then play on it.",
+    });
+  });
+
+  test("with yourself among them: your own Recap and day on your own body", async () => {
+    const { recap, replay } = await journey([ROBIN, SELF]);
+    expect(recap).toEqual({ kind: "own", onDemoBody: false });
+    expect(replay).toEqual({ kind: "own", onDemoBody: false });
+  });
+
+  test("with yourself among them and someone else picked: Replay asks you to pick yourself", async () => {
+    const { replay } = await journey([ROBIN, SELF], "synthetic-other");
+    expect(replay).toMatchObject({
+      kind: "notice",
+      next: "To play your own day, pick yourself on Your Twin.",
+    });
+  });
+
+  test("the demo body picked by hand: your own Recap and day, said so", async () => {
+    const { recap, replay } = await journey([ROBIN, SELF], DEMO_SUBJECT_ID);
+    expect(recap).toEqual({ kind: "own", onDemoBody: true });
+    expect(replay).toEqual({ kind: "own", onDemoBody: true });
+  });
+
+  test("an id that is not among your people: a sentence on both pages, never your own data", async () => {
+    const { recap, replay } = await journey([SELF], "synthetic-removed");
+    expect(recap).toEqual({ kind: "notice", text: PICKED_PERSON_COPY.recap.unknown });
+    expect(replay).toMatchObject({
+      kind: "notice",
+      text: PICKED_PERSON_COPY.replay.unknown,
+    });
   });
 });

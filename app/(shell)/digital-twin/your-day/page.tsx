@@ -26,7 +26,10 @@ import {
   YOUR_DAY_ZONE_COOKIE,
   zoneFromCookie,
 } from "@/features/digital-twin/day/your-day-zone";
-import { PICKED_PERSON_COPY } from "@/features/digital-twin/picked-person";
+import {
+  PICKED_PERSON_COPY,
+  replayDecision,
+} from "@/features/digital-twin/picked-person";
 import {
   hasSelfSubject,
   pickedPerson,
@@ -68,10 +71,10 @@ const REPLAY = PICKED_PERSON_COPY.replay;
  * else: Replay reads only your own readings, and never plays them under their
  * body. The way back is one the person can take.
  */
-const NotYourDay = ({ text, hasSelf }: Readonly<{ text: string; hasSelf: boolean }>) => (
+const NotYourDay = ({ text, next }: Readonly<{ text: string; next: string }>) => (
   <section className="surface mt-6 px-4 py-5 text-sm">
     <p role="status">{text}</p>
-    <p className="text-muted-foreground mt-2">{REPLAY.toYourOwnDay(hasSelf)}</p>
+    <p className="text-muted-foreground mt-2">{next}</p>
     <p className="mt-3">
       <Link href={REPLAY.twinHref} className="underline">
         {REPLAY.backToTwin}
@@ -90,16 +93,15 @@ async function PersonalReplay({ query }: Readonly<{ query: ReplayQuery }>) {
     userId,
     Array.isArray(query.subject) ? query.subject[0] : query.subject,
   );
-  if (who.kind === "subject" || who.kind === "unknown") {
-    return (
-      <NotYourDay
-        text={who.kind === "subject" ? REPLAY.subject(who.name) : REPLAY.unknown}
-        hasSelf={await hasSelfSubject(userId)}
-      />
-    );
+  const decision = replayDecision(
+    who,
+    who.kind === "own" || who.kind === "demo" ? true : await hasSelfSubject(userId),
+  );
+  if (decision.kind === "notice") {
+    return <NotYourDay text={decision.text} next={decision.next ?? ""} />;
   }
   // The demo body is a reference body: your own day plays on it, and says so.
-  const onDemo = who.kind === "demo";
+  const onDemo = decision.kind === "own" && decision.onDemoBody;
   // The zone comes from a first-party cookie, never the URL (your-day-zone.ts).
   const stored = (await cookies()).get(YOUR_DAY_ZONE_COOKIE)?.value;
   const timeZone = zoneFromCookie(stored);

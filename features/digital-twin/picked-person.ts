@@ -58,7 +58,6 @@ const RECAP_EMPTY_REASON = "there are no readings for these days.";
 
 export const PICKED_PERSON_COPY = {
   recap: {
-    demo: "The demo person's Recap is not shown here: with your own data on, Twin Recap shows real people only.",
     unknown:
       "This person's Recap can't be shown: they are not among your people, or have been removed.",
     openOwn: "Open your own Recap",
@@ -69,6 +68,9 @@ export const PICKED_PERSON_COPY = {
     emptySubject: (name: string | null, period: string) =>
       `${name ? `${name}'s` : "This person's"} Recap for the ${period} is empty: ${RECAP_EMPTY_REASON}`,
     otherPeriods: "Other periods",
+    /** The line every card carries when your own Recap stands beside the demo body. */
+    onDemoBody:
+      "Your own readings. The demo body is a reference body, not a scan of you · not clinical advice",
   },
   replay: {
     unknown:
@@ -86,3 +88,37 @@ export const PICKED_PERSON_COPY = {
     twinHref: YOUR_TWIN_PATH,
   },
 } as const;
+
+/** What a personal-mode page does for the person picked: whose data, or a sentence. */
+export type PageDecision =
+  | Readonly<{ kind: "own"; onDemoBody: boolean }>
+  | Readonly<{ kind: "subject"; id: string; name: string | null }>
+  | Readonly<{ kind: "notice"; text: string; next?: string }>;
+
+/**
+ * Recap: the demo body is a reference body, not another person's data, so it
+ * stands beside your own Recap; another of your people gets theirs; an id
+ * that can't be opened gets a sentence.
+ */
+export const recapDecision = (who: PickedPerson): PageDecision =>
+  who.kind === "own" || who.kind === "demo"
+    ? { kind: "own", onDemoBody: who.kind === "demo" }
+    : who.kind === "subject"
+      ? who
+      : { kind: "notice", text: PICKED_PERSON_COPY.recap.unknown };
+
+/**
+ * Replay reads only your own readings: your day, on your body or the demo
+ * body; for anyone else a sentence and a way to your own day you can take.
+ */
+export const replayDecision = (who: PickedPerson, hasSelf: boolean): PageDecision =>
+  who.kind === "own" || who.kind === "demo"
+    ? { kind: "own", onDemoBody: who.kind === "demo" }
+    : {
+        kind: "notice",
+        text:
+          who.kind === "subject"
+            ? PICKED_PERSON_COPY.replay.subject(who.name)
+            : PICKED_PERSON_COPY.replay.unknown,
+        next: PICKED_PERSON_COPY.replay.toYourOwnDay(hasSelf),
+      };

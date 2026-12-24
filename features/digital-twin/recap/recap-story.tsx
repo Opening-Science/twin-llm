@@ -116,6 +116,7 @@ export const RecapStory = ({
   basePath,
   data = "synthetic",
   bodyUrl = null,
+  noteOverride,
 }: Readonly<{
   recap: Recap;
   initialCard?: string;
@@ -129,9 +130,12 @@ export const RecapStory = ({
   data?: "synthetic" | "own" | "subject";
   /** The person's own scan for the body views (personal mode); null keeps the demo body. */
   bodyUrl?: string | null;
+  /** A line every card carries in place of the usual one, e.g. your own data on the demo body. */
+  noteOverride?: string;
 }>) => {
   const note =
-    data === "own" ? COPY.own : data === "subject" ? COPY.subject : COPY.synthetic;
+    noteOverride ??
+    (data === "own" ? COPY.own : data === "subject" ? COPY.subject : COPY.synthetic);
   // Saved cards and copied text carry the same line with TwinLLM before it.
   const footer =
     data === "own" || data === "subject" ? COPY.shareFooter : COPY.shareFooterSynthetic;
