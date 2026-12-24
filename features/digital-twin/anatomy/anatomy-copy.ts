@@ -91,6 +91,12 @@ export const TAKE_APART_MIXED_BONES_NO_RIBCAGE =
 export const TAKE_APART_MIXED_BONES =
   "Her pelvis and ribcage are her own (HRA female and an open CT scan); the skull, spine and limbs are BodyParts3D's, from a male donor.";
 export const TAKE_APART_SOURCES = "Sources";
+/** While a scan is apart: its own surface is the Body figure; the rest is reference anatomy. */
+export const TAKE_APART_SCAN_SURFACE =
+  "The body is this scan's own surface. The bones, organs and vessels are reference anatomy, not this person's.";
+/** A scan whose surface could not be read: the Body figure is left out, never the demo body. */
+export const TAKE_APART_SCAN_SURFACE_MISSING =
+  "This scan's surface could not be shown here, so the body is left out. The bones, organs and vessels are reference anatomy, not this person's.";
 /** What each source gives the pieces, before its credit. */
 export const takeApartSourceRole = (
   source: "hra" | "bodyparts3d" | "s0859" | "anny",

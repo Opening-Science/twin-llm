@@ -54,6 +54,7 @@ import {
   type ApartBorrow,
   apartAtlasStep,
   apartViewOf,
+  scanOverlaysOn,
   createTakeApartStore,
 } from "./anatomy/take-apart-store";
 import { AnatomyLayers } from "./anatomy/anatomy-layers";
@@ -1220,6 +1221,9 @@ export const BodyLoopAvatar = ({
   // is the same either way, so the canvas never remounts.
   const viewport = (body: BodyModel) => {
     const currentLoad = body.url === modelLoad?.url ? modelLoad.status : null;
+    // The scan's markers, measurement lines and landmark names belong to the
+    // whole scan: hidden while it is apart, back at 0 with the same tick boxes.
+    const scanOverlays = scanOverlaysOn(body.kind, apartOn);
     // In the CT reference view the body is not drawn: the cover follows the CT's load.
     const ready = ctShown
       ? ctScene !== null
@@ -1310,13 +1314,13 @@ export const BodyLoopAvatar = ({
                       onReady={onModelReady}
                       dark={look ? look.world.dark : dark}
                       camera={camera}
-                      showLandmarks={body.kind === "scan" && showLandmarks}
+                      showLandmarks={scanOverlays && showLandmarks}
                       resetKey={resetKey}
                       autoRotate={autoRotate && !background}
                       cameraPaused={background}
                       onUserRotate={onUserRotate}
-                      markers={body.kind === "scan" ? shownMarkers : NO_MARKERS}
-                      measures={body.kind === "scan" ? shownMeasures : NO_MEASURES}
+                      markers={scanOverlays ? shownMarkers : NO_MARKERS}
+                      measures={scanOverlays ? shownMeasures : NO_MEASURES}
                       highlightId={highlightId ?? panel.hoverId}
                       onHover={onHover}
                       onLabels={setLabelScreen}
@@ -1400,6 +1404,7 @@ export const BodyLoopAvatar = ({
                     onPick={apartOn ? undefined : onPick}
                     onHeartFocus={apartOn ? undefined : onHeartFocus}
                     takeApart={apartAvailable ? takeApart : null}
+                    takeApartSurface={body.kind === "scan" ? "scan" : "demo"}
                   />
                 )}
               </Canvas>
@@ -1438,7 +1443,7 @@ export const BodyLoopAvatar = ({
               {WHEEL_ZOOM_HINT}
             </p>
           ) : null}
-          {ready && body.kind === "scan" && showLandmarks
+          {ready && scanOverlays && showLandmarks
             ? labelScreen.map((row) => (
                 <div
                   key={row.id}
