@@ -646,7 +646,7 @@ export const AnatomyLayers = ({
       const newBody =
         scanRoot !== null && bodyRef.current !== null && bodyRef.current !== scanRoot;
       if (scanRoot !== null) bodyRef.current = scanRoot;
-      const { before, progress } = stepSweep({
+      const { before, progress, goal } = stepSweep({
         progress: sweepRef.current,
         ready,
         wanted,
@@ -657,7 +657,7 @@ export const AnatomyLayers = ({
         newBody,
       });
       sweepRef.current = progress;
-      const atRest = sweepAtRest(before, progress);
+      const atRest = sweepAtRest(progress, goal);
       if (sweepRestRef.current !== atRest) {
         sweepRestRef.current = atRest;
         onSweepRest?.(atRest);

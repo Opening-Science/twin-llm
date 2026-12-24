@@ -36,7 +36,11 @@ import { posterFor, shareTextOf } from "./recap-poster";
 import { shareRoute } from "./recap-route";
 import { RecapReceipt } from "./recap-receipt";
 import { shareChartOf } from "./recap-share-chart";
-import { createCaptureWait, type TwinPicture } from "./recap-twin-capture";
+import {
+  createCaptureWait,
+  saveStillWanted,
+  type TwinPicture,
+} from "./recap-twin-capture";
 import {
   type Poster,
   posterFile,
@@ -216,6 +220,11 @@ export const RecapStory = ({
   );
 
   const card = recap.cards[index]!;
+  // Which card is shown, for a Save that waits on its twin.
+  const shownCardKey = useRef("");
+  useEffect(() => {
+    shownCardKey.current = `${recap.period}:${card.id}`;
+  }, [recap.period, card.id]);
   const last = index === count - 1;
 
   const periodHref = useCallback(
@@ -395,9 +404,20 @@ export const RecapStory = ({
     if (!element) return;
     setSaving("busy");
     const poster = posterOf(element);
-    const ok = poster
-      ? await savePoster(element, poster, fileName, (await twinWait.next())?.() ?? null)
-      : await saveShareCard(element, text, fileName, pictureOf(element), chart);
+    if (poster) {
+      const startedOn = shownCardKey.current;
+      const twin = await twinWait.next();
+      // Left while waiting (another card, another period): no poster of it.
+      if (!saveStillWanted(startedOn, shownCardKey.current)) {
+        setSaving("idle");
+        return;
+      }
+      setSaving(
+        (await savePoster(element, poster, fileName, twin?.() ?? null)) ? "done" : "idle",
+      );
+      return;
+    }
+    const ok = await saveShareCard(element, text, fileName, pictureOf(element), chart);
     setSaving(ok ? "done" : "idle");
   };
 

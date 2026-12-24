@@ -16,6 +16,41 @@ export const POSTER_TWIN_WAIT_MS = 6000;
 export type TwinPicture = Readonly<{ capture: TwinCapture | null; moving: boolean }>;
 
 /**
+ * What RecapTwin reports to Save, kept apart from React so its wiring is
+ * tested: the capture KioskTwin hands over, whether the drawn sweep is at
+ * rest, and on leaving (the card closes, the period changes) a twin that is
+ * gone, so a Save waiting on it stops waiting.
+ */
+export const createTwinReporter = () => {
+  let capture: TwinCapture | null = null;
+  let atRest = true;
+  let emit: ((twin: TwinPicture) => void) | null = null;
+  const send = () => emit?.({ capture, moving: capture !== null && !atRest });
+  return {
+    to(next: (twin: TwinPicture) => void) {
+      emit = next;
+      send();
+    },
+    capture(next: TwinCapture | null) {
+      capture = next;
+      send();
+    },
+    rest(next: boolean) {
+      atRest = next;
+      send();
+    },
+    leave() {
+      emit?.({ capture: null, moving: false });
+      emit = null;
+    },
+  };
+};
+
+/** A Save started on one card goes on only if that card is still shown. */
+export const saveStillWanted = (startedOn: string, shownNow: string): boolean =>
+  startedOn === shownNow;
+
+/**
  * The twin's capture at rest, now or once it comes. With no twin at all (a
  * paused card draws none) there is nothing to wait for. A twin still moving
  * after `waitMs` gives null: no picture rather than a half-cut one.

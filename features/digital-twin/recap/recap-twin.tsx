@@ -4,10 +4,9 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 
 import { type ViewerAvailability } from "../day/your-day-viewer";
-import { type TwinCapture } from "../kiosk/kiosk-twin";
 
 import { useRecapCopy } from "./recap-copy-context";
-import { type TwinPicture } from "./recap-twin-capture";
+import { createTwinReporter, type TwinPicture } from "./recap-twin-capture";
 
 /**
  * Your twin on a recap card (#1018), from the views the site already has,
@@ -103,18 +102,14 @@ export const RecapTwin = ({
   label?: string;
 }>) => {
   const { layer, onAnatomyReady } = useSweep(bodyUrl ? undefined : sweep, live, reduced);
-  // Save gets the twin with whether it moves, as the drawing reports it
-  // (recap-twin-capture.ts): it waits for rest rather than catch a half-cut body.
-  const [capture, setCapture] = useState<TwinCapture | null>(null);
-  const [moving, setMoving] = useState(false);
-  const keepCapture = useCallback(
-    (next: TwinCapture | null) => setCapture(() => next),
-    [],
-  );
-  const onSweepRest = useCallback((atRest: boolean) => setMoving(!atRest), []);
+  // Save gets the twin with whether it moves, as the drawing reports it, and
+  // a twin that is gone when the card leaves (recap-twin-capture.ts).
+  const [reporter] = useState(createTwinReporter);
   useEffect(() => {
-    onCapture?.({ capture, moving: capture !== null && moving });
-  }, [onCapture, capture, moving]);
+    if (!onCapture) return;
+    reporter.to(onCapture);
+    return () => reporter.leave();
+  }, [reporter, onCapture]);
   const COPY = useRecapCopy();
   return (
     <div
@@ -131,8 +126,8 @@ export const RecapTwin = ({
           bodyUrl={bodyUrl}
           layer={layer}
           onAnatomyReady={onAnatomyReady}
-          onCapture={onCapture ? keepCapture : undefined}
-          onSweepRest={onCapture ? onSweepRest : undefined}
+          onCapture={onCapture ? reporter.capture : undefined}
+          onSweepRest={onCapture ? reporter.rest : undefined}
           clip={clip}
           // Recap keeps the atlas Your Twin shows for the body.
           hraOrgans={false}
