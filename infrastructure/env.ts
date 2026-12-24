@@ -608,6 +608,7 @@ const serverEnvSchema = z
     VITRONIC_SCANNER_HOSTS: maybeText(),
     ANATOMY_DATA_DIR: maybeText(),
     ANATOMY_FITTED_ATLAS: blankableFlag(),
+    SCAN_VIEWER_DIR: maybeText(),
     TWINLLM_STATE_DIR: z.preprocess(
       blankAsMissing,
       z.string().regex(/^\//, "TWINLLM_STATE_DIR must be an absolute path").optional(),
@@ -1006,6 +1007,15 @@ export const anatomyEnv = (): AnatomyEnv => {
     fittedAtlasOn: env.ANATOMY_FITTED_ATLAS,
   });
 };
+
+export type ScanViewerEnv = Readonly<{
+  /** Where the prepared open-data scans live, one folder each; null means data/scans. */
+  dataDir: string | null;
+}>;
+
+/** The scan viewer's folder (features/scan-viewer). Open data only; nothing personal. */
+export const scanViewerEnv = (env: ServerEnv = serverEnv()): ScanViewerEnv =>
+  Object.freeze({ dataDir: env.SCAN_VIEWER_DIR ?? null });
 
 export type GenomeEnv = Readonly<{
   source: "none" | "ark";
