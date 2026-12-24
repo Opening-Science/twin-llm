@@ -8,6 +8,10 @@ import { AnatomyControls, AtlasCredit } from "./anatomy-controls";
 import {
   ANATOMY_CHANGES_NOTE,
   ANATOMY_FIT_FAILED,
+  APART_HINT,
+  APART_ORGAN_HINT,
+  BACK_TO_WHOLE,
+  TAKE_APART,
   ANATOMY_FITTED_CHANGES_NOTE,
   ANATOMY_LOAD_ERROR,
   ANATOMY_NOT_INSTALLED,
@@ -443,6 +447,35 @@ describe("Organs view: organs only, no skin-and-bones switch", () => {
       expect(html).toContain(`aria-pressed="${organs}">Organs</button>`);
       expect(html).toContain(`aria-pressed="${!organs}">Body</button>`);
     }
+  });
+});
+
+describe("Take apart (#935)", () => {
+  const html = (apart: { available: boolean; on: boolean; organOut: boolean }) =>
+    renderToStaticMarkup(
+      createElement(AnatomyControls, {
+        state: { ...initialAnatomyState, targetDepth: 3 },
+        installed: ALL_INSTALLED,
+        dispatch: () => undefined,
+        onInteract: () => undefined,
+        twoStop: true,
+        apart: { ...apart, onChange: () => undefined },
+      }),
+    );
+
+  test("offered only when available, as a toggle with a hint while apart", () => {
+    expect(html({ available: false, on: false, organOut: false })).not.toContain(
+      TAKE_APART,
+    );
+    expect(html({ available: true, on: false, organOut: false })).toContain(
+      `aria-pressed="false">${TAKE_APART}</button>`,
+    );
+    const apart = html({ available: true, on: true, organOut: false });
+    expect(apart).toContain(`aria-pressed="true">${BACK_TO_WHOLE}</button>`);
+    expect(apart).toContain(APART_HINT);
+    expect(html({ available: true, on: true, organOut: true })).toContain(
+      APART_ORGAN_HINT,
+    );
   });
 });
 

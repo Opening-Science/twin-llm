@@ -63,6 +63,13 @@ export const SKELETON_CREDIT =
 
 /** The female demo's third view (s0859, option a). */
 export const CT_REFERENCE_LABEL = "CT reference";
+
+/** Taking the twin apart (#935): the toggle, and the hint while apart. */
+export const TAKE_APART = "Take apart";
+export const BACK_TO_WHOLE = "Back to whole";
+export const APART_HINT = "Tap an organ to look at it on its own.";
+export const APART_ORGAN_HINT =
+  "Drag to turn it. Tap another organ, or go back to the whole body.";
 export const CT_REFERENCE_NOTE =
   "One woman's torso CT from a public research dataset, shown in its own frame and size, not fitted to this body. It runs from the second rib to the hips: bones, heart, aorta, liver, stomach, pancreas, spleen and kidneys; no lungs, gut, brain or limbs.";
 export const CT_REFERENCE_FAILED = "The CT reference could not be loaded.";

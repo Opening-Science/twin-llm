@@ -118,6 +118,10 @@ To bump a pin: download the new file, record its bytes and SHA-256 in `packages/
 
 Atlases are public CC BY files from a closed list, not personal data, so the routes need no audit row. They are not served from `public/`, which Next serves with `max-age=0`.
 
+## Taking the twin apart
+
+With the organs showing, Your Twin's anatomy panel and Your Day's viewer offer **Take apart** (#935). Every body system then moves out from the body's centre as one block, the bones included; the rule is `packages/anatomy/explode.ts` (0.8 of each block's distance from the centre plus 2 cm, left and right alike), first written for the CT skeleton in #567. Tapping an organ while apart spreads that organ's own system around its centre, brings the organ 18 cm forward and fades everything else to 15%, so it can be turned on its own; its card (name and readings) is the one a pick already opens, and on Your Day the organ's readings panel. **Back to whole** returns every mesh exactly to where it was. An organ is an HRA organ group (the brain is two), or a body system on BodyParts3D. The live effects (heart rate, glucose particles) run along the organs in place, so they wait while the body is apart. Reduced motion moves straight to each step; otherwise each step takes 0.9 s. The viewer code is `features/digital-twin/anatomy/explode-view.ts`; it moves the meshes, nothing is redrawn.
+
 ## Peripheral nerves
 
 The HRA atlases have the brain, the spinal cord and the eye nerves only. On Your Twin, the HRA atlas also shows the nerves of the trunk and limbs when their file is installed: the spinal nerve roots and cauda equina, the brachial plexus with the arm nerves, the intercostal nerves, the lumbar and sacral plexus with the leg nerves (sciatic, femoral, tibial, fibular), and the vagus. They are part of the **Nervous** system: its colour, its toggle, highlight (each group is listed under Organs, e.g. "Brachial plexus") and picking. They are not shown on the Blender-fitted atlas ("Fit atlas to body"), whose limbs are turned, or on BodyParts3D.
