@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { ensureAppUser } from "@/infrastructure/current-user";
+import { type DeleteResult, deleteCopy } from "@/infrastructure/ui-kit/delete-copy";
 
 import { runnableSkills } from "./load-skills";
 import { checkUserSkill, type FieldErrors, USER_SKILL_LIMIT } from "./user-skill";
@@ -100,9 +101,24 @@ export const saveSkill = async (
   redirect("/customize");
 };
 
-export const removeSkill = async (form: FormData): Promise<void> => {
+/**
+ * Deletes one of your own skills, once its five seconds of Undo have passed.
+ * It answers whether the skill is gone, so the page says "Skill deleted."
+ * only then.
+ */
+export const removeSkill = async (id: string): Promise<DeleteResult> => {
   const userId = await ownerId();
-  const id = text(form, "id");
-  if (userId !== null && id !== "") await deleteUserSkill(userId, id);
-  redirect("/customize");
+  if (userId === null) return { ok: false, message: COPY.signIn };
+  if (id === "") return { ok: false, message: COPY.gone };
+  try {
+    return (await deleteUserSkill(userId, id))
+      ? { ok: true }
+      : { ok: false, message: COPY.gone };
+  } catch (error) {
+    console.error(
+      "[skills] could not delete a skill",
+      error instanceof Error ? error.name : "",
+    );
+    return { ok: false, message: deleteCopy("skill").failed };
+  }
 };

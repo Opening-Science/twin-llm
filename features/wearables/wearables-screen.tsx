@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { OuraSummary } from "@/infrastructure/oura-types";
 import type { WhoopSummary } from "@/infrastructure/whoop-types";
@@ -29,6 +29,13 @@ import { SetupDisclosure } from "@/features/connectors/setup-disclosure";
 import { VitronicCard } from "@/features/vitronic/vitronic-card";
 import { DeviceList, type DeviceRow } from "@/infrastructure/charts/kit";
 import { Button, buttonClassName } from "@/infrastructure/ui-kit/button";
+import { ConfirmStep } from "@/infrastructure/ui-kit/confirm-step";
+import { focusIfFree } from "@/infrastructure/ui-kit/focus-free";
+import {
+  UNLINK_CANCEL,
+  UNLINK_CONFIRM,
+  unlinkQuestion,
+} from "@/infrastructure/unlink-copy";
 import { SegmentedControl } from "@/infrastructure/ui-kit/segmented-control";
 
 import { SOURCE_LABEL, type WearableSource } from "./dashboard-headings";
@@ -175,9 +182,21 @@ const WearableCard = ({
   readonly busy: boolean;
   readonly onSelect: () => void;
   readonly onSync: () => void;
-  readonly onDisconnect: () => void;
+  readonly onDisconnect: () => Promise<void>;
 }) => {
   const linkHref = `/api/${id}/authorize`;
+  // Unlinking deletes the synced data for good, so it asks first.
+  const [confirming, setConfirming] = useState(false);
+  const unlinkButton = useRef<HTMLButtonElement>(null);
+  const linkButton = useRef<HTMLAnchorElement>(null);
+  const answered = useRef(false);
+  // After an answer, focus stays on this card: its Link when the unlink
+  // worked, its Unlink again when it failed.
+  useEffect(() => {
+    if (!answered.current || confirming) return;
+    answered.current = false;
+    focusIfFree(status.connected ? unlinkButton.current : linkButton.current);
+  }, [confirming, status.connected]);
   return (
     <ConnectorCard
       name={name}
@@ -195,13 +214,38 @@ const WearableCard = ({
             <Button variant="pill" size="sm" aria-pressed={selected} onClick={onSelect}>
               {selected ? "Viewing" : "View"}
             </Button>
-            <Button variant="ghost" size="sm" disabled={busy} onClick={onDisconnect}>
+            <Button
+              ref={unlinkButton}
+              variant="ghost"
+              size="sm"
+              disabled={busy || confirming}
+              onClick={() => setConfirming(true)}
+            >
               Unlink
             </Button>
+            {confirming ? (
+              <div className="basis-full">
+                <ConfirmStep
+                  text={unlinkQuestion(name)}
+                  confirmLabel={UNLINK_CONFIRM}
+                  cancelLabel={UNLINK_CANCEL}
+                  destroys
+                  busy={busy}
+                  returnFocus={unlinkButton}
+                  onConfirm={() => {
+                    void onDisconnect().finally(() => {
+                      answered.current = true;
+                      setConfirming(false);
+                    });
+                  }}
+                  onCancel={() => setConfirming(false)}
+                />
+              </div>
+            ) : null}
           </>
         ) : (
-          <a href={linkHref} className={buttonClassName({ size: "sm" })}>
-            {notice?.retry ? "Try again" : `Link ${SOURCE_LABEL[id]}`}
+          <a ref={linkButton} href={linkHref} className={buttonClassName({ size: "sm" })}>
+            {notice?.retry ? "Try again" : `Link ${name}`}
           </a>
         )
       }
@@ -360,7 +404,10 @@ export const WearablesScreen = ({
         request: () => fetch(`/api/${id}/disconnect`, { method: "DELETE" }),
         forget: forgetPersonalBrowserMemory,
       });
-      const outcome = unlinkOutcome(SOURCE_LABEL[id], ok);
+      const outcome = unlinkOutcome(
+        WEARABLES.find((wearable) => wearable.id === id)?.name ?? SOURCE_LABEL[id],
+        ok,
+      );
       setMessage(outcome.message);
       if (outcome.failure) {
         setCardNotice({ source: id, text: outcome.failure, failed: true, retry: false });
@@ -451,7 +498,7 @@ export const WearablesScreen = ({
                   setSource(wearable.id);
                 }}
                 onSync={() => void sync(wearable.id)}
-                onDisconnect={() => void disconnect(wearable.id)}
+                onDisconnect={() => disconnect(wearable.id)}
               />
             );
           })}

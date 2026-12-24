@@ -76,7 +76,14 @@ const ErrorLine = ({ message }: Readonly<{ message?: string }>) =>
     </p>
   ) : null;
 
-export const SkillForm = ({ skill = EMPTY }: Readonly<{ skill?: UserSkillRow }>) => {
+export const SkillForm = ({
+  skill = EMPTY,
+  locked = false,
+}: Readonly<{
+  skill?: UserSkillRow;
+  /** While its delete can still be undone, Save waits (`deleteLocksSave`). */
+  locked?: boolean;
+}>) => {
   const [state, action, pending] = useActionState<SkillFormState, FormData>(saveSkill, {
     errors: {},
   });
@@ -242,7 +249,7 @@ export const SkillForm = ({ skill = EMPTY }: Readonly<{ skill?: UserSkillRow }>)
 
         <ErrorLine message={errors.form} />
         <div className="flex items-center gap-3">
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" disabled={pending || locked}>
             {pending ? "Saving…" : skill.id === "" ? "Create skill" : "Save changes"}
           </Button>
           <Link href="/customize" className="text-muted-foreground text-sm underline">
