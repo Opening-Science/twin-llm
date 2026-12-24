@@ -69,13 +69,15 @@ describe("the Mac app's anatomy manifest", () => {
     );
   });
 
-  test("the nerves, the skeleton and the fitted atlases are not downloadable yet", () => {
-    const unavailable = anatomyManifest(pins, [])
-      .files.filter(({ delivery }) => delivery === "unavailable")
+  test("the nerves stay held back and the fitted atlases are made here; the ribcage downloads", () => {
+    const files = anatomyManifest(pins, []).files;
+    const unavailable = files
+      .filter(({ delivery }) => delivery === "unavailable")
       .map(({ id }) => id);
-    expect(unavailable).toContain("s0859");
     expect(unavailable).toContain("nerves.hra-f");
+    expect(unavailable).toContain("nerves.hra-m");
     expect(unavailable).toContain("anny-adult-f.hra-f.fitted");
+    expect(files.find(({ id }) => id === "s0859")?.delivery).toBe("fetch");
   });
 
   test("ships inside the app only what the build setting names", () => {

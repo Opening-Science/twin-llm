@@ -9,6 +9,7 @@ import { SYSTEMS } from "@open-twin/fhir-core";
 import type { Bundle } from "fhir/r4";
 
 import { personSubject, withPersonPatient } from "./person-subject";
+import { withThirdPartyMarkers } from "./third-party-marker";
 import { withWhoopSleepPeriods } from "./whoop-sleep-period";
 import {
   fetchWhoopWorkouts,
@@ -19,6 +20,12 @@ import {
 export type { WhoopWorkout };
 export { fetchWhoopWorkouts, WHOOP_HR_ZONES, whoopSportName } from "./whoop-workout";
 export { WHOOP_SLEEP_PERIOD_CODE } from "./whoop-sleep-period";
+export {
+  carriesVendorScore,
+  THIRD_PARTY_MARKER_TAG,
+  VENDOR_SCORE_CODES,
+  withThirdPartyMarkers,
+} from "./third-party-marker";
 
 /** Upstream recovery / cycles / sleep plus the workouts this host fetches itself. */
 export type WhoopHostPayload = WhoopSyncPayload & {
@@ -73,24 +80,29 @@ export const fetchWhoopWindow = async (
   return { ...data, workouts: workoutResult.workouts };
 };
 
-/** Every Observation names the person's shared subject (person-subject.ts), not a WHOOP-only one. */
+/**
+ * Every Observation names the person's shared subject (person-subject.ts), not a
+ * WHOOP-only one, and each score is tagged as a third-party marker (third-party-marker.ts).
+ */
 export const buildWhoopFhirBundle = (
   payload: WhoopHostPayload,
   options: { readonly subjectKey: string; readonly timestamp: string },
 ): Bundle => {
   const subject = personSubject(options.subjectKey);
   return withPersonPatient(
-    withWhoopSleepPeriods(
-      withWhoopWorkouts(
-        buildWhoopBundleFromPayload(
-          { recovery: payload.recovery, cycles: payload.cycles, sleep: payload.sleep },
-          { subject, subjectKey: options.subjectKey, timestamp: options.timestamp },
+    withThirdPartyMarkers(
+      withWhoopSleepPeriods(
+        withWhoopWorkouts(
+          buildWhoopBundleFromPayload(
+            { recovery: payload.recovery, cycles: payload.cycles, sleep: payload.sleep },
+            { subject, subjectKey: options.subjectKey, timestamp: options.timestamp },
+          ),
+          payload.workouts,
+          { ...options, subject },
         ),
-        payload.workouts,
+        payload.sleep,
         { ...options, subject },
       ),
-      payload.sleep,
-      { ...options, subject },
     ),
     { subjectKey: options.subjectKey, identifierSystem: SYSTEMS.WHOOP_IDENTIFIER },
   );

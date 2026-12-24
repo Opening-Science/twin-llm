@@ -5,6 +5,12 @@ import type { TokenResponse } from "@open-twin/provider-oura/api/schemas/auth";
 
 export { getAuthorizationUrl } from "./oura-authorize";
 export { buildOuraFhirBundle } from "./oura-bundle";
+export {
+  carriesVendorScore,
+  THIRD_PARTY_MARKER_TAG,
+  VENDOR_SCORE_CODES,
+  withThirdPartyMarkers,
+} from "./third-party-marker";
 
 /**
  * Capture the last pair via setTokens so the host can persist after OAuth /
