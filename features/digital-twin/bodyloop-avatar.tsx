@@ -1807,6 +1807,7 @@ export const BodyLoopAvatar = ({
           <p className="text-muted-foreground mt-2 text-xs">Label is {LABEL_HINT}.</p>
           {preview === undefined && selectedSubject && !selectedSubject.isSelf ? (
             <SubjectWhoopRow
+              key={selectedSubject.id}
               subjectId={selectedSubject.id}
               label={selectedSubject.label}
               onChanged={() => setVitalsRefresh((n) => n + 1)}

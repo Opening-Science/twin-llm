@@ -30,6 +30,13 @@ export type DeleteView = "item" | "deleting" | "deleted";
 export const deleteView = (phase: SoftDeletePhase): DeleteView =>
   phase === "deleted" ? "deleted" : phase === "deleting" ? "deleting" : "item";
 
+/**
+ * Whether saving must wait: once Delete is pressed, a save could close or
+ * reload the page, which would finish the delete under the person's hands.
+ */
+export const deleteLocksSave = (phase: SoftDeletePhase): boolean =>
+  phase === "pending" || phase === "deleting" || phase === "deleted";
+
 /** What a delete action answers: done, or the sentence to show. */
 export type DeleteResult =
   Readonly<{ ok: true }> | Readonly<{ ok: false; message: string }>;

@@ -12,9 +12,9 @@ export const UNLINK_CANCEL = "Keep it linked";
 export const unlinkQuestion = (name: string): string =>
   `Unlink ${name}? Its synced data on this machine is deleted, and that can’t be undone. You can link it again later.`;
 
-/** "Unlink Ana's Whoop? …" for another person's. */
+/** "Unlink Whoop for Ana? …" for another person's; reads well with any label. */
 export const unlinkOtherQuestion = (person: string): string =>
-  `Unlink ${person}’s Whoop? Their synced data on this machine is deleted, and that can’t be undone. It can be linked again later.`;
+  `Unlink Whoop for ${person}? Their synced data on this machine is deleted, and that can’t be undone. It can be linked again later.`;
 
 /** When the ask box's chip could not unlink: it stays, and says so. */
 export const unlinkFailed = (name: string): string =>
@@ -55,3 +55,7 @@ export const unlinkStep = (state: UnlinkState, event: UnlinkEvent): UnlinkState 
         : state;
   }
 };
+
+/** When another person's Whoop could not be unlinked: the row stays and says so. */
+export const unlinkOtherFailed = (person: string): string =>
+  `Couldn’t unlink Whoop for ${person}. It is still linked; try again.`;

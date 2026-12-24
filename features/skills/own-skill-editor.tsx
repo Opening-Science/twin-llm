@@ -1,11 +1,15 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import { BackLink } from "@/infrastructure/ui-kit/back-link";
 import {
   type DeleteResult,
   deleteCopy,
+  deleteLocksSave,
   deleteView,
 } from "@/infrastructure/ui-kit/delete-copy";
+import { DeletedLine } from "@/infrastructure/ui-kit/deleted-line";
 import { UndoButton } from "@/infrastructure/ui-kit/undo-button";
 import { useSoftDelete } from "@/infrastructure/ui-kit/use-soft-delete";
 
@@ -28,18 +32,20 @@ export const OwnSkillEditor = ({
   skill: UserSkillRow;
   deleteAction: (id: string) => Promise<DeleteResult>;
 }>) => {
+  const router = useRouter();
+  // Left inside the window: whatever page is open now reads its lists again,
+  // so a refused delete shows the item there and a done one drops it.
+  const refreshAfterLeave = () => router.refresh();
   const removal = useSoftDelete(async () => {
     const result = await deleteAction(skill.id);
     return result.ok ? null : result.message;
-  });
+  }, refreshAfterLeave);
   const view = deleteView(removal.phase);
   if (view === "deleted") {
     return (
       <div className="mb-6">
         <BackLink href="/customize">Skills</BackLink>
-        <p role="status" className="mt-3 text-sm">
-          {COPY.done}
-        </p>
+        <DeletedLine className="mt-3 text-sm">{COPY.done}</DeletedLine>
       </div>
     );
   }
@@ -65,7 +71,7 @@ export const OwnSkillEditor = ({
           {removal.error}
         </p>
       )}
-      <SkillForm skill={skill} />
+      <SkillForm skill={skill} locked={deleteLocksSave(removal.phase)} />
     </>
   );
 };

@@ -612,6 +612,7 @@ export const PromptBar = ({
       onDisconnectOura={() => unlinkChip("oura")}
       onDisconnectWhoop={() => unlinkChip("whoop")}
       onDisconnectGoogleHealth={() => unlinkChip("google-health")}
+      afterUnlink={() => box.current?.focus()}
     />
   );
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { OuraSummary } from "@/infrastructure/oura-types";
 import type { WhoopSummary } from "@/infrastructure/whoop-types";
@@ -186,6 +186,16 @@ const WearableCard = ({
   const linkHref = `/api/${id}/authorize`;
   // Unlinking deletes the synced data for good, so it asks first.
   const [confirming, setConfirming] = useState(false);
+  const unlinkButton = useRef<HTMLButtonElement>(null);
+  const linkButton = useRef<HTMLAnchorElement>(null);
+  const answered = useRef(false);
+  // After an answer, focus stays on this card: its Link when the unlink
+  // worked, its Unlink again when it failed.
+  useEffect(() => {
+    if (!answered.current || confirming) return;
+    answered.current = false;
+    (status.connected ? unlinkButton.current : linkButton.current)?.focus();
+  }, [confirming, status.connected]);
   return (
     <ConnectorCard
       name={name}
@@ -204,6 +214,7 @@ const WearableCard = ({
               {selected ? "Viewing" : "View"}
             </Button>
             <Button
+              ref={unlinkButton}
               variant="ghost"
               size="sm"
               disabled={busy || confirming}
@@ -217,9 +228,14 @@ const WearableCard = ({
                   text={unlinkQuestion(SOURCE_LABEL[id])}
                   confirmLabel={UNLINK_CONFIRM}
                   cancelLabel={UNLINK_CANCEL}
+                  destroys
                   busy={busy}
+                  returnFocus={unlinkButton}
                   onConfirm={() => {
-                    void onDisconnect().finally(() => setConfirming(false));
+                    void onDisconnect().finally(() => {
+                      answered.current = true;
+                      setConfirming(false);
+                    });
                   }}
                   onCancel={() => setConfirming(false)}
                 />
@@ -227,7 +243,7 @@ const WearableCard = ({
             ) : null}
           </>
         ) : (
-          <a href={linkHref} className={buttonClassName({ size: "sm" })}>
+          <a ref={linkButton} href={linkHref} className={buttonClassName({ size: "sm" })}>
             {notice?.retry ? "Try again" : `Link ${SOURCE_LABEL[id]}`}
           </a>
         )

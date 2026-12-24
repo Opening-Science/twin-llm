@@ -10,10 +10,13 @@ import {
   UNLINK_CONFIRM,
   UNLINK_IDLE,
   unlinkFailed,
+  unlinkOtherFailed,
   unlinkOtherQuestion,
   unlinkQuestion,
   unlinkStep,
 } from "@/infrastructure/unlink-copy";
+
+import { SubjectWhoopView } from "@/features/digital-twin/subject-whoop-row";
 
 import { WearableChips } from "./wearable-slash";
 
@@ -25,8 +28,8 @@ describe("unlinking a wearable asks first", () => {
     expect(unlinkQuestion("Oura")).toBe(
       "Unlink Oura? Its synced data on this machine is deleted, and that can’t be undone. You can link it again later.",
     );
-    expect(unlinkOtherQuestion("Ana")).toBe(
-      "Unlink Ana’s Whoop? Their synced data on this machine is deleted, and that can’t be undone. It can be linked again later.",
+    expect(unlinkOtherQuestion("Demo person, synthetic data")).toBe(
+      "Unlink Whoop for Demo person, synthetic data? Their synced data on this machine is deleted, and that can’t be undone. It can be linked again later.",
     );
     expect([UNLINK_CONFIRM, UNLINK_CANCEL]).toEqual([
       "Unlink and delete",
@@ -102,6 +105,90 @@ describe("unlinking a wearable asks first", () => {
     }
     expect(source("features/digital-twin/subject-whoop-row.tsx")).not.toContain(
       'onClick={() => run(fetch(base, { method: "DELETE" }))}',
+    );
+  });
+
+  const OURA = {
+    configured: true,
+    connected: true,
+    linkedAt: null,
+    lastSyncAt: null,
+    signedIn: true,
+  } as const;
+  const chips = (initial: Parameters<typeof WearableChips>[0]["initial"]) =>
+    renderToStaticMarkup(
+      createElement(WearableChips, {
+        oura: OURA,
+        whoop: null,
+        googleHealth: null,
+        onDisconnectOura: async () => false,
+        initial,
+      }),
+    );
+
+  test("the chip's failure line is drawn under the chips, and the chip stays", () => {
+    const html = chips({ asking: null, running: null, failed: "oura" });
+    expect(html).toContain('aria-label="Disconnect Oura"');
+    expect(html).toContain(`>${unlinkFailed("Oura")}</p>`);
+    expect(html).toContain('class="text-destructive basis-full text-xs"');
+  });
+
+  test("the chip's question opens in the row, full width, with focus on Keep it linked", () => {
+    const html = chips({ asking: "oura", running: null, failed: null });
+    expect(html).toContain('<div class="basis-full">');
+    expect(html).not.toContain("absolute");
+    expect(html.match(/<button[^>]*data-first-focus[^>]*>([^<]+)</)?.[1]).toBe(
+      UNLINK_CANCEL,
+    );
+    expect(html).toContain('aria-expanded="true"');
+  });
+
+  test("while the chip's unlink runs, both answers and the × wait", () => {
+    const html = chips({ asking: "oura", running: "oura", failed: null });
+    expect(html.match(/disabled=""/g)?.length).toBe(3);
+  });
+
+  const whoop = (failure: "sync" | "unlink" | null, confirming = false) =>
+    renderToStaticMarkup(
+      createElement(SubjectWhoopView, {
+        subjectId: "subject-1",
+        label: "Demo person, synthetic data",
+        status: { configured: true, connected: true, lastSyncAt: null },
+        busy: false,
+        confirming,
+        failure,
+        onSync: () => undefined,
+        onAskUnlink: () => undefined,
+        onConfirmUnlink: () => undefined,
+        onCancelUnlink: () => undefined,
+      }),
+    ).replaceAll("<!-- -->", "");
+
+  test("another person's failed unlink keeps the row linked and says so", () => {
+    const html = whoop("unlink");
+    expect(html).toContain("Unlink Whoop</button>");
+    expect(html).toContain(unlinkOtherFailed("Demo person, synthetic data"));
+    expect(unlinkOtherFailed("Demo person, synthetic data")).toBe(
+      "Couldn’t unlink Whoop for Demo person, synthetic data. It is still linked; try again.",
+    );
+    expect(html).not.toContain("Whoop did not answer");
+    // A failed sync keeps its own sentence.
+    expect(whoop("sync")).toContain("Whoop did not answer. Try again.");
+  });
+
+  test("another person's question starts on Keep it linked", () => {
+    const html = whoop(null, true);
+    expect(html).toContain("Unlink Whoop for Demo person, synthetic data?");
+    expect(html.match(/<button[^>]*data-first-focus[^>]*>([^<]+)</)?.[1]).toBe(
+      UNLINK_CANCEL,
+    );
+  });
+
+  test("changing the person closes an open question: the row is keyed by person", () => {
+    // Without a page to click in, this checks the key that makes React start
+    // the row afresh for each person, with no question open.
+    expect(source("features/digital-twin/bodyloop-avatar.tsx")).toMatch(
+      /<SubjectWhoopRow\s+key=\{selectedSubject\.id\}/,
     );
   });
 });

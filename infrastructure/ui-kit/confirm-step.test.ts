@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { UNLINK_CANCEL, UNLINK_CONFIRM, unlinkQuestion } from "../unlink-copy";
-import { ConfirmStep, TURN_ON } from "./confirm-step";
+import { ConfirmStep, createOnce, firstFocus, TURN_ON } from "./confirm-step";
 
 const render = (props: Partial<Parameters<typeof ConfirmStep>[0]>) =>
   renderToStaticMarkup(
@@ -39,5 +39,39 @@ describe("ConfirmStep: one explicit step for turning on and for unlinking", () =
 
   test("while the request runs both buttons wait", () => {
     expect(render({ busy: true }).match(/disabled=""/g)?.length).toBe(2);
+  });
+
+  test("before a delete, focus starts on the way out; turning on may start on the action", () => {
+    const button = (html: string) =>
+      html.match(/<button[^>]*data-first-focus[^>]*>([^<]+)</)?.[1];
+    expect(
+      button(
+        render({
+          destroys: true,
+          confirmLabel: UNLINK_CONFIRM,
+          cancelLabel: UNLINK_CANCEL,
+        }),
+      ),
+    ).toBe(UNLINK_CANCEL);
+    expect(button(render({}))).toBe(TURN_ON.confirm);
+    expect(firstFocus(true)).toBe("cancel");
+  });
+
+  test("Enter twice on the question: the first lands on the way out, and the action runs once at most", () => {
+    // The step opens with focus on "Keep it linked", so Enter cancels.
+    expect(firstFocus(true)).toBe("cancel");
+    // Even if the action is pressed twice before the parent re-renders.
+    const press = createOnce();
+    let runs = 0;
+    expect(press(() => (runs += 1))).toBe(true);
+    expect(press(() => (runs += 1))).toBe(false);
+    expect(runs).toBe(1);
+  });
+
+  test("the group is named by its question", () => {
+    const html = render({ text: unlinkQuestion("Oura") });
+    const named = html.match(/aria-labelledby="([^"]+)"/)?.[1];
+    expect(named).toBeDefined();
+    expect(html).toContain(`<p id="${named}">Unlink Oura?`);
   });
 });

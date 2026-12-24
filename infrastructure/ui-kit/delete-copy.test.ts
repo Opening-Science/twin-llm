@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { deleteCopy, deleteView } from "./delete-copy";
+import { deleteCopy, deleteLocksSave, deleteView } from "./delete-copy";
 import { createSoftDelete, type SoftDeletePhase } from "./soft-delete";
 
 const ROOT = join(import.meta.dir, "..", "..");
@@ -68,5 +68,16 @@ describe("deleting a note or skill with five seconds of Undo", () => {
       expect(source).toContain("useSoftDelete(");
     }
     expect(note).not.toContain("formAction={removeNote}");
+  });
+
+  test("Save during Undo: from the press until the end, saving waits", () => {
+    const item = createSoftDelete(() => undefined);
+    expect(deleteLocksSave(item.phase())).toBe(false);
+    item.act();
+    expect(deleteLocksSave(item.phase())).toBe(true);
+    item.undo();
+    expect(deleteLocksSave(item.phase())).toBe(false);
+    expect(deleteLocksSave("deleting")).toBe(true);
+    expect(deleteLocksSave("failed")).toBe(false);
   });
 });

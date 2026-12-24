@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducer } from "react";
+import { useReducer, useRef } from "react";
 
 import { cn } from "@/infrastructure/ui";
 import { ConfirmStep } from "@/infrastructure/ui-kit/confirm-step";
@@ -10,6 +10,7 @@ import {
   UNLINK_IDLE,
   unlinkFailed,
   unlinkQuestion,
+  type UnlinkState,
   unlinkStep,
 } from "@/infrastructure/unlink-copy";
 
@@ -170,12 +171,20 @@ type WearableChipsProps = {
   readonly onDisconnectOura?: () => Promise<boolean>;
   readonly onDisconnectWhoop?: () => Promise<boolean>;
   readonly onDisconnectGoogleHealth?: () => Promise<boolean>;
+  /** After an unlink worked and its chip went away: where focus goes next. */
+  readonly afterUnlink?: () => void;
+  /** Starting state, for tests: a question open or a failure shown. */
+  readonly initial?: UnlinkState;
 };
+
+type Chip = Readonly<{ id: string; label: string; onRemove?: () => Promise<boolean> }>;
 
 /**
  * Skill-style chips for wearables that are already linked. The × asks first,
- * because unlinking deletes the synced data for good; while the request runs
- * a second tap does nothing, and a failed unlink leaves the chip and says so.
+ * because unlinking deletes the synced data for good. The question and a
+ * failure open in the row, under the chips, so they fit a phone. While the
+ * request runs a second tap does nothing; a failed unlink leaves the chip and
+ * says so, and focus goes back to its ×.
  */
 export const WearableChips = ({
   oura,
@@ -184,23 +193,18 @@ export const WearableChips = ({
   onDisconnectOura,
   onDisconnectWhoop,
   onDisconnectGoogleHealth,
+  afterUnlink,
+  initial = UNLINK_IDLE,
 }: WearableChipsProps) => {
-  const [unlink, step] = useReducer(unlinkStep, UNLINK_IDLE);
-  const chips: { id: string; label: string; onRemove?: () => Promise<boolean> }[] = [];
-  if (oura?.connected) {
-    chips.push({
-      id: "oura",
-      label: "Oura",
-      onRemove: onDisconnectOura,
-    });
-  }
-  if (whoop?.connected) {
-    chips.push({
-      id: "whoop",
-      label: "Whoop",
-      onRemove: onDisconnectWhoop,
-    });
-  }
+  const [unlink, step] = useReducer(unlinkStep, initial);
+  const removers = useRef(new Map<string, HTMLButtonElement>());
+  // The × that opened the question, focused again after "Keep it linked".
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const chips: Chip[] = [];
+  if (oura?.connected)
+    chips.push({ id: "oura", label: "Oura", onRemove: onDisconnectOura });
+  if (whoop?.connected)
+    chips.push({ id: "whoop", label: "Whoop", onRemove: onDisconnectWhoop });
   if (googleHealth?.connected) {
     chips.push({
       id: "google-health",
@@ -209,68 +213,83 @@ export const WearableChips = ({
     });
   }
   if (chips.length === 0) return null;
+  const asked = chips.find((chip) => chip.id === unlink.asking && chip.onRemove);
+  const failed = chips.find((chip) => chip.id === unlink.failed);
+
+  const confirm = (chip: Chip) => {
+    const remove = chip.onRemove;
+    if (remove === undefined || unlink.running !== null) return;
+    step({ kind: "confirm", id: chip.id });
+    void remove()
+      .catch(() => false)
+      .then((ok) => {
+        step({ kind: "done", id: chip.id, ok });
+        requestAnimationFrame(() =>
+          ok ? afterUnlink?.() : removers.current.get(chip.id)?.focus(),
+        );
+      });
+  };
 
   return (
     <>
       {chips.map((chip) => (
-        <span key={chip.id} className="relative inline-flex">
-          <span
-            className="border-foreground/25 bg-muted/40 text-foreground inline-flex items-center gap-1.5 rounded-full border py-1 pr-1.5 pl-2.5 text-xs font-medium"
-            title={`${chip.label} linked`}
-          >
-            <span className="bg-foreground size-1.5 rounded-full" aria-hidden />
-            {chip.label}
-            {chip.onRemove ? (
-              <button
-                type="button"
-                disabled={unlink.running !== null}
-                onClick={() => step({ kind: "ask", id: chip.id })}
-                className="text-muted-foreground hover:text-foreground rounded-full p-0.5 transition-colors disabled:opacity-50"
-                aria-label={`Disconnect ${chip.label}`}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="size-3"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  aria-hidden
-                >
-                  <path d="m6 6 12 12M18 6 6 18" />
-                </svg>
-              </button>
-            ) : null}
-          </span>
-          {unlink.asking === chip.id && chip.onRemove ? (
-            <span className="bg-background absolute bottom-full left-0 z-20 mb-2 block w-72 rounded-md shadow-lg">
-              <ConfirmStep
-                text={unlinkQuestion(chip.label)}
-                confirmLabel={UNLINK_CONFIRM}
-                cancelLabel={UNLINK_CANCEL}
-                busy={unlink.running === chip.id}
-                onConfirm={() => {
-                  const remove = chip.onRemove;
-                  if (remove === undefined || unlink.running !== null) return;
-                  step({ kind: "confirm", id: chip.id });
-                  void remove()
-                    .catch(() => false)
-                    .then((ok) => step({ kind: "done", id: chip.id, ok }));
-                }}
-                onCancel={() => step({ kind: "cancel" })}
-              />
-            </span>
-          ) : null}
-          {unlink.failed === chip.id ? (
-            <span
-              role="alert"
-              className="bg-background text-destructive absolute bottom-full left-0 z-20 mb-2 block w-64 rounded-md p-2 text-xs shadow-lg"
+        <span
+          key={chip.id}
+          className="border-foreground/25 bg-muted/40 text-foreground inline-flex items-center gap-1.5 rounded-full border py-1 pr-1.5 pl-2.5 text-xs font-medium"
+          title={`${chip.label} linked`}
+        >
+          <span className="bg-foreground size-1.5 rounded-full" aria-hidden />
+          {chip.label}
+          {chip.onRemove ? (
+            <button
+              ref={(node) => {
+                if (node) removers.current.set(chip.id, node);
+                else removers.current.delete(chip.id);
+              }}
+              type="button"
+              disabled={unlink.running !== null}
+              aria-expanded={unlink.asking === chip.id}
+              onClick={(event) => {
+                opener.current = event.currentTarget;
+                step({ kind: "ask", id: chip.id });
+              }}
+              className="text-muted-foreground hover:text-foreground rounded-full p-0.5 transition-colors disabled:opacity-50"
+              aria-label={`Disconnect ${chip.label}`}
             >
-              {unlinkFailed(chip.label)}
-            </span>
+              <svg
+                viewBox="0 0 24 24"
+                className="size-3"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                aria-hidden
+              >
+                <path d="m6 6 12 12M18 6 6 18" />
+              </svg>
+            </button>
           ) : null}
         </span>
       ))}
+      {asked ? (
+        <div className="basis-full">
+          <ConfirmStep
+            text={unlinkQuestion(asked.label)}
+            confirmLabel={UNLINK_CONFIRM}
+            cancelLabel={UNLINK_CANCEL}
+            destroys
+            busy={unlink.running === asked.id}
+            returnFocus={opener}
+            onConfirm={() => confirm(asked)}
+            onCancel={() => step({ kind: "cancel" })}
+          />
+        </div>
+      ) : null}
+      {failed ? (
+        <p role="alert" className="text-destructive basis-full text-xs">
+          {unlinkFailed(failed.label)}
+        </p>
+      ) : null}
     </>
   );
 };

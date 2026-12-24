@@ -1,10 +1,16 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState } from "react";
 
 import type { TwinNote } from "@/infrastructure/twin-notes";
 import { Button } from "@/infrastructure/ui-kit/button";
-import { deleteCopy, deleteView } from "@/infrastructure/ui-kit/delete-copy";
+import {
+  deleteCopy,
+  deleteLocksSave,
+  deleteView,
+} from "@/infrastructure/ui-kit/delete-copy";
+import { DeletedLine } from "@/infrastructure/ui-kit/deleted-line";
 import { UndoButton } from "@/infrastructure/ui-kit/undo-button";
 import { useSoftDelete } from "@/infrastructure/ui-kit/use-soft-delete";
 
@@ -29,16 +35,20 @@ export const NoteEditor = ({
   savedOn,
 }: Readonly<{ note: TwinNote; savedOn: string }>) => {
   const [state, action, pending] = useActionState(editNote, START);
+  const router = useRouter();
+  // Left inside the window: whatever page is open now reads its lists again,
+  // so a refused delete shows the item there and a done one drops it.
+  const refreshAfterLeave = () => router.refresh();
   const removal = useSoftDelete(async () => {
     const result = await removeNote(note.id);
     return result.ok ? null : result.message;
-  });
+  }, refreshAfterLeave);
   const view = deleteView(removal.phase);
   if (view === "deleted") {
     return (
-      <li role="status" className="surface text-muted-foreground p-4 text-sm">
+      <DeletedLine as="li" className="surface text-muted-foreground p-4 text-sm">
         {COPY.done}
-      </li>
+      </DeletedLine>
     );
   }
   return (
@@ -66,9 +76,7 @@ export const NoteEditor = ({
           <Button
             type="submit"
             variant="primary"
-            disabled={
-              pending || (removal.phase !== "shown" && removal.phase !== "failed")
-            }
+            disabled={pending || deleteLocksSave(removal.phase)}
           >
             {pending ? "Saving…" : "Save changes"}
           </Button>
