@@ -29,11 +29,26 @@ const MADE_UP_PERSON: HealthMap = {
     {
       id: "late-training",
       label: "Late training",
+      alsoCalled: [
+        "training",
+        "workout",
+        "working out",
+        "exercise",
+        "gym",
+        "evening training",
+      ],
       views: ["daily"],
       codes: [],
       organ: null,
     },
-    { id: "exam-week", label: "Exam week", views: ["daily"], codes: [], organ: null },
+    {
+      id: "exam-week",
+      label: "Exam week",
+      alsoCalled: ["exams", "exam"],
+      views: ["daily"],
+      codes: [],
+      organ: null,
+    },
     {
       id: "sleep-length",
       label: "Sleep length",
@@ -112,7 +127,14 @@ const MADE_UP_PERSON: HealthMap = {
       codes: [{ system: SNOMED, code: "10200004" }],
       organ: "liver",
     },
-    { id: "scan-march", label: "Scan, March", views: ["body"], codes: [], organ: null },
+    {
+      id: "scan-march",
+      label: "Scan, March",
+      alsoCalled: ["scan", "CT", "imaging"],
+      views: ["body"],
+      codes: [],
+      organ: null,
+    },
   ],
   links: [
     {

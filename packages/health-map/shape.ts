@@ -47,6 +47,12 @@ export const mapDot = z
     id: plainText(80),
     /** Plain words, as a person would say them. */
     label: plainText(80),
+    /**
+     * Other everyday names for this dot ("recovery" for heart rate
+     * variability), so a question in plain words finds it. Optional; coded
+     * dots also get the names in `everyday-names.ts`.
+     */
+    alsoCalled: z.array(plainText(60)).max(12).optional(),
     views: z.array(z.enum(MAP_VIEWS)).min(1),
     codes: z.array(code),
     /** The twin's organ key, so the body can light it up. */

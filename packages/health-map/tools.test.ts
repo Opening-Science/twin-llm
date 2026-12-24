@@ -44,7 +44,7 @@ describe("open the map", () => {
         })),
       ],
     };
-    const opened = openMap(many, { question: "sleep" });
+    const opened = openMap(many, { question: "sleep notes" });
     expect(opened.dots.length).toBe(MAX_OPEN_DOTS);
     expect(opened.leftOut).toBeGreaterThan(0);
   });
@@ -61,7 +61,7 @@ describe("open the map", () => {
 
   test("an off-topic question opens nothing, and says so", () => {
     const opened = openMap(madeUpPersonMap(), {
-      question: "Who won the football last night?",
+      question: "What's the weather tomorrow?",
     });
     expect(opened.matched).toBe(false);
     expect(opened.note).toBe("Nothing on the map fits this question.");

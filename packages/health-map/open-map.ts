@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { namesFor } from "./everyday-names";
 import {
   MAP_VIEWS,
   MAX_OPEN_DOTS,
@@ -40,6 +41,8 @@ export type OpenedLink = Pick<
 export type OpenedMap = Readonly<{
   /** False when no dot fits the question: then `dots` and `links` are empty. */
   matched: boolean;
+  /** Ids of the dots the question names, before neighbours and context. */
+  fits: readonly string[];
   /** Why nothing was opened, when `matched` is false. */
   note: string | null;
   view: MapView;
@@ -56,6 +59,29 @@ export type OpenedMap = Readonly<{
 }>;
 
 const STOP_WORDS: ReadonlySet<string> = new Set([
+  "am",
+  "an",
+  "as",
+  "at",
+  "be",
+  "by",
+  "do",
+  "go",
+  "if",
+  "in",
+  "is",
+  "it",
+  "me",
+  "my",
+  "no",
+  "of",
+  "on",
+  "or",
+  "so",
+  "to",
+  "up",
+  "us",
+  "we",
   "about",
   "after",
   "and",
@@ -98,16 +124,26 @@ const words = (text: string): string[] =>
   text
     .toLowerCase()
     .split(/[^a-z0-9]+/)
-    .filter((word) => word.length >= 3 && !STOP_WORDS.has(word));
+    .filter((word) => word.length >= 2 && !STOP_WORDS.has(word));
 
 /** Two words match when one starts the other and the shared part is 4+ letters. */
 const wordsMatch = (a: string, b: string): boolean =>
   a === b || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)));
 
-const score = (dot: MapDot, asked: readonly string[]): number => {
-  const own = [...words(dot.label), ...(dot.organ === null ? [] : [dot.organ])];
-  return asked.filter((word) => own.some((mine) => wordsMatch(word, mine))).length;
-};
+/**
+ * How well a dot fits the question: for each of its names whose words all
+ * appear in the question, the number of those words. So "heart rate" counts
+ * two for resting heart rate, and "heart" one for the heart.
+ */
+const score = (dot: MapDot, asked: readonly string[]): number =>
+  namesFor(dot)
+    .map(words)
+    .filter(
+      (name) =>
+        name.length > 0 &&
+        name.every((mine) => asked.some((word) => wordsMatch(word, mine))),
+    )
+    .reduce((total, name) => total + name.length, 0);
 
 const mostCommonView = (dots: readonly MapDot[]): MapView | undefined => {
   const counts = new Map<MapView, number>();
@@ -162,9 +198,11 @@ export const openMap = (map: HealthMap, input: OpenMapInput): OpenedMap => {
   };
   named.forEach(add);
   matched.filter(inView).forEach(add);
-  // Neighbours over accepted links, nearest first, inside the view.
-  for (let i = 0; i < chosen.length && chosen.length < MAX_OPEN_DOTS; i += 1) {
-    const here = chosen[i]?.id;
+  const direct = chosen.map((dot) => dot.id);
+  // Direct neighbours over accepted links, inside the view: one step only, so
+  // a question does not pull in everything that is linked to anything.
+  for (let i = 0; i < direct.length && chosen.length < MAX_OPEN_DOTS; i += 1) {
+    const here = direct[i];
     for (const link of links) {
       const other =
         link.from === here ? link.to : link.to === here ? link.from : undefined;
@@ -175,6 +213,7 @@ export const openMap = (map: HealthMap, input: OpenMapInput): OpenedMap => {
   if (chosen.length === 0) {
     return {
       matched: false,
+      fits: [],
       note: "Nothing on the map fits this question.",
       view,
       dots: [],
@@ -200,6 +239,7 @@ export const openMap = (map: HealthMap, input: OpenMapInput): OpenedMap => {
   const label = (id: string) => byId.get(id)?.label ?? id;
   return {
     matched: true,
+    fits: direct,
     note: null,
     view,
     dots: chosen,
