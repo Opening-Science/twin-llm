@@ -19,6 +19,7 @@ import {
   TAKE_APART_LAYER_NAMES,
   TAKE_APART_LOADING,
   TAKE_APART_MIXED_BONES,
+  TAKE_APART_MIXED_BONES_NO_RIBCAGE,
   TAKE_APART_NECK_NOTE,
   TAKE_APART_RESET,
   TAKE_APART_SOURCES,
@@ -81,6 +82,8 @@ export const TakeApartSlider = ({
   const range = useRef<HTMLInputElement>(null);
   const state = useTakeApart(store);
   const { t, status, count, hovered, sources } = state;
+  // Her own ribcage is drawn only when its placed copy loaded: the text follows what is drawn.
+  const ribcage = sources.includes("s0859");
   const set = (value: number) => {
     store.set({ t: takeApartValue(value, reducedMotion) });
     onInteract();
@@ -157,7 +160,9 @@ export const TakeApartSlider = ({
       ) : null}
       {t > 0 && status === "ready" ? (
         <div className="text-muted-foreground space-y-1 text-xs leading-snug">
-          {female ? <p>{TAKE_APART_MIXED_BONES}</p> : null}
+          {female ? (
+            <p>{ribcage ? TAKE_APART_MIXED_BONES : TAKE_APART_MIXED_BONES_NO_RIBCAGE}</p>
+          ) : null}
           {/* The vessel tree is BodyParts3D's on both bodies. */}
           <p>{TAKE_APART_NECK_NOTE}</p>
           <details>
@@ -167,7 +172,8 @@ export const TakeApartSlider = ({
             <ul className="mt-1 space-y-1">
               {sources.map((source) => (
                 <li key={source}>
-                  {takeApartSourceRole(source, female)}: {takeApartCredit(source, female)}
+                  {takeApartSourceRole(source, female, ribcage)}:{" "}
+                  {takeApartCredit(source, female)}
                 </li>
               ))}
             </ul>

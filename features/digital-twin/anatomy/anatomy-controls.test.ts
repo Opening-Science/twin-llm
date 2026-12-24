@@ -11,6 +11,7 @@ import {
   TAKE_APART,
   TAKE_APART_MIXED_BONES,
   TAKE_APART_NECK_NOTE,
+  TAKE_APART_MIXED_BONES_NO_RIBCAGE,
   TAKE_APART_RESET,
   TAKE_APART_STOP_NAMES,
   ANATOMY_FITTED_CHANGES_NOTE,
@@ -32,6 +33,7 @@ import {
   DEMO_TYPICAL_NOTE,
 } from "./demo-copy";
 import { highlightOptions, highlightValue } from "./highlight-options";
+import { type TakeApartSource } from "./take-apart-pieces";
 import { createTakeApartStore, TAKE_APART_START } from "./take-apart-store";
 
 const ALL_INSTALLED = { bodyparts3d: true, "hra-f": true, "hra-m": true } as const;
@@ -453,7 +455,12 @@ describe("Organs view: organs only, no skin-and-bones switch", () => {
 });
 
 describe("Take apart (#935)", () => {
-  const html = (available: boolean, t = 0, female = false) =>
+  const html = (
+    available: boolean,
+    t = 0,
+    female = false,
+    sources: readonly TakeApartSource[] = ["hra", "bodyparts3d", "s0859"],
+  ) =>
     renderToStaticMarkup(
       createElement(AnatomyControls, {
         state: { ...initialAnatomyState, targetDepth: 3 },
@@ -463,7 +470,12 @@ describe("Take apart (#935)", () => {
         twoStop: true,
         apart: {
           available,
-          store: createTakeApartStore({ ...TAKE_APART_START, t, status: "ready" }),
+          store: createTakeApartStore({
+            ...TAKE_APART_START,
+            t,
+            status: "ready",
+            sources,
+          }),
           female,
           reducedMotion: false,
         },
@@ -491,6 +503,15 @@ describe("Take apart (#935)", () => {
     expect(his).not.toContain("pelvis and ribcage");
     // His vessels are BodyParts3D's too: the same note.
     expect(his).toContain(TAKE_APART_NECK_NOTE);
+  });
+
+  test("her ribcage not loaded: the text says her ribs are BodyParts3D's, as drawn", () => {
+    const without = html(true, 0.5, true, ["hra", "bodyparts3d"]);
+    expect(without).toContain(
+      TAKE_APART_MIXED_BONES_NO_RIBCAGE.replaceAll("'", "&#x27;"),
+    );
+    expect(without).not.toContain(TAKE_APART_MIXED_BONES.replace("'", "&#x27;"));
+    expect(without).toContain("Vessels, ribs, skull, spine and limbs");
   });
 });
 

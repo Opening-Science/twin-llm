@@ -86,6 +86,8 @@ export const TAKE_APART_FAILED = "The pieces could not be loaded.";
 export const takeApartCount = (count: number): string => `${count} pieces`;
 export const TAKE_APART_HOVER_HINT = "Point at a piece, or tap it, to see its name.";
 /** Said once on the female twin: whose bones these are. */
+export const TAKE_APART_MIXED_BONES_NO_RIBCAGE =
+  "Her pelvis is her own (HRA female); her ribcage could not be loaded here, so the ribs, skull, spine and limbs are BodyParts3D's, from a male donor.";
 export const TAKE_APART_MIXED_BONES =
   "Her pelvis and ribcage are her own (HRA female and an open CT scan); the skull, spine and limbs are BodyParts3D's, from a male donor.";
 export const TAKE_APART_SOURCES = "Sources";
@@ -93,10 +95,15 @@ export const TAKE_APART_SOURCES = "Sources";
 export const takeApartSourceRole = (
   source: "hra" | "bodyparts3d" | "s0859" | "anny",
   female: boolean,
+  ribcage = true,
 ): string =>
   ({
     hra: female ? "Organs and pelvis" : "Organs",
-    bodyparts3d: female ? "Vessels, skull, spine and limbs" : "Bones and vessels",
+    bodyparts3d: female
+      ? ribcage
+        ? "Vessels, skull, spine and limbs"
+        : "Vessels, ribs, skull, spine and limbs"
+      : "Bones and vessels",
     s0859: "Ribcage",
     anny: "Body",
   })[source];

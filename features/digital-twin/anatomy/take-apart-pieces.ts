@@ -51,8 +51,13 @@ export type TakeApartPiece = Readonly<{
 
 export type TakeApartSource = "hra" | "bodyparts3d" | "s0859" | "anny";
 
-/** BodyParts3D's female-replaced bones: her pelvis is HRA's, her ribs s0859's. */
-export const HER_OWN_BONES = /^(left|right) hip$|sacrum|\brib$/;
+/** BodyParts3D's bones her own pelvis (HRA female's) stands for. */
+export const HER_OWN_PELVIS = /^(left|right) hip$|sacrum/;
+/**
+ * BodyParts3D's bones her own ribcage (s0859) stands for, when it is loaded:
+ * without it she keeps BodyParts3D's, and the page says so.
+ */
+export const HER_OWN_RIBCAGE = /\brib$|stern|costal|xiphoid|manubrium/;
 
 /** A few BodyParts3D bone names are region names; shown as the bone they are. */
 export const BONE_NAMES: Readonly<Record<string, string>> = {
@@ -70,7 +75,15 @@ export const BONE_NAMES: Readonly<Record<string, string>> = {
 const NOT_AN_ORGAN = new Set(["bloodvasculature", "mouth"]);
 
 /** HRA female's skeleton groups kept with BodyParts3D's bones: her pelvis and the s0859 ribcage. */
-const HER_SKELETON = new Set(["pelvis", "ribs", "sternum", "costalcartilages"]);
+const HER_SKELETON = new Set([
+  "pelvis",
+  "ribs",
+  "sternum",
+  "manubrium",
+  "costalcartilages",
+]);
+/** The s0859 ribcage's groups; HRA female has a sternum of its own, which the ribcage replaces. */
+const RIBCAGE_GROUPS = new Set(["ribs", "sternum", "costalcartilages"]);
 
 /** BodyParts3D's heart, its walls, valves and coronaries: the atlas's own heart stands for it. */
 export const HEART_STRUCTURE =
@@ -257,10 +270,18 @@ export const takeApartPieces = (input: TakeApartInput): readonly TakeApartPiece[
       add("blood vessels", "vessels", tree, VESSEL, "bodyparts3d");
     }
   }
+  // Her own ribcage only if the placed s0859 copy is in the atlas (HRA
+  // female has no ribs of its own, only a sternum).
+  const ribcage =
+    female &&
+    atlas.parts.some((part) => part.layer === "skeleton" && part.group === "ribs");
   if (boneMesh)
     for (const bone of fittedStructures(
       boneMesh,
-      (name) => name !== "" && !(female && HER_OWN_BONES.test(name)),
+      (name) =>
+        name !== "" &&
+        !(female && HER_OWN_PELVIS.test(name)) &&
+        !(ribcage && HER_OWN_RIBCAGE.test(name)),
       fit,
     ))
       add(
@@ -275,9 +296,10 @@ export const takeApartPieces = (input: TakeApartInput): readonly TakeApartPiece[
     const group = part.group ?? "";
     if (part.layer === "skeleton") {
       if (!female || !HER_SKELETON.has(group)) continue;
-      // The pelvis is HRA female's own; the ribcage is s0859's, named in its extras.
-      const own = group === "pelvis";
-      const name = own ? "pelvis" : String(part.mesh.userData.name ?? group);
+      // The pelvis is HRA female's own; the ribcage is s0859's, named in its
+      // extras. Without the ribcage, HRA female's own sternum stays.
+      const own = !(ribcage && RIBCAGE_GROUPS.has(group));
+      const name = own ? group : String(part.mesh.userData.name ?? group);
       add(
         name,
         "bones",

@@ -57,7 +57,9 @@ export const wholeBoxFocus = (
   camera: PerspectiveCamera,
   controls: OrbitControls,
   box: Box3,
-  margin = 1.08,
+  // About 3% clear on each side at the widest, and a little more for arms
+  // and hands that reach past the boxes the layers are measured by.
+  margin = 1.14,
 ): CameraFocus => {
   const target = box.getCenter(new Vector3());
   const size = box.getSize(new Vector3());
@@ -141,11 +143,12 @@ export const HeartFocus = ({
     done.current = false;
     invalidate();
   }, [request, invalidate]);
-  // The whole view refits when the stage widens or narrows under it (the twin
-  // taken apart), from wherever the camera is.
+  // The whole view, and the body view after it, refit when the stage widens
+  // or narrows under them (the twin taken apart, and back to 0), from wherever
+  // the camera is: back at 0 the body is framed as it was before.
   const width = useThree((state) => state.size.width);
   const height = useThree((state) => state.size.height);
-  const wholeRequest = request?.kind === "whole";
+  const wholeRequest = request?.kind === "whole" || request?.kind === "body";
   useEffect(() => {
     if (!wholeRequest) return;
     transition.current = null;

@@ -12,7 +12,8 @@ import { prepareAtlas } from "./prepare-atlas";
 import { replaceStandaloneVasculature, vesselFitOf } from "./standalone-vasculature";
 import { keepAtlasAnatomy, takeApartFit } from "./take-apart-fit";
 import {
-  HER_OWN_BONES,
+  HER_OWN_PELVIS,
+  HER_OWN_RIBCAGE,
   organName,
   sourcesOf,
   type TakeApartPiece,
@@ -28,18 +29,18 @@ describe("organName", () => {
   });
 });
 
-describe("HER_OWN_BONES", () => {
-  test("names exactly the bones her own pelvis and ribcage replace", () => {
-    for (const name of [
-      "left hip",
-      "right hip",
-      "sacrum",
-      "left first rib",
-      "right twelfth rib",
-    ])
-      expect(HER_OWN_BONES.test(name)).toBe(true);
-    for (const name of ["right thigh", "sternum", "left humerus", "coccyx"])
-      expect(HER_OWN_BONES.test(name)).toBe(false);
+describe("the bones her own pelvis and ribcage stand for", () => {
+  test("pelvis: the hip bones and the sacrum only", () => {
+    for (const name of ["left hip", "right hip", "sacrum"])
+      expect(HER_OWN_PELVIS.test(name)).toBe(true);
+    for (const name of ["right thigh", "left first rib", "coccyx"])
+      expect(HER_OWN_PELVIS.test(name)).toBe(false);
+  });
+  test("ribcage: the ribs, the sternum and the costal cartilages only", () => {
+    for (const name of ["left first rib", "right twelfth rib", "sternum"])
+      expect(HER_OWN_RIBCAGE.test(name)).toBe(true);
+    for (const name of ["right thigh", "left hip", "left humerus", "thoracic vertebra"])
+      expect(HER_OWN_RIBCAGE.test(name)).toBe(false);
   });
 });
 
@@ -63,7 +64,7 @@ const parse = async (file: string): Promise<Object3D> => {
   return (await loader.parseAsync(buffer, "")).scene;
 };
 
-const piecesFor = async (female: boolean) => {
+const piecesFor = async (female: boolean, ribcage = true) => {
   const root = await parse(female ? "hra.ao.glb" : "hra-m.ao.glb");
   replaceStandaloneVasculature(root, await parse("bodyparts3d.ao.glb"), true);
   const fit = vesselFitOf(root);
@@ -71,7 +72,9 @@ const piecesFor = async (female: boolean) => {
   const atlas = prepareAtlas(
     root,
     ATLASES[female ? "hra-f" : "hra-m"],
-    female ? femaleSkeletonSupplement(await parse("s0859.reference.glb")) : null,
+    female && ribcage
+      ? femaleSkeletonSupplement(await parse("s0859.reference.glb"))
+      : null,
   );
   return takeApartPieces({
     atlas,
@@ -118,8 +121,15 @@ describe.skipIf(!installed)("the pieces, from the real files", () => {
     const pieces = await piecesFor(true);
     const bones = pieces.filter((p) => p.layer === "bones");
     expect(
-      bones.some((p) => p.source === "bodyparts3d" && HER_OWN_BONES.test(p.name)),
+      bones.some(
+        (p) =>
+          p.source === "bodyparts3d" &&
+          (HER_OWN_PELVIS.test(p.name) || HER_OWN_RIBCAGE.test(p.name)),
+      ),
     ).toBe(false);
+    const ribcage = bones.filter((p) => p.source === "s0859").map((p) => p.name);
+    expect(ribcage.some((name) => /stern/.test(name))).toBe(true);
+    expect(ribcage.some((name) => /cartilage/.test(name))).toBe(true);
     expect(bones.filter((p) => p.source === "hra").map((p) => p.name)).toEqual([
       "pelvis",
     ]);
@@ -128,6 +138,21 @@ describe.skipIf(!installed)("the pieces, from the real files", () => {
     ).toBeGreaterThanOrEqual(20);
     expect(pieces.filter((p) => p.name === "heart")).toHaveLength(1);
     expect(sourcesOf(pieces)).toEqual(["hra", "bodyparts3d", "s0859"]);
+  }, 120_000);
+
+  test("female without her ribcage loaded: BodyParts3D's ribs stay, so she is never drawn without ribs", async () => {
+    const pieces = await piecesFor(true, false);
+    const bones = pieces.filter((p) => p.layer === "bones");
+    expect(
+      bones.some((p) => p.source === "bodyparts3d" && HER_OWN_PELVIS.test(p.name)),
+    ).toBe(false);
+    expect(
+      bones.filter((p) => p.source === "bodyparts3d" && /\brib$/.test(p.name)).length,
+    ).toBeGreaterThanOrEqual(20);
+    expect(bones.some((p) => p.source === "s0859")).toBe(false);
+    // HRA female's own sternum stays, as hers.
+    expect(bones.some((p) => p.source === "hra" && p.name === "sternum")).toBe(true);
+    expect(sourcesOf(pieces)).toEqual(["hra", "bodyparts3d"]);
   }, 120_000);
 
   test("male with HRA's own vessels: the bones are fitted from the landmarks kept at load", async () => {
