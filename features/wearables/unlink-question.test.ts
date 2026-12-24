@@ -126,6 +126,22 @@ describe("unlinking a wearable asks first", () => {
       }),
     );
 
+  test("the WHOOP chip is spelled as on its card, and its × stays small to the eye", () => {
+    const html = renderToStaticMarkup(
+      createElement(WearableChips, {
+        oura: null,
+        whoop: OURA,
+        googleHealth: null,
+        onDisconnectWhoop: async () => false,
+      }),
+    );
+    expect(html).toContain('aria-label="Disconnect WHOOP"');
+    expect(html).not.toContain(">Whoop<");
+    // 24 px drawn; the touch area reaches 44 px through ::after.
+    expect(html).toContain("size-6 min-h-0 min-w-0");
+    expect(html).toContain("after:-inset-2.5");
+  });
+
   test("the chip's failure line is drawn under the chips, and the chip stays", () => {
     const html = chips({ asking: null, running: null, failed: "oura" });
     expect(html).toContain('aria-label="Disconnect Oura"');
@@ -136,7 +152,9 @@ describe("unlinking a wearable asks first", () => {
   test("the chip's question opens in the row, full width, with focus on Keep it linked", () => {
     const html = chips({ asking: "oura", running: null, failed: null });
     expect(html).toContain('<div class="basis-full">');
-    expect(html).not.toContain("absolute");
+    // Not a floating box: nothing is placed absolutely (the ×'s touch area,
+    // `after:absolute`, is a pseudo-element of its own button).
+    expect(html).not.toMatch(/class="(absolute|[^"]* absolute)[ "]/);
     expect(html.match(/<button[^>]*data-first-focus[^>]*>([^<]+)</)?.[1]).toBe(
       UNLINK_CANCEL,
     );

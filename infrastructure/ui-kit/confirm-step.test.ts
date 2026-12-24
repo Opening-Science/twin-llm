@@ -94,8 +94,14 @@ describe("ConfirmStep: one explicit step for turning on and for unlinking", () =
     expect(classOf(UNLINK_CONFIRM)).toContain("text-destructive");
     expect(classOf(UNLINK_CONFIRM)).not.toContain("bg-primary");
     // Same size for both.
-    expect(classOf(UNLINK_CANCEL)).toContain("px-2.5 py-1 text-xs");
-    expect(classOf(UNLINK_CONFIRM)).toContain("px-2.5 py-1 text-xs");
+    expect(classOf(UNLINK_CANCEL)).toContain("w-full rounded-md px-3 py-2");
+    expect(classOf(UNLINK_CONFIRM)).toContain("w-full rounded-md px-3 py-2");
+    // Red with a thin outline, so it reads as a button.
+    expect(classOf(UNLINK_CONFIRM)).toContain("border-destructive/60");
+    // Side by side when both fit, stacked otherwise; the inner corners are
+    // smaller than the box's.
+    expect(html).toContain("@[18.5rem]:grid-cols-2");
+    expect(html).toContain("rounded-lg p-4");
   });
 
   test("turning on keeps the action as the clear button", () => {

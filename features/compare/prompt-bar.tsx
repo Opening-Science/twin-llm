@@ -919,11 +919,9 @@ export const PromptBar = ({
               </>
             )}
             {linked.length > 0 ? (
-              <div className="ask-row">
+              <div className="ask-row flex-col items-stretch gap-2 py-3">
                 <span>{ASK_ROW_LABELS.wearables}</span>
-                <span className="flex flex-wrap justify-end gap-1.5">
-                  {wearableChips}
-                </span>
+                <span className="flex flex-wrap gap-2">{wearableChips}</span>
               </div>
             ) : null}
             <p className="text-muted-foreground text-xs leading-snug">

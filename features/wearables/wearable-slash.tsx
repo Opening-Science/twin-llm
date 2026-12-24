@@ -205,7 +205,7 @@ export const WearableChips = ({
   if (oura?.connected)
     chips.push({ id: "oura", label: "Oura", onRemove: onDisconnectOura });
   if (whoop?.connected)
-    chips.push({ id: "whoop", label: "Whoop", onRemove: onDisconnectWhoop });
+    chips.push({ id: "whoop", label: "WHOOP", onRemove: onDisconnectWhoop });
   if (googleHealth?.connected) {
     chips.push({
       id: "google-health",
@@ -236,7 +236,7 @@ export const WearableChips = ({
       {chips.map((chip) => (
         <span
           key={chip.id}
-          className="border-foreground/25 bg-muted/40 text-foreground inline-flex items-center gap-1.5 rounded-full border py-1 pr-1.5 pl-2.5 text-xs font-medium"
+          className="border-foreground/25 bg-muted/40 text-foreground inline-flex items-center gap-1.5 rounded-full border py-1 pr-1.5 pl-3 text-xs font-medium"
           title={`${chip.label} linked`}
         >
           <span className="bg-foreground size-1.5 rounded-full" aria-hidden />
@@ -254,7 +254,7 @@ export const WearableChips = ({
                 opener.current = event.currentTarget;
                 step({ kind: "ask", id: chip.id });
               }}
-              className="text-muted-foreground hover:text-foreground rounded-full p-0.5 transition-colors disabled:opacity-50"
+              className="text-muted-foreground hover:text-foreground relative inline-flex size-6 min-h-0 min-w-0 items-center justify-center rounded-full transition-colors after:absolute after:-inset-2.5 after:content-[''] disabled:opacity-50"
               aria-label={`Disconnect ${chip.label}`}
             >
               <svg

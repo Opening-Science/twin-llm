@@ -17,26 +17,34 @@ export const firstFocus = (destroys: boolean): "confirm" | "cancel" =>
   destroys ? "cancel" : "confirm";
 
 /**
- * How the two answers look. Before something that deletes, the way out is
- * the clear button and the deletion is quieter, in the colour Delete skill
- * has; turning a choice on keeps the action as the clear button. Both stay
- * the same size.
+ * How the two answers look. Both are real buttons of one size, filling their
+ * row or stacked at full width, with the inner corners smaller than the
+ * box's. Before something that deletes, the way out is the filled button and
+ * the deletion is red with a thin outline, so it still reads as a button and
+ * its edge lines up with the question. Turning a choice on keeps the action
+ * filled and the way out outlined.
  */
+// Every answer has a border, transparent on the filled one, so both are the
+// same height.
+const ANSWER =
+  "min-h-9 w-full rounded-md border px-3 py-2 text-center pointer-coarse:min-h-11";
+const FILLED = `${ANSWER} border-transparent`;
+
 export const answerLooks = (
   destroys: boolean,
 ): Readonly<{ confirm: string; cancel: string }> =>
   destroys
     ? {
         confirm: buttonClassName({
-          variant: "ghost",
-          size: "sm",
-          className: "text-destructive hover:text-destructive/80",
+          variant: "secondary",
+          size: "md",
+          className: `${ANSWER} border-destructive/60 text-destructive hover:bg-destructive/10`,
         }),
-        cancel: buttonClassName({ variant: "primary", size: "sm" }),
+        cancel: buttonClassName({ variant: "primary", size: "md", className: FILLED }),
       }
     : {
-        confirm: buttonClassName({ variant: "primary", size: "sm" }),
-        cancel: buttonClassName({ variant: "ghost", size: "sm" }),
+        confirm: buttonClassName({ variant: "primary", size: "md", className: FILLED }),
+        cancel: buttonClassName({ variant: "secondary", size: "md", className: ANSWER }),
       };
 
 /**
@@ -104,10 +112,12 @@ export const ConfirmStep = ({
       ref={group}
       role="group"
       aria-labelledby={questionId}
-      className="bg-muted rounded-md p-3 text-xs leading-relaxed"
+      className="bg-muted @container rounded-lg p-4 text-sm leading-relaxed"
     >
       <p id={questionId}>{text}</p>
-      <div className="mt-2 flex flex-wrap gap-2">
+      {/* Side by side when both fit their words, otherwise stacked; in a
+          wide box the pair stops at 24rem instead of stretching. */}
+      <div className="mt-3 grid max-w-sm grid-cols-1 gap-2 @[18.5rem]:grid-cols-2">
         <button
           type="button"
           disabled={busy}
