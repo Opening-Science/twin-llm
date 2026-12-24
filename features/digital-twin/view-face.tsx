@@ -58,7 +58,10 @@ export const ViewFace = ({
   const back = useRef<HTMLButtonElement>(null);
   const face = useRef<HTMLElement>(null);
   useEffect(() => {
-    back.current?.focus();
+    // Opened at the foot of the panel, View scrolls into the panel's sight first; focus
+    // then goes to ‹ without a second jump.
+    face.current?.scrollIntoView({ block: "nearest" });
+    back.current?.focus({ preventScroll: true });
   }, []);
   // Escape anywhere inside View turns the panel back (a listener: the section is not a control).
   useEffect(() => {
