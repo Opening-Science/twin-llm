@@ -163,6 +163,24 @@
   z-index: 5;
 }
 
+/* Between the one-column layout and a row wide enough to give the apart
+   stage about 600px beside a 24rem panel, the slider would widen the stage
+   and narrow the panel mid-use, reflowing it under the finger. There, while
+   the slider is offered, the stage stays on top and the panel under it. */
+@container replay (min-width: 42rem) and (max-width: 61.999rem) {
+  .twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-workspace-side {
+    height: auto;
+  }
+
+  .twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-workspace-controls {
+    max-height: min(24rem, 55svh);
+  }
+}
+
 .take-apart-range {
   scroll-margin-top: calc(
     var(--twin-pane-height, 15rem) + var(--page-block, 1rem) + 2.5rem

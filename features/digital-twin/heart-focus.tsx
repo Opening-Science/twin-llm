@@ -148,6 +148,11 @@ export const HeartFocus = ({
   const invalidate = useThree((state) => state.invalidate);
   const transition = useRef<{ focus: CameraFocus; elapsed: number } | null>(null);
   const done = useRef(false);
+  // Development only: the live camera on any atlas, for page checks (tools/page-shots).
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
+    Object.assign(window, { __twinCamera: camera });
+  }, [camera]);
   useEffect(() => {
     focusLog({
       event: "request",
