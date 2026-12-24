@@ -28,6 +28,7 @@ import {
   OUTLINE_FROM_DATASET,
   outlineFromModel,
   OUTLINES_MISMATCH,
+  OUTLINES_LOADING,
   OUTLINES_MISSING,
   outlinesMadeBy,
   PLANE_GROUP_LABEL,
@@ -199,8 +200,13 @@ export const ScanViewer = ({
 
         <figure className="flex flex-col gap-2">
           <div
-            className="relative mx-auto w-full overflow-hidden rounded-md bg-black"
-            style={{ aspectRatio: `${widthMm} / ${heightMm}`, maxHeight: "70vh" }}
+            className="relative mx-auto overflow-hidden rounded-md bg-black"
+            // As wide as the column, but never taller than the screen leaves room for,
+            // so the slice control below stays on the first screen.
+            style={{
+              aspectRatio: `${widthMm} / ${heightMm}`,
+              width: `min(100%, calc((100dvh - 28rem) * ${widthMm / heightMm}))`,
+            }}
           >
             {sliceLoad === "mismatch" || sliceLoad === "missing" ? (
               <p
@@ -215,6 +221,13 @@ export const ScanViewer = ({
               // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/no-noninteractive-element-interactions
               <img
                 key={sliceUrl}
+                // A picture already loaded before the page came alive fires no load
+                // event, so a cached slice is counted here as well.
+                ref={(img) => {
+                  if (img?.complete && img.naturalWidth > 0 && sliceLoad === "loading") {
+                    setSliceLoad("ok");
+                  }
+                }}
                 src={sliceUrl}
                 alt={`${PLANE_LABELS[plane]}, ${sliceStatus(index, info.count, index * info.step_mm)}`}
                 className="absolute inset-0 size-full"
@@ -283,6 +296,11 @@ export const ScanViewer = ({
           />
         </div>
 
+        {outlinesShown && outlinesLoad === "loading" && (
+          <p role="status" className="text-muted-foreground text-sm">
+            {OUTLINES_LOADING}
+          </p>
+        )}
         {outlinesLoad === "mismatch" && (
           <p role="status" className="text-sm">
             {OUTLINES_MISMATCH}
@@ -300,6 +318,7 @@ export const ScanViewer = ({
           <h2 id="scan-volumes" className="text-eyebrow">
             {VOLUMES_HEADING}
           </h2>
+          <p className="text-muted-foreground text-xs">{outlinesMadeBy(sources)}</p>
           <ul className="divide-border flex flex-col divide-y">
             {manifest.organs.map((item) => {
               const here = (shapes[item.key]?.length ?? 0) > 0;
@@ -326,11 +345,13 @@ export const ScanViewer = ({
                         />
                         <span>{item.label}</span>
                       </span>
-                      <span className="text-muted-foreground text-xs">
-                        {item.outline_source === "model"
-                          ? outlineFromModel(item.model?.name ?? "unnamed model")
-                          : OUTLINE_FROM_DATASET}
-                      </span>
+                      {sources.size > 1 && (
+                        <span className="text-muted-foreground text-xs">
+                          {item.outline_source === "model"
+                            ? outlineFromModel(item.model?.name ?? "unnamed model")
+                            : OUTLINE_FROM_DATASET}
+                        </span>
+                      )}
                     </span>
                     {isAbsent(item) ? (
                       <span className="text-muted-foreground text-right text-xs">
@@ -357,7 +378,6 @@ export const ScanViewer = ({
           <h2 id="scan-source" className="text-eyebrow">
             {SOURCE_HEADING}
           </h2>
-          <p>{outlinesMadeBy(sources)}</p>
           <p>{preparedNote(planes.map((p) => manifest.planes[p]?.step_mm ?? 0))}</p>
           <p className="font-medium">{RESEARCH_ONLY}</p>
           <p className="text-muted-foreground text-xs">

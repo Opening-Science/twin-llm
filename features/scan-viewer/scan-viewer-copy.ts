@@ -34,6 +34,9 @@ export const SLICE_MISSING =
   "This slice could not be loaded. The other slices still work.";
 export const OUTLINES_MISMATCH =
   "The outlines file does not match its checksum, so no outlines are shown. The organ sizes below still come from the scan's description.";
+export const OUTLINES_LOADING = "Loading the outlines…";
+export const SCAN_GROUP_LABEL = "Scan";
+export const scanLabel = (n: number): string => `Scan ${n}`;
 export const OUTLINES_MISSING = "The outlines could not be loaded, so none are shown.";
 
 export const PLANE_LABELS = { axial: "From above", coronal: "From the front" } as const;

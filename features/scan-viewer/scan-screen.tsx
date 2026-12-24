@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { ScanSwitch } from "./scan-switch";
 import { ScanViewer } from "./scan-viewer";
 import {
   brokenScan,
@@ -40,20 +39,8 @@ export const ScanScreen = ({
         </section>
       ) : (
         <>
-          <ScreenModeBar />
           {scans.length > 1 && (
-            <nav aria-label="Installed scans" className="flex flex-wrap gap-2 text-sm">
-              {scans.map((scan) => (
-                <Link
-                  key={scan.id}
-                  href={`/scans?scan=${encodeURIComponent(scan.id)}`}
-                  aria-current={scan.id === shown.id ? "page" : undefined}
-                  className="underline-offset-4 hover:underline aria-[current=page]:font-medium"
-                >
-                  {scan.id}
-                </Link>
-              ))}
-            </nav>
+            <ScanSwitch ids={scans.map((scan) => scan.id)} current={shown.id} />
           )}
           {shown.ok ? (
             <ScanViewer key={shown.id} manifest={shown.manifest} organ={organ} />
@@ -62,6 +49,7 @@ export const ScanScreen = ({
               {brokenScan(shown.reason)}
             </p>
           )}
+          <ScreenModeBar />
         </>
       )}
     </div>
