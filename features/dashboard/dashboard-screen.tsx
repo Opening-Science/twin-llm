@@ -22,18 +22,18 @@ import {
 
 export type DashboardSlots = Readonly<Partial<Record<DashboardSectionId, ReactNode>>>;
 
-/** Where "Replay my day" will open; no link until the replay exists. */
-const ReplaySpot = () => (
-  <div
+/** "Replay my day": opens Your Day, where a day plays back on the twin. */
+const ReplayLink = () => (
+  <Link
     id={REPLAY_MY_DAY.id}
-    className="border-border flex flex-col gap-1 rounded-xl border border-dashed px-4 py-4"
+    href={REPLAY_MY_DAY.href}
+    className="border-border hover:bg-muted/50 flex flex-col gap-1 rounded-xl border px-4 py-4 transition-colors"
   >
-    <div className="flex items-center justify-between gap-2">
-      <p className="text-sm font-medium">{REPLAY_MY_DAY.title}</p>
-      <p className="text-eyebrow">{REPLAY_MY_DAY.status}</p>
-    </div>
-    <p className="text-muted-foreground text-xs leading-relaxed">{REPLAY_MY_DAY.line}</p>
-  </div>
+    <span className="text-sm font-medium">{REPLAY_MY_DAY.title} →</span>
+    <span className="text-muted-foreground text-xs leading-relaxed">
+      {REPLAY_MY_DAY.line}
+    </span>
+  </Link>
 );
 
 const Section = ({
@@ -61,7 +61,7 @@ const Section = ({
       </Link>
     </header>
     {children}
-    {section.id === "twin" ? <ReplaySpot /> : null}
+    {section.id === "twin" ? <ReplayLink /> : null}
   </section>
 );
 

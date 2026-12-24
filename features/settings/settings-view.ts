@@ -8,6 +8,7 @@ import {
 } from "@/infrastructure/knowledge-sources";
 import {
   LIVE_SOURCES,
+  liveLookupConfirmText,
   type LiveSourceId,
   normaliseLiveSources,
   setLiveSourceEnabled,
@@ -194,7 +195,7 @@ const liveRows = (facts: SettingsFacts, state: SettingsState): readonly SettingR
         kind: "switch",
         target: { setting: "live", id: source.id },
         on,
-        confirmOn: `Turn on live ${source.label} lookups? Sent to ${source.recipient}: ${source.sends}`,
+        confirmOn: liveLookupConfirmText(source),
         locked: facts.localOnly
           ? LOCAL_ONLY_REASON
           : facts.signedIn

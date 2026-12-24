@@ -67,6 +67,15 @@ export const LIVE_SOURCES_LOCAL_ONLY_NOTE =
 export const LIVE_SOURCES_NEVER_NOTE =
   "Off by default. Never used in incognito chats or in local-only mode. Every lookup is listed under Customize · Privacy before it is sent.";
 
+/**
+ * The one question before a live lookup is turned on, wherever its switch is
+ * (Settings, Customize · Connectors, Get started): what goes where, in words.
+ */
+export const liveLookupConfirmText = (
+  source: Pick<LiveSource, "label" | "recipient" | "sends">,
+): string =>
+  `Turn on live ${source.label} lookups? Sent to ${source.recipient}: ${source.sends}`;
+
 export const isLiveSourceId = (value: unknown): value is LiveSourceId =>
   typeof value === "string" && (LIVE_SOURCE_IDS as readonly string[]).includes(value);
 

@@ -45,11 +45,56 @@ const BEFORE_LAB: readonly Page[] = [
     href: "/customize/connectors",
     keywords: "wearables, Oura, Whoop, Google Health, Ark, genome",
   },
+  {
+    title: "Customize · Memory",
+    href: "/customize/memory",
+    keywords: "twin notes, compact, load notes into new chats",
+  },
+  {
+    title: "Customize · Tasks",
+    href: "/customize/tasks",
+    keywords: "scheduled, schedule a skill, daily, weekly, notify",
+  },
+  {
+    title: "Customize · Privacy",
+    href: "/customize/privacy",
+    keywords: "consent, training, what left this machine, disclosure record",
+  },
+  {
+    title: "Customize · Settings",
+    href: "/customize/settings",
+    keywords: "knowledge sources, live lookups, PubMed, Ensembl, safe defaults",
+  },
+  {
+    title: "Customize · New skill",
+    href: "/customize/skills/new",
+    keywords: "make a skill, own skill",
+  },
   { title: "Digital Twin", href: "/digital-twin", keywords: "body, anatomy, organs, 3D" },
+  {
+    title: "Digital Twin · Your Day",
+    href: "/digital-twin/your-day",
+    keywords: "Twin Replay, replay a day, ten days, sleep, heart rate",
+  },
+  {
+    title: "Digital Twin · Twin Recap",
+    href: "/digital-twin/recap",
+    keywords: "recap, story, last days, where you moved",
+  },
+  {
+    title: "Scans",
+    href: "/scans",
+    keywords: "open-data scans, examples, organ outlines, sizes",
+  },
   {
     title: "Customize · Data",
     href: "/customize/data",
     keywords: "your imports, synthetic cohort",
+  },
+  {
+    title: "Synthetic cohort · Overview",
+    href: "/customize/data/cohort",
+    keywords: "synthetic people, totals, sex and age, measurements",
   },
   {
     title: "Synthetic cohort · Subjects",
