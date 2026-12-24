@@ -33,8 +33,9 @@ describe("Switch", () => {
     const html = render(false);
     expect(html).toContain("h-5 w-9");
     expect(html).toContain(SWITCH_KEEPS_SHAPE);
-    // 20px track + 12px above and below = 44px; 36px + 4px at each side = 44px.
-    expect(SWITCH_HIT_AREA).toContain("pointer-coarse:before:-inset-y-3");
-    expect(SWITCH_HIT_AREA).toContain("before:-inset-x-1");
+    // Insets count from inside the 1px border (34 by 18px):
+    // 18 + 13 + 13 = 44px high, 34 + 5 + 5 = 44px wide.
+    expect(SWITCH_HIT_AREA).toContain("pointer-coarse:before:-inset-y-[13px]");
+    expect(SWITCH_HIT_AREA).toContain("pointer-coarse:before:-inset-x-[5px]");
   });
 });

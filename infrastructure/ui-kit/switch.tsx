@@ -4,11 +4,12 @@ import { cn } from "@/infrastructure/ui";
 
 /**
  * An invisible `::before` past the track, so a finger has at least 24px to
- * hit; on a touch screen it reaches 44 by 44px, 4px at the sides and 12px
- * above and below the 20px track.
+ * hit; on a touch screen it reaches 44 by 44px. Insets count from inside the
+ * track's 1px border (34 by 18px), so 5px at the sides and 13px above and
+ * below.
  */
 export const SWITCH_HIT_AREA =
-  "before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-[''] pointer-coarse:before:-inset-y-3";
+  "before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-[''] pointer-coarse:before:-inset-x-[5px] pointer-coarse:before:-inset-y-[13px]";
 
 /**
  * The touch rule in globals.css makes every switch at least 44px high and
