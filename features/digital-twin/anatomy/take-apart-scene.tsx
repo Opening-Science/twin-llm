@@ -8,6 +8,7 @@ import { demoBodyApiUrl, demoBodyIdFor } from "@/packages/anatomy/demo-bodies";
 import { TAKE_APART_LAYERS } from "@/packages/anatomy/take-apart";
 
 import { disposeObject3D } from "../dispose-object";
+import { FLOOR_POOL_NAME } from "../floor-pool";
 import { loadAtlasGltf } from "./load-atlas";
 import { type PreparedAtlas } from "./prepare-atlas";
 import { VESSEL_SOURCE_URL } from "./standalone-vasculature";
@@ -72,6 +73,7 @@ export const TakeApartScene = ({
   const size = useThree((state) => state.size);
   const camera = useThree((state) => state.camera);
   const invalidate = useThree((state) => state.invalidate);
+  const scene = useThree((state) => state.scene);
   const [wanted, setWanted] = useState(() => store.get().t > 0);
 
   useEffect(
@@ -152,6 +154,9 @@ export const TakeApartScene = ({
     const apart = t > 0;
     standInFor(atlas.root, group, apart);
     if (scanRoot) standInFor(scanRoot, null, apart);
+    // The pool of light under the body would float in the middle of the layers.
+    const pool = scene.getObjectByName(FLOOR_POOL_NAME);
+    if (pool) standInFor(pool, null, apart);
     if (t !== lastT.current) {
       built.update(t);
       lastT.current = t;
@@ -188,8 +193,10 @@ export const TakeApartScene = ({
     () => () => {
       standInFor(atlas.root, null, false);
       if (scanRoot) standInFor(scanRoot, null, false);
+      const pool = scene.getObjectByName(FLOOR_POOL_NAME);
+      if (pool) standInFor(pool, null, false);
     },
-    [atlas, scanRoot],
+    [atlas, scanRoot, scene],
   );
 
   if (!built) return null;

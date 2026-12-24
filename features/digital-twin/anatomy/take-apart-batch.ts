@@ -62,7 +62,10 @@ const outlineOf = (pieces: readonly TakeApartPiece[]) =>
 
 /** The grid's one layout input per piece: bones lie flat on their own axes; organs and vessels stay upright. */
 const flatOf = (piece: TakeApartPiece) => {
-  if (piece.layer !== "bones")
+  const [a = 0, b = 0] = [piece.size.x, piece.size.y, piece.size.z].sort((x, y) => y - x);
+  // A long thin organ (the spinal cord) lies flat too, so it does not hang down through the rows.
+  const long = piece.layer === "organs" && a > 4 * b;
+  if (piece.layer !== "bones" && !long)
     return { turn: new Quaternion(), width: piece.size.x, height: piece.size.y };
   const position = piece.geometry.getAttribute("position");
   return flatLay(position.array as ArrayLike<number>);
@@ -114,8 +117,13 @@ export const buildTakeApartBatch = (
   // On a dark page the vessels' deep red would vanish: a lighter red there.
   const dark =
     background.r * 0.2126 + background.g * 0.7152 + background.b * 0.0722 < 0.25;
+  // On a light page the pale bones would wash out: a deeper bone tone there.
   const colours = solid.map((p) =>
-    dark && p.layer === "vessels" ? new Color("#e0645c") : p.colour.clone(),
+    dark && p.layer === "vessels"
+      ? new Color("#e0645c")
+      : !dark && p.layer === "bones"
+        ? new Color("#c4b393")
+        : p.colour.clone(),
   );
   ids.forEach((id, i) => batch.setColorAt(id, colours[i] ?? new Color()));
 

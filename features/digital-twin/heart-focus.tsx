@@ -10,7 +10,15 @@ import { fitCameraToBox } from "./scan-scene";
 export const HEART_FOCUS_SECONDS = 0.65;
 export const BODY_RESET_SECONDS = 0.85;
 
-export type CameraFocusRequest = Readonly<{ kind: "heart" | "body"; box: Box3 }>;
+/**
+ * heart: a padded sphere round the box; body: the usual full-body framing;
+ * whole: the whole box seen from the front, as large as the view allows (the
+ * take-apart layers and grid, which are far wider than a body).
+ */
+export type CameraFocusRequest = Readonly<{
+  kind: "heart" | "body" | "whole";
+  box: Box3;
+}>;
 
 export type CameraFocus = Readonly<{
   fromPosition: Vector3;
@@ -41,6 +49,30 @@ export const heartCameraFocus = (
     fromTarget: controls.target.clone(),
     position: target.clone().addScaledVector(direction, distance),
     target,
+  };
+};
+
+/** The whole box from the front (the scene is +Z up, facing −Y), filling the view with a small margin. */
+export const wholeBoxFocus = (
+  camera: PerspectiveCamera,
+  controls: OrbitControls,
+  box: Box3,
+  margin = 1.08,
+): CameraFocus => {
+  const target = box.getCenter(new Vector3());
+  const size = box.getSize(new Vector3());
+  const halfVertical = MathUtils.degToRad(camera.getEffectiveFOV()) / 2;
+  const halfHorizontal = Math.atan(Math.tan(halfVertical) * camera.aspect);
+  const distance =
+    Math.max(size.z / 2 / Math.tan(halfVertical), size.x / 2 / Math.tan(halfHorizontal)) *
+      margin +
+    size.y / 2;
+  return {
+    fromPosition: camera.position.clone(),
+    fromTarget: controls.target.clone(),
+    position: target.clone().add(new Vector3(0, -distance, 0)),
+    target,
+    orbit: true,
   };
 };
 
@@ -122,7 +154,9 @@ export const HeartFocus = ({
         focus:
           request.kind === "heart"
             ? heartCameraFocus(camera, controls, request.box)
-            : bodyCameraFocus(camera, controls, request.box),
+            : request.kind === "whole"
+              ? wholeBoxFocus(camera, controls, request.box)
+              : bodyCameraFocus(camera, controls, request.box),
         elapsed: 0,
       };
     }

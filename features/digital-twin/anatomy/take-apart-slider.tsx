@@ -152,10 +152,16 @@ export const TakeApartSlider = ({
   );
 };
 
+/** Layer names closer than this, centre to centre, would run together. */
+export const LAYER_NAME_MIN_GAP_PX = 64;
+
 /** Each layer's name under its figure, over the canvas, while the layers stand apart. */
 export const TakeApartLayerNames = ({ store }: Readonly<{ store: TakeApartStore }>) => {
   const { feet } = useTakeApart(store);
   if (!feet) return null;
+  // Too close to read apart (a phone): no names rather than names run together.
+  const xs = TAKE_APART_LAYERS.map((layer) => feet[layer].x);
+  if (xs.slice(1).some((x, i) => x - (xs[i] ?? 0) < LAYER_NAME_MIN_GAP_PX)) return null;
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden="true">
       {TAKE_APART_LAYERS.map((layer) => (

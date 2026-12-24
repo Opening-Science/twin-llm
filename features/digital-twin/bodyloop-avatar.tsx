@@ -182,6 +182,7 @@ import {
 } from "./body-twin-types";
 import {
   AUTO_ROTATE_IDLE_MS,
+  MAX_ZOOM_DISTANCE,
   ZOOM_STEP,
   ScanEnvironment,
   BodyScan,
@@ -1003,6 +1004,12 @@ export const BodyLoopAvatar = ({
     const view = apartOn ? apartView : "whole";
     if (view === apartFramed.current) return;
     apartFramed.current = view;
+    // The layers and the grid are far wider than a body: let the camera step back for them.
+    const controls = getControls();
+    if (controls)
+      Object.assign(controls, {
+        maxDistance: view === "whole" ? MAX_ZOOM_DISTANCE : 4 * MAX_ZOOM_DISTANCE,
+      });
     const frames = takeApart.get().frames;
     const shownScene = ctScene ?? scanScene;
     const box =
@@ -1015,8 +1022,8 @@ export const BodyLoopAvatar = ({
     if (idleRef.current) window.clearTimeout(idleRef.current);
     setWantRotate(false);
     setAutoRotate(false);
-    setHeartFocus({ kind: "body", box });
-  }, [apartOn, apartView, ctScene, scanScene, takeApart]);
+    setHeartFocus({ kind: view === "whole" ? "body" : "whole", box });
+  }, [apartOn, apartView, ctScene, scanScene, takeApart, getControls]);
   if (!subjectsReady) return <BodyTwinLoading />;
 
   const demoBody = DEMO_BODIES[demoBodyIdFor(demoSex)];

@@ -2,7 +2,7 @@
 
 import { TakeApartSlider } from "./take-apart-slider";
 import { type TakeApartStore } from "./take-apart-store";
-import { useId, type KeyboardEvent } from "react";
+import { useId, useSyncExternalStore, type KeyboardEvent } from "react";
 
 import { litPartsHidden } from "@/packages/anatomy/highlight";
 import { S0859_LICENCE_URL } from "@/packages/anatomy/skeletons";
@@ -88,6 +88,8 @@ export type ApartControl = Readonly<{
   reducedMotion: boolean;
 }>;
 
+const noSubscribe = () => () => undefined;
+
 const NO_APART: ApartControl = {
   available: false,
   store: null,
@@ -166,9 +168,17 @@ export const AnatomyControls = ({
   const { load } = state;
   const ready = load.kind === "ready" ? load : null;
   const entry = ATLASES[state.atlasId];
-  const coverage = skeletonShown
-    ? SKELETON_COVERAGE_NOTE
-    : ATLAS_COVERAGE_NOTE[state.atlasId];
+  // Taken apart, the bones are BodyParts3D's whole skeleton: the atlas's own coverage no longer applies.
+  const apartNow = useSyncExternalStore(
+    apart.store?.subscribe ?? noSubscribe,
+    () => (apart.store?.get().t ?? 0) > 0,
+    () => false,
+  );
+  const coverage = apartNow
+    ? null
+    : skeletonShown
+      ? SKELETON_COVERAGE_NOTE
+      : ATLAS_COVERAGE_NOTE[state.atlasId];
   const sexNote = atlasSexNote(state.bodySex, state.atlasId, installed);
   const options = highlightOptions(ready, state);
   const fromOptions = options.filter((option) => option.section === "from");
