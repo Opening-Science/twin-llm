@@ -3,6 +3,7 @@
 import { type KeyboardEvent, type RefObject, useEffect, useId, useRef } from "react";
 
 import { Button, buttonClassName } from "./button";
+import { focusIfFree } from "./focus-free";
 
 /** The words for turning on a riskier choice (Settings, live lookups). */
 export const TURN_ON = { confirm: "Turn on", cancel: "Keep it off" } as const;
@@ -68,7 +69,7 @@ export const ConfirmStep = ({
     if (busy) return;
     onCancel();
     // After the parent has closed the step and the button is enabled again.
-    requestAnimationFrame(() => returnFocus?.current?.focus());
+    requestAnimationFrame(() => focusIfFree(returnFocus?.current));
   };
   const escape = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === "Escape") cancel();

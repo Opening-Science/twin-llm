@@ -16,7 +16,7 @@ import {
   unlinkStep,
 } from "@/infrastructure/unlink-copy";
 
-import { SubjectWhoopView } from "@/features/digital-twin/subject-whoop-row";
+import { statusAfter, SubjectWhoopView } from "@/features/digital-twin/subject-whoop-row";
 
 import { WearableChips } from "./wearable-slash";
 
@@ -190,5 +190,32 @@ describe("unlinking a wearable asks first", () => {
     expect(source("features/digital-twin/bodyloop-avatar.tsx")).toMatch(
       /<SubjectWhoopRow\s+key=\{selectedSubject\.id\}/,
     );
+  });
+
+  test("after another person's unlink worked, the row says not linked even if the next read fails", () => {
+    const linked = { configured: true, connected: true, lastSyncAt: null };
+    const after = statusAfter(linked, "unlink", true);
+    expect(after?.connected).toBe(false);
+    // A failed unlink, or any sync, leaves the status as it was.
+    expect(statusAfter(linked, "unlink", false)).toBe(linked);
+    expect(statusAfter(linked, "sync", true)).toBe(linked);
+    // Drawn from that status: Link again, no Unlink, no "is linked".
+    const html = renderToStaticMarkup(
+      createElement(SubjectWhoopView, {
+        subjectId: "subject-1",
+        label: "Demo person, synthetic data",
+        status: after ?? linked,
+        busy: false,
+        confirming: false,
+        failure: null,
+        onSync: () => undefined,
+        onAskUnlink: () => undefined,
+        onConfirmUnlink: () => undefined,
+        onCancelUnlink: () => undefined,
+      }),
+    ).replaceAll("<!-- -->", "");
+    expect(html).toContain("Link Demo person, synthetic data’s Whoop");
+    expect(html).not.toContain("Unlink Whoop");
+    expect(html).not.toContain("is linked");
   });
 });

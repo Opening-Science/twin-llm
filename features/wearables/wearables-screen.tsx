@@ -30,6 +30,7 @@ import { VitronicCard } from "@/features/vitronic/vitronic-card";
 import { DeviceList, type DeviceRow } from "@/infrastructure/charts/kit";
 import { Button, buttonClassName } from "@/infrastructure/ui-kit/button";
 import { ConfirmStep } from "@/infrastructure/ui-kit/confirm-step";
+import { focusIfFree } from "@/infrastructure/ui-kit/focus-free";
 import {
   UNLINK_CANCEL,
   UNLINK_CONFIRM,
@@ -194,7 +195,7 @@ const WearableCard = ({
   useEffect(() => {
     if (!answered.current || confirming) return;
     answered.current = false;
-    (status.connected ? unlinkButton.current : linkButton.current)?.focus();
+    focusIfFree(status.connected ? unlinkButton.current : linkButton.current);
   }, [confirming, status.connected]);
   return (
     <ConnectorCard

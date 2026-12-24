@@ -4,6 +4,7 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { Button, buttonClassName } from "@/infrastructure/ui-kit/button";
 import { ConfirmStep } from "@/infrastructure/ui-kit/confirm-step";
+import { focusIfFree } from "@/infrastructure/ui-kit/focus-free";
 import {
   UNLINK_CANCEL,
   UNLINK_CONFIRM,
@@ -32,6 +33,18 @@ const isStatus = (body: unknown): body is Status =>
 
 const synced = (at: string | null) =>
   at ? `Last synced ${new Date(at).toLocaleString()}.` : "Not synced yet.";
+
+/**
+ * The status once a request has answered. A worked unlink is not linked any
+ * more, even if the next status read fails (a locked vault, say): the data
+ * is gone, so the row must not keep saying "linked".
+ */
+export const statusAfter = (
+  status: Status | null,
+  kind: "sync" | "unlink",
+  ok: boolean,
+): Status | null =>
+  status !== null && kind === "unlink" && ok ? { ...status, connected: false } : status;
 
 /** Which request last failed, so the row says the right sentence. */
 export type WhoopFailure = "sync" | "unlink" | null;
@@ -163,7 +176,7 @@ export const SubjectWhoopRow = ({
   useEffect(() => {
     if (!answered.current || busy || status === null) return;
     answered.current = false;
-    (status.connected ? unlinkButton.current : linkButton.current)?.focus();
+    focusIfFree(status.connected ? unlinkButton.current : linkButton.current);
   }, [busy, status]);
 
   const run = (request: () => Promise<Response>, kind: Exclude<WhoopFailure, null>) => {
@@ -174,6 +187,7 @@ export const SubjectWhoopRow = ({
       .catch(() => false)
       .then((ok) => {
         if (!ok) setFailure(kind);
+        setStatus((current) => statusAfter(current, kind, ok));
         answered.current = kind === "unlink";
         setBusy(false);
         setConfirming(false);

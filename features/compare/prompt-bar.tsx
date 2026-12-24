@@ -30,6 +30,7 @@ import {
 } from "@/features/commands/registry";
 import { useWearableStatus } from "@/features/wearables/use-wearable-status";
 import { WearableChips, WearableSlashMenu } from "@/features/wearables/wearable-slash";
+import { focusIfFree } from "@/infrastructure/ui-kit/focus-free";
 import type { EffortLevel } from "@/infrastructure/chat-effort";
 import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGES } from "@/infrastructure/chat-images";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
@@ -612,7 +613,7 @@ export const PromptBar = ({
       onDisconnectOura={() => unlinkChip("oura")}
       onDisconnectWhoop={() => unlinkChip("whoop")}
       onDisconnectGoogleHealth={() => unlinkChip("google-health")}
-      afterUnlink={() => box.current?.focus()}
+      afterUnlink={() => focusIfFree(box.current)}
     />
   );
 

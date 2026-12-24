@@ -4,6 +4,7 @@ import { useReducer, useRef } from "react";
 
 import { cn } from "@/infrastructure/ui";
 import { ConfirmStep } from "@/infrastructure/ui-kit/confirm-step";
+import { focusIfFree } from "@/infrastructure/ui-kit/focus-free";
 import {
   UNLINK_CANCEL,
   UNLINK_CONFIRM,
@@ -225,7 +226,7 @@ export const WearableChips = ({
       .then((ok) => {
         step({ kind: "done", id: chip.id, ok });
         requestAnimationFrame(() =>
-          ok ? afterUnlink?.() : removers.current.get(chip.id)?.focus(),
+          ok ? afterUnlink?.() : focusIfFree(removers.current.get(chip.id)),
         );
       });
   };
