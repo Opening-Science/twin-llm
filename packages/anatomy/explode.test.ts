@@ -5,9 +5,12 @@ import {
   explodeOffset,
   explodeVectors,
   parseExplode,
-  twoLevelOffset,
-  twoLevelVectors,
+  RING,
+  type RingPart,
+  ringVectors,
   type ExplodeInput,
+  type ExplodeVector,
+  type Vec3,
 } from "./explode";
 
 const part = (centre: readonly [number, number, number]): ExplodeInput => ({
@@ -114,49 +117,53 @@ describe("parseExplode", () => {
   });
 });
 
-describe("twoLevelVectors", () => {
-  const sys = (centre: readonly [number, number, number], system: string) => ({ centre, system });
-  // Heart and lungs in the chest, liver and stomach below, mirrored left and right.
-  const parts = [
-    sys([0.02, 0.3, 0.02], "cardiovascular"),
-    sys([-0.02, 0.3, 0.02], "cardiovascular"),
-    sys([0.08, 0.32, 0], "respiratory"),
-    sys([-0.08, 0.32, 0], "respiratory"),
-    sys([-0.06, 0.1, 0.02], "digestive"),
-    sys([0.06, 0.1, 0.02], "digestive"),
+describe("ringVectors", () => {
+  const at = (centre: Vec3, size = 0.1): RingPart => ({ centre, size });
+  const target = (part: RingPart, v: ExplodeVector): Vec3 => [
+    part.centre[0] + v.direction[0] * v.distance,
+    part.centre[1] + v.direction[1] * v.distance,
+    part.centre[2] + v.direction[2] * v.distance,
   ];
-  const vectors = twoLevelVectors(parts);
 
-  test("every part of a system moves by its system's one vector", () => {
-    expect(vectors.bySystem[0]).toEqual(vectors.bySystem[1]!);
-    expect(vectors.bySystem[2]).toEqual(vectors.bySystem[3]!);
-    expect(vectors.bySystem[4]).toEqual(vectors.bySystem[5]!);
-    expect(vectors.bySystem[0]).not.toEqual(vectors.bySystem[4]!);
+  test("organs keep their side and end up on the ring, all well clear of the body", () => {
+    const parts = [
+      at([0, 0.6, 0]), // brain
+      at([0.1, 0.25, 0]), // liver, the body's left in the file's frame is +x
+      at([-0.1, 0.25, 0]), // spleen
+      at([0, -0.1, 0]), // bladder
+    ];
+    const vectors = ringVectors(parts);
+    const places = parts.map((part, i) => target(part, vectors[i]!));
+    expect(places[0]![1]).toBeGreaterThan(0.6);
+    expect(places[1]![0]).toBeGreaterThan(0.2);
+    expect(places[2]![0]).toBeLessThan(-0.2);
+    expect(places[3]![1]).toBeLessThan(-0.2);
+    for (let i = 0; i < parts.length; i++) {
+      expect(vectors[i]!.distance).toBeGreaterThan(0.15);
+      expect(places[i]![2]).toBeCloseTo(parts[i]!.centre[2] + RING.forward, 9);
+    }
   });
 
-  test("inside a system, its parts move out from that system's centre, left and right alike", () => {
-    const [left, right] = [vectors.byOrgan[2]!, vectors.byOrgan[3]!];
-    expect(rounded(left.direction)).toEqual([1, 0, 0]);
-    expect(rounded(right.direction)).toEqual([-1, 0, 0]);
-    expect(left.distance).toBeCloseTo(0.8 * 0.08 + 0.02, 9);
-    expect(right.distance).toBeCloseTo(left.distance, 9);
+  test("organs bunched on one side fan out, in order, at least the spacing apart", () => {
+    const parts = [0.2, 0.21, 0.22, 0.23, 0.24, 0.25].map((y) => at([0.05, y, 0], 0));
+    const centre: Vec3 = [0, 0, 0];
+    const vectors = ringVectors(parts, { centre });
+    const angles = parts.map((part, i) => {
+      const [x, y] = target(part, vectors[i]!);
+      return Math.atan2(y / RING.up, x / RING.across);
+    });
+    // Unwrap past the back of the circle.
+    for (let i = 1; i < angles.length; i++)
+      if (angles[i]! < angles[i - 1]!) angles[i]! += Math.PI * 2;
+    // Same order as before (higher up, further round towards the top).
+    for (let i = 1; i < angles.length; i++)
+      expect(angles[i]!).toBeGreaterThan(angles[i - 1]!);
+    const even = (Math.PI * 2) / parts.length;
+    for (let i = 1; i < angles.length; i++)
+      expect(angles[i]! - angles[i - 1]!).toBeGreaterThan(RING.spacing * even - 1e-6);
   });
 
-  test("the systems come apart: the digestive block moves down, the chest up", () => {
-    expect(vectors.bySystem[4]!.direction[1]).toBeLessThan(0);
-    expect(vectors.bySystem[2]!.direction[1]).toBeGreaterThan(0);
-  });
-
-  test("the offset adds the system's spread and the organ's own", () => {
-    const whole = twoLevelOffset(vectors, 2, 0, 0);
-    expect(rounded(whole)).toEqual([0, 0, 0]);
-    const both = twoLevelOffset(vectors, 2, 1, 1);
-    const a = explodeOffset(vectors.bySystem[2]!, 1);
-    const b = explodeOffset(vectors.byOrgan[2]!, 1);
-    expect(rounded(both)).toEqual(rounded([a[0] + b[0], a[1] + b[1], a[2] + b[2]]));
-  });
-
-  test("no parts give no vectors", () => {
-    expect(twoLevelVectors([])).toEqual({ bySystem: [], byOrgan: [] });
+  test("no organs, no vectors", () => {
+    expect(ringVectors([])).toEqual([]);
   });
 });

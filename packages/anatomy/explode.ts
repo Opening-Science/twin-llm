@@ -105,54 +105,104 @@ export const parseExplode = (value: unknown): ExplodeVector | null => {
   return { direction: scale(direction, 1 / len), distance };
 };
 
-/** One part of the atlas for the two-level explode: where it is and its body system. */
-export type SystemPart = Readonly<{ centre: Vec3; system: string }>;
+/** One organ for the ring layout: where its middle is and how big it is (its box's diagonal, m). */
+export type RingPart = Readonly<{ centre: Vec3; size: number }>;
 
-export type TwoLevelVectors = Readonly<{
-  /** Per part, its system's vector: the whole system moves as one block. */
-  bySystem: readonly ExplodeVector[];
-  /** Per part, its own vector inside its system, around that system's centre. */
-  byOrgan: readonly ExplodeVector[];
-}>;
+/** The ring the organs move out to, around the organs' centre in the front view (m). */
+export const RING = {
+  /** Half-width, and the reach above and below, before an organ's own size is added. */
+  across: 0.32,
+  up: 0.45,
+  down: 0.45,
+  /** Every other organ round the ring sits this much further out, so neighbours do not touch. */
+  stagger: 0.14,
+  /** Every organ also comes this far forward, in front of what stays behind. */
+  forward: 0.08,
+  /** Neighbours round the ring are at least this share of an even spacing apart. */
+  spacing: 0.85,
+} as const;
 
-/**
- * Vectors for taking the body apart in two steps: first each system moves out
- * from the body's centre as one block (every part of it by the same vector,
- * so organs keep their places inside it), then inside one system each part
- * moves out from that system's centre by the same rule. A system's centre is
- * the middle of its parts' extent, as the body's is.
- */
-export const twoLevelVectors = (parts: readonly SystemPart[]): TwoLevelVectors => {
-  const systems = [...new Set(parts.map((part) => part.system))];
-  const members = systems.map((system) => parts.filter((part) => part.system === system));
-  const centres = members.map((list) =>
-    bodyCentre(list.map((part) => ({ centre: part.centre, given: null }))),
-  );
-  const systemVectors = explodeVectors(centres.map((centre) => ({ centre, given: null })));
-  // The rule's own centre for a system's parts is that system's centre.
-  const inside = members.map((list) =>
-    explodeVectors(list.map((part) => ({ centre: part.centre, given: null }))),
-  );
-  const cursor = systems.map(() => 0);
-  const bySystem: ExplodeVector[] = [];
-  const byOrgan: ExplodeVector[] = [];
-  for (const part of parts) {
-    const index = systems.indexOf(part.system);
-    bySystem.push(systemVectors[index]!);
-    byOrgan.push(inside[index]![cursor[index]!]!);
-    cursor[index]! += 1;
+const TAU = Math.PI * 2;
+
+/** Pushes sorted angles apart until each neighbour (round the circle) is at least `gap` away. */
+const spreadAngles = (sorted: readonly number[], gap: number): number[] => {
+  const angles = [...sorted];
+  const n = angles.length;
+  if (n < 2) return angles;
+  for (let round = 0; round < 400; round++) {
+    let moved = false;
+    for (let k = 0; k < n; k++) {
+      const next = (k + 1) % n;
+      const ahead = angles[next]! + (next === 0 ? TAU : 0);
+      const short = gap - (ahead - angles[k]!);
+      if (short > 1e-9) {
+        angles[k]! -= short / 2;
+        angles[next]! += short / 2;
+        moved = true;
+      }
+    }
+    if (!moved) break;
   }
-  return { bySystem, byOrgan };
+  return angles;
 };
 
-/** A part's offset with the systems spread by `systemT` and its own system's organs by `organT`. */
-export const twoLevelOffset = (
-  vectors: TwoLevelVectors,
-  index: number,
-  systemT: number,
-  organT: number,
-): Vec3 => {
-  const a = explodeOffset(vectors.bySystem[index]!, systemT);
-  const b = explodeOffset(vectors.byOrgan[index]!, organT);
-  return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+/**
+ * Taking the twin apart (#935): every organ moves out along its own direction
+ * from the organs' centre, in the front view, to a ring round them, so each
+ * keeps its side (the liver goes to the body's right, the brain up, the
+ * bladder down). Organs that crowd one direction are fanned out until
+ * neighbours are `spacing` of an even share of the circle apart, in the same
+ * order. Body systems overlap in the trunk, so moving each system as a block
+ * barely moved them; one ring of organs reads at a glance.
+ *
+ * - place: on the ellipse `across` wide, reaching `up` above and `down` below
+ *   `centre` (by default `RING` round the organs' own centre), plus half the
+ *   organ's size, every other organ `stagger` further out; and `forward` in
+ *   front of where it was.
+ *
+ * Returns each organ's move, as a direction and a distance, in the same order.
+ */
+export const ringVectors = (
+  parts: readonly RingPart[],
+  ring: Readonly<{ centre?: Vec3; across?: number; up?: number; down?: number }> = {},
+): readonly ExplodeVector[] => {
+  const n = parts.length;
+  if (n === 0) return [];
+  const centre =
+    ring.centre ??
+    bodyCentre(parts.map((part) => ({ centre: part.centre, given: null })));
+  const across = ring.across ?? RING.across;
+  const up = ring.up ?? RING.up;
+  const down = ring.down ?? RING.down;
+  const own = parts.map((part, index) => {
+    const dx = (part.centre[0] - centre[0]) / across;
+    const dy = (part.centre[1] - centre[1]) / (part.centre[1] >= centre[1] ? up : down);
+    // An organ at the centre has no side: it goes forward-up, then is fanned out.
+    return Math.hypot(dx, dy) < 1e-3 ? Math.PI / 2 + index * 1e-3 : Math.atan2(dy, dx);
+  });
+  const order = parts.map((_, index) => index).sort((a, b) => own[a]! - own[b]!);
+  const angles = spreadAngles(
+    order.map((index) => own[index]!),
+    (RING.spacing * TAU) / n,
+  );
+  const vectors: ExplodeVector[] = new Array(n);
+  order.forEach((index, k) => {
+    const part = parts[index]!;
+    const angle = angles[k]!;
+    const out = 1 + (k % 2 === 1 ? RING.stagger : 0);
+    const pad = part.size / 2;
+    const sin = Math.sin(angle);
+    const target: Vec3 = [
+      centre[0] + (across * out + pad) * Math.cos(angle),
+      centre[1] + ((sin >= 0 ? up : down) * out + pad) * sin,
+      part.centre[2] + RING.forward,
+    ];
+    const move = sub(target, part.centre);
+    const distance = length(move);
+    vectors[index] =
+      distance < 1e-9
+        ? { direction: FORWARD, distance: 0 }
+        : { direction: scale(move, 1 / distance), distance };
+  });
+  return vectors;
 };

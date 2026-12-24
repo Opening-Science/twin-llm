@@ -1076,6 +1076,7 @@ export const BodyLoopAvatar = ({
       organ={pickedOrgan}
       selectedId={biomarkers.selectedId}
       store={anchorStore}
+      docked={apartOn && !environment.active}
       onSelectRow={(id) => {
         biomarkers.onSelect(id);
         // The row and its notes are on the Biomarkers tab, so the panel shows it.

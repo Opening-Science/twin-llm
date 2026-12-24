@@ -71,6 +71,7 @@ import { attachGlucoseHeartOpacity, setGlucoseHeartOpacity } from "./glucose-mat
 import { organPartLook } from "./organ-focus";
 import {
   applyExplode,
+  apartPickable,
   explodePlan,
   type ExplodePlan,
   type ExplodeProgress,
@@ -604,7 +605,7 @@ export const AnatomyLayers = ({
       explodeNow.apart !== explodeBefore.apart ||
       explodeNow.organ !== explodeBefore.organ;
     const fadeOf = (index: number) =>
-      explodePlanNow && explodeNow.organ > 0
+      explodePlanNow && explodeNow.apart > 0
         ? partFade(explodePlanNow, index, explodeNow, explodeOrganRef.current)
         : 1;
     const look = ATLAS_LOOKS[atlasId];
@@ -766,11 +767,17 @@ export const AnatomyLayers = ({
     hiddenSystems,
     targetDepth,
   ]);
+  // While apart the vessels and nerves stay as a frame, so a tap lands on an organ.
+  const apartNow = explode?.step === "apart";
+  const apartParts = useMemo(
+    () => (ready && apartNow ? apartPickable(prepared.root, prepared.parts) : NO_PARTS),
+    [ready, apartNow, prepared],
+  );
   const pick = (
     <PickSurface
       enabled={onPick !== undefined}
       scanRoot={scanRoot}
-      parts={ready ? prepared.parts : NO_PARTS}
+      parts={ready ? (apartNow ? apartParts : prepared.parts) : NO_PARTS}
       groups={ready ? prepared.groups : NO_GROUPS}
       getDepth={readDepth}
       layers={layers}
