@@ -135,12 +135,13 @@ const toView =
 const shaLookups = (cipher: FieldCipher, sha256: string) =>
   cipher.indexes(DATASETS, "sha256", sha256);
 
-const observationRow = (
+/** One observation sealed for `personal_observations`; `id` is new unless a row is rewritten. */
+export const observationRow = (
   cipher: FieldCipher,
   ids: Readonly<{ datasetId: string; userId: string }>,
   row: SavePlan["observations"][number],
+  id: string = newRowId(),
 ) => {
-  const id = newRowId();
   const seal = (column: string, value: string) =>
     cipher.sealText(OBSERVATIONS, column, id, value);
   return {

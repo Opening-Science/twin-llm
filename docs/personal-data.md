@@ -122,6 +122,20 @@ Only these types are stored, one row per sample, in one UCUM unit each:
   rate alone from a watch passes that within a year or two, so many full exports are over
   it today.
 
+### Apple Health from your iPhone
+
+In the Mac app, readings can also come straight from the paired iPhone
+(`POST /api/app/readings`, [mac-app.md](mac-app.md)). They go into one standing
+dataset per person, "Apple Health from your iPhone", kind `apple-health`, which
+lists, reads and deletes like an import, and is kept apart from any `export.zip`
+import. For now the phone sends sleep minutes per night (`93832-4`, `min`, on the
+day of waking), steps per day (`41950-7`, `{steps}/d`), resting heart rate
+(`40443-4`, `/min`), SDNN (`80404-7`, `ms`) and weight (`29463-7`, `kg`). A reading
+in any other code or unit is counted as skipped and not stored. Each row keeps a
+keyed hash of its source reference (`source_index`), so a resent day or sample
+replaces its row instead of adding one. Deleting the dataset stops the sharing until
+it is switched on again on the phone.
+
 ### Wearable export (Oura, Whoop, Google)
 
 One file, or a zip of them. Each file is matched to a layout by its name and header row
@@ -239,7 +253,10 @@ their values; migration `20261028120000_personal_import_kinds` adds `apple-healt
 and null for every other kind, held by a CHECK. Migration
 `20261221120000_personal_routes` adds `gpx` and the `personal_routes` table; a route's
 points, distance and `source_ref` are sealed in personal mode, its times stay plain so a
-period's routes are found without opening any. The file itself is not kept, only the rows above. For a zip, the
+period's routes are found without opening any. Migration
+`20261224120000_personal_observation_source_index` adds `source_index` to
+`personal_observations`, unique per dataset: a keyed hash of the source reference, set
+only for readings from the iPhone and null for every imported row. The file itself is not kept, only the rows above. For a zip, the
 SHA-256 is the zip's.
 
 ## Privacy

@@ -422,6 +422,7 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
     why: "the Mac app's list of linked services: connection rows only (source, linked at), never a token or snapshot",
   },
   "POST /api/app/links": { kind: "exempt", why: WRITE },
+  "POST /api/app/readings": { kind: "exempt", why: WRITE },
   "POST /api/genome/run": { kind: "exempt", why: WRITE },
   "POST /api/personal-data/review": {
     kind: "audited",
@@ -1209,6 +1210,7 @@ describe("locked personal data (#142)", () => {
       "GET /api/wearables/summary",
       "PATCH /api/personal-data/datasets/[id]",
       "POST /api/app/links",
+      "POST /api/app/readings",
       "POST /api/chat",
       "POST /api/chat/incognito",
       "POST /api/chat/stop",
