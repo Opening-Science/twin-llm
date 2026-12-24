@@ -188,13 +188,12 @@ const PHONE_BOX_MAX = 160;
 const SEND_BUTTON =
   "bg-primary text-primary-foreground hover:bg-primary/90 inline-flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
-const disconnect = async (path: "oura" | "whoop" | "google-health"): Promise<void> => {
-  const routes = {
-    oura: () => fetch("/api/oura/disconnect", { method: "DELETE" }),
-    whoop: () => fetch("/api/whoop/disconnect", { method: "DELETE" }),
-    "google-health": () => fetch("/api/google-health/disconnect", { method: "DELETE" }),
-  } as const;
-  await routes[path]().catch(() => undefined);
+/** Unlinks one wearable and answers whether the server did; a failure keeps its chip. */
+const disconnect = async (path: "oura" | "whoop" | "google-health"): Promise<boolean> => {
+  const response = await fetch(`/api/${path}/disconnect`, { method: "DELETE" }).catch(
+    () => null,
+  );
+  return response?.ok === true;
 };
 
 export const PromptBar = ({
@@ -599,16 +598,20 @@ export const PromptBar = ({
     />
   ) : null;
 
+  const unlinkChip = async (path: "oura" | "whoop" | "google-health") => {
+    const ok = await disconnect(path);
+    if (ok) wearables.refresh();
+    return ok;
+  };
+
   const wearableChips = (
     <WearableChips
       oura={wearables.oura}
       whoop={wearables.whoop}
       googleHealth={wearables.googleHealth}
-      onDisconnectOura={() => void disconnect("oura").then(wearables.refresh)}
-      onDisconnectWhoop={() => void disconnect("whoop").then(wearables.refresh)}
-      onDisconnectGoogleHealth={() =>
-        void disconnect("google-health").then(wearables.refresh)
-      }
+      onDisconnectOura={() => unlinkChip("oura")}
+      onDisconnectWhoop={() => unlinkChip("whoop")}
+      onDisconnectGoogleHealth={() => unlinkChip("google-health")}
     />
   );
 

@@ -29,6 +29,12 @@ import { SetupDisclosure } from "@/features/connectors/setup-disclosure";
 import { VitronicCard } from "@/features/vitronic/vitronic-card";
 import { DeviceList, type DeviceRow } from "@/infrastructure/charts/kit";
 import { Button, buttonClassName } from "@/infrastructure/ui-kit/button";
+import { ConfirmStep } from "@/infrastructure/ui-kit/confirm-step";
+import {
+  UNLINK_CANCEL,
+  UNLINK_CONFIRM,
+  unlinkQuestion,
+} from "@/infrastructure/unlink-copy";
 import { SegmentedControl } from "@/infrastructure/ui-kit/segmented-control";
 
 import { SOURCE_LABEL, type WearableSource } from "./dashboard-headings";
@@ -175,9 +181,11 @@ const WearableCard = ({
   readonly busy: boolean;
   readonly onSelect: () => void;
   readonly onSync: () => void;
-  readonly onDisconnect: () => void;
+  readonly onDisconnect: () => Promise<void>;
 }) => {
   const linkHref = `/api/${id}/authorize`;
+  // Unlinking deletes the synced data for good, so it asks first.
+  const [confirming, setConfirming] = useState(false);
   return (
     <ConnectorCard
       name={name}
@@ -195,9 +203,28 @@ const WearableCard = ({
             <Button variant="pill" size="sm" aria-pressed={selected} onClick={onSelect}>
               {selected ? "Viewing" : "View"}
             </Button>
-            <Button variant="ghost" size="sm" disabled={busy} onClick={onDisconnect}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy || confirming}
+              onClick={() => setConfirming(true)}
+            >
               Unlink
             </Button>
+            {confirming ? (
+              <div className="basis-full">
+                <ConfirmStep
+                  text={unlinkQuestion(SOURCE_LABEL[id])}
+                  confirmLabel={UNLINK_CONFIRM}
+                  cancelLabel={UNLINK_CANCEL}
+                  busy={busy}
+                  onConfirm={() => {
+                    void onDisconnect().finally(() => setConfirming(false));
+                  }}
+                  onCancel={() => setConfirming(false)}
+                />
+              </div>
+            ) : null}
           </>
         ) : (
           <a href={linkHref} className={buttonClassName({ size: "sm" })}>
@@ -451,7 +478,7 @@ export const WearablesScreen = ({
                   setSource(wearable.id);
                 }}
                 onSync={() => void sync(wearable.id)}
-                onDisconnect={() => void disconnect(wearable.id)}
+                onDisconnect={() => disconnect(wearable.id)}
               />
             );
           })}

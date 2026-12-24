@@ -1,6 +1,17 @@
 "use client";
 
+import { useReducer } from "react";
+
 import { cn } from "@/infrastructure/ui";
+import { ConfirmStep } from "@/infrastructure/ui-kit/confirm-step";
+import {
+  UNLINK_CANCEL,
+  UNLINK_CONFIRM,
+  UNLINK_IDLE,
+  unlinkFailed,
+  unlinkQuestion,
+  unlinkStep,
+} from "@/infrastructure/unlink-copy";
 
 import type { WearableStatus } from "./use-wearable-status";
 
@@ -155,12 +166,17 @@ type WearableChipsProps = {
   readonly oura: WearableStatus | null;
   readonly whoop: WearableStatus | null;
   readonly googleHealth: WearableStatus | null;
-  readonly onDisconnectOura?: () => void;
-  readonly onDisconnectWhoop?: () => void;
-  readonly onDisconnectGoogleHealth?: () => void;
+  /** Each answers whether the wearable is now unlinked. */
+  readonly onDisconnectOura?: () => Promise<boolean>;
+  readonly onDisconnectWhoop?: () => Promise<boolean>;
+  readonly onDisconnectGoogleHealth?: () => Promise<boolean>;
 };
 
-/** Skill-style chips for wearables that are already linked. */
+/**
+ * Skill-style chips for wearables that are already linked. The × asks first,
+ * because unlinking deletes the synced data for good; while the request runs
+ * a second tap does nothing, and a failed unlink leaves the chip and says so.
+ */
 export const WearableChips = ({
   oura,
   whoop,
@@ -169,7 +185,8 @@ export const WearableChips = ({
   onDisconnectWhoop,
   onDisconnectGoogleHealth,
 }: WearableChipsProps) => {
-  const chips: { id: string; label: string; onRemove?: () => void }[] = [];
+  const [unlink, step] = useReducer(unlinkStep, UNLINK_IDLE);
+  const chips: { id: string; label: string; onRemove?: () => Promise<boolean> }[] = [];
   if (oura?.connected) {
     chips.push({
       id: "oura",
@@ -196,32 +213,61 @@ export const WearableChips = ({
   return (
     <>
       {chips.map((chip) => (
-        <span
-          key={chip.id}
-          className="border-foreground/25 bg-muted/40 text-foreground inline-flex items-center gap-1.5 rounded-full border py-1 pr-1.5 pl-2.5 text-xs font-medium"
-          title={`${chip.label} linked`}
-        >
-          <span className="bg-foreground size-1.5 rounded-full" aria-hidden />
-          {chip.label}
-          {chip.onRemove ? (
-            <button
-              type="button"
-              onClick={chip.onRemove}
-              className="text-muted-foreground hover:text-foreground rounded-full p-0.5 transition-colors"
-              aria-label={`Disconnect ${chip.label}`}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="size-3"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                aria-hidden
+        <span key={chip.id} className="relative inline-flex">
+          <span
+            className="border-foreground/25 bg-muted/40 text-foreground inline-flex items-center gap-1.5 rounded-full border py-1 pr-1.5 pl-2.5 text-xs font-medium"
+            title={`${chip.label} linked`}
+          >
+            <span className="bg-foreground size-1.5 rounded-full" aria-hidden />
+            {chip.label}
+            {chip.onRemove ? (
+              <button
+                type="button"
+                disabled={unlink.running !== null}
+                onClick={() => step({ kind: "ask", id: chip.id })}
+                className="text-muted-foreground hover:text-foreground rounded-full p-0.5 transition-colors disabled:opacity-50"
+                aria-label={`Disconnect ${chip.label}`}
               >
-                <path d="m6 6 12 12M18 6 6 18" />
-              </svg>
-            </button>
+                <svg
+                  viewBox="0 0 24 24"
+                  className="size-3"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  aria-hidden
+                >
+                  <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
+              </button>
+            ) : null}
+          </span>
+          {unlink.asking === chip.id && chip.onRemove ? (
+            <span className="bg-background absolute bottom-full left-0 z-20 mb-2 block w-72 rounded-md shadow-lg">
+              <ConfirmStep
+                text={unlinkQuestion(chip.label)}
+                confirmLabel={UNLINK_CONFIRM}
+                cancelLabel={UNLINK_CANCEL}
+                busy={unlink.running === chip.id}
+                onConfirm={() => {
+                  const remove = chip.onRemove;
+                  if (remove === undefined || unlink.running !== null) return;
+                  step({ kind: "confirm", id: chip.id });
+                  void remove()
+                    .catch(() => false)
+                    .then((ok) => step({ kind: "done", id: chip.id, ok }));
+                }}
+                onCancel={() => step({ kind: "cancel" })}
+              />
+            </span>
+          ) : null}
+          {unlink.failed === chip.id ? (
+            <span
+              role="alert"
+              className="bg-background text-destructive absolute bottom-full left-0 z-20 mb-2 block w-64 rounded-md p-2 text-xs shadow-lg"
+            >
+              {unlinkFailed(chip.label)}
+            </span>
           ) : null}
         </span>
       ))}

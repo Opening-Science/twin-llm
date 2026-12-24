@@ -3,6 +3,12 @@
 import { useEffect, useState } from "react";
 
 import { Button, buttonClassName } from "@/infrastructure/ui-kit/button";
+import { ConfirmStep } from "@/infrastructure/ui-kit/confirm-step";
+import {
+  UNLINK_CANCEL,
+  UNLINK_CONFIRM,
+  unlinkOtherQuestion,
+} from "@/infrastructure/unlink-copy";
 
 /**
  * Link, sync and unlink the Whoop of a scan subject who is not Self. The
@@ -36,6 +42,8 @@ export const SubjectWhoopRow = ({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [reads, setReads] = useState(0);
+  // Unlinking deletes their synced data for good, so it asks first.
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,6 +70,7 @@ export const SubjectWhoopRow = ({
       .catch(() => setFailed(true))
       .finally(() => {
         setBusy(false);
+        setConfirming(false);
         setReads((n) => n + 1);
         onChanged();
       });
@@ -89,9 +98,21 @@ export const SubjectWhoopRow = ({
           >
             Sync Whoop
           </Button>
-          <Button disabled={busy} onClick={() => run(fetch(base, { method: "DELETE" }))}>
+          <Button disabled={busy || confirming} onClick={() => setConfirming(true)}>
             Unlink Whoop
           </Button>
+          {confirming ? (
+            <div className="basis-full">
+              <ConfirmStep
+                text={unlinkOtherQuestion(label)}
+                confirmLabel={UNLINK_CONFIRM}
+                cancelLabel={UNLINK_CANCEL}
+                busy={busy}
+                onConfirm={() => run(fetch(base, { method: "DELETE" }))}
+                onCancel={() => setConfirming(false)}
+              />
+            </div>
+          ) : null}
         </>
       ) : (
         <>

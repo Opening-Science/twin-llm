@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import { Card } from "@/infrastructure/ui-kit/card";
-import { ConfirmTurnOn } from "@/infrastructure/ui-kit/confirm-turn-on";
+import { ConfirmStep, TURN_ON } from "@/infrastructure/ui-kit/confirm-step";
 import { StatusBadge } from "@/infrastructure/ui-kit/status-badge";
 import { Switch } from "@/infrastructure/ui-kit/switch";
 
@@ -206,8 +206,11 @@ const SettingItem = ({
         </div>
       </div>
       {confirming && control.kind === "switch" && control.confirmOn !== null ? (
-        <ConfirmTurnOn
+        <ConfirmStep
           text={control.confirmOn}
+          confirmLabel={TURN_ON.confirm}
+          cancelLabel={TURN_ON.cancel}
+          busy={disabled}
           onConfirm={() => onConfirm(row, control.target, true)}
           onCancel={onCancel}
         />

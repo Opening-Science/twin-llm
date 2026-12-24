@@ -2,9 +2,8 @@ import { notFound } from "next/navigation";
 
 import { SkillDetail } from "@/features/customize/skill-detail";
 import { findRunnableSkill } from "@/features/skills/load-skills";
-import { OwnSkillHeader } from "@/features/skills/own-skill-header";
+import { OwnSkillEditor } from "@/features/skills/own-skill-editor";
 import { removeSkill } from "@/features/skills/skill-actions";
-import { SkillForm } from "@/features/skills/skill-form";
 import { getUserSkill } from "@/features/skills/user-skill-store";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
@@ -30,8 +29,7 @@ export default async function SkillPage({
 
   return (
     <section aria-labelledby="edit-skill">
-      <OwnSkillHeader skill={skill} deleteAction={removeSkill} />
-      <SkillForm skill={skill} />
+      <OwnSkillEditor skill={skill} deleteAction={removeSkill} />
     </section>
   );
 }
