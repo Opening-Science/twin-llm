@@ -50,6 +50,27 @@ deploy, except on an install with saved chats from before the chat tables
 move, where a plain deploy stops at the switch
 ([Upgrading from 0.1.0](#upgrading-from-010)). `bun run setup:local` runs it.
 
+## Your data across releases
+
+A person's data survives every TwinLLM release. We don't promise a
+migration path for every change, but the two things people build on stay
+stable: the database (Prisma on Postgres) and the API.
+
+- An upgrade is `bun run db:upgrade` (or `setup:local`, which runs it) on the
+  database the person already has. It never needs a reset, a new database or
+  a re-import.
+- Where a change needs more than a plain deploy, `db:upgrade` does that
+  step itself, as it does for the chat tables move
+  ([Upgrading from 0.1.0](#upgrading-from-010)).
+- CI checks it on every pull request (job `release-upgrade`). The last
+  release, at its own tag and with its own code, makes a throwaway database
+  and fills it with made-up imports of every kind and a chat
+  (`scripts/vault/ci-db.ts seed`). This checkout then upgrades it with
+  `db:upgrade`, and `bun run db:release-upgrade` fails if a table the
+  release filled lost a row, if any model of the current client can't be
+  read, or if the app's own store doesn't list every dataset and read its
+  observations. Synthetic, made-up rows only.
+
 ## Check for drift
 
 After deploy, migrations must match `prisma/schema.prisma`:
