@@ -7,6 +7,8 @@ import {
   type Matrix4,
   Mesh,
   type Object3D,
+  type Side,
+  type Texture,
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -47,9 +49,14 @@ export type TakeApartPiece = Readonly<{
    * where it would look like a stray line (the eyes' nerves, the urethra).
    */
   gridOnly?: boolean;
+  /** The body surface only: the scan's own texture (shared with the scan) or vertex colours. */
+  map?: Texture | null;
+  vertexColors?: boolean;
+  side?: Side;
 }>;
 
-export type TakeApartSource = "hra" | "bodyparts3d" | "s0859" | "anny";
+/** "scan": the open scan's own surface, credited by the panel's line, not in the sources list. */
+export type TakeApartSource = "hra" | "bodyparts3d" | "s0859" | "anny" | "scan";
 
 /** BodyParts3D's bones her own pelvis (HRA female's) stands for. */
 export const HER_OWN_PELVIS = /^(left|right) hip$|sacrum/;
@@ -215,11 +222,18 @@ export type TakeApartInput = Readonly<{
   female: boolean;
   /** The body surface, already in the atlas root's frame; null leaves the layer out. */
   surface: BufferGeometry | null;
+  /** Whose surface it is: the demo body (ANNY) by default, or the open scan's own. */
+  surfaceFrom?: Readonly<{
+    source: "anny" | "scan";
+    map: Texture | null;
+    vertexColors: boolean;
+    side?: Side;
+  }>;
 }>;
 
 /** Every piece the twin comes apart into, in the atlas root's frame. */
 export const takeApartPieces = (input: TakeApartInput): readonly TakeApartPiece[] => {
-  const { atlas, fit, bodyParts3d, female, surface } = input;
+  const { atlas, fit, bodyParts3d, female, surface, surfaceFrom } = input;
   const pieces: TakeApartPiece[] = [];
   const add = (
     name: string,
@@ -330,7 +344,18 @@ export const takeApartPieces = (input: TakeApartInput): readonly TakeApartPiece[
       group === "nerveseye" || organ === "urethra",
     );
   }
-  if (surface) add("body surface", "body", surface, new Color("#d9c2b0"), "anny");
+  if (surface) {
+    const from = surfaceFrom ?? { source: "anny", map: null, vertexColors: false };
+    add("body surface", "body", surface, new Color("#d9c2b0"), from.source);
+    const piece = pieces[pieces.length - 1];
+    if (piece && (from.map || from.vertexColors || from.side !== undefined))
+      pieces[pieces.length - 1] = {
+        ...piece,
+        map: from.map,
+        vertexColors: from.vertexColors,
+        side: from.side,
+      };
+  }
   return pieces;
 };
 
@@ -339,7 +364,7 @@ export const sourcesOf = (
   pieces: readonly TakeApartPiece[],
 ): readonly TakeApartSource[] => {
   const seen = new Set(pieces.map((piece) => piece.source));
-  return (["hra", "bodyparts3d", "s0859", "anny"] as const).filter((source) =>
+  return (["hra", "bodyparts3d", "s0859", "anny", "scan"] as const).filter((source) =>
     seen.has(source),
   );
 };

@@ -20,6 +20,11 @@ import {
   type TakeApartBatch,
 } from "./take-apart-batch";
 import { bakedGeometry, sourcesOf, takeApartPieces } from "./take-apart-pieces";
+import {
+  scanSurfaceIn,
+  type ScanSurface,
+  type TakeApartSurfaceFrom,
+} from "./take-apart-scan-surface";
 import { type TakeApartStore } from "./take-apart-store";
 
 const ignore = () => undefined;
@@ -51,6 +56,16 @@ const surfaceOn = (body: Object3D, atlas: PreparedAtlas) => {
 };
 
 /**
+ * The demo body to load for the Body figure, or null: a scan uses its own
+ * surface and never asks for the demo body.
+ */
+export const surfaceRequestFor = (
+  from: TakeApartSurfaceFrom,
+  female: boolean,
+): string | null =>
+  from === "scan" ? null : demoBodyApiUrl(demoBodyIdFor(female ? "female" : "male"));
+
+/**
  * The twin taken apart on the slider (#935), drawn beside the atlas root it
  * stands in for: the pieces load the first time the slider leaves the body,
  * the atlas hides while they show, and going back to 0 shows the atlas again.
@@ -60,12 +75,15 @@ export const TakeApartScene = ({
   female,
   store,
   scanRoot,
+  surfaceFrom,
 }: Readonly<{
   atlas: PreparedAtlas;
   female: boolean;
   store: TakeApartStore;
   /** The scan or demo body: hidden while apart, since the surface layer stands in for it. */
   scanRoot: Object3D | null;
+  /** "scan": the Body figure is `scanRoot`'s own surface; "demo": the demo body, loaded afresh. */
+  surfaceFrom: TakeApartSurfaceFrom;
 }>) => {
   const groupRef = useRef<Group>(null);
   const [built, setBuilt] = useState<TakeApartBatch | null>(null);
@@ -79,6 +97,8 @@ export const TakeApartScene = ({
   // frames are made again when it or the atlas root's place changes.
   const layoutCount = useRef(0);
   const [wanted, setWanted] = useState(() => store.get().t > 0);
+  // The root the Body figure is read from: a scan's own; the demo body's figure does not depend on it.
+  const surfaceRoot = surfaceFrom === "scan" ? scanRoot : null;
 
   useEffect(
     () =>
@@ -95,25 +115,45 @@ export const TakeApartScene = ({
     let made: TakeApartBatch | null = null;
     store.set({ status: "loading" });
     const isCancelled = () => cancelled;
+    const demoUrl = surfaceRequestFor(surfaceFrom, female);
     Promise.all([
       loadAtlasGltf(VESSEL_SOURCE_URL, ignore, isCancelled),
-      loadAtlasGltf(
-        demoBodyApiUrl(demoBodyIdFor(female ? "female" : "male")),
-        ignore,
-        isCancelled,
-      ).catch(() => null),
+      demoUrl ? loadAtlasGltf(demoUrl, ignore, isCancelled).catch(() => null) : null,
     ])
       .then(([bodyParts3d, body]) => {
         if (cancelled) return;
         const fit = takeApartFit(atlas.root, bodyParts3d.scene);
         if (!fit) throw new Error("BodyParts3D could not be fitted to this atlas");
-        const surface = body ? surfaceOn(body.scene, atlas) : null;
+        // A scan's own surface, read from the scan on screen (never changed);
+        // without it, no Body figure, never the demo body in its place.
+        let scan: ScanSurface | null = null;
+        if (surfaceRoot) {
+          try {
+            scan = scanSurfaceIn(surfaceRoot, atlas.root, atlas.box.min.y);
+          } catch (error: unknown) {
+            console.warn("[anatomy] The scan's surface could not be read", error);
+          }
+        }
+        const surface =
+          surfaceFrom === "scan"
+            ? (scan?.geometry ?? null)
+            : body
+              ? surfaceOn(body.scene, atlas)
+              : null;
         const pieces = takeApartPieces({
           atlas,
           fit,
           bodyParts3d: bodyParts3d.scene,
           female,
           surface,
+          surfaceFrom: scan
+            ? {
+                source: "scan",
+                map: scan.map,
+                vertexColors: scan.vertexColors,
+                side: scan.side,
+              }
+            : undefined,
         });
         disposeObject3D(bodyParts3d.scene);
         if (body) disposeObject3D(body.scene);
@@ -122,7 +162,12 @@ export const TakeApartScene = ({
           size.width / Math.max(size.height, 1),
           STAGE_COLOUR.clone(),
         );
-        store.set({ status: "ready", count: made.count, sources: sourcesOf(pieces) });
+        store.set({
+          status: "ready",
+          count: made.count,
+          sources: sourcesOf(pieces),
+          surface: surfaceFrom === "demo" ? "demo" : scan ? "scan" : "scan-missing",
+        });
         setBuilt(made);
       })
       .catch((error: unknown) => {
@@ -135,11 +180,20 @@ export const TakeApartScene = ({
       made?.dispose();
       setBuilt(null);
       standInFor(atlas.root, null, false);
-      store.set({ status: "idle", count: 0, sources: [], frames: null, feet: null });
+      store.set({
+        status: "idle",
+        count: 0,
+        sources: [],
+        surface: null,
+        frames: null,
+        feet: null,
+      });
     };
-    // The window's shape is read once here; `layout` follows it below.
+    // The window's shape is read once here; `layout` follows it below. A new
+    // scan (another person or scan while apart) builds the figure again; the
+    // demo body does not depend on the root on screen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wanted, atlas, female, store]);
+  }, [wanted, atlas, female, store, surfaceFrom, surfaceRoot]);
 
   useEffect(() => {
     built?.layout(size.width / Math.max(size.height, 1));

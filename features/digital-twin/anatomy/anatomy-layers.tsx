@@ -83,6 +83,7 @@ import {
   WHOLE,
 } from "./explode-view";
 import { keepAtlasAnatomy } from "./take-apart-fit";
+import { type TakeApartSurfaceFrom } from "./take-apart-scan-surface";
 import { TakeApartScene } from "./take-apart-scene";
 import { type TakeApartStore } from "./take-apart-store";
 import { ATLAS_LOOKS, isGlassSheet, PLAIN_LOOK } from "./atlas-look";
@@ -164,6 +165,7 @@ export const AnatomyLayers = ({
   glowReducedMotion = reducedMotion,
   explode = null,
   takeApart = null,
+  takeApartSurface = "demo",
 }: Readonly<{
   scanRoot: Object3D | null;
   /** The scan's measured stature in metres, when it has one; the fit prefers it. */
@@ -256,6 +258,8 @@ export const AnatomyLayers = ({
   glowReducedMotion?: boolean;
   /** The take-apart slider (#935): its pieces load the first time it leaves the body. */
   takeApart?: TakeApartStore | null;
+  /** The slider's Body figure: the open scan's own surface ("scan") or the demo body. */
+  takeApartSurface?: TakeApartSurfaceFrom;
   /** Taking the body apart (#935, `explode-view.ts`); null or absent keeps it whole. */
   explode?: ExplodeRequest | null;
 }>) => {
@@ -835,6 +839,7 @@ export const AnatomyLayers = ({
             female={atlasId === "hra-f"}
             store={takeApart}
             scanRoot={scanRoot}
+            surfaceFrom={takeApartSurface}
           />
         ) : null}
         {frame === "standalone" && standaloneEffects?.({ atlas: prepared })}
