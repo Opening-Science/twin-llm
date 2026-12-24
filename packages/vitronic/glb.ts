@@ -13,7 +13,9 @@ import {
   writeOwnerOnly,
 } from "@/infrastructure/mesh-files";
 
-export const MAX_GLB_BYTES = 100 * 1024 * 1024;
+import { MAX_GLB_BYTES } from "./glb-limit";
+
+export { MAX_GLB_BYTES };
 
 export class GlbTooLargeError extends Error {
   readonly status = 413;

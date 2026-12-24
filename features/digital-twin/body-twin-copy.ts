@@ -19,17 +19,52 @@ export const SCAN_SYNC_FAILED = "Could not sync this scan.";
 export const SCAN_SYNC_RETRY = "Try again";
 /** A failed sync by hand, by reason (scan-sync.ts). */
 export const scanSyncFailedText = (
-  reason: "locked" | "too-large" | "scanner" | "offline" | "other",
-): string =>
-  reason === "locked"
-    ? `${SCAN_SYNC_FAILED} Your data is locked. Reload the page and unlock it.`
-    : reason === "too-large"
-      ? "This scan is too large to sync."
-      : reason === "scanner"
-        ? `${SCAN_SYNC_FAILED} The scanner did not answer as expected.`
-        : reason === "offline"
-          ? `${SCAN_SYNC_FAILED} Check the connection, then try again.`
-          : SCAN_SYNC_FAILED;
+  reason:
+    | "locked"
+    | "token"
+    | "certificate"
+    | "not-connected"
+    | "not-found"
+    | "unreachable"
+    | "scanner"
+    | "offline"
+    | "other",
+): string => {
+  switch (reason) {
+    case "locked":
+      return `${SCAN_SYNC_FAILED} Your data is locked. Reload the page and unlock it.`;
+    case "token":
+      return `${SCAN_SYNC_FAILED} The scanner did not accept the access token. Check BodyLoop in Connectors.`;
+    case "certificate":
+      return `${SCAN_SYNC_FAILED} The scanner's certificate has changed. Check it with the scanner's operator before connecting again.`;
+    case "not-connected":
+      return `${SCAN_SYNC_FAILED} BodyLoop is not connected. Connect it in Connectors.`;
+    case "not-found":
+      return `${SCAN_SYNC_FAILED} The scanner no longer lists this scan.`;
+    case "unreachable":
+      return `${SCAN_SYNC_FAILED} The scanner could not be reached. Check that it is on and connected.`;
+    case "scanner":
+      return `${SCAN_SYNC_FAILED} The scanner did not answer as expected.`;
+    case "offline":
+      return `${SCAN_SYNC_FAILED} Check the connection, then try again.`;
+    default:
+      return SCAN_SYNC_FAILED;
+  }
+};
+/** The sync worked but the 3D model was skipped (scan-sync.ts); the limit is MAX_GLB_BYTES. */
+export const scanModelSkippedText = (
+  model: "too-large" | "failed" | "too-large-kept" | "failed-kept",
+  limitMb: number,
+): string => {
+  const kept = model.endsWith("-kept");
+  if (model.startsWith("too-large"))
+    return kept
+      ? `Measurements saved. This scan's 3D model is over the ${limitMb} MB limit. The earlier 3D model is kept.`
+      : `Measurements saved. This scan's 3D model is over the ${limitMb} MB limit, so it was left out.`;
+  return kept
+    ? "Measurements saved. The 3D model could not be downloaded. The earlier 3D model is kept."
+    : "Measurements saved. The 3D model could not be downloaded.";
+};
 export const scanAutoSyncing = (count: number): string =>
   count === 1
     ? "Fetching a new scan from the scanner…"

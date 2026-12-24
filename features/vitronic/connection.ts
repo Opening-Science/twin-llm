@@ -33,6 +33,7 @@ import {
 } from "@/packages/vitronic/summary";
 import { fingerprintPrefix } from "@/packages/vitronic/tls";
 import {
+  VitronicNotConnectedError,
   VitronicScanKeyConflictError,
   VitronicScanNotFoundError,
 } from "@/packages/vitronic/sync-errors";
@@ -56,6 +57,7 @@ import {
   type CreateSubjectInput,
 } from "./subject-schema";
 import { liveOrFallback } from "./live-fallback";
+import { fetchScanModel, syncedModel, type SyncedModel } from "./scan-model";
 import type { UploadConnection } from "./upload-handler";
 import { decryptVitronicSecret, encryptVitronicSecret } from "./token-crypto";
 
@@ -253,8 +255,8 @@ export type VitronicSnapshotPorts = {
     vitronicSnapshot: {
       findUnique: (args: {
         where: { subjectId_viatarId: { subjectId: string; viatarId: number } };
-        select: { id: true };
-      }) => Promise<{ id: string } | null>;
+        select: { id: true; glbSha256: true };
+      }) => Promise<{ id: string; glbSha256: string | null } | null>;
       upsert: SnapshotUpsert;
     };
     vitronicConnection: {
@@ -395,13 +397,11 @@ const persistSnapshot = async (params: {
   const syncedAt = new Date();
   const key = { subjectId: params.input.subjectId, viatarId };
   // The row id is part of each sealed value's context, so it is fixed first.
-  const id =
-    (
-      await ports.database().vitronicSnapshot.findUnique({
-        where: { subjectId_viatarId: key },
-        select: { id: true },
-      })
-    )?.id ?? crypto.randomUUID();
+  const existing = await ports.database().vitronicSnapshot.findUnique({
+    where: { subjectId_viatarId: key },
+    select: { id: true, glbSha256: true },
+  });
+  const id = existing?.id ?? crypto.randomUUID();
   const sealed = {
     summary: sealJson(cipher, SNAPSHOTS, "summary", id, summary),
     fhirBundle: null,
@@ -520,7 +520,14 @@ const persistSnapshot = async (params: {
     rowCount: 0,
   });
 
-  return { summary, glbSha256: glbSha256 ?? null, fhirBundle: null, viatarId };
+  return {
+    summary,
+    glbSha256: glbSha256 ?? null,
+    fhirBundle: null,
+    viatarId,
+    // A sync without a new model leaves an earlier one in place (update above).
+    keptEarlierModel: !glbSha256 && Boolean(existing?.glbSha256),
+  };
 };
 
 export const ingestVitronicForUser = async (params: {
@@ -534,6 +541,8 @@ export const ingestVitronicForUser = async (params: {
   readonly glbSha256: string | null;
   readonly fhirBundle: null;
   readonly viatarId: number;
+  /** No new model, and the scan's earlier one stays stored. */
+  readonly keptEarlierModel: boolean;
 }> => persistSnapshot(params);
 
 export const persistVitronicConnection = async (params: {
@@ -991,7 +1000,7 @@ const pullScannerIntoSnapshot = async (params: {
   const connection = await database().vitronicConnection.findUnique({
     where: { userId: params.userId },
   });
-  if (!connection) throw new Error("Connect BodyLoop before syncing.");
+  if (!connection) throw new VitronicNotConnectedError();
 
   const config = bearerConfig(connection, await cipherForUser(params.userId));
   const listed = await listViatarsForProbandId(config, probandId);
@@ -1008,28 +1017,24 @@ const pullScannerIntoSnapshot = async (params: {
   )
     throw new VitronicScanNotFoundError();
   const sets = await getMeasurementSets(config, viatar.viatar_id);
-  let glb: Uint8Array | undefined;
-  let glbModelName: string | undefined;
-  try {
-    const avatar = await fetchAvatarGlb(config, viatar.viatar_id);
-    if (avatar.chosen) console.warn("[vitronic] glb", avatar.chosen);
-    if (avatar.bytes && avatar.chosen) {
-      glb = avatar.bytes;
-      glbModelName = avatar.chosen;
-    }
-  } catch (error) {
-    console.warn(
-      "[vitronic] avatar fetch skipped",
-      error instanceof Error ? error.name : "unknown",
-    );
-  }
+  const fetched = await fetchScanModel(() => fetchAvatarGlb(config, viatar.viatar_id));
 
-  return persistSnapshot({
+  const persisted = await persistSnapshot({
     userId: params.userId,
     actor: params.actor,
     scannerKey: { saved: subject.probandId, used: probandId },
-    input: scannerSnapshotInput(subject.id, viatar, sets, glb, glbModelName),
+    input: scannerSnapshotInput(
+      subject.id,
+      viatar,
+      sets,
+      fetched.glb,
+      fetched.glbModelName,
+    ),
   });
+  return {
+    ...persisted,
+    model: syncedModel(fetched.model, persisted.keptEarlierModel),
+  };
 };
 
 /** A scan as the scanner describes it, in the shape a snapshot is written from. */
@@ -1127,6 +1132,7 @@ export const syncVitronicSubjectScan = async (params: {
   readonly summary: VitronicSummary;
   readonly glbSha256: string | null;
   readonly viatarId: number;
+  readonly model: SyncedModel;
 }> => {
   const result = await pullScannerIntoSnapshot({
     ...params,
@@ -1136,6 +1142,7 @@ export const syncVitronicSubjectScan = async (params: {
     summary: result.summary,
     glbSha256: result.glbSha256,
     viatarId: result.viatarId,
+    model: result.model,
   };
 };
 
@@ -1148,7 +1155,7 @@ export const syncVitronicForUser = async (params: {
   readonly glbSha256: string | null;
 }> => {
   const self = await ensureSelfSubjectFromConnection(params.userId);
-  if (!self) throw new Error("Connect BodyLoop before syncing.");
+  if (!self) throw new VitronicNotConnectedError();
   const result = await pullScannerIntoSnapshot({
     userId: params.userId,
     actor: params.actor,

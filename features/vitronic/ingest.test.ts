@@ -45,6 +45,7 @@ const recorded = {
 
 const testPorts = (
   cipher: FieldCipher = plainCipher,
+  stored: { id: string; glbSha256: string | null } | null = null,
 ): Partial<VitronicSnapshotPorts> => ({
   database: () => ({
     // Only a scanner sync opens a transaction; these ingests do not.
@@ -61,7 +62,7 @@ const testPorts = (
           : null,
     },
     vitronicSnapshot: {
-      findUnique: async () => null,
+      findUnique: async () => stored,
       upsert: async (args: {
         where: { subjectId_viatarId: { subjectId: string; viatarId: number } };
         create: Record<string, unknown>;
@@ -122,6 +123,7 @@ let ingestVitronicForUser: (params: {
   readonly glbSha256: string | null;
   readonly fhirBundle: null;
   readonly viatarId: number;
+  readonly keptEarlierModel: boolean;
 }>;
 
 beforeAll(async () => {
@@ -272,6 +274,31 @@ describe("ingestVitronicForUser", () => {
     expect(result.summary.metrics).toEqual([]);
     expect(recorded.snapshots[0]?.create.glbModelName).toBe("avatar_3d.glb");
     expect(Number.isInteger(recorded.snapshots[0]?.create.viatarId)).toBe(true);
+  });
+
+  test("a sync without a new model keeps the scan's earlier model and says so", async () => {
+    const earlier = { id: "snap-1", glbSha256: "e".repeat(64) };
+    const result = await ingestVitronicForUser({
+      userId: USER_ID,
+      actor: ACTOR,
+      input: { subjectId: "sub-self", scan_id: 4 },
+      ports: testPorts(plainCipher, earlier),
+    });
+    const write = recorded.snapshots[0];
+    expect(write?.update).not.toHaveProperty("glbSha256");
+    expect(write?.update).not.toHaveProperty("glbModelName");
+    expect(result.glbSha256).toBeNull();
+    expect(result.keptEarlierModel).toBe(true);
+  });
+
+  test("a scan with no earlier model keeps nothing", async () => {
+    const result = await ingestVitronicForUser({
+      userId: USER_ID,
+      actor: ACTOR,
+      input: { subjectId: "sub-self", scan_id: 5 },
+      ports: testPorts(plainCipher, { id: "snap-2", glbSha256: null }),
+    });
+    expect(result.keptEarlierModel).toBe(false);
   });
 
   test("re-ingest upserts the same subjectId+viatarId and writes markers on update", async () => {
