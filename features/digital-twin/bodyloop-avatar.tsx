@@ -42,7 +42,12 @@ import {
 } from "@/infrastructure/ui-kit/collapsible-panel";
 import { Field } from "@/infrastructure/ui-kit/field";
 import { Legend } from "@/infrastructure/ui-kit/legend";
-import { AnatomyControls, AtlasCredit } from "./anatomy/anatomy-controls";
+import {
+  AnatomyControls,
+  type ApartControl,
+  AtlasCredit,
+} from "./anatomy/anatomy-controls";
+import { type ExplodeRequest, organKeyOf } from "./anatomy/explode-view";
 import { AnatomyLayers } from "./anatomy/anatomy-layers";
 import { readScanFrame } from "./anatomy/scan-frame";
 import { captureScanCamera } from "./day/scan-camera-handoff";
@@ -733,6 +738,32 @@ export const BodyLoopAvatar = ({
   // G3b: a tap on the body picks a part, lights it and opens its card.
   const [picked, setPicked] = useState<Picked | null>(null);
   const [anchorStore] = useState(createAnchorStore);
+  // Taking the twin apart (#935): only with the organs drawn; the Body view,
+  // a moving body or a new atlas puts it back together.
+  const [apartWanted, setApartWanted] = useState(false);
+  const apartAvailable =
+    anatomy.state.load.kind === "ready" && anatomy.state.targetDepth >= 1.5;
+  const apartOn = apartWanted && apartAvailable;
+  const apartOrgan = useMemo<readonly string[]>(
+    () => (apartOn && picked?.target.kind === "part" ? [organKeyOf(picked.target)] : []),
+    [apartOn, picked],
+  );
+  const explode = useMemo<ExplodeRequest>(
+    () => ({ step: apartOn ? "apart" : "whole", organ: apartOrgan, reducedMotion }),
+    [apartOn, apartOrgan, reducedMotion],
+  );
+  const apartControl = useMemo<ApartControl>(
+    () => ({
+      available: apartAvailable,
+      on: apartOn,
+      organOut: apartOrgan.length > 0,
+      onChange: setApartWanted,
+    }),
+    [apartAvailable, apartOn, apartOrgan],
+  );
+  useEffect(() => {
+    if (!apartAvailable) setApartWanted(false);
+  }, [apartAvailable]);
   const scheme = ATLASES[anatomy.state.atlasId].scheme;
   const pickLit = anatomy.state.highlightFrom?.id.startsWith(PICK_PREFIX) === true;
   const onPick = useCallback(
@@ -1207,33 +1238,37 @@ export const BodyLoopAvatar = ({
                     moving={motion.clip !== null}
                     // Body ↔ Organs and a change of body are Twin Recap's sweep (#985), not a fade.
                     sweep
+                    // The live effects run along the organs in place, so they wait while the body is apart.
                     visualization={
-                      liveMode === "glucose"
-                        ? {
-                            kind: "glucose",
-                            model: {
-                              density: particleDensity,
-                              retry: particleRetry,
-                              status: particleStatus,
-                              onStatus: setParticleStatus,
-                            },
-                          }
-                        : liveMode === "hr" || playing
+                      apartOn
+                        ? null
+                        : liveMode === "glucose"
                           ? {
-                              kind: "hr",
+                              kind: "glucose",
                               model: {
-                                enabled: liveOn,
-                                vitals: liveVitals,
-                                heartBpm: animationHeart.bpm,
-                                chambers,
-                                onStatus: setLiveStatus,
+                                density: particleDensity,
+                                retry: particleRetry,
+                                status: particleStatus,
+                                onStatus: setParticleStatus,
                               },
                             }
-                          : null
+                          : liveMode === "hr" || playing
+                            ? {
+                                kind: "hr",
+                                model: {
+                                  enabled: liveOn,
+                                  vitals: liveVitals,
+                                  heartBpm: animationHeart.bpm,
+                                  chambers,
+                                  onStatus: setLiveStatus,
+                                },
+                              }
+                            : null
                     }
                     onLoad={anatomy.onLoad}
                     onPick={onPick}
                     onHeartFocus={onHeartFocus}
+                    explode={motion.clip ? null : explode}
                   />
                 )}
               </Canvas>
@@ -1607,6 +1642,7 @@ export const BodyLoopAvatar = ({
                     skeletonShown={skeletonUrl !== null}
                     ct={ctControl}
                     vesselsShown={fullBodyVessels}
+                    apart={apartControl}
                   />
                 ),
                 panel: {
@@ -1781,6 +1817,7 @@ export const BodyLoopAvatar = ({
                             installed={anatomy.installed}
                             dispatch={anatomy.dispatch}
                             onInteract={onUserRotate}
+                            apart={apartControl}
                           />
                         ),
                         panel: scanPanel,
