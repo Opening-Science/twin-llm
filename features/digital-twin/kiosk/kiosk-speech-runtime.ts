@@ -1,0 +1,27 @@
+import "server-only";
+
+import { voiceEnv } from "@/infrastructure/env";
+import { speakText, transcribeSpeech } from "@/infrastructure/speech/sidecar-client";
+import { mockDayReadings } from "@/packages/query-tools/mock-day";
+import { mockNight } from "@/packages/query-tools/mock-night";
+
+import { createKioskSpeechHandlers } from "./kiosk-speech-handlers";
+
+/**
+ * The kiosk speech routes with this machine's settings, read per request so a
+ * build fixes none of them. The day is the kiosk page's own synthetic one.
+ */
+export const kioskSpeechHandlers = createKioskSpeechHandlers({
+  on: () => voiceEnv().kioskVoice,
+  config: () => {
+    const env = voiceEnv();
+    return {
+      baseUrl: env.sidecarUrl,
+      timeoutMs: env.timeoutMs,
+      logError: (message) => console.error(message),
+    };
+  },
+  source: () => ({ readings: mockDayReadings("blood"), night: mockNight() }),
+  transcribe: transcribeSpeech,
+  speak: speakText,
+});

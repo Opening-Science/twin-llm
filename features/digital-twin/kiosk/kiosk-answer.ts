@@ -1,5 +1,11 @@
+import { z } from "zod";
+
 import type { SpeechLanguage } from "@/infrastructure/speech/contract";
-import { twinFocus, type TwinFocusId } from "@/packages/anatomy/twin-focus";
+import {
+  TWIN_FOCUS_IDS,
+  twinFocus,
+  type TwinFocusId,
+} from "@/packages/anatomy/twin-focus";
 import { type DayReading } from "@/packages/query-tools/day-beats";
 import { type MockNight } from "@/packages/query-tools/mock-night";
 
@@ -195,25 +201,74 @@ export const KIOSK_ANSWER_HELP: Readonly<Record<SpeechLanguage, string>> = {
   de: "Ich kann über Herzfrequenz, Blutzucker und Schlaf dieser Person sprechen oder ein Organ zeigen.",
 };
 
+/**
+ * Which fixed answer fits what was heard: the kiosk's speak route takes this
+ * key, never the sentence, so nobody at the machine can make the kiosk say
+ * words of their own. The server builds the sentence again from the key and
+ * its own copy of the synthetic day (`answerText`).
+ */
+export const kioskAnswerKeySchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("measure"),
+    topic: z.enum(["heart_rate", "glucose"]),
+    time: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .nullable(),
+  }),
+  z.object({ kind: z.literal("sleep") }),
+  z.object({ kind: z.literal("focus"), focus: z.enum(TWIN_FOCUS_IDS) }),
+  z.object({ kind: z.literal("help") }),
+]);
+
+export type KioskAnswerKey = z.infer<typeof kioskAnswerKeySchema>;
+
+const HELP_KEY: KioskAnswerKey = { kind: "help" };
+
+/** The sentence for a key, or null when the day has nothing for it. */
+export const answerText = (
+  key: KioskAnswerKey,
+  language: SpeechLanguage,
+  source: Pick<KioskAnswerSource, "readings" | "night">,
+): string | null => {
+  switch (key.kind) {
+    case "measure":
+      return measureAnswer(key.topic, key.time, source.readings, language);
+    case "sleep":
+      return source.night === null ? null : sleepAnswer(source.night, language);
+    case "focus":
+      return focusAnswer(key.focus, language);
+    case "help":
+      return KIOSK_ANSWER_HELP[language];
+  }
+};
+
+/** The key of the answer to what was heard. Never one without a sentence. */
+export const kioskAnswerKey = (
+  text: string,
+  language: SpeechLanguage,
+  source: KioskAnswerSource,
+): KioskAnswerKey => {
+  const topic = answerTopic(text);
+  if (topic === "sleep" && source.night !== null) return { kind: "sleep" };
+  if (topic === "heart_rate" || topic === "glucose") {
+    const key: KioskAnswerKey = {
+      kind: "measure",
+      topic,
+      time: askedTime(text, language) ?? source.beatTime,
+    };
+    if (answerText(key, language, source) !== null) return key;
+  }
+  const focus = spokenFocusId(text);
+  if (focus !== null) return { kind: "focus", focus };
+  return HELP_KEY;
+};
+
 /** The answer to what was heard, in the language picked. Never empty. */
 export const kioskAnswer = (
   text: string,
   language: SpeechLanguage,
   source: KioskAnswerSource,
-): string => {
-  const topic = answerTopic(text);
-  if (topic === "sleep" && source.night !== null)
-    return sleepAnswer(source.night, language);
-  if (topic === "heart_rate" || topic === "glucose") {
-    const answer = measureAnswer(
-      topic,
-      askedTime(text, language) ?? source.beatTime,
-      source.readings,
-      language,
-    );
-    if (answer !== null) return answer;
-  }
-  const focus = spokenFocusId(text);
-  if (focus !== null) return focusAnswer(focus, language);
-  return KIOSK_ANSWER_HELP[language];
-};
+): string =>
+  answerText(kioskAnswerKey(text, language, source), language, source) ??
+  KIOSK_ANSWER_HELP[language];

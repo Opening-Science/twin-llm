@@ -110,7 +110,7 @@ The phrase is heard in the browser by small models run on the processor
 (the models' rolling two seconds and the last 0.3 seconds), is overwritten as it goes and
 never leaves the browser. Once the phrase is heard, the question is recorded from those
 0.3 seconds (by then the phrase has been heard, so they hold its end or what came after,
-never what came before) until the speaker stops, 15 seconds at most. It goes to the
+never what came before) until the speaker stops, 7 seconds at most. It goes to the
 speech service on the same machine and is answered as above. The speech service writes it
 to a folder of its own for the length of the request and removes it when the request ends
 (`scripts/voice/speech-sidecar.ts`), and one left by a crash when it next starts;
@@ -122,10 +122,28 @@ While it listens the screen says so, always: "Listening for “Hey twin”" with
 and under it that only those words are listened for, nothing is recorded before them
 and nothing is kept. Put up a printed sign at the stand that says the same.
 
-Still open: the speech routes need a signed-in person and the kiosk has none. With
-sign-in off (`AUTH_DISABLED=true`) voice works under `bun run dev`, but a production
-build refuses sign-in off (`infrastructure/env.ts`), so the kiosk machine needs its own
-answer before the panel run. Chromium asks once for the microphone; on the kiosk machine
+### Voice without sign-in
+
+The ordinary speech routes need a signed-in person, and the kiosk has none. So the kiosk
+has two routes of its own, `POST /api/kiosk/voice/transcribe` and
+`POST /api/kiosk/voice/speak` (`kiosk-speech-handlers.ts`), and sign-in stays as it is
+for everyone else:
+
+- They are off, and answer not found, unless the machine sets `KIOSK_VOICE=true`. Only
+  the kiosk machine does.
+- They answer only this machine: a loopback host, nothing forwarded, and from a browser
+  only the same origin (the checks of `auth-off-request-guard.ts`).
+- Speak takes the key of one of the kiosk's fixed answers (`kioskAnswerKeySchema`),
+  never text. The server builds the sentence from the key and the kiosk's own
+  synthetic day, so nobody at the machine can make it say words of their own.
+- A clip is at most 8 seconds of 16 kHz mono and is refused before the speech service
+  if longer. One clip is written down at a time.
+- For the whole machine, at most 12 clips and 30 answers a minute. Past that the route
+  says the kiosk is busy, and the visitor taps instead.
+- Audio and text pass through to the speech service on the same machine; nothing is
+  kept or logged.
+
+Chromium asks once for the microphone; on the kiosk machine
 allow it for the page in advance (the `AudioCaptureAllowedUrls` policy), so no visitor
 sees the question.
 

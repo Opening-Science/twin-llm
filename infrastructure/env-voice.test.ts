@@ -25,6 +25,7 @@ describe("voice env", () => {
     expect(voiceEnv(parseServerEnv(BASE))).toEqual({
       sidecarUrl: null,
       timeoutMs: 30_000,
+      kioskVoice: false,
       kioskWakeWord: null,
     });
   });
@@ -38,6 +39,7 @@ describe("voice env", () => {
     expect(voiceEnv(env)).toEqual({
       sidecarUrl: "http://127.0.0.1:8095",
       timeoutMs: 12_000,
+      kioskVoice: false,
       kioskWakeWord: null,
     });
   });
@@ -64,5 +66,14 @@ describe("voice env", () => {
     expect(parseError({ ...BASE, KIOSK_WAKE_WORD: "hey-anyone" })).toContain(
       "KIOSK_WAKE_WORD",
     );
+  });
+
+  test("the kiosk's own speech routes are off unless the machine says true", () => {
+    expect(voiceEnv(parseServerEnv(BASE)).kioskVoice).toBe(false);
+    expect(voiceEnv(parseServerEnv({ ...BASE, KIOSK_VOICE: "" })).kioskVoice).toBe(false);
+    expect(voiceEnv(parseServerEnv({ ...BASE, KIOSK_VOICE: "true" })).kioskVoice).toBe(
+      true,
+    );
+    expect(parseError({ ...BASE, KIOSK_VOICE: "yes" })).toContain("KIOSK_VOICE");
   });
 });

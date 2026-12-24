@@ -2,6 +2,7 @@
 
 import { SPEECH_SAMPLE_RATE } from "@/infrastructure/speech/wav";
 import { WAKE_WORD_ROUTE, type WakeWordId } from "@/packages/wake-word/manifest";
+import { KIOSK_CLIP_SECONDS } from "./kiosk-speech-limits";
 
 /**
  * The kiosk's wake word (#616, part 4): Hey Buddy's models, run in the
@@ -20,7 +21,8 @@ import { WAKE_WORD_ROUTE, type WakeWordId } from "@/packages/wake-word/manifest"
  */
 
 /** The longest question taken after the wake word. */
-export const MAX_WAKE_QUESTION_SECONDS = 15;
+// A second under the kiosk speech route's clip limit, so pre-roll and lag still fit.
+export const MAX_WAKE_QUESTION_SECONDS = KIOSK_CLIP_SECONDS - 1;
 
 /** Sound kept from just before the phrase was heard: the end of the phrase, or a word after it. */
 export const WAKE_PRE_ROLL_SECONDS = 0.3;
