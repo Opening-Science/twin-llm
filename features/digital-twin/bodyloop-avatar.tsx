@@ -1611,8 +1611,10 @@ export const BodyLoopAvatar = ({
   );
 
   return (
-    <div>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+    // The pickers sit side by side only where their column has room: in the
+    // slim panel beside a widened stage they stack, so no label is cut short.
+    <div className="@container/pickers">
+      <div className="mt-3 grid gap-3 @md/pickers:grid-cols-2">
         <Field
           as="select"
           label="Subject"

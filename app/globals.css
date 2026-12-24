@@ -154,6 +154,29 @@
   overscroll-behavior-y: contain;
 }
 
+/* Scrolled down, the panel's top edge fades out, so a row half under it
+   reads as "more above" rather than cut off. At the top nothing fades. */
+@property --twin-controls-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes twin-controls-fade {
+  to {
+    --twin-controls-fade: 1.75rem;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .twin-workspace-controls {
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--twin-controls-fade));
+    animation: twin-controls-fade linear both;
+    animation-timeline: scroll(self);
+    animation-range: 0 2rem;
+  }
+}
+
 @container replay (min-width: 42rem) {
   .twin-workspace-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
