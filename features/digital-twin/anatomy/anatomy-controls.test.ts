@@ -7,6 +7,8 @@ import { ATLASES } from "@/packages/anatomy/manifest";
 import { AnatomyControls, AtlasCredit } from "./anatomy-controls";
 import {
   ANATOMY_CHANGES_NOTE,
+  ATLAS_COVERAGE_NOTE,
+  TAKE_APART_COVERAGE_NOTE,
   ANATOMY_FIT_FAILED,
   TAKE_APART,
   TAKE_APART_MIXED_BONES,
@@ -463,7 +465,12 @@ describe("Take apart (#935)", () => {
   ) =>
     renderToStaticMarkup(
       createElement(AnatomyControls, {
-        state: { ...initialAnatomyState, targetDepth: 3 },
+        state: {
+          ...initialAnatomyState,
+          atlasId: "hra-m",
+          requested: true,
+          targetDepth: 3,
+        },
         installed: ALL_INSTALLED,
         dispatch: () => undefined,
         onInteract: () => undefined,
@@ -503,6 +510,12 @@ describe("Take apart (#935)", () => {
     expect(his).not.toContain("pelvis and ribcage");
     // His vessels are BodyParts3D's too: the same note.
     expect(his).toContain(TAKE_APART_NECK_NOTE);
+  });
+
+  test("at 0 the atlas's partial skeleton note says the layers show a whole one", () => {
+    expect(html(true)).toContain(ATLAS_COVERAGE_NOTE["hra-m"] ?? "missing");
+    expect(html(true)).toContain(TAKE_APART_COVERAGE_NOTE);
+    expect(html(false)).not.toContain(TAKE_APART_COVERAGE_NOTE);
   });
 
   test("her ribcage not loaded: the text says her ribs are BodyParts3D's, as drawn", () => {

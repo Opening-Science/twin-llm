@@ -44,7 +44,7 @@ export type TakeApartPiece = Readonly<{
   source: TakeApartSource;
   /**
    * Shown only in the grid, with its name: too thin to read in the layers,
-   * where it would look like a stray line (the eyes' nerves).
+   * where it would look like a stray line (the eyes' nerves, the urethra).
    */
   gridOnly?: boolean;
 }>;
@@ -325,7 +325,9 @@ export const takeApartPieces = (input: TakeApartInput): readonly TakeApartPiece[
       bakedGeometry(part.mesh, inRoot(part.mesh)),
       colourOf(part.mesh.material, ORGAN),
       "hra",
-      group === "nerveseye",
+      // Too thin to read in the layers: the eyes' nerves, and the urethra,
+      // which without the body around it hangs below the prostate as a thread.
+      group === "nerveseye" || organ === "urethra",
     );
   }
   if (surface) add("body surface", "body", surface, new Color("#d9c2b0"), "anny");

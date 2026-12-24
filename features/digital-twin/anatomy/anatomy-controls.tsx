@@ -32,6 +32,7 @@ import {
   anatomyLoading,
   anatomyTypicalNote,
   ATLAS_COVERAGE_NOTE,
+  TAKE_APART_COVERAGE_NOTE,
   ATLAS_OPTION_LABEL,
   depthValueText,
   FIT_ATLAS_TOGGLE,
@@ -172,11 +173,16 @@ export const AnatomyControls = ({
     () => (apart.store?.get().t ?? 0) > 0,
     () => false,
   );
+  const atlasCoverage = skeletonShown
+    ? SKELETON_COVERAGE_NOTE
+    : ATLAS_COVERAGE_NOTE[state.atlasId];
+  const apartOffered =
+    twoStop && apart.available && apart.store !== null && !(ct.available && ct.on);
   const coverage = apartNow
     ? null
-    : skeletonShown
-      ? SKELETON_COVERAGE_NOTE
-      : ATLAS_COVERAGE_NOTE[state.atlasId];
+    : atlasCoverage && apartOffered
+      ? `${atlasCoverage} ${TAKE_APART_COVERAGE_NOTE}`
+      : atlasCoverage;
   const sexNote = atlasSexNote(state.bodySex, state.atlasId, installed);
   const options = highlightOptions(ready, state);
   const fromOptions = options.filter((option) => option.section === "from");
@@ -274,7 +280,7 @@ export const AnatomyControls = ({
           ) : null}
         </div>
       ) : null}
-      {twoStop && apart.available && apart.store && !(ct.available && ct.on) ? (
+      {apartOffered && apart.store ? (
         <TakeApartSlider
           store={apart.store}
           female={apart.female}
