@@ -6,7 +6,10 @@ import {
 } from "@/features/digital-twin/day/your-day-zone";
 import Link from "next/link";
 
-import { PICKED_PERSON_COPY } from "@/features/digital-twin/picked-person";
+import {
+  otherPeriodLinks,
+  PICKED_PERSON_COPY,
+} from "@/features/digital-twin/picked-person";
 import { pickedPerson } from "@/features/digital-twin/picked-person-server";
 import { OWN_RECAP, RECAP_COPY } from "@/features/digital-twin/recap/recap-copy";
 import {
@@ -127,21 +130,24 @@ async function PersonalRecap({
       picked ? { kind: "subject", name: picked.name } : OWN_RECAP,
     ),
   );
+  const base = other
+    ? `/digital-twin/recap?${new URLSearchParams({ subject: other }).toString()}`
+    : "/digital-twin/recap";
   if (recapIsEmpty(recap)) {
+    // Say it is empty, for this period, and keep the way to the others.
+    const words = RECAP_COPY.periodWord[period];
     return (
       <RecapNotice
         text={
           picked
-            ? PICKED_PERSON_COPY.recap.emptySubject(picked.name)
-            : PICKED_PERSON_COPY.recap.emptyOwn
+            ? PICKED_PERSON_COPY.recap.emptySubject(picked.name, words)
+            : PICKED_PERSON_COPY.recap.emptyOwn(words)
         }
         ownLink={picked !== undefined}
+        periods={otherPeriodLinks(base, period)}
       />
     );
   }
-  const base = other
-    ? `/digital-twin/recap?${new URLSearchParams({ subject: other }).toString()}`
-    : "/digital-twin/recap";
   return (
     <RecapStory
       key={`${other ?? "self"}-${period}`}
@@ -155,12 +161,33 @@ async function PersonalRecap({
   );
 }
 
-/** A plain sentence in place of the story, with a way to your own Recap. */
-const RecapNotice = ({ text, ownLink }: Readonly<{ text: string; ownLink: boolean }>) => (
+/** A plain sentence in place of the story, with the other periods and a way to your own Recap. */
+const RecapNotice = ({
+  text,
+  ownLink,
+  periods = [],
+}: Readonly<{
+  text: string;
+  ownLink: boolean;
+  periods?: readonly Readonly<{ href: string; label: string }>[];
+}>) => (
   <section className="surface mt-6 px-4 py-5">
     <p className="text-sm" role="status">
       {text}
     </p>
+    {periods.length > 0 ? (
+      <nav aria-label={PICKED_PERSON_COPY.recap.otherPeriods} className="mt-3 text-sm">
+        <ul className="flex flex-wrap gap-x-4 gap-y-2">
+          {periods.map((one) => (
+            <li key={one.href}>
+              <Link href={one.href} className="underline">
+                {one.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    ) : null}
     {ownLink ? (
       <p className="mt-3 text-sm">
         <Link href={PICKED_PERSON_COPY.recap.ownHref} className="underline">

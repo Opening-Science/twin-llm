@@ -27,7 +27,10 @@ import {
   zoneFromCookie,
 } from "@/features/digital-twin/day/your-day-zone";
 import { PICKED_PERSON_COPY } from "@/features/digital-twin/picked-person";
-import { pickedPerson } from "@/features/digital-twin/picked-person-server";
+import {
+  hasSelfSubject,
+  pickedPerson,
+} from "@/features/digital-twin/picked-person-server";
 import {
   TwinHeroDayBody,
   TwinHeroDayPending,
@@ -61,13 +64,14 @@ type ReplayQuery = SelectionQuery & Readonly<{ subject?: string | string[] }>;
 const REPLAY = PICKED_PERSON_COPY.replay;
 
 /**
- * Said in place of the replay when the person picked on Your Twin is not you:
- * Replay reads only your own readings, and never plays them under their body.
+ * Said in place of the replay when the person picked on Your Twin is someone
+ * else: Replay reads only your own readings, and never plays them under their
+ * body. The way back is one the person can take.
  */
-const NotYourDay = ({ text }: Readonly<{ text: string }>) => (
+const NotYourDay = ({ text, hasSelf }: Readonly<{ text: string; hasSelf: boolean }>) => (
   <section className="surface mt-6 px-4 py-5 text-sm">
     <p role="status">{text}</p>
-    <p className="text-muted-foreground mt-2">{REPLAY.pickYourself}</p>
+    <p className="text-muted-foreground mt-2">{REPLAY.toYourOwnDay(hasSelf)}</p>
     <p className="mt-3">
       <Link href={REPLAY.twinHref} className="underline">
         {REPLAY.backToTwin}
@@ -86,8 +90,16 @@ async function PersonalReplay({ query }: Readonly<{ query: ReplayQuery }>) {
     userId,
     Array.isArray(query.subject) ? query.subject[0] : query.subject,
   );
-  if (who.kind === "subject") return <NotYourDay text={REPLAY.subject(who.name)} />;
-  if (who.kind !== "own") return <NotYourDay text={REPLAY[who.kind]} />;
+  if (who.kind === "subject" || who.kind === "unknown") {
+    return (
+      <NotYourDay
+        text={who.kind === "subject" ? REPLAY.subject(who.name) : REPLAY.unknown}
+        hasSelf={await hasSelfSubject(userId)}
+      />
+    );
+  }
+  // The demo body is a reference body: your own day plays on it, and says so.
+  const onDemo = who.kind === "demo";
   // The zone comes from a first-party cookie, never the URL (your-day-zone.ts).
   const stored = (await cookies()).get(YOUR_DAY_ZONE_COOKIE)?.value;
   const timeZone = zoneFromCookie(stored);
@@ -130,6 +142,9 @@ async function PersonalReplay({ query }: Readonly<{ query: ReplayQuery }>) {
       <div className="p-4 text-sm">
         <p>{COPY.heading(timeZone)}</p>
         <p className="text-muted-foreground mt-2">{COPY.sources}</p>
+        {onDemo ? (
+          <p className="text-muted-foreground mt-2">{REPLAY.onDemoBody}</p>
+        ) : null}
       </div>
     </YourDayScreen>
   );

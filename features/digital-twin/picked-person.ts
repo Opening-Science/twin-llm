@@ -1,5 +1,8 @@
 import { isDemoSubject } from "./demo-subject";
 import { YOUR_DAY_PATH, YOUR_TWIN_PATH } from "./digital-twin-paths";
+import { RECAP_COPY } from "./recap/recap-copy";
+import { recapLink } from "./recap/recap-link";
+import { RECAP_PERIODS, type RecapPeriod } from "./recap/recap-model";
 
 /**
  * Whose Recap or Replay a personal-mode page shows, from the person picked on
@@ -33,6 +36,26 @@ export const replayHref = (subjectId?: string): string =>
     ? `${YOUR_DAY_PATH}?${new URLSearchParams({ subject: subjectId }).toString()}`
     : YOUR_DAY_PATH;
 
+/**
+ * The subject Your Twin shows, to share with Recap and Replay: the one picked,
+ * or the one shown when nobody picked (Self, else the first scanned person,
+ * else the demo). Null in a preview, and before the list decides.
+ */
+export const subjectToShare = (subjectId: string, preview: boolean): string | null =>
+  preview || subjectId === "" ? null : subjectId;
+
+/** An empty Recap's way to its other periods, keeping whose Recap it is. */
+export const otherPeriodLinks = (
+  base: string,
+  period: RecapPeriod,
+): readonly Readonly<{ href: string; label: string }>[] =>
+  RECAP_PERIODS.filter((one) => one !== period).map((one) => ({
+    href: recapLink(base, { period: one }),
+    label: RECAP_COPY.periodWord[one],
+  }));
+
+const RECAP_EMPTY_REASON = "there are no readings for these days.";
+
 export const PICKED_PERSON_COPY = {
   recap: {
     demo: "The demo person's Recap is not shown here: with your own data on, Twin Recap shows real people only.",
@@ -40,18 +63,25 @@ export const PICKED_PERSON_COPY = {
       "This person's Recap can't be shown: they are not among your people, or have been removed.",
     openOwn: "Open your own Recap",
     ownHref: "/digital-twin/recap?period=7d",
-    emptyOwn:
-      "Your Recap is empty for these days: no sleep, activity or heart data has arrived yet.",
-    emptySubject: (name: string | null) =>
-      `${name ? `${name}'s` : "This person's"} Recap is empty for these days: no data has arrived from their linked device yet.`,
+    /** `period` is the period's words, e.g. "last 7 days". */
+    emptyOwn: (period: string) =>
+      `Your Recap for the ${period} is empty: ${RECAP_EMPTY_REASON}`,
+    emptySubject: (name: string | null, period: string) =>
+      `${name ? `${name}'s` : "This person's"} Recap for the ${period} is empty: ${RECAP_EMPTY_REASON}`,
+    otherPeriods: "Other periods",
   },
   replay: {
-    demo: "The demo person has no day here: with your own data on, Twin Replay plays only your own readings.",
     unknown:
       "This person's day can't be shown: they are not among your people, or have been removed.",
     subject: (name: string | null) =>
       `Twin Replay has no day data for ${name ?? "this person"} here: it plays only your own readings.`,
-    pickYourself: "To play your own day, pick yourself on Your Twin.",
+    /** What a person can do next: pick yourself only when one of your people is you. */
+    toYourOwnDay: (hasSelf: boolean) =>
+      hasSelf
+        ? "To play your own day, pick yourself on Your Twin."
+        : "To play your own day, pick the demo body on Your Twin: your readings then play on it.",
+    onDemoBody:
+      "Your own readings, played on the demo body: a reference body, not a scan of you.",
     backToTwin: "Back to Your Twin",
     twinHref: YOUR_TWIN_PATH,
   },

@@ -38,3 +38,7 @@ export const pickedPerson = (
       throw error;
     }
   });
+
+/** Whether one of this user's scanned people is marked as themselves. */
+export const hasSelfSubject = async (userId: string): Promise<boolean> =>
+  (await database().vitronicSubject.count({ where: { userId, isSelf: true } })) > 0;

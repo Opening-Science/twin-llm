@@ -122,6 +122,7 @@ import {
   subjectOptions,
   type DemoSexPick,
 } from "./demo-subject";
+import { subjectToShare } from "./picked-person";
 import { mergeScanRows, orderScans, pickDefaultScan } from "./scan-default";
 import { initialAutoRotate } from "./scan-materials";
 import { useTwinPalette } from "./use-twin-palette";
@@ -335,6 +336,13 @@ export const BodyLoopAvatar = ({
       ? chosenSubjectId || defaultSubjectId(subjects)
       : "";
   const isDemo = isDemoSubject(subjectId);
+  // The person shown is the person picked, even when nobody chose one yet
+  // (Self, else the first scanned person, else the demo): Recap and Replay
+  // follow it, so they never play your readings under someone else's body.
+  useEffect(() => {
+    const shared = subjectToShare(subjectId, preview !== undefined);
+    if (shared !== null) onSubjectChange?.(shared);
+  }, [onSubjectChange, preview, subjectId]);
   const currentLists = scanLists?.subjectId === subjectId ? scanLists : null;
   const loadingScanLists =
     preview === undefined && Boolean(subjectId) && !isDemo && !currentLists;
