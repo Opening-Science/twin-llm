@@ -12,10 +12,11 @@ import {
 
 /**
  * Open the map: the small part of a person's map that fits one question, at
- * most 12 dots, with the accepted links between them. A view that would open
- * with fewer than 6 dots is filled with the view's best-linked dots, so the
- * question still has some context. Unaccepted links are never returned and
- * never used to pick dots.
+ * most 12 dots, with the accepted links between them. When no dot fits the
+ * question, it says so and returns no dots, so an answer is never built on
+ * unrelated ones. A view that would open with fewer than 6 dots is filled with
+ * the view's best-linked dots, listed apart in `context`. Unaccepted links are
+ * never returned and never used to pick dots.
  */
 
 /** A view opens with at least this many dots when it has them. */
@@ -37,11 +38,17 @@ export type OpenedLink = Pick<
 >;
 
 export type OpenedMap = Readonly<{
+  /** False when no dot fits the question: then `dots` and `links` are empty. */
+  matched: boolean;
+  /** Why nothing was opened, when `matched` is false. */
+  note: string | null;
   view: MapView;
   dots: readonly MapDot[];
   links: readonly OpenedLink[];
   /** The links as plain sentences, for phones and screen readers. */
   linkList: readonly string[];
+  /** Ids of dots added only as context, not because they fit the question. */
+  context: readonly string[];
   /** Dots in this view that were left out to keep it small. */
   leftOut: number;
   /** Ids asked for that are not in the map. */
@@ -165,6 +172,20 @@ export const openMap = (map: HealthMap, input: OpenMapInput): OpenedMap => {
       if (dot !== undefined && inView(dot)) add(dot);
     }
   }
+  if (chosen.length === 0) {
+    return {
+      matched: false,
+      note: "Nothing on the map fits this question.",
+      view,
+      dots: [],
+      links: [],
+      linkList: [],
+      context: [],
+      leftOut: map.dots.filter(inView).length,
+      unknown,
+    };
+  }
+  const fits = chosen.length;
   if (chosen.length < MIN_OPEN_DOTS) {
     map.dots
       .filter(inView)
@@ -178,12 +199,15 @@ export const openMap = (map: HealthMap, input: OpenMapInput): OpenedMap => {
   const opened = links.filter((link) => shown.has(link.from) && shown.has(link.to));
   const label = (id: string) => byId.get(id)?.label ?? id;
   return {
+    matched: true,
+    note: null,
     view,
     dots: chosen,
     links: opened.map(toOpened),
     linkList: opened.map(
       (link) => `${label(link.from)} and ${label(link.to)}: ${link.text}`,
     ),
+    context: chosen.slice(fits).map((dot) => dot.id),
     leftOut: map.dots.filter((dot) => inView(dot) && !shown.has(dot.id)).length,
     unknown,
   };

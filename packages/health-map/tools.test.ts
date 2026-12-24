@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { connect } from "./connect";
 import { madeUpPersonMap } from "./made-up-person";
 import { MIN_OPEN_DOTS, openMap } from "./open-map";
+import { createRefLedger } from "./ref-ledger";
 import { createProposalStore, rememberInput } from "./remember";
 import { MAX_OPEN_DOTS, type HealthMap } from "./shape";
 
@@ -58,6 +59,33 @@ describe("open the map", () => {
     expect(ids(madeUpPersonMap())).not.toContain(SUGGESTED);
   });
 
+  test("an off-topic question opens nothing, and says so", () => {
+    const opened = openMap(madeUpPersonMap(), {
+      question: "Who won the football last night?",
+    });
+    expect(opened.matched).toBe(false);
+    expect(opened.note).toBe("Nothing on the map fits this question.");
+    expect(opened.dots).toEqual([]);
+    expect(opened.links).toEqual([]);
+  });
+
+  test("context dots added to reach 6 are listed apart from those that fit", () => {
+    const opened = openMap(madeUpPersonMap(), {
+      question: "What do we know about my liver?",
+    });
+    expect(opened.matched).toBe(true);
+    expect(opened.context).not.toContain("liver");
+    expect(opened.context).not.toContain("scan-march");
+    expect(opened.context.length).toBe(opened.dots.length - 2);
+  });
+
+  test("its sources are noted, so Remember it may cite them", () => {
+    const refs = createRefLedger();
+    refs.note(openMap(madeUpPersonMap(), { question: "kidneys" }));
+    expect(refs.has("https://doi.org/10.1016/j.kint.2023.10.018")).toBe(true);
+    expect(refs.has("https://doi.org/10.1000/invented")).toBe(false);
+  });
+
   test("says which asked-for dots are not on the map", () => {
     const opened = openMap(madeUpPersonMap(), {
       question: "this",
@@ -98,7 +126,12 @@ describe("connect two things", () => {
 });
 
 describe("remember it", () => {
-  const by = { model: "test-model", today: "2026-12-24" };
+  const STEPS_SLEEP = "record:made-up:steps-sleep";
+  const by = {
+    model: "test-model",
+    today: "2026-12-24",
+    knownRef: (ref: string) => ref === STEPS_SLEEP,
+  };
   const input = rememberInput.parse({
     from: "daily-steps",
     to: "sleep-length",
@@ -141,7 +174,11 @@ describe("remember it", () => {
     const lonely = rememberInput.parse({ ...input, to: "coffee" });
     expect(store.propose(map, lonely, by)).toEqual({
       proposed: false,
-      problems: ['link "suggested-1" ends on "coffee", which is not in the map'],
+      problems: [
+        expect.stringMatching(
+          /^link "suggested-.+" ends on "coffee", which is not in the map$/,
+        ),
+      ],
     });
     const brought = rememberInput.parse({
       ...input,
@@ -149,6 +186,89 @@ describe("remember it", () => {
       newDots: [{ id: "coffee", label: "Coffee after 3 pm", views: ["daily"] }],
     });
     expect(store.propose(map, brought, by).proposed).toBe(true);
+  });
+
+  test("refuses a source no tool returned in this conversation", () => {
+    const invented = rememberInput.parse({
+      ...input,
+      sources: [
+        { label: "Smith 2025, Sleep and steps", ref: "https://doi.org/10.1000/invented" },
+      ],
+    });
+    expect(createProposalStore().propose(madeUpPersonMap(), invented, by)).toEqual({
+      proposed: false,
+      problems: [
+        'The source "https://doi.org/10.1000/invented" was not returned by a tool in this conversation, so it cannot back a link.',
+      ],
+    });
+  });
+
+  test("refuses a ref that is not a URL, DOI, record or person date, even if noted", () => {
+    const loose = rememberInput.parse({
+      ...input,
+      sources: [{ label: "A paper", ref: "Smith et al., 2025" }],
+    });
+    const result = createProposalStore().propose(madeUpPersonMap(), loose, {
+      ...by,
+      knownRef: () => true,
+    });
+    expect(result).toEqual({
+      proposed: false,
+      problems: ["a source ref is a URL, a DOI, record:<table>:<id> or person:<date>"],
+    });
+  });
+
+  test("two proposals that bring the same new dot can both be accepted", () => {
+    const store = createProposalStore();
+    let map = madeUpPersonMap();
+    const coffee = {
+      id: "coffee",
+      label: "Coffee after 3 pm",
+      views: ["daily" as const],
+    };
+    const first = store.propose(
+      map,
+      rememberInput.parse({ ...input, to: "coffee", newDots: [coffee] }),
+      by,
+    );
+    const second = store.propose(
+      map,
+      rememberInput.parse({ ...input, from: "hrv", to: "coffee", newDots: [coffee] }),
+      by,
+    );
+    if (!first.proposed || !second.proposed) throw new Error("expected two proposals");
+    map = store.accept(map, first.id);
+    map = store.accept(map, second.id);
+    expect(map.dots.filter((dot) => dot.id === "coffee")).toHaveLength(1);
+    expect(map.links.filter((link) => link.to === "coffee")).toHaveLength(2);
+  });
+
+  test("a different dot under an id already on the map is refused", () => {
+    const clash = rememberInput.parse({
+      ...input,
+      newDots: [{ id: "sleep-length", label: "Naps", views: ["daily"] }],
+    });
+    expect(createProposalStore().propose(madeUpPersonMap(), clash, by)).toEqual({
+      proposed: false,
+      problems: ['a different dot "sleep-length" is already on the map'],
+    });
+  });
+
+  test("ids never repeat across stores or clash with the map", () => {
+    const ids = [createProposalStore(), createProposalStore()].map((store) => {
+      const result = store.propose(madeUpPersonMap(), input, by);
+      if (!result.proposed) throw new Error("expected a proposal");
+      return result.id;
+    });
+    expect(new Set(ids).size).toBe(2);
+    let map = madeUpPersonMap();
+    for (let i = 0; i < 3; i += 1) {
+      const store = createProposalStore();
+      const result = store.propose(map, input, by);
+      if (!result.proposed) throw new Error(result.problems.join("; "));
+      map = store.accept(map, result.id);
+    }
+    expect(map.links.filter((link) => link.suggestedBy === "test-model")).toHaveLength(3);
   });
 
   test("a model cannot propose a population link", () => {

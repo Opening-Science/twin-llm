@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { TWIN_FOCUS_ORGANS } from "@/packages/anatomy/twin-focus";
+import { GBD_LOCAL_ATTRIBUTION } from "@/packages/gbd-local/constants";
 import { GBD_ATTRIBUTION_LINE } from "@/packages/gbd-mcp/constants";
 
 /**
@@ -32,7 +33,10 @@ const plainText = (max: number) => z.string().trim().min(1).max(max);
 
 const code = z
   .object({
-    /** LOINC, SNOMED, RxNorm, rsID or a GBD cause. */
+    /**
+     * LOINC, SNOMED, RxNorm or rsID. GBD causes and risks use the agreed names
+     * `urn:twinllm:ihme-gbd:cause_id` and `urn:twinllm:ihme-gbd:rei_id`.
+     */
     system: plainText(40),
     code: plainText(80),
   })
@@ -51,16 +55,36 @@ export const mapDot = z
   .strict();
 export type MapDot = z.infer<typeof mapDot>;
 
-const source = z
+/**
+ * The forms a source's `ref` may take: a web address, a DOI, the person's own
+ * data as `record:<table>:<id>`, or `person:<YYYY-MM-DD>` for something they
+ * added. Anything else is refused, so free text cannot pass as a source.
+ */
+const SOURCE_REF_FORMS: readonly RegExp[] = [
+  /^https?:\/\/[^\s/]+\.[^\s]+$/,
+  /^(?:doi:)?10\.\d{4,9}\/\S+$/,
+  /^record:[a-z0-9_-]+:\S+$/,
+  /^person:\d{4}-\d{2}-\d{2}$/,
+];
+
+export const isSourceRef = (ref: string): boolean =>
+  SOURCE_REF_FORMS.some((form) => form.test(ref));
+
+export const mapSource = z
   .object({
     label: plainText(200),
-    /**
-     * A URL, a DOI, `record:<table>:<id>` for the person's own data, or
-     * `person:<date>` for something they added.
-     */
-    ref: plainText(500),
+    ref: plainText(500).refine(isSourceRef, {
+      message: "a source ref is a URL, a DOI, record:<table>:<id> or person:<date>",
+    }),
   })
   .strict();
+export type MapSource = z.infer<typeof mapSource>;
+
+/**
+ * The two GBD attribution lines a population link may carry: the local store
+ * (GBD 2023, preferred) and the remote server (GBD 2021). No other release.
+ */
+const GBD_ATTRIBUTIONS: readonly string[] = [GBD_LOCAL_ATTRIBUTION, GBD_ATTRIBUTION_LINE];
 
 export const mapLink = z
   .object({
@@ -75,7 +99,7 @@ export const mapLink = z
     suggestedBy: plainText(120).nullable(),
     /** One plain sentence, never a cause unless the source shows one. */
     text: plainText(400),
-    sources: z.array(source).min(1, "a link needs at least one source"),
+    sources: z.array(mapSource).min(1, "a link needs at least one source"),
     /** The date the link was made, or its source's date. */
     at: isoDate,
     /** The period the data behind it covers, or null. */
@@ -104,9 +128,9 @@ export const mapLink = z
   .refine(
     (link) =>
       link.kind !== "population" ||
-      link.sources.some((s) => s.label.includes(GBD_ATTRIBUTION_LINE)),
+      link.sources.some((s) => GBD_ATTRIBUTIONS.some((line) => s.label.includes(line))),
     {
-      message: `a population link carries the attribution "${GBD_ATTRIBUTION_LINE}"`,
+      message: `a population link carries the GBD attribution: "${GBD_LOCAL_ATTRIBUTION}" or "${GBD_ATTRIBUTION_LINE}"`,
       path: ["sources"],
     },
   );

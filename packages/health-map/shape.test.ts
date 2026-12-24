@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { GBD_LOCAL_ATTRIBUTION } from "@/packages/gbd-local/constants";
 import { GBD_ATTRIBUTION_LINE } from "@/packages/gbd-mcp/constants";
 
 import { madeUpPersonMap } from "./made-up-person";
@@ -33,6 +34,28 @@ describe("a map link", () => {
     expect(issues({ ...LINK, sources: [] })).toContain(
       "a link needs at least one source",
     );
+  });
+
+  test("a source ref is a URL, a DOI, a record or a person's date", () => {
+    for (const ref of [
+      "https://example.org/guideline",
+      "10.1093/eurheartj/ehz455",
+      "doi:10.1093/eurheartj/ehz455",
+      "record:observations:42",
+      "person:2026-11-16",
+    ]) {
+      expect(issues({ ...LINK, sources: [{ label: "A source", ref }] })).toEqual([]);
+    }
+    for (const ref of [
+      "Smith et al., 2025",
+      "a guideline",
+      "www.example.org",
+      "person:yesterday",
+    ]) {
+      expect(issues({ ...LINK, sources: [{ label: "A source", ref }] })).toEqual([
+        "a source ref is a URL, a DOI, record:<table>:<id> or person:<date>",
+      ]);
+    }
   });
 
   test("every link carries a real date", () => {
@@ -69,6 +92,32 @@ describe("a map link", () => {
         sources: [{ label: GBD_ATTRIBUTION_LINE, ref: "https://ghdx.healthdata.org" }],
       }).length,
     ).toBeGreaterThan(0);
+  });
+
+  test("a population link may carry the local store's GBD 2023 line", () => {
+    expect(
+      issues({
+        ...LINK,
+        kind: "population",
+        sources: [{ label: GBD_LOCAL_ATTRIBUTION, ref: "https://ghdx.healthdata.org" }],
+      }),
+    ).toEqual([]);
+  });
+
+  test("a population link with another GBD year is refused", () => {
+    expect(
+      issues({
+        ...LINK,
+        kind: "population",
+        sources: [
+          {
+            label:
+              "Population estimate (IHME GBD 2019), not a statement about this person.",
+            ref: "https://ghdx.healthdata.org",
+          },
+        ],
+      }).length,
+    ).toBe(1);
   });
 
   test("a population link carries the GBD attribution", () => {
