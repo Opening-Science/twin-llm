@@ -53,6 +53,18 @@ describe("parseOllamaTags", () => {
     ]);
   });
 
+  test("leaves out the copies made for a benchmark run", () => {
+    const models = parseOllamaTags({
+      models: [
+        { name: "b1-gpt-oss-20b:latest", capabilities: ["completion", "tools"] },
+        { name: "b1-baichuan-m2-32b:latest", capabilities: ["completion", "tools"] },
+        { name: "gpt-oss:20b", capabilities: ["completion", "tools"] },
+        { name: "bge-m3:latest", capabilities: ["completion"] },
+      ],
+    });
+    expect(models?.map(({ id }) => id)).toEqual(["gpt-oss:20b", "bge-m3"]);
+  });
+
   test("lists the largest context window first, whatever order the daemon used", () => {
     const models = parseOllamaTags({
       models: [

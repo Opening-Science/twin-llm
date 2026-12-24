@@ -90,6 +90,35 @@ launch key: Synthea's Java gets an environment of its own, and the Lab's
 `git` check is not in the app. `app-mode-children.test.ts` fails if a new
 one appears, until it is looked at.
 
+## Links made on the phone: `/api/app/links`
+
+The Mac holds every wearable link. A link made on the paired iPhone moves
+to the Mac app over the paired channel, and the Mac app hands it to its
+server, which stores it in the same connection table, sealed the same way,
+as a link made on the Mac (`features/app-links`). The route answers only
+in app mode (404 otherwise), behind the launch key and the vault gate, so
+the Mac app sends both its launch cookie and the unlock cookie of its web
+view.
+
+- `POST /api/app/links` with
+  `{"source":"oura"|"whoop"|"google-health","accessToken","refreshToken","expiresAt":ISO 8601,"scopes":[…]}`:
+  - 201 `{"source","linkedAt"}`: stored, and one audit row
+    `app.link.moved.<source>` written, with no token or scope in it;
+  - 409 `{"reason":"already-linked","source","linkedAt"}`: that source is
+    already linked here and stays as it is;
+  - 503 `{"reason":"not-set-up","source"}`: this Mac has no app settings
+    for that service, so it could neither seal nor sync the link, and the
+    phone keeps it;
+  - 423: the data is locked (the gate's answer), so the phone keeps the
+    link and tries again;
+  - 400 `{"reason":"bad-body"}`: anything else, naming no field.
+- `GET /api/app/links` → `{"sources":[{"source","linkedAt"}],"accepts":[source]}`:
+  what is linked here, and which services this Mac can take a link for.
+
+Tokens are never logged or sent back. Scopes are checked but not stored:
+the connection tables hold none. Nothing is fetched from the vendor when a
+link arrives; the next sync uses it, and refreshes an expired access token.
+
 ## Anatomy files
 
 A standalone build also writes `.next/standalone/anatomy-manifest.json`

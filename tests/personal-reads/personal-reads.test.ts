@@ -417,6 +417,11 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
     kind: "exempt",
     why: "lists the person's own ark.* and genome.* audit rows: tool, time, hash prefix; no health data",
   },
+  "GET /api/app/links": {
+    kind: "exempt",
+    why: "the Mac app's list of linked services: connection rows only (source, linked at), never a token or snapshot",
+  },
+  "POST /api/app/links": { kind: "exempt", why: WRITE },
   "POST /api/genome/run": { kind: "exempt", why: WRITE },
   "POST /api/personal-data/review": {
     kind: "audited",
@@ -1187,6 +1192,7 @@ describe("locked personal data (#142)", () => {
       "DELETE /api/personal-data/datasets/[id]",
       "DELETE /api/threads/[threadId]",
       "DELETE /api/vitronic/subjects/[subjectId]/whoop",
+      "GET /api/app/links",
       "GET /api/ark/status",
       "GET /api/chat/suggestions",
       "GET /api/genome/report",
@@ -1202,6 +1208,7 @@ describe("locked personal data (#142)", () => {
       "GET /api/wearables/detail",
       "GET /api/wearables/summary",
       "PATCH /api/personal-data/datasets/[id]",
+      "POST /api/app/links",
       "POST /api/chat",
       "POST /api/chat/incognito",
       "POST /api/chat/stop",
