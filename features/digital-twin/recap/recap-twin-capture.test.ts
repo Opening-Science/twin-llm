@@ -122,6 +122,11 @@ describe("RecapTwin's wiring, from the drawing to Save", () => {
     expect(saveStillWanted("30d:share", "30d:sleep")).toBe(false);
   });
 
+  test("a Save whose Recap was closed is dropped", () => {
+    expect(saveStillWanted("30d:share", "")).toBe(false);
+    expect(saveStillWanted("", "")).toBe(false);
+  });
+
   test("a frame with no time passed mid-sweep is not rest", () => {
     const step = stepSweep({
       progress: 0.5,

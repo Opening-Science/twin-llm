@@ -224,6 +224,10 @@ export const RecapStory = ({
   const shownCardKey = useRef("");
   useEffect(() => {
     shownCardKey.current = `${recap.period}:${card.id}`;
+    // Recap closed (or the card changing): no card is shown until the next one says so.
+    return () => {
+      shownCardKey.current = "";
+    };
   }, [recap.period, card.id]);
   const last = index === count - 1;
 

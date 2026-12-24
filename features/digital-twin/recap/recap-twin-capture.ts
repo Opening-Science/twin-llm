@@ -46,9 +46,12 @@ export const createTwinReporter = () => {
   };
 };
 
-/** A Save started on one card goes on only if that card is still shown. */
+/**
+ * A Save started on one card goes on only if that card is still shown; ""
+ * is no card at all (Recap closed).
+ */
 export const saveStillWanted = (startedOn: string, shownNow: string): boolean =>
-  startedOn === shownNow;
+  shownNow !== "" && startedOn === shownNow;
 
 /**
  * The twin's capture at rest, now or once it comes. With no twin at all (a
