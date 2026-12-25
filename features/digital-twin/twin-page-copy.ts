@@ -8,7 +8,7 @@ import {
  * and the Sources lines. In one place so `lint:claims` checks it. Each line
  * says where data comes from, never what it means for a person.
  */
-export const PAGE_TITLE = "Digital Twin";
+export const PAGE_TITLE = "Body";
 export const YOUR_DAY = "Your Day";
 export const TWIN_REPLAY_COPY = {
   open: "Twin Replay",
