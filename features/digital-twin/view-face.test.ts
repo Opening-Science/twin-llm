@@ -33,6 +33,7 @@ const render = (
   options: Readonly<{
     anatomy?: string;
     sheet?: boolean;
+    resetKey?: boolean;
     overlays?: string;
     open?: readonly ViewSection[];
   }> = {},
@@ -46,6 +47,7 @@ const render = (
       onZoom: nothing,
       anatomy: options.anatomy ? createElement("p", null, options.anatomy) : undefined,
       sheet: options.sheet,
+      resetKey: options.resetKey,
       sections: new Set(options.open ?? []),
       onToggleSection: nothing,
       overlays: options.overlays ? createElement("p", null, options.overlays) : undefined,
@@ -54,7 +56,7 @@ const render = (
 
 describe("ViewFace", () => {
   test("in the panel: ‹ View with Esc, zoom − then +, a switch, Back to the start with R", () => {
-    const html = render();
+    const html = render({}, { resetKey: true });
     expect(html).toContain('id="view"');
     expect(html).toContain(`aria-label="${VIEW_BACK}"`);
     expect(html).toContain(`>${VIEW_ESCAPE_KEY}</kbd>`);
@@ -64,6 +66,13 @@ describe("ViewFace", () => {
     expect(html).toContain(`role="switch" aria-checked="true" aria-label="${VIEW_TURN}"`);
     expect(html).toContain(`<span>${VIEW_RESET}</span>`);
     expect(html).toContain(`>${VIEW_RESET_KEY}</kbd>`);
+  });
+
+  test("in a chat card, where R does nothing: Esc is shown, R is not", () => {
+    const html = render();
+    expect(html).toContain(`<span>${VIEW_RESET}</span>`);
+    expect(html).toContain(`>${VIEW_ESCAPE_KEY}</kbd>`);
+    expect(html).not.toContain(`>${VIEW_RESET_KEY}</kbd>`);
   });
 
   test("in the phone's sheet: no ‹ row and no keys; Back to the start is a whole button", () => {

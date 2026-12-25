@@ -94,6 +94,36 @@ export const viewPlacement = (
   return state.hero ? "turn" : "over";
 };
 
+/**
+ * Whether View shows the R beside "Back to the start": only where the key works, in Your
+ * Twin's own panel. In a chat card R does nothing, as several bodies may stand there.
+ */
+export const resetKeyShown = (placement: ViewPlacement): boolean => placement === "turn";
+
+/**
+ * In a chat card, Escape closes that card's View while the focus is in the card; another
+ * card, and the rest of the chat, never hear it. Returns the clean-up.
+ */
+export const closeOnCardEscape = (
+  card: EventTarget,
+  onClose: () => void,
+  readTarget: (target: EventTarget | null) => KeyTarget = keyTarget,
+): (() => void) => {
+  const onKey = (event: Event) => {
+    const action = viewEscapeAction(event as KeyboardEvent, readTarget(event.target), {
+      pickShown: false,
+      viewOpen: true,
+      peekOpen: false,
+    });
+    if (action !== "close-view") return;
+    event.preventDefault();
+    event.stopPropagation();
+    onClose();
+  };
+  card.addEventListener("keydown", onKey);
+  return () => card.removeEventListener("keydown", onKey);
+};
+
 /** On entering or leaving full screen: View closes; full screen opens with its controls. */
 export const onFullScreenChange = (
   entering: boolean,

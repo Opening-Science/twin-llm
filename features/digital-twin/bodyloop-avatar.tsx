@@ -172,9 +172,11 @@ import { useBelowLg } from "@/infrastructure/ui-kit/use-below-lg";
 import { type ViewSection, ViewFace, type ViewFaceToolbar } from "./view-face";
 import { SOURCE_FOLD, VIEW_BUTTON, VIEW_CLOSE, VIEW_TITLE } from "./view-face-copy";
 import {
+  closeOnCardEscape,
   isResetKey,
   keyTarget,
   onFullScreenChange,
+  resetKeyShown,
   viewEscapeAction,
   viewPlacement,
 } from "./view-keys";
@@ -991,29 +993,15 @@ export const BodyLoopAvatar = ({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [hero, background, viewOpen, pickShown, resetView, closeView]);
-  // In a chat card (View over the panel) Escape closes View from anywhere in the card, the
-  // Body | Organs part above it included; only while View is open and the focus is in the
-  // card, so Escape elsewhere in the chat stays the chat's own.
+  // In a chat card (View over the panel) Escape closes View from the picture, what is under
+  // it and the side panel, the Body | Organs part above View included; only while View is
+  // open and the focus is there, so Escape elsewhere in the chat stays the chat's own.
   useEffect(() => {
     if (placement !== "over") return;
     const card = document
       .getElementById(viewFaceId)
       ?.closest(".compare-view-body, .twin-view-grid");
-    if (!card) return;
-    const onKey = (event: Event) => {
-      if (
-        !(event instanceof KeyboardEvent) ||
-        event.key !== "Escape" ||
-        event.defaultPrevented
-      )
-        return;
-      if (keyTarget(event.target).inLayer) return;
-      event.preventDefault();
-      event.stopPropagation();
-      closeView();
-    };
-    card.addEventListener("keydown", onKey);
-    return () => card.removeEventListener("keydown", onKey);
+    return card ? closeOnCardEscape(card, closeView) : undefined;
   }, [placement, viewFaceId, closeView]);
   // A person or scan without a model has no picture and so no View button, and Twin
   // Replay hides this one: View starts closed again.
@@ -1887,6 +1875,7 @@ export const BodyLoopAvatar = ({
       <ViewFace
         id={viewFaceId}
         sheet={sheet}
+        resetKey={resetKeyShown(placement)}
         onClose={closeView}
         toolbar={toolbar}
         onReset={resetView}

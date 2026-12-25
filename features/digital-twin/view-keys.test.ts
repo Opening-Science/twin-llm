@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  closeOnCardEscape,
   isResetKey,
   type KeyLike,
   onFullScreenChange,
+  resetKeyShown,
   viewEscapeAction,
   viewPlacement,
 } from "./view-keys";
@@ -87,6 +89,57 @@ describe("viewPlacement", () => {
   test("below lg it is the docked sheet, on the page and in chat", () => {
     expect(at({ belowLg: true })).toBe("sheet");
     expect(at({ belowLg: true, hero: false })).toBe("sheet");
+  });
+});
+
+describe("resetKeyShown", () => {
+  test("only in Your Twin's panel, where R works; not in a chat card or a sheet", () => {
+    expect(resetKeyShown("turn")).toBe(true);
+    expect(resetKeyShown("over")).toBe(false);
+    expect(resetKeyShown("sheet")).toBe(false);
+    expect(resetKeyShown("none")).toBe(false);
+  });
+});
+
+describe("closeOnCardEscape", () => {
+  const press = (card: EventTarget, k: string) => {
+    const event = Object.assign(new Event("keydown", { cancelable: true }), { key: k });
+    card.dispatchEvent(event);
+    return event;
+  };
+  test("Escape closes the View of the card it was pressed in, and no other", () => {
+    const closed: string[] = [];
+    const [first, second] = [new EventTarget(), new EventTarget()];
+    const stop = closeOnCardEscape(
+      first,
+      () => closed.push("first"),
+      () => PAGE,
+    );
+    closeOnCardEscape(
+      second,
+      () => closed.push("second"),
+      () => PAGE,
+    );
+    expect(press(second, "Escape").defaultPrevented).toBe(true);
+    expect(closed).toEqual(["second"]);
+    press(first, "r");
+    expect(closed).toEqual(["second"]);
+    press(first, "Escape");
+    expect(closed).toEqual(["second", "first"]);
+    stop();
+    press(first, "Escape");
+    expect(closed).toEqual(["second", "first"]);
+  });
+  test("a dialog, popover or the part card in the card takes Escape first", () => {
+    const card = new EventTarget();
+    let closed = 0;
+    closeOnCardEscape(
+      card,
+      () => (closed += 1),
+      () => ({ typing: false, inLayer: true }),
+    );
+    expect(press(card, "Escape").defaultPrevented).toBe(false);
+    expect(closed).toBe(0);
   });
 });
 

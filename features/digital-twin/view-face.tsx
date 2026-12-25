@@ -66,6 +66,7 @@ export const ViewFace = ({
   overlays,
   environmentRef,
   sheet = false,
+  resetKey = false,
   sections,
   onToggleSection,
 }: Readonly<{
@@ -84,6 +85,8 @@ export const ViewFace = ({
   overlays?: ReactNode;
   environmentRef?: Ref<HTMLButtonElement>;
   sheet?: boolean;
+  /** Shows the R beside Back to the start: only where that key works (resetKeyShown). */
+  resetKey?: boolean;
 }>) => {
   const back = useRef<HTMLButtonElement>(null);
   const face = useRef<HTMLElement>(null);
@@ -220,7 +223,7 @@ export const ViewFace = ({
             onClick={onReset}
           >
             <span>{VIEW_RESET}</span>
-            <Key>{VIEW_RESET_KEY}</Key>
+            {resetKey ? <Key>{VIEW_RESET_KEY}</Key> : null}
           </button>
         )}
       </div>
