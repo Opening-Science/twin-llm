@@ -55,8 +55,8 @@ import { type MyDayState } from "./use-my-day";
  * and the glucose thresholds, then read the day's beats in time order; a beat
  * pressed turns the twin to its organ. Every
  * line is drawn as the route wrote it; the notice, the mock label and
- * "Placeholder thresholds" always show with a day, and the longer notes fold
- * closed under them.
+ * "Placeholder thresholds. Times are UTC." always show with a day, and the
+ * longer notes fold closed under them.
  */
 
 /**
@@ -344,14 +344,16 @@ const DayNotes = ({ day, mock }: Readonly<{ day: KioskDay; mock: boolean }>) => 
   <div className="text-muted-foreground flex flex-col gap-1 text-xs">
     {mock ? <p className="text-foreground font-medium">{MY_DAY_MOCK_NOTE}</p> : null}
     <p>{day.notice}</p>
-    <p>{MY_DAY_THRESHOLDS_LABEL}</p>
+    <p>
+      {MY_DAY_THRESHOLDS_LABEL} {MY_DAY_UTC}
+    </p>
     <details>
       <summary className="w-fit cursor-pointer py-1 pointer-coarse:py-3.5">
         {MY_DAY_ABOUT}
       </summary>
       <div className="flex flex-col gap-1 pt-1">
         <p>
-          {MY_DAY_UTC} {myDayPlaceholder(day.thresholds.reviewer)}
+          {myDayPlaceholder(day.thresholds.reviewer)}
           {day.activity === "not recorded" ? ` ${MY_DAY_NOT_RECORDED}` : null}
         </p>
         {day.beats.length > 0 ? (

@@ -75,12 +75,20 @@ describe("MyDayPanel", () => {
     expect(out).toContain(DAY.beats[0]!.body.text);
   });
 
-  test("keeps the notice, the mock label and the placeholder label out of the fold", () => {
+  test("keeps the notice, the mock label, the placeholder label and UTC out of the fold", () => {
     const out = html({ ...STATE, choice: MOCK_CHOICE });
     const outside = out.replace(/<details.*?<\/details>/g, "");
     expect(outside).toContain(DAY.notice);
     expect(outside).toContain(MY_DAY_MOCK_NOTE);
     expect(outside).toContain(MY_DAY_THRESHOLDS_LABEL);
+    expect(outside).toContain("Times are UTC.");
+  });
+
+  test("a day with no beats has no hint on pressing them", () => {
+    const out = html({ ...STATE, day: { ...DAY, beats: [], worth_a_look: [] } });
+    expect(out).toContain(MY_DAY_ABOUT);
+    expect(out).not.toContain(MY_DAY_PICK_HINT);
+    expect(out).not.toContain(STEP_KEYS);
   });
 
   test("folds the longer notes and the keys closed, once", () => {
@@ -90,7 +98,6 @@ describe("MyDayPanel", () => {
     expect(folds[0]).toStartWith("<details><summary");
     expect(folds[0]).toContain(MY_DAY_ABOUT);
     for (const note of [
-      "Times are UTC.",
       `placeholders until ${DAY.thresholds.reviewer}`,
       MY_DAY_NOT_RECORDED,
       MY_DAY_PICK_HINT,
