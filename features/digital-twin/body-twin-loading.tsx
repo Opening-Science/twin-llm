@@ -12,7 +12,7 @@ export function BodyViewportLoading({ label }: Readonly<{ label: string }>) {
       </div>
       <div
         aria-hidden="true"
-        className="twin-viewport-size bg-muted hidden rounded-xl motion-safe:animate-pulse lg:block"
+        className="twin-viewport-ghost twin-viewport-size bg-muted hidden rounded-xl motion-safe:animate-pulse lg:block"
       />
     </div>
   );

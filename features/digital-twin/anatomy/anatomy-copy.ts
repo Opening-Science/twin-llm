@@ -217,6 +217,10 @@ export const SKELETON_COVERAGE_NOTE =
 export const TAKE_APART_NEEDS_HRA =
   "Take apart needs the HRA atlas, which isn't installed here.";
 
+/** The same when BodyParts3D, whose bones and vessels the pieces use, is not installed. */
+export const TAKE_APART_NEEDS_BODYPARTS3D =
+  "Take apart needs the BodyParts3D atlas, which isn't installed here.";
+
 /** Added to the coverage note at 0 when the take-apart slider is offered, so
  * the full skeleton at Layers does not read as a contradiction. */
 export const TAKE_APART_COVERAGE_NOTE =

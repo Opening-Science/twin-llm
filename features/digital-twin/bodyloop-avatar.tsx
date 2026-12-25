@@ -1,9 +1,13 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
+import { createPortal } from "react-dom";
+import { SlidersHorizontal } from "lucide-react";
 import {
   useCallback,
   useEffect,
+  useId,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -46,6 +50,7 @@ import {
 import { Field } from "@/infrastructure/ui-kit/field";
 import {
   AnatomyControls,
+  type AnatomyPart,
   type ApartControl,
   AtlasCredit,
 } from "./anatomy/anatomy-controls";
@@ -55,6 +60,7 @@ import {
   apartAtlasStep,
   apartViewOf,
   createTakeApartStore,
+  takeApartMissing,
 } from "./anatomy/take-apart-store";
 import { AnatomyLayers } from "./anatomy/anatomy-layers";
 import { readScanFrame } from "./anatomy/scan-frame";
@@ -85,7 +91,7 @@ import { BodyMotion } from "./motion/body-motion";
 import { motionLines } from "./motion/motion-copy";
 import { useBodyMotion } from "./motion/use-body-motion";
 import { BEAT_FOCUS_PREFIX, beatFocusMove } from "./day/kiosk/beat-focus";
-import { DAY_FOCUS_FROM } from "./day/kiosk/day-copy";
+import { DAY_FOCUS_FROM, MY_DAY_TITLE } from "./day/kiosk/day-copy";
 import { MyDayPanel } from "./day/kiosk/my-day-panel";
 import { useMyDay } from "./day/kiosk/use-my-day";
 import { DayMotionBar } from "./motion/day-motion-bar";
@@ -157,10 +163,24 @@ import {
   landmarkView,
   type ScanChoice,
 } from "./landmark-view";
-import { ScanOverlayBox } from "./scan-overlay-box";
+import { ScanOverlayBox, ScanOverlayChoices } from "./scan-overlay-box";
 import { hasMeasured, measuredKit, type MeasuredKit } from "./measured-kit";
 import { type TwinContext } from "./page-sections";
 import { initialPanel, panelReducer } from "./panel-state";
+import { cn } from "@/infrastructure/ui";
+import { BottomSheet } from "@/infrastructure/ui-kit/bottom-sheet";
+import { useBelowLg } from "@/infrastructure/ui-kit/use-below-lg";
+import { type ViewSection, ViewFace, type ViewFaceToolbar } from "./view-face";
+import { SOURCE_FOLD, VIEW_BUTTON, VIEW_CLOSE, VIEW_TITLE } from "./view-face-copy";
+import {
+  closeOnCardEscape,
+  isResetKey,
+  keyTarget,
+  onFullScreenChange,
+  resetKeyShown,
+  viewEscapeAction,
+  viewPlacement,
+} from "./view-keys";
 import { ViewToolbar } from "./view-toolbar";
 import { TwinHeroViewport, useTwinHeroBodySex } from "./twin-hero-stage";
 import { useWheelGate, WHEEL_ZOOM_HINT } from "./wheel-zoom";
@@ -284,6 +304,11 @@ const PICK_PREFIX = "pick:";
 
 type BodyLoopAvatarProps = {
   readonly hero?: boolean;
+  /**
+   * Drawn in a chat answer's card: the long parts (Your day, the source credits) fold
+   * closed under their headings, so the card stays short and the answer readable.
+   */
+  readonly inChat?: boolean;
   readonly background?: boolean;
   readonly preview?: BodyTwinPreview;
   /** Shown right under the stage row inline (#985): the page's kit cards. */
@@ -328,12 +353,33 @@ export const TwinSidePanel = ({
   anatomy,
   panel,
   inControls = false,
-}: Readonly<{ anatomy: ReactNode; panel: BodyPanelProps; inControls?: boolean }>) => (
-  <BodyPanel
-    {...panel}
-    anatomy={anatomy}
-    className={inControls ? undefined : "twin-side-panel"}
-  />
+  view,
+}: Readonly<{
+  anatomy: ReactNode;
+  panel: BodyPanelProps;
+  inControls?: boolean;
+  /** View, the panel's second face: shown in place of the tabs while open. */
+  view?: ReactNode;
+}>) => (
+  // While View is open it takes the panel's place in the normal flow, so the card grows
+  // with it and nothing scrolls inside; the panel stays mounted, hidden (its open
+  // tab kept), and comes back when View closes.
+  <div
+    className={cn(
+      "flex min-h-0 flex-col",
+      inControls ? undefined : "twin-side-panel",
+      view ? "max-h-none lg:max-h-none" : undefined,
+    )}
+  >
+    <div hidden={view ? true : undefined} className={view ? undefined : "contents"}>
+      <BodyPanel {...panel} anatomy={anatomy} className="min-h-0" />
+    </div>
+    {view ? (
+      <div className="twin-view-over bg-card border-input rounded-md border p-2">
+        {view}
+      </div>
+    ) : null}
+  </div>
 );
 
 /** BodyLoop helper geometry that must not show inside the (glass) scan. */
@@ -352,6 +398,7 @@ export const BodyLoopAvatar = ({
   onPickPart,
   bodyLoopConfigured = true,
   belowStage,
+  inChat = false,
 }: BodyLoopAvatarProps) => {
   const [subjects, setSubjects] = useState<readonly BodyTwinSubject[]>(
     preview?.subjects ?? [],
@@ -859,9 +906,110 @@ export const BodyLoopAvatar = ({
   // for this visit only, so the panel keeps its size and the slider in view.
   const [toolbarOpen, setToolbarOpen] = useState(false);
   const toggleToolbar = useCallback(() => setToolbarOpen((open) => !open), []);
+  // View, the panel's second face (redesign step 2): closed on every visit, never opened by
+  // itself; on close focus goes back to the View button on the picture.
+  const [viewOpen, setViewOpen] = useState(false);
+  // In a chat card: Your day and the source credits, each folded closed at first.
+  const [chatFold, setChatFold] = useState({ day: false, source: false });
+  const viewButtonRef = useRef<HTMLButtonElement>(null);
+  const viewFaceId = useId();
+  const closeView = useCallback(() => {
+    setViewOpen(false);
+    viewButtonRef.current?.focus();
+  }, []);
+  // Which of Live, Movement and Anatomy are open: kept while the page is open.
+  const [viewSections, setViewSections] = useState<ReadonlySet<ViewSection>>(
+    () => new Set(),
+  );
+  const toggleViewSection = useCallback(
+    (section: ViewSection) =>
+      setViewSections((now) => {
+        const next = new Set(now);
+        if (next.has(section)) next.delete(section);
+        else next.add(section);
+        return next;
+      }),
+    [],
+  );
+  // Below lg View is a docked sheet from the bottom; from lg the panel itself turns.
+  const belowLg = useBelowLg();
+  // In Your Twin the panel is the controls section around this viewer: while View is open
+  // everything else in it hides (globals.css) and View is drawn there. The section keeps
+  // its height, so nothing jumps, and its scroll comes back when View closes.
+  const [panelAnchor, setPanelAnchor] = useState<HTMLSpanElement | null>(null);
+  const [turnedPanel, setTurnedPanel] = useState<HTMLElement | null>(null);
+  const placement = viewPlacement({
+    open: viewOpen,
+    hero,
+    belowLg,
+    fullScreen: environment.active,
+    background,
+  });
+  const turnPanel = placement === "turn";
+  useLayoutEffect(() => {
+    const section = turnPanel
+      ? panelAnchor?.closest<HTMLElement>(".twin-workspace-controls")
+      : null;
+    if (!section) return;
+    const scrolled = section.scrollTop;
+    section.style.minHeight = `${section.offsetHeight}px`;
+    section.dataset.viewOpen = "";
+    section.scrollTop = 0;
+    setTurnedPanel(section);
+    return () => {
+      delete section.dataset.viewOpen;
+      section.style.minHeight = "";
+      section.scrollTop = scrolled;
+      setTurnedPanel(null);
+    };
+  }, [turnPanel, panelAnchor]);
   const [overlaysOpen, toggleOverlays] = usePanelOpen(PANEL_IDS.overlays);
   // G3b: a tap on the body picks a part, lights it and opens its card.
   const [picked, setPicked] = useState<Picked | null>(null);
+  // On the body page (not a chat card, where several bodies may stand): R puts the body
+  // back, as "Back to the start" says, and Escape anywhere turns the panel back from View
+  // once whatever is on top (a dialog, popover, the part card) has had it.
+  const pickShown = picked !== null;
+  // Behind Twin Replay (background) the body stays mounted out of sight: no keys, no View.
+  // The pick is cleared through closePickRef: closeCard is made further down.
+  const closePickRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    if (!hero || background) return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = keyTarget(event.target);
+      if (isResetKey(event, target)) {
+        resetView();
+        return;
+      }
+      const action = viewEscapeAction(event, target, {
+        pickShown,
+        viewOpen,
+        peekOpen: document.querySelector(".shell-peek") !== null,
+      });
+      if (action === "none") return;
+      event.preventDefault();
+      if (action === "clear-pick") closePickRef.current();
+      else closeView();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [hero, background, viewOpen, pickShown, resetView, closeView]);
+  // In a chat card (View over the panel) Escape closes View from the picture, what is under
+  // it and the side panel, the Body | Organs part above View included; only while View is
+  // open and the focus is there, so Escape elsewhere in the chat stays the chat's own.
+  useEffect(() => {
+    if (placement !== "over") return;
+    const card = document
+      .getElementById(viewFaceId)
+      ?.closest(".compare-view-body, .twin-view-grid");
+    return card ? closeOnCardEscape(card, closeView) : undefined;
+  }, [placement, viewFaceId, closeView]);
+  // A person or scan without a model has no picture and so no View button, and Twin
+  // Replay hides this one: View starts closed again.
+  const shownSnapshotId = snapshot?.id ?? null;
+  useEffect(() => {
+    setViewOpen(false);
+  }, [subjectId, shownSnapshotId, background]);
   const [anchorStore] = useState(createAnchorStore);
   const scheme = ATLASES[anatomy.state.atlasId].scheme;
   const pickLit = anatomy.state.highlightFrom?.id.startsWith(PICK_PREFIX) === true;
@@ -961,7 +1109,16 @@ export const BodyLoopAvatar = ({
     if (wasActiveRef.current === environment.active) return;
     wasActiveRef.current = environment.active;
     setResetKey((value) => value + 1);
-  }, [environment.active]);
+    // Until full screen gets its own bar (step 2, PR 3), it opens with its controls showing,
+    // as on main, and focus on Exit; View starts closed again on the way back, and focus
+    // returns to the View button.
+    const next = onFullScreenChange(environment.active);
+    setViewOpen(next.viewOpen);
+    setToolbarOpen(next.toolbarOpen);
+    requestAnimationFrame(() =>
+      (next.focus === "exit" ? environment.buttonRef : viewButtonRef).current?.focus(),
+    );
+  }, [environment.active, environment.buttonRef]);
   const { clearHighlight: clearPickedHeart, resetView: resetPickedHeart } =
     heartPickDismissal(picked, pickLit, environment.active);
   // Return keyboard focus on every close, but reframe only an inline heart pick.
@@ -971,6 +1128,9 @@ export const BodyLoopAvatar = ({
     if (resetPickedHeart) resetView();
     viewRef.current?.focus();
   }, [anatomyDispatch, clearPickedHeart, resetPickedHeart, resetView]);
+  useEffect(() => {
+    closePickRef.current = closeCard;
+  }, [closeCard]);
   const { live: measuredVitals } = biomarkers;
   // Night playback replaces the newest readings while it is open, inline only.
   const night = useNightPlayback(biomarkerSubject, reducedMotion);
@@ -1119,7 +1279,7 @@ export const BodyLoopAvatar = ({
   // reloaded), so the panel and the stage never change layout under it.
   const [apartSeen, setApartSeen] = useState(false);
   const loadReady = anatomy.state.load.kind === "ready";
-  const apartMissing = anatomy.state.installed?.[apartAtlas] === false;
+  const apartMissing = takeApartMissing(anatomy.state.installed, apartAtlas);
   const apartOffered =
     (loadReady ||
       apartBorrowed !== null ||
@@ -1141,7 +1301,7 @@ export const BodyLoopAvatar = ({
           shown: shownAtlas,
           chosen: atlasChosen,
           hra: apartAtlas,
-          missing: apartMissing,
+          missing: apartMissing !== null,
           borrowed: apartBorrowed,
         });
         if (!step) return;
@@ -1179,8 +1339,8 @@ export const BodyLoopAvatar = ({
   );
   const apartShown = apartOn && apartStatus === "ready";
   useEffect(() => {
-    if (!apartOffered) takeApart.set({ t: 0 });
-  }, [apartOffered, takeApart]);
+    if (!apartOffered || apartMissing) takeApart.set({ t: 0 });
+  }, [apartOffered, apartMissing, takeApart]);
   // Each stop is framed whole; back to the body, it frames the body again.
   const apartFramed = useRef("whole");
   // Where the camera was before the twin came apart: back at 0 it returns there exactly.
@@ -1253,10 +1413,11 @@ export const BodyLoopAvatar = ({
     sex: bodySex,
     atlasId: anatomy.state.atlasId,
     fitted: fittedOn,
+    installed: anatomy.state.installed,
   });
   const apartControl: ApartControl = {
     available: apartOffered,
-    missing: apartMissing && !onHra,
+    missing: apartMissing,
     store: takeApart,
     female: anatomy.state.atlasId === "hra-f",
     reducedMotion,
@@ -1307,6 +1468,8 @@ export const BodyLoopAvatar = ({
         // The row and its notes are on the Biomarkers tab, so the panel shows it.
         if (!id) return;
         if (environment.active) environment.openPanel("details");
+        // The tab is behind View while it is open: View closes so it is seen.
+        setViewOpen(false);
         onPanel({ type: "tab", tab: "biomarkers" });
       }}
       onClose={closeCard}
@@ -1564,6 +1727,19 @@ export const BodyLoopAvatar = ({
             : null}
         </div>
         {environment.active ? null : pickCard}
+        {environment.active ? null : (
+          <button
+            ref={viewButtonRef}
+            type="button"
+            className="twin-view-button"
+            aria-expanded={viewOpen}
+            aria-controls={viewOpen ? viewFaceId : undefined}
+            onClick={() => (viewOpen ? closeView() : setViewOpen(true))}
+          >
+            <SlidersHorizontal aria-hidden="true" className="size-4" />
+            {VIEW_BUTTON}
+          </button>
+        )}
         {apartOn && !environment.active ? (
           <TakeApartLayerNames store={takeApart} />
         ) : null}
@@ -1599,205 +1775,340 @@ export const BodyLoopAvatar = ({
   // `panel` here, so they survive it, as they do the move between the side
   // panel and standing alone below.
   const inEnvironment = environment.active;
+  // The atlas's credit and licences, under the picture on the page.
+  const atlasCredit = (
+    <AtlasCredit
+      atlasId={anatomy.state.atlasId}
+      fittedShown={fittedOn}
+      skeletonShown={skeletonUrl !== null}
+      ctShown={ctShown}
+      vesselsShown={fullBodyVessels}
+      load={anatomy.state.load}
+    />
+  );
+  // The demo body's own credit and licences (ANNY).
+  const annyLine = (
+    <p className="text-muted-foreground mt-3 text-[0.6875rem] leading-relaxed">
+      {demoRigged ? RIGGED_ATTRIBUTION : demoBody.attribution}{" "}
+      <a
+        href={ANNY_CODE_LICENCE_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="underline"
+      >
+        Apache-2.0
+      </a>{" "}
+      ·{" "}
+      <a
+        href={ANNY_SHAPE_LICENCE_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="underline"
+      >
+        CC0 1.0
+      </a>{" "}
+      ·{" "}
+      <a href={ANNY_PAPER_URL} target="_blank" rel="noreferrer" className="underline">
+        arXiv:2511.03589
+      </a>
+    </p>
+  );
+  // In a chat card the credits fold closed under "Source"; one tap opens them, links and all.
+  const sourceFold = (bodyCredit: ReactNode) => (
+    <CollapsiblePanel
+      label={SOURCE_FOLD}
+      open={chatFold.source}
+      onToggle={() => setChatFold((fold) => ({ ...fold, source: !fold.source }))}
+      className="twin-chat-fold"
+    >
+      {anatomy.state.requested ? atlasCredit : null}
+      {bodyCredit}
+    </CollapsiblePanel>
+  );
   const viewer = (
     body: BodyModel,
-    rail: Readonly<{ anatomy: ReactNode; panel: BodyPanelProps }>,
-  ) => (
-    <div
-      ref={environment.setContainer}
-      // Takes focus on a canvas drag, so focus never falls back to the page behind.
-      tabIndex={inEnvironment ? -1 : undefined}
-      role={inEnvironment ? "dialog" : undefined}
-      aria-modal={inEnvironment ? true : undefined}
-      aria-label={inEnvironment ? ENVIRONMENT_LABEL : undefined}
-      className={
-        inEnvironment
-          ? "twin-environment"
-          : hero
-            ? "mt-4 grid min-w-0 gap-3"
-            : "twin-view-grid"
-      }
-    >
+    rail: Readonly<{
+      anatomy: (part: AnatomyPart | "panel-bare") => ReactNode;
+      panel: BodyPanelProps;
+    }>,
+  ) => {
+    // The handlers that read refs go in as JSX props below (the React compiler allows only that).
+    const toolbar: ViewFaceToolbar = {
+      autoRotate,
+      onToggleRotate: () => {
+        setHeartFocus(null);
+        const next = !wantRotate;
+        setWantRotate(next);
+        setAutoRotate(next);
+      },
+      landmarks:
+        body.kind === "scan"
+          ? {
+              shown: showLandmarks,
+              onToggle: () =>
+                setLandmarksChoice({ scan: scanKey, value: !showLandmarks }),
+            }
+          : undefined,
+      motion: motion.control,
+      environment: { active: inEnvironment, onToggle: environment.toggle },
+      liveVitals: {
+        mode: liveMode,
+        onSelect: selectLiveMode,
+        hrUnavailable: reducedMotion ? "HR animation is off with reduced motion." : null,
+        heartRate: {
+          bpm: animationHeart.bpm,
+          overridden: currentOverride !== null,
+          nightPlayback: playing,
+          onChange: (bpm) =>
+            setHeartOverride({
+              subjectId,
+              personRef: isDemo ? biomarkers.personRef : null,
+              bpm,
+            }),
+          onReset: () => setHeartOverride(null),
+        },
+        glucose: particleControl,
+      },
+      heartChambers: chambersAvailable
+        ? { on: chambersWanted, onToggle: toggleChambers }
+        : undefined,
+    };
+    const viewFace = (sheet: boolean) => (
+      <ViewFace
+        id={viewFaceId}
+        sheet={sheet}
+        resetKey={resetKeyShown(placement)}
+        onClose={closeView}
+        toolbar={toolbar}
+        onReset={resetView}
+        onZoom={zoom}
+        onLiveInteract={onUserRotate}
+        anatomy={rail.anatomy("view")}
+        overlays={
+          body.kind === "scan" && showLandmarks ? (
+            <ScanOverlayChoices
+              overlays={overlays}
+              onChange={(key) =>
+                setOverlays((current) => ({ ...current, [key]: !current[key] }))
+              }
+            />
+          ) : undefined
+        }
+        sections={viewSections}
+        onToggleSection={toggleViewSection}
+      />
+    );
+    // The panel's own top while View is open: Body | Organs, the slider and the notices.
+    const viewLayer = (
+      <div className="twin-view-layer">
+        {rail.anatomy("panel-bare")}
+        <hr />
+        {viewFace(false)}
+      </div>
+    );
+    return (
       <div
+        ref={environment.setContainer}
+        // Takes focus on a canvas drag, so focus never falls back to the page behind.
+        tabIndex={inEnvironment ? -1 : undefined}
+        role={inEnvironment ? "dialog" : undefined}
+        aria-modal={inEnvironment ? true : undefined}
+        aria-label={inEnvironment ? ENVIRONMENT_LABEL : undefined}
         className={
-          inEnvironment ? "twin-environment-bar" : hero ? undefined : "lg:col-span-2"
+          inEnvironment
+            ? "twin-environment"
+            : hero
+              ? "mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3"
+              : "twin-view-grid"
         }
       >
-        <CollapsiblePanel
-          label={TOOLBAR_PANEL}
-          open={toolbarOpen}
-          onToggle={toggleToolbar}
-          className={inEnvironment ? "twin-toolbar" : "twin-panel twin-toolbar"}
+        <div
+          className={
+            inEnvironment ? "twin-environment-bar" : hero ? undefined : "lg:col-span-2"
+          }
         >
-          <ViewToolbar
-            autoRotate={autoRotate}
-            onReset={resetView}
-            onToggleRotate={() => {
-              setHeartFocus(null);
-              const next = !wantRotate;
-              setWantRotate(next);
-              setAutoRotate(next);
-            }}
-            onZoom={zoom}
-            landmarks={
-              body.kind === "scan"
-                ? {
-                    shown: showLandmarks,
-                    onToggle: () =>
-                      setLandmarksChoice({ scan: scanKey, value: !showLandmarks }),
-                  }
-                : undefined
-            }
-            motion={motion.control}
-            environment={{ active: inEnvironment, onToggle: environment.toggle }}
-            environmentRef={environment.buttonRef}
-            onLiveInteract={onUserRotate}
-            liveVitals={{
-              mode: liveMode,
-              onSelect: selectLiveMode,
-              hrUnavailable: reducedMotion
-                ? "HR animation is off with reduced motion."
-                : null,
-              heartRate: {
-                bpm: animationHeart.bpm,
-                overridden: currentOverride !== null,
-                nightPlayback: playing,
-                onChange: (bpm) =>
-                  setHeartOverride({
-                    subjectId,
-                    personRef: isDemo ? biomarkers.personRef : null,
-                    bpm,
-                  }),
-                onReset: () => setHeartOverride(null),
-              },
-              glucose: particleControl,
-            }}
-            heartChambers={
-              chambersAvailable
-                ? { on: chambersWanted, onToggle: toggleChambers }
-                : undefined
-            }
-          />
-        </CollapsiblePanel>
-        {inEnvironment ? (
-          <EnvironmentPanel
-            label={PANEL_TEXT.scene}
-            floating
-            open={environment.state.open.scene}
-            onToggle={() => environment.togglePanel("scene")}
-          >
-            <EnvironmentBar
-              shown={environment.state.open.scene}
-              preset={preset}
-              followTime={followTime}
-              onPreset={(next) => environment.dispatch({ type: "preset", preset: next })}
-              onFollowTime={() => environment.dispatch({ type: "followTime" })}
-            />
-          </EnvironmentPanel>
-        ) : null}
-      </div>
-      {viewport(body)}
-      {/* Inline, the panel follows the view in the source, so below lg its
+          {inEnvironment ? (
+            <CollapsiblePanel
+              label={TOOLBAR_PANEL}
+              open={toolbarOpen}
+              onToggle={toggleToolbar}
+              className="twin-toolbar"
+            >
+              <ViewToolbar
+                {...toolbar}
+                onReset={resetView}
+                onZoom={zoom}
+                onLiveInteract={onUserRotate}
+                environmentRef={environment.buttonRef}
+              />
+            </CollapsiblePanel>
+          ) : null}
+          {inEnvironment ? (
+            <EnvironmentPanel
+              label={PANEL_TEXT.scene}
+              floating
+              open={environment.state.open.scene}
+              onToggle={() => environment.togglePanel("scene")}
+            >
+              <EnvironmentBar
+                shown={environment.state.open.scene}
+                preset={preset}
+                followTime={followTime}
+                onPreset={(next) =>
+                  environment.dispatch({ type: "preset", preset: next })
+                }
+                onFollowTime={() => environment.dispatch({ type: "followTime" })}
+              />
+            </EnvironmentPanel>
+          ) : null}
+        </div>
+        {viewport(body)}
+        {/* Inline, the panel follows the view in the source, so below lg its
           Body and Organs toggle sits right under the body rather than after
           the cards; from lg the grid puts it beside the view (globals.css). */}
-      {inEnvironment ? null : (
-        <TwinSidePanel anatomy={rail.anatomy} panel={rail.panel} inControls={hero} />
-      )}
-      {inEnvironment ? null : (
-        <>
-          {anatomy.state.requested ? (
-            <div className="lg:col-start-1">
-              <AtlasCredit
-                atlasId={anatomy.state.atlasId}
-                fittedShown={fittedOn}
-                skeletonShown={skeletonUrl !== null}
-                ctShown={ctShown}
-                vesselsShown={fullBodyVessels}
-                load={anatomy.state.load}
-              />
-            </div>
-          ) : null}
-          {belowStage ? (
-            <div className={hero ? undefined : "lg:col-span-2"}>
-              {belowStage(measured)}
-            </div>
-          ) : null}
-        </>
-      )}
-      {/* Beside the 3D view, not in its role="application", so both read as text.
+        {inEnvironment ? null : (
+          <>
+            <span ref={setPanelAnchor} hidden />
+            <TwinSidePanel
+              anatomy={rail.anatomy("panel")}
+              panel={rail.panel}
+              inControls={hero}
+              view={placement === "over" ? viewLayer : undefined}
+            />
+            {turnedPanel ? createPortal(viewLayer, turnedPanel) : null}
+            {/* In the top of the page, not inside the panel's scroll box or under the pinned picture. */}
+            {placement === "sheet" && typeof document !== "undefined"
+              ? createPortal(
+                  <BottomSheet
+                    open
+                    onClose={closeView}
+                    label={VIEW_TITLE}
+                    closeLabel={VIEW_CLOSE}
+                    title={VIEW_TITLE}
+                    modal={false}
+                  >
+                    {viewFace(true)}
+                  </BottomSheet>,
+                  document.body,
+                )
+              : null}
+          </>
+        )}
+        {inEnvironment ? null : (
+          <>
+            {anatomy.state.requested && !inChat ? (
+              <div className="lg:col-start-1">{atlasCredit}</div>
+            ) : null}
+            {belowStage ? (
+              <div className={hero ? undefined : "lg:col-span-2"}>
+                {belowStage(measured)}
+              </div>
+            ) : null}
+          </>
+        )}
+        {/* Beside the 3D view, not in its role="application", so both read as text.
             Below 640 px in the environment they stack at the bottom (globals.css);
             inline they sit under the canvas, in its column. */}
-      <div
-        className={
-          inEnvironment ? "twin-bottom-stack" : hero ? undefined : "lg:col-start-1"
-        }
-      >
-        <LiveLines
-          status={liveOn ? liveStatus : IDLE_STATUS}
-          vitals={liveVitals}
-          animationHeart={animationHeart}
-          timing={heartRhythm.timing}
-          scheme={scheme}
-          context={{
-            on: liveOn,
-            inEnvironment: environment.active && liveMode !== "glucose",
-            reducedMotion,
-          }}
-          extra={motionLines(motion.control, anatomy.state.targetDepth > 0)}
-        />
-        {environment.active || !motion.control ? null : (
-          <DayMotionBar
-            state={{
-              ...dayMotion,
-              onFollow: (next) => {
-                motion.clearManual();
-                dayMotion.onFollow(next);
-              },
+        <div
+          className={
+            inEnvironment
+              ? "twin-bottom-stack"
+              : hero
+                ? undefined
+                : "twin-under-stage lg:col-start-1"
+          }
+        >
+          <LiveLines
+            status={liveOn ? liveStatus : IDLE_STATUS}
+            vitals={liveVitals}
+            animationHeart={animationHeart}
+            timing={heartRhythm.timing}
+            scheme={scheme}
+            context={{
+              on: liveOn,
+              inEnvironment: environment.active && liveMode !== "glucose",
+              reducedMotion,
             }}
-            unavailable={motion.control.unavailable}
+            extra={motionLines(motion.control, anatomy.state.targetDepth > 0)}
           />
-        )}
-        {environment.active ? null : nightSynthetic ? (
-          <NightPlayback
-            state={{
-              ...night,
-              onOpen: (open) => {
-                night.onOpen(open);
-                if (open) setInlineLiveMode("hr");
-              },
-            }}
-            reducedMotion={reducedMotion}
-          />
-        ) : (
-          <p className="text-muted-foreground mt-2 text-xs">{NIGHT_NEEDS_READINGS}</p>
-        )}
-        {environment.active || biomarkerSubject !== "demo" ? null : (
-          <MyDayPanel
-            state={myDay}
-            noPerson={biomarkers.status === "ok" && biomarkers.people.length === 0}
-          />
-        )}
-        {environment.active ? pickCard : null}
-      </div>
-      {inEnvironment ? (
-        <div className="twin-environment-rail">
-          {/* The panels open by screen size on entry (environment-state.ts). */}
-          {(["anatomy", "details"] as const).map((panel) => (
-            <EnvironmentPanel
-              key={panel}
-              label={PANEL_TEXT[panel]}
-              floating
-              open={environment.state.open[panel]}
-              onToggle={() => environment.togglePanel(panel)}
+          {environment.active || !motion.control ? null : (
+            <DayMotionBar
+              state={{
+                ...dayMotion,
+                onFollow: (next) => {
+                  motion.clearManual();
+                  dayMotion.onFollow(next);
+                },
+              }}
+              unavailable={motion.control.unavailable}
+            />
+          )}
+          {environment.active ? null : nightSynthetic ? (
+            <NightPlayback
+              state={{
+                ...night,
+                onOpen: (open) => {
+                  night.onOpen(open);
+                  if (open) setInlineLiveMode("hr");
+                },
+              }}
+              reducedMotion={reducedMotion}
+            />
+          ) : (
+            <p className="text-muted-foreground mt-2 text-xs">{NIGHT_NEEDS_READINGS}</p>
+          )}
+          {environment.active || biomarkerSubject !== "demo" ? null : inChat ? (
+            <CollapsiblePanel
+              label={MY_DAY_TITLE}
+              open={chatFold.day}
+              onToggle={() => setChatFold((fold) => ({ ...fold, day: !fold.day }))}
+              className="twin-chat-fold"
             >
-              {panel === "anatomy" ? rail.anatomy : <BodyPanel {...rail.panel} />}
-            </EnvironmentPanel>
-          ))}
+              <MyDayPanel
+                state={myDay}
+                noPerson={biomarkers.status === "ok" && biomarkers.people.length === 0}
+                titled={false}
+              />
+            </CollapsiblePanel>
+          ) : (
+            <MyDayPanel
+              state={myDay}
+              noPerson={biomarkers.status === "ok" && biomarkers.people.length === 0}
+            />
+          )}
+          {/* In a chat card the credits fold under "Source", in the picture's column like
+              the folds above; a scan focused on skin loads no atlas and has none. */}
+          {inChat &&
+          !environment.active &&
+          (body.kind === "demo" || anatomy.state.requested)
+            ? sourceFold(body.kind === "demo" ? annyLine : null)
+            : null}
+          {environment.active ? pickCard : null}
         </div>
-      ) : null}
-      {inEnvironment ? <ResearchLine /> : null}
-    </div>
-  );
+        {inEnvironment ? (
+          <div className="twin-environment-rail">
+            {/* The panels open by screen size on entry (environment-state.ts). */}
+            {(["anatomy", "details"] as const).map((panel) => (
+              <EnvironmentPanel
+                key={panel}
+                label={PANEL_TEXT[panel]}
+                floating
+                open={environment.state.open[panel]}
+                onToggle={() => environment.togglePanel(panel)}
+              >
+                {panel === "anatomy" ? (
+                  rail.anatomy("all")
+                ) : (
+                  <BodyPanel {...rail.panel} />
+                )}
+              </EnvironmentPanel>
+            ))}
+          </div>
+        ) : null}
+        {inEnvironment ? <ResearchLine /> : null}
+      </div>
+    );
+  };
 
   return (
     // The pickers sit side by side only where their column has room: in the
@@ -1886,8 +2197,10 @@ export const BodyLoopAvatar = ({
             viewer(
               { kind: "demo", url: demoUrl },
               {
-                anatomy: (
+                anatomy: (part: AnatomyPart | "panel-bare") => (
                   <AnatomyControls
+                    part={part === "panel-bare" ? "panel" : part}
+                    bare={part === "panel-bare"}
                     compact={!environment.active}
                     twoStop
                     state={anatomy.state}
@@ -1922,35 +2235,7 @@ export const BodyLoopAvatar = ({
           ) : (
             <p className="text-muted-foreground mt-3 text-sm">{DEMO_NEEDS_WEBGL}</p>
           )}
-          <p className="text-muted-foreground mt-3 text-[0.6875rem] leading-relaxed">
-            {demoRigged ? RIGGED_ATTRIBUTION : demoBody.attribution}{" "}
-            <a
-              href={ANNY_CODE_LICENCE_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="underline"
-            >
-              Apache-2.0
-            </a>{" "}
-            ·{" "}
-            <a
-              href={ANNY_SHAPE_LICENCE_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="underline"
-            >
-              CC0 1.0
-            </a>{" "}
-            ·{" "}
-            <a
-              href={ANNY_PAPER_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="underline"
-            >
-              arXiv:2511.03589
-            </a>
-          </p>
+          {inChat ? null : annyLine}
         </>
       ) : (
         <>
@@ -2065,8 +2350,9 @@ export const BodyLoopAvatar = ({
               {(readyMesh && snapshot) ||
               geometry.markers.length + geometry.measures.length > 0 ? (
                 <>
-                  {/* The tick boxes and their legend only while Landmarks is on (no boxes for dots nobody sees), or without a 3D view, where there is no Landmarks button to reach them. */}
-                  {showLandmarks || !(showWebgl && readyMesh && snapshot) ? (
+                  {/* With a 3D view the tick boxes sit in View › Anatomy while Landmarks is on;
+                      without one there is no View, so they stand here in their fold. */}
+                  {!(showWebgl && readyMesh && snapshot) ? (
                     <ScanOverlayBox
                       open={overlaysOpen}
                       onToggle={toggleOverlays}
@@ -2077,23 +2363,27 @@ export const BodyLoopAvatar = ({
                     />
                   ) : null}
                   {showWebgl && readyMesh && snapshot ? (
-                    viewer(
-                      { kind: "scan", url: `/api/vitronic/avatar/${snapshot.id}` },
-                      {
-                        anatomy: (
-                          <AnatomyControls
-                            compact={!environment.active}
-                            twoStop
-                            state={anatomy.state}
-                            installed={anatomy.installed}
-                            dispatch={anatomy.dispatch}
-                            onInteract={onUserRotate}
-                            apart={apartControl}
-                          />
-                        ),
-                        panel: scanPanel,
-                      },
-                    )
+                    <>
+                      {viewer(
+                        { kind: "scan", url: `/api/vitronic/avatar/${snapshot.id}` },
+                        {
+                          anatomy: (part: AnatomyPart | "panel-bare") => (
+                            <AnatomyControls
+                              part={part === "panel-bare" ? "panel" : part}
+                              bare={part === "panel-bare"}
+                              compact={!environment.active}
+                              twoStop
+                              state={anatomy.state}
+                              installed={anatomy.installed}
+                              dispatch={anatomy.dispatch}
+                              onInteract={onUserRotate}
+                              apart={apartControl}
+                            />
+                          ),
+                          panel: scanPanel,
+                        },
+                      )}
+                    </>
                   ) : readyMesh ? (
                     <p className="text-muted-foreground mt-3 text-sm">
                       {SCAN_NEEDS_WEBGL}
