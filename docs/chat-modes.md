@@ -212,14 +212,17 @@ Under the text box, from left to right (`features/compare/prompt-bar.tsx`):
 - **Mode** (`mode-picker.tsx`): Auto, Basic, Specialists or Compare; for Basic the
   models as one choice, for Specialists the ones answering, each with its model as a
   choice, and an Add a specialist button, for Compare the specialists and models as
-  checkboxes. Each specialist names its model and tools under its name ("on Qwen3 8B ·
-  /sleep tools", "chat tools" for General), and Auto's panel names the model Auto runs
-  its pick on (`rowSubline`, `autoModelName`). A box that would break the mode's rule is
-  disabled and the line under the lists says why. In an incognito chat the models that
-  do not run on this machine stay in the lists, greyed out with the reason. A
-  specialist's model is a button inside the panel (`ModelChoice`), never a native menu
-  drawn over the row: up to five models open as a list right under its row, more open
-  the panel's second face, with Back at the top left (`ModelFacePanel`). The panel is
+  checkboxes. Each row is one line with the name only; a ticked row is Medium and an
+  unticked one muted. A ticked specialist shows its tools under its name ("/sleep
+  tools", "chat tools" for General) and, at the end of the row, the model it runs on as
+  quiet text ("qwen3:8b ›"); Auto's panel names the model Auto runs its pick on
+  (`autoModelName`). A box that would break the mode's rule is disabled: the
+  three-answer limit is said once, in the footer, which the box points to; any other
+  reason stays on its row. In an incognito chat the models that do not run on this
+  machine stay in the lists, with the reason. A specialist's model is chosen inside the
+  panel (`ModelChoice`), never in a native menu drawn over the row: up to five models
+  open as a list right under its row, more open the panel's second face, with Back at
+  the top left and the current model scrolled into view (`ModelFacePanel`). The panel is
   never taller than the room Radix finds for it (36rem at most); it prefers to open
   above the pill. The mode and the footer stay, and the rows scroll between them. The
   answer's "Change model" panel lists its models as radios the same way.

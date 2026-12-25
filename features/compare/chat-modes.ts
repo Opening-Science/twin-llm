@@ -579,6 +579,9 @@ export const setMode = (state: ModeState, mode: ChatMode): ModeState => ({
  * at-most-three rule, one fewer would leave Specialists without a specialist
  * or Compare without a row, or the row does not run on this machine.
  */
+/** Why a box cannot be ticked when it would make a fourth answer; the picker says it once, in its footer. */
+export const LIMIT_REASON = "Three answers at most.";
+
 export const boxDisabled = (
   state: ModeState,
   list: PickerList,
@@ -600,9 +603,7 @@ export const boxDisabled = (
     }
     return null;
   }
-  return answerCount(next, context, prompt) > MAX_SELECTED_MODELS
-    ? "Three answers at most."
-    : null;
+  return answerCount(next, context, prompt) > MAX_SELECTED_MODELS ? LIMIT_REASON : null;
 };
 
 /** Whether a box is ticked in its list. */

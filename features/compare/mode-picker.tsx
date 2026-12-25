@@ -2,15 +2,7 @@
 
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 
 import type { CatalogModel } from "@/infrastructure/model-catalog";
 import { Button } from "@/infrastructure/ui-kit/button";
@@ -33,8 +25,7 @@ import {
   pickerFooter,
   type PickerList,
   plainModelRows,
-  rowRunsHere,
-  rowSubline,
+  LIMIT_REASON,
   setCompareModel,
   setMode,
   setSpecialistModel,
@@ -64,7 +55,17 @@ import {
 export const AGENTS_HREF = "/customize/agents";
 
 /** The panel's one scrolling list, between the pinned mode and footer. */
-const LIST = "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain";
+const LIST = "flex min-h-0 flex-1 flex-col gap-row overflow-y-auto overscroll-contain";
+
+/**
+ * One row of the panel: one line of Interface text, the name only. A ticked
+ * row is Medium; an unticked one is muted, so the chosen ones stand out
+ * without a second mark (design system, "Type" and "Contrast").
+ */
+const ROW = "text-interface flex items-center gap-2 rounded-md px-3 py-2";
+
+/** The footer's id: a row held back by the three-answer limit points to it. */
+const LimitNote = createContext<string | undefined>(undefined);
 
 const PILL =
   "border-input hover:bg-muted text-foreground inline-flex max-w-full items-center gap-1 truncate rounded-full border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
@@ -85,33 +86,34 @@ const RowBox = ({
   onChange: (state: ModeState) => void;
 }>) => {
   const reasonId = useId();
+  const limitNote = useContext(LimitNote);
   const reason = boxDisabled(state, list, row.id, context, prompt);
-  const local = rowRunsHere(row.id, context);
+  const checked = boxChecked(state, list, row.id, context, prompt);
+  // The limit is said once, in the footer; any other reason stays on its row.
+  const atLimit = reason === LIMIT_REASON;
   return (
     <li>
       <label
         className={cn(
-          "hover:bg-muted flex items-start gap-2 rounded-md px-2 py-1.5 text-sm",
+          ROW,
+          "hover:bg-muted",
           reason !== null && "cursor-not-allowed",
-          !local && "text-muted-foreground",
+          checked ? "text-foreground font-medium" : "text-muted-foreground",
         )}
       >
         <input
           type={list === "basic" ? "radio" : "checkbox"}
           name={list === "basic" ? "basic-model" : undefined}
-          className="accent-foreground mt-0.5"
-          checked={boxChecked(state, list, row.id, context, prompt)}
+          className="accent-foreground shrink-0"
+          checked={checked}
           disabled={reason !== null}
-          aria-describedby={reason === null ? undefined : reasonId}
+          aria-describedby={reason === null ? undefined : atLimit ? limitNote : reasonId}
           onChange={() => onChange(toggleRow(state, list, row.id, context, prompt))}
         />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{row.name}</span>
-          <span className="text-muted-foreground block truncate text-xs">
-            {rowSubline(row)}
-          </span>
-          {reason === null ? null : (
-            <span id={reasonId} className="text-muted-foreground block text-xs">
+          <span className="block truncate">{row.name}</span>
+          {reason === null || atLimit ? null : (
+            <span id={reasonId} className="text-caption block font-normal">
               {reason}
             </span>
           )}
@@ -137,7 +139,7 @@ const RowGroup = ({
 }>) =>
   rows.length === 0 ? null : (
     <fieldset className="min-w-0">
-      <legend className="text-eyebrow px-2 pb-1">{legend}</legend>
+      <legend className="text-eyebrow px-3 pb-1">{legend}</legend>
       <ul className="flex flex-col">
         {rows.map((row) => (
           <RowBox key={row.id} row={row} list={list} {...rest} />
@@ -190,14 +192,16 @@ const ChoiceRows = ({
     <label
       key={choice.id}
       className={cn(
-        "hover:bg-muted text-foreground flex items-start gap-2 rounded px-1.5 py-1",
+        ROW,
+        "hover:bg-muted",
+        choice.id === value ? "text-foreground font-medium" : "text-foreground",
         choice.reason !== null && "text-muted-foreground cursor-not-allowed",
       )}
     >
       <input
         type="radio"
         name={name}
-        className="accent-foreground mt-0.5"
+        className="accent-foreground shrink-0"
         checked={choice.id === value}
         disabled={choice.reason !== null}
         onChange={() => onPick(choice.id)}
@@ -205,7 +209,9 @@ const ChoiceRows = ({
       <span className="min-w-0 flex-1">
         <span className="block truncate">{choice.name}</span>
         {choice.reason === null ? null : (
-          <span className="text-muted-foreground block">{choice.reason}</span>
+          <span className="text-caption text-muted-foreground block font-normal">
+            {choice.reason}
+          </span>
         )}
       </span>
     </label>
@@ -224,7 +230,6 @@ export const ModelChoice = ({
   choices,
   onPick,
   defaultOpen = false,
-  children,
 }: Readonly<{
   label: string;
   value: string | null;
@@ -232,8 +237,6 @@ export const ModelChoice = ({
   onPick: (modelId: string) => void;
   /** Starts open; for tests, which render without clicks. */
   defaultOpen?: boolean;
-  /** Shown after the button, on the same line (the specialist's tools). */
-  children?: ReactNode;
 }>) => {
   const openFace = useContext(OpenFace);
   const [open, setOpen] = useState(defaultOpen);
@@ -256,24 +259,20 @@ export const ModelChoice = ({
         onClick={() =>
           onFace ? openFace({ label, value, choices, onPick }) : setOpen(!open)
         }
-        // On a touch screen every button is at least 44 px tall (globals.css). The
-        // button is that tap area and stays clear; the outline is drawn on the
-        // inner span, so the pill looks the same at every size.
-        className="group text-foreground inline-flex max-w-[12rem] items-center focus-visible:outline-none"
+        // Quiet text at the end of its row, no outline: on a touch screen the
+        // button is still 44 px tall to tap (globals.css), but draws no box.
+        className="text-caption text-muted-foreground hover:text-foreground ms-auto inline-flex max-w-[11rem] min-w-0 shrink-0 items-center gap-1 rounded-md px-1 font-mono"
       >
-        <span className="border-input group-hover:bg-muted group-focus-visible:outline-ring inline-flex min-w-0 items-center gap-0.5 rounded-md border px-1.5 py-0.5 group-focus-visible:outline-2 group-focus-visible:outline-offset-2">
-          <span className="truncate">{current}</span>
-          {onFace ? (
-            <ChevronRight aria-hidden className="size-3 shrink-0" />
-          ) : (
-            <ChevronDown
-              aria-hidden
-              className={cn("size-3 shrink-0", inlineOpen && "rotate-180")}
-            />
-          )}
-        </span>
+        <span className="truncate">{current}</span>
+        {onFace ? (
+          <ChevronRight aria-hidden className="size-3.5 shrink-0" />
+        ) : (
+          <ChevronDown
+            aria-hidden
+            className={cn("size-3.5 shrink-0", inlineOpen && "rotate-180")}
+          />
+        )}
       </button>
-      {children}
       {inlineOpen ? (
         <fieldset
           id={listId}
@@ -305,8 +304,15 @@ export const ModelFacePanel = ({
   onBack,
 }: Readonly<{ face: ModelFace; onBack: () => void }>) => {
   const back = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const name = useId();
-  useEffect(() => back.current?.focus(), []);
+  useEffect(() => {
+    back.current?.focus();
+    // The current model may be far down a long list: bring it into view.
+    list.current
+      ?.querySelector<HTMLElement>("input:checked")
+      ?.scrollIntoView({ block: "nearest" });
+  }, []);
   return (
     <>
       <div className="flex shrink-0 items-center gap-2">
@@ -314,11 +320,11 @@ export const ModelFacePanel = ({
           <ChevronLeft aria-hidden className="size-4" />
           Back
         </Button>
-        <p className="min-w-0 truncate text-sm font-medium">{face.label}</p>
+        <p className="text-interface min-w-0 truncate font-medium">{face.label}</p>
       </div>
       {/* The wrapper scrolls, not the fieldset: Chrome does not clip a fieldset's overflow. */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <fieldset className="flex min-w-0 flex-col text-xs">
+      <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <fieldset className="flex min-w-0 flex-col">
           <legend className="sr-only">{face.label}</legend>
           <ChoiceRows
             name={name}
@@ -359,43 +365,46 @@ const AnsweringRow = ({
   const reason = boxDisabled(state, list, row.id, context, prompt);
   const tools = specialistTools(row);
   const setModel = list === "specialists" ? setSpecialistModel : setCompareModel;
+  // One line: the box and name (with its tools under it, in Caption), and at
+  // the end the model it runs on, as quiet text that opens the choice. An
+  // inline choice list wraps onto its own line below.
   return (
-    <li className="flex items-start gap-2 rounded-md px-2 py-1.5 text-sm">
-      <input
-        type="checkbox"
-        className="accent-foreground mt-0.5"
-        aria-label={row.name}
-        checked
-        disabled={reason !== null}
-        aria-describedby={reason === null ? undefined : reasonId}
-        onChange={() => onChange(toggleRow(state, list, row.id, context, prompt))}
-      />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{row.name}</span>
-        {picks.map((pick) => (
-          <div
-            key={pick}
-            className="text-muted-foreground flex flex-wrap items-center gap-1 text-xs"
-          >
-            on
-            <ModelChoice
-              label={`Model for ${row.name}`}
-              value={specialistModel(pick, context)}
-              choices={specialistModelChoices(pick, context)}
-              onPick={(modelId) =>
-                onChange(setModel(state, context, prompt, pick, modelId))
-              }
-            >
-              {tools === null ? null : <span>· {tools}</span>}
-            </ModelChoice>
-          </div>
-        ))}
-        {reason === null ? null : (
-          <span id={reasonId} className="text-muted-foreground block text-xs">
-            {reason}
-          </span>
-        )}
-      </span>
+    <li className={cn(ROW, "hover:bg-muted flex-wrap gap-y-1")}>
+      <label className="text-foreground flex min-w-0 flex-1 items-center gap-2 font-medium">
+        <input
+          type="checkbox"
+          className="accent-foreground shrink-0"
+          checked
+          disabled={reason !== null}
+          aria-describedby={reason === null ? undefined : reasonId}
+          onChange={() => onChange(toggleRow(state, list, row.id, context, prompt))}
+        />
+        <span className="min-w-0">
+          <span className="block truncate">{row.name}</span>
+          {tools === null ? null : (
+            <span className="text-caption text-muted-foreground block truncate font-normal">
+              {tools}
+            </span>
+          )}
+        </span>
+      </label>
+      {picks.map((pick) => (
+        <ModelChoice
+          key={pick}
+          label={`Model for ${row.name}`}
+          value={specialistModel(pick, context)}
+          choices={specialistModelChoices(pick, context)}
+          onPick={(modelId) => onChange(setModel(state, context, prompt, pick, modelId))}
+        />
+      ))}
+      {reason === null ? null : (
+        <span
+          id={reasonId}
+          className="text-caption text-muted-foreground basis-full ps-6"
+        >
+          {reason}
+        </span>
+      )}
     </li>
   );
 };
@@ -424,7 +433,7 @@ const SpecialistsPanel = (props: PanelProps) => {
     <div className={cn(LIST, "gap-2")}>
       {answering.length === 0 ? null : (
         <fieldset className="min-w-0">
-          <legend className="text-eyebrow px-2 pb-1">Answering</legend>
+          <legend className="text-eyebrow px-3 pb-1">Answering</legend>
           <ul className="flex flex-col">
             {answering.map(({ pick, row }) => (
               <AnsweringRow
@@ -473,7 +482,7 @@ const CompareSpecialists = (props: PanelProps) => {
   const picked = compareRows(props.state, props.context, props.prompt);
   return rows.length === 0 ? null : (
     <fieldset className="min-w-0">
-      <legend className="text-eyebrow px-2 pb-1">Specialists</legend>
+      <legend className="text-eyebrow px-3 pb-1">Specialists</legend>
       <ul className="flex flex-col">
         {rows.map((row) => {
           const picks = picked.filter((id) => specialistOf(id) === row.id);
@@ -515,6 +524,7 @@ export const ModePicker = ({
   const autoModel = autoModelName(context);
   const shared = { state, context, prompt, onChange };
   const [face, setFace] = useState<ModelFace | null>(null);
+  const footerId = useId();
   const closeFace = () => {
     const opener = face?.label;
     setFace(null);
@@ -543,66 +553,71 @@ export const ModePicker = ({
         side="top"
         container={container}
         collisionPadding={16}
-        className="flex max-h-[min(var(--radix-popover-content-available-height),36rem)] w-[25rem] max-w-[calc(100vw-2rem)] flex-col gap-3 p-3"
+        className="p-panel gap-row flex max-h-[min(var(--radix-popover-content-available-height),36rem)] w-[25rem] max-w-[calc(100vw-2rem)] flex-col"
       >
-        <OpenFace value={setFace}>
-          {face !== null ? (
-            <ModelFacePanel face={face} onBack={closeFace} />
-          ) : (
-            <>
-              <div className="flex shrink-0 flex-col gap-3">
-                <SegmentedControl<ChatMode>
-                  label="Mode"
-                  size="sm"
-                  options={modes.map((mode) => ({
-                    value: mode,
-                    label: MODE_COPY[mode].label,
-                  }))}
-                  value={state.mode}
-                  onChange={(mode) => onChange(setMode(state, mode))}
-                />
-                <p className="text-muted-foreground text-xs leading-snug">
-                  {MODE_COPY[state.mode].line}
-                </p>
-              </div>
-              {state.mode === "auto" ? (
-                <p className="shrink-0 text-xs">
-                  {autoModel === null ? null : (
-                    <span className="text-muted-foreground">
-                      Runs its pick on {autoModel}, with that specialist&rsquo;s
-                      tools.{" "}
-                    </span>
-                  )}
-                  <Link href={AGENTS_HREF} className="underline underline-offset-2">
-                    The specialists Auto picks from
-                  </Link>
-                </p>
-              ) : state.mode === "basic" ? (
-                <div className={LIST}>
-                  <RowGroup
-                    legend="Model"
-                    rows={plainModelRows(context.catalog)}
-                    list="basic"
-                    {...shared}
+        <LimitNote value={footerId}>
+          <OpenFace value={setFace}>
+            {face !== null ? (
+              <ModelFacePanel face={face} onBack={closeFace} />
+            ) : (
+              <>
+                <div className="gap-row flex shrink-0 flex-col">
+                  <SegmentedControl<ChatMode>
+                    label="Mode"
+                    size="sm"
+                    options={modes.map((mode) => ({
+                      value: mode,
+                      label: MODE_COPY[mode].label,
+                    }))}
+                    value={state.mode}
+                    onChange={(mode) => onChange(setMode(state, mode))}
                   />
+                  <p className="text-caption text-muted-foreground">
+                    {MODE_COPY[state.mode].line}
+                  </p>
                 </div>
-              ) : state.mode === "specialists" ? (
-                <SpecialistsPanel {...shared} />
-              ) : (
-                <div className={LIST}>
-                  <CompareSpecialists {...shared} />
-                  <RowGroup
-                    legend="Models"
-                    rows={plainModelRows(context.catalog)}
-                    list="compare"
-                    {...shared}
-                  />
-                </div>
-              )}
-            </>
-          )}
-        </OpenFace>
-        <p className="border-border text-muted-foreground shrink-0 border-t pt-2 text-xs">
+                {state.mode === "auto" ? (
+                  <p className="text-caption shrink-0">
+                    {autoModel === null ? null : (
+                      <span className="text-muted-foreground">
+                        Runs its pick on {autoModel}, with that specialist&rsquo;s
+                        tools.{" "}
+                      </span>
+                    )}
+                    <Link href={AGENTS_HREF} className="underline underline-offset-2">
+                      The specialists Auto picks from
+                    </Link>
+                  </p>
+                ) : state.mode === "basic" ? (
+                  <div className={LIST}>
+                    <RowGroup
+                      legend="Model"
+                      rows={plainModelRows(context.catalog)}
+                      list="basic"
+                      {...shared}
+                    />
+                  </div>
+                ) : state.mode === "specialists" ? (
+                  <SpecialistsPanel {...shared} />
+                ) : (
+                  <div className={LIST}>
+                    <CompareSpecialists {...shared} />
+                    <RowGroup
+                      legend="Models"
+                      rows={plainModelRows(context.catalog)}
+                      list="compare"
+                      {...shared}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+          </OpenFace>
+        </LimitNote>
+        <p
+          id={footerId}
+          className="border-border text-caption text-muted-foreground shrink-0 border-t pt-3"
+        >
           {pickerFooter(state, context, prompt)}
         </p>
       </PopoverContent>
