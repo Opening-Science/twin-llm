@@ -99,7 +99,7 @@ export const OVERLAY_OPTIONS: readonly Readonly<{
   { key: "custom", label: "Markers · Custom", token: SOURCE_TOKENS.custom },
   { key: "heights", label: "Heights", token: MEASURE_TOKENS.height },
   { key: "distances", label: "Distances", token: MEASURE_TOKENS.distance },
-  { key: "crosssections", label: "Crosssections", token: MEASURE_TOKENS.crosssection },
+  { key: "crosssections", label: "Cross-sections", token: MEASURE_TOKENS.crosssection },
   { key: "angles", label: "Angles", token: MEASURE_TOKENS.angle },
 ];
 
