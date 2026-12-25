@@ -3282,6 +3282,17 @@
 
 /* Unlayered, so it wins over the viewer's own height utility: inside the
    chat card the 3D view is shorter than on the Digital Twin page. */
+/* In a chat answer the card may be one of two or three side by side, too narrow for the
+   18rem panel beside the picture: the picture and the panel stack, each the card's width.
+   Unlayered, so it wins over the grid's column and row utilities. */
+.compare-view-body .twin-view-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.compare-view-body .twin-view-grid > * {
+  grid-column: auto;
+  grid-row: auto;
+}
+
 .compare-twin-body .wearables-hero,
 .compare-view-body .wearables-hero {
   height: 270px;
