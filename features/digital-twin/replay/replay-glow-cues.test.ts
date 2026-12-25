@@ -53,13 +53,17 @@ test("reports invalid cues and silently treats valid zero intensity as off", () 
       { ...whole, intensity: 1.1 },
       { ...whole, endMs: whole.startMs },
       { ...whole, startMs: Infinity },
+      // Groups narrow a system: they need one, and at least one group.
+      { ...whole, groups: ["allenbrain"] },
+      { ...focused, groups: [] },
       { ...whole, intensity: 0 },
       whole,
+      { ...focused, groups: ["allenbrain"] },
     ];
     expect(normalizeGlowCues([{ chartId: "first", selection, cues }], selection)).toEqual(
-      [whole],
+      [whole, { ...focused, groups: ["allenbrain"] }],
     );
-    expect(warn).toHaveBeenCalledTimes(6);
+    expect(warn).toHaveBeenCalledTimes(8);
   } finally {
     warn.mockRestore();
   }

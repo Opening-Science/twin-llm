@@ -3,6 +3,7 @@ import { listBiomarkers } from "@/packages/biomarkers/catalogue";
 import { MEASURES } from "@/packages/personal-data/wearable-measure-codes";
 import { type AvailableReading } from "@/packages/query-tools/replay/items";
 
+import { chartOrganCues, organEffectPlan } from "./organ-effects";
 import { chartPresentation, unitIdentity } from "./your-day-chart-units";
 import { observationParticleSource } from "./your-day-particle-sources";
 import {
@@ -62,20 +63,24 @@ export function observationCharts(
     if (!first) return [];
     const marker = anchorMarkerFor(markers, first);
     const measureKey = measureKeyFor(first);
+    const chart: YourDayChartDefinition = {
+      id: `observations:${key}`,
+      selector: null,
+      label: first.label,
+      view: chartPresentation(first.unit, first.label, first.timing, first.code),
+      system:
+        marker?.systemId ?? (measureKey && MEASURE_SYSTEMS[measureKey]) ?? "unassigned",
+      sources: [first.source],
+      measure: measureKey ? MEASURES[measureKey] : null,
+      marker,
+      particleSource: observationParticleSource(first),
+      observations: observations.sort((a, b) => a.at.localeCompare(b.at)),
+    };
+    // Any chart whose mapping reaches an organ gets the effects; none is listed by hand.
     return [
-      {
-        id: `observations:${key}`,
-        selector: null,
-        label: first.label,
-        view: chartPresentation(first.unit, first.label, first.timing),
-        system:
-          marker?.systemId ?? (measureKey && MEASURE_SYSTEMS[measureKey]) ?? "unassigned",
-        sources: [first.source],
-        measure: measureKey ? MEASURES[measureKey] : null,
-        marker,
-        particleSource: observationParticleSource(first),
-        observations: observations.sort((a, b) => a.at.localeCompare(b.at)),
-      },
+      organEffectPlan(chart)
+        ? { ...chart, organCues: (data, context) => chartOrganCues(chart, data, context) }
+        : chart,
     ];
   });
 }

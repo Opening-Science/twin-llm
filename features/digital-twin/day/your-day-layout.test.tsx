@@ -39,11 +39,12 @@ test("selects an Anchor lab observation as a replay chart without a predefined s
   );
   expect(html).toContain(">Ferritin</h4>");
   expect(html).not.toContain("Show anatomy for Ferritin");
-  expect(html).toContain("Last recorded at 08:40");
+  // The day's one result: its value and time, not a chart.
+  expect(html).toContain("At 08:40");
   expect(html).toContain("measured · Synthetic demo lab");
   expect(html).toContain("Synthetic demo</p>");
-  expect(html).toContain("data-replay-observation");
-  expect(html).not.toContain("<polyline");
+  expect(html).toContain("data-single-reading");
+  expect(html).not.toMatch(/data-replay-observation|<polyline/);
 });
 
 test("renders replay controls and events before playback begins", () => {
@@ -82,15 +83,20 @@ test("renders replay controls and events before playback begins", () => {
   expect(html).toContain(">Heart rate</h4>");
   expect(html).toContain(">Sensor glucose</h4>");
   expect(html).toMatch(
-    /<button[^>]*aria-label="Show anatomy for Heart rate" aria-pressed="false"[^>]*><\/button>/,
+    /<button[^>]*aria-label="Show anatomy for Heart rate" aria-pressed="false"[^>]*><svg[^>]*lucide-focus/,
   );
-  expect(html).toContain('aria-label="Show anatomy for Sensor glucose"');
+  // Every chart with an organ shows its Focus button, not only the kit's cards.
+  expect(html).toMatch(
+    /<button[^>]*aria-label="Show anatomy for Sensor glucose"[^>]*><svg[^>]*lucide-focus/,
+  );
   expect(html).not.toContain('aria-label="Show anatomy for Steps"');
   expect(html).toContain("mg/dL");
   expect(chartIds).toHaveLength(6);
   expect(html.match(/<p>Synthetic demo<\/p>/g)).toHaveLength(6);
   expect(html.match(/Daily range/g)).toHaveLength(3);
-  expect(html.match(/type="range"/g)).toHaveLength(5);
+  // The seek bar and three charts; blood glucose has one reading, so shows its value.
+  expect(html.match(/type="range"/g)).toHaveLength(4);
+  expect(html.match(/data-single-reading/g)).toHaveLength(1);
   expect(html).toContain('aria-label="Play"');
   expect(html.match(/data-replay-track/g)).toHaveLength(1);
   expect(html).toContain('aria-label="Replay speed"');
@@ -315,7 +321,9 @@ test("the compact kit grid puts sleep first and gives nightly metrics separate c
   expect(html).toMatch(/class="twin-replay-charts [^"]*\byour-day-cards\b/);
   expect(html).toContain("twin-workspace-content");
   expect(html).not.toContain("your-day-phone-charts");
-  expect(grid).toMatch(/<p data-chart-explanation=""[^>]*>You spent [^<]+ in deep sleep/);
+  // The replay opens at 00:00, inside last night: the stages follow it.
+  expect(grid).toMatch(/<p data-chart-explanation=""[^>]*>[^<]+ in deep sleep so far\./);
+  expect(grid).toContain("data-hypnogram-now");
   expect(grid).toMatch(
     /aria-label="Data source: Synthetic"[^>]*><svg[^]*?<\/svg><\/button><button[^>]*aria-label="Remove Sleep chart"/,
   );
@@ -353,4 +361,24 @@ test("the chart picker offers saved panels and a way to save the selection (#944
   expect(html).toContain(panels.none);
   expect(html).toContain(`>${panels.nameLabel}</label>`);
   expect(html).toContain(panels.save);
+});
+
+test("the organ-effects caption heads the chart column, before the cards, not over the 3D view", () => {
+  const html = renderToStaticMarkup(
+    <YourDayLayout
+      initialDate="2026-10-27"
+      demoDays={demoDays}
+      demoIdentity={demoIdentity}
+    >
+      <p>Viewer</p>
+    </YourDayLayout>,
+  );
+  const caption = html.indexOf("data-organ-effects-caption");
+  expect(caption).toBeGreaterThan(-1);
+  expect(html.match(/data-organ-effects-caption/g)).toHaveLength(1);
+  expect(caption).toBeLessThan(html.indexOf('id="your-day-charts"'));
+  // Not in the viewer's own section.
+  const viewer =
+    html.match(/<section aria-label="Anatomy viewer".*?<\/section>/)?.[0] ?? "";
+  expect(viewer).not.toContain("data-organ-effects-caption");
 });

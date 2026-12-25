@@ -61,6 +61,19 @@ export const toneClass = (category: Category, reference: boolean): string =>
   reference ? REFERENCE_TEXT_CLASS : categoryTextClass(category);
 
 /**
+ * An emphasized number's size: a number never breaks across lines, so a long
+ * one ("12,345.6") steps down to fit a card where "62" is shown large.
+ */
+export const emphasizedSize = (value: string): string =>
+  value.length <= 4
+    ? "text-5xl"
+    : value.length <= 6
+      ? "text-4xl"
+      : value.length <= 8
+        ? "text-3xl"
+        : "text-2xl";
+
+/**
  * A hero number with its label and unit; today in colour, the reference grey.
  * `pair` is for two heroes side by side: a smaller step, and the unit wraps
  * under the number rather than running into the next column. A value of
@@ -106,7 +119,14 @@ export const Hero = ({
         toneClass(category, reference),
       )}
     >
-      <span className={emphasized ? "text-5xl leading-none wrap-anywhere" : undefined}>
+      <span
+        className={
+          emphasized
+            ? // The size first: tailwind-merge keeps the later leading-none.
+              cn(emphasizedSize(hero.value), "leading-none whitespace-nowrap")
+            : undefined
+        }
+      >
         {missing || hero.value === EMPTY_VALUE ? <NoValue /> : hero.value}
       </span>
       {hero.unit ? (

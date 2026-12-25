@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { EMPTY_VALUE } from "@/infrastructure/format-measure";
 
 import {
+  CardPulse,
   ComparisonPair,
   DeviceList,
   Consistency,
@@ -1230,6 +1231,25 @@ describe("hypnogram options", () => {
     expect(out).not.toContain("tabindex");
   });
 
+  test("a replay time draws the night up to it, on the whole night's axis, and marks it", () => {
+    const spans = [
+      { stage: "core" as const, start: 0, end: 60 },
+      { stage: "deep" as const, start: 60, end: 120 },
+      { stage: "rem" as const, start: 120, end: 240 },
+    ];
+    const partway = html(
+      <Hypnogram category="sleep" spans={spans} axis={["23:00", "03:00"]} now={90} />,
+    );
+    // Core and the first half of deep; REM is still ahead.
+    expect(partway.match(/fill-stage-/g)).toHaveLength(2);
+    expect(partway).toContain("30 min");
+    expect(partway).toContain("data-hypnogram-now");
+    expect(partway).toContain("03:00");
+    const after = html(<Hypnogram category="sleep" spans={spans} now={300} />);
+    expect(after.match(/fill-stage-/g)).toHaveLength(3);
+    expect(after).not.toContain("data-hypnogram-now");
+  });
+
   test("the core lane can say Light, and labels still win", () => {
     const light = html(
       <Hypnogram category="sleep" coreWord="Light" totals={{ core: 200 }} />,
@@ -1518,6 +1538,37 @@ describe("picking a night (#866)", () => {
     expect(grid()).toContain("border-chart-track text-muted-foreground border-2");
   });
 
+  test("C13 and C06 with onPick say their bars are choices", () => {
+    const consistency = (onPick?: (index: number) => void) =>
+      html(
+        <Consistency
+          category="heart"
+          values={[1, 2]}
+          readouts={["a", "b"]}
+          target={null}
+          reference={{ label: "Usual", value: "1" }}
+          last={{ label: "Last", value: "2" }}
+          onPick={onPick}
+        />,
+      );
+    const weekly = (onPick?: (index: number) => void) =>
+      html(
+        <WeeklyBars
+          category="steps"
+          values={[1, 2, 3, 4, 5, 6, 7]}
+          readouts={["a", "b", "c", "d", "e", "f", "g"]}
+          average={4}
+          caption="Average"
+          hero="4"
+          onPick={onPick}
+        />,
+      );
+    expect(consistency()).not.toContain("cursor-pointer");
+    expect(consistency(() => undefined)).toContain("cursor-pointer");
+    expect(weekly()).not.toContain("cursor-pointer");
+    expect(weekly(() => undefined)).toContain("cursor-pointer");
+  });
+
   test("C07 with onSelect is one tab stop even without readouts", () => {
     expect(grid()).not.toContain('tabindex="0"');
     expect(grid({ onSelect: () => undefined })).toContain('tabindex="0"');
@@ -1584,4 +1635,42 @@ describe("C19 sparkline (#984)", () => {
       "animate-pulse",
     );
   });
+});
+
+describe("a card driving an animation elsewhere", () => {
+  const card = (on?: boolean) => {
+    const node = (
+      <InsightCard category="heart" label="LDL" sentence="LDL was 2.1 mmol/L.">
+        <p>body</p>
+      </InsightCard>
+    );
+    return html(on === undefined ? node : <CardPulse on={on}>{node}</CardPulse>);
+  };
+
+  test("C03's dot pulses only inside an on CardPulse, ringed under reduced motion", () => {
+    expect(card()).not.toContain("data-pulse");
+    expect(card(false)).not.toContain("data-pulse");
+    expect(card(true)).toContain("data-pulse");
+    expect(card(true)).toContain("motion-safe:animate-ping");
+    expect(card(true)).toContain("motion-reduce:ring-2");
+  });
+});
+
+test("an emphasized number never breaks and steps down in size as it grows", () => {
+  const pair = (value: string) =>
+    html(
+      <ComparisonPair
+        category="heart"
+        emphasizePrimary
+        today={{ label: "At 08:40", value, unit: "ng/mL" }}
+        reference={{ label: "Previous", value: "41", unit: "ng/mL" }}
+      />,
+    );
+  const big = (value: string) =>
+    pair(value).match(/<span class="([^"]*leading-none[^"]*)">/)?.[1];
+  expect(big("46")).toBe("text-5xl leading-none whitespace-nowrap");
+  expect(big("1,234")).toBe("text-4xl leading-none whitespace-nowrap");
+  expect(big("12,345.6")).toBe("text-3xl leading-none whitespace-nowrap");
+  expect(big("123,456.78")).toBe("text-2xl leading-none whitespace-nowrap");
+  expect(pair("12,345.6")).not.toContain("wrap-anywhere");
 });

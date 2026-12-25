@@ -7,7 +7,7 @@ import {
   demoReplayDays,
 } from "./demo-days";
 
-import { dayCards, hourRanges, sleepScore, stepsDay } from "./sleep-cards";
+import { dayCards, hourRanges, nightStages, sleepScore, stepsDay } from "./sleep-cards";
 
 const A = demoReplayDays(DEMO_PERSON_A);
 
@@ -66,6 +66,18 @@ describe("the day's cards", () => {
     expect(steps?.today.at(-1)?.value).toBe(18695);
     expect(steps?.usual).toHaveLength(25);
     expect(steps?.now).toBe(1);
+  });
+
+  test("the night carries its bedtime instant, where the spans' minutes count from", () => {
+    const stages = nightStages(A.find((one) => one.day === DEMO_REFERENCE_DAY));
+    const night = A.find((one) => one.day === DEMO_REFERENCE_DAY)?.events.find(
+      (event) => event.id === "sleep-night-before",
+    );
+    expect(stages?.bedAt).toBe(night?.from);
+    const [first] = night?.stages ?? [];
+    expect(stages?.spans[0]?.start).toBe(
+      ((first ? Date.parse(first.from) : 0) - Date.parse(stages!.bedAt)) / 60_000,
+    );
   });
 
   test("a day with nothing recorded has no stages, hours or steps", () => {

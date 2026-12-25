@@ -27,6 +27,7 @@ export {
 } from "./chart-focus";
 
 export { InsightCard } from "./c03-insight-card";
+export { CardDot, CardPulse } from "./card-pulse";
 export { ComparisonPair } from "./c04-comparison-pair";
 export { CumulativeDay } from "./c05-cumulative-day";
 export { WeeklyBars } from "./c06-weekly-bars";

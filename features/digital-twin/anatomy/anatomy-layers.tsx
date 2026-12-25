@@ -43,6 +43,7 @@ import { type OrganSystem } from "@/packages/anatomy/systems";
 
 import { disposeObject3D } from "../dispose-object";
 import { type AtlasGlowCue } from "../replay/replay-glow-cues";
+import { type AtlasOrganCue } from "../replay/replay-organ-cues";
 import { type Picked } from "../environment/pick-part";
 import { PickSurface } from "../environment/pick-surface";
 import { useTwinPalette } from "../use-twin-palette";
@@ -87,6 +88,7 @@ import { type TakeApartSurfaceFrom } from "./take-apart-scan-surface";
 import { TakeApartScene } from "./take-apart-scene";
 import { type TakeApartStore } from "./take-apart-store";
 import { ATLAS_LOOKS, isGlassSheet, PLAIN_LOOK } from "./atlas-look";
+import { createAtlasOrganEffects } from "./atlas-organ-effects";
 import { createAtlasReplayGlow } from "./atlas-replay-glow";
 import { easeSweep, stepSweep, sweepAtRest } from "./sweep-step";
 import {
@@ -161,6 +163,7 @@ export const AnatomyLayers = ({
   arriveSwept = false,
   onSweepRest,
   glowCues,
+  organCues,
   glowPlaying = false,
   glowReducedMotion = reducedMotion,
   explode = null,
@@ -254,6 +257,12 @@ export const AnatomyLayers = ({
    */
   onSweepRest?: (atRest: boolean) => void;
   glowCues?: readonly AtlasGlowCue[];
+  /**
+   * Organ effects (ripple, gauge, sweep, wavefront) for the replay's current
+   * time; they draw on organ groups, so only on an atlas that has them (HRA).
+   * They play and pause with the glow and follow its reduced motion.
+   */
+  organCues?: readonly AtlasOrganCue[];
   glowPlaying?: boolean;
   glowReducedMotion?: boolean;
   /** The take-apart slider (#935): its pieces load the first time it leaves the body. */
@@ -594,8 +603,28 @@ export const AnatomyLayers = ({
     explode,
     invalidate,
   ]);
+  const organEffects = useRef<ReturnType<typeof createAtlasOrganEffects> | null>(null);
+  // Only a view with organ effects (Your Day) makes them.
+  const organEffectsOn = organCues !== undefined;
   useLayoutEffect(() => {
-    if (replayGlow.current) invalidate();
+    if (!ready || !organEffectsOn) return;
+    // Made, and the organs measured, as soon as the atlas is ready, while the
+    // body is whole: made at the first cue, the organs could still be moving
+    // back from apart, and the effects would keep those places.
+    organEffects.current = createAtlasOrganEffects(prepared.root, prepared.parts);
+    return () => {
+      organEffects.current?.dispose();
+      organEffects.current = null;
+      invalidate();
+    };
+  }, [invalidate, prepared, ready, organEffectsOn]);
+  useLayoutEffect(() => {
+    if (!ready || !organEffects.current) return;
+    organEffects.current.setCues(organCues ?? []);
+    invalidate();
+  }, [organCues, invalidate, prepared, ready]);
+  useLayoutEffect(() => {
+    if (replayGlow.current || organEffects.current) invalidate();
   }, [glowPlaying, glowReducedMotion, invalidate]);
 
   useFrame(({ camera }, delta) => {
@@ -777,7 +806,11 @@ export const AnatomyLayers = ({
       atlas === prepared &&
       ready &&
       replayGlow.current?.frame(camera, delta, glowPlaying, glowReducedMotion);
-    if (moving || animatingGlow || explodeMoving) invalidate();
+    const animatingOrgans =
+      atlas === prepared &&
+      ready &&
+      organEffects.current?.frame(delta, glowPlaying, glowReducedMotion);
+    if (moving || animatingGlow || animatingOrgans || explodeMoving) invalidate();
   });
 
   // Picks the body outline before any atlas is loaded, and atlas parts once one is.

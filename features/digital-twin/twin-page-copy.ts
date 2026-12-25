@@ -128,6 +128,30 @@ export const YOUR_DAY_COPY = {
   },
   particlesNote:
     "Illustrative particles. LDL and CRP show the last lab result, not continuous measurements.",
+  /** Organ effects from the picked charts (docs/replay-data.md, "Organ effects"). */
+  organEffects: {
+    region: "Organ effects",
+    note: (range: boolean) =>
+      `Illustrative organ effects, not a physiological simulation. A lab result shows for ${range ? "three hours" : "an hour"} of replay time after it was taken.`,
+    ripple: (time: string, labels: readonly string[]) =>
+      `Sampled at ${time}: ${labels.join(", ")}`,
+    gauge: (label: string, value: string, position: string, organ: string) =>
+      `${label} ${value}, ${position}, shown on the ${organ}`,
+    position: {
+      below: "below the published range",
+      within: "within the published range",
+      above: "above the published range",
+    },
+    sweep: (organ: string, verb: string, label: string) =>
+      `The ${organ} ${verb} ${label}`,
+    // Sodium and potassium are a whole-body state; the kidneys are shown at work, not as where they are.
+    sweepRole: (organ: string, verb: string, label: string) =>
+      `The role of the ${organ} in ${verb} ${label}, not where ${label} is: it is held throughout the body`,
+    oxygenSweep: (value: string) => `The lungs taking up oxygen (SpO₂ ${value})`,
+    waveOut: (label: string, organ: string) => `${label} carried from the ${organ}`,
+    waveIn: (label: string, organ: string) => `${label} carried back to the ${organ}`,
+    oxygenWave: (value: string) => `Oxygen carried from the heart (SpO₂ ${value})`,
+  },
   chartsTitle: "Biomarker charts",
   dataSource: {
     button: (label: string) => `Data source: ${label}`,
@@ -180,6 +204,8 @@ export const YOUR_DAY_COPY = {
       `${measured} of ${total} days have readings.`,
     calendarHint:
       "Arrow keys move between days, Up and Down a week; Enter focuses one. Change the range with the date picker.",
+    barHint:
+      "Select a bar, or press Enter on it, to move the replay to that day's reading, or to the day's start when it has no single reading; a week's bar moves it to the week's first day.",
     noMetrics: "No imported or synced readings in this range.",
     failed: "Could not load this range's readings. The focused day is still shown.",
     truncated: (day: string) =>
@@ -212,8 +238,33 @@ export const YOUR_DAY_COPY = {
     nightlySummary: "Nightly summary",
     dailySummary: "Daily summary",
     lastObservation: "Last recorded at",
+    /** A day with one reading: the pair's labels and its sentence. */
+    singleAt: (time: string) => `At ${time}`,
+    previous: "Previous",
+    previousOn: (day: string) => `Previous · ${day}`,
+    kitSingle: (
+      label: string,
+      value: string,
+      unit: string,
+      time: string,
+      previous: Readonly<{
+        value: string;
+        day: string;
+        gap: string;
+        above: boolean;
+        same: boolean;
+      }> | null,
+    ) =>
+      `${label} was ${value} ${unit} at ${time}, the day's one reading${
+        previous === null
+          ? "."
+          : previous.same
+            ? `, the same as the previous result on ${previous.day}.`
+            : `, ${previous.gap} ${unit} ${previous.above ? "above" : "below"} the previous result (${previous.value} ${unit} on ${previous.day}).`
+      }`.replace(/ {2}/g, " "),
     cursor: "replay cursor",
     remove: (label: string) => `Remove ${label} chart`,
+    sleepPeriod: "Sleep period",
     focus: (label: string) => `Show anatomy for ${label}`,
     resetFocus: "Return to full-body view",
     stale: "Stale · last reading",
@@ -282,6 +333,9 @@ export const YOUR_DAY_COPY = {
     unit: "Unit:",
     provider: "Provider:",
     noSeries: "This biomarker has no time series in Your Day replay.",
+    noRangeReadings: "This chart has no readings in this range.",
+    sameRangeMeasure: (label: string) =>
+      `In a range, this measure is shown once, as ${label}. Add that chart instead.`,
     whyUnavailable: (label: string) => `Why is ${label} unavailable?`,
     availability: (label: string) => `${label} availability`,
     pages: "Biomarker results pages",
@@ -338,6 +392,7 @@ export const YOUR_DAY_COPY = {
     findingZone: "Finding your time zone…",
     importedSource: "Imported record",
     demoLabSource: "Synthetic demo lab",
+    demoWearableSource: "Synthetic demo wearable",
   },
   viewer: {
     label: "Organ-level 3D reference anatomy",
@@ -387,6 +442,7 @@ export const YOUR_TEN_DAYS_COPY = {
   lastNightWords: "last night",
   todayWords: "today",
   deepSleep: (time: string, when: string) => `You spent ${time} in deep sleep ${when}.`,
+  deepSleepSoFar: (time: string) => `${time} in deep sleep so far.`,
   noSleep: (when: string) => `No sleep was recorded ${when}.`,
   scoreTitle: "Sleep score",
   score: (score: number, when: string) =>

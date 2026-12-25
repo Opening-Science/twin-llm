@@ -54,12 +54,15 @@ export const StagesCard = ({
   fillHeight = false,
   headerAction,
   headerProvenance = false,
+  now,
 }: Readonly<{
   stages: NightStages | null;
   when: string;
   fillHeight?: boolean;
   headerAction?: ReactNode;
   headerProvenance?: boolean;
+  /** The replay time in minutes from going to sleep; the night is drawn up to it. */
+  now?: number;
 }>) => {
   if (stages === null) {
     return (
@@ -81,6 +84,13 @@ export const StagesCard = ({
       </InsightCard>
     );
   }
+  const nightEnd = Math.max(...stages.spans.map((span) => span.end));
+  const soFar = now !== undefined && now < nightEnd;
+  const deepSoFar = soFar
+    ? stages.spans
+        .filter((span) => span.stage === "deep" && span.start < now)
+        .reduce((sum, span) => sum + Math.min(span.end, now) - span.start, 0)
+    : 0;
   return (
     <InsightCard
       category="sleep"
@@ -89,7 +99,11 @@ export const StagesCard = ({
       headerMeta={
         headerProvenance && <ChartDataSource kind="synthetic" note={COPY.note.stages} />
       }
-      sentence={COPY.deepSleep(hoursMinutes(stages.minutes.deep), when)}
+      sentence={
+        soFar
+          ? COPY.deepSleepSoFar(hoursMinutes(Math.round(deepSoFar)))
+          : COPY.deepSleep(hoursMinutes(stages.minutes.deep), when)
+      }
       bodyClassName={fillHeight ? "flex min-h-0 flex-1 flex-col" : undefined}
       interactive
     >
@@ -104,6 +118,7 @@ export const StagesCard = ({
         }))}
         axis={[stages.bed, stages.wake]}
         duration={(minutes) => hoursMinutes(Math.round(minutes))}
+        now={now}
       />
       {!headerProvenance && <Tag kind="synthetic" note={COPY.note.stages} />}
     </InsightCard>

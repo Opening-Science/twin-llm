@@ -12,6 +12,8 @@ import {
   useState,
 } from "react";
 
+import { cn } from "@/infrastructure/ui";
+
 import { isPickKey, type KeyStep, type StepAxis, stepKey } from "./kit-geometry";
 
 /**
@@ -63,7 +65,11 @@ export const useChartFocus = ({
   tap?: boolean;
   /** A chart's own rule for some keys (a grid's Up and Down); null leaves the key to `stepKey`. */
   step?: (key: string, current: number | null) => KeyStep | null;
-  /** Makes a mark a choice: a click or a tap on it, or Enter or Space on the focused one. */
+  /**
+   * Makes a mark a choice: a click or a tap on it, or Enter or Space on the
+   * focused one. With `tap` the chosen mark stays focused; without it, the
+   * owner shows the choice (a chart that highlights the replay's day).
+   */
   onPick?: (index: number) => void;
 }>): ChartFocus => {
   const initial =
@@ -133,13 +139,16 @@ export const useChartFocus = ({
         if (event.pointerType !== "touch") setIndex(tap ? pinned : null);
       },
       onClick: (event) => {
-        if (!tap) return;
+        if (!tap && !onPick) return;
         const hit = under(event);
         if (hit === null) return;
         if (onPick) {
-          // A picker keeps the chosen mark focused; choosing is not a toggle.
-          setPinned(hit);
-          setIndex(hit);
+          // A tap picker keeps the chosen mark focused; choosing is not a toggle.
+          // Without `tap`, the owner shows the choice (a highlight it moves).
+          if (tap) {
+            setPinned(hit);
+            setIndex(hit);
+          }
           onPick(hit);
           return;
         }
@@ -190,15 +199,26 @@ export const ChartReadout = ({
 export const ChartFocusFrame = ({
   focus,
   label,
+  pickable = false,
   children,
-}: Readonly<{ focus: ChartFocus; label: string; children: ReactNode }>) => (
+}: Readonly<{
+  focus: ChartFocus;
+  label: string;
+  /** A chart whose marks are choices: the pointer says so. */
+  pickable?: boolean;
+  children: ReactNode;
+}>) => (
   <div
     {...focus.frame}
     role="group"
     tabIndex={0}
     aria-label={label}
     aria-describedby={focus.readoutId}
-    className="focus-visible:outline-ring touch-pan-y rounded-lg outline-offset-4 focus-visible:outline-2"
+    className={cn(
+      "focus-visible:outline-ring touch-pan-y rounded-lg outline-offset-4 focus-visible:outline-2",
+      // A class list, not a template: the class sorter drops a leading space.
+      pickable && "cursor-pointer",
+    )}
   >
     {children}
   </div>

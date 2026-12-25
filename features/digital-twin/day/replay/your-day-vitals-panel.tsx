@@ -3,10 +3,17 @@
 import { useDeferredValue, useId, useMemo, useState, type ReactNode } from "react";
 
 import { formatNumber } from "@/infrastructure/format-measure";
+import { cn } from "@/infrastructure/ui";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 
 import { type GlucoseStatus } from "../../anatomy/glucose-flow";
-import { useReplayGlowCues, useReplaySnapshot } from "../../replay/replay-provider";
+import {
+  useReplayGlowCues,
+  useReplayOrganCues,
+  useReplayOrganCueSets,
+  useReplaySnapshot,
+} from "../../replay/replay-provider";
+import { type AtlasOrganCue } from "../../replay/replay-organ-cues";
 import { type YourDayChartId } from "../charts/your-day-charts";
 import { PARTICLE_KINDS, type ParticleKind } from "../charts/your-day-particle-sources";
 import { type YourDayCameraRequest } from "../your-day-camera";
@@ -114,6 +121,7 @@ export function YourDayVitalsPanel({
   onOrgan,
   onClearOrgan,
   onOrganAtlas,
+  onApart,
 }: Readonly<{
   series: ReadonlyMap<YourDayChartId, VitalSeries>;
   particleOptions: ParticleSourceOptions;
@@ -132,12 +140,14 @@ export function YourDayVitalsPanel({
   onOrgan: (organ: YourDayOrgan) => void;
   onClearOrgan: () => void;
   onOrganAtlas: (groups: ReadonlySet<string>) => void;
+  onApart?: (apart: boolean) => void;
 }>) {
   const { cursorMs: liveCursorMs, selection, status } = useReplaySnapshot();
   const playing = status === "playing";
   // The thumb and clock follow the pointer; the 3D effects can trail a drag.
   const cursorMs = useDeferredValue(liveCursorMs);
   const glowCues = useReplayGlowCues();
+  const organCues = useReplayOrganCues();
   const labDay = day ?? selection.day;
   const carryLabs = day !== undefined;
   const [heartId, setHeart] = useState("");
@@ -197,8 +207,10 @@ export function YourDayVitalsPanel({
           onOrgan={onOrgan}
           onClearOrgan={onClearOrgan}
           onOrganAtlas={onOrganAtlas}
+          onApart={onApart}
           playing={playing}
           glowCues={glowCues}
+          organCues={organCues}
           reducedMotion={reducedMotion}
           bpm={hr.state === "available" ? hr.reading.value : null}
           particles={particles}
@@ -267,6 +279,129 @@ export function YourDayVitalsPanel({
           )}
         </div>
       )}
+    </>
+  );
+}
+
+/** The caption's lines for the effects showing together, each once. */
+function organEffectLines(cues: readonly AtlasOrganCue[], zone: string) {
+  // Ripples of one sample time are one line naming every chart sampled then.
+  const samples = new Map<number, string[]>();
+  for (const { effect, at, label } of cues) {
+    if (effect !== "ripple" || at === undefined) continue;
+    const names = samples.get(at) ?? [];
+    if (!names.includes(label)) names.push(label);
+    samples.set(at, names);
+  }
+  return [
+    ...[...samples].map(([at, names]) =>
+      YOUR_DAY_COPY.organEffects.ripple(localClock(new Date(at), zone).time, names),
+    ),
+    ...new Set(
+      cues.filter(({ effect }) => effect !== "ripple").map(({ label }) => label),
+    ),
+  ];
+}
+
+const CAPTION_TEXT = "text-muted-foreground px-2 py-2 text-xs";
+
+function OrganEffectsText({
+  lines,
+  range,
+}: Readonly<{ lines: readonly string[]; range: boolean }>) {
+  return (
+    <>
+      <ul className="space-y-0.5">
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+      <p className="mt-1">{YOUR_DAY_COPY.organEffects.note(range)}</p>
+    </>
+  );
+}
+
+/**
+ * The organ-effects caption for the replay on screen, at the top of the chart
+ * column beside the picture (below it on a phone), so it is seen without
+ * scrolling and covers nothing drawn. Every caption this replay will show lies
+ * unseen in the same grid cell, so the place is as tall as the tallest one at
+ * any width, and the cards below do not jump as lines come and go. A replay
+ * without organ effects keeps no place.
+ */
+export function ReplayOrganEffectsCaption({ range }: Readonly<{ range: boolean }>) {
+  const { selection, status } = useReplaySnapshot();
+  const cues = useReplayOrganCues();
+  const sets = useReplayOrganCueSets();
+  const zone = selection.time_zone;
+  const places = useMemo(() => {
+    // Captions that differ only in their digits (a time, a reading) need the same place.
+    const byShape = new Map<string, readonly string[]>();
+    for (const set of sets) {
+      const lines = organEffectLines(set, zone);
+      const shape = lines.join("\n").replace(/\d/g, "0");
+      if (lines.length > 0 && !byShape.has(shape)) byShape.set(shape, lines);
+    }
+    return [...byShape];
+  }, [sets, zone]);
+  return (
+    <div className="grid shrink-0" data-organ-effects-caption="">
+      {places.map(([shape, lines]) => (
+        <div
+          key={shape}
+          aria-hidden="true"
+          className={cn(CAPTION_TEXT, "invisible [grid-area:1/1]")}
+          data-organ-effects-place=""
+        >
+          <OrganEffectsText lines={lines} range={range} />
+        </div>
+      ))}
+      <div className="min-w-0 [grid-area:1/1]">
+        <OrganEffectsCaption
+          cues={cues}
+          playing={status === "playing"}
+          zone={zone}
+          range={range}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * What the organ effects under the cursor show, in words: the gauge's position,
+ * and the sweep's "filtering" or "making", which the picture alone cannot say.
+ * Polite, so a seek does not interrupt a screen reader, and quiet while the
+ * replay plays (a range changes them every few seconds); the lines stay
+ * readable.
+ */
+export function OrganEffectsCaption({
+  cues,
+  playing,
+  zone,
+  range,
+}: Readonly<{
+  cues: readonly AtlasOrganCue[];
+  /** While the replay plays the lines change often; they are read out when it stops. */
+  playing: boolean;
+  zone: string;
+  /** A range shows each result for longer (`RANGE_SHOW_MS`). */
+  range: boolean;
+}>) {
+  const lines = organEffectLines(cues, zone);
+  // One live region that stays: read out what shows when the replay stops,
+  // never at every change while it plays (a range changes it every few seconds).
+  const spoken = playing ? "" : lines.join(" ");
+  return (
+    <>
+      {lines.length > 0 && (
+        <section aria-label={YOUR_DAY_COPY.organEffects.region} className={CAPTION_TEXT}>
+          <OrganEffectsText lines={lines} range={range} />
+        </section>
+      )}
+      <p className="sr-only" aria-live="polite" data-organ-effects-live="">
+        {spoken}
+      </p>
     </>
   );
 }

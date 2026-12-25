@@ -103,24 +103,25 @@ Mount [`ReplayProvider`](../features/digital-twin/replay/replay-provider.tsx) ar
 Your Day replay surfaces, and unmount it when leaving Your Day. Pass the selected
 `ReplayKey` (person, local date, time zone), including for missing or partial days.
 The selection is independent of loading state: changing it replaces the clock at
-local midnight, paused, and cancels the old clock before paint. Pass optional keyed
-`story: { selection, phases }` from `storyPhases`; late phases for the current day
-do not reset the cursor, and phases for another selection do not schedule holds.
-Keep loading, stream availability and rendering errors in the consuming surfaces.
+local midnight, paused, and cancels the old clock before paint. The clock never
+stops by itself: it plays straight through story phases and lab samples to the
+end, unless paused. Keep loading, stream availability and rendering errors in the consuming surfaces.
 
 Read `useReplaySnapshot()` for the shared cursor (`cursorMs`, UTC epoch milliseconds),
-local-day bounds, playback status, speed and hold state. Use this same cursor for
+local-day bounds, playback status and speed. Use this same cursor for
 clock labels, recorded events, `readingAt`, charts and anatomy targets. The end
 bound is exclusive; the terminal cursor stays in the selected day. The separate
 `useReplayActions()` hook exposes play, pause, replay from midnight, set speed,
 seek to an instant, and step 15 elapsed minutes in either direction. Event jumps
-use seek, which publishes immediately without starting or stopping playback and
-discards the current hold. Scrubber snapping, keyboard bindings and date navigation
+use seek, which publishes immediately without starting or stopping playback.
+Scrubber snapping, keyboard bindings and date navigation
 belong to the controls or shell, not the transport.
 
 Your Day chart definitions can supply a `glowCues(data)` list. Only added charts
 contribute, and each cue describes a half-open interval (`startMs` to `endMs`),
-a `#RRGGBB` color, an intensity from 0 to 1, and an optional Atlas system.
+a `#RRGGBB` color, an intensity from 0 to 1, and an optional Atlas system. A
+system cue can also name organ `groups`: on an atlas with organ groups (HRA) it
+then covers only those, while BodyParts3D, which has none, still covers the system.
 Replay selects cues using the shared cursor; gaps and removing a chart clear its
 glow. The Atlas draws a round halo behind the visible anatomy instead of
 changing its materials: a soft core with a faint rim. For the whole body it is an oval that runs the
@@ -134,10 +135,87 @@ While replay plays, the halo pulses and a ripple spreads from its centre each
 beat; pausing freezes the pulse and eases the ripple out, and reduced motion
 switches cues instantly and uses a steady glow with no ripple.
 
+### Organ effects
+
+Charts can also supply `organCues(data, context)`: effects drawn on the organs
+themselves, on an atlas with organ groups (Your Day's male HRA). No chart lists
+its own. `organEffectPlan` in
+[`organ-effects.ts`](../features/digital-twin/day/charts/organ-effects.ts) works
+them out from the chart's mapping (`organsForChart`: Anchor regions through
+`region-anatomy.ts`, and `vitals.ts` for wearable measures), so a biomarker
+chart added later gets them without new code. As with the glow, only picked
+charts contribute: removing a chart removes its effects. The layout gathers them
+into `ReplayProvider`'s `organCueLists`; `useReplayOrganCues()` gives those
+under the cursor; the Atlas draws them
+([`atlas-organ-effects.ts`](../features/digital-twin/anatomy/atlas-organ-effects.ts)).
+
+| Effect               | What it shows                                                                                                           | Which charts                                                                                                                                            |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ripple**           | One ring over the mapped organs at a lab sample's time. A lab is a reading at one moment; nothing moves in between.     | Every lab result with an organ                                                                                                                          |
+| **Gauge**            | Contour lines on the organ: faint at the published range's limits (30 % and 70 % of its height), bright at the reading. | A marker with a range position for this person (`rangeChoice`, `placeValue`), not matched by the rules below. No position, no gauge.                    |
+| **Sweep**            | A band passing down through an organ while it does its job with the marker, not how well.                               | Markers in `ORGAN_WORK` whose organ they map to: the liver making total protein and SHBG, the kidneys filtering sodium and potassium; SpO₂ in the lungs |
+| **Vessel wavefront** | Crests along the vessel walls, from the liver (or back to it for HDL), or from the heart for SpO₂.                      | Markers mapped to the vessels: total cholesterol, HDL, triglycerides, Lp(a); and SpO₂                                                                   |
+
+Left out on purpose: charts that already animate (vessel particles for glucose,
+LDL and CRP; the heartbeat, breathing, HRV and sleep vitals); bones and muscles;
+markers with no single body location or D12 (they light nothing); glands, which
+map only to a whole system; and organs the atlas lacks (gonads on the male
+atlas), which draw nothing rather than a neighbour. On BodyParts3D, which has no
+organ groups, nothing draws.
+
+In a range, the effects follow the range's visible cards, as its particles do:
+each card's single-day chart (`rangeDayCharts`; a person's own measure by its
+`measure`) gives the cues of every loaded day, on the range's one clock, and
+removing a card removes them. A lab with organ effects is a range card like LDL
+and CRP. The demo takes its synthetic panel every third day counted from 27
+October, a few percent apart, so a range has several results.
+
+Effects do not persist. A result's sweep, gauge or wavefront shows for an hour
+of replay time from its time (`SHOW_MS`), then fades out; the chart's next
+result, or the day's end, cuts it short. Over a range it shows for three hours
+(`RANGE_SHOW_MS`): a range's clock runs a day in well under a minute (a week
+about 43 seconds a day at Slow), so an hour would flash by in about two
+seconds. A result from late the day before shows for what is left of its time. A ripple's cue lasts 30 minutes of replay, and its ring plays
+once when the cursor reaches it, playing or seeking; two charts sampled together
+ring once. Where two charts ask the same effect of the same organ, the first
+picked wins. Sweeps and wavefronts move only while the replay plays. Brightness
+never encodes a value: every sweep has one brightness and every wavefront
+another, and only the gauge's line height shows a position. SpO₂'s sweep and
+wave have their own, lower, one: at the others' the lungs, the largest organs
+facing the view, burn out to white and lose their shape.
+The caption says the reading in words. Each effect has one colour, never a warning
+colour. Reduced motion freezes sweeps and waves and shows a steady soft light
+in place of the ring. A caption at the top of the chart column, beside the view
+(under it on a phone), says in words what each effect shows, and keeps the
+place of the tallest caption its replay will show, so the cards below never jump. For sodium and potassium it says the sweep shows the kidneys' role in
+filtering them, not where they are, since both are held throughout the body. The demo's 27 October has a synthetic panel to try it, spread over
+the day two or so markers at a time so the effects follow one another: a stool
+sample at 07:10 (calprotectin), total cholesterol with the morning draw at
+08:40, HDL and triglycerides at 10:15, ALT and AST at 11:30, GGT and total
+protein at 13:20, sodium and potassium at 15:00, SHBG and PSA at 16:45, and
+Lp(a) at 18:10. Every recorded day also has a synthetic SpO₂ spot check from a
+demo wearable at 19:30 (96 to 98 %, `demoWearableObservations`), for the
+lungs' sweep and the wavefront from the heart.
+
+A card's header dot pulses while its chart's halo or organ effects show on
+the Atlas, so an animation can be traced to the card that drives it: Total
+protein's dot pulses for the hour its liver sweep shows, Sleep's while its
+halo does. `useReplayAnimatingCharts` gives the charts whose glow or organ cues
+hold at the cursor (the cues the Atlas draws, each kept with its chart), and
+the kit's `CardPulse` tells a card's `CardDot` to pulse; in a range, a card
+pulses for its single-day charts. Particles do not pulse a dot: they show for
+as long as their chart is picked. Reduced motion rings the dot instead.
+
+Ranges depend on who the person is. The page passes a `population`: the demo
+person's age is on record, sex is not, so sex-specific ranges (ALT, GGT, HDL)
+give no gauge in the demo; your own data passes none yet.
+
 Last night's **Sleep** chart (the kit's stages and score cards) supplies glow
 cues from the sleep event's stages, clipped to the replay day: core (light)
 and deep sleep give whole-body halos (`#728EC7` and `#3550E0`), REM a
-`#C49BFF` halo on the nervous system only, and awake clears it. A sleep
+`#C49BFF` halo on the brain only (the nervous system, narrowed on HRA to the
+brain's groups so the spinal cord does not pull the halo down the back), and
+awake clears it. A sleep
 interval without stage data gives no glow cues.
 
 **Activity** is available under **Add biomarkers** when timed intensity
@@ -155,7 +233,18 @@ vigorous activity stacked bottom to top (overlapping records of one level count
 once), with the replay's day at full strength and the levels named in each
 bar's readout. A day without timed levels has no bar. As the range replay moves
 through its days, the Atlas glows for each loaded day's activity, as on a
-single day; picked Sleep glows the same way.
+single day; picked Sleep glows the same way. Only the range's visible cards
+glow: removing the Activity or Sleep card stops its halo, as removing a chart
+does on a single day.
+
+A range card's bars pick a day, as the calendar does: a click or a tap on a
+bar, or Enter or Space on the focused one, moves the replay to that day's
+reading, where the day's value is one reading with a time (`RangeMetric.times`:
+a lab's sample, a night's resting heart rate or HRV), and otherwise to the
+day's start (a total or an average, such as steps or glucose). A week's bar (a
+long range) moves it to the week's first day. Hover and the arrow keys still
+only preview a bar in the readout. The kit's `Consistency` and `WeeklyBars`
+take this as `onPick`.
 The demo uses the same FHIR fields as connected personal replay:
 
 | Source        | Timed record                                                                | Light / Moderate / Vigorous                            |
@@ -168,9 +257,8 @@ give the chart timing. Sedentary, unknown, and unrecorded periods do not
 generate Activity glow cues. If activity records overlap, both are shown in
 the chart and the strongest active cue wins in the Atlas.
 
-Default replay budgets five minutes for the reference fixture, including a
-three-second hold per distinct story start reached during playback. Fast demo
-uses 45 seconds without holds. Speed only affects the historical cursor: the
+Default replay plays a day in five minutes, Fast in 45 seconds, both without
+stopping. Speed only affects the historical cursor: the
 anatomy should use the reading at that cursor, not the playback rate.
 
 ## The days `show_my_day` already reads

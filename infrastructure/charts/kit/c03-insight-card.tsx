@@ -1,7 +1,7 @@
-import { cn } from "@/infrastructure/ui";
 import { SegmentedControl } from "@/infrastructure/ui-kit/segmented-control";
 
 import { categoryTextClass, tokenTextClass } from "../category-token";
+import { CardDot } from "./card-pulse";
 import { HEADING } from "./heading";
 import type { ChartRange, InsightCardProps } from "./types";
 
@@ -44,12 +44,8 @@ export const InsightCard = ({
       data-state={state}
     >
       <header className="flex items-center gap-2 text-sm">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "inline-block size-2.5 shrink-0 rounded-full bg-current",
-            series ? tokenTextClass(series) : categoryTextClass(category),
-          )}
+        <CardDot
+          className={series ? tokenTextClass(series) : categoryTextClass(category)}
         />
         <Heading className="text-foreground min-w-0 font-sans">{label}</Heading>
         {ranges ? (

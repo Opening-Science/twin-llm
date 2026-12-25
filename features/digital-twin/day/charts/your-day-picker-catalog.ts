@@ -1,3 +1,4 @@
+import { BRAIN_GROUPS } from "@/packages/anatomy/twin-focus";
 import { type Biomarker } from "@/packages/biomarkers/anchor-layer";
 import { listBiomarkers } from "@/packages/biomarkers/catalogue";
 import { VITAL_ANATOMY } from "@/packages/biomarkers/vitals";
@@ -52,11 +53,15 @@ const sleepSourcesOf = (days: readonly ReplayDay[], staged: boolean) =>
     ),
   ].sort();
 
-/** How each sleep stage lights the atlas during replay (#992); awake stays dark. */
+/**
+ * How each sleep stage lights the atlas during replay (#992); awake stays dark.
+ * REM lights the brain: on HRA the nervous system runs down the spinal cord,
+ * which would pull the halo off the head.
+ */
 export const SLEEP_GLOW = {
   core: { color: "#728EC7", intensity: 0.4 },
   deep: { color: "#3550E0", intensity: 0.9 },
-  rem: { color: "#C49BFF", intensity: 0.9, system: "nervous" },
+  rem: { color: "#C49BFF", intensity: 0.9, system: "nervous", groups: BRAIN_GROUPS },
   awake: null,
 } as const satisfies Record<(typeof SLEEP_STAGES)[number], AtlasGlowCue | null>;
 
@@ -135,7 +140,7 @@ export function buildPickerCatalog(
         ...shared,
         id: marker ? anchorId(marker) : `wearable:${key}`,
         chartId: null,
-        unit: chartUnitFor(measure.unit, measure.display).label,
+        unit: chartUnitFor(measure.unit, measure.display, measure.code).label,
         provider: PICKER.wearableProvider,
         description: marker?.loincDisplay ?? PICKER.wearableMeasure,
       });
@@ -201,7 +206,7 @@ export function buildPickerCatalog(
       id: anchorId(marker),
       chartId: null,
       label: marker.loincDisplay.split(" [")[0]!.trim() || marker.nameDe,
-      unit: chartUnitFor(marker.unitUcum, marker.loincDisplay).label,
+      unit: chartUnitFor(marker.unitUcum, marker.loincDisplay, marker.loincCode).label,
       category: SYSTEM_LABEL[marker.systemId],
       provider: PICKER.labProvider,
       description: marker.loincDisplay,

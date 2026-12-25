@@ -49,6 +49,38 @@ test("places separate clouds behind winning visible anatomy without tinting its 
   glow.dispose();
 });
 
+test("a cue's groups keep its halo on them, not the rest of the system", () => {
+  const atlas = new Group();
+  const brain = new Mesh(new BoxGeometry(0.3, 0.3, 0.2), new MeshStandardMaterial());
+  brain.position.y = 1;
+  const spine = new Mesh(new BoxGeometry(0.1, 1.2, 0.1), new MeshStandardMaterial());
+  spine.position.y = 0.2;
+  const ungrouped = new Mesh(new BoxGeometry(0.1, 0.1, 0.1), new MeshStandardMaterial());
+  ungrouped.position.y = -1;
+  atlas.add(brain, spine, ungrouped);
+  const rem = { ...blue, groups: ["allenbrain"] };
+  const parts = [
+    { mesh: brain, system: "nervous", group: "allenbrain" },
+    { mesh: spine, system: "nervous", group: "spinalcord" },
+  ] as const;
+  const glow = createAtlasReplayGlow(atlas, parts, [rem]);
+  glow.frame(camera, 0, false, true);
+  expect(glow.clouds).toHaveLength(1);
+  expect(glow.clouds[0].material.uniforms.uCenter.value.y).toBeCloseTo(1);
+  glow.dispose();
+
+  // BodyParts3D parts have no group: they follow the system.
+  const bp3d = createAtlasReplayGlow(
+    atlas,
+    [...parts, { mesh: ungrouped, system: "nervous", group: null }],
+    [rem],
+  );
+  bp3d.frame(camera, 0, false, true);
+  // The brain (0.85 to 1.15) and the ungrouped part (-1.05 to -0.95); the spinal cord stays out.
+  expect(bp3d.clouds[0].material.uniforms.uCenter.value.y).toBeCloseTo(0.05);
+  bp3d.dispose();
+});
+
 test("cloud opacity pulses only while visible and playing", () => {
   const atlas = new Group();
   const mesh = new Mesh(new BoxGeometry());

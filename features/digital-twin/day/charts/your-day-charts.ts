@@ -14,6 +14,8 @@ import {
 
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { type ReplayGlowCue } from "../../replay/replay-glow-cues";
+import { type ReplayOrganCue } from "../../replay/replay-organ-cues";
+import { type OrganCueContext } from "./organ-effects";
 import { vendorMeasureKey } from "./vendor-measures";
 import { chartPresentation, unitIdentity } from "./your-day-chart-units";
 import { type DayObservation } from "./your-day-observations";
@@ -107,6 +109,15 @@ export type YourDayChartDefinition = Readonly<{
   particleSource?: ParticleChartSource;
   /** Atlas glow intervals this chart contributes to the replay (#992). */
   glowCues?: (data: YourDayChartData) => readonly ReplayGlowCue[];
+  /**
+   * Organ effects this chart contributes to the replay (ripple, gauge, sweep,
+   * wavefront), worked out from its mapping by `organEffectPlan`. Only picked
+   * charts contribute, so removing a chart removes its effects.
+   */
+  organCues?: (
+    data: YourDayChartData,
+    context?: OrganCueContext,
+  ) => readonly ReplayOrganCue[];
 }>;
 /** How many charts a day or range opens on; any number can be added after. */
 export const DEFAULT_YOUR_DAY_CHARTS = 6;
@@ -158,7 +169,7 @@ export function discoverYourDayCharts(
       charts.set(id, {
         id,
         selector,
-        view: chartPresentation(unit, label, reading.timing),
+        view: chartPresentation(unit, label, reading.timing, measure?.code ?? null),
         label,
         system,
         measure,
