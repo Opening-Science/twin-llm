@@ -9,7 +9,7 @@ import { streamModelResponse } from "@/features/chat/stream-model-response";
 import { loadWearableContext } from "@/features/chat/wearable-context";
 import { getLatestGoogleHealthSummary } from "@/features/google-health/connection";
 import { notesBeforeThread } from "@/features/memory/note-store";
-import { loadDisabledSources } from "@/features/onboarding/onboarding-store";
+import { loadChatDisabledSources } from "@/features/onboarding/onboarding-store";
 import { getLatestOuraSummary } from "@/features/oura/connection";
 import { findSkillFor } from "@/features/skills/user-skill-store";
 import { getLatestVitronicSummary } from "@/features/vitronic/connection";
@@ -43,14 +43,19 @@ export const startAnswer = createAnswerStart({
   },
   chatIsLocal: (...args) => chatModelIsLocal(...args),
   loadGenomeThread: (...args) => loadGenomeThread(...args),
-  loadWearables: (mode, appUserId) =>
-    loadWearableContext(mode, appUserId, {
-      oura: getLatestOuraSummary,
-      whoop: getLatestWhoopSummary,
-      googleHealth: getLatestGoogleHealthSummary,
-      vitronic: getLatestVitronicSummary,
-    }),
-  loadDisabledSources: (...args) => loadDisabledSources(...args),
+  loadWearables: (mode, appUserId, disabled) =>
+    loadWearableContext(
+      mode,
+      appUserId,
+      {
+        oura: getLatestOuraSummary,
+        whoop: getLatestWhoopSummary,
+        googleHealth: getLatestGoogleHealthSummary,
+        vitronic: getLatestVitronicSummary,
+      },
+      disabled,
+    ),
+  loadDisabledSources: (...args) => loadChatDisabledSources(...args),
   loadLiveSources: async (appUserId) =>
     serverEnv().LOCAL_ONLY ? [] : loadLiveSources(appUserId),
   appendAudit: (input) => append(database(), input),
