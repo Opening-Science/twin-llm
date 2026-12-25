@@ -3294,6 +3294,40 @@
   }
 }
 
+/* A wide chat card: the picture keeps its own height at the top of its row and stays in
+   sight while an open View runs longer beside it; its View button stays on it. */
+@container pickers (width >= 40rem) {
+  .compare-view-body .twin-view-grid {
+    align-items: start;
+  }
+  .compare-view-body .twin-view-grid > :first-child {
+    position: sticky;
+    top: 4rem;
+  }
+}
+/* A chat card holds what every card shows, the pickers and the picture (about 450 px
+   measured in a narrow card, 375 px in a wide one), only while the twin loads (its loading
+   line) or once the picture shows; a card that ends without one (no WebGL, an error) lets
+   the height go. */
+.compare-view-body:has(.compare-view-loading, .wearables-hero) {
+  min-height: 440px;
+}
+@container viewbody (width >= 40rem) {
+  .compare-view-body:has(.compare-view-loading, .wearables-hero) {
+    min-height: 360px;
+  }
+}
+/* The chat card's folds (Show me my day, Source): the picture's width and left edge, even
+   gaps, and a thin line between them, as between View's rows. */
+.twin-chat-fold {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.25rem;
+}
+.twin-chat-fold > .collapsible-panel-toggle {
+  padding-inline: 0;
+}
+
 /* Unlayered, so it wins over the viewer's own height utility: inside the
    chat card the 3D view is shorter than on the Digital Twin page. */
 .compare-twin-body .wearables-hero,

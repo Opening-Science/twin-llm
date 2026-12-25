@@ -27,7 +27,10 @@ const Avatar = dynamic(
   {
     ssr: false,
     loading: () => (
-      <p className="text-muted-foreground py-6 text-sm" role="status">
+      <p
+        className="compare-view-loading text-muted-foreground py-6 text-sm"
+        role="status"
+      >
         Loading the digital twin…
       </p>
     ),
@@ -62,11 +65,10 @@ export const BodyView = ({
     <div className="@container/viewbody flex flex-col gap-2">
       {/* Grows with its content, so the pickers, the 270 px picture with its View button
           and an open View all show whole; nothing in the card scrolls under a finger. The
-          long parts fold closed (inChat). From the start it holds only what every card
-          surely shows, the pickers and the picture (about 375 px measured in a wide card,
-          450 px in a narrow one, where the pickers stack), so the thread barely moves as it
-          loads. A card without a picture (no WebGL) keeps that height. */}
-      <div className="compare-view-body min-h-[440px] @min-[40rem]/viewbody:min-h-[360px]">
+          long parts fold closed (inChat). While the twin loads, and once its picture shows,
+          it holds the pickers' and the picture's height (globals.css), so the thread barely
+          moves; a card that ends without a picture (no WebGL, a scan error) lets it go. */}
+      <div className="compare-view-body">
         <Avatar
           initialFocus={focus}
           {...(demo ? { initialSubjectId: DEMO_SUBJECT_ID } : {})}

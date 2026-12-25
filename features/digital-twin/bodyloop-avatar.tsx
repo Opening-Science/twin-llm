@@ -991,6 +991,30 @@ export const BodyLoopAvatar = ({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [hero, background, viewOpen, pickShown, resetView, closeView]);
+  // In a chat card (View over the panel) Escape closes View from anywhere in the card, the
+  // Body | Organs part above it included; only while View is open and the focus is in the
+  // card, so Escape elsewhere in the chat stays the chat's own.
+  useEffect(() => {
+    if (placement !== "over") return;
+    const card = document
+      .getElementById(viewFaceId)
+      ?.closest(".compare-view-body, .twin-view-grid");
+    if (!card) return;
+    const onKey = (event: Event) => {
+      if (
+        !(event instanceof KeyboardEvent) ||
+        event.key !== "Escape" ||
+        event.defaultPrevented
+      )
+        return;
+      if (keyTarget(event.target).inLayer) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeView();
+    };
+    card.addEventListener("keydown", onKey);
+    return () => card.removeEventListener("keydown", onKey);
+  }, [placement, viewFaceId, closeView]);
   // A person or scan without a model has no picture and so no View button, and Twin
   // Replay hides this one: View starts closed again.
   const shownSnapshotId = snapshot?.id ?? null;
@@ -2057,6 +2081,13 @@ export const BodyLoopAvatar = ({
               noPerson={biomarkers.status === "ok" && biomarkers.people.length === 0}
             />
           )}
+          {/* In a chat card the credits fold under "Source", in the picture's column like
+              the folds above; a scan focused on skin loads no atlas and has none. */}
+          {inChat &&
+          !environment.active &&
+          (body.kind === "demo" || anatomy.state.requested)
+            ? sourceFold(body.kind === "demo" ? annyLine : null)
+            : null}
           {environment.active ? pickCard : null}
         </div>
         {inEnvironment ? (
@@ -2209,7 +2240,7 @@ export const BodyLoopAvatar = ({
           ) : (
             <p className="text-muted-foreground mt-3 text-sm">{DEMO_NEEDS_WEBGL}</p>
           )}
-          {inChat ? sourceFold(annyLine) : annyLine}
+          {inChat ? null : annyLine}
         </>
       ) : (
         <>
@@ -2357,7 +2388,6 @@ export const BodyLoopAvatar = ({
                           panel: scanPanel,
                         },
                       )}
-                      {inChat ? sourceFold(null) : null}
                     </>
                   ) : readyMesh ? (
                     <p className="text-muted-foreground mt-3 text-sm">

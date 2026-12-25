@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { type KioskDay } from "@/packages/query-tools/kiosk-day";
 import { Button } from "@/infrastructure/ui-kit/button";
@@ -55,8 +55,6 @@ import { type MyDayState } from "./use-my-day";
  * line is drawn as the route wrote it; the notice and the placeholder note
  * always show with a day.
  */
-
-const TITLE_ID = "twin-my-day-title";
 
 /**
  * Above the beats, which scroll in their own box: Previous and Next
@@ -285,58 +283,60 @@ const BeatList = ({ state, day }: Readonly<{ state: MyDayState; day: KioskDay }>
   );
 };
 
-const WORTH_ID = "twin-worth-title";
-
 /**
  * The day's windows past a threshold, in words with an eye icon, never by
  * colour alone. Each names its time, signal, furthest value and rule as the
  * server wrote them, and can turn the twin to its beat.
  */
-const WorthALook = ({ state, day }: Readonly<{ state: MyDayState; day: KioskDay }>) => (
-  <section className="twin-worth" aria-labelledby={WORTH_ID}>
-    <h4 id={WORTH_ID} className="flex items-center gap-1 text-sm font-medium">
-      <EyeIcon />
-      {WORTH_A_LOOK}
-    </h4>
-    <p className="text-muted-foreground text-xs">{WORTH_A_LOOK_NOTE}</p>
-    {day.worth_a_look.length === 0 ? (
-      <p className="text-muted-foreground text-xs">{WORTH_A_LOOK_NONE}</p>
-    ) : (
-      <ul className="flex flex-col gap-2">
-        {day.worth_a_look.map((window, at) => {
-          // Blood and sensor glucose can both pass at the same time; the specimen tells them apart.
-          const index = day.beats.findIndex(
-            (beat) =>
-              beat.worth_a_look &&
-              beat.time === window.from &&
-              beat.measure === window.measure &&
-              beat.specimen === window.specimen,
-          );
-          return (
-            <li
-              key={`${window.measure}-${window.from}-${at}`}
-              className="flex flex-col gap-1"
-            >
-              <p className="text-sm">{worthALookLine(window)}</p>
-              <p className="text-muted-foreground text-xs">{window.rule}</p>
-              {index >= 0 ? (
-                <Button
-                  size="sm"
-                  variant="pill"
-                  className="self-start"
-                  aria-pressed={state.selected === index}
-                  onClick={() => state.onBeat(state.selected === index ? null : index)}
-                >
-                  {worthALookShow(window.from)}
-                </Button>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-    )}
-  </section>
-);
+// Ids from useId: several cards in one chat thread each have their own.
+const WorthALook = ({ state, day }: Readonly<{ state: MyDayState; day: KioskDay }>) => {
+  const worthId = useId();
+  return (
+    <section className="twin-worth" aria-labelledby={worthId}>
+      <h4 id={worthId} className="flex items-center gap-1 text-sm font-medium">
+        <EyeIcon />
+        {WORTH_A_LOOK}
+      </h4>
+      <p className="text-muted-foreground text-xs">{WORTH_A_LOOK_NOTE}</p>
+      {day.worth_a_look.length === 0 ? (
+        <p className="text-muted-foreground text-xs">{WORTH_A_LOOK_NONE}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {day.worth_a_look.map((window, at) => {
+            // Blood and sensor glucose can both pass at the same time; the specimen tells them apart.
+            const index = day.beats.findIndex(
+              (beat) =>
+                beat.worth_a_look &&
+                beat.time === window.from &&
+                beat.measure === window.measure &&
+                beat.specimen === window.specimen,
+            );
+            return (
+              <li
+                key={`${window.measure}-${window.from}-${at}`}
+                className="flex flex-col gap-1"
+              >
+                <p className="text-sm">{worthALookLine(window)}</p>
+                <p className="text-muted-foreground text-xs">{window.rule}</p>
+                {index >= 0 ? (
+                  <Button
+                    size="sm"
+                    variant="pill"
+                    className="self-start"
+                    aria-pressed={state.selected === index}
+                    onClick={() => state.onBeat(state.selected === index ? null : index)}
+                  >
+                    {worthALookShow(window.from)}
+                  </Button>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+};
 
 const DayNotes = ({ day, mock }: Readonly<{ day: KioskDay; mock: boolean }>) => (
   <div className="text-muted-foreground flex flex-col gap-1 text-xs">
@@ -364,16 +364,17 @@ export const MyDayPanel = ({
    */
   noPerson?: boolean;
 }>) => {
+  const titleId = useId();
   const mock = state.choice === MOCK_CHOICE;
   if (noPerson) {
     return (
       <section
         className="twin-my-day"
-        aria-labelledby={titled ? TITLE_ID : undefined}
+        aria-labelledby={titled ? titleId : undefined}
         aria-label={titled ? undefined : MY_DAY_TITLE}
       >
         {titled ? (
-          <h3 id={TITLE_ID} className="text-base font-medium">
+          <h3 id={titleId} className="text-base font-medium">
             {MY_DAY_TITLE}
           </h3>
         ) : null}
@@ -385,11 +386,11 @@ export const MyDayPanel = ({
   return (
     <section
       className="twin-my-day"
-      aria-labelledby={titled ? TITLE_ID : undefined}
+      aria-labelledby={titled ? titleId : undefined}
       aria-label={titled ? undefined : MY_DAY_TITLE}
     >
       {titled ? (
-        <h3 id={TITLE_ID} className="text-base font-medium">
+        <h3 id={titleId} className="text-base font-medium">
           {MY_DAY_TITLE}
         </h3>
       ) : null}
