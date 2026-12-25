@@ -78,10 +78,6 @@
   scrollbar-gutter: stable;
 }
 
-.twin-header-actions .twin-day-date-picker {
-  position: static;
-}
-
 /* Twin Replay and Twin Recap on Your Twin; Your Day's date tools and Close
    replay in the same place, so the header keeps its height across both. */
 .twin-header-actions {
@@ -98,10 +94,6 @@
 
 .twin-header-actions > div:empty {
   display: none;
-}
-
-.twin-header-actions .twin-day-date-popover {
-  inset-inline: auto 0;
 }
 
 /* Too narrow for the title and Your Day's tools on one line: two rows on both
