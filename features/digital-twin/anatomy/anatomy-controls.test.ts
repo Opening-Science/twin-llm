@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ATLASES } from "@/packages/anatomy/manifest";
+import { NERVE_ATTRIBUTION } from "@/packages/anatomy/nerves";
 
 import { AnatomyControls, AtlasCredit } from "./anatomy-controls";
 import {
@@ -639,7 +640,12 @@ describe("BodyParts3D's vessels in HRA female: both credits", () => {
 describe("full screen credits what is on screen", () => {
   const BODY = "The demo body's credit";
   const credits = (
-    options: Readonly<{ ct?: boolean; requested?: boolean; compact?: boolean }>,
+    options: Readonly<{
+      ct?: boolean;
+      requested?: boolean;
+      compact?: boolean;
+      load?: AnatomyState["load"];
+    }>,
   ) => {
     const html = renderToStaticMarkup(
       createElement(AnatomyControls, {
@@ -647,6 +653,7 @@ describe("full screen credits what is on screen", () => {
           ...initialAnatomyState,
           atlasId: "hra-f",
           requested: options.requested ?? true,
+          load: options.load ?? initialAnatomyState.load,
         },
         installed: ALL_INSTALLED,
         dispatch: () => undefined,
@@ -667,28 +674,37 @@ describe("full screen credits what is on screen", () => {
       atlas: html.includes(ATLASES["hra-f"].attribution),
       ct: html.includes(CT_REFERENCE_CREDIT),
       body: html.includes(BODY),
+      nerves: html.includes(NERVE_ATTRIBUTION),
     };
   };
+  const only = (...shown: readonly string[]) => ({
+    atlas: shown.includes("atlas"),
+    ct: shown.includes("ct"),
+    body: shown.includes("body"),
+    nerves: shown.includes("nerves"),
+  });
 
   test("the demo body and its atlas, each with its own credit", () => {
-    expect(credits({})).toEqual({ atlas: true, ct: false, body: true });
+    expect(credits({})).toEqual(only("atlas", "body"));
   });
 
   test("the body alone before any atlas is asked for", () => {
-    expect(credits({ requested: false })).toEqual({
-      atlas: false,
-      ct: false,
-      body: true,
-    });
+    expect(credits({ requested: false })).toEqual(only("body"));
   });
 
   test("the CT reference alone while it stands in for both", () => {
-    expect(credits({ ct: true })).toEqual({ atlas: false, ct: true, body: false });
+    expect(credits({ ct: true })).toEqual(only("ct"));
     expect(credits({ ct: true, requested: false }).ct).toBe(true);
   });
 
   test("none beside the page's own", () => {
-    expect(credits({ compact: true })).toEqual({ atlas: false, ct: false, body: false });
+    expect(credits({ compact: true })).toEqual(only());
+  });
+
+  test("the nerves' own credit while the loaded atlas has them", () => {
+    const load = ready({ groups: [{ key: "brachialplexus", label: "Brachial plexus" }] });
+    expect(credits({ load })).toEqual(only("atlas", "body", "nerves"));
+    expect(credits({ load, ct: true })).toEqual(only("ct"));
   });
 });
 
