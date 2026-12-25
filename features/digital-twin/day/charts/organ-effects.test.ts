@@ -119,7 +119,7 @@ test("a sweep for a marker an organ makes says only that", () => {
   const sweep = chartOrganCues(chart("Total protein"), data, adult).find(
     ({ effect }) => effect === "sweep",
   );
-  expect(sweep?.label).toBe("The liver making total protein");
+  expect(sweep?.label).toBe("The liver making most of the total protein");
 });
 
 test("the gauge needs a position: no range, or a range that needs an unknown fact, gives none", () => {
@@ -138,7 +138,7 @@ test("the gauge needs a position: no range, or a range that needs an unknown fac
   expect(gauge?.label).toContain("within the published range");
 });
 
-test("lipid wavefronts run from the liver, and HDL back to it; brightness follows the position", () => {
+test("lipid wavefronts run from the liver, and HDL back to it, at one brightness", () => {
   const wave = (label: string, context = {}) =>
     chartOrganCues(chart(label), data, context).find(({ effect }) => effect === "wave");
   expect(wave("Total cholesterol", adult)).toMatchObject({
@@ -147,8 +147,9 @@ test("lipid wavefronts run from the liver, and HDL back to it; brightness follow
     intensity: 0.7,
   });
   expect(wave("HDL cholesterol")).toMatchObject({ from: "liver", direction: "in" });
-  // No published range (Lp(a)) or one needing an unknown fact: a fixed brightness.
-  expect(wave("Lp(a)")?.intensity).toBe(0.6);
+  // With no published range (Lp(a)), or a range needing an unknown fact, the same.
+  expect(wave("Lp(a)")?.intensity).toBe(0.7);
+  expect(wave("Total cholesterol")?.intensity).toBe(0.7);
 });
 
 test("over a range, only a result from late the day before shows, for the rest of its time", () => {

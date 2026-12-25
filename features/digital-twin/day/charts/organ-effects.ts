@@ -56,7 +56,9 @@ export const ORGAN_WORK: Readonly<
     Readonly<{ groups: readonly string[]; verb: string; wholeBody?: boolean }>
   >
 > = {
-  "2885-2": { groups: ["liver"], verb: "making" }, // Total protein (BM-125)
+  // Total protein (BM-125): the liver makes albumin and most globulins, not the
+  // antibodies, so "most of", not all of it.
+  "2885-2": { groups: ["liver"], verb: "making most of the" },
   "13967-5": { groups: ["liver"], verb: "making" }, // SHBG (BM-346)
   "2951-2": { groups: ["kidney"], verb: "filtering", wholeBody: true }, // Sodium (BM-286)
   "2823-3": { groups: ["kidney"], verb: "filtering", wholeBody: true }, // Potassium (BM-177)
@@ -160,7 +162,8 @@ function placed(chart: PlanChart, row: DayObservation, population: PopulationCon
   return gauge ? { position: placement.position, ...gauge } : null;
 }
 
-const WAVE_INTENSITY = { below: 0.45, within: 0.7, above: 1 } as const;
+/** One brightness for every wavefront: an effect never brightens by where a value sits (`AtlasOrganCue`). */
+const WAVE_INTENSITY = 0.7;
 /** Organ names for the caption, where a group key is not how a person names the organ. */
 const ORGAN_NAMES: Readonly<Record<string, string>> = {
   smallintestine: "intestines",
@@ -229,7 +232,7 @@ function heldCues(
         from,
         direction: back && from === "liver" ? "in" : "out",
         color: ORGAN_EFFECT_COLOR.wave,
-        intensity: place ? WAVE_INTENSITY[place.position] : 0.6,
+        intensity: WAVE_INTENSITY,
         label: (back && from === "liver" ? COPY.waveIn : COPY.waveOut)(
           label,
           organName(from),
@@ -279,6 +282,52 @@ function heldCues(
   return [];
 }
 
+type Timed = Readonly<{ row: DayObservation; at: number }>;
+const timedCache = new WeakMap<
+  readonly DayObservation[],
+  Readonly<{
+    timed: readonly Timed[];
+    byDay: ReadonlyMap<string, readonly DayObservation[]>;
+  }>
+>();
+/**
+ * A chart's results with their times read, in time order, and by day: read
+ * once per list of results, not again for every loaded day of a range.
+ */
+function timedRows(observations: readonly DayObservation[]) {
+  const cached = timedCache.get(observations);
+  if (cached) return cached;
+  const timed = observations
+    .map((row) => ({ row, at: Date.parse(row.at) }))
+    .filter(({ row, at }) => Number.isFinite(row.value) && Number.isFinite(at))
+    .sort((a, b) => a.at - b.at);
+  const byDay = new Map<string, DayObservation[]>();
+  for (const { row } of timed) byDay.set(row.day, [...(byDay.get(row.day) ?? []), row]);
+  const made = { timed, byDay };
+  timedCache.set(observations, made);
+  return made;
+}
+
+/** The last result from a day before `day`, taken after `after` and before `dayStart` (epoch ms). */
+function lastBefore(
+  timed: readonly Timed[],
+  day: string,
+  after: number,
+  dayStart: number,
+) {
+  let low = 0;
+  let high = timed.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (timed[middle]!.at <= after) low = middle + 1;
+    else high = middle;
+  }
+  let last: DayObservation | undefined;
+  for (let i = low; i < timed.length && timed[i]!.at < dayStart; i++)
+    if (timed[i]!.row.day < day) last = timed[i]!.row;
+  return last;
+}
+
 /**
  * A chart's organ cues for one replay day: a ripple at each sample's time, and
  * its main effect for an hour of replay time after each result (`SHOW_MS`;
@@ -297,19 +346,12 @@ export function chartOrganCues(
   const dayStart = start.getTime();
   const dayEnd = end.getTime();
   const showMs = carry ? RANGE_SHOW_MS : SHOW_MS;
-  const rows = (chart.observations ?? [])
-    .filter(
-      (row) =>
-        Number.isFinite(row.value) &&
-        Number.isFinite(Date.parse(row.at)) &&
-        (row.day === day.day || (carry && row.day < day.day)),
-    )
-    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  const today = rows.filter((row) => row.day === day.day);
+  const { timed, byDay } = timedRows(chart.observations ?? []);
+  const today = byDay.get(day.day) ?? [];
   // Over a range, a result from late the day before still has the rest of its time.
-  const before = rows
-    .filter((row) => row.day < day.day && Date.parse(row.at) + showMs > dayStart)
-    .at(-1);
+  const before = carry
+    ? lastBefore(timed, day.day, dayStart - showMs, dayStart)
+    : undefined;
   const label = chart.label ?? today[0]?.label ?? "";
   const cues: ReplayOrganCue[] = [];
   const shown = [...(before ? [before] : []), ...today];
