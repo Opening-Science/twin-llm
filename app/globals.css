@@ -230,7 +230,8 @@
 @container replay (min-width: 42rem) {
   .twin-workspace-controls .twin-panel-top {
     position: sticky;
-    top: 0;
+    /* The box's own padding is above it, so it pins to the edge, not a row lower. */
+    top: -0.75rem;
     z-index: 4;
     margin-block: -0.75rem;
     padding-block: 0.75rem;
@@ -238,10 +239,8 @@
   }
   /* What is scrolled to stands under that group; its height is measured (bodyloop-avatar). */
   .twin-workspace-controls
-    :is(
-      .twin-body-panel,
-      .twin-body-panel :is(button, input, summary, li),
-      .twin-view-layer :is(button, a, input, select, summary)
+    :is(.twin-body-panel, button, a, input, select, summary, li, [tabindex]):not(
+      .twin-panel-top *
     ) {
     scroll-margin-top: calc(var(--twin-panel-top, 8.75rem) + 0.25rem);
   }
@@ -252,10 +251,8 @@
     top: calc(var(--page-block) + min(var(--twin-pane-height), 45svh));
   }
   .twin-workspace-controls:has(.take-apart-range)
-    :is(
-      .twin-body-panel,
-      .twin-body-panel :is(button, input, summary, li),
-      .twin-view-layer :is(button, a, input, select, summary)
+    :is(.twin-body-panel, button, a, input, select, summary, li, [tabindex]):not(
+      .twin-panel-top *
     ) {
     scroll-margin-top: calc(
       var(--page-block) + min(var(--twin-pane-height), 45svh) +

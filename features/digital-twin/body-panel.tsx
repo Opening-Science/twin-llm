@@ -30,6 +30,8 @@ export const PANEL_SEARCH_HINT: Readonly<Record<PanelTab, string>> = {
   biomarkers: "Find a biomarker",
   measures: "Find a measurement",
 };
+/** For an atlas that is one mesh per system: no organ of its own to find. */
+export const PANEL_SEARCH_SYSTEMS = "Find a body system";
 export const PANEL_EMPTY = "None shown.";
 export const PANEL_NO_MATCH = "Nothing matches.";
 /** What an open panel says when it has nothing to list yet. */
@@ -61,6 +63,8 @@ export type PartsModel = Readonly<{
   card: ReactNode;
   /** The loaded atlas's organs and systems; empty while the organs do not show. */
   rows: readonly PanelRow[];
+  /** The rows are whole systems only, no single organs. */
+  systemsOnly?: boolean | undefined;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   /** Said over the rows, such as that the lit part is hidden. */
@@ -570,7 +574,11 @@ export const BodyPanel = ({
         <Field
           type="search"
           label={PANEL_SEARCH_LABEL}
-          placeholder={PANEL_SEARCH_HINT[activeTab]}
+          placeholder={
+            activeTab === "parts" && parts?.systemsOnly
+              ? PANEL_SEARCH_SYSTEMS
+              : PANEL_SEARCH_HINT[activeTab]
+          }
           value={query}
           onChange={(event) => onPanel({ type: "query", query: event.target.value })}
         />

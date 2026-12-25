@@ -23,6 +23,7 @@ import {
   PANEL_EMPTY,
   PANEL_APART_PROMPT,
   PANEL_PICK_PROMPT,
+  PANEL_SEARCH_SYSTEMS,
   PANEL_SEARCH_LABEL,
   PanelRowButton,
   propertyRows,
@@ -547,6 +548,9 @@ describe("Biomarkers tab", () => {
     expect(hint("parts")).toBe("Find an organ or body system");
     expect(hint("biomarkers")).toBe("Find a biomarker");
     expect(hint("measures")).toBe("Find a measurement");
+    expect(panel({ parts: parts({ rows: PART_ROWS, systemsOnly: true }) })).toContain(
+      `placeholder="${PANEL_SEARCH_SYSTEMS}"`,
+    );
   });
 
   test("the tabs read Parts, Biomarkers, Measurements; the Demo has the first two", () => {

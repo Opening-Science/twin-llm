@@ -394,13 +394,14 @@ export const TwinSidePanel = ({
   /** View, the panel's second face: shown in place of the tabs while open. */
   view?: ReactNode;
 }>) => (
+  // In Your Twin its boxes give way (`contents`), so the pinned group stays in sight down
+  // the whole panel, past the tabs, and not only while they show.
   // While View is open it takes the panel's place in the normal flow, so the card grows
   // with it and nothing scrolls inside; the panel stays mounted, hidden (its open
   // tab kept), and comes back when View closes.
   <div
     className={cn(
-      "flex min-h-0 flex-col",
-      inControls ? undefined : "twin-side-panel",
+      inControls ? "contents" : "twin-side-panel flex min-h-0 flex-col",
       view ? "max-h-none lg:max-h-none" : undefined,
     )}
   >
@@ -410,9 +411,10 @@ export const TwinSidePanel = ({
         view
           ? undefined
           : cn(
-              "flex min-h-0 flex-col gap-3",
               // In Your Twin the controls section around it is the panel's frame.
-              inControls ? undefined : "bg-card border-input rounded-md border p-2",
+              inControls
+                ? "contents"
+                : "bg-card border-input flex min-h-0 flex-col gap-3 rounded-md border p-2",
             )
       }
     >
@@ -2038,7 +2040,8 @@ export const BodyLoopAvatar = ({
           inEnvironment
             ? "twin-environment"
             : hero
-              ? "mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3"
+              ? // A column, not a grid: a grid row would keep the pinned group in its place.
+                "mt-4 flex min-w-0 flex-col gap-3"
               : "twin-view-grid"
         }
       >
@@ -2098,6 +2101,8 @@ export const BodyLoopAvatar = ({
                   card: partCard,
                   // Taken apart, the atlas that lights is not drawn, so there is no list.
                   rows: organsOn && !apartOn ? partRows(atlasLoad) : [],
+                  systemsOnly:
+                    atlasLoad.kind === "ready" && atlasLoad.groups.length === 0,
                   note: organsOn && !apartOn ? partsNote(anatomy.state) : null,
                   prompt: apartOn ? PANEL_APART_PROMPT : undefined,
                   selectedId: highlightValue(anatomy.state.highlight),
