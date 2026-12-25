@@ -21,6 +21,7 @@ import {
   type ChartOrganCueList,
   createActiveOrganSelector,
   normalizeOrganCues,
+  organCueSets,
 } from "./replay-organ-cues";
 import {
   createReplayTransport,
@@ -143,6 +144,17 @@ export function useReplayOrganCues() {
     };
   }, [transport, lists]);
   return useSyncExternalStore(transport.subscribe, getSnapshot, getServerSnapshot);
+}
+
+/** Every set of organ effects the replay shows together, wherever its cursor is. */
+export function useReplayOrganCueSets() {
+  const transport = useTransport();
+  const lists = useContext(OrganCueContext);
+  return useMemo(
+    () =>
+      organCueSets(normalizeOrganCues(lists, transport.getServerSnapshot().selection)),
+    [transport, lists],
+  );
 }
 
 /**

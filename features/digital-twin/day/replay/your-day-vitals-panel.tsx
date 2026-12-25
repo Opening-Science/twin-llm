@@ -10,6 +10,7 @@ import { type GlucoseStatus } from "../../anatomy/glucose-flow";
 import {
   useReplayGlowCues,
   useReplayOrganCues,
+  useReplayOrganCueSets,
   useReplaySnapshot,
 } from "../../replay/replay-provider";
 import { type AtlasOrganCue } from "../../replay/replay-organ-cues";
@@ -282,6 +283,91 @@ export function YourDayVitalsPanel({
   );
 }
 
+/** The caption's lines for the effects showing together, each once. */
+function organEffectLines(cues: readonly AtlasOrganCue[], zone: string) {
+  // Ripples of one sample time are one line naming every chart sampled then.
+  const samples = new Map<number, string[]>();
+  for (const { effect, at, label } of cues) {
+    if (effect !== "ripple" || at === undefined) continue;
+    const names = samples.get(at) ?? [];
+    if (!names.includes(label)) names.push(label);
+    samples.set(at, names);
+  }
+  return [
+    ...[...samples].map(([at, names]) =>
+      YOUR_DAY_COPY.organEffects.ripple(localClock(new Date(at), zone).time, names),
+    ),
+    ...new Set(
+      cues.filter(({ effect }) => effect !== "ripple").map(({ label }) => label),
+    ),
+  ];
+}
+
+const CAPTION_TEXT = "text-muted-foreground px-2 py-2 text-xs";
+
+function OrganEffectsText({
+  lines,
+  range,
+}: Readonly<{ lines: readonly string[]; range: boolean }>) {
+  return (
+    <>
+      <ul className="space-y-0.5">
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+      <p className="mt-1">{YOUR_DAY_COPY.organEffects.note(range)}</p>
+    </>
+  );
+}
+
+/**
+ * The organ-effects caption for the replay on screen, at the top of the chart
+ * column beside the picture (below it on a phone), so it is seen without
+ * scrolling and covers nothing drawn. Every caption this replay will show lies
+ * unseen in the same grid cell, so the place is as tall as the tallest one at
+ * any width, and the cards below do not jump as lines come and go. A replay
+ * without organ effects keeps no place.
+ */
+export function ReplayOrganEffectsCaption({ range }: Readonly<{ range: boolean }>) {
+  const { selection, status } = useReplaySnapshot();
+  const cues = useReplayOrganCues();
+  const sets = useReplayOrganCueSets();
+  const zone = selection.time_zone;
+  const places = useMemo(() => {
+    // Captions that differ only in their digits (a time, a reading) need the same place.
+    const byShape = new Map<string, readonly string[]>();
+    for (const set of sets) {
+      const lines = organEffectLines(set, zone);
+      const shape = lines.join("\n").replace(/\d/g, "0");
+      if (lines.length > 0 && !byShape.has(shape)) byShape.set(shape, lines);
+    }
+    return [...byShape];
+  }, [sets, zone]);
+  return (
+    <div className="grid shrink-0" data-organ-effects-caption="">
+      {places.map(([shape, lines]) => (
+        <div
+          key={shape}
+          aria-hidden="true"
+          className={cn(CAPTION_TEXT, "invisible [grid-area:1/1]")}
+          data-organ-effects-place=""
+        >
+          <OrganEffectsText lines={lines} range={range} />
+        </div>
+      ))}
+      <div className="min-w-0 [grid-area:1/1]">
+        <OrganEffectsCaption
+          cues={cues}
+          playing={status === "playing"}
+          zone={zone}
+          range={range}
+        />
+      </div>
+    </div>
+  );
+}
+
 /**
  * What the organ effects under the cursor show, in words: the gauge's position,
  * and the sweep's "filtering" or "making", which the picture alone cannot say.
@@ -289,30 +375,6 @@ export function YourDayVitalsPanel({
  * replay plays (a range changes them every few seconds); the lines stay
  * readable.
  */
-/**
- * The organ-effects caption for the replay on screen, at the top of the chart
- * column beside the picture (below it on a phone), so it is seen without
- * scrolling and covers nothing drawn. `reserve` keeps its place while the
- * replay has organ effects, so the cards below do not jump as lines come and go.
- */
-export function ReplayOrganEffectsCaption({
-  range,
-  reserve,
-}: Readonly<{ range: boolean; reserve: boolean }>) {
-  const { selection, status } = useReplaySnapshot();
-  const cues = useReplayOrganCues();
-  return (
-    <div className={cn("shrink-0", reserve && "min-h-16")} data-organ-effects-caption="">
-      <OrganEffectsCaption
-        cues={cues}
-        playing={status === "playing"}
-        zone={selection.time_zone}
-        range={range}
-      />
-    </div>
-  );
-}
-
 export function OrganEffectsCaption({
   cues,
   playing,
@@ -326,38 +388,15 @@ export function OrganEffectsCaption({
   /** A range shows each result for longer (`RANGE_SHOW_MS`). */
   range: boolean;
 }>) {
-  // Ripples of one sample time are one line naming every chart sampled then.
-  const samples = new Map<number, string[]>();
-  for (const { effect, at, label } of cues) {
-    if (effect !== "ripple" || at === undefined) continue;
-    const names = samples.get(at) ?? [];
-    if (!names.includes(label)) names.push(label);
-    samples.set(at, names);
-  }
-  const lines = [
-    ...[...samples].map(([at, names]) =>
-      YOUR_DAY_COPY.organEffects.ripple(localClock(new Date(at), zone).time, names),
-    ),
-    ...new Set(
-      cues.filter(({ effect }) => effect !== "ripple").map(({ label }) => label),
-    ),
-  ];
+  const lines = organEffectLines(cues, zone);
   // One live region that stays: read out what shows when the replay stops,
   // never at every change while it plays (a range changes it every few seconds).
   const spoken = playing ? "" : lines.join(" ");
   return (
     <>
       {lines.length > 0 && (
-        <section
-          aria-label={YOUR_DAY_COPY.organEffects.region}
-          className="text-muted-foreground px-2 pt-2 text-xs"
-        >
-          <ul className="space-y-0.5">
-            {lines.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-          <p className="mt-1">{YOUR_DAY_COPY.organEffects.note(range)}</p>
+        <section aria-label={YOUR_DAY_COPY.organEffects.region} className={CAPTION_TEXT}>
+          <OrganEffectsText lines={lines} range={range} />
         </section>
       )}
       <p className="sr-only" aria-live="polite" data-organ-effects-live="">

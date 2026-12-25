@@ -89,5 +89,17 @@ export function normalizeOrganCues(
   );
 }
 
+/**
+ * What shows at each cue's start: every set of effects the replay shows
+ * together, or a larger one (an effect ending only takes away from a set).
+ */
+export function organCueSets(
+  cues: readonly ReplayOrganCue[],
+): readonly (readonly ReplayOrganCue[])[] {
+  return [...new Set(cues.map(({ startMs }) => startMs))].map((at) =>
+    cues.filter(({ startMs, endMs }) => startMs <= at && at < endMs),
+  );
+}
+
 export const createActiveOrganSelector = (cues: readonly ReplayOrganCue[]) =>
   createActiveCueSelector(cues, NO_ORGAN_CUES);

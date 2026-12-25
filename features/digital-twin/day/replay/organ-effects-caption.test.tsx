@@ -34,31 +34,54 @@ test("with nothing to say, the live region is still there, empty", () => {
   expect(html).not.toContain("Synthetic");
 });
 
-test("while the replay has organ effects, the caption keeps its place", async () => {
+test("the caption keeps the place of every caption its replay will show", async () => {
   const { ReplayProvider } = await import("../../replay/replay-provider");
   const { ReplayOrganEffectsCaption } = await import("./your-day-vitals-panel");
   const { yourDayReplayFixtures } = await import("../data/your-day-replay-demo");
   const { selection } = yourDayReplayFixtures().find(
     ({ selection }) => selection.day === "2026-10-27",
   )!;
-  const lists = [
-    {
-      chartId: "synthetic",
-      selection,
-      cues: [
-        { ...cues[0]!, color: "#ffffff", startMs: 0, endMs: Number.MAX_SAFE_INTEGER },
-      ],
-    },
-  ];
-  const render = (reserve: boolean, organCueLists = lists) =>
+  const cue = (label: string, startMs: number, endMs: number) => ({
+    ...cues[0]!,
+    color: "#ffffff",
+    label,
+    startMs,
+    endMs,
+  });
+  const render = (shown: ReturnType<typeof cue>[]) =>
     renderToStaticMarkup(
-      <ReplayProvider selection={selection} organCueLists={organCueLists}>
-        <ReplayOrganEffectsCaption range={false} reserve={reserve} />
+      <ReplayProvider
+        selection={selection}
+        organCueLists={
+          shown.length ? [{ chartId: "synthetic", selection, cues: shown }] : []
+        }
+      >
+        <ReplayOrganEffectsCaption range={false} />
       </ReplayProvider>,
     );
-  expect(render(true)).toContain("Synthetic sweep");
-  expect(render(true)).toContain("min-h-16");
-  // No organ effects in the replay: no reserved space.
-  expect(render(false, [])).not.toContain("min-h-16");
-  expect(render(false, [])).not.toContain("Synthetic sweep");
+  const places = (html: string) =>
+    html
+      .split("<div")
+      .filter((part) => part.includes("data-organ-effects-place"))
+      .map((part) => {
+        expect(part).toContain('aria-hidden="true"');
+        expect(part).toContain("invisible");
+        return [...part.matchAll(/<li>(.*?)<\/li>/g)].map(([, line]) => line);
+      });
+  // Long before the replay's day: nothing shows yet, and the place is already kept.
+  const html = render([
+    cue("Lungs 97 %", 0, 10),
+    cue("Kidneys", 20, 40),
+    cue("Liver", 30, 50),
+    cue("Lungs 96 %", 60, 70),
+  ]);
+  expect(html).not.toContain("<section");
+  // Effects that overlap are one taller caption; ones that differ in digits, one place.
+  expect(places(html)).toEqual([["Lungs 97 %"], ["Kidneys"], ["Kidneys", "Liver"]]);
+  // No organ effects in the replay: no place kept.
+  expect(places(render([]))).toEqual([]);
+  // What shows under the cursor is there to read, once, beside the unseen places.
+  const showing = render([cue("Liver", 0, Number.MAX_SAFE_INTEGER)]);
+  expect(showing.match(/<section/g)).toHaveLength(1);
+  expect(places(showing)).toEqual([["Liver"]]);
 });

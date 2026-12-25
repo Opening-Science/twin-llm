@@ -186,8 +186,8 @@ facing the view, burn out to white and lose their shape.
 The caption says the reading in words. Each effect has one colour, never a warning
 colour. Reduced motion freezes sweeps and waves and shows a steady soft light
 in place of the ring. A caption at the top of the chart column, beside the view
-(under it on a phone), says in words what each effect shows, and keeps its place
-while the replay has organ effects. For sodium and potassium it says the sweep shows the kidneys' role in
+(under it on a phone), says in words what each effect shows, and keeps the
+place of the tallest caption its replay will show, so the cards below never jump. For sodium and potassium it says the sweep shows the kidneys' role in
 filtering them, not where they are, since both are held throughout the body. The demo's 27 October has a synthetic panel to try it, spread over
 the day two or so markers at a time so the effects follow one another: a stool
 sample at 07:10 (calprotectin), total cholesterol with the morning draw at

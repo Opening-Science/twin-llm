@@ -696,8 +696,6 @@ export function YourDayLayout({
       { ...demoIdentity, day: range.start },
     );
   }, [range, demoDays, demoIdentity, rangeTimeline]);
-  // While the replay has organ effects, the caption keeps its place (`ReplayOrganEffectsCaption`).
-  const organEffectsOn = drawnOrgan.length > 0;
   const vitalsFor = (day: string) => (
     <div className="space-y-2 empty:hidden">
       <YourDayVitalsPanel
@@ -756,7 +754,7 @@ export function YourDayLayout({
                 <>
                   {vitalsFor(day)}
                   <TwinWorkspacePanel>
-                    <ReplayOrganEffectsCaption range reserve={organEffectsOn} />
+                    <ReplayOrganEffectsCaption range />
                     <div
                       className="your-day-range-panel flex min-w-0 flex-col gap-4"
                       aria-busy={busy || undefined}
@@ -776,7 +774,7 @@ export function YourDayLayout({
           )}
           {range ? null : (
             <TwinWorkspacePanel>
-              <ReplayOrganEffectsCaption range={false} reserve={organEffectsOn} />
+              <ReplayOrganEffectsCaption range={false} />
               {notice && <div className="flex min-w-0 flex-col gap-4 pb-4">{notice}</div>}
               <section
                 aria-labelledby="your-day-charts"
