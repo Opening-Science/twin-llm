@@ -44,9 +44,9 @@ export const IMPORT_FORMATS: readonly ImportFormat[] = [
   },
   {
     kind: "wearable",
-    label: "Wearable export (Oura, Whoop, Google)",
+    label: "Wearable export (Oura, WHOOP, Google)",
     detail:
-      "An Oura JSON or trends CSV, Whoop CSVs, or Fitbit JSON from Google Takeout, alone or in a zip. Files it does not know are listed.",
+      "An Oura JSON or trends CSV, WHOOP CSVs, or Fitbit JSON from Google Takeout, alone or in a zip. Files it does not know are listed.",
     accept: ".zip,.csv,.json,application/zip,text/csv,application/json",
   },
   {

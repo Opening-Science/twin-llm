@@ -65,9 +65,9 @@ const COPY: Readonly<Record<WearableSyncProvider, SyncCopy>> = {
     failed: "Could not sync Oura data. Reconnect and try again.",
   },
   whoop: {
-    unconfigured: "Whoop is not configured.",
-    signIn: "Sign in to sync Whoop.",
-    failed: "Could not sync Whoop data. Reconnect and try again.",
+    unconfigured: "WHOOP is not configured.",
+    signIn: "Sign in to sync WHOOP.",
+    failed: "Could not sync WHOOP data. Reconnect and try again.",
   },
   "google-health": {
     unconfigured: "Google Health is not configured.",

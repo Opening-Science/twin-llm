@@ -48,7 +48,7 @@ const rows: readonly {
   },
   {
     id: "whoop",
-    label: "Whoop",
+    label: "WHOOP",
     hint: "Recovery, strain, sleep performance",
     authorizeHref: "/api/whoop/authorize",
   },

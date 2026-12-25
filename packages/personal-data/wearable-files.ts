@@ -12,7 +12,7 @@ import type { UnmappedTally } from "./wearable-measures";
 
 export type WearableLayout = Readonly<{
   id: string;
-  /** Shown in the review: "Whoop sleeps". */
+  /** Shown in the review: "WHOOP sleeps". */
   label: string;
   matches: (fileName: string, text: string) => boolean;
   read: (

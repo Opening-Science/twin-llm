@@ -55,6 +55,19 @@ describe("the `@` sources list", () => {
     );
   });
 
+  test("WHOOP is spelled as the chip spells it, and typing in lower case still finds it", () => {
+    const options = sourceOptions(facts, {
+      oura: false,
+      whoop: true,
+      googleHealth: false,
+    });
+    const [whoop] = matchSources("who", options);
+    expect(whoop?.name).toBe("WHOOP");
+    expect(withMention("Recovery from @who", whoop ?? IMPORT_FILE)).toBe(
+      "Recovery from @WHOOP ",
+    );
+  });
+
   test("keys: arrows move, Enter and Tab pick, Escape closes", () => {
     expect(sourceKey("ArrowDown", 2, 3)).toEqual({ kind: "move", index: 0 });
     expect(sourceKey("ArrowUp", 0, 3)).toEqual({ kind: "move", index: 2 });
