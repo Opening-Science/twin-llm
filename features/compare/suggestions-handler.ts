@@ -34,6 +34,8 @@ export type SuggestionsDeps = Readonly<{
     scope: SessionScope,
     input: CoverageInput,
   ) => Promise<CoverageResult | ToolRefusal>;
+  /** Whether the person switched off chat's use of their wearable readings. */
+  wearablesOff: (actor: string) => Promise<boolean>;
   /** Linked wearable key families and their readings; null when none can be read. */
   loadWearables: (actor: string) => Promise<Readonly<{
     keys: readonly string[];
@@ -75,6 +77,7 @@ const personal = async (
   deps: SuggestionsDeps,
   scope: SessionScope,
 ): Promise<Suggestions> => {
+  if (await deps.wearablesOff(scope.actor)) return NO_SUGGESTIONS;
   const linked = await deps.loadWearables(scope.actor);
   if (linked === null) return NO_SUGGESTIONS;
   const keys = [...new Set(linked.keys)].filter((key) => wearableFamilyOf(key) !== null);
