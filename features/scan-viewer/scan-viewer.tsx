@@ -399,7 +399,7 @@ export const ScanViewer = ({
         )}
       </div>
 
-      <aside className="surface flex min-w-0 flex-col gap-4 self-start p-4">
+      <aside className="surface p-panel flex min-w-0 flex-col gap-4 self-start">
         {viewOpen ? (
           // Not a named region: the View button and the heading already say "View".
           <section id={viewId} ref={face} className="twin-view-face">

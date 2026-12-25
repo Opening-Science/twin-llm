@@ -4307,11 +4307,11 @@
 .scan-stage {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-row);
   border-radius: var(--radius-xl);
-  background: #000;
+  background: #000; /* a CT picture is read on black, in both themes */
   color: var(--foreground);
-  padding: 0.75rem;
+  padding: var(--card-pad-narrow);
 }
 .scan-stage .segmented {
   border-color: transparent;
@@ -4326,9 +4326,9 @@
   position: static;
   box-shadow: none;
 }
-@media (min-width: 40rem) {
+@media (width >= 40rem) {
   .scan-stage {
-    padding: 1rem;
+    padding: var(--card-pad);
   }
 }
 /* On a phone or any touch screen the rows are taller for a finger; a phone shows no keys. */
