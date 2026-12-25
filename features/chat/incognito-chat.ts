@@ -88,7 +88,11 @@ export type IncognitoChatDeps = Readonly<{
   /** The person's app user id; reads only, never creates one. */
   findAppUserId: (actorId: string) => Promise<string | null>;
   settings: () => ChatProviderSettings;
-  loadWearables: (mode: DataMode, appUserId: string) => Promise<WearableContext>;
+  loadWearables: (
+    mode: DataMode,
+    appUserId: string,
+    disabled: readonly KnowledgeSourceId[],
+  ) => Promise<WearableContext>;
   loadDisabledSources: (appUserId: string) => Promise<readonly KnowledgeSourceId[]>;
   appendAudit: (input: AppendInput) => Promise<unknown>;
   findSkill: (name: string, appUserId: string) => Promise<TurnSkill | null>;
@@ -162,10 +166,10 @@ export const createIncognitoChatHandler = (deps: IncognitoChatDeps) => {
       // Nothing was stored, so the thread is this answer alone; the history
       // check in `createStartAnswer` still reads the messages sent.
       loadGenomeThread: async () => ({ threadId: sessionId, usedGenome: false }),
-      loadWearables: (mode) =>
+      loadWearables: (mode, _appUserId, disabled) =>
         appUserId === null
           ? Promise.resolve(NO_WEARABLES)
-          : deps.loadWearables(mode, appUserId),
+          : deps.loadWearables(mode, appUserId, disabled),
       loadDisabledSources: () =>
         appUserId === null ? Promise.resolve([]) : deps.loadDisabledSources(appUserId),
       appendAudit: deps.appendAudit,
