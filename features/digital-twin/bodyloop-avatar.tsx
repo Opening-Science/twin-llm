@@ -176,7 +176,6 @@ import {
   isResetKey,
   keyTarget,
   onFullScreenChange,
-  resetKeyShown,
   viewEscapeAction,
   viewPlacement,
 } from "./view-keys";
@@ -1871,11 +1870,10 @@ export const BodyLoopAvatar = ({
         ? { on: chambersWanted, onToggle: toggleChambers }
         : undefined,
     };
-    const viewFace = (sheet: boolean) => (
+    const viewFace = (
       <ViewFace
         id={viewFaceId}
-        sheet={sheet}
-        resetKey={resetKeyShown(placement)}
+        placement={placement}
         onClose={closeView}
         toolbar={toolbar}
         onReset={resetView}
@@ -1901,7 +1899,7 @@ export const BodyLoopAvatar = ({
       <div className="twin-view-layer">
         {rail.anatomy("panel-bare")}
         <hr />
-        {viewFace(false)}
+        {viewFace}
       </div>
     );
     return (
@@ -1985,7 +1983,7 @@ export const BodyLoopAvatar = ({
                     title={VIEW_TITLE}
                     modal={false}
                   >
-                    {viewFace(true)}
+                    {viewFace}
                   </BottomSheet>,
                   document.body,
                 )
