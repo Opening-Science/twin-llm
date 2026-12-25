@@ -42,7 +42,7 @@ const PROVIDER_NAMES: Readonly<Record<ServerEnv["LLM_PROVIDER"], string>> = {
 
 const WEARABLE_CLOUDS = [
   { name: "Wearable sync (Oura)", id: "OURA_CLIENT_ID", secret: "OURA_CLIENT_SECRET" },
-  { name: "Wearable sync (Whoop)", id: "WHOOP_CLIENT_ID", secret: "WHOOP_CLIENT_SECRET" },
+  { name: "Wearable sync (WHOOP)", id: "WHOOP_CLIENT_ID", secret: "WHOOP_CLIENT_SECRET" },
   {
     name: "Wearable sync (Google Health)",
     id: "GOOGLE_HEALTH_CLIENT_ID",

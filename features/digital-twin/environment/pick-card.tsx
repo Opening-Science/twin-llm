@@ -71,6 +71,8 @@ export type PickCardProps = Readonly<{
    * it would cover it.
    */
   docked?: boolean;
+  /** The Organs view is on, so the body outline need not point to it. */
+  organsOn?: boolean;
 }>;
 
 /** The docked card's place: the bottom left, at most this share of the view's height. */
@@ -103,6 +105,7 @@ export const PickCard = ({
   onSelectRow,
   onClose,
   docked = false,
+  organsOn = false,
 }: PickCardProps) => {
   const titleId = useId();
   const cardRef = useRef<HTMLElement | null>(null);
@@ -162,9 +165,11 @@ export const PickCard = ({
         {facts.length > 0 ? (
           <p className="text-muted-foreground text-xs">{facts.join(" · ")}</p>
         ) : null}
-        <p className="text-muted-foreground text-[0.6875rem] leading-snug">
-          {part ? CARD_ATLAS_NOTE : BODY_CARD_NOTE}
-        </p>
+        {part || !organsOn ? (
+          <p className="text-muted-foreground text-[0.6875rem] leading-snug">
+            {part ? CARD_ATLAS_NOTE : BODY_CARD_NOTE}
+          </p>
+        ) : null}
         {part ? (
           <>
             {organ ? <p className="text-xs">{organStatusLine(organ)}</p> : null}

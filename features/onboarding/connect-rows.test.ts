@@ -38,6 +38,21 @@ describe("connect rows", () => {
     expect(linkedNames(groups)).toEqual(["Oura"]);
   });
 
+  test("WHOOP is spelled as on its card, and the starter prompt keeps its name", () => {
+    const on = { configured: true, connected: true };
+    const groups = connectGroups({
+      oura: off,
+      whoop: on,
+      googleHealth: off,
+      bodyloop: off,
+      arkEnabled: false,
+    });
+    const whoop = groups[0]?.rows.find((row) => row.id === "whoop");
+    expect(whoop?.name).toBe("WHOOP");
+    expect(connectOffers(groups).linked).toEqual(["WHOOP"]);
+    expect(linkedNames(groups)).toEqual(["Whoop"]);
+  });
+
   test("nothing is linked when nothing is stored", () => {
     const groups = connectGroups({
       oura: off,

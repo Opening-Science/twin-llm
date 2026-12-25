@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { organsViewOn } from "../anatomy/anatomy-state";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -95,6 +96,23 @@ describe("PickCard", () => {
     expect(BODY_CARD_NOTE).not.toMatch(/depth/i);
     expect(BODY_CARD_NOTE).toContain("Organs");
     expect(html).not.toContain("<h4");
+  });
+
+  test("with Organs already on, the body outline does not say to switch to it", () => {
+    const html = render({ picked: BODY, organsOn: true });
+    expect(texts(html, "h3")).toEqual([BODY_CARD_TITLE]);
+    expect(html).not.toContain(BODY_CARD_NOTE);
+    // An organ's own card keeps its atlas note in the Organs view.
+    expect(texts(render({ picked: LIVER, organsOn: true }), "p")).toContain(
+      CARD_ATLAS_NOTE,
+    );
+  });
+
+  test("the card and the view's Organs chip agree on when Organs is on", () => {
+    expect(organsViewOn(0, false)).toBe(false);
+    expect(organsViewOn(3, false)).toBe(true);
+    // The CT reference replaces the Organs view, so the line is useful again.
+    expect(organsViewOn(3, true)).toBe(false);
   });
 
   test("facts and the Highlight select label", () => {

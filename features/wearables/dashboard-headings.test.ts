@@ -33,7 +33,7 @@ describe("heroEyebrow", () => {
       "Oura · 1 Jan 2026 → 14 Jan 2026",
     );
     expect(heroEyebrow("whoop", "2026-01-01", "2026-01-14")).toBe(
-      "Whoop · 1 Jan 2026 → 14 Jan 2026",
+      "WHOOP · 1 Jan 2026 → 14 Jan 2026",
     );
     expect(heroEyebrow("google-health", "2026-01-01", "2026-01-14")).toBe(
       "Google Health · 1 Jan 2026 → 14 Jan 2026",

@@ -340,7 +340,7 @@ export const PromptBar = ({
   });
   const linked = [
     wearables.oura?.connected === true ? "Oura" : null,
-    wearables.whoop?.connected === true ? "Whoop" : null,
+    wearables.whoop?.connected === true ? "WHOOP" : null,
     wearables.googleHealth?.connected === true ? "Google Health" : null,
   ].filter((name): name is string => name !== null);
   // On a phone the hint line shows only when it says more than the mode does;
@@ -773,7 +773,7 @@ export const PromptBar = ({
             {sendArea}
           </span>
         </div>
-        <div className="hidden flex-wrap items-center gap-1.5 lg:flex">
+        <div className="hidden flex-wrap items-center gap-1.5 lg:flex pointer-coarse:gap-y-3">
           <button
             type="button"
             aria-label="Sources"

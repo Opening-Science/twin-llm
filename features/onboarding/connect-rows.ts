@@ -30,7 +30,10 @@ export type ConnectAction = Readonly<{ label: string; href: string; external: bo
 
 export type ConnectRow = Readonly<{
   id: "oura" | "whoop" | "google-health" | "bodyloop" | "ark";
+  /** Shown on the screen. */
   name: string;
+  /** Given to the starter-question prompt, when it differs from the screen name. */
+  promptName?: string;
   purpose: string;
   state: ConnectState;
   stateLabel: string;
@@ -102,7 +105,11 @@ const allConnectGroups = (facts: ConnectFacts): readonly ConnectGroup[] => {
       label: "Wearables",
       rows: [
         wearableRow("oura", "Oura", "Sleep, readiness and activity.", facts.oura),
-        wearableRow("whoop", "Whoop", "Recovery, strain and sleep.", facts.whoop),
+        {
+          ...wearableRow("whoop", "WHOOP", "Recovery, strain and sleep.", facts.whoop),
+          // The starter prompt keeps the name it was written and checked with.
+          promptName: "Whoop",
+        },
         wearableRow(
           "google-health",
           "Google Health",
@@ -175,7 +182,9 @@ export const skipConnect = (groups: readonly ConnectGroup[]): boolean =>
 /** Display names of linked sources, for the starter prompt. */
 export const linkedNames = (groups: readonly ConnectGroup[]): readonly string[] =>
   groups.flatMap((group) =>
-    group.rows.filter((row) => row.state === "linked").map((row) => row.name),
+    group.rows
+      .filter((row) => row.state === "linked")
+      .map((row) => row.promptName ?? row.name),
   );
 
 export type SourceFacts = Readonly<{

@@ -511,7 +511,7 @@ describe("Apple Health and wearable exports", () => {
     expect([body.review.kind, body.review.rowsToStore, body.review.notes[0]]).toEqual([
       "wearable",
       2,
-      "Read sleeps.csv as Whoop sleeps.",
+      "Read sleeps.csv as WHOOP sleeps.",
     ]);
   });
 });

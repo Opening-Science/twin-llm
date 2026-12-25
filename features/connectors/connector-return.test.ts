@@ -17,7 +17,7 @@ describe("parseConnectorReturn", () => {
     expect(parseConnectorReturn({ whoop: "error" }, DEV)).toEqual({
       source: "whoop",
       outcome: "error",
-      text: "Couldn’t finish linking Whoop.",
+      text: "Couldn’t finish linking WHOOP.",
       failed: true,
       retry: true,
     });
@@ -64,7 +64,7 @@ describe("parseConnectorReturn", () => {
     expect(parseConnectorReturn({ whoop: "signin" }, DEV)).toEqual({
       source: "whoop",
       outcome: "signin",
-      text: "Sign in to link Whoop.",
+      text: "Sign in to link WHOOP.",
       failed: false,
       retry: false,
     });

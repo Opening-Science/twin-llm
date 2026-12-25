@@ -48,7 +48,7 @@ const isZipNoise = (path: string): boolean =>
 const SLEEP_NOTE =
   "Sleep is minutes asleep of the main sleep of each night, on the day you woke up; naps are not stored.";
 const RMSSD_NOTE =
-  "HRV from Oura and Whoop is RMSSD, which has no code here, so it is stored by name.";
+  "HRV from Oura and WHOOP is RMSSD, which has no code here, so it is stored by name.";
 
 /** The files in the upload: each entry of a zip, or the one file. Null for a broken zip. */
 const filesOf = (fileName: string, bytes: Uint8Array): readonly WearableFile[] | null => {
