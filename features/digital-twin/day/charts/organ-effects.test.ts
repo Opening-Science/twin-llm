@@ -87,15 +87,16 @@ test("SpO₂ sweeps the lungs and sends a wavefront from the heart, at one brigh
   ]);
   const cues = chartOrganCues(spo2!, data);
   expect(cues.map(({ effect }) => effect)).toEqual(["sweep", "wave"]);
-  expect(cues[0]).toMatchObject({ groups: ["lung"], intensity: 0.8 });
-  expect(cues[1]?.intensity).toBe(0.7);
+  // Lower than other sweeps, so the lungs keep their shape; the wave a little below.
+  expect(cues[0]).toMatchObject({ groups: ["lung"], intensity: 0.12 });
+  expect(cues[1]?.intensity).toBe(0.4);
   // The reading is said in words, not drawn as brightness.
   expect(cues[0]?.label).toContain("96");
   const [low] = observationCharts([
     row(MEASURES.oxygenSaturation.code!, "%", 88, `${DEMO_REFERENCE_DAY}T09:00:00Z`),
   ]);
   expect(chartOrganCues(low!, data).map(({ intensity }) => intensity)).toEqual([
-    0.8, 0.7,
+    0.12, 0.4,
   ]);
   expect(cues[1]).toMatchObject({
     from: "heart",

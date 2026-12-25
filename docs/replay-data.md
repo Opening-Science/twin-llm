@@ -180,7 +180,9 @@ once when the cursor reaches it, playing or seeking; two charts sampled together
 ring once. Where two charts ask the same effect of the same organ, the first
 picked wins. Sweeps and wavefronts move only while the replay plays. Brightness
 never encodes a value: every sweep has one brightness and every wavefront
-another, SpO₂'s included, and only the gauge's line height shows a position.
+another, and only the gauge's line height shows a position. SpO₂'s sweep and
+wave have their own, lower, one: at the others' the lungs, the largest organs
+facing the view, burn out to white and lose their shape.
 The caption says the reading in words. Each effect has one colour, never a warning
 colour. Reduced motion freezes sweeps and waves and shows a steady soft light
 in place of the ring. A caption at the top of the chart column, beside the view

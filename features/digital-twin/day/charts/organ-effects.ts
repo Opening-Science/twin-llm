@@ -164,8 +164,17 @@ function placed(chart: PlanChart, row: DayObservation, population: PopulationCon
 
 /** One brightness for every wavefront: an effect never brightens by where a value sits (`AtlasOrganCue`). */
 const WAVE_INTENSITY = 0.7;
-/** One brightness for every sweep, SpO₂'s included. */
+/** One brightness for every sweep. */
 const SWEEP_INTENSITY = 0.8;
+/**
+ * SpO₂'s, lower: the lungs are the largest organs facing the view, and at the
+ * sweep's brightness they burn out to white with a hard edge, losing their
+ * shape and lobes. Filmed side by side at 0.3, 0.2 and 0.12, only 0.12 keeps
+ * the lobes readable as the band passes. Still one brightness for every
+ * reading; the wave from the heart stays below the other waves.
+ */
+const OXYGEN_SWEEP_INTENSITY = 0.12;
+const OXYGEN_WAVE_INTENSITY = 0.4;
 /** Organ names for the caption, where a group key is not how a person names the organ. */
 const ORGAN_NAMES: Readonly<Record<string, string>> = {
   smallintestine: "intestines",
@@ -207,7 +216,7 @@ function heldCues(
         effect: "sweep",
         groups: plan.workGroups ?? plan.groups,
         color: ORGAN_EFFECT_COLOR.sweep,
-        intensity: SWEEP_INTENSITY,
+        intensity: OXYGEN_SWEEP_INTENSITY,
         label: COPY.oxygenSweep(valueText(row)),
       },
       {
@@ -217,7 +226,7 @@ function heldCues(
         from: "heart",
         direction: "out",
         color: ORGAN_EFFECT_COLOR.wave,
-        intensity: WAVE_INTENSITY,
+        intensity: OXYGEN_WAVE_INTENSITY,
         label: COPY.oxygenWave(valueText(row)),
       },
     ];
