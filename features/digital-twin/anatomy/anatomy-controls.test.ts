@@ -7,6 +7,7 @@ import { ATLASES } from "@/packages/anatomy/manifest";
 import { AnatomyControls, AtlasCredit } from "./anatomy-controls";
 import {
   ANATOMY_CHANGES_NOTE,
+  CT_REFERENCE_CREDIT,
   ATLAS_COVERAGE_NOTE,
   TAKE_APART_COVERAGE_NOTE,
   TAKE_APART_NEEDS_BODYPARTS3D,
@@ -632,6 +633,62 @@ describe("BodyParts3D's vessels in HRA female: both credits", () => {
       }),
     ).replaceAll("&#x27;", "'");
     expect(html).toContain(VESSELS_CREDIT);
+  });
+});
+
+describe("full screen credits what is on screen", () => {
+  const BODY = "The demo body's credit";
+  const credits = (
+    options: Readonly<{ ct?: boolean; requested?: boolean; compact?: boolean }>,
+  ) => {
+    const html = renderToStaticMarkup(
+      createElement(AnatomyControls, {
+        state: {
+          ...initialAnatomyState,
+          atlasId: "hra-f",
+          requested: options.requested ?? true,
+        },
+        installed: ALL_INSTALLED,
+        dispatch: () => undefined,
+        onInteract: () => undefined,
+        twoStop: true,
+        compact: options.compact ?? false,
+        ct: {
+          available: true,
+          on: options.ct ?? false,
+          onChange: () => undefined,
+          onHeart: null,
+          failed: false,
+        },
+        bodyCredit: createElement("p", null, BODY),
+      }),
+    ).replaceAll("&#x27;", "'");
+    return {
+      atlas: html.includes(ATLASES["hra-f"].attribution),
+      ct: html.includes(CT_REFERENCE_CREDIT),
+      body: html.includes(BODY),
+    };
+  };
+
+  test("the demo body and its atlas, each with its own credit", () => {
+    expect(credits({})).toEqual({ atlas: true, ct: false, body: true });
+  });
+
+  test("the body alone before any atlas is asked for", () => {
+    expect(credits({ requested: false })).toEqual({
+      atlas: false,
+      ct: false,
+      body: true,
+    });
+  });
+
+  test("the CT reference alone while it stands in for both", () => {
+    expect(credits({ ct: true })).toEqual({ atlas: false, ct: true, body: false });
+    expect(credits({ ct: true, requested: false }).ct).toBe(true);
+  });
+
+  test("none beside the page's own", () => {
+    expect(credits({ compact: true })).toEqual({ atlas: false, ct: false, body: false });
   });
 });
 

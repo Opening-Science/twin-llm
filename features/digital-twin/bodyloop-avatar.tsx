@@ -2216,6 +2216,7 @@ export const BodyLoopAvatar = ({
                     }}
                     skeletonShown={skeletonUrl !== null}
                     ct={ctControl}
+                    bodyCredit={annyLine}
                     vesselsShown={fullBodyVessels}
                     apart={apartControl}
                   />

@@ -509,6 +509,7 @@ Tested only on the static ANNY male, damaged on purpose (seed 7: 8 holes, 6 flip
 
 - Fitted atlases are derivatives of the atlases and keep their credits (see "Atlases" and `NOTICE`). BodyParts3D: the BodyParts3D credit; until DBCLS confirms the relicence in writing, the worst case is share-alike under CC BY-SA 2.1 JP on those model files, never on this code. HRA: CC BY 4.0, citing the HRA 3D reference organs (Browne et al. 2022) and "Courtesy of the U.S. National Library of Medicine", since HRA's organs come from the Visible Human data.
 - Cleaned ANNY meshes keep ANNY's licence and credit (Apache-2.0 code over CC0-1.0 assets).
+- Full screen covers the page's credits, so its Anatomy panel shows them itself, for what is on screen: the demo body's and the atlas's, or the CT reference's alone while that view is on.
 - The scripts are this repository's code. They run inside Blender (GPL) as plain scripts, are not Blender add-ons and ship no Blender code; what they export carries only the licences of its inputs.
 - No SMPL or SMPL-X asset is used, and ANNY's SMPL-X topology option stays off.
 
