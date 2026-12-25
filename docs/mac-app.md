@@ -8,9 +8,17 @@ this Mac. Three settings make that possible. Without them nothing changes.
 `TWINLLM_STANDALONE=1 bun run build` also writes `.next/standalone`: a
 `server.js` with only the files the build traced (`next.config.ts`,
 `nextConfigFor`). Turbopack traces the files the code reads at run time, so
-the folder already holds the anatomy models, the docs, the skills and the
-question set. It never holds `data/real`, evaluation runs or their answer
-cache, or `.env` files (`STANDALONE_NEVER`), whatever a trace finds.
+the folder already holds the docs, the skills and the question set. Data
+folders, evaluation runs and their answer cache, `.env` files and tests are
+left out (`STANDALONE_NEVER`).
+
+Next applies that list to pages and routes, but not to `instrumentation.ts`,
+and it copies `.env` and `.env.production` by itself whatever the list says.
+So `bun run build` then reads the folder itself
+(`scripts/build/check-standalone.ts`) and fails, naming the paths, when it
+holds anything but the folders the server uses: a dot folder such as
+`.synthea`, `data/`, a `.env` file, a test, or a sign that the whole project
+was copied. Do not ship a folder that failed this check.
 
 The app's packaging still copies `.next/static` and the `public` folder
 beside the server, as Next's standalone output expects.
@@ -23,7 +31,8 @@ missed.
 
 Next's image optimizer is off in this build (`images.unoptimized`): it
 writes a cache into `.next/cache`, which is inside the app's read-only
-bundle, and every image is local, so it would gain nothing.
+bundle, and every image is local, so it would gain nothing. Its library
+(`sharp` and `@img/*`) is left out too, and the check fails if it is there.
 
 ## Launch key: `TWINLLM_LAUNCH_TOKEN`
 
