@@ -1,11 +1,12 @@
 import "server-only";
 
+import { headers } from "next/headers";
 import { type ReactNode } from "react";
 
 import { vaultDecisionForPage } from "@/infrastructure/vault-runtime";
 
 import { VaultScreen } from "./vault-screen";
-import { firstStep } from "./vault-screen-model";
+import { arrivedFromAnotherSite, firstStep } from "./vault-screen-model";
 
 /**
  * The gate for a personal page (#142): the unlock (or first-run setup)
@@ -19,6 +20,10 @@ export const lockedScreen = async ({
   const decision = await vaultDecisionForPage();
   if (decision.ok || decision.status === 401) return null;
   return (
-    <VaultScreen initialStep={firstStep(decision.code)} headingLevel={headingLevel} />
+    <VaultScreen
+      initialStep={firstStep(decision.code)}
+      headingLevel={headingLevel}
+      fromAnotherSite={arrivedFromAnotherSite((await headers()).get("sec-fetch-site"))}
+    />
   );
 };

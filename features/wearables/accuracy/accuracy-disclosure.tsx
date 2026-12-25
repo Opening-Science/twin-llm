@@ -5,6 +5,7 @@ import { useState, useSyncExternalStore } from "react";
 
 import { formatDate } from "@/infrastructure/format-measure";
 import { Popover, PopoverContent, PopoverTrigger } from "@/infrastructure/ui-kit/popover";
+import { BELOW_TABLET } from "@/infrastructure/ui-kit/screens";
 
 import { VERIFIED_ON } from "./accuracy-notes";
 import {
@@ -77,7 +78,7 @@ export const AccuracyDetails = ({ accuracy }: { readonly accuracy: CardAccuracy 
 );
 
 /** Below `md`, where the dashboard is one column and the note opens as a sheet. */
-const PHONE = "(max-width: 47.99rem)";
+const PHONE = BELOW_TABLET;
 
 const subscribe = (listener: () => void) => {
   const media = window.matchMedia(PHONE);
