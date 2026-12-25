@@ -353,23 +353,21 @@ export const TwinSidePanel = ({
   /** View, the panel's second face: shown in place of the tabs while open. */
   view?: ReactNode;
 }>) => (
-  // While View is open it lies over the panel, which stays where it is underneath (its
-  // size, tab and scroll), out of reach until View closes.
+  // While View is open it takes the panel's place in the normal flow, so the card grows
+  // with it and nothing scrolls inside; the panel stays mounted, hidden (its open
+  // tab kept), and comes back when View closes.
   <div
     className={cn(
-      "relative flex min-h-0 flex-col",
+      "flex min-h-0 flex-col",
       inControls ? undefined : "twin-side-panel",
-      // Lying over a short panel, View still gets room for its rows.
-      view ? "min-h-[22rem]" : undefined,
+      view ? "max-h-none lg:max-h-none" : undefined,
     )}
   >
-    <div inert={view ? true : undefined} className="contents">
+    <div hidden={view ? true : undefined} className={view ? undefined : "contents"}>
       <BodyPanel {...panel} anatomy={anatomy} className="min-h-0" />
     </div>
     {view ? (
-      <div className="twin-view-over bg-card border-input absolute inset-0 overflow-y-auto rounded-md border p-2">
-        {view}
-      </div>
+      <div className="twin-view-over bg-card border-input rounded-md border p-2">{view}</div>
     ) : null}
   </div>
 );

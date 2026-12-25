@@ -603,13 +603,15 @@ describe("TwinSidePanel", () => {
     expect(markup).not.toContain(">Vertex<");
   });
 
-  test("open View lies over the panel, which stays underneath, out of reach", () => {
+  test("open View takes the panel's place in the flow; the panel stays mounted, hidden", () => {
     const markup = render("markers", "View rows");
     expect(markup).toContain("View rows");
-    // The panel is still drawn (its tab and scroll kept), behind inert.
-    expect(markup).toMatch(/<div inert="" class="contents">/);
+    // The panel is still there (its open tab kept), hidden, and nothing scrolls inside.
+    expect(markup).toMatch(/<div hidden="">/);
     expect(selectedTab(markup)).toBe("Markers");
-    expect(render("markers")).not.toContain("inert");
+    expect(markup).not.toContain("absolute inset-0");
+    expect(markup).not.toContain("overflow-y-auto rounded-md border p-2");
+    expect(render("markers")).not.toMatch(/<div hidden="">/);
   });
 
   test("the kept tab wins over Anatomy", () => {
