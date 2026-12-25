@@ -3,10 +3,20 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { parseManifest } from "./manifest";
+import { partlyShown } from "./scan-viewer";
 import { phantomManifest } from "./phantom";
 import { ScanScreen } from "./scan-screen";
 import {
   DEFAULT_CREDIT,
+  EXAMPLE_CHIP,
+  OUTLINE_FROM_DATASET,
+  RESEARCH_ONLY as RESEARCH,
+  SCAN_INTRO,
+  SCAN_TITLE,
+  scanLabel,
+  SIDE_NOTE,
+  sliceCount,
+  VIEW_BUTTON,
   MODE_LIKELY,
   MODE_MAYBE,
   MODE_NOT_LISTED,
@@ -115,5 +125,71 @@ describe("?organ= from the twin", () => {
     const pressedOrgan = 'aria-pressed="true" class="flex w-full';
     expect(render("liver")).toContain(pressedOrgan);
     expect(render("brain")).not.toContain(pressedOrgan);
+  });
+});
+
+describe("the redesigned page (drawing 4-scan-page)", () => {
+  const render = (m = manifest) =>
+    html(
+      renderToStaticMarkup(
+        createElement(ScanScreen, {
+          list: { state: "ready", scans: [{ id: m.id, ok: true, manifest: m }] },
+          chosen: null,
+        }),
+      ),
+    );
+
+  test("says it is an example from open data, kept apart from the person's numbers", () => {
+    const out = render();
+    expect(out).toContain(EXAMPLE_CHIP);
+    expect(out).toContain(SCAN_INTRO);
+    expect(SCAN_INTRO).toContain("another person's scan");
+    expect(out).toContain(RESEARCH);
+  });
+
+  test("takes the scan's own title, and says Scans without one", () => {
+    const titled = parseManifest({ ...phantomManifest(), title: "Abdominal scan" });
+    if (!titled.ok) throw new Error(titled.reason);
+    expect(render(titled.manifest)).toContain(">Abdominal scan</h1>");
+    expect(render()).toContain(`>${SCAN_TITLE}</h1>`);
+  });
+
+  test("shows the slice count, the View button closed, the side note and each organ's source", () => {
+    const out = render();
+    expect(out).toContain(sliceCount(1, 3));
+    expect(out).toContain("Slice 2 of 3");
+    expect(out).toContain('aria-valuetext="2 of 3, 5 mm from the first"');
+    expect(out).toContain(`${VIEW_BUTTON}</button>`);
+    expect(out).toContain('aria-expanded="false"');
+    expect(out).toContain(SIDE_NOTE);
+    // Every organ says where its outline came from, even when all come from one source.
+    expect(out.split(OUTLINE_FROM_DATASET).length - 1).toBe(3);
+  });
+
+  test("names the examples, and says heart only for a scan that measures one organ", () => {
+    expect(scanLabel(1)).toBe("Example 1");
+    expect(scanLabel(2, "Heart")).toBe("Example 2, heart only");
+  });
+});
+
+describe("partly shown organs", () => {
+  test("are the ones outlined on the first or last axial slice", () => {
+    const square: [number, number][][] = [
+      [
+        [2, 2],
+        [10, 2],
+        [10, 9],
+      ],
+    ];
+    const outlines = {
+      axial: {
+        "0": { liver: square },
+        "1": { kidney_right: square },
+        "2": { heart: square },
+      },
+    };
+    expect([...partlyShown(outlines, 3)].sort()).toEqual(["heart", "liver"]);
+    expect(partlyShown(null, 3).size).toBe(0);
+    expect(partlyShown(outlines, undefined).size).toBe(0);
   });
 });

@@ -22,6 +22,7 @@ import {
   FlaskIcon,
   GridIcon,
   PlusIcon,
+  ScanIcon,
   SlidersIcon,
   StackIcon,
 } from "@/infrastructure/ui-kit/nav-icons";
@@ -64,6 +65,7 @@ const SECTION_ICON: Readonly<
 > = {
   home: ChatIcon,
   dashboard: GridIcon,
+  scans: ScanIcon,
   twin: BodyIcon,
   customize: SlidersIcon,
   models: StackIcon,

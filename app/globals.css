@@ -4234,6 +4234,36 @@
   border-top: 1px solid var(--border);
   margin: 0;
 }
+/* The scan page's picture (redesign drawing 4-scan-page): one black stage, the card's
+   corner, with the direction on top, the slice between Right and Left, and View with the
+   slider at the foot. It carries .dark, so its controls take the dark theme's colours. */
+.scan-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border-radius: var(--radius-xl);
+  background: #000;
+  color: var(--foreground);
+  padding: 0.75rem;
+}
+.scan-stage .segmented {
+  border-color: transparent;
+  background: rgb(255 255 255 / 0.1);
+}
+.scan-stage .segmented-item[aria-pressed="true"] {
+  background: #fff;
+  color: #000;
+}
+/* Here View sits in the stage's foot row, not over the picture. */
+.scan-stage .twin-view-button {
+  position: static;
+  box-shadow: none;
+}
+@media (min-width: 40rem) {
+  .scan-stage {
+    padding: 1rem;
+  }
+}
 /* On a phone or any touch screen the rows are taller for a finger; a phone shows no keys. */
 @media (pointer: coarse) {
   .twin-view-row {

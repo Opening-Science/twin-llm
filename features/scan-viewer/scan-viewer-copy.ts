@@ -1,7 +1,13 @@
 /** Every sentence the scan viewer shows, in one place for review and claims lint. */
 
+/** The page title when the scan names none of its own (its manifest's `title`). */
 export const SCAN_TITLE = "Scans";
-export const SCAN_INTRO = "An open-data scan with the organs outlined and measured.";
+export const SCAN_INTRO =
+  "An example scan from open data, with the organs outlined and measured. It is another person's scan, so its sizes are kept apart from your own numbers.";
+
+/** The chip in the page's top corner, where the person picker will go (redesign step 3). */
+export const EXAMPLE_CHIP = "Example scan";
+export const EXAMPLE_CHIP_SOURCE = "open data";
 
 /** Steps in mm, one per shown plane: "about every 6 mm" or "about every 5 to 6 mm". */
 export const preparedNote = (steps: readonly number[]): string => {
@@ -36,7 +42,9 @@ export const OUTLINES_MISMATCH =
   "The outlines file does not match its checksum, so no outlines are shown. The organ sizes below still come from the scan's description.";
 export const OUTLINES_LOADING = "Loading the outlines…";
 export const SCAN_GROUP_LABEL = "Scan";
-export const scanLabel = (n: number): string => `Scan ${n}`;
+/** "Example 2", or "Example 2, heart only" when one organ alone is measured in it. */
+export const scanLabel = (n: number, only: string | null = null): string =>
+  only === null ? `Example ${n}` : `Example ${n}, ${only.toLowerCase()} only`;
 export const OUTLINES_MISSING = "The outlines could not be loaded, so none are shown.";
 
 export const PLANE_LABELS = { axial: "From above", coronal: "From the front" } as const;
@@ -44,14 +52,16 @@ export const PLANE_GROUP_LABEL = "Direction";
 export const SLICE_LABEL = "Slice";
 export const sliceStatus = (index: number, count: number, mm: number): string =>
   `${index + 1} of ${count}, ${Math.round(mm)} mm from the first`;
-export const SHOW_OUTLINES = "Show outlines";
-export const HIDE_OUTLINES = "Hide outlines";
+/** "Slice 21 of 40", beside the slider; the distance stays in the slider's spoken value. */
+export const sliceCount = (index: number, count: number): string =>
+  `Slice ${index + 1} of ${count}`;
+export const OUTLINES_ROW = "Outlines";
 export const SIDE_RIGHT = "Right";
 export const SIDE_LEFT = "Left";
 export const SIDE_NOTE =
   "The person's right is on the left of the picture, as in clinical viewers.";
 
-export const VOLUMES_HEADING = "Organ sizes";
+export const VOLUMES_HEADING = "Organs on this scan";
 export const NOT_IN_SCAN = "Not in this scan";
 export const cutOff = (faces: readonly string[]): string =>
   faces.length === 0
@@ -60,6 +70,9 @@ export const cutOff = (faces: readonly string[]): string =>
 export const VOLUMES_NOTE =
   "Measured from the full-resolution outlines. An organ cut off by the edge of the scan is not measured.";
 export const OUTLINE_FROM_DATASET = "Outline from the dataset";
+/** A whole, measured organ that reaches past the first or last slice shown. */
+export const PARTLY_SHOWN =
+  "Only partly in these pictures; the size is for the whole organ";
 export const outlineFromModel = (name: string): string =>
   `Outline drawn by a model (${name}), not checked by a person`;
 
@@ -71,6 +84,13 @@ export const outlinesMadeBy = (sources: ReadonlySet<"dataset" | "model">): strin
       : "The outlines come with the dataset, drawn by its authors.";
 
 export const SOURCE_HEADING = "Source";
+
+// --- View, the panel's second face (as on Body) ------------------------------
+
+export const VIEW_BUTTON = "View";
+export const VIEW_TITLE = "View";
+export const VIEW_BACK = "Back to the organs";
+export const VIEW_ESCAPE_KEY = "Esc";
 export const DEFAULT_CREDIT =
   "Scan: TotalSegmentator dataset, Wasserthal and others, CC BY 4.0.";
 export const credit = (attribution: string, licence: string): string =>

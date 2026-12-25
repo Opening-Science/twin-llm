@@ -1,9 +1,18 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { ChevronRight, SlidersHorizontal } from "lucide-react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { SegmentedControl } from "@/infrastructure/ui-kit/segmented-control";
-import { buttonClassName } from "@/infrastructure/ui-kit/button";
+import { Switch } from "@/infrastructure/ui-kit/switch";
 
 import {
   formatVolume,
@@ -24,26 +33,32 @@ import {
   credit,
   cutOff,
   NOT_IN_SCAN,
-  HIDE_OUTLINES,
   OUTLINE_FROM_DATASET,
   outlineFromModel,
   OUTLINES_MISMATCH,
   OUTLINES_LOADING,
   OUTLINES_MISSING,
+  OUTLINES_ROW,
   outlinesMadeBy,
+  PARTLY_SHOWN,
   PLANE_GROUP_LABEL,
   PLANE_LABELS,
   preparedNote,
   RESEARCH_ONLY,
-  SHOW_OUTLINES,
+  SCAN_GROUP_LABEL,
   SIDE_LEFT,
   SIDE_NOTE,
   SIDE_RIGHT,
   SLICE_LABEL,
   SLICE_MISMATCH,
   SLICE_MISSING,
+  sliceCount,
   sliceStatus,
   SOURCE_HEADING,
+  VIEW_BACK,
+  VIEW_BUTTON,
+  VIEW_ESCAPE_KEY,
+  VIEW_TITLE,
   VOLUMES_HEADING,
   VOLUMES_NOTE,
 } from "./scan-viewer-copy";
@@ -81,13 +96,38 @@ const failureOf = async (url: string): Promise<Load> => {
   }
 };
 
+/** Organs whole in the scan whose outline reaches the first or last axial slice shown. */
+export const partlyShown = (
+  outlines: ScanOutlines | null,
+  count: number | undefined,
+): ReadonlySet<string> => {
+  const axial = outlines?.axial;
+  if (!axial || count === undefined) return new Set();
+  return new Set([
+    ...Object.keys(axial["0"] ?? {}),
+    ...Object.keys(axial[String(count - 1)] ?? {}),
+  ]);
+};
+
+/**
+ * One scan in the redesign's layout (drawing 4-scan-page): the picture on black, two
+ * thirds wide, with the direction on top and View and the slice slider below; the
+ * organs one third wide beside it. View turns that panel to its second face (outlines,
+ * which scan, the screen's medical imaging mode), as on Body; ‹ and Escape turn it back.
+ */
 export const ScanViewer = ({
   manifest,
   organ = null,
+  scanSwitch = null,
+  screenMode = null,
 }: {
   manifest: ScanManifest;
   /** The twin's organ key from ?organ=; an unknown key selects nothing. */
   organ?: string | null;
+  /** The installed scans as View rows, when there is more than one. */
+  scanSwitch?: ReactNode;
+  /** The medical imaging mode, drawn bare inside View. */
+  screenMode?: ReactNode;
 }) => {
   const planes = shownPlanes(manifest);
   const [plane, setPlane] = useState<Plane>(planes[0] ?? "axial");
@@ -111,8 +151,12 @@ export const ScanViewer = ({
   );
   const [hovered, setHovered] = useState<string | null>(null);
   const active = hovered ?? selected;
+  const [viewOpen, setViewOpen] = useState(false);
+  const viewButton = useRef<HTMLButtonElement>(null);
+  const face = useRef<HTMLElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
 
-  const sliderId = useId();
+  const viewId = useId();
   const info = manifest.planes[plane];
   const index = indexes[plane];
   const slicePath = info ? sliceFile(info, index) : null;
@@ -153,6 +197,26 @@ export const ScanViewer = ({
     };
   }, [manifest.id, hasOutlinesFile, firstSelected, firstPlane]);
 
+  const closeView = useCallback(() => {
+    setViewOpen(false);
+    viewButton.current?.focus({ preventScroll: true });
+  }, []);
+
+  // View opens with focus on ‹, in sight; Escape anywhere inside it turns the panel back.
+  useEffect(() => {
+    const node = face.current;
+    if (!viewOpen || !node) return;
+    node.scrollIntoView({ block: "nearest" });
+    back.current?.focus({ preventScroll: true });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      closeView();
+    };
+    node.addEventListener("keydown", onKey);
+    return () => node.removeEventListener("keydown", onKey);
+  }, [viewOpen, closeView]);
+
   const shapes = useMemo(
     () => outlinesAt(outlines, plane, index),
     [outlines, plane, index],
@@ -165,138 +229,158 @@ export const ScanViewer = ({
     () => new Map(manifest.organs.map((o) => [o.key, o.colour])),
     [manifest.organs],
   );
+  const partly = useMemo(
+    () => partlyShown(outlines, manifest.planes.axial?.count),
+    [outlines, manifest.planes.axial?.count],
+  );
 
   if (!info || !sliceUrl) return null;
 
   const widthMm = info.width_px * info.pixel_mm[0];
   const heightMm = info.height_px * info.pixel_mm[1];
   const drawOutlines = outlinesShown && outlinesLoad === "ok";
+  const spoken = sliceStatus(index, info.count, index * info.step_mm);
+
+  // Picking an organ opens the slice where it is largest; picking it again lets it go.
+  const pick = (key: string) => {
+    if (selected === key) return setSelected(null);
+    setSelected(key);
+    const best = outlines === null ? null : biggestSlice(outlines, plane, key);
+    if (best !== null) setIndexes((current) => ({ ...current, [plane]: best }));
+  };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(16rem,2fr)]">
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {planes.length > 1 ? (
-            <SegmentedControl
-              label={PLANE_GROUP_LABEL}
-              size="sm"
-              value={plane}
-              onChange={setPlane}
-              options={planes.map((p) => ({ value: p, label: PLANE_LABELS[p] }))}
-            />
-          ) : (
-            <span className="text-muted-foreground text-sm">{PLANE_LABELS[plane]}</span>
-          )}
-          <button
-            type="button"
-            aria-pressed={!outlinesShown}
-            disabled={outlinesLoad !== "ok"}
-            onClick={() => setOutlinesShown((shown) => !shown)}
-            className={buttonClassName({ variant: "secondary", size: "sm" })}
-          >
-            {outlinesShown ? HIDE_OUTLINES : SHOW_OUTLINES}
-          </button>
-        </div>
-
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
+      <div className="flex min-w-0 flex-col gap-3">
         <figure className="flex flex-col gap-2">
-          <div
-            // The room left above and below the picture: more on a phone, where the
-            // title and switches take a larger share of the screen.
-            className="relative mx-auto overflow-hidden rounded-md bg-black [--scan-room:28rem] max-sm:[--scan-room:38rem]"
-            // As wide as the column, but never taller than the screen leaves room for,
-            // so the slice control below stays on the first screen.
-            style={{
-              aspectRatio: `${widthMm} / ${heightMm}`,
-              width: `min(100%, calc((100dvh - var(--scan-room)) * ${widthMm / heightMm}))`,
-            }}
-          >
-            {sliceLoad === "mismatch" || sliceLoad === "missing" ? (
-              <p
-                role="status"
-                className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white"
-              >
-                {sliceLoad === "mismatch" ? SLICE_MISMATCH : SLICE_MISSING}
-              </p>
-            ) : (
-              // A prepared, windowed picture served by this app; next/image would re-encode it.
-              // onLoad and onError only track loading; the picture itself is not a control.
-              // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/no-noninteractive-element-interactions
-              <img
-                key={sliceUrl}
-                // A picture already loaded before the page came alive fires no load
-                // event, so a cached slice is counted here as well.
-                ref={(img) => {
-                  if (img?.complete && img.naturalWidth > 0 && sliceLoad === "loading") {
-                    setSliceLoad("ok");
-                  }
+          <div className="scan-stage dark">
+            <div className="flex items-center justify-between gap-3">
+              {planes.length > 1 ? (
+                <SegmentedControl
+                  label={PLANE_GROUP_LABEL}
+                  size="sm"
+                  value={plane}
+                  onChange={setPlane}
+                  options={planes.map((p) => ({ value: p, label: PLANE_LABELS[p] }))}
+                />
+              ) : (
+                <span className="text-muted-foreground text-sm">
+                  {PLANE_LABELS[plane]}
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+              <span className="text-muted-foreground text-sm">{SIDE_RIGHT}</span>
+              <div
+                // The room left above and below the picture: more on a phone, where the
+                // title and the panel's first lines take a larger share of the screen.
+                className="relative mx-auto overflow-hidden bg-black [--scan-room:30rem] max-sm:[--scan-room:36rem]"
+                // As wide as the column, but never taller than the screen leaves room for,
+                // so the slice control below stays on the first screen.
+                style={{
+                  aspectRatio: `${widthMm} / ${heightMm}`,
+                  width: `min(100%, calc((100dvh - var(--scan-room)) * ${widthMm / heightMm}))`,
                 }}
-                src={sliceUrl}
-                alt={`${PLANE_LABELS[plane]}, ${sliceStatus(index, info.count, index * info.step_mm)}`}
-                className="absolute inset-0 size-full"
-                style={{ imageRendering: "auto" }}
-                onLoad={() => setSliceLoad("ok")}
-                onError={() => {
-                  void failureOf(sliceUrl).then((load) =>
-                    setSliceLoad(load === "ok" ? "missing" : load),
-                  );
-                }}
-              />
-            )}
-            {drawOutlines && sliceLoad === "ok" && (
-              <svg
-                viewBox={`0 0 ${info.width_px} ${info.height_px}`}
-                preserveAspectRatio="none"
-                className="pointer-events-none absolute inset-0 size-full"
-                aria-hidden="true"
               >
-                {Object.entries(shapes).map(([key, polys]) =>
-                  polys.map((poly, i) => (
-                    <polygon
-                      key={`${key}-${i}`}
-                      points={polygonPoints(poly)}
-                      fill={colours.get(key) ?? "#ffffff"}
-                      fillOpacity={active === key ? 0.35 : 0.12}
-                      stroke={colours.get(key) ?? "#ffffff"}
-                      strokeWidth={active === key ? 2.5 : 1.25}
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  )),
+                {sliceLoad === "mismatch" || sliceLoad === "missing" ? (
+                  <p
+                    role="status"
+                    className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white"
+                  >
+                    {sliceLoad === "mismatch" ? SLICE_MISMATCH : SLICE_MISSING}
+                  </p>
+                ) : (
+                  // A prepared, windowed picture served by this app; next/image would re-encode it.
+                  // onLoad and onError only track loading; the picture itself is not a control.
+                  // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/no-noninteractive-element-interactions
+                  <img
+                    key={sliceUrl}
+                    // A picture already loaded before the page came alive fires no load
+                    // event, so a cached slice is counted here as well.
+                    ref={(img) => {
+                      if (
+                        img?.complete &&
+                        img.naturalWidth > 0 &&
+                        sliceLoad === "loading"
+                      ) {
+                        setSliceLoad("ok");
+                      }
+                    }}
+                    src={sliceUrl}
+                    alt={`${PLANE_LABELS[plane]}, ${spoken}`}
+                    className="absolute inset-0 size-full"
+                    style={{ imageRendering: "auto" }}
+                    onLoad={() => setSliceLoad("ok")}
+                    onError={() => {
+                      void failureOf(sliceUrl).then((load) =>
+                        setSliceLoad(load === "ok" ? "missing" : load),
+                      );
+                    }}
+                  />
                 )}
-              </svg>
-            )}
-            <span className="pointer-events-none absolute top-2 left-2 text-xs text-white/80">
-              {SIDE_RIGHT}
-            </span>
-            <span className="pointer-events-none absolute top-2 right-2 text-xs text-white/80">
-              {SIDE_LEFT}
-            </span>
+                {drawOutlines && sliceLoad === "ok" && (
+                  <svg
+                    viewBox={`0 0 ${info.width_px} ${info.height_px}`}
+                    preserveAspectRatio="none"
+                    className="pointer-events-none absolute inset-0 size-full"
+                    aria-hidden="true"
+                  >
+                    {Object.entries(shapes).map(([key, polys]) =>
+                      polys.map((poly, i) => (
+                        <polygon
+                          key={`${key}-${i}`}
+                          points={polygonPoints(poly)}
+                          fill={colours.get(key) ?? "#ffffff"}
+                          fillOpacity={active === key ? 0.35 : 0.12}
+                          stroke={colours.get(key) ?? "#ffffff"}
+                          strokeWidth={active === key ? 2.5 : 1.25}
+                          vectorEffect="non-scaling-stroke"
+                        />
+                      )),
+                    )}
+                  </svg>
+                )}
+              </div>
+              <span className="text-muted-foreground text-sm">{SIDE_LEFT}</span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <button
+                ref={viewButton}
+                type="button"
+                className="twin-view-button"
+                aria-expanded={viewOpen}
+                aria-controls={viewOpen ? viewId : undefined}
+                onClick={() => (viewOpen ? closeView() : setViewOpen(true))}
+              >
+                <SlidersHorizontal aria-hidden="true" className="size-4" />
+                {VIEW_BUTTON}
+              </button>
+              <input
+                type="range"
+                aria-label={SLICE_LABEL}
+                aria-valuetext={spoken}
+                title={spoken}
+                min={0}
+                max={info.count - 1}
+                step={1}
+                value={index}
+                onChange={(event) =>
+                  setIndexes((current) => ({
+                    ...current,
+                    [plane]: Number(event.target.value),
+                  }))
+                }
+                className="min-w-32 flex-1 accent-current"
+              />
+              <span className="text-sm tabular-nums">
+                {sliceCount(index, info.count)}
+              </span>
+            </div>
           </div>
           <figcaption className="text-muted-foreground text-xs">{SIDE_NOTE}</figcaption>
         </figure>
-
-        <div className="flex flex-col gap-1 text-sm">
-          <span className="flex justify-between">
-            <label htmlFor={sliderId}>{SLICE_LABEL}</label>
-            <span className="text-muted-foreground font-mono text-xs">
-              {sliceStatus(index, info.count, index * info.step_mm)}
-            </span>
-          </span>
-          <input
-            id={sliderId}
-            type="range"
-            min={0}
-            max={info.count - 1}
-            step={1}
-            value={index}
-            onChange={(event) =>
-              setIndexes((current) => ({
-                ...current,
-                [plane]: Number(event.target.value),
-              }))
-            }
-            className="w-full accent-current"
-          />
-        </div>
 
         {outlinesShown && outlinesLoad === "loading" && (
           <p role="status" className="text-muted-foreground text-sm">
@@ -315,82 +399,143 @@ export const ScanViewer = ({
         )}
       </div>
 
-      <div className="flex flex-col gap-5">
-        <section aria-labelledby="scan-volumes" className="flex flex-col gap-2">
-          <h2 id="scan-volumes" className="text-eyebrow">
-            {VOLUMES_HEADING}
-          </h2>
-          <p className="text-muted-foreground text-xs">{outlinesMadeBy(sources)}</p>
-          <ul className="divide-border flex flex-col divide-y">
-            {manifest.organs.map((item) => {
-              const here = (shapes[item.key]?.length ?? 0) > 0;
-              return (
-                <li key={item.key}>
-                  <button
-                    type="button"
-                    aria-pressed={selected === item.key}
-                    onMouseEnter={() => setHovered(item.key)}
-                    onMouseLeave={() => setHovered(null)}
-                    onFocus={() => setHovered(item.key)}
-                    onBlur={() => setHovered(null)}
-                    onClick={() =>
-                      setSelected((current) => (current === item.key ? null : item.key))
-                    }
-                    className="flex w-full items-center justify-between gap-3 py-2 text-left"
-                  >
-                    <span className="flex min-w-0 flex-col">
-                      <span className="flex items-center gap-2">
+      <aside className="surface flex min-w-0 flex-col gap-4 self-start p-4">
+        {viewOpen ? (
+          // Not a named region: the View button and the heading already say "View".
+          <section id={viewId} ref={face} className="twin-view-face">
+            <div className="twin-view-row">
+              <span className="flex items-center gap-2">
+                <button
+                  ref={back}
+                  type="button"
+                  aria-label={VIEW_BACK}
+                  onClick={closeView}
+                  className="twin-view-back"
+                >
+                  <ChevronRight aria-hidden="true" className="size-4 rotate-180" />
+                </button>
+                <h2 className="text-[0.9375rem] font-semibold">{VIEW_TITLE}</h2>
+              </span>
+              <kbd className="twin-view-key" aria-hidden="true">
+                {VIEW_ESCAPE_KEY}
+              </kbd>
+            </div>
+            <div className="twin-view-group twin-view-group-first">
+              <div className="twin-view-row">
+                <span>{OUTLINES_ROW}</span>
+                <Switch
+                  checked={outlinesShown}
+                  onChange={setOutlinesShown}
+                  label={OUTLINES_ROW}
+                  disabled={outlinesLoad !== "ok"}
+                />
+              </div>
+            </div>
+            {scanSwitch === null ? null : (
+              <div className="twin-view-group">
+                <h3 className="twin-view-row text-muted-foreground">
+                  {SCAN_GROUP_LABEL}
+                </h3>
+                {scanSwitch}
+              </div>
+            )}
+            {screenMode}
+          </section>
+        ) : (
+          <>
+            <section aria-labelledby="scan-volumes" className="flex flex-col gap-2">
+              <h2 id="scan-volumes" className="text-[0.9375rem] font-semibold">
+                {VOLUMES_HEADING}
+              </h2>
+              <p className="text-muted-foreground text-xs">{outlinesMadeBy(sources)}</p>
+              <ul className="divide-border flex flex-col divide-y">
+                {manifest.organs.map((item) => {
+                  const here = (shapes[item.key]?.length ?? 0) > 0;
+                  const measured = !isAbsent(item) && !isCutOff(item);
+                  return (
+                    <li key={item.key}>
+                      <button
+                        type="button"
+                        aria-pressed={selected === item.key}
+                        onMouseEnter={() => setHovered(item.key)}
+                        onMouseLeave={() => setHovered(null)}
+                        onFocus={() => setHovered(item.key)}
+                        onBlur={() => setHovered(null)}
+                        onClick={() => pick(item.key)}
+                        className="flex w-full items-center gap-3 py-2.5 text-left"
+                      >
                         <i
                           aria-hidden="true"
-                          className="inline-block size-3 shrink-0 rounded-full"
+                          className="inline-block size-2.5 shrink-0 rounded-full"
                           style={{ background: item.colour, opacity: here ? 1 : 0.45 }}
                         />
-                        <span>{item.label}</span>
-                      </span>
-                      {sources.size > 1 && (
-                        <span className="text-muted-foreground text-xs">
-                          {item.outline_source === "model"
-                            ? outlineFromModel(item.model?.name ?? "unnamed model")
-                            : OUTLINE_FROM_DATASET}
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span
+                            className={selected === item.key ? "font-medium" : undefined}
+                          >
+                            {item.label}
+                          </span>
+                          <span className="text-muted-foreground text-xs">
+                            {item.outline_source === "model"
+                              ? outlineFromModel(item.model?.name ?? "unnamed model")
+                              : OUTLINE_FROM_DATASET}
+                          </span>
+                          {measured && partly.has(item.key) && (
+                            <span className="text-muted-foreground text-xs">
+                              {PARTLY_SHOWN}
+                            </span>
+                          )}
                         </span>
-                      )}
-                    </span>
-                    {isAbsent(item) ? (
-                      <span className="text-muted-foreground text-right text-xs">
-                        {NOT_IN_SCAN}
-                      </span>
-                    ) : isCutOff(item) || item.volume_ml === null ? (
-                      <span className="text-muted-foreground max-w-[12rem] text-right text-xs">
-                        {cutOff(item.cut_off ?? [])}
-                      </span>
-                    ) : (
-                      <b className="font-mono text-sm font-medium">
-                        {formatVolume(item.volume_ml)}
-                      </b>
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="text-muted-foreground text-xs">{VOLUMES_NOTE}</p>
-        </section>
+                        {isAbsent(item) ? (
+                          <span className="text-muted-foreground text-right text-xs">
+                            {NOT_IN_SCAN}
+                          </span>
+                        ) : isCutOff(item) || item.volume_ml === null ? (
+                          <span className="text-muted-foreground max-w-[10rem] text-right text-xs">
+                            {cutOff(item.cut_off ?? [])}
+                          </span>
+                        ) : (
+                          <b className="text-sm font-medium tabular-nums">
+                            {formatVolume(item.volume_ml)}
+                          </b>
+                        )}
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="text-muted-foreground size-4 shrink-0"
+                        />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="text-muted-foreground text-xs">{VOLUMES_NOTE}</p>
+              <p className="text-xs font-medium">{RESEARCH_ONLY}</p>
+            </section>
 
-        <section aria-labelledby="scan-source" className="flex flex-col gap-2 text-sm">
-          <h2 id="scan-source" className="text-eyebrow">
-            {SOURCE_HEADING}
-          </h2>
-          <p>{preparedNote(planes.map((p) => manifest.planes[p]?.step_mm ?? 0))}</p>
-          <p className="font-medium">{RESEARCH_ONLY}</p>
-          <p className="text-muted-foreground text-xs">
-            {credit(manifest.source.attribution, manifest.source.licence)}{" "}
-            {manifest.source.dataset}, subject {manifest.source.subject}.
-          </p>
-          {manifest.source.citation && (
-            <p className="text-muted-foreground text-xs">{manifest.source.citation}</p>
-          )}
-        </section>
-      </div>
+            <details className="border-border group border-t pt-3 text-sm">
+              <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer list-none items-center justify-between gap-2">
+                {SOURCE_HEADING}
+                <ChevronRight
+                  aria-hidden="true"
+                  className="size-4 transition-transform group-open:rotate-90"
+                />
+              </summary>
+              <div className="flex flex-col gap-2 pt-2">
+                <p>{preparedNote(planes.map((p) => manifest.planes[p]?.step_mm ?? 0))}</p>
+                <p className="text-muted-foreground text-xs">
+                  {credit(manifest.source.attribution, manifest.source.licence)}{" "}
+                  {manifest.source.dataset}, subject {manifest.source.subject}.
+                </p>
+                {manifest.source.citation && (
+                  <p className="text-muted-foreground text-xs">
+                    {manifest.source.citation}
+                  </p>
+                )}
+              </div>
+            </details>
+          </>
+        )}
+      </aside>
     </div>
   );
 };

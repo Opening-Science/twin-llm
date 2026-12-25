@@ -14,6 +14,7 @@ describe("sections", () => {
     expect(SECTIONS.map(({ key, href }) => [key, href])).toEqual([
       ["home", "/"],
       ["dashboard", "/dashboard"],
+      ["scans", "/scans"],
       ["twin", "/digital-twin"],
       ["customize", "/customize"],
       ["models", "/models"],
