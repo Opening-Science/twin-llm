@@ -81,7 +81,7 @@ import {
   type BodyPanelProps,
   type PanelTab,
   type PartsModel,
-  PANEL_APART_PROMPT,
+  partsPrompt,
 } from "./body-panel";
 import { useBiomarkerTab } from "./biomarkers/use-biomarker-tab";
 import { SubjectWhoopRow } from "./subject-whoop-row";
@@ -2106,7 +2106,7 @@ export const BodyLoopAvatar = ({
                   rows: organsOn && !apartOn ? partRows(atlasLoad) : [],
                   systemsOnly: hasSystemsOnly(atlasLoad),
                   note: organsOn && !apartOn ? partsNote(anatomy.state) : null,
-                  prompt: apartOn ? PANEL_APART_PROMPT : undefined,
+                  prompt: partsPrompt({ ct: ctShown, apart: apartOn }),
                   selectedId: highlightValue(anatomy.state.highlight),
                 },
               }}

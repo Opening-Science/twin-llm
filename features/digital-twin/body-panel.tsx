@@ -38,6 +38,13 @@ export const PANEL_NO_MATCH = "Nothing matches.";
 export const PANEL_PICK_PROMPT = "Click a part of the body to see its details.";
 /** Taken apart, a click picks nothing. */
 export const PANEL_APART_PROMPT = "Move the slider to Whole to pick a part.";
+/** The CT reference has no parts to pick and no slider. */
+export const PANEL_CT_PROMPT = "Choose Body or Organs to pick a part.";
+/** What the empty Parts tab says; undefined leaves the usual line about a click. */
+export const partsPrompt = (
+  shown: Readonly<{ ct: boolean; apart: boolean }>,
+): string | undefined =>
+  shown.ct ? PANEL_CT_PROMPT : shown.apart ? PANEL_APART_PROMPT : undefined;
 
 const PANEL_TABS = [
   { value: "parts", label: "Parts" },

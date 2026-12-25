@@ -261,6 +261,12 @@
     ) {
     scroll-margin-top: calc(var(--twin-pinned) + var(--twin-pinned-group) + 0.25rem);
   }
+  /* Not pinned itself here, so its own buttons keep clear of the picture too. */
+  @media (max-height: 47.999rem) {
+    .twin-workspace-controls:has(.take-apart-range) .twin-panel-top :is(button, input) {
+      scroll-margin-top: calc(var(--twin-pinned) + 0.25rem);
+    }
+  }
   @media (min-height: 48rem) {
     .twin-workspace-controls:has(.take-apart-range) {
       --twin-pinned-group: var(--twin-panel-top, 8.75rem);

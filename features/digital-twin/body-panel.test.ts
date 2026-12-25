@@ -22,6 +22,8 @@ import {
   measureRows,
   PANEL_EMPTY,
   PANEL_APART_PROMPT,
+  PANEL_CT_PROMPT,
+  partsPrompt,
   PANEL_PICK_PROMPT,
   PANEL_SEARCH_SYSTEMS,
   PANEL_SEARCH_LABEL,
@@ -476,6 +478,13 @@ describe("BodyPanel markup", () => {
       panel: { ...initialPanel, tab: "measures" },
     });
     expect(html).toContain(PANEL_EMPTY);
+  });
+
+  test("the empty Parts tab says how to pick from where the view is", () => {
+    expect(partsPrompt({ ct: false, apart: false })).toBeUndefined();
+    expect(partsPrompt({ ct: false, apart: true })).toBe(PANEL_APART_PROMPT);
+    // The slider is not offered beside the CT reference, even if the body was left apart.
+    expect(partsPrompt({ ct: true, apart: true })).toBe(PANEL_CT_PROMPT);
   });
 
   test("with no rows on any tab the panel prompts instead of showing an empty box", () => {
