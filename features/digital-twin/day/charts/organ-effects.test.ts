@@ -81,13 +81,22 @@ test("bones, D12 markers and wearable vitals with their own effects ask for noth
   expect(organEffectPlan(heart!)).toBeNull();
 });
 
-test("SpO₂ sweeps the lungs and sends a wavefront from the heart, as bright as the reading", () => {
+test("SpO₂ sweeps the lungs and sends a wavefront from the heart, at one brightness", () => {
   const [spo2] = observationCharts([
     row(MEASURES.oxygenSaturation.code!, "%", 96, `${DEMO_REFERENCE_DAY}T09:00:00Z`),
   ]);
   const cues = chartOrganCues(spo2!, data);
   expect(cues.map(({ effect }) => effect)).toEqual(["sweep", "wave"]);
-  expect(cues[0]).toMatchObject({ groups: ["lung"], intensity: 0.96 });
+  expect(cues[0]).toMatchObject({ groups: ["lung"], intensity: 0.8 });
+  expect(cues[1]?.intensity).toBe(0.7);
+  // The reading is said in words, not drawn as brightness.
+  expect(cues[0]?.label).toContain("96");
+  const [low] = observationCharts([
+    row(MEASURES.oxygenSaturation.code!, "%", 88, `${DEMO_REFERENCE_DAY}T09:00:00Z`),
+  ]);
+  expect(chartOrganCues(low!, data).map(({ intensity }) => intensity)).toEqual([
+    0.8, 0.7,
+  ]);
   expect(cues[1]).toMatchObject({
     from: "heart",
     direction: "out",

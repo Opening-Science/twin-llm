@@ -164,6 +164,8 @@ function placed(chart: PlanChart, row: DayObservation, population: PopulationCon
 
 /** One brightness for every wavefront: an effect never brightens by where a value sits (`AtlasOrganCue`). */
 const WAVE_INTENSITY = 0.7;
+/** One brightness for every sweep, SpO₂'s included. */
+const SWEEP_INTENSITY = 0.8;
 /** Organ names for the caption, where a group key is not how a person names the organ. */
 const ORGAN_NAMES: Readonly<Record<string, string>> = {
   smallintestine: "intestines",
@@ -198,14 +200,14 @@ function heldCues(
   population: PopulationContext,
 ): ReplayOrganCue[] {
   if (plan.oxygen) {
-    const intensity = Math.min(1, Math.max(0, row.value / 100));
+    // The reading is in the caption; the picture is one brightness, as every effect's.
     return [
       {
         ...span,
         effect: "sweep",
         groups: plan.workGroups ?? plan.groups,
         color: ORGAN_EFFECT_COLOR.sweep,
-        intensity,
+        intensity: SWEEP_INTENSITY,
         label: COPY.oxygenSweep(valueText(row)),
       },
       {
@@ -215,7 +217,7 @@ function heldCues(
         from: "heart",
         direction: "out",
         color: ORGAN_EFFECT_COLOR.wave,
-        intensity,
+        intensity: WAVE_INTENSITY,
         label: COPY.oxygenWave(valueText(row)),
       },
     ];
@@ -250,7 +252,7 @@ function heldCues(
         effect: "sweep",
         groups,
         color: ORGAN_EFFECT_COLOR.sweep,
-        intensity: 0.8,
+        intensity: SWEEP_INTENSITY,
         label: (work?.wholeBody ? COPY.sweepRole : COPY.sweep)(
           organName(groups[0]!),
           verb,

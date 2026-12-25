@@ -179,9 +179,9 @@ seconds. A result from late the day before shows for what is left of its time. A
 once when the cursor reaches it, playing or seeking; two charts sampled together
 ring once. Where two charts ask the same effect of the same organ, the first
 picked wins. Sweeps and wavefronts move only while the replay plays. Brightness
-never encodes a value, except the gauge's line height (position) and the wave's
-brightness (below, within or above, 0.45, 0.7 and 1), and SpO₂, whose sweep and
-wave are as bright as the reading. Each effect has one colour, never a warning
+never encodes a value: every sweep has one brightness and every wavefront
+another, SpO₂'s included, and only the gauge's line height shows a position.
+The caption says the reading in words. Each effect has one colour, never a warning
 colour. Reduced motion freezes sweeps and waves and shows a steady soft light
 in place of the ring. A caption under the view says in words what each effect
 shows. For sodium and potassium it says the sweep shows the kidneys' role in
