@@ -761,6 +761,22 @@ const radarView = (
   return sentence && complete >= 3 ? { sentence, axes } : null;
 };
 
+/**
+ * A radar part's full name inside a sentence: "During sleep" is clear beside
+ * the heart's own axis, not in a line of words. A label not listed keeps itself.
+ */
+export const PART_NAME: Readonly<Record<string, string>> = {
+  HRV: "HRV",
+  SpO2: "SpO2",
+  "Heart: During sleep": "heart rate during sleep",
+  "Heart: Resting": "resting heart rate",
+  "Sleep: Duration": "sleep duration",
+  Sleep: "sleep performance",
+  Efficiency: "sleep efficiency",
+  "Activity: Steps": "steps",
+  "Active minutes": "active minutes",
+};
+
 /** "HRV", "HRV and Efficiency", "HRV, During sleep and Efficiency". */
 const listed = (names: readonly string[]): string =>
   names.length < 2
@@ -787,7 +803,7 @@ const radarDay = (
   const after = [MIN_READINGS, MIN_USUAL_DAYS].flatMap((count) => {
     const names = waiting
       .filter(({ series }) => needs(series) === count)
-      .map(({ series }) => series.label.replace(/^[^:]+: /, ""));
+      .map(({ series }) => PART_NAME[series.label] ?? series.label);
     return names.length ? [`Usual after ${count} earlier days: ${listed(names)}.`] : [];
   });
   const axes = parts.map(({ series, points }, i): RadarAxis => {

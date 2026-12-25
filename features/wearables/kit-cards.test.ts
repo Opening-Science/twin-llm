@@ -2,7 +2,13 @@ import { describe, expect, test } from "bun:test";
 
 import { EMPTY_VALUE } from "@/infrastructure/format-measure";
 
-import { kitSections, type KitCard, type KitSection } from "./kit-cards";
+import {
+  kitSections,
+  PART_NAME,
+  SOURCE_SERIES,
+  type KitCard,
+  type KitSection,
+} from "./kit-cards";
 import type { Metric } from "./metric-utils";
 import type { WearableDetail } from "./wearable-detail";
 
@@ -293,7 +299,9 @@ describe("the radar in a person's first days", () => {
       ["Efficiency", 90, 90],
     ]);
     expect(view.sentence).toBe("Your latest day, beside your usual where there is one.");
-    expect(view.note).toBe("Usual after 7 earlier days: HRV and During sleep.");
+    expect(view.note).toBe(
+      "Usual after 7 earlier days: HRV and heart rate during sleep.",
+    );
     expect(view.axes[0]!.readout).toBe("HRV · 42 ms · usual after 7 earlier days");
     expect(view.axes[2]!.readout).toBe(
       "Sleep: Duration · 6 hr 40 min · usual 7 hr 30 min",
@@ -307,8 +315,15 @@ describe("the radar in a person's first days", () => {
       "Your latest day. Your usual joins it as more days come in.",
     );
     expect(view.note).toBe(
-      "Usual after 3 earlier days: Duration and Efficiency. Usual after 7 earlier days: HRV and During sleep.",
+      "Usual after 3 earlier days: sleep duration and sleep efficiency. Usual after 7 earlier days: HRV and heart rate during sleep.",
     );
+  });
+
+  test("every part of every source has a full name for that line", () => {
+    const labels = Object.values(SOURCE_SERIES).flatMap((s) =>
+      s.radar.parts.map((part) => part.label),
+    );
+    expect(labels.filter((label) => !(label in PART_NAME))).toEqual([]);
   });
 
   test("8 days: every part has its usual, and the note is gone", () => {
