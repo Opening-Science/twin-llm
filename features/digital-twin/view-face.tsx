@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { type ReactNode, type Ref, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useId, useRef } from "react";
 
 import { Button } from "@/infrastructure/ui-kit/button";
 import { Switch } from "@/infrastructure/ui-kit/switch";
@@ -35,7 +35,8 @@ export type ViewFaceToolbar = Omit<
   "environmentRef" | "onReset" | "onZoom" | "onLiveInteract"
 >;
 
-type Section = "live" | "movement" | "anatomy";
+export type ViewSection = "live" | "movement" | "anatomy";
+type Section = ViewSection;
 
 /** A key shown beside a row on a desktop (Esc, R); hidden on a phone, which has none. */
 const Key = ({ children }: Readonly<{ children: string }>) => (
@@ -65,7 +66,12 @@ export const ViewFace = ({
   overlays,
   environmentRef,
   sheet = false,
+  sections,
+  onToggleSection,
 }: Readonly<{
+  /** The open sections, kept by the page while it is open. */
+  sections: ReadonlySet<ViewSection>;
+  onToggleSection: (section: ViewSection) => void;
   id: string;
   onClose: () => void;
   toolbar: ViewFaceToolbar;
@@ -81,7 +87,7 @@ export const ViewFace = ({
 }>) => {
   const back = useRef<HTMLButtonElement>(null);
   const face = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState<ReadonlySet<Section>>(new Set());
+  const open = sections;
   const ids = useId();
   useEffect(() => {
     if (sheet) return;
@@ -109,13 +115,7 @@ export const ViewFace = ({
     motion,
     environment,
   } = toolbar;
-  const toggle = (section: Section) =>
-    setOpen((now) => {
-      const next = new Set(now);
-      if (next.has(section)) next.delete(section);
-      else next.add(section);
-      return next;
-    });
+  const toggle = onToggleSection;
   const sectionRow = (
     section: Section,
     title: string,
@@ -152,7 +152,9 @@ export const ViewFace = ({
   };
   const live = liveVitals !== undefined || heartChambers !== undefined;
   return (
-    <section id={id} aria-label={VIEW_TITLE} ref={face} className="twin-view-face">
+    // Not a named region: the View button and the heading (or the sheet) already say
+    // "View", and one name is enough for a screen reader.
+    <section id={id} ref={face} className="twin-view-face">
       {sheet ? null : (
         <div className="twin-view-row">
           <span className="flex items-center gap-2">

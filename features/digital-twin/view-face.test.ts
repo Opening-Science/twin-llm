@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { ViewFace, type ViewFaceToolbar } from "./view-face";
+import { type ViewSection, ViewFace, type ViewFaceToolbar } from "./view-face";
 import {
   liveState,
   movementState,
@@ -30,7 +30,12 @@ const MOTION = {
 
 const render = (
   toolbar: Partial<ViewFaceToolbar> = {},
-  options: Readonly<{ anatomy?: string; sheet?: boolean; overlays?: string }> = {},
+  options: Readonly<{
+    anatomy?: string;
+    sheet?: boolean;
+    overlays?: string;
+    open?: readonly ViewSection[];
+  }> = {},
 ) =>
   renderToStaticMarkup(
     createElement(ViewFace, {
@@ -41,6 +46,8 @@ const render = (
       onZoom: nothing,
       anatomy: options.anatomy ? createElement("p", null, options.anatomy) : undefined,
       sheet: options.sheet,
+      sections: new Set(options.open ?? []),
+      onToggleSection: nothing,
       overlays: options.overlays ? createElement("p", null, options.overlays) : undefined,
     }),
   );
@@ -101,6 +108,20 @@ describe("ViewFace", () => {
     const html = render({}, { overlays: "Markers" });
     expect(html).toMatch(new RegExp(`<span>${VIEW_ANATOMY}</span>`));
     expect(html).not.toContain("Markers");
+  });
+
+  test("open sections come from the page, so they stay open when View reopens", () => {
+    const html = render({}, { anatomy: "Layers", open: ["anatomy"] });
+    expect(html).toMatch(
+      new RegExp(
+        `aria-expanded="true"[^>]*><span class="font-medium">${VIEW_ANATOMY}</span>`,
+      ),
+    );
+    expect(html).toContain("Layers");
+  });
+
+  test("names View once: no labelled region beside the button and the heading", () => {
+    expect(render()).not.toContain('aria-label="View"');
   });
 
   test("the row states", () => {

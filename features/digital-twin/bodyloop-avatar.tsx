@@ -169,8 +169,15 @@ import { initialPanel, panelReducer } from "./panel-state";
 import { cn } from "@/infrastructure/ui";
 import { BottomSheet } from "@/infrastructure/ui-kit/bottom-sheet";
 import { useBelowLg } from "@/infrastructure/ui-kit/use-below-lg";
-import { ViewFace, type ViewFaceToolbar } from "./view-face";
+import { type ViewSection, ViewFace, type ViewFaceToolbar } from "./view-face";
 import { VIEW_BUTTON, VIEW_CLOSE, VIEW_TITLE } from "./view-face-copy";
+import {
+  isResetKey,
+  keyTarget,
+  onFullScreenChange,
+  viewEscapeCloses,
+  viewPlacement,
+} from "./view-keys";
 import { ViewToolbar } from "./view-toolbar";
 import { TwinHeroViewport, useTwinHeroBodySex } from "./twin-hero-stage";
 import { useWheelGate, WHEEL_ZOOM_HINT } from "./wheel-zoom";
@@ -345,23 +352,25 @@ export const TwinSidePanel = ({
   inControls?: boolean;
   /** View, the panel's second face: shown in place of the tabs while open. */
   view?: ReactNode;
-}>) =>
-  view ? (
-    <div
-      className={cn(
-        "twin-body-panel border-input min-h-0 overflow-y-auto rounded-md border p-2",
-        inControls ? undefined : "twin-side-panel",
-      )}
-    >
-      {view}
+}>) => (
+  // While View is open it lies over the panel, which stays where it is underneath (its
+  // size, tab and scroll), out of reach until View closes.
+  <div
+    className={cn(
+      "relative flex min-h-0 flex-col",
+      inControls ? undefined : "twin-side-panel",
+    )}
+  >
+    <div inert={view ? true : undefined} className="contents">
+      <BodyPanel {...panel} anatomy={anatomy} className="min-h-0" />
     </div>
-  ) : (
-    <BodyPanel
-      {...panel}
-      anatomy={anatomy}
-      className={inControls ? undefined : "twin-side-panel"}
-    />
-  );
+    {view ? (
+      <div className="twin-view-over bg-card border-input absolute inset-0 overflow-y-auto rounded-md border p-2">
+        {view}
+      </div>
+    ) : null}
+  </div>
+);
 
 /** BodyLoop helper geometry that must not show inside the (glass) scan. */
 export const BodyLoopAvatar = ({
@@ -895,6 +904,20 @@ export const BodyLoopAvatar = ({
     setViewOpen(false);
     viewButtonRef.current?.focus();
   }, []);
+  // Which of Live, Movement and Anatomy are open: kept while the page is open.
+  const [viewSections, setViewSections] = useState<ReadonlySet<ViewSection>>(
+    () => new Set(),
+  );
+  const toggleViewSection = useCallback(
+    (section: ViewSection) =>
+      setViewSections((now) => {
+        const next = new Set(now);
+        if (next.has(section)) next.delete(section);
+        else next.add(section);
+        return next;
+      }),
+    [],
+  );
   // Below lg View is a docked sheet from the bottom; from lg the panel itself turns.
   const belowLg = useBelowLg();
   // In Your Twin the panel is the controls section around this viewer: while View is open
@@ -902,7 +925,13 @@ export const BodyLoopAvatar = ({
   // its height, so nothing jumps, and its scroll comes back when View closes.
   const [panelAnchor, setPanelAnchor] = useState<HTMLSpanElement | null>(null);
   const [turnedPanel, setTurnedPanel] = useState<HTMLElement | null>(null);
-  const turnPanel = hero && viewOpen && !belowLg && !environment.active;
+  const placement = viewPlacement({
+    open: viewOpen,
+    hero,
+    belowLg,
+    fullScreen: environment.active,
+  });
+  const turnPanel = placement === "turn";
   useLayoutEffect(() => {
     const section = turnPanel
       ? panelAnchor?.closest<HTMLElement>(".twin-workspace-controls")
@@ -923,6 +952,27 @@ export const BodyLoopAvatar = ({
   const [overlaysOpen, toggleOverlays] = usePanelOpen(PANEL_IDS.overlays);
   // G3b: a tap on the body picks a part, lights it and opens its card.
   const [picked, setPicked] = useState<Picked | null>(null);
+  // On the body page (not a chat card, where several bodies may stand): R puts the body
+  // back, as "Back to the start" says, and Escape anywhere turns the panel back from View
+  // once whatever is on top (a dialog, popover, the part card) has had it.
+  const pickShown = picked !== null;
+  useEffect(() => {
+    if (!hero) return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = keyTarget(event.target);
+      if (isResetKey(event, target)) {
+        resetView();
+        return;
+      }
+      if (viewOpen && viewEscapeCloses(event, target, pickShown)) closeView();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [hero, viewOpen, pickShown, resetView, closeView]);
+  // A person without a model has no picture and so no View button: View starts closed.
+  useEffect(() => {
+    setViewOpen(false);
+  }, [subjectId]);
   const [anchorStore] = useState(createAnchorStore);
   const scheme = ATLASES[anatomy.state.atlasId].scheme;
   const pickLit = anatomy.state.highlightFrom?.id.startsWith(PICK_PREFIX) === true;
@@ -1022,7 +1072,16 @@ export const BodyLoopAvatar = ({
     if (wasActiveRef.current === environment.active) return;
     wasActiveRef.current = environment.active;
     setResetKey((value) => value + 1);
-  }, [environment.active]);
+    // Until full screen gets its own bar (step 2, PR 3), it opens with its controls showing,
+    // as on main, and focus on Exit; View starts closed again on the way back, and focus
+    // returns to the View button.
+    const next = onFullScreenChange(environment.active);
+    setViewOpen(next.viewOpen);
+    setToolbarOpen(next.toolbarOpen);
+    requestAnimationFrame(() =>
+      (next.focus === "exit" ? environment.buttonRef : viewButtonRef).current?.focus(),
+    );
+  }, [environment.active, environment.buttonRef]);
   const { clearHighlight: clearPickedHeart, resetView: resetPickedHeart } =
     heartPickDismissal(picked, pickLit, environment.active);
   // Return keyboard focus on every close, but reframe only an inline heart pick.
@@ -1368,6 +1427,8 @@ export const BodyLoopAvatar = ({
         // The row and its notes are on the Biomarkers tab, so the panel shows it.
         if (!id) return;
         if (environment.active) environment.openPanel("details");
+        // The tab is behind View while it is open: View closes so it is seen.
+        setViewOpen(false);
         onPanel({ type: "tab", tab: "biomarkers" });
       }}
       onClose={closeCard}
@@ -1741,8 +1802,17 @@ export const BodyLoopAvatar = ({
             />
           ) : undefined
         }
-        environmentRef={environment.buttonRef}
+        sections={viewSections}
+        onToggleSection={toggleViewSection}
       />
+    );
+    // The panel's own top while View is open: Body | Organs, the slider and the notices.
+    const viewLayer = (
+      <div className="twin-view-layer">
+        {rail.anatomy("panel-bare")}
+        <hr />
+        {viewFace(false)}
+      </div>
     );
     return (
       <div
@@ -1811,30 +1881,25 @@ export const BodyLoopAvatar = ({
               anatomy={rail.anatomy("panel")}
               panel={rail.panel}
               inControls={hero}
-              view={viewOpen && !belowLg && !hero ? viewFace(false) : undefined}
+              view={placement === "over" ? viewLayer : undefined}
             />
-            {turnedPanel
+            {turnedPanel ? createPortal(viewLayer, turnedPanel) : null}
+            {/* In the top of the page, not inside the panel's scroll box or under the pinned picture. */}
+            {placement === "sheet" && typeof document !== "undefined"
               ? createPortal(
-                  <div className="twin-view-layer">
-                    {rail.anatomy("panel-bare")}
-                    <hr />
-                    {viewFace(false)}
-                  </div>,
-                  turnedPanel,
+                  <BottomSheet
+                    open
+                    onClose={closeView}
+                    label={VIEW_TITLE}
+                    closeLabel={VIEW_CLOSE}
+                    title={VIEW_TITLE}
+                    modal={false}
+                  >
+                    {viewFace(true)}
+                  </BottomSheet>,
+                  document.body,
                 )
               : null}
-            {belowLg ? (
-              <BottomSheet
-                open={viewOpen}
-                onClose={closeView}
-                label={VIEW_TITLE}
-                closeLabel={VIEW_CLOSE}
-                title={VIEW_TITLE}
-                modal={false}
-              >
-                {viewFace(true)}
-              </BottomSheet>
-            ) : null}
           </>
         )}
         {inEnvironment ? null : (

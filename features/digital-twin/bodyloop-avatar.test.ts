@@ -554,9 +554,10 @@ describe("BodyLoop avatar viewer", () => {
 describe("TwinSidePanel", () => {
   // The inline path beside the canvas, which a server render never reaches
   // (no WebGL there), so it is rendered on its own here.
-  const render = (tab: "anatomy" | "markers" | null) =>
+  const render = (tab: "anatomy" | "markers" | null, view?: string) =>
     renderToStaticMarkup(
       createElement(TwinSidePanel, {
+        view: view ? createElement("p", null, view) : undefined,
         anatomy: createElement(AnatomyControls, {
           state: initialAnatomyState,
           installed: { bodyparts3d: true, "hra-f": true, "hra-m": true },
@@ -591,7 +592,8 @@ describe("TwinSidePanel", () => {
     const root = /^<div [^>]*>/.exec(markup)?.[0] ?? "";
     const classes = /class="([^"]*)"/.exec(root)?.[1]?.split(/\s+/) ?? [];
     expect(classes).toContain("twin-side-panel");
-    expect(classes).toContain("twin-body-panel");
+    // The tabbed panel sits in the side panel's box, with View's place over it.
+    expect(markup).toMatch(/class="[^"]*\btwin-body-panel\b/);
     expect(markup).toMatch(
       new RegExp(`role="tablist"[^>]*aria-label="${BODY_PANEL_LABEL}"`),
     );
@@ -599,6 +601,15 @@ describe("TwinSidePanel", () => {
     expect(markup.match(/role="tabpanel"(?![^>]*hidden)/g)).toHaveLength(1);
     expect(markup).not.toContain('type="search"');
     expect(markup).not.toContain(">Vertex<");
+  });
+
+  test("open View lies over the panel, which stays underneath, out of reach", () => {
+    const markup = render("markers", "View rows");
+    expect(markup).toContain("View rows");
+    // The panel is still drawn (its tab and scroll kept), behind inert.
+    expect(markup).toMatch(/<div inert="" class="contents">/);
+    expect(selectedTab(markup)).toBe("Markers");
+    expect(render("markers")).not.toContain("inert");
   });
 
   test("the kept tab wins over Anatomy", () => {

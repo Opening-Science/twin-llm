@@ -60,7 +60,9 @@ export const BodyView = ({
   const demo = spec.body === "demo";
   return (
     <div className="flex flex-col gap-2">
-      <div className="h-[min(380px,60vh)] overflow-hidden">
+      {/* Scrolls rather than cuts: the View button sits at the foot of the picture and the
+          panel under it, and both must be reachable in the card. */}
+      <div className="h-[min(380px,60vh)] overflow-y-auto overscroll-contain">
         <Avatar
           initialFocus={focus}
           {...(demo ? { initialSubjectId: DEMO_SUBJECT_ID } : {})}

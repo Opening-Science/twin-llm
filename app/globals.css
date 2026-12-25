@@ -4158,7 +4158,12 @@
   border-top: 1px solid var(--border);
   margin: 0;
 }
-/* On a phone the rows are taller for a finger, and no keys are shown. */
+/* On a phone or any touch screen the rows are taller for a finger; a phone shows no keys. */
+@media (pointer: coarse) {
+  .twin-view-row {
+    min-height: 2.75rem;
+  }
+}
 @media (max-width: 63.999rem) {
   .twin-view-row {
     min-height: 2.75rem;
