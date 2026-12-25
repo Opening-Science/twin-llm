@@ -120,14 +120,13 @@ const TWO_STOPS = DEPTH_STOPS.filter(
 const TWO_STOP_LABEL = "Body or organs";
 
 /**
- * Which part of the controls to draw (redesign step 2): "panel" is what stays in the side
- * panel (Body | Organs, the take-apart slider and the notices, which must never hide in a
- * closed menu); "view" is what moves into View's Anatomy section (CT reference, Focus the
- * heart, Fit atlas, layers and systems, highlight, atlas); "all" is both, as before.
- * "panel" comes in two halves too: "top" is what stays pinned (Body | Organs and the slider,
- * never more than a few lines), "notes" is the rest, which scrolls with the panel.
+ * Which part of the controls to draw (redesign step 2). In the side panel, "top" is what
+ * stays pinned (Body | Organs and the take-apart slider, never more than a few lines) and
+ * "notes" is the notices, which scroll with the panel and must never hide in a closed menu.
+ * "view" is what moves into View's Anatomy section (CT reference, Focus the heart, Fit
+ * atlas, layers and systems, highlight, atlas); "all" is everything, as in full screen.
  */
-export type AnatomyPart = "all" | "panel" | "top" | "notes" | "view";
+export type AnatomyPart = "all" | "top" | "notes" | "view";
 
 export const AnatomyControls = ({
   state,
@@ -258,8 +257,8 @@ export const AnatomyControls = ({
     onInteract();
   };
 
-  const inTop = part === "all" || part === "panel" || part === "top";
-  const inNotes = part === "all" || part === "panel" || part === "notes";
+  const inTop = part === "all" || part === "top";
+  const inNotes = part === "all" || part === "notes";
   const inView = part === "all" || part === "view";
   // The notes belong to the section drawn over them, so they are no second one.
   const Frame = part === "notes" ? "div" : "section";

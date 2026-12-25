@@ -21,6 +21,7 @@ import {
   markerRows,
   measureRows,
   PANEL_EMPTY,
+  PANEL_APART_PROMPT,
   PANEL_PICK_PROMPT,
   PANEL_SEARCH_LABEL,
   PanelRowButton,
@@ -386,6 +387,12 @@ describe("BodyPanel markup", () => {
     expect(html).not.toContain(">Vertex<");
     const [root] = tags(html, "div");
     expect(hasClass(root!, "twin-body-panel")).toBe(true);
+  });
+
+  test("Parts while the body is taken apart: it says how to pick, not to click", () => {
+    const html = panel({ parts: parts({ prompt: PANEL_APART_PROMPT }) });
+    expect(html).toContain(PANEL_APART_PROMPT);
+    expect(html).not.toContain(PANEL_PICK_PROMPT);
   });
 
   test("Parts: the picked part's card, then the organs and systems with the lit one pressed", () => {

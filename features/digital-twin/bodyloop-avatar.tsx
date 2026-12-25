@@ -81,6 +81,7 @@ import {
   type BodyPanelProps,
   type PanelTab,
   type PartsModel,
+  PANEL_APART_PROMPT,
 } from "./body-panel";
 import { useBiomarkerTab } from "./biomarkers/use-biomarker-tab";
 import { SubjectWhoopRow } from "./subject-whoop-row";
@@ -359,9 +360,11 @@ export type PickedPart = Readonly<{ group: string | null; system: string | null 
 const measurePanelTop = (node: HTMLElement | null) => {
   const controls = node?.closest<HTMLElement>(".twin-workspace-controls");
   if (!node || !controls || typeof ResizeObserver === "undefined") return;
-  const observer = new ResizeObserver(() =>
-    controls.style.setProperty("--twin-panel-top", `${node.offsetHeight}px`),
-  );
+  const observer = new ResizeObserver(() => {
+    // Hidden behind View (or the other way round) it has no height: the last one stands.
+    if (node.offsetHeight > 0)
+      controls.style.setProperty("--twin-panel-top", `${node.offsetHeight}px`);
+  });
   observer.observe(node);
   return () => observer.disconnect();
 };
@@ -2013,7 +2016,10 @@ export const BodyLoopAvatar = ({
     // The panel's own top while View is open: Body | Organs, the slider and the notices.
     const viewLayer = (
       <div className="twin-view-layer">
-        {rail.anatomy("panel")}
+        <div ref={measurePanelTop} className="twin-panel-top">
+          {rail.anatomy("top")}
+        </div>
+        <div className="[&:not(:has(p))]:-mt-3">{rail.anatomy("notes")}</div>
         <hr />
         {viewFace}
         {/* The panel's own Source is hidden meanwhile; the credits stay one click away. */}
@@ -2093,6 +2099,7 @@ export const BodyLoopAvatar = ({
                   // Taken apart, the atlas that lights is not drawn, so there is no list.
                   rows: organsOn && !apartOn ? partRows(atlasLoad) : [],
                   note: organsOn && !apartOn ? partsNote(anatomy.state) : null,
+                  prompt: apartOn ? PANEL_APART_PROMPT : undefined,
                   selectedId: highlightValue(anatomy.state.highlight),
                 },
               }}

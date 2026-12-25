@@ -14,10 +14,13 @@ export const revealShift = (target: Span, area: Span, pad = 8): number => {
   return 0;
 };
 
-/** Whether the node is a scroll box with more in it than it shows. */
-export const scrolls = (node: Element) =>
-  node.scrollHeight > node.clientHeight + 1 &&
+/** Whether the node scrolls what does not fit in it, now or once it holds more. */
+export const isScrollBox = (node: Element) =>
   /(auto|scroll)/.test(getComputedStyle(node).overflowY);
+
+/** Whether the node is a scroll box with more in it than it shows. */
+const scrolls = (node: Element) =>
+  node.scrollHeight > node.clientHeight + 1 && isScrollBox(node);
 
 /**
  * Brings the slider and its stop names on screen, clear of the pinned stage

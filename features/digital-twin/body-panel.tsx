@@ -34,6 +34,8 @@ export const PANEL_EMPTY = "None shown.";
 export const PANEL_NO_MATCH = "Nothing matches.";
 /** What an open panel says when it has nothing to list yet. */
 export const PANEL_PICK_PROMPT = "Click a part of the body to see its details.";
+/** Taken apart, a click picks nothing. */
+export const PANEL_APART_PROMPT = "Move the slider to Whole to pick a part.";
 
 const PANEL_TABS = [
   { value: "parts", label: "Parts" },
@@ -63,6 +65,8 @@ export type PartsModel = Readonly<{
   onSelect: (id: string | null) => void;
   /** Said over the rows, such as that the lit part is hidden. */
   note: string | null;
+  /** Said with no card and no rows, instead of what a click does. */
+  prompt?: string | undefined;
 }>;
 
 /**
@@ -434,7 +438,9 @@ const PartsContent = ({
   const shown = filterRows(parts.rows, query);
   if (parts.card === null && parts.rows.length === 0)
     return (
-      <p className="text-muted-foreground px-2.5 py-1 text-xs">{PANEL_PICK_PROMPT}</p>
+      <p className="text-muted-foreground px-2.5 py-1 text-xs">
+        {parts.prompt ?? PANEL_PICK_PROMPT}
+      </p>
     );
   return (
     <>
@@ -455,7 +461,7 @@ const PartsContent = ({
  * markers and measurements of one scan. Radix `Tabs` give the
  * tablist/tab/tabpanel roles and arrow keys; only the active tab's panel is
  * in the tree. In full screen and in a chat card the tabs and the search stay
- * put and only the list under them scrolls; in Your Twin all of it scrolls.
+ * put and the list under them scrolls; in Your Twin all of it scrolls.
  */
 export const BodyPanel = ({
   properties,

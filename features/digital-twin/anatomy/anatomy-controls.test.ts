@@ -698,10 +698,11 @@ describe("AnatomyControls parts (View in the panel's second face)", () => {
   });
 
   test("the panel keeps Body and Organs and the notices, not the layers", () => {
-    const html = renderPart("panel", initialAnatomyState);
-    expect(html).toContain('aria-label="Body or organs"');
-    expect(html).toContain('aria-live="polite"');
-    expect(html).not.toContain("Layers and organ systems");
+    const top = renderPart("top", initialAnatomyState);
+    const notes = renderPart("notes", initialAnatomyState);
+    expect(top).toContain('aria-label="Body or organs"');
+    expect(notes).toContain('aria-live="polite"');
+    expect(top + notes).not.toContain("Layers and organ systems");
   });
 
   test("View holds the layers, open, without the stops or the notices", () => {

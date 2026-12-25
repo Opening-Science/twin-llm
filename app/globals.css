@@ -160,7 +160,7 @@
   }
   .twin-workspace[data-view="twin"]
     .twin-workspace-controls
-    :is(.twin-body-panel, button, a, input, select, li) {
+    :is(.twin-body-panel, button, a, input, select, summary, li) {
     scroll-margin-top: calc(var(--page-block) + var(--twin-pane-height) + 1rem);
   }
 }
@@ -238,7 +238,11 @@
   }
   /* What is scrolled to stands under that group; its height is measured (bodyloop-avatar). */
   .twin-workspace-controls
-    :is(.twin-body-panel, .twin-body-panel :is(button, input, li)) {
+    :is(
+      .twin-body-panel,
+      .twin-body-panel :is(button, input, summary, li),
+      .twin-view-layer :is(button, a, input, select, summary)
+    ) {
     scroll-margin-top: calc(var(--twin-panel-top, 8.75rem) + 0.25rem);
   }
 }
@@ -248,7 +252,11 @@
     top: calc(var(--page-block) + min(var(--twin-pane-height), 45svh));
   }
   .twin-workspace-controls:has(.take-apart-range)
-    :is(.twin-body-panel, .twin-body-panel :is(button, input, li)) {
+    :is(
+      .twin-body-panel,
+      .twin-body-panel :is(button, input, summary, li),
+      .twin-view-layer :is(button, a, input, select, summary)
+    ) {
     scroll-margin-top: calc(
       var(--page-block) + min(var(--twin-pane-height), 45svh) +
         var(--twin-panel-top, 8.75rem) + 0.25rem
@@ -3082,8 +3090,8 @@
      The one panel with tabs beside the inline 3D view. From lg it sits in the
      view's row with the view's height; below lg it comes right under the
      view, before the kit cards, and grows with its content up to that height.
-     Either way its active tab panel is the only thing that scrolls: the tabs
-     and search stay put. The canvas in bodyloop-avatar.tsx reads the same two
+     Its active tab panel scrolls and the tabs and search stay put; from lg
+     long anatomy notices scroll in a small box of their own. The canvas in bodyloop-avatar.tsx reads the same two
      properties, so the view and the panel change height together. */
   :root {
     --twin-view-height: min(70vh, 640px);

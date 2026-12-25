@@ -563,7 +563,7 @@ describe("TwinSidePanel", () => {
           installed: { bodyparts3d: true, "hra-f": true, "hra-m": true },
           dispatch: () => undefined,
           onInteract: () => undefined,
-          part: "panel",
+          part: "top",
           bare: true,
           twoStop: true,
         }),

@@ -227,7 +227,7 @@ describe("DigitalTwinScreen", () => {
       expect(markup).toMatch(
         new RegExp(`aria-expanded="false"[^>]*>\\s*<span>${SOURCE_FOLD}</span>`),
       );
-      const note = markup.indexOf(SOURCES_NOTE.replace("'", "&#x27;"));
+      const note = markup.indexOf(SOURCES_NOTE.replaceAll("'", "&#x27;"));
       const genome = markup.indexOf(`>${GENOME_TWIN}</h2>`);
       expect(body).toBeGreaterThan(-1);
       expect(source).toBeGreaterThan(body);

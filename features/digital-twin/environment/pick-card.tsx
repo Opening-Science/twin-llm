@@ -17,7 +17,7 @@ import { cn } from "@/infrastructure/ui";
 import { Button } from "@/infrastructure/ui-kit/button";
 import { type OrganStatus } from "@/packages/biomarkers/organ-map";
 
-import { scrolls } from "../anatomy/take-apart-reveal";
+import { isScrollBox } from "../anatomy/take-apart-reveal";
 import { LAYER_LABEL, SYSTEM_LABEL } from "../anatomy/anatomy-copy";
 import { PanelRowButton } from "../body-panel";
 import { organStatusLine } from "../biomarkers/biomarker-copy";
@@ -194,7 +194,7 @@ const revealedPicks = new WeakSet<object>();
 /** The panel's tabs come to the top: of its own scroll box, or of the page where it has none. */
 const revealPanel = (panel: HTMLElement) => {
   const box = panel.closest<HTMLElement>(".twin-workspace-controls");
-  if (!box || !scrolls(box)) {
+  if (!box || !isScrollBox(box)) {
     panel.scrollIntoView({ block: "start" });
     return;
   }
