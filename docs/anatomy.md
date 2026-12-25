@@ -64,14 +64,14 @@ The picker fills the viewport height with a top and bottom margin, even when a s
 
 ## Atlases
 
-| Atlas       | File                 | Donor                           | Licence     | Bytes      | SHA-256                                                            |
-| ----------- | -------------------- | ------------------------------- | ----------- | ---------- | ------------------------------------------------------------------ |
-| BodyParts3D | `bodyparts3d.ao.glb` | TARO (adult male voxel phantom) | CC BY 4.0 ⚠ | 10,333,316 | `a65116b5ac9e33f37794e0f364bbf1375e29af3212a458caace107a983274855` |
-| HuBMAP HRA  | `hra.ao.glb`         | Visible Human Female            | CC BY 4.0   | 15,388,344 | `37468cf1180b0367a698d40eefd962df0b12a53c1ce74a29d8b70a8af5dc0eb1` |
-| HuBMAP HRA  | `hra-m.ao.glb`       | Visible Human Male              | CC BY 4.0   | 8,489,716  | `5d820f289a529ef6ee6d2a1158c867d33f25dceaf269eebbbcd46f85b602addc` |
+| Atlas       | File                 | Donor                           | Licence   | Bytes      | SHA-256                                                            |
+| ----------- | -------------------- | ------------------------------- | --------- | ---------- | ------------------------------------------------------------------ |
+| BodyParts3D | `bodyparts3d.ao.glb` | TARO (adult male voxel phantom) | CC BY 4.0 | 10,333,316 | `a65116b5ac9e33f37794e0f364bbf1375e29af3212a458caace107a983274855` |
+| HuBMAP HRA  | `hra.ao.glb`         | Visible Human Female            | CC BY 4.0 | 15,388,344 | `37468cf1180b0367a698d40eefd962df0b12a53c1ce74a29d8b70a8af5dc0eb1` |
+| HuBMAP HRA  | `hra-m.ao.glb`       | Visible Human Male              | CC BY 4.0 | 8,489,716  | `5d820f289a529ef6ee6d2a1158c867d33f25dceaf269eebbbcd46f85b602addc` |
 
 - The files are open-twin-xr's built assets, served from `https://opentwin.opening.science/models/` (Last-Modified 18 Aug 2026). open-twin-xr merged the source meshes per system and layer, simplified them, compressed them with meshopt and baked ambient occlusion into `COLOR_0`. TwinLLM positions them; it does not change the bytes.
-- ⚠ BodyParts3D: DBCLS relicensed it from CC BY-SA 2.1 JP to CC BY 4.0 on 2025-02-27. Written confirmation from DBCLS is still pending (open-twin-xr decision D2). Under either reading redistribution with attribution is allowed; the worst case is share-alike on the model file, never on this code.
+- DBCLS publishes BodyParts3D under CC BY 4.0 ([licence page](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html) updated 27 February 2025; earlier, CC BY-SA 2.1 JP). TwinLLM and its apps use it under CC BY 4.0. [An older DBCLS page](https://lifesciencedb.jp/bp3d/info/license/index.html) still shows CC BY-SA 2.1 JP.
 - The HRA source release behind the HRA files is not recorded upstream.
 - Credits are shown in the viewer whenever an atlas is loading or visible, with the licence link and a note on the changes. The pins live in `packages/anatomy/manifest.ts`.
 
@@ -206,7 +206,7 @@ passes; zero density hides particles but keeps the glucose-mode anatomy appearan
 
 Asset contract, scope, attribution and authoring limitations:
 [particle handoff](glucose-particles.md).
-The derivative retains the BodyParts3D attribution and licence caveat above.
+The derivative retains the BodyParts3D attribution above.
 
 ## Frames and fit
 
@@ -507,7 +507,7 @@ Tested only on the static ANNY male, damaged on purpose (seed 7: 8 holes, 6 flip
 
 ### Licences
 
-- Fitted atlases are derivatives of the atlases and keep their credits (see "Atlases" and `NOTICE`). BodyParts3D: the BodyParts3D credit; until DBCLS confirms the relicence in writing, the worst case is share-alike under CC BY-SA 2.1 JP on those model files, never on this code. HRA: CC BY 4.0, citing the HRA 3D reference organs (Browne et al. 2022) and "Courtesy of the U.S. National Library of Medicine", since HRA's organs come from the Visible Human data.
+- Fitted atlases are derivatives of the atlases and keep their credits (see "Atlases" and `NOTICE`). BodyParts3D: CC BY 4.0, with the BodyParts3D credit. HRA: CC BY 4.0, citing the HRA 3D reference organs (Browne et al. 2022) and "Courtesy of the U.S. National Library of Medicine", since HRA's organs come from the Visible Human data.
 - Cleaned ANNY meshes keep ANNY's licence and credit (Apache-2.0 code over CC0-1.0 assets).
 - The scripts are this repository's code. They run inside Blender (GPL) as plain scripts, are not Blender add-ons and ship no Blender code; what they export carries only the licences of its inputs.
 - No SMPL or SMPL-X asset is used, and ANNY's SMPL-X topology option stays off.
