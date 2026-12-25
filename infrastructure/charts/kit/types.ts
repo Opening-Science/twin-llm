@@ -305,6 +305,35 @@ export type LabResultCardProps = Base &
 /** C19: a tiny line beside a compact row's number; a picture only. */
 export type SparklineProps = Base & Readonly<{ values: readonly (number | null)[] }>;
 
+/** One day of a C20 trend, written for a reader: "Sat 7 Nov" and "54 bpm", or null without a reading. */
+export type TrendDay = Readonly<{
+  day: string;
+  value: number | null;
+  readout: string | null;
+}>;
+
+/** C20: today and usual as numbers, over a small line of the days before with the usual range behind it. */
+export type TrendTileProps = Base &
+  Readonly<{
+    /** The chart's accessible name; use the card's label. */
+    label: string;
+    today: HeroValue;
+    reference: HeroValue;
+    /** Oldest first; the last one is the marked point. */
+    days: readonly TrendDay[];
+    /** The usual range and its words, "Usual range 52 to 56 bpm"; null while there is none. */
+    band: Readonly<{ low: number; high: number; label: string }> | null;
+    /** The days drawn, in words: "Last 14 days". */
+    span: string;
+    /** The first and the last date. */
+    axis: readonly [string, string];
+    /** Said on a day without a reading. */
+    missing: string;
+    /** The value column's heading in the table a screen reader gets. */
+    measure: string;
+    defaultFocus?: number;
+  }>;
+
 /** C18: three to about eight axes, each on its own 0 to max; today against the reference. */
 export type RadarProps = Base & Interactive & Readonly<{ axes: readonly RadarAxis[] }>;
 
