@@ -41,15 +41,15 @@ await mockModuleForFile("@/features/chat/wearable-context", {
 // file mocks, means this test can never reach a real model.
 const STOP = new Error("stop before the stream (synthetic)");
 await mockModuleForFile("@/features/onboarding/onboarding-store", {
-  loadDisabledSources: async () => {
-    called.push("loadDisabledSources");
-    throw STOP;
+  loadChatDisabledSources: async () => {
+    called.push("loadChatDisabledSources");
+    return [];
   },
 });
 await mockModuleForFile("@/features/memory/note-store", {
   notesBeforeThread: async () => {
     called.push("notesBeforeThread");
-    return [];
+    throw STOP;
   },
 });
 await mockModuleForFile("@/infrastructure/live-source-store", {
@@ -87,8 +87,8 @@ describe("answer runtime ports (#1023)", () => {
     await expect(startAnswer("actor-1", "user-synthetic-1", CALL)).rejects.toBe(STOP);
     expect(called).toEqual([
       "loadGenomeThread",
+      "loadChatDisabledSources",
       "notesBeforeThread",
-      "loadDisabledSources",
     ]);
   });
 });
