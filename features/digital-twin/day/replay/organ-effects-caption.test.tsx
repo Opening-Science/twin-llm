@@ -13,13 +13,23 @@ const cues: AtlasOrganCue[] = [
     label: "Synthetic sweep",
   },
 ];
-const caption = (playing: boolean) =>
+const caption = (playing: boolean, shown = cues) =>
   renderToStaticMarkup(
-    <OrganEffectsCaption cues={cues} playing={playing} zone="UTC" range />,
+    <OrganEffectsCaption cues={shown} playing={playing} zone="UTC" range />,
   );
+const live = (html: string) =>
+  html.match(/<p[^>]*aria-live="polite"[^>]*>(.*?)<\/p>/)?.[1];
 
 test("the caption is read out when the replay stops, not at every change while it plays", () => {
-  expect(caption(true)).toContain('aria-live="off"');
-  expect(caption(false)).toContain('aria-live="polite"');
+  // The lines show either way; the one live region stays and is filled when paused.
   expect(caption(true)).toContain("Synthetic sweep");
+  expect(live(caption(true))).toBe("");
+  expect(live(caption(false))).toBe("Synthetic sweep");
+  expect(caption(true).match(/aria-live/g)).toHaveLength(1);
+});
+
+test("with nothing to say, the live region is still there, empty", () => {
+  const html = caption(false, []);
+  expect(live(html)).toBe("");
+  expect(html).not.toContain("Synthetic");
 });

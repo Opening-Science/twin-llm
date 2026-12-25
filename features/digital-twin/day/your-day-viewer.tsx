@@ -139,7 +139,8 @@ export type ViewerEffects = Readonly<{
   organ?: YourDayOrgan | null;
   onOrgan?: (organ: YourDayOrgan) => void;
   onClearOrgan?: () => void;
-  onOrganAtlas?: (groups: ReadonlySet<string>) => void;
+  /** The organ groups of the atlas drawn; undefined while one loads or when none could. */
+  onOrganAtlas?: (groups: ReadonlySet<string> | undefined) => void;
   /** Whether the body is taken apart, for what the effects outside the view show. */
   onApart?: (apart: boolean) => void;
 }>;
@@ -714,11 +715,15 @@ export const YourDayViewer = memo(function YourDayViewer({
         setFailed((current) => new Set([...current, organAtlasId]));
         setStatus("loading");
         setHoveredOrgan(null);
+        onOrganAtlas?.(undefined);
         return;
       }
       setStatus(load.kind);
-      if (load.kind !== "ready") setHoveredOrgan(null);
-      else
+      if (load.kind !== "ready") {
+        // A new body loading, or none: no captions or dots follow the old one's organs.
+        setHoveredOrgan(null);
+        onOrganAtlas?.(undefined);
+      } else
         onOrganAtlas?.(
           new Set(
             load.parts.flatMap(({ group, layer }) =>

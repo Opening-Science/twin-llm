@@ -137,7 +137,7 @@ export function YourDayVitalsPanel({
   organ: YourDayOrgan | null;
   onOrgan: (organ: YourDayOrgan) => void;
   onClearOrgan: () => void;
-  onOrganAtlas: (groups: ReadonlySet<string>) => void;
+  onOrganAtlas: (groups: ReadonlySet<string> | undefined) => void;
   onApart?: (apart: boolean) => void;
 }>) {
   const { cursorMs: liveCursorMs, selection, status } = useReplaySnapshot();
@@ -301,7 +301,7 @@ export function OrganEffectsCaption({
   range,
 }: Readonly<{
   cues: readonly AtlasOrganCue[];
-  /** While the replay plays the lines change often; they are read out only when it stops. */
+  /** While the replay plays the lines change often; they are read out when it stops. */
   playing: boolean;
   zone: string;
   /** A range shows each result for longer (`RANGE_SHOW_MS`). */
@@ -323,20 +323,28 @@ export function OrganEffectsCaption({
       cues.filter(({ effect }) => effect !== "ripple").map(({ label }) => label),
     ),
   ];
-  if (lines.length === 0) return null;
+  // One live region that stays: read out what shows when the replay stops,
+  // never at every change while it plays (a range changes it every few seconds).
+  const spoken = playing ? "" : lines.join(" ");
   return (
-    <section
-      aria-label={YOUR_DAY_COPY.organEffects.region}
-      aria-live={playing ? "off" : "polite"}
-      className="text-muted-foreground px-2 pt-2 text-xs"
-    >
-      <ul className="space-y-0.5">
-        {lines.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
-      <p className="mt-1">{YOUR_DAY_COPY.organEffects.note(range)}</p>
-    </section>
+    <>
+      {lines.length > 0 && (
+        <section
+          aria-label={YOUR_DAY_COPY.organEffects.region}
+          className="text-muted-foreground px-2 pt-2 text-xs"
+        >
+          <ul className="space-y-0.5">
+            {lines.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <p className="mt-1">{YOUR_DAY_COPY.organEffects.note(range)}</p>
+        </section>
+      )}
+      <p className="sr-only" aria-live="polite" data-organ-effects-live="">
+        {spoken}
+      </p>
+    </>
   );
 }
 
