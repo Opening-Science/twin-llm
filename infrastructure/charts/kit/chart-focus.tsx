@@ -12,6 +12,8 @@ import {
   useState,
 } from "react";
 
+import { cn } from "@/infrastructure/ui";
+
 import { isPickKey, type KeyStep, type StepAxis, stepKey } from "./kit-geometry";
 
 /**
@@ -212,7 +214,11 @@ export const ChartFocusFrame = ({
     tabIndex={0}
     aria-label={label}
     aria-describedby={focus.readoutId}
-    className={`focus-visible:outline-ring touch-pan-y rounded-lg outline-offset-4 focus-visible:outline-2${pickable ? "cursor-pointer" : ""}`}
+    className={cn(
+      "focus-visible:outline-ring touch-pan-y rounded-lg outline-offset-4 focus-visible:outline-2",
+      // A class list, not a template: the class sorter drops a leading space.
+      pickable && "cursor-pointer",
+    )}
   >
     {children}
   </div>
