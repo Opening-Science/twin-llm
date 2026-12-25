@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { VAULT_COPY } from "./vault-copy";
 import {
+  arrivedFromAnotherSite,
   clearReloadMark,
   errorFrom,
   firstStep,
@@ -161,13 +162,17 @@ describe("the lock screen's on-load check", () => {
     status: () => Promise<unknown>,
     href: string,
     now: number,
+    fromAnotherSite = false,
+    stillShown = () => true,
   ) => {
     const reloads: string[] = [];
     const did = await reloadIfUnlocked({
       status,
       store: shared,
+      fromAnotherSite,
       href,
       now,
+      stillShown,
       reload: (address) => reloads.push(address),
     });
     return { did, reloads };
@@ -187,6 +192,43 @@ describe("the lock screen's on-load check", () => {
       1_500,
     );
     expect(second).toEqual({ did: false, reloads: [] });
+  });
+
+  test("two returns from another site within the mark's time: each gets its one reload", async () => {
+    const shared = store();
+    const reloads = { did: true, reloads: ["http://localhost:3000/digital-twin"] };
+    const stays = { did: false, reloads: [] };
+    expect(await arrive(shared, unlocked, PAGE, 1_000, true)).toEqual(reloads);
+    // Still locked after the reload, which the browser marks as same-origin.
+    expect(await arrive(shared, unlocked, PAGE, 1_400, false)).toEqual(stays);
+    // Back from the other site a few seconds later.
+    expect(await arrive(shared, unlocked, PAGE, 6_000, true)).toEqual(reloads);
+    expect(await arrive(shared, unlocked, PAGE, 6_400, false)).toEqual(stays);
+  });
+
+  test("two overlapping checks on one page load, the first one over: one reload", async () => {
+    const shared = store();
+    let firstShown = true;
+    const first = arrive(shared, unlocked, PAGE, 1_000, true, () => firstShown);
+    firstShown = false;
+    const second = arrive(shared, unlocked, PAGE, 1_001, true);
+    expect((await first).reloads).toEqual([]);
+    expect((await second).reloads).toHaveLength(1);
+  });
+
+  test("a return from another site while locked does not reload", async () => {
+    const locked = async () => ({ status: "locked" });
+    expect(await arrive(store(), locked, PAGE, 1_000, true)).toEqual({
+      did: false,
+      reloads: [],
+    });
+  });
+
+  test("only a cross-site request counts as a new arrival", () => {
+    expect(arrivedFromAnotherSite("cross-site")).toBe(true);
+    for (const value of ["same-origin", "same-site", "none", "", null]) {
+      expect(arrivedFromAnotherSite(value)).toBe(false);
+    }
   });
 
   test("locked, a failed request or an odd answer: no reload", async () => {

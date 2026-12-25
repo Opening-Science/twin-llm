@@ -139,7 +139,13 @@ const CodeStep = ({
 export const VaultScreen = ({
   initialStep,
   headingLevel = 1,
-}: Readonly<{ initialStep: VaultStep; headingLevel?: 1 | 2 }>) => {
+  fromAnotherSite = false,
+}: Readonly<{
+  initialStep: VaultStep;
+  headingLevel?: 1 | 2;
+  /** Another site led to this page request, so the unlock cookie was not sent. */
+  fromAnotherSite?: boolean;
+}>) => {
   const Heading = headingLevel === 2 ? "h2" : "h1";
   const [step, setStep] = useState<VaultStep>(initialStep);
   const [passphrase, setPassphrase] = useState("");
@@ -152,18 +158,25 @@ export const VaultScreen = ({
   const [tries, setTries] = useState(0);
 
   useEffect(() => {
-    // Once only: a page that is still locked after it keeps the form.
+    // Once only: a page that is still locked after it keeps the form. React
+    // runs this twice in development; the first run is over by its cleanup.
+    let shown = true;
     void reloadIfUnlocked({
       status: () =>
         fetch("/api/vault/status", { credentials: "same-origin" }).then((response) =>
           response.json(),
         ),
       store: sessionStore(),
+      fromAnotherSite,
       href: window.location.href,
       now: Date.now(),
+      stillShown: () => shown,
       reload: (address) => window.location.replace(address),
     });
-  }, []);
+    return () => {
+      shown = false;
+    };
+  }, [fromAnotherSite]);
 
   const goTo = (next: VaultStep) => {
     setStep(next);
