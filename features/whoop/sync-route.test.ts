@@ -202,7 +202,7 @@ describe("POST /api/whoop/sync error surface", () => {
 
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({
-      error: "Could not sync Whoop data. Reconnect and try again.",
+      error: "Could not sync WHOOP data. Reconnect and try again.",
     });
     expect(recorded.snapshots).toEqual([]);
     expect(recorded.connectionUpdates).toEqual([]);

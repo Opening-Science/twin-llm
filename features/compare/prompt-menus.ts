@@ -45,7 +45,7 @@ export const sourceOptions = (
   linked: LinkedWearables,
 ): readonly SourceOption[] => [
   ...(linked.oura ? [{ id: "oura", name: "Oura", kind: "source" as const }] : []),
-  ...(linked.whoop ? [{ id: "whoop", name: "Whoop", kind: "source" as const }] : []),
+  ...(linked.whoop ? [{ id: "whoop", name: "WHOOP", kind: "source" as const }] : []),
   ...(linked.googleHealth
     ? [{ id: "google-health", name: "Google Health", kind: "source" as const }]
     : []),

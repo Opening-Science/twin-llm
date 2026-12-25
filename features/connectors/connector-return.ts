@@ -18,7 +18,7 @@ export const RETURN_SOURCES: readonly ConnectorReturnParam[] = [
 
 export const RETURN_SOURCE_NAME: Readonly<Record<ConnectorReturnParam, string>> = {
   oura: "Oura",
-  whoop: "Whoop",
+  whoop: "WHOOP",
   "google-health": "Google Health",
 };
 

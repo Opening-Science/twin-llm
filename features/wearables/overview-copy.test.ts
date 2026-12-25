@@ -32,7 +32,7 @@ describe("wearables overview copy", () => {
 
   test("a linked wearable with nothing synced says so, by name", () => {
     expect(overviewNoSnapshotText("whoop")).toBe(
-      "Whoop is linked, but nothing is synced yet. Refresh it under Customize\u00a0·\u00a0Connectors.",
+      "WHOOP is linked, but nothing is synced yet. Refresh it under Customize\u00a0·\u00a0Connectors.",
     );
   });
 

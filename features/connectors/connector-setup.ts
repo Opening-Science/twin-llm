@@ -70,7 +70,7 @@ export const CONNECTOR_SETUP: Readonly<Record<ConnectorId, SetupSpec>> = {
     steps: [
       ENCRYPTION_KEY,
       {
-        text: "Whoop only accepts https. Put a local certificate in certificates/ (localhost.pem and localhost-key.pem), for example with",
+        text: "WHOOP only accepts https. Put a local certificate in certificates/ (localhost.pem and localhost-key.pem), for example with",
         command:
           "mkcert -cert-file certificates/localhost.pem -key-file certificates/localhost-key.pem localhost",
       },

@@ -19,7 +19,7 @@ export type WearableSource = "oura" | "whoop" | "google-health";
 
 export const SOURCE_LABEL: Readonly<Record<WearableSource, string>> = {
   oura: "Oura",
-  whoop: "Whoop",
+  whoop: "WHOOP",
   "google-health": "Google Health",
 };
 
