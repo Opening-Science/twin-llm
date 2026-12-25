@@ -1,9 +1,19 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type CSSProperties,
+  type RefObject,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Vector3 } from "three";
 
+import { cn } from "@/infrastructure/ui";
 import { Button } from "@/infrastructure/ui-kit/button";
 import { type OrganStatus } from "@/packages/biomarkers/organ-map";
 
@@ -54,29 +64,21 @@ export const ProjectAnchor = ({
   return null;
 };
 
-export type PickCardProps = Readonly<{
+type CardProps = Readonly<{
   picked: Picked;
   /** Biomarker rows whose own highlight lights this part. */
   linked: readonly BiomarkerRow[];
   /** This organ's marker furthest from its published range, when the map has one. */
   organ: OrganStatus | null;
   selectedId: string | null;
-  store: AnchorStore;
   /** null when the selected row is clicked again, as in the Biomarkers tab. */
   onSelectRow: (id: string | null) => void;
   onClose: () => void;
-  /**
-   * Docked at the bottom of the view instead of beside the point: while the
-   * body is taken apart the tapped organ sits in the middle, so a card beside
-   * it would cover it.
-   */
-  docked?: boolean;
   /** The Organs view is on, so the body outline need not point to it. */
   organsOn?: boolean;
 }>;
 
-/** The docked card's place: the bottom left, at most this share of the view's height. */
-const DOCKED_STYLE = { left: 12, bottom: 12, top: "auto", maxHeight: "40%" } as const;
+export type PickCardProps = CardProps & Readonly<{ store: AnchorStore }>;
 
 /** The lines under the title: system, layer and the ontology id, when there is one. */
 export const cardFacts = (picked: Picked): readonly string[] => {
@@ -89,41 +91,27 @@ export const cardFacts = (picked: Picked): readonly string[] => {
   ];
 };
 
-/**
- * The card beside a picked part: what it is, where it comes from, and the
- * biomarkers linked to it (each selects its Biomarkers row, which lights the
- * row's own regions). Below 640 px it docks at the bottom (globals.css). It is
- * rendered beside the 3D view, not inside its `role="application"`, so screen
- * readers read it as text.
- */
-export const PickCard = ({
+/** What a picked part is, where it comes from, and the biomarkers linked to it. */
+const CardBox = ({
   picked,
   linked,
   organ,
   selectedId,
-  store,
   onSelectRow,
   onClose,
-  docked = false,
   organsOn = false,
-}: PickCardProps) => {
+  cardRef,
+  className,
+  style,
+  listClassName,
+}: CardProps &
+  Readonly<{
+    cardRef: RefObject<HTMLElement | null>;
+    className?: string;
+    style?: CSSProperties;
+    listClassName?: string;
+  }>) => {
   const titleId = useId();
-  const cardRef = useRef<HTMLElement | null>(null);
-  const [cardHeight, setCardHeight] = useState(0);
-  const anchor = useSyncExternalStore(store.subscribe, store.get, () => null);
-  const place = cardPlacement(anchor, cardHeight);
-
-  // The real height, so a tall card near the bottom edge is placed whole.
-  useEffect(() => {
-    const card = cardRef.current;
-    if (!card || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setCardHeight(entry.borderBoxSize[0]?.blockSize ?? card.offsetHeight);
-    });
-    observer.observe(card);
-    return () => observer.disconnect();
-  }, []);
-
   // Escape closes the card first; the environment's own Escape skips a handled key.
   useEffect(() => {
     const card = cardRef.current;
@@ -135,63 +123,121 @@ export const PickCard = ({
     };
     card.addEventListener("keydown", onKey);
     return () => card.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [cardRef, onClose]);
   const part = picked.target.kind === "part" ? picked.target : null;
   const facts = cardFacts(picked);
   return (
-    <>
-      {anchor && !anchor.behind && !docked ? (
-        <span
-          aria-hidden="true"
-          className="twin-pick-dot"
-          style={{ left: anchor.x, top: anchor.y }}
-        />
+    <section
+      ref={cardRef}
+      role="group"
+      aria-labelledby={titleId}
+      className={cn("twin-pick-card", className)}
+      style={style}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <h3 id={titleId} aria-live="polite" className="text-sm font-medium">
+          {part ? part.label : BODY_CARD_TITLE}
+        </h3>
+        <Button size="sm" variant="ghost" aria-label={CLOSE_CARD} onClick={onClose}>
+          ×
+        </Button>
+      </div>
+      {facts.length > 0 ? (
+        <p className="text-muted-foreground text-xs">{facts.join(" · ")}</p>
       ) : null}
-      <section
-        ref={cardRef}
-        role="group"
-        aria-labelledby={titleId}
-        className="twin-pick-card"
-        style={docked ? DOCKED_STYLE : { left: place.left, top: place.top }}
-      >
-        <div className="flex items-start justify-between gap-2">
-          <h3 id={titleId} aria-live="polite" className="text-sm font-medium">
-            {part ? part.label : BODY_CARD_TITLE}
-          </h3>
-          <Button size="sm" variant="ghost" aria-label={CLOSE_CARD} onClick={onClose}>
-            ×
-          </Button>
-        </div>
-        {facts.length > 0 ? (
-          <p className="text-muted-foreground text-xs">{facts.join(" · ")}</p>
-        ) : null}
-        {part || !organsOn ? (
-          <p className="text-muted-foreground text-[0.6875rem] leading-snug">
-            {part ? CARD_ATLAS_NOTE : BODY_CARD_NOTE}
-          </p>
-        ) : null}
-        {part ? (
-          <>
-            {organ ? <p className="text-xs">{organStatusLine(organ)}</p> : null}
-            <h4 className="mt-1 text-xs font-medium">{LINKED_BIOMARKERS}</h4>
-            {linked.length === 0 ? (
-              <p className="text-muted-foreground text-xs">{NO_LINKED_BIOMARKERS}</p>
-            ) : (
-              <ul className="max-h-48 overflow-y-auto overscroll-contain">
-                {linked.map((row) => (
-                  <li key={row.id}>
-                    <PanelRowButton
-                      row={row}
-                      selected={row.id === selectedId}
-                      onSelect={onSelectRow}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        ) : null}
-      </section>
+      {part || !organsOn ? (
+        <p className="text-muted-foreground text-[0.6875rem] leading-snug">
+          {part ? CARD_ATLAS_NOTE : BODY_CARD_NOTE}
+        </p>
+      ) : null}
+      {part ? (
+        <>
+          {organ ? <p className="text-xs">{organStatusLine(organ)}</p> : null}
+          <h4 className="mt-1 text-xs font-medium">{LINKED_BIOMARKERS}</h4>
+          {linked.length === 0 ? (
+            <p className="text-muted-foreground text-xs">{NO_LINKED_BIOMARKERS}</p>
+          ) : (
+            <ul className={listClassName}>
+              {linked.map((row) => (
+                <li key={row.id}>
+                  <PanelRowButton
+                    row={row}
+                    selected={row.id === selectedId}
+                    onSelect={onSelectRow}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : null}
+    </section>
+  );
+};
+
+/** The dot on the picked point, over the 3D view. */
+export const PickDot = ({ store }: Readonly<{ store: AnchorStore }>) => {
+  const anchor = useSyncExternalStore(store.subscribe, store.get, () => null);
+  return anchor && !anchor.behind ? (
+    <span
+      aria-hidden="true"
+      className="twin-pick-dot"
+      style={{ left: anchor.x, top: anchor.y }}
+    />
+  ) : null;
+};
+
+/**
+ * Inline, the picked part's card is in the side panel's Parts tab, so it never
+ * covers the picture. A new pick is brought into view, as on a phone the panel
+ * is under the picture.
+ */
+const PanelPartCard = (props: CardProps) => {
+  const cardRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    cardRef.current?.scrollIntoView({ block: "nearest" });
+  }, [props.picked]);
+  return <CardBox {...props} cardRef={cardRef} className="twin-pick-card-panel" />;
+};
+
+/**
+ * In full screen the card sits beside the picked point. Below 640 px it docks
+ * at the bottom (globals.css). It is rendered beside the 3D view, not inside
+ * its `role="application"`, so screen readers read it as text.
+ */
+export const PickCard = ({ store, ...card }: PickCardProps) => {
+  const cardRef = useRef<HTMLElement | null>(null);
+  const [cardHeight, setCardHeight] = useState(0);
+  const anchor = useSyncExternalStore(store.subscribe, store.get, () => null);
+  const place = cardPlacement(anchor, cardHeight);
+
+  // The real height, so a tall card near the bottom edge is placed whole.
+  useEffect(() => {
+    const node = cardRef.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setCardHeight(entry.borderBoxSize[0]?.blockSize ?? node.offsetHeight);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <>
+      <PickDot store={store} />
+      <CardBox
+        {...card}
+        cardRef={cardRef}
+        style={{ left: place.left, top: place.top }}
+        listClassName="max-h-48 overflow-y-auto overscroll-contain"
+      />
     </>
   );
 };
+
+/** The picked part's card: beside the point given a store (full screen), else in the panel. */
+export const PartCard = ({
+  store,
+  ...card
+}: CardProps & Readonly<{ store: AnchorStore | null }>) =>
+  store ? <PickCard {...card} store={store} /> : <PanelPartCard {...card} />;

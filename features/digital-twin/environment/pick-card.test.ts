@@ -15,7 +15,7 @@ import {
   NO_LINKED_BIOMARKERS,
   pickedLabel,
 } from "./environment-copy";
-import { cardFacts, PickCard, type PickCardProps } from "./pick-card";
+import { cardFacts, PartCard, PickCard, type PickCardProps } from "./pick-card";
 import { linkedRows, type Picked } from "./pick-part";
 
 const LIVER: Picked = {
@@ -80,6 +80,30 @@ describe("PickCard", () => {
       "Range position: Gamma-GT (GGT) · Above the published range",
       NO_LINKED_BIOMARKERS,
     ]);
+  });
+
+  test("beside the point in full screen; in the panel with no place of its own inline", () => {
+    const card = (store: PickCardProps["store"] | null) =>
+      renderToStaticMarkup(
+        createElement(PartCard, {
+          picked: LIVER,
+          linked: linkedRows(LIVER.target, markerRows(null), "hra"),
+          organ: null,
+          selectedId: null,
+          store,
+          onSelectRow: () => undefined,
+          onClose: () => undefined,
+        }),
+      );
+    const placed = card(createAnchorStore());
+    expect(placed).toContain('class="twin-pick-card" style="left:');
+    expect(placed).toContain("max-h-48");
+    const inPanel = card(null);
+    expect(inPanel).toContain('class="twin-pick-card twin-pick-card-panel"');
+    expect(inPanel).not.toContain("style=");
+    // The panel scrolls, so the card's list has no scroll box of its own.
+    expect(inPanel).not.toContain("max-h-48");
+    expect(texts(inPanel, "h3")).toEqual(["Liver"]);
   });
 
   test("a part with no linked marker says so", () => {

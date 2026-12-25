@@ -148,10 +148,24 @@
   }
 }
 
-.twin-workspace-controls {
-  max-height: min(24rem, 55svh);
-  overflow: auto;
-  overscroll-behavior-y: contain;
+/* On a phone the panel has no box of its own: the picture stays pinned at the top and the
+   page scrolls, so a swipe over the panel moves the page. The picked part's card is brought
+   into view under the picture, not behind it. */
+@container replay (max-width: 41.999rem) {
+  .twin-workspace[data-view="twin"] .twin-hero-stage {
+    position: sticky;
+    top: var(--page-block);
+    z-index: 5;
+    box-shadow: 0 0.75rem 1.25rem -0.75rem rgb(0 0 0 / 0.35);
+  }
+  .twin-pick-card-panel {
+    scroll-margin-top: calc(var(--page-block) + var(--twin-pane-height) + 1rem);
+  }
+}
+@container replay (min-width: 42rem) and (max-width: 61.999rem) {
+  .twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-pick-card-panel {
+    scroll-margin-top: calc(var(--page-block) + 45svh + 1rem);
+  }
 }
 
 /* While the take-apart slider is offered, the stage stays pinned at the top
@@ -209,11 +223,17 @@
 }
 
 @supports (animation-timeline: scroll()) {
-  .twin-workspace-controls {
-    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--twin-controls-fade));
-    animation: twin-controls-fade linear both;
-    animation-timeline: scroll(self);
-    animation-range: 0 2rem;
+  @container replay (min-width: 42rem) {
+    .twin-workspace-controls {
+      mask-image: linear-gradient(
+        to bottom,
+        transparent 0,
+        #000 var(--twin-controls-fade)
+      );
+      animation: twin-controls-fade linear both;
+      animation-timeline: scroll(self);
+      animation-range: 0 2rem;
+    }
   }
 }
 
@@ -424,10 +444,6 @@
 
 .twin-replay-slot:not(:empty) {
   padding-top: 0.5rem;
-}
-
-.twin-timeline-panel {
-  @apply text-foreground @container p-4 not-dark:border-transparent @lg:p-5;
 }
 
 .twin-replay-entrance,
@@ -2953,6 +2969,11 @@
      toolbar. Above the rail, since it belongs to what was just clicked. */
   .twin-pick-card {
     @apply bg-card/95 border-border absolute z-20 flex max-h-[calc(100%-1.5rem)] w-72 flex-col gap-1 overflow-y-auto rounded-md border p-3 shadow-sm;
+  }
+
+  /* Inline the card is the top of the panel's Parts tab: no box over the picture. */
+  .twin-pick-card-panel {
+    @apply bg-muted/40 static mb-3 max-h-none w-auto overflow-visible border-0 shadow-none;
   }
 
   /* The live lines and the card share the bottom on a phone: one column,

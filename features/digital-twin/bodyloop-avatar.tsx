@@ -72,8 +72,14 @@ import { ctReferenceAvailable, ctReferenceUrl } from "./anatomy/ct-reference";
 import { CtReferenceScene } from "./anatomy/ct-reference-scene";
 import { fullBodyVesselsOn } from "./anatomy/standalone-vasculature";
 import { demoStanceFor, fittedAvailable, fittedShown } from "./anatomy/fitted-option";
-import { highlightValue } from "./anatomy/highlight-options";
-import { BodyPanel, type BodyPanelProps, type PanelTab } from "./body-panel";
+import { highlightOptions, highlightValue } from "./anatomy/highlight-options";
+import { partRows, partsNote } from "./anatomy/part-rows";
+import {
+  BodyPanel,
+  type BodyPanelProps,
+  type PanelTab,
+  type PartsModel,
+} from "./body-panel";
 import { useBiomarkerTab } from "./biomarkers/use-biomarker-tab";
 import { SubjectWhoopRow } from "./subject-whoop-row";
 import { BodyLoopExportImport } from "./bodyloop-export-import";
@@ -107,7 +113,7 @@ import {
   pickedLabel,
   VIEW_LABEL,
 } from "./environment/environment-copy";
-import { PickCard, ProjectAnchor } from "./environment/pick-card";
+import { PartCard, PickDot, ProjectAnchor } from "./environment/pick-card";
 import { IDLE_STATUS, type LiveStatus } from "./live/live-conditioning";
 import { LiveLines } from "./live/live-lines";
 import { heartAnimationRate } from "./live/heart-rate-control";
@@ -285,7 +291,7 @@ const NO_MARKERS: ReturnType<typeof visibleMarkers> = [];
 const NO_MEASURES: ReturnType<typeof visibleMeasures> = [];
 const NO_SCANS: readonly BodyTwinScan[] = [];
 const NO_SNAPSHOTS: readonly BodyTwinSnapshot[] = [];
-const DEMO_PANEL_TABS: readonly PanelTab[] = ["anatomy", "biomarkers"];
+const DEMO_PANEL_TABS: readonly PanelTab[] = ["parts", "biomarkers"];
 
 /** Measured stature in metres from a snapshot's `body.height`, or null. */
 export const snapshotStature = (
@@ -313,7 +319,9 @@ type BodyLoopAvatarProps = {
   /** Under the stage; gets the picked person's measured kit (null for the Demo or while loading). */
   readonly belowStage?: (measured: MeasuredKit | null) => ReactNode;
   readonly forceFallback?: boolean;
-  /** Tells the page which subject is shown and what it has, for its Sources section. */
+  /** Where each part of the twin's data comes from: in the Source fold at the panel's foot. */
+  readonly sources?: ReactNode;
+  /** Tells the page which subject is shown and what it has, for its sources. */
   readonly onContext?: (context: TwinContext) => void;
   /** The subject to start on instead of the default (the chat's `/twin` card passes the demo). */
   readonly initialSubjectId?: string;
@@ -343,18 +351,22 @@ export type FocusRequest = Readonly<{ focus: InitialFocus; at: number }>;
 export type PickedPart = Readonly<{ group: string | null; system: string | null }>;
 
 /**
- * Inline beside the 3D view: the one panel, with the viewer's anatomy
- * controls as its first tab. Its own component so a test reaches it without
- * WebGL.
+ * Inline beside the 3D view: the one panel. Body | Organs, the slider and the
+ * anatomy notices stay at its top, over the tabs. Its own component so a test
+ * reaches it without WebGL.
  */
 export const TwinSidePanel = ({
   anatomy,
-  panel,
+  panel: { parts, ...panel },
+  onPart,
   inControls = false,
   view,
 }: Readonly<{
   anatomy: ReactNode;
-  panel: BodyPanelProps;
+  panel: Omit<BodyPanelProps, "parts"> &
+    Readonly<{ parts: Omit<PartsModel, "onSelect"> }>;
+  /** A row of the Parts tab was picked, or let go (null). */
+  onPart: (id: string | null) => void;
   inControls?: boolean;
   /** View, the panel's second face: shown in place of the tabs while open. */
   view?: ReactNode;
@@ -369,8 +381,24 @@ export const TwinSidePanel = ({
       view ? "max-h-none lg:max-h-none" : undefined,
     )}
   >
-    <div hidden={view ? true : undefined} className={view ? undefined : "contents"}>
-      <BodyPanel {...panel} anatomy={anatomy} className="min-h-0" />
+    <div
+      hidden={view ? true : undefined}
+      className={
+        view
+          ? undefined
+          : cn(
+              "flex min-h-0 flex-col gap-3",
+              // In Your Twin the controls section around it is the panel's frame.
+              inControls ? undefined : "bg-card border-input rounded-md border p-2",
+            )
+      }
+    >
+      <div className="shrink-0">{anatomy}</div>
+      <BodyPanel
+        {...panel}
+        parts={{ ...parts, onSelect: onPart }}
+        className="min-h-0 border-0 p-0"
+      />
     </div>
     {view ? (
       <div className="twin-view-over bg-card border-input rounded-md border p-2">
@@ -382,6 +410,7 @@ export const TwinSidePanel = ({
 
 /** BodyLoop helper geometry that must not show inside the (glass) scan. */
 export const BodyLoopAvatar = ({
+  sources,
   hero = false,
   background = false,
   preview,
@@ -962,6 +991,7 @@ export const BodyLoopAvatar = ({
     };
   }, [turnPanel, panelAnchor]);
   const [overlaysOpen, toggleOverlays] = usePanelOpen(PANEL_IDS.overlays);
+  const sourcePanel = usePanelOpen(PANEL_IDS.sources);
   // G3b: a tap on the body picks a part, lights it and opens its card.
   const [picked, setPicked] = useState<Picked | null>(null);
   // On the body page (not a chat card, where several bodies may stand): R puts the body
@@ -1015,6 +1045,12 @@ export const BodyLoopAvatar = ({
     (next: Picked | null) => {
       setHeartFocus(null);
       setPicked(next);
+      if (next && !environment.active) {
+        // The card is in the panel's Parts tab, which lies behind View while View is open;
+        // a tap on the bare body leaves View alone.
+        if (next.target.kind === "part") setViewOpen(false);
+        onPanel({ type: "tab", tab: "parts" });
+      }
       onPickPart?.(
         next?.target.kind === "part"
           ? { group: next.target.group, system: next.target.system }
@@ -1037,7 +1073,7 @@ export const BodyLoopAvatar = ({
         },
       });
     },
-    [scheme, anatomyDispatch, pickLit, onPickPart],
+    [scheme, anatomyDispatch, pickLit, onPickPart, environment.active],
   );
   // A chat view's focus is lit once, at its depth; after that the viewer is the person's.
   const lightFocus = useCallback(
@@ -1449,31 +1485,48 @@ export const BodyLoopAvatar = ({
     onRetry: () => setParticleRetry((value) => value + 1),
   };
 
-  // One card for a picked part: inline over the canvas, in the environment in
+  // One card for a picked part: inline in the panel's Parts tab, in the environment in
   // the bottom stack. It describes one view, so entering or leaving closes it.
-  const pickCard = picked ? (
-    <PickCard
+  const organsOn = organsViewOn(anatomy.state.targetDepth, ctShown);
+  const partCard = picked ? (
+    <PartCard
       picked={picked}
       linked={linked}
       organ={pickedOrgan}
       selectedId={biomarkers.selectedId}
-      store={anchorStore}
-      docked={apartOn && !environment.active}
-      organsOn={organsViewOn(anatomy.state.targetDepth, ctShown)}
+      store={environment.active ? anchorStore : null}
+      organsOn={organsOn}
       onSelectRow={(id) => {
         biomarkers.onSelect(id);
         // The row and its notes are on the Biomarkers tab, so the panel shows it.
         if (!id) return;
         if (environment.active) environment.openPanel("details");
-        // The tab is behind View while it is open: View closes so it is seen.
-        setViewOpen(false);
         onPanel({ type: "tab", tab: "biomarkers" });
+        if (environment.active) return;
+        // The pressed row goes with the Parts tab, so focus goes to the tab that opened.
+        requestAnimationFrame(() =>
+          panelAnchor?.nextElementSibling
+            ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+            ?.focus({ preventScroll: true }),
+        );
       }}
       onClose={closeCard}
     />
   ) : null;
+  // The Parts tab lists the atlas's organs and systems to light, as View's Highlight menu
+  // does. In Body and in the CT reference no organ shows, so there is no list.
+  const { load: atlasLoad } = anatomy.state;
+  const selectPart = (id: string | null) => {
+    // Another part lights, so the picked one's card and its close-up go.
+    setPicked(null);
+    if (resetPickedHeart) resetView();
+    const option = highlightOptions(atlasLoad.kind === "ready" ? atlasLoad : null).find(
+      (item) => item.value === id,
+    );
+    anatomyDispatch({ type: "highlight", highlight: option?.highlight ?? null });
+  };
 
-  // The wrapper places the inline card over the canvas; in the environment it
+  // The wrapper places the pick's dot over the canvas; in the environment it
   // has no box, so the view stays a cell of the environment's grid. The tree
   // is the same either way, so the canvas never remounts.
   const viewport = (body: BodyModel) => {
@@ -1723,7 +1776,9 @@ export const BodyLoopAvatar = ({
               ))
             : null}
         </div>
-        {environment.active ? null : pickCard}
+        {picked && !environment.active && !apartOn ? (
+          <PickDot store={anchorStore} />
+        ) : null}
         {environment.active ? null : (
           <button
             ref={viewButtonRef}
@@ -1810,22 +1865,31 @@ export const BodyLoopAvatar = ({
       </a>
     </p>
   );
-  // In a chat card the credits fold closed under "Source"; one tap opens them, links and all.
-  const sourceFold = (bodyCredit: ReactNode) => (
-    <CollapsiblePanel
-      label={SOURCE_FOLD}
-      open={chatFold.source}
-      onToggle={() => setChatFold((fold) => ({ ...fold, source: !fold.source }))}
-      className="twin-chat-fold"
-    >
-      {anatomy.state.requested ? atlasCredit : null}
-      {bodyCredit}
-    </CollapsiblePanel>
-  );
+  // Where the data and the bodies come from, with the licences, in one fold: closed in a chat
+  // card; elsewhere at the foot of the panel, open until the person closes it (remembered).
+  // A scan focused on skin loads no atlas and has no credit of its own.
+  const [sourceOpen, toggleSource] = sourcePanel;
+  const sourceFold =
+    sources || isDemo || anatomy.state.requested ? (
+      <CollapsiblePanel
+        label={SOURCE_FOLD}
+        open={inChat ? chatFold.source : sourceOpen}
+        onToggle={
+          inChat
+            ? () => setChatFold((fold) => ({ ...fold, source: !fold.source }))
+            : toggleSource
+        }
+        className="twin-chat-fold"
+      >
+        {sources}
+        {anatomy.state.requested ? atlasCredit : null}
+        {isDemo ? annyLine : null}
+      </CollapsiblePanel>
+    ) : null;
   const viewer = (
     body: BodyModel,
     rail: Readonly<{
-      anatomy: (part: AnatomyPart | "panel-bare") => ReactNode;
+      anatomy: (part: AnatomyPart) => ReactNode;
       panel: BodyPanelProps;
     }>,
   ) => {
@@ -1897,7 +1961,7 @@ export const BodyLoopAvatar = ({
     // The panel's own top while View is open: Body | Organs, the slider and the notices.
     const viewLayer = (
       <div className="twin-view-layer">
-        {rail.anatomy("panel-bare")}
+        {rail.anatomy("panel")}
         <hr />
         {viewFace}
       </div>
@@ -1967,7 +2031,16 @@ export const BodyLoopAvatar = ({
             <span ref={setPanelAnchor} hidden />
             <TwinSidePanel
               anatomy={rail.anatomy("panel")}
-              panel={rail.panel}
+              panel={{
+                ...rail.panel,
+                parts: {
+                  card: partCard,
+                  rows: organsOn ? partRows(atlasLoad) : [],
+                  note: organsOn ? partsNote(anatomy.state) : null,
+                  selectedId: highlightValue(anatomy.state.highlight),
+                },
+              }}
+              onPart={selectPart}
               inControls={hero}
               view={placement === "over" ? viewLayer : undefined}
             />
@@ -1992,9 +2065,6 @@ export const BodyLoopAvatar = ({
         )}
         {inEnvironment ? null : (
           <>
-            {anatomy.state.requested && !inChat ? (
-              <div className="lg:col-start-1">{atlasCredit}</div>
-            ) : null}
             {belowStage ? (
               <div className={hero ? undefined : "lg:col-span-2"}>
                 {belowStage(measured)}
@@ -2072,14 +2142,9 @@ export const BodyLoopAvatar = ({
               noPerson={biomarkers.status === "ok" && biomarkers.people.length === 0}
             />
           )}
-          {/* In a chat card the credits fold under "Source", in the picture's column like
-              the folds above; a scan focused on skin loads no atlas and has none. */}
-          {inChat &&
-          !environment.active &&
-          (body.kind === "demo" || anatomy.state.requested)
-            ? sourceFold(body.kind === "demo" ? annyLine : null)
-            : null}
-          {environment.active ? pickCard : null}
+          {/* In a chat card the fold is in the picture's column, like the folds above. */}
+          {inChat && !environment.active ? sourceFold : null}
+          {environment.active ? partCard : null}
         </div>
         {inEnvironment ? (
           <div className="twin-environment-rail">
@@ -2193,10 +2258,10 @@ export const BodyLoopAvatar = ({
             viewer(
               { kind: "demo", url: demoUrl },
               {
-                anatomy: (part: AnatomyPart | "panel-bare") => (
+                anatomy: (part: AnatomyPart) => (
                   <AnatomyControls
-                    part={part === "panel-bare" ? "panel" : part}
-                    bare={part === "panel-bare"}
+                    part={part}
+                    bare={part === "panel"}
                     compact={!environment.active}
                     twoStop
                     state={anatomy.state}
@@ -2231,7 +2296,6 @@ export const BodyLoopAvatar = ({
           ) : (
             <p className="text-muted-foreground mt-3 text-sm">{DEMO_NEEDS_WEBGL}</p>
           )}
-          {inChat ? null : annyLine}
         </>
       ) : (
         <>
@@ -2363,10 +2427,10 @@ export const BodyLoopAvatar = ({
                       {viewer(
                         { kind: "scan", url: `/api/vitronic/avatar/${snapshot.id}` },
                         {
-                          anatomy: (part: AnatomyPart | "panel-bare") => (
+                          anatomy: (part: AnatomyPart) => (
                             <AnatomyControls
-                              part={part === "panel-bare" ? "panel" : part}
-                              bare={part === "panel-bare"}
+                              part={part}
+                              bare={part === "panel"}
                               compact={!environment.active}
                               twoStop
                               state={anatomy.state}
@@ -2399,6 +2463,7 @@ export const BodyLoopAvatar = ({
           ) : null}
         </>
       )}
+      {inChat ? null : sourceFold}
     </div>
   );
 };

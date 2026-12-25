@@ -11,7 +11,7 @@ import { DEMO_BODIES } from "@/packages/anatomy/demo-bodies";
 import { AnatomyControls } from "./anatomy/anatomy-controls";
 import { initialAnatomyState } from "./anatomy/anatomy-state";
 import { DEMO_BODY_NOTE, DEMO_SUBJECT_LABEL } from "./anatomy/demo-copy";
-import { BODY_PANEL_LABEL } from "./body-panel";
+import { BODY_PANEL_LABEL, type PanelTab } from "./body-panel";
 import { SELF_NO_LABS } from "./biomarkers/biomarker-copy";
 import {
   BODY_TWIN_LOADING,
@@ -554,7 +554,7 @@ describe("BodyLoop avatar viewer", () => {
 describe("TwinSidePanel", () => {
   // The inline path beside the canvas, which a server render never reaches
   // (no WebGL there), so it is rendered on its own here.
-  const render = (tab: "anatomy" | "markers" | null, view?: string) =>
+  const render = (tab: PanelTab | null, view?: string) =>
     renderToStaticMarkup(
       createElement(TwinSidePanel, {
         view: view ? createElement("p", null, view) : undefined,
@@ -563,8 +563,13 @@ describe("TwinSidePanel", () => {
           installed: { bodyparts3d: true, "hra-f": true, "hra-m": true },
           dispatch: () => undefined,
           onInteract: () => undefined,
+          part: "panel",
+          bare: true,
+          twoStop: true,
         }),
+        onPart: () => undefined,
         panel: {
+          parts: { card: null, rows: [], selectedId: null, note: null },
           properties: [],
           markers: [
             {
@@ -587,7 +592,7 @@ describe("TwinSidePanel", () => {
       markup,
     )?.[1];
 
-  test("one tabbed panel with the side-panel hook, Anatomy first and selected", () => {
+  test("Body and Organs stay over the tabs, with Parts first and selected", () => {
     const markup = render(null);
     const root = /^<div [^>]*>/.exec(markup)?.[0] ?? "";
     const classes = /class="([^"]*)"/.exec(root)?.[1]?.split(/\s+/) ?? [];
@@ -597,27 +602,32 @@ describe("TwinSidePanel", () => {
     expect(markup).toMatch(
       new RegExp(`role="tablist"[^>]*aria-label="${BODY_PANEL_LABEL}"`),
     );
-    expect(selectedTab(markup)).toBe("Anatomy");
+    expect(selectedTab(markup)).toBe("Parts");
+    expect(markup.indexOf(">Organs</button>")).toBeGreaterThan(-1);
+    expect(markup.indexOf(">Organs</button>")).toBeLessThan(
+      markup.indexOf('role="tablist"'),
+    );
     expect(markup.match(/role="tabpanel"(?![^>]*hidden)/g)).toHaveLength(1);
     expect(markup).not.toContain('type="search"');
     expect(markup).not.toContain(">Vertex<");
   });
 
   test("open View takes the panel's place in the flow; the panel stays mounted, hidden", () => {
-    const markup = render("markers", "View rows");
+    const markup = render("measures", "View rows");
     expect(markup).toContain("View rows");
     // The panel is still there (its open tab kept), hidden, and nothing scrolls inside.
     expect(markup).toMatch(/<div hidden="">/);
-    expect(selectedTab(markup)).toBe("Markers");
+    expect(selectedTab(markup)).toBe("Measurements");
     expect(markup).not.toContain("absolute inset-0");
     expect(markup).not.toContain("overflow-y-auto rounded-md border p-2");
-    expect(render("markers")).not.toMatch(/<div hidden="">/);
+    expect(render("measures")).not.toMatch(/<div hidden="">/);
   });
 
-  test("the kept tab wins over Anatomy", () => {
-    const markup = render("markers");
-    expect(selectedTab(markup)).toBe("Markers");
+  test("the kept tab wins over Parts; Body and Organs stay above it", () => {
+    const markup = render("measures");
+    expect(selectedTab(markup)).toBe("Measurements");
     expect(markup).toContain(">Vertex<");
+    expect(markup).toContain(">Organs</button>");
     expect(markup).toContain('type="search"');
   });
 });
