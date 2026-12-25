@@ -4,6 +4,7 @@ import { Dialog } from "radix-ui";
 import { type ReactNode, useState, useSyncExternalStore } from "react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/infrastructure/ui-kit/popover";
+import { BELOW_TABLET } from "@/infrastructure/ui-kit/screens";
 
 /**
  * A note under a dashboard card, behind a question: "How accurate is this?"
@@ -18,7 +19,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/infrastructure/ui-kit
  */
 
 /** Below `md`, where the dashboard is one column and the note opens as a sheet. */
-const PHONE = "(max-width: 47.99rem)";
+const PHONE = BELOW_TABLET;
 
 const subscribe = (listener: () => void) => {
   const media = window.matchMedia(PHONE);
