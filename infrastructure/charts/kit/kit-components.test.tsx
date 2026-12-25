@@ -1272,6 +1272,23 @@ describe("hypnogram options", () => {
   });
 });
 
+test("a radar writes the note it is given under itself, and marks lone references", () => {
+  const axes = [8, null, null].map((reference, i) => ({
+    label: `Part ${i}`,
+    value: 5,
+    display: "5",
+    max: 10,
+    reference,
+    readout: `Part ${i} · 5`,
+  }));
+  const out = html(
+    <Radar category="heart" axes={axes} note="Usual after 7 earlier days." />,
+  );
+  expect(out).toContain("Usual after 7 earlier days.");
+  expect(out.match(/<circle[^>]*class="fill-chart-reference"/g)).toHaveLength(1);
+  expect(html(<Radar category="heart" axes={axes} />)).not.toContain("earlier days");
+});
+
 test("a radar with inverted axes says so under itself, and only then", () => {
   const axes = [
     { label: "Resting", value: 58, display: "58 bpm", min: 50, max: 66, inverted: true },

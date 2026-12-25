@@ -365,6 +365,13 @@ type CardBase = Readonly<{
   state: "default" | "empty" | "loading";
 }>;
 
+export type RadarView = Readonly<{
+  sentence: string;
+  axes: readonly RadarAxis[];
+  /** Which parts have no usual yet, and what each still needs. */
+  note?: string;
+}>;
+
 export type KitCard =
   | (CardBase &
       Readonly<{
@@ -440,12 +447,7 @@ export type KitCard =
       Readonly<{
         chart: "radar";
         /** One view per range; the card's switch picks one. A range with too little data is null. */
-        views: Readonly<
-          Record<
-            ChartRange,
-            Readonly<{ sentence: string; axes: readonly RadarAxis[] }> | null
-          >
-        >;
+        views: Readonly<Record<ChartRange, RadarView | null>>;
       }>);
 
 export type KitSection = Readonly<{
@@ -739,13 +741,12 @@ const radarView = (
   parts: readonly Readonly<{ series: Series; points: readonly ChartPoint[] }>[],
   pick: (
     points: readonly ChartPoint[],
-    series: Series,
   ) => Readonly<{ value: number | null; reference: number | null }>,
   sentence: string | null,
   referenceWord: string,
-) => {
+): RadarView | null => {
   const axes = parts.map(({ series, points }): RadarAxis => {
-    const { value, reference } = pick(points, series);
+    const { value, reference } = pick(points);
     const max = Math.max(...points.map((p) => p.value)) * 1.05;
     return {
       label: series.label.replace(/^[^:]+: /, ""),
@@ -758,6 +759,70 @@ const radarView = (
   });
   const complete = axes.filter((a) => a.value !== null && a.reference != null).length;
   return sentence && complete >= 3 ? { sentence, axes } : null;
+};
+
+/** "HRV", "HRV and Efficiency", "HRV, During sleep and Efficiency". */
+const listed = (names: readonly string[]): string =>
+  names.length < 2
+    ? (names[0] ?? "")
+    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`;
+
+/**
+ * The Day view. It stays while parts still wait for a usual, so a person's
+ * first days show it too: every part draws its latest value, the parts with a
+ * usual draw that, and a note names the rest and the earlier days they need.
+ */
+const radarDay = (
+  parts: readonly Readonly<{ series: Series; points: readonly ChartPoint[] }>[],
+  end: string,
+): RadarView | null => {
+  const readings = parts.map(({ series, points }) => {
+    const now = dayReading(series, points);
+    return now?.latest.date === end ? now : null;
+  });
+  if (readings.filter(Boolean).length < 3) return null;
+  const needs = (series: Series) =>
+    TREND_KINDS.has(series.kind) ? MIN_USUAL_DAYS : MIN_READINGS;
+  const waiting = parts.filter((_, i) => readings[i] && readings[i].usual === null);
+  const after = [MIN_READINGS, MIN_USUAL_DAYS].flatMap((count) => {
+    const names = waiting
+      .filter(({ series }) => needs(series) === count)
+      .map(({ series }) => series.label.replace(/^[^:]+: /, ""));
+    return names.length ? [`Usual after ${count} earlier days: ${listed(names)}.`] : [];
+  });
+  const axes = parts.map(({ series, points }, i): RadarAxis => {
+    const now = readings[i] ?? null;
+    const value = now?.latest.value ?? null;
+    const usual =
+      now && now.usual === null
+        ? `usual after ${needs(series)} earlier days`
+        : `usual ${show(series.kind, now?.usual ?? null)}`;
+    return {
+      label: series.label.replace(/^[^:]+: /, ""),
+      value,
+      reference: now?.usual ?? null,
+      display: show(series.kind, value),
+      max: Math.max(...points.map((p) => p.value)) * 1.05,
+      readout: `${series.label} · ${show(series.kind, value)} · ${usual}`,
+    };
+  });
+  const lead = parts[0]!.series;
+  const now = dayReading(lead, parts[0]!.points)!;
+  return {
+    sentence:
+      say(lead.metric, {
+        template: "today",
+        today: now.latest.value,
+        usual: now.usual,
+        tolerance: lead.tolerance,
+        ...now.compare,
+      }) ??
+      (readings.some((r) => r && r.usual !== null)
+        ? "Your latest day, beside your usual where there is one."
+        : "Your latest day. Your usual joins it as more days come in."),
+    axes,
+    note: after.length ? after.join(" ") : undefined,
+  };
 };
 
 const radarCard = (
@@ -773,28 +838,7 @@ const radarCard = (
     .map((p) => p.points.at(-1)!.date)
     .sort()
     .at(-1)!;
-  const day = radarView(
-    parts,
-    (ps, series) => {
-      const now = dayReading(series, ps);
-      return now && now.latest.date === end
-        ? { value: now.latest.value, reference: now.usual }
-        : { value: null, reference: null };
-    },
-    (() => {
-      const now = dayReading(lead.series, lead.points);
-      return now
-        ? say(lead.series.metric, {
-            template: "today",
-            today: now.latest.value,
-            usual: now.usual,
-            tolerance: lead.series.tolerance,
-            ...now.compare,
-          })
-        : null;
-    })(),
-    "usual",
-  );
+  const day = radarDay(parts, end);
   const week = radarView(
     parts,
     (ps) => ({

@@ -46,7 +46,12 @@ const RadarCard = ({ card }: { readonly card: Extract<KitCard, { chart: "radar" 
         options.length > 1 ? { value: range, onChange: setRange, options } : undefined
       }
     >
-      <Radar category={card.category} axes={view.axes} label={card.label} />
+      <Radar
+        category={card.category}
+        axes={view.axes}
+        label={card.label}
+        note={view.note}
+      />
     </InsightCard>
   );
 };

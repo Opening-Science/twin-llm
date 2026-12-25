@@ -335,7 +335,13 @@ export type TrendTileProps = Base &
   }>;
 
 /** C18: three to about eight axes, each on its own 0 to max; today against the reference. */
-export type RadarProps = Base & Interactive & Readonly<{ axes: readonly RadarAxis[] }>;
+export type RadarProps = Base &
+  Interactive &
+  Readonly<{
+    axes: readonly RadarAxis[];
+    /** A plain line under the chart, such as which parts have no reference yet. */
+    note?: string;
+  }>;
 
 /**
  * A vendor's own logo file, shown unmodified: never recoloured, cropped or

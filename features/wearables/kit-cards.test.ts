@@ -271,6 +271,56 @@ describe("the graph cards: steps, heart rate and HRV", () => {
   });
 });
 
+describe("the radar in a person's first days", () => {
+  const day = (days: number) => {
+    const from = new Date(Date.UTC(2026, 10, 8 - days)).toISOString().slice(0, 10);
+    const metrics = OURA.filter((m) => m.date! >= from);
+    const daily = section(
+      kitSections({ source: "oura", metrics, today: TODAY }),
+      "daily",
+    );
+    const radar = card(daily.cards, "radar:Night: Against usual");
+    if (radar?.chart !== "radar") throw new Error("no radar card");
+    return radar.views.day!;
+  };
+
+  test("5 days: the card stays, draws every value, and names what still waits", () => {
+    const view = day(5);
+    expect(view.axes.map((a) => [a.label, a.value, a.reference])).toEqual([
+      ["HRV", 42, null],
+      ["During sleep", 60, null],
+      ["Duration", 400, 450],
+      ["Efficiency", 90, 90],
+    ]);
+    expect(view.sentence).toBe("Your latest day, beside your usual where there is one.");
+    expect(view.note).toBe("Usual after 7 earlier days: HRV and During sleep.");
+    expect(view.axes[0]!.readout).toBe("HRV · 42 ms · usual after 7 earlier days");
+    expect(view.axes[2]!.readout).toBe(
+      "Sleep: Duration · 6 hr 40 min · usual 7 hr 30 min",
+    );
+  });
+
+  test("1 day: the values alone, with what each part needs", () => {
+    const view = day(1);
+    expect(view.axes.every((a) => a.value !== null && a.reference === null)).toBe(true);
+    expect(view.sentence).toBe(
+      "Your latest day. Your usual joins it as more days come in.",
+    );
+    expect(view.note).toBe(
+      "Usual after 3 earlier days: Duration and Efficiency. Usual after 7 earlier days: HRV and During sleep.",
+    );
+  });
+
+  test("8 days: every part has its usual, and the note is gone", () => {
+    const view = day(8);
+    expect(view.axes.every((a) => a.reference !== null)).toBe(true);
+    expect(view.note).toBeUndefined();
+    expect(view.sentence).toBe(
+      "Your heart rate variability today is 42 milliseconds, about your usual.",
+    );
+  });
+});
+
 describe("kitSections, thin data", () => {
   test("a reading with little history says when it is compared", () => {
     const metrics = series("whoop.recovery.rhr", 2, () => 55);
