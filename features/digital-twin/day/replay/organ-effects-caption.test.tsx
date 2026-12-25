@@ -33,15 +33,3 @@ test("with nothing to say, the live region is still there, empty", () => {
   expect(live(html)).toBe("");
   expect(html).not.toContain("Synthetic");
 });
-
-test("the caption is drawn over the 3D stage, not below the page's charts", async () => {
-  // Below the charts it sat behind the pinned replay bar, where nobody saw it.
-  const panel = await Bun.file(
-    new URL("./your-day-vitals-panel.tsx", import.meta.url),
-  ).text();
-  expect(panel).toMatch(/<TwinStageCaption>\s*<OrganEffectsCaption/);
-  const stage = await Bun.file(
-    new URL("../../twin-hero-stage.tsx", import.meta.url),
-  ).text();
-  expect(stage).toMatch(/ref=\{setCaption\}\s*className="pointer-events-none absolute/);
-});

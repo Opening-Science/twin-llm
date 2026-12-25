@@ -35,8 +35,6 @@ const Stage = createContext<{
   scan: HTMLDivElement | null;
   panel: HTMLDivElement | null;
   replay: HTMLDivElement | null;
-  /** Over the stage's foot: Your Day's organ-effects caption, beside the body it describes. */
-  caption: HTMLDivElement | null;
   register: (layer: Layer) => () => void;
   dayEffects: (effects: ViewerEffects) => void;
   setScanCamera: (read: (() => ScanCameraHandoff | null) | null) => void;
@@ -74,7 +72,6 @@ export function TwinHeroStage({
   const [scan, setScan] = useState<HTMLDivElement | null>(null);
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);
   const [replay, setReplay] = useState<HTMLDivElement | null>(null);
-  const [caption, setCaption] = useState<HTMLDivElement | null>(null);
   const [day, setDay] = useState<ViewerEffects | null>(null);
   const [handoff, setHandoff] = useState<ScanCameraHandoff | null>(null);
   // Your Twin's body sex: Your Day shows the same donor's organs (#1064).
@@ -238,8 +235,8 @@ export function TwinHeroStage({
   }, []);
   // Stable across seeks: a 3D canvas below re-renders whenever a context above it changes.
   const stage = useMemo(
-    () => ({ ...actions, scan, panel, replay, caption, twinMounted }),
-    [actions, scan, panel, replay, caption, twinMounted],
+    () => ({ ...actions, scan, panel, replay, twinMounted }),
+    [actions, scan, panel, replay, twinMounted],
   );
   return (
     <Stage.Provider value={stage}>
@@ -308,12 +305,6 @@ export function TwinHeroStage({
                     )}
                   </p>
                 )}
-              {/* Over the stage, so the caption shows with the body and the view never moves for it. */}
-              <div
-                ref={setCaption}
-                className="pointer-events-none absolute inset-x-2 bottom-2 z-10"
-                hidden={view !== "day"}
-              />
             </div>
             <div className="twin-workspace-side flex min-w-0 flex-col gap-2">
               {panelHeader}
@@ -332,11 +323,6 @@ export function TwinHeroStage({
 export function TwinWorkspacePanel({ children }: Readonly<{ children: ReactNode }>) {
   const stage = useContext(Stage);
   return stage ? stage.panel && createPortal(children, stage.panel) : children;
-}
-
-export function TwinStageCaption({ children }: Readonly<{ children: ReactNode }>) {
-  const stage = useContext(Stage);
-  return stage ? stage.caption && createPortal(children, stage.caption) : children;
 }
 
 export function TwinWorkspaceReplay({ children }: Readonly<{ children: ReactNode }>) {
