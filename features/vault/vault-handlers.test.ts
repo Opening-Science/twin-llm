@@ -183,3 +183,79 @@ describe("vault routes (#142)", () => {
     expect(next.recoveryCode).not.toBe(recoveryCode);
   });
 });
+
+describe("unlock cookies with different values", () => {
+  const raw = (path: string, body: unknown, cookie: string) =>
+    new Request(`http://localhost:3000/api/vault/${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify(body),
+    });
+  const statusWith = async (
+    handlers: ReturnType<typeof harness>["handlers"],
+    cookie: string,
+  ) =>
+    (
+      await handlers.status(
+        new Request("http://localhost:3000/api/vault/status", { headers: { cookie } }),
+      )
+    ).json();
+
+  test("status says unlocked when any copy matches, in either order", async () => {
+    const { handlers } = harness();
+    await handlers.setup(post("setup", { passphrase: PASSPHRASE }));
+    for (const cookie of [
+      "twinllm_unlock=token-1; twinllm_unlock=stale",
+      "twinllm_unlock=stale; twinllm_unlock=token-1",
+    ]) {
+      expect(await statusWith(handlers, cookie)).toEqual({ status: "unlocked" });
+    }
+    expect(await statusWith(handlers, "twinllm_unlock=a; twinllm_unlock=b")).toEqual({
+      status: "locked",
+    });
+  });
+
+  test("unlocking with a stray copy works as before and sets the new cookie", async () => {
+    const { handlers } = harness();
+    await handlers.setup(post("setup", { passphrase: PASSPHRASE }));
+    await handlers.lock(post("lock", {}, "token-1"));
+    const unlock = await handlers.unlock(
+      raw("unlock", { passphrase: PASSPHRASE }, "twinllm_unlock=a; twinllm_unlock=b"),
+    );
+    expect(unlock.status).toBe(200);
+    expect(unlock.headers.get("set-cookie")).toBe(unlockCookie("token-2", false));
+  });
+
+  test("lock with a stale and a matching copy ends the session, in either order", async () => {
+    for (const cookie of [
+      "twinllm_unlock=stale; twinllm_unlock=token-1",
+      "twinllm_unlock=token-1; twinllm_unlock=stale",
+    ]) {
+      const { handlers, rows, sessions } = harness();
+      await handlers.setup(post("setup", { passphrase: PASSPHRASE }));
+      const lock = await handlers.lock(raw("lock", {}, cookie));
+      expect(lock.headers.get("set-cookie")).toBe(clearedUnlockCookie(false));
+      // isOpen is what vaultOpenFor asks: scheduled tasks see a closed vault.
+      expect(sessions.isOpen(ACTOR, 15 * 60_000)).toBe(false);
+      expect(await statusOf(handlers, "token-1")).toEqual({ status: "locked" });
+      expect(rows).toEqual(["setup", "lockManual"]);
+    }
+  });
+
+  test("lock with the matching copy after many stray ones ends the session", async () => {
+    const { handlers, sessions } = harness();
+    await handlers.setup(post("setup", { passphrase: PASSPHRASE }));
+    const strays = Array.from({ length: 12 }, (_, n) => `twinllm_unlock=s${n}`);
+    await handlers.lock(
+      raw("lock", {}, [...strays, "twinllm_unlock=token-1"].join("; ")),
+    );
+    expect(sessions.isOpen(ACTOR, 15 * 60_000)).toBe(false);
+  });
+
+  test("lock with no matching copy leaves the session to the browser that holds it", async () => {
+    const { handlers, sessions } = harness();
+    await handlers.setup(post("setup", { passphrase: PASSPHRASE }));
+    await handlers.lock(raw("lock", {}, "twinllm_unlock=a; twinllm_unlock=b"));
+    expect(sessions.isOpen(ACTOR, 15 * 60_000)).toBe(true);
+  });
+});

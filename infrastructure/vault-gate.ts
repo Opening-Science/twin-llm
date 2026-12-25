@@ -45,19 +45,47 @@ export type VaultGateDeps = Readonly<{
   onIdleLock: (actorId: string) => Promise<void>;
 }>;
 
-/** The value of one cookie in a `Cookie` header, or null. */
-export const cookieValue = (header: string | null, name: string): string | null => {
-  if (header === null) return null;
-  for (const part of header.split(";")) {
+/** Every non-empty value of one cookie in a `Cookie` header, in header order. */
+const cookieValues = (header: string | null, name: string): readonly string[] =>
+  (header ?? "").split(";").flatMap((part) => {
     const index = part.indexOf("=");
-    if (index === -1) continue;
-    if (part.slice(0, index).trim() === name) {
-      const value = part.slice(index + 1).trim();
-      return value.length > 0 ? value : null;
-    }
-  }
-  return null;
-};
+    if (index === -1 || part.slice(0, index).trim() !== name) return [];
+    const value = part.slice(index + 1).trim();
+    return value.length > 0 ? [value] : [];
+  });
+
+/**
+ * The unlock cookie's copies in a `Cookie` header, read the same way by the
+ * page gate, the server actions, every personal route and the status and
+ * lock routes, so they never disagree about one request. A browser can send
+ * the cookie more than once: a stray copy with another path, domain or jar
+ * (any server on localhost can set one) comes along with the right one.
+ * Each different value is a candidate, in header order; `tokenToCheck`
+ * picks the one that opens the session. There is no cap: stray copies with
+ * longer paths come first, so a cap could push the right one out, and the
+ * server's header size limit already bounds the work.
+ */
+export const unlockTokens = (header: string | null): readonly string[] => [
+  ...new Set(cookieValues(header, VAULT_COOKIE)),
+];
+
+/**
+ * The copy to check for this actor: the first that matches the open session
+ * now, else the first copy, else null. `holds` compares exactly as `check`
+ * does and does not count as use; `check` then runs once on the copy chosen.
+ * Accepting any matching copy is not weaker: a token is 32 random bytes per
+ * person, and whoever holds the right one could send it alone.
+ */
+export const tokenToCheck = (
+  sessions: VaultSessions,
+  actorId: string,
+  tokens: readonly string[],
+  idleMs: number,
+): string | null =>
+  tokens.find((token) => sessions.holds(actorId, token, idleMs)) ?? tokens[0] ?? null;
+
+const asTokens = (tokens: string | null | readonly string[]): readonly string[] =>
+  typeof tokens === "string" ? [tokens] : (tokens ?? []);
 
 const refusal = (setup: VaultSetupState): VaultRefusal =>
   setup === "not-set-up"
@@ -71,14 +99,16 @@ const refusal = (setup: VaultSetupState): VaultRefusal =>
 
 export const checkVault = async (
   deps: VaultGateDeps,
-  token: string | null,
+  tokens: string | null | readonly string[],
 ): Promise<VaultDecision> => {
   if (deps.dataMode() !== "personal") return { ok: true, actorId: null, keys: null };
   const actorId = await deps.actorId();
   if (actorId === null) {
     return { ok: false, status: 401, code: "SIGN_IN", message: SIGN_IN_MESSAGE };
   }
-  const check = deps.sessions().check(actorId, token, deps.idleMs());
+  const sessions = deps.sessions();
+  const token = tokenToCheck(sessions, actorId, asTokens(tokens), deps.idleMs());
+  const check = sessions.check(actorId, token, deps.idleMs());
   if (check.kind === "unlocked") return { ok: true, actorId, keys: check.keys };
   if (check.kind === "idle-locked") {
     await deps.onIdleLock(actorId).catch(() => undefined);
@@ -104,7 +134,7 @@ export const createWithUnlocked =
   async (request: Request, ...rest: Rest): Promise<Response> => {
     const decision = await checkVault(
       deps(),
-      cookieValue(request.headers.get("cookie"), VAULT_COOKIE),
+      unlockTokens(request.headers.get("cookie")),
     );
     return decision.ok ? handler(request, ...rest) : vaultRefusalResponse(decision);
   };
