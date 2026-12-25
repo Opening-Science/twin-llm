@@ -144,9 +144,9 @@ describe("unlinking a wearable asks first", () => {
     expect(html).toContain("pointer-coarse:size-6 pointer-coarse:after:-inset-2.5");
   });
 
-  test("on a wide touch screen, wrapped chips in the ask bar keep their × areas apart", () => {
-    // The × reaches 10 px past its 24 px button on touch; the wide bar's rows
-    // were 6 px apart, so two × above each other shared about 4 px.
+  test("on a wide touch screen, the ask bar leaves as much room between rows as the phone sheet", () => {
+    // The × reaches 10 px past its 24 px button on touch. If the wide bar's
+    // row wraps, its rows are 12 px apart, as in the phone sheet, not 6 px.
     const bar = source("features/compare/prompt-bar.tsx");
     const rows = [
       ...bar.matchAll(/className="(hidden flex-wrap[^"]*lg:flex[^"]*)"/g),
