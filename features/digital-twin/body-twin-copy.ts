@@ -101,7 +101,7 @@ export const PANEL_IDS = {
   toolbar: "twin-toolbar",
   overlays: "twin-scan-overlays",
   /** The Source fold; it keeps the page's old Sources choice. */
-  sources: "twin-sources",
+  sources: "twin-source",
   /** Not a panel: the Heart chambers toggle (#53), kept the same way. */
   heartChambers: "twin-heart-chambers",
 } as const;

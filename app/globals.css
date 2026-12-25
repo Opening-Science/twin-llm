@@ -158,7 +158,9 @@
     z-index: 5;
     box-shadow: 0 0.75rem 1.25rem -0.75rem rgb(0 0 0 / 0.35);
   }
-  .twin-pick-card-panel {
+  .twin-workspace[data-view="twin"]
+    .twin-workspace-controls
+    :is(.twin-pick-card-panel, button, a, input, select) {
     scroll-margin-top: calc(var(--page-block) + var(--twin-pane-height) + 1rem);
   }
 }
@@ -222,9 +224,31 @@
   }
 }
 
+/* In Your Twin the list has the panel's full height, so it is no scroll box: one with
+   `overscroll-contain` would swallow a swipe or a wheel turn over it. */
+.twin-workspace-controls .twin-body-panel-list {
+  overflow: visible;
+}
+
+/* Body | Organs, the slider and the notices stay at the panel's top while it scrolls;
+   on a phone the page scrolls and the picture has that place. */
+@container replay (min-width: 42rem) {
+  .twin-workspace-controls .twin-panel-top {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    margin-block: -0.75rem;
+    padding-block: 0.75rem;
+    background: var(--card);
+  }
+  .twin-workspace-controls :is(.twin-pick-card-panel, .twin-body-panel button) {
+    scroll-margin-top: 9rem;
+  }
+}
+
 @supports (animation-timeline: scroll()) {
   @container replay (min-width: 42rem) {
-    .twin-workspace-controls {
+    .twin-workspace-controls:not(:has(.twin-panel-top)) {
       mask-image: linear-gradient(
         to bottom,
         transparent 0,
@@ -2997,7 +3021,7 @@
       @apply max-h-none shrink;
     }
 
-    .twin-pick-dot {
+    .twin-environment .twin-pick-dot {
       @apply hidden;
     }
   }

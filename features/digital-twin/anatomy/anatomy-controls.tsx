@@ -167,8 +167,8 @@ export const AnatomyControls = ({
   vesselsShown?: boolean;
   /**
    * The inline panel sized to its content (#985): the long atlas notes fold
-   * under "Layers and organ systems" and the credit moves to a caption under
-   * the stage (`AtlasCredit`). Status lines stay in sight either way.
+   * under "Layers and organ systems" and the credit moves to the panel's
+   * Source fold (`AtlasCredit`). Status lines stay in sight either way.
    */
   compact?: boolean;
   /**
@@ -599,7 +599,7 @@ export const AnatomyControls = ({
   );
 };
 
-/** The atlas credit and licence, as one small caption under the stage (#985). */
+/** The atlas credit and licence, as one small caption (#985). */
 export const AtlasCredit = ({
   atlasId,
   fittedShown,
@@ -621,7 +621,7 @@ export const AtlasCredit = ({
   const entry = ATLASES[atlasId];
   if (ctShown) {
     return (
-      <p className="text-muted-foreground mt-2 leading-relaxed text-[0.6875]">
+      <p className="text-muted-foreground mt-2 text-[0.6875rem] leading-relaxed">
         {CT_REFERENCE_CREDIT}{" "}
         <a
           href={S0859_LICENCE_URL}
@@ -636,7 +636,7 @@ export const AtlasCredit = ({
   }
   return (
     <>
-      <p className="text-muted-foreground mt-2 leading-relaxed text-[0.6875]">
+      <p className="text-muted-foreground mt-2 text-[0.6875rem] leading-relaxed">
         {entry.attribution}{" "}
         {fittedShown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
         {skeletonShown ? `${SKELETON_CREDIT} ` : null}

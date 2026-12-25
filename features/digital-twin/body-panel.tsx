@@ -520,6 +520,10 @@ export const BodyPanel = ({
         // The part card in the panel has had this Escape already.
         if (event.defaultPrevented) return;
         const cleared =
+          (activeTab === "parts" &&
+            parts !== undefined &&
+            parts.selectedId !== "none" &&
+            clearOnEscape(event.key, parts.selectedId, parts.onSelect)) ||
           clearOnEscape(event.key, selectedId, onSelect) ||
           (biomarkers !== undefined &&
             clearOnEscape(event.key, biomarkers.selectedId, biomarkers.onSelect));

@@ -393,7 +393,7 @@ export const TwinSidePanel = ({
             )
       }
     >
-      <div className="shrink-0">{anatomy}</div>
+      <div className="twin-panel-top shrink-0">{anatomy}</div>
       <BodyPanel
         {...panel}
         parts={{ ...parts, onSelect: onPart }}
@@ -1043,12 +1043,13 @@ export const BodyLoopAvatar = ({
   const pickLit = anatomy.state.highlightFrom?.id.startsWith(PICK_PREFIX) === true;
   const onPick = useCallback(
     (next: Picked | null) => {
+      // View covers the panel: a tap on the bare body would open a card nobody sees.
+      if (next && next.target.kind !== "part" && viewOpen && !environment.active) return;
       setHeartFocus(null);
       setPicked(next);
       if (next && !environment.active) {
-        // The card is in the panel's Parts tab, which lies behind View while View is open;
-        // a tap on the bare body leaves View alone.
-        if (next.target.kind === "part") setViewOpen(false);
+        // The card is in the panel's Parts tab, which lies behind View while View is open.
+        setViewOpen(false);
         onPanel({ type: "tab", tab: "parts" });
       }
       onPickPart?.(
@@ -1073,7 +1074,7 @@ export const BodyLoopAvatar = ({
         },
       });
     },
-    [scheme, anatomyDispatch, pickLit, onPickPart, environment.active],
+    [scheme, anatomyDispatch, pickLit, onPickPart, environment.active, viewOpen],
   );
   // A chat view's focus is lit once, at its depth; after that the viewer is the person's.
   const lightFocus = useCallback(
@@ -1495,6 +1496,8 @@ export const BodyLoopAvatar = ({
       organ={pickedOrgan}
       selectedId={biomarkers.selectedId}
       store={environment.active ? anchorStore : null}
+      // In a chat card nothing keeps the picture in sight, so the card stays where it is.
+      reveal={hero}
       organsOn={organsOn}
       onSelectRow={(id) => {
         biomarkers.onSelect(id);
@@ -1502,6 +1505,8 @@ export const BodyLoopAvatar = ({
         if (!id) return;
         if (environment.active) environment.openPanel("details");
         onPanel({ type: "tab", tab: "biomarkers" });
+        // One search serves every tab: what found the part would hide its biomarker.
+        onPanel({ type: "query", query: "" });
         if (environment.active) return;
         // The pressed row goes with the Parts tab, so focus goes to the tab that opened.
         requestAnimationFrame(() =>
@@ -1523,7 +1528,16 @@ export const BodyLoopAvatar = ({
     const option = highlightOptions(atlasLoad.kind === "ready" ? atlasLoad : null).find(
       (item) => item.value === id,
     );
-    anatomyDispatch({ type: "highlight", highlight: option?.highlight ?? null });
+    const highlight = option?.highlight ?? null;
+    anatomyDispatch({ type: "highlight", highlight });
+    // The chat hears of a part chosen here as it does of one tapped on the body.
+    onPickPart?.(
+      highlight === null
+        ? null
+        : highlight.kind === "system"
+          ? { group: null, system: highlight.ids[0] ?? null }
+          : { group: highlight.ids[0] ?? null, system: null },
+    );
   };
 
   // The wrapper places the pick's dot over the canvas; in the environment it
@@ -1827,7 +1841,7 @@ export const BodyLoopAvatar = ({
   // `panel` here, so they survive it, as they do the move between the side
   // panel and standing alone below.
   const inEnvironment = environment.active;
-  // The atlas's credit and licences, under the picture on the page.
+  // The atlas's credit and licences, in the Source fold.
   const atlasCredit = (
     <AtlasCredit
       atlasId={anatomy.state.atlasId}

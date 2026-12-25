@@ -227,6 +227,8 @@ describe("DigitalTwinScreen", () => {
       const genome = markup.indexOf(`>${GENOME_TWIN}</h2>`);
       expect(body).toBeGreaterThan(-1);
       expect(source).toBeGreaterThan(body);
+      // At the foot: after the pickers and the view, not above them.
+      expect(source).toBeGreaterThan(markup.lastIndexOf("</select>"));
       expect(note).toBeGreaterThan(source);
       expect(genome).toBeGreaterThan(note);
       expect(markup).toContain(BODY_TWIN_NOTE);

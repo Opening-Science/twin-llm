@@ -189,14 +189,17 @@ export const PickDot = ({ store }: Readonly<{ store: AnchorStore }>) => {
 
 /**
  * Inline, the picked part's card is in the side panel's Parts tab, so it never
- * covers the picture. A new pick is brought into view, as on a phone the panel
- * is under the picture.
+ * covers the picture. On the body page (`reveal`) a new pick is brought into
+ * view, as on a phone the panel is under the pinned picture.
  */
-const PanelPartCard = (props: CardProps) => {
+const PanelPartCard = ({
+  reveal,
+  ...props
+}: CardProps & Readonly<{ reveal: boolean }>) => {
   const cardRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    cardRef.current?.scrollIntoView({ block: "nearest" });
-  }, [props.picked]);
+    if (reveal) cardRef.current?.scrollIntoView({ block: "nearest" });
+  }, [props.picked, reveal]);
   return <CardBox {...props} cardRef={cardRef} className="twin-pick-card-panel" />;
 };
 
@@ -238,6 +241,11 @@ export const PickCard = ({ store, ...card }: PickCardProps) => {
 /** The picked part's card: beside the point given a store (full screen), else in the panel. */
 export const PartCard = ({
   store,
+  reveal,
   ...card
-}: CardProps & Readonly<{ store: AnchorStore | null }>) =>
-  store ? <PickCard {...card} store={store} /> : <PanelPartCard {...card} />;
+}: CardProps & Readonly<{ store: AnchorStore | null; reveal: boolean }>) =>
+  store ? (
+    <PickCard {...card} store={store} />
+  ) : (
+    <PanelPartCard {...card} reveal={reveal} />
+  );

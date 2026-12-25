@@ -91,6 +91,7 @@ describe("PickCard", () => {
           organ: null,
           selectedId: null,
           store,
+          reveal: true,
           onSelectRow: () => undefined,
           onClose: () => undefined,
         }),
