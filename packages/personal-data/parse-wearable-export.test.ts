@@ -187,7 +187,7 @@ describe("Whoop", () => {
     ]);
     expect(parsed.notes).toEqual([
       "Read physiological_cycles.csv as WHOOP physiological cycles.",
-      "HRV from Oura and Whoop is RMSSD, which has no code here, so it is stored by name.",
+      "HRV from Oura and WHOOP is RMSSD, which has no code here, so it is stored by name.",
     ]);
   });
 

@@ -7,7 +7,7 @@ import { findAppUserId } from "@/infrastructure/current-user";
 export const DELETE = async () => {
   const clerkId = await resolveActorId();
   if (!clerkId) {
-    return NextResponse.json({ error: "Sign in to disconnect Whoop." }, { status: 401 });
+    return NextResponse.json({ error: "Sign in to disconnect WHOOP." }, { status: 401 });
   }
 
   const appUserId = await findAppUserId(clerkId);

@@ -119,7 +119,7 @@ export const createSubjectWhoopSummaryHandler = (
       return NextResponse.json({ whoop });
     } catch (error) {
       deps.logError("[whoop] subject summary failed", errorName(error));
-      return NextResponse.json({ error: "Could not load Whoop." }, { status: 502 });
+      return NextResponse.json({ error: "Could not load WHOOP." }, { status: 502 });
     }
   };
 };
