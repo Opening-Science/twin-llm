@@ -649,7 +649,7 @@ describe("TwinSidePanel", () => {
   });
 
   test("leaving the CT reference puts a body left apart back together, so parts can be picked", () => {
-    expect(viewerSource()).toContain("if (ctOn && !on) takeApart.set({ t: 0 });");
+    expect(viewerSource()).toContain("if (ctShown && !on) takeApart.set({ t: 0 });");
   });
 
   test("the kept tab wins over Parts; Body and Organs stay above it", () => {
