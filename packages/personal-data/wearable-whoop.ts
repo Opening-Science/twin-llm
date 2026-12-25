@@ -60,7 +60,7 @@ const CYCLE_COLUMNS: readonly Column[] = [
 
 export const WHOOP_CYCLES: WearableLayout = {
   id: "whoop-cycles",
-  label: "Whoop physiological cycles",
+  label: "WHOOP physiological cycles",
   matches: (_name, text) =>
     hasColumns(text, ["Cycle start time", "Cycle timezone", "Resting heart rate (bpm)"]),
   read: (file, tally) =>
@@ -80,7 +80,7 @@ export const WHOOP_CYCLES: WearableLayout = {
 
 export const WHOOP_SLEEPS: WearableLayout = {
   id: "whoop-sleeps",
-  label: "Whoop sleeps",
+  label: "WHOOP sleeps",
   matches: (_name, text) =>
     hasColumns(text, ["Sleep onset", "Wake onset", "Asleep duration (min)", "Nap"]) &&
     !hasColumns(text, ["Recovery score %"]),
@@ -124,7 +124,7 @@ export const WHOOP_SLEEPS: WearableLayout = {
 
 export const WHOOP_WORKOUTS: WearableLayout = {
   id: "whoop-workouts",
-  label: "Whoop workouts",
+  label: "WHOOP workouts",
   matches: (_name, text) =>
     hasColumns(text, ["Workout start time", "Cycle timezone", "Duration (min)"]),
   read: (file, tally) =>

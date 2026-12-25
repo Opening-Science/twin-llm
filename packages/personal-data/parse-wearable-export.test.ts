@@ -186,7 +186,7 @@ describe("Whoop", () => {
       ["physiological_cycles.csv", "no-time-zone", 1],
     ]);
     expect(parsed.notes).toEqual([
-      "Read physiological_cycles.csv as Whoop physiological cycles.",
+      "Read physiological_cycles.csv as WHOOP physiological cycles.",
       "HRV from Oura and Whoop is RMSSD, which has no code here, so it is stored by name.",
     ]);
   });
@@ -377,7 +377,7 @@ describe("parseWearableExport", () => {
       ["photo.bin", "unreadable", 1],
     ]);
     expect(parsed.notes).toEqual([
-      `Read ${WHOOP}/sleeps.csv as Whoop sleeps.`,
+      `Read ${WHOOP}/sleeps.csv as WHOOP sleeps.`,
       `Read ${FITBIT}/weight-2026-09-01.json as Fitbit weight log (Google Takeout).`,
       "Sleep is minutes asleep of the main sleep of each night, on the day you woke up; naps are not stored.",
     ]);
