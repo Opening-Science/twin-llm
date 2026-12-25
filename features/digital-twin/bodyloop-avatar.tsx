@@ -1508,6 +1508,8 @@ export const BodyLoopAvatar = ({
     onChange: (on: boolean) => {
       if (on !== ctOn) setHeartFocus(null);
       if (on) setCtFailed(false);
+      // Back from the CT reference the body is whole, so its parts can be picked at once.
+      if (ctOn && !on) takeApart.set({ t: 0 });
       setCtOn(on);
     },
     onHeart: ctHeart ? () => onHeartFocus(new Box3().setFromObject(ctHeart)) : null,
