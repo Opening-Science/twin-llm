@@ -44,3 +44,139 @@ export const errorFrom = (body: unknown): string => {
     typeof body === "object" && body !== null ? Reflect.get(body, "error") : null;
   return typeof error === "string" && error.length > 0 ? error : VAULT_COPY.failed;
 };
+
+/**
+ * The address to load the page afresh: the current one without its fragment.
+ * Replacing the address with itself while it ends in `#main` (the skip link
+ * adds it) only scrolls and does not load the page, so an unlock would look
+ * stuck and a lock would leave the data on screen.
+ */
+export const freshAddress = (href: string): string => {
+  const index = href.indexOf("#");
+  return index === -1 ? href : href.slice(0, index);
+};
+
+/**
+ * Whether the browser says another site led to this page request
+ * (`Sec-Fetch-Site`, which a page cannot set). Only `cross-site`: a
+ * same-site request carries the unlock cookie. A browser that does not send
+ * the header is left to the mark alone.
+ */
+export const arrivedFromAnotherSite = (secFetchSite: string | null): boolean =>
+  secFetchSite === "cross-site";
+
+/**
+ * The lock screen reloads by itself at most once per arrival. It reloads when
+ * the server says this browser is unlocked although the page came back
+ * locked, which is right after an OAuth return: the unlock cookie is
+ * SameSite=Strict, so the page reached from another site did not get it and
+ * the reload does. If the reloaded page is still locked for any reason, the
+ * mark stops a second reload and the unlock form stays.
+ *
+ * The mark lives in sessionStorage so it survives the reload: the page's
+ * address and the time. It counts only for the same address and for a short
+ * while, and a successful unlock clears it. Without storage there is no
+ * automatic reload at all.
+ *
+ * A page request from another site clears it too: that is a new arrival, not
+ * the reload, however soon it comes. The browser marks the screen's own
+ * reload as same-origin, unless the server sends that reload through another
+ * site first (a sign-in check), which then counts as one more arrival.
+ */
+export const RELOAD_MARK = "twinllm-vault-reload";
+export const RELOAD_MARK_MS = 30_000;
+
+/** The part of `sessionStorage` the mark needs; any call may throw. */
+export type MarkStore = Readonly<{
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+  removeItem: (key: string) => void;
+}>;
+
+const markOf = (raw: string | null): Readonly<{ href: string; at: number }> | null => {
+  if (raw === null) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return null;
+    const href = Reflect.get(parsed, "href");
+    const at = Reflect.get(parsed, "at");
+    return typeof href === "string" && typeof at === "number" ? { href, at } : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Whether the lock screen may reload now; when it may, the mark is written
+ * first, so the reloaded page will not reload again. False when the store is
+ * missing or throws.
+ */
+export const mayReloadOnce = (
+  store: MarkStore | null,
+  href: string,
+  now: number,
+): boolean => {
+  if (store === null) return false;
+  try {
+    const mark = markOf(store.getItem(RELOAD_MARK));
+    if (
+      mark !== null &&
+      mark.href === href &&
+      now - mark.at >= 0 &&
+      now - mark.at < RELOAD_MARK_MS
+    ) {
+      return false;
+    }
+    const value = JSON.stringify({ href, at: now });
+    store.setItem(RELOAD_MARK, value);
+    return store.getItem(RELOAD_MARK) === value;
+  } catch {
+    return false;
+  }
+};
+
+/** After a successful unlock, setup or recovery, or on a new arrival: one reload is allowed again. */
+export const clearReloadMark = (store: MarkStore | null): void => {
+  try {
+    store?.removeItem(RELOAD_MARK);
+  } catch {
+    // Nothing to clear when storage is unavailable.
+  }
+};
+
+/** What the lock screen's on-load check needs, so a test can run it with fakes. */
+export type ArrivalDeps = Readonly<{
+  status: () => Promise<unknown>;
+  store: MarkStore | null;
+  /** From `arrivedFromAnotherSite`, for the request that drew this page. */
+  fromAnotherSite: boolean;
+  href: string;
+  now: number;
+  /** False once this screen has gone: a late answer must not reload another page. */
+  stillShown: () => boolean;
+  reload: (address: string) => void;
+}>;
+
+/**
+ * The lock screen's on-load check: asks the status route and reloads, once
+ * at most, when it says this browser is unlocked. True when it reloaded.
+ * A failed request or an odd answer leaves the form.
+ */
+export const reloadIfUnlocked = async (deps: ArrivalDeps): Promise<boolean> => {
+  let body: unknown;
+  try {
+    body = await deps.status();
+  } catch {
+    return false;
+  }
+  const unlocked =
+    typeof body === "object" &&
+    body !== null &&
+    Reflect.get(body, "status") === "unlocked";
+  if (!deps.stillShown()) return false;
+  const address = freshAddress(deps.href);
+  if (deps.fromAnotherSite) clearReloadMark(deps.store);
+  if (!unlocked || !mayReloadOnce(deps.store, address, deps.now)) return false;
+  deps.reload(address);
+  return true;
+};
