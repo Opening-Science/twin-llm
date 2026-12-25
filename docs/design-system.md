@@ -5,7 +5,8 @@ and panels, popups, screen widths, touch and contrast. Colours, typefaces and
 the logo are in [brand.md](brand.md); this page builds on it and does not
 repeat it.
 
-Status: draft. Nothing in the code follows it yet.
+Status: the tokens are in `app/globals.css` (see Tokens below); pages move onto
+them one area at a time.
 
 Units: px is a screen pixel; rem is the root text size, 16 px (so 1rem = 16 px,
 and on the booth panel, where the root doubles, everything doubles with it).
@@ -43,7 +44,8 @@ margins only where `gap` cannot reach.
 - Not used: 10 px (`2.5`), 14 px (`3.5`), 28 px, and any written pixel value.
 - Named roles, so a change happens in one place: `--space-inline` (8),
   `--space-row` (12), `--card-pad` (16, see cards), `--panel-pad` (16),
-  `--card-gap` (12 in a panel, 16 in a page grid). The page frame keeps its
+  `--card-gap` (12, cards in a panel) and `--card-gap-grid` (16, cards in a
+  page grid). The page frame keeps its
   tokens from #460 (`--page-gutter`, `--page-block`, `--page-section` and the
   four page widths).
 
@@ -52,19 +54,19 @@ margins only where `gap` cannot reach.
 Selecta for words, ABC Diatype Semi Mono for labels and numbers, as in
 brand.md. Each role has one size and its own line height.
 
-| Role       | Size / line height | Face and weight         | Where                                                     |
-| ---------- | ------------------ | ----------------------- | --------------------------------------------------------- |
-| Display    | 36 / 40            | Selecta Regular         | the page title, once per page (`.text-display`)           |
-| Section    | 20 / 26            | Selecta Regular         | a section heading, `h2` (`.text-section`, new)            |
-| Title      | 16 / 24            | Selecta Medium          | a card or panel title, `h3`                               |
-| Body       | 16 / 24            | Selecta Regular         | reading text: chat answers, docs; long paragraphs 16 / 26 |
-| Interface  | 14 / 20            | Selecta Regular         | controls, panel and card text, table cells                |
-| Caption    | 12 / 16            | Selecta Regular         | sources, credits, helper text, timestamps                 |
-| Eyebrow    | 12 / 16            | Mono, uppercase, spaced | a small label above a heading or value (`.text-eyebrow`)  |
-| Hero       | 44 / 48            | Mono Bold, even figures | the headline number of a wide card (`text-hero`)          |
-| Readout    | 36 / 40            | Mono Bold, even figures | the headline number of a medium card (`.text-readout`)    |
-| Figure     | 24 / 32            | Mono Bold, even figures | the headline number of a narrow card; numbers in a row    |
-| Chart axis | 13 / 16            | Mono Regular            | chart labels only (`text-axis`)                           |
+| Role       | Size / line height | Face and weight            | Where                                                     |
+| ---------- | ------------------ | -------------------------- | --------------------------------------------------------- |
+| Display    | 36 / 40            | Selecta Regular            | the page title, once per page (`.text-display`)           |
+| Section    | 20 / 26            | Selecta Regular            | a section heading, `h2` (`text-section`)                  |
+| Title      | 16 / 24            | Selecta Medium             | a card or panel title, `h3`                               |
+| Body       | 16 / 24            | Selecta Regular            | reading text: chat answers, docs; long paragraphs 16 / 26 |
+| Interface  | 14 / 20            | Selecta Regular            | controls, panel and card text, table cells                |
+| Caption    | 12 / 16            | Selecta Regular            | sources, credits, helper text, timestamps                 |
+| Eyebrow    | 12 / 16            | Mono, uppercase, spaced    | a small label above a heading or value (`.text-eyebrow`)  |
+| Hero       | 44 / 48            | Mono Bold, even figures    | the headline number of a wide card (`text-hero`)          |
+| Readout    | 36 / 40            | Mono Regular, even figures | the headline number of a medium card (`.text-readout`)    |
+| Figure     | 24 / 32            | Mono Bold, even figures    | the headline number of a narrow card; numbers in a row    |
+| Chart axis | 13 / 16            | Mono Regular               | chart labels only (`text-axis`)                           |
 
 - **12 px is the smallest text.** Today 9, 10 and 11 px appear in about 45
   places; they move to Caption.
@@ -205,7 +207,7 @@ touch screens cannot hover.
   (`rounded-lg`); popovers and menus 14 px (`rounded-xl`); **every card 20 px**
   (`rounded-card`). Today `.surface` cards are 14 px and chart cards 20 px, side
   by side.
-- **Shadow:** one soft shadow, `--shadow-float`, only under things that float
+- **Shadow:** one soft shadow, `shadow-float`, only under things that float
   above the page: popovers, menus, sheets, the buttons on the picture. Never on
   cards. In dark mode the lighter popover background and the border do the job.
   This changes brand.md's "no shadows" rule, which the site already breaks with
@@ -291,6 +293,23 @@ follow bring these visible changes:
 5. Cards in the narrow side panel get less padding and a smaller headline
    number, and stack to one column when narrow.
 6. One soft shadow under floating things, replacing the several in use today.
+
+## Tokens
+
+All in `app/globals.css`, section "Design system tokens", checked by
+`infrastructure/ui-kit/design-tokens.test.ts`.
+
+| Role                             | Custom property                                                          | Class                                       |
+| -------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------- |
+| side by side, rows               | `--space-inline`, `--space-row`                                          | `gap-inline`, `gap-row`                     |
+| card padding by width            | `--card-pad-narrow`, `--card-pad`, `--card-pad-wide`                     | `p-card-narrow`, `p-card`, `p-card-wide`    |
+| panel padding                    | `--panel-pad`                                                            | `p-panel`                                   |
+| cards in a panel, in a page grid | `--card-gap`, `--card-gap-grid`                                          | `gap-(--card-gap)`, `gap-(--card-gap-grid)` |
+| type roles                       | `--text-caption`, `-interface`, `-body`, `-title`, `-section`, `-figure` | `text-caption` … `text-figure`              |
+| existing type roles              | `.text-display`, `.text-readout`, `.text-eyebrow`                        | `text-hero`, `text-axis`                    |
+| layers                           | `--layer-raised` … `--layer-popover`                                     | `z-(--layer-popover)`                       |
+| the float shadow                 | `--float-shadow` (light and dark)                                        | `shadow-float`                              |
+| window widths, for scripts       | `infrastructure/ui-kit/screens.ts`                                       | `md:`, `lg:` in classes                     |
 
 ## How pages move onto it
 
