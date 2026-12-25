@@ -1902,7 +1902,7 @@
 
   /* Your Twin's four kit cards beside the body (#985). */
   .twin-kit-cards {
-    @apply grid gap-3;
+    @apply grid gap-x-3 gap-y-4;
     /* By the panel's own width, not the window's: beside the body the panel is
        at most 24rem wide. A card is at least 17rem, and never more than two
        to a row. */

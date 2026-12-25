@@ -38,7 +38,7 @@ export const Tag = ({
   note,
 }: Readonly<{ kind: keyof typeof PROVENANCE_LABEL; note?: ReactNode }>) => (
   // The note goes under the tag where it does not fit beside it.
-  <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+  <p className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
     <span className="provenance-tag" data-provenance={kind}>
       {PROVENANCE_LABEL[kind]}
     </span>
@@ -166,7 +166,7 @@ export const ScoreCard = ({
         }))}
       />
       {!headerProvenance && <Tag kind="derived" />}
-      <details className="text-muted-foreground text-xs">
+      <details className="text-muted-foreground mt-1 text-xs">
         <summary className="cursor-pointer">{COPY.howWorkedOut}</summary>
         <ul className="mt-2 flex list-disc flex-col gap-1 pl-4">
           {score.parts.map((part) => (
