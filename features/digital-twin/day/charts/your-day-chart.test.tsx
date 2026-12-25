@@ -105,11 +105,8 @@ const reading = (id: string, day: string, at: string, value: number) => ({
 
 test("places converted observation dots on the converted axis", () => {
   const fixture = fixtures.find(({ selection }) => selection.day === "2026-10-27")!;
-  // Glucose in g/L, the one marker Your Day converts to mg/dL.
   const gL = (id: string, at: string, value: number) => ({
     ...reading(id, "2026-10-27", at, value),
-    codeSystem: "http://loinc.org",
-    code: "2345-7",
     unit: "g/L",
   });
   const [chart] = observationCharts([
@@ -128,6 +125,31 @@ test("places converted observation dots on the converted axis", () => {
   expect(html).toContain("entered · Test lab");
   expect(tops).toHaveLength(2);
   expect(tops.every((top) => top >= 0 && top <= 100)).toBe(true);
+});
+
+test("LDL 1.32 after 1.28 g/L reads as on main: 132 after 128 mg/dL, a change of 4", () => {
+  const fixture = fixtures.find(({ selection }) => selection.day === "2026-10-27")!;
+  const ldl = (id: string, day: string, value: number) => ({
+    ...reading(id, day, `${day}T07:40:00.000Z`, value),
+    codeSystem: "http://loinc.org",
+    code: "13457-7",
+    label: "LDL cholesterol",
+    unit: "g/L",
+  });
+  const [chart] = observationCharts([
+    ldl("before", "2026-10-26", 1.28),
+    ldl("now", "2026-10-27", 1.32),
+  ]);
+  expect(chart!.view).toMatchObject({ label: "mg/dL", scale: 100 });
+  const html = renderToStaticMarkup(
+    <ReplayProvider selection={fixture.selection}>
+      <YourDayChart chart={chart!} data={fixture.chartData} onRemove={() => {}} />
+    </ReplayProvider>,
+  );
+  const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  expect(text).toContain("132 mg/dL");
+  expect(text).toContain("128 mg/dL");
+  expect(text).not.toMatch(/1\.3 g\/L|same as the previous/i);
 });
 
 test("shows nightly values and reference bands without an intraday axis", () => {

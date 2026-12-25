@@ -1,22 +1,30 @@
 import { formatUcumUnit } from "@/infrastructure/format-measure";
 import { type ReplayReading } from "@/packages/query-tools/replay/items";
 
-import { BLOOD_GLUCOSE_LOINCS, SENSOR_GLUCOSE_LOINC } from "../glucose-codes";
+import { listBiomarkers } from "@/packages/biomarkers/catalogue";
 
 type UnitRule = Readonly<{
   canonical: string;
   scale?: number;
   axis?: "count";
   accent?: "warm";
-  /** Only for these LOINC codes; any other code keeps its own unit. */
-  codes?: ReadonlySet<string>;
+  /** Not for these LOINC codes: they keep their own unit. */
+  except?: () => ReadonlySet<string>;
 }>;
 
-/** Glucose is read in mg/dL here; other markers in g/L (total protein, albumin) keep g/L. */
-const GLUCOSE_CODES: ReadonlySet<string> = new Set([
-  SENSOR_GLUCOSE_LOINC,
-  ...BLOOD_GLUCOSE_LOINCS,
-]);
+let gramsPerLitre: ReadonlySet<string> | undefined;
+/**
+ * The markers the Anchor catalogue itself gives in g/L (total protein and the
+ * immunoglobulins): their g/L is how labs report them, so it is kept. Any
+ * other g/L (glucose, LDL, triglycerides, a reading without a code) is shown
+ * in mg/dL, as before.
+ */
+const catalogueGramsPerLitre = () =>
+  (gramsPerLitre ??= new Set(
+    listBiomarkers()
+      .filter((marker) => marker.unitUcum === "g/L" && !marker.blocked)
+      .map((marker) => marker.loincCode),
+  ));
 
 const CHART_UNITS = new Map<string, UnitRule>([
   ["/min", { canonical: "/min" }],
@@ -29,7 +37,10 @@ const CHART_UNITS = new Map<string, UnitRule>([
   ["{steps}", { canonical: "steps", axis: "count" }],
   ["{steps}/d", { canonical: "steps/day", axis: "count" }],
   ["mg/dL", { canonical: "mg/dL", accent: "warm" }],
-  ["g/L", { canonical: "mg/dL", scale: 100, accent: "warm", codes: GLUCOSE_CODES }],
+  [
+    "g/L",
+    { canonical: "mg/dL", scale: 100, accent: "warm", except: catalogueGramsPerLitre },
+  ],
 ]);
 
 // UCUM spellings of one unit: matching on them needs no numeric conversion.
@@ -44,8 +55,7 @@ export const unitIdentity = (unit: string) => SAME_UNIT.get(unit) ?? unit;
 /** `code`: the reading's LOINC code, where it has one; a rule kept to some codes needs it. */
 export function chartUnitFor(unit: string, label: string, code: string | null = null) {
   const found = CHART_UNITS.get(unit);
-  const rule =
-    found?.codes && !(code !== null && found.codes.has(code)) ? undefined : found;
+  const rule = code !== null && found?.except?.().has(code) ? undefined : found;
   const canonical = rule?.canonical ?? unit;
   return {
     label: formatUcumUnit(canonical, label) || canonical,
