@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { ModelChoice } from "./mode-picker";
+import { INLINE_CHOICES_MAX, ModelChoice, ModelFacePanel, OpenFace } from "./mode-picker";
 
 /** Synthetic model names only. */
 
@@ -56,5 +56,53 @@ describe("a specialist's model inside the mode panel", () => {
 
   test("names the gap when the specialist has no model", () => {
     expect(render({ value: null })).toContain('aria-label="Model for Sleep: No model"');
+  });
+});
+
+const MANY = Array.from({ length: INLINE_CHOICES_MAX + 1 }, (_, i) => ({
+  id: `synthetic-model-${i}`,
+  name: `Synthetic model ${i}`,
+  reason: null,
+}));
+
+describe("a long model list opens the panel's second face", () => {
+  test("inside the panel, more than five models make the button open the face", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        OpenFace,
+        { value: () => undefined },
+        createElement(ModelChoice, {
+          label: "Model for Sleep",
+          value: "synthetic-model-2",
+          choices: MANY,
+          onPick: () => undefined,
+          defaultOpen: true,
+        }),
+      ),
+    );
+    expect(html).toContain(
+      'aria-label="Model for Sleep: Synthetic model 2, choose from 6 models"',
+    );
+    expect(html).not.toContain("<fieldset");
+    expect(html).not.toContain("aria-expanded");
+  });
+
+  test("the face has Back, the specialist's name and every model as a radio", () => {
+    const html = renderToStaticMarkup(
+      createElement(ModelFacePanel, {
+        face: {
+          label: "Model for Sleep",
+          value: "synthetic-model-2",
+          choices: MANY,
+          onPick: () => undefined,
+          openerId: "opener",
+        },
+        onBack: () => undefined,
+      }),
+    );
+    expect(html).toContain(">Back</button>");
+    expect(html).toContain("Model for Sleep");
+    expect(html.match(/type="radio"/g)?.length).toBe(6);
+    expect(html).not.toContain("<select");
   });
 });

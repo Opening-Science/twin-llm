@@ -217,10 +217,12 @@ Under the text box, from left to right (`features/compare/prompt-bar.tsx`):
   its pick on (`rowSubline`, `autoModelName`). A box that would break the mode's rule is
   disabled and the line under the lists says why. In an incognito chat the models that
   do not run on this machine stay in the lists, greyed out with the reason. A
-  specialist's model is a button that opens the models as a list right under its row,
-  inside the panel (`ModelChoice`), not a native menu drawn over the row. The panel is
-  never taller than the room above the pill: the mode and the footer stay, and the rows
-  scroll between them.
+  specialist's model is a button inside the panel (`ModelChoice`), never a native menu
+  drawn over the row: up to five models open as a list right under its row, more open
+  the panel's second face, with Back at the top left (`ModelFacePanel`). The panel is
+  never taller than the room Radix finds for it (36rem at most); it prefers to open
+  above the pill. The mode and the footer stay, and the rows scroll between them. The
+  answer's "Change model" panel lists its models as radios the same way.
 - **Effort** (`effort-picker.tsx`): a slider over the five steps with what the chosen
   step does. At Ultra the step name and the box take a faint tint (`--effort-ultra` in
   `globals.css`, light and dark); nothing moves.

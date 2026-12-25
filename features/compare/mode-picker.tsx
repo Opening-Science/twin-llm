@@ -1,8 +1,16 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useId, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import type { CatalogModel } from "@/infrastructure/model-catalog";
 import { Button } from "@/infrastructure/ui-kit/button";
@@ -54,6 +62,9 @@ import {
  */
 
 export const AGENTS_HREF = "/customize/agents";
+
+/** The panel's one scrolling list, between the pinned mode and footer. */
+const LIST = "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain";
 
 const PILL =
   "border-input hover:bg-muted text-foreground inline-flex max-w-full items-center gap-1 truncate rounded-full border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
@@ -142,12 +153,69 @@ type PanelProps = Readonly<{
   onChange: (state: ModeState) => void;
 }>;
 
+type Choice = Readonly<{ id: string; name: string; reason: string | null }>;
+
+/** More choices than this open the panel's second face instead of an inline list. */
+export const INLINE_CHOICES_MAX = 5;
+
 /**
- * A specialist's model, chosen inside the panel: a button with the current
- * model, which opens the choices as a list right below the row. A native
- * select drew its own menu over the row's text (Mac app, 25 Dec), and a
- * second popover inside this one would stack two layers; an inline list
- * scrolls with the panel and stays inside it. Picking a model closes it.
+ * What the panel's second face shows: one specialist's models, to pick from.
+ * `openerId` is the button that opened it, which takes the focus back.
+ */
+export type ModelFace = Readonly<{
+  label: string;
+  value: string | null;
+  choices: readonly Choice[];
+  onPick: (modelId: string) => void;
+  openerId: string;
+}>;
+
+/** Set by the panel: opens its second face. Absent outside it, where lists stay inline. */
+export const OpenFace = createContext<((face: ModelFace) => void) | null>(null);
+
+/** The models as radios: one per row, a model that cannot run kept with its reason. */
+const ChoiceRows = ({
+  name,
+  value,
+  choices,
+  onPick,
+}: Readonly<{
+  name: string;
+  value: string | null;
+  choices: readonly Choice[];
+  onPick: (modelId: string) => void;
+}>) =>
+  choices.map((choice) => (
+    <label
+      key={choice.id}
+      className={cn(
+        "hover:bg-muted text-foreground flex items-start gap-2 rounded px-1.5 py-1",
+        choice.reason !== null && "text-muted-foreground cursor-not-allowed",
+      )}
+    >
+      <input
+        type="radio"
+        name={name}
+        className="accent-foreground mt-0.5"
+        checked={choice.id === value}
+        disabled={choice.reason !== null}
+        onChange={() => onPick(choice.id)}
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate">{choice.name}</span>
+        {choice.reason === null ? null : (
+          <span className="text-muted-foreground block">{choice.reason}</span>
+        )}
+      </span>
+    </label>
+  ));
+
+/**
+ * A specialist's model, chosen inside the panel, never in a native select
+ * (its menu was drawn over the row's text, Mac app, 25 Dec) nor a second
+ * popover (design system, "Popups"). A button names the current model. Up to
+ * five models open as a list right below the row; more open the panel's
+ * second face, with Back. Picking a model closes either.
  */
 export const ModelChoice = ({
   label,
@@ -159,68 +227,104 @@ export const ModelChoice = ({
 }: Readonly<{
   label: string;
   value: string | null;
-  choices: readonly Readonly<{ id: string; name: string; reason: string | null }>[];
+  choices: readonly Choice[];
   onPick: (modelId: string) => void;
   /** Starts open; for tests, which render without clicks. */
   defaultOpen?: boolean;
   /** Shown after the button, on the same line (the specialist's tools). */
   children?: ReactNode;
 }>) => {
+  const openFace = useContext(OpenFace);
   const [open, setOpen] = useState(defaultOpen);
+  const buttonId = useId();
   const listId = useId();
   const current = choices.find(({ id }) => id === value)?.name ?? value ?? "No model";
+  const onFace = openFace !== null && choices.length > INLINE_CHOICES_MAX;
+  const inlineOpen = open && !onFace;
   return (
     <>
       <button
+        id={buttonId}
         type="button"
-        aria-label={`${label}: ${current}`}
-        aria-expanded={open}
-        aria-controls={listId}
-        onClick={() => setOpen(!open)}
+        aria-label={
+          onFace
+            ? `${label}: ${current}, choose from ${choices.length} models`
+            : `${label}: ${current}`
+        }
+        aria-expanded={onFace ? undefined : inlineOpen}
+        aria-controls={onFace ? undefined : listId}
+        onClick={() =>
+          onFace
+            ? openFace({ label, value, choices, onPick, openerId: buttonId })
+            : setOpen(!open)
+        }
         className="border-input text-foreground hover:bg-muted inline-flex max-w-[12rem] items-center gap-0.5 rounded-md border px-1.5 py-0.5"
       >
         <span className="truncate">{current}</span>
-        <ChevronDown
-          aria-hidden
-          className={cn("size-3 shrink-0", open && "rotate-180")}
-        />
+        {onFace ? (
+          <ChevronRight aria-hidden className="size-3 shrink-0" />
+        ) : (
+          <ChevronDown
+            aria-hidden
+            className={cn("size-3 shrink-0", inlineOpen && "rotate-180")}
+          />
+        )}
       </button>
       {children}
-      {open ? (
+      {inlineOpen ? (
         <fieldset
           id={listId}
           className="border-border mt-1 flex min-w-0 basis-full flex-col rounded-md border p-1"
         >
           <legend className="sr-only">{label}</legend>
-          {choices.map((choice) => (
-            <label
-              key={choice.id}
-              className={cn(
-                "hover:bg-muted text-foreground flex items-start gap-2 rounded px-1.5 py-1",
-                choice.reason !== null && "text-muted-foreground cursor-not-allowed",
-              )}
-            >
-              <input
-                type="radio"
-                name={listId}
-                className="accent-foreground mt-0.5"
-                checked={choice.id === value}
-                disabled={choice.reason !== null}
-                onChange={() => {
-                  onPick(choice.id);
-                  setOpen(false);
-                }}
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate">{choice.name}</span>
-                {choice.reason === null ? null : (
-                  <span className="text-muted-foreground block">{choice.reason}</span>
-                )}
-              </span>
-            </label>
-          ))}
+          <ChoiceRows
+            name={listId}
+            value={value}
+            choices={choices}
+            onPick={(modelId) => {
+              onPick(modelId);
+              setOpen(false);
+            }}
+          />
         </fieldset>
       ) : null}
+    </>
+  );
+};
+
+/**
+ * The panel's second face: Back at the top left, the specialist's name, then
+ * its models as the panel's one scrolling list. The search over this list
+ * comes with "Get more models".
+ */
+export const ModelFacePanel = ({
+  face,
+  onBack,
+}: Readonly<{ face: ModelFace; onBack: () => void }>) => {
+  const back = useRef<HTMLButtonElement>(null);
+  const name = useId();
+  useEffect(() => back.current?.focus(), []);
+  return (
+    <>
+      <div className="flex shrink-0 items-center gap-2">
+        <Button ref={back} variant="ghost" size="sm" onClick={onBack}>
+          <ChevronLeft aria-hidden className="size-4" />
+          Back
+        </Button>
+        <p className="min-w-0 truncate text-sm font-medium">{face.label}</p>
+      </div>
+      <fieldset className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain text-xs">
+        <legend className="sr-only">{face.label}</legend>
+        <ChoiceRows
+          name={name}
+          value={face.value}
+          choices={face.choices}
+          onPick={(modelId) => {
+            face.onPick(modelId);
+            onBack();
+          }}
+        />
+      </fieldset>
     </>
   );
 };
@@ -311,7 +415,7 @@ const SpecialistsPanel = (props: PanelProps) => {
     return row === undefined ? [] : [{ pick, row }];
   });
   return (
-    <div className="flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain">
+    <div className={cn(LIST, "gap-2")}>
       {answering.length === 0 ? null : (
         <fieldset className="min-w-0">
           <legend className="text-eyebrow px-2 pb-1">Answering</legend>
@@ -404,8 +508,20 @@ export const ModePicker = ({
   const modes = offeredModes(context);
   const autoModel = autoModelName(context);
   const shared = { state, context, prompt, onChange };
+  const [face, setFace] = useState<ModelFace | null>(null);
+  const closeFace = () => {
+    const opener = face?.openerId;
+    setFace(null);
+    // The opener is drawn again once the face is gone; it takes the focus back.
+    if (opener !== undefined)
+      requestAnimationFrame(() => document.getElementById(opener)?.focus());
+  };
   return (
-    <Popover>
+    <Popover
+      onOpenChange={(open) => {
+        if (!open) setFace(null);
+      }}
+    >
       <PopoverTrigger
         className={PILL}
         disabled={disabled}
@@ -417,53 +533,65 @@ export const ModePicker = ({
         side="top"
         container={container}
         collisionPadding={16}
-        className="flex max-h-[var(--radix-popover-content-available-height)] w-[22rem] max-w-[calc(100vw-2rem)] flex-col gap-3 p-3"
+        className="flex max-h-[min(var(--radix-popover-content-available-height),36rem)] w-[25rem] max-w-[calc(100vw-2rem)] flex-col gap-3 p-3"
       >
-        <div className="flex shrink-0 flex-col gap-3">
-          <SegmentedControl<ChatMode>
-            label="Mode"
-            size="sm"
-            options={modes.map((mode) => ({ value: mode, label: MODE_COPY[mode].label }))}
-            value={state.mode}
-            onChange={(mode) => onChange(setMode(state, mode))}
-          />
-          <p className="text-muted-foreground text-xs leading-snug">
-            {MODE_COPY[state.mode].line}
-          </p>
-        </div>
-        {state.mode === "auto" ? (
-          <p className="shrink-0 text-xs">
-            {autoModel === null ? null : (
-              <span className="text-muted-foreground">
-                Runs its pick on {autoModel}, with that specialist&rsquo;s tools.{" "}
-              </span>
-            )}
-            <Link href={AGENTS_HREF} className="underline underline-offset-2">
-              The specialists Auto picks from
-            </Link>
-          </p>
-        ) : state.mode === "basic" ? (
-          <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain">
-            <RowGroup
-              legend="Model"
-              rows={plainModelRows(context.catalog)}
-              list="basic"
-              {...shared}
-            />
-          </div>
-        ) : state.mode === "specialists" ? (
-          <SpecialistsPanel {...shared} />
-        ) : (
-          <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain">
-            <CompareSpecialists {...shared} />
-            <RowGroup
-              legend="Models"
-              rows={plainModelRows(context.catalog)}
-              list="compare"
-              {...shared}
-            />
-          </div>
-        )}
+        <OpenFace value={setFace}>
+          {face !== null ? (
+            <ModelFacePanel face={face} onBack={closeFace} />
+          ) : (
+            <>
+              <div className="flex shrink-0 flex-col gap-3">
+                <SegmentedControl<ChatMode>
+                  label="Mode"
+                  size="sm"
+                  options={modes.map((mode) => ({
+                    value: mode,
+                    label: MODE_COPY[mode].label,
+                  }))}
+                  value={state.mode}
+                  onChange={(mode) => onChange(setMode(state, mode))}
+                />
+                <p className="text-muted-foreground text-xs leading-snug">
+                  {MODE_COPY[state.mode].line}
+                </p>
+              </div>
+              {state.mode === "auto" ? (
+                <p className="shrink-0 text-xs">
+                  {autoModel === null ? null : (
+                    <span className="text-muted-foreground">
+                      Runs its pick on {autoModel}, with that specialist&rsquo;s
+                      tools.{" "}
+                    </span>
+                  )}
+                  <Link href={AGENTS_HREF} className="underline underline-offset-2">
+                    The specialists Auto picks from
+                  </Link>
+                </p>
+              ) : state.mode === "basic" ? (
+                <div className={LIST}>
+                  <RowGroup
+                    legend="Model"
+                    rows={plainModelRows(context.catalog)}
+                    list="basic"
+                    {...shared}
+                  />
+                </div>
+              ) : state.mode === "specialists" ? (
+                <SpecialistsPanel {...shared} />
+              ) : (
+                <div className={LIST}>
+                  <CompareSpecialists {...shared} />
+                  <RowGroup
+                    legend="Models"
+                    rows={plainModelRows(context.catalog)}
+                    list="compare"
+                    {...shared}
+                  />
+                </div>
+              )}
+            </>
+          )}
+        </OpenFace>
         <p className="border-border text-muted-foreground shrink-0 border-t pt-2 text-xs">
           {pickerFooter(state, context, prompt)}
         </p>
