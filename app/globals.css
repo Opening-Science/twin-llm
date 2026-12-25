@@ -4130,6 +4130,13 @@
   padding-bottom: 0.75rem;
   min-width: 0;
 }
+.twin-view-subgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.625rem;
+}
 .twin-view-whole {
   width: 100%;
   min-height: 2.75rem;

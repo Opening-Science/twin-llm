@@ -30,7 +30,7 @@ const MOTION = {
 
 const render = (
   toolbar: Partial<ViewFaceToolbar> = {},
-  options: Readonly<{ anatomy?: string; sheet?: boolean }> = {},
+  options: Readonly<{ anatomy?: string; sheet?: boolean; overlays?: string }> = {},
 ) =>
   renderToStaticMarkup(
     createElement(ViewFace, {
@@ -41,6 +41,7 @@ const render = (
       onZoom: nothing,
       anatomy: options.anatomy ? createElement("p", null, options.anatomy) : undefined,
       sheet: options.sheet,
+      overlays: options.overlays ? createElement("p", null, options.overlays) : undefined,
     }),
   );
 
@@ -94,6 +95,12 @@ describe("ViewFace", () => {
     // Folded: what is inside is not drawn.
     expect(html).not.toContain("Layers");
     expect(html).not.toContain(">Walk<");
+  });
+
+  test("a scan's overlay boxes give Anatomy a row even without the atlas", () => {
+    const html = render({}, { overlays: "Markers" });
+    expect(html).toMatch(new RegExp(`<span>${VIEW_ANATOMY}</span>`));
+    expect(html).not.toContain("Markers");
   });
 
   test("the row states", () => {

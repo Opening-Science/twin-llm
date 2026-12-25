@@ -162,7 +162,7 @@ import {
   landmarkView,
   type ScanChoice,
 } from "./landmark-view";
-import { ScanOverlayBox } from "./scan-overlay-box";
+import { ScanOverlayBox, ScanOverlayChoices } from "./scan-overlay-box";
 import { hasMeasured, measuredKit, type MeasuredKit } from "./measured-kit";
 import { type TwinContext } from "./page-sections";
 import { initialPanel, panelReducer } from "./panel-state";
@@ -1731,6 +1731,16 @@ export const BodyLoopAvatar = ({
         onZoom={zoom}
         onLiveInteract={onUserRotate}
         anatomy={rail.anatomy("view")}
+        overlays={
+          body.kind === "scan" && showLandmarks ? (
+            <ScanOverlayChoices
+              overlays={overlays}
+              onChange={(key) =>
+                setOverlays((current) => ({ ...current, [key]: !current[key] }))
+              }
+            />
+          ) : undefined
+        }
         environmentRef={environment.buttonRef}
       />
     );
@@ -2196,8 +2206,9 @@ export const BodyLoopAvatar = ({
               {(readyMesh && snapshot) ||
               geometry.markers.length + geometry.measures.length > 0 ? (
                 <>
-                  {/* The tick boxes and their legend only while Landmarks is on (no boxes for dots nobody sees), or without a 3D view, where there is no Landmarks button to reach them. */}
-                  {showLandmarks || !(showWebgl && readyMesh && snapshot) ? (
+                  {/* With a 3D view the tick boxes sit in View › Anatomy while Landmarks is on;
+                      without one there is no View, so they stand here in their fold. */}
+                  {!(showWebgl && readyMesh && snapshot) ? (
                     <ScanOverlayBox
                       open={overlaysOpen}
                       onToggle={toggleOverlays}

@@ -6,6 +6,7 @@ import { type ReactNode, type Ref, useEffect, useId, useRef, useState } from "re
 import { Button } from "@/infrastructure/ui-kit/button";
 import { Switch } from "@/infrastructure/ui-kit/switch";
 
+import { OVERLAYS_PANEL } from "./body-twin-copy";
 import { ENTER_ENVIRONMENT, EXIT_ENVIRONMENT } from "./environment/environment-copy";
 import { CHAMBERS_TOGGLE } from "./live/live-copy";
 import { LiveVitalsControl } from "./live/live-vitals-control";
@@ -61,6 +62,7 @@ export const ViewFace = ({
   onZoom,
   onLiveInteract,
   anatomy,
+  overlays,
   environmentRef,
   sheet = false,
 }: Readonly<{
@@ -72,6 +74,8 @@ export const ViewFace = ({
   onLiveInteract?: () => void;
   /** The anatomy controls' View part (AnatomyControls part="view"), if anatomy is offered. */
   anatomy?: ReactNode;
+  /** On a scan with Landmarks on: its overlay tick boxes, at the foot of Anatomy. */
+  overlays?: ReactNode;
   environmentRef?: Ref<HTMLButtonElement>;
   sheet?: boolean;
 }>) => {
@@ -291,7 +295,22 @@ export const ViewFace = ({
           )
         : null}
 
-      {anatomy ? sectionRow("anatomy", VIEW_ANATOMY, null, anatomy) : null}
+      {anatomy || overlays
+        ? sectionRow(
+            "anatomy",
+            VIEW_ANATOMY,
+            null,
+            <>
+              {anatomy}
+              {overlays ? (
+                <div className="twin-view-subgroup">
+                  <h4 className="text-muted-foreground text-xs">{OVERLAYS_PANEL}</h4>
+                  {overlays}
+                </div>
+              ) : null}
+            </>,
+          )
+        : null}
 
       {/* Until the full-screen pull request puts it on the picture, it has its own last row. */}
       {environment ? (
