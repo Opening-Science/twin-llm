@@ -216,7 +216,11 @@ Under the text box, from left to right (`features/compare/prompt-bar.tsx`):
   /sleep tools", "chat tools" for General), and Auto's panel names the model Auto runs
   its pick on (`rowSubline`, `autoModelName`). A box that would break the mode's rule is
   disabled and the line under the lists says why. In an incognito chat the models that
-  do not run on this machine stay in the lists, greyed out with the reason.
+  do not run on this machine stay in the lists, greyed out with the reason. A
+  specialist's model is a button that opens the models as a list right under its row,
+  inside the panel (`ModelChoice`), not a native menu drawn over the row. The panel is
+  never taller than the room above the pill: the mode and the footer stay, and the rows
+  scroll between them.
 - **Effort** (`effort-picker.tsx`): a slider over the five steps with what the chosen
   step does. At Ultra the step name and the box take a faint tint (`--effort-ultra` in
   `globals.css`, light and dark); nothing moves.
