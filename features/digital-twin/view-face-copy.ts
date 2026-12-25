@@ -23,3 +23,6 @@ export const liveState = (mode: "hr" | "glucose" | null): string =>
 /** The Movement row's state, on its right: the clip playing, or Still. */
 export const movementState = (clip: MotionClip | null): string =>
   clip === null ? "Still" : MOTION_LABEL[clip];
+
+/** The fold that holds a chat card's source credits and licences. */
+export const SOURCE_FOLD = "Source";

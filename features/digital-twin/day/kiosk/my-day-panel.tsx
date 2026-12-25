@@ -353,8 +353,11 @@ const DayNotes = ({ day, mock }: Readonly<{ day: KioskDay; mock: boolean }>) => 
 export const MyDayPanel = ({
   state,
   noPerson = false,
+  titled = true,
 }: Readonly<{
   state: MyDayState;
+  /** False inside a fold that already carries the title (a chat card): no second heading. */
+  titled?: boolean;
   /**
    * The Demo's cohort answered with no synthetic person: say so, rather than
    * wait for a day that will never be asked for, and never show a made-up one.
@@ -364,20 +367,32 @@ export const MyDayPanel = ({
   const mock = state.choice === MOCK_CHOICE;
   if (noPerson) {
     return (
-      <section className="twin-my-day" aria-labelledby={TITLE_ID}>
-        <h3 id={TITLE_ID} className="text-base font-medium">
-          {MY_DAY_TITLE}
-        </h3>
+      <section
+        className="twin-my-day"
+        aria-labelledby={titled ? TITLE_ID : undefined}
+        aria-label={titled ? undefined : MY_DAY_TITLE}
+      >
+        {titled ? (
+          <h3 id={TITLE_ID} className="text-base font-medium">
+            {MY_DAY_TITLE}
+          </h3>
+        ) : null}
         <p className="text-muted-foreground text-xs">{MY_DAY_NOTE}</p>
         <p className="text-muted-foreground text-xs">{MY_DAY_NO_PERSON}</p>
       </section>
     );
   }
   return (
-    <section className="twin-my-day" aria-labelledby={TITLE_ID}>
-      <h3 id={TITLE_ID} className="text-base font-medium">
-        {MY_DAY_TITLE}
-      </h3>
+    <section
+      className="twin-my-day"
+      aria-labelledby={titled ? TITLE_ID : undefined}
+      aria-label={titled ? undefined : MY_DAY_TITLE}
+    >
+      {titled ? (
+        <h3 id={TITLE_ID} className="text-base font-medium">
+          {MY_DAY_TITLE}
+        </h3>
+      ) : null}
       <p className="text-muted-foreground text-xs">
         {state.day?.beats.some((beat) => beat.specimen === "sensor")
           ? MY_DAY_NOTE_SENSOR

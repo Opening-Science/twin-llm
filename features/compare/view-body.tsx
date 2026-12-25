@@ -59,16 +59,20 @@ export const BodyView = ({
   }, [spec.focus]);
   const demo = spec.body === "demo";
   return (
-    <div className="flex flex-col gap-2">
+    <div className="@container/viewbody flex flex-col gap-2">
       {/* Grows with its content, so the pickers, the 270 px picture with its View button
           and an open View all show whole; nothing in the card scrolls under a finger. The
-          picture's height is held from the start, so the thread does not jump as it loads. */}
-      <div className="compare-view-body min-h-[270px]">
+          long parts fold closed (inChat). From the start it holds only what every card
+          surely shows, the pickers and the picture (about 375 px measured in a wide card,
+          450 px in a narrow one, where the pickers stack), so the thread barely moves as it
+          loads. A card without a picture (no WebGL) keeps that height. */}
+      <div className="compare-view-body min-h-[440px] @min-[40rem]/viewbody:min-h-[360px]">
         <Avatar
           initialFocus={focus}
           {...(demo ? { initialSubjectId: DEMO_SUBJECT_ID } : {})}
           {...(demo && spec.subject !== null ? { initialPersonRef: spec.subject } : {})}
           bodyLoopConfigured={!demo}
+          inChat
           onPickPart={(part: PickedPart | null) => {
             if (part === null || onOrganPick === undefined) return;
             const picked = focusOfPick(part.group, part.system);

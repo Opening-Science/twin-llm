@@ -52,6 +52,14 @@ const html = (state: MyDayState) =>
     .replace(/&quot;/g, '"');
 
 describe("MyDayPanel", () => {
+  test("inside a fold that carries the title (a chat card) it adds no second heading", () => {
+    const folded = renderToStaticMarkup(
+      createElement(MyDayPanel, { state: STATE, titled: false }),
+    );
+    expect(folded).not.toContain("<h3");
+    expect(folded).toContain('aria-label="Show me my day"');
+    expect(html(STATE)).toContain("<h3");
+  });
   test("draws every beat's line and body as given, in order", () => {
     const out = html(STATE);
     // Each line is found after the one before it, so repeats count and order holds.

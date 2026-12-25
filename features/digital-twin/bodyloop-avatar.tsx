@@ -90,7 +90,7 @@ import { BodyMotion } from "./motion/body-motion";
 import { motionLines } from "./motion/motion-copy";
 import { useBodyMotion } from "./motion/use-body-motion";
 import { BEAT_FOCUS_PREFIX, beatFocusMove } from "./day/kiosk/beat-focus";
-import { DAY_FOCUS_FROM } from "./day/kiosk/day-copy";
+import { DAY_FOCUS_FROM, MY_DAY_TITLE } from "./day/kiosk/day-copy";
 import { MyDayPanel } from "./day/kiosk/my-day-panel";
 import { useMyDay } from "./day/kiosk/use-my-day";
 import { DayMotionBar } from "./motion/day-motion-bar";
@@ -170,7 +170,7 @@ import { cn } from "@/infrastructure/ui";
 import { BottomSheet } from "@/infrastructure/ui-kit/bottom-sheet";
 import { useBelowLg } from "@/infrastructure/ui-kit/use-below-lg";
 import { type ViewSection, ViewFace, type ViewFaceToolbar } from "./view-face";
-import { VIEW_BUTTON, VIEW_CLOSE, VIEW_TITLE } from "./view-face-copy";
+import { SOURCE_FOLD, VIEW_BUTTON, VIEW_CLOSE, VIEW_TITLE } from "./view-face-copy";
 import {
   isResetKey,
   keyTarget,
@@ -301,6 +301,11 @@ const PICK_PREFIX = "pick:";
 
 type BodyLoopAvatarProps = {
   readonly hero?: boolean;
+  /**
+   * Drawn in a chat answer's card: the long parts (Your day, the source credits) fold
+   * closed under their headings, so the card stays short and the answer readable.
+   */
+  readonly inChat?: boolean;
   readonly background?: boolean;
   readonly preview?: BodyTwinPreview;
   /** Shown right under the stage row inline (#985): the page's kit cards. */
@@ -367,7 +372,9 @@ export const TwinSidePanel = ({
       <BodyPanel {...panel} anatomy={anatomy} className="min-h-0" />
     </div>
     {view ? (
-      <div className="twin-view-over bg-card border-input rounded-md border p-2">{view}</div>
+      <div className="twin-view-over bg-card border-input rounded-md border p-2">
+        {view}
+      </div>
     ) : null}
   </div>
 );
@@ -388,6 +395,7 @@ export const BodyLoopAvatar = ({
   onPickPart,
   bodyLoopConfigured = true,
   belowStage,
+  inChat = false,
 }: BodyLoopAvatarProps) => {
   const [subjects, setSubjects] = useState<readonly BodyTwinSubject[]>(
     preview?.subjects ?? [],
@@ -898,6 +906,8 @@ export const BodyLoopAvatar = ({
   // View, the panel's second face (redesign step 2): closed on every visit, never opened by
   // itself; on close focus goes back to the View button on the picture.
   const [viewOpen, setViewOpen] = useState(false);
+  // In a chat card: Your day and the source credits, each folded closed at first.
+  const [chatFold, setChatFold] = useState({ day: false, source: false });
   const viewButtonRef = useRef<HTMLButtonElement>(null);
   const viewFaceId = useId();
   const closeView = useCallback(() => {
@@ -1751,6 +1761,56 @@ export const BodyLoopAvatar = ({
   // `panel` here, so they survive it, as they do the move between the side
   // panel and standing alone below.
   const inEnvironment = environment.active;
+  // The atlas's credit and licences, under the picture on the page.
+  const atlasCredit = (
+    <AtlasCredit
+      atlasId={anatomy.state.atlasId}
+      fittedShown={fittedOn}
+      skeletonShown={skeletonUrl !== null}
+      ctShown={ctShown}
+      vesselsShown={fullBodyVessels}
+      load={anatomy.state.load}
+    />
+  );
+  // The demo body's own credit and licences (ANNY).
+  const annyLine = (
+    <p className="text-muted-foreground mt-3 text-[0.6875rem] leading-relaxed">
+      {demoRigged ? RIGGED_ATTRIBUTION : demoBody.attribution}{" "}
+      <a
+        href={ANNY_CODE_LICENCE_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="underline"
+      >
+        Apache-2.0
+      </a>{" "}
+      ·{" "}
+      <a
+        href={ANNY_SHAPE_LICENCE_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="underline"
+      >
+        CC0 1.0
+      </a>{" "}
+      ·{" "}
+      <a href={ANNY_PAPER_URL} target="_blank" rel="noreferrer" className="underline">
+        arXiv:2511.03589
+      </a>
+    </p>
+  );
+  // In a chat card the credits fold closed under "Source"; one tap opens them, links and all.
+  const sourceFold = (bodyCredit: ReactNode) => (
+    <CollapsiblePanel
+      label={SOURCE_FOLD}
+      open={chatFold.source}
+      onToggle={() => setChatFold((fold) => ({ ...fold, source: !fold.source }))}
+      className="twin-chat-fold"
+    >
+      {anatomy.state.requested ? atlasCredit : null}
+      {bodyCredit}
+    </CollapsiblePanel>
+  );
   const viewer = (
     body: BodyModel,
     rail: Readonly<{
@@ -1921,17 +1981,8 @@ export const BodyLoopAvatar = ({
         )}
         {inEnvironment ? null : (
           <>
-            {anatomy.state.requested ? (
-              <div className="lg:col-start-1">
-                <AtlasCredit
-                  atlasId={anatomy.state.atlasId}
-                  fittedShown={fittedOn}
-                  skeletonShown={skeletonUrl !== null}
-                  ctShown={ctShown}
-                  vesselsShown={fullBodyVessels}
-                  load={anatomy.state.load}
-                />
-              </div>
+            {anatomy.state.requested && !inChat ? (
+              <div className="lg:col-start-1">{atlasCredit}</div>
             ) : null}
             {belowStage ? (
               <div className={hero ? undefined : "lg:col-span-2"}>
@@ -1987,7 +2038,20 @@ export const BodyLoopAvatar = ({
           ) : (
             <p className="text-muted-foreground mt-2 text-xs">{NIGHT_NEEDS_READINGS}</p>
           )}
-          {environment.active || biomarkerSubject !== "demo" ? null : (
+          {environment.active || biomarkerSubject !== "demo" ? null : inChat ? (
+            <CollapsiblePanel
+              label={MY_DAY_TITLE}
+              open={chatFold.day}
+              onToggle={() => setChatFold((fold) => ({ ...fold, day: !fold.day }))}
+              className="twin-chat-fold"
+            >
+              <MyDayPanel
+                state={myDay}
+                noPerson={biomarkers.status === "ok" && biomarkers.people.length === 0}
+                titled={false}
+              />
+            </CollapsiblePanel>
+          ) : (
             <MyDayPanel
               state={myDay}
               noPerson={biomarkers.status === "ok" && biomarkers.people.length === 0}
@@ -2145,35 +2209,7 @@ export const BodyLoopAvatar = ({
           ) : (
             <p className="text-muted-foreground mt-3 text-sm">{DEMO_NEEDS_WEBGL}</p>
           )}
-          <p className="text-muted-foreground mt-3 text-[0.6875rem] leading-relaxed">
-            {demoRigged ? RIGGED_ATTRIBUTION : demoBody.attribution}{" "}
-            <a
-              href={ANNY_CODE_LICENCE_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="underline"
-            >
-              Apache-2.0
-            </a>{" "}
-            ·{" "}
-            <a
-              href={ANNY_SHAPE_LICENCE_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="underline"
-            >
-              CC0 1.0
-            </a>{" "}
-            ·{" "}
-            <a
-              href={ANNY_PAPER_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="underline"
-            >
-              arXiv:2511.03589
-            </a>
-          </p>
+          {inChat ? sourceFold(annyLine) : annyLine}
         </>
       ) : (
         <>
@@ -2301,25 +2337,28 @@ export const BodyLoopAvatar = ({
                     />
                   ) : null}
                   {showWebgl && readyMesh && snapshot ? (
-                    viewer(
-                      { kind: "scan", url: `/api/vitronic/avatar/${snapshot.id}` },
-                      {
-                        anatomy: (part: AnatomyPart | "panel-bare") => (
-                          <AnatomyControls
-                            part={part === "panel-bare" ? "panel" : part}
-                            bare={part === "panel-bare"}
-                            compact={!environment.active}
-                            twoStop
-                            state={anatomy.state}
-                            installed={anatomy.installed}
-                            dispatch={anatomy.dispatch}
-                            onInteract={onUserRotate}
-                            apart={apartControl}
-                          />
-                        ),
-                        panel: scanPanel,
-                      },
-                    )
+                    <>
+                      {viewer(
+                        { kind: "scan", url: `/api/vitronic/avatar/${snapshot.id}` },
+                        {
+                          anatomy: (part: AnatomyPart | "panel-bare") => (
+                            <AnatomyControls
+                              part={part === "panel-bare" ? "panel" : part}
+                              bare={part === "panel-bare"}
+                              compact={!environment.active}
+                              twoStop
+                              state={anatomy.state}
+                              installed={anatomy.installed}
+                              dispatch={anatomy.dispatch}
+                              onInteract={onUserRotate}
+                              apart={apartControl}
+                            />
+                          ),
+                          panel: scanPanel,
+                        },
+                      )}
+                      {inChat ? sourceFold(null) : null}
+                    </>
                   ) : readyMesh ? (
                     <p className="text-muted-foreground mt-3 text-sm">
                       {SCAN_NEEDS_WEBGL}
