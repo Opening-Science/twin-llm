@@ -346,7 +346,9 @@ const DayNotes = ({ day, mock }: Readonly<{ day: KioskDay; mock: boolean }>) => 
     <p>{day.notice}</p>
     <p>{MY_DAY_THRESHOLDS_LABEL}</p>
     <details>
-      <summary className="w-fit cursor-pointer py-1">{MY_DAY_ABOUT}</summary>
+      <summary className="w-fit cursor-pointer py-1 pointer-coarse:py-3.5">
+        {MY_DAY_ABOUT}
+      </summary>
       <div className="flex flex-col gap-1 pt-1">
         <p>
           {MY_DAY_UTC} {myDayPlaceholder(day.thresholds.reviewer)}
