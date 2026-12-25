@@ -140,7 +140,7 @@ export function buildPickerCatalog(
         ...shared,
         id: marker ? anchorId(marker) : `wearable:${key}`,
         chartId: null,
-        unit: chartUnitFor(measure.unit, measure.display).label,
+        unit: chartUnitFor(measure.unit, measure.display, measure.code).label,
         provider: PICKER.wearableProvider,
         description: marker?.loincDisplay ?? PICKER.wearableMeasure,
       });
@@ -206,7 +206,7 @@ export function buildPickerCatalog(
       id: anchorId(marker),
       chartId: null,
       label: marker.loincDisplay.split(" [")[0]!.trim() || marker.nameDe,
-      unit: chartUnitFor(marker.unitUcum, marker.loincDisplay).label,
+      unit: chartUnitFor(marker.unitUcum, marker.loincDisplay, marker.loincCode).label,
       category: SYSTEM_LABEL[marker.systemId],
       provider: PICKER.labProvider,
       description: marker.loincDisplay,

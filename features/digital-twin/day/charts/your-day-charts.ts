@@ -15,6 +15,7 @@ import {
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { type ReplayGlowCue } from "../../replay/replay-glow-cues";
 import { type ReplayOrganCue } from "../../replay/replay-organ-cues";
+import { BLOOD_GLUCOSE_LOINC, SENSOR_GLUCOSE_LOINC } from "../glucose-codes";
 import { type OrganCueContext } from "./organ-effects";
 import { vendorMeasureKey } from "./vendor-measures";
 import { chartPresentation, unitIdentity } from "./your-day-chart-units";
@@ -169,7 +170,17 @@ export function discoverYourDayCharts(
       charts.set(id, {
         id,
         selector,
-        view: chartPresentation(unit, label, reading.timing),
+        // Glucose streams carry no code: give the one their specimen means, for the unit rule.
+        view: chartPresentation(
+          unit,
+          label,
+          reading.timing,
+          stream === "glucose"
+            ? id === "blood_glucose"
+              ? BLOOD_GLUCOSE_LOINC
+              : SENSOR_GLUCOSE_LOINC
+            : (measure?.code ?? null),
+        ),
         label,
         system,
         measure,

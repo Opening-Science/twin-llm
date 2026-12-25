@@ -67,7 +67,7 @@ export function observationCharts(
       id: `observations:${key}`,
       selector: null,
       label: first.label,
-      view: chartPresentation(first.unit, first.label, first.timing),
+      view: chartPresentation(first.unit, first.label, first.timing, first.code),
       system:
         marker?.systemId ?? (measureKey && MEASURE_SYSTEMS[measureKey]) ?? "unassigned",
       sources: [first.source],

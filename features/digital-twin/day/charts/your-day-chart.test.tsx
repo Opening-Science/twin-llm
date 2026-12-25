@@ -105,8 +105,11 @@ const reading = (id: string, day: string, at: string, value: number) => ({
 
 test("places converted observation dots on the converted axis", () => {
   const fixture = fixtures.find(({ selection }) => selection.day === "2026-10-27")!;
+  // Glucose in g/L, the one marker Your Day converts to mg/dL.
   const gL = (id: string, at: string, value: number) => ({
     ...reading(id, "2026-10-27", at, value),
+    codeSystem: "http://loinc.org",
+    code: "2345-7",
     unit: "g/L",
   });
   const [chart] = observationCharts([

@@ -101,7 +101,7 @@ const aggregationOf = (row: DayObservation): RangeAggregation =>
     ? "sum"
     : row.timing === "day"
       ? "last"
-      : chartUnitFor(row.unit, row.label).axis === "count"
+      : chartUnitFor(row.unit, row.label, row.code).axis === "count"
         ? "sum"
         : "mean";
 
