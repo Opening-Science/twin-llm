@@ -146,9 +146,10 @@ test("plots step buckets as bars rather than a connected line", () => {
 test("shows a day's one reading as a pair, its value and time, not a chart", () => {
   const html = renderChart("blood_glucose", "2026-10-27");
   expect(html).toContain("data-single-reading");
-  // Today's value large, then the previous result's place in grey.
+  // Today's value large. Only this day is loaded, so no earlier result is
+  // known: no "Previous" shown as missing.
   expect(html).toMatch(/At 07:25<\/p><p[^>]*><span class="text-5xl[^>]*>\d+<\/span>/);
-  expect(html).toContain("Previous");
+  expect(html).not.toContain("Previous");
   expect(html).not.toMatch(
     /data-replay-observation|type="range"|<polyline|Daily range|Last recorded at/,
   );

@@ -378,11 +378,16 @@ export function YourDayChart({
               value: value ?? EMPTY_VALUE,
               unit,
             }}
-            reference={{
-              label: previousDay ? COPY.previousOn(previousDay) : COPY.previous,
-              value: previousValue ?? EMPTY_VALUE,
-              ...(previousValue !== null && { unit }),
-            }}
+            // Only the loaded days are known here: with no earlier result
+            // among them, there is no reference, never one shown as missing.
+            {...(previousValue !== null &&
+              previousDay !== null && {
+                reference: {
+                  label: COPY.previousOn(previousDay),
+                  value: previousValue,
+                  unit,
+                },
+              })}
           />
           {value === null && (
             <p className="text-muted-foreground text-center text-xs">{COPY.notYet}</p>

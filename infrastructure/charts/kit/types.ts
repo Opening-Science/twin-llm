@@ -113,7 +113,12 @@ export type HeroValue = Readonly<{ label: string; value: string; unit?: string }
 /** C04: today in the category colour, the reference in grey. */
 export type ComparisonPairProps = Base &
   Named &
-  Readonly<{ today: HeroValue; reference: HeroValue; emphasizePrimary?: boolean }>;
+  Readonly<{
+    today: HeroValue;
+    /** Left out when there is nothing known to compare with: today stands alone. */
+    reference?: HeroValue;
+    emphasizePrimary?: boolean;
+  }>;
 
 /** C05: today's running total against the usual one, `now` from 0 to 1. */
 export type CumulativeDayProps = Base &

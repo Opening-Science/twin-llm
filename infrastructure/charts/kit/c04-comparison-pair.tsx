@@ -15,7 +15,7 @@ export const ComparisonPair = ({
   emphasizePrimary = false,
 }: ComparisonPairProps) => (
   <ChartGroup
-    label={label ?? `${today.label} and ${reference.label}`}
+    label={label ?? (reference ? `${today.label} and ${reference.label}` : today.label)}
     className={
       emphasizePrimary ? "flex items-end justify-center gap-3" : "grid grid-cols-2 gap-4"
     }
@@ -35,7 +35,7 @@ export const ComparisonPair = ({
           category={category}
           emphasized={emphasizePrimary && state !== "empty"}
         />
-        {emphasizePrimary ? (
+        {!reference ? null : emphasizePrimary ? (
           <div className="border-border shrink-0 border-s ps-3">
             <Hero
               pair
