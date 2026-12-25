@@ -85,6 +85,8 @@ describe("a long model list opens the panel's second face", () => {
     );
     expect(html).not.toContain("<fieldset");
     expect(html).not.toContain("aria-expanded");
+    // Back finds this button again by its label: it is drawn anew, with a new id.
+    expect(html).toContain('data-face-opener="Model for Sleep"');
   });
 
   test("the face has Back, the specialist's name and every model as a radio", () => {
@@ -95,7 +97,6 @@ describe("a long model list opens the panel's second face", () => {
           value: "synthetic-model-2",
           choices: MANY,
           onPick: () => undefined,
-          openerId: "opener",
         },
         onBack: () => undefined,
       }),

@@ -160,14 +160,15 @@ export const INLINE_CHOICES_MAX = 5;
 
 /**
  * What the panel's second face shows: one specialist's models, to pick from.
- * `openerId` is the button that opened it, which takes the focus back.
+ * Its label also marks the button that opened it (`data-face-opener`), which
+ * takes the focus back. A label, not an id: that button is drawn anew when the
+ * face closes, and a new React id would not match the old one.
  */
 export type ModelFace = Readonly<{
   label: string;
   value: string | null;
   choices: readonly Choice[];
   onPick: (modelId: string) => void;
-  openerId: string;
 }>;
 
 /** Set by the panel: opens its second face. Absent outside it, where lists stay inline. */
@@ -236,7 +237,6 @@ export const ModelChoice = ({
 }>) => {
   const openFace = useContext(OpenFace);
   const [open, setOpen] = useState(defaultOpen);
-  const buttonId = useId();
   const listId = useId();
   const current = choices.find(({ id }) => id === value)?.name ?? value ?? "No model";
   const onFace = openFace !== null && choices.length > INLINE_CHOICES_MAX;
@@ -244,8 +244,8 @@ export const ModelChoice = ({
   return (
     <>
       <button
-        id={buttonId}
         type="button"
+        data-face-opener={onFace ? label : undefined}
         aria-label={
           onFace
             ? `${label}: ${current}, choose from ${choices.length} models`
@@ -254,21 +254,24 @@ export const ModelChoice = ({
         aria-expanded={onFace ? undefined : inlineOpen}
         aria-controls={onFace ? undefined : listId}
         onClick={() =>
-          onFace
-            ? openFace({ label, value, choices, onPick, openerId: buttonId })
-            : setOpen(!open)
+          onFace ? openFace({ label, value, choices, onPick }) : setOpen(!open)
         }
-        className="border-input text-foreground hover:bg-muted inline-flex max-w-[12rem] items-center gap-0.5 rounded-md border px-1.5 py-0.5"
+        // On a touch screen every button is at least 44 px tall (globals.css). The
+        // button is that tap area and stays clear; the outline is drawn on the
+        // inner span, so the pill looks the same at every size.
+        className="group text-foreground inline-flex max-w-[12rem] items-center focus-visible:outline-none"
       >
-        <span className="truncate">{current}</span>
-        {onFace ? (
-          <ChevronRight aria-hidden className="size-3 shrink-0" />
-        ) : (
-          <ChevronDown
-            aria-hidden
-            className={cn("size-3 shrink-0", inlineOpen && "rotate-180")}
-          />
-        )}
+        <span className="border-input group-hover:bg-muted group-focus-visible:outline-ring inline-flex min-w-0 items-center gap-0.5 rounded-md border px-1.5 py-0.5 group-focus-visible:outline-2 group-focus-visible:outline-offset-2">
+          <span className="truncate">{current}</span>
+          {onFace ? (
+            <ChevronRight aria-hidden className="size-3 shrink-0" />
+          ) : (
+            <ChevronDown
+              aria-hidden
+              className={cn("size-3 shrink-0", inlineOpen && "rotate-180")}
+            />
+          )}
+        </span>
       </button>
       {children}
       {inlineOpen ? (
@@ -313,18 +316,21 @@ export const ModelFacePanel = ({
         </Button>
         <p className="min-w-0 truncate text-sm font-medium">{face.label}</p>
       </div>
-      <fieldset className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain text-xs">
-        <legend className="sr-only">{face.label}</legend>
-        <ChoiceRows
-          name={name}
-          value={face.value}
-          choices={face.choices}
-          onPick={(modelId) => {
-            face.onPick(modelId);
-            onBack();
-          }}
-        />
-      </fieldset>
+      {/* The wrapper scrolls, not the fieldset: Chrome does not clip a fieldset's overflow. */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <fieldset className="flex min-w-0 flex-col text-xs">
+          <legend className="sr-only">{face.label}</legend>
+          <ChoiceRows
+            name={name}
+            value={face.value}
+            choices={face.choices}
+            onPick={(modelId) => {
+              face.onPick(modelId);
+              onBack();
+            }}
+          />
+        </fieldset>
+      </div>
     </>
   );
 };
@@ -510,11 +516,15 @@ export const ModePicker = ({
   const shared = { state, context, prompt, onChange };
   const [face, setFace] = useState<ModelFace | null>(null);
   const closeFace = () => {
-    const opener = face?.openerId;
+    const opener = face?.label;
     setFace(null);
     // The opener is drawn again once the face is gone; it takes the focus back.
     if (opener !== undefined)
-      requestAnimationFrame(() => document.getElementById(opener)?.focus());
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLElement>(`[data-face-opener="${CSS.escape(opener)}"]`)
+          ?.focus(),
+      );
   };
   return (
     <Popover

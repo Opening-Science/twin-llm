@@ -69,30 +69,33 @@ export const ChangeModelPicker = ({
           <p id={headingId} className="shrink-0 font-medium">
             {ASK_ANOTHER_MODEL}
           </p>
-          <fieldset className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
-            <legend className="text-muted-foreground pb-1 text-xs">
-              {choices.label}
-            </legend>
-            {choices.choices.map((choice) => (
-              <label
-                key={choice.id}
-                className={cn(
-                  "hover:bg-muted flex items-start gap-2 rounded px-1.5 py-1",
-                  choice.note !== null && "text-muted-foreground cursor-not-allowed",
-                )}
-              >
-                <input
-                  type="radio"
-                  name={groupName}
-                  className="accent-foreground mt-1"
-                  checked={choice.id === picked}
-                  disabled={choice.note !== null}
-                  onChange={() => setPicked(choice.id)}
-                />
-                <span className="min-w-0 flex-1">{optionText(choice)}</span>
-              </label>
-            ))}
-          </fieldset>
+          {/* The wrapper scrolls, not the fieldset: Chrome does not clip a fieldset's overflow. */}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <fieldset className="flex min-w-0 flex-col">
+              <legend className="text-muted-foreground pb-1 text-xs">
+                {choices.label}
+              </legend>
+              {choices.choices.map((choice) => (
+                <label
+                  key={choice.id}
+                  className={cn(
+                    "hover:bg-muted flex items-start gap-2 rounded px-1.5 py-1",
+                    choice.note !== null && "text-muted-foreground cursor-not-allowed",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name={groupName}
+                    className="accent-foreground mt-1"
+                    checked={choice.id === picked}
+                    disabled={choice.note !== null}
+                    onChange={() => setPicked(choice.id)}
+                  />
+                  <span className="min-w-0 flex-1">{optionText(choice)}</span>
+                </label>
+              ))}
+            </fieldset>
+          </div>
           <Button
             type="submit"
             size="sm"
