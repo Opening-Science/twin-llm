@@ -1510,7 +1510,11 @@ export const BodyLoopAvatar = ({
     const stage = (
       <div
         className={
-          environment.active ? "contents" : shared ? "relative h-full" : "relative"
+          environment.active
+            ? "contents"
+            : shared
+              ? "relative h-full"
+              : "twin-stage-cell relative"
         }
       >
         <div
@@ -2020,7 +2024,11 @@ export const BodyLoopAvatar = ({
             inline they sit under the canvas, in its column. */}
         <div
           className={
-            inEnvironment ? "twin-bottom-stack" : hero ? undefined : "lg:col-start-1"
+            inEnvironment
+              ? "twin-bottom-stack"
+              : hero
+                ? undefined
+                : "twin-under-stage lg:col-start-1"
           }
         >
           <LiveLines

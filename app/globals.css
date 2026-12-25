@@ -3294,15 +3294,21 @@
   }
 }
 
-/* A wide chat card: the picture keeps its own height at the top of its row and stays in
-   sight while an open View runs longer beside it; its View button stays on it. */
-@container pickers (width >= 40rem) {
-  .compare-view-body .twin-view-grid {
-    align-items: start;
-  }
-  .compare-view-body .twin-view-grid > :first-child {
-    position: sticky;
-    top: 4rem;
+/* A wide chat card: the side panel spans two rows, so the controls and folds under the
+   picture sit right below it in every state, and the picture keeps its own height. No
+   sticky: two sticky parts slide over each other at the end of the grid, and a fold may
+   be taller than the window. */
+@media (width >= 64rem) {
+  @container pickers (width >= 40rem) {
+    /* The last row takes the spanning panel's extra height, so the picture's row stays the
+       picture's own and what is under it follows right below. */
+    .compare-view-body .twin-view-grid {
+      align-items: start;
+      grid-template-rows: auto auto 1fr;
+    }
+    .compare-view-body .twin-view-grid > .twin-side-panel {
+      grid-row: 2 / span 2;
+    }
   }
 }
 /* A chat card holds what every card shows, the pickers and the picture (about 450 px
@@ -3316,6 +3322,21 @@
   .compare-view-body:has(.compare-view-loading, .wearables-hero) {
     min-height: 360px;
   }
+}
+/* Under the picture in a chat card: Follow day and Night playback share one row when they
+   fit; everything else takes the full width. */
+.compare-view-body .twin-under-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 0.5rem;
+}
+.compare-view-body .twin-under-stage > * {
+  flex-basis: 100%;
+}
+.compare-view-body .twin-under-stage > .twin-day,
+.compare-view-body .twin-under-stage > .twin-night {
+  flex-basis: auto;
 }
 /* The chat card's folds (Show me my day, Source): the picture's width and left edge, even
    gaps, and a thin line between them, as between View's rows. */
@@ -3331,7 +3352,8 @@
 /* Unlayered, so it wins over the viewer's own height utility: inside the
    chat card the 3D view is shorter than on the Digital Twin page. */
 .compare-twin-body .wearables-hero,
-.compare-view-body .wearables-hero {
+.compare-view-body .wearables-hero,
+.compare-view-body .twin-viewport-size {
   height: 270px;
   min-height: 0;
 }
