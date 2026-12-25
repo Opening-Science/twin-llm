@@ -60,6 +60,7 @@ import {
   apartAtlasStep,
   apartViewOf,
   createTakeApartStore,
+  takeApartMissing,
 } from "./anatomy/take-apart-store";
 import { AnatomyLayers } from "./anatomy/anatomy-layers";
 import { readScanFrame } from "./anatomy/scan-frame";
@@ -1314,7 +1315,7 @@ export const BodyLoopAvatar = ({
   // reloaded), so the panel and the stage never change layout under it.
   const [apartSeen, setApartSeen] = useState(false);
   const loadReady = anatomy.state.load.kind === "ready";
-  const apartMissing = anatomy.state.installed?.[apartAtlas] === false;
+  const apartMissing = takeApartMissing(anatomy.state.installed, apartAtlas);
   const apartOffered =
     (loadReady ||
       apartBorrowed !== null ||
@@ -1336,7 +1337,7 @@ export const BodyLoopAvatar = ({
           shown: shownAtlas,
           chosen: atlasChosen,
           hra: apartAtlas,
-          missing: apartMissing,
+          missing: apartMissing !== null,
           borrowed: apartBorrowed,
         });
         if (!step) return;
@@ -1374,8 +1375,8 @@ export const BodyLoopAvatar = ({
   );
   const apartShown = apartOn && apartStatus === "ready";
   useEffect(() => {
-    if (!apartOffered) takeApart.set({ t: 0 });
-  }, [apartOffered, takeApart]);
+    if (!apartOffered || apartMissing) takeApart.set({ t: 0 });
+  }, [apartOffered, apartMissing, takeApart]);
   // Each stop is framed whole; back to the body, it frames the body again.
   const apartFramed = useRef("whole");
   // Where the camera was before the twin came apart: back at 0 it returns there exactly.
@@ -1448,10 +1449,11 @@ export const BodyLoopAvatar = ({
     sex: bodySex,
     atlasId: anatomy.state.atlasId,
     fitted: fittedOn,
+    installed: anatomy.state.installed,
   });
   const apartControl: ApartControl = {
     available: apartOffered,
-    missing: apartMissing && !onHra,
+    missing: apartMissing,
     store: takeApart,
     female: anatomy.state.atlasId === "hra-f",
     reducedMotion,

@@ -1,7 +1,7 @@
 "use client";
 
 import { TakeApartSlider } from "./take-apart-slider";
-import { type TakeApartStore } from "./take-apart-store";
+import { type ApartMissing, type TakeApartStore } from "./take-apart-store";
 import { useId, useSyncExternalStore, type KeyboardEvent } from "react";
 
 import { litPartsHidden } from "@/packages/anatomy/highlight";
@@ -33,6 +33,7 @@ import {
   anatomyTypicalNote,
   ATLAS_COVERAGE_NOTE,
   TAKE_APART_COVERAGE_NOTE,
+  TAKE_APART_NEEDS_BODYPARTS3D,
   TAKE_APART_NEEDS_HRA,
   ATLAS_OPTION_LABEL,
   depthValueText,
@@ -92,8 +93,8 @@ export type ApartControl = Readonly<{
   female: boolean;
   /** BodyParts3D's vessels show, so their note about the neck does too. */
   reducedMotion: boolean;
-  /** The HRA atlas the slider takes apart on is not installed: one line says so instead. */
-  missing?: boolean;
+  /** An atlas the pieces need is not installed: one line says so instead of the slider. */
+  missing?: ApartMissing;
 }>;
 
 const noSubscribe = () => () => undefined;
@@ -202,7 +203,7 @@ export const AnatomyControls = ({
     twoStop && apart.available && apart.store !== null && !(ct.available && ct.on);
   const coverage = apartNow
     ? null
-    : atlasCoverage && apartOffered
+    : atlasCoverage && apartOffered && !apart.missing
       ? `${atlasCoverage} ${TAKE_APART_COVERAGE_NOTE}`
       : atlasCoverage;
   const sexNote = atlasSexNote(state.bodySex, state.atlasId, installed);
@@ -321,7 +322,9 @@ export const AnatomyControls = ({
         </button>
       ) : null}
       {!inPanel ? null : apartOffered && apart.missing ? (
-        <p className="text-muted-foreground mt-2 text-xs">{TAKE_APART_NEEDS_HRA}</p>
+        <p className="text-muted-foreground mt-2 text-xs">
+          {apart.missing === "hra" ? TAKE_APART_NEEDS_HRA : TAKE_APART_NEEDS_BODYPARTS3D}
+        </p>
       ) : apartOffered && apart.store ? (
         <TakeApartSlider
           store={apart.store}
