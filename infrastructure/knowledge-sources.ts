@@ -142,7 +142,7 @@ export const KNOWLEDGE_SOURCE_GROUPS: readonly KnowledgeSourceGroup[] = [
         id: "wearable-analytics",
         label: "Sleep, HRV, resting heart rate and workouts",
         description:
-          "Nightly sleep, HRV and resting heart rate trends, and workout minutes, per source, from linked Oura, Whoop and Google Health data. In synthetic mode, a synthetic subject's synthetic series.",
+          "Nightly sleep, HRV and resting heart rate trends, and workout minutes, per source, from linked Oura, WHOOP and Google Health data. In synthetic mode, a synthetic subject's synthetic series.",
         tools: WEARABLE_ANALYTICS_TOOLS,
       },
     ],

@@ -73,7 +73,7 @@ export const SOURCE_TEXT = {
   selfBiomarkers: "Your connected wearables.",
   demoVitals: "Vitals of a synthetic cohort person.",
   selfVitals: "Your connected wearables.",
-  otherVitals: "Their own linked Whoop.",
+  otherVitals: "Their own linked WHOOP.",
 } as const;
 
 /** One plain sentence per missing source, so no part of the page is a blank box. */

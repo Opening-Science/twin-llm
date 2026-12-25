@@ -31,9 +31,9 @@ const PROVIDERS: ReadonlyArray<
   },
   {
     provider: "whoop",
-    unconfigured: "Whoop is not configured.",
-    signIn: "Sign in to sync Whoop.",
-    failed: "Could not sync Whoop data. Reconnect and try again.",
+    unconfigured: "WHOOP is not configured.",
+    signIn: "Sign in to sync WHOOP.",
+    failed: "Could not sync WHOOP data. Reconnect and try again.",
   },
   {
     provider: "google-health",
@@ -189,7 +189,7 @@ describe("POST /api/{provider}/sync", () => {
 
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({
-      error: "Could not sync Whoop data. Reconnect and try again.",
+      error: "Could not sync WHOOP data. Reconnect and try again.",
     });
     expect(saves).toBe(0);
   });

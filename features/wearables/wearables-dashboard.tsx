@@ -39,7 +39,7 @@ import {
 
 /**
  * The wearables dashboard under the connector cards: one source at a time, or
- * Oura and Whoop side by side. One source reads as Daily, Weekly and Monthly
+ * Oura and WHOOP side by side. One source reads as Daily, Weekly and Monthly
  * sections of chart-kit cards (`kit-cards.ts`), then every metric in view by
  * group. The cards that need more than a value a day (steps by the hour,
  * sleep stages, bedtimes) read the detail route (`use-wearable-detail.ts`). It owns no connection state; the screen passes the summaries, the
@@ -158,7 +158,7 @@ const ComparePanel = ({
       },
       {
         id: "whoop-sleep",
-        label: "Whoop sleep",
+        label: "WHOOP sleep",
         points: pointsByPrefix(whoopMetrics, "whoop.sleep.performance."),
       },
     ],
@@ -170,7 +170,7 @@ const ComparePanel = ({
       <section className="surface px-5 py-5">
         <p className="text-eyebrow">Compare</p>
         <h2 className="font-display mt-2 text-2xl tracking-tight">
-          Oura and Whoop side by side
+          Oura and WHOOP side by side
         </h2>
         <p className="text-muted-foreground mt-2 max-w-prose text-sm leading-relaxed">
           Aligned scores for the selected timeline. Interpretation across devices stays a
@@ -183,7 +183,7 @@ const ComparePanel = ({
 
       <div className="surface overflow-hidden">
         <table className="w-full text-left">
-          <caption className="sr-only">Oura vs Whoop latest metrics</caption>
+          <caption className="sr-only">Oura vs WHOOP latest metrics</caption>
           <thead>
             <tr className="border-border border-b">
               <th scope="col" className="text-eyebrow px-4 py-2.5 font-medium">
@@ -193,7 +193,7 @@ const ComparePanel = ({
                 Oura
               </th>
               <th scope="col" className="text-eyebrow px-4 py-2.5 font-medium">
-                Whoop
+                WHOOP
               </th>
             </tr>
           </thead>

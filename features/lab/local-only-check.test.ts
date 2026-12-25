@@ -76,7 +76,7 @@ describe("wearable syncs", () => {
       }).slice(1),
     ).toEqual([
       { name: "Wearable sync (Oura)", local: false },
-      { name: "Wearable sync (Whoop)", local: false },
+      { name: "Wearable sync (WHOOP)", local: false },
       { name: "Wearable sync (Google Health)", local: false },
     ]);
   });
@@ -93,7 +93,7 @@ describe("wearable syncs", () => {
     const check = localOnlyCheck({ ...LOCAL, WHOOP_CLIENT_ID: "x" });
     expect(check.status).toBe("not-ok");
     expect(check.summary).toBe(
-      "LOCAL_ONLY is on, but 1 service still runs off this machine: Wearable sync (Whoop). LOCAL_ONLY does not turn off wearable syncs.",
+      "LOCAL_ONLY is on, but 1 service still runs off this machine: Wearable sync (WHOOP). LOCAL_ONLY does not turn off wearable syncs.",
     );
   });
 });
