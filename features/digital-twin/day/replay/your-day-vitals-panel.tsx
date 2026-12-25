@@ -119,6 +119,7 @@ export function YourDayVitalsPanel({
   onOrgan,
   onClearOrgan,
   onOrganAtlas,
+  onApart,
 }: Readonly<{
   series: ReadonlyMap<YourDayChartId, VitalSeries>;
   particleOptions: ParticleSourceOptions;
@@ -137,6 +138,7 @@ export function YourDayVitalsPanel({
   onOrgan: (organ: YourDayOrgan) => void;
   onClearOrgan: () => void;
   onOrganAtlas: (groups: ReadonlySet<string>) => void;
+  onApart?: (apart: boolean) => void;
 }>) {
   const { cursorMs: liveCursorMs, selection, status } = useReplaySnapshot();
   const playing = status === "playing";
@@ -203,6 +205,7 @@ export function YourDayVitalsPanel({
           onOrgan={onOrgan}
           onClearOrgan={onClearOrgan}
           onOrganAtlas={onOrganAtlas}
+          onApart={onApart}
           playing={playing}
           glowCues={glowCues}
           organCues={organCues}
@@ -216,6 +219,7 @@ export function YourDayVitalsPanel({
         />
         <OrganEffectsCaption
           cues={organCues}
+          playing={playing}
           zone={selection.time_zone}
           range={carryLabs}
         />
@@ -286,14 +290,19 @@ export function YourDayVitalsPanel({
 /**
  * What the organ effects under the cursor show, in words: the gauge's position,
  * and the sweep's "filtering" or "making", which the picture alone cannot say.
- * Polite, so a seek does not interrupt a screen reader.
+ * Polite, so a seek does not interrupt a screen reader, and quiet while the
+ * replay plays (a range changes them every few seconds); the lines stay
+ * readable.
  */
-function OrganEffectsCaption({
+export function OrganEffectsCaption({
   cues,
+  playing,
   zone,
   range,
 }: Readonly<{
   cues: readonly AtlasOrganCue[];
+  /** While the replay plays the lines change often; they are read out only when it stops. */
+  playing: boolean;
   zone: string;
   /** A range shows each result for longer (`RANGE_SHOW_MS`). */
   range: boolean;
@@ -318,7 +327,7 @@ function OrganEffectsCaption({
   return (
     <section
       aria-label={YOUR_DAY_COPY.organEffects.region}
-      aria-live="polite"
+      aria-live={playing ? "off" : "polite"}
       className="text-muted-foreground px-2 pt-2 text-xs"
     >
       <ul className="space-y-0.5">

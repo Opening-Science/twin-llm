@@ -140,6 +140,8 @@ export type ViewerEffects = Readonly<{
   onOrgan?: (organ: YourDayOrgan) => void;
   onClearOrgan?: () => void;
   onOrganAtlas?: (groups: ReadonlySet<string>) => void;
+  /** Whether the body is taken apart, for what the effects outside the view show. */
+  onApart?: (apart: boolean) => void;
 }>;
 
 /** "failed": every atlas failed to load, which a Try again can mend. */
@@ -156,6 +158,7 @@ type ReferenceAtlasProps = Omit<
   | "glowCues"
   | "organCues"
   | "onOrganAtlas"
+  | "onApart"
   | "onClearOrgan"
 > &
   Readonly<{
@@ -605,6 +608,7 @@ export const YourDayViewer = memo(function YourDayViewer({
   reducedMotion = false,
   bpm = null,
   onOrganAtlas,
+  onApart,
   onClearOrgan,
   organView = true,
   glowCues = NO_GLOW_CUES,
@@ -751,6 +755,9 @@ export const YourDayViewer = memo(function YourDayViewer({
   // Taking the body apart (#935): only while the organs can be picked.
   const [apartWanted, setApartWanted] = useState(false);
   const apart = apartWanted && interactive;
+  useEffect(() => onApart?.(apart), [apart, onApart]);
+  // Gone (another page, a failed atlas), the body is no longer apart.
+  useEffect(() => () => onApart?.(false), [onApart]);
   const hoverLabel = interactive ? hoveredOrgan?.label : undefined;
   const selection = atlasEffects.organ;
   const overlayLabel = selection?.label ?? hoverLabel;

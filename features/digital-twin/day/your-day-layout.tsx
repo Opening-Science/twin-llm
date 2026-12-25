@@ -84,6 +84,7 @@ import {
 } from "./kit/your-day-kit-cards";
 import { PairCard, ScoreCard } from "../shared/kit-day-cards";
 import { ChartPulse, ChartPulseScope } from "./chart-pulse";
+import { drawnGlowCueLists, drawnOrganCueLists } from "./drawn-cues";
 import { YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
 import { fillRows } from "./your-day-grid";
 import {
@@ -300,6 +301,7 @@ export function YourDayLayout({
     null,
   );
   const [atlasGroups, setAtlasGroups] = useState<ReadonlySet<string>>();
+  const [apart, setApart] = useState(false);
   const catalog = useMemo(
     () =>
       buildPickerCatalog(
@@ -651,6 +653,16 @@ export function YourDayLayout({
     rangeCharts,
     population,
   ]);
+  // What the body on screen draws: the replay's caption and the cards' dots
+  // read these too, so they never show an effect that is not drawn.
+  const drawnOrgan = useMemo(
+    () => drawnOrganCueLists(organCueLists, atlasGroups, apart),
+    [organCueLists, atlasGroups, apart],
+  );
+  const drawnGlow = useMemo(
+    () => drawnGlowCueLists(glowCueLists, apart),
+    [glowCueLists, apart],
+  );
   // Worked out again only when the day changes: FollowReplayDay keeps the rest.
   const seriesFor = (day: string): ReadonlyMap<YourDayChartId, VitalSeries> => {
     const activeDay = demoDays.find((one) => one.selection.day === day)?.chartData.day;
@@ -708,6 +720,7 @@ export function YourDayLayout({
         organ={organ}
         onClearOrgan={clearOrgan}
         onOrganAtlas={setAtlasGroups}
+        onApart={setApart}
         onOrgan={setOrgan}
       >
         {children}
@@ -718,8 +731,8 @@ export function YourDayLayout({
     <ReplayProvider
       selection={selection}
       span={range ? { start: range.start, end: range.end } : undefined}
-      glowCueLists={glowCueLists}
-      organCueLists={organCueLists}
+      glowCueLists={drawnGlow}
+      organCueLists={drawnOrgan}
     >
       <ChartPulseScope cardCharts={cardCharts}>
         <section aria-label={YOUR_DAY} className="mt-2 space-y-2">
