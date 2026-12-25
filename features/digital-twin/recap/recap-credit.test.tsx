@@ -52,7 +52,7 @@ describe("what the credit says", () => {
   test("on a card: the maker, the licence and the change, each with its link", () => {
     const html = renderToStaticMarkup(<RecapAnatomyCredit atlasId="bodyparts3d" />);
     const words = html.split(/<[^>]*>/).join("");
-    expect(words).toBe("Anatomy: BodyParts3D © DBCLS, CC BY 4.0, adapted");
+    expect(words).toBe("Anatomy: BodyParts3D © DBCLS, CC BY 4.0, changed");
     expect(html).toContain(
       'href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html"',
     );
@@ -62,7 +62,7 @@ describe("what the credit says", () => {
 
   test("on a saved picture: in full, with the licence's address in words", () => {
     expect(pictureAnatomyCredit("bodyparts3d")).toBe(
-      "Anatomy: BodyParts3D, © The Database Center for Life Science, CC BY 4.0 (creativecommons.org/licenses/by/4.0); changed by open-twin-xr and TwinLLM.",
+      "Anatomy: BodyParts3D, © The Database Center for Life Science; changed by open-twin-xr. CC BY 4.0 (creativecommons.org/licenses/by/4.0).",
     );
     for (const id of ATLAS_IDS) {
       expect(pictureAnatomyCredit(id)).toContain("creativecommons.org/licenses/by/4.0");

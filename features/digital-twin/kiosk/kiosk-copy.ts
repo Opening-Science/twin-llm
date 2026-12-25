@@ -86,14 +86,16 @@ export const KIOSK_CREDIT_BODYPARTS3D =
   "BodyParts3D, © The Database Center for Life Science";
 export const KIOSK_CREDIT_HRA = "HuBMAP Human Reference Atlas (humanatlas.io)";
 export const KIOSK_CREDIT_LICENCE = "CC BY 4.0 (creativecommons.org/licenses/by/4.0)";
-export const KIOSK_CREDIT_CHANGES = "changed by open-twin-xr and TwinLLM";
+/** As NOTICE says: open-twin-xr changed the files, TwinLLM only places them. */
+export const KIOSK_CREDIT_CHANGES = "changed by open-twin-xr";
+/** BodyParts3D's vessels in an HRA body are fitted to it here. */
+const VESSELS_FITTED = "vessels fitted by TwinLLM";
 
 export const kioskAnatomyCredit = (atlasId: AtlasId | null): string | null => {
   if (atlasId === null) return null;
   if (ATLASES[atlasId].scheme !== "hra")
-    return `Anatomy: ${KIOSK_CREDIT_BODYPARTS3D}, ${KIOSK_CREDIT_LICENCE}; ${KIOSK_CREDIT_CHANGES}.`;
-  const vessels = kioskFullBodyVessels(atlasId)
-    ? ` and ${KIOSK_CREDIT_BODYPARTS3D}, both`
-    : ",";
-  return `Anatomy: ${KIOSK_CREDIT_HRA}${vessels} ${KIOSK_CREDIT_LICENCE}; ${KIOSK_CREDIT_CHANGES}.`;
+    return `Anatomy: ${KIOSK_CREDIT_BODYPARTS3D}; ${KIOSK_CREDIT_CHANGES}. ${KIOSK_CREDIT_LICENCE}.`;
+  if (!kioskFullBodyVessels(atlasId))
+    return `Anatomy: ${KIOSK_CREDIT_HRA}; ${KIOSK_CREDIT_CHANGES}. ${KIOSK_CREDIT_LICENCE}.`;
+  return `Anatomy: ${KIOSK_CREDIT_HRA} and ${KIOSK_CREDIT_BODYPARTS3D}; ${KIOSK_CREDIT_CHANGES}, ${VESSELS_FITTED}. Both ${KIOSK_CREDIT_LICENCE}.`;
 };

@@ -65,11 +65,11 @@ export const RecapAnatomyCredit = ({ atlasId }: Readonly<{ atlasId: AtlasId }>) 
       <a href={ATLASES[atlasId].licenceUrl} target="_blank" rel="noreferrer">
         CC BY 4.0
       </a>
-      {", adapted"}
+      {", changed"}
     </p>
   );
 };
 
 /** On a saved picture, which has no links: the full credit, the licence's address in words. */
 export const pictureAnatomyCredit = (atlasId: AtlasId): string =>
-  `Anatomy: ${MAKERS[ATLASES[atlasId].scheme].full}, ${KIOSK_CREDIT_LICENCE}; ${KIOSK_CREDIT_CHANGES}.`;
+  `Anatomy: ${MAKERS[ATLASES[atlasId].scheme].full}; ${KIOSK_CREDIT_CHANGES}. ${KIOSK_CREDIT_LICENCE}.`;
