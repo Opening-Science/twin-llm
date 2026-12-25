@@ -40,8 +40,7 @@ const REFERENCE_PANEL = [
   ["demo-alt", "1742-6", "ALT", "U/L", 32, "11:30"],
   ["demo-ast", "1920-8", "AST", "U/L", 28, "11:30"],
   ["demo-ggt", "2324-2", "GGT", "U/L", 34, "13:20"],
-  // g/dL, as labs report it: Your Day's charts show any g/L as mg/dL (7,200).
-  ["demo-protein", "2885-2", "Total protein", "g/dL", 7.2, "13:20"],
+  ["demo-protein", "2885-2", "Total protein", "g/L", 72, "13:20"],
   ["demo-sodium", "2951-2", "Sodium", "mmol/L", 140, "15:00"],
   ["demo-potassium", "2823-3", "Potassium", "mmol/L", 4.3, "15:00"],
   ["demo-shbg", "13967-5", "SHBG", "nmol/L", 40, "16:45"],
