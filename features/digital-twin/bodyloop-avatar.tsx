@@ -1621,7 +1621,7 @@ export const BodyLoopAvatar = ({
           // wheel zoom (wheel-zoom.ts).
           ref={setView}
           // Taken apart, the stage turns to the body stage's dark (globals.css), so pale bones read in light too.
-          data-apart={(apartOn && !environment.active) || undefined}
+          data-apart={(apartOn && !ctShown && !environment.active) || undefined}
           tabIndex={ready && !glLost ? 0 : undefined}
           role={ready && !glLost ? "application" : "group"}
           aria-label={VIEW_LABEL}
