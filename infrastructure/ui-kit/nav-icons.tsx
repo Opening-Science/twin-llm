@@ -63,12 +63,10 @@ export const GridIcon = (props: IconProps) => (
   </Line>
 );
 
-/** A slice through the trunk, seen from above, for the scans page. */
+/** A scan frame with its scan line, for the scans page. */
 export const ScanIcon = (props: IconProps) => (
   <Line {...props}>
-    <ellipse cx="10" cy="10" rx="7.25" ry="5.75" />
-    <circle cx="7.25" cy="9.25" r="1.5" />
-    <circle cx="12.75" cy="9.25" r="1.5" />
+    <path d="M3 7V5a2 2 0 0 1 2-2h2M13 3h2a2 2 0 0 1 2 2v2M17 13v2a2 2 0 0 1-2 2h-2M7 17H5a2 2 0 0 1-2-2v-2M6.5 10h7" />
   </Line>
 );
 
