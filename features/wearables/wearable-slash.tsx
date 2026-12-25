@@ -1,10 +1,16 @@
 "use client";
 
-import { useReducer, useRef } from "react";
+import { type RefObject, useReducer, useRef } from "react";
 
 import { cn } from "@/infrastructure/ui";
 import { ConfirmStep } from "@/infrastructure/ui-kit/confirm-step";
 import { focusIfFree } from "@/infrastructure/ui-kit/focus-free";
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverClose,
+  PopoverContent,
+} from "@/infrastructure/ui-kit/popover";
 import {
   UNLINK_CANCEL,
   UNLINK_CONFIRM,
@@ -19,13 +25,17 @@ import type { WearableStatus } from "./use-wearable-status";
 
 type WearableId = "oura" | "whoop" | "google-health";
 
-type WearableSlashProps = {
-  readonly open: boolean;
+type WearableListProps = {
   readonly oura: WearableStatus | null;
   readonly whoop: WearableStatus | null;
   readonly googleHealth: WearableStatus | null;
   readonly onClose: () => void;
-  readonly onConnectedAction?: (id: WearableId) => void;
+};
+
+type WearableSlashProps = WearableListProps & {
+  readonly open: boolean;
+  /** Where focus goes after Close, Escape or a linked device. */
+  readonly returnFocus: RefObject<HTMLElement | null>;
 };
 
 const CheckMark = () => (
@@ -71,96 +81,113 @@ const rowDetail = (params: {
 };
 
 /**
- * Slash-menu to attach wearables, same idea as `/` skills in chat UIs.
- * Connected items show a check; picking an unconnected configured item starts OAuth.
+ * The devices, each with its state in words. A linked one closes the box, a
+ * configured one starts its sign-in, and the others say they are unavailable.
  */
-export const WearableSlashMenu = ({
-  open,
+export const WearableList = ({
   oura,
   whoop,
   googleHealth,
   onClose,
-  onConnectedAction,
-}: WearableSlashProps) => {
-  if (!open) return null;
-
-  const statusFor = (id: WearableId) => {
-    if (id === "oura") return oura;
-    if (id === "whoop") return whoop;
-    return googleHealth;
-  };
-
+}: WearableListProps) => {
+  const statuses = { oura, whoop, "google-health": googleHealth };
   return (
-    <div
-      className="border-border bg-background absolute bottom-full left-0 z-20 mb-2 w-72 overflow-hidden rounded-lg border shadow-md"
-      role="listbox"
-      aria-label="Add a wearable"
-    >
-      <div className="border-border border-b px-3 py-2">
-        <p className="text-eyebrow">Connectors</p>
-        <p className="text-muted-foreground mt-0.5 text-xs leading-snug">
-          Link a device so answers can cite your recent metrics.
-        </p>
-      </div>
-      <ul className="p-1.5">
-        {rows.map((row) => {
-          const status = statusFor(row.id);
-          const connected = Boolean(status?.connected);
-          const configured = Boolean(status?.configured);
-          const disabled = !connected && !configured;
+    <ul className="p-1.5">
+      {rows.map((row) => {
+        const connected = Boolean(statuses[row.id]?.connected);
+        const configured = Boolean(statuses[row.id]?.configured);
+        const disabled = !connected && !configured;
 
-          return (
-            <li key={row.id}>
-              <button
-                type="button"
-                role="option"
-                aria-selected={connected}
-                disabled={disabled && !connected}
-                onClick={() => {
-                  if (connected) {
-                    onConnectedAction?.(row.id);
-                    onClose();
-                    return;
-                  }
-                  if (configured) {
-                    window.location.href = row.authorizeHref;
-                    return;
-                  }
-                }}
+        return (
+          <li key={row.id}>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                if (connected) onClose();
+                else window.location.href = row.authorizeHref;
+              }}
+              className={cn(
+                "flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left transition-colors",
+                disabled ? "opacity-45" : "hover:bg-muted",
+              )}
+            >
+              <span
                 className={cn(
-                  "flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left transition-colors",
-                  disabled && !connected ? "opacity-45" : "hover:bg-muted",
+                  "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-sm border",
+                  connected
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-input",
                 )}
               >
-                <span
-                  className={cn(
-                    "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-sm border",
-                    connected
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-input",
-                  )}
-                >
-                  {connected ? <CheckMark /> : null}
+                {connected ? <CheckMark /> : null}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2 text-sm font-medium">
+                  {row.label}
+                  {connected ? (
+                    <span className="text-muted-foreground text-[10px] font-normal tracking-wide uppercase">
+                      linked
+                    </span>
+                  ) : null}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2 text-sm font-medium">
-                    {row.label}
-                    {connected ? (
-                      <span className="text-muted-foreground text-[10px] font-normal tracking-wide uppercase">
-                        linked
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="text-muted-foreground mt-0.5 block text-xs leading-snug">
-                    {rowDetail({ connected, configured, hint: row.hint })}
-                  </span>
+                <span className="text-muted-foreground mt-0.5 block text-xs leading-snug">
+                  {rowDetail({ connected, configured, hint: row.hint })}
                 </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+};
+
+/**
+ * What `/connect` opens over the prompt bar. A command opens it, so it has no
+ * button of its own to press again: Close, Escape and a press outside close
+ * it, on a phone too. After a press outside, focus stays where that press put
+ * it, so no keyboard comes up and a text selection is kept. It must sit in a
+ * positioned parent, whose top edge it opens from.
+ */
+export const WearableSlashMenu = ({
+  open,
+  returnFocus,
+  onClose,
+  ...devices
+}: WearableSlashProps) => {
+  const pressedOutside = useRef(false);
+  return (
+    <Popover open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
+      <PopoverAnchor className="pointer-events-none absolute inset-x-0 top-0" />
+      <PopoverContent
+        side="top"
+        collisionPadding={8}
+        aria-label="Connectors"
+        className="max-h-[var(--radix-popover-content-available-height)] overflow-y-auto shadow-md"
+        onPointerDownOutside={() => {
+          pressedOutside.current = true;
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (!pressedOutside.current) focusIfFree(returnFocus.current);
+          pressedOutside.current = false;
+        }}
+      >
+        <div className="border-border flex items-start justify-between gap-2 border-b px-3 py-2">
+          <div>
+            <p className="text-eyebrow">Connectors</p>
+            <p className="text-muted-foreground mt-0.5 text-xs leading-snug">
+              Link a device so answers can cite your recent metrics.
+            </p>
+          </div>
+          <PopoverClose className="text-muted-foreground hover:text-foreground -mt-1 -mr-1.5 shrink-0 rounded-md px-2 py-1 text-xs font-medium">
+            Close
+          </PopoverClose>
+        </div>
+        <WearableList {...devices} onClose={onClose} />
+      </PopoverContent>
+    </Popover>
   );
 };
 
