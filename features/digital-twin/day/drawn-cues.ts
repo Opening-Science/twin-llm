@@ -2,7 +2,8 @@ import { type AtlasOrganCue } from "../replay/replay-organ-cues";
 
 /**
  * The organ effects the body on screen can draw: none while it is taken
- * apart (they light organs where they sit) or before an atlas has loaded,
+ * apart (they light organs where they sit), before an atlas has loaded or
+ * while one loads, fails or has lost its graphics (no groups),
  * and only on organs it has (BodyParts3D has no organ groups, so none).
  * The caption and the cards' dots read these lists, so they show only what
  * is drawn.

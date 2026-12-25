@@ -76,6 +76,8 @@ const NO_PARTICLE_MODELS = [] as const;
 const NO_GLOW_CUES: readonly AtlasGlowCue[] = [];
 const NO_ORGAN_CUES: readonly AtlasOrganCue[] = [];
 /** The camera's focus while the body is apart and nothing is picked, and how far it steps back. */
+/** The organ groups of no atlas: loading, failed or lost. */
+const NO_GROUPS: ReadonlySet<string> = new Set();
 const APART_VIEW = "apart";
 const APART_ZOOM = 0.8;
 const ignoreParticleStatus = () => undefined;
@@ -139,8 +141,11 @@ export type ViewerEffects = Readonly<{
   organ?: YourDayOrgan | null;
   onOrgan?: (organ: YourDayOrgan) => void;
   onClearOrgan?: () => void;
-  /** The organ groups of the atlas drawn; undefined while one loads or when none could. */
-  onOrganAtlas?: (groups: ReadonlySet<string> | undefined) => void;
+  /**
+   * The organ groups of the atlas drawn: none (an empty set) while one loads,
+   * when none could, or while the graphics context is lost.
+   */
+  onOrganAtlas?: (groups: ReadonlySet<string>) => void;
   /** Whether the body is taken apart, for what the effects outside the view show. */
   onApart?: (apart: boolean) => void;
 }>;
@@ -709,22 +714,31 @@ export const YourDayViewer = memo(function YourDayViewer({
   useEffect(() => {
     if (particlesWanted && !vesselsPlaced) onParticleStatus("error");
   }, [onParticleStatus, particlesWanted, vesselsPlaced]);
+  // The groups last reported for a drawn atlas, given back when a lost context returns.
+  const drawnGroups = useRef<ReadonlySet<string>>(NO_GROUPS);
+  const reportGroups = useCallback(
+    (groups: ReadonlySet<string>) => {
+      drawnGroups.current = groups;
+      onOrganAtlas?.(groups);
+    },
+    [onOrganAtlas],
+  );
   const onLoad = useCallback(
     (load: AnatomyLoad) => {
       if (load.kind === "error" && hasFallback) {
         setFailed((current) => new Set([...current, organAtlasId]));
         setStatus("loading");
         setHoveredOrgan(null);
-        onOrganAtlas?.(undefined);
+        reportGroups(NO_GROUPS);
         return;
       }
       setStatus(load.kind);
       if (load.kind !== "ready") {
         // A new body loading, or none: no captions or dots follow the old one's organs.
         setHoveredOrgan(null);
-        onOrganAtlas?.(undefined);
+        reportGroups(NO_GROUPS);
       } else
-        onOrganAtlas?.(
+        reportGroups(
           new Set(
             load.parts.flatMap(({ group, layer }) =>
               group && layer !== "muscle" ? [group] : [],
@@ -732,7 +746,7 @@ export const YourDayViewer = memo(function YourDayViewer({
           ),
         );
     },
-    [hasFallback, onOrganAtlas, organAtlasId],
+    [hasFallback, reportGroups, organAtlasId],
   );
   const onFirstFrame = useCallback(
     (source: ScanCameraHandoff | null) => setDrawn({ source }),
@@ -742,8 +756,13 @@ export const YourDayViewer = memo(function YourDayViewer({
     setDrawn(null);
     setContextLost(true);
     setHoveredOrgan(null);
-  }, []);
-  const onFresh = useCallback(() => setContextLost(false), []);
+    // Nothing is drawn: no "show on body", captions or dots until it is back.
+    onOrganAtlas?.(NO_GROUPS);
+  }, [onOrganAtlas]);
+  const onFresh = useCallback(() => {
+    setContextLost(false);
+    onOrganAtlas?.(drawnGroups.current);
+  }, [onOrganAtlas]);
   const canPick = hraOrgans && atlasEffects.onOrgan !== undefined;
   const message = !webgl
     ? COPY.noWebgl

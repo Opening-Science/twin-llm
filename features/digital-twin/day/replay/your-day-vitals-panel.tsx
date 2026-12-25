@@ -137,7 +137,7 @@ export function YourDayVitalsPanel({
   organ: YourDayOrgan | null;
   onOrgan: (organ: YourDayOrgan) => void;
   onClearOrgan: () => void;
-  onOrganAtlas: (groups: ReadonlySet<string> | undefined) => void;
+  onOrganAtlas: (groups: ReadonlySet<string>) => void;
   onApart?: (apart: boolean) => void;
 }>) {
   const { cursorMs: liveCursorMs, selection, status } = useReplaySnapshot();
