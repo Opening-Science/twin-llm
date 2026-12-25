@@ -499,7 +499,7 @@ describe("Take apart (#935)", () => {
     expect(html(false)).not.toContain(TAKE_APART);
     const offered = html(true);
     expect(offered).toContain('type="range"');
-    expect(offered).toContain('aria-valuetext="Body"');
+    expect(offered).toContain('aria-valuetext="Whole"');
     for (const name of Object.values(TAKE_APART_STOP_NAMES))
       expect(offered).toContain(name);
     expect(offered).not.toContain(TAKE_APART_RESET);
