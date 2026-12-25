@@ -183,8 +183,8 @@ never encodes a value: every sweep has one brightness and every wavefront
 another, SpO₂'s included, and only the gauge's line height shows a position.
 The caption says the reading in words. Each effect has one colour, never a warning
 colour. Reduced motion freezes sweeps and waves and shows a steady soft light
-in place of the ring. A caption under the view says in words what each effect
-shows. For sodium and potassium it says the sweep shows the kidneys' role in
+in place of the ring. A caption over the foot of the view says in words what
+each effect shows. For sodium and potassium it says the sweep shows the kidneys' role in
 filtering them, not where they are, since both are held throughout the body. The demo's 27 October has a synthetic panel to try it, spread over
 the day two or so markers at a time so the effects follow one another: a stool
 sample at 07:10 (calprotectin), total cholesterol with the morning draw at
