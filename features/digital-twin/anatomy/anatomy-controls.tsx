@@ -116,7 +116,7 @@ const STEP_DOWN = new Set(["ArrowLeft", "ArrowDown", "PageDown"]);
 const TWO_STOPS = DEPTH_STOPS.filter(
   (stop) => stop.layer === "scan" || stop.layer === "organs",
 );
-const TWO_STOP_LABEL = "View";
+const TWO_STOP_LABEL = "Body or organs";
 
 /**
  * Which part of the controls to draw (redesign step 2): "panel" is what stays in the side

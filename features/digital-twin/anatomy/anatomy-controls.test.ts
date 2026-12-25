@@ -449,7 +449,7 @@ describe("Organs view: organs only, no skin-and-bones switch", () => {
       expect(html).not.toContain("Skin and bones");
       expect(html).not.toContain("Organs only");
       // The View group still renders, with the stop for this depth pressed.
-      expect(html).toContain('role="group" aria-label="View"');
+      expect(html).toContain('role="group" aria-label="Body or organs"');
       const organs = targetDepth >= 1.5;
       expect(html).toContain(`aria-pressed="${organs}">Organs</button>`);
       expect(html).toContain(`aria-pressed="${!organs}">Body</button>`);
@@ -607,14 +607,14 @@ describe("AnatomyControls parts (View in the panel's second face)", () => {
 
   test("the panel keeps Body and Organs and the notices, not the layers", () => {
     const html = renderPart("panel", initialAnatomyState);
-    expect(html).toContain('aria-label="View"');
+    expect(html).toContain('aria-label="Body or organs"');
     expect(html).toContain('aria-live="polite"');
     expect(html).not.toContain("Layers and organ systems");
   });
 
   test("View holds the layers, open, without the stops or the notices", () => {
     const html = renderPart("view", initialAnatomyState);
-    expect(html).not.toContain('aria-label="View"');
+    expect(html).not.toContain('aria-label="Body or organs"');
     expect(html).not.toContain('aria-live="polite"');
     expect(html).toContain('<details class="mt-3" open="">');
     expect(html).toContain("Layers and organ systems");

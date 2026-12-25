@@ -48,18 +48,29 @@ export const isResetKey = (event: KeyLike, target: KeyTarget): boolean =>
   !event.metaKey &&
   !event.defaultPrevented &&
   event.repeat !== true &&
-  !target.typing;
+  !target.typing &&
+  !target.inLayer;
 
 /**
- * Escape anywhere on the page turns the panel back from View, unless something on top
- * takes it first: a dialog, a popover, the part card, or a pick still showing.
+ * What one Escape on the body page does, one thing at a time: nothing when a dialog, a
+ * popover, the part card or the peeking sidebar takes it; else it clears a picked part
+ * first, and only then turns the panel back from View.
  */
-export const viewEscapeCloses = (
+export const viewEscapeAction = (
   event: KeyLike,
   target: KeyTarget,
-  pickShown: boolean,
-): boolean =>
-  event.key === "Escape" && !event.defaultPrevented && !target.inLayer && !pickShown;
+  state: Readonly<{ pickShown: boolean; viewOpen: boolean; peekOpen: boolean }>,
+): "none" | "clear-pick" | "close-view" => {
+  if (
+    event.key !== "Escape" ||
+    event.defaultPrevented ||
+    target.inLayer ||
+    state.peekOpen
+  )
+    return "none";
+  if (state.pickShown) return "clear-pick";
+  return state.viewOpen ? "close-view" : "none";
+};
 
 /**
  * Where an open View is drawn: "turn" makes Your Twin's whole controls panel View (from lg);
@@ -74,9 +85,11 @@ export const viewPlacement = (
     hero: boolean;
     belowLg: boolean;
     fullScreen: boolean;
+    /** Kept mounted out of sight behind Twin Replay: nothing of View shows. */
+    background?: boolean;
   }>,
 ): ViewPlacement => {
-  if (!state.open || state.fullScreen) return "none";
+  if (!state.open || state.fullScreen || state.background === true) return "none";
   if (state.belowLg) return "sheet";
   return state.hero ? "turn" : "over";
 };

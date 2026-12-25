@@ -175,7 +175,7 @@ import {
   isResetKey,
   keyTarget,
   onFullScreenChange,
-  viewEscapeCloses,
+  viewEscapeAction,
   viewPlacement,
 } from "./view-keys";
 import { ViewToolbar } from "./view-toolbar";
@@ -359,6 +359,8 @@ export const TwinSidePanel = ({
     className={cn(
       "relative flex min-h-0 flex-col",
       inControls ? undefined : "twin-side-panel",
+      // Lying over a short panel, View still gets room for its rows.
+      view ? "min-h-[22rem]" : undefined,
     )}
   >
     <div inert={view ? true : undefined} className="contents">
@@ -930,6 +932,7 @@ export const BodyLoopAvatar = ({
     hero,
     belowLg,
     fullScreen: environment.active,
+    background,
   });
   const turnPanel = placement === "turn";
   useLayoutEffect(() => {
@@ -956,23 +959,36 @@ export const BodyLoopAvatar = ({
   // back, as "Back to the start" says, and Escape anywhere turns the panel back from View
   // once whatever is on top (a dialog, popover, the part card) has had it.
   const pickShown = picked !== null;
+  // Behind Twin Replay (background) the body stays mounted out of sight: no keys, no View.
+  // The pick is cleared through closePickRef: closeCard is made further down.
+  const closePickRef = useRef<() => void>(() => undefined);
   useEffect(() => {
-    if (!hero) return;
+    if (!hero || background) return;
     const onKey = (event: KeyboardEvent) => {
       const target = keyTarget(event.target);
       if (isResetKey(event, target)) {
         resetView();
         return;
       }
-      if (viewOpen && viewEscapeCloses(event, target, pickShown)) closeView();
+      const action = viewEscapeAction(event, target, {
+        pickShown,
+        viewOpen,
+        peekOpen: document.querySelector(".shell-peek") !== null,
+      });
+      if (action === "none") return;
+      event.preventDefault();
+      if (action === "clear-pick") closePickRef.current();
+      else closeView();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [hero, viewOpen, pickShown, resetView, closeView]);
-  // A person without a model has no picture and so no View button: View starts closed.
+  }, [hero, background, viewOpen, pickShown, resetView, closeView]);
+  // A person or scan without a model has no picture and so no View button, and Twin
+  // Replay hides this one: View starts closed again.
+  const shownSnapshotId = snapshot?.id ?? null;
   useEffect(() => {
     setViewOpen(false);
-  }, [subjectId]);
+  }, [subjectId, shownSnapshotId, background]);
   const [anchorStore] = useState(createAnchorStore);
   const scheme = ATLASES[anatomy.state.atlasId].scheme;
   const pickLit = anatomy.state.highlightFrom?.id.startsWith(PICK_PREFIX) === true;
@@ -1091,6 +1107,9 @@ export const BodyLoopAvatar = ({
     if (resetPickedHeart) resetView();
     viewRef.current?.focus();
   }, [anatomyDispatch, clearPickedHeart, resetPickedHeart, resetView]);
+  useEffect(() => {
+    closePickRef.current = closeCard;
+  }, [closeCard]);
   const { live: measuredVitals } = biomarkers;
   // Night playback replaces the newest readings while it is open, inline only.
   const night = useNightPlayback(biomarkerSubject, reducedMotion);

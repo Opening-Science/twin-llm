@@ -4,7 +4,7 @@ import {
   isResetKey,
   type KeyLike,
   onFullScreenChange,
-  viewEscapeCloses,
+  viewEscapeAction,
   viewPlacement,
 } from "./view-keys";
 
@@ -31,24 +31,42 @@ describe("isResetKey", () => {
     expect(isResetKey(key("r", { repeat: true }), PAGE)).toBe(false);
     expect(isResetKey(key("r", { defaultPrevented: true }), PAGE)).toBe(false);
     expect(isResetKey(key("t"), PAGE)).toBe(false);
+    expect(isResetKey(key("r"), { typing: false, inLayer: true })).toBe(false);
   });
 });
 
-describe("viewEscapeCloses", () => {
+describe("viewEscapeAction", () => {
+  const state = { pickShown: false, viewOpen: true, peekOpen: false };
   test("Escape on the page closes View", () => {
-    expect(viewEscapeCloses(key("Escape"), PAGE, false)).toBe(true);
+    expect(viewEscapeAction(key("Escape"), PAGE, state)).toBe("close-view");
   });
-  test("a dialog, popover, part card or pick takes Escape first", () => {
-    expect(viewEscapeCloses(key("Escape"), { typing: false, inLayer: true }, false)).toBe(
-      false,
+  test("a picked part is cleared first, then View closes", () => {
+    expect(viewEscapeAction(key("Escape"), PAGE, { ...state, pickShown: true })).toBe(
+      "clear-pick",
     );
-    expect(viewEscapeCloses(key("Escape"), PAGE, true)).toBe(false);
-    expect(viewEscapeCloses(key("Escape", { defaultPrevented: true }), PAGE, false)).toBe(
-      false,
+    expect(
+      viewEscapeAction(key("Escape"), PAGE, {
+        ...state,
+        pickShown: true,
+        viewOpen: false,
+      }),
+    ).toBe("clear-pick");
+  });
+  test("a dialog, popover, the part card or the peeking sidebar takes Escape", () => {
+    const layer = { typing: false, inLayer: true };
+    expect(viewEscapeAction(key("Escape"), layer, state)).toBe("none");
+    expect(viewEscapeAction(key("Escape"), PAGE, { ...state, peekOpen: true })).toBe(
+      "none",
+    );
+    expect(viewEscapeAction(key("Escape", { defaultPrevented: true }), PAGE, state)).toBe(
+      "none",
     );
   });
-  test("other keys do nothing", () => {
-    expect(viewEscapeCloses(key("Enter"), PAGE, false)).toBe(false);
+  test("with View closed and nothing picked, Escape is left alone", () => {
+    expect(viewEscapeAction(key("Escape"), PAGE, { ...state, viewOpen: false })).toBe(
+      "none",
+    );
+    expect(viewEscapeAction(key("Enter"), PAGE, state)).toBe("none");
   });
 });
 
@@ -59,6 +77,8 @@ describe("viewPlacement", () => {
     expect(at({ open: false })).toBe("none");
     expect(at({ fullScreen: true })).toBe("none");
     expect(at({ fullScreen: true, belowLg: true })).toBe("none");
+    // Behind Twin Replay the body stays mounted, out of sight: no sheet over Your Day.
+    expect(at({ background: true, belowLg: true })).toBe("none");
   });
   test("Your Twin turns its panel from lg; a chat card lays View over its panel", () => {
     expect(at({})).toBe("turn");

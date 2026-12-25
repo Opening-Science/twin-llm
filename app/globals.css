@@ -3282,7 +3282,8 @@
 
 /* Unlayered, so it wins over the viewer's own height utility: inside the
    chat card the 3D view is shorter than on the Digital Twin page. */
-.compare-twin-body .wearables-hero {
+.compare-twin-body .wearables-hero,
+.compare-view-body .wearables-hero {
   height: 270px;
   min-height: 0;
 }
