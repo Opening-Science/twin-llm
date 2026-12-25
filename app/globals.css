@@ -3315,7 +3315,7 @@
 .compare-view-body .twin-view-grid {
   isolation: isolate;
 }
-.compare-view-body .twin-view-face {
+.compare-view-body :is(.twin-view-face, .twin-view-button) {
   scroll-margin-bottom: 12rem;
 }
 /* A chat card holds what every card shows, the pickers and the picture (about 450 px
