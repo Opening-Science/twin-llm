@@ -362,3 +362,23 @@ test("the chart picker offers saved panels and a way to save the selection (#944
   expect(html).toContain(`>${panels.nameLabel}</label>`);
   expect(html).toContain(panels.save);
 });
+
+test("the organ-effects caption heads the chart column, before the cards, not over the 3D view", () => {
+  const html = renderToStaticMarkup(
+    <YourDayLayout
+      initialDate="2026-10-27"
+      demoDays={demoDays}
+      demoIdentity={demoIdentity}
+    >
+      <p>Viewer</p>
+    </YourDayLayout>,
+  );
+  const caption = html.indexOf("data-organ-effects-caption");
+  expect(caption).toBeGreaterThan(-1);
+  expect(html.match(/data-organ-effects-caption/g)).toHaveLength(1);
+  expect(caption).toBeLessThan(html.indexOf('id="your-day-charts"'));
+  // Not in the viewer's own section.
+  const viewer =
+    html.match(/<section aria-label="Anatomy viewer".*?<\/section>/)?.[0] ?? "";
+  expect(viewer).not.toContain("data-organ-effects-caption");
+});

@@ -33,3 +33,32 @@ test("with nothing to say, the live region is still there, empty", () => {
   expect(live(html)).toBe("");
   expect(html).not.toContain("Synthetic");
 });
+
+test("while the replay has organ effects, the caption keeps its place", async () => {
+  const { ReplayProvider } = await import("../../replay/replay-provider");
+  const { ReplayOrganEffectsCaption } = await import("./your-day-vitals-panel");
+  const { yourDayReplayFixtures } = await import("../data/your-day-replay-demo");
+  const { selection } = yourDayReplayFixtures().find(
+    ({ selection }) => selection.day === "2026-10-27",
+  )!;
+  const lists = [
+    {
+      chartId: "synthetic",
+      selection,
+      cues: [
+        { ...cues[0]!, color: "#ffffff", startMs: 0, endMs: Number.MAX_SAFE_INTEGER },
+      ],
+    },
+  ];
+  const render = (reserve: boolean, organCueLists = lists) =>
+    renderToStaticMarkup(
+      <ReplayProvider selection={selection} organCueLists={organCueLists}>
+        <ReplayOrganEffectsCaption range={false} reserve={reserve} />
+      </ReplayProvider>,
+    );
+  expect(render(true)).toContain("Synthetic sweep");
+  expect(render(true)).toContain("min-h-16");
+  // No organ effects in the replay: no reserved space.
+  expect(render(false, [])).not.toContain("min-h-16");
+  expect(render(false, [])).not.toContain("Synthetic sweep");
+});

@@ -3,6 +3,7 @@
 import { useDeferredValue, useId, useMemo, useState, type ReactNode } from "react";
 
 import { formatNumber } from "@/infrastructure/format-measure";
+import { cn } from "@/infrastructure/ui";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 
 import { type GlucoseStatus } from "../../anatomy/glucose-flow";
@@ -217,12 +218,6 @@ export function YourDayVitalsPanel({
           showVitals={heart !== undefined || particles.length > 0}
           cameraRequest={cameraRequest}
         />
-        <OrganEffectsCaption
-          cues={organCues}
-          playing={playing}
-          zone={selection.time_zone}
-          range={carryLabs}
-        />
       </section>
       {(personal ||
         visibleSourceControls.length > 0 ||
@@ -294,6 +289,30 @@ export function YourDayVitalsPanel({
  * replay plays (a range changes them every few seconds); the lines stay
  * readable.
  */
+/**
+ * The organ-effects caption for the replay on screen, at the top of the chart
+ * column beside the picture (below it on a phone), so it is seen without
+ * scrolling and covers nothing drawn. `reserve` keeps its place while the
+ * replay has organ effects, so the cards below do not jump as lines come and go.
+ */
+export function ReplayOrganEffectsCaption({
+  range,
+  reserve,
+}: Readonly<{ range: boolean; reserve: boolean }>) {
+  const { selection, status } = useReplaySnapshot();
+  const cues = useReplayOrganCues();
+  return (
+    <div className={cn("shrink-0", reserve && "min-h-16")} data-organ-effects-caption="">
+      <OrganEffectsCaption
+        cues={cues}
+        playing={status === "playing"}
+        zone={selection.time_zone}
+        range={range}
+      />
+    </div>
+  );
+}
+
 export function OrganEffectsCaption({
   cues,
   playing,
