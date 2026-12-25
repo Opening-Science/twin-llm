@@ -37,7 +37,8 @@ export const Tag = ({
   kind,
   note,
 }: Readonly<{ kind: keyof typeof PROVENANCE_LABEL; note?: ReactNode }>) => (
-  <p className="text-muted-foreground flex items-center gap-2 text-xs">
+  // The note goes under the tag where it does not fit beside it.
+  <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
     <span className="provenance-tag" data-provenance={kind}>
       {PROVENANCE_LABEL[kind]}
     </span>
