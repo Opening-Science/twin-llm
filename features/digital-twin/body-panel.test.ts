@@ -13,6 +13,7 @@ import {
   BodyPanel,
   type BodyPanelProps,
   clearOnEscape,
+  escapeEmptiesSearch,
   defaultPanelTab,
   filterRows,
   formatPropertyDisplay,
@@ -256,6 +257,18 @@ describe("clearOnEscape", () => {
     expect(clearOnEscape("Escape", null, (id) => calls.push(id))).toBe(false);
     expect(clearOnEscape("Enter", "head.vertex", (id) => calls.push(id))).toBe(false);
     expect(calls).toEqual([]);
+  });
+});
+
+describe("escapeEmptiesSearch", () => {
+  const search = { tagName: "INPUT", type: "search" };
+  test("in the search with text, Escape empties the search and nothing else", () => {
+    expect(escapeEmptiesSearch("Escape", search, "liver")).toBe(true);
+  });
+  test("an empty search, another key or another place leaves Escape to what is lit", () => {
+    expect(escapeEmptiesSearch("Escape", search, "")).toBe(false);
+    expect(escapeEmptiesSearch("Enter", search, "liver")).toBe(false);
+    expect(escapeEmptiesSearch("Escape", { tagName: "BUTTON" }, "liver")).toBe(false);
   });
 });
 

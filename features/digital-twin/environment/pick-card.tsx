@@ -17,6 +17,7 @@ import { cn } from "@/infrastructure/ui";
 import { Button } from "@/infrastructure/ui-kit/button";
 import { type OrganStatus } from "@/packages/biomarkers/organ-map";
 
+import { scrolls } from "../anatomy/take-apart-reveal";
 import { LAYER_LABEL, SYSTEM_LABEL } from "../anatomy/anatomy-copy";
 import { PanelRowButton } from "../body-panel";
 import { organStatusLine } from "../biomarkers/biomarker-copy";
@@ -187,6 +188,22 @@ export const PickDot = ({ store }: Readonly<{ store: AnchorStore }>) => {
   ) : null;
 };
 
+/** Picks already brought into view: the card mounts again with its tab, the page stays put. */
+const revealedPicks = new WeakSet<object>();
+
+/** The panel's tabs come to the top: of its own scroll box, or of the page where it has none. */
+const revealPanel = (panel: HTMLElement) => {
+  const box = panel.closest<HTMLElement>(".twin-workspace-controls");
+  if (!box || !scrolls(box)) {
+    panel.scrollIntoView({ block: "start" });
+    return;
+  }
+  // Only the box: `scrollIntoView` would move the page beside the picture as well.
+  const margin = parseFloat(getComputedStyle(panel).scrollMarginTop) || 0;
+  box.scrollTop +=
+    panel.getBoundingClientRect().top - box.getBoundingClientRect().top - margin;
+};
+
 /**
  * Inline, the picked part's card is in the side panel's Parts tab, so it never
  * covers the picture. On the body page (`reveal`) a new pick is brought into
@@ -199,8 +216,10 @@ const PanelPartCard = ({
   const cardRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     // From the tabs down, so nothing above the card is cut in half.
-    if (reveal)
-      cardRef.current?.closest(".twin-body-panel")?.scrollIntoView({ block: "start" });
+    const panel = cardRef.current?.closest<HTMLElement>(".twin-body-panel");
+    if (!reveal || !panel || revealedPicks.has(props.picked)) return;
+    revealedPicks.add(props.picked);
+    revealPanel(panel);
   }, [props.picked, reveal]);
   return <CardBox {...props} cardRef={cardRef} className="twin-pick-card-panel" />;
 };

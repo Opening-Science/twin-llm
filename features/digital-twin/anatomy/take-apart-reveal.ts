@@ -14,7 +14,8 @@ export const revealShift = (target: Span, area: Span, pad = 8): number => {
   return 0;
 };
 
-const scrolls = (node: Element) =>
+/** Whether the node is a scroll box with more in it than it shows. */
+export const scrolls = (node: Element) =>
   node.scrollHeight > node.clientHeight + 1 &&
   /(auto|scroll)/.test(getComputedStyle(node).overflowY);
 

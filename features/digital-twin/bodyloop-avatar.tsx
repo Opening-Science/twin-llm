@@ -352,18 +352,36 @@ export type FocusRequest = Readonly<{ focus: InitialFocus; at: number }>;
 export type PickedPart = Readonly<{ group: string | null; system: string | null }>;
 
 /**
- * Inline beside the 3D view: the one panel. Body | Organs, the slider and the
- * anatomy notices stay at its top, over the tabs. Its own component so a test
- * reaches it without WebGL.
+ * Tells globals.css how tall the pinned top is, so what is scrolled to stands
+ * under it whatever the slider's lines wrap to.
+ */
+const measurePanelTop = (node: HTMLElement | null) => {
+  const controls = node?.closest<HTMLElement>(".twin-workspace-controls");
+  if (!node || !controls || typeof ResizeObserver === "undefined") return;
+  const observer = new ResizeObserver(() =>
+    controls.style.setProperty("--twin-panel-top", `${node.offsetHeight}px`),
+  );
+  observer.observe(node);
+  return () => observer.disconnect();
+};
+
+/**
+ * Inline beside the 3D view: the one panel. Body | Organs and the slider stay
+ * at its top; the anatomy notices scroll with the tabs under them. Its own
+ * component so a test reaches it without WebGL.
  */
 export const TwinSidePanel = ({
   anatomy,
+  notes,
   panel: { parts, ...panel },
   onPart,
   inControls = false,
   view,
 }: Readonly<{
+  /** Body | Organs and the slider: pinned, so never more than a few lines. */
   anatomy: ReactNode;
+  /** The anatomy notices and the pieces' credits, under it. */
+  notes?: ReactNode;
   panel: Omit<BodyPanelProps, "parts"> &
     Readonly<{ parts: Omit<PartsModel, "onSelect"> }>;
   /** A row of the Parts tab was picked, or let go (null). */
@@ -394,7 +412,21 @@ export const TwinSidePanel = ({
             )
       }
     >
-      <div className="twin-panel-top shrink-0">{anatomy}</div>
+      <div ref={measurePanelTop} className="twin-panel-top shrink-0">
+        {anatomy}
+      </div>
+      <div
+        className={cn(
+          // Nothing to say: no gap of its own either (it stays, so news is announced).
+          "[&:not(:has(p))]:-mt-3",
+          // In a chat card the panel's height is capped, so long notes scroll in place.
+          inControls
+            ? undefined
+            : "lg:max-h-40 lg:shrink-0 lg:overflow-y-auto lg:overscroll-contain",
+        )}
+      >
+        {notes}
+      </div>
       <BodyPanel
         {...panel}
         parts={{ ...parts, onSelect: onPart }}
@@ -1981,6 +2013,8 @@ export const BodyLoopAvatar = ({
         {rail.anatomy("panel")}
         <hr />
         {viewFace}
+        {/* The panel's own Source is hidden meanwhile; the credits stay one click away. */}
+        {hero ? sourceFold : null}
       </div>
     );
     return (
@@ -2047,13 +2081,15 @@ export const BodyLoopAvatar = ({
           <>
             <span ref={setPanelAnchor} hidden />
             <TwinSidePanel
-              anatomy={rail.anatomy("panel")}
+              anatomy={rail.anatomy("top")}
+              notes={rail.anatomy("notes")}
               panel={{
                 ...rail.panel,
                 parts: {
                   card: partCard,
-                  rows: organsOn ? partRows(atlasLoad) : [],
-                  note: organsOn ? partsNote(anatomy.state) : null,
+                  // Taken apart, the atlas that lights is not drawn, so there is no list.
+                  rows: organsOn && !apartOn ? partRows(atlasLoad) : [],
+                  note: organsOn && !apartOn ? partsNote(anatomy.state) : null,
                   selectedId: highlightValue(anatomy.state.highlight),
                 },
               }}
@@ -2278,7 +2314,7 @@ export const BodyLoopAvatar = ({
                 anatomy: (part: AnatomyPart) => (
                   <AnatomyControls
                     part={part}
-                    bare={part === "panel"}
+                    bare={part !== "all"}
                     compact={!environment.active}
                     twoStop
                     state={anatomy.state}
@@ -2447,7 +2483,7 @@ export const BodyLoopAvatar = ({
                           anatomy: (part: AnatomyPart) => (
                             <AnatomyControls
                               part={part}
-                              bare={part === "panel"}
+                              bare={part !== "all"}
                               compact={!environment.active}
                               twoStop
                               state={anatomy.state}

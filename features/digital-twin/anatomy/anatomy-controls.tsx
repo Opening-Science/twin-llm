@@ -1,6 +1,6 @@
 "use client";
 
-import { TakeApartSlider } from "./take-apart-slider";
+import { TakeApartNotes, TakeApartSlider } from "./take-apart-slider";
 import { type ApartMissing, type TakeApartStore } from "./take-apart-store";
 import { useId, useSyncExternalStore, type KeyboardEvent } from "react";
 
@@ -124,8 +124,10 @@ const TWO_STOP_LABEL = "Body or organs";
  * panel (Body | Organs, the take-apart slider and the notices, which must never hide in a
  * closed menu); "view" is what moves into View's Anatomy section (CT reference, Focus the
  * heart, Fit atlas, layers and systems, highlight, atlas); "all" is both, as before.
+ * "panel" comes in two halves too: "top" is what stays pinned (Body | Organs and the slider,
+ * never more than a few lines), "notes" is the rest, which scrolls with the panel.
  */
-export type AnatomyPart = "all" | "panel" | "view";
+export type AnatomyPart = "all" | "panel" | "top" | "notes" | "view";
 
 export const AnatomyControls = ({
   state,
@@ -256,19 +258,22 @@ export const AnatomyControls = ({
     onInteract();
   };
 
-  const inPanel = part !== "view";
-  const inView = part !== "panel";
+  const inTop = part === "all" || part === "panel" || part === "top";
+  const inNotes = part === "all" || part === "panel" || part === "notes";
+  const inView = part === "all" || part === "view";
+  // The notes belong to the section drawn over them, so they are no second one.
+  const Frame = part === "notes" ? "div" : "section";
   // In View the CT reference is its own chip, beside the layers, not a third stop.
   const ctAsStop = ct.available && part === "all";
 
   return (
-    <section
-      aria-label="Reference anatomy"
+    <Frame
+      aria-label={part === "notes" ? undefined : "Reference anatomy"}
       className={
         part === "view" || bare ? undefined : "border-input rounded-md border p-3"
       }
     >
-      {twoStop && inPanel ? (
+      {twoStop && inTop ? (
         <div
           role="group"
           aria-label={TWO_STOP_LABEL}
@@ -321,17 +326,19 @@ export const AnatomyControls = ({
           {CT_REFERENCE_LABEL}
         </button>
       ) : null}
-      {!inPanel ? null : apartOffered && apart.missing ? (
-        <p className="text-muted-foreground mt-2 text-xs">
-          {apart.missing === "hra" ? TAKE_APART_NEEDS_HRA : TAKE_APART_NEEDS_BODYPARTS3D}
-        </p>
-      ) : apartOffered && apart.store ? (
+      {inTop && apartOffered && !apart.missing && apart.store ? (
         <TakeApartSlider
           store={apart.store}
-          female={apart.female}
           reducedMotion={apart.reducedMotion}
           onInteract={onInteract}
         />
+      ) : null}
+      {!inNotes || !apartOffered ? null : apart.missing ? (
+        <p className="text-muted-foreground mt-2 text-xs">
+          {apart.missing === "hra" ? TAKE_APART_NEEDS_HRA : TAKE_APART_NEEDS_BODYPARTS3D}
+        </p>
+      ) : apart.store ? (
+        <TakeApartNotes store={apart.store} female={apart.female} />
       ) : null}
       {twoStop && ct.available && ct.on && inView ? (
         <div className="mt-2 space-y-2">
@@ -345,7 +352,7 @@ export const AnatomyControls = ({
           ) : null}
         </div>
       ) : null}
-      {twoStop || !inPanel ? null : (
+      {twoStop || !inTop ? null : (
         <>
           <div className="flex items-baseline justify-between gap-3">
             <label htmlFor={sliderId} className="text-muted-foreground text-xs">
@@ -412,8 +419,11 @@ export const AnatomyControls = ({
         </label>
       ) : null}
 
-      {inPanel ? (
-        <div aria-live="polite" className="text-muted-foreground mt-2 space-y-1 text-xs">
+      {inNotes ? (
+        <div
+          aria-live="polite"
+          className={`text-muted-foreground space-y-1 text-xs ${part === "notes" ? "" : "mt-2"}`}
+        >
           {notInstalled ? <p>{ANATOMY_NOT_INSTALLED}</p> : null}
           {sexNote ? <p className="text-foreground">{sexNote}</p> : null}
           {load.kind === "loading" ? (
@@ -581,7 +591,7 @@ export const AnatomyControls = ({
         </details>
       ) : null}
 
-      {!compact && state.requested && inPanel ? (
+      {!compact && state.requested && inNotes ? (
         <p className="text-muted-foreground mt-3 text-[0.6875rem] leading-relaxed">
           {entry.attribution}{" "}
           {fitted.shown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
@@ -597,8 +607,8 @@ export const AnatomyControls = ({
           </a>
         </p>
       ) : null}
-      {!compact && state.requested && inPanel ? <NerveCredit load={state.load} /> : null}
-    </section>
+      {!compact && state.requested && inNotes ? <NerveCredit load={state.load} /> : null}
+    </Frame>
   );
 };
 

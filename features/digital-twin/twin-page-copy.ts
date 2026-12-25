@@ -25,10 +25,7 @@ export const TWIN_HERO_COPY = {
     "Reference anatomy is unavailable. Showing the model from Your Twin.",
   retry: "Try again",
 } as const;
-export const SOURCES_TITLE = "Sources";
 export const SOURCES_NOTE = "Where this twin's data comes from.";
-/** Title of the collapsible list under Sources. */
-export const SOURCES_PANEL = "By part";
 export const GENOME_TWIN = "Genome twin";
 export const GENOME_NOTE =
   "Your released Ark report, the slot inventory and recent reads. The helix is decorative.";

@@ -160,7 +160,7 @@
   }
   .twin-workspace[data-view="twin"]
     .twin-workspace-controls
-    :is(.twin-body-panel, button, a, input, select) {
+    :is(.twin-body-panel, button, a, input, select, li) {
     scroll-margin-top: calc(var(--page-block) + var(--twin-pane-height) + 1rem);
   }
 }
@@ -225,8 +225,8 @@
   overflow: visible;
 }
 
-/* Body | Organs, the slider and the notices stay at the panel's top while it scrolls;
-   on a phone the page scrolls and the picture has that place. */
+/* Body | Organs and the slider stay at the panel's top while it scrolls, and the notices
+   go with the rest; on a phone the page scrolls and the picture has that place. */
 @container replay (min-width: 42rem) {
   .twin-workspace-controls .twin-panel-top {
     position: sticky;
@@ -236,13 +236,10 @@
     padding-block: 0.75rem;
     background: var(--card);
   }
-  /* What is scrolled to stands under that group: the switch alone, or the slider too. */
-  .twin-workspace-controls :is(.twin-body-panel, .twin-body-panel button) {
-    scroll-margin-top: 4.25rem;
-  }
-  .twin-workspace-controls:has(.take-apart-range)
-    :is(.twin-body-panel, .twin-body-panel button) {
-    scroll-margin-top: 8.75rem;
+  /* What is scrolled to stands under that group; its height is measured (bodyloop-avatar). */
+  .twin-workspace-controls
+    :is(.twin-body-panel, .twin-body-panel :is(button, input, li)) {
+    scroll-margin-top: calc(var(--twin-panel-top, 8.75rem) + 0.25rem);
   }
 }
 /* Where the picture is pinned over the panel, the group stands under the picture. */
@@ -251,9 +248,10 @@
     top: calc(var(--page-block) + min(var(--twin-pane-height), 45svh));
   }
   .twin-workspace-controls:has(.take-apart-range)
-    :is(.twin-body-panel, .twin-body-panel button) {
+    :is(.twin-body-panel, .twin-body-panel :is(button, input, li)) {
     scroll-margin-top: calc(
-      var(--page-block) + min(var(--twin-pane-height), 45svh) + 8.75rem
+      var(--page-block) + min(var(--twin-pane-height), 45svh) +
+        var(--twin-panel-top, 8.75rem) + 0.25rem
     );
   }
 }

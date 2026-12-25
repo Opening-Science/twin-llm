@@ -66,7 +66,8 @@ export type PartsModel = Readonly<{
 }>;
 
 /**
- * The one part of the panel that scrolls, under the tabs and the search. It
+ * The list under the tabs and the search: the one part that scrolls, except in
+ * Your Twin, where the whole panel or the page does (globals.css). It
  * has no height of its own: beside the inline 3D view the panel has the
  * view's height (`.twin-side-panel` in globals.css) and in the environment
  * the rail's, so the list takes what is left; standing alone on the page it
@@ -168,6 +169,17 @@ export const clearOnEscape = (
   onSelect(null);
   return true;
 };
+
+/** Whether this Escape empties the search: first what is being typed, then what is lit. */
+export const escapeEmptiesSearch = (
+  key: string,
+  target: Readonly<{ tagName?: string; type?: string }>,
+  query: string,
+): boolean =>
+  key === "Escape" &&
+  target.tagName === "INPUT" &&
+  target.type === "search" &&
+  query !== "";
 
 type RowHandlers = Readonly<{
   onSelect: (id: string | null) => void;
@@ -442,8 +454,8 @@ const PartsContent = ({
  * One panel with tabs: the body's parts, the biomarkers, and the properties,
  * markers and measurements of one scan. Radix `Tabs` give the
  * tablist/tab/tabpanel roles and arrow keys; only the active tab's panel is
- * in the tree. The tabs and the search stay put and the panel under them is
- * the only part that scrolls.
+ * in the tree. In full screen and in a chat card the tabs and the search stay
+ * put and only the list under them scrolls; in Your Twin all of it scrolls.
  */
 export const BodyPanel = ({
   properties,
@@ -525,7 +537,10 @@ export const BodyPanel = ({
       onKeyDown={(event) => {
         // The part card in the panel has had this Escape already.
         if (event.defaultPrevented) return;
+        const emptied = escapeEmptiesSearch(event.key, event.target as Element, query);
+        if (emptied) onPanel({ type: "query", query: "" });
         const cleared =
+          emptied ||
           (activeTab === "parts" &&
             parts !== undefined &&
             parts.selectedId !== "none" &&
@@ -554,7 +569,7 @@ export const BodyPanel = ({
           onChange={(event) => onPanel({ type: "query", query: event.target.value })}
         />
       )}
-      {/* Without forceMount only the active tab's panel is in the tree; it is the one part that scrolls. */}
+      {/* Without forceMount only the active tab's panel is in the tree. */}
       {offered.map((tab) => (
         <TabsContent
           key={tab.value}

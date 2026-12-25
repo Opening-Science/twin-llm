@@ -4,7 +4,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { ATLASES } from "@/packages/anatomy/manifest";
 
-import { AnatomyControls, AtlasCredit } from "./anatomy-controls";
+import {
+  AnatomyControls,
+  type AnatomyPart,
+  type ApartControl,
+  AtlasCredit,
+} from "./anatomy-controls";
 import {
   ANATOMY_CHANGES_NOTE,
   ATLAS_COVERAGE_NOTE,
@@ -636,7 +641,7 @@ describe("BodyParts3D's vessels in HRA female: both credits", () => {
 });
 
 describe("AnatomyControls parts (View in the panel's second face)", () => {
-  const renderPart = (part: "panel" | "view", state: AnatomyState) =>
+  const renderPart = (part: AnatomyPart, state: AnatomyState, apart?: ApartControl) =>
     renderToStaticMarkup(
       createElement(AnatomyControls, {
         state,
@@ -645,8 +650,42 @@ describe("AnatomyControls parts (View in the panel's second face)", () => {
         onInteract: () => undefined,
         twoStop: true,
         part,
+        apart,
       }),
     );
+
+  test("only the switch and the slider are pinned; notes and credits scroll", () => {
+    const store = createTakeApartStore();
+    store.set({ t: 0.5, status: "ready", count: 3, sources: ["hra", "bodyparts3d"] });
+    const apart = { available: true, store, female: true, reducedMotion: false };
+    const state = { ...initialAnatomyState, requested: true };
+    const top = renderPart("top", state, apart);
+    expect(top).toContain('aria-label="Body or organs"');
+    expect(top).toContain('type="range"');
+    for (const scrolled of ['aria-live="polite"', TAKE_APART_NECK_NOTE, "<details"])
+      expect(top).not.toContain(scrolled);
+    const notes = renderPart("notes", state, apart);
+    expect(notes).toContain('aria-live="polite"');
+    expect(notes).toContain(TAKE_APART_NECK_NOTE);
+    expect(notes).toContain("BodyParts3D");
+    expect(notes).not.toContain('type="range"');
+    expect(notes).not.toContain("<section");
+  });
+
+  test("an atlas the pieces need is missing: said in the notes, and no slider", () => {
+    const store = createTakeApartStore();
+    const apart = {
+      available: true,
+      store,
+      female: false,
+      reducedMotion: false,
+      missing: "bodyparts3d",
+    } as const;
+    const top = renderPart("top", initialAnatomyState, apart);
+    expect(top).not.toContain('type="range"');
+    expect(top).not.toContain("Take apart needs");
+    expect(renderPart("notes", initialAnatomyState, apart)).toContain("Take apart needs");
+  });
 
   test("the panel keeps Body and Organs and the notices, not the layers", () => {
     const html = renderPart("panel", initialAnatomyState);
