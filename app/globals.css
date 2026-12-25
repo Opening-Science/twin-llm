@@ -3295,9 +3295,7 @@
 }
 
 /* A wide chat card: the side panel spans two rows, so the controls and folds under the
-   picture sit right below it in every state, and the picture keeps its own height. No
-   sticky: two sticky parts slide over each other at the end of the grid, and a fold may
-   be taller than the window. */
+   picture sit right below it in every state, and the picture keeps its own height. */
 @media (width >= 64rem) {
   @container pickers (width >= 40rem) {
     /* The last row takes the spanning panel's extra height, so the picture's row stays the
@@ -3321,6 +3319,13 @@
 @container viewbody (width >= 40rem) {
   .compare-view-body:has(.compare-view-loading, .wearables-hero) {
     min-height: 360px;
+  }
+}
+/* A narrow chat card (side by side from lg) stacks its loading placeholder as it stacks
+   the picture and panel: one 270 px block, not two, so the card does not shrink on load. */
+@container viewbody (width < 40rem) {
+  .compare-view-body .twin-viewport-ghost {
+    display: none;
   }
 }
 /* Under the picture in a chat card: Follow day and Night playback share one row when they

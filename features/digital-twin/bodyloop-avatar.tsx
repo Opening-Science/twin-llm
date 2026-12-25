@@ -1510,11 +1510,7 @@ export const BodyLoopAvatar = ({
     const stage = (
       <div
         className={
-          environment.active
-            ? "contents"
-            : shared
-              ? "relative h-full"
-              : "twin-stage-cell relative"
+          environment.active ? "contents" : shared ? "relative h-full" : "relative"
         }
       >
         <div
