@@ -122,3 +122,28 @@ test("sweeps and wavefronts move only while the replay plays", () => {
   effects.dispose();
   expect(parts.every(({ mesh }) => overlaysOf(mesh).length === 0)).toBe(true);
 });
+
+test("organs are measured when the effects are made: one still moving later keeps its resting place", () => {
+  const { root, parts } = atlas(["liver"]);
+  const effects = createAtlasOrganEffects(root, parts);
+  const [liver] = parts;
+  // Taken apart and coming back together: the organ is elsewhere at the first cue.
+  liver!.mesh.position.set(2, 3, 1);
+  root.updateMatrixWorld(true);
+  effects.setCues([gauge]);
+  const [overlay] = overlaysOf(liver!.mesh);
+  const uniforms = (overlay!.material as ShaderMaterial).uniforms;
+  // The resting box runs from y 0.9 to 1.1: the reading halfway, at 1.0.
+  expect(uniforms.uLevel!.value).toBeCloseTo(1);
+  effects.dispose();
+});
+
+test("Your Day makes the organ effects when the atlas is ready, not at the first cue", async () => {
+  const source = await Bun.file(new URL("./anatomy-layers.tsx", import.meta.url)).text();
+  const made = source.indexOf("organEffects.current = createAtlasOrganEffects(");
+  const ready = source.lastIndexOf("if (!ready || !organEffectsOn) return;", made);
+  expect(made).toBeGreaterThan(0);
+  expect(ready).toBeGreaterThan(0);
+  expect(made - ready).toBeLessThan(400);
+  expect(source).not.toContain("??= createAtlasOrganEffects(");
+});

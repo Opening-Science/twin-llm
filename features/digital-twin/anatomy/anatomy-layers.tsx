@@ -604,17 +604,22 @@ export const AnatomyLayers = ({
     invalidate,
   ]);
   const organEffects = useRef<ReturnType<typeof createAtlasOrganEffects> | null>(null);
+  // Only a view with organ effects (Your Day) makes them.
+  const organEffectsOn = organCues !== undefined;
   useLayoutEffect(() => {
+    if (!ready || !organEffectsOn) return;
+    // Made, and the organs measured, as soon as the atlas is ready, while the
+    // body is whole: made at the first cue, the organs could still be moving
+    // back from apart, and the effects would keep those places.
+    organEffects.current = createAtlasOrganEffects(prepared.root, prepared.parts);
     return () => {
-      if (!organEffects.current) return;
-      organEffects.current.dispose();
+      organEffects.current?.dispose();
       organEffects.current = null;
       invalidate();
     };
-  }, [invalidate, prepared, ready]);
+  }, [invalidate, prepared, ready, organEffectsOn]);
   useLayoutEffect(() => {
-    if (!ready || (!organEffects.current && !organCues?.length)) return;
-    organEffects.current ??= createAtlasOrganEffects(prepared.root, prepared.parts);
+    if (!ready || !organEffects.current) return;
     organEffects.current.setCues(organCues ?? []);
     invalidate();
   }, [organCues, invalidate, prepared, ready]);
