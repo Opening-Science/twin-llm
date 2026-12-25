@@ -1774,6 +1774,18 @@
     @apply flex max-h-[88dvh] flex-col gap-3 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))];
   }
 
+  /* Docked (the View sheet): no dimmed page; about half the screen, so the body stays in
+     sight above it while it changes. */
+  .bottom-sheet-docked {
+    @apply fixed inset-x-0 top-auto bottom-0 z-40 max-h-[55dvh] shadow-[0_-0.5rem_1.5rem_rgb(0_0_0/0.18)];
+  }
+  .bottom-sheet-docked .bottom-sheet-body {
+    @apply max-h-[55dvh] gap-0 pt-2;
+  }
+  .bottom-sheet-handle {
+    @apply bg-border mx-auto mb-2 block h-1 w-10 shrink-0 rounded-full;
+  }
+
   /* ── The prompt bar on a phone (docs/phone-view.md) ── Below lg one row:
      +, the box and Send, in a rounded bar. The controls sit behind + in the
      ask sheet; a changed setting shows as a quiet chip above the bar. From
@@ -4016,57 +4028,136 @@
   }
 }
 
-/* View, the body panel's second face (redesign step 2): the button sits on the picture,
-   bottom left, and the face replaces the panel's tabs while open. */
+/* View, the body panel's second face (redesign step 2, drawings 6-view-open and
+   phone/3-view-phone): rows of one height, the name left and the control on the right edge,
+   a thin line between groups. The button sits on the picture, bottom left. */
 .twin-view-button {
   position: absolute;
   left: 0.75rem;
   bottom: 0.75rem;
   z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
   border: 1px solid var(--border);
   border-radius: 9999px;
-  background: color-mix(in oklab, var(--background) 85%, transparent);
+  background: var(--background);
   color: var(--foreground);
-  padding: 0.25rem 0.875rem;
-  font-size: 0.8125rem;
+  padding: 0.375rem 0.875rem 0.375rem 0.75rem;
+  font-size: 0.875rem;
   line-height: 1.25rem;
-  backdrop-filter: blur(6px);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
 }
 .twin-view-button[aria-expanded="true"] {
   border-color: var(--primary);
-  background: color-mix(in oklab, var(--primary) 14%, var(--background));
 }
-.twin-view-button:focus-visible {
+.twin-view-button:focus-visible,
+.twin-view-back:focus-visible,
+.twin-view-row-button:focus-visible,
+.twin-view-square:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 .twin-view-face {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
   min-width: 0;
+  font-size: 0.875rem;
 }
-.twin-view-face-row {
+.twin-view-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.5rem;
   min-width: 0;
+  width: 100%;
+  text-align: left;
 }
-.twin-view-face-section {
-  border-top: 1px solid var(--border);
-  padding-top: 0.5rem;
-}
-.twin-view-face-section > summary {
+.twin-view-row-button {
   cursor: pointer;
-  font-size: 0.8125rem;
-  font-weight: 500;
+  border-radius: var(--radius-sm, 0.375rem);
 }
-.twin-view-face-body {
+.twin-view-row-button:hover {
+  color: var(--foreground);
+}
+.twin-view-back {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: -0.375rem;
+  border-radius: 0.375rem;
+  color: var(--muted-foreground);
+}
+.twin-view-back:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.twin-view-square {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 1rem;
+}
+.twin-view-square:hover {
+  background: color-mix(in oklab, var(--muted) 80%, var(--foreground));
+}
+.twin-view-key {
+  border: 1px solid var(--border);
+  border-radius: 0.3125rem;
+  padding: 0 0.375rem;
+  font-family: inherit;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  color: var(--muted-foreground);
+}
+.twin-view-group {
+  border-top: 1px solid var(--border);
+}
+.twin-view-group-first {
+  border-top: 0;
+}
+.twin-view-body {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 0.5rem;
-  margin-top: 0.5rem;
+  padding-bottom: 0.75rem;
   min-width: 0;
+}
+.twin-view-whole {
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0.5rem 0 0.75rem;
+  font-size: 0.9375rem;
+}
+/* The panel itself turns: everything but View hides while it is open (bodyloop-avatar),
+   and View lays out as the panel, under Body | Organs and the slider. */
+.twin-workspace-controls[data-view-open] > :not(.twin-view-layer) {
+  display: none;
+}
+.twin-view-layer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.twin-view-layer > hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 0;
+}
+/* On a phone the rows are taller for a finger, and no keys are shown. */
+@media (max-width: 63.999rem) {
+  .twin-view-row {
+    min-height: 2.75rem;
+    font-size: 0.9375rem;
+  }
+  .twin-view-key {
+    display: none;
+  }
 }

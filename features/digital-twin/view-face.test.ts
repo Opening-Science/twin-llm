@@ -2,21 +2,36 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { CHAMBERS_TOGGLE } from "./live/live-copy";
 import { ViewFace, type ViewFaceToolbar } from "./view-face";
 import {
+  liveState,
+  movementState,
   VIEW_ANATOMY,
   VIEW_BACK,
+  VIEW_ESCAPE_KEY,
   VIEW_LIVE,
   VIEW_MOVEMENT,
   VIEW_RESET,
+  VIEW_RESET_KEY,
   VIEW_TURN,
 } from "./view-face-copy";
 
 const nothing = () => undefined;
 const BASE: ViewFaceToolbar = { autoRotate: true, onToggleRotate: nothing };
+const MOTION = {
+  clip: null,
+  clips: ["walk", "run"],
+  onSelect: nothing,
+  unavailable: null,
+  tempo: 120,
+  onTempo: nothing,
+  dayLines: null,
+} as const;
 
-const render = (toolbar: Partial<ViewFaceToolbar> = {}, anatomy?: string) =>
+const render = (
+  toolbar: Partial<ViewFaceToolbar> = {},
+  options: Readonly<{ anatomy?: string; sheet?: boolean }> = {},
+) =>
   renderToStaticMarkup(
     createElement(ViewFace, {
       id: "view",
@@ -24,59 +39,68 @@ const render = (toolbar: Partial<ViewFaceToolbar> = {}, anatomy?: string) =>
       toolbar: { ...BASE, ...toolbar },
       onReset: nothing,
       onZoom: nothing,
-      anatomy: anatomy ? createElement("p", null, anatomy) : undefined,
+      anatomy: options.anatomy ? createElement("p", null, options.anatomy) : undefined,
+      sheet: options.sheet,
     }),
   );
 
 describe("ViewFace", () => {
-  test("has a back button, zoom, a turn switch and Back to the start at the top", () => {
+  test("in the panel: ‹ View with Esc, zoom − then +, a switch, Back to the start with R", () => {
     const html = render();
     expect(html).toContain('id="view"');
     expect(html).toContain(`aria-label="${VIEW_BACK}"`);
-    expect(html).toContain('aria-label="Zoom in"');
-    expect(html).toContain('aria-label="Zoom out"');
-    expect(html).toMatch(new RegExp(`role="switch"[^>]*checked=""[^>]*/>${VIEW_TURN}`));
-    expect(html).toContain(VIEW_RESET);
+    expect(html).toContain(`>${VIEW_ESCAPE_KEY}</kbd>`);
+    expect(html.indexOf('aria-label="Zoom out"')).toBeLessThan(
+      html.indexOf('aria-label="Zoom in"'),
+    );
+    expect(html).toContain(`role="switch" aria-checked="true" aria-label="${VIEW_TURN}"`);
+    expect(html).toContain(`<span>${VIEW_RESET}</span>`);
+    expect(html).toContain(`>${VIEW_RESET_KEY}</kbd>`);
+  });
+
+  test("in the phone's sheet: no ‹ row and no keys; Back to the start is a whole button", () => {
+    const html = render({}, { sheet: true });
+    expect(html).not.toContain(VIEW_BACK);
+    expect(html).not.toContain("<kbd");
+    expect(html).toContain(`twin-view-whole`);
   });
 
   test("the turn switch is off while the body stands still", () => {
-    expect(render({ autoRotate: false })).not.toContain('checked=""');
+    expect(render({ autoRotate: false })).toContain(
+      `role="switch" aria-checked="false" aria-label="${VIEW_TURN}"`,
+    );
   });
 
-  test("offers Landmarks only for a scan", () => {
+  test("offers Landmarks only for a scan, as a switch", () => {
     expect(render()).not.toContain("Landmarks");
-    const html = render({ landmarks: { shown: true, onToggle: nothing } });
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Landmarks/);
+    expect(render({ landmarks: { shown: true, onToggle: nothing } })).toContain(
+      'role="switch" aria-checked="true" aria-label="Landmarks"',
+    );
   });
 
-  test("sections stay folded, and only those with something in them show", () => {
-    const empty = render();
-    expect(empty).not.toContain(VIEW_LIVE);
-    expect(empty).not.toContain(VIEW_MOVEMENT);
-    expect(empty).not.toContain(VIEW_ANATOMY);
+  test("Live, Movement and Anatomy are folded rows with their state on the right", () => {
+    expect(render()).not.toContain(VIEW_LIVE);
     const html = render(
-      {
-        heartChambers: { on: false, onToggle: nothing },
-        motion: {
-          clip: null,
-          clips: ["walk", "run"],
-          onSelect: nothing,
-          unavailable: "Motion is off with reduced motion.",
-          tempo: 120,
-          onTempo: nothing,
-          dayLines: null,
-        },
-      },
-      "Layers",
+      { heartChambers: { on: false, onToggle: nothing }, motion: MOTION },
+      { anatomy: "Layers" },
     );
     for (const title of [VIEW_LIVE, VIEW_MOVEMENT, VIEW_ANATOMY]) {
-      expect(html).toContain(`<summary>${title}</summary>`);
+      expect(html).toMatch(
+        new RegExp(`aria-expanded="false"[^>]*><span>${title}</span>`),
+      );
     }
-    expect(html).not.toContain("<details open");
-    expect(html).toContain(CHAMBERS_TOGGLE);
-    expect(html).toContain("Layers");
-    // A clip that cannot play says why, beside the grey chips, not only in a title.
-    expect(html).toMatch(/disabled=""[^>]*title="Motion is off with reduced motion."/);
-    expect(html).toContain('<p class="text-muted-foreground text-xs">Motion is off');
+    expect(html).toContain("Heartbeat off");
+    expect(html).toContain("Still");
+    // Folded: what is inside is not drawn.
+    expect(html).not.toContain("Layers");
+    expect(html).not.toContain(">Walk<");
+  });
+
+  test("the row states", () => {
+    expect(liveState(null)).toBe("Heartbeat off");
+    expect(liveState("hr")).toBe("Heartbeat on");
+    expect(liveState("glucose")).toBe("Glucose on");
+    expect(movementState(null)).toBe("Still");
+    expect(movementState("walk")).toBe("Walk");
   });
 });

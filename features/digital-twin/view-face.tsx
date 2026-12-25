@@ -1,8 +1,10 @@
 "use client";
 
-import { type ReactNode, type Ref, useEffect, useRef } from "react";
+import { ChevronRight } from "lucide-react";
+import { type ReactNode, type Ref, useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "@/infrastructure/ui-kit/button";
+import { Switch } from "@/infrastructure/ui-kit/switch";
 
 import { ENTER_ENVIRONMENT, EXIT_ENVIRONMENT } from "./environment/environment-copy";
 import { CHAMBERS_TOGGLE } from "./live/live-copy";
@@ -10,11 +12,16 @@ import { LiveVitalsControl } from "./live/live-vitals-control";
 import { DANCE_TEMPOS } from "./motion/dance";
 import { MOTION_LABEL, TEMPO_LABEL, tempoOption } from "./motion/motion-copy";
 import {
+  liveState,
+  movementState,
   VIEW_ANATOMY,
   VIEW_BACK,
+  VIEW_ESCAPE_KEY,
+  VIEW_LANDMARKS,
   VIEW_LIVE,
   VIEW_MOVEMENT,
   VIEW_RESET,
+  VIEW_RESET_KEY,
   VIEW_TITLE,
   VIEW_TURN,
   VIEW_ZOOM,
@@ -27,13 +34,24 @@ export type ViewFaceToolbar = Omit<
   "environmentRef" | "onReset" | "onZoom" | "onLiveInteract"
 >;
 
+type Section = "live" | "movement" | "anatomy";
+
+/** A key shown beside a row on a desktop (Esc, R); hidden on a phone, which has none. */
+const Key = ({ children }: Readonly<{ children: string }>) => (
+  <kbd className="twin-view-key" aria-hidden="true">
+    {children}
+  </kbd>
+);
+
 /**
- * View, the side panel's second face (redesign step 2): every control of the old "View
- * controls" fold and the anatomy controls that are not notices, in place of the panel's
- * tabs while it is open. It is fed the same props the toolbar got, so no logic moves:
- * Berk's beat, synced vessels and particles stay behind Live, the clips behind Movement.
- * It never opens by itself; ‹ and Escape turn the panel back, and focus goes to ‹ on open
- * (the caller returns it to the View button on close).
+ * View, the side panel's second face (redesign step 2, drawings 6-view-open and
+ * phone/3-view-phone): one row per control, the name on the left and the control on the
+ * right, in place of the panel while it is open. It is fed the same props the toolbar got,
+ * so no logic moves: Berk's beat, synced vessels and particles stay behind Live, the clips
+ * behind Movement. It never opens by itself; ‹ and Escape turn the panel back.
+ *
+ * `sheet`: drawn in the phone's bottom sheet, which has its own heading and close button,
+ * so the ‹ row goes and Back to the start is a whole button with no key.
  */
 export const ViewFace = ({
   id,
@@ -44,6 +62,7 @@ export const ViewFace = ({
   onLiveInteract,
   anatomy,
   environmentRef,
+  sheet = false,
 }: Readonly<{
   id: string;
   onClose: () => void;
@@ -54,19 +73,21 @@ export const ViewFace = ({
   /** The anatomy controls' View part (AnatomyControls part="view"), if anatomy is offered. */
   anatomy?: ReactNode;
   environmentRef?: Ref<HTMLButtonElement>;
+  sheet?: boolean;
 }>) => {
   const back = useRef<HTMLButtonElement>(null);
   const face = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState<ReadonlySet<Section>>(new Set());
+  const ids = useId();
   useEffect(() => {
-    // Opened at the foot of the panel, View scrolls into the panel's sight first; focus
-    // then goes to ‹ without a second jump.
+    if (sheet) return;
     face.current?.scrollIntoView({ block: "nearest" });
     back.current?.focus({ preventScroll: true });
-  }, []);
+  }, [sheet]);
   // Escape anywhere inside View turns the panel back (a listener: the section is not a control).
   useEffect(() => {
     const node = face.current;
-    if (!node) return;
+    if (!node || sheet) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.stopPropagation();
@@ -74,7 +95,7 @@ export const ViewFace = ({
     };
     node.addEventListener("keydown", onKey);
     return () => node.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, sheet]);
   const {
     autoRotate,
     onToggleRotate,
@@ -84,154 +105,206 @@ export const ViewFace = ({
     motion,
     environment,
   } = toolbar;
+  const toggle = (section: Section) =>
+    setOpen((now) => {
+      const next = new Set(now);
+      if (next.has(section)) next.delete(section);
+      else next.add(section);
+      return next;
+    });
+  const sectionRow = (
+    section: Section,
+    title: string,
+    state: string | null,
+    body: ReactNode,
+  ) => {
+    const shown = open.has(section);
+    const bodyId = `${ids}-${section}`;
+    return (
+      <div className="twin-view-group">
+        <button
+          type="button"
+          className="twin-view-row twin-view-row-button"
+          aria-expanded={shown}
+          aria-controls={shown ? bodyId : undefined}
+          onClick={() => toggle(section)}
+        >
+          <span className={shown ? "font-medium" : undefined}>{title}</span>
+          <span className="text-muted-foreground flex items-center gap-1">
+            {state}
+            <ChevronRight
+              aria-hidden="true"
+              className={`size-4 transition-transform ${shown ? "rotate-90" : ""}`}
+            />
+          </span>
+        </button>
+        {shown ? (
+          <div id={bodyId} className="twin-view-body">
+            {body}
+          </div>
+        ) : null}
+      </div>
+    );
+  };
   const live = liveVitals !== undefined || heartChambers !== undefined;
   return (
     <section id={id} aria-label={VIEW_TITLE} ref={face} className="twin-view-face">
-      <div className="flex items-center gap-1">
-        <Button
-          ref={back}
-          size="sm"
-          variant="ghost"
-          aria-label={VIEW_BACK}
-          onClick={onClose}
-          className="px-2"
-        >
-          ‹
-        </Button>
-        <h3 className="text-sm font-medium">{VIEW_TITLE}</h3>
-      </div>
-
-      <div className="twin-view-face-row">
-        <span className="text-muted-foreground text-xs">{VIEW_ZOOM}</span>
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-label="Zoom in"
-          onClick={() => onZoom("in")}
-        >
-          +
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-label="Zoom out"
-          onClick={() => onZoom("out")}
-        >
-          −
-        </Button>
-      </div>
-      <label className="twin-view-face-row text-xs">
-        <input
-          type="checkbox"
-          role="switch"
-          checked={autoRotate}
-          onChange={onToggleRotate}
-        />
-        {VIEW_TURN}
-      </label>
-      <div className="twin-view-face-row">
-        <Button size="sm" variant="secondary" onClick={onReset}>
-          {VIEW_RESET}
-        </Button>
-        {landmarks ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-pressed={landmarks.shown}
-            onClick={landmarks.onToggle}
-            className={`${PRESSED} aria-pressed:border`}
-          >
-            Landmarks
-          </Button>
-        ) : null}
-      </div>
-
-      {live ? (
-        <details className="twin-view-face-section">
-          <summary>{VIEW_LIVE}</summary>
-          <div className="twin-view-face-body">
-            {liveVitals ? (
-              <LiveVitalsControl model={liveVitals} onInteract={onLiveInteract} />
-            ) : null}
-            {heartChambers ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-pressed={heartChambers.on}
-                onClick={heartChambers.onToggle}
-                className={`${PRESSED} aria-pressed:border`}
-              >
-                {CHAMBERS_TOGGLE}
-              </Button>
-            ) : null}
-          </div>
-        </details>
-      ) : null}
-
-      {motion ? (
-        <details className="twin-view-face-section">
-          <summary>{VIEW_MOVEMENT}</summary>
-          <div className="twin-view-face-body">
-            <div
-              role="group"
-              aria-label={VIEW_MOVEMENT}
-              className="flex flex-wrap gap-1.5"
+      {sheet ? null : (
+        <div className="twin-view-row">
+          <span className="flex items-center gap-2">
+            <button
+              ref={back}
+              type="button"
+              aria-label={VIEW_BACK}
+              onClick={onClose}
+              className="twin-view-back"
             >
-              {motion.clips.map((clip) => (
-                <Button
-                  key={clip}
-                  size="sm"
-                  variant="ghost"
-                  aria-pressed={motion.clip === clip}
-                  disabled={motion.unavailable !== null}
-                  title={motion.unavailable ?? undefined}
-                  onClick={() => motion.onSelect(motion.clip === clip ? null : clip)}
-                  className={`${PRESSED} aria-pressed:border`}
-                >
-                  {MOTION_LABEL[clip]}
-                </Button>
-              ))}
-            </div>
-            {motion.unavailable ? (
-              <p className="text-muted-foreground text-xs">{motion.unavailable}</p>
-            ) : null}
-            {motion.clip === "dance" ? (
-              <label className="text-muted-foreground flex items-center gap-1 text-xs">
-                {TEMPO_LABEL}
-                <select
-                  value={motion.tempo}
-                  onChange={(event) => motion.onTempo(Number(event.target.value))}
-                  className="border-input bg-background text-foreground rounded-md border px-1 py-0.5 text-xs"
-                >
-                  {DANCE_TEMPOS.map((bpm) => (
-                    <option key={bpm} value={bpm}>
-                      {tempoOption(bpm)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
+              <ChevronRight aria-hidden="true" className="size-4 rotate-180" />
+            </button>
+            <h3 className="text-[0.9375rem] font-semibold">{VIEW_TITLE}</h3>
+          </span>
+          <Key>{VIEW_ESCAPE_KEY}</Key>
+        </div>
+      )}
+
+      <div className="twin-view-group twin-view-group-first">
+        <div className="twin-view-row">
+          <span>{VIEW_ZOOM}</span>
+          <span className="flex gap-2">
+            <button
+              type="button"
+              className="twin-view-square"
+              aria-label="Zoom out"
+              onClick={() => onZoom("out")}
+            >
+              −
+            </button>
+            <button
+              type="button"
+              className="twin-view-square"
+              aria-label="Zoom in"
+              onClick={() => onZoom("in")}
+            >
+              +
+            </button>
+          </span>
+        </div>
+        <div className="twin-view-row">
+          <span aria-hidden="true">{VIEW_TURN}</span>
+          <Switch checked={autoRotate} onChange={onToggleRotate} label={VIEW_TURN} />
+        </div>
+        {landmarks ? (
+          <div className="twin-view-row">
+            <span aria-hidden="true">{VIEW_LANDMARKS}</span>
+            <Switch
+              checked={landmarks.shown}
+              onChange={landmarks.onToggle}
+              label={VIEW_LANDMARKS}
+            />
           </div>
-        </details>
-      ) : null}
+        ) : null}
+        {sheet ? (
+          <Button variant="pill" size="md" className="twin-view-whole" onClick={onReset}>
+            {VIEW_RESET}
+          </Button>
+        ) : (
+          <button
+            type="button"
+            className="twin-view-row twin-view-row-button"
+            onClick={onReset}
+          >
+            <span>{VIEW_RESET}</span>
+            <Key>{VIEW_RESET_KEY}</Key>
+          </button>
+        )}
+      </div>
 
-      {anatomy ? (
-        <details className="twin-view-face-section">
-          <summary>{VIEW_ANATOMY}</summary>
-          <div className="twin-view-face-body">{anatomy}</div>
-        </details>
-      ) : null}
+      {live
+        ? sectionRow(
+            "live",
+            VIEW_LIVE,
+            liveState(liveVitals?.mode ?? null),
+            <>
+              {liveVitals ? (
+                <LiveVitalsControl model={liveVitals} onInteract={onLiveInteract} />
+              ) : null}
+              {heartChambers ? (
+                <div className="twin-view-row">
+                  <span aria-hidden="true">{CHAMBERS_TOGGLE}</span>
+                  <Switch
+                    checked={heartChambers.on}
+                    onChange={heartChambers.onToggle}
+                    label={CHAMBERS_TOGGLE}
+                  />
+                </div>
+              ) : null}
+            </>,
+          )
+        : null}
 
+      {motion
+        ? sectionRow(
+            "movement",
+            VIEW_MOVEMENT,
+            movementState(motion.clip),
+            <>
+              <div
+                role="group"
+                aria-label={VIEW_MOVEMENT}
+                className="flex flex-wrap gap-1.5"
+              >
+                {motion.clips.map((clip) => (
+                  <Button
+                    key={clip}
+                    size="sm"
+                    variant="ghost"
+                    aria-pressed={motion.clip === clip}
+                    disabled={motion.unavailable !== null}
+                    title={motion.unavailable ?? undefined}
+                    onClick={() => motion.onSelect(motion.clip === clip ? null : clip)}
+                    className={`${PRESSED} border-input border`}
+                  >
+                    {MOTION_LABEL[clip]}
+                  </Button>
+                ))}
+              </div>
+              {motion.unavailable ? (
+                <p className="text-muted-foreground text-xs">{motion.unavailable}</p>
+              ) : null}
+              {motion.clip === "dance" ? (
+                <label className="twin-view-row">
+                  <span>{TEMPO_LABEL}</span>
+                  <select
+                    value={motion.tempo}
+                    onChange={(event) => motion.onTempo(Number(event.target.value))}
+                    className="border-input bg-background text-foreground rounded-md border px-2 py-1 text-sm"
+                  >
+                    {DANCE_TEMPOS.map((bpm) => (
+                      <option key={bpm} value={bpm}>
+                        {tempoOption(bpm)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+            </>,
+          )
+        : null}
+
+      {anatomy ? sectionRow("anatomy", VIEW_ANATOMY, null, anatomy) : null}
+
+      {/* Until the full-screen pull request puts it on the picture, it has its own last row. */}
       {environment ? (
-        <div className="twin-view-face-row">
-          <Button
-            size="sm"
-            variant="secondary"
+        <div className="twin-view-group">
+          <button
+            type="button"
             ref={environmentRef}
+            className="twin-view-row twin-view-row-button"
             onClick={environment.onToggle}
           >
-            {environment.active ? EXIT_ENVIRONMENT : ENTER_ENVIRONMENT}
-          </Button>
+            <span>{environment.active ? EXIT_ENVIRONMENT : ENTER_ENVIRONMENT}</span>
+            <ChevronRight aria-hidden="true" className="text-muted-foreground size-4" />
+          </button>
         </div>
       ) : null}
     </section>

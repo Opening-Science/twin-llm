@@ -141,7 +141,10 @@ export const AnatomyControls = ({
   ct = NO_CT,
   apart = NO_APART,
   part = "all",
+  bare = false,
 }: Readonly<{
+  /** No frame of its own: drawn as part of the panel that holds it (View). */
+  bare?: boolean;
   /** The part to draw; see AnatomyPart. */
   part?: AnatomyPart;
   state: AnatomyState;
@@ -260,7 +263,9 @@ export const AnatomyControls = ({
   return (
     <section
       aria-label="Reference anatomy"
-      className={part === "view" ? undefined : "border-input rounded-md border p-3"}
+      className={
+        part === "view" || bare ? undefined : "border-input rounded-md border p-3"
+      }
     >
       {twoStop && inPanel ? (
         <div

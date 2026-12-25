@@ -1,10 +1,13 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
+import { createPortal } from "react-dom";
+import { SlidersHorizontal } from "lucide-react";
 import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -164,8 +167,10 @@ import { hasMeasured, measuredKit, type MeasuredKit } from "./measured-kit";
 import { type TwinContext } from "./page-sections";
 import { initialPanel, panelReducer } from "./panel-state";
 import { cn } from "@/infrastructure/ui";
+import { BottomSheet } from "@/infrastructure/ui-kit/bottom-sheet";
+import { useBelowLg } from "@/infrastructure/ui-kit/use-below-lg";
 import { ViewFace, type ViewFaceToolbar } from "./view-face";
-import { VIEW_BUTTON } from "./view-face-copy";
+import { VIEW_BUTTON, VIEW_CLOSE, VIEW_TITLE } from "./view-face-copy";
 import { ViewToolbar } from "./view-toolbar";
 import { TwinHeroViewport, useTwinHeroBodySex } from "./twin-hero-stage";
 import { useWheelGate, WHEEL_ZOOM_HINT } from "./wheel-zoom";
@@ -890,6 +895,31 @@ export const BodyLoopAvatar = ({
     setViewOpen(false);
     viewButtonRef.current?.focus();
   }, []);
+  // Below lg View is a docked sheet from the bottom; from lg the panel itself turns.
+  const belowLg = useBelowLg();
+  // In Your Twin the panel is the controls section around this viewer: while View is open
+  // everything else in it hides (globals.css) and View is drawn there. The section keeps
+  // its height, so nothing jumps, and its scroll comes back when View closes.
+  const [panelAnchor, setPanelAnchor] = useState<HTMLSpanElement | null>(null);
+  const [turnedPanel, setTurnedPanel] = useState<HTMLElement | null>(null);
+  const turnPanel = hero && viewOpen && !belowLg && !environment.active;
+  useLayoutEffect(() => {
+    const section = turnPanel
+      ? panelAnchor?.closest<HTMLElement>(".twin-workspace-controls")
+      : null;
+    if (!section) return;
+    const scrolled = section.scrollTop;
+    section.style.minHeight = `${section.offsetHeight}px`;
+    section.dataset.viewOpen = "";
+    section.scrollTop = 0;
+    setTurnedPanel(section);
+    return () => {
+      delete section.dataset.viewOpen;
+      section.style.minHeight = "";
+      section.scrollTop = scrolled;
+      setTurnedPanel(null);
+    };
+  }, [turnPanel, panelAnchor]);
   const [overlaysOpen, toggleOverlays] = usePanelOpen(PANEL_IDS.overlays);
   // G3b: a tap on the body picks a part, lights it and opens its card.
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -1604,6 +1634,7 @@ export const BodyLoopAvatar = ({
             aria-controls={viewOpen ? viewFaceId : undefined}
             onClick={() => (viewOpen ? closeView() : setViewOpen(true))}
           >
+            <SlidersHorizontal aria-hidden="true" className="size-4" />
             {VIEW_BUTTON}
           </button>
         )}
@@ -1644,7 +1675,10 @@ export const BodyLoopAvatar = ({
   const inEnvironment = environment.active;
   const viewer = (
     body: BodyModel,
-    rail: Readonly<{ anatomy: (part: AnatomyPart) => ReactNode; panel: BodyPanelProps }>,
+    rail: Readonly<{
+      anatomy: (part: AnatomyPart | "panel-bare") => ReactNode;
+      panel: BodyPanelProps;
+    }>,
   ) => {
     // The handlers that read refs go in as JSX props below (the React compiler allows only that).
     const toolbar: ViewFaceToolbar = {
@@ -1687,6 +1721,19 @@ export const BodyLoopAvatar = ({
         ? { on: chambersWanted, onToggle: toggleChambers }
         : undefined,
     };
+    const viewFace = (sheet: boolean) => (
+      <ViewFace
+        id={viewFaceId}
+        sheet={sheet}
+        onClose={closeView}
+        toolbar={toolbar}
+        onReset={resetView}
+        onZoom={zoom}
+        onLiveInteract={onUserRotate}
+        anatomy={rail.anatomy("view")}
+        environmentRef={environment.buttonRef}
+      />
+    );
     return (
       <div
         ref={environment.setContainer}
@@ -1748,25 +1795,37 @@ export const BodyLoopAvatar = ({
           Body and Organs toggle sits right under the body rather than after
           the cards; from lg the grid puts it beside the view (globals.css). */}
         {inEnvironment ? null : (
-          <TwinSidePanel
-            anatomy={rail.anatomy("panel")}
-            panel={rail.panel}
-            inControls={hero}
-            view={
-              viewOpen ? (
-                <ViewFace
-                  id={viewFaceId}
-                  onClose={closeView}
-                  toolbar={toolbar}
-                  onReset={resetView}
-                  onZoom={zoom}
-                  onLiveInteract={onUserRotate}
-                  anatomy={rail.anatomy("view")}
-                  environmentRef={environment.buttonRef}
-                />
-              ) : undefined
-            }
-          />
+          <>
+            <span ref={setPanelAnchor} hidden />
+            <TwinSidePanel
+              anatomy={rail.anatomy("panel")}
+              panel={rail.panel}
+              inControls={hero}
+              view={viewOpen && !belowLg && !hero ? viewFace(false) : undefined}
+            />
+            {turnedPanel
+              ? createPortal(
+                  <div className="twin-view-layer">
+                    {rail.anatomy("panel-bare")}
+                    <hr />
+                    {viewFace(false)}
+                  </div>,
+                  turnedPanel,
+                )
+              : null}
+            {belowLg ? (
+              <BottomSheet
+                open={viewOpen}
+                onClose={closeView}
+                label={VIEW_TITLE}
+                closeLabel={VIEW_CLOSE}
+                title={VIEW_TITLE}
+                modal={false}
+              >
+                {viewFace(true)}
+              </BottomSheet>
+            ) : null}
+          </>
         )}
         {inEnvironment ? null : (
           <>
@@ -1956,9 +2015,10 @@ export const BodyLoopAvatar = ({
             viewer(
               { kind: "demo", url: demoUrl },
               {
-                anatomy: (part: AnatomyPart) => (
+                anatomy: (part: AnatomyPart | "panel-bare") => (
                   <AnatomyControls
-                    part={part}
+                    part={part === "panel-bare" ? "panel" : part}
+                    bare={part === "panel-bare"}
                     compact={!environment.active}
                     twoStop
                     state={anatomy.state}
@@ -2151,9 +2211,10 @@ export const BodyLoopAvatar = ({
                     viewer(
                       { kind: "scan", url: `/api/vitronic/avatar/${snapshot.id}` },
                       {
-                        anatomy: (part: AnatomyPart) => (
+                        anatomy: (part: AnatomyPart | "panel-bare") => (
                           <AnatomyControls
-                            part={part}
+                            part={part === "panel-bare" ? "panel" : part}
+                            bare={part === "panel-bare"}
                             compact={!environment.active}
                             twoStop
                             state={anatomy.state}
