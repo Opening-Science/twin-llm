@@ -237,23 +237,48 @@ export const TakeApartLayerNames = ({ store }: Readonly<{ store: TakeApartStore 
   );
 };
 
-/** Whose pieces these are, what is missing and their credits: under the slider, never pinned. */
-export const TakeApartNotes = ({
+/** The credit of every source among the pieces on screen; nothing while the body is whole. */
+export const TakeApartCredits = ({
   store,
   female,
 }: Readonly<{ store: TakeApartStore; female: boolean }>) => {
-  const { t, status, sources, surface } = useTakeApart(store);
+  const { t, status, sources } = useTakeApart(store);
   if (t === 0 || status !== "ready") return null;
   // Her own ribcage is drawn only when its placed copy loaded: the text follows what is drawn.
   const ribcage = sources.includes("s0859");
-  const mixed = mixedBonesLine(
-    female,
-    ribcage,
-    surface === "scan" || surface === "scan-missing",
-  );
-  // The open scan's own surface is said in one line, not credited as a source.
+  // The open scan's own surface is said in one line (TakeApartNotes), not credited as a source.
   const credited = sources.filter(
     (source): source is Exclude<TakeApartSource, "scan"> => source !== "scan",
+  );
+  return (
+    <ul className="text-muted-foreground mt-1 space-y-1 text-xs leading-snug">
+      {credited.map((source) => (
+        <li key={source}>
+          {takeApartSourceRole(source, female, ribcage)}:{" "}
+          {takeApartCredit(source, female)}
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+/** Whose pieces these are and what is missing: under the slider, never pinned. */
+export const TakeApartNotes = ({
+  store,
+  female,
+  credits,
+}: Readonly<{
+  store: TakeApartStore;
+  female: boolean;
+  /** With the credits in a fold of their own: only where no Source fold holds them (full screen). */
+  credits: boolean;
+}>) => {
+  const { t, status, sources, surface } = useTakeApart(store);
+  if (t === 0 || status !== "ready") return null;
+  const mixed = mixedBonesLine(
+    female,
+    sources.includes("s0859"),
+    surface === "scan" || surface === "scan-missing",
   );
   return (
     <div className="text-muted-foreground mt-1 space-y-1 text-xs leading-snug">
@@ -262,19 +287,14 @@ export const TakeApartNotes = ({
       {surface === "scan-missing" ? <p>{TAKE_APART_SCAN_SURFACE_MISSING}</p> : null}
       {/* The vessel tree is BodyParts3D's on both bodies. */}
       <p>{TAKE_APART_NECK_NOTE}</p>
-      <details>
-        <summary className="hover:text-foreground cursor-pointer">
-          {TAKE_APART_SOURCES}
-        </summary>
-        <ul className="mt-1 space-y-1">
-          {credited.map((source) => (
-            <li key={source}>
-              {takeApartSourceRole(source, female, ribcage)}:{" "}
-              {takeApartCredit(source, female)}
-            </li>
-          ))}
-        </ul>
-      </details>
+      {credits ? (
+        <details>
+          <summary className="hover:text-foreground cursor-pointer">
+            {TAKE_APART_SOURCES}
+          </summary>
+          <TakeApartCredits store={store} female={female} />
+        </details>
+      ) : null}
     </div>
   );
 };

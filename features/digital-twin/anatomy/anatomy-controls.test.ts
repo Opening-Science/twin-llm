@@ -20,6 +20,7 @@ import {
   TAKE_APART,
   TAKE_APART_MIXED_BONES,
   TAKE_APART_NECK_NOTE,
+  TAKE_APART_SOURCES,
   TAKE_APART_MIXED_BONES_NO_RIBCAGE,
   TAKE_APART_RESET,
   TAKE_APART_STOP_NAMES,
@@ -48,6 +49,7 @@ import {
   createTakeApartStore,
   TAKE_APART_START,
 } from "./take-apart-store";
+import { TakeApartCredits } from "./take-apart-slider";
 
 const ALL_INSTALLED = { bodyparts3d: true, "hra-f": true, "hra-m": true } as const;
 
@@ -667,7 +669,15 @@ describe("AnatomyControls parts (View in the panel's second face)", () => {
     const notes = renderPart("notes", state, apart);
     expect(notes).toContain('aria-live="polite"');
     expect(notes).toContain(TAKE_APART_NECK_NOTE);
-    expect(notes).toContain("BodyParts3D");
+    // The page's one Source fold lists the pieces' credits; full screen has only this one.
+    expect(notes).not.toContain("<details");
+    expect(renderPart("all", state, apart)).toContain(`${TAKE_APART_SOURCES}</summary>`);
+    const credits = () =>
+      renderToStaticMarkup(createElement(TakeApartCredits, { store, female: true }));
+    expect(credits().match(/<li>/g)).toHaveLength(2);
+    expect(credits()).toContain("BodyParts3D");
+    store.set({ t: 0 });
+    expect(credits()).toBe("");
     expect(notes).not.toContain('type="range"');
     expect(notes).not.toContain("<section");
   });

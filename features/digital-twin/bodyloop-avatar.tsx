@@ -62,6 +62,7 @@ import {
   createTakeApartStore,
   takeApartMissing,
 } from "./anatomy/take-apart-store";
+import { TakeApartCredits } from "./anatomy/take-apart-slider";
 import { AnatomyLayers } from "./anatomy/anatomy-layers";
 import { readScanFrame } from "./anatomy/scan-frame";
 import { captureScanCamera } from "./day/scan-camera-handoff";
@@ -1930,6 +1931,8 @@ export const BodyLoopAvatar = ({
         }
         className="twin-chat-fold"
       >
+        {/* Taken apart: the pieces' credits first, then the page's. */}
+        <TakeApartCredits store={takeApart} female={apartControl.female} />
         {sources}
         {anatomy.state.requested ? atlasCredit : null}
         {isDemo ? annyLine : null}

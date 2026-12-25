@@ -338,7 +338,11 @@ export const AnatomyControls = ({
           {apart.missing === "hra" ? TAKE_APART_NEEDS_HRA : TAKE_APART_NEEDS_BODYPARTS3D}
         </p>
       ) : apart.store ? (
-        <TakeApartNotes store={apart.store} female={apart.female} />
+        <TakeApartNotes
+          store={apart.store}
+          female={apart.female}
+          credits={part === "all"}
+        />
       ) : null}
       {twoStop && ct.available && ct.on && inView ? (
         <div className="mt-2 space-y-2">
