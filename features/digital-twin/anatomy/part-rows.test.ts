@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { HIGHLIGHT_HIDDEN } from "./anatomy-copy";
 import { type AnatomyState, initialAnatomyState } from "./anatomy-state";
 import { highlightOptions } from "./highlight-options";
-import { partRows, partsNote } from "./part-rows";
+import { hasSystemsOnly, partRows, partsNote } from "./part-rows";
 
 const load: AnatomyState["load"] = {
   kind: "ready",
@@ -37,6 +37,12 @@ describe("partRows", () => {
     ]);
     expect(partRows({ kind: "idle" })).toEqual([]);
   });
+});
+
+test("only a loaded atlas without organs is one of systems only", () => {
+  expect(hasSystemsOnly({ ...load, groups: [] })).toBe(true);
+  expect(hasSystemsOnly(load)).toBe(false);
+  expect(hasSystemsOnly({ kind: "idle" })).toBe(false);
 });
 
 describe("partsNote", () => {

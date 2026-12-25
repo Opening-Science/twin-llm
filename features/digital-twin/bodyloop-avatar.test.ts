@@ -554,9 +554,10 @@ describe("BodyLoop avatar viewer", () => {
 describe("TwinSidePanel", () => {
   // The inline path beside the canvas, which a server render never reaches
   // (no WebGL there), so it is rendered on its own here.
-  const render = (tab: PanelTab | null, view?: string) =>
+  const render = (tab: PanelTab | null, view?: string, inControls = false) =>
     renderToStaticMarkup(
       createElement(TwinSidePanel, {
+        inControls,
         view: view ? createElement("p", null, view) : undefined,
         anatomy: createElement(AnatomyControls, {
           state: initialAnatomyState,
@@ -621,6 +622,30 @@ describe("TwinSidePanel", () => {
     expect(markup).not.toContain("absolute inset-0");
     expect(markup).not.toContain("overflow-y-auto rounded-md border p-2");
     expect(render("measures")).not.toMatch(/<div hidden="">/);
+  });
+
+  test("in Your Twin its boxes give way, so the pinned group holds down the whole panel", () => {
+    const boxes = (markup: string) =>
+      /^<div class="([^"]*)"><div class="([^"]*)"><div class="twin-panel-top/
+        .exec(markup)
+        ?.slice(1);
+    expect(boxes(render(null, undefined, true))).toEqual(["contents", "contents"]);
+    expect(boxes(render(null))?.join(" ")).not.toContain("contents");
+  });
+
+  test("Source has one place: with the viewer while it is in the page, else at the foot", () => {
+    const source = viewerSource();
+    expect(source).toContain("const sourceInViewer = hero && panelAnchor !== null;");
+    expect(source).toMatch(
+      /\{sourceInViewer \? <div[^>]*>\{sourceFold\}<\/div> : null\}/,
+    );
+    expect(source).toContain("{inChat || sourceInViewer ? null : sourceFold}");
+  });
+
+  test("Source credits the CT reference alone while it stands in for the body", () => {
+    const source = viewerSource();
+    expect(source).toContain("{anatomy.state.requested || ctShown ? atlasCredit : null}");
+    expect(source).toContain("{isDemo && !ctShown ? annyLine : null}");
   });
 
   test("the kept tab wins over Parts; Body and Organs stay above it", () => {

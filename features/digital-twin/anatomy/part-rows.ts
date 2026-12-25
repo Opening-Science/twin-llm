@@ -26,6 +26,10 @@ export const partRows = (load: AnatomyState["load"]): readonly PanelRow[] => {
   );
 };
 
+/** A loaded atlas without single organs (the male one), so a search finds only systems. */
+export const hasSystemsOnly = (load: AnatomyState["load"]): boolean =>
+  load.kind === "ready" && load.groups.length === 0;
+
 /** Says so when the lit part is hidden by a layer or system switch. */
 export const partsNote = (
   state: Pick<

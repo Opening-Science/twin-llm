@@ -245,19 +245,30 @@
     scroll-margin-top: calc(var(--twin-panel-top, 8.75rem) + 0.25rem);
   }
 }
-/* Where the picture is pinned over the panel, the group stands under the picture. */
+/* Where the picture is pinned over the panel, the group stands under the picture; in a
+   low window (a phone on its side) the two would cover the panel, so it scrolls away. */
 @container replay (min-width: 42rem) and (max-width: 61.999rem) {
+  .twin-workspace-controls:has(.take-apart-range) {
+    --twin-pinned: calc(var(--page-block) + min(var(--twin-pane-height), 45svh));
+    --twin-pinned-group: 0px;
+  }
   .twin-workspace-controls:has(.take-apart-range) .twin-panel-top {
-    top: calc(var(--page-block) + min(var(--twin-pane-height), 45svh));
+    position: static;
   }
   .twin-workspace-controls:has(.take-apart-range)
     :is(.twin-body-panel, button, a, input, select, summary, li, [tabindex]):not(
       .twin-panel-top *
     ) {
-    scroll-margin-top: calc(
-      var(--page-block) + min(var(--twin-pane-height), 45svh) +
-        var(--twin-panel-top, 8.75rem) + 0.25rem
-    );
+    scroll-margin-top: calc(var(--twin-pinned) + var(--twin-pinned-group) + 0.25rem);
+  }
+  @media (min-height: 48rem) {
+    .twin-workspace-controls:has(.take-apart-range) {
+      --twin-pinned-group: var(--twin-panel-top, 8.75rem);
+    }
+    .twin-workspace-controls:has(.take-apart-range) .twin-panel-top {
+      position: sticky;
+      top: var(--twin-pinned);
+    }
   }
 }
 

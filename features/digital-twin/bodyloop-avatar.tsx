@@ -75,7 +75,7 @@ import { CtReferenceScene } from "./anatomy/ct-reference-scene";
 import { fullBodyVesselsOn } from "./anatomy/standalone-vasculature";
 import { demoStanceFor, fittedAvailable, fittedShown } from "./anatomy/fitted-option";
 import { highlightOptions, highlightValue } from "./anatomy/highlight-options";
-import { partRows, partsNote } from "./anatomy/part-rows";
+import { hasSystemsOnly, partRows, partsNote } from "./anatomy/part-rows";
 import {
   BodyPanel,
   type BodyPanelProps,
@@ -1925,7 +1925,7 @@ export const BodyLoopAvatar = ({
   // A scan focused on skin loads no atlas and has no credit of its own.
   const [sourceOpen, toggleSource] = sourcePanel;
   const sourceFold =
-    sources || isDemo || anatomy.state.requested ? (
+    sources || isDemo || anatomy.state.requested || ctShown ? (
       <CollapsiblePanel
         label={SOURCE_FOLD}
         open={inChat ? chatFold.source : sourceOpen}
@@ -1939,10 +1939,13 @@ export const BodyLoopAvatar = ({
         {/* Taken apart: the pieces' credits first, then the page's. */}
         <TakeApartCredits store={takeApart} female={apartControl.female} />
         {sources}
-        {anatomy.state.requested ? atlasCredit : null}
-        {isDemo ? annyLine : null}
+        {/* The CT reference stands in for the atlas and the demo body: its credit alone. */}
+        {anatomy.state.requested || ctShown ? atlasCredit : null}
+        {isDemo && !ctShown ? annyLine : null}
       </CollapsiblePanel>
     ) : null;
+  // The anchor is there exactly while the viewer stands in the page, so Source has one place.
+  const sourceInViewer = hero && panelAnchor !== null;
   const viewer = (
     body: BodyModel,
     rail: Readonly<{
@@ -2101,8 +2104,7 @@ export const BodyLoopAvatar = ({
                   card: partCard,
                   // Taken apart, the atlas that lights is not drawn, so there is no list.
                   rows: organsOn && !apartOn ? partRows(atlasLoad) : [],
-                  systemsOnly:
-                    atlasLoad.kind === "ready" && atlasLoad.groups.length === 0,
+                  systemsOnly: hasSystemsOnly(atlasLoad),
                   note: organsOn && !apartOn ? partsNote(anatomy.state) : null,
                   prompt: apartOn ? PANEL_APART_PROMPT : undefined,
                   selectedId: highlightValue(anatomy.state.highlight),
@@ -2214,6 +2216,8 @@ export const BodyLoopAvatar = ({
           {inChat && !environment.active ? sourceFold : null}
           {environment.active ? partCard : null}
         </div>
+        {/* In this column with the pinned group, so the group stays over an open Source too. */}
+        {sourceInViewer ? <div className="-mt-3">{sourceFold}</div> : null}
         {inEnvironment ? (
           <div className="twin-environment-rail">
             {/* The panels open by screen size on entry (environment-state.ts). */}
@@ -2531,7 +2535,7 @@ export const BodyLoopAvatar = ({
           ) : null}
         </>
       )}
-      {inChat ? null : sourceFold}
+      {inChat || sourceInViewer ? null : sourceFold}
     </div>
   );
 };
