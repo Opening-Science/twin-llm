@@ -51,7 +51,12 @@ import {
   CT_REFERENCE_LABEL,
   CT_REFERENCE_NOTE,
 } from "./anatomy-copy";
-import { type AnatomyAction, type AnatomyLoad, type AnatomyState } from "./anatomy-state";
+import {
+  type AnatomyAction,
+  type AnatomyLoad,
+  type AnatomyState,
+  organsViewOn,
+} from "./anatomy-state";
 import { ATLAS_LOOKS } from "./atlas-look";
 import { atlasSexNote } from "./atlas-sex";
 import { highlightOptions, selectedHighlightValue } from "./highlight-options";
@@ -254,9 +259,7 @@ export const AnatomyControls = ({
               className="chip"
               aria-pressed={
                 !(ct.available && ct.on) &&
-                (stop.layer === "organs"
-                  ? state.targetDepth >= 1.5
-                  : state.targetDepth < 1.5)
+                (stop.layer === "organs") === organsViewOn(state.targetDepth, false)
               }
               disabled={notInstalled}
               onClick={() => {
