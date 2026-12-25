@@ -148,12 +148,46 @@ exactly.
    top layer), kept 16 px inside the window edges, no taller than the space
    left, scrolling inside if longer;
 7. look the same: popover background, 1 px border, 14 px corner, the one float
-   shadow (see below), 8 px from their button, at most 320 px wide or the window
-   less 32 px;
-8. never move the page under them when they open.
+   shadow (see below), 8 px from their button, at most 320 px wide (a picker
+   with search and rows, 400 px) or the window less 32 px;
+8. never move the page under them when they open;
+9. have **one scroll area**: a title or search field at the top and a footer
+   stay pinned, and only the list between them scrolls. The height comes from
+   the space the screen has, `min(var(--radix-popover-content-available-height), 36rem)`,
+   never a fixed height on lists inside. Radix's collision handling stays on
+   (`collisionPadding` 16), so the popup opens up or down, wherever there is
+   room, rather than a fixed side;
+10. hold **no native `<select>`** and open **no second popover**. A choice
+    inside a popup is an inline list under its row, or a second face of the
+    same popup with a Back button (as View does). A native select opens the
+    system's own menu over its row and ignores the app's type and theme.
 
 On a phone (under 768 px) a popover with more than a short list opens as a
 sheet instead.
+
+**Pickers with search** (choosing a model, a person, a skill) are a popover
+of this kind:
+
+- Built on `ui-kit/popover`; a sheet on phones. The list follows the combobox
+  pattern: the search field keeps focus, the arrow keys move through rows,
+  Enter chooses, and the number of results is announced.
+- Search field pinned at the top: Interface size, 36 px high (44 px on touch),
+  a search icon and the words "Search models" or the like. Escape first clears
+  the search, then closes. On phones it does not take focus on its own, so the
+  keyboard does not cover the list.
+- Sections with an Eyebrow heading and a thin rule between them.
+- A row is at least 44 px high, 8 px above and below, 12 px at the sides, and
+  has three parts: on the left the name (Interface, Medium) with any mark as a
+  word in a small outlined chip ("Tested by us"), never colour alone; under it a
+  Caption line in mono with the facts ("5.2 GB · needs 8 GB memory"); on the
+  right one action. The action is a Download button (32 px, 44 px on touch);
+  while downloading, a thin progress bar under the row, the percentage and a
+  Cancel button; when ready, the row can be chosen and the chosen row shows a
+  tick. A row that cannot be used says why in its Caption line ("needs more
+  memory than this Mac has").
+- The size is always shown before Download is pressed.
+- The button that opens the picker shows the current choice in a short form;
+  the full name is in its accessible name and tooltip.
 
 **Disclosures** are closed by default, open and close only with their own
 summary row (at least 44 px on touch, with a chevron), and push the content
