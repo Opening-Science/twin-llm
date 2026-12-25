@@ -25,7 +25,13 @@ import type { ChartPoint } from "./interactive-chart";
 import { DEFAULT_TOLERANCE, insight, type InsightMetric } from "./insight";
 import { EVENING_MINUTES } from "./local-clock";
 import { pointsByPrefix, scoreBand, type Metric } from "./metric-utils";
-import { asComparison, MIN_USUAL_DAYS, usualRange } from "./usual-range";
+import {
+  asComparison,
+  MIN_USUAL_DAYS,
+  TREND_DAYS,
+  usualRange,
+  type UsualRange,
+} from "./usual-range";
 import type {
   BedtimeNight,
   NightDetail,
@@ -493,11 +499,16 @@ const spanWords = (count: number, latest: string, today: string): string => {
 };
 
 /** How a graph card's usual, band and sentence are worked out, in plain words. */
-const workedOut = (series: Series, earlier: number, hasRange: boolean): string[] => {
+const workedOut = (
+  series: Series,
+  { earlier, days: drawn, usual }: UsualRange,
+): string[] => {
+  // The usual counts the 28 days before the latest; the graph draws 28 with it.
+  const notDrawn = earlier > drawn.filter((d) => d.value !== null).length - 1;
   const share = formatNumber((series.tolerance ?? DEFAULT_TOLERANCE) * 100, 0);
-  return hasRange
+  return usual
     ? [
-        `Usual is the middle value (the median) of the ${days(earlier)} with a reading in the 28 days before the latest one.`,
+        `Usual is the middle value (the median) of the ${days(earlier)} with a reading in the 28 days before the latest one.${notDrawn ? ` The graph draws ${TREND_DAYS} days with the latest one, so the oldest day counted is not drawn.` : ""}`,
         `The grey band is your usual range. At least half of those days are inside it, and it is never narrower than ${share}% of the usual value on each side.`,
         "The sentence, the usual number and the graph all use this range. It describes your own days, not a healthy range.",
       ]
@@ -555,7 +566,7 @@ const todayCard = (
       formatDate(range.days[0]!.date, "short"),
       formatDate(now.latest.date, "short"),
     ],
-    workedOut: workedOut(series, range.earlier, usual !== null),
+    workedOut: workedOut(series, range),
   };
 };
 

@@ -197,6 +197,9 @@ describe("the graph cards: steps, heart rate and HRV", () => {
       high: 8_400,
       label: "Usual range 7,600 to 8,400 steps",
     });
+    expect(steps.workedOut[0]).toBe(
+      "Usual is the middle value (the median) of the 28 days with a reading in the 28 days before the latest one. The graph draws 28 days with the latest one, so the oldest day counted is not drawn.",
+    );
     expect(steps.workedOut[1]).toContain("never narrower than 5%");
     expect(trend(OURA, "daily:sleep.hr.").workedOut[1]).toContain(
       "never narrower than 3%",
@@ -210,7 +213,10 @@ describe("the graph cards: steps, heart rate and HRV", () => {
     );
     expect(card.span).toBe("Last 14 days");
     expect(card.reference.label).toBe("Usual (13 days)");
-    expect(card.workedOut[0]).toContain("the 13 days with a reading");
+    // Every day counted is drawn here, so nothing is said about one that is not.
+    expect(card.workedOut[0]).toBe(
+      "Usual is the middle value (the median) of the 13 days with a reading in the 28 days before the latest one.",
+    );
   });
 
   test("a latest reading some days old is not called the last days", () => {
