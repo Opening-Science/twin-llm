@@ -187,7 +187,7 @@ The caption says the reading in words. Each effect has one colour, never a warni
 colour. Reduced motion freezes sweeps and waves and shows a steady soft light
 in place of the ring. A caption at the top of the chart column, beside the view
 (under it on a phone), says in words what each effect shows, and keeps the
-place of the tallest caption its replay will show, so the cards below never jump. For sodium and potassium it says the sweep shows the kidneys' role in
+place of the tallest caption its replay will show, so the cards below do not jump as its lines come and go. They still move when that place itself changes: in a range over 14 days, whose days load as the replay reaches them, and while the body is taken apart or its atlas loads, when no effect is drawn. For sodium and potassium it says the sweep shows the kidneys' role in
 filtering them, not where they are, since both are held throughout the body. The demo's 27 October has a synthetic panel to try it, spread over
 the day two or so markers at a time so the effects follow one another: a stool
 sample at 07:10 (calprotectin), total cholesterol with the morning draw at

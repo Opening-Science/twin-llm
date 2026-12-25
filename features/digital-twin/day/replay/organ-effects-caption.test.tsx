@@ -85,3 +85,50 @@ test("the caption keeps the place of every caption its replay will show", async 
   expect(showing.match(/<section/g)).toHaveLength(1);
   expect(places(showing)).toEqual([["Liver"]]);
 });
+
+test("in a range, ripples share a line and a day that loads later adds its caption's place", async () => {
+  const { ReplayProvider } = await import("../../replay/replay-provider");
+  const { ReplayOrganEffectsCaption } = await import("./your-day-vitals-panel");
+  const { yourDayReplayFixtures } = await import("../data/your-day-replay-demo");
+  const { selection } = yourDayReplayFixtures().find(
+    ({ selection }) => selection.day === "2026-10-27",
+  )!;
+  const HOUR = 3_600_000;
+  const sample = (label: string, day: string, clock: string) => {
+    const at = Date.parse(`${day}T${clock}:00Z`);
+    return {
+      ...cues[0]!,
+      effect: "ripple" as const,
+      color: "#ffffff",
+      label,
+      at,
+      startMs: at,
+      endMs: at + 3 * HOUR,
+    };
+  };
+  const render = (shown: ReturnType<typeof sample>[]) =>
+    renderToStaticMarkup(
+      <ReplayProvider
+        selection={selection}
+        span={{ start: "2026-10-27", end: "2026-11-20" }}
+        organCueLists={[{ chartId: "synthetic", selection, cues: shown }]}
+      >
+        <ReplayOrganEffectsCaption range />
+      </ReplayProvider>,
+    );
+  const places = (html: string) => html.match(/data-organ-effects-place/g)?.length ?? 0;
+  const first = [
+    sample("Sodium", "2026-10-27", "14:00"),
+    sample("Potassium", "2026-10-27", "14:00"),
+  ];
+  const before = render(first);
+  // One sample time is one line, and the note speaks of a range.
+  expect(before).toMatch(/<li>Sampled at \d\d:\d\d: Sodium, Potassium<\/li>/);
+  expect(before).toContain("three hours");
+  expect(places(before)).toBe(1);
+  // The same caption on another day needs no place of its own; a new one does.
+  const again = sample("Sodium", "2026-11-15", "14:30");
+  const alsoAgain = sample("Potassium", "2026-11-15", "14:30");
+  expect(places(render([...first, again, alsoAgain]))).toBe(1);
+  expect(places(render([...first, sample("SHBG", "2026-11-18", "09:00")]))).toBe(2);
+});

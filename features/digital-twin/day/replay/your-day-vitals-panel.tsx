@@ -303,7 +303,7 @@ function organEffectLines(cues: readonly AtlasOrganCue[], zone: string) {
   ];
 }
 
-const CAPTION_TEXT = "text-muted-foreground px-2 py-2 text-xs";
+const CAPTION_TEXT = "text-muted-foreground px-2 py-2 text-xs tabular-nums";
 
 function OrganEffectsText({
   lines,
@@ -327,7 +327,8 @@ function OrganEffectsText({
  * scrolling and covers nothing drawn. Every caption this replay will show lies
  * unseen in the same grid cell, so the place is as tall as the tallest one at
  * any width, and the cards below do not jump as lines come and go. A replay
- * without organ effects keeps no place.
+ * without organ effects keeps no place; nor does one whose effects are not
+ * drawn (`drawnOrganCueLists`), and a long range's place can grow as days load.
  */
 export function ReplayOrganEffectsCaption({ range }: Readonly<{ range: boolean }>) {
   const { selection, status } = useReplaySnapshot();

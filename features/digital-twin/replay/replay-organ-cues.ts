@@ -92,13 +92,25 @@ export function normalizeOrganCues(
 /**
  * What shows at each cue's start: every set of effects the replay shows
  * together, or a larger one (an effect ending only takes away from a set).
+ * One pass in time order, so a long range with many readings stays quick; each
+ * set keeps the cues' own order.
  */
 export function organCueSets(
   cues: readonly ReplayOrganCue[],
 ): readonly (readonly ReplayOrganCue[])[] {
-  return [...new Set(cues.map(({ startMs }) => startMs))].map((at) =>
-    cues.filter(({ startMs, endMs }) => startMs <= at && at < endMs),
-  );
+  const timed = cues
+    .map((cue, place) => ({ cue, place }))
+    .sort((a, b) => a.cue.startMs - b.cue.startMs);
+  const sets: ReplayOrganCue[][] = [];
+  let showing: typeof timed = [];
+  for (let next = 0; next < timed.length;) {
+    const at = timed[next]!.cue.startMs;
+    showing = showing.filter(({ cue }) => at < cue.endMs);
+    while (timed[next]?.cue.startMs === at) showing.push(timed[next++]!);
+    showing.sort((a, b) => a.place - b.place);
+    sets.push(showing.map(({ cue }) => cue));
+  }
+  return sets;
 }
 
 export const createActiveOrganSelector = (cues: readonly ReplayOrganCue[]) =>

@@ -4,6 +4,7 @@ import {
   type ChartOrganCueList,
   createActiveOrganSelector,
   normalizeOrganCues,
+  organCueSets,
   type ReplayOrganCue,
 } from "./replay-organ-cues";
 
@@ -60,4 +61,22 @@ test("malformed cues are dropped with a warning", () => {
   ).toEqual([]);
   expect(warn).toHaveBeenCalledTimes(bad.length);
   warn.mockRestore();
+});
+
+test("the sets hold what shows at every start, in the cues' own order", () => {
+  const cue = (label: string, startMs: number, endMs: number) => ({
+    ...gauge,
+    label,
+    startMs,
+    endMs,
+  });
+  const names = (cues: readonly ReplayOrganCue[]) =>
+    organCueSets(cues).map((set) => set.map(({ label }) => label).join(""));
+  expect(names([])).toEqual([]);
+  // Not in time order: B starts first; A joins; C starts as B ends; D is alone.
+  const cues = [cue("A", 20, 60), cue("B", 10, 30), cue("C", 30, 50), cue("D", 90, 99)];
+  expect(names(cues)).toEqual(["B", "AB", "AC", "D"]);
+  // The same as asking the replay at each start.
+  const active = createActiveOrganSelector(cues);
+  expect(organCueSets(cues)).toEqual([10, 20, 30, 90].map((at) => [...active(at)]));
 });
