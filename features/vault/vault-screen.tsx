@@ -9,9 +9,13 @@ import { HoldToSubmit } from "@/infrastructure/ui-kit/hold-to-submit";
 
 import { VAULT_COPY } from "./vault-copy";
 import {
+  clearReloadMark,
   errorFrom,
+  freshAddress,
+  type MarkStore,
   newPassphraseProblem,
   recoveryCodeIn,
+  reloadIfUnlocked,
   VAULT_ROUTE,
   type VaultStep,
 } from "./vault-screen-model";
@@ -22,13 +26,30 @@ import {
  * recovery, the new recovery code once. On load it asks the server whether
  * this browser is already unlocked, because the unlock cookie is
  * SameSite=Strict and is not sent when the page was reached from another
- * site (an OAuth return); a reload from here sends it.
+ * site (an OAuth return); a reload from here sends it. It reloads by itself
+ * once at most (`mayReloadOnce`): if the page is still locked after that,
+ * the form stays, whatever the reason.
  *
  * Using the recovery code replaces the passphrase and the recovery code for
  * good, so that form submits only through a completed press and hold (#350).
  */
 
-const reload = () => window.location.replace(window.location.href);
+const reload = () => window.location.replace(freshAddress(window.location.href));
+
+/** This tab's sessionStorage, or null where the browser refuses it. */
+const sessionStore = (): MarkStore | null => {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+};
+
+/** After the person unlocked, set up or recovered: reload, and allow one automatic reload again. */
+const reloadAfterUnlock = () => {
+  clearReloadMark(sessionStore());
+  reload();
+};
 
 const LockGlyph = () => (
   <svg
@@ -103,7 +124,12 @@ const CodeStep = ({
         />
         {VAULT_COPY.codeSaved}
       </label>
-      <Button variant="primary" type="button" disabled={!saved} onClick={reload}>
+      <Button
+        variant="primary"
+        type="button"
+        disabled={!saved}
+        onClick={reloadAfterUnlock}
+      >
         {VAULT_COPY.continue}
       </Button>
     </>
@@ -113,7 +139,13 @@ const CodeStep = ({
 export const VaultScreen = ({
   initialStep,
   headingLevel = 1,
-}: Readonly<{ initialStep: VaultStep; headingLevel?: 1 | 2 }>) => {
+  fromAnotherSite = false,
+}: Readonly<{
+  initialStep: VaultStep;
+  headingLevel?: 1 | 2;
+  /** Another site led to this page request, so the unlock cookie was not sent. */
+  fromAnotherSite?: boolean;
+}>) => {
   const Heading = headingLevel === 2 ? "h2" : "h1";
   const [step, setStep] = useState<VaultStep>(initialStep);
   const [passphrase, setPassphrase] = useState("");
@@ -126,15 +158,25 @@ export const VaultScreen = ({
   const [tries, setTries] = useState(0);
 
   useEffect(() => {
-    void fetch("/api/vault/status", { credentials: "same-origin" })
-      .then((response) => response.json())
-      .then((body: unknown) => {
-        if (typeof body === "object" && body !== null) {
-          if (Reflect.get(body, "status") === "unlocked") reload();
-        }
-      })
-      .catch(() => undefined);
-  }, []);
+    // Once only: a page that is still locked after it keeps the form. React
+    // runs this twice in development; the first run is over by its cleanup.
+    let shown = true;
+    void reloadIfUnlocked({
+      status: () =>
+        fetch("/api/vault/status", { credentials: "same-origin" }).then((response) =>
+          response.json(),
+        ),
+      store: sessionStore(),
+      fromAnotherSite,
+      href: window.location.href,
+      now: Date.now(),
+      stillShown: () => shown,
+      reload: (address) => window.location.replace(address),
+    });
+    return () => {
+      shown = false;
+    };
+  }, [fromAnotherSite]);
 
   const goTo = (next: VaultStep) => {
     setStep(next);
@@ -173,7 +215,7 @@ export const VaultScreen = ({
         setStep("code");
         return;
       }
-      reload();
+      reloadAfterUnlock();
     } catch {
       setError(VAULT_COPY.failed);
     } finally {

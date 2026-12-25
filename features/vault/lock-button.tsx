@@ -7,6 +7,7 @@ import { Button } from "@/infrastructure/ui-kit/button";
 
 import { lockVault } from "./lock-flow";
 import { VAULT_COPY } from "./vault-copy";
+import { freshAddress } from "./vault-screen-model";
 
 /**
  * The lock control at the foot of the sidebar (#142). Unlocked, it locks the
@@ -37,7 +38,7 @@ export const LockButton = ({ unlocked }: Readonly<{ unlocked: boolean }>) => {
         })
           .then((ok) => {
             if (!ok) throw new Error("lock refused");
-            window.location.replace(window.location.href);
+            window.location.replace(freshAddress(window.location.href));
           })
           .catch(() => setFailed(true));
       }}
