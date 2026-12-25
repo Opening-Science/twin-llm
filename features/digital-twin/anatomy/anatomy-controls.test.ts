@@ -9,6 +9,7 @@ import {
   ANATOMY_CHANGES_NOTE,
   ATLAS_COVERAGE_NOTE,
   TAKE_APART_COVERAGE_NOTE,
+  TAKE_APART_NEEDS_BODYPARTS3D,
   TAKE_APART_NEEDS_HRA,
   ANATOMY_FIT_FAILED,
   TAKE_APART,
@@ -37,7 +38,11 @@ import {
 } from "./demo-copy";
 import { highlightOptions, highlightValue } from "./highlight-options";
 import { type TakeApartSource } from "./take-apart-pieces";
-import { createTakeApartStore, TAKE_APART_START } from "./take-apart-store";
+import {
+  type ApartMissing,
+  createTakeApartStore,
+  TAKE_APART_START,
+} from "./take-apart-store";
 
 const ALL_INSTALLED = { bodyparts3d: true, "hra-f": true, "hra-m": true } as const;
 
@@ -530,7 +535,7 @@ describe("Take apart (#935)", () => {
 });
 
 describe("Take apart on the untouched page: the male on BodyParts3D", () => {
-  const html = (missing: boolean) =>
+  const html = (missing: ApartMissing) =>
     renderToStaticMarkup(
       createElement(AnatomyControls, {
         state: {
@@ -555,13 +560,51 @@ describe("Take apart on the untouched page: the male on BodyParts3D", () => {
 
   test("the slider is offered there too", () => {
     expect(initialAnatomyState.atlasId).toBe("bodyparts3d");
-    expect(html(false)).toContain(TAKE_APART);
-    expect(html(false)).toContain('type="range"');
+    expect(html(null)).toContain(TAKE_APART);
+    expect(html(null)).toContain('type="range"');
   });
 
   test("with the HRA atlas not installed, one line says so instead", () => {
-    expect(html(true)).not.toContain('type="range"');
-    expect(html(true)).toContain(TAKE_APART_NEEDS_HRA);
+    expect(html("hra")).not.toContain('type="range"');
+    expect(html("hra")).toContain(TAKE_APART_NEEDS_HRA);
+  });
+});
+
+describe("Take apart on HRA without BodyParts3D", () => {
+  const html = (atlasId: "hra-m" | "hra-f", missing: ApartMissing) =>
+    renderToStaticMarkup(
+      createElement(AnatomyControls, {
+        state: { ...initialAnatomyState, atlasId, requested: true, targetDepth: 3 },
+        installed: { ...ALL_INSTALLED, bodyparts3d: missing !== "bodyparts3d" },
+        dispatch: () => undefined,
+        onInteract: () => undefined,
+        twoStop: true,
+        apart: {
+          available: true,
+          store: createTakeApartStore(TAKE_APART_START),
+          female: atlasId === "hra-f",
+          reducedMotion: false,
+          missing,
+        },
+      }),
+    ).replaceAll("&#x27;", "'");
+
+  test("one line instead of the slider, and no promise of BodyParts3D's skeleton", () => {
+    for (const atlasId of ["hra-m", "hra-f"] as const) {
+      const without = html(atlasId, "bodyparts3d");
+      expect(without).not.toContain('type="range"');
+      expect(without).toContain(TAKE_APART_NEEDS_BODYPARTS3D);
+      expect(without).not.toContain(TAKE_APART_COVERAGE_NOTE);
+      // The atlas's own coverage note stays.
+      expect(without).toContain(ATLAS_COVERAGE_NOTE[atlasId] ?? "missing");
+    }
+  });
+
+  test("with BodyParts3D the slider and the note are as before", () => {
+    const installed = html("hra-m", null);
+    expect(installed).toContain('type="range"');
+    expect(installed).toContain(TAKE_APART_COVERAGE_NOTE);
+    expect(installed).not.toContain(TAKE_APART_NEEDS_BODYPARTS3D);
   });
 });
 

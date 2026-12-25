@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 import {
   EMPTY_ONBOARDING,
+  loadChatDisabledSources,
+  loadDisabledSources,
   loadOnboardingOrEmpty,
   needsOnboarding,
   type OnboardingUserState,
@@ -41,6 +43,35 @@ describe("needsOnboarding", () => {
     });
     expect(result).toBe(false);
     expect(logged).toEqual(["[onboarding] could not read completion TypeError"]);
+  });
+});
+
+describe("the sources a person switched off, for a chat turn", () => {
+  const stored = (disabledSources: readonly string[]) => async () => ({
+    disabledSources,
+    optedInSources: [],
+  });
+  const failing = async () => {
+    throw new TypeError("synthetic: connection lost");
+  };
+
+  test("a read that works gives the stored choices, as Settings shows them", async () => {
+    for (const choices of [[], ["gbd"], ["wearable-analytics", "gbd"]]) {
+      const chat = await loadChatDisabledSources("user-1", stored(choices));
+      expect(chat).toEqual(await loadDisabledSources("user-1", stored(choices)));
+      expect(chat.includes("wearable-analytics")).toBe(
+        choices.includes("wearable-analytics"),
+      );
+    }
+  });
+
+  test("a read that fails holds the wearable readings back", async () => {
+    expect(await loadChatDisabledSources("user-1", failing)).toContain(
+      "wearable-analytics",
+    );
+    expect(await loadDisabledSources("user-1", failing)).not.toContain(
+      "wearable-analytics",
+    );
   });
 });
 
