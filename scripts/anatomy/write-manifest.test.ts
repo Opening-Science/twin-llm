@@ -56,7 +56,7 @@ describe("the anatomy manifest step after `next build`", () => {
 
   test("offers to download exactly what anatomy:fetch downloads", async () => {
     // The same pins: what `anatomy:fetch` fetches with no selection is what the
-    // manifest marks "fetch" with nothing withheld (the skeleton has no address yet).
+    // manifest marks "fetch" with nothing withheld.
     const names: string[] = [];
     await runAnatomyFetch(
       ["--check"],

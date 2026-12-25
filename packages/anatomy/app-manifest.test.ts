@@ -83,6 +83,15 @@ describe("the Mac app's anatomy manifest", () => {
     expect(files.find(({ id }) => id === "s0859")?.delivery).toBe("fetch");
   });
 
+  test("every download made from CC BY work carries its licence address", () => {
+    const files = new Map(anatomyManifest(pins, []).files.map((f) => [f.id, f]));
+    for (const id of ["bodyparts3d", "hra-f", "hra-m", "glucose-particles", "s0859"]) {
+      expect(files.get(id)?.licenceUrl).toBe(
+        "https://creativecommons.org/licenses/by/4.0/",
+      );
+    }
+  });
+
   test("ships inside the app only what the build setting names", () => {
     const { files } = anatomyManifest(pins, ["hra-f", "nerves.hra-f"]);
     const bundled = files

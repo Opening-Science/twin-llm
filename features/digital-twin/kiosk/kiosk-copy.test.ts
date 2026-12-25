@@ -12,14 +12,14 @@ describe("kioskAnatomyCredit", () => {
   it("credits HRA and the BodyParts3D vessels fitted into it, with the licence, link and changes", () => {
     for (const id of ["hra-m", "hra-f"] as const) {
       expect(kioskAnatomyCredit(id)).toBe(
-        "Anatomy: HuBMAP Human Reference Atlas (humanatlas.io) and BodyParts3D, © The Database Center for Life Science, both CC BY 4.0; changed by open-twin-xr and TwinLLM.",
+        "Anatomy: HuBMAP Human Reference Atlas (humanatlas.io) and BodyParts3D, © The Database Center for Life Science, both CC BY 4.0 (creativecommons.org/licenses/by/4.0); changed by open-twin-xr and TwinLLM.",
       );
     }
   });
 
   it("credits BodyParts3D alone when the kiosk falls back to it", () => {
     expect(kioskAnatomyCredit("bodyparts3d")).toBe(
-      "Anatomy: BodyParts3D, © The Database Center for Life Science, CC BY 4.0; changed by open-twin-xr and TwinLLM.",
+      "Anatomy: BodyParts3D, © The Database Center for Life Science, CC BY 4.0 (creativecommons.org/licenses/by/4.0); changed by open-twin-xr and TwinLLM.",
     );
   });
 

@@ -1334,7 +1334,7 @@
   }
 
   .recap-body {
-    @apply flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-6 pt-4 pb-4;
+    @apply relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-6 pt-4 pb-4;
     animation: recap-in 600ms ease-out;
   }
 
@@ -1370,6 +1370,16 @@
 
   .recap-fine {
     @apply text-muted-foreground text-xs;
+  }
+
+  /* The anatomy's credit, one line in the card's bottom margin: it takes no
+     room from the twin, however short the screen. */
+  .recap-credit {
+    @apply text-muted-foreground absolute inset-x-6 bottom-0 truncate text-[0.6875rem] leading-4;
+  }
+
+  .recap-credit a {
+    @apply underline underline-offset-2;
   }
 
   .recap-spacer {

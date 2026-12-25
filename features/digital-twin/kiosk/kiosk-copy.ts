@@ -77,21 +77,23 @@ export const kioskHintText = (hint: KioskHint): string => {
  * from (`KioskTwin`'s `onAtlas`), BodyParts3D too when its vessels are
  * fitted into an HRA body. A short form of the pinned credits in
  * packages/anatomy/manifest.ts, so it fits under the card on a small portrait
- * screen: it still names the makers, the copyright, the licence, a link and
- * that the models were changed, as CC BY 4.0 asks. Null until the atlas has
- * loaded.
+ * screen: it still names the makers, the copyright, the licence and its
+ * address, and that the models were changed, as CC BY 4.0 asks. The address
+ * is plain text: a press anywhere on the kiosk moves the day on. Null until
+ * the atlas has loaded.
  */
 export const KIOSK_CREDIT_BODYPARTS3D =
   "BodyParts3D, © The Database Center for Life Science";
 export const KIOSK_CREDIT_HRA = "HuBMAP Human Reference Atlas (humanatlas.io)";
+export const KIOSK_CREDIT_LICENCE = "CC BY 4.0 (creativecommons.org/licenses/by/4.0)";
 export const KIOSK_CREDIT_CHANGES = "changed by open-twin-xr and TwinLLM";
 
 export const kioskAnatomyCredit = (atlasId: AtlasId | null): string | null => {
   if (atlasId === null) return null;
   if (ATLASES[atlasId].scheme !== "hra")
-    return `Anatomy: ${KIOSK_CREDIT_BODYPARTS3D}, CC BY 4.0; ${KIOSK_CREDIT_CHANGES}.`;
+    return `Anatomy: ${KIOSK_CREDIT_BODYPARTS3D}, ${KIOSK_CREDIT_LICENCE}; ${KIOSK_CREDIT_CHANGES}.`;
   const vessels = kioskFullBodyVessels(atlasId)
     ? ` and ${KIOSK_CREDIT_BODYPARTS3D}, both`
     : ",";
-  return `Anatomy: ${KIOSK_CREDIT_HRA}${vessels} CC BY 4.0; ${KIOSK_CREDIT_CHANGES}.`;
+  return `Anatomy: ${KIOSK_CREDIT_HRA}${vessels} ${KIOSK_CREDIT_LICENCE}; ${KIOSK_CREDIT_CHANGES}.`;
 };
