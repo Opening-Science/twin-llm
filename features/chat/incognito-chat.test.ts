@@ -278,8 +278,8 @@ describe("POST /api/chat/incognito", () => {
     expect(run.db.writes.filter(({ table }) => table !== "audit_events")).toEqual([]);
     expect(run.db.reads).toEqual([
       `users ${ACTOR}`,
-      `wearables synthetic ${APP_USER}`,
       `disabled sources ${APP_USER}`,
+      `wearables synthetic ${APP_USER}`,
       `audit_events incognito-${RANDOM}`,
     ]);
   });
