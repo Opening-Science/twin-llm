@@ -15,7 +15,7 @@ import { type AtlasOrganCue } from "../../replay/replay-organ-cues";
 import { type YourDayChartId } from "../charts/your-day-charts";
 import { PARTICLE_KINDS, type ParticleKind } from "../charts/your-day-particle-sources";
 import { type YourDayCameraRequest } from "../your-day-camera";
-import { TwinHeroDayViewer } from "../../twin-hero-stage";
+import { TwinHeroDayViewer, TwinStageCaption } from "../../twin-hero-stage";
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { type YourDayOrgan } from "../your-day-viewer";
 import {
@@ -217,12 +217,14 @@ export function YourDayVitalsPanel({
           showVitals={heart !== undefined || particles.length > 0}
           cameraRequest={cameraRequest}
         />
-        <OrganEffectsCaption
-          cues={organCues}
-          playing={playing}
-          zone={selection.time_zone}
-          range={carryLabs}
-        />
+        <TwinStageCaption>
+          <OrganEffectsCaption
+            cues={organCues}
+            playing={playing}
+            zone={selection.time_zone}
+            range={carryLabs}
+          />
+        </TwinStageCaption>
       </section>
       {(personal ||
         visibleSourceControls.length > 0 ||
@@ -331,14 +333,17 @@ export function OrganEffectsCaption({
       {lines.length > 0 && (
         <section
           aria-label={YOUR_DAY_COPY.organEffects.region}
-          className="text-muted-foreground px-2 pt-2 text-xs"
+          // A card over the stage's dark foot, readable in both themes.
+          className="bg-card/90 text-card-foreground rounded-md p-2 text-xs shadow-sm"
         >
           <ul className="space-y-0.5">
             {lines.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
-          <p className="mt-1">{YOUR_DAY_COPY.organEffects.note(range)}</p>
+          <p className="text-muted-foreground mt-1">
+            {YOUR_DAY_COPY.organEffects.note(range)}
+          </p>
         </section>
       )}
       <p className="sr-only" aria-live="polite" data-organ-effects-live="">
