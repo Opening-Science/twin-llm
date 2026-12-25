@@ -60,9 +60,10 @@ export const BodyView = ({
   const demo = spec.body === "demo";
   return (
     <div className="flex flex-col gap-2">
-      {/* The picture is 270 px here, as in the twin card, so it shows whole with its
-          View button as the card opens; nothing in the card scrolls under a finger. */}
-      <div className="compare-view-body h-[min(380px,60vh)] overflow-hidden">
+      {/* Grows with its content, so the pickers, the 270 px picture with its View button
+          and an open View all show whole; nothing in the card scrolls under a finger. The
+          picture's height is held from the start, so the thread does not jump as it loads. */}
+      <div className="compare-view-body min-h-[270px]">
         <Avatar
           initialFocus={focus}
           {...(demo ? { initialSubjectId: DEMO_SUBJECT_ID } : {})}
