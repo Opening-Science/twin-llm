@@ -5,8 +5,7 @@ and panels, popups, screen widths, touch and contrast. Colours, typefaces and
 the logo are in [brand.md](brand.md); this page builds on it and does not
 repeat it.
 
-Status: **draft, waiting for Peter's approval.** Nothing in the code follows it
-yet.
+Status: draft. Nothing in the code follows it yet.
 
 Units: px is a screen pixel; rem is the root text size, 16 px (so 1rem = 16 px,
 and on the booth panel, where the root doubles, everything doubles with it).
@@ -279,7 +278,7 @@ Apple's guidance):
 Motion stays near zero: popups open without animation or with a fade under
 150 ms, and every animation respects "reduce motion".
 
-## What Peter will see change
+## What will change on screen
 
 The token layer itself changes nothing on screen. The area pull requests that
 follow bring these visible changes:
@@ -302,11 +301,9 @@ follow bring these visible changes:
    popover, and the hand-made menus moved onto it), then cards, then
    headings and type, then the five places: Twin, Body, My health, Lab,
    Settings.
-3. A file another chat owns is changed by that chat, following this page; the
-   design system chat checks it against this page.
+3. Each change is checked against this page.
 4. Every area pull request lists what it touches, keeps every function, and
-   carries before and after pictures at the five widths, light and dark, saved
-   in `~/Developer/scratch/redesign-before-after/` for the redesign PDF.
+   carries before and after pictures at the five widths, light and dark.
 
 The audit behind this page (counts, file and line examples, clashes) was taken
 on 25 December 2026 at commit 0bba9614.
