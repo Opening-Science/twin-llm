@@ -3280,19 +3280,22 @@
   }
 }
 
-/* Unlayered, so it wins over the viewer's own height utility: inside the
-   chat card the 3D view is shorter than on the Digital Twin page. */
 /* In a chat answer the card may be one of two or three side by side, too narrow for the
-   18rem panel beside the picture: the picture and the panel stack, each the card's width.
-   Unlayered, so it wins over the grid's column and row utilities. */
-.compare-view-body .twin-view-grid {
-  grid-template-columns: minmax(0, 1fr);
-}
-.compare-view-body .twin-view-grid > * {
-  grid-column: auto;
-  grid-row: auto;
+   18rem panel beside the picture: below 40rem the picture and the panel stack, each the
+   card's width; a wide single answer keeps them side by side. Unlayered, so it wins over
+   the grid's column and row utilities. */
+@container pickers (width < 40rem) {
+  .compare-view-body .twin-view-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compare-view-body .twin-view-grid > * {
+    grid-column: auto;
+    grid-row: auto;
+  }
 }
 
+/* Unlayered, so it wins over the viewer's own height utility: inside the
+   chat card the 3D view is shorter than on the Digital Twin page. */
 .compare-twin-body .wearables-hero,
 .compare-view-body .wearables-hero {
   height: 270px;
