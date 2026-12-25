@@ -52,7 +52,7 @@ const SAME_UNIT = new Map([
 
 export const unitIdentity = (unit: string) => SAME_UNIT.get(unit) ?? unit;
 
-/** `code`: the reading's LOINC code, where it has one; a rule kept to some codes needs it. */
+/** `code`: the reading's LOINC code, where it has one; a rule's exceptions (`except`) go by it. */
 export function chartUnitFor(unit: string, label: string, code: string | null = null) {
   const found = CHART_UNITS.get(unit);
   const rule = code !== null && found?.except?.().has(code) ? undefined : found;
