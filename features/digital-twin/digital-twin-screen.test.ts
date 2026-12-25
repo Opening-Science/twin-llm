@@ -223,6 +223,10 @@ describe("DigitalTwinScreen", () => {
       const markup = html({ enabled: false }, bodyEmpty, demoContext, hero);
       const body = markup.indexOf(`>${BODY_TWIN}</h2>`);
       const source = markup.indexOf(`<span>${SOURCE_FOLD}</span>`);
+      // Closed at first, in the same place on the body page and off it.
+      expect(markup).toMatch(
+        new RegExp(`aria-expanded="false"[^>]*>\\s*<span>${SOURCE_FOLD}</span>`),
+      );
       const note = markup.indexOf(SOURCES_NOTE.replace("'", "&#x27;"));
       const genome = markup.indexOf(`>${GENOME_TWIN}</h2>`);
       expect(body).toBeGreaterThan(-1);

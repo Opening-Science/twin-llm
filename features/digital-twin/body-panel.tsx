@@ -24,6 +24,12 @@ import { groupedMarkerRows, groupedMeasureRows, measureValueText } from "./scan-
 
 export const BODY_PANEL_LABEL = "Scan details";
 export const PANEL_SEARCH_LABEL = "Search";
+/** What each tab's search finds, shown in the empty field. */
+export const PANEL_SEARCH_HINT: Readonly<Record<PanelTab, string>> = {
+  parts: "Find an organ or body system",
+  biomarkers: "Find a biomarker",
+  measures: "Find a measurement",
+};
 export const PANEL_EMPTY = "None shown.";
 export const PANEL_NO_MATCH = "Nothing matches.";
 /** What an open panel says when it has nothing to list yet. */
@@ -543,6 +549,7 @@ export const BodyPanel = ({
         <Field
           type="search"
           label={PANEL_SEARCH_LABEL}
+          placeholder={PANEL_SEARCH_HINT[activeTab]}
           value={query}
           onChange={(event) => onPanel({ type: "query", query: event.target.value })}
         />

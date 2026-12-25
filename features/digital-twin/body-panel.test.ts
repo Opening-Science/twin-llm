@@ -26,6 +26,7 @@ import {
   propertyRows,
   type PanelRow,
   PANEL_NO_MATCH,
+  type PanelTab,
   type PartsModel,
 } from "./body-panel";
 import { initialPanel } from "./panel-state";
@@ -508,6 +509,24 @@ describe("Biomarkers tab", () => {
   test("search reaches the extra words: LOINC code and Anchor id", () => {
     expect(filterRows(rows, "2571-8").map((row) => row.id)).toEqual(["bm:BM-383"]);
     expect(filterRows(rows, "bm-107").map((row) => row.id)).toEqual(["bm:BM-107"]);
+  });
+
+  test("the empty search field says what it finds, beside its label", () => {
+    const hint = (tab: PanelTab) =>
+      attr(
+        tags(
+          panel({
+            parts: parts({ rows: PART_ROWS }),
+            biomarkers: model(),
+            panel: { ...initialPanel, tab },
+          }),
+          "input",
+        )[0]!,
+        "placeholder",
+      );
+    expect(hint("parts")).toBe("Find an organ or body system");
+    expect(hint("biomarkers")).toBe("Find a biomarker");
+    expect(hint("measures")).toBe("Find a measurement");
   });
 
   test("the tabs read Parts, Biomarkers, Measurements; the Demo has the first two", () => {

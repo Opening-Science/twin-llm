@@ -160,13 +160,8 @@
   }
   .twin-workspace[data-view="twin"]
     .twin-workspace-controls
-    :is(.twin-pick-card-panel, button, a, input, select) {
+    :is(.twin-body-panel, button, a, input, select) {
     scroll-margin-top: calc(var(--page-block) + var(--twin-pane-height) + 1rem);
-  }
-}
-@container replay (min-width: 42rem) and (max-width: 61.999rem) {
-  .twin-workspace[data-view="twin"]:has(.take-apart-range) .twin-pick-card-panel {
-    scroll-margin-top: calc(var(--page-block) + 45svh + 1rem);
   }
 }
 
@@ -241,8 +236,25 @@
     padding-block: 0.75rem;
     background: var(--card);
   }
-  .twin-workspace-controls :is(.twin-pick-card-panel, .twin-body-panel button) {
-    scroll-margin-top: 9rem;
+  /* What is scrolled to stands under that group: the switch alone, or the slider too. */
+  .twin-workspace-controls :is(.twin-body-panel, .twin-body-panel button) {
+    scroll-margin-top: 4.25rem;
+  }
+  .twin-workspace-controls:has(.take-apart-range)
+    :is(.twin-body-panel, .twin-body-panel button) {
+    scroll-margin-top: 8.75rem;
+  }
+}
+/* Where the picture is pinned over the panel, the group stands under the picture. */
+@container replay (min-width: 42rem) and (max-width: 61.999rem) {
+  .twin-workspace-controls:has(.take-apart-range) .twin-panel-top {
+    top: calc(var(--page-block) + min(var(--twin-pane-height), 45svh));
+  }
+  .twin-workspace-controls:has(.take-apart-range)
+    :is(.twin-body-panel, .twin-body-panel button) {
+    scroll-margin-top: calc(
+      var(--page-block) + min(var(--twin-pane-height), 45svh) + 8.75rem
+    );
   }
 }
 

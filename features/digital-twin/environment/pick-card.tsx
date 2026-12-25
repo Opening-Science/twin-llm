@@ -198,7 +198,9 @@ const PanelPartCard = ({
 }: CardProps & Readonly<{ reveal: boolean }>) => {
   const cardRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (reveal) cardRef.current?.scrollIntoView({ block: "nearest" });
+    // From the tabs down, so nothing above the card is cut in half.
+    if (reveal)
+      cardRef.current?.closest(".twin-body-panel")?.scrollIntoView({ block: "start" });
   }, [props.picked, reveal]);
   return <CardBox {...props} cardRef={cardRef} className="twin-pick-card-panel" />;
 };

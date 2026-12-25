@@ -991,7 +991,7 @@ export const BodyLoopAvatar = ({
     };
   }, [turnPanel, panelAnchor]);
   const [overlaysOpen, toggleOverlays] = usePanelOpen(PANEL_IDS.overlays);
-  const sourcePanel = usePanelOpen(PANEL_IDS.sources);
+  const sourcePanel = usePanelOpen(PANEL_IDS.sources, false);
   // G3b: a tap on the body picks a part, lights it and opens its card.
   const [picked, setPicked] = useState<Picked | null>(null);
   // On the body page (not a chat card, where several bodies may stand): R puts the body
@@ -1879,8 +1879,9 @@ export const BodyLoopAvatar = ({
       </a>
     </p>
   );
-  // Where the data and the bodies come from, with the licences, in one fold: closed in a chat
-  // card; elsewhere at the foot of the panel, open until the person closes it (remembered).
+  // Where the data and the bodies come from, with the licences, in one fold, closed at
+  // first. At the foot of the panel, or in a chat card in the picture's column; outside the
+  // chat it stays as the person leaves it.
   // A scan focused on skin loads no atlas and has no credit of its own.
   const [sourceOpen, toggleSource] = sourcePanel;
   const sourceFold =
