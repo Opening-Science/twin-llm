@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 import { cn } from "@/infrastructure/ui";
 
 /**
- * A `.surface` with one of three fixed padding steps.
+ * A `.surface` (the card background, border and 20 px card corner) with one of
+ * the design system's three card paddings: narrow 12, medium 16, wide 20 px
+ * (docs/design-system.md, "Cards and panels").
  *
  * Cards had been drawn by hand as `border rounded-xl px-4 py-4`, which skipped
  * the card background `.surface` gives and let padding drift per screen.
@@ -17,9 +19,9 @@ import { cn } from "@/infrastructure/ui";
 export type CardPadding = "sm" | "md" | "lg";
 
 const PADDING: Readonly<Record<CardPadding, string>> = {
-  sm: "p-3",
-  md: "p-4",
-  lg: "p-6",
+  sm: "p-card-narrow",
+  md: "p-card",
+  lg: "p-card-wide",
 };
 
 export type CardProps = Readonly<{
