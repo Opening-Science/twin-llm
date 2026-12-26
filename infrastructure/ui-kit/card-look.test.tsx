@@ -32,6 +32,10 @@ describe("every card has the card corner", () => {
     expect(rule("  .surface")).toContain("border-radius: var(--radius-card);");
   });
 
+  test("the scan page's picture matches the card beside it", () => {
+    expect(rule(".scan-stage")).toContain("border-radius: var(--radius-card);");
+  });
+
   test.each([".task-toast", ".activity-panel", ".prompt-form", ".your-day-replay-bar"])(
     "%s is not a card and keeps the 14 px corner",
     (selector) => {
