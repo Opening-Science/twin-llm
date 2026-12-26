@@ -65,7 +65,8 @@ export type ShowMyPeriodResult = Readonly<{
   resting_hr: WearableTrendResult | ToolRefusal;
   hrv: WearableTrendResult | ToolRefusal;
   recovery: "not recorded";
-  thresholds: Readonly<{ status: "placeholder"; reviewer: string }>;
+  /** No reviewer's name, as in `show_my_day`. */
+  thresholds: Readonly<{ status: "placeholder" }>;
   timezone: "UTC";
 }>;
 
@@ -189,7 +190,7 @@ export const runShowMyPeriod = (
         resting_hr: trendOf("resting_hr", rows, window),
         hrv: trendOf("hrv", rows, window),
         recovery: "not recorded",
-        thresholds: { status: DAY_THRESHOLDS.status, reviewer: DAY_THRESHOLDS.reviewer },
+        thresholds: { status: DAY_THRESHOLDS.status },
         timezone: "UTC",
       };
     },

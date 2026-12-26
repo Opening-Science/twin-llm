@@ -53,8 +53,12 @@ export type ShowMyDayResult = Readonly<{
   sensor_lag: string | null;
   beats: readonly DayBeat[];
   red_windows: readonly RedWindow[];
-  /** The thresholds behind the red windows, and who still has to confirm them. */
-  thresholds: Readonly<{ status: "placeholder"; reviewer: string }>;
+  /**
+   * The thresholds behind the red windows wait to be confirmed. The reviewer in
+   * `day-thresholds.json` is left out: the model reads this result, and an
+   * answer would repeat the name.
+   */
+  thresholds: Readonly<{ status: "placeholder" }>;
   activity: "not recorded";
   /** Beat and red-window times are UTC wall-clock times. */
   timezone: "UTC";
@@ -152,7 +156,7 @@ export const runShowMyDay = (
           : null,
         beats: dayBeats(readings, input.profile),
         red_windows: redWindows(readings, input.profile),
-        thresholds: { status: DAY_THRESHOLDS.status, reviewer: DAY_THRESHOLDS.reviewer },
+        thresholds: { status: DAY_THRESHOLDS.status },
         activity: "not recorded",
         timezone: "UTC",
       };

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { AppendInput } from "@/packages/audit/append";
 
+import { DAY_THRESHOLDS } from "./day-beats";
 import MOCK_DAY from "./fixtures/mock-day.json";
 import type { ObservationRecord, QueryToolPorts, SubjectScopeRow } from "./ports";
 import { mixedUnits, ROW_CAP_EXCEEDED } from "./refusals";
@@ -119,6 +120,8 @@ describe("show_my_day", () => {
   test("the mock day: beats, one red window, audited with 28 rows", async () => {
     const { ports, audits, queries } = fakePorts();
     const result = (await runShowMyDay(synthetic, INPUT, ports)) as ShowMyDayResult;
+    // The model reads the result, so the reviewer's name stays out of all of it.
+    expect(JSON.stringify(result)).not.toContain(DAY_THRESHOLDS.reviewer);
     expect(queries).toEqual([
       {
         subjectRef: SUBJECT,
@@ -147,7 +150,7 @@ describe("show_my_day", () => {
           thresholds: "placeholder",
         },
       ],
-      thresholds: { status: "placeholder", reviewer: "Robin" },
+      thresholds: { status: "placeholder" },
       activity: "not recorded",
       timezone: "UTC",
     });
@@ -207,7 +210,7 @@ describe("show_my_day", () => {
         sensor_lag: null,
         beats: [],
         red_windows: [],
-        thresholds: { status: "placeholder", reviewer: "Robin" },
+        thresholds: { status: "placeholder" },
         activity: "not recorded",
         timezone: "UTC",
       },
