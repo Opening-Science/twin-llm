@@ -91,10 +91,18 @@ export const isCutOff = (organ: ScanOrgan): boolean =>
   (organ.cut_off?.length ?? 0) > 0 ||
   organ.volume_ml === null;
 
+/** The one organ measured in a scan, when it is exactly one; null otherwise. */
+export const onlyMeasured = (organs: readonly ScanOrgan[]): ScanOrgan | null => {
+  const measured = organs.filter((organ) => !isAbsent(organ) && !isCutOff(organ));
+  return measured.length === 1 ? (measured[0] ?? null) : null;
+};
+
 export const manifestSchema = z
   .object({
     format: z.literal(SCAN_FORMAT),
     id: z.string().regex(SCAN_ID),
+    /** The page's title for this scan, e.g. "Abdominal scan"; the page says "Scans" without it. */
+    title: z.string().min(1).max(60).optional(),
     source: z.object({
       dataset: z.string().min(1).max(120),
       subject: z.string().min(1).max(40),

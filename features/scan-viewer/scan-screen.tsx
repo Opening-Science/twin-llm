@@ -1,7 +1,10 @@
+import { onlyMeasured } from "./manifest";
 import { ScanSwitch } from "./scan-switch";
 import { ScanViewer } from "./scan-viewer";
 import {
   brokenScan,
+  EXAMPLE_CHIP,
+  exampleChipSource,
   NO_SCAN_BODY,
   NO_SCAN_HEADING,
   SCAN_INTRO,
@@ -10,7 +13,13 @@ import {
 import type { ScanEntry, ScanList } from "./scan-store";
 import { ScreenModeBar } from "./screen-mode-bar";
 
-/** The scans page: the screen-mode bar, then one scan, with a plain message when none is installed. */
+/**
+ * The scans page (redesign drawing 4-scan-page): the scan's title with an
+ * "Example scan · open data, <licence>" chip where the person picker will go, then one
+ * scan. Every scan here is another person's open-data scan, never the
+ * person's own, so nothing on it is added to their numbers. A plain message
+ * when none is installed.
+ */
 export const ScanScreen = ({
   list,
   chosen,
@@ -24,12 +33,28 @@ export const ScanScreen = ({
   const scans = list.state === "ready" ? list.scans : [];
   const shown: ScanEntry | undefined =
     scans.find((scan) => scan.id === chosen) ?? scans.find((scan) => scan.ok) ?? scans[0];
+  const title = shown?.ok === true ? (shown.manifest.title ?? SCAN_TITLE) : SCAN_TITLE;
 
   return (
     <div className="page-wide page-stack">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-display">{SCAN_TITLE}</h1>
-        <p className="text-muted-foreground max-w-prose">{SCAN_INTRO}</p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-2">
+          <h1 className="text-display">{title}</h1>
+          <p className="text-muted-foreground max-w-prose">{SCAN_INTRO}</p>
+        </div>
+        {shown !== undefined && (
+          <span className="border-border bg-card inline-flex max-w-full items-center gap-2 rounded-full border px-4 py-2 text-sm">
+            <i
+              aria-hidden="true"
+              className="bg-primary inline-block size-2 rounded-full"
+            />
+            {EXAMPLE_CHIP}
+            <span className="sr-only">, </span>
+            <span className="text-muted-foreground">
+              {exampleChipSource(shown.ok ? shown.manifest.source.licence : null)}
+            </span>
+          </span>
+        )}
       </header>
 
       {shown === undefined ? (
@@ -37,19 +62,39 @@ export const ScanScreen = ({
           <h2 className="font-display text-lg">{NO_SCAN_HEADING}</h2>
           <p className="text-muted-foreground max-w-prose text-sm">{NO_SCAN_BODY}</p>
         </section>
+      ) : shown.ok ? (
+        <ScanViewer
+          key={shown.id}
+          manifest={shown.manifest}
+          organ={organ}
+          scanSwitch={
+            scans.length > 1 ? (
+              <ScanSwitch
+                current={shown.id}
+                scans={scans.map((scan) => ({
+                  id: scan.id,
+                  only: scan.ok
+                    ? (onlyMeasured(scan.manifest.organs)?.label ?? null)
+                    : null,
+                }))}
+              />
+            ) : null
+          }
+          screenMode={<ScreenModeBar bare />}
+        />
       ) : (
         <>
           {scans.length > 1 && (
-            <ScanSwitch ids={scans.map((scan) => scan.id)} current={shown.id} />
+            <section className="surface p-4">
+              <ScanSwitch
+                current={shown.id}
+                scans={scans.map((scan) => ({ id: scan.id, only: null }))}
+              />
+            </section>
           )}
-          {shown.ok ? (
-            <ScanViewer key={shown.id} manifest={shown.manifest} organ={organ} />
-          ) : (
-            <p role="status" className="surface p-4 text-sm">
-              {brokenScan(shown.reason)}
-            </p>
-          )}
-          <ScreenModeBar />
+          <p role="status" className="surface p-4 text-sm">
+            {brokenScan(shown.reason)}
+          </p>
         </>
       )}
     </div>
