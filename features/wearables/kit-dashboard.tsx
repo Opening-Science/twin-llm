@@ -3,7 +3,6 @@
 import { useState } from "react";
 
 import {
-  ComparisonPair,
   Consistency,
   CumulativeDay,
   Hypnogram,
@@ -12,12 +11,14 @@ import {
   Radar,
   RangeBars,
   ScoreRing,
+  TrendTile,
   WeeklyBars,
   type ChartRange,
 } from "@/infrastructure/charts/kit";
 
 import { AccuracyDisclosure } from "./accuracy/accuracy-disclosure";
 import { cardAccuracy } from "./accuracy/card-accuracy";
+import { CardDisclosure } from "./card-disclosure";
 import type { WearableSource } from "./dashboard-headings";
 import type { KitCard, KitSection } from "./kit-cards";
 
@@ -45,7 +46,12 @@ const RadarCard = ({ card }: { readonly card: Extract<KitCard, { chart: "radar" 
         options.length > 1 ? { value: range, onChange: setRange, options } : undefined
       }
     >
-      <Radar category={card.category} axes={view.axes} label={card.label} />
+      <Radar
+        category={card.category}
+        axes={view.axes}
+        label={card.label}
+        note={view.note}
+      />
     </InsightCard>
   );
 };
@@ -62,13 +68,18 @@ const Chart = ({ card }: { readonly card: KitCard }) => {
           parts={[{ label: "Score", value: card.value, max: 100, readout: card.readout }]}
         />
       );
-    case "pair":
+    case "trend":
       return (
-        <ComparisonPair
-          category={card.category}
-          state={card.state}
+        <TrendTile
+          {...common}
           today={card.today}
           reference={card.reference}
+          days={card.days}
+          band={card.band}
+          span={card.span}
+          axis={card.axis}
+          missing="No reading"
+          measure={card.label}
         />
       );
     case "consistency":
@@ -125,9 +136,10 @@ const Chart = ({ card }: { readonly card: KitCard }) => {
   }
 };
 
-/** Charts with readouts carry their own accessible layer; a pair or a month is a picture. */
+/** Charts with readouts carry their own accessible layer; a month is a picture. */
 const INTERACTIVE: ReadonlySet<KitCard["chart"]> = new Set([
   "ring",
+  "trend",
   "consistency",
   "weekly",
   "range",
@@ -150,7 +162,7 @@ const Card = ({ card }: { readonly card: KitCard }) =>
     </InsightCard>
   );
 
-/** A card and, under it, what published studies say about its measure on this device. */
+/** A card and, under it, how its usual is worked out and what published studies say about its measure on this device. */
 const CardWithAccuracy = ({
   card,
   source,
@@ -162,6 +174,15 @@ const CardWithAccuracy = ({
   return (
     <>
       <Card card={card} />
+      {card.chart === "trend" ? (
+        <CardDisclosure title="How is this worked out?" label={card.label}>
+          <div className="text-muted-foreground space-y-2 text-xs leading-relaxed">
+            {card.workedOut.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        </CardDisclosure>
+      ) : null}
       {accuracy ? <AccuracyDisclosure accuracy={accuracy} label={card.label} /> : null}
     </>
   );
