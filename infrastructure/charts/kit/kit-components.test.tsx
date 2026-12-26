@@ -1289,6 +1289,53 @@ test("a radar writes the note it is given under itself, and marks lone reference
   expect(html(<Radar category="heart" axes={axes} />)).not.toContain("earlier days");
 });
 
+describe("a radar's key", () => {
+  const names = { value: "Last 7 days", reference: "Earlier (6 days)" };
+  const axes = (reference: number | null) =>
+    ["HRV", "Sleep", "Steps"].map((label) => ({
+      label,
+      value: 5,
+      display: "5",
+      max: 10,
+      reference,
+      readout: `${label} · 5`,
+    }));
+  const COVERED = "The two shapes almost match";
+
+  test("names both shapes, with and without readouts, and only when given", () => {
+    const still = axes(8).map(({ readout: _, ...axis }) => axis);
+    for (const shown of [axes(8), still]) {
+      const out = html(<Radar category="heart" axes={shown} names={names} />);
+      expect(out).toContain("Last 7 days");
+      expect(out).toContain("Earlier (6 days)");
+      expect(out).not.toContain(COVERED);
+    }
+    expect(html(<Radar category="heart" axes={axes(8)} />)).not.toContain("Earlier");
+  });
+
+  test("leaves the grey entry out while nothing grey is drawn", () => {
+    const out = html(<Radar category="heart" axes={axes(null)} names={names} />);
+    expect(out).toContain("Last 7 days");
+    expect(out).not.toContain("Earlier");
+  });
+
+  test("says when the coloured line covers the grey one", () => {
+    expect(html(<Radar category="heart" axes={axes(5.1)} names={names} />)).toContain(
+      COVERED,
+    );
+  });
+
+  test("is not drawn before there is data", () => {
+    for (const state of ["empty", "loading"] as const) {
+      const out = html(
+        <Radar category="heart" state={state} axes={axes(5)} names={names} />,
+      );
+      expect(out).not.toContain("Last 7 days");
+      expect(out).not.toContain(COVERED);
+    }
+  });
+});
+
 test("a radar with inverted axes says so under itself, and only then", () => {
   const axes = [
     { label: "Resting", value: 58, display: "58 bpm", min: 50, max: 66, inverted: true },

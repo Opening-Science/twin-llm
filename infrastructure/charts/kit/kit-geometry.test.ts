@@ -18,6 +18,7 @@ import {
   axisShare,
   radar,
   radarAxisAt,
+  radarCovered,
   rangeBars,
   seriesKeys,
   ringPartAt,
@@ -435,6 +436,28 @@ describe("slot index", () => {
     expect(slotIndex(-1, 280, 7)).toBeNull();
     expect(slotIndex(281, 280, 7)).toBeNull();
     expect(slotIndex(10, 280, 0)).toBeNull();
+  });
+});
+
+describe("radar covered", () => {
+  const axis = (value: number | null, reference?: number | null) => ({
+    label: "a",
+    value,
+    display: "",
+    max: 100,
+    reference,
+  });
+
+  test("only when every reference lies within a line's width of its value", () => {
+    expect(radarCovered([axis(50, 51), axis(60, 59), axis(70, 70)])).toBe(true);
+    expect(radarCovered([axis(50, 51), axis(60, 55), axis(70, 70)])).toBe(false);
+  });
+
+  test("never while a value or a reference is missing, or with too few axes", () => {
+    expect(radarCovered([axis(50, 50), axis(60, null), axis(70, 70)])).toBe(false);
+    expect(radarCovered([axis(null, 50), axis(60, 60), axis(70, 70)])).toBe(false);
+    expect(radarCovered([axis(50, 50), axis(60, 60)])).toBe(false);
+    expect(radarCovered([])).toBe(false);
   });
 });
 

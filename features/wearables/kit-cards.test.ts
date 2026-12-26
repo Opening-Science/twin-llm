@@ -174,6 +174,43 @@ describe("kitSections, Oura", () => {
       "Your heart rate variability this month is about the same as last month.",
     );
   });
+
+  test("each radar view names its two shapes", () => {
+    const radar = card(section(sections, "daily").cards, "radar:Night: Against usual");
+    if (radar.chart !== "radar") throw new Error("not a radar card");
+    expect(radar.views.day?.names).toEqual({ value: "7 Nov 2026", reference: "Usual" });
+    expect(radar.views.week?.names).toEqual({
+      value: "Last 7 days",
+      reference: "Earlier (28 days)",
+    });
+    expect(radar.views.month?.names).toEqual({
+      value: "November",
+      reference: "October",
+    });
+    expect(radar.views.month?.axes[0]?.readout).toBe("HRV · 42 ms · October 42 ms");
+  });
+
+  test("the radar's week counts the earlier days it really has", () => {
+    const week = (metrics: readonly Metric[]) => {
+      const daily = section(
+        kitSections({ source: "oura", metrics, today: TODAY }),
+        "daily",
+      );
+      const radar = card(daily.cards, "radar:Night: Against usual");
+      if (radar.chart !== "radar") throw new Error("not a radar card");
+      return radar.views.week;
+    };
+    // 13 days from 26 Oct: 7 in the week, 6 before it.
+    const short = OURA.filter((m) => m.date! >= "2026-10-26");
+    expect(week(short)?.names.reference).toBe("Earlier (6 days)");
+    expect(week(short)?.axes[0]?.readout).toBe("HRV · 42 ms · Earlier 42 ms (6 days)");
+    // One part misses a night: the key gives the span, each readout its own count.
+    const gap = short.filter((m) => m.key !== "sleep.hrv.long_sleep.2026-10-28");
+    expect(week(gap)?.names.reference).toBe("Earlier (5 to 6 days)");
+    expect(week(gap)?.axes[0]?.readout).toBe("HRV · 42 ms · Earlier 42 ms (5 days)");
+    // Two nights before the week are too few for a mean, so there is no week view.
+    expect(week(OURA.filter((m) => m.date! >= "2026-10-30"))).toBeNull();
+  });
 });
 
 describe("the graph cards: steps, heart rate and HRV", () => {
