@@ -92,12 +92,10 @@ export const mixedBonesLine = (
  */
 export const TakeApartSlider = ({
   store,
-  female,
   reducedMotion,
   onInteract,
 }: Readonly<{
   store: TakeApartStore;
-  female: boolean;
   reducedMotion: boolean;
   onInteract: () => void;
 }>) => {
@@ -110,17 +108,8 @@ export const TakeApartSlider = ({
     used.current = true;
     revealBesideStage(whole.current ?? fallback);
   };
-  const { t, status, count, hovered, sources, surface } = state;
-  const mixed = mixedBonesLine(
-    female,
-    sources.includes("s0859"),
-    surface === "scan" || surface === "scan-missing",
-  );
-  // The open scan's own surface is said in one line, not credited as a source.
-  const credited = sources.filter(
-    (source): source is Exclude<TakeApartSource, "scan"> => source !== "scan",
-  );
-  // Back at Body the default atlas may return: the viewer is rebuilt and the
+  const { t, status, count, hovered } = state;
+  // Back at Whole the default atlas may return: the viewer is rebuilt and the
   // page reflows (it can even scroll to the top) while the slider loses focus.
   // A slider used since the last return comes back clear on each reflow for
   // up to four seconds, until the person scrolls, touches or presses a key.
@@ -144,8 +133,6 @@ export const TakeApartSlider = ({
     watch.observe(document.body);
     return end;
   }, [atRest]);
-  // Her own ribcage is drawn only when its placed copy loaded: the text follows what is drawn.
-  const ribcage = sources.includes("s0859");
   const set = (value: number) => {
     store.set({ t: takeApartValue(value, reducedMotion) });
     onInteract();
@@ -220,28 +207,6 @@ export const TakeApartSlider = ({
           {line}
         </p>
       ) : null}
-      {t > 0 && status === "ready" ? (
-        <div className="text-muted-foreground space-y-1 text-xs leading-snug">
-          {mixed ? <p>{mixed}</p> : null}
-          {surface === "scan" ? <p>{TAKE_APART_SCAN_SURFACE}</p> : null}
-          {surface === "scan-missing" ? <p>{TAKE_APART_SCAN_SURFACE_MISSING}</p> : null}
-          {/* The vessel tree is BodyParts3D's on both bodies. */}
-          <p>{TAKE_APART_NECK_NOTE}</p>
-          <details>
-            <summary className="hover:text-foreground cursor-pointer">
-              {TAKE_APART_SOURCES}
-            </summary>
-            <ul className="mt-1 space-y-1">
-              {credited.map((source) => (
-                <li key={source}>
-                  {takeApartSourceRole(source, female, ribcage)}:{" "}
-                  {takeApartCredit(source, female)}
-                </li>
-              ))}
-            </ul>
-          </details>
-        </div>
-      ) : null}
     </div>
   );
 };
@@ -268,6 +233,68 @@ export const TakeApartLayerNames = ({ store }: Readonly<{ store: TakeApartStore 
           {TAKE_APART_LAYER_NAMES[layer]}
         </span>
       ))}
+    </div>
+  );
+};
+
+/** The credit of every source among the pieces on screen; nothing while the body is whole. */
+export const TakeApartCredits = ({
+  store,
+  female,
+}: Readonly<{ store: TakeApartStore; female: boolean }>) => {
+  const { t, status, sources } = useTakeApart(store);
+  if (t === 0 || status !== "ready") return null;
+  // Her own ribcage is drawn only when its placed copy loaded: the text follows what is drawn.
+  const ribcage = sources.includes("s0859");
+  // The open scan's own surface is said in one line (TakeApartNotes), not credited as a source.
+  const credited = sources.filter(
+    (source): source is Exclude<TakeApartSource, "scan"> => source !== "scan",
+  );
+  return (
+    <ul className="text-muted-foreground mt-1 space-y-1 text-xs leading-snug">
+      {credited.map((source) => (
+        <li key={source}>
+          {takeApartSourceRole(source, female, ribcage)}:{" "}
+          {takeApartCredit(source, female)}
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+/** Whose pieces these are and what is missing: under the slider, never pinned. */
+export const TakeApartNotes = ({
+  store,
+  female,
+  credits,
+}: Readonly<{
+  store: TakeApartStore;
+  female: boolean;
+  /** With the credits in a fold of their own: only where no Source fold holds them (full screen). */
+  credits: boolean;
+}>) => {
+  const { t, status, sources, surface } = useTakeApart(store);
+  if (t === 0 || status !== "ready") return null;
+  const mixed = mixedBonesLine(
+    female,
+    sources.includes("s0859"),
+    surface === "scan" || surface === "scan-missing",
+  );
+  return (
+    <div className="text-muted-foreground mt-1 space-y-1 text-xs leading-snug">
+      {mixed ? <p>{mixed}</p> : null}
+      {surface === "scan" ? <p>{TAKE_APART_SCAN_SURFACE}</p> : null}
+      {surface === "scan-missing" ? <p>{TAKE_APART_SCAN_SURFACE_MISSING}</p> : null}
+      {/* The vessel tree is BodyParts3D's on both bodies. */}
+      <p>{TAKE_APART_NECK_NOTE}</p>
+      {credits ? (
+        <details>
+          <summary className="hover:text-foreground cursor-pointer">
+            {TAKE_APART_SOURCES}
+          </summary>
+          <TakeApartCredits store={store} female={female} />
+        </details>
+      ) : null}
     </div>
   );
 };

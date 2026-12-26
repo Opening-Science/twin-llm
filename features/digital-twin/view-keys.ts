@@ -101,7 +101,8 @@ export const viewPlacement = (
 export const resetKeyShown = (placement: ViewPlacement): boolean => placement === "turn";
 
 /**
- * In a chat card, Escape closes that card's View while the focus is in the card; another
+ * In a chat, Escape closes a body card's View while the focus is inside `card`: the picture,
+ * what is under it and the side panel, not the Subject and Body menus above them. Another
  * card, and the rest of the chat, never hear it. Returns the clean-up.
  */
 export const closeOnCardEscape = (
