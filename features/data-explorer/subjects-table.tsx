@@ -11,7 +11,7 @@ import {
   type SubjectSort,
   subjectQueryString,
 } from "./subject-table";
-import { COHORT_SUBJECTS } from "./data-paths";
+import { COHORT_SUBJECTS, subjectHref } from "./data-paths";
 
 /**
  * The cohort's subjects as a server-rendered table. Search is a GET form and
@@ -28,9 +28,6 @@ const COLUMNS: readonly (readonly [SubjectSort, string, "left" | "right"])[] = [
   ["first", "First", "left"],
   ["last", "Last", "left"],
 ];
-
-export const subjectHref = (ref: string): string =>
-  `${COHORT_SUBJECTS}/${encodeURIComponent(ref)}`;
 
 const SortHeader = ({
   cohortId,
