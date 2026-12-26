@@ -46,7 +46,12 @@ export const TWIN_FINDING = "Finding the thread's subject…";
 const BodyLoopAvatar = dynamic(
   () =>
     import("@/features/digital-twin/bodyloop-avatar").then((mod) => mod.BodyLoopAvatar),
-  { ssr: false, loading: () => <p className="compare-twin-status">{TWIN_LOADING}</p> },
+  {
+    ssr: false,
+    loading: () => (
+      <p className="compare-twin-status compare-view-loading">{TWIN_LOADING}</p>
+    ),
+  },
 );
 
 const SUBJECT_REF = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
@@ -165,27 +170,31 @@ export const TwinCard = ({
         </>
       )}
       {/* Kept mounted while collapsed, so the 3D view does not load again. */}
-      <div id={bodyId} hidden={!open} className="compare-twin-body">
-        {subject === null ? (
-          <p className="compare-twin-status">{TWIN_FINDING}</p>
-        ) : (
-          <BodyLoopAvatar
-            key={threadId ?? "new"}
-            bodyLoopConfigured={bodyLoopConfigured}
-            {...(subject.subjectId === undefined
-              ? {}
-              : { initialSubjectId: subject.subjectId })}
-            {...(subject.personRef === undefined
-              ? {}
-              : { initialPersonRef: subject.personRef })}
-            {...(focusRequest === undefined ? {} : { focusRequest })}
-            onPickPart={(part) => {
-              if (part === null || onOrganPick === undefined) return;
-              const focus = focusOfPick(part.group, part.system);
-              if (focus !== null) onOrganPick(focus);
-            }}
-          />
-        )}
+      <div id={bodyId} hidden={!open} className="compare-twin-body @container/viewbody">
+        {/* The same body card as an answer's (view-body.tsx): it grows with its content. */}
+        <div className="compare-view-body">
+          {subject === null ? (
+            <p className="compare-twin-status">{TWIN_FINDING}</p>
+          ) : (
+            <BodyLoopAvatar
+              key={threadId ?? "new"}
+              bodyLoopConfigured={bodyLoopConfigured}
+              inChat
+              {...(subject.subjectId === undefined
+                ? {}
+                : { initialSubjectId: subject.subjectId })}
+              {...(subject.personRef === undefined
+                ? {}
+                : { initialPersonRef: subject.personRef })}
+              {...(focusRequest === undefined ? {} : { focusRequest })}
+              onPickPart={(part) => {
+                if (part === null || onOrganPick === undefined) return;
+                const focus = focusOfPick(part.group, part.system);
+                if (focus !== null) onOrganPick(focus);
+              }}
+            />
+          )}
+        </div>
       </div>
     </section>
   );
