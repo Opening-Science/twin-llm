@@ -1,7 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Bone, Box3, BoxGeometry, Group, Mesh, type Object3D, Vector3 } from "three";
+import {
+  Bone,
+  Box3,
+  BoxGeometry,
+  Group,
+  Mesh,
+  type MeshStandardMaterial,
+  type Object3D,
+  Vector3,
+} from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
@@ -147,6 +156,33 @@ const place = async (
     organs: { heart: organ("heart"), liver: organ("liver") },
   };
 };
+
+describe("the rigged demo bodies' shading", () => {
+  for (const { body: file } of BODIES) {
+    test.skipIf(!existsSync(join(DIR, file)))(
+      `${file}: loaded flat shaded, prepared smooth with normals`,
+      async () => {
+        const meshes = (root: Object3D): Mesh[] => {
+          const found: Mesh[] = [];
+          root.traverse((object) => {
+            if (object instanceof Mesh) found.push(object);
+          });
+          return found;
+        };
+        const flat = (root: Object3D) =>
+          meshes(root).map(
+            ({ material }) => (material as MeshStandardMaterial).flatShading,
+          );
+        const scene = await parse(file);
+        expect(flat(scene)).toEqual([true]);
+        const body = prepareDemoBody(scene);
+        expect(flat(body)).toEqual([false]);
+        expect(meshes(body)[0]?.geometry.getAttribute("normal")).toBeDefined();
+      },
+      120_000,
+    );
+  }
+});
 
 describe("HRA's organs in the rigged demo bodies", () => {
   for (const { atlas, body: file } of BODIES) {
