@@ -10,6 +10,7 @@ import { isWearableSourceId } from "@/infrastructure/wearable-provenance";
 
 import { isWithheld } from "./answer-text";
 import type { AnswerState } from "./conversation";
+import { personRefs } from "./person-links";
 import { DEFAULT_UNCHECKED_ANSWERS, type UncheckedAnswers } from "./unchecked-answers";
 import { storedAsLiveParts, storedToolCards } from "./tool-cards";
 
@@ -116,6 +117,10 @@ export const savedAnswer = (
     ...(frame === null ? {} : { profileFrame: frame }),
     numberSources: complete && !withheld ? numberSources(text, parts) : [],
     citeSources: complete && !withheld ? [...referenceSources(parts).values()] : [],
+    personRefs:
+      complete && !withheld
+        ? personRefs(`${text}\n${row.reasoningText ?? ""}`, parts)
+        : [],
     metrics: complete ? metricsOf(row) : null,
   };
 };

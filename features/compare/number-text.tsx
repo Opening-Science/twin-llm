@@ -18,6 +18,7 @@ import {
   UNSUPPORTED_CITE_LINE,
 } from "./cite-links";
 import { type NumberLink, numberLinks, splitNumbers } from "./number-links";
+import { usePersonText } from "./person-link";
 import { cardTitleId } from "./tool-steps";
 
 /** One cited id: a link to its source, a label without one, or an id no search gave. */
@@ -65,12 +66,13 @@ const Cite = ({ token }: Readonly<{ token: CiteToken }>) => {
  * button (SPEC 5.4), described by the titles of the cards that hold it.
  * Pressing it (click or Enter) hands the number to the column, which opens
  * those cards. A bracketed source id the turn's searches returned links to
- * that source (#612).
+ * that source (#612). A synthetic person the calls read links to their page.
  */
 export const NumberText = ({
   text,
   sources,
   citeSources,
+  personRefs,
   prefix,
   cardIds,
   onPress,
@@ -79,6 +81,8 @@ export const NumberText = ({
   sources: readonly NumberSource[];
   /** What the turn's literature searches returned (`referenceSources`). */
   citeSources: readonly ReferenceSource[];
+  /** The people the turn's calls read whom the reply names. */
+  personRefs?: readonly string[] | undefined;
   /** The column's id prefix, as the tool steps use it. */
   prefix: string;
   /** The answer's card ids; a number links only to calls it has a card for. */
@@ -90,6 +94,7 @@ export const NumberText = ({
     const shown = sources.filter((source) => known.has(source.toolCallId));
     return numberLinks(shown);
   }, [sources, cardIds]);
+  const prose = usePersonText(text, personRefs);
   const cites = useMemo(() => sourcesByLabel(citeSources), [citeSources]);
 
   const numbers = (run: string, key: string): ReactElement[] =>
@@ -129,5 +134,5 @@ export const NumberText = ({
           ],
     );
 
-  return <RichText text={text} decorate={decorate} />;
+  return <RichText text={prose.text} decorate={prose.withPeople(decorate)} />;
 };

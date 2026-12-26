@@ -8,9 +8,17 @@ this Mac. Three settings make that possible. Without them nothing changes.
 `TWINLLM_STANDALONE=1 bun run build` also writes `.next/standalone`: a
 `server.js` with only the files the build traced (`next.config.ts`,
 `nextConfigFor`). Turbopack traces the files the code reads at run time, so
-the folder already holds the anatomy models, the docs, the skills and the
-question set. It never holds `data/real`, evaluation runs or their answer
-cache, or `.env` files (`STANDALONE_NEVER`), whatever a trace finds.
+the folder already holds the docs, the skills and the question set. Data
+folders, evaluation runs and their answer cache, `.env` files and tests are
+left out (`STANDALONE_NEVER`).
+
+Next applies that list to pages and routes, but not to `instrumentation.ts`,
+and it copies `.env` and `.env.production` by itself whatever the list says.
+So `bun run build` then reads the folder itself
+(`scripts/build/check-standalone.ts`) and fails, naming the paths, when it
+holds anything but the folders the server uses: a dot folder such as
+`.synthea`, `data/`, a `.env` file, a test, or a sign that the whole project
+was copied. Do not ship a folder that failed this check.
 
 The app's packaging still copies `.next/static` and the `public` folder
 beside the server, as Next's standalone output expects.
@@ -23,7 +31,8 @@ missed.
 
 Next's image optimizer is off in this build (`images.unoptimized`): it
 writes a cache into `.next/cache`, which is inside the app's read-only
-bundle, and every image is local, so it would gain nothing.
+bundle, and every image is local, so it would gain nothing. Its library
+(`sharp` and `@img/*`) is left out too, and the check fails if it is there.
 
 ## Launch key: `TWINLLM_LAUNCH_TOKEN`
 
@@ -162,26 +171,24 @@ dir), `url` (null when the file is not published), `sha256`, `bytes`,
 - `fetch`: the app downloads it from `url`, following a redirect only to a
   host in `redirectHosts`, reading no more than `bytes`, and keeps it only if
   its SHA-256 matches;
-- `unavailable`: made or copied on a developer's machine only (the fitted
-  atlases, the s0859 skeleton and the Z-Anatomy nerves), or held back until
-  its licence is settled. The app goes without it.
+- `unavailable`: made on a developer's machine only (the fitted atlases), or
+  held back until its licence is settled (the Z-Anatomy nerves). The app goes
+  without it.
 
 Which files ship inside the app, and which it may not download, are build
 settings, not code, each a comma-separated list of ids:
 
 - `TWINLLM_ANATOMY_BUNDLED`: shipped inside the app. Unset, none.
 - `TWINLLM_ANATOMY_WITHHELD`: neither shipped nor downloaded. Unset, the
-  licence-pending files (`LICENCE_PENDING`): BodyParts3D, whose written
-  relicence confirmation is pending (docs/anatomy.md), and the glucose
-  particles, which are baked along its vessels. Set empty, none. The
-  website is not affected.
+  licence-pending files (`LICENCE_PENDING`): the Z-Anatomy nerves. Set empty,
+  none. The website is not affected.
 
 An id that names no file stops the build. Everything else with an address
 is downloaded.
 
-The Z-Anatomy nerves are CC BY-SA 4.0, a share-alike licence. They have no
-address yet, so the app goes without them; shipping or publishing them is a
-licence decision.
+The Z-Anatomy nerves are CC BY-SA 4.0, a share-alike licence. They have a
+download, but are held back by default, so the app goes without them;
+putting them in the app is a licence decision.
 
 The site reads one folder, `ANATOMY_DATA_DIR`. A missing file is a plain 404
 from its route, and the page says the reference anatomy is not available,
