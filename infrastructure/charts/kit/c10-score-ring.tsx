@@ -20,9 +20,10 @@ const STROKE = 18;
 /**
  * C10: a ring of parts, each part's arc as long as its share of the score,
  * filled to its value. The score sits in the middle; the title, the band
- * word and each part as "value/max" sit beside it. With readouts, a click
- * or tap round the ring pins the part in that direction (again to clear) and the arrow keys step
- * round the ring; the other parts step back and the readout names it.
+ * word and each part as "value/max" sit beside it, or above it where the two
+ * do not fit side by side. With readouts, a click or tap round the ring pins
+ * the part in that direction (again to clear) and the arrow keys step round
+ * the ring; the other parts step back and the readout names it.
  */
 export const ScoreRing = ({
   category,
@@ -91,15 +92,17 @@ export const ScoreRing = ({
   );
   const body = (
     <div
-      className={cn("flex items-center justify-between", compact ? "gap-2" : "gap-4")}
+      className={cn(
+        "flex items-center justify-between",
+        compact ? "gap-2" : "flex-wrap gap-4",
+      )}
       data-state={state}
     >
-      {/* Reserve the ring's 5rem floor plus the gap before wrapping the text. */}
+      {/* Compact: the card's height is fixed, so the text wraps, keeping the ring's
+          5rem floor and the gap. Else the ring moves below the text. */}
       <div
         className={cn(
-          compact
-            ? "max-w-[calc(100%-5.5rem)] shrink-0 space-y-1"
-            : "max-w-[calc(100%-6rem)] shrink-0 space-y-2",
+          compact ? "max-w-[calc(100%-5.5rem)] shrink-0 space-y-1" : "min-w-0 space-y-2",
         )}
       >
         {!compact && <p className="text-foreground font-sans">{title}</p>}
@@ -124,7 +127,7 @@ export const ScoreRing = ({
           <div className="bg-chart-track h-4 w-20 rounded-full motion-safe:animate-pulse" />
         )}
       </div>
-      <div className={cn("min-w-20", compact ? "basis-20" : "basis-33")}>
+      <div className={cn("min-w-20 basis-20", !compact && "max-w-33 grow")}>
         {live ? (
           <ChartFocusFrame focus={focus} label={label ?? title}>
             {svg}

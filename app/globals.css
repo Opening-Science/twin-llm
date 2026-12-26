@@ -1979,7 +1979,14 @@
 
   /* Your Twin's four kit cards beside the body (#985). */
   .twin-kit-cards {
-    @apply grid gap-3 sm:grid-cols-2;
+    @apply grid gap-x-3 gap-y-4;
+    /* By the panel's own width, not the window's: beside the body the panel is
+       at most 24rem wide. A card is at least 17rem, and never more than two
+       to a row. */
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, max(17rem, calc(50% - 0.375rem))), 1fr)
+    );
   }
 
   .twin-kit-cards > div {

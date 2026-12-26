@@ -537,10 +537,6 @@ export const PromptBar = ({
         return;
       }
     }
-    if (event.key === "Escape" && connectOpen) {
-      setConnectOpen(false);
-      return;
-    }
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       if (streaming) onStop();
@@ -689,6 +685,7 @@ export const PromptBar = ({
             oura={wearables.oura}
             whoop={wearables.whoop}
             googleHealth={wearables.googleHealth}
+            returnFocus={box}
             onClose={() => setConnectOpen(false)}
           />
         </div>
