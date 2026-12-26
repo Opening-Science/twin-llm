@@ -306,6 +306,17 @@ describe("T6 target hit or miss", () => {
     );
   });
 
+  test("the gap is between the two times as the card shows them", () => {
+    // 23:42 against 23:00:30, which the card shows as 23:01.
+    expect(night(23 * 60 + 42, 23 * 60 + 0.5)).toBe(
+      "Your bedtime was 41 minutes later than usual last night.",
+    );
+    // 23:59:30 shows as 00:00, so the short way round still holds.
+    expect(night(40, 24 * 60 - 0.5)).toBe(
+      "Your bedtime was 40 minutes later than usual last night.",
+    );
+  });
+
   test("one minute is singular", () => {
     expect(night(23 * 60 + 1, 23 * 60, 0)).toBe(
       "Your bedtime was 1 minute later than usual last night.",

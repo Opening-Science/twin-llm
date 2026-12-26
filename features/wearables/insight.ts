@@ -381,7 +381,8 @@ const clockGap = (actual: number, usual: number): number => {
 
 const targetInsight = (metric: InsightMetric, data: TargetData, locale: string) => {
   if (!present(data.actual) || !present(data.usual) || metric !== "bedtime") return null;
-  const gap = roundTo(clockGap(data.actual, data.usual), 0);
+  // Between the two clock times as the card shows them, to the minute.
+  const gap = clockGap(roundTo(data.actual, 0), roundTo(data.usual, 0));
   const window = Math.max(0, data.windowMinutes);
   if (Math.abs(gap) <= window) {
     return `You went to bed within ${counted(window, 0, ["minute", "minutes"], locale)} of your usual time.`;
