@@ -56,6 +56,7 @@ import {
   type AnatomyAction,
   type AnatomyLoad,
   type AnatomyState,
+  atlasShown,
   organsViewOn,
 } from "./anatomy-state";
 import { ATLAS_LOOKS } from "./atlas-look";
@@ -236,13 +237,15 @@ export const AnatomyControls = ({
   const absentLayers = ready
     ? ATLAS_LAYER_IDS.filter((layer) => !ready.presentLayers.includes(layer))
     : [];
+  const ctShown = ct.available && ct.on;
+  const atlasOn = atlasShown(state, ctShown);
   /** The fit, shape and coverage notes: in the live region, or folded away when compact. */
   const atlasNotes = (
     <>
       {ready && ready.fitOk ? (
         <p>{anatomyFitNote(ready.anchor, envelope, posed)}</p>
       ) : null}
-      {state.requested ? <p>{anatomyTypicalNote(envelope)}</p> : null}
+      <p>{anatomyTypicalNote(envelope)}</p>
       {absentLayers.map((layer) => (
         <p key={layer}>
           {LAYER_LABEL[layer]}: {ANATOMY_NOT_IN_ATLAS}
@@ -259,7 +262,6 @@ export const AnatomyControls = ({
     onInteract();
   };
 
-  const ctShown = ct.available && ct.on;
   const inTop = part === "all" || part === "top";
   const inNotes = part === "all" || part === "notes";
   const inView = part === "all" || part === "view";
@@ -431,8 +433,8 @@ export const AnatomyControls = ({
           className={`text-muted-foreground space-y-1 text-xs ${part === "notes" ? "" : "mt-2"}`}
         >
           {notInstalled ? <p>{ANATOMY_NOT_INSTALLED}</p> : null}
-          {sexNote ? <p className="text-foreground">{sexNote}</p> : null}
-          {load.kind === "loading" ? (
+          {sexNote && !ctShown ? <p className="text-foreground">{sexNote}</p> : null}
+          {load.kind === "loading" && !ctShown ? (
             <p>
               {anatomyLoading(null)}
               {/* Visual progress only: a changing number in a live region is announced every step. */}
@@ -441,7 +443,7 @@ export const AnatomyControls = ({
               ) : null}
             </p>
           ) : null}
-          {load.kind === "error" ? (
+          {load.kind === "error" && !ctShown ? (
             <p>
               {ANATOMY_LOAD_ERROR}{" "}
               <button
@@ -453,13 +455,11 @@ export const AnatomyControls = ({
               </button>
             </p>
           ) : null}
-          {ready && !ready.fitOk ? <p>{ANATOMY_FIT_FAILED}</p> : null}
-          {compact ? null : atlasNotes}
+          {atlasOn && ready && !ready.fitOk ? <p>{ANATOMY_FIT_FAILED}</p> : null}
+          {compact || !atlasOn ? null : atlasNotes}
           {/* What this atlas lacks stays in sight: it changes what the layers show.
             The CT reference shows no atlas, so its own note says what it holds. */}
-          {state.requested && coverage && !(ct.available && ct.on) ? (
-            <p>{coverage}</p>
-          ) : null}
+          {atlasOn && coverage ? <p>{coverage}</p> : null}
         </div>
       ) : null}
 
@@ -585,7 +585,7 @@ export const AnatomyControls = ({
             ))}
           </select>
           <p className="text-muted-foreground mt-1 text-xs">{ANATOMY_DONOR_NOTE}</p>
-          {compact && state.requested ? (
+          {compact && atlasOn ? (
             <div className="text-muted-foreground mt-3 space-y-1 text-xs">
               <p>{ANATOMY_SHORT_NOTE}</p>
               <details>
@@ -598,7 +598,7 @@ export const AnatomyControls = ({
       ) : null}
 
       {/* Full screen covers the page, so what is on screen is credited here too. */}
-      {!compact && inNotes && (state.requested || ctShown) ? (
+      {!compact && inNotes && (atlasOn || ctShown) ? (
         <AtlasCredit
           atlasId={state.atlasId}
           fittedShown={fitted.shown}

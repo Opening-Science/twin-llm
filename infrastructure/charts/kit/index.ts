@@ -14,6 +14,7 @@ export {
   type SeriesToken,
 } from "../category-token";
 export * from "./kit-geometry";
+export { CARD_TWO_COLUMNS } from "./card-steps";
 export { NoValue } from "./no-value";
 export {
   ChartFocusFrame,

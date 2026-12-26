@@ -655,7 +655,10 @@ describe("TwinSidePanel", () => {
 
   test("Source credits the CT reference alone while it stands in for the body", () => {
     const source = viewerSource();
-    expect(source).toContain("{anatomy.state.requested || ctShown ? atlasCredit : null}");
+    expect(source).toContain("{atlasOn || ctShown ? atlasCredit : null}");
+    // The credit follows the frames drawn, so the sweep back to Body keeps it.
+    expect(source).toContain("onSweepShows={anatomy.onSweepShows}");
+    expect(source).toContain("sources || isDemo || atlasOn || ctShown ? (");
     expect(source).toContain("{isDemo && !ctShown ? annyLine : null}");
   });
 
