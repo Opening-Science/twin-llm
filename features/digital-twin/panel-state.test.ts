@@ -36,20 +36,23 @@ describe("panelReducer", () => {
 });
 
 describe("activePanelTab", () => {
-  const offered = ["properties", "markers", "measures", "biomarkers"] as const;
-  const empty = { anatomy: 0, properties: 0, markers: 0, measures: 0, biomarkers: 0 };
+  const offered = ["biomarkers", "measures"] as const;
+  const empty = { parts: 0, measures: 0, biomarkers: 0 };
 
   test("follows the data until the person picks a tab", () => {
-    expect(activePanelTab(null, offered, empty)).toBe("properties");
+    expect(activePanelTab(null, offered, empty)).toBe("biomarkers");
     // Measurements arrive after the panel mounted: they open, not a fallback.
     expect(activePanelTab(null, offered, { ...empty, measures: 3, biomarkers: 67 })).toBe(
       "measures",
     );
-    expect(activePanelTab("markers", offered, { ...empty, measures: 3 })).toBe("markers");
+    expect(activePanelTab("biomarkers", offered, { ...empty, measures: 3 })).toBe(
+      "biomarkers",
+    );
   });
 
   test("a picked tab that is no longer offered falls back to the default", () => {
-    expect(activePanelTab("measures", ["biomarkers"], { ...empty, biomarkers: 67 })).toBe(
+    // Full screen's Details has no Parts tab.
+    expect(activePanelTab("parts", ["biomarkers"], { ...empty, biomarkers: 67 })).toBe(
       "biomarkers",
     );
   });

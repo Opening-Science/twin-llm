@@ -11,7 +11,7 @@ import { DEMO_BODIES } from "@/packages/anatomy/demo-bodies";
 import { AnatomyControls } from "./anatomy/anatomy-controls";
 import { initialAnatomyState } from "./anatomy/anatomy-state";
 import { DEMO_BODY_NOTE, DEMO_SUBJECT_LABEL } from "./anatomy/demo-copy";
-import { BODY_PANEL_LABEL } from "./body-panel";
+import { BODY_PANEL_LABEL, type PanelTab } from "./body-panel";
 import { SELF_NO_LABS } from "./biomarkers/biomarker-copy";
 import {
   BODY_TWIN_LOADING,
@@ -554,17 +554,23 @@ describe("BodyLoop avatar viewer", () => {
 describe("TwinSidePanel", () => {
   // The inline path beside the canvas, which a server render never reaches
   // (no WebGL there), so it is rendered on its own here.
-  const render = (tab: "anatomy" | "markers" | null, view?: string) =>
+  const render = (tab: PanelTab | null, view?: string, inControls = false) =>
     renderToStaticMarkup(
       createElement(TwinSidePanel, {
+        inControls,
         view: view ? createElement("p", null, view) : undefined,
         anatomy: createElement(AnatomyControls, {
           state: initialAnatomyState,
           installed: { bodyparts3d: true, "hra-f": true, "hra-m": true },
           dispatch: () => undefined,
           onInteract: () => undefined,
+          part: "top",
+          bare: true,
+          twoStop: true,
         }),
+        onPart: () => undefined,
         panel: {
+          parts: { card: null, rows: [], selectedId: null, note: null },
           properties: [],
           markers: [
             {
@@ -587,7 +593,7 @@ describe("TwinSidePanel", () => {
       markup,
     )?.[1];
 
-  test("one tabbed panel with the side-panel hook, Anatomy first and selected", () => {
+  test("Body and Organs stay over the tabs, with Parts first and selected", () => {
     const markup = render(null);
     const root = /^<div [^>]*>/.exec(markup)?.[0] ?? "";
     const classes = /class="([^"]*)"/.exec(root)?.[1]?.split(/\s+/) ?? [];
@@ -597,27 +603,62 @@ describe("TwinSidePanel", () => {
     expect(markup).toMatch(
       new RegExp(`role="tablist"[^>]*aria-label="${BODY_PANEL_LABEL}"`),
     );
-    expect(selectedTab(markup)).toBe("Anatomy");
+    expect(selectedTab(markup)).toBe("Parts");
+    expect(markup.indexOf(">Organs</button>")).toBeGreaterThan(-1);
+    expect(markup.indexOf(">Organs</button>")).toBeLessThan(
+      markup.indexOf('role="tablist"'),
+    );
     expect(markup.match(/role="tabpanel"(?![^>]*hidden)/g)).toHaveLength(1);
     expect(markup).not.toContain('type="search"');
     expect(markup).not.toContain(">Vertex<");
   });
 
   test("open View takes the panel's place in the flow; the panel stays mounted, hidden", () => {
-    const markup = render("markers", "View rows");
+    const markup = render("measures", "View rows");
     expect(markup).toContain("View rows");
     // The panel is still there (its open tab kept), hidden, and nothing scrolls inside.
     expect(markup).toMatch(/<div hidden="">/);
-    expect(selectedTab(markup)).toBe("Markers");
+    expect(selectedTab(markup)).toBe("Measurements");
     expect(markup).not.toContain("absolute inset-0");
     expect(markup).not.toContain("overflow-y-auto rounded-md border p-2");
-    expect(render("markers")).not.toMatch(/<div hidden="">/);
+    expect(render("measures")).not.toMatch(/<div hidden="">/);
   });
 
-  test("the kept tab wins over Anatomy", () => {
-    const markup = render("markers");
-    expect(selectedTab(markup)).toBe("Markers");
+  test("in Your Twin its boxes give way, so the pinned group holds down the whole panel", () => {
+    const boxes = (markup: string) =>
+      /^<div class="([^"]*)"><div class="([^"]*)"><div class="twin-panel-top/
+        .exec(markup)
+        ?.slice(1);
+    expect(boxes(render(null, undefined, true))).toEqual(["contents", "contents"]);
+    expect(boxes(render(null))?.join(" ")).not.toContain("contents");
+  });
+
+  test("Source has one place: with the viewer while it is in the page, else at the foot", () => {
+    const source = viewerSource();
+    expect(source).toContain("const sourceInViewer = hero && panelAnchor !== null;");
+    expect(source).toMatch(
+      /\{sourceInViewer \? <div[^>]*>\{sourceFold\}<\/div> : null\}/,
+    );
+    expect(source).toContain("{inChat || sourceInViewer ? null : sourceFold}");
+  });
+
+  test("Source credits the CT reference alone while it stands in for the body", () => {
+    const source = viewerSource();
+    expect(source).toContain("{anatomy.state.requested || ctShown ? atlasCredit : null}");
+    expect(source).toContain("{isDemo && !ctShown ? annyLine : null}");
+  });
+
+  test("leaving the CT reference puts a body left apart back together, so parts can be picked", () => {
+    expect(viewerSource()).toContain("if (ctShown && !on) takeApart.set({ t: 0 });");
+    // Nor does the CT reference keep the dark stage of the pieces.
+    expect(viewerSource()).toContain("data-apart={(apartOn && !ctShown &&");
+  });
+
+  test("the kept tab wins over Parts; Body and Organs stay above it", () => {
+    const markup = render("measures");
+    expect(selectedTab(markup)).toBe("Measurements");
     expect(markup).toContain(">Vertex<");
+    expect(markup).toContain(">Organs</button>");
     expect(markup).toContain('type="search"');
   });
 });
