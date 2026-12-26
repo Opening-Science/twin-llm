@@ -79,8 +79,8 @@ export const skeletonApiUrl = (frame: SkeletonFrame): string =>
  * and one shift, least squares over the bounding-box centres of T2 to T12 and
  * the sternum against the same bones of HRA female, then the ribcage alone
  * ×1.2 left to right about the spine's midline (chosen 16 Dec 2026, "for
- * now"). No rotation. `skeletons.test.ts` works the numbers out again from the
- * two pinned files where they are installed; they hold for this build only.
+ * now"). No rotation. `ribcage-placement.test.ts` works the numbers out again from
+ * the two pinned files, in CI too; they hold for this build only.
  */
 export const S0859_IN_HRA_FEMALE = {
   measuredOn: "a3722c56d12a7f15a34b481716549e8e5ed66b6d06f64cb27e719149f4f327c9",
