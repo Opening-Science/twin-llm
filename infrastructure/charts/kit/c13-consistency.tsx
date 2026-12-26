@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 
+import { CARD_TWO_COLUMNS } from "./card-steps";
 import {
   ChartFocusFrame,
   ChartGroup,
@@ -202,7 +203,7 @@ export const Consistency = ({
       className="flex flex-col gap-3"
       data-state={state}
     >
-      <div className="grid grid-cols-2 gap-4">
+      <div className={`${CARD_TWO_COLUMNS} gap-4`}>
         {state === "loading" ? (
           <>
             <HeroSkeleton />

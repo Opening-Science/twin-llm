@@ -63,7 +63,7 @@ const SOURCES: readonly (readonly [string, string])[] = [
 ];
 
 const HowToRead = () => (
-  <Card padding="lg" className="rounded-card flex flex-col gap-4">
+  <Card padding="lg" className="flex flex-col gap-4">
     <h2 className="text-base font-medium">How to read these</h2>
     <ul className="text-muted-foreground flex flex-col gap-1 text-sm">
       <li>
