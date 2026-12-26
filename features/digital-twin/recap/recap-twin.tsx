@@ -3,9 +3,12 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 
+import { type AtlasId } from "@/packages/anatomy/manifest";
+
 import { type ViewerAvailability } from "../day/your-day-viewer";
 
 import { useRecapCopy } from "./recap-copy-context";
+import { RecapAnatomyCredit, recapCreditAtlas } from "./recap-credit";
 import { connectTwin, createTwinReporter, type TwinPicture } from "./recap-twin-capture";
 
 /**
@@ -109,8 +112,29 @@ export const RecapTwin = ({
     () => (onCapture ? connectTwin(reporter, onCapture) : undefined),
     [reporter, onCapture],
   );
+  // The atlas the body view's organs are drawn from, once loaded: for the
+  // credit here, and on a picture saved while the organs still show.
+  const [atlas, setAtlas] = useState<AtlasId | null>(null);
+  const organsShown = layer === "organs" ? atlas : null;
+  useEffect(() => reporter.organs(organsShown), [reporter, organsShown]);
+  const [viewerReady, setViewerReady] = useState(false);
+  const onViewer = useCallback(
+    (availability: ViewerAvailability) => {
+      setViewerReady(availability === "ready");
+      onAvailability?.(availability);
+    },
+    [onAvailability],
+  );
+  const creditAtlas = recapCreditAtlas({
+    view,
+    sweep,
+    scan: bodyUrl !== null,
+    reduced,
+    bodyAtlas: atlas,
+    viewerReady,
+  });
   const COPY = useRecapCopy();
-  return (
+  const twin = (
     <div
       className="recap-twin"
       data-size={size}
@@ -125,6 +149,7 @@ export const RecapTwin = ({
           bodyUrl={bodyUrl}
           layer={layer}
           onAnatomyReady={onAnatomyReady}
+          onAtlas={setAtlas}
           onCapture={onCapture ? reporter.capture : undefined}
           onSweepRest={onCapture ? reporter.rest : undefined}
           onDrawn={onCapture ? reporter.drawn : undefined}
@@ -137,7 +162,7 @@ export const RecapTwin = ({
           organView={false}
           playing={bpm !== null}
           reducedMotion={reduced}
-          onAvailability={onAvailability}
+          onAvailability={onViewer}
           bpm={bpm}
           showVitals={bpm !== null}
           cameraRequest={
@@ -152,5 +177,11 @@ export const RecapTwin = ({
         <img src={TWIN_SURFACE_STILL} alt="" className="recap-twin-still" />
       ) : null}
     </div>
+  );
+  return (
+    <>
+      {twin}
+      {creditAtlas === null ? null : <RecapAnatomyCredit atlasId={creditAtlas} />}
+    </>
   );
 };

@@ -89,6 +89,8 @@ export type AnswerState = Readonly<{
   numberSources?: readonly NumberSource[];
   /** What the turn's literature searches returned, by each id an answer may cite (#612). */
   citeSources?: readonly ReferenceSource[];
+  /** The people the turn's calls read whom the reply names, by `subject_ref`. */
+  personRefs?: readonly string[];
 }>;
 
 /** One prompt and its answers. */

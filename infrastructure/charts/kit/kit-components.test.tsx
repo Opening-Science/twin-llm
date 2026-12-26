@@ -1368,14 +1368,14 @@ describe("units and durations", () => {
       />,
     ]) {
       const out = html(ring);
-      // The words never shrink: they keep their width, capped to leave the
-      // ring's 5rem floor and the 1rem gap.
-      const TEXT = '<div class="max-w-[calc(100%-6rem)] shrink-0 space-y-2">';
-      expect(out).toContain(TEXT);
-      // The ring is the only part that gives way: it starts at full size and
-      // stops at its floor, and the text column is the only one held rigid.
-      expect(out).toContain('<div class="min-w-20 basis-33">');
-      expect(out.split("shrink-0")).toHaveLength(2);
+      // The ring gives way first: it takes the room the words leave, from its
+      // 5rem floor up to full size, so the words keep their width beside it.
+      expect(out).toContain('<div class="min-w-20 basis-20 max-w-33 grow">');
+      // Below the floor it moves under the words, never onto them: the row
+      // wraps, and the words are not held rigid in it.
+      expect(out).toMatch(/<div class="flex [^"]*justify-between flex-wrap gap-4"/);
+      expect(out).toContain('<div class="min-w-0 space-y-2">');
+      expect(out).not.toContain("shrink-0");
       // The ring fills its box rather than holding a fixed width.
       expect(out).toMatch(/<svg[^>]*class="block h-auto w-full"/);
     }
@@ -1396,6 +1396,8 @@ describe("units and durations", () => {
     expect(out).toContain("gap-2");
     expect(out).toContain("max-w-[calc(100%-5.5rem)] shrink-0 space-y-1");
     expect(out).toContain('<div class="min-w-20 basis-20">');
+    // Its card's height is fixed, so the ring stays beside the words.
+    expect(out).not.toContain("flex-wrap");
   });
 
   test("stage totals use the shared duration: a whole hour reads 7 hr", () => {

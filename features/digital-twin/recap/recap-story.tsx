@@ -12,11 +12,13 @@ import {
 } from "react";
 
 import { hoursMinutes } from "@/infrastructure/charts/kit";
+import { type AtlasId } from "@/packages/anatomy/manifest";
 
 import { RecapCardBody } from "./recap-cards";
 import { PICKED_PERSON_COPY } from "../picked-person";
 import { RECAP_COPY as COPY } from "./recap-copy";
 import { RecapCopyProvider } from "./recap-copy-context";
+import { pictureAnatomyCredit } from "./recap-credit";
 import { recapLink } from "./recap-link";
 import {
   type Recap,
@@ -183,6 +185,8 @@ export const RecapStory = ({
   const press = useRef<Press | null>(null);
   // The closing card's twin, once it has finished its sweep (recap-twin-capture.ts).
   const [twinWait] = useState(createCaptureWait);
+  // The organs the closing card's twin shows now, for the credit on its poster.
+  const organsInPicture = useRef<AtlasId | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const sheetElement = useRef<HTMLElement>(null);
 
@@ -217,7 +221,10 @@ export const RecapStory = ({
   });
 
   const onTwinCapture = useCallback(
-    (twin: TwinPicture) => twinWait.set(twin),
+    (twin: TwinPicture) => {
+      organsInPicture.current = twin.organs ?? null;
+      twinWait.set(twin);
+    },
     [twinWait],
   );
 
@@ -406,6 +413,12 @@ export const RecapStory = ({
     return poster ? { ...poster, footer: posterFooter } : null;
   };
 
+  /** Saved while the organs still show, the poster credits them. */
+  const credited = (poster: Poster, picture: string | null): Poster =>
+    picture === null || organsInPicture.current === null
+      ? poster
+      : { ...poster, credit: pictureAnatomyCredit(organsInPicture.current) };
+
   const save = async () => {
     const element = cardElement.current;
     if (!element) return;
@@ -420,7 +433,10 @@ export const RecapStory = ({
         return;
       }
       setSaving(
-        await saveOutcome(() => savePoster(element, poster, fileName, twin?.() ?? null)),
+        await saveOutcome(() => {
+          const picture = twin?.() ?? null;
+          return savePoster(element, credited(poster, picture), fileName, picture);
+        }),
       );
       return;
     }
@@ -445,9 +461,10 @@ export const RecapStory = ({
     const poster = posterOf(element);
     void (
       poster
-        ? twinWait
-            .next()
-            .then((capture) => posterFile(element, poster, fileName, capture?.() ?? null))
+        ? twinWait.next().then((capture) => {
+            const picture = capture?.() ?? null;
+            return posterFile(element, credited(poster, picture), fileName, picture);
+          })
         : shareCardFile(element, text, fileName, pictureOf(element), chart)
     )
       .then((file) => {
