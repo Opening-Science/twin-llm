@@ -2,7 +2,7 @@
 
 import { TakeApartSlider } from "./take-apart-slider";
 import { type ApartMissing, type TakeApartStore } from "./take-apart-store";
-import { useId, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useId, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 
 import { litPartsHidden } from "@/packages/anatomy/highlight";
 import { S0859_LICENCE_URL } from "@/packages/anatomy/skeletons";
@@ -140,6 +140,7 @@ export const AnatomyControls = ({
   compact = false,
   twoStop = false,
   ct = NO_CT,
+  bodyCredit,
   apart = NO_APART,
   part = "all",
   bare = false,
@@ -181,6 +182,8 @@ export const AnatomyControls = ({
   apart?: ApartControl;
   /** The female demo's CT reference view, as a third chip in the two-view toggle. */
   ct?: CtControl;
+  /** The demo body's own credit and licences, for full screen; the CT reference replaces the body. */
+  bodyCredit?: ReactNode;
 }>) => {
   const sliderId = useId();
   const listId = useId();
@@ -189,7 +192,6 @@ export const AnatomyControls = ({
   const notInstalled = installed !== null && !installed[state.atlasId];
   const { load } = state;
   const ready = load.kind === "ready" ? load : null;
-  const entry = ATLASES[state.atlasId];
   // Taken apart, the bones are BodyParts3D's whole skeleton: the atlas's own coverage no longer applies.
   const apartNow = useSyncExternalStore(
     apart.store?.subscribe ?? noSubscribe,
@@ -257,6 +259,7 @@ export const AnatomyControls = ({
   };
 
   const inPanel = part !== "view";
+  const ctShown = ct.available && ct.on;
   const inView = part !== "panel";
   // In View the CT reference is its own chip, beside the layers, not a third stop.
   const ctAsStop = ct.available && part === "all";
@@ -581,23 +584,18 @@ export const AnatomyControls = ({
         </details>
       ) : null}
 
-      {!compact && state.requested && inPanel ? (
-        <p className="text-muted-foreground mt-3 text-[0.6875rem] leading-relaxed">
-          {entry.attribution}{" "}
-          {fitted.shown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
-          {skeletonShown ? `${SKELETON_CREDIT} ` : null}
-          {vesselsShown ? `${VESSELS_CREDIT} ` : null}
-          <a
-            href={entry.licenceUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="underline"
-          >
-            CC BY 4.0
-          </a>
-        </p>
+      {/* Full screen covers the page, so what is on screen is credited here too. */}
+      {!compact && inPanel && (state.requested || ctShown) ? (
+        <AtlasCredit
+          atlasId={state.atlasId}
+          fittedShown={fitted.shown}
+          skeletonShown={skeletonShown}
+          ctShown={ctShown}
+          vesselsShown={vesselsShown}
+          load={state.load}
+        />
       ) : null}
-      {!compact && state.requested && inPanel ? <NerveCredit load={state.load} /> : null}
+      {!compact && inPanel && !ctShown ? bodyCredit : null}
     </section>
   );
 };
@@ -624,7 +622,7 @@ export const AtlasCredit = ({
   const entry = ATLASES[atlasId];
   if (ctShown) {
     return (
-      <p className="text-muted-foreground mt-2 leading-relaxed text-[0.6875]">
+      <p className="text-muted-foreground mt-2 text-[0.6875rem] leading-relaxed">
         {CT_REFERENCE_CREDIT}{" "}
         <a
           href={S0859_LICENCE_URL}
@@ -639,7 +637,7 @@ export const AtlasCredit = ({
   }
   return (
     <>
-      <p className="text-muted-foreground mt-2 leading-relaxed text-[0.6875]">
+      <p className="text-muted-foreground mt-2 text-[0.6875rem] leading-relaxed">
         {entry.attribution}{" "}
         {fittedShown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
         {skeletonShown ? `${SKELETON_CREDIT} ` : null}

@@ -181,6 +181,17 @@ describe("BodyLoop avatar viewer", () => {
     expect(source.indexOf("loader.load(")).toBeLessThan(textures);
   });
 
+  test("full screen credits the demo body on its own controls, never on a scan's", () => {
+    const controls = viewerSource()
+      .split("<AnatomyControls")
+      .slice(1)
+      .map((rest) => rest.slice(0, rest.indexOf("/>")));
+    const credited = controls.filter((props) => props.includes("bodyCredit={annyLine}"));
+    expect(controls).toHaveLength(2);
+    expect(credited).toHaveLength(1);
+    expect(credited[0]).toContain('envelope="demo"');
+  });
+
   test("BodyLoop helper nodes are hidden, Analysis_Spine included", () => {
     expect([...HIDDEN_NODE_NAMES]).toEqual([
       "AutoMarkers",
