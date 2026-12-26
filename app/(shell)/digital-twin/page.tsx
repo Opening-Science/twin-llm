@@ -1,5 +1,6 @@
 import { TwinHeroEntry } from "@/features/digital-twin/digital-twin-frame";
 import { lockedScreen } from "@/features/vault/page-gate";
+import { linkedOrgan } from "@/features/digital-twin/twin-link";
 import { yourDayKit } from "@/features/digital-twin/day/data/your-day-kit";
 import { vitronicEnv } from "@/infrastructure/env";
 import {
@@ -14,8 +15,12 @@ import {
  * (#142) this page shows the unlock screen like every other personal page.
  * Without it, the subjects call is refused and the picker offers only the
  * Demo body, with no word on why.
+ *
+ * `?focus=<organ>` opens on that organ (`twin-link.ts`).
  */
-export default async function DigitalTwinPage() {
+export default async function DigitalTwinPage({
+  searchParams,
+}: Readonly<{ searchParams: Promise<{ focus?: string | string[] }> }>) {
   const locked = await lockedScreen({ headingLevel: 2 });
   if (locked) return locked;
   // The demo person's latest night, for the kit cards beside the body (#985).
@@ -29,5 +34,11 @@ export default async function DigitalTwinPage() {
           [last],
         )[last] ?? null);
   // A boolean only: no env value leaves the server.
-  return <TwinHeroEntry bodyLoopConfigured={vitronicEnv() !== null} kit={kit} />;
+  return (
+    <TwinHeroEntry
+      bodyLoopConfigured={vitronicEnv() !== null}
+      kit={kit}
+      openOrgan={linkedOrgan((await searchParams).focus)}
+    />
+  );
 }

@@ -42,6 +42,7 @@ import { type Highlight } from "@/packages/anatomy/highlight";
 import { ATLASES, type AtlasScheme } from "@/packages/anatomy/manifest";
 import { MAX_GLB_MB } from "@/packages/vitronic/glb-limit";
 import { RIGGED_ATTRIBUTION, riggedBodyApiUrl } from "@/packages/anatomy/rigged-bodies";
+import { focusDepth, type TwinFocusOrgan } from "@/packages/anatomy/twin-focus";
 import { Button } from "@/infrastructure/ui-kit/button";
 import {
   CollapsiblePanel,
@@ -154,6 +155,7 @@ import {
   type DemoSexPick,
 } from "./demo-subject";
 import { subjectToShare } from "./picked-person";
+import { linkStep, organPick } from "./twin-link";
 import { mergeScanRows, orderScans, pickDefaultScan } from "./scan-default";
 import { initialAutoRotate } from "./scan-materials";
 import { useTwinPalette } from "./use-twin-palette";
@@ -334,6 +336,8 @@ type BodyLoopAvatarProps = {
   readonly onDemoPersonChange?: (ref: string) => void;
   /** A chat `twin.body` view: what to light, and the depth to start at. Read once. */
   readonly initialFocus?: InitialFocus;
+  /** The organ the page's address names: Organs opens with it lit and its card open, once. */
+  readonly openOrgan?: TwinFocusOrgan | null;
   /** A focus asked for after the viewer opened (a spoken answer); lit once per `at`. */
   readonly focusRequest?: FocusRequest;
   /** A tap on the body, as the HRA group and system it names; null when cleared. */
@@ -460,6 +464,7 @@ export const BodyLoopAvatar = ({
   onSubjectChange,
   onDemoPersonChange,
   initialFocus,
+  openOrgan = null,
   focusRequest,
   onPickPart,
   bodyLoopConfigured = true,
@@ -1453,6 +1458,52 @@ export const BodyLoopAvatar = ({
       apartFrom.current = null;
     } else setHeartFocus({ kind: "whole", box });
   }, [apartOn, apartView, ctScene, scanScene, takeApart, getControls, camera]);
+  // An address that names an organ (twin-link.ts) opens Organs at once, and the organ's
+  // card as soon as this body's own atlas is in. After the effects above, which close a
+  // card when the body or the atlas changes.
+  const [linkOrgan, setLinkOrgan] = useState<TwinFocusOrgan | null>(null);
+  const linkRead = useRef<TwinFocusOrgan | null>(null);
+  useEffect(() => {
+    if (linkRead.current === openOrgan) return;
+    linkRead.current = openOrgan;
+    if (openOrgan === null) return;
+    setPicked(null);
+    setCtOn(false);
+    takeApart.set({ t: 0 });
+    anatomyDispatch({ type: "highlight", highlight: null });
+    anatomyDispatch({ type: "depth", depth: focusDepth(openOrgan) });
+    setLinkOrgan(openOrgan);
+  }, [openOrgan, takeApart, anatomyDispatch]);
+  const { load: linkLoad, highlight: linkLit } = anatomy.state;
+  const linkSettled =
+    subjectsReady &&
+    anatomy.rigged !== null &&
+    anatomy.state.bodySex === bodySex &&
+    (!isDemo || biomarkers.status !== "loading");
+  useEffect(() => {
+    if (linkOrgan === null) return;
+    const step = linkStep({
+      settled: linkSettled && linkLoad.kind === "ready",
+      targetDepth,
+      ctShown: ctOn,
+      taken: picked !== null || linkLit !== null,
+    });
+    if (step === "wait") return;
+    setLinkOrgan(null);
+    if (step === "drop" || linkLoad.kind !== "ready") return;
+    const pick = organPick(linkOrgan, scheme, linkLoad.parts, linkLoad.groups);
+    if (pick) onPick(pick);
+  }, [
+    linkOrgan,
+    linkSettled,
+    linkLoad,
+    targetDepth,
+    ctOn,
+    picked,
+    linkLit,
+    scheme,
+    onPick,
+  ]);
   if (!subjectsReady) return <BodyTwinLoading />;
 
   const demoBody = DEMO_BODIES[demoBodyIdFor(demoSex)];
@@ -1834,7 +1885,7 @@ export const BodyLoopAvatar = ({
               ))
             : null}
         </div>
-        {picked && !environment.active && !apartOn ? (
+        {picked?.point && !environment.active && !apartOn ? (
           <PickDot store={anchorStore} />
         ) : null}
         {environment.active ? null : (

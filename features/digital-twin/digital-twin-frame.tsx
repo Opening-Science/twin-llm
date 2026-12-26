@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { type TwinFocusOrgan } from "@/packages/anatomy/twin-focus";
+
 import { type YourDayKit } from "./day/data/your-day-kit";
 import { YOUR_DAY_PATH, YOUR_TWIN_PATH } from "./digital-twin-paths";
 import { DigitalTwinScreen } from "./digital-twin-screen";
@@ -18,17 +20,27 @@ import { TwinHeroStage } from "./twin-hero-stage";
 import { PAGE_TITLE } from "./twin-page-copy";
 import { TwinReplayToggle } from "./twin-replay-toggle";
 
-type TwinEntryData = Readonly<{ configured: boolean; kit: YourDayKit | null }>;
+type TwinEntryData = Readonly<{
+  configured: boolean;
+  kit: YourDayKit | null;
+  /** The organ the page's address names, if any (`twin-link.ts`). */
+  openOrgan: TwinFocusOrgan | null;
+}>;
 const TwinEntry = createContext<((entry: TwinEntryData) => () => void) | null>(null);
 
 export function TwinHeroEntry({
   bodyLoopConfigured,
   kit,
-}: Readonly<{ bodyLoopConfigured: boolean; kit: YourDayKit | null }>) {
+  openOrgan,
+}: Readonly<{
+  bodyLoopConfigured: boolean;
+  kit: YourDayKit | null;
+  openOrgan: TwinFocusOrgan | null;
+}>) {
   const enter = useContext(TwinEntry);
   useLayoutEffect(
-    () => enter?.({ configured: bodyLoopConfigured, kit }),
-    [bodyLoopConfigured, enter, kit],
+    () => enter?.({ configured: bodyLoopConfigured, kit, openOrgan }),
+    [bodyLoopConfigured, enter, kit, openOrgan],
   );
   return null;
 }
@@ -51,6 +63,7 @@ function TwinJourney({ day, children }: Readonly<{ day: boolean; children: React
               background={!twinVisible}
               bodyLoopConfigured={entry.configured}
               kit={entry.kit}
+              openOrgan={entry.openOrgan}
             />
           </div>
         )}
