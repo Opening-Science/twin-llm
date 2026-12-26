@@ -7,6 +7,7 @@ import { kioskDaySchema } from "@/packages/query-tools/kiosk-day";
 
 import {
   DAY_REFUSED,
+  MY_DAY_ABOUT,
   MY_DAY_DAYS_FAILED,
   MY_DAY_LOADING,
   MY_DAY_NO_PERSON,
@@ -17,6 +18,9 @@ import {
   WORTH_A_LOOK_NOTE,
   MY_DAY_NOTE,
   MY_DAY_NOTE_SENSOR,
+  MY_DAY_PICK_HINT,
+  MY_DAY_THRESHOLDS_LABEL,
+  STEP_KEYS,
 } from "./day-copy";
 import { beatFocus } from "./beat-focus";
 import { MOCK_CHOICE } from "./day-view";
@@ -71,12 +75,37 @@ describe("MyDayPanel", () => {
     expect(out).toContain(DAY.beats[0]!.body.text);
   });
 
-  test("always shows the notice, the placeholder and UTC", () => {
+  test("keeps the notice, the mock label, the placeholder label and UTC out of the fold", () => {
+    const out = html({ ...STATE, choice: MOCK_CHOICE });
+    const outside = out.replace(/<details.*?<\/details>/g, "");
+    expect(outside).toContain(DAY.notice);
+    expect(outside).toContain(MY_DAY_MOCK_NOTE);
+    expect(outside).toContain(MY_DAY_THRESHOLDS_LABEL);
+    expect(outside).toContain("Times are UTC.");
+  });
+
+  test("a day with no beats has no hint on pressing them", () => {
+    const out = html({ ...STATE, day: { ...DAY, beats: [], worth_a_look: [] } });
+    expect(out).toContain(MY_DAY_ABOUT);
+    expect(out).not.toContain(MY_DAY_PICK_HINT);
+    expect(out).not.toContain(STEP_KEYS);
+  });
+
+  test("folds the longer notes and the keys closed, once", () => {
     const out = html(STATE);
-    expect(out).toContain(DAY.notice);
-    expect(out).toContain(`placeholders until ${DAY.thresholds.reviewer}`);
-    expect(out).toContain("Times are UTC.");
-    expect(out).toContain(MY_DAY_NOT_RECORDED);
+    const folds = out.match(/<details.*?<\/details>/g)!;
+    expect(folds).toHaveLength(1);
+    expect(folds[0]).toStartWith("<details><summary");
+    expect(folds[0]).toContain(MY_DAY_ABOUT);
+    for (const note of [
+      `placeholders until ${DAY.thresholds.reviewer}`,
+      MY_DAY_NOT_RECORDED,
+      MY_DAY_PICK_HINT,
+      STEP_KEYS,
+    ]) {
+      expect(folds[0]).toContain(note);
+      expect(out.split(note)).toHaveLength(2);
+    }
   });
 
   test("offers the person's days and the mock, which is labelled as mock", () => {
