@@ -23,7 +23,11 @@ export const radarHeight = (width: number): number => (width >= 400 ? 290 : 248)
 /** Room beside the chart for a label and its value, two short lines. */
 const ROOM = { x: 80, y: 40 };
 
-/** Which shape is which, in the words and dots of the cards beside it. */
+/**
+ * Which shape is which. The marks look like what they name (a dot as on the
+ * coloured shape, a thin line for the outline), so the key reads without colour;
+ * a screen reader hears it in words.
+ */
 const RadarKey = ({
   category,
   names,
@@ -31,22 +35,32 @@ const RadarKey = ({
   readonly category: RadarProps["category"];
   readonly names: Readonly<{ value: string; reference: string | null }>;
 }) => (
-  <p className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs">
-    {[names.value, names.reference].map((name, i) =>
-      name === null ? null : (
-        <span key={i} className="flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className={cn(
-              "inline-block size-2 shrink-0 rounded-full bg-current",
-              toneClass(category, i === 1),
-            )}
-          />
-          {name}
-        </span>
-      ),
+  <ul className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs">
+    <li className="flex items-center gap-1.5">
+      <span
+        aria-hidden
+        className={cn(
+          "inline-block size-2 shrink-0 rounded-full bg-current",
+          toneClass(category, false),
+        )}
+      />
+      <span className="sr-only">Coloured shape:</span>
+      {names.value}
+    </li>
+    {names.reference === null ? null : (
+      <li className="flex items-center gap-1.5">
+        <span
+          aria-hidden
+          className={cn(
+            "inline-block h-0.5 w-4 shrink-0 bg-current",
+            toneClass(category, true),
+          )}
+        />
+        <span className="sr-only">Grey outline:</span>
+        {names.reference}
+      </li>
     )}
-  </p>
+  </ul>
 );
 
 /**

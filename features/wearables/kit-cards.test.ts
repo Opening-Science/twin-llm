@@ -208,9 +208,25 @@ describe("kitSections, Oura", () => {
     const gap = short.filter((m) => m.key !== "sleep.hrv.long_sleep.2026-10-28");
     expect(week(gap)?.names.reference).toBe("Earlier (5 to 6 days)");
     expect(week(gap)?.axes[0]?.readout).toBe("HRV · 42 ms · Earlier 42 ms (5 days)");
+    // A night stored as 0 is a missing night: neither counted nor averaged in.
+    const zero = short.map((m) =>
+      m.key === "sleep.hrv.long_sleep.2026-10-28" ? { ...m, value: 0 } : m,
+    );
+    expect(week(zero)).toEqual(week(gap)!);
     // Two nights before the week are too few for a mean, so there is no week view.
     expect(week(OURA.filter((m) => m.date! >= "2026-10-30"))).toBeNull();
   });
+});
+
+test("a heart rate or HRV of 0 counts as a missing night on every card", () => {
+  const nights = ["2026-11-03", "2026-10-28", "2026-10-14"];
+  const isNight = (m: Metric) =>
+    /^sleep\.(hr|hrv)\./.test(m.key) && nights.includes(m.date!);
+  const sections = (metrics: readonly Metric[]) =>
+    kitSections({ source: "oura", metrics, today: TODAY });
+  expect(sections(OURA.map((m) => (isNight(m) ? { ...m, value: 0 } : m)))).toEqual(
+    sections(OURA.filter((m) => !isNight(m))),
+  );
 });
 
 describe("the graph cards: steps, heart rate and HRV", () => {

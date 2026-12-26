@@ -1313,6 +1313,16 @@ describe("a radar's key", () => {
     expect(html(<Radar category="heart" axes={axes(8)} />)).not.toContain("Earlier");
   });
 
+  test("tells the shapes apart without colour, for the eye and in words", () => {
+    const out = html(<Radar category="heart" axes={axes(8)} names={names} />);
+    const items = out.match(/<li[\s\S]*?<\/li>/g)!;
+    expect(items).toHaveLength(2);
+    expect(items[0]).toContain("rounded-full");
+    expect(items[1]).not.toContain("rounded-full");
+    expect(spoken(items[0]!)).toContain("Coloured shape:</span>Last 7 days");
+    expect(spoken(items[1]!)).toContain("Grey outline:</span>Earlier (6 days)");
+  });
+
   test("leaves the grey entry out while nothing grey is drawn", () => {
     const out = html(<Radar category="heart" axes={axes(null)} names={names} />);
     expect(out).toContain("Last 7 days");

@@ -453,6 +453,26 @@ describe("radar covered", () => {
     expect(radarCovered([axis(50, 51), axis(60, 55), axis(70, 70)])).toBe(false);
   });
 
+  test("a gap of exactly 0.02 of the axis still counts, a little more does not", () => {
+    const same = [axis(60, 60), axis(70, 70)];
+    expect(radarCovered([axis(50, 52), ...same])).toBe(true);
+    expect(radarCovered([axis(52, 50), ...same])).toBe(true);
+    expect(radarCovered([axis(50, 52.1), ...same])).toBe(false);
+  });
+
+  test("a reversed scale is measured on its own range", () => {
+    const reversed = (value: number, reference: number) => ({
+      ...axis(value, reference),
+      min: 50,
+      max: 100,
+      inverted: true,
+    });
+    const same = [axis(60, 60), axis(70, 70)];
+    // 1 of the 50 from end to end is 0.02; 2 is 0.04.
+    expect(radarCovered([reversed(60, 61), ...same])).toBe(true);
+    expect(radarCovered([reversed(60, 62), ...same])).toBe(false);
+  });
+
   test("never while a value or a reference is missing, or with too few axes", () => {
     expect(radarCovered([axis(50, 50), axis(60, null), axis(70, 70)])).toBe(false);
     expect(radarCovered([axis(null, 50), axis(60, 60), axis(70, 70)])).toBe(false);

@@ -1047,7 +1047,8 @@ export const radarCovered = (axes: readonly RadarAxis[]): boolean =>
     (a) =>
       finite(a.value) &&
       finite(a.reference) &&
-      Math.abs(axisShare(a.value, a) - axisShare(a.reference, a)) <= SAME_SHARE,
+      // The small extra absorbs floating error, so a gap of exactly 0.02 counts.
+      Math.abs(axisShare(a.value, a) - axisShare(a.reference, a)) <= SAME_SHARE + 1e-9,
   );
 
 /**

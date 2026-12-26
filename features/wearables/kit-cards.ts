@@ -168,12 +168,9 @@ const reading = (points: readonly ChartPoint[]): Reading | null => {
 /** The kinds of the daily cards that draw a graph with a usual range. */
 const TREND_KINDS: ReadonlySet<MeasureKind> = new Set(["steps", "heartRate", "hrv"]);
 
-/** The range behind a graph card; a heart rate or HRV of 0 is a missing night, not a reading. */
+/** The range behind a graph card. */
 const trendRange = (series: Series, points: readonly ChartPoint[]) =>
-  usualRange(
-    series.kind === "steps" ? points : points.filter((p) => p.value > 0),
-    series.tolerance ?? DEFAULT_TOLERANCE,
-  );
+  usualRange(points, series.tolerance ?? DEFAULT_TOLERANCE);
 
 /** The latest day of any series, by the same "usual" as the series' own card. */
 const dayReading = (series: Series, points: readonly ChartPoint[]): Reading | null => {
@@ -1216,6 +1213,10 @@ export const kitSections = ({
   const spec = SOURCE_SERIES[source];
   const points = (series: Series): readonly ChartPoint[] => {
     const all = pointsByPrefix(metrics, series.prefix);
+    // A heart rate or HRV of 0 is a missing night, not a reading, on every card.
+    if (series.kind === "heartRate" || series.kind === "hrv") {
+      return all.filter((p) => p.value > 0);
+    }
     // Today's steps are a running total; the day it is compared with is a whole one.
     return series.metric === "steps" ? all.filter((p) => p.date < today) : all;
   };
