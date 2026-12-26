@@ -1503,6 +1503,8 @@ export const BodyLoopAvatar = ({
     viewOpen ||
     panel.tab !== "parts" ||
     panel.query !== "" ||
+    motion.clip !== null ||
+    apartView !== "whole" ||
     (atlasChosen && !onHra);
   useEffect(() => {
     if (linkOrgan === null) return;
@@ -1521,7 +1523,7 @@ export const BodyLoopAvatar = ({
     });
     if (step === "wait") return;
     if (step === "atlas") {
-      // Not the person's own choice, so another body still gets its usual atlas.
+      // The link's choice, not the person's.
       anatomyDispatch({ type: "atlas", atlasId: apartAtlas, chosen: false });
       return;
     }
