@@ -52,6 +52,7 @@ import {
   SLICE_MISMATCH,
   SLICE_MISSING,
   sliceCount,
+  sliceDistance,
   sliceStatus,
   SOURCE_HEADING,
   VIEW_BACK,
@@ -383,6 +384,10 @@ export const ScanViewer = ({
               />
               <span className="text-sm tabular-nums">
                 {sliceCount(index, info.count)}
+                <span aria-hidden="true" className="text-muted-foreground">
+                  {" · "}
+                  {sliceDistance(index * info.step_mm)}
+                </span>
               </span>
             </div>
           </div>

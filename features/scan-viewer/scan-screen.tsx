@@ -1,3 +1,4 @@
+import type { ModeOffer } from "./app-bridge";
 import { onlyMeasured } from "./manifest";
 import { ScanSwitch } from "./scan-switch";
 import { ScanViewer } from "./scan-viewer";
@@ -24,11 +25,14 @@ export const ScanScreen = ({
   list,
   chosen,
   organ = null,
+  modeOffer,
 }: {
   list: ScanList;
   chosen: string | null;
   /** ?organ=<twin organ key>, from the twin; unknown keys just open the page. */
   organ?: string | null;
+  /** The screen-mode offer, for tests; the page reads the screen itself. */
+  modeOffer?: ModeOffer;
 }) => {
   const scans = list.state === "ready" ? list.scans : [];
   const shown: ScanEntry | undefined =
@@ -80,7 +84,7 @@ export const ScanScreen = ({
               />
             ) : null
           }
-          screenMode={<ScreenModeBar bare />}
+          screenMode={<ScreenModeBar bare initialOffer={modeOffer} />}
         />
       ) : (
         <>
@@ -95,6 +99,8 @@ export const ScanScreen = ({
           <p role="status" className="surface p-4 text-sm">
             {brokenScan(shown.reason)}
           </p>
+          {/* No View without a scan, so the screen mode stays on the page as before. */}
+          <ScreenModeBar initialOffer={modeOffer} />
         </>
       )}
     </div>

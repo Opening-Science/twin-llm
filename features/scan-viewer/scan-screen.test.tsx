@@ -17,6 +17,7 @@ import {
   scanLabel,
   SIDE_NOTE,
   sliceCount,
+  sliceDistance,
   VIEW_BACK,
   VIEW_BUTTON,
   VOLUMES_HEADING,
@@ -58,6 +59,23 @@ describe("scans page", () => {
       ),
     );
     expect(out).toContain("could not be read (manifest.json is not valid JSON)");
+  });
+
+  test("keeps the screen mode on the page when the scan cannot be read", () => {
+    const out = html(
+      renderToStaticMarkup(
+        createElement(ScanScreen, {
+          list: {
+            state: "ready",
+            scans: [{ id: "x", ok: false, reason: "manifest.json is not valid JSON" }],
+          },
+          chosen: null,
+          modeOffer: { kind: "steps", likely: false },
+        }),
+      ),
+    );
+    expect(out).toContain('aria-label="Medical imaging mode"');
+    expect(out).toContain(MODE_MAYBE);
   });
 
   test("shows sizes, who made each outline, the prepared-pictures note and the credit", () => {
@@ -183,6 +201,9 @@ describe("the redesigned page (drawing 4-scan-page)", () => {
     const out = render();
     expect(out).toContain(sliceCount(1, 3));
     expect(out).toContain("Slice 2 of 3");
+    // The distance stays in sight beside the count, as on the old page.
+    expect(sliceDistance(5)).toBe("5 mm from the first");
+    expect(out).toContain(`${sliceDistance(5)}</span>`);
     expect(out).toContain('aria-valuetext="2 of 3, 5 mm from the first"');
     expect(out).toContain(`${VIEW_BUTTON}</button>`);
     expect(out).toContain('aria-expanded="false"');

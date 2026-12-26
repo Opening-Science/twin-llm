@@ -55,9 +55,12 @@ export const PLANE_GROUP_LABEL = "Direction";
 export const SLICE_LABEL = "Slice";
 export const sliceStatus = (index: number, count: number, mm: number): string =>
   `${index + 1} of ${count}, ${Math.round(mm)} mm from the first`;
-/** "Slice 21 of 40", beside the slider; the distance stays in the slider's spoken value. */
+/** "Slice 21 of 40", beside the slider. */
 export const sliceCount = (index: number, count: number): string =>
   `Slice ${index + 1} of ${count}`;
+/** "100 mm from the first", quieter, after the slice count. */
+export const sliceDistance = (mm: number): string =>
+  `${Math.round(mm)} mm from the first`;
 export const OUTLINES_ROW = "Outlines";
 export const SIDE_RIGHT = "Right";
 export const SIDE_LEFT = "Left";
