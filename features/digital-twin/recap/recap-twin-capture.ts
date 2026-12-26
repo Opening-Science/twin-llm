@@ -1,3 +1,5 @@
+import { type AtlasId } from "@/packages/anatomy/manifest";
+
 import { type TwinCapture } from "../kiosk/kiosk-twin";
 import { type TwinDrawn } from "../kiosk/twin-capture";
 
@@ -13,8 +15,16 @@ import { type TwinDrawn } from "../kiosk/twin-capture";
 /** How long Save waits for a moving twin to rest before saving without it. */
 export const POSTER_TWIN_WAIT_MS = 6000;
 
-/** What the twin hands Save: its capture, and whether it is moving now. */
-export type TwinPicture = Readonly<{ capture: TwinCapture | null; moving: boolean }>;
+/**
+ * What the twin hands Save: its capture, whether it is moving now, and the
+ * atlas of the organs a capture would show, for the picture's credit; null
+ * once only the body's surface shows.
+ */
+export type TwinPicture = Readonly<{
+  capture: TwinCapture | null;
+  moving: boolean;
+  organs?: AtlasId | null;
+}>;
 
 /**
  * What RecapTwin reports to Save, kept apart from React so its wiring is
@@ -26,6 +36,8 @@ export const createTwinReporter = () => {
   let capture: TwinCapture | null = null;
   let atRest = true;
   let drawn: TwinDrawn = "loading";
+  let wanted: AtlasId | null = null;
+  let organs: AtlasId | null = null;
   let emit: ((twin: TwinPicture) => void) | null = null;
   // A twin still loading is waited for like one that moves; a failed one is none.
   const send = () => {
@@ -33,6 +45,7 @@ export const createTwinReporter = () => {
     emit?.({
       capture: shown,
       moving: shown !== null && (drawn === "loading" || !atRest),
+      organs,
     });
   };
   return {
@@ -46,6 +59,13 @@ export const createTwinReporter = () => {
     },
     rest(next: boolean) {
       atRest = next;
+      if (next) organs = wanted;
+      send();
+    },
+    /** The organs' atlas; null asks for the surface, reached when the sweep next rests. */
+    organs(next: AtlasId | null) {
+      wanted = next;
+      if (next !== null) organs = next;
       send();
     },
     drawn(next: TwinDrawn) {
@@ -53,7 +73,7 @@ export const createTwinReporter = () => {
       send();
     },
     leave() {
-      emit?.({ capture: null, moving: false });
+      emit?.({ capture: null, moving: false, organs: null });
       emit = null;
     },
   };
