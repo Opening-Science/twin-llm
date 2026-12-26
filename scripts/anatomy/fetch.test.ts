@@ -190,7 +190,7 @@ describe("runAnatomyFetch", () => {
     expect(output).toContain(ATLASES.bodyparts3d.attribution);
     expect(output).toContain(ATLASES["hra-f"].attribution);
     expect(output.split(ATLASES["hra-f"].attribution).length).toBe(2);
-    expect(output).toContain("written confirmation is still pending");
+    expect(output).toContain("published by DBCLS under CC BY 4.0");
   });
 
   test("--effect fetches one effect from its release, into its own folder", async () => {
@@ -205,7 +205,7 @@ describe("runAnatomyFetch", () => {
     expect(Object.keys(h.written)).toEqual([
       "/atlases/glucose-particles/glucose-particles.glb",
     ]);
-    expect(h.out.join("")).toContain("written confirmation is still pending");
+    expect(h.out.join("")).toContain("published by DBCLS under CC BY 4.0");
   });
 
   test("refuses an unknown effect", async () => {
