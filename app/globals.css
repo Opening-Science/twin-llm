@@ -3174,13 +3174,13 @@
   }
 
   /* The `/twin` card in the chat (features/compare/twin-card.tsx): the Body
-     twin viewer in a compact, scrollable body. Collapsed, a one-line chip. */
+     twin viewer, as tall as its content. Collapsed, a one-line chip. */
   .compare-twin-card {
     @apply overflow-hidden;
   }
 
   .compare-twin-body {
-    @apply h-[min(440px,75vh)] overflow-y-auto overscroll-contain px-4 pb-4;
+    @apply px-4 pb-4;
   }
 
   .compare-twin-chip {
@@ -3403,6 +3403,15 @@
     }
   }
 }
+/* What floats in a chat card (the View button) stays in the card's own layer, so nothing
+   of it is drawn over the pinned ask area; an opened View scrolls clear of that area. On
+   the inline grid only: full screen drops that class, so it still covers the window. */
+.compare-view-body .twin-view-grid {
+  isolation: isolate;
+}
+.compare-view-body :is(.twin-view-face, .twin-view-button) {
+  scroll-margin-bottom: 12rem;
+}
 /* A chat card holds what every card shows, the pickers and the picture (about 450 px
    measured in a narrow card, 375 px in a wide one), only while the twin loads (its loading
    line) or once the picture shows; a card that ends without one (no WebGL, an error) lets
@@ -3450,7 +3459,6 @@
 
 /* Unlayered, so it wins over the viewer's own height utility: inside the
    chat card the 3D view is shorter than on the Digital Twin page. */
-.compare-twin-body .wearables-hero,
 .compare-view-body .wearables-hero,
 .compare-view-body .twin-viewport-size {
   height: 270px;
