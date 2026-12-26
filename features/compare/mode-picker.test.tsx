@@ -3,7 +3,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import {
-  choicePicks,
+  type ChoiceEvent,
+  choiceStep,
   INLINE_CHOICES_MAX,
   movesChoice,
   ModelChoice,
@@ -116,24 +117,70 @@ describe("a long model list opens the panel's second face", () => {
   });
 });
 
-describe("choosing a model from the keyboard", () => {
-  test("the arrow keys only move through the models; they never pick one", () => {
-    for (const key of ["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"]) {
+/** Runs events through choiceStep in order, as the browser reports them; true where one picks. */
+const run = (events: readonly ChoiceEvent[]): boolean[] => {
+  let byArrow = false;
+  return events.map((event) => {
+    const next = choiceStep(byArrow, event);
+    byArrow = next.byArrow;
+    return next.picks;
+  });
+};
+
+describe("choosing a model with keys, clicks and taps", () => {
+  test("an arrow step moves the tick: the click it causes picks nothing", () => {
+    expect(
+      run([{ type: "keydown", key: "ArrowDown" }, { type: "click" }, { type: "keyup" }]),
+    ).toEqual([false, false, false]);
+    for (const key of ["ArrowUp", "ArrowLeft", "ArrowRight"])
       expect(movesChoice(key)).toBe(true);
-      expect(choicePicks({ type: "key", key })).toBe(false);
-    }
-    // The change the browser fires for each arrow step only moves.
-    expect(choicePicks({ type: "change", byArrow: true })).toBe(false);
-    for (const key of ["Tab", "Escape"])
-      expect(choicePicks({ type: "key", key })).toBe(false);
   });
 
-  test("Enter, Space and a real click or tap pick the model", () => {
-    expect(choicePicks({ type: "key", key: "Enter" })).toBe(true);
-    expect(choicePicks({ type: "key", key: " " })).toBe(true);
-    // A click or tap on the row changes the radio without an arrow.
-    expect(choicePicks({ type: "change", byArrow: false })).toBe(true);
-    expect(movesChoice("Enter")).toBe(false);
+  test("after moving, a click or tap on the ticked radio picks it", () => {
+    // The moved-to radio is already ticked: the click fires no change, but it picks.
+    expect(
+      run([
+        { type: "keydown", key: "ArrowDown" },
+        { type: "click" },
+        { type: "keyup" },
+        { type: "click" },
+      ]),
+    ).toEqual([false, false, false, true]);
+  });
+
+  test("Enter or Space picks the radio with the focus", () => {
+    expect(
+      run([
+        { type: "keydown", key: "ArrowDown" },
+        { type: "click" },
+        { type: "keydown", key: "Enter" },
+      ]),
+    ).toEqual([false, false, true]);
+    expect(run([{ type: "keydown", key: " " }])).toEqual([true]);
+  });
+
+  test("a mouse or touch user picks with one click, the current model too", () => {
+    expect(run([{ type: "click" }])).toEqual([true]);
+  });
+
+  test("Tab and Escape pick nothing", () => {
+    expect(
+      run([
+        { type: "keydown", key: "Tab" },
+        { type: "keydown", key: "Escape" },
+      ]),
+    ).toEqual([false, false]);
+  });
+
+  test("an arrow that moved nothing does not swallow the next click", () => {
+    // At the end of the list: no click comes; the keyup clears it.
+    expect(
+      run([{ type: "keydown", key: "ArrowDown" }, { type: "keyup" }, { type: "click" }]),
+    ).toEqual([false, false, true]);
+    // Its keyup lost (the focus left mid-press): leaving the list clears it.
+    expect(
+      run([{ type: "keydown", key: "ArrowDown" }, { type: "leave" }, { type: "click" }]),
+    ).toEqual([false, false, true]);
   });
 
   test("each model button has its own key, so the focus returns to the right one", () => {

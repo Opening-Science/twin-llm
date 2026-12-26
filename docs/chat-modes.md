@@ -225,8 +225,9 @@ Under the text box, from left to right (`features/compare/prompt-bar.tsx`):
   panel (`ModelChoice`), never in a native menu drawn over the row: up to five models
   open as a list right under its row, more open the panel's second face, with Back at
   the top left and the current model scrolled into view (`ModelFacePanel`). The arrow
-  keys only move through the models; Enter, Space or a click picks one, which closes the
-  list and puts the focus back on the model's button (`choicePicks`). The panel is
+  keys only move the tick; Enter, Space or a click or tap picks a model, the ticked one
+  too, which closes the list and puts the focus back on the model's button. Leaving the
+  list puts the tick back on the current model (`choiceStep`). The panel is
   never taller than the room Radix finds for it (36rem at most); it prefers to open
   above the pill. The mode and the footer stay, and the rows scroll between them. The
   answer's "Change model" panel lists its models as radios the same way.

@@ -189,17 +189,42 @@ const ARROW_KEYS = new Set(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"]);
 /** Whether a key on a model's radio moves through the group (the browser's arrows). */
 export const movesChoice = (key: string): boolean => ARROW_KEYS.has(key);
 
+/** What happened on a model's radio, in the order the browser reports it. */
+export type ChoiceEvent = Readonly<
+  | { type: "keydown"; key: string }
+  | { type: "keyup" }
+  | { type: "click" }
+  | { type: "leave" }
+>;
+
 /**
- * Whether an event on a model's radio picks it. In a radio group the arrow
- * keys move the selection, and the browser fires a change for each step;
- * picking on those would choose a model, and close the list, while a
- * keyboard user is only looking (second read of #1255). So a change the
- * arrows caused only moves; Enter, Space or a click or tap picks.
+ * One step of choosing a model from its radios: whether an arrow is in play,
+ * and whether this event picks the model. In a radio group the arrow keys
+ * move the tick, and the browser fires a click for each step; picking on
+ * those would choose a model, and close the list, while a keyboard user is
+ * only looking (second read of #1255). So a click an arrow caused only moves
+ * the tick; Enter, Space or a click or tap picks, also on the radio already
+ * ticked (which fires a click but no change). An arrow that moves nothing, or
+ * a keyup that never came, is cleared on keyup and when the focus leaves the
+ * list.
  */
-export const choicePicks = (
-  event: Readonly<{ type: "change"; byArrow: boolean } | { type: "key"; key: string }>,
-): boolean =>
-  event.type === "change" ? !event.byArrow : event.key === "Enter" || event.key === " ";
+export const choiceStep = (
+  byArrow: boolean,
+  event: ChoiceEvent,
+): Readonly<{ byArrow: boolean; picks: boolean }> => {
+  switch (event.type) {
+    case "keydown":
+      if (movesChoice(event.key)) return { byArrow: true, picks: false };
+      if (event.key === "Enter" || event.key === " ")
+        return { byArrow: false, picks: true };
+      return { byArrow, picks: false };
+    case "click":
+      return { byArrow: false, picks: !byArrow };
+    case "keyup":
+    case "leave":
+      return { byArrow: false, picks: false };
+  }
+};
 
 /** The models as radios: one per row, a model that cannot run kept with its reason. */
 const ChoiceRows = ({
@@ -213,10 +238,15 @@ const ChoiceRows = ({
   choices: readonly Choice[];
   onPick: (modelId: string) => void;
 }>) => {
-  // The arrows move this; picking commits it.
+  // The arrows move this tick; picking commits it, leaving the list puts it back.
   const [moved, setMoved] = useState(value);
-  // Set between an arrow's keydown and keyup, so the change it causes only moves.
+  // True from an arrow's keydown until the click it causes, its keyup, or leaving the list.
   const byArrow = useRef(false);
+  const step = (event: ChoiceEvent): boolean => {
+    const next = choiceStep(byArrow.current, event);
+    byArrow.current = next.byArrow;
+    return next.picks;
+  };
   return choices.map((choice) => (
     <label
       key={choice.id}
@@ -233,25 +263,22 @@ const ChoiceRows = ({
         className="accent-foreground shrink-0"
         checked={choice.id === moved}
         disabled={choice.reason !== null}
-        onChange={() => {
-          const arrow = byArrow.current;
-          byArrow.current = false;
-          setMoved(choice.id);
-          if (choice.reason === null && choicePicks({ type: "change", byArrow: arrow }))
-            onPick(choice.id);
+        onChange={() => setMoved(choice.id)}
+        onClick={() => {
+          if (step({ type: "click" }) && choice.reason === null) onPick(choice.id);
         }}
         onKeyDown={(event) => {
-          if (movesChoice(event.key)) {
-            byArrow.current = true;
-            return;
-          }
-          if (!choicePicks({ type: "key", key: event.key })) return;
+          if (!step({ type: "keydown", key: event.key })) return;
           event.preventDefault();
           if (choice.reason === null) onPick(choice.id);
         }}
-        onKeyUp={() => {
-          // An arrow at the end of the list changes nothing; do not carry it over.
-          byArrow.current = false;
+        onKeyUp={() => step({ type: "keyup" })}
+        onBlur={(event) => {
+          // Only when the focus leaves the list, not when it moves to another of its radios.
+          const to = event.relatedTarget;
+          if (to instanceof HTMLInputElement && to.name === name) return;
+          step({ type: "leave" });
+          setMoved(value);
         }}
       />
       <span className="min-w-0 flex-1">
