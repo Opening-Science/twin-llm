@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { AppendInput } from "@/packages/audit/append";
 
+import { DAY_THRESHOLDS } from "./day-beats";
 import type { ObservationRecord, QueryToolPorts, SubjectScopeRow } from "./ports";
 import { isToolRefusal, mixedUnits, ROW_CAP_EXCEEDED } from "./refusals";
 import { SUBJECT_SCOPE_VIOLATION, type SessionScope } from "./scope";
@@ -130,7 +131,9 @@ describe("show_my_period over a week", () => {
       above: 1,
     });
     expect(result.recovery).toBe("not recorded");
-    expect(result.thresholds).toEqual({ status: "placeholder", reviewer: "Robin" });
+    expect(result.thresholds).toEqual({ status: "placeholder" });
+    // The model reads the result, so the reviewer's name stays out of all of it.
+    expect(JSON.stringify(result)).not.toContain(DAY_THRESHOLDS.reviewer);
     expect(result.timezone).toBe("UTC");
   });
 

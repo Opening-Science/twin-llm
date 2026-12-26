@@ -56,6 +56,12 @@ export const stepSweep = ({
  */
 export const sweepAtRest = (progress: number, goal: number): boolean => progress === goal;
 
+/** What a frame of the sweep draws: the body, the organs, or part of each. */
+export type SweepShows = "body" | "both" | "organs";
+
+export const sweepShows = (progress: number): SweepShows =>
+  progress <= 0 ? "body" : progress >= 1 ? "organs" : "both";
+
 /** The sweep's ease: the line and the cross-fade share it. */
 export const easeSweep = (progress: number): number =>
   progress * progress * (3 - 2 * progress);

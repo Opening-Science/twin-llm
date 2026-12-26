@@ -21,6 +21,7 @@ import {
   MY_DAY_NOTE_SENSOR,
   MY_DAY_PICK,
   MY_DAY_PICK_HINT,
+  MY_DAY_PLACEHOLDER,
   MY_DAY_PROFILE,
   MY_DAY_PROFILES,
   MY_DAY_THRESHOLDS_LABEL,
@@ -41,7 +42,6 @@ import {
   WORTH_A_LOOK_NOTE,
   worthALookLine,
   worthALookShow,
-  myDayPlaceholder,
 } from "./day-copy";
 import { type KioskBeat } from "./beat-focus";
 import { type BeatRow, beatRows } from "./beat-runs";
@@ -353,7 +353,7 @@ const DayNotes = ({ day, mock }: Readonly<{ day: KioskDay; mock: boolean }>) => 
       </summary>
       <div className="flex flex-col gap-1 pt-1">
         <p>
-          {myDayPlaceholder(day.thresholds.reviewer)}
+          {MY_DAY_PLACEHOLDER}
           {day.activity === "not recorded" ? ` ${MY_DAY_NOT_RECORDED}` : null}
         </p>
         {day.beats.length > 0 ? (
@@ -437,7 +437,8 @@ export const MyDayPanel = ({
               <option value={MOCK_CHOICE}>{MY_DAY_MOCK_OPTION}</option>
             </select>
           </label>
-          <div className="text-muted-foreground flex items-center gap-1 text-xs">
+          {/* On a phone the two buttons go under their label, so neither is cut off. */}
+          <div className="text-muted-foreground flex flex-wrap items-center gap-1 text-xs">
             <span aria-hidden="true">{MY_DAY_PROFILE}</span>
             <SegmentedControl
               label={MY_DAY_PROFILE}

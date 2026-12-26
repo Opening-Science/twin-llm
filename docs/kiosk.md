@@ -60,6 +60,15 @@ Nothing of a visit is kept. The session lives in memory only, no kiosk file touc
 browser storage or cookies (a test reads them to check), and focus is let go on the way
 back to the attract loop.
 
+## Credits
+
+Each model is credited while it is drawn, as `NOTICE` asks (`kiosk-credits.tsx`, fed by
+`KioskTwin`'s `onShown`): the synthetic body beside its feet, the organs above the footer
+line, and both while the line sweeps between them, either way. So the start screen
+credits the body alone. If the organs do not load, the body stays and so does its credit;
+a body that does not load has none. The body's credit lies over the stage and the
+anatomy's keeps its room from the start, so the beat's card never moves for either.
+
 ## Triggers
 
 A trigger is what presses: a function that sends an input (`press`, `back` or `reset`)
