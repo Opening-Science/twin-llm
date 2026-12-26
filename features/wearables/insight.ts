@@ -323,8 +323,9 @@ const monthlyInsight = (metric: InsightMetric, data: MonthlyData, locale: string
           : "less";
     return `On average, you're ${doing} ${more} this month than last month.`;
   }
-  // The sentence states the change, so only a change that rounds to nothing is "the same".
-  const delta = roundTo(data.thisMonth - data.lastMonth, 0);
+  // The cards show both means as whole numbers: the change is between those, so the
+  // sentence never disagrees with the values beside it, and "the same" means both read the same.
+  const delta = roundTo(data.thisMonth, 0) - roundTo(data.lastMonth, 0);
   if (delta === 0) return same;
   const direction =
     metric === "timeInBed"
