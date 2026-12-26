@@ -17,7 +17,8 @@ import type { SpeechEngines } from "./speech-sidecar";
  * `VOICE_PIPER_EN` and `VOICE_PIPER_DE`; the repo never fetches it. Text goes
  * to Piper on stdin as one line, never in its arguments (any user on the
  * machine can read those in /proc) and never through a shell. A child gets
- * only PATH and HOME from the environment.
+ * only PATH and HOME from the environment, and the setting that keeps Piper's
+ * model runtime from sending usage reports (`NO_USAGE_REPORTS`).
  */
 
 export const voiceSetupSchema = z.object({
@@ -71,6 +72,13 @@ export type Run = (
 
 const STDERR_KEPT = 4000;
 
+/**
+ * Piper runs its voice on ONNX Runtime, whose official builds send usage
+ * events to Microsoft unless this is set before it loads. A child does not
+ * inherit the person's environment, so it has to be set here.
+ */
+const NO_USAGE_REPORTS = { ORT_DISABLE_TELEMETRY: "1" } as const;
+
 export const runProcess: Run = (command, args, input) =>
   new Promise((resolve, reject) => {
     const child = spawn(command, [...args], {
@@ -79,6 +87,7 @@ export const runProcess: Run = (command, args, input) =>
         NODE_ENV: "production",
         PATH: process.env.PATH ?? "/usr/bin:/bin",
         HOME: process.env.HOME ?? "",
+        ...NO_USAGE_REPORTS,
       },
     });
     const chunks: Buffer[] = [];
