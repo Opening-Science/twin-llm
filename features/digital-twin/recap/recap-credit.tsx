@@ -76,14 +76,15 @@ export const RecapBodyCredit = ({ bake }: Readonly<{ bake: DemoBake }>) => (
 );
 
 /**
- * The anatomy's credit on a Recap card: the maker, the licence and that the
- * models were changed, as CC BY 4.0 asks, each with its link.
+ * The anatomy's credit on a Recap card: that the models were changed, as
+ * CC BY 4.0 asks, the maker and the licence. The change comes first and the
+ * line fits a 320 px phone, so no width cuts it off (#1291).
  */
 export const RecapAnatomyCredit = ({ atlasId }: Readonly<{ atlasId: AtlasId }>) => {
   const maker = MAKERS[ATLASES[atlasId].scheme];
   return (
     <p>
-      {"Anatomy: "}
+      {"Adapted from "}
       <a href={maker.href} title={maker.full} target="_blank" rel="noreferrer">
         {maker.short}
       </a>
@@ -91,7 +92,6 @@ export const RecapAnatomyCredit = ({ atlasId }: Readonly<{ atlasId: AtlasId }>) 
       <a href={ATLASES[atlasId].licenceUrl} target="_blank" rel="noreferrer">
         CC BY 4.0
       </a>
-      {", changed"}
     </p>
   );
 };
