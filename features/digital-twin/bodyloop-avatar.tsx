@@ -1474,12 +1474,13 @@ export const BodyLoopAvatar = ({
     installed: anatomy.fitted,
   };
   const fittedOn = fittedShown(anatomy.state.fitAtlas, fittedContext);
-  // A female body on HRA female gets the s0859 ribcage where it is made here.
+  // A female body on HRA female gets the s0859 ribcage where its build is here.
   const skeletonUrl = skeletonUrlFor({
     atlasId: anatomy.state.atlasId,
     sex: bodySex,
     fittedBody: isDemo && fittedOn ? demoBody.id : null,
     installed: anatomy.skeletons,
+    source: anatomy.ctReference,
   });
   // The female demo body on HRA female: BodyParts3D's vessels, head to feet.
   const fullBodyVessels = fullBodyVesselsOn({
