@@ -43,13 +43,12 @@ export const MY_DAY_NOT_RECORDED =
   "No activity is recorded for this day, so each beat reads “Reading”.";
 
 /**
- * The thresholds stay placeholders until they are confirmed. It names the role:
- * the day's `reviewer` is a first name, which says nothing to a visitor.
+ * Names nobody: the day's `reviewer` is a first name, which says nothing to a
+ * visitor, and a role would promise who confirms them.
  */
-export const MY_DAY_PLACEHOLDER =
-  "Thresholds are placeholders until a clinician confirms them.";
+export const MY_DAY_PLACEHOLDER = "Thresholds are placeholders until they are confirmed.";
 
-/** Always in sight with a day; the fold beside it says whose word is awaited. */
+/** Always in sight with a day; the fold beside it says what is awaited. */
 export const MY_DAY_THRESHOLDS_LABEL = "Placeholder thresholds.";
 /** The closed fold that holds the longer notes and the keys. */
 export const MY_DAY_ABOUT = "How to read this day";
