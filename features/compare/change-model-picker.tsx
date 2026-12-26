@@ -4,6 +4,7 @@ import { type FormEvent, useId, useState } from "react";
 
 import { Button } from "@/infrastructure/ui-kit/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/infrastructure/ui-kit/popover";
+import { cn } from "@/infrastructure/ui";
 
 import {
   ASK,
@@ -15,7 +16,8 @@ import {
 
 /**
  * "Change model" beside "Try again": a small panel with the column's models
- * as one select, its own model chosen, and "Ask", which runs the same
+ * as one list of radios inside it (no native select, whose menu covered the
+ * panel; design system, "Popups"), its own model chosen, and "Ask", which runs the same
  * question on the chosen one in this column. Radix moves focus into the
  * panel and back to the button, and Escape closes it.
  */
@@ -35,7 +37,7 @@ export const ChangeModelPicker = ({
   choices: ModelChoices;
   onChange: (modelId: string) => void;
 }>) => {
-  const selectId = useId();
+  const groupName = useId();
   const headingId = useId();
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState(choices.current);
@@ -58,31 +60,47 @@ export const ChangeModelPicker = ({
       <PopoverTrigger asChild>
         <Button size="sm">{CHANGE_MODEL}</Button>
       </PopoverTrigger>
-      <PopoverContent aria-labelledby={headingId} className="w-64 p-3">
-        <form onSubmit={submit} className="flex flex-col gap-2 text-sm">
-          <p id={headingId} className="font-medium">
+      <PopoverContent
+        aria-labelledby={headingId}
+        collisionPadding={16}
+        className="flex max-h-[min(var(--radix-popover-content-available-height),36rem)] w-72 max-w-[calc(100vw-2rem)] flex-col p-3"
+      >
+        <form onSubmit={submit} className="flex min-h-0 flex-col gap-2 text-sm">
+          <p id={headingId} className="shrink-0 font-medium">
             {ASK_ANOTHER_MODEL}
           </p>
-          <label htmlFor={selectId} className="text-muted-foreground text-xs">
-            {choices.label}
-          </label>
-          <select
-            id={selectId}
-            value={picked}
-            onChange={(event) => setPicked(event.target.value)}
-            className="border-input bg-background text-foreground w-full truncate rounded-md border px-1.5 py-1 text-sm"
-          >
-            {choices.choices.map((choice) => (
-              <option key={choice.id} value={choice.id} disabled={choice.note !== null}>
-                {optionText(choice)}
-              </option>
-            ))}
-          </select>
+          {/* The wrapper scrolls, not the fieldset: Chrome does not clip a fieldset's overflow. */}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <fieldset className="flex min-w-0 flex-col">
+              <legend className="text-muted-foreground pb-1 text-xs">
+                {choices.label}
+              </legend>
+              {choices.choices.map((choice) => (
+                <label
+                  key={choice.id}
+                  className={cn(
+                    "hover:bg-muted flex items-start gap-2 rounded px-1.5 py-1",
+                    choice.note !== null && "text-muted-foreground cursor-not-allowed",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name={groupName}
+                    className="accent-foreground mt-1"
+                    checked={choice.id === picked}
+                    disabled={choice.note !== null}
+                    onChange={() => setPicked(choice.id)}
+                  />
+                  <span className="min-w-0 flex-1">{optionText(choice)}</span>
+                </label>
+              ))}
+            </fieldset>
+          </div>
           <Button
             type="submit"
             size="sm"
             variant="primary"
-            className="self-start"
+            className="shrink-0 self-start"
             disabled={!mayAsk(choices, picked)}
           >
             {ASK}

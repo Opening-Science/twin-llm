@@ -3,12 +3,25 @@ import { extendTailwindMerge } from "tailwind-merge";
 
 /**
  * tailwind-merge only knows Tailwind's own sizes, so it would read the
- * theme's type steps (`text-hero`, `text-insight`, `text-axis`, in
- * globals.css) as text colours and drop one of them next to `text-chart-1`.
- * Naming them as font sizes keeps both.
+ * theme's type steps (`text-hero`, `text-insight`, `text-axis`, and the
+ * design system's roles `text-caption` … `text-figure`, in globals.css) as
+ * text colours and drop one of them next to `text-chart-1` or
+ * `text-muted-foreground`. Naming them as font sizes keeps both.
  */
+const TYPE_STEPS = [
+  "hero",
+  "insight",
+  "axis",
+  "caption",
+  "interface",
+  "body",
+  "title",
+  "section",
+  "figure",
+];
+
 const twMerge = extendTailwindMerge({
-  extend: { classGroups: { "font-size": [{ text: ["hero", "insight", "axis"] }] } },
+  extend: { classGroups: { "font-size": [{ text: TYPE_STEPS }] } },
 });
 
 /**
