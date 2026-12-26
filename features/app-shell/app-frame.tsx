@@ -14,6 +14,7 @@ import { htmlLang } from "@/infrastructure/locale/locale";
 import { useCopy } from "@/infrastructure/locale/locale-provider";
 import { CrossIcon } from "@/infrastructure/ui-kit/icons";
 import { SidebarIcon } from "@/infrastructure/ui-kit/nav-icons";
+import { DESKTOP_UP } from "@/infrastructure/ui-kit/screens";
 
 import { SHELL_COPY } from "./shell-copy";
 import { type SidebarData, SidebarPanel } from "./sidebar-panel";
@@ -33,7 +34,7 @@ import { ThreadBar } from "./thread-bar";
  * research footer is a row under the page, never over it.
  */
 
-const WIDE = "(min-width: 64rem)";
+const WIDE = DESKTOP_UP;
 
 /** The language of the pages' own words, so a screen reader in German mode reads them as English. */
 const PAGES_LANG = htmlLang("en");

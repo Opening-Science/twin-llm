@@ -105,7 +105,7 @@ export type FetchDeps = Readonly<{
 export const SKELETON_IDS = ["s0859"] as const;
 
 const BODYPARTS3D_NOTE =
-  "BodyParts3D: DBCLS relicensed it to CC BY 4.0 on 2025-02-27; written confirmation is still pending (docs/anatomy.md).";
+  "BodyParts3D: published by DBCLS under CC BY 4.0, earlier CC BY-SA 2.1 JP (docs/anatomy.md).";
 
 const megabytes = (bytes: number): string => `${(bytes / 1_000_000).toFixed(1)} MB`;
 
