@@ -22,7 +22,6 @@ import {
   outlinesAt,
   outlinesSchema,
   type Plane,
-  polygonArea,
   polygonPoints,
   type ScanManifest,
   type ScanOutlines,
@@ -62,24 +61,13 @@ import {
   VOLUMES_HEADING,
   VOLUMES_NOTE,
 } from "./scan-viewer-copy";
-
-/** The slice where an organ's outline covers the most area, or null if it is never outlined. */
-export const biggestSlice = (
-  outlines: ScanOutlines,
-  plane: Plane,
-  key: string,
-): number | null => {
-  let best: number | null = null;
-  let bestArea = 0;
-  for (const [slice, organs] of Object.entries(outlines[plane] ?? {})) {
-    const area = (organs[key] ?? []).reduce((sum, poly) => sum + polygonArea(poly), 0);
-    if (area > bestArea) {
-      bestArea = area;
-      best = Number(slice);
-    }
-  }
-  return best;
-};
+import {
+  biggestSlice,
+  escapeClosesView,
+  pickOrgan,
+  viewAfter,
+  type ViewPress,
+} from "./scan-view-state";
 
 type Load = "loading" | "ok" | "mismatch" | "missing";
 
@@ -120,6 +108,7 @@ export const ScanViewer = ({
   organ = null,
   scanSwitch = null,
   screenMode = null,
+  viewOpenAtStart = false,
 }: {
   manifest: ScanManifest;
   /** The twin's organ key from ?organ=; an unknown key selects nothing. */
@@ -128,6 +117,8 @@ export const ScanViewer = ({
   scanSwitch?: ReactNode;
   /** The medical imaging mode, drawn bare inside View. */
   screenMode?: ReactNode;
+  /** Draw View open from the start (for tests of the open face). */
+  viewOpenAtStart?: boolean;
 }) => {
   const planes = shownPlanes(manifest);
   const [plane, setPlane] = useState<Plane>(planes[0] ?? "axial");
@@ -151,7 +142,7 @@ export const ScanViewer = ({
   );
   const [hovered, setHovered] = useState<string | null>(null);
   const active = hovered ?? selected;
-  const [viewOpen, setViewOpen] = useState(false);
+  const [viewOpen, setViewOpen] = useState(viewOpenAtStart);
   const viewButton = useRef<HTMLButtonElement>(null);
   const face = useRef<HTMLElement>(null);
   const back = useRef<HTMLButtonElement>(null);
@@ -197,25 +188,40 @@ export const ScanViewer = ({
     };
   }, [manifest.id, hasOutlinesFile, firstSelected, firstPlane]);
 
-  const closeView = useCallback(() => {
-    setViewOpen(false);
-    viewButton.current?.focus({ preventScroll: true });
-  }, []);
+  // One press turns the panel; focus goes where viewAfter says (‹ is focused once View is drawn).
+  const press = useCallback(
+    (what: ViewPress) => {
+      const next = viewAfter(viewOpen, what);
+      setViewOpen(next.open);
+      if (next.focus === "view-button")
+        viewButton.current?.focus({ preventScroll: true });
+    },
+    [viewOpen],
+  );
+  // Escape closes View from inside the face or from the View button.
+  const onEscape = useCallback(
+    (event: Pick<KeyboardEvent, "key" | "defaultPrevented" | "stopPropagation">) => {
+      if (!escapeClosesView(event, viewOpen)) return;
+      event.stopPropagation();
+      press("escape");
+    },
+    [viewOpen, press],
+  );
 
-  // View opens with focus on ‹, in sight; Escape anywhere inside it turns the panel back.
+  // View opens with focus on ‹, in sight.
+  useEffect(() => {
+    if (!viewOpen) return;
+    face.current?.scrollIntoView({ block: "nearest" });
+    back.current?.focus({ preventScroll: true });
+  }, [viewOpen]);
+
+  // Escape anywhere inside View turns the panel back (a listener: the section is not a control).
   useEffect(() => {
     const node = face.current;
     if (!viewOpen || !node) return;
-    node.scrollIntoView({ block: "nearest" });
-    back.current?.focus({ preventScroll: true });
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.stopPropagation();
-      closeView();
-    };
-    node.addEventListener("keydown", onKey);
-    return () => node.removeEventListener("keydown", onKey);
-  }, [viewOpen, closeView]);
+    node.addEventListener("keydown", onEscape);
+    return () => node.removeEventListener("keydown", onEscape);
+  }, [viewOpen, onEscape]);
 
   const shapes = useMemo(
     () => outlinesAt(outlines, plane, index),
@@ -243,10 +249,10 @@ export const ScanViewer = ({
 
   // Picking an organ opens the slice where it is largest; picking it again lets it go.
   const pick = (key: string) => {
-    if (selected === key) return setSelected(null);
-    setSelected(key);
-    const best = outlines === null ? null : biggestSlice(outlines, plane, key);
-    if (best !== null) setIndexes((current) => ({ ...current, [plane]: best }));
+    const next = pickOrgan(selected, key, outlines, plane);
+    setSelected(next.selected);
+    const slice = next.slice;
+    if (slice !== null) setIndexes((current) => ({ ...current, [plane]: slice }));
   };
 
   return (
@@ -352,7 +358,8 @@ export const ScanViewer = ({
                 className="twin-view-button"
                 aria-expanded={viewOpen}
                 aria-controls={viewOpen ? viewId : undefined}
-                onClick={() => (viewOpen ? closeView() : setViewOpen(true))}
+                onClick={() => press("view")}
+                onKeyDown={onEscape}
               >
                 <SlidersHorizontal aria-hidden="true" className="size-4" />
                 {VIEW_BUTTON}
@@ -409,7 +416,7 @@ export const ScanViewer = ({
                   ref={back}
                   type="button"
                   aria-label={VIEW_BACK}
-                  onClick={closeView}
+                  onClick={() => press("back")}
                   className="twin-view-back"
                 >
                   <ChevronRight aria-hidden="true" className="size-4 rotate-180" />
@@ -509,7 +516,6 @@ export const ScanViewer = ({
                 })}
               </ul>
               <p className="text-muted-foreground text-xs">{VOLUMES_NOTE}</p>
-              <p className="text-xs font-medium">{RESEARCH_ONLY}</p>
             </section>
 
             <details className="border-border group border-t pt-3 text-sm">
@@ -535,6 +541,8 @@ export const ScanViewer = ({
             </details>
           </>
         )}
+        {/* Shown whichever face is open, View included. */}
+        <p className="text-xs font-medium">{RESEARCH_ONLY}</p>
       </aside>
     </div>
   );

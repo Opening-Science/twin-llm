@@ -88,7 +88,7 @@ describe("scan-viewer/1 manifest", () => {
 
 describe("biggest slice", () => {
   test("finds where an organ's outline covers the most area", async () => {
-    const { biggestSlice } = await import("./scan-viewer");
+    const { biggestSlice } = await import("./scan-view-state");
     const outlines = outlinesSchema.parse({
       axial: {
         "0": {

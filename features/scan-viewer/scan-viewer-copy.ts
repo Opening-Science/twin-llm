@@ -8,6 +8,9 @@ export const SCAN_INTRO =
 /** The chip in the page's top corner, where the person picker will go (redesign step 3). */
 export const EXAMPLE_CHIP = "Example scan";
 export const EXAMPLE_CHIP_SOURCE = "open data";
+/** The source half of the chip with the scan's licence, so the credit shows without the fold. */
+export const exampleChipSource = (licence: string | null): string =>
+  licence === null ? EXAMPLE_CHIP_SOURCE : `${EXAMPLE_CHIP_SOURCE}, ${licence}`;
 
 /** Steps in mm, one per shown plane: "about every 6 mm" or "about every 5 to 6 mm". */
 export const preparedNote = (steps: readonly number[]): string => {

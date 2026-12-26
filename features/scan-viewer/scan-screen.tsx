@@ -4,7 +4,7 @@ import { ScanViewer } from "./scan-viewer";
 import {
   brokenScan,
   EXAMPLE_CHIP,
-  EXAMPLE_CHIP_SOURCE,
+  exampleChipSource,
   NO_SCAN_BODY,
   NO_SCAN_HEADING,
   SCAN_INTRO,
@@ -15,7 +15,7 @@ import { ScreenModeBar } from "./screen-mode-bar";
 
 /**
  * The scans page (redesign drawing 4-scan-page): the scan's title with an
- * "Example scan · open data" chip where the person picker will go, then one
+ * "Example scan · open data, <licence>" chip where the person picker will go, then one
  * scan. Every scan here is another person's open-data scan, never the
  * person's own, so nothing on it is added to their numbers. A plain message
  * when none is installed.
@@ -43,13 +43,16 @@ export const ScanScreen = ({
           <p className="text-muted-foreground max-w-prose">{SCAN_INTRO}</p>
         </div>
         {shown !== undefined && (
-          <span className="border-border bg-card inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm">
+          <span className="border-border bg-card inline-flex max-w-full items-center gap-2 rounded-full border px-4 py-2 text-sm">
             <i
               aria-hidden="true"
               className="bg-primary inline-block size-2 rounded-full"
             />
             {EXAMPLE_CHIP}
-            <span className="text-muted-foreground">{EXAMPLE_CHIP_SOURCE}</span>
+            <span className="sr-only">, </span>
+            <span className="text-muted-foreground">
+              {exampleChipSource(shown.ok ? shown.manifest.source.licence : null)}
+            </span>
           </span>
         )}
       </header>

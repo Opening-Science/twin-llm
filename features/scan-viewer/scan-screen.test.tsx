@@ -3,12 +3,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { parseManifest } from "./manifest";
-import { partlyShown } from "./scan-viewer";
+import { partlyShown, ScanViewer } from "./scan-viewer";
 import { phantomManifest } from "./phantom";
 import { ScanScreen } from "./scan-screen";
 import {
   DEFAULT_CREDIT,
   EXAMPLE_CHIP,
+  exampleChipSource,
   OUTLINE_FROM_DATASET,
   RESEARCH_ONLY as RESEARCH,
   SCAN_INTRO,
@@ -16,7 +17,9 @@ import {
   scanLabel,
   SIDE_NOTE,
   sliceCount,
+  VIEW_BACK,
   VIEW_BUTTON,
+  VOLUMES_HEADING,
   MODE_LIKELY,
   MODE_MAYBE,
   MODE_NOT_LISTED,
@@ -144,6 +147,28 @@ describe("the redesigned page (drawing 4-scan-page)", () => {
     expect(out).toContain(EXAMPLE_CHIP);
     expect(out).toContain(SCAN_INTRO);
     expect(SCAN_INTRO).toContain("another person's scan");
+    expect(out).toContain(RESEARCH);
+  });
+
+  test("names the scan's licence on the chip, outside the Source fold", () => {
+    const out = render();
+    expect(out).toContain(exampleChipSource("CC BY 4.0"));
+    expect(out.indexOf("open data, CC BY 4.0")).toBeLessThan(out.indexOf("<details"));
+    // A scan that cannot be read is still another person's open data.
+    expect(exampleChipSource(null)).toBe("open data");
+  });
+
+  test("keeps the research-only line in sight with View open", () => {
+    const out = html(
+      renderToStaticMarkup(
+        createElement(ScanViewer, { manifest, viewOpenAtStart: true }),
+      ),
+    );
+    // View's face is drawn in place of the organs...
+    expect(out).toContain(`aria-label="${VIEW_BACK}"`);
+    expect(out).toContain('aria-expanded="true"');
+    expect(out).not.toContain(VOLUMES_HEADING);
+    // ...and the line still shows.
     expect(out).toContain(RESEARCH);
   });
 
