@@ -89,7 +89,7 @@ export const demoDay = (
       profile,
       beats: dayBeats(readings, profile),
       red_windows: redWindows(readings, profile),
-      thresholds: { status: DAY_THRESHOLDS.status, reviewer: DAY_THRESHOLDS.reviewer },
+      thresholds: { status: DAY_THRESHOLDS.status },
       activity: "not recorded",
       timezone: "UTC",
     }),
