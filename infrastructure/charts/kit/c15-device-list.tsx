@@ -216,7 +216,7 @@ export const DeviceList = ({
           {title}
         </h3>
       ) : null}
-      {framed ? <div className="surface rounded-card overflow-hidden">{body}</div> : body}
+      {framed ? <div className="surface overflow-hidden">{body}</div> : body}
     </div>
   );
 };
