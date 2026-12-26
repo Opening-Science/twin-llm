@@ -139,6 +139,16 @@ const switchAtlas = (state: AnatomyState, atlasId: AtlasId): AnatomyState => {
 export const organsViewOn = (targetDepth: number, ctShown: boolean): boolean =>
   !ctShown && targetDepth >= 1.5;
 
+/**
+ * Whether the organ atlas is on screen, or loading to be: its notes and credit
+ * show exactly then. `requested` alone stays true once the organs were opened,
+ * also back on Body, and the CT reference is shown instead of the atlas.
+ */
+export const atlasShown = (
+  state: Pick<AnatomyState, "requested" | "targetDepth">,
+  ctShown: boolean,
+): boolean => !ctShown && state.requested && state.targetDepth > DEPTH_MIN;
+
 const withDepth = (state: AnatomyState, depth: number): AnatomyState => {
   const targetDepth = Math.min(DEPTH_MAX, Math.max(DEPTH_MIN, depth));
   return { ...state, targetDepth, requested: state.requested || targetDepth > DEPTH_MIN };

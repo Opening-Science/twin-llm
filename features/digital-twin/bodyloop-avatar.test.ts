@@ -655,7 +655,7 @@ describe("TwinSidePanel", () => {
 
   test("Source credits the CT reference alone while it stands in for the body", () => {
     const source = viewerSource();
-    expect(source).toContain("{anatomy.state.requested || ctShown ? atlasCredit : null}");
+    expect(source).toContain("{atlasOn || ctShown ? atlasCredit : null}");
     expect(source).toContain("{isDemo && !ctShown ? annyLine : null}");
   });
 
