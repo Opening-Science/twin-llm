@@ -115,6 +115,19 @@ describe("speech engines", () => {
     ).toBe(" heard in de\n");
   });
 
+  test("starts Piper with its runtime's usage reports off", async () => {
+    const bin = script(
+      "piper-env",
+      `while [ $# -gt 0 ]; do
+  case "$1" in -f) out="$2"; shift 2;; *) shift;; esac
+done
+printf '%s' "$ORT_DISABLE_TELEMETRY" > "$out"`,
+    );
+    const out = join(dir, "env.txt");
+    await speechEngines(SETUP, { ...PIPER, bin }).speak!("Hello", "en", out);
+    expect(readFileSync(out, "utf8")).toBe("1");
+  });
+
   test("passes whisper-cli the model, threads and plain-text output", async () => {
     const calls: (readonly string[])[] = [];
     const run: Run = (_command, args) => {
