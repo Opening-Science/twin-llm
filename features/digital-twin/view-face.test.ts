@@ -15,6 +15,7 @@ import {
   VIEW_RESET_KEY,
   VIEW_TURN,
 } from "./view-face-copy";
+import type { ViewPlacement } from "./view-keys";
 
 const nothing = () => undefined;
 const BASE: ViewFaceToolbar = { autoRotate: true, onToggleRotate: nothing };
@@ -32,8 +33,7 @@ const render = (
   toolbar: Partial<ViewFaceToolbar> = {},
   options: Readonly<{
     anatomy?: string;
-    sheet?: boolean;
-    resetKey?: boolean;
+    placement?: ViewPlacement;
     overlays?: string;
     open?: readonly ViewSection[];
   }> = {},
@@ -46,8 +46,7 @@ const render = (
       onReset: nothing,
       onZoom: nothing,
       anatomy: options.anatomy ? createElement("p", null, options.anatomy) : undefined,
-      sheet: options.sheet,
-      resetKey: options.resetKey,
+      placement: options.placement ?? "turn",
       sections: new Set(options.open ?? []),
       onToggleSection: nothing,
       overlays: options.overlays ? createElement("p", null, options.overlays) : undefined,
@@ -56,7 +55,7 @@ const render = (
 
 describe("ViewFace", () => {
   test("in the panel: ‹ View with Esc, zoom − then +, a switch, Back to the start with R", () => {
-    const html = render({}, { resetKey: true });
+    const html = render();
     expect(html).toContain('id="view"');
     expect(html).toContain(`aria-label="${VIEW_BACK}"`);
     expect(html).toContain(`>${VIEW_ESCAPE_KEY}</kbd>`);
@@ -69,14 +68,14 @@ describe("ViewFace", () => {
   });
 
   test("in a chat card, where R does nothing: Esc is shown, R is not", () => {
-    const html = render();
+    const html = render({}, { placement: "over" });
     expect(html).toContain(`<span>${VIEW_RESET}</span>`);
     expect(html).toContain(`>${VIEW_ESCAPE_KEY}</kbd>`);
     expect(html).not.toContain(`>${VIEW_RESET_KEY}</kbd>`);
   });
 
   test("in the phone's sheet: no ‹ row and no keys; Back to the start is a whole button", () => {
-    const html = render({}, { sheet: true });
+    const html = render({}, { placement: "sheet" });
     expect(html).not.toContain(VIEW_BACK);
     expect(html).not.toContain("<kbd");
     expect(html).toContain(`twin-view-whole`);

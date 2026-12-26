@@ -148,10 +148,21 @@
   }
 }
 
-.twin-workspace-controls {
-  max-height: min(24rem, 55svh);
-  overflow: auto;
-  overscroll-behavior-y: contain;
+/* On a phone the panel has no box of its own: the picture stays pinned at the top and the
+   page scrolls, so a swipe over the panel moves the page. The picked part's card is brought
+   into view under the picture, not behind it. */
+@container replay (max-width: 41.999rem) {
+  .twin-workspace[data-view="twin"] .twin-hero-stage {
+    position: sticky;
+    top: var(--page-block);
+    z-index: 5;
+    box-shadow: 0 0.75rem 1.25rem -0.75rem rgb(0 0 0 / 0.35);
+  }
+  .twin-workspace[data-view="twin"]
+    .twin-workspace-controls
+    :is(.twin-body-panel, button, a, input, select, summary, li) {
+    scroll-margin-top: calc(var(--page-block) + var(--twin-pane-height) + 1rem);
+  }
 }
 
 /* While the take-apart slider is offered, the stage stays pinned at the top
@@ -208,12 +219,77 @@
   }
 }
 
+/* In Your Twin the list has the panel's full height, so it is no scroll box: one with
+   `overscroll-contain` would swallow a swipe or a wheel turn over it. */
+.twin-workspace-controls .twin-body-panel-list {
+  overflow: visible;
+}
+
+/* Body | Organs and the slider stay at the panel's top while it scrolls, and the notices
+   go with the rest; on a phone the page scrolls and the picture has that place. */
+@container replay (min-width: 42rem) {
+  .twin-workspace-controls .twin-panel-top {
+    position: sticky;
+    /* The box's own padding is above it, so it pins to the edge, not a row lower. */
+    top: -0.75rem;
+    z-index: 4;
+    margin-block: -0.75rem;
+    padding-block: 0.75rem;
+    background: var(--card);
+  }
+  /* What is scrolled to stands under that group; its height is measured (bodyloop-avatar). */
+  .twin-workspace-controls
+    :is(.twin-body-panel, button, a, input, select, summary, li, [tabindex]):not(
+      .twin-panel-top *
+    ) {
+    scroll-margin-top: calc(var(--twin-panel-top, 8.75rem) + 0.25rem);
+  }
+}
+/* Where the picture is pinned over the panel, the group stands under the picture; in a
+   low window (a phone on its side) the two would cover the panel, so it scrolls away. */
+@container replay (min-width: 42rem) and (max-width: 61.999rem) {
+  .twin-workspace-controls:has(.take-apart-range) {
+    --twin-pinned: calc(var(--page-block) + min(var(--twin-pane-height), 45svh));
+    --twin-pinned-group: 0px;
+  }
+  .twin-workspace-controls:has(.take-apart-range) .twin-panel-top {
+    position: static;
+  }
+  .twin-workspace-controls:has(.take-apart-range)
+    :is(.twin-body-panel, button, a, input, select, summary, li, [tabindex]):not(
+      .twin-panel-top *
+    ) {
+    scroll-margin-top: calc(var(--twin-pinned) + var(--twin-pinned-group) + 0.25rem);
+  }
+  /* Not pinned itself here, so its own buttons keep clear of the picture too. */
+  @media (max-height: 47.999rem) {
+    .twin-workspace-controls:has(.take-apart-range) .twin-panel-top :is(button, input) {
+      scroll-margin-top: calc(var(--twin-pinned) + 0.25rem);
+    }
+  }
+  @media (min-height: 48rem) {
+    .twin-workspace-controls:has(.take-apart-range) {
+      --twin-pinned-group: var(--twin-panel-top, 8.75rem);
+    }
+    .twin-workspace-controls:has(.take-apart-range) .twin-panel-top {
+      position: sticky;
+      top: var(--twin-pinned);
+    }
+  }
+}
+
 @supports (animation-timeline: scroll()) {
-  .twin-workspace-controls {
-    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--twin-controls-fade));
-    animation: twin-controls-fade linear both;
-    animation-timeline: scroll(self);
-    animation-range: 0 2rem;
+  @container replay (min-width: 42rem) {
+    .twin-workspace-controls:not(:has(.twin-panel-top)) {
+      mask-image: linear-gradient(
+        to bottom,
+        transparent 0,
+        #000 var(--twin-controls-fade)
+      );
+      animation: twin-controls-fade linear both;
+      animation-timeline: scroll(self);
+      animation-range: 0 2rem;
+    }
   }
 }
 
@@ -424,10 +500,6 @@
 
 .twin-replay-slot:not(:empty) {
   padding-top: 0.5rem;
-}
-
-.twin-timeline-panel {
-  @apply text-foreground @container p-4 not-dark:border-transparent @lg:p-5;
 }
 
 .twin-replay-entrance,
@@ -3039,6 +3111,11 @@
     @apply bg-card/95 border-border absolute z-20 flex max-h-[calc(100%-1.5rem)] w-72 flex-col gap-1 overflow-y-auto rounded-md border p-3 shadow-sm;
   }
 
+  /* Inline the card is the top of the panel's Parts tab: no box over the picture. */
+  .twin-pick-card-panel {
+    @apply bg-muted/40 static mb-3 max-h-none w-auto overflow-visible border-0 shadow-none;
+  }
+
   /* The live lines and the card share the bottom on a phone: one column,
      lines above the card, so neither covers the other. Elsewhere the wrapper
      has no box and each keeps its own place. */
@@ -3060,7 +3137,7 @@
       @apply max-h-none shrink;
     }
 
-    .twin-pick-dot {
+    .twin-environment .twin-pick-dot {
       @apply hidden;
     }
   }
@@ -3111,8 +3188,8 @@
      The one panel with tabs beside the inline 3D view. From lg it sits in the
      view's row with the view's height; below lg it comes right under the
      view, before the kit cards, and grows with its content up to that height.
-     Either way its active tab panel is the only thing that scrolls: the tabs
-     and search stay put. The canvas in bodyloop-avatar.tsx reads the same two
+     Its active tab panel scrolls and the tabs and search stay put; from lg
+     long anatomy notices scroll in a small box of their own. The canvas in bodyloop-avatar.tsx reads the same two
      properties, so the view and the panel change height together. */
   :root {
     --twin-view-height: min(70vh, 640px);
