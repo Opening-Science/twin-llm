@@ -493,6 +493,26 @@ describe("kitSections, detail cards", () => {
     expect(bed.axis).toEqual(["24 Oct", "6 Nov"]);
   });
 
+  test("the bedtime sentence gives the gap between the two times on the card", () => {
+    // Earlier nights at 23:00 and 23:01 in turn: the usual is 23:00:30, shown as 23:01.
+    const nights = [300, 301, 300, 301, 342].map((bedtime, i) => ({
+      day: `2026-11-0${i + 3}`,
+      bedtime,
+      asleep: 450,
+    }));
+    const uneven = kitSections({
+      source: "oura",
+      metrics: [],
+      today: TODAY,
+      detail: { ...DETAIL, nights: { status: "ok", nights } },
+    });
+    expect(card(section(uneven, "weekly").cards, "nights:bedtime")).toMatchObject({
+      sentence: "Your bedtime was 41 minutes later than usual last night.",
+      reference: { value: "23:01" },
+      last: { value: "23:42" },
+    });
+  });
+
   test("while the route answers, only cards the source can fill draw their loading shape", () => {
     const ids = (source: "oura" | "whoop" | "google-health") => {
       const loading = kitSections({

@@ -323,8 +323,9 @@ const monthlyInsight = (metric: InsightMetric, data: MonthlyData, locale: string
           : "less";
     return `On average, you're ${doing} ${more} this month than last month.`;
   }
-  // The sentence states the change, so only a change that rounds to nothing is "the same".
-  const delta = roundTo(data.thisMonth - data.lastMonth, 0);
+  // The cards show both means as whole numbers: the change is between those, so the
+  // sentence never disagrees with the values beside it, and "the same" means both read the same.
+  const delta = roundTo(data.thisMonth, 0) - roundTo(data.lastMonth, 0);
   if (delta === 0) return same;
   const direction =
     metric === "timeInBed"
@@ -380,7 +381,8 @@ const clockGap = (actual: number, usual: number): number => {
 
 const targetInsight = (metric: InsightMetric, data: TargetData, locale: string) => {
   if (!present(data.actual) || !present(data.usual) || metric !== "bedtime") return null;
-  const gap = roundTo(clockGap(data.actual, data.usual), 0);
+  // Between the two clock times as the card shows them, to the minute.
+  const gap = clockGap(roundTo(data.actual, 0), roundTo(data.usual, 0));
   const window = Math.max(0, data.windowMinutes);
   if (Math.abs(gap) <= window) {
     return `You went to bed within ${counted(window, 0, ["minute", "minutes"], locale)} of your usual time.`;
