@@ -19,6 +19,8 @@ import {
   TAKE_APART_NEEDS_BODYPARTS3D,
   TAKE_APART_NEEDS_HRA,
   ANATOMY_FIT_FAILED,
+  ANATOMY_NOT_IN_ATLAS,
+  CT_REFERENCE_NOTE,
   TAKE_APART,
   TAKE_APART_MIXED_BONES,
   TAKE_APART_NECK_NOTE,
@@ -148,11 +150,17 @@ describe("AnatomyControls", () => {
       render({
         ...initialAnatomyState,
         requested: true,
+        targetDepth: 3,
         load: ready({ anchor: "bbox" }),
       }),
     ).toContain(anatomyFitNote("bbox"));
     expect(
-      render({ ...initialAnatomyState, requested: true, load: ready({ fitOk: false }) }),
+      render({
+        ...initialAnatomyState,
+        requested: true,
+        targetDepth: 3,
+        load: ready({ fitOk: false }),
+      }),
     ).toContain(ANATOMY_FIT_FAILED);
   });
 
@@ -190,6 +198,7 @@ describe("AnatomyControls", () => {
       ...initialAnatomyState,
       atlasId: "hra-f",
       requested: true,
+      targetDepth: 3,
       load: ready({ presentLayers: ["muscle", "organs"] }),
     });
     expect(html).toContain(
@@ -633,7 +642,12 @@ describe("BodyParts3D's vessels in HRA female: both credits", () => {
   test("the panel credit does the same", () => {
     const html = renderToStaticMarkup(
       createElement(AnatomyControls, {
-        state: { ...initialAnatomyState, atlasId: "hra-f", requested: true },
+        state: {
+          ...initialAnatomyState,
+          atlasId: "hra-f",
+          requested: true,
+          targetDepth: 3,
+        },
         installed: ALL_INSTALLED,
         dispatch: () => undefined,
         onInteract: () => undefined,
@@ -644,12 +658,107 @@ describe("BodyParts3D's vessels in HRA female: both credits", () => {
   });
 });
 
+describe("the atlas's notes show only while the atlas does (#1289)", () => {
+  const status = (ct: boolean, load: AnatomyState["load"]) =>
+    renderToStaticMarkup(
+      createElement(AnatomyControls, {
+        state: { ...initialAnatomyState, requested: true, targetDepth: 3, load },
+        installed: ALL_INSTALLED,
+        dispatch: () => undefined,
+        onInteract: () => undefined,
+        twoStop: true,
+        part: "notes",
+        ct: {
+          available: true,
+          on: ct,
+          onChange: () => undefined,
+          onHeart: null,
+          failed: false,
+        },
+      }),
+    );
+  const notes = (
+    options: Readonly<{
+      ct?: boolean;
+      depth?: number;
+      drawn?: boolean;
+      compact?: boolean;
+    }>,
+  ) => {
+    const html = renderToStaticMarkup(
+      createElement(AnatomyControls, {
+        state: {
+          ...initialAnatomyState,
+          atlasId: "hra-f",
+          bodySex: "male",
+          requested: true,
+          targetDepth: options.depth ?? 3,
+          atlasDrawn: options.drawn ?? false,
+          load: ready({ presentLayers: ["organs"], anchor: "bbox" }),
+        },
+        installed: ALL_INSTALLED,
+        dispatch: () => undefined,
+        onInteract: () => undefined,
+        envelope: "demo",
+        twoStop: true,
+        compact: options.compact ?? false,
+        ct: {
+          available: true,
+          on: options.ct ?? false,
+          onChange: () => undefined,
+          onHeart: null,
+          failed: false,
+        },
+      }),
+    ).replaceAll("&#x27;", "'");
+    return {
+      fit: html.includes("Reference anatomy from a donor atlas"),
+      typical: html.includes(DEMO_TYPICAL_NOTE),
+      missing: html.includes(ANATOMY_NOT_IN_ATLAS),
+      coverage: html.includes(ATLAS_COVERAGE_NOTE["hra-f"] ?? "no note"),
+      ct: html.includes(CT_REFERENCE_NOTE),
+    };
+  };
+  const all = { fit: true, typical: true, missing: true, coverage: true, ct: false };
+  const none = { fit: false, typical: false, missing: false, coverage: false, ct: false };
+
+  test("Organs shows them, in full screen and on the page", () => {
+    expect(notes({})).toEqual(all);
+    expect(notes({ compact: true })).toEqual(all);
+  });
+
+  test("the CT reference shows its own note alone", () => {
+    expect(notes({ ct: true })).toEqual({ ...none, ct: true });
+    expect(notes({ ct: true, compact: true })).toEqual({ ...none, ct: true });
+  });
+
+  test("a load the CT reference cut short, or one that failed, is not told under it", () => {
+    const loading = { kind: "loading", percent: 40 } as const;
+    expect(status(false, loading)).toContain("40%");
+    expect(status(true, loading)).not.toContain("40%");
+    expect(status(false, { kind: "error" })).toContain(ANATOMY_LOAD_ERROR);
+    expect(status(true, { kind: "error" })).not.toContain(ANATOMY_LOAD_ERROR);
+  });
+
+  test("they stay until the sweep back to Body has drawn the last of the atlas", () => {
+    expect(notes({ depth: 0, drawn: true })).toEqual(all);
+    expect(notes({ depth: 0, drawn: true, ct: true })).toEqual({ ...none, ct: true });
+  });
+
+  test("back on Body they are gone, though the atlas stays loaded", () => {
+    expect(notes({ depth: 0 })).toEqual(none);
+    expect(notes({ depth: 0, compact: true })).toEqual(none);
+  });
+});
+
 describe("full screen credits what is on screen", () => {
   const BODY = "The demo body's credit";
   const credits = (
     options: Readonly<{
       ct?: boolean;
       requested?: boolean;
+      depth?: number;
+      drawn?: boolean;
       compact?: boolean;
       load?: AnatomyState["load"];
     }>,
@@ -660,6 +769,8 @@ describe("full screen credits what is on screen", () => {
           ...initialAnatomyState,
           atlasId: "hra-f",
           requested: options.requested ?? true,
+          targetDepth: options.depth ?? 3,
+          atlasDrawn: options.drawn ?? false,
           load: options.load ?? initialAnatomyState.load,
         },
         installed: ALL_INSTALLED,
@@ -696,7 +807,16 @@ describe("full screen credits what is on screen", () => {
   });
 
   test("the body alone before any atlas is asked for", () => {
-    expect(credits({ requested: false })).toEqual(only("body"));
+    expect(credits({ requested: false, depth: 0 })).toEqual(only("body"));
+  });
+
+  test("the body alone again after going back from Organs to Body", () => {
+    const load = ready({ groups: [{ key: "brachialplexus", label: "Brachial plexus" }] });
+    // The licence asks for the credit as long as any of the atlas is drawn.
+    expect(credits({ load, depth: 0, drawn: true })).toEqual(
+      only("atlas", "body", "nerves"),
+    );
+    expect(credits({ load, depth: 0 })).toEqual(only("body"));
   });
 
   test("the CT reference alone while it stands in for both", () => {
