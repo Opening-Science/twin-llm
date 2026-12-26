@@ -15,10 +15,10 @@ import {
 
 describe("the take-apart slider", () => {
   test("a screen reader hears the stop, or the two stops it is between", () => {
-    expect(takeApartValueText(0)).toBe("Body");
+    expect(takeApartValueText(0)).toBe("Whole");
     expect(takeApartValueText(0.5)).toBe("Layers");
     expect(takeApartValueText(1)).toBe("Every piece");
-    expect(takeApartValueText(0.25)).toBe("Between Body and Layers");
+    expect(takeApartValueText(0.25)).toBe("Between Whole and Layers");
     expect(takeApartValueText(0.8)).toBe("Between Layers and Every piece");
   });
 
