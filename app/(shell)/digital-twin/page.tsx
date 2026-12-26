@@ -1,6 +1,6 @@
 import { TwinHeroEntry } from "@/features/digital-twin/digital-twin-frame";
 import { lockedScreen } from "@/features/vault/page-gate";
-import { linkedOrgan } from "@/features/digital-twin/twin-link";
+import { twinLink } from "@/features/digital-twin/twin-link";
 import { yourDayKit } from "@/features/digital-twin/day/data/your-day-kit";
 import { vitronicEnv } from "@/infrastructure/env";
 import {
@@ -16,11 +16,13 @@ import {
  * Without it, the subjects call is refused and the picker offers only the
  * Demo body, with no word on why.
  *
- * `?focus=<organ>` opens on that organ (`twin-link.ts`).
+ * `?focus=<organ>` opens on that organ, with `&subject=demo` on the demo body (`twin-link.ts`).
  */
 export default async function DigitalTwinPage({
   searchParams,
-}: Readonly<{ searchParams: Promise<{ focus?: string | string[] }> }>) {
+}: Readonly<{
+  searchParams: Promise<{ focus?: string | string[]; subject?: string | string[] }>;
+}>) {
   const locked = await lockedScreen({ headingLevel: 2 });
   if (locked) return locked;
   // The demo person's latest night, for the kit cards beside the body (#985).
@@ -38,7 +40,7 @@ export default async function DigitalTwinPage({
     <TwinHeroEntry
       bodyLoopConfigured={vitronicEnv() !== null}
       kit={kit}
-      openOrgan={linkedOrgan((await searchParams).focus)}
+      link={twinLink(await searchParams)}
     />
   );
 }

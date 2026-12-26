@@ -1,51 +1,62 @@
 import { type AtlasGroup, type PartView } from "@/packages/anatomy/highlight";
-import { type AtlasScheme } from "@/packages/anatomy/manifest";
 import {
   ORGAN_GROUPS,
   TWIN_FOCUS_ORGANS,
-  twinFocus,
   type TwinFocusOrgan,
 } from "@/packages/anatomy/twin-focus";
 
 import { organsViewOn } from "./anatomy/anatomy-state";
+import { DEMO_SUBJECT_ID } from "./demo-subject";
 import { YOUR_TWIN_PATH } from "./digital-twin-paths";
 import { pickTarget, type Picked } from "./environment/pick-part";
 
 /**
  * The Body page's own address for one organ, `/digital-twin?focus=liver`: it
  * opens Organs with that organ lit and its card open, as a tap on it would.
- * Read once on opening; after that the viewer is the person's.
+ * With `subject=demo`, Recap's and Replay's word for it, it opens on the demo
+ * body instead of the person the page would show. Read once on opening; after
+ * that the viewer is the person's.
  */
-export const TWIN_FOCUS_PARAM = "focus";
+export type TwinLink = Readonly<{ organ: TwinFocusOrgan; demo: boolean }>;
 
-export const twinOrganHref = (organ: TwinFocusOrgan): string =>
-  `${YOUR_TWIN_PATH}?${new URLSearchParams({ [TWIN_FOCUS_PARAM]: organ }).toString()}`;
+export const twinOrganHref = (organ: TwinFocusOrgan, { demo = false } = {}): string =>
+  `${YOUR_TWIN_PATH}?${new URLSearchParams({
+    focus: organ,
+    ...(demo ? { subject: DEMO_SUBJECT_ID } : {}),
+  }).toString()}`;
 
-/** The organ an address names; null for none, an unknown one or several, so Body opens as usual. */
-export const linkedOrgan = (
-  value: string | readonly string[] | undefined,
-): TwinFocusOrgan | null => TWIN_FOCUS_ORGANS.find((organ) => organ === value) ?? null;
+type Param = string | readonly string[] | undefined;
 
 /**
- * What a tap on the organ would have picked on the loaded atlas: on HRA the
- * organ's own group (the whole brain, not the chiasm); BodyParts3D is one mesh
- * per system, so there its system. Null when the atlas has no such part. No
- * ray met it, so there is no point for a dot.
+ * The organ an address names, and whether on the demo body. Null for none, an
+ * unknown one or several, so Body opens as usual; also for any other subject,
+ * which this page cannot open yet: an organ never lights on someone else's body.
+ */
+export const twinLink = ({
+  focus,
+  subject,
+}: Readonly<{ focus?: Param; subject?: Param }>): TwinLink | null => {
+  const organ = TWIN_FOCUS_ORGANS.find((each) => each === focus);
+  if (organ === undefined) return null;
+  if (subject === undefined) return { organ, demo: false };
+  return subject === DEMO_SUBJECT_ID ? { organ, demo: true } : null;
+};
+
+/**
+ * What a tap on the organ would have picked on a loaded HRA atlas: the organ's
+ * own group (the whole brain, not the chiasm). Null when no such part is
+ * loaded, as while the atlas shown before still answers, or on BodyParts3D,
+ * whose systems would light other organs (its kidneys are not in the system
+ * HRA files them under). No ray met it, so there is no point for a dot.
  */
 export const organPick = (
   organ: TwinFocusOrgan,
-  scheme: AtlasScheme,
   parts: readonly PartView[],
   groups: readonly AtlasGroup[],
 ): Picked | null => {
-  const part =
-    scheme === "hra"
-      ? ORGAN_GROUPS[organ]
-          .map((group) => parts.find((each) => each.group === group))
-          .find((each) => each !== undefined)
-      : parts.find(
-          (each) => each.layer === "organs" && each.system === twinFocus(organ).system,
-        );
+  const part = ORGAN_GROUPS[organ]
+    .map((group) => parts.find((each) => each.group === group))
+    .find((each) => each !== undefined);
   return part
     ? {
         target: pickTarget({ ...part, ontologyId: null }, groups),
@@ -56,23 +67,34 @@ export const organPick = (
 };
 
 /**
- * What to do with a linked organ now. It waits until the body and its atlas are
- * settled, as a card closes when either changes; it is dropped once the person
- * has gone elsewhere, so a slow load never takes the view from them.
+ * What to do with a linked organ now. It waits until the body is settled, turns
+ * to an atlas that has single organs, and opens once the organ is loaded, as a
+ * card closes when the body or the atlas changes. It is dropped where no such
+ * atlas is installed, and once the person has gone elsewhere, so a slow load
+ * never takes the view from them.
  */
 export const linkStep = ({
   settled,
+  organAtlas,
+  loaded,
   targetDepth,
   ctShown,
   taken,
 }: Readonly<{
-  /** The person, the body's sex and the atlas for it are known, and the atlas is loaded. */
+  /** The person, the body's sex and the installed atlases are known. */
   settled: boolean;
+  /** The atlas shown has single organs, another one here does, or none does. */
+  organAtlas: "shown" | "here" | "missing";
+  /** The linked organ is in the atlas loaded now. */
+  loaded: boolean;
   targetDepth: number;
   ctShown: boolean;
-  /** Something else is picked or lit. */
+  /** The person did something else meanwhile. */
   taken: boolean;
-}>): "wait" | "open" | "drop" => {
+}>): "wait" | "atlas" | "open" | "drop" => {
   if (taken || !organsViewOn(targetDepth, ctShown)) return "drop";
-  return settled ? "open" : "wait";
+  if (!settled) return "wait";
+  if (organAtlas === "missing") return "drop";
+  if (organAtlas === "here") return "atlas";
+  return loaded ? "open" : "wait";
 };

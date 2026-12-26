@@ -271,14 +271,16 @@ that into the organ (or its system) the next turn's UI context names.
 ## Link to one organ
 
 `/digital-twin?focus=<organ>` opens the body page on Organs with that organ lit and
-its card open, as a tap on it would (`features/digital-twin/twin-link.ts`;
-`twinOrganHref` makes the address). The organs are the seven of `TWIN_FOCUS_ORGANS`:
-`heart`, `lung`, `brain`, `liver`, `kidney`, `pancreas` and `bloodvasculature`. An
-unknown or missing one opens Body as usual. The link names no person: it opens on the
-body the page would show anyway. On BodyParts3D, which has one mesh per system, the
-organ's system lights and the card names it. The link is read once: the card waits for
-the body and its atlas, and a person who has picked something or gone back to Body
-meanwhile keeps their view.
+its card open, as a tap on it would, without the heart's close-up
+(`features/digital-twin/twin-link.ts`; `twinOrganHref` makes the address). The organs
+are the seven of `TWIN_FOCUS_ORGANS`: `heart`, `lung`, `brain`, `liver`, `kidney`,
+`pancreas` and `bloodvasculature`. An unknown or missing one opens Body as usual. It
+opens on the person the page would show anyway, or with `&subject=demo` on the demo
+body; any other subject opens Body as usual, so an organ never lights on someone else's
+body. It turns to the HRA atlas for that body, as the take-apart slider does; where
+that atlas is not installed, Organs opens with nothing lit. The link is read once: the
+card waits for the body and its atlas, and whoever has done something else meanwhile
+(a pick, a tab, a search, View, another person, back to Body) keeps their view.
 
 ## Environment
 

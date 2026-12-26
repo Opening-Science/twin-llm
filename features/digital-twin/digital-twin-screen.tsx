@@ -9,8 +9,6 @@ import {
 } from "@/features/connectors/ark-status-view";
 import type { BodyTwinPreview } from "./bodyloop-avatar";
 
-import { type TwinFocusOrgan } from "@/packages/anatomy/twin-focus";
-
 import { BodyLoopAvatar } from "./bodyloop-avatar";
 import { GenomeAudit } from "./genome-audit";
 import { GenomeHelixFallback } from "./genome-helix-fallback";
@@ -27,6 +25,7 @@ import {
   TWIN_HERO_COPY,
 } from "./twin-page-copy";
 import { TwinWorkspacePanel } from "./twin-hero-stage";
+import { type TwinLink } from "./twin-link";
 import { useTwinPerson } from "./twin-person-selection";
 
 import { type YourDayKit } from "./day/data/your-day-kit";
@@ -54,7 +53,7 @@ type DigitalTwinScreenProps = {
   readonly hero?: boolean;
   readonly background?: boolean;
   readonly kit?: YourDayKit | null;
-  readonly openOrgan?: TwinFocusOrgan | null;
+  readonly link?: TwinLink | null;
 };
 
 const SectionHead = ({
@@ -126,7 +125,7 @@ export const DigitalTwinScreen = ({
   hero = false,
   background = false,
   kit = null,
-  openOrgan = null,
+  link = null,
 }: DigitalTwinScreenProps) => {
   const person = useTwinPerson();
   const [payload, setPayload] = useState<ArkStatusPayload | null>(preview ?? null);
@@ -160,7 +159,7 @@ export const DigitalTwinScreen = ({
       onContext={setContext}
       bodyLoopConfigured={bodyLoopConfigured}
       hero={hero}
-      openOrgan={openOrgan}
+      link={link}
       background={background}
       initialSubjectId={person?.subjectId}
       initialPersonRef={person?.demoPersonRef}

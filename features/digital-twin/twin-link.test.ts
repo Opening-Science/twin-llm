@@ -10,7 +10,7 @@ import {
 } from "@/packages/anatomy/twin-focus";
 
 import { pickHighlight } from "./environment/pick-part";
-import { linkedOrgan, linkStep, organPick, twinOrganHref } from "./twin-link";
+import { linkStep, organPick, twinLink, twinOrganHref } from "./twin-link";
 
 const source = (path: string): string =>
   readFileSync(new URL(path, import.meta.url), "utf8");
@@ -37,22 +37,42 @@ describe("the address for one organ", () => {
     expect(twinOrganHref("liver")).toBe("/digital-twin?focus=liver");
     for (const organ of TWIN_FOCUS_ORGANS) {
       const url = new URL(twinOrganHref(organ), "https://twin.invalid");
-      expect(linkedOrgan(url.searchParams.get("focus") ?? undefined)).toBe(organ);
+      expect(twinLink(Object.fromEntries(url.searchParams))).toEqual({
+        organ,
+        demo: false,
+      });
     }
   });
 
-  test("opens Body as usual without an organ it knows", () => {
-    for (const value of [undefined, "", "spleen", "Liver", "digestive", "__proto__"]) {
-      expect(linkedOrgan(value)).toBeNull();
+  test("asks for the demo body in Recap's and Replay's word", () => {
+    expect(twinOrganHref("kidney", { demo: true })).toBe(
+      "/digital-twin?focus=kidney&subject=demo",
+    );
+    expect(twinLink({ focus: "kidney", subject: "demo" })).toEqual({
+      organ: "kidney",
+      demo: true,
+    });
+  });
+
+  test("never lights an organ for a subject it cannot open", () => {
+    for (const subject of ["", "someone", ["demo", "someone"]]) {
+      expect(twinLink({ focus: "liver", subject })).toBeNull();
     }
-    expect(linkedOrgan(["liver", "heart"])).toBeNull();
+    expect(twinLink({ subject: "demo" })).toBeNull();
+  });
+
+  test("opens Body as usual without an organ it knows", () => {
+    for (const value of [undefined, "", "spleen", "Liver", "digestive"]) {
+      expect(twinLink({ focus: value })).toBeNull();
+    }
+    expect(twinLink({ focus: ["liver", "heart"] })).toBeNull();
   });
 });
 
 describe("the pick a linked organ makes", () => {
   test("on HRA is the organ's own group, with no dot", () => {
     for (const organ of TWIN_FOCUS_ORGANS) {
-      const pick = organPick(organ, "hra", HRA_PARTS, groups);
+      const pick = organPick(organ, HRA_PARTS, groups);
       if (pick?.target.kind !== "part") throw new Error(`no part for ${organ}`);
       expect(focusOfPick(pick.target.group, pick.target.system)).toBe(organ);
       expect(pick.point).toBeNull();
@@ -60,39 +80,46 @@ describe("the pick a linked organ makes", () => {
   });
 
   test("lights the whole brain, not the chiasm", () => {
-    const pick = organPick("brain", "hra", HRA_PARTS, groups);
+    const pick = organPick("brain", HRA_PARTS, groups);
     expect(pick && pickHighlight(pick.target)).toEqual({
       kind: "groups",
       ids: ["allenbrain"],
     });
   });
 
-  test("on BodyParts3D is the organ's system", () => {
+  test("is nothing without single organs, as BodyParts3D's systems hold other ones", () => {
     const parts: readonly PartView[] = [
-      { layer: "skeleton", group: null, system: "cardiovascular" },
-      { layer: "organs", group: null, system: "cardiovascular" },
+      { layer: "organs", group: null, system: "endocrine" },
+      { layer: "organs", group: null, system: "metabolic" },
     ];
-    const pick = organPick("heart", "bodyparts3d", parts, []);
-    expect(pick?.target).toMatchObject({
-      kind: "part",
-      layer: "organs",
-      system: "cardiovascular",
-      group: null,
-    });
-    expect(organPick("lung", "bodyparts3d", parts, [])).toBeNull();
-  });
-
-  test("is nothing when the atlas has no such part", () => {
-    expect(organPick("liver", "hra", [], [])).toBeNull();
+    for (const organ of TWIN_FOCUS_ORGANS) expect(organPick(organ, parts, [])).toBeNull();
   });
 });
 
 describe("when the linked organ opens", () => {
-  const now = { settled: true, targetDepth: 3, ctShown: false, taken: false };
+  const now = {
+    settled: true,
+    organAtlas: "shown",
+    loaded: true,
+    targetDepth: 3,
+    ctShown: false,
+    taken: false,
+  } as const;
 
   test("once the body and its atlas are settled", () => {
     expect(linkStep({ ...now, settled: false })).toBe("wait");
+    expect(linkStep({ ...now, loaded: false })).toBe("wait");
     expect(linkStep(now)).toBe("open");
+  });
+
+  test("on an atlas with single organs where one is here", () => {
+    const here = { ...now, organAtlas: "here" } as const;
+    expect(linkStep({ ...here, settled: false })).toBe("wait");
+    // Without waiting for the atlas it leaves.
+    expect(linkStep({ ...here, loaded: false })).toBe("atlas");
+    expect(linkStep(here)).toBe("atlas");
+    expect(linkStep({ ...here, taken: true })).toBe("drop");
+    expect(linkStep({ ...now, organAtlas: "missing" })).toBe("drop");
   });
 
   test("never over something the person did meanwhile", () => {
@@ -106,15 +133,18 @@ describe("when the linked organ opens", () => {
 
 test("the page hands its address's organ to the viewer", () => {
   expect(source("../../app/(shell)/digital-twin/page.tsx")).toContain(
-    "openOrgan={linkedOrgan((await searchParams).focus)}",
+    "link={twinLink(await searchParams)}",
   );
-  expect(source("./digital-twin-frame.tsx")).toContain("openOrgan={entry.openOrgan}");
-  expect(source("./digital-twin-screen.tsx")).toContain("openOrgan={openOrgan}");
+  expect(source("./digital-twin-frame.tsx")).toContain("link={entry.link}");
+  expect(source("./digital-twin-screen.tsx")).toContain("link={link}");
   const viewer = source("./bodyloop-avatar.tsx");
   // After the effect that closes a card when the body or its atlas changes.
   expect(viewer.indexOf("const step = linkStep({")).toBeGreaterThan(
     viewer.indexOf("}, [environment.active, anatomy.state.atlasId, bodyKey]);"),
   );
+  // Back to the address must not open it again; another person is not the link's.
+  expect(viewer).toContain("if (link === null || linkRead.current === href) return;");
+  expect(viewer).toContain("linkSubject.current !== subjectId");
   // Without a point there is no dot.
   expect(viewer).toContain("{picked?.point && !environment.active");
 });

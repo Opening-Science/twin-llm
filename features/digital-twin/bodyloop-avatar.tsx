@@ -144,6 +144,7 @@ import { useEnvironment, useLocalHour } from "./environment/use-environment";
 import { WALK_SURFACE_ATTR } from "./environment/walk-controls";
 import { type BodySex } from "./anatomy/atlas-sex";
 import {
+  DEMO_SUBJECT_ID,
   defaultSubjectId,
   demoBodySex,
   isDemoSubject,
@@ -155,7 +156,7 @@ import {
   type DemoSexPick,
 } from "./demo-subject";
 import { subjectToShare } from "./picked-person";
-import { linkStep, organPick } from "./twin-link";
+import { linkStep, organPick, twinOrganHref, type TwinLink } from "./twin-link";
 import { mergeScanRows, orderScans, pickDefaultScan } from "./scan-default";
 import { initialAutoRotate } from "./scan-materials";
 import { useTwinPalette } from "./use-twin-palette";
@@ -337,7 +338,7 @@ type BodyLoopAvatarProps = {
   /** A chat `twin.body` view: what to light, and the depth to start at. Read once. */
   readonly initialFocus?: InitialFocus;
   /** The organ the page's address names: Organs opens with it lit and its card open, once. */
-  readonly openOrgan?: TwinFocusOrgan | null;
+  readonly link?: TwinLink | null;
   /** A focus asked for after the viewer opened (a spoken answer); lit once per `at`. */
   readonly focusRequest?: FocusRequest;
   /** A tap on the body, as the HRA group and system it names; null when cleared. */
@@ -464,7 +465,7 @@ export const BodyLoopAvatar = ({
   onSubjectChange,
   onDemoPersonChange,
   initialFocus,
-  openOrgan = null,
+  link = null,
   focusRequest,
   onPickPart,
   bodyLoopConfigured = true,
@@ -1459,50 +1460,87 @@ export const BodyLoopAvatar = ({
     } else setHeartFocus({ kind: "whole", box });
   }, [apartOn, apartView, ctScene, scanScene, takeApart, getControls, camera]);
   // An address that names an organ (twin-link.ts) opens Organs at once, and the organ's
-  // card as soon as this body's own atlas is in. After the effects above, which close a
+  // card as soon as it is loaded for this body. After the effects above, which close a
   // card when the body or the atlas changes.
   const [linkOrgan, setLinkOrgan] = useState<TwinFocusOrgan | null>(null);
-  const linkRead = useRef<TwinFocusOrgan | null>(null);
+  const linkRead = useRef<string | null>(null);
+  // Whose body it opens on: another one picked meanwhile is not the link's.
+  const linkSubject = useRef<string | null>(null);
   useEffect(() => {
-    if (linkRead.current === openOrgan) return;
-    linkRead.current = openOrgan;
-    if (openOrgan === null) return;
+    // Kept when the address has none, so Back to it does not open the organ again.
+    const href = link ? twinOrganHref(link.organ, link) : null;
+    if (link === null || linkRead.current === href) return;
+    linkRead.current = href;
+    linkSubject.current = link.demo ? DEMO_SUBJECT_ID : null;
+    // The demo body, for this visit: nothing is saved.
+    if (link.demo) setSubjectId(DEMO_SUBJECT_ID);
     setPicked(null);
     setCtOn(false);
+    setViewOpen(false);
+    onPanel({ type: "tab", tab: "parts" });
+    onPanel({ type: "query", query: "" });
     takeApart.set({ t: 0 });
     anatomyDispatch({ type: "highlight", highlight: null });
-    anatomyDispatch({ type: "depth", depth: focusDepth(openOrgan) });
-    setLinkOrgan(openOrgan);
-  }, [openOrgan, takeApart, anatomyDispatch]);
-  const { load: linkLoad, highlight: linkLit } = anatomy.state;
+    anatomyDispatch({ type: "depth", depth: focusDepth(link.organ) });
+    setLinkOrgan(link.organ);
+  }, [link, takeApart, anatomyDispatch]);
+  const { load: linkLoad, highlight: linkLit, highlightFrom: linkRow } = anatomy.state;
   const linkSettled =
     subjectsReady &&
     anatomy.rigged !== null &&
     anatomy.state.bodySex === bodySex &&
     (!isDemo || biomarkers.status !== "loading");
+  // The HRA atlas the take-apart slider would borrow for this body, when it is here.
+  const organAtlas = onHra
+    ? "shown"
+    : anatomy.state.installed?.[apartAtlas] === true
+      ? "here"
+      : "missing";
+  const linkTaken =
+    picked !== null ||
+    linkLit !== null ||
+    linkRow !== null ||
+    viewOpen ||
+    panel.tab !== "parts" ||
+    panel.query !== "" ||
+    (atlasChosen && !onHra);
   useEffect(() => {
     if (linkOrgan === null) return;
+    if (subjectsReady) linkSubject.current ??= subjectId;
+    const pick =
+      onHra && linkLoad.kind === "ready"
+        ? organPick(linkOrgan, linkLoad.parts, linkLoad.groups)
+        : null;
     const step = linkStep({
-      settled: linkSettled && linkLoad.kind === "ready",
+      settled: linkSettled,
+      organAtlas,
+      loaded: pick !== null,
       targetDepth,
       ctShown: ctOn,
-      taken: picked !== null || linkLit !== null,
+      taken: linkTaken || (subjectsReady && linkSubject.current !== subjectId),
     });
     if (step === "wait") return;
+    if (step === "atlas") {
+      // Not the person's own choice, so another body still gets its usual atlas.
+      anatomyDispatch({ type: "atlas", atlasId: apartAtlas, chosen: false });
+      return;
+    }
     setLinkOrgan(null);
-    if (step === "drop" || linkLoad.kind !== "ready") return;
-    const pick = organPick(linkOrgan, scheme, linkLoad.parts, linkLoad.groups);
-    if (pick) onPick(pick);
+    if (step === "open") onPick(pick);
   }, [
     linkOrgan,
-    linkSettled,
+    subjectsReady,
+    subjectId,
+    onHra,
     linkLoad,
+    linkSettled,
+    organAtlas,
+    apartAtlas,
     targetDepth,
     ctOn,
-    picked,
-    linkLit,
-    scheme,
+    linkTaken,
     onPick,
+    anatomyDispatch,
   ]);
   if (!subjectsReady) return <BodyTwinLoading />;
 
