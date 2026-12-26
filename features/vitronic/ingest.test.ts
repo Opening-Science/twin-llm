@@ -592,6 +592,8 @@ describe("an imported export is stored only under a subject its key fits", () =>
       expect(await loadGlb(USER_ID, sha, plainCipher)).toEqual(glb);
     } finally {
       meshesInUse.delete(sha);
+      // Another test here expects this mesh not to be on disk, in any order.
+      await discardGlb(USER_ID, sha);
     }
   });
 

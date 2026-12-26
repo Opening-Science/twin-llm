@@ -7,6 +7,7 @@ import type {
   RadarAxis,
   SleepStage,
   StageSpan,
+  TrendDay,
 } from "@/infrastructure/charts/kit";
 import { formatDuration } from "@/infrastructure/charts/kit/format";
 import {
@@ -21,9 +22,16 @@ import {
 import { DASHBOARD_TRENDS, type TrendSpec } from "./dashboard-cards";
 import { type WearableSource } from "./dashboard-headings";
 import type { ChartPoint } from "./interactive-chart";
-import { insight, type InsightMetric } from "./insight";
+import { DEFAULT_TOLERANCE, insight, type InsightMetric } from "./insight";
 import { EVENING_MINUTES } from "./local-clock";
 import { pointsByPrefix, scoreBand, type Metric } from "./metric-utils";
+import {
+  asComparison,
+  MIN_USUAL_DAYS,
+  TREND_DAYS,
+  usualRange,
+  type UsualRange,
+} from "./usual-range";
 import type {
   BedtimeNight,
   NightDetail,
@@ -37,8 +45,10 @@ import type {
  * last. Pure, so every number, sentence and readout is tested per source; the
  * screen only draws what comes back.
  *
- * The snapshots hold one value per day, so "usual" is the mean of the 7 days
- * with a reading before the latest one. A card whose series has no reading
+ * The snapshots hold one value per day. Steps, heart rate and HRV draw a small
+ * graph with the person's usual range (`usual-range.ts`: the median of the 28
+ * days before); for scores and sleep "usual" is the mean of the 7 days with a
+ * reading before the latest one. A card whose series has no reading
  * in view is left out. A card with a reading but too little history for its
  * sentence is drawn in the kit's empty state, with a sentence saying what
  * appears and when. A section with no card at all gets one such card.
@@ -141,13 +151,40 @@ const mean = (points: readonly ChartPoint[]): number | null =>
 const between = (points: readonly ChartPoint[], from: string, to: string) =>
   points.filter((p) => p.date >= from && p.date <= to);
 
-type Reading = Readonly<{ latest: ChartPoint; usual: number | null }>;
+type Reading = Readonly<{
+  latest: ChartPoint;
+  usual: number | null;
+  /** What the sentence compares with; `usual` and the series' tolerance when left out. */
+  compare?: Readonly<{ usual: number; tolerance: number }>;
+}>;
 
 /** The latest reading and the mean of the readings before it. */
 const reading = (points: readonly ChartPoint[]): Reading | null => {
   const latest = points.at(-1);
   if (!latest) return null;
   return { latest, usual: mean(points.slice(-1 - USUAL_DAYS, -1)) };
+};
+
+/** The kinds of the daily cards that draw a graph with a usual range. */
+const TREND_KINDS: ReadonlySet<MeasureKind> = new Set(["steps", "heartRate", "hrv"]);
+
+/** The range behind a graph card; a heart rate or HRV of 0 is a missing night, not a reading. */
+const trendRange = (series: Series, points: readonly ChartPoint[]) =>
+  usualRange(
+    series.kind === "steps" ? points : points.filter((p) => p.value > 0),
+    series.tolerance ?? DEFAULT_TOLERANCE,
+  );
+
+/** The latest day of any series, by the same "usual" as the series' own card. */
+const dayReading = (series: Series, points: readonly ChartPoint[]): Reading | null => {
+  if (!TREND_KINDS.has(series.kind)) return reading(points);
+  const range = trendRange(series, points);
+  if (!range) return null;
+  return {
+    latest: range.latest,
+    usual: range.usual?.value ?? null,
+    compare: range.usual ? asComparison(range.usual) : undefined,
+  };
 };
 
 const lastDays = (points: readonly ChartPoint[], end: string, days: number) =>
@@ -328,6 +365,13 @@ type CardBase = Readonly<{
   state: "default" | "empty" | "loading";
 }>;
 
+export type RadarView = Readonly<{
+  sentence: string;
+  axes: readonly RadarAxis[];
+  /** Which parts have no usual yet, and what each still needs. */
+  note?: string;
+}>;
+
 export type KitCard =
   | (CardBase &
       Readonly<{
@@ -338,7 +382,19 @@ export type KitCard =
         value: number;
         readout: string;
       }>)
-  | (CardBase & Readonly<{ chart: "pair"; today: HeroValue; reference: HeroValue }>)
+  | (CardBase &
+      Readonly<{
+        chart: "trend";
+        today: HeroValue;
+        reference: HeroValue;
+        days: readonly TrendDay[];
+        band: Readonly<{ low: number; high: number; label: string }> | null;
+        /** The days drawn, in words: "Last 14 days". */
+        span: string;
+        axis: readonly [string, string];
+        /** "How is this worked out?", one paragraph each. */
+        workedOut: readonly string[];
+      }>)
   | (CardBase &
       Readonly<{
         chart: "consistency";
@@ -391,12 +447,7 @@ export type KitCard =
       Readonly<{
         chart: "radar";
         /** One view per range; the card's switch picks one. A range with too little data is null. */
-        views: Readonly<
-          Record<
-            ChartRange,
-            Readonly<{ sentence: string; axes: readonly RadarAxis[] }> | null
-          >
-        >;
+        views: Readonly<Record<ChartRange, RadarView | null>>;
       }>);
 
 export type KitSection = Readonly<{
@@ -440,31 +491,84 @@ const say = (
 
 const UNTIL_USUAL = `once ${MIN_READINGS} earlier days with a reading are in view`;
 
-const todayCard = (series: Series, points: readonly ChartPoint[]): KitCard | null => {
-  const now = reading(points);
-  if (!now) return null;
+const days = (count: number): string => (count === 1 ? "1 day" : `${count} days`);
+
+/** "Last 14 days" while the latest day is today or yesterday, else "14 days to 7 Nov". */
+const spanWords = (count: number, latest: string, today: string): string => {
+  if (latest < addDays(today, -1))
+    return `${days(count)} to ${formatDate(latest, "short")}`;
+  return count === 1 ? "Last day" : `Last ${days(count)}`;
+};
+
+/** How a graph card's usual, band and sentence are worked out, in plain words. */
+const workedOut = (
+  series: Series,
+  { earlier, days: drawn, usual }: UsualRange,
+): string[] => {
+  // The usual counts the 28 days before the latest; the graph draws 28 with it.
+  const notDrawn = earlier > drawn.filter((d) => d.value !== null).length - 1;
+  const share = formatNumber((series.tolerance ?? DEFAULT_TOLERANCE) * 100, 0);
+  return usual
+    ? [
+        `Usual is the middle value (the median) of the ${days(earlier)} with a reading in the 28 days before the latest one.${notDrawn ? ` The graph draws ${TREND_DAYS} days with the latest one, so the oldest day counted is not drawn.` : ""}`,
+        `The grey band is your usual range. At least half of those days are inside it, and it is never narrower than ${share}% of the usual value on each side.`,
+        "The sentence, the usual number and the graph all use this range. It describes your own days, not a healthy range.",
+      ]
+    : [
+        `A usual value needs at least ${MIN_USUAL_DAYS} days with a reading in the 28 days before the latest one. So far there ${earlier === 1 ? "is 1" : `are ${earlier}`}, so the graph has no grey band yet.`,
+      ];
+};
+
+const todayCard = (
+  series: Series,
+  points: readonly ChartPoint[],
+  today: string,
+): KitCard | null => {
+  const range = trendRange(series, points);
+  const now = dayReading(series, points);
+  if (!range || !now) return null;
+  const { usual } = range;
   // Steps are daily totals here, so they are compared as a whole day, not by the hour.
   const sentence = say(
     series.metric,
     series.metric === "steps"
-      ? { template: "day", day: now.latest.value, usual: now.usual }
-      : {
-          template: "today",
-          today: now.latest.value,
-          usual: now.usual,
-          tolerance: series.tolerance,
-        },
+      ? { template: "day", day: now.latest.value, usual: now.usual, ...now.compare }
+      : { template: "today", today: now.latest.value, usual: now.usual, ...now.compare },
   );
   return {
     id: `daily:${series.prefix}`,
-    chart: "pair",
+    chart: "trend",
     label: series.label,
     category: series.category,
     sentence:
-      sentence ?? `Your latest reading is compared with your usual one ${UNTIL_USUAL}.`,
-    state: sentence ? "default" : "empty",
+      sentence ??
+      `Your latest reading is compared with your usual range once ${MIN_USUAL_DAYS} earlier days with a reading are in view.`,
+    // The latest value and its line are worth showing before there is a usual.
+    state: "default",
     today: hero(formatDate(now.latest.date), series.kind, now.latest.value),
-    reference: hero("Usual (7 days)", series.kind, now.usual),
+    reference: hero(
+      usual ? `Usual (${days(range.earlier)})` : "Usual",
+      series.kind,
+      now.usual,
+    ),
+    days: range.days.map(({ date, value }) => ({
+      day: dayName(date),
+      value,
+      readout: value === null ? null : show(series.kind, value),
+    })),
+    band: usual
+      ? {
+          low: usual.low,
+          high: usual.high,
+          label: `Usual range ${formatNumber(usual.low, 0)} to ${show(series.kind, usual.high)}`,
+        }
+      : null,
+    span: spanWords(range.days.length, now.latest.date, today),
+    axis: [
+      formatDate(range.days[0]!.date, "short"),
+      formatDate(now.latest.date, "short"),
+    ],
+    workedOut: workedOut(series, range),
   };
 };
 
@@ -640,7 +744,7 @@ const radarView = (
   ) => Readonly<{ value: number | null; reference: number | null }>,
   sentence: string | null,
   referenceWord: string,
-) => {
+): RadarView | null => {
   const axes = parts.map(({ series, points }): RadarAxis => {
     const { value, reference } = pick(points);
     const max = Math.max(...points.map((p) => p.value)) * 1.05;
@@ -657,6 +761,86 @@ const radarView = (
   return sentence && complete >= 3 ? { sentence, axes } : null;
 };
 
+/**
+ * A radar part's full name inside a sentence: "During sleep" is clear beside
+ * the heart's own axis, not in a line of words. A label not listed keeps itself.
+ */
+export const PART_NAME: Readonly<Record<string, string>> = {
+  HRV: "HRV",
+  SpO2: "SpO2",
+  "Heart: During sleep": "heart rate during sleep",
+  "Heart: Resting": "resting heart rate",
+  "Sleep: Duration": "sleep duration",
+  Sleep: "sleep performance",
+  Efficiency: "sleep efficiency",
+  "Activity: Steps": "steps",
+  "Active minutes": "active minutes",
+};
+
+/** "HRV", "HRV and Efficiency", "HRV, During sleep and Efficiency". */
+const listed = (names: readonly string[]): string =>
+  names.length < 2
+    ? (names[0] ?? "")
+    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`;
+
+/**
+ * The Day view. It stays while parts still wait for a usual, so a person's
+ * first days show it too: every part draws its latest value, the parts with a
+ * usual draw that, and a note names the rest and the earlier days they need.
+ */
+const radarDay = (
+  parts: readonly Readonly<{ series: Series; points: readonly ChartPoint[] }>[],
+  end: string,
+): RadarView | null => {
+  const readings = parts.map(({ series, points }) => {
+    const now = dayReading(series, points);
+    return now?.latest.date === end ? now : null;
+  });
+  if (readings.filter(Boolean).length < 3) return null;
+  const needs = (series: Series) =>
+    TREND_KINDS.has(series.kind) ? MIN_USUAL_DAYS : MIN_READINGS;
+  const waiting = parts.filter((_, i) => readings[i] && readings[i].usual === null);
+  const after = [MIN_READINGS, MIN_USUAL_DAYS].flatMap((count) => {
+    const names = waiting
+      .filter(({ series }) => needs(series) === count)
+      .map(({ series }) => PART_NAME[series.label] ?? series.label);
+    return names.length ? [`Usual after ${count} earlier days: ${listed(names)}.`] : [];
+  });
+  const axes = parts.map(({ series, points }, i): RadarAxis => {
+    const now = readings[i] ?? null;
+    const value = now?.latest.value ?? null;
+    const usual =
+      now && now.usual === null
+        ? `usual after ${needs(series)} earlier days`
+        : `usual ${show(series.kind, now?.usual ?? null)}`;
+    return {
+      label: series.label.replace(/^[^:]+: /, ""),
+      value,
+      reference: now?.usual ?? null,
+      display: show(series.kind, value),
+      max: Math.max(...points.map((p) => p.value)) * 1.05,
+      readout: `${series.label} · ${show(series.kind, value)} · ${usual}`,
+    };
+  });
+  const lead = parts[0]!.series;
+  const now = dayReading(lead, parts[0]!.points)!;
+  return {
+    sentence:
+      say(lead.metric, {
+        template: "today",
+        today: now.latest.value,
+        usual: now.usual,
+        tolerance: lead.tolerance,
+        ...now.compare,
+      }) ??
+      (readings.some((r) => r && r.usual !== null)
+        ? "Your latest day, beside your usual where there is one."
+        : "Your latest day. Your usual joins it as more days come in."),
+    axes,
+    note: after.length ? after.join(" ") : undefined,
+  };
+};
+
 const radarCard = (
   radar: SourceSeries["radar"],
   points: (series: Series) => readonly ChartPoint[],
@@ -670,27 +854,7 @@ const radarCard = (
     .map((p) => p.points.at(-1)!.date)
     .sort()
     .at(-1)!;
-  const day = radarView(
-    parts,
-    (ps) => {
-      const now = reading(ps);
-      return now && now.latest.date === end
-        ? { value: now.latest.value, reference: now.usual }
-        : { value: null, reference: null };
-    },
-    (() => {
-      const now = reading(lead.points);
-      return now
-        ? say(lead.series.metric, {
-            template: "today",
-            today: now.latest.value,
-            usual: now.usual,
-            tolerance: lead.series.tolerance,
-          })
-        : null;
-    })(),
-    "usual",
-  );
+  const day = radarDay(parts, end);
   const week = radarView(
     parts,
     (ps) => ({
@@ -1043,7 +1207,9 @@ export const kitSections = ({
       night ? hypnogramCard(source, night, nights ?? "loading") : null,
       steps ? cumulativeCard(source, steps, today, nowMinutes) : null,
     ]),
-    ...each([spec.steps, spec.heart, spec.hrv], todayCard),
+    ...each([spec.steps, spec.heart, spec.hrv], (series, ps) =>
+      todayCard(series, ps, today),
+    ),
     ...present([radarCard(spec.radar, points)]),
   ];
   const weekly = [
