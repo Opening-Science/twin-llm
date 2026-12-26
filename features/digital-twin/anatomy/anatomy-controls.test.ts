@@ -659,8 +659,31 @@ describe("BodyParts3D's vessels in HRA female: both credits", () => {
 });
 
 describe("the atlas's notes show only while the atlas does (#1289)", () => {
+  const status = (ct: boolean, load: AnatomyState["load"]) =>
+    renderToStaticMarkup(
+      createElement(AnatomyControls, {
+        state: { ...initialAnatomyState, requested: true, targetDepth: 3, load },
+        installed: ALL_INSTALLED,
+        dispatch: () => undefined,
+        onInteract: () => undefined,
+        twoStop: true,
+        part: "notes",
+        ct: {
+          available: true,
+          on: ct,
+          onChange: () => undefined,
+          onHeart: null,
+          failed: false,
+        },
+      }),
+    );
   const notes = (
-    options: Readonly<{ ct?: boolean; depth?: number; compact?: boolean }>,
+    options: Readonly<{
+      ct?: boolean;
+      depth?: number;
+      drawn?: boolean;
+      compact?: boolean;
+    }>,
   ) => {
     const html = renderToStaticMarkup(
       createElement(AnatomyControls, {
@@ -670,6 +693,7 @@ describe("the atlas's notes show only while the atlas does (#1289)", () => {
           bodySex: "male",
           requested: true,
           targetDepth: options.depth ?? 3,
+          atlasDrawn: options.drawn ?? false,
           load: ready({ presentLayers: ["organs"], anchor: "bbox" }),
         },
         installed: ALL_INSTALLED,
@@ -708,6 +732,19 @@ describe("the atlas's notes show only while the atlas does (#1289)", () => {
     expect(notes({ ct: true, compact: true })).toEqual({ ...none, ct: true });
   });
 
+  test("a load the CT reference cut short, or one that failed, is not told under it", () => {
+    const loading = { kind: "loading", percent: 40 } as const;
+    expect(status(false, loading)).toContain("40%");
+    expect(status(true, loading)).not.toContain("40%");
+    expect(status(false, { kind: "error" })).toContain(ANATOMY_LOAD_ERROR);
+    expect(status(true, { kind: "error" })).not.toContain(ANATOMY_LOAD_ERROR);
+  });
+
+  test("they stay until the sweep back to Body has drawn the last of the atlas", () => {
+    expect(notes({ depth: 0, drawn: true })).toEqual(all);
+    expect(notes({ depth: 0, drawn: true, ct: true })).toEqual({ ...none, ct: true });
+  });
+
   test("back on Body they are gone, though the atlas stays loaded", () => {
     expect(notes({ depth: 0 })).toEqual(none);
     expect(notes({ depth: 0, compact: true })).toEqual(none);
@@ -721,6 +758,7 @@ describe("full screen credits what is on screen", () => {
       ct?: boolean;
       requested?: boolean;
       depth?: number;
+      drawn?: boolean;
       compact?: boolean;
       load?: AnatomyState["load"];
     }>,
@@ -732,6 +770,7 @@ describe("full screen credits what is on screen", () => {
           atlasId: "hra-f",
           requested: options.requested ?? true,
           targetDepth: options.depth ?? 3,
+          atlasDrawn: options.drawn ?? false,
           load: options.load ?? initialAnatomyState.load,
         },
         installed: ALL_INSTALLED,
@@ -773,6 +812,10 @@ describe("full screen credits what is on screen", () => {
 
   test("the body alone again after going back from Organs to Body", () => {
     const load = ready({ groups: [{ key: "brachialplexus", label: "Brachial plexus" }] });
+    // The licence asks for the credit as long as any of the atlas is drawn.
+    expect(credits({ load, depth: 0, drawn: true })).toEqual(
+      only("atlas", "body", "nerves"),
+    );
     expect(credits({ load, depth: 0 })).toEqual(only("body"));
   });
 

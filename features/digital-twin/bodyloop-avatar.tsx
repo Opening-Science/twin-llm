@@ -1774,6 +1774,7 @@ export const BodyLoopAvatar = ({
                             : null
                     }
                     onLoad={anatomy.onLoad}
+                    onSweepShows={anatomy.onSweepShows}
                     // While apart the pieces name themselves under the pointer.
                     onPick={apartOn ? undefined : onPick}
                     onHeartFocus={apartOn ? undefined : onHeartFocus}

@@ -434,7 +434,7 @@ export const AnatomyControls = ({
         >
           {notInstalled ? <p>{ANATOMY_NOT_INSTALLED}</p> : null}
           {sexNote && !ctShown ? <p className="text-foreground">{sexNote}</p> : null}
-          {load.kind === "loading" ? (
+          {load.kind === "loading" && !ctShown ? (
             <p>
               {anatomyLoading(null)}
               {/* Visual progress only: a changing number in a live region is announced every step. */}
@@ -443,7 +443,7 @@ export const AnatomyControls = ({
               ) : null}
             </p>
           ) : null}
-          {load.kind === "error" ? (
+          {load.kind === "error" && !ctShown ? (
             <p>
               {ANATOMY_LOAD_ERROR}{" "}
               <button
