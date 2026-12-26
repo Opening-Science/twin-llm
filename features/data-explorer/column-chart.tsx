@@ -100,7 +100,7 @@ export const ColumnChart = ({
               x={PAD.left - 8}
               y={yOf(tick) + 4}
               textAnchor="end"
-              className="fill-muted-foreground font-mono text-[11px] tabular-nums"
+              className="fill-muted-foreground text-axis font-mono tabular-nums"
             >
               {formatNumber(tick, 0)}
             </text>
@@ -129,7 +129,7 @@ export const ColumnChart = ({
             textAnchor={
               index === 0 ? "start" : index === columns.length - 1 ? "end" : "middle"
             }
-            className="fill-muted-foreground font-mono text-[11px]"
+            className="fill-muted-foreground text-axis font-mono"
           >
             {columns[index]!.label}
           </text>

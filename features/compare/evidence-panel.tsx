@@ -195,7 +195,7 @@ export const EvidencePanel = ({
             {content.toolCalls === null ? null : <p>{content.toolCalls}</p>}
             {content.uiContext.length === 0 ? null : (
               <Section heading={UI_CONTEXT_HEADING}>
-                <ul className="flex flex-col gap-0.5 font-mono text-[11px]">
+                <ul className="text-caption flex flex-col gap-0.5 font-mono">
                   {content.uiContext.map((line) => (
                     <li key={line}>{line}</li>
                   ))}
@@ -204,7 +204,7 @@ export const EvidencePanel = ({
               </Section>
             )}
             {content.contractLines.length === 0 ? null : (
-              <ul className="flex flex-col gap-0.5 font-mono text-[11px]">
+              <ul className="text-caption flex flex-col gap-0.5 font-mono">
                 {content.contractLines.map((line) => (
                   <li key={line}>{line}</li>
                 ))}

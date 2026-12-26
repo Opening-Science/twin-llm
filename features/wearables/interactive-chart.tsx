@@ -234,7 +234,7 @@ export const InteractiveChart = ({
                 x={pad.left - 8}
                 y={yFor(v) + 3}
                 textAnchor="end"
-                className="fill-muted-foreground font-mono text-[10px]"
+                className="fill-muted-foreground text-axis font-mono"
               >
                 {formatNumber(v, 0)}
               </text>
@@ -285,7 +285,7 @@ export const InteractiveChart = ({
                         ? "end"
                         : "middle"
                 }
-                className="fill-muted-foreground font-mono text-[10px]"
+                className="fill-muted-foreground text-axis font-mono"
               >
                 {formatDate(dates[i], "short")}
               </text>

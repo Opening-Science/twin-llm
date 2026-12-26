@@ -426,7 +426,7 @@ export const ScanViewer = ({
                 >
                   <ChevronRight aria-hidden="true" className="size-4 rotate-180" />
                 </button>
-                <h2 className="text-[0.9375rem] font-semibold">{VIEW_TITLE}</h2>
+                <h2 className="text-[0.9375rem] font-medium">{VIEW_TITLE}</h2>
               </span>
               <kbd className="twin-view-key" aria-hidden="true">
                 {VIEW_ESCAPE_KEY}
@@ -456,7 +456,7 @@ export const ScanViewer = ({
         ) : (
           <>
             <section aria-labelledby="scan-volumes" className="flex flex-col gap-2">
-              <h2 id="scan-volumes" className="text-[0.9375rem] font-semibold">
+              <h2 id="scan-volumes" className="text-[0.9375rem] font-medium">
                 {VOLUMES_HEADING}
               </h2>
               <p className="text-muted-foreground text-xs">{outlinesMadeBy(sources)}</p>

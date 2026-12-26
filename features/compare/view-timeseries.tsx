@@ -105,7 +105,7 @@ export const LinePlot = ({
               y={y(tick)}
               dy="0.32em"
               textAnchor="end"
-              className="fill-muted-foreground font-mono text-[11px]"
+              className="fill-muted-foreground text-axis font-mono"
             >
               {formatNumber(
                 tick,
@@ -120,7 +120,7 @@ export const LinePlot = ({
             x={x(tick.time)}
             y={height - 6}
             textAnchor="middle"
-            className="fill-muted-foreground text-[11px]"
+            className="fill-muted-foreground text-axis"
           >
             {tick.label}
           </text>

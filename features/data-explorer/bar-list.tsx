@@ -98,7 +98,7 @@ export const BarList = ({
               <text
                 x={plotStart + barWidth + 6}
                 y={y + ROW / 2 + 4}
-                className="fill-muted-foreground font-mono text-[11px] tabular-nums"
+                className="fill-muted-foreground text-axis font-mono tabular-nums"
               >
                 {item.valueText}
               </text>
