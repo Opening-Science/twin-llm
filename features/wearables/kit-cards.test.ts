@@ -2,7 +2,13 @@ import { describe, expect, test } from "bun:test";
 
 import { EMPTY_VALUE } from "@/infrastructure/format-measure";
 
-import { kitSections, type KitCard, type KitSection } from "./kit-cards";
+import {
+  kitSections,
+  PART_NAME,
+  SOURCE_SERIES,
+  type KitCard,
+  type KitSection,
+} from "./kit-cards";
 import type { Metric } from "./metric-utils";
 import type { WearableDetail } from "./wearable-detail";
 
@@ -84,7 +90,7 @@ describe("kitSections, Oura", () => {
     expect(steps).toMatchObject({
       sentence: "You took 12,000 steps on your last full day, more than usual.",
       today: { label: "7 Nov 2026", value: "12,000", unit: "steps" },
-      reference: { label: "Usual (7 days)", value: "8,000", unit: "steps" },
+      reference: { label: "Usual (28 days)", value: "8,000", unit: "steps" },
     });
   });
 
@@ -170,15 +176,175 @@ describe("kitSections, Oura", () => {
   });
 });
 
+describe("the graph cards: steps, heart rate and HRV", () => {
+  const trend = (metrics: readonly Metric[], id: string, today = TODAY) => {
+    const daily = section(kitSections({ source: "oura", metrics, today }), "daily");
+    const found = card(daily.cards, id);
+    if (found.chart !== "trend") throw new Error("not a graph card");
+    return found;
+  };
+  const hrv = (values: readonly (number | null)[]): Metric[] =>
+    series("sleep.hrv.long_sleep", values.length, (i) => values.at(-1 - i) ?? -1).filter(
+      (m) => m.value !== -1,
+    );
+
+  test("draws the last 28 days, names them, and writes the band in words", () => {
+    const steps = trend(OURA, "daily:activity.steps.");
+    expect(steps.days).toHaveLength(28);
+    expect(steps.span).toBe("Last 28 days");
+    expect(steps.axis).toEqual(["11 Oct", "7 Nov"]);
+    expect(steps.days.at(-1)).toEqual({
+      day: "Sat 7 Nov",
+      value: 12_000,
+      readout: "12,000 steps",
+    });
+    expect(steps.band).toEqual({
+      low: 7_600,
+      high: 8_400,
+      label: "Usual range 7,600 to 8,400 steps",
+    });
+    expect(steps.workedOut[0]).toBe(
+      "Usual is the middle value (the median) of the 28 days with a reading in the 28 days before the latest one. The graph draws 28 days with the latest one, so the oldest day counted is not drawn.",
+    );
+    expect(steps.workedOut[1]).toContain("never narrower than 5%");
+    expect(trend(OURA, "daily:sleep.hr.").workedOut[1]).toContain(
+      "never narrower than 3%",
+    );
+  });
+
+  test("a normal 14-day sync says 14 days, and counts the days usual rests on", () => {
+    const card = trend(
+      series("sleep.hrv.long_sleep", 14, () => 42),
+      "daily:sleep.hrv.",
+    );
+    expect(card.span).toBe("Last 14 days");
+    expect(card.reference.label).toBe("Usual (13 days)");
+    // Every day counted is drawn here, so nothing is said about one that is not.
+    expect(card.workedOut[0]).toBe(
+      "Usual is the middle value (the median) of the 13 days with a reading in the 28 days before the latest one.",
+    );
+  });
+
+  test("a latest reading some days old is not called the last days", () => {
+    const card = trend(OURA, "daily:sleep.hrv.", "2026-11-12");
+    expect(card.span).toBe("28 days to 7 Nov");
+  });
+
+  test("a value inside the band reads as usual, one outside it does not", () => {
+    // The week before: 40 to 70, median 55, deviations 15 10 5 0 5 10 15, so 45 to 65.
+    const week = [40, 45, 50, 55, 60, 65, 70];
+    expect(trend(hrv([...week, 64]), "daily:sleep.hrv.")).toMatchObject({
+      sentence: "Your heart rate variability today is 64 milliseconds, about your usual.",
+      band: { low: 45, high: 65 },
+    });
+    expect(trend(hrv([...week, 66]), "daily:sleep.hrv.").sentence).toBe(
+      "Your heart rate variability today is 66 milliseconds, above your usual.",
+    );
+  });
+
+  test("a missing day and a night of 0 are gaps, never a value", () => {
+    const card = trend(hrv([50, null, 0, 52]), "daily:sleep.hrv.");
+    expect(card.days.map((d) => d.value)).toEqual([50, null, null, 52]);
+    expect(card.days[1]).toEqual({ day: "Thu 5 Nov", value: null, readout: null });
+  });
+
+  test("with too few earlier days the line shows without a band, and says so", () => {
+    const card = trend(hrv([50, 51, 52]), "daily:sleep.hrv.");
+    expect(card.band).toBeNull();
+    expect(card.today.value).toBe("52 ms");
+    expect(card.reference).toEqual({ label: "Usual", value: EMPTY_VALUE });
+    expect(card.workedOut).toEqual([
+      "A usual value needs at least 7 days with a reading in the 28 days before the latest one. So far there are 2, so the graph has no grey band yet.",
+    ]);
+  });
+
+  test("the radar's day uses the same usual as the card beside it", () => {
+    // One night of 200 pulls a mean far up; the median stays at 50.
+    const metrics = [
+      ...OURA.filter((m) => !m.key.startsWith("sleep.hrv.")),
+      ...hrv([50, 50, 50, 50, 50, 50, 200, 50]),
+    ];
+    const daily = section(
+      kitSections({ source: "oura", metrics, today: TODAY }),
+      "daily",
+    );
+    const radar = card(daily.cards, "radar:Night: Against usual");
+    if (radar.chart !== "radar") throw new Error("not a radar card");
+    expect(radar.views.day?.sentence).toBe(
+      card(daily.cards, "daily:sleep.hrv.").sentence,
+    );
+    expect(radar.views.day?.axes[0]?.readout).toBe("HRV · 50 ms · usual 50 ms");
+  });
+});
+
+describe("the radar in a person's first days", () => {
+  const day = (days: number) => {
+    const from = new Date(Date.UTC(2026, 10, 8 - days)).toISOString().slice(0, 10);
+    const metrics = OURA.filter((m) => m.date! >= from);
+    const daily = section(
+      kitSections({ source: "oura", metrics, today: TODAY }),
+      "daily",
+    );
+    const radar = card(daily.cards, "radar:Night: Against usual");
+    if (radar?.chart !== "radar") throw new Error("no radar card");
+    return radar.views.day!;
+  };
+
+  test("5 days: the card stays, draws every value, and names what still waits", () => {
+    const view = day(5);
+    expect(view.axes.map((a) => [a.label, a.value, a.reference])).toEqual([
+      ["HRV", 42, null],
+      ["During sleep", 60, null],
+      ["Duration", 400, 450],
+      ["Efficiency", 90, 90],
+    ]);
+    expect(view.sentence).toBe("Your latest day, beside your usual where there is one.");
+    expect(view.note).toBe(
+      "Usual after 7 earlier days: HRV and heart rate during sleep.",
+    );
+    expect(view.axes[0]!.readout).toBe("HRV · 42 ms · usual after 7 earlier days");
+    expect(view.axes[2]!.readout).toBe(
+      "Sleep: Duration · 6 hr 40 min · usual 7 hr 30 min",
+    );
+  });
+
+  test("1 day: the values alone, with what each part needs", () => {
+    const view = day(1);
+    expect(view.axes.every((a) => a.value !== null && a.reference === null)).toBe(true);
+    expect(view.sentence).toBe(
+      "Your latest day. Your usual joins it as more days come in.",
+    );
+    expect(view.note).toBe(
+      "Usual after 3 earlier days: sleep duration and sleep efficiency. Usual after 7 earlier days: HRV and heart rate during sleep.",
+    );
+  });
+
+  test("every part of every source has a full name for that line", () => {
+    const labels = Object.values(SOURCE_SERIES).flatMap((s) =>
+      s.radar.parts.map((part) => part.label),
+    );
+    expect(labels.filter((label) => !(label in PART_NAME))).toEqual([]);
+  });
+
+  test("8 days: every part has its usual, and the note is gone", () => {
+    const view = day(8);
+    expect(view.axes.every((a) => a.reference !== null)).toBe(true);
+    expect(view.note).toBeUndefined();
+    expect(view.sentence).toBe(
+      "Your heart rate variability today is 42 milliseconds, about your usual.",
+    );
+  });
+});
+
 describe("kitSections, thin data", () => {
-  test("a reading with no history is an empty card that says when it fills", () => {
+  test("a reading with little history says when it is compared", () => {
     const metrics = series("whoop.recovery.rhr", 2, () => 55);
     const daily = section(
       kitSections({ source: "whoop", metrics, today: TODAY }),
       "daily",
     );
     expect(daily.cards.map((c) => `${c.id} ${c.state}: ${c.sentence}`)).toEqual([
-      "daily:whoop.recovery.rhr. empty: Your latest reading is compared with your usual one once 3 earlier days with a reading are in view.",
+      "daily:whoop.recovery.rhr. default: Your latest reading is compared with your usual range once 7 earlier days with a reading are in view.",
     ]);
   });
 
