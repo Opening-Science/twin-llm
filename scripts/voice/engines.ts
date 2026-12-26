@@ -73,9 +73,10 @@ export type Run = (
 const STDERR_KEPT = 4000;
 
 /**
- * Piper runs its voice on ONNX Runtime, whose official builds send usage
- * events to Microsoft unless this is set before it loads. A child does not
- * inherit the person's environment, so it has to be set here.
+ * Piper runs its voice on ONNX Runtime, whose recent official builds (from
+ * 1.29 on macOS and Linux) send usage events to Microsoft unless this is set
+ * before it loads. A child does not inherit the person's environment, so it
+ * has to be set here.
  */
 const NO_USAGE_REPORTS = { ORT_DISABLE_TELEMETRY: "1" } as const;
 

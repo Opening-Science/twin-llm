@@ -124,7 +124,8 @@ with the text on its standard input, never linked.
 With none set the sidecar only listens; with some set it stops and names what is missing.
 Kokoro is not wired in.
 
-Piper runs its voice on ONNX Runtime, whose official builds send usage events to Microsoft
+Piper runs its voice on ONNX Runtime, whose recent official builds (from 1.29 on macOS and
+Linux) [send usage events to Microsoft](https://github.com/microsoft/onnxruntime/blob/main/docs/Privacy.md)
 by default. The sidecar starts Piper with `ORT_DISABLE_TELEMETRY=1`, which turns that off.
 Set it yourself when you run Piper by hand.
 
