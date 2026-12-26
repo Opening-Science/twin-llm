@@ -26,6 +26,7 @@ import {
   type PickerList,
   plainModelRows,
   LIMIT_REASON,
+  rowSubline,
   setCompareModel,
   setMode,
   setSpecialistModel,
@@ -112,6 +113,10 @@ const RowBox = ({
         />
         <span className="min-w-0 flex-1">
           <span className="block truncate">{row.name}</span>
+          {/* What tells two rows apart: a model's id or vendor, a specialist's model and tools. */}
+          <span className="text-caption text-muted-foreground block truncate font-normal">
+            {rowSubline(row)}
+          </span>
           {reason === null || atLimit ? null : (
             <span id={reasonId} className="text-caption block font-normal">
               {reason}
@@ -162,12 +167,15 @@ export const INLINE_CHOICES_MAX = 5;
 
 /**
  * What the panel's second face shows: one specialist's models, to pick from.
- * Its label also marks the button that opened it (`data-face-opener`), which
- * takes the focus back. A label, not an id: that button is drawn anew when the
- * face closes, and a new React id would not match the old one.
+ * `opener` marks the button that opened it (`data-model-choice`), which takes
+ * the focus back. A stable key, not a React id: that button is drawn anew when
+ * the face closes, and a new id would not match the old one. It names the
+ * specialist and the place of its model, so a specialist on two models in
+ * Compare gets the focus back on the right one.
  */
 export type ModelFace = Readonly<{
   label: string;
+  opener: string;
   value: string | null;
   choices: readonly Choice[];
   onPick: (modelId: string) => void;
@@ -175,6 +183,23 @@ export type ModelFace = Readonly<{
 
 /** Set by the panel: opens its second face. Absent outside it, where lists stay inline. */
 export const OpenFace = createContext<((face: ModelFace) => void) | null>(null);
+
+const ARROW_KEYS = new Set(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"]);
+
+/** Whether a key on a model's radio moves through the group (the browser's arrows). */
+export const movesChoice = (key: string): boolean => ARROW_KEYS.has(key);
+
+/**
+ * Whether an event on a model's radio picks it. In a radio group the arrow
+ * keys move the selection, and the browser fires a change for each step;
+ * picking on those would choose a model, and close the list, while a
+ * keyboard user is only looking (second read of #1255). So a change the
+ * arrows caused only moves; Enter, Space or a click or tap picks.
+ */
+export const choicePicks = (
+  event: Readonly<{ type: "change"; byArrow: boolean } | { type: "key"; key: string }>,
+): boolean =>
+  event.type === "change" ? !event.byArrow : event.key === "Enter" || event.key === " ";
 
 /** The models as radios: one per row, a model that cannot run kept with its reason. */
 const ChoiceRows = ({
@@ -187,8 +212,12 @@ const ChoiceRows = ({
   value: string | null;
   choices: readonly Choice[];
   onPick: (modelId: string) => void;
-}>) =>
-  choices.map((choice) => (
+}>) => {
+  // The arrows move this; picking commits it.
+  const [moved, setMoved] = useState(value);
+  // Set between an arrow's keydown and keyup, so the change it causes only moves.
+  const byArrow = useRef(false);
+  return choices.map((choice) => (
     <label
       key={choice.id}
       className={cn(
@@ -202,9 +231,28 @@ const ChoiceRows = ({
         type="radio"
         name={name}
         className="accent-foreground shrink-0"
-        checked={choice.id === value}
+        checked={choice.id === moved}
         disabled={choice.reason !== null}
-        onChange={() => onPick(choice.id)}
+        onChange={() => {
+          const arrow = byArrow.current;
+          byArrow.current = false;
+          setMoved(choice.id);
+          if (choice.reason === null && choicePicks({ type: "change", byArrow: arrow }))
+            onPick(choice.id);
+        }}
+        onKeyDown={(event) => {
+          if (movesChoice(event.key)) {
+            byArrow.current = true;
+            return;
+          }
+          if (!choicePicks({ type: "key", key: event.key })) return;
+          event.preventDefault();
+          if (choice.reason === null) onPick(choice.id);
+        }}
+        onKeyUp={() => {
+          // An arrow at the end of the list changes nothing; do not carry it over.
+          byArrow.current = false;
+        }}
       />
       <span className="min-w-0 flex-1">
         <span className="block truncate">{choice.name}</span>
@@ -216,22 +264,35 @@ const ChoiceRows = ({
       </span>
     </label>
   ));
+};
+
+/** Puts the focus back on a model's button once it is drawn again. */
+const focusModelChoice = (opener: string) =>
+  requestAnimationFrame(() =>
+    document
+      .querySelector<HTMLElement>(`[data-model-choice="${CSS.escape(opener)}"]`)
+      ?.focus(),
+  );
 
 /**
  * A specialist's model, chosen inside the panel, never in a native select
  * (its menu was drawn over the row's text, Mac app, 25 Dec) nor a second
  * popover (design system, "Popups"). A button names the current model. Up to
  * five models open as a list right below the row; more open the panel's
- * second face, with Back. Picking a model closes either.
+ * second face, with Back. Picking a model closes either, and the focus goes
+ * back to the button.
  */
 export const ModelChoice = ({
   label,
+  opener = label,
   value,
   choices,
   onPick,
   defaultOpen = false,
 }: Readonly<{
   label: string;
+  /** Finds this button again after a pick; unique in the panel. Defaults to the label. */
+  opener?: string;
   value: string | null;
   choices: readonly Choice[];
   onPick: (modelId: string) => void;
@@ -248,7 +309,7 @@ export const ModelChoice = ({
     <>
       <button
         type="button"
-        data-face-opener={onFace ? label : undefined}
+        data-model-choice={opener}
         aria-label={
           onFace
             ? `${label}: ${current}, choose from ${choices.length} models`
@@ -257,7 +318,7 @@ export const ModelChoice = ({
         aria-expanded={onFace ? undefined : inlineOpen}
         aria-controls={onFace ? undefined : listId}
         onClick={() =>
-          onFace ? openFace({ label, value, choices, onPick }) : setOpen(!open)
+          onFace ? openFace({ label, opener, value, choices, onPick }) : setOpen(!open)
         }
         // Quiet text at the end of its row, no outline: on a touch screen the
         // button is still 44 px tall to tap (globals.css), but draws no box.
@@ -286,6 +347,7 @@ export const ModelChoice = ({
             onPick={(modelId) => {
               onPick(modelId);
               setOpen(false);
+              focusModelChoice(opener);
             }}
           />
         </fieldset>
@@ -388,10 +450,11 @@ const AnsweringRow = ({
           )}
         </span>
       </label>
-      {picks.map((pick) => (
+      {picks.map((pick, index) => (
         <ModelChoice
           key={pick}
           label={`Model for ${row.name}`}
+          opener={`${list} ${row.id} ${index}`}
           value={specialistModel(pick, context)}
           choices={specialistModelChoices(pick, context)}
           onPick={(modelId) => onChange(setModel(state, context, prompt, pick, modelId))}
@@ -526,15 +589,10 @@ export const ModePicker = ({
   const [face, setFace] = useState<ModelFace | null>(null);
   const footerId = useId();
   const closeFace = () => {
-    const opener = face?.label;
+    const opener = face?.opener;
     setFace(null);
     // The opener is drawn again once the face is gone; it takes the focus back.
-    if (opener !== undefined)
-      requestAnimationFrame(() =>
-        document
-          .querySelector<HTMLElement>(`[data-face-opener="${CSS.escape(opener)}"]`)
-          ?.focus(),
-      );
+    if (opener !== undefined) focusModelChoice(opener);
   };
   return (
     <Popover

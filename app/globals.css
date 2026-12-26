@@ -4225,6 +4225,7 @@
       [role="tab"],
       [role="switch"],
       label:has(> input[type="checkbox"]),
+      label:has(> input[type="radio"]),
       .recap-side-item
     ) {
       min-height: 2.75rem;

@@ -30,6 +30,67 @@ export const mayAsk = (choices: ModelChoices, picked: string): boolean =>
   picked !== choices.current &&
   choices.choices.some((choice) => choice.id === picked && choice.note === null);
 
+/**
+ * The panel's inside, on its own so a test can draw it open: the heading, the
+ * column's models as radios with its own model chosen, and "Ask".
+ */
+export const ChangeModelForm = ({
+  choices,
+  picked,
+  headingId,
+  onPick,
+  onSubmit,
+}: Readonly<{
+  choices: ModelChoices;
+  picked: string;
+  headingId: string;
+  onPick: (modelId: string) => void;
+  onSubmit: (event: FormEvent) => void;
+}>) => {
+  const groupName = useId();
+  return (
+    <form onSubmit={onSubmit} className="flex min-h-0 flex-col gap-2 text-sm">
+      <p id={headingId} className="shrink-0 font-medium">
+        {ASK_ANOTHER_MODEL}
+      </p>
+      {/* The wrapper scrolls, not the fieldset: Chrome does not clip a fieldset's overflow. */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <fieldset className="flex min-w-0 flex-col">
+          <legend className="text-muted-foreground pb-1 text-xs">{choices.label}</legend>
+          {choices.choices.map((choice) => (
+            <label
+              key={choice.id}
+              className={cn(
+                "hover:bg-muted flex items-start gap-2 rounded px-1.5 py-1",
+                choice.note !== null && "text-muted-foreground cursor-not-allowed",
+              )}
+            >
+              <input
+                type="radio"
+                name={groupName}
+                className="accent-foreground mt-1"
+                checked={choice.id === picked}
+                disabled={choice.note !== null}
+                onChange={() => onPick(choice.id)}
+              />
+              <span className="min-w-0 flex-1">{optionText(choice)}</span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      <Button
+        type="submit"
+        size="sm"
+        variant="primary"
+        className="shrink-0 self-start"
+        disabled={!mayAsk(choices, picked)}
+      >
+        {ASK}
+      </Button>
+    </form>
+  );
+};
+
 export const ChangeModelPicker = ({
   choices,
   onChange,
@@ -37,7 +98,6 @@ export const ChangeModelPicker = ({
   choices: ModelChoices;
   onChange: (modelId: string) => void;
 }>) => {
-  const groupName = useId();
   const headingId = useId();
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState(choices.current);
@@ -65,47 +125,13 @@ export const ChangeModelPicker = ({
         collisionPadding={16}
         className="flex max-h-[min(var(--radix-popover-content-available-height),36rem)] w-72 max-w-[calc(100vw-2rem)] flex-col p-3"
       >
-        <form onSubmit={submit} className="flex min-h-0 flex-col gap-2 text-sm">
-          <p id={headingId} className="shrink-0 font-medium">
-            {ASK_ANOTHER_MODEL}
-          </p>
-          {/* The wrapper scrolls, not the fieldset: Chrome does not clip a fieldset's overflow. */}
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <fieldset className="flex min-w-0 flex-col">
-              <legend className="text-muted-foreground pb-1 text-xs">
-                {choices.label}
-              </legend>
-              {choices.choices.map((choice) => (
-                <label
-                  key={choice.id}
-                  className={cn(
-                    "hover:bg-muted flex items-start gap-2 rounded px-1.5 py-1",
-                    choice.note !== null && "text-muted-foreground cursor-not-allowed",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name={groupName}
-                    className="accent-foreground mt-1"
-                    checked={choice.id === picked}
-                    disabled={choice.note !== null}
-                    onChange={() => setPicked(choice.id)}
-                  />
-                  <span className="min-w-0 flex-1">{optionText(choice)}</span>
-                </label>
-              ))}
-            </fieldset>
-          </div>
-          <Button
-            type="submit"
-            size="sm"
-            variant="primary"
-            className="shrink-0 self-start"
-            disabled={!mayAsk(choices, picked)}
-          >
-            {ASK}
-          </Button>
-        </form>
+        <ChangeModelForm
+          choices={choices}
+          picked={picked}
+          headingId={headingId}
+          onPick={setPicked}
+          onSubmit={submit}
+        />
       </PopoverContent>
     </Popover>
   );

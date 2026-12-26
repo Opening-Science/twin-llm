@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { AnswerColumn, FAILED_HEADING, LOST_HEADING } from "./answer-column";
 import { CHANGE_MODEL, type ModelChoices } from "./change-model";
-import { mayAsk } from "./change-model-picker";
+import { ChangeModelForm, mayAsk } from "./change-model-picker";
 import type { AnswerState } from "./conversation";
 
 /** Synthetic answers only; no person's data. */
@@ -77,5 +77,42 @@ describe("Change model beside Try again", () => {
     expect(lost).toContain(LOST_HEADING);
     expect(lost).not.toContain(CHANGE_MODEL);
     expect(render(answer(), null)).not.toContain(CHANGE_MODEL);
+  });
+});
+
+const renderForm = (picked: string) =>
+  renderToStaticMarkup(
+    createElement(ChangeModelForm, {
+      choices: CHOICES,
+      picked,
+      headingId: "change-model-heading",
+      onPick: () => undefined,
+      onSubmit: () => undefined,
+    }),
+  );
+
+describe("the open Change model panel", () => {
+  test("lists the column's models as radios, its own model chosen, no native select", () => {
+    const html = renderForm("qwen3:4b");
+    expect(html).not.toContain("<select");
+    expect(html).toContain('id="change-model-heading"');
+    expect(html.match(/type="radio"/g)?.length).toBe(3);
+    expect(html).toMatch(
+      /<input type="radio"[^>]*checked=""[^>]*\/><span[^>]*>Qwen3 4B</,
+    );
+  });
+
+  test("a model already answering stays listed, disabled, with its note", () => {
+    expect(renderForm("qwen3:4b")).toMatch(
+      /<input type="radio"[^>]*disabled=""[^>]*\/><span[^>]*>Qwen3 8B, already answering</,
+    );
+  });
+
+  test("Ask waits until another model that can be chosen is picked", () => {
+    const ask = (html: string) =>
+      html.match(/<button[^>]*type="submit"[^>]*>/)?.[0] ?? "";
+    // The attribute, not the class: the button's class names its disabled look.
+    expect(ask(renderForm("qwen3:4b"))).toContain('disabled=""');
+    expect(ask(renderForm("llama3:8b"))).not.toContain('disabled=""');
   });
 });
