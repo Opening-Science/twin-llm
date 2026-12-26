@@ -42,9 +42,12 @@ export const MY_DAY_UTC = "Times are UTC.";
 export const MY_DAY_NOT_RECORDED =
   "No activity is recorded for this day, so each beat reads “Reading”.";
 
-/** The thresholds stay placeholders until the reviewer confirms them. */
-export const myDayPlaceholder = (reviewer: string): string =>
-  `Thresholds are placeholders until ${reviewer} confirms them.`;
+/**
+ * The thresholds stay placeholders until they are confirmed. It names the role:
+ * the day's `reviewer` is a first name, which says nothing to a visitor.
+ */
+export const MY_DAY_PLACEHOLDER =
+  "Thresholds are placeholders until a clinician confirms them.";
 
 /** Always in sight with a day; the fold beside it says whose word is awaited. */
 export const MY_DAY_THRESHOLDS_LABEL = "Placeholder thresholds.";
