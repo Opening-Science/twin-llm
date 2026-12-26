@@ -11,6 +11,7 @@ import { type AtlasId, ATLASES } from "@/packages/anatomy/manifest";
 
 import { AnatomyLayers } from "../anatomy/anatomy-layers";
 import { demoStanceFor } from "../anatomy/fitted-option";
+import { type SweepShows } from "../anatomy/sweep-step";
 import { useAnatomyView } from "../anatomy/use-anatomy-view";
 import {
   HEMISPHERE_GROUND,
@@ -32,6 +33,7 @@ import {
   type TwinDrawn,
   twinDrawn,
 } from "./twin-capture";
+import { type DemoBake, type TwinShown, twinShown } from "./twin-shown";
 import { POSTER_TWIN } from "../recap/recap-save";
 
 const NO_MARKERS: Parameters<typeof BodyScan>[0]["markers"] = [];
@@ -128,6 +130,8 @@ export const KioskTwin = ({
   clip,
   hraOrgans = true,
   onAtlas,
+  onShown,
+  onSweepShows,
 }: Readonly<{
   sex?: KioskSex;
   focus?: BeatFocus | null;
@@ -160,10 +164,17 @@ export const KioskTwin = ({
   hraOrgans?: boolean;
   /**
    * Told the atlas the organs are drawn from once it has loaded, and again if
-   * it changes: HRA, or BodyParts3D when HRA is not installed. For its credit
-   * (`ATLASES[id].attribution`). Opt-in.
+   * it changes: HRA, or BodyParts3D when HRA is not installed. Loaded is not
+   * drawn: `onShown` says what is on screen. Opt-in.
    */
   onAtlas?: (id: AtlasId) => void;
+  /**
+   * Told what is drawn now, the demo body, the organs or both, for the
+   * credits: NOTICE has each show whenever its model does (#1283). Opt-in.
+   */
+  onShown?: (shown: TwinShown) => void;
+  /** What the sweep draws, told from the frame itself, for a saved picture. Opt-in. */
+  onSweepShows?: (shows: SweepShows) => void;
   /**
    * A motion clip for the body, Your Twin's own Walk or Run (BodyMotion):
    * Twin Recap's Walking and running card. Opt-in; the kiosk never passes
@@ -240,6 +251,25 @@ export const KioskTwin = ({
   useEffect(() => {
     if (drawnAtlas !== null) onAtlas?.(drawnAtlas);
   }, [drawnAtlas, onAtlas]);
+  // A scan has no sweep, so it stays "body", and has no demo body to credit.
+  const [sweepNow, setSweepNow] = useState<SweepShows>("body");
+  const sweepShows = useCallback(
+    (shows: SweepShows) => {
+      onSweepShows?.(shows);
+      setSweepNow(shows);
+    },
+    [onSweepShows],
+  );
+  const bake: DemoBake | null = bodyUrl
+    ? null
+    : clip !== undefined && anatomy.rigged?.[body.id]
+      ? "rigged"
+      : "static";
+  const shown = useMemo(
+    () => twinShown({ body: state, bake, atlas: drawnAtlas, sweep: sweepNow }),
+    [state, bake, drawnAtlas, sweepNow],
+  );
+  useEffect(() => onShown?.(shown), [shown, onShown]);
 
   return (
     <div
@@ -332,6 +362,7 @@ export const KioskTwin = ({
           sweep={bodyUrl === null}
           arriveSwept={focus === null && layer === "organs"}
           onSweepRest={onSweepRest}
+          onSweepShows={sweepShows}
         />
       </Canvas>
       {state === "failed" ? (

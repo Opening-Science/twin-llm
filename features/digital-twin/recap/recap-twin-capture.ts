@@ -1,5 +1,6 @@
 import { type AtlasId } from "@/packages/anatomy/manifest";
 
+import { type SweepShows } from "../anatomy/sweep-step";
 import { type TwinCapture } from "../kiosk/kiosk-twin";
 import { type TwinDrawn } from "../kiosk/twin-capture";
 
@@ -36,16 +37,20 @@ export const createTwinReporter = () => {
   let capture: TwinCapture | null = null;
   let atRest = true;
   let drawn: TwinDrawn = "loading";
-  let wanted: AtlasId | null = null;
-  let organs: AtlasId | null = null;
+  let atlas: AtlasId | null = null;
+  let shows: SweepShows = "body";
   let emit: ((twin: TwinPicture) => void) | null = null;
   // A twin still loading is waited for like one that moves; a failed one is none.
   const send = () => {
     const shown = drawn === "failed" ? null : capture;
+    const organsShow = shows !== "body";
     emit?.({
       capture: shown,
-      moving: shown !== null && (drawn === "loading" || !atRest),
-      organs,
+      // Organs whose atlas is not known yet cannot be credited: wait for it.
+      moving:
+        shown !== null &&
+        (drawn === "loading" || !atRest || (organsShow && atlas === null)),
+      organs: organsShow ? atlas : null,
     });
   };
   return {
@@ -59,13 +64,16 @@ export const createTwinReporter = () => {
     },
     rest(next: boolean) {
       atRest = next;
-      if (next) organs = wanted;
       send();
     },
-    /** The organs' atlas; null asks for the surface, reached when the sweep next rests. */
-    organs(next: AtlasId | null) {
-      wanted = next;
-      if (next !== null) organs = next;
+    /** The atlas the organs are drawn from, once loaded; loaded is not shown. */
+    atlas(next: AtlasId) {
+      atlas = next;
+      send();
+    },
+    /** What the frames draw (AnatomyLayers' `onSweepShows`), not what was asked for. */
+    shows(next: SweepShows) {
+      shows = next;
       send();
     },
     drawn(next: TwinDrawn) {

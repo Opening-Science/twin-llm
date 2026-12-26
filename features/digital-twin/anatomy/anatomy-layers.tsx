@@ -88,7 +88,13 @@ import { TakeApartScene } from "./take-apart-scene";
 import { type TakeApartStore } from "./take-apart-store";
 import { ATLAS_LOOKS, isGlassSheet, PLAIN_LOOK } from "./atlas-look";
 import { createAtlasReplayGlow } from "./atlas-replay-glow";
-import { easeSweep, stepSweep, sweepAtRest } from "./sweep-step";
+import {
+  easeSweep,
+  stepSweep,
+  sweepAtRest,
+  type SweepShows,
+  sweepShows,
+} from "./sweep-step";
 import {
   AtlasVisualizationEffect,
   resolveAtlasVisualization,
@@ -160,6 +166,7 @@ export const AnatomyLayers = ({
   sweep = false,
   arriveSwept = false,
   onSweepRest,
+  onSweepShows,
   glowCues,
   glowPlaying = false,
   glowReducedMotion = reducedMotion,
@@ -253,6 +260,11 @@ export const AnatomyLayers = ({
    * poster only at rest.
    */
   onSweepRest?: (atRest: boolean) => void;
+  /**
+   * With the sweep: told what the frames draw, the body, the organs or part
+   * of each; once per change. For the credits, which follow what is drawn.
+   */
+  onSweepShows?: (shows: SweepShows) => void;
   glowCues?: readonly AtlasGlowCue[];
   glowPlaying?: boolean;
   glowReducedMotion?: boolean;
@@ -307,6 +319,7 @@ export const AnatomyLayers = ({
   const litRef = useRef<ReadonlySet<PreparedAtlas["parts"][number]>>(new Set());
   const sweepRef = useRef(0);
   const sweepRestRef = useRef<boolean | null>(null);
+  const sweepShowsRef = useRef<SweepShows | null>(null);
   const wasReadyRef = useRef(false);
   /** The body the sweep last drew, so a new body starts on its surface. */
   const bodyRef = useRef<Object3D | null>(null);
@@ -661,6 +674,12 @@ export const AnatomyLayers = ({
         newBody,
       });
       sweepRef.current = progress;
+      // What shows before whether it rests: a Save let go by the rest credits it.
+      const shows = sweepShows(progress);
+      if (sweepShowsRef.current !== shows) {
+        sweepShowsRef.current = shows;
+        onSweepShows?.(shows);
+      }
       const atRest = sweepAtRest(progress, goal);
       if (sweepRestRef.current !== atRest) {
         sweepRestRef.current = atRest;
