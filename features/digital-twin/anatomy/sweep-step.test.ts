@@ -6,6 +6,7 @@ import {
   stepSweep,
   SWEEP_ORGANS_FROM,
   SWEEP_SECONDS,
+  sweepShows,
   type SweepStepInput,
 } from "./sweep-step";
 
@@ -111,4 +112,28 @@ test("the ease starts and ends still", () => {
   expect(easeSweep(0)).toBe(0);
   expect(easeSweep(1)).toBe(1);
   expect(easeSweep(0.5)).toBe(0.5);
+});
+
+describe("what the sweep draws, for the credits (#1283)", () => {
+  const seen = (frames: readonly number[]) =>
+    frames.map(sweepShows).filter((shows, i, all) => shows !== all[i - 1]);
+
+  test("the body alone and the organs alone at the ends, both on the way, either way", () => {
+    for (const reduced of [false, true]) {
+      expect(seen([0, ...run({ wanted: 3, reduced }, 1.5)])).toEqual([
+        "body",
+        "both",
+        "organs",
+      ]);
+      expect(seen([1, ...run({ progress: 1, wanted: 0, reduced }, 1.5)])).toEqual([
+        "organs",
+        "both",
+        "body",
+      ]);
+    }
+  });
+
+  test("without a loaded atlas a beat still draws the body", () => {
+    expect(seen(run({ wanted: 3, ready: false }, 1.5))).toEqual(["body"]);
+  });
 });

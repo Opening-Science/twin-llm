@@ -13,6 +13,7 @@ import {
   BodyPanel,
   type BodyPanelProps,
   clearOnEscape,
+  escapeEmptiesSearch,
   defaultPanelTab,
   filterRows,
   formatPropertyDisplay,
@@ -20,11 +21,18 @@ import {
   markerRows,
   measureRows,
   PANEL_EMPTY,
+  PANEL_APART_PROMPT,
+  PANEL_CT_PROMPT,
+  partsPrompt,
   PANEL_PICK_PROMPT,
+  PANEL_SEARCH_SYSTEMS,
   PANEL_SEARCH_LABEL,
   PanelRowButton,
   propertyRows,
   type PanelRow,
+  PANEL_NO_MATCH,
+  type PanelTab,
+  type PartsModel,
 } from "./body-panel";
 import { initialPanel } from "./panel-state";
 
@@ -256,6 +264,18 @@ describe("clearOnEscape", () => {
   });
 });
 
+describe("escapeEmptiesSearch", () => {
+  const search = { tagName: "INPUT", type: "search" };
+  test("in the search with text, Escape empties the search and nothing else", () => {
+    expect(escapeEmptiesSearch("Escape", search, "liver")).toBe(true);
+  });
+  test("an empty search, another key or another place leaves Escape to what is lit", () => {
+    expect(escapeEmptiesSearch("Escape", search, "")).toBe(false);
+    expect(escapeEmptiesSearch("Enter", search, "liver")).toBe(false);
+    expect(escapeEmptiesSearch("Escape", { tagName: "BUTTON" }, "liver")).toBe(false);
+  });
+});
+
 describe("PanelRowButton", () => {
   const row: PanelRow = { id: "arm.span", label: "Span", value: "42.5 cm", group: "arm" };
   type Handlers = Readonly<{
@@ -315,18 +335,32 @@ describe("PanelRowButton", () => {
   });
 });
 
+const headings = (markup: string) =>
+  [...markup.matchAll(/<h3[^>]*>([^<]*)<\/h3>/g)].map(([, text]) => text);
+
+const parts = (overrides: Partial<PartsModel> = {}): PartsModel => ({
+  card: null,
+  rows: [],
+  selectedId: null,
+  onSelect: noop,
+  note: null,
+  ...overrides,
+});
+const PART_ROWS: readonly PanelRow[] = [
+  { id: "group:heart", label: "Heart", value: null, group: "Organs" },
+  { id: "group:liver", label: "Liver", value: null, group: "Organs" },
+  { id: "system:digestive", label: "Digestive", value: null, group: "Body systems" },
+];
+
 describe("BodyPanel markup", () => {
-  test("a labelled tablist of three tabs; Markers is selected when there are no properties", () => {
+  test("a scan's numbers and points are one labelled tab, each kind under its heading", () => {
     const html = panel();
     const [list] = tags(html, "div").filter((tag) => attr(tag, "role") === "tablist");
     expect(list).toBeDefined();
     expect(attr(list!, "aria-label")).toBe(BODY_PANEL_LABEL);
-    expect(tabs(html).map((tab) => tab.text)).toEqual([
-      "Properties",
-      "Markers",
-      "Measurements",
-    ]);
-    expect(selectedTabs(html)).toEqual([false, true, false]);
+    expect(tabs(html).map((tab) => tab.text)).toEqual(["Measurements"]);
+    // No properties here, so no heading for them.
+    expect(headings(html)).toEqual(["Markers", "Measurements"]);
   });
 
   test("the selected tab controls the one open tab panel", () => {
@@ -340,38 +374,67 @@ describe("BodyPanel markup", () => {
     expect(attr(open[0]!, "aria-labelledby")).toBe(attr(selected!, "id"));
   });
 
-  test("Properties is selected when the scan has properties", () => {
+  test("properties come first in the scan's tab", () => {
     const html = panel({ properties: [{ path: "body.height", value: 1.7, unit: "m" }] });
-    expect(selectedTabs(html)).toEqual([true, false, false]);
+    expect(headings(html)).toEqual(["Properties", "Markers", "Measurements"]);
     expect(html).toContain('<span class="shrink-0 tabular-nums">1.70 m</span>');
   });
 
-  test("an Anatomy tab comes first when the viewer gives its controls, selected by default, without the search", () => {
-    const anatomy = createElement("p", null, "Depth slider");
-    const html = panel({ anatomy });
-    expect(tabButtons(html)).toHaveLength(4);
-    expect(selectedTab(html)).toEqual(["Anatomy"]);
-    expect(openPanelContent(html).startsWith("<p>Depth slider</p></div>")).toBe(true);
+  test("Parts comes first and opens first; with nothing picked and no organs it says what to do", () => {
+    const html = panel({ parts: parts() });
+    expect(tabs(html).map((tab) => tab.text)).toEqual(["Parts", "Measurements"]);
+    expect(selectedTab(html)).toEqual(["Parts"]);
+    expect(html).toContain(PANEL_PICK_PROMPT);
+    // Nothing to search yet, and only the open tab's content is in the tree.
     expect(html).not.toContain('type="search"');
     expect(html).not.toContain(">Vertex<");
     const [root] = tags(html, "div");
     expect(hasClass(root!, "twin-body-panel")).toBe(true);
   });
 
-  test("only the selected tab's content is in the tree", () => {
-    const anatomy = createElement("p", null, "Depth slider");
-    const html = panel({ anatomy, panel: { ...initialPanel, tab: "markers" } });
-    expect(selectedTabs(html)).toEqual([false, false, true, false]);
-    expect(selectedTab(html)).toEqual(["Markers"]);
-    expect(html).toContain('type="search"');
-    expect(html).toContain(">Vertex<");
-    expect(html).not.toContain("Depth slider");
+  test("Parts while the body is taken apart: it says how to pick, not to click", () => {
+    const html = panel({ parts: parts({ prompt: PANEL_APART_PROMPT }) });
+    expect(html).toContain(PANEL_APART_PROMPT);
+    expect(html).not.toContain(PANEL_PICK_PROMPT);
   });
 
-  test("no Anatomy tab without the controls, even when it is asked for", () => {
-    const html = panel({ tabs: ["anatomy", "markers"] });
+  test("Parts: the picked part's card, then the organs and systems with the lit one pressed", () => {
+    const html = panel({
+      parts: parts({
+        card: createElement("p", null, "Liver card"),
+        rows: PART_ROWS,
+        selectedId: "group:liver",
+      }),
+    });
+    expect(openPanelContent(html).startsWith("<p>Liver card</p>")).toBe(true);
+    expect(html).not.toContain(PANEL_PICK_PROMPT);
+    expect(html).toContain('type="search"');
+    expect(html.indexOf(">Organs<")).toBeLessThan(html.indexOf(">Body systems<"));
+    const pressed = rowButtons(html);
+    expect(pressed).toHaveLength(3);
+    expect(pressed.map((tag) => attr(tag, "aria-pressed"))).toEqual([
+      "false",
+      "true",
+      "false",
+    ]);
+  });
+
+  test("Parts: the search filters the list and says when nothing matches", () => {
+    const search = (query: string) =>
+      panel({
+        parts: parts({ rows: PART_ROWS, note: "Hidden." }),
+        panel: { ...initialPanel, query },
+      });
+    expect(rowButtons(search("liver"))).toHaveLength(1);
+    expect(search("liver")).toContain("Hidden.");
+    expect(rowButtons(search("wing"))).toHaveLength(0);
+    expect(search("wing")).toContain(PANEL_NO_MATCH);
+  });
+
+  test("no Parts tab without the 3D view, even when it is asked for", () => {
+    const html = panel({ tabs: ["parts", "measures"] });
+    expect(selectedTab(html)).toEqual(["Measurements"]);
     expect(tabButtons(html)).toHaveLength(1);
-    expect(selectedTab(html)).toEqual(["Markers"]);
   });
 
   test("the search field has a visible label tied to the input", () => {
@@ -385,7 +448,7 @@ describe("BodyPanel markup", () => {
   });
 
   test("rows are pressed only for the selection, under group headings, in the one list that scrolls", () => {
-    const html = panel({ selectedId: "torso.acromion_r" });
+    const html = panel({ measures: [], selectedId: "torso.acromion_r" });
     const pressed = rowButtons(html);
     expect(pressed).toHaveLength(4);
     expect(pressed.filter((tag) => tag.includes('aria-pressed="true"'))).toHaveLength(1);
@@ -408,8 +471,20 @@ describe("BodyPanel markup", () => {
   });
 
   test("an empty list says so", () => {
-    const html = panel({ markers: [], panel: { ...initialPanel, tab: "markers" } });
+    const html = panel({
+      parts: parts(),
+      markers: [],
+      measures: [],
+      panel: { ...initialPanel, tab: "measures" },
+    });
     expect(html).toContain(PANEL_EMPTY);
+  });
+
+  test("the empty Parts tab says how to pick from where the view is", () => {
+    expect(partsPrompt({ ct: false, apart: false })).toBeUndefined();
+    expect(partsPrompt({ ct: false, apart: true })).toBe(PANEL_APART_PROMPT);
+    // The slider is not offered beside the CT reference, even if the body was left apart.
+    expect(partsPrompt({ ct: true, apart: true })).toBe(PANEL_CT_PROMPT);
   });
 
   test("with no rows on any tab the panel prompts instead of showing an empty box", () => {
@@ -421,23 +496,14 @@ describe("BodyPanel markup", () => {
 });
 
 describe("default tab", () => {
-  test("the first offered tab with rows; only measurements opens Measurements", () => {
-    const counts = { anatomy: 0, properties: 0, markers: 0, measures: 3, biomarkers: 67 };
-    expect(
-      defaultPanelTab(["properties", "markers", "measures", "biomarkers"], counts),
-    ).toBe("measures");
-    expect(
-      defaultPanelTab(["properties", "markers", "measures"], { ...counts, measures: 0 }),
-    ).toBe("properties");
-    expect(defaultPanelTab(["biomarkers"], counts)).toBe("biomarkers");
-  });
-
-  test("Anatomy, when offered, comes before every list", () => {
-    const counts = { anatomy: 1, properties: 5, markers: 0, measures: 3, biomarkers: 67 };
-    expect(defaultPanelTab(["anatomy", "properties", "measures"], counts)).toBe(
-      "anatomy",
+  test("Parts first; without it a scan's numbers open before the biomarkers", () => {
+    const counts = { parts: 1, measures: 3, biomarkers: 67 };
+    expect(defaultPanelTab(["parts", "biomarkers", "measures"], counts)).toBe("parts");
+    expect(defaultPanelTab(["biomarkers", "measures"], counts)).toBe("measures");
+    expect(defaultPanelTab(["biomarkers", "measures"], { ...counts, measures: 0 })).toBe(
+      "biomarkers",
     );
-    expect(defaultPanelTab(["anatomy", "biomarkers"], counts)).toBe("anatomy");
+    expect(defaultPanelTab(["measures"], { ...counts, measures: 0 })).toBe("measures");
   });
 });
 
@@ -475,24 +541,34 @@ describe("Biomarkers tab", () => {
     expect(filterRows(rows, "bm-107").map((row) => row.id)).toEqual(["bm:BM-107"]);
   });
 
-  test("a fourth tab when the panel has a biomarker model", () => {
-    const html = panel({ biomarkers: model() });
-    expect(tabButtons(html)).toHaveLength(4);
-    expect(html).toContain(">Biomarkers</button>");
+  test("the empty search field says what it finds, beside its label", () => {
+    const hint = (tab: PanelTab) =>
+      attr(
+        tags(
+          panel({
+            parts: parts({ rows: PART_ROWS }),
+            biomarkers: model(),
+            panel: { ...initialPanel, tab },
+          }),
+          "input",
+        )[0]!,
+        "placeholder",
+      );
+    expect(hint("parts")).toBe("Find an organ or body system");
+    expect(hint("biomarkers")).toBe("Find a biomarker");
+    expect(hint("measures")).toBe("Find a measurement");
+    expect(panel({ parts: parts({ rows: PART_ROWS, systemsOnly: true }) })).toContain(
+      `placeholder="${PANEL_SEARCH_SYSTEMS}"`,
+    );
   });
 
-  test("beside the view the Demo gets Anatomy, then Biomarkers", () => {
-    const html = panel({
-      anatomy: createElement("p", null, "Depth slider"),
-      biomarkers: model(),
-      tabs: ["anatomy", "biomarkers"],
-      markers: [],
-      measures: [],
-    });
-    expect(selectedTabs(html)).toEqual([true, false]);
-    expect(html).toContain(">Biomarkers</button>");
-    expect(html).toContain("Depth slider");
-    expect(html).not.toContain("Synthetic labs.");
+  test("the tabs read Parts, Biomarkers, Measurements; the Demo has the first two", () => {
+    const texts = (props: Partial<BodyPanelProps>) =>
+      tabs(panel({ parts: parts(), biomarkers: model(), ...props })).map(
+        (tab) => tab.text,
+      );
+    expect(texts({})).toEqual(["Parts", "Biomarkers", "Measurements"]);
+    expect(texts({ tabs: ["parts", "biomarkers"] })).toEqual(["Parts", "Biomarkers"]);
   });
 
   test("the Demo's Details in the environment offers only Biomarkers: lab source, intro, grouped rows with their lines", () => {
@@ -545,8 +621,11 @@ describe("Biomarkers tab", () => {
   });
 
   test("the panel shows the tab the viewer keeps", () => {
-    const html = panel({ panel: { ...initialPanel, tab: "measures" } });
-    expect(selectedTabs(html)).toEqual([false, false, true]);
+    const html = panel({
+      parts: parts(),
+      panel: { ...initialPanel, tab: "measures" },
+    });
+    expect(selectedTabs(html)).toEqual([false, true]);
     expect(selectedTab(html)).toEqual(["Measurements"]);
   });
 

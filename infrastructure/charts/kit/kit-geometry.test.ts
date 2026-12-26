@@ -322,9 +322,23 @@ describe("radar", () => {
 
   test("the reference is drawn only when an axis has one", () => {
     expect(radar([axis(5), axis(5), axis(5)], square, room).reference).toBe("");
-    expect(radar([axis(5, 10, 8), axis(5), axis(5)], square, room).reference).toMatch(
-      /Z$/,
-    );
+    const whole = radar([axis(5, 10, 8), axis(5, 10, 8), axis(5, 10, 8)], square, room);
+    expect(whole.reference).toMatch(/Z$/);
+    expect(whole.referencePoints).toEqual([]);
+  });
+
+  test("a missing reference is left out, never drawn at the centre", () => {
+    const some = radar([axis(5), axis(5), axis(5, 10, 8), axis(5, 10, 8)], square, room);
+    // One edge, between the two neighbours that have one: down and left of the centre.
+    expect(some.reference.match(/M/g)).toHaveLength(1);
+    expect(some.reference).not.toContain("Z");
+    expect(some.referencePoints.map((p) => [Math.round(p.x), Math.round(p.y)])).toEqual([
+      [100, 180],
+      [20, 100],
+    ]);
+    const one = radar([axis(5, 10, 8), axis(5), axis(5)], square, room);
+    expect(one.reference).toBe("");
+    expect(one.referencePoints).toHaveLength(1);
   });
 
   test("the chart shrinks to leave room for its labels", () => {
@@ -643,7 +657,10 @@ describe("radar axis share", () => {
     );
     // Axis A points up: 52 inverted on 50..70 sits 0.9 of the way out.
     expect(out.points[0]!.y).toBeCloseTo(100 - 0.9 * 100);
-    expect(out.reference).toMatch(/^M100,40 /);
+    // The only reference, 58, sits 0.6 of the way out, as a point of its own.
+    expect(out.referencePoints).toHaveLength(1);
+    expect(out.referencePoints[0]!.x).toBeCloseTo(100);
+    expect(out.referencePoints[0]!.y).toBeCloseTo(40);
   });
 });
 
