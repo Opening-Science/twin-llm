@@ -1,3 +1,4 @@
+import { CARD_TWO_COLUMNS } from "./card-steps";
 import { ChartGroup } from "./chart-focus";
 import { Hero, HeroSkeleton } from "./kit-parts";
 import type { ComparisonPairProps } from "./types";
@@ -17,7 +18,9 @@ export const ComparisonPair = ({
   <ChartGroup
     label={label ?? `${today.label} and ${reference.label}`}
     className={
-      emphasizePrimary ? "flex items-end justify-center gap-3" : "grid grid-cols-2 gap-4"
+      emphasizePrimary
+        ? "flex items-end justify-center gap-3"
+        : `${CARD_TWO_COLUMNS} gap-4`
     }
     data-state={state}
   >
