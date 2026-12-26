@@ -12,8 +12,11 @@ import { Glob } from "bun";
 
 const root = join(import.meta.dir, "..", "..");
 const sources = [
-  ...new Glob("{app,features,infrastructure}/**/*.tsx").scanSync(root),
-].filter((path) => !path.includes(".test.") && !path.includes("/kiosk/"));
+  ...new Glob("{app,features,infrastructure}/**/*.{ts,tsx,css}").scanSync(root),
+].filter(
+  (path) =>
+    !path.includes(".test.") && !path.includes("/kiosk/") && path !== "app/globals.css",
+);
 const css = readFileSync(join(root, "app/globals.css"), "utf8");
 
 /** Every text size set by hand, as a class or a rule, in pixels (a rem is 16 px). */
@@ -53,5 +56,13 @@ describe("no Semibold", () => {
       readFileSync(join(root, path), "utf8").includes("font-semibold"),
     );
     expect(semibold).toEqual([]);
+  });
+
+  test("globals.css asks for Semibold only in the kiosk's own rules", () => {
+    expect(css).not.toContain("font-semibold");
+    const rules = [...css.matchAll(/([^{}]+)\{[^{}]*font-weight:\s*600/g)];
+    expect(
+      rules.map(([, selector]) => selector?.trim()).filter((s) => !s?.includes(".kiosk")),
+    ).toEqual([]);
   });
 });

@@ -207,7 +207,8 @@ export const dateAxisTicks = (start: number, end: number): readonly TimeTick[] =
 /**
  * The time ticks whose labels fit side by side in `plotWidth`: every
  * `labelIndexes` step, the last always kept. Room per label is about 7 px a
- * character of 11 px text plus a gap, so "2018" needs 48 px and "Mar 2021" 76.
+ * character plus a gap, so "2018" needs 48 px and "Mar 2021" 76; that still
+ * leaves a gap at the 13 px chart axis size.
  */
 export const fitTimeTicks = (
   ticks: readonly TimeTick[],

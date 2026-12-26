@@ -28,7 +28,8 @@ import {
  */
 
 const HEIGHT = 180;
-const PAD = { top: 10, right: 12, bottom: 24, left: 44 } as const;
+/** Left room for a six-character tick ("12,500") at the 13 px axis size, plus the 6 px gap. */
+const PAD = { top: 10, right: 12, bottom: 24, left: 54 } as const;
 
 export type PlotSeries = Readonly<{
   points: readonly ViewPoint[];

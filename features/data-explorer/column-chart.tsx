@@ -28,7 +28,8 @@ export type Column = Readonly<{
   detail: readonly (readonly [string, string])[];
 }>;
 
-const PAD = { top: 12, right: 8, bottom: 26, left: 48 } as const;
+/** Left room for a six-character tick ("10,000") at the 13 px axis size, plus the 8 px gap. */
+const PAD = { top: 12, right: 8, bottom: 26, left: 56 } as const;
 
 /** A column with its top corners rounded and a flat foot on the axis. */
 const columnPath = (x: number, y: number, w: number, h: number): string => {
