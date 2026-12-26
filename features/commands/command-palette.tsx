@@ -148,7 +148,7 @@ export const CommandPalette = ({
       ?.scrollIntoView({ block: "nearest" });
   }, [activeName]);
   return (
-    <div className="border-border bg-background absolute bottom-full left-0 z-20 mb-2 flex max-h-[min(28rem,60vh)] w-80 max-w-full flex-col overflow-hidden rounded-lg border shadow-md sm:w-[34rem]">
+    <div className="border-border bg-popover text-popover-foreground shadow-float absolute bottom-full left-0 z-(--layer-popover) mb-2 flex max-h-[min(28rem,60vh)] w-80 max-w-full flex-col overflow-hidden rounded-xl border sm:w-[34rem]">
       <div className="border-border shrink-0 border-b px-3 py-2">
         <p className="text-eyebrow">Commands</p>
       </div>

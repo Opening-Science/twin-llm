@@ -4,13 +4,23 @@
  */
 
 export type SectionKey =
-  "home" | "dashboard" | "twin" | "customize" | "models" | "lab" | "docs" | "start";
+  | "home"
+  | "dashboard"
+  | "scans"
+  | "twin"
+  | "customize"
+  | "models"
+  | "lab"
+  | "docs"
+  | "start";
 
 export type Section = Readonly<{ key: SectionKey; href: string }>;
 
 export const SECTIONS: readonly Section[] = [
   { key: "home", href: "/" },
   { key: "dashboard", href: "/dashboard" },
+  // Under the Dashboard, which becomes My health, where the redesign puts scans.
+  { key: "scans", href: "/scans" },
   { key: "twin", href: "/digital-twin" },
   { key: "customize", href: "/customize" },
   { key: "models", href: "/models" },
