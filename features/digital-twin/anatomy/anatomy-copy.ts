@@ -69,7 +69,7 @@ export const TAKE_APART = "Take apart";
 
 /** The take-apart slider (#935): its three stops, in order. */
 export const TAKE_APART_STOP_NAMES = {
-  body: "Body",
+  body: "Whole",
   layers: "Layers",
   pieces: "Every piece",
 } as const;
@@ -95,7 +95,7 @@ export const TAKE_APART_MIXED_BONES_SCAN =
   "The pelvis and organs are from a female reference atlas and the ribcage from an open CT scan; the skull, spine and limbs are BodyParts3D's, from a male donor.";
 export const TAKE_APART_MIXED_BONES_SCAN_NO_RIBCAGE =
   "The pelvis and organs are from a female reference atlas; the other bones are BodyParts3D's, from a male donor.";
-export const TAKE_APART_SOURCES = "Sources";
+export const TAKE_APART_SOURCES = "Source";
 /** While a scan is apart: its own surface is the Body figure; the rest is reference anatomy. */
 export const TAKE_APART_SCAN_SURFACE =
   "The body is this scan's own surface. The bones, organs and vessels are reference anatomy, not this person's.";

@@ -38,6 +38,7 @@ export const Radar = ({
   axes,
   label,
   defaultFocus,
+  note: given,
 }: RadarProps) => {
   const live = state === "default" && axes.length >= 3 && axes.some((a) => a.readout);
   const focus = useChartFocus({
@@ -90,6 +91,15 @@ export const Radar = ({
                     strokeLinejoin="round"
                   />
                 ) : null}
+                {out.referencePoints.map((p, i) => (
+                  <circle
+                    key={i}
+                    cx={p.x}
+                    cy={p.y}
+                    r={3}
+                    className="fill-chart-reference"
+                  />
+                ))}
                 <g className={toneClass(category, false)}>
                   <path
                     d={out.value}
@@ -159,7 +169,10 @@ export const Radar = ({
     </ChartSvg>
   );
   // Inverted axes always come with a plain note, so further out is never read as higher.
-  const note = state === "default" ? invertedNote(axes) : null;
+  const note =
+    state === "default"
+      ? [given, invertedNote(axes)].filter(Boolean).join(" ") || null
+      : null;
   const name = label ?? "Parts compared";
   const noted = note ? <p className="text-muted-foreground text-xs">{note}</p> : null;
   if (!live) {

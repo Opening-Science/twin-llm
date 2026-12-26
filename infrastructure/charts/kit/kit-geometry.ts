@@ -763,8 +763,14 @@ export type Radar = Readonly<{
   /** Today's polygon and its vertices; a missing value sits at the centre. */
   value: string;
   points: readonly Point[];
-  /** The reference polygon; empty when no axis has a reference. */
+  /**
+   * The reference polygon; empty when no axis has a reference. When only some
+   * have one, it is the edges between neighbours that both do, never a line
+   * through the centre as if a missing reference were 0.
+   */
   reference: string;
+  /** The references that exist, marked on their own while the polygon is not whole. */
+  referencePoints: readonly Point[];
   anchors: readonly RadarAnchor[];
 }>;
 
@@ -803,11 +809,16 @@ export const radar = (
       value: "",
       points: [],
       reference: "",
+      referencePoints: [],
       anchors: [],
     };
   }
   const points = axes.map((a, i) => at(i, axisShare(a.value, a)));
-  const hasReference = axes.some((a) => finite(a.reference));
+  const references = axes.map((a, i) =>
+    finite(a.reference) ? at(i, axisShare(a.reference, a)) : null,
+  );
+  const known = references.filter((p): p is Point => p !== null);
+  const whole = known.length === n;
   return {
     centre,
     radius,
@@ -815,9 +826,15 @@ export const radar = (
     spokes: axes.map((_, i) => at(i, 1)),
     value: closed(points),
     points,
-    reference: hasReference
-      ? closed(axes.map((a, i) => at(i, axisShare(a.reference, a))))
-      : "",
+    reference: whole
+      ? closed(known)
+      : references
+          .flatMap((p, i) => {
+            const next = references[(i + 1) % n];
+            return p && next ? [linePath([p, next])] : [];
+          })
+          .join(" "),
+    referencePoints: whole ? [] : known,
     anchors: axes.map((_, i) => {
       const cos = Math.cos(angle(i));
       const sin = Math.sin(angle(i));
