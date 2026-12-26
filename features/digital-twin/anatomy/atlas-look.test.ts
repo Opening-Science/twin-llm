@@ -9,29 +9,46 @@ import {
   isGlassSheet,
   LIT_FAINT_OPACITY,
   lookOpacity,
+  PLAIN_LOOK,
   UNLIT_ORGAN_OPACITY,
 } from "./atlas-look";
 
 const female = ATLAS_LOOKS["hra-f"];
+const male = ATLAS_LOOKS["hra-m"];
 const breast = {
   layer: "organs",
   system: "reproductive",
   group: "mammarygland",
 } as const;
 const uterus = { layer: "organs", system: "reproductive", group: "uterus" } as const;
+const kidney = { layer: "organs", system: "endocrine", group: "kidney" } as const;
+const colon = { layer: "organs", system: "digestive", group: "colon" } as const;
 const femur = { layer: "skeleton", system: "musculoskeletal", group: "knee" } as const;
 
 describe("atlas look", () => {
-  test("the male atlases keep the plain look", () => {
+  test("the male atlases draw plainly until something is lit", () => {
     for (const id of ATLAS_IDS.filter((atlas) => atlas !== "hra-f")) {
       const look = ATLAS_LOOKS[id];
       expect(look.skeletonOverScan).toBe(false);
       expect(look.faintGroups).toEqual([]);
       expect(look.litColour).toBe("focus");
       for (const part of [breast, uterus, femur]) {
-        expect(lookOpacity(look, part, false, true)).toBe(1);
+        expect(lookOpacity(look, part, false, false)).toBe(1);
       }
     }
+    // One mesh per system: nothing turns to glass while a system is lit.
+    expect(lookOpacity(ATLAS_LOOKS.bodyparts3d, colon, false, true)).toBe(1);
+  });
+
+  test("while something is lit, HRA male's organs not lit turn to glass, its bones do not", () => {
+    expect(lookOpacity(male, kidney, true, true)).toBe(1);
+    expect(lookOpacity(male, colon, false, true)).toBe(UNLIT_ORGAN_OPACITY);
+    expect(glassOrganMode(male, colon, UNLIT_ORGAN_OPACITY, "solid")).toBe("fade");
+    expect(lookOpacity(male, femur, false, true)).toBe(1);
+  });
+
+  test("taken apart, nothing turns to glass", () => {
+    expect(lookOpacity(PLAIN_LOOK, colon, false, true)).toBe(1);
   });
 
   test("the female mammary glands and omentum are glass", () => {
