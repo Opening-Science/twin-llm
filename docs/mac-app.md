@@ -171,26 +171,24 @@ dir), `url` (null when the file is not published), `sha256`, `bytes`,
 - `fetch`: the app downloads it from `url`, following a redirect only to a
   host in `redirectHosts`, reading no more than `bytes`, and keeps it only if
   its SHA-256 matches;
-- `unavailable`: made or copied on a developer's machine only (the fitted
-  atlases, the s0859 skeleton and the Z-Anatomy nerves), or held back until
-  its licence is settled. The app goes without it.
+- `unavailable`: made on a developer's machine only (the fitted atlases), or
+  held back until its licence is settled (the Z-Anatomy nerves). The app goes
+  without it.
 
 Which files ship inside the app, and which it may not download, are build
 settings, not code, each a comma-separated list of ids:
 
 - `TWINLLM_ANATOMY_BUNDLED`: shipped inside the app. Unset, none.
 - `TWINLLM_ANATOMY_WITHHELD`: neither shipped nor downloaded. Unset, the
-  licence-pending files (`LICENCE_PENDING`): BodyParts3D, whose written
-  relicence confirmation is pending (docs/anatomy.md), and the glucose
-  particles, which are baked along its vessels. Set empty, none. The
-  website is not affected.
+  licence-pending files (`LICENCE_PENDING`): the Z-Anatomy nerves. Set empty,
+  none. The website is not affected.
 
 An id that names no file stops the build. Everything else with an address
 is downloaded.
 
-The Z-Anatomy nerves are CC BY-SA 4.0, a share-alike licence. They have no
-address yet, so the app goes without them; shipping or publishing them is a
-licence decision.
+The Z-Anatomy nerves are CC BY-SA 4.0, a share-alike licence. They have a
+download, but are held back by default, so the app goes without them;
+putting them in the app is a licence decision.
 
 The site reads one folder, `ANATOMY_DATA_DIR`. A missing file is a plain 404
 from its route, and the page says the reference anatomy is not available,
