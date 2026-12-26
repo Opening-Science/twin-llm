@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
   formatVolume,
   isFilePath,
+  onlyMeasured,
   outlinesAt,
   outlinesSchema,
   parseManifest,
@@ -87,7 +88,7 @@ describe("scan-viewer/1 manifest", () => {
 
 describe("biggest slice", () => {
   test("finds where an organ's outline covers the most area", async () => {
-    const { biggestSlice } = await import("./scan-viewer");
+    const { biggestSlice } = await import("./scan-view-state");
     const outlines = outlinesSchema.parse({
       axial: {
         "0": {
@@ -123,5 +124,26 @@ describe("prepared-pictures note", () => {
     expect(preparedNote([6, 4.5])).toContain("about every 5 to 6 mm");
     expect(preparedNote([5, 5])).toContain("about every 5 mm");
     expect(preparedNote([6])).toContain("not the original scan");
+  });
+});
+
+describe("title and the one measured organ", () => {
+  test("takes an optional title, and refuses an empty or overlong one", () => {
+    const titled = parseManifest({ ...phantomManifest(), title: "Abdominal scan" });
+    expect(titled.ok && titled.manifest.title).toBe("Abdominal scan");
+    const plain = parseManifest(phantomManifest());
+    expect(plain.ok && plain.manifest.title).toBeUndefined();
+    expect(parseManifest({ ...phantomManifest(), title: "" }).ok).toBe(false);
+    expect(parseManifest({ ...phantomManifest(), title: "x".repeat(61) }).ok).toBe(false);
+  });
+
+  test("names the organ when exactly one is measured, else none", () => {
+    const parsed = parseManifest(phantomManifest());
+    if (!parsed.ok) throw new Error(parsed.reason);
+    const organs = parsed.manifest.organs;
+    // Liver and spleen are measured in the phantom: two, so none is named.
+    expect(onlyMeasured(organs)).toBeNull();
+    expect(onlyMeasured(organs.filter((o) => o.key !== "spleen"))?.label).toBe("Liver");
+    expect(onlyMeasured([])).toBeNull();
   });
 });

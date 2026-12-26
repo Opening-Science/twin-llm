@@ -1,28 +1,49 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
-
-import { SegmentedControl } from "@/infrastructure/ui-kit/segmented-control";
 
 import { SCAN_GROUP_LABEL, scanLabel } from "./scan-viewer-copy";
 
-/** "Scan 1 / Scan 2": plain names for the installed scans; their dataset numbers stay in Source. */
+export type ScanChoice = Readonly<{
+  id: string;
+  /** The one organ measured in it, when only one is ("heart only"); else null. */
+  only: string | null;
+}>;
+
+/**
+ * "Example 1, Example 2, heart only…": plain names for the installed scans, one row
+ * each in View; their dataset numbers stay in Source.
+ */
 export const ScanSwitch = ({
-  ids,
+  scans,
   current,
 }: {
-  ids: readonly string[];
+  scans: readonly ScanChoice[];
   current: string;
 }) => {
   const router = useRouter();
   return (
-    <SegmentedControl
-      label={SCAN_GROUP_LABEL}
-      size="sm"
-      value={current}
-      onChange={(id) => router.push(`/scans?scan=${encodeURIComponent(id)}`)}
-      options={ids.map((id, i) => ({ value: id, label: scanLabel(i + 1) }))}
-      className="w-fit"
-    />
+    <div role="group" aria-label={SCAN_GROUP_LABEL} className="flex flex-col">
+      {scans.map((scan, i) => {
+        const chosen = scan.id === current;
+        return (
+          <button
+            key={scan.id}
+            type="button"
+            aria-pressed={chosen}
+            onClick={() => {
+              if (!chosen) router.push(`/scans?scan=${encodeURIComponent(scan.id)}`);
+            }}
+            className="twin-view-row twin-view-row-button"
+          >
+            <span className={chosen ? "font-medium" : undefined}>
+              {scanLabel(i + 1, scan.only)}
+            </span>
+            {chosen ? <Check aria-hidden="true" className="size-4" /> : null}
+          </button>
+        );
+      })}
+    </div>
   );
 };
