@@ -93,7 +93,7 @@ import {
   DEMO_SEX_LABEL,
   type DemoSex,
 } from "./anatomy/demo-copy";
-import { organsViewOn } from "./anatomy/anatomy-state";
+import { atlasShown, organsViewOn } from "./anatomy/anatomy-state";
 import { useAnatomyView } from "./anatomy/use-anatomy-view";
 import { BodyMotion } from "./motion/body-motion";
 import { motionLines } from "./motion/motion-copy";
@@ -1531,6 +1531,7 @@ export const BodyLoopAvatar = ({
   // One card for a picked part: inline in the panel's Parts tab, in the environment in
   // the bottom stack. It describes one view, so entering or leaving closes it.
   const organsOn = organsViewOn(anatomy.state.targetDepth, ctShown);
+  const atlasOn = atlasShown(anatomy.state, ctShown);
   const partCard = picked ? (
     <PartCard
       picked={picked}
@@ -1773,6 +1774,7 @@ export const BodyLoopAvatar = ({
                             : null
                     }
                     onLoad={anatomy.onLoad}
+                    onSweepShows={anatomy.onSweepShows}
                     // While apart the pieces name themselves under the pointer.
                     onPick={apartOn ? undefined : onPick}
                     onHeartFocus={apartOn ? undefined : onHeartFocus}
@@ -1927,7 +1929,7 @@ export const BodyLoopAvatar = ({
   // A scan focused on skin loads no atlas and has no credit of its own.
   const [sourceOpen, toggleSource] = sourcePanel;
   const sourceFold =
-    sources || isDemo || anatomy.state.requested || ctShown ? (
+    sources || isDemo || atlasOn || ctShown ? (
       <CollapsiblePanel
         label={SOURCE_FOLD}
         open={inChat ? chatFold.source : sourceOpen}
@@ -1942,7 +1944,7 @@ export const BodyLoopAvatar = ({
         <TakeApartCredits store={takeApart} female={apartControl.female} />
         {sources}
         {/* The CT reference stands in for the atlas and the demo body: its credit alone. */}
-        {anatomy.state.requested || ctShown ? atlasCredit : null}
+        {atlasOn || ctShown ? atlasCredit : null}
         {isDemo && !ctShown ? annyLine : null}
       </CollapsiblePanel>
     ) : null;

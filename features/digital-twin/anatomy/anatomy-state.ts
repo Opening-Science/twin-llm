@@ -44,6 +44,8 @@ export type AnatomyState = Readonly<{
   /** Latches true the first time anyone slides past the scan or opens a layer. */
   requested: boolean;
   targetDepth: number;
+  /** Whether the frames draw any of the atlas; the sweep back to Body outlasts the press. */
+  atlasDrawn: boolean;
   atlasId: AtlasId;
   /** Which atlases are on this machine; null until the status answers. */
   installed: Readonly<Record<AtlasId, boolean>> | null;
@@ -94,11 +96,13 @@ export type AnatomyAction =
   | Readonly<{ type: "toggleGroup"; group: string }>
   | Readonly<{ type: "highlight"; highlight: Highlight | null; from?: HighlightFrom }>
   | Readonly<{ type: "load"; load: AnatomyLoad }>
+  | Readonly<{ type: "drawn"; atlas: boolean }>
   | Readonly<{ type: "retry" }>;
 
 export const initialAnatomyState: AnatomyState = {
   requested: false,
   targetDepth: DEPTH_MIN,
+  atlasDrawn: false,
   atlasId: DEFAULT_ATLAS_ID,
   installed: null,
   bodySex: null,
@@ -138,6 +142,18 @@ const switchAtlas = (state: AnatomyState, atlasId: AtlasId): AnatomyState => {
  */
 export const organsViewOn = (targetDepth: number, ctShown: boolean): boolean =>
   !ctShown && targetDepth >= 1.5;
+
+/**
+ * Whether the organ atlas is on screen, or loading to be: its notes and credit
+ * show exactly then, until the sweep back to Body has drawn the last of it.
+ * `requested` alone stays true once the organs were opened, and the CT
+ * reference is shown instead of the atlas.
+ */
+export const atlasShown = (
+  state: Pick<AnatomyState, "requested" | "targetDepth" | "atlasDrawn">,
+  ctShown: boolean,
+): boolean =>
+  !ctShown && state.requested && (state.targetDepth > DEPTH_MIN || state.atlasDrawn);
 
 const withDepth = (state: AnatomyState, depth: number): AnatomyState => {
   const targetDepth = Math.min(DEPTH_MAX, Math.max(DEPTH_MIN, depth));
@@ -211,6 +227,10 @@ export const anatomyReducer = (
       };
     case "load":
       return { ...state, load: action.load };
+    case "drawn":
+      return action.atlas === state.atlasDrawn
+        ? state
+        : { ...state, atlasDrawn: action.atlas };
     case "retry":
       return { ...state, load: { kind: "idle" }, retry: state.retry + 1 };
   }
