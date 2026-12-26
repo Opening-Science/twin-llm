@@ -10,7 +10,8 @@ import { SCAN_ROUGHNESS } from "./scan-materials";
 /**
  * A synthetic stand-in with the measured ANNY male frame: +Y up, faces +Z,
  * 1.914 m tall, feet at y=0, A-pose width 0.755 m, z from -0.120 to 0.213.
- * Like the real file it has no normals and GLTFLoader's metallic default.
+ * Like the real file it has no normals, so GLTFLoader's default material is
+ * metallic and flat shaded.
  */
 const syntheticAnny = (): Readonly<{ root: Object3D; mesh: Mesh }> => {
   const geometry = new BoxGeometry(0.755, 1.914, 0.333).toNonIndexed();
@@ -18,7 +19,7 @@ const syntheticAnny = (): Readonly<{ root: Object3D; mesh: Mesh }> => {
   geometry.translate(-0.0035, 0.957, 0.0465);
   const mesh = new Mesh(
     geometry,
-    new MeshStandardMaterial({ metalness: 1, roughness: 1 }),
+    new MeshStandardMaterial({ metalness: 1, roughness: 1, flatShading: true }),
   );
   const root = new Object3D();
   root.add(mesh);
@@ -26,12 +27,13 @@ const syntheticAnny = (): Readonly<{ root: Object3D; mesh: Mesh }> => {
 };
 
 describe("prepareDemoBody", () => {
-  test("computes normals and makes the default material matte", () => {
+  test("computes normals and makes the default material smooth and matte", () => {
     const { root, mesh } = syntheticAnny();
     const wrapped = prepareDemoBody(root);
     expect(wrapped.name).toBe(DEMO_BODY_NODE);
     expect(mesh.geometry.getAttribute("normal").count).toBe(36);
     const material = mesh.material as MeshStandardMaterial;
+    expect(material.flatShading).toBe(false);
     expect(material.metalness).toBe(0);
     expect(material.roughness).toBe(SCAN_ROUGHNESS);
   });

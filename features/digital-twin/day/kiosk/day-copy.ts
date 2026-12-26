@@ -46,6 +46,11 @@ export const MY_DAY_NOT_RECORDED =
 export const myDayPlaceholder = (reviewer: string): string =>
   `Thresholds are placeholders until ${reviewer} confirms them.`;
 
+/** Always in sight with a day; the fold beside it says whose word is awaited. */
+export const MY_DAY_THRESHOLDS_LABEL = "Placeholder thresholds.";
+/** The closed fold that holds the longer notes and the keys. */
+export const MY_DAY_ABOUT = "How to read this day";
+
 /** One option of the day picker: the day and how many readings it holds. */
 export const myDayOption = (day: string, readings: number): string =>
   `${formatDate(day)} · ${readings} ${readings === 1 ? "reading" : "readings"}`;

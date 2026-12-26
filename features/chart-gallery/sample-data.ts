@@ -5,8 +5,14 @@
  */
 
 import { formatClock } from "@/infrastructure/charts/kit";
-import type { DaySample, Range, StageSpan, StreakDay } from "@/infrastructure/charts/kit";
-import { formatMeasure } from "@/infrastructure/format-measure";
+import type {
+  DaySample,
+  Range,
+  StageSpan,
+  StreakDay,
+  TrendDay,
+} from "@/infrastructure/charts/kit";
+import { formatDate, formatMeasure } from "@/infrastructure/format-measure";
 
 /** A smooth running total over the day, `total` by midnight. */
 const curve = (total: number, steps = 24): readonly DaySample[] =>
@@ -34,6 +40,31 @@ export const STREAK: readonly StreakDay[] = Array.from({ length: 28 }, (_, i) =>
   };
 });
 export const STREAK_TODAY = "2026-11-08";
+
+/** 14 days ending 7 Nov 2026, one of them without a reading. */
+export const TREND_HEART: readonly TrendDay[] = [
+  54,
+  53,
+  55,
+  52,
+  54,
+  56,
+  null,
+  55,
+  53,
+  52,
+  54,
+  58,
+  56,
+  57,
+].map((value, i) => ({
+  day: formatDate(
+    new Date(Date.UTC(2026, 9, 25 + i)).toISOString().slice(0, 10),
+    "weekday",
+  ),
+  value,
+  readout: value === null ? null : formatMeasure("heartRate", value),
+}));
 
 export const HEART_RANGES: readonly (Range | null)[] = [
   { min: 58, max: 71 },

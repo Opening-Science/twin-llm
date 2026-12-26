@@ -8,6 +8,7 @@ import { EyeIcon } from "@/infrastructure/ui-kit/icons";
 import { SegmentedControl } from "@/infrastructure/ui-kit/segmented-control";
 
 import {
+  MY_DAY_ABOUT,
   MY_DAY_BEATS,
   MY_DAY_DAYS_FAILED,
   MY_DAY_LOADING,
@@ -22,6 +23,7 @@ import {
   MY_DAY_PICK_HINT,
   MY_DAY_PROFILE,
   MY_DAY_PROFILES,
+  MY_DAY_THRESHOLDS_LABEL,
   MY_DAY_TITLE,
   MY_DAY_UTC,
   myDayOption,
@@ -52,8 +54,9 @@ import { type MyDayState } from "./use-my-day";
  * Under the twin: pick a day of the Demo person (or the illustrative mock day)
  * and the glucose thresholds, then read the day's beats in time order; a beat
  * pressed turns the twin to its organ. Every
- * line is drawn as the route wrote it; the notice and the placeholder note
- * always show with a day.
+ * line is drawn as the route wrote it; the notice, the mock label and
+ * "Placeholder thresholds. Times are UTC." always show with a day, and the
+ * longer notes fold closed under them.
  */
 
 /**
@@ -278,7 +281,6 @@ const BeatList = ({ state, day }: Readonly<{ state: MyDayState; day: KioskDay }>
           ];
         })}
       </ol>
-      <p className="text-muted-foreground text-xs">{STEP_KEYS}</p>
     </>
   );
 };
@@ -343,10 +345,24 @@ const DayNotes = ({ day, mock }: Readonly<{ day: KioskDay; mock: boolean }>) => 
     {mock ? <p className="text-foreground font-medium">{MY_DAY_MOCK_NOTE}</p> : null}
     <p>{day.notice}</p>
     <p>
-      {MY_DAY_UTC} {myDayPlaceholder(day.thresholds.reviewer)}
-      {day.activity === "not recorded" ? ` ${MY_DAY_NOT_RECORDED}` : null}
+      {MY_DAY_THRESHOLDS_LABEL} {MY_DAY_UTC}
     </p>
-    <p>{MY_DAY_PICK_HINT}</p>
+    <details>
+      <summary className="w-fit cursor-pointer py-1 pointer-coarse:py-3.5">
+        {MY_DAY_ABOUT}
+      </summary>
+      <div className="flex flex-col gap-1 pt-1">
+        <p>
+          {myDayPlaceholder(day.thresholds.reviewer)}
+          {day.activity === "not recorded" ? ` ${MY_DAY_NOT_RECORDED}` : null}
+        </p>
+        {day.beats.length > 0 ? (
+          <p>
+            {MY_DAY_PICK_HINT} {STEP_KEYS}
+          </p>
+        ) : null}
+      </div>
+    </details>
   </div>
 );
 
