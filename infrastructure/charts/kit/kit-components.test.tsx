@@ -1193,7 +1193,7 @@ describe("device list options", () => {
       />,
     );
     expect(out).not.toContain("<h3");
-    expect(out).not.toContain("surface rounded-card");
+    expect(out).not.toContain("surface overflow-hidden");
     expect(out).toContain("border-border border-t");
   });
 });

@@ -11,6 +11,7 @@ import {
   REFERENCE_TEXT_CLASS,
   type Category,
 } from "../category-token";
+import { CARD_HEADLINE, CARD_PAIR_NUMBER } from "./card-steps";
 import { NoValue } from "./no-value";
 import type { HeroValue } from "./types";
 
@@ -102,7 +103,7 @@ export const Hero = ({
     <p
       className={cn(
         "flex flex-wrap items-baseline gap-x-1 font-mono font-bold tabular-nums",
-        compact ? "text-lg" : pair ? "text-3xl" : "text-hero",
+        compact ? "text-lg" : pair ? CARD_PAIR_NUMBER : CARD_HEADLINE,
         toneClass(category, reference),
       )}
     >

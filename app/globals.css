@@ -419,7 +419,7 @@
 /* The pinned replay: one row of controls over the track, compact enough that
    the 3D stage keeps Your Twin's height above it. */
 .your-day-replay-bar {
-  @apply text-foreground px-3.5 py-2 not-dark:border-transparent;
+  @apply text-foreground rounded-xl px-3.5 py-2 not-dark:border-transparent;
 }
 
 .twin-replay-slot:not(:empty) {
@@ -1190,10 +1190,13 @@
   }
 
   /* A card-like framed area. */
+  /* A card (docs/design-system.md, "Cards and panels"): every card has the
+     20 px card corner. Framed things that are not cards (the prompt box, a
+     toast, the activity panel, the replay bar) keep 14 px in their own rules. */
   .surface {
     background-color: var(--card);
     border: 1px solid var(--border);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-card);
   }
 
   /* A quiet text link between related screens: "← Back to …", "Open this day". */
@@ -1830,7 +1833,8 @@
     @apply flex-1;
   }
 
-  .ten-days-board article > hr {
+  .ten-days-board article > hr,
+  .ten-days-board article > .card-inner > hr {
     @apply mt-auto;
   }
 
@@ -1868,7 +1872,7 @@
      ask sheet; a changed setting shows as a quiet chip above the bar. From
      lg none of this shows and the desktop bar is as it was. */
   .prompt-form {
-    @apply max-lg:gap-1 max-lg:rounded-[1.625rem] max-lg:p-1.5;
+    @apply rounded-xl max-lg:gap-1 max-lg:rounded-[1.625rem] max-lg:p-1.5;
   }
   .prompt-form button[type="submit"] {
     @apply max-lg:relative max-lg:size-10 max-lg:rounded-full max-lg:after:absolute max-lg:after:-inset-0.5 max-lg:after:content-[""];
@@ -1928,10 +1932,22 @@
   }
 
   .your-day-fixed-grid > * > article {
-    @apply h-full gap-1.5! overflow-y-auto p-3!;
+    @apply h-full overflow-y-auto;
   }
 
-  .your-day-grid > * > article > header {
+  /* A kit card keeps its padding and gaps on .card-inner, inside the frame,
+     and scrolls there, so its bottom padding stays in the scroll. */
+  .your-day-fixed-grid > * > article:not(:has(> .card-inner)),
+  .your-day-fixed-grid > * > article > .card-inner {
+    @apply gap-1.5! p-3!;
+  }
+
+  .your-day-fixed-grid > * > article > .card-inner {
+    @apply overflow-y-auto;
+  }
+
+  .your-day-grid > * > article > header,
+  .your-day-grid > * > article > .card-inner > header {
     @apply min-h-8 shrink-0;
   }
 
@@ -2437,7 +2453,7 @@
   }
 
   .task-toast {
-    @apply pointer-events-auto flex flex-wrap items-center gap-3 px-4 py-3 shadow-lg;
+    @apply pointer-events-auto flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 shadow-lg;
   }
 
   /* ── Activity tray (docs/activity.md) ── its own block: the corner pill and
@@ -2488,7 +2504,7 @@
   }
 
   .activity-panel {
-    @apply flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 p-4 shadow-lg;
+    @apply flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-xl p-4 shadow-lg;
   }
 
   .activity-list {
