@@ -111,11 +111,14 @@ const newestEvalRun = async (root: string): Promise<EvalRunFiles | null> => {
 type CohortFolder = Readonly<{ rel: string; path: string }>;
 
 const syntheaFolders = async (root: string): Promise<CohortFolder[]> => {
-  const base = join(root, SYNTHEA_DIR);
+  const base = join(/* turbopackIgnore: true */ root, SYNTHEA_DIR);
   const names = (await childDirs(base)).filter((name) => !NOT_COHORTS.has(name));
   return [
     { rel: SYNTHEA_DIR, path: base },
-    ...names.map((name) => ({ rel: `${SYNTHEA_DIR}/${name}`, path: join(base, name) })),
+    ...names.map((name) => ({
+      rel: `${SYNTHEA_DIR}/${name}`,
+      path: join(/* turbopackIgnore: true */ base, name),
+    })),
   ];
 };
 
@@ -145,10 +148,10 @@ const newestSyntheaFiles = async (root: string): Promise<SyntheaRun | null> => {
   const found = await Promise.all(
     folders.map(async (folder) => {
       const [props, own, fhir, manifest] = await Promise.all([
-        timesOf(join(folder.path, "synthea.properties")),
+        timesOf(join(/* turbopackIgnore: true */ folder.path, "synthea.properties")),
         timesOf(folder.path),
-        timesOf(join(folder.path, "fhir")),
-        timesOf(join(folder.path, "manifest.json")),
+        timesOf(join(/* turbopackIgnore: true */ folder.path, "fhir")),
+        timesOf(join(/* turbopackIgnore: true */ folder.path, "manifest.json")),
       ]);
       // A folder the script has not run in is not a cohort.
       if (props === null) return null;
@@ -170,13 +173,17 @@ const newestSyntheaFiles = async (root: string): Promise<SyntheaRun | null> => {
 const newestSynthea = async (root: string): Promise<SyntheaFiles | null> => {
   const run = await newestSyntheaFiles(root);
   if (run === null) return null;
-  const patientFiles = await readdir(join(run.folder.path, "fhir"))
+  const patientFiles = await readdir(
+    join(/* turbopackIgnore: true */ run.folder.path, "fhir"),
+  )
     .then((names) => names.filter((name) => name.endsWith(".json")).length)
     .catch(() => 0);
   const manifest =
     run.finishedMs === null
       ? { cohortId: null, population: null }
-      : await readManifest(join(run.folder.path, "manifest.json"));
+      : await readManifest(
+          join(/* turbopackIgnore: true */ run.folder.path, "manifest.json"),
+        );
   return {
     dir: run.folder.rel,
     startedMs: run.startedMs,

@@ -17,10 +17,14 @@ test("without the setting the config is the website's, unchanged", () => {
 test("a standalone build never carries personal data, runs or local settings", () => {
   const excludes = nextConfigFor({ TWINLLM_STANDALONE: "1" }).outputFileTracingExcludes;
   expect(excludes?.["/*"]).toEqual([...STANDALONE_NEVER]);
-  expect(STANDALONE_NEVER).toContain("data/real/**");
+  expect(excludes?.["next-server"]).toEqual([...STANDALONE_NEVER]);
+  expect(STANDALONE_NEVER).toContain("data/**");
+  expect(STANDALONE_NEVER).toContain(".synthea/**");
   expect(STANDALONE_NEVER).toContain("evaluation/runs/**");
   expect(STANDALONE_NEVER).toContain(".env*");
   expect(STANDALONE_NEVER).toContain("tests/**");
+  expect(STANDALONE_NEVER).toContain("node_modules/sharp/**");
+  expect(STANDALONE_NEVER).toContain("node_modules/@img/**");
 });
 
 test("a standalone build writes no cache into its read-only bundle", () => {
