@@ -19,6 +19,7 @@ import {
   MY_DAY_NOTE,
   MY_DAY_NOTE_SENSOR,
   MY_DAY_PICK_HINT,
+  MY_DAY_PLACEHOLDER,
   MY_DAY_THRESHOLDS_LABEL,
   STEP_KEYS,
 } from "./day-copy";
@@ -98,7 +99,7 @@ describe("MyDayPanel", () => {
     expect(folds[0]).toStartWith("<details><summary");
     expect(folds[0]).toContain(MY_DAY_ABOUT);
     for (const note of [
-      `placeholders until ${DAY.thresholds.reviewer}`,
+      MY_DAY_PLACEHOLDER,
       MY_DAY_NOT_RECORDED,
       MY_DAY_PICK_HINT,
       STEP_KEYS,
@@ -106,6 +107,16 @@ describe("MyDayPanel", () => {
       expect(folds[0]).toContain(note);
       expect(out.split(note)).toHaveLength(2);
     }
+  });
+
+  test("never puts the reviewer's name on screen", () => {
+    const reviewer = "Synthetic Reviewer";
+    const out = html({
+      ...STATE,
+      day: { ...DAY, thresholds: { ...DAY.thresholds, reviewer } },
+    });
+    expect(out).toContain(MY_DAY_PLACEHOLDER);
+    expect(out).not.toContain(reviewer);
   });
 
   test("offers the person's days and the mock, which is labelled as mock", () => {

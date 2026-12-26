@@ -451,7 +451,7 @@ export type Poster = Readonly<{
   stats: readonly Readonly<{ label: string; value: string; color: string }>[];
   /** The small print at the foot; personal data when not given. */
   footer?: string;
-  /** The credit for anatomy the picture shows; none when it shows only the body. */
+  /** The credit for the organs or the body the picture shows; none without a picture. */
   credit?: string;
 }>;
 

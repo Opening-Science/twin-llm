@@ -156,23 +156,66 @@ describe("the anatomy a saved picture shows, for its credit", () => {
     return { reporter, now: () => seen.at(-1) };
   };
 
-  test("the organs' atlas while they show, and until the sweep has reached the surface", () => {
+  test("the organs' atlas while they are drawn, and until the sweep has reached the surface", () => {
     const { reporter, now } = reported();
     expect(now()).toBeNull();
-    reporter.organs("bodyparts3d");
+    reporter.atlas("bodyparts3d");
+    expect(now()).toBeNull();
+    reporter.shows("organs");
     expect(now()).toBe("bodyparts3d");
-    // The sweep is asked for the surface: the organs are still in the picture.
-    reporter.organs(null);
-    expect(now()).toBe("bodyparts3d");
+    reporter.shows("both");
     reporter.rest(false);
     expect(now()).toBe("bodyparts3d");
+    reporter.shows("body");
     reporter.rest(true);
     expect(now()).toBeNull();
   });
 
+  test("organs that loaded but were never drawn are not in the picture", () => {
+    // In a background tab the hold can pass without a frame: the card then
+    // starts on the body and stays there, at rest from the first frame.
+    const { reporter, now } = reported();
+    reporter.atlas("bodyparts3d");
+    reporter.shows("body");
+    reporter.rest(true);
+    expect(now()).toBeNull();
+  });
+
+  test("a Save let go by the sweep's end already has the body's credit", async () => {
+    const wait = createCaptureWait();
+    let organs: string | null | undefined;
+    const reporter = createTwinReporter();
+    reporter.to((twin) => {
+      organs = twin.organs;
+      wait.set(twin);
+    });
+    reporter.capture(still);
+    reporter.drawn("drawn");
+    reporter.atlas("bodyparts3d");
+    reporter.shows("both");
+    reporter.rest(false);
+    const saved = wait.next(1000).then(() => organs);
+    reporter.shows("body");
+    reporter.rest(true);
+    expect(await saved).toBeNull();
+  });
+
+  test("organs drawn before their atlas is known hold Save until it is", async () => {
+    const wait = createCaptureWait();
+    const reporter = createTwinReporter();
+    reporter.to((twin) => wait.set(twin));
+    reporter.capture(still);
+    reporter.drawn("drawn");
+    reporter.shows("organs");
+    expect(await wait.next(20)).toBeNull();
+    reporter.atlas("hra-m");
+    expect(await wait.next(20)).toBe(still);
+  });
+
   test("a twin that has left shows none", () => {
     const { reporter, now } = reported();
-    reporter.organs("hra-m");
+    reporter.atlas("hra-m");
+    reporter.shows("organs");
     reporter.leave();
     expect(now()).toBeNull();
   });

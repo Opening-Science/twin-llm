@@ -3,12 +3,11 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 
-import { type AtlasId } from "@/packages/anatomy/manifest";
-
 import { type ViewerAvailability } from "../day/your-day-viewer";
 
 import { useRecapCopy } from "./recap-copy-context";
-import { RecapAnatomyCredit, recapCreditAtlas } from "./recap-credit";
+import { NOTHING_SHOWN, type TwinShown } from "../kiosk/twin-shown";
+import { RecapCredits, recapShown } from "./recap-credit";
 import { connectTwin, createTwinReporter, type TwinPicture } from "./recap-twin-capture";
 
 /**
@@ -112,11 +111,6 @@ export const RecapTwin = ({
     () => (onCapture ? connectTwin(reporter, onCapture) : undefined),
     [reporter, onCapture],
   );
-  // The atlas the body view's organs are drawn from, once loaded: for the
-  // credit here, and on a picture saved while the organs still show.
-  const [atlas, setAtlas] = useState<AtlasId | null>(null);
-  const organsShown = layer === "organs" ? atlas : null;
-  useEffect(() => reporter.organs(organsShown), [reporter, organsShown]);
   const [viewerReady, setViewerReady] = useState(false);
   const onViewer = useCallback(
     (availability: ViewerAvailability) => {
@@ -125,13 +119,15 @@ export const RecapTwin = ({
     },
     [onAvailability],
   );
-  const creditAtlas = recapCreditAtlas({
+  // The demo body's still, there at once and faded out under the live twin.
+  const still = view === "body" && sweep !== "up" && bodyUrl === null;
+  // What the live body view draws; a card that is not live draws only the still.
+  const [drawn, setDrawn] = useState<TwinShown>(NOTHING_SHOWN);
+  const shown = recapShown({
     view,
-    sweep,
-    scan: bodyUrl !== null,
-    reduced,
-    bodyAtlas: atlas,
-    viewerReady,
+    still,
+    twin: live ? drawn : NOTHING_SHOWN,
+    viewerReady: live && viewerReady,
   });
   const COPY = useRecapCopy();
   const twin = (
@@ -149,9 +145,11 @@ export const RecapTwin = ({
           bodyUrl={bodyUrl}
           layer={layer}
           onAnatomyReady={onAnatomyReady}
-          onAtlas={setAtlas}
+          onAtlas={onCapture ? reporter.atlas : undefined}
+          onShown={setDrawn}
           onCapture={onCapture ? reporter.capture : undefined}
           onSweepRest={onCapture ? reporter.rest : undefined}
+          onSweepShows={onCapture ? reporter.shows : undefined}
           onDrawn={onCapture ? reporter.drawn : undefined}
           clip={clip}
           // Recap keeps the atlas Your Twin shows for the body.
@@ -170,7 +168,7 @@ export const RecapTwin = ({
           }
         />
       )}
-      {view === "body" && sweep !== "up" && bodyUrl === null ? (
+      {still ? (
         // The surface at once, faded out once the live twin has loaded (as the globe's still is).
         // A local PNG over a canvas; next/image would add a wrapper and nothing else.
         // eslint-disable-next-line @next/next/no-img-element
@@ -181,7 +179,10 @@ export const RecapTwin = ({
   return (
     <>
       {twin}
-      {creditAtlas === null ? null : <RecapAnatomyCredit atlasId={creditAtlas} />}
+      <RecapCredits
+        shown={shown}
+        lines={sweep !== undefined && bodyUrl === null ? 2 : 1}
+      />
     </>
   );
 };

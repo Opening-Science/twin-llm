@@ -3,10 +3,17 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ATLASES } from "@/packages/anatomy/manifest";
+import { NERVE_ATTRIBUTION } from "@/packages/anatomy/nerves";
 
-import { AnatomyControls, AtlasCredit } from "./anatomy-controls";
+import {
+  AnatomyControls,
+  type AnatomyPart,
+  type ApartControl,
+  AtlasCredit,
+} from "./anatomy-controls";
 import {
   ANATOMY_CHANGES_NOTE,
+  CT_REFERENCE_CREDIT,
   ATLAS_COVERAGE_NOTE,
   TAKE_APART_COVERAGE_NOTE,
   TAKE_APART_NEEDS_BODYPARTS3D,
@@ -15,6 +22,7 @@ import {
   TAKE_APART,
   TAKE_APART_MIXED_BONES,
   TAKE_APART_NECK_NOTE,
+  TAKE_APART_SOURCES,
   TAKE_APART_MIXED_BONES_NO_RIBCAGE,
   TAKE_APART_RESET,
   TAKE_APART_STOP_NAMES,
@@ -43,6 +51,7 @@ import {
   createTakeApartStore,
   TAKE_APART_START,
 } from "./take-apart-store";
+import { TakeApartCredits } from "./take-apart-slider";
 
 const ALL_INSTALLED = { bodyparts3d: true, "hra-f": true, "hra-m": true } as const;
 
@@ -499,7 +508,7 @@ describe("Take apart (#935)", () => {
     expect(html(false)).not.toContain(TAKE_APART);
     const offered = html(true);
     expect(offered).toContain('type="range"');
-    expect(offered).toContain('aria-valuetext="Body"');
+    expect(offered).toContain('aria-valuetext="Whole"');
     for (const name of Object.values(TAKE_APART_STOP_NAMES))
       expect(offered).toContain(name);
     expect(offered).not.toContain(TAKE_APART_RESET);
@@ -635,8 +644,79 @@ describe("BodyParts3D's vessels in HRA female: both credits", () => {
   });
 });
 
+describe("full screen credits what is on screen", () => {
+  const BODY = "The demo body's credit";
+  const credits = (
+    options: Readonly<{
+      ct?: boolean;
+      requested?: boolean;
+      compact?: boolean;
+      load?: AnatomyState["load"];
+    }>,
+  ) => {
+    const html = renderToStaticMarkup(
+      createElement(AnatomyControls, {
+        state: {
+          ...initialAnatomyState,
+          atlasId: "hra-f",
+          requested: options.requested ?? true,
+          load: options.load ?? initialAnatomyState.load,
+        },
+        installed: ALL_INSTALLED,
+        dispatch: () => undefined,
+        onInteract: () => undefined,
+        twoStop: true,
+        compact: options.compact ?? false,
+        ct: {
+          available: true,
+          on: options.ct ?? false,
+          onChange: () => undefined,
+          onHeart: null,
+          failed: false,
+        },
+        bodyCredit: createElement("p", null, BODY),
+      }),
+    ).replaceAll("&#x27;", "'");
+    return {
+      atlas: html.includes(ATLASES["hra-f"].attribution),
+      ct: html.includes(CT_REFERENCE_CREDIT),
+      body: html.includes(BODY),
+      nerves: html.includes(NERVE_ATTRIBUTION),
+    };
+  };
+  const only = (...shown: readonly string[]) => ({
+    atlas: shown.includes("atlas"),
+    ct: shown.includes("ct"),
+    body: shown.includes("body"),
+    nerves: shown.includes("nerves"),
+  });
+
+  test("the demo body and its atlas, each with its own credit", () => {
+    expect(credits({})).toEqual(only("atlas", "body"));
+  });
+
+  test("the body alone before any atlas is asked for", () => {
+    expect(credits({ requested: false })).toEqual(only("body"));
+  });
+
+  test("the CT reference alone while it stands in for both", () => {
+    expect(credits({ ct: true })).toEqual(only("ct"));
+    expect(credits({ ct: true, requested: false }).ct).toBe(true);
+  });
+
+  test("none beside the page's own", () => {
+    expect(credits({ compact: true })).toEqual(only());
+  });
+
+  test("the nerves' own credit while the loaded atlas has them", () => {
+    const load = ready({ groups: [{ key: "brachialplexus", label: "Brachial plexus" }] });
+    expect(credits({ load })).toEqual(only("atlas", "body", "nerves"));
+    expect(credits({ load, ct: true })).toEqual(only("ct"));
+  });
+});
+
 describe("AnatomyControls parts (View in the panel's second face)", () => {
-  const renderPart = (part: "panel" | "view", state: AnatomyState) =>
+  const renderPart = (part: AnatomyPart, state: AnatomyState, apart?: ApartControl) =>
     renderToStaticMarkup(
       createElement(AnatomyControls, {
         state,
@@ -645,14 +725,57 @@ describe("AnatomyControls parts (View in the panel's second face)", () => {
         onInteract: () => undefined,
         twoStop: true,
         part,
+        apart,
       }),
     );
 
+  test("only the switch and the slider are pinned; notes and credits scroll", () => {
+    const store = createTakeApartStore();
+    store.set({ t: 0.5, status: "ready", count: 3, sources: ["hra", "bodyparts3d"] });
+    const apart = { available: true, store, female: true, reducedMotion: false };
+    const state = { ...initialAnatomyState, requested: true };
+    const top = renderPart("top", state, apart);
+    expect(top).toContain('aria-label="Body or organs"');
+    expect(top).toContain('type="range"');
+    for (const scrolled of ['aria-live="polite"', TAKE_APART_NECK_NOTE, "<details"])
+      expect(top).not.toContain(scrolled);
+    const notes = renderPart("notes", state, apart);
+    expect(notes).toContain('aria-live="polite"');
+    expect(notes).toContain(TAKE_APART_NECK_NOTE);
+    // The page's one Source fold lists the pieces' credits; full screen has only this one.
+    expect(notes).not.toContain("<details");
+    expect(renderPart("all", state, apart)).toContain(`${TAKE_APART_SOURCES}</summary>`);
+    const credits = () =>
+      renderToStaticMarkup(createElement(TakeApartCredits, { store, female: true }));
+    expect(credits().match(/<li>/g)).toHaveLength(2);
+    expect(credits()).toContain("BodyParts3D");
+    store.set({ t: 0 });
+    expect(credits()).toBe("");
+    expect(notes).not.toContain('type="range"');
+    expect(notes).not.toContain("<section");
+  });
+
+  test("an atlas the pieces need is missing: said in the notes, and no slider", () => {
+    const store = createTakeApartStore();
+    const apart = {
+      available: true,
+      store,
+      female: false,
+      reducedMotion: false,
+      missing: "bodyparts3d",
+    } as const;
+    const top = renderPart("top", initialAnatomyState, apart);
+    expect(top).not.toContain('type="range"');
+    expect(top).not.toContain("Take apart needs");
+    expect(renderPart("notes", initialAnatomyState, apart)).toContain("Take apart needs");
+  });
+
   test("the panel keeps Body and Organs and the notices, not the layers", () => {
-    const html = renderPart("panel", initialAnatomyState);
-    expect(html).toContain('aria-label="Body or organs"');
-    expect(html).toContain('aria-live="polite"');
-    expect(html).not.toContain("Layers and organ systems");
+    const top = renderPart("top", initialAnatomyState);
+    const notes = renderPart("notes", initialAnatomyState);
+    expect(top).toContain('aria-label="Body or organs"');
+    expect(notes).toContain('aria-live="polite"');
+    expect(top + notes).not.toContain("Layers and organ systems");
   });
 
   test("View holds the layers, open, without the stops or the notices", () => {

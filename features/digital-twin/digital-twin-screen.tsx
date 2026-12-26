@@ -1,16 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { type ComponentProps, useEffect, useId, useState } from "react";
+import { type ComponentProps, useEffect, useState } from "react";
 
 import {
   isArkStatusPayload,
   type ArkStatusPayload,
 } from "@/features/connectors/ark-status-view";
-import {
-  CollapsiblePanel,
-  usePanelOpen,
-} from "@/infrastructure/ui-kit/collapsible-panel";
 import type { BodyTwinPreview } from "./bodyloop-avatar";
 
 import { BodyLoopAvatar } from "./bodyloop-avatar";
@@ -26,8 +22,6 @@ import {
   GENOME_NOTE,
   GENOME_TWIN,
   SOURCES_NOTE,
-  SOURCES_PANEL,
-  SOURCES_TITLE,
   TWIN_HERO_COPY,
 } from "./twin-page-copy";
 import { TwinWorkspacePanel } from "./twin-hero-stage";
@@ -36,13 +30,9 @@ import { useTwinPerson } from "./twin-person-selection";
 import { type YourDayKit } from "./day/data/your-day-kit";
 import { TwinKitCards } from "./twin-kit-cards";
 
-const SOURCES_PANEL_ID = "twin-sources";
-
 /**
- * Digital Twin: the body twin first and full width, then where its data comes
- * from, then the genome twin. The body section is always the first element of
- * the page, so Sources appearing below it never remounts the 3D view. The
- * helix loads only on the client.
+ * Digital Twin: the body twin first, with where its data comes from at the foot
+ * of its panel, then the genome twin. The helix loads only on the client.
  */
 
 const GenomeHelix = dynamic(
@@ -109,41 +99,20 @@ const GenomeSection = ({
   );
 };
 
-const SourcesList = ({ lines }: Readonly<{ lines: ReturnType<typeof sourceLines> }>) => {
-  const [open, onToggle] = usePanelOpen(SOURCES_PANEL_ID);
-  return (
-    <CollapsiblePanel
-      label={SOURCES_PANEL}
-      open={open}
-      onToggle={onToggle}
-      className="twin-panel mt-3"
-    >
-      <dl className="grid gap-x-6 gap-y-2 px-1.5 pb-1.5 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
-        {lines.map((line) => (
-          <div key={line.label} className="contents">
-            <dt className="text-muted-foreground">{line.label}</dt>
-            <dd>{line.text}</dd>
-          </div>
-        ))}
-      </dl>
-    </CollapsiblePanel>
-  );
-};
-
-const SourcesSection = ({
-  lines,
-}: Readonly<{ lines: ReturnType<typeof sourceLines> | null }>) => {
-  const title = useId();
-  return (
-    <section aria-labelledby={title} className="surface twin-timeline-panel mt-2">
-      <h2 id={title} className="font-medium">
-        {SOURCES_TITLE}
-      </h2>
-      <p className="text-muted-foreground mt-1 text-sm">{SOURCES_NOTE}</p>
-      {lines && <SourcesList lines={lines} />}
-    </section>
-  );
-};
+/** Where this twin's data comes from, by part: in the Source fold at the panel's foot. */
+const SourcesList = ({ lines }: Readonly<{ lines: ReturnType<typeof sourceLines> }>) => (
+  <>
+    <p className="text-muted-foreground text-xs">{SOURCES_NOTE}</p>
+    <dl className="mt-1 grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+      {lines.map((line) => (
+        <div key={line.label} className="contents">
+          <dt className="text-muted-foreground">{line.label}</dt>
+          <dd>{line.text}</dd>
+        </div>
+      ))}
+    </dl>
+  </>
+);
 
 export const DigitalTwinScreen = ({
   preview,
@@ -176,8 +145,13 @@ export const DigitalTwinScreen = ({
 
   const status = preview !== undefined ? (preview ?? null) : payload;
   const plan = twinSections({ context, genomeEnabled: status?.enabled === true });
+  const lines =
+    context && plan.sections.includes("sources")
+      ? sourceLines(context, plan.empty)
+      : null;
   const viewer = (
     <BodyLoopAvatar
+      sources={lines ? <SourcesList lines={lines} /> : undefined}
       preview={bodyPreview}
       onContext={setContext}
       bodyLoopConfigured={bodyLoopConfigured}
@@ -200,10 +174,6 @@ export const DigitalTwinScreen = ({
       }
     />
   );
-  const lines =
-    context && plan.sections.includes("sources")
-      ? sourceLines(context, plan.empty)
-      : null;
   const genome = <GenomeSection status={status} reportPreview={reportPreview} />;
 
   return hero ? (
@@ -219,10 +189,7 @@ export const DigitalTwinScreen = ({
           {viewer}
         </section>
       </TwinWorkspacePanel>
-      <div className="twin-workspace-content twin-body-entrance">
-        <SourcesSection lines={lines} />
-        {genome}
-      </div>
+      <div className="twin-workspace-content twin-body-entrance">{genome}</div>
     </>
   ) : (
     <>
@@ -230,12 +197,6 @@ export const DigitalTwinScreen = ({
         <SectionHead title={BODY_TWIN} note={BODY_TWIN_NOTE} />
         <div className="surface mt-4 px-4 py-5">{viewer}</div>
       </section>
-      {lines && (
-        <section className="mt-12">
-          <SectionHead title={SOURCES_TITLE} note={SOURCES_NOTE} />
-          <SourcesList lines={lines} />
-        </section>
-      )}
       {genome}
     </>
   );

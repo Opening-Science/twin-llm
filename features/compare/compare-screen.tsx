@@ -243,7 +243,13 @@ export const CompareScreen = ({
             // subtitle from lg, so a narrow window never draws it over that text
             // (#1122); on a phone it stays pinned, so the suggestions opened with
             // "More" never push it out of view.
-            empty ? "max-lg:sticky max-lg:bottom-0" : "sticky bottom-0",
+            // With only the twin open the suggestions are still in this area, too tall to
+            // pin over the card, so it follows the card until the first question.
+            empty
+              ? "max-lg:sticky max-lg:bottom-0"
+              : turns.length === 0
+                ? undefined
+                : "sticky bottom-0",
             hasPanel &&
               (enlarged ? "xl:pr-[calc(30rem+3rem)]" : "xl:pr-[calc(18rem+3rem)]"),
           )}

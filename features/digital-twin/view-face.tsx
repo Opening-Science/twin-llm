@@ -27,6 +27,7 @@ import {
   VIEW_TURN,
   VIEW_ZOOM,
 } from "./view-face-copy";
+import { resetKeyShown, type ViewPlacement } from "./view-keys";
 import { PRESSED, type ViewToolbarProps } from "./view-toolbar";
 
 /** The toolbar's props without its handlers that read refs, which come in on their own. */
@@ -52,8 +53,9 @@ const Key = ({ children }: Readonly<{ children: string }>) => (
  * so no logic moves: Berk's beat, synced vessels and particles stay behind Live, the clips
  * behind Movement. It never opens by itself; ‹ and Escape turn the panel back.
  *
- * `sheet`: drawn in the phone's bottom sheet, which has its own heading and close button,
- * so the ‹ row goes and Back to the start is a whole button with no key.
+ * `placement`: in the phone's bottom "sheet", which has its own heading and close button,
+ * the ‹ row goes and Back to the start is a whole button with no key; beside a panel, the R
+ * shows only where that key works (resetKeyShown).
  */
 export const ViewFace = ({
   id,
@@ -65,8 +67,7 @@ export const ViewFace = ({
   anatomy,
   overlays,
   environmentRef,
-  sheet = false,
-  resetKey = false,
+  placement,
   sections,
   onToggleSection,
 }: Readonly<{
@@ -84,10 +85,10 @@ export const ViewFace = ({
   /** On a scan with Landmarks on: its overlay tick boxes, at the foot of Anatomy. */
   overlays?: ReactNode;
   environmentRef?: Ref<HTMLButtonElement>;
-  sheet?: boolean;
-  /** Shows the R beside Back to the start: only where that key works (resetKeyShown). */
-  resetKey?: boolean;
+  /** Where this View is drawn (viewPlacement). */
+  placement: ViewPlacement;
 }>) => {
+  const sheet = placement === "sheet";
   const back = useRef<HTMLButtonElement>(null);
   const face = useRef<HTMLElement>(null);
   const open = sections;
@@ -223,7 +224,7 @@ export const ViewFace = ({
             onClick={onReset}
           >
             <span>{VIEW_RESET}</span>
-            {resetKey ? <Key>{VIEW_RESET_KEY}</Key> : null}
+            {resetKeyShown(placement) ? <Key>{VIEW_RESET_KEY}</Key> : null}
           </button>
         )}
       </div>
