@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ReactElement } from "react";
+import type { ComponentProps, ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { EMPTY_VALUE } from "@/infrastructure/format-measure";
@@ -20,6 +20,8 @@ import {
   Sparkline,
   sparkRuns,
   StreakGrid,
+  TrendTile,
+  trendLine,
   WeeklyBars,
   dimmed,
   hoursMinutes,
@@ -32,6 +34,28 @@ import {
 
 const STATES: readonly ChartState[] = ["default", "loading", "empty"];
 const html = (node: ReactElement): string => renderToStaticMarkup(node);
+
+/** A synthetic C20 of four days, the second without a reading. */
+const trendTile = (props: Partial<ComponentProps<typeof TrendTile>> = {}) => (
+  <TrendTile
+    category="heart"
+    label="Heart: Resting"
+    today={{ label: "7 Nov 2026", value: "57 bpm" }}
+    reference={{ label: "Usual (3 days)", value: "54 bpm" }}
+    days={[
+      { day: "Wed 4 Nov", value: 54, readout: "54 bpm" },
+      { day: "Thu 5 Nov", value: null, readout: null },
+      { day: "Fri 6 Nov", value: 53, readout: "53 bpm" },
+      { day: "Sat 7 Nov", value: 57, readout: "57 bpm" },
+    ]}
+    band={{ low: 52, high: 56, label: "Usual range 52 to 56 bpm" }}
+    span="Last 4 days"
+    axis={["4 Nov", "7 Nov"]}
+    missing="No reading"
+    measure="Heart: Resting"
+    {...props}
+  />
+);
 
 /** Every kit chart, in a given state, with synthetic data. */
 const charts = (state: ChartState) => ({
@@ -1248,6 +1272,23 @@ describe("hypnogram options", () => {
   });
 });
 
+test("a radar writes the note it is given under itself, and marks lone references", () => {
+  const axes = [8, null, null].map((reference, i) => ({
+    label: `Part ${i}`,
+    value: 5,
+    display: "5",
+    max: 10,
+    reference,
+    readout: `Part ${i} · 5`,
+  }));
+  const out = html(
+    <Radar category="heart" axes={axes} note="Usual after 7 earlier days." />,
+  );
+  expect(out).toContain("Usual after 7 earlier days.");
+  expect(out.match(/<circle[^>]*class="fill-chart-reference"/g)).toHaveLength(1);
+  expect(html(<Radar category="heart" axes={axes} />)).not.toContain("earlier days");
+});
+
 test("a radar with inverted axes says so under itself, and only then", () => {
   const axes = [
     { label: "Resting", value: 58, display: "58 bpm", min: 50, max: 66, inverted: true },
@@ -1585,5 +1626,82 @@ describe("C19 sparkline (#984)", () => {
     expect(html(<Sparkline category="heart" values={[]} state="loading" />)).toContain(
       "animate-pulse",
     );
+  });
+});
+
+describe("C20 trend tile", () => {
+  const box = { width: 212, height: 56 };
+
+  test("a gap breaks the line, and every day keeps its own place", () => {
+    const { runs } = trendLine([54, null, 53, 57], null, box);
+    expect(runs.map((run) => run.map((p) => p.index))).toEqual([[0], [2, 3]]);
+    expect(runs.flat().map((p) => Math.round(p.x))).toEqual([6, 139, 206]);
+  });
+
+  test("the line and the band share one scale, highest at the top", () => {
+    const { runs, band } = trendLine([50, 60], { low: 52, high: 58 }, box);
+    expect(runs[0]!.map((p) => p.y)).toEqual([50, 6]);
+    expect(band!.top).toBeCloseTo(14.8);
+    expect(band!.bottom).toBeCloseTo(41.2);
+  });
+
+  test("equal values sit in the middle, one day at the right, none draws nothing", () => {
+    expect(trendLine([55, 55], null, box).runs[0]!.map((p) => p.y)).toEqual([28, 28]);
+    expect(trendLine([55], null, box).runs).toEqual([[{ index: 0, x: 206, y: 28 }]]);
+    expect(trendLine([null, null], null, box)).toEqual({ runs: [], band: null });
+    expect(trendLine([], null, box)).toEqual({ runs: [], band: null });
+  });
+
+  test("names the days and the band in words, and has one tab stop", () => {
+    const out = html(trendTile());
+    expect(out).toContain("Last 4 days");
+    expect(out).toContain("Usual range 52 to 56 bpm");
+    expect(out.match(/tabindex="0"/gi)).toHaveLength(1);
+    expect(out).toContain('aria-label="Heart: Resting: Last 4 days"');
+  });
+
+  test("a screen reader gets every day in a table, a gap said as no reading", () => {
+    const rows = [
+      ...html(trendTile()).matchAll(/<th scope="row">([^<]+)<\/th><td>([^<]+)<\/td>/g),
+    ].map((m) => `${m[1]}: ${m[2]}`);
+    expect(rows).toEqual([
+      "Wed 4 Nov: 54 bpm",
+      "Thu 5 Nov: No reading",
+      "Fri 6 Nov: 53 bpm",
+      "Sat 7 Nov: 57 bpm",
+    ]);
+  });
+
+  test("a focused day is said with its value, and a gap as no reading", () => {
+    const said = (defaultFocus: number) =>
+      html(trendTile({ defaultFocus })).match(/aria-live="polite"[^>]*>([^<]*)</)![1];
+    expect(said(0)).toBe("Wed 4 Nov · 54 bpm");
+    expect(said(1)).toBe("Thu 5 Nov · No reading");
+  });
+
+  test("the plot is named in every state, and a missing value has words", () => {
+    // Live, the focus frame carries the name; loading and empty, the root does.
+    for (const state of ["loading", "empty"] as const) {
+      expect(rootName(html(trendTile({ state })))).toBe("Heart: Resting");
+    }
+    expect(html(trendTile({ state: "empty" }))).toContain(
+      '<span class="sr-only">no data</span>',
+    );
+    for (const state of STATES)
+      expect(spoken(html(trendTile({ state })))).not.toContain(EMPTY_VALUE);
+  });
+
+  test("without a band there is no band and no word for one", () => {
+    const out = html(trendTile({ band: null }));
+    expect(out).not.toContain("Usual range");
+    expect(out).not.toContain('fill-opacity="0.18"');
+  });
+
+  test("loading and empty draw a shape, with no table and no tab stop", () => {
+    for (const state of ["loading", "empty"] as const) {
+      const out = html(trendTile({ state }));
+      expect(out).not.toContain("<table");
+      expect(out).not.toMatch(/tabindex/i);
+    }
   });
 });
