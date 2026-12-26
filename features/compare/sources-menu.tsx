@@ -20,8 +20,8 @@ export const SourcesMenu = ({
   onPick: (option: SourceOption) => void;
   onHover: (index: number) => void;
 }>) => (
-  <div className="border-border bg-background absolute bottom-full left-0 z-20 mb-2 w-72 max-w-full overflow-hidden rounded-lg border shadow-md">
-    <div className="border-border border-b px-3 py-2">
+  <div className="border-border bg-popover text-popover-foreground shadow-float absolute bottom-full left-0 z-(--layer-popover) mb-2 flex max-h-[min(28rem,60vh)] w-72 max-w-full flex-col overflow-hidden rounded-xl border">
+    <div className="border-border shrink-0 border-b px-3 py-2">
       <p className="text-eyebrow">Sources</p>
       <p className="text-muted-foreground mt-0.5 text-xs leading-snug">
         A mention is a word in your question; it switches nothing on.
@@ -32,7 +32,11 @@ export const SourcesMenu = ({
         No source with that name.
       </p>
     ) : (
-      <ul role="listbox" aria-label="Sources" className="max-h-64 overflow-y-auto p-1.5">
+      <ul
+        role="listbox"
+        aria-label="Sources"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5"
+      >
         {options.map((option, index) => (
           <li key={option.id}>
             <button
