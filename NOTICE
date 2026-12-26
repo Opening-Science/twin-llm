@@ -95,9 +95,9 @@ The script keeps the trunk and limb nerves, simplifies them and fits them to the
 
 ## Example scans (Scans page)
 
-The Scans page (`features/scan-viewer/`) shows prepared open-data CT scans from `SCAN_VIEWER_DIR` (default `data/scans/`, gitignored). They are not part of this repository. The example scan is case s0859 of the TotalSegmentator dataset v2.0.1 (small subset), licensed separately (CC BY 4.0): its slice pictures are windowed CT slices, and its organ outlines and sizes come from the dataset's own segmentations. It is another person's scan, shown as an example and never added to a user's own numbers. The page names its licence on the "Example scan" label beside the title and shows its full credit under Source whenever it is displayed:
+The Scans page (`features/scan-viewer/`) shows prepared open-data CT scans from `SCAN_VIEWER_DIR` (default `data/scans/`, gitignored). They are not part of this repository. The example scan is case s0859 of the TotalSegmentator dataset v2.0.1 (small subset), licensed separately (CC BY 4.0): its slice pictures are windowed CT slices, and its organ outlines and sizes come from the dataset's own segmentations. It is another person's scan, shown as an example and never added to a user's own numbers. The page names its licence on the "Example scan" label beside the title and gives the manifest's attribution, dataset, subject and citation in its Source fold. The credit for this use is:
 
-- Slices, organ outlines and organ sizes derived from case s0859 of the TotalSegmentator dataset v2.0.1 (small subset) by Jakob Wasserthal, doi:10.5281/zenodo.10047263; windowed, outlined and measured by TwinLLM.
+- Slices, organ outlines and organ sizes derived from case s0859 of the TotalSegmentator dataset v2.0.1 (small subset) by Jakob Wasserthal, doi:10.5281/zenodo.10047263; windowed, traced and measured by TwinLLM.
 
 Format and details: `PROVENANCE.md`.
 
