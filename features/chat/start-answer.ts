@@ -125,7 +125,11 @@ export type StartAnswerDeps = Readonly<{
   /** True when the chat model runs on this machine (Ollama on loopback). */
   chatIsLocal: () => boolean;
   loadGenomeThread: (turnId: string) => Promise<GenomeThread>;
-  loadWearables: (mode: DataMode, appUserId: string) => Promise<WearableContext>;
+  loadWearables: (
+    mode: DataMode,
+    appUserId: string,
+    disabled: readonly KnowledgeSourceId[],
+  ) => Promise<WearableContext>;
   loadDisabledSources: (appUserId: string) => Promise<readonly KnowledgeSourceId[]>;
   /**
    * The live public lookups (#6) this person switched on. Left out, none:
@@ -205,8 +209,10 @@ export const createStartAnswer =
       thread.usedGenome ||
       historyShowsGenome(call.messages) ||
       (skill !== null && requestsGenomeTools(skill.tools));
+    // Read once, for the wearable summaries and the turn's tools alike.
+    const disabledSources = await deps.loadDisabledSources(appUserId);
     const wearables = skillReadsWearables(skill)
-      ? await deps.loadWearables(settings.dataMode, appUserId)
+      ? await deps.loadWearables(settings.dataMode, appUserId, disabledSources)
       : NO_WEARABLES;
     const request = {
       mode: settings.dataMode,
@@ -342,7 +348,7 @@ export const createStartAnswer =
       clerkId: actorId,
       threadId: thread.threadId,
       genomeThread,
-      disabledSources: await deps.loadDisabledSources(appUserId),
+      disabledSources,
       ...(deps.loadLiveSources === undefined
         ? {}
         : { liveSources: await deps.loadLiveSources(appUserId) }),

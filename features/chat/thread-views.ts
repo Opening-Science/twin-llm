@@ -1,4 +1,4 @@
-import { type ChatView, viewsOf } from "@/infrastructure/chat-view";
+import { type ChatView, viewIsPersonal, viewsOf } from "@/infrastructure/chat-view";
 import { toStoredToolParts } from "@/infrastructure/model-response-tool-parts";
 import { toResponseDocument } from "@/infrastructure/response-document/parse";
 
@@ -59,3 +59,21 @@ export const threadViewsOf = (rows: readonly StoredAnswerRow[]): ThreadView[] =>
     (entry, index) => all.findIndex((other) => other.view.id === entry.view.id) === index,
   );
 };
+
+/** Measures a view can show with no subject that are not wearable readings. */
+const NOT_WEARABLE = ["gbd_profile.", "vitronic."] as const;
+
+const showsWearables = (view: ChatView): boolean => {
+  if (view.kind === "twin.body" || !viewIsPersonal(view)) return false;
+  const { measure } = view.spec;
+  return !NOT_WEARABLE.some((prefix) => measure.startsWith(prefix));
+};
+
+/**
+ * The thread's views without the charts of the person's own wearable
+ * readings, for a turn with that source switched off: a chart from before the
+ * switch must not hand the readings back. Population tables and body scan
+ * views stay.
+ */
+export const withoutWearableViews = (views: readonly ThreadView[]): ThreadView[] =>
+  views.filter(({ view }) => !showsWearables(view));

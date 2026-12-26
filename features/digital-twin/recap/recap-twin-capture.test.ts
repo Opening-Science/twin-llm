@@ -148,6 +148,36 @@ describe("RecapTwin's wiring, from the drawing to Save", () => {
   });
 });
 
+describe("the anatomy a saved picture shows, for its credit", () => {
+  const reported = () => {
+    const seen: (string | null | undefined)[] = [];
+    const reporter = createTwinReporter();
+    reporter.to((twin) => seen.push(twin.organs));
+    return { reporter, now: () => seen.at(-1) };
+  };
+
+  test("the organs' atlas while they show, and until the sweep has reached the surface", () => {
+    const { reporter, now } = reported();
+    expect(now()).toBeNull();
+    reporter.organs("bodyparts3d");
+    expect(now()).toBe("bodyparts3d");
+    // The sweep is asked for the surface: the organs are still in the picture.
+    reporter.organs(null);
+    expect(now()).toBe("bodyparts3d");
+    reporter.rest(false);
+    expect(now()).toBe("bodyparts3d");
+    reporter.rest(true);
+    expect(now()).toBeNull();
+  });
+
+  test("a twin that has left shows none", () => {
+    const { reporter, now } = reported();
+    reporter.organs("hra-m");
+    reporter.leave();
+    expect(now()).toBeNull();
+  });
+});
+
 describe("a twin still loading is waited for", () => {
   test("Save before the body has drawn gets it once it has", async () => {
     const wait = createCaptureWait();

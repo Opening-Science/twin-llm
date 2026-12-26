@@ -61,12 +61,17 @@ const googleHealth = {
 };
 
 const context = () =>
-  loadWearableContext("personal", "user-synthetic-1", {
-    oura: async () => oura,
-    whoop: async () => whoop,
-    googleHealth: async () => googleHealth,
-    vitronic: async () => null,
-  });
+  loadWearableContext(
+    "personal",
+    "user-synthetic-1",
+    {
+      oura: async () => oura,
+      whoop: async () => whoop,
+      googleHealth: async () => googleHealth,
+      vitronic: async () => null,
+    },
+    [],
+  );
 
 const prompt = async () => {
   const wearables = await context();

@@ -49,9 +49,10 @@ import { chatResponseMetadata } from "./response-document";
 import { runNumberReview } from "./run-number-review";
 import { runTwinTurn } from "./run-twin-turn";
 import type { RunningAnswer } from "./running-answers";
-import type { ThreadView } from "./thread-views";
+import { type ThreadView, withoutWearableViews } from "./thread-views";
 import { fitTwinNotes } from "./twin-notes-room";
 import { twinUIMessageResponse } from "./twin-ui-stream";
+import { wearableReadingsOff } from "./wearable-context";
 import type {
   ModelResponseCompleteParams,
   ModelResponseStoppedParams,
@@ -266,7 +267,10 @@ export const createStreamModelResponse =
         hasWearableNarrative,
         wearables: turnWearables,
         disabledSources: context.disabledSources,
-        loadViews: deps.store.loadViews,
+        loadViews: wearableReadingsOff(context.disabledSources ?? [])
+          ? async (sessionId) =>
+              withoutWearableViews(await deps.store.loadViews(sessionId))
+          : deps.store.loadViews,
         genome,
         variants,
         imported: deps.importedTools(scope),
