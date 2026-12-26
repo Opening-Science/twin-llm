@@ -19,6 +19,7 @@ export type EffectEntry = Readonly<{
   bytes: number;
   sha256: string;
   attribution: string;
+  licenceUrl: string;
 }>;
 
 /** The GitHub release that carries the pinned effects as assets. */
@@ -44,6 +45,7 @@ export const EFFECTS: Readonly<Record<EffectId, EffectEntry>> = Object.freeze({
     sha256: "000834e73f4b008eb81a753a50d924ce52a8564b1cdec10bdb3911f90429d169",
     attribution:
       "Glucose particles: illustrative paths baked along the BodyParts3D vessels by the Open Science Foundation; BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Not measured glucose or blood flow.",
+    licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
   },
 });
 
