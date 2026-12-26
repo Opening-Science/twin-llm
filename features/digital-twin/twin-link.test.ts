@@ -10,7 +10,7 @@ import {
 } from "@/packages/anatomy/twin-focus";
 
 import { pickHighlight } from "./environment/pick-part";
-import { linkStep, organPick, twinLink, twinOrganHref } from "./twin-link";
+import { linkStep, linkTaken, organPick, twinLink, twinOrganHref } from "./twin-link";
 
 const source = (path: string): string =>
   readFileSync(new URL(path, import.meta.url), "utf8");
@@ -131,6 +131,30 @@ describe("when the linked organ opens", () => {
   });
 });
 
+test("anything the person does while the link waits takes the view over", () => {
+  const start = {
+    lit: false,
+    viewOpen: false,
+    tab: "parts",
+    query: "",
+    moving: false,
+    apart: false,
+    otherAtlasChosen: false,
+  } as const;
+  expect(linkTaken(start)).toBe(false);
+  for (const change of [
+    { lit: true },
+    { viewOpen: true },
+    { tab: "biomarkers" },
+    { query: "sple" },
+    { moving: true },
+    { apart: true },
+    { otherAtlasChosen: true },
+  ]) {
+    expect(linkTaken({ ...start, ...change })).toBe(true);
+  }
+});
+
 test("the page hands its address's organ to the viewer", () => {
   expect(source("../../app/(shell)/digital-twin/page.tsx")).toContain(
     "link={twinLink(await searchParams)}",
@@ -145,6 +169,8 @@ test("the page hands its address's organ to the viewer", () => {
   // Back to the address must not open it again; another person is not the link's.
   expect(viewer).toContain("if (link === null || linkRead.current === href) return;");
   expect(viewer).toContain("linkSubject.current !== subjectId");
+  // What plays is stopped by the link itself, or it would cancel at once.
+  expect(viewer).toMatch(/stopMovement\(\);\s+setFollowDay\(false\);/);
   // Without a point there is no dot.
   expect(viewer).toContain("{picked?.point && !environment.active");
 });

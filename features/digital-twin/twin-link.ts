@@ -66,6 +66,30 @@ export const organPick = (
     : null;
 };
 
+/** Whether the person did something else while the link waited; each start is what the link itself sets. */
+export const linkTaken = (
+  now: Readonly<{
+    /** A part is picked, or something is lit or chosen to be. */
+    lit: boolean;
+    viewOpen: boolean;
+    tab: string | null;
+    query: string;
+    /** The body walks, dances or follows a day. */
+    moving: boolean;
+    /** The take-apart slider was moved. */
+    apart: boolean;
+    /** An atlas without single organs was chosen by hand. */
+    otherAtlasChosen: boolean;
+  }>,
+): boolean =>
+  now.lit ||
+  now.viewOpen ||
+  now.tab !== "parts" ||
+  now.query !== "" ||
+  now.moving ||
+  now.apart ||
+  now.otherAtlasChosen;
+
 /**
  * What to do with a linked organ now. It waits until the body is settled, turns
  * to an atlas that has single organs, and opens once the organ is loaded, as a

@@ -156,7 +156,13 @@ import {
   type DemoSexPick,
 } from "./demo-subject";
 import { subjectToShare } from "./picked-person";
-import { linkStep, organPick, twinOrganHref, type TwinLink } from "./twin-link";
+import {
+  linkStep,
+  linkTaken,
+  organPick,
+  twinOrganHref,
+  type TwinLink,
+} from "./twin-link";
 import { mergeScanRows, orderScans, pickDefaultScan } from "./scan-default";
 import { initialAutoRotate } from "./scan-materials";
 import { useTwinPalette } from "./use-twin-palette";
@@ -1466,6 +1472,7 @@ export const BodyLoopAvatar = ({
   const linkRead = useRef<string | null>(null);
   // Whose body it opens on: another one picked meanwhile is not the link's.
   const linkSubject = useRef<string | null>(null);
+  const { clearManual: stopMovement } = motion;
   useEffect(() => {
     // Kept when the address has none, so Back to it does not open the organ again.
     const href = link ? twinOrganHref(link.organ, link) : null;
@@ -1480,10 +1487,13 @@ export const BodyLoopAvatar = ({
     onPanel({ type: "tab", tab: "parts" });
     onPanel({ type: "query", query: "" });
     takeApart.set({ t: 0 });
+    // A moving body shows no organs: whatever plays stops first.
+    stopMovement();
+    setFollowDay(false);
     anatomyDispatch({ type: "highlight", highlight: null });
     anatomyDispatch({ type: "depth", depth: focusDepth(link.organ) });
     setLinkOrgan(link.organ);
-  }, [link, takeApart, anatomyDispatch]);
+  }, [link, takeApart, stopMovement, setFollowDay, anatomyDispatch]);
   const { load: linkLoad, highlight: linkLit, highlightFrom: linkRow } = anatomy.state;
   const linkSettled =
     subjectsReady &&
@@ -1496,16 +1506,15 @@ export const BodyLoopAvatar = ({
     : anatomy.state.installed?.[apartAtlas] === true
       ? "here"
       : "missing";
-  const linkTaken =
-    picked !== null ||
-    linkLit !== null ||
-    linkRow !== null ||
-    viewOpen ||
-    panel.tab !== "parts" ||
-    panel.query !== "" ||
-    motion.clip !== null ||
-    apartView !== "whole" ||
-    (atlasChosen && !onHra);
+  const linkGone = linkTaken({
+    lit: picked !== null || linkLit !== null || linkRow !== null,
+    viewOpen,
+    tab: panel.tab,
+    query: panel.query,
+    moving: motion.clip !== null,
+    apart: apartView !== "whole",
+    otherAtlasChosen: atlasChosen && !onHra,
+  });
   useEffect(() => {
     if (linkOrgan === null) return;
     if (subjectsReady) linkSubject.current ??= subjectId;
@@ -1519,7 +1528,7 @@ export const BodyLoopAvatar = ({
       loaded: pick !== null,
       targetDepth,
       ctShown: ctOn,
-      taken: linkTaken || (subjectsReady && linkSubject.current !== subjectId),
+      taken: linkGone || (subjectsReady && linkSubject.current !== subjectId),
     });
     if (step === "wait") return;
     if (step === "atlas") {
@@ -1540,7 +1549,7 @@ export const BodyLoopAvatar = ({
     apartAtlas,
     targetDepth,
     ctOn,
-    linkTaken,
+    linkGone,
     onPick,
     anatomyDispatch,
   ]);
