@@ -457,7 +457,7 @@ Left out, because they need more than a database:
 The tests that check pinned anatomy files (#1009). Plain `bun test` skips them when the files are missing; CI's `test-pinned` job fetches the files, each checked against its SHA-256, and runs them. `scripts/anatomy/run-pinned-tests.ts` fails unless exactly the expected number pass with none skipped. The list, the count and the fetch arguments are in `scripts/anatomy/pinned-tests.ts`.
 
 ```sh
-bun run anatomy:fetch --atlas bodyparts3d --atlas hra-f --atlas hra-m --effect glucose-particles
+bun run anatomy:fetch --atlas bodyparts3d --atlas hra-f --atlas hra-m --effect glucose-particles --skeleton s0859
 bun run test:pinned
 ```
 

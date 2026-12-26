@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  ribcagePlacement,
+  S0859_IN_HRA_FEMALE,
   S0859_PIN,
   skeletonApiUrl,
   skeletonFileName,
@@ -16,7 +18,29 @@ describe("s0859 skeleton pin", () => {
     const v = S0859_PIN.sha256.slice(0, 16);
     expect(skeletonFileName("hra-f")).toBe(`s0859-${v}.hra-f.glb`);
     expect(skeletonFileName("anny-adult-f")).toBe(`anny-adult-f.s0859-${v}.fitted.glb`);
-    expect(skeletonApiUrl("hra-f")).toBe(`/api/anatomy/skeleton/hra-f?v=${v}`);
+    expect(skeletonApiUrl("anny-adult-f")).toBe(
+      `/api/anatomy/skeleton/anny-adult-f?v=${v}`,
+    );
+  });
+});
+
+describe("where the ribcage goes in HRA female's frame", () => {
+  test("the numbers belong to the pinned build: a new pin must be measured again", () => {
+    expect<string>(S0859_IN_HRA_FEMALE.measuredOn).toBe(S0859_PIN.sha256);
+  });
+
+  test("scale and shift first, then ×1.2 left to right about the spine's midline", () => {
+    const { scale, position } = ribcagePlacement();
+    const at = (p: readonly [number, number, number]) =>
+      p.map((value, axis) => value * scale[axis]! + position[axis]!);
+    const { scale: s, shift, midlineX } = S0859_IN_HRA_FEMALE;
+    // A bone on the midline stays on it; one beside it moves out by a fifth.
+    const onMidline = (midlineX - shift[0]) / s;
+    expect(at([onMidline, 0, 0])[0]).toBeCloseTo(midlineX, 9);
+    expect(at([onMidline + 0.1, 0, 0])[0]).toBeCloseTo(midlineX + 0.1 * s * 1.2, 9);
+    // Up and front keep the plain scale and shift.
+    expect(at([0, 1, 0])[1]).toBeCloseTo(s + 0.3090753, 9);
+    expect(at([0, 0, 1])[2]).toBeCloseTo(s - 0.0896901, 9);
   });
 });
 

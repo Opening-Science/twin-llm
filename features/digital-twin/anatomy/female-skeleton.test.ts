@@ -5,12 +5,14 @@ import {
   Group,
   Mesh,
   MeshStandardMaterial,
+  Vector3,
 } from "three";
 
 import { partsFor } from "@/packages/anatomy/highlight";
 import { ATLASES } from "@/packages/anatomy/manifest";
-import { skeletonApiUrl } from "@/packages/anatomy/skeletons";
+import { skeletonApiUrl, skeletonVersion } from "@/packages/anatomy/skeletons";
 
+import { ctReferenceUrl } from "./ct-reference";
 import {
   femaleSkeletonSupplement,
   parseSkeletonStatus,
@@ -19,64 +21,41 @@ import {
 import { layerFadeUniforms } from "./layer-material";
 import { prepareAtlas } from "./prepare-atlas";
 
-const BOTH = { "hra-f": true, "anny-adult-f": true } as const;
-const NONE = { "hra-f": false, "anny-adult-f": false } as const;
+const HERE = { "anny-adult-f": true } as const;
+const NONE = { "anny-adult-f": false } as const;
+const SHOWN = {
+  atlasId: "hra-f",
+  sex: "female",
+  fittedBody: null,
+  installed: NONE,
+  source: true,
+} as const;
 
 describe("skeletonUrlFor", () => {
-  test("a female body on HRA female gets the copy in the atlas's frame when it is made here", () => {
-    expect(
-      skeletonUrlFor({
-        atlasId: "hra-f",
-        sex: "female",
-        fittedBody: null,
-        installed: BOTH,
-      }),
-    ).toBe(skeletonApiUrl("hra-f"));
+  test("a female body on HRA female gets the pinned build itself, no Blender copy needed", () => {
+    // The CT reference view's own address: one download serves both.
+    expect(skeletonUrlFor(SHOWN)).toBe(ctReferenceUrl(skeletonVersion()));
+    expect(skeletonUrlFor({ ...SHOWN, installed: null })).not.toBeNull();
   });
 
   test("with Fit atlas to body it gets the copy placed on the rigged female body", () => {
-    expect(
-      skeletonUrlFor({
-        atlasId: "hra-f",
-        sex: "female",
-        fittedBody: "anny-adult-f",
-        installed: BOTH,
-      }),
-    ).toBe(skeletonApiUrl("anny-adult-f"));
-    expect(
-      skeletonUrlFor({
-        atlasId: "hra-f",
-        sex: "female",
-        fittedBody: "anny-adult-f",
-        installed: { "hra-f": true, "anny-adult-f": false },
-      }),
-    ).toBeNull();
+    const fitted = { ...SHOWN, fittedBody: "anny-adult-f" } as const;
+    expect(skeletonUrlFor({ ...fitted, installed: HERE })).toBe(
+      skeletonApiUrl("anny-adult-f"),
+    );
+    expect(skeletonUrlFor(fitted)).toBeNull();
+    expect(skeletonUrlFor({ ...fitted, installed: null })).toBeNull();
   });
 
-  test("a female body without the skeleton installed loads none, as before", () => {
-    for (const installed of [NONE, null]) {
-      expect(
-        skeletonUrlFor({ atlasId: "hra-f", sex: "female", fittedBody: null, installed }),
-      ).toBeNull();
-    }
+  test("a female body without the build loads none, as before", () => {
+    expect(skeletonUrlFor({ ...SHOWN, source: false, installed: HERE })).toBeNull();
   });
 
   test("a male body is unchanged, also on HRA female; so is a scan and every other atlas", () => {
-    expect(
-      skeletonUrlFor({
-        atlasId: "hra-f",
-        sex: "male",
-        fittedBody: null,
-        installed: BOTH,
-      }),
-    ).toBeNull();
-    expect(
-      skeletonUrlFor({ atlasId: "hra-f", sex: null, fittedBody: null, installed: BOTH }),
-    ).toBeNull();
+    expect(skeletonUrlFor({ ...SHOWN, sex: "male" })).toBeNull();
+    expect(skeletonUrlFor({ ...SHOWN, sex: null })).toBeNull();
     for (const atlasId of ["bodyparts3d", "hra-m"] as const) {
-      expect(
-        skeletonUrlFor({ atlasId, sex: "female", fittedBody: null, installed: BOTH }),
-      ).toBeNull();
+      expect(skeletonUrlFor({ ...SHOWN, atlasId })).toBeNull();
     }
   });
 });
@@ -86,11 +65,11 @@ describe("parseSkeletonStatus", () => {
     expect(
       parseSkeletonStatus({
         skeletons: [
-          { id: "hra-f", installed: true },
+          { id: "anny-adult-f", installed: true },
           { id: "elsewhere", installed: true },
         ],
       }),
-    ).toEqual({ "hra-f": true, "anny-adult-f": false });
+    ).toEqual(HERE);
     expect(parseSkeletonStatus({ atlases: [] })).toEqual(NONE);
     expect(parseSkeletonStatus(null)).toEqual(NONE);
   });
@@ -151,7 +130,7 @@ describe("prepareAtlas with the s0859 ribcage", () => {
     const prepared = prepareAtlas(
       hraFemale(),
       ATLASES["hra-f"],
-      femaleSkeletonSupplement(bones()),
+      femaleSkeletonSupplement(bones(), false),
     );
     expect(prepared.parts.map((part) => [part.name, part.layer, part.group])).toEqual([
       ["#VHFLiver", "organs", "liver"],
@@ -190,12 +169,39 @@ describe("prepareAtlas with the s0859 ribcage", () => {
     ).toHaveLength(6);
   });
 
+  test("the pinned build is placed as it joins, through its own node transforms; a copy stays", () => {
+    const placedAt = (placed: boolean): number[] => {
+      const root = new Group();
+      // As the real file is built: each bone under a node that moves and scales it.
+      const holder = new Group();
+      holder.position.set(0.1, 0.2, 0.3);
+      holder.scale.setScalar(2);
+      const rib = s0859("left second rib", "skeletal", "FMA_8012");
+      holder.add(rib);
+      root.add(holder);
+      const { parts } = prepareAtlas(
+        hraFemale(),
+        ATLASES["hra-f"],
+        femaleSkeletonSupplement(root, placed),
+      );
+      const mesh = parts.find((part) => part.name === "FMA_8012")!.mesh;
+      mesh.updateWorldMatrix(true, false);
+      return new Vector3(0.05, 0.1, -0.2).applyMatrix4(mesh.matrixWorld).toArray();
+    };
+    const close = (got: number[], want: readonly number[]) =>
+      got.forEach((value, axis) => expect(value).toBeCloseTo(want[axis]!, 6));
+    // (0.05, 0.1, -0.2) is (0.2, 0.4, -0.1) in the file.
+    close(placedAt(true), [0.2, 0.4, -0.1]);
+    // x: -0.0072734 + (0.2 × 0.853504062 - 0.0062234 + 0.0072734) × 1.2
+    close(placedAt(false), [0.198827575, 0.650476925, -0.175040506]);
+  });
+
   test("the box is the atlas's own, so the fit does not move", () => {
     const without = prepareAtlas(hraFemale(), ATLASES["hra-f"]);
     const withBones = prepareAtlas(
       hraFemale(),
       ATLASES["hra-f"],
-      femaleSkeletonSupplement(bones()),
+      femaleSkeletonSupplement(bones(), false),
     );
     expect(withBones.box.min.toArray()).toEqual(without.box.min.toArray());
     expect(withBones.box.max.toArray()).toEqual(without.box.max.toArray());

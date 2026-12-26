@@ -167,10 +167,7 @@ describe("GET /api/anatomy/status", () => {
       ],
       fittedAtlases: FITTED_ATLAS_IDS.map((id) => ({ id, installed: false })),
       fittedAtlasOn: false,
-      skeletons: [
-        { id: "hra-f", installed: false },
-        { id: "anny-adult-f", installed: false },
-      ],
+      skeletons: [{ id: "anny-adult-f", installed: false }],
       ctReference: false,
     });
   });
@@ -178,11 +175,10 @@ describe("GET /api/anatomy/status", () => {
   test("lists which placed copies of the s0859 skeleton are made here", async () => {
     const GET = createAnatomyStatusHandler({
       statAtlas: async () => true,
-      statSkeleton: async (frame) => frame === "hra-f",
+      statSkeleton: async (frame) => frame === "anny-adult-f",
     });
     expect((await (await GET()).json()).skeletons).toEqual([
-      { id: "hra-f", installed: true },
-      { id: "anny-adult-f", installed: false },
+      { id: "anny-adult-f", installed: true },
     ]);
   });
 
