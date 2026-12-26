@@ -1514,7 +1514,17 @@
   /* The anatomy's credit, one line in the card's bottom margin: it takes no
      room from the twin, however short the screen. */
   .recap-credit {
-    @apply text-muted-foreground absolute inset-x-6 bottom-0 truncate text-[0.6875rem] leading-4;
+    @apply text-muted-foreground absolute inset-x-6 bottom-0 text-[0.6875rem] leading-4;
+  }
+
+  .recap-credit > p {
+    @apply truncate;
+  }
+
+  /* A card whose twin sweeps between body and organs shows both credits on
+     the way: it keeps a second line free, so neither covers its words. */
+  .recap-body:has(> .recap-hero > .recap-credit[data-lines="2"]) {
+    @apply pb-8;
   }
 
   .recap-credit a {
@@ -3764,11 +3774,39 @@
   line-height: 1.45;
 }
 
-/* The anatomy's credit, under the footer line: the same small print, so a
-   visitor can read whose models the twin is drawn from. */
+/* The anatomy's credit, above the footer line: the same small print, so a
+   visitor can read whose models the twin is drawn from. An unseen copy of
+   the longest credit keeps its room from the start, so nothing moves as the
+   organs load, come and go. */
 .kiosk-credit {
-  margin-top: 0.35em;
+  display: grid;
+  margin-bottom: 0.35em;
   text-wrap: pretty;
+}
+
+.kiosk-credit::before {
+  content: attr(data-room);
+  visibility: hidden;
+}
+
+.kiosk-credit::before,
+.kiosk-credit > p {
+  grid-area: 1 / 1;
+}
+
+/* The synthetic body's credit, in the free corner beside its feet: over the
+   stage, not in the layout, so it takes no room from the beat's card. Narrow
+   enough to end before the feet on every kiosk size. */
+.kiosk-body-credit {
+  position: absolute;
+  bottom: 0.6em;
+  left: 4%;
+  width: 28%;
+  color: var(--muted-foreground);
+  font-size: clamp(0.8rem, 1.15vh, 3rem);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  pointer-events: none;
 }
 
 /* The day's beat, under the twin. */

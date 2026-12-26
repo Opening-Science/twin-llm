@@ -18,7 +18,7 @@ import { RecapCardBody } from "./recap-cards";
 import { PICKED_PERSON_COPY } from "../picked-person";
 import { RECAP_COPY as COPY } from "./recap-copy";
 import { RecapCopyProvider } from "./recap-copy-context";
-import { pictureAnatomyCredit } from "./recap-credit";
+import { pictureCredit } from "./recap-credit";
 import { recapLink } from "./recap-link";
 import {
   type Recap,
@@ -413,11 +413,11 @@ export const RecapStory = ({
     return poster ? { ...poster, footer: posterFooter } : null;
   };
 
-  /** Saved while the organs still show, the poster credits them. */
+  /** The poster credits what its picture shows: the organs, or the body. */
   const credited = (poster: Poster, picture: string | null): Poster =>
-    picture === null || organsInPicture.current === null
+    picture === null
       ? poster
-      : { ...poster, credit: pictureAnatomyCredit(organsInPicture.current) };
+      : { ...poster, credit: pictureCredit(organsInPicture.current) };
 
   const save = async () => {
     const element = cardElement.current;
