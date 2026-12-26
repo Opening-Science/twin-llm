@@ -77,15 +77,32 @@ const config = {
   },
 } satisfies NextConfig;
 
-/** Paths a standalone build never carries (see `nextConfigFor`). */
+/**
+ * Paths a standalone build never carries (see `nextConfigFor`). Next applies
+ * this list to pages and routes only, not to `instrumentation.ts`, so
+ * `scripts/build/check-standalone.ts` also reads what was really copied and
+ * fails the build on anything the server has no use for.
+ */
 export const STANDALONE_NEVER = [
-  "data/real/**",
+  // Personal data, scans and everything downloaded. The app's packaging puts
+  // the anatomy files it ships in place itself.
+  "data/**",
+  // Unpacked synthetic people, for `demo:load` and the command line.
+  ".synthea/**",
   "evaluation/runs/**",
   "evaluation/cache/**",
+  "evaluation/rater-sets/**",
+  "evaluation/rater-sheets/**",
   ".env*",
   // The made-up test files: the data import routes' trace reaches them, but
   // the app never reads them.
   "tests/**",
+  "**/*.test.ts",
+  "**/*.test.tsx",
+  // The image optimizer's library, with its LGPL binaries: the optimizer is
+  // off in this build, so nothing loads it.
+  "node_modules/sharp/**",
+  "node_modules/@img/**",
 ] as const;
 
 /**
@@ -103,9 +120,14 @@ export const nextConfigFor = (
     ? {
         ...config,
         output: "standalone",
-        // Never carried, whatever a trace finds: personal data, evaluation
+        // Never carried, whatever a page or route traces: data folders, evaluation
         // runs and their answer cache, local settings with secrets, and tests.
-        outputFileTracingExcludes: { "/*": [...STANDALONE_NEVER] },
+        // "next-server" is Next's own server, which it traces apart from the
+        // pages and which is where the image optimizer's library comes in.
+        outputFileTracingExcludes: {
+          "/*": [...STANDALONE_NEVER],
+          "next-server": [...STANDALONE_NEVER],
+        },
         // The app's bundle is read-only, and Next writes its caches into
         // `.next/cache` inside it: the image optimizer's (every image is
         // local, so it gains nothing) and the page and fetch cache's, which

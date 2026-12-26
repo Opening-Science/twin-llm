@@ -16,6 +16,7 @@ import type { ChatSettings, PromptSourceFacts, TurnState } from "./conversation"
 import { ConversationView } from "./conversation-view";
 import { EmptyState, IncognitoBanner } from "./empty-state";
 import { outputEntriesOf, OutputsPanel, useOutputsMode } from "./outputs-panel";
+import { PersonLinksProvider } from "./person-link";
 import { PromptBar } from "./prompt-bar";
 import { lastTurnEffort, lastTurnModelIds } from "./screen-rules";
 import { threadSubject, TwinCard, type TwinCardFocus } from "./twin-card";
@@ -188,39 +189,45 @@ export const CompareScreen = ({
             {empty ? (
               <EmptyState incognito={incognito} showToggle={threadId === undefined} />
             ) : (
-              <ConversationView
+              <PersonLinksProvider
+                dataMode={dataMode}
                 turns={turns}
-                catalog={catalog}
-                uncheckedAnswers={uncheckedAnswers}
-                twinAt={twinAt}
-                twinCard={
-                  <TwinCard
-                    threadId={conversation.threadId}
-                    dataMode={dataMode}
-                    bodyLoopConfigured={bodyLoopConfigured}
-                    prompts={turns.map((turn) => turn.prompt)}
-                    onClose={() => closeTwinCard(conversation.closeTwin, setTwinTurn)}
-                    onOrganPick={pickOrgan}
-                    focus={twinTurn}
-                  />
-                }
-                banner={incognito ? <IncognitoBanner /> : null}
-                compactCard={
-                  compact.card === null ? null : (
-                    <CompactDraftCard
-                      state={compact.card}
-                      onSaved={compact.saved}
-                      onClose={compact.close}
-                    />
-                  )
-                }
-                error={conversation.error}
-                onRetry={conversation.retry}
                 incognito={incognito}
-                localModelIds={localModelIds}
-                onChangeModel={conversation.changeModel}
-                onOrganPick={pickOrgan}
-              />
+              >
+                <ConversationView
+                  turns={turns}
+                  catalog={catalog}
+                  uncheckedAnswers={uncheckedAnswers}
+                  twinAt={twinAt}
+                  twinCard={
+                    <TwinCard
+                      threadId={conversation.threadId}
+                      dataMode={dataMode}
+                      bodyLoopConfigured={bodyLoopConfigured}
+                      prompts={turns.map((turn) => turn.prompt)}
+                      onClose={() => closeTwinCard(conversation.closeTwin, setTwinTurn)}
+                      onOrganPick={pickOrgan}
+                      focus={twinTurn}
+                    />
+                  }
+                  banner={incognito ? <IncognitoBanner /> : null}
+                  compactCard={
+                    compact.card === null ? null : (
+                      <CompactDraftCard
+                        state={compact.card}
+                        onSaved={compact.saved}
+                        onClose={compact.close}
+                      />
+                    )
+                  }
+                  error={conversation.error}
+                  onRetry={conversation.retry}
+                  incognito={incognito}
+                  localModelIds={localModelIds}
+                  onChangeModel={conversation.changeModel}
+                  onOrganPick={pickOrgan}
+                />
+              </PersonLinksProvider>
             )}
             {empty && conversation.error !== null ? (
               <p role="alert" className="text-destructive mt-6 text-center text-sm">

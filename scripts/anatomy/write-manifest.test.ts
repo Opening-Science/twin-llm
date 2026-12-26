@@ -40,19 +40,23 @@ describe("the anatomy manifest step after `next build`", () => {
   });
 
   test("a withheld setting replaces the licence-pending default", async () => {
-    const read = async (env: Record<string, string>) => {
+    const read = async (env: Record<string, string>, id: string) => {
       const { path, files } = await written({ TWINLLM_STANDALONE: "1", ...env });
       const manifest = JSON.parse(files.get(path ?? "") ?? "{}");
-      return manifest.files.find((file: { id: string }) => file.id === "bodyparts3d")
-        .delivery;
+      return manifest.files.find((file: { id: string }) => file.id === id).delivery;
     };
-    expect(await read({})).toBe("unavailable");
-    expect(await read({ TWINLLM_ANATOMY_WITHHELD: "" })).toBe("fetch");
+    expect(await read({}, "nerves.hra-f")).toBe("unavailable");
+    expect(await read({}, "bodyparts3d")).toBe("fetch");
+    const none = { TWINLLM_ANATOMY_WITHHELD: "" };
+    expect(await read(none, "nerves.hra-f")).toBe("fetch");
+    const atlas = { TWINLLM_ANATOMY_WITHHELD: "bodyparts3d" };
+    expect(await read(atlas, "bodyparts3d")).toBe("unavailable");
+    expect(await read(atlas, "nerves.hra-f")).toBe("fetch");
   });
 
   test("offers to download exactly what anatomy:fetch downloads", async () => {
     // The same pins: what `anatomy:fetch` fetches with no selection is what the
-    // manifest marks "fetch" with nothing withheld (the skeleton has no address yet).
+    // manifest marks "fetch" with nothing withheld.
     const names: string[] = [];
     await runAnatomyFetch(
       ["--check"],
