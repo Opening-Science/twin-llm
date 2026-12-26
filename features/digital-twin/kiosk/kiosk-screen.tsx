@@ -10,7 +10,6 @@ import {
   useSyncExternalStore,
 } from "react";
 
-import { type AtlasId } from "@/packages/anatomy/manifest";
 import { type KioskDay } from "@/packages/query-tools/kiosk-day";
 import { type DayReading } from "@/packages/query-tools/day-beats";
 import { type MockNight } from "@/packages/query-tools/mock-night";
@@ -21,7 +20,6 @@ import {
   KIOSK_ATTRACT,
   KIOSK_ATTRACT_NOTE,
   KIOSK_FOOTER,
-  kioskAnatomyCredit,
   KIOSK_NEEDS_WEBGL,
   KIOSK_NEXT,
   KIOSK_START,
@@ -29,10 +27,12 @@ import {
   KIOSK_TITLE,
   kioskHintText,
 } from "./kiosk-copy";
+import { KioskAnatomyCredit, KioskBodyCredit } from "./kiosk-credits";
 import { beatFocus } from "../day/kiosk/beat-focus";
 import { kioskHint } from "./kiosk-hint";
 import { ATTRACT, type KioskEvent, kioskSession } from "./kiosk-session";
 import { type KioskInput, keyboardTrigger, type KioskTrigger } from "./kiosk-trigger";
+import { NOTHING_SHOWN, type TwinShown } from "./twin-shown";
 
 const KioskTwin = dynamic(() => import("./kiosk-twin").then((mod) => mod.KioskTwin), {
   ssr: false,
@@ -127,9 +127,8 @@ export const KioskScreen = ({
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   }, [playing, resets]);
 
-  // The atlas the twin's organs are drawn from, for the credit under the footer.
-  const [atlas, setAtlas] = useState<AtlasId | null>(null);
-  const credit = kioskAnatomyCredit(atlas);
+  // Each credit shows while its model is drawn (#1283).
+  const [shown, setShown] = useState<TwinShown>(NOTHING_SHOWN);
 
   return (
     <div className="kiosk dark" data-phase={session.phase}>
@@ -139,7 +138,10 @@ export const KioskScreen = ({
       </header>
       <div className="kiosk-stage">
         {webgl ? (
-          <KioskTwin focus={focus} onAtlas={setAtlas} />
+          <>
+            <KioskTwin focus={focus} onShown={setShown} />
+            <KioskBodyCredit shown={shown} />
+          </>
         ) : hydrated ? (
           <p className="kiosk-twin-note">{KIOSK_NEEDS_WEBGL}</p>
         ) : null}
@@ -168,8 +170,8 @@ export const KioskScreen = ({
         )}
       </div>
       <footer className="kiosk-foot">
+        <KioskAnatomyCredit shown={shown} />
         <p>{KIOSK_FOOTER}</p>
-        {credit ? <p className="kiosk-credit">{credit}</p> : null}
       </footer>
       {/* The whole screen is the one control: a press starts the day or goes on. */}
       <button

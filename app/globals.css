@@ -78,10 +78,6 @@
   scrollbar-gutter: stable;
 }
 
-.twin-header-actions .twin-day-date-picker {
-  position: static;
-}
-
 /* Twin Replay and Twin Recap on Your Twin; Your Day's date tools and Close
    replay in the same place, so the header keeps its height across both. */
 .twin-header-actions {
@@ -98,10 +94,6 @@
 
 .twin-header-actions > div:empty {
   display: none;
-}
-
-.twin-header-actions .twin-day-date-popover {
-  inset-inline: auto 0;
 }
 
 /* Too narrow for the title and Your Day's tools on one line: two rows on both
@@ -1514,7 +1506,17 @@
   /* The anatomy's credit, one line in the card's bottom margin: it takes no
      room from the twin, however short the screen. */
   .recap-credit {
-    @apply text-muted-foreground absolute inset-x-6 bottom-0 truncate text-[0.6875rem] leading-4;
+    @apply text-muted-foreground absolute inset-x-6 bottom-0 text-[0.6875rem] leading-4;
+  }
+
+  .recap-credit > p {
+    @apply truncate;
+  }
+
+  /* A card whose twin sweeps between body and organs shows both credits on
+     the way: it keeps a second line free, so neither covers its words. */
+  .recap-body:has(> .recap-hero > .recap-credit[data-lines="2"]) {
+    @apply pb-8;
   }
 
   .recap-credit a {
@@ -3764,11 +3766,39 @@
   line-height: 1.45;
 }
 
-/* The anatomy's credit, under the footer line: the same small print, so a
-   visitor can read whose models the twin is drawn from. */
+/* The anatomy's credit, above the footer line: the same small print, so a
+   visitor can read whose models the twin is drawn from. An unseen copy of
+   the longest credit keeps its room from the start, so nothing moves as the
+   organs load, come and go. */
 .kiosk-credit {
-  margin-top: 0.35em;
+  display: grid;
+  margin-bottom: 0.35em;
   text-wrap: pretty;
+}
+
+.kiosk-credit::before {
+  content: attr(data-room);
+  visibility: hidden;
+}
+
+.kiosk-credit::before,
+.kiosk-credit > p {
+  grid-area: 1 / 1;
+}
+
+/* The synthetic body's credit, in the free corner beside its feet: over the
+   stage, not in the layout, so it takes no room from the beat's card. Narrow
+   enough to end before the feet on every kiosk size. */
+.kiosk-body-credit {
+  position: absolute;
+  bottom: 0.6em;
+  left: 4%;
+  width: 28%;
+  color: var(--muted-foreground);
+  font-size: clamp(0.8rem, 1.15vh, 3rem);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  pointer-events: none;
 }
 
 /* The day's beat, under the twin. */
@@ -4402,6 +4432,36 @@
   border: 0;
   border-top: 1px solid var(--border);
   margin: 0;
+}
+/* The scan page's picture (redesign drawing 4-scan-page): one black stage, the card's
+   corner, with the direction on top, the slice between Right and Left, and View with the
+   slider at the foot. It carries .dark, so its controls take the dark theme's colours. */
+.scan-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-row);
+  border-radius: var(--radius-xl);
+  background: #000; /* a CT picture is read on black, in both themes */
+  color: var(--foreground);
+  padding: var(--card-pad-narrow);
+}
+.scan-stage .segmented {
+  border-color: transparent;
+  background: rgb(255 255 255 / 0.1);
+}
+.scan-stage .segmented-item[aria-pressed="true"] {
+  background: #fff;
+  color: #000;
+}
+/* Here View sits in the stage's foot row, not over the picture. */
+.scan-stage .twin-view-button {
+  position: static;
+  box-shadow: none;
+}
+@media (width >= 40rem) {
+  .scan-stage {
+    padding: var(--card-pad);
+  }
 }
 /* On a phone or any touch screen the rows are taller for a finger; a phone shows no keys. */
 @media (pointer: coarse) {

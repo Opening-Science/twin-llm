@@ -10,7 +10,12 @@ import {
   signalText,
   VIEW_DEPTHS,
 } from "./day-beat";
-import { GLUCOSE_PROFILES, type RedWindow, WINDOW_EVENT } from "./day-beats";
+import {
+  DAY_THRESHOLDS,
+  GLUCOSE_PROFILES,
+  type RedWindow,
+  WINDOW_EVENT,
+} from "./day-beats";
 
 /**
  * The kiosk's view of one day: what open-twin-xr reads to play a day on the
@@ -116,7 +121,7 @@ export type KioskDaySource = Readonly<{
   profile: (typeof GLUCOSE_PROFILES)[number];
   beats: readonly DayBeat[];
   red_windows: readonly RedWindow[];
-  thresholds: Readonly<{ status: "placeholder"; reviewer: string }>;
+  thresholds: Readonly<{ status: "placeholder" }>;
   activity: "recorded" | "not recorded";
   timezone: "UTC";
 }>;
@@ -159,7 +164,8 @@ export const toKioskDay = (result: KioskDaySource): KioskDay =>
     })),
     thresholds: {
       status: result.thresholds.status,
-      reviewer: result.thresholds.reviewer,
+      // The contract names the reviewer; the tool results do not.
+      reviewer: DAY_THRESHOLDS.reviewer,
     },
     activity: result.activity,
     timezone: result.timezone,
