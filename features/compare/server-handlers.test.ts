@@ -130,6 +130,7 @@ describe("suggested questions (SERVER-SPEC 3.9)", () => {
         },
       ],
     }),
+    wearablesOff: async () => false,
     loadWearables: async () => null,
     wearableCoverage: async () => {
       throw new Error("not in synthetic mode");
@@ -140,6 +141,32 @@ describe("suggested questions (SERVER-SPEC 3.9)", () => {
   });
   const ask = (handler: (request: Request) => Promise<Response>) =>
     handler(new Request("http://localhost/api/chat/suggestions"));
+
+  test("with the wearable source off, no wearable is read and nothing is suggested", async () => {
+    const read: string[] = [];
+    const answer = async (off: boolean) => {
+      const response = await ask(
+        createSuggestionsHandler(
+          deps({
+            dataMode: () => "personal",
+            wearablesOff: async (actor) => {
+              read.push(`switch ${actor}`);
+              return off;
+            },
+            loadWearables: async (actor) => {
+              read.push(`wearables ${actor}`);
+              return null;
+            },
+          }),
+        ),
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual(NO_SUGGESTIONS);
+      return read.splice(0);
+    };
+    expect(await answer(true)).toEqual(["switch actor-1"]);
+    expect(await answer(false)).toEqual(["switch actor-1", "wearables actor-1"]);
+  });
 
   test("signed out or a refused read: 200 empty; a thrown error: 502 empty", async () => {
     const out = await ask(

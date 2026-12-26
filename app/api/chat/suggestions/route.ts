@@ -1,7 +1,9 @@
 import { createSuggestionsHandler } from "@/features/compare/suggestions-handler";
 import { wearableReadings } from "@/features/chat/show-view-tool";
+import { wearableReadingsOff } from "@/features/chat/wearable-context";
 import { personLabel } from "@/features/digital-twin/biomarkers/cohort-handler";
 import { getLatestGoogleHealthSummary } from "@/features/google-health/connection";
+import { loadChatDisabledSources } from "@/features/onboarding/onboarding-store";
 import { getLatestOuraSummary } from "@/features/oura/connection";
 import { getLatestWhoopSummary } from "@/features/whoop/connection";
 import { resolveActorId } from "@/infrastructure/auth-actor";
@@ -37,6 +39,13 @@ export const GET = withUnlocked(
       return first ? { ref: first.subjectRef, label: personLabel(0) } : null;
     },
     cohortCoverage: (scope, input) => runCoverage(scope, input),
+    wearablesOff: async (actor) => {
+      const appUserId = await findAppUserId(actor);
+      return (
+        appUserId !== null &&
+        wearableReadingsOff(await loadChatDisabledSources(appUserId))
+      );
+    },
     loadWearables: async (actor) => {
       const appUserId = await findAppUserId(actor);
       if (!appUserId) return null;

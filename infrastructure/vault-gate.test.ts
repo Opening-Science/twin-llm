@@ -2,10 +2,10 @@ import { describe, expect, test } from "bun:test";
 
 import {
   checkVault,
-  cookieValue,
   createWithUnlocked,
   LOCKED_MESSAGE,
   NOT_SET_UP_MESSAGE,
+  unlockTokens,
   type VaultGateDeps,
   type VaultSetupState,
 } from "./vault-gate";
@@ -123,11 +123,75 @@ describe("the unlock gate (#142)", () => {
   });
 });
 
-describe("cookieValue", () => {
-  test("finds one cookie by exact name", () => {
-    expect(cookieValue("a=1; twinllm_unlock=tok; b=2", "twinllm_unlock")).toBe("tok");
-    expect(cookieValue("x_twinllm_unlock=tok", "twinllm_unlock")).toBe(null);
-    expect(cookieValue("twinllm_unlock=", "twinllm_unlock")).toBe(null);
-    expect(cookieValue(null, "twinllm_unlock")).toBe(null);
+describe("one reading of the unlock cookie for every reader", () => {
+  const GOOD = "right";
+  const KEY = Buffer.alloc(32, 1);
+  const request = (cookie: string) =>
+    new Request("http://localhost/x", { headers: { cookie } });
+
+  test("the copies in header order, each value once, empty ones left out", () => {
+    expect(unlockTokens(`a=1; twinllm_unlock=${GOOD}; b=2`)).toEqual([GOOD]);
+    expect(unlockTokens(`twinllm_unlock=${GOOD}; twinllm_unlock=${GOOD}`)).toEqual([
+      GOOD,
+    ]);
+    expect(unlockTokens(`twinllm_unlock=stale; twinllm_unlock=${GOOD}`)).toEqual([
+      "stale",
+      GOOD,
+    ]);
+    expect(unlockTokens("x_twinllm_unlock=tok; twinllm_unlock=")).toEqual([]);
+    expect(unlockTokens(null)).toEqual([]);
+  });
+
+  test("a stray copy in either order: the page gate and a route both open", async () => {
+    const { deps, sessions } = setup();
+    sessions.open("actor-a", "0123456789abcdef", KEY, GOOD);
+    const route = createWithUnlocked(() => deps)(async () => new Response("ok"));
+    for (const header of [
+      `twinllm_unlock=${GOOD}; twinllm_unlock=stale`,
+      `twinllm_unlock=stale; twinllm_unlock=${GOOD}`,
+    ]) {
+      expect((await checkVault(deps, unlockTokens(header))).ok).toBe(true);
+      expect((await route(request(header))).status).toBe(200);
+    }
+  });
+
+  test("a stray copy with a narrower path: the page gets two, the route one, both open", async () => {
+    const { deps, sessions } = setup();
+    sessions.open("actor-a", "0123456789abcdef", KEY, GOOD);
+    const route = createWithUnlocked(() => deps)(async () => new Response("ok"));
+    // The browser sends the more specific path first.
+    const page = await checkVault(
+      deps,
+      unlockTokens(`twinllm_unlock=stray; twinllm_unlock=${GOOD}`),
+    );
+    const api = await route(request(`twinllm_unlock=${GOOD}`));
+    expect([page.ok, api.status]).toEqual([true, 200]);
+  });
+
+  test("no copy that matches opens nothing, for the page and the route alike", async () => {
+    const { deps, sessions } = setup();
+    sessions.open("actor-a", "0123456789abcdef", KEY, GOOD);
+    const route = createWithUnlocked(() => deps)(async () => new Response("ok"));
+    const header = "twinllm_unlock=one; twinllm_unlock=two";
+    expect((await checkVault(deps, unlockTokens(header))).ok).toBe(false);
+    expect((await route(request(header))).status).toBe(423);
+  });
+
+  test("a matching copy after many stray ones still opens", async () => {
+    const { deps, sessions } = setup();
+    sessions.open("actor-a", "0123456789abcdef", KEY, GOOD);
+    const strays = Array.from({ length: 12 }, (_, n) => `twinllm_unlock=s${n}`);
+    const header = [...strays, `twinllm_unlock=${GOOD}`].join("; ");
+    expect(unlockTokens(header)).toHaveLength(13);
+    expect((await checkVault(deps, unlockTokens(header))).ok).toBe(true);
+  });
+
+  test("a stray copy does not keep an idle session open", async () => {
+    const { deps, sessions, advance, idleLocked } = setup();
+    sessions.open("actor-a", "0123456789abcdef", KEY, GOOD);
+    advance(IDLE);
+    const header = `twinllm_unlock=stale; twinllm_unlock=${GOOD}`;
+    expect(await checkVault(deps, unlockTokens(header))).toMatchObject({ status: 423 });
+    expect(idleLocked).toEqual(["actor-a"]);
   });
 });
