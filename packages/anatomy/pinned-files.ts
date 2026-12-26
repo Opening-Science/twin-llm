@@ -96,7 +96,7 @@ export const effectPin = (entry: EffectEntry): PinnedFile => ({
   bytes: entry.bytes,
   sha256: entry.sha256,
   attribution: entry.attribution,
-  licenceUrl: null,
+  licenceUrl: entry.licenceUrl,
   redirectHosts: EFFECTS_RELEASE_HOSTS,
   fallback: `It comes from release ${EFFECTS_RELEASE_TAG}.`,
 });

@@ -14,9 +14,8 @@
  * on the website without the peripheral nerves. The male donor's genital
  * vessels and the vessels inside the heart are left out, as on the website.
  *
- * The file is a BodyParts3D derivative and carries its credit (NOTICE). Until
- * DBCLS confirms the relicence in writing, the worst case is share-alike under
- * CC BY-SA 2.1 JP on this model file, never on this code.
+ * The file is a BodyParts3D derivative, used under CC BY 4.0, and carries its
+ * credit (NOTICE).
  */
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
@@ -100,7 +99,7 @@ export const exportVessels = async (vessels: Mesh): Promise<Uint8Array> => {
   mesh.name = vessels.name || "bloodvasculature";
   mesh.userData = {
     credit:
-      "BodyParts3D, © The Database Center for Life Science, CC BY 4.0 (relicence from CC BY-SA 2.1 JP awaiting DBCLS's written confirmation); fitted to the HuBMAP Human Reference Atlas female (CC BY 4.0) by TwinLLM",
+      "BodyParts3D, © The Database Center for Life Science, CC BY 4.0; fitted to the HuBMAP Human Reference Atlas female (CC BY 4.0) by TwinLLM",
   };
   scene.add(mesh);
   const out = await new GLTFExporter().parseAsync(scene, { binary: true });

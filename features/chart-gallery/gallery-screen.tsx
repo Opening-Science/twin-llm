@@ -21,6 +21,7 @@ import {
   ResearchFigure,
   ScoreRing,
   StreakGrid,
+  TrendTile,
   VENDOR_LOGOS,
   WeeklyBars,
   type IntervalLane,
@@ -49,6 +50,7 @@ import {
   SLEEP_PARTS_READ,
   STREAK_READ,
   STREAK_TODAY,
+  TREND_HEART,
   WEEK_STEPS,
   WEEK_STEPS_AVERAGE,
   WEEK_STEPS_READOUTS,
@@ -699,6 +701,38 @@ export const GalleryScreen = () => (
         </InsightCard>
       </div>
     </section>
+
+    <Row
+      name="C20 Trend tile"
+      note="Today and usual as numbers, a small line of the days, the usual range as a grey band. A day without a reading is a gap. Try: hover or drag, arrow keys."
+      render={(state) => (
+        <InsightCard
+          category="heart"
+          state={state}
+          label="Heart: Resting"
+          interactive={state === "default"}
+          sentence={
+            state === "empty"
+              ? "Your resting heart rate appears here once your device syncs."
+              : "Your resting heart rate today is 57 beats per minute, above your usual."
+          }
+        >
+          <TrendTile
+            category="heart"
+            state={state}
+            label="Heart: Resting"
+            today={{ label: "7 Nov 2026", value: "57 bpm" }}
+            reference={{ label: "Usual (12 days)", value: "54 bpm" }}
+            days={TREND_HEART}
+            band={{ low: 52, high: 56, label: "Usual range 52 to 56 bpm" }}
+            span="Last 14 days"
+            axis={["25 Oct", "7 Nov"]}
+            missing="No reading"
+            measure="Heart: Resting"
+          />
+        </InsightCard>
+      )}
+    />
 
     <section className="flex flex-col gap-3">
       <header>

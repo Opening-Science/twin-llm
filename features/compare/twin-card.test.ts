@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 import { incognitoTooltip } from "./empty-state";
-import { threadSubject } from "./twin-card";
+import { threadSubject, TwinCard } from "./twin-card";
 
 describe("the /twin card's subject (SPEC 7.7)", () => {
   test("synthetic: the Demo, on the person the latest prompt names", () => {
@@ -21,6 +23,23 @@ describe("the /twin card's subject (SPEC 7.7)", () => {
 
   test("personal: the viewer's own default", () => {
     expect(threadSubject("personal", ["anything"])).toEqual({});
+  });
+});
+
+describe("the /twin card's layout", () => {
+  test("it holds the same body card as an answer, so both follow one set of rules", () => {
+    const html = renderToStaticMarkup(
+      createElement(TwinCard, {
+        threadId: null,
+        dataMode: "synthetic",
+        bodyLoopConfigured: false,
+        prompts: [],
+        onClose: () => undefined,
+      }),
+    );
+    expect(html).toContain(
+      'class="compare-twin-body @container/viewbody"><div class="compare-view-body">',
+    );
   });
 });
 

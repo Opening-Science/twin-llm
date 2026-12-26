@@ -56,14 +56,17 @@ describe("the Mac app's anatomy manifest", () => {
     );
   });
 
-  test("holds back BodyParts3D and what is baked from it until its licence is settled", () => {
+  test("downloads BodyParts3D and the glucose particles; a setting can still hold them back", () => {
     const delivery = (withheld?: readonly string[]) =>
       new Map(anatomyManifest(pins, [], withheld).files.map((f) => [f.id, f.delivery]));
-    expect(delivery().get("bodyparts3d")).toBe("unavailable");
-    expect(delivery().get("glucose-particles")).toBe("unavailable");
+    expect(LICENCE_PENDING).toEqual(["nerves.hra-f", "nerves.hra-m"]);
+    expect(delivery().get("bodyparts3d")).toBe("fetch");
+    expect(delivery().get("glucose-particles")).toBe("fetch");
     expect(delivery().get("hra-f")).toBe("fetch");
     expect(delivery().get("anny-adult-f")).toBe("fetch");
-    expect(delivery([]).get("bodyparts3d")).toBe("fetch");
+    const held = delivery(["bodyparts3d", "glucose-particles"]);
+    expect(held.get("bodyparts3d")).toBe("unavailable");
+    expect(held.get("glucose-particles")).toBe("unavailable");
     expect(() => anatomyManifest(pins, [], ["bodyparts3x"])).toThrow(
       "TWINLLM_ANATOMY_WITHHELD names no anatomy file",
     );
@@ -78,6 +81,15 @@ describe("the Mac app's anatomy manifest", () => {
     expect(unavailable).toContain("nerves.hra-m");
     expect(unavailable).toContain("anny-adult-f.hra-f.fitted");
     expect(files.find(({ id }) => id === "s0859")?.delivery).toBe("fetch");
+  });
+
+  test("every download made from CC BY work carries its licence address", () => {
+    const files = new Map(anatomyManifest(pins, []).files.map((f) => [f.id, f]));
+    for (const id of ["bodyparts3d", "hra-f", "hra-m", "glucose-particles", "s0859"]) {
+      expect(files.get(id)?.licenceUrl).toBe(
+        "https://creativecommons.org/licenses/by/4.0/",
+      );
+    }
   });
 
   test("ships inside the app only what the build setting names", () => {

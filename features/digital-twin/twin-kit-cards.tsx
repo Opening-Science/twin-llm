@@ -18,6 +18,7 @@ import { YOUR_TEN_DAYS_COPY } from "./twin-page-copy";
 
 const COPY = YOUR_TEN_DAYS_COPY;
 
+/** The organ system, above its card: below, it would read as the next card's heading. */
 const System = ({ name }: Readonly<{ name: string }>) => (
   <p className="text-muted-foreground font-mono text-xs">{name}</p>
 );
@@ -41,6 +42,7 @@ const MeasuredCards = ({ kit }: Readonly<{ kit: MeasuredKit }>) => {
     system: string,
   ) => (
     <div key={label}>
+      <System name={system} />
       <PairCard
         label={label}
         name={name}
@@ -50,7 +52,6 @@ const MeasuredCards = ({ kit }: Readonly<{ kit: MeasuredKit }>) => {
         when={value.day ? onDay(value.day) : COPY.lastNightWords}
         todayLabel={COPY.latest}
       />
-      <System name={system} />
     </div>
   );
   return (
@@ -101,6 +102,7 @@ export const TwinKitCards = ({
   return (
     <div className="twin-kit-cards">
       <div>
+        <System name={SYSTEM_LABEL.cardiovascular} />
         <PairCard
           label={COPY.label.resting}
           name="resting heart rate"
@@ -109,9 +111,9 @@ export const TwinKitCards = ({
           usual={today.resting.usual}
           when={COPY.lastNightWords}
         />
-        <System name={SYSTEM_LABEL.cardiovascular} />
       </div>
       <div>
+        <System name={SYSTEM_LABEL.nervous} />
         <PairCard
           label={COPY.label.hrv}
           name="HRV"
@@ -120,15 +122,14 @@ export const TwinKitCards = ({
           usual={today.hrv.usual}
           when={COPY.lastNightWords}
         />
-        <System name={SYSTEM_LABEL.nervous} />
       </div>
       <div>
+        <System name={SYSTEM_LABEL.nervous} />
         <ScoreCard score={today.score} gap={today.scoreGap} when={COPY.lastNightWords} />
-        <System name={SYSTEM_LABEL.nervous} />
       </div>
       <div>
-        <StepsCard steps={today.steps} when={COPY.todayWords} />
         <System name={SYSTEM_LABEL.musculoskeletal} />
+        <StepsCard steps={today.steps} when={COPY.todayWords} />
       </div>
     </div>
   );

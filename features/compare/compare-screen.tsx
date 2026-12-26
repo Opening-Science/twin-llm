@@ -16,6 +16,7 @@ import type { ChatSettings, PromptSourceFacts, TurnState } from "./conversation"
 import { ConversationView } from "./conversation-view";
 import { EmptyState, IncognitoBanner } from "./empty-state";
 import { outputEntriesOf, OutputsPanel, useOutputsMode } from "./outputs-panel";
+import { PersonLinksProvider } from "./person-link";
 import { PromptBar } from "./prompt-bar";
 import { lastTurnEffort, lastTurnModelIds } from "./screen-rules";
 import { threadSubject, TwinCard, type TwinCardFocus } from "./twin-card";
@@ -188,39 +189,45 @@ export const CompareScreen = ({
             {empty ? (
               <EmptyState incognito={incognito} showToggle={threadId === undefined} />
             ) : (
-              <ConversationView
+              <PersonLinksProvider
+                dataMode={dataMode}
                 turns={turns}
-                catalog={catalog}
-                uncheckedAnswers={uncheckedAnswers}
-                twinAt={twinAt}
-                twinCard={
-                  <TwinCard
-                    threadId={conversation.threadId}
-                    dataMode={dataMode}
-                    bodyLoopConfigured={bodyLoopConfigured}
-                    prompts={turns.map((turn) => turn.prompt)}
-                    onClose={() => closeTwinCard(conversation.closeTwin, setTwinTurn)}
-                    onOrganPick={pickOrgan}
-                    focus={twinTurn}
-                  />
-                }
-                banner={incognito ? <IncognitoBanner /> : null}
-                compactCard={
-                  compact.card === null ? null : (
-                    <CompactDraftCard
-                      state={compact.card}
-                      onSaved={compact.saved}
-                      onClose={compact.close}
-                    />
-                  )
-                }
-                error={conversation.error}
-                onRetry={conversation.retry}
                 incognito={incognito}
-                localModelIds={localModelIds}
-                onChangeModel={conversation.changeModel}
-                onOrganPick={pickOrgan}
-              />
+              >
+                <ConversationView
+                  turns={turns}
+                  catalog={catalog}
+                  uncheckedAnswers={uncheckedAnswers}
+                  twinAt={twinAt}
+                  twinCard={
+                    <TwinCard
+                      threadId={conversation.threadId}
+                      dataMode={dataMode}
+                      bodyLoopConfigured={bodyLoopConfigured}
+                      prompts={turns.map((turn) => turn.prompt)}
+                      onClose={() => closeTwinCard(conversation.closeTwin, setTwinTurn)}
+                      onOrganPick={pickOrgan}
+                      focus={twinTurn}
+                    />
+                  }
+                  banner={incognito ? <IncognitoBanner /> : null}
+                  compactCard={
+                    compact.card === null ? null : (
+                      <CompactDraftCard
+                        state={compact.card}
+                        onSaved={compact.saved}
+                        onClose={compact.close}
+                      />
+                    )
+                  }
+                  error={conversation.error}
+                  onRetry={conversation.retry}
+                  incognito={incognito}
+                  localModelIds={localModelIds}
+                  onChangeModel={conversation.changeModel}
+                  onOrganPick={pickOrgan}
+                />
+              </PersonLinksProvider>
             )}
             {empty && conversation.error !== null ? (
               <p role="alert" className="text-destructive mt-6 text-center text-sm">
@@ -236,7 +243,13 @@ export const CompareScreen = ({
             // subtitle from lg, so a narrow window never draws it over that text
             // (#1122); on a phone it stays pinned, so the suggestions opened with
             // "More" never push it out of view.
-            empty ? "max-lg:sticky max-lg:bottom-0" : "sticky bottom-0",
+            // With only the twin open the suggestions are still in this area, too tall to
+            // pin over the card, so it follows the card until the first question.
+            empty
+              ? "max-lg:sticky max-lg:bottom-0"
+              : turns.length === 0
+                ? undefined
+                : "sticky bottom-0",
             hasPanel &&
               (enlarged ? "xl:pr-[calc(30rem+3rem)]" : "xl:pr-[calc(18rem+3rem)]"),
           )}
