@@ -43,7 +43,14 @@ const serverOffer = (): ModeOffer => NO_OFFER;
  * page nor the app can read the preset. Inside the Mac app it links to Display
  * settings; in a Mac browser it shows the steps; elsewhere it shows nothing.
  */
-export const ScreenModeBar = ({ initialOffer }: { initialOffer?: ModeOffer }) => {
+export const ScreenModeBar = ({
+  initialOffer,
+  bare = false,
+}: {
+  initialOffer?: ModeOffer;
+  /** Drawn as a group of View, which is already a card: a rule above, no frame. */
+  bare?: boolean;
+}) => {
   const detected = useSyncExternalStore(noSubscription, readOffer, serverOffer);
   const offer = initialOffer ?? detected;
   const [stepsOpen, setStepsOpen] = useState(false);
@@ -66,7 +73,11 @@ export const ScreenModeBar = ({ initialOffer }: { initialOffer?: ModeOffer }) =>
   return (
     <section
       aria-label="Medical imaging mode"
-      className="surface flex flex-col gap-3 p-4 text-sm"
+      className={
+        bare
+          ? "twin-view-group flex flex-col gap-3 py-3 text-sm"
+          : "surface flex flex-col gap-3 p-4 text-sm"
+      }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-medium">{offer.likely ? MODE_LIKELY : MODE_MAYBE}</p>
