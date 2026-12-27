@@ -291,8 +291,10 @@ its heart (`twinCtHref`). The view exists for the female demo body only, so the 
 opens on her, whoever the page would show, for that visit; nothing is saved, and Twin
 Recap and Twin Replay follow as above. The heart is the one organ it can turn to
 (`CT_FOCUS_ORGANS`): any other of the seven opens in the atlas on the demo body. Where
-the build is not installed, the heart opens in the atlas too, and one line says so. An
-unknown view, or another subject, opens Body as usual.
+the build is not installed, the heart opens in the atlas too, and its card says so. An
+unknown view, or another subject, opens Body as usual. The
+view's own note stands with the anatomy notices, outside View, as a link opens the view
+without opening View.
 
 ## Environment
 
