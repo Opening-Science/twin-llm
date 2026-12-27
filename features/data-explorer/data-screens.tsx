@@ -29,6 +29,7 @@ import { loadReadingCounts, type ReadingDeps } from "./reading-reads";
 import { SubjectCharts } from "./subject-charts";
 import { subjectOverview } from "./subject-series";
 import { subjectStory } from "./subject-story";
+import { SubjectTitle } from "./subject-title";
 import { parseSubjectQuery } from "./subject-table";
 import { SubjectsTable } from "./subjects-table";
 import { trainingFileDeps } from "./training-file-ports";
@@ -189,7 +190,7 @@ export const SubjectScreen = async ({
               </Link>
             </span>
           </div>
-          <h2 className="mt-4 font-mono text-base break-all">{result.subject.ref}</h2>
+          <SubjectTitle name={result.subject.name} subjectRef={result.subject.ref} />
           <p className="mt-2 max-w-3xl text-[15px] leading-relaxed">
             {subjectStory(
               subjectOverview(result.subject.series),

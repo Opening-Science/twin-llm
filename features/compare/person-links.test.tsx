@@ -8,6 +8,9 @@ import {
 } from "@/features/digital-twin/biomarkers/cohort-handler";
 import { loadCohortPeople } from "@/features/digital-twin/biomarkers/cohort-client";
 
+import type { ChatView } from "@/infrastructure/chat-view";
+
+import { ViewFigure } from "./answer-views";
 import type { TurnState } from "./conversation";
 import { NumberText } from "./number-text";
 import { PersonLinksValue, PersonText, wantsPeople } from "./person-link";
@@ -178,6 +181,50 @@ describe("the link in the answer", () => {
   });
 });
 
+const heartRate = (subject: string | null): ChatView => ({
+  id: "view-1",
+  kind: "chart.timeseries",
+  title: "Heart rate",
+  spec: {
+    measure: "8867-4",
+    label: "Heart rate",
+    unit: "/min",
+    subject,
+    window: { start: "2026-01-01", end: "2026-01-31" },
+    points: [{ at: "2026-01-10", value: 62 }],
+  },
+  sourceAuditIds: ["1"],
+});
+
+describe("a view's caption (#1303)", () => {
+  const caption = (subject: string | null, people = PEOPLE) =>
+    (
+      renderToStaticMarkup(
+        createElement(
+          PersonLinksValue,
+          { value: { people, newTab: false } },
+          createElement(ViewFigure, { view: heartRate(subject) }),
+        ),
+      ).match(/<figcaption.*?<\/figcaption>/s)?.[0] ?? ""
+    )
+      .split(/<[^>]*>/)
+      .join("|");
+
+  test("names the person as the answer's link does", () => {
+    const link = answerHtml(`For ${BEN}`, [BEN]);
+    expect(link).toContain("Synthetic person 2");
+    expect(link).toContain("· 29bbf0<");
+    expect(caption(BEN)).toContain("Synthetic person 2 · 29bbf0");
+    expect(caption(BEN.toUpperCase())).toContain("Synthetic person 2 · 29bbf0");
+  });
+
+  test("gives the ref alone for someone outside the list, or before it is read", () => {
+    expect(caption(STRANGER)).toContain("subject deadbe|");
+    expect(caption(BEN, new Map())).toContain("subject 29bbf0|");
+    expect(caption(null)).not.toMatch(/subject|Synthetic/);
+  });
+});
+
 describe("when the list of people is read", () => {
   const turn = (refs: readonly string[] | undefined): TurnState => ({
     id: "turn-1",
@@ -200,6 +247,16 @@ describe("when the list of people is read", () => {
     expect(wantsPeople("synthetic", [turn([])])).toBe(false);
     expect(wantsPeople("synthetic", [turn(undefined)])).toBe(false);
     expect(wantsPeople("synthetic", [])).toBe(false);
+  });
+
+  test("once a view is about someone, though the text names no one", () => {
+    const drawn = (view: ChatView): TurnState => {
+      const asked = turn([]);
+      return { ...asked, answers: asked.answers.map((a) => ({ ...a, views: [view] })) };
+    };
+    expect(wantsPeople("synthetic", [drawn(heartRate(ANN))])).toBe(true);
+    expect(wantsPeople("synthetic", [drawn(heartRate(null))])).toBe(false);
+    expect(wantsPeople("personal", [drawn(heartRate(ANN))])).toBe(false);
   });
 
   test("never in personal mode, whatever its answers name", () => {
