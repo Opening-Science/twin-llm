@@ -219,7 +219,11 @@ const main = async () => {
     ]);
     const states = {
       before: still,
-      "hips only": await exportStillBody({ ...body, arms: [], hands: [] }, rigged, still),
+      "hips only": await exportStillBody(
+        { ...body, arms: [], hands: [], feet: [] },
+        rigged,
+        still,
+      ),
       exported: await exportStillBody(body, rigged, still),
     };
     const measured = await Promise.all(

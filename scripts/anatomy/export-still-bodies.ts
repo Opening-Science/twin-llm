@@ -5,8 +5,8 @@
  * Usage (from repo root, after `bun run anatomy:fetch`):
  *   bun run anatomy:export-still-bodies [folder]
  *
- * Poses the pinned rigged bodies: hips by `DEMO_STANCE`, arms by the angles
- * below (how the angles were found: packages/anatomy/stance-arms.md). Writes
+ * Poses the pinned rigged bodies: hips by `DEMO_STANCE`, arms and feet by the
+ * angles below (how the angles were found: packages/anatomy/stance-arms.md). Writes
  * them in the format of the pinned still bodies, whose triangles and shading
  * are copied byte for byte; only positions, placement and credit are new. The
  * default folder is `data/anatomy/still` (gitignored). Fails when a file is not
@@ -51,6 +51,8 @@ type StillBody = Readonly<{
   arms: readonly Turn[];
   /** Turned further once the arms are posed. */
   hands: readonly Turn[];
+  /** Turned at the ankle, about the vertical, so the soles stay flat. */
+  feet: readonly Turn[];
   sha256: string;
 }>;
 
@@ -67,6 +69,8 @@ export const STILL_BODIES: readonly StillBody[] = [
       { bone: "wrist", deg: [5.5, 0, 18.75] },
     ],
     hands: [],
+    // Turning her feet takes the toes past the atlas's (stance-arms.md).
+    feet: [],
     sha256: "dbfd94e84910dfe987323f36edd0fedfe204daa37a7716830dd0d57105c829ce",
   },
   {
@@ -83,7 +87,8 @@ export const STILL_BODIES: readonly StillBody[] = [
       { bone: "lowerarm02", deg: [0, 8, 0] },
       { bone: "wrist", deg: [3.5, 13, -13] },
     ],
-    sha256: "5bfa0fc2911b5ec25f26d8ca4e1d0eb0102e3fdb52095acec529f59ed3a0fb79",
+    feet: [{ bone: "foot", deg: [0, 20, 0] }],
+    sha256: "a5d7d38c99f7ff87edde21728a87de612c9ba443084207d7315af02719694d57",
   },
 ];
 
@@ -93,7 +98,7 @@ export const sha256 = (bytes: Uint8Array): string =>
   createHash("sha256").update(bytes).digest("hex");
 
 /** Turns each named bone on both sides about the body's axes; bones below follow. */
-const turnArms = (root: Object3D, turns: readonly Turn[]): void => {
+const turnBones = (root: Object3D, turns: readonly Turn[]): void => {
   const bones = new Map<string, Bone>();
   root.traverse((node) => {
     if ((node as Bone).isBone) bones.set(normaliseJointName(node.name), node as Bone);
@@ -210,8 +215,12 @@ const withPositions = async (
   return Buffer.concat([head, chunks]);
 };
 
-const creditFor = (body: StillBody, hipDeg: number): string =>
-  `ANNY — NAVER LABS Europe / NAVER Corporation. Apache-2.0 code over CC0-1.0 MakeHuman-derived shape assets. arXiv:2511.03589. Shading baked by open-twin-xr, body baked with ANNY's own skeleton and posed by TwinLLM; no scan of any person. Hips turned ${hipDeg} degrees and arms turned at shoulder, elbow and wrist to stand like ${body.atlasName}.`;
+const creditFor = (body: StillBody, hipDeg: number): string => {
+  const feet = body.feet
+    .map(({ deg }) => `, feet turned out ${deg[1]} degrees,`)
+    .join("");
+  return `ANNY — NAVER LABS Europe / NAVER Corporation. Apache-2.0 code over CC0-1.0 MakeHuman-derived shape assets. arXiv:2511.03589. Shading baked by open-twin-xr, body baked with ANNY's own skeleton and posed by TwinLLM; no scan of any person. Hips turned ${hipDeg} degrees and arms turned at shoulder, elbow and wrist${feet} to stand like ${body.atlasName}.`;
+};
 
 /** One posed still body, from the pinned rigged and still files. */
 export const exportStillBody = async (
@@ -236,8 +245,9 @@ export const exportStillBody = async (
   if (!binding) throw new Error(`${body.id} has no known rig.`);
   const stance = DEMO_STANCE[body.id][body.atlas];
   applyPose(binding, stancePose(stance));
-  turnArms(root, body.arms);
-  turnArms(root, body.hands);
+  turnBones(root, body.arms);
+  turnBones(root, body.hands);
+  turnBones(root, body.feet);
   mesh.skeleton.update();
 
   const posed = drawnPoints(mesh);
