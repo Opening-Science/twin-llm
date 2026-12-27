@@ -352,17 +352,16 @@ export const AnatomyControls = ({
           credits={part === "all"}
         />
       ) : null}
-      {twoStop && ct.available && ct.on && inView ? (
-        <div className="mt-2 space-y-2">
-          <p className="text-muted-foreground text-xs">
-            {ct.failed ? CT_REFERENCE_FAILED : CT_REFERENCE_NOTE}
-          </p>
-          {ct.onHeart ? (
-            <button type="button" className="chip" onClick={ct.onHeart}>
-              {CT_REFERENCE_HEART}
-            </button>
-          ) : null}
-        </div>
+      {/* With the other notes, not only in View: a link opens this view without View. */}
+      {twoStop && ct.available && ct.on && inNotes ? (
+        <p className="text-muted-foreground mt-2 text-xs">
+          {ct.failed ? CT_REFERENCE_FAILED : CT_REFERENCE_NOTE}
+        </p>
+      ) : null}
+      {twoStop && ct.available && ct.on && inView && ct.onHeart ? (
+        <button type="button" className="chip mt-2" onClick={ct.onHeart}>
+          {CT_REFERENCE_HEART}
+        </button>
       ) : null}
       {twoStop || !inTop ? null : (
         <>

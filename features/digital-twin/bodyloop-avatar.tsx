@@ -71,6 +71,7 @@ import { glucoseUnavailable, type GlucoseStatus } from "./anatomy/glucose-flow";
 import { type GlucoseControlModel } from "./anatomy/glucose-control";
 import { skeletonUrlFor } from "./anatomy/female-skeleton";
 import { skeletonVersion } from "@/packages/anatomy/skeletons";
+import { CT_REFERENCE_FAILED } from "./anatomy/anatomy-copy";
 import { ctReferenceAvailable, ctReferenceUrl } from "./anatomy/ct-reference";
 import { CtReferenceScene } from "./anatomy/ct-reference-scene";
 import { fullBodyVesselsOn } from "./anatomy/standalone-vasculature";
@@ -1968,11 +1969,13 @@ export const BodyLoopAvatar = ({
               role={failed ? "alert" : "status"}
               className="bg-muted text-muted-foreground absolute inset-0 grid place-items-center p-4 text-center text-sm"
             >
-              {failed
-                ? body.kind === "demo"
-                  ? DEMO_LOAD_ERROR
-                  : SCAN_LOAD_ERROR
-                : BODY_MODEL_LOADING}
+              {!failed
+                ? BODY_MODEL_LOADING
+                : ctShown
+                  ? CT_REFERENCE_FAILED
+                  : body.kind === "demo"
+                    ? DEMO_LOAD_ERROR
+                    : SCAN_LOAD_ERROR}
             </div>
           ) : null}
           {ready && wheelHint ? (
