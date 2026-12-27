@@ -21,6 +21,7 @@ import {
   ResearchFigure,
   ScoreRing,
   StreakGrid,
+  TrendTile,
   VENDOR_LOGOS,
   WeeklyBars,
   type IntervalLane,
@@ -49,6 +50,7 @@ import {
   SLEEP_PARTS_READ,
   STREAK_READ,
   STREAK_TODAY,
+  TREND_HEART,
   WEEK_STEPS,
   WEEK_STEPS_AVERAGE,
   WEEK_STEPS_READOUTS,
@@ -700,13 +702,45 @@ export const GalleryScreen = () => (
       </div>
     </section>
 
+    <Row
+      name="C20 Trend tile"
+      note="Today and usual as numbers, a small line of the days, the usual range as a grey band. A day without a reading is a gap. Try: hover or drag, arrow keys."
+      render={(state) => (
+        <InsightCard
+          category="heart"
+          state={state}
+          label="Heart: Resting"
+          interactive={state === "default"}
+          sentence={
+            state === "empty"
+              ? "Your resting heart rate appears here once your device syncs."
+              : "Your resting heart rate today is 57 beats per minute, above your usual."
+          }
+        >
+          <TrendTile
+            category="heart"
+            state={state}
+            label="Heart: Resting"
+            today={{ label: "7 Nov 2026", value: "57 bpm" }}
+            reference={{ label: "Usual (12 days)", value: "54 bpm" }}
+            days={TREND_HEART}
+            band={{ low: 52, high: 56, label: "Usual range 52 to 56 bpm" }}
+            span="Last 14 days"
+            axis={["25 Oct", "7 Nov"]}
+            missing="No reading"
+            measure="Heart: Resting"
+          />
+        </InsightCard>
+      )}
+    />
+
     <section className="flex flex-col gap-3">
       <header>
         <h2 className="text-foreground font-sans text-lg">C18 Radar</h2>
         <p className="text-muted-foreground text-sm">
           How each part compares with the others, each on its own scale. Today in colour,
-          the usual in a grey outline; every vertex carries its word and value. Try: click
-          or tap a mark (again to clear), arrow keys, Escape.
+          the usual in a grey outline, named in the key; every vertex carries its word and
+          value. Try: click or tap a mark (again to clear), arrow keys, Escape.
         </p>
       </header>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -720,6 +754,7 @@ export const GalleryScreen = () => (
             category="sleep"
             axes={RADAR_SLEEP_READ}
             label="Sleep: Stages"
+            names={{ value: "Today", reference: "Usual" }}
             defaultFocus={0}
           />
         </InsightCard>
@@ -729,7 +764,12 @@ export const GalleryScreen = () => (
           interactive
           sentence="Your resting and sleeping heart rates were a little below usual today."
         >
-          <Radar category="heart" axes={RADAR_HEART_READ} label="Heart rate" />
+          <Radar
+            category="heart"
+            axes={RADAR_HEART_READ}
+            label="Heart rate"
+            names={{ value: "Today", reference: "Usual" }}
+          />
         </InsightCard>
         {/* The odd one out spans the row rather than leaving half of it empty. */}
         <div className="lg:col-span-2">
@@ -739,7 +779,12 @@ export const GalleryScreen = () => (
             interactive
             sentence="Sleep was above usual and recovery a little below; HRV is not in yet."
           >
-            <Radar category="readiness" axes={RADAR_READINESS_READ} label="Readiness" />
+            <Radar
+              category="readiness"
+              axes={RADAR_READINESS_READ}
+              label="Readiness"
+              names={{ value: "Today", reference: "Usual" }}
+            />
           </InsightCard>
         </div>
       </div>

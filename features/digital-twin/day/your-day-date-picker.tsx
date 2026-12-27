@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { DayPicker } from "react-day-picker";
 
 import { addDays } from "@/features/wearables/local-clock";
 import { formatDate, formatWeekday, isoLocalDate } from "@/infrastructure/format-measure";
 import { cn } from "@/infrastructure/ui";
 import { ChevronIcon } from "@/infrastructure/ui-kit/icons";
+import { Popover, PopoverContent, PopoverTrigger } from "@/infrastructure/ui-kit/popover";
 import { SegmentedControl } from "@/infrastructure/ui-kit/segmented-control";
 import { useReducedMotion } from "@/infrastructure/ui-kit/use-reduced-motion";
 
@@ -89,6 +90,10 @@ const chevron = ({ orientation }: Readonly<{ orientation?: string }>) => (
  * up to a year. A day applies at once; a range is drafted in the calendar
  * and applied, or taken from a preset that ends on the day (or the range's
  * last day) shown.
+ *
+ * The calendar opens in the shared popover (docs/design-system.md, Popups):
+ * drawn above the page, kept inside the window, closed with Escape or a click
+ * outside, and focus goes back to the date when it closes.
  */
 export function YourDayDatePicker({
   selection,
@@ -104,47 +109,19 @@ export function YourDayDatePicker({
   const anchor = lastDayOf(selection);
   const [mode, setMode] = useState<TimeSelection["mode"]>(selection.mode);
   const [draft, setDraft] = useState<Draft>({});
-  const picker = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const panelId = useId();
   const statusId = useId();
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const dismissOnEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      event.preventDefault();
-      trigger.current?.focus();
-      setOpen(false);
-    };
-    const dismissOutside = (event: Event) => {
-      if (event.target instanceof Node && !picker.current?.contains(event.target)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("keydown", dismissOnEscape);
-    document.addEventListener("pointerdown", dismissOutside);
-    document.addEventListener("focusin", dismissOutside);
-    return () => {
-      document.removeEventListener("keydown", dismissOnEscape);
-      document.removeEventListener("pointerdown", dismissOutside);
-      document.removeEventListener("focusin", dismissOutside);
-    };
-  }, [isOpen]);
-
-  const toggle = () => {
-    if (!isOpen) {
+  const openChange = (next: boolean) => {
+    if (next) {
       setMode(selection.mode);
       setDraft(
         selection.mode === "range" ? { from: selection.start, to: selection.end } : {},
       );
     }
-    setOpen(!isOpen);
+    setOpen(next);
   };
-  const close = () => {
-    trigger.current?.focus();
-    setOpen(false);
-  };
+  // The popover hands focus back to the date button as it closes.
+  const close = () => setOpen(false);
   const choose = (next: TimeSelection) => {
     onSelect(next);
     close();
@@ -176,37 +153,37 @@ export function YourDayDatePicker({
     : formatDate(anchor, "weekday");
 
   return (
-    <div
-      ref={picker}
-      role="group"
-      aria-label={COPY.group}
-      className="twin-day-date-picker text-foreground relative z-20 w-60 min-w-0"
-    >
-      <div className="border-input bg-card flex items-center rounded-[10px] border p-0.5">
-        {!isRange && (
-          <Arrow direction={-1} label={COPY.previousDay} onClick={() => step(-1)} />
-        )}
-        <button
-          ref={trigger}
-          type="button"
-          className="hover:bg-muted min-h-8 min-w-0 flex-1 truncate rounded-md px-1 text-xs font-medium pointer-coarse:min-h-11"
-          aria-expanded={isOpen}
-          aria-controls={isOpen ? panelId : undefined}
-          aria-haspopup="dialog"
-          aria-live="polite"
-          onClick={toggle}
-        >
-          <span className="sr-only">{isRange ? COPY.currentRange : COPY.current}</span>
-          {label}
-        </button>
-        {!isRange && <Arrow direction={1} label={COPY.nextDay} onClick={() => step(1)} />}
-      </div>
-      {isOpen ? (
-        <div
-          id={panelId}
-          role="dialog"
+    <Popover open={isOpen} onOpenChange={openChange}>
+      <div
+        role="group"
+        aria-label={COPY.group}
+        className="twin-day-date-picker text-foreground w-60 min-w-0"
+      >
+        <div className="border-input bg-card flex items-center rounded-[10px] border p-0.5">
+          {!isRange && (
+            <Arrow direction={-1} label={COPY.previousDay} onClick={() => step(-1)} />
+          )}
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              className="hover:bg-muted min-h-8 min-w-0 flex-1 truncate rounded-md px-1 text-xs font-medium pointer-coarse:min-h-11"
+              aria-live="polite"
+            >
+              <span className="sr-only">
+                {isRange ? COPY.currentRange : COPY.current}
+              </span>
+              {label}
+            </button>
+          </PopoverTrigger>
+          {!isRange && (
+            <Arrow direction={1} label={COPY.nextDay} onClick={() => step(1)} />
+          )}
+        </div>
+        <PopoverContent
           aria-label={COPY.dialog}
-          className="twin-day-date-popover border-border bg-popover text-popover-foreground absolute top-full left-0 mt-2 w-[min(100cqw,19rem)] rounded-xl border p-3 shadow-xl @lg/replay:right-0 @lg/replay:left-auto pointer-coarse:w-[min(100cqw,22rem)]"
+          align="center"
+          collisionPadding={16}
+          className="twin-day-date-popover shadow-float max-h-[min(var(--radix-popover-content-available-height),36rem)] w-[min(19rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain p-3 pointer-coarse:w-[min(22rem,calc(100vw-2rem))]"
         >
           <SegmentedControl
             label={COPY.mode}
@@ -334,8 +311,8 @@ export function YourDayDatePicker({
               </div>
             </>
           )}
-        </div>
-      ) : null}
-    </div>
+        </PopoverContent>
+      </div>
+    </Popover>
   );
 }

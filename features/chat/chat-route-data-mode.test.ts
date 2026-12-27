@@ -50,6 +50,8 @@ await mockModuleForFile("@/infrastructure/current-user", {
 await mockModuleForFile("@/infrastructure/database", {
   database: () => ({
     user: { findUnique: async () => ({ clerkId: "local" }) },
+    // No source choice stored: every source at its default.
+    onboardingProfile: { findUnique: async () => null },
     answer: {
       findUnique: async () => ({
         id: "response-synthetic-1",

@@ -340,7 +340,9 @@ export function replaceStandaloneVasculature(
 /**
  * Your Twin's female demo body on HRA female shows BodyParts3D's vessels, head
  * to feet, as the male view does; HRA's own run only from the hips to the
- * head. Not on the Blender-fitted atlas, whose limbs are turned.
+ * head. Not on the Blender-fitted atlas, whose limbs are turned, nor where
+ * BodyParts3D is known not to be installed: HRA's own vessels show then, with
+ * no BodyParts3D credit.
  */
 export const fullBodyVesselsOn = (
   context: Readonly<{
@@ -348,12 +350,15 @@ export const fullBodyVesselsOn = (
     sex: BodySex | null;
     atlasId: AtlasId;
     fitted: boolean;
+    /** null until the status route has answered. */
+    installed: Readonly<Record<AtlasId, boolean>> | null;
   }>,
 ): boolean =>
   context.demo &&
   context.sex === "female" &&
   context.atlasId === "hra-f" &&
-  !context.fitted;
+  !context.fitted &&
+  context.installed?.bodyparts3d !== false;
 
 /** Where the vessels come from. */
 export const VESSEL_SOURCE_URL = atlasApiUrl(DEFAULT_ATLAS_ID);

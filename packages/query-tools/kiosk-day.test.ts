@@ -20,7 +20,7 @@ const sourceOf = (readings: readonly DayReading[]): KioskDaySource => ({
   profile: "without_diabetes",
   beats: dayBeats(readings, "without_diabetes"),
   red_windows: redWindows(readings, "without_diabetes"),
-  thresholds: { status: DAY_THRESHOLDS.status, reviewer: DAY_THRESHOLDS.reviewer },
+  thresholds: { status: DAY_THRESHOLDS.status },
   activity: "recorded",
   timezone: "UTC",
 });

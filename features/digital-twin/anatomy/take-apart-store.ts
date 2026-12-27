@@ -87,11 +87,27 @@ export const apartViewOf = (state: TakeApartState): string => {
 /** The atlas held while the slider borrows HRA, to return to at 0. */
 export type ApartBorrow = Readonly<{ atlasId: AtlasId; chosen: boolean }>;
 
+/** An atlas the pieces need that is not installed; null when nothing is known to be missing. */
+export type ApartMissing = "hra" | "bodyparts3d" | null;
+
+/**
+ * The pieces come from two atlases: HRA for this body, and BodyParts3D's bones
+ * and vessels. Null until the status route has answered.
+ */
+export const takeApartMissing = (
+  installed: Readonly<Record<AtlasId, boolean>> | null,
+  hra: "hra-m" | "hra-f",
+): ApartMissing => {
+  if (installed === null) return null;
+  if (!installed[hra]) return "hra";
+  return installed.bodyparts3d ? null : "bodyparts3d";
+};
+
 /**
  * What the slider does to the atlas as `t` moves: on an atlas other than HRA
  * the first move borrows the HRA atlas for the body (`borrow`), and back at 0
  * the atlas it borrowed from returns (`return`). Nothing when HRA is shown,
- * or when the HRA atlas is not installed.
+ * or when an atlas the pieces need is not installed.
  */
 export const apartAtlasStep = ({
   t,

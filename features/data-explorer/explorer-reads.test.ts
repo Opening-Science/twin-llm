@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { type AppendInput } from "@/packages/audit/append";
+import { isDemoCohort, SYNTHETIC_COHORTS } from "@/packages/query-tools/scope";
 
 import {
   type ExplorerDeps,
@@ -13,6 +14,9 @@ import {
   SUBJECT_AUDIT_TOOL,
   SUBJECTS_AUDIT_TOOL,
 } from "./explorer-reads";
+
+/** Shown on the Data page, and in no Demo cohort. */
+const OTHER_COHORT = SYNTHETIC_COHORTS.find((id) => !isDemoCohort(id)) ?? "";
 
 const QUERY = { q: "", sort: "observations", dir: "desc", page: 1 } as const;
 
@@ -102,6 +106,7 @@ const fake = (overrides: Partial<ExplorerDeps> = {}): Fake => {
           ? { isSynthetic: false, cohortId: "synthea-v4-seed42" }
           : null,
     ),
+    countDemoSubjectsBefore: read("countDemoSubjectsBefore", () => 33),
     findSubjectObservations: read("findSubjectObservations", () => [
       {
         id: "o1",
@@ -354,6 +359,20 @@ describe("one subject", () => {
     expect(
       deps.audits.map((audit) => [audit.tool, audit.subjectRef, audit.rowCount]),
     ).toEqual([[SUBJECT_AUDIT_TOOL, "s-1", 2]]);
+  });
+
+  test("a Demo subject is named by their place in the synthetic people list (#1303)", async () => {
+    const result = await loadSubject(fake(), "s-1");
+    expect(result.kind === "ok" ? result.subject.name : "").toBe("Synthetic person 34");
+  });
+
+  test("a subject outside the Demo cohorts has no number, and none is read", async () => {
+    const deps = fake({
+      findSubject: async () => ({ isSynthetic: true, cohortId: OTHER_COHORT }),
+    });
+    const result = await loadSubject(deps, "s-1");
+    expect(result.kind === "ok" ? result.subject.name : "").toBeNull();
+    expect(deps.reads).not.toContain("countDemoSubjectsBefore");
   });
 
   test("an unknown or non-synthetic subject is a scope violation, audited, and not read", async () => {

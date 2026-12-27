@@ -8,6 +8,7 @@ import type { UiContext } from "@/infrastructure/ui-context";
 
 import type { StreamProgress, StreamResult } from "./answer-stream";
 import type { AnswerState, PickedModel, PromptSend, TurnState } from "./conversation";
+import { personRefs } from "./person-links";
 
 /**
  * The conversation's state changes, as pure functions (SPEC 2.3, 2.7, 8,
@@ -198,6 +199,7 @@ export const finishedAnswer = (
       ? {
           numberSources: numberSources(result.text, result.toolParts),
           citeSources: [...referenceSources(result.toolParts).values()],
+          personRefs: personRefs(result.text, result.toolParts),
           completedAt: now.toISOString(),
         }
       : {}),

@@ -4,7 +4,7 @@ import {
   hostnameOfHostHeader,
   isLoopbackHostname,
 } from "@/infrastructure/auth-off-request-guard";
-import { cookieValue, VAULT_COOKIE } from "@/infrastructure/vault-gate";
+import { tokenToCheck, unlockTokens, VAULT_COOKIE } from "@/infrastructure/vault-gate";
 import { MAX_PASSPHRASE_LENGTH } from "@/infrastructure/vault-passphrase-policy";
 import { type VaultSessions } from "@/infrastructure/vault-session";
 
@@ -145,8 +145,10 @@ export const createVaultHandlers = (deps: VaultHandlerDeps) => {
     if (deps.dataMode() !== "personal") return json({ status: "synthetic" });
     const actorId = await deps.actorId();
     if (actorId === null) return json({ error: "Sign in to continue." }, 401);
-    const token = cookieValue(request.headers.get("cookie"), VAULT_COOKIE);
-    const check = deps.sessions().check(actorId, token, deps.idleMs());
+    const sessions = deps.sessions();
+    const tokens = unlockTokens(request.headers.get("cookie"));
+    const token = tokenToCheck(sessions, actorId, tokens, deps.idleMs());
+    const check = sessions.check(actorId, token, deps.idleMs());
     if (check.kind === "unlocked") return json({ status: "unlocked" });
     if (check.kind === "idle-locked") await deps.onIdleLock(actorId);
     const setup = await deps.setupState(actorId);
@@ -206,8 +208,11 @@ export const createVaultHandlers = (deps: VaultHandlerDeps) => {
   const lock = guarded("lock", async (request) => {
     const who = await personalActor(deps);
     if (!who.ok) return who.response;
-    const token = cookieValue(request.headers.get("cookie"), VAULT_COOKIE);
-    const check = deps.sessions().check(who.actorId, token, deps.idleMs());
+    // Any copy that matches ends the session, so every copy is useless after.
+    const sessions = deps.sessions();
+    const tokens = unlockTokens(request.headers.get("cookie"));
+    const token = tokenToCheck(sessions, who.actorId, tokens, deps.idleMs());
+    const check = sessions.check(who.actorId, token, deps.idleMs());
     if (check.kind === "unlocked") await lockVault(deps.service(), who.actorId);
     if (check.kind === "idle-locked") await deps.onIdleLock(who.actorId);
     return json({ status: "locked" }, 200, {

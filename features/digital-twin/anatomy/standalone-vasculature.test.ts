@@ -168,11 +168,23 @@ test("a particle follows the leg of the vessel it rides in, not the leg its plac
 });
 
 test("only Your Twin's female demo body on HRA female takes BodyParts3D's vessels", () => {
-  const female = { demo: true, sex: "female", atlasId: "hra-f", fitted: false } as const;
+  const installed = { bodyparts3d: true, "hra-f": true, "hra-m": true };
+  const female = {
+    demo: true,
+    sex: "female",
+    atlasId: "hra-f",
+    fitted: false,
+    installed,
+  } as const;
   expect(fullBodyVesselsOn(female)).toBe(true);
   expect(fullBodyVesselsOn({ ...female, sex: "male" })).toBe(false);
   expect(fullBodyVesselsOn({ ...female, demo: false, sex: null })).toBe(false);
   expect(fullBodyVesselsOn({ ...female, atlasId: "bodyparts3d" })).toBe(false);
   expect(fullBodyVesselsOn({ ...female, atlasId: "hra-m" })).toBe(false);
   expect(fullBodyVesselsOn({ ...female, fitted: true })).toBe(false);
+  // Not installed: not asked for and not credited. Not known yet: as when installed.
+  expect(
+    fullBodyVesselsOn({ ...female, installed: { ...installed, bodyparts3d: false } }),
+  ).toBe(false);
+  expect(fullBodyVesselsOn({ ...female, installed: null })).toBe(true);
 });

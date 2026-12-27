@@ -264,6 +264,7 @@ export const AnswerColumn = ({
           text={text}
           sources={answer.numberSources ?? []}
           citeSources={answer.citeSources ?? []}
+          personRefs={answer.personRefs}
           prefix={prefix}
           cardIds={tools.map((card) => card.id)}
           onPress={(link) =>
@@ -293,6 +294,7 @@ export const AnswerColumn = ({
         attribution={attribution}
         document={document}
         withheld={withheld}
+        personRefs={answer.personRefs}
         {...(stats === null ? {} : { phoneFooter: stats })}
       />
     ) : null;

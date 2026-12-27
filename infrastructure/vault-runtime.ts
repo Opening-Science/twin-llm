@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
 
 import { append } from "@/packages/audit/append";
 
@@ -13,7 +13,8 @@ import { readVaultRecord } from "./vault-file";
 import {
   checkVault,
   createWithUnlocked,
-  VAULT_COOKIE,
+  tokenToCheck,
+  unlockTokens,
   type VaultDecision,
   type VaultGateDeps,
   type VaultSetupState,
@@ -66,16 +67,21 @@ export const vaultGateDeps = (): VaultGateDeps => ({
 /** Wrap every personal route's handler: `export const GET = withUnlocked(handler)`. */
 export const withUnlocked = createWithUnlocked(vaultGateDeps);
 
-const cookieToken = async (): Promise<string | null> =>
-  (await cookies()).get(VAULT_COOKIE)?.value ?? null;
+/**
+ * The unlock cookie's copies from the raw `Cookie` header, read as the
+ * routes read them. Not `cookies().get`, which keeps only the last copy of a
+ * repeated name, so a page and a route could disagree about one request.
+ */
+const cookieTokens = async (): Promise<readonly string[]> =>
+  unlockTokens((await headers()).get("cookie"));
 
 /** The gate for a server component page; pages show the unlock screen on a refusal. */
 export const vaultDecisionForPage = async (): Promise<VaultDecision> =>
-  checkVault(vaultGateDeps(), await cookieToken());
+  checkVault(vaultGateDeps(), await cookieTokens());
 
 /** The gate for a server action: the plain sentence to show, or null to go on. */
 export const vaultRefusalForAction = async (): Promise<string | null> => {
-  const decision = await checkVault(vaultGateDeps(), await cookieToken());
+  const decision = await checkVault(vaultGateDeps(), await cookieTokens());
   return decision.ok ? null : decision.message;
 };
 
@@ -90,10 +96,10 @@ export const vaultShellState = async (): Promise<VaultShellState> => {
   if (vaultEnv().dataMode !== "personal") return { personal: false, unlocked: true };
   const actorId = await resolveActorId();
   if (actorId === null) return { personal: true, unlocked: false };
-  return {
-    personal: true,
-    unlocked: vaultSessions().holds(actorId, await cookieToken(), vaultEnv().idleLockMs),
-  };
+  const sessions = vaultSessions();
+  const idleMs = vaultEnv().idleLockMs;
+  const token = tokenToCheck(sessions, actorId, await cookieTokens(), idleMs);
+  return { personal: true, unlocked: sessions.holds(actorId, token, idleMs) };
 };
 
 /** True when the actor's vault is open in this process, whatever cookie came with the request. */

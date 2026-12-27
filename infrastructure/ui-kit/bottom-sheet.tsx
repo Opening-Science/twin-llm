@@ -12,6 +12,10 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
  * `children` may be a function of the dialog element, for a popover inside
  * that has to be drawn in the dialog (the top layer) to be seen and reached.
  * While such a popover is open, Escape closes the popover only.
+ *
+ * `modal={false}` docks it instead (the View sheet over the body): no dimmed page and no
+ * trap, so the body above stays in sight and can still be turned; Escape still closes it.
+ * `title` adds a handle and a heading beside the close button.
  */
 export const BottomSheet = ({
   open,
@@ -19,12 +23,18 @@ export const BottomSheet = ({
   label,
   closeLabel,
   children,
+  modal = true,
+  title,
 }: Readonly<{
   open: boolean;
   onClose: () => void;
   /** The sheet's accessible name, e.g. the card it holds. */
   label: string;
   closeLabel: string;
+  /** false: docked, no dimming and no focus trap. */
+  modal?: boolean;
+  /** A visible heading, with a handle above it. */
+  title?: string;
   children: ReactNode | ((dialog: HTMLDialogElement | null) => ReactNode);
 }>) => {
   const ref = useRef<HTMLDialogElement>(null);
@@ -32,9 +42,24 @@ export const BottomSheet = ({
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      if (modal) dialog.showModal();
+      else dialog.show();
+    }
     if (!open && dialog.open) dialog.close();
-  }, [open]);
+  }, [open, modal]);
+  // A docked sheet gets no cancel event from the browser: Escape inside it closes it here.
+  useEffect(() => {
+    const dialog = ref.current;
+    if (modal || !open || !dialog) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      onClose();
+    };
+    dialog.addEventListener("keydown", onKey);
+    return () => dialog.removeEventListener("keydown", onKey);
+  }, [modal, open, onClose]);
   return (
     <dialog
       ref={(element) => {
@@ -42,7 +67,7 @@ export const BottomSheet = ({
         setDialogElement(element);
       }}
       aria-label={label}
-      className="bottom-sheet"
+      className={modal ? "bottom-sheet" : "bottom-sheet bottom-sheet-docked"}
       onClose={onClose}
       onCancel={(event) => {
         // An open popover inside takes this Escape; the sheet stays.
@@ -50,17 +75,21 @@ export const BottomSheet = ({
           event.preventDefault();
       }}
       // A tap on the dimmed page outside closes it, as Escape does (native `closedby`).
-      {...{ closedby: "any" }}
+      {...(modal ? { closedby: "any" } : {})}
     >
       <div className="bottom-sheet-body">
-        <button
-          type="button"
-          className="bg-muted text-muted-foreground hover:text-foreground focus-visible:outline-ring ml-auto grid size-8 place-items-center rounded-md focus-visible:outline-2"
-          aria-label={closeLabel}
-          onClick={onClose}
-        >
-          <X aria-hidden="true" className="size-4" />
-        </button>
+        {title ? <span aria-hidden="true" className="bottom-sheet-handle" /> : null}
+        <div className="flex items-center gap-2">
+          {title ? <h2 className="text-base font-semibold">{title}</h2> : null}
+          <button
+            type="button"
+            className="bg-muted text-muted-foreground hover:text-foreground focus-visible:outline-ring ml-auto grid size-8 place-items-center rounded-md focus-visible:outline-2"
+            aria-label={closeLabel}
+            onClick={onClose}
+          >
+            <X aria-hidden="true" className="size-4" />
+          </button>
+        </div>
         {open
           ? typeof children === "function"
             ? children(dialogElement)

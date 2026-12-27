@@ -97,7 +97,7 @@ export const ViewToolbar = ({
       <div
         role="group"
         aria-label="Show"
-        className="border-border flex gap-1.5 border-l pl-3"
+        className="border-border flex min-w-0 flex-wrap gap-1.5 border-l pl-3"
       >
         {landmarks ? (
           <Button

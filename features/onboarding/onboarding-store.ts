@@ -188,28 +188,50 @@ export const loadOnboardingOrEmpty = async (
   }
 };
 
-/**
- * The knowledge sources that are off for a user: the ones they turned off,
- * and the opt-in sources (genome, VCF, imported data) they never turned on.
- * A read that fails keeps the opt-in sources off and the rest on.
- */
-export const loadDisabledSources = async (
+type SourceRow = Readonly<{ disabledSources?: unknown; optedInSources?: unknown }>;
+
+const findSourceRow = (userId: string): Promise<SourceRow | null> =>
+  database().onboardingProfile.findUnique({
+    where: { userId },
+    select: { disabledSources: true, optedInSources: true },
+  });
+
+const readDisabledSources = async (
   userId: string,
+  offWhenUnread: readonly KnowledgeSourceId[],
+  find: (userId: string) => Promise<SourceRow | null>,
 ): Promise<readonly KnowledgeSourceId[]> => {
   try {
-    const row = await database().onboardingProfile.findUnique({
-      where: { userId },
-      select: { disabledSources: true, optedInSources: true },
-    });
+    const row = await find(userId);
     return disabledFromStored(row ?? {});
   } catch (error) {
     console.error(
       "[onboarding] could not read source choices",
       error instanceof Error ? error.name : "unknown",
     );
-    return disabledFromStored({});
+    return disabledFromStored({ disabledSources: offWhenUnread });
   }
 };
+
+/**
+ * The knowledge sources that are off for a user: the ones they turned off,
+ * and the opt-in sources (genome, VCF, imported data) they never turned on.
+ * A read that fails keeps the opt-in sources off and the rest on.
+ */
+export const loadDisabledSources = (
+  userId: string,
+  find: typeof findSourceRow = findSourceRow,
+): Promise<readonly KnowledgeSourceId[]> => readDisabledSources(userId, [], find);
+
+/**
+ * The same for a chat turn, but a read that fails also holds the person's
+ * wearable readings back: they may have switched them off.
+ */
+export const loadChatDisabledSources = (
+  userId: string,
+  find: typeof findSourceRow = findSourceRow,
+): Promise<readonly KnowledgeSourceId[]> =>
+  readDisabledSources(userId, ["wearable-analytics"], find);
 
 /** Stores the knowledge sources a person turned off (Settings, #507), and nothing else. */
 export const saveDisabledSources = async (

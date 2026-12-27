@@ -2,6 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 
+import { BELOW_DESKTOP } from "./screens";
+
 /**
  * Whether the screen is narrower than the lg breakpoint (64rem), where the
  * phone layouts apply. Only for what CSS cannot switch, such as a
@@ -9,7 +11,7 @@ import { useSyncExternalStore } from "react";
  * server render and hydration agree.
  */
 
-const NARROW = "(max-width: 63.999rem)";
+const NARROW = BELOW_DESKTOP;
 
 const subscribe = (onChange: () => void) => {
   const query = window.matchMedia(NARROW);

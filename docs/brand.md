@@ -61,8 +61,10 @@ Rules carried over from the guide:
 
 - The brand blue `#73adff` is 2.3:1 on white, so in light mode it is never text
   or the accent. Use blue-ink `#1c4e8f` for readable blue.
-- No gradients, shadows or new accent colours. Yellow and the OpenTwin red are
-  not used.
+- No gradients or new accent colours. Yellow and the OpenTwin red are not
+  used. No shadows, except the one soft `shadow-float` under things that float
+  above the page (popovers, menus, sheets), as in
+  [design-system.md](design-system.md); never on cards.
 - The guide has no status colours, so `winner` and `destructive` stay TwinLLM's
   own. Colour is never the only signal: a status always carries a word.
 - Chart hues keep away from the brand blue, the winner green and the error red,

@@ -148,6 +148,20 @@ describe("one column at a time (SPEC 2.7, 8)", () => {
       NOW,
     );
     expect(cited.citeSources?.map((source) => source.label)).toEqual(["ean-als-2024"]);
+    const person = "080b069b-5108-46b6-ecef-6aacd3b9ef3f";
+    const named = finishedAnswer(
+      first as AnswerState,
+      result({
+        text: `## Answer\nAbout ${person}.`,
+        toolParts: [
+          { toolCallId: "c", input: { subject_ref: person }, output: { n: 2 } },
+        ],
+      }),
+      null,
+      NOW,
+    );
+    expect(named.personRefs).toEqual([person]);
+    expect(done.personRefs).toEqual([]);
     const lost = finishedAnswer(
       first as AnswerState,
       result({ ending: "LOST" }),

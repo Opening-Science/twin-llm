@@ -98,7 +98,13 @@ describe("view anchors and captions", () => {
       },
       sourceAuditIds: ["1"],
     };
-    expect(captionAside(view)).toBe("bpm · subject 29bbf012");
+    expect(captionAside(view)).toBe("bpm · subject 29bbf0");
+    expect(
+      captionAside(view, {
+        ref: "29bbf012-1111-4222-8333-444455556666",
+        label: "Synthetic person 2",
+      }),
+    ).toBe("bpm · Synthetic person 2 · 29bbf0");
     expect(
       captionAside({ ...view, spec: { ...view.spec, unit: null, subject: null } }),
     ).toBe("");

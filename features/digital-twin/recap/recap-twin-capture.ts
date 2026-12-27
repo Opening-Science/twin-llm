@@ -1,3 +1,6 @@
+import { type AtlasId } from "@/packages/anatomy/manifest";
+
+import { type SweepShows } from "../anatomy/sweep-step";
 import { type TwinCapture } from "../kiosk/kiosk-twin";
 import { type TwinDrawn } from "../kiosk/twin-capture";
 
@@ -13,8 +16,16 @@ import { type TwinDrawn } from "../kiosk/twin-capture";
 /** How long Save waits for a moving twin to rest before saving without it. */
 export const POSTER_TWIN_WAIT_MS = 6000;
 
-/** What the twin hands Save: its capture, and whether it is moving now. */
-export type TwinPicture = Readonly<{ capture: TwinCapture | null; moving: boolean }>;
+/**
+ * What the twin hands Save: its capture, whether it is moving now, and the
+ * atlas of the organs a capture would show, for the picture's credit; null
+ * once only the body's surface shows.
+ */
+export type TwinPicture = Readonly<{
+  capture: TwinCapture | null;
+  moving: boolean;
+  organs?: AtlasId | null;
+}>;
 
 /**
  * What RecapTwin reports to Save, kept apart from React so its wiring is
@@ -26,13 +37,20 @@ export const createTwinReporter = () => {
   let capture: TwinCapture | null = null;
   let atRest = true;
   let drawn: TwinDrawn = "loading";
+  let atlas: AtlasId | null = null;
+  let shows: SweepShows = "body";
   let emit: ((twin: TwinPicture) => void) | null = null;
   // A twin still loading is waited for like one that moves; a failed one is none.
   const send = () => {
     const shown = drawn === "failed" ? null : capture;
+    const organsShow = shows !== "body";
     emit?.({
       capture: shown,
-      moving: shown !== null && (drawn === "loading" || !atRest),
+      // Organs whose atlas is not known yet cannot be credited: wait for it.
+      moving:
+        shown !== null &&
+        (drawn === "loading" || !atRest || (organsShow && atlas === null)),
+      organs: organsShow ? atlas : null,
     });
   };
   return {
@@ -48,12 +66,22 @@ export const createTwinReporter = () => {
       atRest = next;
       send();
     },
+    /** The atlas the organs are drawn from, once loaded; loaded is not shown. */
+    atlas(next: AtlasId) {
+      atlas = next;
+      send();
+    },
+    /** What the frames draw (AnatomyLayers' `onSweepShows`), not what was asked for. */
+    shows(next: SweepShows) {
+      shows = next;
+      send();
+    },
     drawn(next: TwinDrawn) {
       drawn = next;
       send();
     },
     leave() {
-      emit?.({ capture: null, moving: false });
+      emit?.({ capture: null, moving: false, organs: null });
       emit = null;
     },
   };

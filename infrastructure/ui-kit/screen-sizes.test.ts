@@ -128,3 +128,14 @@ describe("type on the twin pages", () => {
     expect(css.match(/text-\[\d+(\.\d+)?px\]/g)).toBeNull();
   });
 });
+
+describe("Your Twin's kit cards", () => {
+  // `block` matches a prelude followed by its brace, so not `.twin-kit-cards > div`.
+  const cards = block(css, ".twin-kit-cards");
+
+  test("take their columns from the panel's width, never the window's", () => {
+    expect(cards).toContain("auto-fit");
+    expect(cards).toContain("17rem");
+    expect(cards).not.toMatch(/\b(sm|md|lg|xl|2xl):/);
+  });
+});

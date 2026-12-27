@@ -14,6 +14,7 @@ export {
   type SeriesToken,
 } from "../category-token";
 export * from "./kit-geometry";
+export { CARD_TWO_COLUMNS } from "./card-steps";
 export { NoValue } from "./no-value";
 export {
   ChartFocusFrame,
@@ -46,5 +47,6 @@ export { MonthComparison } from "./c12-month-comparison";
 export { Consistency } from "./c13-consistency";
 export { Radar, radarHeight } from "./c18-radar";
 export { Sparkline, sparkRuns } from "./c19-sparkline";
+export { TrendTile, trendLine } from "./c20-trend-tile";
 export { ResearchFigure } from "./r1-research-figure";
 export { LabResultCard } from "./r2-lab-result-card";

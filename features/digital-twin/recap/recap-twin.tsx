@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import { type ViewerAvailability } from "../day/your-day-viewer";
 
 import { useRecapCopy } from "./recap-copy-context";
+import { NOTHING_SHOWN, type TwinShown } from "../kiosk/twin-shown";
+import { RecapCredits, recapShown } from "./recap-credit";
 import { connectTwin, createTwinReporter, type TwinPicture } from "./recap-twin-capture";
 
 /**
@@ -109,8 +111,26 @@ export const RecapTwin = ({
     () => (onCapture ? connectTwin(reporter, onCapture) : undefined),
     [reporter, onCapture],
   );
+  const [viewerReady, setViewerReady] = useState(false);
+  const onViewer = useCallback(
+    (availability: ViewerAvailability) => {
+      setViewerReady(availability === "ready");
+      onAvailability?.(availability);
+    },
+    [onAvailability],
+  );
+  // The demo body's still, there at once and faded out under the live twin.
+  const still = view === "body" && sweep !== "up" && bodyUrl === null;
+  // What the live body view draws; a card that is not live draws only the still.
+  const [drawn, setDrawn] = useState<TwinShown>(NOTHING_SHOWN);
+  const shown = recapShown({
+    view,
+    still,
+    twin: live ? drawn : NOTHING_SHOWN,
+    viewerReady: live && viewerReady,
+  });
   const COPY = useRecapCopy();
-  return (
+  const twin = (
     <div
       className="recap-twin"
       data-size={size}
@@ -125,8 +145,11 @@ export const RecapTwin = ({
           bodyUrl={bodyUrl}
           layer={layer}
           onAnatomyReady={onAnatomyReady}
+          onAtlas={onCapture ? reporter.atlas : undefined}
+          onShown={setDrawn}
           onCapture={onCapture ? reporter.capture : undefined}
           onSweepRest={onCapture ? reporter.rest : undefined}
+          onSweepShows={onCapture ? reporter.shows : undefined}
           onDrawn={onCapture ? reporter.drawn : undefined}
           clip={clip}
           // Recap keeps the atlas Your Twin shows for the body.
@@ -137,7 +160,7 @@ export const RecapTwin = ({
           organView={false}
           playing={bpm !== null}
           reducedMotion={reduced}
-          onAvailability={onAvailability}
+          onAvailability={onViewer}
           bpm={bpm}
           showVitals={bpm !== null}
           cameraRequest={
@@ -145,12 +168,21 @@ export const RecapTwin = ({
           }
         />
       )}
-      {view === "body" && sweep !== "up" && bodyUrl === null ? (
+      {still ? (
         // The surface at once, faded out once the live twin has loaded (as the globe's still is).
         // A local PNG over a canvas; next/image would add a wrapper and nothing else.
         // eslint-disable-next-line @next/next/no-img-element
         <img src={TWIN_SURFACE_STILL} alt="" className="recap-twin-still" />
       ) : null}
     </div>
+  );
+  return (
+    <>
+      {twin}
+      <RecapCredits
+        shown={shown}
+        lines={sweep !== undefined && bodyUrl === null ? 2 : 1}
+      />
+    </>
   );
 };

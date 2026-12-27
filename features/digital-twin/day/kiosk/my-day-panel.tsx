@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { type KioskDay } from "@/packages/query-tools/kiosk-day";
 import { Button } from "@/infrastructure/ui-kit/button";
@@ -8,6 +8,7 @@ import { EyeIcon } from "@/infrastructure/ui-kit/icons";
 import { SegmentedControl } from "@/infrastructure/ui-kit/segmented-control";
 
 import {
+  MY_DAY_ABOUT,
   MY_DAY_BEATS,
   MY_DAY_DAYS_FAILED,
   MY_DAY_LOADING,
@@ -20,8 +21,10 @@ import {
   MY_DAY_NOTE_SENSOR,
   MY_DAY_PICK,
   MY_DAY_PICK_HINT,
+  MY_DAY_PLACEHOLDER,
   MY_DAY_PROFILE,
   MY_DAY_PROFILES,
+  MY_DAY_THRESHOLDS_LABEL,
   MY_DAY_TITLE,
   MY_DAY_UTC,
   myDayOption,
@@ -39,7 +42,6 @@ import {
   WORTH_A_LOOK_NOTE,
   worthALookLine,
   worthALookShow,
-  myDayPlaceholder,
 } from "./day-copy";
 import { type KioskBeat } from "./beat-focus";
 import { type BeatRow, beatRows } from "./beat-runs";
@@ -52,11 +54,10 @@ import { type MyDayState } from "./use-my-day";
  * Under the twin: pick a day of the Demo person (or the illustrative mock day)
  * and the glucose thresholds, then read the day's beats in time order; a beat
  * pressed turns the twin to its organ. Every
- * line is drawn as the route wrote it; the notice and the placeholder note
- * always show with a day.
+ * line is drawn as the route wrote it; the notice, the mock label and
+ * "Placeholder thresholds. Times are UTC." always show with a day, and the
+ * longer notes fold closed under them.
  */
-
-const TITLE_ID = "twin-my-day-title";
 
 /**
  * Above the beats, which scroll in their own box: Previous and Next
@@ -280,104 +281,135 @@ const BeatList = ({ state, day }: Readonly<{ state: MyDayState; day: KioskDay }>
           ];
         })}
       </ol>
-      <p className="text-muted-foreground text-xs">{STEP_KEYS}</p>
     </>
   );
 };
-
-const WORTH_ID = "twin-worth-title";
 
 /**
  * The day's windows past a threshold, in words with an eye icon, never by
  * colour alone. Each names its time, signal, furthest value and rule as the
  * server wrote them, and can turn the twin to its beat.
  */
-const WorthALook = ({ state, day }: Readonly<{ state: MyDayState; day: KioskDay }>) => (
-  <section className="twin-worth" aria-labelledby={WORTH_ID}>
-    <h4 id={WORTH_ID} className="flex items-center gap-1 text-sm font-medium">
-      <EyeIcon />
-      {WORTH_A_LOOK}
-    </h4>
-    <p className="text-muted-foreground text-xs">{WORTH_A_LOOK_NOTE}</p>
-    {day.worth_a_look.length === 0 ? (
-      <p className="text-muted-foreground text-xs">{WORTH_A_LOOK_NONE}</p>
-    ) : (
-      <ul className="flex flex-col gap-2">
-        {day.worth_a_look.map((window, at) => {
-          // Blood and sensor glucose can both pass at the same time; the specimen tells them apart.
-          const index = day.beats.findIndex(
-            (beat) =>
-              beat.worth_a_look &&
-              beat.time === window.from &&
-              beat.measure === window.measure &&
-              beat.specimen === window.specimen,
-          );
-          return (
-            <li
-              key={`${window.measure}-${window.from}-${at}`}
-              className="flex flex-col gap-1"
-            >
-              <p className="text-sm">{worthALookLine(window)}</p>
-              <p className="text-muted-foreground text-xs">{window.rule}</p>
-              {index >= 0 ? (
-                <Button
-                  size="sm"
-                  variant="pill"
-                  className="self-start"
-                  aria-pressed={state.selected === index}
-                  onClick={() => state.onBeat(state.selected === index ? null : index)}
-                >
-                  {worthALookShow(window.from)}
-                </Button>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-    )}
-  </section>
-);
+// Ids from useId: several cards in one chat thread each have their own.
+const WorthALook = ({ state, day }: Readonly<{ state: MyDayState; day: KioskDay }>) => {
+  const worthId = useId();
+  return (
+    <section className="twin-worth" aria-labelledby={worthId}>
+      <h4 id={worthId} className="flex items-center gap-1 text-sm font-medium">
+        <EyeIcon />
+        {WORTH_A_LOOK}
+      </h4>
+      <p className="text-muted-foreground text-xs">{WORTH_A_LOOK_NOTE}</p>
+      {day.worth_a_look.length === 0 ? (
+        <p className="text-muted-foreground text-xs">{WORTH_A_LOOK_NONE}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {day.worth_a_look.map((window, at) => {
+            // Blood and sensor glucose can both pass at the same time; the specimen tells them apart.
+            const index = day.beats.findIndex(
+              (beat) =>
+                beat.worth_a_look &&
+                beat.time === window.from &&
+                beat.measure === window.measure &&
+                beat.specimen === window.specimen,
+            );
+            return (
+              <li
+                key={`${window.measure}-${window.from}-${at}`}
+                className="flex flex-col gap-1"
+              >
+                <p className="text-sm">{worthALookLine(window)}</p>
+                <p className="text-muted-foreground text-xs">{window.rule}</p>
+                {index >= 0 ? (
+                  <Button
+                    size="sm"
+                    variant="pill"
+                    className="self-start"
+                    aria-pressed={state.selected === index}
+                    onClick={() => state.onBeat(state.selected === index ? null : index)}
+                  >
+                    {worthALookShow(window.from)}
+                  </Button>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+};
 
 const DayNotes = ({ day, mock }: Readonly<{ day: KioskDay; mock: boolean }>) => (
   <div className="text-muted-foreground flex flex-col gap-1 text-xs">
     {mock ? <p className="text-foreground font-medium">{MY_DAY_MOCK_NOTE}</p> : null}
     <p>{day.notice}</p>
     <p>
-      {MY_DAY_UTC} {myDayPlaceholder(day.thresholds.reviewer)}
-      {day.activity === "not recorded" ? ` ${MY_DAY_NOT_RECORDED}` : null}
+      {MY_DAY_THRESHOLDS_LABEL} {MY_DAY_UTC}
     </p>
-    <p>{MY_DAY_PICK_HINT}</p>
+    <details>
+      <summary className="w-fit cursor-pointer py-1 pointer-coarse:py-3.5">
+        {MY_DAY_ABOUT}
+      </summary>
+      <div className="flex flex-col gap-1 pt-1">
+        <p>
+          {MY_DAY_PLACEHOLDER}
+          {day.activity === "not recorded" ? ` ${MY_DAY_NOT_RECORDED}` : null}
+        </p>
+        {day.beats.length > 0 ? (
+          <p>
+            {MY_DAY_PICK_HINT} {STEP_KEYS}
+          </p>
+        ) : null}
+      </div>
+    </details>
   </div>
 );
 
 export const MyDayPanel = ({
   state,
   noPerson = false,
+  titled = true,
 }: Readonly<{
   state: MyDayState;
+  /** False inside a fold that already carries the title (a chat card): no second heading. */
+  titled?: boolean;
   /**
    * The Demo's cohort answered with no synthetic person: say so, rather than
    * wait for a day that will never be asked for, and never show a made-up one.
    */
   noPerson?: boolean;
 }>) => {
+  const titleId = useId();
   const mock = state.choice === MOCK_CHOICE;
   if (noPerson) {
     return (
-      <section className="twin-my-day" aria-labelledby={TITLE_ID}>
-        <h3 id={TITLE_ID} className="text-base font-medium">
-          {MY_DAY_TITLE}
-        </h3>
+      <section
+        className="twin-my-day"
+        aria-labelledby={titled ? titleId : undefined}
+        aria-label={titled ? undefined : MY_DAY_TITLE}
+      >
+        {titled ? (
+          <h3 id={titleId} className="text-base font-medium">
+            {MY_DAY_TITLE}
+          </h3>
+        ) : null}
         <p className="text-muted-foreground text-xs">{MY_DAY_NOTE}</p>
         <p className="text-muted-foreground text-xs">{MY_DAY_NO_PERSON}</p>
       </section>
     );
   }
   return (
-    <section className="twin-my-day" aria-labelledby={TITLE_ID}>
-      <h3 id={TITLE_ID} className="text-base font-medium">
-        {MY_DAY_TITLE}
-      </h3>
+    <section
+      className="twin-my-day"
+      aria-labelledby={titled ? titleId : undefined}
+      aria-label={titled ? undefined : MY_DAY_TITLE}
+    >
+      {titled ? (
+        <h3 id={titleId} className="text-base font-medium">
+          {MY_DAY_TITLE}
+        </h3>
+      ) : null}
       <p className="text-muted-foreground text-xs">
         {state.day?.beats.some((beat) => beat.specimen === "sensor")
           ? MY_DAY_NOTE_SENSOR
@@ -405,7 +437,8 @@ export const MyDayPanel = ({
               <option value={MOCK_CHOICE}>{MY_DAY_MOCK_OPTION}</option>
             </select>
           </label>
-          <div className="text-muted-foreground flex items-center gap-1 text-xs">
+          {/* On a phone the two buttons go under their label, so neither is cut off. */}
+          <div className="text-muted-foreground flex flex-wrap items-center gap-1 text-xs">
             <span aria-hidden="true">{MY_DAY_PROFILE}</span>
             <SegmentedControl
               label={MY_DAY_PROFILE}

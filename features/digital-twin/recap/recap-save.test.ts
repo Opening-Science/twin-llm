@@ -128,6 +128,62 @@ describe("brand fonts on saved cards", () => {
     );
     expect(fonts).toContain(`700 104px ${BRAND_FONTS.sans}`);
   });
+
+  test("a poster that shows the organs carries their credit, clear of the footer", async () => {
+    const { drawPoster, BRAND_FONTS, SHARE_SIZE } = await import("./recap-save");
+    const { pictureAnatomyCredit } = await import("./recap-credit");
+    const draw = (credit?: string) => {
+      const texts: { text: string; y: number }[] = [];
+      let size = 0;
+      const context = new Proxy(
+        {},
+        {
+          get: (_, key) =>
+            key === "measureText"
+              ? (text: string) => ({ width: text.length * size * 0.6 })
+              : key === "fillText"
+                ? (text: string, _x: number, y: number) => texts.push({ text, y })
+                : () => undefined,
+          set: (_, key, value) => {
+            if (key === "font") size = Number(/(\d+)px/.exec(String(value))?.[1]);
+            return true;
+          },
+        },
+      );
+      drawPoster(
+        { getContext: () => context } as unknown as HTMLCanvasElement,
+        {
+          kicker: "Twin Recap",
+          title: "Steady sleeper",
+          stats: [],
+          ...(credit === undefined ? {} : { credit }),
+        },
+        {
+          stage: "#242424",
+          accent: "#fff",
+          ink: "#fff",
+          soft: "#ccc",
+          font: BRAND_FONTS.sans,
+          mono: BRAND_FONTS.mono,
+          ground: "#1d1d1d",
+        },
+        null,
+      );
+      return texts;
+    };
+    const credit = pictureAnatomyCredit("bodyparts3d");
+    const plain = draw();
+    const added = draw(credit).filter(
+      ({ text }) => !plain.some((line) => line.text === text),
+    );
+    expect(added.map(({ text }) => text).join(" ")).toBe(credit);
+    // Between the tiles' foot (1670) and the footer's first line (1820, 32 px high).
+    for (const { text, y } of added) {
+      expect(y).toBeGreaterThan(1690);
+      expect(y).toBeLessThan(1788);
+      expect(text.length * 12).toBeLessThanOrEqual(SHARE_SIZE.width - 192);
+    }
+  });
 });
 
 describe("bigSizeOf", () => {
