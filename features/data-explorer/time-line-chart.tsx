@@ -178,7 +178,7 @@ export const TimeLineChart = ({
               x={PAD.left - 8}
               y={yOf(tick) + 4}
               textAnchor="end"
-              className="fill-muted-foreground font-mono text-[11px] tabular-nums"
+              className="fill-muted-foreground text-axis font-mono tabular-nums"
             >
               {formatNumber(tick, tickText)}
             </text>
@@ -218,7 +218,7 @@ export const TimeLineChart = ({
                     ? "end"
                     : "middle"
               }
-              className="fill-muted-foreground font-mono text-[11px]"
+              className="fill-muted-foreground text-axis font-mono"
             >
               {xTickText(time)}
             </text>

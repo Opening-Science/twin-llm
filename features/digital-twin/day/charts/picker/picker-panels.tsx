@@ -34,7 +34,7 @@ export function PickerPanels({
   const titleId = `${dialogId}-panels`;
   return (
     <section aria-labelledby={titleId} className="mb-4">
-      <h3 id={titleId} className="mb-2 text-sm font-semibold">
+      <h3 id={titleId} className="mb-2 text-sm font-medium">
         {COPY.title}
       </h3>
       {panels.length === 0 ? (

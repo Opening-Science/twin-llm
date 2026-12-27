@@ -266,7 +266,7 @@ const renderBlock = (block: Block, key: string, decorate: DecorateText): ReactNo
     case "heading": {
       const { Tag, className } = HEADING_TAGS[block.level];
       return (
-        <Tag key={key} className={cn("text-foreground font-semibold", className)}>
+        <Tag key={key} className={cn("text-foreground font-medium", className)}>
           {renderInline(block.text, key, decorate)}
         </Tag>
       );

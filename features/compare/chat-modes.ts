@@ -574,6 +574,9 @@ export const setMode = (state: ModeState, mode: ChatMode): ModeState => ({
   fromThread: false,
 });
 
+/** Why a box cannot be ticked when it would make a fourth answer; the picker says it once, in its footer. */
+export const LIMIT_REASON = "Three answers at most.";
+
 /**
  * Why a box may not change, or null when it may: one more would break the
  * at-most-three rule, one fewer would leave Specialists without a specialist
@@ -600,9 +603,7 @@ export const boxDisabled = (
     }
     return null;
   }
-  return answerCount(next, context, prompt) > MAX_SELECTED_MODELS
-    ? "Three answers at most."
-    : null;
+  return answerCount(next, context, prompt) > MAX_SELECTED_MODELS ? LIMIT_REASON : null;
 };
 
 /** Whether a box is ticked in its list. */

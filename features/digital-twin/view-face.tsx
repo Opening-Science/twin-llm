@@ -171,7 +171,7 @@ export const ViewFace = ({
             >
               <ChevronRight aria-hidden="true" className="size-4 rotate-180" />
             </button>
-            <h3 className="text-[0.9375rem] font-semibold">{VIEW_TITLE}</h3>
+            <h3 className="text-[0.9375rem] font-medium">{VIEW_TITLE}</h3>
           </span>
           <Key>{VIEW_ESCAPE_KEY}</Key>
         </div>

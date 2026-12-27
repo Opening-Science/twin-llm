@@ -1986,7 +1986,7 @@ export const BodyLoopAvatar = ({
             ? labelScreen.map((row) => (
                 <div
                   key={row.id}
-                  className="bg-popover text-popover-foreground border-border pointer-events-none absolute z-10 rounded border px-1.5 py-0.5 text-[0.625rem]"
+                  className="bg-popover text-popover-foreground border-border text-caption pointer-events-none absolute z-10 rounded border px-1.5 py-0.5"
                   style={{
                     left: row.x,
                     top: row.y,
@@ -2062,7 +2062,7 @@ export const BodyLoopAvatar = ({
   );
   // The demo body's own credit and licences (ANNY).
   const annyLine = (
-    <p className="text-muted-foreground mt-3 text-[0.6875rem] leading-relaxed">
+    <p className="text-muted-foreground text-caption mt-3 leading-relaxed">
       {demoRigged ? RIGGED_ATTRIBUTION : demoBody.attribution}{" "}
       <a
         href={ANNY_CODE_LICENCE_URL}

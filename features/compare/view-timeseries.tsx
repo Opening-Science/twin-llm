@@ -28,7 +28,8 @@ import {
  */
 
 const HEIGHT = 180;
-const PAD = { top: 10, right: 12, bottom: 24, left: 44 } as const;
+/** Left room for a six-character tick ("12,500") at the 13 px axis size, plus the 6 px gap. */
+const PAD = { top: 10, right: 12, bottom: 24, left: 54 } as const;
 
 export type PlotSeries = Readonly<{
   points: readonly ViewPoint[];
@@ -105,7 +106,7 @@ export const LinePlot = ({
               y={y(tick)}
               dy="0.32em"
               textAnchor="end"
-              className="fill-muted-foreground font-mono text-[11px]"
+              className="fill-muted-foreground text-axis font-mono"
             >
               {formatNumber(
                 tick,
@@ -120,7 +121,7 @@ export const LinePlot = ({
             x={x(tick.time)}
             y={height - 6}
             textAnchor="middle"
-            className="fill-muted-foreground text-[11px]"
+            className="fill-muted-foreground text-axis"
           >
             {tick.label}
           </text>

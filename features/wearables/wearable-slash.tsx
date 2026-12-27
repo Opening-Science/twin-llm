@@ -126,7 +126,7 @@ export const WearableList = ({
                 <span className="flex items-center gap-2 text-sm font-medium">
                   {row.label}
                   {connected ? (
-                    <span className="text-muted-foreground text-[10px] font-normal tracking-wide uppercase">
+                    <span className="text-muted-foreground text-caption font-normal tracking-wide uppercase">
                       linked
                     </span>
                   ) : null}

@@ -33,7 +33,7 @@ export const ColumnHeader = ({
             {modelName}
           </h3>
           {rawId === null ? null : (
-            <span className="text-muted-foreground truncate font-mono text-[11px]">
+            <span className="text-muted-foreground text-caption truncate font-mono">
               {rawId}
             </span>
           )}

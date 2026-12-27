@@ -257,7 +257,7 @@ const ImportRow = ({ view }: Readonly<{ view: GbdImportView }>) => {
             <p className="mt-2 text-xs leading-relaxed break-words">
               {view.citation ?? "No citation.txt came with this file."}
             </p>
-            <p className="text-muted-foreground mt-1 font-mono text-[11px] break-all">
+            <p className="text-muted-foreground text-caption mt-1 font-mono break-all">
               SHA-256 {view.sha256}
             </p>
           </div>

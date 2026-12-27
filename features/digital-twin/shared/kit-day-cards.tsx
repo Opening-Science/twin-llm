@@ -238,7 +238,7 @@ export const HeartCard = ({
       {compact && (
         <p className="text-muted-foreground text-xs">
           {soFar ? `${COPY.replayRange}: ` : null}
-          <span className="text-foreground font-mono font-semibold tabular-nums">
+          <span className="text-foreground font-mono font-bold tabular-nums">
             {formatNumber(low, 0)}–{formatNumber(high, 0)} bpm
           </span>
         </p>
@@ -322,9 +322,7 @@ export const StepsCard = ({
       sentence={sentence}
       interactive
     >
-      {showTotal && (
-        <p className="font-mono text-xl font-semibold tabular-nums">{total}</p>
-      )}
+      {showTotal && <p className="font-mono text-xl font-bold tabular-nums">{total}</p>}
       <CumulativeDay
         category="steps"
         compact={compact}

@@ -86,7 +86,7 @@ export const EffortPicker = ({
           className="accent-foreground mt-3 w-full"
         />
         {/* Stops under the thumb centres: the thumb is about 1rem wide. */}
-        <div aria-hidden="true" className="relative mx-2 mt-1 h-4 text-[10px]">
+        <div aria-hidden="true" className="text-caption relative mx-2 mt-1 h-4">
           {EFFORT_LEVELS.map((level, at) => (
             <span
               key={level}

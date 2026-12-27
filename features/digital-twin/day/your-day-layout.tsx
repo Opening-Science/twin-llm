@@ -842,7 +842,7 @@ export function YourDayLayout({
           <div className="twin-workspace-content twin-replay-entrance">
             <YourDayReplay data={rangeReplay ?? data} />
             {/* The credits ride with the pinned replay bar, under the timeline. */}
-            <p className="text-muted-foreground mt-1.5 px-1 text-[0.6875rem]/4">
+            <p className="text-muted-foreground text-caption mt-1.5 px-1">
               {atlas.attribution} {ATLASES[DEFAULT_ATLAS_ID].attribution}{" "}
               {ANATOMY_CHANGES_NOTE}{" "}
               <a href={atlas.licenceUrl} className="underline">
