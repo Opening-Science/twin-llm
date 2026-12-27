@@ -739,8 +739,8 @@ export const GalleryScreen = () => (
         <h2 className="text-foreground font-sans text-lg">C18 Radar</h2>
         <p className="text-muted-foreground text-sm">
           How each part compares with the others, each on its own scale. Today in colour,
-          the usual in a grey outline; every vertex carries its word and value. Try: click
-          or tap a mark (again to clear), arrow keys, Escape.
+          the usual in a grey outline, named in the key; every vertex carries its word and
+          value. Try: click or tap a mark (again to clear), arrow keys, Escape.
         </p>
       </header>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -754,6 +754,7 @@ export const GalleryScreen = () => (
             category="sleep"
             axes={RADAR_SLEEP_READ}
             label="Sleep: Stages"
+            names={{ value: "Today", reference: "Usual" }}
             defaultFocus={0}
           />
         </InsightCard>
@@ -763,7 +764,12 @@ export const GalleryScreen = () => (
           interactive
           sentence="Your resting and sleeping heart rates were a little below usual today."
         >
-          <Radar category="heart" axes={RADAR_HEART_READ} label="Heart rate" />
+          <Radar
+            category="heart"
+            axes={RADAR_HEART_READ}
+            label="Heart rate"
+            names={{ value: "Today", reference: "Usual" }}
+          />
         </InsightCard>
         {/* The odd one out spans the row rather than leaving half of it empty. */}
         <div className="lg:col-span-2">
@@ -773,7 +779,12 @@ export const GalleryScreen = () => (
             interactive
             sentence="Sleep was above usual and recovery a little below; HRV is not in yet."
           >
-            <Radar category="readiness" axes={RADAR_READINESS_READ} label="Readiness" />
+            <Radar
+              category="readiness"
+              axes={RADAR_READINESS_READ}
+              label="Readiness"
+              names={{ value: "Today", reference: "Usual" }}
+            />
           </InsightCard>
         </div>
       </div>

@@ -17,6 +17,7 @@ import {
   type FittedInstalled,
 } from "./fitted-option";
 import { parseCtReferenceStatus } from "./ct-reference";
+import { type SweepShows } from "./sweep-step";
 
 type StatusRow = { readonly id?: unknown; readonly installed?: unknown };
 
@@ -118,6 +119,10 @@ export const useAnatomyView = (enabled: boolean) => {
   }, [enabled]);
 
   const onLoad = useCallback((load: AnatomyLoad) => dispatch({ type: "load", load }), []);
+  const onSweepShows = useCallback(
+    (shows: SweepShows) => dispatch({ type: "drawn", atlas: shows !== "body" }),
+    [],
+  );
 
   return {
     state,
@@ -129,5 +134,6 @@ export const useAnatomyView = (enabled: boolean) => {
     /** The pinned s0859 build is here, for the female demo's CT reference view. */
     ctReference,
     onLoad,
+    onSweepShows,
   };
 };

@@ -49,10 +49,10 @@ describe("what a Recap card credits (#1283)", () => {
 });
 
 describe("what the credit says", () => {
-  test("on a card: the maker, the licence and the change, each with its link", () => {
+  test("on a card: the change first, then the maker and the licence with their links", () => {
     const html = renderToStaticMarkup(<RecapAnatomyCredit atlasId="bodyparts3d" />);
     const words = html.split(/<[^>]*>/).join("");
-    expect(words).toBe("Anatomy: BodyParts3D © DBCLS, CC BY 4.0, changed");
+    expect(words).toBe("Adapted from BodyParts3D © DBCLS, CC BY 4.0");
     expect(html).toContain(
       'href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html"',
     );

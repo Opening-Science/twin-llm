@@ -73,7 +73,7 @@ const piecesFor = async (female: boolean, ribcage = true) => {
     root,
     ATLASES[female ? "hra-f" : "hra-m"],
     female && ribcage
-      ? femaleSkeletonSupplement(await parse("s0859.reference.glb"))
+      ? femaleSkeletonSupplement(await parse("s0859.reference.glb"), false)
       : null,
   );
   return takeApartPieces({

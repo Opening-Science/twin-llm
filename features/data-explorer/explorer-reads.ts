@@ -1,6 +1,8 @@
+import { personLabel } from "@/infrastructure/person-label";
 import { type AppendInput } from "@/packages/audit/append";
 import { SUBJECT_SCOPE_VIOLATION, SYNTHETIC_COHORTS } from "@/packages/query-tools/scope";
 import {
+  demoSubjectInScope,
   displayCohortInScope,
   displaySubjectInScope,
 } from "@/packages/query-tools/synthetic-display";
@@ -65,6 +67,11 @@ export type ExplorerDeps = Readonly<{
   findSubject: (
     ref: string,
   ) => Promise<Readonly<{ isSynthetic: boolean; cohortId: string }> | null>;
+  /**
+   * How many Demo subjects sort before this ref in the synthetic people list
+   * (`/api/biomarkers/cohort`), which numbers them in that order.
+   */
+  countDemoSubjectsBefore: (ref: string) => Promise<number>;
   /** Oldest first, at most `take` rows. */
   findSubjectObservations: (
     ref: string,
@@ -220,6 +227,8 @@ export const loadSubjects = async (
 
 export type SubjectRecord = Readonly<{
   ref: string;
+  /** "Synthetic person 3", as chat and the Dashboard name them; null outside the Demo cohorts. */
+  name: string | null;
   cohortId: string;
   series: readonly SubjectSeries[];
   nonNumeric: number;
@@ -240,9 +249,10 @@ export const loadSubject = async (
       await audit(SUBJECT_SCOPE_VIOLATION, 0);
       return { kind: "not-found" };
     }
-    const [observations, nonNumeric] = await Promise.all([
+    const [observations, nonNumeric, before] = await Promise.all([
       deps.findSubjectObservations(ref, deps.subjectRowCap + 1),
       deps.countSubjectNonNumeric(ref),
+      demoSubjectInScope(row) ? deps.countDemoSubjectsBefore(ref) : null,
     ]);
     if (observations.length > deps.subjectRowCap) {
       // Cutting the read would drop the newest rows and show a wrong latest value.
@@ -251,6 +261,7 @@ export const loadSubject = async (
     }
     const subject: SubjectRecord = {
       ref,
+      name: before === null ? null : personLabel(before),
       cohortId: row.cohortId,
       series: subjectSeries(observations),
       nonNumeric,

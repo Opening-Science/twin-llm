@@ -3,6 +3,7 @@
 import type { ChatView } from "@/infrastructure/chat-view";
 import type { TwinFocusId } from "@/packages/anatomy/twin-focus";
 
+import { usePerson } from "./person-link";
 import { BodyView } from "./view-body";
 import { BiomarkerView } from "./view-biomarker";
 import { ComparisonView } from "./view-comparison";
@@ -50,19 +51,17 @@ export const ViewFigure = ({
   id,
   onOrganPick,
 }: Readonly<{ view: ChatView; id?: string; onOrganPick?: OrganPick }>) => {
-  const aside = captionAside(view);
+  const aside = captionAside(view, usePerson(view.spec.subject));
   return (
     <figure
       id={id}
       tabIndex={id === undefined ? undefined : -1}
       className="compare-view-figure border-border flex min-w-0 flex-col gap-2 rounded-lg border p-3"
     >
-      <figcaption className="flex items-baseline justify-between gap-3 text-sm">
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
         <span className="min-w-0 font-medium">{view.title}</span>
         {aside === "" ? null : (
-          <span className="text-muted-foreground shrink-0 font-mono text-xs">
-            {aside}
-          </span>
+          <span className="text-muted-foreground font-mono text-xs">{aside}</span>
         )}
       </figcaption>
       <ViewBody view={view} onOrganPick={onOrganPick} />
