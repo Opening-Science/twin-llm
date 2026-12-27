@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { AnswerColumn, FAILED_HEADING, LOST_HEADING } from "./answer-column";
 import { CHANGE_MODEL, type ModelChoices } from "./change-model";
-import { ChangeModelForm, mayAsk } from "./change-model-picker";
+import { ChangeModelForm, mayAsk, openFocusId } from "./change-model-picker";
 import type { AnswerState } from "./conversation";
 
 /** Synthetic answers only; no person's data. */
@@ -114,5 +114,30 @@ describe("the open Change model panel", () => {
     // The attribute, not the class: the button's class names its disabled look.
     expect(ask(renderForm("qwen3:4b"))).toContain('disabled=""');
     expect(ask(renderForm("llama3:8b"))).not.toContain('disabled=""');
+  });
+});
+
+describe("the focus when Change model opens", () => {
+  test("goes to the column's own model, not the first in the list", () => {
+    expect(openFocusId({ ...CHOICES, current: "llama3:8b" })).toBe("llama3:8b");
+    expect(openFocusId(CHOICES)).toBe("qwen3:4b");
+  });
+
+  test("falls back to the first model that can be chosen, or none", () => {
+    expect(openFocusId({ ...CHOICES, current: "qwen3:8b" })).toBe("qwen3:4b");
+    expect(openFocusId({ ...CHOICES, current: "not-listed" })).toBe("qwen3:4b");
+    expect(
+      openFocusId({
+        current: "qwen3:8b",
+        label: "Model",
+        choices: [{ id: "qwen3:8b", name: "Qwen3 8B", note: "already answering" }],
+      }),
+    ).toBeNull();
+  });
+
+  test("each radio carries its model id, which the panel finds it by", () => {
+    const html = renderForm("qwen3:4b");
+    for (const id of ["qwen3:4b", "qwen3:8b", "llama3:8b"])
+      expect(html).toContain(`value="${id}"`);
   });
 });

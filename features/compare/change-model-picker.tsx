@@ -31,6 +31,18 @@ export const mayAsk = (choices: ModelChoices, picked: string): boolean =>
   choices.choices.some((choice) => choice.id === picked && choice.note === null);
 
 /**
+ * The model that takes the focus when the panel opens: the column's own when
+ * it can be chosen, else the first that can, else none. Radix would focus the
+ * first one that can be chosen, so with the third current the first arrow
+ * press started from the top (Review chat, #1255).
+ */
+export const openFocusId = (choices: ModelChoices): string | null =>
+  choices.choices.find((choice) => choice.id === choices.current && choice.note === null)
+    ?.id ??
+  choices.choices.find((choice) => choice.note === null)?.id ??
+  null;
+
+/**
  * The panel's inside, on its own so a test can draw it open: the heading, the
  * column's models as radios with its own model chosen, and "Ask".
  */
@@ -68,6 +80,7 @@ export const ChangeModelForm = ({
               <input
                 type="radio"
                 name={groupName}
+                value={choice.id}
                 className="accent-foreground mt-1"
                 checked={choice.id === picked}
                 disabled={choice.note !== null}
@@ -122,6 +135,18 @@ export const ChangeModelPicker = ({
       </PopoverTrigger>
       <PopoverContent
         aria-labelledby={headingId}
+        onOpenAutoFocus={(event) => {
+          const id = openFocusId(choices);
+          const radio = [
+            ...(event.currentTarget as HTMLElement).querySelectorAll<HTMLInputElement>(
+              'input[type="radio"]',
+            ),
+          ].find((input) => input.value === id);
+          if (radio === undefined) return;
+          event.preventDefault();
+          radio.focus();
+          radio.scrollIntoView({ block: "nearest" });
+        }}
         collisionPadding={16}
         className="flex max-h-[min(var(--radix-popover-content-available-height),36rem)] w-72 max-w-[calc(100vw-2rem)] flex-col p-3"
       >

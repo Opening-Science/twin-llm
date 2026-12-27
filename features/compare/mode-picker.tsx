@@ -176,6 +176,8 @@ export const INLINE_CHOICES_MAX = 5;
 export type ModelFace = Readonly<{
   label: string;
   opener: string;
+  /** The specialist's row: its other model button takes the focus if this one is gone. */
+  group?: string;
   value: string | null;
   choices: readonly Choice[];
   onPick: (modelId: string) => void;
@@ -293,12 +295,31 @@ const ChoiceRows = ({
   ));
 };
 
+/** A value for a double-quoted attribute selector. */
+const attrValue = (value: string): string => value.replace(/["\\]/g, "\\$&");
+
+/**
+ * The model button to give the focus back to: the one that was used, or, when
+ * it is gone, another of its specialist's. In Compare a specialist on two
+ * models whose second row gets the first row's model becomes one row, and the
+ * second button is no longer drawn (Review chat, #1255).
+ */
+export const findModelButton = <T,>(
+  find: (selector: string) => T | null,
+  opener: string,
+  group?: string,
+): T | null =>
+  find(`[data-model-choice="${attrValue(opener)}"]`) ??
+  (group === undefined ? null : find(`[data-model-group="${attrValue(group)}"]`));
+
 /** Puts the focus back on a model's button once it is drawn again. */
-const focusModelChoice = (opener: string) =>
+const focusModelChoice = (opener: string, group?: string) =>
   requestAnimationFrame(() =>
-    document
-      .querySelector<HTMLElement>(`[data-model-choice="${CSS.escape(opener)}"]`)
-      ?.focus(),
+    findModelButton(
+      (selector) => document.querySelector<HTMLElement>(selector),
+      opener,
+      group,
+    )?.focus(),
   );
 
 /**
@@ -312,6 +333,7 @@ const focusModelChoice = (opener: string) =>
 export const ModelChoice = ({
   label,
   opener = label,
+  group,
   value,
   choices,
   onPick,
@@ -320,6 +342,8 @@ export const ModelChoice = ({
   label: string;
   /** Finds this button again after a pick; unique in the panel. Defaults to the label. */
   opener?: string;
+  /** The specialist's row, shared by its model buttons; the focus falls back to it. */
+  group?: string;
   value: string | null;
   choices: readonly Choice[];
   onPick: (modelId: string) => void;
@@ -337,6 +361,7 @@ export const ModelChoice = ({
       <button
         type="button"
         data-model-choice={opener}
+        data-model-group={group}
         aria-label={
           onFace
             ? `${label}: ${current}, choose from ${choices.length} models`
@@ -345,7 +370,9 @@ export const ModelChoice = ({
         aria-expanded={onFace ? undefined : inlineOpen}
         aria-controls={onFace ? undefined : listId}
         onClick={() =>
-          onFace ? openFace({ label, opener, value, choices, onPick }) : setOpen(!open)
+          onFace
+            ? openFace({ label, opener, group, value, choices, onPick })
+            : setOpen(!open)
         }
         // Quiet text at the end of its row, no outline: on a touch screen the
         // button is still 44 px tall to tap (globals.css), but draws no box.
@@ -374,7 +401,7 @@ export const ModelChoice = ({
             onPick={(modelId) => {
               onPick(modelId);
               setOpen(false);
-              focusModelChoice(opener);
+              focusModelChoice(opener, group);
             }}
           />
         </fieldset>
@@ -482,6 +509,7 @@ const AnsweringRow = ({
           key={pick}
           label={`Model for ${row.name}`}
           opener={`${list} ${row.id} ${index}`}
+          group={`${list} ${row.id}`}
           value={specialistModel(pick, context)}
           choices={specialistModelChoices(pick, context)}
           onPick={(modelId) => onChange(setModel(state, context, prompt, pick, modelId))}
@@ -617,9 +645,10 @@ export const ModePicker = ({
   const footerId = useId();
   const closeFace = () => {
     const opener = face?.opener;
+    const group = face?.group;
     setFace(null);
     // The opener is drawn again once the face is gone; it takes the focus back.
-    if (opener !== undefined) focusModelChoice(opener);
+    if (opener !== undefined) focusModelChoice(opener, group);
   };
   return (
     <Popover

@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   type ChoiceEvent,
   choiceStep,
+  findModelButton,
   INLINE_CHOICES_MAX,
   movesChoice,
   ModelChoice,
@@ -187,5 +188,44 @@ describe("choosing a model with keys, clicks and taps", () => {
     const html = render({ opener: "compare agent:sleep 1" });
     expect(html).toContain('data-model-choice="compare agent:sleep 1"');
     expect(html).toContain('aria-label="Model for Sleep: Qwen3 8B"');
+  });
+});
+
+describe("the focus after a model is picked", () => {
+  const buttons =
+    (...selectors: string[]) =>
+    (selector: string) =>
+      selectors.includes(selector) ? selector : null;
+
+  test("goes back to the button that was used", () => {
+    expect(
+      findModelButton(
+        buttons('[data-model-choice="compare agent:sleep 1"]'),
+        "compare agent:sleep 1",
+        "compare agent:sleep",
+      ),
+    ).toBe('[data-model-choice="compare agent:sleep 1"]');
+  });
+
+  test("when two rows of a specialist became one, goes to its remaining button", () => {
+    expect(
+      findModelButton(
+        buttons('[data-model-group="compare agent:sleep"]'),
+        "compare agent:sleep 1",
+        "compare agent:sleep",
+      ),
+    ).toBe('[data-model-group="compare agent:sleep"]');
+  });
+
+  test("finds nothing rather than another specialist's button", () => {
+    expect(findModelButton(buttons(), "Model for Sleep")).toBeNull();
+  });
+
+  test("a specialist's buttons share its row as their group", () => {
+    const html = render({
+      opener: "compare agent:sleep 0",
+      group: "compare agent:sleep",
+    });
+    expect(html).toContain('data-model-group="compare agent:sleep"');
   });
 });
