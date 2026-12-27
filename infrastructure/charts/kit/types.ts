@@ -339,6 +339,12 @@ export type RadarProps = Base &
   Interactive &
   Readonly<{
     axes: readonly RadarAxis[];
+    /**
+     * What the two shapes are, written as a key above the chart: the coloured
+     * one ("Last 7 days") and the grey outline ("Usual"). The grey entry is
+     * left out while no axis has a reference.
+     */
+    names?: Readonly<{ value: string; reference: string }>;
     /** A plain line under the chart, such as which parts have no reference yet. */
     note?: string;
   }>;

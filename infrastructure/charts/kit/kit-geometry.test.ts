@@ -18,6 +18,7 @@ import {
   axisShare,
   radar,
   radarAxisAt,
+  radarCovered,
   rangeBars,
   seriesKeys,
   ringPartAt,
@@ -435,6 +436,48 @@ describe("slot index", () => {
     expect(slotIndex(-1, 280, 7)).toBeNull();
     expect(slotIndex(281, 280, 7)).toBeNull();
     expect(slotIndex(10, 280, 0)).toBeNull();
+  });
+});
+
+describe("radar covered", () => {
+  const axis = (value: number | null, reference?: number | null) => ({
+    label: "a",
+    value,
+    display: "",
+    max: 100,
+    reference,
+  });
+
+  test("only when every reference lies within a line's width of its value", () => {
+    expect(radarCovered([axis(50, 51), axis(60, 59), axis(70, 70)])).toBe(true);
+    expect(radarCovered([axis(50, 51), axis(60, 55), axis(70, 70)])).toBe(false);
+  });
+
+  test("a gap of exactly 0.02 of the axis still counts, a little more does not", () => {
+    const same = [axis(60, 60), axis(70, 70)];
+    expect(radarCovered([axis(50, 52), ...same])).toBe(true);
+    expect(radarCovered([axis(52, 50), ...same])).toBe(true);
+    expect(radarCovered([axis(50, 52.1), ...same])).toBe(false);
+  });
+
+  test("a reversed scale is measured on its own range", () => {
+    const reversed = (value: number, reference: number) => ({
+      ...axis(value, reference),
+      min: 50,
+      max: 100,
+      inverted: true,
+    });
+    const same = [axis(60, 60), axis(70, 70)];
+    // 1 of the 50 from end to end is 0.02; 2 is 0.04.
+    expect(radarCovered([reversed(60, 61), ...same])).toBe(true);
+    expect(radarCovered([reversed(60, 62), ...same])).toBe(false);
+  });
+
+  test("never while a value or a reference is missing, or with too few axes", () => {
+    expect(radarCovered([axis(50, 50), axis(60, null), axis(70, 70)])).toBe(false);
+    expect(radarCovered([axis(null, 50), axis(60, 60), axis(70, 70)])).toBe(false);
+    expect(radarCovered([axis(50, 50), axis(60, 60)])).toBe(false);
+    expect(radarCovered([])).toBe(false);
   });
 });
 

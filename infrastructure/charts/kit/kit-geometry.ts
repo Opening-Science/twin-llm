@@ -1033,6 +1033,24 @@ export const invertedNote = (axes: readonly RadarAxis[]): string | null => {
   return `For ${list}, further out means lower.`;
 };
 
+/** Shares this close draw as one line: about 2px on the largest radar. */
+const SAME_SHARE = 0.02;
+
+/**
+ * Whether the reference outline lies under the value's own line all the way
+ * round, so a reader sees one shape where there are two. False while any axis
+ * misses its value or reference.
+ */
+export const radarCovered = (axes: readonly RadarAxis[]): boolean =>
+  axes.length >= 3 &&
+  axes.every(
+    (a) =>
+      finite(a.value) &&
+      finite(a.reference) &&
+      // The small extra absorbs floating error, so a gap of exactly 0.02 counts.
+      Math.abs(axisShare(a.value, a) - axisShare(a.reference, a)) <= SAME_SHARE + 1e-9,
+  );
+
 /**
  * Up and Down on a streak grid: the same weekday a week earlier or later,
  * found by row and column so a missing day never shifts the step, and
