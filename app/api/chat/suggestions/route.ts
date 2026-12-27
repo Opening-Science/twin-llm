@@ -1,7 +1,7 @@
 import { createSuggestionsHandler } from "@/features/compare/suggestions-handler";
 import { wearableReadings } from "@/features/chat/show-view-tool";
 import { wearableReadingsOff } from "@/features/chat/wearable-context";
-import { personLabel } from "@/features/digital-twin/biomarkers/cohort-handler";
+import { personLabel } from "@/infrastructure/person-label";
 import { getLatestGoogleHealthSummary } from "@/features/google-health/connection";
 import { loadChatDisabledSources } from "@/features/onboarding/onboarding-store";
 import { getLatestOuraSummary } from "@/features/oura/connection";
