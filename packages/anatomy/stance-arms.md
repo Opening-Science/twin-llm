@@ -18,6 +18,19 @@ The male's elbow and forearm twists sit at the limits set for the solve (30° an
 
 The male's hands then turn a little further, on top of the table and about the same axes: 8° forearm twist (y), then 3.5 / 13 / −13° at the wrist. That is half of the turn that brings the most hand vessels inside the skin. The full turn left 25.9 % of the hand points outside instead of 31.6 %, but bent the hand sideways at the wrist; without the turn it was 50.6 %.
 
+## Rebuild the files
+
+`bun run anatomy:export-still-bodies [folder]`, after `bun run anatomy:fetch`, writes both bodies to `data/anatomy/still` (gitignored) or the folder given, and fails when a file's SHA-256 is not the one pinned in `scripts/anatomy/export-still-bodies.ts`. The angles above are in that script. The triangles and the shading are copied from the still bodies `anatomy:fetch` installs, so only the positions, the placement and the credit are new. The pins were made on macOS arm64.
+
+| File                                | Bytes   | SHA-256                                                            |
+| ----------------------------------- | ------- | ------------------------------------------------------------------ |
+| anny-adult-f.stance-hra-f.glb       | 110,104 | `dbfd94e84910dfe987323f36edd0fedfe204daa37a7716830dd0d57105c829ce` |
+| anny-adult-m.stance-bodyparts3d.glb | 108,980 | `5bfa0fc2911b5ec25f26d8ca4e1d0eb0102e3fdb52095acec529f59ed3a0fb79` |
+
+The search that found the arm angles and the measurements below were one-off scripts and are not in this repository.
+
+## Measurements and limits
+
 Measured in the apps' fit. "Before" is the earlier still body, posed for BodyParts3D.
 
 | Measure                               | Female before | Hips only | Hips and arms | Male before | Hips only | Hips and arms |
@@ -33,4 +46,5 @@ Measured in the apps' fit. "Before" is the earlier still body, posed for BodyPar
 - About half (female) and a third (male) of the hand vessel points still lie outside the skin: the body's hands and the atlas's differ in place, turn and finger shape, and the apps scale and move the atlas but never bend it.
 - The female's hands stay as solved. Turning her wrists and fingers as well left 27 % outside at best, with fingers bent by up to 44°.
 - The female's fitted vessels stand narrower at the ankles than her bones (24.6 against 30.4 cm). That comes from the vessels' fit to HRA female, not from this pose; the pose follows the bones.
+- The feet point the wrong way for the atlas: straight ahead (1° outward), where the atlas's feet turn out by about 22°, on both sexes. On the male, bringing the ankles in moved more of the toe vessels outside the skin: 38.3 % of the foot points against 29.3 % before (44 against 24 % in a second count with its own bounds), with the toes about 6 cm apart from the atlas's. The ankles and shins improved. Turning the feet would be a separate change.
 - The male body is posed for BodyParts3D. On HRA male the hips need 0.3° instead of 9.1°.
