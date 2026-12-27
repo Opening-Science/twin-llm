@@ -104,7 +104,7 @@ export const CoverageCurve = ({
               x={PAD.left - 8}
               y={yOf(tick) + 4}
               textAnchor="end"
-              className="fill-muted-foreground font-mono text-[11px] tabular-nums"
+              className="fill-muted-foreground text-axis font-mono tabular-nums"
             >
               {formatShare(tick)}
             </text>
@@ -126,7 +126,7 @@ export const CoverageCurve = ({
               x={PAD.left + 4}
               y={yOf(share) + 13}
               textAnchor="start"
-              className="fill-muted-foreground font-mono text-[11px] tabular-nums"
+              className="fill-muted-foreground text-axis font-mono tabular-nums"
             >
               {formatShare(share)}
             </text>
@@ -149,7 +149,7 @@ export const CoverageCurve = ({
             textAnchor={
               index === 0 ? "start" : index === codes.length - 1 ? "end" : "middle"
             }
-            className="fill-muted-foreground font-mono text-[11px] tabular-nums"
+            className="fill-muted-foreground text-axis font-mono tabular-nums"
           >
             {formatNumber(index + 1, 0)}
           </text>

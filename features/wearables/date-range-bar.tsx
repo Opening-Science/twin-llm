@@ -84,7 +84,7 @@ export const DateRangeBar = ({
               if (preset) onChange(rangeForDays(preset.days));
             }}
           />
-          <label className="text-muted-foreground flex flex-col gap-0.5 text-[11px]">
+          <label className="text-muted-foreground text-caption flex flex-col gap-0.5">
             From
             <input
               type="date"
@@ -95,7 +95,7 @@ export const DateRangeBar = ({
               className="border-input bg-background text-foreground rounded-md border px-2 py-1 font-mono text-xs"
             />
           </label>
-          <label className="text-muted-foreground flex flex-col gap-0.5 text-[11px]">
+          <label className="text-muted-foreground text-caption flex flex-col gap-0.5">
             To
             <input
               type="date"

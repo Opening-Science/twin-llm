@@ -187,7 +187,7 @@ export const TakeApartSlider = ({
       <div
         // Three equal columns: "Layers" sits under the middle of the track,
         // whatever the widths of the names either side.
-        className="text-muted-foreground grid grid-cols-3 text-[11px]"
+        className="text-muted-foreground text-caption grid grid-cols-3"
         aria-hidden="true"
       >
         {(Object.keys(STOPS) as StopName[]).map((stop, index) => (

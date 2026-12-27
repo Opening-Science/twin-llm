@@ -400,7 +400,7 @@ export const Choropleth = ({
                         </span>
                       </span>
                       {interval !== null && (
-                        <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+                        <span className="text-muted-foreground text-caption font-mono tabular-nums">
                           {interval}
                         </span>
                       )}
