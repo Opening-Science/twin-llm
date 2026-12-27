@@ -50,6 +50,7 @@ const RadarCard = ({ card }: { readonly card: Extract<KitCard, { chart: "radar" 
         category={card.category}
         axes={view.axes}
         label={card.label}
+        names={view.names}
         note={view.note}
       />
     </InsightCard>
