@@ -2493,7 +2493,10 @@ export const BodyLoopAvatar = ({
       ) : null}
       {isDemo ? (
         <>
-          <p className="text-muted-foreground mt-2 text-xs">{DEMO_BODY_NOTE}</p>
+          {/* The CT reference is a real person's scan, and its own note says so. */}
+          {ctShown ? null : (
+            <p className="text-muted-foreground mt-2 text-xs">{DEMO_BODY_NOTE}</p>
+          )}
           {showWebgl ? (
             viewer(
               { kind: "demo", url: demoUrl },
