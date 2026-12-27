@@ -24,6 +24,7 @@ import {
   type TimelineKind,
   type YourDayReplayData,
 } from "./your-day-replay-events";
+import { replayClockClass } from "./replay-clock";
 import styles from "./your-day-replay.module.css";
 
 const COPY = YOUR_DAY_COPY.replay;
@@ -156,7 +157,10 @@ function YourDayReplayClock({ data }: Readonly<{ data: YourDayReplayData | null 
         ))}
       </span>
       <span
-        className={`${multiDay ? "" : "w-[5ch]"}font-mono text-lg font-bold whitespace-nowrap tabular-nums ${primary ? STYLES[primary.kind].color : "text-foreground"}`}
+        className={replayClockClass(
+          multiDay,
+          primary ? STYLES[primary.kind].color : "text-foreground",
+        )}
       >
         {data ? stampAt(cursorMs, selection.time_zone, multiDay) : "--:--"}
       </span>

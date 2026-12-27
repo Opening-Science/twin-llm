@@ -68,7 +68,11 @@ export const labelIndexes = (count: number, maxLabels: number): readonly number[
   return trimmed.includes(last) ? trimmed : [...trimmed, last];
 };
 
-/** Estimated width in pixels of `label` in the mono face at `fontPx`: every character the same, on the generous side. */
+/**
+ * Estimated width in pixels of `label` in the mono face at `fontPx`: 0.62 em a
+ * character, on the generous side for figures, dashes and commas (the face is
+ * Semi Mono, so a wide letter such as "m" can run a little over).
+ */
 export const monoLabelWidth = (label: string, fontPx: number): number =>
   [...label].length * 0.62 * fontPx;
 
