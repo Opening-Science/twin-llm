@@ -51,7 +51,7 @@ describe("organPartLook: the heart focus on both of Your Twin's paths", () => {
       look,
       part,
       lit: false,
-      anyLit: false,
+      dim: 0,
       base: "solid",
       mergedHeartWithoutMask: false,
     });

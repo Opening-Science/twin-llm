@@ -16,3 +16,9 @@ export const kioskAtlasFor = (sex: KioskSex): AtlasId =>
  */
 export const kioskFullBodyVessels = (atlasId: AtlasId): boolean =>
   atlasId !== "bodyparts3d";
+
+/**
+ * The organs not lit stay more solid here than elsewhere (`UNLIT_ORGAN_OPACITY`):
+ * on the kiosk's dark stage, seen from a distance, the body would vanish.
+ */
+export const KIOSK_UNLIT_OPACITY = 0.45;
