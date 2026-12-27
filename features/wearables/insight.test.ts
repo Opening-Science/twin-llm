@@ -157,7 +157,34 @@ describe("T3 monthly comparison", () => {
     ).toBe("Your heart rate this month is 1 beat per minute higher than last month.");
   });
 
-  test("a delta that rounds to nothing is the same", () => {
+  test("the delta is between the two values as the card shows them", () => {
+    // 50 and 46 ms on the card; the means themselves are 3.48 apart.
+    expect(
+      insight("hrv", { template: "monthly", thisMonth: 49.64, lastMonth: 46.16 }),
+    ).toBe(
+      "Your heart rate variability this month is 4 milliseconds higher than last month.",
+    );
+    // 54 and 55 bpm on the card, though the means are only 0.2 apart.
+    expect(
+      insight("restingHeartRate", {
+        template: "monthly",
+        thisMonth: 54.4,
+        lastMonth: 54.6,
+      }),
+    ).toBe(
+      "Your resting heart rate this month is 1 beat per minute lower than last month.",
+    );
+    // 6 hr 25 min and 6 hr 20 min on the card.
+    expect(
+      insight("timeInBed", { template: "monthly", thisMonth: 384.5, lastMonth: 380.4 }),
+    ).toBe("Your time in bed this month is 5 min longer than last month.");
+  });
+
+  test("two values that read the same are the same", () => {
+    // Both 50 on the card, though the means are 0.8 apart.
+    expect(
+      insight("readiness", { template: "monthly", thisMonth: 50.4, lastMonth: 49.6 }),
+    ).toBe("Your readiness score this month is about the same as last month.");
     expect(
       insight("restingHeartRate", {
         template: "monthly",
@@ -276,6 +303,17 @@ describe("T6 target hit or miss", () => {
     );
     expect(night(23 * 60, 20)).toBe(
       "Your bedtime was 80 minutes earlier than usual last night.",
+    );
+  });
+
+  test("the gap is between the two times as the card shows them", () => {
+    // 23:42 against 23:00:30, which the card shows as 23:01.
+    expect(night(23 * 60 + 42, 23 * 60 + 0.5)).toBe(
+      "Your bedtime was 41 minutes later than usual last night.",
+    );
+    // 23:59:30 shows as 00:00, so the short way round still holds.
+    expect(night(40, 24 * 60 - 0.5)).toBe(
+      "Your bedtime was 40 minutes later than usual last night.",
     );
   });
 

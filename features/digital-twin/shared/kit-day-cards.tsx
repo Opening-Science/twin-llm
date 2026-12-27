@@ -3,6 +3,7 @@
 import { type ReactNode } from "react";
 
 import {
+  CARD_TWO_COLUMNS,
   categoryTextClass,
   ComparisonPair,
   CumulativeDay,
@@ -432,7 +433,9 @@ const Swatch = ({ className }: Readonly<{ className: string }>) => (
 export const CalendarLegend = ({
   notShown = false,
 }: Readonly<{ notShown?: boolean }>) => (
-  <ul className="text-muted-foreground mt-3 grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-xs">
+  <ul
+    className={`${CARD_TWO_COLUMNS} text-muted-foreground mt-3 gap-x-4 gap-y-2 font-mono text-xs`}
+  >
     <li className="flex items-center gap-1.5">
       <Swatch className={`${categoryTextClass("heart")} bg-current`} />
       {COPY.legend.measured}

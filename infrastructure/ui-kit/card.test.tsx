@@ -5,7 +5,9 @@ import { Card } from "./card";
 
 describe("Card", () => {
   test("defaults to a div surface with medium padding", () => {
-    expect(renderToStaticMarkup(<Card>x</Card>)).toBe('<div class="surface p-4">x</div>');
+    expect(renderToStaticMarkup(<Card>x</Card>)).toBe(
+      '<div class="surface p-card">x</div>',
+    );
   });
 
   test("takes an article element, a padding step and an extra class", () => {
@@ -15,6 +17,6 @@ describe("Card", () => {
           x
         </Card>,
       ),
-    ).toBe('<article class="surface p-6 opacity-60">x</article>');
+    ).toBe('<article class="surface p-card-wide opacity-60">x</article>');
   });
 });

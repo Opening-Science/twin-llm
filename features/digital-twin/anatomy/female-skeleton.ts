@@ -5,6 +5,8 @@ import { type AtlasId } from "@/packages/anatomy/manifest";
 import {
   HRA_GROUPS_REPLACED,
   isSkeletonFrame,
+  ribcagePlacement,
+  skeletonVersion,
   SKELETON_ATLAS,
   SKELETON_FRAMES,
   skeletonApiUrl,
@@ -14,12 +16,13 @@ import {
 } from "@/packages/anatomy/skeletons";
 
 import { type BodySex } from "./atlas-sex";
+import { ctReferenceUrl } from "./ct-reference";
 import { type SkeletonSupplement } from "./prepare-atlas";
 
 /**
  * When a female body shows HRA female, the s0859 ribcage joins its skeleton
- * layer (docs/anatomy.md, "Female skeleton"). Pure: which copy to load, or
- * null to load none, so the body looks exactly as before.
+ * layer (docs/anatomy.md, "Female skeleton"). Which file to load, or null to
+ * load none, so the body looks exactly as before; and where its bones go.
  */
 export type SkeletonInstalled = Readonly<Record<SkeletonFrame, boolean>>;
 
@@ -47,10 +50,11 @@ export const parseSkeletonStatus = (value: unknown): SkeletonInstalled => {
 };
 
 /**
- * The copy to load: only on a female body with HRA female shown. The Blender
- * fit ("Fit atlas to body") needs the copy placed on that rigged body, the
- * usual fit the copy in HRA female's own frame. Male bodies and bodies of
- * unknown sex (scans) never get it.
+ * The file to load: only on a female body with HRA female shown. The usual fit
+ * takes the pinned build itself, at the CT reference view's address, so the
+ * browser downloads it once for both; `femaleSkeletonSupplement` places it.
+ * "Fit atlas to body" needs the copy Blender placed on that rigged body. Male
+ * bodies and bodies of unknown sex (scans) never get it.
  */
 export const skeletonUrlFor = (
   context: Readonly<{
@@ -58,18 +62,37 @@ export const skeletonUrlFor = (
     sex: BodySex | null;
     fittedBody: DemoBodyId | null;
     installed: SkeletonInstalled | null;
+    /** The pinned build is here (the status's `ctReference`). */
+    source: boolean;
   }>,
 ): string | null => {
-  const { atlasId, sex, fittedBody, installed } = context;
-  if (atlasId !== SKELETON_ATLAS || sex !== "female" || installed === null) return null;
-  const frame: SkeletonFrame | null =
-    fittedBody === null ? "hra-f" : isSkeletonFrame(fittedBody) ? fittedBody : null;
-  return frame !== null && installed[frame] ? skeletonApiUrl(frame) : null;
+  const { atlasId, sex, fittedBody, installed, source } = context;
+  if (atlasId !== SKELETON_ATLAS || sex !== "female") return null;
+  if (fittedBody === null) return source ? ctReferenceUrl(skeletonVersion()) : null;
+  return isSkeletonFrame(fittedBody) && installed?.[fittedBody]
+    ? skeletonApiUrl(fittedBody)
+    : null;
 };
 
-/** The s0859 ribcage as a supplement to HRA female's skeleton layer (`prepareAtlas`). */
-export const femaleSkeletonSupplement = (root: Object3D): SkeletonSupplement => ({
-  root,
-  groupOf: (extras) => (skeletonNodeDrawn(extras) ? skeletonGroupKey(extras) : null),
-  replaces: HRA_GROUPS_REPLACED,
-});
+/**
+ * The s0859 ribcage as a supplement to HRA female's skeleton layer
+ * (`prepareAtlas`). `placed`: whether the file's bones already stand in the
+ * atlas's frame (Blender's copy); the pinned build is placed here, its root
+ * moved so that every bone lands in HRA female's frame.
+ */
+export const femaleSkeletonSupplement = (
+  root: Object3D,
+  placed: boolean,
+): SkeletonSupplement => {
+  if (!placed) {
+    const { scale, position } = ribcagePlacement();
+    root.scale.set(...scale);
+    root.position.set(...position);
+    root.updateMatrixWorld(true);
+  }
+  return {
+    root,
+    groupOf: (extras) => (skeletonNodeDrawn(extras) ? skeletonGroupKey(extras) : null),
+    replaces: HRA_GROUPS_REPLACED,
+  };
+};
