@@ -2,6 +2,7 @@ import {
   formatDate,
   formatMetricValue,
   formatNumber,
+  formatUcumUnit,
   isMainSleepKey,
   isoLocalDate,
   metricLabel,
@@ -59,11 +60,12 @@ import {
   VITAL_LABEL,
   VITALS_GROUP,
 } from "./biomarker-copy";
+import { type LiveRate, type LiveVitals } from "../live/live-rates";
 import { type CohortValue } from "./cohort-handler";
 
 /**
  * The Biomarkers tab as plain rows: one per Anchor marker, grouped by Anchor's
- * own system, then the wearable vitals. Values come from a lab source (the
+ * own system, then the vitals. Values come from a lab source (the
  * synthetic cohort for the Demo) matched by exact LOINC; nothing is converted.
  */
 export type LabValue = CohortValue;
@@ -314,6 +316,37 @@ export const vitalRows = (readings: readonly VitalReading[]): readonly Biomarker
     };
   });
 
+const cohortVitalRow = (rate: LiveRate): BiomarkerRow => {
+  const anatomy = VITAL_ANATOMY[rate.vital];
+  const label = VITAL_LABEL[rate.vital];
+  return {
+    id: `vital:${rate.vital}`,
+    label,
+    english: null,
+    group: VITALS_GROUP,
+    value: formatMetricValue({
+      key: `cohort.${rate.vital}`,
+      label,
+      value: rate.perMinute,
+      unit: formatUcumUnit("/min", label),
+    }),
+    details: [`From ${rate.source}, ${formatDate(rate.day)}`],
+    search: rate.vital,
+    source: { kind: "vital", anatomy },
+    sourceStatus: null,
+  };
+};
+
+/**
+ * The Demo's vitals: the rates that move the live twin, so the two never
+ * disagree. A synthetic person's record has a heart and a breathing rate only;
+ * a rate the live twin refuses (unit, plausibility) gets no row either.
+ */
+export const cohortVitalRows = (
+  live: Pick<LiveVitals, "heart" | "breath">,
+): readonly BiomarkerRow[] =>
+  [live.heart, live.breath].flatMap((rate) => (rate ? [cohortVitalRow(rate)] : []));
+
 /**
  * Rows with a value for this subject first, then the rest. Both keep the
  * order they came in (Anchor system, then name; vitals last), so a valued
@@ -329,7 +362,7 @@ export const splitByValue = (
   without: rows.filter((row) => row.value === null),
 });
 
-/** "12 with values · 67 in Anchor v3 · 2 wearable vitals": Anchor markers counted apart from vitals. */
+/** "12 with values · 67 in Anchor v3 · 2 vitals": Anchor markers counted apart from vitals. */
 export const valueCountLine = (rows: readonly BiomarkerRow[]): string => {
   const markers = rows.filter((row) => row.source.kind === "marker");
   return valueCount(

@@ -95,7 +95,8 @@ person in the synthetic B1 cohort (`docs/warehouse.md`).
 - The same values read also returns `vitals`: the newest heart rate (`8867-4`, in
   open-twin fhir-core `LOINC_CODINGS`) and respiratory rate (`9279-1`, what Synthea
   writes and open-twin's Google Health daily mapper uses), for the live twin (G4). One
-  read, one audit row with both lists. The cohort has no HRV.
+  read, one audit row with both lists. The cohort has no HRV. The tab lists the same
+  two rates under **Vitals**, so the heart's and the lungs' cards link them.
 
 ## Live vitals (G4)
 
@@ -298,7 +299,8 @@ are the stored metric stems from `infrastructure/format-measure.ts`.
 Decisions and open points:
 
 - **HRV:** reflects autonomic regulation, hence nervous. It is measured from
-  beat-to-beat timing at the heart, hence the secondary link.
+  beat-to-beat timing at the heart, hence the secondary link: the heart's card lists
+  it too, while its row lights the brain.
 - **Strain:** cardiovascular, because Whoop computes it from heart rate.
 - **Sleep:** nervous, matching open-twin's own region contract
   (`sleep_recovery → nervous`).

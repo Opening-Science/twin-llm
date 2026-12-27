@@ -220,13 +220,6 @@ export const useBiomarkerTab = ({
   const values = current?.values ?? null;
   const failed = people === null || (current !== null && current.values === null);
   const vitals = ownSnapshot;
-  const rows = useMemo(
-    () => [
-      ...markerRows(values),
-      ...vitalRows(latestVitals(vitals?.metrics ?? [], vitals?.heldBack ?? [])),
-    ],
-    [values, vitals],
-  );
   const organs = useMemo(() => organStatus(values ?? []), [values]);
 
   // The Demo borrows the chosen synthetic person's rates; Self uses its own summaries.
@@ -240,6 +233,15 @@ export const useBiomarkerTab = ({
           ? wearableLiveVitals(ownSnapshot.metrics)
           : NO_LIVE_VITALS,
     [subject, cohortVitals, personLabel, ownSnapshot],
+  );
+  const rows = useMemo(
+    () => [
+      ...markerRows(values),
+      ...(subject === "demo"
+        ? cohortVitalRows(live)
+        : vitalRows(latestVitals(vitals?.metrics ?? [], vitals?.heldBack ?? []))),
+    ],
+    [subject, values, live, vitals],
   );
 
   const cohortRhythm = current?.rhythm ?? null;
