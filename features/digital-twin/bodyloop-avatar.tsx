@@ -157,10 +157,11 @@ import {
 } from "./demo-subject";
 import { subjectToShare } from "./picked-person";
 import {
+  ctLinkStep,
   linkStep,
   linkTaken,
   organPick,
-  twinOrganHref,
+  twinLinkHref,
   type TwinLink,
 } from "./twin-link";
 import { mergeScanRows, orderScans, pickDefaultScan } from "./scan-default";
@@ -1469,13 +1470,20 @@ export const BodyLoopAvatar = ({
   // card as soon as it is loaded for this body. After the effects above, which close a
   // card when the body or the atlas changes.
   const [linkOrgan, setLinkOrgan] = useState<TwinFocusOrgan | null>(null);
+  // The same for the CT reference view: the organ to turn to, and whether it is open yet.
+  const [linkCt, setLinkCt] = useState<{
+    organ: TwinFocusOrgan;
+    opened: boolean;
+  } | null>(null);
+  // A link asked for the CT reference, which is not installed here.
+  const [linkCtMissing, setLinkCtMissing] = useState(false);
   const linkRead = useRef<string | null>(null);
   // Whose body it opens on: another one picked meanwhile is not the link's.
   const linkSubject = useRef<string | null>(null);
   const { clearManual: stopMovement } = motion;
   useEffect(() => {
     // Kept when the address has none, so Back to it does not open the organ again.
-    const href = link ? twinOrganHref(link.organ, link) : null;
+    const href = link ? twinLinkHref(link) : null;
     if (link === null || linkRead.current === href) return;
     linkRead.current = href;
     linkSubject.current = link.demo ? DEMO_SUBJECT_ID : null;
@@ -1492,8 +1500,11 @@ export const BodyLoopAvatar = ({
     stopMovement();
     setFollowDay(false);
     anatomyDispatch({ type: "highlight", highlight: null });
-    anatomyDispatch({ type: "depth", depth: focusDepth(link.organ) });
-    setLinkOrgan(link.organ);
+    setLinkCtMissing(false);
+    // The CT reference opens over Body, so the atlas is not loaded for nothing.
+    anatomyDispatch({ type: "depth", depth: link.ct ? 0 : focusDepth(link.organ) });
+    setLinkOrgan(link.ct ? null : link.organ);
+    setLinkCt(link.ct ? { organ: link.organ, opened: false } : null);
   }, [link, takeApart, stopMovement, setFollowDay, anatomyDispatch]);
   const { load: linkLoad, highlight: linkLit, highlightFrom: linkRow } = anatomy.state;
   const linkSettled =
@@ -1554,6 +1565,60 @@ export const BodyLoopAvatar = ({
     onPick,
     anatomyDispatch,
   ]);
+  const ctAvailable = ctReferenceAvailable({
+    demo: isDemo,
+    sex: bodySex,
+    installed: anatomy.ctReference,
+  });
+  const ctShown = ctAvailable && ctOn;
+  useEffect(() => {
+    if (linkCt === null) return;
+    const step = ctLinkStep({
+      // Followed from the open view, that one goes first, and its heart with it.
+      settled: linkSettled && ctHeart === null,
+      installed: anatomy.ctReference,
+      female: bodySex === "female",
+      opened: linkCt.opened,
+      shown: ctShown,
+      loaded: ctHeart !== null,
+      failed: ctFailed,
+      taken: linkGone || targetDepth > 0 || (subjectsReady && !isDemo),
+    });
+    if (step === "wait") return;
+    if (step === "female") {
+      // For this visit, as a pick in the list would be.
+      setDemoSexPick({ personRef: biomarkers.personRef, sex: "female" });
+      return;
+    }
+    if (step === "open") {
+      setCtFailed(false);
+      setCtOn(true);
+      setLinkCt({ organ: linkCt.organ, opened: true });
+      return;
+    }
+    setLinkCt(null);
+    if (step === "focus" && ctHeart) onHeartFocus(new Box3().setFromObject(ctHeart));
+    if (step === "atlas") {
+      setLinkCtMissing(true);
+      anatomyDispatch({ type: "depth", depth: focusDepth(linkCt.organ) });
+      setLinkOrgan(linkCt.organ);
+    }
+  }, [
+    linkCt,
+    linkSettled,
+    anatomy.ctReference,
+    bodySex,
+    ctShown,
+    ctHeart,
+    ctFailed,
+    linkGone,
+    targetDepth,
+    subjectsReady,
+    isDemo,
+    biomarkers.personRef,
+    onHeartFocus,
+    anatomyDispatch,
+  ]);
   if (!subjectsReady) return <BodyTwinLoading />;
 
   const demoBody = DEMO_BODIES[demoBodyIdFor(demoSex)];
@@ -1598,12 +1663,6 @@ export const BodyLoopAvatar = ({
     female: anatomy.state.atlasId === "hra-f",
     reducedMotion,
   };
-  const ctAvailable = ctReferenceAvailable({
-    demo: isDemo,
-    sex: bodySex,
-    installed: anatomy.ctReference,
-  });
-  const ctShown = ctAvailable && ctOn;
   const ctControl = {
     available: ctAvailable,
     on: ctShown,
@@ -1616,6 +1675,7 @@ export const BodyLoopAvatar = ({
     },
     onHeart: ctHeart ? () => onHeartFocus(new Box3().setFromObject(ctHeart)) : null,
     failed: ctFailed,
+    linkMissing: linkCtMissing,
   };
   const particleControl: GlucoseControlModel = {
     density: particleDensity,

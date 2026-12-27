@@ -286,6 +286,14 @@ read once each time the page opens, and not again on the way back from Twin Repl
 card waits for the body and its atlas, and whoever has done something else meanwhile
 (a pick, a tab, a search, View, a movement, the slider, another person, back to Body) keeps their view.
 
+`/digital-twin?focus=heart&view=ct-reference` opens the CT reference view and turns to
+its heart (`twinCtHref`). The view exists for the female demo body only, so the link
+opens on her, whoever the page would show, for that visit; nothing is saved, and Twin
+Recap and Twin Replay follow as above. The heart is the one organ it can turn to
+(`CT_FOCUS_ORGANS`): any other of the seven opens in the atlas on the demo body. Where
+the build is not installed, the heart opens in the atlas too, and one line says so. An
+unknown view, or another subject, opens Body as usual.
+
 ## Environment
 
 - **Enter environment** in the view toolbar opens the viewer full screen (Fullscreen API on the viewer container). Where the browser has no element full screen (iPhone Safari) or refuses, the same container covers the window as a fixed overlay and the page behind it stops scrolling. The same button reads **Exit environment** inside; Escape also exits, except inside a text field such as the panel search (in real full screen the browser handles Escape itself, text field or not). Focus returns to the button. Tab cycles inside the environment, also after a drag on the canvas, and the research-use line stays visible in the bar. Unmounting the viewer while open closes the environment.

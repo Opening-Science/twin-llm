@@ -50,6 +50,7 @@ import {
   CT_REFERENCE_FAILED,
   CT_REFERENCE_HEART,
   CT_REFERENCE_LABEL,
+  CT_REFERENCE_LINK_MISSING,
   CT_REFERENCE_NOTE,
 } from "./anatomy-copy";
 import {
@@ -78,6 +79,8 @@ export type CtControl = Readonly<{
   /** Turns the camera to the CT's heart; null until the build has loaded. */
   onHeart: (() => void) | null;
   failed: boolean;
+  /** A link asked for this view, which is not here: the atlas shows instead. */
+  linkMissing: boolean;
 }>;
 
 const NO_CT: CtControl = {
@@ -86,6 +89,7 @@ const NO_CT: CtControl = {
   onChange: () => undefined,
   onHeart: null,
   failed: false,
+  linkMissing: false,
 };
 /** Taking the twin apart (#935): the slider, offered with the Organs view only. */
 export type ApartControl = Readonly<{
@@ -433,6 +437,7 @@ export const AnatomyControls = ({
           className={`text-muted-foreground space-y-1 text-xs ${part === "notes" ? "" : "mt-2"}`}
         >
           {notInstalled ? <p>{ANATOMY_NOT_INSTALLED}</p> : null}
+          {atlasOn && ct.linkMissing ? <p>{CT_REFERENCE_LINK_MISSING}</p> : null}
           {sexNote && !ctShown ? <p className="text-foreground">{sexNote}</p> : null}
           {load.kind === "loading" && !ctShown ? (
             <p>
