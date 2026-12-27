@@ -277,7 +277,8 @@ are the seven of `TWIN_FOCUS_ORGANS`: `heart`, `lung`, `brain`, `liver`, `kidney
 `pancreas` and `bloodvasculature`. An unknown or missing one opens Body as usual. It
 opens on the person the page would show anyway, or with `&subject=demo` on the demo
 body; any other subject opens Body as usual, so an organ never lights on someone else's
-body. It turns to the HRA atlas for that body, as the take-apart slider does; where
+body. After a demo link, Twin Recap and Twin Replay show the demo body too, until someone
+else is picked; nothing is saved. It turns to the HRA atlas for that body, as the take-apart slider does; where
 no HRA atlas is shown or installed for it, Organs opens with nothing lit. The link is
 read once each time the page opens, and not again on the way back from Twin Replay: the
 card waits for the body and its atlas, and whoever has done something else meanwhile

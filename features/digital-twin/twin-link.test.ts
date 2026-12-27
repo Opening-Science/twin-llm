@@ -163,9 +163,11 @@ test("the page hands its address's organ to the viewer", () => {
   expect(source("./digital-twin-screen.tsx")).toContain("link={link}");
   const viewer = source("./bodyloop-avatar.tsx");
   // After the effect that closes a card when the body or its atlas changes.
-  expect(viewer.indexOf("const step = linkStep({")).toBeGreaterThan(
-    viewer.indexOf("}, [environment.active, anatomy.state.atlasId, bodyKey]);"),
+  const closesCard = viewer.indexOf(
+    "}, [environment.active, anatomy.state.atlasId, bodyKey]);",
   );
+  expect(closesCard).toBeGreaterThan(-1);
+  expect(viewer.indexOf("const step = linkStep({")).toBeGreaterThan(closesCard);
   // Back to the address must not open it again; another person is not the link's.
   expect(viewer).toContain("if (link === null || linkRead.current === href) return;");
   expect(viewer).toContain("linkSubject.current !== subjectId");
