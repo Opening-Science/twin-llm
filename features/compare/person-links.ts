@@ -14,6 +14,9 @@ export type PersonRefPart = Readonly<{ input?: unknown; output?: unknown }>;
 /** One synthetic person as the Dashboard numbers them. */
 export type LinkedPerson = Readonly<{ ref: string; label: string }>;
 
+/** How much of a ref is shown beside the name, wherever a person is named. */
+export const shortRef = (ref: string): string => ref.slice(0, 6);
+
 /** People by their lower-case ref. */
 export type LinkedPeople = ReadonlyMap<string, LinkedPerson>;
 

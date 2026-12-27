@@ -23,6 +23,7 @@ import {
   NO_PEOPLE,
   peopleByRef,
   peopleOf,
+  shortRef,
   splitPeople,
   withoutCodeAroundRefs,
 } from "./person-links";
@@ -39,19 +40,23 @@ const PersonLinksContext = createContext<PersonLinks>({
   newTab: false,
 });
 
-/** Whether to read the list: a synthetic chat with an answer that names a person. */
+/** Whether to read the list: a synthetic chat with an answer or a view about a person. */
 export const wantsPeople = (
   dataMode: ChatSettings["dataMode"],
   turns: readonly TurnState[],
 ): boolean =>
   dataMode === "synthetic" &&
   turns.some((turn) =>
-    turn.answers.some((answer) => (answer.personRefs?.length ?? 0) > 0),
+    turn.answers.some(
+      (answer) =>
+        (answer.personRefs?.length ?? 0) > 0 ||
+        (answer.views ?? []).some((view) => view.spec.subject !== null),
+    ),
   );
 
 /**
- * Reads the list of synthetic people once an answer names one, and never in
- * personal mode. Until it arrives, or when it cannot be read, a ref stays text.
+ * Reads the list of synthetic people once an answer or a view is about one, and
+ * never in personal mode. Until it arrives, or when it cannot be read, a ref stays text.
  */
 export const PersonLinksProvider = ({
   dataMode,
@@ -87,6 +92,12 @@ export const PersonLinksProvider = ({
   );
 };
 
+/** The person a view is about, by the name the answer's links use; null until known. */
+export const usePerson = (ref: string | null): LinkedPerson | null => {
+  const { people } = useContext(PersonLinksContext);
+  return ref === null ? null : (people.get(ref.toLowerCase()) ?? null);
+};
+
 /** With the list given, for tests. */
 export const PersonLinksValue = PersonLinksContext.Provider;
 
@@ -104,7 +115,7 @@ const PersonLink = ({
   >
     {person.label}
     <span className="text-muted-foreground font-mono font-normal">
-      · {person.ref.slice(0, 6)}
+      · {shortRef(person.ref)}
     </span>
     {newTab ? <NewTabNote /> : null}
   </Link>

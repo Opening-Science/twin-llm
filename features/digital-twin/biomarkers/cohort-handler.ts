@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { personLabel } from "@/infrastructure/person-label";
 import { type AppendInput } from "@/packages/audit/append";
 import { SUBJECT_SCOPE_VIOLATION } from "@/packages/query-tools/scope";
 import { demoSubjectInScope } from "@/packages/query-tools/synthetic-display";
@@ -89,8 +90,6 @@ export type CohortDeps = Readonly<{
 type ValuesContext = { params: Promise<unknown> };
 
 const NO_STORE = { "Cache-Control": "no-store" };
-
-export const personLabel = (index: number): string => `Synthetic person ${index + 1}`;
 
 const newerFirst = (a: CohortRow, b: CohortRow): number =>
   b.effectiveAt.getTime() - a.effectiveAt.getTime() ||
