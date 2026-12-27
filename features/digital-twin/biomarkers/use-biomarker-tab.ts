@@ -17,6 +17,7 @@ import {
   SELF_NO_LABS,
 } from "./biomarker-copy";
 import {
+  cohortVitalRows,
   latestVitals,
   markerRows,
   vitalRows,
