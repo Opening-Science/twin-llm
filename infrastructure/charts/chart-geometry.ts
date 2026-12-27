@@ -68,6 +68,47 @@ export const labelIndexes = (count: number, maxLabels: number): readonly number[
   return trimmed.includes(last) ? trimmed : [...trimmed, last];
 };
 
+/** Estimated width in pixels of `label` in the mono face at `fontPx`: every character the same, on the generous side. */
+export const monoLabelWidth = (label: string, fontPx: number): number =>
+  [...label].length * 0.62 * fontPx;
+
+/**
+ * The band labels under a column chart that fit side by side, each set in the
+ * mono face at `fontPx` with at least `minGap` px between neighbours. The first
+ * label is set from its centre to the right and the last from its centre to the
+ * left, as the chart draws them; the others are centred. Takes every label if
+ * they fit, else every second, third and so on, always keeping the first and the
+ * last when the two fit together.
+ */
+export const fitBandLabels = (
+  centres: readonly number[],
+  labels: readonly string[],
+  fontPx: number,
+  minGap = 12,
+): readonly number[] => {
+  const count = Math.min(centres.length, labels.length);
+  if (count === 0) return [];
+  const last = count - 1;
+  const span = (i: number): readonly [number, number] => {
+    const width = monoLabelWidth(labels[i]!, fontPx);
+    const centre = centres[i]!;
+    if (i === 0) return [centre, centre + width];
+    if (i === last) return [centre - width, centre];
+    return [centre - width / 2, centre + width / 2];
+  };
+  const fits = (picked: readonly number[]): boolean =>
+    picked.every((i, k) => k === 0 || span(i)[0] - span(picked[k - 1]!)[1] >= minGap);
+  for (let step = 1; step < count; step += 1) {
+    const picked: number[] = [];
+    for (let i = 0; i < count; i += step) picked.push(i);
+    if (picked[picked.length - 1] !== last) picked.push(last);
+    // A label crowding the last one gives way to it.
+    while (picked.length > 2 && !fits(picked.slice(-2))) picked.splice(-2, 1);
+    if (fits(picked)) return picked;
+  }
+  return count > 1 && fits([0, last]) ? [0, last] : [0];
+};
+
 /**
  * A stepped line, one step per value: across its slot of width `slot` at `ys[i]`,
  * then straight down or up to the next. For ranked values, where a slope

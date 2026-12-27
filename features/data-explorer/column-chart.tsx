@@ -11,7 +11,7 @@ import {
 } from "@/infrastructure/charts/chart-frame";
 import {
   countTicks,
-  labelIndexes,
+  fitBandLabels,
   nearestIndex,
 } from "@/infrastructure/charts/chart-geometry";
 
@@ -27,6 +27,9 @@ export type Column = Readonly<{
   value: number;
   detail: readonly (readonly [string, string])[];
 }>;
+
+/** The axis labels' size in pixels, as their text-axis class sets it. */
+const AXIS_FONT = 13;
 
 /** Left room for a six-character tick ("10,000") at the 13 px axis size, plus the 8 px gap. */
 const PAD = { top: 12, right: 8, bottom: 26, left: 56 } as const;
@@ -68,7 +71,11 @@ export const ColumnChart = ({
   const xOf = (index: number) => PAD.left + index * slot + gap / 2;
   const yOf = (value: number) => PAD.top + plotH * (1 - value / top);
   const centres = columns.map((_, index) => xOf(index) + barW / 2);
-  const labels = labelIndexes(columns.length, Math.floor(plotW / 56));
+  const labels = fitBandLabels(
+    centres,
+    columns.map((column) => column.label),
+    AXIS_FONT,
+  );
   const hovered = hover === null ? null : columns[hover];
 
   return (
