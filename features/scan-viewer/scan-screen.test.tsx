@@ -210,6 +210,10 @@ describe("the redesigned page (drawing 4-scan-page)", () => {
     expect(out).toContain('href="/digital-twin?focus=heart&amp;subject=demo">Heart</a>');
     // Under the scan, after the research-only line in the panel.
     expect(out.indexOf(ORGAN_LINKS_LABEL)).toBeGreaterThan(out.indexOf(RESEARCH));
+    // 44 px high on touch screens, as the design system asks of anything tapped.
+    expect(out.match(/pointer-coarse:min-h-11"[^>]*>(Liver|Heart)<\/a>/g)?.length).toBe(
+      2,
+    );
     // Without addresses there is no row.
     expect(render()).not.toContain(ORGAN_LINKS_LABEL);
   });

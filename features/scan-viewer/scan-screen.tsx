@@ -105,11 +105,12 @@ export const ScanScreen = ({
               <span id="scan-organ-links" className="text-muted-foreground mr-2 text-sm">
                 {ORGAN_LINKS_LABEL}
               </span>
+              {/* Links are not in the touch-size rule for buttons, so each is 44 px high on touch. */}
               {links.map((link) => (
                 <Link
                   key={link.organ}
                   href={link.href}
-                  className="border-input bg-card hover:bg-muted focus-visible:outline-ring rounded-full border px-4 py-1.5 text-sm focus-visible:outline-2"
+                  className="border-input bg-card hover:bg-muted focus-visible:outline-ring inline-flex items-center rounded-full border px-4 py-1.5 text-sm focus-visible:outline-2 pointer-coarse:min-h-11"
                 >
                   {link.label}
                 </Link>
