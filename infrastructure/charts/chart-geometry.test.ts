@@ -7,7 +7,9 @@ import {
   fitLabel,
   fitTimeTicks,
   labelWidth,
+  fitBandLabels,
   labelIndexes,
+  monoLabelWidth,
   nearestIndex,
   niceTicks,
   stepPath,
@@ -212,5 +214,42 @@ describe("stepPath", () => {
 
   test("no values, no path", () => {
     expect(stepPath([], 0, 10)).toBe("");
+  });
+});
+
+describe("fitBandLabels", () => {
+  const bands = ["10–19", "20–29", "30–39", "40–49", "50–59", "60–69", "70–79"];
+  const centresFor = (plotWidth: number, left = 56): number[] =>
+    bands.map((_, i) => left + (i + 0.5) * (plotWidth / bands.length));
+  const gaps = (picked: readonly number[], centres: readonly number[]): number[] => {
+    const last = bands.length - 1;
+    const span = (i: number): [number, number] => {
+      const w = monoLabelWidth(bands[i]!, 13);
+      const c = centres[i]!;
+      return i === 0 ? [c, c + w] : i === last ? [c - w, c] : [c - w / 2, c + w / 2];
+    };
+    return picked.slice(1).map((i, k) => span(i)[0] - span(picked[k]!)[1]);
+  };
+
+  test("a wide chart labels every band", () => {
+    expect(fitBandLabels(centresFor(900), bands, 13)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+
+  test("a phone-width chart thins the labels to at least 12 px apart, first and last kept", () => {
+    const centres = centresFor(250);
+    const picked = fitBandLabels(centres, bands, 13);
+    expect(picked.length).toBeLessThan(bands.length);
+    expect(picked[0]).toBe(0);
+    expect(picked[picked.length - 1]).toBe(bands.length - 1);
+    for (const gap of gaps(picked, centres)) expect(gap).toBeGreaterThanOrEqual(12);
+  });
+
+  test("when even the first and last would touch, only the first stays", () => {
+    expect(fitBandLabels(centresFor(60), bands, 13)).toEqual([0]);
+  });
+
+  test("one band or none", () => {
+    expect(fitBandLabels([100], ["All"], 13)).toEqual([0]);
+    expect(fitBandLabels([], [], 13)).toEqual([]);
   });
 });

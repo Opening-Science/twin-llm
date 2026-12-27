@@ -60,7 +60,7 @@ const DAY_CLASS_NAMES = {
   root: "rdp-root",
   months: "w-full",
   month: "w-full",
-  month_caption: "mb-1.5 flex h-8 items-center pr-[4.75rem] text-sm font-semibold",
+  month_caption: "mb-1.5 flex h-8 items-center pr-[4.75rem] text-sm font-medium",
   nav: "absolute top-0 right-0 flex gap-1",
   button_previous: MONTH_ARROW_CLASS,
   button_next: MONTH_ARROW_CLASS,
@@ -73,7 +73,7 @@ const DAY_CLASS_NAMES = {
     "group-data-outside:text-muted-foreground",
     "group-[[data-today]:not([data-selected])]:border-input",
     "group-data-selected:bg-foreground group-data-selected:text-background",
-    "group-data-selected:font-semibold group-data-selected:hover:bg-foreground/90",
+    "group-data-selected:font-medium group-data-selected:hover:bg-foreground/90",
     // The days between the ends of a range are marked, the ends filled.
     "group-[.rdp-range-middle]:bg-muted! group-[.rdp-range-middle]:text-foreground!",
     "group-[.rdp-range-middle]:font-normal! group-[.rdp-range-middle]:hover:bg-accent/70!",

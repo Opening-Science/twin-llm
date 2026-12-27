@@ -845,7 +845,7 @@ export const PromptBar = ({
       >
         {(dialog) => (
           <div className="ask-sheet">
-            <h2 className="text-base font-semibold">{ASK_SHEET_TITLE}</h2>
+            <h2 className="text-base font-medium">{ASK_SHEET_TITLE}</h2>
             <div className="ask-row">
               <span>{ASK_ROW_LABELS.sources}</span>
               <button

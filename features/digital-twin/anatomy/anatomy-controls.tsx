@@ -635,7 +635,7 @@ export const AtlasCredit = ({
   const entry = ATLASES[atlasId];
   if (ctShown) {
     return (
-      <p className="text-muted-foreground mt-2 text-[0.6875rem] leading-relaxed">
+      <p className="text-muted-foreground text-caption mt-2 leading-relaxed">
         {CT_REFERENCE_CREDIT}{" "}
         <a
           href={S0859_LICENCE_URL}
@@ -650,7 +650,7 @@ export const AtlasCredit = ({
   }
   return (
     <>
-      <p className="text-muted-foreground mt-2 text-[0.6875rem] leading-relaxed">
+      <p className="text-muted-foreground text-caption mt-2 leading-relaxed">
         {entry.attribution}{" "}
         {fittedShown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
         {skeletonShown ? `${SKELETON_CREDIT} ` : null}

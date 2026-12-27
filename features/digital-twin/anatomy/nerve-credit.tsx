@@ -6,7 +6,7 @@ import { hasPeripheralNerves } from "./peripheral-nerves";
 /** The nerves' own credit and licence, shown only while the loaded atlas has them. */
 export const NerveCredit = ({
   load,
-  className = "text-muted-foreground mt-1 text-[11px] leading-relaxed",
+  className = "text-muted-foreground mt-1 text-caption leading-relaxed",
 }: Readonly<{ load: AnatomyLoad; className?: string }>) =>
   hasPeripheralNerves(load) ? (
     <p className={className}>

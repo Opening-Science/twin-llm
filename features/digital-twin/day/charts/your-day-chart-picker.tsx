@@ -173,7 +173,7 @@ export function YourDayChartPicker({
         <header className="flex shrink-0 flex-wrap items-start gap-x-3 gap-y-1 px-4 pt-4 pb-2 sm:px-6 sm:pt-5">
           <h2
             id={`${id}-title`}
-            className="me-auto min-w-0 text-lg font-semibold sm:text-xl"
+            className="me-auto min-w-0 text-lg font-medium sm:text-xl"
           >
             {COPY.title}
           </h2>

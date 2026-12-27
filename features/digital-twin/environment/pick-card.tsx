@@ -147,7 +147,7 @@ const CardBox = ({
         <p className="text-muted-foreground text-xs">{facts.join(" · ")}</p>
       ) : null}
       {part || !organsOn ? (
-        <p className="text-muted-foreground text-[0.6875rem] leading-snug">
+        <p className="text-muted-foreground text-caption leading-snug">
           {part ? CARD_ATLAS_NOTE : BODY_CARD_NOTE}
         </p>
       ) : null}

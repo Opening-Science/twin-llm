@@ -114,9 +114,9 @@ export const InteractiveChart = ({
     const min = Math.min(...values);
     const max = Math.max(...values);
     const span = Math.max(1, max - min);
-    // 48 leaves room for a six-character tick ("10,635") at 10px mono,
-    // about 6px a character, plus the 8px gap to the plot.
-    const pad = { top: 16, right: 12, bottom: 28, left: 48 };
+    // 58 leaves room for a six-character tick ("10,635") at the 13 px chart
+    // axis size, about 8 px a character in mono, plus the 8 px gap to the plot.
+    const pad = { top: 16, right: 12, bottom: 28, left: 58 };
     const w = fill && plotSize ? plotSize.width : 640;
     const h = fill && plotSize ? plotSize.height : height;
     const innerW = w - pad.left - pad.right;
@@ -234,7 +234,7 @@ export const InteractiveChart = ({
                 x={pad.left - 8}
                 y={yFor(v) + 3}
                 textAnchor="end"
-                className="fill-muted-foreground font-mono text-[10px]"
+                className="fill-muted-foreground text-axis font-mono"
               >
                 {formatNumber(v, 0)}
               </text>
@@ -285,7 +285,7 @@ export const InteractiveChart = ({
                         ? "end"
                         : "middle"
                 }
-                className="fill-muted-foreground font-mono text-[10px]"
+                className="fill-muted-foreground text-axis font-mono"
               >
                 {formatDate(dates[i], "short")}
               </text>

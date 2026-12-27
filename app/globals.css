@@ -1119,7 +1119,7 @@
     @apply bg-muted;
   }
   .search-kbd {
-    @apply border-border rounded border px-1 py-px font-mono text-[0.6875rem];
+    @apply border-border text-caption rounded border px-1 py-px font-mono;
   }
 
   /* --- Export notice (#531, features/app-shell/export-notice.tsx) ---
@@ -1271,7 +1271,7 @@
   /* Where a value comes from, beside the value. Measured has a solid edge,
      derived a dashed one, so the two differ without colour. */
   .provenance-tag {
-    @apply border-input text-muted-foreground inline-flex items-center rounded-full border px-2 py-0.5 text-[0.6875rem] font-medium;
+    @apply border-input text-muted-foreground text-caption inline-flex items-center rounded-full border px-2 py-0.5 font-medium;
   }
 
   .provenance-tag[data-provenance="derived"] {
@@ -1509,7 +1509,7 @@
   /* The anatomy's credit, one line in the card's bottom margin: it takes no
      room from the twin, however short the screen. */
   .recap-credit {
-    @apply text-muted-foreground absolute inset-x-6 bottom-0 text-[0.6875rem] leading-4;
+    @apply text-muted-foreground text-caption absolute inset-x-6 bottom-0 leading-4;
   }
 
   .recap-credit > p {
@@ -1630,7 +1630,7 @@
   }
 
   .recap-street-map .maplibregl-ctrl-attrib {
-    @apply bg-card/80 text-muted-foreground text-[0.625rem];
+    @apply bg-card/80 text-muted-foreground text-caption;
   }
 
   .recap-street-map .maplibregl-ctrl-attrib a {
@@ -2519,7 +2519,7 @@
   }
 
   .task-notice-badge {
-    @apply bg-foreground text-background inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[0.625rem] leading-none;
+    @apply bg-foreground text-background text-caption inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono leading-none;
   }
 
   .task-toast-region {
@@ -2574,7 +2574,7 @@
     @apply stroke-muted-foreground;
   }
   .activity-ring > span {
-    @apply text-foreground text-[0.6875rem] leading-none font-semibold tabular-nums;
+    @apply text-foreground text-caption leading-none font-medium tabular-nums;
   }
 
   .activity-panel {
@@ -2690,7 +2690,7 @@
   }
 
   .setup-code {
-    @apply bg-muted text-foreground rounded px-1.5 py-0.5 font-mono text-[0.6875rem] break-all;
+    @apply bg-muted text-foreground text-caption rounded px-1.5 py-0.5 font-mono break-all;
   }
 
   .setup-link {
@@ -2999,7 +2999,7 @@
   }
 
   .twin-research-line {
-    @apply text-muted-foreground bg-card/80 pointer-events-none z-10 col-span-full row-start-3 mx-3 mb-2 justify-self-center rounded px-2 py-0.5 text-center text-[0.6875rem] leading-snug;
+    @apply text-muted-foreground bg-card/80 text-caption pointer-events-none z-10 col-span-full row-start-3 mx-3 mb-2 justify-self-center rounded px-2 py-0.5 text-center leading-snug;
   }
 
   /* On a phone the bottom is three rows, so nothing covers anything: the
@@ -3245,7 +3245,7 @@
 
   /* The tag beside a model a new chat starts with (features/models-screen). */
   .model-default-tag {
-    @apply border-input text-muted-foreground rounded-sm border px-1.5 py-px font-mono text-[0.625rem] tracking-[0.12em] uppercase;
+    @apply border-input text-muted-foreground text-caption rounded-sm border px-1.5 py-px font-mono tracking-[0.12em] uppercase;
   }
 
   /* Placeholder for content that is still loading. The instance sets size and
@@ -3290,7 +3290,7 @@
   }
 
   .voice-language {
-    @apply border-input text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring inline-flex h-7 min-w-9 items-center justify-center rounded-full border px-2 font-mono text-[0.6875rem] font-medium tracking-wide outline-none focus-visible:ring-2 disabled:opacity-50;
+    @apply border-input text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring text-caption inline-flex h-7 min-w-9 items-center justify-center rounded-full border px-2 font-mono tracking-wide outline-none focus-visible:ring-2 disabled:opacity-50;
   }
 
   .voice-talk {
