@@ -4,7 +4,10 @@ import { resolveActorId } from "@/infrastructure/auth-actor";
 import { database } from "@/infrastructure/database";
 import { append } from "@/packages/audit/append";
 import { toNumber } from "@/packages/query-tools/ports";
-import { DISPLAY_SUBJECT_WHERE } from "@/packages/query-tools/synthetic-display";
+import {
+  DEMO_SUBJECT_WHERE,
+  DISPLAY_SUBJECT_WHERE,
+} from "@/packages/query-tools/synthetic-display";
 
 import { createCohortCache } from "./cohort-cache";
 import { readCohortAggregates, readSubjectPage } from "./cohort-queries";
@@ -79,6 +82,10 @@ export const explorerDeps: ExplorerDeps = {
     database().subject.findUnique({
       where: { subjectRef: ref },
       select: { isSynthetic: true, cohortId: true },
+    }),
+  countDemoSubjectsBefore: (ref) =>
+    database().subject.count({
+      where: { ...DEMO_SUBJECT_WHERE, subjectRef: { lt: ref } },
     }),
   subjectRowCap: SUBJECT_ROW_CAP,
   findSubjectObservations: async (ref, take) => {
