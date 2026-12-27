@@ -71,6 +71,7 @@ import { glucoseUnavailable, type GlucoseStatus } from "./anatomy/glucose-flow";
 import { type GlucoseControlModel } from "./anatomy/glucose-control";
 import { skeletonUrlFor } from "./anatomy/female-skeleton";
 import { skeletonVersion } from "@/packages/anatomy/skeletons";
+import { CT_REFERENCE_FAILED } from "./anatomy/anatomy-copy";
 import { ctReferenceAvailable, ctReferenceUrl } from "./anatomy/ct-reference";
 import { CtReferenceScene } from "./anatomy/ct-reference-scene";
 import { fullBodyVesselsOn } from "./anatomy/standalone-vasculature";
@@ -157,10 +158,11 @@ import {
 } from "./demo-subject";
 import { subjectToShare } from "./picked-person";
 import {
+  ctLinkStep,
   linkStep,
   linkTaken,
   organPick,
-  twinOrganHref,
+  twinLinkHref,
   type TwinLink,
 } from "./twin-link";
 import { mergeScanRows, orderScans, pickDefaultScan } from "./scan-default";
@@ -1469,13 +1471,20 @@ export const BodyLoopAvatar = ({
   // card as soon as it is loaded for this body. After the effects above, which close a
   // card when the body or the atlas changes.
   const [linkOrgan, setLinkOrgan] = useState<TwinFocusOrgan | null>(null);
+  // The same for the CT reference view: the organ to turn to, and whether it is open yet.
+  const [linkCt, setLinkCt] = useState<{
+    organ: TwinFocusOrgan;
+    opened: boolean;
+  } | null>(null);
+  // The organ link stands in for one to the CT reference, which is not installed here.
+  const linkForCt = useRef(false);
   const linkRead = useRef<string | null>(null);
   // Whose body it opens on: another one picked meanwhile is not the link's.
   const linkSubject = useRef<string | null>(null);
   const { clearManual: stopMovement } = motion;
   useEffect(() => {
     // Kept when the address has none, so Back to it does not open the organ again.
-    const href = link ? twinOrganHref(link.organ, link) : null;
+    const href = link ? twinLinkHref(link) : null;
     if (link === null || linkRead.current === href) return;
     linkRead.current = href;
     linkSubject.current = link.demo ? DEMO_SUBJECT_ID : null;
@@ -1492,8 +1501,11 @@ export const BodyLoopAvatar = ({
     stopMovement();
     setFollowDay(false);
     anatomyDispatch({ type: "highlight", highlight: null });
-    anatomyDispatch({ type: "depth", depth: focusDepth(link.organ) });
-    setLinkOrgan(link.organ);
+    linkForCt.current = false;
+    // The CT reference opens over Body, so the atlas is not loaded for nothing.
+    anatomyDispatch({ type: "depth", depth: link.ct ? 0 : focusDepth(link.organ) });
+    setLinkOrgan(link.ct ? null : link.organ);
+    setLinkCt(link.ct ? { organ: link.organ, opened: false } : null);
   }, [link, takeApart, stopMovement, setFollowDay, anatomyDispatch]);
   const { load: linkLoad, highlight: linkLit, highlightFrom: linkRow } = anatomy.state;
   const linkSettled =
@@ -1538,7 +1550,7 @@ export const BodyLoopAvatar = ({
       return;
     }
     setLinkOrgan(null);
-    if (step === "open") onPick(pick);
+    if (step === "open" && pick) onPick({ ...pick, ctMissing: linkForCt.current });
   }, [
     linkOrgan,
     subjectsReady,
@@ -1552,6 +1564,60 @@ export const BodyLoopAvatar = ({
     ctOn,
     linkGone,
     onPick,
+    anatomyDispatch,
+  ]);
+  const ctAvailable = ctReferenceAvailable({
+    demo: isDemo,
+    sex: bodySex,
+    installed: anatomy.ctReference,
+  });
+  const ctShown = ctAvailable && ctOn;
+  useEffect(() => {
+    if (linkCt === null) return;
+    const step = ctLinkStep({
+      // Followed from the open view, that one goes first, and its heart with it.
+      settled: linkSettled && ctHeart === null,
+      installed: anatomy.ctReference,
+      female: bodySex === "female",
+      opened: linkCt.opened,
+      shown: ctShown,
+      loaded: ctHeart !== null,
+      failed: ctFailed,
+      taken: linkGone || targetDepth > 0 || (subjectsReady && !isDemo),
+    });
+    if (step === "wait") return;
+    if (step === "female") {
+      // For this visit, as a pick in the list would be.
+      setDemoSexPick({ personRef: biomarkers.personRef, sex: "female" });
+      return;
+    }
+    if (step === "open") {
+      setCtFailed(false);
+      setCtOn(true);
+      setLinkCt({ organ: linkCt.organ, opened: true });
+      return;
+    }
+    setLinkCt(null);
+    if (step === "focus" && ctHeart) onHeartFocus(new Box3().setFromObject(ctHeart));
+    if (step === "atlas") {
+      linkForCt.current = true;
+      anatomyDispatch({ type: "depth", depth: focusDepth(linkCt.organ) });
+      setLinkOrgan(linkCt.organ);
+    }
+  }, [
+    linkCt,
+    linkSettled,
+    anatomy.ctReference,
+    bodySex,
+    ctShown,
+    ctHeart,
+    ctFailed,
+    linkGone,
+    targetDepth,
+    subjectsReady,
+    isDemo,
+    biomarkers.personRef,
+    onHeartFocus,
     anatomyDispatch,
   ]);
   if (!subjectsReady) return <BodyTwinLoading />;
@@ -1598,12 +1664,6 @@ export const BodyLoopAvatar = ({
     female: anatomy.state.atlasId === "hra-f",
     reducedMotion,
   };
-  const ctAvailable = ctReferenceAvailable({
-    demo: isDemo,
-    sex: bodySex,
-    installed: anatomy.ctReference,
-  });
-  const ctShown = ctAvailable && ctOn;
   const ctControl = {
     available: ctAvailable,
     on: ctShown,
@@ -1908,11 +1968,13 @@ export const BodyLoopAvatar = ({
               role={failed ? "alert" : "status"}
               className="bg-muted text-muted-foreground absolute inset-0 grid place-items-center p-4 text-center text-sm"
             >
-              {failed
-                ? body.kind === "demo"
-                  ? DEMO_LOAD_ERROR
-                  : SCAN_LOAD_ERROR
-                : BODY_MODEL_LOADING}
+              {!failed
+                ? BODY_MODEL_LOADING
+                : ctShown
+                  ? CT_REFERENCE_FAILED
+                  : body.kind === "demo"
+                    ? DEMO_LOAD_ERROR
+                    : SCAN_LOAD_ERROR}
             </div>
           ) : null}
           {ready && wheelHint ? (
@@ -2431,7 +2493,10 @@ export const BodyLoopAvatar = ({
       ) : null}
       {isDemo ? (
         <>
-          <p className="text-muted-foreground mt-2 text-xs">{DEMO_BODY_NOTE}</p>
+          {/* The CT reference is a real person's scan, and its own note says so. */}
+          {ctShown ? null : (
+            <p className="text-muted-foreground mt-2 text-xs">{DEMO_BODY_NOTE}</p>
+          )}
           {showWebgl ? (
             viewer(
               { kind: "demo", url: demoUrl },

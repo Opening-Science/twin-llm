@@ -683,6 +683,7 @@ describe("the atlas's notes show only while the atlas does (#1289)", () => {
       depth?: number;
       drawn?: boolean;
       compact?: boolean;
+      part?: "notes" | "view";
     }>,
   ) => {
     const html = renderToStaticMarkup(
@@ -702,6 +703,7 @@ describe("the atlas's notes show only while the atlas does (#1289)", () => {
         envelope: "demo",
         twoStop: true,
         compact: options.compact ?? false,
+        part: options.part ?? "all",
         ct: {
           available: true,
           on: options.ct ?? false,
@@ -719,8 +721,20 @@ describe("the atlas's notes show only while the atlas does (#1289)", () => {
       ct: html.includes(CT_REFERENCE_NOTE),
     };
   };
-  const all = { fit: true, typical: true, missing: true, coverage: true, ct: false };
-  const none = { fit: false, typical: false, missing: false, coverage: false, ct: false };
+  const all = {
+    fit: true,
+    typical: true,
+    missing: true,
+    coverage: true,
+    ct: false,
+  };
+  const none = {
+    fit: false,
+    typical: false,
+    missing: false,
+    coverage: false,
+    ct: false,
+  };
 
   test("Organs shows them, in full screen and on the page", () => {
     expect(notes({})).toEqual(all);
@@ -730,6 +744,11 @@ describe("the atlas's notes show only while the atlas does (#1289)", () => {
   test("the CT reference shows its own note alone", () => {
     expect(notes({ ct: true })).toEqual({ ...none, ct: true });
     expect(notes({ ct: true, compact: true })).toEqual({ ...none, ct: true });
+  });
+
+  test("the CT reference's note is among the page's own notices, not only in View", () => {
+    expect(notes({ ct: true, part: "notes" }).ct).toBe(true);
+    expect(notes({ ct: true, part: "view" }).ct).toBe(false);
   });
 
   test("a load the CT reference cut short, or one that failed, is not told under it", () => {
