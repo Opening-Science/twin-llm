@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { withoutTags } from "@/infrastructure/without-tags";
 import { organStatus } from "@/packages/biomarkers/organ-map";
 
+import { CT_REFERENCE_LINK_MISSING } from "../anatomy/anatomy-copy";
 import { markerRows } from "../biomarkers/biomarker-rows";
 import { cardPlacement, createAnchorStore, CARD_WIDTH_PX } from "./card-anchor";
 import {
@@ -51,6 +52,12 @@ const texts = (html: string, tag: string) =>
   );
 
 describe("PickCard", () => {
+  test("says so when a link asked for the CT reference, which is not installed", () => {
+    const html = render({ picked: { ...LIVER, ctMissing: true } });
+    expect(html.replaceAll("&#x27;", "'")).toContain(CT_REFERENCE_LINK_MISSING);
+    expect(render({ picked: LIVER })).not.toContain("CT scan view");
+  });
+
   test("a part: name, facts, donor-atlas note and its linked biomarkers", () => {
     const linked = linkedRows(LIVER.target, markerRows(null), "hra");
     const html = render({ picked: LIVER, linked, selectedId: "bm:BM-140" });

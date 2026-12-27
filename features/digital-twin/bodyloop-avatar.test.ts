@@ -100,6 +100,14 @@ describe("BodyLoop avatar viewer", () => {
     expect(kiosk).toContain("sweep={bodyUrl === null}");
   });
 
+  test("the CT reference, a real person's scan, is never called a synthetic body", () => {
+    const source = readFileSync(join(import.meta.dir, "bodyloop-avatar.tsx"), "utf8");
+    expect(source.match(/\{DEMO_BODY_NOTE\}/g)).toHaveLength(1);
+    expect(source).toMatch(
+      /\{ctShown \? null : \(\s*<p[^>]*>\{DEMO_BODY_NOTE\}<\/p>\s*\)\}/,
+    );
+  });
+
   test("source wires anatomy layers, zoom limits, disposal and on-demand frames", () => {
     const source = viewerSource();
     expect(source).toContain("<AnatomyLayers");
