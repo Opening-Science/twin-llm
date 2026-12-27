@@ -69,8 +69,8 @@ const disposeMaterials = (material: Material | Material[]): void => {
 
 /**
  * Bones from another source that join the atlas's skeleton layer: the s0859
- * ribcage on HRA female (`packages/anatomy/skeletons.ts`). Its meshes are
- * already in the atlas's frame; the atlas groups they stand in for are
+ * ribcage on HRA female (`packages/anatomy/skeletons.ts`). Its meshes stand
+ * in the atlas's frame, by their own root's placement if need be; the atlas groups they stand in for are
  * dropped.
  */
 export type SkeletonSupplement = Readonly<{

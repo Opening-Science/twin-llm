@@ -8,8 +8,7 @@ import { SKELETON_NOT_INSTALLED_API } from "./anatomy-copy";
 
 /**
  * GET /api/anatomy/skeleton/:frame: a placed copy of the s0859 bones
- * (`hra-f` for HRA female's own frame, `anny-adult-f` for the rigged female
- * body's). Public CC BY files from a closed list, like the atlases: no auth,
+ * (`anny-adult-f`: in the rigged female body's frame). Public CC BY files from a closed list, like the atlases: no auth,
  * no audit.
  *
  * Unlike the atlases the copy is made on this machine and has no byte pin

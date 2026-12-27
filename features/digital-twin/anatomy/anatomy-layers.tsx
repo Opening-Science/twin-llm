@@ -185,8 +185,8 @@ export const AnatomyLayers = ({
    */
   fittedBody?: DemoBodyId | null;
   /**
-   * Bones that join the atlas's skeleton layer, in the same frame as the
-   * atlas file: the s0859 ribcage on HRA female (`skeletonUrlFor`). Null
+   * Bones that join the atlas's skeleton layer, placed in the atlas file's
+   * frame (`femaleSkeletonSupplement`): the s0859 ribcage on HRA female (`skeletonUrlFor`). Null
    * loads the atlas alone.
    */
   skeletonUrl?: string | null;
@@ -405,7 +405,9 @@ export const AnatomyLayers = ({
             prepareAtlas(
               gltf.scene,
               ATLASES[atlasId],
-              skeleton ? femaleSkeletonSupplement(skeleton.scene) : null,
+              skeleton
+                ? femaleSkeletonSupplement(skeleton.scene, fittedBody !== null)
+                : null,
             ),
           );
           if (atlasId === "bodyparts3d" && fittedBody === null) {

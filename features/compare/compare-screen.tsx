@@ -161,39 +161,36 @@ export const CompareScreen = ({
         onAnswer={followSpoken}
       />
       <div className="compare-page">
-        <div
-          className={cn(
-            "mx-auto w-full flex-1 px-(--page-gutter) pt-(--page-block) pb-6",
-            "max-w-[calc(var(--page-wide)+2*var(--page-gutter))]",
-            hasPanel &&
-              (enlarged
-                ? "xl:grid xl:max-w-[calc(var(--page-wide)+31.5rem+2*var(--page-gutter))] xl:grid-cols-[minmax(0,1fr)_30rem] xl:items-start xl:gap-6"
-                : "xl:grid xl:max-w-[calc(var(--page-wide)+19.5rem+2*var(--page-gutter))] xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start xl:gap-6"),
-          )}
-        >
-          {hasPanel ? (
-            // The cell runs the whole thread's height, so the panel inside can
-            // stick in view as the thread scrolls (`.compare-outputs-panel`).
-            <div className="xl:col-start-2 xl:row-start-1 xl:self-stretch">
-              <OutputsPanel
-                entries={entries}
-                mode={outputsMode}
-                onMode={setOutputsMode}
-                enlargedId={enlargedId}
-                onEnlarge={setEnlargedId}
-                onOrganPick={pickOrgan}
-              />
-            </div>
-          ) : null}
-          <div className="min-w-0 xl:col-start-1 xl:row-start-1">
-            {empty ? (
-              <EmptyState incognito={incognito} showToggle={threadId === undefined} />
-            ) : (
-              <PersonLinksProvider
-                dataMode={dataMode}
-                turns={turns}
-                incognito={incognito}
-              >
+        {/* The answers and the Outputs panel name a person the same way. */}
+        <PersonLinksProvider dataMode={dataMode} turns={turns} incognito={incognito}>
+          <div
+            className={cn(
+              "mx-auto w-full flex-1 px-(--page-gutter) pt-(--page-block) pb-6",
+              "max-w-[calc(var(--page-wide)+2*var(--page-gutter))]",
+              hasPanel &&
+                (enlarged
+                  ? "xl:grid xl:max-w-[calc(var(--page-wide)+31.5rem+2*var(--page-gutter))] xl:grid-cols-[minmax(0,1fr)_30rem] xl:items-start xl:gap-6"
+                  : "xl:grid xl:max-w-[calc(var(--page-wide)+19.5rem+2*var(--page-gutter))] xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start xl:gap-6"),
+            )}
+          >
+            {hasPanel ? (
+              // The cell runs the whole thread's height, so the panel inside can
+              // stick in view as the thread scrolls (`.compare-outputs-panel`).
+              <div className="xl:col-start-2 xl:row-start-1 xl:self-stretch">
+                <OutputsPanel
+                  entries={entries}
+                  mode={outputsMode}
+                  onMode={setOutputsMode}
+                  enlargedId={enlargedId}
+                  onEnlarge={setEnlargedId}
+                  onOrganPick={pickOrgan}
+                />
+              </div>
+            ) : null}
+            <div className="min-w-0 xl:col-start-1 xl:row-start-1">
+              {empty ? (
+                <EmptyState incognito={incognito} showToggle={threadId === undefined} />
+              ) : (
                 <ConversationView
                   turns={turns}
                   catalog={catalog}
@@ -227,15 +224,15 @@ export const CompareScreen = ({
                   onChangeModel={conversation.changeModel}
                   onOrganPick={pickOrgan}
                 />
-              </PersonLinksProvider>
-            )}
-            {empty && conversation.error !== null ? (
-              <p role="alert" className="text-destructive mt-6 text-center text-sm">
-                {conversation.error}
-              </p>
-            ) : null}
+              )}
+              {empty && conversation.error !== null ? (
+                <p role="alert" className="text-destructive mt-6 text-center text-sm">
+                  {conversation.error}
+                </p>
+              ) : null}
+            </div>
           </div>
-        </div>
+        </PersonLinksProvider>
         <div
           className={cn(
             "bg-background/80 z-10 px-(--page-gutter) pb-3 backdrop-blur",

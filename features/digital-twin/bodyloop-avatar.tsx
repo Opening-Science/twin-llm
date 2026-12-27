@@ -42,6 +42,7 @@ import { type Highlight } from "@/packages/anatomy/highlight";
 import { ATLASES, type AtlasScheme } from "@/packages/anatomy/manifest";
 import { MAX_GLB_MB } from "@/packages/vitronic/glb-limit";
 import { RIGGED_ATTRIBUTION, riggedBodyApiUrl } from "@/packages/anatomy/rigged-bodies";
+import { focusDepth, type TwinFocusOrgan } from "@/packages/anatomy/twin-focus";
 import { Button } from "@/infrastructure/ui-kit/button";
 import {
   CollapsiblePanel,
@@ -143,6 +144,7 @@ import { useEnvironment, useLocalHour } from "./environment/use-environment";
 import { WALK_SURFACE_ATTR } from "./environment/walk-controls";
 import { type BodySex } from "./anatomy/atlas-sex";
 import {
+  DEMO_SUBJECT_ID,
   defaultSubjectId,
   demoBodySex,
   isDemoSubject,
@@ -154,6 +156,13 @@ import {
   type DemoSexPick,
 } from "./demo-subject";
 import { subjectToShare } from "./picked-person";
+import {
+  linkStep,
+  linkTaken,
+  organPick,
+  twinOrganHref,
+  type TwinLink,
+} from "./twin-link";
 import { mergeScanRows, orderScans, pickDefaultScan } from "./scan-default";
 import { initialAutoRotate } from "./scan-materials";
 import { useTwinPalette } from "./use-twin-palette";
@@ -334,6 +343,8 @@ type BodyLoopAvatarProps = {
   readonly onDemoPersonChange?: (ref: string) => void;
   /** A chat `twin.body` view: what to light, and the depth to start at. Read once. */
   readonly initialFocus?: InitialFocus;
+  /** The organ the page's address names: Organs opens with it lit and its card open, once. */
+  readonly link?: TwinLink | null;
   /** A focus asked for after the viewer opened (a spoken answer); lit once per `at`. */
   readonly focusRequest?: FocusRequest;
   /** A tap on the body, as the HRA group and system it names; null when cleared. */
@@ -460,6 +471,7 @@ export const BodyLoopAvatar = ({
   onSubjectChange,
   onDemoPersonChange,
   initialFocus,
+  link = null,
   focusRequest,
   onPickPart,
   bodyLoopConfigured = true,
@@ -1453,6 +1465,95 @@ export const BodyLoopAvatar = ({
       apartFrom.current = null;
     } else setHeartFocus({ kind: "whole", box });
   }, [apartOn, apartView, ctScene, scanScene, takeApart, getControls, camera]);
+  // An address that names an organ (twin-link.ts) opens Organs at once, and the organ's
+  // card as soon as it is loaded for this body. After the effects above, which close a
+  // card when the body or the atlas changes.
+  const [linkOrgan, setLinkOrgan] = useState<TwinFocusOrgan | null>(null);
+  const linkRead = useRef<string | null>(null);
+  // Whose body it opens on: another one picked meanwhile is not the link's.
+  const linkSubject = useRef<string | null>(null);
+  const { clearManual: stopMovement } = motion;
+  useEffect(() => {
+    // Kept when the address has none, so Back to it does not open the organ again.
+    const href = link ? twinOrganHref(link.organ, link) : null;
+    if (link === null || linkRead.current === href) return;
+    linkRead.current = href;
+    linkSubject.current = link.demo ? DEMO_SUBJECT_ID : null;
+    // The demo body, for this visit. Not saved, but shared: Twin Recap and Twin Replay
+    // show it too, until someone else is picked.
+    if (link.demo) setSubjectId(DEMO_SUBJECT_ID);
+    setPicked(null);
+    setCtOn(false);
+    setViewOpen(false);
+    onPanel({ type: "tab", tab: "parts" });
+    onPanel({ type: "query", query: "" });
+    takeApart.set({ t: 0 });
+    // A moving body shows no organs: whatever plays stops first.
+    stopMovement();
+    setFollowDay(false);
+    anatomyDispatch({ type: "highlight", highlight: null });
+    anatomyDispatch({ type: "depth", depth: focusDepth(link.organ) });
+    setLinkOrgan(link.organ);
+  }, [link, takeApart, stopMovement, setFollowDay, anatomyDispatch]);
+  const { load: linkLoad, highlight: linkLit, highlightFrom: linkRow } = anatomy.state;
+  const linkSettled =
+    subjectsReady &&
+    anatomy.rigged !== null &&
+    anatomy.state.bodySex === bodySex &&
+    (!isDemo || biomarkers.status !== "loading");
+  // The HRA atlas the take-apart slider would borrow for this body, when it is here.
+  const organAtlas = onHra
+    ? "shown"
+    : anatomy.state.installed?.[apartAtlas] === true
+      ? "here"
+      : "missing";
+  const linkGone = linkTaken({
+    lit: picked !== null || linkLit !== null || linkRow !== null,
+    viewOpen,
+    tab: panel.tab,
+    query: panel.query,
+    moving: motion.clip !== null,
+    apart: apartView !== "whole",
+    otherAtlasChosen: atlasChosen && !onHra,
+  });
+  useEffect(() => {
+    if (linkOrgan === null) return;
+    if (subjectsReady) linkSubject.current ??= subjectId;
+    const pick =
+      onHra && linkLoad.kind === "ready"
+        ? organPick(linkOrgan, linkLoad.parts, linkLoad.groups)
+        : null;
+    const step = linkStep({
+      settled: linkSettled,
+      organAtlas,
+      loaded: pick !== null,
+      targetDepth,
+      ctShown: ctOn,
+      taken: linkGone || (subjectsReady && linkSubject.current !== subjectId),
+    });
+    if (step === "wait") return;
+    if (step === "atlas") {
+      // The link's choice, not the person's.
+      anatomyDispatch({ type: "atlas", atlasId: apartAtlas, chosen: false });
+      return;
+    }
+    setLinkOrgan(null);
+    if (step === "open") onPick(pick);
+  }, [
+    linkOrgan,
+    subjectsReady,
+    subjectId,
+    onHra,
+    linkLoad,
+    linkSettled,
+    organAtlas,
+    apartAtlas,
+    targetDepth,
+    ctOn,
+    linkGone,
+    onPick,
+    anatomyDispatch,
+  ]);
   if (!subjectsReady) return <BodyTwinLoading />;
 
   const demoBody = DEMO_BODIES[demoBodyIdFor(demoSex)];
@@ -1474,12 +1575,13 @@ export const BodyLoopAvatar = ({
     installed: anatomy.fitted,
   };
   const fittedOn = fittedShown(anatomy.state.fitAtlas, fittedContext);
-  // A female body on HRA female gets the s0859 ribcage where it is made here.
+  // A female body on HRA female gets the s0859 ribcage where its build is here.
   const skeletonUrl = skeletonUrlFor({
     atlasId: anatomy.state.atlasId,
     sex: bodySex,
     fittedBody: isDemo && fittedOn ? demoBody.id : null,
     installed: anatomy.skeletons,
+    source: anatomy.ctReference,
   });
   // The female demo body on HRA female: BodyParts3D's vessels, head to feet.
   const fullBodyVessels = fullBodyVesselsOn({
@@ -1834,7 +1936,7 @@ export const BodyLoopAvatar = ({
               ))
             : null}
         </div>
-        {picked && !environment.active && !apartOn ? (
+        {picked?.point && !environment.active && !apartOn ? (
           <PickDot store={anchorStore} />
         ) : null}
         {environment.active ? null : (
