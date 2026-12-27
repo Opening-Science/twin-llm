@@ -1479,7 +1479,8 @@ export const BodyLoopAvatar = ({
     if (link === null || linkRead.current === href) return;
     linkRead.current = href;
     linkSubject.current = link.demo ? DEMO_SUBJECT_ID : null;
-    // The demo body, for this visit: nothing is saved.
+    // The demo body, for this visit. Not saved, but shared: Twin Recap and Twin Replay
+    // show it too, until someone else is picked.
     if (link.demo) setSubjectId(DEMO_SUBJECT_ID);
     setPicked(null);
     setCtOn(false);
