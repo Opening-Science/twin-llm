@@ -86,7 +86,7 @@ import { keepAtlasAnatomy } from "./take-apart-fit";
 import { type TakeApartSurfaceFrom } from "./take-apart-scan-surface";
 import { TakeApartScene } from "./take-apart-scene";
 import { type TakeApartStore } from "./take-apart-store";
-import { ATLAS_LOOKS, isGlassSheet, PLAIN_LOOK } from "./atlas-look";
+import { ATLAS_LOOKS, isGlassSheet, lookFor, PLAIN_LOOK, stepDim } from "./atlas-look";
 import { createAtlasReplayGlow } from "./atlas-replay-glow";
 import {
   easeSweep,
@@ -158,6 +158,7 @@ export const AnatomyLayers = ({
   standaloneScanFrame = null,
   onStandaloneBounds,
   standaloneVessels = false,
+  unlitOpacity,
   peripheralNerves = false,
   onAtlas,
   standaloneEffects,
@@ -230,6 +231,8 @@ export const AnatomyLayers = ({
    * BodyParts3D atlas for the fallback; freed on unmount if nobody took it.
    */
   standaloneVessels?: boolean;
+  /** How opaque the organs not lit stay while another is, in place of the atlas look's own. */
+  unlitOpacity?: number;
   /**
    * Adds the HRA atlas's peripheral nerves (`peripheral-nerves.ts`) when
    * their file is installed, outside the Blender-fitted atlas. The caller
@@ -317,6 +320,8 @@ export const AnatomyLayers = ({
   const explodeOrganRef = useRef<readonly string[]>([]);
   /** The parts the highlight lights now, for the atlas look's glass. */
   const litRef = useRef<ReadonlySet<PreparedAtlas["parts"][number]>>(new Set());
+  /** How far each part of the drawn atlas has turned to glass (`stepDim`). */
+  const dimRef = useRef(new WeakMap<PreparedAtlas["parts"][number], number>());
   const sweepRef = useRef(0);
   const sweepRestRef = useRef<boolean | null>(null);
   const sweepShowsRef = useRef<SweepShows | null>(null);
@@ -653,8 +658,26 @@ export const AnatomyLayers = ({
         ? partFade(explodePlanNow, index, explodeNow, explodeOrganRef.current)
         : 1;
     // Taken apart, every atlas draws plainly (`PLAIN_LOOK`).
-    const look = explodeNow.apart > 0 ? PLAIN_LOOK : ATLAS_LOOKS[atlasId];
+    const look = explodeNow.apart > 0 ? PLAIN_LOOK : lookFor(atlasId, unlitOpacity);
     const lit = litRef.current;
+    const organsHidden = (sweep ? sweepRef.current : depthRef.current) === 0;
+    let dimming = false;
+    const dimOf = (part: PreparedAtlas["parts"][number]) => {
+      const before = dimRef.current.get(part) ?? 0;
+      const dim = stepDim({
+        dim: before,
+        lit: lit.has(part),
+        anyLit: lit.size > 0,
+        hidden: organsHidden,
+        reduced,
+        delta,
+      });
+      if (dim !== before) {
+        dimRef.current.set(part, dim);
+        dimming = true;
+      }
+      return dim;
+    };
     const next = dampDepth(depthRef.current, ready ? wanted : 0, delta, reduced);
     const moving = next !== depthRef.current;
     depthRef.current = next;
@@ -725,7 +748,7 @@ export const AnatomyLayers = ({
             look,
             part,
             lit: lit.has(part),
-            anyLit: lit.size > 0,
+            dim: dimOf(part),
             base:
               part.layer === "organs"
                 ? reduced && eased < 1
@@ -747,7 +770,8 @@ export const AnatomyLayers = ({
           setLayerPasses(part.mesh, part.layer, faded, false, isGlassSheet(look, part));
         });
       }
-      if (moving || arriving || progress !== before || explodeMoving) invalidate();
+      if (moving || arriving || progress !== before || explodeMoving || dimming)
+        invalidate();
       return;
     }
 
@@ -773,7 +797,7 @@ export const AnatomyLayers = ({
           look,
           part,
           lit: lit.has(part),
-          anyLit: lit.size > 0,
+          dim: dimOf(part),
           base: blendModeFor(mix, "atlas"),
           mergedHeartWithoutMask: atlasId === "bodyparts3d" && fittedBody !== null,
         });
@@ -798,7 +822,7 @@ export const AnatomyLayers = ({
       atlas === prepared &&
       ready &&
       replayGlow.current?.frame(camera, delta, glowPlaying, glowReducedMotion);
-    if (moving || animatingGlow || explodeMoving) invalidate();
+    if (moving || animatingGlow || explodeMoving || dimming) invalidate();
   });
 
   // Picks the body outline before any atlas is loaded, and atlas parts once one is.

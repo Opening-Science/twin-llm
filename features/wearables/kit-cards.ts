@@ -168,12 +168,9 @@ const reading = (points: readonly ChartPoint[]): Reading | null => {
 /** The kinds of the daily cards that draw a graph with a usual range. */
 const TREND_KINDS: ReadonlySet<MeasureKind> = new Set(["steps", "heartRate", "hrv"]);
 
-/** The range behind a graph card; a heart rate or HRV of 0 is a missing night, not a reading. */
+/** The range behind a graph card. */
 const trendRange = (series: Series, points: readonly ChartPoint[]) =>
-  usualRange(
-    series.kind === "steps" ? points : points.filter((p) => p.value > 0),
-    series.tolerance ?? DEFAULT_TOLERANCE,
-  );
+  usualRange(points, series.tolerance ?? DEFAULT_TOLERANCE);
 
 /** The latest day of any series, by the same "usual" as the series' own card. */
 const dayReading = (series: Series, points: readonly ChartPoint[]): Reading | null => {
@@ -368,6 +365,8 @@ type CardBase = Readonly<{
 export type RadarView = Readonly<{
   sentence: string;
   axes: readonly RadarAxis[];
+  /** What the coloured shape and the grey outline are, for the key. */
+  names: Readonly<{ value: string; reference: string }>;
   /** Which parts have no usual yet, and what each still needs. */
   note?: string;
 }>;
@@ -736,17 +735,31 @@ const weekRangeCard = (series: Series, points: readonly ChartPoint[]): KitCard |
   };
 };
 
-/** One radar view: each part's value against its reference, on 0 to the part's highest reading. */
+/** "28 days", or "5 to 6 days" where the parts have different numbers of readings. */
+const daysSpan = (counts: readonly number[]): string => {
+  const least = Math.min(...counts);
+  const most = Math.max(...counts);
+  return least === most ? days(most) : `${least} to ${days(most)}`;
+};
+
+/**
+ * One radar view: each part's value against its reference, on 0 to the part's
+ * highest reading. With a `count`, the key and the readouts say how many days
+ * with a reading the reference rests on.
+ */
 const radarView = (
   parts: readonly Readonly<{ series: Series; points: readonly ChartPoint[] }>[],
   pick: (
     points: readonly ChartPoint[],
-  ) => Readonly<{ value: number | null; reference: number | null }>,
+  ) => Readonly<{ value: number | null; reference: number | null; count?: number }>,
   sentence: string | null,
-  referenceWord: string,
+  names: Readonly<{ value: string; reference: string }>,
 ): RadarView | null => {
+  const counts: number[] = [];
   const axes = parts.map(({ series, points }): RadarAxis => {
-    const { value, reference } = pick(points);
+    const { value, reference, count } = pick(points);
+    const counted = count !== undefined && reference !== null;
+    if (counted) counts.push(count);
     const max = Math.max(...points.map((p) => p.value)) * 1.05;
     return {
       label: series.label.replace(/^[^:]+: /, ""),
@@ -754,11 +767,21 @@ const radarView = (
       reference,
       display: show(series.kind, value),
       max,
-      readout: `${series.label} · ${show(series.kind, value)} · ${referenceWord} ${show(series.kind, reference)}`,
+      readout: `${series.label} · ${show(series.kind, value)} · ${names.reference} ${show(series.kind, reference)}${counted ? ` (${days(count)})` : ""}`,
     };
   });
   const complete = axes.filter((a) => a.value !== null && a.reference != null).length;
-  return sentence && complete >= 3 ? { sentence, axes } : null;
+  if (!sentence || complete < 3) return null;
+  return {
+    sentence,
+    axes,
+    names: {
+      value: names.value,
+      reference: counts.length
+        ? `${names.reference} (${daysSpan(counts)})`
+        : names.reference,
+    },
+  };
 };
 
 /**
@@ -837,6 +860,7 @@ const radarDay = (
         ? "Your latest day, beside your usual where there is one."
         : "Your latest day. Your usual joins it as more days come in."),
     axes,
+    names: { value: formatDate(end), reference: "Usual" },
     note: after.length ? after.join(" ") : undefined,
   };
 };
@@ -857,15 +881,19 @@ const radarCard = (
   const day = radarDay(parts, end);
   const week = radarView(
     parts,
-    (ps) => ({
-      value: mean(lastDays(ps, end, 7)),
-      reference: mean(between(ps, addDays(end, -34), addDays(end, -7))),
-    }),
+    (ps) => {
+      const earlier = between(ps, addDays(end, -34), addDays(end, -7));
+      return {
+        value: mean(lastDays(ps, end, 7)),
+        reference: mean(earlier),
+        count: earlier.length,
+      };
+    },
     say(lead.series.metric, {
       template: "weekly",
       average: mean(lastDays(lead.points, end, 7)),
     }),
-    "4 weeks before",
+    { value: "Last 7 days", reference: "Earlier" },
   );
   const month = radarView(
     parts,
@@ -881,7 +909,10 @@ const radarCard = (
         lastMonth: m.lastMonth,
       });
     })(),
-    monthName(previousMonth(monthOf(end))),
+    {
+      value: monthName(monthOf(end)),
+      reference: monthName(previousMonth(monthOf(end))),
+    },
   );
   if (!day && !week && !month) return null;
   return {
@@ -1182,6 +1213,10 @@ export const kitSections = ({
   const spec = SOURCE_SERIES[source];
   const points = (series: Series): readonly ChartPoint[] => {
     const all = pointsByPrefix(metrics, series.prefix);
+    // A heart rate or HRV of 0 is a missing night, not a reading, on every card.
+    if (series.kind === "heartRate" || series.kind === "hrv") {
+      return all.filter((p) => p.value > 0);
+    }
     // Today's steps are a running total; the day it is compared with is a whole one.
     return series.metric === "steps" ? all.filter((p) => p.date < today) : all;
   };

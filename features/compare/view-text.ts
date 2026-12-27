@@ -13,6 +13,8 @@ import {
   withUnit,
 } from "@/infrastructure/format-measure";
 
+import { type LinkedPerson, shortRef } from "./person-links";
+
 /**
  * The words and number formats of the views in an answer (SPEC 5.5): what a
  * chart says in text, so the meaning never rests on a colour or a line.
@@ -30,12 +32,24 @@ export const NO_READINGS_IN_EITHER = "No readings in either window.";
 export const unitText = (unit: string | null, label = ""): string =>
   unit === null ? "" : formatUcumUnit(unit, label);
 
-/** The caption's right-hand side: the unit and, when there is one, the subject. */
-export const captionAside = (view: ChatView): string => {
+/**
+ * The caption's right-hand side: the unit and, when there is one, the person,
+ * named as the answer's link names them (#1303), or by ref while unknown.
+ */
+export const captionAside = (
+  view: ChatView,
+  person: LinkedPerson | null = null,
+): string => {
   const label = "label" in view.spec ? view.spec.label : "";
   const unit = unitText(view.spec.unit, label);
   const subject = view.spec.subject;
-  const parts = [unit, subject === null ? "" : `subject ${subject.slice(0, 8)}`];
+  const named =
+    subject === null
+      ? ""
+      : person === null
+        ? `subject ${shortRef(subject)}`
+        : `${person.label} · ${shortRef(person.ref)}`;
+  const parts = [unit, named];
   return parts.filter((part) => part !== "").join(" · ");
 };
 

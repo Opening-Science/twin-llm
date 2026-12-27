@@ -25,6 +25,7 @@ import {
   TWIN_HERO_COPY,
 } from "./twin-page-copy";
 import { TwinWorkspacePanel } from "./twin-hero-stage";
+import { type TwinLink } from "./twin-link";
 import { useTwinPerson } from "./twin-person-selection";
 
 import { type YourDayKit } from "./day/data/your-day-kit";
@@ -52,6 +53,7 @@ type DigitalTwinScreenProps = {
   readonly hero?: boolean;
   readonly background?: boolean;
   readonly kit?: YourDayKit | null;
+  readonly link?: TwinLink | null;
 };
 
 const SectionHead = ({
@@ -123,6 +125,7 @@ export const DigitalTwinScreen = ({
   hero = false,
   background = false,
   kit = null,
+  link = null,
 }: DigitalTwinScreenProps) => {
   const person = useTwinPerson();
   const [payload, setPayload] = useState<ArkStatusPayload | null>(preview ?? null);
@@ -156,6 +159,7 @@ export const DigitalTwinScreen = ({
       onContext={setContext}
       bodyLoopConfigured={bodyLoopConfigured}
       hero={hero}
+      link={link}
       background={background}
       initialSubjectId={person?.subjectId}
       initialPersonRef={person?.demoPersonRef}

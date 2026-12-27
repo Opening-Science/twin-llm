@@ -22,7 +22,7 @@ import { initialAutoRotate } from "../scan-materials";
 import { BodyMotion } from "../motion/body-motion";
 import { bindRig } from "../motion/rig-map";
 import { BodyScan, ContextLossWatcher, ScanEnvironment } from "../scan-scene";
-import { kioskAtlasFor, kioskFullBodyVessels } from "./kiosk-atlas";
+import { KIOSK_UNLIT_OPACITY, kioskAtlasFor, kioskFullBodyVessels } from "./kiosk-atlas";
 import { kioskBodyUrl } from "./kiosk-body-url";
 import { KIOSK_BODY_MISSING, KIOSK_VIEW_LABEL } from "./kiosk-copy";
 import { type BeatFocus } from "../day/kiosk/beat-focus";
@@ -360,6 +360,7 @@ export const KioskTwin = ({
           statureM={null}
           atlasId={anatomy.state.atlasId}
           standaloneVessels={hraOrgans && kioskFullBodyVessels(anatomy.state.atlasId)}
+          unlitOpacity={KIOSK_UNLIT_OPACITY}
           requested
           retry={anatomy.state.retry}
           targetDepth={anatomy.state.targetDepth}
