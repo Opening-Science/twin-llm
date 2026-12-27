@@ -270,6 +270,22 @@ and at the scan for the skin; after that the viewer is the person's. A tap on a
 part in the chat's viewers reports its group and system, and `focusOfPick` turns
 that into the organ (or its system) the next turn's UI context names.
 
+## Link to one organ
+
+`/digital-twin?focus=<organ>` opens the body page on Organs with that organ lit and
+its card open, as a tap on it would, without the heart's close-up
+(`features/digital-twin/twin-link.ts`; `twinOrganHref` makes the address). The organs
+are the seven of `TWIN_FOCUS_ORGANS`: `heart`, `lung`, `brain`, `liver`, `kidney`,
+`pancreas` and `bloodvasculature`. An unknown or missing one opens Body as usual. It
+opens on the person the page would show anyway, or with `&subject=demo` on the demo
+body; any other subject opens Body as usual, so an organ never lights on someone else's
+body. After a demo link, Twin Recap and Twin Replay show the demo body too, until someone
+else is picked; nothing is saved. It turns to the HRA atlas for that body, as the take-apart slider does; where
+no HRA atlas is shown or installed for it, Organs opens with nothing lit. The link is
+read once each time the page opens, and not again on the way back from Twin Replay: the
+card waits for the body and its atlas, and whoever has done something else meanwhile
+(a pick, a tab, a search, View, a movement, the slider, another person, back to Body) keeps their view.
+
 ## Environment
 
 - **Enter environment** in the view toolbar opens the viewer full screen (Fullscreen API on the viewer container). Where the browser has no element full screen (iPhone Safari) or refuses, the same container covers the window as a fixed overlay and the page behind it stops scrolling. The same button reads **Exit environment** inside; Escape also exits, except inside a text field such as the panel search (in real full screen the browser handles Escape itself, text field or not). Focus returns to the button. Tab cycles inside the environment, also after a drag on the canvas, and the research-use line stays visible in the bar. Unmounting the viewer while open closes the environment.
