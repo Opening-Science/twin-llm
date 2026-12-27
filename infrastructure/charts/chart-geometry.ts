@@ -69,6 +69,51 @@ export const labelIndexes = (count: number, maxLabels: number): readonly number[
 };
 
 /**
+ * Estimated width in pixels of `label` in the mono face at `fontPx`: 0.62 em a
+ * character, on the generous side for figures, dashes and commas (the face is
+ * Semi Mono, so a wide letter such as "m" can run a little over).
+ */
+export const monoLabelWidth = (label: string, fontPx: number): number =>
+  [...label].length * 0.62 * fontPx;
+
+/**
+ * The band labels under a column chart that fit side by side, each set in the
+ * mono face at `fontPx` with at least `minGap` px between neighbours. The first
+ * label is set from its centre to the right and the last from its centre to the
+ * left, as the chart draws them; the others are centred. Takes every label if
+ * they fit, else every second, third and so on, always keeping the first and the
+ * last when the two fit together.
+ */
+export const fitBandLabels = (
+  centres: readonly number[],
+  labels: readonly string[],
+  fontPx: number,
+  minGap = 12,
+): readonly number[] => {
+  const count = Math.min(centres.length, labels.length);
+  if (count === 0) return [];
+  const last = count - 1;
+  const span = (i: number): readonly [number, number] => {
+    const width = monoLabelWidth(labels[i]!, fontPx);
+    const centre = centres[i]!;
+    if (i === 0) return [centre, centre + width];
+    if (i === last) return [centre - width, centre];
+    return [centre - width / 2, centre + width / 2];
+  };
+  const fits = (picked: readonly number[]): boolean =>
+    picked.every((i, k) => k === 0 || span(i)[0] - span(picked[k - 1]!)[1] >= minGap);
+  for (let step = 1; step < count; step += 1) {
+    const picked: number[] = [];
+    for (let i = 0; i < count; i += step) picked.push(i);
+    if (picked[picked.length - 1] !== last) picked.push(last);
+    // A label crowding the last one gives way to it.
+    while (picked.length > 2 && !fits(picked.slice(-2))) picked.splice(-2, 1);
+    if (fits(picked)) return picked;
+  }
+  return count > 1 && fits([0, last]) ? [0, last] : [0];
+};
+
+/**
  * A stepped line, one step per value: across its slot of width `slot` at `ys[i]`,
  * then straight down or up to the next. For ranked values, where a slope
  * between two ranks would suggest values that do not exist.
@@ -207,7 +252,8 @@ export const dateAxisTicks = (start: number, end: number): readonly TimeTick[] =
 /**
  * The time ticks whose labels fit side by side in `plotWidth`: every
  * `labelIndexes` step, the last always kept. Room per label is about 7 px a
- * character of 11 px text plus a gap, so "2018" needs 48 px and "Mar 2021" 76.
+ * character plus a gap, so "2018" needs 48 px and "Mar 2021" 76; that still
+ * leaves a gap at the 13 px chart axis size.
  */
 export const fitTimeTicks = (
   ticks: readonly TimeTick[],

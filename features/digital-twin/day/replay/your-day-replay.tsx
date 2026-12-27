@@ -24,6 +24,7 @@ import {
   type TimelineKind,
   type YourDayReplayData,
 } from "./your-day-replay-events";
+import { replayClockClass } from "./replay-clock";
 import styles from "./your-day-replay.module.css";
 
 const COPY = YOUR_DAY_COPY.replay;
@@ -99,7 +100,7 @@ const TimelineTicks = memo(function TimelineTicks({
   return (
     <div
       aria-hidden="true"
-      className="text-muted-foreground relative h-4 text-[0.6875rem] tabular-nums"
+      className="text-muted-foreground text-caption relative h-4 tabular-nums"
     >
       {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((tick) => (
         <span
@@ -156,7 +157,10 @@ function YourDayReplayClock({ data }: Readonly<{ data: YourDayReplayData | null 
         ))}
       </span>
       <span
-        className={`${multiDay ? "" : "w-[5ch]"}font-mono text-lg font-semibold whitespace-nowrap tabular-nums ${primary ? STYLES[primary.kind].color : "text-foreground"}`}
+        className={replayClockClass(
+          multiDay,
+          primary ? STYLES[primary.kind].color : "text-foreground",
+        )}
       >
         {data ? stampAt(cursorMs, selection.time_zone, multiDay) : "--:--"}
       </span>
