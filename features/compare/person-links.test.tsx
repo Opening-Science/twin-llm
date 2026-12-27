@@ -190,7 +190,7 @@ const heartRate = (subject: string | null): ChatView => ({
     label: "Heart rate",
     unit: "/min",
     subject,
-    window: { start: "2026-01-01", end: "2026-01-31" },
+    window: { start: "2026-01-09", end: "2026-01-11" },
     points: [{ at: "2026-01-10", value: 62 }],
   },
   sourceAuditIds: ["1"],

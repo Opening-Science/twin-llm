@@ -32,9 +32,54 @@ export const NO_READINGS_IN_EITHER = "No readings in either window.";
 export const unitText = (unit: string | null, label = ""): string =>
   unit === null ? "" : formatUcumUnit(unit, label);
 
+const timeOf = (at: string): number =>
+  Date.parse(at.length === 10 ? `${at}T00:00:00Z` : at);
+
+const DAY_MS = 86_400_000;
+
+/** A day as "1 Oct 2026", from a date or a timestamp; anything else as given. */
+export const dayOf = (at: string): string => {
+  const day = formatDate(at.slice(0, 10));
+  return day === EMPTY_VALUE ? at : day;
+};
+
+/** Whole days from one day to a later one; negative when it is earlier. */
+const daysBetween = (from: string, to: string): number =>
+  Math.round((timeOf(to.slice(0, 10)) - timeOf(from.slice(0, 10))) / DAY_MS);
+
+const MONTH_DAYS = 31;
+
 /**
- * The caption's right-hand side: the unit and, when there is one, the person,
- * named as the answer's link names them (#1303), or by ref while unknown.
+ * Where a chart's readings start or stop, when that is well inside the dates
+ * its title gives, so a line that ends early does not look like missing data
+ * (#1310). "Well inside" is more than a month or, on a chart shorter than ten
+ * months, more than a tenth of it, and never a single day. "" otherwise. The
+ * words describe the line, not the person: a chart may not hold every reading.
+ */
+export const readingDates = (
+  points: readonly ViewPoint[],
+  window: Readonly<{ start: string; end: string }>,
+): string => {
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (first === undefined || last === undefined) return "";
+  const tenth = daysBetween(window.start, window.end) / 10;
+  const allowed = Math.max(1, Math.min(MONTH_DAYS, tenth));
+  const late = daysBetween(window.start, first.at) > allowed;
+  const early = daysBetween(last.at, window.end) > allowed;
+  const from = dayOf(first.at);
+  const to = dayOf(last.at);
+  if (late && early) {
+    return from === to ? `readings on ${to}` : `readings ${from} – ${to}`;
+  }
+  if (late) return `readings from ${from}`;
+  return early ? `readings to ${to}` : "";
+};
+
+/**
+ * The caption's right-hand side: the unit; when there is one, the person,
+ * named as the answer's link names them (#1303), or by ref while unknown; and
+ * where a chart's readings start or stop short of its title's dates.
  */
 export const captionAside = (
   view: ChatView,
@@ -49,7 +94,11 @@ export const captionAside = (
       : person === null
         ? `subject ${shortRef(subject)}`
         : `${person.label} · ${shortRef(person.ref)}`;
-  const parts = [unit, named];
+  const dates =
+    view.kind === "chart.timeseries"
+      ? readingDates(view.spec.points, view.spec.window)
+      : "";
+  const parts = [unit, named, dates];
   return parts.filter((part) => part !== "").join(" · ");
 };
 
@@ -68,11 +117,6 @@ export const valueWithUnit = (
   const number = formatNumber(value, decimals);
   return shown === "" ? number : withUnit(number, shown);
 };
-
-const timeOf = (at: string): number =>
-  Date.parse(at.length === 10 ? `${at}T00:00:00Z` : at);
-
-const DAY_MS = 86_400_000;
 
 /**
  * The time span a chart draws: the view's window, or the points' own range
@@ -97,12 +141,6 @@ export const seriesDomain = (
 
 /** A point's time in ms, for drawing. */
 export const pointTime = (point: ViewPoint): number => timeOf(point.at);
-
-/** A day as "1 Oct 2026", from a date or a timestamp; anything else as given. */
-export const dayOf = (at: string): string => {
-  const day = formatDate(at.slice(0, 10));
-  return day === EMPTY_VALUE ? at : day;
-};
 
 // --- comparison --------------------------------------------------------------
 
