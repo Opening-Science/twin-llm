@@ -16,8 +16,23 @@ import { pickTarget, type Picked } from "./environment/pick-part";
  * With `subject=demo`, Recap's and Replay's word for it, it opens on the demo
  * body instead of the person the page would show. Read once on opening; after
  * that the viewer is the person's.
+ *
+ * `/digital-twin?focus=heart&view=ct-reference` opens the CT reference view on
+ * that organ instead. Only the female demo body has that view, so it opens there.
  */
-export type TwinLink = Readonly<{ organ: TwinFocusOrgan; demo: boolean }>;
+export type TwinLink = Readonly<
+  | { organ: TwinFocusOrgan; demo: boolean; ct: false }
+  | { organ: CtFocusOrgan; demo: true; ct: true }
+>;
+
+/** The organs the CT reference view can turn the camera to. */
+export const CT_FOCUS_ORGANS = ["heart"] as const satisfies readonly TwinFocusOrgan[];
+export type CtFocusOrgan = (typeof CT_FOCUS_ORGANS)[number];
+
+const CT_VIEW = "ct-reference";
+
+export const twinCtHref = (organ: CtFocusOrgan): string =>
+  `${YOUR_TWIN_PATH}?${new URLSearchParams({ focus: organ, view: CT_VIEW }).toString()}`;
 
 export const twinOrganHref = (organ: TwinFocusOrgan, { demo = false } = {}): string =>
   `${YOUR_TWIN_PATH}?${new URLSearchParams({
@@ -25,21 +40,33 @@ export const twinOrganHref = (organ: TwinFocusOrgan, { demo = false } = {}): str
     ...(demo ? { subject: DEMO_SUBJECT_ID } : {}),
   }).toString()}`;
 
+/** The address a link was read from, whichever kind it is. */
+export const twinLinkHref = (link: TwinLink): string =>
+  link.ct ? twinCtHref(link.organ) : twinOrganHref(link.organ, link);
+
 type Param = string | readonly string[] | undefined;
 
 /**
  * The organ an address names, and whether on the demo body. Null for none, an
  * unknown one or several, so Body opens as usual; also for any other subject,
  * which this page cannot open yet: an organ never lights on someone else's body.
+ * An unknown view opens Body too. An organ the CT reference cannot turn to opens
+ * in the atlas on the demo body.
  */
 export const twinLink = ({
   focus,
   subject,
-}: Readonly<{ focus?: Param; subject?: Param }>): TwinLink | null => {
+  view,
+}: Readonly<{ focus?: Param; subject?: Param; view?: Param }>): TwinLink | null => {
   const organ = TWIN_FOCUS_ORGANS.find((each) => each === focus);
   if (organ === undefined) return null;
-  if (subject === undefined) return { organ, demo: false };
-  return subject === DEMO_SUBJECT_ID ? { organ, demo: true } : null;
+  if (subject !== undefined && subject !== DEMO_SUBJECT_ID) return null;
+  if (view === undefined) return { organ, demo: subject !== undefined, ct: false };
+  if (view !== CT_VIEW) return null;
+  const ctOrgan = CT_FOCUS_ORGANS.find((each) => each === organ);
+  return ctOrgan === undefined
+    ? { organ, demo: true, ct: false }
+    : { organ: ctOrgan, demo: true, ct: true };
 };
 
 /**
@@ -121,4 +148,44 @@ export const linkStep = ({
   if (organAtlas === "missing") return "drop";
   if (organAtlas === "here") return "atlas";
   return loaded ? "open" : "wait";
+};
+
+/**
+ * What to do with a link to the CT reference view now. It waits until it is known
+ * who is shown and what is installed, turns to the female demo body, opens the view
+ * and, once the build has loaded, turns the camera to the organ. Without the build
+ * it goes to the atlas instead. It is dropped once the person has gone elsewhere.
+ */
+export const ctLinkStep = ({
+  settled,
+  installed,
+  female,
+  opened,
+  shown,
+  loaded,
+  failed,
+  taken,
+}: Readonly<{
+  /** The person, the body's sex and the installed files are known. */
+  settled: boolean;
+  /** The CT build is here. */
+  installed: boolean;
+  /** The female body is the one shown. */
+  female: boolean;
+  /** The link has opened the view. */
+  opened: boolean;
+  /** The view is on screen, whoever opened it. */
+  shown: boolean;
+  /** The organ is there to turn to. */
+  loaded: boolean;
+  failed: boolean;
+  /** The person did something else meanwhile. */
+  taken: boolean;
+}>): "wait" | "atlas" | "female" | "open" | "focus" | "drop" => {
+  // Opened or closed by hand, the view is the person's.
+  if (taken || shown !== opened || (opened && failed)) return "drop";
+  if (opened) return loaded ? "focus" : "wait";
+  if (!settled) return "wait";
+  if (!installed) return "atlas";
+  return female ? "open" : "female";
 };

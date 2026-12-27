@@ -16,12 +16,17 @@ import {
  * Without it, the subjects call is refused and the picker offers only the
  * Demo body, with no word on why.
  *
- * `?focus=<organ>` opens on that organ, with `&subject=demo` on the demo body (`twin-link.ts`).
+ * `?focus=<organ>` opens on that organ, with `&subject=demo` on the demo body, and
+ * `?focus=heart&view=ct-reference` in the CT reference view (`twin-link.ts`).
  */
 export default async function DigitalTwinPage({
   searchParams,
 }: Readonly<{
-  searchParams: Promise<{ focus?: string | string[]; subject?: string | string[] }>;
+  searchParams: Promise<{
+    focus?: string | string[];
+    subject?: string | string[];
+    view?: string | string[];
+  }>;
 }>) {
   const locked = await lockedScreen({ headingLevel: 2 });
   if (locked) return locked;
