@@ -16,6 +16,8 @@ Degrees from the rest pose, for the left arm, about the body's axes: x to the su
 
 The male's elbow and forearm twists sit at the limits set for the solve (30° and 40°).
 
+The male's hands then turn a little further, on top of the table and about the same axes: 8° forearm twist (y), then 3.5 / 13 / −13° at the wrist. That is half of the turn that brings the most hand vessels inside the skin. The full turn left 25.9 % of the hand points outside instead of 31.6 %, but bent the hand sideways at the wrist; without the turn it was 50.6 %.
+
 Measured in the apps' fit. "Before" is the earlier still body, posed for BodyParts3D.
 
 | Measure                               | Female before | Hips only | Hips and arms | Male before | Hips only | Hips and arms |
@@ -23,11 +25,12 @@ Measured in the apps' fit. "Before" is the earlier still body, posed for BodyPar
 | Ankles apart, skin                    | 12.7 cm       | 30.3 cm   | 30.3 cm       | 21.2 cm     | 14.9 cm   | 14.9 cm       |
 | Ankles apart, atlas bones             | 30.4 cm       | 30.4 cm   | 30.4 cm       | 16.9 cm     | 16.9 cm   | 16.9 cm       |
 | Ankles apart, atlas vessels           | 24.5 cm       | 24.6 cm   | 24.6 cm       | 14.7 cm     | 14.7 cm   | 14.7 cm       |
-| Vessel points outside the skin, hands | 85.2 %        | 100.0 %   | 47.8 %        | 63.7 %      | 78.4 %    | 50.6 %        |
-| Vessel points outside the skin, arms  | 38.9 %        | 77.8 %    | 18.1 %        | 33.0 %      | 10.6 %    | 11.5 %        |
+| Vessel points outside the skin, hands | 85.2 %        | 100.0 %   | 47.8 %        | 63.7 %      | 78.4 %    | 31.6 %        |
+| Vessel points outside the skin, arms  | 38.9 %        | 77.8 %    | 18.1 %        | 33.0 %      | 10.6 %    | 10.1 %        |
 | Vessel points outside the skin, legs  | 85.6 %        | 25.3 %    | 23.8 %        | 38.2 %      | 20.5 %    | 20.3 %        |
 | Vessel points outside the skin, feet  | 96.4 %        | 32.8 %    | 31.6 %        | 29.3 %      | 38.4 %    | 38.3 %        |
 
-- About half of the hand vessel points still lie outside the skin: the apps scale and move the atlas but never bend it.
+- About half (female) and a third (male) of the hand vessel points still lie outside the skin: the body's hands and the atlas's differ in place, turn and finger shape, and the apps scale and move the atlas but never bend it.
+- The female's hands stay as solved. Turning her wrists and fingers as well left 27 % outside at best, with fingers bent by up to 44°.
 - The female's fitted vessels stand narrower at the ankles than her bones (24.6 against 30.4 cm). That comes from the vessels' fit to HRA female, not from this pose; the pose follows the bones.
 - The male body is posed for BodyParts3D. On HRA male the hips need 0.3° instead of 9.1°.
