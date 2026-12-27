@@ -191,6 +191,7 @@ const NOT_LEARNING: Readonly<Record<string, string>> = {
   "anatomy:fetch": PUBLIC,
   "anatomy:bake-rigged": "bakes shipped anatomy meshes; no data rows",
   "anatomy:export-still-bodies": "poses the synthetic demo bodies as still files",
+  "anatomy:measure-still-bodies": "measures the synthetic demo bodies; writes nothing",
   "anatomy:bake-fitted-vessels":
     "bakes fitted reference vessels from the pinned atlases; no data rows",
   "blender:fit-atlas":

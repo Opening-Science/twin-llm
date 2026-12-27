@@ -77,6 +77,7 @@
     "anatomy:bake-rigged": "bun scripts/anatomy/bake-rigged.ts",
     "anatomy:bake-fitted-vessels": "bun scripts/anatomy/bake-fitted-vessels.ts",
     "anatomy:export-still-bodies": "bun scripts/anatomy/export-still-bodies.ts",
+    "anatomy:measure-still-bodies": "bun scripts/anatomy/measure-still-bodies.ts",
     "blender:fit-atlas": "bun scripts/blender/run.ts fit-atlas",
     "blender:fit-skeleton": "bun scripts/blender/run.ts fit-skeleton",
     "blender:cleanup": "bun scripts/blender/run.ts cleanup",

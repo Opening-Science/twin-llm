@@ -18,17 +18,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { MeshoptEncoder } from "meshoptimizer";
-import {
-  type Bone,
-  Euler,
-  type Mesh,
-  type Object3D,
-  Quaternion,
-  type SkinnedMesh,
-  Vector3,
-} from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { type Bone, Euler, type Object3D, Quaternion, type SkinnedMesh } from "three";
 
 import {
   applyPose,
@@ -45,6 +35,7 @@ import {
 } from "../../packages/anatomy/paths";
 import { DEMO_STANCE, DEMO_STANCE_MEASURED_ON } from "../../packages/anatomy/stance";
 
+import { drawnPoints, onlyMesh, parseGlb, trianglesOf } from "./body-mesh";
 import { matchVertices } from "./match-vertices";
 
 /**
@@ -100,42 +91,6 @@ const DEG = Math.PI / 180;
 
 export const sha256 = (bytes: Uint8Array): string =>
   createHash("sha256").update(bytes).digest("hex");
-
-const parse = async (bytes: Uint8Array): Promise<Object3D> => {
-  const loader = new GLTFLoader();
-  loader.setMeshoptDecoder(MeshoptDecoder);
-  await MeshoptDecoder.ready;
-  const gltf = await loader.parseAsync(new Uint8Array(bytes).buffer, "");
-  gltf.scene.updateMatrixWorld(true);
-  return gltf.scene;
-};
-
-const onlyMesh = (root: Object3D): Mesh => {
-  const meshes: Mesh[] = [];
-  root.traverse((node) => {
-    if ((node as Mesh).isMesh) meshes.push(node as Mesh);
-  });
-  if (meshes.length !== 1) throw new Error("Expected one mesh in a demo body.");
-  return meshes[0];
-};
-
-/** Where every vertex is drawn, skinned when the mesh has a skeleton. */
-const drawnPoints = (mesh: Mesh): Float64Array => {
-  const count = mesh.geometry.getAttribute("position").count;
-  const points = new Float64Array(count * 3);
-  const vertex = new Vector3();
-  for (let i = 0; i < count; i++) {
-    mesh.getVertexPosition(i, vertex).applyMatrix4(mesh.matrixWorld);
-    vertex.toArray(points, i * 3);
-  }
-  return points;
-};
-
-const trianglesOf = (mesh: Mesh): ArrayLike<number> => {
-  const index = mesh.geometry.getIndex();
-  if (!index) throw new Error("A demo body has no triangle list.");
-  return index.array;
-};
 
 /** Turns each named bone on both sides about the body's axes; bones below follow. */
 const turnArms = (root: Object3D, turns: readonly Turn[]): void => {
@@ -269,9 +224,9 @@ export const exportStillBody = async (
     sha256(still) !== DEMO_BODIES[body.id].sha256
   )
     throw new Error(`${body.id} is not the pinned file; run bun run anatomy:fetch.`);
-  const root = await parse(rigged);
+  const root = await parseGlb(rigged);
   const mesh = onlyMesh(root) as SkinnedMesh;
-  const stillMesh = onlyMesh(await parse(still));
+  const stillMesh = onlyMesh(await parseGlb(still));
   const target = matchVertices(
     { points: drawnPoints(mesh), triangles: trianglesOf(mesh) },
     { points: drawnPoints(stillMesh), triangles: trianglesOf(stillMesh) },
