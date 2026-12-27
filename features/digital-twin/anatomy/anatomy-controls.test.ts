@@ -20,7 +20,6 @@ import {
   TAKE_APART_NEEDS_HRA,
   ANATOMY_FIT_FAILED,
   ANATOMY_NOT_IN_ATLAS,
-  CT_REFERENCE_LINK_MISSING,
   CT_REFERENCE_NOTE,
   TAKE_APART,
   TAKE_APART_MIXED_BONES,
@@ -675,7 +674,6 @@ describe("the atlas's notes show only while the atlas does (#1289)", () => {
           onChange: () => undefined,
           onHeart: null,
           failed: false,
-          linkMissing: false,
         },
       }),
     );
@@ -685,7 +683,6 @@ describe("the atlas's notes show only while the atlas does (#1289)", () => {
       depth?: number;
       drawn?: boolean;
       compact?: boolean;
-      linkMissing?: boolean;
     }>,
   ) => {
     const html = renderToStaticMarkup(
@@ -711,7 +708,6 @@ describe("the atlas's notes show only while the atlas does (#1289)", () => {
           onChange: () => undefined,
           onHeart: null,
           failed: false,
-          linkMissing: options.linkMissing ?? false,
         },
       }),
     ).replaceAll("&#x27;", "'");
@@ -721,7 +717,6 @@ describe("the atlas's notes show only while the atlas does (#1289)", () => {
       missing: html.includes(ANATOMY_NOT_IN_ATLAS),
       coverage: html.includes(ATLAS_COVERAGE_NOTE["hra-f"] ?? "no note"),
       ct: html.includes(CT_REFERENCE_NOTE),
-      linkMissing: html.includes(CT_REFERENCE_LINK_MISSING),
     };
   };
   const all = {
@@ -730,7 +725,6 @@ describe("the atlas's notes show only while the atlas does (#1289)", () => {
     missing: true,
     coverage: true,
     ct: false,
-    linkMissing: false,
   };
   const none = {
     fit: false,
@@ -738,15 +732,7 @@ describe("the atlas's notes show only while the atlas does (#1289)", () => {
     missing: false,
     coverage: false,
     ct: false,
-    linkMissing: false,
   };
-
-  test("a link to a CT reference that is not here says so while the atlas shows", () => {
-    expect(notes({ linkMissing: true }).linkMissing).toBe(true);
-    expect(notes({}).linkMissing).toBe(false);
-    // Back on Body the atlas is gone, and the line with it.
-    expect(notes({ linkMissing: true, depth: 0 }).linkMissing).toBe(false);
-  });
 
   test("Organs shows them, in full screen and on the page", () => {
     expect(notes({})).toEqual(all);
@@ -810,7 +796,6 @@ describe("full screen credits what is on screen", () => {
           onChange: () => undefined,
           onHeart: null,
           failed: false,
-          linkMissing: false,
         },
         bodyCredit: createElement("p", null, BODY),
       }),

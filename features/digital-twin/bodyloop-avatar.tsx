@@ -1476,8 +1476,8 @@ export const BodyLoopAvatar = ({
     organ: TwinFocusOrgan;
     opened: boolean;
   } | null>(null);
-  // A link asked for the CT reference, which is not installed here.
-  const [linkCtMissing, setLinkCtMissing] = useState(false);
+  // The organ link stands in for one to the CT reference, which is not installed here.
+  const linkForCt = useRef(false);
   const linkRead = useRef<string | null>(null);
   // Whose body it opens on: another one picked meanwhile is not the link's.
   const linkSubject = useRef<string | null>(null);
@@ -1501,7 +1501,7 @@ export const BodyLoopAvatar = ({
     stopMovement();
     setFollowDay(false);
     anatomyDispatch({ type: "highlight", highlight: null });
-    setLinkCtMissing(false);
+    linkForCt.current = false;
     // The CT reference opens over Body, so the atlas is not loaded for nothing.
     anatomyDispatch({ type: "depth", depth: link.ct ? 0 : focusDepth(link.organ) });
     setLinkOrgan(link.ct ? null : link.organ);
@@ -1550,7 +1550,7 @@ export const BodyLoopAvatar = ({
       return;
     }
     setLinkOrgan(null);
-    if (step === "open") onPick(pick);
+    if (step === "open" && pick) onPick({ ...pick, ctMissing: linkForCt.current });
   }, [
     linkOrgan,
     subjectsReady,
@@ -1600,7 +1600,7 @@ export const BodyLoopAvatar = ({
     setLinkCt(null);
     if (step === "focus" && ctHeart) onHeartFocus(new Box3().setFromObject(ctHeart));
     if (step === "atlas") {
-      setLinkCtMissing(true);
+      linkForCt.current = true;
       anatomyDispatch({ type: "depth", depth: focusDepth(linkCt.organ) });
       setLinkOrgan(linkCt.organ);
     }
@@ -1676,7 +1676,6 @@ export const BodyLoopAvatar = ({
     },
     onHeart: ctHeart ? () => onHeartFocus(new Box3().setFromObject(ctHeart)) : null,
     failed: ctFailed,
-    linkMissing: linkCtMissing,
   };
   const particleControl: GlucoseControlModel = {
     density: particleDensity,
