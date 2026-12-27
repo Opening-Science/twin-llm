@@ -204,7 +204,7 @@ export type ChoiceEvent = Readonly<
  * and whether this event picks the model. In a radio group the arrow keys
  * move the tick, and the browser fires a click for each step; picking on
  * those would choose a model, and close the list, while a keyboard user is
- * only looking (second read of #1255). So a click an arrow caused only moves
+ * only looking. So a click an arrow caused only moves
  * the tick; Enter, Space or a click or tap picks, also on the radio already
  * ticked (which fires a click but no change). An arrow that moves nothing, or
  * a keyup that never came, is cleared on keyup and when the focus leaves the
@@ -302,7 +302,7 @@ const attrValue = (value: string): string => value.replace(/["\\]/g, "\\$&");
  * The model button to give the focus back to: the one that was used, or, when
  * it is gone, another of its specialist's. In Compare a specialist on two
  * models whose second row gets the first row's model becomes one row, and the
- * second button is no longer drawn (Review chat, #1255).
+ * second button is no longer drawn.
  */
 export const findModelButton = <T,>(
   find: (selector: string) => T | null,

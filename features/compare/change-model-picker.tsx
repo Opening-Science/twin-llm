@@ -34,13 +34,37 @@ export const mayAsk = (choices: ModelChoices, picked: string): boolean =>
  * The model that takes the focus when the panel opens: the column's own when
  * it can be chosen, else the first that can, else none. Radix would focus the
  * first one that can be chosen, so with the third current the first arrow
- * press started from the top (Review chat, #1255).
+ * press started from the top.
  */
 export const openFocusId = (choices: ModelChoices): string | null =>
   choices.choices.find((choice) => choice.id === choices.current && choice.note === null)
     ?.id ??
   choices.choices.find((choice) => choice.note === null)?.id ??
   null;
+
+type OpenChoice = Readonly<{
+  value: string;
+  focus: (options?: FocusOptions) => void;
+  scrollIntoView: (options?: ScrollIntoViewOptions) => void;
+}>;
+
+/**
+ * Focuses the model the panel opens on, and scrolls it into view a frame
+ * later. When the panel opens, Radix has not placed it yet: the list has no
+ * height limit and nothing to scroll, so a model near the end of a long list
+ * stayed out of sight on a short window. Returns whether a model took the focus.
+ */
+export const focusOpenChoice = (
+  radios: readonly OpenChoice[],
+  id: string | null,
+  nextFrame: (run: () => void) => void,
+): boolean => {
+  const radio = radios.find((input) => input.value === id);
+  if (radio === undefined) return false;
+  radio.focus({ preventScroll: true });
+  nextFrame(() => radio.scrollIntoView({ block: "nearest" }));
+  return true;
+};
 
 /**
  * The panel's inside, on its own so a test can draw it open: the heading, the
@@ -136,16 +160,17 @@ export const ChangeModelPicker = ({
       <PopoverContent
         aria-labelledby={headingId}
         onOpenAutoFocus={(event) => {
-          const id = openFocusId(choices);
-          const radio = [
+          const radios = [
             ...(event.currentTarget as HTMLElement).querySelectorAll<HTMLInputElement>(
               'input[type="radio"]',
             ),
-          ].find((input) => input.value === id);
-          if (radio === undefined) return;
-          event.preventDefault();
-          radio.focus();
-          radio.scrollIntoView({ block: "nearest" });
+          ];
+          if (
+            focusOpenChoice(radios, openFocusId(choices), (run) => {
+              requestAnimationFrame(run);
+            })
+          )
+            event.preventDefault();
         }}
         collisionPadding={16}
         className="flex max-h-[min(var(--radix-popover-content-available-height),36rem)] w-72 max-w-[calc(100vw-2rem)] flex-col p-3"

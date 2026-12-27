@@ -231,7 +231,8 @@ Under the text box, from left to right (`features/compare/prompt-bar.tsx`):
   never taller than the room Radix finds for it (36rem at most); it prefers to open
   above the pill. The mode and the footer stay, and the rows scroll between them. The
   answer's "Change model" panel lists its models as radios the same way, and opens with
-  the focus on the column's own model (`openFocusId`).
+  the focus on the column's own model (`openFocusId`), scrolled into view once the
+  panel is placed (`focusOpenChoice`).
 - **Effort** (`effort-picker.tsx`): a slider over the five steps with what the chosen
   step does. At Ultra the step name and the box take a faint tint (`--effort-ultra` in
   `globals.css`, light and dark); nothing moves.

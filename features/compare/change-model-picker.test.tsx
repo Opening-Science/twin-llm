@@ -4,7 +4,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { AnswerColumn, FAILED_HEADING, LOST_HEADING } from "./answer-column";
 import { CHANGE_MODEL, type ModelChoices } from "./change-model";
-import { ChangeModelForm, mayAsk, openFocusId } from "./change-model-picker";
+import {
+  ChangeModelForm,
+  focusOpenChoice,
+  mayAsk,
+  openFocusId,
+} from "./change-model-picker";
 import type { AnswerState } from "./conversation";
 
 /** Synthetic answers only; no person's data. */
@@ -139,5 +144,38 @@ describe("the focus when Change model opens", () => {
     const html = renderForm("qwen3:4b");
     for (const id of ["qwen3:4b", "qwen3:8b", "llama3:8b"])
       expect(html).toContain(`value="${id}"`);
+  });
+  test("focuses without scrolling, then scrolls a frame later, once the panel is placed", () => {
+    const calls: string[] = [];
+    const radio = (value: string) => ({
+      value,
+      focus: (options?: FocusOptions) => {
+        calls.push(`focus ${value} preventScroll=${String(options?.preventScroll)}`);
+      },
+      scrollIntoView: (options?: ScrollIntoViewOptions) => {
+        calls.push(`scroll ${value} ${String(options?.block)}`);
+      },
+    });
+    const frames: (() => void)[] = [];
+    const focused = focusOpenChoice(
+      [radio("qwen3:4b"), radio("llama3:8b")],
+      "llama3:8b",
+      (run) => {
+        frames.push(run);
+      },
+    );
+    expect(focused).toBe(true);
+    expect(calls).toEqual(["focus llama3:8b preventScroll=true"]);
+    for (const run of frames) run();
+    expect(calls).toEqual([
+      "focus llama3:8b preventScroll=true",
+      "scroll llama3:8b nearest",
+    ]);
+  });
+
+  test("leaves the focus to Radix when no model can take it", () => {
+    const frames: (() => void)[] = [];
+    expect(focusOpenChoice([], null, (run) => frames.push(run))).toBe(false);
+    expect(frames).toHaveLength(0);
   });
 });
