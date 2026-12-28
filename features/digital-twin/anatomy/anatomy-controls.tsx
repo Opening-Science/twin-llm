@@ -348,17 +348,16 @@ export const AnatomyControls = ({
           credits={part === "all"}
         />
       ) : null}
-      {twoStop && ct.available && ct.on && inView ? (
-        <div className="mt-2 space-y-2">
-          <p className="text-muted-foreground text-xs">
-            {ct.failed ? CT_REFERENCE_FAILED : CT_REFERENCE_NOTE}
-          </p>
-          {ct.onHeart ? (
-            <button type="button" className="chip" onClick={ct.onHeart}>
-              {CT_REFERENCE_HEART}
-            </button>
-          ) : null}
-        </div>
+      {/* With the other notes, not only in View: a link opens this view without View. */}
+      {twoStop && ct.available && ct.on && inNotes ? (
+        <p className="text-muted-foreground mt-2 text-xs">
+          {ct.failed ? CT_REFERENCE_FAILED : CT_REFERENCE_NOTE}
+        </p>
+      ) : null}
+      {twoStop && ct.available && ct.on && inView && ct.onHeart ? (
+        <button type="button" className="chip mt-2" onClick={ct.onHeart}>
+          {CT_REFERENCE_HEART}
+        </button>
       ) : null}
       {twoStop || !inTop ? null : (
         <>
@@ -635,7 +634,7 @@ export const AtlasCredit = ({
   const entry = ATLASES[atlasId];
   if (ctShown) {
     return (
-      <p className="text-muted-foreground mt-2 text-[0.6875rem] leading-relaxed">
+      <p className="text-muted-foreground text-caption mt-2 leading-relaxed">
         {CT_REFERENCE_CREDIT}{" "}
         <a
           href={S0859_LICENCE_URL}
@@ -650,7 +649,7 @@ export const AtlasCredit = ({
   }
   return (
     <>
-      <p className="text-muted-foreground mt-2 text-[0.6875rem] leading-relaxed">
+      <p className="text-muted-foreground text-caption mt-2 leading-relaxed">
         {entry.attribution}{" "}
         {fittedShown ? ANATOMY_FITTED_CHANGES_NOTE : ANATOMY_CHANGES_NOTE}{" "}
         {skeletonShown ? `${SKELETON_CREDIT} ` : null}

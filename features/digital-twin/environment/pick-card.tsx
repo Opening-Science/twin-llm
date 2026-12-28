@@ -18,7 +18,11 @@ import { Button } from "@/infrastructure/ui-kit/button";
 import { type OrganStatus } from "@/packages/biomarkers/organ-map";
 
 import { isScrollBox } from "../anatomy/take-apart-reveal";
-import { LAYER_LABEL, SYSTEM_LABEL } from "../anatomy/anatomy-copy";
+import {
+  CT_REFERENCE_LINK_MISSING,
+  LAYER_LABEL,
+  SYSTEM_LABEL,
+} from "../anatomy/anatomy-copy";
 import { PanelRowButton } from "../body-panel";
 import { organStatusLine } from "../biomarkers/biomarker-copy";
 import { type BiomarkerRow } from "../biomarkers/biomarker-rows";
@@ -147,9 +151,12 @@ const CardBox = ({
         <p className="text-muted-foreground text-xs">{facts.join(" · ")}</p>
       ) : null}
       {part || !organsOn ? (
-        <p className="text-muted-foreground text-[0.6875rem] leading-snug">
+        <p className="text-muted-foreground text-caption leading-snug">
           {part ? CARD_ATLAS_NOTE : BODY_CARD_NOTE}
         </p>
+      ) : null}
+      {picked.ctMissing ? (
+        <p className="text-xs leading-snug">{CT_REFERENCE_LINK_MISSING}</p>
       ) : null}
       {part ? (
         <>

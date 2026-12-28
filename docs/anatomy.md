@@ -31,7 +31,7 @@ Select an organ in the atlas or use **Show anatomy** on a mapped chart. The orga
 The default organ view shows the fuller BodyParts3D vessel network in place of the shorter HRA vessels. The vessels are fitted to the HRA atlas as in Your Twin: placed at its heart, scaled to its brain, trachea and spine, and each leg turned onto the atlas's leg. If the atlas lacks those landmarks, they are scaled by stature and aligned at the heart only. The original HRA heart remains selectable separately from the vessels. This is illustrative reference anatomy, not a reconstruction of a person's circulation. Animated vessel particles appear only during playback. They were authored on BodyParts3D, so each particle's position is moved by the same fit as its vessels, and they run along them on the HRA body; there is no second atlas for replay. Without the male HRA atlas, Your Day shows BodyParts3D for both, without organ picking.
 
 Your Day chart cards show titles, axes, values, and provenance without explanatory sentences. The explanations remain available to screen readers, including in the scrollable chart panel.
-The info button sits at the right of chart headers, just before the remove button when both are present. Open it to see the data source label, what it means, and any source details. The replay still labels demo data separately: a simulated device reading can be marked **Measured**.
+The info button sits at the right of chart headers, just before the remove button when both are present. Open it to see the data source label, what it means, and any source details. The replay still labels synthetic data separately: a simulated device reading can be marked **Measured**.
 The replay distinguishes readings that have not appeared yet from days with no data. Heart rate shows the range reached by the replay clock; the hourly bars and their readouts show how that range changed.
 
 All cards in the desktop grid share a fixed height at a given window size. Shorter windows use smaller cards so at least two complete rows fit when there are enough charts. Extra rows scroll within the chart panel; on very short windows the page can also scroll to keep the replay controls reachable.
@@ -42,9 +42,9 @@ The Replay Clock uses a 20 px time readout at the default text size.
 
 The replay legend stays in place as the active event changes. It sits beside the active-event summary on wide layouts and below it on narrow layouts.
 
-Daily replay opens the 27 October 2026 synthetic fixture in its local time zone and labels it as demo data. Play and Replay advance from midnight without an opening hold. Slow playback still holds at later story phases; Fast skips those holds. A single segmented track shows sleep, activity, and workouts, with heart and glucose markers below. Drag the playhead, press the seek bar's arrow keys to move 15 elapsed minutes, or select a marker or the active event summary to jump to its start. Pointer seeks snap near event starts and still allow times in between. Active event icons overlap from the left edge of a fixed-width space beside the time. The foremost icon sets the time colour; when no event is active, a neutral clock icon takes its place. Screen readers can still read each active event label. Dates outside the demo range show an empty state; personal recordings are not loaded.
+Daily replay opens the 27 October 2026 synthetic fixture in its local time zone and labels it as synthetic data. Play and Replay advance from midnight without an opening hold. Slow playback still holds at later story phases; Fast skips those holds. A single segmented track shows sleep, activity, and workouts, with heart and glucose markers below. Drag the playhead, press the seek bar's arrow keys to move 15 elapsed minutes, or select a marker or the active event summary to jump to its start. Pointer seeks snap near event starts and still allow times in between. Active event icons overlap from the left edge of a fixed-width space beside the time. The foremost icon sets the time colour; when no event is active, a neutral clock icon takes its place. Screen readers can still read each active event label. Dates outside the demo range show an empty state; personal recordings are not loaded.
 
-The biomarker plots use the same synthetic demo fixtures, local-day timeline, and cursor as the Replay Clock, including on daylight-saving days. Heart rate and sensor glucose use lines with gaps; step counts use bars spanning their collection intervals; blood glucose observations use unconnected dots at their recorded times. Nightly resting heart rate and HRV display a summary for the selected date, without an intraday axis. Click or tap a plot to seek, or use the shared seek bar with the keyboard. The cursor dot follows a plotted line and disappears over gaps; the numeric readout shows recorded samples, not interpolated values. The replay section labels demo data; the cards retain source, timestamp, and gap details as screen-reader text.
+The biomarker plots use the same synthetic demo fixtures, local-day timeline, and cursor as the Replay Clock, including on daylight-saving days. Heart rate and sensor glucose use lines with gaps; step counts use bars spanning their collection intervals; blood glucose observations use unconnected dots at their recorded times. Nightly resting heart rate and HRV display a summary for the selected date, without an intraday axis. Click or tap a plot to seek, or use the shared seek bar with the keyboard. The cursor dot follows a plotted line and disappears over gaps; the numeric readout shows recorded samples, not interpolated values. The replay section labels synthetic data; the cards retain source, timestamp, and gap details as screen-reader text.
 
 The shared chart unit registry defines display units, numeric conversions, and axis formatting. It does not merge measurement identities or convert between mass and molar concentrations. Each observation's source declares whether it is a sample, a discrete reading, an interval, or a daily or nightly summary. Without timing metadata the plot uses unconnected dots; without a conversion rule it keeps the original numeric unit.
 
@@ -285,6 +285,16 @@ no HRA atlas is shown or installed for it, Organs opens with nothing lit. The li
 read once each time the page opens, and not again on the way back from Twin Replay: the
 card waits for the body and its atlas, and whoever has done something else meanwhile
 (a pick, a tab, a search, View, a movement, the slider, another person, back to Body) keeps their view.
+
+`/digital-twin?focus=heart&view=ct-reference` opens the CT reference view and turns to
+its heart (`twinCtHref`). The view exists for the female demo body only, so the link
+opens on her, whoever the page would show, for that visit; nothing is saved, and Twin
+Recap and Twin Replay follow as above. The heart is the one organ it can turn to
+(`CT_FOCUS_ORGANS`): any other of the seven opens in the atlas on the demo body. Where
+the build is not installed, the heart opens in the atlas too, and its card says so. An
+unknown view, or another subject, opens Body as usual. The
+view's own note stands with the anatomy notices, outside View, as a link opens the view
+without opening View.
 
 ## Environment
 

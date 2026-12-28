@@ -68,8 +68,9 @@ brand.md. Each role has one size and its own line height.
 | Figure     | 24 / 32            | Mono Bold, even figures    | the headline number of a narrow card; numbers in a row    |
 | Chart axis | 13 / 16            | Mono Regular               | chart labels only (`text-axis`)                           |
 
-- **12 px is the smallest text.** Today 9, 10 and 11 px appear in about 45
-  places; they move to Caption.
+- **12 px is the smallest text.** Small text is Caption; chart labels are
+  Chart axis. `infrastructure/ui-kit/type-look.test.ts` checks both this and
+  the Semibold rule below.
 - Weights: Regular; Medium for emphasis and titles; Bold only for mono numbers.
   No Semibold (Selecta has none, so the browser guesses). Mono is never Medium.
 - Wider line spacing (`leading-relaxed`) only for reading text of three lines

@@ -25,6 +25,7 @@ import {
   MODE_MAYBE,
   MODE_NOT_LISTED,
   NO_SCAN_HEADING,
+  ORGAN_LINKS_LABEL,
   preparedNote,
   RESEARCH_ONLY,
 } from "./scan-viewer-copy";
@@ -188,6 +189,33 @@ describe("the redesigned page (drawing 4-scan-page)", () => {
     expect(out).not.toContain(VOLUMES_HEADING);
     // ...and the line still shows.
     expect(out).toContain(RESEARCH);
+  });
+
+  test("links its organs to the demo body, never the viewer's own", () => {
+    const out = html(
+      renderToStaticMarkup(
+        createElement(ScanScreen, {
+          list: { state: "ready", scans: [{ id: manifest.id, ok: true, manifest }] },
+          chosen: null,
+          demoOrganHrefs: {
+            liver: "/digital-twin?focus=liver&subject=demo",
+            heart: "/digital-twin?focus=heart&subject=demo",
+          },
+        }),
+      ),
+    );
+    expect(out).toContain(ORGAN_LINKS_LABEL);
+    expect(ORGAN_LINKS_LABEL).toContain("demo body");
+    expect(out).toContain('href="/digital-twin?focus=liver&amp;subject=demo">Liver</a>');
+    expect(out).toContain('href="/digital-twin?focus=heart&amp;subject=demo">Heart</a>');
+    // Under the scan, after the research-only line in the panel.
+    expect(out.indexOf(ORGAN_LINKS_LABEL)).toBeGreaterThan(out.indexOf(RESEARCH));
+    // 44 px high on touch screens, as the design system asks of anything tapped.
+    expect(out.match(/pointer-coarse:min-h-11"[^>]*>(Liver|Heart)<\/a>/g)?.length).toBe(
+      2,
+    );
+    // Without addresses there is no row.
+    expect(render()).not.toContain(ORGAN_LINKS_LABEL);
   });
 
   test("takes the scan's own title, and says Scans without one", () => {

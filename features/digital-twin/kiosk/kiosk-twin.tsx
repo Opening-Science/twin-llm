@@ -103,6 +103,14 @@ const CaptureHook = ({
 type TwinState = "loading" | "ready" | "failed";
 
 /**
+ * The drawing follows its box on every frame while the box changes height (the
+ * stage glides for 0.6 s after a press, globals.css). The default waits for
+ * 50 ms without a change, so the body kept its old size through the glide and
+ * then jumped to the new one. Scrolling changes no size, so it is not measured.
+ */
+export const TWIN_RESIZE = { debounce: 0, scroll: false } as const;
+
+/**
  * The kiosk's twin: the synthetic demo body standing full length in a
  * portrait frame, turning slowly. Nothing on it is a person's: the body is
  * ANNY's baked demo mesh, and the view takes no input of its own (the kiosk
@@ -284,6 +292,7 @@ export const KioskTwin = ({
         camera={camera}
         frameloop="demand"
         dpr={[1, 1.5]}
+        resize={TWIN_RESIZE}
         gl={{
           antialias: true,
           alpha: true,

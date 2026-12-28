@@ -69,12 +69,12 @@ describe("InteractiveChart y-axis", () => {
       ...html.matchAll(/<text x="([\d.]+)"[^>]*text-anchor="end"[^>]*>([\d,]+)<\/text>/g),
     ];
     expect(ticks.map((tick) => [tick[1], tick[2]])).toEqual([
-      ["40", "5,345"],
-      ["40", "7,990"],
-      ["40", "10,635"],
+      ["50", "5,345"],
+      ["50", "7,990"],
+      ["50", "10,635"],
     ]);
-    // 10px mono runs about 6px a character; the label must end inside x >= 0.
-    expect(Number(ticks[2]![1]) - "10,635".length * 6).toBeGreaterThanOrEqual(0);
+    // 13 px mono (the chart axis size) runs about 8 px a character; the label must end inside x >= 0.
+    expect(Number(ticks[2]![1]) - "10,635".length * 8).toBeGreaterThanOrEqual(0);
   });
 });
 

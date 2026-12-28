@@ -128,6 +128,9 @@ export const APART_ORGAN_HINT =
 export const CT_REFERENCE_NOTE =
   "One woman's torso CT from a public research dataset, shown in its own frame and size, not fitted to this body. It runs from the second rib to the hips: bones, heart, aorta, liver, stomach, pancreas, spleen and kidneys; no lungs, gut, brain or limbs.";
 export const CT_REFERENCE_FAILED = "The CT reference could not be loaded.";
+/** Said when a link asked for the CT reference where its build is not installed. */
+export const CT_REFERENCE_LINK_MISSING =
+  "The CT scan view isn't installed here, so this shows the atlas instead.";
 export const CT_REFERENCE_HEART = "Focus the heart";
 /** The credit while the CT reference shows (as in NOTICE). */
 export const CT_REFERENCE_CREDIT =
