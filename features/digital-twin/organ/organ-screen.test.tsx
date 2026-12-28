@@ -46,12 +46,19 @@ describe("an organ's page", () => {
   });
 
   test("says whose page it is, and that the data is synthetic", () => {
-    expect(html).toContain(ORGAN_PAGE_COPY.person.name);
-    expect(html).toContain("synthetic data");
+    expect(html).toContain(`aria-label="${ORGAN_PAGE_COPY.personLabel}"`);
+    expect(html).toContain(ORGAN_PAGE_COPY.personKind);
+    // No name before the people are read: the header never names anyone the panel does not.
+    expect(html).not.toContain("Demo person");
     const own = renderToStaticMarkup(
       <OrganScreen model={model} atlasId="hra-f" demoPerson={false} />,
     );
-    expect(own).not.toContain(ORGAN_PAGE_COPY.person.name);
+    expect(own).not.toContain(ORGAN_PAGE_COPY.personLabel);
+    expect(own).not.toContain(ORGAN_PAGE_COPY.personKind);
+    // A person's own install: no synthetic person is read or named under "Your data".
+    expect(own).toContain(`>${ORGAN_PAGE_COPY.yourData}</h2>`);
+    expect(own).toContain(ORGAN_PAGE_COPY.dataOwn);
+    expect(own).not.toContain(ORGAN_PAGE_COPY.dataLoading);
   });
 
   test("names the picture for a screen reader and says it is loading until it draws", () => {

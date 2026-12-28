@@ -2,7 +2,8 @@
 export const ORGAN_PAGE_COPY = {
   /** The way back to the Body page, whose name it is. */
   back: "Body",
-  person: { name: "Demo person", kind: "synthetic data" },
+  /** Beside the person's name in the header: what kind of data the page shows. */
+  personKind: "synthetic data",
   personLabel: "Whose page this is",
   nearby: "Nearby",
   sides: "Sides",
@@ -25,6 +26,11 @@ export const ORGAN_PAGE_COPY = {
     "No synthetic cohort is loaded on this machine, so there are no values to show.",
   /** Whose values these are: a synthetic person's, as on Body. */
   dataFrom: (person: string) => `Lab values and vitals from ${person}.`,
+  /** The person chosen on Body is not among the people read here. */
+  dataUnknown:
+    "The person chosen on Body is not among the synthetic people loaded on this machine.",
+  /** On a person's own install: their values are not on this page yet. */
+  dataOwn: "Your own values are not on this page yet.",
   dataNone: (organ: string) =>
     `No value in this person's record is linked to the ${organ} yet.`,
   /** A part picked on Body that the reference atlas here does not hold as a single part. */

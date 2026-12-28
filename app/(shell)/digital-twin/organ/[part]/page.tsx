@@ -24,8 +24,10 @@ export const dynamic = "force-dynamic";
  * one atlas; without it, or where that atlas lacks the part, the first
  * installed atlas that has it is shown.
  *
- * It reads the atlas files only, which are public reference anatomy: no
- * person's data, so it is not behind the unlock screen.
+ * The page itself reads the atlas files only, which are public reference
+ * anatomy. In synthetic mode its "Your data" panel then asks for a synthetic
+ * person's values, through the same audited calls as Body. A person's own
+ * data is not read here, so the page is not behind the unlock screen.
  */
 export default async function OrganPage({
   params,

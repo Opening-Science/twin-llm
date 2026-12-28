@@ -7,9 +7,10 @@ import { ATLASES, type AtlasId } from "@/packages/anatomy/manifest";
 
 import { ANATOMY_CHANGES_NOTE } from "../anatomy/anatomy-copy";
 import { YOUR_TWIN_PATH } from "../digital-twin-paths";
-import { OrganDataPanel } from "./organ-data-panel";
+import { OrganDataPanel, OrganDataView } from "./organ-data-panel";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { type OrganPageLink, type OrganPageModel } from "./organ-page";
+import { OrganPersonChip, OrganPersonProvider } from "./organ-person";
 import { OrganStage } from "./organ-stage";
 
 const COPY = ORGAN_PAGE_COPY;
@@ -39,8 +40,10 @@ const LinkRow = ({
  * organ's name as the title, the organ alone in 3D on the left two thirds and
  * a panel on the right third; on a phone the picture is on top and the panel
  * below. The panel has "Your data" for the organ, then lists what the picture
- * draws, says that it is reference anatomy and credits the atlas. `person` is who the page is about, shown only
- * where that is known.
+ * draws, says that it is reference anatomy and credits the atlas. In synthetic
+ * mode the header and "Your data" name the same synthetic person; on a
+ * person's own install no person is read, and "Your data" says that their own
+ * values are not on the page yet.
  */
 export const OrganScreen = ({
   model,
@@ -49,27 +52,19 @@ export const OrganScreen = ({
 }: Readonly<{
   model: OrganPageModel;
   atlasId: AtlasId;
-  /** The synthetic demo person, in synthetic mode: the only person this page knows yet. */
+  /** Synthetic mode: the page is about a synthetic person, the only kind it knows yet. */
   demoPerson: boolean;
 }>) => {
   const atlas = ATLASES[atlasId];
-  return (
+  const organ = model.title.toLowerCase();
+  const screen = (
     <div className="flex flex-col gap-6 pb-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
           <BackLink href={YOUR_TWIN_PATH}>{COPY.back}</BackLink>
           <h1 className="text-display">{model.title}</h1>
         </div>
-        {demoPerson ? (
-          <p
-            aria-label={COPY.personLabel}
-            className="border-input bg-card inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm"
-          >
-            <span aria-hidden="true" className="bg-chart-1 size-2 rounded-full" />
-            <span>{COPY.person.name}</span>
-            <span className="text-muted-foreground">{COPY.person.kind}</span>
-          </p>
-        ) : null}
+        {demoPerson ? <OrganPersonChip /> : null}
       </header>
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-3 lg:col-span-2">
@@ -77,7 +72,11 @@ export const OrganScreen = ({
           <LinkRow label={COPY.nearby} links={model.nearby} />
         </div>
         <aside className="flex min-w-0 flex-col gap-3">
-          <OrganDataPanel page={model} organ={model.title.toLowerCase()} />
+          {demoPerson ? (
+            <OrganDataPanel page={model} organ={organ} />
+          ) : (
+            <OrganDataView state={{ kind: "own" }} organ={organ} />
+          )}
           <Card as="section" className="flex flex-col gap-3">
             <h2 className="text-base font-medium">{COPY.inPicture}</h2>
             <ul className="divide-border flex flex-col divide-y text-sm">
@@ -102,7 +101,7 @@ export const OrganScreen = ({
               ))}
             </ul>
             <LinkRow label={COPY.sides} links={model.sides} />
-            <p className="text-sm">{COPY.reference(model.title.toLowerCase())}</p>
+            <p className="text-sm">{COPY.reference(organ)}</p>
             <p className="text-muted-foreground text-caption">
               {atlas.name}. {atlas.attribution} {ANATOMY_CHANGES_NOTE}{" "}
               <a
@@ -119,4 +118,6 @@ export const OrganScreen = ({
       </div>
     </div>
   );
+  // One read of the synthetic people serves the header and the panel.
+  return demoPerson ? <OrganPersonProvider>{screen}</OrganPersonProvider> : screen;
 };

@@ -6,18 +6,22 @@ import { Card } from "@/infrastructure/ui-kit/card";
 
 import { COHORT_FAILED, SYNTHETIC_DATA_LABEL } from "../biomarkers/biomarker-copy";
 import { cohortVitalRows, markerRows } from "../biomarkers/biomarker-rows";
-import {
-  type CohortReading,
-  loadCohortPeople,
-  loadCohortValues,
-} from "../biomarkers/cohort-client";
-import { type CohortPerson } from "../biomarkers/cohort-handler";
+import { type CohortReading, loadCohortValues } from "../biomarkers/cohort-client";
 import { cohortLiveVitals } from "../live/live-rates";
-import { useTwinPerson } from "../twin-person-selection";
 import { organDataRows, type OrganDataPage, type OrganDataState } from "./organ-data";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
+import { useOrganPerson } from "./organ-person";
 
 const COPY = ORGAN_PAGE_COPY;
+
+/** The one sentence the panel shows while it has no rows to list. */
+const NOTES: Readonly<Record<Exclude<OrganDataState["kind"], "ready">, string>> = {
+  loading: COPY.dataLoading,
+  failed: COHORT_FAILED,
+  nobody: COPY.dataNobody,
+  unknown: COPY.dataUnknown,
+  own: COPY.dataOwn,
+};
 
 /**
  * "Your data" as plain markup: each value with its name, and under it the
@@ -35,17 +39,12 @@ export const OrganDataView = ({
         <span className="chip">{SYNTHETIC_DATA_LABEL}</span>
       ) : null}
     </div>
-    {state.kind === "loading" ? (
-      <p role="status" className="text-muted-foreground text-sm">
-        {COPY.dataLoading}
-      </p>
-    ) : state.kind === "failed" ? (
-      <p role="alert" className="text-sm">
-        {COHORT_FAILED}
-      </p>
-    ) : state.kind === "nobody" ? (
-      <p role="status" className="text-sm">
-        {COPY.dataNobody}
+    {state.kind !== "ready" ? (
+      <p
+        role={state.kind === "failed" ? "alert" : "status"}
+        className={state.kind === "loading" ? "text-muted-foreground text-sm" : "text-sm"}
+      >
+        {NOTES[state.kind]}
       </p>
     ) : (
       <>
@@ -80,38 +79,26 @@ export const OrganDataView = ({
 );
 
 /**
- * "Your data" for the organ on the page: the values of the synthetic person
- * chosen on Body (the first one when nobody was chosen), read through the same
- * two calls as Body's Biomarkers tab, so each read is audited the same way and
- * serves only the synthetic cohort. One person's values are never shown under
- * another's name, even for a moment.
+ * "Your data" for the organ on the page, in synthetic mode: the values of the
+ * page's synthetic person (`OrganPersonProvider`: the one chosen on Body, or
+ * the first), read through the same call as Body's Biomarkers tab, so the read
+ * is audited the same way and serves only the synthetic cohort. One person's
+ * values are never shown under another's name, even for a moment, and nobody's
+ * values are read for a person who is not in the list.
  */
 export const OrganDataPanel = ({
   page,
   organ,
 }: Readonly<{ page: OrganDataPage; organ: string }>) => {
-  const chosen = useTwinPerson()?.demoPersonRef;
+  const { people, ref, label: person } = useOrganPerson();
   // null: the read failed.
-  const [people, setPeople] = useState<readonly CohortPerson[] | null | undefined>(
-    undefined,
-  );
   const [read, setRead] = useState<
     Readonly<{ ref: string; reading: CohortReading | null }> | undefined
   >(undefined);
-  const ref = chosen ?? people?.[0]?.ref ?? "";
 
   useEffect(() => {
-    let cancelled = false;
-    void loadCohortPeople().then((list) => {
-      if (!cancelled) setPeople(list);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (ref === "") return;
+    // Only for a person the list names.
+    if (ref === "" || person === "") return;
     let cancelled = false;
     void loadCohortValues(ref).then((reading) => {
       if (!cancelled) setRead({ ref, reading });
@@ -119,9 +106,8 @@ export const OrganDataPanel = ({
     return () => {
       cancelled = true;
     };
-  }, [ref]);
+  }, [ref, person]);
 
-  const person = people?.find((one) => one.ref === ref)?.label ?? "";
   const reading = read?.ref === ref ? read.reading : undefined;
   const { main, attached, system } = page;
   const groups = [...main, "|", ...attached].join();
@@ -141,10 +127,14 @@ export const OrganDataPanel = ({
   const state: OrganDataState =
     people === null || reading === null
       ? { kind: "failed" }
-      : people === undefined || (ref !== "" && reading === undefined)
+      : people === undefined
         ? { kind: "loading" }
-        : ref === "" || person === ""
+        : ref === ""
           ? { kind: "nobody" }
-          : { kind: "ready", person, rows };
+          : person === ""
+            ? { kind: "unknown" }
+            : reading === undefined
+              ? { kind: "loading" }
+              : { kind: "ready", person, rows };
   return <OrganDataView state={state} organ={organ} />;
 };

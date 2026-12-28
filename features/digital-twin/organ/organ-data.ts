@@ -35,9 +35,15 @@ export const organDataRows = (
   return rows.filter((row) => row.value !== null && linked.has(row.id));
 };
 
-/** Where the panel stands: still reading, read failed, nobody to read, or the rows. */
+/**
+ * Where the panel stands: still reading, read failed, nobody to read, the
+ * person chosen on Body is not among those read, a person's own install (whose
+ * values are not on the page yet), or the rows.
+ */
 export type OrganDataState =
   | Readonly<{ kind: "loading" }>
   | Readonly<{ kind: "failed" }>
   | Readonly<{ kind: "nobody" }>
+  | Readonly<{ kind: "unknown" }>
+  | Readonly<{ kind: "own" }>
   | Readonly<{ kind: "ready"; person: string; rows: readonly BiomarkerRow[] }>;

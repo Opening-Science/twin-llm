@@ -137,6 +137,11 @@ describe("Your data", () => {
     expect(view({ kind: "failed" })).toContain(`role="alert"`);
     expect(view({ kind: "failed" })).toContain(COHORT_FAILED);
     expect(view({ kind: "nobody" })).toContain(ORGAN_PAGE_COPY.dataNobody);
+    expect(view({ kind: "unknown" })).toContain(ORGAN_PAGE_COPY.dataUnknown);
+    expect(view({ kind: "unknown" })).not.toContain(ORGAN_PAGE_COPY.dataNobody);
+    // A person's own install says that own values are not here yet, and shows nobody's.
+    expect(view({ kind: "own" })).toContain(ORGAN_PAGE_COPY.dataOwn);
+    expect(view({ kind: "own" })).not.toContain(SYNTHETIC_DATA_LABEL);
     // No name, no values and no "synthetic data" chip before anything is read.
     expect(view({ kind: "loading" })).not.toContain(SYNTHETIC_DATA_LABEL);
   });
