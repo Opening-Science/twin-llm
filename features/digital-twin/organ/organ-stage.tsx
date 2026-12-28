@@ -388,6 +388,7 @@ export const OrganStage = ({
           placed={placeLabels(labels, screen)}
           width={screen.width}
           height={screen.height}
+          order={labels.map((label) => label.id)}
         />
       ) : null}
       {!webgl || state !== "ready" ? (

@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { type PlacedLabel } from "./organ-labels";
@@ -8,23 +11,85 @@ const COPY = ORGAN_PAGE_COPY;
 /** The gap between the end of a line and the first letter of its name. */
 const NAME_GAP_PX = 8;
 const DOT_RADIUS_PX = 4;
+/** A picture narrower than this has no room for names beside the organ: it gets numbers. */
+export const NUMBERED_BELOW_PX = 520;
+
+type LayerProps = Readonly<{
+  placed: readonly PlacedLabel[];
+  width: number;
+  height: number;
+  /** Every part's id in the page's order, so a part keeps its number while another is out of sight. */
+  order?: readonly string[];
+}>;
+
+/**
+ * The names on a narrow picture, a phone's (the drawing of 24 December): a
+ * numbered dot on each part and one line saying to tap. A tap shows that
+ * part's name beside its number, on the side with more room, and a second tap
+ * hides it. A screen reader hears number and name without a tap.
+ */
+const NumberedLabels = ({ placed, width, order }: LayerProps) => {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <div className="dark pointer-events-none absolute inset-0 text-(--stage-foreground)">
+      <p className="text-caption absolute top-3 left-4 opacity-80">{COPY.tapNumber}</p>
+      <ul aria-label={COPY.namedParts}>
+        {placed.map((label, index) => {
+          const at = order?.indexOf(label.id) ?? -1;
+          const number = (at < 0 ? index : at) + 1;
+          const shown = open === label.id;
+          return (
+            <li
+              key={label.id}
+              className="absolute"
+              style={{ left: label.dot.x, top: label.dot.y }}
+            >
+              <button
+                type="button"
+                aria-expanded={shown}
+                aria-label={COPY.numberedPart(number, label.text)}
+                onClick={() => setOpen(shown ? null : label.id)}
+                className="bg-foreground text-background pointer-events-auto absolute flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-xs font-medium shadow"
+              >
+                {number}
+              </button>
+              {shown ? (
+                <span
+                  className={`bg-background/90 text-foreground absolute top-0 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap ${
+                    label.dot.x < width / 2 ? "left-6" : "right-6"
+                  }`}
+                >
+                  {label.href === null ? (
+                    label.text
+                  ) : (
+                    <Link
+                      href={label.href}
+                      className="pointer-events-auto underline underline-offset-2"
+                    >
+                      {label.text}
+                    </Link>
+                  )}
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
 
 /**
  * The names over an organ's picture: a dot on each part, a thin line to the
  * side and the name there, which opens the part's own page where it has one.
  * The lines are decoration; the names are a list a screen reader can read.
  * Nothing here takes a drag away from the picture except the names themselves.
+ * A narrow picture gets numbered dots instead (`NumberedLabels`).
  */
-export const OrganLabelLayer = ({
-  placed,
-  width,
-  height,
-}: Readonly<{
-  placed: readonly PlacedLabel[];
-  width: number;
-  height: number;
-}>) =>
-  placed.length === 0 ? null : (
+export const OrganLabelLayer = ({ placed, width, height, order }: LayerProps) =>
+  placed.length === 0 ? null : width < NUMBERED_BELOW_PX ? (
+    <NumberedLabels placed={placed} width={width} height={height} order={order} />
+  ) : (
     <div className="dark pointer-events-none absolute inset-0 text-(--stage-foreground)">
       <svg
         aria-hidden="true"

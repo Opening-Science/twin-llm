@@ -63,3 +63,38 @@ describe("the names over an organ's picture", () => {
     expect(empty).toBe("");
   });
 });
+
+describe("the names over a narrow picture", () => {
+  const narrow = renderToStaticMarkup(
+    <OrganLabelLayer
+      placed={placed}
+      width={342}
+      height={560}
+      order={["kidney", "minorcalyx", "renalpelvis"]}
+    />,
+  );
+
+  test("are numbered dots with one line saying to tap, and no lines to the side", () => {
+    expect(narrow).toContain(ORGAN_PAGE_COPY.tapNumber);
+    expect(narrow).not.toContain("<line");
+    expect(narrow).toContain(`aria-label="${ORGAN_PAGE_COPY.namedParts}"`);
+    expect(narrow.match(/<button/g)).toHaveLength(2);
+  });
+
+  test("keep a part's number from the page's order while another part is out of sight", () => {
+    expect(narrow).toContain('aria-label="1: Kidney"');
+    expect(narrow).toContain('aria-label="3: Renal pelvis"');
+    expect(narrow).toContain(">3</button>");
+  });
+
+  test("show no name until its number is tapped, but tell a screen reader", () => {
+    expect(narrow).toContain('aria-expanded="false"');
+    expect(narrow).not.toContain(">Renal pelvis<");
+    expect(narrow).not.toContain("href=");
+  });
+
+  test("a wide picture keeps the names on their lines", () => {
+    expect(html).not.toContain(ORGAN_PAGE_COPY.tapNumber);
+    expect(html).not.toContain("<button");
+  });
+});

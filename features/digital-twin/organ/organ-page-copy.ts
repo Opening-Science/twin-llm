@@ -20,6 +20,10 @@ export const ORGAN_PAGE_COPY = {
   retry: "Try again",
   /** The list of names on the picture, for a screen reader. */
   namedParts: "Parts named in the picture",
+  /** On a narrow picture the parts carry numbers; a tap shows the name. */
+  tapNumber: "Tap a number for its name",
+  /** A numbered part for a screen reader, which needs no tap: "2: Renal pelvis". */
+  numberedPart: (number: number, name: string) => `${number}: ${name}`,
   licence: "CC BY 4.0",
   /** The panel beside the picture, named as the drawing names it. */
   yourData: "Your data",
