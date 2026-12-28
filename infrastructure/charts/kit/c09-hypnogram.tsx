@@ -15,6 +15,8 @@ import { formatDuration } from "./format";
 import {
   hypnogram,
   STAGE_LANES,
+  stageExtent,
+  stagesUpTo,
   stageTotalWidths,
   type SleepStage,
 } from "./kit-geometry";
@@ -65,7 +67,12 @@ export const Hypnogram = ({
   defaultFocus,
   compact = false,
   fillHeight = false,
+  now,
 }: HypnogramProps) => {
+  const extent = stageExtent(spans) ?? undefined;
+  // A replay time inside the night: draw up to it, on the whole night's axis.
+  const cursor = now !== undefined && extent && now < extent[1] ? now : undefined;
+  const shown = cursor === undefined ? spans : stagesUpTo(spans, cursor);
   const plotSlot = useRef<HTMLDivElement>(null);
   const [slotHeight, setSlotHeight] = useState(0);
   useLayoutEffect(() => {
@@ -86,7 +93,7 @@ export const Hypnogram = ({
   const plot = height - 24 * scale;
   const tightLanes = compact && plot / STAGE_LANES.length < 36 * scale;
   // The blocks in time order; their order does not depend on the width.
-  const order = hypnogram(spans, { width: 1, height: 1 }).blocks;
+  const order = hypnogram(shown, { width: 1, height: 1 }, 6, extent).blocks;
   const live = state === "default" && !totals && order.some((b) => b.readout);
   const word = (stage: SleepStage): string =>
     labels?.[stage] ?? (stage === "core" ? coreWord : LANE_WORDS[stage]);
@@ -98,10 +105,12 @@ export const Hypnogram = ({
     // Between blocks, the block at that time of night.
     pick: (x, _y, width) => {
       const at = x - labelColumn;
-      const blocks = hypnogram(spans, {
-        width: Math.max(40, width - labelColumn),
-        height: plot,
-      }).blocks;
+      const blocks = hypnogram(
+        shown,
+        { width: Math.max(40, width - labelColumn), height: plot },
+        6,
+        extent,
+      ).blocks;
       const index = blocks.findIndex((b) => at >= b.x && at <= b.x + b.width);
       return index < 0 ? null : index;
     },
@@ -111,10 +120,16 @@ export const Hypnogram = ({
     <ChartSvg height={height}>
       {(width) => {
         const plotWidth = Math.max(40, width - labelColumn);
-        const out = hypnogram(state === "default" && !totals ? spans : [], {
-          width: plotWidth,
-          height: plot,
-        });
+        const out = hypnogram(
+          state === "default" && !totals ? shown : [],
+          { width: plotWidth, height: plot },
+          6,
+          extent,
+        );
+        const cursorX =
+          cursor !== undefined && extent && !totals && state === "default"
+            ? Math.max(0, ((cursor - extent[0]) / (extent[1] - extent[0])) * plotWidth)
+            : null;
         const widths = totals ? stageTotalWidths(totals, plotWidth) : null;
         const minutesOf = (stage: SleepStage): number =>
           totals ? Math.max(0, totals[stage] ?? 0) : out.minutes[stage];
@@ -175,6 +190,18 @@ export const Hypnogram = ({
                   data-focus-index={live ? i : undefined}
                 />
               ))}
+              {cursorX !== null ? (
+                <line
+                  x1={cursorX}
+                  x2={cursorX}
+                  y1={0}
+                  y2={plot}
+                  className="stroke-muted-foreground"
+                  strokeDasharray="3 3"
+                  strokeWidth={1}
+                  data-hypnogram-now=""
+                />
+              ) : null}
             </g>
             {axis && !totals ? (
               <>
