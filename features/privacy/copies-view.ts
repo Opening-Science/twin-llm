@@ -264,7 +264,7 @@ const filesGroup = (input: CopiesInput): CopyGroup => {
     {
       key: "files:database",
       what: "The database's own files, with its change log",
-      where: `Where your database server keeps them; in the recommended setup, ${files.stateDir}/pg`,
+      where: `Where your database server keeps them. On this install the recommended setup would put them in ${files.stateDir}/pg`,
       protection:
         mode === "personal"
           ? "The encrypted fields stay encrypted in these files; the rest is readable by your user account"

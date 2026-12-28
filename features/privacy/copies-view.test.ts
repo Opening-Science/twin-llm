@@ -160,7 +160,7 @@ describe("where your data lives: the view", () => {
       ["files:scans", "data/vitronic, one folder per person", "2 files"],
       [
         "files:database",
-        "Where your database server keeps them; in the recommended setup, $HOME/Library/Application Support/TwinLLM/pg",
+        "Where your database server keeps them. On this install the recommended setup would put them in $HOME/Library/Application Support/TwinLLM/pg",
         "Not counted",
       ],
       ["files:backups", "$HOME/Library/Application Support/TwinLLM/backups", "0 files"],
