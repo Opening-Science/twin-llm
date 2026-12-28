@@ -4,6 +4,10 @@
  * model writes them. Pure: the handler does the reads.
  */
 
+import { personLabel } from "@/infrastructure/person-label";
+
+import { shortRef } from "./person-links";
+
 export type Suggestion = Readonly<{ label: string; prompt: string }>;
 
 export type Suggestions = Readonly<{
@@ -147,6 +151,17 @@ const pick = <F extends Family>(
 
 const lowerFirst = (text: string): string =>
   text === "" ? text : `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+
+/**
+ * How the heading names the person a subject page asked about: as the chat's
+ * link to them does when they are one of the Demo's people ("Synthetic person
+ * 12 · 007001"), else by the start of their ID. `before` is how many Demo
+ * subjects sort before them, and null when they are not one.
+ */
+export const requestedSubjectLabel = (ref: string, before: number | null): string =>
+  before === null
+    ? `Subject ${shortRef(ref)}`
+    : `${personLabel(before)} · ${shortRef(ref)}`;
 
 /** Chips about a synthetic subject, from the codes the coverage read found. */
 export const cohortSuggestions = (

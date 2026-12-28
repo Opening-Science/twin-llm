@@ -78,6 +78,10 @@ model OnboardingProfile {
   /// Live public lookups this user switched on (#6). Stored as an opt-in list,
   /// so every live source, and any added later, is off by default.
   liveSources     String[]  @default([])
+  /// Feature switches this user changed, as `<id>:on` or `<id>:off`
+  /// (infrastructure/feature-switches.ts). Only what was changed is stored,
+  /// so a switch nobody touched follows the list's own default.
+  featureChoices  String[]  @default([])
   /// Last step reached, so the flow can resume.
   step            Int       @default(0)
   /// Set when the user finishes or skips the flow.

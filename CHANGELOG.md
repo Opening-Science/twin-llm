@@ -29,6 +29,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Your Day ranges: removing the Sleep or Activity card now stops its halo. The range's halos came from every measure it had, not the cards shown, so a removed card kept glowing.
 - The day cards' hourly heart rate and steps read each reading's clock once, so a day's kit cards and a long range render in well under a second instead of several seconds.
 - Your Twin's cards beside the body no longer squeeze into two columns: the columns follow the panel's own width, the sleep score's ring moves below its text where the two do not fit, a source tag's note goes under the tag where it does not fit beside it, and each organ system stands above its card.
+- Body page: the synthetic person's heart rate and breathing rate are listed under Vitals in the Biomarkers tab, and on the heart's and the lungs' cards, which said no biomarker was linked. With wearable data the heart's card also lists heart rate variability (#1317).
 
 ## [0.2.0] - 2026-11-27
 
