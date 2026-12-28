@@ -14,7 +14,7 @@ import {
   extraLabRowIdsOf,
 } from "./extra-labs";
 import { ORGAN_MAP } from "./organ-map";
-import { NO_SINGLE_LOCATION, regionsAnatomy } from "./region-anatomy";
+import { NO_SINGLE_LOCATION, regionsAnatomy, type MarkerAnatomy } from "./region-anatomy";
 
 const cohortCodes = (
   JSON.parse(
@@ -56,10 +56,10 @@ describe("lab values outside Anchor", () => {
   });
 
   test("a row lights the kidney through Anchor's own region table, or nothing", () => {
-    const kidney = {
+    const kidney: MarkerAnatomy = {
       targets: [{ hraGroups: ["kidney", "renalpelvis"], bodyParts3dSystem: "endocrine" }],
     };
-    const nothing = { targets: [], note: NO_SINGLE_LOCATION };
+    const nothing: MarkerAnatomy = { targets: [], note: NO_SINGLE_LOCATION };
     expect(
       Object.fromEntries(
         EXTRA_LABS.map((lab) => [lab.loincCode, regionsAnatomy(lab.regionIds)]),
