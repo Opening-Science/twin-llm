@@ -36,6 +36,7 @@ describe("lab values outside Anchor", () => {
     ).toEqual({
       filtration: ["33914-3 mL/min/{1.73_m2}"],
       blood: ["3094-0 mg/dL", "6299-2 mg/dL", "38483-4 mg/dL"],
+      urine: ["14959-1 mg/g", "5804-0 mg/dL"],
     });
   });
 
@@ -69,6 +70,8 @@ describe("lab values outside Anchor", () => {
       "6299-2": kidney,
       // As open-twin D12 has it for Anchor's creatinine.
       "38483-4": nothing,
+      "14959-1": kidney,
+      "5804-0": kidney,
     });
   });
 
@@ -79,6 +82,8 @@ describe("lab values outside Anchor", () => {
       "lab:3094-0",
       "lab:6299-2",
       "lab:38483-4",
+      "lab:14959-1",
+      "lab:5804-0",
     ]);
     expect(extraLabRowIdsOf(["liver"])).toEqual([]);
     // Creatinine sits with the kidney in both tables.

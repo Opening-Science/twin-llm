@@ -318,17 +318,24 @@ organ's page can show what the record holds for that organ.
   `extra-labs.test.ts` fails until it does, and the read returns it as an Anchor
   value only.
 
-| Set        | Code      | Name shown             | Unit of the code   | In `synthea-v4-seed42`                                              | Lights               | Organ  |
-| ---------- | --------- | ---------------------- | ------------------ | ------------------------------------------------------------------- | -------------------- | ------ |
-| Filtration | `33914-3` | eGFR                   | `mL/min/{1.73_m2}` | 26 people, 907 readings: 453 in the code's unit and 454 in `mL/min` | kidney, renal pelvis | kidney |
-| Blood      | `3094-0`  | Urea nitrogen          | `mg/dL`            | 18 people, 537 readings                                             | kidney, renal pelvis | kidney |
-| Blood      | `6299-2`  | Urea nitrogen in blood | `mg/dL`            | 33 people, 696 readings                                             | kidney, renal pelvis | kidney |
-| Blood      | `38483-4` | Creatinine in blood    | `mg/dL`            | 33 people, 696 readings                                             | nothing (D12)        | kidney |
+| Set        | Code      | Name shown                        | Unit of the code   | In `synthea-v4-seed42`                                              | Lights               | Organ  |
+| ---------- | --------- | --------------------------------- | ------------------ | ------------------------------------------------------------------- | -------------------- | ------ |
+| Filtration | `33914-3` | eGFR                              | `mL/min/{1.73_m2}` | 26 people, 907 readings: 453 in the code's unit and 454 in `mL/min` | kidney, renal pelvis | kidney |
+| Blood      | `3094-0`  | Urea nitrogen                     | `mg/dL`            | 18 people, 537 readings                                             | kidney, renal pelvis | kidney |
+| Blood      | `6299-2`  | Urea nitrogen in blood            | `mg/dL`            | 33 people, 696 readings                                             | kidney, renal pelvis | kidney |
+| Blood      | `38483-4` | Creatinine in blood               | `mg/dL`            | 33 people, 696 readings                                             | nothing (D12)        | kidney |
+| Urine      | `14959-1` | Urine albumin to creatinine ratio | `mg/g`             | 5 people, 49 readings                                               | kidney, renal pelvis | kidney |
+| Urine      | `5804-0`  | Protein in urine, amount          | `mg/dL`            | 11 people, 603 readings                                             | kidney, renal pelvis | kidney |
 
 Urea nitrogen is not urea: Anchor's workbook names urea (Harnstoff, in mg/dl), a
 different quantity, and nothing is converted. Anchor's own creatinine is the serum
 or plasma code (`2160-0`), which 18 of these people have; 33 have the code in
 blood.
+
+Left out for now, though the cohort holds them: the rest of the urine test strip
+(glucose, ketones, bilirubin, pH and specific gravity, the last two written in two
+different units), the test strip's yes-or-no results and the urine sediment, which
+are not numbers, and the weight lost in a dialysis session (`74006-8`).
 
 The counts are from the cohort's 37 patient files (content checksum
 `f4941fab…`, the cohort `evaluation/cohort-codes.v1.json` names), read on 28 Dec 2026. The names shown are the short names in

@@ -33,7 +33,7 @@
 import { type AnchorRegionId } from "./anchor-layer";
 
 /** The groups the rows were added in, and the order they are listed in. */
-export const EXTRA_LAB_SETS = ["filtration", "blood"] as const;
+export const EXTRA_LAB_SETS = ["filtration", "blood", "urine"] as const;
 
 export type ExtraLabSet = (typeof EXTRA_LAB_SETS)[number];
 
@@ -87,6 +87,23 @@ export const EXTRA_LABS: readonly ExtraLab[] = [
     regionIds: [],
     organ: "kidney",
     set: "blood",
+  },
+  {
+    loincCode: "14959-1",
+    loincDisplay: "Microalbumin/Creatinine [Mass Ratio] in Urine",
+    unitUcum: "mg/g",
+    regionIds: ["kidney"],
+    organ: "kidney",
+    set: "urine",
+  },
+  {
+    loincCode: "5804-0",
+    loincDisplay: "Protein [Mass/volume] in Urine by Test strip",
+    unitUcum: "mg/dL",
+    regionIds: ["kidney"],
+    organ: "kidney",
+    set: "urine",
+    method: "By test strip",
   },
 ];
 

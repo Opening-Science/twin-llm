@@ -532,6 +532,31 @@ describe("lab values outside Anchor", () => {
     ]);
   });
 
+  test("the urine values: the albumin to creatinine ratio and the test strip's protein", () => {
+    const at = "2025-02-11T12:00:00Z";
+    const rows = extraLabRows([
+      { loinc: "5804-0", value: 12.6, unitUcum: "mg/dL", effectiveAt: at },
+      { loinc: "14959-1", value: 8.31, unitUcum: "mg/g", effectiveAt: at },
+    ]);
+    expect(rows.map((row) => [row.id, row.label, row.value, row.details])).toEqual([
+      [
+        "lab:14959-1",
+        "Urine albumin to creatinine ratio",
+        "8.31 mg/g",
+        [NOT_IN_ANCHOR, "11 Feb 2025"],
+      ],
+      [
+        "lab:5804-0",
+        "Protein in urine, amount",
+        "12.6 mg/dL",
+        ["By test strip", NOT_IN_ANCHOR, "11 Feb 2025"],
+      ],
+    ]);
+    expect(valueCountLine(rows)).toBe(
+      "0 with values · 0 in Anchor v3 · 2 other lab values",
+    );
+  });
+
   test("creatinine in blood lights nothing, as Anchor's creatinine does not (D12)", () => {
     const [row] = extraLabRows([
       {
