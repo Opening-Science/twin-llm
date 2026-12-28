@@ -18,6 +18,15 @@ export const ORGAN_PAGE_COPY = {
   needsWebgl: "The 3D view needs WebGL.",
   retry: "Try again",
   licence: "CC BY 4.0",
+  /** The panel beside the picture, named as the drawing names it. */
+  yourData: "Your data",
+  dataLoading: "Loading the values…",
+  dataNobody:
+    "No synthetic cohort is loaded on this machine, so there are no values to show.",
+  /** Whose values these are: a synthetic person's, as on Body. */
+  dataFrom: (person: string) => `Lab values and vitals from ${person}.`,
+  dataNone: (organ: string) =>
+    `No value in this person's record is linked to the ${organ} yet.`,
   /** A part picked on Body that the reference atlas here does not hold as a single part. */
   noPage:
     "This part has no page of its own yet: the reference atlas here does not hold it as a single part.",

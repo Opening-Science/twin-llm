@@ -7,6 +7,7 @@ import { ATLASES, type AtlasId } from "@/packages/anatomy/manifest";
 
 import { ANATOMY_CHANGES_NOTE } from "../anatomy/anatomy-copy";
 import { YOUR_TWIN_PATH } from "../digital-twin-paths";
+import { OrganDataPanel } from "./organ-data-panel";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { type OrganPageLink, type OrganPageModel } from "./organ-page";
 import { OrganStage } from "./organ-stage";
@@ -37,8 +38,8 @@ const LinkRow = ({
  * An organ's own page (redesign step 4, #1336): the way back to Body, the
  * organ's name as the title, the organ alone in 3D on the left two thirds and
  * a panel on the right third; on a phone the picture is on top and the panel
- * below. The panel lists what the picture draws, says that it is reference
- * anatomy and credits the atlas. `person` is who the page is about, shown only
+ * below. The panel has "Your data" for the organ, then lists what the picture
+ * draws, says that it is reference anatomy and credits the atlas. `person` is who the page is about, shown only
  * where that is known.
  */
 export const OrganScreen = ({
@@ -76,6 +77,7 @@ export const OrganScreen = ({
           <LinkRow label={COPY.nearby} links={model.nearby} />
         </div>
         <aside className="flex min-w-0 flex-col gap-3">
+          <OrganDataPanel page={model} organ={model.title.toLowerCase()} />
           <Card as="section" className="flex flex-col gap-3">
             <h2 className="text-base font-medium">{COPY.inPicture}</h2>
             <ul className="divide-border flex flex-col divide-y text-sm">
