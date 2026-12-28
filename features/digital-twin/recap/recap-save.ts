@@ -76,7 +76,7 @@ export const bigSizeOf = (
 
 /**
  * The footer's lines on a saved card: one when it fits inside the margins,
- * else split at its last " · " ("TwinLLM · Synthetic demo data" over "not
+ * else split at its last " · " ("TwinLLM · Synthetic data" over "not
  * clinical advice"), and only then word-wrapped.
  */
 export const footerLines = (

@@ -40,8 +40,8 @@ test("selects an Anchor lab observation as a replay chart without a predefined s
   expect(html).toContain(">Ferritin</h4>");
   expect(html).not.toContain("Show anatomy for Ferritin");
   expect(html).toContain("Last recorded at 08:40");
-  expect(html).toContain("measured · Synthetic demo lab");
-  expect(html).toContain("Synthetic demo</p>");
+  expect(html).toContain("measured · Synthetic lab");
+  expect(html).toContain("Synthetic data</p>");
   expect(html).toContain("data-replay-observation");
   expect(html).not.toContain("<polyline");
 });
@@ -88,7 +88,7 @@ test("renders replay controls and events before playback begins", () => {
   expect(html).not.toContain('aria-label="Show anatomy for Steps"');
   expect(html).toContain("mg/dL");
   expect(chartIds).toHaveLength(6);
-  expect(html.match(/<p>Synthetic demo<\/p>/g)).toHaveLength(6);
+  expect(html.match(/<p>Synthetic data<\/p>/g)).toHaveLength(6);
   expect(html.match(/Daily range/g)).toHaveLength(3);
   expect(html.match(/type="range"/g)).toHaveLength(5);
   expect(html).toContain('aria-label="Play"');
@@ -114,7 +114,7 @@ test("renders replay controls and events before playback begins", () => {
       ),
     );
   }
-  expect(html).toContain(">Demo data</span>");
+  expect(html).toContain(">Synthetic data</span>");
   expect(html).not.toContain('aria-label="Replay vitals"');
   expect(html).not.toContain("Demo readings");
   expect(html).not.toContain("illustrative paths baked along");
@@ -139,13 +139,13 @@ test("shows an empty state without old events or charts on a non-demo date", () 
     </YourDayLayout>,
   );
   expect(html).toContain("Viewer is still available.");
-  expect(html).toContain("No demo replay data for this date.");
+  expect(html).toContain("No synthetic replay data for this date.");
   expect(html).toMatch(/font-mono[^"]*text-foreground">--:--/);
   expect(html).toMatch(
     /<section[^>]*aria-labelledby="your-day-replay"[^>]*>.*<circle cx="8" cy="8" r="6">/,
   );
   expect(html).toContain("No readings for this day.");
-  expect(html).not.toMatch(/Seek replay time|Seek to |<p>Synthetic demo<\/p>/);
+  expect(html).not.toMatch(/Seek replay time|Seek to |<p>Synthetic data<\/p>/);
 });
 
 test("supports zero or six distinct cards independently of the replay controls", () => {

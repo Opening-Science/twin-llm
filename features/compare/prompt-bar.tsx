@@ -330,6 +330,7 @@ export const PromptBar = ({
     dropped: modes.fromThread ? droppedModels(lastTurnModelIds, context) : null,
     problem: catalog === null ? null : problem,
     modeLine: MODE_COPY[modes.mode].line,
+    modeLabel: MODE_COPY[modes.mode].label,
   });
 
   const chips = askChips({

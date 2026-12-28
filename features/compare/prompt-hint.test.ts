@@ -9,6 +9,7 @@ const BASE = {
   dropped: null,
   problem: null,
   modeLine: "One answer.",
+  modeLabel: "Auto",
 } as const;
 
 describe("the hint line under the composer (SPEC 3.3)", () => {
@@ -29,16 +30,26 @@ describe("the hint line under the composer (SPEC 3.3)", () => {
     );
   });
 
-  test("dropped models: one, several, none left", () => {
+  test("dropped models: one, several", () => {
     expect(promptHint({ ...BASE, dropped: { dropped: 1, remaining: 2 } })).toContain(
       "One of this thread's models",
     );
     expect(promptHint({ ...BASE, dropped: { dropped: 2, remaining: 1 } })).toContain(
       "2 of this thread's models",
     );
-    expect(promptHint({ ...BASE, dropped: { dropped: 2, remaining: 0 } })).toContain(
-      "Choose one",
+  });
+
+  test("none left: names the mode the chat moved to, and asks only when it lacks something", () => {
+    const gone = { dropped: 2, remaining: 0 };
+    expect(promptHint({ ...BASE, dropped: gone })).toBe(
+      "This thread's models are no longer offered. The next answer uses Auto.",
     );
+    expect(promptHint({ ...BASE, dropped: gone, modeLabel: "Compare" })).toBe(
+      "This thread's models are no longer offered. The next answer uses Compare.",
+    );
+    expect(
+      promptHint({ ...BASE, dropped: gone, problem: "Pick at least one model." }),
+    ).toBe("This thread's models are no longer offered. Pick at least one model.");
   });
 
   test("then what the mode is missing, else its line", () => {
