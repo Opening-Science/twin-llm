@@ -12,6 +12,7 @@ import { findAppUserId } from "@/infrastructure/current-user";
 import { database } from "@/infrastructure/database";
 import { utcDay } from "@/infrastructure/day-key";
 import { serverEnv } from "@/infrastructure/env";
+import { featureAllowed } from "@/infrastructure/feature-switch-store";
 import { keyFamily } from "@/infrastructure/prompt-key-selection";
 import { DEMO_SUBJECT_WHERE } from "@/packages/query-tools/synthetic-display";
 import { runCoverage, runWearableCoverage } from "@/packages/query-tools/tools";
@@ -23,11 +24,14 @@ import { withUnlocked } from "@/infrastructure/vault-runtime";
  * the coverage read itself runs under the chat's scope and audit. A subject
  * page's "Ask about this subject" asks for its own subject instead; the scope
  * check in the coverage read decides whether it may be read. The heading
- * names one of the Demo's people as the chat's link to them does.
+ * names one of the Demo's people as the chat's link to them does. The
+ * "Suggested questions" feature switch is asked first: off means no read.
  */
 export const GET = withUnlocked(
   createSuggestionsHandler({
     resolveActorId,
+    switchedOff: async (actor) =>
+      !(await featureAllowed(await findAppUserId(actor), "suggested-questions")),
     dataMode: () => serverEnv().DATA_MODE,
     findSubject: async (requested) => {
       if (requested !== null) {
