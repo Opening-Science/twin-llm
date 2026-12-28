@@ -10,7 +10,17 @@ import {
 } from "@/packages/anatomy/twin-focus";
 
 import { pickHighlight } from "./environment/pick-part";
-import { linkStep, linkTaken, organPick, twinLink, twinOrganHref } from "./twin-link";
+import {
+  CT_FOCUS_ORGANS,
+  ctLinkStep,
+  linkStep,
+  linkTaken,
+  organPick,
+  twinCtHref,
+  twinLink,
+  twinLinkHref,
+  twinOrganHref,
+} from "./twin-link";
 
 const source = (path: string): string =>
   readFileSync(new URL(path, import.meta.url), "utf8");
@@ -40,6 +50,7 @@ describe("the address for one organ", () => {
       expect(twinLink(Object.fromEntries(url.searchParams))).toEqual({
         organ,
         demo: false,
+        ct: false,
       });
     }
   });
@@ -51,6 +62,7 @@ describe("the address for one organ", () => {
     expect(twinLink({ focus: "kidney", subject: "demo" })).toEqual({
       organ: "kidney",
       demo: true,
+      ct: false,
     });
   });
 
@@ -66,6 +78,95 @@ describe("the address for one organ", () => {
       expect(twinLink({ focus: value })).toBeNull();
     }
     expect(twinLink({ focus: ["liver", "heart"] })).toBeNull();
+  });
+});
+
+describe("the address for the CT reference view", () => {
+  const read = (href: string) =>
+    twinLink(Object.fromEntries(new URL(href, "https://twin.invalid").searchParams));
+
+  test("names each organ it can turn to, on the demo body, and reads back", () => {
+    expect(twinCtHref("heart")).toBe("/digital-twin?focus=heart&view=ct-reference");
+    for (const organ of CT_FOCUS_ORGANS) {
+      const link = read(twinCtHref(organ));
+      expect(link).toEqual({ organ, demo: true, ct: true });
+      expect(link && twinLinkHref(link)).toBe(twinCtHref(organ));
+    }
+  });
+
+  test("may name the demo body, and never opens for anyone else", () => {
+    const heart = { focus: "heart", view: "ct-reference" };
+    expect(twinLink({ ...heart, subject: "demo" })).toEqual({
+      organ: "heart",
+      demo: true,
+      ct: true,
+    });
+    expect(twinLink({ ...heart, subject: "someone" })).toBeNull();
+  });
+
+  test("opens an organ it cannot turn to in the atlas, on the demo body", () => {
+    const others = TWIN_FOCUS_ORGANS.filter(
+      (organ) => !CT_FOCUS_ORGANS.some((each) => each === organ),
+    );
+    expect(others).toHaveLength(6);
+    for (const focus of others) {
+      expect(twinLink({ focus, view: "ct-reference" })).toEqual({
+        organ: focus,
+        demo: true,
+        ct: false,
+      });
+    }
+  });
+
+  test("opens Body for a view or an organ it does not know", () => {
+    for (const view of ["", "ct", "CT-reference", ["ct-reference", "ct-reference"]]) {
+      expect(twinLink({ focus: "heart", view })).toBeNull();
+    }
+    expect(twinLink({ focus: "spleen", view: "ct-reference" })).toBeNull();
+    expect(twinLink({ view: "ct-reference" })).toBeNull();
+  });
+});
+
+describe("when the CT reference opens", () => {
+  const now = {
+    settled: true,
+    installed: true,
+    female: true,
+    opened: false,
+    shown: false,
+    loaded: false,
+    failed: false,
+    taken: false,
+  } as const;
+  const opened = { ...now, opened: true, shown: true } as const;
+
+  test("on the female body, then turns to the organ once it has loaded", () => {
+    expect(ctLinkStep({ ...now, settled: false, installed: false })).toBe("wait");
+    expect(ctLinkStep({ ...now, female: false })).toBe("female");
+    expect(ctLinkStep(now)).toBe("open");
+    expect(ctLinkStep(opened)).toBe("wait");
+    expect(ctLinkStep({ ...opened, loaded: true })).toBe("focus");
+    // Open, it no longer waits for what is behind it.
+    expect(ctLinkStep({ ...opened, settled: false, loaded: true })).toBe("focus");
+  });
+
+  test("goes to the atlas where the build is not here, on either body", () => {
+    expect(ctLinkStep({ ...now, installed: false })).toBe("atlas");
+    expect(ctLinkStep({ ...now, installed: false, female: false })).toBe("atlas");
+  });
+
+  test("an old failure does not stop it, its own does", () => {
+    expect(ctLinkStep({ ...now, failed: true })).toBe("open");
+    expect(ctLinkStep({ ...opened, failed: true })).toBe("drop");
+  });
+
+  test("never over something the person did meanwhile", () => {
+    expect(ctLinkStep({ ...now, taken: true })).toBe("drop");
+    expect(ctLinkStep({ ...now, settled: false, taken: true })).toBe("drop");
+    expect(ctLinkStep({ ...opened, loaded: true, taken: true })).toBe("drop");
+    // Opened by hand first, or closed again before the heart came.
+    expect(ctLinkStep({ ...now, shown: true })).toBe("drop");
+    expect(ctLinkStep({ ...opened, shown: false, loaded: true })).toBe("drop");
   });
 });
 
@@ -173,6 +274,8 @@ test("the page hands its address's organ to the viewer", () => {
   expect(viewer).toContain("linkSubject.current !== subjectId");
   // What plays is stopped by the link itself, or it would cancel at once.
   expect(viewer).toMatch(/stopMovement\(\);\s+setFollowDay\(false\);/);
+  // The CT reference follows the same person's word: after what closes a view.
+  expect(viewer.indexOf("const step = ctLinkStep({")).toBeGreaterThan(closesCard);
   // Without a point there is no dot.
   expect(viewer).toContain("{picked?.point && !environment.active");
 });
@@ -183,4 +286,5 @@ test("every focus organ has an address in the docs", () => {
   for (const organ of TWIN_FOCUS_ORGANS satisfies readonly TwinFocusOrgan[]) {
     expect(section).toContain(`\`${organ}\``);
   }
+  for (const organ of CT_FOCUS_ORGANS) expect(section).toContain(twinCtHref(organ));
 });
