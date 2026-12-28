@@ -5,6 +5,8 @@
  * This file is the part with no server in it: what is sent, and where it opens.
  */
 
+import { subjectRefParam } from "@/infrastructure/shell-links";
+
 /** As long as a starter question on /start may be. */
 export const ORGAN_ASK_MAX = 2000;
 
@@ -42,6 +44,16 @@ export const organQuestion = (
     label: typed,
   };
 };
+
+/**
+ * Who a question may name: the synthetic person the page showed, and nobody
+ * on a person's own install, whatever the browser sent. A reference of the
+ * wrong form names nobody either.
+ */
+export const organAskSubject = (subjectRef: unknown, personal: boolean): string | null =>
+  personal || typeof subjectRef !== "string"
+    ? null
+    : (subjectRefParam(subjectRef) ?? null);
 
 /** The chat a question opened. */
 export const askedThreadHref = (threadId: string): string =>

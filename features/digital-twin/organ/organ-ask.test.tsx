@@ -1,7 +1,15 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { askedThreadHref, ORGAN_ASK_MAX, organQuestion } from "./organ-ask";
+import {
+  askedThreadHref,
+  ORGAN_ASK_MAX,
+  organAskSubject,
+  organQuestion,
+} from "./organ-ask";
 import { OrganAskBox } from "./organ-ask-box";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 
@@ -67,5 +75,48 @@ describe("the box to ask about an organ", () => {
 
   test("says that the model does not see the picture", () => {
     expect(html).toContain("it does not see the picture");
+  });
+});
+
+describe("who a question from an organ's page may name", () => {
+  const REF = "0A1B2C3D-0000-4000-8000-00000000000A";
+
+  test("the synthetic person the page shows, as a lower-case reference", () => {
+    expect(organAskSubject(REF, false)).toBe(REF.toLowerCase());
+  });
+
+  test("nobody on a person's own install, whatever the browser sent", () => {
+    expect(organAskSubject(REF, true)).toBeNull();
+    expect(organAskSubject(REF.toLowerCase(), true)).toBeNull();
+  });
+
+  test("nobody for a reference of the wrong form", () => {
+    for (const sent of [
+      "",
+      "1",
+      "Synthetic person 1",
+      `${REF} and everyone else`,
+      ` ${REF}`,
+      null,
+      undefined,
+      7,
+      { ref: REF },
+      [REF],
+    ]) {
+      expect(organAskSubject(sent, false)).toBeNull();
+    }
+  });
+
+  test("the server action names the person only through that rule", () => {
+    const action = readFileSync(
+      join(import.meta.dir, "../../../app/(shell)/digital-twin/organ/[part]/actions.ts"),
+      "utf8",
+    );
+    expect(action).toContain(
+      'const subject = organAskSubject(input?.subjectRef, dataMode() === "personal");',
+    );
+    expect(action).toContain("bindToSubject(typed, subject)");
+    // What the browser sent as the person is read in that one place only.
+    expect(action.split("subjectRef")).toHaveLength(2);
   });
 });

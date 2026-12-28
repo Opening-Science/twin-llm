@@ -3,6 +3,7 @@
 import { startTurn } from "@/features/compare/start-turn";
 import { bindToSubject } from "@/features/compare/suggestion-send";
 import {
+  organAskSubject,
   organQuestion,
   type OrganAskInput,
   type OrganAskResult,
@@ -12,7 +13,6 @@ import { starterModels } from "@/features/onboarding/starter-models";
 import { runnableSkills } from "@/features/skills/load-skills";
 import { dataMode } from "@/infrastructure/data-mode";
 import { fetchChatCatalog } from "@/infrastructure/fetch-model-catalog";
-import { subjectRefParam } from "@/infrastructure/shell-links";
 
 /** What the browser sent is a string or it is nothing. */
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -30,8 +30,7 @@ export const askAboutOrgan = async (input: OrganAskInput): Promise<OrganAskResul
   const typed = organQuestion(text(input?.organ), text(input?.question));
   if (typed === null) return { ok: false, error: ORGAN_PAGE_COPY.askEmpty };
   // Only a synthetic person is ever named, and never in personal mode.
-  const subject =
-    dataMode() === "personal" ? null : (subjectRefParam(text(input?.subjectRef)) ?? null);
+  const subject = organAskSubject(input?.subjectRef, dataMode() === "personal");
   const send = bindToSubject(typed, subject);
 
   const catalog = await fetchChatCatalog(runnableSkills());
