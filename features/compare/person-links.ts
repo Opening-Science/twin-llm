@@ -8,6 +8,8 @@
  * ref outside it, a real person's included, never gets a link.
  */
 
+import type { ToolCard } from "./conversation";
+
 /** A tool call of the turn, as streamed or stored. */
 export type PersonRefPart = Readonly<{ input?: unknown; output?: unknown }>;
 
@@ -68,6 +70,44 @@ export const personRefs = (
   );
 };
 
+type AskedCard = Pick<ToolCard, "args" | "state">;
+
+/**
+ * The person a step's card says its call asked about, once the call gave a
+ * result. A refused or failed call names nobody: it read nothing of theirs.
+ */
+export const cardSubject = (card: AskedCard): string | null =>
+  card.state === "done"
+    ? (card.args.find((arg) => arg.label === "Subject")?.value ?? null)
+    : null;
+
+/**
+ * The one person an answer is about although its text does not say so: the
+ * only person its calls asked about, unless the reply shown already links
+ * them. A model often writes "this subject" and never repeats the ref, and
+ * then nothing in the text can be a link.
+ *
+ * Decided from `reply`, the text on screen, not from the answer's
+ * `personRefs` alone: a saved answer's list also holds a ref that only the
+ * reasoning wrote, and the reply then has no link to stand in for this one.
+ */
+export const unnamedSubject = (
+  tools: readonly AskedCard[],
+  reply: string,
+  named: readonly string[] | undefined,
+): string | null => {
+  const asked = new Set(
+    tools.flatMap((card) => {
+      const subject = cardSubject(card);
+      return subject === null ? [] : [subject.toLowerCase()];
+    }),
+  );
+  const [only] = [...asked];
+  if (asked.size !== 1 || only === undefined) return null;
+  const mayLink = (named ?? []).some((ref) => ref.toLowerCase() === only);
+  return mayLink && writesRef(reply, only) ? null : only;
+};
+
 /** The people of the list that this answer's calls read. */
 export const peopleOf = (
   refs: readonly string[] | undefined,
@@ -126,4 +166,12 @@ export const splitPeople = (run: string, people: LinkedPeople): PersonPiece[] =>
   }
   if (last < run.length) pieces.push({ kind: "text", text: run.slice(last) });
   return pieces;
+};
+
+/** Whether `text` writes `ref` where the answer would draw it as a link. */
+export const writesRef = (text: string, ref: string): boolean => {
+  const one: LinkedPeople = new Map([[ref.toLowerCase(), { ref, label: "" }]]);
+  return splitPeople(withoutCodeAroundRefs(text, one), one).some(
+    (piece) => piece.kind === "person",
+  );
 };

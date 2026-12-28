@@ -61,7 +61,7 @@ nothing else may. Narration has no value field and no digit in its text, so it c
 carry a hormone amount. Insulin is narrated only: no reading stream holds it.
 
 A synthetic demonstration keeps these four labels, so it can show what a measured value
-looks like, but `origin` and the day's `notice` say on every item that it is made up.
+looks like, but `origin` and the day's `notice` say on every item that it is synthetic.
 
 ## Demo days
 

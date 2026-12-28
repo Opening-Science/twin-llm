@@ -242,7 +242,7 @@ the trust rating and whether the data panel was opened):
    Welch's t-test, Holm over the two at 0.05, supported only when higher in
    the later arm.
 
-`bun run attribution:partb -- --simulate` runs this on seeded made-up
+`bun run attribution:partb -- --simulate` runs this on seeded synthetic
 participants with set effects (`simulateParticipants`), so the analysis is
 written and checked before any real data are opened, as the registration
 asks. `--power <n>` adds the share of n simulated studies that support U1

@@ -29,6 +29,7 @@ import { EvidencePanel } from "./evidence-panel";
 import { hasPanel } from "./evidence-lines";
 import { numbersByCall } from "./number-links";
 import { NumberText } from "./number-text";
+import { AboutPerson } from "./person-link";
 import { ProfileFooter, ProfileHeader } from "./profile-frame";
 import { ReadAloud } from "./read-aloud";
 import { StatsFooter } from "./stats-footer";
@@ -260,6 +261,7 @@ export const AnswerColumn = ({
         {document?.interpretation.kind === "narration" ? (
           <p className="text-eyebrow">{UNVERIFIED_NARRATION}</p>
         ) : null}
+        <AboutPerson tools={tools} text={text} refs={answer.personRefs} />
         <NumberText
           text={text}
           sources={answer.numberSources ?? []}

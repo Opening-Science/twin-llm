@@ -4,7 +4,7 @@ import {
   type TwinFocusOrgan,
 } from "@/packages/anatomy/twin-focus";
 
-import { isAbsent, type ScanOrgan } from "./manifest";
+import { isAbsent, type ScanManifest, type ScanOrgan } from "./manifest";
 
 /** The body page's address for each organ it can light, on the demo body. */
 export type DemoOrganHrefs = Readonly<Partial<Record<TwinFocusOrgan, string>>>;
@@ -33,3 +33,29 @@ export const organLinks = (
   }
   return links;
 };
+
+/**
+ * The 3D view built from one scan: which scan, in a manifest's own words for its
+ * source, and the view's address for each organ it can turn to. Null where the
+ * build is not installed.
+ */
+export type ScanIn3d = Readonly<{
+  source: Readonly<{ dataset: string; subject: string }>;
+  hrefs: DemoOrganHrefs;
+}>;
+
+/**
+ * The organs of this scan the 3D view can turn to, each with its address there.
+ * Only for the scan the view was built from: the dataset and the subject must
+ * both be its own, so no other scan is ever said to be the one in 3D. None
+ * where the view is not installed.
+ */
+export const scanIn3dLinks = (
+  manifest: Pick<ScanManifest, "source" | "organs">,
+  view: ScanIn3d | null,
+): readonly OrganLink[] =>
+  view !== null &&
+  manifest.source.dataset === view.source.dataset &&
+  manifest.source.subject === view.source.subject
+    ? organLinks(manifest.organs, view.hrefs)
+    : [];

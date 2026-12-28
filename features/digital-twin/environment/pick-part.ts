@@ -277,10 +277,21 @@ export const pickVisible = (
     partShown(target, layers, hiddenSystems, hiddenGroups),
   ).visible;
 
+/** HRV is measured at the heart but lights the brain: its row links to both. */
+const secondaryLink = (
+  row: BiomarkerRow,
+  group: string | null,
+  scheme: AtlasScheme,
+): boolean =>
+  scheme === "hra" &&
+  group !== null &&
+  row.source.kind === "vital" &&
+  row.source.anatomy.secondaryHraGroups.includes(group);
+
 /**
- * Biomarker rows whose own highlight (G2) would light the picked part. The
+ * Biomarker rows whose own highlight (G2) would light the picked part: the
  * same rules, read backwards, so a card never links a marker its row would
- * not light.
+ * not light. A vital's secondary link is the one exception.
  */
 export const linkedRows = (
   target: PickTarget,
@@ -291,6 +302,9 @@ export const linkedRows = (
   const part = { group: target.group, system: target.system };
   return rows.filter((row) => {
     const lit = rowHighlight(row, scheme).highlight;
-    return lit !== null && partsFor(lit, [part]).length > 0;
+    return (
+      (lit !== null && partsFor(lit, [part]).length > 0) ||
+      secondaryLink(row, target.group, scheme)
+    );
   });
 };
