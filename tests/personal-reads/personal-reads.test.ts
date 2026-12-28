@@ -1313,6 +1313,9 @@ const PAGES: Readonly<Record<string, "gated" | Readonly<{ open: string }>>> = {
   },
   "app/(shell)/digital-twin/page.tsx": "gated",
   "app/(shell)/digital-twin/your-day/page.tsx": "gated",
+  "app/(shell)/digital-twin/organ/[part]/page.tsx": {
+    open: "the reference atlas's list of parts (CC BY 4.0); reads no person's data",
+  },
   "app/(shell)/digital-twin/your-10-days/page.tsx": { open: "a redirect" },
   "app/(shell)/digital-twin/recap/page.tsx": "gated",
   "app/(shell)/docs/[[...slug]]/page.tsx": { open: "the docs" },
