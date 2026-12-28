@@ -4,7 +4,8 @@ import { COPIES_LIMITS, type CopiesView, type CopyGroup } from "./copies-view";
  * Customize · Privacy, "Where your data lives": every copy this app knows
  * of, in three groups (the database, this app's files, beyond its folders),
  * with where each is, what protects it and how much there is. What the list
- * cannot show is printed with it. Server-rendered.
+ * cannot show is printed with it. Server-rendered. Below 40rem each line
+ * becomes a block of label and value pairs (`lab-table-stack`).
  */
 
 const COLUMNS = ["What", "Where", "Protected by", "How much"] as const;
@@ -16,7 +17,7 @@ const Group = ({ group }: Readonly<{ group: CopyGroup }>) => (
     </h3>
     <p className="text-muted-foreground mt-1 max-w-2xl text-sm">{group.intro}</p>
     {group.lines.length === 0 ? null : (
-      <div className="lab-table-wrap lab-table-fit mt-3">
+      <div className="lab-table-wrap lab-table-fit lab-table-stack mt-3">
         <table className="lab-table" aria-labelledby={`copies-${group.id}`}>
           <thead>
             <tr>
@@ -30,7 +31,7 @@ const Group = ({ group }: Readonly<{ group: CopyGroup }>) => (
           <tbody>
             {group.lines.map((line) => (
               <tr key={line.key}>
-                <th scope="row">
+                <th scope="row" className="sm:min-w-[11rem]">
                   {line.what}
                   {line.note === null ? null : (
                     <span className="text-muted-foreground block font-normal">
@@ -38,12 +39,19 @@ const Group = ({ group }: Readonly<{ group: CopyGroup }>) => (
                     </span>
                   )}
                 </th>
-                <td className="break-words">{line.where}</td>
-                <td>
+                <td data-label="Where" className="break-words">
+                  {line.where}
+                </td>
+                <td
+                  data-label="Protected by"
+                  className="[overflow-wrap:normal] sm:min-w-[12rem]"
+                >
                   {line.plain ? <span className="font-medium">Plain copy. </span> : null}
                   {line.protection}
                 </td>
-                <td className="whitespace-nowrap">{line.amount}</td>
+                <td data-label="How much" className="[overflow-wrap:normal]">
+                  {line.amount}
+                </td>
               </tr>
             ))}
           </tbody>
