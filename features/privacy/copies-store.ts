@@ -47,6 +47,7 @@ export const tableRowsOf = async (
 ): Promise<readonly TableRows[] | null> => {
   try {
     const present = await checkedTables(query);
+    if (present.length === 0) return [];
     const rows = await query(ownerRowCountsSql(present), [userId]);
     return rows.map((row) => ({ table: String(row.table), rows: Number(row.n) }));
   } catch (error) {

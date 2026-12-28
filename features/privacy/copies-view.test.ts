@@ -294,6 +294,7 @@ describe("where your data lives: the view", () => {
     const all = COPIES_LIMITS.join(" ");
     for (const word of [
       "Time Machine",
+      "Encryption at rest",
       "exported",
       "paired phone",
       "unlinked",

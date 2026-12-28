@@ -16,6 +16,7 @@ export const COPIES_LIMITS = [
   "What a paired phone holds is not listed yet.",
   "A service you unlinked keeps its own copy. Only that service can delete it.",
   "The logs of this app and of the database are not listed.",
+  "A row saved before encryption was switched on can still hold plain text. This list does not count those rows; the Lab's Encryption at rest check does.",
   "Nothing here shows that a deleted copy is gone.",
 ] as const;
 
@@ -173,7 +174,7 @@ const databaseGroup = (input: CopiesInput): CopyGroup => {
     title: "In the database on this computer",
     intro:
       input.mode === "personal"
-        ? "One line per table that holds something of yours. The fields named on a line are encrypted with the key your passphrase unlocks. The other fields of a row, such as its id, its dates and its links to other rows, are not."
+        ? "One line per table that holds something of yours. The fields named on a line are the ones this app encrypts with the key your passphrase unlocks. The other fields of a row, such as its id, its dates and its links to other rows, are not."
         : "One line per table that holds something for you. This install holds synthetic data only, so nothing is encrypted.",
   } as const;
   if (!input.signedIn) {
