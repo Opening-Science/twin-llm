@@ -115,8 +115,11 @@ describe("Your data", () => {
       rows: organDataRows(page("kidney", "endocrine"), rows),
     });
     expect(html).toContain(`>${ORGAN_PAGE_COPY.yourData}</h2>`);
-    expect(html).toContain("Kalium");
-    expect(html).toContain("Potassium");
+    // One language: the English name, without the catalogue's German one beside it.
+    expect(html).toContain(">Potassium</span>");
+    expect(html).toContain(">Creatinine</span>");
+    expect(html).not.toContain("Kalium");
+    expect(html).not.toContain("Kreatinin");
     expect(html).toContain("4.2 mmol/L");
     expect(html).toContain("2026");
     expect(html).toContain(ORGAN_PAGE_COPY.dataFrom(PERSON));

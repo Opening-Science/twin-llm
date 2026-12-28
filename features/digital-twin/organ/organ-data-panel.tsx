@@ -56,12 +56,8 @@ export const OrganDataView = ({
             {state.rows.map((row) => (
               <li key={row.id} className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="min-w-0">
-                    {row.label}
-                    {row.english ? (
-                      <span className="text-muted-foreground"> · {row.english}</span>
-                    ) : null}
-                  </span>
+                  {/* One language, the page's own: the English name where the catalogue's German one differs. */}
+                  <span className="min-w-0">{row.english ?? row.label}</span>
                   <span className="shrink-0 font-medium tabular-nums">{row.value}</span>
                 </div>
                 {row.details.map((line) => (
