@@ -220,7 +220,7 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     id: "research-notes",
     group: "chat",
     label: "Research notes and stored papers",
-    line: "Search the project's own notes on what each wearable measure means, with its units, codes and limits, and the papers stored on this machine.",
+    line: "Search the project's own notes and the papers stored on this machine.",
     initial: true,
     guarded: false,
     holder: sources("opentwin-knowledge"),

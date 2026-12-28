@@ -153,6 +153,21 @@ describe("what the server allows caps every switch", () => {
     );
   });
 
+  test("a row keeps what each of its sources reads, in the old rows' words", () => {
+    const cohort = rowOf(NO_CHOICES, "synthetic-cohort").covers;
+    expect(cohort).toHaveLength(2);
+    expect(cohort[0]).toStartWith("Subjects and observations: List subjects");
+    expect(cohort[1]).toStartWith("Trends and baselines: Trend, baseline deviation");
+    expect(cohort[1]).toContain("heart rhythm recordings");
+    expect(cohort.join(" ")).not.toContain("Needs Subjects and observations on");
+    expect(rowOf(NO_CHOICES, "genome").covers).toHaveLength(2);
+    expect(rowOf(NO_CHOICES, "guidelines").covers).toEqual([
+      "Published guideline text indexed locally, cited as reference.",
+    ]);
+    expect(rowOf(NO_CHOICES, "pubmed").covers).toEqual([]);
+    expect(rowOf(NO_CHOICES, "twin-notes").covers).toEqual([]);
+  });
+
   test("a group's count line adds up with the rows under it", () => {
     const textOf = (facts: FeatureViewFacts) =>
       Object.fromEntries(

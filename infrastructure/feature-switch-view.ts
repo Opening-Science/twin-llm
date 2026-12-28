@@ -13,6 +13,7 @@ import {
   setFeature,
 } from "./feature-switches";
 import {
+  ALL_KNOWLEDGE_SOURCES,
   isOptInSource,
   type KnowledgeSourceId,
   normaliseDisabledSources,
@@ -51,6 +52,12 @@ export type FeatureRow = Readonly<{
   line: string;
   /** For something that leaves this machine: who receives it, and what is never sent. */
   details: readonly string[];
+  /**
+   * What each source under the switch reads, in the words its own row carried
+   * before the sources shared one list. Settings shows it; Get started keeps
+   * to the one plain line.
+   */
+  covers: readonly string[];
   on: boolean;
   /** Part of what the switch covers is on and part is off. */
   partly: boolean;
@@ -140,6 +147,21 @@ const details = (feature: FeatureSwitch): readonly string[] => {
     : [`Sent to ${source.recipient}: ${source.sends}`, `Never sent: ${source.keeps}`];
 };
 
+/** True of the old two-switch list only: one switch now turns both on together. */
+const NEEDS_RECORDS = " Needs Subjects and observations on.";
+
+const covers = (feature: FeatureSwitch): readonly string[] => {
+  const { holder } = feature;
+  if (holder.by !== "knowledge-sources") return [];
+  const sources = ALL_KNOWLEDGE_SOURCES.filter((source) =>
+    holder.ids.includes(source.id),
+  );
+  return sources.map((source) => {
+    const description = source.description.replace(NEEDS_RECORDS, "");
+    return sources.length === 1 ? description : `${source.label}: ${description}`;
+  });
+};
+
 const confirmOn = (feature: FeatureSwitch): string | null => {
   const { holder } = feature;
   if (holder.by === "live-source") {
@@ -164,6 +186,7 @@ const row = (
     label: feature.label,
     line: feature.line,
     details: details(feature),
+    covers: covers(feature),
     on: now.on,
     partly: now.partly,
     safeDefault: safe.on,

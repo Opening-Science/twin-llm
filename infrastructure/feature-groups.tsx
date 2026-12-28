@@ -36,8 +36,9 @@ export const FeatureGroups = ({
   /** A sentence per switch whose last save was refused. */
   errors?: Readonly<Partial<Record<FeatureId, string>>>;
   /**
-   * Say each usable switch's safe default, and whether it still has it or was
-   * changed. A row this server cannot use says only why.
+   * The fuller list, as Settings draws it: what each source under a switch
+   * reads, each usable switch's safe default, and whether it still has it or
+   * was changed. A row this server cannot use says only why.
    */
   showChanged?: boolean;
   onToggle: (id: FeatureId, on: boolean) => void;
@@ -127,7 +128,7 @@ const FeatureItem = ({
       <div className="min-w-0">
         <p className="text-sm">{row.label}</p>
         <p className="text-muted-foreground text-xs leading-relaxed">{row.line}</p>
-        {row.details.map((detail) => (
+        {[...row.details, ...(showChanged ? row.covers : [])].map((detail) => (
           <p key={detail} className="text-muted-foreground mt-1 text-xs leading-relaxed">
             {detail}
           </p>
