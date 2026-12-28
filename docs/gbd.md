@@ -26,8 +26,8 @@ Downloading needs a free IHME account, which each person creates and signs in
 to themselves; TwinLLM never signs in, accepts terms or downloads for them.
 
 **Never commit IHME data.** The CSV files stay where the person saved them,
-and the rows live only in their local database. The repository holds made-up
-fixtures in the export layout (labelled as made up; the values are not real)
+and the rows live only in their local database. The repository holds synthetic
+fixtures in the export layout (labelled `MADE-UP` in the test helpers; the values are not real)
 and the location map below, which holds ids, names and codes but no estimates.
 
 Every figure is shown with the attribution

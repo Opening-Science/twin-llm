@@ -1074,7 +1074,7 @@ Total about 27 working days.
   migration created it. Until the backup is deleted it is the only plaintext copy.
 - **Tests.** The walk over an in-memory table: batches, a stop mid-way, resume, a second
   run, rotation. The whole migration was run by hand on a throwaway owner cluster seeded
-  from the made-up fixtures in `tests/fixtures/personal-import/` and a genome-synth VCF
+  from the synthetic fixtures in `tests/fixtures/personal-import/` and a genome-synth VCF
   ([runbook.md](runbook.md#encryption-at-rest)). CI runs it end to end in the
   `vault-migrate` job (`bun run vault:ci-migrate`, `scripts/vault/ci-migrate.ts`) on a
   Postgres service with synthetic rows only: it imports seven of those fixtures through

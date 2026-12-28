@@ -11,6 +11,7 @@ import {
   MAX_SUGGESTIONS,
   NO_SUGGESTIONS,
   requestedSubject,
+  requestedSubjectLabel,
   wearableSuggestions,
 } from "./suggestions";
 import { createThreadDeleteHandler } from "./thread-delete-handler";
@@ -75,6 +76,17 @@ describe("suggested questions (SERVER-SPEC 3.9)", () => {
     expect(chips.questions[0]?.prompt).toBe(
       "For synthetic subject 29bbf012, using LOINC 8867-4, how has their heart rate changed over time?",
     );
+  });
+
+  test("a subject page's person is named as the chat's link names them", () => {
+    const ref = "007001f6-0000-4000-8000-000000000000";
+    expect(requestedSubjectLabel(ref, 11)).toBe("Synthetic person 12 · 007001");
+    // Not one of the Demo's people: no number to give.
+    expect(requestedSubjectLabel(ref, null)).toBe("Subject 007001");
+    const chips = cohortSuggestions({ ref, label: requestedSubjectLabel(ref, 0) }, [
+      { loinc: "8867-4", n: 40 },
+    ]);
+    expect(chips.heading).toBe("Suggested for Synthetic person 1 · 007001");
   });
 
   test("at most five chips; nothing with no rows", () => {
