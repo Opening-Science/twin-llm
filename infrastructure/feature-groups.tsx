@@ -35,7 +35,10 @@ export const FeatureGroups = ({
   busy?: boolean;
   /** A sentence per switch whose last save was refused. */
   errors?: Readonly<Partial<Record<FeatureId, string>>>;
-  /** Say each switch's safe default, and whether it still has it or was changed. */
+  /**
+   * Say each usable switch's safe default, and whether it still has it or was
+   * changed. A row this server cannot use says only why.
+   */
   showChanged?: boolean;
   onToggle: (id: FeatureId, on: boolean) => void;
 }>) => {
@@ -131,7 +134,7 @@ const FeatureItem = ({
         ))}
         {row.unavailable !== null || row.partly || showChanged ? (
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-            {showChanged ? (
+            {showChanged && row.unavailable === null ? (
               <span className="metric">
                 Safe default: {row.safeDefault ? "On" : "Off"}
               </span>
