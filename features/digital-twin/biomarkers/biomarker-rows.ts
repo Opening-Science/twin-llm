@@ -338,9 +338,11 @@ const cohortVitalRow = (rate: LiveRate): BiomarkerRow => {
 };
 
 /**
- * The Demo's vitals: the rates that move the live twin, so the two never
- * disagree. A synthetic person's record has a heart and a breathing rate only;
- * a rate the live twin refuses (unit, plausibility) gets no row either.
+ * The Demo's vitals: the readings the live twin starts from. While the
+ * synthetic night plays, the twin moves at the night's rates and these rows
+ * keep the newest reading. A synthetic person's record has a heart and a
+ * breathing rate only; a rate the live twin refuses (unit, plausibility) gets
+ * no row either.
  */
 export const cohortVitalRows = (
   live: Pick<LiveVitals, "heart" | "breath">,
