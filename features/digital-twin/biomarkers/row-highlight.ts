@@ -20,9 +20,9 @@ export type AtlasView = Readonly<{
 }>;
 
 export const rowHighlight = (row: BiomarkerRow, scheme: AtlasScheme): RowHighlight =>
-  row.source.kind === "marker"
-    ? markerHighlight(row.source.anatomy, scheme)
-    : vitalHighlight(row.source.anatomy, scheme);
+  row.source.kind === "vital"
+    ? vitalHighlight(row.source.anatomy, scheme)
+    : markerHighlight(row.source.anatomy, scheme);
 
 /** Whether the loaded atlas has a mesh the highlight can light. */
 export const lightsSomething = (

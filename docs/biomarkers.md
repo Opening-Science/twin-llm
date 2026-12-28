@@ -35,6 +35,12 @@ shows Parts and this tab, since it has no scan.
   or "Published range depends on sex, age or timing" when no single interval fits),
   and with a value its position and the day it was measured. A unit that differs
   from the range's says so instead of a position.
+- **Other lab values:** between Anchor's systems and Vitals, one row for each lab
+  value the chosen synthetic person's record holds that Anchor does not list
+  (`lab:33914-3`; "Lab values outside Anchor" below). A row appears only with a
+  reading. It shows the value in the unit it was recorded in, the day, and "Not in
+  Anchor v3 · no published range on file", never a position. The count line names
+  them apart: "14 with values · 67 in Anchor v3 · 1 other lab value · 2 vitals".
 - **Where values come from:** the Demo borrows a synthetic cohort person's labs
   (below), Synthetic person 1 by default. Self has no lab source yet, so it lists
   the catalogue and adds Vitals from its own wearable summaries. Each vital names
@@ -97,6 +103,9 @@ person in the synthetic B1 cohort (`docs/warehouse.md`).
   writes and open-twin's Google Health daily mapper uses), for the live twin (G4). One
   read, one audit row with both lists. The cohort has no HRV. The tab lists the same
   two rates under **Vitals**, so the heart's and the lungs' cards link them.
+- It also returns `extraLabs`: the newest numeric row of each code in
+  `packages/biomarkers/extra-labs.ts`, in the same read and audit row. A code Anchor
+  lists is never returned there.
 
 ## Live vitals (G4)
 
@@ -279,6 +288,38 @@ mapped lab marker), a system every mapped organ the HRA group table files under 
 as upstream files it). `focusLoincs` gives the codes to read and
 `focusOrganStatus` is `organStatus` kept to those organs. Nothing is coloured; the
 view says the position in words.
+
+### Lab values outside Anchor (`extra-labs.ts`)
+
+A synthetic person's record holds lab values Anchor v3 does not list. Anchor stays
+as open-twin compiles it. These rows stand beside it, as the vitals do, so that an
+organ's page can show what the record holds for that organ.
+
+- **Why Anchor has none of them:** its core set admits a marker only when at least
+  two of its three providers offer it. The workbook's Exclusions sheet leaves out
+  urea (Harnstoff, BM-137) and the urine test strip (Urinstatus, BM-388) on that
+  rule, and its pool of 422 markers has no filtration rate. Of the kidney panel it
+  keeps creatinine in serum or plasma (BM-436).
+- **What a row carries:** the LOINC code and name as the cohort writes them, the
+  UCUM unit of the code's property, and Anchor region ids. The regions are read
+  through the region table above, so a row lights what an Anchor marker of that
+  region lights. No body system is assigned (D12, D14).
+- **No range, so no position:** no published reference interval for these codes is
+  in this repository or in Anchor's workbook. A range is added only with its
+  issuer, source and retrieval date, as Anchor records them.
+- **Units:** a reading shows in the unit it was recorded in and nothing is
+  converted. Where that is not the code's unit, the row says so.
+- **Never both:** a code that Anchor comes to list leaves this table.
+  `extra-labs.test.ts` fails until it does, and the read returns it as an Anchor
+  value only.
+
+| Set        | Code      | Name shown | Unit of the code   | In `synthea-v4-seed42`                                              | Lights               |
+| ---------- | --------- | ---------- | ------------------ | ------------------------------------------------------------------- | -------------------- |
+| Filtration | `33914-3` | eGFR       | `mL/min/{1.73_m2}` | 26 people, 907 readings: 453 in the code's unit and 454 in `mL/min` | kidney, renal pelvis |
+
+The counts are from the cohort's 37 patient files (content checksum
+`f4941fab…`, the cohort `evaluation/cohort-codes.v1.json` names), read on 28 Dec 2026. The names shown are the short names in
+`packages/warehouse/cohort-measure-names.ts`.
 
 ### Wearable vitals → body system (`vitals.ts`)
 

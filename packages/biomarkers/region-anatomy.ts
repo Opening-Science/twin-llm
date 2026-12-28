@@ -120,12 +120,17 @@ export type MarkerAnatomy = Readonly<{
   note?: string;
 }>;
 
-/** What a marker lights up: its mapped regions, unless D12 says it has no place. */
-export const markerAnatomy = (marker: Biomarker): MarkerAnatomy => {
-  if (UNRENDERABLE_IDS.has(marker.id)) return { targets: [], note: NO_SINGLE_LOCATION };
-  const mapped = marker.regionIds.map((region) => REGION_ANATOMY[region]);
+/** What a list of regions lights up; "No single body location" when none has a place. */
+export const regionsAnatomy = (regionIds: readonly AnchorRegionId[]): MarkerAnatomy => {
+  const mapped = regionIds.map((region) => REGION_ANATOMY[region]);
   const targets = mapped.flatMap((row) => (row.target ? [row.target] : []));
   if (targets.length === 0) return { targets: [], note: NO_SINGLE_LOCATION };
   const note = mapped.find((row) => row.target && row.note)?.note;
   return note ? { targets, note } : { targets };
 };
+
+/** What a marker lights up: its mapped regions, unless D12 says it has no place. */
+export const markerAnatomy = (marker: Biomarker): MarkerAnatomy =>
+  UNRENDERABLE_IDS.has(marker.id)
+    ? { targets: [], note: NO_SINGLE_LOCATION }
+    : regionsAnatomy(marker.regionIds);

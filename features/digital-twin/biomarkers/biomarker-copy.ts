@@ -9,6 +9,13 @@ import { type VitalId } from "@/packages/biomarkers/vitals";
  */
 export const BIOMARKERS_TAB = "Biomarkers";
 export const VITALS_GROUP = "Vitals";
+/** Lab values a record holds that Anchor does not list (`extra-labs.ts`). */
+export const OTHER_LABS_GROUP = "Other lab values";
+export const NOT_IN_ANCHOR = "Not in Anchor v3 · no published range on file";
+
+/** A reading in another unit than its code's: said, never converted. */
+export const recordedIn = (unit: string, codeUnit: string): string =>
+  `Recorded in ${unit}; the code's unit is ${codeUnit}`;
 export const NO_VALUE_SECTION = "Other Anchor biomarkers (no value)";
 
 /** How wearable sources that overlapped on a day were resolved (#464, docs/wearable-sources.md). */
@@ -17,13 +24,18 @@ export const SOURCE_ON_EVIDENCE = "Source chosen on published evidence";
 export const VALUE_HELD_BACK = "Held back";
 export const NO_SOURCE_CHOSEN = "No source chosen";
 
-/** Vitals are not Anchor markers, so they get their own part, and only when there are any. */
+/**
+ * Vitals and lab values outside Anchor are not Anchor markers, so each gets
+ * its own part, and only when there are any.
+ */
 export const valueCount = (
   withValues: number,
   anchorTotal: number,
   vitals: number,
+  otherLabs = 0,
 ): string =>
   `${withValues} with values · ${anchorTotal} in Anchor v3` +
+  (otherLabs > 0 ? ` · ${otherLabs} other lab value${otherLabs === 1 ? "" : "s"}` : "") +
   (vitals > 0 ? ` · ${vitals} vital${vitals === 1 ? "" : "s"}` : "");
 
 export const NO_PUBLISHED_RANGE = "No published range in Anchor v3";
@@ -49,8 +61,11 @@ export const organStatusLine = (status: OrganStatus): string =>
   `Range position: ${status.label} · ${POSITION_TEXT[status.position]}`;
 
 /** How the anatomy Highlight select names a highlight a row set. */
-export const highlightFromLabel = (kind: "marker" | "vital", label: string): string =>
-  `${kind === "vital" ? "From vital" : "From biomarker"}: ${label}`;
+export const highlightFromLabel = (
+  kind: "marker" | "vital" | "lab",
+  label: string,
+): string =>
+  `${kind === "vital" ? "From vital" : kind === "lab" ? "From lab value" : "From biomarker"}: ${label}`;
 
 export const LAB_SOURCE_LABEL = "Lab values from";
 export const COHORT_FAILED = "Could not load synthetic lab values.";

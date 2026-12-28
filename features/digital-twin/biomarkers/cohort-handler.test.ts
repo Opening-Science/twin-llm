@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { type AppendInput } from "@/packages/audit/append";
+import { EXTRA_LAB_LOINCS } from "@/packages/biomarkers/extra-labs";
 import { SUBJECT_SCOPE_VIOLATION } from "@/packages/query-tools/scope";
 
 import { COHORT_FAILED } from "./biomarker-copy";
@@ -136,7 +137,7 @@ describe("GET /api/biomarkers/cohort", () => {
 });
 
 describe("GET /api/biomarkers/cohort/:subjectRef", () => {
-  test("returns the newest value per Anchor LOINC and per vital, in one audited read", async () => {
+  test("returns the newest value per Anchor LOINC, per vital and per lab outside Anchor, in one audited read", async () => {
     const { deps, audits, asked } = fakeDeps();
     const res = await getValues(deps, "syn-b");
     expect(res.status).toBe(200);
@@ -169,13 +170,67 @@ describe("GET /api/biomarkers/cohort/:subjectRef", () => {
       },
     ];
     const rhythm = { day: "2025-03-01", afOnDay: true };
-    expect(await res.json()).toEqual({ values, vitals, rhythm });
+    // This person's record has no lab outside Anchor: an empty list, never missing.
+    const extraLabs: readonly unknown[] = [];
+    expect(await res.json()).toEqual({ values, vitals, extraLabs, rhythm });
     expect(asked).toEqual([
-      { ref: "syn-b", loincs: ["4548-4", "2571-8", "8867-4", "9279-1"] },
+      {
+        ref: "syn-b",
+        loincs: ["4548-4", "2571-8", "8867-4", "9279-1", ...EXTRA_LAB_LOINCS],
+      },
     ]);
     expect(
       audits.map((row) => [row.tool, row.subjectRef, row.result, row.rowCount]),
-    ).toEqual([[COHORT_VALUES_AUDIT_TOOL, "syn-b", { values, vitals, rhythm }, 4]]);
+    ).toEqual([
+      [COHORT_VALUES_AUDIT_TOOL, "syn-b", { values, vitals, extraLabs, rhythm }, 4],
+    ]);
+  });
+
+  test("a lab outside Anchor comes apart from the Anchor values, newest reading, and is counted", async () => {
+    const at = (iso: string) => new Date(iso);
+    const filtration: readonly CohortRow[] = [
+      {
+        id: "obs-7",
+        loinc: "33914-3",
+        value: 78.4,
+        unitUcum: "mL/min/{1.73_m2}",
+        effectiveAt: at("2023-06-02T08:00:00Z"),
+      },
+      {
+        id: "obs-8",
+        loinc: "33914-3",
+        value: 66.3,
+        unitUcum: "mL/min",
+        effectiveAt: at("2025-02-11T08:00:00Z"),
+      },
+    ];
+    const { deps, audits } = fakeDeps({
+      findValues: async () => [...ROWS, ...filtration],
+    });
+    const body = (await (await getValues(deps, "syn-a")).json()) as {
+      values: readonly { loinc: string }[];
+      extraLabs: readonly unknown[];
+    };
+    expect(body.values.map((row) => row.loinc)).toEqual(["4548-4", "2571-8"]);
+    // The unit is the reading's own; nothing is converted.
+    expect(body.extraLabs).toEqual([
+      {
+        loinc: "33914-3",
+        value: 66.3,
+        unitUcum: "mL/min",
+        effectiveAt: "2025-02-11T08:00:00.000Z",
+      },
+    ]);
+    expect(audits.map((row) => row.rowCount)).toEqual([5]);
+  });
+
+  test("a code Anchor lists stays an Anchor value, never an extra one", async () => {
+    const { deps, asked } = fakeDeps({ anchorLoincs: () => ["33914-3"] });
+    const body = (await (await getValues(deps, "syn-a")).json()) as {
+      extraLabs: readonly unknown[];
+    };
+    expect(asked[0]?.loincs.filter((code) => code === "33914-3")).toEqual(["33914-3"]);
+    expect(body.extraLabs).toEqual([]);
   });
 
   test("a vital code Anchor also lists is asked for once and returned in both", async () => {
@@ -184,7 +239,9 @@ describe("GET /api/biomarkers/cohort/:subjectRef", () => {
       values: readonly { loinc: string }[];
       vitals: readonly { loinc: string }[];
     };
-    expect(asked.map((call) => call.loincs)).toEqual([["8867-4", "9279-1"]]);
+    expect(asked.map((call) => call.loincs)).toEqual([
+      ["8867-4", "9279-1", ...EXTRA_LAB_LOINCS],
+    ]);
     expect(body.values.map((row) => row.loinc)).toEqual(["8867-4"]);
     expect(body.vitals.map((row) => row.loinc)).toEqual(["8867-4", "9279-1"]);
   });
