@@ -8,6 +8,8 @@
  * ref outside it, a real person's included, never gets a link.
  */
 
+import type { ToolCard } from "./conversation";
+
 /** A tool call of the turn, as streamed or stored. */
 export type PersonRefPart = Readonly<{ input?: unknown; output?: unknown }>;
 
@@ -66,6 +68,38 @@ export const personRefs = (
   return [...new Set(refs)].filter(
     (ref) => ref !== "" && text.includes(ref.toLowerCase()),
   );
+};
+
+type AskedCard = Pick<ToolCard, "args" | "state">;
+
+/**
+ * The person a step's card says its call asked about, once the call gave a
+ * result. A refused or failed call names nobody: it read nothing of theirs.
+ */
+export const cardSubject = (card: AskedCard): string | null =>
+  card.state === "done"
+    ? (card.args.find((arg) => arg.label === "Subject")?.value ?? null)
+    : null;
+
+/**
+ * The one person an answer is about although its text does not say so: the
+ * only person its calls asked about, unless the reply already names them
+ * (`named`, the answer's `personRefs`). A model often writes "this subject"
+ * and never repeats the ref, and then nothing in the text can be a link.
+ */
+export const unnamedSubject = (
+  tools: readonly AskedCard[],
+  named: readonly string[] | undefined,
+): string | null => {
+  const asked = new Set(
+    tools.flatMap((card) => {
+      const subject = cardSubject(card);
+      return subject === null ? [] : [subject.toLowerCase()];
+    }),
+  );
+  const [only] = [...asked];
+  if (asked.size !== 1 || only === undefined) return null;
+  return (named ?? []).some((ref) => ref.toLowerCase() === only) ? null : only;
 };
 
 /** The people of the list that this answer's calls read. */

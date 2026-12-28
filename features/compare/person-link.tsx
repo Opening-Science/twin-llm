@@ -16,8 +16,9 @@ import { loadCohortPeople } from "@/features/digital-twin/biomarkers/cohort-clie
 import { type DecorateText, RichText } from "@/infrastructure/rich-text";
 import { NewTabNote } from "@/infrastructure/ui-kit/new-tab-note";
 
-import type { ChatSettings, TurnState } from "./conversation";
+import type { ChatSettings, ToolCard, TurnState } from "./conversation";
 import {
+  cardSubject,
   type LinkedPeople,
   type LinkedPerson,
   NO_PEOPLE,
@@ -25,6 +26,7 @@ import {
   peopleOf,
   shortRef,
   splitPeople,
+  unnamedSubject,
   withoutCodeAroundRefs,
 } from "./person-links";
 
@@ -40,7 +42,7 @@ const PersonLinksContext = createContext<PersonLinks>({
   newTab: false,
 });
 
-/** Whether to read the list: a synthetic chat with an answer or a view about a person. */
+/** Whether to read the list: a synthetic chat with an answer, a call or a view about a person. */
 export const wantsPeople = (
   dataMode: ChatSettings["dataMode"],
   turns: readonly TurnState[],
@@ -50,6 +52,7 @@ export const wantsPeople = (
     turn.answers.some(
       (answer) =>
         (answer.personRefs?.length ?? 0) > 0 ||
+        (answer.tools ?? []).some((card) => cardSubject(card) !== null) ||
         (answer.views ?? []).some((view) => view.spec.subject !== null),
     ),
   );
@@ -120,6 +123,66 @@ const PersonLink = ({
     {newTab ? <NewTabNote /> : null}
   </Link>
 );
+
+/**
+ * Above an answer whose calls asked about one person its text never names:
+ * "About Synthetic person 3 · 080b06", so there is always a way to their
+ * page. Nothing when the text links them itself, or the list does not know them.
+ */
+export const AboutPerson = ({
+  tools,
+  refs,
+}: Readonly<{ tools: readonly ToolCard[]; refs: readonly string[] | undefined }>) => {
+  const { people, newTab } = useContext(PersonLinksContext);
+  const subject = unnamedSubject(tools, refs);
+  const person = subject === null ? undefined : people.get(subject);
+  return person === undefined ? null : (
+    <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+      About <PersonLink person={person} newTab={newTab} />
+    </p>
+  );
+};
+
+/** What a call read about a person, as a way to their page: "528 rows". */
+export const PersonPageLink = ({
+  personRef,
+  title,
+  children,
+}: Readonly<{ personRef: string; title?: string; children: ReactNode }>) => {
+  const { people, newTab } = useContext(PersonLinksContext);
+  const person = people.get(personRef.toLowerCase());
+  return person === undefined ? (
+    children
+  ) : (
+    <Link
+      href={subjectHref(person.ref)}
+      title={title ?? `${person.label}'s page`}
+      prefetch={false}
+      {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      className="hover:text-foreground underline underline-offset-2"
+    >
+      {children}
+      {newTab ? <NewTabNote /> : null}
+    </Link>
+  );
+};
+
+/**
+ * The person a step's call asked about, in its card: their name as a plain
+ * link that wraps with the card's other facts (the answer's pill does not fit
+ * a phone's card), or the ref as the call gave it for someone the list does
+ * not know.
+ */
+export const PersonArg = ({ personRef }: Readonly<{ personRef: string }>) => {
+  const person = usePerson(personRef);
+  return person === null ? (
+    personRef
+  ) : (
+    <PersonPageLink personRef={personRef} title={person.ref}>
+      {person.label} <span className="font-mono">· {shortRef(person.ref)}</span>
+    </PersonPageLink>
+  );
+};
 
 /**
  * An answer's text, prepared for its people, and a `decorate` that draws them;
