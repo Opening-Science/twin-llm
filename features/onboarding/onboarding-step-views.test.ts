@@ -100,6 +100,7 @@ describe("the features step (#1257)", () => {
     expect(markup.split(LOOKUPS_OFF_HERE)).toHaveLength(2);
     expect(features(false)).toContain("turn it on under \u201cGoes online\u201d");
     expect(markup).not.toContain("Safe default");
+    expect(markup).toContain("Anchor reference intervals");
     expect(switches(markup)).toHaveLength(8);
     expect(markup).not.toContain(HIDDEN_NOTE);
   });

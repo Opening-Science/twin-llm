@@ -203,7 +203,9 @@ export const FeaturesStep = ({
         {groups.some((group) => group.id === "online")
           ? "Nothing goes online until you turn it on under \u201cGoes online\u201d. "
           : null}
-        Change anytime in Settings, or from Get started in the sidebar.
+        The Anchor reference intervals on the Digital Twin page are not a chat feature, so
+        they have no switch. Change anytime in Settings, or from Get started in the
+        sidebar.
       </LaterNote>
     </div>
   );
