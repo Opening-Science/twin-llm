@@ -11,7 +11,8 @@ import type { AppendInput } from "@/packages/audit/append";
  * list of catalogue ids, never anything a person wrote.
  */
 
-export type SettingId = "twin-notes-loading" | "knowledge-sources" | "live-sources";
+export type SettingId =
+  "twin-notes-loading" | "knowledge-sources" | "live-sources" | "feature-switches";
 
 export type SettingValue = boolean | readonly string[];
 
