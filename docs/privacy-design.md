@@ -920,7 +920,9 @@ table truncated, and both `verify-cli --check` and the Lab card reported it
 
 Customize · Settings (`app/(shell)/customize/settings/page.tsx`, view in
 `features/settings/settings-view.ts`) lists every keep and withhold choice with one
-sentence, its safe default for the data mode and a Default badge. It adds no data type:
+sentence and its safe default for the data mode. The choices a person can switch are the
+feature switches, drawn in their groups ([feature-switches.md](feature-switches.md#where-the-switches-show));
+one that differs from its safe default reads Changed. It adds no data type:
 it reads `twinNotesOff`, `disabledSources`, `optedInSources` and `liveSources` on the
 onboarding profile and the learning consents, and saves through the actions those
 already had. Decisions (7 Nov and 9 Nov 2026):
@@ -939,8 +941,8 @@ already had. Decisions (7 Nov and 9 Nov 2026):
   reads Unavailable with its reason and is left out of the summary, and its gate still
   refuses at every call. Data mode and local-only mode are shown, never switched, from
   the browser.
-- Twin notes and knowledge sources on Settings, and the sources and live lookups the
-  first-run flow (/start) saves, go through `infrastructure/setting-save.ts`: a
+- Twin notes and knowledge sources on Settings, and the sources, live lookups and twin
+  notes the first-run flow (/start) saves, go through `infrastructure/setting-save.ts`: a
   `settings.set` audit row for each changed choice first, nothing stored if one fails.
   Live lookups on Customize · Connectors keep their own `live.sources.set` row.
 

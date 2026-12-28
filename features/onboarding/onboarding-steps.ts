@@ -88,6 +88,8 @@ export type OnboardingAnswers = Readonly<{
   disabledSources: readonly KnowledgeSourceId[];
   /** Live public lookups switched on (#6); none by default. */
   liveSources: readonly LiveSourceId[];
+  /** Twin notes are held back from chat; they load by default. */
+  twinNotesOff: boolean;
 }>;
 
 export type OnboardingState = Readonly<{
@@ -104,6 +106,7 @@ export const EMPTY_ANSWERS: OnboardingAnswers = {
   // The personal-data sources start off until the person turns them on (#507).
   disabledSources: OPT_IN_SOURCES,
   liveSources: [],
+  twinNotesOff: false,
 };
 
 export const isRoleId = (value: unknown): value is RoleId =>
@@ -124,6 +127,7 @@ export const normaliseAnswers = (raw: {
   readonly interest?: unknown;
   readonly disabledSources?: unknown;
   readonly liveSources?: unknown;
+  readonly twinNotesOff?: unknown;
 }): OnboardingAnswers => {
   const roles = Array.isArray(raw.roles) ? raw.roles : [];
   return {
@@ -133,6 +137,7 @@ export const normaliseAnswers = (raw: {
       typeof raw.interest === "string" ? raw.interest.slice(0, MAX_INTEREST_LENGTH) : "",
     disabledSources: normaliseDisabledSources(raw.disabledSources),
     liveSources: normaliseLiveSources(raw.liveSources),
+    twinNotesOff: raw.twinNotesOff === true,
   };
 };
 
@@ -140,8 +145,13 @@ export type OnboardingAction =
   | Readonly<{ type: "toggle-role"; role: RoleId }>
   | Readonly<{ type: "set-data-choice"; choice: DataChoiceId }>
   | Readonly<{ type: "set-interest"; interest: string }>
-  | Readonly<{ type: "set-disabled-sources"; disabled: readonly KnowledgeSourceId[] }>
-  | Readonly<{ type: "set-live-sources"; enabled: readonly LiveSourceId[] }>
+  | Readonly<{
+      type: "set-features";
+      features: Pick<
+        OnboardingAnswers,
+        "disabledSources" | "liveSources" | "twinNotesOff"
+      >;
+    }>
   | Readonly<{ type: "next"; skip?: readonly OnboardingStepId[] }>
   | Readonly<{ type: "back"; skip?: readonly OnboardingStepId[] }>;
 
@@ -198,18 +208,15 @@ export const onboardingReducer = (
         ...state,
         answers: { ...answers, interest: action.interest.slice(0, MAX_INTEREST_LENGTH) },
       };
-    case "set-disabled-sources":
+    case "set-features":
       return {
         ...state,
         answers: {
           ...answers,
-          disabledSources: normaliseDisabledSources(action.disabled),
+          disabledSources: normaliseDisabledSources(action.features.disabledSources),
+          liveSources: normaliseLiveSources(action.features.liveSources),
+          twinNotesOff: action.features.twinNotesOff,
         },
-      };
-    case "set-live-sources":
-      return {
-        ...state,
-        answers: { ...answers, liveSources: normaliseLiveSources(action.enabled) },
       };
     case "next":
       return { ...state, step: moveStep(state.step, 1, action.skip) };

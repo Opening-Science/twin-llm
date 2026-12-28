@@ -58,12 +58,12 @@ export const FEATURE_IDS = [
   "pubmed",
   "ensembl",
   "usage-statistics",
-  "street-map",
   "body-3d",
   "anatomy",
   "live-vitals",
   "your-day",
   "twin-recap",
+  "street-map",
   "kiosk",
   "scheduled-tasks",
   "activity-tray",
@@ -310,15 +310,6 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     need: "online",
   },
   {
-    id: "street-map",
-    group: "online",
-    label: "Street map in Twin Recap",
-    line: "Draw a walk on a street map in Twin Recap.",
-    initial: true,
-    guarded: true,
-    holder: CHOICES,
-  },
-  {
     id: "body-3d",
     group: "twin",
     label: "3D body",
@@ -361,6 +352,15 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     line: "Tell your days as a story of cards you can save.",
     initial: true,
     guarded: false,
+    holder: CHOICES,
+  },
+  {
+    id: "street-map",
+    group: "twin",
+    label: "Street map in Twin Recap",
+    line: "Draw a walk on a street map in Twin Recap. The map is read from files on this machine.",
+    initial: true,
+    guarded: true,
     holder: CHOICES,
   },
   {
@@ -432,6 +432,15 @@ export const featureSwitch = (id: FeatureId): FeatureSwitch => {
   if (found === undefined) throw new Error(`unknown feature: ${id}`);
   return found;
 };
+
+/**
+ * Whether Get started and Settings show a switch. A switch appears only once
+ * turning it off really stops the work. Today that is every switch held by a
+ * store that existed before this list; a switch held by the list of choices
+ * joins them when its feature asks `featureAllowed`.
+ */
+export const featureShown = (feature: FeatureSwitch): boolean =>
+  feature.holder.by !== "choices";
 
 /** A group's switches, in the list's order. */
 export const featuresOfGroup = (group: FeatureGroupId): readonly FeatureSwitch[] =>

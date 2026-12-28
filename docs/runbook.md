@@ -529,7 +529,7 @@ psql "$DATABASE_URL" -c "DELETE FROM onboarding_profiles USING users WHERE users
 ```
 
 2. Open `/`. It should land on `/start`, step 1 of 5.
-3. Pick a role and a data choice, Continue through Connect, Knowledge sources (turn one source off) and Where your data goes.
+3. Pick a role and a data choice, Continue through Connect, Choose your features (open a group and turn one feature off) and Where your data goes.
 4. On the last step type an interest and Continue.
 
 ```sh

@@ -106,7 +106,7 @@ The first-run starter questions go to the same provider, through the same `permi
 
 ## Live public lookups
 
-Two read-only tools look things up in public databases while a chat answers (#6). Both are off until the person switches them on, per source, on Customize · Connectors ("Live public lookups") or in the first-run flow's sources step. The choice is stored as an opt-in list (`onboarding_profiles.liveSources`), so a source added later is off too.
+Two read-only tools look things up in public databases while a chat answers (#6). Both are off until the person switches them on, per source, on Customize · Connectors ("Live public lookups"), on Settings, or in the first-run flow's "Choose your features" step. The choice is stored as an opt-in list (`onboarding_profiles.liveSources`), so a source added later is off too.
 
 | Tool             | Source       | Requests                                                                                         | What it returns                                                                                              |
 | ---------------- | ------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
