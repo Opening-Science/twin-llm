@@ -1,0 +1,174 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+  PERSONAL_READ_PURPOSES,
+  personalReadTool,
+} from "@/infrastructure/personal-read-audit";
+
+import {
+  ACCESS_LIMITS,
+  accessView,
+  type AccessRow,
+  type AccessTotal,
+  describeAccess,
+  PERSONAL_READ_LABELS,
+} from "./access-view";
+
+const at = (day: number, hour: number): Date =>
+  new Date(Date.UTC(2026, 11, day, hour, 0));
+
+const total = (tool: string, events: number, last: Date, rows = events): AccessTotal => ({
+  tool,
+  events,
+  rows,
+  first: at(1, 8),
+  last,
+});
+
+describe("an audit event's name in plain words", () => {
+  test("every personal read purpose has its own words", () => {
+    for (const purpose of PERSONAL_READ_PURPOSES) {
+      const described = describeAccess(personalReadTool(purpose));
+      expect(described.what).toBe(PERSONAL_READ_LABELS[purpose]);
+      expect(described.who).toBe("This app");
+    }
+  });
+
+  test("a page read is a read; a sync writes here, so it is a change", () => {
+    expect(describeAccess("personal.read.dashboard-page").group).toBe("Read");
+    expect(describeAccess("personal.read.sync-oura").group).toBe("Changed");
+  });
+
+  test("a read purpose added later is still shown, in its own words", () => {
+    expect(describeAccess("personal.read.sleep-page")).toEqual({
+      group: "Read",
+      who: "This app",
+      what: "Sleep page",
+    });
+  });
+
+  test("a name without a dot is a tool the model called in a chat", () => {
+    expect(describeAccess("hrv_trend")).toEqual({
+      group: "Read",
+      who: "The model, in a chat",
+      what: "Tool: hrv trend",
+    });
+  });
+
+  test("an unlock is whoever knew the passphrase, not 'you'", () => {
+    expect(describeAccess("vault.unlock").who).toBe("Whoever entered the passphrase");
+    expect(describeAccess("vault.recovery_used").who).toBe(
+      "Whoever entered the recovery code",
+    );
+    expect(describeAccess("vault.lock.idle")).toEqual({
+      group: "Lock",
+      who: "This app",
+      what: "Locked after no use",
+    });
+  });
+
+  test("a refusal is the app's, whatever it refused", () => {
+    expect(describeAccess("vault.unlock.refused")).toEqual({
+      group: "Refused",
+      who: "This app",
+      what: "Refused: vault unlock",
+    });
+    expect(describeAccess("genome.thread.export_refused").group).toBe("Refused");
+    expect(describeAccess("vitronic.write.refused").group).toBe("Refused");
+    expect(describeAccess("vault.locked.skip.bodyloop-upload")).toEqual({
+      group: "Refused",
+      who: "This app",
+      what: "Skipped while locked: bodyloop upload",
+    });
+  });
+
+  test("what left this machine points at the ledger below", () => {
+    expect(describeAccess("disclosure.hosted-model")).toEqual({
+      group: "Sent",
+      who: "This app",
+      what: "Listed under What left this machine (hosted model)",
+    });
+    expect(describeAccess("live.pubmed_search").group).toBe("Sent");
+    expect(describeAccess("thread.export").group).toBe("Sent");
+  });
+
+  test("consent, the phone and reference lookups are told apart", () => {
+    expect(describeAccess("learning.consent.withdraw").group).toBe("Consent");
+    expect(describeAccess("app.readings.stored").who).toBe("Your paired phone");
+    expect(describeAccess("app.link.moved.oura").what).toBe(
+      "Wearable link moved here (oura)",
+    );
+    expect(describeAccess("gbd.gbd_query").group).toBe("Reference");
+    expect(describeAccess("knowledge.knowledge_search").group).toBe("Reference");
+    expect(describeAccess("gbd.import").group).toBe("Changed");
+  });
+
+  test("a name nothing here knows is shown as it is, never hidden", () => {
+    expect(describeAccess("Some.New-Thing")).toEqual({
+      group: "Other",
+      who: "This app",
+      what: "Some.New-Thing",
+    });
+  });
+});
+
+describe("the view of one person's record", () => {
+  const totals: readonly AccessTotal[] = [
+    total("vault.unlock", 3, at(20, 9)),
+    total("hrv_trend", 4, at(19, 9), 120),
+    total("personal.read.dashboard-page", 1200, at(20, 10), 8400),
+    total("disclosure.hosted-model", 2, at(18, 9)),
+  ];
+  const latest: readonly AccessRow[] = [
+    { seq: 1209n, ts: at(20, 10), tool: "personal.read.dashboard-page", rowCount: 7 },
+    { seq: 1208n, ts: at(20, 9), tool: "vault.unlock", rowCount: 0 },
+  ];
+  const view = accessView(totals, latest);
+
+  test("reads come first, each kind by its latest event, then the rest", () => {
+    expect(view.totals.map((row) => row.key)).toEqual([
+      "personal.read.dashboard-page",
+      "hrv_trend",
+      "disclosure.hosted-model",
+      "vault.unlock",
+    ]);
+  });
+
+  test("totals are counted over every event, with grouped digits", () => {
+    expect(view.totals[0]).toMatchObject({
+      what: "Dashboard",
+      who: "This app",
+      group: "Read",
+      events: "1,200",
+      rows: "8,400",
+    });
+  });
+
+  test("says how many of all events the list shows", () => {
+    expect(view.shownOf).toBe("The latest 2 of 1,209 events.");
+    expect(accessView([total("vault.unlock", 2, at(20, 9))], latest).shownOf).toBeNull();
+  });
+
+  test("an event keeps its own name, for anyone checking the chain", () => {
+    expect(view.events[0]).toMatchObject({
+      key: "1209",
+      name: "personal.read.dashboard-page",
+      what: "Dashboard",
+      rows: "7",
+    });
+    expect(view.events[0]?.when).toContain("UTC");
+  });
+
+  test("nothing recorded gives an empty view", () => {
+    expect(accessView([], [])).toEqual({ totals: [], events: [], shownOf: null });
+  });
+});
+
+describe("what the record cannot show is said in words", () => {
+  test("another program, the wearable summary in a chat, and completeness", () => {
+    const text = ACCESS_LIMITS.join(" ");
+    expect(text).toContain("another program on this computer");
+    expect(text).toContain("wearable summary");
+    expect(text).toContain("cannot yet be shown to be complete");
+  });
+});
