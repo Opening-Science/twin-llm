@@ -4,7 +4,9 @@ import { ACCESS_LIMITS, type AccessView } from "./access-view";
  * Customize · Privacy, "Who read your data": what the audit chain recorded
  * for the signed-in person, one line per kind of event with running totals,
  * then the latest events. Names, times and row counts only. What the record
- * cannot show is printed with it. Server-rendered.
+ * cannot show is printed with it. Server-rendered. Below 40rem each line of
+ * the totals becomes a block of label and value pairs (`lab-table-stack`),
+ * so every column is read without scrolling sideways.
  */
 
 const TOTAL_COLUMNS = [
@@ -16,6 +18,9 @@ const TOTAL_COLUMNS = [
   "First (UTC)",
   "Last (UTC)",
 ] as const;
+
+/** A cell of words and numbers breaks between words only, never inside one. */
+const WORDS = "[overflow-wrap:normal]";
 
 export const AccessSection = ({ view }: Readonly<{ view: AccessView }>) => (
   <section aria-labelledby="access-heading" className="mt-10">
@@ -38,7 +43,7 @@ export const AccessSection = ({ view }: Readonly<{ view: AccessView }>) => (
       <p className="mt-4 text-sm">Nothing has been recorded for you yet.</p>
     ) : (
       <>
-        <div className="lab-table-wrap lab-table-fit mt-4">
+        <div className="lab-table-wrap lab-table-fit lab-table-stack mt-4">
           <table className="lab-table">
             <caption className="sr-only">Running totals per kind of event</caption>
             <thead>
@@ -54,12 +59,24 @@ export const AccessSection = ({ view }: Readonly<{ view: AccessView }>) => (
               {view.totals.map((row) => (
                 <tr key={row.key}>
                   <th scope="row">{row.what}</th>
-                  <td>{row.who}</td>
-                  <td>{row.group}</td>
-                  <td>{row.events}</td>
-                  <td>{row.rows}</td>
-                  <td className="whitespace-nowrap">{row.since}</td>
-                  <td className="whitespace-nowrap">{row.last}</td>
+                  <td data-label="Who" className={`sm:min-w-[7rem] ${WORDS}`}>
+                    {row.who}
+                  </td>
+                  <td data-label="Kind" className={WORDS}>
+                    {row.group}
+                  </td>
+                  <td data-label="Times" className={WORDS}>
+                    {row.events}
+                  </td>
+                  <td data-label="Rows" className={WORDS}>
+                    {row.rows}
+                  </td>
+                  <td data-label="First (UTC)" className="whitespace-nowrap">
+                    {row.since}
+                  </td>
+                  <td data-label="Last (UTC)" className="whitespace-nowrap">
+                    {row.last}
+                  </td>
                 </tr>
               ))}
             </tbody>
