@@ -5,6 +5,7 @@ import {
   featureGroupViews,
   featureSave,
   type FeatureViewFacts,
+  groupCountText,
   usableFeatureGroups,
   withFeature,
 } from "./feature-switch-view";
@@ -149,6 +150,23 @@ describe("what the server allows caps every switch", () => {
     expect(hidden).toBe(1);
     expect(groups.flatMap((group) => group.rows).map((entry) => entry.id)).not.toContain(
       "disease-figures",
+    );
+  });
+
+  test("a group's count line adds up with the rows under it", () => {
+    const textOf = (facts: FeatureViewFacts) =>
+      Object.fromEntries(
+        featureGroupViews(NO_CHOICES, facts).map((group) => [
+          group.id,
+          groupCountText(group),
+        ]),
+      );
+    expect(textOf(FACTS)).toMatchObject({ chat: "6 of 6 on", online: "0 of 2 on" });
+    expect(textOf({ ...FACTS, availability: availability(["gbd"]) }).chat).toBe(
+      "5 of 5 on, 1 unavailable",
+    );
+    expect(textOf({ ...FACTS, limits: { localOnly: true, appMode: false } }).online).toBe(
+      "None available here",
     );
   });
 

@@ -216,6 +216,17 @@ export const usableFeatureGroups = (
 };
 
 /** The one line for switches this machine cannot use yet. */
+/**
+ * The line beside a group's name: how many of its usable switches are on, and
+ * how many this server cannot use, so an open group's rows add up.
+ */
+export const groupCountText = (group: FeatureGroupView): string => {
+  if (group.total === 0) return "None available here";
+  const on = `${String(group.on)} of ${String(group.total)} on`;
+  const unavailable = group.rows.filter((row) => row.unavailable !== null).length;
+  return unavailable === 0 ? on : `${on}, ${String(unavailable)} unavailable`;
+};
+
 export const HIDDEN_FEATURES_NOTE =
   "More features show here once they're set up on this machine.";
 

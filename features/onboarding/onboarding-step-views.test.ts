@@ -13,7 +13,7 @@ import {
   LIVE_SOURCES_LOCAL_ONLY_NOTE,
 } from "@/infrastructure/live-sources";
 
-import { FeaturesStep, PurposeStep } from "./onboarding-step-views";
+import { FeaturesStep, LOOKUPS_OFF_HERE, PurposeStep } from "./onboarding-step-views";
 import { EMPTY_ANSWERS } from "./onboarding-steps";
 
 const purpose = (demo: boolean) =>
@@ -90,8 +90,16 @@ describe("the features step (#1257)", () => {
 
   test("in local-only mode one line stands for every lookup, with no group", () => {
     const markup = features(true);
-    expect(markup).not.toContain("Goes online</span>");
-    expect(markup.split(LIVE_SOURCES_LOCAL_ONLY_NOTE)).toHaveLength(2);
+    expect(markup).not.toContain("Goes online");
+    expect(LOOKUPS_OFF_HERE).toBe(
+      "Online lookups are off on this server: local-only mode sends nothing to public databases.",
+    );
+    expect(LIVE_SOURCES_LOCAL_ONLY_NOTE.toLowerCase()).toBe(
+      LOOKUPS_OFF_HERE.slice("Online lookups are ".length).toLowerCase(),
+    );
+    expect(markup.split(LOOKUPS_OFF_HERE)).toHaveLength(2);
+    expect(features(false)).toContain("turn it on under \u201cGoes online\u201d");
+    expect(markup).not.toContain("Safe default");
     expect(switches(markup)).toHaveLength(8);
     expect(markup).not.toContain(HIDDEN_NOTE);
   });

@@ -196,18 +196,21 @@ export const FeaturesStep = ({
         <p className="text-muted-foreground mt-2 text-xs">{HIDDEN_FEATURES_NOTE}</p>
       ) : null}
       {facts.limits.localOnly ? (
-        <p className="text-muted-foreground mt-2 text-xs">
-          Online lookups: {LIVE_SOURCES_LOCAL_ONLY_NOTE}
-        </p>
+        <p className="text-muted-foreground mt-2 text-xs">{LOOKUPS_OFF_HERE}</p>
       ) : null}
       <LaterNote>
-        A feature that is off is left out of every chat answer. Nothing goes online until
-        you turn it on under &ldquo;Goes online&rdquo;. Change anytime in Settings, or
-        from Get started in the sidebar.
+        A feature that is off is left out of every chat answer.{" "}
+        {groups.some((group) => group.id === "online")
+          ? "Nothing goes online until you turn it on under \u201cGoes online\u201d. "
+          : null}
+        Change anytime in Settings, or from Get started in the sidebar.
       </LaterNote>
     </div>
   );
 };
+
+/** One sentence for every lookup when this server sends nothing out. */
+export const LOOKUPS_OFF_HERE = `Online lookups are ${LIVE_SOURCES_LOCAL_ONLY_NOTE.charAt(0).toLowerCase()}${LIVE_SOURCES_LOCAL_ONLY_NOTE.slice(1)}`;
 
 const RESIDENCY_BADGE: Readonly<Record<ResidencyTone, StatusTone>> = {
   stays: "ok",

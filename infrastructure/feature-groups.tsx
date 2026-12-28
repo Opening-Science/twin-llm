@@ -2,7 +2,11 @@
 
 import { useId, useState } from "react";
 
-import type { FeatureGroupView, FeatureRow } from "./feature-switch-view";
+import {
+  type FeatureGroupView,
+  type FeatureRow,
+  groupCountText,
+} from "./feature-switch-view";
 import type { FeatureId } from "./feature-switches";
 import { cn } from "./ui";
 import { ConfirmStep, TURN_ON } from "./ui-kit/confirm-step";
@@ -31,7 +35,7 @@ export const FeatureGroups = ({
   busy?: boolean;
   /** A sentence per switch whose last save was refused. */
   errors?: Readonly<Partial<Record<FeatureId, string>>>;
-  /** Mark a switch that differs from what someone who never chose has. */
+  /** Say each switch's safe default, and whether it still has it or was changed. */
   showChanged?: boolean;
   onToggle: (id: FeatureId, on: boolean) => void;
 }>) => {
@@ -66,11 +70,7 @@ export const FeatureGroups = ({
                 )}
               />
               <span className="min-w-0 flex-1 text-sm font-medium">{group.label}</span>
-              <span className="metric shrink-0">
-                {group.total === 0
-                  ? "None here"
-                  : `${String(group.on)} of ${String(group.total)} on`}
-              </span>
+              <span className="metric shrink-0">{groupCountText(group)}</span>
             </button>
             <ul id={panelId} hidden={!isOpen} className="bg-background/40 pb-1">
               {group.rows.map((row) => (
@@ -129,20 +129,27 @@ const FeatureItem = ({
             {detail}
           </p>
         ))}
-        {row.unavailable !== null ? (
+        {row.unavailable !== null || row.partly || showChanged ? (
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <StatusBadge tone="off">Unavailable</StatusBadge>
-            <span className="text-muted-foreground text-xs">{row.unavailable}</span>
-          </p>
-        ) : row.partly || (showChanged && !row.isDefault) ? (
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-            {row.partly ? (
+            {showChanged ? (
+              <span className="metric">
+                Safe default: {row.safeDefault ? "On" : "Off"}
+              </span>
+            ) : null}
+            {row.unavailable !== null ? (
+              <>
+                <StatusBadge tone="off">Unavailable</StatusBadge>
+                <span className="text-muted-foreground text-xs">{row.unavailable}</span>
+              </>
+            ) : showChanged ? (
+              <StatusBadge tone={row.isDefault ? "ok" : "neutral"}>
+                {row.isDefault ? "Default" : "Changed"}
+              </StatusBadge>
+            ) : null}
+            {row.unavailable === null && row.partly ? (
               <span className="text-muted-foreground text-xs">
                 Partly on. Turn it off and on again to switch on every part.
               </span>
-            ) : null}
-            {showChanged && !row.isDefault ? (
-              <StatusBadge tone="neutral">Changed</StatusBadge>
             ) : null}
           </p>
         ) : null}
