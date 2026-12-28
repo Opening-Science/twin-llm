@@ -3,6 +3,7 @@
 import { type ReactNode } from "react";
 
 import {
+  CARD_TWO_COLUMNS,
   categoryTextClass,
   ComparisonPair,
   CumulativeDay,
@@ -37,7 +38,8 @@ export const Tag = ({
   kind,
   note,
 }: Readonly<{ kind: keyof typeof PROVENANCE_LABEL; note?: ReactNode }>) => (
-  <p className="text-muted-foreground flex items-center gap-2 text-xs">
+  // The note goes under the tag where it does not fit beside it.
+  <p className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
     <span className="provenance-tag" data-provenance={kind}>
       {PROVENANCE_LABEL[kind]}
     </span>
@@ -180,7 +182,7 @@ export const ScoreCard = ({
         }))}
       />
       {!headerProvenance && <Tag kind="derived" />}
-      <details className="text-muted-foreground text-xs">
+      <details className="text-muted-foreground mt-1 text-xs">
         <summary className="cursor-pointer">{COPY.howWorkedOut}</summary>
         <ul className="mt-2 flex list-disc flex-col gap-1 pl-4">
           {score.parts.map((part) => (
@@ -251,7 +253,7 @@ export const HeartCard = ({
       {compact && (
         <p className="text-muted-foreground text-xs">
           {soFar ? `${COPY.replayRange}: ` : null}
-          <span className="text-foreground font-mono font-semibold tabular-nums">
+          <span className="text-foreground font-mono font-bold tabular-nums">
             {formatNumber(low, 0)}–{formatNumber(high, 0)} bpm
           </span>
         </p>
@@ -335,9 +337,7 @@ export const StepsCard = ({
       sentence={sentence}
       interactive
     >
-      {showTotal && (
-        <p className="font-mono text-xl font-semibold tabular-nums">{total}</p>
-      )}
+      {showTotal && <p className="font-mono text-xl font-bold tabular-nums">{total}</p>}
       <CumulativeDay
         category="steps"
         compact={compact}
@@ -446,7 +446,9 @@ const Swatch = ({ className }: Readonly<{ className: string }>) => (
 export const CalendarLegend = ({
   notShown = false,
 }: Readonly<{ notShown?: boolean }>) => (
-  <ul className="text-muted-foreground mt-3 grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-xs">
+  <ul
+    className={`${CARD_TWO_COLUMNS} text-muted-foreground mt-3 gap-x-4 gap-y-2 font-mono text-xs`}
+  >
     <li className="flex items-center gap-1.5">
       <Swatch className={`${categoryTextClass("heart")} bg-current`} />
       {COPY.legend.measured}

@@ -1,10 +1,19 @@
 import { describe, expect, test } from "bun:test";
 
-import { timeseriesView } from "@/infrastructure/chat-view";
+import {
+  type ChatView,
+  tableView,
+  timeseriesView,
+  twinBodyView,
+} from "@/infrastructure/chat-view";
 import type { AppendInput } from "@/packages/audit/append";
 import type { QueryToolPorts } from "@/packages/query-tools/ports";
 
-import { type StoredAnswerRow, threadViewsOf } from "./thread-views";
+import {
+  type StoredAnswerRow,
+  threadViewsOf,
+  withoutWearableViews,
+} from "./thread-views";
 import { modelNoteOf } from "./show-view-tool";
 import {
   runListViews,
@@ -92,6 +101,48 @@ describe("threadViewsOf", () => {
       "Model C",
       "Model B",
     ]);
+  });
+});
+
+describe("withoutWearableViews: the wearable source is switched off", () => {
+  const shows = (view: ChatView) => ({ view, modelName: "Model A", at: null });
+  const table = (measure: string): ChatView =>
+    tableView({
+      spec: {
+        measure,
+        label: "Synthetic table",
+        unit: null,
+        window: { start: "2026-10-01", end: "2026-10-03" },
+        subject: null,
+        columns: [],
+        rows: [],
+        total: 0,
+      },
+      sourceAuditIds: [measure],
+    });
+  const body = twinBodyView({
+    spec: {
+      focus: "liver",
+      label: "Liver",
+      body: "self",
+      subject: null,
+      window: null,
+      unit: null,
+      organs: [],
+      n: 0,
+    },
+    sourceAuditIds: ["60"],
+  });
+
+  test("the person's own wearable charts go; everything else stays", () => {
+    const kept = [
+      cohortView,
+      table("gbd_profile.location"),
+      table("vitronic.property.body.bmi"),
+      body,
+    ].map(shows);
+    const gone = [sleepView, table("whoop.recovery.hrv")].map(shows);
+    expect(withoutWearableViews([...gone, ...kept])).toEqual(kept);
   });
 });
 

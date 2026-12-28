@@ -78,10 +78,6 @@
   scrollbar-gutter: stable;
 }
 
-.twin-header-actions .twin-day-date-picker {
-  position: static;
-}
-
 /* Twin Replay and Twin Recap on Your Twin; Your Day's date tools and Close
    replay in the same place, so the header keeps its height across both. */
 .twin-header-actions {
@@ -98,10 +94,6 @@
 
 .twin-header-actions > div:empty {
   display: none;
-}
-
-.twin-header-actions .twin-day-date-popover {
-  inset-inline: auto 0;
 }
 
 /* Too narrow for the title and Your Day's tools on one line: two rows on both
@@ -148,10 +140,21 @@
   }
 }
 
-.twin-workspace-controls {
-  max-height: min(24rem, 55svh);
-  overflow: auto;
-  overscroll-behavior-y: contain;
+/* On a phone the panel has no box of its own: the picture stays pinned at the top and the
+   page scrolls, so a swipe over the panel moves the page. The picked part's card is brought
+   into view under the picture, not behind it. */
+@container replay (max-width: 41.999rem) {
+  .twin-workspace[data-view="twin"] .twin-hero-stage {
+    position: sticky;
+    top: var(--page-block);
+    z-index: 5;
+    box-shadow: 0 0.75rem 1.25rem -0.75rem rgb(0 0 0 / 0.35);
+  }
+  .twin-workspace[data-view="twin"]
+    .twin-workspace-controls
+    :is(.twin-body-panel, button, a, input, select, summary, li) {
+    scroll-margin-top: calc(var(--page-block) + var(--twin-pane-height) + 1rem);
+  }
 }
 
 /* While the take-apart slider is offered, the stage stays pinned at the top
@@ -208,12 +211,77 @@
   }
 }
 
+/* In Your Twin the list has the panel's full height, so it is no scroll box: one with
+   `overscroll-contain` would swallow a swipe or a wheel turn over it. */
+.twin-workspace-controls .twin-body-panel-list {
+  overflow: visible;
+}
+
+/* Body | Organs and the slider stay at the panel's top while it scrolls, and the notices
+   go with the rest; on a phone the page scrolls and the picture has that place. */
+@container replay (min-width: 42rem) {
+  .twin-workspace-controls .twin-panel-top {
+    position: sticky;
+    /* The box's own padding is above it, so it pins to the edge, not a row lower. */
+    top: -0.75rem;
+    z-index: 4;
+    margin-block: -0.75rem;
+    padding-block: 0.75rem;
+    background: var(--card);
+  }
+  /* What is scrolled to stands under that group; its height is measured (bodyloop-avatar). */
+  .twin-workspace-controls
+    :is(.twin-body-panel, button, a, input, select, summary, li, [tabindex]):not(
+      .twin-panel-top *
+    ) {
+    scroll-margin-top: calc(var(--twin-panel-top, 8.75rem) + 0.25rem);
+  }
+}
+/* Where the picture is pinned over the panel, the group stands under the picture; in a
+   low window (a phone on its side) the two would cover the panel, so it scrolls away. */
+@container replay (min-width: 42rem) and (max-width: 61.999rem) {
+  .twin-workspace-controls:has(.take-apart-range) {
+    --twin-pinned: calc(var(--page-block) + min(var(--twin-pane-height), 45svh));
+    --twin-pinned-group: 0px;
+  }
+  .twin-workspace-controls:has(.take-apart-range) .twin-panel-top {
+    position: static;
+  }
+  .twin-workspace-controls:has(.take-apart-range)
+    :is(.twin-body-panel, button, a, input, select, summary, li, [tabindex]):not(
+      .twin-panel-top *
+    ) {
+    scroll-margin-top: calc(var(--twin-pinned) + var(--twin-pinned-group) + 0.25rem);
+  }
+  /* Not pinned itself here, so its own buttons keep clear of the picture too. */
+  @media (max-height: 47.999rem) {
+    .twin-workspace-controls:has(.take-apart-range) .twin-panel-top :is(button, input) {
+      scroll-margin-top: calc(var(--twin-pinned) + 0.25rem);
+    }
+  }
+  @media (min-height: 48rem) {
+    .twin-workspace-controls:has(.take-apart-range) {
+      --twin-pinned-group: var(--twin-panel-top, 8.75rem);
+    }
+    .twin-workspace-controls:has(.take-apart-range) .twin-panel-top {
+      position: sticky;
+      top: var(--twin-pinned);
+    }
+  }
+}
+
 @supports (animation-timeline: scroll()) {
-  .twin-workspace-controls {
-    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--twin-controls-fade));
-    animation: twin-controls-fade linear both;
-    animation-timeline: scroll(self);
-    animation-range: 0 2rem;
+  @container replay (min-width: 42rem) {
+    .twin-workspace-controls:not(:has(.twin-panel-top)) {
+      mask-image: linear-gradient(
+        to bottom,
+        transparent 0,
+        #000 var(--twin-controls-fade)
+      );
+      animation: twin-controls-fade linear both;
+      animation-timeline: scroll(self);
+      animation-range: 0 2rem;
+    }
   }
 }
 
@@ -419,15 +487,11 @@
 /* The pinned replay: one row of controls over the track, compact enough that
    the 3D stage keeps Your Twin's height above it. */
 .your-day-replay-bar {
-  @apply text-foreground px-3.5 py-2 not-dark:border-transparent;
+  @apply text-foreground rounded-xl px-3.5 py-2 not-dark:border-transparent;
 }
 
 .twin-replay-slot:not(:empty) {
   padding-top: 0.5rem;
-}
-
-.twin-timeline-panel {
-  @apply text-foreground @container p-4 not-dark:border-transparent @lg:p-5;
 }
 
 .twin-replay-entrance,
@@ -819,6 +883,73 @@
 }
 /* --- end Page widths and spacing (#460) --- */
 
+/* --- Design system tokens (docs/design-system.md) ---------------------------
+   Named roles for the spacing scale, the type scale, layers and the one float
+   shadow. Adding them changes nothing on screen: pages move onto them one area
+   at a time. Every space is on the 4 px grid; design-tokens.test.ts checks it. */
+:root {
+  /* Spacing roles. */
+  --space-inline: 0.5rem; /* 8 px: items side by side, a label and its field */
+  --space-row: 0.75rem; /* 12 px: rows in a list or a card */
+  /* A card's padding steps with the card's own width: under 20rem, from 20rem,
+     from 32rem (Tailwind's @xs and @lg container sizes). */
+  --card-pad-narrow: 0.75rem; /* 12 px */
+  --card-pad: 1rem; /* 16 px */
+  --card-pad-wide: 1.25rem; /* 20 px */
+  --panel-pad: 1rem; /* 16 px */
+  --card-gap: 0.75rem; /* 12 px: cards in a panel */
+  --card-gap-grid: 1rem; /* 16 px: cards in a page grid */
+
+  /* Layers, lowest first. Dialogs and modal sheets use the browser's top layer
+     and need no number. The kiosk keeps its own. */
+  --layer-raised: 10; /* sticky rows, buttons on the picture */
+  --layer-header: 20;
+  --layer-sidebar: 30;
+  --layer-overlay: 40; /* the sidebar peek, the drawer */
+  --layer-popover: 50;
+
+  /* The one shadow, only under things that float above the page: popovers,
+     menus, sheets, the buttons on the picture. Never on cards. */
+  --float-shadow: 0 0.25rem 1rem -0.25rem rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.08);
+}
+
+.dark {
+  /* On a dark page the lighter popover surface and its border carry the lift;
+     the shadow only deepens the edge. */
+  --float-shadow: 0 0.25rem 1rem -0.25rem rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.3);
+}
+
+@theme inline {
+  /* Spacing roles as classes: gap-inline, gap-row, p-card, p-card-narrow,
+     p-card-wide, p-panel. */
+  --spacing-inline: var(--space-inline);
+  --spacing-row: var(--space-row);
+  --spacing-card: var(--card-pad);
+  --spacing-card-narrow: var(--card-pad-narrow);
+  --spacing-card-wide: var(--card-pad-wide);
+  --spacing-panel: var(--panel-pad);
+
+  /* Type roles as classes, each with its own line height. Display and Readout
+     stay the existing .text-display and .text-readout; Hero and Chart axis stay
+     text-hero and text-axis from the chart kit. 12 px is the smallest text. */
+  --text-caption: 0.75rem; /* 12 px */
+  --text-caption--line-height: 1rem;
+  --text-interface: 0.875rem; /* 14 px */
+  --text-interface--line-height: 1.25rem;
+  --text-body: 1rem; /* 16 px */
+  --text-body--line-height: 1.5rem;
+  --text-title: 1rem; /* 16 px, Medium */
+  --text-title--line-height: 1.5rem;
+  --text-title--font-weight: 500;
+  --text-section: 1.25rem; /* 20 px */
+  --text-section--line-height: 1.625rem;
+  --text-figure: 1.5rem; /* 24 px, the headline number of a narrow card */
+  --text-figure--line-height: 2rem;
+
+  --shadow-float: var(--float-shadow);
+}
+/* --- end Design system tokens --- */
+
 /* --- Base ------------------------------------------------------------------ */
 
 @layer base {
@@ -988,7 +1119,7 @@
     @apply bg-muted;
   }
   .search-kbd {
-    @apply border-border rounded border px-1 py-px font-mono text-[0.6875rem];
+    @apply border-border text-caption rounded border px-1 py-px font-mono;
   }
 
   /* --- Export notice (#531, features/app-shell/export-notice.tsx) ---
@@ -1123,10 +1254,13 @@
   }
 
   /* A card-like framed area. */
+  /* A card (docs/design-system.md, "Cards and panels"): every card has the
+     20 px card corner. Framed things that are not cards (the prompt box, a
+     toast, the activity panel, the replay bar) keep 14 px in their own rules. */
   .surface {
     background-color: var(--card);
     border: 1px solid var(--border);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-card);
   }
 
   /* A quiet text link between related screens: "← Back to …", "Open this day". */
@@ -1137,7 +1271,7 @@
   /* Where a value comes from, beside the value. Measured has a solid edge,
      derived a dashed one, so the two differ without colour. */
   .provenance-tag {
-    @apply border-input text-muted-foreground inline-flex items-center rounded-full border px-2 py-0.5 text-[0.6875rem] font-medium;
+    @apply border-input text-muted-foreground text-caption inline-flex items-center rounded-full border px-2 py-0.5 font-medium;
   }
 
   .provenance-tag[data-provenance="derived"] {
@@ -1237,7 +1371,7 @@
      stretched across the screen. Its width follows the height at 9:16,
      between 20rem and 28rem, and a card too tall for a short window
      scrolls rather than clips. Phones in portrait keep the full screen. */
-  @media (min-width: 40rem) and (min-aspect-ratio: 1/1) {
+  @media (width >= 40rem) and (min-aspect-ratio: 1/1) {
     .recap-root {
       @apply place-items-center py-4;
     }
@@ -1334,7 +1468,7 @@
   }
 
   .recap-body {
-    @apply flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-6 pt-4 pb-4;
+    @apply relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-6 pt-4 pb-4;
     animation: recap-in 600ms ease-out;
   }
 
@@ -1370,6 +1504,26 @@
 
   .recap-fine {
     @apply text-muted-foreground text-xs;
+  }
+
+  /* The anatomy's credit, one line in the card's bottom margin: it takes no
+     room from the twin, however short the screen. */
+  .recap-credit {
+    @apply text-muted-foreground text-caption absolute inset-x-6 bottom-0 leading-4;
+  }
+
+  .recap-credit > p {
+    @apply truncate;
+  }
+
+  /* A card whose twin sweeps between body and organs shows both credits on
+     the way: it keeps a second line free, so neither covers its words. */
+  .recap-body:has(> .recap-hero > .recap-credit[data-lines="2"]) {
+    @apply pb-8;
+  }
+
+  .recap-credit a {
+    @apply underline underline-offset-2;
   }
 
   .recap-spacer {
@@ -1476,7 +1630,7 @@
   }
 
   .recap-street-map .maplibregl-ctrl-attrib {
-    @apply bg-card/80 text-muted-foreground text-[0.625rem];
+    @apply bg-card/80 text-muted-foreground text-caption;
   }
 
   .recap-street-map .maplibregl-ctrl-attrib a {
@@ -1753,7 +1907,8 @@
     @apply flex-1;
   }
 
-  .ten-days-board article > hr {
+  .ten-days-board article > hr,
+  .ten-days-board article > .card-inner > hr {
     @apply mt-auto;
   }
 
@@ -1774,12 +1929,24 @@
     @apply flex max-h-[88dvh] flex-col gap-3 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))];
   }
 
+  /* Docked (the View sheet): no dimmed page; about half the screen, so the body stays in
+     sight above it while it changes. */
+  .bottom-sheet-docked {
+    @apply fixed inset-x-0 top-auto bottom-0 z-40 max-h-[55dvh] shadow-[0_-0.5rem_1.5rem_rgb(0_0_0/0.18)];
+  }
+  .bottom-sheet-docked .bottom-sheet-body {
+    @apply max-h-[55dvh] gap-0 pt-2;
+  }
+  .bottom-sheet-handle {
+    @apply bg-border mx-auto mb-2 block h-1 w-10 shrink-0 rounded-full;
+  }
+
   /* ── The prompt bar on a phone (docs/phone-view.md) ── Below lg one row:
      +, the box and Send, in a rounded bar. The controls sit behind + in the
      ask sheet; a changed setting shows as a quiet chip above the bar. From
      lg none of this shows and the desktop bar is as it was. */
   .prompt-form {
-    @apply max-lg:gap-1 max-lg:rounded-[1.625rem] max-lg:p-1.5;
+    @apply rounded-xl max-lg:gap-1 max-lg:rounded-[1.625rem] max-lg:p-1.5;
   }
   .prompt-form button[type="submit"] {
     @apply max-lg:relative max-lg:size-10 max-lg:rounded-full max-lg:after:absolute max-lg:after:-inset-0.5 max-lg:after:content-[""];
@@ -1839,10 +2006,22 @@
   }
 
   .your-day-fixed-grid > * > article {
-    @apply h-full gap-1.5! overflow-y-auto p-3!;
+    @apply h-full overflow-y-auto;
   }
 
-  .your-day-grid > * > article > header {
+  /* A kit card keeps its padding and gaps on .card-inner, inside the frame,
+     and scrolls there, so its bottom padding stays in the scroll. */
+  .your-day-fixed-grid > * > article:not(:has(> .card-inner)),
+  .your-day-fixed-grid > * > article > .card-inner {
+    @apply gap-1.5! p-3!;
+  }
+
+  .your-day-fixed-grid > * > article > .card-inner {
+    @apply overflow-y-auto;
+  }
+
+  .your-day-grid > * > article > header,
+  .your-day-grid > * > article > .card-inner > header {
     @apply min-h-8 shrink-0;
   }
 
@@ -1890,7 +2069,14 @@
 
   /* Your Twin's four kit cards beside the body (#985). */
   .twin-kit-cards {
-    @apply grid gap-3 sm:grid-cols-2;
+    @apply grid gap-x-3 gap-y-4;
+    /* By the panel's own width, not the window's: beside the body the panel is
+       at most 24rem wide. A card is at least 17rem, and never more than two
+       to a row. */
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, max(17rem, calc(50% - 0.375rem))), 1fr)
+    );
   }
 
   .twin-kit-cards > div {
@@ -2333,7 +2519,7 @@
   }
 
   .task-notice-badge {
-    @apply bg-foreground text-background inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[0.625rem] leading-none;
+    @apply bg-foreground text-background text-caption inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono leading-none;
   }
 
   .task-toast-region {
@@ -2341,7 +2527,7 @@
   }
 
   .task-toast {
-    @apply pointer-events-auto flex flex-wrap items-center gap-3 px-4 py-3 shadow-lg;
+    @apply pointer-events-auto flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 shadow-lg;
   }
 
   /* ── Activity tray (docs/activity.md) ── its own block: the corner pill and
@@ -2388,11 +2574,11 @@
     @apply stroke-muted-foreground;
   }
   .activity-ring > span {
-    @apply text-foreground text-[0.6875rem] leading-none font-semibold tabular-nums;
+    @apply text-foreground text-caption leading-none font-medium tabular-nums;
   }
 
   .activity-panel {
-    @apply flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 p-4 shadow-lg;
+    @apply flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-xl p-4 shadow-lg;
   }
 
   .activity-list {
@@ -2504,7 +2690,7 @@
   }
 
   .setup-code {
-    @apply bg-muted text-foreground rounded px-1.5 py-0.5 font-mono text-[0.6875rem] break-all;
+    @apply bg-muted text-foreground text-caption rounded px-1.5 py-0.5 font-mono break-all;
   }
 
   .setup-link {
@@ -2813,14 +2999,14 @@
   }
 
   .twin-research-line {
-    @apply text-muted-foreground bg-card/80 pointer-events-none z-10 col-span-full row-start-3 mx-3 mb-2 justify-self-center rounded px-2 py-0.5 text-center text-[0.6875rem] leading-snug;
+    @apply text-muted-foreground bg-card/80 text-caption pointer-events-none z-10 col-span-full row-start-3 mx-3 mb-2 justify-self-center rounded px-2 py-0.5 text-center leading-snug;
   }
 
   /* On a phone the bottom is three rows, so nothing covers anything: the
      live lines and the pick card, then the panel buttons with the one open
      panel docked above them (at most 40% of the height), then the research
      line, however many lines it wraps to. */
-  @media (max-width: 639px) {
+  @media (width < 40rem) {
     .twin-environment {
       @apply grid-rows-[auto_minmax(0,1fr)_auto_auto_auto];
     }
@@ -2943,6 +3129,11 @@
     @apply bg-card/95 border-border absolute z-20 flex max-h-[calc(100%-1.5rem)] w-72 flex-col gap-1 overflow-y-auto rounded-md border p-3 shadow-sm;
   }
 
+  /* Inline the card is the top of the panel's Parts tab: no box over the picture. */
+  .twin-pick-card-panel {
+    @apply bg-muted/40 static mb-3 max-h-none w-auto overflow-visible border-0 shadow-none;
+  }
+
   /* The live lines and the card share the bottom on a phone: one column,
      lines above the card, so neither covers the other. Elsewhere the wrapper
      has no box and each keeps its own place. */
@@ -2950,7 +3141,7 @@
     display: contents;
   }
 
-  @media (max-width: 639px) {
+  @media (width < 40rem) {
     .twin-environment .twin-bottom-stack {
       @apply z-20 col-span-full col-start-1 row-start-3 mx-3 mb-2 flex max-h-[30vh] flex-col gap-2 overflow-y-auto;
     }
@@ -2964,7 +3155,7 @@
       @apply max-h-none shrink;
     }
 
-    .twin-pick-dot {
+    .twin-environment .twin-pick-dot {
       @apply hidden;
     }
   }
@@ -2992,7 +3183,7 @@
   }
 
   /* From 640 px up only; below, the phone dock rules decide the heights. */
-  @media (min-width: 640px) {
+  @media (width >= 40rem) {
     .twin-environment .twin-environment-panel:not(:has(.twin-body-panel)) {
       @apply max-h-[45vh] shrink-0;
     }
@@ -3015,8 +3206,8 @@
      The one panel with tabs beside the inline 3D view. From lg it sits in the
      view's row with the view's height; below lg it comes right under the
      view, before the kit cards, and grows with its content up to that height.
-     Either way its active tab panel is the only thing that scrolls: the tabs
-     and search stay put. The canvas in bodyloop-avatar.tsx reads the same two
+     Its active tab panel scrolls and the tabs and search stay put; from lg
+     long anatomy notices scroll in a small box of their own. The canvas in bodyloop-avatar.tsx reads the same two
      properties, so the view and the panel change height together. */
   :root {
     --twin-view-height: min(70vh, 640px);
@@ -3054,7 +3245,7 @@
 
   /* The tag beside a model a new chat starts with (features/models-screen). */
   .model-default-tag {
-    @apply border-input text-muted-foreground rounded-sm border px-1.5 py-px font-mono text-[0.625rem] tracking-[0.12em] uppercase;
+    @apply border-input text-muted-foreground text-caption rounded-sm border px-1.5 py-px font-mono tracking-[0.12em] uppercase;
   }
 
   /* Placeholder for content that is still loading. The instance sets size and
@@ -3068,13 +3259,13 @@
   }
 
   /* The `/twin` card in the chat (features/compare/twin-card.tsx): the Body
-     twin viewer in a compact, scrollable body. Collapsed, a one-line chip. */
+     twin viewer, as tall as its content. Collapsed, a one-line chip. */
   .compare-twin-card {
     @apply overflow-hidden;
   }
 
   .compare-twin-body {
-    @apply h-[min(440px,75vh)] overflow-y-auto overscroll-contain px-4 pb-4;
+    @apply px-4 pb-4;
   }
 
   .compare-twin-chip {
@@ -3099,7 +3290,7 @@
   }
 
   .voice-language {
-    @apply border-input text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring inline-flex h-7 min-w-9 items-center justify-center rounded-full border px-2 font-mono text-[0.6875rem] font-medium tracking-wide outline-none focus-visible:ring-2 disabled:opacity-50;
+    @apply border-input text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring text-caption inline-flex h-7 min-w-9 items-center justify-center rounded-full border px-2 font-mono tracking-wide outline-none focus-visible:ring-2 disabled:opacity-50;
   }
 
   .voice-talk {
@@ -3268,9 +3459,93 @@
   }
 }
 
+/* In a chat answer the card may be one of two or three side by side, too narrow for the
+   18rem panel beside the picture: below 40rem the picture and the panel stack, each the
+   card's width; a wide single answer keeps them side by side. Unlayered, so it wins over
+   the grid's column and row utilities. */
+@container pickers (width < 40rem) {
+  .compare-view-body .twin-view-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compare-view-body .twin-view-grid > * {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+/* A wide chat card: the side panel spans two rows, so the controls and folds under the
+   picture sit right below it in every state, and the picture keeps its own height. */
+@media (width >= 64rem) {
+  @container pickers (width >= 40rem) {
+    /* The last row takes the spanning panel's extra height, so the picture's row stays the
+       picture's own and what is under it follows right below. */
+    .compare-view-body .twin-view-grid {
+      align-items: start;
+      grid-template-rows: auto auto 1fr;
+    }
+    .compare-view-body .twin-view-grid > .twin-side-panel {
+      grid-row: 2 / span 2;
+    }
+  }
+}
+/* What floats in a chat card (the View button) stays in the card's own layer, so nothing
+   of it is drawn over the pinned ask area; an opened View scrolls clear of that area. On
+   the inline grid only: full screen drops that class, so it still covers the window. */
+.compare-view-body .twin-view-grid {
+  isolation: isolate;
+}
+.compare-view-body :is(.twin-view-face, .twin-view-button) {
+  scroll-margin-bottom: 12rem;
+}
+/* A chat card holds what every card shows, the pickers and the picture (about 450 px
+   measured in a narrow card, 375 px in a wide one), only while the twin loads (its loading
+   line) or once the picture shows; a card that ends without one (no WebGL, an error) lets
+   the height go. */
+.compare-view-body:has(.compare-view-loading, .wearables-hero) {
+  min-height: 440px;
+}
+@container viewbody (width >= 40rem) {
+  .compare-view-body:has(.compare-view-loading, .wearables-hero) {
+    min-height: 360px;
+  }
+}
+/* A narrow chat card (side by side from lg) stacks its loading placeholder as it stacks
+   the picture and panel: one 270 px block, not two, so the card does not shrink on load. */
+@container viewbody (width < 40rem) {
+  .compare-view-body .twin-viewport-ghost {
+    display: none;
+  }
+}
+/* Under the picture in a chat card: Follow day and Night playback share one row when they
+   fit; everything else takes the full width. */
+.compare-view-body .twin-under-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 0.5rem;
+}
+.compare-view-body .twin-under-stage > * {
+  flex-basis: 100%;
+}
+.compare-view-body .twin-under-stage > .twin-day,
+.compare-view-body .twin-under-stage > .twin-night {
+  flex-basis: auto;
+}
+/* The chat card's folds (Show me my day, Source): the picture's width and left edge, even
+   gaps, and a thin line between them, as between View's rows. */
+.twin-chat-fold {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.25rem;
+}
+.twin-chat-fold > .collapsible-panel-toggle {
+  padding-inline: 0;
+}
+
 /* Unlayered, so it wins over the viewer's own height utility: inside the
    chat card the 3D view is shorter than on the Digital Twin page. */
-.compare-twin-body .wearables-hero {
+.compare-view-body .wearables-hero,
+.compare-view-body .twin-viewport-size {
   height: 270px;
   min-height: 0;
 }
@@ -3428,7 +3703,7 @@
   position: relative;
   /* The body keeps one fixed height, so it never jumps between beats; the
      beat takes what is left. */
-  grid-template-rows: auto 41dvh minmax(0, 1fr) auto;
+  grid-template-rows: auto 39.5dvh minmax(0, 1fr) auto; /* 41 before the credit's third line */
   transition: grid-template-rows 0.6s ease;
   min-height: 100dvh;
   height: 100dvh;
@@ -3507,11 +3782,39 @@
   line-height: 1.45;
 }
 
-/* The anatomy's credit, under the footer line: the same small print, so a
-   visitor can read whose models the twin is drawn from. */
+/* The anatomy's credit, above the footer line: the same small print, so a
+   visitor can read whose models the twin is drawn from. An unseen copy of
+   the longest credit keeps its room from the start, so nothing moves as the
+   organs load, come and go. */
 .kiosk-credit {
-  margin-top: 0.35em;
+  display: grid;
+  margin-bottom: 0.35em;
   text-wrap: pretty;
+}
+
+.kiosk-credit::before {
+  content: attr(data-room);
+  visibility: hidden;
+}
+
+.kiosk-credit::before,
+.kiosk-credit > p {
+  grid-area: 1 / 1;
+}
+
+/* The synthetic body's credit, in the free corner beside its feet: over the
+   stage, not in the layout, so it takes no room from the beat's card. Narrow
+   enough to end before the feet on every kiosk size. */
+.kiosk-body-credit {
+  position: absolute;
+  bottom: 0.6em;
+  left: 4%;
+  width: 28%;
+  color: var(--muted-foreground);
+  font-size: clamp(0.8rem, 1.15vh, 3rem);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  pointer-events: none;
 }
 
 /* The day's beat, under the twin. */
@@ -3938,6 +4241,7 @@
       [role="tab"],
       [role="switch"],
       label:has(> input[type="checkbox"]),
+      label:has(> input[type="radio"]),
       .recap-side-item
     ) {
       min-height: 2.75rem;
@@ -4013,5 +4317,181 @@
   .recap-root .recap-card {
     border-width: 0;
     border-radius: 0;
+  }
+}
+
+/* View, the body panel's second face (redesign step 2, drawings 6-view-open and
+   phone/3-view-phone): rows of one height, the name left and the control on the right edge,
+   a thin line between groups. The button sits on the picture, bottom left. */
+.twin-view-button {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--background);
+  color: var(--foreground);
+  padding: 0.375rem 0.875rem 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+.twin-view-button[aria-expanded="true"] {
+  border-color: var(--primary);
+}
+.twin-view-button:focus-visible,
+.twin-view-back:focus-visible,
+.twin-view-row-button:focus-visible,
+.twin-view-square:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.twin-view-face {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+.twin-view-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  min-width: 0;
+  width: 100%;
+  text-align: left;
+}
+.twin-view-row-button {
+  cursor: pointer;
+  border-radius: var(--radius-sm, 0.375rem);
+}
+.twin-view-row-button:hover {
+  color: var(--foreground);
+}
+.twin-view-back {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: -0.375rem;
+  border-radius: 0.375rem;
+  color: var(--muted-foreground);
+}
+.twin-view-back:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.twin-view-square {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 1rem;
+}
+.twin-view-square:hover {
+  background: color-mix(in oklab, var(--muted) 80%, var(--foreground));
+}
+.twin-view-key {
+  border: 1px solid var(--border);
+  border-radius: 0.3125rem;
+  padding: 0 0.375rem;
+  font-family: inherit;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  color: var(--muted-foreground);
+}
+.twin-view-group {
+  border-top: 1px solid var(--border);
+}
+.twin-view-group-first {
+  border-top: 0;
+}
+.twin-view-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  min-width: 0;
+}
+.twin-view-subgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.625rem;
+}
+.twin-view-whole {
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0.5rem 0 0.75rem;
+  font-size: 0.9375rem;
+}
+/* The panel itself turns: everything but View hides while it is open (bodyloop-avatar),
+   and View lays out as the panel, under Body | Organs and the slider. */
+.twin-workspace-controls[data-view-open] > :not(.twin-view-layer) {
+  display: none;
+}
+.twin-view-layer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.twin-view-layer > hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 0;
+}
+/* The scan page's picture (redesign drawing 4-scan-page): one black stage, the card's
+   corner, with the direction on top, the slice between Right and Left, and View with the
+   slider at the foot. It carries .dark, so its controls take the dark theme's colours. */
+.scan-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-row);
+  border-radius: var(--radius-card);
+  background: #000; /* a CT picture is read on black, in both themes */
+  color: var(--foreground);
+  padding: var(--card-pad-narrow);
+}
+.scan-stage .segmented {
+  border-color: transparent;
+  background: rgb(255 255 255 / 0.1);
+}
+.scan-stage .segmented-item[aria-pressed="true"] {
+  background: #fff;
+  color: #000;
+}
+/* Here View sits in the stage's foot row, not over the picture. */
+.scan-stage .twin-view-button {
+  position: static;
+  box-shadow: none;
+}
+@media (width >= 40rem) {
+  .scan-stage {
+    padding: var(--card-pad);
+  }
+}
+/* On a phone or any touch screen the rows are taller for a finger; a phone shows no keys. */
+@media (pointer: coarse) {
+  .twin-view-row {
+    min-height: 2.75rem;
+  }
+}
+@media (width < 64rem) {
+  .twin-view-row {
+    min-height: 2.75rem;
+    font-size: 0.9375rem;
+  }
+  .twin-view-key {
+    display: none;
   }
 }

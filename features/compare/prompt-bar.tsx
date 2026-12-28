@@ -537,10 +537,6 @@ export const PromptBar = ({
         return;
       }
     }
-    if (event.key === "Escape" && connectOpen) {
-      setConnectOpen(false);
-      return;
-    }
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       if (streaming) onStop();
@@ -689,6 +685,7 @@ export const PromptBar = ({
             oura={wearables.oura}
             whoop={wearables.whoop}
             googleHealth={wearables.googleHealth}
+            returnFocus={box}
             onClose={() => setConnectOpen(false)}
           />
         </div>
@@ -848,7 +845,7 @@ export const PromptBar = ({
       >
         {(dialog) => (
           <div className="ask-sheet">
-            <h2 className="text-base font-semibold">{ASK_SHEET_TITLE}</h2>
+            <h2 className="text-base font-medium">{ASK_SHEET_TITLE}</h2>
             <div className="ask-row">
               <span>{ASK_ROW_LABELS.sources}</span>
               <button

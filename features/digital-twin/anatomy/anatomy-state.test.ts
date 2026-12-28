@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   anatomyReducer,
+  atlasShown,
   initialAnatomyState,
   preferredAtlas,
   type AnatomyState,
@@ -255,6 +256,32 @@ describe("preferredAtlas", () => {
       }),
     ).toBe("bodyparts3d");
     expect(preferredAtlas("hra-f", null)).toBe("hra-f");
+  });
+});
+
+describe("whether the atlas is on screen, for its notes and credit (#1289)", () => {
+  const organs = run(
+    initialAnatomyState,
+    { type: "depth", depth: 3 },
+    { type: "drawn", atlas: true },
+  );
+
+  test("from the press on Organs until the last of it is drawn on the way back", () => {
+    expect(atlasShown(initialAnatomyState, false)).toBe(false);
+    expect(atlasShown(run(initialAnatomyState, { type: "depth", depth: 3 }), false)).toBe(
+      true,
+    );
+    const leaving = run(organs, { type: "depth", depth: 0 });
+    expect(atlasShown(leaving, false)).toBe(true);
+    expect(atlasShown(run(leaving, { type: "drawn", atlas: false }), false)).toBe(false);
+  });
+
+  test("never while the CT reference stands in for it", () => {
+    expect(atlasShown(organs, true)).toBe(false);
+  });
+
+  test("the same news again changes nothing, so no frame redraws the page", () => {
+    expect(run(organs, { type: "drawn", atlas: true })).toBe(organs);
   });
 });
 

@@ -11,6 +11,7 @@ import { type AtlasId, ATLASES } from "@/packages/anatomy/manifest";
 
 import { AnatomyLayers } from "../anatomy/anatomy-layers";
 import { demoStanceFor } from "../anatomy/fitted-option";
+import { type SweepShows } from "../anatomy/sweep-step";
 import { useAnatomyView } from "../anatomy/use-anatomy-view";
 import {
   HEMISPHERE_GROUND,
@@ -21,7 +22,7 @@ import { initialAutoRotate } from "../scan-materials";
 import { BodyMotion } from "../motion/body-motion";
 import { bindRig } from "../motion/rig-map";
 import { BodyScan, ContextLossWatcher, ScanEnvironment } from "../scan-scene";
-import { kioskAtlasFor, kioskFullBodyVessels } from "./kiosk-atlas";
+import { KIOSK_UNLIT_OPACITY, kioskAtlasFor, kioskFullBodyVessels } from "./kiosk-atlas";
 import { kioskBodyUrl } from "./kiosk-body-url";
 import { KIOSK_BODY_MISSING, KIOSK_VIEW_LABEL } from "./kiosk-copy";
 import { type BeatFocus } from "../day/kiosk/beat-focus";
@@ -32,6 +33,7 @@ import {
   type TwinDrawn,
   twinDrawn,
 } from "./twin-capture";
+import { type DemoBake, type TwinShown, twinShown } from "./twin-shown";
 import { POSTER_TWIN } from "../recap/recap-save";
 
 const NO_MARKERS: Parameters<typeof BodyScan>[0]["markers"] = [];
@@ -101,6 +103,14 @@ const CaptureHook = ({
 type TwinState = "loading" | "ready" | "failed";
 
 /**
+ * The drawing follows its box on every frame while the box changes height (the
+ * stage glides for 0.6 s after a press, globals.css). The default waits for
+ * 50 ms without a change, so the body kept its old size through the glide and
+ * then jumped to the new one. Scrolling changes no size, so it is not measured.
+ */
+export const TWIN_RESIZE = { debounce: 0, scroll: false } as const;
+
+/**
  * The kiosk's twin: the synthetic demo body standing full length in a
  * portrait frame, turning slowly. Nothing on it is a person's: the body is
  * ANNY's baked demo mesh, and the view takes no input of its own (the kiosk
@@ -128,6 +138,8 @@ export const KioskTwin = ({
   clip,
   hraOrgans = true,
   onAtlas,
+  onShown,
+  onSweepShows,
 }: Readonly<{
   sex?: KioskSex;
   focus?: BeatFocus | null;
@@ -160,10 +172,17 @@ export const KioskTwin = ({
   hraOrgans?: boolean;
   /**
    * Told the atlas the organs are drawn from once it has loaded, and again if
-   * it changes: HRA, or BodyParts3D when HRA is not installed. For its credit
-   * (`ATLASES[id].attribution`). Opt-in.
+   * it changes: HRA, or BodyParts3D when HRA is not installed. Loaded is not
+   * drawn: `onShown` says what is on screen. Opt-in.
    */
   onAtlas?: (id: AtlasId) => void;
+  /**
+   * Told what is drawn now, the demo body, the organs or both, for the
+   * credits: NOTICE has each show whenever its model does (#1283). Opt-in.
+   */
+  onShown?: (shown: TwinShown) => void;
+  /** What the sweep draws, told from the frame itself, for a saved picture. Opt-in. */
+  onSweepShows?: (shows: SweepShows) => void;
   /**
    * A motion clip for the body, Your Twin's own Walk or Run (BodyMotion):
    * Twin Recap's Walking and running card. Opt-in; the kiosk never passes
@@ -240,6 +259,25 @@ export const KioskTwin = ({
   useEffect(() => {
     if (drawnAtlas !== null) onAtlas?.(drawnAtlas);
   }, [drawnAtlas, onAtlas]);
+  // A scan has no sweep, so it stays "body", and has no demo body to credit.
+  const [sweepNow, setSweepNow] = useState<SweepShows>("body");
+  const sweepShows = useCallback(
+    (shows: SweepShows) => {
+      onSweepShows?.(shows);
+      setSweepNow(shows);
+    },
+    [onSweepShows],
+  );
+  const bake: DemoBake | null = bodyUrl
+    ? null
+    : clip !== undefined && anatomy.rigged?.[body.id]
+      ? "rigged"
+      : "static";
+  const shown = useMemo(
+    () => twinShown({ body: state, bake, atlas: drawnAtlas, sweep: sweepNow }),
+    [state, bake, drawnAtlas, sweepNow],
+  );
+  useEffect(() => onShown?.(shown), [shown, onShown]);
 
   return (
     <div
@@ -254,6 +292,7 @@ export const KioskTwin = ({
         camera={camera}
         frameloop="demand"
         dpr={[1, 1.5]}
+        resize={TWIN_RESIZE}
         gl={{
           antialias: true,
           alpha: true,
@@ -321,6 +360,7 @@ export const KioskTwin = ({
           statureM={null}
           atlasId={anatomy.state.atlasId}
           standaloneVessels={hraOrgans && kioskFullBodyVessels(anatomy.state.atlasId)}
+          unlitOpacity={KIOSK_UNLIT_OPACITY}
           requested
           retry={anatomy.state.retry}
           targetDepth={anatomy.state.targetDepth}
@@ -332,6 +372,7 @@ export const KioskTwin = ({
           sweep={bodyUrl === null}
           arriveSwept={focus === null && layer === "organs"}
           onSweepRest={onSweepRest}
+          onSweepShows={sweepShows}
         />
       </Canvas>
       {state === "failed" ? (

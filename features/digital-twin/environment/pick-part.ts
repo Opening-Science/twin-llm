@@ -191,8 +191,10 @@ export type Picked = Readonly<{
   target: PickTarget;
   /** BodyParts3D heart and vessel hits can share the same target. */
   heart: boolean;
-  /** Where the ray met it, in world space, for the card to sit beside. */
-  point: readonly [number, number, number];
+  /** Where the ray met it, in world space, for the card to sit beside; null when an address picked it. */
+  point: readonly [number, number, number] | null;
+  /** A link asked for the CT reference, which is not installed: the card says so. */
+  ctMissing?: boolean;
 }>;
 
 export const heartPickDismissal = (

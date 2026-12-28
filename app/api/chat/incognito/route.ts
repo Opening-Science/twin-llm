@@ -10,7 +10,7 @@ import { resolveLanguageModel } from "@/features/chat/resolve-language-model";
 import { loadSessionAudit } from "@/features/chat/response/load-session-audit";
 import { loadWearableContext } from "@/features/chat/wearable-context";
 import { getLatestGoogleHealthSummary } from "@/features/google-health/connection";
-import { loadDisabledSources } from "@/features/onboarding/onboarding-store";
+import { loadChatDisabledSources } from "@/features/onboarding/onboarding-store";
 import { getLatestOuraSummary } from "@/features/oura/connection";
 import { findSkillFor } from "@/features/skills/user-skill-store";
 import { getLatestVitronicSummary } from "@/features/vitronic/connection";
@@ -46,14 +46,19 @@ export const POST = withUnlocked(
         exoscalePersonalData: exoscalePersonalData(env),
       };
     },
-    loadWearables: (mode, appUserId) =>
-      loadWearableContext(mode, appUserId, {
-        oura: getLatestOuraSummary,
-        whoop: getLatestWhoopSummary,
-        googleHealth: getLatestGoogleHealthSummary,
-        vitronic: getLatestVitronicSummary,
-      }),
-    loadDisabledSources,
+    loadWearables: (mode, appUserId, disabled) =>
+      loadWearableContext(
+        mode,
+        appUserId,
+        {
+          oura: getLatestOuraSummary,
+          whoop: getLatestWhoopSummary,
+          googleHealth: getLatestGoogleHealthSummary,
+          vitronic: getLatestVitronicSummary,
+        },
+        disabled,
+      ),
+    loadDisabledSources: loadChatDisabledSources,
     appendAudit: (input) => append(database(), input),
     findSkill: findSkillFor,
     randomId: () => crypto.randomUUID(),

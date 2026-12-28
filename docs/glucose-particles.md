@@ -84,4 +84,4 @@ Your Day links to these credits below the replay rather than displaying them ins
 
 BodyParts3D, (c) The Database Center for Life Science, licensed under CC Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/
 
-Derivative changes: measured illustrative particle routes and baked animation, particle mesh and material. Retain the source attribution on redistributed anatomy and derivatives. The repository records a pending upstream licence-confirmation caveat about the former CC BY-SA 2.1 JP licence; this asset does not resolve it. See [the anatomy licence notes](anatomy.md).
+Derivative changes: measured illustrative particle routes and baked animation, particle mesh and material. Retain the source attribution on redistributed anatomy and derivatives. BodyParts3D was earlier under CC BY-SA 2.1 JP; see [the anatomy licence notes](anatomy.md).

@@ -66,7 +66,7 @@ const StatusLine = ({ text }: Readonly<{ text: string }>) => (
 const WarningMark = () => (
   <span
     aria-hidden="true"
-    className="border-destructive text-destructive flex size-4 shrink-0 items-center justify-center rounded-full border text-[10px] leading-none font-bold"
+    className="border-destructive text-destructive text-caption flex size-4 shrink-0 items-center justify-center rounded-full border leading-none font-bold"
   >
     !
   </span>
@@ -264,6 +264,7 @@ export const AnswerColumn = ({
           text={text}
           sources={answer.numberSources ?? []}
           citeSources={answer.citeSources ?? []}
+          personRefs={answer.personRefs}
           prefix={prefix}
           cardIds={tools.map((card) => card.id)}
           onPress={(link) =>
@@ -293,6 +294,7 @@ export const AnswerColumn = ({
         attribution={attribution}
         document={document}
         withheld={withheld}
+        personRefs={answer.personRefs}
         {...(stats === null ? {} : { phoneFooter: stats })}
       />
     ) : null;

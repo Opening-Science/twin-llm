@@ -40,7 +40,7 @@ export const organPartLook = ({
   look,
   part,
   lit,
-  anyLit,
+  dim,
   base,
   mergedHeartWithoutMask,
 }: Readonly<{
@@ -48,7 +48,8 @@ export const organPartLook = ({
   look: AtlasLook;
   part: LookedPart & Readonly<{ system: OrganSystem }>;
   lit: boolean;
-  anyLit: boolean;
+  /** How far this part has turned to glass, 0 to 1 (`stepDim`). */
+  dim: number;
   /** The mode the layer would draw in without the look or the focus. */
   base: BlendMode;
   mergedHeartWithoutMask: boolean;
@@ -63,7 +64,7 @@ export const organPartLook = ({
       glucoseHeart: true,
     };
   }
-  const looked = lookOpacity(look, part, lit, anyLit);
+  const looked = lookOpacity(look, part, lit, dim);
   return {
     opacity: looked,
     mode: glassOrganMode(look, part, looked, base),

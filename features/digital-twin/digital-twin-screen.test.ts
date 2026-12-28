@@ -18,8 +18,9 @@ import {
   BODY_TWIN_NOTE,
   GENOME_EMPTY,
   GENOME_TWIN,
-  SOURCES_TITLE,
+  SOURCES_NOTE,
 } from "./twin-page-copy";
+import { SOURCE_FOLD } from "./view-face-copy";
 
 // Stub the router instead of providing Next's AppRouterContext: once another
 // file loads Next's server runtime, its require hook can hand this file and
@@ -116,7 +117,7 @@ const demoContext: TwinContext = {
   liveVitals: false,
 };
 
-/** One row of the body panel's Properties list. */
+/** One row of the body panel's Properties list, in Measurements. */
 const property = (label: string, value: string) =>
   `<span class="min-w-0 truncate">${label}</span>` +
   `<span class="shrink-0 tabular-nums">${value}</span>`;
@@ -178,7 +179,7 @@ describe("DigitalTwinScreen", () => {
       new RegExp(`<div role="tablist"[^>]*aria-label="${BODY_PANEL_LABEL}"`),
     );
     expect(markup).toMatch(
-      /<button[^>]*role="tab"[^>]*aria-selected="true"[^>]*>Properties<\/button>/,
+      /<button[^>]*role="tab"[^>]*aria-selected="true"[^>]*>Measurements<\/button>/,
     );
     expect(markup.match(/role="tabpanel"(?![^>]*hidden)/g)).toHaveLength(1);
     expect(markup).not.toContain("max-h-[");
@@ -217,15 +218,25 @@ describe("DigitalTwinScreen", () => {
     expect(markup).toContain("Inventory");
   });
 
-  test("the body twin comes first, then Sources, then the genome twin", () => {
-    const markup = html({ enabled: false }, bodyEmpty, demoContext);
-    const body = markup.indexOf(`>${BODY_TWIN}</h2>`);
-    const sources = markup.indexOf(`>${SOURCES_TITLE}</h2>`);
-    const genome = markup.indexOf(`>${GENOME_TWIN}</h2>`);
-    expect(body).toBeGreaterThan(-1);
-    expect(sources).toBeGreaterThan(body);
-    expect(genome).toBeGreaterThan(sources);
-    expect(markup).toContain(BODY_TWIN_NOTE);
+  test("the body twin comes first, with its sources in the Source fold, then the genome twin", () => {
+    for (const hero of [false, true]) {
+      const markup = html({ enabled: false }, bodyEmpty, demoContext, hero);
+      const body = markup.indexOf(`>${BODY_TWIN}</h2>`);
+      const source = markup.indexOf(`<span>${SOURCE_FOLD}</span>`);
+      // Closed at first, in the same place on the body page and off it.
+      expect(markup).toMatch(
+        new RegExp(`aria-expanded="false"[^>]*>\\s*<span>${SOURCE_FOLD}</span>`),
+      );
+      const note = markup.indexOf(SOURCES_NOTE.replaceAll("'", "&#x27;"));
+      const genome = markup.indexOf(`>${GENOME_TWIN}</h2>`);
+      expect(body).toBeGreaterThan(-1);
+      expect(source).toBeGreaterThan(body);
+      // At the foot: after the pickers and the view, not above them.
+      expect(source).toBeGreaterThan(markup.lastIndexOf("</select>"));
+      expect(note).toBeGreaterThan(source);
+      expect(genome).toBeGreaterThan(note);
+      expect(markup).toContain(BODY_TWIN_NOTE);
+    }
     expect(BODY_TWIN_NOTE).toBe(
       "A 3D body with reference anatomy and biomarkers. Not a statement about a person.",
     );
@@ -239,16 +250,10 @@ describe("DigitalTwinScreen", () => {
     expect(markup).toContain("<dd>No vitals for this subject.</dd>");
   });
 
-  test("no Sources section before the viewer reports its subject", () => {
-    expect(html({ enabled: false }, bodyEmpty)).not.toContain(`>${SOURCES_TITLE}</h2>`);
-  });
-
-  test("the hero Sources surface shows before a subject loads, with no replay buttons of its own", () => {
+  test("before the viewer reports its subject the fold has the body's credit, no sources", () => {
     const markup = html({ enabled: false }, bodyEmpty, undefined, true);
-    expect(markup).toContain("surface twin-timeline-panel");
-    expect(markup).toContain(`>${SOURCES_TITLE}</h2>`);
-    expect(markup).not.toContain("Go to Your Day");
-    expect(markup).not.toContain("See the last 10 days");
+    expect(markup).toContain(`<span>${SOURCE_FOLD}</span>`);
+    expect(markup).toContain("arXiv:2511.03589");
     expect(markup).not.toContain("<dt");
   });
 

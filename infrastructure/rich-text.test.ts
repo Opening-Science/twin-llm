@@ -26,10 +26,10 @@ describe("RichText blocks", () => {
   test("headings: # to h3, ## to h4, ### and #### to h5, closing hashes dropped", () => {
     expect(render("# One\n## Two **bold**\n### Three ###\n#### Four")).toBe(
       wrap(
-        `<h3 class="text-foreground font-semibold text-base">One</h3>` +
-          `<h4 class="text-foreground font-semibold text-[15px]">Two ${STRONG("bold")}</h4>` +
-          `<h5 class="text-foreground font-semibold text-sm">Three</h5>` +
-          `<h5 class="text-foreground font-semibold text-sm">Four</h5>`,
+        `<h3 class="text-foreground font-medium text-base">One</h3>` +
+          `<h4 class="text-foreground font-medium text-[15px]">Two ${STRONG("bold")}</h4>` +
+          `<h5 class="text-foreground font-medium text-sm">Three</h5>` +
+          `<h5 class="text-foreground font-medium text-sm">Four</h5>`,
       ),
     );
   });
@@ -131,7 +131,7 @@ describe("RichText blocks", () => {
       ),
     ).toBe(
       wrap(
-        `<h4 class="text-foreground font-semibold text-[15px]">Summary</h4>` +
+        `<h4 class="text-foreground font-medium text-[15px]">Summary</h4>` +
           P("Synthetic intro.") +
           TABLE(TH("A") + TH("B"), `<tr>${TD("1")}${TD("2")}</tr>`) +
           HR +

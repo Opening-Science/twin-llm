@@ -16,6 +16,7 @@ import type { ChatSettings, PromptSourceFacts, TurnState } from "./conversation"
 import { ConversationView } from "./conversation-view";
 import { EmptyState, IncognitoBanner } from "./empty-state";
 import { outputEntriesOf, OutputsPanel, useOutputsMode } from "./outputs-panel";
+import { PersonLinksProvider } from "./person-link";
 import { PromptBar } from "./prompt-bar";
 import { lastTurnEffort, lastTurnModelIds } from "./screen-rules";
 import { threadSubject, TwinCard, type TwinCardFocus } from "./twin-card";
@@ -160,75 +161,78 @@ export const CompareScreen = ({
         onAnswer={followSpoken}
       />
       <div className="compare-page">
-        <div
-          className={cn(
-            "mx-auto w-full flex-1 px-(--page-gutter) pt-(--page-block) pb-6",
-            "max-w-[calc(var(--page-wide)+2*var(--page-gutter))]",
-            hasPanel &&
-              (enlarged
-                ? "xl:grid xl:max-w-[calc(var(--page-wide)+31.5rem+2*var(--page-gutter))] xl:grid-cols-[minmax(0,1fr)_30rem] xl:items-start xl:gap-6"
-                : "xl:grid xl:max-w-[calc(var(--page-wide)+19.5rem+2*var(--page-gutter))] xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start xl:gap-6"),
-          )}
-        >
-          {hasPanel ? (
-            // The cell runs the whole thread's height, so the panel inside can
-            // stick in view as the thread scrolls (`.compare-outputs-panel`).
-            <div className="xl:col-start-2 xl:row-start-1 xl:self-stretch">
-              <OutputsPanel
-                entries={entries}
-                mode={outputsMode}
-                onMode={setOutputsMode}
-                enlargedId={enlargedId}
-                onEnlarge={setEnlargedId}
-                onOrganPick={pickOrgan}
-              />
-            </div>
-          ) : null}
-          <div className="min-w-0 xl:col-start-1 xl:row-start-1">
-            {empty ? (
-              <EmptyState incognito={incognito} showToggle={threadId === undefined} />
-            ) : (
-              <ConversationView
-                turns={turns}
-                catalog={catalog}
-                uncheckedAnswers={uncheckedAnswers}
-                twinAt={twinAt}
-                twinCard={
-                  <TwinCard
-                    threadId={conversation.threadId}
-                    dataMode={dataMode}
-                    bodyLoopConfigured={bodyLoopConfigured}
-                    prompts={turns.map((turn) => turn.prompt)}
-                    onClose={() => closeTwinCard(conversation.closeTwin, setTwinTurn)}
-                    onOrganPick={pickOrgan}
-                    focus={twinTurn}
-                  />
-                }
-                banner={incognito ? <IncognitoBanner /> : null}
-                compactCard={
-                  compact.card === null ? null : (
-                    <CompactDraftCard
-                      state={compact.card}
-                      onSaved={compact.saved}
-                      onClose={compact.close}
-                    />
-                  )
-                }
-                error={conversation.error}
-                onRetry={conversation.retry}
-                incognito={incognito}
-                localModelIds={localModelIds}
-                onChangeModel={conversation.changeModel}
-                onOrganPick={pickOrgan}
-              />
+        {/* The answers and the Outputs panel name a person the same way. */}
+        <PersonLinksProvider dataMode={dataMode} turns={turns} incognito={incognito}>
+          <div
+            className={cn(
+              "mx-auto w-full flex-1 px-(--page-gutter) pt-(--page-block) pb-6",
+              "max-w-[calc(var(--page-wide)+2*var(--page-gutter))]",
+              hasPanel &&
+                (enlarged
+                  ? "xl:grid xl:max-w-[calc(var(--page-wide)+31.5rem+2*var(--page-gutter))] xl:grid-cols-[minmax(0,1fr)_30rem] xl:items-start xl:gap-6"
+                  : "xl:grid xl:max-w-[calc(var(--page-wide)+19.5rem+2*var(--page-gutter))] xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start xl:gap-6"),
             )}
-            {empty && conversation.error !== null ? (
-              <p role="alert" className="text-destructive mt-6 text-center text-sm">
-                {conversation.error}
-              </p>
+          >
+            {hasPanel ? (
+              // The cell runs the whole thread's height, so the panel inside can
+              // stick in view as the thread scrolls (`.compare-outputs-panel`).
+              <div className="xl:col-start-2 xl:row-start-1 xl:self-stretch">
+                <OutputsPanel
+                  entries={entries}
+                  mode={outputsMode}
+                  onMode={setOutputsMode}
+                  enlargedId={enlargedId}
+                  onEnlarge={setEnlargedId}
+                  onOrganPick={pickOrgan}
+                />
+              </div>
             ) : null}
+            <div className="min-w-0 xl:col-start-1 xl:row-start-1">
+              {empty ? (
+                <EmptyState incognito={incognito} showToggle={threadId === undefined} />
+              ) : (
+                <ConversationView
+                  turns={turns}
+                  catalog={catalog}
+                  uncheckedAnswers={uncheckedAnswers}
+                  twinAt={twinAt}
+                  twinCard={
+                    <TwinCard
+                      threadId={conversation.threadId}
+                      dataMode={dataMode}
+                      bodyLoopConfigured={bodyLoopConfigured}
+                      prompts={turns.map((turn) => turn.prompt)}
+                      onClose={() => closeTwinCard(conversation.closeTwin, setTwinTurn)}
+                      onOrganPick={pickOrgan}
+                      focus={twinTurn}
+                    />
+                  }
+                  banner={incognito ? <IncognitoBanner /> : null}
+                  compactCard={
+                    compact.card === null ? null : (
+                      <CompactDraftCard
+                        state={compact.card}
+                        onSaved={compact.saved}
+                        onClose={compact.close}
+                      />
+                    )
+                  }
+                  error={conversation.error}
+                  onRetry={conversation.retry}
+                  incognito={incognito}
+                  localModelIds={localModelIds}
+                  onChangeModel={conversation.changeModel}
+                  onOrganPick={pickOrgan}
+                />
+              )}
+              {empty && conversation.error !== null ? (
+                <p role="alert" className="text-destructive mt-6 text-center text-sm">
+                  {conversation.error}
+                </p>
+              ) : null}
+            </div>
           </div>
-        </div>
+        </PersonLinksProvider>
         <div
           className={cn(
             "bg-background/80 z-10 px-(--page-gutter) pb-3 backdrop-blur",
@@ -236,7 +240,13 @@ export const CompareScreen = ({
             // subtitle from lg, so a narrow window never draws it over that text
             // (#1122); on a phone it stays pinned, so the suggestions opened with
             // "More" never push it out of view.
-            empty ? "max-lg:sticky max-lg:bottom-0" : "sticky bottom-0",
+            // With only the twin open the suggestions are still in this area, too tall to
+            // pin over the card, so it follows the card until the first question.
+            empty
+              ? "max-lg:sticky max-lg:bottom-0"
+              : turns.length === 0
+                ? undefined
+                : "sticky bottom-0",
             hasPanel &&
               (enlarged ? "xl:pr-[calc(30rem+3rem)]" : "xl:pr-[calc(18rem+3rem)]"),
           )}

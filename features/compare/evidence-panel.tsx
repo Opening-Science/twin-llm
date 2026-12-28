@@ -16,7 +16,6 @@ import {
 } from "@/infrastructure/response-document/copy";
 import type { ContractStateRow } from "@/infrastructure/response-document/contract-lines";
 import type { ResponseDocumentV1 } from "@/infrastructure/response-document/document-v1";
-import { RichText } from "@/infrastructure/rich-text";
 import { cn } from "@/infrastructure/ui";
 
 import {
@@ -25,6 +24,7 @@ import {
   panelContent,
   panelStartsOpen,
 } from "./evidence-lines";
+import { PersonText } from "./person-link";
 
 /**
  * The reasoning and evidence under a finished answer (SPEC 6): banners, a
@@ -82,6 +82,7 @@ export const EvidencePanel = ({
   attribution,
   document,
   withheld,
+  personRefs,
   contractStates,
   phoneFooter,
 }: Readonly<{
@@ -89,6 +90,8 @@ export const EvidencePanel = ({
   attribution: readonly EvidenceAttribution[];
   document: ResponseDocumentV1 | null;
   withheld: boolean;
+  /** The people the turn's calls read whom the reply names. */
+  personRefs?: readonly string[] | undefined;
   /** Interpreter contract states; no caller passes them today. */
   contractStates?: readonly ContractStateRow[];
   /**
@@ -135,7 +138,11 @@ export const EvidencePanel = ({
           <>
             {content.reasoning === null ? null : (
               <Section heading="Reasoning">
-                <RichText text={content.reasoning} className="text-muted-foreground" />
+                <PersonText
+                  text={content.reasoning}
+                  refs={personRefs}
+                  className="text-muted-foreground"
+                />
               </Section>
             )}
             <Section heading="Evidence">
@@ -179,7 +186,7 @@ export const EvidencePanel = ({
                   <Lines lines={content.uncertaintyReasons} />
                 )}
                 {content.uncertaintyStatement === null ? null : (
-                  <RichText text={content.uncertaintyStatement} />
+                  <PersonText text={content.uncertaintyStatement} refs={personRefs} />
                 )}
               </Section>
             )}
@@ -188,7 +195,7 @@ export const EvidencePanel = ({
             {content.toolCalls === null ? null : <p>{content.toolCalls}</p>}
             {content.uiContext.length === 0 ? null : (
               <Section heading={UI_CONTEXT_HEADING}>
-                <ul className="flex flex-col gap-0.5 font-mono text-[11px]">
+                <ul className="text-caption flex flex-col gap-0.5 font-mono">
                   {content.uiContext.map((line) => (
                     <li key={line}>{line}</li>
                   ))}
@@ -197,7 +204,7 @@ export const EvidencePanel = ({
               </Section>
             )}
             {content.contractLines.length === 0 ? null : (
-              <ul className="flex flex-col gap-0.5 font-mono text-[11px]">
+              <ul className="text-caption flex flex-col gap-0.5 font-mono">
                 {content.contractLines.map((line) => (
                   <li key={line}>{line}</li>
                 ))}

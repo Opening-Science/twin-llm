@@ -260,7 +260,7 @@ export function YourDayChart({
             className={
               kitStyle
                 ? "text-foreground flex items-center gap-2 font-sans text-sm"
-                : "text-sm font-semibold"
+                : "text-sm font-medium"
             }
           >
             {kitStyle ? (
@@ -400,7 +400,7 @@ export function YourDayChart({
               {presentation === "daily-summary" ? COPY.dailySummary : COPY.nightlySummary}
             </p>
           )}
-          <p className="text-4xl leading-tight font-semibold wrap-anywhere tabular-nums">
+          <p className="text-4xl leading-tight font-medium wrap-anywhere tabular-nums">
             {displayValue}
           </p>
           {band && (
@@ -411,7 +411,7 @@ export function YourDayChart({
           )}
         </div>
       ) : (
-        <p className="mt-3 text-3xl leading-none font-semibold tabular-nums in-[.your-day-fixed-grid]:mt-1 in-[.your-day-fixed-grid]:text-2xl">
+        <p className="mt-3 text-3xl leading-none font-medium tabular-nums in-[.your-day-fixed-grid]:mt-1 in-[.your-day-fixed-grid]:text-2xl">
           {displayValue}
         </p>
       )}
@@ -569,7 +569,7 @@ export function YourDayChart({
           </div>
           <div
             aria-hidden="true"
-            className={`text-muted-foreground relative mt-1 h-4 shrink-0 ${kitStyle ? "text-axis font-mono" : "text-[0.6875rem]"}`}
+            className={`text-muted-foreground relative mt-1 h-4 shrink-0 ${kitStyle ? "text-axis font-mono" : "text-caption"}`}
           >
             {ticks.map(({ time }, index) => (
               <span

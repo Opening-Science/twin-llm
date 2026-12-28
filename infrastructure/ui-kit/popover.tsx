@@ -23,6 +23,15 @@ export const PopoverTrigger = (props: ComponentProps<typeof RadixPopover.Trigger
   <RadixPopover.Trigger data-slot="popover-trigger" {...props} />
 );
 
+/** Where the panel opens when it has no trigger, e.g. one a typed command opens. */
+export const PopoverAnchor = (props: ComponentProps<typeof RadixPopover.Anchor>) => (
+  <RadixPopover.Anchor {...props} />
+);
+
+export const PopoverClose = (props: ComponentProps<typeof RadixPopover.Close>) => (
+  <RadixPopover.Close type="button" {...props} />
+);
+
 export const PopoverContent = ({
   className,
   align = "start",

@@ -66,7 +66,7 @@ export const recapCopy = (viewer: RecapViewer) => {
     title: "Twin Recap",
     open: "Twin Recap",
     openNote: `${who.Possessive} habits and numbers, card by card`,
-    synthetic: "Synthetic demo data · not clinical advice",
+    synthetic: "Synthetic data · not clinical advice",
     own: "Your own wearable data · not clinical advice",
     subject: "Wearable data from a linked device · not clinical advice",
     unavailable:
@@ -78,7 +78,7 @@ export const recapCopy = (viewer: RecapViewer) => {
      * "your own", as someone else may read it.
      */
     shareFooter: "TwinLLM · Personal wearable data · not clinical advice",
-    shareFooterSynthetic: "TwinLLM · Synthetic demo data · not clinical advice",
+    shareFooterSynthetic: "TwinLLM · Synthetic data · not clinical advice",
     notAdvice: "Ideas to try, not clinical advice",
     close: "Close Twin Recap",
     next: "Next card",

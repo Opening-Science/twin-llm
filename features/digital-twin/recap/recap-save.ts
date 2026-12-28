@@ -76,7 +76,7 @@ export const bigSizeOf = (
 
 /**
  * The footer's lines on a saved card: one when it fits inside the margins,
- * else split at its last " · " ("TwinLLM · Synthetic demo data" over "not
+ * else split at its last " · " ("TwinLLM · Synthetic data" over "not
  * clinical advice"), and only then word-wrapped.
  */
 export const footerLines = (
@@ -451,6 +451,8 @@ export type Poster = Readonly<{
   stats: readonly Readonly<{ label: string; value: string; color: string }>[];
   /** The small print at the foot; personal data when not given. */
   footer?: string;
+  /** The credit for the organs or the body the picture shows; none without a picture. */
+  credit?: string;
 }>;
 
 /** Where the poster's twin stands: about half the height, centred. */
@@ -523,6 +525,14 @@ export const drawPoster = (
 
   context.textAlign = "center";
   context.fillStyle = paint.soft;
+  if (poster.credit !== undefined) {
+    context.font = `400 20px ${paint.mono}`;
+    wrapLines(
+      poster.credit,
+      width - margin * 2,
+      (line) => context.measureText(line).width,
+    ).forEach((line, i) => context.fillText(line, width / 2, 1716 + i * 28));
+  }
   context.font = `400 32px ${paint.mono}`;
   footerLines(
     poster.footer ?? RECAP_COPY.shareFooter,

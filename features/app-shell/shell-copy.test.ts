@@ -24,6 +24,7 @@ describe("SHELL_COPY", () => {
     expect(SECTIONS.map(({ key }) => SHELL_COPY.en.sections[key])).toEqual([
       "TwinLLM",
       "Dashboard",
+      "Scans",
       "Digital Twin",
       "Customize",
       "Models",

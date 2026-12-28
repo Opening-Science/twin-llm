@@ -27,7 +27,8 @@ export type BarItem = Readonly<{
 
 const ROW = 28;
 const BAR = 8;
-const VALUE_SPACE = 52;
+/** Room after the longest bar for a seven-character count at the 13 px axis size. */
+const VALUE_SPACE = 62;
 /** The label's font size in pixels, as its text-[12px] class sets it. */
 const LABEL_FONT = 12;
 
@@ -98,7 +99,7 @@ export const BarList = ({
               <text
                 x={plotStart + barWidth + 6}
                 y={y + ROW / 2 + 4}
-                className="fill-muted-foreground font-mono text-[11px] tabular-nums"
+                className="fill-muted-foreground text-axis font-mono tabular-nums"
               >
                 {item.valueText}
               </text>

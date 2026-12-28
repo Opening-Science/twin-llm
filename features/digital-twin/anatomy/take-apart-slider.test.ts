@@ -10,14 +10,15 @@ import {
   apartViewOf,
   createTakeApartStore,
   TAKE_APART_START,
+  takeApartMissing,
 } from "./take-apart-store";
 
 describe("the take-apart slider", () => {
   test("a screen reader hears the stop, or the two stops it is between", () => {
-    expect(takeApartValueText(0)).toBe("Body");
+    expect(takeApartValueText(0)).toBe("Whole");
     expect(takeApartValueText(0.5)).toBe("Layers");
     expect(takeApartValueText(1)).toBe("Every piece");
-    expect(takeApartValueText(0.25)).toBe("Between Body and Layers");
+    expect(takeApartValueText(0.25)).toBe("Between Whole and Layers");
     expect(takeApartValueText(0.8)).toBe("Between Layers and Every piece");
   });
 
@@ -101,5 +102,25 @@ describe("the slider on an atlas other than HRA (the default male on BodyParts3D
   test("on HRA, or with HRA not installed, the atlas is left alone", () => {
     expect(apartAtlasStep({ ...base, shown: "hra-f", hra: "hra-f", t: 0.5 })).toBeNull();
     expect(apartAtlasStep({ ...base, missing: true, t: 0.5 })).toBeNull();
+  });
+});
+
+describe("which atlas Take apart is missing", () => {
+  const ALL = { bodyparts3d: true, "hra-f": true, "hra-m": true } as const;
+
+  test("both atlases installed, or the status not answered yet: none", () => {
+    expect(takeApartMissing(ALL, "hra-m")).toBeNull();
+    expect(takeApartMissing(null, "hra-m")).toBeNull();
+    // The other sex's atlas is not needed.
+    expect(takeApartMissing({ ...ALL, "hra-f": false }, "hra-m")).toBeNull();
+  });
+
+  test("BodyParts3D not installed: named for both bodies", () => {
+    expect(takeApartMissing({ ...ALL, bodyparts3d: false }, "hra-m")).toBe("bodyparts3d");
+    expect(takeApartMissing({ ...ALL, bodyparts3d: false }, "hra-f")).toBe("bodyparts3d");
+  });
+
+  test("this body's HRA atlas not installed: named first", () => {
+    expect(takeApartMissing({ ...ALL, "hra-m": false }, "hra-m")).toBe("hra");
   });
 });

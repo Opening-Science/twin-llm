@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { withoutTags } from "@/infrastructure/without-tags";
 import { organStatus } from "@/packages/biomarkers/organ-map";
 
+import { CT_REFERENCE_LINK_MISSING } from "../anatomy/anatomy-copy";
 import { markerRows } from "../biomarkers/biomarker-rows";
 import { cardPlacement, createAnchorStore, CARD_WIDTH_PX } from "./card-anchor";
 import {
@@ -15,7 +16,7 @@ import {
   NO_LINKED_BIOMARKERS,
   pickedLabel,
 } from "./environment-copy";
-import { cardFacts, PickCard, type PickCardProps } from "./pick-card";
+import { cardFacts, PartCard, PickCard, type PickCardProps } from "./pick-card";
 import { linkedRows, type Picked } from "./pick-part";
 
 const LIVER: Picked = {
@@ -51,6 +52,12 @@ const texts = (html: string, tag: string) =>
   );
 
 describe("PickCard", () => {
+  test("says so when a link asked for the CT reference, which is not installed", () => {
+    const html = render({ picked: { ...LIVER, ctMissing: true } });
+    expect(html.replaceAll("&#x27;", "'")).toContain(CT_REFERENCE_LINK_MISSING);
+    expect(render({ picked: LIVER })).not.toContain("CT scan view");
+  });
+
   test("a part: name, facts, donor-atlas note and its linked biomarkers", () => {
     const linked = linkedRows(LIVER.target, markerRows(null), "hra");
     const html = render({ picked: LIVER, linked, selectedId: "bm:BM-140" });
@@ -80,6 +87,31 @@ describe("PickCard", () => {
       "Range position: Gamma-GT (GGT) · Above the published range",
       NO_LINKED_BIOMARKERS,
     ]);
+  });
+
+  test("beside the point in full screen; in the panel with no place of its own inline", () => {
+    const card = (store: PickCardProps["store"] | null) =>
+      renderToStaticMarkup(
+        createElement(PartCard, {
+          picked: LIVER,
+          linked: linkedRows(LIVER.target, markerRows(null), "hra"),
+          organ: null,
+          selectedId: null,
+          store,
+          reveal: true,
+          onSelectRow: () => undefined,
+          onClose: () => undefined,
+        }),
+      );
+    const placed = card(createAnchorStore());
+    expect(placed).toContain('class="twin-pick-card" style="left:');
+    expect(placed).toContain("max-h-48");
+    const inPanel = card(null);
+    expect(inPanel).toContain('class="twin-pick-card twin-pick-card-panel"');
+    expect(inPanel).not.toContain("style=");
+    // The panel scrolls, so the card's list has no scroll box of its own.
+    expect(inPanel).not.toContain("max-h-48");
+    expect(texts(inPanel, "h3")).toEqual(["Liver"]);
   });
 
   test("a part with no linked marker says so", () => {

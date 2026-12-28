@@ -4,6 +4,7 @@ import type { OuraSummary } from "@/infrastructure/oura-types";
 import type { VitronicSummary } from "@/infrastructure/vitronic-types";
 import type { WhoopSummary } from "@/infrastructure/whoop-types";
 import { judgeByEvidence } from "@/infrastructure/open-twin-adapters/aggregate";
+import type { KnowledgeSourceId } from "@/infrastructure/knowledge-sources";
 import { resolveWearableSources } from "@/infrastructure/wearable-source-resolve";
 import type { SourceDecision } from "@/infrastructure/wearable-source-rules";
 
@@ -34,23 +35,37 @@ export const NO_WEARABLES: WearableContext = {
 };
 
 /**
+ * Whether the person switched off chat's use of their wearable readings
+ * ("Sleep, HRV, resting heart rate and workouts"). Off covers what the switch
+ * names: Oura, WHOOP and Google Health. A body scan has no switch of its own.
+ */
+export const wearableReadingsOff = (disabled: readonly KnowledgeSourceId[]): boolean =>
+  disabled.includes("wearable-analytics");
+
+const noSummary = async (): Promise<null> => null;
+
+/**
  * Synthetic mode answers from the synthetic cohort only, so a personal
  * wearable snapshot is never read, let alone put in the prompt. In personal
  * mode the snapshots go through the source rules (#464) before anything
- * reads them: where sources overlap, only the reading used is left.
+ * reads them: where sources overlap, only the reading used is left. With the
+ * wearable source switched off, no reading is loaded, so none can reach the
+ * prompt, the tools or an audit row.
  */
 export const loadWearableContext = async (
   mode: DataMode,
   appUserId: string,
   loaders: WearableLoaders,
+  disabled: readonly KnowledgeSourceId[],
 ): Promise<WearableContext> => {
   if (mode === "synthetic") return NO_WEARABLES;
+  const off = wearableReadingsOff(disabled);
 
   const [ouraSummary, whoopSummary, googleHealthSummary, vitronicSummary] =
     await Promise.all([
-      loaders.oura(appUserId),
-      loaders.whoop(appUserId),
-      loaders.googleHealth(appUserId),
+      (off ? noSummary : loaders.oura)(appUserId),
+      (off ? noSummary : loaders.whoop)(appUserId),
+      (off ? noSummary : loaders.googleHealth)(appUserId),
       loaders.vitronic(appUserId),
     ]);
   const { summaries, decisions } = resolveWearableSources(

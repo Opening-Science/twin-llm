@@ -35,7 +35,7 @@ const recordingLoaders = () => {
 describe("loadWearableContext", () => {
   test("synthetic mode reads no wearable snapshot and returns four nulls", async () => {
     const { calls, loaders } = recordingLoaders();
-    const context = await loadWearableContext("synthetic", "user-1", loaders);
+    const context = await loadWearableContext("synthetic", "user-1", loaders, []);
     expect(context).toEqual({
       ouraSummary: null,
       whoopSummary: null,
@@ -47,7 +47,7 @@ describe("loadWearableContext", () => {
 
   test("personal mode calls each loader once with the user id and passes values through", async () => {
     const { calls, loaders } = recordingLoaders();
-    const context = await loadWearableContext("personal", "user-1", loaders);
+    const context = await loadWearableContext("personal", "user-1", loaders, ["gbd"]);
     expect(context).toEqual({
       ouraSummary: oura,
       whoopSummary: whoop,
@@ -61,5 +61,20 @@ describe("loadWearableContext", () => {
       "googleHealth:user-1",
       "vitronic:user-1",
     ]);
+  });
+
+  test("with the wearable source off, Oura, WHOOP and Google Health are never read; a body scan is", async () => {
+    const { calls, loaders } = recordingLoaders();
+    const context = await loadWearableContext("personal", "user-1", loaders, [
+      "wearable-analytics",
+    ]);
+    expect(context).toEqual({
+      ouraSummary: null,
+      whoopSummary: null,
+      googleHealthSummary: null,
+      vitronicSummary: null,
+      sourceDecisions: [],
+    });
+    expect(calls).toEqual(["vitronic:user-1"]);
   });
 });

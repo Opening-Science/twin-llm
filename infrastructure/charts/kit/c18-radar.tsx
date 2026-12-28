@@ -1,6 +1,7 @@
 "use client";
 
 import { EMPTY_VALUE } from "@/infrastructure/format-measure";
+import { cn } from "@/infrastructure/ui";
 
 import {
   ChartFocusFrame,
@@ -10,7 +11,7 @@ import {
   mutedUnlessFocused,
   useChartFocus,
 } from "./chart-focus";
-import { invertedNote, radar, radarAxisAt } from "./kit-geometry";
+import { invertedNote, radar, radarAxisAt, radarCovered } from "./kit-geometry";
 import { ChartSvg, EMPTY_STROKE, LOADING_FILL, toneClass } from "./kit-parts";
 import type { RadarProps } from "./types";
 
@@ -23,6 +24,46 @@ export const radarHeight = (width: number): number => (width >= 400 ? 290 : 248)
 const ROOM = { x: 80, y: 40 };
 
 /**
+ * Which shape is which. The marks look like what they name (a dot as on the
+ * coloured shape, a thin line for the outline), so the key reads without colour;
+ * a screen reader hears it in words.
+ */
+const RadarKey = ({
+  category,
+  names,
+}: {
+  readonly category: RadarProps["category"];
+  readonly names: Readonly<{ value: string; reference: string | null }>;
+}) => (
+  <ul className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs">
+    <li className="flex items-center gap-1.5">
+      <span
+        aria-hidden
+        className={cn(
+          "inline-block size-2 shrink-0 rounded-full bg-current",
+          toneClass(category, false),
+        )}
+      />
+      <span className="sr-only">Coloured shape:</span>
+      {names.value}
+    </li>
+    {names.reference === null ? null : (
+      <li className="flex items-center gap-1.5">
+        <span
+          aria-hidden
+          className={cn(
+            "inline-block h-0.5 w-4 shrink-0 bg-current",
+            toneClass(category, true),
+          )}
+        />
+        <span className="sr-only">Grey outline:</span>
+        {names.reference}
+      </li>
+    )}
+  </ul>
+);
+
+/**
  * C18: how each part compares with the others, on three or more axes, each
  * scaled to its own maximum. Today is a filled polygon in the category
  * colour with dots at its vertices; the reference is a grey outline. Each
@@ -30,7 +71,8 @@ const ROOM = { x: 80, y: 40 };
  * shape, and a missing value is written as a dash. With readouts, a click or
  * tap pins the axis nearest the pointer (again to clear), hover previews it
  * and the arrow keys step round; the other vertices step back and the
- * readout names the focused one.
+ * readout names the focused one. With `names`, a key above the chart says
+ * which shape is which, and a line under it says when the two lie on each other.
  */
 export const Radar = ({
   category,
@@ -38,6 +80,8 @@ export const Radar = ({
   axes,
   label,
   defaultFocus,
+  names,
+  note: given,
 }: RadarProps) => {
   const live = state === "default" && axes.length >= 3 && axes.some((a) => a.readout);
   const focus = useChartFocus({
@@ -90,6 +134,15 @@ export const Radar = ({
                     strokeLinejoin="round"
                   />
                 ) : null}
+                {out.referencePoints.map((p, i) => (
+                  <circle
+                    key={i}
+                    cx={p.x}
+                    cy={p.y}
+                    r={3}
+                    className="fill-chart-reference"
+                  />
+                ))}
                 <g className={toneClass(category, false)}>
                   <path
                     d={out.value}
@@ -159,12 +212,33 @@ export const Radar = ({
     </ChartSvg>
   );
   // Inverted axes always come with a plain note, so further out is never read as higher.
-  const note = state === "default" ? invertedNote(axes) : null;
+  const covered =
+    names && radarCovered(axes)
+      ? "The two shapes almost match, so the grey line lies under the coloured one."
+      : null;
+  const note =
+    state === "default"
+      ? [given, covered, invertedNote(axes)].filter(Boolean).join(" ") || null
+      : null;
+  const key =
+    names && state === "default" ? (
+      <RadarKey
+        category={category}
+        names={{
+          value: names.value,
+          reference: axes.some((a) => a.reference != null) ? names.reference : null,
+        }}
+      />
+    ) : null;
   const name = label ?? "Parts compared";
   const noted = note ? <p className="text-muted-foreground text-xs">{note}</p> : null;
   if (!live) {
     return (
-      <ChartGroup label={name} className={noted ? "flex flex-col gap-2" : undefined}>
+      <ChartGroup
+        label={name}
+        className={key || noted ? "flex flex-col gap-2" : undefined}
+      >
+        {key}
         {chart}
         {noted}
       </ChartGroup>
@@ -172,6 +246,7 @@ export const Radar = ({
   }
   return (
     <div className="flex flex-col gap-2">
+      {key}
       <ChartReadout
         id={focus.readoutId}
         text={focused === null ? null : axes[focused]?.readout}

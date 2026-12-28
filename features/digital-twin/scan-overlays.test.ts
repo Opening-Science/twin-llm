@@ -129,7 +129,7 @@ describe("scan overlays", () => {
       ["custom", "Markers · Custom"],
       ["heights", "Heights"],
       ["distances", "Distances"],
-      ["crosssections", "Crosssections"],
+      ["crosssections", "Cross-sections"],
       ["angles", "Angles"],
     ]);
     expect(items.map((item) => item.swatchColor)).toEqual(items.map(() => undefined));

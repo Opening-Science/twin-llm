@@ -16,6 +16,7 @@ import {
   positionText,
   rangeBar,
   rangeText,
+  readingDates,
   readoutText,
   seriesDecimals,
   seriesDomain,
@@ -98,10 +99,88 @@ describe("view anchors and captions", () => {
       },
       sourceAuditIds: ["1"],
     };
-    expect(captionAside(view)).toBe("bpm · subject 29bbf012");
+    expect(captionAside(view)).toBe("bpm · subject 29bbf0");
+    expect(
+      captionAside(view, {
+        ref: "29bbf012-1111-4222-8333-444455556666",
+        label: "Synthetic person 2",
+      }),
+    ).toBe("bpm · Synthetic person 2 · 29bbf0");
     expect(
       captionAside({ ...view, spec: { ...view.spec, unit: null, subject: null } }),
     ).toBe("");
+  });
+});
+
+describe("where a chart's readings start or stop", () => {
+  const at = (...days: readonly string[]) => days.map((day) => ({ at: day, value: 1 }));
+  const years = { start: "2015-10-01", end: "2025-12-31" };
+
+  test("says so when they stop more than a month before the title's end", () => {
+    expect(readingDates(at("2015-10-21", "2025-08-27T19:24:59.000Z"), years)).toBe(
+      "readings to 27 Aug 2025",
+    );
+    expect(readingDates(at("2015-10-21", "2025-11-29"), years)).toBe(
+      "readings to 29 Nov 2025",
+    );
+  });
+
+  test("adds nothing when they fill the dates, to within a month", () => {
+    expect(readingDates(at("2015-10-21", "2025-11-30"), years)).toBe("");
+  });
+
+  test("says when they start late, or do both", () => {
+    expect(readingDates(at("2018-03-05", "2025-12-20"), years)).toBe(
+      "readings from 5 Mar 2018",
+    );
+    expect(readingDates(at("2018-03-05", "2020-02-01"), years)).toBe(
+      "readings 5 Mar 2018 – 1 Feb 2020",
+    );
+    expect(readingDates(at("2018-03-05"), years)).toBe("readings on 5 Mar 2018");
+  });
+
+  test("on a short chart a tenth of its dates is enough, but never one day", () => {
+    expect(readingDates(at("2026-01-01", "2026-01-28"), window)).toBe("");
+    expect(readingDates(at("2026-01-01", "2026-01-27"), window)).toBe(
+      "readings to 27 Jan 2026",
+    );
+    const week = { start: "2026-01-01", end: "2026-01-07" };
+    expect(readingDates(at("2026-01-01", "2026-01-06"), week)).toBe("");
+    expect(readingDates(at("2026-01-01", "2026-01-05"), week)).toBe(
+      "readings to 5 Jan 2026",
+    );
+  });
+
+  test("adds nothing without readings, outside the dates or for dates it cannot read", () => {
+    expect(readingDates([], years)).toBe("");
+    expect(readingDates(at("2015-09-01", "2026-02-01"), years)).toBe("");
+    expect(readingDates(at("soon"), years)).toBe("");
+    expect(readingDates(at("2018-03-05"), { start: "then", end: "now" })).toBe("");
+  });
+
+  test("the caption ends with it, for a chart over time only", () => {
+    const spec = {
+      measure: "8867-4",
+      label: "Heart rate",
+      unit: "/min",
+      window: years,
+      subject: null,
+    };
+    const base = { id: "view-1", title: "Heart rate", sourceAuditIds: ["1"] };
+    expect(
+      captionAside({
+        ...base,
+        kind: "chart.timeseries",
+        spec: { ...spec, points: at("2015-10-21", "2025-08-27") },
+      }),
+    ).toBe("bpm · readings to 27 Aug 2025");
+    expect(
+      captionAside({
+        ...base,
+        kind: "table",
+        spec: { ...spec, columns: [], rows: [], total: 0 },
+      }),
+    ).toBe("bpm");
   });
 });
 

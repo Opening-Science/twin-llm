@@ -30,7 +30,7 @@ export function PickerCard({
   const detailsId = `${dialogId}-${id}-details`;
   const details = (
     <span className="max-h-full min-w-0 overflow-hidden wrap-break-word">
-      <span id={nameId} className="line-clamp-1 text-sm font-semibold sm:line-clamp-2">
+      <span id={nameId} className="line-clamp-1 text-sm font-medium sm:line-clamp-2">
         {label}
       </span>
       <span id={detailsId} className="mt-0.5 block text-xs sm:mt-1">

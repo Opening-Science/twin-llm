@@ -35,6 +35,7 @@ export const SHELL_COPY: Translated<ShellCopy> = {
     sections: {
       home: "TwinLLM",
       dashboard: "Dashboard",
+      scans: "Scans",
       twin: "Digital Twin",
       customize: "Customize",
       models: "Models",
@@ -62,6 +63,7 @@ export const SHELL_COPY: Translated<ShellCopy> = {
     sections: {
       home: "TwinLLM",
       dashboard: "Übersicht",
+      scans: "Aufnahmen",
       twin: "Digitaler Zwilling",
       customize: "Anpassen",
       models: "Modelle",

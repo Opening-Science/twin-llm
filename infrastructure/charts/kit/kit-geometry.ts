@@ -782,8 +782,14 @@ export type Radar = Readonly<{
   /** Today's polygon and its vertices; a missing value sits at the centre. */
   value: string;
   points: readonly Point[];
-  /** The reference polygon; empty when no axis has a reference. */
+  /**
+   * The reference polygon; empty when no axis has a reference. When only some
+   * have one, it is the edges between neighbours that both do, never a line
+   * through the centre as if a missing reference were 0.
+   */
   reference: string;
+  /** The references that exist, marked on their own while the polygon is not whole. */
+  referencePoints: readonly Point[];
   anchors: readonly RadarAnchor[];
 }>;
 
@@ -822,11 +828,16 @@ export const radar = (
       value: "",
       points: [],
       reference: "",
+      referencePoints: [],
       anchors: [],
     };
   }
   const points = axes.map((a, i) => at(i, axisShare(a.value, a)));
-  const hasReference = axes.some((a) => finite(a.reference));
+  const references = axes.map((a, i) =>
+    finite(a.reference) ? at(i, axisShare(a.reference, a)) : null,
+  );
+  const known = references.filter((p): p is Point => p !== null);
+  const whole = known.length === n;
   return {
     centre,
     radius,
@@ -834,9 +845,15 @@ export const radar = (
     spokes: axes.map((_, i) => at(i, 1)),
     value: closed(points),
     points,
-    reference: hasReference
-      ? closed(axes.map((a, i) => at(i, axisShare(a.reference, a))))
-      : "",
+    reference: whole
+      ? closed(known)
+      : references
+          .flatMap((p, i) => {
+            const next = references[(i + 1) % n];
+            return p && next ? [linePath([p, next])] : [];
+          })
+          .join(" "),
+    referencePoints: whole ? [] : known,
     anchors: axes.map((_, i) => {
       const cos = Math.cos(angle(i));
       const sin = Math.sin(angle(i));
@@ -1034,6 +1051,24 @@ export const invertedNote = (axes: readonly RadarAxis[]): string | null => {
       : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`;
   return `For ${list}, further out means lower.`;
 };
+
+/** Shares this close draw as one line: about 2px on the largest radar. */
+const SAME_SHARE = 0.02;
+
+/**
+ * Whether the reference outline lies under the value's own line all the way
+ * round, so a reader sees one shape where there are two. False while any axis
+ * misses its value or reference.
+ */
+export const radarCovered = (axes: readonly RadarAxis[]): boolean =>
+  axes.length >= 3 &&
+  axes.every(
+    (a) =>
+      finite(a.value) &&
+      finite(a.reference) &&
+      // The small extra absorbs floating error, so a gap of exactly 0.02 counts.
+      Math.abs(axisShare(a.value, a) - axisShare(a.reference, a)) <= SAME_SHARE + 1e-9,
+  );
 
 /**
  * Up and Down on a streak grid: the same weekday a week earlier or later,

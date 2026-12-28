@@ -116,7 +116,7 @@ const StepMark = ({ state }: Readonly<{ state: StepState }>) => (
   <span
     aria-hidden
     className={cn(
-      "flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] leading-none",
+      "text-caption flex size-4 shrink-0 items-center justify-center rounded-full leading-none",
       state === "done" && "bg-foreground text-background",
       state === "now" && "border-foreground border-2 motion-safe:animate-pulse",
       state === "next" && "border-muted-foreground border",
