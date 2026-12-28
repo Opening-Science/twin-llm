@@ -22,6 +22,7 @@ import {
   splitPeople,
   unnamedSubject,
   withoutCodeAroundRefs,
+  writesRef,
 } from "./person-links";
 import { toolCardOf } from "./tool-cards";
 import { ToolSteps } from "./tool-steps";
@@ -316,7 +317,47 @@ describe("a saved answer", () => {
     expect(savedAnswer(row()).personRefs).toEqual([ANN, BEN]);
     expect(savedAnswer(row({ status: "STOPPED" })).personRefs).toEqual([]);
   });
+
+  test("a reopened answer whose reasoning alone wrote the ID still leads to the person (#1333)", () => {
+    const part = {
+      seq: 1,
+      tool: "trend",
+      input: { subject_ref: ANN },
+      output: { slope: 0.1 },
+      argsSha256: "a",
+      resultSha256: "b",
+      rowCount: 1,
+      at: "2026-12-25T00:00:00.000Z",
+    };
+    const answer = savedAnswer(
+      row({
+        text: "This synthetic research subject has a rising trend.",
+        reasoningText: `I read ${ANN} first.`,
+        toolParts: [part],
+      }),
+    );
+    // The stored list names them, because the reasoning did; the reply shows no link.
+    expect(answer.personRefs).toEqual([ANN]);
+    expect(answerHtml(answer.text, answer.personRefs)).not.toContain("Synthetic person");
+    expect(unnamedSubject(answer.tools ?? [], answer.text, answer.personRefs)).toBe(ANN);
+    const html = renderToStaticMarkup(
+      createElement(
+        PersonLinksValue,
+        { value: { people: PEOPLE, newTab: false } },
+        createElement(AboutPerson, {
+          tools: answer.tools ?? [],
+          text: answer.text,
+          refs: answer.personRefs,
+        }),
+      ),
+    );
+    expect(html).toContain("About");
+    expect(html).toContain(`href="/customize/data/cohort/subjects/${ANN}"`);
+    expect(links(html)).toBe(1);
+  });
 });
+
+const PLAIN = "This synthetic research subject has 528 readings.";
 
 /** A step's card as the stream and a saved answer both build it. */
 const card = (id: string, input: unknown, output: unknown): ToolCard => {
@@ -337,20 +378,34 @@ const windowOf = (ref: string, id = "call-1"): ToolCard =>
 describe("an answer that never writes the person's ref (#1333)", () => {
   test("is about the one person its calls asked about", () => {
     expect(cardSubject(windowOf(ANN))).toBe(ANN);
-    expect(unnamedSubject([windowOf(ANN)], [])).toBe(ANN);
-    expect(unnamedSubject([windowOf(ANN)], undefined)).toBe(ANN);
+    expect(unnamedSubject([windowOf(ANN)], PLAIN, [])).toBe(ANN);
+    expect(unnamedSubject([windowOf(ANN)], PLAIN, undefined)).toBe(ANN);
     expect(
-      unnamedSubject([windowOf(ANN), windowOf(ANN.toUpperCase(), "call-2")], []),
+      unnamedSubject([windowOf(ANN), windowOf(ANN.toUpperCase(), "call-2")], PLAIN, []),
     ).toBe(ANN);
     const listing = card("call-0", {}, { subjects: [{ subject_ref: BEN }] });
-    expect(unnamedSubject([listing, windowOf(ANN)], [])).toBe(ANN);
+    expect(unnamedSubject([listing, windowOf(ANN)], PLAIN, [])).toBe(ANN);
   });
 
   test("not when the text links them already, or the calls asked about two people", () => {
-    expect(unnamedSubject([windowOf(ANN)], [ANN])).toBeNull();
-    expect(unnamedSubject([windowOf(ANN)], [ANN.toUpperCase()])).toBeNull();
-    expect(unnamedSubject([windowOf(ANN), windowOf(BEN, "call-2")], [])).toBeNull();
-    expect(unnamedSubject([], [])).toBeNull();
+    expect(unnamedSubject([windowOf(ANN)], `About ${ANN}.`, [ANN])).toBeNull();
+    expect(
+      unnamedSubject([windowOf(ANN)], `About \`${ANN}\`.`, [ANN.toUpperCase()]),
+    ).toBeNull();
+    expect(
+      unnamedSubject([windowOf(ANN), windowOf(BEN, "call-2")], PLAIN, []),
+    ).toBeNull();
+    expect(unnamedSubject([], PLAIN, [])).toBeNull();
+  });
+
+  test("is decided from the reply shown: a ref only the reasoning wrote hides nothing", () => {
+    // A saved answer's list also holds what its reasoning named; the reply has no link then.
+    expect(unnamedSubject([windowOf(ANN)], PLAIN, [ANN])).toBe(ANN);
+    // Written only inside an address, the ref is not drawn as a link either.
+    expect(writesRef(`See /subjects/${ANN} for more.`, ANN)).toBe(false);
+    expect(unnamedSubject([windowOf(ANN)], `See /subjects/${ANN}.`, [ANN])).toBe(ANN);
+    // And a ref the text writes but no call read is not linked, so the line stays.
+    expect(unnamedSubject([windowOf(ANN)], `About ${ANN}.`, [])).toBe(ANN);
   });
 
   test("not from a call that was refused, found nothing, failed or still runs", () => {
@@ -372,16 +427,21 @@ describe("an answer that never writes the person's ref (#1333)", () => {
     for (const each of [refused, nothing, failed, running]) {
       if (each === null) throw new Error("no card");
       expect(cardSubject(each)).toBeNull();
-      expect(unnamedSubject([each], [])).toBeNull();
+      expect(unnamedSubject([each], PLAIN, [])).toBeNull();
     }
   });
 
-  const about = (tools: readonly ToolCard[], refs: readonly string[], people = PEOPLE) =>
+  const about = (
+    tools: readonly ToolCard[],
+    refs: readonly string[],
+    people = PEOPLE,
+    text = PLAIN,
+  ) =>
     renderToStaticMarkup(
       createElement(
         PersonLinksValue,
         { value: { people, newTab: false } },
-        createElement(AboutPerson, { tools, refs }),
+        createElement(AboutPerson, { tools, text, refs }),
       ),
     );
 
@@ -397,7 +457,7 @@ describe("an answer that never writes the person's ref (#1333)", () => {
   test("shows nothing for someone outside the list, in personal mode, or twice", () => {
     expect(about([windowOf(STRANGER)], [])).toBe("");
     expect(about([windowOf(ANN)], [], new Map())).toBe("");
-    expect(about([windowOf(ANN)], [ANN])).toBe("");
+    expect(about([windowOf(ANN)], [ANN], PEOPLE, `About ${ANN}.`)).toBe("");
   });
 
   test("the list is read once a call asked about someone", () => {

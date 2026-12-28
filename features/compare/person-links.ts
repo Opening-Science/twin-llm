@@ -83,12 +83,17 @@ export const cardSubject = (card: AskedCard): string | null =>
 
 /**
  * The one person an answer is about although its text does not say so: the
- * only person its calls asked about, unless the reply already names them
- * (`named`, the answer's `personRefs`). A model often writes "this subject"
- * and never repeats the ref, and then nothing in the text can be a link.
+ * only person its calls asked about, unless the reply shown already links
+ * them. A model often writes "this subject" and never repeats the ref, and
+ * then nothing in the text can be a link.
+ *
+ * Decided from `reply`, the text on screen, not from the answer's
+ * `personRefs` alone: a saved answer's list also holds a ref that only the
+ * reasoning wrote, and the reply then has no link to stand in for this one.
  */
 export const unnamedSubject = (
   tools: readonly AskedCard[],
+  reply: string,
   named: readonly string[] | undefined,
 ): string | null => {
   const asked = new Set(
@@ -99,7 +104,8 @@ export const unnamedSubject = (
   );
   const [only] = [...asked];
   if (asked.size !== 1 || only === undefined) return null;
-  return (named ?? []).some((ref) => ref.toLowerCase() === only) ? null : only;
+  const mayLink = (named ?? []).some((ref) => ref.toLowerCase() === only);
+  return mayLink && writesRef(reply, only) ? null : only;
 };
 
 /** The people of the list that this answer's calls read. */
@@ -160,4 +166,12 @@ export const splitPeople = (run: string, people: LinkedPeople): PersonPiece[] =>
   }
   if (last < run.length) pieces.push({ kind: "text", text: run.slice(last) });
   return pieces;
+};
+
+/** Whether `text` writes `ref` where the answer would draw it as a link. */
+export const writesRef = (text: string, ref: string): boolean => {
+  const one: LinkedPeople = new Map([[ref.toLowerCase(), { ref, label: "" }]]);
+  return splitPeople(withoutCodeAroundRefs(text, one), one).some(
+    (piece) => piece.kind === "person",
+  );
 };

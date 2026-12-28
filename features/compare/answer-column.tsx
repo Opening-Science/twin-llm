@@ -261,7 +261,7 @@ export const AnswerColumn = ({
         {document?.interpretation.kind === "narration" ? (
           <p className="text-eyebrow">{UNVERIFIED_NARRATION}</p>
         ) : null}
-        <AboutPerson tools={tools} refs={answer.personRefs} />
+        <AboutPerson tools={tools} text={text} refs={answer.personRefs} />
         <NumberText
           text={text}
           sources={answer.numberSources ?? []}

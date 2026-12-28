@@ -131,10 +131,16 @@ const PersonLink = ({
  */
 export const AboutPerson = ({
   tools,
+  text,
   refs,
-}: Readonly<{ tools: readonly ToolCard[]; refs: readonly string[] | undefined }>) => {
+}: Readonly<{
+  tools: readonly ToolCard[];
+  /** The reply as shown, without its reasoning. */
+  text: string;
+  refs: readonly string[] | undefined;
+}>) => {
   const { people, newTab } = useContext(PersonLinksContext);
-  const subject = unnamedSubject(tools, refs);
+  const subject = unnamedSubject(tools, text, refs);
   const person = subject === null ? undefined : people.get(subject);
   return person === undefined ? null : (
     <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
