@@ -1,3 +1,4 @@
+import { requestedSubjectLabel } from "@/features/compare/suggestions";
 import { createSuggestionsHandler } from "@/features/compare/suggestions-handler";
 import { wearableReadings } from "@/features/chat/show-view-tool";
 import { wearableReadingsOff } from "@/features/chat/wearable-context";
@@ -21,7 +22,8 @@ import { withUnlocked } from "@/infrastructure/vault-runtime";
  * Demo's first person in subject_ref order, as the Body twin numbers them;
  * the coverage read itself runs under the chat's scope and audit. A subject
  * page's "Ask about this subject" asks for its own subject instead; the scope
- * check in the coverage read decides whether it may be read.
+ * check in the coverage read decides whether it may be read. The heading
+ * names one of the Demo's people as the chat's link to them does.
  */
 export const GET = withUnlocked(
   createSuggestionsHandler({
@@ -29,7 +31,17 @@ export const GET = withUnlocked(
     dataMode: () => serverEnv().DATA_MODE,
     findSubject: async (requested) => {
       if (requested !== null) {
-        return { ref: requested, label: `Subject ${requested.slice(0, 6)}` };
+        const demo = await database().subject.findFirst({
+          where: { ...DEMO_SUBJECT_WHERE, subjectRef: requested },
+          select: { subjectRef: true },
+        });
+        const before =
+          demo === null
+            ? null
+            : await database().subject.count({
+                where: { ...DEMO_SUBJECT_WHERE, subjectRef: { lt: requested } },
+              });
+        return { ref: requested, label: requestedSubjectLabel(requested, before) };
       }
       const first = await database().subject.findFirst({
         where: DEMO_SUBJECT_WHERE,
