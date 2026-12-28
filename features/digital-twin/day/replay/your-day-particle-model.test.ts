@@ -139,3 +139,19 @@ test("over a range a lab's last result carries over from earlier days; on one da
     labParticleReadings(chart, "2026-10-26", true).map(({ value }) => value),
   ).toEqual([120]);
 });
+
+test("LDL and CRP leave the liver and light it; glucose keeps the authored flow", () => {
+  const crp = { ...row, label: "CRP", unit: "mg/L" };
+  for (const source of [observationParticleSource(row), observationParticleSource(crp)]) {
+    expect(source).toMatchObject({ origin: "liver", glow: true, speed: 1.2 });
+  }
+  const glucose = observationParticleSource({
+    ...row,
+    label: "Glucose",
+    unit: "mg/dL",
+    code: "2345-7",
+    codeSystem: LOINC_SYSTEM,
+  });
+  expect(glucose?.kind).toBe("glucose");
+  expect(glucose && "origin" in glucose).toBe(false);
+});

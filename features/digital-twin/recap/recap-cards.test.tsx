@@ -87,7 +87,7 @@ describe("RecapCardBody", () => {
     );
     for (const period of RECAP_PERIODS) expect(html).toContain(`period=${period}`);
     expect(html).toMatch(/aria-current="page"[^>]*>30d</);
-    expect(html).toContain("Synthetic demo data");
+    expect(html).toContain("Synthetic data");
     expect(html).toContain("Twin Recap");
   });
 

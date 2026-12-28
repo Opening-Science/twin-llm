@@ -47,7 +47,7 @@ test("plots sensor runs without bridging gaps and labels the cursor, units and p
     /<header[^>]*>.*Daily range.*mg\/dL.*Remove Sensor glucose chart.*<\/header>/,
   );
   expect(html).toMatch(
-    /<div class="sr-only"><p>Synthetic demo<\/p><p>measured.*Synthetic glucose sensor.*data gap.*<\/div>/,
+    /<div class="sr-only"><p>Synthetic data<\/p><p>measured.*Synthetic glucose sensor.*data gap.*<\/div>/,
   );
   expect(html).toMatch(/aria-valuetext="00:00 UTC\+01:00, \d+ mg\/dL"/);
   expect(html.match(/<polyline/g)).toHaveLength(2);
