@@ -17,18 +17,30 @@ export type HintInput = Readonly<{
   problem: string | null;
   /** The mode's one-line description. */
   modeLine: string;
+  /** The mode's name, as its chip shows it. */
+  modeLabel: string;
 }>;
 
 export const INCOGNITO_HINT = "Incognito: local models only, and nothing is saved.";
 export const INCOGNITO_NOWHERE =
   "Incognito has nowhere to go: no model runs on this machine.";
 
-const droppedLine = ({
-  dropped,
-  remaining,
-}: Readonly<{ dropped: number; remaining: number }>): string =>
+/** Said when none of the thread's models is left; the chat has already moved to a mode. */
+const ALL_DROPPED = "This thread's models are no longer offered.";
+
+/**
+ * With none left the chat has already fallen back to a mode that answers, so
+ * the line says so calmly and names that mode, whose chip a phone keeps
+ * behind a button; it asks for a choice only when the mode is missing
+ * something.
+ */
+const droppedLine = (
+  { dropped, remaining }: Readonly<{ dropped: number; remaining: number }>,
+  problem: string | null,
+  modeLabel: string,
+): string =>
   remaining === 0
-    ? "None of this thread's models are offered any more. Choose one."
+    ? `${ALL_DROPPED} ${problem ?? `The next answer uses ${modeLabel}.`}`
     : dropped === 1
       ? "One of this thread's models is no longer offered, so the prompt goes to the rest."
       : `${String(dropped)} of this thread's models are no longer offered, so the prompt goes to the rest.`;
@@ -39,6 +51,6 @@ export const promptHint = (input: HintInput): string => {
   }
   if (input.incognito) return input.anyLocal ? INCOGNITO_HINT : INCOGNITO_NOWHERE;
   if (input.dropped !== null && input.dropped.dropped > 0)
-    return droppedLine(input.dropped);
+    return droppedLine(input.dropped, input.problem, input.modeLabel);
   return input.problem ?? input.modeLine;
 };

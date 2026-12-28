@@ -4,6 +4,8 @@ import { type ReferenceInterval } from "@/packages/biomarkers/anchor-layer";
 import { biomarkerById } from "@/packages/biomarkers/catalogue";
 import { VITAL_ANATOMY } from "@/packages/biomarkers/vitals";
 
+import { cohortLiveVitals } from "../live/live-rates";
+
 import {
   D11_NO_POSITION,
   highlightFromLabel,
@@ -15,6 +17,7 @@ import {
   englishName,
   latestVitals,
   noValueOpen,
+  cohortVitalRows,
   splitByValue,
   valueCountLine,
   markerRows,
@@ -413,12 +416,49 @@ describe("valued rows first", () => {
       ["vital:steps", "Vitals"],
     ]);
     expect(without).toHaveLength(67);
-    expect(valueCountLine(rows)).toBe(
-      "0 with values · 67 in Anchor v3 · 2 wearable vitals",
-    );
+    expect(valueCountLine(rows)).toBe("0 with values · 67 in Anchor v3 · 2 vitals");
     expect(valueCountLine(rows.slice(0, -1))).toBe(
-      "0 with values · 67 in Anchor v3 · 1 wearable vital",
+      "0 with values · 67 in Anchor v3 · 1 vital",
     );
+  });
+
+  test("Demo-shaped: the synthetic person's own rates are Vitals rows", () => {
+    const live = cohortLiveVitals(
+      [
+        {
+          loinc: "8867-4",
+          value: 71.6,
+          unitUcum: "/min",
+          effectiveAt: "2026-10-15T08:00:00.000Z",
+        },
+        {
+          loinc: "9279-1",
+          value: 14,
+          unitUcum: "/min",
+          effectiveAt: "2026-10-15T08:00:00.000Z",
+        },
+      ],
+      "Synthetic person 3",
+    );
+    const rows = cohortVitalRows(live);
+    expect(rows.map((row) => [row.id, row.label, row.group, row.value])).toEqual([
+      ["vital:heartRate", "Heart rate", "Vitals", "72 bpm"],
+      ["vital:respiration", "Breathing rate", "Vitals", "14 per min"],
+    ]);
+    expect(rows[0]?.details).toEqual(["From Synthetic person 3, 15 Oct 2026"]);
+  });
+
+  test("a rate the live twin refuses, or does not have, gets no row", () => {
+    const wrongUnit = {
+      loinc: "8867-4",
+      value: 72,
+      unitUcum: "Hz",
+      effectiveAt: "2026-10-15T08:00:00.000Z",
+    };
+    expect(cohortVitalRows(cohortLiveVitals([wrongUnit], "Synthetic person 3"))).toEqual(
+      [],
+    );
+    expect(cohortVitalRows(cohortLiveVitals(null, ""))).toEqual([]);
   });
 
   test("the no-value section opens for a choice, a search hit or the selected row", () => {

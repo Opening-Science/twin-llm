@@ -17,6 +17,11 @@ export const exampleChipSource = (licence: string | null): string =>
  * another person's, so the links open the demo body, never the viewer's own.
  */
 export const ORGAN_LINKS_LABEL = "Show on the demo body";
+/**
+ * The row under it, only on the scan the 3D view was built from: each link opens
+ * that view, a model made from this scan's outlines, turned to the organ.
+ */
+export const SCAN_IN_3D_LABEL = "This scan in 3D";
 
 /** Steps in mm, one per shown plane: "about every 6 mm" or "about every 5 to 6 mm". */
 export const preparedNote = (steps: readonly number[]): string => {
