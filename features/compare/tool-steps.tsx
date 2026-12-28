@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 
 import {
   NUMBER_REVIEWER,
@@ -17,6 +17,8 @@ import { cn } from "@/infrastructure/ui";
 import { cardBadge, stepStateOf } from "./column-lines";
 import type { ToolCard } from "./conversation";
 import type { CallNumber } from "./number-links";
+import { PersonArg, PersonPageLink } from "./person-link";
+import { cardSubject } from "./person-links";
 import { rowCountText, sharedMeasureNames, stepLine } from "./tool-cards";
 
 /**
@@ -47,7 +49,7 @@ const Fact = ({
   label,
   value,
   mono = false,
-}: Readonly<{ label: string; value: string; mono?: boolean }>) => (
+}: Readonly<{ label: string; value: ReactNode; mono?: boolean }>) => (
   <div className="flex min-w-0 gap-2">
     <dt className="text-muted-foreground w-20 shrink-0">{label}</dt>
     <dd className={cn("min-w-0 break-words", mono && "font-mono")}>{value}</dd>
@@ -76,6 +78,8 @@ const ToolCardView = ({
   const bodyId = useId();
   const badge = cardBadge(card);
   const rows = rowCountText(card.rowCount);
+  // A synthetic person the call read opens their page from here (#1333).
+  const subject = cardSubject(card);
   return (
     <div className="compare-tool-card" data-highlight={highlighted ? "" : undefined}>
       <button
@@ -98,11 +102,32 @@ const ToolCardView = ({
       <div id={bodyId} hidden={!open} className="compare-tool-card-body">
         <dl className="flex flex-col gap-1">
           {card.args.map((arg) => (
-            <Fact key={arg.label} label={arg.label} value={arg.value} />
+            <Fact
+              key={arg.label}
+              label={arg.label}
+              value={
+                arg.label === "Subject" && subject !== null ? (
+                  <PersonArg personRef={subject} />
+                ) : (
+                  arg.value
+                )
+              }
+            />
           ))}
           <Fact label="Call" value={card.title} />
           <Fact label="Tool" value={card.tool} mono />
-          {rows === null ? null : <Fact label="Read" value={rows} />}
+          {rows === null ? null : (
+            <Fact
+              label="Read"
+              value={
+                subject === null ? (
+                  rows
+                ) : (
+                  <PersonPageLink personRef={subject}>{rows}</PersonPageLink>
+                )
+              }
+            />
+          )}
           {card.state === "refused" && card.code !== undefined ? (
             <Fact label="Result code" value={card.code} mono />
           ) : null}
