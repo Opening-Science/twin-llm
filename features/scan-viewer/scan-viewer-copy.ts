@@ -12,6 +12,12 @@ export const EXAMPLE_CHIP_SOURCE = "open data";
 export const exampleChipSource = (licence: string | null): string =>
   licence === null ? EXAMPLE_CHIP_SOURCE : `${EXAMPLE_CHIP_SOURCE}, ${licence}`;
 
+/**
+ * The row of organ links under the scan (the drawing's "Open in your twin"). The scan is
+ * another person's, so the links open the demo body, never the viewer's own.
+ */
+export const ORGAN_LINKS_LABEL = "Show on the demo body";
+
 /** Steps in mm, one per shown plane: "about every 6 mm" or "about every 5 to 6 mm". */
 export const preparedNote = (steps: readonly number[]): string => {
   const rounded = [...new Set(steps.map((mm) => Math.round(mm)))].sort((a, b) => a - b);
