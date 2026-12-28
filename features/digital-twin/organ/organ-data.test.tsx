@@ -43,7 +43,7 @@ const vitals = cohortLiveVitals(
 );
 
 const rows = [
-  ...markerRows(record(["Kalium", "Calprotectin", "GOT (ASAT)"])),
+  ...markerRows(record(["Kalium", "Calprotectin", "GOT (ASAT)", "Kreatinin"])),
   ...cohortVitalRows(vitals),
 ];
 
@@ -58,16 +58,25 @@ const page = (
 });
 
 describe("organDataRows", () => {
-  test("lists the person's values that Body links to the organ, and no others", () => {
+  test("lists the person's values that belong to the organ, and no others", () => {
     const kidney = organDataRows(
       page("kidney", "endocrine", ["renalpelvis", "ureter"]),
       rows,
     );
-    expect(kidney.map((row) => row.label)).toEqual(["Kalium"]);
-    expect(kidney[0]?.value).toBe("4.2 mmol/L");
+    expect(kidney.map((row) => row.label)).toEqual(["Kreatinin", "Kalium"]);
+    expect(kidney.find((row) => row.label === "Kalium")?.value).toBe("4.2 mmol/L");
     expect(
       organDataRows(page("liver", "metabolic"), rows).map((row) => row.label),
     ).toEqual(["GOT (ASAT)"]);
+  });
+
+  test("a marker the organ table gives to the organ is listed, and first", () => {
+    const kidney = organDataRows(page("kidney", "endocrine"), rows);
+    expect(kidney.map((row) => row.label)).toEqual(["Kreatinin", "Kalium"]);
+    // Not on another organ's page.
+    expect(
+      organDataRows(page("liver", "metabolic"), rows).map((row) => row.label),
+    ).not.toContain("Kreatinin");
   });
 
   test("a vital belongs to the organ it measures", () => {
@@ -87,7 +96,7 @@ describe("organDataRows", () => {
 
   test("a value linked through two of the page's parts is listed once", () => {
     const kidney = organDataRows(page("kidney", "endocrine", ["renalpelvis"]), rows);
-    expect(kidney).toHaveLength(1);
+    expect(kidney.map((row) => row.label)).toEqual(["Kreatinin", "Kalium"]);
   });
 
   test("an organ nothing is linked to has no rows", () => {
