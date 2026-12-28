@@ -17,14 +17,14 @@ export const SOURCE_ON_EVIDENCE = "Source chosen on published evidence";
 export const VALUE_HELD_BACK = "Held back";
 export const NO_SOURCE_CHOSEN = "No source chosen";
 
-/** Wearable vitals are not Anchor markers, so they get their own part, and only when there are any. */
+/** Vitals are not Anchor markers, so they get their own part, and only when there are any. */
 export const valueCount = (
   withValues: number,
   anchorTotal: number,
   vitals: number,
 ): string =>
   `${withValues} with values · ${anchorTotal} in Anchor v3` +
-  (vitals > 0 ? ` · ${vitals} wearable vital${vitals === 1 ? "" : "s"}` : "");
+  (vitals > 0 ? ` · ${vitals} vital${vitals === 1 ? "" : "s"}` : "");
 
 export const NO_PUBLISHED_RANGE = "No published range in Anchor v3";
 export const RANGE_NOT_CHOSEN = "Published range depends on sex, age or timing";

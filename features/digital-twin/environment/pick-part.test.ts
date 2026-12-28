@@ -3,7 +3,12 @@ import { describe, expect, test } from "bun:test";
 import { normaliseGroup } from "@/packages/anatomy/hra-groups";
 import { DEPTH_MAX } from "@/packages/anatomy/layers";
 
-import { markerRows } from "../biomarkers/biomarker-rows";
+import {
+  cohortVitalRows,
+  latestVitals,
+  markerRows,
+  vitalRows,
+} from "../biomarkers/biomarker-rows";
 import {
   ASSIST_RINGS,
   assistRadiusPx,
@@ -256,6 +261,66 @@ describe("linkedRows", () => {
       [],
     );
     expect(ids({ kind: "body" }, "hra")).toEqual([]);
+  });
+});
+
+describe("linkedRows with vitals", () => {
+  const organ = (system: Parameters<typeof part>[1], group: string) =>
+    pickTarget(part("organs", system, group), []);
+  const wearable = vitalRows(
+    latestVitals(
+      [
+        "sleep.hr",
+        "whoop.recovery.rhr",
+        "sleep.hrv",
+        "whoop.recovery.spo2",
+        "google.daily-respiratory-rate",
+        "sleep.score",
+        "whoop.cycle.strain",
+        "google.steps",
+      ].map((stem) => ({ key: `${stem}.2026-10-15`, label: stem, value: 50, unit: "" })),
+    ),
+  );
+  const ids = (
+    target: ReturnType<typeof pickTarget>,
+    rows: Parameters<typeof linkedRows>[1],
+    scheme: "hra" | "bodyparts3d" = "hra",
+  ) => linkedRows(target, rows, scheme).map((row) => row.id);
+
+  test("wearable measures link to their organ, HRV to the heart and the brain", () => {
+    expect(ids(organ("cardiovascular", "heart"), wearable)).toEqual([
+      "vital:heartRate",
+      "vital:rhr",
+      "vital:hrv",
+      "vital:strain",
+    ]);
+    expect(ids(organ("nervous", "brain"), wearable)).toEqual([
+      "vital:hrv",
+      "vital:sleep",
+    ]);
+    expect(ids(organ("respiratory", "lung"), wearable)).toEqual([
+      "vital:spo2",
+      "vital:respiration",
+    ]);
+  });
+
+  test("the secondary link needs the heart itself, not its whole system", () => {
+    expect(
+      ids(pickTarget(part("organs", "cardiovascular"), []), wearable, "bodyparts3d"),
+    ).toEqual(["vital:heartRate", "vital:rhr", "vital:strain"]);
+  });
+
+  test("the synthetic body's heart and lungs list its person's own rates", () => {
+    const rate = { day: "2026-10-15", source: "Synthetic person 1" };
+    const rows = [
+      ...markerRows(null),
+      ...cohortVitalRows({
+        heart: { ...rate, perMinute: 72, vital: "heartRate" },
+        breath: { ...rate, perMinute: 14, vital: "respiration" },
+      }),
+    ];
+    expect(ids(organ("cardiovascular", "heart"), rows)).toEqual(["vital:heartRate"]);
+    expect(ids(organ("respiratory", "lung"), rows)).toEqual(["vital:respiration"]);
   });
 });
 
