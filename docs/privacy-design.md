@@ -1038,6 +1038,9 @@ time, then the latest 100 events.
 - **What it does not show**, printed on the page with the list:
   - A read by another program on this computer, such as a database tool or a coding
     agent, leaves no entry.
+  - The rows are chosen by the sign-in they ran under (`actor`), not by whose data they
+    read. A read of the person's data under another sign-in is not in the list; a tool the
+    model ran over other people's records in the person's chat is.
   - The wearable summary a personal chat places in the model's instructions is not
     audited yet (`docs/query-layer.md`, "Audit").
   - The chain can be checked for changes and cuts (`verify-cli.ts --check`, the Lab cards

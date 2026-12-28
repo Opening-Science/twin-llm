@@ -103,6 +103,34 @@ describe("an audit event's name in plain words", () => {
     expect(describeAccess("gbd.import").group).toBe("Changed");
   });
 
+  test("a page's reads and a chat's own events get words, by the start of the name", () => {
+    expect(describeAccess("digital-twin.day.list")).toEqual({
+      group: "Read",
+      who: "This app",
+      what: "Digital twin page: day list",
+    });
+    expect(describeAccess("biomarkers.cohort.values").what).toBe(
+      "Biomarker page: cohort values",
+    );
+    expect(describeAccess("data-explorer.subject.observations")).toEqual({
+      group: "Read",
+      who: "This app",
+      what: "Data page: subject observations",
+    });
+    expect(describeAccess("skill.nutrition")).toEqual({
+      group: "Other",
+      who: "This app",
+      what: "Skill used in a chat: nutrition",
+    });
+    expect(describeAccess("chat.effort").what).toBe("Chat: effort");
+  });
+
+  test("what the person did is recorded under their sign-in, not as them", () => {
+    expect(describeAccess("thread.export").who).toBe("Your sign-in");
+    expect(describeAccess("settings.set").who).toBe("Your sign-in");
+    expect(describeAccess("vault.unlock").who).toBe("Whoever entered the passphrase");
+  });
+
   test("a name nothing here knows is shown as it is, never hidden", () => {
     expect(describeAccess("Some.New-Thing")).toEqual({
       group: "Other",
@@ -170,5 +198,7 @@ describe("what the record cannot show is said in words", () => {
     expect(text).toContain("another program on this computer");
     expect(text).toContain("wearable summary");
     expect(text).toContain("cannot yet be shown to be complete");
+    expect(text).toContain("under your sign-in");
+    expect(text).toContain("under another sign-in is not in it");
   });
 });

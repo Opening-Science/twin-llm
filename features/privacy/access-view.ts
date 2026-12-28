@@ -83,6 +83,7 @@ export type AccessView = Readonly<{
 /** What this list cannot show, in the words the page prints. */
 export const ACCESS_LIMITS: readonly string[] = [
   "This is the app's own record. A read by another program on this computer, such as a database tool or a coding agent, leaves no entry here.",
+  "The list holds what was done under your sign-in. A read of your data under another sign-in is not in it. A tool the model ran over other people's records in your chat is.",
   "The wearable summary placed in a chat's instructions is not listed yet.",
   "The record can be checked for changes and cuts. It cannot yet be shown to be complete.",
 ];
@@ -97,7 +98,8 @@ const after = (tool: string, prefix: string): string => tool.slice(prefix.length
 
 const APP = "This app";
 const MODEL = "The model, in a chat";
-const PERSON = "You";
+/** The record holds the sign-in an event ran under, not who sat at the keyboard. */
+const PERSON = "Your sign-in";
 const PHONE = "Your paired phone";
 
 const WITH_PASSPHRASE = "Whoever entered the passphrase";
@@ -187,6 +189,13 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
   "gbd.delete": { group: "Changed", who: PERSON, what: "Population data deleted" },
 };
 
+/** Reads a page of this app makes for what it draws, by the start of the name. */
+const PAGE_READS: readonly (readonly [prefix: string, page: string])[] = [
+  ["digital-twin.", "Digital twin page"],
+  ["biomarkers.", "Biomarker page"],
+  ["data-explorer.", "Data page"],
+];
+
 const family = (tool: string): AccessDescription | null => {
   if (tool.startsWith("vault.")) {
     const known = VAULT[tool];
@@ -236,6 +245,21 @@ const family = (tool: string): AccessDescription | null => {
       who: MODEL,
       what: `Genome: ${words(after(tool, "genome."))}`,
     };
+  }
+  for (const [prefix, page] of PAGE_READS) {
+    if (tool.startsWith(prefix)) {
+      return { group: "Read", who: APP, what: `${page}: ${words(after(tool, prefix))}` };
+    }
+  }
+  if (tool.startsWith("skill.")) {
+    return {
+      group: "Other",
+      who: APP,
+      what: `Skill used in a chat: ${words(after(tool, "skill."))}`,
+    };
+  }
+  if (tool.startsWith("chat.")) {
+    return { group: "Other", who: APP, what: `Chat: ${words(after(tool, "chat."))}` };
   }
   if (tool.startsWith("knowledge.") || tool.startsWith("gbd.")) {
     return {
