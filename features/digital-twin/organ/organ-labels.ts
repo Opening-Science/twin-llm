@@ -77,15 +77,61 @@ const spread = (wanted: readonly number[], top: number, bottom: number): number[
  * the names move apart and the lines slant. A label whose part the camera does
  * not see (no dot) is left out.
  */
+/** A line is at least this long, so a name never sits on its own dot. */
+export const LABEL_LINE_MIN_PX = 20;
+/** What a short name needs between the end of its line and the picture's edge. */
+export const LABEL_NAME_MIN_PX = 56;
+
+/**
+ * Where a name's line ends: at its column, or further out where the organ
+ * reaches into the column (a wide heart), so the line keeps its least length;
+ * never so far out that a short name has no room.
+ */
+const lineEnd = (side: LabelSide, column: number, dotX: number, width: number): number =>
+  side === "left"
+    ? Math.max(
+        LABEL_EDGE_PX + LABEL_NAME_MIN_PX,
+        Math.min(LABEL_EDGE_PX + column, dotX - LABEL_LINE_MIN_PX),
+      )
+    : Math.min(
+        width - LABEL_EDGE_PX - LABEL_NAME_MIN_PX,
+        Math.max(width - LABEL_EDGE_PX - column, dotX + LABEL_LINE_MIN_PX),
+      );
+
+/**
+ * Numbered dots moved apart where two lie closer than `least`, each by half
+ * of what is missing, away from the other; a few rounds settle a cluster.
+ * Two on the very same point part sideways.
+ */
+export const spreadDots = (
+  dots: readonly LabelDot[],
+  least: number,
+): readonly LabelDot[] => {
+  const moved = dots.map((dot) => ({ ...dot }));
+  for (let round = 0; round < 6; round += 1) {
+    for (let a = 0; a < moved.length; a += 1) {
+      for (let b = a + 1; b < moved.length; b += 1) {
+        const one = moved[a]!;
+        const other = moved[b]!;
+        const dx = other.x - one.x;
+        const dy = other.y - one.y;
+        const apart = Math.hypot(dx, dy);
+        if (apart >= least) continue;
+        const push = (least - apart) / 2;
+        const [ux, uy] = apart === 0 ? [1, 0] : [dx / apart, dy / apart];
+        moved[a] = { ...one, x: one.x - ux * push, y: one.y - uy * push };
+        moved[b] = { ...other, x: other.x + ux * push, y: other.y + uy * push };
+      }
+    }
+  }
+  return moved;
+};
+
 export const placeLabels = (
   labels: readonly OrganLabel[],
   screen: LabelScreen,
 ): readonly PlacedLabel[] => {
   const column = Math.min(LABEL_COLUMN_PX, screen.width * LABEL_COLUMN_SHARE);
-  const ends: Readonly<Record<LabelSide, number>> = {
-    left: LABEL_EDGE_PX + column,
-    right: screen.width - LABEL_EDGE_PX - column,
-  };
   const top = LABEL_EDGE_PX + LABEL_ROW_PX / 2;
   const bottom = Math.max(top, screen.height - LABEL_EDGE_PX - LABEL_ROW_PX / 2);
   return (["left", "right"] as const).flatMap((side) => {
@@ -103,7 +149,7 @@ export const placeLabels = (
     return seen.map(({ label, dot }, index) => ({
       ...label,
       dot: { x: dot.x, y: dot.y },
-      end: { x: ends[side], y: heights[index]! },
+      end: { x: lineEnd(side, column, dot.x, screen.width), y: heights[index]! },
     }));
   });
 };

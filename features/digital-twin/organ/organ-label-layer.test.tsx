@@ -98,3 +98,24 @@ describe("the names over a narrow picture", () => {
     expect(html).not.toContain("<button");
   });
 });
+
+describe("numbers on parts that lie close on a narrow picture", () => {
+  const close = renderToStaticMarkup(
+    <OrganLabelLayer
+      placed={[
+        { ...placed[0]!, dot: { x: 170, y: 300 } },
+        { ...placed[1]!, dot: { x: 176, y: 300 } },
+      ]}
+      width={342}
+      height={560}
+    />,
+  );
+
+  test("do not sit on each other", () => {
+    const lefts = [...close.matchAll(/style="left:([\d.]+)px;top:([\d.]+)px"/g)].map(
+      (match) => Number(match[1]),
+    );
+    expect(lefts).toHaveLength(2);
+    expect(Math.abs(lefts[1]! - lefts[0]!)).toBeGreaterThanOrEqual(36 - 0.001);
+  });
+});

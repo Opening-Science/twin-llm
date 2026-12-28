@@ -124,7 +124,25 @@ describe("the dots of a whole picture", () => {
     const [x, y, z] = anchors[0]!.position;
     close({ x, y, z }, [-1, 0, 0]);
     expect(anchors[1]!.position[0]).toBeCloseTo(1.21, 5);
-    expect(anchors[2]!.position[0]).toBeCloseTo(9.21, 5);
+    // The ureter's own middle is far from the organ, so its dot is its point nearest it.
+    expect(anchors[2]!.position[0]).toBeCloseTo(9, 5);
+  });
+
+  test("keep a part's own dot where its middle lies near the organ", () => {
+    const anchors = organAnchors("kidney", [
+      {
+        mesh: meshOf([
+          [-1, 0, 0],
+          [1, 0, 1],
+          [1, 0, -1],
+        ]),
+        group: "kidney",
+        where: "main",
+      },
+      // Its middle is just outside the organ, within half its size: still its own.
+      { mesh: piece(1.5), group: "renalpelvis", where: "attached" },
+    ]);
+    expect(anchors[1]!.position[0]).toBeCloseTo(1.71, 5);
   });
 
   test("leave out a group with nothing to point at", () => {

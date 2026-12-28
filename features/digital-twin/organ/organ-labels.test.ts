@@ -3,9 +3,12 @@ import { describe, expect, test } from "bun:test";
 import {
   LABEL_COLUMN_PX,
   LABEL_EDGE_PX,
+  LABEL_LINE_MIN_PX,
+  LABEL_NAME_MIN_PX,
   LABEL_ROW_PX,
   organLabels,
   placeLabels,
+  spreadDots,
   type LabelScreen,
   type OrganLabel,
 } from "./organ-labels";
@@ -109,7 +112,8 @@ describe("the names on an organ's picture", () => {
       labels,
       screen(
         [
-          { id: "kidney", x: 120, y: 200 },
+          // Far enough from the column that the line keeps its least length anyway.
+          { id: "kidney", x: 140, y: 200 },
           { id: "majorcalyx", x: 170, y: 150 },
         ],
         300,
@@ -123,5 +127,69 @@ describe("the names on an organ's picture", () => {
     expect(placed.find((label) => label.id === "majorcalyx")!.end.x).toBe(
       300 - LABEL_EDGE_PX - column,
     );
+  });
+});
+
+describe("a name's line", () => {
+  test("is never shorter than its least, where the organ reaches into the names' column", () => {
+    // A wide heart: its left flank lies inside the left column.
+    const placed = placeLabels(labels, screen([{ id: "kidney", x: 150, y: 300 }]));
+    const organ = placed.find((label) => label.id === "kidney")!;
+    expect(organ.end.x).toBe(150 - LABEL_LINE_MIN_PX);
+    expect(organ.dot.x - organ.end.x).toBeGreaterThanOrEqual(LABEL_LINE_MIN_PX);
+  });
+
+  test("still leaves a short name room at the picture's edge", () => {
+    const placed = placeLabels(labels, screen([{ id: "kidney", x: 40, y: 300 }]));
+    expect(placed.find((label) => label.id === "kidney")!.end.x).toBe(
+      LABEL_EDGE_PX + LABEL_NAME_MIN_PX,
+    );
+  });
+});
+
+describe("numbered dots", () => {
+  const apart = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+    Math.hypot(a.x - b.x, a.y - b.y);
+
+  test("move apart where two lie closer than a number is wide", () => {
+    const moved = spreadDots(
+      [
+        { id: "a", x: 100, y: 100 },
+        { id: "b", x: 110, y: 100 },
+        { id: "c", x: 300, y: 300 },
+      ],
+      36,
+    );
+    expect(apart(moved[0]!, moved[1]!)).toBeGreaterThanOrEqual(36 - 0.001);
+    // Each by half, away from the other; one far away stays.
+    expect(moved[0]!.x).toBeCloseTo(87, 5);
+    expect(moved[1]!.x).toBeCloseTo(123, 5);
+    expect(moved[2]).toEqual({ id: "c", x: 300, y: 300 });
+  });
+
+  test("on the very same point part sideways", () => {
+    const moved = spreadDots(
+      [
+        { id: "a", x: 50, y: 50 },
+        { id: "b", x: 50, y: 50 },
+      ],
+      36,
+    );
+    expect(apart(moved[0]!, moved[1]!)).toBeCloseTo(36, 5);
+    expect(moved[0]!.y).toBe(50);
+  });
+
+  test("settle a cluster of three", () => {
+    const moved = spreadDots(
+      [
+        { id: "a", x: 100, y: 100 },
+        { id: "b", x: 104, y: 102 },
+        { id: "c", x: 98, y: 106 },
+      ],
+      36,
+    );
+    expect(apart(moved[0]!, moved[1]!)).toBeGreaterThan(30);
+    expect(apart(moved[0]!, moved[2]!)).toBeGreaterThan(30);
+    expect(apart(moved[1]!, moved[2]!)).toBeGreaterThan(30);
   });
 });

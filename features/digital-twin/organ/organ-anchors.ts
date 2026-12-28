@@ -102,6 +102,21 @@ export const organAnchors = (
   const tuple = (id: string, point: Vector3 | null): readonly OrganAnchor[] =>
     point ? [{ id, position: [point.x, point.y, point.z] }] : [];
   const organ = drawn.filter((part) => part.where === "main").map((part) => part.mesh);
+  // Where the picture looks: the organ's own box, and half its size around it.
+  const box = new Box3().setFromPoints(organ.flatMap(pointsOf));
+  const size = box.getSize(new Vector3());
+  const near = box.clone().expandByScalar(Math.max(size.x, size.y, size.z) / 2);
+  /**
+   * A long part's middle can lie far from the organ and so outside the picture
+   * (a ureter's, well below the kidney): its dot is then its point nearest the
+   * organ, where it leaves it.
+   */
+  const inSight = (meshes: readonly Mesh[]): Vector3 | null => {
+    const own = attachedAnchor(meshes);
+    return own === null || box.isEmpty() || near.containsPoint(own)
+      ? own
+      : nearest(meshes.flatMap(pointsOf), box.getCenter(new Vector3()));
+  };
   const attached = [
     ...new Set(
       drawn.filter((part) => part.where === "attached").map((part) => part.group),
@@ -112,7 +127,7 @@ export const organAnchors = (
     ...attached.flatMap((group) =>
       tuple(
         group,
-        attachedAnchor(
+        inSight(
           drawn
             .filter((part) => part.where === "attached" && part.group === group)
             .map((part) => part.mesh),

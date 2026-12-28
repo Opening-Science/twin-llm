@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
-import { type PlacedLabel } from "./organ-labels";
+import { type PlacedLabel, spreadDots } from "./organ-labels";
 
 const COPY = ORGAN_PAGE_COPY;
 
@@ -13,6 +13,11 @@ const NAME_GAP_PX = 8;
 const DOT_RADIUS_PX = 4;
 /** A picture narrower than this has no room for names beside the organ: it gets numbers. */
 export const NUMBERED_BELOW_PX = 520;
+/** A numbered dot is this wide, and two keep this much between their middles. */
+const NUMBER_PX = 32;
+const NUMBER_APART_PX = NUMBER_PX + 4;
+/** From a number's middle to the near edge of its name. */
+const NUMBER_NAME_GAP_PX = 24;
 
 type LayerProps = Readonly<{
   placed: readonly PlacedLabel[];
@@ -28,8 +33,22 @@ type LayerProps = Readonly<{
  * part's name beside its number, on the side with more room, and a second tap
  * hides it. A screen reader hears number and name without a tap.
  */
-const NumberedLabels = ({ placed, width, order }: LayerProps) => {
+const NumberedLabels = ({ placed, width, height, order }: LayerProps) => {
   const [open, setOpen] = useState<string | null>(null);
+  // Numbers on parts that lie close (the calyces and the pelvis) move apart, and stay in the picture.
+  const dots = spreadDots(
+    placed.map((label) => ({ id: label.id, ...label.dot })),
+    NUMBER_APART_PX,
+  ).map((dot) => ({
+    x: Math.min(
+      Math.max(dot.x, NUMBER_PX / 2),
+      Math.max(NUMBER_PX / 2, width - NUMBER_PX / 2),
+    ),
+    y: Math.min(
+      Math.max(dot.y, NUMBER_PX / 2),
+      Math.max(NUMBER_PX / 2, height - NUMBER_PX / 2),
+    ),
+  }));
   return (
     <div className="dark pointer-events-none absolute inset-0 text-(--stage-foreground)">
       <p className="text-caption absolute top-3 left-4 opacity-80">{COPY.tapNumber}</p>
@@ -38,12 +57,12 @@ const NumberedLabels = ({ placed, width, order }: LayerProps) => {
           const at = order?.indexOf(label.id) ?? -1;
           const number = (at < 0 ? index : at) + 1;
           const shown = open === label.id;
+          const dot = dots[index]!;
+          // The name stands on the side with more room and breaks there, never past the edge.
+          const onRight = dot.x < width / 2;
+          const room = (onRight ? width - dot.x : dot.x) - NUMBER_NAME_GAP_PX - 8;
           return (
-            <li
-              key={label.id}
-              className="absolute"
-              style={{ left: label.dot.x, top: label.dot.y }}
-            >
+            <li key={label.id} className="absolute" style={{ left: dot.x, top: dot.y }}>
               <button
                 type="button"
                 aria-expanded={shown}
@@ -55,9 +74,10 @@ const NumberedLabels = ({ placed, width, order }: LayerProps) => {
               </button>
               {shown ? (
                 <span
-                  className={`bg-background/90 text-foreground absolute top-0 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap ${
-                    label.dot.x < width / 2 ? "left-6" : "right-6"
+                  className={`bg-background text-foreground absolute top-0 z-10 w-max -translate-y-1/2 rounded-md px-2 py-1 text-xs font-medium shadow ${
+                    onRight ? "left-6" : "right-6"
                   }`}
+                  style={{ maxWidth: Math.max(room, 64) }}
                 >
                   {label.href === null ? (
                     label.text
