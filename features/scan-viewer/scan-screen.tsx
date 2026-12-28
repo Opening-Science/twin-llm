@@ -1,5 +1,8 @@
+import Link from "next/link";
+
 import type { ModeOffer } from "./app-bridge";
 import { onlyMeasured } from "./manifest";
+import { type DemoOrganHrefs, organLinks } from "./organ-links";
 import { ScanSwitch } from "./scan-switch";
 import { ScanViewer } from "./scan-viewer";
 import {
@@ -8,6 +11,7 @@ import {
   exampleChipSource,
   NO_SCAN_BODY,
   NO_SCAN_HEADING,
+  ORGAN_LINKS_LABEL,
   SCAN_INTRO,
   SCAN_TITLE,
 } from "./scan-viewer-copy";
@@ -18,19 +22,23 @@ import { ScreenModeBar } from "./screen-mode-bar";
  * The scans page (redesign drawing 4-scan-page): the scan's title with an
  * "Example scan · open data, <licence>" chip where the person picker will go, then one
  * scan. Every scan here is another person's open-data scan, never the
- * person's own, so nothing on it is added to their numbers. A plain message
- * when none is installed.
+ * person's own, so nothing on it is added to their numbers. Under it, links
+ * that show its organs on the demo body, for the same reason never on the
+ * viewer's own. A plain message when none is installed.
  */
 export const ScanScreen = ({
   list,
   chosen,
   organ = null,
+  demoOrganHrefs = {},
   modeOffer,
 }: {
   list: ScanList;
   chosen: string | null;
   /** ?organ=<twin organ key>, from the twin; unknown keys just open the page. */
   organ?: string | null;
+  /** The body page's demo-body address per organ; the route builds them, as features stay apart. */
+  demoOrganHrefs?: DemoOrganHrefs;
   /** The screen-mode offer, for tests; the page reads the screen itself. */
   modeOffer?: ModeOffer;
 }) => {
@@ -38,6 +46,8 @@ export const ScanScreen = ({
   const shown: ScanEntry | undefined =
     scans.find((scan) => scan.id === chosen) ?? scans.find((scan) => scan.ok) ?? scans[0];
   const title = shown?.ok === true ? (shown.manifest.title ?? SCAN_TITLE) : SCAN_TITLE;
+  const links =
+    shown?.ok === true ? organLinks(shown.manifest.organs, demoOrganHrefs) : [];
 
   return (
     <div className="page-wide page-stack">
@@ -67,25 +77,47 @@ export const ScanScreen = ({
           <p className="text-muted-foreground max-w-prose text-sm">{NO_SCAN_BODY}</p>
         </section>
       ) : shown.ok ? (
-        <ScanViewer
-          key={shown.id}
-          manifest={shown.manifest}
-          organ={organ}
-          scanSwitch={
-            scans.length > 1 ? (
-              <ScanSwitch
-                current={shown.id}
-                scans={scans.map((scan) => ({
-                  id: scan.id,
-                  only: scan.ok
-                    ? (onlyMeasured(scan.manifest.organs)?.label ?? null)
-                    : null,
-                }))}
-              />
-            ) : null
-          }
-          screenMode={<ScreenModeBar bare initialOffer={modeOffer} />}
-        />
+        <>
+          <ScanViewer
+            key={shown.id}
+            manifest={shown.manifest}
+            organ={organ}
+            scanSwitch={
+              scans.length > 1 ? (
+                <ScanSwitch
+                  current={shown.id}
+                  scans={scans.map((scan) => ({
+                    id: scan.id,
+                    only: scan.ok
+                      ? (onlyMeasured(scan.manifest.organs)?.label ?? null)
+                      : null,
+                  }))}
+                />
+              ) : null
+            }
+            screenMode={<ScreenModeBar bare initialOffer={modeOffer} />}
+          />
+          {links.length > 0 && (
+            <nav
+              aria-labelledby="scan-organ-links"
+              className="flex flex-wrap items-center gap-2"
+            >
+              <span id="scan-organ-links" className="text-muted-foreground mr-2 text-sm">
+                {ORGAN_LINKS_LABEL}
+              </span>
+              {/* Links are not in the touch-size rule for buttons, so each is 44 px high on touch. */}
+              {links.map((link) => (
+                <Link
+                  key={link.organ}
+                  href={link.href}
+                  className="border-input bg-card hover:bg-muted focus-visible:outline-ring inline-flex items-center rounded-full border px-4 py-1.5 text-sm focus-visible:outline-2 pointer-coarse:min-h-11"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+          )}
+        </>
       ) : (
         <>
           {scans.length > 1 && (
