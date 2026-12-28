@@ -87,6 +87,8 @@ export const organAnchor = (meshes: readonly Mesh[]): Vector3 | null => {
 
 /** The organ page's camera: how wide it sees up and down, in degrees. */
 export const ORGAN_CAMERA_FOV = 35;
+/** How much narrower than tall a picture may count as: beyond this the organ is simply small. */
+export const NARROWEST = 0.4;
 /** How far the shared fit (`fitCameraToBox`) stands from the organ, in its longest sides. */
 const FIT_DISTANCE = 1.8;
 /** A dot this near the picture's edge still counts as inside it. */
@@ -96,18 +98,20 @@ const FIRST_VIEW_SHARE = 0.95;
  * Whether the picture shows this point before anyone turns it: the camera
  * stands in front of the organ (on the scene's −y) and frames its box. Asked
  * of a square picture; a wider one shows more to the sides, and a narrower one
- * steps back until it shows as much.
+ * steps back until it shows as much level with the organ's middle. Behind the
+ * organ a narrow picture widens more slowly, so less is counted there.
  */
 export const inFirstView = (point: Vector3, organ: Box3): boolean => {
   const middle = organ.getCenter(new Vector3());
   const size = organ.getSize(new Vector3());
-  const away = Math.max(size.x, size.y, size.z) * FIT_DISTANCE + (point.y - middle.y);
-  const half =
-    away * Math.tan(((ORGAN_CAMERA_FOV / 2) * Math.PI) / 180) * FIRST_VIEW_SHARE;
+  const fit = Math.max(size.x, size.y, size.z) * FIT_DISTANCE;
+  const behind = point.y - middle.y;
+  const slope = Math.tan(((ORGAN_CAMERA_FOV / 2) * Math.PI) / 180) * FIRST_VIEW_SHARE;
   return (
-    away > 0 &&
-    Math.abs(point.x - middle.x) <= half &&
-    Math.abs(point.z - middle.z) <= half
+    fit + behind > 0 &&
+    Math.abs(point.x - middle.x) <=
+      (fit + Math.min(behind, behind * NARROWEST)) * slope &&
+    Math.abs(point.z - middle.z) <= (fit + behind) * slope
   );
 };
 

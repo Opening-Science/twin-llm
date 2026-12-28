@@ -13,6 +13,7 @@ import { fitCameraToBox } from "../scan-scene";
 import {
   attachedAnchor,
   inFirstView,
+  NARROWEST,
   ORGAN_CAMERA_FOV,
   organAnchor,
   organAnchors,
@@ -213,5 +214,24 @@ describe("the first view", () => {
     }
     expect(inFirstView(new Vector3(0, 0, -0.5), organ)).toBe(true);
     expect(inFirstView(new Vector3(0, 0, -0.65), organ)).toBe(false);
+  });
+
+  test("holds on a phone's picture, in front of the organ and behind it", () => {
+    const organ = new Box3(new Vector3(-0.5, -0.2, -0.3), new Vector3(0.5, 0.2, 0.3));
+    for (const aspect of [0.4, 0.45, 0.5, 0.55, 0.65, 0.75, 0.85, 0.95]) {
+      const camera = new PerspectiveCamera(ORGAN_CAMERA_FOV, aspect, 0.01, 40);
+      const middle = fitCameraToBox(camera, organ);
+      // As `FitOrganCamera` steps back: by the shape in tenths, rounded down.
+      const narrow = Math.max(NARROWEST, Math.floor(aspect * 10) / 10);
+      camera.position.sub(middle).divideScalar(narrow).add(middle);
+      camera.updateMatrixWorld(true);
+      for (let x = -1; x <= 1; x += 0.01) {
+        for (const y of [-0.6, 0, 0.6]) {
+          const point = new Vector3(x, y, 0);
+          if (!inFirstView(point, organ)) continue;
+          expect(Math.abs(point.clone().project(camera).x)).toBeLessThanOrEqual(1);
+        }
+      }
+    }
   });
 });

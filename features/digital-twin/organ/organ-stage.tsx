@@ -45,7 +45,12 @@ import {
   useWebglAvailable,
 } from "../scan-scene";
 import { sideOf } from "./atlas-part-list";
-import { ORGAN_CAMERA_FOV, organAnchors, type OrganAnchor } from "./organ-anchors";
+import {
+  NARROWEST,
+  ORGAN_CAMERA_FOV,
+  organAnchors,
+  type OrganAnchor,
+} from "./organ-anchors";
 import { organGlassUniforms, organScale } from "./organ-glass";
 import { OrganLabelLayer } from "./organ-label-layer";
 import { placeLabels, type LabelScreen, type OrganLabel } from "./organ-labels";
@@ -65,9 +70,6 @@ type Drawn = Readonly<{
   /** A dot for every part the picture draws, in the scene's own space. */
   anchors: readonly OrganAnchor[];
 }>;
-
-/** How much narrower than tall a picture may count as: beyond this the organ is simply small. */
-const NARROWEST = 0.4;
 
 /**
  * Frames the organ as the scan views do (`fitCameraToBox`), and on a picture
