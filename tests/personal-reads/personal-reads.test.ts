@@ -1365,6 +1365,9 @@ const SERVER_ACTIONS: Readonly<
   "app/(focus)/start/actions.ts": {
     gated: { startStarterThread: "startTurn(" },
   },
+  "app/(shell)/digital-twin/organ/[part]/actions.ts": {
+    gated: { askAboutOrgan: "startTurn(" },
+  },
   "features/onboarding/onboarding-actions.ts": {
     gated: {
       saveOnboardingAnswers: "vaultRefusalForAction()",

@@ -7,6 +7,8 @@ import { ATLASES, type AtlasId } from "@/packages/anatomy/manifest";
 
 import { ANATOMY_CHANGES_NOTE } from "../anatomy/anatomy-copy";
 import { YOUR_TWIN_PATH } from "../digital-twin-paths";
+import { type OrganAsk } from "./organ-ask";
+import { OrganAskBox } from "./organ-ask-box";
 import { OrganDataPanel, OrganDataView } from "./organ-data-panel";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { organLabels } from "./organ-labels";
@@ -40,7 +42,8 @@ const LinkRow = ({
  * An organ's own page (redesign step 4, #1336): the way back to Body, the
  * organ's name as the title, the organ alone in 3D on the left two thirds and
  * a panel on the right third; on a phone the picture is on top and the panel
- * below. The panel has "Your data" for the organ, then lists what the picture
+ * below. The panel has "Your data" for the organ and the box to ask about it,
+ * then lists what the picture
  * draws, says that it is reference anatomy and credits the atlas. In synthetic
  * mode the header and "Your data" name the same synthetic person; on a
  * person's own install no person is read, and "Your data" says that their own
@@ -50,11 +53,14 @@ export const OrganScreen = ({
   model,
   atlasId,
   demoPerson,
+  onAsk,
 }: Readonly<{
   model: OrganPageModel;
   atlasId: AtlasId;
   /** Synthetic mode: the page is about a synthetic person, the only kind it knows yet. */
   demoPerson: boolean;
+  /** Opens a new chat with a question typed on the page. */
+  onAsk: OrganAsk;
 }>) => {
   const atlas = ATLASES[atlasId];
   const organ = model.title.toLowerCase();
@@ -79,9 +85,13 @@ export const OrganScreen = ({
         </div>
         <aside className="flex min-w-0 flex-col gap-3">
           {demoPerson ? (
-            <OrganDataPanel page={model} organ={organ} />
+            <OrganDataPanel page={model} organ={organ} onAsk={onAsk} />
           ) : (
-            <OrganDataView state={{ kind: "own" }} organ={organ} />
+            <>
+              <OrganDataView state={{ kind: "own" }} organ={organ} />
+              {/* No person is read here, so the question names nobody. */}
+              <OrganAskBox organ={organ} subjectRef={null} onAsk={onAsk} />
+            </>
           )}
           <Card as="section" className="flex flex-col gap-3">
             <h2 className="text-base font-medium">{COPY.inPicture}</h2>

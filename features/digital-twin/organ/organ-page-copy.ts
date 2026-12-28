@@ -44,6 +44,17 @@ export const ORGAN_PAGE_COPY = {
   /** Said once under the values where a line names the catalogue. */
   anchorNote:
     "Anchor v3 is the Open Science Foundation's catalogue of lab markers and their published ranges.",
+  /** The question box under "Your data", named as the drawing names it. */
+  ask: "Ask about what you see",
+  askLabel: (organ: string) => `Your question about the ${organ}`,
+  /** Said under the box, so nobody thinks the model looks at the picture. */
+  askHint:
+    "Opens a new chat. The text model answers from the values on record; it does not see the picture.",
+  askSend: "Ask",
+  asking: "Opening the chat…",
+  askEmpty: "Write a question first.",
+  askNoModels: "We can't reach the model list right now. Try again in a moment.",
+  askFailed: "The question could not be sent. Try again in a moment.",
   /** A part picked on Body that the reference atlas here does not hold as a single part. */
   noPage:
     "This part has no page of its own yet: the reference atlas here does not hold it as a single part.",
