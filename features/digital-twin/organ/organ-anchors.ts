@@ -85,6 +85,32 @@ export const organAnchor = (meshes: readonly Mesh[]): Vector3 | null => {
   );
 };
 
+/** The organ page's camera: how wide it sees up and down, in degrees. */
+export const ORGAN_CAMERA_FOV = 35;
+/** How far the shared fit (`fitCameraToBox`) stands from the organ, in its longest sides. */
+const FIT_DISTANCE = 1.8;
+/** A dot this near the picture's edge still counts as inside it. */
+const FIRST_VIEW_SHARE = 0.95;
+
+/**
+ * Whether the picture shows this point before anyone turns it: the camera
+ * stands in front of the organ (on the scene's −y) and frames its box. Asked
+ * of a square picture; a wider one shows more to the sides, and a narrower one
+ * steps back until it shows as much.
+ */
+export const inFirstView = (point: Vector3, organ: Box3): boolean => {
+  const middle = organ.getCenter(new Vector3());
+  const size = organ.getSize(new Vector3());
+  const away = Math.max(size.x, size.y, size.z) * FIT_DISTANCE + (point.y - middle.y);
+  const half =
+    away * Math.tan(((ORGAN_CAMERA_FOV / 2) * Math.PI) / 180) * FIRST_VIEW_SHARE;
+  return (
+    away > 0 &&
+    Math.abs(point.x - middle.x) <= half &&
+    Math.abs(point.z - middle.z) <= half
+  );
+};
+
 /**
  * A dot for every group the picture draws. `main` is the organ's own group
  * (several groups drawn as one organ share its first), and `where` says which
@@ -102,18 +128,19 @@ export const organAnchors = (
   const tuple = (id: string, point: Vector3 | null): readonly OrganAnchor[] =>
     point ? [{ id, position: [point.x, point.y, point.z] }] : [];
   const organ = drawn.filter((part) => part.where === "main").map((part) => part.mesh);
-  // Where the picture looks: the organ's own box, and half its size around it.
-  const box = new Box3().setFromPoints(organ.flatMap(pointsOf));
-  const size = box.getSize(new Vector3());
-  const near = box.clone().expandByScalar(Math.max(size.x, size.y, size.z) / 2);
+  // The box the camera frames.
+  const box = organ.reduce(
+    (whole, mesh) => whole.union(new Box3().setFromObject(mesh)),
+    new Box3(),
+  );
   /**
    * A long part's middle can lie far from the organ and so outside the picture
    * (a ureter's, well below the kidney): its dot is then its point nearest the
-   * organ, where it leaves it.
+   * organ's middle, where it leaves it.
    */
   const inSight = (meshes: readonly Mesh[]): Vector3 | null => {
     const own = attachedAnchor(meshes);
-    return own === null || box.isEmpty() || near.containsPoint(own)
+    return own === null || box.isEmpty() || inFirstView(own, box)
       ? own
       : nearest(meshes.flatMap(pointsOf), box.getCenter(new Vector3()));
   };

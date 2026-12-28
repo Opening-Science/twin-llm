@@ -45,7 +45,7 @@ import {
   useWebglAvailable,
 } from "../scan-scene";
 import { sideOf } from "./atlas-part-list";
-import { organAnchors, type OrganAnchor } from "./organ-anchors";
+import { ORGAN_CAMERA_FOV, organAnchors, type OrganAnchor } from "./organ-anchors";
 import { organGlassUniforms, organScale } from "./organ-glass";
 import { OrganLabelLayer } from "./organ-label-layer";
 import { placeLabels, type LabelScreen, type OrganLabel } from "./organ-labels";
@@ -314,7 +314,10 @@ export const OrganStage = ({
     () => false,
   );
   const webgl = webglFound || !hydrated;
-  const camera = useMemo(() => new PerspectiveCamera(35, 4 / 3, 0.01, 40), []);
+  const camera = useMemo(
+    () => new PerspectiveCamera(ORGAN_CAMERA_FOV, 4 / 3, 0.01, 40),
+    [],
+  );
   const [state, setState] = useState<StageState>("loading");
   const [attempt, setAttempt] = useState(0);
   const [canvasKey, setCanvasKey] = useState(0);

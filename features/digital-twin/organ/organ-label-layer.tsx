@@ -13,9 +13,13 @@ const NAME_GAP_PX = 8;
 const DOT_RADIUS_PX = 4;
 /** A picture narrower than this has no room for names beside the organ: it gets numbers. */
 export const NUMBERED_BELOW_PX = 520;
-/** A numbered dot is this wide, and two keep this much between their middles. */
-const NUMBER_PX = 32;
-const NUMBER_APART_PX = NUMBER_PX + 4;
+/**
+ * A number's circle is this wide (`size-7`), and two keep this much between
+ * their middles. The button around it is larger: on a touch screen the app
+ * makes every button at least 44 px, which is the area a finger gets.
+ */
+const NUMBER_PX = 28;
+export const NUMBER_APART_PX = NUMBER_PX + 8;
 /** From a number's middle to the near edge of its name. */
 const NUMBER_NAME_GAP_PX = 24;
 
@@ -68,9 +72,11 @@ const NumberedLabels = ({ placed, width, height, order }: LayerProps) => {
                 aria-expanded={shown}
                 aria-label={COPY.numberedPart(number, label.text)}
                 onClick={() => setOpen(shown ? null : label.id)}
-                className="bg-foreground text-background pointer-events-auto absolute flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-xs font-medium shadow"
+                className="pointer-events-auto absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full"
               >
-                {number}
+                <span className="bg-foreground text-background flex size-7 items-center justify-center rounded-full text-xs font-medium shadow">
+                  {number}
+                </span>
               </button>
               {shown ? (
                 <span

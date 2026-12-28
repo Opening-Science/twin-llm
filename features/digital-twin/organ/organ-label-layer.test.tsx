@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { OrganLabelLayer } from "./organ-label-layer";
+import { NUMBER_APART_PX, OrganLabelLayer } from "./organ-label-layer";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { type PlacedLabel } from "./organ-labels";
 
@@ -84,7 +84,7 @@ describe("the names over a narrow picture", () => {
   test("keep a part's number from the page's order while another part is out of sight", () => {
     expect(narrow).toContain('aria-label="1: Kidney"');
     expect(narrow).toContain('aria-label="3: Renal pelvis"');
-    expect(narrow).toContain(">3</button>");
+    expect(narrow).toContain(">3</span></button>");
   });
 
   test("show no name until its number is tapped, but tell a screen reader", () => {
@@ -116,6 +116,16 @@ describe("numbers on parts that lie close on a narrow picture", () => {
       (match) => Number(match[1]),
     );
     expect(lefts).toHaveLength(2);
-    expect(Math.abs(lefts[1]! - lefts[0]!)).toBeGreaterThanOrEqual(36 - 0.001);
+    expect(Math.abs(lefts[1]! - lefts[0]!)).toBeGreaterThanOrEqual(
+      NUMBER_APART_PX - 0.001,
+    );
+  });
+
+  test("draw a circle narrower than the room they keep, inside the button a finger taps", () => {
+    // The app gives every button 44 px on a touch screen: the colour must sit on the circle, not on it.
+    const button = close.match(/<button[^>]*class="([^"]*)"/)![1]!;
+    expect(button).not.toContain("bg-");
+    expect(close).toMatch(/<span class="bg-foreground[^"]*size-7/);
+    expect(NUMBER_APART_PX).toBeGreaterThan(28);
   });
 });

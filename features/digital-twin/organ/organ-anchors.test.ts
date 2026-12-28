@@ -1,7 +1,22 @@
 import { describe, expect, test } from "bun:test";
-import { BufferGeometry, Float32BufferAttribute, Mesh } from "three";
+import {
+  Box3,
+  BufferGeometry,
+  Float32BufferAttribute,
+  Mesh,
+  PerspectiveCamera,
+  Vector3,
+} from "three";
 
-import { attachedAnchor, organAnchor, organAnchors } from "./organ-anchors";
+import { fitCameraToBox } from "../scan-scene";
+
+import {
+  attachedAnchor,
+  inFirstView,
+  ORGAN_CAMERA_FOV,
+  organAnchor,
+  organAnchors,
+} from "./organ-anchors";
 
 type Triple = readonly [number, number, number];
 
@@ -112,8 +127,8 @@ describe("the dots of a whole picture", () => {
         where: "main",
       },
       { mesh: piece(0), group: "minorcalyx", where: "attached" },
-      { mesh: piece(1), group: "minorcalyx", where: "attached" },
-      { mesh: piece(5), group: "minorcalyx", where: "attached" },
+      { mesh: piece(0.5), group: "minorcalyx", where: "attached" },
+      { mesh: piece(2.5), group: "minorcalyx", where: "attached" },
       { mesh: piece(9), group: "ureter", where: "attached" },
     ]);
     expect(anchors.map((anchor) => anchor.id)).toEqual([
@@ -123,7 +138,7 @@ describe("the dots of a whole picture", () => {
     ]);
     const [x, y, z] = anchors[0]!.position;
     close({ x, y, z }, [-1, 0, 0]);
-    expect(anchors[1]!.position[0]).toBeCloseTo(1.21, 5);
+    expect(anchors[1]!.position[0]).toBeCloseTo(0.71, 5);
     // The ureter's own middle is far from the organ, so its dot is its point nearest it.
     expect(anchors[2]!.position[0]).toBeCloseTo(9, 5);
   });
@@ -139,10 +154,35 @@ describe("the dots of a whole picture", () => {
         group: "kidney",
         where: "main",
       },
-      // Its middle is just outside the organ, within half its size: still its own.
-      { mesh: piece(1.5), group: "renalpelvis", where: "attached" },
+      // Its middle is just outside the organ, where the picture still shows it.
+      { mesh: piece(0.8), group: "renalpelvis", where: "attached" },
     ]);
-    expect(anchors[1]!.position[0]).toBeCloseTo(1.71, 5);
+    expect(anchors[1]!.position[0]).toBeCloseTo(1.01, 5);
+  });
+
+  test("move a dot the first view would cut off, however near the organ it lies", () => {
+    const anchors = organAnchors("kidney", [
+      {
+        mesh: meshOf([
+          [-1, 0, 0],
+          [1, 0, 1],
+          [1, 0, -1],
+        ]),
+        group: "kidney",
+        where: "main",
+      },
+      // From inside the organ to well below it: its own dot (−1.4) is under the picture's edge.
+      {
+        mesh: meshOf([
+          [0, 0, -0.8],
+          [0, 0, -1.4],
+          [0, 0, -2],
+        ]),
+        group: "ureter",
+        where: "attached",
+      },
+    ]);
+    expect(anchors[1]!.position[2]).toBeCloseTo(-0.8, 5);
   });
 
   test("leave out a group with nothing to point at", () => {
@@ -151,5 +191,27 @@ describe("the dots of a whole picture", () => {
       { mesh: piece(0), group: "brain", where: "attached" },
     ]);
     expect(anchors.map((anchor) => anchor.id)).toEqual(["brain"]);
+  });
+});
+
+describe("the first view", () => {
+  test("is what the page's camera shows once it has framed the organ", () => {
+    const organ = new Box3(new Vector3(-0.3, -0.2, -0.5), new Vector3(0.3, 0.2, 0.5));
+    const camera = new PerspectiveCamera(ORGAN_CAMERA_FOV, 1, 0.01, 40);
+    fitCameraToBox(camera, organ);
+    camera.updateMatrixWorld(true);
+    for (const x of [-0.7, -0.5, 0, 0.5, 0.7]) {
+      for (const y of [-0.4, 0, 0.4]) {
+        for (const z of [-0.8, -0.65, -0.45, 0, 0.45, 0.65, 0.8]) {
+          const point = new Vector3(x, y, z);
+          const seen = point.clone().project(camera);
+          const shown = Math.max(Math.abs(seen.x), Math.abs(seen.y)) <= 1;
+          // Never says a point is shown that the camera cuts off.
+          if (inFirstView(point, organ)) expect(shown).toBe(true);
+        }
+      }
+    }
+    expect(inFirstView(new Vector3(0, 0, -0.5), organ)).toBe(true);
+    expect(inFirstView(new Vector3(0, 0, -0.65), organ)).toBe(false);
   });
 });
