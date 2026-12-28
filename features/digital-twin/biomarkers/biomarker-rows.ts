@@ -32,6 +32,7 @@ import { listBiomarkers } from "@/packages/biomarkers/catalogue";
 import {
   EXTRA_LABS,
   EXTRA_LAB_SETS,
+  extraLabRowId,
   type ExtraLab,
 } from "@/packages/biomarkers/extra-labs";
 import { type PopulationContext } from "@/packages/biomarkers/population";
@@ -206,7 +207,7 @@ const READABLE_UNIT: Readonly<Record<string, string>> = {
 const readableUnit = (ucum: string): string => READABLE_UNIT[ucum] ?? ucum;
 
 const extraLabRow = (lab: ExtraLab, reading: LabValue): BiomarkerRow => ({
-  id: `lab:${lab.loincCode}`,
+  id: extraLabRowId(lab),
   label: COHORT_MEASURE_NAMES.get(lab.loincCode) ?? lab.loincDisplay,
   english: null,
   group: OTHER_LABS_GROUP,

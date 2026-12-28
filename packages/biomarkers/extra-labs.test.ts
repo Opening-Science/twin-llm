@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { systemForGroup } from "@/packages/anatomy/hra-groups";
 import { COHORT_MEASURE_NAMES } from "@/packages/warehouse/cohort-measure-names";
 
 import { biomarkerByLoinc } from "./catalogue";
@@ -10,8 +11,10 @@ import {
   EXTRA_LAB_SETS,
   EXTRA_LABS,
   extraLabByLoinc,
+  extraLabRowIdsOf,
 } from "./extra-labs";
-import { regionsAnatomy } from "./region-anatomy";
+import { ORGAN_MAP } from "./organ-map";
+import { NO_SINGLE_LOCATION, regionsAnatomy } from "./region-anatomy";
 
 const cohortCodes = (
   JSON.parse(
@@ -32,6 +35,7 @@ describe("lab values outside Anchor", () => {
       ),
     ).toEqual({
       filtration: ["33914-3 mL/min/{1.73_m2}"],
+      blood: ["3094-0 mg/dL", "6299-2 mg/dL", "38483-4 mg/dL"],
     });
   });
 
@@ -50,14 +54,36 @@ describe("lab values outside Anchor", () => {
     );
   });
 
-  test("every row lights the kidney, through Anchor's own region table", () => {
-    for (const lab of EXTRA_LABS) {
-      expect(regionsAnatomy(lab.regionIds)).toEqual({
-        targets: [
-          { hraGroups: ["kidney", "renalpelvis"], bodyParts3dSystem: "endocrine" },
-        ],
-      });
-    }
+  test("a row lights the kidney through Anchor's own region table, or nothing", () => {
+    const kidney = {
+      targets: [{ hraGroups: ["kidney", "renalpelvis"], bodyParts3dSystem: "endocrine" }],
+    };
+    const nothing = { targets: [], note: NO_SINGLE_LOCATION };
+    expect(
+      Object.fromEntries(
+        EXTRA_LABS.map((lab) => [lab.loincCode, regionsAnatomy(lab.regionIds)]),
+      ),
+    ).toEqual({
+      "33914-3": kidney,
+      "3094-0": kidney,
+      "6299-2": kidney,
+      // As open-twin D12 has it for Anchor's creatinine.
+      "38483-4": nothing,
+    });
+  });
+
+  test("every row names an organ the atlas groups know, and the kidney's page lists them all", () => {
+    expect(EXTRA_LABS.filter((lab) => systemForGroup(lab.organ) === null)).toEqual([]);
+    expect(extraLabRowIdsOf(["kidney", "renalpelvis"])).toEqual([
+      "lab:33914-3",
+      "lab:3094-0",
+      "lab:6299-2",
+      "lab:38483-4",
+    ]);
+    expect(extraLabRowIdsOf(["liver"])).toEqual([]);
+    // Creatinine sits with the kidney in both tables.
+    expect(ORGAN_MAP.find((entry) => entry.loinc === "2160-0")?.organ).toBe("kidney");
+    expect(extraLabByLoinc("38483-4")?.organ).toBe("kidney");
   });
 
   test("a row is found by its code, and Anchor's own creatinine is not here", () => {

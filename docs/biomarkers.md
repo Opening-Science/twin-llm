@@ -37,7 +37,7 @@ shows Parts and this tab, since it has no scan.
   from the range's says so instead of a position.
 - **Other lab values:** between Anchor's systems and Vitals, one row for each lab
   value the chosen synthetic person's record holds that Anchor does not list
-  (`lab:33914-3`; "Lab values outside Anchor" below). A row appears only with a
+  (`lab:33914-3`, `lab:6299-2` …; "Lab values outside Anchor" below). A row appears only with a
   reading. It shows the value in the unit it was recorded in, the day, and "Not in
   Anchor v3 · no published range on file", never a position. The count line names
   them apart: "14 with values · 67 in Anchor v3 · 1 other lab value · 2 vitals".
@@ -304,6 +304,11 @@ organ's page can show what the record holds for that organ.
   UCUM unit of the code's property, and Anchor region ids. The regions are read
   through the region table above, so a row lights what an Anchor marker of that
   region lights. No body system is assigned (D12, D14).
+- **Its organ:** each row also names the one organ whose page lists it, as an HRA
+  organ-group key, like the organ table above (`extraLabRowIdsOf`). Lighting and
+  listing differ for creatinine in blood: D12 gives Anchor's creatinine no single
+  body location, so this row lights nothing either, and the kidney's page lists
+  both.
 - **No range, so no position:** no published reference interval for these codes is
   in this repository or in Anchor's workbook. A range is added only with its
   issuer, source and retrieval date, as Anchor records them.
@@ -313,9 +318,17 @@ organ's page can show what the record holds for that organ.
   `extra-labs.test.ts` fails until it does, and the read returns it as an Anchor
   value only.
 
-| Set        | Code      | Name shown | Unit of the code   | In `synthea-v4-seed42`                                              | Lights               |
-| ---------- | --------- | ---------- | ------------------ | ------------------------------------------------------------------- | -------------------- |
-| Filtration | `33914-3` | eGFR       | `mL/min/{1.73_m2}` | 26 people, 907 readings: 453 in the code's unit and 454 in `mL/min` | kidney, renal pelvis |
+| Set        | Code      | Name shown             | Unit of the code   | In `synthea-v4-seed42`                                              | Lights               | Organ  |
+| ---------- | --------- | ---------------------- | ------------------ | ------------------------------------------------------------------- | -------------------- | ------ |
+| Filtration | `33914-3` | eGFR                   | `mL/min/{1.73_m2}` | 26 people, 907 readings: 453 in the code's unit and 454 in `mL/min` | kidney, renal pelvis | kidney |
+| Blood      | `3094-0`  | Urea nitrogen          | `mg/dL`            | 18 people, 537 readings                                             | kidney, renal pelvis | kidney |
+| Blood      | `6299-2`  | Urea nitrogen in blood | `mg/dL`            | 33 people, 696 readings                                             | kidney, renal pelvis | kidney |
+| Blood      | `38483-4` | Creatinine in blood    | `mg/dL`            | 33 people, 696 readings                                             | nothing (D12)        | kidney |
+
+Urea nitrogen is not urea: Anchor's workbook names urea (Harnstoff, in mg/dl), a
+different quantity, and nothing is converted. Anchor's own creatinine is the serum
+or plasma code (`2160-0`), which 18 of these people have; 33 have the code in
+blood.
 
 The counts are from the cohort's 37 patient files (content checksum
 `f4941fab…`, the cohort `evaluation/cohort-codes.v1.json` names), read on 28 Dec 2026. The names shown are the short names in

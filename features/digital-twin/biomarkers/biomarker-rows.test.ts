@@ -513,6 +513,44 @@ describe("lab values outside Anchor", () => {
     ]);
   });
 
+  test("urea nitrogen and creatinine in blood: named apart from the serum codes", () => {
+    const at = "2025-02-11T12:00:00Z";
+    const rows = extraLabRows([
+      { loinc: "38483-4", value: 1.1, unitUcum: "mg/dL", effectiveAt: at },
+      { loinc: "6299-2", value: 14.25, unitUcum: "mg/dL", effectiveAt: at },
+      { loinc: "3094-0", value: 16, unitUcum: "mg/dL", effectiveAt: at },
+    ]);
+    expect(rows.map((row) => [row.id, row.label, row.value, row.details])).toEqual([
+      ["lab:3094-0", "Urea nitrogen", "16 mg/dL", [NOT_IN_ANCHOR, "11 Feb 2025"]],
+      [
+        "lab:6299-2",
+        "Urea nitrogen in blood",
+        "14.25 mg/dL",
+        [NOT_IN_ANCHOR, "11 Feb 2025"],
+      ],
+      ["lab:38483-4", "Creatinine in blood", "1.1 mg/dL", [NOT_IN_ANCHOR, "11 Feb 2025"]],
+    ]);
+  });
+
+  test("creatinine in blood lights nothing, as Anchor's creatinine does not (D12)", () => {
+    const [row] = extraLabRows([
+      {
+        loinc: "38483-4",
+        value: 1.1,
+        unitUcum: "mg/dL",
+        effectiveAt: "2025-02-11T12:00:00Z",
+      },
+    ]);
+    expect(row?.source).toEqual({
+      kind: "lab",
+      anatomy: { targets: [], note: "No single body location" },
+    });
+    expect(markerRows(null).find((each) => each.id === "bm:BM-436")?.source).toEqual({
+      kind: "marker",
+      anatomy: { targets: [], note: "No single body location" },
+    });
+  });
+
   test("a reading in another unit than its code's says so and is not converted", () => {
     const [row] = extraLabRows([{ ...FILTRATION, unitUcum: "mL/min" }]);
     expect(row?.value).toBe("66.3 mL/min");

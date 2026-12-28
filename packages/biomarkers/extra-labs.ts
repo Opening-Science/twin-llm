@@ -17,8 +17,13 @@
  *   Institute, Inc., LOINC licence, see NOTICE);
  * - the UCUM unit of the code's property. A reading is shown in the unit it was
  *   recorded in and nothing is converted;
- * - the Anchor regions it belongs to, read through the same region table as an
+ * - the Anchor regions it lights, read through the same region table as an
  *   Anchor marker's (`region-anatomy.ts`), so it lights the same meshes;
+ * - the one organ whose page lists it, as an HRA organ-group key, like the
+ *   reviewed organ table (`organ-map.ts`). The two differ for creatinine:
+ *   open-twin D12 gives Anchor's creatinine no single body location, so the
+ *   creatinine in blood here lights nothing either, and the kidney's page still
+ *   lists both;
  * - no body system: TwinLLM never assigns one (open-twin D12, D14);
  * - no reference interval. No published range for these codes is in this
  *   repository or in Anchor's workbook, so a value is shown without a position.
@@ -28,7 +33,7 @@
 import { type AnchorRegionId } from "./anchor-layer";
 
 /** The groups the rows were added in, and the order they are listed in. */
-export const EXTRA_LAB_SETS = ["filtration"] as const;
+export const EXTRA_LAB_SETS = ["filtration", "blood"] as const;
 
 export type ExtraLabSet = (typeof EXTRA_LAB_SETS)[number];
 
@@ -38,7 +43,10 @@ export type ExtraLab = Readonly<{
   loincDisplay: string;
   /** The UCUM unit of the code's property. */
   unitUcum: string;
+  /** What the row lights; empty for a value with no single body location. */
   regionIds: readonly AnchorRegionId[];
+  /** The organ whose page lists the value: an HRA organ-group key. */
+  organ: string;
   set: ExtraLabSet;
   /** What the code's own name says about the method, in plain words. */
   method?: string;
@@ -51,8 +59,34 @@ export const EXTRA_LABS: readonly ExtraLab[] = [
       "Glomerular filtration rate [Volume Rate/Area] in Serum or Plasma by Creatinine-based formula (MDRD)/1.73 sq M",
     unitUcum: "mL/min/{1.73_m2}",
     regionIds: ["kidney"],
+    organ: "kidney",
     set: "filtration",
     method: "Estimated from creatinine with the MDRD formula",
+  },
+  {
+    loincCode: "3094-0",
+    loincDisplay: "Urea nitrogen [Mass/volume] in Serum or Plasma",
+    unitUcum: "mg/dL",
+    regionIds: ["kidney"],
+    organ: "kidney",
+    set: "blood",
+  },
+  {
+    loincCode: "6299-2",
+    loincDisplay: "Urea nitrogen [Mass/volume] in Blood",
+    unitUcum: "mg/dL",
+    regionIds: ["kidney"],
+    organ: "kidney",
+    set: "blood",
+  },
+  // Anchor's creatinine is the serum or plasma code; D12 keeps it from lighting.
+  {
+    loincCode: "38483-4",
+    loincDisplay: "Creatinine [Mass/volume] in Blood",
+    unitUcum: "mg/dL",
+    regionIds: [],
+    organ: "kidney",
+    set: "blood",
   },
 ];
 
@@ -61,3 +95,11 @@ export const EXTRA_LAB_LOINCS: readonly string[] = EXTRA_LABS.map((lab) => lab.l
 
 export const extraLabByLoinc = (loinc: string): ExtraLab | null =>
   EXTRA_LABS.find((lab) => lab.loincCode === loinc) ?? null;
+
+/** The id of a value's row on the Biomarkers tab: `lab:33914-3`. */
+export const extraLabRowId = (lab: Pick<ExtraLab, "loincCode">): string =>
+  `lab:${lab.loincCode}`;
+
+/** The row ids an organ's page lists, for any of these HRA organ groups, in table order. */
+export const extraLabRowIdsOf = (organs: readonly string[]): readonly string[] =>
+  EXTRA_LABS.filter((lab) => organs.includes(lab.organ)).map(extraLabRowId);
