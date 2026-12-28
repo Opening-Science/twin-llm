@@ -303,7 +303,9 @@ organ's page can show what the record holds for that organ.
 - **What a row carries:** the LOINC code and name as the cohort writes them, the
   UCUM unit of the code's property, and Anchor region ids. The regions are read
   through the region table above, so a row lights what an Anchor marker of that
-  region lights. No body system is assigned (D12, D14).
+  region lights. No body system is assigned (D12, D14). Of these
+  values D12 names only creatinine. That urea nitrogen, the filtration rate and the
+  urine values light the kidney is TwinLLM's own choice.
 - **Its organ:** each row also names the one organ whose page lists it, as an HRA
   organ-group key, like the organ table above (`extraLabRowIdsOf`). Lighting and
   listing differ for creatinine in blood: D12 gives Anchor's creatinine no single
@@ -328,7 +330,10 @@ organ's page can show what the record holds for that organ.
 | Urine      | `5804-0`  | Protein in urine, amount          | `mg/dL`            | 11 people, 603 readings                                             | kidney, renal pelvis | kidney |
 
 Urea nitrogen is not urea: Anchor's workbook names urea (Harnstoff, in mg/dl), a
-different quantity, and nothing is converted. Anchor's own creatinine is the serum
+different quantity, and nothing is converted. The workbook does hold intervals for
+urea (RI-068 and RI-069: 19.0 to 44.1 mg/dl for men and 15.0 to 40.0 mg/dl for
+women aged 18 to 50, IMD Berlin). They are not used here, because a urea range
+does not fit a urea nitrogen reading. Anchor's own creatinine is the serum
 or plasma code (`2160-0`), which 18 of these people have; 33 have the code in
 blood.
 
