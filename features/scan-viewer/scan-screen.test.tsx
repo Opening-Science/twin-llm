@@ -12,6 +12,7 @@ import {
   exampleChipSource,
   OUTLINE_FROM_DATASET,
   RESEARCH_ONLY as RESEARCH,
+  SCAN_IN_3D_LABEL,
   SCAN_INTRO,
   SCAN_TITLE,
   scanLabel,
@@ -216,6 +217,52 @@ describe("the redesigned page (drawing 4-scan-page)", () => {
     );
     // Without addresses there is no row.
     expect(render()).not.toContain(ORGAN_LINKS_LABEL);
+  });
+
+  test("offers the scan in 3D only on the scan the 3D view was built from", () => {
+    const href = "/digital-twin?focus=heart&view=ct-reference";
+    const render3d = (
+      source: Readonly<{ dataset: string; subject: string }> | null,
+      m = manifest,
+    ) =>
+      html(
+        renderToStaticMarkup(
+          createElement(ScanScreen, {
+            list: { state: "ready", scans: [{ id: m.id, ok: true, manifest: m }] },
+            chosen: null,
+            demoOrganHrefs: { heart: "/digital-twin?focus=heart&subject=demo" },
+            scanIn3d: source === null ? null : { source, hrefs: { heart: href } },
+          }),
+        ),
+      );
+    const { dataset, subject } = manifest.source;
+
+    const out = render3d({ dataset, subject });
+    expect(out).toContain(SCAN_IN_3D_LABEL);
+    expect(out).toContain(
+      'href="/digital-twin?focus=heart&amp;view=ct-reference">Heart</a>',
+    );
+    // Its own row, under the demo-body links, 44 px high on touch like them.
+    expect(out.indexOf(SCAN_IN_3D_LABEL)).toBeGreaterThan(out.indexOf(ORGAN_LINKS_LABEL));
+    expect(out.match(/pointer-coarse:min-h-11"[^>]*>Heart<\/a>/g)?.length).toBe(2);
+
+    // Another scan is never said to be the one in 3D; the demo-body links stay.
+    for (const other of [
+      { dataset, subject: "p0002" },
+      { dataset: "Another dataset", subject },
+    ]) {
+      expect(render3d(other)).not.toContain(SCAN_IN_3D_LABEL);
+      expect(render3d(other)).toContain(ORGAN_LINKS_LABEL);
+    }
+    // Nor where the 3D build is not installed, or the heart is not in the scan.
+    expect(render3d(null)).not.toContain(SCAN_IN_3D_LABEL);
+    const noHeart = {
+      ...manifest,
+      organs: manifest.organs.map((o) =>
+        o.key === "heart" ? { ...o, in_scan: false } : o,
+      ),
+    };
+    expect(render3d({ dataset, subject }, noHeart)).not.toContain(SCAN_IN_3D_LABEL);
   });
 
   test("takes the scan's own title, and says Scans without one", () => {
