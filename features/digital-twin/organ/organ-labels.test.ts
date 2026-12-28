@@ -1,0 +1,127 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+  LABEL_COLUMN_PX,
+  LABEL_EDGE_PX,
+  LABEL_ROW_PX,
+  organLabels,
+  placeLabels,
+  type LabelScreen,
+  type OrganLabel,
+} from "./organ-labels";
+
+const labels: readonly OrganLabel[] = [
+  { id: "kidney", text: "Kidney", side: "left", href: null },
+  { id: "majorcalyx", text: "Major calyx", side: "right", href: "/major" },
+  { id: "minorcalyx", text: "Minor calyx", side: "right", href: "/minor" },
+  { id: "renalpelvis", text: "Renal pelvis", side: "right", href: "/pelvis" },
+];
+
+const screen = (dots: LabelScreen["dots"], width = 900, height = 600): LabelScreen => ({
+  dots,
+  width,
+  height,
+});
+
+describe("the names on an organ's picture", () => {
+  test("name the organ on the left and what lies in it on the right", () => {
+    const made = organLabels([
+      { group: "kidney", label: "Kidney", count: 1, href: null },
+      { group: "ureter", label: "Ureter", count: 1, href: "/digital-twin/organ/ureter" },
+    ]);
+    expect(made).toEqual([
+      { id: "kidney", text: "Kidney", side: "left", href: null },
+      {
+        id: "ureter",
+        text: "Ureter",
+        side: "right",
+        href: "/digital-twin/organ/ureter",
+      },
+    ]);
+  });
+
+  test("stand level with their dots, at the two sides of the picture", () => {
+    const placed = placeLabels(
+      labels,
+      screen([
+        { id: "kidney", x: 380, y: 300 },
+        { id: "majorcalyx", x: 450, y: 200 },
+        { id: "renalpelvis", x: 470, y: 330 },
+      ]),
+    );
+    const at = (id: string) => placed.find((label) => label.id === id)!;
+    expect(at("kidney").dot).toEqual({ x: 380, y: 300 });
+    expect(at("kidney").end).toEqual({ x: LABEL_EDGE_PX + LABEL_COLUMN_PX, y: 300 });
+    expect(at("majorcalyx").end).toEqual({
+      x: 900 - LABEL_EDGE_PX - LABEL_COLUMN_PX,
+      y: 200,
+    });
+    expect(at("renalpelvis").end.y).toBe(330);
+    // The names keep what the page said of them.
+    expect(at("renalpelvis").href).toBe("/pelvis");
+    expect(at("kidney").side).toBe("left");
+  });
+
+  test("leave out a part the camera does not see", () => {
+    const placed = placeLabels(labels, screen([{ id: "kidney", x: 380, y: 300 }]));
+    expect(placed.map((label) => label.id)).toEqual(["kidney"]);
+  });
+
+  test("move apart where two dots are closer than a row, top to bottom", () => {
+    const placed = placeLabels(
+      labels,
+      screen([
+        { id: "renalpelvis", x: 470, y: 305 },
+        { id: "minorcalyx", x: 460, y: 300 },
+        { id: "majorcalyx", x: 450, y: 296 },
+      ]),
+    );
+    expect(placed.map((label) => label.id)).toEqual([
+      "majorcalyx",
+      "minorcalyx",
+      "renalpelvis",
+    ]);
+    expect(placed.map((label) => label.end.y)).toEqual([
+      296,
+      296 + LABEL_ROW_PX,
+      296 + 2 * LABEL_ROW_PX,
+    ]);
+    // The dots stay on their parts.
+    expect(placed.map((label) => label.dot.y)).toEqual([296, 300, 305]);
+  });
+
+  test("stay inside the picture at its top and bottom", () => {
+    const lowest = 600 - LABEL_EDGE_PX - LABEL_ROW_PX / 2;
+    const low = placeLabels(
+      labels,
+      screen([
+        { id: "majorcalyx", x: 450, y: 590 },
+        { id: "minorcalyx", x: 460, y: 596 },
+      ]),
+    );
+    expect(low.map((label) => label.end.y)).toEqual([lowest - LABEL_ROW_PX, lowest]);
+    const high = placeLabels(labels, screen([{ id: "majorcalyx", x: 450, y: 2 }]));
+    expect(high[0]!.end.y).toBe(LABEL_EDGE_PX + LABEL_ROW_PX / 2);
+  });
+
+  test("take less room on a phone", () => {
+    const placed = placeLabels(
+      labels,
+      screen(
+        [
+          { id: "kidney", x: 120, y: 200 },
+          { id: "majorcalyx", x: 170, y: 150 },
+        ],
+        300,
+        480,
+      ),
+    );
+    const column = 300 * 0.3;
+    expect(placed.find((label) => label.id === "kidney")!.end.x).toBe(
+      LABEL_EDGE_PX + column,
+    );
+    expect(placed.find((label) => label.id === "majorcalyx")!.end.x).toBe(
+      300 - LABEL_EDGE_PX - column,
+    );
+  });
+});

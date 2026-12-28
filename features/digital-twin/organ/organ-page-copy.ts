@@ -18,6 +18,8 @@ export const ORGAN_PAGE_COPY = {
   failed: "The reference anatomy could not be loaded.",
   needsWebgl: "The 3D view needs WebGL.",
   retry: "Try again",
+  /** The list of names on the picture, for a screen reader. */
+  namedParts: "Parts named in the picture",
   licence: "CC BY 4.0",
   /** The panel beside the picture, named as the drawing names it. */
   yourData: "Your data",

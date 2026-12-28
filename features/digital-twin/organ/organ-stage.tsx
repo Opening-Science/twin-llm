@@ -1,11 +1,12 @@
 "use client";
 
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -13,6 +14,7 @@ import {
   ACESFilmicToneMapping,
   Box3,
   Group,
+  Matrix4,
   type Mesh,
   PerspectiveCamera,
   Vector3,
@@ -43,7 +45,10 @@ import {
   useWebglAvailable,
 } from "../scan-scene";
 import { sideOf } from "./atlas-part-list";
+import { organAnchors, type OrganAnchor } from "./organ-anchors";
 import { organGlassUniforms, organScale } from "./organ-glass";
+import { OrganLabelLayer } from "./organ-label-layer";
+import { placeLabels, type LabelScreen, type OrganLabel } from "./organ-labels";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { partOnPage, type OrganPageView } from "./organ-page";
 
@@ -57,6 +62,8 @@ type Drawn = Readonly<{
   holder: Group;
   /** The organ itself, which the camera frames. */
   focus: Group;
+  /** A dot for every part the picture draws, in the scene's own space. */
+  anchors: readonly OrganAnchor[];
 }>;
 
 /** How much narrower than tall a picture may count as: beyond this the organ is simply small. */
@@ -100,6 +107,60 @@ const FitOrganCamera = ({
 };
 
 /**
+ * Says where the dots are on the picture whenever a frame moves them: the
+ * camera turns, the picture is resized. A dot behind the camera is left out.
+ * Like `ProjectedLabels` on the scan, it reports only when a dot has moved a
+ * pixel, so a still picture costs nothing.
+ */
+const LabelDots = ({
+  anchors,
+  camera,
+  onScreen,
+}: Readonly<{
+  anchors: readonly OrganAnchor[];
+  camera: PerspectiveCamera;
+  onScreen: (screen: LabelScreen | null) => void;
+}>) => {
+  const size = useThree((state) => state.size);
+  const invalidate = useThree((state) => state.invalidate);
+  const last = useRef("");
+  // Unmounting stops the frames, so clear the names it last placed.
+  useEffect(() => () => onScreen(null), [onScreen]);
+  // Frames are drawn on demand: ask for the one that places the dots first.
+  useEffect(() => invalidate(), [invalidate, anchors]);
+  useFrame(() => {
+    // The controls have just moved the camera, and its own matrices are only
+    // refreshed at the draw, which comes after this: so the view is worked out
+    // here from where the camera stands now. It has no parent in the scene.
+    const view = new Matrix4()
+      .compose(camera.position, camera.quaternion, camera.scale)
+      .invert();
+    const dots = anchors.flatMap((anchor) => {
+      const seen = new Vector3(...anchor.position)
+        .applyMatrix4(view)
+        .applyMatrix4(camera.projectionMatrix);
+      // A part outside the picture gets no name: its line would lead out of it.
+      return Math.max(Math.abs(seen.x), Math.abs(seen.y), Math.abs(seen.z)) > 1
+        ? []
+        : [
+            {
+              id: anchor.id,
+              x: (seen.x * 0.5 + 0.5) * size.width,
+              y: (-seen.y * 0.5 + 0.5) * size.height,
+            },
+          ];
+    });
+    const key = `${size.width}x${size.height}|${dots
+      .map((dot) => `${dot.id}:${dot.x.toFixed(0)}:${dot.y.toFixed(0)}`)
+      .join("|")}`;
+    if (key === last.current) return;
+    last.current = key;
+    onScreen({ dots, width: size.width, height: size.height });
+  });
+  return null;
+};
+
+/**
  * Frees a part the page does not show. Its material stays: the parts of one
  * layer share theirs, and nothing has been drawn yet, so none holds anything.
  */
@@ -120,12 +181,14 @@ const OrganParts = ({
   camera,
   resetKey,
   onState,
+  onScreen,
 }: Readonly<{
   atlasId: AtlasId;
   page: OrganPageView;
   camera: PerspectiveCamera;
   resetKey: number;
   onState: (state: StageState) => void;
+  onScreen: (screen: LabelScreen | null) => void;
 }>) => {
   const invalidate = useThree((state) => state.invalidate);
   const [drawn, setDrawn] = useState<Drawn | null>(null);
@@ -174,8 +237,17 @@ const OrganParts = ({
         const size = new Box3().setFromObject(focus).getSize(new Vector3());
         made.scale.setScalar(organScale(Math.max(size.x, size.y, size.z)));
         made.updateMatrixWorld(true);
+        // The dots are found once, now that every part stands where it is drawn.
+        const anchors = organAnchors(
+          page.main[0]!,
+          kept.flatMap(({ part, where }) =>
+            where === null || part.group === null
+              ? []
+              : [{ mesh: part.mesh, group: part.group, where }],
+          ),
+        );
         holder = made;
-        setDrawn({ holder: made, focus });
+        setDrawn({ holder: made, focus, anchors });
         onState("ready");
         invalidate();
       })
@@ -210,23 +282,29 @@ const OrganParts = ({
         />
       ) : null}
       <primitive object={drawn.holder} />
+      {target ? (
+        <LabelDots anchors={drawn.anchors} camera={camera} onScreen={onScreen} />
+      ) : null}
     </>
   );
 };
 
 /**
  * The picture on an organ page: the organ alone on the dark stage, turned by
- * dragging. It says in words when it is loading, has failed or cannot draw,
- * and its name tells a screen reader what the picture is.
+ * dragging, with its parts named on it (`labels`). It says in words when it
+ * is loading, has failed or cannot draw, and its name tells a screen reader
+ * what the picture is.
  */
 export const OrganStage = ({
   atlasId,
   title,
   page,
+  labels,
 }: Readonly<{
   atlasId: AtlasId;
   title: string;
   page: OrganPageView;
+  labels: readonly OrganLabel[];
 }>) => {
   const webglFound = useWebglAvailable();
   // False on the server and while hydrating: only then is "no WebGL" not yet known.
@@ -240,6 +318,7 @@ export const OrganStage = ({
   const [state, setState] = useState<StageState>("loading");
   const [attempt, setAttempt] = useState(0);
   const [canvasKey, setCanvasKey] = useState(0);
+  const [screen, setScreen] = useState<LabelScreen | null>(null);
   const onLost = useCallback(() => setCanvasKey((key) => key + 1), []);
   const retry = useCallback(() => {
     setState("loading");
@@ -299,9 +378,17 @@ export const OrganStage = ({
               camera={camera}
               resetKey={0}
               onState={setState}
+              onScreen={setScreen}
             />
           </Canvas>
         </div>
+      ) : null}
+      {webgl && state === "ready" && screen ? (
+        <OrganLabelLayer
+          placed={placeLabels(labels, screen)}
+          width={screen.width}
+          height={screen.height}
+        />
       ) : null}
       {!webgl || state !== "ready" ? (
         <div className="dark absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-sm text-(--stage-foreground)">

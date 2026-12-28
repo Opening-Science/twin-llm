@@ -9,6 +9,7 @@ import { ANATOMY_CHANGES_NOTE } from "../anatomy/anatomy-copy";
 import { YOUR_TWIN_PATH } from "../digital-twin-paths";
 import { OrganDataPanel, OrganDataView } from "./organ-data-panel";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
+import { organLabels } from "./organ-labels";
 import { type OrganPageLink, type OrganPageModel } from "./organ-page";
 import { OrganPersonChip, OrganPersonProvider } from "./organ-person";
 import { OrganStage } from "./organ-stage";
@@ -68,7 +69,12 @@ export const OrganScreen = ({
       </header>
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-3 lg:col-span-2">
-          <OrganStage atlasId={atlasId} title={model.title} page={model} />
+          <OrganStage
+            atlasId={atlasId}
+            title={model.title}
+            page={model}
+            labels={organLabels(model.parts)}
+          />
           <LinkRow label={COPY.nearby} links={model.nearby} />
         </div>
         <aside className="flex min-w-0 flex-col gap-3">
