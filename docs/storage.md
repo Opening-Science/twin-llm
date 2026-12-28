@@ -64,12 +64,12 @@ stable: the database (Prisma on Postgres) and the API.
   ([Upgrading from 0.1.0](#upgrading-from-010)).
 - CI checks it on every pull request (job `release-upgrade`). The last
   release, at its own tag and with its own code, makes a throwaway database
-  and fills it with made-up imports of every kind and a chat
+  and fills it with synthetic imports of every kind and a chat
   (`scripts/vault/ci-db.ts seed`). This checkout then upgrades it with
   `db:upgrade`, and `bun run db:release-upgrade` fails if a table the
   release filled lost a row, if any model of the current client can't be
   read, or if the app's own store doesn't list every dataset and read its
-  observations. Synthetic, made-up rows only.
+  observations. Synthetic rows only.
 
 ## Check for drift
 
@@ -216,7 +216,7 @@ db:deploy` applies the three migrations again, and `bun run
 db:chat-backfill` copies everything again.
 
 The steps so far are rehearsed by the live tests in `scripts/db/chat-move/`
-on made-up rows: the column shapes, the triggers, the backfill stopped
+on synthetic rows: the column shapes, the triggers, the backfill stopped
 halfway and resumed, the backfill, its finish step and the gate while two
 sessions keep writing, the parity gate with a two-key test keyring, and the
 rollback. They run with the other database tests on a throwaway, migrated
@@ -329,7 +329,7 @@ other failed migration stops it before it changes anything.
 
 - Last run: 2026-11-26, Linux, Postgres 18.6 with pgvector, a throwaway
   cluster in the server time zone Europe/Zurich: a database at the 0.1.0
-  baseline with made-up chats (30 threads, 90 turns, 180 answers, times
+  baseline with synthetic chats (30 threads, 90 turns, 180 answers, times
   around the 29 March clock change) upgraded to switched, parity OK,
   `migrate status` up to date and `scripts/db/verify-chat-move.sh` OK;
   the same database after a failed plain deploy upgraded to switched; a

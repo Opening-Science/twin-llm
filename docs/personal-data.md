@@ -164,7 +164,7 @@ as.
   reported.
 - An empty cell or `null` is reported as empty, never stored as zero.
 - These layouts follow the export formats as this import knows them and are tested only
-  on made-up fixtures, never on a real export. When a vendor changes its file names or
+  on synthetic fixtures, never on a real export. When a vendor changes its file names or
   columns, the files are listed as unsupported until a layout is added.
 
 ### Genome VCF
@@ -203,7 +203,7 @@ the text decoded in 1 MB steps and split into lines, so neither is ever held who
 - **Refused files.** Not a VCF (`not-vcf`), not VCF 4.x (`vcf-version`), records before
   the `#CHROM` line, an unreadable gzip, not UTF-8, over a cap.
 - **Tests** use `scripts/genome-synth` output (plain, gzip and two gzip members) and
-  made-up lines, never a person's genome.
+  synthetic lines, never a person's genome.
 
 ### GPX walks
 
@@ -224,7 +224,7 @@ yourself or one of your scan subjects. They feed only Twin Recap's "Where you mo
   pictures, and a shared picture never shows its first and last 200 m.
 - **Refused files.** Not GPX (`not-gpx`), a DOCTYPE (`doctype`), no track with times
   (`no-tracks`).
-- **Tests** use `tests/fixtures/gpx/synthetic-walks.gpx`, two made-up loops.
+- **Tests** use `tests/fixtures/gpx/synthetic-walks.gpx`, two synthetic loops.
 
 Every file must be UTF-8 (a BOM is fine).
 
@@ -339,7 +339,7 @@ SHA-256 is the zip's.
   dataset; only the Recap page opens a route, for the period it shows, and writes one
   audit row that counts them (`personal.read.twin-recap-routes`). With the vault locked
   the Recap shows without its trail.
-- **Fixtures are made up.** Tests use the hand-made files in
+- **Fixtures are synthetic.** Tests use the hand-made files in
   `tests/fixtures/personal-import/` (see its `PROVENANCE`) and an in-memory store; never a
   person's data.
 

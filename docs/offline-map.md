@@ -40,8 +40,8 @@ The map shows "© OpenStreetMap contributors" in its corner, linked to https://w
 
 ## Another city
 
-The extract only covers Zürich, where the made-up demo walks are. A person who walks elsewhere would need their own city's extract, fetched once, and the box should cover a whole city so that it does not give away the walk. This is not built yet.
+The extract only covers Zürich, where the synthetic demo walks are. A person who walks elsewhere would need their own city's extract, fetched once, and the box should cover a whole city so that it does not give away the walk. This is not built yet.
 
-## The made-up street walks
+## The synthetic street walks
 
 `scripts/make-zurich-street-walks.ts` reads the streets from the local extract, splits them where they cross (the map merges each street into long lines), and joins waypoints around Hottingen by shortest paths into closed loops. Pavements and crossings are left out, because they run a few metres beside the street they belong to and a loop on them looks off the drawn street; every point of every loop is within 2 m of a street or footway line in the extract (checked every 5 m on 21 December 2026). It writes `features/digital-twin/recap/zurich-street-walks.json` (loops of about 2 to 6 km; the demo uses the one closest to each walk's length) and `tests/fixtures/gpx/zurich-street-walk.gpx` (the 2 km loop). Nobody walked them. Both are derived from OpenStreetMap data and carry its ODbL note.
