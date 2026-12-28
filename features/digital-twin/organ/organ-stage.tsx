@@ -66,9 +66,9 @@ const NARROWEST = 0.4;
  * Frames the organ as the scan views do (`fitCameraToBox`), and on a picture
  * narrower than it is tall, a phone's, steps back by as much as it is
  * narrower: the shared fit allows for the picture's height only, so the organ
- * would be cut off left and right. Width over height is taken in tenths, so a
- * window being dragged does not reframe at every pixel, and a wide picture
- * never reframes at all.
+ * would be cut off left and right. Width over height is taken in whole tenths,
+ * rounded down so that it never steps back too little: a window being dragged
+ * does not reframe at every pixel, and a wide picture never reframes at all.
  */
 const FitOrganCamera = ({
   object,
@@ -86,7 +86,7 @@ const FitOrganCamera = ({
     state.size.height > 0
       ? Math.max(
           NARROWEST,
-          Math.min(1, Math.round((state.size.width / state.size.height) * 10) / 10),
+          Math.min(1, Math.floor((state.size.width / state.size.height) * 10) / 10),
         )
       : 1,
   );
