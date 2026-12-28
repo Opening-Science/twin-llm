@@ -1,3 +1,6 @@
+import { CopiesSection } from "@/features/privacy/copies-section";
+import { copyFilesOf, tableRowsOf } from "@/features/privacy/copies-store";
+import { copiesView } from "@/features/privacy/copies-view";
 import { DisclosureSection } from "@/features/privacy/disclosure-section";
 import { ledgerView } from "@/features/privacy/disclosure-view";
 import { PrivacyScreen } from "@/features/privacy/privacy-screen";
@@ -17,15 +20,15 @@ const LATEST_EVENTS = 100;
 
 /**
  * Customize · Privacy: consent to learn from personal data, per use (#145),
- * and what left this machine (#140).
+ * where the person's data lives, and what left this machine (#140).
  */
 export default async function CustomizePrivacyPage() {
   const locked = await lockedScreen();
   if (locked) return locked;
   const mode = dataMode();
   const actor = await resolveActorId();
-  const userId =
-    mode === "personal" && actor !== null ? await findAppUserId(actor) : null;
+  const appUserId = actor === null ? null : await findAppUserId(actor);
+  const userId = mode === "personal" ? appUserId : null;
   const entries = userId === null ? [] : await listLearningConsentEntries(userId);
   const [all, latest] =
     actor === null
@@ -34,12 +37,19 @@ export default async function CustomizePrivacyPage() {
           ledgerEntriesOf(actor),
           ledgerEntriesWithRefs(actor, LATEST_EVENTS),
         ]);
+  const [tables, files] = await Promise.all([
+    actor === null ? null : appUserId === null ? [] : tableRowsOf(appUserId),
+    copyFilesOf({ userId: appUserId, actor }),
+  ]);
   return (
     <>
       <PrivacyScreen
         mode={mode}
         signedIn={actor !== null}
         views={privacyView(entries, new Date())}
+      />
+      <CopiesSection
+        view={copiesView({ mode, signedIn: actor !== null, tables, files })}
       />
       <DisclosureSection view={ledgerView(all, latest)} />
     </>
