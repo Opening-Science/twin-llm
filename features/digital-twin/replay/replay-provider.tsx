@@ -109,6 +109,16 @@ export function useReplaySnapshot() {
   );
 }
 
+/** Whether the replay runs; re-renders only when it starts or stops, not at each tick. */
+export function useReplayPlaying(): boolean {
+  const transport = useTransport();
+  return useSyncExternalStore(
+    transport.subscribe,
+    () => transport.getSnapshot().status === "playing",
+    () => transport.getServerSnapshot().status === "playing",
+  );
+}
+
 export function useReplayActions() {
   return useTransport().actions;
 }

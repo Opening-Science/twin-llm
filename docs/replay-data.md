@@ -204,7 +204,8 @@ halo does. `useReplayAnimatingCharts` gives the charts whose glow or organ cues
 hold at the cursor (the cues the Atlas draws, each kept with its chart), and
 the kit's `CardPulse` tells a card's `CardDot` to pulse; in a range, a card
 pulses for its single-day charts. Particles do not pulse a dot: they show for
-as long as their chart is picked. Reduced motion rings the dot instead.
+as long as their chart is picked. While the replay is paused the dot keeps its
+halo and holds still. Reduced motion rings the dot instead.
 
 Ranges depend on who the person is. The page passes a `population`: the demo
 person's age is on record, sex is not, so sex-specific ranges (ALT, GGT, HDL)

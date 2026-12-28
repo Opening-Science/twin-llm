@@ -1738,13 +1738,18 @@ describe("C19 sparkline (#984)", () => {
 });
 
 describe("a card driving an animation elsewhere", () => {
-  const card = (on?: boolean) => {
+  const card = (on?: boolean, still?: boolean) => {
     const node = (
       <InsightCard category="heart" label="LDL" sentence="LDL was 2.1 mmol/L.">
         <p>body</p>
       </InsightCard>
     );
-    return html(on === undefined ? node : <CardPulse on={on}>{node}</CardPulse>);
+    if (on === undefined) return html(node);
+    return html(
+      <CardPulse on={on} still={still}>
+        {node}
+      </CardPulse>,
+    );
   };
 
   test("C03's dot pulses only inside an on CardPulse, ringed under reduced motion", () => {
@@ -1753,6 +1758,13 @@ describe("a card driving an animation elsewhere", () => {
     expect(card(true)).toContain("data-pulse");
     expect(card(true)).toContain("motion-safe:animate-ping");
     expect(card(true)).toContain("motion-reduce:ring-2");
+  });
+
+  test("a paused animation leaves the dot its halo, without the moving pulse", () => {
+    expect(card(true, true)).toContain('data-pulse="still"');
+    expect(card(true, true)).toContain("motion-safe:ring-4");
+    expect(card(true, true)).not.toContain("animate-ping");
+    expect(card(false, true)).not.toContain("data-pulse");
   });
 });
 
