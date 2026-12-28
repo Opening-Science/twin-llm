@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  CT_REFERENCE_SOURCE,
   ribcagePlacement,
+  S0859_ATTRIBUTION,
   S0859_IN_HRA_FEMALE,
   S0859_PIN,
   skeletonApiUrl,
@@ -21,6 +23,19 @@ describe("s0859 skeleton pin", () => {
     expect(skeletonApiUrl("anny-adult-f")).toBe(
       `/api/anatomy/skeleton/anny-adult-f?v=${v}`,
     );
+  });
+
+  test("names the scan it was made from, as that scan's manifest does", () => {
+    // The Scans page matches both against a scan before calling the view that scan in 3D.
+    expect(CT_REFERENCE_SOURCE).toEqual({
+      dataset: "TotalSegmentator small subset v2.0.1 (Zenodo 10047263)",
+      subject: "s0859",
+    });
+    // The same case and dataset as the build's file and its licence line.
+    expect(S0859_PIN.fileName.startsWith(`${CT_REFERENCE_SOURCE.subject}.`)).toBe(true);
+    expect(S0859_ATTRIBUTION).toContain(`case ${CT_REFERENCE_SOURCE.subject} `);
+    expect(S0859_ATTRIBUTION).toContain("v2.0.1");
+    expect(S0859_ATTRIBUTION).toContain("zenodo.10047263");
   });
 });
 

@@ -2,7 +2,13 @@ import Link from "next/link";
 
 import type { ModeOffer } from "./app-bridge";
 import { onlyMeasured } from "./manifest";
-import { type DemoOrganHrefs, organLinks } from "./organ-links";
+import {
+  type DemoOrganHrefs,
+  type OrganLink,
+  organLinks,
+  type ScanIn3d,
+  scanIn3dLinks,
+} from "./organ-links";
 import { ScanSwitch } from "./scan-switch";
 import { ScanViewer } from "./scan-viewer";
 import {
@@ -12,6 +18,7 @@ import {
   NO_SCAN_BODY,
   NO_SCAN_HEADING,
   ORGAN_LINKS_LABEL,
+  SCAN_IN_3D_LABEL,
   SCAN_INTRO,
   SCAN_TITLE,
 } from "./scan-viewer-copy";
@@ -24,13 +31,15 @@ import { ScreenModeBar } from "./screen-mode-bar";
  * scan. Every scan here is another person's open-data scan, never the
  * person's own, so nothing on it is added to their numbers. Under it, links
  * that show its organs on the demo body, for the same reason never on the
- * viewer's own. A plain message when none is installed.
+ * viewer's own; and on the one scan the 3D view was built from, links that open
+ * it in 3D. A plain message when none is installed.
  */
 export const ScanScreen = ({
   list,
   chosen,
   organ = null,
   demoOrganHrefs = {},
+  scanIn3d = null,
   modeOffer,
 }: {
   list: ScanList;
@@ -39,6 +48,8 @@ export const ScanScreen = ({
   organ?: string | null;
   /** The body page's demo-body address per organ; the route builds them, as features stay apart. */
   demoOrganHrefs?: DemoOrganHrefs;
+  /** The 3D view and the scan it was built from, where its build is installed. */
+  scanIn3d?: ScanIn3d | null;
   /** The screen-mode offer, for tests; the page reads the screen itself. */
   modeOffer?: ModeOffer;
 }) => {
@@ -48,6 +59,7 @@ export const ScanScreen = ({
   const title = shown?.ok === true ? (shown.manifest.title ?? SCAN_TITLE) : SCAN_TITLE;
   const links =
     shown?.ok === true ? organLinks(shown.manifest.organs, demoOrganHrefs) : [];
+  const in3d = shown?.ok === true ? scanIn3dLinks(shown.manifest, scanIn3d) : [];
 
   return (
     <div className="page-wide page-stack">
@@ -97,26 +109,8 @@ export const ScanScreen = ({
             }
             screenMode={<ScreenModeBar bare initialOffer={modeOffer} />}
           />
-          {links.length > 0 && (
-            <nav
-              aria-labelledby="scan-organ-links"
-              className="flex flex-wrap items-center gap-2"
-            >
-              <span id="scan-organ-links" className="text-muted-foreground mr-2 text-sm">
-                {ORGAN_LINKS_LABEL}
-              </span>
-              {/* Links are not in the touch-size rule for buttons, so each is 44 px high on touch. */}
-              {links.map((link) => (
-                <Link
-                  key={link.organ}
-                  href={link.href}
-                  className="border-input bg-card hover:bg-muted focus-visible:outline-ring inline-flex items-center rounded-full border px-4 py-1.5 text-sm focus-visible:outline-2 pointer-coarse:min-h-11"
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-          )}
+          <LinkRow id="scan-organ-links" label={ORGAN_LINKS_LABEL} links={links} />
+          <LinkRow id="scan-in-3d-links" label={SCAN_IN_3D_LABEL} links={in3d} />
         </>
       ) : (
         <>
@@ -138,3 +132,31 @@ export const ScanScreen = ({
     </div>
   );
 };
+
+/** One labelled row of organ links; nothing without a link. */
+const LinkRow = ({
+  id,
+  label,
+  links,
+}: {
+  id: string;
+  label: string;
+  links: readonly OrganLink[];
+}) =>
+  links.length === 0 ? null : (
+    <nav aria-labelledby={id} className="flex flex-wrap items-center gap-2">
+      <span id={id} className="text-muted-foreground mr-2 text-sm">
+        {label}
+      </span>
+      {/* Links are not in the touch-size rule for buttons, so each is 44 px high on touch. */}
+      {links.map((link) => (
+        <Link
+          key={link.organ}
+          href={link.href}
+          className="border-input bg-card hover:bg-muted focus-visible:outline-ring inline-flex items-center rounded-full border px-4 py-1.5 text-sm focus-visible:outline-2 pointer-coarse:min-h-11"
+        >
+          {link.label}
+        </Link>
+      ))}
+    </nav>
+  );

@@ -22,6 +22,17 @@ import { type AtlasId } from "./manifest";
 export const S0859_PIN = { fileName: "s0859.reference.glb", sha256: "a3722c56d12a7f15a34b481716549e8e5ed66b6d06f64cb27e719149f4f327c9" } as const; // open-anatomy round fh
 
 /**
+ * The scan the pinned build was made from, in the words a Scans page manifest
+ * uses for it (`source.dataset`, `source.subject`). A scan with both is that
+ * scan, so only there may the page call the CT reference view this scan in 3D.
+ * It changes with the pin when a build of another case takes its place.
+ */
+export const CT_REFERENCE_SOURCE = {
+  dataset: "TotalSegmentator small subset v2.0.1 (Zenodo 10047263)",
+  subject: "s0859",
+} as const;
+
+/**
  * The release of this repository that carries the s0859 build, CC BY 4.0, on
  * its own: never in the same release as the CC BY-SA nerves (#1067).
  */
