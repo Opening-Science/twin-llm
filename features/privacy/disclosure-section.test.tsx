@@ -33,7 +33,9 @@ describe("the totals per recipient fit the page (Customize · Privacy)", () => {
   );
 
   test("every column is kept", () => {
-    const headings = [...out.matchAll(/<th scope="col">([^<]*)<\/th>/g)].map((m) => m[1]);
+    const headings = [...out.matchAll(/<th scope="col"[^>]*>([^<]*)<\/th>/g)].map(
+      (m) => m[1],
+    );
     expect(headings).toEqual([
       "Recipient",
       "Direction",
@@ -47,9 +49,9 @@ describe("the totals per recipient fit the page (Customize · Privacy)", () => {
   });
 
   test("the zone is in the heading, and a date cell stays on one line", () => {
-    const dates = [...out.matchAll(/<td class="whitespace-nowrap">([^<]*)<\/td>/g)].map(
-      (m) => m[1],
-    );
+    const dates = [
+      ...out.matchAll(/<td [^>]*class="whitespace-nowrap">([^<]*)<\/td>/g),
+    ].map((m) => m[1]);
     expect(dates).toEqual(["31 Oct 2026 14:00", "31 Oct 2026 14:00"]);
     // The table drops the zone; the event list below keeps its full timestamp.
     const table = out.slice(out.indexOf("<table"), out.indexOf("</table>"));
@@ -69,7 +71,18 @@ describe("the totals per recipient fit the page (Customize · Privacy)", () => {
   });
 
   test("the table wraps between words instead of scrolling sideways", () => {
-    expect(out).toContain('class="lab-table-wrap lab-table-fit mt-4"');
+    expect(out).toContain('class="lab-table-wrap lab-table-fit lab-table-stack mt-4"');
+    // On a phone a line is label and value pairs: each cell names its column.
+    const labels = [...out.matchAll(/data-label="([^"]*)"/g)].map((m) => m[1]);
+    expect(labels).toEqual([
+      "Direction",
+      "Events",
+      "Values",
+      "Size",
+      "Stored values in text",
+      "First (UTC)",
+      "Last (UTC)",
+    ]);
     expect(css).toMatch(
       /\.lab-table-fit \.lab-table th,\s*\.lab-table-fit \.lab-table td \{\s*@apply px-2 whitespace-normal;/,
     );

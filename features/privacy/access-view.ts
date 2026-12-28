@@ -8,6 +8,8 @@ import {
   PERSONAL_READ_TOOL_PREFIX,
   type PersonalReadPurpose,
 } from "@/infrastructure/personal-read-audit";
+import { toolTitle } from "@/infrastructure/tool-titles";
+import { UI_CONTEXT_AUDIT_TOOL } from "@/infrastructure/ui-context";
 
 /**
  * What Customize · Privacy shows of the audit chain under "Who read your
@@ -110,17 +112,17 @@ const WITH_RECOVERY_CODE = "Whoever entered the recovery code";
  * by the purposes, so a new one does not compile without its words here.
  */
 export const PERSONAL_READ_LABELS: Readonly<Record<PersonalReadPurpose, string>> = {
-  "wearables-summary": "Wearable summary",
-  "wearables-detail": "Wearable charts",
+  "wearables-summary": "Your wearable summary",
+  "wearables-detail": "Your wearable charts",
   "genome-report": "Genome report",
   "connectors-page": "Connectors page",
   "dashboard-page": "Dashboard",
   "day-replay": "Your Day replay",
   "day-range": "Your Day, a range of days",
   "sync-oura": "Oura sync stored",
-  "sync-whoop": "Whoop sync stored",
+  "sync-whoop": "WHOOP sync stored",
   "sync-google-health": "Google Health sync stored",
-  "subject-whoop-summary": "Whoop summary of one person",
+  "subject-whoop-summary": "WHOOP summary of another scanned person",
   "twin-recap": "Twin Recap",
   "twin-recap-routes": "Walks on the Twin Recap",
 };
@@ -152,6 +154,12 @@ const VAULT: Readonly<Record<string, Readonly<{ who: string; what: string }>>> =
 
 /** Names that are exactly one thing. Checked before the families below. */
 const EXACT: Readonly<Record<string, AccessDescription>> = {
+  // It records what the chat was told about the screen; it reads nothing.
+  [UI_CONTEXT_AUDIT_TOOL]: {
+    group: "Other",
+    who: APP,
+    what: "Chat: which panels and views were open",
+  },
   "search.threads": { group: "Read", who: PERSON, what: "Thread search" },
   "thread.export.check": { group: "Read", who: PERSON, what: "Thread export checked" },
   "thread.export": { group: "Sent", who: PERSON, what: "Thread exported" },
@@ -296,7 +304,7 @@ export const describeAccess = (tool: string): AccessDescription => {
   const known = family(tool);
   if (known !== null) return known;
   if (/^[a-z][a-z0-9_]*$/.test(tool)) {
-    return { group: "Read", who: MODEL, what: `Tool: ${words(tool)}` };
+    return { group: "Read", who: MODEL, what: toolTitle(tool) };
   }
   return { group: "Other", who: APP, what: tool };
 };

@@ -51,8 +51,11 @@ describe("an audit event's name in plain words", () => {
     expect(describeAccess("hrv_trend")).toEqual({
       group: "Read",
       who: "The model, in a chat",
-      what: "Tool: hrv trend",
+      what: "Fitted an HRV trend",
     });
+    expect(describeAccess("latest_by_loinc").what).toBe("Read latest values");
+    // A tool without written words is spelled out, never shown raw.
+    expect(describeAccess("new_tool").what).toBe("New tool");
   });
 
   test("an unlock is whoever knew the passphrase, not 'you'", () => {
@@ -123,6 +126,9 @@ describe("an audit event's name in plain words", () => {
       what: "Skill used in a chat: nutrition",
     });
     expect(describeAccess("chat.effort").what).toBe("Chat: effort");
+    expect(describeAccess("ui.context").what).toBe(
+      "Chat: which panels and views were open",
+    );
   });
 
   test("what the person did is recorded under their sign-in, not as them", () => {
