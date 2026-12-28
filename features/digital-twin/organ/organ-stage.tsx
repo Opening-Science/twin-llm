@@ -1,7 +1,14 @@
 "use client";
 
 import { Canvas, useThree } from "@react-three/fiber";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   ACESFilmicToneMapping,
   Box3,
@@ -29,7 +36,7 @@ import {
 } from "../environment/environment-look";
 import {
   ContextLossWatcher,
-  FitZUpCamera,
+  fitCameraToBox,
   ScanEnvironment,
   ScanOrbitControls,
   subscribeNever,
@@ -51,6 +58,46 @@ type Drawn = Readonly<{
   /** The organ itself, which the camera frames. */
   focus: Group;
 }>;
+
+/** How much narrower than tall a picture may count as: beyond this the organ is simply small. */
+const NARROWEST = 0.4;
+
+/**
+ * Frames the organ as the scan views do (`fitCameraToBox`), and on a picture
+ * narrower than it is tall, a phone's, steps back by as much as it is
+ * narrower: the shared fit allows for the picture's height only, so the organ
+ * would be cut off left and right. Width over height is taken in tenths, so a
+ * window being dragged does not reframe at every pixel, and a wide picture
+ * never reframes at all.
+ */
+const FitOrganCamera = ({
+  object,
+  camera,
+  resetKey,
+  onTarget,
+}: Readonly<{
+  object: Group;
+  camera: PerspectiveCamera;
+  resetKey: number;
+  onTarget: (center: Vector3) => void;
+}>) => {
+  const invalidate = useThree((state) => state.invalidate);
+  const narrow = useThree((state) =>
+    state.size.height > 0
+      ? Math.max(
+          NARROWEST,
+          Math.min(1, Math.round((state.size.width / state.size.height) * 10) / 10),
+        )
+      : 1,
+  );
+  useLayoutEffect(() => {
+    const center = fitCameraToBox(camera, new Box3().setFromObject(object));
+    if (narrow < 1) camera.position.sub(center).divideScalar(narrow).add(center);
+    onTarget(center);
+    invalidate();
+  }, [object, camera, invalidate, resetKey, onTarget, narrow]);
+  return null;
+};
 
 /**
  * Frees a part the page does not show. Its material stays: the parts of one
@@ -146,7 +193,7 @@ const OrganParts = ({
   if (!drawn) return null;
   return (
     <>
-      <FitZUpCamera
+      <FitOrganCamera
         object={drawn.focus}
         camera={camera}
         resetKey={resetKey}
