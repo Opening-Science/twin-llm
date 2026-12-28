@@ -408,6 +408,38 @@ describe("an answer that never writes the person's ref (#1333)", () => {
     expect(unnamedSubject([windowOf(ANN)], `About ${ANN}.`, [])).toBe(ANN);
   });
 
+  test("counts a ref exactly where the answer draws the link, never in code or a link's label", () => {
+    const personHref = `href="/customize/data/cohort/subjects/${ANN}"`;
+    const cases: readonly (readonly [string, boolean])[] = [
+      [`About ${ANN}.`, true],
+      [`About \`${ANN}\`.`, true],
+      [`About **${ANN}**.`, true],
+      [`- first\n- about ${ANN}`, true],
+      [`| Who |\n| --- |\n| ${ANN} |`, true],
+      [`> About ${ANN}.`, true],
+      [`Called with \`subject_ref=${ANN}\`.`, false],
+      [`Called with \`{"subject_ref": "${ANN}"}\` and no more.`, false],
+      [`See [${ANN}](https://example.org/page).`, false],
+      [`See [the record of ${ANN}](https://example.org/page).`, false],
+      [`See /subjects/${ANN} for more.`, false],
+      [PLAIN, false],
+    ];
+    for (const [text, linked] of cases) {
+      // The check and the drawn answer must agree, whatever the text.
+      expect([text, answerHtml(text, [ANN]).includes(personHref)]).toEqual([
+        text,
+        linked,
+      ]);
+      expect([text, writesRef(text, ANN)]).toEqual([text, linked]);
+      expect([text, unnamedSubject([windowOf(ANN)], text, [ANN])]).toEqual([
+        text,
+        linked ? null : ANN,
+      ]);
+    }
+    // Code beside a plain mention: the plain one is the link.
+    expect(writesRef(`\`subject_ref=${ANN}\` is ${ANN}.`, ANN)).toBe(true);
+  });
+
   test("not from a call that was refused, found nothing, failed or still runs", () => {
     const input = { subject_ref: ANN };
     const refused = card("call-1", input, { code: "SUBJECT_SCOPE_VIOLATION" });
