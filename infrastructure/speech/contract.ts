@@ -73,6 +73,7 @@ export const speechErrorSchema = z.object({
 /** What can go wrong between the app and the sidecar, as codes the UI words. */
 export const SPEECH_FAILURE_CODES = [
   "SPEECH_OFF",
+  "SPEECH_SWITCHED_OFF",
   "SPEECH_NOT_LOCAL",
   "SPEECH_UNREACHABLE",
   "SPEECH_TIMEOUT",
@@ -88,6 +89,7 @@ export type SpeechFailure = Readonly<{ ok: false; code: SpeechFailureCode }>;
 /** One plain sentence per code, safe to show; never the sidecar's own text. */
 export const SPEECH_FAILURE_MESSAGES: Readonly<Record<SpeechFailureCode, string>> = {
   SPEECH_OFF: "Voice is not set up on this machine.",
+  SPEECH_SWITCHED_OFF: "Voice is off. Check the Voice switch in Settings.",
   SPEECH_NOT_LOCAL: "Voice only runs on this machine, and its address points elsewhere.",
   SPEECH_UNREACHABLE: "The voice service is not running. Start it and try again.",
   SPEECH_TIMEOUT: "The voice service took too long. Try a shorter question.",
