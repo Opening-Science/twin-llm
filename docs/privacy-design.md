@@ -920,7 +920,9 @@ table truncated, and both `verify-cli --check` and the Lab card reported it
 
 Customize · Settings (`app/(shell)/customize/settings/page.tsx`, view in
 `features/settings/settings-view.ts`) lists every keep and withhold choice with one
-sentence, its safe default for the data mode and a Default badge. It adds no data type:
+sentence and its safe default for the data mode. The choices a person can switch are the
+feature switches, drawn in their groups ([feature-switches.md](feature-switches.md#where-the-switches-show));
+one that differs from its safe default reads Changed. It adds no data type:
 it reads `twinNotesOff`, `disabledSources`, `optedInSources` and `liveSources` on the
 onboarding profile and the learning consents, and saves through the actions those
 already had. Decisions (7 Nov and 9 Nov 2026):
@@ -939,8 +941,8 @@ already had. Decisions (7 Nov and 9 Nov 2026):
   reads Unavailable with its reason and is left out of the summary, and its gate still
   refuses at every call. Data mode and local-only mode are shown, never switched, from
   the browser.
-- Twin notes and knowledge sources on Settings, and the sources and live lookups the
-  first-run flow (/start) saves, go through `infrastructure/setting-save.ts`: a
+- Twin notes and knowledge sources on Settings, and the sources, live lookups and twin
+  notes the first-run flow (/start) saves, go through `infrastructure/setting-save.ts`: a
   `settings.set` audit row for each changed choice first, nothing stored if one fails.
   Live lookups on Customize · Connectors keep their own `live.sources.set` row.
 
@@ -1020,6 +1022,35 @@ old plain rows and new keyed and plain rows verifies, before and after the shred
 breaks when a keyed row is relabelled; destroying is true once. On a throwaway database,
 `packages/audit/subject-keys.live.test.ts` (in `test:live-db`): each trigger deletes its
 key and the chain still verifies.
+
+### 2.9 Who read your data, on Customize · Privacy
+
+The audit chain already records the app's own work on a person's data. Customize ·
+Privacy shows it to that person, above "What left this machine": one line per kind of
+event with how often it happened, how many rows it returned, and the first and last
+time, then the latest 100 events.
+
+- **What is shown.** The event's name in plain words, who did it as far as the name
+  says, the time and the row count. The digests, the subject and the session stay in the
+  table. The words for each name are in `features/privacy/access-view.ts`; a name it does
+  not know is shown as it is, never hidden.
+- **Who.** A personal read is "This app". A tool call is "The model, in a chat". An
+  unlock is "Whoever entered the passphrase": the record cannot say it was the person
+  themselves. A refusal is the app's, whoever asked.
+- **What it does not show**, printed on the page with the list:
+  - A read by another program on this computer, such as a database tool or a coding
+    agent, leaves no entry.
+  - The rows are chosen by the sign-in they ran under (`actor`), not by whose data they
+    read. A read of the person's data under another sign-in is not in the list; a tool the
+    model ran over other people's records in the person's chat is.
+  - The wearable summary a personal chat places in the model's instructions is not
+    audited yet (`docs/query-layer.md`, "Audit").
+  - The chain can be checked for changes and cuts (`verify-cli.ts --check`, the Lab cards
+    and the anchors of 2.6). Nothing yet shows that it is complete: that every read wrote
+    its row.
+- **Cost.** The totals group every row of the person by event name. `audit_events` has
+  no index on `actor`, which is fine for one person on one machine and would need one on
+  a shared server.
 
 ## 3. Order of work
 

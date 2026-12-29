@@ -14,10 +14,13 @@ that a switch appears only once it really stops the work behind it.
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Your health data  | Oura, WHOOP, Google Health, Apple Health, Body scans (BodyLoop), CT scans, Imported files, Genome                                                                                  |
 | What chat may use | Your wearable readings, Twin notes, Medical guidelines, Research notes and stored papers, World disease figures, Synthetic cohort, Specialists, Skills, Suggested questions, Voice |
-| Goes online       | PubMed, Ensembl, Usage statistics, Street map in Twin Recap                                                                                                                        |
-| Your Twin         | 3D body, Anatomy, Live vitals, Your Day and Twin Replay, Twin Recap, Kiosk                                                                                                         |
+| Goes online       | PubMed, Ensembl, Usage statistics                                                                                                                                                  |
+| Your Twin         | 3D body, Anatomy, Live vitals, Your Day and Twin Replay, Twin Recap, Street map in Twin Recap, Kiosk                                                                               |
 | In the background | Scheduled tasks, Activity tray and notices                                                                                                                                         |
 | Pages             | Dashboard, Search across chats, The Lab                                                                                                                                            |
+
+World disease figures moves to "Goes online" on a server that would ask the remote IHME
+server; see [Where the switches show](#where-the-switches-show).
 
 Each switch has an id, a name, one plain line, a default and a note of where its choice is
 kept. The file is pure, so the browser and the server read the same list.
@@ -52,15 +55,47 @@ person's own data.
   it. In local-only mode PubMed, Ensembl and Usage statistics are off whatever was chosen,
   and the Mac app's server never offers the Lab.
 - **A failed read.** When the choices cannot be read, health data, wearable readings, twin
-  notes and everything in "Goes online" count as off. The rest follow their defaults.
+  notes, World disease figures, everything in "Goes online" and the street map count as off. The rest follow their defaults.
 - **Signed out.** A visitor without an account has chosen nothing and gets the defaults.
+
+## Where the switches show
+
+Get started ("Choose your features") and Settings draw the same groups from this list,
+through `infrastructure/feature-switch-view.ts` and one component,
+`infrastructure/feature-groups.tsx`. A group opens in place and says how many of its
+features are on. Every switch has its name and one plain line; a lookup also says who
+receives what and what is never sent.
+
+- **Only switches that stop work are shown.** Today those are the ten that name an older
+  store, in three groups: "Your health data" (Imported files, Genome), "What chat may use"
+  (Your wearable readings, Twin notes, Medical guidelines, Research notes and stored
+  papers, World disease figures, Synthetic cohort) and "Goes online" (PubMed, Ensembl). A
+  switch kept in the new column joins them in the step that makes its feature ask the list.
+- **Turning on the riskier way asks first.** Imported files, Genome, PubMed and Ensembl
+  ask in words before they turn on. Turning anything off needs no question.
+- **A switch over two sources.** On screen it shows on while either source is on, with
+  "Partly on" when only one is, so "off" always means that nothing is read. (In code,
+  `featureOn` counts it as on only when both are, so a gate holds back.) Turning it off
+  turns both off; turning it on turns both on. A source this server cannot use is neither
+  counted nor changed.
+- **What this server cannot use.** Settings shows the row as Unavailable with the reason.
+  Get started leaves it out and says, in one line, that more will show once set up.
+- **World disease figures follow the chat.** The switch can be used whenever chat would use
+  the figures: when they are imported on this machine, or, in synthetic mode only, when a
+  remote server is set up (`infrastructure/gbd-source.ts`). Imported figures always win. It
+  starts off everywhere. Where chat would ask the remote server, the switch sits under
+  "Goes online", says what the server receives and asks first, as PubMed does.
+- **An open tab does not undo Settings.** Get started sends what it last knew of the switches
+  with every save, and only what changed on that page is written
+  (`features/onboarding/onboarding-save.ts`). Each changed choice gets its audit row first.
 
 ## Saving
 
 `saveFeatureChoices` writes the audit row first (`settings.set`, setting
 `feature-switches`, the same `<id>:on` and `<id>:off` entries) and then the column. If the
 audit row cannot be written, nothing is stored. A switch held by one of the older stores is
-saved by that store's own action and never written to the new column.
+saved by that store's own action and never written to the new column. Get started saves its
+switches with its other answers, with one audit row for each store that changed.
 
 ## What does not change
 

@@ -3,26 +3,29 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
+import { FeatureGroups } from "@/infrastructure/feature-groups";
+import { featureSave, withFeature } from "@/infrastructure/feature-switch-view";
+import type { FeatureId } from "@/infrastructure/feature-switches";
 import { Card } from "@/infrastructure/ui-kit/card";
-import { ConfirmStep, TURN_ON } from "@/infrastructure/ui-kit/confirm-step";
 import { StatusBadge } from "@/infrastructure/ui-kit/status-badge";
-import { Switch } from "@/infrastructure/ui-kit/switch";
 
 import {
   changedFromDefault,
+  featureFacts,
+  FEATURES_INTRO,
   type SettingRow,
   type SettingsFacts,
+  settingsFeatureGroups,
   settingsSections,
   type SettingsState,
-  type SwitchTarget,
-  withSwitch,
 } from "./settings-view";
 
 /**
- * Settings (#507): the keep and withhold choices in one list. A switch saves
- * at once through the action its store already had, and goes back with a
- * sentence when the save is refused. A switch toward the riskier way (today,
- * a live lookup on) asks first, in words, and saves only on "Turn on".
+ * Settings (#507, #1257): the feature switches in their groups, then the
+ * choices that have no switch here. A switch saves at once through the action
+ * its store already had, and goes back with a sentence when the save is
+ * refused. A switch toward the riskier way (personal data or a lookup on)
+ * asks first, in words, and saves only on "Turn on".
  */
 
 export type SaveResult = Readonly<{ ok: true }> | Readonly<{ ok: false; error: string }>;
@@ -33,18 +36,25 @@ export type SettingsActions = Readonly<{
   saveLive: (input: Readonly<{ enabled: string[] }>) => Promise<SaveResult>;
 }>;
 
+const NOT_HERE: SaveResult = {
+  ok: false,
+  error: "This switch cannot be changed here yet.",
+};
+
 const save = (
   actions: SettingsActions,
-  target: SwitchTarget,
+  id: FeatureId,
   next: SettingsState,
 ): Promise<SaveResult> => {
-  switch (target.setting) {
-    case "notes":
-      return actions.saveNotes(next.notesOn);
-    case "source":
+  switch (featureSave(id)) {
+    case "twin-notes":
+      return actions.saveNotes(!next.twinNotesOff);
+    case "knowledge-sources":
       return actions.saveSources({ disabled: [...next.disabledSources] });
-    case "live":
+    case "live-sources":
       return actions.saveLive({ enabled: [...next.liveSources] });
+    case "choices":
+      return Promise.resolve(NOT_HERE);
   }
 };
 
@@ -58,30 +68,24 @@ export const SettingsScreen = ({
   actions: SettingsActions;
 }>) => {
   const [state, setState] = useState(initialState);
-  const [confirming, setConfirming] = useState<string | null>(null);
-  const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+  const [errors, setErrors] = useState<Readonly<Partial<Record<FeatureId, string>>>>({});
   const [pending, startTransition] = useTransition();
-  const sections = settingsSections(facts, state);
-  const changed = changedFromDefault(sections);
+  const groups = settingsFeatureGroups(facts, state);
+  const sections = settingsSections(facts);
+  const changed = changedFromDefault(groups, sections);
 
-  const apply = (row: SettingRow, target: SwitchTarget, on: boolean) => {
+  const onToggle = (id: FeatureId, on: boolean) => {
     const previous = state;
-    const next = withSwitch(state, target, on);
+    const next = withFeature(state, id, on, featureFacts(facts));
     setState(next);
-    setConfirming(null);
-    setErrors((current) => ({ ...current, [row.key]: "" }));
+    setErrors((current) => ({ ...current, [id]: "" }));
     startTransition(async () => {
-      const result = await save(actions, target, next);
+      const result = await save(actions, id, next);
       if (!result.ok) {
         setState(previous);
-        setErrors((current) => ({ ...current, [row.key]: result.error }));
+        setErrors((current) => ({ ...current, [id]: result.error }));
       }
     });
-  };
-
-  const onSwitch = (row: SettingRow, target: SwitchTarget, on: boolean, ask: boolean) => {
-    if (on && ask) setConfirming(row.key);
-    else apply(row, target, on);
   };
 
   return (
@@ -102,6 +106,21 @@ export const SettingsScreen = ({
             : `${String(changed)} ${changed === 1 ? "choice differs" : "choices differ"} from the safe default.`}
         </p>
       </section>
+      <section aria-labelledby="settings-features">
+        <h3 id="settings-features" className="text-base font-medium">
+          Your features
+        </h3>
+        <p className="text-muted-foreground mt-1 max-w-2xl text-sm">{FEATURES_INTRO}</p>
+        <div className="mt-3">
+          <FeatureGroups
+            groups={groups}
+            busy={pending}
+            errors={errors}
+            showChanged
+            onToggle={onToggle}
+          />
+        </div>
+      </section>
       {sections.map((section) => (
         <section key={section.id} aria-labelledby={`settings-${section.id}`}>
           <h3 id={`settings-${section.id}`} className="text-base font-medium">
@@ -111,16 +130,7 @@ export const SettingsScreen = ({
           <Card padding="sm" className="mt-3">
             <ul className="divide-border divide-y">
               {section.rows.map((row) => (
-                <SettingItem
-                  key={row.key}
-                  row={row}
-                  disabled={pending}
-                  confirming={confirming === row.key}
-                  error={errors[row.key] ?? ""}
-                  onSwitch={onSwitch}
-                  onCancel={() => setConfirming(null)}
-                  onConfirm={apply}
-                />
+                <SettingItem key={row.key} row={row} />
               ))}
             </ul>
           </Card>
@@ -130,96 +140,33 @@ export const SettingsScreen = ({
   );
 };
 
-const SettingItem = ({
-  row,
-  disabled,
-  confirming,
-  error,
-  onSwitch,
-  onCancel,
-  onConfirm,
-}: Readonly<{
-  row: SettingRow;
-  disabled: boolean;
-  confirming: boolean;
-  error: string;
-  onSwitch: (row: SettingRow, target: SwitchTarget, on: boolean, ask: boolean) => void;
-  onCancel: () => void;
-  onConfirm: (row: SettingRow, target: SwitchTarget, on: boolean) => void;
-}>) => {
+const SettingItem = ({ row }: Readonly<{ row: SettingRow }>) => {
   const { control } = row;
   return (
-    <li className="flex flex-col gap-2 px-1 py-3 sm:px-2">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-        <div className="min-w-0">
-          <p className="text-sm font-medium">{row.title}</p>
-          <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
-            {row.does}
-          </p>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="metric">Safe default: {row.safeDefault}</span>
-            {row.unavailable !== null ? (
-              <>
-                <StatusBadge tone="off">Unavailable</StatusBadge>
-                <span className="text-muted-foreground text-xs">{row.unavailable}</span>
-              </>
-            ) : row.isDefault ? (
-              <StatusBadge tone="ok">Default</StatusBadge>
-            ) : (
-              <StatusBadge tone="neutral">Changed</StatusBadge>
-            )}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end sm:text-right">
-          {row.unavailable !== null ? null : control.kind === "switch" ? (
-            control.locked === null ? (
-              <span className="flex items-center gap-2 text-sm">
-                <span className="text-muted-foreground text-xs">
-                  {control.on ? "On" : "Off"}
-                </span>
-                <Switch
-                  checked={control.on}
-                  disabled={disabled || confirming}
-                  label={row.title}
-                  onChange={(next) =>
-                    onSwitch(row, control.target, next, control.confirmOn !== null)
-                  }
-                />
-              </span>
-            ) : (
-              <span className="flex flex-col items-start gap-1 sm:max-w-40 sm:items-end">
-                <StatusBadge tone="off">{control.on ? "On" : "Off"}</StatusBadge>
-                <span className="text-muted-foreground text-xs">{control.locked}</span>
-              </span>
-            )
+    <li className="flex flex-col gap-2 px-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:px-2">
+      <div className="min-w-0">
+        <p className="text-sm font-medium">{row.title}</p>
+        <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">{row.does}</p>
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="metric">Safe default: {row.safeDefault}</span>
+          {row.isDefault ? (
+            <StatusBadge tone="ok">Default</StatusBadge>
           ) : (
-            <span className="text-sm">{control.value}</span>
+            <StatusBadge tone="neutral">Changed</StatusBadge>
           )}
-          {control.kind === "link" ? (
-            <Link
-              href={control.href}
-              className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-2"
-            >
-              {control.label}
-            </Link>
-          ) : null}
-        </div>
-      </div>
-      {confirming && control.kind === "switch" && control.confirmOn !== null ? (
-        <ConfirmStep
-          text={control.confirmOn}
-          confirmLabel={TURN_ON.confirm}
-          cancelLabel={TURN_ON.cancel}
-          busy={disabled}
-          onConfirm={() => onConfirm(row, control.target, true)}
-          onCancel={onCancel}
-        />
-      ) : null}
-      {error === "" ? null : (
-        <p role="alert" className="text-destructive text-xs">
-          {error}
         </p>
-      )}
+      </div>
+      <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end sm:text-right">
+        <span className="text-sm">{control.value}</span>
+        {control.kind === "link" ? (
+          <Link
+            href={control.href}
+            className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-2"
+          >
+            {control.label}
+          </Link>
+        ) : null}
+      </div>
     </li>
   );
 };

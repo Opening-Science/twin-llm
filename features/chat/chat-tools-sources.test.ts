@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { MockLanguageModelV4 } from "ai/test";
 
+import { gbdSource } from "@/infrastructure/gbd-source";
 import { tableView } from "@/infrastructure/chat-view";
 import { ALL_KNOWLEDGE_SOURCES } from "@/infrastructure/knowledge-sources";
 import type { GbdEstimatePorts } from "@/packages/query-tools/gbd-estimate";
@@ -194,6 +195,32 @@ describe("the local GBD store (#387)", () => {
       "gbd",
     ]);
     expect(Object.keys(tools).filter((name) => name.startsWith("gbd_"))).toEqual([]);
+  });
+
+  test("the switch on Settings and the tools of a turn agree on where figures come from", () => {
+    // `gbdSource` decides whether the switch can be used; this asks the real
+    // tool set for the same case, so neither can change alone.
+    for (const scope of [SCOPE, PERSONAL]) {
+      for (const imported of [true, false]) {
+        const source = gbdSource({
+          imported,
+          remoteConfigured: true,
+          dataMode: scope.mode,
+        });
+        const offered = names(scope, imported ? gbdLocal : undefined);
+        expect(offered.includes("gbd_estimate")).toBe(source === "imported");
+        expect(offered.includes("gbd_population")).toBe(source === "remote");
+
+        const { tools } = forSources(
+          createChatTools(scope, {
+            query: ports,
+            gbdLocal: imported ? gbdLocal : undefined,
+          }),
+          ["gbd"],
+        );
+        expect(Object.keys(tools).filter((name) => name.startsWith("gbd_"))).toEqual([]);
+      }
+    }
   });
 
   test("gbd_profile (#403) is built only for a skill that lists it, with estimates imported", () => {

@@ -7,16 +7,17 @@ import { ensureAppUser } from "@/infrastructure/current-user";
 import { database } from "@/infrastructure/database";
 import { isLocalOnly } from "@/infrastructure/env";
 import { loadLiveSources } from "@/infrastructure/live-source-store";
-import { changedLists, saveAuditedSettings } from "@/infrastructure/setting-save";
 import { vaultRefusalForAction } from "@/infrastructure/vault-runtime";
 import { append } from "@/packages/audit/append";
 
+import { saveFlowAnswers } from "./onboarding-save";
 import {
   completeOnboarding,
   loadDisabledSources,
+  loadTwinNotesOff,
   saveOnboarding,
 } from "./onboarding-store";
-import { MAX_INTEREST_LENGTH, normaliseAnswers } from "./onboarding-steps";
+import { MAX_INTEREST_LENGTH } from "./onboarding-steps";
 
 /**
  * The writes the /start flow makes. Each one resolves the actor itself, so a
@@ -34,7 +35,17 @@ const saveInputSchema = z.object({
     interest: z.string().max(MAX_INTEREST_LENGTH * 2),
     disabledSources: z.array(z.string()).max(20),
     liveSources: z.array(z.string()).max(10).default([]),
+    // Left out by a page loaded before this switch existed: the stored choice stays.
+    twinNotesOff: z.boolean().optional(),
   }),
+  // What the page last knew of its switches, so only what changed on it is saved.
+  loaded: z
+    .object({
+      disabledSources: z.array(z.string()).max(20),
+      liveSources: z.array(z.string()).max(10),
+      twinNotesOff: z.boolean(),
+    })
+    .optional(),
   step: z.number().int(),
   complete: z.boolean(),
 });
@@ -57,18 +68,18 @@ export const saveOnboardingAnswers = async (
     const actor = await resolveActorId();
     if (!actor) return { ok: false, error: "Sign in to keep your choices." };
     const userId = (await ensureAppUser(actor)).id;
-    const cleaned = normaliseAnswers(parsed.data.answers);
-    // Local-only mode sends nothing to public databases (#6): no live source is kept on.
-    const answers = isLocalOnly() ? { ...cleaned, liveSources: [] } : cleaned;
-    const [disabledBefore, liveBefore] = await Promise.all([
-      loadDisabledSources(userId),
-      loadLiveSources(userId),
-    ]);
-    // Sources and live lookups are audited first, as on Settings (#507).
-    const result = await saveAuditedSettings(
+    const result = await saveFlowAnswers(
       {
+        loadSwitches: async () => {
+          const [disabledSources, liveSources, twinNotesOff] = await Promise.all([
+            loadDisabledSources(userId),
+            loadLiveSources(userId),
+            loadTwinNotesOff(userId),
+          ]);
+          return { disabledSources, liveSources, twinNotesOff };
+        },
         audit: (event) => append(database(), event),
-        store: () =>
+        store: (answers) =>
           saveOnboarding(userId, {
             answers,
             step: parsed.data.step,
@@ -78,14 +89,9 @@ export const saveOnboardingAnswers = async (
       },
       {
         actor,
-        changes: changedLists([
-          {
-            setting: "knowledge-sources",
-            before: disabledBefore,
-            after: answers.disabledSources,
-          },
-          { setting: "live-sources", before: liveBefore, after: answers.liveSources },
-        ]),
+        answers: parsed.data.answers,
+        loaded: parsed.data.loaded,
+        localOnly: isLocalOnly(),
       },
     );
     return result.ok ? { ok: true } : { ok: false, error: NOT_SAVED };

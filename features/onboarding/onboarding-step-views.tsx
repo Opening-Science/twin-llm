@@ -1,32 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
 
+import { FeatureGroups } from "@/infrastructure/feature-groups";
 import {
-  groupOnCount,
-  type KnowledgeSourceId,
-  setGroupEnabled,
-  setSourceEnabled,
-} from "@/infrastructure/knowledge-sources";
-import {
-  LIVE_SOURCES,
-  LIVE_SOURCES_LOCAL_ONLY_NOTE,
-  LIVE_SOURCES_NEVER_NOTE,
-  type LiveSourceId,
-  setLiveSourceEnabled,
-} from "@/infrastructure/live-sources";
-import { LiveLookupSwitch } from "@/infrastructure/live-lookup-switch";
+  featureGroupViews,
+  type FeatureViewFacts,
+  HIDDEN_FEATURES_NOTE,
+  usableFeatureGroups,
+  withFeature,
+} from "@/infrastructure/feature-switch-view";
+import type { FeatureStores } from "@/infrastructure/feature-switches";
+import { LIVE_SOURCES_LOCAL_ONLY_NOTE } from "@/infrastructure/live-sources";
 import { cn } from "@/infrastructure/ui";
 import { buttonClassName } from "@/infrastructure/ui-kit/button";
 import { StatusBadge, type StatusTone } from "@/infrastructure/ui-kit/status-badge";
 
-import {
-  type ConnectGroup,
-  connectOffers,
-  type ConnectState,
-  type SourceAvailability,
-} from "./connect-rows";
+import { type ConnectGroup, connectOffers, type ConnectState } from "./connect-rows";
 import {
   dataModeSentence,
   HOW_TO_SWITCH,
@@ -37,8 +27,7 @@ import {
   residencyRows,
   type ResidencyTone,
 } from "./data-residency";
-import { ChoiceOption, LaterNote, Switch } from "./onboarding-parts";
-import { HIDDEN_SOURCES_NOTE, usableSourceGroups } from "./usable-sources";
+import { ChoiceOption, LaterNote } from "./onboarding-parts";
 import {
   DATA_CHOICES,
   type DataChoiceId,
@@ -173,190 +162,57 @@ export const ConnectStep = ({
   );
 };
 
-const ChevronIcon = ({ open }: { readonly open: boolean }) => (
-  <svg
-    viewBox="0 0 16 16"
-    className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")}
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden
-  >
-    <path d="m6 3.5 4.5 4.5L6 12.5" />
-  </svg>
-);
-
-export const SourcesStep = ({
-  disabled,
-  availability,
+/**
+ * "Choose your features": the feature switches in their groups, the same
+ * rows and words as Settings, from the one list. Only what this machine can
+ * use is listed; what it cannot is one quiet line (plans/ecosystem.md, "Hide
+ * what isn't here"). The choices are kept with the other answers and saved
+ * on every move.
+ */
+export const FeaturesStep = ({
+  stores,
+  facts,
   onChange,
 }: {
-  readonly disabled: readonly KnowledgeSourceId[];
-  readonly availability: Readonly<Record<KnowledgeSourceId, SourceAvailability>>;
-  readonly onChange: (next: readonly KnowledgeSourceId[]) => void;
+  readonly stores: FeatureStores;
+  readonly facts: FeatureViewFacts;
+  readonly onChange: (next: FeatureStores) => void;
 }) => {
-  const [openGroups, setOpenGroups] = useState<readonly string[]>([]);
-  const baseId = useId();
-  const usable = (id: KnowledgeSourceId) => availability[id].available;
-  const { groups, hidden } = usableSourceGroups(usable);
-
+  const all = featureGroupViews(stores, facts);
+  const { groups } = usableFeatureGroups(all);
+  const missing = all
+    .flatMap((group) => group.rows)
+    .filter((row) => row.unavailable !== null);
+  const notSetUp = missing.some(
+    (row) => row.unavailable !== LIVE_SOURCES_LOCAL_ONLY_NOTE,
+  );
   return (
     <div>
-      {groups.length > 0 ? (
-        <ul className="border-border divide-border divide-y rounded-lg border">
-          {groups.map((group) => {
-            const open = openGroups.includes(group.id);
-            const { on, total } = groupOnCount(group, disabled, usable);
-            const panelId = `${baseId}-${group.id}`;
-            return (
-              <li key={group.id}>
-                <div className="flex items-center gap-3 px-3 py-2.5">
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    aria-controls={panelId}
-                    onClick={() =>
-                      setOpenGroups((current) =>
-                        open
-                          ? current.filter((id) => id !== group.id)
-                          : [...current, group.id],
-                      )
-                    }
-                    className="flex min-w-0 flex-1 items-start gap-2 rounded-md text-left"
-                  >
-                    <span className="text-muted-foreground mt-0.5">
-                      <ChevronIcon open={open} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium">{group.label}</span>
-                      <span className="text-muted-foreground block text-xs leading-relaxed">
-                        {group.description}
-                      </span>
-                      <span className="metric mt-1 block">
-                        {`${String(on)} of ${String(total)} on`}
-                      </span>
-                    </span>
-                  </button>
-                  <Switch
-                    checked={on === total}
-                    label={`${group.label}: all sources`}
-                    onChange={(next) =>
-                      onChange(setGroupEnabled(disabled, group, next, usable))
-                    }
-                  />
-                </div>
-                <ul id={panelId} hidden={!open} className="bg-background/40 pb-1">
-                  {group.sources.map((source) => {
-                    return (
-                      <li
-                        key={source.id}
-                        className="flex items-center gap-3 py-2 pr-3 pl-9 sm:pl-10"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm">{source.label}</p>
-                          <p className="text-muted-foreground text-xs leading-relaxed">
-                            {source.description}
-                          </p>
-                        </div>
-                        <Switch
-                          checked={!disabled.includes(source.id)}
-                          label={source.label}
-                          onChange={(next) =>
-                            onChange(setSourceEnabled(disabled, source.id, next))
-                          }
-                        />
-                      </li>
-                    );
-                  })}
-                </ul>
-              </li>
-            );
-          })}
-        </ul>
+      <FeatureGroups
+        groups={groups}
+        onToggle={(id, on) => onChange(withFeature(stores, id, on, facts))}
+      />
+      {notSetUp ? (
+        <p className="text-muted-foreground mt-2 text-xs">{HIDDEN_FEATURES_NOTE}</p>
       ) : null}
-      {hidden > 0 ? (
-        <p className="text-muted-foreground mt-2 text-xs">{HIDDEN_SOURCES_NOTE}</p>
+      {facts.limits.localOnly ? (
+        <p className="text-muted-foreground mt-2 text-xs">{LOOKUPS_OFF_HERE}</p>
       ) : null}
       <LaterNote>
-        A source that is off is left out of every chat answer. The Anchor reference
-        intervals on the Digital Twin page are not a chat source, so they have no switch.
-        Change anytime from Get started in the sidebar.
+        A feature that is off is left out of every chat answer.{" "}
+        {groups.some((group) => group.id === "online")
+          ? "Everything under \u201cGoes online\u201d stays off until you turn it on. "
+          : null}
+        The Anchor reference intervals on the Digital Twin page are not a chat feature, so
+        they have no switch. Change anytime in Settings, or from Get started in the
+        sidebar.
       </LaterNote>
     </div>
   );
 };
 
-/**
- * Live public lookups (#6) on the sources step: off by default, each with what
- * a lookup sends and what it never sends, the same words as Customize ·
- * Connectors. Turning one on asks first, as Settings does. In local-only
- * mode a note replaces the switches.
- */
-export const LiveSourcesList = ({
-  enabled,
-  localOnly,
-  onChange,
-}: {
-  readonly enabled: readonly LiveSourceId[];
-  readonly localOnly: boolean;
-  readonly onChange: (next: readonly LiveSourceId[]) => void;
-}) =>
-  // In local-only mode no lookup can be turned on, so one line stands for
-  // them all (plans/ecosystem.md, "Hide what isn't here").
-  localOnly ? (
-    <section className="mt-6" aria-labelledby="live-sources-heading">
-      <h3 id="live-sources-heading" className="text-sm font-medium">
-        Live public lookups
-      </h3>
-      <p className="text-muted-foreground text-xs leading-relaxed">
-        {LIVE_SOURCES_LOCAL_ONLY_NOTE}
-      </p>
-    </section>
-  ) : (
-    <section className="mt-6" aria-labelledby="live-sources-heading">
-      <h3 id="live-sources-heading" className="text-sm font-medium">
-        Live public lookups
-      </h3>
-      <p className="text-muted-foreground text-xs leading-relaxed">
-        {LIVE_SOURCES_NEVER_NOTE}
-      </p>
-      <ul className="border-border divide-border mt-2 divide-y rounded-lg border">
-        {LIVE_SOURCES.map((source) => (
-          <li
-            key={source.id}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 px-3 py-2.5"
-          >
-            <div className="min-w-0 flex-1">
-              <p className="text-sm">{source.label}</p>
-              <p className="text-muted-foreground text-xs leading-relaxed">
-                {source.description}
-              </p>
-              <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
-                <span className="text-foreground font-medium">
-                  Sent to {source.recipient}:
-                </span>{" "}
-                {source.sends}
-              </p>
-              <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
-                <span className="text-foreground font-medium">Never sent:</span>{" "}
-                {source.keeps}
-              </p>
-            </div>
-            <LiveLookupSwitch
-              source={source}
-              inRow
-              on={enabled.includes(source.id)}
-              onChange={(next) =>
-                onChange(setLiveSourceEnabled(enabled, source.id, next))
-              }
-            />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+/** One sentence for every lookup when this server sends nothing out. */
+export const LOOKUPS_OFF_HERE = `Online lookups are ${LIVE_SOURCES_LOCAL_ONLY_NOTE.charAt(0).toLowerCase()}${LIVE_SOURCES_LOCAL_ONLY_NOTE.slice(1)}`;
 
 const RESIDENCY_BADGE: Readonly<Record<ResidencyTone, StatusTone>> = {
   stays: "ok",

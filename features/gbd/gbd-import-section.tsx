@@ -295,6 +295,10 @@ export const GbdImportSection = ({ data }: Readonly<{ data: GbdImportsState }>) 
       <Link className="underline" href="/docs/gbd">
         how to export them
       </Link>
+      . Chat uses them once World disease figures is on in{" "}
+      <Link className="underline" href="/customize/settings">
+        Settings
+      </Link>
       .
     </p>
     {data.state === "not-local" ? (

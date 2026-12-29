@@ -261,8 +261,9 @@ only when the question asks. A section that is not imported is said in one sente
 with no number. It does not list `wearable-context`; a turn runs with the linked wearables
 withheld. Local Ollama only. The eval cases cover a location, a cause, deaths when
 asked, World with a linked wearable, a place and a cause together, tools and views it may
-not use, and a hosted provider. Without imported estimates the turn has no tool and the
-skill says how to import them.
+not use, and a hosted provider. Without imported estimates, or while "World disease
+figures" is off in Settings (as it is at the start), the turn has no tool. The skill then
+names both reasons and says how to import them.
 
 ## Built-in commands
 
