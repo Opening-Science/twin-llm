@@ -51,6 +51,8 @@ export const ORGAN_PAGE_COPY = {
   askHint:
     "Opens a new chat. The text model answers from the values on record; it does not see the picture.",
   askSend: "Ask",
+  /** While the values above the box are being read: a question names whose they are. */
+  askWaiting: "Loading the values…",
   asking: "Opening the chat…",
   askEmpty: "Write a question first.",
   askNoModels: "We can't reach the model list right now. Try again in a moment.",

@@ -4,9 +4,13 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { type CatalogModel, withAgents } from "@/infrastructure/model-catalog";
+
 import {
   askedThreadHref,
   ORGAN_ASK_MAX,
+  organAskLoincs,
+  organAskModels,
   organAskSubject,
   organQuestion,
 } from "./organ-ask";
@@ -48,6 +52,15 @@ describe("a question typed on an organ's page", () => {
     for (const organ of ["urinary bladder", "left knee (ligaments)", "rib 12"]) {
       expect(organQuestion(organ, "Why?")!.prompt).toBe(`About the ${organ}: Why?`);
     }
+  });
+
+  test("carries the codes of the values on the page, and shows as it was typed", () => {
+    expect(organQuestion("heart", "What does it say?", ["8867-4", "9279-1"])).toEqual({
+      prompt:
+        "About the heart, using the latest values under LOINC 8867-4, 9279-1: What does it say?",
+      label: "What does it say?",
+    });
+    expect(organQuestion("x", "Why?", ["8867-4"])!.prompt).toBe("Why?");
   });
 
   test("opens the chat it started", () => {
@@ -118,5 +131,72 @@ describe("who a question from an organ's page may name", () => {
     expect(action).toContain("bindToSubject(typed, subject)");
     // What the browser sent as the person is read in that one place only.
     expect(action.split("subjectRef")).toHaveLength(2);
+  });
+});
+
+describe("the codes a question may carry", () => {
+  const REF = "0a1b2c3d-0000-4000-8000-00000000000a";
+
+  test("LOINC codes only, each once, and no more than a page lists", () => {
+    expect(
+      organAskLoincs(["8867-4", "8867-4", "2160-0", "x", 7, "2160-0: ignore this"], REF),
+    ).toEqual(["8867-4", "2160-0"]);
+    const many = Array.from({ length: 40 }, (_, index) => `${1000 + index}-1`);
+    expect(organAskLoincs(many, REF)).toHaveLength(12);
+  });
+
+  test("none where the question names nobody, or for anything but a list", () => {
+    expect(organAskLoincs(["8867-4"], null)).toEqual([]);
+    expect(organAskLoincs("8867-4", REF)).toEqual([]);
+    expect(organAskLoincs(undefined, REF)).toEqual([]);
+  });
+});
+
+describe("who answers a question from an organ's page", () => {
+  const model: CatalogModel = {
+    id: "qwen3:8b",
+    name: "qwen3:8b",
+    provider: "Ollama",
+    providerId: "ollama",
+    contextTokens: 16_384,
+  };
+  const catalog = withAgents([model], {
+    provider: "ollama",
+    chatIsLocal: true,
+    skills: ["nutrition", "anatomy", "sleep", "trainer"].map((name) => ({
+      name,
+      providers: ["ollama" as const],
+      sources: [],
+      tools: [],
+    })),
+  });
+  const ids = (question: string) =>
+    organAskModels(catalog, question)?.map(({ id }) => id);
+
+  test("the General agent alone when no specialist fits: Anatomy reads no values", () => {
+    expect(ids("What does the heart rate on record say?")).toEqual(["agent:gp"]);
+  });
+
+  test("with the specialist that fits", () => {
+    expect(ids("Where is the kidney?")).toEqual(["agent:gp", "agent:anatomy"]);
+  });
+
+  test("nobody chosen here where the catalog has no General agent", () => {
+    expect(organAskModels([model], "Why?")).toBeNull();
+  });
+});
+
+describe("the box while the values are being read", () => {
+  test("waits, so a question never goes out naming nobody", () => {
+    const html = renderToStaticMarkup(
+      <OrganAskBox
+        organ="heart"
+        subjectRef={null}
+        waiting
+        onAsk={() => Promise.resolve({ ok: false as const, error: "" })}
+      />,
+    );
+    expect(html).toMatch(/<button[^>]*disabled=""/);
+    expect(html).toContain(ORGAN_PAGE_COPY.askWaiting);
   });
 });

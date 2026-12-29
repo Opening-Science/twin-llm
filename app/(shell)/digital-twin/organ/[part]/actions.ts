@@ -3,6 +3,8 @@
 import { startTurn } from "@/features/compare/start-turn";
 import { bindToSubject } from "@/features/compare/suggestion-send";
 import {
+  organAskLoincs,
+  organAskModels,
   organAskSubject,
   organQuestion,
   type OrganAskInput,
@@ -27,10 +29,14 @@ const text = (value: unknown): string => (typeof value === "string" ? value : ""
  * be read. Nothing of the picture is sent: the model does not see it.
  */
 export const askAboutOrgan = async (input: OrganAskInput): Promise<OrganAskResult> => {
-  const typed = organQuestion(text(input?.organ), text(input?.question));
-  if (typed === null) return { ok: false, error: ORGAN_PAGE_COPY.askEmpty };
   // Only a synthetic person is ever named, and never in personal mode.
   const subject = organAskSubject(input?.subjectRef, dataMode() === "personal");
+  const typed = organQuestion(
+    text(input?.organ),
+    text(input?.question),
+    organAskLoincs(input?.loincs, subject),
+  );
+  if (typed === null) return { ok: false, error: ORGAN_PAGE_COPY.askEmpty };
   const send = bindToSubject(typed, subject);
 
   const catalog = await fetchChatCatalog(runnableSkills());
@@ -40,7 +46,7 @@ export const askAboutOrgan = async (input: OrganAskInput): Promise<OrganAskResul
   const result = await startTurn({
     threadId: null,
     prompt: send.prompt,
-    models: starterModels(catalog, typed.label),
+    models: organAskModels(catalog, typed.label) ?? starterModels(catalog, typed.label),
     label: send.label,
   });
   return result.ok

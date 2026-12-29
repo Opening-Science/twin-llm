@@ -4,6 +4,7 @@ import { ORGAN_MAP } from "@/packages/biomarkers/organ-map";
 
 import { type BiomarkerRow } from "../biomarkers/biomarker-rows";
 import { linkedRows } from "../environment/pick-part";
+import { COHORT_VITAL_LOINCS } from "../live/live-rates";
 import { type OrganPageModel } from "./organ-page";
 
 /** What "Your data" needs of a page: the groups it draws and the organ's body system. */
@@ -69,6 +70,26 @@ export const organDataRows = (
         !(row.source.kind === "marker" && own.has(row.id)),
     ),
   ];
+};
+
+/** The LOINC code behind each vital a synthetic person's record has, by row id. */
+const VITAL_ROW_LOINCS: ReadonlyMap<string, string> = new Map(
+  Object.entries(COHORT_VITAL_LOINCS).map(([vital, loinc]) => [`vital:${vital}`, loinc]),
+);
+
+/**
+ * The LOINC codes the listed values are recorded under, in the rows' order: a
+ * question asked beside them tells the model where to look. A row without a
+ * known code is left out.
+ */
+export const organRowLoincs = (rows: readonly BiomarkerRow[]): readonly string[] => {
+  const markers = new Map(
+    listBiomarkers().map((marker) => [`bm:${marker.id}`, marker.loincCode]),
+  );
+  return rows.flatMap((row) => {
+    const loinc = markers.get(row.id) ?? VITAL_ROW_LOINCS.get(row.id);
+    return loinc === undefined ? [] : [loinc];
+  });
 };
 
 /**

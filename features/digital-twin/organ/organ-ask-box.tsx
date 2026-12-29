@@ -20,12 +20,18 @@ const COPY = ORGAN_PAGE_COPY;
 export const OrganAskBox = ({
   organ,
   subjectRef,
+  loincs = [],
+  waiting = false,
   onAsk,
 }: Readonly<{
   /** The organ as the page names it, in lower case. */
   organ: string;
   /** The synthetic person whose values the page shows; null where it shows nobody's. */
   subjectRef: string | null;
+  /** The LOINC codes of those values. */
+  loincs?: readonly string[];
+  /** The values are still being read: a question sent now would name nobody. */
+  waiting?: boolean;
   onAsk: OrganAsk;
 }>) => {
   const [question, setQuestion] = useState("");
@@ -33,7 +39,7 @@ export const OrganAskBox = ({
   const [error, setError] = useState<string | null>(null);
 
   const send = async () => {
-    if (busy) return;
+    if (busy || waiting) return;
     if (question.trim() === "") {
       setError(COPY.askEmpty);
       return;
@@ -41,7 +47,7 @@ export const OrganAskBox = ({
     setBusy(true);
     setError(null);
     // null: the call itself failed (offline, the server gone).
-    const result = await onAsk({ question, organ, subjectRef }).catch(() => null);
+    const result = await onAsk({ question, organ, subjectRef, loincs }).catch(() => null);
     if (result === null) {
       setError(COPY.askFailed);
       setBusy(false);
@@ -79,8 +85,13 @@ export const OrganAskBox = ({
           hint={COPY.askHint}
           error={error ?? undefined}
         />
-        <Button type="submit" variant="primary" className="self-start" disabled={busy}>
-          {busy ? COPY.asking : COPY.askSend}
+        <Button
+          type="submit"
+          variant="primary"
+          className="self-start"
+          disabled={busy || waiting}
+        >
+          {busy ? COPY.asking : waiting ? COPY.askWaiting : COPY.askSend}
         </Button>
       </form>
     </Card>

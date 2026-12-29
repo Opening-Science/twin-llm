@@ -10,7 +10,12 @@ import { type CohortReading, loadCohortValues } from "../biomarkers/cohort-clien
 import { cohortLiveVitals } from "../live/live-rates";
 import { type OrganAsk } from "./organ-ask";
 import { OrganAskBox } from "./organ-ask-box";
-import { organDataRows, type OrganDataPage, type OrganDataState } from "./organ-data";
+import {
+  organDataRows,
+  organRowLoincs,
+  type OrganDataPage,
+  type OrganDataState,
+} from "./organ-data";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { useOrganPerson } from "./organ-person";
 
@@ -152,6 +157,8 @@ export const OrganDataPanel = ({
       <OrganAskBox
         organ={organ}
         subjectRef={state.kind === "ready" ? ref : null}
+        loincs={state.kind === "ready" ? organRowLoincs(state.rows) : []}
+        waiting={state.kind === "loading"}
         onAsk={onAsk}
       />
     </>
