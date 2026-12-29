@@ -64,7 +64,7 @@ describe("onboarding steps", () => {
         twinNotesOff: true,
       },
     });
-    expect(sources.answers.disabledSources).toEqual(["guidelines", "gbd"]);
+    expect(sources.answers.disabledSources).toEqual(["guidelines", "gbd", "gbd-online"]);
     expect(sources.answers.twinNotesOff).toBe(true);
     expect(sources.answers.roles).toEqual(start.answers.roles);
   });
@@ -83,7 +83,7 @@ describe("onboarding steps", () => {
       roles: ["researcher", "student"],
       dataChoice: null,
       interest: "",
-      disabledSources: ["gbd"],
+      disabledSources: ["gbd", "gbd-online"],
       liveSources: ["ensembl"],
       twinNotesOff: false,
     });

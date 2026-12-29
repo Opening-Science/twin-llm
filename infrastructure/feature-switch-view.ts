@@ -15,6 +15,7 @@ import {
 import type { GbdSource } from "./gbd-source";
 import {
   ALL_KNOWLEDGE_SOURCES,
+  GBD_ONLINE,
   isOptInSource,
   type KnowledgeSourceId,
   normaliseDisabledSources,
@@ -174,14 +175,17 @@ const figuresGoOnline = (feature: FeatureSwitch, facts: FeatureViewFacts): boole
 
 /**
  * A switch as this server runs it. The disease figures are the one feature
- * that is read here on one server and asked online on another, so its group
- * and its line follow what chat would really do.
+ * that is read here on one server and asked online on another, so its group,
+ * its line and the choice that counts follow what chat would really do. A yes
+ * given while the figures were read here leaves the online switch off, and
+ * turning it on asks.
  */
 const asRun = (feature: FeatureSwitch, facts: FeatureViewFacts): FeatureSwitch =>
   figuresGoOnline(feature, facts)
     ? {
         ...feature,
         group: "online",
+        holder: { by: "knowledge-sources", ids: [GBD_ONLINE] },
         line: `Answer with population figures from the Global Burden of Disease study. The IHME GBD server receives ${FIGURES_SENT}.`,
       }
     : feature;
@@ -295,7 +299,8 @@ export const changedFeatures = (groups: readonly FeatureGroupView[]): number =>
 /**
  * The stores after one switch. A switch over several knowledge sources moves
  * only the ones this server can use: a stored choice for the others is kept
- * as it is.
+ * as it is. Turning the disease figures on says yes to what this server does
+ * with them; turning them off takes back both.
  */
 export const withFeature = (
   stores: FeatureStores,
@@ -303,7 +308,8 @@ export const withFeature = (
   on: boolean,
   facts: FeatureViewFacts,
 ): FeatureStores => {
-  const { holder } = featureSwitch(id);
+  const feature = featureSwitch(id);
+  const { holder } = on ? asRun(feature, facts) : feature;
   if (holder.by !== "knowledge-sources") return setFeature(stores, id, on);
   return {
     ...stores,

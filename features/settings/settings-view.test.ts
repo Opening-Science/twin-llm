@@ -3,9 +3,9 @@ import { describe, expect, test } from "bun:test";
 import { withFeature } from "@/infrastructure/feature-switch-view";
 import { NO_CHOICES } from "@/infrastructure/feature-switches";
 import {
-  KNOWLEDGE_SOURCE_IDS,
   type KnowledgeSourceId,
   OPT_IN_SOURCES,
+  SWITCHED_SOURCE_IDS,
 } from "@/infrastructure/knowledge-sources";
 
 import {
@@ -20,7 +20,7 @@ import {
 } from "./settings-view";
 
 const allAvailable = Object.fromEntries(
-  KNOWLEDGE_SOURCE_IDS.map((id) => [id, { available: true, note: null }]),
+  SWITCHED_SOURCE_IDS.map((id) => [id, { available: true, note: null }]),
 ) as Record<KnowledgeSourceId, { available: boolean; note: string | null }>;
 
 const facts = (overrides: Partial<SettingsFacts> = {}): SettingsFacts => ({

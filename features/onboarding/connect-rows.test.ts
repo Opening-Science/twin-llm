@@ -86,6 +86,7 @@ describe("source availability", () => {
       "cohort-analytics": { available: false, note: "Synthetic data mode only" },
       "wearable-analytics": { available: true, note: null },
       gbd: { available: false, note: "No figures imported yet" },
+      "gbd-online": { available: false, note: "No remote server is asked" },
       "ark-genome": { available: false, note: "Needs Ark and local Carbon-X" },
       "vcf-variants": { available: false, note: "Personal mode and a local model only" },
       "imported-data": { available: false, note: "Personal mode and a local model only" },

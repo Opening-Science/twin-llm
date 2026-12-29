@@ -84,7 +84,11 @@ receives what and what is never sent.
   the figures: when they are imported on this machine, or, in synthetic mode only, when a
   remote server is set up (`infrastructure/gbd-source.ts`). Imported figures always win. It
   starts off everywhere. Where chat would ask the remote server, the switch sits under
-  "Goes online", says what the server receives and asks first, as PubMed does.
+  "Goes online", says what the server receives and asks first, as PubMed does. That yes is
+  stored on its own (`gbd-online` beside `gbd` in `optedInSources`): someone who turned the
+  figures on while they were imported here finds the switch off, and is asked, once a
+  server would be asked instead. Until then chat has no tool that could ask it. Turning the
+  switch off takes back both.
 - **An open tab does not undo Settings.** Get started sends what it last knew of the switches
   with every save, and only what changed on that page is written
   (`features/onboarding/onboarding-save.ts`). Each changed choice gets its audit row first.
