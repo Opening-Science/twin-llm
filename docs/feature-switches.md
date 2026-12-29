@@ -2,7 +2,7 @@
 
 One list of every feature a person can switch on or off, one place to store what they
 changed, and one check on the server. This page describes the foundation only: no page
-shows these switches yet, and no route asks the check yet. Get started, Settings, the
+shows these switches yet, and one route asks the check so far. Get started, Settings, the
 menus, search and each feature's own routes follow in later steps, one group at a time, so
 that a switch appears only once it really stops the work behind it.
 
@@ -42,7 +42,11 @@ default changes later.
 ## The check
 
 `featureAllowed(userId, id)` in `infrastructure/feature-switch-store.ts` reads the profile
-once and answers whether a feature is on for that person.
+once and answers whether a feature is on for that person. The first route to ask it is
+`GET /api/chat/suggestions`, for "Suggested questions": off means an empty answer and no
+read behind it. That route asks through `featureAllowedOnceRead`, which also answers off
+when the choices cannot be read, because the questions are built from a read of the
+person's own data.
 
 - **A server setting still wins.** A switch can narrow what the server allows, never widen
   it. In local-only mode PubMed, Ensembl and Usage statistics are off whatever was chosen,

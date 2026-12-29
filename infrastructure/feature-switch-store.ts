@@ -90,6 +90,23 @@ export const featureAllowed = async (
   return featureOn(id, stores, limits());
 };
 
+/**
+ * The same check for a switch that stands in front of a read of personal
+ * data without being listed as guarded (suggested questions read a person's
+ * wearable coverage). When the choices cannot be read it answers off, so
+ * someone who switched the feature off never gets that read by accident.
+ */
+export const featureAllowedOnceRead = async (
+  userId: string | null,
+  id: FeatureId,
+  ports: Partial<FeatureStorePorts> = {},
+): Promise<boolean> => {
+  const { limits } = { ...defaultPorts(), ...ports };
+  if (userId === null) return featureOn(id, storesFromRow({}), limits());
+  const stores = await loadFeatureStores(userId, ports);
+  return stores !== null && featureOn(id, stores, limits());
+};
+
 export type FeatureSavePorts = Readonly<{
   audit: (event: AppendInput) => Promise<unknown>;
   store: (userId: string, featureChoices: string[]) => Promise<void>;

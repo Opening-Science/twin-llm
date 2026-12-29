@@ -125,6 +125,7 @@ describe("suggested questions (SERVER-SPEC 3.9)", () => {
 
   const deps = (over: Partial<SuggestionsDeps> = {}): SuggestionsDeps => ({
     resolveActorId: async () => "actor-1",
+    switchedOff: async () => false,
     dataMode: () => "synthetic",
     findSubject: async () => ({ ref: "29bbf012", label: "Synthetic person 1" }),
     cohortCoverage: async () => ({
@@ -178,6 +179,68 @@ describe("suggested questions (SERVER-SPEC 3.9)", () => {
     };
     expect(await answer(true)).toEqual(["switch actor-1"]);
     expect(await answer(false)).toEqual(["switch actor-1", "wearables actor-1"]);
+  });
+
+  test("with suggested questions switched off, nothing is looked up in either mode", async () => {
+    const read: string[] = [];
+    const answer = async (mode: "synthetic" | "personal", off: boolean) => {
+      const response = await ask(
+        createSuggestionsHandler(
+          deps({
+            dataMode: () => mode,
+            switchedOff: async (actor) => {
+              read.push(`switch ${actor}`);
+              return off;
+            },
+            findSubject: async () => {
+              read.push("subject");
+              return null;
+            },
+            cohortCoverage: async () => {
+              read.push("coverage");
+              throw new Error("no subject was found");
+            },
+            wearablesOff: async () => {
+              read.push("wearable switch");
+              return false;
+            },
+            loadWearables: async () => {
+              read.push("wearables");
+              return null;
+            },
+          }),
+        ),
+      );
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(await response.json()).toEqual(NO_SUGGESTIONS);
+      return read.splice(0);
+    };
+    expect(await answer("synthetic", true)).toEqual(["switch actor-1"]);
+    expect(await answer("personal", true)).toEqual(["switch actor-1"]);
+    expect(await answer("synthetic", false)).toEqual(["switch actor-1", "subject"]);
+    expect(await answer("personal", false)).toEqual([
+      "switch actor-1",
+      "wearable switch",
+      "wearables",
+    ]);
+  });
+
+  test("signed out is answered before the switch is read", async () => {
+    let asked = 0;
+    const response = await ask(
+      createSuggestionsHandler(
+        deps({
+          resolveActorId: async () => null,
+          switchedOff: async () => {
+            asked += 1;
+            return true;
+          },
+        }),
+      ),
+    );
+    expect(await response.json()).toEqual(NO_SUGGESTIONS);
+    expect(asked).toBe(0);
   });
 
   test("signed out or a refused read: 200 empty; a thrown error: 502 empty", async () => {
