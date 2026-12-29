@@ -65,9 +65,16 @@ bun run dev
 
 ## Privacy
 
-Your data stays on your machine. With `LOCAL_ONLY=true` the models, embeddings and database all run locally. Third-party model services get synthetic data only.
+Your data stays on your machine. With `LOCAL_ONLY=true` the models, embeddings and database all run locally. Third-party model services get synthetic data only. One setting, off by default, sends personal requests to our own model servers at Exoscale in Switzerland, for a pilot whose participants consented; no such server exists yet.
 
-What a model gets: the messages of your chat, which panels and charts are open, the limited results of its tools, short summaries of your linked wearables and body scan, and twin notes you saved. Most results are values with units and dates. Some are conditions, medications, cells of a table you imported or genotypes. It gets a picture only when you attach one to a question. It never gets a scan mesh, and it can't open the database or your files itself.
+What a chat model gets:
+
+- the messages of your chat, what is open on screen (panels, chart, picked organ) and the instructions of a skill or specialist you run;
+- short summaries of your linked wearables and body scan, and the twin notes you saved;
+- the limited results of its tools: mostly values with units and dates, but also conditions, medications, genotypes, cells of a table you imported, the names and dates of your imports, and reference texts;
+- a picture, only when you attach one to a question.
+
+It never gets a scan mesh, and it can't open the database or your files itself. The model that suggests your first questions gets your setup answers and the names of your linked sources.
 
 With your own data (`DATA_MODE=personal`):
 
