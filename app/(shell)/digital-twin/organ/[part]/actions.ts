@@ -3,6 +3,7 @@
 import { startTurn } from "@/features/compare/start-turn";
 import { bindToSubject } from "@/features/compare/suggestion-send";
 import {
+  ORGAN_LOOKUP_TOOL,
   organAskLoincs,
   organAskModels,
   organAskSubject,
@@ -31,22 +32,29 @@ const text = (value: unknown): string => (typeof value === "string" ? value : ""
 export const askAboutOrgan = async (input: OrganAskInput): Promise<OrganAskResult> => {
   // Only a synthetic person is ever named, and never in personal mode.
   const subject = organAskSubject(input?.subjectRef, dataMode() === "personal");
-  const typed = organQuestion(
-    text(input?.organ),
-    text(input?.question),
-    organAskLoincs(input?.loincs, subject),
-  );
+  const loincs = organAskLoincs(input?.loincs, subject);
+  const typed = organQuestion(text(input?.organ), text(input?.question), loincs);
   if (typed === null) return { ok: false, error: ORGAN_PAGE_COPY.askEmpty };
   const send = bindToSubject(typed, subject);
 
-  const catalog = await fetchChatCatalog(runnableSkills());
+  const skills = runnableSkills();
+  const catalog = await fetchChatCatalog(skills);
   if (!catalog || catalog.length === 0) {
     return { ok: false, error: ORGAN_PAGE_COPY.askNoModels };
   }
   const result = await startTurn({
     threadId: null,
     prompt: send.prompt,
-    models: organAskModels(catalog, typed.label) ?? starterModels(catalog, typed.label),
+    models:
+      organAskModels(
+        catalog,
+        typed.label,
+        (skill) =>
+          loincs.length === 0 ||
+          skills.some(
+            ({ name, tools }) => name === skill && tools.includes(ORGAN_LOOKUP_TOOL),
+          ),
+      ) ?? starterModels(catalog, typed.label),
     label: send.label,
   });
   return result.ok

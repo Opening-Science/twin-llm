@@ -22,7 +22,7 @@ describe("readableTitle", () => {
   test("a question from an organ's page keeps the organ and loses the codes", () => {
     expect(
       readableTitle(
-        `For synthetic subject ${REF}, about the right kidney, using the latest values under LOINC 2160-0, 2823-3: What does the creatinine say?`,
+        `For synthetic subject ${REF}, about the right kidney (first call latest_by_loinc with LOINC 2160-0, 2823-3, then answer from the rows it returns): What does the creatinine say?`,
       ),
     ).toBe("About the right kidney: What does the creatinine say? · subject 29bbf0");
   });

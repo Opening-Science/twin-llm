@@ -6,10 +6,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { type CatalogModel, withAgents } from "@/infrastructure/model-catalog";
 import { readableTitle } from "@/infrastructure/readable-title";
+import { TOOL_DEFINITIONS } from "@/packages/query-tools/schemas";
 
 import {
   askedThreadHref,
   ORGAN_ASK_MAX,
+  ORGAN_LOOKUP_TOOL,
   organAskLoincs,
   organAskModels,
   organAskSubject,
@@ -58,7 +60,7 @@ describe("a question typed on an organ's page", () => {
   test("carries the codes of the values on the page, and shows as it was typed", () => {
     expect(organQuestion("heart", "What does it say?", ["8867-4", "9279-1"])).toEqual({
       prompt:
-        "About the heart, using the latest values under LOINC 8867-4, 9279-1: What does it say?",
+        "About the heart (first call latest_by_loinc with LOINC 8867-4, 9279-1, then answer from the rows it returns): What does it say?",
       label: "What does it say?",
     });
     expect(organQuestion("x", "Why?", ["8867-4"])!.prompt).toBe("Why?");
@@ -188,6 +190,27 @@ describe("who answers a question from an organ's page", () => {
 
   test("with the specialist that fits", () => {
     expect(ids("Where is the kidney?")).toEqual(["agent:gp", "agent:anatomy"]);
+  });
+
+  test("only with those who have the lookup, where the question names it", () => {
+    const models = (canLookUp: (skill: string) => boolean) =>
+      organAskModels(catalog, "Where is the kidney?", canLookUp)?.map(({ id }) => id);
+    expect(models((skill) => skill === "nutrition")).toEqual(["agent:gp"]);
+    expect(models((skill) => skill === "anatomy")).toEqual(["agent:gp", "agent:anatomy"]);
+  });
+
+  test("the lookup is a tool of the chat, and Rhythm and Anatomy do not have it", () => {
+    const tools = (skill: string) =>
+      readFileSync(
+        join(import.meta.dir, `../../../skills/${skill}/SKILL.md`),
+        "utf8",
+      ).split("---")[1]!;
+    expect(TOOL_DEFINITIONS.map(({ name }) => name as string)).toContain(
+      ORGAN_LOOKUP_TOOL,
+    );
+    expect(tools("nutrition")).toContain(ORGAN_LOOKUP_TOOL);
+    expect(tools("rhythm")).not.toContain(ORGAN_LOOKUP_TOOL);
+    expect(tools("anatomy")).not.toContain(ORGAN_LOOKUP_TOOL);
   });
 
   test("nobody chosen here where the catalog has no General agent", () => {

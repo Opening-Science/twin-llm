@@ -32,15 +32,18 @@ export type OrganAsk = (input: OrganAskInput) => Promise<OrganAskResult>;
 /** An organ's name as an atlas writes one: letters, digits and a little punctuation. */
 const ORGAN_NAME = /^[\p{L}\d][\p{L}\d '(),-]{1,59}$/u;
 
+/** The lookup a question names, of the chat's own tools: the newest value for each code. */
+export const ORGAN_LOOKUP_TOOL = "latest_by_loinc";
+
 /**
  * What goes to chat for a typed question: the question with the organ named
  * in front, since the model cannot see which page it was asked on, and the
  * question alone as the words the chat shows. The codes of the values on the
- * page go with the organ, as the chat's own suggestions send theirs: without
- * them a small model says there is no such value, and without "latest" it looks
- * in a month of its own choosing. Null for
- * an empty question. A name that is not an organ's is left out, codes and all,
- * and the question goes by itself.
+ * page go with the organ, and the lookup is named outright: told only where the
+ * values are, a small model mostly says there are none and looks nothing up
+ * (2 of 10 questions answered, against 10 of 10 with the lookup named; qwen3:8b,
+ * 29 December 2026). Null for an empty question. A name that is not an organ's is
+ * left out, codes and all, and the question goes by itself.
  */
 export const organQuestion = (
   organ: string,
@@ -52,7 +55,7 @@ export const organQuestion = (
   const codes =
     loincs.length === 0
       ? ""
-      : `, using the latest values under LOINC ${loincs.join(", ")}`;
+      : ` (first call ${ORGAN_LOOKUP_TOOL} with LOINC ${loincs.join(", ")}, then answer from the rows it returns)`;
   return {
     prompt: ORGAN_NAME.test(organ) ? `About the ${organ}${codes}: ${typed}` : typed,
     label: typed,
@@ -95,13 +98,20 @@ export const organAskLoincs = (
  * Who answers: the General agent, then only the specialists the router ranks
  * for the question. The chat's usual defaults fill up with specialists that do
  * not fit, and one of them, Anatomy, reads no values at all: asked about a value
- * on the page it can only refuse. Null where no General agent is offered.
+ * on the page it can only refuse. A question that names the lookup goes only to
+ * those who have it (`canLookUp`, by the specialist's skill): Rhythm, without
+ * it, answered nothing. Null where no General agent is offered.
  */
 export const organAskModels = (
   catalog: readonly CatalogModel[],
   question: string,
+  canLookUp: (skill: string) => boolean = () => true,
 ): readonly Readonly<{ id: string; name: string }>[] | null => {
-  const offered = catalog.flatMap((row) => (row.agent ? [row.agent.id] : []));
+  const offered = catalog.flatMap(({ agent }) =>
+    agent && (agent.id === DEFAULT_AGENT_ID || canLookUp(agent.skill ?? ""))
+      ? [agent.id]
+      : [],
+  );
   if (!offered.includes(DEFAULT_AGENT_ID)) return null;
   const wanted = [
     DEFAULT_AGENT_ID,

@@ -28,9 +28,12 @@ const INNER_SUBJECT = new RegExp(
 const BARE_SUBJECT = new RegExp(`(?:subject_ref\\s+)?(${UUID})`, "gi");
 const LOINC_ASIDE = /\s*\(LOINC [0-9-]+(?:,\s*[0-9-]+)*\)/gi;
 const USING_LOINC = /\busing LOINC [0-9-]+(?:,\s*[0-9-]+)*,\s*/gi;
-/** As an organ's page writes it (`organQuestion`): "About the heart, using the latest values under LOINC 8867-4: …". */
-const LATEST_UNDER_LOINC =
-  /,\s*using the latest values under LOINC [0-9-]+(?:,\s*[0-9-]+)*(?=:)/gi;
+/**
+ * As an organ's page writes it (`organQuestion`): "About the heart (first call
+ * latest_by_loinc with LOINC 8867-4, then answer from the rows it returns): …".
+ */
+const FIRST_CALL_LOINC =
+  /\s*\(first call latest_by_loinc with LOINC [0-9-, ]+then [^)]*\)/gi;
 
 const upperFirst = (text: string): string =>
   text.length === 0 ? text : `${text[0]?.toUpperCase() ?? ""}${text.slice(1)}`;
@@ -46,7 +49,7 @@ export const readableTitle = (raw: string): string => {
     .replace(INNER_SUBJECT, keep)
     .replace(BARE_SUBJECT, keep)
     .replace(USING_LOINC, "")
-    .replace(LATEST_UNDER_LOINC, "")
+    .replace(FIRST_CALL_LOINC, "")
     .replace(LOINC_ASIDE, "")
     .replace(/\s{2,}/g, " ")
     .trim();
