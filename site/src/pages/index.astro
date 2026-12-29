@@ -82,12 +82,12 @@ const description =
         to a hash-linked audit log before the answer is shown.
       </p>
       <ul>
-        <li><code>latest_value</code>: the newest reading.</li>
+        <li><code>latest_by_loinc</code>: the newest reading.</li>
         <li><code>trend</code>: the direction over a window.</li>
-        <li><code>baseline</code>: your usual range.</li>
-        <li><code>sleep</code> and <code>hrv</code>: nights and recovery.</li>
-        <li><code>compare_wearables</code>: two devices side by side.</li>
-        <li><code>around_event</code>: values before and after an event.</li>
+        <li><code>baseline_deviation</code>: how far you are from your usual values.</li>
+        <li><code>sleep_summary</code> and <code>hrv_trend</code>: nights and recovery.</li>
+        <li><code>cross_source_compare</code>: two devices side by side.</li>
+        <li><code>values_around_event</code>: values before and after an event.</li>
       </ul>
       <p>The details are in <a href={docs('docs/query-layer.md')}>the query layer</a> and <a href={docs('docs/response-schema.md')}>the response schema</a>.</p>
       </div>
