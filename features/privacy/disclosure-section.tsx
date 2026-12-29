@@ -8,7 +8,8 @@ import type { LedgerView } from "./disclosure-view";
 /**
  * Customize · Privacy, "What left this machine" (#140): running totals per
  * recipient, then the latest events with what each carried. Behind the
- * unlock like the rest of the page. Server-rendered.
+ * unlock like the rest of the page. Server-rendered. Below 40rem each line of
+ * the totals becomes a block of label and value pairs (`lab-table-stack`).
  */
 
 /**
@@ -31,6 +32,9 @@ const RECIPIENT_COLUMNS = [
   "Last (UTC)",
 ] as const;
 
+/** A cell of words and numbers breaks between words only, never inside one. */
+const WORDS = "[overflow-wrap:normal]";
+
 export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
   <section aria-labelledby="ledger-heading" className="mt-10">
     <h2 id="ledger-heading" className="text-lg">
@@ -38,11 +42,11 @@ export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
     </h2>
     <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
       Every request to a model that does not run on this machine, every wearable sync,
-      every exported thread, every analytics event and every report your Ark released is
-      written here before it happens. If it cannot be written, it does not happen. Each
-      entry lists who received it, why, what kind of data it carried and how much, never
-      the data itself. Values are counted as references to what is stored here, such as a
-      metric and its day.
+      every exported thread, every analytics event and every genome report released by
+      your Ark, the device that keeps your genome, is written here before it happens. If
+      it cannot be written, it does not happen. Each entry lists who received it, why,
+      what kind of data it carried and how much, never the data itself. Values are counted
+      as references to what is stored here, such as a metric and its day.
     </p>
     <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
       Before a request to a model goes out, its text is checked for values stored here:
@@ -58,13 +62,13 @@ export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
       </p>
     ) : (
       <>
-        <div className="lab-table-wrap lab-table-fit mt-4">
+        <div className="lab-table-wrap lab-table-fit lab-table-stack mt-4">
           <table className="lab-table">
             <caption className="sr-only">Running totals per recipient</caption>
             <thead>
               <tr>
                 {RECIPIENT_COLUMNS.map((column) => (
-                  <th key={column} scope="col">
+                  <th key={column} scope="col" className={`whitespace-normal ${WORDS}`}>
                     {column}
                   </th>
                 ))}
@@ -74,19 +78,31 @@ export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
               {view.recipients.map((row) => (
                 <tr key={row.key}>
                   <th scope="row">{breakable(row.recipient)}</th>
-                  <td>{row.direction}</td>
-                  <td>{row.events}</td>
-                  <td>{row.values}</td>
-                  <td>{row.size}</td>
-                  <td>
+                  <td data-label="Direction" className={WORDS}>
+                    {row.direction}
+                  </td>
+                  <td data-label="Events" className={WORDS}>
+                    {row.events}
+                  </td>
+                  <td data-label="Values" className={WORDS}>
+                    {row.values}
+                  </td>
+                  <td data-label="Size" className={WORDS}>
+                    {row.size}
+                  </td>
+                  <td data-label="Stored values in text" className={WORDS}>
                     {row.freeTextFound ? (
                       <StatusBadge tone="warn">{row.freeText}</StatusBadge>
                     ) : (
                       row.freeText
                     )}
                   </td>
-                  <td className="whitespace-nowrap">{row.since}</td>
-                  <td className="whitespace-nowrap">{row.last}</td>
+                  <td data-label="First (UTC)" className="whitespace-nowrap">
+                    {row.since}
+                  </td>
+                  <td data-label="Last (UTC)" className="whitespace-nowrap">
+                    {row.last}
+                  </td>
                 </tr>
               ))}
             </tbody>
