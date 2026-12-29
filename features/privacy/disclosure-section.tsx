@@ -7,7 +7,8 @@ import type { LedgerView } from "./disclosure-view";
 
 /**
  * Customize · Privacy, "What left this machine" (#140): running totals per
- * recipient, then the latest events with what each carried. Behind the
+ * recipient, then the latest events with what each carried. In sight are the
+ * totals and the first events; the rest is folded. Behind the
  * unlock like the rest of the page. Server-rendered. Below 40rem each line of
  * the totals becomes a block of label and value pairs (`lab-table-stack`).
  */
@@ -35,27 +36,86 @@ const RECIPIENT_COLUMNS = [
 /** A cell of words and numbers breaks between words only, never inside one. */
 const WORDS = "[overflow-wrap:normal]";
 
+/** Events in sight, the latest first; the others are folded. */
+const EVENTS_IN_SIGHT = 5;
+
+const Entries = ({ entries }: Readonly<{ entries: LedgerView["entries"] }>) => (
+  <ol className="mt-3 flex flex-col gap-3">
+    {entries.map((entry) => (
+      <li key={entry.key} className="surface flex flex-col gap-1.5 p-3 text-sm">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <span className="font-medium break-all">{entry.recipient}</span>
+          <span className="flex items-center gap-2">
+            {entry.synthetic ? <StatusBadge tone="neutral">Synthetic</StatusBadge> : null}
+            <span className="text-muted-foreground font-mono text-xs">{entry.when}</span>
+          </span>
+        </div>
+        <p>
+          {entry.direction} · {entry.what}
+        </p>
+        <p className="text-muted-foreground">
+          Carried: {entry.categories}. Values: {entry.values}. Size: {entry.size}.
+          {entry.threadHref === null ? null : (
+            <>
+              {" "}
+              <Link className="setup-link" href={entry.threadHref}>
+                Open the thread
+              </Link>
+            </>
+          )}
+        </p>
+        <p className="text-muted-foreground">
+          Free text:{" "}
+          {entry.freeTextFound ? (
+            <StatusBadge tone="warn">{entry.freeText}</StatusBadge>
+          ) : (
+            entry.freeText
+          )}
+          .
+        </p>
+        {entry.refs.length === 0 ? null : (
+          <details className="setup-disclosure">
+            <summary>Which stored values ({entry.refs.length})</summary>
+            <ul className="mt-2 flex flex-col gap-1">
+              {entry.refs.map((ref) => (
+                <li key={ref} className="font-mono text-xs break-all">
+                  {ref}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </li>
+    ))}
+  </ol>
+);
+
 export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
   <section aria-labelledby="ledger-heading" className="mt-10">
     <h2 id="ledger-heading" className="text-lg">
       What left this machine
     </h2>
     <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
-      Every request to a model that does not run on this machine, every wearable sync,
-      every exported thread, every analytics event and every genome report released by
-      your Ark, the device that keeps your genome, is written here before it happens. If
-      it cannot be written, it does not happen. Each entry lists who received it, why,
-      what kind of data it carried and how much, never the data itself. Values are counted
-      as references to what is stored here, such as a metric and its day.
+      Every request to a model outside this machine, wearable sync, thread export,
+      analytics event and Ark genome report is written here first; if it cannot be
+      written, it does not happen. An entry says who received it, why, what kind of data
+      and how much, never the data itself.
     </p>
-    <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
-      Before a request to a model goes out, its text is checked for values stored here:
-      genome identifiers, file and body scan names, lab values, codes, clinical records,
-      twin note lines and readings next to their date. Each entry records the kinds found
-      and how many, never the values. A match does not stop the request, except your own
-      rsIDs or genome sites: then nothing is sent and the entry says Blocked. The check is
-      approximate and can miss a value written another way.
-    </p>
+    <details className="setup-disclosure mt-3">
+      <summary>More about this record</summary>
+      <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
+        Values are counted as references to what is stored here, such as a metric and its
+        day. Your Ark is the device that keeps your genome.
+      </p>
+      <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
+        Before a request to a model goes out, its text is checked for values stored here:
+        genome identifiers, file and body scan names, lab values, codes, clinical records,
+        twin note lines and readings next to their date. Each entry records the kinds
+        found and how many, never the values. A match does not stop the request, except
+        your own rsIDs or genome sites: then nothing is sent and the entry says Blocked.
+        The check is approximate and can miss a value written another way.
+      </p>
+    </details>
     {view.recipients.length === 0 ? (
       <p className="mt-4 text-sm">
         Nothing has left this machine since the ledger began.
@@ -109,61 +169,16 @@ export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
           </table>
         </div>
         <h3 className="mt-6 font-medium">Events</h3>
-        {view.shownOf === null ? null : (
-          <p className="text-muted-foreground mt-1 text-sm">{view.shownOf}</p>
+        <Entries entries={view.entries.slice(0, EVENTS_IN_SIGHT)} />
+        {view.entries.length <= EVENTS_IN_SIGHT ? null : (
+          <details className="setup-disclosure mt-3">
+            <summary>More events ({view.entries.length - EVENTS_IN_SIGHT})</summary>
+            {view.shownOf === null ? null : (
+              <p className="text-muted-foreground mt-2 text-sm">{view.shownOf}</p>
+            )}
+            <Entries entries={view.entries.slice(EVENTS_IN_SIGHT)} />
+          </details>
         )}
-        <ol className="mt-3 flex flex-col gap-3">
-          {view.entries.map((entry) => (
-            <li key={entry.key} className="surface flex flex-col gap-1.5 p-3 text-sm">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="font-medium break-all">{entry.recipient}</span>
-                <span className="flex items-center gap-2">
-                  {entry.synthetic ? (
-                    <StatusBadge tone="neutral">Synthetic</StatusBadge>
-                  ) : null}
-                  <span className="text-muted-foreground font-mono text-xs">
-                    {entry.when}
-                  </span>
-                </span>
-              </div>
-              <p>
-                {entry.direction} · {entry.what}
-              </p>
-              <p className="text-muted-foreground">
-                Carried: {entry.categories}. Values: {entry.values}. Size: {entry.size}.
-                {entry.threadHref === null ? null : (
-                  <>
-                    {" "}
-                    <Link className="setup-link" href={entry.threadHref}>
-                      Open the thread
-                    </Link>
-                  </>
-                )}
-              </p>
-              <p className="text-muted-foreground">
-                Free text:{" "}
-                {entry.freeTextFound ? (
-                  <StatusBadge tone="warn">{entry.freeText}</StatusBadge>
-                ) : (
-                  entry.freeText
-                )}
-                .
-              </p>
-              {entry.refs.length === 0 ? null : (
-                <details className="setup-disclosure">
-                  <summary>Which stored values ({entry.refs.length})</summary>
-                  <ul className="mt-2 flex flex-col gap-1">
-                    {entry.refs.map((ref) => (
-                      <li key={ref} className="font-mono text-xs break-all">
-                        {ref}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </li>
-          ))}
-        </ol>
       </>
     )}
   </section>

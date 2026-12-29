@@ -98,3 +98,37 @@ describe("the totals per recipient fit the page (Customize · Privacy)", () => {
     expect(rule.slice(0, rule.indexOf("}"))).not.toContain("anywhere");
   });
 });
+
+describe("What left this machine stays short (Customize · Privacy)", () => {
+  const events = (count: number): string =>
+    renderToStaticMarkup(
+      <DisclosureSection
+        view={ledgerView(
+          [ENTRY],
+          Array.from({ length: count }, (_, index) => ({
+            ...ENTRY,
+            seq: BigInt(index + 1),
+            purpose: `purpose ${index}`,
+            refs: [],
+          })),
+        )}
+      />,
+    );
+  const inSight = (html: string): string =>
+    html.replace(/<details[\s\S]*?<\/details>/g, " ");
+
+  test("five events are in sight, the others are folded and counted", () => {
+    const eight = events(8);
+    expect(inSight(eight).match(/purpose \d/g)).toHaveLength(5);
+    expect(eight.match(/purpose \d/g)).toHaveLength(8);
+    expect(eight).toContain("<summary>More events (3)</summary>");
+    expect(events(5)).not.toContain("More events");
+  });
+
+  test("the promise is in sight, how the text check works is folded", () => {
+    const one = events(1);
+    expect(inSight(one)).toContain("written, it does not happen");
+    expect(one).toContain("can miss a value written another way");
+    expect(inSight(one)).not.toContain("can miss a value written another way");
+  });
+});

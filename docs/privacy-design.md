@@ -774,7 +774,8 @@ recipient.
 like the page): one line per recipient and direction with events (and how many were
 synthetic), values, size, how many of its checked requests held stored values in their
 free text ("2 of 9 checked", a warning badge when any did; "not checked" when none was
-checked, #346), first and last time; then the latest 100 events, each with
+checked, #346), first and last time; then the latest 100 events, five in sight and the
+others folded, each with
 recipient, purpose, what it carried, size, a Synthetic badge where it applies, a link to
 the thread, its stored values as references under "Which stored values", and "Free
 text": the kinds and counts the check found (a warning badge when there are any), "no
@@ -1028,7 +1029,8 @@ key and the chain still verifies.
 The audit chain already records the app's own work on a person's data. Customize ·
 Privacy shows it to that person, above "What left this machine": one line per kind of
 event with how often it happened, how many rows it returned, and the first and last
-time, then the latest 100 events.
+time, then the latest 100 events. Five kinds are in sight, reads first; the other kinds
+and the events are folded.
 
 - **What is shown.** The event's name in plain words, who did it as far as the name
   says, the time and the row count. The digests, the subject and the session stay in the
@@ -1037,7 +1039,8 @@ time, then the latest 100 events.
 - **Who.** A personal read is "This app". A tool call is "The model, in a chat". An
   unlock is "Whoever entered the passphrase": the record cannot say it was the person
   themselves. A refusal is the app's, whoever asked.
-- **What it does not show**, printed on the page with the list:
+- **What it does not show**, said on the page: the first point in sight, the others
+  folded.
   - A read by another program on this computer, such as a database tool or a coding
     agent, leaves no entry.
   - The rows are chosen by the sign-in they ran under (`actor`), not by whose data they
