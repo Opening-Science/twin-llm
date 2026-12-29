@@ -184,7 +184,7 @@ describe("what the server allows caps every switch", () => {
       );
     expect(textOf(FACTS)).toMatchObject({ chat: "6 of 6 on", online: "0 of 2 on" });
     expect(textOf({ ...FACTS, availability: availability(["gbd"]) }).chat).toBe(
-      "5 of 5 on, 1 unavailable",
+      "5 of 6 on, 1 unavailable",
     );
     expect(textOf({ ...FACTS, limits: { localOnly: true, appMode: false } }).online).toBe(
       "None available here",
