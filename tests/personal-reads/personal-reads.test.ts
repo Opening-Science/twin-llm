@@ -235,6 +235,7 @@ const syncRoute = (provider: WearableSyncProvider): Audited => ({
       provider,
       isConfigured: () => true,
       ...signedIn,
+      isConnected: async () => true,
       sync: syncedSummary(record),
       auditPersonalRead: auditPersonalRead(record.append),
       recordDisclosure: ledger(record),
