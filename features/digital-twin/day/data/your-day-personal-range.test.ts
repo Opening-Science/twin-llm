@@ -184,6 +184,37 @@ test("a range's own lab finds its single-day chart, so it drives the particles",
   expect(JSON.stringify(summary)).not.toContain("lab-import");
 });
 
+test("a range shows total protein in g/L, as the day does, and LDL in mg/dL as before", async () => {
+  const protein = {
+    code: "2885-2",
+    codeSystem: LOINC_SYSTEM,
+    display: "Total protein",
+    unit: "g/L",
+  };
+  const ldl = {
+    code: "13457-7",
+    codeSystem: LOINC_SYSTEM,
+    display: "LDL cholesterol",
+    unit: "g/L",
+  };
+  const summary = await readPersonalRange(
+    dependencies([
+      [
+        row("p", "2026-10-25T08:00:00Z", 72, protein),
+        row("l", "2026-10-25T08:00:00Z", 1.3, ldl),
+      ],
+    ]),
+    actor,
+    userId,
+    days,
+    zone,
+  );
+  const unit = (label: string) =>
+    summary.metrics.find((metric) => metric.label === label)?.unit;
+  expect(unit("Total protein")).toBe("g/L");
+  expect(unit("LDL cholesterol")).toBe("mg/dL");
+});
+
 test("a read that fails partway is still audited, with the rows decrypted so far", async () => {
   const deps = dependencies([]);
   const first = Array.from({ length: 5000 }, (_, index) =>
