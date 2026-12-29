@@ -12,6 +12,7 @@ import {
   areaPageModel,
   areaRegions,
   HIDDEN_AREAS,
+  INNER_AREAS,
   isBrainPage,
   isNamedArea,
   regionLabels,
@@ -196,8 +197,8 @@ describe("the page of one deep part", () => {
     expect(glass).toEqual(["thalamus", "amygdaloid_complex"]);
   });
 
-  test("gives a part's regions colours that tell apart, as on the two hidden areas", () => {
-    for (const part of [...DEEP_PART_PAGES, ...HIDDEN_AREAS]) {
+  test("gives a part's regions colours that tell apart, as on the areas the whole brain does not name", () => {
+    for (const part of [...DEEP_PART_PAGES, ...HIDDEN_AREAS, ...INNER_AREAS]) {
       const colours = areaRegions(part).map((_, index) =>
         okLab(regionColour(part, index)),
       );
@@ -210,13 +211,13 @@ describe("the page of one deep part", () => {
     }
   });
 
-  test("leads back to the deep parts and on to the other five", () => {
+  test("leads back to the deep parts and on to everything else inside", () => {
     const model = areaPageModel("thalamus", null);
     expect(model.parent).toEqual({
       label: DEEP_BRAIN_TITLE,
       href: "/digital-twin/organ/deep-brain",
     });
-    expect(model.nearby).toHaveLength(5);
+    expect(model.nearby).toHaveLength(7);
   });
 
   test("says what a piece is that its name does not tell", () => {

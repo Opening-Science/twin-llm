@@ -36,13 +36,24 @@ export const ORGAN_PAGE_COPY = {
   oneHalf: "One half is shown, so you can turn it and see the inner side.",
   /** On the page of the deep parts: what the glass is, and that more lies inside. */
   insideNote:
-    "The outer brain is drawn as glass, so you can see inside. The white matter and some smaller deep parts are not shown.",
-  /** Why these two have a page and no name on the picture of the whole brain. */
+    "The outer brain is drawn as glass, so you can see inside. The white matter and the smaller deep parts are not shown here; they have pages of their own.",
+  /** Why these areas have a page and no name on the picture of the whole brain. */
   hiddenAreaNotes: {
     insula:
       "On the whole brain the insula is hidden in the fold between the frontal, parietal and temporal lobes.",
     "cingulate-gyrus":
       "On the whole brain the cingulate gyrus is hidden where the two halves face each other.",
+    "parahippocampal-gyrus":
+      "It lies on the inner underside of the temporal lobe, beside the hippocampus, and the picture of the whole brain does not name it.",
+    "olfactory-areas":
+      "They lie on the underside of the brain, and the picture of the whole brain does not name them.",
+  },
+  /** What the pages of the other parts inside the brain draw. */
+  innerAreaNotes: {
+    "white-matter":
+      "The white matter of the forebrain and of the hindbrain is drawn as glass, so the tracts show through it.",
+    "other-deep-parts":
+      "These parts do not belong together: they lie in different places inside the brain.",
   },
   /** On a deep part's own page: a piece of the atlas that is not what its name says. */
   deepPartNotes: {

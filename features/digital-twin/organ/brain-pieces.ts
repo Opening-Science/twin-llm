@@ -18,6 +18,7 @@ import {
   areaRegions,
   type BrainPage,
   type HiddenArea,
+  type InnerArea,
   isNamedArea,
   isRegionOf,
   NAMED_AREAS,
@@ -88,12 +89,15 @@ export type BrainPiece = Readonly<{
 /**
  * Regions that enclose others of their page, which no side would show: the
  * midbrain's tegmentum around the red nucleus and the substantia nigra, and what
- * lies between the named regions of the thalamus and of the amygdala.
+ * lies between the named regions of the thalamus and of the amygdala. The white
+ * matter fills most of the brain around its own tracts.
  */
 const ENCLOSING: ReadonlySet<string> = new Set([
   "midbrain_tegmentum",
   "thalamus",
   "amygdaloid_complex",
+  "white_matter_of_forebrain",
+  "white_matter_of_hindbrain",
 ]);
 
 const isMesh = (object: Object3D): object is Mesh => (object as Mesh).isMesh === true;
@@ -199,10 +203,14 @@ const SHADES: readonly (readonly [hue: number, lightness: number])[] = [
   [-0.05, -0.05],
 ];
 
-/** The colours of the areas the whole brain hides. */
-const HIDDEN_COLOURS: Readonly<Record<HiddenArea, string>> = {
-  insula: "#c58fb0",
+/** The colours of the areas the whole brain does not name. */
+const HIDDEN_COLOURS: Readonly<Record<HiddenArea | InnerArea, string>> = {
+  insula: "#c46fb2",
   "cingulate-gyrus": "#86a9c9",
+  "parahippocampal-gyrus": "#7fc39c",
+  "olfactory-areas": "#b3c06e",
+  "white-matter": "#c9b85e",
+  "other-deep-parts": "#68c2b0",
 };
 
 /** The first colour of every page but those of the six areas the whole brain names. */
@@ -218,7 +226,7 @@ const DEEP_LIGHTNESS = [0, -0.14, 0.14] as const;
 
 /** A region's colour: its area's or its deep part's own first, then steps away from it. */
 export const regionColour = (
-  area: NamedArea | HiddenArea | DeepPartPage,
+  area: NamedArea | HiddenArea | InnerArea | DeepPartPage,
   index: number,
 ): string => {
   const colour = new Color(isNamedArea(area) ? AREA_COLOURS[area] : OTHER_COLOURS[area]);

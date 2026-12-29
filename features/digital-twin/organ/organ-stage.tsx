@@ -50,9 +50,9 @@ import {
   type BrainRegionsView,
   brainLabels,
   onNearerSide,
+  opensFromMiddle,
 } from "./brain-areas";
 import { areaPieces, brainPieces } from "./brain-pieces";
-import { DEEP_BRAIN, isDeepPartPage } from "./brain-inside";
 import { useAreasDrawn } from "./organ-areas";
 import {
   NARROWEST,
@@ -90,7 +90,7 @@ const REST_MS = 80;
 const UP = new Vector3(0, 0, 1);
 /** From the front to the body's own left, where all six areas of a brain show. */
 const FROM_LEFT = Math.PI / 2;
-/** The other way, from the middle: there the cingulate gyrus and the deep parts show. */
+/** The other way, from the middle (`opensFromMiddle`). */
 const FROM_MIDDLE = -FROM_LEFT;
 
 /**
@@ -336,11 +336,7 @@ const AreaParts = ({
     <DrawnOrgan
       drawn={drawn}
       camera={camera}
-      turn={
-        isDeepPartPage(area) || area === DEEP_BRAIN || area === "cingulate-gyrus"
-          ? FROM_MIDDLE
-          : FROM_LEFT
-      }
+      turn={opensFromMiddle(area) ? FROM_MIDDLE : FROM_LEFT}
       resetKey={resetKey}
       onScreen={onScreen}
     />

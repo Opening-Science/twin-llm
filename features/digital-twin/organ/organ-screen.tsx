@@ -12,6 +12,7 @@ import { YOUR_TWIN_PATH } from "../digital-twin-paths";
 import {
   type BrainRegionsView,
   isHiddenArea,
+  isInnerArea,
   regionLabels,
   unnamedRegions,
 } from "./brain-areas";
@@ -129,6 +130,7 @@ export const OrganScreen = ({
               <p className="text-muted-foreground text-caption">
                 {area === DEEP_BRAIN ? `${COPY.insideNote} ` : null}
                 {isHiddenArea(area) ? `${COPY.hiddenAreaNotes[area]} ` : null}
+                {isInnerArea(area) ? `${COPY.innerAreaNotes[area]} ` : null}
                 {isDeepPartPage(area) && COPY.deepPartNotes[area] !== null
                   ? `${COPY.deepPartNotes[area]} `
                   : null}

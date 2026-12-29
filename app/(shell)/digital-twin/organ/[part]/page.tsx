@@ -48,7 +48,7 @@ export default async function OrganPage({
   const [{ part }, { atlas }] = await Promise.all([params, searchParams]);
   const asked = isAtlasId(atlas) ? atlas : null;
   const demoPerson = dataMode() !== "personal";
-  // A lobe, the cerebellum, the brainstem or the deep parts: from the brain's regions file, not the atlas.
+  // A lobe or any other part of the brain: from the brain's regions file, not the atlas.
   if (isBrainPage(part)) {
     for (const id of organAtlasOrder(asked)) {
       const url = await brainRegionsUrl(id);

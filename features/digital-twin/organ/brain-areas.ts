@@ -47,49 +47,87 @@ export const isNamedArea = (value: string | null): value is NamedArea =>
   value !== null && (NAMED_AREAS as readonly string[]).includes(value);
 
 /**
- * Areas of the brain's surface that the whole brain hides: the insula lies in the
- * fold between the lobes, the cingulate gyrus where the two halves face. They have
- * a page, and no name on the brain's picture.
+ * Areas of the brain's surface with a page and no name on the brain's picture,
+ * where they hardly show: the insula lies in the fold between the lobes, the
+ * cingulate gyrus where the two halves face, the other two on the underside.
  */
 export const HIDDEN_AREAS = [
   "insula",
   "cingulate-gyrus",
-] as const satisfies readonly BrainAreaId[];
+  "parahippocampal-gyrus",
+  "olfactory-areas",
+] as const;
 
 export type HiddenArea = (typeof HIDDEN_AREAS)[number];
 
 export const isHiddenArea = (value: string | null): value is HiddenArea =>
   value !== null && (HIDDEN_AREAS as readonly string[]).includes(value);
 
+/** Inside the brain, but not on the picture of the deep parts, which they would crowd or cover. */
+export const INNER_AREAS = [
+  "white-matter",
+  "other-deep-parts",
+] as const satisfies readonly BrainAreaId[];
+
+export type InnerArea = (typeof INNER_AREAS)[number];
+
+export const isInnerArea = (value: string | null): value is InnerArea =>
+  value !== null && (INNER_AREAS as readonly string[]).includes(value);
+
 /** What has a page drawn from the regions file: an area, the deep parts together, or one of them. */
-export type BrainPage = NamedArea | HiddenArea | typeof DEEP_BRAIN | DeepPartPage;
+export type BrainPage =
+  NamedArea | HiddenArea | InnerArea | typeof DEEP_BRAIN | DeepPartPage;
 
 export const isBrainPage = (value: string | null): value is BrainPage =>
   value === DEEP_BRAIN ||
   isNamedArea(value) ||
   isHiddenArea(value) ||
+  isInnerArea(value) ||
   isDeepPartPage(value);
 
-/** The pages the whole brain links to; the deep parts' own pages open from theirs. */
+/** The pages the whole brain links to; what lies inside opens from the page of the deep parts. */
 const BRAIN_PAGES: readonly BrainPage[] = [...NAMED_AREAS, ...HIDDEN_AREAS, DEEP_BRAIN];
 
+const INNER_PAGES: readonly BrainPage[] = [...DEEP_PART_PAGES, ...INNER_AREAS];
+
+const opensFromInside = (page: BrainPage): boolean =>
+  isDeepPartPage(page) || isInnerArea(page);
+
+/** Opened from the middle of the brain, the side they face; the others from the outside. */
+export const opensFromMiddle = (page: BrainPage): boolean =>
+  page === DEEP_BRAIN ||
+  isDeepPartPage(page) ||
+  page === "other-deep-parts" ||
+  page === "cingulate-gyrus" ||
+  page === "parahippocampal-gyrus";
+
+/** Titles that differ from the name of the area or part. */
+const OWN_TITLES: Partial<Record<BrainPage, string>> = {
+  [DEEP_BRAIN]: DEEP_BRAIN_TITLE,
+  "brain-ventricles": "Ventricles of the brain",
+  "parahippocampal-gyrus": "Parahippocampal gyrus",
+  "other-deep-parts": "Other deep parts of the brain",
+};
+
+const NAMES: Readonly<Partial<Record<string, string>>> = {
+  ...BRAIN_AREAS,
+  ...INSIDE_PARTS,
+};
+
 const brainPageTitle = (page: BrainPage): string =>
-  page === DEEP_BRAIN
-    ? DEEP_BRAIN_TITLE
-    : page === "brain-ventricles"
-      ? "Ventricles of the brain"
-      : isDeepPartPage(page)
-        ? INSIDE_PARTS[page]
-        : BRAIN_AREAS[page];
+  OWN_TITLES[page] ?? NAMES[page] ?? page;
 
 /** Whether a page about one area or one deep part draws this region. */
 export const isRegionOf = (
   page: BrainPage,
   region: Pick<BrainNode, "key" | "area">,
 ): boolean =>
-  isNamedArea(page) || isHiddenArea(page)
-    ? region.area === page
-    : insidePartOf(region) === page;
+  page === "parahippocampal-gyrus"
+    ? // The table keeps it with the hippocampus, whose own page draws only that.
+      region.area === "hippocampus" && insidePartOf(region) === null
+    : isNamedArea(page) || isHiddenArea(page) || isInnerArea(page)
+      ? region.area === page
+      : insidePartOf(region) === page;
 
 /** What a page draws from the brain's regions file. */
 export type BrainRegionsView = Readonly<{
@@ -97,7 +135,10 @@ export type BrainRegionsView = Readonly<{
   url: string;
   /** The one area the page is about, or the deep parts; null for the whole brain. */
   area: BrainPage | null;
-  /** The pages of the areas, which the whole brain names, then of the deep parts; none on those pages. */
+  /**
+   * On the whole brain, the pages it links to: first the areas it names, then those
+   * it does not, then the deep parts. None on those pages.
+   */
   links: readonly OrganPageLink[];
 }>;
 
@@ -158,11 +199,16 @@ export const areaPageModel = (
       : part,
   ),
   sides: [],
-  nearby: (isDeepPartPage(area) ? DEEP_PART_PAGES : BRAIN_PAGES)
+  nearby: (opensFromInside(area)
+    ? INNER_PAGES
+    : area === DEEP_BRAIN
+      ? [...INNER_AREAS, ...BRAIN_PAGES]
+      : BRAIN_PAGES
+  )
     .filter((other) => other !== area)
     .map((other) => areaLink(other, asked)),
   system: "nervous",
-  parent: isDeepPartPage(area) ? areaLink(DEEP_BRAIN, asked) : brainLink(asked),
+  parent: opensFromInside(area) ? areaLink(DEEP_BRAIN, asked) : brainLink(asked),
 });
 
 /** "Pulvinar of thalamus" under the title "Thalamus" is the pulvinar. */

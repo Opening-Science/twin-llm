@@ -2,13 +2,18 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { BRAIN_ATTRIBUTION } from "@/packages/anatomy/brain";
-import { BRAIN_AREAS, UNSURE_REGIONS } from "@/packages/anatomy/brain-regions";
+import {
+  BRAIN_AREAS,
+  BRAIN_REGIONS,
+  UNSURE_REGIONS,
+} from "@/packages/anatomy/brain-regions";
 
 import {
   areaPageModel,
   areaRegions,
   brainLabels,
   HIDDEN_AREAS,
+  INNER_AREAS,
   isBrainPage,
   isNamedArea,
   NAMED_AREAS,
@@ -17,6 +22,7 @@ import {
   unnamedRegions,
   wholeBrainRegions,
 } from "./brain-areas";
+import { DEEP_PART_PAGES } from "./brain-inside";
 import { AreaListView } from "./organ-areas";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { OrganScreen } from "./organ-screen";
@@ -27,7 +33,7 @@ const whole = wholeBrainRegions(FILE_URL, null);
 describe("the areas of the brain", () => {
   test("have a page of their own each, under the organ pages' address", () => {
     expect(whole.links.map((link) => link.href)).toEqual(
-      [...NAMED_AREAS, "insula", "cingulate-gyrus", "deep-brain"].map(
+      [...NAMED_AREAS, ...HIDDEN_AREAS, "deep-brain"].map(
         (page) => `/digital-twin/organ/${page}`,
       ),
     );
@@ -63,17 +69,19 @@ describe("the areas of the brain", () => {
       ...NAMED_AREAS.slice(1).map((area) => BRAIN_AREAS[area]),
       "Insula",
       "Cingulate gyrus",
+      "Parahippocampal gyrus",
+      "Olfactory areas",
       "Deep parts of the brain",
     ]);
   });
 
   test("have a page where the whole brain hides them, which says so", () => {
-    expect(HIDDEN_AREAS.map((area) => areaRegions(area).length)).toEqual([5, 4]);
+    expect(HIDDEN_AREAS.map((area) => areaRegions(area).length)).toEqual([5, 4, 3, 5]);
     for (const area of HIDDEN_AREAS) {
       const model = areaPageModel(area, null);
       expect(isBrainPage(area)).toBe(true);
       expect(model.parent!.label).toBe("Brain");
-      expect(model.nearby).toHaveLength(8);
+      expect(model.nearby).toHaveLength(10);
       const html = renderToStaticMarkup(
         <OrganScreen
           model={model}
@@ -82,9 +90,38 @@ describe("the areas of the brain", () => {
           regions={{ url: FILE_URL, area, links: [] }}
         />,
       );
-      expect(html).toContain(`<h1 class="text-display">${BRAIN_AREAS[area]}</h1>`);
+      expect(html).toContain(`<h1 class="text-display">${model.title}</h1>`);
       expect(html).toContain(ORGAN_PAGE_COPY.hiddenAreaNotes[area]);
     }
+  });
+});
+
+describe("the parts inside that the glass brain does not show", () => {
+  test("have a page that opens from the deep parts, and says what it draws", () => {
+    const inside = areaPageModel("deep-brain", null);
+    for (const area of INNER_AREAS) {
+      const model = areaPageModel(area, null);
+      expect(isBrainPage(area)).toBe(true);
+      expect(model.parent!.label).toBe("Deep parts of the brain");
+      expect(inside.nearby.map((link) => link.label)).toContain(model.title);
+      const html = renderToStaticMarkup(
+        <OrganScreen
+          model={model}
+          atlasId="hra-f"
+          demoPerson={false}
+          regions={{ url: FILE_URL, area, links: [] }}
+        />,
+      );
+      expect(html).toContain(ORGAN_PAGE_COPY.innerAreaNotes[area]);
+    }
+    // The optic radiation is only a short piece of what its name means.
+    expect(INNER_AREAS.map(unnamedRegions)).toEqual([1, 0]);
+  });
+
+  test("leave no named region of the brain without a page, and none on two", () => {
+    const pages = [...NAMED_AREAS, ...HIDDEN_AREAS, ...INNER_AREAS, ...DEEP_PART_PAGES];
+    const shown = pages.flatMap((page) => areaRegions(page).map((part) => part.group));
+    expect(shown.toSorted()).toEqual([...BRAIN_REGIONS.keys()].toSorted());
   });
 });
 
