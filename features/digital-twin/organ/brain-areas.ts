@@ -131,7 +131,8 @@ export const areaPageModel = (
   attached: [],
   glass: false,
   parts: areaRegions(area).map((part) =>
-    isDeepPartPage(part.group)
+    // A page never links to itself: the thalamus has a region of the same key.
+    area === DEEP_BRAIN && isDeepPartPage(part.group)
       ? { ...part, href: areaLink(part.group, asked).href }
       : part,
   ),
@@ -143,11 +144,19 @@ export const areaPageModel = (
   parent: isDeepPartPage(area) ? areaLink(DEEP_BRAIN, asked) : brainLink(asked),
 });
 
-/** The names on an area's picture: its regions. The title already names the area. */
+/** "Pulvinar of thalamus" under the title "Thalamus" is the pulvinar. */
+const OF_THE_PAGE = / of (the )?(thalamus|hypothalamus|amygdala)$/;
+
+/**
+ * The names on an area's picture: its regions, without the words that repeat the
+ * title, which leaves room for more of them. The list beside it has the full names.
+ */
 export const regionLabels = (parts: readonly OrganPagePart[]): readonly OrganLabel[] =>
   parts.map((part) => ({
     id: part.group,
-    text: part.label,
+    text: part.label.startsWith("Rest of")
+      ? part.label
+      : part.label.replace(OF_THE_PAGE, ""),
     side: "right",
     href: part.href,
   }));

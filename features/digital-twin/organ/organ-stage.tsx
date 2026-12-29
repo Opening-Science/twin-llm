@@ -52,7 +52,7 @@ import {
   onNearerSide,
 } from "./brain-areas";
 import { areaPieces, brainPieces } from "./brain-pieces";
-import { isDeepPartPage } from "./brain-inside";
+import { DEEP_BRAIN, isDeepPartPage } from "./brain-inside";
 import { useAreasDrawn } from "./organ-areas";
 import {
   NARROWEST,
@@ -62,13 +62,7 @@ import {
 } from "./organ-anchors";
 import { organGlassUniforms, organScale } from "./organ-glass";
 import { OrganLabelLayer, OrganNumberList } from "./organ-label-layer";
-import {
-  LABEL_ROW_PX,
-  LABEL_TWO_LINES_PX,
-  placeLabels,
-  type LabelScreen,
-  type OrganLabel,
-} from "./organ-labels";
+import { placeLabels, type LabelScreen, type OrganLabel } from "./organ-labels";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { partOnPage, type OrganPageView } from "./organ-page";
 import { hasTurned, seenFrom, type SeenFrom } from "./seen-from";
@@ -96,7 +90,7 @@ const REST_MS = 80;
 const UP = new Vector3(0, 0, 1);
 /** From the front to the body's own left, where all six areas of a brain show. */
 const FROM_LEFT = Math.PI / 2;
-/** The other way, from the middle of the brain, where most regions of a deep part show. */
+/** The other way, from the middle of the brain, where the deep parts and most of their regions show. */
 const FROM_MIDDLE = -FROM_LEFT;
 
 /**
@@ -342,7 +336,7 @@ const AreaParts = ({
     <DrawnOrgan
       drawn={drawn}
       camera={camera}
-      turn={isDeepPartPage(area) ? FROM_MIDDLE : FROM_LEFT}
+      turn={isDeepPartPage(area) || area === DEEP_BRAIN ? FROM_MIDDLE : FROM_LEFT}
       resetKey={resetKey}
       onScreen={onScreen}
     />
@@ -510,7 +504,6 @@ export const OrganStage = ({
   const labels = areas ? brainLabels(wholeLabels, regions?.links ?? []) : wholeLabels;
   /** Turned right round, so each name goes to the side its dot is on. */
   const turned = areas || (regions !== null && regions.area !== null);
-  const row = regions?.area ? LABEL_TWO_LINES_PX : LABEL_ROW_PX;
   const webglFound = useWebglAvailable();
   // False on the server and while hydrating: only then is "no WebGL" not yet known.
   const hydrated = useSyncExternalStore(
@@ -607,11 +600,7 @@ export const OrganStage = ({
         ) : null}
         {webgl && state === "ready" && screen ? (
           <OrganLabelLayer
-            placed={placeLabels(
-              turned ? onNearerSide(labels, screen) : labels,
-              screen,
-              row,
-            )}
+            placed={placeLabels(turned ? onNearerSide(labels, screen) : labels, screen)}
             width={screen.width}
             height={screen.height}
             order={labels.map((label) => label.id)}

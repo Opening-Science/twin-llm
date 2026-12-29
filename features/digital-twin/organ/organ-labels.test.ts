@@ -1,12 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  LABEL_LINE_PX,
+  labelRoom,
   LABEL_COLUMN_PX,
   LABEL_EDGE_PX,
   LABEL_LINE_MIN_PX,
   LABEL_NAME_MIN_PX,
   LABEL_ROW_PX,
-  LABEL_TWO_LINES_PX,
   organLabels,
   placeLabels,
   spreadDots,
@@ -94,16 +95,30 @@ describe("the names on an organ's picture", () => {
     expect(placed.map((label) => label.dot.y)).toEqual([296, 300, 305]);
   });
 
-  test("keep room for two lines where the names are long", () => {
+  test("keep room for every line of a long name", () => {
+    const long = "Ventral posterior lateral nucleus";
     const placed = placeLabels(
-      labels,
+      [
+        { id: "one", text: long, side: "right", href: null },
+        { id: "two", text: long, side: "right", href: null },
+        { id: "three", text: "Pulvinar", side: "right", href: null },
+      ],
       screen([
-        { id: "minorcalyx", x: 460, y: 300 },
-        { id: "majorcalyx", x: 450, y: 296 },
+        { id: "one", x: 460, y: 300 },
+        { id: "two", x: 450, y: 301 },
+        { id: "three", x: 450, y: 302 },
       ]),
-      LABEL_TWO_LINES_PX,
     );
-    expect(placed.map((label) => label.end.y)).toEqual([296, 296 + LABEL_TWO_LINES_PX]);
+    const two = LABEL_ROW_PX + LABEL_LINE_PX;
+    expect(placed.map((label) => label.end.y)).toEqual([
+      300,
+      300 + two,
+      300 + two + (two + LABEL_ROW_PX) / 2,
+    ]);
+    expect(labelRoom("Pulvinar", 152)).toBe(LABEL_ROW_PX);
+    expect(labelRoom("Amygdalohippocampal area", 152)).toBe(two);
+    // One long word cannot break, however little room there is.
+    expect(labelRoom("Amygdalohippocampal", 60)).toBe(LABEL_ROW_PX);
   });
 
   test("stay inside the picture at its top and bottom", () => {

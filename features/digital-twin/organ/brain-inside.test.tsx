@@ -13,6 +13,7 @@ import {
   areaRegions,
   isBrainPage,
   isNamedArea,
+  regionLabels,
   wholeBrainRegions,
 } from "./brain-areas";
 import {
@@ -158,7 +159,21 @@ describe("the page of one deep part", () => {
     );
     for (const part of DEEP_PART_PAGES) {
       expect(isBrainPage(part)).toBe(true);
+      // Not even the thalamus, whose rest has the page's own key.
+      const own = areaPageModel(part, null).parts;
+      expect(own.every((region) => region.href === null)).toBe(true);
       expect(isNamedArea(part)).toBe(false);
+    }
+  });
+
+  test("does not repeat its own name in every name on the picture", () => {
+    const names = (part: DeepPartPage) =>
+      regionLabels(areaPageModel(part, null).parts).map((label) => label.text);
+    expect(names("thalamus")).toContain("Pulvinar");
+    expect(names("thalamus")).toContain("Rest of the thalamus");
+    expect(names("amygdala")).toContain("Medial nucleus");
+    for (const part of DEEP_PART_PAGES) {
+      expect(new Set(names(part)).size).toBe(names(part).length);
     }
   });
 
