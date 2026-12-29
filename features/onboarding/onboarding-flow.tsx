@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
 
-import { NO_CHOICES } from "@/infrastructure/feature-switches";
+import { choicesFromStored } from "@/infrastructure/feature-switches";
 import type { KnowledgeSourceId } from "@/infrastructure/knowledge-sources";
 import { Button } from "@/infrastructure/ui-kit/button";
 import { cn } from "@/infrastructure/ui";
@@ -387,7 +387,7 @@ export const OnboardingFlow = ({
           {stepId === "sources" && (
             <FeaturesStep
               stores={{
-                ...NO_CHOICES,
+                choices: choicesFromStored(state.answers.featureChoices),
                 disabledSources: state.answers.disabledSources,
                 liveSources: residency.localOnly ? [] : state.answers.liveSources,
                 twinNotesOff: state.answers.twinNotesOff,

@@ -1,4 +1,9 @@
 import {
+  type FeatureStores,
+  normaliseFeatureChoices,
+  storedFromChoices,
+} from "@/infrastructure/feature-switches";
+import {
   type KnowledgeSourceId,
   normaliseDisabledSources,
   OPT_IN_SOURCES,
@@ -90,6 +95,8 @@ export type OnboardingAnswers = Readonly<{
   liveSources: readonly LiveSourceId[];
   /** Twin notes are held back from chat; they load by default. */
   twinNotesOff: boolean;
+  /** The other feature switches a person changed, as stored: `<id>:on` or `<id>:off`. */
+  featureChoices: readonly string[];
 }>;
 
 export type OnboardingState = Readonly<{
@@ -107,6 +114,7 @@ export const EMPTY_ANSWERS: OnboardingAnswers = {
   disabledSources: OPT_IN_SOURCES,
   liveSources: [],
   twinNotesOff: false,
+  featureChoices: [],
 };
 
 export const isRoleId = (value: unknown): value is RoleId =>
@@ -128,6 +136,7 @@ export const normaliseAnswers = (raw: {
   readonly disabledSources?: unknown;
   readonly liveSources?: unknown;
   readonly twinNotesOff?: unknown;
+  readonly featureChoices?: unknown;
 }): OnboardingAnswers => {
   const roles = Array.isArray(raw.roles) ? raw.roles : [];
   return {
@@ -138,6 +147,7 @@ export const normaliseAnswers = (raw: {
     disabledSources: normaliseDisabledSources(raw.disabledSources),
     liveSources: normaliseLiveSources(raw.liveSources),
     twinNotesOff: raw.twinNotesOff === true,
+    featureChoices: normaliseFeatureChoices(raw.featureChoices),
   };
 };
 
@@ -145,13 +155,7 @@ export type OnboardingAction =
   | Readonly<{ type: "toggle-role"; role: RoleId }>
   | Readonly<{ type: "set-data-choice"; choice: DataChoiceId }>
   | Readonly<{ type: "set-interest"; interest: string }>
-  | Readonly<{
-      type: "set-features";
-      features: Pick<
-        OnboardingAnswers,
-        "disabledSources" | "liveSources" | "twinNotesOff"
-      >;
-    }>
+  | Readonly<{ type: "set-features"; features: FeatureStores }>
   | Readonly<{ type: "next"; skip?: readonly OnboardingStepId[] }>
   | Readonly<{ type: "back"; skip?: readonly OnboardingStepId[] }>;
 
@@ -216,6 +220,7 @@ export const onboardingReducer = (
           disabledSources: normaliseDisabledSources(action.features.disabledSources),
           liveSources: normaliseLiveSources(action.features.liveSources),
           twinNotesOff: action.features.twinNotesOff,
+          featureChoices: storedFromChoices(action.features.choices),
         },
       };
     case "next":
