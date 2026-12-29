@@ -1,4 +1,5 @@
 import { listBiomarkers } from "@/packages/biomarkers/catalogue";
+import { extraLabRowIdsOf } from "@/packages/biomarkers/extra-labs";
 import { ORGAN_MAP } from "@/packages/biomarkers/organ-map";
 
 import { type BiomarkerRow } from "../biomarkers/biomarker-rows";
@@ -28,7 +29,8 @@ const organTableRows = (groups: readonly string[]): ReadonlySet<string> => {
 
 /**
  * The values of one person that belong on an organ's page: the markers the
- * organ table gives to a part the page draws, first, then the other rows the
+ * organ table gives to a part the page draws, first, then the lab values the
+ * record holds beside that catalogue (`extra-labs.ts`) and the other rows the
  * Body page links to any such part (`linkedRows`, so the two never
  * disagree), each once, in the rows' own order, and only those with a value.
  * A marker the person has no value for is not listed: the page shows data, not
@@ -54,12 +56,17 @@ export const organDataRows = (
       ).map((row) => row.id),
     ),
   );
-  const own = organTableRows([...page.main, ...page.attached]);
+  const parts = [...page.main, ...page.attached];
+  const own = organTableRows(parts);
+  // Creatinine in blood lights no mesh, so only its table says it is the kidney's.
+  const extra = new Set(extraLabRowIdsOf(parts));
   const valued = rows.filter((row) => row.value !== null);
   return [
     ...valued.filter((row) => row.source.kind === "marker" && own.has(row.id)),
     ...valued.filter(
-      (row) => linked.has(row.id) && !(row.source.kind === "marker" && own.has(row.id)),
+      (row) =>
+        (linked.has(row.id) || extra.has(row.id)) &&
+        !(row.source.kind === "marker" && own.has(row.id)),
     ),
   ];
 };

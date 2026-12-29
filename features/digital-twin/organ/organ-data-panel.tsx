@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/infrastructure/ui-kit/card";
 
 import { COHORT_FAILED, SYNTHETIC_DATA_LABEL } from "../biomarkers/biomarker-copy";
-import { cohortVitalRows, markerRows } from "../biomarkers/biomarker-rows";
+import { cohortVitalRows, extraLabRows, markerRows } from "../biomarkers/biomarker-rows";
 import { type CohortReading, loadCohortValues } from "../biomarkers/cohort-client";
 import { cohortLiveVitals } from "../live/live-rates";
 import { organDataRows, type OrganDataPage, type OrganDataState } from "./organ-data";
@@ -120,6 +120,7 @@ export const OrganDataPanel = ({
       reading
         ? organDataRows({ main, attached, system }, [
             ...markerRows(reading.values),
+            ...extraLabRows(reading.extraLabs),
             ...cohortVitalRows(cohortLiveVitals(reading.vitals, person)),
           ])
         : [],

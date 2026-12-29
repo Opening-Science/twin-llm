@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { listBiomarkers } from "@/packages/biomarkers/catalogue";
 
 import { COHORT_FAILED, SYNTHETIC_DATA_LABEL } from "../biomarkers/biomarker-copy";
-import { cohortVitalRows, markerRows } from "../biomarkers/biomarker-rows";
+import { cohortVitalRows, extraLabRows, markerRows } from "../biomarkers/biomarker-rows";
 import { cohortLiveVitals, COHORT_VITAL_LOINCS } from "../live/live-rates";
 import { organDataRows, type OrganDataPage } from "./organ-data";
 import { OrganDataView } from "./organ-data-panel";
@@ -97,6 +97,34 @@ describe("organDataRows", () => {
   test("a value linked through two of the page's parts is listed once", () => {
     const kidney = organDataRows(page("kidney", "endocrine", ["renalpelvis"]), rows);
     expect(kidney.map((row) => row.label)).toEqual(["Kreatinin", "Kalium"]);
+  });
+
+  test("a record whose kidney values Anchor does not list still fills the kidney's page", () => {
+    // What Synthetic person 1's record holds: none of these is an Anchor marker.
+    const blood = extraLabRows(
+      [
+        ["33914-3", "mL/min/{1.73_m2}"],
+        ["6299-2", "mg/dL"],
+        ["38483-4", "mg/dL"],
+        ["5804-0", "mg/dL"],
+      ].map(([loinc, unitUcum]) => ({
+        loinc: loinc!,
+        value: 20,
+        unitUcum: unitUcum!,
+        effectiveAt: DAY,
+      })),
+    );
+    expect(blood).toHaveLength(4);
+    const kidney = page("kidney", "endocrine", ["renalpelvis", "ureter"]);
+    expect(organDataRows(kidney, blood).map((row) => row.id)).toEqual(
+      blood.map((row) => row.id),
+    );
+    // Beside Anchor's markers, each once and after them.
+    expect(organDataRows(kidney, [...rows, ...blood]).map((row) => row.id)).toEqual([
+      ...organDataRows(kidney, rows).map((row) => row.id),
+      ...blood.map((row) => row.id),
+    ]);
+    expect(organDataRows(page("liver", "metabolic"), blood)).toEqual([]);
   });
 
   test("an organ nothing is linked to has no rows", () => {
