@@ -45,7 +45,7 @@ const COPY = {
   tooMany: `There are already ${String(MAX_TASKS_PER_PERSON)} tasks, the most there can be. Delete one first.`,
   noSkill: "That skill isn't one TwinLLM can run right now.",
   skillsOff:
-    "Skills are off, so this task could not run. Check the Skills switch in Settings.",
+    "Skills are off, or the switch could not be read, so this task could not run. Check the Skills switch in Settings.",
   noModel: "That model isn't available for the active provider. Pick another.",
   noThread: "That thread isn't yours, or it no longer exists.",
   gone: "This task no longer exists.",

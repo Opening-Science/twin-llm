@@ -142,7 +142,7 @@ export type StartAnswerDeps = Readonly<{
   /** A runnable skill by name, shipped or the person's own (#174), or null. */
   findSkill: (name: string, appUserId: string) => Promise<TurnSkill | null>;
   /**
-   * True when the person switched skills off (#1262). Asked only for a skill
+   * True when the person switched skills off, or the switch cannot be read (#1262). Asked only for a skill
    * the request names; a specialist's own skill is not theirs to switch here.
    */
   skillsSwitchedOff: (appUserId: string) => Promise<boolean>;

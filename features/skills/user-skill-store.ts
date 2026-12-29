@@ -1,7 +1,10 @@
 import "server-only";
 
 import { database } from "@/infrastructure/database";
-import { featureAllowed } from "@/infrastructure/feature-switch-store";
+import {
+  featureAllowedOnceRead,
+  type FeatureStorePorts,
+} from "@/infrastructure/feature-switch-store";
 import type { TurnSkill } from "@/infrastructure/skill-gate";
 
 import { findRunnableSkill, runnableSkills } from "./load-skills";
@@ -62,9 +65,13 @@ export const findSkillFor = async (
  * Whether this person switched skills off (the "Skills" feature switch,
  * #1262). It covers the skills a person runs by name, shipped or their own.
  * A specialist's built-in skill is part of the specialist and is not asked.
+ * A switch that cannot be read counts as off: a person's own skill is text
+ * they wrote, it goes to the model, and a scheduled run has nobody watching.
  */
-export const skillsSwitchedOff = async (userId: string | null): Promise<boolean> =>
-  !(await featureAllowed(userId, "skills"));
+export const skillsSwitchedOff = async (
+  userId: string | null,
+  ports: Partial<FeatureStorePorts> = {},
+): Promise<boolean> => !(await featureAllowedOnceRead(userId, "skills", ports));
 
 /**
  * The person's own skills for the palette, or none when they cannot be read

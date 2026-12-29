@@ -422,7 +422,7 @@ describe("chat start: a turn sent with a skill", () => {
     );
     const response = await startAnswer(ACTOR, APP_USER, { ...CALL, skill: "sleep" });
     const sentence =
-      "Skills are off, so /sleep did not run. Check the Skills switch in Settings, or ask without /sleep.";
+      "Skills are off, or the switch could not be read, so /sleep did not run. Check the Skills switch in Settings, or ask without /sleep.";
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
       code: "skills-switched-off",

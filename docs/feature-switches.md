@@ -66,7 +66,10 @@ that names a skill (a retry in an old chat, a scheduled task) is refused before 
 is read, with a sentence that says skills are off. A new scheduled task is refused the same
 way, because every task runs a skill. Old answers stay readable, the built-in `/` commands
 stay, and so do the specialists, whose built-in skills are part of them. Skills can still
-be read and edited under Customize. That switch is not on screen yet.
+be read and edited under Customize, and the form for a new task still lists them. This
+switch is asked through `featureAllowedOnceRead` too, so one that cannot be read counts as
+off: a person's own skill is text they wrote, and it goes to the model. It is not on
+screen yet.
 
 ## Where the switches show
 
