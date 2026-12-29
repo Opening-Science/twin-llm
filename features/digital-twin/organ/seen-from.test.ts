@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { BoxGeometry, Mesh, Raycaster, Vector3 } from "three";
 
-import { type DrawnPart, seenFrom } from "./seen-from";
+import { type DrawnPart, hasTurned, seenFrom } from "./seen-from";
 
 type At = readonly [number, number, number];
 
@@ -15,6 +15,30 @@ const box = (id: string | null, at: At, size: At = [1, 1, 1], fine = 30): DrawnP
 
 const names = (parts: readonly DrawnPart[], [x, y, z]: At) =>
   seenFrom(parts)({ x, y, z }).map((anchor) => anchor.id);
+
+describe("a reader who turns the organ", () => {
+  /** The eye, `degrees` round an organ that stands well away from the scene's origin. */
+  const target = new Vector3(0, 0.2, 4.7);
+  const eyeAt = (degrees: number, distance: number) =>
+    new Vector3(
+      distance * Math.sin((degrees / 180) * Math.PI),
+      -distance * Math.cos((degrees / 180) * Math.PI),
+      0,
+    ).add(target);
+
+  test("gets the dots anew every five degrees or so, near by and further off", () => {
+    for (const distance of [0.7, 1, 1.8, 4]) {
+      const before = eyeAt(40, distance);
+      expect(hasTurned(before, eyeAt(40, distance), target)).toBe(false);
+      expect(hasTurned(before, eyeAt(44, distance), target)).toBe(false);
+      expect(hasTurned(before, eyeAt(46, distance), target)).toBe(true);
+    }
+  });
+
+  test("gets them anew when coming nearer", () => {
+    expect(hasTurned(eyeAt(40, 1.8), eyeAt(40, 1.5), target)).toBe(true);
+  });
+});
 
 describe("the dots a reader sees", () => {
   // The face looks towards −y: the front part hides the back part from there.

@@ -58,7 +58,7 @@ import { OrganLabelLayer, OrganNumberList } from "./organ-label-layer";
 import { placeLabels, type LabelScreen, type OrganLabel } from "./organ-labels";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { partOnPage, type OrganPageView } from "./organ-page";
-import { seenFrom, type SeenFrom } from "./seen-from";
+import { hasTurned, seenFrom, type SeenFrom } from "./seen-from";
 
 const COPY = ORGAN_PAGE_COPY;
 const noop = () => undefined;
@@ -76,8 +76,6 @@ type Drawn = Readonly<{
   seen: SeenFrom | null;
 }>;
 
-/** How far the camera goes, as a share of its distance, before the dots are found again: about 5 degrees. */
-const LOOK_AGAIN = 0.09;
 /** A camera that has not moved for this long is at rest. */
 const REST_MS = 80;
 
@@ -137,16 +135,19 @@ const FitOrganCamera = ({
  * Like `ProjectedLabels` on the scan, it reports only when a dot has moved a
  * pixel, so a still picture costs nothing. With `seen` the dots depend on where
  * the reader looks from: they are found again each time the camera has gone
- * `LOOK_AGAIN` further round, and once more when it comes to rest.
+ * a few degrees further round (`hasTurned`), and once more when it comes to rest.
  */
 const LabelDots = ({
   anchors,
   seen,
+  target,
   camera,
   onScreen,
 }: Readonly<{
   anchors: readonly OrganAnchor[];
   seen: SeenFrom | null;
+  /** The middle of the organ, which the camera goes round. */
+  target: Vector3;
   camera: PerspectiveCamera;
   onScreen: (screen: LabelScreen | null) => void;
 }>) => {
@@ -178,7 +179,7 @@ const LabelDots = ({
     previous.current.copy(eye);
     const known = found.current?.seen === seen ? found.current : null;
     if (seen && known?.eye.equals(eye) !== true) {
-      const far = known === null || known.eye.distanceTo(eye) > LOOK_AGAIN * eye.length();
+      const far = known === null || hasTurned(known.eye, eye, target);
       if (far || !moving) {
         found.current = { seen, eye: eye.clone(), anchors: seen(eye) };
       } else {
@@ -378,6 +379,7 @@ const OrganParts = ({
         <LabelDots
           anchors={drawn.anchors}
           seen={drawn.seen}
+          target={target}
           camera={camera}
           onScreen={onScreen}
         />

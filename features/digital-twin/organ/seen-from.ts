@@ -16,6 +16,17 @@ type Place = Readonly<{ x: number; y: number; z: number }>;
 /** The dots for a reader whose eye is there, in the scene's own space. */
 export type SeenFrom = (eye: Place) => readonly OrganAnchor[];
 
+/** How far the eye goes, as a share of its distance from the organ, before the dots are found again: about 5 degrees. */
+const LOOK_AGAIN = 0.09;
+
+/**
+ * Whether the eye has gone far enough round `target`, or nearer to it or further
+ * away, for the dots found at `before` to be out of date. The organ does not stand
+ * at the scene's origin, so the distance is measured from the organ.
+ */
+export const hasTurned = (before: Vector3, eye: Vector3, target: Vector3): boolean =>
+  before.distanceTo(eye) > LOOK_AGAIN * eye.distanceTo(target);
+
 /** The picture is looked at in cells: this many across the longest side of all its parts. */
 const CELLS = 72;
 /** A part seen in fewer cells than this gets no name from there. */
