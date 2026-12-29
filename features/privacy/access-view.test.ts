@@ -102,6 +102,14 @@ describe("an audit event's name in plain words", () => {
       "Wearable link moved here (oura)",
     );
     expect(describeAccess("gbd.gbd_query").group).toBe("Reference");
+    // Population figures imported here are no read of the person's own data.
+    expect(describeAccess("gbd_estimate")).toEqual({
+      group: "Reference",
+      who: "The model, in a chat",
+      what: "Looked up imported GBD estimates",
+    });
+    expect(describeAccess("gbd_profile").group).toBe("Reference");
+    expect(describeAccess("gbd_profile.map").group).toBe("Reference");
     expect(describeAccess("knowledge.knowledge_search").group).toBe("Reference");
     expect(describeAccess("gbd.import").group).toBe("Changed");
   });
