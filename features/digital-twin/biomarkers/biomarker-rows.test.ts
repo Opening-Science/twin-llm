@@ -2,14 +2,18 @@ import { describe, expect, test } from "bun:test";
 
 import { type ReferenceInterval } from "@/packages/biomarkers/anchor-layer";
 import { biomarkerById } from "@/packages/biomarkers/catalogue";
+import { EXTRA_LABS } from "@/packages/biomarkers/extra-labs";
 import { VITAL_ANATOMY } from "@/packages/biomarkers/vitals";
 
+import { linkedRows } from "../environment/pick-part";
 import { cohortLiveVitals } from "../live/live-rates";
 
 import {
   D11_NO_POSITION,
   highlightFromLabel,
   NO_PUBLISHED_RANGE,
+  NOT_IN_ANCHOR,
+  OTHER_LABS_GROUP,
   RANGE_NOT_CHOSEN,
   VITALS_GROUP,
 } from "./biomarker-copy";
@@ -18,6 +22,7 @@ import {
   latestVitals,
   noValueOpen,
   cohortVitalRows,
+  extraLabRows,
   splitByValue,
   valueCountLine,
   markerRows,
@@ -469,5 +474,175 @@ describe("valued rows first", () => {
     expect(noValueOpen({ ...closed, query: "ferritin", matches: 0 })).toBe(false);
     expect(noValueOpen({ ...closed, query: "  ", matches: 53 })).toBe(false);
     expect(noValueOpen({ ...closed, selectedInside: true })).toBe(true);
+  });
+});
+
+describe("lab values outside Anchor", () => {
+  // Midday UTC, so the local calendar day is the same in every test time zone.
+  const FILTRATION: LabValue = {
+    loinc: "33914-3",
+    value: 66.3,
+    unitUcum: "mL/min/{1.73_m2}",
+    effectiveAt: "2025-02-11T12:00:00Z",
+  };
+
+  test("a reading gets a row of its own: reader's name, readable unit, method, day, and no range", () => {
+    expect(extraLabRows([FILTRATION])).toEqual([
+      {
+        id: "lab:33914-3",
+        label: "eGFR",
+        english: null,
+        group: OTHER_LABS_GROUP,
+        value: "66.3 mL/min/1.73 m²",
+        details: [
+          "Estimated from creatinine with the MDRD formula",
+          NOT_IN_ANCHOR,
+          "11 Feb 2025",
+        ],
+        search:
+          "33914-3 Glomerular filtration rate [Volume Rate/Area] in Serum or Plasma by Creatinine-based formula (MDRD)/1.73 sq M",
+        source: {
+          kind: "lab",
+          anatomy: {
+            targets: [
+              { hraGroups: ["kidney", "renalpelvis"], bodyParts3dSystem: "endocrine" },
+            ],
+          },
+        },
+      },
+    ]);
+  });
+
+  test("urea nitrogen and creatinine in blood: named apart from the serum codes", () => {
+    const at = "2025-02-11T12:00:00Z";
+    const rows = extraLabRows([
+      { loinc: "38483-4", value: 1.1, unitUcum: "mg/dL", effectiveAt: at },
+      { loinc: "6299-2", value: 14.25, unitUcum: "mg/dL", effectiveAt: at },
+      { loinc: "3094-0", value: 16, unitUcum: "mg/dL", effectiveAt: at },
+    ]);
+    expect(rows.map((row) => [row.id, row.label, row.value, row.details])).toEqual([
+      ["lab:3094-0", "Urea nitrogen", "16 mg/dL", [NOT_IN_ANCHOR, "11 Feb 2025"]],
+      [
+        "lab:6299-2",
+        "Urea nitrogen in blood",
+        "14.25 mg/dL",
+        [NOT_IN_ANCHOR, "11 Feb 2025"],
+      ],
+      ["lab:38483-4", "Creatinine in blood", "1.1 mg/dL", [NOT_IN_ANCHOR, "11 Feb 2025"]],
+    ]);
+  });
+
+  test("the urine values: the albumin to creatinine ratio and the test strip's protein", () => {
+    const at = "2025-02-11T12:00:00Z";
+    const rows = extraLabRows([
+      { loinc: "5804-0", value: 12.6, unitUcum: "mg/dL", effectiveAt: at },
+      { loinc: "14959-1", value: 8.31, unitUcum: "mg/g", effectiveAt: at },
+    ]);
+    expect(rows.map((row) => [row.id, row.label, row.value, row.details])).toEqual([
+      [
+        "lab:14959-1",
+        "Urine albumin to creatinine ratio",
+        "8.31 mg/g",
+        [
+          "Published range ≤ 30 mg/g · IMD Labor Berlin-Potsdam · not in Anchor v3",
+          "Within the published range · 11 Feb 2025",
+        ],
+      ],
+      [
+        "lab:5804-0",
+        "Protein in urine, amount",
+        "12.6 mg/dL",
+        ["By test strip", NOT_IN_ANCHOR, "11 Feb 2025"],
+      ],
+    ]);
+    expect(valueCountLine(rows)).toBe(
+      "0 with values · 0 in Anchor v3 · 2 other lab values",
+    );
+  });
+
+  test("the ratio against its range: above it, and no position in another unit", () => {
+    const ratio = { ...FILTRATION, loinc: "14959-1", unitUcum: "mg/g" };
+    const last = (reading: LabValue) => extraLabRows([reading])[0]?.details.at(-1);
+    expect(last({ ...ratio, value: 30 })).toBe(
+      "Within the published range · 11 Feb 2025",
+    );
+    expect(last({ ...ratio, value: 30.1 })).toBe(
+      "Above the published range · 11 Feb 2025",
+    );
+    expect(last({ ...ratio, value: 3, unitUcum: "mg/mmol" })).toBe(
+      "No position: measured in mg/mmol, range in mg/g · 11 Feb 2025",
+    );
+  });
+
+  test("creatinine in blood lights nothing, as Anchor's creatinine does not (D12)", () => {
+    const [row] = extraLabRows([
+      {
+        loinc: "38483-4",
+        value: 1.1,
+        unitUcum: "mg/dL",
+        effectiveAt: "2025-02-11T12:00:00Z",
+      },
+    ]);
+    expect(row?.source).toEqual({
+      kind: "lab",
+      anatomy: { targets: [], note: "No single body location" },
+    });
+    expect(markerRows(null).find((each) => each.id === "bm:BM-436")?.source).toEqual({
+      kind: "marker",
+      anatomy: { targets: [], note: "No single body location" },
+    });
+  });
+
+  test("a reading in another unit than its code's says so and is not converted", () => {
+    const [row] = extraLabRows([{ ...FILTRATION, unitUcum: "mL/min" }]);
+    expect(row?.value).toBe("66.3 mL/min");
+    expect(row?.details).toEqual([
+      "Estimated from creatinine with the MDRD formula",
+      NOT_IN_ANCHOR,
+      "Recorded in mL/min; the code's unit is mL/min/1.73 m²",
+      "11 Feb 2025",
+    ]);
+  });
+
+  test("no reading, no row: an Anchor value or a failed read never makes one", () => {
+    expect(extraLabRows(null)).toEqual([]);
+    expect(extraLabRows([])).toEqual([]);
+    expect(extraLabRows(LABS)).toEqual([]);
+  });
+
+  test("rows come in the table's order, whatever order the readings come in", () => {
+    const readings = [...EXTRA_LABS]
+      .reverse()
+      .map((lab) => ({ ...FILTRATION, loinc: lab.loincCode, unitUcum: lab.unitUcum }));
+    expect(extraLabRows(readings).map((row) => row.id)).toEqual(
+      EXTRA_LABS.map((lab) => `lab:${lab.loincCode}`),
+    );
+  });
+
+  test("counted apart from Anchor's markers and from vitals", () => {
+    const rows = [...markerRows(LABS), ...extraLabRows([FILTRATION])];
+    expect(valueCountLine(rows)).toBe(
+      `${LABS.length} with values · 67 in Anchor v3 · 1 other lab value`,
+    );
+    expect(splitByValue(rows).without.some((row) => row.id.startsWith("lab:"))).toBe(
+      false,
+    );
+  });
+
+  test("the row lights the kidney and the kidney's card links it", () => {
+    const [row] = extraLabRows([FILTRATION]);
+    expect(highlightFromLabel("lab", row!.label)).toBe("From lab value: eGFR");
+    const part = (group: string) =>
+      ({
+        kind: "part",
+        label: "",
+        layer: "organs",
+        system: "endocrine",
+        group,
+        ontologyId: null,
+      }) as const;
+    expect(linkedRows(part("kidney"), [row!], "hra")).toEqual([row!]);
+    expect(linkedRows(part("renalpelvis"), [row!], "hra")).toEqual([row!]);
+    expect(linkedRows(part("liver"), [row!], "hra")).toEqual([]);
   });
 });
