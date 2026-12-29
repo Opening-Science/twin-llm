@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
-import { type PlacedLabel, spreadDots } from "./organ-labels";
+import { type OrganLabel, type PlacedLabel, spreadDots } from "./organ-labels";
 
 const COPY = ORGAN_PAGE_COPY;
 
@@ -172,4 +172,33 @@ export const OrganLabelLayer = ({ placed, width, height, order }: LayerProps) =>
         ))}
       </ul>
     </div>
+  );
+
+/**
+ * Under a narrow picture, the same numbers with their names, so every name can
+ * be read without a tap. It lists every part of the page, also one that is
+ * turned out of sight. A wide picture has the names on their lines and gets
+ * none of this. Before the picture's width is known there is nothing to number.
+ */
+export const OrganNumberList = ({
+  labels,
+  width,
+}: Readonly<{ labels: readonly OrganLabel[]; width: number | null }>) =>
+  width === null || width >= NUMBERED_BELOW_PX || labels.length === 0 ? null : (
+    <ol aria-label={COPY.numbersBelow} className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+      {labels.map((label, index) => (
+        <li key={label.id} className="flex items-center gap-2">
+          <span className="bg-foreground text-background flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-medium">
+            {index + 1}
+          </span>
+          {label.href === null ? (
+            <span>{label.text}</span>
+          ) : (
+            <Link href={label.href} className="underline underline-offset-2">
+              {label.text}
+            </Link>
+          )}
+        </li>
+      ))}
+    </ol>
   );

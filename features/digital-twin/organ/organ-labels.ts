@@ -71,12 +71,6 @@ const spread = (wanted: readonly number[], top: number, bottom: number): number[
   }, []);
 };
 
-/**
- * Where every name goes. A name sits level with its dot, so its line is
- * horizontal as in the drawing; only where two dots are closer than a row do
- * the names move apart and the lines slant. A label whose part the camera does
- * not see (no dot) is left out.
- */
 /** A line is at least this long, so a name never sits on its own dot. */
 export const LABEL_LINE_MIN_PX = 20;
 /** What a short name needs between the end of its line and the picture's edge. */
@@ -127,6 +121,12 @@ export const spreadDots = (
   return moved;
 };
 
+/**
+ * Where every name goes. A name sits level with its dot, so its line is
+ * horizontal as in the drawing; only where two dots are closer than a row do
+ * the names move apart and the lines slant. A label whose part the camera does
+ * not see (no dot) is left out.
+ */
 export const placeLabels = (
   labels: readonly OrganLabel[],
   screen: LabelScreen,

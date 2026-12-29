@@ -52,7 +52,7 @@ import {
   type OrganAnchor,
 } from "./organ-anchors";
 import { organGlassUniforms, organScale } from "./organ-glass";
-import { OrganLabelLayer } from "./organ-label-layer";
+import { OrganLabelLayer, OrganNumberList } from "./organ-label-layer";
 import { placeLabels, type LabelScreen, type OrganLabel } from "./organ-labels";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { partOnPage, type OrganPageView } from "./organ-page";
@@ -336,78 +336,84 @@ export const OrganStage = ({
   const shown = useMemo(() => JSON.parse(pageKey) as OrganPageView, [pageKey]);
 
   return (
-    <div
-      className="wearables-hero relative h-80 max-h-160 min-h-80 overflow-hidden rounded-xl sm:h-[70svh]"
-      data-apart
-      data-state={webgl ? state : "no-webgl"}
-      role={state === "ready" && webgl ? "application" : "group"}
-      aria-label={COPY.viewLabel(title)}
-      aria-busy={webgl && state === "loading"}
-    >
-      {webglFound ? (
-        <div
-          className={
-            state === "ready" ? "absolute inset-0" : "invisible absolute inset-0"
-          }
-        >
-          <Canvas
-            key={`${canvasKey}:${attempt}`}
-            camera={camera}
-            frameloop="demand"
-            dpr={[1, 1.5]}
-            gl={{
-              antialias: true,
-              alpha: true,
-              powerPreference: "high-performance",
-              toneMapping: ACESFilmicToneMapping,
-              toneMappingExposure: 1.1,
-            }}
+    <div className="flex flex-col gap-3">
+      <div
+        className="wearables-hero relative h-80 max-h-160 min-h-80 overflow-hidden rounded-xl sm:h-[70svh]"
+        data-apart
+        data-state={webgl ? state : "no-webgl"}
+        role={state === "ready" && webgl ? "application" : "group"}
+        aria-label={COPY.viewLabel(title)}
+        aria-busy={webgl && state === "loading"}
+      >
+        {webglFound ? (
+          <div
+            className={
+              state === "ready" ? "absolute inset-0" : "invisible absolute inset-0"
+            }
           >
-            <ContextLossWatcher onLost={onLost} onFresh={noop} />
-            <ScanEnvironment intensity={INLINE_LIGHT.environment} />
-            <hemisphereLight
-              position={[0, 0, 1]}
-              color={HEMISPHERE_SKY}
-              groundColor={HEMISPHERE_GROUND}
-              intensity={INLINE_LIGHT.hemisphere}
-            />
-            <directionalLight
-              position={[0, -2.4, 3.2]}
-              intensity={INLINE_LIGHT.key}
-              color={INLINE_LIGHT.keyColor}
-            />
-            <directionalLight position={[0, 2.5, 1.5]} intensity={INLINE_LIGHT.rim} />
-            <OrganParts
-              atlasId={atlasId}
-              page={shown}
+            <Canvas
+              key={`${canvasKey}:${attempt}`}
               camera={camera}
-              resetKey={0}
-              onState={setState}
-              onScreen={setScreen}
-            />
-          </Canvas>
-        </div>
-      ) : null}
-      {webgl && state === "ready" && screen ? (
-        <OrganLabelLayer
-          placed={placeLabels(labels, screen)}
-          width={screen.width}
-          height={screen.height}
-          order={labels.map((label) => label.id)}
-        />
-      ) : null}
-      {!webgl || state !== "ready" ? (
-        <div className="dark absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-sm text-(--stage-foreground)">
-          <p role={state === "failed" ? "alert" : "status"}>
-            {!webgl ? COPY.needsWebgl : state === "failed" ? COPY.failed : COPY.loading}
-          </p>
-          {webgl && state === "failed" ? (
-            <Button variant="secondary" onClick={retry}>
-              {COPY.retry}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+              frameloop="demand"
+              dpr={[1, 1.5]}
+              gl={{
+                antialias: true,
+                alpha: true,
+                powerPreference: "high-performance",
+                toneMapping: ACESFilmicToneMapping,
+                toneMappingExposure: 1.1,
+              }}
+            >
+              <ContextLossWatcher onLost={onLost} onFresh={noop} />
+              <ScanEnvironment intensity={INLINE_LIGHT.environment} />
+              <hemisphereLight
+                position={[0, 0, 1]}
+                color={HEMISPHERE_SKY}
+                groundColor={HEMISPHERE_GROUND}
+                intensity={INLINE_LIGHT.hemisphere}
+              />
+              <directionalLight
+                position={[0, -2.4, 3.2]}
+                intensity={INLINE_LIGHT.key}
+                color={INLINE_LIGHT.keyColor}
+              />
+              <directionalLight position={[0, 2.5, 1.5]} intensity={INLINE_LIGHT.rim} />
+              <OrganParts
+                atlasId={atlasId}
+                page={shown}
+                camera={camera}
+                resetKey={0}
+                onState={setState}
+                onScreen={setScreen}
+              />
+            </Canvas>
+          </div>
+        ) : null}
+        {webgl && state === "ready" && screen ? (
+          <OrganLabelLayer
+            placed={placeLabels(labels, screen)}
+            width={screen.width}
+            height={screen.height}
+            order={labels.map((label) => label.id)}
+          />
+        ) : null}
+        {!webgl || state !== "ready" ? (
+          <div className="dark absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-sm text-(--stage-foreground)">
+            <p role={state === "failed" ? "alert" : "status"}>
+              {!webgl ? COPY.needsWebgl : state === "failed" ? COPY.failed : COPY.loading}
+            </p>
+            {webgl && state === "failed" ? (
+              <Button variant="secondary" onClick={retry}>
+                {COPY.retry}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      <OrganNumberList
+        labels={labels}
+        width={webgl && state === "ready" && screen ? screen.width : null}
+      />
     </div>
   );
 };

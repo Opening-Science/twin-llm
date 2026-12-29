@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { NUMBER_APART_PX, OrganLabelLayer } from "./organ-label-layer";
+import { NUMBER_APART_PX, OrganLabelLayer, OrganNumberList } from "./organ-label-layer";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { type PlacedLabel } from "./organ-labels";
 
@@ -127,5 +127,22 @@ describe("numbers on parts that lie close on a narrow picture", () => {
     expect(button).not.toContain("bg-");
     expect(close).toMatch(/<span class="bg-foreground[^"]*size-7/);
     expect(NUMBER_APART_PX).toBeGreaterThan(28);
+  });
+});
+
+describe("the names under a narrow picture", () => {
+  const list = (width: number | null) =>
+    renderToStaticMarkup(<OrganNumberList labels={placed} width={width} />);
+
+  test("stand beside the numbers in the picture, readable without a tap", () => {
+    const below = list(342);
+    expect(below).toContain(`aria-label="${ORGAN_PAGE_COPY.numbersBelow}"`);
+    expect(below).toMatch(/>1<\/span><span>Kidney<\/span>/);
+    expect(below).toMatch(/>2<\/span><a[^>]*right-renalpelvis[^>]*>Renal pelvis<\/a>/);
+  });
+
+  test("are left out where the names stand on their lines, and before the picture draws", () => {
+    expect(list(900)).toBe("");
+    expect(list(null)).toBe("");
   });
 });
