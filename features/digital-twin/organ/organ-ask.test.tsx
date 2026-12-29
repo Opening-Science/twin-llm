@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { type CatalogModel, withAgents } from "@/infrastructure/model-catalog";
+import { readableTitle } from "@/infrastructure/readable-title";
 
 import {
   askedThreadHref,
@@ -61,6 +62,14 @@ describe("a question typed on an organ's page", () => {
       label: "What does it say?",
     });
     expect(organQuestion("x", "Why?", ["8867-4"])!.prompt).toBe("Why?");
+  });
+
+  test("names its chat without the codes, in the words sent today", () => {
+    const { prompt } = organQuestion("heart", "What does it say?", ["8867-4", "9279-1"])!;
+    const title = readableTitle(
+      `For synthetic subject 0a1b2c3d-0000-4000-8000-00000000000a, ${prompt}`,
+    );
+    expect(title).toBe("About the heart: What does it say? · subject 0a1b2c");
   });
 
   test("opens the chat it started", () => {

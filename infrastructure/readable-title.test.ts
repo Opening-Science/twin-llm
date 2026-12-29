@@ -19,6 +19,14 @@ describe("readableTitle", () => {
     ).toBe("How has their blood pressure changed? · subject 29bbf0");
   });
 
+  test("a question from an organ's page keeps the organ and loses the codes", () => {
+    expect(
+      readableTitle(
+        `For synthetic subject ${REF}, about the right kidney, using the latest values under LOINC 2160-0, 2823-3: What does the creatinine say?`,
+      ),
+    ).toBe("About the right kidney: What does the creatinine say? · subject 29bbf0");
+  });
+
   test("a subject in the middle and a LOINC aside", () => {
     expect(
       readableTitle(
