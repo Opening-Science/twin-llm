@@ -5,7 +5,7 @@
  * TWINLLM_ANATOMY_BUNDLED lists the ids the app ships inside itself
  * (comma-separated); every other file it downloads, or goes without.
  * TWINLLM_ANATOMY_WITHHELD lists the ids it may not download; unset, the
- * licence-pending ones (`LICENCE_PENDING`), and set empty, none.
+ * default ones (`WITHHELD_BY_DEFAULT`), and set empty, none.
  * Without TWINLLM_STANDALONE=1 it does nothing.
  */
 import { writeFile } from "node:fs/promises";
@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   anatomyManifest,
-  LICENCE_PENDING,
+  WITHHELD_BY_DEFAULT,
   parseIdList,
 } from "../../packages/anatomy/app-manifest";
 import { allPinnedFiles } from "../../packages/anatomy/pinned-files";
@@ -35,7 +35,7 @@ export const writeAnatomyManifest = async (deps: WriteDeps): Promise<string | nu
     allPinnedFiles(),
     parseIdList(deps.env.TWINLLM_ANATOMY_BUNDLED),
     deps.env.TWINLLM_ANATOMY_WITHHELD === undefined
-      ? LICENCE_PENDING
+      ? WITHHELD_BY_DEFAULT
       : parseIdList(deps.env.TWINLLM_ANATOMY_WITHHELD),
   );
   const path = join(deps.root, ".next", "standalone", MANIFEST_FILE);

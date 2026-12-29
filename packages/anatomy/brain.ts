@@ -12,7 +12,7 @@ import { ATLASES, type AtlasId } from "./manifest";
  * exactly the pinned size; without it a page keeps the atlas's one-piece brain.
  *
  * Take no side and no name straight from a node name: `_L` and `_R` are
- * swapped against the body, and five regions are misnamed (docs/anatomy.md,
+ * swapped against the body, and six regions are misnamed (docs/anatomy.md,
  * "Brain regions").
  */
 export const BRAIN_ATLAS_IDS = ["hra-f", "hra-m"] as const satisfies readonly AtlasId[];

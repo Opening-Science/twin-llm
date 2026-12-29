@@ -97,6 +97,8 @@ The script keeps the trunk and limb nerves, simplifies them and fits them to the
 
 - Brain regions from the HuBMAP Human Reference Atlas (HRA), humanatlas.io, Allen brain v1.4, CC BY 4.0.
 
+Makers and citation: Kristen Browne and Heidi Schlehlein, 2024, "3D Reference Organ for Brain, Female v1.4" (https://doi.org/10.48539/HBM674.NTLM.353) and "3D Reference Organ for Brain, Male v1.4" (https://doi.org/10.48539/HBM538.NKCT.649), HuBMAP; made with data from the Allen brain reference atlas (Ding et al. 2016, "Comprehensive Cellular-Resolution Atlas of the Adult Human Brain", Journal of Comparative Neurology 524 (16), 3127–3481).
+
 Pins and details: `packages/anatomy/brain.ts`, `docs/anatomy.md`.
 
 ## Example scans (Scans page)

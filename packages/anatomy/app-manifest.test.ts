@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { anatomyManifest, LICENCE_PENDING, parseIdList } from "./app-manifest";
+import {
+  anatomyManifest,
+  LICENCE_PENDING,
+  NOT_DRAWN_YET,
+  parseIdList,
+  WITHHELD_BY_DEFAULT,
+} from "./app-manifest";
 import { BRAINS } from "./brain";
 import { DEMO_BODIES } from "./demo-bodies";
 import { EFFECTS } from "./effects";
@@ -53,7 +59,7 @@ describe("the Mac app's anatomy manifest", () => {
     expect(files.map(({ id, delivery }) => [id, delivery])).toEqual(
       pins.map(({ id, url }) => [
         id,
-        url === null || LICENCE_PENDING.includes(id) ? "unavailable" : "fetch",
+        url === null || WITHHELD_BY_DEFAULT.includes(id) ? "unavailable" : "fetch",
       ]),
     );
   });
@@ -82,6 +88,9 @@ describe("the Mac app's anatomy manifest", () => {
     expect(unavailable).toContain("nerves.hra-f");
     expect(unavailable).toContain("nerves.hra-m");
     expect(unavailable).toContain("anny-adult-f.hra-f.fitted");
+    // CC BY 4.0, but no page draws them yet, so no app downloads them.
+    expect(NOT_DRAWN_YET).toEqual(["brain.hra-f", "brain.hra-m"]);
+    for (const id of NOT_DRAWN_YET) expect(unavailable).toContain(id);
     expect(files.find(({ id }) => id === "s0859")?.delivery).toBe("fetch");
   });
 

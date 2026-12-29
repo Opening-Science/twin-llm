@@ -8,8 +8,8 @@ import { type PinnedFile } from "./pinned-files";
  *
  * - bundled: inside the app; its launcher copies it into the anatomy dir.
  * - fetch: the launcher downloads it from `url` and checks size and SHA-256.
- * - unavailable: made or copied here only, or held back until its licence
- *   is settled; the app goes without it.
+ * - unavailable: made or copied here only, or held back (its licence is not
+ *   settled, or no page draws it yet); the app goes without it.
  */
 export type Delivery = "bundled" | "fetch" | "unavailable";
 
@@ -38,6 +38,19 @@ export type AnatomyManifest = Readonly<{ version: 1; files: readonly ManifestFil
  */
 export const LICENCE_PENDING: readonly string[] = ["nerves.hra-f", "nerves.hra-m"];
 
+/**
+ * Held back because no page draws them yet, so no app downloads 24 MB for
+ * nothing. Not a licence question: they are CC BY 4.0. The brain page empties
+ * this list when it shows the regions.
+ */
+export const NOT_DRAWN_YET: readonly string[] = ["brain.hra-f", "brain.hra-m"];
+
+/** What the app goes without unless `TWINLLM_ANATOMY_WITHHELD` says otherwise. */
+export const WITHHELD_BY_DEFAULT: readonly string[] = [
+  ...LICENCE_PENDING,
+  ...NOT_DRAWN_YET,
+];
+
 /** The ids in a comma list such as `TWINLLM_ANATOMY_BUNDLED=hra-f,hra-m`. */
 export const parseIdList = (value: string | undefined): readonly string[] =>
   (value ?? "")
@@ -57,14 +70,14 @@ export const deliveryOf = (
       : "fetch";
 
 /**
- * `bundledIds` ship inside the app; `withheldIds` (by default the licence-
- * pending files) are neither shipped nor downloaded, unless also bundled.
+ * `bundledIds` ship inside the app; `withheldIds` (by default
+ * `WITHHELD_BY_DEFAULT`) are neither shipped nor downloaded, unless also bundled.
  * Throws on an id that names no pinned file, so a typo never ships quietly.
  */
 export const anatomyManifest = (
   pins: readonly PinnedFile[],
   bundledIds: readonly string[],
-  withheldIds: readonly string[] = LICENCE_PENDING,
+  withheldIds: readonly string[] = WITHHELD_BY_DEFAULT,
 ): AnatomyManifest => {
   const known = new Set(pins.map(({ id }) => id));
   for (const [setting, ids] of [
