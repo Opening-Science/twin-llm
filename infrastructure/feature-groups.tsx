@@ -38,7 +38,8 @@ export const FeatureGroups = ({
   /**
    * The fuller list, as Settings draws it: what each source under a switch
    * reads, each usable switch's safe default, and whether it still has it or
-   * was changed. A row this server cannot use says only why.
+   * was changed. A row this server cannot use says why in place of the
+   * default.
    */
   showChanged?: boolean;
   onToggle: (id: FeatureId, on: boolean) => void;

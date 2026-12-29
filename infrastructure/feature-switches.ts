@@ -229,7 +229,7 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     id: "disease-figures",
     group: "chat",
     label: "World disease figures",
-    line: "Answer with population figures from the Global Burden of Disease study.",
+    line: "Answer with population figures from the Global Burden of Disease study. Figures imported here are read on this machine. With none imported, a server that runs on synthetic data may ask the IHME GBD server, which then receives the measure, cause, place, year, age and sex.",
     initial: true,
     guarded: false,
     holder: sources("gbd"),

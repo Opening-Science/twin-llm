@@ -168,6 +168,12 @@ describe("what the server allows caps every switch", () => {
     expect(rowOf(NO_CHOICES, "twin-notes").covers).toEqual([]);
   });
 
+  test("the disease figures row says when a question may leave this machine", () => {
+    const { line } = rowOf(NO_CHOICES, "disease-figures");
+    expect(line).toContain("read on this machine");
+    expect(line).toContain("may ask the IHME GBD server");
+  });
+
   test("a group's count line adds up with the rows under it", () => {
     const textOf = (facts: FeatureViewFacts) =>
       Object.fromEntries(

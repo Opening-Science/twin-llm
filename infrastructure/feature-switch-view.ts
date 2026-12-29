@@ -238,7 +238,6 @@ export const usableFeatureGroups = (
   return { groups: shown, hidden: all - kept };
 };
 
-/** The one line for switches this machine cannot use yet. */
 /**
  * The line beside a group's name: how many of its usable switches are on, and
  * how many this server cannot use, so an open group's rows add up.
@@ -250,6 +249,7 @@ export const groupCountText = (group: FeatureGroupView): string => {
   return unavailable === 0 ? on : `${on}, ${String(unavailable)} unavailable`;
 };
 
+/** The one line for switches this machine cannot use yet. */
 export const HIDDEN_FEATURES_NOTE =
   "More features show here once they're set up on this machine.";
 
