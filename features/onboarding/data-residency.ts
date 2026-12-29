@@ -63,7 +63,7 @@ const PROVIDER_DESTINATION: Readonly<Record<Exclude<LlmProvider, "exoscale">, st
     "Sent to a rented GPU through an SSH tunnel, synthetic data only and never with a wearable snapshot.",
 };
 
-/** The disease figures row; `where` for "none" depends on local-only mode. */
+/** The disease figures row: where they are read or asked. */
 const gbdWhere = (config: ResidencyConfig): Pick<ResidencyRow, "where" | "tone"> => {
   switch (config.gbd) {
     case "imported":
@@ -75,9 +75,7 @@ const gbdWhere = (config: ResidencyConfig): Pick<ResidencyRow, "where" | "tone">
       return { where: "The query is sent to the remote GBD server.", tone: "leaves" };
     case "none":
       return {
-        where: config.localOnly
-          ? "Off in local-only mode."
-          : "Not set up on this server.",
+        where: "Not set up on this server.",
         tone: "off",
       };
   }

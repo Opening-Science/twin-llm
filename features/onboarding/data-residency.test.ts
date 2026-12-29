@@ -31,7 +31,7 @@ describe("where your data goes", () => {
         "download",
         "Downloaded from each vendor's cloud over OAuth. Nothing from TwinLLM is uploaded to them.",
       ],
-      gbd: ["off", "Off in local-only mode."],
+      gbd: ["off", "Not set up on this server."],
       services: ["off", "Off in local-only mode."],
       bodyloop: ["stays", "Read from the scanner on the local network."],
       genome: ["stays", "Stays on the device; TwinLLM reads its status only."],

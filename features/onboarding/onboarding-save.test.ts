@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { AppendInput } from "@/packages/audit/append";
 
 import {
+  createFlowSaver,
   mergeSwitches,
   saveFlowAnswers,
   type SentAnswers,
@@ -136,6 +137,64 @@ describe("saving the first-run flow", () => {
     );
     expect(result.ok).toBe(false);
     expect(order).toEqual([]);
+  });
+});
+
+describe("saves in a row from one page", () => {
+  /** A server that merges as the action does and answers only when told to. */
+  const slowServer = () => {
+    let stored = DEFAULTS;
+    const waiting: (() => void)[] = [];
+    const send =
+      (sent: SwitchChoices, ok = true) =>
+      (loaded: SwitchChoices) =>
+        new Promise<{ ok: boolean }>((resolve) => {
+          waiting.push(() => {
+            if (ok) stored = mergeSwitches({ stored, loaded, sent });
+            resolve({ ok });
+          });
+        });
+    const answerNext = async () => {
+      await Bun.sleep(0);
+      waiting.shift()?.();
+      await Bun.sleep(0);
+    };
+    return { send, answerNext, stored: () => stored, waiting: () => waiting.length };
+  };
+  const PUBMED_ON: SwitchChoices = { ...DEFAULTS, liveSources: ["pubmed"] };
+
+  test("on, then off before the first save answers, ends with off stored", async () => {
+    const server = slowServer();
+    const save = createFlowSaver(DEFAULTS);
+    const first = save(PUBMED_ON, server.send(PUBMED_ON));
+    const second = save(DEFAULTS, server.send(DEFAULTS));
+    await Bun.sleep(0);
+    expect(server.waiting()).toBe(1);
+    await server.answerNext();
+    expect(server.stored().liveSources).toEqual(["pubmed"]);
+    await server.answerNext();
+    await Promise.all([first, second]);
+    expect(server.stored().liveSources).toEqual([]);
+  });
+
+  test("a failed save is not taken as known, so the next one sends the change", async () => {
+    const server = slowServer();
+    const save = createFlowSaver(DEFAULTS);
+    const first = save(PUBMED_ON, server.send(PUBMED_ON, false));
+    const second = save(PUBMED_ON, server.send(PUBMED_ON));
+    await server.answerNext();
+    await server.answerNext();
+    expect((await first).ok).toBe(false);
+    expect((await second).ok).toBe(true);
+    expect(server.stored().liveSources).toEqual(["pubmed"]);
+  });
+
+  test("a save that throws does not hold up the ones after it", async () => {
+    const save = createFlowSaver(DEFAULTS);
+    const first = save(PUBMED_ON, () => Promise.reject(new Error("offline")));
+    const second = save(DEFAULTS, () => Promise.resolve({ ok: true }));
+    expect(first).rejects.toThrow("offline");
+    expect((await second).ok).toBe(true);
   });
 });
 

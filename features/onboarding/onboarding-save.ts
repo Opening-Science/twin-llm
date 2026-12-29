@@ -58,6 +58,28 @@ export const mergeSwitches = (
   };
 };
 
+/**
+ * The page's side of a save. Saves run one after the other, and each takes
+ * what is known when it starts, not when it was asked for: on then off, faster
+ * than the server answers, must end as off. A failed save leaves it as it was.
+ */
+export const createFlowSaver = (initial: SwitchChoices) => {
+  let known = switchChoices(initial);
+  let last: Promise<unknown> = Promise.resolve();
+  return <R extends Readonly<{ ok: boolean }>>(
+    answers: SwitchChoices,
+    send: (loaded: SwitchChoices) => Promise<R>,
+  ): Promise<R> => {
+    const run = last.then(async () => {
+      const result = await send(known);
+      if (result.ok) known = switchChoices(answers);
+      return result;
+    });
+    last = run.catch(() => undefined);
+    return run;
+  };
+};
+
 /** The answers as the page sent them, before they are cleaned. */
 export type SentAnswers = Readonly<{
   roles: readonly string[];

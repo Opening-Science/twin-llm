@@ -13,7 +13,7 @@ import { type ConnectGroup, type SourceAvailability, skipConnect } from "./conne
 import { dataModeSentence, interestHint, type ResidencyConfig } from "./data-residency";
 import { saveOnboardingAnswers, skipOnboarding } from "./onboarding-actions";
 import { ProgressDots } from "./onboarding-parts";
-import { switchChoices } from "./onboarding-save";
+import { createFlowSaver } from "./onboarding-save";
 import {
   ConnectStep,
   FeaturesStep,
@@ -185,8 +185,8 @@ export const OnboardingFlow = ({
   /** The starter request now running, so Skip and the time limit can stop it. */
   const starterRun = useRef<AbortController | null>(null);
   const [error, setError] = useState<string | null>(null);
-  /** The switches as this page last loaded or saved them (`onboarding-save.ts`). */
-  const [knownSwitches, setKnownSwitches] = useState(() => switchChoices(initialAnswers));
+  /** Runs this page's saves in order, each with the switches it last knew. */
+  const [saveInOrder] = useState(() => createFlowSaver(initialAnswers));
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
   const interestId = useId();
@@ -210,14 +210,10 @@ export const OnboardingFlow = ({
 
   const persist = async (step: number, complete: boolean): Promise<boolean> => {
     const { answers } = state;
-    const result = await saveOnboardingAnswers({
-      answers,
-      loaded: knownSwitches,
-      step,
-      complete,
-    });
-    if (result.ok) setKnownSwitches(switchChoices(answers));
-    else setError(result.error);
+    const result = await saveInOrder(answers, (loaded) =>
+      saveOnboardingAnswers({ answers, loaded, step, complete }),
+    );
+    if (!result.ok) setError(result.error);
     return result.ok;
   };
 
