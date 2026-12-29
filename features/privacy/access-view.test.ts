@@ -218,12 +218,30 @@ describe("the view of one person's record", () => {
     );
     expect(many.totals.map((row) => row.key)).toEqual(names.slice(2).reverse());
     expect(many.moreTotals.map((row) => row.key)).toEqual(names.slice(0, 2).reverse());
+    expect(many.moreGroups).toBe("read");
+  });
+
+  test("the fold names each group it holds once, so a refusal is never hidden silently", () => {
+    const at = new Date(Date.UTC(2026, 11, 20));
+    const tools = [
+      ...Array.from({ length: 5 }, (_, index) => `digital-twin.part${index}`),
+      "vault.unlock",
+      "vault.lock",
+      "genome.report_refused",
+      "thread.export",
+    ];
+    const view = accessView(
+      tools.map((tool) => ({ tool, events: 1, rows: 0, first: at, last: at })),
+      [],
+    );
+    expect(view.moreGroups).toBe("sent, lock, refused");
   });
 
   test("nothing recorded gives an empty view", () => {
     expect(accessView([], [])).toEqual({
       totals: [],
       moreTotals: [],
+      moreGroups: "",
       events: [],
       shownOf: null,
     });

@@ -780,7 +780,9 @@ recipient, purpose, what it carried, size, a Synthetic badge where it applies, a
 the thread, its stored values as references under "Which stored values", and "Free
 text": the kinds and counts the check found (a warning badge when there are any), "no
 stored values found", or "not checked". A blocked request (#356) reads "Blocked" where
-the others read "Sent", and has its own line in the running totals. The Lab
+the others read "Sent", and has its own line in the running totals. The
+limit of the free text check stays in sight, because its result does: it can miss a
+value, and a match stops only a person's own rsIDs or genome sites. The Lab
 card "What left this machine" checks the chain while locked too and shows the running
 totals only to a viewer whose data is unlocked (_changed from the first draft_, which
 showed counts while locked). Its command is
@@ -1030,7 +1032,7 @@ The audit chain already records the app's own work on a person's data. Customize
 Privacy shows it to that person, above "What left this machine": one line per kind of
 event with how often it happened, how many rows it returned, and the first and last
 time, then the latest 100 events. Five kinds are in sight, reads first; the other kinds
-and the events are folded.
+and the events are folded, and the fold names the groups it holds, such as "refused".
 
 - **What is shown.** The event's name in plain words, who did it as far as the name
   says, the time and the row count. The digests, the subject and the session stay in the

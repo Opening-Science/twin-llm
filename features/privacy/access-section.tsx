@@ -91,7 +91,9 @@ export const AccessSection = ({ view }: Readonly<{ view: AccessView }>) => (
         <Totals rows={view.totals} caption="Running totals per kind of event" />
         {view.moreTotals.length === 0 ? null : (
           <details className="setup-disclosure mt-3">
-            <summary>More kinds of event ({view.moreTotals.length})</summary>
+            <summary>
+              More kinds of event ({view.moreTotals.length}): {view.moreGroups}
+            </summary>
             <Totals
               rows={view.moreTotals}
               caption="Running totals, more kinds of event"

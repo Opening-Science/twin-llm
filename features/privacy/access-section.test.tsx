@@ -81,7 +81,7 @@ describe("Who read your data (Customize · Privacy)", () => {
     );
     expect(inSight(many).match(/Digital twin page: part\d/g)).toHaveLength(5);
     expect(textOf(many).match(/Digital twin page: part\d/g)).toHaveLength(8);
-    expect(textOf(many)).toContain("More kinds of event (3)");
+    expect(textOf(many)).toContain("More kinds of event (3): read");
     expect(textOf(out)).not.toContain("More kinds of event");
   });
 

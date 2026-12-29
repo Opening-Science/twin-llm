@@ -96,10 +96,14 @@ export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
       What left this machine
     </h2>
     <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
-      Every request to a model outside this machine, wearable sync, thread export,
-      analytics event and Ark genome report is written here first; if it cannot be
+      Every request to a model outside this machine, online look-up, wearable sync, thread
+      export, analytics event and Ark genome report is written here first; if it cannot be
       written, it does not happen. An entry says who received it, why, what kind of data
       and how much, never the data itself.
+    </p>
+    <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
+      The check for stored values in a request&apos;s text can miss some. A match stops
+      the request only for your own rsIDs or genome sites.
     </p>
     <details className="setup-disclosure mt-3">
       <summary>More about this record</summary>
@@ -111,9 +115,9 @@ export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
         Before a request to a model goes out, its text is checked for values stored here:
         genome identifiers, file and body scan names, lab values, codes, clinical records,
         twin note lines and readings next to their date. Each entry records the kinds
-        found and how many, never the values. A match does not stop the request, except
-        your own rsIDs or genome sites: then nothing is sent and the entry says Blocked.
-        The check is approximate and can miss a value written another way.
+        found and how many, never the values. When a match stops the request, nothing is
+        sent and the entry says Blocked. The check is approximate and can miss a value
+        written another way.
       </p>
     </details>
     {view.recipients.length === 0 ? (

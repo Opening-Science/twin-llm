@@ -125,10 +125,15 @@ describe("What left this machine stays short (Customize · Privacy)", () => {
     expect(events(5)).not.toContain("More events");
   });
 
-  test("the promise is in sight, how the text check works is folded", () => {
+  test("the promise and the limit of the text check are in sight, its detail is folded", () => {
     const one = events(1);
-    expect(inSight(one)).toContain("written, it does not happen");
-    expect(one).toContain("can miss a value written another way");
-    expect(inSight(one)).not.toContain("can miss a value written another way");
+    const read = inSight(one).replace(/\s+/g, " ");
+    expect(read).toContain("cannot be written, it does not happen");
+    // The page shows "no stored values found" openly, so its limit is open too.
+    expect(read).toContain("no stored values found");
+    expect(read).toContain("text can miss some");
+    expect(read).toContain("only for your own rsIDs or genome sites");
+    expect(one).toContain("twin note lines and readings next to their date");
+    expect(read).not.toContain("twin note lines and readings next to their date");
   });
 });

@@ -88,6 +88,8 @@ export type AccessView = Readonly<{
   totals: readonly AccessTotalView[];
   /** The other kinds, in the same order. */
   moreTotals: readonly AccessTotalView[];
+  /** What the other kinds are, for their fold: "read, sent, lock"; "" for none. */
+  moreGroups: string;
   events: readonly AccessEventView[];
   /** Set when there are more events than `events` shows. */
   shownOf: string | null;
@@ -404,6 +406,9 @@ export const accessView = (
   return {
     totals: sorted.slice(0, TOTALS_IN_SIGHT),
     moreTotals: sorted.slice(TOTALS_IN_SIGHT),
+    moreGroups: [...new Set(sorted.slice(TOTALS_IN_SIGHT).map((row) => row.group))]
+      .join(", ")
+      .toLowerCase(),
     events: latest.map(eventView),
     shownOf:
       all > latest.length
