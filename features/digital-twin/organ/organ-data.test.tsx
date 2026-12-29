@@ -126,6 +126,21 @@ describe("Your data", () => {
     expect(html).toContain(SYNTHETIC_DATA_LABEL);
   });
 
+  test("says once what Anchor v3 is, and only where a line names it", () => {
+    const kidney = view({
+      kind: "ready",
+      person: PERSON,
+      rows: organDataRows(page("kidney", "endocrine"), rows),
+    });
+    expect(kidney.split("Anchor v3 is the Open Science Foundation")).toHaveLength(2);
+    const heart = view({
+      kind: "ready",
+      person: PERSON,
+      rows: organDataRows(page("heart", "cardiovascular"), rows),
+    });
+    expect(heart).not.toContain("Anchor v3");
+  });
+
   test("a vital says whose record and which day it is from", () => {
     const html = view({
       kind: "ready",

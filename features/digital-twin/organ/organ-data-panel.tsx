@@ -14,6 +14,9 @@ import { useOrganPerson } from "./organ-person";
 
 const COPY = ORGAN_PAGE_COPY;
 
+/** How the lines under a value name the catalogue their range is from. */
+const ANCHOR_NAME = "Anchor v3";
+
 /** The one sentence the panel shows while it has no rows to list. */
 const NOTES: Readonly<Record<Exclude<OrganDataState["kind"], "ready">, string>> = {
   loading: COPY.dataLoading,
@@ -69,6 +72,11 @@ export const OrganDataView = ({
             ))}
           </ul>
         )}
+        {state.rows.some((row) =>
+          row.details.some((line) => line.includes(ANCHOR_NAME)),
+        ) ? (
+          <p className="text-muted-foreground text-caption">{COPY.anchorNote}</p>
+        ) : null}
       </>
     )}
   </Card>

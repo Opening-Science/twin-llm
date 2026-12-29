@@ -33,6 +33,9 @@ export const ORGAN_PAGE_COPY = {
   dataOwn: "Your own values are not on this page yet.",
   dataNone: (organ: string) =>
     `No value in this person's record is linked to the ${organ} yet.`,
+  /** Said once under the values where a line names the catalogue. */
+  anchorNote:
+    "Anchor v3 is the Open Science Foundation's catalogue of lab markers and their published ranges.",
   /** A part picked on Body that the reference atlas here does not hold as a single part. */
   noPage:
     "This part has no page of its own yet: the reference atlas here does not hold it as a single part.",
