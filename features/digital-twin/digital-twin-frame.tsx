@@ -12,6 +12,7 @@ import {
 import { type YourDayKit } from "./day/data/your-day-kit";
 import { YOUR_DAY_PATH, YOUR_TWIN_PATH } from "./digital-twin-paths";
 import { DigitalTwinScreen } from "./digital-twin-screen";
+import { ORGAN_PAGE_PATH } from "./organ/organ-page";
 import { RecapOpen } from "./recap/recap-open";
 import { TwinDayToolsTarget } from "./twin-day-tools";
 import { TwinHeroStage } from "./twin-hero-stage";
@@ -77,6 +78,10 @@ export const DigitalTwinFrame = ({ children }: Readonly<{ children: ReactNode }>
   const isYourDay = pathname === YOUR_DAY_PATH;
   const isWorkspace = isYourDay || pathname === YOUR_TWIN_PATH;
   const [dayToolsTarget, setDayToolsTarget] = useState<HTMLDivElement | null>(null);
+  // An organ's page has its own title and its own way back to Body (#1336).
+  if (pathname.startsWith(`${ORGAN_PAGE_PATH}/`)) {
+    return <div className="page-extra-wide">{children}</div>;
+  }
   return (
     <div className="page-extra-wide">
       <header className="twin-header">
