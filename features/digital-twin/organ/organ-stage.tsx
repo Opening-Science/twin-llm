@@ -46,6 +46,15 @@ import {
 } from "../scan-scene";
 import { sideOf } from "./atlas-part-list";
 import {
+  anchorsFacing,
+  type AnchorView,
+  brainLabels,
+  brainPieces,
+  onNearerSide,
+  seenAnchors,
+} from "./brain-pieces";
+import { useAreasDrawn } from "./organ-areas";
+import {
   NARROWEST,
   ORGAN_CAMERA_FOV,
   organAnchors,
@@ -69,7 +78,14 @@ type Drawn = Readonly<{
   focus: Group;
   /** A dot for every part the picture draws, in the scene's own space. */
   anchors: readonly OrganAnchor[];
+  /** The brain in its areas: the dots for each direction it is looked at from. */
+  views: readonly AnchorView[] | null;
 }>;
+
+/** Straight up in the scene. */
+const UP = new Vector3(0, 0, 1);
+/** From the front to the body's own left, where all six areas of a brain show. */
+const FROM_LEFT = Math.PI / 2;
 
 /**
  * Frames the organ as the scan views do (`fitCameraToBox`), and on a picture
@@ -78,15 +94,19 @@ type Drawn = Readonly<{
  * would be cut off left and right. Width over height is taken in whole tenths,
  * rounded down so that it never steps back too little: a window being dragged
  * does not reframe at every pixel, and a wide picture never reframes at all.
+ * `turn` looks from another side at first: from the front a brain hides its
+ * occipital lobe.
  */
 const FitOrganCamera = ({
   object,
   camera,
+  turn,
   resetKey,
   onTarget,
 }: Readonly<{
   object: Group;
   camera: PerspectiveCamera;
+  turn: number;
   resetKey: number;
   onTarget: (center: Vector3) => void;
 }>) => {
@@ -102,9 +122,13 @@ const FitOrganCamera = ({
   useLayoutEffect(() => {
     const center = fitCameraToBox(camera, new Box3().setFromObject(object));
     if (narrow < 1) camera.position.sub(center).divideScalar(narrow).add(center);
+    if (turn !== 0) {
+      camera.position.sub(center).applyAxisAngle(UP, turn).add(center);
+      camera.lookAt(center);
+    }
     onTarget(center);
     invalidate();
-  }, [object, camera, invalidate, resetKey, onTarget, narrow]);
+  }, [object, camera, turn, invalidate, resetKey, onTarget, narrow]);
   return null;
 };
 
@@ -116,10 +140,12 @@ const FitOrganCamera = ({
  */
 const LabelDots = ({
   anchors,
+  views,
   camera,
   onScreen,
 }: Readonly<{
   anchors: readonly OrganAnchor[];
+  views: readonly AnchorView[] | null;
   camera: PerspectiveCamera;
   onScreen: (screen: LabelScreen | null) => void;
 }>) => {
@@ -129,7 +155,7 @@ const LabelDots = ({
   // Unmounting stops the frames, so clear the names it last placed.
   useEffect(() => () => onScreen(null), [onScreen]);
   // Frames are drawn on demand: ask for the one that places the dots first.
-  useEffect(() => invalidate(), [invalidate, anchors]);
+  useEffect(() => invalidate(), [invalidate, anchors, views]);
   useFrame(() => {
     // The controls have just moved the camera, and its own matrices are only
     // refreshed at the draw, which comes after this: so the view is worked out
@@ -137,7 +163,11 @@ const LabelDots = ({
     const view = new Matrix4()
       .compose(camera.position, camera.quaternion, camera.scale)
       .invert();
-    const dots = anchors.flatMap((anchor) => {
+    const shown = views
+      ? // The camera looks along its own −z, so its +z points at the reader.
+        anchorsFacing(views, new Vector3(0, 0, 1).applyQuaternion(camera.quaternion))
+      : anchors;
+    const dots = shown.flatMap((anchor) => {
       const seen = new Vector3(...anchor.position)
         .applyMatrix4(view)
         .applyMatrix4(camera.projectionMatrix);
@@ -175,21 +205,29 @@ const discard = (mesh: Mesh): void => {
  * The organ alone: the atlas is loaded and prepared as on Body, every part
  * that is not this organ's is freed, and what is left is turned upright (the
  * atlases are Y-up, the shared camera Z-up) and drawn one metre across. With
- * parts inside it (`glass`), the organ itself turns to glass.
+ * parts inside it (`glass`), the organ itself turns to glass. With a file of
+ * the organ's regions (`regionsUrl`, the brain's), the organ is shown whole at
+ * once and in its areas as soon as that file is there; if it cannot be loaded,
+ * the whole organ stays.
  */
 const OrganParts = ({
   atlasId,
   page,
+  regionsUrl,
   camera,
   resetKey,
   onState,
+  onAreas,
   onScreen,
 }: Readonly<{
   atlasId: AtlasId;
   page: OrganPageView;
+  regionsUrl: string | null;
   camera: PerspectiveCamera;
   resetKey: number;
   onState: (state: StageState) => void;
+  /** Whether the organ is drawn in its areas now. */
+  onAreas: (drawn: boolean) => void;
   onScreen: (screen: LabelScreen | null) => void;
 }>) => {
   const invalidate = useThree((state) => state.invalidate);
@@ -249,9 +287,38 @@ const OrganParts = ({
           ),
         );
         holder = made;
-        setDrawn({ holder: made, focus, anchors });
+        setDrawn({ holder: made, focus, anchors, views: null });
         onState("ready");
         invalidate();
+        if (regionsUrl === null) return;
+        // Not awaited by the picture: the whole organ is already there to turn.
+        void loadAtlasGltf(regionsUrl, noop, () => cancelled)
+          .then((regions) => {
+            if (cancelled) {
+              disposeObject3D(regions.scene);
+              return;
+            }
+            const pieces = brainPieces(regions.scene);
+            for (const { part, where } of kept) {
+              if (where === "main") disposeObject3D(part.mesh.removeFromParent());
+            }
+            // The regions stand in the atlas's own frame, as `focus` does.
+            for (const { mesh } of pieces) focus.add(mesh);
+            made.updateMatrixWorld(true);
+            const beside = kept.flatMap(({ part, where }) =>
+              where === "attached" ? [{ id: part.group, mesh: part.mesh }] : [],
+            );
+            const views = seenAnchors([
+              ...pieces.map(({ area, mesh }) => ({ id: area, mesh })),
+              ...beside,
+            ]);
+            setDrawn({ holder: made, focus, anchors, views });
+            onAreas(true);
+            invalidate();
+          })
+          .catch(() => {
+            // The whole organ and its names stay, which is what the page shows without the file.
+          });
       })
       .catch(() => {
         if (!cancelled) onState("failed");
@@ -259,10 +326,11 @@ const OrganParts = ({
     return () => {
       cancelled = true;
       if (holder) disposeObject3D(holder);
+      onAreas(false);
       setDrawn(null);
       setTarget(null);
     };
-  }, [atlasId, page, onState, invalidate]);
+  }, [atlasId, page, regionsUrl, onState, onAreas, invalidate]);
 
   if (!drawn) return null;
   return (
@@ -270,6 +338,7 @@ const OrganParts = ({
       <FitOrganCamera
         object={drawn.focus}
         camera={camera}
+        turn={regionsUrl === null ? 0 : FROM_LEFT}
         resetKey={resetKey}
         onTarget={setTarget}
       />
@@ -285,7 +354,12 @@ const OrganParts = ({
       ) : null}
       <primitive object={drawn.holder} />
       {target ? (
-        <LabelDots anchors={drawn.anchors} camera={camera} onScreen={onScreen} />
+        <LabelDots
+          anchors={drawn.anchors}
+          views={drawn.views}
+          camera={camera}
+          onScreen={onScreen}
+        />
       ) : null}
     </>
   );
@@ -301,13 +375,18 @@ export const OrganStage = ({
   atlasId,
   title,
   page,
-  labels,
+  labels: wholeLabels,
+  regionsUrl = null,
 }: Readonly<{
   atlasId: AtlasId;
   title: string;
   page: OrganPageView;
   labels: readonly OrganLabel[];
+  /** The file of the organ's regions, where one is installed (the brain's). */
+  regionsUrl?: string | null;
 }>) => {
+  const { drawn: areas, setDrawn: setAreas } = useAreasDrawn();
+  const labels = areas ? brainLabels(wholeLabels) : wholeLabels;
   const webglFound = useWebglAvailable();
   // False on the server and while hydrating: only then is "no WebGL" not yet known.
   const hydrated = useSyncExternalStore(
@@ -381,9 +460,11 @@ export const OrganStage = ({
               <OrganParts
                 atlasId={atlasId}
                 page={shown}
+                regionsUrl={regionsUrl}
                 camera={camera}
                 resetKey={0}
                 onState={setState}
+                onAreas={setAreas}
                 onScreen={setScreen}
               />
             </Canvas>
@@ -391,7 +472,7 @@ export const OrganStage = ({
         ) : null}
         {webgl && state === "ready" && screen ? (
           <OrganLabelLayer
-            placed={placeLabels(labels, screen)}
+            placed={placeLabels(areas ? onNearerSide(labels, screen) : labels, screen)}
             width={screen.width}
             height={screen.height}
             order={labels.map((label) => label.id)}
