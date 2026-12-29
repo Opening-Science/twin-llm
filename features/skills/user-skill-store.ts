@@ -1,6 +1,7 @@
 import "server-only";
 
 import { database } from "@/infrastructure/database";
+import { featureAllowed } from "@/infrastructure/feature-switch-store";
 import type { TurnSkill } from "@/infrastructure/skill-gate";
 
 import { findRunnableSkill, runnableSkills } from "./load-skills";
@@ -58,6 +59,14 @@ export const findSkillFor = async (
 };
 
 /**
+ * Whether this person switched skills off (the "Skills" feature switch,
+ * #1262). It covers the skills a person runs by name, shipped or their own.
+ * A specialist's built-in skill is part of the specialist and is not asked.
+ */
+export const skillsSwitchedOff = async (userId: string | null): Promise<boolean> =>
+  !(await featureAllowed(userId, "skills"));
+
+/**
  * The person's own skills for the palette, or none when they cannot be read
  * (a database without the table, or a client generated before it). Every
  * shell page renders the palette, so a failure here must not take the page
@@ -75,16 +84,27 @@ const ownSkillsForPalette = async (userId: string): Promise<readonly TurnSkill[]
   }
 };
 
-/** Shipped skills, then the person's own (marked `own`), as the palette and search list them. */
+/**
+ * Shipped skills, then the person's own (marked `own`), as the palette and
+ * search list them. None while the person has skills switched off, and then
+ * their own skills are not read either.
+ */
 export const skillsFor = async (
   userId: string | null,
-): Promise<readonly (TurnSkill & Readonly<{ own?: true }>)[]> => [
-  ...runnableSkills(),
-  ...(userId === null ? [] : await ownSkillsForPalette(userId)).map((skill) => ({
-    ...skill,
-    own: true as const,
-  })),
-];
+  ports: Readonly<{
+    switchedOff: (userId: string | null) => Promise<boolean>;
+    own: (userId: string) => Promise<readonly TurnSkill[]>;
+  }> = { switchedOff: skillsSwitchedOff, own: ownSkillsForPalette },
+): Promise<readonly (TurnSkill & Readonly<{ own?: true }>)[]> => {
+  if (await ports.switchedOff(userId)) return [];
+  return [
+    ...runnableSkills(),
+    ...(userId === null ? [] : await ports.own(userId)).map((skill) => ({
+      ...skill,
+      own: true as const,
+    })),
+  ];
+};
 
 const data = (skill: UserSkillInput) => ({
   name: skill.frontmatter.name,

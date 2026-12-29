@@ -23,6 +23,7 @@ import {
   permitSkillRequest,
   SKILL_NOT_OFFERED,
   skillNotOffered,
+  skillsSwitchedOffRefusal,
   skillReadsWearables,
   skillRunEvent,
   type TurnSkill,
@@ -141,6 +142,11 @@ export type StartAnswerDeps = Readonly<{
   /** A runnable skill by name, shipped or the person's own (#174), or null. */
   findSkill: (name: string, appUserId: string) => Promise<TurnSkill | null>;
   /**
+   * True when the person switched skills off (#1262). Asked only for a skill
+   * the request names; a specialist's own skill is not theirs to switch here.
+   */
+  skillsSwitchedOff: (appUserId: string) => Promise<boolean>;
+  /**
    * The person's twin notes saved before this turn's thread began, or none
    * when they turned loading off (#43). Left out, no note is loaded.
    */
@@ -187,6 +193,10 @@ export const createStartAnswer =
       chatIsLocal: deps.chatIsLocal(),
     });
     if (!imageCheck.ok) return refuse(imageCheck.refusal);
+
+    if (call.skill !== undefined && (await deps.skillsSwitchedOff(appUserId))) {
+      return refuse(skillsSwitchedOffRefusal(call.skill));
+    }
 
     const settings = deps.settings();
     const agentSkill = call.skill === undefined ? (agent?.skill ?? null) : null;

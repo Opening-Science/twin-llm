@@ -60,6 +60,14 @@ asked and no recording is read. That switch is not on screen yet.
   notes, World disease figures, everything in "Goes online" and the street map count as off. The rest follow their defaults.
 - **Signed out.** A visitor without an account has chosen nothing and gets the defaults.
 
+"Skills" covers the skills a person runs by name, ready-made or their own. Off means that
+the `/` list and search show none and their own are not read for it, and that a request
+that names a skill (a retry in an old chat, a scheduled task) is refused before anything
+is read, with a sentence that says skills are off. A new scheduled task is refused the same
+way, because every task runs a skill. Old answers stay readable, the built-in `/` commands
+stay, and so do the specialists, whose built-in skills are part of them. Skills can still
+be read and edited under Customize. That switch is not on screen yet.
+
 ## Where the switches show
 
 Get started ("Choose your features") and Settings draw the same groups from this list,

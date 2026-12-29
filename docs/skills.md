@@ -128,7 +128,8 @@ skill, in any case (`/Sleep` is `/sleep`, as the palette matches it), is sent ta
 with it, and the rest of the text is the question (the skill's description when there
 is none). On `POST /api/chat` the server, before any model call:
 
-1. refuses a skill it does not offer (`skill-not-offered`);
+1. refuses any typed skill while the person has the "Skills" switch off
+   (`skills-switched-off`), and a skill it does not offer (`skill-not-offered`);
 2. refuses a provider the skill does not list (`provider-not-allowed-by-skill`), with a
    sentence that names the skill, shown in the answer column;
 3. withholds the person's linked wearables when the skill does not list

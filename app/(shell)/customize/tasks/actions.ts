@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { runnableSkills } from "@/features/skills/load-skills";
-import { findSkillFor } from "@/features/skills/user-skill-store";
+import { findSkillFor, skillsSwitchedOff } from "@/features/skills/user-skill-store";
 import { readTaskForm } from "@/features/tasks/task-form";
 import {
   MAX_TASKS_PER_PERSON,
@@ -44,6 +44,8 @@ const COPY = {
   signIn: "Sign in to schedule a skill.",
   tooMany: `There are already ${String(MAX_TASKS_PER_PERSON)} tasks, the most there can be. Delete one first.`,
   noSkill: "That skill isn't one TwinLLM can run right now.",
+  skillsOff:
+    "Skills are off, so this task could not run. Check the Skills switch in Settings.",
   noModel: "That model isn't available for the active provider. Pick another.",
   noThread: "That thread isn't yours, or it no longer exists.",
   gone: "This task no longer exists.",
@@ -88,6 +90,7 @@ export const createTaskAction = async (
   if ((await countTasks(who.userId)) >= MAX_TASKS_PER_PERSON) {
     return { ok: false, message: COPY.tooMany };
   }
+  if (await skillsSwitchedOff(who.userId)) return { ok: false, message: COPY.skillsOff };
   const skill = await findSkillFor(task.skill, who.userId);
   if (skill === null) return { ok: false, message: COPY.noSkill };
   const catalog = await fetchChatCatalog(runnableSkills());
