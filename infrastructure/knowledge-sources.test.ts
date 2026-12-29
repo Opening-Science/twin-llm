@@ -19,12 +19,14 @@ describe("opt-in sources (#507)", () => {
       "ark-genome",
       "vcf-variants",
       "imported-data",
+      "gbd-online",
     ]);
     expect(disabledFromStored({ disabledSources: [], optedInSources: [] })).toEqual([
       "gbd",
       "ark-genome",
       "vcf-variants",
       "imported-data",
+      "gbd-online",
     ]);
   });
 
@@ -34,14 +36,14 @@ describe("opt-in sources (#507)", () => {
         disabledSources: ["gbd", "vcf-variants"],
         optedInSources: ["vcf-variants", "imported-data", "nope"],
       }),
-    ).toEqual(["gbd", "ark-genome"]);
+    ).toEqual(["gbd", "ark-genome", "gbd-online"]);
   });
 
   test("an effective list round-trips through the two stored columns", () => {
     const stored = storedFromDisabled(["guidelines", "ark-genome"]);
     expect(stored).toEqual({
       disabledSources: ["guidelines"],
-      optedInSources: ["gbd", "vcf-variants", "imported-data"],
+      optedInSources: ["gbd", "vcf-variants", "imported-data", "gbd-online"],
     });
     expect(disabledFromStored(stored)).toEqual(["guidelines", "ark-genome"]);
   });
@@ -52,6 +54,28 @@ describe("opt-in sources (#507)", () => {
     expect(dropped.has("gbd_estimate")).toBe(true);
     expect(dropped.has("gbd_population")).toBe(true);
     expect(dropped.has("list_subjects")).toBe(false);
+  });
+});
+
+describe("asking the remote server for disease figures", () => {
+  test("a yes to the figures read here is no yes to asking online", () => {
+    // What someone has stored who turned the switch on with figures imported.
+    const off = disabledFromStored({ optedInSources: ["gbd"] });
+    expect(off).not.toContain("gbd");
+    expect(off).toContain("gbd-online");
+    const dropped = disabledToolNames(off);
+    expect(dropped.has("gbd_estimate")).toBe(false);
+    expect(dropped.has("gbd_population")).toBe(true);
+  });
+
+  test("a yes to asking online covers both, and a no takes back both", () => {
+    const start = disabledFromStored({});
+    const online = setSourceEnabled(start, "gbd-online", true);
+    expect(online).toEqual(["ark-genome", "vcf-variants", "imported-data"]);
+    expect(disabledFromStored(storedFromDisabled(online))).toEqual(online);
+    expect(setSourceEnabled(online, "gbd", false)).toEqual(start);
+    // Stored alone, it opens nothing.
+    expect(disabledFromStored({ optedInSources: ["gbd-online"] })).toEqual(start);
   });
 });
 
@@ -82,6 +106,7 @@ describe("knowledge source preferences", () => {
     expect(normaliseDisabledSources(["gbd", "pubmed", "guidelines", "gbd", 7])).toEqual([
       "guidelines",
       "gbd",
+      "gbd-online",
     ]);
     expect(normaliseDisabledSources(null)).toEqual([]);
     expect(normaliseDisabledSources("gbd")).toEqual([]);
@@ -158,7 +183,7 @@ describe("knowledge source preferences", () => {
         "cohort-analytics",
         true,
       ),
-    ).toEqual(["gbd"]);
+    ).toEqual(["gbd", "gbd-online"]);
     // Records alone can come back on while analytics stay off.
     expect(
       setSourceEnabled(["cohort-records", "cohort-analytics"], "cohort-records", true),
@@ -203,8 +228,16 @@ describe("knowledge source preferences", () => {
   });
 
   test("setSourceEnabled toggles one id without duplicates", () => {
-    expect(setSourceEnabled(["gbd"], "gbd", false)).toEqual(["gbd"]);
-    expect(setSourceEnabled(["gbd"], "guidelines", false)).toEqual(["guidelines", "gbd"]);
-    expect(setSourceEnabled(["gbd", "guidelines"], "gbd", true)).toEqual(["guidelines"]);
+    const off = ["gbd", "gbd-online"] as const;
+    expect(setSourceEnabled(["gbd"], "gbd", false)).toEqual([...off]);
+    expect(setSourceEnabled(["gbd"], "guidelines", false)).toEqual([
+      "guidelines",
+      ...off,
+    ]);
+    // On here, still off online, even when the list named only the figures.
+    expect(setSourceEnabled(["gbd", "guidelines"], "gbd", true)).toEqual([
+      "guidelines",
+      "gbd-online",
+    ]);
   });
 });

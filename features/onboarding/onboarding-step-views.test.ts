@@ -7,7 +7,7 @@ import {
   HIDDEN_FEATURES_NOTE,
 } from "@/infrastructure/feature-switch-view";
 import { NO_CHOICES } from "@/infrastructure/feature-switches";
-import { KNOWLEDGE_SOURCE_IDS } from "@/infrastructure/knowledge-sources";
+import { SWITCHED_SOURCE_IDS } from "@/infrastructure/knowledge-sources";
 import {
   LIVE_SOURCES,
   LIVE_SOURCES_LOCAL_ONLY_NOTE,
@@ -46,7 +46,7 @@ describe("the purpose step's data choices (#477)", () => {
 });
 
 const available = Object.fromEntries(
-  KNOWLEDGE_SOURCE_IDS.map((id) => [id, { available: true, note: null }]),
+  SWITCHED_SOURCE_IDS.map((id) => [id, { available: true, note: null }]),
 ) as FeatureViewFacts["availability"];
 
 const features = (

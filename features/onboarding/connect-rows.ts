@@ -233,6 +233,10 @@ export const sourceAvailability = (
       facts.gbd === "none"
         ? { available: false, note: "No figures imported yet" }
         : { available: true, note: null },
+    "gbd-online":
+      facts.gbd === "remote"
+        ? { available: true, note: null }
+        : { available: false, note: "No remote server is asked" },
     "ark-genome": facts.genomeChat
       ? { available: true, note: null }
       : { available: false, note: "Needs Ark and local Carbon-X" },

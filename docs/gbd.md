@@ -10,8 +10,10 @@ never a statement about a person. TwinLLM has two routes to them:
    figures" is on in Settings. Nothing is sent
    anywhere, so it works in synthetic and personal mode (#387).
 2. **Remote MCP server.** The optional `gbd_population` connector to an IHME
-   GBD MCP server, synthetic mode only. It is unchanged and is used when
-   nothing is imported.
+   GBD MCP server, synthetic mode only. It is used when nothing is imported,
+   and only after its own yes: "World disease figures" then sits under "Goes
+   online" in Settings and asks before it turns on. A yes given for imported
+   figures does not cover it.
 
 When the local store holds any estimate, a chat turn gets `gbd_estimate` and
 not `gbd_population`: the local store is preferred, and one population tool

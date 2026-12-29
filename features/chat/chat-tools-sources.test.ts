@@ -4,7 +4,10 @@ import { MockLanguageModelV4 } from "ai/test";
 
 import { gbdSource } from "@/infrastructure/gbd-source";
 import { tableView } from "@/infrastructure/chat-view";
-import { ALL_KNOWLEDGE_SOURCES } from "@/infrastructure/knowledge-sources";
+import {
+  ALL_KNOWLEDGE_SOURCES,
+  disabledFromStored,
+} from "@/infrastructure/knowledge-sources";
 import type { GbdEstimatePorts } from "@/packages/query-tools/gbd-estimate";
 import type { ImportedToolDeps } from "@/packages/query-tools/imported-tools";
 import type { QueryToolPorts } from "@/packages/query-tools/ports";
@@ -221,6 +224,19 @@ describe("the local GBD store (#387)", () => {
         expect(Object.keys(tools).filter((name) => name.startsWith("gbd_"))).toEqual([]);
       }
     }
+  });
+
+  test("figures switched on while imported never bring the remote tool once they are gone", () => {
+    const offered = (optedInSources: readonly string[], local?: GbdEstimatePorts) =>
+      Object.keys(
+        forSources(
+          createChatTools(SCOPE, { query: ports, gbdLocal: local }),
+          disabledFromStored({ optedInSources }),
+        ).tools,
+      ).filter((name) => name.startsWith("gbd_"));
+    expect(offered(["gbd"], gbdLocal)).toEqual(["gbd_estimate"]);
+    expect(offered(["gbd"])).toEqual([]);
+    expect(offered(["gbd", "gbd-online"])).toEqual(["gbd_population"]);
   });
 
   test("gbd_profile (#403) is built only for a skill that lists it, with estimates imported", () => {
