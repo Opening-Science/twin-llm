@@ -9,7 +9,8 @@ import { YOUR_DAY_COPY, YOUR_TEN_DAYS_COPY } from "../../twin-page-copy";
 import { type YourDayChartId } from "../charts/your-day-charts";
 import type { PersonalRangeSummary } from "../data/your-day-personal-range";
 import { rangeCardActions, RangeMetricCard } from "./range-metric-card";
-import { type RangeCardsView } from "./range-metrics";
+import { ChartPulse } from "../chart-pulse";
+import { type PickDay, type RangeCardsView } from "./range-metrics";
 
 /**
  * A range of the person's own readings in Your Day (#866): which days have
@@ -39,7 +40,7 @@ export function PersonalRangeBoard({
   /** The day under the replay cursor. */
   currentDay: string;
   /** Moves the replay to a day. */
-  onPickDay: (day: string) => void;
+  onPickDay: PickDay;
   /** The measures picked with "Add biomarkers", in order. */
   chartIds: readonly YourDayChartId[];
   /** Absent when the cards cannot be removed. */
@@ -108,13 +109,15 @@ export function PersonalRangeBoard({
           <p className="sr-only">{COPY.calendarHint}</p>
         </InsightCard>
         {shown.map((metric) => (
-          <RangeMetricCard
-            key={metric.id}
-            metric={metric}
-            days={days}
-            selected={selected}
-            headerAction={rangeCardActions(metric, cardAction, onRemove)}
-          />
+          <ChartPulse key={metric.id} id={metric.id}>
+            <RangeMetricCard
+              metric={metric}
+              days={days}
+              selected={selected}
+              headerAction={rangeCardActions(metric, cardAction, onRemove)}
+              onPickDay={onPickDay}
+            />
+          </ChartPulse>
         ))}
         {metrics.length > 0 && shown.length === 0 && (
           <p className="surface text-muted-foreground col-span-full grid place-items-center p-4 text-center text-sm">

@@ -1,10 +1,8 @@
 import { localDayBounds } from "@/packages/query-tools/replay/local-time";
-import type { StoryPhase } from "@/packages/query-tools/replay/phases";
-import { belongsTo, type ReplayKey } from "@/packages/query-tools/replay/replay-day";
+import { type ReplayKey } from "@/packages/query-tools/replay/replay-day";
 
 const DEFAULT_PLAYBACK_DURATION_MS = 300_000;
 const FAST_PLAYBACK_DURATION_MS = 45_000;
-const STORY_HOLD_DURATION_MS = 3_000;
 const SEEK_STEP_MS = 15 * 60_000;
 const DAY_MS = 86_400_000;
 /** A range plays each day faster than one day alone, so a year still fits a sitting. */
@@ -22,17 +20,11 @@ export type ReplaySnapshot = Readonly<{
   startMs: number;
   /** Exclusive midnight after the last day. The cursor never passes it. */
   endMs: number;
-  /** More than one day: the clock shows dates, and the story never holds. */
+  /** More than one day: the clock shows dates. */
   multiDay: boolean;
   cursorMs: number;
   status: PlaybackStatus;
   speed: ReplaySpeed;
-  holding: boolean;
-}>;
-
-export type ReplayStory = Readonly<{
-  selection: ReplayKey;
-  phases: readonly Pick<StoryPhase, "from">[];
 }>;
 
 export type ReplayFrameClock = Readonly<{
@@ -73,65 +65,39 @@ export function createReplayTransport(
     cursorMs: dayStartMs,
     status: "paused",
     speed: "default",
-    holding: false,
   };
   const initialSnapshot = snapshot;
   let connected = false;
   let replayCursorMs = dayStartMs;
   let lastClockMs = 0;
-  let holdRemainingMs = 0;
-  let storyStartTimesMs: number[] = [];
   let scheduledFrameId: number | null = null;
   let frameGeneration = 0;
 
   function publish(status: PlaybackStatus, speed = snapshot.speed) {
     const cursorMs = Math.floor(replayCursorMs);
-    const holding = holdRemainingMs > 0;
     if (
       snapshot.cursorMs === cursorMs &&
       snapshot.status === status &&
-      snapshot.speed === speed &&
-      snapshot.holding === holding
+      snapshot.speed === speed
     ) {
       return;
     }
-    snapshot = { ...snapshot, cursorMs, status, speed, holding };
+    snapshot = { ...snapshot, cursorMs, status, speed };
     for (const listener of listeners) listener();
   }
 
+  // The clock never stops by itself: it plays straight through, story phases
+  // and lab samples included, until the end or a pause.
   function advance(clockMs: number): PlaybackStatus {
-    let elapsedMs = clockMs - lastClockMs;
+    const elapsedMs = clockMs - lastClockMs;
     lastClockMs = clockMs;
-    if (holdRemainingMs > 0) {
-      const elapsedHoldMs = Math.min(holdRemainingMs, elapsedMs);
-      holdRemainingMs -= elapsedHoldMs;
-      elapsedMs -= elapsedHoldMs;
-      if (holdRemainingMs > 0) return "playing";
-    }
-    const isFastPlayback = snapshot.speed === "fast";
-    const playbackBudgetWithoutHoldsMs = multiDay
+    const playbackMs = multiDay
       ? rangeDuration(snapshot.speed)
-      : isFastPlayback
+      : snapshot.speed === "fast"
         ? FAST_PLAYBACK_DURATION_MS
-        : Math.max(
-            FAST_PLAYBACK_DURATION_MS,
-            DEFAULT_PLAYBACK_DURATION_MS -
-              storyStartTimesMs.length * STORY_HOLD_DURATION_MS,
-          );
+        : DEFAULT_PLAYBACK_DURATION_MS;
     const targetCursorMs =
-      replayCursorMs +
-      (elapsedMs * (dayEndMs - dayStartMs)) / playbackBudgetWithoutHoldsMs;
-    if (!isFastPlayback) {
-      const nextStoryStartMs = storyStartTimesMs.find(
-        (startMs) => startMs > replayCursorMs,
-      );
-      if (nextStoryStartMs !== undefined && nextStoryStartMs <= targetCursorMs) {
-        replayCursorMs = nextStoryStartMs;
-        // Start the hold when consumers see the card, even if the frame arrived late.
-        holdRemainingMs = STORY_HOLD_DURATION_MS;
-        return "playing";
-      }
-    }
+      replayCursorMs + (elapsedMs * (dayEndMs - dayStartMs)) / playbackMs;
     replayCursorMs = Math.min(lastCursorMs, targetCursorMs);
     return replayCursorMs === lastCursorMs ? "ended" : "playing";
   }
@@ -161,7 +127,6 @@ export function createReplayTransport(
       lastCursorMs,
       Math.max(dayStartMs, Math.trunc(requestedCursorMs)),
     );
-    holdRemainingMs = 0;
     lastClockMs = clock.now();
     publish(
       snapshot.status === "ended" && replayCursorMs < lastCursorMs
@@ -179,7 +144,6 @@ export function createReplayTransport(
   function replay() {
     if (!connected) return;
     replayCursorMs = dayStartMs;
-    holdRemainingMs = 0;
     start();
   }
 
@@ -197,33 +161,9 @@ export function createReplayTransport(
       return () => {
         connected = false;
         cancel();
-        holdRemainingMs = 0;
         if (snapshot.status === "playing") publish("paused");
         else publish(snapshot.status);
       };
-    },
-    setStory(story: ReplayStory | null) {
-      const updatedStoryStartTimesMs =
-        !multiDay && story !== null && belongsTo(story.selection, snapshot.selection)
-          ? [...new Set(story.phases.map(({ from }) => Date.parse(from)))]
-              // Don't hold at midnight: Play and Replay should move on the first frame.
-              .filter((startMs) => startMs > dayStartMs && startMs < dayEndMs)
-              .sort((a, b) => a - b)
-          : [];
-      if (
-        updatedStoryStartTimesMs.length === storyStartTimesMs.length &&
-        updatedStoryStartTimesMs.every(
-          (startMs, index) => startMs === storyStartTimesMs[index],
-        )
-      )
-        return;
-      const status =
-        snapshot.status === "playing" ? advance(clock.now()) : snapshot.status;
-      storyStartTimesMs = updatedStoryStartTimesMs;
-      if (holdRemainingMs > 0 && !storyStartTimesMs.includes(replayCursorMs))
-        holdRemainingMs = 0;
-      if (status === "ended") cancel();
-      publish(status);
     },
     actions: {
       play() {
@@ -241,7 +181,6 @@ export function createReplayTransport(
         if (!connected || speed === snapshot.speed) return;
         const status =
           snapshot.status === "playing" ? advance(clock.now()) : snapshot.status;
-        if (speed === "fast") holdRemainingMs = 0;
         if (status === "ended") cancel();
         publish(status, speed);
       },

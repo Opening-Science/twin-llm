@@ -4,6 +4,7 @@ import type { AppendInput } from "@/packages/audit/append";
 
 import {
   featureAllowed,
+  featureAllowedOnceRead,
   type FeatureStorePorts,
   loadFeatureStores,
   saveFeatureChoices,
@@ -69,6 +70,25 @@ describe("the server check", () => {
     expect(await featureAllowed(null, "kiosk", given)).toBe(true);
     expect(await featureAllowed(null, "pubmed", given)).toBe(false);
     expect(given.reads).toEqual([]);
+  });
+
+  test("the stricter check is off when the choices cannot be read", async () => {
+    const down = ports(new Error("down"));
+    expect(await featureAllowed("u1", "suggested-questions", down)).toBe(true);
+    expect(await featureAllowedOnceRead("u1", "suggested-questions", down)).toBe(false);
+    expect(down.errors).toHaveLength(2);
+
+    const off = ports({ featureChoices: ["suggested-questions:off"] });
+    expect(await featureAllowedOnceRead("u1", "suggested-questions", off)).toBe(false);
+    const untouched = ports(null);
+    expect(await featureAllowedOnceRead("u1", "suggested-questions", untouched)).toBe(
+      true,
+    );
+    expect(untouched.reads).toEqual(["u1"]);
+
+    const visitor = ports(new Error("down"));
+    expect(await featureAllowedOnceRead(null, "suggested-questions", visitor)).toBe(true);
+    expect(visitor.reads).toEqual([]);
   });
 
   test("a failed read keeps personal data and lookups off, the rest as they were", async () => {
