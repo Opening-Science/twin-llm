@@ -96,17 +96,21 @@ const BILIRUBIN_INTERVAL = imdPotsdam("1975-2", {
   referenceRangeText: "0,12 - 1,23",
 });
 
-/** "Phosphatase, alkalische (AP)", men and women apart (page 3 of the PDF). */
+/**
+ * "Phosphatase, alkalische (AP)", men and women apart (page 3 of the PDF). The
+ * population asks for an age as well: up to 18 the document's own children's table
+ * applies (page 15), with bounds up to three times as high.
+ */
 const ALKALINE_PHOSPHATASE_INTERVALS = [
   imdPotsdam("6768-6", {
-    population: "male",
+    population: "age_>18J_male",
     low: 40.2,
     high: 130,
     unitUcum: "U/L",
     referenceRangeText: "40,2 - 130",
   }),
   imdPotsdam("6768-6", {
-    population: "female",
+    population: "age_>18J_female",
     low: 55,
     high: 105,
     unitUcum: "U/L",

@@ -574,7 +574,7 @@ describe("lab values outside Anchor", () => {
     );
   });
 
-  test("the liver values: a range by sex, a range for any adult, and none", () => {
+  test("the liver values: a range by sex and age, a range for any adult, and none", () => {
     const at = "2025-02-11T12:00:00Z";
     const rows = extraLabRows([
       { loinc: "1751-7", value: 4.4, unitUcum: "g/dL", effectiveAt: at },
@@ -586,7 +586,7 @@ describe("lab values outside Anchor", () => {
         "lab:6768-6",
         "Alkaline phosphatase",
         "71 U/L",
-        ["Not in Anchor v3 · published range depends on sex", "11 Feb 2025"],
+        ["Not in Anchor v3 · published range depends on sex and age", "11 Feb 2025"],
       ],
       [
         "lab:1975-2",

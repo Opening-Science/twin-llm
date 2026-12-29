@@ -322,16 +322,22 @@ organ's page can show what the record holds for that organ.
   shown as `≤ 30`, as Anchor does with a "<" bound. The same document prints < 20
   mg/g for adults as a comparison line in its children's table (page 31); the
   adults' table is the one used.
-- **Ranges of the liver values:** the same document gives total bilirubin as 0.12 to 1.23
-  mg/dl for men and women (page 1) and alkaline phosphatase as 40.2 to 130 U/l for
-  men and 55 to 105 U/l for women (page 3). A row is built without the person's sex,
-  so alkaline phosphatase says its range depends on sex and gets no position. Beside
-  bilirubin's other column, 2 to 21, the document prints mmol/l; the two columns
-  agree only as µmol/l, so that is read as a misprint, and the mg/dl column is the
-  one used. Anchor's workbook holds newer ranges from IMD Berlin's catalogue of 2025 for
-  both, outside its core set: RI-006, 40 to 150 U/l over 20 years, and RI-015, 0.2 to
-  1.2 mg/dl over 18. They are not used: that document no longer opens at its
-  address, so they cannot be checked, and they ask for an age.
+- **Ranges of the liver values:** the same document gives total bilirubin as 0.12 to
+  1.23 mg/dl for men and women (page 1) and alkaline phosphatase as 40.2 to 130 U/l
+  for men and 55 to 105 U/l for women (page 3). The children's table (page 15) has
+  other bounds for alkaline phosphatase up to 18, as high as 366 U/l for boys over 13,
+  so its range asks for an adult age too. A row is built without the person's sex or
+  age, so alkaline phosphatase says its range depends on both and gets no position.
+  Beside bilirubin's other column, 2 to 21, the document prints mmol/l; the two
+  columns agree only as µmol/l, so that is read as a misprint, and the mg/dl column is
+  the one used. Anchor's workbook holds newer ranges from IMD Berlin's catalogue of
+  2025 for both, outside its core set: RI-006, 40 to 150 U/l over 20 years, and
+  RI-015, 0.2 to 1.2 mg/dl over 18. They are not used: that document no longer opens
+  at its address, so they cannot be checked, and they ask for an age.
+- **Limit, a minor in the cohort:** a range for "adults" adds no condition, because
+  the twin's subjects are taken to be adults. One of the 22 people with liver values
+  is 17 at the newest reading, so his bilirubin is placed against the adults' range.
+  The document's range for children over 30 days is 0.18 to 0.99 mg/dl.
 - **No range for the other six, so no position:** the document has nothing that
   fits. It lists creatinine clearance by age, not a filtration rate estimated with
   the MDRD formula; urea, not urea nitrogen; creatinine without saying it is for
@@ -369,9 +375,10 @@ Left out for now, though the cohort holds them: the rest of the urine test strip
 (glucose, ketones, bilirubin, pH and specific gravity, the last two written in two
 different units), the test strip's yes-or-no results and the urine sediment, which
 are not numbers, and the weight lost in a dialysis session (`74006-8`). For the
-liver: globulin (`10834-0`), which is mostly made by immune cells, and the clotting
-values (INR `6301-6`, prothrombin time `5902-2`), whose range is another one for
-people on blood thinners.
+liver: globulin (`10834-0`), whose 315 readings are 2.0 to 3.5 written in g/L, about
+ten times too low for that unit (as g/dL they would fit), and which is largely made
+by immune cells; and the clotting values (INR `6301-6`, prothrombin time `5902-2`),
+whose range is another one for people on blood thinners.
 
 The counts are from the cohort's 37 patient files (content checksum
 `f4941fab…`, the cohort `evaluation/cohort-codes.v1.json` names), read on 28 Dec 2026. The names shown are the short names in

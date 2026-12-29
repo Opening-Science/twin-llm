@@ -130,8 +130,8 @@ describe("lab values outside Anchor", () => {
       ]),
     ).toEqual([
       ["lab:14959-1:general_adult", null, 30, "< 30"],
-      ["lab:6768-6:male", 40.2, 130, "40,2 - 130"],
-      ["lab:6768-6:female", 55, 105, "55 - 105"],
+      ["lab:6768-6:age_>18J_male", 40.2, 130, "40,2 - 130"],
+      ["lab:6768-6:age_>18J_female", 55, 105, "55 - 105"],
       ["lab:1975-2:general_adult", 0.12, 1.23, "0,12 - 1,23"],
     ]);
     for (const { lab, interval } of intervals) {
@@ -144,18 +144,20 @@ describe("lab values outside Anchor", () => {
     }
   });
 
-  test("alkaline phosphatase's range is chosen by sex, and by nothing else", () => {
+  test("alkaline phosphatase's range needs sex and an adult age, never sex alone", () => {
     const ranges = extraLabByLoinc("6768-6")?.intervals ?? [];
-    expect(rangeChoiceOf(ranges)).toEqual({ kind: "depends", on: ["sex"] });
-    expect(rangeChoiceOf(ranges, { ageYears: 40 })).toEqual({
-      kind: "depends",
-      on: ["sex"],
-    });
+    expect(rangeChoiceOf(ranges)).toEqual({ kind: "depends", on: ["sex", "age"] });
     expect(rangeChoiceOf(ranges, { sex: "male" })).toEqual({
+      kind: "depends",
+      on: ["age"],
+    });
+    // The cohort has a 17-year-old: the adults' range is not his.
+    expect(rangeChoiceOf(ranges, { sex: "male", ageYears: 17 }).kind).toBe("depends");
+    expect(rangeChoiceOf(ranges, { sex: "male", ageYears: 40 })).toEqual({
       kind: "range",
       interval: ranges[0]!,
     });
-    expect(rangeChoiceOf(ranges, { sex: "female" })).toEqual({
+    expect(rangeChoiceOf(ranges, { sex: "female", ageYears: 40 })).toEqual({
       kind: "range",
       interval: ranges[1]!,
     });
