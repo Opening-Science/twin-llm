@@ -4,7 +4,7 @@
  * question, when nothing opens. Prints the score and each miss.
  */
 import type { EverydayQuestion } from "./everyday-questions";
-import { madeUpPersonMap } from "./made-up-person";
+import { syntheticPersonMap } from "./synthetic-person";
 import { openMap } from "./open-map";
 
 export type Scored = Readonly<{
@@ -21,7 +21,7 @@ export const scoreQuestion = (
   question: EverydayQuestion,
   mode: "loose" | "strict" = "strict",
 ): Scored => {
-  const opened = openMap(madeUpPersonMap(), { question: question.question });
+  const opened = openMap(syntheticPersonMap(), { question: question.question });
   const fitting =
     mode === "strict"
       ? [...opened.fits]

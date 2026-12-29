@@ -17,7 +17,7 @@ export const HEALTH_MAP_TOOLS = [OPEN_MAP_TOOL, CONNECT_TOOL, REMEMBER_TOOL] as 
 /**
  * What the three map tools need. The chat gets them only when a caller passes
  * these (`createChatTools`'s `healthMap` option), and today none does: the
- * feature is off by default and reads a made-up person only.
+ * feature is off by default and reads a synthetic person only.
  */
 export type HealthMapToolDeps = Readonly<{
   /** The map as it is now; read on every call. */

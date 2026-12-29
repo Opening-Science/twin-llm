@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { connect } from "./connect";
-import { madeUpPersonMap } from "./made-up-person";
+import { syntheticPersonMap } from "./synthetic-person";
 import { MIN_OPEN_DOTS, openMap } from "./open-map";
 import { createRefLedger } from "./ref-ledger";
 import { createProposalStore, rememberInput } from "./remember";
@@ -9,15 +9,15 @@ import { MAX_OPEN_DOTS, type HealthMap } from "./shape";
 
 const SUGGESTED = "sleep-length~morning-glucose";
 
-/** The made-up map with every link accepted, to show what the filter removes. */
+/** The synthetic map with every link accepted, to show what the filter removes. */
 const allAccepted = (): HealthMap => {
-  const map = madeUpPersonMap();
+  const map = syntheticPersonMap();
   return { ...map, links: map.links.map((link) => ({ ...link, accepted: true })) };
 };
 
 describe("open the map", () => {
   test("opens the dots that fit the question, in their view", () => {
-    const opened = openMap(madeUpPersonMap(), {
+    const opened = openMap(syntheticPersonMap(), {
       question: "What do we know about my liver?",
     });
     expect(opened.view).toBe("body");
@@ -30,7 +30,7 @@ describe("open the map", () => {
   });
 
   test("never more than 12 dots", () => {
-    const map = madeUpPersonMap();
+    const map = syntheticPersonMap();
     const many: HealthMap = {
       ...map,
       dots: [
@@ -56,11 +56,11 @@ describe("open the map", () => {
     };
     const ids = (map: HealthMap) => openMap(map, question).links.map((link) => link.id);
     expect(ids(allAccepted())).toContain(SUGGESTED);
-    expect(ids(madeUpPersonMap())).not.toContain(SUGGESTED);
+    expect(ids(syntheticPersonMap())).not.toContain(SUGGESTED);
   });
 
   test("an off-topic question opens nothing, and says so", () => {
-    const opened = openMap(madeUpPersonMap(), {
+    const opened = openMap(syntheticPersonMap(), {
       question: "What's the weather tomorrow?",
     });
     expect(opened.matched).toBe(false);
@@ -70,7 +70,7 @@ describe("open the map", () => {
   });
 
   test("context dots added to reach 6 are listed apart from those that fit", () => {
-    const opened = openMap(madeUpPersonMap(), {
+    const opened = openMap(syntheticPersonMap(), {
       question: "What do we know about my liver?",
     });
     expect(opened.matched).toBe(true);
@@ -81,13 +81,13 @@ describe("open the map", () => {
 
   test("its sources are noted, so Remember it may cite them", () => {
     const refs = createRefLedger();
-    refs.note(openMap(madeUpPersonMap(), { question: "kidneys" }));
+    refs.note(openMap(syntheticPersonMap(), { question: "kidneys" }));
     expect(refs.has("https://doi.org/10.1016/j.kint.2023.10.018")).toBe(true);
     expect(refs.has("https://doi.org/10.1000/invented")).toBe(false);
   });
 
   test("says which asked-for dots are not on the map", () => {
-    const opened = openMap(madeUpPersonMap(), {
+    const opened = openMap(syntheticPersonMap(), {
       question: "this",
       dots: ["liver", "spleen"],
     });
@@ -98,7 +98,7 @@ describe("open the map", () => {
 
 describe("connect two things", () => {
   test("gives the path and what supports each step", () => {
-    const result = connect(madeUpPersonMap(), { from: "Late training", to: "hrv" });
+    const result = connect(syntheticPersonMap(), { from: "Late training", to: "hrv" });
     expect(result.found).toBe(true);
     if (!result.found) return;
     expect(result.steps.map((step) => [step.from, step.to])).toEqual([
@@ -111,14 +111,14 @@ describe("connect two things", () => {
   test("walks only accepted links", () => {
     const ask = { from: "late-training", to: "morning-glucose" };
     expect(connect(allAccepted(), ask).found).toBe(true);
-    expect(connect(madeUpPersonMap(), ask)).toEqual({
+    expect(connect(syntheticPersonMap(), ask)).toEqual({
       found: false,
       reason: "No accepted links join Late training and Morning glucose within 4 steps.",
     });
   });
 
   test("names a thing that is not on the map", () => {
-    expect(connect(madeUpPersonMap(), { from: "spleen", to: "liver" })).toEqual({
+    expect(connect(syntheticPersonMap(), { from: "spleen", to: "liver" })).toEqual({
       found: false,
       reason: '"spleen" is not on the map.',
     });
@@ -126,7 +126,7 @@ describe("connect two things", () => {
 });
 
 describe("remember it", () => {
-  const STEPS_SLEEP = "record:made-up:steps-sleep";
+  const STEPS_SLEEP = "record:synthetic:steps-sleep";
   const by = {
     model: "test-model",
     today: "2026-12-24",
@@ -137,12 +137,12 @@ describe("remember it", () => {
     to: "sleep-length",
     kind: "measured",
     text: "More steps and longer sleep were seen together on 30 days.",
-    sources: [{ label: "Wearable daily readings", ref: "record:made-up:steps-sleep" }],
+    sources: [{ label: "Wearable daily readings", ref: "record:synthetic:steps-sleep" }],
     confidence: { level: "low", reason: "30 days from one wearable." },
   });
 
   test("proposes, unaccepted, and saves nothing to the map", () => {
-    const map = madeUpPersonMap();
+    const map = syntheticPersonMap();
     const before = structuredClone(map);
     const store = createProposalStore();
     const result = store.propose(map, input, by);
@@ -156,7 +156,7 @@ describe("remember it", () => {
   });
 
   test("a proposal is not used until the person accepts it", () => {
-    const map = madeUpPersonMap();
+    const map = syntheticPersonMap();
     const store = createProposalStore();
     const result = store.propose(map, input, by);
     if (!result.proposed) throw new Error("expected a proposal");
@@ -170,7 +170,7 @@ describe("remember it", () => {
 
   test("refuses a link to a dot that is not on the map, unless it brings the dot", () => {
     const store = createProposalStore();
-    const map = madeUpPersonMap();
+    const map = syntheticPersonMap();
     const lonely = rememberInput.parse({ ...input, to: "coffee" });
     expect(store.propose(map, lonely, by)).toEqual({
       proposed: false,
@@ -195,7 +195,7 @@ describe("remember it", () => {
         { label: "Smith 2025, Sleep and steps", ref: "https://doi.org/10.1000/invented" },
       ],
     });
-    expect(createProposalStore().propose(madeUpPersonMap(), invented, by)).toEqual({
+    expect(createProposalStore().propose(syntheticPersonMap(), invented, by)).toEqual({
       proposed: false,
       problems: [
         'The source "https://doi.org/10.1000/invented" was not returned by a tool in this conversation, so it cannot back a link.',
@@ -208,7 +208,7 @@ describe("remember it", () => {
       ...input,
       sources: [{ label: "A paper", ref: "Smith et al., 2025" }],
     });
-    const result = createProposalStore().propose(madeUpPersonMap(), loose, {
+    const result = createProposalStore().propose(syntheticPersonMap(), loose, {
       ...by,
       knownRef: () => true,
     });
@@ -220,7 +220,7 @@ describe("remember it", () => {
 
   test("two proposals that bring the same new dot can both be accepted", () => {
     const store = createProposalStore();
-    let map = madeUpPersonMap();
+    let map = syntheticPersonMap();
     const coffee = {
       id: "coffee",
       label: "Coffee after 3 pm",
@@ -248,7 +248,7 @@ describe("remember it", () => {
       ...input,
       newDots: [{ id: "sleep-length", label: "Naps", views: ["daily"] }],
     });
-    expect(createProposalStore().propose(madeUpPersonMap(), clash, by)).toEqual({
+    expect(createProposalStore().propose(syntheticPersonMap(), clash, by)).toEqual({
       proposed: false,
       problems: ['a different dot "sleep-length" is already on the map'],
     });
@@ -256,12 +256,12 @@ describe("remember it", () => {
 
   test("ids never repeat across stores or clash with the map", () => {
     const ids = [createProposalStore(), createProposalStore()].map((store) => {
-      const result = store.propose(madeUpPersonMap(), input, by);
+      const result = store.propose(syntheticPersonMap(), input, by);
       if (!result.proposed) throw new Error("expected a proposal");
       return result.id;
     });
     expect(new Set(ids).size).toBe(2);
-    let map = madeUpPersonMap();
+    let map = syntheticPersonMap();
     for (let i = 0; i < 3; i += 1) {
       const store = createProposalStore();
       const result = store.propose(map, input, by);

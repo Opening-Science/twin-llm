@@ -1,5 +1,5 @@
 /**
- * Everyday questions about the made-up person, to test whether Open the map
+ * Everyday questions about the synthetic person, to test whether Open the map
  * finds the right dots from plain wording. Written and committed before the
  * matching was changed. `heldOut` questions are not looked at while tuning:
  * they are scored once, at the end, for the old and the new matching.

@@ -5,7 +5,7 @@ import { GBD_LOCAL_ATTRIBUTION } from "@/packages/gbd-local/constants";
 import { GBD_ATTRIBUTION_LINE } from "@/packages/gbd-mcp/constants";
 
 /**
- * The shared shape of the health map (~/Developer/plans/health-map-plan.md).
+ * The shared shape of the health map.
  * Everything the twin knows about a person sits in one map of dots and links;
  * a screen or a model only ever opens the small part that fits the question.
  *

@@ -185,7 +185,7 @@ export const createChatTools = (
     skillTools?: readonly string[];
     /**
      * The health map's tools (`open_map`, `connect_two_things`, `remember_it`),
-     * over a made-up person's map. Off by default: no caller passes this yet,
+     * over a synthetic person's map. Off by default: no caller passes this yet,
      * so the tool list and the prompt are unchanged. A personal scope never
      * gets them.
      */

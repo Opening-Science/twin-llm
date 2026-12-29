@@ -2,7 +2,7 @@ import { isSourceRef } from "./shape";
 
 /**
  * The source refs that tools returned in this conversation. Remember it only
- * accepts a source a tool actually returned, so a model cannot put a made-up
+ * accepts a source a tool actually returned, so a model cannot put an invented
  * paper or record in front of the person as evidence.
  *
  * `note` reads any tool result and keeps every string under a `ref`, `url` or

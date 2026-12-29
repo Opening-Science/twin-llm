@@ -1,10 +1,9 @@
 import { healthMap, type HealthMap } from "./shape";
 
 /**
- * One made-up person's map, with the Daily life and Body views from the design
- * page (~/Developer/scratch/twin-graph-design). The person and every value are
- * made up; `record:made-up:` refs point at nothing real. The research links
- * cite published guidelines.
+ * One synthetic person's map, with the Daily life and Body views. The person
+ * and every value are synthetic; `record:synthetic:` refs point at nothing real.
+ * The research links cite published guidelines.
  */
 
 const LOINC = "http://loinc.org";
@@ -19,7 +18,7 @@ const ESC_EAS_LIPIDS_2019 = {
   ref: "https://doi.org/10.1093/eurheartj/ehz455",
 };
 
-const MADE_UP_PERSON: HealthMap = {
+const SYNTHETIC_PERSON: HealthMap = {
   dots: [
     // Daily life
     {
@@ -149,7 +148,7 @@ const MADE_UP_PERSON: HealthMap = {
       sources: [
         {
           label: "Wearable sleep and training log",
-          ref: "record:made-up:sleep-training",
+          ref: "record:synthetic:sleep-training",
         },
       ],
       at: "2026-11-30",
@@ -170,7 +169,7 @@ const MADE_UP_PERSON: HealthMap = {
       suggestedBy: null,
       text: "On nights under 6½ hours, heart rate variability was lower, more so on weekdays.",
       size: "9 ms lower (median 41 against 50 ms, over 41 nights)",
-      sources: [{ label: "Wearable nightly readings", ref: "record:made-up:sleep-hrv" }],
+      sources: [{ label: "Wearable nightly readings", ref: "record:synthetic:sleep-hrv" }],
       at: "2026-11-30",
       window: { start: "2026-10-20", end: "2026-11-29" },
       confidence: { level: "medium", reason: "41 nights from one wearable." },
@@ -189,7 +188,7 @@ const MADE_UP_PERSON: HealthMap = {
       suggestedBy: null,
       text: "After days over 8,000 steps, the next morning's resting heart rate was lower.",
       size: "3 beats per minute lower (56 against 59)",
-      sources: [{ label: "Wearable daily readings", ref: "record:made-up:steps-rhr" }],
+      sources: [{ label: "Wearable daily readings", ref: "record:synthetic:steps-rhr" }],
       at: "2026-11-30",
       window: { start: "2026-09-21", end: "2026-11-29" },
       confidence: { level: "medium", reason: "10 weeks with 6 days missing." },
@@ -209,7 +208,7 @@ const MADE_UP_PERSON: HealthMap = {
       text: "During exam week, sleep was shorter than in the four weeks before.",
       size: "52 minutes shorter (7 nights against 28)",
       sources: [
-        { label: "Wearable sleep readings", ref: "record:made-up:sleep-exam-week" },
+        { label: "Wearable sleep readings", ref: "record:synthetic:sleep-exam-week" },
       ],
       at: "2026-11-23",
       window: { start: "2026-10-19", end: "2026-11-22" },
@@ -232,7 +231,7 @@ const MADE_UP_PERSON: HealthMap = {
       sources: [
         {
           label: "Wearable sleep and glucose readings",
-          ref: "record:made-up:sleep-glucose",
+          ref: "record:synthetic:sleep-glucose",
         },
       ],
       at: "2026-12-01",
@@ -309,7 +308,7 @@ const MADE_UP_PERSON: HealthMap = {
       text: "The March scan measured the liver from an outline you checked. With one scan, no change can be seen yet.",
       size: "1,721 ml on 12 March",
       sources: [
-        { label: "Scan outline, checked by you", ref: "record:made-up:scan-march-liver" },
+        { label: "Scan outline, checked by you", ref: "record:synthetic:scan-march-liver" },
       ],
       at: "2026-03-12",
       window: { start: "2026-03-12", end: "2026-03-12" },
@@ -323,6 +322,6 @@ const MADE_UP_PERSON: HealthMap = {
   ],
 };
 
-/** A fresh, checked copy of the made-up person's map. */
-export const madeUpPersonMap = (): HealthMap =>
-  healthMap.parse(structuredClone(MADE_UP_PERSON));
+/** A fresh, checked copy of the synthetic person's map. */
+export const syntheticPersonMap = (): HealthMap =>
+  healthMap.parse(structuredClone(SYNTHETIC_PERSON));

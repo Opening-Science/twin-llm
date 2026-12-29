@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { GBD_LOCAL_ATTRIBUTION } from "@/packages/gbd-local/constants";
 import { GBD_ATTRIBUTION_LINE } from "@/packages/gbd-mcp/constants";
 
-import { madeUpPersonMap } from "./made-up-person";
+import { syntheticPersonMap } from "./synthetic-person";
 import { healthMap, mapLink, mapProblems, type MapLink } from "./shape";
 
 const LINK: MapLink = {
@@ -208,8 +208,8 @@ describe("a map as a whole", () => {
   });
 });
 
-describe("the made-up person", () => {
-  const map = madeUpPersonMap();
+describe("the synthetic person", () => {
+  const map = syntheticPersonMap();
 
   test("passes every check", () => {
     expect(healthMap.safeParse(map).success).toBe(true);
@@ -245,8 +245,8 @@ describe("the made-up person", () => {
   });
 
   test("each call returns a fresh copy", () => {
-    const first = madeUpPersonMap();
+    const first = syntheticPersonMap();
     first.dots.pop();
-    expect(madeUpPersonMap().dots.length).toBe(map.dots.length);
+    expect(syntheticPersonMap().dots.length).toBe(map.dots.length);
   });
 });

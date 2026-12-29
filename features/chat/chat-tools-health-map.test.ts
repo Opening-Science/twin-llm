@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { asSchema, type ToolSet } from "ai";
 
 import { HEALTH_MAP_TOOLS, type HealthMapToolDeps } from "@/packages/health-map/ai-tools";
-import { madeUpPersonMap } from "@/packages/health-map/made-up-person";
+import { syntheticPersonMap } from "@/packages/health-map/synthetic-person";
 import { createRefLedger } from "@/packages/health-map/ref-ledger";
 import { createProposalStore } from "@/packages/health-map/remember";
 import type { QueryToolPorts } from "@/packages/query-tools/ports";
@@ -27,7 +27,7 @@ const SYNTHETIC = { actor: "test", sessionId: "map", mode: "synthetic" } as cons
 const PERSONAL = { actor: "test", sessionId: "map", mode: "personal" } as const;
 
 const healthMap: HealthMapToolDeps = {
-  map: madeUpPersonMap,
+  map: syntheticPersonMap,
   proposals: createProposalStore(),
   refs: createRefLedger(),
   model: "test-model",
