@@ -88,6 +88,14 @@ describe("the features step (#1257)", () => {
     expect(markup).toContain("Never sent:");
   });
 
+  test("the step promises only that the online group starts off", () => {
+    // World disease figures starts on and may ask a remote server, so the step
+    // must not say that nothing goes online.
+    const markup = features(false);
+    expect(markup).toContain("Everything under \u201cGoes online\u201d stays off until");
+    expect(markup).not.toContain("Nothing goes online");
+  });
+
   test("in local-only mode one line stands for every lookup, with no group", () => {
     const markup = features(true);
     expect(markup).not.toContain("Goes online");
@@ -98,7 +106,7 @@ describe("the features step (#1257)", () => {
       LOOKUPS_OFF_HERE.slice("Online lookups are ".length).toLowerCase(),
     );
     expect(markup.split(LOOKUPS_OFF_HERE)).toHaveLength(2);
-    expect(features(false)).toContain("turn it on under \u201cGoes online\u201d");
+    expect(features(false)).toContain("under \u201cGoes online\u201d stays off until");
     expect(markup).not.toContain("Safe default");
     expect(markup).toContain("Anchor reference intervals");
     expect(switches(markup)).toHaveLength(8);

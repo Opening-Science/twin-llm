@@ -91,7 +91,7 @@ export const settingsFeatureGroups = (
 ): readonly FeatureGroupView[] => featureGroupViews(state, featureFacts(facts));
 
 export const FEATURES_INTRO =
-  "A feature that is off is left out of every chat answer and skill run. A skill can only narrow these, never widen them. Your genome, your imported files and every online lookup stay off until you turn them on, and turning one on asks you to confirm first.";
+  "A feature that is off is left out of every chat answer and skill run. A skill can only narrow these, never widen them. Your genome, your imported files and everything under \u201cGoes online\u201d stay off until you turn them on, and turning one on asks you to confirm first.";
 
 const fixedRows = (facts: SettingsFacts): readonly SettingRow[] => [
   {

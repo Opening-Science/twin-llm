@@ -201,7 +201,7 @@ export const FeaturesStep = ({
       <LaterNote>
         A feature that is off is left out of every chat answer.{" "}
         {groups.some((group) => group.id === "online")
-          ? "Nothing goes online until you turn it on under \u201cGoes online\u201d. "
+          ? "Everything under \u201cGoes online\u201d stays off until you turn it on. "
           : null}
         The Anchor reference intervals on the Digital Twin page are not a chat feature, so
         they have no switch. Change anytime in Settings, or from Get started in the
