@@ -79,7 +79,7 @@ receives what and what is never sent.
   Get started leaves it out and says, in one line, that more will show once set up.
 - **World disease figures follow the chat.** The switch can be used whenever chat would use
   the figures: when they are imported on this machine, or, in synthetic mode only, when a
-  remote server is set up (`features/onboarding/gbd-source.ts`). Imported figures always win.
+  remote server is set up (`infrastructure/gbd-source.ts`). Imported figures always win.
 - **An open tab does not undo Settings.** Get started sends what it last knew of the switches
   with every save, and only what changed on that page is written
   (`features/onboarding/onboarding-save.ts`). Each changed choice gets its audit row first.

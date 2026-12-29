@@ -4,7 +4,7 @@ import type {
   LlmProvider,
 } from "@/infrastructure/data-mode-policy";
 
-import type { GbdSource } from "./gbd-source";
+import type { GbdSource } from "@/infrastructure/gbd-source";
 
 /**
  * "Where your data goes", from the server's real configuration.

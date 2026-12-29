@@ -1,7 +1,7 @@
 import type { KnowledgeSourceId } from "@/infrastructure/knowledge-sources";
 import type { DataMode } from "@/infrastructure/data-mode-policy";
 
-import type { GbdSource } from "./gbd-source";
+import type { GbdSource } from "@/infrastructure/gbd-source";
 
 /**
  * What the "Connect your data" and "Knowledge sources" steps show, built from

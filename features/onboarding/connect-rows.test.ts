@@ -8,7 +8,7 @@ import {
   skipConnect,
   sourceAvailability,
 } from "./connect-rows";
-import { gbdSource } from "./gbd-source";
+import { gbdSource } from "@/infrastructure/gbd-source";
 
 const off = { configured: false, connected: false };
 

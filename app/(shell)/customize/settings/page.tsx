@@ -4,7 +4,7 @@ import { saveNotesLoading } from "@/features/memory/note-actions";
 import { notesOff } from "@/features/memory/note-store";
 import { sourceAvailability } from "@/features/onboarding/connect-rows";
 import { dataModeSentence, HOW_TO_SWITCH } from "@/features/onboarding/data-residency";
-import { gbdSource } from "@/features/onboarding/gbd-source";
+import { gbdSource } from "@/infrastructure/gbd-source";
 import {
   countIndexedDocuments,
   loadDisabledSources,

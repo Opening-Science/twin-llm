@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { gbdFiguresImported } from "@/features/chat/gbd-local-tool-deps";
 import { countDemoPeople } from "@/features/onboarding/demo-people";
 import { connectGroups, sourceAvailability } from "@/features/onboarding/connect-rows";
-import { gbdSource } from "@/features/onboarding/gbd-source";
+import { gbdSource } from "@/infrastructure/gbd-source";
 import { OnboardingFlow } from "@/features/onboarding/onboarding-flow";
 import {
   demoAvailable,
