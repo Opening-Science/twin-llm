@@ -13,7 +13,7 @@ const localOnly: ResidencyConfig = {
   localOnly: true,
   provider: "ollama",
   dataMode: "synthetic",
-  gbdConfigured: false,
+  gbd: "none",
   ollamaOnLoopback: true,
   exoscalePersonalData: "off",
 };
@@ -44,7 +44,7 @@ describe("where your data goes", () => {
       ...localOnly,
       localOnly: false,
       provider: "exoscale",
-      gbdConfigured: true,
+      gbd: "remote",
     };
     expect(residencyChoice(config)).toBe("own-cloud");
     const rows = where(config);
@@ -58,6 +58,12 @@ describe("where your data goes", () => {
       "Used only when their keys are set on this server.",
     ]);
     expect(rows.embeddings).toEqual(["stays", "Stay on this machine."]);
+  });
+
+  test("figures imported here stay on this machine, in local-only mode too", () => {
+    const stays = ["stays", "Stays on this machine: the figures imported here are read."];
+    expect(where({ ...localOnly, gbd: "imported" }).gbd).toEqual(stays);
+    expect(where({ ...localOnly, localOnly: false, gbd: "imported" }).gbd).toEqual(stays);
   });
 
   test("exoscale under the consented pilot says personal data goes there, and is logged", () => {
@@ -111,7 +117,7 @@ describe("where your data goes", () => {
       "leaves",
       "Sent to OpenRouter, synthetic data only and never with a wearable snapshot.",
     ]);
-    expect(where({ ...openrouter, gbdConfigured: false }).gbd).toEqual([
+    expect(where({ ...openrouter, gbd: "none" }).gbd).toEqual([
       "off",
       "Not set up on this server.",
     ]);

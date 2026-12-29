@@ -116,10 +116,10 @@ describe("the features step (#1257)", () => {
   test("what this machine cannot use is one quiet line, never a greyed-out row", () => {
     const markup = features(false, {
       ...available,
-      gbd: { available: false, note: "Pending IHME's OK" },
+      gbd: { available: false, note: "No figures imported yet" },
     });
     expect(markup).not.toContain("World disease figures");
-    expect(markup).not.toContain("Pending IHME");
+    expect(markup).not.toContain("No figures imported yet");
     expect(markup.split(HIDDEN_NOTE)).toHaveLength(2);
     expect(switches(markup)).toHaveLength(9);
   });

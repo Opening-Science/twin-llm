@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 
+import { gbdFiguresImported } from "@/features/chat/gbd-local-tool-deps";
 import { countDemoPeople } from "@/features/onboarding/demo-people";
 import { connectGroups, sourceAvailability } from "@/features/onboarding/connect-rows";
+import { gbdSource } from "@/features/onboarding/gbd-source";
 import { OnboardingFlow } from "@/features/onboarding/onboarding-flow";
 import {
   demoAvailable,
@@ -45,12 +47,18 @@ export default async function StartPage() {
     (isAuthDisabled() ? (await ensureAppUser(clerkId)).id : null);
 
   const env = serverEnv();
-  const [stored, facts, documents, people] = await Promise.all([
+  const [stored, facts, documents, people, figuresImported] = await Promise.all([
     loadOnboardingOrEmpty(appUserId),
     loadConnectFacts(appUserId),
     countIndexedDocuments(),
     countDemoPeople(),
+    gbdFiguresImported(),
   ]);
+  const gbd = gbdSource({
+    imported: figuresImported,
+    remoteConfigured: gbdEnv() !== null,
+    dataMode: env.DATA_MODE,
+  });
   const demo = demoAvailable(people);
 
   return (
@@ -63,7 +71,7 @@ export default async function StartPage() {
         dataMode: env.DATA_MODE,
         guidelineDocuments: documents.guidelines,
         knowledgeDocuments: documents.knowledge,
-        gbdConfigured: gbdEnv() !== null,
+        gbd,
         genomeChat: genomeChatPermit().ok,
         vcfChat: vcfVariantsChatPermit().ok,
         importedChat: importedDataChatPermit().ok,
@@ -72,7 +80,7 @@ export default async function StartPage() {
         localOnly: env.LOCAL_ONLY,
         provider: env.LLM_PROVIDER,
         dataMode: env.DATA_MODE,
-        gbdConfigured: gbdEnv() !== null,
+        gbd,
         ollamaOnLoopback: isLoopbackUrl(env.OLLAMA_BASE_URL ?? DEFAULT_OLLAMA_BASE_URL),
         exoscalePersonalData: exoscalePersonalData(env),
       }}

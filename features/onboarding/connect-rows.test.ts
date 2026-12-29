@@ -8,6 +8,7 @@ import {
   skipConnect,
   sourceAvailability,
 } from "./connect-rows";
+import { gbdSource } from "./gbd-source";
 
 const off = { configured: false, connected: false };
 
@@ -73,7 +74,7 @@ describe("source availability", () => {
         dataMode: "personal",
         guidelineDocuments: 0,
         knowledgeDocuments: 5,
-        gbdConfigured: false,
+        gbd: "none",
         genomeChat: false,
         vcfChat: false,
         importedChat: false,
@@ -84,7 +85,7 @@ describe("source availability", () => {
       "cohort-records": { available: false, note: "Synthetic data mode only" },
       "cohort-analytics": { available: false, note: "Synthetic data mode only" },
       "wearable-analytics": { available: true, note: null },
-      gbd: { available: false, note: "Pending IHME's OK" },
+      gbd: { available: false, note: "No figures imported yet" },
       "ark-genome": { available: false, note: "Needs Ark and local Carbon-X" },
       "vcf-variants": { available: false, note: "Personal mode and a local model only" },
       "imported-data": { available: false, note: "Personal mode and a local model only" },
@@ -96,7 +97,7 @@ describe("source availability", () => {
       dataMode: "synthetic",
       guidelineDocuments: 12,
       knowledgeDocuments: 5,
-      gbdConfigured: true,
+      gbd: "remote",
       genomeChat: false,
       vcfChat: false,
       importedChat: false,
@@ -108,12 +109,38 @@ describe("source availability", () => {
     ).toEqual(["ark-genome", "vcf-variants", "imported-data"]);
   });
 
+  test("the disease figures are usable in each case where chat uses them, and only then", () => {
+    const usable = (facts: Parameters<typeof gbdSource>[0]) =>
+      sourceAvailability({
+        dataMode: facts.dataMode,
+        guidelineDocuments: 0,
+        knowledgeDocuments: 0,
+        gbd: gbdSource(facts),
+        genomeChat: false,
+        vcfChat: false,
+        importedChat: false,
+      }).gbd.available;
+    for (const dataMode of ["synthetic", "personal"] as const) {
+      // Imported here: usable whether or not a remote server is set up.
+      expect(usable({ imported: true, remoteConfigured: false, dataMode })).toBe(true);
+      expect(usable({ imported: true, remoteConfigured: true, dataMode })).toBe(true);
+      expect(usable({ imported: false, remoteConfigured: false, dataMode })).toBe(false);
+    }
+    // A remote server alone is asked in synthetic mode only.
+    const remoteOnly = { imported: false, remoteConfigured: true } as const;
+    expect(usable({ ...remoteOnly, dataMode: "synthetic" })).toBe(true);
+    expect(usable({ ...remoteOnly, dataMode: "personal" })).toBe(false);
+    expect(gbdSource({ ...remoteOnly, imported: true, dataMode: "synthetic" })).toBe(
+      "imported",
+    );
+  });
+
   test("the genome and imported-data sources are usable when their policies allow chat", () => {
     const all = sourceAvailability({
       dataMode: "personal",
       guidelineDocuments: 0,
       knowledgeDocuments: 0,
-      gbdConfigured: false,
+      gbd: "none",
       genomeChat: true,
       vcfChat: true,
       importedChat: true,
@@ -128,7 +155,7 @@ describe("source availability", () => {
       dataMode: "personal",
       guidelineDocuments: 0,
       knowledgeDocuments: 0,
-      gbdConfigured: false,
+      gbd: "none",
       genomeChat: false,
       vcfChat: true,
       importedChat: true,

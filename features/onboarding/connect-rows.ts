@@ -1,6 +1,8 @@
 import type { KnowledgeSourceId } from "@/infrastructure/knowledge-sources";
 import type { DataMode } from "@/infrastructure/data-mode-policy";
 
+import type { GbdSource } from "./gbd-source";
+
 /**
  * What the "Connect your data" and "Knowledge sources" steps show, built from
  * facts the server read. Pure, so the words for each state are tested.
@@ -191,7 +193,8 @@ export type SourceFacts = Readonly<{
   dataMode: DataMode;
   guidelineDocuments: number;
   knowledgeDocuments: number;
-  gbdConfigured: boolean;
+  /** Where chat takes the disease figures from (`gbd-source.ts`). */
+  gbd: GbdSource;
   /** The genome policy allows chat here (`infrastructure/genome-gate.ts`). */
   genomeChat: boolean;
   /** The VCF permit allows `genome_variants` here (#330, `infrastructure/genome-gate.ts`). */
@@ -226,9 +229,10 @@ export const sourceAvailability = (
     "cohort-analytics": cohort,
     // Linked snapshots in personal mode, a synthetic subject's series in synthetic mode.
     "wearable-analytics": { available: true, note: null },
-    gbd: facts.gbdConfigured
-      ? { available: true, note: null }
-      : { available: false, note: "Pending IHME's OK" },
+    gbd:
+      facts.gbd === "none"
+        ? { available: false, note: "No figures imported yet" }
+        : { available: true, note: null },
     "ark-genome": facts.genomeChat
       ? { available: true, note: null }
       : { available: false, note: "Needs Ark and local Carbon-X" },
