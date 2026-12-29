@@ -314,6 +314,22 @@ const renderBlock = (block: Block, key: string, decorate: DecorateText): ReactNo
   }
 };
 
+/**
+ * The runs of `text` that `decorate` is handed, in order: everything the
+ * answer shows outside inline code and links. For code that must know whether
+ * a decorator can reach some text at all. Runs the renderer itself, so the
+ * two cannot drift apart.
+ */
+export const decoratedRuns = (text: string): string[] => {
+  const runs: string[] = [];
+  const collect: DecorateText = (run) => {
+    runs.push(run);
+    return [];
+  };
+  splitBlocks(text).forEach((block, index) => renderBlock(block, `b${index}`, collect));
+  return runs;
+};
+
 export const RichText = ({
   text,
   className,

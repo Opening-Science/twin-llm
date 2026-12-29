@@ -29,13 +29,23 @@ import {
   type ReferenceInterval,
 } from "@/packages/biomarkers/anchor-layer";
 import { listBiomarkers } from "@/packages/biomarkers/catalogue";
+import {
+  EXTRA_LABS,
+  EXTRA_LAB_SETS,
+  extraLabRowId,
+  type ExtraLab,
+} from "@/packages/biomarkers/extra-labs";
 import { type PopulationContext } from "@/packages/biomarkers/population";
 import {
   placeValue,
   rangeChoice,
   type RangeChoice,
 } from "@/packages/biomarkers/range-choice";
-import { markerAnatomy, type MarkerAnatomy } from "@/packages/biomarkers/region-anatomy";
+import {
+  markerAnatomy,
+  regionsAnatomy,
+  type MarkerAnatomy,
+} from "@/packages/biomarkers/region-anatomy";
 import { SYSTEM_IDS } from "@/packages/anatomy/systems";
 import {
   VITAL_ANATOMY,
@@ -43,6 +53,7 @@ import {
   type VitalAnatomy,
   type VitalId,
 } from "@/packages/biomarkers/vitals";
+import { COHORT_MEASURE_NAMES } from "@/packages/warehouse/cohort-measure-names";
 
 import { SYSTEM_LABEL } from "../anatomy/anatomy-copy";
 import {
@@ -52,9 +63,13 @@ import {
   NO_SOURCE_CHOSEN,
   VALUE_HELD_BACK,
   NO_PUBLISHED_RANGE,
+  NOT_IN_ANCHOR,
+  OTHER_LABS_GROUP,
   POSITION_TEXT,
   publishedRange,
+  publishedRangeBy,
   RANGE_NOT_CHOSEN,
+  recordedIn,
   unitMismatch,
   valueCount,
   VITAL_LABEL,
@@ -65,13 +80,16 @@ import { type CohortValue } from "./cohort-handler";
 
 /**
  * The Biomarkers tab as plain rows: one per Anchor marker, grouped by Anchor's
- * own system, then the vitals. Values come from a lab source (the
- * synthetic cohort for the Demo) matched by exact LOINC; nothing is converted.
+ * own system, then the lab values the record holds that Anchor does not list,
+ * then the vitals. Values come from a lab source (the synthetic cohort for the
+ * Demo) matched by exact LOINC; nothing is converted.
  */
 export type LabValue = CohortValue;
 
 export type RowSource =
   | Readonly<{ kind: "marker"; anatomy: MarkerAnatomy }>
+  /** A lab value outside Anchor: lit through the same region table as a marker. */
+  | Readonly<{ kind: "lab"; anatomy: MarkerAnatomy }>
   | Readonly<{ kind: "vital"; anatomy: VitalAnatomy }>;
 
 export type BiomarkerRow = Readonly<{
@@ -180,6 +198,62 @@ export const markerRows = (
         a.nameDe.localeCompare(b.nameDe, "de"),
     )
     .map((marker) => markerRow(marker, byLoinc.get(marker.loincCode), context));
+};
+
+/** UCUM writes the body-surface note in braces; a reader gets it in words. */
+const READABLE_UNIT: Readonly<Record<string, string>> = {
+  "mL/min/{1.73_m2}": "mL/min/1.73 m²",
+};
+
+const readableUnit = (ucum: string): string => READABLE_UNIT[ucum] ?? ucum;
+
+/**
+ * A lab value with a published range reads as an Anchor marker does: range,
+ * position, day. Without one it says so, and names a unit that is not the code's.
+ */
+const extraLabRangeLines = (lab: ExtraLab, reading: LabValue): readonly string[] => {
+  const range = lab.interval ? rangeText(lab.interval) : null;
+  const position = lab.interval ? positionLine(reading, lab.interval) : null;
+  if (lab.interval?.issuer && range && position)
+    return [publishedRangeBy(range, lab.interval.issuer), position];
+  return [
+    NOT_IN_ANCHOR,
+    ...(reading.unitUcum === lab.unitUcum
+      ? []
+      : [recordedIn(readableUnit(reading.unitUcum), readableUnit(lab.unitUcum))]),
+    formatDate(isoLocalDate(new Date(reading.effectiveAt))),
+  ];
+};
+
+const extraLabRow = (lab: ExtraLab, reading: LabValue): BiomarkerRow => ({
+  id: extraLabRowId(lab),
+  label: COHORT_MEASURE_NAMES.get(lab.loincCode) ?? lab.loincDisplay,
+  english: null,
+  group: OTHER_LABS_GROUP,
+  value: withUnit(published(reading.value), readableUnit(reading.unitUcum)),
+  details: [...(lab.method ? [lab.method] : []), ...extraLabRangeLines(lab, reading)],
+  search: [lab.loincCode, lab.loincDisplay].join(" "),
+  source: { kind: "lab", anatomy: regionsAnatomy(lab.regionIds) },
+});
+
+/**
+ * The lab values a person's record holds that Anchor does not list
+ * (`extra-labs.ts`), in the table's order: one row per code with a reading,
+ * and none without, since the tab lists Anchor's catalogue, not this table.
+ */
+export const extraLabRows = (
+  values: readonly LabValue[] | null,
+  labs: readonly ExtraLab[] = EXTRA_LABS,
+): readonly BiomarkerRow[] => {
+  const byLoinc = new Map((values ?? []).map((reading) => [reading.loinc, reading]));
+  return EXTRA_LAB_SETS.flatMap((set) =>
+    labs
+      .filter((lab) => lab.set === set)
+      .flatMap((lab) => {
+        const reading = byLoinc.get(lab.loincCode);
+        return reading ? [extraLabRow(lab, reading)] : [];
+      }),
+  );
 };
 
 export type VitalReading = Readonly<{
@@ -364,13 +438,17 @@ export const splitByValue = (
   without: rows.filter((row) => row.value === null),
 });
 
-/** "12 with values · 67 in Anchor v3 · 2 vitals": Anchor markers counted apart from vitals. */
+/**
+ * "12 with values · 67 in Anchor v3 · 1 other lab value · 2 vitals": Anchor
+ * markers counted apart from the lab values outside Anchor and from vitals.
+ */
 export const valueCountLine = (rows: readonly BiomarkerRow[]): string => {
   const markers = rows.filter((row) => row.source.kind === "marker");
   return valueCount(
     markers.filter((row) => row.value !== null).length,
     markers.length,
     rows.filter((row) => row.source.kind === "vital").length,
+    rows.filter((row) => row.source.kind === "lab").length,
   );
 };
 

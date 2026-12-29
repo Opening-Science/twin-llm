@@ -101,7 +101,7 @@ const aggregationOf = (row: DayObservation): RangeAggregation =>
     ? "sum"
     : row.timing === "day"
       ? "last"
-      : chartUnitFor(row.unit, row.label).axis === "count"
+      : chartUnitFor(row.unit, row.label, row.code).axis === "count"
         ? "sum"
         : "mean";
 
@@ -181,7 +181,7 @@ export async function readPersonalRange(
     ]);
     let group = groups.get(key);
     if (!group) {
-      const unit = chartUnitFor(row.unit, row.label);
+      const unit = chartUnitFor(row.unit, row.label, row.code);
       const aggregation = aggregationOf(row);
       const measure = measureKeyFor(row);
       const marker = anchorMarkerFor(markers, row);
