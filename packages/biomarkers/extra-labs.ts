@@ -1,0 +1,145 @@
+/**
+ * Lab values a synthetic person's record holds that Anchor v3 does not list.
+ * TwinLLM-authored and visual only, like `vitals.ts`. The Anchor catalogue
+ * stays as open-twin compiles it (docs/biomarkers.md, "From Anchor,
+ * unchanged"): these rows stand beside it, never inside it, and a code that
+ * Anchor comes to list leaves this table (the tests fail until it does).
+ *
+ * Why Anchor has none of them: its core set admits a marker only when at least
+ * two of its three providers offer it. The workbook's Exclusions sheet leaves
+ * out urea (Harnstoff, BM-137) and the urine test strip (Urinstatus, BM-388) on
+ * that rule, and its pool of 422 markers has no filtration rate at all. Of the
+ * kidney panel it keeps creatinine in serum or plasma (BM-436, `2160-0`).
+ *
+ * What a row carries, and what it does not:
+ * - the LOINC code and name as the cohort's records write them
+ *   (`evaluation/cohort-codes.v1.json`; LOINC codes and names are © Regenstrief
+ *   Institute, Inc., LOINC licence, see NOTICE);
+ * - the UCUM unit of the code's property. A reading is shown in the unit it was
+ *   recorded in and nothing is converted;
+ * - the Anchor regions it lights, read through the same region table as an
+ *   Anchor marker's (`region-anatomy.ts`), so it lights the same meshes;
+ * - the one organ whose page lists it, as an HRA organ-group key, like the
+ *   reviewed organ table (`organ-map.ts`). The two differ for creatinine:
+ *   open-twin D12 gives Anchor's creatinine no single body location, so the
+ *   creatinine in blood here lights nothing either, and the kidney's page still
+ *   lists both;
+ * - no body system: TwinLLM never assigns one (open-twin D12, D14);
+ * - a reference interval only where a published one is for the same quantity,
+ *   sample and unit, with its issuer, source and retrieval date, as Anchor
+ *   records them. One value has one; the others are shown without a position
+ *   (docs/biomarkers.md says why for each).
+ */
+import { type AnchorRegionId, type ReferenceInterval } from "./anchor-layer";
+
+/** The groups the rows were added in, and the order they are listed in. */
+export const EXTRA_LAB_SETS = ["filtration", "blood", "urine"] as const;
+
+export type ExtraLabSet = (typeof EXTRA_LAB_SETS)[number];
+
+export type ExtraLab = Readonly<{
+  loincCode: string;
+  /** The LOINC long name, as the cohort's records write it. */
+  loincDisplay: string;
+  /** The UCUM unit of the code's property. */
+  unitUcum: string;
+  /** What the row lights; empty for a value with no single body location. */
+  regionIds: readonly AnchorRegionId[];
+  /** The organ whose page lists the value: an HRA organ-group key. */
+  organ: string;
+  set: ExtraLabSet;
+  /** What the code's own name says about the method, in plain words. */
+  method?: string;
+  /** The published range for adults, when one fits; it needs no sex, age or timing. */
+  interval?: ReferenceInterval;
+}>;
+
+/**
+ * "Albumin im Harn bez. auf Crea im H.", adults, men and women: < 30 mg/g
+ * creatinine (page 29 of the PDF, Stand 28.09.2015). A "<" bound is stored as
+ * the upper bound, as Anchor stores its own from this document.
+ */
+const URINE_ALBUMIN_RATIO_INTERVAL: ReferenceInterval = {
+  id: "lab:14959-1:general_adult",
+  biomarkerId: "lab:14959-1",
+  issuer: "IMD Labor Berlin-Potsdam",
+  sourceUrl:
+    "https://www.imd-berlin.de/fileadmin/user_upload/leistungsverzeichnis_druck/09a_Referenzbereiche_Standort_Potsdam.pdf",
+  retrievedAt: "2026-12-29",
+  population: "general_adult",
+  low: null,
+  high: 30,
+  unitUcum: "mg/g",
+  referenceRangeText: "< 30",
+  blocked: false,
+};
+
+export const EXTRA_LABS: readonly ExtraLab[] = [
+  {
+    loincCode: "33914-3",
+    loincDisplay:
+      "Glomerular filtration rate [Volume Rate/Area] in Serum or Plasma by Creatinine-based formula (MDRD)/1.73 sq M",
+    unitUcum: "mL/min/{1.73_m2}",
+    regionIds: ["kidney"],
+    organ: "kidney",
+    set: "filtration",
+    method: "Estimated from creatinine with the MDRD formula",
+  },
+  {
+    loincCode: "3094-0",
+    loincDisplay: "Urea nitrogen [Mass/volume] in Serum or Plasma",
+    unitUcum: "mg/dL",
+    regionIds: ["kidney"],
+    organ: "kidney",
+    set: "blood",
+  },
+  {
+    loincCode: "6299-2",
+    loincDisplay: "Urea nitrogen [Mass/volume] in Blood",
+    unitUcum: "mg/dL",
+    regionIds: ["kidney"],
+    organ: "kidney",
+    set: "blood",
+  },
+  // Anchor's creatinine is the serum or plasma code; D12 keeps it from lighting.
+  {
+    loincCode: "38483-4",
+    loincDisplay: "Creatinine [Mass/volume] in Blood",
+    unitUcum: "mg/dL",
+    regionIds: [],
+    organ: "kidney",
+    set: "blood",
+  },
+  {
+    loincCode: "14959-1",
+    loincDisplay: "Microalbumin/Creatinine [Mass Ratio] in Urine",
+    unitUcum: "mg/g",
+    regionIds: ["kidney"],
+    organ: "kidney",
+    set: "urine",
+    interval: URINE_ALBUMIN_RATIO_INTERVAL,
+  },
+  {
+    loincCode: "5804-0",
+    loincDisplay: "Protein [Mass/volume] in Urine by Test strip",
+    unitUcum: "mg/dL",
+    regionIds: ["kidney"],
+    organ: "kidney",
+    set: "urine",
+    method: "By test strip",
+  },
+];
+
+/** The codes to read for a person, in table order. */
+export const EXTRA_LAB_LOINCS: readonly string[] = EXTRA_LABS.map((lab) => lab.loincCode);
+
+export const extraLabByLoinc = (loinc: string): ExtraLab | null =>
+  EXTRA_LABS.find((lab) => lab.loincCode === loinc) ?? null;
+
+/** The id of a value's row on the Biomarkers tab: `lab:33914-3`. */
+export const extraLabRowId = (lab: Pick<ExtraLab, "loincCode">): string =>
+  `lab:${lab.loincCode}`;
+
+/** The row ids an organ's page lists, for any of these HRA organ groups, in table order. */
+export const extraLabRowIdsOf = (organs: readonly string[]): readonly string[] =>
+  EXTRA_LABS.filter((lab) => organs.includes(lab.organ)).map(extraLabRowId);

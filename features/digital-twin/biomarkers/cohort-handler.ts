@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { personLabel } from "@/infrastructure/person-label";
 import { type AppendInput } from "@/packages/audit/append";
+import { EXTRA_LAB_LOINCS } from "@/packages/biomarkers/extra-labs";
 import { SUBJECT_SCOPE_VIOLATION } from "@/packages/query-tools/scope";
 import { demoSubjectInScope } from "@/packages/query-tools/synthetic-display";
 
@@ -23,6 +24,10 @@ import { COHORT_FAILED } from "./biomarker-copy";
  * (G4), apart from the Anchor values, for the live twin, and whether the
  * record lists atrial fibrillation on the heart rate's day, which picks the
  * heart chambers' simulated rhythm (#53). One request, one audit row.
+ *
+ * And the newest value of each lab code the record holds that Anchor does not
+ * list (`packages/biomarkers/extra-labs.ts`), as `extraLabs`, apart from the
+ * Anchor values so that nothing takes them for catalogue markers.
  */
 export const COHORT_LIST_AUDIT_TOOL = "biomarkers.cohort.list";
 export const COHORT_VALUES_AUDIT_TOOL = "biomarkers.cohort.values";
@@ -148,7 +153,7 @@ const toValue = (row: CohortRow): CohortValue => ({
   effectiveAt: row.effectiveAt.toISOString(),
 });
 
-/** GET /api/biomarkers/cohort/:subjectRef: the newest value per Anchor LOINC, and vitals. */
+/** GET /api/biomarkers/cohort/:subjectRef: the newest value per Anchor LOINC, vitals, and labs outside Anchor. */
 export const createCohortValuesHandler =
   (deps: CohortDeps) => async (_request: Request, context: ValuesContext) => {
     const actor = await deps.resolveActorId();
@@ -161,7 +166,9 @@ export const createCohortValuesHandler =
       return NextResponse.json({ error: COHORT_NOT_FOUND }, { status: 404 });
     }
     const anchor = deps.anchorLoincs();
-    const loincs = [...anchor, ...VITAL_LOINCS.filter((code) => !anchor.includes(code))];
+    // A code Anchor lists is an Anchor value, never an extra one.
+    const extra = EXTRA_LAB_LOINCS.filter((code) => !anchor.includes(code));
+    const loincs = [...new Set([...anchor, ...VITAL_LOINCS, ...extra])];
     const audit = (result: unknown, rowCount: number) =>
       deps.appendAudit({
         actor,
@@ -180,12 +187,19 @@ export const createCohortValuesHandler =
       const rows = newestPerLoinc(await deps.findValues(ref, loincs));
       const values = rows.filter((row) => anchor.includes(row.loinc)).map(toValue);
       const vitals = rows.filter((row) => VITAL_LOINCS.includes(row.loinc)).map(toValue);
+      const extraLabs = rows.filter((row) => extra.includes(row.loinc)).map(toValue);
       const heart = vitals.find((row) => row.loinc === COHORT_VITAL_LOINCS.heartRate);
       const day = heart?.effectiveAt.slice(0, 10);
       const rhythm: CohortRhythm =
         day === undefined ? null : { day, afOnDay: await deps.afOnDay(ref, day) };
-      await audit({ values, vitals, rhythm }, values.length + vitals.length);
-      return NextResponse.json({ values, vitals, rhythm }, { headers: NO_STORE });
+      await audit(
+        { values, vitals, extraLabs, rhythm },
+        values.length + vitals.length + extraLabs.length,
+      );
+      return NextResponse.json(
+        { values, vitals, extraLabs, rhythm },
+        { headers: NO_STORE },
+      );
     } catch (error) {
       // A read that threw still happened, so it is audited before the 502.
       await audit({ error: "failed" }, 0).catch(() => undefined);
