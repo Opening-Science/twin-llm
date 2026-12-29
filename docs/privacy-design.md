@@ -782,7 +782,7 @@ text": the kinds and counts the check found (a warning badge when there are any)
 stored values found", or "not checked". A blocked request (#356) reads "Blocked" where
 the others read "Sent", and has its own line in the running totals. The
 limit of the free text check stays in sight, because its result does: it can miss a
-value, and a match stops only a person's own rsIDs or genome sites. The Lab
+value, and a match stops the request only for a person's own rsIDs or genome sites. The Lab
 card "What left this machine" checks the chain while locked too and shows the running
 totals only to a viewer whose data is unlocked (_changed from the first draft_, which
 showed counts while locked). Its command is
