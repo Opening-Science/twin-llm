@@ -13,6 +13,7 @@ import { type ConnectGroup, type SourceAvailability, skipConnect } from "./conne
 import { dataModeSentence, interestHint, type ResidencyConfig } from "./data-residency";
 import { saveOnboardingAnswers, skipOnboarding } from "./onboarding-actions";
 import { ProgressDots } from "./onboarding-parts";
+import { switchChoices } from "./onboarding-save";
 import {
   ConnectStep,
   FeaturesStep,
@@ -184,6 +185,8 @@ export const OnboardingFlow = ({
   /** The starter request now running, so Skip and the time limit can stop it. */
   const starterRun = useRef<AbortController | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The switches as this page last loaded or saved them (`onboarding-save.ts`). */
+  const [knownSwitches, setKnownSwitches] = useState(() => switchChoices(initialAnswers));
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
   const interestId = useId();
@@ -206,12 +209,15 @@ export const OnboardingFlow = ({
   }, [state.step, explore.phase]);
 
   const persist = async (step: number, complete: boolean): Promise<boolean> => {
+    const { answers } = state;
     const result = await saveOnboardingAnswers({
-      answers: state.answers,
+      answers,
+      loaded: knownSwitches,
       step,
       complete,
     });
-    if (!result.ok) setError(result.error);
+    if (result.ok) setKnownSwitches(switchChoices(answers));
+    else setError(result.error);
     return result.ok;
   };
 
