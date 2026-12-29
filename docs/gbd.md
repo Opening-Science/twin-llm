@@ -415,7 +415,9 @@ or the token. It does not report the local store.
 The model sees `gbd_population` with a closed enum input. If the live MCP tool
 is free-text `gbd_query`, the host composes a fixed question from those fields.
 Every call is audited as `gbd.gbd_query` with structured args and
-`subject_ref` null.
+`subject_ref` null. The question is written to the disclosure ledger before it is
+sent. With no server set up nothing is sent, so nothing is written there; the call
+returns no rows and is audited as `gbd-not-configured`.
 
 Its rows keep the label `IHME GBD 2021`, the round this connector was built
 against; it has not been checked against a live server serving GBD 2023. The
