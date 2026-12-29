@@ -169,7 +169,9 @@ const SYNTHETIC_PERSON: HealthMap = {
       suggestedBy: null,
       text: "On nights under 6½ hours, heart rate variability was lower, more so on weekdays.",
       size: "9 ms lower (median 41 against 50 ms, over 41 nights)",
-      sources: [{ label: "Wearable nightly readings", ref: "record:synthetic:sleep-hrv" }],
+      sources: [
+        { label: "Wearable nightly readings", ref: "record:synthetic:sleep-hrv" },
+      ],
       at: "2026-11-30",
       window: { start: "2026-10-20", end: "2026-11-29" },
       confidence: { level: "medium", reason: "41 nights from one wearable." },
@@ -308,7 +310,10 @@ const SYNTHETIC_PERSON: HealthMap = {
       text: "The March scan measured the liver from an outline you checked. With one scan, no change can be seen yet.",
       size: "1,721 ml on 12 March",
       sources: [
-        { label: "Scan outline, checked by you", ref: "record:synthetic:scan-march-liver" },
+        {
+          label: "Scan outline, checked by you",
+          ref: "record:synthetic:scan-march-liver",
+        },
       ],
       at: "2026-03-12",
       window: { start: "2026-03-12", end: "2026-03-12" },
