@@ -132,6 +132,14 @@ describe("a typed question is about the person on screen", () => {
     expect(leadSubject(true, undefined, null)).toBeNull();
   });
 
+  test("with no chips, the person the page was opened for is still meant", () => {
+    const other = "00000000-0000-4000-8000-000000000002";
+    expect(leadSubject(true, undefined, null, PERSON)).toBe(PERSON);
+    expect(leadSubject(true, undefined, other, PERSON)).toBe(other);
+    expect(leadSubject(true, other, null, PERSON)).toBe(other);
+    expect(leadSubject(false, undefined, null, PERSON)).toBeNull();
+  });
+
   test("a personal chat never binds a typed question, whatever the chips named", () => {
     expect(leadSubject(false, PERSON, PERSON)).toBeNull();
     const typed = chipSend("What is their latest HbA1c?", null);
