@@ -4,6 +4,7 @@ import {
   PERSONAL_READ_PURPOSES,
   personalReadTool,
 } from "@/infrastructure/personal-read-audit";
+import { wearableSourcesTool } from "@/infrastructure/wearable-source-audit";
 
 import {
   ACCESS_LIMITS,
@@ -46,6 +47,21 @@ describe("an audit event's name in plain words", () => {
       who: "This app",
       what: "Sleep page",
     });
+  });
+
+  test("a wearable summary given to a chat is a read, with its sources by name", () => {
+    expect(describeAccess(wearableSourcesTool(["oura", "whoop"]))).toEqual({
+      group: "Read",
+      who: "This app",
+      what: "Wearable summary, for a chat or a page: Oura, WHOOP",
+    });
+    expect(describeAccess(wearableSourcesTool(["google_health", "bodyloop"])).what).toBe(
+      "Wearable summary, for a chat or a page: Google Health, BodyLoop",
+    );
+    // A source added later is still shown.
+    expect(describeAccess("wearable.sources.new_ring").what).toBe(
+      "Wearable summary, for a chat or a page: New ring",
+    );
   });
 
   test("a name without a dot is a tool the model called in a chat", () => {
@@ -249,10 +265,11 @@ describe("the view of one person's record", () => {
 });
 
 describe("what the record cannot show is said in words", () => {
-  test("another program, the wearable summary in a chat, and completeness", () => {
+  test("another program, another sign-in, and completeness", () => {
     const text = [ACCESS_MAIN_LIMIT, ...ACCESS_LIMITS].join(" ");
     expect(text).toContain("another program on this computer");
-    expect(text).toContain("wearable summary");
+    // A chat's wearable summary has a row (#464), so it is no limit.
+    expect(text).not.toContain("wearable summary");
     expect(text).toContain("cannot yet be shown to be complete");
     expect(text).toContain("under your sign-in");
     expect(text).toContain("under another sign-in is not in it");

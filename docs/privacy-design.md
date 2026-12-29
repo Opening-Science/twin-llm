@@ -1038,6 +1038,12 @@ and the events are folded, and the fold names the groups it holds, such as "refu
   says, the time and the row count. The digests, the subject and the session stay in the
   table. The words for each name are in `features/privacy/access-view.ts`; a name it does
   not know is shown as it is, never hidden.
+- **The wearable summary in a chat.** A personal chat, incognito or not, that puts a
+  wearable summary in the model's instructions writes `wearable.sources.<sources>` before
+  the model is called; without the row there is no answer. The page of a summary writes
+  the same name, so the list says "for a chat or a page". Its row count is the number of
+  source decisions ([wearable-sources.md](wearable-sources.md#the-audit-row)). A turn
+  refused before it starts writes none: the summary was read, and no model got it.
 - **Who.** A personal read is "This app". A tool call is "The model, in a chat". An
   unlock is "Whoever entered the passphrase": the record cannot say it was the person
   themselves. A refusal is the app's, whoever asked.
@@ -1048,8 +1054,6 @@ and the events are folded, and the fold names the groups it holds, such as "refu
   - The rows are chosen by the sign-in they ran under (`actor`), not by whose data they
     read. A read of the person's data under another sign-in is not in the list; a tool the
     model ran over other people's records in the person's chat is.
-  - The wearable summary a personal chat places in the model's instructions is not
-    audited yet (`docs/query-layer.md`, "Audit").
   - The chain can be checked for changes and cuts (`verify-cli.ts --check`, the Lab cards
     and the anchors of 2.6). Nothing yet shows that it is complete: that every read wrote
     its row.

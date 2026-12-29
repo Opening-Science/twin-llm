@@ -11,6 +11,11 @@ import {
 import { toolTitle } from "@/infrastructure/tool-titles";
 import { UI_CONTEXT_AUDIT_TOOL } from "@/infrastructure/ui-context";
 import {
+  isWearableSourceId,
+  WEARABLE_SOURCE_LABEL,
+} from "@/infrastructure/wearable-provenance";
+import { WEARABLE_SOURCES_TOOL_PREFIX } from "@/infrastructure/wearable-source-audit";
+import {
   GBD_ESTIMATE_TOOL,
   GBD_PROFILE_MAP_AUDIT_TOOL,
   GBD_PROFILE_TOOL,
@@ -102,7 +107,6 @@ export const ACCESS_MAIN_LIMIT =
 /** What else this list cannot show; folded under the main limit. */
 export const ACCESS_LIMITS: readonly string[] = [
   "The list holds what was done under your sign-in. A read of your data under another sign-in is not in it. A tool the model ran over other people's records in your chat is.",
-  "The wearable summary placed in a chat's instructions is not listed yet.",
   "The record can be checked for changes and cuts. It cannot yet be shown to be complete.",
 ];
 
@@ -167,6 +171,22 @@ const VAULT: Readonly<Record<string, Readonly<{ who: string; what: string }>>> =
   "vault.rotate.start": { who: PERSON, what: "Key change started" },
   "vault.rotate": { who: PERSON, what: "Key changed" },
 };
+
+/**
+ * A chat that got the person's wearable summary, or a page that showed it. The
+ * event's name lists the sources (`wearable.sources.oura+whoop`), not which of
+ * the two it was, so the words say both.
+ */
+const wearableSummary = (sources: string): AccessDescription => ({
+  group: "Read",
+  who: APP,
+  what: `Wearable summary, for a chat or a page: ${sources
+    .split("+")
+    .map((id) =>
+      isWearableSourceId(id) ? WEARABLE_SOURCE_LABEL[id] : sentenceCase(words(id)),
+    )
+    .join(", ")}`,
+});
 
 /** Names that are exactly one thing. Checked before the families below. */
 const EXACT: Readonly<Record<string, AccessDescription>> = {
@@ -247,6 +267,9 @@ const family = (tool: string): AccessDescription | null => {
   }
   if (tool.startsWith(PERSONAL_READ_TOOL_PREFIX)) {
     return personalRead(after(tool, PERSONAL_READ_TOOL_PREFIX));
+  }
+  if (tool.startsWith(WEARABLE_SOURCES_TOOL_PREFIX)) {
+    return wearableSummary(after(tool, WEARABLE_SOURCES_TOOL_PREFIX));
   }
   if (tool.startsWith("disclosure.")) {
     return {
