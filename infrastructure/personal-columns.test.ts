@@ -6,6 +6,7 @@ import {
   keyPrefix,
   observationLookupValue,
   observationSeriesValue,
+  ownerRowCountsSql,
   CHECKED_TABLES,
   PERSONAL_COPIES,
   PERSONAL_TABLES,
@@ -161,6 +162,23 @@ describe("personal columns registry (#141)", () => {
     expect(plaintextCountSql(personalTable("thread_search_embeddings"))).toContain(
       `"embedding" IS NOT NULL`,
     );
+  });
+
+  test("owner row counts: one statement, one line per table, a count and never a value", () => {
+    const sql = ownerRowCountsSql([
+      personalTable("oura_snapshots"),
+      personalTable("exchanges"),
+      personalTable("disclosure_events"),
+    ]);
+    expect(sql.split(" UNION ALL ")).toHaveLength(3);
+    expect(sql).toContain(
+      `SELECT 'oura_snapshots'::text AS "table", count(*)::int AS n FROM "oura_snapshots" WHERE "userId" = $1`,
+    );
+    expect(sql).toContain(`"exchanges"."conversation_id") = $1`);
+    // Every row of the owner counts, in scope or not.
+    expect(sql).not.toContain(`"synthetic" = false`);
+    expect(sql).not.toMatch(/SELECT\s+"(summary|refs|question_sealed)"/);
+    expect(ownerRowCountsSql([])).toBe("");
   });
 
   test("pending rows: one owner, after an id, not sealed with the active key", () => {

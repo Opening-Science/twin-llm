@@ -386,3 +386,18 @@ export const rowsWithKeySql = (entry: PersonalTable, keyId: string): string =>
   `SELECT count(*)::int AS n FROM ${quote(entry.table)} WHERE ${entry.owner} = $1 AND (${entry.sealed
     .map((column) => `${quote(column)} LIKE '${keyPrefix(keyId)}%'`)
     .join(" OR ")})`;
+
+const literal = (text: string): string => `'${text.replace(/'/g, "''")}'`;
+
+/**
+ * How many rows of each given table one owner has, as one statement: one
+ * result row per table, `table` and `n`. `$1` is the owner's `users.id`.
+ * Counts every row of the owner, in scope or not, and never selects a value.
+ */
+export const ownerRowCountsSql = (entries: readonly PersonalTable[]): string =>
+  entries
+    .map(
+      (entry) =>
+        `SELECT ${literal(entry.table)}::text AS "table", count(*)::int AS n FROM ${quote(entry.table)} WHERE ${entry.owner} = $1`,
+    )
+    .join(" UNION ALL ");

@@ -1052,6 +1052,52 @@ time, then the latest 100 events.
   no index on `actor`, which is fine for one person on one machine and would need one on
   a shared server.
 
+### 2.10 Where your data lives, on Customize · Privacy
+
+The Privacy page lists every copy of a person's data this app knows of, above "Who read
+your data" and "What left this machine". It is the first of three parts of one view: where
+the data lives, who read it, what left.
+
+**What is listed, in three groups.**
+
+- **In the database on this computer.** One line per table of `CHECKED_TABLES`
+  (`infrastructure/personal-columns.ts`: the personal tables and, while the chat tables
+  move, their copies) that holds at least one row of the signed-in person: plain words for
+  the table, its name, the fields that are encrypted in personal mode, and the number of
+  rows. Tables that hold nothing for the person are named under a folded line with their
+  number, so an empty table is said and not hidden. In synthetic mode each line says the
+  data is synthetic and not encrypted.
+- **In files on this computer.** The person's folder of body scan shapes (encrypted files
+  and, as a marked line, any that are not), the database's own files, the backups folder,
+  the key file, the anchor folder and the settings file. A file in `backups/` in personal
+  mode is marked as a plain copy, because a backup made before the migration of section 4 holds
+  plain text.
+- **Beyond this app's folders.** One line per linked service (a connection row exists):
+  the service keeps its own copy, which this app cannot see, count or delete. One line for
+  the chart choices kept in the browser (`infrastructure/personal-browser-memory.ts`).
+
+**How it is counted.** `ownerRowCountsSql` builds one statement over the tables that
+exist (`checkedTables`), a `count(*)` per table for the owner. Folders are listed by name
+and files are told apart by name; presence is a `stat`. No row and no file is opened, so
+the list works while the vault is locked. Paths are shown the way the storage check of 2.1
+shows them: the home folder's name is never written out. A count that fails is said as
+"could not be counted", never shown as zero.
+
+**What it does not show, said on the page.** In sight: copies made by another program
+(Time Machine, iCloud Drive, a backup tool), and, in personal mode, that a row saved
+before encryption was switched on can still hold plain text. Folded under "What else this
+list does not show": files the person exported or downloaded; what a paired phone holds;
+the copy of a service that was unlinked; the logs of the app and of the database; and that
+a deleted copy is gone. Whether a listed field still holds a plain value is not counted
+here: that is the Lab's "Encryption at rest" check.
+
+**Cost.** One statement with a count per table on each load of the page. The counts on
+`exchanges` and `answers` find the owner through `conversations` row by row; on one
+person's install that is small. If it grows, count through a join.
+
+**When a table is added.** A new entry in `PERSONAL_TABLES` needs its words in
+`TABLE_WORDS` (`features/privacy/copies-view.ts`); a test fails until it has them.
+
 ## 3. Order of work
 
 | Step | Issue | Depends on                                         | Touches                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |

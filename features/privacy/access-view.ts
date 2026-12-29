@@ -10,6 +10,11 @@ import {
 } from "@/infrastructure/personal-read-audit";
 import { toolTitle } from "@/infrastructure/tool-titles";
 import { UI_CONTEXT_AUDIT_TOOL } from "@/infrastructure/ui-context";
+import {
+  GBD_ESTIMATE_TOOL,
+  GBD_PROFILE_MAP_AUDIT_TOOL,
+  GBD_PROFILE_TOOL,
+} from "@/packages/gbd-local/constants";
 
 /**
  * What Customize · Privacy shows of the audit chain under "Who read your
@@ -195,6 +200,22 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
   "vitronic.import": { group: "Changed", who: PERSON, what: "Body scan imported" },
   "gbd.import": { group: "Changed", who: PERSON, what: "Population data imported" },
   "gbd.delete": { group: "Changed", who: PERSON, what: "Population data deleted" },
+  // Population figures imported on this machine: a look-up, no read of the person's data.
+  [GBD_ESTIMATE_TOOL]: {
+    group: "Reference",
+    who: MODEL,
+    what: toolTitle(GBD_ESTIMATE_TOOL),
+  },
+  [GBD_PROFILE_TOOL]: {
+    group: "Reference",
+    who: MODEL,
+    what: toolTitle(GBD_PROFILE_TOOL),
+  },
+  [GBD_PROFILE_MAP_AUDIT_TOOL]: {
+    group: "Reference",
+    who: MODEL,
+    what: "Drew a map from imported GBD estimates",
+  },
 };
 
 /** Reads a page of this app makes for what it draws, by the start of the name. */
