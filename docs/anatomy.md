@@ -103,7 +103,7 @@ A female body shown with HRA female gets the ribs, costal cartilages and sternum
 bun run anatomy:fetch
 ```
 
-The script downloads each file with a size cap, checks its pinned SHA-256 and only then writes it (`.partial`, then rename). A mismatch writes nothing. Files land in `ANATOMY_DATA_DIR` (default `data/anatomy/`, gitignored). With no flags it fetches every atlas, both demo bodies, both rigged demo bodies and the anatomy effects (the glucose particles). `bun run anatomy:fetch --check` reports without downloading; `--atlas <id>` fetches one atlas (`bodyparts3d`, `hra-f`, `hra-m`), `--demo <id>` one demo body and `--rigged <id>` one rigged demo body (`anny-adult-m`, `anny-adult-f`); `--skip-rigged` leaves the rigged bodies out; `--skeleton s0859` checks the female skeleton build (see "Female skeleton").
+The script downloads each file with a size cap, checks its pinned SHA-256 and only then writes it (`.partial`, then rename). A mismatch writes nothing. Files land in `ANATOMY_DATA_DIR` (default `data/anatomy/`, gitignored). With no flags it fetches every atlas, both demo bodies, both rigged demo bodies, the anatomy effects (the glucose particles), the female skeleton build, the peripheral nerves and the brain regions. `bun run anatomy:fetch --check` reports without downloading; `--atlas <id>` fetches one atlas (`bodyparts3d`, `hra-f`, `hra-m`), `--demo <id>` one demo body and `--rigged <id>` one rigged demo body (`anny-adult-m`, `anny-adult-f`); `--skip-rigged` leaves the rigged bodies out; `--skeleton s0859` fetches the female skeleton build (see "Female skeleton"), `--nerves <id>` one atlas's nerves and `--brain <id>` one atlas's brain regions (`hra-f`, `hra-m`).
 
 Without these files the Digital Twin page says "Reference anatomy is not available here.", "Could not load the demo body." or "Vessel particles are not installed here." and names no command; the API responses (`/api/anatomy/...`) still name `bun run anatomy:fetch`.
 
@@ -117,6 +117,7 @@ To bump a pin: download the new file, record its bytes and SHA-256 in `packages/
 - `GET /api/anatomy/atlas/:atlasId`: the GLB. With `?v=<first 16 hex of the SHA-256>` it is `public, max-age=31536000, immutable`; otherwise `public, max-age=0, must-revalidate`. ETag is the SHA-256; a matching `If-None-Match` returns 304. A missing or partial file is a JSON 404 that says how to install it. Unknown ids are 404 and never reach the file system.
 
 - `GET /api/anatomy/nerves/:atlasId` (`hra-f`, `hra-m`): the peripheral nerves fitted to that HRA atlas, same rules, their own pins (see "Peripheral nerves").
+- `GET /api/anatomy/brain/:atlasId` (`hra-f`, `hra-m`): the named brain regions for that HRA atlas, same rules, their own pins (see "Brain regions").
 
 Atlases are public CC BY files from a closed list, not personal data, so the routes need no audit row. They are not served from `public/`, which Next serves with `max-age=0`.
 
@@ -148,6 +149,25 @@ The HRA atlases have the brain, the spinal cord and the eye nerves only. On Your
 - Same limbs as the vessels: on the female demo body, where BodyParts3D's vessels are fitted to HRA female, the nerves' arms follow ANNY's pose and the vessels' legs follow HRA's legs, so each hand and foot showed twice (10 and 6 cm apart). After the nerves load, `matchLimbs` (`features/digital-twin/anatomy/limb-match.ts`) turns each arm's vessels rigidly at the shoulder, elbow and wrist, by the turns that bring the arm arteries closest to the arm nerves. BodyParts3D names no arm bone, so the joints are named vessels: the axillary vein, the recurrent arteries just below the elbow and the dorsal carpal branches at the wrist. It also turns each leg's nerves as a whole about mid-thigh, with no twist about the leg's own axis, by the turn that brings the nerves below the knee closest to that leg's arteries; this eases in from the bottom of the spine to the thigh, like the vessels' own leg step. Each turn is a step-halving search over a rotation vector, scoring the mean distance to the nearest point of the other layer, counted up to 6 cm. Measured on HRA female: arm arteries to the nearest arm nerve 4.5 and 4.2 cm → 0.8 and 0.9 cm; hand centres 10.6 and 9.7 cm apart → 2.4 and 2.6 cm; feet below the ankle 5.9 and 6.3 cm → 1.4 and 1.6 cm. About a quarter of a second, once, when the atlas loads. Left and right arms take different shares of shoulder and wrist turn for nearly the same result. Nothing is stretched or redrawn. Other atlases and scans are unchanged.
 - Known limits: the arm nerves are fitted to the ANNY demo pose only, and some cutaneous branches lie just outside the skin (by millimetres); the cord in the source is longer than HRA's, so the upper and lowest nerve roots end 1–2 cm from the HRA cord.
 - The file is CC BY-SA 4.0, served by `GET /api/anatomy/nerves/:atlasId` beside the CC BY 4.0 atlas and installed only when its bytes match the pin. The viewer shows its credit, with the licence link, whenever the nerves show. Both files are assets of this repository's release `anatomy-nerves-v1`, a release of their own so the CC BY-SA files are never bundled with the CC BY ones; a plain `bun run anatomy:fetch` installs them, and `--nerves hra-f` (or `hra-m`) fetches one. The apps hold them back until their licence is decided (`LICENCE_PENDING` in `packages/anatomy/app-manifest.ts`). Without it the viewer looks exactly as before.
+
+## Brain regions
+
+The HRA atlases hold the brain as one mesh, so they can name only the brain and the optic chiasm. The Human Reference Atlas also publishes that brain with its regions as separate meshes. Those two files are pinned here for the brain page. No page draws them yet.
+
+| Brain regions for   | File                         | Bytes      | SHA-256                                                            |
+| ------------------- | ---------------------------- | ---------- | ------------------------------------------------------------------ |
+| HuBMAP HRA (female) | `brain/3d-allen-f-brain.glb` | 11,983,380 | `f20d87a347f8d5c6467439cba7db18f19307d29b2c3e0c2b6ddb7e9d49e1c1fc` |
+| HuBMAP HRA (male)   | `brain/3d-allen-m-brain.glb` | 11,982,812 | `c97d7d0b9ff0baebbdec5566fa7b08d789195ef965e0bd04cf743a8d683882db` |
+
+- Source: HuBMAP Human Reference Atlas, Allen brain, version 1.4, CC BY 4.0, straight from `cdn.humanatlas.io` and unchanged. The version is part of the address, and the pins live in `packages/anatomy/brain.ts`. The app serves the files itself, so a visitor's browser never contacts that site. The credit is `BRAIN_ATTRIBUTION`, shown wherever the regions show.
+- Contents, the same in both files: 283 meshes, which are 141 regions on each side and the optic chiasm; 656,268 triangles and 324,855 vertices; plain glTF with no compression, textures or extensions, so `load-atlas.ts` needs nothing new.
+- Frame: the same as the brain inside that atlas (metres, +Y up), so the regions lie over it with no fitting. BodyParts3D's brain is a different one and has no region file.
+- **Left and right are swapped in the names.** All 141 `_L` regions lie at smaller x than their `_R` partners, in both files, while +X is the body's left in this frame (left kidney at x +77 mm, gallbladder at -69 mm in `hra.ao.glb`). So `_L` is on the body's right. The parent groups don't help: some `_L` regions sit under the right group. Take the side from the position.
+- **Five regions do not lie where their names say**, in both files, and none has a label in the file: `frontal_pole` is about 3 cm behind the brain's middle, `frontomarginal_gyrus` is low, under the temporal lobe, `perirhinal_gyrus` is beside the tail of the hippocampus, and `rostral_gyrus` and `paracingulate_gyrus` are at the very front, where the frontal pole belongs. Show no name for these. The positions of the deep regions have not been checked one by one.
+- Some regions contain others: the thalamus and its nuclei are both drawn.
+- The bytes stay as published, so a page corrects both faults itself.
+- Size: about 12 MB each and 283 separate draws, so load one only on the page that shows the regions, and merge the meshes that share a material after loading.
+- Without the file the route answers 404 and a page keeps the atlas's one-piece brain.
 
 ## Illustrative vessel particles
 

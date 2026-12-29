@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { anatomyManifest, LICENCE_PENDING, parseIdList } from "./app-manifest";
+import { BRAINS } from "./brain";
 import { DEMO_BODIES } from "./demo-bodies";
 import { EFFECTS } from "./effects";
 import { FITTED_ATLASES } from "./fitted-atlases";
@@ -22,6 +23,7 @@ describe("every pinned anatomy file", () => {
       S0859_PIN,
       ...Object.values(FITTED_ATLASES).flatMap((byAtlas) => Object.values(byAtlas)),
       ...Object.values(NERVES),
+      ...Object.values(BRAINS),
     ].map(({ sha256 }) => sha256);
     expect(pins.map(({ sha256 }) => sha256).sort()).toEqual(fromSources.sort());
   });
@@ -85,7 +87,15 @@ describe("the Mac app's anatomy manifest", () => {
 
   test("every download made from CC BY work carries its licence address", () => {
     const files = new Map(anatomyManifest(pins, []).files.map((f) => [f.id, f]));
-    for (const id of ["bodyparts3d", "hra-f", "hra-m", "glucose-particles", "s0859"]) {
+    for (const id of [
+      "bodyparts3d",
+      "hra-f",
+      "hra-m",
+      "glucose-particles",
+      "s0859",
+      "brain.hra-f",
+      "brain.hra-m",
+    ]) {
       expect(files.get(id)?.licenceUrl).toBe(
         "https://creativecommons.org/licenses/by/4.0/",
       );
