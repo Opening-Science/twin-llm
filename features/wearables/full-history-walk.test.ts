@@ -40,6 +40,7 @@ const rig = (dataStart = DATA_START): Rig => {
     isConfigured: () => true,
     resolveActorId: async () => "local",
     findAppUserId: async () => "user-synthetic-1",
+    isConnected: async () => true,
     sync: async (_userId, request) => {
       const window = {
         startDate: request.startDate ?? "",
