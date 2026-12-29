@@ -4,6 +4,7 @@ import { CHECKED_TABLES } from "@/infrastructure/personal-columns";
 
 import {
   COPIES_LIMITS,
+  COPIES_MAIN_LIMIT,
   type CopiesInput,
   copiesView,
   type CopyFiles,
@@ -77,7 +78,8 @@ describe("where your data lives: the view", () => {
       "table:oura_snapshots",
       "table:oura_connections",
     ]);
-    expect(database.remark).toBe("Checked and empty for you: twin_notes.");
+    expect(database.empty).toEqual(["twin_notes"]);
+    expect(database.remark).toBeNull();
   });
 
   test("one row is 'row', and lines follow the order of the tables list", () => {
@@ -105,6 +107,12 @@ describe("where your data lives: the view", () => {
     );
     expect(database.lines).toEqual([]);
     expect(database.remark).toBe("Nothing is stored for you yet.");
+  });
+
+  test("with personal data, the intro says what may still be plain", () => {
+    expect(group(copiesView(input()), "database").intro).toContain(
+      "A row saved before encryption was switched on can still hold plain text.",
+    );
   });
 
   test("synthetic data is said to be plain, table by table", () => {
@@ -291,7 +299,7 @@ describe("where your data lives: the view", () => {
   });
 
   test("the limits name what is outside this list", () => {
-    const all = COPIES_LIMITS.join(" ");
+    const all = [COPIES_MAIN_LIMIT, ...COPIES_LIMITS].join(" ");
     for (const word of [
       "Time Machine",
       "Encryption at rest",

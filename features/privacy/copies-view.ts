@@ -9,14 +9,17 @@ import { CHECKED_TABLES, type PersonalTable } from "@/infrastructure/personal-co
  * counts only; no value is read. Pure: the counts come in as plain values.
  */
 
-/** What this list cannot show; printed with it. */
+/** The limit that is always in sight, under the heading. */
+export const COPIES_MAIN_LIMIT =
+  "A copy made by another program, such as Time Machine, iCloud Drive or a backup tool, is not listed.";
+
+/** What else this list cannot show; folded under the main limit. */
 export const COPIES_LIMITS = [
-  "This list covers this app's own database tables and folders. A copy made by another program, such as Time Machine, iCloud Drive or a backup tool, is not listed.",
   "A file you exported or downloaded, such as a thread saved as a PDF, is not listed.",
   "What a paired phone holds is not listed yet.",
   "A service you unlinked keeps its own copy. Only that service can delete it.",
   "The logs of this app and of the database are not listed.",
-  "A row saved before encryption was switched on can still hold plain text. This list does not count those rows; the Lab's Encryption at rest check does.",
+  "Rows that still hold plain text are not counted here; the Lab's Encryption at rest check counts them.",
   "Nothing here shows that a deleted copy is gone.",
 ] as const;
 
@@ -126,6 +129,8 @@ export type CopyGroup = Readonly<{
   lines: readonly CopyLine[];
   /** Said in place of the lines, or after them. */
   remark: string | null;
+  /** Tables that were checked and hold nothing for the person; folded. */
+  empty: readonly string[];
 }>;
 
 export type CopiesView = Readonly<{ groups: readonly CopyGroup[] }>;
@@ -136,11 +141,6 @@ const SYNTHETIC_PLAIN = "Not encrypted: synthetic data";
 
 const count = (value: number, one: string, many = `${one}s`): string =>
   `${formatNumber(value, 0)} ${value === 1 ? one : many}`;
-
-const listed = (items: readonly string[]): string =>
-  items.length <= 1
-    ? items.join("")
-    : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1] ?? ""}`;
 
 const wordsOf = (table: string): TableWords => TABLE_WORDS[table] ?? { what: table };
 
@@ -174,8 +174,9 @@ const databaseGroup = (input: CopiesInput): CopyGroup => {
     title: "In the database on this computer",
     intro:
       input.mode === "personal"
-        ? "One line per table that holds something of yours. The fields named on a line are the ones this app encrypts with the key your passphrase unlocks. The other fields of a row, such as its id, its dates and its links to other rows, are not."
-        : "One line per table that holds something for you. This install holds synthetic data only, so nothing is encrypted.",
+        ? "The fields named on a line are encrypted with the key your passphrase unlocks; the others, such as ids and dates, are not. A row saved before encryption was switched on can still hold plain text."
+        : "This install holds synthetic data only, so nothing is encrypted.",
+    empty: [],
   } as const;
   if (!input.signedIn) {
     return { ...base, lines: [], remark: "Sign in to see what is stored for you." };
@@ -190,13 +191,12 @@ const databaseGroup = (input: CopiesInput): CopyGroup => {
   const lines = held.map((entry) =>
     tableLine(input.mode, entry, rowsOf.get(entry.table) ?? 0),
   );
-  const remarks = [
-    ...(held.length === 0 ? ["Nothing is stored for you yet."] : []),
-    ...(empty.length === 0
-      ? []
-      : [`Checked and empty for you: ${listed(empty.map((entry) => entry.table))}.`]),
-  ];
-  return { ...base, lines, remark: remarks.length === 0 ? null : remarks.join(" ") };
+  return {
+    ...base,
+    lines,
+    remark: held.length === 0 ? "Nothing is stored for you yet." : null,
+    empty: empty.map((entry) => entry.table),
+  };
 };
 
 const presenceWords = (presence: Presence, there: string, notThere: string): string =>
@@ -322,9 +322,10 @@ const filesGroup = (input: CopiesInput): CopyGroup => {
     id: "files",
     title: "In files on this computer",
     intro:
-      "This app's own folders. Each is meant to be readable by your user account only; the Lab page checks that.",
+      "Each is meant to be readable by your user account only; the Lab page checks that.",
     lines,
     remark: null,
+    empty: [],
   };
 };
 
@@ -353,8 +354,7 @@ const beyondGroup = (input: CopiesInput): CopyGroup => {
   return {
     id: "beyond",
     title: "Beyond this app's folders",
-    intro:
-      "Copies this app knows of but does not hold. What was sent to a model provider or a service is listed under What left this machine.",
+    intro: "Copies this app knows of but does not hold.",
     lines: [
       ...serviceLines,
       {
@@ -374,6 +374,7 @@ const beyondGroup = (input: CopiesInput): CopyGroup => {
         : services.length === 0 && input.signedIn
           ? "No service is linked."
           : null,
+    empty: [],
   };
 };
 

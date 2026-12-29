@@ -1033,8 +1033,8 @@ it, what left.
   (`infrastructure/personal-columns.ts`: the personal tables and, while the chat tables
   move, their copies) that holds at least one row of the signed-in person: plain words for
   the table, its name, the fields that are encrypted in personal mode, and the number of
-  rows. Tables that hold nothing for the person are named in one sentence, so an empty
-  table is said and not hidden. In synthetic mode each line says the data is synthetic and
+  rows. Tables that hold nothing for the person are named under a folded line with their
+  number, so an empty table is said and not hidden. In synthetic mode each line says the data is synthetic and
   not encrypted.
 - **In files on this computer.** The person's folder of body scan shapes (encrypted files
   and, as a marked line, any that are not), the database's own files, the backups folder,
@@ -1052,8 +1052,10 @@ the list works while the vault is locked. Paths are shown the way the storage ch
 shows them: the home folder's name is never written out. A count that fails is said as
 "could not be counted", never shown as zero.
 
-**What it does not show, printed on the page.** Copies made by another program (Time
-Machine, iCloud Drive, a backup tool); files the person exported or downloaded; what a
+**What it does not show, said on the page.** In sight: copies made by another program (Time
+Machine, iCloud Drive, a backup tool), and, in personal mode, that a row saved before
+encryption was switched on can still hold plain text. Folded under "What else this
+list does not show": files the person exported or downloaded; what a
 paired phone holds; the copy of a service that was unlinked; the logs of the app and of
 the database; and that a deleted copy is gone. Whether a listed field still holds a plain
 value is not counted here: that is the Lab's "Encryption at rest" check.

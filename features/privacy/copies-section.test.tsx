@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { CopiesSection } from "./copies-section";
-import { COPIES_LIMITS, type CopiesInput, copiesView } from "./copies-view";
+import {
+  COPIES_LIMITS,
+  COPIES_MAIN_LIMIT,
+  type CopiesInput,
+  copiesView,
+} from "./copies-view";
 
 /** What a browser shows of the markup: tags out, entities back to characters. */
 const textOf = (html: string): string =>
@@ -64,8 +69,13 @@ describe("Where your data lives (Customize · Privacy)", () => {
     );
   });
 
-  test("every limit is printed", () => {
-    for (const limit of COPIES_LIMITS) expect(text).toContain(limit);
+  test("the main limit is in sight, the others are folded", () => {
+    const inSight = textOf(out.replace(/<details[\s\S]*?<\/details>/g, " "));
+    expect(inSight).toContain(COPIES_MAIN_LIMIT);
+    for (const limit of COPIES_LIMITS) {
+      expect(text).toContain(limit);
+      expect(inSight).not.toContain(limit);
+    }
   });
 
   test("a line shows what, where, the encrypted fields and the count", () => {
@@ -73,7 +83,7 @@ describe("Where your data lives (Customize · Privacy)", () => {
     expect(text).toContain("Table oura_snapshots");
     expect(text).toContain("Encrypted fields: summary, fhirBundle");
     expect(text).toContain("12 rows");
-    expect(text).toContain("Checked and empty for you: twin_notes.");
+    expect(text).toMatch(/Checked and empty \(1\)\s+twin_notes/);
   });
 
   test("a backup is marked as a plain copy and nothing else is", () => {
