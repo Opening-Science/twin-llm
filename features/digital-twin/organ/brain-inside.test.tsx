@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from "three";
+import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
 
 import {
   BRAIN_REGIONS,
@@ -120,6 +120,19 @@ describe("the page of the deep parts", () => {
   });
 });
 
+/** A colour in OKLab, where distance is close to the difference one sees. */
+const okLab = (hex: string): Vector3 => {
+  const { r, g, b } = new Color(hex);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const k = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return new Vector3(
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * k,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * k,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * k,
+  );
+};
+
 describe("the page of one deep part", () => {
   const page = (part: DeepPartPage) =>
     renderToStaticMarkup(
@@ -167,10 +180,17 @@ describe("the page of one deep part", () => {
     expect(glass).toEqual(["thalamus", "amygdaloid_complex"]);
   });
 
-  test("gives no two regions of a part the same colour", () => {
+  test("gives a part's regions colours that tell apart", () => {
     for (const part of DEEP_PART_PAGES) {
-      const colours = areaRegions(part).map((_, index) => regionColour(part, index));
-      expect(new Set(colours).size).toBe(colours.length);
+      const colours = areaRegions(part).map((_, index) =>
+        okLab(regionColour(part, index)),
+      );
+      colours.forEach((colour, index) => {
+        for (const other of colours.slice(0, index)) {
+          // Below about 0.05 two colours are hard to tell apart.
+          expect(colour.distanceTo(other)).toBeGreaterThan(0.055);
+        }
+      });
     }
   });
 

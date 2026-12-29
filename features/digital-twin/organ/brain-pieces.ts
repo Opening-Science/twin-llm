@@ -198,16 +198,21 @@ const SHADES: readonly (readonly [hue: number, lightness: number])[] = [
   [-0.05, -0.05],
 ];
 
-/** How far the hue moves on when a deep part has more regions than there are steps. */
-const NEXT_ROUND = 0.07;
+/**
+ * A deep part has up to 16 regions and many of them touch, so its colours go
+ * further: a fixed step round the hues for each region, with the lightness taking
+ * turns. Of the steps tried these keep the most alike two regions furthest apart.
+ */
+const DEEP_HUE_STEP = 0.275;
+const DEEP_LIGHTNESS = [0, -0.14, 0.14] as const;
 
-/** A region's colour: its area's, a step lighter, darker or to the side. */
+/** A region's colour: its area's or its deep part's own first, then steps away from it. */
 export const regionColour = (area: NamedArea | DeepPartPage, index: number): string => {
-  const [hue, lightness] = SHADES[index % SHADES.length]!;
-  const round = isNamedArea(area) ? 0 : Math.floor(index / SHADES.length);
-  return `#${new Color(isNamedArea(area) ? AREA_COLOURS[area] : INSIDE_COLOURS[area])
-    .offsetHSL(hue + round * NEXT_ROUND, 0, lightness)
-    .getHexString()}`;
+  const colour = new Color(isNamedArea(area) ? AREA_COLOURS[area] : INSIDE_COLOURS[area]);
+  const [hue, lightness] = isNamedArea(area)
+    ? SHADES[index % SHADES.length]!
+    : [index * DEEP_HUE_STEP, DEEP_LIGHTNESS[index % DEEP_LIGHTNESS.length]!];
+  return `#${colour.offsetHSL(hue, 0, lightness).getHexString()}`;
 };
 
 /** What the whole brain's picture draws of a region, named or not. */
