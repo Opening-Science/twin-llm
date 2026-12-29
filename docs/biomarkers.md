@@ -311,9 +311,19 @@ organ's page can show what the record holds for that organ.
   listing differ for creatinine in blood: D12 gives Anchor's creatinine no single
   body location, so this row lights nothing either, and the kidney's page lists
   both.
-- **No range, so no position:** no published reference interval for these codes is
-  in this repository or in Anchor's workbook. A range is added only with its
-  issuer, source and retrieval date, as Anchor records them.
+- **One published range:** the urine albumin to creatinine ratio, below 30 mg/g
+  creatinine for adults, men and women (IMD Labor Berlin-Potsdam, "Referenzbereiche
+  Standort Potsdam", Stand 28.09.2015, page 29 of the PDF, retrieved 2026-12-29;
+  Anchor takes 16 of its intervals from the same document). The bound is stored and
+  shown as `≤ 30`, as Anchor does with a "<" bound. The same document prints < 20
+  mg/g for adults as a comparison line in its children's table (page 31); the
+  adults' table is the one used.
+- **No range for the other five, so no position:** the document has nothing that
+  fits. It lists creatinine clearance by age, not a filtration rate estimated with
+  the MDRD formula; urea, not urea nitrogen; creatinine without saying it is for
+  whole blood; and total protein in urine (23 to 100 mg/l), but not for a test
+  strip. A range is added only with its issuer, source and retrieval date, as
+  Anchor records them.
 - **Units:** a reading shows in the unit it was recorded in and nothing is
   converted. Where that is not the code's unit, the row says so.
 - **Never both:** a code that Anchor comes to list leaves this table.

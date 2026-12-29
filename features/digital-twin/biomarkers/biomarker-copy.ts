@@ -12,6 +12,9 @@ export const VITALS_GROUP = "Vitals";
 /** Lab values a record holds that Anchor does not list (`extra-labs.ts`). */
 export const OTHER_LABS_GROUP = "Other lab values";
 export const NOT_IN_ANCHOR = "Not in Anchor v3 · no published range on file";
+/** The range of a lab value Anchor does not list, with who published it. */
+export const publishedRangeBy = (range: string, issuer: string): string =>
+  `Published range ${range} · ${issuer} · not in Anchor v3`;
 
 /** A reading in another unit than its code's: said, never converted. */
 export const recordedIn = (unit: string, codeUnit: string): string =>

@@ -67,6 +67,7 @@ import {
   OTHER_LABS_GROUP,
   POSITION_TEXT,
   publishedRange,
+  publishedRangeBy,
   RANGE_NOT_CHOSEN,
   recordedIn,
   unitMismatch,
@@ -206,20 +207,31 @@ const READABLE_UNIT: Readonly<Record<string, string>> = {
 
 const readableUnit = (ucum: string): string => READABLE_UNIT[ucum] ?? ucum;
 
+/**
+ * A lab value with a published range reads as an Anchor marker does: range,
+ * position, day. Without one it says so, and names a unit that is not the code's.
+ */
+const extraLabRangeLines = (lab: ExtraLab, reading: LabValue): readonly string[] => {
+  const range = lab.interval ? rangeText(lab.interval) : null;
+  const position = lab.interval ? positionLine(reading, lab.interval) : null;
+  if (lab.interval?.issuer && range && position)
+    return [publishedRangeBy(range, lab.interval.issuer), position];
+  return [
+    NOT_IN_ANCHOR,
+    ...(reading.unitUcum === lab.unitUcum
+      ? []
+      : [recordedIn(readableUnit(reading.unitUcum), readableUnit(lab.unitUcum))]),
+    formatDate(isoLocalDate(new Date(reading.effectiveAt))),
+  ];
+};
+
 const extraLabRow = (lab: ExtraLab, reading: LabValue): BiomarkerRow => ({
   id: extraLabRowId(lab),
   label: COHORT_MEASURE_NAMES.get(lab.loincCode) ?? lab.loincDisplay,
   english: null,
   group: OTHER_LABS_GROUP,
   value: withUnit(published(reading.value), readableUnit(reading.unitUcum)),
-  details: [
-    ...(lab.method ? [lab.method] : []),
-    NOT_IN_ANCHOR,
-    ...(reading.unitUcum === lab.unitUcum
-      ? []
-      : [recordedIn(readableUnit(reading.unitUcum), readableUnit(lab.unitUcum))]),
-    formatDate(isoLocalDate(new Date(reading.effectiveAt))),
-  ],
+  details: [...(lab.method ? [lab.method] : []), ...extraLabRangeLines(lab, reading)],
   search: [lab.loincCode, lab.loincDisplay].join(" "),
   source: { kind: "lab", anatomy: regionsAnatomy(lab.regionIds) },
 });

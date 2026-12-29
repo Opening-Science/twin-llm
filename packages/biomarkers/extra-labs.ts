@@ -25,12 +25,12 @@
  *   creatinine in blood here lights nothing either, and the kidney's page still
  *   lists both;
  * - no body system: TwinLLM never assigns one (open-twin D12, D14);
- * - no reference interval. No published range for these codes is in this
- *   repository or in Anchor's workbook, so a value is shown without a position.
- *   A range is added only with its issuer, source and retrieval date, as
- *   Anchor records them.
+ * - a reference interval only where a published one is for the same quantity,
+ *   sample and unit, with its issuer, source and retrieval date, as Anchor
+ *   records them. One value has one; the others are shown without a position
+ *   (docs/biomarkers.md says why for each).
  */
-import { type AnchorRegionId } from "./anchor-layer";
+import { type AnchorRegionId, type ReferenceInterval } from "./anchor-layer";
 
 /** The groups the rows were added in, and the order they are listed in. */
 export const EXTRA_LAB_SETS = ["filtration", "blood", "urine"] as const;
@@ -50,7 +50,29 @@ export type ExtraLab = Readonly<{
   set: ExtraLabSet;
   /** What the code's own name says about the method, in plain words. */
   method?: string;
+  /** The published range for adults, when one fits; it needs no sex, age or timing. */
+  interval?: ReferenceInterval;
 }>;
+
+/**
+ * "Albumin im Harn bez. auf Crea im H.", adults, men and women: < 30 mg/g
+ * creatinine (page 29 of the PDF, Stand 28.09.2015). A "<" bound is stored as
+ * the upper bound, as Anchor stores its own from this document.
+ */
+const URINE_ALBUMIN_RATIO_INTERVAL: ReferenceInterval = {
+  id: "lab:14959-1:general_adult",
+  biomarkerId: "lab:14959-1",
+  issuer: "IMD Labor Berlin-Potsdam",
+  sourceUrl:
+    "https://www.imd-berlin.de/fileadmin/user_upload/leistungsverzeichnis_druck/09a_Referenzbereiche_Standort_Potsdam.pdf",
+  retrievedAt: "2026-12-29",
+  population: "general_adult",
+  low: null,
+  high: 30,
+  unitUcum: "mg/g",
+  referenceRangeText: "< 30",
+  blocked: false,
+};
 
 export const EXTRA_LABS: readonly ExtraLab[] = [
   {
@@ -95,6 +117,7 @@ export const EXTRA_LABS: readonly ExtraLab[] = [
     regionIds: ["kidney"],
     organ: "kidney",
     set: "urine",
+    interval: URINE_ALBUMIN_RATIO_INTERVAL,
   },
   {
     loincCode: "5804-0",

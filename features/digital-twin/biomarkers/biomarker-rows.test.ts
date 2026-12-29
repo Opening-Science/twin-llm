@@ -543,7 +543,10 @@ describe("lab values outside Anchor", () => {
         "lab:14959-1",
         "Urine albumin to creatinine ratio",
         "8.31 mg/g",
-        [NOT_IN_ANCHOR, "11 Feb 2025"],
+        [
+          "Published range ≤ 30 mg/g · IMD Labor Berlin-Potsdam · not in Anchor v3",
+          "Within the published range · 11 Feb 2025",
+        ],
       ],
       [
         "lab:5804-0",
@@ -554,6 +557,20 @@ describe("lab values outside Anchor", () => {
     ]);
     expect(valueCountLine(rows)).toBe(
       "0 with values · 0 in Anchor v3 · 2 other lab values",
+    );
+  });
+
+  test("the ratio against its range: above it, and no position in another unit", () => {
+    const ratio = { ...FILTRATION, loinc: "14959-1", unitUcum: "mg/g" };
+    const last = (reading: LabValue) => extraLabRows([reading])[0]?.details.at(-1);
+    expect(last({ ...ratio, value: 30 })).toBe(
+      "Within the published range · 11 Feb 2025",
+    );
+    expect(last({ ...ratio, value: 30.1 })).toBe(
+      "Above the published range · 11 Feb 2025",
+    );
+    expect(last({ ...ratio, value: 3, unitUcum: "mg/mmol" })).toBe(
+      "No position: measured in mg/mmol, range in mg/g · 11 Feb 2025",
     );
   });
 

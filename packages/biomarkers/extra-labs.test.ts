@@ -14,6 +14,7 @@ import {
   extraLabRowIdsOf,
 } from "./extra-labs";
 import { ORGAN_MAP } from "./organ-map";
+import { parsePopulation } from "./population";
 import { NO_SINGLE_LOCATION, regionsAnatomy, type MarkerAnatomy } from "./region-anatomy";
 
 const cohortCodes = (
@@ -89,6 +90,25 @@ describe("lab values outside Anchor", () => {
     // Creatinine sits with the kidney in both tables.
     expect(ORGAN_MAP.find((entry) => entry.loinc === "2160-0")?.organ).toBe("kidney");
     expect(extraLabByLoinc("38483-4")?.organ).toBe("kidney");
+  });
+
+  test("one value has a published range: sourced, in the code's unit, for any adult", () => {
+    const ranged = EXTRA_LABS.filter((lab) => lab.interval);
+    expect(
+      ranged.map((lab) => [lab.loincCode, lab.interval?.low, lab.interval?.high]),
+    ).toEqual([["14959-1", null, 30]]);
+    for (const { interval, unitUcum } of ranged) {
+      expect(interval?.unitUcum).toBe(unitUcum);
+      expect(interval?.issuer).toBe("IMD Labor Berlin-Potsdam");
+      expect(interval?.sourceUrl).toStartWith("https://www.imd-berlin.de/");
+      expect(interval?.retrievedAt).toBe("2026-12-29");
+      // The row is built without a person's sex, age or timing, so the range may ask for none.
+      expect(parsePopulation(interval!.population)).toEqual({
+        sex: null,
+        age: null,
+        qualifier: null,
+      });
+    }
   });
 
   test("a row is found by its code, and Anchor's own creatinine is not here", () => {
