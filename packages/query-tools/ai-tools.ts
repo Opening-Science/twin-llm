@@ -103,11 +103,18 @@ export const createQueryTools = (
   ports?: QueryToolPorts,
   wearables: WearableSummaries = NO_WEARABLE_SNAPSHOTS,
 ) => ({
-  list_subjects: tool({
-    description: description("list_subjects"),
-    inputSchema: modelInputSchema(listSubjectsInput),
-    execute: async (input) => runListSubjects(scope, input),
-  }),
+  // Synthetic mode only: `list_subjects` takes a cohort_id and is always
+  // refused in personal mode, so leaving it out keeps personal turns from
+  // offering cohort lookups and stays within the prompt budget (#1334).
+  ...(scope.mode === "synthetic"
+    ? {
+        list_subjects: tool({
+          description: description("list_subjects"),
+          inputSchema: modelInputSchema(listSubjectsInput),
+          execute: async (input) => runListSubjects(scope, input),
+        }),
+      }
+    : {}),
   subject_window: tool({
     description: description("subject_window"),
     inputSchema: modelInputSchema(subjectWindowInput),
