@@ -48,6 +48,8 @@ export const loadCohortPeople = (
 export type CohortReading = Readonly<{
   values: readonly LabValue[];
   vitals: readonly LabValue[];
+  /** Their newest lab values outside Anchor (`extra-labs.ts`). */
+  extraLabs: readonly LabValue[];
   /** The heart rate's day and whether the record lists AF on it (#53). */
   rhythm: CohortRhythm;
 }>;
@@ -75,6 +77,8 @@ export const loadCohortValues = (
         ? {
             values,
             vitals: listOrNull<LabValue>(body, "vitals") ?? [],
+            // An older server sends none: no extra rows, never a failed read.
+            extraLabs: listOrNull<LabValue>(body, "extraLabs") ?? [],
             rhythm: rhythmOf(field(body, "rhythm")),
           }
         : null;

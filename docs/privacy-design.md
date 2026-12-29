@@ -920,7 +920,9 @@ table truncated, and both `verify-cli --check` and the Lab card reported it
 
 Customize · Settings (`app/(shell)/customize/settings/page.tsx`, view in
 `features/settings/settings-view.ts`) lists every keep and withhold choice with one
-sentence, its safe default for the data mode and a Default badge. It adds no data type:
+sentence and its safe default for the data mode. The choices a person can switch are the
+feature switches, drawn in their groups ([feature-switches.md](feature-switches.md#where-the-switches-show));
+one that differs from its safe default reads Changed. It adds no data type:
 it reads `twinNotesOff`, `disabledSources`, `optedInSources` and `liveSources` on the
 onboarding profile and the learning consents, and saves through the actions those
 already had. Decisions (7 Nov and 9 Nov 2026):
@@ -939,8 +941,8 @@ already had. Decisions (7 Nov and 9 Nov 2026):
   reads Unavailable with its reason and is left out of the summary, and its gate still
   refuses at every call. Data mode and local-only mode are shown, never switched, from
   the browser.
-- Twin notes and knowledge sources on Settings, and the sources and live lookups the
-  first-run flow (/start) saves, go through `infrastructure/setting-save.ts`: a
+- Twin notes and knowledge sources on Settings, and the sources, live lookups and twin
+  notes the first-run flow (/start) saves, go through `infrastructure/setting-save.ts`: a
   `settings.set` audit row for each changed choice first, nothing stored if one fails.
   Live lookups on Customize · Connectors keep their own `live.sources.set` row.
 
@@ -1021,11 +1023,40 @@ breaks when a keyed row is relabelled; destroying is true once. On a throwaway d
 `packages/audit/subject-keys.live.test.ts` (in `test:live-db`): each trigger deletes its
 key and the chain still verifies.
 
+### 2.9 Who read your data, on Customize · Privacy
+
+The audit chain already records the app's own work on a person's data. Customize ·
+Privacy shows it to that person, above "What left this machine": one line per kind of
+event with how often it happened, how many rows it returned, and the first and last
+time, then the latest 100 events.
+
+- **What is shown.** The event's name in plain words, who did it as far as the name
+  says, the time and the row count. The digests, the subject and the session stay in the
+  table. The words for each name are in `features/privacy/access-view.ts`; a name it does
+  not know is shown as it is, never hidden.
+- **Who.** A personal read is "This app". A tool call is "The model, in a chat". An
+  unlock is "Whoever entered the passphrase": the record cannot say it was the person
+  themselves. A refusal is the app's, whoever asked.
+- **What it does not show**, printed on the page with the list:
+  - A read by another program on this computer, such as a database tool or a coding
+    agent, leaves no entry.
+  - The rows are chosen by the sign-in they ran under (`actor`), not by whose data they
+    read. A read of the person's data under another sign-in is not in the list; a tool the
+    model ran over other people's records in the person's chat is.
+  - The wearable summary a personal chat places in the model's instructions is not
+    audited yet (`docs/query-layer.md`, "Audit").
+  - The chain can be checked for changes and cuts (`verify-cli.ts --check`, the Lab cards
+    and the anchors of 2.6). Nothing yet shows that it is complete: that every read wrote
+    its row.
+- **Cost.** The totals group every row of the person by event name. `audit_events` has
+  no index on `actor`, which is fine for one person on one machine and would need one on
+  a shared server.
+
 ### 2.10 Where your data lives, on Customize · Privacy
 
-The Privacy page lists every copy of a person's data this app knows of, above "What left
-this machine". It is the first of three parts of one view: where the data lives, who read
-it, what left.
+The Privacy page lists every copy of a person's data this app knows of, above "Who read
+your data" and "What left this machine". It is the first of three parts of one view: where
+the data lives, who read it, what left.
 
 **What is listed, in three groups.**
 
@@ -1034,8 +1065,8 @@ it, what left.
   move, their copies) that holds at least one row of the signed-in person: plain words for
   the table, its name, the fields that are encrypted in personal mode, and the number of
   rows. Tables that hold nothing for the person are named under a folded line with their
-  number, so an empty table is said and not hidden. In synthetic mode each line says the data is synthetic and
-  not encrypted.
+  number, so an empty table is said and not hidden. In synthetic mode each line says the
+  data is synthetic and not encrypted.
 - **In files on this computer.** The person's folder of body scan shapes (encrypted files
   and, as a marked line, any that are not), the database's own files, the backups folder,
   the key file, the anchor folder and the settings file. A file in `backups/` in personal
@@ -1052,13 +1083,13 @@ the list works while the vault is locked. Paths are shown the way the storage ch
 shows them: the home folder's name is never written out. A count that fails is said as
 "could not be counted", never shown as zero.
 
-**What it does not show, said on the page.** In sight: copies made by another program (Time
-Machine, iCloud Drive, a backup tool), and, in personal mode, that a row saved before
-encryption was switched on can still hold plain text. Folded under "What else this
-list does not show": files the person exported or downloaded; what a
-paired phone holds; the copy of a service that was unlinked; the logs of the app and of
-the database; and that a deleted copy is gone. Whether a listed field still holds a plain
-value is not counted here: that is the Lab's "Encryption at rest" check.
+**What it does not show, said on the page.** In sight: copies made by another program
+(Time Machine, iCloud Drive, a backup tool), and, in personal mode, that a row saved
+before encryption was switched on can still hold plain text. Folded under "What else this
+list does not show": files the person exported or downloaded; what a paired phone holds;
+the copy of a service that was unlinked; the logs of the app and of the database; and that
+a deleted copy is gone. Whether a listed field still holds a plain value is not counted
+here: that is the Lab's "Encryption at rest" check.
 
 **Cost.** One statement with a count per table on each load of the page. The counts on
 `exchanges` and `answers` find the owner through `conversations` row by row; on one

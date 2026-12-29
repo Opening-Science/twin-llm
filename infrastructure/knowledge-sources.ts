@@ -226,13 +226,15 @@ const isRequirementOff = (
 };
 
 /**
- * Sources that read personal data held only on this machine (your genome, a
- * VCF, imported datasets). They start off and stay off until the person turns
- * them on (#507), so they are stored as an opt-in list (`optedInSources`)
- * beside the opt-out list every other source uses. Code outside the store
+ * Sources that start off and stay off until the person turns them on, stored
+ * as an opt-in list (`optedInSources`) beside the opt-out list every other
+ * source uses: personal data held only on this machine (your genome, a VCF,
+ * imported datasets, #507), and the disease figures, which may be asked of a
+ * remote server. Code outside the store
  * only ever sees the effective disabled list.
  */
 export const OPT_IN_SOURCES = [
+  "gbd",
   "ark-genome",
   "vcf-variants",
   "imported-data",

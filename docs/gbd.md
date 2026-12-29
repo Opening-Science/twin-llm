@@ -6,7 +6,8 @@ never a statement about a person. TwinLLM has two routes to them:
 1. **Local store (GBD 2023, preferred).** A person downloads results from
    IHME's GBD Results Tool, imports the CSV files on Customize · Data or with
    `bun run gbd:import`,
-   and chat reads them with the closed tool `gbd_estimate`. Nothing is sent
+   and chat reads them with the closed tool `gbd_estimate` once "World disease
+   figures" is on in Settings. Nothing is sent
    anywhere, so it works in synthetic and personal mode (#387).
 2. **Remote MCP server.** The optional `gbd_population` connector to an IHME
    GBD MCP server, synthetic mode only. It is unchanged and is used when
@@ -288,7 +289,8 @@ explainability panel with the GBD 2023 attribution.
 Chat checks for imported estimates once per answer
 (`features/chat/gbd-local-tool-deps.ts`); a failed check (the migration not
 applied) offers nothing. The tool belongs to the "IHME GBD estimates" source,
-so turning that source off removes it. It is in the OpenAI tool snapshot, not
+which starts off: "World disease figures" in Settings turns it on
+([feature-switches.md](feature-switches.md#where-the-switches-show)). It is in the OpenAI tool snapshot, not
 in the `mcp:serve` manifest.
 
 ### Profiles: `gbd_profile` (#403)

@@ -53,6 +53,7 @@ describe("loadCohortValues", () => {
     expect(await loadCohortValues("syn a/1", fetcher)).toEqual({
       values: [VALUE],
       vitals: [HEART],
+      extraLabs: [],
       rhythm: { day: "2025-03-01", afOnDay: true },
     });
     expect(asked).toEqual(["/api/biomarkers/cohort/syn%20a%2F1"]);
@@ -62,8 +63,23 @@ describe("loadCohortValues", () => {
     expect(await loadCohortValues("syn-a", answer(200, { values: [] }))).toEqual({
       values: [],
       vitals: [],
+      extraLabs: [],
       rhythm: null,
     });
+  });
+
+  test("the lab values outside Anchor come through as sent", async () => {
+    const filtration = {
+      loinc: "33914-3",
+      value: 66.3,
+      unitUcum: "mL/min/{1.73_m2}",
+      effectiveAt: "2025-02-11T08:00:00.000Z",
+    };
+    const reading = await loadCohortValues(
+      "syn-a",
+      answer(200, { values: [VALUE], extraLabs: [filtration] }),
+    );
+    expect(reading?.extraLabs).toEqual([filtration]);
   });
 
   test("a malformed rhythm is no rhythm, never atrial fibrillation", () => {

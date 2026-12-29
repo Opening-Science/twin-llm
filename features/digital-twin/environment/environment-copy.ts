@@ -25,3 +25,5 @@ export const BODY_CARD_NOTE = "Switch to Organs to see inside the body.";
 export const LINKED_BIOMARKERS = "Linked biomarkers";
 export const NO_LINKED_BIOMARKERS = "No Anchor biomarker is linked to this part.";
 export const CLOSE_CARD = "Close";
+/** The link from a picked part's card to its own page (#1336). */
+export const OPEN_PART_PAGE = (part: string) => `Open the page for ${part.toLowerCase()}`;

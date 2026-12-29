@@ -1,12 +1,16 @@
 "use client";
 
 import { X } from "lucide-react";
-import { type ReactNode } from "react";
+import { type ComponentProps, type ReactNode } from "react";
 
-import { type HourRange, type StepsDay } from "@/packages/query-tools/replay/sleep-cards";
+import {
+  type HourRange,
+  type NightStages,
+  type StepsDay,
+} from "@/packages/query-tools/replay/sleep-cards";
 
 import { useReplaySnapshot } from "../../replay/replay-provider";
-import { HeartCard, StepsCard } from "../../shared/kit-day-cards";
+import { HeartCard, StagesCard, StepsCard } from "../../shared/kit-day-cards";
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
 
 /**
@@ -84,6 +88,26 @@ export const ClockHeartCard = ({
       compact={compact}
       pending={share < 1 && (hours?.some((hour) => hour !== null) ?? false)}
       headerAction={headerAction}
+      headerProvenance
+    />
+  );
+};
+
+/** The replay time in minutes from going to sleep, the unit the night's spans use. */
+export const minutesIntoNight = (cursorMs: number, stages: NightStages): number =>
+  (cursorMs - Date.parse(stages.bedAt)) / 60_000;
+
+/** Last night's stages up to the replay clock, so the night plays out with the day. */
+export const ClockStagesCard = ({
+  stages,
+  ...card
+}: Omit<ComponentProps<typeof StagesCard>, "now" | "headerProvenance">) => {
+  const { cursorMs } = useReplaySnapshot();
+  return (
+    <StagesCard
+      {...card}
+      stages={stages}
+      now={stages ? minutesIntoNight(cursorMs, stages) : undefined}
       headerProvenance
     />
   );

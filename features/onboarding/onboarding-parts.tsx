@@ -10,8 +10,6 @@ import { cn } from "@/infrastructure/ui";
  * day a second feature needs it (the switch did, for Customize · Connectors).
  */
 
-export { Switch } from "@/infrastructure/ui-kit/switch";
-
 /** A checkbox or radio drawn as a row you can click anywhere on. */
 export const ChoiceOption = ({
   type,

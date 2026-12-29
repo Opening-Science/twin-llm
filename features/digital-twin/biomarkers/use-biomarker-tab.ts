@@ -18,6 +18,7 @@ import {
 } from "./biomarker-copy";
 import {
   cohortVitalRows,
+  extraLabRows,
   latestVitals,
   markerRows,
   vitalRows,
@@ -112,6 +113,7 @@ type Labs = Readonly<{
   ref: string;
   values: readonly LabValue[] | null;
   vitals: readonly LabValue[] | null;
+  extraLabs: readonly LabValue[] | null;
   rhythm: CohortRhythm;
 }>;
 
@@ -158,6 +160,7 @@ export const useBiomarkerTab = ({
     ref: "",
     values: [],
     vitals: [],
+    extraLabs: [],
     rhythm: null,
   });
   const [metricsRead, setMetrics] = useState<VitalSnapshot | undefined>(undefined);
@@ -184,6 +187,7 @@ export const useBiomarkerTab = ({
           ref: personRef,
           values: reading?.values ?? null,
           vitals: reading?.vitals ?? null,
+          extraLabs: reading?.extraLabs ?? null,
           rhythm: reading?.rhythm ?? null,
         });
       }
@@ -226,6 +230,7 @@ export const useBiomarkerTab = ({
   // The Demo borrows the chosen synthetic person's rates; Self uses its own summaries.
   const personLabel = people?.find((person) => person.ref === personRef)?.label ?? "";
   const cohortVitals = current?.vitals ?? null;
+  const extraLabs = current?.extraLabs ?? null;
   const live = useMemo(
     () =>
       subject === "demo"
@@ -238,11 +243,12 @@ export const useBiomarkerTab = ({
   const rows = useMemo(
     () => [
       ...markerRows(values),
+      ...extraLabRows(extraLabs),
       ...(subject === "demo"
         ? cohortVitalRows(live)
         : vitalRows(latestVitals(vitals?.metrics ?? [], vitals?.heldBack ?? []))),
     ],
-    [subject, values, live, vitals],
+    [subject, values, extraLabs, live, vitals],
   );
 
   const cohortRhythm = current?.rhythm ?? null;

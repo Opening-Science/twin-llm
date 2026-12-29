@@ -1,6 +1,7 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
+import Link from "next/link";
 import {
   type CSSProperties,
   type RefObject,
@@ -34,6 +35,7 @@ import {
   CLOSE_CARD,
   LINKED_BIOMARKERS,
   NO_LINKED_BIOMARKERS,
+  OPEN_PART_PAGE,
 } from "./environment-copy";
 import { type Picked } from "./pick-part";
 
@@ -81,6 +83,8 @@ type CardProps = Readonly<{
   onClose: () => void;
   /** The Organs view is on, so the body outline need not point to it. */
   organsOn?: boolean;
+  /** The picked part's own page (`organ-page.ts`), where it has one. */
+  pageHref?: string | null;
 }>;
 
 export type PickCardProps = CardProps & Readonly<{ store: AnchorStore }>;
@@ -105,6 +109,7 @@ const CardBox = ({
   onSelectRow,
   onClose,
   organsOn = false,
+  pageHref = null,
   cardRef,
   className,
   style,
@@ -157,6 +162,13 @@ const CardBox = ({
       ) : null}
       {picked.ctMissing ? (
         <p className="text-xs leading-snug">{CT_REFERENCE_LINK_MISSING}</p>
+      ) : null}
+      {part && pageHref ? (
+        <p className="text-xs">
+          <Link href={pageHref} className="underline underline-offset-2">
+            {OPEN_PART_PAGE(part.label)}
+          </Link>
+        </p>
       ) : null}
       {part ? (
         <>

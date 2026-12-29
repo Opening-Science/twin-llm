@@ -4,6 +4,8 @@ import type {
   LlmProvider,
 } from "@/infrastructure/data-mode-policy";
 
+import type { GbdSource } from "@/infrastructure/gbd-source";
+
 /**
  * "Where your data goes", from the server's real configuration.
  *
@@ -18,7 +20,8 @@ export type ResidencyConfig = Readonly<{
   localOnly: boolean;
   provider: LlmProvider;
   dataMode: DataMode;
-  gbdConfigured: boolean;
+  /** Where chat takes the disease figures from (`gbd-source.ts`). */
+  gbd: GbdSource;
   /** `OLLAMA_BASE_URL` is on loopback; only read when the provider is ollama. */
   ollamaOnLoopback: boolean;
   /** `EXOSCALE_PERSONAL_DATA`; only read when the provider is exoscale. */
@@ -58,6 +61,24 @@ const PROVIDER_DESTINATION: Readonly<Record<Exclude<LlmProvider, "exoscale">, st
     "Sent to OpenRouter, synthetic data only and never with a wearable snapshot.",
   "remote-gpu":
     "Sent to a rented GPU through an SSH tunnel, synthetic data only and never with a wearable snapshot.",
+};
+
+/** The disease figures row: where they are read or asked. */
+const gbdWhere = (config: ResidencyConfig): Pick<ResidencyRow, "where" | "tone"> => {
+  switch (config.gbd) {
+    case "imported":
+      return {
+        where: "Stays on this machine: the figures imported here are read.",
+        tone: "stays",
+      };
+    case "remote":
+      return { where: "The query is sent to the remote GBD server.", tone: "leaves" };
+    case "none":
+      return {
+        where: "Not set up on this server.",
+        tone: "off",
+      };
+  }
 };
 
 export const PROVIDER_NAME: Readonly<Record<LlmProvider, string>> = {
@@ -111,12 +132,7 @@ export const residencyRows = (config: ResidencyConfig): readonly ResidencyRow[] 
   {
     id: "gbd",
     label: "Population data (GBD)",
-    where: config.localOnly
-      ? "Off in local-only mode."
-      : config.gbdConfigured
-        ? "The query is sent to the remote GBD server."
-        : "Not set up on this server.",
-    tone: !config.localOnly && config.gbdConfigured ? "leaves" : "off",
+    ...gbdWhere(config),
   },
   {
     id: "services",

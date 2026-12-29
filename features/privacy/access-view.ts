@@ -1,0 +1,377 @@
+import {
+  formatNumber,
+  formatTimestamp,
+  formatUtcCell,
+} from "@/infrastructure/format-measure";
+import {
+  PERSONAL_READ_PURPOSES,
+  PERSONAL_READ_TOOL_PREFIX,
+  type PersonalReadPurpose,
+} from "@/infrastructure/personal-read-audit";
+import { toolTitle } from "@/infrastructure/tool-titles";
+import { UI_CONTEXT_AUDIT_TOOL } from "@/infrastructure/ui-context";
+
+/**
+ * What Customize · Privacy shows of the audit chain under "Who read your
+ * data": every event this app recorded for one person, said in plain words.
+ * One line per kind of event with running totals, then the latest events.
+ * Pure; the page reads the rows and the section renders this.
+ *
+ * Only an event's name, time and row count reach the view: no digest, no
+ * subject, no session. What the chain cannot show is said on the page too
+ * (`ACCESS_LIMITS`): a read by another program on this computer leaves no
+ * row.
+ */
+
+/** What an event was, for the person reading the list. */
+export type AccessGroup =
+  "Read" | "Changed" | "Sent" | "Lock" | "Consent" | "Refused" | "Reference" | "Other";
+
+export type AccessDescription = Readonly<{
+  group: AccessGroup;
+  /** Who or what did it, as far as the event's name says. */
+  who: string;
+  /** What was done, in a few words. */
+  what: string;
+}>;
+
+/** One kind of event with its totals, as the store's `groupBy` gives it. */
+export type AccessTotal = Readonly<{
+  tool: string;
+  events: number;
+  rows: number;
+  first: Date | null;
+  last: Date | null;
+}>;
+
+/** One audit row's plain fields. No digest, no subject. */
+export type AccessRow = Readonly<{
+  seq: bigint | number;
+  ts: Date;
+  tool: string;
+  rowCount: number;
+}>;
+
+export type AccessTotalView = Readonly<{
+  key: string;
+  what: string;
+  who: string;
+  group: AccessGroup;
+  events: string;
+  rows: string;
+  /** UTC, without the zone: the column heading names it. */
+  since: string;
+  last: string;
+}>;
+
+export type AccessEventView = Readonly<{
+  key: string;
+  when: string;
+  group: AccessGroup;
+  who: string;
+  what: string;
+  rows: string;
+  /** The event's own name in the audit chain, for anyone checking it. */
+  name: string;
+}>;
+
+export type AccessView = Readonly<{
+  totals: readonly AccessTotalView[];
+  events: readonly AccessEventView[];
+  /** Set when there are more events than `events` shows. */
+  shownOf: string | null;
+}>;
+
+/** What this list cannot show, in the words the page prints. */
+export const ACCESS_LIMITS: readonly string[] = [
+  "This is the app's own record. A read by another program on this computer, such as a database tool or a coding agent, leaves no entry here.",
+  "The list holds what was done under your sign-in. A read of your data under another sign-in is not in it. A tool the model ran over other people's records in your chat is.",
+  "The wearable summary placed in a chat's instructions is not listed yet.",
+  "The record can be checked for changes and cuts. It cannot yet be shown to be complete.",
+];
+
+/** `oura-sleep` as "oura sleep": a name's own words when no label is known. */
+const words = (name: string): string => name.replace(/[-_.]+/g, " ").trim();
+
+const sentenceCase = (text: string): string =>
+  text === "" ? text : `${text[0]?.toUpperCase() ?? ""}${text.slice(1)}`;
+
+const after = (tool: string, prefix: string): string => tool.slice(prefix.length);
+
+const APP = "This app";
+const MODEL = "The model, in a chat";
+/** The record holds the sign-in an event ran under, not who sat at the keyboard. */
+const PERSON = "Your sign-in";
+const PHONE = "Your paired phone";
+
+const WITH_PASSPHRASE = "Whoever entered the passphrase";
+const WITH_RECOVERY_CODE = "Whoever entered the recovery code";
+
+/**
+ * Every purpose a personal read can name (`personal-read-audit.ts`). Typed
+ * by the purposes, so a new one does not compile without its words here.
+ */
+export const PERSONAL_READ_LABELS: Readonly<Record<PersonalReadPurpose, string>> = {
+  "wearables-summary": "Your wearable summary",
+  "wearables-detail": "Your wearable charts",
+  "genome-report": "Genome report",
+  "connectors-page": "Connectors page",
+  "dashboard-page": "Dashboard",
+  "day-replay": "Your Day replay",
+  "day-range": "Your Day, a range of days",
+  "sync-oura": "Oura sync stored",
+  "sync-whoop": "WHOOP sync stored",
+  "sync-google-health": "Google Health sync stored",
+  "subject-whoop-summary": "WHOOP summary of another scanned person",
+  "twin-recap": "Twin Recap",
+  "twin-recap-routes": "Walks on the Twin Recap",
+};
+
+const isPurpose = (value: string): value is PersonalReadPurpose =>
+  (PERSONAL_READ_PURPOSES as readonly string[]).includes(value);
+
+/** A sync reads from the provider and writes here; the other purposes read. */
+const personalRead = (purpose: string): AccessDescription => ({
+  group: purpose.startsWith("sync-") ? "Changed" : "Read",
+  who: APP,
+  what: isPurpose(purpose) ? PERSONAL_READ_LABELS[purpose] : sentenceCase(words(purpose)),
+});
+
+/**
+ * The lock's events. An unlock is whoever knew the passphrase: the record
+ * cannot say it was the person themselves.
+ */
+const VAULT: Readonly<Record<string, Readonly<{ who: string; what: string }>>> = {
+  "vault.setup": { who: PERSON, what: "Passphrase set" },
+  "vault.unlock": { who: WITH_PASSPHRASE, what: "Unlocked" },
+  "vault.lock.manual": { who: PERSON, what: "Locked" },
+  "vault.lock.idle": { who: APP, what: "Locked after no use" },
+  "vault.recovery_used": { who: WITH_RECOVERY_CODE, what: "Recovery code used" },
+  "vault.migrate": { who: PERSON, what: "Stored data encrypted" },
+  "vault.rotate.start": { who: PERSON, what: "Key change started" },
+  "vault.rotate": { who: PERSON, what: "Key changed" },
+};
+
+/** Names that are exactly one thing. Checked before the families below. */
+const EXACT: Readonly<Record<string, AccessDescription>> = {
+  // It records what the chat was told about the screen; it reads nothing.
+  [UI_CONTEXT_AUDIT_TOOL]: {
+    group: "Other",
+    who: APP,
+    what: "Chat: which panels and views were open",
+  },
+  "search.threads": { group: "Read", who: PERSON, what: "Thread search" },
+  "thread.export.check": { group: "Read", who: PERSON, what: "Thread export checked" },
+  "thread.export": { group: "Sent", who: PERSON, what: "Thread exported" },
+  "thread.pdf": { group: "Sent", who: PERSON, what: "Thread saved as PDF" },
+  "thread.delete": { group: "Changed", who: PERSON, what: "Thread deleted" },
+  "settings.set": { group: "Changed", who: PERSON, what: "Setting changed" },
+  "live.sources.set": { group: "Changed", who: PERSON, what: "Live lookups switched" },
+  "live.pubmed_search": { group: "Sent", who: MODEL, what: "PubMed lookup" },
+  "live.ensembl_lookup": { group: "Sent", who: MODEL, what: "Ensembl lookup" },
+  "provider.personal_data_sent": {
+    group: "Sent",
+    who: APP,
+    what: "Request to a hosted model",
+  },
+  "learning.consent.grant": { group: "Consent", who: PERSON, what: "Consent granted" },
+  "learning.consent.withdraw": {
+    group: "Consent",
+    who: PERSON,
+    what: "Consent withdrawn",
+  },
+  "personal-data.review": { group: "Read", who: PERSON, what: "Import reviewed" },
+  "personal-data.list": { group: "Read", who: PERSON, what: "Imported data listed" },
+  "personal-data.save": { group: "Changed", who: PERSON, what: "Import saved" },
+  "personal-data.rename": { group: "Changed", who: PERSON, what: "Import renamed" },
+  "personal-data.delete": { group: "Changed", who: PERSON, what: "Import deleted" },
+  "app.readings.stored": {
+    group: "Changed",
+    who: PHONE,
+    what: "Apple Health readings stored",
+  },
+  "genome.report.store": { group: "Changed", who: APP, what: "Genome report stored" },
+  "vitronic.sync": { group: "Changed", who: APP, what: "Body scan sync" },
+  "vitronic.import": { group: "Changed", who: PERSON, what: "Body scan imported" },
+  "gbd.import": { group: "Changed", who: PERSON, what: "Population data imported" },
+  "gbd.delete": { group: "Changed", who: PERSON, what: "Population data deleted" },
+};
+
+/** Reads a page of this app makes for what it draws, by the start of the name. */
+const PAGE_READS: readonly (readonly [prefix: string, page: string])[] = [
+  ["digital-twin.", "Digital twin page"],
+  ["biomarkers.", "Biomarker page"],
+  ["data-explorer.", "Data page"],
+];
+
+const family = (tool: string): AccessDescription | null => {
+  if (tool.startsWith("vault.")) {
+    const known = VAULT[tool];
+    return {
+      group: "Lock",
+      who: known?.who ?? APP,
+      what: known?.what ?? sentenceCase(words(tool)),
+    };
+  }
+  if (tool.startsWith(PERSONAL_READ_TOOL_PREFIX)) {
+    return personalRead(after(tool, PERSONAL_READ_TOOL_PREFIX));
+  }
+  if (tool.startsWith("disclosure.")) {
+    return {
+      group: "Sent",
+      who: APP,
+      what: `Listed under What left this machine (${words(after(tool, "disclosure."))})`,
+    };
+  }
+  if (tool.startsWith("app.link.moved.")) {
+    return {
+      group: "Changed",
+      who: PHONE,
+      what: `Wearable link moved here (${words(after(tool, "app.link.moved."))})`,
+    };
+  }
+  if (tool.startsWith("task.")) {
+    return {
+      group: "Changed",
+      who: PERSON,
+      what: `Scheduled task ${words(after(tool, "task."))}`,
+    };
+  }
+  if (tool.startsWith("vitronic.")) {
+    return {
+      group: "Read",
+      who: APP,
+      what: `Body scan: ${words(after(tool, "vitronic."))}`,
+    };
+  }
+  if (tool.startsWith("ark.")) {
+    return { group: "Read", who: APP, what: `Ark: ${words(after(tool, "ark."))}` };
+  }
+  if (tool.startsWith("genome.")) {
+    return {
+      group: "Read",
+      who: MODEL,
+      what: `Genome: ${words(after(tool, "genome."))}`,
+    };
+  }
+  for (const [prefix, page] of PAGE_READS) {
+    if (tool.startsWith(prefix)) {
+      return { group: "Read", who: APP, what: `${page}: ${words(after(tool, prefix))}` };
+    }
+  }
+  if (tool.startsWith("skill.")) {
+    return {
+      group: "Other",
+      who: APP,
+      what: `Skill used in a chat: ${words(after(tool, "skill."))}`,
+    };
+  }
+  if (tool.startsWith("chat.")) {
+    return { group: "Other", who: APP, what: `Chat: ${words(after(tool, "chat."))}` };
+  }
+  if (tool.startsWith("knowledge.") || tool.startsWith("gbd.")) {
+    return {
+      group: "Reference",
+      who: MODEL,
+      what: `Reference lookup: ${words(tool.slice(tool.indexOf(".") + 1))}`,
+    };
+  }
+  return null;
+};
+
+/**
+ * One audit event name in plain words. A refusal is the app's, whatever it
+ * refused and whoever asked; a name without a dot is one of the model's
+ * closed tools; a name nothing here knows is shown as it is, never hidden.
+ */
+export const describeAccess = (tool: string): AccessDescription => {
+  const exact = EXACT[tool];
+  if (exact !== undefined) return exact;
+  if (/[._]refused$/.test(tool)) {
+    return {
+      group: "Refused",
+      who: APP,
+      what: `Refused: ${words(tool.replace(/[._]refused$/, ""))}`,
+    };
+  }
+  if (tool.includes(".locked.skip.")) {
+    return {
+      group: "Refused",
+      who: APP,
+      what: `Skipped while locked: ${words(tool.slice(tool.indexOf(".locked.skip.") + 13))}`,
+    };
+  }
+  const known = family(tool);
+  if (known !== null) return known;
+  if (/^[a-z][a-z0-9_]*$/.test(tool)) {
+    return { group: "Read", who: MODEL, what: toolTitle(tool) };
+  }
+  return { group: "Other", who: APP, what: tool };
+};
+
+/** Reads first, then what changed or left, each by its latest event. */
+const GROUP_ORDER: readonly AccessGroup[] = [
+  "Read",
+  "Sent",
+  "Changed",
+  "Consent",
+  "Lock",
+  "Refused",
+  "Reference",
+  "Other",
+];
+
+const totalView = (total: AccessTotal): AccessTotalView => {
+  const described = describeAccess(total.tool);
+  return {
+    key: total.tool,
+    what: described.what,
+    who: described.who,
+    group: described.group,
+    events: formatNumber(total.events, 0),
+    rows: formatNumber(total.rows, 0),
+    since: formatUtcCell(total.first),
+    last: formatUtcCell(total.last),
+  };
+};
+
+const byGroupThenLatest = (a: AccessTotal, b: AccessTotal): number => {
+  const group =
+    GROUP_ORDER.indexOf(describeAccess(a.tool).group) -
+    GROUP_ORDER.indexOf(describeAccess(b.tool).group);
+  if (group !== 0) return group;
+  const latest = (b.last?.getTime() ?? 0) - (a.last?.getTime() ?? 0);
+  return latest !== 0 ? latest : a.tool.localeCompare(b.tool);
+};
+
+const eventView = (row: AccessRow): AccessEventView => {
+  const described = describeAccess(row.tool);
+  return {
+    key: String(row.seq),
+    when: formatTimestamp(row.ts),
+    group: described.group,
+    who: described.who,
+    what: described.what,
+    rows: formatNumber(row.rowCount, 0),
+    name: row.tool,
+  };
+};
+
+/**
+ * `totals` cover every event of the person; `latest` are the newest rows,
+ * newest first.
+ */
+export const accessView = (
+  totals: readonly AccessTotal[],
+  latest: readonly AccessRow[],
+): AccessView => {
+  const all = totals.reduce((sum, total) => sum + total.events, 0);
+  return {
+    totals: [...totals].sort(byGroupThenLatest).map(totalView),
+    events: latest.map(eventView),
+    shownOf:
+      all > latest.length
+        ? `The latest ${formatNumber(latest.length, 0)} of ${formatNumber(all, 0)} events.`
+        : null,
+  };
+};
