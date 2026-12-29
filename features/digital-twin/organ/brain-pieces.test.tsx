@@ -106,7 +106,8 @@ describe("the dots on the areas", () => {
   test("lie on the surface that faces the reader", () => {
     const [front] = anchorsFacing(views, { x: 1, y: 0.2, z: 0 });
     expect(front!.position[0]).toBeCloseTo(0.5, 5);
-    expect(front!.position[1]).toBeCloseTo(-1, 1);
+    // As near the middle as one cell of the grid: 48 across the 5 the blocks span.
+    expect(Math.abs(front!.position[1] + 1)).toBeLessThan(5 / 48);
   });
 
   test("are none where nothing is drawn", () => {
