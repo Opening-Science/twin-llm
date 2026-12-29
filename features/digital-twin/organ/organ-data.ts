@@ -1,5 +1,9 @@
 import { listBiomarkers } from "@/packages/biomarkers/catalogue";
-import { extraLabRowIdsOf } from "@/packages/biomarkers/extra-labs";
+import {
+  EXTRA_LABS,
+  extraLabRowId,
+  extraLabRowIdsOf,
+} from "@/packages/biomarkers/extra-labs";
 import { ORGAN_MAP } from "@/packages/biomarkers/organ-map";
 
 import { type BiomarkerRow } from "../biomarkers/biomarker-rows";
@@ -83,11 +87,12 @@ const VITAL_ROW_LOINCS: ReadonlyMap<string, string> = new Map(
  * known code is left out.
  */
 export const organRowLoincs = (rows: readonly BiomarkerRow[]): readonly string[] => {
-  const markers = new Map(
-    listBiomarkers().map((marker) => [`bm:${marker.id}`, marker.loincCode]),
-  );
+  const labs = new Map([
+    ...listBiomarkers().map((marker) => [`bm:${marker.id}`, marker.loincCode] as const),
+    ...EXTRA_LABS.map((lab) => [extraLabRowId(lab), lab.loincCode] as const),
+  ]);
   return rows.flatMap((row) => {
-    const loinc = markers.get(row.id) ?? VITAL_ROW_LOINCS.get(row.id);
+    const loinc = labs.get(row.id) ?? VITAL_ROW_LOINCS.get(row.id);
     return loinc === undefined ? [] : [loinc];
   });
 };

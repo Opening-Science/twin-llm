@@ -174,6 +174,13 @@ describe("Your data", () => {
       "2160-0",
       "2823-3",
     ]);
+    // Creatinine in blood, which Anchor does not list, is asked for by its own code.
+    const blood = extraLabRows([
+      { loinc: "38483-4", value: 1.1, unitUcum: "mg/dL", effectiveAt: DAY },
+    ]);
+    expect(organRowLoincs(organDataRows(page("kidney", "endocrine"), blood))).toEqual([
+      "38483-4",
+    ]);
     expect(organRowLoincs(organDataRows(page("heart", "cardiovascular"), rows))).toEqual([
       COHORT_VITAL_LOINCS.heartRate,
     ]);
