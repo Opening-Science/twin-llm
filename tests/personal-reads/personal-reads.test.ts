@@ -516,7 +516,7 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
   },
   "POST /api/chat": {
     kind: "elsewhere",
-    why: "tool reads are audited per call, BodyLoop context writes vitronic.chat.summary, and a turn with any summary writes wearable.sources.<sources> before the model is called (features/chat/start-answer.test.ts, chat-route-data-mode.test.ts)",
+    why: "tool reads are audited per call, BodyLoop context writes vitronic.chat.summary, and a turn with any summary writes wearable.sources.<sources> before the model is called (features/chat/start-answer.test.ts, chat-route-data-mode.test.ts); a turn refused before it starts has read the summary and writes none, and no model got it",
   },
   "POST /api/chat/stop": {
     kind: "exempt",
@@ -524,7 +524,7 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
   },
   "POST /api/chat/incognito": {
     kind: "elsewhere",
-    why: "the same wearable context as /api/chat, through the same start, with the same row (features/chat/incognito-chat.test.ts)",
+    why: "the same wearable context as /api/chat, through the same start, with the same row (features/chat/incognito-chat.test.ts) and the same gap for a refused turn",
   },
   "GET /api/chat/suggestions": {
     kind: "elsewhere",

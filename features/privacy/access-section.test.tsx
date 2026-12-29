@@ -89,6 +89,23 @@ describe("Who read your data (Customize · Privacy)", () => {
     expect(textOf(out)).toContain("The latest 1 of 4 events.");
   });
 
+  test("a latest event without a row count says nothing about rows", () => {
+    const tool = "wearable.sources.bodyloop";
+    const text = textOf(
+      renderToStaticMarkup(
+        <AccessSection
+          view={accessView(
+            [{ tool, events: 1, rows: 0, first: WHEN, last: WHEN }],
+            [{ seq: 1n, ts: WHEN, tool, rowCount: 0 }],
+          )}
+        />,
+      ),
+    );
+    expect(text).toContain("Wearable summary, used in a chat or on a page: BodyLoop");
+    expect(text).not.toContain("rows:");
+    expect(textOf(out)).toContain("rows: 7");
+  });
+
   test("the limits are there even when nothing is recorded", () => {
     const empty = textOf(
       renderToStaticMarkup(<AccessSection view={accessView([], [])} />),

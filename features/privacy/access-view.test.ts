@@ -53,14 +53,14 @@ describe("an audit event's name in plain words", () => {
     expect(describeAccess(wearableSourcesTool(["oura", "whoop"]))).toEqual({
       group: "Read",
       who: "This app",
-      what: "Wearable summary, for a chat or a page: Oura, WHOOP",
+      what: "Wearable summary, used in a chat or on a page: Oura, WHOOP",
     });
     expect(describeAccess(wearableSourcesTool(["google_health", "bodyloop"])).what).toBe(
-      "Wearable summary, for a chat or a page: Google Health, BodyLoop",
+      "Wearable summary, used in a chat or on a page: Google Health, BodyLoop",
     );
     // A source added later is still shown.
     expect(describeAccess("wearable.sources.new_ring").what).toBe(
-      "Wearable summary, for a chat or a page: New ring",
+      "Wearable summary, used in a chat or on a page: New ring",
     );
   });
 
@@ -253,6 +253,19 @@ describe("the view of one person's record", () => {
     expect(view.moreGroups).toBe("sent, lock, refused");
   });
 
+  test("a wearable summary shows no row count: its number is of source decisions, 0 for a body scan alone", () => {
+    const tool = wearableSourcesTool(["bodyloop"]);
+    const shown = accessView(
+      [total(tool, 3, at(20, 9), 0)],
+      [{ seq: 9n, ts: at(20, 9), tool, rowCount: 0 }],
+    );
+    expect(shown.totals[0]).toMatchObject({ events: "3", rows: "\u2014" });
+    expect(shown.events[0]?.rows).toBeNull();
+    // A real count of 0 is still shown.
+    const unlock = accessView([total("vault.unlock", 1, at(20, 9), 0)], []);
+    expect(unlock.totals[0]?.rows).toBe("0");
+  });
+
   test("nothing recorded gives an empty view", () => {
     expect(accessView([], [])).toEqual({
       totals: [],
@@ -265,11 +278,12 @@ describe("the view of one person's record", () => {
 });
 
 describe("what the record cannot show is said in words", () => {
-  test("another program, another sign-in, and completeness", () => {
+  test("another program, a refused question, another sign-in, and completeness", () => {
     const text = [ACCESS_MAIN_LIMIT, ...ACCESS_LIMITS].join(" ");
     expect(text).toContain("another program on this computer");
-    // A chat's wearable summary has a row (#464), so it is no limit.
-    expect(text).not.toContain("wearable summary");
+    // A chat's wearable summary has a row (#464), unless the question was refused.
+    expect(text).not.toContain("is not listed yet");
+    expect(text).toContain("refused before it starts");
     expect(text).toContain("cannot yet be shown to be complete");
     expect(text).toContain("under your sign-in");
     expect(text).toContain("under another sign-in is not in it");

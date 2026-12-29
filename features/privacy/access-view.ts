@@ -1,4 +1,5 @@
 import {
+  EMPTY_VALUE,
   formatNumber,
   formatTimestamp,
   formatUtcCell,
@@ -80,7 +81,8 @@ export type AccessEventView = Readonly<{
   group: AccessGroup;
   who: string;
   what: string;
-  rows: string;
+  /** Null when the event's stored count is not of rows (`countsRows`). */
+  rows: string | null;
   /** The event's own name in the audit chain, for anyone checking it. */
   name: string;
 }>;
@@ -107,6 +109,7 @@ export const ACCESS_MAIN_LIMIT =
 /** What else this list cannot show; folded under the main limit. */
 export const ACCESS_LIMITS: readonly string[] = [
   "The list holds what was done under your sign-in. A read of your data under another sign-in is not in it. A tool the model ran over other people's records in your chat is.",
+  "If a chat question is refused before it starts, your wearable summary may have been read without an entry. No model received it.",
   "The record can be checked for changes and cuts. It cannot yet be shown to be complete.",
 ];
 
@@ -180,7 +183,7 @@ const VAULT: Readonly<Record<string, Readonly<{ who: string; what: string }>>> =
 const wearableSummary = (sources: string): AccessDescription => ({
   group: "Read",
   who: APP,
-  what: `Wearable summary, for a chat or a page: ${sources
+  what: `Wearable summary, used in a chat or on a page: ${sources
     .split("+")
     .map((id) =>
       isWearableSourceId(id) ? WEARABLE_SOURCE_LABEL[id] : sentenceCase(words(id)),
@@ -380,6 +383,14 @@ const GROUP_ORDER: readonly AccessGroup[] = [
   "Other",
 ];
 
+/**
+ * Whether an event's stored count is of rows. The wearable summary's is of
+ * source decisions (`wearable-source-audit.ts`): 0 for a body scan alone, which
+ * would read as if nothing had been read.
+ */
+const countsRows = (tool: string): boolean =>
+  !tool.startsWith(WEARABLE_SOURCES_TOOL_PREFIX);
+
 const totalView = (total: AccessTotal): AccessTotalView => {
   const described = describeAccess(total.tool);
   return {
@@ -388,7 +399,7 @@ const totalView = (total: AccessTotal): AccessTotalView => {
     who: described.who,
     group: described.group,
     events: formatNumber(total.events, 0),
-    rows: formatNumber(total.rows, 0),
+    rows: countsRows(total.tool) ? formatNumber(total.rows, 0) : EMPTY_VALUE,
     since: formatUtcCell(total.first),
     last: formatUtcCell(total.last),
   };
@@ -411,7 +422,7 @@ const eventView = (row: AccessRow): AccessEventView => {
     group: described.group,
     who: described.who,
     what: described.what,
-    rows: formatNumber(row.rowCount, 0),
+    rows: countsRows(row.tool) ? formatNumber(row.rowCount, 0) : null,
     name: row.tool,
   };
 };

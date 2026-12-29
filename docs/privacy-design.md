@@ -1040,10 +1040,11 @@ and the events are folded, and the fold names the groups it holds, such as "refu
   not know is shown as it is, never hidden.
 - **The wearable summary in a chat.** A personal chat, incognito or not, that puts a
   wearable summary in the model's instructions writes `wearable.sources.<sources>` before
-  the model is called; without the row there is no answer. The page of a summary writes
-  the same name, so the list says "for a chat or a page". Its row count is the number of
-  source decisions ([wearable-sources.md](wearable-sources.md#the-audit-row)). A turn
-  refused before it starts writes none: the summary was read, and no model got it.
+  the model is called; without the row there is no answer. Every read of
+  `/api/wearables/summary` writes the same name: the Digital Twin's, and the chat's own
+  after an answer. So the list says "used in a chat or on a page", and one question can
+  give several entries. The stored count is of source decisions, not rows
+  ([wearable-sources.md](wearable-sources.md#the-audit-row)), so the page shows none.
 - **Who.** A personal read is "This app". A tool call is "The model, in a chat". An
   unlock is "Whoever entered the passphrase": the record cannot say it was the person
   themselves. A refusal is the app's, whoever asked.
@@ -1054,6 +1055,8 @@ and the events are folded, and the fold names the groups it holds, such as "refu
   - The rows are chosen by the sign-in they ran under (`actor`), not by whose data they
     read. A read of the person's data under another sign-in is not in the list; a tool the
     model ran over other people's records in the person's chat is.
+  - A chat question refused before it starts may have read the wearable summary, and
+    writes no entry. No model got it.
   - The chain can be checked for changes and cuts (`verify-cli.ts --check`, the Lab cards
     and the anchors of 2.6). Nothing yet shows that it is complete: that every read wrote
     its row.
