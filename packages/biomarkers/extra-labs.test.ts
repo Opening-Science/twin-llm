@@ -15,7 +15,13 @@ import {
 } from "./extra-labs";
 import { ORGAN_MAP } from "./organ-map";
 import { parsePopulation } from "./population";
-import { NO_SINGLE_LOCATION, regionsAnatomy, type MarkerAnatomy } from "./region-anatomy";
+import { rangeChoiceOf } from "./range-choice";
+import {
+  NO_SINGLE_LOCATION,
+  REGION_ANATOMY,
+  regionsAnatomy,
+  type MarkerAnatomy,
+} from "./region-anatomy";
 
 const cohortCodes = (
   JSON.parse(
@@ -38,6 +44,7 @@ describe("lab values outside Anchor", () => {
       filtration: ["33914-3 mL/min/{1.73_m2}"],
       blood: ["3094-0 mg/dL", "6299-2 mg/dL", "38483-4 mg/dL"],
       urine: ["14959-1 mg/g", "5804-0 mg/dL"],
+      liver: ["6768-6 U/L", "1975-2 mg/dL", "1751-7 g/dL"],
     });
   });
 
@@ -56,11 +63,19 @@ describe("lab values outside Anchor", () => {
     );
   });
 
-  test("a row lights the kidney through Anchor's own region table, or nothing", () => {
+  test("a row lights its organ through Anchor's own region table, or nothing", () => {
     const kidney: MarkerAnatomy = {
       targets: [{ hraGroups: ["kidney", "renalpelvis"], bodyParts3dSystem: "endocrine" }],
     };
     const nothing: MarkerAnatomy = { targets: [], note: NO_SINGLE_LOCATION };
+    const liver = {
+      hraGroups: ["liver", "liverducts", "ductsliver"],
+      bodyParts3dSystem: "metabolic",
+    } as const;
+    const biliary = {
+      hraGroups: ["gallbladder", "gallbladderducts", "ductsgallbladder"],
+      bodyParts3dSystem: "metabolic",
+    } as const;
     expect(
       Object.fromEntries(
         EXTRA_LABS.map((lab) => [lab.loincCode, regionsAnatomy(lab.regionIds)]),
@@ -73,10 +88,14 @@ describe("lab values outside Anchor", () => {
       "38483-4": nothing,
       "14959-1": kidney,
       "5804-0": kidney,
+      // Alkaline phosphatase comes from bone too.
+      "6768-6": { targets: [liver, biliary, REGION_ANATOMY.bone.target!] },
+      "1975-2": { targets: [liver, biliary] },
+      "1751-7": { targets: [liver] },
     });
   });
 
-  test("every row names an organ the atlas groups know, and the kidney's page lists them all", () => {
+  test("every row names an organ the atlas groups know, and that organ's page lists it", () => {
     expect(EXTRA_LABS.filter((lab) => systemForGroup(lab.organ) === null)).toEqual([]);
     expect(extraLabRowIdsOf(["kidney", "renalpelvis"])).toEqual([
       "lab:33914-3",
@@ -86,29 +105,61 @@ describe("lab values outside Anchor", () => {
       "lab:14959-1",
       "lab:5804-0",
     ]);
-    expect(extraLabRowIdsOf(["liver"])).toEqual([]);
+    expect(extraLabRowIdsOf(["liver", "liverducts", "ductsliver"])).toEqual([
+      "lab:6768-6",
+      "lab:1975-2",
+      "lab:1751-7",
+    ]);
+    // The bile ducts and bone light, but this table files each value under one organ.
+    expect(extraLabRowIdsOf(["gallbladder"])).toEqual([]);
     // Creatinine sits with the kidney in both tables.
     expect(ORGAN_MAP.find((entry) => entry.loinc === "2160-0")?.organ).toBe("kidney");
     expect(extraLabByLoinc("38483-4")?.organ).toBe("kidney");
   });
 
-  test("one value has a published range: sourced, in the code's unit, for any adult", () => {
-    const ranged = EXTRA_LABS.filter((lab) => lab.interval);
+  test("three values have published ranges: sourced, in the code's unit, for adults", () => {
+    const intervals = EXTRA_LABS.flatMap((lab) =>
+      (lab.intervals ?? []).map((interval) => ({ lab, interval })),
+    );
     expect(
-      ranged.map((lab) => [lab.loincCode, lab.interval?.low, lab.interval?.high]),
-    ).toEqual([["14959-1", null, 30]]);
-    for (const { interval, unitUcum } of ranged) {
-      expect(interval?.unitUcum).toBe(unitUcum);
-      expect(interval?.issuer).toBe("IMD Labor Berlin-Potsdam");
-      expect(interval?.sourceUrl).toStartWith("https://www.imd-berlin.de/");
-      expect(interval?.retrievedAt).toBe("2026-12-29");
-      // The row is built without a person's sex, age or timing, so the range may ask for none.
-      expect(parsePopulation(interval!.population)).toEqual({
-        sex: null,
-        age: null,
-        qualifier: null,
-      });
+      intervals.map(({ interval }) => [
+        interval.id,
+        interval.low,
+        interval.high,
+        interval.referenceRangeText,
+      ]),
+    ).toEqual([
+      ["lab:14959-1:general_adult", null, 30, "< 30"],
+      ["lab:6768-6:male", 40.2, 130, "40,2 - 130"],
+      ["lab:6768-6:female", 55, 105, "55 - 105"],
+      ["lab:1975-2:general_adult", 0.12, 1.23, "0,12 - 1,23"],
+    ]);
+    for (const { lab, interval } of intervals) {
+      expect(interval.biomarkerId).toBe(`lab:${lab.loincCode}`);
+      expect(interval.unitUcum).toBe(lab.unitUcum);
+      expect(interval.issuer).toBe("IMD Labor Berlin-Potsdam");
+      expect(interval.sourceUrl).toStartWith("https://www.imd-berlin.de/");
+      expect(interval.retrievedAt).toBe("2026-12-29");
+      expect(parsePopulation(interval.population)).not.toBeNull();
     }
+  });
+
+  test("alkaline phosphatase's range is chosen by sex, and by nothing else", () => {
+    const ranges = extraLabByLoinc("6768-6")?.intervals ?? [];
+    expect(rangeChoiceOf(ranges)).toEqual({ kind: "depends", on: ["sex"] });
+    expect(rangeChoiceOf(ranges, { ageYears: 40 })).toEqual({
+      kind: "depends",
+      on: ["sex"],
+    });
+    expect(rangeChoiceOf(ranges, { sex: "male" })).toEqual({
+      kind: "range",
+      interval: ranges[0]!,
+    });
+    expect(rangeChoiceOf(ranges, { sex: "female" })).toEqual({
+      kind: "range",
+      interval: ranges[1]!,
+    });
+    expect(rangeChoiceOf([])).toEqual({ kind: "none" });
   });
 
   test("a row is found by its code, and Anchor's own creatinine is not here", () => {

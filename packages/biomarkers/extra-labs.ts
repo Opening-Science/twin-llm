@@ -9,7 +9,9 @@
  * two of its three providers offer it. The workbook's Exclusions sheet leaves
  * out urea (Harnstoff, BM-137) and the urine test strip (Urinstatus, BM-388) on
  * that rule, and its pool of 422 markers has no filtration rate at all. Of the
- * kidney panel it keeps creatinine in serum or plasma (BM-436, `2160-0`).
+ * kidney panel it keeps creatinine in serum or plasma (BM-436, `2160-0`). The
+ * same rule leaves out alkaline phosphatase (BM-007) and bilirubin (BM-056),
+ * each offered by one provider; the pool has no albumin.
  *
  * What a row carries, and what it does not:
  * - the LOINC code and name as the cohort's records write them
@@ -25,15 +27,15 @@
  *   creatinine in blood here lights nothing either, and the kidney's page still
  *   lists both;
  * - no body system: TwinLLM never assigns one (open-twin D12, D14);
- * - a reference interval only where a published one is for the same quantity,
- *   sample and unit, with its issuer, source and retrieval date, as Anchor
- *   records them. One value has one; the others are shown without a position
- *   (docs/biomarkers.md says why for each).
+ * - reference intervals only where published ones are for the same quantity,
+ *   sample and unit, with their issuer, source and retrieval date, as Anchor
+ *   records them. Three values have them; the others are shown without a
+ *   position (docs/biomarkers.md says why for each).
  */
 import { type AnchorRegionId, type ReferenceInterval } from "./anchor-layer";
 
 /** The groups the rows were added in, and the order they are listed in. */
-export const EXTRA_LAB_SETS = ["filtration", "blood", "urine"] as const;
+export const EXTRA_LAB_SETS = ["filtration", "blood", "urine", "liver"] as const;
 
 export type ExtraLabSet = (typeof EXTRA_LAB_SETS)[number];
 
@@ -50,29 +52,67 @@ export type ExtraLab = Readonly<{
   set: ExtraLabSet;
   /** What the code's own name says about the method, in plain words. */
   method?: string;
-  /** The published range for adults, when one fits; it needs no sex, age or timing. */
-  interval?: ReferenceInterval;
+  /** The published ranges for adults that fit the code, one per population. */
+  intervals?: readonly ReferenceInterval[];
 }>;
 
-/**
- * "Albumin im Harn bez. auf Crea im H.", adults, men and women: < 30 mg/g
- * creatinine (page 29 of the PDF, Stand 28.09.2015). A "<" bound is stored as
- * the upper bound, as Anchor stores its own from this document.
- */
-const URINE_ALBUMIN_RATIO_INTERVAL: ReferenceInterval = {
-  id: "lab:14959-1:general_adult",
-  biomarkerId: "lab:14959-1",
+/** A range from "Referenzbereiche Standort Potsdam" (Stand 28.09.2015), adults' tables. */
+const imdPotsdam = (
+  loincCode: string,
+  range: Pick<
+    ReferenceInterval,
+    "population" | "low" | "high" | "unitUcum" | "referenceRangeText"
+  >,
+): ReferenceInterval => ({
+  id: `lab:${loincCode}:${range.population}`,
+  biomarkerId: `lab:${loincCode}`,
   issuer: "IMD Labor Berlin-Potsdam",
   sourceUrl:
     "https://www.imd-berlin.de/fileadmin/user_upload/leistungsverzeichnis_druck/09a_Referenzbereiche_Standort_Potsdam.pdf",
   retrievedAt: "2026-12-29",
+  blocked: false,
+  ...range,
+});
+
+/**
+ * "Albumin im Harn bez. auf Crea im H.", men and women: < 30 mg/g creatinine
+ * (page 29 of the PDF). A "<" bound is stored as the upper bound, as Anchor
+ * stores its own from this document.
+ */
+const URINE_ALBUMIN_RATIO_INTERVAL = imdPotsdam("14959-1", {
   population: "general_adult",
   low: null,
   high: 30,
   unitUcum: "mg/g",
   referenceRangeText: "< 30",
-  blocked: false,
-};
+});
+
+/** "Bilirubin, gesamt", the same for men and women (page 1 of the PDF). */
+const BILIRUBIN_INTERVAL = imdPotsdam("1975-2", {
+  population: "general_adult",
+  low: 0.12,
+  high: 1.23,
+  unitUcum: "mg/dL",
+  referenceRangeText: "0,12 - 1,23",
+});
+
+/** "Phosphatase, alkalische (AP)", men and women apart (page 3 of the PDF). */
+const ALKALINE_PHOSPHATASE_INTERVALS = [
+  imdPotsdam("6768-6", {
+    population: "male",
+    low: 40.2,
+    high: 130,
+    unitUcum: "U/L",
+    referenceRangeText: "40,2 - 130",
+  }),
+  imdPotsdam("6768-6", {
+    population: "female",
+    low: 55,
+    high: 105,
+    unitUcum: "U/L",
+    referenceRangeText: "55 - 105",
+  }),
+];
 
 export const EXTRA_LABS: readonly ExtraLab[] = [
   {
@@ -117,7 +157,7 @@ export const EXTRA_LABS: readonly ExtraLab[] = [
     regionIds: ["kidney"],
     organ: "kidney",
     set: "urine",
-    interval: URINE_ALBUMIN_RATIO_INTERVAL,
+    intervals: [URINE_ALBUMIN_RATIO_INTERVAL],
   },
   {
     loincCode: "5804-0",
@@ -127,6 +167,33 @@ export const EXTRA_LABS: readonly ExtraLab[] = [
     organ: "kidney",
     set: "urine",
     method: "By test strip",
+  },
+  // Made in the liver, its bile ducts and bone.
+  {
+    loincCode: "6768-6",
+    loincDisplay: "Alkaline phosphatase [Enzymatic activity/volume] in Serum or Plasma",
+    unitUcum: "U/L",
+    regionIds: ["liver", "biliary", "bone"],
+    organ: "liver",
+    set: "liver",
+    intervals: ALKALINE_PHOSPHATASE_INTERVALS,
+  },
+  {
+    loincCode: "1975-2",
+    loincDisplay: "Bilirubin.total [Mass/volume] in Serum or Plasma",
+    unitUcum: "mg/dL",
+    regionIds: ["liver", "biliary"],
+    organ: "liver",
+    set: "liver",
+    intervals: [BILIRUBIN_INTERVAL],
+  },
+  {
+    loincCode: "1751-7",
+    loincDisplay: "Albumin [Mass/volume] in Serum or Plasma",
+    unitUcum: "g/dL",
+    regionIds: ["liver"],
+    organ: "liver",
+    set: "liver",
   },
 ];
 

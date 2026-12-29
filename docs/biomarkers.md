@@ -266,7 +266,7 @@ nothing is coloured, since the twin has no position colours.
 
 | Organ         | HRA group        | Markers                                                                                                                   | Note                                                                                                                                                            |
 | ------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Liver         | liver            | GPT (ALAT) 1742-6, GOT (ASAT) 1920-8, Gamma-GT (GGT) 2324-2                                                               | Anchor region liver. Bilirubin and albumin are not in Anchor v3.                                                                                                |
+| Liver         | liver            | GPT (ALAT) 1742-6, GOT (ASAT) 1920-8, Gamma-GT (GGT) 2324-2                                                               | Anchor region liver. Bilirubin and albumin are not in Anchor v3; see "Lab values outside Anchor".                                                               |
 | Kidney        | kidney           | Kreatinin 2160-0                                                                                                          | Anchor region kidney. D12 keeps its row from lighting; the card line is text only. No eGFR or urea in Anchor v3.                                                |
 | Pancreas      | pancreas         | HbA1c 4548-4, Glukose 1558-6                                                                                              | Anchor region metabolic_glycemic, flagged "region assigned by override, confirm"; Anchor's organ wording for HbA1c says pancreatic, for glucose only metabolic. |
 | Blood vessels | bloodvasculature | Cholesterin (gesamt) 2093-3, HDL-Cholesterin 2085-9, LDL-Cholesterin 2089-1, Triglyceride 2571-8, Lipoprotein (a) 10835-7 | Anchor region vasculature. LDL and Lp(a) have no reference interval, so they never set a position.                                                              |
@@ -299,45 +299,63 @@ organ's page can show what the record holds for that organ.
   two of its three providers offer it. The workbook's Exclusions sheet leaves out
   urea (Harnstoff, BM-137) and the urine test strip (Urinstatus, BM-388) on that
   rule, and its pool of 422 markers has no filtration rate. Of the kidney panel it
-  keeps creatinine in serum or plasma (BM-436).
+  keeps creatinine in serum or plasma (BM-436). The same rule leaves out alkaline
+  phosphatase (BM-007) and bilirubin (BM-056), each offered by one provider; the
+  pool has no albumin.
 - **What a row carries:** the LOINC code and name as the cohort writes them, the
   UCUM unit of the code's property, and Anchor region ids. The regions are read
   through the region table above, so a row lights what an Anchor marker of that
   region lights. No body system is assigned (D12, D14). Of these
   values D12 names only creatinine. That urea nitrogen, the filtration rate and the
-  urine values light the kidney is TwinLLM's own choice.
+  urine values light the kidney is TwinLLM's own choice, and so are the liver
+  values' regions: liver and biliary for bilirubin, as Anchor has for Gamma-GT; the
+  same two and bone for alkaline phosphatase, which bone makes too; liver for albumin.
 - **Its organ:** each row also names the one organ whose page lists it, as an HRA
   organ-group key, like the organ table above (`extraLabRowIdsOf`). Lighting and
   listing differ for creatinine in blood: D12 gives Anchor's creatinine no single
   body location, so this row lights nothing either, and the kidney's page lists
   both.
-- **One published range:** the urine albumin to creatinine ratio, below 30 mg/g
-  creatinine for adults, men and women (IMD Labor Berlin-Potsdam, "Referenzbereiche
-  Standort Potsdam", Stand 28.09.2015, page 29 of the PDF, retrieved 2026-12-29;
+- **Range of the urine albumin to creatinine ratio:** below 30 mg/g creatinine for
+  adults, men and women (IMD Labor Berlin-Potsdam, "Referenzbereiche Standort
+  Potsdam", Stand 28.09.2015, page 29 of the PDF, retrieved 2026-12-29;
   Anchor takes 16 of its intervals from the same document). The bound is stored and
   shown as `≤ 30`, as Anchor does with a "<" bound. The same document prints < 20
   mg/g for adults as a comparison line in its children's table (page 31); the
   adults' table is the one used.
-- **No range for the other five, so no position:** the document has nothing that
+- **Ranges of the liver values:** the same document gives total bilirubin as 0.12 to 1.23
+  mg/dl for men and women (page 1) and alkaline phosphatase as 40.2 to 130 U/l for
+  men and 55 to 105 U/l for women (page 3). A row is built without the person's sex,
+  so alkaline phosphatase says its range depends on sex and gets no position. Beside
+  bilirubin's other column, 2 to 21, the document prints mmol/l; the two columns
+  agree only as µmol/l, so that is read as a misprint, and the mg/dl column is the
+  one used. Anchor's workbook holds newer ranges from IMD Berlin's catalogue of 2025 for
+  both, outside its core set: RI-006, 40 to 150 U/l over 20 years, and RI-015, 0.2 to
+  1.2 mg/dl over 18. They are not used: that document no longer opens at its
+  address, so they cannot be checked, and they ask for an age.
+- **No range for the other six, so no position:** the document has nothing that
   fits. It lists creatinine clearance by age, not a filtration rate estimated with
   the MDRD formula; urea, not urea nitrogen; creatinine without saying it is for
-  whole blood; and total protein in urine (23 to 100 mg/l), but not for a test
-  strip. A range is added only with its issuer, source and retrieval date, as
-  Anchor records them.
+  whole blood; total protein in urine (23 to 100 mg/l), but not for a test strip;
+  and albumin in blood only as a share of all protein (electrophoresis, in %). A
+  range is added only with its issuer, source and retrieval date, as Anchor records
+  them. The laboratory calls its ranges dependent on the method and for orientation.
 - **Units:** a reading shows in the unit it was recorded in and nothing is
   converted. Where that is not the code's unit, the row says so.
 - **Never both:** a code that Anchor comes to list leaves this table.
   `extra-labs.test.ts` fails until it does, and the read returns it as an Anchor
   value only.
 
-| Set        | Code      | Name shown                        | Unit of the code   | In `synthea-v4-seed42`                                              | Lights               | Organ  |
-| ---------- | --------- | --------------------------------- | ------------------ | ------------------------------------------------------------------- | -------------------- | ------ |
-| Filtration | `33914-3` | eGFR                              | `mL/min/{1.73_m2}` | 26 people, 907 readings: 453 in the code's unit and 454 in `mL/min` | kidney, renal pelvis | kidney |
-| Blood      | `3094-0`  | Urea nitrogen                     | `mg/dL`            | 18 people, 537 readings                                             | kidney, renal pelvis | kidney |
-| Blood      | `6299-2`  | Urea nitrogen in blood            | `mg/dL`            | 33 people, 696 readings                                             | kidney, renal pelvis | kidney |
-| Blood      | `38483-4` | Creatinine in blood               | `mg/dL`            | 33 people, 696 readings                                             | nothing (D12)        | kidney |
-| Urine      | `14959-1` | Urine albumin to creatinine ratio | `mg/g`             | 5 people, 49 readings                                               | kidney, renal pelvis | kidney |
-| Urine      | `5804-0`  | Protein in urine, amount          | `mg/dL`            | 11 people, 603 readings                                             | kidney, renal pelvis | kidney |
+| Set        | Code      | Name shown                        | Unit of the code   | In `synthea-v4-seed42`                                              | Lights                   | Organ  |
+| ---------- | --------- | --------------------------------- | ------------------ | ------------------------------------------------------------------- | ------------------------ | ------ |
+| Filtration | `33914-3` | eGFR                              | `mL/min/{1.73_m2}` | 26 people, 907 readings: 453 in the code's unit and 454 in `mL/min` | kidney, renal pelvis     | kidney |
+| Blood      | `3094-0`  | Urea nitrogen                     | `mg/dL`            | 18 people, 537 readings                                             | kidney, renal pelvis     | kidney |
+| Blood      | `6299-2`  | Urea nitrogen in blood            | `mg/dL`            | 33 people, 696 readings                                             | kidney, renal pelvis     | kidney |
+| Blood      | `38483-4` | Creatinine in blood               | `mg/dL`            | 33 people, 696 readings                                             | nothing (D12)            | kidney |
+| Urine      | `14959-1` | Urine albumin to creatinine ratio | `mg/g`             | 5 people, 49 readings                                               | kidney, renal pelvis     | kidney |
+| Urine      | `5804-0`  | Protein in urine, amount          | `mg/dL`            | 11 people, 603 readings                                             | kidney, renal pelvis     | kidney |
+| Liver      | `6768-6`  | Alkaline phosphatase              | `U/L`              | 22 people, 448 readings                                             | liver, gallbladder, bone | liver  |
+| Liver      | `1975-2`  | Bilirubin                         | `mg/dL`            | 22 people, 448 readings                                             | liver, gallbladder       | liver  |
+| Liver      | `1751-7`  | Albumin                           | `g/dL`             | 22 people, 448 readings                                             | liver                    | liver  |
 
 Urea nitrogen is not urea: Anchor's workbook names urea (Harnstoff, in mg/dl), a
 different quantity, and nothing is converted. The workbook does hold intervals for
@@ -350,7 +368,10 @@ blood.
 Left out for now, though the cohort holds them: the rest of the urine test strip
 (glucose, ketones, bilirubin, pH and specific gravity, the last two written in two
 different units), the test strip's yes-or-no results and the urine sediment, which
-are not numbers, and the weight lost in a dialysis session (`74006-8`).
+are not numbers, and the weight lost in a dialysis session (`74006-8`). For the
+liver: globulin (`10834-0`), which is mostly made by immune cells, and the clotting
+values (INR `6301-6`, prothrombin time `5902-2`), whose range is another one for
+people on blood thinners.
 
 The counts are from the cohort's 37 patient files (content checksum
 `f4941fab…`, the cohort `evaluation/cohort-codes.v1.json` names), read on 28 Dec 2026. The names shown are the short names in
