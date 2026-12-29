@@ -119,6 +119,7 @@ import {
   VIEW_LABEL,
 } from "./environment/environment-copy";
 import { PartCard, PickDot, ProjectAnchor } from "./environment/pick-card";
+import { pickedPartHref } from "./organ/organ-page";
 import { IDLE_STATUS, type LiveStatus } from "./live/live-conditioning";
 import { LiveLines } from "./live/live-lines";
 import { heartAnimationRate } from "./live/heart-rate-control";
@@ -1704,6 +1705,11 @@ export const BodyLoopAvatar = ({
       // In a chat card nothing keeps the picture in sight, so the card stays where it is.
       reveal={hero}
       organsOn={organsOn}
+      pageHref={
+        picked.target.kind === "part"
+          ? pickedPartHref(picked.target.group, anatomy.state.atlasId)
+          : null
+      }
       onSelectRow={(id) => {
         biomarkers.onSelect(id);
         // The row and its notes are on the Biomarkers tab, so the panel shows it.

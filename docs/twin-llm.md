@@ -47,7 +47,7 @@ A person who has not finished or skipped setup and has no thread yet is sent fro
 
 1. **What brings you here**: roles (researcher, clinician-researcher, self-tracker, student) and the synthetic demo cohort or own data. Tailors the starter questions.
 2. **Connect your data**: Oura, Whoop, Google Health, BodyLoop and Ark with their real state. Link opens the same authorize route as Connectors; setups that need more go to the Connectors page.
-3. **Knowledge sources**: guideline passages, OpenTwin knowledge notes, the synthetic cohort tools and GBD, with a switch per group and per source. A source that is off loses its chat tools and its line in the system prompt. Trends and baselines need Subjects and observations (they take its `subject_ref` values), so turning records off turns them off too. Sources that cannot answer on this server (empty index, personal mode, GBD pending) show why instead of a switch.
+3. **Choose your features**: the feature switches in their groups ("Your health data", "What chat may use", "Goes online"), the same rows as Settings ([feature-switches.md](feature-switches.md#where-the-switches-show)). A group opens in place and says how many of its features are on; each switch has one plain line. A feature that is off loses its chat tools and its line in the system prompt. The synthetic cohort is one switch for its records and its trends, because trends need the records. A feature that cannot answer on this server (empty index, personal mode, no disease figures imported) is left out, with one line saying more will show once set up.
 4. **Where your data goes**: the env-driven provider setting, read-only, and what leaves this machine ([providers.md](providers.md#what-leaves-the-host)).
 5. **What do you want to explore**: a hint under the box says to leave out personal details and where the text goes. Three starter questions from the configured model, or fixed starters per role when the call fails or takes over 40 s. Picking one opens a new thread on the default models.
 
@@ -61,6 +61,8 @@ Every empty thread, new or saved, incognito or not, shows up to five question ch
 - `DATA_MODE=personal`: the linked Oura, Whoop and Google Health snapshots, read with `wearable_coverage` (the same coverage maths, over the snapshot's keys).
 
 Families with the most readings come first, ties in a fixed order. A trend question needs three readings, otherwise it asks for the latest value. Labs only ask for the latest value. With ten or more readings the busiest family that can be drawn also gets a chart question, last. Both reads are audited like any tool call, with the actor as session, so each empty thread opened adds one audit row. A subject with no rows, or nothing linked, gets no chips. A chip writes its short question into the prompt and does not send it; sent unchanged or with text added after it, the model gets the grounded prompt (with the added text), and any other change is sent as typed (#480). The chips go the moment the first turn starts, in any mode (#454).
+
+The route asks the "Suggested questions" feature switch first (`docs/feature-switches.md`). Off means an empty answer: no subject is looked up, no coverage is read and no audit row is written, so the chips do not show. Nobody can switch it off on screen yet; the switch appears with the other chat switches.
 
 ## LLM providers
 

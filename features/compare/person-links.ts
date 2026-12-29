@@ -8,6 +8,8 @@
  * ref outside it, a real person's included, never gets a link.
  */
 
+import { decoratedRuns } from "@/infrastructure/rich-text";
+
 import type { ToolCard } from "./conversation";
 
 /** A tool call of the turn, as streamed or stored. */
@@ -168,10 +170,15 @@ export const splitPeople = (run: string, people: LinkedPeople): PersonPiece[] =>
   return pieces;
 };
 
-/** Whether `text` writes `ref` where the answer would draw it as a link. */
+/**
+ * Whether `text` writes `ref` where the answer would draw it as a link. Read
+ * run by run as the answer's renderer hands them out, because it never draws
+ * a link inside code or inside another link's label: `subject_ref=<ref>` as
+ * code stays code.
+ */
 export const writesRef = (text: string, ref: string): boolean => {
   const one: LinkedPeople = new Map([[ref.toLowerCase(), { ref, label: "" }]]);
-  return splitPeople(withoutCodeAroundRefs(text, one), one).some(
-    (piece) => piece.kind === "person",
+  return decoratedRuns(withoutCodeAroundRefs(text, one)).some((run) =>
+    splitPeople(run, one).some((piece) => piece.kind === "person"),
   );
 };

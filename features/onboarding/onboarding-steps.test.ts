@@ -57,10 +57,16 @@ describe("onboarding steps", () => {
     });
     expect(long.answers.interest.length).toBe(500);
     const sources = onboardingReducer(start, {
-      type: "set-disabled-sources",
-      disabled: ["gbd", "gbd", "guidelines"],
+      type: "set-features",
+      features: {
+        disabledSources: ["gbd", "gbd", "guidelines"],
+        liveSources: [],
+        twinNotesOff: true,
+      },
     });
     expect(sources.answers.disabledSources).toEqual(["guidelines", "gbd"]);
+    expect(sources.answers.twinNotesOff).toBe(true);
+    expect(sources.answers.roles).toEqual(start.answers.roles);
   });
 
   test("stored rows are cleaned on read", () => {
@@ -71,6 +77,7 @@ describe("onboarding steps", () => {
         interest: null,
         disabledSources: ["pubmed", "gbd"],
         liveSources: ["uniprot", "ensembl"],
+        twinNotesOff: "yes",
       }),
     ).toEqual({
       roles: ["researcher", "student"],
@@ -78,7 +85,9 @@ describe("onboarding steps", () => {
       interest: "",
       disabledSources: ["gbd"],
       liveSources: ["ensembl"],
+      twinNotesOff: false,
     });
+    expect(normaliseAnswers({ twinNotesOff: true }).twinNotesOff).toBe(true);
     expect(clampStep(9)).toBe(4);
     expect(clampStep(-2)).toBe(0);
     expect(clampStep(1.5)).toBe(0);
@@ -90,7 +99,14 @@ describe("live public lookups in the first-run flow (#6)", () => {
     expect(normaliseAnswers({}).liveSources).toEqual([]);
     const state = onboardingReducer(
       { step: 2, answers: normaliseAnswers({}) },
-      { type: "set-live-sources", enabled: ["ensembl", "pubmed", "ensembl"] },
+      {
+        type: "set-features",
+        features: {
+          disabledSources: normaliseAnswers({}).disabledSources,
+          liveSources: ["ensembl", "pubmed", "ensembl"],
+          twinNotesOff: false,
+        },
+      },
     );
     expect(state).toEqual({
       step: 2,

@@ -23,6 +23,7 @@ profiles. These are population estimates, never a statement about the person ask
    number for it and do not guess one.
 5. Say nothing about what a figure means for the person, and give no advice.
 
-If `gbd_profile` is not offered, say that no GBD results are imported on this machine
-(they are imported with `bun run gbd:import`) and stop. If it refuses a place as unknown
-or ambiguous, say so and name the options it gives.
+If `gbd_profile` is not offered, say that World disease figures is off in Settings or
+that no GBD results are imported on this machine (they are imported on Customize · Data or
+with `bun run gbd:import`), and stop. If it refuses a place as unknown or ambiguous, say
+so and name the options it gives.

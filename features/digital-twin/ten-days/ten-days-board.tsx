@@ -16,8 +16,17 @@ import { ChartDataSource } from "../shared/chart-data-source";
 import { CalendarLegend, nightlySentence } from "../shared/kit-day-cards";
 import { YOUR_DAY_COPY, YOUR_TEN_DAYS_COPY } from "../twin-page-copy";
 import { SLEEP_CHART_ID, type YourDayChartId } from "../day/charts/your-day-charts";
-import { rangeCardActions, RangeMetricCard } from "../day/range/range-metric-card";
-import { type RangeCardsView, type RangeMetric } from "../day/range/range-metrics";
+import {
+  pickBucket,
+  rangeCardActions,
+  RangeMetricCard,
+} from "../day/range/range-metric-card";
+import {
+  type PickDay,
+  type RangeCardsView,
+  type RangeMetric,
+} from "../day/range/range-metrics";
+import { ChartPulse } from "../day/chart-pulse";
 import { type DayCards } from "@/packages/query-tools/replay/sleep-cards";
 import { bucketOf, bucketValues, rangeBuckets } from "../day/range/range-buckets";
 
@@ -106,6 +115,8 @@ const NightlyCard = ({
   unit,
   lastOnRecord,
   headerAction,
+  onPickDay,
+  times,
 }: Readonly<{
   nights: readonly NightSummary[];
   selected: number;
@@ -115,6 +126,9 @@ const NightlyCard = ({
   unit: string;
   lastOnRecord: string;
   headerAction?: ReactNode;
+  onPickDay?: PickDay;
+  /** When each night's reading was taken, so a bar moves the replay to it. */
+  times?: readonly (string | null)[];
 }>) => {
   const night = nights[selected]!;
   const value = valueOf(night, keyName);
@@ -167,7 +181,9 @@ const NightlyCard = ({
           unit,
         }}
         axis={[shortDay(nights[0]!.day), shortDay(nights.at(-1)!.day)]}
+        onPick={pickBucket(buckets, onPickDay, times)}
       />
+      {onPickDay && <p className="sr-only">{YOUR_DAY_COPY.range.barHint}</p>}
     </InsightCard>
   );
 };
@@ -175,7 +191,12 @@ const NightlyCard = ({
 const WeekCard = ({
   cards,
   headerAction,
-}: Readonly<{ cards: readonly RangeDayCards[]; headerAction?: ReactNode }>) => {
+  onPickDay,
+}: Readonly<{
+  cards: readonly RangeDayCards[];
+  headerAction?: ReactNode;
+  onPickDay?: PickDay;
+}>) => {
   const totals = cards.map((one) => one.stepsTotal);
   const present = totals.filter((value): value is number => value !== null);
   const average =
@@ -208,7 +229,12 @@ const WeekCard = ({
         caption={COPY.averageSteps}
         hero={average === null ? EMPTY_VALUE : formatNumber(average, 0)}
         letters={cards.map((one) => longWeekday(one.day)[0]!)}
+        onPick={pickBucket(
+          cards.map(({ day }) => ({ first: day })),
+          onPickDay,
+        )}
       />
+      {onPickDay && <p className="sr-only">{YOUR_DAY_COPY.range.barHint}</p>}
     </InsightCard>
   );
 };
@@ -228,6 +254,7 @@ const TrendCard = ({
   how,
   note,
   headerAction,
+  onPickDay,
 }: Readonly<{
   category: Category;
   label: string;
@@ -240,6 +267,7 @@ const TrendCard = ({
   /** How the measure is worked out, for the info button. */
   note: string;
   headerAction?: ReactNode;
+  onPickDay?: PickDay;
 }>) => {
   const buckets = rangeBuckets(days);
   const weekly = buckets.length < days.length;
@@ -284,7 +312,9 @@ const TrendCard = ({
           unit,
         }}
         axis={[shortDay(days[0]!), shortDay(days.at(-1)!)]}
+        onPick={pickBucket(buckets, onPickDay)}
       />
+      {onPickDay && <p className="sr-only">{YOUR_DAY_COPY.range.barHint}</p>}
     </InsightCard>
   );
 };
@@ -400,7 +430,7 @@ export const TenDaysBoard = ({
   cardAction?: RangeCardsView["cardAction"];
   emptyText?: string;
   currentDay: string;
-  onPickDay: (day: string) => void;
+  onPickDay: PickDay;
 }>) => {
   const days = nights.map((night) => night.day);
   const selected = Math.max(0, days.indexOf(currentDay));
@@ -434,6 +464,7 @@ export const TenDaysBoard = ({
         how="mean"
         note={COPY.note.scoreTrend}
         headerAction={remove(metric)}
+        onPickDay={onPickDay}
       />
     ) : metric.id === "resting_heart_rate" || metric.id === "hrv_rmssd" ? (
       <NightlyCard
@@ -445,10 +476,12 @@ export const TenDaysBoard = ({
         unit={metric.id === "hrv_rmssd" ? "ms" : "bpm"}
         lastOnRecord={lastOnRecord}
         headerAction={remove(metric)}
+        onPickDay={onPickDay}
+        times={metric.times}
       />
     ) : metric.id === "steps" ? (
       days.length === 7 ? (
-        <WeekCard cards={cards} headerAction={remove(metric)} />
+        <WeekCard cards={cards} headerAction={remove(metric)} onPickDay={onPickDay} />
       ) : (
         <TrendCard
           category="steps"
@@ -465,6 +498,7 @@ export const TenDaysBoard = ({
           how="mean"
           note={COPY.note.stepsTrend}
           headerAction={remove(metric)}
+          onPickDay={onPickDay}
         />
       )
     ) : (
@@ -473,6 +507,7 @@ export const TenDaysBoard = ({
         days={days}
         selected={selected}
         headerAction={remove(metric)}
+        onPickDay={onPickDay}
       />
     );
   const shown = chartIds.flatMap((id) => metrics.filter((metric) => metric.id === id));
@@ -486,7 +521,7 @@ export const TenDaysBoard = ({
         <CalendarCard calendar={calendar} selectedDay={night.day} onPick={onPickDay} />
         {shown.map((metric) => (
           <div key={metric.id} className="min-w-0">
-            {cardFor(metric)}
+            <ChartPulse id={metric.id}>{cardFor(metric)}</ChartPulse>
           </div>
         ))}
         {shown.length === 0 && (

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { RichText } from "./rich-text";
+import { decoratedRuns, RichText } from "./rich-text";
 
 const render = (text: string): string =>
   renderToStaticMarkup(createElement(RichText, { text }));
@@ -142,5 +142,46 @@ describe("RichText blocks", () => {
 
   test("empty text renders nothing", () => {
     expect(render("\n\n")).toBe("");
+  });
+});
+
+describe("decoratedRuns", () => {
+  test("gives the text a decorator sees: not code, not a link's label or address", () => {
+    expect(decoratedRuns("One `two` three [four](https://example.org/five) six")).toEqual(
+      ["One ", " three ", " six"],
+    );
+    expect(decoratedRuns("`only code`")).toEqual([]);
+    expect(decoratedRuns("")).toEqual([]);
+  });
+
+  test("reaches into bold, italic, lists, headings, tables and quotes, as the renderer does", () => {
+    expect(decoratedRuns("**bold** and *soft*")).toEqual(["bold", " and ", "soft"]);
+    expect(decoratedRuns("# Head\n\n- one\n- `x` two\n\n> quoted `y` text")).toEqual([
+      "Head",
+      "one",
+      " two",
+      "quoted ",
+      " text",
+    ]);
+    expect(decoratedRuns("| A | B |\n| --- | --- |\n| c | `d` |")).toEqual([
+      "A",
+      "B",
+      "c",
+    ]);
+  });
+
+  test("hands out the same runs the drawn text is given", () => {
+    const text = "Read **this** and `that`, then [here](https://example.org).\n\n- more";
+    const seen: string[] = [];
+    renderToStaticMarkup(
+      createElement(RichText, {
+        text,
+        decorate: (run: string) => {
+          seen.push(run);
+          return [run];
+        },
+      }),
+    );
+    expect(decoratedRuns(text)).toEqual(seen);
   });
 });

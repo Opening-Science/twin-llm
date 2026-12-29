@@ -29,6 +29,7 @@ import { type GlucoseStatus } from "../anatomy/glucose-flow";
 import { type Picked } from "../environment/pick-part";
 import { WALK_SURFACE_ATTR } from "../environment/walk-controls";
 import { type AtlasGlowCue } from "../replay/replay-glow-cues";
+import { type AtlasOrganCue } from "../replay/replay-organ-cues";
 import { isBoneGroup, organGroups, yourDayOrgan } from "./your-day-organs";
 import {
   ContextLossWatcher,
@@ -73,6 +74,9 @@ const BONE_LAYERS = { muscle: false, skeleton: true, organs: false } as const;
 const NO_HIDDEN_SYSTEMS = [] as const;
 const NO_PARTICLE_MODELS = [] as const;
 const NO_GLOW_CUES: readonly AtlasGlowCue[] = [];
+const NO_ORGAN_CUES: readonly AtlasOrganCue[] = [];
+/** The organ groups of no atlas: loading, failed or lost. */
+const NO_GROUPS: ReadonlySet<string> = new Set();
 /** The camera's focus while the body is apart and nothing is picked, and how far it steps back. */
 const APART_VIEW = "apart";
 const APART_ZOOM = 0.8;
@@ -85,6 +89,7 @@ type ReplayVitals = Readonly<{
   reducedMotion: boolean;
   bpm: number | null;
   glowCues: readonly AtlasGlowCue[];
+  organCues: readonly AtlasOrganCue[];
 }>;
 
 /** The heartbeat, read from `vitals` so a new rate re-renders only this, not the atlas. */
@@ -124,6 +129,8 @@ export type ViewerEffects = Readonly<{
   playing?: boolean;
   /** Atlas glow for the replay's current time, from the picked charts' cues. */
   glowCues?: readonly AtlasGlowCue[];
+  /** Organ effects for the replay's current time, from the picked charts' cues. */
+  organCues?: readonly AtlasOrganCue[];
   reducedMotion?: boolean;
   bpm?: number | null;
   particles?: readonly ReplayParticleModel[];
@@ -134,7 +141,14 @@ export type ViewerEffects = Readonly<{
   organ?: YourDayOrgan | null;
   onOrgan?: (organ: YourDayOrgan) => void;
   onClearOrgan?: () => void;
+  /**
+   * The organ groups of the atlas drawn: none (an empty set) while one loads,
+   * when none could, or once the graphics context is lost (a reload reports
+   * them again).
+   */
   onOrganAtlas?: (groups: ReadonlySet<string>) => void;
+  /** Whether the body is taken apart, for what the effects outside the view show. */
+  onApart?: (apart: boolean) => void;
 }>;
 
 /** "failed": every atlas failed to load, which a Try again can mend. */
@@ -149,7 +163,9 @@ type ReferenceAtlasProps = Omit<
   | "reducedMotion"
   | "bpm"
   | "glowCues"
+  | "organCues"
   | "onOrganAtlas"
+  | "onApart"
   | "onClearOrgan"
 > &
   Readonly<{
@@ -228,6 +244,7 @@ function ReferenceAtlas({
   // The glow changes only at cue boundaries and on play or pause, not every frame.
   const playing = useLiveValue(vitals, (value) => value.playing);
   const glowCues = useLiveValue(vitals, (value) => value.glowCues);
+  const organCues = useLiveValue(vitals, (value) => value.organCues);
   const [placement, setPlacement] = useState<{
     box: Box3;
     fit: AtlasFit | null;
@@ -513,6 +530,7 @@ function ReferenceAtlas({
         standaloneEffects={organView || showVitals ? renderEffects : undefined}
         // The glow lights organs where they sit, so it waits while the body is apart.
         glowCues={apart ? NO_GLOW_CUES : glowCues}
+        organCues={organCues}
         glowPlaying={playing}
         glowReducedMotion={reducedMotion}
         explode={explode}
@@ -536,6 +554,7 @@ function ReferenceAtlas({
       renderEffects,
       showVitals,
       glowCues,
+      organCues,
       playing,
       reducedMotion,
     ],
@@ -596,9 +615,11 @@ export const YourDayViewer = memo(function YourDayViewer({
   reducedMotion = false,
   bpm = null,
   onOrganAtlas,
+  onApart,
   onClearOrgan,
   organView = true,
   glowCues = NO_GLOW_CUES,
+  organCues = NO_ORGAN_CUES,
   bodySex = null,
   holdAtlas = false,
   atlasRetryRequest = 0,
@@ -630,14 +651,14 @@ export const YourDayViewer = memo(function YourDayViewer({
   const [particleView] = useState(createYourDayParticleView);
   // Values a seek changes go to the canvases through these, not as props.
   const [vitals] = useState(() =>
-    createLiveValue({ playing, reducedMotion, bpm, glowCues }),
+    createLiveValue({ playing, reducedMotion, bpm, glowCues, organCues }),
   );
   const [particleState] = useState(() =>
     createLiveValue({ models: particles, playing, reducedMotion }),
   );
   useLayoutEffect(
-    () => vitals.set({ playing, reducedMotion, bpm, glowCues }),
-    [vitals, playing, reducedMotion, bpm, glowCues],
+    () => vitals.set({ playing, reducedMotion, bpm, glowCues, organCues }),
+    [vitals, playing, reducedMotion, bpm, glowCues, organCues],
   );
   useLayoutEffect(
     () => particleState.set({ models: particles, playing, reducedMotion }),
@@ -700,11 +721,15 @@ export const YourDayViewer = memo(function YourDayViewer({
         setFailed((current) => new Set([...current, organAtlasId]));
         setStatus("loading");
         setHoveredOrgan(null);
+        onOrganAtlas?.(NO_GROUPS);
         return;
       }
       setStatus(load.kind);
-      if (load.kind !== "ready") setHoveredOrgan(null);
-      else
+      if (load.kind !== "ready") {
+        // A new body loading, or none: no captions or dots follow the old one's organs.
+        setHoveredOrgan(null);
+        onOrganAtlas?.(NO_GROUPS);
+      } else
         onOrganAtlas?.(
           new Set(
             load.parts.flatMap(({ group, layer }) =>
@@ -723,7 +748,9 @@ export const YourDayViewer = memo(function YourDayViewer({
     setDrawn(null);
     setContextLost(true);
     setHoveredOrgan(null);
-  }, []);
+    // Nothing is drawn: no "show on body", captions or dots until it is back.
+    onOrganAtlas?.(NO_GROUPS);
+  }, [onOrganAtlas]);
   const onFresh = useCallback(() => setContextLost(false), []);
   const canPick = hraOrgans && atlasEffects.onOrgan !== undefined;
   const message = !webgl
@@ -741,6 +768,9 @@ export const YourDayViewer = memo(function YourDayViewer({
   // Taking the body apart (#935): only while the organs can be picked.
   const [apartWanted, setApartWanted] = useState(false);
   const apart = apartWanted && interactive;
+  useEffect(() => onApart?.(apart), [apart, onApart]);
+  // Gone (another page, a failed atlas), the body is no longer apart.
+  useEffect(() => () => onApart?.(false), [onApart]);
   const hoverLabel = interactive ? hoveredOrgan?.label : undefined;
   const selection = atlasEffects.organ;
   const overlayLabel = selection?.label ?? hoverLabel;

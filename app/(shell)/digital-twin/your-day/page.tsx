@@ -49,9 +49,17 @@ import {
   DEMO_REFERENCE_DAY,
   DEMO_TEN_DAYS,
   DEMO_TIME_ZONE,
+  demoPerson,
   demoReplayDays,
 } from "@/packages/query-tools/replay/demo-days";
 import { localClock } from "@/packages/query-tools/replay/local-time";
+import { type PopulationContext } from "@/packages/biomarkers/population";
+
+/** What a demo person's record says about them for published ranges: age only, no sex. */
+const demoPopulation = (subjectRef: string): PopulationContext => {
+  const age = demoPerson(subjectRef)?.age_years;
+  return typeof age === "number" ? { ageYears: age } : {};
+};
 import { nightSummaries } from "@/packages/query-tools/replay/nights";
 
 const COPY = YOUR_DAY_COPY.personal;
@@ -223,6 +231,8 @@ function SyntheticReplay({ query }: Readonly<{ query: SelectionQuery }>) {
       }
       demoDays={yourDayReplayFixtures(shown)}
       demoIdentity={scope}
+      // The demo person's age is on record, so age-specific ranges can place a value.
+      population={demoPopulation(scope.subject_ref)}
       rangeTimeline={selection.mode === "range" ? demoRangeTimeline(days) : undefined}
       kit={Object.fromEntries(
         shown.flatMap((day) => (kit[day] ? [[day, kit[day]]] : [])),

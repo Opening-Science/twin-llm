@@ -21,11 +21,15 @@ import {
  * `GET /api/chat/suggestions` (SERVER-SPEC 3.9). Always a JSON
  * `{ heading, questions }`, empty when there is nothing to ask or the
  * person is signed out. One coverage read per call, through the query tools,
- * which audit it and enforce the chat's scope. No model is called.
+ * which audit it and enforce the chat's scope. No model is called. With the
+ * "Suggested questions" switch off the answer is empty too, and nothing is
+ * looked up: no subject, no coverage read, no wearable snapshot, no audit row.
  */
 
 export type SuggestionsDeps = Readonly<{
   resolveActorId: () => Promise<string | null>;
+  /** Whether the person switched suggested questions off. Asked before any read. */
+  switchedOff: (actor: string) => Promise<boolean>;
   dataMode: () => "synthetic" | "personal";
   findSubject: (
     requested: string | null,
@@ -102,6 +106,7 @@ export const createSuggestionsHandler =
     try {
       const actor = await deps.resolveActorId();
       if (actor === null) return reply(NO_SUGGESTIONS);
+      if (await deps.switchedOff(actor)) return reply(NO_SUGGESTIONS);
       const scope: SessionScope = { actor, sessionId: actor, mode: deps.dataMode() };
       return reply(
         scope.mode === "synthetic"

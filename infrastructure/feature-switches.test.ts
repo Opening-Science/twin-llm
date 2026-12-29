@@ -31,7 +31,7 @@ describe("the list of feature switches", () => {
     expect(FEATURE_SWITCHES.map((feature) => feature.id)).toEqual([...FEATURE_IDS]);
     expect(new Set(FEATURE_IDS).size).toBe(FEATURE_IDS.length);
     expect(FEATURE_GROUPS.map((group) => featuresOfGroup(group.id).length)).toEqual([
-      8, 10, 4, 6, 2, 3,
+      8, 10, 3, 7, 2, 3,
     ]);
   });
 
@@ -61,7 +61,7 @@ describe("the list of feature switches", () => {
     expect([...live].sort()).toEqual([...LIVE_SOURCE_IDS].sort());
   });
 
-  test("health data, wearable readings, twin notes and everything online are guarded", () => {
+  test("health data, wearable readings, twin notes, disease figures, everything online and the street map are guarded", () => {
     const guarded = FEATURE_SWITCHES.filter((feature) => feature.guarded).map(
       (feature) => feature.id,
     );
@@ -69,7 +69,9 @@ describe("the list of feature switches", () => {
       ...featuresOfGroup("health-data").map((feature) => feature.id),
       "wearable-readings",
       "twin-notes",
+      "disease-figures",
       ...featuresOfGroup("online").map((feature) => feature.id),
+      "street-map",
     ]);
   });
 
@@ -117,7 +119,13 @@ describe("what is on for a person", () => {
   test("someone who never chose has today's behaviour", () => {
     const off = FEATURE_IDS.filter((id) => !featureChosen(id, NO_CHOICES));
     // The opt-in sources and the live lookups start off; all else is on.
-    expect(off).toEqual(["imported-files", "genome", "pubmed", "ensembl"]);
+    expect(off).toEqual([
+      "imported-files",
+      "genome",
+      "disease-figures",
+      "pubmed",
+      "ensembl",
+    ]);
   });
 
   test("a choice in the list overrides the default, either way", () => {
@@ -169,8 +177,9 @@ describe("what is on for a person", () => {
 
   test("a group counts what is on over what the server allows", () => {
     expect(groupOnCount("health-data", NO_CHOICES, OPEN)).toEqual({ on: 6, total: 8 });
-    expect(groupOnCount("online", NO_CHOICES, OPEN)).toEqual({ on: 2, total: 4 });
-    expect(groupOnCount("online", NO_CHOICES, LOCAL)).toEqual({ on: 1, total: 1 });
+    expect(groupOnCount("online", NO_CHOICES, OPEN)).toEqual({ on: 1, total: 3 });
+    expect(groupOnCount("online", NO_CHOICES, LOCAL)).toEqual({ on: 0, total: 0 });
+    expect(groupOnCount("twin", NO_CHOICES, LOCAL)).toEqual({ on: 7, total: 7 });
     expect(groupOnCount("pages", NO_CHOICES, MAC_APP)).toEqual({ on: 2, total: 2 });
     expect(groupOnCount("health-data", null, OPEN)).toEqual({ on: 0, total: 8 });
   });

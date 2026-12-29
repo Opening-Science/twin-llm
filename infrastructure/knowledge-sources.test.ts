@@ -12,14 +12,16 @@ import {
   withoutDisabledTools,
 } from "./knowledge-sources";
 
-describe("opt-in personal-data sources (#507)", () => {
-  test("nothing stored keeps genome, VCF and imported data off and the rest on", () => {
+describe("opt-in sources (#507)", () => {
+  test("nothing stored keeps the figures, genome, VCF and imported data off and the rest on", () => {
     expect(disabledFromStored({})).toEqual([
+      "gbd",
       "ark-genome",
       "vcf-variants",
       "imported-data",
     ]);
     expect(disabledFromStored({ disabledSources: [], optedInSources: [] })).toEqual([
+      "gbd",
       "ark-genome",
       "vcf-variants",
       "imported-data",
@@ -39,7 +41,7 @@ describe("opt-in personal-data sources (#507)", () => {
     const stored = storedFromDisabled(["guidelines", "ark-genome"]);
     expect(stored).toEqual({
       disabledSources: ["guidelines"],
-      optedInSources: ["vcf-variants", "imported-data"],
+      optedInSources: ["gbd", "vcf-variants", "imported-data"],
     });
     expect(disabledFromStored(stored)).toEqual(["guidelines", "ark-genome"]);
   });
@@ -47,6 +49,8 @@ describe("opt-in personal-data sources (#507)", () => {
   test("a source never opted in has its tools dropped from chat", () => {
     const dropped = disabledToolNames(disabledFromStored({}));
     expect(dropped.has("genome_variants")).toBe(true);
+    expect(dropped.has("gbd_estimate")).toBe(true);
+    expect(dropped.has("gbd_population")).toBe(true);
     expect(dropped.has("list_subjects")).toBe(false);
   });
 });
