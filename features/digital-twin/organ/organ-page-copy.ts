@@ -53,7 +53,7 @@ export const ORGAN_PAGE_COPY = {
     "white-matter":
       "The white matter of the forebrain and of the hindbrain is drawn as glass, so the tracts show through it.",
     "other-deep-parts":
-      "These parts do not belong together: they lie in different places inside the brain.",
+      "These are separate small parts, not one structure; some lie side by side, others far apart.",
   },
   /** On a deep part's own page: a piece of the atlas that is not what its name says. */
   deepPartNotes: {
