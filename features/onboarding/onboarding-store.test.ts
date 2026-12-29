@@ -89,7 +89,7 @@ describe("loadOnboardingOrEmpty", () => {
         roles: [],
         dataChoice: null,
         interest: "",
-        disabledSources: ["ark-genome", "vcf-variants", "imported-data"],
+        disabledSources: ["gbd", "ark-genome", "vcf-variants", "imported-data"],
         liveSources: [],
         twinNotesOff: false,
       },

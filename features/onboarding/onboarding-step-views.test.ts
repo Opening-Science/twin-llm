@@ -56,7 +56,12 @@ const features = (
   renderToStaticMarkup(
     createElement(FeaturesStep, {
       stores: NO_CHOICES,
-      facts: { limits: { localOnly, appMode: false }, signedIn: true, availability },
+      facts: {
+        limits: { localOnly, appMode: false },
+        signedIn: true,
+        availability,
+        gbd: "imported",
+      },
       onChange: () => undefined,
     }),
   );
@@ -73,7 +78,7 @@ describe("the features step (#1257)", () => {
       expect(markup).toContain(label);
     }
     expect(markup).toContain("0 of 2 on");
-    expect(markup).toContain("6 of 6 on");
+    expect(markup).toContain("5 of 6 on");
     expect(markup).not.toContain("Your Twin");
     expect(switches(markup)).toHaveLength(10);
     expect(markup.match(/aria-expanded="false"/g)).toHaveLength(3);
@@ -89,8 +94,8 @@ describe("the features step (#1257)", () => {
   });
 
   test("the step promises only that the online group starts off", () => {
-    // World disease figures starts on and may ask a remote server, so the step
-    // must not say that nothing goes online.
+    // Usage statistics has no switch here yet, so the step must not say that
+    // nothing goes online.
     const markup = features(false);
     expect(markup).toContain("Everything under \u201cGoes online\u201d stays off until");
     expect(markup).not.toContain("Nothing goes online");
@@ -116,10 +121,10 @@ describe("the features step (#1257)", () => {
   test("what this machine cannot use is one quiet line, never a greyed-out row", () => {
     const markup = features(false, {
       ...available,
-      gbd: { available: false, note: "Pending IHME's OK" },
+      gbd: { available: false, note: "No figures imported yet" },
     });
     expect(markup).not.toContain("World disease figures");
-    expect(markup).not.toContain("Pending IHME");
+    expect(markup).not.toContain("No figures imported yet");
     expect(markup.split(HIDDEN_NOTE)).toHaveLength(2);
     expect(switches(markup)).toHaveLength(9);
   });

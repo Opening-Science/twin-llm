@@ -13,6 +13,7 @@ import { type ConnectGroup, type SourceAvailability, skipConnect } from "./conne
 import { dataModeSentence, interestHint, type ResidencyConfig } from "./data-residency";
 import { saveOnboardingAnswers, skipOnboarding } from "./onboarding-actions";
 import { ProgressDots } from "./onboarding-parts";
+import { createFlowSaver } from "./onboarding-save";
 import {
   ConnectStep,
   FeaturesStep,
@@ -184,6 +185,8 @@ export const OnboardingFlow = ({
   /** The starter request now running, so Skip and the time limit can stop it. */
   const starterRun = useRef<AbortController | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Runs this page's saves in order, each with the switches it last knew. */
+  const [saveInOrder] = useState(() => createFlowSaver(initialAnswers));
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
   const interestId = useId();
@@ -206,11 +209,10 @@ export const OnboardingFlow = ({
   }, [state.step, explore.phase]);
 
   const persist = async (step: number, complete: boolean): Promise<boolean> => {
-    const result = await saveOnboardingAnswers({
-      answers: state.answers,
-      step,
-      complete,
-    });
+    const { answers } = state;
+    const result = await saveInOrder(answers, (loaded) =>
+      saveOnboardingAnswers({ answers, loaded, step, complete }),
+    );
     if (!result.ok) setError(result.error);
     return result.ok;
   };
@@ -394,6 +396,7 @@ export const OnboardingFlow = ({
                 limits: { localOnly: residency.localOnly, appMode },
                 signedIn: true,
                 availability: sourceAvailability,
+                gbd: residency.gbd,
               }}
               onChange={(features) => dispatch({ type: "set-features", features })}
             />

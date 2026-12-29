@@ -1,8 +1,10 @@
+import { gbdFiguresImported } from "@/features/chat/gbd-local-tool-deps";
 import { saveLiveSourceChoice } from "@/features/connectors/live-source-actions";
 import { saveNotesLoading } from "@/features/memory/note-actions";
 import { notesOff } from "@/features/memory/note-store";
 import { sourceAvailability } from "@/features/onboarding/connect-rows";
 import { dataModeSentence, HOW_TO_SWITCH } from "@/features/onboarding/data-residency";
+import { gbdSource } from "@/infrastructure/gbd-source";
 import {
   countIndexedDocuments,
   loadDisabledSources,
@@ -33,14 +35,21 @@ export default async function CustomizeSettingsPage() {
   const actor = await resolveActorId();
   const userId = actor === null ? null : await findAppUserId(actor);
   const safe = SETTING_DEFAULTS[mode];
-  const [off, disabledSources, liveSources, consents, documents] = await Promise.all([
-    userId === null ? safe.twinNotesOff : notesOff(userId),
-    userId === null ? safe.disabledSources : loadDisabledSources(userId),
-    userId === null ? safe.liveSources : loadLiveSources(userId),
-    userId === null || mode !== "personal" ? [] : listLearningConsentEntries(userId),
-    countIndexedDocuments(),
-  ]);
+  const [off, disabledSources, liveSources, consents, documents, imported] =
+    await Promise.all([
+      userId === null ? safe.twinNotesOff : notesOff(userId),
+      userId === null ? safe.disabledSources : loadDisabledSources(userId),
+      userId === null ? safe.liveSources : loadLiveSources(userId),
+      userId === null || mode !== "personal" ? [] : listLearningConsentEntries(userId),
+      countIndexedDocuments(),
+      gbdFiguresImported(),
+    ]);
   const now = new Date();
+  const gbd = gbdSource({
+    imported,
+    remoteConfigured: gbdEnv() !== null,
+    dataMode: mode,
+  });
   return (
     <SettingsScreen
       facts={{
@@ -52,11 +61,12 @@ export default async function CustomizeSettingsPage() {
           dataMode: mode,
           guidelineDocuments: documents.guidelines,
           knowledgeDocuments: documents.knowledge,
-          gbdConfigured: gbdEnv() !== null,
+          gbd,
           genomeChat: genomeChatPermit().ok,
           vcfChat: vcfVariantsChatPermit().ok,
           importedChat: importedDataChatPermit().ok,
         }),
+        gbd,
         activeConsents: consents.filter((consent) => isActiveAt(consent, now)).length,
         dataModeSentence: dataModeSentence(mode),
         howToSwitch: HOW_TO_SWITCH,

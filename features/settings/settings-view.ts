@@ -35,6 +35,8 @@ export type SettingsFacts = Readonly<{
   appMode: boolean;
   signedIn: boolean;
   availability: FeatureViewFacts["availability"];
+  /** Where chat would take the disease figures from. */
+  gbd: FeatureViewFacts["gbd"];
   /** Learning uses consented to now; always 0 in synthetic mode. */
   activeConsents: number;
   dataModeSentence: string;
@@ -44,10 +46,9 @@ export type SettingsFacts = Readonly<{
 /**
  * Safe defaults per data mode: what someone who never chose has. They are the
  * same for both modes today: twin notes load (their own permit still filters
- * them per turn), every knowledge source is on except those that read
- * personal data kept only on this machine (genome, VCF, imported data), which
- * stay off until the person turns them on, and every live public lookup is
- * off. Kept per mode so a mode can tighten one later.
+ * them per turn), every knowledge source is on except the opt-in ones
+ * (`OPT_IN_SOURCES`: genome, VCF, imported data, disease figures), which stay
+ * off until the person turns them on, and every live public lookup is off. Kept per mode so a mode can tighten one later.
  */
 export const SETTING_DEFAULTS: Readonly<Record<DataMode, SettingsState>> = {
   personal: NO_CHOICES,
@@ -82,6 +83,7 @@ export const featureFacts = (facts: SettingsFacts): FeatureViewFacts => ({
   limits: { localOnly: facts.localOnly, appMode: facts.appMode },
   signedIn: facts.signedIn,
   availability: facts.availability,
+  gbd: facts.gbd,
 });
 
 /** The feature switches as Settings draws them. */

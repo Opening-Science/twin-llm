@@ -8,7 +8,10 @@ import {
   modelLacksTools,
   turnAgentOf,
 } from "@/infrastructure/model-catalog";
-import type { KnowledgeSourceId } from "@/infrastructure/knowledge-sources";
+import {
+  disabledFromStored,
+  type KnowledgeSourceId,
+} from "@/infrastructure/knowledge-sources";
 import type { TurnSkill } from "@/infrastructure/skill-gate";
 import type { AppendInput } from "@/packages/audit/append";
 
@@ -171,7 +174,9 @@ export const createIncognitoChatHandler = (deps: IncognitoChatDeps) => {
           ? Promise.resolve(NO_WEARABLES)
           : deps.loadWearables(mode, appUserId, disabled),
       loadDisabledSources: () =>
-        appUserId === null ? Promise.resolve([]) : deps.loadDisabledSources(appUserId),
+        appUserId === null
+          ? Promise.resolve(disabledFromStored({}))
+          : deps.loadDisabledSources(appUserId),
       appendAudit: deps.appendAudit,
       findSkill: deps.findSkill,
       stream,

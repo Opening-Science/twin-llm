@@ -217,7 +217,7 @@ const readDisabledSources = async (
 
 /**
  * The knowledge sources that are off for a user: the ones they turned off,
- * and the opt-in sources (genome, VCF, imported data) they never turned on.
+ * and the opt-in sources (`OPT_IN_SOURCES`) they never turned on.
  * A read that fails keeps the opt-in sources off and the rest on.
  */
 export const loadDisabledSources = (

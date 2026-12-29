@@ -1,17 +1,18 @@
 import {
   FEATURE_GROUPS,
+  FEATURE_SWITCHES,
   type FeatureGroupId,
   type FeatureId,
   type FeatureStores,
   type FeatureSwitch,
   featureShown,
-  featuresOfGroup,
   featureSwitch,
   NO_CHOICES,
   type ServerLimits,
   serverAllows,
   setFeature,
 } from "./feature-switches";
+import type { GbdSource } from "./gbd-source";
 import {
   ALL_KNOWLEDGE_SOURCES,
   isOptInSource,
@@ -43,6 +44,8 @@ export type FeatureViewFacts = Readonly<{
   limits: ServerLimits;
   signedIn: boolean;
   availability: Readonly<Record<KnowledgeSourceId, SourceAvailability>>;
+  /** Where chat would take the disease figures from (`gbd-source.ts`). */
+  gbd: GbdSource;
 }>;
 
 export type FeatureRow = Readonly<{
@@ -152,6 +155,8 @@ const NEEDS_RECORDS = " Needs Subjects and observations on.";
 
 const covers = (feature: FeatureSwitch): readonly string[] => {
   const { holder } = feature;
+  // Its own line already says where the figures are read on this server.
+  if (feature.id === "disease-figures") return [];
   if (holder.by !== "knowledge-sources") return [];
   const sources = ALL_KNOWLEDGE_SOURCES.filter((source) =>
     holder.ids.includes(source.id),
@@ -162,8 +167,32 @@ const covers = (feature: FeatureSwitch): readonly string[] => {
   });
 };
 
-const confirmOn = (feature: FeatureSwitch): string | null => {
+const FIGURES_SENT = "the measure, cause, place, year, age and sex you ask about";
+
+const figuresGoOnline = (feature: FeatureSwitch, facts: FeatureViewFacts): boolean =>
+  feature.id === "disease-figures" && facts.gbd === "remote";
+
+/**
+ * A switch as this server runs it. The disease figures are the one feature
+ * that is read here on one server and asked online on another, so its group
+ * and its line follow what chat would really do.
+ */
+const asRun = (feature: FeatureSwitch, facts: FeatureViewFacts): FeatureSwitch =>
+  figuresGoOnline(feature, facts)
+    ? {
+        ...feature,
+        group: "online",
+        line: `Answer with population figures from the Global Burden of Disease study. The IHME GBD server receives ${FIGURES_SENT}.`,
+      }
+    : feature;
+
+const confirmOn = (feature: FeatureSwitch, facts: FeatureViewFacts): string | null => {
   const { holder } = feature;
+  if (feature.id === "disease-figures") {
+    return figuresGoOnline(feature, facts)
+      ? `Turn on ${feature.label}? Sent to the IHME GBD server: ${FIGURES_SENT}.`
+      : null;
+  }
   if (holder.by === "live-source") {
     const source = LIVE_SOURCES.find((candidate) => candidate.id === holder.id);
     return source === undefined ? null : liveLookupConfirmText(source);
@@ -193,7 +222,7 @@ const row = (
     isDefault: now.on === safe.on && !now.partly,
     unavailable: now.unavailable,
     locked: now.unavailable ?? (facts.signedIn ? null : SIGN_IN),
-    confirmOn: confirmOn(feature),
+    confirmOn: confirmOn(feature, facts),
   };
 };
 
@@ -201,10 +230,13 @@ const row = (
 export const featureGroupViews = (
   stores: FeatureStores,
   facts: FeatureViewFacts,
-): readonly FeatureGroupView[] =>
-  FEATURE_GROUPS.flatMap((group): readonly FeatureGroupView[] => {
-    const rows = featuresOfGroup(group.id)
-      .filter(featureShown)
+): readonly FeatureGroupView[] => {
+  const shown = FEATURE_SWITCHES.filter(featureShown).map((feature) =>
+    asRun(feature, facts),
+  );
+  return FEATURE_GROUPS.flatMap((group): readonly FeatureGroupView[] => {
+    const rows = shown
+      .filter((feature) => feature.group === group.id)
       .map((feature) => row(feature, stores, facts));
     if (rows.length === 0) return [];
     const usable = rows.filter((entry) => entry.unavailable === null);
@@ -218,6 +250,7 @@ export const featureGroupViews = (
       },
     ];
   });
+};
 
 /**
  * Only what this server can use: a group keeps its usable switches, and a
