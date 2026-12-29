@@ -18,10 +18,16 @@ import {
   areaRegions,
   type BrainPage,
   isNamedArea,
+  isRegionOf,
   NAMED_AREAS,
   type NamedArea,
 } from "./brain-areas";
-import { DEEP_BRAIN, type InsidePart, insidePartOf } from "./brain-inside";
+import {
+  DEEP_BRAIN,
+  type DeepPartPage,
+  type InsidePart,
+  insidePartOf,
+} from "./brain-inside";
 import { organGlassUniforms } from "./organ-glass";
 
 /**
@@ -62,7 +68,7 @@ const AREA_COLOURS: Readonly<Record<NamedArea, string>> = {
 const INSIDE_COLOURS: Readonly<Record<InsidePart, string>> = {
   "corpus-callosum": "#f2ead6",
   fornix: "#e3b04b",
-  ventricles: "#7fb2c9",
+  "brain-ventricles": "#7fb2c9",
   "basal-ganglia": "#cf7f5b",
   thalamus: "#9a86c4",
   hypothalamus: "#d98cab",
@@ -79,10 +85,15 @@ export type BrainPiece = Readonly<{
 }>;
 
 /**
- * Regions that enclose others of their area, which no side would show: the
- * midbrain's tegmentum around the red nucleus and the substantia nigra.
+ * Regions that enclose others of their page, which no side would show: the
+ * midbrain's tegmentum around the red nucleus and the substantia nigra, and what
+ * lies between the named regions of the thalamus and of the amygdala.
  */
-const ENCLOSING: ReadonlySet<string> = new Set(["midbrain_tegmentum"]);
+const ENCLOSING: ReadonlySet<string> = new Set([
+  "midbrain_tegmentum",
+  "thalamus",
+  "amygdaloid_complex",
+]);
 
 const isMesh = (object: Object3D): object is Mesh => (object as Mesh).isMesh === true;
 
@@ -187,10 +198,16 @@ const SHADES: readonly (readonly [hue: number, lightness: number])[] = [
   [-0.05, -0.05],
 ];
 
+/** How far the hue moves on when a deep part has more regions than there are steps. */
+const NEXT_ROUND = 0.07;
+
 /** A region's colour: its area's, a step lighter, darker or to the side. */
-export const regionColour = (area: NamedArea, index: number): string => {
+export const regionColour = (area: NamedArea | DeepPartPage, index: number): string => {
   const [hue, lightness] = SHADES[index % SHADES.length]!;
-  return `#${new Color(AREA_COLOURS[area]).offsetHSL(hue, 0, lightness).getHexString()}`;
+  const round = isNamedArea(area) ? 0 : Math.floor(index / SHADES.length);
+  return `#${new Color(isNamedArea(area) ? AREA_COLOURS[area] : INSIDE_COLOURS[area])
+    .offsetHSL(hue + round * NEXT_ROUND, 0, lightness)
+    .getHexString()}`;
 };
 
 /** What the whole brain's picture draws of a region, named or not. */
@@ -224,7 +241,7 @@ export const areaPieces = (root: Object3D, area: BrainPage): readonly BrainPiece
   const keys = areaRegions(area).map((region) => region.group);
   return piecesOf(
     sortedShapes(root, (region) =>
-      region.area !== area || region.side !== "left"
+      !isRegionOf(area, region) || region.side !== "left"
         ? undefined
         : region.name === null
           ? null

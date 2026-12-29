@@ -2,6 +2,7 @@ import {
   BRAIN_AREAS,
   BRAIN_REGIONS,
   type BrainAreaId,
+  type BrainNode,
   UNSURE_REGIONS,
 } from "@/packages/anatomy/brain-regions";
 import { type AtlasId } from "@/packages/anatomy/manifest";
@@ -9,8 +10,12 @@ import { type AtlasId } from "@/packages/anatomy/manifest";
 import {
   DEEP_BRAIN,
   DEEP_BRAIN_TITLE,
+  DEEP_PART_PAGES,
+  type DeepPartPage,
   INSIDE_PART_IDS,
   INSIDE_PARTS,
+  insidePartOf,
+  isDeepPartPage,
 } from "./brain-inside";
 import { type LabelScreen, type OrganLabel } from "./organ-labels";
 import {
@@ -41,16 +46,29 @@ export type NamedArea = (typeof NAMED_AREAS)[number];
 export const isNamedArea = (value: string | null): value is NamedArea =>
   value !== null && (NAMED_AREAS as readonly string[]).includes(value);
 
-/** What has a page drawn from the regions file: an area, or the deep parts together. */
-export type BrainPage = NamedArea | typeof DEEP_BRAIN;
+/** What has a page drawn from the regions file: an area, the deep parts together, or one of them. */
+export type BrainPage = NamedArea | typeof DEEP_BRAIN | DeepPartPage;
 
 export const isBrainPage = (value: string | null): value is BrainPage =>
-  value === DEEP_BRAIN || isNamedArea(value);
+  value === DEEP_BRAIN || isNamedArea(value) || isDeepPartPage(value);
 
+/** The pages the whole brain links to; the deep parts' own pages open from theirs. */
 const BRAIN_PAGES: readonly BrainPage[] = [...NAMED_AREAS, DEEP_BRAIN];
 
 const brainPageTitle = (page: BrainPage): string =>
-  page === DEEP_BRAIN ? DEEP_BRAIN_TITLE : BRAIN_AREAS[page];
+  page === DEEP_BRAIN
+    ? DEEP_BRAIN_TITLE
+    : page === "brain-ventricles"
+      ? "Ventricles of the brain"
+      : isDeepPartPage(page)
+        ? INSIDE_PARTS[page]
+        : BRAIN_AREAS[page];
+
+/** Whether a page about one area or one deep part draws this region. */
+export const isRegionOf = (
+  page: BrainPage,
+  region: Pick<BrainNode, "key" | "area">,
+): boolean => (isNamedArea(page) ? region.area === page : insidePartOf(region) === page);
 
 /** What a page draws from the brain's regions file. */
 export type BrainRegionsView = Readonly<{
@@ -93,7 +111,7 @@ export const areaRegions = (area: BrainPage): readonly OrganPagePart[] =>
         href: null,
       }))
     : [...BRAIN_REGIONS].flatMap(([key, region]) =>
-        region.area === area
+        isRegionOf(area, { key, area: region.area })
           ? [{ group: key, label: region.name, count: 1, href: null }]
           : [],
       );
@@ -112,13 +130,17 @@ export const areaPageModel = (
   main: [area],
   attached: [],
   glass: false,
-  parts: areaRegions(area),
-  sides: [],
-  nearby: BRAIN_PAGES.filter((other) => other !== area).map((other) =>
-    areaLink(other, asked),
+  parts: areaRegions(area).map((part) =>
+    isDeepPartPage(part.group)
+      ? { ...part, href: areaLink(part.group, asked).href }
+      : part,
   ),
+  sides: [],
+  nearby: (isDeepPartPage(area) ? DEEP_PART_PAGES : BRAIN_PAGES)
+    .filter((other) => other !== area)
+    .map((other) => areaLink(other, asked)),
   system: "nervous",
-  parent: brainLink(asked),
+  parent: isDeepPartPage(area) ? areaLink(DEEP_BRAIN, asked) : brainLink(asked),
 });
 
 /** The names on an area's picture: its regions. The title already names the area. */

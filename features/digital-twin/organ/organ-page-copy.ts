@@ -37,6 +37,19 @@ export const ORGAN_PAGE_COPY = {
   /** On the page of the deep parts: what the glass is, and that more lies inside. */
   insideNote:
     "The outer brain is drawn as glass, so you can see inside. The white matter and some smaller deep parts are not shown.",
+  /** On a deep part's own page: a piece of the atlas that is not what its name says. */
+  deepPartNotes: {
+    thalamus:
+      "“Rest of the thalamus” is what lies between the named regions; it is drawn as glass.",
+    amygdala:
+      "“Rest of the amygdala” is what lies between the named regions; it is drawn as glass.",
+    hypothalamus:
+      "“Rest of the hypothalamus” is the small piece that lies between the named regions.",
+    "brain-ventricles":
+      "The gap in front of the posterior horn is in the picture only: the atlas's region for it lies elsewhere.",
+    "basal-ganglia": null,
+    hippocampus: null,
+  },
   /** Regions whose name in the atlas does not fit where they lie. */
   unnamed: (count: number) =>
     count === 1

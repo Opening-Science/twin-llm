@@ -52,6 +52,7 @@ import {
   onNearerSide,
 } from "./brain-areas";
 import { areaPieces, brainPieces } from "./brain-pieces";
+import { isDeepPartPage } from "./brain-inside";
 import { useAreasDrawn } from "./organ-areas";
 import {
   NARROWEST,
@@ -95,6 +96,8 @@ const REST_MS = 80;
 const UP = new Vector3(0, 0, 1);
 /** From the front to the body's own left, where all six areas of a brain show. */
 const FROM_LEFT = Math.PI / 2;
+/** The other way, from the middle of the brain, where most regions of a deep part show. */
+const FROM_MIDDLE = -FROM_LEFT;
 
 /**
  * Frames the organ as the scan views do (`fitCameraToBox`), and on a picture
@@ -339,7 +342,7 @@ const AreaParts = ({
     <DrawnOrgan
       drawn={drawn}
       camera={camera}
-      turn={FROM_LEFT}
+      turn={isDeepPartPage(area) ? FROM_MIDDLE : FROM_LEFT}
       resetKey={resetKey}
       onScreen={onScreen}
     />

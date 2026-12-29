@@ -8,15 +8,23 @@ import {
   UNSURE_REGIONS,
 } from "@/packages/anatomy/brain-regions";
 
-import { areaPageModel, isBrainPage, wholeBrainRegions } from "./brain-areas";
+import {
+  areaPageModel,
+  areaRegions,
+  isBrainPage,
+  isNamedArea,
+  wholeBrainRegions,
+} from "./brain-areas";
 import {
   DEEP_BRAIN,
   DEEP_BRAIN_TITLE,
+  DEEP_PART_PAGES,
+  type DeepPartPage,
   INSIDE_PART_IDS,
   INSIDE_PARTS,
   insidePartOf,
 } from "./brain-inside";
-import { areaPieces } from "./brain-pieces";
+import { areaPieces, regionColour } from "./brain-pieces";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { OrganScreen } from "./organ-screen";
 
@@ -105,9 +113,80 @@ describe("the page of the deep parts", () => {
 
   test("lists every part it draws, and says what the glass is", () => {
     for (const name of Object.values(INSIDE_PARTS)) {
-      expect(html).toContain(`>${name}</span>`);
+      expect(html).toMatch(new RegExp(`>${name}</(span|a)>`));
     }
     expect(html).toContain(ORGAN_PAGE_COPY.insideNote);
     expect(html).toContain("not your own deep parts of the brain");
+  });
+});
+
+describe("the page of one deep part", () => {
+  const page = (part: DeepPartPage) =>
+    renderToStaticMarkup(
+      <OrganScreen
+        model={areaPageModel(part, null)}
+        atlasId="hra-f"
+        demoPerson={false}
+        regions={{ url: "/api/anatomy/brain/hra-f?v=1", area: part, links: [] }}
+      />,
+    );
+
+  test("is there for every part of more than one region, and opens from its name", () => {
+    const several = INSIDE_PART_IDS.filter(
+      (part) =>
+        [...BRAIN_REGIONS].filter(
+          ([key, { area }]) => insidePartOf({ key, area }) === part,
+        ).length > 1,
+    );
+    expect(several).toEqual([...DEEP_PART_PAGES]);
+    const links = areaPageModel(DEEP_BRAIN, "hra-m").parts.map((part) => part.href);
+    expect(links.filter((href) => href !== null)).toEqual(
+      DEEP_PART_PAGES.map((part) => `/digital-twin/organ/${part}?atlas=hra-m`),
+    );
+    for (const part of DEEP_PART_PAGES) {
+      expect(isBrainPage(part)).toBe(true);
+      expect(isNamedArea(part)).toBe(false);
+    }
+  });
+
+  test("names each of its regions, and draws them and nothing else", () => {
+    for (const part of DEEP_PART_PAGES) {
+      const keys = areaRegions(part).map((region) => region.group);
+      expect(keys.length).toBeGreaterThan(1);
+      for (const key of keys) expect(partOf(key)).toBe(part);
+      expect(areaPieces(wholeFile(), part).map((piece) => piece.id)).toEqual(keys);
+    }
+  });
+
+  test("shows what lies between the nuclei as glass, so that it hides none of them", () => {
+    const glass = DEEP_PART_PAGES.flatMap((part) =>
+      areaPieces(wholeFile(), part)
+        .filter((piece) => piece.glass)
+        .map((piece) => piece.id),
+    );
+    expect(glass).toEqual(["thalamus", "amygdaloid_complex"]);
+  });
+
+  test("gives no two regions of a part the same colour", () => {
+    for (const part of DEEP_PART_PAGES) {
+      const colours = areaRegions(part).map((_, index) => regionColour(part, index));
+      expect(new Set(colours).size).toBe(colours.length);
+    }
+  });
+
+  test("leads back to the deep parts and on to the other five", () => {
+    const model = areaPageModel("thalamus", null);
+    expect(model.parent).toEqual({
+      label: DEEP_BRAIN_TITLE,
+      href: "/digital-twin/organ/deep-brain",
+    });
+    expect(model.nearby).toHaveLength(5);
+  });
+
+  test("says what a piece is that its name does not tell", () => {
+    expect(page("thalamus")).toContain("drawn as glass");
+    expect(page("brain-ventricles")).toContain("Ventricles of the brain</h1>");
+    expect(page("brain-ventricles")).toContain("The gap in front of the posterior horn");
+    expect(page("hippocampus")).not.toContain("null");
   });
 });
