@@ -80,6 +80,15 @@ Source: Z-Anatomy `NervousSystem100.fbx` (z-anatomy.com, based on BodyParts3D ©
 | HuBMAP HRA (female) | `nerves/z-anatomy-nerves.hra-f.glb` | 2,083,020 | `eb513800ebca2614e517ec84f4880df48191ee139e80328e3fcc39c7dd1f5598` | 2026-12-16 |
 | HuBMAP HRA (male)   | `nerves/z-anatomy-nerves.hra-m.glb` | 2,093,604 | `0f218621109549783b3e4556ee0b20c37cba41bc8b68123a6a44b09b0f3abbf6` | 2026-12-16 |
 
+## Brain regions (fetched, not committed)
+
+Source: HuBMAP Human Reference Atlas, reference organs "brain, female" and "brain, male" (Allen brain), version 1.4, CC BY 4.0, from `https://cdn.humanatlas.io/digital-objects/ref-organ/brain-female/v1.4/assets/3d-allen-f-brain.glb` and `https://cdn.humanatlas.io/digital-objects/ref-organ/brain-male/v1.4/assets/3d-allen-m-brain.glb`, first downloaded 2026-12-28. Used unchanged. Made by Kristen Browne and Heidi Schlehlein, 2024, "3D Reference Organ for Brain, Female v1.4" (https://doi.org/10.48539/HBM674.NTLM.353) and "3D Reference Organ for Brain, Male v1.4" (https://doi.org/10.48539/HBM538.NKCT.649), HuBMAP; made with data from the Allen brain reference atlas (Ding et al. 2016, "Comprehensive Cellular-Resolution Atlas of the Adult Human Brain", Journal of Comparative Neurology 524 (16), 3127–3481). The makers mirrored the 141 structures to make a whole brain and resized it to the Visible Human bodies. `bun run anatomy:fetch` downloads them into gitignored `data/anatomy/brain/`; every byte is checked against the pin in `packages/anatomy/brain.ts`, and the app serves them from its own route.
+
+| Brain regions for   | File                         | Bytes      | SHA-256                                                            |
+| ------------------- | ---------------------------- | ---------- | ------------------------------------------------------------------ |
+| HuBMAP HRA (female) | `brain/3d-allen-f-brain.glb` | 11,983,380 | `f20d87a347f8d5c6467439cba7db18f19307d29b2c3e0c2b6ddb7e9d49e1c1fc` |
+| HuBMAP HRA (male)   | `brain/3d-allen-m-brain.glb` | 11,982,812 | `c97d7d0b9ff0baebbdec5566fa7b08d789195ef965e0bd04cf743a8d683882db` |
+
 ## Synthetic demo bodies (fetched, not committed)
 
 Downloaded by `bun run anatomy:fetch` from `https://opentwin.opening.science/models/` into gitignored `data/anatomy/`; every byte is checked against the pin in `packages/anatomy/demo-bodies.ts`. ANNY (NAVER LABS Europe / NAVER Corporation, arXiv:2511.03589), baked by open-twin-xr `scripts/anny/bake.py` and posed to BodyParts3D; Apache-2.0 code over CC0-1.0 shape assets; no scan of any person. The build commit behind these files is not published upstream.

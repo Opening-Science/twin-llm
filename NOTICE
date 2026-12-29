@@ -93,6 +93,14 @@ Pin and details: `packages/anatomy/skeletons.ts`, `docs/anatomy.md`.
 
 The script keeps the trunk and limb nerves, simplifies them and fits them to the atlas with one uniform scale and a translation, then turns each arm's nerves rigidly at the shoulder, elbow and wrist to the ANNY demo body's arm pose. On the female demo body the viewer also turns each leg's nerves rigidly, as a whole, onto the fitted blood vessels' leg; nothing is redrawn. Share-alike applies to these model files, never to this code. Pins and details: `docs/anatomy.md`.
 
+`bun run anatomy:fetch` also downloads the named brain regions for the HRA atlases into `data/anatomy/brain/` (gitignored). They are the Human Reference Atlas's own files, version 1.4, used unchanged. They are not part of this repository and are licensed separately (CC BY 4.0); wherever they are displayed this credit goes with them:
+
+- Brain regions from the HuBMAP Human Reference Atlas (HRA), humanatlas.io, Allen brain v1.4, CC BY 4.0.
+
+Makers and citation: Kristen Browne and Heidi Schlehlein, 2024, "3D Reference Organ for Brain, Female v1.4" (https://doi.org/10.48539/HBM674.NTLM.353) and "3D Reference Organ for Brain, Male v1.4" (https://doi.org/10.48539/HBM538.NKCT.649), HuBMAP; made with data from the Allen brain reference atlas (Ding et al. 2016, "Comprehensive Cellular-Resolution Atlas of the Adult Human Brain", Journal of Comparative Neurology 524 (16), 3127–3481).
+
+Pins and details: `packages/anatomy/brain.ts`, `docs/anatomy.md`.
+
 ## Example scans (Scans page)
 
 The Scans page (`features/scan-viewer/`) shows prepared open-data CT scans from `SCAN_VIEWER_DIR` (default `data/scans/`, gitignored). They are not part of this repository. The example scan is case s0859 of the TotalSegmentator dataset v2.0.1 (small subset), licensed separately (CC BY 4.0): its slice pictures are windowed CT slices, and its organ outlines and sizes come from the dataset's own segmentations. It is another person's scan, shown as an example and never added to a user's own numbers. The page names its licence on the "Example scan" label beside the title and gives the manifest's attribution, dataset, subject and citation in its Source fold. The credit for this use is:

@@ -1,3 +1,4 @@
+import { BRAIN_ATLAS_IDS, BRAINS, type BrainEntry } from "./brain";
 import { DEMO_BODIES, DEMO_BODY_IDS, type DemoBodyEntry } from "./demo-bodies";
 import {
   EFFECT_IDS,
@@ -160,6 +161,18 @@ export const nervePin = (entry: NerveEntry): PinnedFile => ({
 const nervePins = (): readonly PinnedFile[] =>
   NERVE_ATLAS_IDS.map((atlasId) => nervePin(NERVES[atlasId]));
 
+/** The HRA's own brain regions, unchanged, from its fixed address (packages/anatomy/brain.ts). */
+export const brainPin = (entry: BrainEntry): PinnedFile => ({
+  id: `brain.${entry.atlasId}`,
+  name: entry.name,
+  url: entry.url,
+  fileName: entry.fileName,
+  bytes: entry.bytes,
+  sha256: entry.sha256,
+  attribution: entry.attribution,
+  licenceUrl: entry.licenceUrl,
+});
+
 /** Every pinned anatomy file, in a fixed order. */
 export const allPinnedFiles = (): readonly PinnedFile[] => [
   ...ATLAS_IDS.map((id) => atlasPin(ATLASES[id])),
@@ -169,4 +182,5 @@ export const allPinnedFiles = (): readonly PinnedFile[] => [
   skeletonPin(),
   ...fittedPins(),
   ...nervePins(),
+  ...BRAIN_ATLAS_IDS.map((id) => brainPin(BRAINS[id])),
 ];

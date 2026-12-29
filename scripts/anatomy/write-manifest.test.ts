@@ -39,13 +39,14 @@ describe("the anatomy manifest step after `next build`", () => {
     expect(bundled).toEqual(["hra-f", "hra-m"]);
   });
 
-  test("a withheld setting replaces the licence-pending default", async () => {
+  test("a withheld setting replaces the default list", async () => {
     const read = async (env: Record<string, string>, id: string) => {
       const { path, files } = await written({ TWINLLM_STANDALONE: "1", ...env });
       const manifest = JSON.parse(files.get(path ?? "") ?? "{}");
       return manifest.files.find((file: { id: string }) => file.id === id).delivery;
     };
     expect(await read({}, "nerves.hra-f")).toBe("unavailable");
+    expect(await read({}, "brain.hra-f")).toBe("unavailable");
     expect(await read({}, "bodyparts3d")).toBe("fetch");
     const none = { TWINLLM_ANATOMY_WITHHELD: "" };
     expect(await read(none, "nerves.hra-f")).toBe("fetch");
