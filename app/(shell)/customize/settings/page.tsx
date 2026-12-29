@@ -34,7 +34,7 @@ export default async function CustomizeSettingsPage() {
   const userId = actor === null ? null : await findAppUserId(actor);
   const safe = SETTING_DEFAULTS[mode];
   const [off, disabledSources, liveSources, consents, documents] = await Promise.all([
-    userId === null ? !safe.notesOn : notesOff(userId),
+    userId === null ? safe.twinNotesOff : notesOff(userId),
     userId === null ? safe.disabledSources : loadDisabledSources(userId),
     userId === null ? safe.liveSources : loadLiveSources(userId),
     userId === null || mode !== "personal" ? [] : listLearningConsentEntries(userId),
@@ -46,6 +46,7 @@ export default async function CustomizeSettingsPage() {
       facts={{
         mode,
         localOnly: env.LOCAL_ONLY,
+        appMode: env.TWINLLM_APP,
         signedIn: actor !== null,
         availability: sourceAvailability({
           dataMode: mode,
@@ -60,7 +61,7 @@ export default async function CustomizeSettingsPage() {
         dataModeSentence: dataModeSentence(mode),
         howToSwitch: HOW_TO_SWITCH,
       }}
-      initialState={{ notesOn: !off, disabledSources, liveSources }}
+      initialState={{ ...safe, twinNotesOff: off, disabledSources, liveSources }}
       actions={{
         saveNotes: saveNotesLoading,
         saveSources: saveKnowledgeSourceChoice,

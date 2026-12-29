@@ -44,6 +44,7 @@ export const loadOnboarding = async (userId: string): Promise<StoredOnboarding> 
       disabledSources: true,
       optedInSources: true,
       liveSources: true,
+      twinNotesOff: true,
       step: true,
       completedAt: true,
     },
@@ -87,6 +88,7 @@ export const saveOnboarding = async (
     ),
     ...storedFromDisabled(answers.disabledSources),
     liveSources: [...answers.liveSources],
+    twinNotesOff: answers.twinNotesOff,
     step: clampStep(input.step),
     ...(input.complete ? { completedAt: new Date() } : {}),
   };
@@ -232,6 +234,15 @@ export const loadChatDisabledSources = (
   find: typeof findSourceRow = findSourceRow,
 ): Promise<readonly KnowledgeSourceId[]> =>
   readDisabledSources(userId, ["wearable-analytics"], find);
+
+/** Whether twin notes are held back from chat for a user; they load when nothing is stored. */
+export const loadTwinNotesOff = async (userId: string): Promise<boolean> =>
+  (
+    await database().onboardingProfile.findUnique({
+      where: { userId },
+      select: { twinNotesOff: true },
+    })
+  )?.twinNotesOff ?? false;
 
 /** Stores the knowledge sources a person turned off (Settings, #507), and nothing else. */
 export const saveDisabledSources = async (

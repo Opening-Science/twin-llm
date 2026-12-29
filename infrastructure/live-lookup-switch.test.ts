@@ -34,19 +34,21 @@ describe("one question before a live lookup is turned on", () => {
     expect(markup).not.toContain("Turn on live");
   });
 
-  test("Connectors and Get started use the switch that asks; Settings asks the same question", () => {
+  test("Connectors uses the switch that asks; Get started and Settings ask the same question", () => {
     expect(source("features/connectors/live-sources-card.tsx")).toContain(
       "<LiveLookupSwitch",
     );
+    // Both screens draw the feature groups, which ask before a lookup turns on.
     expect(source("features/onboarding/onboarding-step-views.tsx")).toContain(
-      "<LiveLookupSwitch",
+      "<FeatureGroups",
     );
-    expect(source("features/settings/settings-view.ts")).toContain(
-      "confirmOn: liveLookupConfirmText(source)",
+    expect(source("features/settings/settings-screen.tsx")).toContain("<FeatureGroups");
+    expect(source("infrastructure/feature-switch-view.ts")).toContain(
+      "liveLookupConfirmText(source)",
     );
-    expect(source("features/settings/settings-screen.tsx")).toContain(
-      'from "@/infrastructure/ui-kit/confirm-step"',
-    );
+    const groups = source("infrastructure/feature-groups.tsx");
+    expect(groups).toContain('from "./ui-kit/confirm-step"');
+    expect(groups).toContain("if (on && row.confirmOn !== null) setConfirming(row.id);");
   });
   test("while another lookup's save runs, Turn on waits too", () => {
     // Pressing Turn on during another save could show this switch off although
@@ -55,8 +57,9 @@ describe("one question before a live lookup is turned on", () => {
     expect(source("features/connectors/live-sources-card.tsx")).toContain(
       "disabled={!canSave || pending}",
     );
-    const settings = source("features/settings/settings-screen.tsx");
-    expect(settings).toContain("disabled={pending}");
-    expect(settings).toContain("busy={disabled}");
+    expect(source("features/settings/settings-screen.tsx")).toContain("busy={pending}");
+    const groups = source("infrastructure/feature-groups.tsx");
+    expect(groups).toContain("disabled={busy || confirming}");
+    expect(groups).toContain("busy={busy}");
   });
 });

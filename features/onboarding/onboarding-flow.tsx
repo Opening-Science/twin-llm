@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
 
+import { NO_CHOICES } from "@/infrastructure/feature-switches";
 import type { KnowledgeSourceId } from "@/infrastructure/knowledge-sources";
 import { Button } from "@/infrastructure/ui-kit/button";
 import { cn } from "@/infrastructure/ui";
@@ -14,10 +15,9 @@ import { saveOnboardingAnswers, skipOnboarding } from "./onboarding-actions";
 import { ProgressDots } from "./onboarding-parts";
 import {
   ConnectStep,
+  FeaturesStep,
   PurposeStep,
   ResidencyStep,
-  LiveSourcesList,
-  SourcesStep,
 } from "./onboarding-step-views";
 import {
   canContinue,
@@ -73,8 +73,9 @@ const STEP_COPY: Readonly<Record<OnboardingStepId, Copy>> = {
     subtitle: "Link the sources you want answers to draw on. All of it is optional.",
   },
   sources: {
-    heading: "Knowledge sources",
-    subtitle: "Choose what chat may search and query when it answers.",
+    heading: "Choose your features",
+    subtitle:
+      "Open a group to turn its features on or off. Each line says what a feature does and when something leaves this machine.",
   },
   residency: {
     heading: "Where your data goes",
@@ -382,20 +383,20 @@ export const OnboardingFlow = ({
           )}
           {stepId === "connect" && <ConnectStep groups={connectGroups} />}
           {stepId === "sources" && (
-            <>
-              <SourcesStep
-                disabled={state.answers.disabledSources}
-                availability={sourceAvailability}
-                onChange={(disabled) =>
-                  dispatch({ type: "set-disabled-sources", disabled })
-                }
-              />
-              <LiveSourcesList
-                enabled={residency.localOnly ? [] : state.answers.liveSources}
-                localOnly={residency.localOnly}
-                onChange={(enabled) => dispatch({ type: "set-live-sources", enabled })}
-              />
-            </>
+            <FeaturesStep
+              stores={{
+                ...NO_CHOICES,
+                disabledSources: state.answers.disabledSources,
+                liveSources: residency.localOnly ? [] : state.answers.liveSources,
+                twinNotesOff: state.answers.twinNotesOff,
+              }}
+              facts={{
+                limits: { localOnly: residency.localOnly, appMode },
+                signedIn: true,
+                availability: sourceAvailability,
+              }}
+              onChange={(features) => dispatch({ type: "set-features", features })}
+            />
           )}
           {stepId === "residency" && <ResidencyStep config={residency} />}
           {stepId === "explore" && explore.phase === "ask" && (

@@ -1,0 +1,230 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+  changedFeatures,
+  featureGroupViews,
+  featureSave,
+  type FeatureViewFacts,
+  groupCountText,
+  usableFeatureGroups,
+  withFeature,
+} from "./feature-switch-view";
+import { type FeatureStores, NO_CHOICES, storesFromRow } from "./feature-switches";
+import { KNOWLEDGE_SOURCE_IDS, type KnowledgeSourceId } from "./knowledge-sources";
+
+const availability = (
+  missing: readonly KnowledgeSourceId[] = [],
+): FeatureViewFacts["availability"] =>
+  Object.fromEntries(
+    KNOWLEDGE_SOURCE_IDS.map((id) => [
+      id,
+      missing.includes(id)
+        ? { available: false, note: "Not set up" }
+        : { available: true, note: null },
+    ]),
+  ) as FeatureViewFacts["availability"];
+
+const FACTS: FeatureViewFacts = {
+  limits: { localOnly: false, appMode: false },
+  signedIn: true,
+  availability: availability(),
+};
+
+const rowOf = (stores: FeatureStores, id: string, facts: FeatureViewFacts = FACTS) => {
+  const found = featureGroupViews(stores, facts)
+    .flatMap((group) => group.rows)
+    .find((row) => row.id === id);
+  if (found === undefined) throw new Error(`no row ${id}`);
+  return found;
+};
+
+describe("the groups Get started and Settings draw", () => {
+  test("only groups with a switch that stops work today, in the list's order", () => {
+    const groups = featureGroupViews(NO_CHOICES, FACTS);
+    expect(groups.map((group) => group.label)).toEqual([
+      "Your health data",
+      "What chat may use",
+      "Goes online",
+    ]);
+    expect(groups.map((group) => group.rows.map((row) => row.id))).toEqual([
+      ["imported-files", "genome"],
+      [
+        "wearable-readings",
+        "twin-notes",
+        "guidelines",
+        "research-notes",
+        "disease-figures",
+        "synthetic-cohort",
+      ],
+      ["pubmed", "ensembl"],
+    ]);
+  });
+
+  test("someone who never chose: personal files and lookups off, the rest on, all at the default", () => {
+    const groups = featureGroupViews(NO_CHOICES, FACTS);
+    expect(groups.map((group) => [group.on, group.total])).toEqual([
+      [0, 2],
+      [6, 6],
+      [0, 2],
+    ]);
+    expect(changedFeatures(groups)).toBe(0);
+    for (const row of groups.flatMap((group) => group.rows)) {
+      expect(row.isDefault).toBe(true);
+      expect(row.locked).toBeNull();
+      expect(row.line.length).toBeGreaterThan(20);
+    }
+  });
+
+  test("turning on personal data or a lookup asks first; the rest do not", () => {
+    const asks = featureGroupViews(NO_CHOICES, FACTS)
+      .flatMap((group) => group.rows)
+      .filter((row) => row.confirmOn !== null)
+      .map((row) => row.id);
+    expect(asks).toEqual(["imported-files", "genome", "pubmed", "ensembl"]);
+    expect(rowOf(NO_CHOICES, "pubmed").confirmOn).toContain("NCBI");
+    expect(rowOf(NO_CHOICES, "genome").confirmOn).toContain("Turn on Genome?");
+  });
+
+  test("a lookup says who receives what, and what is never sent", () => {
+    const [sent, never] = rowOf(NO_CHOICES, "ensembl").details;
+    expect(sent).toStartWith("Sent to Ensembl");
+    expect(never).toStartWith("Never sent:");
+    expect(rowOf(NO_CHOICES, "guidelines").details).toEqual([]);
+  });
+});
+
+describe("one switch over several sources", () => {
+  test("off turns every part off, on turns every part on", () => {
+    const off = withFeature(NO_CHOICES, "synthetic-cohort", false, FACTS);
+    expect(off.disabledSources).toContain("cohort-records");
+    expect(off.disabledSources).toContain("cohort-analytics");
+    expect(rowOf(off, "synthetic-cohort").on).toBe(false);
+    const on = withFeature(off, "synthetic-cohort", true, FACTS);
+    expect(rowOf(on, "synthetic-cohort")).toMatchObject({ on: true, partly: false });
+  });
+
+  test("a part that is still on shows the switch on, as partly, and changed", () => {
+    const mixed = storesFromRow({ disabledSources: ["cohort-analytics"] });
+    expect(rowOf(mixed, "synthetic-cohort")).toMatchObject({
+      on: true,
+      partly: true,
+      isDefault: false,
+    });
+    const off = withFeature(mixed, "synthetic-cohort", false, FACTS);
+    expect(rowOf(off, "synthetic-cohort")).toMatchObject({ on: false, partly: false });
+  });
+
+  test("a part this server cannot use is neither counted nor moved", () => {
+    const facts = { ...FACTS, availability: availability(["vcf-variants"]) };
+    const on = withFeature(NO_CHOICES, "genome", true, facts);
+    expect(on.disabledSources).not.toContain("ark-genome");
+    expect(on.disabledSources).toContain("vcf-variants");
+    expect(rowOf(on, "genome", facts)).toMatchObject({ on: true, partly: false });
+  });
+});
+
+describe("what the server allows caps every switch", () => {
+  test("local-only mode: lookups are unavailable, whatever is stored", () => {
+    const stores = storesFromRow({ liveSources: ["pubmed"] });
+    const facts = { ...FACTS, limits: { localOnly: true, appMode: false } };
+    const row = rowOf(stores, "pubmed", facts);
+    expect(row.on).toBe(false);
+    expect(row.unavailable).toContain("local-only");
+    expect(row.locked).toBe(row.unavailable);
+    const online = featureGroupViews(stores, facts).find(
+      (group) => group.id === "online",
+    );
+    expect([online?.on, online?.total]).toEqual([0, 0]);
+    expect(changedFeatures(featureGroupViews(stores, facts))).toBe(0);
+  });
+
+  test("a switch whose sources are all missing says why and cannot be changed", () => {
+    const facts = { ...FACTS, availability: availability(["gbd"]) };
+    const row = rowOf(NO_CHOICES, "disease-figures", facts);
+    expect(row).toMatchObject({
+      on: false,
+      unavailable: "Not set up",
+      locked: "Not set up",
+    });
+    const { groups, hidden } = usableFeatureGroups(featureGroupViews(NO_CHOICES, facts));
+    expect(hidden).toBe(1);
+    expect(groups.flatMap((group) => group.rows).map((entry) => entry.id)).not.toContain(
+      "disease-figures",
+    );
+  });
+
+  test("a row keeps what each of its sources reads, in the old rows' words", () => {
+    const cohort = rowOf(NO_CHOICES, "synthetic-cohort").covers;
+    expect(cohort).toHaveLength(2);
+    expect(cohort[0]).toStartWith("Subjects and observations: List subjects");
+    expect(cohort[1]).toStartWith("Trends and baselines: Trend, baseline deviation");
+    expect(cohort[1]).toContain("heart rhythm recordings");
+    expect(cohort.join(" ")).not.toContain("Needs Subjects and observations on");
+    expect(rowOf(NO_CHOICES, "genome").covers).toHaveLength(2);
+    expect(rowOf(NO_CHOICES, "guidelines").covers).toEqual([
+      "Published guideline text indexed locally, cited as reference.",
+    ]);
+    expect(rowOf(NO_CHOICES, "pubmed").covers).toEqual([]);
+    expect(rowOf(NO_CHOICES, "twin-notes").covers).toEqual([]);
+  });
+
+  test("the disease figures row says when a question may leave this machine", () => {
+    const { line } = rowOf(NO_CHOICES, "disease-figures");
+    expect(line).toContain("read on this machine");
+    expect(line).toContain("may ask the IHME GBD server");
+  });
+
+  test("a group's count line adds up with the rows under it", () => {
+    const textOf = (facts: FeatureViewFacts) =>
+      Object.fromEntries(
+        featureGroupViews(NO_CHOICES, facts).map((group) => [
+          group.id,
+          groupCountText(group),
+        ]),
+      );
+    expect(textOf(FACTS)).toMatchObject({ chat: "6 of 6 on", online: "0 of 2 on" });
+    expect(textOf({ ...FACTS, availability: availability(["gbd"]) }).chat).toBe(
+      "5 of 6 on, 1 unavailable",
+    );
+    expect(textOf({ ...FACTS, limits: { localOnly: true, appMode: false } }).online).toBe(
+      "None available here",
+    );
+  });
+
+  test("a group with nothing usable is left out of Get started", () => {
+    const facts = { ...FACTS, limits: { localOnly: true, appMode: false } };
+    const { groups, hidden } = usableFeatureGroups(featureGroupViews(NO_CHOICES, facts));
+    expect(groups.map((group) => group.id)).toEqual(["health-data", "chat"]);
+    expect(hidden).toBe(2);
+  });
+
+  test("signed out, every switch is locked but not unavailable", () => {
+    const rows = featureGroupViews(NO_CHOICES, { ...FACTS, signedIn: false }).flatMap(
+      (group) => group.rows,
+    );
+    expect(rows.every((row) => row.locked === "Sign in to change this.")).toBe(true);
+    expect(rows.every((row) => row.unavailable === null)).toBe(true);
+  });
+});
+
+describe("a change", () => {
+  test("is counted against what someone who never chose has", () => {
+    const stores = withFeature(
+      withFeature(NO_CHOICES, "twin-notes", false, FACTS),
+      "pubmed",
+      true,
+      FACTS,
+    );
+    const groups = featureGroupViews(stores, FACTS);
+    expect(changedFeatures(groups)).toBe(2);
+    expect(rowOf(stores, "twin-notes")).toMatchObject({ on: false, safeDefault: true });
+    expect(rowOf(stores, "pubmed")).toMatchObject({ on: true, safeDefault: false });
+  });
+
+  test("is saved through the store that already held it", () => {
+    expect(featureSave("guidelines")).toBe("knowledge-sources");
+    expect(featureSave("ensembl")).toBe("live-sources");
+    expect(featureSave("twin-notes")).toBe("twin-notes");
+    expect(featureSave("kiosk")).toBe("choices");
+  });
+});

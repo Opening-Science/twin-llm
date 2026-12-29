@@ -58,12 +58,12 @@ export const FEATURE_IDS = [
   "pubmed",
   "ensembl",
   "usage-statistics",
-  "street-map",
   "body-3d",
   "anatomy",
   "live-vitals",
   "your-day",
   "twin-recap",
+  "street-map",
   "kiosk",
   "scheduled-tasks",
   "activity-tray",
@@ -193,7 +193,7 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     id: "wearable-readings",
     group: "chat",
     label: "Your wearable readings",
-    line: "Let chat use the latest readings of your linked wearables and work out sleep, heart and training figures from them.",
+    line: "Let chat use the latest readings of your linked wearables and work out sleep, heart and training figures from them on this server.",
     initial: true,
     guarded: true,
     holder: sources("wearable-analytics"),
@@ -202,7 +202,7 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     id: "twin-notes",
     group: "chat",
     label: "Twin notes",
-    line: "Load your saved notes into new chats.",
+    line: "Load the notes you saved with /compact into new chats and skill runs, newest first. Incognito chats never load them.",
     initial: true,
     guarded: true,
     holder: { by: "twin-notes" },
@@ -229,7 +229,7 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     id: "disease-figures",
     group: "chat",
     label: "World disease figures",
-    line: "Answer with population figures from the Global Burden of Disease study.",
+    line: "Answer with population figures from the Global Burden of Disease study. Figures imported here are read on this machine. With none imported, a server that runs on synthetic data may ask the IHME GBD server, which then receives the measure, cause, place, year, age and sex.",
     initial: true,
     guarded: false,
     holder: sources("gbd"),
@@ -283,7 +283,7 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     id: "pubmed",
     group: "online",
     label: "PubMed",
-    line: "Search published articles online. The search words go to NCBI, the US National Library of Medicine.",
+    line: "Search published articles online. The search terms go to NCBI, the US National Library of Medicine.",
     initial: false,
     guarded: true,
     holder: { by: "live-source", id: "pubmed" },
@@ -308,15 +308,6 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     guarded: true,
     holder: CHOICES,
     need: "online",
-  },
-  {
-    id: "street-map",
-    group: "online",
-    label: "Street map in Twin Recap",
-    line: "Draw a walk on a street map in Twin Recap.",
-    initial: true,
-    guarded: true,
-    holder: CHOICES,
   },
   {
     id: "body-3d",
@@ -361,6 +352,15 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     line: "Tell your days as a story of cards you can save.",
     initial: true,
     guarded: false,
+    holder: CHOICES,
+  },
+  {
+    id: "street-map",
+    group: "twin",
+    label: "Street map in Twin Recap",
+    line: "Draw a walk on a street map in Twin Recap. The map is read from files on this machine.",
+    initial: true,
+    guarded: true,
     holder: CHOICES,
   },
   {
@@ -432,6 +432,15 @@ export const featureSwitch = (id: FeatureId): FeatureSwitch => {
   if (found === undefined) throw new Error(`unknown feature: ${id}`);
   return found;
 };
+
+/**
+ * Whether Get started and Settings show a switch. A switch appears only once
+ * turning it off really stops the work. Today that is every switch held by a
+ * store that existed before this list; a switch held by the list of choices
+ * joins them when its feature asks `featureAllowed`.
+ */
+export const featureShown = (feature: FeatureSwitch): boolean =>
+  feature.holder.by !== "choices";
 
 /** A group's switches, in the list's order. */
 export const featuresOfGroup = (group: FeatureGroupId): readonly FeatureSwitch[] =>
