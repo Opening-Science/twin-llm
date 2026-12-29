@@ -263,11 +263,14 @@ export const organPageModel = (
 
   const has = (key: string): boolean =>
     mainGroupsOf(key).some((group) => ofGroup(group).length > 0);
+  // A part the picture already names is not also nearby, as drawn.
+  const elsewhere = (key: string): boolean =>
+    key !== ref.key && !attachedGroups.includes(key);
   const onPaths = PATHS.filter((path) => path.includes(ref.key)).flatMap((path) => {
     const at = path.indexOf(ref.key);
     return path
       .map((key, index) => ({ key, distance: Math.abs(index - at) }))
-      .filter((step) => step.distance > 0 && has(step.key))
+      .filter((step) => elsewhere(step.key) && has(step.key))
       .sort((a, b) => a.distance - b.distance)
       .map((step) => step.key);
   });
@@ -278,7 +281,7 @@ export const organPageModel = (
       .flatMap(ofGroup)
       .filter((part) => onSide(part, sideFor(key)));
   const closeBy = [...new Set(entries.map((part) => pageKeyOfGroup(part.group)))]
-    .filter((key) => key !== ref.key && !attachedGroups.includes(key))
+    .filter(elsewhere)
     .flatMap((key) => {
       const away = gap(here, middlesOf(mainOn(key)));
       return away <= NEARBY_REACH_M ? [{ key, away }] : [];
@@ -287,8 +290,8 @@ export const organPageModel = (
     .map((step) => step.key);
   const nearby: OrganPageLink[] = [
     ...otherSides,
-    // Everything on a side's page is on that side: "Ureter", as the picture names
-    // it and as drawn. Only the other side of the organ itself says which it is.
+    // Everything on a side's page is on that side: "Ureter", as a picture names it.
+    // Only the other side of the organ itself says which it is.
     ...[...new Set([...onPaths, ...closeBy])].map((key) => ({
       label: labelOf(key),
       href: hrefOf(key, sideFor(key)),

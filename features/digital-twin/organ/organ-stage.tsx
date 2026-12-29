@@ -253,7 +253,7 @@ export const OrganStage = ({
 
   return (
     <div
-      className="wearables-hero relative h-[70svh] max-h-160 min-h-80 overflow-hidden rounded-xl"
+      className="wearables-hero relative h-80 max-h-160 min-h-80 overflow-hidden rounded-xl sm:h-[70svh]"
       data-apart
       data-state={webgl ? state : "no-webgl"}
       role={state === "ready" && webgl ? "application" : "group"}

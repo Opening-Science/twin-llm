@@ -125,19 +125,23 @@ describe("organPageModel", () => {
     ]);
   });
 
-  test("nearby: the other kidney first, then what lies along the same path", () => {
+  test("nearby: the other kidney first, then what lies along the same path and is not in the picture", () => {
     const page = organPageModel({ key: "kidney", side: "right" }, ATLAS);
     expect(page?.nearby.map((link) => link.label)).toEqual([
       "Left kidney",
-      "Renal pelvis",
-      "Ureter",
       "Urinary bladder",
     ]);
-    // The same names as in the picture, and still the page's own side behind them.
-    expect(page?.nearby[2]?.href).toBe("/digital-twin/organ/right-ureter");
-    expect(page?.nearby[3]?.href).toBe("/digital-twin/organ/urinarybladder");
+    expect(page?.nearby[1]?.href).toBe("/digital-twin/organ/urinarybladder");
     // Filed under the same system by HRA's table, but neither on the kidney's path nor close.
     expect(page?.nearby.map((link) => link.label)).not.toContain("Thymus");
+  });
+
+  test("a part on a side's page keeps that side behind its plain name", () => {
+    const page = organPageModel({ key: "ureter", side: "right" }, ATLAS);
+    expect(page?.nearby).toContainEqual({
+      label: "Renal pelvis",
+      href: "/digital-twin/organ/right-renalpelvis",
+    });
   });
 
   test("one of a pair links to the other side and to both", () => {
