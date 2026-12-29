@@ -263,7 +263,7 @@ withheld. Local Ollama only. The eval cases cover a location, a cause, deaths wh
 asked, World with a linked wearable, a place and a cause together, tools and views it may
 not use, and a hosted provider. Without imported estimates, or while "World disease
 figures" is off in Settings (as it is at the start), the turn has no tool. The skill then
-says how to import them, even when they are imported and only the switch is off.
+names both reasons and says how to import them.
 
 ## Built-in commands
 
