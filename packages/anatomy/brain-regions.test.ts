@@ -75,9 +75,13 @@ describe("the brain's regions", () => {
     }
   });
 
-  test("a region drawn whole beside its own nuclei says so", () => {
-    const whole = [...BRAIN_REGIONS].filter(([, { whole }]) => whole).map(([key]) => key);
-    expect(whole.toSorted()).toEqual(["amygdaloid_complex", "hypothalamus", "thalamus"]);
+  test("a piece named after a whole part is only the rest of it", () => {
+    for (const key of ["thalamus", "hypothalamus", "amygdaloid_complex"]) {
+      const { area, name } = BRAIN_REGIONS.get(key)!;
+      expect(name).toStartWith("Rest of the ");
+      const others = [...BRAIN_REGIONS.values()].filter((other) => other.area === area);
+      expect(others.length).toBeGreaterThan(1);
+    }
   });
 
   test("a group, the optic chiasm or an unknown name is no region", () => {

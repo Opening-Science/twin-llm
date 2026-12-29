@@ -18,6 +18,10 @@
  *   kidney and spleen lie at x > 0. `brainRegionOf` gives the body's own side.
  * - Seven regions do not lie where their names say, and an eighth is only a short
  *   piece of what its name means (`UNSURE_REGIONS`). They get no name here.
+ *
+ * Three pieces with the name of a whole part (`thalamus`, `hypothalamus` and
+ * `amygdaloid_complex`) are only what lies between that part's named regions: the
+ * whole part is all regions of its area together.
  */
 
 /** The areas, outside first, in the order a page lists them. */
@@ -47,8 +51,6 @@ export type BrainRegion = Readonly<{
   area: BrainAreaId;
   /** A reader's name, without the side. */
   name: string;
-  /** The file draws this region whole and its parts again beside it. */
-  whole?: true;
 }>;
 
 const REGIONS_BY_AREA: Readonly<Record<BrainAreaId, Readonly<Record<string, string>>>> = {
@@ -136,7 +138,7 @@ const REGIONS_BY_AREA: Readonly<Record<BrainAreaId, Readonly<Record<string, stri
     gyrus_ambiens: "Gyrus ambiens",
   },
   amygdala: {
-    amygdaloid_complex: "Amygdala",
+    amygdaloid_complex: "Rest of the amygdala",
     anterior_amygdaloid_area: "Anterior amygdaloid area",
     central_nuclear_group: "Central nuclei of the amygdala",
     lateral_nucleus: "Lateral nucleus of the amygdala",
@@ -158,7 +160,7 @@ const REGIONS_BY_AREA: Readonly<Record<BrainAreaId, Readonly<Record<string, stri
     subthalamic_nucleus: "Subthalamic nucleus",
   },
   thalamus: {
-    thalamus: "Thalamus",
+    thalamus: "Rest of the thalamus",
     anterior_nuclear_complex_of_thalamus: "Anterior nuclear complex of thalamus",
     midline_nuclear_complex: "Midline nuclei of thalamus",
     lateral_dorsal_nucleus_of_thalamus: "Lateral dorsal nucleus of thalamus",
@@ -176,7 +178,7 @@ const REGIONS_BY_AREA: Readonly<Record<BrainAreaId, Readonly<Record<string, stri
     parafascicular_nucleus_of_thalamus: "Parafascicular nucleus of thalamus",
   },
   hypothalamus: {
-    hypothalamus: "Hypothalamus",
+    hypothalamus: "Rest of the hypothalamus",
     preoptic_region_of_HTH: "Preoptic region of hypothalamus",
     supraoptic_region_of_HTH: "Supraoptic region of hypothalamus",
     tuberal_region_of_HTH: "Tuberal region of hypothalamus",
@@ -222,19 +224,12 @@ const REGIONS_BY_AREA: Readonly<Record<BrainAreaId, Readonly<Record<string, stri
   },
 };
 
-/** Drawn whole and again as their own nuclei: a page shows one or the other. */
-const DRAWN_WHOLE: ReadonlySet<string> = new Set([
-  "amygdaloid_complex",
-  "hypothalamus",
-  "thalamus",
-]);
-
 /** Every region whose name fits its place, by its key. */
 export const BRAIN_REGIONS: ReadonlyMap<string, BrainRegion> = new Map(
   (Object.keys(REGIONS_BY_AREA) as BrainAreaId[]).flatMap((area) =>
     Object.entries(REGIONS_BY_AREA[area]).map(([key, name]): [string, BrainRegion] => [
       key,
-      { area, name, ...(DRAWN_WHOLE.has(key) ? { whole: true as const } : {}) },
+      { area, name },
     ]),
   ),
 );
@@ -271,7 +266,6 @@ export type BrainNode = Readonly<{
   area: BrainAreaId | null;
   /** Null for a region of `UNSURE_REGIONS`. */
   name: string | null;
-  whole?: true;
 }>;
 
 /**
