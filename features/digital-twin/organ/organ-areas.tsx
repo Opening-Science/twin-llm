@@ -1,12 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 
 import { BRAIN_ATTRIBUTION } from "@/packages/anatomy/brain";
-import { BRAIN_AREAS } from "@/packages/anatomy/brain-regions";
 
-import { NAMED_AREAS } from "./brain-pieces";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
+import { type OrganPageLink } from "./organ-page";
 
 type AreasDrawn = Readonly<{ drawn: boolean; setDrawn: (drawn: boolean) => void }>;
 
@@ -30,19 +30,28 @@ export const AreasDrawnProvider = ({ children }: Readonly<{ children: ReactNode 
 
 export const useAreasDrawn = (): AreasDrawn => useContext(AreasDrawnContext);
 
-export const AreaListView = ({ drawn }: Readonly<{ drawn: boolean }>) =>
-  drawn ? (
+export const AreaListView = ({
+  drawn,
+  links,
+}: Readonly<{ drawn: boolean; links: readonly OrganPageLink[] }>) =>
+  drawn && links.length > 0 ? (
     <li className="flex flex-col gap-2 py-2 first:pt-0 last:pb-0">
       <ul aria-label={ORGAN_PAGE_COPY.areas} className="flex flex-col gap-1 pl-4">
-        {NAMED_AREAS.map((area) => (
-          <li key={area}>{BRAIN_AREAS[area]}</li>
+        {links.map((link) => (
+          <li key={link.href}>
+            <Link href={link.href} className="underline underline-offset-2">
+              {link.label}
+            </Link>
+          </li>
         ))}
       </ul>
       <p className="text-muted-foreground text-caption">
-        {ORGAN_PAGE_COPY.areasNote} {BRAIN_ATTRIBUTION}
+        {ORGAN_PAGE_COPY.areasNote} {ORGAN_PAGE_COPY.mirrorNote} {BRAIN_ATTRIBUTION}
       </p>
     </li>
   ) : null;
 
 /** The brain's areas in "In this picture", under the brain, once they are drawn. */
-export const AreaList = () => <AreaListView drawn={useAreasDrawn().drawn} />;
+export const AreaList = ({ links }: Readonly<{ links: readonly OrganPageLink[] }>) => (
+  <AreaListView drawn={useAreasDrawn().drawn} links={links} />
+);

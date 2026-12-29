@@ -6,6 +6,7 @@ import {
   LABEL_LINE_MIN_PX,
   LABEL_NAME_MIN_PX,
   LABEL_ROW_PX,
+  LABEL_TWO_LINES_PX,
   organLabels,
   placeLabels,
   spreadDots,
@@ -91,6 +92,18 @@ describe("the names on an organ's picture", () => {
     ]);
     // The dots stay on their parts.
     expect(placed.map((label) => label.dot.y)).toEqual([296, 300, 305]);
+  });
+
+  test("keep room for two lines where the names are long", () => {
+    const placed = placeLabels(
+      labels,
+      screen([
+        { id: "minorcalyx", x: 460, y: 300 },
+        { id: "majorcalyx", x: 450, y: 296 },
+      ]),
+      LABEL_TWO_LINES_PX,
+    );
+    expect(placed.map((label) => label.end.y)).toEqual([296, 296 + LABEL_TWO_LINES_PX]);
   });
 
   test("stay inside the picture at its top and bottom", () => {

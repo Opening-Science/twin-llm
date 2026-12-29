@@ -28,12 +28,17 @@ export const ORGAN_PAGE_COPY = {
   numberedPart: (number: number, name: string) => `${number}: ${name}`,
   /** The brain's lobes and the parts beside them, for a screen reader. */
   areas: "Areas of the brain",
-  /**
-   * Who sorted them (the atlas names small regions and no lobes), and that the
-   * two halves are one shape, so nobody reads a difference between them.
-   */
-  areasNote:
-    "The atlas names small regions; this app sorts them into these areas. One half of this brain is a mirror copy of the other.",
+  /** Who sorted them: the atlas names small regions and no lobes. */
+  areasNote: "The atlas names small regions; this app sorts them into these areas.",
+  /** The two halves are one shape, so nobody reads a difference between them. */
+  mirrorNote: "One half of this brain is a mirror copy of the other.",
+  /** On an area's own page, which draws one half so that its inner side shows too. */
+  oneHalf: "One half is shown, so you can turn it and see the inner side.",
+  /** Regions whose name in the atlas does not fit where they lie. */
+  unnamed: (count: number) =>
+    count === 1
+      ? "One region is grey and has no name, because the atlas's name does not fit where it lies."
+      : `${count} regions are grey and have no name, because the atlas's names do not fit where they lie.`,
   licence: "CC BY 4.0",
   /** The panel beside the picture, named as the drawing names it. */
   yourData: "Your data",
@@ -52,6 +57,8 @@ export const ORGAN_PAGE_COPY = {
   /** Said once under the values where a line names the catalogue. */
   anchorNote:
     "Anchor v3 is the Open Science Foundation's catalogue of lab markers and their published ranges.",
+  /** An area of the brain, where the file of its regions is not installed. */
+  noRegions: "The brain's regions are not installed here, so this part cannot be shown.",
   /** A part picked on Body that the reference atlas here does not hold as a single part. */
   noPage:
     "This part has no page of its own yet: the reference atlas here does not hold it as a single part.",

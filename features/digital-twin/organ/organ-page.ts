@@ -146,6 +146,8 @@ export type OrganPageModel = Readonly<{
   /** The other side, what lies on the same path, then what lies closest in the atlas. */
   nearby: readonly OrganPageLink[];
   system: OrganSystem;
+  /** The page it belongs to, for a part of an organ; Body when left out. */
+  parent?: OrganPageLink;
 }>;
 
 const sentence = (text: string): string =>

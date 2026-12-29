@@ -152,7 +152,7 @@ The HRA atlases have the brain, the spinal cord and the eye nerves only. On Your
 
 ## Brain regions
 
-The HRA atlases hold the brain as one mesh, so they can name only the brain and the optic chiasm. The Human Reference Atlas also publishes that brain with its regions as separate meshes. Those two files are pinned here for the brain's page (`/digital-twin/organ/brain`), which draws them as the four lobes, the cerebellum and the brainstem (`features/digital-twin/organ/brain-pieces.ts`, sorted by `packages/anatomy/brain-regions.ts`).
+The HRA atlases hold the brain as one mesh, so they can name only the brain and the optic chiasm. The Human Reference Atlas also publishes that brain with its regions as separate meshes. Those two files are pinned here for the brain's page (`/digital-twin/organ/brain`), which draws them as the four lobes, the cerebellum and the brainstem (`features/digital-twin/organ/brain-pieces.ts`, sorted by `packages/anatomy/brain-regions.ts`). Each of those has a page of its own (`/digital-twin/organ/frontal-lobe`) with its regions named; it draws one half, since the other is its mirror copy.
 
 | Brain regions for   | File                         | Bytes      | SHA-256                                                            |
 | ------------------- | ---------------------------- | ---------- | ------------------------------------------------------------------ |

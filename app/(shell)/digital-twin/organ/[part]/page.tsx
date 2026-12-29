@@ -6,6 +6,12 @@ import {
   readAtlasParts,
 } from "@/features/digital-twin/organ/atlas-parts-server";
 import {
+  areaPageModel,
+  brainLink,
+  isNamedArea,
+  wholeBrainRegions,
+} from "@/features/digital-twin/organ/brain-areas";
+import {
   organAtlasOrder,
   organPageModel,
   parseOrganSlug,
@@ -40,9 +46,36 @@ export default async function OrganPage({
   searchParams: Promise<{ atlas?: string | string[] }>;
 }>) {
   const [{ part }, { atlas }] = await Promise.all([params, searchParams]);
+  const asked = isAtlasId(atlas) ? atlas : null;
+  const demoPerson = dataMode() !== "personal";
+  // A lobe, the cerebellum or the brainstem: from the brain's regions file, not the atlas.
+  if (isNamedArea(part)) {
+    for (const id of organAtlasOrder(asked)) {
+      const url = await brainRegionsUrl(id);
+      if (url !== null) {
+        return (
+          <OrganScreen
+            key={part}
+            model={areaPageModel(part, asked)}
+            atlasId={id}
+            demoPerson={demoPerson}
+            regions={{ url, area: part, links: [] }}
+          />
+        );
+      }
+    }
+    const brain = brainLink(asked);
+    return (
+      <section className="surface mt-6 flex flex-col gap-3 px-4 py-5 text-sm">
+        <p role="status">{ORGAN_PAGE_COPY.noRegions}</p>
+        <p>
+          <BackLink href={brain.href}>{brain.label}</BackLink>
+        </p>
+      </section>
+    );
+  }
   const ref = parseOrganSlug(part);
   if (ref === null) notFound();
-  const asked = isAtlasId(atlas) ? atlas : null;
   const lists = await Promise.all(
     organAtlasOrder(asked).map(async (id) => ({ id, parts: await readAtlasParts(id) })),
   );
@@ -57,12 +90,13 @@ export default async function OrganPage({
   for (const { id, parts } of installed) {
     const model = organPageModel(ref, parts ?? [], asked);
     if (model !== null) {
+      const url = ref.key === "brain" ? await brainRegionsUrl(id) : null;
       return (
         <OrganScreen
           model={model}
           atlasId={id}
-          demoPerson={dataMode() !== "personal"}
-          regionsUrl={ref.key === "brain" ? await brainRegionsUrl(id) : null}
+          demoPerson={demoPerson}
+          regions={url === null ? null : wholeBrainRegions(url, asked)}
         />
       );
     }

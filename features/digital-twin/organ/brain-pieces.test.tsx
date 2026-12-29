@@ -1,12 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { renderToStaticMarkup } from "react-dom/server";
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from "three";
 
-import { BRAIN_ATTRIBUTION } from "@/packages/anatomy/brain";
-import { BRAIN_AREAS } from "@/packages/anatomy/brain-regions";
-
-import { brainLabels, brainPieces, NAMED_AREAS, onNearerSide } from "./brain-pieces";
-import { AreaListView } from "./organ-areas";
+import { areaRegions, NAMED_AREAS } from "./brain-areas";
+import { areaPieces, brainPieces, regionColour } from "./brain-pieces";
 
 /** One region of each named area, by its name in the file. */
 const REGIONS = [
@@ -36,7 +32,7 @@ const file = (...names: string[]): Group => {
 describe("the brain drawn from its regions", () => {
   test("is one mesh for each area, however many regions it has", () => {
     const pieces = brainPieces(file(...REGIONS, "Allen_primary_motor_cortex_R"));
-    expect(pieces.map((piece) => piece.area)).toEqual([...NAMED_AREAS]);
+    expect(pieces.map((piece) => piece.id)).toEqual([...NAMED_AREAS]);
     // A box has 24 points: the frontal lobe holds two regions here, the others one.
     const sizes = pieces.map(({ mesh }) => mesh.geometry.getAttribute("position").count);
     expect(sizes).toEqual([48, 24, 24, 24, 24, 24]);
@@ -52,7 +48,7 @@ describe("the brain drawn from its regions", () => {
     const deep = brainPieces(file(...REGIONS, "Allen_thalamus_L", "Allen_fornix_R"));
     expect(deep).toHaveLength(6);
     const doubtful = brainPieces(file(...REGIONS, "Allen_frontal_pole_L"));
-    expect(doubtful.at(-1)!.area).toBeNull();
+    expect(doubtful.at(-1)!.id).toBeNull();
   });
 
   test("goes by the file's name where the loader renamed the node", () => {
@@ -60,7 +56,7 @@ describe("the brain drawn from its regions", () => {
     const renamed = region("Allen_cuneus_R_1", 20);
     renamed.userData.name = "Allen_cuneus_R";
     root.add(renamed);
-    const occipital = brainPieces(root).find((piece) => piece.area === "occipital-lobe")!;
+    const occipital = brainPieces(root).find((piece) => piece.id === "occipital-lobe")!;
     expect(occipital.mesh.geometry.getAttribute("position").count).toBe(48);
   });
 
@@ -71,39 +67,53 @@ describe("the brain drawn from its regions", () => {
   });
 });
 
-describe("the names of the areas", () => {
-  const labels = brainLabels([
-    { id: "allenbrain", text: "Brain", side: "left", href: null },
-    { id: "brain", text: "Optic chiasm", side: "right", href: null },
-  ]);
+describe("one area drawn alone", () => {
+  /** Every region of the occipital lobe, on both sides. */
+  const keys = areaRegions("occipital-lobe").map((region) => region.group);
+  const both = keys.flatMap((key) => [`Allen_${key}_L`, `Allen_${key}_R`]);
 
-  test("stand in for the whole brain's, beside the parts drawn with it", () => {
-    expect(labels.map((label) => label.text)).toEqual([
-      ...NAMED_AREAS.map((area) => BRAIN_AREAS[area]),
-      "Optic chiasm",
-    ]);
+  test("is one mesh for each of its regions, and nothing of the other areas", () => {
+    const pieces = areaPieces(file(...both, ...REGIONS), "occipital-lobe");
+    expect(pieces.map((piece) => piece.id)).toEqual(keys);
   });
 
-  test("go to the side their dot is nearer to", () => {
-    const screen = {
-      dots: [
-        { id: "frontal-lobe", x: 100, y: 50 },
-        { id: "occipital-lobe", x: 700, y: 50 },
-      ],
-      width: 800,
-      height: 400,
-    };
-    const side = (id: string) =>
-      onNearerSide(labels, screen).find((label) => label.id === id)!.side;
-    expect(side("frontal-lobe")).toBe("left");
-    expect(side("occipital-lobe")).toBe("right");
+  test("is only the half on the body's left, which the file calls right", () => {
+    const [first] = areaPieces(file(...both), "occipital-lobe");
+    // One box of 24 points, not two, and the second of the pair: at x = 2.
+    expect(first!.mesh.geometry.getAttribute("position").count).toBe(24);
+    first!.mesh.geometry.computeBoundingBox();
+    expect(first!.mesh.geometry.boundingBox!.min.x).toBeCloseTo(1.5, 5);
   });
 
-  test("are listed beside the picture only while it draws them", () => {
-    expect(renderToStaticMarkup(<AreaListView drawn={false} />)).toBe("");
-    const html = renderToStaticMarkup(<AreaListView drawn />);
-    for (const area of NAMED_AREAS) expect(html).toContain(BRAIN_AREAS[area]);
-    // The credit stands wherever the regions show.
-    expect(html).toContain(BRAIN_ATTRIBUTION);
+  test("draws a region whose name does not fit its place, without a name", () => {
+    const names = areaRegions("temporal-lobe").map(({ group }) => `Allen_${group}_R`);
+    const pieces = areaPieces(
+      file(...names, "Allen_frontomarginal_gyrus_R"),
+      "temporal-lobe",
+    );
+    expect(pieces.at(-1)!.id).toBeNull();
+  });
+
+  test("draws as glass only what encloses another region", () => {
+    const names = areaRegions("brainstem").map(({ group }) => `Allen_${group}_R`);
+    const pieces = areaPieces(file(...names), "brainstem");
+    const glass = pieces.filter((piece) => piece.glass).map((piece) => piece.id);
+    expect(glass).toEqual(["midbrain_tegmentum"]);
+  });
+
+  test("refuses a file that lacks one of its regions", () => {
+    expect(() => areaPieces(file(...both.slice(2)), "occipital-lobe")).toThrow(
+      "brain-regions-incomplete",
+    );
+  });
+
+  test("gives neighbours in the list different colours", () => {
+    for (const area of NAMED_AREAS) {
+      const colours = areaRegions(area).map((_, index) => regionColour(area, index));
+      colours.slice(1).forEach((colour, index) => {
+        expect(colour).toMatch(/^#[0-9a-f]{6}$/);
+        expect(colour).not.toBe(colours[index]!);
+      });
+    }
   });
 });

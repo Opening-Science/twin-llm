@@ -49,6 +49,8 @@ export type PlacedLabel = OrganLabel &
 
 /** The least height between two names on one side, so they never overlap. */
 export const LABEL_ROW_PX = 26;
+/** The same for long names that take two lines, such as a gyrus's. */
+export const LABEL_TWO_LINES_PX = 40;
 /** The room kept free between a name and the edge of the picture. */
 export const LABEL_EDGE_PX = 16;
 /** The room a name may take; on a narrow picture three tenths of its width. */
@@ -59,14 +61,19 @@ const LABEL_COLUMN_SHARE = 0.3;
  * Heights for one side's names: each as near its dot as it can be, at least a
  * row apart, and all inside the picture where they fit. `wanted` is ascending.
  */
-const spread = (wanted: readonly number[], top: number, bottom: number): number[] => {
+const spread = (
+  wanted: readonly number[],
+  top: number,
+  bottom: number,
+  row: number,
+): number[] => {
   const down = wanted.reduce<number[]>((placed, y, index) => {
-    const least = index === 0 ? top : placed[index - 1]! + LABEL_ROW_PX;
+    const least = index === 0 ? top : placed[index - 1]! + row;
     return [...placed, Math.max(y, least)];
   }, []);
   // Pushed past the bottom: move back up, the lowest first.
   return down.reduceRight<number[]>((placed, y, index) => {
-    const most = index === down.length - 1 ? bottom : placed[0]! - LABEL_ROW_PX;
+    const most = index === down.length - 1 ? bottom : placed[0]! - row;
     return [Math.min(y, most), ...placed];
   }, []);
 };
@@ -130,10 +137,11 @@ export const spreadDots = (
 export const placeLabels = (
   labels: readonly OrganLabel[],
   screen: LabelScreen,
+  row: number = LABEL_ROW_PX,
 ): readonly PlacedLabel[] => {
   const column = Math.min(LABEL_COLUMN_PX, screen.width * LABEL_COLUMN_SHARE);
-  const top = LABEL_EDGE_PX + LABEL_ROW_PX / 2;
-  const bottom = Math.max(top, screen.height - LABEL_EDGE_PX - LABEL_ROW_PX / 2);
+  const top = LABEL_EDGE_PX + row / 2;
+  const bottom = Math.max(top, screen.height - LABEL_EDGE_PX - row / 2);
   return (["left", "right"] as const).flatMap((side) => {
     const seen = labels
       .flatMap((label) => {
@@ -145,6 +153,7 @@ export const placeLabels = (
       seen.map(({ dot }) => dot.y),
       top,
       bottom,
+      row,
     );
     return seen.map(({ label, dot }, index) => ({
       ...label,
