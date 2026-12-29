@@ -61,7 +61,7 @@ describe("the list of feature switches", () => {
     expect([...live].sort()).toEqual([...LIVE_SOURCE_IDS].sort());
   });
 
-  test("health data, wearable readings, twin notes, everything online and the street map are guarded", () => {
+  test("health data, wearable readings, twin notes, disease figures, everything online and the street map are guarded", () => {
     const guarded = FEATURE_SWITCHES.filter((feature) => feature.guarded).map(
       (feature) => feature.id,
     );
@@ -69,6 +69,7 @@ describe("the list of feature switches", () => {
       ...featuresOfGroup("health-data").map((feature) => feature.id),
       "wearable-readings",
       "twin-notes",
+      "disease-figures",
       ...featuresOfGroup("online").map((feature) => feature.id),
       "street-map",
     ]);
@@ -118,7 +119,13 @@ describe("what is on for a person", () => {
   test("someone who never chose has today's behaviour", () => {
     const off = FEATURE_IDS.filter((id) => !featureChosen(id, NO_CHOICES));
     // The opt-in sources and the live lookups start off; all else is on.
-    expect(off).toEqual(["imported-files", "genome", "pubmed", "ensembl"]);
+    expect(off).toEqual([
+      "imported-files",
+      "genome",
+      "disease-figures",
+      "pubmed",
+      "ensembl",
+    ]);
   });
 
   test("a choice in the list overrides the default, either way", () => {

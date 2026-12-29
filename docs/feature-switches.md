@@ -19,6 +19,9 @@ that a switch appears only once it really stops the work behind it.
 | In the background | Scheduled tasks, Activity tray and notices                                                                                                                                         |
 | Pages             | Dashboard, Search across chats, The Lab                                                                                                                                            |
 
+World disease figures moves to "Goes online" on a server that would ask the remote IHME
+server; see [Where the switches show](#where-the-switches-show).
+
 Each switch has an id, a name, one plain line, a default and a note of where its choice is
 kept. The file is pure, so the browser and the server read the same list.
 
@@ -52,7 +55,7 @@ person's own data.
   it. In local-only mode PubMed, Ensembl and Usage statistics are off whatever was chosen,
   and the Mac app's server never offers the Lab.
 - **A failed read.** When the choices cannot be read, health data, wearable readings, twin
-  notes, everything in "Goes online" and the street map count as off. The rest follow their defaults.
+  notes, World disease figures, everything in "Goes online" and the street map count as off. The rest follow their defaults.
 - **Signed out.** A visitor without an account has chosen nothing and gets the defaults.
 
 ## Where the switches show
@@ -79,7 +82,9 @@ receives what and what is never sent.
   Get started leaves it out and says, in one line, that more will show once set up.
 - **World disease figures follow the chat.** The switch can be used whenever chat would use
   the figures: when they are imported on this machine, or, in synthetic mode only, when a
-  remote server is set up (`infrastructure/gbd-source.ts`). Imported figures always win.
+  remote server is set up (`infrastructure/gbd-source.ts`). Imported figures always win. It
+  starts off everywhere. Where chat would ask the remote server, the switch sits under
+  "Goes online", says what the server receives and asks first, as PubMed does.
 - **An open tab does not undo Settings.** Get started sends what it last knew of the switches
   with every save, and only what changed on that page is written
   (`features/onboarding/onboarding-save.ts`). Each changed choice gets its audit row first.

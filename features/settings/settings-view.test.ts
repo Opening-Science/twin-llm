@@ -29,6 +29,7 @@ const facts = (overrides: Partial<SettingsFacts> = {}): SettingsFacts => ({
   appMode: false,
   signedIn: true,
   availability: allAvailable,
+  gbd: "imported",
   activeConsents: 0,
   dataModeSentence: "This server runs on personal data.",
   howToSwitch: "Whoever runs TwinLLM here sets this.",
@@ -110,7 +111,7 @@ describe("the feature switches on Settings", () => {
       ]),
     ).toEqual([
       ["Your health data", 0, 2],
-      ["What chat may use", 6, 6],
+      ["What chat may use", 5, 6],
       ["Goes online", 0, 2],
     ]);
   });

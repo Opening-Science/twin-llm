@@ -396,6 +396,7 @@ export const OnboardingFlow = ({
                 limits: { localOnly: residency.localOnly, appMode },
                 signedIn: true,
                 availability: sourceAvailability,
+                gbd: residency.gbd,
               }}
               onChange={(features) => dispatch({ type: "set-features", features })}
             />

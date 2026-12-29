@@ -120,6 +120,8 @@ const harness = (
     signedIn?: boolean;
     agents?: boolean;
     vision?: boolean;
+    /** False for someone the app has no user row for yet. */
+    known?: boolean;
   }> = {},
 ) => {
   const db = fakeDatabase();
@@ -164,7 +166,7 @@ const harness = (
     chatIsLocal: () => options.chatIsLocal ?? true,
     findAppUserId: async (actorId) => {
       db.reads.push(`users ${actorId}`);
-      return APP_USER;
+      return options.known === false ? null : APP_USER;
     },
     settings: () => ({
       dataMode: "synthetic",
@@ -243,6 +245,19 @@ describe("POST /api/chat/incognito", () => {
     );
     expect([withTurn.status, extraMessageField.status]).toEqual([400, 400]);
     expect(run.resolved).toEqual([]);
+  });
+
+  test("someone who has stored nothing gets the start values: no disease figures", async () => {
+    const offered = async (known: boolean) => {
+      const run = harness({ known });
+      await (await run.handle(post(BODY))).text();
+      return (run.model.doStreamCalls[0]?.tools ?? []).map((tool) => tool.name);
+    };
+    // The harness stores "nothing is off" for a known person.
+    expect(await offered(true)).toContain("gbd_population");
+    const fresh = await offered(false);
+    expect(fresh).toContain("list_subjects");
+    expect(fresh.filter((name) => name.startsWith("gbd_"))).toEqual([]);
   });
 
   test("a history longer than 100 messages is refused", async () => {

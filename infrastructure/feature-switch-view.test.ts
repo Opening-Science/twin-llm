@@ -28,6 +28,7 @@ const FACTS: FeatureViewFacts = {
   limits: { localOnly: false, appMode: false },
   signedIn: true,
   availability: availability(),
+  gbd: "imported",
 };
 
 const rowOf = (stores: FeatureStores, id: string, facts: FeatureViewFacts = FACTS) => {
@@ -60,11 +61,11 @@ describe("the groups Get started and Settings draw", () => {
     ]);
   });
 
-  test("someone who never chose: personal files and lookups off, the rest on, all at the default", () => {
+  test("someone who never chose: personal files, figures and lookups off, the rest on, all at the default", () => {
     const groups = featureGroupViews(NO_CHOICES, FACTS);
     expect(groups.map((group) => [group.on, group.total])).toEqual([
       [0, 2],
-      [6, 6],
+      [5, 6],
       [0, 2],
     ]);
     expect(changedFeatures(groups)).toBe(0);
@@ -168,10 +169,33 @@ describe("what the server allows caps every switch", () => {
     expect(rowOf(NO_CHOICES, "twin-notes").covers).toEqual([]);
   });
 
-  test("the disease figures row says when a question may leave this machine", () => {
-    const { line } = rowOf(NO_CHOICES, "disease-figures");
-    expect(line).toContain("read on this machine");
-    expect(line).toContain("may ask the IHME GBD server");
+  test("the disease figures sit where they really run, and start off everywhere", () => {
+    const place = (gbd: FeatureViewFacts["gbd"], available = true) => {
+      const facts = {
+        ...FACTS,
+        gbd,
+        availability: availability(available ? [] : ["gbd"]),
+      };
+      const groups = featureGroupViews(NO_CHOICES, facts).filter((group) =>
+        group.rows.some((entry) => entry.id === "disease-figures"),
+      );
+      expect(groups).toHaveLength(1);
+      return { group: groups[0]?.id, ...rowOf(NO_CHOICES, "disease-figures", facts) };
+    };
+    const here = place("imported");
+    expect(here).toMatchObject({ group: "chat", on: false, unavailable: null });
+    expect(here.line).toContain("read on this machine");
+    expect(here.line).not.toContain("IHME GBD server");
+    expect(here.confirmOn).toBeNull();
+
+    const online = place("remote");
+    expect(online).toMatchObject({ group: "online", on: false, unavailable: null });
+    expect(online.line).toContain("The IHME GBD server receives the measure, cause");
+    expect(online.confirmOn).toBe(
+      "Turn on World disease figures? Sent to the IHME GBD server: the measure, cause, place, year, age and sex you ask about.",
+    );
+
+    expect(place("none", false)).toMatchObject({ group: "chat", on: false });
   });
 
   test("a group's count line adds up with the rows under it", () => {
@@ -182,7 +206,7 @@ describe("what the server allows caps every switch", () => {
           groupCountText(group),
         ]),
       );
-    expect(textOf(FACTS)).toMatchObject({ chat: "6 of 6 on", online: "0 of 2 on" });
+    expect(textOf(FACTS)).toMatchObject({ chat: "5 of 6 on", online: "0 of 2 on" });
     expect(textOf({ ...FACTS, availability: availability(["gbd"]) }).chat).toBe(
       "5 of 6 on, 1 unavailable",
     );

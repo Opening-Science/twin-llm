@@ -45,6 +45,11 @@ export default async function CustomizeSettingsPage() {
       gbdFiguresImported(),
     ]);
   const now = new Date();
+  const gbd = gbdSource({
+    imported,
+    remoteConfigured: gbdEnv() !== null,
+    dataMode: mode,
+  });
   return (
     <SettingsScreen
       facts={{
@@ -56,15 +61,12 @@ export default async function CustomizeSettingsPage() {
           dataMode: mode,
           guidelineDocuments: documents.guidelines,
           knowledgeDocuments: documents.knowledge,
-          gbd: gbdSource({
-            imported,
-            remoteConfigured: gbdEnv() !== null,
-            dataMode: mode,
-          }),
+          gbd,
           genomeChat: genomeChatPermit().ok,
           vcfChat: vcfVariantsChatPermit().ok,
           importedChat: importedDataChatPermit().ok,
         }),
+        gbd,
         activeConsents: consents.filter((consent) => isActiveAt(consent, now)).length,
         dataModeSentence: dataModeSentence(mode),
         howToSwitch: HOW_TO_SWITCH,
