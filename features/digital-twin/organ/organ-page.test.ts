@@ -129,10 +129,12 @@ describe("organPageModel", () => {
     const page = organPageModel({ key: "kidney", side: "right" }, ATLAS);
     expect(page?.nearby.map((link) => link.label)).toEqual([
       "Left kidney",
-      "Right renal pelvis",
-      "Right ureter",
+      "Renal pelvis",
+      "Ureter",
       "Urinary bladder",
     ]);
+    // The same names as in the picture, and still the page's own side behind them.
+    expect(page?.nearby[2]?.href).toBe("/digital-twin/organ/right-ureter");
     expect(page?.nearby[3]?.href).toBe("/digital-twin/organ/urinarybladder");
     // Filed under the same system by HRA's table, but neither on the kidney's path nor close.
     expect(page?.nearby.map((link) => link.label)).not.toContain("Thymus");

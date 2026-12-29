@@ -287,8 +287,10 @@ export const organPageModel = (
     .map((step) => step.key);
   const nearby: OrganPageLink[] = [
     ...otherSides,
+    // Everything on a side's page is on that side: "Ureter", as the picture names
+    // it and as drawn. Only the other side of the organ itself says which it is.
     ...[...new Set([...onPaths, ...closeBy])].map((key) => ({
-      label: sidedTitle(labelOf(key), sideFor(key)),
+      label: labelOf(key),
       href: hrefOf(key, sideFor(key)),
     })),
   ].slice(0, NEARBY_MAX);
