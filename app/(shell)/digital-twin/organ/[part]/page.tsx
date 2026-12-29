@@ -1,7 +1,10 @@
 import { notFound } from "next/navigation";
 
 import { ANATOMY_NOT_INSTALLED } from "@/features/digital-twin/anatomy/anatomy-copy";
-import { readAtlasParts } from "@/features/digital-twin/organ/atlas-parts-server";
+import {
+  brainRegionsUrl,
+  readAtlasParts,
+} from "@/features/digital-twin/organ/atlas-parts-server";
 import {
   organAtlasOrder,
   organPageModel,
@@ -55,7 +58,12 @@ export default async function OrganPage({
     const model = organPageModel(ref, parts ?? [], asked);
     if (model !== null) {
       return (
-        <OrganScreen model={model} atlasId={id} demoPerson={dataMode() !== "personal"} />
+        <OrganScreen
+          model={model}
+          atlasId={id}
+          demoPerson={dataMode() !== "personal"}
+          regionsUrl={ref.key === "brain" ? await brainRegionsUrl(id) : null}
+        />
       );
     }
   }

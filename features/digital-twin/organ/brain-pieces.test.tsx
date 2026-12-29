@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from "three";
 
+import { BRAIN_ATTRIBUTION } from "@/packages/anatomy/brain";
 import { BRAIN_AREAS } from "@/packages/anatomy/brain-regions";
 
 import {
@@ -146,5 +147,7 @@ describe("the names of the areas", () => {
     expect(renderToStaticMarkup(<AreaListView drawn={false} />)).toBe("");
     const html = renderToStaticMarkup(<AreaListView drawn />);
     for (const area of NAMED_AREAS) expect(html).toContain(BRAIN_AREAS[area]);
+    // The credit stands wherever the regions show.
+    expect(html).toContain(BRAIN_ATTRIBUTION);
   });
 });

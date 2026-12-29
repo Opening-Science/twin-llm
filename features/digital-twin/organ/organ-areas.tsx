@@ -2,6 +2,7 @@
 
 import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 
+import { BRAIN_ATTRIBUTION } from "@/packages/anatomy/brain";
 import { BRAIN_AREAS } from "@/packages/anatomy/brain-regions";
 
 import { NAMED_AREAS } from "./brain-pieces";
@@ -37,7 +38,9 @@ export const AreaListView = ({ drawn }: Readonly<{ drawn: boolean }>) =>
           <li key={area}>{BRAIN_AREAS[area]}</li>
         ))}
       </ul>
-      <p className="text-muted-foreground text-caption">{ORGAN_PAGE_COPY.areasNote}</p>
+      <p className="text-muted-foreground text-caption">
+        {ORGAN_PAGE_COPY.areasNote} {BRAIN_ATTRIBUTION}
+      </p>
     </li>
   ) : null;
 
