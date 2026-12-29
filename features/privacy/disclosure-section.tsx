@@ -68,7 +68,7 @@ export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
             <thead>
               <tr>
                 {RECIPIENT_COLUMNS.map((column) => (
-                  <th key={column} scope="col" className="whitespace-normal">
+                  <th key={column} scope="col" className={`whitespace-normal ${WORDS}`}>
                     {column}
                   </th>
                 ))}

@@ -86,6 +86,13 @@ describe("the totals per recipient fit the page (Customize · Privacy)", () => {
     expect(css).toMatch(
       /\.lab-table-fit \.lab-table th,\s*\.lab-table-fit \.lab-table td \{\s*@apply px-2 whitespace-normal;/,
     );
+    // The stacked table's own rule breaks anywhere: the headings must undo it, or
+    // a wide screen shows "Recipie" and "nt" on two lines.
+    const headings = [...out.matchAll(/<th scope="col" class="([^"]*)"/g)];
+    expect(headings).toHaveLength(8);
+    for (const [, classes] of headings) {
+      expect(classes).toContain("[overflow-wrap:normal]");
+    }
     // Wrapping inside a word would let the columns shrink to a letter each.
     const rule = css.slice(css.indexOf(".lab-table-fit"));
     expect(rule.slice(0, rule.indexOf("}"))).not.toContain("anywhere");
