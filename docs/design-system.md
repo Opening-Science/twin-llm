@@ -313,6 +313,48 @@ All in `app/globals.css`, section "Design system tokens", checked by
 | the float shadow                 | `--float-shadow` (light and dark)                                        | `shadow-float`                              |
 | window widths, for scripts       | `infrastructure/ui-kit/screens.ts`                                       | `md:`, `lg:` in classes                     |
 
+## Components
+
+The shared parts, all in `infrastructure/ui-kit/`. Look here before drawing a new
+one; most files open with a comment on how the part
+behaves.
+
+| Component                           | What it is for                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------- |
+| **Frames**                          |                                                                           |
+| `card`                              | one framed block                                                          |
+| `bento-grid`                        | a grid of cards that measures its own width: four, two or one column      |
+| `hub-card`                          | a card that opens a page of its own: a title, one line and a short state  |
+| `collapsible-panel`                 | a panel whose body folds away under its title and remembers the choice    |
+| `setup-panel`                       | what a screen shows when this machine is not set up for it                |
+| **Controls**                        |                                                                           |
+| `button`                            | every button: primary, secondary, ghost or pill, in two sizes             |
+| `segmented-control`                 | a row of choices where one is on and takes effect at once                 |
+| `switch`                            | on or off                                                                 |
+| `tabs`                              | faces of one page                                                         |
+| `field`                             | a visible label, one input or select, and its hint or error               |
+| `rating`                            | one to five stars, by mouse or keyboard                                   |
+| `pagination`                        | pages of a long list                                                      |
+| `back-link`                         | the quiet link to the parent page above a title                           |
+| **Popups** (see Popups above)       |                                                                           |
+| `popover`                           | a panel that floats by its button                                         |
+| `bottom-sheet`                      | the same on a phone, risen from the bottom                                |
+| `tooltip`                           | names or explains; no screen uses it yet                                  |
+| **Asking first, and undoing**       |                                                                           |
+| `confirm-step`                      | one question before a riskier or lasting change                           |
+| `hold-to-confirm`, `hold-to-submit` | a button to hold, for what cannot be undone; the second submits a form    |
+| `undo-button`, `deleted-line`       | a delete that can be taken back for a few seconds, and the line it leaves |
+| **States and marks**                |                                                                           |
+| `status-badge`                      | a state in words, with a dot                                              |
+| `status-lattice`                    | a long job's state, name and timer                                        |
+| `step-trace`                        | the steps of a piece of work while it runs, folded once it ends           |
+| `legend`                            | which colour is which series                                              |
+| `new-tab-note`                      | tells a screen reader that a link opens a new tab                         |
+| `icons`, `nav-icons`                | the line icons, always beside words                                       |
+
+Charts are apart, in `infrastructure/charts/`; which category has which colour is
+in [brand.md](brand.md).
+
 ## How pages move onto it
 
 1. **Token layer**, one pull request, no visible change: the spacing and type
