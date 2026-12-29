@@ -11,6 +11,7 @@ import {
 import {
   areaPageModel,
   areaRegions,
+  HIDDEN_AREAS,
   isBrainPage,
   isNamedArea,
   regionLabels,
@@ -195,8 +196,8 @@ describe("the page of one deep part", () => {
     expect(glass).toEqual(["thalamus", "amygdaloid_complex"]);
   });
 
-  test("gives a part's regions colours that tell apart", () => {
-    for (const part of DEEP_PART_PAGES) {
+  test("gives a part's regions colours that tell apart, as on the two hidden areas", () => {
+    for (const part of [...DEEP_PART_PAGES, ...HIDDEN_AREAS]) {
       const colours = areaRegions(part).map((_, index) =>
         okLab(regionColour(part, index)),
       );

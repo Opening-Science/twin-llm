@@ -90,7 +90,7 @@ const REST_MS = 80;
 const UP = new Vector3(0, 0, 1);
 /** From the front to the body's own left, where all six areas of a brain show. */
 const FROM_LEFT = Math.PI / 2;
-/** The other way, from the middle of the brain, where the deep parts and most of their regions show. */
+/** The other way, from the middle: there the cingulate gyrus and the deep parts show. */
 const FROM_MIDDLE = -FROM_LEFT;
 
 /**
@@ -336,7 +336,11 @@ const AreaParts = ({
     <DrawnOrgan
       drawn={drawn}
       camera={camera}
-      turn={isDeepPartPage(area) || area === DEEP_BRAIN ? FROM_MIDDLE : FROM_LEFT}
+      turn={
+        isDeepPartPage(area) || area === DEEP_BRAIN || area === "cingulate-gyrus"
+          ? FROM_MIDDLE
+          : FROM_LEFT
+      }
       resetKey={resetKey}
       onScreen={onScreen}
     />

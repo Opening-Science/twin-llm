@@ -17,6 +17,7 @@ import { disposeObject3D } from "../dispose-object";
 import {
   areaRegions,
   type BrainPage,
+  type HiddenArea,
   isNamedArea,
   isRegionOf,
   NAMED_AREAS,
@@ -198,6 +199,15 @@ const SHADES: readonly (readonly [hue: number, lightness: number])[] = [
   [-0.05, -0.05],
 ];
 
+/** The colours of the areas the whole brain hides. */
+const HIDDEN_COLOURS: Readonly<Record<HiddenArea, string>> = {
+  insula: "#c58fb0",
+  "cingulate-gyrus": "#86a9c9",
+};
+
+/** The first colour of every page but those of the six areas the whole brain names. */
+const OTHER_COLOURS = { ...INSIDE_COLOURS, ...HIDDEN_COLOURS };
+
 /**
  * A deep part has up to 16 regions and many of them touch, so its colours go
  * further: a fixed step round the hues for each region, with the lightness taking
@@ -207,8 +217,11 @@ const DEEP_HUE_STEP = 0.275;
 const DEEP_LIGHTNESS = [0, -0.14, 0.14] as const;
 
 /** A region's colour: its area's or its deep part's own first, then steps away from it. */
-export const regionColour = (area: NamedArea | DeepPartPage, index: number): string => {
-  const colour = new Color(isNamedArea(area) ? AREA_COLOURS[area] : INSIDE_COLOURS[area]);
+export const regionColour = (
+  area: NamedArea | HiddenArea | DeepPartPage,
+  index: number,
+): string => {
+  const colour = new Color(isNamedArea(area) ? AREA_COLOURS[area] : OTHER_COLOURS[area]);
   const [hue, lightness] = isNamedArea(area)
     ? SHADES[index % SHADES.length]!
     : [index * DEEP_HUE_STEP, DEEP_LIGHTNESS[index % DEEP_LIGHTNESS.length]!];

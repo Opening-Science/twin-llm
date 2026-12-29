@@ -46,14 +46,32 @@ export type NamedArea = (typeof NAMED_AREAS)[number];
 export const isNamedArea = (value: string | null): value is NamedArea =>
   value !== null && (NAMED_AREAS as readonly string[]).includes(value);
 
+/**
+ * Areas of the brain's surface that the whole brain hides: the insula lies in the
+ * fold between the lobes, the cingulate gyrus where the two halves face. They have
+ * a page, and no name on the brain's picture.
+ */
+export const HIDDEN_AREAS = [
+  "insula",
+  "cingulate-gyrus",
+] as const satisfies readonly BrainAreaId[];
+
+export type HiddenArea = (typeof HIDDEN_AREAS)[number];
+
+export const isHiddenArea = (value: string | null): value is HiddenArea =>
+  value !== null && (HIDDEN_AREAS as readonly string[]).includes(value);
+
 /** What has a page drawn from the regions file: an area, the deep parts together, or one of them. */
-export type BrainPage = NamedArea | typeof DEEP_BRAIN | DeepPartPage;
+export type BrainPage = NamedArea | HiddenArea | typeof DEEP_BRAIN | DeepPartPage;
 
 export const isBrainPage = (value: string | null): value is BrainPage =>
-  value === DEEP_BRAIN || isNamedArea(value) || isDeepPartPage(value);
+  value === DEEP_BRAIN ||
+  isNamedArea(value) ||
+  isHiddenArea(value) ||
+  isDeepPartPage(value);
 
 /** The pages the whole brain links to; the deep parts' own pages open from theirs. */
-const BRAIN_PAGES: readonly BrainPage[] = [...NAMED_AREAS, DEEP_BRAIN];
+const BRAIN_PAGES: readonly BrainPage[] = [...NAMED_AREAS, ...HIDDEN_AREAS, DEEP_BRAIN];
 
 const brainPageTitle = (page: BrainPage): string =>
   page === DEEP_BRAIN
@@ -68,7 +86,10 @@ const brainPageTitle = (page: BrainPage): string =>
 export const isRegionOf = (
   page: BrainPage,
   region: Pick<BrainNode, "key" | "area">,
-): boolean => (isNamedArea(page) ? region.area === page : insidePartOf(region) === page);
+): boolean =>
+  isNamedArea(page) || isHiddenArea(page)
+    ? region.area === page
+    : insidePartOf(region) === page;
 
 /** What a page draws from the brain's regions file. */
 export type BrainRegionsView = Readonly<{

@@ -9,7 +9,12 @@ import { ATLASES, type AtlasId } from "@/packages/anatomy/manifest";
 
 import { ANATOMY_CHANGES_NOTE } from "../anatomy/anatomy-copy";
 import { YOUR_TWIN_PATH } from "../digital-twin-paths";
-import { type BrainRegionsView, regionLabels, unnamedRegions } from "./brain-areas";
+import {
+  type BrainRegionsView,
+  isHiddenArea,
+  regionLabels,
+  unnamedRegions,
+} from "./brain-areas";
 import { DEEP_BRAIN, isDeepPartPage } from "./brain-inside";
 import { AreaList, AreasDrawnProvider } from "./organ-areas";
 import { OrganDataPanel, OrganDataView } from "./organ-data-panel";
@@ -123,6 +128,7 @@ export const OrganScreen = ({
             {area ? (
               <p className="text-muted-foreground text-caption">
                 {area === DEEP_BRAIN ? `${COPY.insideNote} ` : null}
+                {isHiddenArea(area) ? `${COPY.hiddenAreaNotes[area]} ` : null}
                 {isDeepPartPage(area) && COPY.deepPartNotes[area] !== null
                   ? `${COPY.deepPartNotes[area]} `
                   : null}
