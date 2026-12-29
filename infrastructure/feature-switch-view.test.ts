@@ -187,10 +187,12 @@ describe("what the server allows caps every switch", () => {
     expect(here.line).toContain("read on this machine");
     expect(here.line).not.toContain("IHME GBD server");
     expect(here.confirmOn).toBeNull();
+    expect(here.covers).toEqual([]);
 
     const online = place("remote");
     expect(online).toMatchObject({ group: "online", on: false, unavailable: null });
     expect(online.line).toContain("The IHME GBD server receives the measure, cause");
+    expect(online.covers).toEqual([]);
     expect(online.confirmOn).toBe(
       "Turn on World disease figures? Sent to the IHME GBD server: the measure, cause, place, year, age and sex you ask about.",
     );

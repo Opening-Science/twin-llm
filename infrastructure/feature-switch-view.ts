@@ -155,6 +155,8 @@ const NEEDS_RECORDS = " Needs Subjects and observations on.";
 
 const covers = (feature: FeatureSwitch): readonly string[] => {
   const { holder } = feature;
+  // Its own line already says where the figures are read on this server.
+  if (feature.id === "disease-figures") return [];
   if (holder.by !== "knowledge-sources") return [];
   const sources = ALL_KNOWLEDGE_SOURCES.filter((source) =>
     holder.ids.includes(source.id),

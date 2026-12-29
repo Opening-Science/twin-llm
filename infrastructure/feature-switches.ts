@@ -231,7 +231,7 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     label: "World disease figures",
     // Shown under "Goes online", with its own line, when a remote server is
     // what chat would ask (`feature-switch-view.ts`).
-    line: "Answer with population figures from the Global Burden of Disease study, imported and read on this machine.",
+    line: "Answer with population figures from the Global Burden of Disease study (GBD 2023), imported and read on this machine.",
     initial: false,
     guarded: true,
     holder: sources("gbd"),
