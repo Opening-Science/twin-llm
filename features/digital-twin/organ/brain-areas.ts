@@ -6,6 +6,12 @@ import {
 } from "@/packages/anatomy/brain-regions";
 import { type AtlasId } from "@/packages/anatomy/manifest";
 
+import {
+  DEEP_BRAIN,
+  DEEP_BRAIN_TITLE,
+  INSIDE_PART_IDS,
+  INSIDE_PARTS,
+} from "./brain-inside";
 import { type LabelScreen, type OrganLabel } from "./organ-labels";
 import {
   organPageHref,
@@ -35,18 +41,29 @@ export type NamedArea = (typeof NAMED_AREAS)[number];
 export const isNamedArea = (value: string | null): value is NamedArea =>
   value !== null && (NAMED_AREAS as readonly string[]).includes(value);
 
+/** What has a page drawn from the regions file: an area, or the deep parts together. */
+export type BrainPage = NamedArea | typeof DEEP_BRAIN;
+
+export const isBrainPage = (value: string | null): value is BrainPage =>
+  value === DEEP_BRAIN || isNamedArea(value);
+
+const BRAIN_PAGES: readonly BrainPage[] = [...NAMED_AREAS, DEEP_BRAIN];
+
+const brainPageTitle = (page: BrainPage): string =>
+  page === DEEP_BRAIN ? DEEP_BRAIN_TITLE : BRAIN_AREAS[page];
+
 /** What a page draws from the brain's regions file. */
 export type BrainRegionsView = Readonly<{
   /** Where the browser gets the file. */
   url: string;
-  /** The one area the page is about; null on the page of the whole brain. */
-  area: NamedArea | null;
-  /** The pages of the areas, which the whole brain names; none on an area's own page. */
+  /** The one area the page is about, or the deep parts; null for the whole brain. */
+  area: BrainPage | null;
+  /** The pages of the areas, which the whole brain names, then of the deep parts; none on those pages. */
   links: readonly OrganPageLink[];
 }>;
 
-const areaLink = (area: NamedArea, asked: AtlasId | null): OrganPageLink => ({
-  label: BRAIN_AREAS[area],
+const areaLink = (area: BrainPage, asked: AtlasId | null): OrganPageLink => ({
+  label: brainPageTitle(area),
   href: organPageHref({ key: area, side: null }, asked),
 });
 
@@ -57,7 +74,7 @@ export const wholeBrainRegions = (
 ): BrainRegionsView => ({
   url,
   area: null,
-  links: NAMED_AREAS.map((area) => areaLink(area, asked)),
+  links: BRAIN_PAGES.map((area) => areaLink(area, asked)),
 });
 
 /** The link from an area's page back to the brain's. */
@@ -66,31 +83,38 @@ export const brainLink = (asked: AtlasId | null): OrganPageLink => ({
   href: organPageHref({ key: "brain", side: null }, asked),
 });
 
-/** An area's named regions, in the table's order. */
-export const areaRegions = (area: NamedArea): readonly OrganPagePart[] =>
-  [...BRAIN_REGIONS].flatMap(([key, region]) =>
-    region.area === area
-      ? [{ group: key, label: region.name, count: 1, href: null }]
-      : [],
-  );
+/** An area's named regions, in the table's order, or the deep parts. */
+export const areaRegions = (area: BrainPage): readonly OrganPagePart[] =>
+  area === DEEP_BRAIN
+    ? INSIDE_PART_IDS.map((id) => ({
+        group: id,
+        label: INSIDE_PARTS[id],
+        count: 1,
+        href: null,
+      }))
+    : [...BRAIN_REGIONS].flatMap(([key, region]) =>
+        region.area === area
+          ? [{ group: key, label: region.name, count: 1, href: null }]
+          : [],
+      );
 
 /** How many regions of an area are drawn without a name, since the file's does not fit. */
-export const unnamedRegions = (area: NamedArea): number =>
+export const unnamedRegions = (area: BrainPage): number =>
   [...UNSURE_REGIONS.values()].filter((place) => place === area).length;
 
-/** The page of one area: its regions, and the other areas to go on to. */
+/** The page of one area or of the deep parts: what it names, and the others to go on to. */
 export const areaPageModel = (
-  area: NamedArea,
+  area: BrainPage,
   asked: AtlasId | null,
 ): OrganPageModel => ({
   ref: { key: area, side: null },
-  title: BRAIN_AREAS[area],
+  title: brainPageTitle(area),
   main: [area],
   attached: [],
   glass: false,
   parts: areaRegions(area),
   sides: [],
-  nearby: NAMED_AREAS.filter((other) => other !== area).map((other) =>
+  nearby: BRAIN_PAGES.filter((other) => other !== area).map((other) =>
     areaLink(other, asked),
   ),
   system: "nervous",

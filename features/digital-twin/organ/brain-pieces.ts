@@ -14,7 +14,14 @@ import {
   setBlendMode,
 } from "../anatomy/layer-material";
 import { disposeObject3D } from "../dispose-object";
-import { areaRegions, isNamedArea, NAMED_AREAS, type NamedArea } from "./brain-areas";
+import {
+  areaRegions,
+  type BrainPage,
+  isNamedArea,
+  NAMED_AREAS,
+  type NamedArea,
+} from "./brain-areas";
+import { DEEP_BRAIN, type InsidePart, insidePartOf } from "./brain-inside";
 import { organGlassUniforms } from "./organ-glass";
 
 /**
@@ -49,6 +56,18 @@ const AREA_COLOURS: Readonly<Record<NamedArea, string>> = {
   "occipital-lobe": "#c98a93",
   cerebellum: "#b59a7c",
   brainstem: "#ece0c2",
+};
+
+/** The deep parts' colours: further apart than the areas', since they are seen through glass. */
+const INSIDE_COLOURS: Readonly<Record<InsidePart, string>> = {
+  "corpus-callosum": "#f2ead6",
+  fornix: "#e3b04b",
+  ventricles: "#7fb2c9",
+  "basal-ganglia": "#cf7f5b",
+  thalamus: "#9a86c4",
+  hypothalamus: "#d98cab",
+  hippocampus: "#7fb08a",
+  amygdala: "#c2574f",
 };
 
 export type BrainPiece = Readonly<{
@@ -119,6 +138,7 @@ const piecesOf = (
   shapes: ReadonlyMap<string | null, BufferGeometry>,
   names: readonly string[],
   colourOf: (id: string | null) => string,
+  isGlass: (id: string | null) => boolean = (id) => id !== null && ENCLOSING.has(id),
 ): readonly BrainPiece[] => {
   if (names.some((name) => !shapes.has(name))) {
     for (const shape of shapes.values()) shape.dispose();
@@ -127,7 +147,7 @@ const piecesOf = (
   return [...names, null].flatMap((id): BrainPiece[] => {
     const shape = shapes.get(id);
     if (shape === undefined) return [];
-    const glass = id !== null && ENCLOSING.has(id);
+    const glass = isGlass(id);
     const colour = colourOf(id);
     const material = createLayerMaterial({
       colour,
@@ -173,13 +193,34 @@ export const regionColour = (area: NamedArea, index: number): string => {
   return `#${new Color(AREA_COLOURS[area]).offsetHSL(hue, 0, lightness).getHexString()}`;
 };
 
+/** What the whole brain's picture draws of a region, named or not. */
+const isOutside = ({ area }: BrainNode): boolean =>
+  area === null || isNamedArea(area) || UNNAMED_AREAS.has(area);
+
+/**
+ * The deep parts inside the outer brain, which is one shell of glass. One half,
+ * as for a single area, so that they can be looked at from the middle as well.
+ */
+const insidePieces = (root: Object3D): readonly BrainPiece[] =>
+  piecesOf(
+    sortedShapes(root, (region) =>
+      region.side !== "left"
+        ? undefined
+        : (insidePartOf(region) ?? (isOutside(region) ? null : undefined)),
+    ),
+    areaRegions(DEEP_BRAIN).map((part) => part.group),
+    (id) => (id === null ? LAYER_COLOURS.nervous : INSIDE_COLOURS[id as InsidePart]),
+    (id) => id === null,
+  );
+
 /**
  * One area alone, one mesh for each of its regions. Only the half on the body's
  * left is drawn: the file's other half is its mirror copy, and without it the
  * inner side of a lobe can be seen too. A region whose name does not fit its place
  * is drawn in the plain grey of a part nobody claims.
  */
-export const areaPieces = (root: Object3D, area: NamedArea): readonly BrainPiece[] => {
+export const areaPieces = (root: Object3D, area: BrainPage): readonly BrainPiece[] => {
+  if (area === DEEP_BRAIN) return insidePieces(root);
   const keys = areaRegions(area).map((region) => region.group);
   return piecesOf(
     sortedShapes(root, (region) =>

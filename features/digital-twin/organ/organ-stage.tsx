@@ -46,9 +46,9 @@ import {
 } from "../scan-scene";
 import { sideOf } from "./atlas-part-list";
 import {
+  type BrainPage,
   type BrainRegionsView,
   brainLabels,
-  type NamedArea,
   onNearerSide,
 } from "./brain-areas";
 import { areaPieces, brainPieces } from "./brain-pieces";
@@ -297,7 +297,7 @@ const AreaParts = ({
   onScreen,
 }: Readonly<{
   url: string;
-  area: NamedArea;
+  area: BrainPage;
   camera: PerspectiveCamera;
   resetKey: number;
   onState: (state: StageState) => void;

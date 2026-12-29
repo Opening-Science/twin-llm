@@ -8,7 +8,7 @@ import {
 import {
   areaPageModel,
   brainLink,
-  isNamedArea,
+  isBrainPage,
   wholeBrainRegions,
 } from "@/features/digital-twin/organ/brain-areas";
 import {
@@ -48,8 +48,8 @@ export default async function OrganPage({
   const [{ part }, { atlas }] = await Promise.all([params, searchParams]);
   const asked = isAtlasId(atlas) ? atlas : null;
   const demoPerson = dataMode() !== "personal";
-  // A lobe, the cerebellum or the brainstem: from the brain's regions file, not the atlas.
-  if (isNamedArea(part)) {
+  // A lobe, the cerebellum, the brainstem or the deep parts: from the brain's regions file, not the atlas.
+  if (isBrainPage(part)) {
     for (const id of organAtlasOrder(asked)) {
       const url = await brainRegionsUrl(id);
       if (url !== null) {

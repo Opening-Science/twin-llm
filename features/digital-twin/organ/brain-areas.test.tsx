@@ -25,7 +25,7 @@ const whole = wholeBrainRegions(FILE_URL, null);
 describe("the areas of the brain", () => {
   test("have a page of their own each, under the organ pages' address", () => {
     expect(whole.links.map((link) => link.href)).toEqual(
-      NAMED_AREAS.map((area) => `/digital-twin/organ/${area}`),
+      [...NAMED_AREAS, "deep-brain"].map((page) => `/digital-twin/organ/${page}`),
     );
     for (const area of NAMED_AREAS) expect(isNamedArea(area)).toBe(true);
     for (const other of ["brain", "kidney", "insula", "", null]) {
@@ -52,12 +52,13 @@ describe("the areas of the brain", () => {
     expect([...UNSURE_REGIONS.values()].filter((area) => area === null)).toHaveLength(3);
   });
 
-  test("lead back to the brain and on to the other five", () => {
+  test("lead back to the brain and on to the other five and the deep parts", () => {
     const model = areaPageModel("frontal-lobe", null);
     expect(model.parent).toEqual({ label: "Brain", href: "/digital-twin/organ/brain" });
-    expect(model.nearby.map((link) => link.label)).toEqual(
-      NAMED_AREAS.slice(1).map((area) => BRAIN_AREAS[area]),
-    );
+    expect(model.nearby.map((link) => link.label)).toEqual([
+      ...NAMED_AREAS.slice(1).map((area) => BRAIN_AREAS[area]),
+      "Deep parts of the brain",
+    ]);
   });
 });
 

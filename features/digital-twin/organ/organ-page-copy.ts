@@ -34,6 +34,9 @@ export const ORGAN_PAGE_COPY = {
   mirrorNote: "One half of this brain is a mirror copy of the other.",
   /** On an area's own page, which draws one half so that its inner side shows too. */
   oneHalf: "One half is shown, so you can turn it and see the inner side.",
+  /** On the page of the deep parts: what the glass is, and that more lies inside. */
+  insideNote:
+    "The outer brain is drawn as glass, so you can see inside. The white matter and some smaller deep parts are not shown.",
   /** Regions whose name in the atlas does not fit where they lie. */
   unnamed: (count: number) =>
     count === 1
