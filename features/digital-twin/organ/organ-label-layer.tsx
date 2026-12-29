@@ -11,6 +11,10 @@ const COPY = ORGAN_PAGE_COPY;
 /** The gap between the end of a line and the first letter of its name. */
 const NAME_GAP_PX = 8;
 const DOT_RADIUS_PX = 4;
+/** The room kept free between a name and the edge of the picture. */
+const NAME_EDGE_PX = 6;
+/** Dark behind a name, so it can be read where it lies over a pale part. */
+const NAME_LOOK = "bg-background/75 -mx-1 inline-block rounded-sm px-1";
 /** A picture narrower than this has no room for names beside the organ: it gets numbers. */
 export const NUMBERED_BELOW_PX = 520;
 /**
@@ -151,19 +155,29 @@ export const OrganLabelLayer = ({ placed, width, height, order }: LayerProps) =>
           <li
             key={label.id}
             data-side={label.side}
-            className="absolute -translate-y-1/2 text-xs leading-tight font-medium sm:text-sm"
+            className={`absolute w-max -translate-y-1/2 text-xs leading-tight font-medium sm:text-sm ${
+              label.side === "right" ? "text-left" : "text-right"
+            }`}
             style={
               label.side === "right"
-                ? { left: label.end.x + NAME_GAP_PX, top: label.end.y }
-                : { right: width - label.end.x + NAME_GAP_PX, top: label.end.y }
+                ? {
+                    left: label.end.x + NAME_GAP_PX,
+                    top: label.end.y,
+                    maxWidth: width - label.end.x - NAME_GAP_PX - NAME_EDGE_PX,
+                  }
+                : {
+                    right: width - label.end.x + NAME_GAP_PX,
+                    top: label.end.y,
+                    maxWidth: label.end.x - NAME_GAP_PX - NAME_EDGE_PX,
+                  }
             }
           >
             {label.href === null ? (
-              <span>{label.text}</span>
+              <span className={NAME_LOOK}>{label.text}</span>
             ) : (
               <Link
                 href={label.href}
-                className="pointer-events-auto underline-offset-2 hover:underline"
+                className={`${NAME_LOOK} pointer-events-auto underline-offset-2 hover:underline`}
               >
                 {label.text}
               </Link>

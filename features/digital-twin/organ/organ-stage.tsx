@@ -45,14 +45,7 @@ import {
   useWebglAvailable,
 } from "../scan-scene";
 import { sideOf } from "./atlas-part-list";
-import {
-  anchorsFacing,
-  type AnchorView,
-  brainLabels,
-  brainPieces,
-  onNearerSide,
-  seenAnchors,
-} from "./brain-pieces";
+import { brainLabels, brainPieces, onNearerSide } from "./brain-pieces";
 import { useAreasDrawn } from "./organ-areas";
 import {
   NARROWEST,
@@ -65,6 +58,7 @@ import { OrganLabelLayer, OrganNumberList } from "./organ-label-layer";
 import { placeLabels, type LabelScreen, type OrganLabel } from "./organ-labels";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { partOnPage, type OrganPageView } from "./organ-page";
+import { seenFrom, type SeenFrom } from "./seen-from";
 
 const COPY = ORGAN_PAGE_COPY;
 const noop = () => undefined;
@@ -78,9 +72,14 @@ type Drawn = Readonly<{
   focus: Group;
   /** A dot for every part the picture draws, in the scene's own space. */
   anchors: readonly OrganAnchor[];
-  /** The brain in its areas: the dots for each direction it is looked at from. */
-  views: readonly AnchorView[] | null;
+  /** The brain in its areas: the dots for wherever the reader looks from. */
+  seen: SeenFrom | null;
 }>;
+
+/** How far the camera goes, as a share of its distance, before the dots are found again: about 5 degrees. */
+const LOOK_AGAIN = 0.09;
+/** A camera that has not moved for this long is at rest. */
+const REST_MS = 80;
 
 /** Straight up in the scene. */
 const UP = new Vector3(0, 0, 1);
@@ -136,26 +135,37 @@ const FitOrganCamera = ({
  * Says where the dots are on the picture whenever a frame moves them: the
  * camera turns, the picture is resized. A dot behind the camera is left out.
  * Like `ProjectedLabels` on the scan, it reports only when a dot has moved a
- * pixel, so a still picture costs nothing.
+ * pixel, so a still picture costs nothing. With `seen` the dots depend on where
+ * the reader looks from: they are found again each time the camera has gone
+ * `LOOK_AGAIN` further round, and once more when it comes to rest.
  */
 const LabelDots = ({
   anchors,
-  views,
+  seen,
   camera,
   onScreen,
 }: Readonly<{
   anchors: readonly OrganAnchor[];
-  views: readonly AnchorView[] | null;
+  seen: SeenFrom | null;
   camera: PerspectiveCamera;
   onScreen: (screen: LabelScreen | null) => void;
 }>) => {
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
   const last = useRef("");
+  /** What was found last: for which picture, from where. */
+  const found = useRef<Readonly<{
+    seen: SeenFrom;
+    eye: Vector3;
+    anchors: readonly OrganAnchor[];
+  }> | null>(null);
+  const previous = useRef(new Vector3());
+  const rest = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(rest.current), []);
   // Unmounting stops the frames, so clear the names it last placed.
   useEffect(() => () => onScreen(null), [onScreen]);
   // Frames are drawn on demand: ask for the one that places the dots first.
-  useEffect(() => invalidate(), [invalidate, anchors, views]);
+  useEffect(() => invalidate(), [invalidate, anchors, seen]);
   useFrame(() => {
     // The controls have just moved the camera, and its own matrices are only
     // refreshed at the draw, which comes after this: so the view is worked out
@@ -163,22 +173,33 @@ const LabelDots = ({
     const view = new Matrix4()
       .compose(camera.position, camera.quaternion, camera.scale)
       .invert();
-    const shown = views
-      ? // The camera looks along its own −z, so its +z points at the reader.
-        anchorsFacing(views, new Vector3(0, 0, 1).applyQuaternion(camera.quaternion))
-      : anchors;
+    const eye = camera.position;
+    const moving = previous.current.distanceTo(eye) > 1e-6;
+    previous.current.copy(eye);
+    const known = found.current?.seen === seen ? found.current : null;
+    if (seen && known?.eye.equals(eye) !== true) {
+      const far = known === null || known.eye.distanceTo(eye) > LOOK_AGAIN * eye.length();
+      if (far || !moving) {
+        found.current = { seen, eye: eye.clone(), anchors: seen(eye) };
+      } else {
+        // Frames are drawn on demand, so the last one of a turn asks for one more.
+        clearTimeout(rest.current);
+        rest.current = setTimeout(invalidate, REST_MS);
+      }
+    }
+    const shown = seen ? (found.current?.anchors ?? []) : anchors;
     const dots = shown.flatMap((anchor) => {
-      const seen = new Vector3(...anchor.position)
+      const at = new Vector3(...anchor.position)
         .applyMatrix4(view)
         .applyMatrix4(camera.projectionMatrix);
       // A part outside the picture gets no name: its line would lead out of it.
-      return Math.max(Math.abs(seen.x), Math.abs(seen.y), Math.abs(seen.z)) > 1
+      return Math.max(Math.abs(at.x), Math.abs(at.y), Math.abs(at.z)) > 1
         ? []
         : [
             {
               id: anchor.id,
-              x: (seen.x * 0.5 + 0.5) * size.width,
-              y: (-seen.y * 0.5 + 0.5) * size.height,
+              x: (at.x * 0.5 + 0.5) * size.width,
+              y: (-at.y * 0.5 + 0.5) * size.height,
             },
           ];
     });
@@ -287,7 +308,7 @@ const OrganParts = ({
           ),
         );
         holder = made;
-        setDrawn({ holder: made, focus, anchors, views: null });
+        setDrawn({ holder: made, focus, anchors, seen: null });
         onState("ready");
         invalidate();
         if (regionsUrl === null) return;
@@ -308,11 +329,11 @@ const OrganParts = ({
             const beside = kept.flatMap(({ part, where }) =>
               where === "attached" ? [{ id: part.group, mesh: part.mesh }] : [],
             );
-            const views = seenAnchors([
+            const seen = seenFrom([
               ...pieces.map(({ area, mesh }) => ({ id: area, mesh })),
               ...beside,
             ]);
-            setDrawn({ holder: made, focus, anchors, views });
+            setDrawn({ holder: made, focus, anchors, seen });
             onAreas(true);
             invalidate();
           })
@@ -356,7 +377,7 @@ const OrganParts = ({
       {target ? (
         <LabelDots
           anchors={drawn.anchors}
-          views={drawn.views}
+          seen={drawn.seen}
           camera={camera}
           onScreen={onScreen}
         />

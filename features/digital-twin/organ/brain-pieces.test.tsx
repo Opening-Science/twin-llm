@@ -5,14 +5,7 @@ import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from "three";
 import { BRAIN_ATTRIBUTION } from "@/packages/anatomy/brain";
 import { BRAIN_AREAS } from "@/packages/anatomy/brain-regions";
 
-import {
-  anchorsFacing,
-  brainLabels,
-  brainPieces,
-  NAMED_AREAS,
-  onNearerSide,
-  seenAnchors,
-} from "./brain-pieces";
+import { brainLabels, brainPieces, NAMED_AREAS, onNearerSide } from "./brain-pieces";
 import { AreaListView } from "./organ-areas";
 
 /** One region of each named area, by its name in the file. */
@@ -75,44 +68,6 @@ describe("the brain drawn from its regions", () => {
     expect(() => brainPieces(file(...REGIONS.slice(1)))).toThrow(
       "brain-regions-incomplete",
     );
-  });
-});
-
-/** A wall of points across x or y, so it is seen in many cells. */
-const block = (at: readonly [number, number, number]): Mesh => {
-  const mesh = new Mesh(new BoxGeometry(1, 1, 1, 30, 30, 30));
-  mesh.position.set(...at);
-  mesh.updateMatrixWorld(true);
-  return mesh;
-};
-
-describe("the dots on the areas", () => {
-  // The face looks towards −y: the front part hides the back part from there.
-  const views = seenAnchors([
-    { id: "front", mesh: block([0, -1, 0]) },
-    { id: "back", mesh: block([0, 1, 0]) },
-    { id: null, mesh: block([0, 3, 0]) },
-  ]);
-  const ids = (x: number, y: number, z: number) =>
-    anchorsFacing(views, { x, y, z }).map((anchor) => anchor.id);
-
-  test("are only on what can be seen from where the reader looks", () => {
-    expect(ids(0, -1, 0)).toEqual(["front"]);
-    expect(ids(1, 0, 0)).toEqual(["front", "back"]);
-    // From behind, the part without a name hides both.
-    expect(ids(0, 1, 0)).toEqual([]);
-  });
-
-  test("lie on the surface that faces the reader", () => {
-    const [front] = anchorsFacing(views, { x: 1, y: 0.2, z: 0 });
-    expect(front!.position[0]).toBeCloseTo(0.5, 5);
-    // As near the middle as one cell of the grid: 48 across the 5 the blocks span.
-    expect(Math.abs(front!.position[1] + 1)).toBeLessThan(5 / 48);
-  });
-
-  test("are none where nothing is drawn", () => {
-    expect(seenAnchors([])).toEqual([]);
-    expect(anchorsFacing([], { x: 1, y: 0, z: 0 })).toEqual([]);
   });
 });
 
