@@ -20,27 +20,39 @@ const handlersFor = async (
   options: Readonly<{
     baseUrl?: string | null;
     actor?: () => Promise<string | null>;
+    switchedOff?: (actor: string) => Promise<boolean>;
     fake?: Parameters<typeof startFakeSpeechSidecar>[0];
   }> = {},
 ) => {
   const sidecar = await startFakeSpeechSidecar(options.fake);
   running.push(sidecar);
   const logged: string[] = [];
+  const configured = { times: 0 };
   let clock = 1000;
   const handlers = createVoiceHandlers({
     resolveActorId: options.actor ?? signedIn,
-    config: () => ({
-      baseUrl: options.baseUrl === undefined ? sidecar.baseUrl : options.baseUrl,
-      timeoutMs: 2000,
-      logError: (line) => logged.push(line),
-    }),
+    switchedOff: options.switchedOff ?? (() => Promise.resolve(false)),
+    config: () => {
+      configured.times += 1;
+      return {
+        baseUrl: options.baseUrl === undefined ? sidecar.baseUrl : options.baseUrl,
+        timeoutMs: 2000,
+        logError: (line) => logged.push(line),
+      };
+    },
     now: () => {
       clock += 40;
       return clock;
     },
   });
-  return { handlers, sidecar, logged };
+  return { handlers, sidecar, logged, configured };
 };
+
+const toSpeak = () =>
+  new Request("http://localhost/api/voice/speak", {
+    method: "POST",
+    body: JSON.stringify({ text: "Hi.", language: "en" }),
+  });
 
 const recording = (
   language: string,
@@ -93,6 +105,54 @@ describe("voice routes", () => {
       ).status,
     ).toBe(401);
     expect(sidecar.received).toEqual([]);
+  });
+
+  test("switched off, nothing is read and the sidecar is never asked", async () => {
+    const { handlers, sidecar, configured } = await handlersFor({
+      switchedOff: () => Promise.resolve(true),
+    });
+    const status = await handlers.status();
+    expect(status.headers.get("cache-control")).toBe("no-store");
+    expect(await status.json()).toEqual({ on: false, languages: [] });
+    const spoken = recording("en");
+    const heard = await handlers.transcribe(spoken);
+    const text = toSpeak();
+    const said = await handlers.speak(text);
+    expect([heard.status, said.status]).toEqual([403, 403]);
+    expect(await heard.json()).toEqual({
+      code: "SPEECH_SWITCHED_OFF",
+      error: "Voice is off. Check the Voice switch in Settings.",
+    });
+    expect([spoken.bodyUsed, text.bodyUsed]).toEqual([false, false]);
+    expect(configured.times).toBe(0);
+    expect(sidecar.received).toEqual([]);
+  });
+
+  test("a switch that cannot be read counts as off", async () => {
+    const { handlers, sidecar, logged } = await handlersFor({
+      switchedOff: () => Promise.reject(new TypeError("no database")),
+    });
+    expect(await (await handlers.status()).json()).toEqual({ on: false, languages: [] });
+    expect((await handlers.transcribe(recording("en"))).status).toBe(403);
+    expect((await handlers.speak(toSpeak())).status).toBe(403);
+    expect(sidecar.received).toEqual([]);
+    expect(logged).toEqual(Array(3).fill("voice: could not read the switch TypeError"));
+  });
+
+  test("the switch is asked for the signed-in person, and not for a visitor", async () => {
+    const asked: string[] = [];
+    const switchedOff = (actor: string) => {
+      asked.push(actor);
+      return Promise.resolve(false);
+    };
+    const visitor = await handlersFor({ actor: signedOut, switchedOff });
+    await visitor.handlers.status();
+    expect(asked).toEqual([]);
+    const person = await handlersFor({ switchedOff });
+    await person.handlers.status();
+    await person.handlers.transcribe(recording("en"));
+    await person.handlers.speak(toSpeak());
+    expect(asked).toEqual(Array(3).fill("user_synthetic_1"));
   });
 
   test("a language outside English and German is refused before the sidecar", async () => {
