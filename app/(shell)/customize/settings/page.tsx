@@ -13,11 +13,13 @@ import { saveKnowledgeSourceChoice } from "@/features/onboarding/source-actions"
 import { saveFeatureChoice } from "@/features/settings/feature-choice-action";
 import { SettingsScreen } from "@/features/settings/settings-screen";
 import { SETTING_DEFAULTS } from "@/features/settings/settings-view";
+import { runnableSkills } from "@/features/skills/load-skills";
 import { lockedScreen } from "@/features/vault/page-gate";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { gbdEnv, serverEnv, servicesSetUp } from "@/infrastructure/env";
 import { loadFeatureChoices } from "@/infrastructure/feature-switch-store";
+import { specialistsOffered } from "@/infrastructure/fetch-model-catalog";
 import { genomeChatPermit, vcfVariantsChatPermit } from "@/infrastructure/genome-gate";
 import { importedDataChatPermit } from "@/infrastructure/imported-data-gate";
 import { isActiveAt } from "@/infrastructure/learning-consent";
@@ -70,7 +72,10 @@ export default async function CustomizeSettingsPage() {
           importedChat: importedDataChatPermit().ok,
         }),
         gbd,
-        setUp: servicesSetUp(),
+        setUp: {
+          ...servicesSetUp(),
+          specialists: specialistsOffered(runnableSkills()),
+        },
         activeConsents: consents.filter((consent) => isActiveAt(consent, now)).length,
         dataModeSentence: dataModeSentence(mode),
         howToSwitch: HOW_TO_SWITCH,

@@ -13,6 +13,7 @@ import {
   countIndexedDocuments,
   loadOnboardingOrEmpty,
 } from "@/features/onboarding/onboarding-store";
+import { runnableSkills } from "@/features/skills/load-skills";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { ensureAppUser, findAppUserId } from "@/infrastructure/current-user";
 import {
@@ -23,6 +24,7 @@ import {
   serverEnv,
   servicesSetUp,
 } from "@/infrastructure/env";
+import { specialistsOffered } from "@/infrastructure/fetch-model-catalog";
 import { genomeChatPermit, vcfVariantsChatPermit } from "@/infrastructure/genome-gate";
 import { importedDataChatPermit } from "@/infrastructure/imported-data-gate";
 import { isLoopbackUrl } from "@/infrastructure/loopback";
@@ -77,7 +79,10 @@ export default async function StartPage() {
         vcfChat: vcfVariantsChatPermit().ok,
         importedChat: importedDataChatPermit().ok,
       })}
-      setUp={servicesSetUp()}
+      setUp={{
+        ...servicesSetUp(),
+        specialists: specialistsOffered(runnableSkills()),
+      }}
       residency={{
         localOnly: env.LOCAL_ONLY,
         provider: env.LLM_PROVIDER,

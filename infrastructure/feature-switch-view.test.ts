@@ -30,7 +30,7 @@ const FACTS: FeatureViewFacts = {
   signedIn: true,
   availability: availability(),
   gbd: "imported",
-  setUp: { voice: true, statistics: true },
+  setUp: { voice: true, statistics: true, specialists: true },
 };
 
 const rowOf = (stores: FeatureStores, id: string, facts: FeatureViewFacts = FACTS) => {
@@ -129,11 +129,11 @@ describe("a switch kept in the list of choices", () => {
     expect(rowOf(on, "suggested-questions")).toMatchObject({ on: true, isDefault: true });
   });
 
-  test("Specialists needs nothing set up, asks nothing first and is kept in the list of choices", () => {
+  test("Specialists needs neither service, asks nothing first and is kept in the list of choices", () => {
     const bare = {
       ...FACTS,
       limits: { localOnly: true, appMode: true },
-      setUp: { voice: false, statistics: false },
+      setUp: { voice: false, statistics: false, specialists: true },
     };
     expect(rowOf(NO_CHOICES, "specialists", bare)).toMatchObject({
       on: true,
@@ -152,7 +152,10 @@ describe("a switch kept in the list of choices", () => {
 });
 
 describe("a switch whose service is not set up here", () => {
-  const bare = { ...FACTS, setUp: { voice: false, statistics: false } };
+  const bare = {
+    ...FACTS,
+    setUp: { voice: false, statistics: false, specialists: false },
+  };
 
   test("is unavailable, says why and is never drawn as on", () => {
     for (const id of ["voice", "usage-statistics"]) {
@@ -162,6 +165,9 @@ describe("a switch whose service is not set up here", () => {
       expect(row.locked).toBe(row.unavailable);
       expect(rowOf(NO_CHOICES, id)).toMatchObject({ unavailable: null, locked: null });
     }
+    const specialists = rowOf(NO_CHOICES, "specialists", bare);
+    expect(specialists).toMatchObject({ on: false, isDefault: true });
+    expect(specialists.unavailable).toMatch(/only on models from Ollama/);
     expect(rowOf(NO_CHOICES, "skills", bare).unavailable).toBeNull();
     expect(changedFeatures(featureGroupViews(NO_CHOICES, bare))).toBe(0);
   });

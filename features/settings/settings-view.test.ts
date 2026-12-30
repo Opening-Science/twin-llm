@@ -30,7 +30,7 @@ const facts = (overrides: Partial<SettingsFacts> = {}): SettingsFacts => ({
   signedIn: true,
   availability: allAvailable,
   gbd: "imported",
-  setUp: { voice: true, statistics: true },
+  setUp: { voice: true, statistics: true, specialists: true },
   activeConsents: 0,
   dataModeSentence: "This server runs on personal data.",
   howToSwitch: "Whoever runs TwinLLM here sets this.",

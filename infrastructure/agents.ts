@@ -145,3 +145,7 @@ export const agentIsOffered = (agent: Agent, offer: AgentOffer): boolean => {
   const permit = permitSkillRequest(skill, { provider: offer.provider });
   return permit.ok && (!requestsGenomeTools(skill.tools) || offer.chatIsLocal);
 };
+
+/** Whether this server can offer any named specialist: every one brings a skill, General has none. */
+export const offersSpecialists = (offer: AgentOffer): boolean =>
+  AGENTS.some((agent) => agent.skill !== null && agentIsOffered(agent, offer));

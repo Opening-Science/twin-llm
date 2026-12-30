@@ -163,7 +163,7 @@ export const OnboardingFlow = ({
   readonly initialStep: number;
   readonly connectGroups: readonly ConnectGroup[];
   readonly sourceAvailability: Readonly<Record<KnowledgeSourceId, SourceAvailability>>;
-  /** Whether voice and the statistics service have their settings here. */
+  /** Whether what voice, statistics and the specialists need is set up here. */
   readonly setUp: ServicesSetUp;
   readonly residency: ResidencyConfig;
   /** Whether synthetic people are loaded, so the demo cohort can be chosen (#477). */

@@ -52,7 +52,7 @@ const available = Object.fromEntries(
 const features = (
   localOnly: boolean,
   availability: FeatureViewFacts["availability"] = available,
-  setUp: FeatureViewFacts["setUp"] = { voice: true, statistics: true },
+  setUp: FeatureViewFacts["setUp"] = { voice: true, statistics: true, specialists: true },
 ) =>
   renderToStaticMarkup(
     createElement(FeaturesStep, {
@@ -104,9 +104,14 @@ describe("the features step (#1257)", () => {
   });
 
   test("a service that is not set up here has no switch and no claim about it", () => {
-    const markup = features(false, available, { voice: false, statistics: false });
-    expect(switches(markup)).toHaveLength(13);
+    const markup = features(false, available, {
+      voice: false,
+      statistics: false,
+      specialists: false,
+    });
+    expect(switches(markup)).toHaveLength(12);
     expect(markup).not.toContain("Usage statistics");
+    expect(markup).not.toContain("Specialists");
     expect(markup.split(HIDDEN_NOTE)).toHaveLength(2);
   });
 

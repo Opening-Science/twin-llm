@@ -37,7 +37,7 @@ export type SettingsFacts = Readonly<{
   availability: FeatureViewFacts["availability"];
   /** Where chat would take the disease figures from. */
   gbd: FeatureViewFacts["gbd"];
-  /** Whether voice and the statistics service have their settings here. */
+  /** Whether what voice, statistics and the specialists need is set up here. */
   setUp: FeatureViewFacts["setUp"];
   /** Learning uses consented to now; always 0 in synthetic mode. */
   activeConsents: number;
