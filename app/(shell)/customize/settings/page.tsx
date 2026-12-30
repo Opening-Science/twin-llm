@@ -10,12 +10,14 @@ import {
   loadDisabledSources,
 } from "@/features/onboarding/onboarding-store";
 import { saveKnowledgeSourceChoice } from "@/features/onboarding/source-actions";
+import { saveFeatureChoice } from "@/features/settings/feature-choice-action";
 import { SettingsScreen } from "@/features/settings/settings-screen";
 import { SETTING_DEFAULTS } from "@/features/settings/settings-view";
 import { lockedScreen } from "@/features/vault/page-gate";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { gbdEnv, serverEnv } from "@/infrastructure/env";
+import { loadFeatureChoices } from "@/infrastructure/feature-switch-store";
 import { genomeChatPermit, vcfVariantsChatPermit } from "@/infrastructure/genome-gate";
 import { importedDataChatPermit } from "@/infrastructure/imported-data-gate";
 import { isActiveAt } from "@/infrastructure/learning-consent";
@@ -35,11 +37,12 @@ export default async function CustomizeSettingsPage() {
   const actor = await resolveActorId();
   const userId = actor === null ? null : await findAppUserId(actor);
   const safe = SETTING_DEFAULTS[mode];
-  const [off, disabledSources, liveSources, consents, documents, imported] =
+  const [off, disabledSources, liveSources, choices, consents, documents, imported] =
     await Promise.all([
       userId === null ? safe.twinNotesOff : notesOff(userId),
       userId === null ? safe.disabledSources : loadDisabledSources(userId),
       userId === null ? safe.liveSources : loadLiveSources(userId),
+      userId === null ? safe.choices : loadFeatureChoices(userId),
       userId === null || mode !== "personal" ? [] : listLearningConsentEntries(userId),
       countIndexedDocuments(),
       gbdFiguresImported(),
@@ -71,11 +74,12 @@ export default async function CustomizeSettingsPage() {
         dataModeSentence: dataModeSentence(mode),
         howToSwitch: HOW_TO_SWITCH,
       }}
-      initialState={{ ...safe, twinNotesOff: off, disabledSources, liveSources }}
+      initialState={{ choices, twinNotesOff: off, disabledSources, liveSources }}
       actions={{
         saveNotes: saveNotesLoading,
         saveSources: saveKnowledgeSourceChoice,
         saveLive: saveLiveSourceChoice,
+        saveChoice: saveFeatureChoice,
       }}
     />
   );

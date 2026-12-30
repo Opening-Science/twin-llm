@@ -99,6 +99,8 @@ export type IncognitoChatDeps = Readonly<{
   loadDisabledSources: (appUserId: string) => Promise<readonly KnowledgeSourceId[]>;
   appendAudit: (input: AppendInput) => Promise<unknown>;
   findSkill: (name: string, appUserId: string) => Promise<TurnSkill | null>;
+  /** True when the person switched skills off; null is someone with no row yet. */
+  skillsSwitchedOff: (appUserId: string | null) => Promise<boolean>;
   randomId: () => string;
   /** The model and tool ports of the shared pipeline; store and analytics are fixed above. */
   pipeline: Omit<
@@ -179,6 +181,7 @@ export const createIncognitoChatHandler = (deps: IncognitoChatDeps) => {
           : deps.loadDisabledSources(appUserId),
       appendAudit: deps.appendAudit,
       findSkill: deps.findSkill,
+      skillsSwitchedOff: () => deps.skillsSwitchedOff(appUserId),
       stream,
       markRefused: INCOGNITO_ANSWER_STORE.markRefused,
     });

@@ -74,6 +74,7 @@ const harness = (
     genomeThread?: boolean;
     chatIsLocal?: boolean;
     liveSources?: readonly LiveSourceId[];
+    skillsOff?: boolean;
   }> = {},
 ) => {
   const calls: string[] = [];
@@ -100,6 +101,7 @@ const harness = (
       ? {}
       : { loadLiveSources: async () => options.liveSources ?? [] }),
     findSkill: async (name) => (name === SLEEP.name ? (options.skill ?? SLEEP) : null),
+    skillsSwitchedOff: async () => options.skillsOff ?? false,
     appendAudit: async (input) => {
       if (options.auditFails) {
         calls.push("audit");
@@ -410,6 +412,37 @@ describe("chat start: a turn sent with a skill", () => {
     expect(calls).toEqual(["refused"]);
     expect(audits).toEqual([]);
     expect(refused).toEqual([refusedRow(sentence)]);
+  });
+
+  test("with skills switched off, a typed skill is refused before anything is read", async () => {
+    const { startAnswer, calls, audits, refused, threadReads } = harness(
+      { dataMode: "synthetic", provider: "ollama", exoscalePersonalData: "off" },
+      NO_WEARABLES,
+      { skillsOff: true },
+    );
+    const response = await startAnswer(ACTOR, APP_USER, { ...CALL, skill: "sleep" });
+    const sentence =
+      "Skills are off, or the switch could not be read, so /sleep did not run. Check the Skills switch in Settings, or ask without /sleep.";
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      code: "skills-switched-off",
+      error: sentence,
+    });
+    expect(calls).toEqual(["refused"]);
+    expect(audits).toEqual([]);
+    expect(threadReads).toEqual([]);
+    expect(refused).toEqual([refusedRow(sentence)]);
+  });
+
+  test("with skills switched off, a question without one is answered", async () => {
+    const { startAnswer, streamed, refused } = harness(
+      { dataMode: "synthetic", provider: "ollama", exoscalePersonalData: "off" },
+      NO_WEARABLES,
+      { skillsOff: true },
+    );
+    expect((await startAnswer(ACTOR, APP_USER, CALL)).status).toBe(200);
+    expect(streamed).toHaveLength(1);
+    expect(refused).toEqual([]);
   });
 });
 
@@ -768,6 +801,17 @@ describe("chat start: an agent (#218)", () => {
       error: "Sleep isn't available here: its /nap skill is not offered on this server.",
     });
     expect(refused.map(({ modelId }) => modelId)).toEqual(["agent:sleep"]);
+  });
+
+  test("a specialist's own skill runs while the person has skills switched off", async () => {
+    const { startAnswer, streamed, refused } = harness(LOCAL, NO_WEARABLES, {
+      skillsOff: true,
+    });
+    expect((await startAnswer(ACTOR, APP_USER, AGENT_CALL, SLEEP_AGENT)).status).toBe(
+      200,
+    );
+    expect(streamed).toHaveLength(1);
+    expect(refused).toEqual([]);
   });
 
   test("a typed /skill that is refused keeps the skill's own sentence", async () => {

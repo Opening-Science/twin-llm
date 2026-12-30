@@ -1,10 +1,9 @@
 # Feature switches
 
 One list of every feature a person can switch on or off, one place to store what they
-changed, and one check on the server. This page describes the foundation only: no page
-shows these switches yet, and one route asks the check so far. Get started, Settings, the
-menus, search and each feature's own routes follow in later steps, one group at a time, so
-that a switch appears only once it really stops the work behind it.
+changed, and one check on the server. Get started and Settings show 11 of the 33 switches.
+The others, and what menus and search do with a feature that is off, follow in later steps,
+one group at a time, so that a switch appears only once it really stops the work behind it.
 
 ## The list
 
@@ -53,12 +52,36 @@ person's own data. The three voice routes (`features/voice/`) ask for "Voice" th
 because a recording is the person's own speech: off means that the speech service is not
 asked and no recording is read. That switch is not on screen yet.
 
+"Usage statistics" is asked before anything is sent (`infrastructure/usage-statistics.ts`),
+and a switch that cannot be read counts as off:
+
+- **On the server.** Every event ("prompt sent", "model answered" and one model call's
+  counts) asks for the person it is about. Off means no event and no row in the disclosure
+  ledger, because nothing left.
+- **In the browser.** The root layout asks for whoever opens the page, and only where the
+  server is set up for browser statistics. Off means the statistics client is never
+  started. When a page learns of the change while it is open, it drops every event and the
+  client's own refresh stops. A second open tab learns of it when it is reloaded.
+
+That switch is not on screen yet either.
+
 - **A server setting still wins.** A switch can narrow what the server allows, never widen
   it. In local-only mode PubMed, Ensembl and Usage statistics are off whatever was chosen,
   and the Mac app's server never offers the Lab.
 - **A failed read.** When the choices cannot be read, health data, wearable readings, twin
   notes, World disease figures, everything in "Goes online" and the street map count as off. The rest follow their defaults.
 - **Signed out.** A visitor without an account has chosen nothing and gets the defaults.
+
+"Skills" covers the skills a person runs by name, ready-made or their own. Off means that
+the `/` list and search show none and their own are not read for it, and that a request
+that names a skill (a retry in an old chat, a scheduled task) is refused before anything
+is read, with a sentence that says skills are off. A new scheduled task is refused the same
+way, because every task runs a skill. Old answers stay readable, the built-in `/` commands
+stay, and so do the specialists, whose built-in skills are part of them. Skills can still
+be read and edited under Customize, and the form for a new task still lists them. This
+switch is asked through `featureAllowedOnceRead` too, so one that cannot be read counts as
+off: a person's own skill is text they wrote, and it goes to the model. It is not on
+screen yet.
 
 ## Where the switches show
 
@@ -69,10 +92,11 @@ features are on. Every switch has its name and one plain line; a lookup also say
 receives what and what is never sent.
 
 - **Only switches that stop work are shown.** Today those are the ten that name an older
-  store, in three groups: "Your health data" (Imported files, Genome), "What chat may use"
-  (Your wearable readings, Twin notes, Medical guidelines, Research notes and stored
-  papers, World disease figures, Synthetic cohort) and "Goes online" (PubMed, Ensembl). A
-  switch kept in the new column joins them in the step that makes its feature ask the list.
+  store and "Suggested questions", in three groups: "Your health data" (Imported files,
+  Genome), "What chat may use" (Your wearable readings, Twin notes, Medical guidelines,
+  Research notes and stored papers, World disease figures, Synthetic cohort, Suggested
+  questions) and "Goes online" (PubMed, Ensembl). A switch kept in the new column joins them
+  in the step that makes its feature ask the list (`ASKED_CHOICES`).
 - **Turning on the riskier way asks first.** Imported files, Genome, PubMed and Ensembl
   ask in words before they turn on. Turning anything off needs no question.
 - **A switch over two sources.** On screen it shows on while either source is on, with
@@ -100,7 +124,9 @@ receives what and what is never sent.
 `saveFeatureChoices` writes the audit row first (`settings.set`, setting
 `feature-switches`, the same `<id>:on` and `<id>:off` entries) and then the column. If the
 audit row cannot be written, nothing is stored. A switch held by one of the older stores is
-saved by that store's own action and never written to the new column. Get started saves its
+saved by that store's own action and never written to the new column. Settings sends one
+switch and its new value (`changeFeatureChoice`), which is put on top of what is stored
+then; if that cannot be read, nothing is saved. Get started saves its
 switches with its other answers, with one audit row for each store that changed.
 
 ## What does not change

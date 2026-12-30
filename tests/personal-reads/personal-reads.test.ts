@@ -1398,6 +1398,9 @@ const SERVER_ACTIONS: Readonly<
   "features/lab/rating-actions.ts": {
     open: "ratings of synthetic evaluation runs, written beside the run on this machine",
   },
+  "features/settings/feature-choice-action.ts": {
+    gated: { saveFeatureChoice: "vaultRefusalForAction()" },
+  },
   "features/skills/skill-actions.ts": {
     open: "skills: instructions the person wrote, not records (privacy-design 2.3)",
   },
