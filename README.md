@@ -65,7 +65,7 @@ bun run dev
 
 ## Privacy
 
-Your data stays on your machine. With `LOCAL_ONLY=true` the models, embeddings and database all run locally. Third-party model services get synthetic data only. One setting, off by default, sends personal requests to our own model servers at Exoscale in Switzerland, for a pilot whose participants consented; no such server exists yet.
+Your data stays on your machine. With `LOCAL_ONLY=true` the models, embeddings and database all run locally. Third-party model services get synthetic data only. One setting, off by default, sends personal requests to our own model servers at Exoscale in Switzerland, for a pilot whose participants consented; no such server exists yet. Without `LOCAL_ONLY`, you can also point TwinLLM at an Ollama server on another machine, and your requests then go there.
 
 What a chat model gets:
 
