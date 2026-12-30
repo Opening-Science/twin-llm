@@ -23,7 +23,8 @@ On every screen, phone or desktop:
 - A mode other than Auto, an effort other than Balanced and each linked wearable show as a
   quiet chip above the bar (`features/compare/ask-settings.ts`). At the defaults there are
   none. The choice for answers with no lookup shows in the menu only; an answer it lets
-  through carries its own note, "Not checked against your records". Tapping the chips opens the menu.
+  through carries its own note, "Not checked against your records", on screen and in the
+  export; read aloud, it does not. Tapping the chips opens the menu.
   Attached images show as pictures in the bar, and sources named with `@` stay in the text,
   so nothing is sent unseen.
 - The hint line under the bar shows only when it says more than the mode does

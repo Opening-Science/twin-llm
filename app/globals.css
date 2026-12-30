@@ -1943,8 +1943,8 @@
 
   /* ── The prompt bar (docs/phone-view.md) ── On every screen one row: +, the
      box and Send, in a rounded bar. The controls sit behind +, in a sheet
-     below lg and a dropdown from it; a changed setting shows as a quiet chip
-     above the bar. */
+     below lg and a dropdown from it; a changed mode or
+     effort shows as a quiet chip above the bar. */
   .prompt-form {
     @apply rounded-[1.625rem] p-1.5 lg:rounded-[1.875rem] lg:p-2.5;
   }
