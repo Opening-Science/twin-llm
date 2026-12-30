@@ -18,8 +18,10 @@ import { answerText, type KioskAnswerSource, kioskAnswerKeySchema } from "./kios
 import {
   createMinuteLimit,
   KIOSK_ANSWERS_PER_MINUTE,
+  KIOSK_BUSY,
   KIOSK_CLIP_SECONDS,
   KIOSK_CLIPS_PER_MINUTE,
+  KIOSK_NOT_LOCAL,
   type MinuteLimit,
 } from "./kiosk-speech-limits";
 
@@ -61,6 +63,8 @@ export type KioskSpeechDeps = Readonly<{
   /** How long a clip may take to arrive; a stalled upload is dropped after this. */
   clipReadMs?: number;
   config: () => SpeechConfig;
+  /** Whether the speech service answers. */
+  healthy: (config: SpeechConfig) => Promise<boolean>;
   /** The kiosk's synthetic day: the same readings and night the page shows. */
   source: () => Pick<KioskAnswerSource, "readings" | "night">;
   transcribe: (
@@ -85,12 +89,6 @@ const refused = (): Response =>
     status: 403,
     headers: { "content-type": "text/plain; charset=utf-8", ...NO_STORE },
   });
-
-export const KIOSK_BUSY =
-  "The kiosk is busy. Please tap instead, or try again in a minute.";
-
-export const KIOSK_NOT_LOCAL =
-  "The kiosk's voice is off because this server can be reached from the network.";
 
 const notLocal = (): Response =>
   Response.json(
@@ -173,6 +171,10 @@ export const createKioskSpeechHandlers = (
     return null;
   };
 
+  /** Whether the kiosk page should draw its microphone: both routes would answer. */
+  const ready = async (): Promise<boolean> =>
+    deps.on() && (await deps.onlyLoopback()) && (await deps.healthy(deps.config()));
+
   const transcribe = async (request: Request): Promise<Response> => {
     const stop = await gate(request);
     if (stop) return stop;
@@ -231,5 +233,5 @@ export const createKioskSpeechHandlers = (
     });
   };
 
-  return { transcribe, speak };
+  return { ready, transcribe, speak };
 };

@@ -1,7 +1,11 @@
 import "server-only";
 
 import { voiceEnv } from "@/infrastructure/env";
-import { speakText, transcribeSpeech } from "@/infrastructure/speech/sidecar-client";
+import {
+  speakText,
+  speechHealth,
+  transcribeSpeech,
+} from "@/infrastructure/speech/sidecar-client";
 import { mockDayReadings } from "@/packages/query-tools/mock-day";
 import { mockNight } from "@/packages/query-tools/mock-night";
 
@@ -23,6 +27,7 @@ export const kioskSpeechHandlers = createKioskSpeechHandlers({
       logError: (message) => console.error(message),
     };
   },
+  healthy: async (config) => (await speechHealth(config)) !== null,
   source: () => ({ readings: mockDayReadings("blood"), night: mockNight() }),
   transcribe: transcribeSpeech,
   speak: speakText,

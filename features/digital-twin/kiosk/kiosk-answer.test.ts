@@ -3,9 +3,23 @@ import { describe, expect, test } from "bun:test";
 import { mockDayReadings } from "@/packages/query-tools/mock-day";
 import { mockNight } from "@/packages/query-tools/mock-night";
 
-import { answerTopic, askedTime, KIOSK_ANSWER_HELP, kioskAnswer } from "./kiosk-answer";
+import type { SpeechLanguage } from "@/infrastructure/speech/contract";
+
+import {
+  answerTopic,
+  askedTime,
+  KIOSK_ANSWER_HELP,
+  type KioskAnswerSource,
+  kioskReply,
+} from "./kiosk-answer";
 
 const SOURCE = { readings: mockDayReadings("blood"), night: mockNight(), beatTime: null };
+
+const kioskAnswer = (
+  text: string,
+  language: SpeechLanguage,
+  source: KioskAnswerSource,
+): string => kioskReply(text, language, source).text;
 
 describe("the kiosk's spoken answers", () => {
   test("knows what a question is about, in English and German", () => {

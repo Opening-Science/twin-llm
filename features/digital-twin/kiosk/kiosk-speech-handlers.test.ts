@@ -27,6 +27,7 @@ const setup = (overrides: Partial<KioskSpeechDeps> = {}) => {
       timeoutMs: 1000,
       logError: () => {},
     }),
+    healthy: async () => true,
     source: () => SOURCE,
     transcribe: async (_config, wav, language) => {
       heard.push(wav.byteLength);
@@ -79,6 +80,24 @@ describe("kiosk speech routes", () => {
       (await handlers.speak(speakRequest({ language: "en", answer: { kind: "help" } })))
         .status,
     ).toBe(404);
+  });
+
+  test("the page draws its microphone only when both routes would answer", async () => {
+    const service = "http://127.0.0.1:8095";
+    const asked: (string | null)[] = [];
+    const healthy: KioskSpeechDeps["healthy"] = async ({ baseUrl }) => {
+      asked.push(baseUrl);
+      return true;
+    };
+    expect(await setup({ healthy }).handlers.ready()).toBe(true);
+    expect(asked).toEqual([service]);
+    // Off, or reachable from the network: the speech service is not even asked.
+    expect(await setup({ healthy, on: () => false }).handlers.ready()).toBe(false);
+    expect(
+      await setup({ healthy, onlyLoopback: async () => false }).handlers.ready(),
+    ).toBe(false);
+    expect(asked).toEqual([service]);
+    expect(await setup({ healthy: async () => false }).handlers.ready()).toBe(false);
   });
 
   test("refuse another machine, a forwarded request and another site", async () => {

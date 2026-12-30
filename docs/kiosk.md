@@ -82,10 +82,12 @@ how it talks to the browser is decided.
 ## Voice
 
 When the speech service runs on the machine (`VOICE_SIDECAR_URL`, see
-[voice.md](voice.md)), a microphone stands at the foot of the twin (#616,
+[voice.md](voice.md)) and `KIOSK_VOICE=true` is set
+([below](#voice-without-sign-in)), a microphone stands at the foot of the twin (#616,
 `kiosk-voice.tsx`). Hold it, or hold M, speak and let go: the service on the same
-machine writes the words down and the kiosk shows them. EN or DE beside it picks the
-language. A named organ turns the twin to it ("show me my heart", "zeig mir mein
+machine writes the words down and the kiosk shows them. A hold ends by itself after 7
+seconds, a second under the longest clip the kiosk's route takes. EN or DE beside it
+picks the language. A named organ turns the twin to it ("show me my heart", "zeig mir mein
 Herz"): a fixed word list in English and German (`kiosk-words.ts`), with no language
 model, so it works with no network. Only whole words count, the first organ named wins,
 and the twin goes back to the beat's own organ at the next press. The kiosk then
@@ -94,10 +96,14 @@ itself, never one that speaks through a server (`kiosk-answer.ts`): the heart ra
 or blood sugar at a time named, at the beat on screen or over the day, the night's
 sleep, or the organ named. The figures are the day's illustrative readings and the answer says
 so; a time named gets the closest reading, with that reading's own time. The answers are
-fixed rules, with no language model. Without a voice of that language on the machine
-the answer is shown only. Speaking keeps a visit going like a press does, holding the
-microphone never moves the day on, and what was said and the language picked are dropped
-on the way back to the attract loop. Without the service the microphone is not drawn.
+fixed rules, with no language model. The local voice set up beside the speech service
+([Piper](voice.md#a-local-voice-of-your-own-optional)) reads them; when it gives no
+sound within 5 seconds, the browser's own voice on the machine does
+(`use-kiosk-player.ts`). Without either the answer is shown only. Speaking keeps a visit
+going like a press does, holding the microphone never moves the day on, and what was said
+and the language picked are dropped on the way back to the attract loop. The page asks
+once, as it loads, whether voice is ready; without it the microphone is not drawn, so
+start the speech service before the page.
 
 ### Wake word
 

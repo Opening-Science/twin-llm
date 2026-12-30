@@ -3,20 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { PushToTalk } from "@/features/compare/push-to-talk";
-import {
-  defaultVoiceLanguage,
-  transcribeRecording,
-  type VoiceHeard,
-} from "@/features/compare/push-to-talk-model";
-import { readVoiceOn } from "@/features/compare/voice-context";
+import { defaultVoiceLanguage } from "@/features/compare/push-to-talk-model";
 import {
   SPEECH_FAILURE_MESSAGES,
   type SpeechLanguage,
 } from "@/infrastructure/speech/contract";
-import { useSpeechPlayer } from "@/infrastructure/speech/use-speech-player";
 import { encodeWav } from "@/infrastructure/speech/wav";
 import { WAKE_WORD_SOURCE, type WakeWordId } from "@/packages/wake-word/manifest";
 
+import type { KioskReply } from "./kiosk-answer";
 import {
   KIOSK_VOICE_HINT,
   KIOSK_WAKE_ASK,
@@ -25,7 +20,10 @@ import {
   kioskWakePill,
   type WakePhase,
 } from "./kiosk-copy";
+import { type KioskHeard, transcribeOnKiosk } from "./kiosk-speech-client";
+import { KIOSK_HOLD_MS } from "./kiosk-speech-limits";
 import { startWakeWord, type WakeWordEvents, withoutWakePhrase } from "./kiosk-wake-word";
+import { useKioskPlayer } from "./use-kiosk-player";
 
 /**
  * Push to talk on the kiosk (#616, part 1): the chat's microphone button,
@@ -34,7 +32,10 @@ import { startWakeWord, type WakeWordEvents, withoutWakePhrase } from "./kiosk-w
  * Speaking keeps a visit going like a press does. A named organ turns the
  * twin to it (part 2, `kiosk-words.ts`); the screen does the turning. The
  * screen's answer is shown under the words and read aloud with a voice on
- * this machine (part 3, `kiosk-answer.ts`); a new hold stops it.
+ * this machine (part 3, `kiosk-answer.ts`): the local voice set up there
+ * first, the browser's own otherwise (`use-kiosk-player.ts`); a new hold stops
+ * it. All of it goes through the kiosk's own speech routes, which need no
+ * sign-in (`kiosk-speech-client.ts`); a hold ends by itself before their limit.
  *
  * With a wake word set for the machine (part 4, `kiosk-wake-word.ts`), the
  * phrase works like a hold: the question after it is written down and
@@ -49,21 +50,6 @@ export const KIOSK_HOLD_KEY = "m";
 
 /** How long, in the attract loop, a question and its answer stay after it was read. */
 export const KIOSK_HEARD_HOLD_MS = 20_000;
-
-/** Whether voice is set up on this machine; off until the server says so. */
-export const useVoiceOn = (): boolean => {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    let live = true;
-    void readVoiceOn().then((answer) => {
-      if (live) setOn(answer);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-  return on;
-};
 
 export type WakeWord = Readonly<{
   /** Whether it is listening for its phrase now. */
@@ -133,7 +119,7 @@ export const KioskVoice = ({
   /** What was written down, for the screen to turn the twin. */
   onHeard?: (text: string) => void;
   /** The answer to what was heard, in the language picked; read aloud. */
-  answerFor?: (text: string, language: SpeechLanguage) => string;
+  answerFor?: (text: string, language: SpeechLanguage) => KioskReply;
   /** The screen's wake word, when the machine sets one. */
   wakeWord?: WakeWord | null;
   /** Whether voice has the screen now (a question, an answer), so the start call can step back. */
@@ -147,7 +133,7 @@ export const KioskVoice = ({
     answer: string | null;
   }> | null>(null);
   const [turn, setTurn] = useState(0);
-  const player = useSpeechPlayer();
+  const player = useKioskPlayer();
   const { stop } = player;
   // A press moves the twin on, so what was heard (and the organ it named) goes.
   const [shownMoment, setShownMoment] = useState(moment);
@@ -159,11 +145,11 @@ export const KioskVoice = ({
   useEffect(() => stop, [moment, stop]);
 
   /** A question written down, by a hold or after the wake word. */
-  const answerHeard = (next: VoiceHeard) => {
+  const answerHeard = (next: KioskHeard) => {
     const answer = answerFor?.(next.text, language) ?? null;
     const id = `kiosk:${turn + 1}`;
     setTurn(turn + 1);
-    setHeard({ text: next.text, answer });
+    setHeard({ text: next.text, answer: answer?.text ?? null });
     onActivity();
     onHeard?.(next.text);
     if (answer !== null) player.speak(id, answer, language);
@@ -188,7 +174,7 @@ export const KioskVoice = ({
       },
       onQuestion: (audio) => {
         setWakePhase("writing");
-        void transcribeRecording(encodeWav(audio), latest.current.language).then(
+        void transcribeOnKiosk(encodeWav(audio), latest.current.language).then(
           (result) => {
             setWakePhase("idle");
             if (result.ok) {
@@ -253,9 +239,7 @@ export const KioskVoice = ({
         </p>
       ) : null}
       {wakeProblem ? <p className="kiosk-heard-shows">{wakeProblem}</p> : null}
-      {player.problem ? (
-        <p className="kiosk-heard-shows">{player.problem.message}</p>
-      ) : null}
+      {player.problem ? <p className="kiosk-heard-shows">{player.problem}</p> : null}
       <PushToTalk
         language={language}
         disabled={false}
@@ -264,6 +248,8 @@ export const KioskVoice = ({
           stop();
           onActivity();
         }}
+        transcribe={transcribeOnKiosk}
+        limitMs={KIOSK_HOLD_MS}
         onHeard={answerHeard}
         holdKey={KIOSK_HOLD_KEY}
       />

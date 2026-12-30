@@ -16,14 +16,12 @@ import {
   pushToTalkLabel,
   type PushToTalkPhase,
   startHold,
-  transcribeRecording,
-  type VoiceHeard,
 } from "./push-to-talk-model";
 
 /**
  * Push to talk on the prompt bar (#616): hold the microphone button, or hold
- * Space or Enter on it, speak, let go. The recording goes to this app's
- * `/api/voice/transcribe` and on to the speech sidecar on this machine; the
+ * Space or Enter on it, speak, let go. The recording goes through `transcribe`
+ * (a route of this app) and on to the speech sidecar on this machine; the
  * text comes back and is sent like a typed prompt. Beside it the language the
  * sidecar listens and speaks in, English or German. Shown only when voice is
  * set up. With `holdKey` that key held anywhere on the page works the button
@@ -47,9 +45,11 @@ const MicIcon = () => (
   </svg>
 );
 
-export const PushToTalk = ({
+export const PushToTalk = <Heard,>({
   language,
   disabled,
+  transcribe,
+  limitMs,
   onLanguage,
   onHeard,
   onListen,
@@ -58,7 +58,16 @@ export const PushToTalk = ({
   language: SpeechLanguage;
   disabled: boolean;
   onLanguage: (next: SpeechLanguage) => void;
-  onHeard: (heard: VoiceHeard) => void;
+  /** Turns the recording into text: the chat's route, or the kiosk's own. */
+  transcribe: (
+    wav: Uint8Array,
+    language: SpeechLanguage,
+  ) => Promise<
+    Readonly<{ ok: true; heard: Heard }> | Readonly<{ ok: false; message: string }>
+  >;
+  /** The longest hold, where it is shorter than the sidecar's own limit. */
+  limitMs?: number;
+  onHeard: (heard: Heard) => void;
   /** Called as the microphone opens, so nothing the app is saying gets recorded. */
   onListen?: () => void;
   /** A key that, held anywhere on the page, holds the button. */
@@ -82,7 +91,7 @@ export const PushToTalk = ({
     onListen?.();
     setProblem(null);
     setPhase("listening");
-    recording.current = startHold(startRecording, () => void finish());
+    recording.current = startHold(startRecording, () => void finish(), limitMs);
   };
 
   const finish = async () => {
@@ -103,7 +112,7 @@ export const PushToTalk = ({
       return;
     }
     setPhase("writing");
-    const result = await transcribeRecording(wav, language);
+    const result = await transcribe(wav, language);
     setPhase("idle");
     if (result.ok) onHeard(result.heard);
     else setProblem(result.message);

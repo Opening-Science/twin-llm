@@ -264,11 +264,18 @@ export const kioskAnswerKey = (
   return HELP_KEY;
 };
 
-/** The answer to what was heard, in the language picked. Never empty. */
-export const kioskAnswer = (
+/** An answer as the screen shows it, and the key that has it read aloud. */
+export type KioskReply = Readonly<{ key: KioskAnswerKey; text: string }>;
+
+/** The answer to what was heard, in the language picked. Its text is never empty. */
+export const kioskReply = (
   text: string,
   language: SpeechLanguage,
   source: KioskAnswerSource,
-): string =>
-  answerText(kioskAnswerKey(text, language, source), language, source) ??
-  KIOSK_ANSWER_HELP[language];
+): KioskReply => {
+  const key = kioskAnswerKey(text, language, source);
+  const answer = answerText(key, language, source);
+  return answer === null
+    ? { key: HELP_KEY, text: KIOSK_ANSWER_HELP[language] }
+    : { key, text: answer };
+};

@@ -35,9 +35,9 @@ import { kioskHint } from "./kiosk-hint";
 import { ATTRACT, type KioskEvent, kioskSession } from "./kiosk-session";
 import { type KioskInput, keyboardTrigger, type KioskTrigger } from "./kiosk-trigger";
 import { NOTHING_SHOWN, type TwinShown } from "./twin-shown";
-import { KioskVoice, useVoiceOn, useWakeWord } from "./kiosk-voice";
+import { KioskVoice, useWakeWord } from "./kiosk-voice";
 import { spokenFocus, spokenFocusId } from "./kiosk-words";
-import { kioskAnswer } from "./kiosk-answer";
+import { kioskReply } from "./kiosk-answer";
 
 const KioskTwin = dynamic(() => import("./kiosk-twin").then((mod) => mod.KioskTwin), {
   ssr: false,
@@ -75,6 +75,7 @@ export const KioskScreen = ({
   night = null,
   readings = [],
   triggers = DEFAULT_TRIGGERS,
+  voice = false,
   wakeWord = null,
 }: Readonly<{
   day: KioskDay;
@@ -83,6 +84,8 @@ export const KioskScreen = ({
   /** The illustrative readings behind the day, for the beat charts. */
   readings?: readonly DayReading[];
   triggers?: readonly KioskTrigger[];
+  /** Whether the kiosk's own speech routes answer on this machine (docs/kiosk.md). */
+  voice?: boolean;
   /** The wake word the machine sets (`KIOSK_WAKE_WORD`), or null for none. */
   wakeWord?: Readonly<{ id: WakeWordId; phrase: string }> | null;
 }>) => {
@@ -132,8 +135,7 @@ export const KioskScreen = ({
   }, [playing]);
   const hint = kioskHint(session, count, nowMs);
 
-  const voiceOn = useVoiceOn();
-  const wake = useWakeWord(wakeWord?.id ?? null, wakeWord?.phrase ?? "", voiceOn);
+  const wake = useWakeWord(wakeWord?.id ?? null, wakeWord?.phrase ?? "", voice);
   // Voice has the screen (a question, an answer): the attract call steps back.
   const [voiceEngaged, setVoiceEngaged] = useState(false);
   const voiceActivity = useCallback(
@@ -171,7 +173,7 @@ export const KioskScreen = ({
   const beatTime = beat?.time ?? null;
   const answerFor = useCallback(
     (text: string, language: SpeechLanguage) =>
-      kioskAnswer(text, language, { readings, night, beatTime }),
+      kioskReply(text, language, { readings, night, beatTime }),
     [readings, night, beatTime],
   );
   const focus =
@@ -208,7 +210,8 @@ export const KioskScreen = ({
         ) : hydrated ? (
           <p className="kiosk-twin-note">{KIOSK_NEEDS_WEBGL}</p>
         ) : null}
-        {voiceOn ? (
+        {/* After hydration: the microphone starts in the browser's own language. */}
+        {voice && hydrated ? (
           <KioskVoice
             key={visit.count}
             moment={index}
