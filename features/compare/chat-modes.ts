@@ -52,6 +52,22 @@ export const MODE_COPY: Readonly<
   },
 };
 
+const WITHOUT_SPECIALISTS: Partial<Readonly<Record<ChatMode, string>>> = {
+  auto: "One answer: Auto picks the model and answers with the chat's own tools.",
+  basic:
+    "One answer from the model you pick: the chat's own tools and the sources you turned on.",
+  compare: "Two or three models answer side by side.",
+};
+
+/**
+ * A mode's one line. With the "Specialists" switch off the catalog lists none
+ * (`listedWithoutSpecialists`), and the line promises none.
+ */
+export const modeLine = (mode: ChatMode, catalog: readonly CatalogModel[]): string =>
+  (catalog.length > 0 && specialistRows(catalog).length === 0
+    ? WITHOUT_SPECIALISTS[mode]
+    : undefined) ?? MODE_COPY[mode].line;
+
 /** Where the catalog's rows run, for the incognito local-only rule. */
 export type ModeContext = Readonly<{
   catalog: readonly CatalogModel[];

@@ -83,6 +83,24 @@ switch is asked through `featureAllowedOnceRead` too, so one that cannot be read
 off: a person's own skill is text they wrote, and it goes to the model. It is not on
 screen yet.
 
+"Specialists" covers the named specialists, every agent but General
+(`features/agents/specialists-switch.ts`). Off means:
+
+- **Lists.** The mode picker, Get started's first question and the form for a new task list
+  Auto and the models. The Specialists mode is gone, and Compare offers models only.
+- **Auto stays.** It answers as General, with the chat's own tools, on Auto's own model. A
+  new chat therefore still starts with one answer.
+- **A turn that names a specialist** (a retry in an old chat, a page left open, a scheduled
+  task) is refused before anything is read, with a sentence that names the specialist. A
+  new task for one is refused the same way.
+- **What stays.** Old answers, the pages under Customize, and the skills typed with `/`,
+  which have their own switch. `/compact` still drafts a note of a specialist's thread: it
+  uses the model that answered, not the specialist.
+
+It is asked through `featureAllowed`, so a switch that cannot be read follows its default:
+General has every chat tool and a specialist only some of them. All a specialist has of its
+own is its literature, which is published papers. The switch is not on screen yet.
+
 ## Where the switches show
 
 Get started ("Choose your features") and Settings draw the same groups from this list,

@@ -75,6 +75,7 @@ const harness = (
     chatIsLocal?: boolean;
     liveSources?: readonly LiveSourceId[];
     skillsOff?: boolean;
+    specialistsOff?: boolean;
   }> = {},
 ) => {
   const calls: string[] = [];
@@ -102,6 +103,7 @@ const harness = (
       : { loadLiveSources: async () => options.liveSources ?? [] }),
     findSkill: async (name) => (name === SLEEP.name ? (options.skill ?? SLEEP) : null),
     skillsSwitchedOff: async () => options.skillsOff ?? false,
+    specialistsSwitchedOff: async () => options.specialistsOff ?? false,
     appendAudit: async (input) => {
       if (options.auditFails) {
         calls.push("audit");
@@ -443,6 +445,65 @@ describe("chat start: a turn sent with a skill", () => {
     expect((await startAnswer(ACTOR, APP_USER, CALL)).status).toBe(200);
     expect(streamed).toHaveLength(1);
     expect(refused).toEqual([]);
+  });
+});
+
+describe("chat start: the Specialists switch (#1262)", () => {
+  const SYNTHETIC: ChatProviderSettings = {
+    dataMode: "synthetic",
+    provider: "ollama",
+    exoscalePersonalData: "off",
+  };
+  const agentRow = (id: string, name: string, skill: string | null) => ({
+    id,
+    name,
+    role: "A synthetic role.",
+    skill,
+    baseModelId: "qwen3:8b",
+    baseModelName: "Qwen3 8B",
+  });
+
+  test("off, a named specialist is refused by name before anything is read", async () => {
+    const { startAnswer, calls, audits, refused, threadReads } = harness(
+      SYNTHETIC,
+      NO_WEARABLES,
+      { specialistsOff: true },
+    );
+    const response = await startAnswer(
+      ACTOR,
+      APP_USER,
+      CALL,
+      agentRow("sleep", "Sleep", "sleep"),
+    );
+    const sentence =
+      "Specialists are off, so Sleep did not answer. Turn on Specialists in Settings, or ask again with Auto or a model.";
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      code: "specialists-switched-off",
+      error: sentence,
+    });
+    expect(calls).toEqual(["refused"]);
+    expect(audits).toEqual([]);
+    expect(threadReads).toEqual([]);
+    expect(refused).toEqual([refusedRow(sentence)]);
+  });
+
+  test("off, General and a plain model still answer", async () => {
+    const { startAnswer, streamed, refused } = harness(SYNTHETIC, NO_WEARABLES, {
+      specialistsOff: true,
+    });
+    const general = agentRow("gp", "General", null);
+    expect((await startAnswer(ACTOR, APP_USER, CALL, general)).status).toBe(200);
+    expect((await startAnswer(ACTOR, APP_USER, CALL)).status).toBe(200);
+    expect(streamed).toHaveLength(2);
+    expect(refused).toEqual([]);
+  });
+
+  test("on, a named specialist answers", async () => {
+    const { startAnswer, streamed } = harness(SYNTHETIC, NO_WEARABLES);
+    const sleep = agentRow("sleep", "Sleep", "sleep");
+    expect((await startAnswer(ACTOR, APP_USER, CALL, sleep)).status).toBe(200);
+    expect(streamed).toHaveLength(1);
   });
 });
 

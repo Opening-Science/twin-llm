@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { listedCatalogFor } from "@/features/agents/specialists-switch";
 import { CompareScreen } from "@/features/compare/compare-screen";
 import { chatSettings, uncheckedAnswersSetting } from "@/features/compare/chat-settings";
 import { loadPromptSourceFacts } from "@/features/compare/prompt-source-facts";
@@ -11,7 +12,6 @@ import { skillsFor } from "@/features/skills/user-skill-store";
 import { runnableSkills } from "@/features/skills/load-skills";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
-import { fetchChatCatalog } from "@/infrastructure/fetch-model-catalog";
 import { lockedScreen } from "@/features/vault/page-gate";
 
 /** A thread is private to its owner; search engines get nothing either way. */
@@ -34,7 +34,7 @@ export default async function ThreadPage({
   const appUserId = actor === null ? null : await findAppUserId(actor);
   const [thread, catalog, skills, sourceFacts, uncheckedAnswers] = await Promise.all([
     ownedThread(threadId),
-    fetchChatCatalog(runnableSkills()),
+    listedCatalogFor(appUserId, runnableSkills()),
     skillsFor(appUserId),
     loadPromptSourceFacts(appUserId, false),
     uncheckedAnswersSetting(),

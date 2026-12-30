@@ -54,6 +54,7 @@ import {
   initialModeState,
   MODE_COPY,
   type ModeContext,
+  modeLine,
   modeProblem,
   type ModeState,
   modeSummary,
@@ -329,7 +330,7 @@ export const PromptBar = ({
     anyLocal: localModelIds.length > 0,
     dropped: modes.fromThread ? droppedModels(lastTurnModelIds, context) : null,
     problem: catalog === null ? null : problem,
-    modeLine: MODE_COPY[modes.mode].line,
+    modeLine: modeLine(modes.mode, context.catalog),
     modeLabel: MODE_COPY[modes.mode].label,
   });
 
@@ -347,7 +348,9 @@ export const PromptBar = ({
   // On a phone the hint line shows only when it says more than the mode does;
   // the mode's own line is in the sheet. A screen reader still hears it.
   const plainHint =
-    heard === null && imageNotice === null && hint === MODE_COPY[modes.mode].line;
+    heard === null &&
+    imageNotice === null &&
+    hint === modeLine(modes.mode, context.catalog);
 
   /** What a send carries of the attached images: their type and bytes only. */
   const sentImages = () =>
@@ -923,7 +926,7 @@ export const PromptBar = ({
               </div>
             ) : null}
             <p className="text-muted-foreground text-xs leading-snug">
-              {MODE_COPY[modes.mode].line} {ASK_SHEET_LINE}
+              {modeLine(modes.mode, context.catalog)} {ASK_SHEET_LINE}
             </p>
           </div>
         )}

@@ -98,6 +98,16 @@ export const agentSkillUnavailable = <Code extends string>(
       : `${agentName} isn't available here: its /${skill.name} skill runs only on ${orList(skill.providers.map((provider) => PROVIDER_LABELS[provider]))}.`,
 });
 
+/** The chat route's answer to a named specialist while specialists are off (#1262). */
+export const SPECIALISTS_SWITCHED_OFF = "specialists-switched-off" as const;
+
+export const specialistsSwitchedOffRefusal = (
+  agentName: string,
+): Readonly<{ code: typeof SPECIALISTS_SWITCHED_OFF; error: string }> => ({
+  code: SPECIALISTS_SWITCHED_OFF,
+  error: `Specialists are off, so ${agentName} did not answer. Turn on Specialists in Settings, or ask again with Auto or a model.`,
+});
+
 /**
  * Codes whose `error` sentence the browser may show as it is. They are all
  * written here, so no provider or exception text can come through.
@@ -105,6 +115,7 @@ export const agentSkillUnavailable = <Code extends string>(
 export const isSkillRefusalCode = (value: unknown): boolean =>
   value === SKILL_NOT_OFFERED ||
   value === SKILLS_SWITCHED_OFF ||
+  value === SPECIALISTS_SWITCHED_OFF ||
   (typeof value === "string" &&
     (SKILL_REQUEST_REFUSALS as readonly string[]).includes(value));
 

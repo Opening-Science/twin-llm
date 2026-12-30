@@ -387,6 +387,37 @@ export const AUTO_MODEL_ID = agentModelId(AUTO_AGENT);
 
 type AgentRow = Readonly<{ id: string; name?: string; agent?: CatalogAgent }>;
 
+/** A named specialist: every agent but General, which has the chat's own tools. */
+export const isNamedSpecialist = (agent: Readonly<{ id: string }>): boolean =>
+  agent.id !== DEFAULT_AGENT_ID && agent.id !== AUTO_AGENT.id;
+
+/**
+ * What can answer while the "Specialists" switch is off (#1262): the models,
+ * General, and Auto, which then has only General to pick. A specialist named
+ * in `requested`, alone or on a chosen model, stays.
+ */
+export const answerersWithoutSpecialists = <Row extends AgentRow>(
+  catalog: readonly Row[],
+  requested: readonly string[] = [],
+): readonly Row[] => {
+  const named = requested.map(
+    (id) => parsePairedModelId(id)?.agentId ?? id.slice(AGENT_ID_PREFIX.length),
+  );
+  return catalog.filter(
+    ({ agent }) =>
+      agent === undefined || !isNamedSpecialist(agent) || named.includes(agent.id),
+  );
+};
+
+/**
+ * What the pickers list then: the models and Auto. General is what Auto
+ * answers as, so it has no row of its own beside it.
+ */
+export const listedWithoutSpecialists = <Row extends AgentRow>(
+  catalog: readonly Row[],
+): readonly Row[] =>
+  catalog.filter(({ agent }) => agent === undefined || agent.id === AUTO_AGENT.id);
+
 /**
  * The Specialists mode (#366, #610) can run a specialist on a chosen model: the row id
  * `agent:<specialist>@<model id>`, such as `agent:diet@qwen3:4b`. Such a row

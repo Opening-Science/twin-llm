@@ -19,6 +19,7 @@ import {
   compareRows,
   MODE_COPY,
   type ModeContext,
+  modeLine,
   modeSummary,
   type ModeState,
   offeredModes,
@@ -687,10 +688,16 @@ export const ModePicker = ({
                     onChange={(mode) => onChange(setMode(state, mode))}
                   />
                   <p className="text-caption text-muted-foreground">
-                    {MODE_COPY[state.mode].line}
+                    {modeLine(state.mode, context.catalog)}
                   </p>
                 </div>
-                {state.mode === "auto" ? (
+                {state.mode === "auto" && specialistRows(context.catalog).length === 0 ? (
+                  autoModel === null ? null : (
+                    <p className="text-caption text-muted-foreground shrink-0">
+                      Runs on {autoModel}.
+                    </p>
+                  )
+                ) : state.mode === "auto" ? (
                   <p className="text-caption shrink-0">
                     {autoModel === null ? null : (
                       <span className="text-muted-foreground">
