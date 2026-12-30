@@ -34,6 +34,7 @@ import {
   type OnboardingStepId,
   stepLabel,
 } from "./onboarding-steps";
+import { answerOrSentence } from "./server-answer";
 import {
   nextStarterWait,
   parseStarterEvent,
@@ -210,8 +211,10 @@ export const OnboardingFlow = ({
 
   const persist = async (step: number, complete: boolean): Promise<boolean> => {
     const { answers } = state;
-    const result = await saveInOrder(answers, (loaded) =>
-      saveOnboardingAnswers({ answers, loaded, step, complete }),
+    const result = await answerOrSentence(() =>
+      saveInOrder(answers, (loaded) =>
+        saveOnboardingAnswers({ answers, loaded, step, complete }),
+      ),
     );
     if (!result.ok) setError(result.error);
     return result.ok;
@@ -238,7 +241,7 @@ export const OnboardingFlow = ({
   const skipSetup = async () => {
     setBusy(true);
     setError(null);
-    const result = await skipOnboarding();
+    const result = await answerOrSentence(skipOnboarding);
     if (!result.ok) {
       setError(result.error);
       setBusy(false);
@@ -305,7 +308,7 @@ export const OnboardingFlow = ({
     setBusy(true);
     setError(null);
     await persist(state.step, false);
-    const result = await onStartThread(prompt);
+    const result = await answerOrSentence(() => onStartThread(prompt));
     if (!result.ok) {
       setError(result.error);
       setBusy(false);

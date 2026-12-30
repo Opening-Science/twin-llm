@@ -38,12 +38,18 @@ export type VoiceFailureBody = Readonly<{ code: SpeechFailureCode; error: string
 
 export type VoiceHandlerDeps = Readonly<{
   resolveActorId: () => Promise<string | null>;
+  /**
+   * Whether the person switched voice off. Asked before a recording or a text
+   * is read and before the sidecar is called; a failed read counts as off.
+   */
+  switchedOff: (actor: string) => Promise<boolean>;
   config: () => SpeechConfig;
   now?: () => number;
 }>;
 
 const STATUS_BY_CODE: Readonly<Record<SpeechFailureCode, number>> = {
   SPEECH_OFF: 503,
+  SPEECH_SWITCHED_OFF: 403,
   SPEECH_NOT_LOCAL: 503,
   SPEECH_UNREACHABLE: 503,
   SPEECH_TIMEOUT: 504,
@@ -60,6 +66,8 @@ export const voiceFailure = (code: SpeechFailureCode): Response =>
 
 const UNAUTHORISED = (): Response =>
   Response.json({ error: "Sign in to use voice." }, { status: 401 });
+
+const NO_VOICE: VoiceStatus = { on: false, languages: [] };
 
 const NO_STORE = { "cache-control": "no-store" } as const;
 
@@ -94,21 +102,36 @@ const readCapped = async (request: Request, max: number): Promise<Uint8Array | n
 export const createVoiceHandlers = (deps: VoiceHandlerDeps) => {
   const now = deps.now ?? (() => performance.now());
 
+  const switchedOff = async (actor: string): Promise<boolean> => {
+    try {
+      return await deps.switchedOff(actor);
+    } catch (error) {
+      const name = error instanceof Error ? error.name : "unknown";
+      deps.config().logError?.(`voice: could not read the switch ${name}`);
+      return true;
+    }
+  };
+
   const status = async (): Promise<Response> => {
-    if ((await deps.resolveActorId()) === null) return UNAUTHORISED();
+    const actor = await deps.resolveActorId();
+    if (actor === null) return UNAUTHORISED();
+    if (await switchedOff(actor)) {
+      return Response.json(NO_VOICE, { headers: NO_STORE });
+    }
     const health = await speechHealth(deps.config());
     return Response.json(
-      {
-        on: health !== null,
-        languages: health === null ? [] : ["en", "de"],
-      } satisfies VoiceStatus,
+      health === null
+        ? NO_VOICE
+        : ({ on: true, languages: ["en", "de"] } satisfies VoiceStatus),
       { headers: NO_STORE },
     );
   };
 
   const transcribe = async (request: Request): Promise<Response> => {
     const started = now();
-    if ((await deps.resolveActorId()) === null) return UNAUTHORISED();
+    const actor = await deps.resolveActorId();
+    if (actor === null) return UNAUTHORISED();
+    if (await switchedOff(actor)) return voiceFailure("SPEECH_SWITCHED_OFF");
     const language = new URL(request.url).searchParams.get("language");
     if (!isSpeechLanguage(language)) return voiceFailure("SPEECH_BAD_AUDIO");
     const declared = Number(request.headers.get("content-length") ?? "0");
@@ -132,7 +155,9 @@ export const createVoiceHandlers = (deps: VoiceHandlerDeps) => {
   };
 
   const speak = async (request: Request): Promise<Response> => {
-    if ((await deps.resolveActorId()) === null) return UNAUTHORISED();
+    const actor = await deps.resolveActorId();
+    if (actor === null) return UNAUTHORISED();
+    if (await switchedOff(actor)) return voiceFailure("SPEECH_SWITCHED_OFF");
     const parsed = speakRequestSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
       return Response.json(

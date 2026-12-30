@@ -66,6 +66,7 @@ per code:
 | Code                   | Shown                                                              |
 | ---------------------- | ------------------------------------------------------------------ |
 | `SPEECH_OFF`           | Voice is not set up on this machine.                               |
+| `SPEECH_SWITCHED_OFF`  | Voice is off. Check the Voice switch in Settings.                  |
 | `SPEECH_NOT_LOCAL`     | Voice only runs on this machine, and its address points elsewhere. |
 | `SPEECH_UNREACHABLE`   | The voice service is not running. Start it and try again.          |
 | `SPEECH_TIMEOUT`       | The voice service took too long. Try a shorter question.           |
@@ -154,7 +155,10 @@ measurement.
 
 The browser never talks to the sidecar. It calls the app, which checks the request and
 passes it on (`features/voice/`). All three need a signed-in person; the two that carry
-speech sit behind the unlock gate like the chat.
+speech sit behind the unlock gate like the chat. Each asks the person's "Voice" feature
+switch first ([feature-switches.md](feature-switches.md#the-check)). Off means that the
+status says off without asking the sidecar, and that a recording or a text is refused
+before it is read. A switch that cannot be read counts as off.
 
 | Route                                  | In                   | Out                                                        |
 | -------------------------------------- | -------------------- | ---------------------------------------------------------- |
@@ -164,9 +168,9 @@ speech sit behind the unlock gate like the chat.
 
 `totalMs` is the whole request as the app saw it, so the three timings say how long the
 person spoke, how long the sidecar took and what the route added. A failure is
-`{ code, error }` with the sentence from the table above: 503 while voice is off or down,
-504 on a timeout, 502 for the sidecar's own failure, 400 for a recording it cannot read and
-422 when nothing was heard.
+`{ code, error }` with the sentence from the table above: 403 while the switch is off, 503
+while voice is not set up or down, 504 on a timeout, 502 for the sidecar's own failure, 400
+for a recording it cannot read and 422 when nothing was heard.
 
 ## Push to talk
 

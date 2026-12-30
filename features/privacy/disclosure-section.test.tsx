@@ -98,3 +98,42 @@ describe("the totals per recipient fit the page (Customize · Privacy)", () => {
     expect(rule.slice(0, rule.indexOf("}"))).not.toContain("anywhere");
   });
 });
+
+describe("What left this machine stays short (Customize · Privacy)", () => {
+  const events = (count: number): string =>
+    renderToStaticMarkup(
+      <DisclosureSection
+        view={ledgerView(
+          [ENTRY],
+          Array.from({ length: count }, (_, index) => ({
+            ...ENTRY,
+            seq: BigInt(index + 1),
+            purpose: `purpose ${index}`,
+            refs: [],
+          })),
+        )}
+      />,
+    );
+  const inSight = (html: string): string =>
+    html.replace(/<details[\s\S]*?<\/details>/g, " ");
+
+  test("five events are in sight, the others are folded and counted", () => {
+    const eight = events(8);
+    expect(inSight(eight).match(/purpose \d/g)).toHaveLength(5);
+    expect(eight.match(/purpose \d/g)).toHaveLength(8);
+    expect(eight).toContain("<summary>More events (3)</summary>");
+    expect(events(5)).not.toContain("More events");
+  });
+
+  test("the promise and the limit of the text check are in sight, its detail is folded", () => {
+    const one = events(1);
+    const read = inSight(one).replace(/\s+/g, " ");
+    expect(read).toContain("cannot be written, it does not happen");
+    // The page shows "no stored values found" openly, so its limit is open too.
+    expect(read).toContain("no stored values found");
+    expect(read).toContain("text can miss some");
+    expect(read).toContain("only for your own rsIDs or genome sites");
+    expect(one).toContain("twin note lines and readings next to their date");
+    expect(read).not.toContain("twin note lines and readings next to their date");
+  });
+});

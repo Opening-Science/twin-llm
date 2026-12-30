@@ -48,7 +48,9 @@ once and answers whether a feature is on for that person. The first route to ask
 `GET /api/chat/suggestions`, for "Suggested questions": off means an empty answer and no
 read behind it. That route asks through `featureAllowedOnceRead`, which also answers off
 when the choices cannot be read, because the questions are built from a read of the
-person's own data.
+person's own data. The three voice routes (`features/voice/`) ask for "Voice" the same way,
+because a recording is the person's own speech: off means that the speech service is not
+asked and no recording is read. That switch is not on screen yet.
 
 - **A server setting still wins.** A switch can narrow what the server allows, never widen
   it. In local-only mode PubMed, Ensembl and Usage statistics are off whatever was chosen,

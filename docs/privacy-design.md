@@ -774,12 +774,15 @@ recipient.
 like the page): one line per recipient and direction with events (and how many were
 synthetic), values, size, how many of its checked requests held stored values in their
 free text ("2 of 9 checked", a warning badge when any did; "not checked" when none was
-checked, #346), first and last time; then the latest 100 events, each with
+checked, #346), first and last time; then the latest 100 events, five in sight and the
+others folded, each with
 recipient, purpose, what it carried, size, a Synthetic badge where it applies, a link to
 the thread, its stored values as references under "Which stored values", and "Free
 text": the kinds and counts the check found (a warning badge when there are any), "no
 stored values found", or "not checked". A blocked request (#356) reads "Blocked" where
-the others read "Sent", and has its own line in the running totals. The Lab
+the others read "Sent", and has its own line in the running totals. The
+limit of the free text check stays in sight, because its result does: it can miss a
+value, and a match stops the request only for a person's own rsIDs or genome sites. The Lab
 card "What left this machine" checks the chain while locked too and shows the running
 totals only to a viewer whose data is unlocked (_changed from the first draft_, which
 showed counts while locked). Its command is
@@ -1028,23 +1031,32 @@ key and the chain still verifies.
 The audit chain already records the app's own work on a person's data. Customize ·
 Privacy shows it to that person, above "What left this machine": one line per kind of
 event with how often it happened, how many rows it returned, and the first and last
-time, then the latest 100 events.
+time, then the latest 100 events. Five kinds are in sight, reads first; the other kinds
+and the events are folded, and the fold names the groups it holds, such as "refused".
 
 - **What is shown.** The event's name in plain words, who did it as far as the name
   says, the time and the row count. The digests, the subject and the session stay in the
   table. The words for each name are in `features/privacy/access-view.ts`; a name it does
   not know is shown as it is, never hidden.
+- **The wearable summary in a chat.** A personal chat, incognito or not, that puts a
+  wearable summary in the model's instructions writes `wearable.sources.<sources>` before
+  the model is called; without the row there is no answer. Every read of
+  `/api/wearables/summary` writes the same name: the Digital Twin's, and the chat's own
+  after an answer. So the list says "used in a chat or on a page", and one question can
+  give several entries. The stored count is of source decisions, not rows
+  ([wearable-sources.md](wearable-sources.md#the-audit-row)), so the page shows none.
 - **Who.** A personal read is "This app". A tool call is "The model, in a chat". An
   unlock is "Whoever entered the passphrase": the record cannot say it was the person
   themselves. A refusal is the app's, whoever asked.
-- **What it does not show**, printed on the page with the list:
+- **What it does not show**, said on the page: the first point in sight, the others
+  folded.
   - A read by another program on this computer, such as a database tool or a coding
     agent, leaves no entry.
   - The rows are chosen by the sign-in they ran under (`actor`), not by whose data they
     read. A read of the person's data under another sign-in is not in the list; a tool the
     model ran over other people's records in the person's chat is.
-  - The wearable summary a personal chat places in the model's instructions is not
-    audited yet (`docs/query-layer.md`, "Audit").
+  - A chat question refused before it starts may have read the wearable summary, and
+    writes no entry. No model got it.
   - The chain can be checked for changes and cuts (`verify-cli.ts --check`, the Lab cards
     and the anchors of 2.6). Nothing yet shows that it is complete: that every read wrote
     its row.
