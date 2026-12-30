@@ -185,8 +185,6 @@ export const FeaturesStep = ({
     .flatMap((group) => group.rows)
     .filter((row) => row.unavailable !== null);
   const notSetUp = missing.some((row) => !offInLocalOnly(row));
-  const online = groups.find((group) => group.id === "online")?.rows ?? [];
-  const statistics = online.some((row) => row.id === "usage-statistics");
   return (
     <div>
       <FeatureGroups
@@ -201,10 +199,9 @@ export const FeaturesStep = ({
       ) : null}
       <LaterNote>
         A feature that is off is left out of every chat answer.{" "}
-        {online.length > 0
-          ? "Every lookup under \u201cGoes online\u201d stays off until you turn it on. "
+        {groups.some((group) => group.id === "online")
+          ? "Everything under \u201cGoes online\u201d stays off until you turn it on. "
           : null}
-        {statistics ? "Usage statistics start on. " : null}
         The Anchor reference intervals on the Digital Twin page are not a chat feature, so
         they have no switch. Change anytime in Settings, or from Get started in the
         sidebar.

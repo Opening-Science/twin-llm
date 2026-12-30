@@ -66,12 +66,12 @@ describe("the groups Get started and Settings draw", () => {
     ]);
   });
 
-  test("someone who never chose: personal files, figures and lookups off, the rest on, all at the default", () => {
+  test("someone who never chose: personal files, figures and everything online off, the rest on, all at the default", () => {
     const groups = featureGroupViews(NO_CHOICES, FACTS);
     expect(groups.map((group) => [group.on, group.total])).toEqual([
       [0, 2],
       [8, 9],
-      [1, 3],
+      [0, 3],
     ]);
     expect(changedFeatures(groups)).toBe(0);
     for (const row of groups.flatMap((group) => group.rows)) {
@@ -81,12 +81,22 @@ describe("the groups Get started and Settings draw", () => {
     }
   });
 
-  test("turning on personal data or a lookup asks first; the rest do not", () => {
+  test("turning on personal data or something online asks first; the rest do not", () => {
     const asks = featureGroupViews(NO_CHOICES, FACTS)
       .flatMap((group) => group.rows)
       .filter((row) => row.confirmOn !== null)
       .map((row) => row.id);
-    expect(asks).toEqual(["imported-files", "genome", "pubmed", "ensembl"]);
+    expect(asks).toEqual([
+      "imported-files",
+      "genome",
+      "pubmed",
+      "ensembl",
+      "usage-statistics",
+    ]);
+    const statistics = rowOf(NO_CHOICES, "usage-statistics");
+    expect(statistics).toMatchObject({ on: false, safeDefault: false, isDefault: true });
+    expect(statistics.confirmOn).toContain("sent to PostHog with your account ID");
+    expect(statistics.confirmOn).toContain("IP address");
     expect(rowOf(NO_CHOICES, "pubmed").confirmOn).toContain("NCBI");
     expect(rowOf(NO_CHOICES, "genome").confirmOn).toContain("Turn on Genome?");
   });
@@ -128,7 +138,7 @@ describe("a switch whose service is not set up here", () => {
       expect(row.on).toBe(false);
       expect(row.unavailable).toMatch(/not set up on this server/i);
       expect(row.locked).toBe(row.unavailable);
-      expect(rowOf(NO_CHOICES, id)).toMatchObject({ on: true, unavailable: null });
+      expect(rowOf(NO_CHOICES, id)).toMatchObject({ unavailable: null, locked: null });
     }
     expect(rowOf(NO_CHOICES, "skills", bare).unavailable).toBeNull();
     expect(changedFeatures(featureGroupViews(NO_CHOICES, bare))).toBe(0);
@@ -306,7 +316,7 @@ describe("what the server allows caps every switch", () => {
           groupCountText(group),
         ]),
       );
-    expect(textOf(FACTS)).toMatchObject({ chat: "8 of 9 on", online: "1 of 3 on" });
+    expect(textOf(FACTS)).toMatchObject({ chat: "8 of 9 on", online: "0 of 3 on" });
     expect(textOf({ ...FACTS, availability: availability(["gbd"]) }).chat).toBe(
       "8 of 9 on, 1 unavailable",
     );

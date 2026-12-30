@@ -235,6 +235,9 @@ const asRun = (feature: FeatureSwitch, facts: FeatureViewFacts): FeatureSwitch =
 
 const confirmOn = (feature: FeatureSwitch, facts: FeatureViewFacts): string | null => {
   const { holder } = feature;
+  if (feature.id === "usage-statistics") {
+    return "Turn on Usage statistics? How you use TwinLLM is then sent to PostHog with your account ID and, where page statistics are set up, your IP address.";
+  }
   if (feature.id === "disease-figures") {
     return figuresGoOnline(feature, facts)
       ? `Turn on ${feature.label}? Sent to the IHME GBD server: ${FIGURES_SENT}.`

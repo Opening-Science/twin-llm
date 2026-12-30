@@ -117,7 +117,7 @@ describe("the feature switches on Settings", () => {
     ).toEqual([
       ["Your health data", 0, 2],
       ["What chat may use", 8, 9],
-      ["Goes online", 1, 3],
+      ["Goes online", 0, 3],
     ]);
   });
 

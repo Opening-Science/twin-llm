@@ -81,7 +81,7 @@ describe("the features step (#1257)", () => {
     }
     expect(markup).toContain("0 of 2 on");
     expect(markup).toContain("8 of 9 on");
-    expect(markup).toContain("1 of 3 on");
+    expect(markup).toContain("0 of 3 on");
     expect(markup).not.toContain("Your Twin");
     expect(switches(markup)).toHaveLength(14);
     expect(markup.match(/aria-expanded="false"/g)).toHaveLength(3);
@@ -96,13 +96,10 @@ describe("the features step (#1257)", () => {
     expect(markup).toContain("Never sent:");
   });
 
-  test("the step says that lookups start off and usage statistics on", () => {
+  test("the step says that everything online starts off, usage statistics included", () => {
     const markup = features(false);
-    expect(markup).toContain(
-      "Every lookup under \u201cGoes online\u201d stays off until",
-    );
-    expect(markup).toContain("Usage statistics start on.");
-    expect(markup).not.toContain("Everything under");
+    expect(markup).toContain("Everything under \u201cGoes online\u201d stays off until");
+    expect(markup).toContain("Usage statistics");
     expect(markup).not.toContain("Nothing goes online");
   });
 

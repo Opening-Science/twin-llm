@@ -306,7 +306,8 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     group: "online",
     label: "Usage statistics",
     line: "Send how TwinLLM is used to PostHog, a statistics service.",
-    initial: true,
+    // It sends data to another machine, so it waits for a yes.
+    initial: false,
     guarded: true,
     holder: CHOICES,
     need: "online",

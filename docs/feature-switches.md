@@ -37,7 +37,7 @@ Twelve choices already had a store, and they keep it. Ten switches only name tho
 The other 23 switches are kept in one new column, `featureChoices` on the onboarding
 profile (migration `20261228120000_feature_choices`). It holds only what a person changed,
 as `<id>:on` or `<id>:off`. A switch nobody touched follows the list's default, which today
-is "on" for all 23, so nothing changes for anyone until a later step reads the list. A
+is "on" for all but Usage statistics: that one sends data out, so it waits for a yes. A
 choice is kept even when it equals the default: it stays that person's choice if the
 default changes later.
 
@@ -96,15 +96,16 @@ receives what and what is never sent.
   Suggested questions, Voice) and "Goes online" (PubMed, Ensembl, Usage statistics). A
   switch kept in the new column joins them in the step that makes its feature ask the list
   (`ASKED_CHOICES`).
-- **Turning on the riskier way asks first.** Imported files, Genome, PubMed and Ensembl
-  ask in words before they turn on. Turning anything off needs no question.
+- **Turning on the riskier way asks first.** Imported files, Genome, PubMed, Ensembl and
+  Usage statistics ask in words before they turn on. Turning anything off needs no question.
 - **A switch over two sources.** On screen it shows on while either source is on, with
   "Partly on" when only one is, so "off" always means that nothing is read. (In code,
   `featureOn` counts it as on only when both are, so a gate holds back.) Turning it off
   turns both off; turning it on turns both on. A source this server cannot use is neither
   counted nor changed.
-- **Usage statistics starts on**, unlike the lookups in its group, and both pages say so.
-  Its row names what PostHog receives and what is never sent.
+- **Usage statistics starts off**, like everything under "Goes online": on a server that is
+  set up for it, nothing is sent about someone who never chose. Its row names what PostHog
+  receives and what is never sent.
 - **What this server cannot use.** Settings shows the row as Unavailable with the reason.
   Voice needs `VOICE_SIDECAR_URL` and Usage statistics needs `NEXT_PUBLIC_POSTHOG_KEY`
   (`servicesSetUp` in `infrastructure/env.ts`); neither service is asked for this.
