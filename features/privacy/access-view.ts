@@ -34,9 +34,21 @@ import {
  * row.
  */
 
-/** What an event was, for the person reading the list. */
+/**
+ * What an event was, for the person reading the list. "Sent" only where the
+ * name proves it: a request to a hosted model or a remote embedding writes the
+ * same name when it was stopped (#356), so it is "Sent or stopped".
+ */
 export type AccessGroup =
-  "Read" | "Changed" | "Sent" | "Lock" | "Consent" | "Refused" | "Reference" | "Other";
+  | "Read"
+  | "Changed"
+  | "Sent"
+  | "Sent or stopped"
+  | "Lock"
+  | "Consent"
+  | "Refused"
+  | "Reference"
+  | "Other";
 
 export type AccessDescription = Readonly<{
   group: AccessGroup;
@@ -206,10 +218,32 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
   "thread.delete": { group: "Changed", who: PERSON, what: "Thread deleted" },
   "settings.set": { group: "Changed", who: PERSON, what: "Setting changed" },
   "live.sources.set": { group: "Changed", who: PERSON, what: "Live lookups switched" },
-  "live.pubmed_search": { group: "Sent", who: MODEL, what: "PubMed lookup" },
-  "live.ensembl_lookup": { group: "Sent", who: MODEL, what: "Ensembl lookup" },
+  // Written for every call, also a refused or cached one. What really went out
+  // has its own `disclosure.public-lookup` event.
+  "live.pubmed_search": {
+    group: "Reference",
+    who: MODEL,
+    what: "PubMed lookup asked for",
+  },
+  "live.ensembl_lookup": {
+    group: "Reference",
+    who: MODEL,
+    what: "Ensembl lookup asked for",
+  },
+  // A stopped export; one that was made is `thread.export`.
+  "disclosure.export-file": {
+    group: "Refused",
+    who: APP,
+    what: "Thread export stopped",
+  },
+  // The one disclosure that comes in.
+  "disclosure.ark-release": {
+    group: "Read",
+    who: APP,
+    what: "Genome report received from your Ark",
+  },
   "provider.personal_data_sent": {
-    group: "Sent",
+    group: "Sent or stopped",
     who: APP,
     what: "Request to a hosted model",
   },
@@ -259,6 +293,12 @@ const PAGE_READS: readonly (readonly [prefix: string, page: string])[] = [
   ["data-explorer.", "Data page"],
 ];
 
+/** Written through `recordCheckedRequest`, for a request that went and for one that was stopped. */
+const MAY_BE_STOPPED: ReadonlySet<string> = new Set([
+  "disclosure.hosted-model",
+  "disclosure.embedding",
+]);
+
 const family = (tool: string): AccessDescription | null => {
   if (tool.startsWith("vault.")) {
     const known = VAULT[tool];
@@ -276,7 +316,7 @@ const family = (tool: string): AccessDescription | null => {
   }
   if (tool.startsWith("disclosure.")) {
     return {
-      group: "Sent",
+      group: MAY_BE_STOPPED.has(tool) ? "Sent or stopped" : "Sent",
       who: APP,
       what: `Listed under What left this machine (${words(after(tool, "disclosure."))})`,
     };
@@ -327,9 +367,14 @@ const family = (tool: string): AccessDescription | null => {
   if (tool.startsWith("chat.")) {
     return { group: "Other", who: APP, what: `Chat: ${words(after(tool, "chat."))}` };
   }
-  // The remote IHME server; figures imported here are named in `EXACT`.
+  // The remote IHME server; figures imported here are named in `EXACT`. Written
+  // for every call; a question that went out also has `disclosure.remote-tool`.
   if (tool.startsWith("gbd.")) {
-    return { group: "Sent", who: MODEL, what: "World disease figures lookup" };
+    return {
+      group: "Reference",
+      who: MODEL,
+      what: "World disease figures lookup asked for",
+    };
   }
   if (tool.startsWith("knowledge.")) {
     return {
@@ -375,6 +420,7 @@ export const describeAccess = (tool: string): AccessDescription => {
 const GROUP_ORDER: readonly AccessGroup[] = [
   "Read",
   "Sent",
+  "Sent or stopped",
   "Changed",
   "Consent",
   "Lock",

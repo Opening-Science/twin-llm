@@ -1048,6 +1048,12 @@ and the events are folded, and the fold names the groups it holds, such as "refu
 - **Who.** A personal read is "This app". A tool call is "The model, in a chat". An
   unlock is "Whoever entered the passphrase": the record cannot say it was the person
   themselves. A refusal is the app's, whoever asked.
+- **Sent, and what is not.** A look-up on PubMed, Ensembl or the IHME server writes its
+  own event for every call, also one that was refused or answered from the cache, so that
+  event is "Reference" and reads "asked for". What really went out has a second event,
+  `disclosure.public-lookup` or `disclosure.remote-tool`, and that one is "Sent". A
+  request to a hosted model or a remote embedding writes the same name when it was
+  stopped, so it is "Sent or stopped"; "What left this machine" says which.
 - **What it does not show**, said on the page: the first point in sight, the others
   folded.
   - A read by another program on this computer, such as a database tool or a coding
