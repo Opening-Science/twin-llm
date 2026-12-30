@@ -6,7 +6,7 @@ import { listBiomarkers } from "@/packages/biomarkers/catalogue";
 import { COHORT_FAILED, SYNTHETIC_DATA_LABEL } from "../biomarkers/biomarker-copy";
 import { cohortVitalRows, extraLabRows, markerRows } from "../biomarkers/biomarker-rows";
 import { cohortLiveVitals, COHORT_VITAL_LOINCS } from "../live/live-rates";
-import { organDataRows, type OrganDataPage } from "./organ-data";
+import { organDataRows, organRowLoincs, type OrganDataPage } from "./organ-data";
 import { OrganDataView } from "./organ-data-panel";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 
@@ -190,6 +190,23 @@ describe("Your data", () => {
       rows: organDataRows(page("heart", "cardiovascular"), rows),
     });
     expect(heart).not.toContain("Anchor v3");
+  });
+
+  test("knows the code each listed value is recorded under", () => {
+    expect(organRowLoincs(organDataRows(page("kidney", "endocrine"), rows))).toEqual([
+      "2160-0",
+      "2823-3",
+    ]);
+    // Creatinine in blood, which Anchor does not list, is asked for by its own code.
+    const blood = extraLabRows([
+      { loinc: "38483-4", value: 1.1, unitUcum: "mg/dL", effectiveAt: DAY },
+    ]);
+    expect(organRowLoincs(organDataRows(page("kidney", "endocrine"), blood))).toEqual([
+      "38483-4",
+    ]);
+    expect(organRowLoincs(organDataRows(page("heart", "cardiovascular"), rows))).toEqual([
+      COHORT_VITAL_LOINCS.heartRate,
+    ]);
   });
 
   test("a vital says whose record and which day it is from", () => {

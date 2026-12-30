@@ -33,8 +33,11 @@ const model = organPageModel({ key: "kidney", side: "right" }, [
   entry("urinarybladder", "Urinary bladder", null),
 ])!;
 
+/** The page is only drawn here; nothing is asked. */
+const neverAsked = () => Promise.resolve({ ok: false as const, error: "" });
+
 const html = renderToStaticMarkup(
-  <OrganScreen model={model} atlasId="hra-f" demoPerson />,
+  <OrganScreen model={model} atlasId="hra-f" demoPerson onAsk={neverAsked} />,
 );
 
 describe("an organ's page", () => {
@@ -51,13 +54,15 @@ describe("an organ's page", () => {
     // No name before the people are read: the header never names anyone the panel does not.
     expect(html).not.toContain("Demo person");
     const own = renderToStaticMarkup(
-      <OrganScreen model={model} atlasId="hra-f" demoPerson={false} />,
+      <OrganScreen model={model} atlasId="hra-f" demoPerson={false} onAsk={neverAsked} />,
     );
     expect(own).not.toContain(ORGAN_PAGE_COPY.personLabel);
     expect(own).not.toContain(ORGAN_PAGE_COPY.personKind);
     // A person's own install: no synthetic person is read or named under "Your data".
     expect(own).toContain(`>${ORGAN_PAGE_COPY.yourData}</h2>`);
     expect(own).toContain(ORGAN_PAGE_COPY.dataOwn);
+    // The question box is there too.
+    expect(own).toContain(`>${ORGAN_PAGE_COPY.ask}</h2>`);
     expect(own).not.toContain(ORGAN_PAGE_COPY.dataLoading);
   });
 

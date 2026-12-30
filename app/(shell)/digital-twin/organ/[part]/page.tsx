@@ -14,6 +14,8 @@ import { BackLink } from "@/infrastructure/ui-kit/back-link";
 import { dataMode } from "@/infrastructure/data-mode";
 import { isAtlasId } from "@/packages/anatomy/manifest";
 
+import { askAboutOrgan } from "./actions";
+
 /** Reads which atlases are installed on every request, as the anatomy status does. */
 export const dynamic = "force-dynamic";
 
@@ -27,7 +29,9 @@ export const dynamic = "force-dynamic";
  * The page itself reads the atlas files only, which are public reference
  * anatomy. In synthetic mode its "Your data" panel then asks for a synthetic
  * person's values, through the same audited calls as Body. A person's own
- * data is not read here, so the page is not behind the unlock screen.
+ * data is not read here, so the page is not behind the unlock screen. The
+ * question box on it goes through `askAboutOrgan`, which refuses while the
+ * vault is locked.
  */
 export default async function OrganPage({
   params,
@@ -55,7 +59,12 @@ export default async function OrganPage({
     const model = organPageModel(ref, parts ?? [], asked);
     if (model !== null) {
       return (
-        <OrganScreen model={model} atlasId={id} demoPerson={dataMode() !== "personal"} />
+        <OrganScreen
+          model={model}
+          atlasId={id}
+          demoPerson={dataMode() !== "personal"}
+          onAsk={askAboutOrgan}
+        />
       );
     }
   }

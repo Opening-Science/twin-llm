@@ -8,7 +8,14 @@ import { COHORT_FAILED, SYNTHETIC_DATA_LABEL } from "../biomarkers/biomarker-cop
 import { cohortVitalRows, extraLabRows, markerRows } from "../biomarkers/biomarker-rows";
 import { type CohortReading, loadCohortValues } from "../biomarkers/cohort-client";
 import { cohortLiveVitals } from "../live/live-rates";
-import { organDataRows, type OrganDataPage, type OrganDataState } from "./organ-data";
+import { type OrganAsk } from "./organ-ask";
+import { OrganAskBox } from "./organ-ask-box";
+import {
+  organDataRows,
+  organRowLoincs,
+  type OrganDataPage,
+  type OrganDataState,
+} from "./organ-data";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { useOrganPerson } from "./organ-person";
 
@@ -88,12 +95,14 @@ export const OrganDataView = ({
  * the first), read through the same call as Body's Biomarkers tab, so the read
  * is audited the same way and serves only the synthetic cohort. One person's
  * values are never shown under another's name, even for a moment, and nobody's
- * values are read for a person who is not in the list.
+ * values are read for a person who is not in the list. Under it, the box to
+ * ask about the organ (`onAsk`), which names that same person and nobody else.
  */
 export const OrganDataPanel = ({
   page,
   organ,
-}: Readonly<{ page: OrganDataPage; organ: string }>) => {
+  onAsk,
+}: Readonly<{ page: OrganDataPage; organ: string; onAsk: OrganAsk }>) => {
   const { people, ref, label: person } = useOrganPerson();
   // null: the read failed.
   const [read, setRead] = useState<
@@ -141,5 +150,17 @@ export const OrganDataPanel = ({
             : reading === undefined
               ? { kind: "loading" }
               : { kind: "ready", person, rows };
-  return <OrganDataView state={state} organ={organ} />;
+  return (
+    <>
+      <OrganDataView state={state} organ={organ} />
+      {/* A question is about the person whose values stand above it, or about nobody. */}
+      <OrganAskBox
+        organ={organ}
+        subjectRef={state.kind === "ready" ? ref : null}
+        loincs={state.kind === "ready" ? organRowLoincs(state.rows) : []}
+        waiting={state.kind === "loading"}
+        onAsk={onAsk}
+      />
+    </>
+  );
 };
