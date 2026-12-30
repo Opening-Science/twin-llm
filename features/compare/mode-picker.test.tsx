@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { READS_IMAGES } from "./chat-modes";
 import {
   type ChoiceEvent,
   choiceStep,
@@ -61,6 +62,16 @@ describe("a specialist's model inside the mode panel", () => {
       /<input type="radio"[^>]*disabled=""[^>]*\/><span[^>]*><span[^>]*>Llama 3 8B</,
     );
     expect(html).toContain("Not on this machine, so not for incognito chats.");
+  });
+
+  test("a model that reads images says so in words, inside its own label", () => {
+    const [first, ...rest] = CHOICES;
+    const html = render({
+      defaultOpen: true,
+      choices: [{ ...first, readsImages: true }, ...rest],
+    });
+    expect(html.split(READS_IMAGES).length - 1).toBe(1);
+    expect(html).toMatch(new RegExp(`<label[^>]*>(?:(?!</label>).)*${READS_IMAGES}`));
   });
 
   test("names the gap when the specialist has no model", () => {

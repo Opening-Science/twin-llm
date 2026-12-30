@@ -25,6 +25,7 @@ import {
   type PickerList,
   plainModelRows,
   LIMIT_REASON,
+  READS_IMAGES,
   rowSubline,
   setCompareModel,
   setMode,
@@ -108,7 +109,7 @@ const RowBox = ({
         />
         <span className="min-w-0 flex-1">
           <span className="block truncate">{row.name}</span>
-          {/* What tells two rows apart: a model's id or vendor, a specialist's model and tools. */}
+          {/* What tells two rows apart: a model's id or vendor and whether it reads images, a specialist's model and tools. */}
           <span className="text-caption text-muted-foreground block truncate font-normal">
             {rowSubline(row)}
           </span>
@@ -155,7 +156,13 @@ type PanelProps = Readonly<{
   onChange: (state: ModeState) => void;
 }>;
 
-type Choice = Readonly<{ id: string; name: string; reason: string | null }>;
+type Choice = Readonly<{
+  id: string;
+  name: string;
+  reason: string | null;
+  /** Whether it can read an attached image. */
+  readsImages?: boolean;
+}>;
 
 /** More choices than this open the panel's second face instead of an inline list. */
 export const INLINE_CHOICES_MAX = 5;
@@ -280,6 +287,11 @@ const ChoiceRows = ({
       />
       <span className="min-w-0 flex-1">
         <span className="block truncate">{choice.name}</span>
+        {choice.readsImages === true ? (
+          <span className="text-caption text-muted-foreground block font-normal">
+            {READS_IMAGES}
+          </span>
+        ) : null}
         {choice.reason === null ? null : (
           <span className="text-caption text-muted-foreground block font-normal">
             {choice.reason}

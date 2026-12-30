@@ -131,16 +131,26 @@ export const specialistOf = (id: string): string => {
 };
 
 /**
+ * What a model that lists the `vision` capability can do, wherever a model is
+ * picked. In the words of the ask menu's "Add an image". It says nothing about
+ * how well. A model without the capability gets no note: an older server may
+ * not report it.
+ */
+export const READS_IMAGES = "Reads images";
+
+/**
  * The small line under a picker row: what a specialist runs on and with
  * which tools ("on Qwen3 8B · /sleep tools"; General has no skill, so the
- * chat's own tools), and a model's id or vendor.
+ * chat's own tools), and a model's id or vendor, with whether it can read
+ * images.
  */
 export const rowSubline = (row: CatalogModel): string => {
   if (row.id === AUTO_MODEL_ID) return "Picks an agent for each question.";
   if (row.agent !== undefined) {
     return `on ${row.agent.baseModelName} · ${specialistTools(row) ?? ""}`;
   }
-  return friendlyModelName(row.id) === null ? row.provider : row.id;
+  const source = friendlyModelName(row.id) === null ? row.provider : row.id;
+  return row.vision === true ? `${source} · ${READS_IMAGES}` : source;
 };
 
 /** A specialist's tools as the picker names them, or null for a plain model. */
@@ -647,7 +657,12 @@ export const boxChecked = (
 export const specialistModelChoices = (
   id: string,
   context: ModeContext,
-): readonly Readonly<{ id: string; name: string; reason: string | null }>[] => {
+): readonly Readonly<{
+  id: string;
+  name: string;
+  reason: string | null;
+  readsImages: boolean;
+}>[] => {
   const specialist = specialistOf(id);
   const own = findCatalogRow(specialist, context.catalog)?.agent?.baseModelId;
   return plainModelRows(context.catalog).map((row) => {
@@ -662,6 +677,7 @@ export const specialistModelChoices = (
       id: row.id,
       name: row.name,
       reason: runs ? null : "Not on this machine, so not for incognito chats.",
+      readsImages: row.vision === true,
     };
   });
 };
