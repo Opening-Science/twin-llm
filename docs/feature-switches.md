@@ -60,9 +60,10 @@ and a switch that cannot be read counts as off:
   ledger, because nothing left.
 - **In the browser.** The root layout asks for whoever opens the page, and only where the
   server is set up for browser statistics. Off means the statistics client is never
-  started. When a page learns of the change while it is open, it drops every event and the
-  client's own refresh stops. Saving any switch of the new column refreshes the open page,
-  so it learns at once; a second open tab learns of it when it is reloaded.
+  started. When a page learns of the change while it is open, it drops every event; the
+  client asks for no feature flags, so nothing else is sent. Saving any switch of the new
+  column refreshes the open page, so it learns at once; a second open tab learns of it when
+  it is reloaded.
 
 - **A server setting still wins.** A switch can narrow what the server allows, never widen
   it. In local-only mode PubMed, Ensembl and Usage statistics are off whatever was chosen,
