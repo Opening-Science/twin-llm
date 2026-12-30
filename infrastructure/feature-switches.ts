@@ -441,6 +441,7 @@ export const featureSwitch = (id: FeatureId): FeatureSwitch => {
  * check. Add an id here in the change that makes its feature ask.
  */
 const ASKED_CHOICES: ReadonlySet<FeatureId> = new Set([
+  "specialists",
   "skills",
   "suggested-questions",
   "voice",

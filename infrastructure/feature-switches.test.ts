@@ -48,12 +48,18 @@ describe("the list of feature switches", () => {
 
   test("a switch of the new list shows only once its feature asks the check", () => {
     const shown = FEATURE_SWITCHES.filter(featureShown);
-    expect(shown).toHaveLength(14);
+    expect(shown).toHaveLength(15);
     expect(
       shown
         .filter((feature) => feature.holder.by === "choices")
         .map((feature) => feature.id),
-    ).toEqual(["skills", "suggested-questions", "voice", "usage-statistics"]);
+    ).toEqual([
+      "specialists",
+      "skills",
+      "suggested-questions",
+      "voice",
+      "usage-statistics",
+    ]);
   });
 
   test("stored entries are cleaned: one per switch, the last wins, unknown ones go", () => {

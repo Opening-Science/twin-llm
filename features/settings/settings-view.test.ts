@@ -88,6 +88,7 @@ describe("safe defaults", () => {
       "research-notes",
       "disease-figures",
       "synthetic-cohort",
+      "specialists",
       "skills",
       "suggested-questions",
       "voice",
@@ -116,7 +117,7 @@ describe("the feature switches on Settings", () => {
       ]),
     ).toEqual([
       ["Your health data", 0, 2],
-      ["What chat may use", 8, 9],
+      ["What chat may use", 9, 10],
       ["Goes online", 0, 3],
     ]);
   });
