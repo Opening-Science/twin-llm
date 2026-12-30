@@ -13,6 +13,7 @@ import {
 
 const statics = staticSearchItems({
   lab: [{ title: "Rhythm benchmark", line: "flag and metrics", path: "/lab/benchmark" }],
+  scansOff: false,
   commands: [{ name: "sleep", description: "Look at last week's sleep" }],
 });
 
@@ -32,6 +33,12 @@ describe("static items", () => {
       [],
     );
     expect(hrefs).toContain("/docs");
+  });
+
+  test("while CT scans are off, the Scans page alone is not offered", () => {
+    const hrefs = (scansOff: boolean) => pageItems([], scansOff).map(({ href }) => href);
+    expect(hrefs(false)).toContain("/scans");
+    expect(hrefs(true)).toEqual(hrefs(false).filter((href) => href !== "/scans"));
   });
 
   test("pages in the box's order, Lab parts after the Lab", () => {

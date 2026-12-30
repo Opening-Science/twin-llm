@@ -49,6 +49,7 @@ import {
   SIDE_NOTE,
   SIDE_RIGHT,
   SLICE_LABEL,
+  SCAN_FILES_OFF,
   SLICE_MISMATCH,
   SLICE_MISSING,
   sliceCount,
@@ -70,19 +71,38 @@ import {
   type ViewPress,
 } from "./scan-view-state";
 
-type Load = "loading" | "ok" | "mismatch" | "missing";
+export type Load = "loading" | "ok" | "mismatch" | "missing" | "off";
 
 const fileUrl = (id: string, path: string): string =>
   `/api/scans/${encodeURIComponent(id)}/${path.split("/").map(encodeURIComponent).join("/")}`;
 
-/** 409 means the server refused a file whose SHA-256 did not match the manifest. */
+/**
+ * 409 means the server refused a file whose SHA-256 did not match the manifest,
+ * 403 that CT scans were switched off after this page was opened.
+ */
+export const loadOf = ({ status, ok }: Pick<Response, "status" | "ok">): Load =>
+  status === 409 ? "mismatch" : status === 403 ? "off" : ok ? "ok" : "missing";
+
+/** Why the slice is not shown; null while there is nothing to say. */
+export const sliceNote = (load: Load): string | null => {
+  if (load === "off") return SCAN_FILES_OFF;
+  if (load === "mismatch") return SLICE_MISMATCH;
+  return load === "missing" ? SLICE_MISSING : null;
+};
+
 const failureOf = async (url: string): Promise<Load> => {
   try {
-    const response = await fetch(url, { method: "GET", cache: "no-store" });
-    return response.status === 409 ? "mismatch" : response.ok ? "ok" : "missing";
+    return loadOf(await fetch(url, { method: "GET", cache: "no-store" }));
   } catch {
     return "missing";
   }
+};
+
+/** The same for the outlines. */
+export const outlinesNote = (load: Load): string | null => {
+  if (load === "off") return SCAN_FILES_OFF;
+  if (load === "mismatch") return OUTLINES_MISMATCH;
+  return load === "missing" ? OUTLINES_MISSING : null;
 };
 
 /** Organs whole in the scan whose outline reaches the first or last axial slice shown. */
@@ -167,8 +187,8 @@ export const ScanViewer = ({
       try {
         const response = await fetch(url);
         if (!live) return;
-        if (response.status === 409) return setOutlinesLoad("mismatch");
-        if (!response.ok) return setOutlinesLoad("missing");
+        const load = loadOf(response);
+        if (load !== "ok") return setOutlinesLoad(load);
         const parsed = outlinesSchema.safeParse(await response.json());
         if (!live) return;
         if (!parsed.success) return setOutlinesLoad("missing");
@@ -290,12 +310,12 @@ export const ScanViewer = ({
                   width: `min(100%, calc((100dvh - var(--scan-room)) * ${widthMm / heightMm}))`,
                 }}
               >
-                {sliceLoad === "mismatch" || sliceLoad === "missing" ? (
+                {sliceNote(sliceLoad) !== null ? (
                   <p
                     role="status"
                     className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white"
                   >
-                    {sliceLoad === "mismatch" ? SLICE_MISMATCH : SLICE_MISSING}
+                    {sliceNote(sliceLoad)}
                   </p>
                 ) : (
                   // A prepared, windowed picture served by this app; next/image would re-encode it.
@@ -399,14 +419,9 @@ export const ScanViewer = ({
             {OUTLINES_LOADING}
           </p>
         )}
-        {outlinesLoad === "mismatch" && (
+        {outlinesNote(outlinesLoad) !== null && (
           <p role="status" className="text-sm">
-            {OUTLINES_MISMATCH}
-          </p>
-        )}
-        {outlinesLoad === "missing" && (
-          <p role="status" className="text-sm">
-            {OUTLINES_MISSING}
+            {outlinesNote(outlinesLoad)}
           </p>
         )}
       </div>

@@ -50,7 +50,7 @@ describe("the groups Get started and Settings draw", () => {
       "Goes online",
     ]);
     expect(groups.map((group) => group.rows.map((row) => row.id))).toEqual([
-      ["imported-files", "genome"],
+      ["ct-scans", "imported-files", "genome"],
       [
         "wearable-readings",
         "twin-notes",
@@ -70,7 +70,7 @@ describe("the groups Get started and Settings draw", () => {
   test("someone who never chose: personal files, figures and everything online off, the rest on, all at the default", () => {
     const groups = featureGroupViews(NO_CHOICES, FACTS);
     expect(groups.map((group) => [group.on, group.total])).toEqual([
-      [0, 2],
+      [1, 3],
       [9, 10],
       [0, 3],
     ]);
@@ -127,6 +127,15 @@ describe("a switch kept in the list of choices", () => {
     });
     const on = withFeature(off, "suggested-questions", true, FACTS);
     expect(rowOf(on, "suggested-questions")).toMatchObject({ on: true, isDefault: true });
+  });
+
+  test("CT scans says whose scans they are, and going off turns nothing else off", () => {
+    const row = rowOf(NO_CHOICES, "ct-scans");
+    expect(row).toMatchObject({ on: true, unavailable: null, confirmOn: null });
+    expect(row.line).toContain("other people's scans, from open data");
+    const off = withFeature(NO_CHOICES, "ct-scans", false, FACTS);
+    expect(off).toEqual({ ...NO_CHOICES, choices: { "ct-scans": false } });
+    expect(rowOf(off, "ct-scans")).toMatchObject({ on: false, isDefault: false });
   });
 
   test("Specialists needs neither service, asks nothing first and is kept in the list of choices", () => {

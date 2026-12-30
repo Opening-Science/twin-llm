@@ -166,7 +166,7 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     id: "ct-scans",
     group: "health-data",
     label: "CT scans",
-    line: "Show the CT scans stored on this machine, slice by slice.",
+    line: "Show the example CT scans stored on this machine, slice by slice. They are other people's scans, from open data.",
     initial: true,
     guarded: true,
     holder: CHOICES,
@@ -441,6 +441,7 @@ export const featureSwitch = (id: FeatureId): FeatureSwitch => {
  * check. Add an id here in the change that makes its feature ask.
  */
 const ASKED_CHOICES: ReadonlySet<FeatureId> = new Set([
+  "ct-scans",
   "specialists",
   "skills",
   "suggested-questions",
