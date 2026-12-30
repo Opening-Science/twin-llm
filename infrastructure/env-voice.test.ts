@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { parseServerEnv, voiceEnv } from "./env";
+import { parseServerEnv, servicesSetUp, voiceEnv } from "./env";
 
 const BASE = {
   NODE_ENV: "test",
@@ -50,5 +50,26 @@ describe("voice env", () => {
     expect(parseError({ ...BASE, VOICE_SIDECAR_TIMEOUT_S: "0" })).toContain(
       "VOICE_SIDECAR_TIMEOUT_S must be above 0",
     );
+  });
+});
+
+describe("the services behind the Voice and Usage statistics switches", () => {
+  test("count as set up only with their own setting", () => {
+    expect(servicesSetUp(parseServerEnv(BASE))).toEqual({
+      voice: false,
+      statistics: false,
+    });
+    expect(
+      servicesSetUp(
+        parseServerEnv({
+          ...BASE,
+          LOCAL_ONLY: "false",
+          LLM_PROVIDER: "ollama",
+          DATA_MODE: "synthetic",
+          VOICE_SIDECAR_URL: "http://127.0.0.1:8095",
+          NEXT_PUBLIC_POSTHOG_KEY: "phc_test",
+        }),
+      ),
+    ).toEqual({ voice: true, statistics: true });
   });
 });

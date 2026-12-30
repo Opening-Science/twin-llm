@@ -30,6 +30,7 @@ const facts = (overrides: Partial<SettingsFacts> = {}): SettingsFacts => ({
   signedIn: true,
   availability: allAvailable,
   gbd: "imported",
+  setUp: { voice: true, statistics: true },
   activeConsents: 0,
   dataModeSentence: "This server runs on personal data.",
   howToSwitch: "Whoever runs TwinLLM here sets this.",
@@ -87,9 +88,12 @@ describe("safe defaults", () => {
       "research-notes",
       "disease-figures",
       "synthetic-cohort",
+      "skills",
       "suggested-questions",
+      "voice",
       "pubmed",
       "ensembl",
+      "usage-statistics",
     ]);
     expect(rows(facts()).map((item) => item.key)).toEqual([
       "skill-wearables",
@@ -112,8 +116,8 @@ describe("the feature switches on Settings", () => {
       ]),
     ).toEqual([
       ["Your health data", 0, 2],
-      ["What chat may use", 6, 7],
-      ["Goes online", 0, 2],
+      ["What chat may use", 8, 9],
+      ["Goes online", 0, 3],
     ]);
   });
 
