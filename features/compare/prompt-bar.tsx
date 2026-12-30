@@ -761,7 +761,7 @@ export const PromptBar = ({
           />
         </div>
         {images.length > 0 ? (
-          <ul aria-label="Attached images" className="flex flex-wrap gap-2 px-1">
+          <ul aria-label="Attached images" className="mb-1 flex flex-wrap gap-2 px-1">
             {images.map((image, index) => (
               <li key={image.id} className="relative">
                 <button

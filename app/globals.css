@@ -1946,7 +1946,7 @@
      below lg and a dropdown from it; a changed setting shows as a quiet chip
      above the bar. */
   .prompt-form {
-    @apply gap-1 rounded-[1.625rem] p-1.5 lg:rounded-[1.875rem] lg:p-2.5;
+    @apply rounded-[1.625rem] p-1.5 lg:rounded-[1.875rem] lg:p-2.5;
   }
   .prompt-form button[type="submit"] {
     @apply relative after:absolute after:-inset-0.5 after:content-[""];
