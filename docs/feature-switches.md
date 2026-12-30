@@ -52,6 +52,19 @@ person's own data. The three voice routes (`features/voice/`) ask for "Voice" th
 because a recording is the person's own speech: off means that the speech service is not
 asked and no recording is read. That switch is not on screen yet.
 
+"Usage statistics" is asked before anything is sent (`infrastructure/usage-statistics.ts`),
+and a switch that cannot be read counts as off:
+
+- **On the server.** Every event ("prompt sent", "model answered" and one model call's
+  counts) asks for the person it is about. Off means no event and no row in the disclosure
+  ledger, because nothing left.
+- **In the browser.** The root layout asks for whoever opens the page, and only where the
+  server is set up for browser statistics. Off means the statistics client is never
+  started. When a page learns of the change while it is open, it drops every event and the
+  client's own refresh stops. A second open tab learns of it when it is reloaded.
+
+That switch is not on screen yet either.
+
 - **A server setting still wins.** A switch can narrow what the server allows, never widen
   it. In local-only mode PubMed, Ensembl and Usage statistics are off whatever was chosen,
   and the Mac app's server never offers the Lab.
