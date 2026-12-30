@@ -125,9 +125,17 @@ const AFTER_LAB: readonly Page[] = [
   { title: "Get started", href: "/start", keywords: "setup, onboarding" },
 ];
 
-/** With `lab` null (the Mac app's server) no Lab page is offered. */
-export const pageItems = (lab: readonly LabPage[] | null): readonly SearchItem[] => [
-  ...BEFORE_LAB.filter((item) => lab !== null || item.href !== "/lab").map(page),
+/**
+ * With `lab` null (the Mac app's server) no Lab page is offered, and with
+ * `scansOff` (the person's "CT scans" switch) no Scans page.
+ */
+export const pageItems = (
+  lab: readonly LabPage[] | null,
+  scansOff = false,
+): readonly SearchItem[] => [
+  ...BEFORE_LAB.filter(
+    ({ href }) => !(lab === null && href === "/lab") && !(scansOff && href === "/scans"),
+  ).map(page),
   ...(lab ?? []).map(({ title, line, path }) =>
     page({ title: `Lab · ${title}`, href: path, keywords: line }),
   ),
@@ -162,9 +170,13 @@ export type StaticSearchItems = Readonly<{
 }>;
 
 export const staticSearchItems = (
-  input: Readonly<{ lab: readonly LabPage[] | null; commands: readonly CommandEntry[] }>,
+  input: Readonly<{
+    lab: readonly LabPage[] | null;
+    scansOff: boolean;
+    commands: readonly CommandEntry[];
+  }>,
 ): StaticSearchItems => ({
-  pages: pageItems(input.lab),
+  pages: pageItems(input.lab, input.scansOff),
   commands: commandItems(input.commands),
   actions: ACTION_ITEMS,
 });

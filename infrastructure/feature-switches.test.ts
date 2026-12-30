@@ -48,12 +48,13 @@ describe("the list of feature switches", () => {
 
   test("a switch of the new list shows only once its feature asks the check", () => {
     const shown = FEATURE_SWITCHES.filter(featureShown);
-    expect(shown).toHaveLength(15);
+    expect(shown).toHaveLength(16);
     expect(
       shown
         .filter((feature) => feature.holder.by === "choices")
         .map((feature) => feature.id),
     ).toEqual([
+      "ct-scans",
       "specialists",
       "skills",
       "suggested-questions",

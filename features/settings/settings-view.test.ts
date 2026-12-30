@@ -80,6 +80,7 @@ describe("safe defaults", () => {
 
   test("lists every inventoried choice once: the switches, then what has none", () => {
     expect(switches(facts(), NO_CHOICES).map((item) => item.id)).toEqual([
+      "ct-scans",
       "imported-files",
       "genome",
       "wearable-readings",
@@ -116,7 +117,7 @@ describe("the feature switches on Settings", () => {
         group.total,
       ]),
     ).toEqual([
-      ["Your health data", 0, 2],
+      ["Your health data", 1, 3],
       ["What chat may use", 9, 10],
       ["Goes online", 0, 3],
     ]);

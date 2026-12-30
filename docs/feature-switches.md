@@ -1,7 +1,7 @@
 # Feature switches
 
 One list of every feature a person can switch on or off, one place to store what they
-changed, and one check on the server. Get started and Settings show 15 of the 33 switches.
+changed, and one check on the server. Get started and Settings show 16 of the 33 switches.
 The others, and what menus and search do with a feature that is off, follow in later steps,
 one group at a time, so that a switch appears only once it really stops the work behind it.
 
@@ -113,6 +113,21 @@ The specialists' skills run only on models from Ollama. On a server with another
 there is none to switch, so the row reads Unavailable, as Voice does where it is not set
 up. A stored "off" then changes nothing.
 
+### CT scans
+
+The scans on the Scans page are example scans from open data: other people's, never the
+person's own. While "CT scans" is off (`features/scan-viewer/scans-switch.ts`):
+
+- **The page** reads no scan folder. It says that CT scans are off and points to Settings.
+- **The files** (`GET /api/scans/<id>/<file>`) answer 403 with
+  `{"reason":"switched-off","source":"ct-scans"}` and nothing is read, also for a file the
+  browser already holds. A tab that was open keeps the slices it has drawn.
+- **The menu and search** leave Scans out.
+
+The scans stay on this machine, so switching on brings them back. A switch that cannot be
+read counts as off. The CT view on Your Twin is not part of this: it is a model of the
+body, under "Anatomy".
+
 ## Where the switches show
 
 Get started ("Choose your features") and Settings draw the same groups from this list,
@@ -122,12 +137,12 @@ features are on. Every switch has its name and one plain line; a lookup also say
 receives what and what is never sent.
 
 - **Only switches that stop work are shown.** Today those are the ten that name an older
-  store and five of the new column, in three groups: "Your health data" (Imported files,
-  Genome), "What chat may use" (Your wearable readings, Twin notes, Medical guidelines,
-  Research notes and stored papers, World disease figures, Synthetic cohort, Specialists,
-  Skills, Suggested questions, Voice) and "Goes online" (PubMed, Ensembl, Usage
-  statistics). A switch kept in the new column joins them in the step that makes its feature
-  ask the list (`ASKED_CHOICES`).
+  store and six of the new column, in three groups: "Your health data" (CT scans, Imported
+  files, Genome), "What chat may use" (Your wearable readings, Twin notes, Medical
+  guidelines, Research notes and stored papers, World disease figures, Synthetic cohort,
+  Specialists, Skills, Suggested questions, Voice) and "Goes online" (PubMed, Ensembl,
+  Usage statistics). A switch kept in the new column joins them in the step that makes its
+  feature ask the list (`ASKED_CHOICES`).
 - **Turning on the riskier way asks first.** Imported files, Genome, PubMed, Ensembl and
   Usage statistics ask in words before they turn on. Turning anything off needs no question.
 - **A switch over two sources.** On screen it shows on while either source is on, with

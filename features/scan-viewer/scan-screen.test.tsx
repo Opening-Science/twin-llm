@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { parseManifest } from "./manifest";
 import { partlyShown, ScanViewer } from "./scan-viewer";
 import { phantomManifest } from "./phantom";
-import { ScanScreen } from "./scan-screen";
+import { ScanScreen, ScansOffScreen } from "./scan-screen";
 import {
   DEFAULT_CREDIT,
   EXAMPLE_CHIP,
@@ -104,6 +104,17 @@ describe("scans page", () => {
     expect(out).toContain(RESEARCH_ONLY);
     expect(out).toContain(DEFAULT_CREDIT.replace(/\.$/, ""));
     expect(out).toContain('src="/api/scans/phantom-1/axial/001.webp"');
+  });
+});
+
+describe("while CT scans are off", () => {
+  test("the page says so, points to Settings and shows no scan", () => {
+    const out = renderToStaticMarkup(createElement(ScansOffScreen));
+    expect(out).toContain("CT scans are off");
+    expect(out).toContain("The scans stay on this machine.");
+    expect(out).toContain('href="/customize/settings"');
+    expect(out).not.toContain("/api/scans/");
+    expect(out).not.toContain(NO_SCAN_HEADING);
   });
 });
 
