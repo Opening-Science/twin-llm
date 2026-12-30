@@ -5,22 +5,17 @@ import {
 } from "@/infrastructure/chat-effort";
 
 import type { ChatMode } from "./chat-modes";
-import {
-  DEFAULT_UNCHECKED_ANSWERS,
-  UNCHECKED_ANSWERS_COPY,
-  UNCHECKED_ANSWERS_TITLE,
-  type UncheckedAnswers,
-} from "./unchecked-answers";
+import { UNCHECKED_ANSWERS_TITLE } from "./unchecked-answers";
 
 /**
  * The prompt bar's settings (docs/phone-view.md). On every screen the bar is
- * one row, and its controls sit behind + in one menu. A setting that
- * changes what an answer may contain must not vanish there, so each one that
- * differs from its default shows as a quiet chip above the bar. At the
- * defaults (Auto, Balanced, answers with no lookup withheld) there are none.
+ * one row, and its controls sit behind + in one menu. A mode or
+ * an effort that differs from its default (Auto, Balanced) shows as a quiet
+ * chip above the bar. The choice for answers with no lookup shows in the menu
+ * only: an answer it lets through carries its own note, on the answer.
  */
 
-export type AskSetting = "mode" | "effort" | "unchecked";
+export type AskSetting = "mode" | "effort";
 
 export type AskChip = Readonly<{ setting: AskSetting; label: string }>;
 
@@ -50,8 +45,7 @@ export const commandsRow = (
     ? { label: "/ Pick a command", enabled: true }
     : { label: "Clear the box to pick a command", enabled: false };
 
-export const ASK_SHEET_LINE =
-  "A setting that differs from its default shows above the box.";
+export const ASK_SHEET_LINE = "A model or effort you change shows above the box.";
 
 /** The bar's placeholder. */
 export const askPlaceholder = (incognito: boolean): string =>
@@ -75,23 +69,13 @@ export const askChips = ({
   mode,
   modeSummary,
   effort,
-  unchecked,
 }: Readonly<{
   mode: ChatMode;
   modeSummary: string;
   effort: EffortLevel;
-  unchecked: UncheckedAnswers;
 }>): readonly AskChip[] => [
   ...(mode === "auto" ? [] : [{ setting: "mode" as const, label: modeSummary }]),
   ...(effort === DEFAULT_EFFORT
     ? []
     : [{ setting: "effort" as const, label: `${EFFORT_COPY[effort].label} effort` }]),
-  ...(unchecked === DEFAULT_UNCHECKED_ANSWERS
-    ? []
-    : [
-        {
-          setting: "unchecked" as const,
-          label: `No lookup: ${UNCHECKED_ANSWERS_COPY[unchecked].label.toLowerCase()}`,
-        },
-      ]),
 ];

@@ -111,8 +111,8 @@ import { useVoice } from "./voice-context";
  *
  * On every screen (docs/phone-view.md) the composer is one row: +, the box
  * and Send. The controls sit behind + in one menu, each showing its current
- * value: a dropdown at the + from lg, a sheet below it. A setting that
- * differs from its default shows as a quiet chip above the bar, and the hint
+ * value: a dropdown at the + from lg, a sheet below it. A model or
+ * effort that differs from its default shows as a quiet chip above the bar, and the hint
  * line shows only when it says more than the mode.
  */
 
@@ -317,7 +317,6 @@ export const PromptBar = ({
     mode: modes.mode,
     modeSummary: modeSummary(modes, context, typedPrompt),
     effort,
-    unchecked: uncheckedAnswers,
   });
   const linked = [
     wearables.oura?.connected === true ? "Oura" : null,

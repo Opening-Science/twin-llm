@@ -201,7 +201,8 @@ as `number_review`.
 
 One row on every screen: **+**, the text box and Send (`features/compare/prompt-bar.tsx`,
 [phone-view.md](phone-view.md)). The + opens a menu, a dropdown from lg and a sheet below it,
-with these settings; one that differs from its default also shows as a chip above the bar:
+with these settings; a changed mode or effort and each linked
+wearable also show as a chip above the bar:
 
 - **Sources** ("Add a source", or `@` and a word in the text): the sources this person
   can point a question at here (`prompt-menus.ts`): linked Oura, Whoop and Google

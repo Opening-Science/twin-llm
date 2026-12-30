@@ -11,29 +11,23 @@ import {
   askPlaceholder,
 } from "./ask-settings";
 import { slashQuery } from "./prompt-menus";
-import { DEFAULT_UNCHECKED_ANSWERS, UNCHECKED_ANSWERS_COPY } from "./unchecked-answers";
+import { UNCHECKED_NOTE } from "./unchecked-answers";
 
 const defaults = {
   mode: "auto",
   modeSummary: "Auto",
   effort: "balanced",
-  unchecked: "withhold",
 } as const;
 
 describe("the changed-setting chips", () => {
-  test("the defaults are Auto, Balanced and withhold, and show no chip", () => {
+  test("the defaults are Auto and Balanced, and show no chip", () => {
     expect(DEFAULT_EFFORT).toBe("balanced");
-    expect(DEFAULT_UNCHECKED_ANSWERS).toBe("withhold");
     expect(askChips(defaults)).toEqual([]);
   });
 
-  test("answers with no lookup shown gives a chip in the setting's own words", () => {
-    expect(askChips({ ...defaults, unchecked: "show" })).toEqual([
-      { setting: "unchecked", label: "No lookup: show with a warning" },
-    ]);
-    // The words come from the setting's copy, which says what it does.
-    expect(UNCHECKED_ANSWERS_COPY.show.label).toBe("Show with a warning");
-    expect(UNCHECKED_ANSWERS_COPY.show.line).toContain("shown with a note");
+  test("the choice for answers with no lookup is in the menu; the answer carries the note", () => {
+    expect(ASK_ROW_LABELS.unchecked).toBe("Answers with no lookup");
+    expect(UNCHECKED_NOTE).toContain("Not checked against your records");
   });
 
   test("every effort but Balanced gives a chip", () => {
@@ -54,16 +48,15 @@ describe("the changed-setting chips", () => {
     }
   });
 
-  test("several changes keep the sheet's order: model, effort, lookup", () => {
+  test("several changes keep the menu's order: model, effort", () => {
     const chips = askChips({
       mode: "compare",
       modeSummary: "Compare · 2",
       effort: "quick",
-      unchecked: "show",
     });
-    expect(chips.map((chip) => chip.setting)).toEqual(["mode", "effort", "unchecked"]);
+    expect(chips.map((chip) => chip.setting)).toEqual(["mode", "effort"]);
     expect(chipsLabel(chips.map((chip) => chip.label))).toBe(
-      "Changed settings: Compare · 2, Quick effort, No lookup: show with a warning. Open the ask settings",
+      "Changed settings: Compare · 2, Quick effort. Open the ask settings",
     );
   });
 

@@ -20,10 +20,10 @@ On every screen, phone or desktop:
   list, since the short placeholder does not mention it; with words typed it says to
   clear the box first and changes nothing. Under them is the mode's own line, which is not
   shown under the bar.
-- A setting that changes what an answer may contain shows as a quiet chip above the bar
-  whenever it differs from its default (`features/compare/ask-settings.ts`): any mode but
-  Auto, any effort but Balanced, answers with no lookup shown with a warning, and each
-  linked wearable. At the defaults there are none. Tapping the chips opens the menu.
+- A mode other than Auto, an effort other than Balanced and each linked wearable show as a
+  quiet chip above the bar (`features/compare/ask-settings.ts`). At the defaults there are
+  none. The choice for answers with no lookup shows in the menu only; an answer it lets
+  through carries its own note, "Not checked against your records". Tapping the chips opens the menu.
   Attached images show as pictures in the bar, and sources named with `@` stay in the text,
   so nothing is sent unseen.
 - The hint line under the bar shows only when it says more than the mode does
