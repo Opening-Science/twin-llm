@@ -95,6 +95,10 @@ screen yet.
   new task for one is refused the same way. Asking an old "Auto → Sleep" answer again is
   refused too, because its heading stays: General never answers under another name. A new
   question in that chat goes to Auto, and so to General.
+- **Sentences.** The empty chat, the modes and Compare promise no specialist, and the line
+  under a new answer reads "Auto answered as General on Qwen3 4B." The screen no longer knows
+  which model an old specialist's answer ran on, so it leaves the model out and does not
+  say whether the images were seen.
 - **What stays.** Old answers, the pages under Customize, and the skills typed with `/`,
   which have their own switch. `/compact` still drafts a note of a specialist's thread: it
   uses the model that answered, not the specialist.

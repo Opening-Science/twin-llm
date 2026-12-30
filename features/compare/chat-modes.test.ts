@@ -109,6 +109,15 @@ describe("with the Specialists switch off (#1262)", () => {
     ]);
   });
 
+  test("Compare asks for models only", () => {
+    const one: ModeState = {
+      ...setMode(initialModeState(off, null), "compare"),
+      compare: ["qwen3:4b"],
+      compareChosen: true,
+    };
+    expect(modeProblem(one, off, "")).toBe("Compare needs two or three models.");
+  });
+
   test("Compare starts on plain models", () => {
     const state = setMode(initialModeState(off, null), "compare");
     expect(compareRows(state, off, "How did I sleep?")).toEqual([
