@@ -32,7 +32,7 @@ TwinLLM is an open-source research app from the [Open Science Foundation](https:
 
 ## What it does
 
-- **Answers come from tools.** Models never see raw records. They call a small set of closed, capped query tools (latest value, trend, baseline, sleep, HRV, two wearables compared, values around an event), and every call is written to a hash-linked audit log.
+- **Answers come from tools.** A model can't open the database. It calls a small set of closed, capped query tools (latest value, trend, baseline, sleep, HRV, two wearables compared, values around an event), and every call is written to a hash-linked audit log.
 - **Three ways to ask.** Auto picks a research specialist for each question, Manual runs the specialists and models you choose, and Compare puts two or three answers side by side, each with its reasoning, cited values and uncertainty. An effort control from Quick to Ultra sets thinking, the number of model calls and, at Ultra, a number check. [Chat modes](docs/chat-modes.md).
 - **Population context on your machine.** Import IHME GBD 2023 results on Customize · Data; turn on "World disease figures" in Settings and chat reads them with `gbd_estimate`, the `/profile` skill builds a location or cause profile, and estimates can be drawn as a map by country or by state. Nothing is sent anywhere. [GBD](docs/gbd.md), [map coverage](docs/gbd-map-coverage.md).
 - **Scheduled tasks.** Customize · Tasks runs a skill into a saved thread daily, weekly or every few hours, under the same rules as a typed question. Nothing is scheduled by default. [Scheduled tasks](docs/skills.md#scheduled-tasks).
@@ -65,7 +65,16 @@ bun run dev
 
 ## Privacy
 
-Your data stays on your machine. With `LOCAL_ONLY=true` the models, embeddings and database all run locally. Third-party model services get synthetic data only, and the model gets numbers with units and dates, never records, images or scan meshes.
+Your data stays on your machine. With `LOCAL_ONLY=true` the models, embeddings and database all run locally. Third-party model services get synthetic data only. One setting, off by default, sends personal requests to our own model servers at Exoscale in Switzerland, for a pilot whose participants consented; no such server exists yet. Without `LOCAL_ONLY`, you can also point TwinLLM at an Ollama server on another machine, and your requests then go there.
+
+What a chat model gets:
+
+- the messages of your chat, what is open on screen (panels, chart, picked organ) and the instructions of a skill or specialist you run;
+- short summaries of your linked wearables and body scan, and the twin notes you saved;
+- the limited results of its tools: mostly values with units and dates, but also conditions, medications, genotypes, cells of a table you imported, the names and dates of your imports, and reference texts;
+- a picture, only when you attach one to a question.
+
+It never gets a scan mesh, and it can't open the database or your files itself. The model that suggests your first questions gets your setup answers and the names of your linked sources.
 
 With your own data (`DATA_MODE=personal`):
 

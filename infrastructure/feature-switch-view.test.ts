@@ -56,6 +56,7 @@ describe("the groups Get started and Settings draw", () => {
         "research-notes",
         "disease-figures",
         "synthetic-cohort",
+        "suggested-questions",
       ],
       ["pubmed", "ensembl"],
     ]);
@@ -65,7 +66,7 @@ describe("the groups Get started and Settings draw", () => {
     const groups = featureGroupViews(NO_CHOICES, FACTS);
     expect(groups.map((group) => [group.on, group.total])).toEqual([
       [0, 2],
-      [5, 6],
+      [6, 7],
       [0, 2],
     ]);
     expect(changedFeatures(groups)).toBe(0);
@@ -91,6 +92,26 @@ describe("the groups Get started and Settings draw", () => {
     expect(sent).toStartWith("Sent to Ensembl");
     expect(never).toStartWith("Never sent:");
     expect(rowOf(NO_CHOICES, "guidelines").details).toEqual([]);
+  });
+});
+
+describe("a switch kept in the list of choices", () => {
+  test("turns off and on without a question, and is saved through that list", () => {
+    expect(featureSave("suggested-questions")).toBe("choices");
+    expect(rowOf(NO_CHOICES, "suggested-questions")).toMatchObject({
+      on: true,
+      isDefault: true,
+      confirmOn: null,
+      locked: null,
+    });
+    const off = withFeature(NO_CHOICES, "suggested-questions", false, FACTS);
+    expect(off.choices).toEqual({ "suggested-questions": false });
+    expect(rowOf(off, "suggested-questions")).toMatchObject({
+      on: false,
+      isDefault: false,
+    });
+    const on = withFeature(off, "suggested-questions", true, FACTS);
+    expect(rowOf(on, "suggested-questions")).toMatchObject({ on: true, isDefault: true });
   });
 });
 
@@ -233,9 +254,9 @@ describe("what the server allows caps every switch", () => {
           groupCountText(group),
         ]),
       );
-    expect(textOf(FACTS)).toMatchObject({ chat: "5 of 6 on", online: "0 of 2 on" });
+    expect(textOf(FACTS)).toMatchObject({ chat: "6 of 7 on", online: "0 of 2 on" });
     expect(textOf({ ...FACTS, availability: availability(["gbd"]) }).chat).toBe(
-      "5 of 6 on, 1 unavailable",
+      "6 of 7 on, 1 unavailable",
     );
     expect(textOf({ ...FACTS, limits: { localOnly: true, appMode: false } }).online).toBe(
       "None available here",

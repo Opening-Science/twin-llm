@@ -127,6 +127,29 @@ describe("organDataRows", () => {
     expect(organDataRows(page("liver", "metabolic"), blood)).toEqual([]);
   });
 
+  test("the liver's page lists its values outside Anchor after its markers", () => {
+    const blood = extraLabRows(
+      [
+        ["6768-6", "U/L"],
+        ["1975-2", "mg/dL"],
+        ["1751-7", "g/dL"],
+      ].map(([loinc, unitUcum]) => ({
+        loinc: loinc!,
+        value: 1,
+        unitUcum: unitUcum!,
+        effectiveAt: DAY,
+      })),
+    );
+    const liver = page("liver", "metabolic", ["liverducts", "ductsliver"]);
+    expect(organDataRows(liver, [...rows, ...blood]).map((row) => row.label)).toEqual([
+      "GOT (ASAT)",
+      "Alkaline phosphatase",
+      "Bilirubin",
+      "Albumin",
+    ]);
+    expect(organDataRows(page("kidney", "endocrine"), blood)).toEqual([]);
+  });
+
   test("an organ nothing is linked to has no rows", () => {
     expect(organDataRows(page("allenbrain", "nervous", ["brain"]), rows)).toEqual([]);
   });

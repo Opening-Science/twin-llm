@@ -436,13 +436,18 @@ export const featureSwitch = (id: FeatureId): FeatureSwitch => {
 };
 
 /**
+ * The switches held by the list of choices whose feature asks the server
+ * check. Add an id here in the change that makes its feature ask.
+ */
+const ASKED_CHOICES: ReadonlySet<FeatureId> = new Set(["suggested-questions"]);
+
+/**
  * Whether Get started and Settings show a switch. A switch appears only once
- * turning it off really stops the work. Today that is every switch held by a
- * store that existed before this list; a switch held by the list of choices
- * joins them when its feature asks `featureAllowed`.
+ * turning it off really stops the work: every switch held by a store that
+ * existed before this list, and those of the list of choices that are asked.
  */
 export const featureShown = (feature: FeatureSwitch): boolean =>
-  feature.holder.by !== "choices";
+  feature.holder.by !== "choices" || ASKED_CHOICES.has(feature.id);
 
 /** A group's switches, in the list's order. */
 export const featuresOfGroup = (group: FeatureGroupId): readonly FeatureSwitch[] =>
@@ -488,6 +493,10 @@ export const storedFromChoices = (choices: FeatureChoices): string[] =>
       ? []
       : [`${id}:${value ? "on" : "off"}`];
   });
+
+/** Stored entries, cleaned: one per switch, in the list's order. */
+export const normaliseFeatureChoices = (raw: unknown): string[] =>
+  storedFromChoices(choicesFromStored(raw));
 
 // --- what is on -------------------------------------------------------------------
 
