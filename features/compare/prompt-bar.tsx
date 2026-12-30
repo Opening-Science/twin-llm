@@ -729,7 +729,7 @@ export const PromptBar = ({
       ) : null}
       <form
         onSubmit={onSubmit}
-        className="prompt-form surface relative flex flex-col gap-2 p-3"
+        className="prompt-form surface relative flex flex-col"
         data-incognito={incognito ? "" : undefined}
         data-effort={effort === "ultra" ? "ultra" : undefined}
       >
@@ -870,7 +870,7 @@ export const PromptBar = ({
         />
       </form>
       <BottomSheet
-        open={sheetOpen}
+        open={sheetOpen && phone}
         onClose={() => setSheetOpen(false)}
         label={ASK_SHEET_TITLE}
         closeLabel="Close the ask settings"

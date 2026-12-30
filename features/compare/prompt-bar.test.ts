@@ -18,6 +18,17 @@ describe("the prompt bar's one row", () => {
     expect(count("{askMenu(null)}")).toBe(1);
   });
 
+  test("only one of the two opens: the dropdown from lg, the sheet below it", () => {
+    expect(count("<Popover open={sheetOpen && !phone}")).toBe(1);
+    expect(bar).toMatch(/<BottomSheet\s+open=\{sheetOpen && phone\}/);
+  });
+
+  test("the bar's padding comes from .prompt-form alone, so its round ends fit", () => {
+    const form = /className="(prompt-form [^"]*)"/.exec(bar)?.[1] ?? "";
+    expect(form).not.toBe("");
+    expect(form).not.toMatch(/(^| )(p|px|py|gap)-/);
+  });
+
   test("each setting is offered once, in the menu", () => {
     for (const picker of ["<ModePicker", "<EffortPicker", "<UncheckedAnswersPicker"])
       expect(count(picker)).toBe(1);
