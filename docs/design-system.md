@@ -201,6 +201,29 @@ click away.
 **Tooltips** only name or explain. They never hold something you need, because
 touch screens cannot hover.
 
+## The chat box
+
+Every box where a person asks TwinLLM something has the same design, on every
+screen size and in every app. Decided on 31 December 2026; it replaces the
+older desktop box with its row of controls under the text.
+
+- **One row:** a **+** button, the text field and **Send**, in a frame with
+  round ends. Send becomes Stop while an answer is written. The field starts
+  one line high, grows with the text and then scrolls; the buttons stay in
+  line with it.
+- **Every other choice is behind +:** sources, commands, images, the model,
+  the effort, answers with no lookup and linked wearables. Each row of that
+  menu shows its current value.
+- **The menu is a sheet on a small screen and a dropdown on a wide one.** On
+  the website the change is at 1024 px, not at the 768 px of other popups. Both
+  hold the same rows in the same order and follow the rules under Popups.
+- **No "No lookup" note above the box.** The setting shows in the menu only. An
+  answer that was not checked carries its own note, "Not checked against your
+  records", and that note is never left out.
+
+With voice switched on, its button stands beside Send. How the website builds
+the box is in [phone-view.md](phone-view.md).
+
 ## Corners, shadow and layers
 
 - **Corners:** controls 8 px (`rounded-md`); chips and pills round
