@@ -148,7 +148,19 @@ describe("a switch whose service is not set up here", () => {
   test("usage statistics says what PostHog receives and what it never does", () => {
     const [sent, never] = rowOf(NO_CHOICES, "usage-statistics").details;
     expect(sent).toStartWith("Sent to PostHog:");
-    for (const part of ["account ID", "chat's ID", "addresses of the pages"]) {
+    for (const part of [
+      "account ID",
+      "chat's ID",
+      "whether each answer finished",
+      "timing and counts",
+      "wearable or scan data",
+      "IP address",
+      "browser and screen",
+      "copy a chat's link",
+      "addresses of the pages",
+      "organ, scan, day, skill or synthetic person",
+      "searched for",
+    ]) {
       expect(sent).toContain(part);
     }
     expect(never).toStartWith("Never sent: the text of a question or an answer");

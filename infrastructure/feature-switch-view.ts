@@ -176,10 +176,11 @@ const read = (
 /**
  * What the statistics events carry: `analytics-events.ts` and
  * `features/chat/generation-analytics.ts` on the server, and
- * `features/analytics/analytics-privacy.ts` in the browser. Keep them in step.
+ * `features/analytics/analytics-privacy.ts` and
+ * `features/app-shell/thread-bar.tsx` in the browser. Keep them in step.
  */
 const STATISTICS_DETAILS: readonly string[] = [
-  "Sent to PostHog: for each question your account ID, the chat's ID, the models, their timing and counts, and whether wearable or scan data was used. Where page statistics are set up, also your browser's details and the addresses of the pages you open, which can name the organ, scan or synthetic person shown.",
+  "Sent to PostHog: for each question your account ID, the chat's ID, the models, whether each answer finished, their timing and counts, and whether wearable or scan data was used. Where page statistics are set up, also your IP address, details of your browser and screen, when you copy a chat's link, and the addresses of the pages you open. An address can name the organ, scan, day, skill or synthetic person shown, and what you searched for in the list of synthetic people.",
   "Never sent: the text of a question or an answer, or a measured value.",
 ];
 
