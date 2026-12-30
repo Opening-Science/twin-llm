@@ -9,6 +9,7 @@ import { fetchChatCatalog } from "@/infrastructure/fetch-model-catalog";
 import {
   answerersWithoutSpecialists,
   type CatalogModel,
+  isNamedSpecialist,
   listedWithoutSpecialists,
 } from "@/infrastructure/model-catalog";
 
@@ -38,6 +39,9 @@ const PORTS: SpecialistsPorts = {
   catalog: (skills) => fetchChatCatalog(skills),
 };
 
+const holdsSpecialist = (catalog: Catalog): boolean =>
+  catalog.some(({ agent }) => agent !== undefined && isNamedSpecialist(agent));
+
 const catalogFor = async (
   userId: string | null,
   skills: AgentOffer["skills"],
@@ -48,7 +52,8 @@ const catalogFor = async (
     ports.catalog(skills),
     ports.switchedOff(userId),
   ]);
-  return catalog !== null && off ? without(catalog) : catalog;
+  // Where none can run, Settings cannot turn the switch back on, so a stored "off" changes nothing.
+  return catalog !== null && off && holdsSpecialist(catalog) ? without(catalog) : catalog;
 };
 
 /** The rows this person's pickers and forms list. */

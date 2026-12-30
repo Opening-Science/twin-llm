@@ -99,8 +99,9 @@ off: a person's own skill is text they wrote, and it goes to the model.
   which model an old specialist's answer ran on, so it leaves the model out and does not
   say whether the images were seen.
 - **What stays.** Old answers, the pages under Customize (Agents says at the top that the
-  specialists are off), and the skills typed with `/`, which have their own switch. `/compact` still drafts a note of a specialist's thread: it
-  uses the model that answered, not the specialist.
+  specialists are off), and the skills typed with `/`, which have their own switch.
+  `/compact` still drafts a note of a specialist's thread: it uses the model that
+  answered, not the specialist.
 
 It is asked through `featureAllowed`, so a switch that cannot be read follows its default:
 General has every chat tool and a specialist only some of them. All a specialist has of its
@@ -109,7 +110,8 @@ page is opened. A tab that was already open still lists the specialists until it
 reloaded, and a turn that names one there is refused.
 
 The specialists' skills run only on models from Ollama. On a server with another provider
-there is none to switch, so the row reads Unavailable, as Voice does where it is not set up.
+there is none to switch, so the row reads Unavailable, as Voice does where it is not set
+up. A stored "off" then changes nothing.
 
 ## Where the switches show
 
