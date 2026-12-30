@@ -109,7 +109,10 @@ export const HealthMapScreen = ({
 
   const pick = (link: MapLink, focusRow: boolean) => {
     setPicked((was) => (was === link.id && !focusRow ? null : link.id));
-    if (focusRow) focusNext.current = rowId(link);
+    if (!focusRow) return;
+    // An open row changes nothing on the page, so no effect follows: focus it now.
+    if (picked === link.id) document.getElementById(rowId(link))?.focus();
+    else focusNext.current = rowId(link);
   };
 
   const accept = (link: MapLink) => {

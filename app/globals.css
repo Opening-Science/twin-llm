@@ -2104,7 +2104,7 @@
     @apply border-primary;
   }
   .health-map-more {
-    @apply text-interface flex flex-col gap-2 pr-2 pb-4 pl-10 sm:pl-[3.25rem];
+    @apply text-interface flex flex-col gap-2 pt-2 pr-2 pb-4 pl-10 sm:pl-[3.25rem];
   }
   .health-map-facts {
     @apply flex flex-col gap-2 text-xs;
