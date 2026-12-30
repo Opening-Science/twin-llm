@@ -157,20 +157,33 @@ const mapLine = (offered: (tool: string) => boolean): readonly string[] => {
 };
 
 /**
- * Only in synthetic mode: the model gets the query tools on every request, and
- * this tells it what they read and how to cite them. Personal mode adds nothing,
- * so its prompt stays exactly as it was.
+ * Personal mode (#1334): tells the model this session reads only personal data
+ * and cannot read synthetic cohorts or switch data mode, so it does not invent
+ * offers such as asking for a cohort ID.
+ */
+const personalModeSection: readonly string[] = [
+  "## Data mode: personal",
+  "This session reads personal data only. Synthetic cohorts need synthetic mode and cannot be read here; do not offer to look up a synthetic subject, ask for a cohort ID or switch data mode.",
+  "",
+];
+
+/**
+ * The data-mode section, placed right before the wearable blocks.
+ *
+ * In personal mode it states that this session reads personal data only and
+ * cannot read synthetic cohorts (#1334). In synthetic mode it tells the model
+ * what the query tools read and how to cite them.
  *
  * `offered` says which tools this request carries. A user can turn sources off
  * at /start, and the prompt must not name a tool the model cannot call.
- * With every tool offered, the text is the same as before.
+ * With every tool offered, the synthetic text is the same as before.
  */
-const syntheticCohortSection = (
+const dataModeSection = (
   mode: DataMode,
   offered: (tool: string) => boolean,
   pasted: PastedDataSource | null,
 ): readonly string[] => {
-  if (mode !== "synthetic") return [];
+  if (mode !== "synthetic") return personalModeSection;
   if (pasted === "subject-record") return pastedRecordSection;
   if (pasted === "code-table") return codeTableSection;
   if (pasted === "key-calls") return pastedDataSection;
@@ -463,7 +476,7 @@ export const buildTwinSystemPrompt = (params: {
     "",
     ...viewSection((tool) => params.offeredTools?.has(tool) ?? true),
     ...liveSection(params.offeredTools),
-    ...syntheticCohortSection(
+    ...dataModeSection(
       params.mode,
       (tool) => params.offeredTools?.has(tool) ?? !LISTED_ONLY.has(tool),
       (params.pastedData ?? null) === null

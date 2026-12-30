@@ -49,7 +49,9 @@ once and answers whether a feature is on for that person. The first route to ask
 `GET /api/chat/suggestions`, for "Suggested questions": off means an empty answer and no
 read behind it. That route asks through `featureAllowedOnceRead`, which also answers off
 when the choices cannot be read, because the questions are built from a read of the
-person's own data.
+person's own data. The three voice routes (`features/voice/`) ask for "Voice" the same way,
+because a recording is the person's own speech: off means that the speech service is not
+asked and no recording is read. That switch is not on screen yet.
 
 - **A server setting still wins.** A switch can narrow what the server allows, never widen
   it. In local-only mode PubMed, Ensembl and Usage statistics are off whatever was chosen,
@@ -84,7 +86,11 @@ receives what and what is never sent.
   the figures: when they are imported on this machine, or, in synthetic mode only, when a
   remote server is set up (`infrastructure/gbd-source.ts`). Imported figures always win. It
   starts off everywhere. Where chat would ask the remote server, the switch sits under
-  "Goes online", says what the server receives and asks first, as PubMed does.
+  "Goes online", says what the server receives and asks first, as PubMed does. That yes is
+  stored on its own (`gbd-online` beside `gbd` in `optedInSources`): someone who turned the
+  figures on while they were imported here finds the switch off, and is asked, once a
+  server would be asked instead. Until then chat has no tool that could ask it. Turning the
+  switch off takes back both.
 - **An open tab does not undo Settings.** Get started sends what it last knew of the switches
   with every save, and only what changed on that page is written
   (`features/onboarding/onboarding-save.ts`). Each changed choice gets its audit row first.

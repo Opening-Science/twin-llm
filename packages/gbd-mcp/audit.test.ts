@@ -35,6 +35,7 @@ describe("gbd population audit", () => {
   test("append uses structured args, null subject_ref, and row count", async () => {
     const calls: AppendInput[] = [];
     const rows = await runGbdPopulation(scope, fields, {
+      configured: () => true,
       callQuery: async () => [{ value: 12.5, unit: "per 100,000", lower: 10, upper: 15 }],
       recordDisclosure: recorded,
       append: async (_db, input) => {
@@ -67,6 +68,7 @@ describe("gbd population audit", () => {
   test("fails closed to empty rows and still audits", async () => {
     const calls: AppendInput[] = [];
     const rows = await runGbdPopulation(scope, fields, {
+      configured: () => true,
       callQuery: async () => {
         throw new Error("gbd-http-error");
       },
@@ -96,6 +98,7 @@ describe("gbd population audit", () => {
     const disclosures: Disclosure[] = [];
     const synthetic = { ...scope, mode: "synthetic" as const };
     await runGbdPopulation(synthetic, fields, {
+      configured: () => true,
       callQuery: async () => {
         order.push("call");
         return [];
@@ -135,6 +138,7 @@ describe("gbd population audit", () => {
     const calls: AppendInput[] = [];
     let asked = 0;
     const rows = await runGbdPopulation(scope, fields, {
+      configured: () => true,
       callQuery: async () => {
         asked += 1;
         return [];
@@ -156,5 +160,38 @@ describe("gbd population audit", () => {
     expect(asked).toBe(0);
     expect(rows).toEqual([]);
     expect(calls[0]?.result).toEqual({ error: "gbd-not-recorded" });
+  });
+
+  test("with no server set up nothing is asked, and the ledger lists no send", async () => {
+    const calls: AppendInput[] = [];
+    const order: string[] = [];
+    const synthetic = { ...scope, mode: "synthetic" as const };
+    const rows = await runGbdPopulation(synthetic, fields, {
+      configured: () => false,
+      callQuery: async () => {
+        order.push("call");
+        return [];
+      },
+      recordDisclosure: async () => {
+        order.push("ledger");
+        return { seq: 1n, auditSeq: 1n };
+      },
+      append: async (_db, input) => {
+        calls.push(input);
+        return {
+          seq: 5n,
+          hash: "h5",
+          argsSha256: "e".repeat(64),
+          resultSha256: "f".repeat(64),
+        };
+      },
+      database: () => ({}) as PrismaClient,
+    });
+    expect(order).toEqual([]);
+    expect(rows).toEqual([]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.tool).toBe(GBD_AUDIT_TOOL);
+    expect(calls[0]?.rowCount).toBe(0);
+    expect(calls[0]?.result).toEqual({ error: "gbd-not-configured" });
   });
 });

@@ -189,7 +189,7 @@ const goldenOura = {
 const noWearables = { oura: null, whoop: null, googleHealth: null, vitronic: null };
 
 describe("buildTwinSystemPrompt data mode", () => {
-  test("personal mode without wearables is byte-for-byte the pre-B2 prompt", async () => {
+  test("personal mode without wearables matches snapshot", async () => {
     const { buildTwinSystemPrompt } = await import("./twin-system-prompt");
     expect(buildTwinSystemPrompt({ ...noWearables, mode: "personal" })).toMatchSnapshot();
   });
@@ -199,6 +199,19 @@ describe("buildTwinSystemPrompt data mode", () => {
     expect(
       buildTwinSystemPrompt({ ...noWearables, oura: goldenOura, mode: "personal" }),
     ).toMatchSnapshot();
+  });
+
+  test("personal mode adds the personal data-mode section once, before the wearable blocks (#1334)", async () => {
+    const { buildTwinSystemPrompt } = await import("./twin-system-prompt");
+    const prompt = buildTwinSystemPrompt({ ...noWearables, mode: "personal" });
+    const section = [
+      "## Data mode: personal",
+      "This session reads personal data only. Synthetic cohorts need synthetic mode and cannot be read here; do not offer to look up a synthetic subject, ask for a cohort ID or switch data mode.",
+      "",
+      "## Wearable context (Oura)",
+    ].join("\n");
+    expect(prompt).toContain(section);
+    expect(prompt.split("## Data mode: personal").length).toBe(2);
   });
 
   test("synthetic mode adds the cohort section once, before the wearable blocks", async () => {
@@ -221,14 +234,18 @@ describe("buildTwinSystemPrompt data mode", () => {
     expect(prompt.split("## Data mode: synthetic research cohort").length).toBe(2);
   });
 
-  test("synthetic mode is the personal prompt plus only the cohort section", async () => {
+  test("synthetic mode and personal mode differ only in the data-mode section", async () => {
     const { buildTwinSystemPrompt } = await import("./twin-system-prompt");
     const personal = buildTwinSystemPrompt({ ...noWearables, mode: "personal" });
     const synthetic = buildTwinSystemPrompt({ ...noWearables, mode: "synthetic" });
-    const start = synthetic.indexOf("## Data mode: synthetic research cohort");
-    const end = synthetic.indexOf("## Wearable context (Oura)");
-    expect(synthetic.slice(0, start) + synthetic.slice(end)).toBe(personal);
+    const stripDataMode = (prompt: string) => {
+      const start = prompt.indexOf("## Data mode:");
+      const end = prompt.indexOf("## Wearable context (Oura)");
+      return prompt.slice(0, start) + prompt.slice(end);
+    };
+    expect(stripDataMode(synthetic)).toBe(stripDataMode(personal));
     expect(personal).not.toContain("synthetic research cohort");
+    expect(synthetic).not.toContain("## Data mode: personal");
   });
 });
 

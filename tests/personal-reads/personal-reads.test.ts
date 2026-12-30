@@ -235,6 +235,7 @@ const syncRoute = (provider: WearableSyncProvider): Audited => ({
       provider,
       isConfigured: () => true,
       ...signedIn,
+      isConnected: async () => true,
       sync: syncedSummary(record),
       auditPersonalRead: auditPersonalRead(record.append),
       recordDisclosure: ledger(record),
@@ -299,6 +300,7 @@ const CONNECTION_ONLY =
 
 /** Reasons a route answers while the data is locked (#142). */
 const OPEN_NOT_PERSONAL = "reads nothing personal";
+const OPEN_OWN_SWITCHES = "reads only the person's own feature switches";
 const OPEN_CONNECTION = "says only whether a service is linked";
 const OPEN_OAUTH = "starts or ends a link; stores or removes tokens only";
 const OPEN_CALLBACK =
@@ -711,6 +713,11 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
     kind: "exempt",
     why: NOT_PERSONAL,
   },
+  "GET /api/anatomy/brain/[atlasId]": {
+    whileLocked: OPEN_NOT_PERSONAL,
+    kind: "exempt",
+    why: NOT_PERSONAL,
+  },
   "GET /api/anatomy/nerves/[atlasId]": {
     whileLocked: OPEN_NOT_PERSONAL,
     kind: "exempt",
@@ -785,17 +792,17 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
     why: NOT_PERSONAL,
   },
   "GET /api/voice/status": {
-    whileLocked: OPEN_NOT_PERSONAL,
+    whileLocked: OPEN_OWN_SWITCHES,
     kind: "exempt",
-    why: "says whether the speech sidecar answers; no personal data",
+    why: "says whether the speech sidecar answers and the person's own Voice switch is on; no health data",
   },
   "POST /api/voice/transcribe": {
     kind: "exempt",
-    why: "passes a recording to the speech sidecar on this machine and returns its text; reads no stored data and keeps nothing",
+    why: "passes a recording to the speech sidecar on this machine and returns its text; reads only the person's own feature switches, no health data, and keeps nothing",
   },
   "POST /api/voice/speak": {
     kind: "exempt",
-    why: "passes text to the speech sidecar on this machine and returns the audio; reads no stored data and keeps nothing",
+    why: "passes text to the speech sidecar on this machine and returns the audio; reads only the person's own feature switches, no health data, and keeps nothing",
   },
   "POST /api/gbd/imports": {
     kind: "exempt",

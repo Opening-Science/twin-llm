@@ -1,5 +1,6 @@
 import { createWearableSyncHandler } from "@/features/wearables/sync-handler";
 import {
+  getSubjectWhoopStatus,
   requireOtherSubject,
   syncWhoopForSubject,
 } from "@/features/whoop/subject-connection";
@@ -22,6 +23,8 @@ export const POST = withUnlocked(async (request: Request, context: RouteContext)
     isConfigured: () => Boolean(whoopEnv()),
     resolveActorId,
     findAppUserId,
+    isConnected: async (userId) =>
+      (await getSubjectWhoopStatus(userId, subjectId)).connected,
     sync: async (userId, { startDate, endDate }) => {
       await requireOtherSubject(userId, subjectId);
       return syncWhoopForSubject(userId, subjectId, { startDate, endDate });

@@ -35,10 +35,21 @@ export const KNOWLEDGE_SOURCE_IDS = [
   "imported-data",
 ] as const;
 
-export type KnowledgeSourceId = (typeof KNOWLEDGE_SOURCE_IDS)[number];
+/**
+ * Asking the remote IHME server for disease figures. It is no source of its
+ * own (a skill lists `gbd`, and `gbd` owns the tool), only a second yes: a
+ * person who switched the figures on while they were read on this machine has
+ * agreed to nothing leaving it, so without this id the remote tool stays off.
+ */
+export const GBD_ONLINE = "gbd-online";
+
+/** Everything a stored choice can name: the sources, and the second yes above. */
+export const SWITCHED_SOURCE_IDS = [...KNOWLEDGE_SOURCE_IDS, GBD_ONLINE] as const;
+
+export type KnowledgeSourceId = (typeof SWITCHED_SOURCE_IDS)[number];
 
 export type KnowledgeSource = Readonly<{
-  id: KnowledgeSourceId;
+  id: (typeof KNOWLEDGE_SOURCE_IDS)[number];
   label: string;
   description: string;
   /** Chat tool names this source owns. */
@@ -47,7 +58,7 @@ export type KnowledgeSource = Readonly<{
    * A source whose tools only work with another one on. Turning the other off
    * turns this off too, and turning this on turns the other on.
    */
-  requires?: KnowledgeSourceId;
+  requires?: (typeof KNOWLEDGE_SOURCE_IDS)[number];
 }>;
 
 export type KnowledgeSourceGroup = Readonly<{
@@ -202,8 +213,7 @@ export const ALL_KNOWLEDGE_SOURCES: readonly KnowledgeSource[] =
   KNOWLEDGE_SOURCE_GROUPS.flatMap((group) => group.sources);
 
 export const isKnowledgeSourceId = (value: unknown): value is KnowledgeSourceId =>
-  typeof value === "string" &&
-  (KNOWLEDGE_SOURCE_IDS as readonly string[]).includes(value);
+  typeof value === "string" && (SWITCHED_SOURCE_IDS as readonly string[]).includes(value);
 
 /**
  * Stored ids, cleaned: unknown values and duplicates go, order follows the
@@ -212,16 +222,22 @@ export const isKnowledgeSourceId = (value: unknown): value is KnowledgeSourceId 
 export const normaliseDisabledSources = (raw: unknown): readonly KnowledgeSourceId[] => {
   if (!Array.isArray(raw)) return [];
   const wanted = new Set(raw.filter(isKnowledgeSourceId));
-  return KNOWLEDGE_SOURCE_IDS.filter(
+  return SWITCHED_SOURCE_IDS.filter(
     (id) => wanted.has(id) || isRequirementOff(id, wanted),
   );
 };
+
+/** What must be on for `id` to be on: asking online needs the figures themselves. */
+const requiredBy = (id: KnowledgeSourceId): KnowledgeSourceId | undefined =>
+  id === GBD_ONLINE
+    ? "gbd"
+    : ALL_KNOWLEDGE_SOURCES.find((source) => source.id === id)?.requires;
 
 const isRequirementOff = (
   id: KnowledgeSourceId,
   disabled: ReadonlySet<KnowledgeSourceId>,
 ): boolean => {
-  const required = ALL_KNOWLEDGE_SOURCES.find((source) => source.id === id)?.requires;
+  const required = requiredBy(id);
   return required !== undefined && disabled.has(required);
 };
 
@@ -229,15 +245,16 @@ const isRequirementOff = (
  * Sources that start off and stay off until the person turns them on, stored
  * as an opt-in list (`optedInSources`) beside the opt-out list every other
  * source uses: personal data held only on this machine (your genome, a VCF,
- * imported datasets, #507), and the disease figures, which may be asked of a
- * remote server. Code outside the store
- * only ever sees the effective disabled list.
+ * imported datasets, #507), the disease figures, and asking a remote server
+ * for those. Code outside the store only ever sees the effective disabled
+ * list.
  */
 export const OPT_IN_SOURCES = [
   "gbd",
   "ark-genome",
   "vcf-variants",
   "imported-data",
+  GBD_ONLINE,
 ] as const satisfies readonly KnowledgeSourceId[];
 
 export const isOptInSource = (id: KnowledgeSourceId): boolean =>
@@ -271,16 +288,20 @@ export const storedFromDisabled = (
   };
 };
 
-/** Every chat tool name owned by a disabled source, dependents included. */
+/**
+ * Every chat tool name owned by a disabled source, dependents included, and
+ * the remote disease figures tool without its own yes.
+ */
 export const disabledToolNames = (
   disabled: readonly KnowledgeSourceId[],
 ): ReadonlySet<string> => {
   const off = normaliseDisabledSources(disabled);
-  return new Set(
-    ALL_KNOWLEDGE_SOURCES.filter((source) => off.includes(source.id)).flatMap(
+  return new Set([
+    ...ALL_KNOWLEDGE_SOURCES.filter((source) => off.includes(source.id)).flatMap(
       (source) => source.tools,
     ),
-  );
+    ...(off.includes(GBD_ONLINE) ? [GBD_MODEL_TOOL] : []),
+  ]);
 };
 
 /**
@@ -308,16 +329,20 @@ export const groupOnCount = (
   };
 };
 
-/** Turns one source on or off; turning one on also turns on what it requires. */
+/**
+ * Turns one source on or off; turning one on also turns on what it requires.
+ * What depends on it stays off: analytics after records, and asking online
+ * after the figures read on this machine.
+ */
 export const setSourceEnabled = (
   disabled: readonly KnowledgeSourceId[],
   id: KnowledgeSourceId,
   enabled: boolean,
 ): readonly KnowledgeSourceId[] => {
   if (!enabled) return normaliseDisabledSources([...disabled, id]);
-  const required = ALL_KNOWLEDGE_SOURCES.find((source) => source.id === id)?.requires;
+  const required = requiredBy(id);
   return normaliseDisabledSources(
-    disabled.filter((item) => item !== id && item !== required),
+    normaliseDisabledSources(disabled).filter((item) => item !== id && item !== required),
   );
 };
 

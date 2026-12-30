@@ -10,13 +10,13 @@ import {
   withFeature,
 } from "./feature-switch-view";
 import { type FeatureStores, NO_CHOICES, storesFromRow } from "./feature-switches";
-import { KNOWLEDGE_SOURCE_IDS, type KnowledgeSourceId } from "./knowledge-sources";
+import { type KnowledgeSourceId, SWITCHED_SOURCE_IDS } from "./knowledge-sources";
 
 const availability = (
   missing: readonly KnowledgeSourceId[] = [],
 ): FeatureViewFacts["availability"] =>
   Object.fromEntries(
-    KNOWLEDGE_SOURCE_IDS.map((id) => [
+    SWITCHED_SOURCE_IDS.map((id) => [
       id,
       missing.includes(id)
         ? { available: false, note: "Not set up" }
@@ -198,6 +198,31 @@ describe("what the server allows caps every switch", () => {
     );
 
     expect(place("none", false)).toMatchObject({ group: "chat", on: false });
+  });
+
+  test("disease figures turned on where they are imported are off, and ask, online", () => {
+    const online: FeatureViewFacts = { ...FACTS, gbd: "remote" };
+    const here = withFeature(NO_CHOICES, "disease-figures", true, FACTS);
+    expect(rowOf(here, "disease-figures")).toMatchObject({ on: true, isDefault: false });
+
+    // The imported figures are deleted and the server would ask IHME.
+    const later = rowOf(here, "disease-figures", online);
+    expect(later).toMatchObject({ on: false, partly: false, unavailable: null });
+    expect(later.confirmOn).toStartWith(
+      "Turn on World disease figures? Sent to the IHME",
+    );
+
+    // After that second yes it is on in both places, and off means off in both.
+    const asked = withFeature(here, "disease-figures", true, online);
+    expect(rowOf(asked, "disease-figures", online)).toMatchObject({
+      on: true,
+      partly: false,
+    });
+    expect(rowOf(asked, "disease-figures").on).toBe(true);
+    for (const facts of [FACTS, online]) {
+      const off = withFeature(asked, "disease-figures", false, facts);
+      expect(off.disabledSources).toEqual(NO_CHOICES.disabledSources);
+    }
   });
 
   test("a group's count line adds up with the rows under it", () => {

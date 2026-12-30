@@ -20,6 +20,8 @@ import type { GbdInput } from "./input";
 import { normalizeGbdResult, type GbdRow } from "./normalize";
 
 export type GbdToolPorts = {
+  /** False when no GBD server is set up, so a question has nowhere to go. */
+  readonly configured: () => boolean;
   readonly callQuery: (question: string) => Promise<unknown>;
   /** Writes the call to the disclosure ledger (#140) before it is sent. */
   readonly recordDisclosure: RecordDisclosure;
@@ -27,12 +29,11 @@ export type GbdToolPorts = {
   readonly database: () => PrismaClient;
 };
 
-const defaultCallQuery = async (question: string): Promise<unknown> => {
-  if (!gbdEnv()) throw new Error("gbd-not-configured");
-  return callTool(GBD_MCP_TOOL, { question });
-};
+const defaultCallQuery = (question: string): Promise<unknown> =>
+  callTool(GBD_MCP_TOOL, { question });
 
 export const defaultGbdToolPorts = (): GbdToolPorts => ({
+  configured: () => gbdEnv() !== null,
   callQuery: defaultCallQuery,
   recordDisclosure,
   append,
@@ -57,36 +58,43 @@ export const gbdDisclosure = (scope: SessionScope, question: string): Disclosure
   synthetic: scope.mode === "synthetic",
 });
 
+/** Records the question in the ledger, then asks the server; rows or a marker. */
+const askServer = async (
+  scope: SessionScope,
+  input: GbdInput,
+  ports: GbdToolPorts,
+): Promise<GbdRow[] | { readonly error: string }> => {
+  // Nothing can leave, so the ledger must not say that something did.
+  if (!ports.configured()) return { error: "gbd-not-configured" };
+  const question = composeGbdQuestion(input);
+  try {
+    await ports.recordDisclosure(gbdDisclosure(scope, question));
+  } catch {
+    return { error: "gbd-not-recorded" };
+  }
+  try {
+    const raw = await ports.callQuery(question);
+    return normalizeGbdResult(raw, input, GBD_RELEASE_YEAR);
+  } catch {
+    // A marker only: the error text can carry connector URLs or response bodies.
+    return { error: "gbd-call-failed" };
+  }
+};
+
 /**
  * Looks up one GBD estimate. The question is written to the disclosure
  * ledger first; when that fails the server is not called and the tool
- * returns no rows, marked `gbd-not-recorded`.
+ * returns no rows, marked `gbd-not-recorded`. With no server set up nothing
+ * is written there and nothing is asked: no rows, marked `gbd-not-configured`.
+ * Every call is audited, whatever came of it.
  */
 export const runGbdPopulation = async (
   scope: SessionScope,
   input: GbdInput,
   ports: GbdToolPorts = defaultGbdToolPorts(),
 ): Promise<GbdRow[]> => {
-  let rows: GbdRow[] = [];
-  let result: unknown = [];
-  const question = composeGbdQuestion(input);
-  const recorded = await ports.recordDisclosure(gbdDisclosure(scope, question)).then(
-    () => true,
-    () => false,
-  );
-  if (!recorded) {
-    result = { error: "gbd-not-recorded" };
-  } else {
-    try {
-      const raw = await ports.callQuery(question);
-      rows = normalizeGbdResult(raw, input, GBD_RELEASE_YEAR);
-      result = rows;
-    } catch {
-      // A marker only: the error text can carry connector URLs or response bodies.
-      rows = [];
-      result = { error: "gbd-call-failed" };
-    }
-  }
+  const result = await askServer(scope, input, ports);
+  const rows = Array.isArray(result) ? result : [];
 
   await ports.append(ports.database(), {
     actor: scope.actor,
