@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { parseManifest } from "./manifest";
-import { partlyShown, ScanViewer } from "./scan-viewer";
+import { loadOf, outlinesNote, partlyShown, ScanViewer, sliceNote } from "./scan-viewer";
 import { phantomManifest } from "./phantom";
 import { ScanScreen, ScansOffScreen } from "./scan-screen";
 import {
@@ -115,6 +115,22 @@ describe("while CT scans are off", () => {
     expect(out).toContain('href="/customize/settings"');
     expect(out).not.toContain("/api/scans/");
     expect(out).not.toContain(NO_SCAN_HEADING);
+  });
+});
+
+describe("a slice that is not shown", () => {
+  const note = (status: number) => sliceNote(loadOf({ status, ok: status === 200 }));
+
+  test("in a page left open, one refused by the switch says that CT scans are off", () => {
+    expect(note(403)).toBe("CT scans are switched off in Settings.");
+    expect(note(403)).not.toContain("still work");
+    expect(outlinesNote(loadOf({ status: 403, ok: false }))).toBe(note(403));
+  });
+
+  test("a bad checksum and a missing file keep their own words", () => {
+    expect(note(409)).toContain("does not match its checksum");
+    expect(note(404)).toContain("could not be loaded");
+    expect(note(200)).toBeNull();
   });
 });
 
