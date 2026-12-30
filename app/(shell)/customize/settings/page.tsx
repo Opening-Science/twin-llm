@@ -16,7 +16,7 @@ import { SETTING_DEFAULTS } from "@/features/settings/settings-view";
 import { lockedScreen } from "@/features/vault/page-gate";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
-import { gbdEnv, serverEnv } from "@/infrastructure/env";
+import { gbdEnv, serverEnv, servicesSetUp } from "@/infrastructure/env";
 import { loadFeatureChoices } from "@/infrastructure/feature-switch-store";
 import { genomeChatPermit, vcfVariantsChatPermit } from "@/infrastructure/genome-gate";
 import { importedDataChatPermit } from "@/infrastructure/imported-data-gate";
@@ -70,6 +70,7 @@ export default async function CustomizeSettingsPage() {
           importedChat: importedDataChatPermit().ok,
         }),
         gbd,
+        setUp: servicesSetUp(),
         activeConsents: consents.filter((consent) => isActiveAt(consent, now)).length,
         dataModeSentence: dataModeSentence(mode),
         howToSwitch: HOW_TO_SWITCH,

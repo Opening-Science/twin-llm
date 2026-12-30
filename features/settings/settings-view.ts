@@ -37,6 +37,8 @@ export type SettingsFacts = Readonly<{
   availability: FeatureViewFacts["availability"];
   /** Where chat would take the disease figures from. */
   gbd: FeatureViewFacts["gbd"];
+  /** Whether voice and the statistics service have their settings here. */
+  setUp: FeatureViewFacts["setUp"];
   /** Learning uses consented to now; always 0 in synthetic mode. */
   activeConsents: number;
   dataModeSentence: string;
@@ -84,6 +86,7 @@ export const featureFacts = (facts: SettingsFacts): FeatureViewFacts => ({
   signedIn: facts.signedIn,
   availability: facts.availability,
   gbd: facts.gbd,
+  setUp: facts.setUp,
 });
 
 /** The feature switches as Settings draws them. */
@@ -93,7 +96,7 @@ export const settingsFeatureGroups = (
 ): readonly FeatureGroupView[] => featureGroupViews(state, featureFacts(facts));
 
 export const FEATURES_INTRO =
-  "A feature that is off is left out of every chat answer and skill run. A skill can only narrow these, never widen them. Your genome, your imported files and everything under \u201cGoes online\u201d stay off until you turn them on, and turning one on asks you to confirm first.";
+  "A feature that is off is left out of every chat answer and skill run. A skill can only narrow these, never widen them. Your genome, your imported files and every online lookup stay off until you turn them on, and turning one on asks you to confirm first. Usage statistics start on where this server is set up to send them.";
 
 const fixedRows = (facts: SettingsFacts): readonly SettingRow[] => [
   {

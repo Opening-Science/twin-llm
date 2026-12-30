@@ -40,6 +40,9 @@ import {
 
 export type SourceAvailability = Readonly<{ available: boolean; note: string | null }>;
 
+/** Whether a service behind a switch has its settings here, not whether it answers now. */
+export type ServicesSetUp = Readonly<{ voice: boolean; statistics: boolean }>;
+
 /** What this server allows, read once on the server. */
 export type FeatureViewFacts = Readonly<{
   limits: ServerLimits;
@@ -47,6 +50,8 @@ export type FeatureViewFacts = Readonly<{
   availability: Readonly<Record<KnowledgeSourceId, SourceAvailability>>;
   /** Where chat would take the disease figures from (`gbd-source.ts`). */
   gbd: GbdSource;
+  /** Services a switch needs that whoever runs this server sets up. */
+  setUp: ServicesSetUp;
 }>;
 
 export type FeatureRow = Readonly<{
@@ -89,6 +94,31 @@ const NOT_HERE = "Not available on this server.";
 const SIGN_IN = "Sign in to change this.";
 const WEBSITE_ONLY = "On the website only, not in the Mac app.";
 
+/** Usage statistics is no public lookup, so local-only mode has its own words for it. */
+const STATISTICS_LOCAL_ONLY_NOTE =
+  "Off on this server: local-only mode sends no statistics.";
+
+/** True when local-only mode is the reason, not something still to be set up. */
+export const offInLocalOnly = (row: Pick<FeatureRow, "unavailable">): boolean =>
+  row.unavailable === LIVE_SOURCES_LOCAL_ONLY_NOTE ||
+  row.unavailable === STATISTICS_LOCAL_ONLY_NOTE;
+
+const notAllowedNote = (feature: FeatureSwitch): string => {
+  if (feature.need === "website") return WEBSITE_ONLY;
+  return feature.id === "usage-statistics"
+    ? STATISTICS_LOCAL_ONLY_NOTE
+    : LIVE_SOURCES_LOCAL_ONLY_NOTE;
+};
+
+/** Why a service behind a switch cannot be used here; null when it can, or needs none. */
+const notSetUpNote = (id: FeatureId, setUp: ServicesSetUp): string | null => {
+  if (id === "voice" && !setUp.voice) return "Voice is not set up on this server.";
+  if (id === "usage-statistics" && !setUp.statistics) {
+    return "Not set up on this server, so no statistics are sent.";
+  }
+  return null;
+};
+
 type Reading = Readonly<{ on: boolean; partly: boolean; unavailable: string | null }>;
 
 const UNUSED: Omit<Reading, "unavailable"> = { on: false, partly: false };
@@ -107,10 +137,11 @@ const read = (
   if (!serverAllows(feature.id, facts.limits)) {
     return {
       ...UNUSED,
-      unavailable:
-        feature.need === "website" ? WEBSITE_ONLY : LIVE_SOURCES_LOCAL_ONLY_NOTE,
+      unavailable: notAllowedNote(feature),
     };
   }
+  const missing = notSetUpNote(feature.id, facts.setUp);
+  if (missing !== null) return { ...UNUSED, unavailable: missing };
   const { holder } = feature;
   switch (holder.by) {
     case "knowledge-sources": {
@@ -142,7 +173,18 @@ const read = (
   }
 };
 
+/**
+ * What the statistics events carry: `analytics-events.ts` and
+ * `features/chat/generation-analytics.ts` on the server, and
+ * `features/analytics/analytics-privacy.ts` in the browser. Keep them in step.
+ */
+const STATISTICS_DETAILS: readonly string[] = [
+  "Sent to PostHog: for each question your account ID, the chat's ID, the models, their timing and counts, and whether wearable or scan data was used. Where page statistics are set up, also your browser's details and the addresses of the pages you open, which can name the organ, scan or synthetic person shown.",
+  "Never sent: the text of a question or an answer, or a measured value.",
+];
+
 const details = (feature: FeatureSwitch): readonly string[] => {
+  if (feature.id === "usage-statistics") return STATISTICS_DETAILS;
   const { holder } = feature;
   if (holder.by !== "live-source") return [];
   const source = LIVE_SOURCES.find((candidate) => candidate.id === holder.id);

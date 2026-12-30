@@ -258,7 +258,7 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     id: "skills",
     group: "chat",
     label: "Skills",
-    line: "Offer the ready-made skills and your own in the / list.",
+    line: "Run the ready-made skills and your own from the / list and in scheduled tasks.",
     initial: true,
     guarded: false,
     holder: CHOICES,
@@ -276,7 +276,7 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     id: "voice",
     group: "chat",
     label: "Voice",
-    line: "Speak a question and have answers read aloud, by the speech service on this machine.",
+    line: "Speak a question to the speech service on this machine, and have answers read aloud by a voice on your device.",
     initial: true,
     guarded: false,
     holder: CHOICES,
@@ -305,7 +305,7 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     id: "usage-statistics",
     group: "online",
     label: "Usage statistics",
-    line: "Send scrubbed page and answer events to the statistics service, when this server is set up for it.",
+    line: "Send how TwinLLM is used to PostHog, a statistics service.",
     initial: true,
     guarded: true,
     holder: CHOICES,
@@ -439,7 +439,12 @@ export const featureSwitch = (id: FeatureId): FeatureSwitch => {
  * The switches held by the list of choices whose feature asks the server
  * check. Add an id here in the change that makes its feature ask.
  */
-const ASKED_CHOICES: ReadonlySet<FeatureId> = new Set(["suggested-questions"]);
+const ASKED_CHOICES: ReadonlySet<FeatureId> = new Set([
+  "skills",
+  "suggested-questions",
+  "voice",
+  "usage-statistics",
+]);
 
 /**
  * Whether Get started and Settings show a switch. A switch appears only once

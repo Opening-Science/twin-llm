@@ -1,7 +1,7 @@
 # Feature switches
 
 One list of every feature a person can switch on or off, one place to store what they
-changed, and one check on the server. Get started and Settings show 11 of the 33 switches.
+changed, and one check on the server. Get started and Settings show 14 of the 33 switches.
 The others, and what menus and search do with a feature that is off, follow in later steps,
 one group at a time, so that a switch appears only once it really stops the work behind it.
 
@@ -50,7 +50,7 @@ read behind it. That route asks through `featureAllowedOnceRead`, which also ans
 when the choices cannot be read, because the questions are built from a read of the
 person's own data. The three voice routes (`features/voice/`) ask for "Voice" the same way,
 because a recording is the person's own speech: off means that the speech service is not
-asked and no recording is read. That switch is not on screen yet.
+asked and no recording is read.
 
 "Usage statistics" is asked before anything is sent (`infrastructure/usage-statistics.ts`),
 and a switch that cannot be read counts as off:
@@ -61,9 +61,8 @@ and a switch that cannot be read counts as off:
 - **In the browser.** The root layout asks for whoever opens the page, and only where the
   server is set up for browser statistics. Off means the statistics client is never
   started. When a page learns of the change while it is open, it drops every event and the
-  client's own refresh stops. A second open tab learns of it when it is reloaded.
-
-That switch is not on screen yet either.
+  client's own refresh stops. Saving any switch of the new column refreshes the open page,
+  so it learns at once; a second open tab learns of it when it is reloaded.
 
 - **A server setting still wins.** A switch can narrow what the server allows, never widen
   it. In local-only mode PubMed, Ensembl and Usage statistics are off whatever was chosen,
@@ -80,8 +79,7 @@ way, because every task runs a skill. Old answers stay readable, the built-in `/
 stay, and so do the specialists, whose built-in skills are part of them. Skills can still
 be read and edited under Customize, and the form for a new task still lists them. This
 switch is asked through `featureAllowedOnceRead` too, so one that cannot be read counts as
-off: a person's own skill is text they wrote, and it goes to the model. It is not on
-screen yet.
+off: a person's own skill is text they wrote, and it goes to the model.
 
 ## Where the switches show
 
@@ -92,11 +90,12 @@ features are on. Every switch has its name and one plain line; a lookup also say
 receives what and what is never sent.
 
 - **Only switches that stop work are shown.** Today those are the ten that name an older
-  store and "Suggested questions", in three groups: "Your health data" (Imported files,
+  store and four of the new column, in three groups: "Your health data" (Imported files,
   Genome), "What chat may use" (Your wearable readings, Twin notes, Medical guidelines,
-  Research notes and stored papers, World disease figures, Synthetic cohort, Suggested
-  questions) and "Goes online" (PubMed, Ensembl). A switch kept in the new column joins them
-  in the step that makes its feature ask the list (`ASKED_CHOICES`).
+  Research notes and stored papers, World disease figures, Synthetic cohort, Skills,
+  Suggested questions, Voice) and "Goes online" (PubMed, Ensembl, Usage statistics). A
+  switch kept in the new column joins them in the step that makes its feature ask the list
+  (`ASKED_CHOICES`).
 - **Turning on the riskier way asks first.** Imported files, Genome, PubMed and Ensembl
   ask in words before they turn on. Turning anything off needs no question.
 - **A switch over two sources.** On screen it shows on while either source is on, with
@@ -104,7 +103,11 @@ receives what and what is never sent.
   `featureOn` counts it as on only when both are, so a gate holds back.) Turning it off
   turns both off; turning it on turns both on. A source this server cannot use is neither
   counted nor changed.
+- **Usage statistics starts on**, unlike the lookups in its group, and both pages say so.
+  Its row names what PostHog receives and what is never sent.
 - **What this server cannot use.** Settings shows the row as Unavailable with the reason.
+  Voice needs `VOICE_SIDECAR_URL` and Usage statistics needs `NEXT_PUBLIC_POSTHOG_KEY`
+  (`servicesSetUp` in `infrastructure/env.ts`); neither service is asked for this.
   Get started leaves it out and says, in one line, that more will show once set up.
 - **World disease figures follow the chat.** The switch can be used whenever chat would use
   the figures: when they are imported on this machine, or, in synthetic mode only, when a
