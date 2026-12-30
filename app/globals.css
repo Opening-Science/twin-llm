@@ -1941,39 +1941,48 @@
     @apply bg-border mx-auto mb-2 block h-1 w-10 shrink-0 rounded-full;
   }
 
-  /* ── The prompt bar on a phone (docs/phone-view.md) ── Below lg one row:
-     +, the box and Send, in a rounded bar. The controls sit behind + in the
-     ask sheet; a changed setting shows as a quiet chip above the bar. From
-     lg none of this shows and the desktop bar is as it was. */
+  /* ── The prompt bar (docs/phone-view.md) ── On every screen one row: +, the
+     box and Send, in a rounded bar. The controls sit behind +, in a sheet
+     below lg and a dropdown from it; a changed mode or
+     effort shows as a quiet chip above the bar. */
   .prompt-form {
-    @apply rounded-xl max-lg:gap-1 max-lg:rounded-[1.625rem] max-lg:p-1.5;
+    @apply rounded-[1.625rem] p-1.5 lg:rounded-[1.875rem] lg:p-2.5;
   }
   .prompt-form button[type="submit"] {
-    @apply max-lg:relative max-lg:size-10 max-lg:rounded-full max-lg:after:absolute max-lg:after:-inset-0.5 max-lg:after:content-[""];
+    @apply relative after:absolute after:-inset-0.5 after:content-[""];
   }
   .ask-plus {
-    @apply border-input hover:bg-muted text-foreground relative inline-flex size-10 shrink-0 items-center justify-center rounded-full border transition-colors after:absolute after:-inset-0.5 after:content-[""] lg:hidden;
+    @apply border-input hover:bg-muted text-foreground relative inline-flex size-10 shrink-0 items-center justify-center rounded-full border transition-colors after:absolute after:-inset-0.5 after:content-[""];
   }
   .ask-chips {
-    @apply mb-2 flex flex-wrap gap-1.5 self-start rounded-full text-left lg:hidden;
+    @apply mb-2 flex flex-wrap gap-1.5 self-start rounded-full text-left;
   }
   .ask-chip {
     @apply bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-xs;
   }
-  .ask-sheet {
-    @apply flex flex-col gap-1;
+  /* The menu behind +, in the dropdown and in the sheet (ask-menu.tsx). */
+  .ask-menu {
+    @apply relative flex min-h-0 flex-1 flex-col gap-2;
+  }
+  .ask-menu-header {
+    @apply flex min-h-9 shrink-0 items-center gap-1 pe-11 pointer-coarse:min-h-11;
+  }
+  .ask-menu-close {
+    @apply text-muted-foreground hover:bg-muted hover:text-foreground absolute end-0 top-0 grid size-9 place-items-center rounded-md transition-colors pointer-coarse:size-11;
+  }
+  .ask-menu-panel {
+    @apply min-h-0 overflow-y-auto px-3;
   }
   .ask-row {
-    @apply border-border flex min-h-12 items-center justify-between gap-3 border-b py-1 text-[0.9375rem];
+    @apply text-foreground hover:bg-muted flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-left text-[0.9375rem] transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
-  .ask-row > button,
-  .ask-row-action {
-    @apply text-foreground hover:bg-muted min-h-11 rounded-full px-3 text-sm font-medium disabled:opacity-50;
+  /* The dropdown on a wide screen used with a mouse: the same rows, closer. */
+  @media (width >= 64rem) and (pointer: fine) {
+    .ask-row {
+      @apply min-h-10 text-sm;
+    }
   }
-  .ask-row > button[data-slot="popover-trigger"] {
-    @apply border-input border;
-  }
-  /* ── end of the prompt bar on a phone ── */
+  /* ── end of the prompt bar ── */
 
   /* ── Health map (docs/health-map.md) ── a row of views, the drawing and the
      plain list of links: side by side from lg, the list under the drawing on

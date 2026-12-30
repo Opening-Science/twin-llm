@@ -207,8 +207,8 @@ touch screens cannot hover.
   (`rounded-full`); small framed items inside a card (a figure, a row) 10 px
   (`rounded-lg`); popovers and menus 14 px (`rounded-xl`); **every card 20 px**
   (`rounded-card`, which `.surface` and `Card` give). Framed things that are
-  not cards keep 14 px: the prompt box, toasts, the activity panel and the
-  replay bar.
+  not cards keep 14 px: toasts, the activity panel and the replay bar. The
+  prompt box is one row with round ends, so its round buttons sit evenly in it.
 - **Shadow:** one soft shadow, `shadow-float`, only under things that float
   above the page: popovers, menus, sheets, the buttons on the picture. Never on
   cards. In dark mode the lighter popover background and the border do the job.
