@@ -7,12 +7,14 @@ import {
   FEATURE_SWITCHES,
   featureChosen,
   featureOn,
+  featureShown,
   featuresOff,
   featuresOfGroup,
   featureSwitch,
   groupOnCount,
   isFeatureId,
   NO_CHOICES,
+  normaliseFeatureChoices,
   serverAllows,
   setFeature,
   storedFromChoices,
@@ -40,6 +42,30 @@ describe("the list of feature switches", () => {
     expect(kept).toHaveLength(23);
     // Today every one of them is simply there, so each starts on.
     expect(kept.every((feature) => feature.initial)).toBe(true);
+  });
+
+  test("a switch of the new list shows only once its feature asks the check", () => {
+    const shown = FEATURE_SWITCHES.filter(featureShown);
+    expect(shown).toHaveLength(11);
+    expect(
+      shown
+        .filter((feature) => feature.holder.by === "choices")
+        .map((feature) => feature.id),
+    ).toEqual(["suggested-questions"]);
+  });
+
+  test("stored entries are cleaned: one per switch, the last wins, unknown ones go", () => {
+    expect(
+      normaliseFeatureChoices([
+        "lab:off",
+        "kiosk:off",
+        "kiosk:on",
+        "guidelines:off",
+        "gone:on",
+        7,
+      ]),
+    ).toEqual(["kiosk:on", "lab:off"]);
+    expect(normaliseFeatureChoices(null)).toEqual([]);
   });
 
   test("every switch has a name and one plain line that ends as a sentence", () => {

@@ -16,6 +16,7 @@ const DEFAULTS: SwitchChoices = {
   disabledSources: OPT_INS_OFF,
   liveSources: [],
   twinNotesOff: false,
+  featureChoices: [],
 };
 
 const SENT: SentAnswers = {
@@ -25,6 +26,7 @@ const SENT: SentAnswers = {
   disabledSources: OPT_INS_OFF,
   liveSources: [],
   twinNotesOff: false,
+  featureChoices: [],
 };
 
 /** Runs one save against stored switches; says what was audited and stored, in order. */
@@ -85,6 +87,32 @@ describe("saving the first-run flow", () => {
     expect(saved?.twinNotesOff).toBe(true);
   });
 
+  test("a changed switch of the new list writes one audit row and is stored", async () => {
+    const { audited, order, saved } = await save(DEFAULTS, {
+      answers: { ...SENT, featureChoices: ["suggested-questions:off"] },
+      loaded: DEFAULTS,
+    });
+    expect(audited).toEqual([
+      { setting: "feature-switches", value: ["suggested-questions:off"] },
+    ]);
+    expect(order).toEqual(["audit", "store"]);
+    expect(saved?.featureChoices).toEqual(["suggested-questions:off"]);
+  });
+
+  test("a page that leaves the new list out keeps what is stored", async () => {
+    const stored = { ...DEFAULTS, featureChoices: ["suggested-questions:off"] };
+    const { featureChoices: _sent, ...older } = SENT;
+    const { featureChoices: _known, ...knew } = DEFAULTS;
+    for (const loaded of [undefined, knew]) {
+      const { audited, saved } = await save(stored, {
+        answers: older,
+        ...(loaded === undefined ? {} : { loaded }),
+      });
+      expect(audited).toEqual([]);
+      expect(saved?.featureChoices).toEqual(["suggested-questions:off"]);
+    }
+  });
+
   test("a page loaded before saves carried what it knew is taken as sent", async () => {
     const { audited, saved } = await save(
       { ...DEFAULTS, liveSources: ["pubmed"] },
@@ -101,6 +129,7 @@ describe("saving the first-run flow", () => {
       disabledSources: ["guidelines", ...OPT_INS_OFF],
       liveSources: ["pubmed"],
       twinNotesOff: true,
+      featureChoices: ["suggested-questions:off"],
     };
     const { audited, saved } = await save(stored, { answers: SENT, loaded: DEFAULTS });
     expect(audited).toEqual([]);
@@ -199,6 +228,27 @@ describe("saves in a row from one page", () => {
 });
 
 describe("merging this page's changes into the stored switches", () => {
+  const OFF = ["suggested-questions:off"];
+  const ON = ["suggested-questions:on"];
+  const merged = (
+    stored: readonly string[],
+    loaded: readonly string[],
+    sent: readonly string[],
+  ) =>
+    mergeSwitches({
+      stored: { ...DEFAULTS, featureChoices: stored },
+      loaded: { ...DEFAULTS, featureChoices: loaded },
+      sent: { ...DEFAULTS, featureChoices: sent },
+    }).featureChoices;
+
+  test("a switch of the new list: this page's change wins, and only its change", () => {
+    expect(merged(OFF, OFF, ON)).toEqual(ON);
+    expect(merged(ON, [], OFF)).toEqual(OFF);
+    // Changed on Settings since this page loaded, untouched here.
+    expect(merged(OFF, ON, ON)).toEqual(OFF);
+    expect(merged(["kiosk:off"], [], OFF)).toEqual([...OFF, "kiosk:off"]);
+  });
+
   test("turning a source back on here removes it, and leaves the others alone", () => {
     const loaded: SwitchChoices = {
       ...DEFAULTS,
