@@ -1051,9 +1051,13 @@ and the events are folded, and the fold names the groups it holds, such as "refu
 - **Sent, and what is not.** A look-up on PubMed, Ensembl or the IHME server writes its
   own event for every call, also one that was refused or answered from the cache, so that
   event is "Reference" and reads "asked for". What really went out has a second event,
-  `disclosure.public-lookup` or `disclosure.remote-tool`, and that one is "Sent". A
-  request to a hosted model or a remote embedding writes the same name when it was
-  stopped, so it is "Sent or stopped"; "What left this machine" says which.
+  `disclosure.public-lookup` or `disclosure.remote-tool`, and that one is "Sent". For the
+  IHME server this holds since the ledger (#345): TwinLLM 0.1.0 asked it and wrote only
+  the look-up's own event, so an event from then cannot tell. A request to a hosted model
+  or a remote embedding writes the same name when it was stopped, so it is "Sent or
+  stopped"; "What left this machine" says which. `disclosure.export-file` is written only
+  for a stopped export and is "Refused"; `disclosure.ark-release` is a report that came
+  in and is "Read".
 - **What it does not show**, said on the page: the first point in sight, the others
   folded.
   - A read by another program on this computer, such as a database tool or a coding
@@ -1063,6 +1067,7 @@ and the events are folded, and the fold names the groups it holds, such as "refu
     model ran over other people's records in the person's chat is.
   - A chat question refused before it starts may have read the wearable summary, and
     writes no entry. No model got it.
+  - TwinLLM 0.1.0 had no ledger. An IHME look-up asked for with it may have been sent.
   - The chain can be checked for changes and cuts (`verify-cli.ts --check`, the Lab cards
     and the anchors of 2.6). Nothing yet shows that it is complete: that every read wrote
     its row.

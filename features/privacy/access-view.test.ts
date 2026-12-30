@@ -329,6 +329,8 @@ describe("what the record cannot show is said in words", () => {
     // A chat's wearable summary has a row (#464), unless the question was refused.
     expect(text).not.toContain("is not listed yet");
     expect(text).toContain("refused before it starts");
+    // Before the ledger (#345) a lookup that went out left only its own event.
+    expect(text).toContain("TwinLLM 0.1.0 had no list of what left this machine");
     expect(text).toContain("cannot yet be shown to be complete");
     expect(text).toContain("under your sign-in");
     expect(text).toContain("under another sign-in is not in it");

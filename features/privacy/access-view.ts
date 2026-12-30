@@ -122,6 +122,7 @@ export const ACCESS_MAIN_LIMIT =
 export const ACCESS_LIMITS: readonly string[] = [
   "The list holds what was done under your sign-in. A read of your data under another sign-in is not in it. A tool the model ran over other people's records in your chat is.",
   "If a chat question is refused before it starts, your wearable summary may have been read without an entry. No model received it.",
+  "TwinLLM 0.1.0 had no list of what left this machine. A world disease figures lookup asked for with it may have been sent.",
   "The record can be checked for changes and cuts. It cannot yet be shown to be complete.",
 ];
 
@@ -368,7 +369,8 @@ const family = (tool: string): AccessDescription | null => {
     return { group: "Other", who: APP, what: `Chat: ${words(after(tool, "chat."))}` };
   }
   // The remote IHME server; figures imported here are named in `EXACT`. Written
-  // for every call; a question that went out also has `disclosure.remote-tool`.
+  // for every call; since #345 a question that went out also has
+  // `disclosure.remote-tool`. An older event cannot tell (`ACCESS_LIMITS`).
   if (tool.startsWith("gbd.")) {
     return {
       group: "Reference",
