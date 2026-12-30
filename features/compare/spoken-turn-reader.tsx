@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 import type { TurnState } from "./conversation";
 import { type SpokenAnswer, spokenAnswer, type SpokenTurn } from "./spoken-turn";
-import type { UncheckedAnswers } from "./unchecked-answers";
+import { type UncheckedAnswers, wordsToSpeak } from "./unchecked-answers";
 import { useVoice } from "./voice-context";
 
 /**
@@ -37,7 +37,11 @@ export const SpokenTurnReader = ({
     if (!on || spoken === null || found === null) return;
     if (readFor.current === spoken.index) return;
     readFor.current = spoken.index;
-    speak(found.id, found.text, spoken.language);
+    speak(
+      found.id,
+      wordsToSpeak(found.text, found.unchecked, spoken.language),
+      spoken.language,
+    );
     answered.current?.(found);
   }, [on, spoken, found, speak]);
 
