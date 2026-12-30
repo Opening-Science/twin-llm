@@ -1,3 +1,4 @@
+import { normaliseFeatureChoices } from "@/infrastructure/feature-switches";
 import { normaliseDisabledSources } from "@/infrastructure/knowledge-sources";
 import { normaliseLiveSources } from "@/infrastructure/live-sources";
 import {
@@ -19,13 +20,14 @@ import { normaliseAnswers, type OnboardingAnswers } from "./onboarding-steps";
 
 export type SwitchChoices = Pick<
   OnboardingAnswers,
-  "disabledSources" | "liveSources" | "twinNotesOff"
+  "disabledSources" | "liveSources" | "twinNotesOff" | "featureChoices"
 >;
 
 export const switchChoices = (answers: SwitchChoices): SwitchChoices => ({
   disabledSources: answers.disabledSources,
   liveSources: answers.liveSources,
   twinNotesOff: answers.twinNotesOff,
+  featureChoices: answers.featureChoices,
 });
 
 /** The stored list with only this page's additions and removals applied. */
@@ -55,6 +57,10 @@ export const mergeSwitches = (
     ),
     twinNotesOff:
       sent.twinNotesOff === loaded.twinNotesOff ? stored.twinNotesOff : sent.twinNotesOff,
+    // A switch changed here is added after its stored entry, and the last entry wins.
+    featureChoices: normaliseFeatureChoices(
+      mergeList(stored.featureChoices, loaded.featureChoices, sent.featureChoices),
+    ),
   };
 };
 
@@ -89,12 +95,15 @@ export type SentAnswers = Readonly<{
   liveSources: readonly string[];
   /** Left out by a page loaded before this switch existed. */
   twinNotesOff?: boolean;
+  /** Left out by a page loaded before these switches were shown. */
+  featureChoices?: readonly string[];
 }>;
 
 export type SentSwitches = Readonly<{
   disabledSources: readonly string[];
   liveSources: readonly string[];
   twinNotesOff: boolean;
+  featureChoices?: readonly string[];
 }>;
 
 export type OnboardingSavePorts = Readonly<{
@@ -119,6 +128,7 @@ export const saveFlowAnswers = async (
   const cleaned = normaliseAnswers({
     ...input.answers,
     twinNotesOff: input.answers.twinNotesOff ?? stored.twinNotesOff,
+    featureChoices: input.answers.featureChoices ?? stored.featureChoices,
   });
   const merged: OnboardingAnswers =
     input.loaded === undefined
@@ -158,6 +168,11 @@ export const saveFlowAnswers = async (
             setting: "live-sources",
             before: stored.liveSources,
             after: answers.liveSources,
+          },
+          {
+            setting: "feature-switches",
+            before: stored.featureChoices,
+            after: answers.featureChoices,
           },
         ]),
         ...notesChange,

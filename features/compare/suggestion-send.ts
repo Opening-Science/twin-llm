@@ -70,7 +70,10 @@ const lowerFirst = (text: string): string => {
 };
 
 /**
- * The subject a typed question is bound to: the thread's, else the chips'.
+ * The subject a typed question is bound to: the thread's, else the chips',
+ * else the one the page was opened for ("Ask about this subject"). The last
+ * keeps that person when no chip names them: the suggestions are still loading,
+ * could not be read, or are switched off.
  * Only in a synthetic chat; a personal question never gets the "For
  * synthetic subject" lead, whatever the suggestions route sent.
  */
@@ -78,7 +81,9 @@ export const leadSubject = (
   synthetic: boolean,
   threadSubjectRef: string | undefined,
   chipSubject: string | null,
-): string | null => (synthetic ? (threadSubjectRef ?? chipSubject) : null);
+  askedSubjectRef?: string,
+): string | null =>
+  synthetic ? (threadSubjectRef ?? chipSubject ?? askedSubjectRef ?? null) : null;
 
 /**
  * A typed question in a synthetic chat is about the person on screen: the

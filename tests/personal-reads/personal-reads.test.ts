@@ -235,6 +235,7 @@ const syncRoute = (provider: WearableSyncProvider): Audited => ({
       provider,
       isConfigured: () => true,
       ...signedIn,
+      isConnected: async () => true,
       sync: syncedSummary(record),
       auditPersonalRead: auditPersonalRead(record.append),
       recordDisclosure: ledger(record),
@@ -299,6 +300,7 @@ const CONNECTION_ONLY =
 
 /** Reasons a route answers while the data is locked (#142). */
 const OPEN_NOT_PERSONAL = "reads nothing personal";
+const OPEN_OWN_SWITCHES = "reads only the person's own feature switches";
 const OPEN_CONNECTION = "says only whether a service is linked";
 const OPEN_OAUTH = "starts or ends a link; stores or removes tokens only";
 const OPEN_CALLBACK =
@@ -513,16 +515,16 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
     why: "a write of what the person confirmed; its handler writes memory.note.write",
   },
   "POST /api/chat": {
-    kind: "open",
-    why: "tool reads are audited per call, and BodyLoop context writes vitronic.chat.summary, but the Oura, Whoop and Google Health summaries put in the prompt in personal mode write no row yet",
+    kind: "elsewhere",
+    why: "tool reads are audited per call, BodyLoop context writes vitronic.chat.summary, and a turn with any summary writes wearable.sources.<sources> before the model is called (features/chat/start-answer.test.ts, chat-route-data-mode.test.ts); a turn refused before it starts has read the summary and writes none, and no model got it",
   },
   "POST /api/chat/stop": {
     kind: "exempt",
     why: "reads whose turn it is and ends a running answer; the answer's own stream writes chat.stop",
   },
   "POST /api/chat/incognito": {
-    kind: "open",
-    why: "the same wearable context as /api/chat, through the same start",
+    kind: "elsewhere",
+    why: "the same wearable context as /api/chat, through the same start, with the same row (features/chat/incognito-chat.test.ts) and the same gap for a refused turn",
   },
   "GET /api/chat/suggestions": {
     kind: "elsewhere",
@@ -790,17 +792,17 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
     why: NOT_PERSONAL,
   },
   "GET /api/voice/status": {
-    whileLocked: OPEN_NOT_PERSONAL,
+    whileLocked: OPEN_OWN_SWITCHES,
     kind: "exempt",
-    why: "says whether the speech sidecar answers; no personal data",
+    why: "says whether the speech sidecar answers and the person's own Voice switch is on; no health data",
   },
   "POST /api/voice/transcribe": {
     kind: "exempt",
-    why: "passes a recording to the speech sidecar on this machine and returns its text; reads no stored data and keeps nothing",
+    why: "passes a recording to the speech sidecar on this machine and returns its text; reads only the person's own feature switches, no health data, and keeps nothing",
   },
   "POST /api/voice/speak": {
     kind: "exempt",
-    why: "passes text to the speech sidecar on this machine and returns the audio; reads no stored data and keeps nothing",
+    why: "passes text to the speech sidecar on this machine and returns the audio; reads only the person's own feature switches, no health data, and keeps nothing",
   },
   "POST /api/gbd/imports": {
     kind: "exempt",
@@ -1342,7 +1344,9 @@ const PAGES: Readonly<Record<string, "gated" | Readonly<{ open: string }>>> = {
   "app/(shell)/lab/design/page.tsx": { open: "made-up chart examples; reads no data" },
   "app/(shell)/lab/rate/page.tsx": { open: "answers of synthetic evaluation runs" },
   "app/(shell)/models/page.tsx": { open: "the model list" },
-  "app/(shell)/scans/page.tsx": { open: "prepared open-data scans (CC BY 4.0); no person's data" },
+  "app/(shell)/scans/page.tsx": {
+    open: "prepared open-data scans (CC BY 4.0); no person's data",
+  },
   "app/synthea/layout.tsx": { open: "the public Synthea generator" },
   "app/synthea/page.tsx": { open: "the public Synthea generator" },
   "app/synthea/docs/page.tsx": { open: "the public Synthea generator" },
@@ -1393,6 +1397,9 @@ const SERVER_ACTIONS: Readonly<
   },
   "features/lab/rating-actions.ts": {
     open: "ratings of synthetic evaluation runs, written beside the run on this machine",
+  },
+  "features/settings/feature-choice-action.ts": {
+    gated: { saveFeatureChoice: "vaultRefusalForAction()" },
   },
   "features/skills/skill-actions.ts": {
     open: "skills: instructions the person wrote, not records (privacy-design 2.3)",

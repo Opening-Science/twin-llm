@@ -1,4 +1,5 @@
 import {
+  EMPTY_VALUE,
   formatNumber,
   formatTimestamp,
   formatUtcCell,
@@ -10,6 +11,11 @@ import {
 } from "@/infrastructure/personal-read-audit";
 import { toolTitle } from "@/infrastructure/tool-titles";
 import { UI_CONTEXT_AUDIT_TOOL } from "@/infrastructure/ui-context";
+import {
+  isWearableSourceId,
+  WEARABLE_SOURCE_LABEL,
+} from "@/infrastructure/wearable-provenance";
+import { WEARABLE_SOURCES_TOOL_PREFIX } from "@/infrastructure/wearable-source-audit";
 import {
   GBD_ESTIMATE_TOOL,
   GBD_PROFILE_MAP_AUDIT_TOOL,
@@ -28,9 +34,21 @@ import {
  * row.
  */
 
-/** What an event was, for the person reading the list. */
+/**
+ * What an event was, for the person reading the list. "Sent" only where the
+ * name proves it: a request to a hosted model or a remote embedding writes the
+ * same name when it was stopped (#356), so it is "Sent or stopped".
+ */
 export type AccessGroup =
-  "Read" | "Changed" | "Sent" | "Lock" | "Consent" | "Refused" | "Reference" | "Other";
+  | "Read"
+  | "Changed"
+  | "Sent"
+  | "Sent or stopped"
+  | "Lock"
+  | "Consent"
+  | "Refused"
+  | "Reference"
+  | "Other";
 
 export type AccessDescription = Readonly<{
   group: AccessGroup;
@@ -75,23 +93,36 @@ export type AccessEventView = Readonly<{
   group: AccessGroup;
   who: string;
   what: string;
-  rows: string;
+  /** Null when the event's stored count is not of rows (`countsRows`). */
+  rows: string | null;
   /** The event's own name in the audit chain, for anyone checking it. */
   name: string;
 }>;
 
+/** Kinds of event in sight; the others are folded. */
+export const TOTALS_IN_SIGHT = 5;
+
 export type AccessView = Readonly<{
+  /** The first kinds of event, reads before the rest, the latest first. */
   totals: readonly AccessTotalView[];
+  /** The other kinds, in the same order. */
+  moreTotals: readonly AccessTotalView[];
+  /** What the other kinds are, for their fold: "read, sent, lock"; "" for none. */
+  moreGroups: string;
   events: readonly AccessEventView[];
   /** Set when there are more events than `events` shows. */
   shownOf: string | null;
 }>;
 
-/** What this list cannot show, in the words the page prints. */
+/** The limit that is always in sight, under the heading. */
+export const ACCESS_MAIN_LIMIT =
+  "A read by another program on this computer, such as a database tool or a coding agent, leaves no entry here.";
+
+/** What else this list cannot show; folded under the main limit. */
 export const ACCESS_LIMITS: readonly string[] = [
-  "This is the app's own record. A read by another program on this computer, such as a database tool or a coding agent, leaves no entry here.",
   "The list holds what was done under your sign-in. A read of your data under another sign-in is not in it. A tool the model ran over other people's records in your chat is.",
-  "The wearable summary placed in a chat's instructions is not listed yet.",
+  "If a chat question is refused before it starts, your wearable summary may have been read without an entry. No model received it.",
+  "TwinLLM 0.1.0 had no list of what left this machine. A world disease figures lookup asked for with it may have been sent.",
   "The record can be checked for changes and cuts. It cannot yet be shown to be complete.",
 ];
 
@@ -157,6 +188,22 @@ const VAULT: Readonly<Record<string, Readonly<{ who: string; what: string }>>> =
   "vault.rotate": { who: PERSON, what: "Key changed" },
 };
 
+/**
+ * A chat that got the person's wearable summary, or a page that showed it. The
+ * event's name lists the sources (`wearable.sources.oura+whoop`), not which of
+ * the two it was, so the words say both.
+ */
+const wearableSummary = (sources: string): AccessDescription => ({
+  group: "Read",
+  who: APP,
+  what: `Wearable summary, used in a chat or on a page: ${sources
+    .split("+")
+    .map((id) =>
+      isWearableSourceId(id) ? WEARABLE_SOURCE_LABEL[id] : sentenceCase(words(id)),
+    )
+    .join(", ")}`,
+});
+
 /** Names that are exactly one thing. Checked before the families below. */
 const EXACT: Readonly<Record<string, AccessDescription>> = {
   // It records what the chat was told about the screen; it reads nothing.
@@ -172,10 +219,32 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
   "thread.delete": { group: "Changed", who: PERSON, what: "Thread deleted" },
   "settings.set": { group: "Changed", who: PERSON, what: "Setting changed" },
   "live.sources.set": { group: "Changed", who: PERSON, what: "Live lookups switched" },
-  "live.pubmed_search": { group: "Sent", who: MODEL, what: "PubMed lookup" },
-  "live.ensembl_lookup": { group: "Sent", who: MODEL, what: "Ensembl lookup" },
+  // Written for every call, also a refused or cached one. What really went out
+  // has its own `disclosure.public-lookup` event.
+  "live.pubmed_search": {
+    group: "Reference",
+    who: MODEL,
+    what: "PubMed lookup asked for",
+  },
+  "live.ensembl_lookup": {
+    group: "Reference",
+    who: MODEL,
+    what: "Ensembl lookup asked for",
+  },
+  // A stopped export; one that was made is `thread.export`.
+  "disclosure.export-file": {
+    group: "Refused",
+    who: APP,
+    what: "Thread export stopped",
+  },
+  // The one disclosure that comes in.
+  "disclosure.ark-release": {
+    group: "Read",
+    who: APP,
+    what: "Genome report received from your Ark",
+  },
   "provider.personal_data_sent": {
-    group: "Sent",
+    group: "Sent or stopped",
     who: APP,
     what: "Request to a hosted model",
   },
@@ -225,6 +294,12 @@ const PAGE_READS: readonly (readonly [prefix: string, page: string])[] = [
   ["data-explorer.", "Data page"],
 ];
 
+/** Written through `recordCheckedRequest`, for a request that went and for one that was stopped. */
+const MAY_BE_STOPPED: ReadonlySet<string> = new Set([
+  "disclosure.hosted-model",
+  "disclosure.embedding",
+]);
+
 const family = (tool: string): AccessDescription | null => {
   if (tool.startsWith("vault.")) {
     const known = VAULT[tool];
@@ -237,9 +312,12 @@ const family = (tool: string): AccessDescription | null => {
   if (tool.startsWith(PERSONAL_READ_TOOL_PREFIX)) {
     return personalRead(after(tool, PERSONAL_READ_TOOL_PREFIX));
   }
+  if (tool.startsWith(WEARABLE_SOURCES_TOOL_PREFIX)) {
+    return wearableSummary(after(tool, WEARABLE_SOURCES_TOOL_PREFIX));
+  }
   if (tool.startsWith("disclosure.")) {
     return {
-      group: "Sent",
+      group: MAY_BE_STOPPED.has(tool) ? "Sent or stopped" : "Sent",
       who: APP,
       what: `Listed under What left this machine (${words(after(tool, "disclosure."))})`,
     };
@@ -290,7 +368,17 @@ const family = (tool: string): AccessDescription | null => {
   if (tool.startsWith("chat.")) {
     return { group: "Other", who: APP, what: `Chat: ${words(after(tool, "chat."))}` };
   }
-  if (tool.startsWith("knowledge.") || tool.startsWith("gbd.")) {
+  // The remote IHME server; figures imported here are named in `EXACT`. Written
+  // for every call; since #345 a question that went out also has
+  // `disclosure.remote-tool`. An older event cannot tell (`ACCESS_LIMITS`).
+  if (tool.startsWith("gbd.")) {
+    return {
+      group: "Reference",
+      who: MODEL,
+      what: "World disease figures lookup asked for",
+    };
+  }
+  if (tool.startsWith("knowledge.")) {
     return {
       group: "Reference",
       who: MODEL,
@@ -334,6 +422,7 @@ export const describeAccess = (tool: string): AccessDescription => {
 const GROUP_ORDER: readonly AccessGroup[] = [
   "Read",
   "Sent",
+  "Sent or stopped",
   "Changed",
   "Consent",
   "Lock",
@@ -341,6 +430,14 @@ const GROUP_ORDER: readonly AccessGroup[] = [
   "Reference",
   "Other",
 ];
+
+/**
+ * Whether an event's stored count is of rows. The wearable summary's is of
+ * source decisions (`wearable-source-audit.ts`): 0 for a body scan alone, which
+ * would read as if nothing had been read.
+ */
+const countsRows = (tool: string): boolean =>
+  !tool.startsWith(WEARABLE_SOURCES_TOOL_PREFIX);
 
 const totalView = (total: AccessTotal): AccessTotalView => {
   const described = describeAccess(total.tool);
@@ -350,7 +447,7 @@ const totalView = (total: AccessTotal): AccessTotalView => {
     who: described.who,
     group: described.group,
     events: formatNumber(total.events, 0),
-    rows: formatNumber(total.rows, 0),
+    rows: countsRows(total.tool) ? formatNumber(total.rows, 0) : EMPTY_VALUE,
     since: formatUtcCell(total.first),
     last: formatUtcCell(total.last),
   };
@@ -373,7 +470,7 @@ const eventView = (row: AccessRow): AccessEventView => {
     group: described.group,
     who: described.who,
     what: described.what,
-    rows: formatNumber(row.rowCount, 0),
+    rows: countsRows(row.tool) ? formatNumber(row.rowCount, 0) : null,
     name: row.tool,
   };
 };
@@ -387,8 +484,13 @@ export const accessView = (
   latest: readonly AccessRow[],
 ): AccessView => {
   const all = totals.reduce((sum, total) => sum + total.events, 0);
+  const sorted = [...totals].sort(byGroupThenLatest).map(totalView);
   return {
-    totals: [...totals].sort(byGroupThenLatest).map(totalView),
+    totals: sorted.slice(0, TOTALS_IN_SIGHT),
+    moreTotals: sorted.slice(TOTALS_IN_SIGHT),
+    moreGroups: [...new Set(sorted.slice(TOTALS_IN_SIGHT).map((row) => row.group))]
+      .join(", ")
+      .toLowerCase(),
     events: latest.map(eventView),
     shownOf:
       all > latest.length

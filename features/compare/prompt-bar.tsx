@@ -469,7 +469,7 @@ export const PromptBar = ({
         ? {
             ...bindToSubject(
               chipSend(draft, chip),
-              leadSubject(synthetic, threadSubjectRef, chipSubject),
+              leadSubject(synthetic, threadSubjectRef, chipSubject, subjectRef),
             ),
             skill: null,
           }

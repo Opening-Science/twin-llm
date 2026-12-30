@@ -8,6 +8,7 @@ import {
   INCOGNITO_LOCAL_ONLY_SENTENCE,
 } from "@/infrastructure/incognito";
 import { withAgents } from "@/infrastructure/model-catalog";
+import type { WhoopSummary } from "@/infrastructure/whoop-types";
 import type { AppendInput } from "@/packages/audit/append";
 import type { QueryToolPorts } from "@/packages/query-tools/ports";
 
@@ -33,6 +34,12 @@ const PROMPT = "Convert a synthetic glucose reading of 90 mg/dL to mmol/L.";
 const ANSWER =
   "## Reasoning\nConverted one value.\n\n## Evidence Used\n- convert_unit\n\n## Answer\nAbout 5 mmol/L.\n\n## Uncertainty\nRounded.";
 const RANDOM = "0f3c2a51-5b7e-4d0e-9c1a-2b6f4e8d7a10";
+
+const WHOOP: WhoopSummary = {
+  window: { startDate: "2026-01-01", endDate: "2026-01-04" },
+  metrics: [],
+  narrative: "Synthetic WHOOP context for 2026-01-01 to 2026-01-04.",
+};
 
 type Write = Readonly<{ table: string; op: string }>;
 
@@ -122,6 +129,8 @@ const harness = (
     vision?: boolean;
     /** False for someone the app has no user row for yet. */
     known?: boolean;
+    /** Personal mode with a linked WHOOP (synthetic summary). */
+    whoop?: boolean;
   }> = {},
 ) => {
   const db = fakeDatabase();
@@ -169,7 +178,7 @@ const harness = (
       return options.known === false ? null : APP_USER;
     },
     settings: () => ({
-      dataMode: "synthetic",
+      dataMode: options.whoop === true ? "personal" : "synthetic",
       provider: options.chatIsLocal === false ? "exoscale" : "ollama",
       exoscalePersonalData: "off",
     }),
@@ -177,7 +186,7 @@ const harness = (
       db.reads.push(`wearables ${mode} ${appUserId}`);
       return {
         ouraSummary: null,
-        whoopSummary: null,
+        whoopSummary: options.whoop === true ? WHOOP : null,
         googleHealthSummary: null,
         vitronicSummary: null,
       };
@@ -188,6 +197,7 @@ const harness = (
     },
     appendAudit: db.appendAudit,
     findSkill: async () => null,
+    skillsSwitchedOff: async () => false,
     randomId: () => RANDOM,
     pipeline: {
       resolveModel: (modelId) => {
@@ -227,6 +237,17 @@ describe("POST /api/chat/incognito", () => {
     expect(run.catalogReads).toEqual([]);
     expect(run.db.writes).toEqual([]);
     expect(run.db.reads).toEqual([]);
+  });
+
+  test("a wearable summary given to an incognito chat is on the access record too", async () => {
+    const run = harness({ whoop: true });
+    const response = await run.handle(post(BODY));
+    expect(response.status).toBe(200);
+    await response.text();
+    const rows = run.db.audits.filter((row) => row.tool.startsWith("wearable.sources."));
+    expect(rows.map((row) => [row.tool, row.actor])).toEqual([
+      ["wearable.sources.whoop", ACTOR],
+    ]);
   });
 
   test("a signed-out caller gets 401 and nothing else happens", async () => {

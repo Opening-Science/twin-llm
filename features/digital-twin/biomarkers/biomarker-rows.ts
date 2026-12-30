@@ -39,6 +39,7 @@ import { type PopulationContext } from "@/packages/biomarkers/population";
 import {
   placeValue,
   rangeChoice,
+  rangeChoiceOf,
   type RangeChoice,
 } from "@/packages/biomarkers/range-choice";
 import {
@@ -68,6 +69,7 @@ import {
   POSITION_TEXT,
   publishedRange,
   publishedRangeBy,
+  rangeDependsOn,
   RANGE_NOT_CHOSEN,
   recordedIn,
   unitMismatch,
@@ -209,15 +211,18 @@ const readableUnit = (ucum: string): string => READABLE_UNIT[ucum] ?? ucum;
 
 /**
  * A lab value with a published range reads as an Anchor marker does: range,
- * position, day. Without one it says so, and names a unit that is not the code's.
+ * position, day. Without one it says so, or what the choice of range depends
+ * on, and names a unit that is not the code's.
  */
 const extraLabRangeLines = (lab: ExtraLab, reading: LabValue): readonly string[] => {
-  const range = lab.interval ? rangeText(lab.interval) : null;
-  const position = lab.interval ? positionLine(reading, lab.interval) : null;
-  if (lab.interval?.issuer && range && position)
-    return [publishedRangeBy(range, lab.interval.issuer), position];
+  const choice = rangeChoiceOf(lab.intervals ?? []);
+  const interval = choice.kind === "range" ? choice.interval : null;
+  const range = interval ? rangeText(interval) : null;
+  const position = interval ? positionLine(reading, interval) : null;
+  if (interval?.issuer && range && position)
+    return [publishedRangeBy(range, interval.issuer), position];
   return [
-    NOT_IN_ANCHOR,
+    choice.kind === "depends" ? rangeDependsOn(choice.on) : NOT_IN_ANCHOR,
     ...(reading.unitUcum === lab.unitUcum
       ? []
       : [recordedIn(readableUnit(reading.unitUcum), readableUnit(lab.unitUcum))]),

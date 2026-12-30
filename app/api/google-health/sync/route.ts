@@ -1,6 +1,9 @@
 import { resolveActorId } from "@/infrastructure/auth-actor";
 
-import { syncGoogleHealthForUser } from "@/features/google-health/connection";
+import {
+  getGoogleHealthConnectionStatus,
+  syncGoogleHealthForUser,
+} from "@/features/google-health/connection";
 import { createWearableSyncHandler } from "@/features/wearables/sync-handler";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { googleHealthEnv } from "@/infrastructure/env";
@@ -16,6 +19,8 @@ export const POST = withUnlocked(
     isConfigured: () => Boolean(googleHealthEnv()),
     resolveActorId,
     findAppUserId,
+    isConnected: async (userId) =>
+      (await getGoogleHealthConnectionStatus(userId)).connected,
     sync: (userId, { startDate, endDate }) =>
       syncGoogleHealthForUser(userId, { startDate, endDate }),
     auditPersonalRead: auditPersonalRead((input) => append(database(), input)),

@@ -22,7 +22,8 @@ import { syncWindowProblem } from "./sync-window";
  * written nothing is stored and the sync reports failed.
  *
  * The request to the vendor is written to the disclosure ledger first (#140);
- * when that write fails nothing is fetched and the sync reports failed.
+ * when that write fails nothing is fetched and the sync reports failed. With no
+ * account linked nothing can be sent, so nothing is written there either.
  *
  * `logError` gets the error name, never the error: a provider message can
  * carry token or response-body text into the server log.
@@ -41,6 +42,8 @@ export type WearableSyncDeps = {
   readonly isConfigured: () => boolean;
   readonly resolveActorId: () => Promise<string | null>;
   readonly findAppUserId: (clerkId: string) => Promise<string | null>;
+  /** True when this user (or the route's subject) has linked an account. */
+  readonly isConnected: (userId: string) => Promise<boolean>;
   readonly sync: (
     userId: string,
     request: WearableSyncRequest,
@@ -138,6 +141,9 @@ export const createWearableSyncHandler = (deps: WearableSyncDeps) => {
     if (problem !== null) return NextResponse.json({ error: problem }, { status: 400 });
 
     try {
+      if (!(await deps.isConnected(appUserId))) {
+        return NextResponse.json({ error: copy.failed }, { status: 502 });
+      }
       const summary = await auditThenSave(
         () => deps.sync(appUserId, { sandbox, startDate, endDate }),
         deps.provider,

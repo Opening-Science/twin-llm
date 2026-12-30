@@ -30,18 +30,24 @@ export const referenceIntervalsOf = (
 ): readonly ReferenceInterval[] =>
   layer.referenceIntervals.filter((interval) => interval.biomarkerId === id);
 
-/** The one interval that fits the subject, or null when none or several do. */
-export const referenceIntervalFor = (
-  id: string,
+/** The one of these intervals that fits the subject, or null when none or several do. */
+export const fittingInterval = (
+  intervals: readonly ReferenceInterval[],
   context: PopulationContext = {},
-  layer: AnchorLayer = anchorLayer,
 ): ReferenceInterval | null => {
-  const fitting = referenceIntervalsOf(id, layer).filter((interval) => {
+  const fitting = intervals.filter((interval) => {
     const population = parsePopulation(interval.population);
     return population !== null && populationMatches(population, context);
   });
   return fitting.length === 1 ? fitting[0]! : null;
 };
+
+/** The marker's one interval that fits the subject, or null when none or several do. */
+export const referenceIntervalFor = (
+  id: string,
+  context: PopulationContext = {},
+  layer: AnchorLayer = anchorLayer,
+): ReferenceInterval | null => fittingInterval(referenceIntervalsOf(id, layer), context);
 
 /** The Anchor marker with this LOINC code, or null when Anchor has none. */
 export const biomarkerByLoinc = (

@@ -78,9 +78,9 @@ describe("the features step (#1257)", () => {
       expect(markup).toContain(label);
     }
     expect(markup).toContain("0 of 2 on");
-    expect(markup).toContain("5 of 6 on");
+    expect(markup).toContain("6 of 7 on");
     expect(markup).not.toContain("Your Twin");
-    expect(switches(markup)).toHaveLength(10);
+    expect(switches(markup)).toHaveLength(11);
     expect(markup.match(/aria-expanded="false"/g)).toHaveLength(3);
     expect(markup).not.toContain(HIDDEN_NOTE);
   });
@@ -114,7 +114,7 @@ describe("the features step (#1257)", () => {
     expect(features(false)).toContain("under \u201cGoes online\u201d stays off until");
     expect(markup).not.toContain("Safe default");
     expect(markup).toContain("Anchor reference intervals");
-    expect(switches(markup)).toHaveLength(8);
+    expect(switches(markup)).toHaveLength(9);
     expect(markup).not.toContain(HIDDEN_NOTE);
   });
 
@@ -126,6 +126,6 @@ describe("the features step (#1257)", () => {
     expect(markup).not.toContain("World disease figures");
     expect(markup).not.toContain("No figures imported yet");
     expect(markup.split(HIDDEN_NOTE)).toHaveLength(2);
-    expect(switches(markup)).toHaveLength(9);
+    expect(switches(markup)).toHaveLength(10);
   });
 });

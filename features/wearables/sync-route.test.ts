@@ -55,6 +55,7 @@ const deps = (provider: WearableSyncProvider): WearableSyncDeps => ({
   isConfigured: () => true,
   resolveActorId: async () => "local",
   findAppUserId: async () => USER_ID,
+  isConnected: async () => true,
   sync: async (userId, request) => {
     syncCalls.push([userId, request]);
     return {
@@ -202,6 +203,23 @@ describe("POST /api/{provider}/sync", () => {
     expect(disclosures.map((row) => [row.kind, row.recipient, row.synthetic])).toEqual([
       ["vendor-sync", "Oura", true],
     ]);
+  });
+
+  test("with no account linked the ledger lists no sync and the vendor is never asked", async () => {
+    disclosures = [];
+    const res = await createWearableSyncHandler({
+      ...deps("oura"),
+      isConnected: async () => false,
+    })(syncRequest(WINDOW));
+
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({
+      error: "Could not sync Oura data. Reconnect and try again.",
+    });
+    expect(disclosures).toEqual([]);
+    expect(syncCalls).toEqual([]);
+    expect(auditRows).toEqual([]);
+    expect(saves).toBe(0);
   });
 
   test("when the ledger cannot be written the vendor is never asked", async () => {
