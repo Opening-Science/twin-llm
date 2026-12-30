@@ -810,10 +810,10 @@ export const PromptBar = ({
             </PopoverTrigger>
             <PopoverContent
               side="top"
-              sideOffset={12}
+              sideOffset={20}
               collisionPadding={16}
               aria-label={ASK_SHEET_TITLE}
-              className="ask-dropdown"
+              className="max-h-(--radix-popover-content-available-height) w-96 overflow-y-auto p-4"
               onCloseAutoFocus={(event) => {
                 const then = afterMenu.current;
                 if (then === null) return;
@@ -845,7 +845,7 @@ export const PromptBar = ({
             aria-autocomplete="list"
             aria-activedescendant={activeDescendant}
             aria-describedby={hintId}
-            className="placeholder:text-muted-foreground max-h-60 w-full flex-1 resize-none self-center bg-transparent px-1 py-2 text-base leading-relaxed outline-none disabled:opacity-60"
+            className="placeholder:text-muted-foreground max-h-60 w-full flex-1 resize-none self-center bg-transparent px-1 py-2 text-base leading-6 outline-none disabled:opacity-60"
           />
           <span className="flex shrink-0 items-center gap-1.5">
             {pushToTalk}

@@ -1960,9 +1960,6 @@
   .ask-chip {
     @apply bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-xs;
   }
-  .ask-dropdown {
-    @apply max-h-(--radix-popover-content-available-height) w-[26rem] overflow-y-auto p-4;
-  }
   .ask-sheet {
     @apply flex flex-col gap-1;
   }
@@ -1975,6 +1972,16 @@
   }
   .ask-row > button[data-slot="popover-trigger"] {
     @apply border-input border;
+  }
+  /* The dropdown on a wide screen used with a mouse: the same rows, closer. */
+  @media (width >= 64rem) and (pointer: fine) {
+    .ask-row {
+      @apply min-h-11 text-sm;
+    }
+    .ask-row > button,
+    .ask-row-action {
+      @apply min-h-8;
+    }
   }
   /* ── end of the prompt bar ── */
 
