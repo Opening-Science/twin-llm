@@ -89,6 +89,11 @@ describe("Who read your data (Customize · Privacy)", () => {
     expect(textOf(out)).toContain("The latest 1 of 4 events.");
   });
 
+  test("an event's name may break anywhere, its time never does", () => {
+    expect(out).toMatch(/<span class="break-all">[a-z0-9._-]+<\/span>/);
+    expect(out).toMatch(/<span class="whitespace-nowrap">[^<]*UTC<\/span>/);
+  });
+
   test("a latest event without a row count says nothing about rows", () => {
     const tool = "wearable.sources.bodyloop";
     const text = textOf(

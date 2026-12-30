@@ -1,10 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
+import { PERSONAL_DATA_SENT_AUDIT_TOOL } from "@/infrastructure/data-mode-policy";
+import { DISCLOSURE_KINDS } from "@/infrastructure/disclosure-ledger";
 import {
   PERSONAL_READ_PURPOSES,
   personalReadTool,
 } from "@/infrastructure/personal-read-audit";
 import { wearableSourcesTool } from "@/infrastructure/wearable-source-audit";
+import { GBD_AUDIT_TOOL } from "@/packages/gbd-mcp/constants";
+import { ENSEMBL_AUDIT_TOOL, PUBMED_AUDIT_TOOL } from "@/packages/live-sources/constants";
 
 import {
   ACCESS_LIMITS,
@@ -103,13 +107,55 @@ describe("an audit event's name in plain words", () => {
   });
 
   test("what left this machine points at the ledger below", () => {
-    expect(describeAccess("disclosure.hosted-model")).toEqual({
+    expect(describeAccess("disclosure.public-lookup")).toEqual({
       group: "Sent",
       who: "This app",
-      what: "Listed under What left this machine (hosted model)",
+      what: "Listed under What left this machine (public lookup)",
     });
-    expect(describeAccess("live.pubmed_search").group).toBe("Sent");
+    expect(describeAccess("disclosure.remote-tool").group).toBe("Sent");
     expect(describeAccess("thread.export").group).toBe("Sent");
+  });
+
+  test("a lookup's own event is not listed as sent: it is written when refused or cached too", () => {
+    for (const tool of [PUBMED_AUDIT_TOOL, ENSEMBL_AUDIT_TOOL, GBD_AUDIT_TOOL]) {
+      const described = describeAccess(tool);
+      expect(described.group).toBe("Reference");
+      expect(described.what).toEndWith("asked for");
+    }
+  });
+
+  test("a name that also covers a stopped request does not say it was sent", () => {
+    for (const tool of [
+      "disclosure.hosted-model",
+      "disclosure.embedding",
+      PERSONAL_DATA_SENT_AUDIT_TOOL,
+    ]) {
+      expect(describeAccess(tool).group).toBe("Sent or stopped");
+    }
+    // Written only for an export that was stopped; a made one is `thread.export`.
+    expect(describeAccess("disclosure.export-file")).toEqual({
+      group: "Refused",
+      who: "This app",
+      what: "Thread export stopped",
+    });
+    expect(describeAccess("disclosure.ark-release").group).toBe("Read");
+  });
+
+  test("every kind of disclosure is told apart on purpose", () => {
+    const groups = DISCLOSURE_KINDS.map(
+      (kind) => [kind, describeAccess(`disclosure.${kind}`).group] as const,
+    );
+    expect(Object.fromEntries(groups)).toEqual({
+      "hosted-model": "Sent or stopped",
+      "vendor-sync": "Sent",
+      "vendor-auth": "Sent",
+      "export-file": "Refused",
+      "ark-release": "Read",
+      "remote-tool": "Sent",
+      embedding: "Sent or stopped",
+      telemetry: "Sent",
+      "public-lookup": "Sent",
+    });
   });
 
   test("consent, the phone and reference lookups are told apart", () => {
@@ -118,11 +164,10 @@ describe("an audit event's name in plain words", () => {
     expect(describeAccess("app.link.moved.oura").what).toBe(
       "Wearable link moved here (oura)",
     );
-    // The remote IHME server: the question leaves this machine.
     expect(describeAccess("gbd.gbd_query")).toEqual({
-      group: "Sent",
+      group: "Reference",
       who: "The model, in a chat",
-      what: "World disease figures lookup",
+      what: "World disease figures lookup asked for",
     });
     // Population figures imported here are no read of the person's own data.
     expect(describeAccess("gbd_estimate")).toEqual({
@@ -284,6 +329,8 @@ describe("what the record cannot show is said in words", () => {
     // A chat's wearable summary has a row (#464), unless the question was refused.
     expect(text).not.toContain("is not listed yet");
     expect(text).toContain("refused before it starts");
+    // Before the ledger (#345) a lookup that went out left only its own event.
+    expect(text).toContain("TwinLLM 0.1.0 had no list of what left this machine");
     expect(text).toContain("cannot yet be shown to be complete");
     expect(text).toContain("under your sign-in");
     expect(text).toContain("under another sign-in is not in it");
