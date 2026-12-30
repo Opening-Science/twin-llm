@@ -14,6 +14,7 @@ import {
   agentIsOffered,
   agentModelId,
   AUTO_AGENT,
+  isAgentModelId,
 } from "./agents";
 import { roundTo } from "./format-measure";
 import { displayModelName } from "./model-names";
@@ -400,9 +401,9 @@ export const answerersWithoutSpecialists = <Row extends AgentRow>(
   catalog: readonly Row[],
   requested: readonly string[] = [],
 ): readonly Row[] => {
-  const named = requested.map(
-    (id) => parsePairedModelId(id)?.agentId ?? id.slice(AGENT_ID_PREFIX.length),
-  );
+  const named = requested
+    .filter(isAgentModelId)
+    .map((id) => parsePairedModelId(id)?.agentId ?? id.slice(AGENT_ID_PREFIX.length));
   return catalog.filter(
     ({ agent }) =>
       agent === undefined || !isNamedSpecialist(agent) || named.includes(agent.id),

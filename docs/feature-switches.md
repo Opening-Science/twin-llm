@@ -92,7 +92,9 @@ screen yet.
   new chat therefore still starts with one answer.
 - **A turn that names a specialist** (a retry in an old chat, a page left open, a scheduled
   task) is refused before anything is read, with a sentence that names the specialist. A
-  new task for one is refused the same way.
+  new task for one is refused the same way. Asking an old "Auto → Sleep" answer again is
+  refused too, because its heading stays: General never answers under another name. A new
+  question in that chat goes to Auto, and so to General.
 - **What stays.** Old answers, the pages under Customize, and the skills typed with `/`,
   which have their own switch. `/compact` still drafts a note of a specialist's thread: it
   uses the model that answered, not the specialist.

@@ -108,6 +108,18 @@ describe("the Specialists switch and the model list", () => {
     expect(ids(paired)).not.toContain("agent:sleep");
   });
 
+  test("off, a plain model whose name ends like a specialist keeps none", async () => {
+    const rows = await answeringCatalogFor("u1", SKILLS, ["qwen3:sleep"], ports(true));
+    expect(ids(rows)).not.toContain("agent:sleep");
+  });
+
+  test("an old Auto answer is asked again as the specialist its heading names", () => {
+    // The chat route reads the full list, so the answer's start refuses it by
+    // name; General never answers under the heading "Auto → Sleep".
+    expect(autoAgentFor(SLEEP_QUESTION, CATALOG, "Auto → Sleep")?.id).toBe("sleep");
+    expect(autoAgentFor(SLEEP_QUESTION, CATALOG, "Auto → General")?.id).toBe("gp");
+  });
+
   test("a list that cannot be reached stays null", async () => {
     expect(await listedCatalogFor("u1", SKILLS, ports(true, null))).toBeNull();
   });
