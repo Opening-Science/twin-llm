@@ -203,23 +203,34 @@ touch screens cannot hover.
 
 ## The chat box
 
-Every box where a person asks TwinLLM something has the same design, on every
-screen size and in every app. Decided on 31 December 2026; it replaces the
-older desktop box with its row of controls under the text.
+The one design for the box where a person asks TwinLLM something, on every
+screen size. The website's chat box has it, and the apps follow it. Decided on
+31 December 2026; it replaces the older desktop box with its row of controls
+under the text.
 
 - **One row:** a **+** button, the text field and **Send**, in a frame with
   round ends. Send becomes Stop while an answer is written. The field starts
   one line high, grows with the text and then scrolls; the buttons stay in
   line with it.
 - **Every other choice is behind +:** sources, commands, images, the model,
-  the effort, answers with no lookup and linked wearables. Each row of that
-  menu shows its current value.
+  the effort, answers with no lookup and linked wearables. A row shows its
+  current value, or what it does ("Add a source").
 - **The menu is a sheet on a small screen and a dropdown on a wide one.** On
   the website the change is at 1024 px, not at the 768 px of other popups. Both
-  hold the same rows in the same order and follow the rules under Popups.
+  hold the same rows in the same order.
+- **Above the box** stand only a model or effort that was changed and each
+  linked wearable, as quiet chips. At the defaults there are none.
 - **No "No lookup" note above the box.** The setting shows in the menu only. An
   answer that was not checked carries its own note, "Not checked against your
-  records", and that note is never left out.
+  records", on screen and in the export. Read aloud, it does not say so yet.
+
+The menu follows the rules under Popups, with one exception: the dropdown
+stands 20 px from the +, so that it is clear of the frame around the box.
+Two rules it does not meet yet:
+
+- rule 3: the dropdown has no close button;
+- rule 10: the model, the effort and answers with no lookup each open a second
+  popover. They should open under their row, or as a second face of the menu.
 
 With voice switched on, its button stands beside Send. How the website builds
 the box is in [phone-view.md](phone-view.md).
