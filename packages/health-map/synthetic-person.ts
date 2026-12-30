@@ -228,7 +228,7 @@ const SYNTHETIC_PERSON: HealthMap = {
       kind: "measured",
       accepted: false,
       suggestedBy: "ollama:qwen3:8b",
-      text: "A model suggested that morning glucose was higher after short nights. It stays unused until you accept it.",
+      text: "A model suggested that morning glucose was higher after short nights.",
       size: "0.4 mmol/L higher (5.6 against 5.2, on 9 mornings)",
       sources: [
         {

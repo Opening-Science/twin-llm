@@ -29,7 +29,7 @@ describe("dashboard sections", () => {
     expect(DASHBOARD_SECTIONS.map(({ line }) => line)).toEqual([
       "Your linked wearables in the same cards as Connectors. Each card names the device its numbers came from.",
       "The body twin and “Show me my day”, on synthetic people only.",
-      "How the things the twin knows connect, a few dots at a time, each link with its source, dates and how sure it is.",
+      "How things connect for a synthetic person, a few dots at a time, each link with its source, dates and how sure it is.",
       "Your recent conversations, and a way to start a new one.",
     ]);
   });

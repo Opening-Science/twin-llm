@@ -27,7 +27,7 @@ export const HEALTH_MAP_LINE =
   "Pick a question to see what goes with what, how much, and what to look at next.";
 
 /** Every value on the page is synthetic until the map reads a real record. */
-export const SYNTHETIC_NOTE = "Synthetic person";
+export const SYNTHETIC_NOTE = "These are a synthetic person's values, not yours.";
 
 export const VIEW_LABELS: Readonly<Record<MapView, string>> = {
   daily: "Daily life",

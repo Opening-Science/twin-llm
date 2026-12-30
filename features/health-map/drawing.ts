@@ -56,9 +56,14 @@ export type DrawnLink = Readonly<{
   arrow: boolean;
 }>;
 
-/** Whether a link is drawn with an arrow (see `DrawnLink.arrow`). */
-export const hasArrow = (link: Pick<MapLink, "kind">): boolean =>
-  link.kind === "measured";
+/**
+ * Whether a link is drawn with an arrow (see `DrawnLink.arrow`). A measurement
+ * of a single day, such as one scan, compares nothing, so it has no condition
+ * to point from and gets none.
+ */
+export const hasArrow = (link: Pick<MapLink, "kind" | "window">): boolean =>
+  link.kind === "measured" &&
+  (link.window === null || link.window.start !== link.window.end);
 
 /** Ends the line at the edge of its `to` dot, so an arrowhead touches the dot. */
 const endAtDot = (x1: number, y1: number, x2: number, y2: number, arrow: boolean) => {

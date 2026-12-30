@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import type { TwinFocusOrgan } from "@/packages/anatomy/twin-focus";
 import type { HealthMap, MapLink, MapView } from "@/packages/health-map/shape";
@@ -73,7 +73,20 @@ export const HealthMapScreen = ({
   const [view, setView] = useState<MapView>(initialView);
   const [decisions, setDecisions] = useState<Decisions>(NO_DECISIONS);
   const [said, setSaid] = useState("");
-  const [undo, setUndo] = useState<MapLink | null>(null);
+  /** The link just dismissed, and the view it was in, until the next one. */
+  const [undo, setUndo] = useState<Readonly<{ link: MapLink; view: MapView }> | null>(
+    null,
+  );
+  // The button just pressed may be gone after it; the focus goes where the
+  // person would look next, and the browser scrolls it into sight.
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    if (focusNext.current === null) return;
+    document.getElementById(focusNext.current)?.focus();
+    focusNext.current = null;
+  });
+  const rowId = (link: MapLink) => `${listId}-${link.id}`;
+  const undoId = `${listId}-undo`;
   const [question, setQuestion] = useState<DailyQuestion>(initialQuestion);
   const [showMap, setShowMap] = useState(false);
 
@@ -91,36 +104,38 @@ export const HealthMapScreen = ({
   const choose = (next: MapView) => {
     setView(next);
     setPicked(null);
-    setUndo(null);
     router.replace(address({ view: next }), { scroll: false });
   };
 
   const pick = (link: MapLink, focusRow: boolean) => {
     setPicked((was) => (was === link.id && !focusRow ? null : link.id));
-    if (focusRow)
-      document.getElementById(`${listId}-${link.id}`)?.focus({ preventScroll: true });
+    if (focusRow) focusNext.current = rowId(link);
   };
 
   const accept = (link: MapLink) => {
     setDecisions((was) => ({ ...was, accepted: new Set([...was.accepted, link.id]) }));
+    focusNext.current = rowId(link);
     setSaid(`Accepted on this page: ${linkTitle(link, shown.dots)}.`);
   };
 
   const dismiss = (link: MapLink) => {
     setDecisions((was) => ({ ...was, dismissed: new Set([...was.dismissed, link.id]) }));
-    setUndo(link);
+    setUndo({ link, view });
     setPicked(null);
+    focusNext.current = undoId;
     setSaid(`Dismissed on this page: ${linkTitle(link, shown.dots)}.`);
   };
 
-  const restore = (link: MapLink) => {
+  const restore = ({ link, view: from }: Readonly<{ link: MapLink; view: MapView }>) => {
+    if (from !== view) choose(from);
     setDecisions((was) => ({
       ...was,
       dismissed: new Set([...was.dismissed].filter((id) => id !== link.id)),
     }));
     setUndo(null);
     setPicked(link.id);
-    setSaid(`Back on the page: ${linkTitle(link, shown.dots)}.`);
+    focusNext.current = rowId(link);
+    setSaid(`Back on the page: ${linkTitle(link, map.dots)}.`);
   };
 
   return (
@@ -130,15 +145,11 @@ export const HealthMapScreen = ({
         <p className="text-muted-foreground max-w-prose leading-relaxed">
           {HEALTH_MAP_LINE}
         </p>
-        <p>
-          <span className="provenance-tag" data-provenance="synthetic">
-            {SYNTHETIC_NOTE}
-          </span>
-        </p>
+        <p className="text-interface">{SYNTHETIC_NOTE}</p>
       </header>
 
       <AnswerFirst
-        map={map}
+        map={{ ...map, links: decided(map.links, decisions) }}
         question={question}
         onQuestion={(next) => {
           setQuestion(next);
@@ -206,8 +217,13 @@ export const HealthMapScreen = ({
           <div className="health-map-list">
             {undo === null ? null : (
               <p className="health-map-undo">
-                <span>Dismissed: {linkTitle(undo, shown.dots)}</span>
-                <button type="button" className="chip" onClick={() => restore(undo)}>
+                <span>Dismissed: {linkTitle(undo.link, map.dots)}</span>
+                <button
+                  id={undoId}
+                  type="button"
+                  className="chip"
+                  onClick={() => restore(undo)}
+                >
                   {UNDO_WORDS}
                 </button>
               </p>
@@ -222,7 +238,7 @@ export const HealthMapScreen = ({
                     data-on={on ? "" : undefined}
                   >
                     <button
-                      id={`${listId}-${link.id}`}
+                      id={rowId(link)}
                       type="button"
                       aria-expanded={on}
                       aria-controls={`${listId}-${link.id}-more`}

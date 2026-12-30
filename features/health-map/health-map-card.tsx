@@ -20,7 +20,7 @@ export const HealthMapCard = ({ map }: Readonly<{ map: HealthMap }>) => {
           {pick.line}
         </span>
       )}
-      <span className="text-muted-foreground block text-xs">{SYNTHETIC_NOTE}</span>
+      <span className="text-interface block">{SYNTHETIC_NOTE}</span>
     </Link>
   );
 };

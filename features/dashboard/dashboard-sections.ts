@@ -39,7 +39,7 @@ export const DASHBOARD_SECTIONS: readonly DashboardSection[] = [
   {
     id: "map",
     title: "Health map",
-    line: "How the things the twin knows connect, a few dots at a time, each link with its source, dates and how sure it is.",
+    line: "How things connect for a synthetic person, a few dots at a time, each link with its source, dates and how sure it is.",
     href: "/health-map",
     linkLabel: "Open the health map",
   },

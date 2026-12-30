@@ -141,14 +141,14 @@ describe("the whole view's drawing", () => {
     );
   });
 
-  test("arrows only on measured links, pointing at what was measured", () => {
+  test("arrows only on measured links that compare something, pointing at what was measured", () => {
     for (const view of ["daily", "body"] as const) {
       const shown = screenView(map, view);
       const drawing = ringDrawing(shown.dots, shown.links);
       for (const each of drawing.links) {
         expect([each.link.id, each.arrow]).toEqual([
           each.link.id,
-          each.link.kind === "measured",
+          each.link.kind === "measured" && each.link.id !== "scan-march~liver",
         ]);
         if (!each.arrow) continue;
         // The line stops at the edge of its `to` dot, where the arrowhead sits.
@@ -156,7 +156,9 @@ describe("the whole view's drawing", () => {
         expect(Math.round(Math.hypot(each.x2 - to.x, each.y2 - to.y))).toBe(10);
       }
     }
-    expect(hasArrow({ kind: "research" })).toBe(false);
+    expect(hasArrow({ kind: "research", window: null })).toBe(false);
+    const day = { start: "2026-03-12", end: "2026-03-12" };
+    expect(hasArrow({ kind: "measured", window: day })).toBe(false);
   });
 
   test("for each view: every drawn dot has a line", () => {

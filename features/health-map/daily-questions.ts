@@ -43,7 +43,7 @@ export const DAILY_QUESTIONS: readonly DailyQuestion[] = [
     id: "training-hrv",
     question: "Does late training lower my heart rate variability?",
     answer:
-      "Not directly, as far as the map shows. Late training goes with shorter sleep, and short nights go with lower heart rate variability.",
+      "The map has no link between the two yet. Late training goes with shorter sleep, and short nights go with lower heart rate variability.",
     linkIds: ["late-training~sleep-length", "sleep-length~hrv"],
   },
   {
@@ -64,7 +64,7 @@ export const DAILY_QUESTIONS: readonly DailyQuestion[] = [
     id: "sleep-glucose",
     question: "Does my sleep affect my morning glucose?",
     answer:
-      "Not known yet. A model suggested a link, but it rests on only 9 mornings and is not accepted, so no answer uses it.",
+      "Not known yet. A model suggested a link, but it rests on only 9 mornings, too few to say.",
     linkIds: ["sleep-length~morning-glucose"],
   },
 ];

@@ -32,24 +32,38 @@ describe("the answer-first questions", () => {
       const suggested = questionSteps(map, question).some((step) => !step.link.accepted);
       if (suggested) {
         expect(question.answer).toStartWith("Not known yet.");
-        expect(question.answer).toContain("not accepted");
+        // Still true after the person accepts it on the page.
+        expect(question.answer).not.toContain("accepted");
       }
     }
   });
 
   test("no answer says one thing causes another", () => {
-    for (const { answer } of DAILY_QUESTIONS) {
-      expect(answer).not.toMatch(/\b(causes|caused by|because of|leads to)\b/i);
+    const claim =
+      /\b(causes?|caused|because|leads? to|led to|due to|thanks to|lowers|lowered|raises|raised|makes|made|shortens|shortened|improves|improved|worsens|worsened|affects|affected|directly)\b/i;
+    for (const { id, answer } of DAILY_QUESTIONS) {
+      expect([id, claim.exec(answer)?.[0] ?? null]).toEqual([id, null]);
+    }
+    for (const wrong of [
+      "Late training lowers your heart rate variability.",
+      "Exam week made your sleep shorter.",
+      "Not directly, as far as the map shows.",
+    ]) {
+      expect(wrong).toMatch(claim);
     }
   });
 
   test("every number in an answer stands on one of its links", () => {
     for (const question of DAILY_QUESTIONS) {
-      const said = questionSteps(map, question)
-        .map(({ link }) => `${link.text} ${link.size ?? ""} ${link.confidence.reason}`)
-        .join(" ");
-      for (const number of question.answer.match(/\d[\d,.]*\d|\d/g) ?? []) {
-        expect([question.id, number, said.includes(number)]).toEqual([
+      // Whole numbers: a 9 does not stand on a 29.
+      const numbers = (words: string) => words.match(/\d[\d,.]*\d|\d/g) ?? [];
+      const said = new Set(
+        questionSteps(map, question).flatMap(({ link }) =>
+          numbers(`${link.text} ${link.size ?? ""} ${link.confidence.reason}`),
+        ),
+      );
+      for (const number of numbers(question.answer)) {
+        expect([question.id, number, said.has(number)]).toEqual([
           question.id,
           number,
           true,

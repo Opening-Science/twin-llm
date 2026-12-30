@@ -26,7 +26,8 @@ Daily life:
 
 **Arrows.** A measured link is drawn with an arrow from `from` (the condition: "after late
 training") to `to` (what was measured). It reads "seen with", never "causes", and a
-line under each drawing says so. Research links join a thing and what it is known by, with no
+line under each drawing says so. A measurement of a single day, such as one scan, compares
+nothing and has no arrow. Research links join a thing and what it is known by, with no
 such order, so they have no arrow.
 
 Filing is not a link: a dot the person added (exam week) shows "Added by you" with its dates on
@@ -47,7 +48,8 @@ meaningful on the map: it is drawn and listed, marked "Added by you".
   and why, and which model suggested it.
 - **A suggested link** reads "Suggested, not accepted" and offers Accept and Dismiss. Accepting
   keeps its kind, so its line then follows the evidence; Dismiss takes it off the page with an
-  Undo. For now both hold on the page only; nothing is saved.
+  Undo, which stays when the view changes. The focus moves to Undo or to the link's row, and the
+  answer above follows the choice. For now both hold on the page only; nothing is saved.
 - **Dots hold no values.** Numbers stay in the record and are read through each dot's codes.
 - **The dashboard** has a Health map section whose card points at one thing worth looking at: a
   link waiting for the person first, otherwise the newest link measured in the data.
