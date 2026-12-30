@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
 
 import { choicesFromStored } from "@/infrastructure/feature-switches";
+import type { ServicesSetUp } from "@/infrastructure/feature-switch-view";
 import type { KnowledgeSourceId } from "@/infrastructure/knowledge-sources";
 import { Button } from "@/infrastructure/ui-kit/button";
 import { cn } from "@/infrastructure/ui";
@@ -152,6 +153,7 @@ export const OnboardingFlow = ({
   initialStep,
   connectGroups,
   sourceAvailability,
+  setUp,
   residency,
   demo,
   appMode = false,
@@ -161,6 +163,8 @@ export const OnboardingFlow = ({
   readonly initialStep: number;
   readonly connectGroups: readonly ConnectGroup[];
   readonly sourceAvailability: Readonly<Record<KnowledgeSourceId, SourceAvailability>>;
+  /** Whether voice and the statistics service have their settings here. */
+  readonly setUp: ServicesSetUp;
   readonly residency: ResidencyConfig;
   /** Whether synthetic people are loaded, so the demo cohort can be chosen (#477). */
   readonly demo: boolean;
@@ -400,6 +404,7 @@ export const OnboardingFlow = ({
                 signedIn: true,
                 availability: sourceAvailability,
                 gbd: residency.gbd,
+                setUp,
               }}
               onChange={(features) => dispatch({ type: "set-features", features })}
             />

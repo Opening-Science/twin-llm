@@ -21,6 +21,7 @@ import {
   isAppMode,
   isAuthDisabled,
   serverEnv,
+  servicesSetUp,
 } from "@/infrastructure/env";
 import { genomeChatPermit, vcfVariantsChatPermit } from "@/infrastructure/genome-gate";
 import { importedDataChatPermit } from "@/infrastructure/imported-data-gate";
@@ -76,6 +77,7 @@ export default async function StartPage() {
         vcfChat: vcfVariantsChatPermit().ok,
         importedChat: importedDataChatPermit().ok,
       })}
+      setUp={servicesSetUp()}
       residency={{
         localOnly: env.LOCAL_ONLY,
         provider: env.LLM_PROVIDER,

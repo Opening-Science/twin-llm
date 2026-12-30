@@ -1052,6 +1052,17 @@ export const voiceEnv = (env: ServerEnv = serverEnv()): VoiceEnv =>
     timeoutMs: env.VOICE_SIDECAR_TIMEOUT_S * 1000,
   });
 
+/**
+ * Whether the services behind the "Voice" and "Usage statistics" switches have
+ * their settings. It asks neither service.
+ */
+export const servicesSetUp = (
+  env: ServerEnv = serverEnv(),
+): Readonly<{ voice: boolean; statistics: boolean }> => ({
+  voice: voiceEnv(env).sidecarUrl !== null,
+  statistics: analyticsEnv(env) !== null,
+});
+
 export type SyntheaEnv = Readonly<{
   /** Requests for this host see only the generator (`proxy.ts`). */
   host: string;

@@ -1,4 +1,4 @@
-import type { PostHog, PostHogConfig } from "posthog-js";
+import type { PostHogConfig } from "posthog-js";
 
 import type { BrowserAnalyticsConfig } from "@/infrastructure/public-env";
 
@@ -10,14 +10,14 @@ import { PRIVATE_POSTHOG_OPTIONS, scrubEvent } from "./analytics-privacy";
  *
  * Off from the start means the client is never started, so nothing is asked of
  * the statistics service. Switched off while a page is open, every event is
- * dropped before it is sent and the client's own five-minute refresh stops.
+ * dropped before it is sent. The client sends nothing else by itself: its
+ * feature flags are off (`./analytics-privacy`).
  * Nothing is kept in the browser about the choice; the server's answer decides.
  */
 
 export type StatisticsClient = Readonly<{
   __loaded: boolean;
   init: (key: string, options: Partial<PostHogConfig>) => unknown;
-  set_config: PostHog["set_config"];
 }>;
 
 export const createBrowserStatistics = (
@@ -28,11 +28,7 @@ export const createBrowserStatistics = (
   return {
     follow: (allowed) => {
       state.allowed = allowed;
-      if (client.__loaded) {
-        client.set_config({ advanced_disable_flags: !allowed });
-        return;
-      }
-      if (!allowed) return;
+      if (client.__loaded || !allowed) return;
       client.init(config.key, {
         ...PRIVATE_POSTHOG_OPTIONS,
         api_host: config.host,

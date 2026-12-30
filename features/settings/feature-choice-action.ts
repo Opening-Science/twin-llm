@@ -32,6 +32,8 @@ export const saveFeatureChoice = async (input: unknown): Promise<SettingSave> =>
     { actor, userId: (await ensureAppUser(actor)).id, ...parsed.data },
     { audit: (event) => append(database(), event) },
   );
-  if (result.ok) revalidatePath("/customize/settings");
+  // Every layout, not Settings alone: the root one tells the open page's
+  // statistics client whether it may send.
+  if (result.ok) revalidatePath("/", "layout");
   return result;
 };
