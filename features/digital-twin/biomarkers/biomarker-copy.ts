@@ -1,5 +1,6 @@
 import { type IntervalPosition } from "@/packages/biomarkers/interval-position";
 import { type OrganStatus } from "@/packages/biomarkers/organ-map";
+import { type RangeFact } from "@/packages/biomarkers/range-choice";
 import { type VitalId } from "@/packages/biomarkers/vitals";
 
 /**
@@ -15,6 +16,9 @@ export const NOT_IN_ANCHOR = "Not in Anchor v3 · no published range on file";
 /** The range of a lab value Anchor does not list, with who published it. */
 export const publishedRangeBy = (range: string, issuer: string): string =>
   `Published range ${range} · ${issuer} · not in Anchor v3`;
+/** It has published ranges, but which one applies needs a fact the row does not have. */
+export const rangeDependsOn = (facts: readonly RangeFact[]): string =>
+  `Not in Anchor v3 · published range depends on ${facts.join(" and ")}`;
 
 /** A reading in another unit than its code's: said, never converted. */
 export const recordedIn = (unit: string, codeUnit: string): string =>
