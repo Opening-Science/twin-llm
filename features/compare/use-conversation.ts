@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { imageOnlyTitle } from "@/infrastructure/chat-images";
+import { helpNeededIn, type HelpKind } from "@/infrastructure/crisis-check";
 import { incognitoSessionId } from "@/infrastructure/incognito";
 import { useThreadHistory } from "@/infrastructure/thread-history-store";
 import { buildUiContext, type UiState } from "@/infrastructure/ui-context";
@@ -60,6 +61,24 @@ type OpenStream = Readonly<{
   modelId: string;
 }>;
 
+/** The help on screen; `shown` counts, so asking again brings it back into view. */
+export type HelpOnScreen = Readonly<{ kind: HelpKind; shown: number }>;
+
+/**
+ * The help a question about to be sent needs: its own words first, then the
+ * conversation's earlier ones, then the help already on screen, which stays
+ * until a new chat ("yes, tonight" says nothing by itself). Null: send it.
+ */
+export const helpBeforeSending = (
+  prompt: string,
+  turns: readonly Pick<TurnState, "prompt">[],
+  current: HelpOnScreen | null,
+): HelpOnScreen | null => {
+  const kind =
+    helpNeededIn([...turns.map((turn) => turn.prompt), prompt]) ?? current?.kind ?? null;
+  return kind === null ? null : { kind, shown: (current?.shown ?? 0) + 1 };
+};
+
 type Options = Readonly<{
   threadId: string | null;
   initialTurns: readonly TurnState[];
@@ -100,6 +119,7 @@ export const useConversation = ({
   const [threadId, setThreadId] = useState<string | null>(initialThreadId);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [help, setHelp] = useState<HelpOnScreen | null>(null);
   /** Where the twin card sits: after this many turns; null when closed. */
   const [twinAt, setTwinAt] = useState<number | null>(null);
   const open = useRef(new Map<string, OpenStream>());
@@ -214,6 +234,12 @@ export const useConversation = ({
   const send = useCallback(
     async (prompt: PromptSend) => {
       setError(null);
+      // Here, before anything leaves the browser, so help needs no model and no server.
+      const needed = helpBeforeSending(prompt.prompt, turnsRef.current, help);
+      if (needed !== null) {
+        setHelp(needed);
+        return;
+      }
       if (incognito) {
         setTurns((current) => [
           ...current,
@@ -244,7 +270,11 @@ export const useConversation = ({
       setSending(false);
       if (!result.ok) {
         setTurns((current) => withTurnReplaced(current, provisionalId, null));
-        setError(result.error);
+        if ("help" in result && result.help !== undefined) {
+          setHelp({ kind: result.help, shown: 1 });
+        } else {
+          setError(result.error);
+        }
         return;
       }
       setTurns((current) => {
@@ -267,7 +297,7 @@ export const useConversation = ({
         modelCount: prompt.models.length,
       });
     },
-    [history, incognito, threadId],
+    [help, history, incognito, threadId],
   );
 
   const stop = useCallback(() => {
@@ -304,6 +334,7 @@ export const useConversation = ({
     sending,
     streaming,
     error,
+    help,
     twinAt,
     send,
     stop,

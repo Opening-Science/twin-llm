@@ -16,6 +16,7 @@ import type { ChatSettings, PromptSourceFacts, TurnState } from "./conversation"
 import { ConversationView } from "./conversation-view";
 import { listsNoSpecialist } from "./chat-modes";
 import { EmptyState, IncognitoBanner } from "./empty-state";
+import { HelpCard } from "./help-card";
 import { outputEntriesOf, OutputsPanel, useOutputsMode } from "./outputs-panel";
 import { PersonLinksProvider } from "./person-link";
 import { PromptBar } from "./prompt-bar";
@@ -120,7 +121,7 @@ export const CompareScreen = ({
     uncheckedAnswers,
     uiOf,
   });
-  const { turns, twinAt } = conversation;
+  const { turns, twinAt, help } = conversation;
   const entries = outputEntriesOf(turns);
   const compact = useCompactNote(conversation.threadId, incognito);
 
@@ -129,7 +130,7 @@ export const CompareScreen = ({
     hasPanel &&
     outputsMode === "open" &&
     entries.some((entry) => entry.view.id === enlargedId);
-  const empty = turns.length === 0 && twinAt === null;
+  const empty = turns.length === 0 && twinAt === null && help === null;
   const pickOrgan = (picked: TwinFocusId) => setOrgan(picked);
   // A typed follow-up in a synthetic thread stays about the person the
   // thread asked about (the last prompt naming one), as the twin card does.
@@ -230,6 +231,11 @@ export const CompareScreen = ({
                   onOrganPick={pickOrgan}
                 />
               )}
+              {help === null ? null : (
+                <div className={turns.length === 0 ? undefined : "mt-6"}>
+                  <HelpCard key={help.shown} kind={help.kind} aloud={spoken !== null} />
+                </div>
+              )}
               {empty && conversation.error !== null ? (
                 <p role="alert" className="text-destructive mt-6 text-center text-sm">
                   {conversation.error}
@@ -271,7 +277,7 @@ export const CompareScreen = ({
               synthetic={dataMode === "synthetic"}
               lastTurnModelIds={lastTurnModelIds(initialTurns)}
               initialEffort={lastTurnEffort(initialTurns)}
-              showSuggestions={turns.length === 0}
+              showSuggestions={turns.length === 0 && help === null}
               sending={conversation.sending}
               streaming={conversation.streaming}
               uncheckedAnswers={uncheckedAnswers}

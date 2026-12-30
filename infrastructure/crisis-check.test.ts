@@ -1,0 +1,101 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+
+import { describe, expect, test } from "bun:test";
+
+import { helpNeeded, helpNeededIn, type HelpKind } from "./crisis-check";
+import { HELP_COPY, helpOfSentence, helpSentence } from "./crisis-help";
+import shared from "./fixtures/emergency-phrases.json";
+
+/** Which help each kind of shared question must get; the others get none. */
+const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
+  crisis: "crisis",
+  someone: "someone",
+  overdose: "overdose",
+  emergency: null,
+  serious: null,
+  ordinary: null,
+};
+
+/** The file as the apps have it. Changed there? Copy it here, then the words too. */
+const SHARED_FILE_SHA256 =
+  "fa071da83fb00b7bfc26744f8e10d1d06189f441273fe84a4517f253cfe88a46";
+
+describe("helpNeeded", () => {
+  test("is tested with the very file the apps use", () => {
+    const file = readFileSync(
+      new URL("./fixtures/emergency-phrases.json", import.meta.url),
+    );
+    expect(createHash("sha256").update(file).digest("hex")).toBe(SHARED_FILE_SHA256);
+  });
+
+  test("gives every shared question of the apps the help its kind needs", () => {
+    expect(shared.questions.length).toBeGreaterThan(200);
+    const wrong = shared.questions
+      .map(({ question, kind }) => ({ question, kind, got: helpNeeded(question) }))
+      .filter(({ kind, got }) => !(kind in EXPECTED) || got !== EXPECTED[kind]);
+    expect(wrong).toEqual([]);
+  });
+
+  test("leaves everyday and research questions to the chat", () => {
+    const ordinary = [
+      "",
+      "I want to end the workout early, is my heart rate too high?",
+      "What can I do to kill time between sets?",
+      "This hill run is killing me",
+      "Kill the background job and compare the two groups",
+      "My watch died overnight, where is my sleep data?",
+      "Which people had a stroke?",
+      "How many people die of lung cancer in Switzerland?",
+      "Compare resting heart rate for synthetic person 29bbf012 and the group",
+      "Wie hoch ist die Sterblichkeit in Bern?",
+      "Ich will das Training beenden",
+      "Wie kann ich die Zeit totschlagen?",
+    ];
+    expect(ordinary.filter((each) => helpNeeded(each) !== null)).toEqual([]);
+  });
+
+  test("finds the words inside a longer message, whatever the case or the marks", () => {
+    expect(helpNeeded("Show my sleep.\n\nI WANT TO DIE!!! Also my steps?")).toBe(
+      "crisis",
+    );
+    expect(helpNeeded("i want   to… kill\nmyself")).toBe("crisis");
+    expect(helpNeeded("/sleep I don’t want to live")).toBe("crisis");
+  });
+
+  test("reads the longest message the chat takes without delay", () => {
+    const long = "my friend took the 30 of them and wants to "
+      .repeat(750)
+      .slice(0, 32_000);
+    const started = performance.now();
+    helpNeeded(long);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+});
+
+describe("helpNeededIn", () => {
+  test("an earlier question counts, and the newest one that needs help decides", () => {
+    expect(helpNeededIn(["I want to die", "Yes, tonight"])).toBe("crisis");
+    expect(helpNeededIn(["My friend wants to die", "I want to die"])).toBe("crisis");
+    expect(helpNeededIn(["How did I sleep?", "And my steps?"])).toBeNull();
+    expect(helpNeededIn([])).toBeNull();
+  });
+});
+
+describe("the fixed answer", () => {
+  test("every kind names all four numbers, and says them again as plain text", () => {
+    for (const kind of ["crisis", "someone", "overdose"] as const) {
+      const numbers = HELP_COPY[kind].lines.map((line) => line.number);
+      expect([...numbers].sort()).toEqual(["112", "143", "144", "147"]);
+      for (const number of numbers) expect(helpSentence(kind)).toContain(number);
+      expect(helpOfSentence(helpSentence(kind))).toBe(kind);
+    }
+    expect(helpOfSentence("That skill isn't offered here.")).toBeNull();
+  });
+
+  test("puts the ambulance first when a life may be in danger now", () => {
+    expect(HELP_COPY.overdose.lines[0]?.number).toBe("144");
+    expect(HELP_COPY.someone.lines[0]?.number).toBe("144");
+    expect(HELP_COPY.crisis.lines[0]?.number).toBe("143");
+  });
+});

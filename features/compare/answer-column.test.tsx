@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { HELP_SHOWN, helpSentence } from "@/infrastructure/crisis-help";
 import { MODEL_TIMED_OUT_SENTENCE } from "@/infrastructure/first-byte-timeout-fetch";
 
 import {
@@ -10,10 +11,13 @@ import {
   LOST_HEADING,
   READING_STORED_LINE,
 } from "./answer-column";
+import { refusalOfBody } from "./answer-stream";
 import type { AnswerState } from "./conversation";
 import { DEFAULT_UNCHECKED_ANSWERS } from "./unchecked-answers";
 
 /** Synthetic answers only; no person's data. */
+
+const HELP_BODY = { code: HELP_SHOWN, error: helpSentence("crisis") };
 
 const answer = (over: Partial<AnswerState> = {}): AnswerState => ({
   id: "answer-synthetic-1",
@@ -66,5 +70,27 @@ describe("a lost answer (#1012)", () => {
     const html = render(answer({ lost: true }));
     expect(html).toContain(LOST_HEADING);
     expect(html).toContain("Try again");
+  });
+});
+
+describe("an answer that is the fixed help", () => {
+  test("shows the numbers in both choices for answers with no lookup, and no Try again", () => {
+    for (const uncheckedAnswers of ["withhold", "show"] as const) {
+      const html = renderToStaticMarkup(
+        createElement(AnswerColumn, {
+          answer: answer({ refusal: refusalOfBody(HELP_BODY) ?? "dropped" }),
+          prompt: "A synthetic question.",
+          catalog: null,
+          uncheckedAnswers,
+          onRetry: () => undefined,
+        }),
+      );
+      expect(html).toContain('href="tel:143"');
+      expect(html).not.toContain("Try again");
+    }
+  });
+
+  test("only TwinLLM's own help text passes under its code", () => {
+    expect(refusalOfBody({ ...HELP_BODY, error: "Any other text." })).toBeNull();
   });
 });

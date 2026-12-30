@@ -1,0 +1,43 @@
+# Crisis check
+
+When someone types that they, or someone else, may be in danger, TwinLLM shows where help
+is. It does not ask a model.
+
+## What it catches
+
+Thoughts of suicide or self-harm, someone else at risk, and an overdose, in English and
+German. The check is a list of words and patterns
+([`infrastructure/crisis-check.ts`](../infrastructure/crisis-check.ts)), the same as in the
+Longevity Twin apps. The shared questions in
+[`infrastructure/fixtures/emergency-phrases.json`](../infrastructure/fixtures/emergency-phrases.json)
+test every copy. Change the words in all of them together.
+
+## What the person sees
+
+A fixed text and four Swiss numbers, each a link that calls it: 143 (Die Dargebotene Hand),
+147 (Pro Juventute, for young people), 144 (ambulance) and 112 (any emergency). It also says
+to call the local emergency number outside Switzerland. The words are in
+[`infrastructure/crisis-help.ts`](../infrastructure/crisis-help.ts), in English for both
+languages. No setting hides it, "Answers with no lookup" included. It stays for the rest of
+that chat, since "yes, tonight" says nothing by itself. A question asked aloud gets it read
+aloud.
+
+## Where it runs
+
+1. **On the page, on Send** (`helpBeforeSending`, `features/compare/use-conversation.ts`).
+   The question is not sent and not saved. Help shows even when the model or the server is
+   off, and in a temporary chat too.
+2. **Before a question is stored** (`startTurn` and the first question in Get started).
+3. **Before any model** (`features/chat/start-answer.ts`), which the saved chat, the
+   temporary chat and scheduled questions all pass. Earlier questions count, earlier answers
+   do not. Nothing is written to the audit log. The answer's row keeps the fixed text, so a
+   reload shows help again.
+
+A question that only the third check stops, such as a scheduled one, was already stored.
+
+## What it does not do
+
+- A list misses some ways of saying it: "I want to end it" can be about a workout. Someone
+  named ("Anna wants to die") is missed too, and so is a meaning spread over two messages.
+- It also stops some fair questions, such as one about suicide statistics.
+- Physical emergencies, such as a stroke, are left to the chat's instruction.

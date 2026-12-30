@@ -4,6 +4,7 @@ import { type ReactNode, useId, useState } from "react";
 
 import { IMAGES_NOT_SEEN_NOTE } from "@/infrastructure/chat-images";
 import { MODEL_TIMED_OUT_SENTENCE } from "@/infrastructure/first-byte-timeout-fetch";
+import { helpOfSentence } from "@/infrastructure/crisis-help";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
 import { UNVERIFIED_NARRATION } from "@/infrastructure/response-document/copy";
 import { STREAM_STATUS_LINES } from "@/infrastructure/response-document/stream-copy";
@@ -31,6 +32,7 @@ import { numbersByCall } from "./number-links";
 import { NumberText } from "./number-text";
 import { AboutPerson } from "./person-link";
 import { ProfileFooter, ProfileHeader } from "./profile-frame";
+import { HelpBody } from "./help-card";
 import { ReadAloud } from "./read-aloud";
 import { StatsFooter } from "./stats-footer";
 import { ClaimSummary } from "./claim-summary";
@@ -207,6 +209,9 @@ export const AnswerColumn = ({
     }
 
     if (answer.refusal !== undefined) {
+      // Help stays help after a reload: no "Not run" heading and no "Try again".
+      const help = helpOfSentence(answer.refusal);
+      if (help !== null) return <HelpBody kind={help} />;
       return (
         <Notice
           role="alert"

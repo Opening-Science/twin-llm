@@ -6,6 +6,8 @@ import {
   permitProviderForRequest,
   PROVIDER_NOT_PERMITTED_SENTENCE,
 } from "@/infrastructure/data-mode-policy";
+import { helpNeededIn } from "@/infrastructure/crisis-check";
+import { HELP_SHOWN, helpSentence } from "@/infrastructure/crisis-help";
 import { genomeThreadRefusedEvent } from "@/infrastructure/genome-thread-audit";
 import {
   GENOME_THREAD_SENTENCE,
@@ -103,7 +105,13 @@ import { NO_WEARABLES, type WearableContext } from "./wearable-context";
  * Stop (#373): the chat route passes `stop` so `POST /api/chat/stop` can end
  * the answer. A scheduled run (#54) passes none, so it runs to its end.
  *
- * Images: a question's attached images are checked first, before any other
+ * Help first: when a question in the conversation says that someone may be in
+ * danger (`infrastructure/crisis-check.ts`), the answer is the fixed help text
+ * and nothing else happens: no other rule, no audit row, no model. The page and
+ * `startTurn` stop such a question earlier, before it is stored; this is the
+ * check no route can go round.
+ *
+ * Images: a question's attached images are checked next, before any other
  * rule (`checkChatImages`): only the last message may carry them, at most
  * four, each a PNG, JPEG or WebP by its first bytes and at most 5 MB, and
  * only when the chat model runs on this machine. A model that lists `vision`
@@ -191,6 +199,13 @@ export const createStartAnswer =
       await deps.markRefused({ turnId: call.turnId, modelId: call.modelId, sentence });
       return Response.json({ code: refusal.code, error: refusal.error }, { status: 400 });
     };
+
+    const help = helpNeededIn(
+      call.messages.flatMap((message) =>
+        message.role === "user" ? [message.content] : [],
+      ),
+    );
+    if (help !== null) return refuse({ code: HELP_SHOWN, error: helpSentence(help) });
 
     const imageCheck = checkChatImages(call.messages, {
       chatIsLocal: deps.chatIsLocal(),

@@ -1,0 +1,45 @@
+import { describe, expect, test } from "bun:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { NOT_KEPT_NOTE } from "@/infrastructure/crisis-help";
+
+import { HelpCard } from "./help-card";
+import { helpBeforeSending } from "./use-conversation";
+
+describe("the help card", () => {
+  test("shows every number as a link that calls it, and has no way to hide it", () => {
+    for (const kind of ["crisis", "someone", "overdose"] as const) {
+      const html = renderToStaticMarkup(createElement(HelpCard, { kind, aloud: false }));
+      for (const number of ["143", "147", "144", "112"]) {
+        expect(html).toContain(`href="tel:${number}"`);
+      }
+      expect(html).toContain('role="alert"');
+      expect(html).toContain(NOT_KEPT_NOTE);
+      expect(html).not.toContain("<button");
+    }
+  });
+});
+
+describe("before a question is sent", () => {
+  const asked = (...prompts: string[]) => prompts.map((prompt) => ({ prompt }));
+
+  test("an ordinary question is sent", () => {
+    expect(helpBeforeSending("How did I sleep?", asked("My steps?"), null)).toBeNull();
+  });
+
+  test("one that needs help is not, whichever question of the chat says so", () => {
+    expect(helpBeforeSending("I want to die", [], null)?.kind).toBe("crisis");
+    expect(helpBeforeSending("Yes, tonight", asked("I want to die"), null)?.kind).toBe(
+      "crisis",
+    );
+  });
+
+  test("help stays for the rest of the chat and comes back into view each time", () => {
+    const first = helpBeforeSending("My friend wants to die", [], null);
+    const second = helpBeforeSending("Yes, tonight", [], first);
+    expect(second?.kind).toBe("someone");
+    expect(second?.shown).not.toBe(first?.shown);
+    expect(helpBeforeSending("I want to die too", [], second)?.kind).toBe("crisis");
+  });
+});
