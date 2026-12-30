@@ -6,7 +6,7 @@ import { formatDate } from "@/infrastructure/format-measure";
  * holds the rest. Pure, so the copy is tested and `lint:claims` sees it.
  */
 
-export type DashboardSectionId = "wearables" | "twin" | "chat";
+export type DashboardSectionId = "wearables" | "twin" | "map" | "chat";
 
 export type DashboardSection = Readonly<{
   id: DashboardSectionId;
@@ -19,7 +19,7 @@ export type DashboardSection = Readonly<{
 export const DASHBOARD_TITLE = "Dashboard";
 
 export const DASHBOARD_INTRO =
-  "A first look at the main parts of TwinLLM: your wearables, your digital twin and your conversations. Research use only, not clinical advice.";
+  "A first look at the main parts of TwinLLM: your wearables, your digital twin, the health map and your conversations. Research use only, not clinical advice.";
 
 export const DASHBOARD_SECTIONS: readonly DashboardSection[] = [
   {
@@ -35,6 +35,13 @@ export const DASHBOARD_SECTIONS: readonly DashboardSection[] = [
     line: "The body twin and “Show me my day”, on synthetic people only.",
     href: "/digital-twin",
     linkLabel: "Open the Digital Twin",
+  },
+  {
+    id: "map",
+    title: "Health map",
+    line: "How the things the twin knows connect, a few dots at a time, each link with its source, dates and how sure it is.",
+    href: "/health-map",
+    linkLabel: "Open the health map",
   },
   {
     id: "chat",

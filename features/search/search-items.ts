@@ -82,6 +82,11 @@ const BEFORE_LAB: readonly Page[] = [
     keywords: "recap, story, last days, where you moved",
   },
   {
+    title: "Health map",
+    href: "/health-map",
+    keywords: "links, sleep, training, what goes with what",
+  },
+  {
     title: "Scans",
     href: "/scans",
     keywords: "open-data scans, examples, organ outlines, sizes",
