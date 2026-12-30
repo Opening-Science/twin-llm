@@ -144,15 +144,15 @@ describe("unlinking a wearable asks first", () => {
     expect(html).toContain("pointer-coarse:size-6 pointer-coarse:after:-inset-2.5");
   });
 
-  test("on a wide touch screen, the ask bar leaves as much room between rows as the phone sheet", () => {
-    // The × reaches 10 px past its 24 px button on touch. If the wide bar's
-    // row wraps, its rows are 12 px apart, as in the phone sheet, not 6 px.
+  test("the ask menu leaves room between rows of chips on a touch screen", () => {
+    // The × reaches 10 px past its 24 px button on touch, so rows that wrap
+    // are 12 px apart. The sheet and the dropdown draw the same rows.
     const bar = source("features/compare/prompt-bar.tsx");
-    const rows = [
-      ...bar.matchAll(/className="(hidden flex-wrap[^"]*lg:flex[^"]*)"/g),
-    ].map((m) => m[1]);
+    const rows = [...bar.matchAll(/className="([^"]*)">\{wearableChips\}/g)].map(
+      (m) => m[1],
+    );
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toContain("pointer-coarse:gap-y-3");
+    expect(rows[0]).toContain("gap-y-3");
   });
 
   test("the chip's failure line is drawn under the chips, and the chip stays", () => {

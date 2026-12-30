@@ -1941,24 +1941,27 @@
     @apply bg-border mx-auto mb-2 block h-1 w-10 shrink-0 rounded-full;
   }
 
-  /* ── The prompt bar on a phone (docs/phone-view.md) ── Below lg one row:
-     +, the box and Send, in a rounded bar. The controls sit behind + in the
-     ask sheet; a changed setting shows as a quiet chip above the bar. From
-     lg none of this shows and the desktop bar is as it was. */
+  /* ── The prompt bar (docs/phone-view.md) ── On every screen one row: +, the
+     box and Send, in a rounded bar. The controls sit behind +, in a sheet
+     below lg and a dropdown from it; a changed setting shows as a quiet chip
+     above the bar. */
   .prompt-form {
-    @apply rounded-xl max-lg:gap-1 max-lg:rounded-[1.625rem] max-lg:p-1.5;
+    @apply gap-1 rounded-[1.625rem] p-1.5 lg:rounded-[1.875rem] lg:p-2.5;
   }
   .prompt-form button[type="submit"] {
-    @apply max-lg:relative max-lg:size-10 max-lg:rounded-full max-lg:after:absolute max-lg:after:-inset-0.5 max-lg:after:content-[""];
+    @apply relative after:absolute after:-inset-0.5 after:content-[""];
   }
   .ask-plus {
-    @apply border-input hover:bg-muted text-foreground relative inline-flex size-10 shrink-0 items-center justify-center rounded-full border transition-colors after:absolute after:-inset-0.5 after:content-[""] lg:hidden;
+    @apply border-input hover:bg-muted text-foreground relative inline-flex size-10 shrink-0 items-center justify-center rounded-full border transition-colors after:absolute after:-inset-0.5 after:content-[""];
   }
   .ask-chips {
-    @apply mb-2 flex flex-wrap gap-1.5 self-start rounded-full text-left lg:hidden;
+    @apply mb-2 flex flex-wrap gap-1.5 self-start rounded-full text-left;
   }
   .ask-chip {
     @apply bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-xs;
+  }
+  .ask-dropdown {
+    @apply max-h-(--radix-popover-content-available-height) w-[26rem] overflow-y-auto p-4;
   }
   .ask-sheet {
     @apply flex flex-col gap-1;
@@ -1973,7 +1976,7 @@
   .ask-row > button[data-slot="popover-trigger"] {
     @apply border-input border;
   }
-  /* ── end of the prompt bar on a phone ── */
+  /* ── end of the prompt bar ── */
 
   /* ── Health map (docs/health-map.md) ── a row of views, the drawing and the
      plain list of links: side by side from lg, the list under the drawing on

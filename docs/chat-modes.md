@@ -199,9 +199,11 @@ as `number_review`.
 
 ## The prompt bar
 
-Under the text box, from left to right (`features/compare/prompt-bar.tsx`):
+One row on every screen: **+**, the text box and Send (`features/compare/prompt-bar.tsx`,
+[phone-view.md](phone-view.md)). The + opens a menu, a dropdown from lg and a sheet below it,
+with these settings; one that differs from its default also shows as a chip above the bar:
 
-- **Sources** (the `@` button, or `@` and a word in the text): the sources this person
+- **Sources** ("Add a source", or `@` and a word in the text): the sources this person
   can point a question at here (`prompt-menus.ts`): linked Oura, Whoop and Google
   Health; imported data and the genome when their policies allow this server's chat to
   read them; PubMed and Ensembl when the person switched them on (never in local-only
@@ -236,7 +238,10 @@ Under the text box, from left to right (`features/compare/prompt-bar.tsx`):
 - **Effort** (`effort-picker.tsx`): a slider over the five steps with what the chosen
   step does. At Ultra the step name and the box take a faint tint (`--effort-ultra` in
   `globals.css`, light and dark); nothing moves.
-- **Linked wearables** as before, with their disconnect buttons.
+- **Linked wearables**, with their disconnect buttons.
+
+In the row itself:
+
 - **Send**, which becomes **Stop** while answers stream into this tab. Stop closes this
   tab's streams and marks those answers "You stopped this answer", keeping the part of the
   answer written so far. In a saved thread it also calls `POST /api/chat/stop` for each

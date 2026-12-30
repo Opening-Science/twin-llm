@@ -8,7 +8,7 @@ import {
   chipsLabel,
   commandsRow,
   linkedChip,
-  phonePlaceholder,
+  askPlaceholder,
 } from "./ask-settings";
 import { slashQuery } from "./prompt-menus";
 import { DEFAULT_UNCHECKED_ANSWERS, UNCHECKED_ANSWERS_COPY } from "./unchecked-answers";
@@ -20,7 +20,7 @@ const defaults = {
   unchecked: "withhold",
 } as const;
 
-describe("the phone bar's changed-setting chips", () => {
+describe("the changed-setting chips", () => {
   test("the defaults are Auto, Balanced and withhold, and show no chip", () => {
     expect(DEFAULT_EFFORT).toBe("balanced");
     expect(DEFAULT_UNCHECKED_ANSWERS).toBe("withhold");
@@ -72,8 +72,8 @@ describe("the phone bar's changed-setting chips", () => {
   });
 
   test("the phone placeholder is short", () => {
-    expect(phonePlaceholder(false)).toBe("Ask TwinLLM");
-    expect(phonePlaceholder(true)).toBe("Ask in incognito");
+    expect(askPlaceholder(false)).toBe("Ask TwinLLM");
+    expect(askPlaceholder(true)).toBe("Ask in incognito");
   });
 });
 

@@ -13,13 +13,11 @@ import {
 } from "./unchecked-answers";
 
 /**
- * The prompt bar's settings on a phone (docs/phone-view.md). Below lg the bar
- * is one row, and its controls sit behind + in one sheet. A setting that
+ * The prompt bar's settings (docs/phone-view.md). On every screen the bar is
+ * one row, and its controls sit behind + in one menu. A setting that
  * changes what an answer may contain must not vanish there, so each one that
  * differs from its default shows as a quiet chip above the bar. At the
  * defaults (Auto, Balanced, answers with no lookup withheld) there are none.
- * The settings and their defaults are the desktop's: only where they show
- * changes.
  */
 
 export type AskSetting = "mode" | "effort" | "unchecked";
@@ -28,7 +26,7 @@ export type AskChip = Readonly<{ setting: AskSetting; label: string }>;
 
 export const ASK_SHEET_TITLE = "Ask with";
 
-/** What the sheet's rows are called, in the order they stand. */
+/** What the menu's rows are called, in the order they stand. */
 export const ASK_ROW_LABELS = {
   sources: "Sources",
   commands: "Commands",
@@ -40,8 +38,8 @@ export const ASK_ROW_LABELS = {
 } as const;
 
 /**
- * The Commands row: on a phone the short placeholder no longer says "/ for
- * commands", so the sheet offers them. The list opens only for a box that
+ * The Commands row: the short placeholder does not say "/ for commands", so
+ * the menu offers them. The list opens only for a box that
  * holds nothing but the command, so with words typed the row says so
  * instead of replacing them.
  */
@@ -55,8 +53,8 @@ export const commandsRow = (
 export const ASK_SHEET_LINE =
   "A setting that differs from its default shows above the box.";
 
-/** The phone bar's short placeholder; the desktop keeps its longer one. */
-export const phonePlaceholder = (incognito: boolean): string =>
+/** The bar's placeholder. */
+export const askPlaceholder = (incognito: boolean): string =>
   incognito ? "Ask in incognito" : "Ask TwinLLM";
 
 export const ASK_MORE_LABEL = "More ask settings";
@@ -69,9 +67,9 @@ export const chipsLabel = (labels: readonly string[]): string =>
 export const linkedChip = (name: string): string => `${name} linked`;
 
 /**
- * The chips for the settings that differ from their defaults, in the sheet's
- * order. `modeSummary` is the desktop pill's own words for the mode and its
- * models, so the chip names the same thing the desktop shows.
+ * The chips for the settings that differ from their defaults, in the menu's
+ * order. `modeSummary` is the mode picker's own words for the mode and its
+ * models, so the chip names the same thing the menu shows.
  */
 export const askChips = ({
   mode,
