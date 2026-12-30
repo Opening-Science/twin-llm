@@ -227,8 +227,9 @@ under the text.
   answer that was not checked carries its own note, "Not checked against your
   records", on screen and in the export. Read aloud, it does not say so yet.
 
-The menu follows the rules under Popups, with one exception: the dropdown
-stands 20 px from the +, so that it is clear of the frame around the box.
+The menu follows the rules under Popups, with two exceptions: the dropdown
+stands 20 px from the +, so that it is clear of the frame around the box, and
+it is 400 px wide, because the model list opens inside it.
 
 With voice switched on, its button stands beside Send. How the website builds
 the box is in [phone-view.md](phone-view.md).
