@@ -80,16 +80,27 @@ export type AccessEventView = Readonly<{
   name: string;
 }>;
 
+/** Kinds of event in sight; the others are folded. */
+export const TOTALS_IN_SIGHT = 5;
+
 export type AccessView = Readonly<{
+  /** The first kinds of event, reads before the rest, the latest first. */
   totals: readonly AccessTotalView[];
+  /** The other kinds, in the same order. */
+  moreTotals: readonly AccessTotalView[];
+  /** What the other kinds are, for their fold: "read, sent, lock"; "" for none. */
+  moreGroups: string;
   events: readonly AccessEventView[];
   /** Set when there are more events than `events` shows. */
   shownOf: string | null;
 }>;
 
-/** What this list cannot show, in the words the page prints. */
+/** The limit that is always in sight, under the heading. */
+export const ACCESS_MAIN_LIMIT =
+  "A read by another program on this computer, such as a database tool or a coding agent, leaves no entry here.";
+
+/** What else this list cannot show; folded under the main limit. */
 export const ACCESS_LIMITS: readonly string[] = [
-  "This is the app's own record. A read by another program on this computer, such as a database tool or a coding agent, leaves no entry here.",
   "The list holds what was done under your sign-in. A read of your data under another sign-in is not in it. A tool the model ran over other people's records in your chat is.",
   "The wearable summary placed in a chat's instructions is not listed yet.",
   "The record can be checked for changes and cuts. It cannot yet be shown to be complete.",
@@ -290,7 +301,11 @@ const family = (tool: string): AccessDescription | null => {
   if (tool.startsWith("chat.")) {
     return { group: "Other", who: APP, what: `Chat: ${words(after(tool, "chat."))}` };
   }
-  if (tool.startsWith("knowledge.") || tool.startsWith("gbd.")) {
+  // The remote IHME server; figures imported here are named in `EXACT`.
+  if (tool.startsWith("gbd.")) {
+    return { group: "Sent", who: MODEL, what: "World disease figures lookup" };
+  }
+  if (tool.startsWith("knowledge.")) {
     return {
       group: "Reference",
       who: MODEL,
@@ -387,8 +402,13 @@ export const accessView = (
   latest: readonly AccessRow[],
 ): AccessView => {
   const all = totals.reduce((sum, total) => sum + total.events, 0);
+  const sorted = [...totals].sort(byGroupThenLatest).map(totalView);
   return {
-    totals: [...totals].sort(byGroupThenLatest).map(totalView),
+    totals: sorted.slice(0, TOTALS_IN_SIGHT),
+    moreTotals: sorted.slice(TOTALS_IN_SIGHT),
+    moreGroups: [...new Set(sorted.slice(TOTALS_IN_SIGHT).map((row) => row.group))]
+      .join(", ")
+      .toLowerCase(),
     events: latest.map(eventView),
     shownOf:
       all > latest.length

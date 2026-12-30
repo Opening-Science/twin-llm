@@ -7,6 +7,7 @@ import {
 
 import {
   ACCESS_LIMITS,
+  ACCESS_MAIN_LIMIT,
   accessView,
   type AccessRow,
   type AccessTotal,
@@ -101,7 +102,12 @@ describe("an audit event's name in plain words", () => {
     expect(describeAccess("app.link.moved.oura").what).toBe(
       "Wearable link moved here (oura)",
     );
-    expect(describeAccess("gbd.gbd_query").group).toBe("Reference");
+    // The remote IHME server: the question leaves this machine.
+    expect(describeAccess("gbd.gbd_query")).toEqual({
+      group: "Sent",
+      who: "The model, in a chat",
+      what: "World disease figures lookup",
+    });
     // Population figures imported here are no read of the person's own data.
     expect(describeAccess("gbd_estimate")).toEqual({
       group: "Reference",
@@ -201,14 +207,50 @@ describe("the view of one person's record", () => {
     expect(view.events[0]?.when).toContain("UTC");
   });
 
+  test("five kinds are in sight and no kind is lost", () => {
+    const names = Array.from({ length: 7 }, (_, index) => `digital-twin.part${index}`);
+    const many = accessView(
+      names.map((tool, index) => {
+        const at = new Date(Date.UTC(2026, 11, 20, index));
+        return { tool, events: 1, rows: 1, first: at, last: at };
+      }),
+      [],
+    );
+    expect(many.totals.map((row) => row.key)).toEqual(names.slice(2).reverse());
+    expect(many.moreTotals.map((row) => row.key)).toEqual(names.slice(0, 2).reverse());
+    expect(many.moreGroups).toBe("read");
+  });
+
+  test("the fold names each group it holds once, so a refusal is never hidden silently", () => {
+    const at = new Date(Date.UTC(2026, 11, 20));
+    const tools = [
+      ...Array.from({ length: 5 }, (_, index) => `digital-twin.part${index}`),
+      "vault.unlock",
+      "vault.lock",
+      "genome.report_refused",
+      "thread.export",
+    ];
+    const view = accessView(
+      tools.map((tool) => ({ tool, events: 1, rows: 0, first: at, last: at })),
+      [],
+    );
+    expect(view.moreGroups).toBe("sent, lock, refused");
+  });
+
   test("nothing recorded gives an empty view", () => {
-    expect(accessView([], [])).toEqual({ totals: [], events: [], shownOf: null });
+    expect(accessView([], [])).toEqual({
+      totals: [],
+      moreTotals: [],
+      moreGroups: "",
+      events: [],
+      shownOf: null,
+    });
   });
 });
 
 describe("what the record cannot show is said in words", () => {
   test("another program, the wearable summary in a chat, and completeness", () => {
-    const text = ACCESS_LIMITS.join(" ");
+    const text = [ACCESS_MAIN_LIMIT, ...ACCESS_LIMITS].join(" ");
     expect(text).toContain("another program on this computer");
     expect(text).toContain("wearable summary");
     expect(text).toContain("cannot yet be shown to be complete");
