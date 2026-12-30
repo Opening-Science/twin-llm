@@ -12,7 +12,7 @@ import { loadWearableContext } from "@/features/chat/wearable-context";
 import { getLatestGoogleHealthSummary } from "@/features/google-health/connection";
 import { loadChatDisabledSources } from "@/features/onboarding/onboarding-store";
 import { getLatestOuraSummary } from "@/features/oura/connection";
-import { findSkillFor } from "@/features/skills/user-skill-store";
+import { findSkillFor, skillsSwitchedOff } from "@/features/skills/user-skill-store";
 import { getLatestVitronicSummary } from "@/features/vitronic/connection";
 import { getLatestWhoopSummary } from "@/features/whoop/connection";
 import { runnableSkills } from "@/features/skills/load-skills";
@@ -61,6 +61,7 @@ export const POST = withUnlocked(
     loadDisabledSources: loadChatDisabledSources,
     appendAudit: (input) => append(database(), input),
     findSkill: findSkillFor,
+    skillsSwitchedOff,
     randomId: () => crypto.randomUUID(),
     pipeline: {
       resolveModel: resolveLanguageModel,

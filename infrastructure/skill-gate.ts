@@ -71,6 +71,16 @@ export const skillNotOffered = (
   error: `There is no /${name} skill on this server, so nothing ran. Type / to see the skills it offers.`,
 });
 
+/** The chat route's answer to any typed skill while skills are off, or the switch cannot be read. */
+export const SKILLS_SWITCHED_OFF = "skills-switched-off" as const;
+
+export const skillsSwitchedOffRefusal = (
+  name: string,
+): Readonly<{ code: typeof SKILLS_SWITCHED_OFF; error: string }> => ({
+  code: SKILLS_SWITCHED_OFF,
+  error: `Skills are off, or the switch could not be read, so /${name} did not run. Check the Skills switch in Settings, or ask without /${name}.`,
+});
+
 /**
  * The refusal when an agent's own skill (#218) cannot run for this turn. It
  * names the agent, since the person picked the agent and typed no `/skill`.
@@ -94,6 +104,7 @@ export const agentSkillUnavailable = <Code extends string>(
  */
 export const isSkillRefusalCode = (value: unknown): boolean =>
   value === SKILL_NOT_OFFERED ||
+  value === SKILLS_SWITCHED_OFF ||
   (typeof value === "string" &&
     (SKILL_REQUEST_REFUSALS as readonly string[]).includes(value));
 
