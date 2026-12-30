@@ -1975,6 +1975,223 @@
   }
   /* ── end of the prompt bar on a phone ── */
 
+  /* ── Health map (docs/health-map.md) ── a row of views, the drawing and the
+     plain list of links: side by side from lg, the list under the drawing on
+     a phone, drawn on request. A line's style says where the link comes from: solid measured,
+     dashed research, dotted population, long dash added by you, and faint
+     dots while only suggested. The picked link is drawn in the primary
+     colour, in the drawing and in the list. */
+  .health-map {
+    @apply flex flex-col overflow-hidden p-0;
+  }
+  .health-map-views {
+    @apply border-border flex flex-wrap items-center gap-x-4 gap-y-3 border-b p-4 sm:px-5;
+  }
+  .health-map-views > h2 {
+    @apply max-sm:w-full;
+  }
+  .health-map-views > .health-map-action {
+    @apply ml-auto;
+  }
+  .health-map-view {
+    @apply min-h-11;
+  }
+  .health-map-body {
+    @apply grid grid-cols-1;
+  }
+  .health-map-body[data-map] {
+    @apply lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)];
+  }
+  .health-map-drawing {
+    @apply mx-auto block w-full p-2;
+  }
+  /* Sizes come from the drawing (drawing.ts), so labels scale with it. */
+  .health-map-label {
+    @apply fill-foreground font-medium;
+  }
+  .health-map-amount {
+    @apply fill-foreground font-medium;
+  }
+  .health-map-amount-back {
+    @apply fill-card;
+  }
+  .health-map-arrow {
+    @apply fill-muted-foreground;
+  }
+  .health-map-arrow.on {
+    @apply fill-primary;
+  }
+  .health-map-amount.faint {
+    @apply fill-muted-foreground font-medium;
+  }
+  .health-map-dot circle {
+    @apply fill-chart-1 stroke-card;
+    stroke-width: 3;
+  }
+  .health-map-dot[data-organ] circle {
+    @apply stroke-primary;
+    stroke-width: 3;
+  }
+  .health-map-link[data-pick] {
+    @apply cursor-pointer;
+  }
+  .health-map-link line {
+    @apply stroke-muted-foreground;
+    stroke-width: 2;
+    opacity: 0.7;
+  }
+  .health-map-link line.hit {
+    stroke: transparent;
+    stroke-width: 18;
+    opacity: 1;
+  }
+  .health-map-link[data-style="research"] line:not(.hit) {
+    stroke-dasharray: 7 5;
+  }
+  .health-map-link[data-style="population"] line:not(.hit) {
+    stroke-dasharray: 1 6;
+    stroke-linecap: round;
+    stroke-width: 3;
+  }
+  .health-map-link[data-style="person"] line:not(.hit) {
+    stroke-dasharray: 14 5;
+  }
+  .health-map-link[data-style="suggested"] line:not(.hit) {
+    stroke-dasharray: 3 6;
+    opacity: 0.35;
+  }
+  .health-map-link[data-on] line:not(.hit) {
+    @apply stroke-primary;
+    stroke-width: 4;
+    opacity: 1;
+  }
+  .health-map-list {
+    @apply p-2 sm:px-3;
+  }
+  .health-map-rows {
+    @apply divide-border flex flex-col divide-y;
+  }
+  /* A link a model proposed, said in words and not only by its faint line. */
+  .health-map-tag {
+    @apply border-input text-muted-foreground text-caption inline-flex items-center rounded-full border border-dotted px-2 py-0.5 whitespace-nowrap;
+  }
+  .health-map-body[data-map] .health-map-list {
+    @apply border-border border-t lg:border-t-0 lg:border-l;
+  }
+  .health-map-row[data-on] {
+    @apply bg-muted rounded-lg;
+  }
+  .health-map-row-button {
+    @apply hover:bg-muted/60 text-interface grid min-h-11 w-full grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-3 text-left sm:grid-cols-[2rem_minmax(0,1fr)_auto];
+  }
+  .health-map-row-amount {
+    @apply text-interface text-right font-medium whitespace-nowrap tabular-nums max-sm:max-w-24 max-sm:whitespace-normal;
+  }
+  .health-map-swatch {
+    @apply border-muted-foreground block h-0 border-t-[3px];
+  }
+  .health-map-swatch[data-style="research"],
+  .health-map-swatch[data-style="person"] {
+    @apply border-dashed;
+  }
+  .health-map-swatch[data-style="population"] {
+    @apply border-dotted;
+  }
+  .health-map-swatch[data-style="suggested"] {
+    @apply border-dotted opacity-45;
+  }
+  .health-map-row[data-on] .health-map-swatch {
+    @apply border-primary;
+  }
+  .health-map-more {
+    @apply text-interface flex flex-col gap-2 pt-2 pr-2 pb-4 pl-10 sm:pl-[3.25rem];
+  }
+  .health-map-facts {
+    @apply flex flex-col gap-2 text-xs;
+  }
+  .health-map-facts dt {
+    @apply text-muted-foreground;
+  }
+  .health-map-facts a {
+    @apply underline underline-offset-2;
+  }
+  .health-map-action {
+    @apply border-input hover:bg-background min-h-11 rounded-full border px-4 text-sm font-medium;
+  }
+  .health-map-accept {
+    @apply bg-primary text-primary-foreground hover:bg-primary/90 border-transparent;
+  }
+  .health-map-undo {
+    @apply bg-muted mb-2 flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-xs;
+  }
+  .health-map-card {
+    @apply hover:bg-muted/50 flex flex-col gap-1.5 p-4 transition-colors;
+  }
+  /* The answer: the questions in a column beside it from lg, in one row that
+     scrolls sideways on a phone; the answer, its drawing, then its links. */
+  .answer-first {
+    @apply grid grid-cols-[minmax(0,1fr)] overflow-hidden p-0 lg:grid-cols-[17rem_minmax(0,1fr)];
+  }
+  .answer-first-questions {
+    @apply border-border flex gap-2 overflow-x-auto overscroll-x-contain border-b p-3 lg:flex-col lg:gap-1 lg:overflow-visible lg:border-r lg:border-b-0;
+    scrollbar-width: none;
+  }
+  .answer-first-question {
+    @apply border-input text-muted-foreground hover:bg-muted/60 hover:text-foreground text-interface min-h-11 max-w-[80%] shrink-0 rounded-xl border px-4 py-2 text-left transition-colors lg:max-w-none lg:border-transparent lg:px-3 lg:py-3;
+  }
+  .answer-first-question[aria-pressed="true"] {
+    @apply bg-muted text-foreground border-transparent font-medium;
+  }
+  /* The row clips what overflows it, so its focus ring goes inside. */
+  .answer-first-question:focus-visible {
+    outline-offset: -2px;
+  }
+  .answer-first-body {
+    @apply flex min-w-0 flex-col gap-6 p-4 sm:p-6;
+  }
+  .answer-first-answer {
+    @apply text-section max-w-prose text-pretty;
+  }
+  .answer-first-figure {
+    @apply bg-muted/40 flex flex-col items-center gap-3 rounded-xl p-3 text-center sm:p-6;
+  }
+  .answer-first-drawing {
+    @apply block w-full;
+  }
+  .answer-first-path {
+    @apply grid grid-cols-1 gap-6 sm:data-[steps="2"]:grid-cols-2;
+  }
+  /* Side by side, two steps share their rows, so their rules line up. */
+  .answer-first-step {
+    @apply row-span-3 grid max-w-prose min-w-0 grid-rows-subgrid gap-2;
+  }
+  .answer-first-source {
+    @apply row-start-3;
+  }
+  .answer-first-next {
+    @apply border-border mt-1 flex flex-col gap-1 border-t pt-3;
+  }
+  .answer-first-source {
+    @apply text-muted-foreground text-caption;
+  }
+  .answer-first-source > summary {
+    @apply hover:text-foreground flex min-h-11 cursor-pointer list-none items-center underline-offset-4 hover:underline;
+  }
+  .answer-first-source > summary::-webkit-details-marker {
+    display: none;
+  }
+  .answer-first-source > summary::after {
+    content: "+";
+    @apply ml-2;
+  }
+  .answer-first-source[open] > summary::after {
+    content: "−";
+  }
+  .answer-first-source > p {
+    @apply pb-1;
+  }
+  /* ── end of the health map ── */
+
   /* Your Day on a phone (#984): one line per measure, a tap opens its card. */
   .compact-rows {
     @apply divide-border flex flex-col divide-y overflow-hidden;
