@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { describe, expect, test } from "bun:test";
 
+import { BRAIN_ATTRIBUTION, BRAINS } from "../../packages/anatomy/brain";
 import {
   DEMO_BODIES,
   type DemoBodyEntry,
@@ -125,6 +126,10 @@ const harness = (
     nerves: {
       "hra-f": { ...NERVES["hra-f"], url: null },
       "hra-m": { ...NERVES["hra-m"], url: null },
+    },
+    brains: {
+      "hra-f": { ...BRAINS["hra-f"], url: null },
+      "hra-m": { ...BRAINS["hra-m"], url: null },
     },
   };
   const io = {
@@ -494,5 +499,41 @@ describe("anatomy:fetch --nerves", () => {
     expect(h.requested).toContain(url);
     expect(h.requested.some((asked) => asked.includes("hra-m.glb"))).toBe(false);
     expect(await runAnatomyFetch(["--nerves", "bodyparts3d"], h.io, h.deps)).toBe(2);
+  });
+});
+
+describe("anatomy:fetch --brain", () => {
+  const FILE = new Uint8Array([60, 61, 62, 63, 64]);
+  const brains = {
+    "hra-f": { ...BRAINS["hra-f"], bytes: 5, sha256: sha256(FILE) },
+    "hra-m": { ...BRAINS["hra-m"], url: null },
+  };
+  const serve = (asked: string): Response =>
+    asked === BRAINS["hra-f"].url ? new Response(FILE) : byUrl(asked);
+
+  test("downloads one atlas's brain regions, refusing a redirect, with their credit", async () => {
+    const h = harness(serve);
+    expect(await runAnatomyFetch(["--brain", "hra-f"], h.io, { ...h.deps, brains })).toBe(
+      0,
+    );
+    expect(h.requested).toEqual([String(BRAINS["hra-f"].url)]);
+    expect(Object.keys(h.written)).toEqual(["/atlases/brain/3d-allen-f-brain.glb"]);
+    expect(h.out.join("")).toContain(BRAIN_ATTRIBUTION);
+  });
+
+  test("writes nothing when the bytes are not the pinned ones", async () => {
+    const h = harness(() => new Response(new Uint8Array([60, 61, 62, 63, 65])));
+    expect(await runAnatomyFetch(["--brain", "hra-f"], h.io, { ...h.deps, brains })).toBe(
+      1,
+    );
+    expect(h.written).toEqual({});
+  });
+
+  test("a plain fetch takes them too, and BodyParts3D is refused", async () => {
+    const h = harness(serve);
+    expect(await runAnatomyFetch(["--skip-rigged"], h.io, { ...h.deps, brains })).toBe(0);
+    expect(Object.keys(h.written)).toContain("/atlases/brain/3d-allen-f-brain.glb");
+    expect(await runAnatomyFetch(["--brain", "bodyparts3d"], h.io, h.deps)).toBe(2);
+    expect(h.err.join("")).toContain('No brain region file for "bodyparts3d"');
   });
 });

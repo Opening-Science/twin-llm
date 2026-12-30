@@ -210,6 +210,23 @@ describe("POST /api/whoop/sync error surface", () => {
     expect(recorded.auditTools).toEqual(["disclosure.vendor-sync", "ledger vendor-sync"]);
   });
 
+  test("with no Whoop linked nothing is listed as sent and nothing is stored", async () => {
+    const linked = connectionRow;
+    connectionRow = null;
+    try {
+      const res = await POST(syncRequest());
+
+      expect(res.status).toBe(502);
+      expect(await res.json()).toEqual({
+        error: "Could not sync WHOOP data. Reconnect and try again.",
+      });
+      expect(recorded.auditTools).toEqual([]);
+      expect(recorded.snapshots).toEqual([]);
+    } finally {
+      connectionRow = linked;
+    }
+  });
+
   test("one failed collection keeps the partial summary and persists it", async () => {
     responses = {
       recovery: { status: 500, records: [] },

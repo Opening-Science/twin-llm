@@ -929,6 +929,15 @@ describe("chat start: wearable sources row (#464)", () => {
     expect(Object.keys(streamed[0] ?? {})).not.toContain("sourceDecisions");
   });
 
+  test("if the row cannot be written, the model never gets the summary", async () => {
+    const { startAnswer, calls, streamed } = harness(LOCAL_PERSONAL, WITH_WHOOP, {
+      auditFails: true,
+    });
+    await expect(startAnswer(ACTOR, APP_USER, CALL)).rejects.toThrow("audit-down");
+    expect(calls).toEqual([`wearables personal ${APP_USER}`, "audit"]);
+    expect(streamed).toEqual([]);
+  });
+
   test("no summary, no row; a refused turn writes none either", async () => {
     const none = harness(LOCAL_PERSONAL, NO_WEARABLES);
     await none.startAnswer(ACTOR, APP_USER, CALL);
