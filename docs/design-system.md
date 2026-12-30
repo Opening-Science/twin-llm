@@ -213,11 +213,14 @@ under the text.
   one line high, grows with the text and then scrolls; the buttons stay in
   line with it.
 - **Every other choice is behind +:** sources, commands, images, the model,
-  the effort, answers with no lookup and linked wearables. A row shows its
-  current value, or what it does ("Add a source").
+  the effort, answers with no lookup and linked wearables. An action
+  ("Add a source") and a setting with its current value are each one row and
+  one button; linked wearables stand last, each with its own disconnect button.
 - **The menu is a sheet on a small screen and a dropdown on a wide one.** On
   the website the change is at 1024 px, not at the 768 px of other popups. Both
-  hold the same rows in the same order.
+  hold the same rows in the same order, with the title and the close button on
+  one line above them. A setting opens inside the menu as a second face, with a
+  Back button.
 - **Above the box** stand only a model or effort that was changed and each
   linked wearable, as quiet chips. At the defaults there are none.
 - **No "No lookup" note above the box.** The setting shows in the menu only. An
@@ -226,11 +229,6 @@ under the text.
 
 The menu follows the rules under Popups, with one exception: the dropdown
 stands 20 px from the +, so that it is clear of the frame around the box.
-Two rules it does not meet yet:
-
-- rule 3: the dropdown has no close button;
-- rule 10: the model, the effort and answers with no lookup each open a second
-  popover. They should open under their row, or as a second face of the menu.
 
 With voice switched on, its button stands beside Send. How the website builds
 the box is in [phone-view.md](phone-view.md).
