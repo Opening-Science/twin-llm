@@ -15,10 +15,17 @@ const links = (html: string): string[] =>
 describe("DashboardScreen", () => {
   test("a title, then one section per part, each with its link", () => {
     const html = renderToStaticMarkup(createElement(DashboardScreen, { slots: {} }));
-    expect(headings(html)).toEqual(["Dashboard", "Wearables", "Digital Twin", "Chat"]);
+    expect(headings(html)).toEqual([
+      "Dashboard",
+      "Wearables",
+      "Digital Twin",
+      "Health map",
+      "Chat",
+    ]);
     expect(links(html)).toEqual([
       "Open Connectors → /customize/connectors",
       "Open the Digital Twin → /digital-twin",
+      "Open the health map → /health-map",
       "Ask a new question → /",
     ]);
   });
@@ -31,7 +38,7 @@ describe("DashboardScreen", () => {
     );
     const twin = html.slice(
       html.indexOf('aria-labelledby="dashboard-twin"'),
-      html.indexOf('aria-labelledby="dashboard-chat"'),
+      html.indexOf('aria-labelledby="dashboard-map"'),
     );
     expect(twin).toContain('<p id="twin-slot">Twin preview</p>');
   });
@@ -40,7 +47,7 @@ describe("DashboardScreen", () => {
     const html = renderToStaticMarkup(createElement(DashboardScreen, { slots: {} }));
     const twin = html.slice(
       html.indexOf('aria-labelledby="dashboard-twin"'),
-      html.indexOf('aria-labelledby="dashboard-chat"'),
+      html.indexOf('aria-labelledby="dashboard-map"'),
     );
     const spot = twin.slice(twin.indexOf('id="replay-my-day"'));
     expect(spot).toContain("Replay my day");

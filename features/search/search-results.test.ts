@@ -53,6 +53,7 @@ describe("static items", () => {
       "Digital Twin",
       "Digital Twin · Your Day",
       "Digital Twin · Twin Recap",
+      "Health map",
       "Scans",
       "Customize · Data",
       "Synthetic cohort · Overview",

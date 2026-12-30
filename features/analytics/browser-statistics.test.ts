@@ -13,15 +13,11 @@ const PAGEVIEW = {
 
 const fakeClient = () => {
   const inits: { key: string; options: Partial<PostHogConfig> }[] = [];
-  const configs: Partial<PostHogConfig>[] = [];
   const client = {
     __loaded: false,
     init: (key: string, options: Partial<PostHogConfig>) => {
       inits.push({ key, options });
       client.__loaded = true;
-    },
-    set_config: (options: Partial<PostHogConfig>) => {
-      configs.push(options);
     },
   };
   const send = (event: CaptureResult) => {
@@ -29,15 +25,14 @@ const fakeClient = () => {
     if (typeof hook !== "function") throw new Error("the client was not started");
     return hook(event);
   };
-  return { client, inits, configs, send };
+  return { client, inits, send };
 };
 
 describe("createBrowserStatistics", () => {
   test("switched off, the client is never started", () => {
-    const { client, inits, configs } = fakeClient();
+    const { client, inits } = fakeClient();
     createBrowserStatistics(client, CONFIG).follow(false);
     expect(inits).toEqual([]);
-    expect(configs).toEqual([]);
   });
 
   test("switched on, it starts once with the private options", () => {
@@ -51,20 +46,19 @@ describe("createBrowserStatistics", () => {
       api_host: "https://statistics.example",
       autocapture: false,
       persistence: "memory",
+      advanced_disable_flags: true,
     });
     expect(send(PAGEVIEW)?.properties.$pathname).toBe("/t/:id");
   });
 
-  test("switched off on an open page, every event is dropped and the refresh stops", () => {
-    const { client, configs, send } = fakeClient();
+  test("switched off on an open page, every event is dropped until it is on again", () => {
+    const { client, send } = fakeClient();
     const statistics = createBrowserStatistics(client, CONFIG);
     statistics.follow(true);
     statistics.follow(false);
     expect(send(PAGEVIEW)).toBeNull();
-    expect(configs.at(-1)).toEqual({ advanced_disable_flags: true });
 
     statistics.follow(true);
     expect(send(PAGEVIEW)).not.toBeNull();
-    expect(configs.at(-1)).toEqual({ advanced_disable_flags: false });
   });
 });
