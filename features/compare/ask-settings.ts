@@ -16,17 +16,21 @@ import { UNCHECKED_ANSWERS_TITLE } from "./unchecked-answers";
  * export.
  */
 
-export type AskSetting = "mode" | "effort";
+/** The settings in the menu, each a face of its own (ask-menu.tsx). */
+export type AskSetting = "mode" | "effort" | "unchecked";
 
-export type AskChip = Readonly<{ setting: AskSetting; label: string }>;
+export type AskChip = Readonly<{
+  setting: Exclude<AskSetting, "unchecked">;
+  label: string;
+}>;
 
 export const ASK_SHEET_TITLE = "Ask with";
 
 /** What the menu's rows are called, in the order they stand. */
 export const ASK_ROW_LABELS = {
-  sources: "Sources",
-  commands: "Commands",
-  images: "Images",
+  sources: "Add a source",
+  commands: "Pick a command",
+  images: "Add an image",
   mode: "Model",
   effort: "Effort",
   unchecked: UNCHECKED_ANSWERS_TITLE,
@@ -43,10 +47,11 @@ export const commandsRow = (
   draft: string,
 ): Readonly<{ label: string; enabled: boolean }> =>
   draft.trim() === ""
-    ? { label: "/ Pick a command", enabled: true }
+    ? { label: ASK_ROW_LABELS.commands, enabled: true }
     : { label: "Clear the box to pick a command", enabled: false };
 
-export const ASK_SHEET_LINE = "A model or effort you change shows above the box.";
+/** The menu's close button. */
+export const ASK_MENU_CLOSE = "Close the ask settings";
 
 /** The bar's placeholder. */
 export const askPlaceholder = (incognito: boolean): string =>

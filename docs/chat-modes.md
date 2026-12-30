@@ -201,7 +201,7 @@ as `number_review`.
 
 One row on every screen: **+**, the text box and Send (`features/compare/prompt-bar.tsx`,
 [phone-view.md](phone-view.md)). The + opens a menu, a dropdown from lg and a sheet below it,
-with these settings; a changed mode or effort and each linked
+with these settings, each opening inside the menu with Back (`ask-menu.tsx`); a changed mode or effort and each linked
 wearable also show as a chip above the bar:
 
 - **Sources** ("Add a source", or `@` and a word in the text): the sources this person
@@ -230,13 +230,13 @@ wearable also show as a chip above the bar:
   the top left and the current model scrolled into view (`ModelFacePanel`). The arrow
   keys only move the tick; Enter, Space or a click or tap picks a model, the ticked one
   too, which closes the list and puts the focus back on the model's button. Leaving the
-  list puts the tick back on the current model (`choiceStep`). The panel is
+  list puts the tick back on the current model (`choiceStep`). The menu is
   never taller than the room Radix finds for it (36rem at most); it prefers to open
-  above the pill. The mode and the footer stay, and the rows scroll between them. The
+  above the +. The mode and the footer stay, and the rows scroll between them. The
   answer's "Change model" panel lists its models as radios the same way, and opens with
   the focus on the column's own model (`openFocusId`), scrolled into view once the
   panel is placed (`focusOpenChoice`).
-- **Effort** (`effort-picker.tsx`): a slider over the five steps with what the chosen
+- **Effort** (`effort-panel.tsx`): a slider over the five steps with what the chosen
   step does. At Ultra the step name and the box take a faint tint (`--effort-ultra` in
   `globals.css`, light and dark); nothing moves.
 - **Linked wearables**, with their disconnect buttons.

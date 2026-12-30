@@ -147,10 +147,8 @@ describe("unlinking a wearable asks first", () => {
   test("the ask menu leaves room between rows of chips on a touch screen", () => {
     // The × reaches 10 px past its 24 px button on touch, so rows that wrap
     // are 12 px apart. The sheet and the dropdown draw the same rows.
-    const bar = source("features/compare/prompt-bar.tsx");
-    const rows = [...bar.matchAll(/className="([^"]*)">\{wearableChips\}/g)].map(
-      (m) => m[1],
-    );
+    const bar = source("features/compare/ask-menu.tsx");
+    const rows = [...bar.matchAll(/className="([^"]*)">\{wearables\}/g)].map((m) => m[1]);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toContain("gap-y-3");
   });

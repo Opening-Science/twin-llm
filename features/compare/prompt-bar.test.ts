@@ -14,8 +14,8 @@ describe("the prompt bar's one row", () => {
   });
 
   test("the sheet and the dropdown draw the same menu", () => {
-    expect(count("{askMenu}")).toBe(1);
-    expect(count("{askMenu(null)}")).toBe(1);
+    expect(count("{askMenu}")).toBe(2);
+    expect(count("<AskMenu")).toBe(1);
   });
 
   test("only one of the two opens: the dropdown from lg, the sheet below it", () => {
@@ -29,9 +29,8 @@ describe("the prompt bar's one row", () => {
     expect(form).not.toMatch(/(^| )(p|px|py|gap)-/);
   });
 
-  test("each setting is offered once, in the menu", () => {
-    for (const picker of ["<ModePicker", "<EffortPicker", "<UncheckedAnswersPicker"])
-      expect(count(picker)).toBe(1);
+  test("the dropdown leaves room under its last row", () => {
+    expect(bar).toMatch(/w-\[25rem\][^"]* pb-5"/);
   });
 
   test("changed settings show above the bar on every screen", () => {

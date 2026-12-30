@@ -1960,27 +1960,26 @@
   .ask-chip {
     @apply bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-xs;
   }
-  .ask-sheet {
-    @apply flex flex-col gap-1;
+  /* The menu behind +, in the dropdown and in the sheet (ask-menu.tsx). */
+  .ask-menu {
+    @apply relative flex min-h-0 flex-1 flex-col gap-2;
+  }
+  .ask-menu-header {
+    @apply flex min-h-9 shrink-0 items-center gap-1 pe-11 pointer-coarse:min-h-11;
+  }
+  .ask-menu-close {
+    @apply text-muted-foreground hover:bg-muted hover:text-foreground absolute end-0 top-0 grid size-9 place-items-center rounded-md transition-colors pointer-coarse:size-11;
+  }
+  .ask-menu-panel {
+    @apply min-h-0 overflow-y-auto px-3;
   }
   .ask-row {
-    @apply border-border flex min-h-12 items-center justify-between gap-3 border-b py-1 text-[0.9375rem];
-  }
-  .ask-row > button,
-  .ask-row-action {
-    @apply text-foreground hover:bg-muted min-h-11 rounded-full px-3 text-sm font-medium disabled:opacity-50;
-  }
-  .ask-row > button[data-slot="popover-trigger"] {
-    @apply border-input border;
+    @apply text-foreground hover:bg-muted flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-left text-[0.9375rem] transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
   /* The dropdown on a wide screen used with a mouse: the same rows, closer. */
   @media (width >= 64rem) and (pointer: fine) {
     .ask-row {
-      @apply min-h-11 text-sm;
-    }
-    .ask-row > button,
-    .ask-row-action {
-      @apply min-h-8;
+      @apply min-h-10 text-sm;
     }
   }
   /* ── end of the prompt bar ── */

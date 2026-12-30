@@ -39,14 +39,13 @@ import { BottomSheet } from "@/infrastructure/ui-kit/bottom-sheet";
 import { Popover, PopoverContent, PopoverTrigger } from "@/infrastructure/ui-kit/popover";
 import { useBelowLg } from "@/infrastructure/ui-kit/use-below-lg";
 
+import { AskMenu } from "./ask-menu";
 import {
+  ASK_MENU_CLOSE,
   ASK_MORE_LABEL,
-  ASK_ROW_LABELS,
   ASK_SHEET_TITLE,
   askChips,
-  ASK_SHEET_LINE,
   chipsLabel,
-  commandsRow,
   linkedChip,
   askPlaceholder,
 } from "./ask-settings";
@@ -62,7 +61,6 @@ import {
   pickedModels,
 } from "./chat-modes";
 import type { PromptSend, PromptSourceFacts } from "./conversation";
-import { EffortPicker } from "./effort-picker";
 import {
   type AttachedImage,
   imageSource,
@@ -71,7 +69,6 @@ import {
 } from "./image-attach";
 import { ImageViewer } from "./image-viewer";
 import { enlargeLabel, openViewer, type ViewerState } from "./image-viewer-model";
-import { ModePicker } from "./mode-picker";
 import { promptHint } from "./prompt-hint";
 import { PushToTalk } from "./push-to-talk";
 import { heardLine, type VoiceHeard } from "./push-to-talk-model";
@@ -96,7 +93,6 @@ import {
   type SuggestedQuestion,
 } from "./suggestion-send";
 import type { UncheckedAnswers } from "./unchecked-answers";
-import { UncheckedAnswersPicker } from "./unchecked-answers-picker";
 import { useVoice } from "./voice-context";
 
 /**
@@ -111,7 +107,7 @@ import { useVoice } from "./voice-context";
  *
  * On every screen (docs/phone-view.md) the composer is one row: +, the box
  * and Send. The controls sit behind + in one menu, each showing its current
- * value: a dropdown at the + from lg, a sheet below it. A model or
+ * value: a dropdown at the + from lg, a sheet below it (ask-menu.tsx). A model or
  * effort that differs from its default shows as a quiet chip above the bar, and the hint
  * line shows only when it says more than the mode.
  */
@@ -613,89 +609,28 @@ export const PromptBar = ({
 
   const changedChips = [...chips.map((chip) => chip.label), ...linked.map(linkedChip)];
 
-  /** The menu's rows; `container` is where a picker inside is drawn. */
-  const askMenu = (container: HTMLElement | null) => (
-    <div className="ask-sheet">
-      <h2 className="text-base font-medium">{ASK_SHEET_TITLE}</h2>
-      <div className="ask-row">
-        <span>{ASK_ROW_LABELS.sources}</span>
-        <button
-          type="button"
-          className="ask-row-action"
-          onClick={() => fromSheet(startMention)}
-        >
-          @ Add a source
-        </button>
-      </div>
-      <div className="ask-row">
-        <span>{ASK_ROW_LABELS.commands}</span>
-        <button
-          type="button"
-          className="ask-row-action"
-          disabled={!commandsRow(draft).enabled}
-          onClick={() => fromSheet(startCommand)}
-        >
-          {commandsRow(draft).label}
-        </button>
-      </div>
-      <div className="ask-row">
-        <span>{ASK_ROW_LABELS.images}</span>
-        <button
-          type="button"
-          className="ask-row-action"
-          disabled={sending || readingImages || images.length >= MAX_CHAT_IMAGES}
-          onClick={() => fromSheet(() => filePicker.current?.click())}
-        >
-          {images.length === 0
-            ? "Add an image"
-            : `${String(images.length)} of ${String(MAX_CHAT_IMAGES)} added`}
-        </button>
-      </div>
-      {catalog === null ? (
-        <div className="ask-row">{catalogFailed}</div>
-      ) : (
-        <>
-          <div className="ask-row">
-            <span>{ASK_ROW_LABELS.mode}</span>
-            <ModePicker
-              state={modes}
-              context={context}
-              prompt={typedPrompt}
-              onChange={setModes}
-              disabled={sending}
-              container={container}
-            />
-          </div>
-          <div className="ask-row">
-            <span>{ASK_ROW_LABELS.effort}</span>
-            <EffortPicker
-              effort={effort}
-              onChange={setEffort}
-              disabled={sending}
-              container={container}
-            />
-          </div>
-          <div className="ask-row">
-            <span>{ASK_ROW_LABELS.unchecked}</span>
-            <UncheckedAnswersPicker
-              choice={uncheckedAnswers}
-              onChange={onUncheckedAnswers}
-              disabled={sending || streaming}
-              container={container}
-            />
-          </div>
-        </>
-      )}
-      {linked.length > 0 ? (
-        <div className="ask-row flex-col items-stretch gap-2 py-3">
-          <span>{ASK_ROW_LABELS.wearables}</span>
-          <span className="flex flex-wrap gap-x-2 gap-y-3">{wearableChips}</span>
-        </div>
-      ) : null}
-      <p className="text-muted-foreground text-xs leading-snug">
-        {modeLine(modes.mode, context.catalog)} {ASK_SHEET_LINE}
-      </p>
-    </div>
+  const askMenu = (
+    <AskMenu
+      onClose={() => setSheetOpen(false)}
+      draft={draft}
+      imageCount={images.length}
+      readingImages={readingImages}
+      sending={sending}
+      streaming={streaming}
+      onSource={() => fromSheet(startMention)}
+      onCommand={() => fromSheet(startCommand)}
+      onImage={() => fromSheet(() => filePicker.current?.click())}
+      modes={modes}
+      context={context}
+      prompt={typedPrompt}
+      onModes={setModes}
+      effort={effort}
+      onEffort={setEffort}
+      unchecked={uncheckedAnswers}
+      onUnchecked={onUncheckedAnswers}
+      catalogFailed={catalog === null ? catalogFailed : null}
+      wearables={linked.length > 0 ? wearableChips : null}
+    />
   );
 
   return (
@@ -813,7 +748,13 @@ export const PromptBar = ({
               sideOffset={20}
               collisionPadding={16}
               aria-label={ASK_SHEET_TITLE}
-              className="max-h-(--radix-popover-content-available-height) w-96 overflow-y-auto p-4"
+              className="flex max-h-[min(var(--radix-popover-content-available-height),36rem)] w-[25rem] flex-col px-2 pt-2 pb-5"
+              onOpenAutoFocus={(event) => {
+                // The title, not the close button: no ring on the X as it opens.
+                event.preventDefault();
+                if (event.target instanceof HTMLElement)
+                  event.target.querySelector<HTMLElement>("[data-ask-title]")?.focus();
+              }}
               onCloseAutoFocus={(event) => {
                 const then = afterMenu.current;
                 if (then === null) return;
@@ -822,7 +763,7 @@ export const PromptBar = ({
                 then();
               }}
             >
-              {askMenu(null)}
+              {askMenu}
             </PopoverContent>
           </Popover>
           <textarea
@@ -872,7 +813,8 @@ export const PromptBar = ({
         open={sheetOpen && phone}
         onClose={() => setSheetOpen(false)}
         label={ASK_SHEET_TITLE}
-        closeLabel="Close the ask settings"
+        closeLabel={ASK_MENU_CLOSE}
+        ownHeader
       >
         {askMenu}
       </BottomSheet>

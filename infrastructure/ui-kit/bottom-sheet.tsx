@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 /**
  * A sheet that rises from the bottom of a phone screen, on the native
@@ -9,9 +9,9 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
  * opened it. A tap on the dimmed page outside closes it too (`closedby`). Open and shut
  * follow `open`; the dialog's own close tells the caller through `onClose`.
  *
- * `children` may be a function of the dialog element, for a popover inside
- * that has to be drawn in the dialog (the top layer) to be seen and reached.
- * While such a popover is open, Escape closes the popover only.
+ * `ownHeader` leaves the title and the close button to `children`, for a sheet
+ * with faces of its own (the ask menu). While a popover inside is open, Escape
+ * closes the popover only.
  *
  * `modal={false}` docks it instead (the View sheet over the body): no dimmed page and no
  * trap, so the body above stays in sight and can still be turned; Escape still closes it.
@@ -25,6 +25,7 @@ export const BottomSheet = ({
   children,
   modal = true,
   title,
+  ownHeader = false,
 }: Readonly<{
   open: boolean;
   onClose: () => void;
@@ -35,10 +36,11 @@ export const BottomSheet = ({
   modal?: boolean;
   /** A visible heading, with a handle above it. */
   title?: string;
-  children: ReactNode | ((dialog: HTMLDialogElement | null) => ReactNode);
+  /** The children draw the title and a close button themselves. */
+  ownHeader?: boolean;
+  children: ReactNode;
 }>) => {
   const ref = useRef<HTMLDialogElement>(null);
-  const [dialogElement, setDialogElement] = useState<HTMLDialogElement | null>(null);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -62,10 +64,7 @@ export const BottomSheet = ({
   }, [modal, open, onClose]);
   return (
     <dialog
-      ref={(element) => {
-        ref.current = element;
-        setDialogElement(element);
-      }}
+      ref={ref}
       aria-label={label}
       className={modal ? "bottom-sheet" : "bottom-sheet bottom-sheet-docked"}
       onClose={onClose}
@@ -79,22 +78,20 @@ export const BottomSheet = ({
     >
       <div className="bottom-sheet-body">
         {title ? <span aria-hidden="true" className="bottom-sheet-handle" /> : null}
-        <div className="flex items-center gap-2">
-          {title ? <h2 className="text-base font-medium">{title}</h2> : null}
-          <button
-            type="button"
-            className="bg-muted text-muted-foreground hover:text-foreground focus-visible:outline-ring ml-auto grid size-8 place-items-center rounded-md focus-visible:outline-2"
-            aria-label={closeLabel}
-            onClick={onClose}
-          >
-            <X aria-hidden="true" className="size-4" />
-          </button>
-        </div>
-        {open
-          ? typeof children === "function"
-            ? children(dialogElement)
-            : children
-          : null}
+        {ownHeader ? null : (
+          <div className="flex items-center gap-2">
+            {title ? <h2 className="text-base font-medium">{title}</h2> : null}
+            <button
+              type="button"
+              className="bg-muted text-muted-foreground hover:text-foreground focus-visible:outline-ring ml-auto grid size-8 place-items-center rounded-md focus-visible:outline-2"
+              aria-label={closeLabel}
+              onClick={onClose}
+            >
+              <X aria-hidden="true" className="size-4" />
+            </button>
+          </div>
+        )}
+        {open ? children : null}
       </div>
     </dialog>
   );

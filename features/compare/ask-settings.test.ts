@@ -73,13 +73,13 @@ describe("the changed-setting chips", () => {
 describe("commands can be found from the phone's sheet", () => {
   test("the sheet has a Commands row, just after Sources", () => {
     const rows = Object.keys(ASK_ROW_LABELS);
-    expect(ASK_ROW_LABELS.commands).toBe("Commands");
+    expect(ASK_ROW_LABELS.commands).toBe("Pick a command");
     expect(rows.indexOf("commands")).toBe(rows.indexOf("sources") + 1);
   });
 
   test("with an empty box it types the / that opens the list", () => {
-    expect(commandsRow("")).toEqual({ label: "/ Pick a command", enabled: true });
-    expect(commandsRow("  ")).toEqual({ label: "/ Pick a command", enabled: true });
+    expect(commandsRow("")).toEqual({ label: "Pick a command", enabled: true });
+    expect(commandsRow("  ")).toEqual({ label: "Pick a command", enabled: true });
     expect(slashQuery("/")).toBe("");
   });
 
