@@ -124,3 +124,19 @@ describe("the Specialists switch and the model list", () => {
     expect(await listedCatalogFor("u1", SKILLS, ports(true, null))).toBeNull();
   });
 });
+
+describe("a server where no specialist can run", () => {
+  const hosted = withAgents(MODELS, {
+    provider: "openrouter",
+    chatIsLocal: false,
+    skills: SKILLS,
+  });
+
+  test("a stored off changes no list, since the switch cannot be used there", async () => {
+    expect(ids(hosted)).toContain("agent:gp");
+    expect(await listedCatalogFor("user", SKILLS, ports(true, hosted))).toEqual(hosted);
+    expect(await answeringCatalogFor("user", SKILLS, [], ports(true, hosted))).toEqual(
+      hosted,
+    );
+  });
+});

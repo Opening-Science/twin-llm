@@ -40,8 +40,13 @@ import {
 
 export type SourceAvailability = Readonly<{ available: boolean; note: string | null }>;
 
-/** Whether a service behind a switch has its settings here, not whether it answers now. */
-export type ServicesSetUp = Readonly<{ voice: boolean; statistics: boolean }>;
+/** Whether what a switch needs has its settings here, not whether it answers now. */
+export type ServicesSetUp = Readonly<{
+  voice: boolean;
+  statistics: boolean;
+  /** Whether any named specialist can run with this server's model provider. */
+  specialists: boolean;
+}>;
 
 /** What this server allows, read once on the server. */
 export type FeatureViewFacts = Readonly<{
@@ -113,6 +118,9 @@ const notAllowedNote = (feature: FeatureSwitch): string => {
 /** Why a service behind a switch cannot be used here; null when it can, or needs none. */
 const notSetUpNote = (id: FeatureId, setUp: ServicesSetUp): string | null => {
   if (id === "voice" && !setUp.voice) return "Voice is not set up on this server.";
+  if (id === "specialists" && !setUp.specialists) {
+    return "The specialists run only on models from Ollama, which this server does not use.";
+  }
   if (id === "usage-statistics" && !setUp.statistics) {
     return "Not set up on this server, so no statistics are sent.";
   }

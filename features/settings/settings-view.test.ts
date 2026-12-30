@@ -30,7 +30,7 @@ const facts = (overrides: Partial<SettingsFacts> = {}): SettingsFacts => ({
   signedIn: true,
   availability: allAvailable,
   gbd: "imported",
-  setUp: { voice: true, statistics: true },
+  setUp: { voice: true, statistics: true, specialists: true },
   activeConsents: 0,
   dataModeSentence: "This server runs on personal data.",
   howToSwitch: "Whoever runs TwinLLM here sets this.",
@@ -88,6 +88,7 @@ describe("safe defaults", () => {
       "research-notes",
       "disease-figures",
       "synthetic-cohort",
+      "specialists",
       "skills",
       "suggested-questions",
       "voice",
@@ -116,7 +117,7 @@ describe("the feature switches on Settings", () => {
       ]),
     ).toEqual([
       ["Your health data", 0, 2],
-      ["What chat may use", 8, 9],
+      ["What chat may use", 9, 10],
       ["Goes online", 0, 3],
     ]);
   });

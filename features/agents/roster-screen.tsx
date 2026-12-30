@@ -2,7 +2,7 @@ import { AUTO_AGENT } from "@/infrastructure/agents";
 import { Card } from "@/infrastructure/ui-kit/card";
 import { HubCard, HubGrid } from "@/infrastructure/ui-kit/hub-card";
 
-import { offerLine, UsageText } from "./agent-parts";
+import { offerLine, SpecialistsOffNote, UsageText } from "./agent-parts";
 import { AUTO_DOES_NOT, shareText, type AgentUsage, type RosterEntry } from "./roster";
 
 /**
@@ -107,12 +107,14 @@ export const RosterScreen = ({
   autoUsage,
   routerScores,
   note,
+  specialistsOff,
 }: Readonly<{
   entries: readonly RosterEntry[];
   autoUsage: AgentUsage;
   routerScores: readonly RouterScore[];
   /** Why answer counts are missing, if they are. */
   note: string | null;
+  specialistsOff: boolean;
 }>) => (
   <>
     <section aria-labelledby="agents">
@@ -125,6 +127,7 @@ export const RosterScreen = ({
         describe recorded data and published articles for research, and never say what a
         person has or should do.
       </p>
+      {specialistsOff ? <SpecialistsOffNote /> : null}
       {note === null ? null : (
         <p className="text-muted-foreground mt-2 text-sm">{note}</p>
       )}

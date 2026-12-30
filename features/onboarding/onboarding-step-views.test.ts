@@ -52,7 +52,7 @@ const available = Object.fromEntries(
 const features = (
   localOnly: boolean,
   availability: FeatureViewFacts["availability"] = available,
-  setUp: FeatureViewFacts["setUp"] = { voice: true, statistics: true },
+  setUp: FeatureViewFacts["setUp"] = { voice: true, statistics: true, specialists: true },
 ) =>
   renderToStaticMarkup(
     createElement(FeaturesStep, {
@@ -80,10 +80,10 @@ describe("the features step (#1257)", () => {
       expect(markup).toContain(label);
     }
     expect(markup).toContain("0 of 2 on");
-    expect(markup).toContain("8 of 9 on");
+    expect(markup).toContain("9 of 10 on");
     expect(markup).toContain("0 of 3 on");
     expect(markup).not.toContain("Your Twin");
-    expect(switches(markup)).toHaveLength(14);
+    expect(switches(markup)).toHaveLength(15);
     expect(markup.match(/aria-expanded="false"/g)).toHaveLength(3);
     expect(markup).not.toContain(HIDDEN_NOTE);
   });
@@ -104,9 +104,14 @@ describe("the features step (#1257)", () => {
   });
 
   test("a service that is not set up here has no switch and no claim about it", () => {
-    const markup = features(false, available, { voice: false, statistics: false });
+    const markup = features(false, available, {
+      voice: false,
+      statistics: false,
+      specialists: false,
+    });
     expect(switches(markup)).toHaveLength(12);
     expect(markup).not.toContain("Usage statistics");
+    expect(markup).not.toContain("Specialists");
     expect(markup.split(HIDDEN_NOTE)).toHaveLength(2);
   });
 
@@ -123,7 +128,7 @@ describe("the features step (#1257)", () => {
     expect(features(false)).toContain("under \u201cGoes online\u201d stays off until");
     expect(markup).not.toContain("Safe default");
     expect(markup).toContain("Anchor reference intervals");
-    expect(switches(markup)).toHaveLength(11);
+    expect(switches(markup)).toHaveLength(12);
     expect(markup).not.toContain(HIDDEN_NOTE);
   });
 
@@ -135,6 +140,6 @@ describe("the features step (#1257)", () => {
     expect(markup).not.toContain("World disease figures");
     expect(markup).not.toContain("No figures imported yet");
     expect(markup.split(HIDDEN_NOTE)).toHaveLength(2);
-    expect(switches(markup)).toHaveLength(13);
+    expect(switches(markup)).toHaveLength(14);
   });
 });

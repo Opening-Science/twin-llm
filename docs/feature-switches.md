@@ -1,7 +1,7 @@
 # Feature switches
 
 One list of every feature a person can switch on or off, one place to store what they
-changed, and one check on the server. Get started and Settings show 14 of the 33 switches.
+changed, and one check on the server. Get started and Settings show 15 of the 33 switches.
 The others, and what menus and search do with a feature that is off, follow in later steps,
 one group at a time, so that a switch appears only once it really stops the work behind it.
 
@@ -98,13 +98,20 @@ off: a person's own skill is text they wrote, and it goes to the model.
   under a new answer reads "Auto answered as General on Qwen3 4B." The screen no longer knows
   which model an old specialist's answer ran on, so it leaves the model out and does not
   say whether the images were seen.
-- **What stays.** Old answers, the pages under Customize, and the skills typed with `/`,
-  which have their own switch. `/compact` still drafts a note of a specialist's thread: it
-  uses the model that answered, not the specialist.
+- **What stays.** Old answers, the pages under Customize (Agents says at the top that the
+  specialists are off), and the skills typed with `/`, which have their own switch.
+  `/compact` still drafts a note of a specialist's thread: it uses the model that
+  answered, not the specialist.
 
 It is asked through `featureAllowed`, so a switch that cannot be read follows its default:
 General has every chat tool and a specialist only some of them. All a specialist has of its
-own is its literature, which is published papers. The switch is not on screen yet.
+own is its literature, which is published papers. The chat reads the switch each time its
+page is opened. A tab that was already open still lists the specialists until it is
+reloaded, and a turn that names one there is refused.
+
+The specialists' skills run only on models from Ollama. On a server with another provider
+there is none to switch, so the row reads Unavailable, as Voice does where it is not set
+up. A stored "off" then changes nothing.
 
 ## Where the switches show
 
@@ -115,12 +122,12 @@ features are on. Every switch has its name and one plain line; a lookup also say
 receives what and what is never sent.
 
 - **Only switches that stop work are shown.** Today those are the ten that name an older
-  store and four of the new column, in three groups: "Your health data" (Imported files,
+  store and five of the new column, in three groups: "Your health data" (Imported files,
   Genome), "What chat may use" (Your wearable readings, Twin notes, Medical guidelines,
-  Research notes and stored papers, World disease figures, Synthetic cohort, Skills,
-  Suggested questions, Voice) and "Goes online" (PubMed, Ensembl, Usage statistics). A
-  switch kept in the new column joins them in the step that makes its feature ask the list
-  (`ASKED_CHOICES`).
+  Research notes and stored papers, World disease figures, Synthetic cohort, Specialists,
+  Skills, Suggested questions, Voice) and "Goes online" (PubMed, Ensembl, Usage
+  statistics). A switch kept in the new column joins them in the step that makes its feature
+  ask the list (`ASKED_CHOICES`).
 - **Turning on the riskier way asks first.** Imported files, Genome, PubMed, Ensembl and
   Usage statistics ask in words before they turn on. Turning anything off needs no question.
 - **A switch over two sources.** On screen it shows on while either source is on, with

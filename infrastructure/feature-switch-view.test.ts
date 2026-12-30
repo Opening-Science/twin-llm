@@ -30,7 +30,7 @@ const FACTS: FeatureViewFacts = {
   signedIn: true,
   availability: availability(),
   gbd: "imported",
-  setUp: { voice: true, statistics: true },
+  setUp: { voice: true, statistics: true, specialists: true },
 };
 
 const rowOf = (stores: FeatureStores, id: string, facts: FeatureViewFacts = FACTS) => {
@@ -58,6 +58,7 @@ describe("the groups Get started and Settings draw", () => {
         "research-notes",
         "disease-figures",
         "synthetic-cohort",
+        "specialists",
         "skills",
         "suggested-questions",
         "voice",
@@ -70,7 +71,7 @@ describe("the groups Get started and Settings draw", () => {
     const groups = featureGroupViews(NO_CHOICES, FACTS);
     expect(groups.map((group) => [group.on, group.total])).toEqual([
       [0, 2],
-      [8, 9],
+      [9, 10],
       [0, 3],
     ]);
     expect(changedFeatures(groups)).toBe(0);
@@ -127,10 +128,34 @@ describe("a switch kept in the list of choices", () => {
     const on = withFeature(off, "suggested-questions", true, FACTS);
     expect(rowOf(on, "suggested-questions")).toMatchObject({ on: true, isDefault: true });
   });
+
+  test("Specialists needs neither service, asks nothing first and is kept in the list of choices", () => {
+    const bare = {
+      ...FACTS,
+      limits: { localOnly: true, appMode: true },
+      setUp: { voice: false, statistics: false, specialists: true },
+    };
+    expect(rowOf(NO_CHOICES, "specialists", bare)).toMatchObject({
+      on: true,
+      unavailable: null,
+      locked: null,
+      confirmOn: null,
+    });
+    const off = withFeature(NO_CHOICES, "specialists", false, bare);
+    expect(off).toEqual({ ...NO_CHOICES, choices: { specialists: false } });
+    expect(rowOf(off, "specialists", bare)).toMatchObject({
+      on: false,
+      isDefault: false,
+    });
+    expect(rowOf(off, "skills", bare).on).toBe(true);
+  });
 });
 
 describe("a switch whose service is not set up here", () => {
-  const bare = { ...FACTS, setUp: { voice: false, statistics: false } };
+  const bare = {
+    ...FACTS,
+    setUp: { voice: false, statistics: false, specialists: false },
+  };
 
   test("is unavailable, says why and is never drawn as on", () => {
     for (const id of ["voice", "usage-statistics"]) {
@@ -140,6 +165,9 @@ describe("a switch whose service is not set up here", () => {
       expect(row.locked).toBe(row.unavailable);
       expect(rowOf(NO_CHOICES, id)).toMatchObject({ unavailable: null, locked: null });
     }
+    const specialists = rowOf(NO_CHOICES, "specialists", bare);
+    expect(specialists).toMatchObject({ on: false, isDefault: true });
+    expect(specialists.unavailable).toMatch(/only on models from Ollama/);
     expect(rowOf(NO_CHOICES, "skills", bare).unavailable).toBeNull();
     expect(changedFeatures(featureGroupViews(NO_CHOICES, bare))).toBe(0);
   });
@@ -316,9 +344,9 @@ describe("what the server allows caps every switch", () => {
           groupCountText(group),
         ]),
       );
-    expect(textOf(FACTS)).toMatchObject({ chat: "8 of 9 on", online: "0 of 3 on" });
+    expect(textOf(FACTS)).toMatchObject({ chat: "9 of 10 on", online: "0 of 3 on" });
     expect(textOf({ ...FACTS, availability: availability(["gbd"]) }).chat).toBe(
-      "8 of 9 on, 1 unavailable",
+      "9 of 10 on, 1 unavailable",
     );
     expect(textOf({ ...FACTS, limits: { localOnly: true, appMode: false } }).online).toBe(
       "None available here",
