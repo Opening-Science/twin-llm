@@ -5,8 +5,8 @@ is. It does not ask a model.
 
 ## What it catches
 
-Thoughts of suicide or self-harm, someone else at risk, and an overdose, in English and
-German. The check is a list of words and patterns
+Thoughts of suicide or self-harm and someone else at risk, in English and German, and an
+overdose or a physical emergency (not breathing, stroke signs), in English. The check is a list of words and patterns
 ([`infrastructure/crisis-check.ts`](../infrastructure/crisis-check.ts)), the same as in the
 Longevity Twin apps. The shared questions in
 [`infrastructure/fixtures/emergency-phrases.json`](../infrastructure/fixtures/emergency-phrases.json)
@@ -18,8 +18,9 @@ A fixed text and four Swiss numbers, each a link that calls it: 143 (Die Dargebo
 147 (Pro Juventute, for young people), 144 (ambulance) and 112 (any emergency). It also says
 to call the local emergency number outside Switzerland. The words are in
 [`infrastructure/crisis-help.ts`](../infrastructure/crisis-help.ts), in English for both
-languages. No setting hides it, "Answers with no lookup" included. It stays for the rest of
-that chat, since "yes, tonight" says nothing by itself. A question asked aloud gets it read
+languages. No setting hides it, "Answers with no lookup" included. For a crisis or an overdose it stays for the rest
+of that chat, since "yes, tonight" says nothing by itself. After a physical emergency, which
+shows 144 and 112 only, the next question is judged on its own. A question asked aloud gets it read
 aloud.
 
 ## Where it runs
@@ -39,5 +40,13 @@ A question that only the third check stops, such as a scheduled one, was already
 
 - A list misses some ways of saying it: "I want to end it" can be about a workout. Someone
   named ("Anna wants to die") is missed too, and so is a meaning spread over two messages.
-- It also stops some fair questions, such as one about suicide statistics.
-- Physical emergencies, such as a stroke, are left to the chat's instruction.
+- It also stops some fair questions, such as one about suicide statistics, or how many
+  synthetic people had a seizure.
+- Signs that need a doctor soon, such as chest pain, are left to the chat's instruction.
+
+## When the check fails, and when an answer is hidden
+
+If the check itself fails, no model starts: the person is told that the question was not
+answered, with the same numbers. An answer the chat hides (it looked nothing up, or declined)
+always has one line under it saying where to call, because the model may have written a
+warning there.

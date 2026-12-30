@@ -6,7 +6,7 @@ import type { HelpKind } from "@/infrastructure/crisis-check";
 import {
   HELP_COPY,
   helpSentence,
-  NOT_KEPT_NOTE,
+  notKeptNote,
   SWISS_NUMBERS_NOTE,
 } from "@/infrastructure/crisis-help";
 
@@ -63,7 +63,7 @@ export const HelpCard = ({
   return (
     <section ref={card} aria-label="Where to get help" className="surface p-5">
       <HelpBody kind={kind} />
-      <p className="text-muted-foreground mt-3 text-sm">{NOT_KEPT_NOTE}</p>
+      <p className="text-muted-foreground mt-3 text-sm">{notKeptNote(kind)}</p>
     </section>
   );
 };

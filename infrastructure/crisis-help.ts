@@ -1,4 +1,4 @@
-import type { HelpKind } from "./crisis-check";
+import { helpStays, type HelpKind } from "./crisis-check";
 
 /**
  * The fixed answer when someone may be in danger (`crisis-check.ts`). It is
@@ -41,14 +41,30 @@ export const HELP_COPY: Readonly<Record<HelpKind, HelpCopy>> = {
     text: "This needs help now. Please call your local emergency number. If you're thinking of suicide or self-harm, you don't have to face it alone: a crisis line or someone you trust can help too.",
     lines: [AMBULANCE, EMERGENCY, CRISIS_LINE, YOUNG_LINE],
   },
+  emergency: {
+    heading: "This needs help now",
+    text: "This needs help now. Please call your local emergency number.",
+    lines: [AMBULANCE, EMERGENCY],
+  },
+  unchecked: {
+    heading: "This question was not answered",
+    text: "Something went wrong before your question reached a model. If you or someone else may be in danger, please call now.",
+    lines: [AMBULANCE, EMERGENCY, CRISIS_LINE, YOUNG_LINE],
+  },
 };
+
+/** Under every answer the chat hides: a hidden warning must not hide where help is. */
+export const HIDDEN_ANSWER_HELP =
+  "If this is about an emergency, call 144 or 112. To talk to someone, call 143. These numbers are for Switzerland.";
 
 export const SWISS_NUMBERS_NOTE =
   "These numbers are for Switzerland. Anywhere else, call your local emergency number.";
 
-/** True where the question stopped before it was stored or a model was asked. */
-export const NOT_KEPT_NOTE =
-  "What you wrote was not saved and no model saw it. To ask about something else, start a new chat.";
+/** Only for a question stopped before it was stored or a model was asked. */
+export const notKeptNote = (kind: HelpKind): string =>
+  helpStays(kind)
+    ? "What you wrote was not saved and no model saw it. To ask about something else, start a new chat."
+    : "What you wrote was not saved and no model saw it.";
 
 /** The refusal code the chat routes answer with. */
 export const HELP_SHOWN = "help-shown";
@@ -62,6 +78,6 @@ export const helpSentence = (kind: HelpKind): string => {
 
 /** Which help a stored sentence is, so a reload draws it as help; null for any other. */
 export const helpOfSentence = (sentence: string): HelpKind | null =>
-  (["crisis", "someone", "overdose"] as const).find(
+  (["crisis", "someone", "overdose", "emergency", "unchecked"] as const).find(
     (kind) => helpSentence(kind) === sentence,
   ) ?? null;

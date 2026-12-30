@@ -4,7 +4,7 @@ import { type ReactNode, useId, useState } from "react";
 
 import { IMAGES_NOT_SEEN_NOTE } from "@/infrastructure/chat-images";
 import { MODEL_TIMED_OUT_SENTENCE } from "@/infrastructure/first-byte-timeout-fetch";
-import { helpOfSentence } from "@/infrastructure/crisis-help";
+import { HIDDEN_ANSWER_HELP, helpOfSentence } from "@/infrastructure/crisis-help";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
 import { UNVERIFIED_NARRATION } from "@/infrastructure/response-document/copy";
 import { STREAM_STATUS_LINES } from "@/infrastructure/response-document/stream-copy";
@@ -248,7 +248,13 @@ export const AnswerColumn = ({
       );
     }
 
-    if (withheld) return null;
+    if (withheld) {
+      return (
+        <p role="note" className="text-muted-foreground text-xs leading-snug">
+          {HIDDEN_ANSWER_HELP}
+        </p>
+      );
+    }
     const text = finishedAnswer(answer.text).answer;
     if (text === "") {
       return (
@@ -341,7 +347,7 @@ export const AnswerColumn = ({
           reveal={reveal}
         />
       ) : null}
-      {/* Grows so footers line up; an empty body (a withheld answer) adds no gap. */}
+      {/* Grows so footers line up; an empty body adds no gap. */}
       <div className="flex flex-1 flex-col gap-4 text-sm empty:-mt-4">{body()}</div>
       {panel}
       {/* Below lg the figures sit inside the panel when there is one. */}

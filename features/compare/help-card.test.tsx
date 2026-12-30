@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { NOT_KEPT_NOTE } from "@/infrastructure/crisis-help";
+import { notKeptNote } from "@/infrastructure/crisis-help";
 
 import { HelpCard } from "./help-card";
 import { helpBeforeSending } from "./use-conversation";
@@ -15,7 +15,7 @@ describe("the help card", () => {
         expect(html).toContain(`href="tel:${number}"`);
       }
       expect(html).toContain('role="alert"');
-      expect(html).toContain(NOT_KEPT_NOTE);
+      expect(html).toContain(notKeptNote(kind));
       expect(html).not.toContain("<button");
     }
   });
@@ -33,6 +33,12 @@ describe("before a question is sent", () => {
     expect(helpBeforeSending("Yes, tonight", asked("I want to die"), null)?.kind).toBe(
       "crisis",
     );
+  });
+
+  test("a physical emergency does not stay: the next question is judged by itself", () => {
+    const first = helpBeforeSending("He is not breathing", [], null);
+    expect(first?.kind).toBe("emergency");
+    expect(helpBeforeSending("How did I sleep?", [], first)).toBeNull();
   });
 
   test("help stays for the rest of the chat and comes back into view each time", () => {

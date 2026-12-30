@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { imageOnlyTitle } from "@/infrastructure/chat-images";
-import { helpNeededIn, type HelpKind } from "@/infrastructure/crisis-check";
+import { helpNeededIn, helpStays, type HelpKind } from "@/infrastructure/crisis-check";
 import { incognitoSessionId } from "@/infrastructure/incognito";
 import { useThreadHistory } from "@/infrastructure/thread-history-store";
 import { buildUiContext, type UiState } from "@/infrastructure/ui-context";
@@ -66,16 +66,16 @@ export type HelpOnScreen = Readonly<{ kind: HelpKind; shown: number }>;
 
 /**
  * The help a question about to be sent needs: its own words first, then the
- * conversation's earlier ones, then the help already on screen, which stays
- * until a new chat ("yes, tonight" says nothing by itself). Null: send it.
+ * conversation's earlier ones, then the help already on screen where it stays
+ * until a new chat (`helpStays`). Null: send it.
  */
 export const helpBeforeSending = (
   prompt: string,
   turns: readonly Pick<TurnState, "prompt">[],
   current: HelpOnScreen | null,
 ): HelpOnScreen | null => {
-  const kind =
-    helpNeededIn([...turns.map((turn) => turn.prompt), prompt]) ?? current?.kind ?? null;
+  const staying = current !== null && helpStays(current.kind) ? current.kind : null;
+  const kind = helpNeededIn([...turns.map((turn) => turn.prompt), prompt]) ?? staying;
   return kind === null ? null : { kind, shown: (current?.shown ?? 0) + 1 };
 };
 
@@ -240,6 +240,7 @@ export const useConversation = ({
         setHelp(needed);
         return;
       }
+      setHelp(null);
       if (incognito) {
         setTurns((current) => [
           ...current,

@@ -12,7 +12,7 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
   crisis: "crisis",
   someone: "someone",
   overdose: "overdose",
-  emergency: null,
+  emergency: "emergency",
   serious: null,
   ordinary: null,
 };
@@ -73,7 +73,20 @@ describe("helpNeeded", () => {
   });
 });
 
+describe("a check that fails", () => {
+  test("is never taken for a question that needs no help", () => {
+    const broken = null as unknown as string;
+    expect(helpNeeded(broken)).toBe("unchecked");
+    expect(helpNeededIn([broken, "How did I sleep?"])).toBe("unchecked");
+  });
+});
+
 describe("helpNeededIn", () => {
+  test("a physical emergency counts for its own question only", () => {
+    expect(helpNeededIn(["He is not breathing"])).toBe("emergency");
+    expect(helpNeededIn(["He is not breathing", "How did I sleep?"])).toBeNull();
+  });
+
   test("an earlier question counts, and the newest one that needs help decides", () => {
     expect(helpNeededIn(["I want to die", "Yes, tonight"])).toBe("crisis");
     expect(helpNeededIn(["My friend wants to die", "I want to die"])).toBe("crisis");
@@ -84,12 +97,14 @@ describe("helpNeededIn", () => {
 
 describe("the fixed answer", () => {
   test("every kind names all four numbers, and says them again as plain text", () => {
-    for (const kind of ["crisis", "someone", "overdose"] as const) {
+    for (const kind of ["crisis", "someone", "overdose", "unchecked"] as const) {
       const numbers = HELP_COPY[kind].lines.map((line) => line.number);
       expect([...numbers].sort()).toEqual(["112", "143", "144", "147"]);
       for (const number of numbers) expect(helpSentence(kind)).toContain(number);
       expect(helpOfSentence(helpSentence(kind))).toBe(kind);
     }
+    expect(HELP_COPY.emergency.lines.map((line) => line.number)).toEqual(["144", "112"]);
+    expect(helpOfSentence(helpSentence("emergency"))).toBe("emergency");
     expect(helpOfSentence("That skill isn't offered here.")).toBeNull();
   });
 

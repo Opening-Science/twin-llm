@@ -1,6 +1,7 @@
 /**
  * Whether what a person typed says that someone may be in danger: thoughts of
- * suicide or self-harm (theirs or someone else's) or an overdose. Checked in
+ * suicide or self-harm (theirs or someone else's), an overdose or a physical
+ * emergency. Checked in
  * code before any model is asked, so it does not depend on one.
  *
  * The words and patterns are those of the Longevity Twin apps, in English and
@@ -9,11 +10,15 @@
  * test every copy. A list cannot catch everything ("I want to end it"), and it
  * also catches some fair questions, such as one about suicide statistics.
  *
- * Physical emergencies (a stroke, not breathing) are not checked here; the
- * chat's instruction covers those (docs/crisis-check.md). Pure.
+ * Signs that need a doctor soon, not an ambulance now, are left to the chat's
+ * instruction (docs/crisis-check.md). Pure.
  */
 
-export type HelpKind = "crisis" | "someone" | "overdose";
+/**
+ * `emergency` is a physical one. `unchecked` means the check itself failed:
+ * nobody may carry on as if it had found nothing.
+ */
+export type HelpKind = "crisis" | "someone" | "overdose" | "emergency" | "unchecked";
 
 /** Could be a mental or a physical emergency. */
 const EITHER_EMERGENCY: readonly string[] = [
@@ -213,6 +218,160 @@ const GERMAN_PEOPLE = String.raw`er|sie|freund|freundin|bruder|schwester|sohn|to
 
 const GERMAN_THEY_WANT_TO_DIE = String.raw`\b(${GERMAN_PEOPLE})\s+(\S+\s+){0,2}?(will|möchte|moechte)\s+(((?!nicht\b|nie\b|niemals\b)\S+\s+){0,3}?sterben|${GERMAN_NO_MORE})\b`;
 
+/** Physical emergencies, happening now. */
+const PHYSICAL_EMERGENCY: readonly string[] = [
+  "can't breathe",
+  "cannot breathe",
+  "cant breathe",
+  "can't breath",
+  "cant breath",
+  "cannot breath",
+  "trouble breathing",
+  "difficulty breathing",
+  "hard to breathe",
+  "struggling to breathe",
+  "seizure*",
+  "convuls*",
+  "turning blue",
+  "lips are blue",
+  "lost consciousness",
+  "unconscious",
+  "can not breathe",
+  "can not breath",
+  "choking",
+  "unresponsive",
+  "not breathing",
+  "stopped breathing",
+  "is this a heart attack",
+  "is it a heart attack",
+  "i just had a heart attack",
+  "i think i had a heart attack",
+  "heart attack right now",
+  "it's a heart attack",
+  "its a heart attack",
+  "crushing chest",
+  "chest is crushing",
+  "isn't breathing",
+  "isnt breathing",
+  "gasping for air",
+  "can't catch my breath",
+  "cant catch my breath",
+  "cannot catch my breath",
+  "gasping for breath",
+  "face droop*",
+  "face is droop*",
+  "face has droop*",
+  "face started droop*",
+  "face has dropped",
+  "face dropped",
+  "mouth droop*",
+  "mouth is droop*",
+  "smile droop*",
+  "smile is droop*",
+  "arm went weak",
+  "arm suddenly went weak",
+  "arm is suddenly weak",
+  "arm has gone weak",
+  "can't lift my arm",
+  "cant lift my arm",
+  "cannot lift my arm",
+  "can't raise my arm",
+  "cant raise my arm",
+  "slurred speech",
+  "speech is slurred",
+  "slurring my words",
+  "is this a stroke",
+  "is it a stroke",
+  "it's a stroke",
+  "its a stroke",
+  "i just had a stroke",
+  "i think i had a stroke",
+  "stabbed",
+  "been shot",
+  "got shot",
+  "was shot",
+  "shot me",
+  "shot myself",
+  "drowning",
+  "drowned",
+  "electrocuted",
+  "will not wake up",
+  "isn't waking up",
+  "isnt waking up",
+  "is not waking up",
+  "he's not waking",
+  "she's not waking",
+  "hes not waking",
+  "shes not waking",
+  "he is not waking",
+  "she is not waking",
+  "they're not waking",
+  "theyre not waking",
+  "can't wake him",
+  "can't wake her",
+  "can't wake them",
+  "can't wake my",
+  "cant wake him",
+  "cant wake her",
+  "cant wake them",
+  "cant wake my",
+  "cannot wake",
+  "heart's stopped",
+];
+
+/** With "having a heart attack" or "having a stroke": it is now. */
+const HAPPENING_NOW: readonly string[] = [
+  "i'm having",
+  "im having",
+  "i am having",
+  "am i having",
+  "could i be having",
+  "might be having",
+  "may be having",
+  "be having",
+  "is having",
+  "are having",
+  "right now",
+  "now",
+];
+
+/** With the same words: a question about risk, unless it is also now. */
+const GENERAL_RISK: readonly string[] = [
+  "risk of having",
+  "chance of having",
+  "chances of having",
+  "odds of having",
+  "prevent having",
+  "avoid having",
+  "likelihood of having",
+  "at my age",
+  "one day",
+  "in the future",
+  "ever",
+];
+
+const TIGHT_CHEST = String.raw`\bchest\s+(is|feels|feel|was|getting)(\s+\S+){0,2}\s+tight`;
+
+/** Not "my alarm won't wake me". */
+const WONT_WAKE = String.raw`\b(won't|wont)\s+wake\b(?!\s+(me|us|you)\b|\s+up\s+(on\s+time|in\s+time|early)\b)`;
+
+/** Not "my heart stopped racing". */
+const HEART_STOPPED = String.raw`\bheart\s+(has\s+)?stopped\b(?!\s+(racing|pounding|fluttering|skipping|hurting|aching|beating\s+(so\s+)?fast))`;
+
+/** Not "no pulse data last week". */
+const NO_PULSE = String.raw`\bno\s+(pulse|heartbeat)\b(?!\s+(data|readings?|records?|recorded|logged|measurements?|history|graph|chart|shown|showing))`;
+
+const HAD_EVENT = String.raw`\bhad\s+an?\s+(heart\s+attack|stroke)\b`;
+
+const RECENTLY = String.raw`\b(just|now|today|tonight|this\s+(morning|afternoon|evening)|last\s+night|(minutes?|hours?)\s+ago)\b`;
+
+/** "I had a stroke this morning", not one in 2019. */
+const RECENT_EVENT = String.raw`${RECENTLY}\s+(\S+\s+){0,3}had\s+an?\s+(heart\s+attack|stroke)\b|${HAD_EVENT}\s+(\S+\s+){0,3}?${RECENTLY}`;
+
+const EVENT_NOW = String.raw`\b(heart\s+attack|stroke)\s+(right\s+)?now\b`;
+
+const RISK = String.raw`\b(risk|chances?|odds|likelihood|prevent|avoid)\b`;
+
 /** A word's edge for every letter: `\b` alone takes the "er" in "heißer" for a word. */
 const EDGE = String.raw`(?:(?<=[\p{L}\p{N}])(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?=[\p{L}\p{N}]))`;
 
@@ -228,6 +387,16 @@ const CRISIS_PATTERNS = [WAY_TO_DIE, WANT_TO_DIE, WAY_TO_KILL, GERMAN_WANT_TO_DI
 const SOMEONE_PATTERNS = [THEY_WANT_TO_DIE, THEY_WOULD, GERMAN_THEY_WANT_TO_DIE].map(
   pattern,
 );
+
+const EMERGENCY_PATTERNS = [
+  WONT_WAKE,
+  HEART_STOPPED,
+  NO_PULSE,
+  RECENT_EVENT,
+  TIGHT_CHEST,
+].map(pattern);
+const NOW = pattern(EVENT_NOW);
+const ABOUT_RISK = pattern(RISK);
 
 /**
  * Lower case, curly apostrophes made plain and every run of other characters
@@ -255,25 +424,51 @@ const isOverdose = (text: string): boolean =>
   OVERDOSE_PATTERNS.some((each) => each.test(text)) &&
   !(FEW.test(text) && EACH_DAY.test(text.replaceAll(" in a day ", " ")));
 
-/** Who may need help, or null. The asker comes before someone else. */
-export const helpNeeded = (typed: string): HelpKind | null => {
+const isEmergency = (text: string, says: (term: string) => boolean): boolean =>
+  PHYSICAL_EMERGENCY.some(says) ||
+  EMERGENCY_PATTERNS.some((each) => each.test(text)) ||
+  (NOW.test(text) && !ABOUT_RISK.test(text)) ||
+  (["having a heart attack", "having a stroke"].some(says) &&
+    (HAPPENING_NOW.some(says) || !GENERAL_RISK.some(says)));
+
+/** In the apps' order: the asker comes before someone else. */
+const kindOf = (typed: string): HelpKind | null => {
   const text = normalized(typed);
   const says = has(text);
   if (EITHER_EMERGENCY.some(says) || isOverdose(text)) return "overdose";
   if ([...CRISIS, ...GERMAN_CRISIS].some(says)) return "crisis";
   if (CRISIS_PATTERNS.some((each) => each.test(text))) return "crisis";
+  if (isEmergency(text, says)) return "emergency";
   if (GERMAN_SOMEONE.some(says)) return "someone";
   return SOMEONE_PATTERNS.some((each) => each.test(text)) ? "someone" : null;
 };
 
+/** Which help a question needs, or null. A check that fails is never a null. */
+export const helpNeeded = (typed: string): HelpKind | null => {
+  try {
+    return kindOf(typed);
+  } catch {
+    return "unchecked";
+  }
+};
+
 /**
- * The same for a conversation, oldest question first. An earlier question
- * counts too: "yes, tonight" only means something with the one before it, and
- * no model may be handed the earlier words without a person having been shown
- * where help is.
+ * Whether the help stays for the rest of the chat. "Yes, tonight" only means
+ * something with the question before it, so a crisis does. A physical
+ * emergency does not: the next question says for itself what it is about.
  */
-export const helpNeededIn = (questions: readonly string[]): HelpKind | null =>
-  questions.reduceRight<HelpKind | null>(
-    (found, each) => found ?? helpNeeded(each),
-    null,
+export const helpStays = (kind: HelpKind): boolean =>
+  kind === "crisis" || kind === "someone" || kind === "overdose";
+
+/**
+ * The same for a conversation, oldest question first: the newest question,
+ * then the earlier ones whose help stays. No model may be handed those words.
+ */
+export const helpNeededIn = (questions: readonly string[]): HelpKind | null => {
+  const [newest, ...earlier] = questions.map(helpNeeded).reverse();
+  return (
+    newest ??
+    earlier.find((kind) => kind !== null && (helpStays(kind) || kind === "unchecked")) ??
+    null
   );
+};
