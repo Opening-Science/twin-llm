@@ -115,7 +115,8 @@ export const AccessSection = ({ view }: Readonly<{ view: AccessView }>) => (
                   <span className="font-medium">{event.what}</span>
                   <span className="text-muted-foreground">
                     {" "}
-                    · {event.group} · {event.who} · rows: {event.rows}
+                    · {event.group} · {event.who}
+                    {event.rows === null ? null : ` · rows: ${event.rows}`}
                   </span>
                 </span>
                 <span className="text-muted-foreground font-mono text-xs break-all">

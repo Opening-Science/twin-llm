@@ -515,16 +515,16 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
     why: "a write of what the person confirmed; its handler writes memory.note.write",
   },
   "POST /api/chat": {
-    kind: "open",
-    why: "tool reads are audited per call, and BodyLoop context writes vitronic.chat.summary, but the Oura, Whoop and Google Health summaries put in the prompt in personal mode write no row yet",
+    kind: "elsewhere",
+    why: "tool reads are audited per call, BodyLoop context writes vitronic.chat.summary, and a turn with any summary writes wearable.sources.<sources> before the model is called (features/chat/start-answer.test.ts, chat-route-data-mode.test.ts); a turn refused before it starts has read the summary and writes none, and no model got it",
   },
   "POST /api/chat/stop": {
     kind: "exempt",
     why: "reads whose turn it is and ends a running answer; the answer's own stream writes chat.stop",
   },
   "POST /api/chat/incognito": {
-    kind: "open",
-    why: "the same wearable context as /api/chat, through the same start",
+    kind: "elsewhere",
+    why: "the same wearable context as /api/chat, through the same start, with the same row (features/chat/incognito-chat.test.ts) and the same gap for a refused turn",
   },
   "GET /api/chat/suggestions": {
     kind: "elsewhere",
@@ -1344,7 +1344,9 @@ const PAGES: Readonly<Record<string, "gated" | Readonly<{ open: string }>>> = {
   "app/(shell)/lab/design/page.tsx": { open: "made-up chart examples; reads no data" },
   "app/(shell)/lab/rate/page.tsx": { open: "answers of synthetic evaluation runs" },
   "app/(shell)/models/page.tsx": { open: "the model list" },
-  "app/(shell)/scans/page.tsx": { open: "prepared open-data scans (CC BY 4.0); no person's data" },
+  "app/(shell)/scans/page.tsx": {
+    open: "prepared open-data scans (CC BY 4.0); no person's data",
+  },
   "app/synthea/layout.tsx": { open: "the public Synthea generator" },
   "app/synthea/page.tsx": { open: "the public Synthea generator" },
   "app/synthea/docs/page.tsx": { open: "the public Synthea generator" },

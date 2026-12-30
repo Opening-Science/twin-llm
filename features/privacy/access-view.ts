@@ -1,4 +1,5 @@
 import {
+  EMPTY_VALUE,
   formatNumber,
   formatTimestamp,
   formatUtcCell,
@@ -10,6 +11,11 @@ import {
 } from "@/infrastructure/personal-read-audit";
 import { toolTitle } from "@/infrastructure/tool-titles";
 import { UI_CONTEXT_AUDIT_TOOL } from "@/infrastructure/ui-context";
+import {
+  isWearableSourceId,
+  WEARABLE_SOURCE_LABEL,
+} from "@/infrastructure/wearable-provenance";
+import { WEARABLE_SOURCES_TOOL_PREFIX } from "@/infrastructure/wearable-source-audit";
 import {
   GBD_ESTIMATE_TOOL,
   GBD_PROFILE_MAP_AUDIT_TOOL,
@@ -75,7 +81,8 @@ export type AccessEventView = Readonly<{
   group: AccessGroup;
   who: string;
   what: string;
-  rows: string;
+  /** Null when the event's stored count is not of rows (`countsRows`). */
+  rows: string | null;
   /** The event's own name in the audit chain, for anyone checking it. */
   name: string;
 }>;
@@ -102,7 +109,7 @@ export const ACCESS_MAIN_LIMIT =
 /** What else this list cannot show; folded under the main limit. */
 export const ACCESS_LIMITS: readonly string[] = [
   "The list holds what was done under your sign-in. A read of your data under another sign-in is not in it. A tool the model ran over other people's records in your chat is.",
-  "The wearable summary placed in a chat's instructions is not listed yet.",
+  "If a chat question is refused before it starts, your wearable summary may have been read without an entry. No model received it.",
   "The record can be checked for changes and cuts. It cannot yet be shown to be complete.",
 ];
 
@@ -167,6 +174,22 @@ const VAULT: Readonly<Record<string, Readonly<{ who: string; what: string }>>> =
   "vault.rotate.start": { who: PERSON, what: "Key change started" },
   "vault.rotate": { who: PERSON, what: "Key changed" },
 };
+
+/**
+ * A chat that got the person's wearable summary, or a page that showed it. The
+ * event's name lists the sources (`wearable.sources.oura+whoop`), not which of
+ * the two it was, so the words say both.
+ */
+const wearableSummary = (sources: string): AccessDescription => ({
+  group: "Read",
+  who: APP,
+  what: `Wearable summary, used in a chat or on a page: ${sources
+    .split("+")
+    .map((id) =>
+      isWearableSourceId(id) ? WEARABLE_SOURCE_LABEL[id] : sentenceCase(words(id)),
+    )
+    .join(", ")}`,
+});
 
 /** Names that are exactly one thing. Checked before the families below. */
 const EXACT: Readonly<Record<string, AccessDescription>> = {
@@ -247,6 +270,9 @@ const family = (tool: string): AccessDescription | null => {
   }
   if (tool.startsWith(PERSONAL_READ_TOOL_PREFIX)) {
     return personalRead(after(tool, PERSONAL_READ_TOOL_PREFIX));
+  }
+  if (tool.startsWith(WEARABLE_SOURCES_TOOL_PREFIX)) {
+    return wearableSummary(after(tool, WEARABLE_SOURCES_TOOL_PREFIX));
   }
   if (tool.startsWith("disclosure.")) {
     return {
@@ -357,6 +383,14 @@ const GROUP_ORDER: readonly AccessGroup[] = [
   "Other",
 ];
 
+/**
+ * Whether an event's stored count is of rows. The wearable summary's is of
+ * source decisions (`wearable-source-audit.ts`): 0 for a body scan alone, which
+ * would read as if nothing had been read.
+ */
+const countsRows = (tool: string): boolean =>
+  !tool.startsWith(WEARABLE_SOURCES_TOOL_PREFIX);
+
 const totalView = (total: AccessTotal): AccessTotalView => {
   const described = describeAccess(total.tool);
   return {
@@ -365,7 +399,7 @@ const totalView = (total: AccessTotal): AccessTotalView => {
     who: described.who,
     group: described.group,
     events: formatNumber(total.events, 0),
-    rows: formatNumber(total.rows, 0),
+    rows: countsRows(total.tool) ? formatNumber(total.rows, 0) : EMPTY_VALUE,
     since: formatUtcCell(total.first),
     last: formatUtcCell(total.last),
   };
@@ -388,7 +422,7 @@ const eventView = (row: AccessRow): AccessEventView => {
     group: described.group,
     who: described.who,
     what: described.what,
-    rows: formatNumber(row.rowCount, 0),
+    rows: countsRows(row.tool) ? formatNumber(row.rowCount, 0) : null,
     name: row.tool,
   };
 };
