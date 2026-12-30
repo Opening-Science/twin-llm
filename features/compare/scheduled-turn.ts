@@ -33,7 +33,11 @@ export type ScheduledTurnInput = Readonly<{
 export type StoredStatus = "STREAMING" | "COMPLETE" | "FAILED" | "REFUSED" | "STOPPED";
 
 export type ScheduledTurnDeps = Readonly<{
-  catalog: () => Promise<readonly CatalogModel[] | null>;
+  /** The rows this person's turn is answered from; `requested` is the task's own row. */
+  catalog: (
+    appUserId: string,
+    requested: string,
+  ) => Promise<readonly CatalogModel[] | null>;
   provider: () => string;
   writeTurn: (
     input: Readonly<{
@@ -76,7 +80,7 @@ export const createScheduledTurn =
       turnId,
       threadId,
     });
-    const catalog = await deps.catalog();
+    const catalog = await deps.catalog(input.appUserId, input.modelId);
     const planned = planTurn(
       { prompt: input.question, modelIds: [input.modelId], skill: input.skill },
       catalog,

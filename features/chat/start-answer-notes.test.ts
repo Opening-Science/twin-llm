@@ -68,6 +68,7 @@ const harness = (
     loadDisabledSources: async () => [],
     findSkill: async () => null,
     skillsSwitchedOff: async () => false,
+    specialistsSwitchedOff: async () => false,
     appendAudit: async (input) => {
       if (auditFails) throw new Error("audit down");
       // Every turn records its effort (#366); start-answer.test.ts covers it.

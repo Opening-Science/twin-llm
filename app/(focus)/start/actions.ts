@@ -1,13 +1,13 @@
 "use server";
 
+import { listedCatalogFor } from "@/features/agents/specialists-switch";
 import { startTurn } from "@/features/compare/start-turn";
 import type { StartThreadResult } from "@/features/onboarding/onboarding-flow";
 import { completeOnboarding } from "@/features/onboarding/onboarding-store";
 import { starterModels } from "@/features/onboarding/starter-models";
 import { resolveActorId } from "@/infrastructure/auth-actor";
-import { ensureAppUser } from "@/infrastructure/current-user";
+import { ensureAppUser, findAppUserId } from "@/infrastructure/current-user";
 import { runnableSkills } from "@/features/skills/load-skills";
-import { fetchChatCatalog } from "@/infrastructure/fetch-model-catalog";
 
 const MAX_STARTER_PROMPT = 2000;
 
@@ -23,7 +23,11 @@ export const startStarterThread = async (
   const prompt = question.trim().slice(0, MAX_STARTER_PROMPT);
   if (!prompt) return { ok: false, error: "Write a question first." };
 
-  const catalog = await fetchChatCatalog(runnableSkills());
+  const actor = await resolveActorId();
+  const catalog = await listedCatalogFor(
+    actor === null ? null : await findAppUserId(actor),
+    runnableSkills(),
+  );
   if (!catalog || catalog.length === 0) {
     return {
       ok: false,

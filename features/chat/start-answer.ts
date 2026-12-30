@@ -15,7 +15,7 @@ import {
 } from "@/infrastructure/genome-thread-policy";
 import type { KnowledgeSourceId } from "@/infrastructure/knowledge-sources";
 import type { LiveSourceId } from "@/infrastructure/live-sources";
-import type { CatalogAgent } from "@/infrastructure/model-catalog";
+import { type CatalogAgent, isNamedSpecialist } from "@/infrastructure/model-catalog";
 import { personalDataSentEvent } from "@/infrastructure/personal-data-audit";
 import { noteAuditEvent, notesForTurn, type TwinNote } from "@/infrastructure/twin-notes";
 import {
@@ -24,6 +24,7 @@ import {
   SKILL_NOT_OFFERED,
   skillNotOffered,
   skillsSwitchedOffRefusal,
+  specialistsSwitchedOffRefusal,
   skillReadsWearables,
   skillRunEvent,
   type TurnSkill,
@@ -146,6 +147,8 @@ export type StartAnswerDeps = Readonly<{
    * the request names; a specialist's own skill is not theirs to switch here.
    */
   skillsSwitchedOff: (appUserId: string) => Promise<boolean>;
+  /** True when the person switched the named specialists off (#1262). Never asked for General. */
+  specialistsSwitchedOff: (appUserId: string) => Promise<boolean>;
   /**
    * The person's twin notes saved before this turn's thread began, or none
    * when they turned loading off (#43). Left out, no note is loaded.
@@ -196,6 +199,13 @@ export const createStartAnswer =
 
     if (call.skill !== undefined && (await deps.skillsSwitchedOff(appUserId))) {
       return refuse(skillsSwitchedOffRefusal(call.skill));
+    }
+    if (
+      agent !== null &&
+      isNamedSpecialist(agent) &&
+      (await deps.specialistsSwitchedOff(appUserId))
+    ) {
+      return refuse(specialistsSwitchedOffRefusal(agent.name));
     }
 
     const settings = deps.settings();

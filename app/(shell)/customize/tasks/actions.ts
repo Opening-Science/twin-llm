@@ -2,6 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 
+import {
+  answeringCatalogFor,
+  specialistsSwitchedOff,
+} from "@/features/agents/specialists-switch";
 import { runnableSkills } from "@/features/skills/load-skills";
 import { findSkillFor, skillsSwitchedOff } from "@/features/skills/user-skill-store";
 import { readTaskForm } from "@/features/tasks/task-form";
@@ -23,8 +27,7 @@ import {
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { ensureAppUser } from "@/infrastructure/current-user";
 import { database } from "@/infrastructure/database";
-import { fetchChatCatalog } from "@/infrastructure/fetch-model-catalog";
-import { findCatalogRow } from "@/infrastructure/model-catalog";
+import { findCatalogRow, isNamedSpecialist } from "@/infrastructure/model-catalog";
 import { vaultRefusalForAction } from "@/infrastructure/vault-runtime";
 import { append } from "@/packages/audit/append";
 
@@ -46,6 +49,8 @@ const COPY = {
   noSkill: "That skill isn't one TwinLLM can run right now.",
   skillsOff:
     "Skills are off, or the switch could not be read, so this task could not run. Check the Skills switch in Settings.",
+  specialistsOff:
+    "Specialists are off, so this task could not run. Turn on Specialists in Settings, or pick Auto or a model.",
   noModel: "That model isn't available for the active provider. Pick another.",
   noThread: "That thread isn't yours, or it no longer exists.",
   gone: "This task no longer exists.",
@@ -93,9 +98,15 @@ export const createTaskAction = async (
   if (await skillsSwitchedOff(who.userId)) return { ok: false, message: COPY.skillsOff };
   const skill = await findSkillFor(task.skill, who.userId);
   if (skill === null) return { ok: false, message: COPY.noSkill };
-  const catalog = await fetchChatCatalog(runnableSkills());
-  if (catalog === null || findCatalogRow(task.modelId, catalog) === null) {
-    return { ok: false, message: COPY.noModel };
+  const catalog = await answeringCatalogFor(who.userId, runnableSkills(), [task.modelId]);
+  const model = catalog === null ? null : findCatalogRow(task.modelId, catalog);
+  if (model === null) return { ok: false, message: COPY.noModel };
+  if (
+    model.agent !== undefined &&
+    isNamedSpecialist(model.agent) &&
+    (await specialistsSwitchedOff(who.userId))
+  ) {
+    return { ok: false, message: COPY.specialistsOff };
   }
   if (task.threadId !== null && !(await threadOwnedBy(who.userId, task.threadId))) {
     return { ok: false, message: COPY.noThread };

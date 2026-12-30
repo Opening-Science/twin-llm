@@ -198,6 +198,7 @@ const harness = (
     appendAudit: db.appendAudit,
     findSkill: async () => null,
     skillsSwitchedOff: async () => false,
+    specialistsSwitchedOff: async () => false,
     randomId: () => RANDOM,
     pipeline: {
       resolveModel: (modelId) => {

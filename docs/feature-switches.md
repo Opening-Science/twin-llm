@@ -82,6 +82,30 @@ be read and edited under Customize, and the form for a new task still lists them
 switch is asked through `featureAllowedOnceRead` too, so one that cannot be read counts as
 off: a person's own skill is text they wrote, and it goes to the model.
 
+"Specialists" covers the named specialists, every agent but General
+(`features/agents/specialists-switch.ts`). Off means:
+
+- **Lists.** The mode picker, Get started's first question and the form for a new task list
+  Auto and the models. The Specialists mode is gone, and Compare offers models only.
+- **Auto stays.** It answers as General, with the chat's own tools, on Auto's own model. A
+  new chat therefore still starts with one answer.
+- **A turn that names a specialist** (a retry in an old chat, a page left open, a scheduled
+  task) is refused before anything is read, with a sentence that names the specialist. A
+  new task for one is refused the same way. Asking an old "Auto → Sleep" answer again is
+  refused too, because its heading stays: General never answers under another name. A new
+  question in that chat goes to Auto, and so to General.
+- **Sentences.** The empty chat, the modes and Compare promise no specialist, and the line
+  under a new answer reads "Auto answered as General on Qwen3 4B." The screen no longer knows
+  which model an old specialist's answer ran on, so it leaves the model out and does not
+  say whether the images were seen.
+- **What stays.** Old answers, the pages under Customize, and the skills typed with `/`,
+  which have their own switch. `/compact` still drafts a note of a specialist's thread: it
+  uses the model that answered, not the specialist.
+
+It is asked through `featureAllowed`, so a switch that cannot be read follows its default:
+General has every chat tool and a specialist only some of them. All a specialist has of its
+own is its literature, which is published papers. The switch is not on screen yet.
+
 ## Where the switches show
 
 Get started ("Choose your features") and Settings draw the same groups from this list,
