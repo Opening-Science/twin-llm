@@ -8,12 +8,11 @@ import {
 import {
   organAtlasOrder,
   organPageModel,
+  organPagesNear,
   parseOrganSlug,
 } from "@/features/digital-twin/organ/organ-page";
-import { ORGAN_PAGE_COPY } from "@/features/digital-twin/organ/organ-page-copy";
+import { OrganNotFound } from "@/features/digital-twin/organ/organ-not-found";
 import { OrganScreen } from "@/features/digital-twin/organ/organ-screen";
-import { YOUR_TWIN_PATH } from "@/features/digital-twin/digital-twin-paths";
-import { BackLink } from "@/infrastructure/ui-kit/back-link";
 import { dataMode } from "@/infrastructure/data-mode";
 import { isAtlasId } from "@/packages/anatomy/manifest";
 
@@ -23,9 +22,10 @@ export const dynamic = "force-dynamic";
 /**
  * One organ's own page, `/digital-twin/organ/right-kidney` (#1336). The page
  * is made from the reference atlas's own list of parts, so every part an
- * installed atlas has opens; any other part says that it has no page yet. `?atlas=hra-m` asks for
- * one atlas; without it, or where that atlas lacks the part, the first
- * installed atlas that has it is shown.
+ * installed atlas has opens; any other part says that it has no page yet, and
+ * a misspelled name is asked about ("Did you mean Brain?"). `?atlas=hra-m`
+ * asks for one atlas; without it, or where that atlas lacks the part, the
+ * first installed atlas that has it is shown.
  *
  * The page itself reads the atlas files only, which are public reference
  * anatomy. In synthetic mode its "Your data" panel then asks for a synthetic
@@ -41,13 +41,13 @@ export default async function OrganPage({
 }>) {
   const [{ part }, { atlas }] = await Promise.all([params, searchParams]);
   const ref = parseOrganSlug(part);
-  if (ref === null) notFound();
   const asked = isAtlasId(atlas) ? atlas : null;
   const lists = await Promise.all(
     organAtlasOrder(asked).map(async (id) => ({ id, parts: await readAtlasParts(id) })),
   );
   const installed = lists.filter((list) => list.parts !== null);
   if (installed.length === 0) {
+    if (ref === null) notFound();
     return (
       <section className="surface mt-6 px-4 py-5 text-sm">
         <p role="status">{ANATOMY_NOT_INSTALLED}</p>
@@ -55,7 +55,7 @@ export default async function OrganPage({
     );
   }
   for (const { id, parts } of installed) {
-    const model = organPageModel(ref, parts ?? [], asked);
+    const model = ref && organPageModel(ref, parts ?? [], asked);
     if (model !== null) {
       return (
         <OrganScreen
@@ -67,13 +67,11 @@ export default async function OrganPage({
       );
     }
   }
-  // A part picked on Body that no installed atlas holds by itself (added bones, nerves).
-  return (
-    <section className="surface mt-6 flex flex-col gap-3 px-4 py-5 text-sm">
-      <p role="status">{ORGAN_PAGE_COPY.noPage}</p>
-      <p>
-        <BackLink href={YOUR_TWIN_PATH}>{ORGAN_PAGE_COPY.back}</BackLink>
-      </p>
-    </section>
-  );
+  const near =
+    installed
+      .map(({ parts }) => organPagesNear(part, parts ?? [], asked))
+      .find((links) => links.length > 0) ?? [];
+  // Not even the form of a part's name, and close to none.
+  if (ref === null && near.length === 0) notFound();
+  return <OrganNotFound near={near} />;
 }

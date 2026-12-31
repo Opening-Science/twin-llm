@@ -19,6 +19,7 @@ import { BIOMARKERS_TAB, NO_VALUE_SECTION } from "./biomarkers/biomarker-copy";
 import { BiomarkerDetail, BiomarkerSource } from "./biomarkers/biomarker-detail";
 import { noValueOpen, splitByValue, valueCountLine } from "./biomarkers/biomarker-rows";
 import { type BiomarkerTabModel } from "./biomarkers/use-biomarker-tab";
+import { nearestNames } from "./nearest-name";
 import { type PanelAction, type PanelState } from "./panel-state";
 import { groupedMarkerRows, groupedMeasureRows, measureValueText } from "./scan-overlays";
 
@@ -34,6 +35,8 @@ export const PANEL_SEARCH_HINT: Readonly<Record<PanelTab, string>> = {
 export const PANEL_SEARCH_SYSTEMS = "Find a body system";
 export const PANEL_EMPTY = "None shown.";
 export const PANEL_NO_MATCH = "Nothing matches.";
+/** Before the organs or systems whose names are close to a misspelled one. */
+export const PANEL_DID_YOU_MEAN = "Did you mean";
 /** What an open panel says when it has nothing to list yet. */
 export const PANEL_PICK_PROMPT = "Click a part of the body to see its details.";
 /** Taken apart, a click picks nothing. */
@@ -445,8 +448,20 @@ const ScanContent = ({
 const PartsContent = ({
   parts,
   query,
-}: Readonly<{ parts: PartsModel; query: string }>) => {
+  onQuery,
+}: Readonly<{
+  parts: PartsModel;
+  query: string;
+  onQuery: (query: string) => void;
+}>) => {
   const shown = filterRows(parts.rows, query);
+  const near =
+    shown.length === 0
+      ? nearestNames(
+          query,
+          parts.rows.map((row) => row.label),
+        )
+      : [];
   if (parts.card === null && parts.rows.length === 0)
     return (
       <p className="text-muted-foreground px-2.5 py-1 text-xs">
@@ -461,6 +476,22 @@ const PartsContent = ({
       ) : null}
       {parts.rows.length > 0 && shown.length === 0 ? (
         <p className="text-muted-foreground px-2.5 py-1 text-xs">{PANEL_NO_MATCH}</p>
+      ) : null}
+      {near.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2 px-2.5 py-1">
+          <span className="text-muted-foreground text-xs">{PANEL_DID_YOU_MEAN}</span>
+          {near.map((name) => (
+            <Button
+              key={name}
+              type="button"
+              variant="pill"
+              size="sm"
+              onClick={() => onQuery(name)}
+            >
+              {name}
+            </Button>
+          ))}
+        </div>
       ) : null}
       <GroupedList rows={shown} selectedId={parts.selectedId} onSelect={parts.onSelect} />
     </>
@@ -518,7 +549,13 @@ export const BodyPanel = ({
   }
   const tabContent = (tab: PanelTab) => {
     if (tab === "parts")
-      return parts ? <PartsContent parts={parts} query={query} /> : null;
+      return parts ? (
+        <PartsContent
+          parts={parts}
+          query={query}
+          onQuery={(next) => onPanel({ type: "query", query: next })}
+        />
+      ) : null;
     if (tab === "biomarkers")
       return biomarkers ? (
         <BiomarkerList
