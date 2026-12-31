@@ -6,8 +6,9 @@
  * An incognito conversation lives in the browser's React state and nowhere
  * else: no Thread, Turn or ModelResponse row, no thread history entry, no
  * `/t/<id>` URL and no analytics event about it. It runs only on a chat model
- * on this machine (Ollama on loopback, `isLocalChatModel`). Tool reads are
- * still audited, under a random session id per answer (`incognitoSessionId`)
+ * on this machine (Ollama on loopback, `isLocalChatModel`). Every answer still
+ * leaves at least one audit row, and each tool read its own, without the
+ * person's words, under a random session id per answer (`incognitoSessionId`)
  * that no thread or turn row ever carries.
  */
 
