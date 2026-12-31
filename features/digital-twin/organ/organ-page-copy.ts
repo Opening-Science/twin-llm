@@ -26,6 +26,14 @@ export const ORGAN_PAGE_COPY = {
   numbersBelow: "The numbers in the picture",
   /** A numbered part for a screen reader, which needs no tap: "2: Renal pelvis". */
   numberedPart: (number: number, name: string) => `${number}: ${name}`,
+  /** The brain's lobes and the parts beside them, for a screen reader. */
+  areas: "Areas of the brain",
+  /**
+   * Who sorted them (the atlas names small regions and no lobes), and that the
+   * two halves are one shape, so nobody reads a difference between them.
+   */
+  areasNote:
+    "The atlas names small regions; this app sorts them into these areas. One half of this brain is a mirror copy of the other.",
   licence: "CC BY 4.0",
   /** The panel beside the picture, named as the drawing names it. */
   yourData: "Your data",

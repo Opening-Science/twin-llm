@@ -48,5 +48,10 @@
     "file": "features/chat/twin-system-prompt.ts",
     "line-pattern": "start your reply with HELP:",
     "reason": "model instruction, not user-facing copy"
+  },
+  {
+    "file": "docs/response-schema.md",
+    "line-pattern": "TwinLLM doesn't diagnose, or decide about treatment, doses or medicines",
+    "reason": "the declined banner, which says what TwinLLM does not do"
   }
 ]

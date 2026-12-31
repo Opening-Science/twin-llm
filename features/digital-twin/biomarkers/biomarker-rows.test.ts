@@ -495,7 +495,7 @@ describe("lab values outside Anchor", () => {
         group: OTHER_LABS_GROUP,
         value: "66.3 mL/min/1.73 m²",
         details: [
-          "Estimated from creatinine with the MDRD formula",
+          "Shown as recorded, not worked out from the creatinine",
           NOT_IN_ANCHOR,
           "11 Feb 2025",
         ],
@@ -635,7 +635,7 @@ describe("lab values outside Anchor", () => {
     const [row] = extraLabRows([{ ...FILTRATION, unitUcum: "mL/min" }]);
     expect(row?.value).toBe("66.3 mL/min");
     expect(row?.details).toEqual([
-      "Estimated from creatinine with the MDRD formula",
+      "Shown as recorded, not worked out from the creatinine",
       NOT_IN_ANCHOR,
       "Recorded in mL/min; the code's unit is mL/min/1.73 m²",
       "11 Feb 2025",

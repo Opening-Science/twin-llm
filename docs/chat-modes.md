@@ -255,7 +255,7 @@ In the row itself:
   incognito answer only has its stream closed. Enter in the text box still sends.
 
 `/` still opens the command palette with the skills, and the hint under the bar still
-says when a prompt goes with a skill, that an incognito chat runs on local models only,
+says when a prompt goes with a skill, that an incognito chat runs only on models on this computer,
 and when a thread's models are no longer offered; otherwise it gives the mode's line or
 what the mode is missing. When the speech sidecar answers, a microphone button beside
 Send takes a spoken question and sends it as typed text would; with the sidecar off

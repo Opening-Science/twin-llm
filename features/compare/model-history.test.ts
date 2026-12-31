@@ -77,7 +77,7 @@ describe("the history each model receives", () => {
     }
   });
 
-  test("an answer with no lookup is dropped when withheld, kept when shown", () => {
+  test("an answer without a source is dropped when withheld, kept when shown", () => {
     const earlier = [turn("t1", "Earlier?", [answer("a", { document: WITHHELD })])];
     const now = turn("t2", "Now?", []);
     expect(modelHistory(earlier, now, "a", "withhold")).toEqual([

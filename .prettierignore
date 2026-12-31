@@ -26,3 +26,6 @@ packages/live-sources/fixtures/
 infrastructure/charts/choropleth/location-index.json
 # The GitHub Pages site keeps the harness files byte for byte; it has its own checks.
 site
+
+# The Longevity Twin apps test with the same file, byte for byte (docs/crisis-check.md)
+infrastructure/fixtures/emergency-phrases.json

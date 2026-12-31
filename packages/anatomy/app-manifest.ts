@@ -39,11 +39,11 @@ export type AnatomyManifest = Readonly<{ version: 1; files: readonly ManifestFil
 export const LICENCE_PENDING: readonly string[] = ["nerves.hra-f", "nerves.hra-m"];
 
 /**
- * Held back because no page draws them yet, so no app downloads 24 MB for
- * nothing. Not a licence question: they are CC BY 4.0. The brain page empties
- * this list when it shows the regions.
+ * Held back because no page draws them yet, so no app downloads them for
+ * nothing. Not a licence question. Empty now: the brain's page draws the brain
+ * regions, the last files that stood here.
  */
-export const NOT_DRAWN_YET: readonly string[] = ["brain.hra-f", "brain.hra-m"];
+export const NOT_DRAWN_YET: readonly string[] = [];
 
 /** What the app goes without unless `TWINLLM_ANATOMY_WITHHELD` says otherwise. */
 export const WITHHELD_BY_DEFAULT: readonly string[] = [
