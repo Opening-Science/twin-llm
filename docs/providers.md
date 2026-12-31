@@ -20,9 +20,9 @@ With `LOCAL_ONLY=true`:
 
 What local-only mode does not change:
 
-- Oura, Whoop and Google Health syncs still call each vendor's API: the OAuth exchange and the data download go over the internet. Nothing from TwinLLM is uploaded to them.
-- The BodyLoop scanner is reached on the local network, not the internet.
-- Ark genome data stays on the device; TwinLLM only reads status.
+- Oura, Whoop and Google Health syncs still call each vendor's API: the OAuth exchange and the data download go over the internet. Each sync sends the sign-in and the dates it asks for, but no health data.
+- BodyLoop scans are read straight from the scanner, or from files a person imports.
+- The genome stays on the Ark. TwinLLM reads its status and a list of what's on it, and gets a report only after it is released on the phone.
 
 Setup on this machine:
 

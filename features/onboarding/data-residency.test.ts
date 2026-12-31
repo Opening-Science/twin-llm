@@ -31,12 +31,13 @@ describe("where your data goes", () => {
         "download",
         "Downloaded from each maker's cloud after you sign in there. TwinLLM sends them your sign-in and the dates it asks for, but none of your health data.",
       ],
+      lookups: ["off", "Off when TwinLLM runs only on this computer."],
       gbd: ["off", "Not set up here."],
       services: ["off", "Off when TwinLLM runs only on this computer."],
       bodyloop: ["stays", "Read straight from the scanner, or from files you import."],
       genome: [
         "stays",
-        "Your genome stays on your Ark. TwinLLM reads its status, and gets a report only after you release it on your phone.",
+        "Your genome stays on your Ark. TwinLLM reads its status and a list of what's on it, and gets a report only after you release it on your phone.",
       ],
       "raw-data": ["stays", "Stays on this computer."],
       "wearable-sign-ins": [
@@ -148,9 +149,25 @@ describe("the rows say what really happens", () => {
 
   test("the chat row names every kind of text a model gets, and no pictures", () => {
     const label = row("chat")?.label ?? "";
-    for (const kind of ["questions", "earlier messages", "twin notes", "wearable"])
+    for (const kind of [
+      "questions",
+      "earlier messages",
+      "screen",
+      "twin notes",
+      "wearable",
+    ])
       expect(label).toContain(kind);
     expect(label).not.toMatch(/picture|image/i);
+  });
+});
+
+describe("online lookups", () => {
+  test("are off in local-only mode, and otherwise never read as staying here", () => {
+    expect(where(localOnly).lookups?.[0]).toBe("off");
+    expect(where({ ...localOnly, localOnly: false }).lookups).toEqual([
+      "leaves",
+      "Off until you switch one on. Then the search terms go to that service.",
+    ]);
   });
 });
 

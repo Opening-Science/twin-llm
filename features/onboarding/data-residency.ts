@@ -91,9 +91,9 @@ const gbdWhere = (config: ResidencyConfig): Pick<ResidencyRow, "where" | "tone">
 export const PROVIDER_NAME: Readonly<Record<LlmProvider, string>> = {
   exoscale: "Exoscale (our own models, Switzerland)",
   ollama: "Ollama",
-  infomaniak: "Infomaniak (legacy)",
+  infomaniak: "Infomaniak (older setup)",
   openrouter: "OpenRouter",
-  "remote-gpu": "Remote GPU",
+  "remote-gpu": "Rented graphics server",
 };
 
 const modelOnThisMachine = (config: ResidencyConfig): boolean =>
@@ -113,7 +113,7 @@ export const residencyRows = (config: ResidencyConfig): readonly ResidencyRow[] 
   {
     id: "chat",
     label:
-      "Your questions and earlier messages, twin notes, wearable summaries, body scan measurements, and what the tools looked up",
+      "Your questions and earlier messages, what is open on your screen (names and dates, no values), skills you run, twin notes, wearable summaries, body scan measurements, and what the tools looked up",
     where: modelOnThisMachine(config)
       ? "Stays on this computer: the model runs here."
       : config.provider === "exoscale"
@@ -138,6 +138,15 @@ export const residencyRows = (config: ResidencyConfig): readonly ResidencyRow[] 
     tone: "download",
   },
   {
+    // Each switch says exactly what is sent (`infrastructure/live-sources.ts`).
+    id: "lookups",
+    label: "Online lookups (PubMed, Ensembl)",
+    where: config.localOnly
+      ? "Off when TwinLLM runs only on this computer."
+      : "Off until you switch one on. Then the search terms go to that service.",
+    tone: config.localOnly ? "off" : "leaves",
+  },
+  {
     id: "gbd",
     label: "Population data (GBD)",
     ...gbdWhere(config),
@@ -160,7 +169,7 @@ export const residencyRows = (config: ResidencyConfig): readonly ResidencyRow[] 
     id: "genome",
     label: "Genome (Ark)",
     where:
-      "Your genome stays on your Ark. TwinLLM reads its status, and gets a report only after you release it on your phone.",
+      "Your genome stays on your Ark. TwinLLM reads its status and a list of what's on it, and gets a report only after you release it on your phone.",
     tone: "stays",
   },
   {

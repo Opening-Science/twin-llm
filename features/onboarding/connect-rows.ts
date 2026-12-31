@@ -147,7 +147,7 @@ const allConnectGroups = (facts: ConnectFacts): readonly ConnectGroup[] => {
           id: "ark",
           name: "Ark",
           purpose:
-            "Your genome stays on your Ark. TwinLLM reads its status, and gets a report only after you release it on your phone.",
+            "Your genome stays on your Ark. TwinLLM reads its status and a list of what's on it, and gets a report only after you release it on your phone.",
           state: facts.arkEnabled ? "on" : "not-set-up",
           stateLabel: STATE_LABEL[facts.arkEnabled ? "on" : "not-set-up"],
           action: {
