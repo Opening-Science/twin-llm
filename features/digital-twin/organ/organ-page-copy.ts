@@ -55,4 +55,7 @@ export const ORGAN_PAGE_COPY = {
   /** A part picked on Body that the reference atlas here does not hold as a single part. */
   noPage:
     "This part doesn't have its own page yet, because the atlas doesn't show it as a single part.",
+  /** An address that is no organ's, but close to one's. */
+  noSuchOrgan: "There is no organ page with that name.",
+  didYouMean: "Did you mean",
 } as const;

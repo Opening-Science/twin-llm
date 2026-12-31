@@ -19,7 +19,7 @@ import { OrganStage } from "./organ-stage";
 const COPY = ORGAN_PAGE_COPY;
 
 /** Links to other organs' pages, as a row of pills under one small label. */
-const LinkRow = ({
+export const LinkRow = ({
   label,
   links,
 }: Readonly<{ label: string; links: readonly OrganPageLink[] }>) =>
