@@ -31,15 +31,16 @@ shows Parts and this tab, since it has no scan.
   LOINC code and the English name.
 - A row shows the German name, the LOINC display up to its first bracket as the
   English name when it differs, the value and unit, the published range
-  ("Published range 44–150 mg/dL · Anchor v3", or "No published range in Anchor v3",
-  or "Published range depends on sex, age or timing" when no single interval fits),
+  ("Published range 44–150 mg/dL · Anchor v3", or "No range to compare with yet",
+  or "The published range depends on sex, age or timing" when no single interval fits),
   and with a value its position and the day it was measured. A unit that differs
   from the range's says so instead of a position.
 - **Other lab values:** between Anchor's systems and Vitals, one row for each lab
   value the chosen synthetic person's record holds that Anchor does not list
   (`lab:33914-3`, `lab:6299-2` …; "Lab values outside Anchor" below). A row appears only with a
-  reading. It shows the value in the unit it was recorded in, the day, and "Not in
-  Anchor v3 · no published range on file", never a position. The count line names
+  reading. It shows the value in the unit it was recorded in, the day with how
+  it was measured, and "No range to compare with yet" where none is kept here, never a
+  position then. An organ's page says that once, under its list. The count line names
   them apart: "14 with values · 67 in Anchor v3 · 1 other lab value · 2 vitals".
 - **Where values come from:** the Demo borrows a synthetic cohort person's labs
   (below), Synthetic person 1 by default. Self has no lab source yet, so it lists
@@ -345,6 +346,14 @@ organ's page can show what the record holds for that organ.
   and albumin in blood only as a share of all protein (electrophoresis, in %). A
   range is added only with its issuer, source and retrieval date, as Anchor records
   them. The laboratory calls its ranges dependent on the method and for orientation.
+- **eGFR is not worked out from the creatinine:** the code's name says MDRD, a
+  formula that estimates filtration from creatinine, but the synthetic records do not
+  follow it. Worked out from a creatinine recorded at the same moment, in serum or in
+  blood, with or without the formula's ancestry factor, MDRD comes within 5% of 85 of
+  734 adult readings in `synthea-v4-seed42`. In the demo cohort,
+  `synthea-v4-seed2412`, it is 88 of 872. That is MDRD with the constant 175; with
+  the older constant 186 allowed as well, 149 of those 872 match. So the row says the
+  value is shown as recorded, and names no formula.
 - **Units:** a reading shows in the unit it was recorded in and nothing is
   converted. Where that is not the code's unit, the row says so.
 - **Never both:** a code that Anchor comes to list leaves this table.

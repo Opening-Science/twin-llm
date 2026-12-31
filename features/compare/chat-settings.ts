@@ -21,6 +21,6 @@ export const chatSettings = (): ChatSettings => ({
   bodyLoopConfigured: vitronicEnv() !== null,
 });
 
-/** This browser's choice for answers with no lookup (`unchecked-answers.ts`). */
+/** This browser's choice for answers without a source (`unchecked-answers.ts`). */
 export const uncheckedAnswersSetting = async (): Promise<UncheckedAnswers> =>
   uncheckedAnswersFromCookie((await cookies()).get(UNCHECKED_ANSWERS_COOKIE)?.value);

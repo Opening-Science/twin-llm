@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdtemp, readdir, readFile, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -107,6 +107,7 @@ const parsed = (value: unknown): unknown => JSON.parse(String(value));
 const originalEnv = { ...process.env };
 let dataDir = "";
 let discardGlb: (userId: string, sha: string) => Promise<void>;
+let removeGlb: (userId: string, sha: string) => Promise<boolean>;
 let persistGlb: (
   userId: string,
   bytes: Uint8Array,
@@ -146,7 +147,8 @@ beforeAll(async () => {
   });
   const { resetServerEnvCacheForTests } = await import("@/infrastructure/env");
   resetServerEnvCacheForTests();
-  ({ persistGlb, loadGlb, discardGlb } = await import("@/packages/vitronic/glb"));
+  ({ persistGlb, loadGlb, discardGlb, removeGlb } =
+    await import("@/packages/vitronic/glb"));
   ({ ingestVitronicForUser, VitronicSubjectNotOwnedError, storeExportSnapshot } =
     await import("./connection"));
   ({ createVitronicSyncHandler } = await import("./sync-handler"));
@@ -165,6 +167,68 @@ beforeEach(() => {
   recorded.snapshots.length = 0;
   recorded.connectionUpdates.length = 0;
   recorded.appends.length = 0;
+});
+
+/** A synthetic mesh of its own, so tests in any order never share a file. */
+const meshOf = (mark: number) => {
+  const glb = buildTinyGlb();
+  glb[glb.length - 1] = (glb[glb.length - 1] ?? 0) ^ mark;
+  return { glb, sha: createHash("sha256").update(glb).digest("hex") };
+};
+
+describe("removing a scan's model file", () => {
+  test("says gone only once the file is off the disk, sealed or plain", async () => {
+    const sealed = sealedCipher({
+      keyId: "0123456789abcdef",
+      dataKey: Buffer.alloc(32, 7),
+    });
+    for (const [mark, cipher] of [
+      [64, plainCipher],
+      [65, sealed],
+    ] as const) {
+      const { glb, sha } = meshOf(mark);
+      await persistGlb(USER_ID, glb, cipher);
+      const files = async () =>
+        (await readdir(join(dataDir, USER_ID))).filter((name) => name.startsWith(sha));
+      expect(await files()).toHaveLength(1);
+      expect(await removeGlb(USER_ID, sha)).toBe(true);
+      expect(await files()).toEqual([]);
+      // Nothing left to remove is still "gone".
+      expect(await removeGlb(USER_ID, sha)).toBe(true);
+    }
+  });
+
+  test("a file that cannot be removed is reported, not called gone", async () => {
+    const { sha } = meshOf(66);
+    // A folder in the file's place: rm refuses it, as it would a locked file.
+    await mkdir(join(dataDir, USER_ID, `${sha}.glb`), { recursive: true, mode: 0o700 });
+    try {
+      expect(await removeGlb(USER_ID, sha)).toBe(false);
+    } finally {
+      await rm(join(dataDir, USER_ID, `${sha}.glb`), { recursive: true });
+    }
+    expect(await removeGlb(USER_ID, "../elsewhere")).toBe(false);
+  });
+
+  test("a new model takes the earlier file of the same scan off the disk", async () => {
+    const [older, newer] = [meshOf(67), meshOf(68)];
+    await persistGlb(USER_ID, older.glb, plainCipher);
+    const ingest = () =>
+      ingestVitronicForUser({
+        userId: USER_ID,
+        actor: ACTOR,
+        input: { ...SYNTHETIC_INGEST_BODY, subjectId: "sub-file", glb: newer.glb },
+        ports: testPorts(plainCipher, { id: "snap-1", glbSha256: older.sha }),
+      });
+    // Another scan still uses the earlier file: it stays.
+    meshesInUse.add(older.sha);
+    await ingest().finally(() => meshesInUse.delete(older.sha));
+    expect(await loadGlb(USER_ID, older.sha, plainCipher)).toEqual(older.glb);
+    await ingest();
+    expect(await loadGlb(USER_ID, older.sha, plainCipher)).toBeNull();
+    expect(await loadGlb(USER_ID, newer.sha, plainCipher)).toEqual(newer.glb);
+    await discardGlb(USER_ID, newer.sha);
+  });
 });
 
 describe("ingestVitronicForUser", () => {
@@ -505,8 +569,10 @@ describe("an imported export is stored only under a subject its key fits", () =>
     "sub-file": null,
   };
 
-  const importPorts = (): Partial<VitronicSnapshotPorts> => {
-    const base = testPorts().database!();
+  const importPorts = (
+    stored: { id: string; glbSha256: string | null } | null = null,
+  ): Partial<VitronicSnapshotPorts> => {
+    const base = testPorts(plainCipher, stored).database!();
     return {
       ...testPorts(),
       database: () => ({
@@ -566,6 +632,20 @@ describe("an imported export is stored only under a subject its key fits", () =>
     });
     await expect(attempt).rejects.toThrow();
     const sha = createHash("sha256").update(glb).digest("hex");
+    expect(await loadGlb(USER_ID, sha, plainCipher)).toBeNull();
+  });
+
+  test("a refused write of the same model leaves no file once its scan was deleted", async () => {
+    const { glb, sha } = meshOf(69);
+    // Read before the delete: the scan had this model. No stored scan has it any more.
+    const attempt = storeExportSnapshot({
+      userId: USER_ID,
+      actor: ACTOR,
+      exportKey: 8,
+      input: { subjectId: "sub-self", scan_id: "4245", viatar: { viatar_id: 4245 }, glb },
+      ports: importPorts({ id: "snap-deleted", glbSha256: sha }),
+    });
+    await expect(attempt).rejects.toThrow();
     expect(await loadGlb(USER_ID, sha, plainCipher)).toBeNull();
   });
 

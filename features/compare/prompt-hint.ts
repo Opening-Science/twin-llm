@@ -21,9 +21,10 @@ export type HintInput = Readonly<{
   modeLabel: string;
 }>;
 
-export const INCOGNITO_HINT = "Incognito: local models only, and nothing is saved.";
+export const INCOGNITO_HINT =
+  "Incognito: only models on this computer, and the chat isn't saved.";
 export const INCOGNITO_NOWHERE =
-  "Incognito has nowhere to go: no model runs on this machine.";
+  "Incognito needs a model on this computer, and TwinLLM isn't using one right now.";
 
 /** Said when none of the thread's models is left; the chat has already moved to a mode. */
 const ALL_DROPPED = "This thread's models are no longer offered.";

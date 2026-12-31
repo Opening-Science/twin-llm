@@ -25,6 +25,8 @@ import {
   threadOwnedBy,
 } from "@/features/tasks/task-store";
 import { resolveActorId } from "@/infrastructure/auth-actor";
+import { helpNeeded } from "@/infrastructure/crisis-check";
+import { helpSentence } from "@/infrastructure/crisis-help";
 import { ensureAppUser } from "@/infrastructure/current-user";
 import { database } from "@/infrastructure/database";
 import { findCatalogRow, isNamedSpecialist } from "@/infrastructure/model-catalog";
@@ -87,6 +89,9 @@ export const createTaskAction = async (
   _previous: TaskActionState,
   form: FormData,
 ): Promise<TaskActionState> => {
+  // First of all, so help shows whatever else is wrong with the form.
+  const help = helpNeeded(fields(form).question ?? "");
+  if (help !== null) return { ok: false, message: helpSentence(help) };
   const who = await owner();
   if (typeof who === "string") return { ok: false, message: who };
   const read = readTaskForm(fields(form));

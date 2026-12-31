@@ -9,7 +9,7 @@ import {
 } from "./unchecked-answers";
 
 /**
- * Answers with no lookup (`unchecked-answers.ts`): in the ask menu, two
+ * Answers without a source (`unchecked-answers.ts`): in the ask menu, two
  * radio buttons, Withhold and Show with a warning, each with what
  * it does in one line.
  */

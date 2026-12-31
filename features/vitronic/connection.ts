@@ -38,6 +38,7 @@ import {
   VitronicScanNotFoundError,
 } from "@/packages/vitronic/sync-errors";
 import {
+  markRemovedScans,
   mergeStoredScanRefs,
   newestViatarForProbandId,
   presetNameFromViatar,
@@ -444,6 +445,18 @@ const persistSnapshot = async (params: {
     update,
   };
 
+  /** Removes a mesh file unless one of the owner's snapshots points at it. */
+  const discardUnused = async (sha: string): Promise<void> => {
+    const used = await ports
+      .database()
+      .vitronicSnapshot.findFirst({
+        where: { userId: params.userId, glbSha256: sha },
+        select: { id: true },
+      })
+      .catch(() => ({ id: "unknown" }));
+    if (!used) await ports.discardGlb(params.userId, sha).catch(() => undefined);
+  };
+
   try {
     const scannerKey = params.scannerKey;
     if (scannerKey) {
@@ -520,18 +533,14 @@ const persistSnapshot = async (params: {
     // If that check fails too (the database is down), the file stays: the safe side.
     // Two syncs of the same model at once can lose the file for the one that commits;
     // its next sync writes it again.
-    if (glbSha256 && existing?.glbSha256 !== glbSha256) {
-      const used = await ports
-        .database()
-        .vitronicSnapshot.findFirst({
-          where: { userId: params.userId, glbSha256 },
-          select: { id: true },
-        })
-        .catch(() => ({ id: "unknown" }));
-      if (!used) await ports.discardGlb(params.userId, glbSha256).catch(() => undefined);
-    }
+    // Also where the scan had this very model before: it may have been deleted since.
+    if (glbSha256) await discardUnused(glbSha256);
     throw error;
   }
+  // A new model took the place of an earlier one of this scan: the old file goes, or
+  // deleting the scan later could not reach it.
+  const replaced = existing?.glbSha256;
+  if (glbSha256 && replaced && replaced !== glbSha256) await discardUnused(replaced);
 
   await ports.append({
     actor: params.actor,
@@ -936,7 +945,11 @@ export const listScansForSubject = async (params: {
           ),
         [] as readonly VitronicViatar[],
       );
-      live = scanRefsForViatars(attempt.value, storedByViatar, subjectKind);
+      live = markRemovedScans(
+        scanRefsForViatars(attempt.value, storedByViatar, subjectKind),
+        subject.removedViatarIds,
+        storedByViatar,
+      );
     }
   }
 
