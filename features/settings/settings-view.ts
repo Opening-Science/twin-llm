@@ -120,7 +120,7 @@ const fixedRows = (facts: SettingsFacts): readonly SettingRow[] => [
   },
   {
     key: "ledger",
-    title: "Record of what left this machine",
+    title: "Record of what left this computer",
     does: "Everything sent off this machine is written to the disclosure ledger before it is sent, or not sent at all.",
     safeDefault: "Always on",
     isDefault: true,

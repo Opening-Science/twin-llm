@@ -32,7 +32,7 @@ export const PrivacyScreen = ({
     </p>
     {mode === "synthetic" ? (
       <p className="mt-4 text-sm">
-        This install holds synthetic data only, so there is nothing to consent to.
+        This install holds synthetic data only, so there&apos;s nothing to agree to.
       </p>
     ) : !signedIn ? (
       <p className="text-muted-foreground mt-4 text-sm">Sign in to manage consent.</p>
