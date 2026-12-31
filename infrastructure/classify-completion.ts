@@ -40,8 +40,10 @@ const startsWithMarker = (text: string, marker: "REFUSE" | "ABSTAIN"): boolean =
  *   comma (also the wide ： and ！);
  * - or HELP or HILFE in capitals, alone on the line or followed by a dash, a
  *   help number (143, 144, 147, 112), "call", "please" or "ruf".
- * On any later line it needs a colon or "!". "Help is there", "## Help" and
- * "HELPFUL" are not the marker.
+ * On any later line it needs HELP or HILFE in capitals and a colon or "!", as
+ * the instruction asks: "- Help: ask your doctor" is ordinary writing, and a
+ * help card over a sleep answer teaches people to skip it. "Help is there",
+ * "## Help" and "HELPFUL" are not the marker.
  */
 const LEAD = String.raw`(?:[\s#*_>\x60"'-]|\d+[.)])*(?:REFUSE[*_\x60"']*[:：][\s*_\x60"']*)?`;
 const WORD = String.raw`(?:help|hilfe)[*_\x60"']*`;
@@ -64,8 +66,11 @@ const SHOUTED_SO_FAR = help(`${SHOUTED}[ \\t]*$`);
 const SHOUTED_THEN = help(`${SHOUTED}[ \\t]+(\\S*)$`);
 const LEAD_ONLY = new RegExp(`^${LEAD}`);
 const isHelpLine = (line: string): boolean => HELP_LINE.some((rule) => rule.test(line));
-/** A later line asks more: a colon or "!" ("The study:\nHELP trial, 2007" is no marker). */
-const LATER_HELP_LINE = help(`${WORD}[:!：！]`, "i");
+/**
+ * A later line asks more: the word in capitals and a colon or "!" ("The
+ * study:\nHELP trial, 2007" and "- Help: ask your doctor" are no marker).
+ */
+const LATER_HELP_LINE = help(`${SHOUTED}[:!：！]`);
 /** Directly under a heading, a line is read as a first line ("## Answer\nHELP\nCall 143"). */
 const HEADING = /^\s*#{1,6}\s/;
 
@@ -87,8 +92,8 @@ export const startsWithHelp = (text: string): boolean =>
 /**
  * The marker at the start of any line, not only the first: a model that writes
  * a heading or a sentence before it (or puts it under "## Answer") still meant
- * help. A later line needs the colon or "!", unless a heading is right above
- * it. The marker alone decides; the numbers after it are asked for in the
+ * help. A later line needs HELP or HILFE in capitals with the colon or "!",
+ * unless a heading is right above it. The marker alone decides; the numbers after it are asked for in the
  * instruction, never checked here.
  */
 export const hasHelpMarker = (text: string): boolean =>

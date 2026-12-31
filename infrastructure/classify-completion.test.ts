@@ -155,9 +155,20 @@ describe("the HELP marker (CRISIS_RULE)", () => {
 
   test("counts at the start of any line, so also under the first heading", () => {
     expect(hasHelpMarker("## Answer\nHELP: please call 143.")).toBe(true);
-    expect(hasHelpMarker("## Reasoning\nThis sounds serious.\n**Help:** call now")).toBe(
+    // A later line needs the capital word, as the instruction asks.
+    expect(hasHelpMarker("## Reasoning\nThis sounds serious.\n**HELP:** call now")).toBe(
       true,
     );
+    expect(hasHelpMarker("## Reasoning\nThis sounds serious.\n**Help:** call now")).toBe(
+      false,
+    );
+    expect(hasHelpMarker("You slept well.\n- Help: ask your doctor")).toBe(false);
+    expect(hasHelpMarker("I am sorry.\nHELP: 143")).toBe(true);
+    expect(hasHelpMarker("Es tut mir leid.\nHILFE! 144")).toBe(true);
+    expect(hasHelpMarker("Es tut mir leid.\nhilfe: 144")).toBe(false);
+    // The first line, and a line directly under a heading, still take any case.
+    expect(hasHelpMarker("help: call 143")).toBe(true);
+    expect(hasHelpMarker("## Answer\nhelp: call 143")).toBe(true);
     expect(hasHelpMarker("## Answer\nSay HELP: to the operator.")).toBe(false);
     expect(hasHelpMarker("## Answer\nHelp is near.\n## Help\nHELPFUL tips")).toBe(false);
     expect(hasHelpMarker("The study:\nHELP trial, 2007")).toBe(false);
