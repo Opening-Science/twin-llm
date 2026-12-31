@@ -486,7 +486,14 @@ const PartsContent = ({
               type="button"
               variant="pill"
               size="sm"
-              onClick={() => onQuery(name)}
+              onClick={(event) => {
+                // This button goes once the list fills: the focus moves to the search.
+                event.currentTarget
+                  .closest(".twin-body-panel")
+                  ?.querySelector<HTMLElement>('input[type="search"]')
+                  ?.focus();
+                onQuery(name);
+              }}
             >
               {name}
             </Button>

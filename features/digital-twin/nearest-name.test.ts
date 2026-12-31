@@ -53,6 +53,14 @@ describe("nearestNames", () => {
     expect(nearestNames("b".repeat(500), NAMES)).toEqual([]);
   });
 
+  test("a short word must be exactly a word of a longer name", () => {
+    expect(nearestNames("nose", ["Mesenteric lymph node"])).toEqual([]);
+    expect(nearestNames("node", ["Mesenteric lymph node"])).toEqual([
+      "Mesenteric lymph node",
+    ]);
+    expect(nearestNames("blader", ["Urinary bladder"])).toEqual(["Urinary bladder"]);
+  });
+
   test("offers nothing when too many are equally close", () => {
     expect(nearestNames("vein", ["Vein A", "Vein B", "Vein C", "Vein D"])).toEqual([]);
   });

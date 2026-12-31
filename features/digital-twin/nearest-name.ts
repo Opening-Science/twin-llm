@@ -10,6 +10,13 @@ const letters = (text: string): string =>
 /** How many slips are forgiven: none in a very short word, where any other word is close. */
 const slipsAllowed = (length: number): number => (length < 4 ? 0 : length < 8 ? 1 : 2);
 
+/**
+ * Against one word of a longer name a short word must be exact: "nose" is not
+ * the "node" of "Mesenteric lymph node".
+ */
+const wordSlipsAllowed = (length: number): number =>
+  length < 5 ? 0 : slipsAllowed(length);
+
 /** Nobody types a name this long; it bounds the work for an address made to be long. */
 const LONGEST = 64;
 
@@ -61,8 +68,11 @@ export const nearestNames = (
           )
         : Infinity;
     // Half a slip more: at the same distance, the whole name is the better answer.
-    const away = Math.min(whole, word + 0.5);
-    return Math.floor(away) <= allowed ? [{ name, away }] : [];
+    const away = Math.min(
+      whole <= allowed ? whole : Infinity,
+      word <= wordSlipsAllowed(asked.length) ? word + 0.5 : Infinity,
+    );
+    return away === Infinity ? [] : [{ name, away }];
   });
   const least = Math.min(...near.map((one) => one.away));
   const best = near.filter((one) => one.away === least).map((one) => one.name);
