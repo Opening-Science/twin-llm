@@ -25,17 +25,24 @@ describe("where your data goes", () => {
   test("local-only keeps the model and embeddings here and turns cloud services off", () => {
     expect(residencyChoice(localOnly)).toBe("local-only");
     expect(where(localOnly)).toEqual({
-      chat: ["stays", "Stays on this machine: the model runs here."],
-      embeddings: ["stays", "Stay on this machine."],
+      chat: ["stays", "Stays on this computer: the model runs here."],
+      embeddings: ["stays", "Stays on this computer."],
       wearables: [
         "download",
-        "Downloaded from each vendor's cloud over OAuth. Nothing from TwinLLM is uploaded to them.",
+        "Downloaded from each maker's cloud after you sign in there. TwinLLM sends them your sign-in and the dates it asks for, but none of your health data.",
       ],
-      gbd: ["off", "Not set up on this server."],
-      services: ["off", "Off in local-only mode."],
-      bodyloop: ["stays", "Read from the scanner on the local network."],
-      genome: ["stays", "Stays on the device; TwinLLM reads its status only."],
-      secrets: ["stays", "Never leave this machine."],
+      gbd: ["off", "Not set up here."],
+      services: ["off", "Off when TwinLLM runs only on this computer."],
+      bodyloop: ["stays", "Read straight from the scanner, or from files you import."],
+      genome: [
+        "stays",
+        "Your genome stays on your Ark. TwinLLM reads its status, and gets a report only after you release it on your phone.",
+      ],
+      "raw-data": ["stays", "Stays on this computer."],
+      "wearable-sign-ins": [
+        "leaves",
+        "Kept on this computer, and sent only to the maker they belong to.",
+      ],
     });
   });
 
@@ -52,16 +59,22 @@ describe("where your data goes", () => {
       "leaves",
       "Sent to our own open models on Exoscale in Switzerland, synthetic data only.",
     ]);
-    expect(rows.gbd).toEqual(["leaves", "The query is sent to the remote GBD server."]);
+    expect(rows.gbd).toEqual([
+      "leaves",
+      "TwinLLM sends the cause, place and year it needs to the world disease figures server, not your own words.",
+    ]);
     expect(rows.services).toEqual([
       "leaves",
-      "Used only when their keys are set on this server.",
+      "Used only when whoever runs TwinLLM here has set them up.",
     ]);
-    expect(rows.embeddings).toEqual(["stays", "Stay on this machine."]);
+    expect(rows.embeddings).toEqual(["stays", "Stays on this computer."]);
   });
 
   test("figures imported here stay on this machine, in local-only mode too", () => {
-    const stays = ["stays", "Stays on this machine: the figures imported here are read."];
+    const stays = [
+      "stays",
+      "Stays on this computer: TwinLLM reads the figures imported here.",
+    ];
     expect(where({ ...localOnly, gbd: "imported" }).gbd).toEqual(stays);
     expect(where({ ...localOnly, localOnly: false, gbd: "imported" }).gbd).toEqual(stays);
   });
@@ -76,7 +89,7 @@ describe("where your data goes", () => {
     };
     expect(where(config).chat).toEqual([
       "leaves",
-      "Sent to our own open models on Exoscale in Switzerland. Personal data goes there only in a consented pilot, and each such request is written to the audit log.",
+      "Sent to our own open models on Exoscale in Switzerland. Personal data goes there only in a pilot whose participants have agreed. Each request is listed under Privacy › What left this computer.",
     ]);
   });
 
@@ -94,9 +107,9 @@ describe("where your data goes", () => {
 
   test("the personal data sentence names every refusal", () => {
     expect(dataModeSentence("personal")).toBe(
-      "This server runs on personal data. OpenRouter, Infomaniak and the remote GPU are refused, and Exoscale is used only in a consented pilot.",
+      "This TwinLLM uses personal data, so OpenRouter, Infomaniak and the rented graphics server are switched off, and Exoscale is used only in a pilot whose participants have agreed.",
     );
-    expect(dataModeSentence("synthetic")).toBe("This server runs on synthetic data.");
+    expect(dataModeSentence("synthetic")).toBe("This TwinLLM uses synthetic data.");
   });
 
   test("ollama elsewhere and OpenRouter read as leaving, never as local", () => {
@@ -108,26 +121,43 @@ describe("where your data goes", () => {
     expect(residencyChoice(remoteOllama)).toBe("other");
     expect(where(remoteOllama).chat).toEqual([
       "leaves",
-      "Sent to the Ollama server at the configured address.",
+      "Sent to an Ollama server on another computer, the one set up for TwinLLM.",
     ]);
     expect(where(remoteOllama).embeddings[0]).toBe("leaves");
 
     const openrouter: ResidencyConfig = { ...remoteOllama, provider: "openrouter" };
     expect(where(openrouter).chat).toEqual([
       "leaves",
-      "Sent to OpenRouter, synthetic data only and never with a wearable snapshot.",
+      "Sent to OpenRouter. Synthetic data only, never with wearable data.",
     ]);
     expect(where({ ...openrouter, gbd: "none" }).gbd).toEqual([
       "off",
-      "Not set up on this server.",
+      "Not set up here.",
     ]);
+  });
+});
+
+describe("the rows say what really happens", () => {
+  const rows = residencyRows(localOnly);
+  const row = (id: string) => rows.find((one) => one.id === id);
+
+  test("sign-ins go to their maker, so they never read as staying here", () => {
+    expect(row("wearable-sign-ins")?.tone).toBe("leaves");
+    expect(row("raw-data")?.label).not.toMatch(/sign-in|token/i);
+  });
+
+  test("the chat row names every kind of text a model gets, and no pictures", () => {
+    const label = row("chat")?.label ?? "";
+    for (const kind of ["questions", "earlier messages", "twin notes", "wearable"])
+      expect(label).toContain(kind);
+    expect(label).not.toMatch(/picture|image/i);
   });
 });
 
 describe("interest hint", () => {
   test("says where the typed text goes", () => {
     expect(interestHint(localOnly)).toBe(
-      "Leave out names and other personal details. What you type stays on this machine.",
+      "Leave out names and other personal details. What you type stays on this computer.",
     );
     expect(interestHint({ ...localOnly, localOnly: false, provider: "exoscale" })).toBe(
       "Leave out names and other personal details. What you type goes to the model that writes the starters. Sent to our own open models on Exoscale in Switzerland, synthetic data only.",
@@ -158,7 +188,7 @@ describe("plain words for the person (#480)", () => {
 
   test("the switch line says who can change it", () => {
     expect(HOW_TO_SWITCH).toBe(
-      "Whoever runs TwinLLM here sets this and restarts it. It cannot be switched from the browser.",
+      "Whoever runs TwinLLM here sets this and restarts it. It can't be changed in the browser.",
     );
   });
 });

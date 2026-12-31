@@ -68,7 +68,7 @@ export const demoAvailable = (people: number | "personal" | "unread"): boolean =
 
 /**
  * The data-mode sentence under the purpose step. In the Mac app with no demo
- * people, "This server runs on synthetic data" next to "Use my own data"
+ * people, "This TwinLLM uses synthetic data" next to "Use my own data"
  * alone reads as a contradiction, so it is left out there.
  */
 export const purposeNote = (
