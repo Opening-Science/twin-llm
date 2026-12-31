@@ -977,7 +977,8 @@ describe("every personal read route writes its audit rows", () => {
       const row = entry.tools[0]!.replace("personal.read.", "");
       expect(source).toContain(`"${row}"`);
       const shared = readFileSync(join(import.meta.dir, "../..", entry.through), "utf8");
-      expect(shared).toContain("readConnectorSummaries(");
+      // It hands the page's own name on, so no view is written down as another page's.
+      expect(shared).toMatch(/readConnectorSummaries\([^()]*,\s*purpose,?\s*\)/);
       expect(shared).not.toMatch(SUMMARY_READ_CALL);
     });
   }

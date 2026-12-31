@@ -14,8 +14,9 @@ export const metadata: Metadata = { title: TODAY_COPY.title };
 
 /**
  * `/today`, the first of the four main pages: the person's own readings, then
- * the synthetic example day, Your Day and Twin Recap. It reads the person's
- * wearables, so it shows the unlock screen while the data is locked (#142).
+ * Your Day and Twin Recap, then the synthetic example day. It reads the
+ * person's wearables, so it shows the unlock screen while the data is locked
+ * (#142).
  */
 export default async function TodayPage() {
   const locked = await lockedScreen();
