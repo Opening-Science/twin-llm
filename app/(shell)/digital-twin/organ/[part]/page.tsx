@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ANATOMY_NOT_INSTALLED } from "@/features/digital-twin/anatomy/anatomy-copy";
 import {
   brainRegionsUrl,
+  firstBrainRegions,
   readAtlasParts,
 } from "@/features/digital-twin/organ/atlas-parts-server";
 import {
@@ -53,19 +54,17 @@ export default async function OrganPage({
   const demoPerson = dataMode() !== "personal";
   // A lobe, the cerebellum or the brainstem: from the brain's regions file, not the atlas.
   if (isNamedArea(part)) {
-    for (const id of organAtlasOrder(asked)) {
-      const url = await brainRegionsUrl(id);
-      if (url !== null) {
-        return (
-          <OrganScreen
-            key={part}
-            model={areaPageModel(part, asked)}
-            atlasId={id}
-            demoPerson={demoPerson}
-            regions={{ url, area: part, links: [] }}
-          />
-        );
-      }
+    const regions = await firstBrainRegions(organAtlasOrder(asked));
+    if (regions !== null) {
+      return (
+        <OrganScreen
+          key={part}
+          model={areaPageModel(part, asked)}
+          atlasId={regions.id}
+          demoPerson={demoPerson}
+          regions={{ url: regions.url, area: part, links: [] }}
+        />
+      );
     }
     const brain = brainLink(asked);
     return (
@@ -104,9 +103,12 @@ export default async function OrganPage({
       );
     }
   }
+  // A lobe is offered only where its page has something to show.
+  const areas =
+    (await firstBrainRegions(organAtlasOrder(asked))) === null ? [] : NAMED_AREA_NAMES;
   const near =
     installed
-      .map(({ parts }) => organPagesNear(part, parts ?? [], asked, NAMED_AREA_NAMES))
+      .map(({ parts }) => organPagesNear(part, parts ?? [], asked, areas))
       .find((links) => links.length > 0) ?? [];
   // Not even the form of a part's name, and close to none.
   if (ref === null && near.length === 0) notFound();

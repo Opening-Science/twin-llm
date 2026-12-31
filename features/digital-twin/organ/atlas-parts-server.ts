@@ -73,3 +73,19 @@ export const brainRegionsUrl = async (id: AtlasId): Promise<string | null> => {
     return null;
   }
 };
+
+/**
+ * The first of these atlases whose brain regions are installed, and where the
+ * browser gets them. A lobe's page is drawn from it; without one, no lobe is
+ * offered to someone who misspelled its name.
+ */
+export const firstBrainRegions = async (
+  order: readonly AtlasId[],
+  urlOf: (id: AtlasId) => Promise<string | null> = brainRegionsUrl,
+): Promise<Readonly<{ id: AtlasId; url: string }> | null> => {
+  for (const id of order) {
+    const url = await urlOf(id);
+    if (url !== null) return { id, url };
+  }
+  return null;
+};
