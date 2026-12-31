@@ -82,7 +82,7 @@ With your own data (`DATA_MODE=personal`):
 - **Locked until you unlock it.** Personal data opens only after your passphrase; the key is held in the server's memory, and a recovery code is shown once.
 - **Encrypted at rest.** The content of threads, answers, wearable and scan snapshots, genome reports, imports, twin notes and search vectors is stored encrypted (AES-256-GCM). Dates, counts and ids, for example, are not.
 - **Consent before learning.** Nothing builds training sets, answer keys or evaluation runs from your data unless you grant that use; every use is off by default and can be withdrawn.
-- **A record of what leaves.** Each request to an outside model, online lookup, wearable sync and export is recorded in a hash-chained ledger before it goes, and a request to a hosted model that holds identifiers from your own genome files is blocked.
+- **A record of what leaves.** Each request to an outside model, online lookup, wearable sync and thread export is recorded in a hash-chained ledger before it goes, and a request to a hosted model that holds identifiers from your own genome files is blocked.
 - **Signed anchors.** A local Ed25519 key signs the heads of the audit chain and the ledger, and the Lab checks each chain against its latest anchor.
 - **Private threads.** Threads open only for their owner, and incognito chats aren't saved. The log still notes each answer and what it read, without your words.
 
