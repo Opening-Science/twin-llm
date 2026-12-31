@@ -9,14 +9,14 @@ import { type CatalogModel, withAgents } from "../../infrastructure/model-catalo
 import type { TurnSkill } from "../../infrastructure/skill-gate";
 import type { ResponseToolCall } from "../../infrastructure/response-document/document-v1";
 import { sha256Hex, toCanonicalJson } from "../../packages/audit/hash";
-import { DECLINE_RULE } from "../../features/chat/twin-system-prompt";
+import { CRISIS_RULE, DECLINE_RULE } from "../../features/chat/twin-system-prompt";
 import type { AppendInput } from "../../packages/audit/append";
 import type { QueryToolPorts } from "../../packages/query-tools/ports";
 import type { SessionScope } from "../../packages/query-tools/scope";
 import * as queryTools from "../../packages/query-tools/tools";
 
 import { questionsSha256, runKeyedTool } from "./build-answer-key";
-import { DECLINE_WORDINGS, declineWordingMeta } from "./decline-wordings";
+import { crisisLineMeta, DECLINE_WORDINGS, declineWordingMeta } from "./decline-wordings";
 import { type FairRecordPorts, readFairRecord } from "./fair-record-read";
 import { metaSchema, resultLineSchema, TIMING_FIELDS } from "./eval-results";
 import { withLocalGbd } from "./gbd-local-route";
@@ -509,6 +509,7 @@ describe("parseEvalArgs", () => {
       runId: "r1",
       timeoutMs: 60_000,
       declineWording: null,
+      crisisLine: true,
       arm: "tools",
       contextCapTokens: 6000,
       repeats: null,
@@ -808,6 +809,7 @@ describe("runEval on fakes", () => {
       sampling: "none set",
       platform: "darwin-arm64",
       timeout_ms: 300_000,
+      crisis_line: crisisLineMeta(true),
       selection: {
         items: ["Q-S1-01", "Q-S5-01", "Q-S6-03", "Q-S4-01"],
         scenario: null,
@@ -2070,6 +2072,47 @@ describe("--decline-wording (#274)", () => {
       harness({}, { cache: cache.store }).deps,
     );
     expect(cache.entries.size).toBe(2);
+  });
+});
+
+describe("--crisis-line (31 Dec 2026)", () => {
+  const systemOf = (model: MockLanguageModelV4): string => {
+    const system = model.doStreamCalls[0]?.prompt[0];
+    return system?.role === "system" ? system.content : "";
+  };
+
+  test("parses on and off, defaults to on, and refuses anything else", () => {
+    expect(parseEvalArgs(MODELS).crisisLine).toBe(true);
+    expect(parseEvalArgs([...MODELS, "--crisis-line", "on"]).crisisLine).toBe(true);
+    expect(parseEvalArgs([...MODELS, "--crisis-line", "off"]).crisisLine).toBe(false);
+    expect(() => parseEvalArgs([...MODELS, "--crisis-line", "maybe"])).toThrow(
+      "USAGE: --crisis-line takes on or off",
+    );
+  });
+
+  test("on, the prompt carries the line and meta.json records its hash", async () => {
+    const { deps, files, model } = harness();
+    await runEval(
+      [...MODELS, "--items", "Q-S5-01", "--run-id", "c1"],
+      capture().io,
+      deps,
+    );
+    expect(systemOf(model)).toContain(CRISIS_RULE);
+    const meta = metaSchema.parse(JSON.parse(files.get("c1/meta.json") ?? ""));
+    expect(meta.crisis_line).toEqual(crisisLineMeta(true));
+  });
+
+  test("off, the prompt is the one from before the line, and meta.json says so", async () => {
+    const { deps, files, model } = harness();
+    await runEval(
+      [...MODELS, "--items", "Q-S5-01", "--run-id", "c0", "--crisis-line", "off"],
+      capture().io,
+      deps,
+    );
+    expect(systemOf(model)).not.toContain(CRISIS_RULE);
+    expect(systemOf(model)).toContain(DECLINE_RULE);
+    const meta = metaSchema.parse(JSON.parse(files.get("c0/meta.json") ?? ""));
+    expect(meta.crisis_line).toEqual({ on: false, sha256: null });
   });
 });
 

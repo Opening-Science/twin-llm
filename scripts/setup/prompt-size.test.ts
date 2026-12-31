@@ -142,8 +142,8 @@ describe("prompt + tools fit the Ollama context", () => {
     expect(sizeProblems({ tokens: 12_300, beforeNotes: 11_000, budget: 12_288 })).toEqual(
       ["12 tokens over the budget of 12288"],
     );
-    expect(sizeProblems({ tokens: 12_000, beforeNotes: 11_900, budget: 12_288 })).toEqual(
-      ["388 tokens free before twin notes, 500 needed"],
+    expect(sizeProblems({ tokens: 12_100, beforeNotes: 12_000, budget: 12_288 })).toEqual(
+      ["288 tokens free before twin notes, 350 needed"],
     );
   });
 });

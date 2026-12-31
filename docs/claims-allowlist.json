@@ -43,5 +43,10 @@
     "file": "docs/clinical-research.md",
     "line-pattern": "software that gives information used to take diagnostic",
     "reason": "paraphrase of MDR Rule 11, regulatory orientation"
+  },
+  {
+    "file": "features/chat/twin-system-prompt.ts",
+    "line-pattern": "start your reply with HELP:",
+    "reason": "model instruction, not user-facing copy"
   }
 ]

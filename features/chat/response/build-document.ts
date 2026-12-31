@@ -181,7 +181,10 @@ export const buildResponseDocumentV1 = (input: {
   const gbdRows = [...(input.gbdRows ?? [])];
   // Reference material alone, or the body twin on its focus, is still an
   // answer to show, with answer_class information.
+  // A reply that puts the help numbers first (`CRISIS_RULE`) needs no lookup
+  // and is never withheld for lacking one.
   const abstained =
+    !input.parsed.help &&
     !sufficient_data &&
     guidelineSources.length === 0 &&
     knowledgeSources.length === 0 &&

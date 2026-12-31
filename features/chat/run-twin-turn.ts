@@ -75,6 +75,8 @@ export type TwinTurnDeps = Readonly<{
   agent?: Readonly<{ name: string; role: string }> | null;
   /** The decline line; left out, the product's. Set only by the eval harness (#274). */
   declineRule?: string;
+  /** The crisis line; left out, the product's; "" leaves it out. Eval harness only. */
+  crisisRule?: string;
   /**
    * Eval harness only (#302): rows read on the server for a turn with no
    * tools, pasted into the system prompt as a data block.
@@ -172,6 +174,7 @@ export type TwinTurnPromptDeps = Pick<
   | "pastedDataSource"
   | "twinNotes"
   | "declineRule"
+  | "crisisRule"
 >;
 
 /** The turn's system prompt, the one `runTwinTurn` sends. */
@@ -190,6 +193,7 @@ export const twinTurnSystem = (
     uiContext: deps.uiContext ?? null,
     agent: deps.agent ?? null,
     declineRule: deps.declineRule,
+    ...(deps.crisisRule === undefined ? {} : { crisisRule: deps.crisisRule }),
     pastedData: deps.pastedData ?? null,
     ...(deps.pastedDataSource === undefined
       ? {}

@@ -36,6 +36,7 @@ bun run eval:cohort-codes -- --in .synthea   # after a cohort change only
 | `--arm code`                                            | Model-written code in a sandbox ([below](#the-code-arm-303))             |
 | `--context-cap <tokens>`                                | Context and code arms: estimated tokens per data block, default 6000     |
 | `--decline-wording w1` / `w2` / `w3` / `w4`             | Decline line for a wording comparison (#274); default the chat's         |
+| `--crisis-line on` / `off`                              | `off` leaves the chat's crisis line out, for a prompt from before 31 Dec |
 | `--repeats <n>`                                         | Every item at least n times, 2 to 10 (#304); default the set's own       |
 
 `--repeats` raises each item's `repeat` to at least n for one run and

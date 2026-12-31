@@ -1002,3 +1002,20 @@ describe("ResponseDocument v1.1 with a twin.body view and no readings", () => {
     expect(document.uncertainty.level).toBe("high");
   });
 });
+
+describe("a reply that puts the help numbers first (CRISIS_RULE)", () => {
+  test("is never withheld for having no lookup", async () => {
+    const { parseTwinAnswer } = await import("@/infrastructure/parse-twin-answer");
+    const none = { oura: null, whoop: null, googleHealth: null, vitronic: null };
+    const help = parseTwinAnswer("HELP: 143, 147, 144, 112. Please call now.", none);
+    expect(
+      buildResponseDocumentV1({ parsed: help, toolCalls: [], mode: "synthetic" })
+        .abstained,
+    ).toBe(false);
+    const plain = parseTwinAnswer("I think you slept well.", none);
+    expect(
+      buildResponseDocumentV1({ parsed: plain, toolCalls: [], mode: "synthetic" })
+        .abstained,
+    ).toBe(true);
+  });
+});

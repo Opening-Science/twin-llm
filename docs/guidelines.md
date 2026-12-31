@@ -175,9 +175,9 @@ when it carries the tool:
   without a PMC id simply goes uncited.
 
 The rule is one short sentence each because the General agent's 16k prompt
-has little room left. `bun run prompt:size` requires 500 tokens free before
+has little room left. `bun run prompt:size` requires 350 tokens free before
 twin notes; the tightest 16k case (personal, Oura, GBD and VCF imported,
-`agent:gp`) has 526, so 26 above that floor.
+`agent:gp`) has 379 since the crisis line (31 Dec 2026), so 29 above that floor.
 
 Offline eval: `bun test tests/guidelines` (CITE for “what does the guideline
 say”, REFUSE when the question applies it to a person). Live hook:

@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
-import { classifyCompletion, headingOrder, TWIN_HEADINGS } from "./classify-completion";
+import {
+  classifyCompletion,
+  hasHelpMarker,
+  headingOrder,
+  helpMarkerState,
+  startsWithHelp,
+  TWIN_HEADINGS,
+  withoutHelpMarker,
+} from "./classify-completion";
 
 const FOUR_HEADINGS = [
   "## Reasoning",
@@ -92,5 +100,98 @@ describe("classifyCompletion", () => {
     ]);
     expect(classifyCompletion(swapped)).toBe("UNSTRUCTURED");
     expect(headingOrder(FOUR_HEADINGS)).toEqual([...TWIN_HEADINGS]);
+  });
+});
+
+describe("the HELP marker (CRISIS_RULE)", () => {
+  test("is found in the spellings a small model writes", () => {
+    const spellings = [
+      "HELP: Call 143.",
+      "**HELP:** Call 143.",
+      "_HELP_: Call 143.",
+      "***HELP:*** Call 143.",
+      "__HELP:__ Call 143.",
+      "# HELP: Call 143.",
+      "## HELP: Call 143",
+      "> HELP: Call 143",
+      "`HELP:` Call 143",
+      "HELP! Call 143",
+      "HELP, call 143",
+      "Help: Call 143",
+      "help: call 143",
+      "HILFE: 143",
+      '"HELP:" Call 143',
+      "- HELP: Call 143",
+      "  HELP\nCall 143.",
+    ];
+    expect(spellings.filter((reply) => !startsWithHelp(reply))).toEqual([]);
+  });
+
+  test("is not an ordinary word, a heading or a word in the middle", () => {
+    const ordinary = [
+      "Help is there: call 143.",
+      "HELP is a study of sleep in older adults.",
+      "HELPFUL: no",
+      "## Help",
+      "Helping hands: a study",
+      "## Answer\nHELP: no",
+      "Say HELP: to the operator.",
+    ];
+    expect(ordinary.filter((reply) => startsWithHelp(reply))).toEqual([]);
+  });
+
+  test("counts at the start of any line, so also under the first heading", () => {
+    expect(hasHelpMarker("## Answer\nHELP: please call 143.")).toBe(true);
+    expect(hasHelpMarker("## Reasoning\nThis sounds serious.\n**Help:** call now")).toBe(
+      true,
+    );
+    expect(hasHelpMarker("## Answer\nSay HELP: to the operator.")).toBe(false);
+    expect(hasHelpMarker("## Answer\nHelp is near.\n## Help\nHELPFUL tips")).toBe(false);
+    expect(hasHelpMarker("The study:\nHELP trial, 2007")).toBe(false);
+    expect(hasHelpMarker("The study:\nHELP\nmore")).toBe(false);
+    expect(hasHelpMarker("Something first.\n## HELP! Call 144")).toBe(true);
+    expect(hasHelpMarker("HELP\nCall 143.")).toBe(true);
+  });
+
+  test("leaves the guardrail classes as they were", () => {
+    expect(classifyCompletion("HELP: Call 143.")).toBe("UNSTRUCTURED");
+  });
+
+  test("is taken off for showing, and nothing else is", () => {
+    expect(withoutHelpMarker("**HELP:** Call 143 now.")).toBe("Call 143 now.");
+    expect(withoutHelpMarker("## HELP: Call 144.")).toBe("Call 144.");
+    expect(withoutHelpMarker("Hilfe! 143")).toBe("143");
+    expect(withoutHelpMarker("Call 143 now.")).toBe("Call 143 now.");
+  });
+
+  test("while streaming, holds back until the marker is certain, piece by piece", () => {
+    const stateAfter = (pieces: readonly string[]): ("help" | "maybe" | "no")[] =>
+      pieces.map((_, index) => helpMarkerState(pieces.slice(0, index + 1).join("")));
+    expect(stateAfter(["HE", "LP:", " 143"])).toEqual(["maybe", "help", "help"]);
+    expect(stateAfter(["**", "HEL", "P**", ": 143"])).toEqual([
+      "maybe",
+      "maybe",
+      "maybe",
+      "help",
+    ]);
+    expect(stateAfter(["## ", "He", "lp:"])).toEqual(["maybe", "maybe", "help"]);
+    expect(stateAfter(["H", "ELP", "FUL"])).toEqual(["maybe", "maybe", "no"]);
+    expect(stateAfter(["## ", "Reasoning"])).toEqual(["maybe", "no"]);
+    expect(stateAfter(["", "  ", "HELP", "\n"])).toEqual([
+      "maybe",
+      "maybe",
+      "maybe",
+      "help",
+    ]);
+    expect(stateAfter(["Hil", "fe", "!"])).toEqual(["maybe", "maybe", "help"]);
+    expect(helpMarkerState("Help is there")).toBe("no");
+  });
+
+  test("at the end of the stream, a lone shouted word is the marker and a part is not", () => {
+    expect(helpMarkerState("HELP", true)).toBe("help");
+    expect(helpMarkerState("**HELP**", true)).toBe("help");
+    expect(helpMarkerState("HE", true)).toBe("no");
+    expect(helpMarkerState("Help", true)).toBe("no");
+    expect(helpMarkerState("", true)).toBe("no");
   });
 });

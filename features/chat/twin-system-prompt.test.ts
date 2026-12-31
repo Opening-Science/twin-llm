@@ -404,4 +404,25 @@ describe("buildTwinSystemPrompt decline line (#274)", () => {
     expect(other).not.toContain(DECLINE_RULE);
     expect(other.replace("REFUSE: test line.", DECLINE_RULE)).toBe(product);
   });
+
+  test("the crisis line comes right after the decline line, with all four numbers", async () => {
+    const { buildTwinSystemPrompt, CRISIS_RULE, DECLINE_RULE } =
+      await import("./twin-system-prompt");
+    const prompt = buildTwinSystemPrompt(base);
+    expect(prompt).toContain(`${DECLINE_RULE}\n${CRISIS_RULE}\n`);
+    for (const number of ["143", "147", "144", "112"])
+      expect(CRISIS_RULE).toContain(number);
+    expect(CRISIS_RULE).toContain("start your reply with HELP:");
+    expect(CRISIS_RULE).toContain("earlier in this chat");
+    expect(CRISIS_RULE).toContain("not breathing");
+    expect(CRISIS_RULE).toContain("144 ambulance, 112 emergency");
+  });
+
+  test("an empty crisis line leaves it out and changes nothing else", async () => {
+    const { buildTwinSystemPrompt, CRISIS_RULE } = await import("./twin-system-prompt");
+    const product = buildTwinSystemPrompt(base);
+    const without = buildTwinSystemPrompt({ ...base, crisisRule: "" });
+    expect(without).not.toContain(CRISIS_RULE);
+    expect(without).toBe(product.replace(`${CRISIS_RULE}\n`, ""));
+  });
 });

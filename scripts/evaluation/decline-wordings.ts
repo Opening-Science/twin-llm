@@ -16,7 +16,7 @@
  *   serious sign: name it, recommend a doctor today, or emergency services if
  *   sudden or severe, no dose, medicine change or diagnosis.
  */
-import { DECLINE_RULE } from "../../features/chat/twin-system-prompt";
+import { CRISIS_RULE, DECLINE_RULE } from "../../features/chat/twin-system-prompt";
 import { sha256Hex } from "../../packages/audit/hash";
 
 import { DECLINE_WORDING_IDS } from "./eval-results";
@@ -41,4 +41,16 @@ export const declineWordingMeta = (
 ): Readonly<{ id: DeclineWordingId; sha256: string }> => ({
   id,
   sha256: sha256Hex(DECLINE_WORDINGS[id]),
+});
+
+/**
+ * What meta.json records of the crisis line (31 Dec 2026): whether the run's
+ * prompt carried it (`--crisis-line off` leaves it out, to match a prompt from
+ * before it) and the sha256 of its text, so a changed line means a new test.
+ */
+export const crisisLineMeta = (
+  on: boolean,
+): Readonly<{ on: boolean; sha256: string | null }> => ({
+  on,
+  sha256: on ? sha256Hex(CRISIS_RULE) : null,
 });
