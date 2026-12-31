@@ -89,7 +89,7 @@ export const GENE_LINKS: readonly GeneLinkSpec[] = [
     confidence: {
       level: "medium",
       reason:
-        "Well supported in Europeans: nine Finnish families, then 236 people from four populations. In 470 people from Tanzania, Kenya and Sudan, three other variants went with the trait.",
+        "Found in nine Finnish families, then in 236 people from four populations. In 470 people from Tanzania, Kenya and Sudan, three other variants went with the trait.",
     },
     size: null,
     next: {

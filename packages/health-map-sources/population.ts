@@ -145,9 +145,9 @@ const DOTS: readonly PopulationDot[] = [
  * glucose is left out. With type 2 diabetes the link mostly restated the
  * disease, since glucose is how diabetes is diagnosed; with chronic kidney
  * disease we could not confirm that kidney disease due to diabetes is not
- * counted wholly to glucose. High blood pressure stays: GBD 2021 puts about
- * 80% of deaths from kidney disease due to hypertension down to it, not all
- * (doi:10.3389/fpubh.2025.1503837).
+ * counted wholly to glucose. High blood pressure stays: in GBD 2021, 77% to 78%
+ * of the healthy years lost to kidney disease due to hypertension go to it in
+ * the least and most developed regions, not all (doi:10.3389/fpubh.2025.1503837).
  */
 export const POPULATION_PAIRS: readonly Readonly<{ risk: number; cause: number }>[] = [
   { risk: 107, cause: 493 },
