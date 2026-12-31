@@ -154,6 +154,7 @@ describe("an audit event's name in plain words", () => {
       "vendor-sync": "Sent",
       "vendor-auth": "Sent",
       "export-file": "Refused",
+      "recap-picture": "Sent",
       "ark-release": "Read",
       "remote-tool": "Sent",
       embedding: "Sent or stopped",

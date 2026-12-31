@@ -37,6 +37,7 @@ import {
 import { posterFor, shareTextOf } from "./recap-poster";
 import { shareRoute } from "./recap-route";
 import { RecapReceipt } from "./recap-receipt";
+import { createPictureShare, recordPicture, savePicture } from "./recap-record";
 import { shareChartOf } from "./recap-share-chart";
 import {
   createCaptureWait,
@@ -46,11 +47,10 @@ import {
   type TwinPicture,
 } from "./recap-twin-capture";
 import {
+  downloadPicture,
   type Poster,
   posterFile,
-  savePoster,
   routeImageUrl,
-  saveShareCard,
   shareCardFile,
   shareFileName,
 } from "./recap-save";
@@ -116,7 +116,7 @@ const ACCENT_TOKEN: Readonly<Record<RecapAccent, string>> = {
 };
 
 type Press = { x: number; y: number; timer: number; held: boolean };
-type Saving = "idle" | "busy" | "done" | "copied" | "failed";
+type Saving = "idle" | "busy" | "done" | "copied" | "failed" | "notSaved";
 
 export const RecapStory = ({
   recap,
@@ -419,6 +419,24 @@ export const RecapStory = ({
       ? poster
       : { ...poster, credit: pictureCredit(organsInPicture.current) };
 
+  // What the ledger entry says of the picture: its kind, never a number or a name.
+  const recordAs = (way: "save" | "share") => (bytes: number) =>
+    recordPicture({
+      picture: card.kind === "share" ? "poster" : "card",
+      way,
+      numbers: !hidden,
+      route:
+        card.kind === "trail" && shareRoute(card.route, card.locationInShares) !== null,
+      bytes,
+    });
+  /** Nothing is saved unless its entry is written first. */
+  const saveFile = async (draw: () => Promise<File | null>) => {
+    const outcome = await saveOutcome(async () =>
+      savePicture(await draw(), recordAs("save"), downloadPicture),
+    );
+    setSaving(outcome === "failed" ? "notSaved" : outcome);
+  };
+
   const save = async () => {
     const element = cardElement.current;
     if (!element) return;
@@ -432,18 +450,14 @@ export const RecapStory = ({
         setSaving("idle");
         return;
       }
-      setSaving(
-        await saveOutcome(() => {
-          const picture = twin?.() ?? null;
-          return savePoster(element, credited(poster, picture), fileName, picture);
-        }),
-      );
+      await saveFile(async () => {
+        const picture = twin?.() ?? null;
+        return posterFile(element, credited(poster, picture), fileName, picture);
+      });
       return;
     }
-    setSaving(
-      await saveOutcome(() =>
-        saveShareCard(element, text, fileName, pictureOf(element), chart),
-      ),
+    await saveFile(async () =>
+      shareCardFile(element, text, fileName, pictureOf(element), chart),
     );
   };
 
@@ -451,6 +465,7 @@ export const RecapStory = ({
   // Safari shares only straight from the tap, so the picture is made when
   // the settings sheet opens and the tap shares it at once.
   const shareReady = useRef<File | null>(null);
+  const [sharePicture] = useState(createPictureShare);
   const [preparing, setPreparing] = useState(false);
   useEffect(() => {
     shareReady.current = null;
@@ -492,9 +507,10 @@ export const RecapStory = ({
       .join("\n");
     const failed = () => setSaving("failed");
     if (file && navigator.canShare?.({ files: [file] })) {
-      navigator.share({ files: [file], title: COPY.title }).catch((error: unknown) => {
-        // Closing the share sheet is a choice, not a failure.
-        if (!(error instanceof DOMException && error.name === "AbortError")) failed();
+      void sharePicture(file, recordAs("share"), (one) =>
+        navigator.share({ files: [one], title: COPY.title }),
+      ).then((result) => {
+        if (result === "failed") failed();
       });
       return;
     }
@@ -731,7 +747,9 @@ export const RecapStory = ({
                   ? COPY.saving
                   : saving === "done"
                     ? COPY.saveAgain
-                    : COPY.save}
+                    : saving === "notSaved"
+                      ? COPY.notSaved
+                      : COPY.save}
               </button>
               <button
                 type="button"

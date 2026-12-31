@@ -97,9 +97,10 @@ export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
     </h2>
     <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
       Each of these is written here first: a request to an outside model, an online
-      lookup, a wearable sync, a thread export, an analytics event and a genome report
-      from your Ark. If it can&apos;t be written, it doesn&apos;t happen. An entry says
-      who received it, why, what kind of data and how much, never the data itself.
+      lookup, a wearable sync, a thread export, a saved or shared Twin Recap picture, an
+      analytics event and a genome report from your Ark. If it can&apos;t be written, it
+      doesn&apos;t happen. An entry says who received it, why, what kind of data and how
+      much, never the data itself.
     </p>
     <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
       Before a request to a model goes out, its text is checked for values stored here.

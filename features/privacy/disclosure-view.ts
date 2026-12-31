@@ -71,6 +71,7 @@ const KIND_LABELS: Readonly<Record<string, string>> = {
   "vendor-sync": "Wearable sync",
   "vendor-auth": "Wearable connect",
   "export-file": "Thread export",
+  "recap-picture": "Twin Recap picture",
   "ark-release": "Ark release",
   "remote-tool": "Remote tool",
   embedding: "Search embedding",

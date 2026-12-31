@@ -241,6 +241,11 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
     who: APP,
     what: "Thread export stopped",
   },
+  "disclosure.recap-picture": {
+    group: "Sent",
+    who: PERSON,
+    what: "Twin Recap picture saved or shared",
+  },
   // The one disclosure that comes in.
   "disclosure.ark-release": {
     group: "Read",

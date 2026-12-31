@@ -31,6 +31,7 @@ export const DISCLOSURE_KINDS = [
   "vendor-sync",
   "vendor-auth",
   "export-file",
+  "recap-picture",
   "ark-release",
   "remote-tool",
   "embedding",
@@ -57,6 +58,10 @@ export const CATEGORY = {
   history: "earlier messages",
   answers: "answers",
   wearable: "wearable summary",
+  /** A Twin Recap picture saved with "Hide numbers" on. */
+  wearableWords: "wearable summary without numbers",
+  /** A recorded walk, drawn with its first and last 200 m cut. */
+  route: "walk route",
   scan: "body scan summary",
   notes: "twin notes",
   tools: "tool results",

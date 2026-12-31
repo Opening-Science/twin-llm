@@ -163,6 +163,21 @@ describe("ledgerView (#140)", () => {
     );
   });
 
+  test("a saved recap picture reads as what it is", () => {
+    const saved: LedgerEntry = {
+      ...MODEL,
+      kind: "recap-picture",
+      recipient: "picture file",
+      target: "card",
+      purpose: "saved",
+    };
+    const entry = ledgerView([saved], [{ ...saved, refs: [] }]).entries[0];
+    expect([entry?.what, entry?.recipient]).toEqual([
+      "Twin Recap picture: saved",
+      "picture file · card",
+    ]);
+  });
+
   test("the free text check reads as kinds and counts, or as not checked (#346)", () => {
     expect(freeTextOf({ freeTextChecked: true, freeTextMatches: [] })).toEqual({
       text: "no stored values found",
