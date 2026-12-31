@@ -89,7 +89,7 @@ export const CompactDraftCard = ({
           Drafting a note of this thread with its model…
         </p>
       ) : help !== null ? (
-        <HelpBody kind={help} />
+        <HelpBody help={help} />
       ) : state.kind === "message" ? (
         <p role="alert" className="text-sm">
           {state.message}

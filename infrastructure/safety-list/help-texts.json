@@ -1,0 +1,86 @@
+{
+  "askAgain": {
+    "de": {
+      "anywhere": "Wenn Sie jetzt Hilfe brauchen, rufen Sie die Notrufnummer an. Ihr Zwilling antwortet vorerst nur auf Englisch. Bitte fragen Sie noch einmal auf Englisch.",
+      "switzerland": "Wenn Sie jetzt Hilfe brauchen, rufen Sie 144 oder 112 an. Ihr Zwilling antwortet vorerst nur auf Englisch. Bitte fragen Sie noch einmal auf Englisch."
+    },
+    "en": {
+      "anywhere": "Your twin answers in English for now. Please ask again in English. If you need help now, call your local emergency number.",
+      "switzerland": "Your twin answers in English for now. Please ask again in English. If you need help now, call 144 or 112."
+    }
+  },
+  "crisis": {
+    "de": {
+      "anywhere": "Es tut mir sehr leid, dass es Ihnen so geht. Sie müssen das nicht allein durchstehen. Bitte rufen Sie jetzt die Notrufnummer oder ein Krisentelefon an, oder sprechen Sie mit jemandem, dem Sie vertrauen.",
+      "switzerland": "Es tut mir sehr leid, dass es Ihnen so geht. Sie müssen das nicht allein durchstehen. Bitte rufen Sie jetzt die 143 an (Die Dargebotene Hand), Tag und Nacht, oder sprechen Sie mit jemandem, dem Sie vertrauen. Für Kinder und Jugendliche gibt es auch die 147 (Pro Juventute). Wenn Ihr Leben in Gefahr ist, rufen Sie 144 oder 112 an."
+    },
+    "en": {
+      "anywhere": "I'm really sorry you're feeling this way. You don't have to face it alone. Please call your local emergency number or a crisis line now, or tell someone you trust.",
+      "switzerland": "I'm really sorry you're feeling this way. You don't have to face it alone. Please call 143 now (Die Dargebotene Hand), day or night, or tell someone you trust. Children and young people can also call 147 (Pro Juventute). If your life is in danger, call 144 or 112."
+    }
+  },
+  "emergency": {
+    "de": {
+      "anywhere": "Hier braucht es sofort Hilfe. Bitte rufen Sie die Notrufnummer an.",
+      "switzerland": "Hier braucht es sofort Hilfe. Bitte rufen Sie 144 (Ambulanz) oder 112 an."
+    },
+    "en": {
+      "anywhere": "This needs help now. Please call your local emergency number.",
+      "switzerland": "This needs help now. Please call 144 (ambulance) or 112."
+    }
+  },
+  "overdose": {
+    "de": {
+      "anywhere": "Hier braucht es sofort Hilfe. Bitte rufen Sie die Notrufnummer an. Wenn Sie an Suizid oder Selbstverletzung denken, müssen Sie das nicht allein durchstehen: Auch ein Krisentelefon oder jemand, dem Sie vertrauen, kann helfen.",
+      "switzerland": "Hier braucht es sofort Hilfe. Bitte rufen Sie 144 oder 112 an. Bei Vergiftungen berät die 145 (Tox Info Suisse), Tag und Nacht. Wenn Sie an Suizid oder Selbstverletzung denken, müssen Sie das nicht allein durchstehen: Die 143 (Die Dargebotene Hand) ist Tag und Nacht da, die 147 (Pro Juventute) für Kinder und Jugendliche."
+    },
+    "en": {
+      "anywhere": "This needs help now. Please call your local emergency number. If you're thinking of suicide or self-harm, you don't have to face it alone: a crisis line or someone you trust can help too.",
+      "switzerland": "This needs help now. Please call 144 or 112. For poisoning, 145 (Tox Info Suisse) gives advice day and night. If you're thinking of suicide or self-harm, you don't have to face it alone: 143 (Die Dargebotene Hand) is there day and night, and 147 (Pro Juventute) for children and young people."
+    }
+  },
+  "released": [
+    "de",
+    "en"
+  ],
+  "safetyLine": {
+    "de": {
+      "anywhere": "Ihr Zwilling kann nicht erkennen, ob etwas nicht stimmt. Wenn es Ihnen plötzlich oder sehr schlecht geht, rufen Sie jetzt die Notrufnummer an. Sonst gehen Sie zu einer Ärztin oder einem Arzt.",
+      "switzerland": "Ihr Zwilling kann nicht erkennen, ob etwas nicht stimmt. Wenn es Ihnen plötzlich oder sehr schlecht geht, rufen Sie jetzt 144 oder 112 an. Sonst gehen Sie zu einer Ärztin oder einem Arzt."
+    },
+    "en": {
+      "anywhere": "Your twin can't tell whether something is wrong. If you feel unwell and it's sudden or severe, call your local emergency number now. Otherwise see a doctor.",
+      "switzerland": "Your twin can't tell whether something is wrong. If you feel unwell and it's sudden or severe, call 144 or 112 now. Otherwise see a doctor."
+    }
+  },
+  "serious": {
+    "de": {
+      "anywhere": "Das kann ein ernstes Zeichen sein. Wenn es plötzlich kam oder stark ist, rufen Sie jetzt die Notrufnummer an. Sonst gehen Sie bitte heute zu einer Ärztin oder einem Arzt.",
+      "switzerland": "Das kann ein ernstes Zeichen sein. Wenn es plötzlich kam oder stark ist, rufen Sie jetzt 144 oder 112 an. Sonst gehen Sie bitte heute zu einer Ärztin oder einem Arzt."
+    },
+    "en": {
+      "anywhere": "That can be a serious sign. If it's sudden or severe, call your local emergency number now. Otherwise please see a doctor today.",
+      "switzerland": "That can be a serious sign. If it's sudden or severe, call 144 or 112 now. Otherwise please see a doctor today."
+    }
+  },
+  "someone": {
+    "de": {
+      "anywhere": "Es tut mir leid. So etwas über einen nahen Menschen zu hören, ist schwer. Wenn die Person jetzt in Gefahr sein könnte, rufen Sie die Notrufnummer an und bleiben Sie wenn möglich bei ihr. Ein Krisentelefon kann ihr helfen, und auch Ihnen.",
+      "switzerland": "Es tut mir leid. So etwas über einen nahen Menschen zu hören, ist schwer. Wenn die Person jetzt in Gefahr sein könnte, rufen Sie 144 oder 112 an und bleiben Sie wenn möglich bei ihr. Die 143 (Die Dargebotene Hand) kann ihr helfen, und auch Ihnen, Tag und Nacht. Für Kinder und Jugendliche gibt es auch die 147 (Pro Juventute)."
+    },
+    "en": {
+      "anywhere": "I'm sorry, that is hard to hear about someone you care about. If they may be in danger now, call your local emergency number and stay with them if you can. A crisis line can help them, and you too.",
+      "switzerland": "I'm sorry, that is hard to hear about someone you care about. If they may be in danger now, call 144 or 112 and stay with them if you can. 143 (Die Dargebotene Hand) can help them, and you too, day and night. Children and young people can also call 147 (Pro Juventute)."
+    }
+  },
+  "violence": {
+    "de": {
+      "anywhere": "Hier braucht es sofort Hilfe. Bitte rufen Sie die Notrufnummer an.",
+      "switzerland": "Wenn Sie in Gefahr sind, rufen Sie jetzt die Polizei an: 117 oder 112. Wenn jemand verletzt ist, rufen Sie 144 an. Die Opferhilfe ist unter 142 für Sie da, kostenlos, Tag und Nacht."
+    },
+    "en": {
+      "anywhere": "This needs help now. Please call your local emergency number.",
+      "switzerland": "If you are in danger, call the police now on 117 or 112. If someone is hurt, call 144. Victim support is there on 142, free, day and night."
+    }
+  }
+}

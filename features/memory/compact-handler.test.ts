@@ -110,7 +110,9 @@ describe("POST /api/memory/compact", () => {
     });
     const response = await handle(request({ threadId: SYNTHETIC_THREAD.id }));
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: helpSentence("crisis") });
+    expect(await response.json()).toEqual({
+      error: helpSentence({ kind: "crisis", language: "en" }),
+    });
     expect(prompts).toEqual([]);
     expect(audits).toEqual([]);
   });

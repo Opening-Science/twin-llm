@@ -185,7 +185,7 @@ const NewTaskForm = ({
           // Its own line: the card is narrower than a wide form, so it would
           // otherwise stand beside the button.
           <div className="w-full">
-            <HelpBody kind={help} />
+            <HelpBody help={help} />
           </div>
         ) : state.message !== null ? (
           <p

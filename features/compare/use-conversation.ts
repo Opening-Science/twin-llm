@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { imageOnlyTitle } from "@/infrastructure/chat-images";
-import { helpNeededIn, helpStays, type HelpKind } from "@/infrastructure/crisis-check";
+import { type Help, helpNeededIn, helpStays } from "@/infrastructure/crisis-check";
 import { incognitoSessionId } from "@/infrastructure/incognito";
 import { useThreadHistory } from "@/infrastructure/thread-history-store";
 import { buildUiContext, type UiState } from "@/infrastructure/ui-context";
@@ -62,21 +62,22 @@ type OpenStream = Readonly<{
 }>;
 
 /**
- * The help on screen. `staying` is the crisis or overdose this chat has seen,
- * kept apart from the kind shown: a stopped question is in no turn, so a later
+ * The help on screen. `staying` is the help this chat has seen that
+ * stays (`helpStays`),
+ * kept apart from the help shown: a stopped question is in no turn, so a later
  * physical emergency must not make the chat forget it. `shown` counts, so
  * asking again brings the card back into view.
  */
 export type HelpOnScreen = Readonly<{
-  kind: HelpKind;
-  staying: HelpKind | null;
+  help: Help;
+  staying: Help | null;
   shown: number;
 }>;
 
 /** The card for one more help, on top of what this chat has already seen. */
-export const nextHelp = (kind: HelpKind, current: HelpOnScreen | null): HelpOnScreen => ({
-  kind,
-  staying: helpStays(kind) ? kind : (current?.staying ?? null),
+export const nextHelp = (help: Help, current: HelpOnScreen | null): HelpOnScreen => ({
+  help,
+  staying: helpStays(help) ? help : (current?.staying ?? null),
   shown: (current?.shown ?? 0) + 1,
 });
 
@@ -90,11 +91,11 @@ export const helpBeforeSending = (
   turns: readonly Pick<TurnState, "prompt">[],
   current: HelpOnScreen | null,
 ): HelpOnScreen | null => {
-  const kind =
+  const help =
     helpNeededIn([...turns.map((turn) => turn.prompt), prompt]) ??
     current?.staying ??
     null;
-  return kind === null ? null : nextHelp(kind, current);
+  return help === null ? null : nextHelp(help, current);
 };
 
 type Options = Readonly<{
@@ -299,8 +300,8 @@ export const useConversation = ({
       if (!result.ok) {
         setTurns((current) => withTurnReplaced(current, provisionalId, null));
         if ("help" in result && result.help !== undefined) {
-          const { help: kind } = result;
-          setHelp((current) => nextHelp(kind, current));
+          const { help: needed } = result;
+          setHelp((current) => nextHelp(needed, current));
         } else {
           setError(result.error);
         }

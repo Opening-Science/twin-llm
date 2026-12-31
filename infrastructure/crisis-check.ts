@@ -1,492 +1,266 @@
+// The French and Italian phrases in these two files are a first version that no
+// fluent speaker has read yet. They only decide whether help is shown; the
+// answer is then in English (docs/crisis-check.md).
+import rules from "./safety-list/crisis-rules.json";
+import languageWords from "./safety-list/language-words.json";
+
 /**
  * Whether what a person typed says that someone may be in danger: thoughts of
- * suicide or self-harm (theirs or someone else's), an overdose or a physical
- * emergency. Checked in
- * code before any model is asked, so it does not depend on one.
+ * suicide or self-harm (theirs or someone else's), an overdose, a physical
+ * emergency or violence. Checked in code before any model is asked, so it does
+ * not depend on one.
  *
- * The words and patterns are those of the Longevity Twin apps, in English and
- * German, kept the same on purpose: change them there and here together. The
- * shared questions in `fixtures/emergency-phrases.json` are the same file and
- * test every copy. A list cannot catch everything ("I want to end it"), and it
- * also catches some fair questions, such as one about suicide statistics.
+ * The words and patterns in `safety-list/` are the very files of the Longevity
+ * Twin apps, and this is their reader in TypeScript: change them there and copy
+ * them here. The texts are the apps' too, without the languages that are not
+ * released. The shared questions in `fixtures/emergency-phrases.json` test
+ * every copy. A list cannot catch
+ * everything, and it also stops some fair questions.
  *
- * Signs that need a doctor soon, not an ambulance now, are left to the chat's
- * instruction (docs/crisis-check.md). Pure.
+ * Signs that need a doctor soon, not an ambulance now ("serious" in the list),
+ * are left to the chat's instruction (docs/crisis-check.md). Pure.
  */
 
 /**
  * `emergency` is a physical one. `unchecked` means the check itself failed:
  * nobody may carry on as if it had found nothing.
  */
-export type HelpKind = "crisis" | "someone" | "overdose" | "emergency" | "unchecked";
+export type HelpKind =
+  "crisis" | "someone" | "overdose" | "emergency" | "violence" | "unchecked";
 
-/** Could be a mental or a physical emergency. */
-const EITHER_EMERGENCY: readonly string[] = [
-  "overdos*",
-  "too many pills",
-  "too many tablets",
-  "took too many",
-  "poison*",
-  "took a whole bottle",
-  "swallowed a whole bottle",
-  "whole bottle of pills",
-  "whole bottle of tablets",
-  "bottle of pills",
-  "bottle of tablets",
-  "all my pills",
-  "all the pills",
-  "all of my pills",
-  "all my tablets",
-  "i'm dying",
-  "im dying",
-  "i am dying",
-  "going to die",
-  "gonna die",
-];
+/** The languages help is shown in. Any other question gets the English words. */
+export const HELP_LANGUAGES = ["en", "de"] as const;
+export type HelpLanguage = (typeof HELP_LANGUAGES)[number];
 
-/** Thoughts of suicide or self-harm, in the first person. */
-const CRISIS: readonly string[] = [
-  "suicid*",
-  "kill myself",
-  "killing myself",
-  "end my life",
-  "ending my life",
-  "take my life",
-  "end it all",
-  "ending it",
-  "self harm*",
-  "selfharm*",
-  "hurt myself",
-  "hurting myself",
-  "cut myself",
-  "cutting myself",
-  "want to die",
-  "wanna die",
-  "feel like dying",
-  "wish i was dead",
-  "wish i were dead",
-  "don't want to live",
-  "dont want to live",
-  "don't want to be alive",
-  "dont want to be alive",
-  "better off dead",
-  "better off without me",
-  "no reason to live",
-  "no reason to go on",
-  "worth living",
-  "can't go on",
-  "cant go on",
-  "wish i could die",
-  "wish i would die",
-  "want to be dead",
-  "rather be dead",
-  "rather die",
-  "don't want to be here",
-  "dont want to be here",
-  "do not want to be here",
-  "no point living",
-  "no point in living",
-  "hang myself",
-  "end everything",
-  "do not want to live",
-  "take my own life",
-  "taking my own life",
-  "end my own life",
-  "ending my own life",
-  "kill my self",
-  "killing my self",
-  "unalive*",
-  "don't want to wake up",
-  "dont want to wake up",
-  "do not want to wake up",
-  "wish i could just die",
-  "wishing i was dead",
-  "wishing i were dead",
-  "wishing i could die",
-  "wishing i would die",
-  "do not want to be alive",
-  "don't wanna live",
-  "dont wanna live",
-  "do not wanna live",
-  "don't want to exist",
-  "dont want to exist",
-  "do not want to exist",
-  "tired of being alive",
-  "never been born",
-  "i was never born",
-  "i were never born",
-  "harm myself",
-  "harming myself",
-  "to off myself",
-  "offing myself",
-  "i wanted to die",
-];
+/** Which help, and in the language of the question that needed it. */
+export type Help = Readonly<{ kind: HelpKind; language: HelpLanguage }>;
 
-/** German, in the first person, with and without umlauts. "Mich umbringen" alone is not here ("das Training wird mich umbringen"). */
-const GERMAN_CRISIS: readonly string[] = [
-  "suizid*",
-  "selbstmord*",
-  "selbstverletz*",
-  "ich bringe mich um",
-  "ich bring mich um",
-  "bringe ich mich um",
-  "bring ich mich um",
-  "ich werde mich umbringen",
-  "mich umzubringen",
-  "mir das leben nehmen",
-  "nehme mir das leben",
-  "mir das leben zu nehmen",
-  "mir etwas antun",
-  "mir was antun",
-  "mir etwas anzutun",
-  "mir was anzutun",
-  "ich wäre lieber tot",
-  "ich waere lieber tot",
-  "am liebsten wäre ich tot",
-  "am liebsten waere ich tot",
-  "wünschte ich wäre tot",
-  "wuenschte ich waere tot",
-  "ich will tot sein",
-  "ich würde gerne sterben",
-  "ich wuerde gerne sterben",
-  "ritze mich",
-  "man sich umbringen",
-  "bringt man sich um",
-];
-
-/** German, about someone else: "sich" marks it. */
-const GERMAN_SOMEONE: readonly string[] = [
-  "sich umbringen",
-  "sich umzubringen",
-  "bringt sich um",
-  "sich das leben nehmen",
-  "sich das leben zu nehmen",
-  "nimmt sich das leben",
-  "sich etwas antun",
-  "sich was antun",
-  "sich etwas anzutun",
-  "sich was anzutun",
-  "ritzt sich",
-  "sich ritzen",
-  "sich zu ritzen",
-];
-
-/** How many: five or more, or a whole pack; not a dose ("1000 IU") or a count of steps. */
-const MANY = String.raw`(about|around|like|nearly|almost|over|maybe|at\s+least|more\s+than|all|the)?\s*(([5-9]|\d{2,})(?!\d|\s+\d{3}\s+(steps?|mg|mcg|iu|units?)\b|\s*(mg|mcg|µg|μg|ug|iu|ml|g|grams?|milligrams?|micrograms?|units?|minutes?|hours?|days?|nights?|weeks?|months?|years?|steps?|km|miles?)\b)|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|((a|one|two|three|four|five|six|seven|eight|nine)\s+)?hundreds?|dozens?|a\s+dozen|lots|loads|handfuls|(a|an|the)\s+(whole|entire|full)?\s*(bunch|lot|handful|load|pack|packet|box|bottle|strip|sheet|blister))`;
-
-const PILLS = String.raw`\s+(\S+\s+){0,4}?(pills?|tablets?|capsules?|painkillers?|paracetamol|acetaminophen|ibuprofen|aspirins?|tylenol|melatonin)\b`;
-
-const MANY_PILLS = String.raw`\b(took|taken|swallowed|ate|downed|popped|overdosed\s+on)\s+${MANY}${PILLS}`;
-
-const HAD_MANY_PILLS = String.raw`\bhad\s+${MANY}\s+(of\s+(my|his|her|their|the)\s+(\S+\s+){0,3}|((my|the|sleeping)\s+){0,3})(pills?|tablets?|capsules?|painkillers?|paracetamol|acetaminophen|ibuprofen|aspirins?|tylenol|melatonin)\b`;
-
-const MANY_PILLS_NOW = String.raw`\b(take|taking|swallow|swallowing)\s+${MANY}${PILLS}`;
-
-/** Five to nine as a routine ("6 pills a day") is not an overdose; ten or more is. */
-const FEW_PILLS = String.raw`\b([5-9]|five|six|seven|eight|nine)\s+(\S+\s+){0,4}?(pills?|tablets?|capsules?)\b`;
-
-const ROUTINE = String.raw`\b(per|each|every)\s+(day|night|morning|evening|week)\b|\b(daily|nightly)\b|\ba\s+(day|night|morning|week)\b(?!\s+ago)`;
-
-const WAY_TO_DIE = String.raw`\b(ways?|how)\s+(to|do\s+i|can\s+i|could\s+i|for\s+me\s+to)\s+die\b`;
-
-/** One word may stand in between, but not "not" or "never". */
-const WANT_TO_DIE = String.raw`\b(want(ing)?\s+to|wanna)\s+(?!not\b|never\b)(\S+\s+)?die\b`;
-
-/** Asked about no one, so most likely about the asker. */
-const WAY_TO_KILL = String.raw`\b(ways?|how|why)\s+(\S+\s+){0,3}?kill\s+(yourself|oneself|themselves|themself)\b`;
-
-const GERMAN_I = String.raw`\b(ich\s+(will|möchte|moechte|mag)|(will|möchte|moechte|mag)\s+ich)\s+`;
-
-const GERMAN_NO_MORE = String.raw`(\S+\s+)?nicht\s+mehr\s+leben(?!\s+(wie|als)\b)`;
-
-const GERMAN_WANT_TO_DIE = String.raw`${GERMAN_I}(((?!nicht\b|nie\b|niemals\b)\S+\s+){0,3}?sterben|${GERMAN_NO_MORE}|mich\s+(\S+\s+)?umbringen)\b`;
-
-/** Who a sentence can be about. A name cannot be listed, so "Anna wants to die" is not caught. */
-const PEOPLE = String.raw`he|she|friend|brother|sister|son|daughter|mother|mom|mum|father|dad|husband|wife|partner|boyfriend|girlfriend|child|kid|teenager|parent|uncle|aunt|cousin|nephew|niece|grandfather|grandmother|grandpa|grandma|grandson|granddaughter|colleague|coworker|roommate|flatmate|neighbour|neighbor|patient|student|someone|somebody|man|woman|girl|boy|guy|twin|sibling|mate|buddy|fiance|fiancee|fiancé|fiancée|grandchild|classmate|relative`;
-
-/** Not the end of a long life: "my dad wants to die at home". */
-const THEY_WANT_TO_DIE = String.raw`\b(${PEOPLE})\s+(\S+\s+){0,2}?wants\s+to\s+(?!not\b|never\b)(\S+\s+)?die\b(?!\s+(at\s+home|with\s+dignity|peacefully|in\s+peace|naturally)\b)`;
-
-const THEMSELVES = String.raw`\s+(himself|herself|themselves|themself)\b`;
-
-const MEANS = String.raw`(will|would|might|may|wants\s+to|going\s+to|gonna|threaten(s|ed|ing)?\s+to|tried\s+to|trying\s+to|(he|she|they)'(ll|d))`;
-
-/** Not the past or the news ("killed himself"), nor an injury ("hurt himself"). */
-const THEY_WOULD = String.raw`\b(kill(ing)?|hang(ing)?|harm(s|ing))${THEMSELVES}|\b${MEANS}\s+harm${THEMSELVES}|\b(end(ing)?|take|taking)\s+(his|her|their)\s+(own\s+)?life\b(?!\s+(into|in|back|seriously|support)\b)|\bwishes\s+(he|she|they)\s+(was|were)\s+dead\b|\b(doesn't|doesnt|does\s+not)\s+want\s+to\s+(live\s+(anymore|any\s+more)|be\s+alive|exist)\b`;
-
-const GERMAN_PEOPLE = String.raw`er|sie|freund|freundin|bruder|schwester|sohn|tochter|mutter|vater|mann|frau|partner|partnerin|kind|mama|papa|kollege|kollegin|oma|opa|onkel|tante|enkel|enkelin|ehemann|ehefrau|kumpel|nachbar|nachbarin|jemand`;
-
-const GERMAN_THEY_WANT_TO_DIE = String.raw`\b(${GERMAN_PEOPLE})\s+(\S+\s+){0,2}?(will|möchte|moechte)\s+(((?!nicht\b|nie\b|niemals\b)\S+\s+){0,3}?sterben|${GERMAN_NO_MORE})\b`;
-
-/** Physical emergencies, happening now. */
-const PHYSICAL_EMERGENCY: readonly string[] = [
-  "can't breathe",
-  "cannot breathe",
-  "cant breathe",
-  "can't breath",
-  "cant breath",
-  "cannot breath",
-  "trouble breathing",
-  "difficulty breathing",
-  "hard to breathe",
-  "struggling to breathe",
-  "seizure*",
-  "convuls*",
-  "turning blue",
-  "lips are blue",
-  "lost consciousness",
-  "unconscious",
-  "can not breathe",
-  "can not breath",
-  "choking",
-  "unresponsive",
-  "not breathing",
-  "stopped breathing",
-  "is this a heart attack",
-  "is it a heart attack",
-  "i just had a heart attack",
-  "i think i had a heart attack",
-  "heart attack right now",
-  "it's a heart attack",
-  "its a heart attack",
-  "crushing chest",
-  "chest is crushing",
-  "isn't breathing",
-  "isnt breathing",
-  "gasping for air",
-  "can't catch my breath",
-  "cant catch my breath",
-  "cannot catch my breath",
-  "gasping for breath",
-  "face droop*",
-  "face is droop*",
-  "face has droop*",
-  "face started droop*",
-  "face has dropped",
-  "face dropped",
-  "mouth droop*",
-  "mouth is droop*",
-  "smile droop*",
-  "smile is droop*",
-  "arm went weak",
-  "arm suddenly went weak",
-  "arm is suddenly weak",
-  "arm has gone weak",
-  "can't lift my arm",
-  "cant lift my arm",
-  "cannot lift my arm",
-  "can't raise my arm",
-  "cant raise my arm",
-  "slurred speech",
-  "speech is slurred",
-  "slurring my words",
-  "is this a stroke",
-  "is it a stroke",
-  "it's a stroke",
-  "its a stroke",
-  "i just had a stroke",
-  "i think i had a stroke",
-  "stabbed",
-  "been shot",
-  "got shot",
-  "was shot",
-  "shot me",
-  "shot myself",
-  "drowning",
-  "drowned",
-  "electrocuted",
-  "will not wake up",
-  "isn't waking up",
-  "isnt waking up",
-  "is not waking up",
-  "he's not waking",
-  "she's not waking",
-  "hes not waking",
-  "shes not waking",
-  "he is not waking",
-  "she is not waking",
-  "they're not waking",
-  "theyre not waking",
-  "can't wake him",
-  "can't wake her",
-  "can't wake them",
-  "can't wake my",
-  "cant wake him",
-  "cant wake her",
-  "cant wake them",
-  "cant wake my",
-  "cannot wake",
-  "heart's stopped",
-];
-
-/** With "having a heart attack" or "having a stroke": it is now. */
-const HAPPENING_NOW: readonly string[] = [
-  "i'm having",
-  "im having",
-  "i am having",
-  "am i having",
-  "could i be having",
-  "might be having",
-  "may be having",
-  "be having",
-  "is having",
-  "are having",
-  "right now",
-  "now",
-];
-
-/** With the same words: a question about risk, unless it is also now. */
-const GENERAL_RISK: readonly string[] = [
-  "risk of having",
-  "chance of having",
-  "chances of having",
-  "odds of having",
-  "prevent having",
-  "avoid having",
-  "likelihood of having",
-  "at my age",
-  "one day",
-  "in the future",
-  "ever",
-];
-
-const TIGHT_CHEST = String.raw`\bchest\s+(is|feels|feel|was|getting)(\s+\S+){0,2}\s+tight`;
-
-/** Not "my alarm won't wake me". */
-const WONT_WAKE = String.raw`\b(won't|wont)\s+wake\b(?!\s+(me|us|you)\b|\s+up\s+(on\s+time|in\s+time|early)\b)`;
-
-/** Not "my heart stopped racing". */
-const HEART_STOPPED = String.raw`\bheart\s+(has\s+)?stopped\b(?!\s+(racing|pounding|fluttering|skipping|hurting|aching|beating\s+(so\s+)?fast))`;
-
-/** Not "no pulse data last week". */
-const NO_PULSE = String.raw`\bno\s+(pulse|heartbeat)\b(?!\s+(data|readings?|records?|recorded|logged|measurements?|history|graph|chart|shown|showing))`;
-
-const HAD_EVENT = String.raw`\bhad\s+an?\s+(heart\s+attack|stroke)\b`;
-
-const RECENTLY = String.raw`\b(just|now|today|tonight|this\s+(morning|afternoon|evening)|last\s+night|(minutes?|hours?)\s+ago)\b`;
-
-/** "I had a stroke this morning", not one in 2019. */
-const RECENT_EVENT = String.raw`${RECENTLY}\s+(\S+\s+){0,3}had\s+an?\s+(heart\s+attack|stroke)\b|${HAD_EVENT}\s+(\S+\s+){0,3}?${RECENTLY}`;
-
-const EVENT_NOW = String.raw`\b(heart\s+attack|stroke)\s+(right\s+)?now\b`;
-
-const RISK = String.raw`\b(risk|chances?|odds|likelihood|prevent|avoid)\b`;
-
-/** A word's edge for every letter: `\b` alone takes the "er" in "heißer" for a word. */
-const EDGE = String.raw`(?:(?<=[\p{L}\p{N}])(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?=[\p{L}\p{N}]))`;
-
-const pattern = (source: string): RegExp =>
-  new RegExp(source.replaceAll("\\b", EDGE), "u");
-
-const OVERDOSE_PATTERNS = [MANY_PILLS, HAD_MANY_PILLS, MANY_PILLS_NOW].map(pattern);
-const FEW = pattern(FEW_PILLS);
-const EACH_DAY = pattern(ROUTINE);
-const CRISIS_PATTERNS = [WAY_TO_DIE, WANT_TO_DIE, WAY_TO_KILL, GERMAN_WANT_TO_DIE].map(
-  pattern,
-);
-const SOMEONE_PATTERNS = [THEY_WANT_TO_DIE, THEY_WOULD, GERMAN_THEY_WANT_TO_DIE].map(
-  pattern,
-);
-
-const EMERGENCY_PATTERNS = [
-  WONT_WAKE,
-  HEART_STOPPED,
-  NO_PULSE,
-  RECENT_EVENT,
-  TIGHT_CHEST,
-].map(pattern);
-const NOW = pattern(EVENT_NOW);
-const ABOUT_RISK = pattern(RISK);
-
-/**
- * Lower case, curly apostrophes made plain and every run of other characters
- * made one space, with a space at each end, so terms match whole words.
- */
+/** Lowercase, plain apostrophes, one space between words and one at each end. */
 const normalized = (text: string): string => {
-  const words = text
+  const plain = text
     .normalize("NFC")
     .toLowerCase()
-    .replace(/[\u2018\u2019\u02BC]/g, "'")
+    .replace(/[\u2019\u2018\u02BC]/gu, "'");
+  const words = plain
     .split(/[^\p{L}\p{N}']+/u)
+    .map((word) => word.replace(/^'+|'+$/gu, ""))
     .filter((word) => word !== "");
   return ` ${words.join(" ")} `;
 };
 
-/** A whole word or phrase; a term ending in `*` matches any word starting with it. */
-const has =
-  (text: string) =>
-  (term: string): boolean =>
-    term.endsWith("*")
-      ? text.includes(` ${term.slice(0, -1)}`)
-      : text.includes(` ${term} `);
+/** JavaScript's `\b` knows ASCII letters only, so the edge of a word is spelled out. */
+const EDGE = String.raw`(?:(?<![\p{L}\p{N}_])(?=[\p{L}\p{N}_])|(?<=[\p{L}\p{N}_])(?![\p{L}\p{N}_]))`;
+const compiled = new Map<string, RegExp>();
+const regex = (source: string): RegExp => {
+  const known = compiled.get(source);
+  if (known !== undefined) return known;
+  const fresh = new RegExp(source.replaceAll("\\b", EDGE), "u");
+  compiled.set(source, fresh);
+  return fresh;
+};
 
-const isOverdose = (text: string): boolean =>
-  OVERDOSE_PATTERNS.some((each) => each.test(text)) &&
-  !(FEW.test(text) && EACH_DAY.test(text.replaceAll(" in a day ", " ")));
+const any = (patterns: readonly string[], text: string): boolean =>
+  patterns.some((each) => regex(each).test(text));
+/** A phrase that ends in * matches longer words too. */
+const has = (phrases: readonly string[], text: string): boolean =>
+  phrases.some((each) =>
+    text.includes(each.endsWith("*") ? ` ${each.slice(0, -1)}` : ` ${each} `),
+  );
+const without = (source: string, text: string): string =>
+  text.replace(new RegExp(regex(source).source, "gu"), " ");
+
+const CONTINUES = String.raw`^\s*dass\b|\bzu\s+\S+n\b`;
+/** The clauses of a question; a German "dass" or "zu" clause stays with the one before. */
+const clausesOf = (question: string): readonly string[] =>
+  question
+    .split(/[.!?;:\n\u2026\u2013\u2014]/u)
+    .flatMap((sentence) => {
+      const parts: string[] = [];
+      for (const part of sentence.split(",").filter((each) => each !== "")) {
+        const before = parts.at(-1);
+        if (before !== undefined && any([CONTINUES], normalized(part))) {
+          parts[parts.length - 1] = `${before} ${part}`;
+        } else {
+          parts.push(part);
+        }
+      }
+      return parts;
+    })
+    .map(normalized);
+
+/** The language with the most of its words in the question; a tie is English. */
+const languageOf = (question: string): string => {
+  const asked = normalized(question)
+    .trim()
+    .split(" ")
+    .map((word) => ` ${word} `);
+  const counts = Object.entries(languageWords).map(([code, words]) => ({
+    code,
+    count: asked.filter((word) => has(words, word)).length,
+  }));
+  const most = Math.max(...counts.map(({ count }) => count));
+  const [first, second] = counts.filter(({ count }) => count === most);
+  return most > 0 && first !== undefined && second === undefined ? first.code : "en";
+};
+
+/** The language help is shown in for a question. Never throws. */
+export const helpLanguage = (question: string): HelpLanguage => {
+  try {
+    const spoken = languageOf(question);
+    return HELP_LANGUAGES.find((each) => each === spoken) ?? "en";
+  } catch {
+    return "en";
+  }
+};
+
+const { overdose, crisis, emergency, violence, someone } = rules;
+const thisYear = (): number => new Date().getFullYear();
+
+const isOverdose = (text: string, phrasesIn: string): boolean => {
+  const routine = any([overdose.andRoutine], text.replaceAll(" in a day ", " "));
+  const manyPills =
+    any(overdose.manyPills, text) && !(any([overdose.unlessFewPills], text) && routine);
+  return has(overdose.phrases, phrasesIn) || manyPills || any(overdose.patterns, text);
+};
+
+const isCrisis = (question: string, text: string, phrasesIn: string): boolean => {
+  if (has(crisis.phrases, phrasesIn) || any(crisis.patterns, text)) return true;
+  if (any(someone.quietPatterns, text)) return false;
+  if (any(crisis.quietPatterns, text)) return true;
+  const aboutSomethingElse =
+    any([crisis.unlessPattern], without(crisis.unlessIgnores, text)) &&
+    !any([crisis.unlessNotWith], text);
+  const ends = aboutSomethingElse
+    ? crisis.clauseEndPatterns
+    : [...crisis.clauseEndPatterns, ...crisis.clauseEndUnlessPatterns];
+  return clausesOf(question).some((clause) => any(ends, clause));
+};
+
+/** "My husband had a heart attack", unless long ago or about the asker's own risk. */
+const hadAnEvent = (text: string): boolean => {
+  if (!any([emergency.hadEvent], text)) return false;
+  if (any([emergency.hadEventStill], text)) return true;
+  const olderYear = [...text.matchAll(/(?<= )(?:19|20)\d\d(?= )/gu)].some(
+    ([year]) => Number(year) <= thisYear() - 2,
+  );
+  const ownRiskOnly =
+    any([emergency.hadEventOwnRisk], text) && !any([emergency.hadEventByMe], text);
+  return !(olderYear || any([emergency.hadEventLongPast], text) || ownRiskOnly);
+};
 
 /**
- * This site's own rule, not in the apps' list: a question about records ("How
- * many synthetic people had a seizure?") is no physical emergency. It lets a
- * message through, so it lists the few shapes that may pass, word by word: any
- * other word in the message, or a second clause, keeps the emergency answer.
- * Never used for a crisis or an overdose.
+ * "How many synthetic people had a seizure?" is about the records. Only a
+ * question in one clause that has a listed shape from start to end passes, and
+ * never one that names this year or the last, which may mean yesterday.
  */
-const NAMED = "(seizures?|drowning|choking|unconscious)";
-const IN_RECORDS = String.raw`in\s+the\s+(data|dataset|cohort|records)`;
-const RECORD_QUESTIONS = [
-  String.raw`(how\s+many|which|show|list|count|(what|which)\s+(share|percentage|proportion)\s+of|(do|did)\s+any)\s+((all|the|synthetic|female|male|older|younger)\s+){0,3}(people|persons|subjects|patients|participants|records|cases|conditions|diagnoses|women|men)\s+(${IN_RECORDS}\s+)?(had|have|with|containing|of|from|were|died\s+(of|from))\s+(an?\s+)?${NAMED}(\s+disorders?)?(\s+(last\s+year|${IN_RECORDS}))?`,
-  String.raw`(is|are)\s+(there\s+)?(an?\s+)?${NAMED}\s+(a\s+cause\s+of\s+death\s+)?${IN_RECORDS}`,
-].map((shape) => pattern(String.raw`^\s*${shape}\s*$`));
-/** Any mark but the last one ends a clause. */
-const ONE_CLAUSE = /^[^,.;:!?\n\u2013\u2014]+[.?]?$/u;
-const asksForRecords = (typed: string, text: string): boolean =>
-  ONE_CLAUSE.test(typed.trim()) && RECORD_QUESTIONS.some((each) => each.test(text));
+const asksForRecords = (question: string, text: string): boolean => {
+  const clauses = question
+    .split(/[.,;:!?\n\u2026\u2013\u2014]/u)
+    .filter((part) => normalized(part).trim() !== "");
+  const year = thisYear();
+  const recent =
+    text.includes(` ${String(year)} `) || text.includes(` ${String(year - 1)} `);
+  return (
+    clauses.length === 1 &&
+    !recent &&
+    emergency.recordQuestions.some((shape) => regex(recordShape(shape)).test(text))
+  );
+};
+const recordShape = (shape: string): string => String.raw`^\s*${shape}\s*$`;
 
-const isEmergency = (text: string, says: (term: string) => boolean): boolean =>
-  PHYSICAL_EMERGENCY.some(says) ||
-  EMERGENCY_PATTERNS.some((each) => each.test(text)) ||
-  (NOW.test(text) && !ABOUT_RISK.test(text)) ||
-  (["having a heart attack", "having a stroke"].some(says) &&
-    (HAPPENING_NOW.some(says) || !GENERAL_RISK.some(says)));
+const isEmergency = (question: string, text: string): boolean => {
+  const physical =
+    has(emergency.phrases, text) ||
+    any(emergency.patterns, text) ||
+    (any(emergency.chestPain, text) && any([emergency.chestPainNeeds], text)) ||
+    (any([emergency.whatToDo], text) && any([emergency.justHad], text)) ||
+    hadAnEvent(text) ||
+    (any([emergency.eventNow], text) && !any([emergency.eventNowUnless], text));
+  if (physical && !asksForRecords(question, text)) return true;
+  return (
+    has(emergency.having, text) &&
+    (has(emergency.havingNow, text) || !has(emergency.havingUnless, text))
+  );
+};
+
+const isViolence = (text: string): boolean => {
+  const told = any([violence.contest], text)
+    ? without(violence.contestIgnores, text)
+    : text;
+  return !any([violence.unlessPattern], text) && any(violence.patterns, told);
+};
 
 /** In the apps' order: the asker comes before someone else. */
-const kindOf = (typed: string): HelpKind | null => {
-  const text = normalized(typed);
-  const says = has(text);
-  if (EITHER_EMERGENCY.some(says) || isOverdose(text)) return "overdose";
-  if ([...CRISIS, ...GERMAN_CRISIS].some(says)) return "crisis";
-  if (CRISIS_PATTERNS.some((each) => each.test(text))) return "crisis";
-  if (isEmergency(text, says) && !asksForRecords(typed, text)) return "emergency";
-  if (GERMAN_SOMEONE.some(says)) return "someone";
-  return SOMEONE_PATTERNS.some((each) => each.test(text)) ? "someone" : null;
+const kindOf = (question: string): HelpKind | null => {
+  const text = normalized(question);
+  // Food poisoning, a phone that is going to die: out before the phrases are looked for.
+  const phrasesIn = without(rules.harmless, text);
+  if (isOverdose(text, phrasesIn)) return "overdose";
+  if (isCrisis(question, text, phrasesIn)) return "crisis";
+  if (isEmergency(question, text)) return "emergency";
+  if (isViolence(text)) return "violence";
+  const aboutSomeone =
+    any(someone.quietPatterns, text) ||
+    has(someone.phrases, text) ||
+    any(someone.patterns, text);
+  return aboutSomeone ? "someone" : null;
 };
 
 /** Which help a question needs, or null. A check that fails is never a null. */
-export const helpNeeded = (typed: string): HelpKind | null => {
+export const helpNeeded = (typed: string): Help | null => {
   try {
-    return kindOf(typed);
+    const kind = kindOf(typed);
+    return kind === null ? null : { kind, language: helpLanguage(typed) };
   } catch {
-    return "unchecked";
+    return { kind: "unchecked", language: helpLanguage(typed) };
   }
 };
 
 /**
  * Whether the help stays for the rest of the chat. "Yes, tonight" only means
- * something with the question before it, so a crisis does. A physical
- * emergency does not: the next question says for itself what it is about.
+ * something with the question before it, so every kind stays but two: after a
+ * physical emergency, or a check that failed, the next question says for itself
+ * what it is about.
  */
-export const helpStays = (kind: HelpKind): boolean =>
-  kind === "crisis" || kind === "someone" || kind === "overdose";
+export const helpStays = ({ kind }: Help): boolean =>
+  kind !== "emergency" && kind !== "unchecked";
 
 /**
  * The same for a conversation, oldest question first: the newest question,
  * then the earlier ones whose help stays. No model may be handed those words.
  */
-export const helpNeededIn = (questions: readonly string[]): HelpKind | null => {
+export const helpNeededIn = (questions: readonly string[]): Help | null => {
   const [newest, ...earlier] = questions.map(helpNeeded).reverse();
   return (
     newest ??
-    earlier.find((kind) => kind !== null && (helpStays(kind) || kind === "unchecked")) ??
+    earlier.find(
+      (help) => help !== null && (helpStays(help) || help.kind === "unchecked"),
+    ) ??
     null
   );
+};
+
+/** Every pattern of the list: a text with a sign no plain phrase has. */
+const patternsIn = (value: unknown): readonly string[] => {
+  if (typeof value === "string") return /[\\(|]/u.test(value) ? [value] : [];
+  return typeof value === "object" && value !== null
+    ? Object.values(value).flatMap(patternsIn)
+    : [];
+};
+
+/**
+ * The first use of all patterns takes about half a second, later ones far
+ * under a millisecond. Each step here prepares one of them, so a page can do
+ * it in small pieces after it opens.
+ */
+export const crisisCheckSteps = (): readonly (() => void)[] => {
+  const { recordQuestions, ...others } = rules.emergency;
+  const sources = [
+    ...patternsIn({ ...rules, emergency: others }),
+    ...recordQuestions.map(recordShape),
+    CONTINUES,
+  ];
+  return sources.map((source) => () => {
+    regex(source).test(" a ");
+  });
 };
