@@ -65,7 +65,7 @@ bun run dev
 
 ## Privacy
 
-Your data stays on your machine. With `LOCAL_ONLY=true` the models, embeddings and database all run locally. Third-party model services get synthetic data only. One setting, off by default, sends personal requests to our own model servers at Exoscale in Switzerland, for a pilot whose participants consented; no such server exists yet. Without `LOCAL_ONLY`, you can also point TwinLLM at an Ollama server on another machine, and your requests then go there.
+Your data stays on your computer unless you choose otherwise. With `LOCAL_ONLY=true`, as setup writes it, the models, the search and the database all run on your computer. Third-party model services get synthetic data only. One setting, off by default, sends personal requests to our own model servers at Exoscale in Switzerland, for a pilot whose participants consented; no such server exists yet. Without `LOCAL_ONLY`, you can also point TwinLLM at an Ollama server on another computer, and your requests then go there.
 
 What a chat model gets:
 
@@ -78,15 +78,15 @@ It never gets a scan mesh, and it can't open the database or your files itself. 
 
 With your own data (`DATA_MODE=personal`):
 
-- **Owner-only storage.** The server does not start unless its state folder, `.env.local` and scan folder are open to your OS user only and Postgres is reached on this machine.
+- **Owner-only storage.** The server does not start unless its state folder, `.env.local` and scan folder are open to your OS user only and Postgres is reached on this computer.
 - **Locked until you unlock it.** Personal data opens only after your passphrase; the key is held in the server's memory, and a recovery code is shown once.
-- **Encrypted at rest.** Threads, answers, wearable and scan snapshots, genome reports, imports, twin notes and search vectors are stored encrypted (AES-256-GCM).
+- **Encrypted at rest.** The content of threads, answers, wearable and scan snapshots, genome reports, imports, twin notes and search vectors is stored encrypted (AES-256-GCM). Dates, counts and ids, for example, are not.
 - **Consent before learning.** Nothing builds training sets, answer keys or evaluation runs from your data unless you grant that use; every use is off by default and can be withdrawn.
-- **A ledger of what leaves.** Every send off this machine (hosted model requests, wearable syncs, exports, live lookups) is recorded in a hash-chained ledger before it goes, and a request to a hosted model that holds identifiers from your own genome files is blocked.
+- **A record of what leaves.** Each request to an outside model, online lookup, wearable sync and export is recorded in a hash-chained ledger before it goes, and a request to a hosted model that holds identifiers from your own genome files is blocked.
 - **Signed anchors.** A local Ed25519 key signs the heads of the audit chain and the ledger, and the Lab checks each chain against its latest anchor.
-- **Private threads.** Threads open only for their owner, and incognito chats are not stored.
+- **Private threads.** Threads open only for their owner, and incognito chats aren't saved. The log still notes each answer and what it read, without your words.
 
-Wearable data still starts in each vendor's cloud. What goes where: [`docs/providers.md`](docs/providers.md#what-leaves-the-host). How each protection works and what is not built yet: [`docs/privacy-design.md`](docs/privacy-design.md).
+Wearable data starts in each maker's cloud. Each sync sends that maker your sign-in and the dates asked for, never your health data. What goes where: [`docs/providers.md`](docs/providers.md#what-leaves-the-host). How each protection works and what is not built yet: [`docs/privacy-design.md`](docs/privacy-design.md).
 
 ## How it works
 
