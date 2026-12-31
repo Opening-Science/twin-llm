@@ -182,7 +182,11 @@ const NewTaskForm = ({
           Schedule
         </Button>
         {help !== null ? (
-          <HelpBody kind={help} />
+          // Its own line: the card is narrower than a wide form, so it would
+          // otherwise stand beside the button.
+          <div className="w-full">
+            <HelpBody kind={help} />
+          </div>
         ) : state.message !== null ? (
           <p
             role={state.ok ? "status" : "alert"}

@@ -30,7 +30,7 @@ export const HelpBody = ({ kind }: Readonly<{ kind: HelpKind }>) => {
               <span className="w-[2.875rem] shrink-0 text-xl font-medium tabular-nums">
                 {line.number}
               </span>
-              <span className="min-w-0">{line.who}</span>
+              <span className="min-w-0 wrap-anywhere">{line.who}</span>
             </a>
           </li>
         ))}
