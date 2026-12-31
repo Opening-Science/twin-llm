@@ -2,7 +2,7 @@
 
 Ask questions about health data with open models, side by side, and see which numbers each answer used.
 
-TwinLLM is an open-source research app from the [Open Science Foundation](https://github.com/Opening-Science). It reads wearables, body scans and synthetic patient cohorts through [open-twin](https://github.com/Opening-Science/open-twin), lets one or up to three open models answer a question, and shows the tool calls and values behind every answer. It runs on your own machine and keeps your data there.
+TwinLLM is an open-source research app from the [Open Science Foundation](https://github.com/Opening-Science). It reads wearables, body scans and synthetic patient cohorts through [open-twin](https://github.com/Opening-Science/open-twin), lets one or up to three open models answer a question, and shows the tool calls and values behind every answer. It runs on your own computer, and your data stays there unless you choose otherwise.
 
 [![CI](https://github.com/Opening-Science/twin-llm/actions/workflows/ci.yml/badge.svg)](https://github.com/Opening-Science/twin-llm/actions/workflows/ci.yml)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
