@@ -72,6 +72,29 @@ describe("visitorSentence", () => {
       visitorSentence("Blood glucose above 140 mg/dL (placeholder, without diabetes)."),
     ).toBe("Blood glucose above 140 mg/dL.");
   });
+
+  test("says a stretch past the threshold as one plain sentence", () => {
+    for (const [name, measure] of [
+      ["Blood sugar", "Blood glucose"],
+      ["Sensor glucose", "Sensor glucose"],
+    ]) {
+      expect(
+        visitorSentence(
+          `${name} stays past the threshold for a while. ${measure} above 140 mg/dL (placeholder, without diabetes).`,
+        ),
+      ).toBe(`${name} stays above the limit for a while: over 140 mg/dL.`);
+    }
+  });
+
+  test("keeps a range as its own sentence", () => {
+    expect(
+      visitorSentence(
+        "Blood sugar stays past the threshold for a while. Blood glucose outside 70–180 mg/dL (placeholder consensus range, with diabetes).",
+      ),
+    ).toBe(
+      "Blood sugar stays above the limit for a while. Blood glucose outside 70–180 mg/dL.",
+    );
+  });
 });
 
 describe("beatLine", () => {
@@ -84,6 +107,9 @@ describe("beatLine", () => {
     });
     expect(beatLine(day.beats[at("08:15", "insulin")]!).tag).toBe("narrated");
     const worth = day.beats.find((beat) => beat.worth_a_look)!;
-    expect(beatLine(worth)).toMatchObject({ source: "derived", tag: "derived" });
+    expect(beatLine(worth)).toMatchObject({
+      source: "worked out from synthetic readings",
+      tag: "derived",
+    });
   });
 });

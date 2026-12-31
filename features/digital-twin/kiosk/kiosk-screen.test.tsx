@@ -157,9 +157,9 @@ describe("KioskBeatCard", () => {
       "· The twin shows: Blood vessels.",
       ...KIOSK_STRIP_HOURS,
       "20:30 · Worth a look",
-      "Blood sugar stays past the threshold for a while. Blood glucose above 140 mg/dL.",
+      "Blood sugar stays above the limit for a while: over 140 mg/dL.",
       "Blood glucose up · about 175 mg/dL",
-      "derived",
+      "worked out from synthetic readings",
       KIOSK_WORTH_A_LOOK_NOTE,
       "03:00",
       "85",
@@ -169,7 +169,7 @@ describe("KioskBeatCard", () => {
       "mg/dL",
       "03:00",
       "20:30",
-      "Blood glucose up · about 175 mg/dL, derived.",
+      "Blood glucose up · about 175 mg/dL, worked out from synthetic readings.",
     ]);
   });
 
