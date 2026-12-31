@@ -61,13 +61,7 @@ import {
 } from "./organ-anchors";
 import { organGlassUniforms, organScale } from "./organ-glass";
 import { OrganLabelLayer, OrganNumberList } from "./organ-label-layer";
-import {
-  LABEL_ROW_PX,
-  LABEL_TWO_LINES_PX,
-  placeLabels,
-  type LabelScreen,
-  type OrganLabel,
-} from "./organ-labels";
+import { placeLabels, type LabelScreen, type OrganLabel } from "./organ-labels";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { partOnPage, type OrganPageView } from "./organ-page";
 import { hasTurned, seenFrom, type SeenFrom } from "./seen-from";
@@ -507,7 +501,6 @@ export const OrganStage = ({
   const labels = areas ? brainLabels(wholeLabels, regions?.links ?? []) : wholeLabels;
   /** Turned right round, so each name goes to the side its dot is on. */
   const turned = areas || (regions !== null && regions.area !== null);
-  const row = regions?.area ? LABEL_TWO_LINES_PX : LABEL_ROW_PX;
   const webglFound = useWebglAvailable();
   // False on the server and while hydrating: only then is "no WebGL" not yet known.
   const hydrated = useSyncExternalStore(
@@ -604,11 +597,7 @@ export const OrganStage = ({
         ) : null}
         {webgl && state === "ready" && screen ? (
           <OrganLabelLayer
-            placed={placeLabels(
-              turned ? onNearerSide(labels, screen) : labels,
-              screen,
-              row,
-            )}
+            placed={placeLabels(turned ? onNearerSide(labels, screen) : labels, screen)}
             width={screen.width}
             height={screen.height}
             order={labels.map((label) => label.id)}

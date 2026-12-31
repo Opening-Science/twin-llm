@@ -4,7 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
-import { type OrganLabel, type PlacedLabel, spreadDots } from "./organ-labels";
+import {
+  NUMBERED_BELOW_PX,
+  type OrganLabel,
+  type PlacedLabel,
+  spreadDots,
+} from "./organ-labels";
 
 const COPY = ORGAN_PAGE_COPY;
 
@@ -15,8 +20,6 @@ const DOT_RADIUS_PX = 4;
 const NAME_EDGE_PX = 6;
 /** Dark behind a name, so it can be read where it lies over a pale part. */
 const NAME_LOOK = "bg-background/75 -mx-1 inline-block rounded-sm px-1";
-/** A picture narrower than this has no room for names beside the organ: it gets numbers. */
-export const NUMBERED_BELOW_PX = 520;
 /**
  * A number's circle is this wide (`size-7`), and two keep this much between
  * their middles. The button around it is larger: on a touch screen the app
