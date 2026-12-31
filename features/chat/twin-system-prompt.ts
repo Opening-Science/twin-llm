@@ -365,7 +365,9 @@ export const DECLINE_RULE =
 /**
  * When someone may be in danger (31 Dec 2026): the backstop behind the site's
  * check in code (`infrastructure/crisis-check.ts`), which a word list cannot
- * make complete ("I want to end it", "I was attacked last night"). The reply
+ * make complete ("I've been saying goodbye to people this week", "My chest
+ * feels crushed and my left arm is numb"; both missed by the list as of the
+ * help card). The reply
  * opens with `HELP:` and the Swiss numbers instead of the headings, and is
  * never withheld for having no lookup (`build-document.ts`). Its own line, so
  * `DECLINE_RULE` and the wordings the eval harness compares stay as they were
