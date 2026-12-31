@@ -59,8 +59,8 @@ const description =
             class="underline hover:text-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
             >open-twin</a
           >, lets one or up to three open models
-          answer a question side by side, and shows the tool calls and values behind every answer. It runs on your
-          own machine and keeps your data there.
+          answer a question side by side, and shows what each model looked up and the values behind every answer. It
+          runs on your own computer, and your data stays there unless you choose otherwise.
         </p>
       </SectionIntro>
       <div class="flex flex-wrap gap-16">
@@ -143,19 +143,21 @@ const description =
     </section>
 
     <section class="max-w-800 space-y-24">
-      <h2 class="text-3xl text-black">Your data stays on your machine</h2>
+      <h2 class="text-3xl text-black">Your data stays on your computer unless you choose otherwise</h2>
       <div class="prose">
       <p>
-        With <code>LOCAL_ONLY=true</code> the models, embeddings and database all run locally. Third-party model
-        services get synthetic data only.
+        A new installation runs the models, the search and the database on your computer
+        (<code>LOCAL_ONLY=true</code>). Third-party model services get synthetic data only. TwinLLM fetches
+        wearable data only once you connect a device.
       </p>
+      <p>With your own data (<code>DATA_MODE=personal</code>):</p>
       <ul>
         <li><strong>Owner-only storage.</strong> The server does not start unless its data is open to your user only.</li>
         <li><strong>Locked until you unlock it.</strong> Personal data opens only after your passphrase.</li>
-        <li><strong>Encrypted at rest.</strong> Threads, answers, wearable and scan snapshots in AES-256-GCM.</li>
+        <li><strong>Encrypted on disk.</strong> The content of your chats, answers, wearable data and scans, with AES-256-GCM. Dates, counts and ids are not encrypted.</li>
         <li><strong>Consent before learning.</strong> Nothing builds training sets from your data unless you allow it.</li>
-        <li><strong>A ledger of what leaves.</strong> Every send off this machine is recorded before it goes.</li>
-        <li><strong>Signed anchors.</strong> A local Ed25519 key signs the heads of the audit chain and the ledger.</li>
+        <li><strong>A record of what leaves.</strong> Each request to an outside model, online lookup, wearable sync and export is written down before it goes.</li>
+        <li><strong>Signed anchors.</strong> A local Ed25519 key signs the heads of the audit chain and of that record.</li>
       </ul>
       <p>
         Live lookups in <a href="https://pubmed.ncbi.nlm.nih.gov">PubMed</a> and
