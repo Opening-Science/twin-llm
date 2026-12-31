@@ -95,12 +95,13 @@ export const finishedAnswer = (reply: string): FinishedAnswer => {
 
 type WithholdFacts = Pick<ResponseDocumentV1, "abstained" | "answer_class">;
 
-const isDeclined = (document: WithholdFacts): boolean =>
-  document.answer_class === "declined_decision_support";
+/** The model declined a decision about health, whatever the setting. */
+export const isDeclined = (document: WithholdFacts | null | undefined): boolean =>
+  document?.answer_class === "declined_decision_support";
 
 /**
  * The document withholds the answer: it declined decision support, or it
- * abstained and answers with no lookup are withheld (the default).
+ * abstained and answers without a source are withheld (the default).
  */
 export const isWithheld = (
   document: WithholdFacts | null | undefined,
@@ -112,7 +113,7 @@ export const isWithheld = (
 
 /**
  * The answer is shown with the not-checked note: it abstained, was not a
- * decline, and answers with no lookup are shown.
+ * decline, and answers without a source are shown.
  */
 export const isUnchecked = (
   document: WithholdFacts | null | undefined,

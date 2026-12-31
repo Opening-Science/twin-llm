@@ -3,6 +3,8 @@ import "server-only";
 import { open, stat } from "node:fs/promises";
 
 import { anatomyEnv } from "@/infrastructure/env";
+import { brainApiUrl, BRAINS, isBrainAtlasId } from "@/packages/anatomy/brain";
+import { brainFilePath } from "@/packages/anatomy/brain-store";
 import { ATLASES, type AtlasId } from "@/packages/anatomy/manifest";
 import { atlasFilePath, resolveAnatomyDir } from "@/packages/anatomy/paths";
 
@@ -51,6 +53,22 @@ export const readAtlasParts = async (
     } finally {
       await file.close();
     }
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Where the browser gets the brain's regions for this atlas, or null when there
+ * is no such file or it is not installed at its pinned size: the page then keeps
+ * the atlas's one-piece brain and never asks for a file that is not there.
+ */
+export const brainRegionsUrl = async (id: AtlasId): Promise<string | null> => {
+  if (!isBrainAtlasId(id)) return null;
+  const path = brainFilePath(resolveAnatomyDir(anatomyEnv().dataDir, process.cwd()), id);
+  try {
+    const info = await stat(path);
+    return info.isFile() && info.size === BRAINS[id].bytes ? brainApiUrl(id) : null;
   } catch {
     return null;
   }

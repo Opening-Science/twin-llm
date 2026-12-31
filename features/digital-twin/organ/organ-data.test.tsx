@@ -3,7 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { listBiomarkers } from "@/packages/biomarkers/catalogue";
 
-import { COHORT_FAILED, SYNTHETIC_DATA_LABEL } from "../biomarkers/biomarker-copy";
+import {
+  COHORT_FAILED,
+  NO_RANGE,
+  SYNTHETIC_DATA_LABEL,
+} from "../biomarkers/biomarker-copy";
 import { cohortVitalRows, extraLabRows, markerRows } from "../biomarkers/biomarker-rows";
 import { cohortLiveVitals, COHORT_VITAL_LOINCS } from "../live/live-rates";
 import { organDataRows, type OrganDataPage } from "./organ-data";
@@ -155,11 +159,14 @@ describe("organDataRows", () => {
   });
 });
 
+/** A sentence as the markup writes it: an apostrophe is a code there. */
+const inMarkup = (text: string) => text.replaceAll("'", "&#x27;");
+
 describe("Your data", () => {
   const view = (state: Parameters<typeof OrganDataView>[0]["state"]) =>
     renderToStaticMarkup(<OrganDataView state={state} organ="right kidney" />);
 
-  test("shows each value with its name, where it lies and its day, and whose record it is", () => {
+  test("shows each value with its name, where it lies and its day", () => {
     const html = view({
       kind: "ready",
       person: PERSON,
@@ -173,7 +180,6 @@ describe("Your data", () => {
     expect(html).not.toContain("Kreatinin");
     expect(html).toContain("4.2 mmol/L");
     expect(html).toContain("2026");
-    expect(html).toContain(ORGAN_PAGE_COPY.dataFrom(PERSON));
     expect(html).toContain(SYNTHETIC_DATA_LABEL);
   });
 
@@ -192,6 +198,28 @@ describe("Your data", () => {
     expect(heart).not.toContain("Anchor v3");
   });
 
+  test("says once, not under each value, that there is no range to compare with", () => {
+    const [none, other, ranged] = extraLabRows(
+      ["6299-2", "38483-4", "1975-2"].map((loinc) => ({
+        loinc,
+        value: 1,
+        unitUcum: "mg/dL",
+        effectiveAt: DAY,
+      })),
+    );
+    const html = (...list: (typeof none)[]) =>
+      view({ kind: "ready", person: PERSON, rows: list.map((row) => row!) });
+    for (const markup of [html(none), html(none, other), html(none, ranged)])
+      expect(markup).not.toContain(NO_RANGE);
+    expect(html(none)).toContain("no range to compare this with yet");
+    expect(html(none, other).split("no ranges to compare these with yet")).toHaveLength(
+      2,
+    );
+    expect(html(none, ranged)).toContain("Where no range is shown");
+    expect(html(ranged)).toContain("Within the published range");
+    expect(html(ranged)).not.toContain("to compare");
+  });
+
   test("a vital says whose record and which day it is from", () => {
     const html = view({
       kind: "ready",
@@ -203,9 +231,7 @@ describe("Your data", () => {
 
   test("says so in a sentence when nothing is linked to the organ", () => {
     const html = view({ kind: "ready", person: PERSON, rows: [] });
-    expect(html).toContain(
-      "No value in this person&#x27;s record is linked to the right kidney yet.",
-    );
+    expect(html).toContain("No values for the right kidney yet.");
     expect(html).not.toContain("<ul");
   });
 
@@ -215,10 +241,10 @@ describe("Your data", () => {
     expect(view({ kind: "failed" })).toContain(`role="alert"`);
     expect(view({ kind: "failed" })).toContain(COHORT_FAILED);
     expect(view({ kind: "nobody" })).toContain(ORGAN_PAGE_COPY.dataNobody);
-    expect(view({ kind: "unknown" })).toContain(ORGAN_PAGE_COPY.dataUnknown);
+    expect(view({ kind: "unknown" })).toContain(inMarkup(ORGAN_PAGE_COPY.dataUnknown));
     expect(view({ kind: "unknown" })).not.toContain(ORGAN_PAGE_COPY.dataNobody);
     // A person's own install says that own values are not here yet, and shows nobody's.
-    expect(view({ kind: "own" })).toContain(ORGAN_PAGE_COPY.dataOwn);
+    expect(view({ kind: "own" })).toContain(inMarkup(ORGAN_PAGE_COPY.dataOwn));
     expect(view({ kind: "own" })).not.toContain(SYNTHETIC_DATA_LABEL);
     // No name, no values and no "synthetic data" chip before anything is read.
     expect(view({ kind: "loading" })).not.toContain(SYNTHETIC_DATA_LABEL);

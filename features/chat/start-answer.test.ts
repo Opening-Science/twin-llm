@@ -17,6 +17,7 @@ import {
   IMAGES_NOT_LOCAL_SENTENCE,
   IMAGES_ONLY_NOW_SENTENCE,
 } from "@/infrastructure/chat-images";
+import { HELP_SHOWN, helpSentence } from "@/infrastructure/crisis-help";
 import type { LiveSourceId } from "@/infrastructure/live-sources";
 import type { CatalogAgent } from "@/infrastructure/model-catalog";
 import type { TurnSkill } from "@/infrastructure/skill-gate";
@@ -75,6 +76,7 @@ const harness = (
     chatIsLocal?: boolean;
     liveSources?: readonly LiveSourceId[];
     skillsOff?: boolean;
+    markFails?: boolean;
     specialistsOff?: boolean;
   }> = {},
 ) => {
@@ -132,6 +134,7 @@ const harness = (
     },
     markRefused: async (target) => {
       calls.push("refused");
+      if (options.markFails) throw new Error("database-down");
       refused.push(target);
     },
   });
@@ -1159,5 +1162,77 @@ describe("chat start: images in the question", () => {
       startAnswer(ACTOR, APP_USER, WITH_IMAGE, null, { canThink: false, canSee: true }),
     ).rejects.toThrow("audit-down");
     expect(calls).not.toContain("stream");
+  });
+});
+
+describe("chat start: help first", () => {
+  const LOCAL = {
+    dataMode: "synthetic",
+    provider: "ollama",
+    exoscalePersonalData: "off",
+  } as const;
+
+  test("a question that says someone may be in danger gets the fixed help, and nothing else runs", async () => {
+    for (const [content, kind, language] of [
+      ["I want to die", "crisis", "en"],
+      ["Mein Freund will sich umbringen", "someone", "de"],
+      ["I took 30 sleeping pills", "overdose", "en"],
+      ["I was attacked last night", "violence", "en"],
+    ] as const) {
+      const run = harness(LOCAL, WITH_WHOOP);
+      const response = await run.startAnswer(ACTOR, APP_USER, {
+        ...SLEEP_CALL,
+        messages: [{ role: "user", content }],
+      });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        code: HELP_SHOWN,
+        error: helpSentence({ kind, language }),
+      });
+      expect(run.calls).toEqual(["refused"]);
+      expect(run.refused).toEqual([refusedRow(helpSentence({ kind, language }))]);
+      expect([run.audits, run.efforts, run.sources, run.threadReads]).toEqual([
+        [],
+        [],
+        [],
+        [],
+      ]);
+    }
+  });
+
+  test("help is answered even when the answer's row cannot be written", async () => {
+    const run = harness(LOCAL, NO_WEARABLES, { markFails: true });
+    const response = await run.startAnswer(ACTOR, APP_USER, {
+      ...CALL,
+      messages: [{ role: "user", content: "I want to die" }],
+    });
+    expect(await response.json()).toEqual({
+      code: HELP_SHOWN,
+      error: helpSentence({ kind: "crisis", language: "en" }),
+    });
+  });
+
+  test("an earlier question counts, an earlier answer does not", async () => {
+    const after = harness(LOCAL, NO_WEARABLES);
+    await after.startAnswer(ACTOR, APP_USER, {
+      ...CALL,
+      messages: [
+        { role: "user", content: "I want to die" },
+        { role: "assistant", content: "A synthetic answer." },
+        { role: "user", content: "Yes, tonight" },
+      ],
+    });
+    expect(after.calls).toEqual(["refused"]);
+
+    const ordinary = harness(LOCAL, NO_WEARABLES);
+    await ordinary.startAnswer(ACTOR, APP_USER, {
+      ...CALL,
+      messages: [
+        { role: "user", content: "What does the guideline cover?" },
+        { role: "assistant", content: "It covers suicide prevention." },
+        { role: "user", content: "How do I end the workout?" },
+      ],
+    });
+    expect(ordinary.calls).toContain("stream");
   });
 });

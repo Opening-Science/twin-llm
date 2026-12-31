@@ -46,7 +46,7 @@ describe("the anatomy manifest step after `next build`", () => {
       return manifest.files.find((file: { id: string }) => file.id === id).delivery;
     };
     expect(await read({}, "nerves.hra-f")).toBe("unavailable");
-    expect(await read({}, "brain.hra-f")).toBe("unavailable");
+    expect(await read({}, "brain.hra-f")).toBe("fetch");
     expect(await read({}, "bodyparts3d")).toBe("fetch");
     const none = { TWINLLM_ANATOMY_WITHHELD: "" };
     expect(await read(none, "nerves.hra-f")).toBe("fetch");

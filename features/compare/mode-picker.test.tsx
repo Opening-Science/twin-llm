@@ -22,7 +22,7 @@ const CHOICES = [
   {
     id: "llama3:8b",
     name: "Llama 3 8B",
-    reason: "Not on this machine, so not for incognito chats.",
+    reason: "Not on this computer, so not for incognito chats.",
   },
 ] as const;
 
@@ -61,7 +61,7 @@ describe("a specialist's model inside the mode panel", () => {
     expect(html).toMatch(
       /<input type="radio"[^>]*disabled=""[^>]*\/><span[^>]*><span[^>]*>Llama 3 8B</,
     );
-    expect(html).toContain("Not on this machine, so not for incognito chats.");
+    expect(html).toContain("Not on this computer, so not for incognito chats.");
   });
 
   test("a model that reads images says so in words, inside its own label", () => {

@@ -173,7 +173,7 @@ dir), `url` (null when the file is not published), `sha256`, `bytes`,
   its SHA-256 matches;
 - `unavailable`: made on a developer's machine only (the fitted atlases), or
   held back: until its licence is settled (the Z-Anatomy nerves) or until a
-  page draws it (the brain regions). The app goes without it.
+  page draws it (none now). The app goes without it.
 
 Which files ship inside the app, and which it may not download, are build
 settings, not code, each a comma-separated list of ids:
@@ -181,7 +181,7 @@ settings, not code, each a comma-separated list of ids:
 - `TWINLLM_ANATOMY_BUNDLED`: shipped inside the app. Unset, none.
 - `TWINLLM_ANATOMY_WITHHELD`: neither shipped nor downloaded. Unset, the
   default list (`WITHHELD_BY_DEFAULT`): the Z-Anatomy nerves, whose licence is
-  not settled, and the brain regions, which no page draws yet. A value replaces
+  not settled. A value replaces
   that list, so name the nerves in it too. Set empty, none. The website is not
   affected.
 

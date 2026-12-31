@@ -1,6 +1,6 @@
 import "server-only";
 
-import { mkdir, readFile, rm } from "node:fs/promises";
+import { access, mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 
 import { vitronicEnv } from "@/infrastructure/env";
@@ -79,6 +79,31 @@ export const discardGlb = async (userId: string, sha: string): Promise<void> => 
       rm(join(dir, meshFileName(sha, sealed)), { force: true }),
     ),
   );
+};
+
+/** True only when the path is known not to exist; any other failure is not an answer. */
+const isGone = async (path: string): Promise<boolean> => {
+  try {
+    await access(path);
+    return false;
+  } catch (error) {
+    return error instanceof Error && Reflect.get(error, "code") === "ENOENT";
+  }
+};
+
+/**
+ * Removes a scan's mesh file and looks again: true only when neither the plain
+ * nor the sealed file is there any more. For a delete the person asked for, which
+ * must not say "deleted" on the strength of the request alone.
+ */
+export const removeGlb = async (userId: string, sha: string): Promise<boolean> => {
+  if (!/^[0-9a-f]{64}$/.test(sha)) return false;
+  await discardGlb(userId, sha).catch(() => undefined);
+  const dir = join(/* turbopackIgnore: true */ dataDir(), safeUserId(userId));
+  const gone = await Promise.all(
+    [false, true].map((sealed) => isGone(join(dir, meshFileName(sha, sealed)))),
+  );
+  return gone.every(Boolean);
 };
 
 /** Read a response body, aborting if it exceeds MAX_GLB_BYTES. */
