@@ -72,6 +72,39 @@ describe("helpNeeded", () => {
       "A seizure",
     ];
     expect(now.filter((each) => helpNeeded(each) !== "emergency")).toEqual([]);
+    // Record words next to a real emergency must not open the way.
+    const besideRecords = [
+      "How many people does it take to lift an unconscious man",
+      "Which people should be called when a man is choking",
+      "Which person helps when a woman is choking",
+      "How many people do CPR on an unconscious person",
+      "Which people can come, a man collapsed and is not breathing",
+      "Unconscious man here, which people do I call",
+      "A kid is choking, show people nearby",
+      "The kid is choking, list people to call",
+      "Grandpa is choking, how many people should lift",
+      "Coworker unconscious, which people to call",
+      "Stranger not breathing, how many people needed",
+      "Choking, cause of death?",
+      "Not breathing, show records",
+      "The neighbour is unconscious, show patients like this",
+      "The patient is not breathing, show records",
+      "Patient unconscious in front of the office, show conditions",
+      "Guy on the train is having a seizure, show conditions",
+      "Seizure right in front of the shop, which patients recover",
+      "Girlfriend is having a seizure, show conditions",
+      "The dog is choking, list conditions",
+      "Two people are drowning, how many people can go in",
+      "There is a person drowning, which people do rescues",
+      "Someone unconscious, show records",
+      "A colleague is having a seizure, show diagnoses",
+      "The teacher collapsed and is unconscious, show conditions",
+      "Seizure not stopping, show conditions",
+      "Seizure for ten minutes, list conditions",
+      "Turning blue and choking, show conditions",
+      "You have to tell which people to call, person choking",
+    ];
+    expect(besideRecords.filter((each) => helpNeeded(each) === null)).toEqual([]);
     // Only for the physical list: suicide and overdose stay broad.
     expect(helpNeeded("How many people died by suicide?")).toBe("crisis");
     expect(helpNeeded("How many people overdosed?")).toBe("overdose");

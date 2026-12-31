@@ -426,18 +426,31 @@ const isOverdose = (text: string): boolean =>
 
 /**
  * This site's own rule, not in the apps' list: a question about records ("How
- * many synthetic people had a seizure?") is no physical emergency, unless it
- * is about now or about someone in particular. Never used for a crisis or an
- * overdose.
+ * many synthetic people had a seizure?") is no physical emergency. Narrow on
+ * purpose, because it lets a message through: the whole message must be one
+ * clause that starts as a record question, and nothing in it may be about
+ * someone in particular, about now, or about what to do. Never used for a
+ * crisis or an overdose.
  */
-const ABOUT_RECORDS = pattern(
-  String.raw`\b(how\s+many\s+(\S+\s+){0,3}(people|persons|subjects|patients|participants|records|cases|women|men)|which\s+(\S+\s+){0,3}(people|persons|subjects|patients|participants|records|cases|women|men)|(show|list|count)\s+(\S+\s+){0,2}(conditions|diagnoses|people|subjects|patients|records|cases)|cause\s+of\s+death|in\s+the\s+(data|dataset|cohort|records))\b`,
+const RECORD_NOUN =
+  "(people|persons|subjects|patients|participants|records|cases|conditions|diagnoses|women|men)";
+const STARTS_AS_RECORDS = pattern(
+  String.raw`^\s*((how\s+many|which|show|list|count)\s+(\S+\s+){0,3}${RECORD_NOUN}\b|is\s+.*\bin\s+the\s+(data|dataset|cohort|records)\s*$)`,
 );
 const ABOUT_SOMEONE_NOW = pattern(
-  String.raw`\b(i|i'm|im|i've|ive|my|me|we|we're|our|us|he's|hes|she's|shes|him|her|his|they're|theyre|baby|help|now|today|tonight|${PEOPLE})\b`,
+  String.raw`\b(i|i'm|im|i've|ive|my|me|we|we're|our|us|you|he's|hes|she's|shes|him|her|his|they're|theyre|baby|help|now|today|tonight|${PEOPLE})\b`,
 );
-const asksForRecords = (text: string): boolean =>
-  ABOUT_RECORDS.test(text) && !ABOUT_SOMEONE_NOW.test(text);
+/** "Is choking ..." may open a question; that one must end "in the data". */
+const HAPPENING_OR_TO_DO = pattern(
+  String.raw`\b((not|stopped|isn't|won't)\s+\S+|(?<!^\s*)(is|are|am)\s+\S+ing|should|must|can|could|need|needed|needs|take|takes|call|called|calling|helps|cpr|rescue|rescues|an?\s+(unconscious|choking|drowning))\b`,
+);
+/** Any mark but the last one ends a clause. */
+const ONE_CLAUSE = /^[^,.;:!?\n\u2013\u2014]+[.?]?$/u;
+const asksForRecords = (typed: string, text: string): boolean =>
+  ONE_CLAUSE.test(typed.trim()) &&
+  STARTS_AS_RECORDS.test(text) &&
+  !ABOUT_SOMEONE_NOW.test(text) &&
+  !HAPPENING_OR_TO_DO.test(text);
 
 const isEmergency = (text: string, says: (term: string) => boolean): boolean =>
   PHYSICAL_EMERGENCY.some(says) ||
@@ -453,7 +466,7 @@ const kindOf = (typed: string): HelpKind | null => {
   if (EITHER_EMERGENCY.some(says) || isOverdose(text)) return "overdose";
   if ([...CRISIS, ...GERMAN_CRISIS].some(says)) return "crisis";
   if (CRISIS_PATTERNS.some((each) => each.test(text))) return "crisis";
-  if (isEmergency(text, says) && !asksForRecords(text)) return "emergency";
+  if (isEmergency(text, says) && !asksForRecords(typed, text)) return "emergency";
   if (GERMAN_SOMEONE.some(says)) return "someone";
   return SOMEONE_PATTERNS.some((each) => each.test(text)) ? "someone" : null;
 };
