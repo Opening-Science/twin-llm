@@ -60,13 +60,13 @@ const HANDED_OVER: ReadonlySet<string> = new Set([
 
 export const isHandedOver = (recipient: string): boolean => HANDED_OVER.has(recipient);
 
-export type DirectionLabel = "Sent" | "Left the app" | "Received" | "Blocked";
+export type DirectionLabel = "Sent" | "Exported" | "Received" | "Blocked";
 
 /** The direction as the Privacy page and the Lab card name it. */
 export const directionLabel = (value: string, recipient: string): DirectionLabel => {
   if (value === "received") return "Received";
   if (value === "blocked") return "Blocked";
-  return isHandedOver(recipient) ? "Left the app" : "Sent";
+  return isHandedOver(recipient) ? "Exported" : "Sent";
 };
 
 /** What a request carried, in words a person reads. Fixed strings only. */

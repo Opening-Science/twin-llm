@@ -117,7 +117,7 @@ describe("an audit event's name in plain words", () => {
       what: "Listed under What left this computer (public lookup)",
     });
     expect(describeAccess("disclosure.remote-tool").group).toBe("Sent");
-    expect(describeAccess("thread.export").group).toBe("Left the app");
+    expect(describeAccess("thread.export").group).toBe("Exported");
   });
 
   test("a lookup's own event is not listed as sent: it is written when refused or cached too", () => {
@@ -154,7 +154,7 @@ describe("an audit event's name in plain words", () => {
       "vendor-sync": "Sent",
       "vendor-auth": "Sent",
       "export-file": "Refused",
-      "recap-picture": "Left the app",
+      "recap-picture": "Exported",
       "ark-release": "Read",
       "remote-tool": "Sent",
       embedding: "Sent or stopped",
@@ -300,7 +300,7 @@ describe("the view of one person's record", () => {
       tools.map((tool) => ({ tool, events: 1, rows: 0, first: at, last: at })),
       [],
     );
-    expect(view.moreGroups).toBe("left the app, lock, refused");
+    expect(view.moreGroups).toBe("exported, lock, refused");
   });
 
   test("a wearable summary shows no row count: its number is of source decisions, 0 for a body scan alone", () => {

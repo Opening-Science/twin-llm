@@ -173,7 +173,7 @@ describe("ledgerView (#140)", () => {
     };
     const entry = ledgerView([saved], [{ ...saved, refs: [] }]).entries[0];
     expect([entry?.direction, entry?.what, entry?.recipient]).toEqual([
-      "Left the app",
+      "Exported",
       "Twin Recap picture: saved",
       "picture file · card",
     ]);

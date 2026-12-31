@@ -527,7 +527,7 @@ describe("blocking a request with the person's genome identifiers (#356)", () =>
 
   test("a file or the share menu is handed over, never called sent", () => {
     for (const recipient of ["export file", "picture file", "share menu"]) {
-      expect(directionLabel("sent", recipient)).toBe("Left the app");
+      expect(directionLabel("sent", recipient)).toBe("Exported");
       expect(directionLabel("blocked", recipient)).toBe("Blocked");
     }
   });

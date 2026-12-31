@@ -111,7 +111,9 @@ export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
       <summary>More about this record</summary>
       <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
         Values are counted as references to what is stored here, such as a metric and its
-        day. Your Ark is the device that keeps your genome.
+        day. Your Ark is the device that keeps your genome. Exported means a file or
+        picture you took out of TwinLLM: a saved file stays on this computer until you
+        move it.
       </p>
       <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
         The check looks for genome identifiers, file and body scan names, lab values,

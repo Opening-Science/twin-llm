@@ -716,7 +716,7 @@ recipient.
   recap's text copied to the clipboard, a screenshot and a print of any page have none.
   The page shows "not counted" for the values in a picture or a thread export, because
   the entry holds no references to them.
-  A picture, a picture in the share menu and a thread export read "Left the app", not
+  A picture, a picture in the share menu and a thread export read "Exported", not
   "Sent": the app hands them over and cannot know where they go.
   `tests/disclosures/saved-files.test.ts` lists every place the browser saves or shares a
   file.
@@ -795,7 +795,7 @@ recipient, purpose, what it carried, size, a Synthetic badge where it applies, a
 the thread, its stored values as references under "Which stored values", and "Free
 text": the kinds and counts the check found (a warning badge when there are any), "no
 stored values found", or "not checked". A blocked request (#356) reads "Blocked" where
-the others read "Sent" or "Left the app", and has its own line in the running totals. The
+the others read "Sent" or "Exported", and has its own line in the running totals. The
 limit of the free text check stays in sight, because its result does: it can miss a
 value, and a match stops the request only for a person's own rsIDs or genome sites. The Lab
 card "What left this computer" checks the chain while locked too and shows the running

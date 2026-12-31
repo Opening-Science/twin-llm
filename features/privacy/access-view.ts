@@ -38,14 +38,14 @@ import {
  * What an event was, for the person reading the list. "Sent" only where the
  * name proves it: a request to a hosted model or a remote embedding writes the
  * same name when it was stopped (#356), so it is "Sent or stopped". A file or
- * the share menu is "Left the app": nobody knows where it went from there.
+ * the share menu is "Exported": nobody knows where it went from there.
  */
 export type AccessGroup =
   | "Read"
   | "Changed"
   | "Sent"
   | "Sent or stopped"
-  | "Left the app"
+  | "Exported"
   | "Lock"
   | "Consent"
   | "Refused"
@@ -221,8 +221,8 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
   },
   "search.threads": { group: "Read", who: PERSON, what: "Thread search" },
   "thread.export.check": { group: "Read", who: PERSON, what: "Thread export checked" },
-  "thread.export": { group: "Left the app", who: PERSON, what: "Thread exported" },
-  "thread.pdf": { group: "Left the app", who: PERSON, what: "Thread saved as PDF" },
+  "thread.export": { group: "Exported", who: PERSON, what: "Thread exported" },
+  "thread.pdf": { group: "Exported", who: PERSON, what: "Thread saved as PDF" },
   "thread.delete": { group: "Changed", who: PERSON, what: "Thread deleted" },
   "settings.set": { group: "Changed", who: PERSON, what: "Setting changed" },
   "live.sources.set": { group: "Changed", who: PERSON, what: "Live lookups switched" },
@@ -245,7 +245,7 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
     what: "Thread export stopped",
   },
   "disclosure.recap-picture": {
-    group: "Left the app",
+    group: "Exported",
     who: PERSON,
     what: "Twin Recap picture saved or opened to share",
   },
@@ -436,7 +436,7 @@ const GROUP_ORDER: readonly AccessGroup[] = [
   "Read",
   "Sent",
   "Sent or stopped",
-  "Left the app",
+  "Exported",
   "Changed",
   "Consent",
   "Lock",
