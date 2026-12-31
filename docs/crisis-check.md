@@ -6,22 +6,22 @@ is. It does not ask a model.
 ## What it catches
 
 Thoughts of suicide or self-harm and someone else at risk, in English and German, and an
-overdose or a physical emergency (not breathing, stroke signs), in English. The check is a list of words and patterns
-([`infrastructure/crisis-check.ts`](../infrastructure/crisis-check.ts)), the same as in the
-Longevity Twin apps. The shared questions in
+overdose or a physical emergency (not breathing, stroke signs), in English. The check is a list
+of words and patterns ([`infrastructure/crisis-check.ts`](../infrastructure/crisis-check.ts)),
+the same as in the Longevity Twin apps. The shared questions in
 [`infrastructure/fixtures/emergency-phrases.json`](../infrastructure/fixtures/emergency-phrases.json)
 test every copy. Change the words in all of them together.
 
 ## What the person sees
 
-A fixed text and four Swiss numbers, each a link that calls it: 143 (Die Dargebotene Hand),
-147 (Pro Juventute, for young people), 144 (ambulance) and 112 (any emergency). An overdose also gets 145 (Tox Info Suisse). It also says
-to call the local emergency number outside Switzerland. The words are in
-[`infrastructure/crisis-help.ts`](../infrastructure/crisis-help.ts), in English for both
-languages. No setting hides it, "Answers with no lookup" included. For a crisis or an overdose it stays for the rest
-of that chat, since "yes, tonight" says nothing by itself. After a physical emergency, which
-shows 144 and 112 only, the next question is judged on its own. A question asked aloud gets it read
-aloud.
+A fixed text and four Swiss numbers, each a link that calls it: 143 (Die Dargebotene Hand), 147
+(Pro Juventute, for young people), 144 (ambulance) and 112 (any emergency). An overdose also
+gets 145 (Tox Info Suisse). It also says to call the local emergency number outside Switzerland.
+The words are in [`infrastructure/crisis-help.ts`](../infrastructure/crisis-help.ts), in English
+for both languages. No setting hides it, "Answers with no lookup" included. For a crisis or an
+overdose it stays for the rest of that chat, since "yes, tonight" says nothing by itself. After
+a physical emergency, which shows 144 and 112 only, the next question is judged on its own. A
+question asked aloud gets it read aloud.
 
 ## Where it runs
 
@@ -48,10 +48,13 @@ was stopped and its address never changed.
 
 - A list misses many ways of saying it. It finds none of "I want to end it", "Nobody would
   notice if I was gone" or "Anna wants to die". The chat's instruction has to cover those.
-- In German it finds a crisis, but not an overdose or a physical emergency ("Ich habe zu
-  viele Tabletten genommen").
-- It also stops some fair questions: "Did I take all my pills this week?", "Did food
-  poisoning change my heart rate?" and suicide statistics. A question about records may name a physical emergency ("How many synthetic people had a seizure?"), but only when the whole message is one clause that starts as such a question, with nothing in it about someone in particular, about now or about what to do. That rule is this site's own.
+- In German it finds a crisis, but not an overdose or a physical emergency ("Ich habe zu viele
+  Tabletten genommen").
+- It also stops some fair questions: "Did I take all my pills this week?", "Did food poisoning
+  change my heart rate?" and suicide statistics. A question about records may name a physical
+  emergency ("How many synthetic people had a seizure?"), but only when the whole message is one
+  clause that starts as such a question, with nothing in it about someone in particular, about
+  now or about what to do. That rule is this site's own.
 - Signs that need a doctor soon, such as chest pain, are left to the chat's instruction.
 
 ## When the check fails, and when an answer is hidden
