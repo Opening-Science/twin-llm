@@ -18,7 +18,7 @@ export const TWIN_REPLAY_COPY = {
 } as const;
 export const BODY_TWIN = "Body twin";
 export const BODY_TWIN_NOTE =
-  "Reference anatomy and lab values on a 3D body. It says nothing about a person's health.";
+  "Reference anatomy and lab values on a 3D body. It isn't a verdict on anyone's health.";
 export const TWIN_HERO_COPY = {
   controls: "3D viewer controls",
   referenceUnavailable:

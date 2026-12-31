@@ -241,7 +241,7 @@ describe("DigitalTwinScreen", () => {
       expect(markup).toContain(BODY_TWIN_NOTE_MARKUP);
     }
     expect(BODY_TWIN_NOTE).toBe(
-      "Reference anatomy and lab values on a 3D body. It says nothing about a person's health.",
+      "Reference anatomy and lab values on a 3D body. It isn't a verdict on anyone's health.",
     );
   });
 
