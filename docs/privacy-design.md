@@ -570,8 +570,8 @@ scope, consent_ids }` in its manifest (`<out>.manifest.json`, `meta.json`), so i
   the sentence.
 
 **What the UI shows.** Customize · Privacy, "Learning from your data": one card per use,
-Off by default, with the data it may read as checkboxes (none ticked) and Grant; once
-granted, "On since <date>", what it covers, the sentence agreed to, and "Hold to withdraw
+Off by default, with the data it may read as checkboxes (none ticked) and Give consent; once
+given, "On since <date>", what it covers, the sentence agreed to, and "Hold to withdraw
 consent", pressed and held because a withdrawal cannot be taken back (#350); earlier
 grants that were withdrawn are listed under the card. It states that removing names or
 dates does not replace consent, that the person's own use needs none, and what

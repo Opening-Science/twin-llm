@@ -248,7 +248,7 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
     who: APP,
     what: "Request to a hosted model",
   },
-  "learning.consent.grant": { group: "Consent", who: PERSON, what: "Consent granted" },
+  "learning.consent.grant": { group: "Consent", who: PERSON, what: "Consent given" },
   "learning.consent.withdraw": {
     group: "Consent",
     who: PERSON,

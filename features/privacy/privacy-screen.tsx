@@ -1,4 +1,5 @@
 import { ConsentCard } from "./consent-card";
+import { PRIVACY_COPY } from "./privacy-copy";
 import { type ScopeView, SOURCE_CHOICES } from "./privacy-view";
 
 /**
@@ -20,22 +21,22 @@ export const PrivacyScreen = ({
       Learning from your data
     </h2>
     <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
-      TwinLLM&rsquo;s training, answer-key and evaluation pipelines may read your own data
-      only with your consent, given here for each use. Every use is off until you turn it
-      on. Removing names or dates does not replace consent. Synthetic cohorts never need
-      it.
+      TwinLLM can learn from your own data only with your consent, given here one use at a
+      time: training models, building answer keys, or testing how well models answer.
+      Every use is off until you turn it on. Removing names or dates doesn&apos;t replace
+      consent. Synthetic data never needs it. {PRIVACY_COPY.noPersonalRunYet}
     </p>
     <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
-      Your own use needs no consent: chatting, saving a twin note with{" "}
-      <span className="font-mono">/compact</span>, searching your threads and exporting a
-      thread.
+      Using TwinLLM yourself needs no consent: chatting, saving a twin note with{" "}
+      <span className="font-mono">/compact</span>, and searching or exporting your
+      threads.
     </p>
     {mode === "synthetic" ? (
       <p className="mt-4 text-sm">
-        This install holds synthetic data only, so there&apos;s nothing to agree to.
+        This install holds synthetic data only, so there&apos;s nothing to consent to.
       </p>
     ) : !signedIn ? (
-      <p className="text-muted-foreground mt-4 text-sm">Sign in to manage consent.</p>
+      <p className="text-muted-foreground mt-4 text-sm">{PRIVACY_COPY.signIn}</p>
     ) : (
       <>
         <ul className="mt-4 flex flex-col gap-4">
@@ -44,18 +45,20 @@ export const PrivacyScreen = ({
           ))}
         </ul>
         <div className="mt-6 max-w-2xl text-sm">
-          <h3 className="font-medium">What withdrawing does</h3>
+          <h3 className="font-medium">When you withdraw</h3>
           <p className="text-muted-foreground mt-1">
-            It stops every future run from reading your data for that use, from the moment
-            you withdraw. Each run checks before it reads and again before it writes.
+            From that moment, no new run reads your data for that use. Each run checks
+            before it reads anything. Making a training set, an answer key or an
+            evaluation checks again before its result is kept.
           </p>
-          <h3 className="mt-3 font-medium">What it does not undo</h3>
+          <h3 className="mt-3 font-medium">What withdrawing can&apos;t undo</h3>
           <p className="text-muted-foreground mt-1">
-            A model already trained on your data cannot unlearn it. Sets, keys and scores
-            made while the consent held stay where they were written until you delete
-            them; each names the consents it relied on in its manifest (
-            <span className="font-mono">learning_consents</span>), so you can find them.
-            The record of your grant and withdrawal stays in the audit chain.
+            A model already trained on your data can&apos;t unlearn it. Training sets,
+            answer keys and scores made while your consent was on stay where they are
+            until you delete them. Each one lists the consents it used (in its{" "}
+            <span className="font-mono">learning_consents</span> field), so you can find
+            them. When you gave and withdrew consent stays listed under Who read your
+            data.
           </p>
         </div>
       </>
