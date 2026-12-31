@@ -4,6 +4,7 @@ import { type ReactNode, useId, useState } from "react";
 
 import { IMAGES_NOT_SEEN_NOTE } from "@/infrastructure/chat-images";
 import { MODEL_TIMED_OUT_SENTENCE } from "@/infrastructure/first-byte-timeout-fetch";
+import { HelpBody } from "@/infrastructure/ui-kit/help-body";
 import { HIDDEN_ANSWER_HELP, helpOfSentence } from "@/infrastructure/crisis-help";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
 import { UNVERIFIED_NARRATION } from "@/infrastructure/response-document/copy";
@@ -32,7 +33,6 @@ import { numbersByCall } from "./number-links";
 import { NumberText } from "./number-text";
 import { AboutPerson } from "./person-link";
 import { ProfileFooter, ProfileHeader } from "./profile-frame";
-import { HelpBody } from "./help-card";
 import { ReadAloud } from "./read-aloud";
 import { StatsFooter } from "./stats-footer";
 import { ClaimSummary } from "./claim-summary";

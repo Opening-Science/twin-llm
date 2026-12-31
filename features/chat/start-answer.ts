@@ -109,7 +109,7 @@ import { NO_WEARABLES, type WearableContext } from "./wearable-context";
  * danger (`infrastructure/crisis-check.ts`), the answer is the fixed help text
  * and nothing else happens: no other rule, no audit row, no model. The page and
  * `startTurn` stop such a question earlier, before it is stored; this is the
- * check no route can go round.
+ * last check before a chat model.
  *
  * Images: a question's attached images are checked next, before any other
  * rule (`checkChatImages`): only the last message may carry them, at most
@@ -205,7 +205,17 @@ export const createStartAnswer =
         message.role === "user" ? [message.content] : [],
       ),
     );
-    if (help !== null) return refuse({ code: HELP_SHOWN, error: helpSentence(help) });
+    if (help !== null) {
+      const refusal = { code: HELP_SHOWN, error: helpSentence(help) };
+      // Help is shown even when the answer's row cannot be written.
+      return refuse(refusal).catch((error: unknown) => {
+        console.error(
+          "[chat] could not mark the help answer",
+          error instanceof Error ? error.name : "unknown",
+        );
+        return Response.json(refusal, { status: 400 });
+      });
+    }
 
     const imageCheck = checkChatImages(call.messages, {
       chatIsLocal: deps.chatIsLocal(),

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { helpSentence } from "@/infrastructure/crisis-help";
+
 import {
   createStarterQuestionsHandler,
   type StarterHandlerDeps,
@@ -260,6 +262,24 @@ describe("POST /api/onboarding/starters", () => {
 });
 
 describe("POST /api/onboarding/starters guard", () => {
+  test("an interest that needs help never reaches the model", async () => {
+    const calls: string[] = [];
+    const handler = createStarterQuestionsHandler(
+      deps({
+        generate: () => async () => {
+          calls.push("generate");
+          return "What does HRV measure?";
+        },
+      }),
+    );
+    const res = await handler(
+      post({ roles: [], dataChoice: null, interest: "I want to die" }),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: helpSentence("crisis") });
+    expect(calls).toEqual([]);
+  });
+
   test("a refused request never reaches the model", async () => {
     const calls: string[] = [];
     const handler = createStarterQuestionsHandler(

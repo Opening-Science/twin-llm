@@ -33,6 +33,7 @@ import { WearableChips, WearableSlashMenu } from "@/features/wearables/wearable-
 import { focusIfFree } from "@/infrastructure/ui-kit/focus-free";
 import type { EffortLevel } from "@/infrastructure/chat-effort";
 import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGES } from "@/infrastructure/chat-images";
+import { helpNeeded } from "@/infrastructure/crisis-check";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
 import { cn } from "@/infrastructure/ui";
 import { BottomSheet } from "@/infrastructure/ui-kit/bottom-sheet";
@@ -193,6 +194,7 @@ export const PromptBar = ({
   streaming,
   uncheckedAnswers,
   onUncheckedAnswers,
+  onHelp,
   onSend,
   onStop,
   onTwin,
@@ -219,6 +221,8 @@ export const PromptBar = ({
   streaming: boolean;
   uncheckedAnswers: UncheckedAnswers;
   onUncheckedAnswers: (choice: UncheckedAnswers) => void;
+  /** Shows help when the words need it, and says whether it did. */
+  onHelp: (prompt: string, language: VoiceHeard["language"] | null) => boolean;
   onSend: (send: PromptSend) => void;
   onStop: () => void;
   onTwin: () => void;
@@ -299,6 +303,8 @@ export const PromptBar = ({
     (draft.trim() !== "" || images.length > 0) &&
     picked.length > 0 &&
     problem === null;
+  // Help needs no model and no picked mode, so such words can always be sent.
+  const canPressSend = canSend || (!sending && helpNeeded(draft) !== null);
   const hint = promptHint({
     skill: skill === null ? null : skill.skill,
     incognito,
@@ -359,6 +365,17 @@ export const PromptBar = ({
     setImageNotice(null);
   };
 
+  /** The box as it is after a send. */
+  const emptyBox = () => {
+    clearImages();
+    setDraft("");
+    setChip(null);
+    setDismissed(null);
+    setConnectOpen(false);
+    setActive(0);
+    setHeard(null);
+  };
+
   /** A pasted image is attached; a paste that also holds text pastes the text only. */
   const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const files = [...event.clipboardData.files].filter((file) =>
@@ -382,6 +399,10 @@ export const PromptBar = ({
    * reason in the hint line.
    */
   const sendSpoken = (spoken: VoiceHeard) => {
+    if (onHelp(spoken.text, spoken.language)) {
+      emptyBox();
+      return;
+    }
     const spokenSkill = skillDraft(spoken.text, skills);
     const prompt = spokenSkill?.prompt ?? spoken.text.trim();
     const models = pickedModels(modes, context, prompt);
@@ -399,12 +420,7 @@ export const PromptBar = ({
       spoken: spoken.language,
       ...sentImages(),
     });
-    clearImages();
-    setDraft("");
-    setChip(null);
-    setDismissed(null);
-    setConnectOpen(false);
-    setActive(0);
+    emptyBox();
     setHeard(heardLine(spoken));
   };
 
@@ -440,6 +456,10 @@ export const PromptBar = ({
       pickCommand(builtIn);
       return;
     }
+    if (!sending && draft.trim() !== "" && onHelp(draft, null)) {
+      emptyBox();
+      return;
+    }
     if (!canSend) return;
     const sent =
       skill === null
@@ -452,12 +472,7 @@ export const PromptBar = ({
           }
         : { prompt: skill.prompt, label: null, skill: skill.skill.name };
     onSend({ ...sent, models: picked, effort, ...sentImages() });
-    clearImages();
-    setDraft("");
-    setChip(null);
-    setDismissed(null);
-    setConnectOpen(false);
-    setActive(0);
+    emptyBox();
   };
 
   const pickSource = (option: SourceOption) => {
@@ -540,7 +555,7 @@ export const PromptBar = ({
     <button
       type="submit"
       aria-label="Send prompt"
-      disabled={!canSend}
+      disabled={!canPressSend}
       className={SEND_BUTTON}
     >
       <ArrowUp />

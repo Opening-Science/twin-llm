@@ -11,7 +11,9 @@ import {
 } from "react";
 
 import { formatZonedMoment } from "@/infrastructure/format-measure";
+import { helpOfSentence } from "@/infrastructure/crisis-help";
 import { Button } from "@/infrastructure/ui-kit/button";
+import { HelpBody } from "@/infrastructure/ui-kit/help-body";
 import { Field } from "@/infrastructure/ui-kit/field";
 import { BellIcon, BellOffIcon } from "@/infrastructure/ui-kit/icons";
 import { SegmentedControl } from "@/infrastructure/ui-kit/segmented-control";
@@ -78,6 +80,7 @@ const NewTaskForm = ({
   create: TaskActions["create"];
 }>) => {
   const [state, action, pending] = useActionState(create, { ok: false, message: null });
+  const help = state.message === null ? null : helpOfSentence(state.message);
   const [kind, setKind] = useState<Kind>("daily");
   // The zone is the browser's; the server renders UTC until it is read.
   const timeZone = useSyncExternalStore(noSubscription, browserTimeZone, () => "UTC");
@@ -178,7 +181,9 @@ const NewTaskForm = ({
         <Button type="submit" variant="primary" disabled={pending}>
           Schedule
         </Button>
-        {state.message !== null && (
+        {help !== null ? (
+          <HelpBody kind={help} />
+        ) : state.message !== null ? (
           <p
             role={state.ok ? "status" : "alert"}
             className={
@@ -187,7 +192,7 @@ const NewTaskForm = ({
           >
             {state.message}
           </p>
-        )}
+        ) : null}
       </div>
     </form>
   );

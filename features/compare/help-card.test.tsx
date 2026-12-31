@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { notKeptNote } from "@/infrastructure/crisis-help";
+import { notSentNote } from "@/infrastructure/crisis-help";
 
 import { HelpCard } from "./help-card";
 import { helpBeforeSending } from "./use-conversation";
@@ -10,13 +10,17 @@ import { helpBeforeSending } from "./use-conversation";
 describe("the help card", () => {
   test("shows every number as a link that calls it, and has no way to hide it", () => {
     for (const kind of ["crisis", "someone", "overdose"] as const) {
-      const html = renderToStaticMarkup(createElement(HelpCard, { kind, aloud: false }));
+      const html = renderToStaticMarkup(
+        createElement(HelpCard, { kind, aloud: false, onNewChat: () => undefined }),
+      );
       for (const number of ["143", "147", "144", "112"]) {
         expect(html).toContain(`href="tel:${number}"`);
       }
       expect(html).toContain('role="alert"');
-      expect(html).toContain(notKeptNote(kind));
-      expect(html).not.toContain("<button");
+      expect(html).toContain(notSentNote(kind));
+      // The one button starts a new chat; nothing closes the card.
+      expect(html.match(/<button/g)).toHaveLength(1);
+      expect(html).toContain("New chat");
     }
   });
 });

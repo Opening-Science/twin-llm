@@ -57,6 +57,8 @@ export type CompareScreenProps = Readonly<
     subjectRef?: string;
     /** The stored choice for answers with no lookup, read from its cookie. */
     uncheckedAnswers?: UncheckedAnswers;
+    /** Starts an empty chat in place; a saved thread goes to `/` instead. */
+    onNewChat?: () => void;
   } & ChatSettings
 >;
 
@@ -85,6 +87,7 @@ export const CompareScreen = ({
   uncheckedAnswers: storedUnchecked = DEFAULT_UNCHECKED_ANSWERS,
   dataMode,
   bodyLoopConfigured,
+  onNewChat,
 }: CompareScreenProps) => {
   const router = useRouter();
   const [uncheckedAnswers, setUncheckedAnswers] =
@@ -233,7 +236,12 @@ export const CompareScreen = ({
               )}
               {help === null ? null : (
                 <div className={turns.length === 0 ? undefined : "mt-6"}>
-                  <HelpCard key={help.shown} kind={help.kind} aloud={spoken !== null} />
+                  <HelpCard
+                    key={help.shown}
+                    kind={help.kind}
+                    aloud={spoken !== null}
+                    onNewChat={onNewChat ?? (() => router.push("/"))}
+                  />
                 </div>
               )}
               {empty && conversation.error !== null ? (
@@ -282,6 +290,11 @@ export const CompareScreen = ({
               streaming={conversation.streaming}
               uncheckedAnswers={uncheckedAnswers}
               onUncheckedAnswers={chooseUnchecked}
+              onHelp={(prompt, language) => {
+                if (!conversation.showHelpFor(prompt)) return false;
+                setSpoken(language === null ? null : { index: turns.length, language });
+                return true;
+              }}
               onSend={(send) => {
                 setSpoken(
                   send.spoken === undefined

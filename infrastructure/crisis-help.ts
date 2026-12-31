@@ -60,11 +60,14 @@ export const HIDDEN_ANSWER_HELP =
 export const SWISS_NUMBERS_NOTE =
   "These numbers are for Switzerland. Anywhere else, call your local emergency number.";
 
-/** Only for a question stopped before it was stored or a model was asked. */
-export const notKeptNote = (kind: HelpKind): string =>
+/**
+ * About this message only: an earlier one may be stored, and a spoken one was
+ * turned into text by the speech model.
+ */
+export const notSentNote = (kind: HelpKind): string =>
   helpStays(kind)
-    ? "What you wrote was not saved and no model saw it. To ask about something else, start a new chat."
-    : "What you wrote was not saved and no model saw it.";
+    ? "This message was not saved or sent to a chat model. To ask about something else, start a new chat."
+    : "This message was not saved or sent to a chat model.";
 
 /** The refusal code the chat routes answer with. */
 export const HELP_SHOWN = "help-shown";

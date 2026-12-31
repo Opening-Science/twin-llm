@@ -231,15 +231,24 @@ export const useConversation = ({
 
   const streaming = answersToStream(turns).length > 0;
 
+  /**
+   * Shows the help a question needs and says whether it did. The prompt bar
+   * asks this first, so help also shows when nothing could be sent.
+   */
+  const showHelpFor = useCallback(
+    (prompt: string): boolean => {
+      const needed = helpBeforeSending(prompt, turnsRef.current, help);
+      if (needed !== null) setHelp(needed);
+      return needed !== null;
+    },
+    [help],
+  );
+
   const send = useCallback(
     async (prompt: PromptSend) => {
       setError(null);
       // Here, before anything leaves the browser, so help needs no model and no server.
-      const needed = helpBeforeSending(prompt.prompt, turnsRef.current, help);
-      if (needed !== null) {
-        setHelp(needed);
-        return;
-      }
+      if (showHelpFor(prompt.prompt)) return;
       setHelp(null);
       if (incognito) {
         setTurns((current) => [
@@ -298,7 +307,7 @@ export const useConversation = ({
         modelCount: prompt.models.length,
       });
     },
-    [help, history, incognito, threadId],
+    [showHelpFor, history, incognito, threadId],
   );
 
   const stop = useCallback(() => {
@@ -336,6 +345,7 @@ export const useConversation = ({
     streaming,
     error,
     help,
+    showHelpFor,
     twinAt,
     send,
     stop,

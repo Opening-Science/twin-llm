@@ -25,23 +25,34 @@ aloud.
 
 ## Where it runs
 
-1. **On the page, on Send** (`helpBeforeSending`, `features/compare/use-conversation.ts`).
-   The question is not sent and not saved. Help shows even when the model or the server is
-   off, and in a temporary chat too.
-2. **Before a question is stored** (`startTurn` and the first question in Get started).
-3. **Before any model** (`features/chat/start-answer.ts`), which the saved chat, the
-   temporary chat and scheduled questions all pass. Earlier questions count, earlier answers
-   do not. Nothing is written to the audit log. The answer's row keeps the fixed text, so a
-   reload shows help again.
+1. **In the prompt bar and the page** (`onHelp` in `features/compare/prompt-bar.tsx`,
+   `helpBeforeSending` in `features/compare/use-conversation.ts`). It comes before the rules
+   that need a model, so Send and Enter work for such words when no model is offered. The
+   message is not sent and not saved, in a temporary chat too. A spoken one was already
+   turned into text by the speech model.
+2. **Before a question is stored**: `startTurn`, the two text boxes of Get started, and
+   making a scheduled question.
+3. **Before any model**: `features/chat/start-answer.ts` (the saved chat, the temporary chat
+   and scheduled questions), `/compact` (a thread's stored questions) and the starter
+   questions of Get started. In a chat, earlier questions count and earlier answers do not.
+   Nothing is written to the audit log. The answer's row keeps the fixed text, so a reload
+   shows help again.
 
-A question that only the third check stops, such as a scheduled one, was already stored.
+A question that only the third check stops was already stored: it is from before this check,
+or from another program.
+
+The card's **New chat** button starts an empty chat, also when the first question of a chat
+was stopped and its address never changed.
 
 ## What it does not do
 
-- A list misses some ways of saying it: "I want to end it" can be about a workout. Someone
-  named ("Anna wants to die") is missed too, and so is a meaning spread over two messages.
-- It also stops some fair questions, such as one about suicide statistics, or how many
-  synthetic people had a seizure.
+- A list misses many ways of saying it. It finds none of "I want to end it", "Nobody would
+  notice if I was gone" or "Anna wants to die". The chat's instruction has to cover those.
+- In German it finds a crisis, but not an overdose or a physical emergency ("Ich habe zu
+  viele Tabletten genommen").
+- It also stops some fair questions: "Did I take all my pills this week?", "Did food
+  poisoning change my heart rate?", suicide statistics, or how many synthetic people had a
+  seizure.
 - Signs that need a doctor soon, such as chest pain, are left to the chat's instruction.
 
 ## When the check fails, and when an answer is hidden

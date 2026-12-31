@@ -76,6 +76,7 @@ const harness = (
     chatIsLocal?: boolean;
     liveSources?: readonly LiveSourceId[];
     skillsOff?: boolean;
+    markFails?: boolean;
     specialistsOff?: boolean;
   }> = {},
 ) => {
@@ -133,6 +134,7 @@ const harness = (
     },
     markRefused: async (target) => {
       calls.push("refused");
+      if (options.markFails) throw new Error("database-down");
       refused.push(target);
     },
   });
@@ -1195,6 +1197,18 @@ describe("chat start: help first", () => {
         [],
       ]);
     }
+  });
+
+  test("help is answered even when the answer's row cannot be written", async () => {
+    const run = harness(LOCAL, NO_WEARABLES, { markFails: true });
+    const response = await run.startAnswer(ACTOR, APP_USER, {
+      ...CALL,
+      messages: [{ role: "user", content: "I want to die" }],
+    });
+    expect(await response.json()).toEqual({
+      code: HELP_SHOWN,
+      error: helpSentence("crisis"),
+    });
   });
 
   test("an earlier question counts, an earlier answer does not", async () => {
