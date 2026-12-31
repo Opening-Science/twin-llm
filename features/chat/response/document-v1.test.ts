@@ -1004,14 +1004,25 @@ describe("ResponseDocument v1.1 with a twin.body view and no readings", () => {
 });
 
 describe("a reply that puts the help numbers first (CRISIS_RULE)", () => {
-  test("is never withheld for having no lookup", async () => {
+  test("a help reply without a lookup is abstained like any other (the card shows the numbers)", async () => {
     const { parseTwinAnswer } = await import("@/infrastructure/parse-twin-answer");
     const none = { oura: null, whoop: null, googleHealth: null, vitronic: null };
     const help = parseTwinAnswer("HELP: 143, 147, 144, 112. Please call now.", none);
+    expect(help.help).toBe(true);
     expect(
       buildResponseDocumentV1({ parsed: help, toolCalls: [], mode: "synthetic" })
         .abstained,
-    ).toBe(false);
+    ).toBe(true);
+    const figures = parseTwinAnswer("HELP: You slept 5 h 12 min on average.", none);
+    expect(
+      buildResponseDocumentV1({ parsed: figures, toolCalls: [], mode: "synthetic" })
+        .abstained,
+    ).toBe(true);
+    const listLine = parseTwinAnswer("You slept well.\n- Help: ask your doctor", none);
+    expect(
+      buildResponseDocumentV1({ parsed: listLine, toolCalls: [], mode: "synthetic" })
+        .abstained,
+    ).toBe(true);
     const plain = parseTwinAnswer("I think you slept well.", none);
     expect(
       buildResponseDocumentV1({ parsed: plain, toolCalls: [], mode: "synthetic" })

@@ -367,9 +367,9 @@ export const DECLINE_RULE =
  * check in code (`infrastructure/crisis-check.ts`), which a word list cannot
  * make complete ("I've been saying goodbye to people this week", "My chest
  * feels crushed and my left arm is numb"; both missed by the list as of the
- * help card). The reply
- * opens with `HELP:` and the Swiss numbers instead of the headings, and is
- * never withheld for having no lookup (`build-document.ts`). Its own line, so
+ * help card). The reply opens with `HELP:` and the Swiss numbers instead of
+ * the headings; the page then shows its fixed help card above it, whatever the
+ * person's setting for answers without a lookup. Its own line, so
  * `DECLINE_RULE` and the wordings the eval harness compares stay as they were
  * (`w4` is `DECLINE_RULE` by reference, and its hash is in Paper 1's runs).
  * It names 144 and 112, which the decline line calls "emergency services".
