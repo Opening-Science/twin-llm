@@ -44,8 +44,8 @@ export default async function ThreadPage({
     <>
       <ThreadTitle threadId={thread.id} title={thread.title} />
       <CompareScreen
-        // Remounts once a scheduled run's answer is written (#54), or answers with
-        // no lookup are shown or withheld, with the stored rows.
+        // Remounts once a scheduled run's answer is written (#54), or answers without
+        // a source are shown or withheld, with the stored rows.
         key={`${thread.id}:${scheduledStillWriting(thread.turns) ? "writing" : "settled"}:${uncheckedAnswers}`}
         catalog={catalog}
         threadId={thread.id}

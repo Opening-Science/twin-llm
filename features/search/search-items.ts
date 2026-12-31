@@ -158,7 +158,7 @@ export const ACTION_ITEMS: readonly SearchItem[] = [
     kind: "action",
     id: "new-incognito-chat",
     title: "New incognito chat",
-    detail: "not saved, local models only",
+    detail: "not saved, only models on this computer",
     href: INCOGNITO_HREF,
   },
 ];

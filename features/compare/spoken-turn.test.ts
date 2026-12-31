@@ -52,7 +52,7 @@ describe("spokenAnswer", () => {
     ).toBe("d");
   });
 
-  test("an answer with no lookup is read only when such answers are shown", () => {
+  test("an answer without a source is read only when such answers are shown", () => {
     const abstained = answer({
       document: {
         abstained: true,
