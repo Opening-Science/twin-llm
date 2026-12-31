@@ -1,3 +1,4 @@
+import { listedCatalogFor } from "@/features/agents/specialists-switch";
 import { runnableSkills } from "@/features/skills/load-skills";
 import { listUserSkills } from "@/features/skills/user-skill-store";
 import { threadsForViewer } from "@/features/app-shell/load-threads";
@@ -6,7 +7,6 @@ import { TasksPanel } from "@/features/tasks/tasks-panel";
 import { lockedScreen } from "@/features/vault/page-gate";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
-import { fetchChatCatalog } from "@/infrastructure/fetch-model-catalog";
 
 import {
   createTaskAction,
@@ -27,7 +27,7 @@ export default async function CustomizeTasksPage() {
     userId === null ? [] : listTasks(userId),
     userId === null ? [] : listUserSkills(userId),
     threadsForViewer(userId),
-    fetchChatCatalog(shipped),
+    listedCatalogFor(userId, shipped),
   ]);
   return (
     <TasksPanel

@@ -1,6 +1,7 @@
 import { readConnectorSummaries } from "@/features/connectors/connector-summaries";
 import { threadsForViewer } from "@/features/app-shell/load-threads";
 import { DashboardScreen } from "@/features/dashboard/dashboard-screen";
+import { HealthMapCard } from "@/features/health-map/health-map-card";
 import { RecentChats } from "@/features/dashboard/recent-chats";
 import { DayGlanceCard } from "@/features/digital-twin/day/glance/day-glance-card";
 import {
@@ -30,6 +31,7 @@ import {
 } from "@/infrastructure/env";
 import { auditPersonalRead } from "@/infrastructure/personal-read-audit";
 import { append } from "@/packages/audit/append";
+import { syntheticPersonMap } from "@/packages/health-map/synthetic-person";
 
 /** Summaries for this page view, audited in personal mode (#223). */
 const summaryDeps = {
@@ -98,6 +100,7 @@ export default async function DashboardPage() {
       slots={{
         wearables: <WearablesOverview {...wearables} appMode={isAppMode()} />,
         twin: <DayGlanceCard />,
+        map: <HealthMapCard map={syntheticPersonMap()} />,
         chat: <RecentChats threads={threads} />,
       }}
     />

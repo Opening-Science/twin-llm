@@ -3,8 +3,9 @@ import {
   twinCtHref,
   twinOrganHref,
 } from "@/features/digital-twin/twin-link";
-import { ScanScreen } from "@/features/scan-viewer/scan-screen";
+import { ScanScreen, ScansOffScreen } from "@/features/scan-viewer/scan-screen";
 import { listScans, resolveScanDir } from "@/features/scan-viewer/scan-store";
+import { scansOffHere } from "@/features/scan-viewer/scans-switch";
 import { scanViewerEnv } from "@/infrastructure/env";
 import { statCtReference } from "@/packages/anatomy/atlas-store";
 import { CT_REFERENCE_SOURCE } from "@/packages/anatomy/skeletons";
@@ -29,6 +30,7 @@ export default async function ScansPage({
 }: {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (await scansOffHere()) return <ScansOffScreen />;
   const { scan, organ } = await searchParams;
   const [list, ctReference] = await Promise.all([
     listScans(resolveScanDir(scanViewerEnv().dataDir, process.cwd())),

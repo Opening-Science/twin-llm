@@ -36,12 +36,17 @@ describe("every card has the card corner", () => {
     expect(rule(".scan-stage")).toContain("border-radius: var(--radius-card);");
   });
 
-  test.each([".task-toast", ".activity-panel", ".prompt-form", ".your-day-replay-bar"])(
+  test.each([".task-toast", ".activity-panel", ".your-day-replay-bar"])(
     "%s is not a card and keeps the 14 px corner",
     (selector) => {
       expect(rule(selector)).toContain("rounded-xl");
     },
   );
+
+  test("the prompt box is one row with round ends", () => {
+    expect(rule(".prompt-form")).toContain("rounded-[1.625rem]");
+    expect(rule(".prompt-form")).toContain("lg:rounded-[1.875rem]");
+  });
 });
 
 describe("kit cards follow their own width", () => {

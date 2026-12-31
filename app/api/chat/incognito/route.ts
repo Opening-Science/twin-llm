@@ -1,3 +1,7 @@
+import {
+  answeringCatalogFor,
+  specialistsSwitchedOff,
+} from "@/features/agents/specialists-switch";
 import { guardChatRequest } from "@/features/chat/chat-protection";
 import {
   genomeToolDepsFor,
@@ -12,7 +16,7 @@ import { loadWearableContext } from "@/features/chat/wearable-context";
 import { getLatestGoogleHealthSummary } from "@/features/google-health/connection";
 import { loadChatDisabledSources } from "@/features/onboarding/onboarding-store";
 import { getLatestOuraSummary } from "@/features/oura/connection";
-import { findSkillFor } from "@/features/skills/user-skill-store";
+import { findSkillFor, skillsSwitchedOff } from "@/features/skills/user-skill-store";
 import { getLatestVitronicSummary } from "@/features/vitronic/connection";
 import { getLatestWhoopSummary } from "@/features/whoop/connection";
 import { runnableSkills } from "@/features/skills/load-skills";
@@ -20,7 +24,6 @@ import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { database } from "@/infrastructure/database";
 import { exoscalePersonalData, isAuthDisabled, serverEnv } from "@/infrastructure/env";
-import { fetchChatCatalog } from "@/infrastructure/fetch-model-catalog";
 import { chatModelIsLocal } from "@/infrastructure/genome-gate";
 import { append } from "@/packages/audit/append";
 import { withUnlocked } from "@/infrastructure/vault-runtime";
@@ -35,7 +38,8 @@ export const POST = withUnlocked(
     resolveActorId,
     guard: (request, actorId) =>
       isAuthDisabled() ? Promise.resolve(null) : guardChatRequest(request, actorId),
-    catalog: () => fetchChatCatalog(runnableSkills()),
+    catalog: (appUserId, requested) =>
+      answeringCatalogFor(appUserId, runnableSkills(), [requested]),
     chatIsLocal: chatModelIsLocal,
     findAppUserId,
     settings: () => {
@@ -61,6 +65,8 @@ export const POST = withUnlocked(
     loadDisabledSources: loadChatDisabledSources,
     appendAudit: (input) => append(database(), input),
     findSkill: findSkillFor,
+    skillsSwitchedOff,
+    specialistsSwitchedOff,
     randomId: () => crypto.randomUUID(),
     pipeline: {
       resolveModel: resolveLanguageModel,

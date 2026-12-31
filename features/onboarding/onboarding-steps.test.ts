@@ -59,6 +59,7 @@ describe("onboarding steps", () => {
     const sources = onboardingReducer(start, {
       type: "set-features",
       features: {
+        choices: { "suggested-questions": false },
         disabledSources: ["gbd", "gbd", "guidelines"],
         liveSources: [],
         twinNotesOff: true,
@@ -66,6 +67,7 @@ describe("onboarding steps", () => {
     });
     expect(sources.answers.disabledSources).toEqual(["guidelines", "gbd", "gbd-online"]);
     expect(sources.answers.twinNotesOff).toBe(true);
+    expect(sources.answers.featureChoices).toEqual(["suggested-questions:off"]);
     expect(sources.answers.roles).toEqual(start.answers.roles);
   });
 
@@ -78,6 +80,7 @@ describe("onboarding steps", () => {
         disabledSources: ["pubmed", "gbd"],
         liveSources: ["uniprot", "ensembl"],
         twinNotesOff: "yes",
+        featureChoices: ["suggested-questions:off", "gone:on", "kiosk"],
       }),
     ).toEqual({
       roles: ["researcher", "student"],
@@ -86,6 +89,7 @@ describe("onboarding steps", () => {
       disabledSources: ["gbd", "gbd-online"],
       liveSources: ["ensembl"],
       twinNotesOff: false,
+      featureChoices: ["suggested-questions:off"],
     });
     expect(normaliseAnswers({ twinNotesOff: true }).twinNotesOff).toBe(true);
     expect(clampStep(9)).toBe(4);
@@ -102,6 +106,7 @@ describe("live public lookups in the first-run flow (#6)", () => {
       {
         type: "set-features",
         features: {
+          choices: {},
           disabledSources: normaliseAnswers({}).disabledSources,
           liveSources: ["ensembl", "pubmed", "ensembl"],
           twinNotesOff: false,

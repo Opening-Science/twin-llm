@@ -1,11 +1,11 @@
 "use server";
 
+import { answeringCatalogFor } from "@/features/agents/specialists-switch";
 import { runnableSkills } from "@/features/skills/load-skills";
 import { trackPromptSent } from "@/infrastructure/analytics-events";
 import { resolveActorId } from "@/infrastructure/auth-actor";
-import { ensureAppUser } from "@/infrastructure/current-user";
+import { ensureAppUser, findAppUserId } from "@/infrastructure/current-user";
 import { serverEnv } from "@/infrastructure/env";
-import { fetchChatCatalog } from "@/infrastructure/fetch-model-catalog";
 import { vaultRefusalForAction } from "@/infrastructure/vault-runtime";
 
 import type { PickedModel } from "./conversation";
@@ -36,15 +36,16 @@ export const startTurn = async (
   const locked = await vaultRefusalForAction();
   if (locked !== null) return { ok: false, error: locked };
 
+  const modelIds = input.models.map((model) => model.id);
   const planned = planTurn(
     {
       prompt: input.prompt,
-      modelIds: input.models.map((model) => model.id),
+      modelIds,
       skill: input.skill ?? null,
       label: input.label ?? null,
       imageCount: input.imageCount ?? 0,
     },
-    await fetchChatCatalog(runnableSkills()),
+    await answeringCatalogFor(await findAppUserId(actorId), runnableSkills(), modelIds),
     serverEnv().LLM_PROVIDER,
   );
   if (!planned.ok) return planned;
