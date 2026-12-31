@@ -74,7 +74,8 @@ any note about them, so "its numbers may be invented" is never read as being abo
 numbers. Those words follow the usual rules, since an ordinary question can raise the marker
 too, and the next question is not stopped. A question asked aloud gets the card read aloud once
 that answer ends, also when it failed or was stopped, or when another model had already
-answered. A download includes the card's text and the heading.
+answered. A download includes the card's text and the heading. After a reload the card is there
+again; of a hidden answer only the bare marker is sent to the page for it.
 
 ## What it does not do
 
