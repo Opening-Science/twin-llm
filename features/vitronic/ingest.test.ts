@@ -569,8 +569,10 @@ describe("an imported export is stored only under a subject its key fits", () =>
     "sub-file": null,
   };
 
-  const importPorts = (): Partial<VitronicSnapshotPorts> => {
-    const base = testPorts().database!();
+  const importPorts = (
+    stored: { id: string; glbSha256: string | null } | null = null,
+  ): Partial<VitronicSnapshotPorts> => {
+    const base = testPorts(plainCipher, stored).database!();
     return {
       ...testPorts(),
       database: () => ({
@@ -630,6 +632,20 @@ describe("an imported export is stored only under a subject its key fits", () =>
     });
     await expect(attempt).rejects.toThrow();
     const sha = createHash("sha256").update(glb).digest("hex");
+    expect(await loadGlb(USER_ID, sha, plainCipher)).toBeNull();
+  });
+
+  test("a refused write of the same model leaves no file once its scan was deleted", async () => {
+    const { glb, sha } = meshOf(69);
+    // Read before the delete: the scan had this model. No stored scan has it any more.
+    const attempt = storeExportSnapshot({
+      userId: USER_ID,
+      actor: ACTOR,
+      exportKey: 8,
+      input: { subjectId: "sub-self", scan_id: "4245", viatar: { viatar_id: 4245 }, glb },
+      ports: importPorts({ id: "snap-deleted", glbSha256: sha }),
+    });
+    await expect(attempt).rejects.toThrow();
     expect(await loadGlb(USER_ID, sha, plainCipher)).toBeNull();
   });
 

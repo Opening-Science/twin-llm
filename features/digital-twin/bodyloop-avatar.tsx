@@ -191,6 +191,7 @@ import { type TwinContext } from "./page-sections";
 import { initialPanel, panelReducer } from "./panel-state";
 import { cn } from "@/infrastructure/ui";
 import { BottomSheet } from "@/infrastructure/ui-kit/bottom-sheet";
+import { focusIfFree } from "@/infrastructure/ui-kit/focus-free";
 import { useBelowLg } from "@/infrastructure/ui-kit/use-below-lg";
 import { type ViewSection, ViewFace, type ViewFaceToolbar } from "./view-face";
 import { SOURCE_FOLD, VIEW_BUTTON, VIEW_CLOSE, VIEW_TITLE } from "./view-face-copy";
@@ -932,6 +933,14 @@ export const BodyLoopAvatar = ({
       })
       .finally(() => setSyncing(false));
   };
+  // Delete goes with its scan: once the lists are read again, the picker takes the focus.
+  const scanPicker = useRef<HTMLSelectElement>(null);
+  const focusPicker = useRef(false);
+  useEffect(() => {
+    if (!focusPicker.current) return;
+    focusPicker.current = false;
+    focusIfFree(scanPicker.current);
+  }, [snapshots]);
   const onScanDeleted = (
     forSubject: string,
     forScan: number,
@@ -948,6 +957,7 @@ export const BodyLoopAvatar = ({
     );
     if (shownSubject.current !== forSubject) return;
     setViatarId((current) => (current === String(forScan) ? "" : current));
+    focusPicker.current = true;
     void reloadScanLists(forSubject);
   };
   const shownSyncFailure = syncFailureFor(syncFailure, subjectId, selectedViatar);
@@ -2490,6 +2500,7 @@ export const BodyLoopAvatar = ({
         ) : (
           <Field
             as="select"
+            ref={scanPicker}
             label="Scan"
             value={shownViatarId}
             onChange={(event) => setViatarId(event.target.value)}

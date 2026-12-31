@@ -533,7 +533,8 @@ const persistSnapshot = async (params: {
     // If that check fails too (the database is down), the file stays: the safe side.
     // Two syncs of the same model at once can lose the file for the one that commits;
     // its next sync writes it again.
-    if (glbSha256 && existing?.glbSha256 !== glbSha256) await discardUnused(glbSha256);
+    // Also where the scan had this very model before: it may have been deleted since.
+    if (glbSha256) await discardUnused(glbSha256);
     throw error;
   }
   // A new model took the place of an earlier one of this scan: the old file goes, or
