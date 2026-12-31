@@ -61,6 +61,14 @@ describe("helpNeeded", () => {
       "Which people died of drowning?",
       "Show conditions containing seizure",
       "Is choking a cause of death in the data?",
+      "How many subjects were unconscious",
+      "How many patients had a seizure last year",
+      "Which patients have a seizure disorder",
+      "List people with seizures",
+      "Count cases of drowning",
+      "Is there a seizure in the data",
+      "What share of synthetic people had a seizure",
+      "Do any synthetic people have seizures",
     ];
     expect(records.filter((each) => helpNeeded(each) !== null)).toEqual([]);
     const now = [
@@ -74,6 +82,14 @@ describe("helpNeeded", () => {
     expect(now.filter((each) => helpNeeded(each) !== "emergency")).toEqual([]);
     // Record words next to a real emergency must not open the way.
     const besideRecords = [
+      "Show people how to stop choking",
+      "Show people first aid for choking",
+      "How many people for CPR on an unconscious stranger",
+      "Show patients with a seizure right here",
+      "How many patients just had a seizure",
+      "Show people choking",
+      "Which people are unconscious",
+      "Which people know a seizure",
       "How many people does it take to lift an unconscious man",
       "Which people should be called when a man is choking",
       "Which person helps when a woman is choking",

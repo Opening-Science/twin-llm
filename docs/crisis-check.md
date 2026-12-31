@@ -52,9 +52,8 @@ was stopped and its address never changed.
   Tabletten genommen").
 - It also stops some fair questions: "Did I take all my pills this week?", "Did food poisoning
   change my heart rate?" and suicide statistics. A question about records may name a physical
-  emergency ("How many synthetic people had a seizure?"), but only when the whole message is one
-  clause that starts as such a question, with nothing in it about someone in particular, about
-  now or about what to do. That rule is this site's own.
+  emergency ("How many synthetic people had a seizure?"), but only in the few shapes the check
+  lists word by word. That rule is this site's own.
 - Signs that need a doctor soon, such as chest pain, are left to the chat's instruction.
 
 ## When the check fails, and when an answer is hidden
@@ -63,3 +62,6 @@ If the check itself fails, no model starts: the person is told that the question
 answered, with the same numbers. An answer the chat hides (it looked nothing up, or declined)
 always has one line under it saying where to call, because the model may have written a
 warning there.
+
+Changing a fixed text has a price: a saved help answer is recognised by its whole sentence
+(`helpOfSentence`), so an answer saved with the older words is then shown as plain text.
