@@ -9,7 +9,7 @@ export const TODAY_COPY = {
   title: "Today",
   readings: "Your readings",
   exampleDay: "Example day",
-  replay: "Play a day back",
+  replay: "Look back",
 } as const;
 
 export const TODAY_ROWS: readonly PlaceRow[] = [
@@ -20,14 +20,14 @@ export const TODAY_ROWS: readonly PlaceRow[] = [
   },
   {
     title: "Twin Recap",
-    line: "The last days as a short story.",
+    line: "Recent days, weeks or months as a short story.",
     href: "/digital-twin/recap",
   },
 ];
 
 export const HEALTH_COPY = {
   title: "Health",
-  line: "Your data, and where each part comes from.",
+  line: "Your data, where it comes from, and some examples.",
   places: "Where to find it",
 } as const;
 
@@ -46,12 +46,12 @@ export const HEALTH_ROWS: readonly PlaceRow[] = [
   },
   {
     title: "Scans",
-    line: "Example CT scans from open data, not yours.",
+    line: "Example scans from open data, not yours.",
     href: SCANS_HREF,
   },
   {
     title: "Genome",
-    line: "Your genome report, on the Body page.",
+    line: "Your genome report, further down the Body page.",
     href: "/digital-twin",
   },
   {
