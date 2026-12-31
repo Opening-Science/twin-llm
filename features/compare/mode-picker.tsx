@@ -26,6 +26,7 @@ import {
   plainModelRows,
   LIMIT_REASON,
   READS_IMAGES,
+  rowReadsImages,
   rowSubline,
   setCompareModel,
   setMode,
@@ -110,8 +111,12 @@ const RowBox = ({
         <span className="min-w-0 flex-1">
           <span className="block truncate">{row.name}</span>
           {/* What tells two rows apart: a model's id or vendor and whether it reads images, a specialist's model and tools. */}
-          <span className="text-caption text-muted-foreground block truncate font-normal">
-            {rowSubline(row)}
+          <span className="text-caption text-muted-foreground flex font-normal">
+            <span className="truncate">{rowSubline(row)}</span>
+            {/* Never shortened: a long id gives way to it. */}
+            {rowReadsImages(row) ? (
+              <span className="shrink-0 whitespace-pre">{` · ${READS_IMAGES}`}</span>
+            ) : null}
           </span>
           {reason === null || atLimit ? null : (
             <span id={reasonId} className="text-caption block font-normal">

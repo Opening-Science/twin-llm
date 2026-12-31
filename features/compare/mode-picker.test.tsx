@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { READS_IMAGES } from "./chat-modes";
+import { initialModeState, READS_IMAGES, setMode } from "./chat-modes";
 import {
   type ChoiceEvent,
   choiceStep,
@@ -11,6 +11,7 @@ import {
   movesChoice,
   ModelChoice,
   ModelFacePanel,
+  ModePanel,
   OpenFace,
 } from "./mode-picker";
 
@@ -238,5 +239,37 @@ describe("the focus after a model is picked", () => {
       group: "compare agent:sleep",
     });
     expect(html).toContain('data-model-group="compare agent:sleep"');
+  });
+});
+
+describe("the mark that a model reads images", () => {
+  test("stands outside the line that is shortened, so a long id cannot hide it", () => {
+    const id = "twinllm-qwen3-vl-4b-pilot2-lastturn-instruct:q4_K_M";
+    const context = {
+      catalog: [
+        {
+          id,
+          name: "TwinLLM synthetic",
+          provider: "Ollama",
+          providerId: "ollama",
+          contextTokens: 32_000,
+          vision: true as const,
+        },
+      ],
+      incognito: false,
+      localModelIds: [id],
+    };
+    const html = renderToStaticMarkup(
+      createElement(ModePanel, {
+        state: setMode(initialModeState(context, null), "basic"),
+        context,
+        prompt: "",
+        onChange: () => undefined,
+        onNested: () => undefined,
+      }),
+    );
+    expect(html).toContain(
+      `<span class="truncate">${id}</span><span class="shrink-0 whitespace-pre"> · ${READS_IMAGES}</span>`,
+    );
   });
 });

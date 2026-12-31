@@ -141,17 +141,20 @@ export const READS_IMAGES = "Reads images";
 /**
  * The small line under a picker row: what a specialist runs on and with
  * which tools ("on Qwen3 8B · /sleep tools"; General has no skill, so the
- * chat's own tools), and a model's id or vendor, with whether it can read
- * images.
+ * chat's own tools), and a model's id or vendor. Whether a model reads images
+ * stands after it (`rowReadsImages`), apart, so a long id cannot hide it.
  */
 export const rowSubline = (row: CatalogModel): string => {
   if (row.id === AUTO_MODEL_ID) return "Picks an agent for each question.";
   if (row.agent !== undefined) {
     return `on ${row.agent.baseModelName} · ${specialistTools(row) ?? ""}`;
   }
-  const source = friendlyModelName(row.id) === null ? row.provider : row.id;
-  return row.vision === true ? `${source} · ${READS_IMAGES}` : source;
+  return friendlyModelName(row.id) === null ? row.provider : row.id;
 };
+
+/** Whether a row carries the "Reads images" mark: a plain model that can, never Auto or a specialist. */
+export const rowReadsImages = (row: CatalogModel): boolean =>
+  row.vision === true && row.agent === undefined && row.id !== AUTO_MODEL_ID;
 
 /** A specialist's tools as the picker names them, or null for a plain model. */
 export const specialistTools = (row: CatalogModel): string | null =>

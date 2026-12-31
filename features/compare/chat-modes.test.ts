@@ -22,7 +22,7 @@ import {
   offeredModes,
   pickedModels,
   pickerFooter,
-  READS_IMAGES,
+  rowReadsImages,
   rowSubline,
   setCompareModel,
   setMode,
@@ -449,8 +449,11 @@ describe("each row names its model and tools (#610)", () => {
   });
 
   test("a model that lists vision says it reads images; one that does not says nothing", () => {
-    expect(rowSubline({ ...SMALL, vision: true })).toBe(`Ollama · ${READS_IMAGES}`);
-    expect(rowSubline(SMALL)).not.toContain(READS_IMAGES);
+    const seeing = { ...SMALL, vision: true as const };
+    expect(rowReadsImages(seeing)).toBe(true);
+    expect(rowReadsImages(SMALL)).toBe(false);
+    expect(rowReadsImages(agent("sleep", "Sleep", seeing, "sleep"))).toBe(false);
+    expect(rowSubline(seeing)).toBe("Ollama");
   });
 
   test("a specialist's models carry the same mark", () => {

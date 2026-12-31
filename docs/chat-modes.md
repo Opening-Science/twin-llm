@@ -217,7 +217,7 @@ wearable also show as a chip above the bar:
   choice, and an Add a specialist button, for Compare the specialists and models as
   checkboxes. A ticked row is Medium and an unticked one muted. Under each name a
   Caption line tells rows apart (`rowSubline`): a model's id or vendor, with "Reads
-  images" when Ollama lists the `vision` capability for it (a specialist's model choice
+  images" after it, never shortened, when Ollama lists the `vision` capability for it (a specialist's model choice
   and "Change model" show the same words; a model without them may still have the
   capability, since an older server does not report it), and for a
   specialist the model it runs on and its tools ("on Qwen3 8B · /sleep tools", "chat
