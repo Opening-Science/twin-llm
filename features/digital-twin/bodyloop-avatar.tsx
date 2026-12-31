@@ -167,6 +167,8 @@ import {
   type TwinLink,
 } from "./twin-link";
 import { mergeScanRows, orderScans, pickDefaultScan } from "./scan-default";
+import { type ScanDeleteOutcome } from "./scan-delete";
+import { ScanDeleteButton } from "./scan-delete-button";
 import { initialAutoRotate } from "./scan-materials";
 import { useTwinPalette } from "./use-twin-palette";
 import { HeartFocus, type CameraFocusRequest } from "./heart-focus";
@@ -539,6 +541,11 @@ export const BodyLoopAvatar = ({
   >([]);
   const [savingDefault, setSavingDefault] = useState(false);
   const [defaultError, setDefaultError] = useState(false);
+  /** What came of the last delete, kept with its person: the scan itself is gone. */
+  const [scanDeleted, setScanDeleted] = useState<Readonly<{
+    subjectId: string;
+    outcome: ScanDeleteOutcome;
+  }> | null>(null);
   // A sync by hand: running (the buttons wait), and the last failure with the
   // person and scan it was for, shown only while both are on screen.
   const [syncing, setSyncing] = useState(false);
@@ -835,6 +842,8 @@ export const BodyLoopAvatar = ({
     subjectId.length > 0 &&
     selectedScan !== undefined &&
     (isPinned || selectedScan.synced);
+  const deleteAction =
+    preview === undefined && subjectId.length > 0 && snapshot !== undefined;
 
   // After a sync or an import: the subject's scans and snapshots read again.
   const reloadScanLists = async (forSubject: string) => {
@@ -904,6 +913,7 @@ export const BodyLoopAvatar = ({
     setSyncing(true);
     setSyncFailure(null);
     setSyncModel(null);
+    setScanDeleted(null);
     void syncScan(forSubject, forScan)
       .then((result) => {
         if (!result.ok) {
@@ -919,6 +929,24 @@ export const BodyLoopAvatar = ({
         if (shownSubject.current === forSubject) void reloadScanLists(forSubject);
       })
       .finally(() => setSyncing(false));
+  };
+  const onScanDeleted = (
+    forSubject: string,
+    forScan: number,
+    outcome: ScanDeleteOutcome,
+  ) => {
+    setScanDeleted({ subjectId: forSubject, outcome });
+    if (!outcome.gone) return;
+    setSubjects((rows) =>
+      rows.map((row) =>
+        row.id === forSubject && row.defaultViatarId === forScan
+          ? { ...row, defaultViatarId: null }
+          : row,
+      ),
+    );
+    if (shownSubject.current !== forSubject) return;
+    setViatarId((current) => (current === String(forScan) ? "" : current));
+    void reloadScanLists(forSubject);
   };
   const shownSyncFailure = syncFailureFor(syncFailure, subjectId, selectedViatar);
   const shownSyncModel = syncModelFor(syncModel, subjectId, selectedViatar);
@@ -2558,7 +2586,7 @@ export const BodyLoopAvatar = ({
               onChanged={() => setVitalsRefresh((n) => n + 1)}
             />
           ) : null}
-          {scannerActions || defaultActions ? (
+          {scannerActions || defaultActions || deleteAction ? (
             <div className="mt-3 flex flex-wrap gap-2">
               {scannerActions ? (
                 <Button disabled={autoSyncing > 0 || syncing} onClick={syncNow}>
@@ -2572,6 +2600,16 @@ export const BodyLoopAvatar = ({
                 >
                   {isPinned ? SCAN_CLEAR_DEFAULT : SCAN_SET_DEFAULT}
                 </Button>
+              ) : null}
+              {deleteAction ? (
+                <ScanDeleteButton
+                  key={scanKey}
+                  subjectId={subjectId}
+                  viatarId={selectedViatar}
+                  fromScanner={subjectKind === "scanner"}
+                  disabled={syncing || autoSyncing > 0}
+                  onDone={(outcome) => onScanDeleted(subjectId, selectedViatar, outcome)}
+                />
               ) : null}
             </div>
           ) : null}
@@ -2614,6 +2652,14 @@ export const BodyLoopAvatar = ({
                 </Button>
               ) : null}
             </div>
+          ) : null}
+          {scanDeleted?.subjectId === subjectId ? (
+            <p
+              role={scanDeleted.outcome.gone ? "status" : "alert"}
+              className="text-muted-foreground mt-2 text-xs"
+            >
+              {scanDeleted.outcome.text}
+            </p>
           ) : null}
           {defaultError ? (
             <p className="text-muted-foreground mt-2 text-xs">{SCAN_DEFAULT_FAILED}</p>

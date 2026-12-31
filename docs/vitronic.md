@@ -148,6 +148,7 @@ reported to VUSE XR.
 - `GET /api/vitronic/subjects/:id/scans` — all viatars for that subject's `probandId`: `{ viatarId, crtime, synced, incomplete, presetName }[]`. `synced` is true only for a **complete** snapshot (scanner: glb + markers column present; file: glb or measurements). Incomplete rows (legacy sync with no mesh / null markers) set `incomplete`. Stored file-only snapshots are included when they are not on the live list. Stored-only rows take their `crtime` from the scan day (`summary.window.startDate`, a bare date), falling back to the save time when that day is unknown; same-day rows order newest first by scan number. Scanner scans expose Sync / Sync again / Re-sync; Re-sync upserts `(subjectId, viatarId)`. The live listing is best-effort: if the scanner is unreachable or does not answer within 4 s (`LIVE_SCAN_LIST_TIMEOUT_MS`), the route returns the stored snapshots only, so stored scans open with the scanner off the network.
 - `GET /api/vitronic/subjects/:id/snapshots` — stored snapshots for the viewer
 - `PUT /api/vitronic/subjects/:id/default` — `{ viatarId }` pins the scan the viewer opens first; `{ viatarId: null }` clears it. Only a stored snapshot of the actor's own subject can be pinned (404 otherwise). Audited as `vitronic.subjects.default` (subject id and scan number only) before the write, so a failed append changes nothing
+- `DELETE /api/vitronic/subjects/:id/scans/:viatarId` — deletes one stored scan (see [Deleting a scan](#deleting-a-scan)); 404 for one that is not stored or not the actor's own, 423 while locked
 - `POST /api/vitronic/subjects/:id/sync` — live GET per (subject, viatar); 404 when the subject is not the actor's own
 - `POST /api/vitronic/subjects/:id/files` — file ingest for that subject (glb-only allowed)
 - `POST /api/vitronic/sync` — empty body: isSelf newest scan; optional `{ probandId }` corrects the key atomically with the first successful scanner import; measurements JSON requires `subjectId`
@@ -167,6 +168,28 @@ reported to VUSE XR.
   `fhirBundle` null, `glbSha256`, `glbModelName`
 - Disk: gitignored `data/vitronic/<userId>/<sha256>.glb` (override with
   `VITRONIC_DATA_DIR`)
+
+## Deleting a scan
+
+**Delete scan** under the scan picker, with five seconds of Undo
+(`features/vitronic/delete-scan.ts`). In this order:
+
+1. The 3D model file is removed, sealed or plain, and looked for again. If it is
+   still there the delete stops, the scan stays listed and the page says so. A
+   file that another of the owner's scans uses stays until the last of them goes.
+2. In one transaction: the row (measurements, landmarks), the viewer's pin on it,
+   and the log entry `vitronic.scan.delete` (subject id and scan number, hashed).
+
+Where the scanner knows the person, the scan's number is kept in
+`vitronic_subjects.removedViatarIds`, so the automatic sync leaves it alone. The
+picker shows it as `deleted here`; **Sync this scan** brings it back. **Sync** in
+Connectors fetches Self's newest scan and a scanner set to upload sends its own, so
+both can store a deleted scan again.
+
+Not reached: the scanner's own copy, the file it was imported from, earlier
+backups (Time Machine, `pg_dump`) and numbers already quoted in a chat. A re-sync
+that brings a new model removes the earlier file; files left by re-syncs before
+this change are not cleaned up.
 
 ## Chat vs Digital Twin
 
