@@ -297,7 +297,8 @@ never repeated. Codes (`answer_class`, reasons, `next_step`) are never shown.
   uncertainty statement are not shown, only the banner and the data basis.
 - Declined banner: `TwinLLM doesn't diagnose, or decide about treatment, doses or medicines. A doctor can help with that.`
   Shown instead of the abstain and guideline banners. The model's reply text
-  is withheld, as for an abstained answer.
+  is withheld, as for an abstained answer. The chat's panel starts folded and leaves out
+  the uncertainty and next-step lines, since this banner already says them.
 - Guideline-only banner: `This answer uses published guidelines only, not your data.`
 - Guideline references: `Published guideline passage as reference material, not a statement about this person.`
 - Population context: `Population estimate (IHME GBD 2021), not a statement about this person.`
