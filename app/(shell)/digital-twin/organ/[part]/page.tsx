@@ -62,7 +62,7 @@ export default async function OrganPage({
           model={model}
           atlasId={id}
           demoPerson={dataMode() !== "personal"}
-          regionsUrl={ref.key === "brain" ? await brainRegionsUrl(id) : null}
+          regionsUrl={model.ref.key === "brain" ? await brainRegionsUrl(id) : null}
         />
       );
     }
