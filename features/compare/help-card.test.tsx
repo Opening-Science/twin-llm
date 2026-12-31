@@ -30,6 +30,20 @@ describe("the help card", () => {
   });
 });
 
+describe("where the help card lands", () => {
+  test("its heading stays clear of the top bar when it scrolls into view", () => {
+    const html = renderToStaticMarkup(
+      createElement(HelpCard, {
+        kind: "crisis",
+        stays: true,
+        aloud: false,
+        onNewChat: () => undefined,
+      }),
+    );
+    expect(html).toMatch(/<section[^>]*class="[^"]*scroll-mt-16/);
+  });
+});
+
 describe("before a question is sent", () => {
   const asked = (...prompts: string[]) => prompts.map((prompt) => ({ prompt }));
 

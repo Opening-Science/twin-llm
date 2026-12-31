@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   useId,
   useLayoutEffect,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -189,6 +190,7 @@ export const PromptBar = ({
   synthetic,
   lastTurnModelIds,
   initialEffort,
+  startFocused,
   showSuggestions,
   sending,
   streaming,
@@ -216,6 +218,8 @@ export const PromptBar = ({
   synthetic: boolean;
   lastTurnModelIds: readonly string[] | null;
   initialEffort: EffortLevel;
+  /** Takes the cursor once, when the bar appears. */
+  startFocused: boolean;
   showSuggestions: boolean;
   sending: boolean;
   streaming: boolean;
@@ -230,6 +234,9 @@ export const PromptBar = ({
 }>) => {
   const router = useRouter();
   const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (startFocused) box.current?.focus();
+  }, [startFocused]);
   const filePicker = useRef<HTMLInputElement>(null);
   const hintId = useId();
   const labelId = useId();

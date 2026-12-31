@@ -59,6 +59,8 @@ export type CompareScreenProps = Readonly<
     uncheckedAnswers?: UncheckedAnswers;
     /** Starts an empty chat in place; a saved thread goes to `/` instead. */
     onNewChat?: () => void;
+    /** Opens with the cursor in the prompt, after the help card's New chat. */
+    startInPrompt?: boolean;
   } & ChatSettings
 >;
 
@@ -88,6 +90,7 @@ export const CompareScreen = ({
   dataMode,
   bodyLoopConfigured,
   onNewChat,
+  startInPrompt = false,
 }: CompareScreenProps) => {
   const router = useRouter();
   const [uncheckedAnswers, setUncheckedAnswers] =
@@ -286,6 +289,7 @@ export const CompareScreen = ({
               synthetic={dataMode === "synthetic"}
               lastTurnModelIds={lastTurnModelIds(initialTurns)}
               initialEffort={lastTurnEffort(initialTurns)}
+              startFocused={startInPrompt}
               showSuggestions={turns.length === 0 && help === null}
               sending={conversation.sending}
               streaming={conversation.streaming}

@@ -14,12 +14,13 @@ import { HOME, nextGeneration } from "./screen-rules";
  * Answers still streaming in the previous one are left to finish on the
  * server and show when that thread is reopened. A question stopped for help
  * never moved the address, so its New chat button asks for the next
- * generation itself.
+ * generation itself, and that one starts with the cursor in the prompt: the
+ * pressed button went away with the old chat.
  */
 
 export type NewChatScreenProps = Omit<
   CompareScreenProps,
-  "threadId" | "initialTurns" | "onNewChat"
+  "threadId" | "initialTurns" | "onNewChat" | "startInPrompt"
 >;
 
 export const NewChatScreen = (props: NewChatScreenProps) => {
@@ -27,13 +28,22 @@ export const NewChatScreen = (props: NewChatScreenProps) => {
   const router = useRouter();
   const [seenPath, setSeenPath] = useState(pathname);
   const [generation, setGeneration] = useState(0);
+  const [askedFor, setAskedFor] = useState<number | null>(null);
   if (seenPath !== pathname) {
     setSeenPath(pathname);
     setGeneration(nextGeneration(generation, seenPath, pathname));
   }
   const newChat = () => {
+    setAskedFor(generation + 1);
     if (pathname === HOME) setGeneration(generation + 1);
     else router.push(HOME);
   };
-  return <CompareScreen key={generation} {...props} onNewChat={newChat} />;
+  return (
+    <CompareScreen
+      key={generation}
+      {...props}
+      onNewChat={newChat}
+      startInPrompt={generation === askedFor}
+    />
+  );
 };
