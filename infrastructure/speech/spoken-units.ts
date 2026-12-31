@@ -4,8 +4,8 @@ import type { SpeechLanguage } from "./contract";
  * Numbers and units as a voice should say them (#616). A speech engine reads
  * "58 bpm" letter by letter and "118/76" as a fraction, so after a number a
  * unit becomes words, a range becomes "to" ("bis"), a blood pressure becomes
- * "over" ("zu"), and German gets a decimal comma (not in a date or clock
- * time). Only a unit right after a number is touched, so words in the text
+ * "over" ("zu"), an English clock time becomes "3 AM", and German gets a
+ * decimal comma (not in a date or clock time). Only a unit right after a number is touched, so words in the text
  * stay as they are. Pure.
  */
 
@@ -117,6 +117,27 @@ const decimalCommas = (text: string): string =>
     return clock ? number : number.replace(".", ",");
   });
 
+/** "03:00" or "22:45", not a length ("07:30 h"), a time with seconds or part of a timestamp. */
+const CLOCK_24 =
+  /(?<![\w:.,+-])([01]\d|2[0-3]):([0-5]\d)(?![\w:]|[.,]\d|\s?(?:h|hours?|min|minutes?)\b)(?:\s?([ap])\.?m\b)?/gi;
+
+/** English voices read "03:00" digit by digit; "3 AM" is what they expect. */
+const clockWords = (text: string): string =>
+  text.replace(
+    CLOCK_24,
+    (_match, hours: string, minutes: string, half: string | undefined) => {
+      const hour = Number(hours);
+      if (half === undefined && minutes === "00" && hour % 12 === 0) {
+        return hour === 0 ? "midnight" : "noon";
+      }
+      const said =
+        minutes === "00" ? `${hour % 12 || 12}` : `${hour % 12 || 12}:${minutes}`;
+      const part =
+        half === undefined ? (hour < 12 ? "AM" : "PM") : `${half.toUpperCase()}M`;
+      return `${said} ${part}`;
+    },
+  );
+
 export const spokenUnits = (text: string, language: SpeechLanguage): string => {
   const over = language === "de" ? "zu" : "over";
   const to = language === "de" ? "bis" : "to";
@@ -129,5 +150,5 @@ export const spokenUnits = (text: string, language: SpeechLanguage): string => {
       `$1 ${to} $2`,
     );
   const units = withUnits(shaped, language);
-  return language === "de" ? decimalCommas(units) : units;
+  return language === "de" ? decimalCommas(units) : clockWords(units);
 };

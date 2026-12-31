@@ -53,6 +53,21 @@ describe("spokenUnits", () => {
     );
   });
 
+  test("an English clock time is said as one", () => {
+    expect(
+      spokenUnits("Lowest at 03:00, from 22:45–06:05, then 12:30 and 00:15.", "en"),
+    ).toBe("Lowest at 3 AM, from 10:45 PM to 6:05 AM, then 12:30 PM and 12:15 AM.");
+    expect(spokenUnits("From 00:00 to 12:00, up at 07:00 am. Then rest.", "en")).toBe(
+      "From midnight to noon, up at 7 AM. Then rest.",
+    );
+  });
+
+  test("a length of time, seconds and a timestamp are not clock times", () => {
+    const text = "Slept 07:30 hours, ran 00:42:10, noted 2026-11-18T03:00, ratio 3:10";
+    expect(spokenUnits(text, "en")).toBe(text);
+    expect(spokenUnits("Um 03:00 Uhr", "de")).toBe("Um 03:00 Uhr");
+  });
+
   test("exactly 1 takes the singular", () => {
     expect(spokenUnits("1 h, 1 min, 1 kcal, 1 bpm and 1.5 h, 21 h", "en")).toBe(
       "1 hour, 1 minute, 1 kilocalorie, 1 beat per minute and 1.5 hours, 21 hours",
