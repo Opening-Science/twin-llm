@@ -99,6 +99,10 @@ describe("an audit event's name in plain words", () => {
     });
     expect(describeAccess("genome.thread.export_refused").group).toBe("Refused");
     expect(describeAccess("vitronic.write.refused").group).toBe("Refused");
+    expect(describeAccess("vitronic.scan.delete")).toMatchObject({
+      group: "Changed",
+      what: "Body scan deleted",
+    });
     expect(describeAccess("vault.locked.skip.bodyloop-upload")).toEqual({
       group: "Refused",
       who: "This app",

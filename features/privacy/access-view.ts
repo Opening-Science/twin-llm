@@ -267,6 +267,7 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
   "genome.report.store": { group: "Changed", who: APP, what: "Genome report stored" },
   "vitronic.sync": { group: "Changed", who: APP, what: "Body scan sync" },
   "vitronic.import": { group: "Changed", who: PERSON, what: "Body scan imported" },
+  "vitronic.scan.delete": { group: "Changed", who: PERSON, what: "Body scan deleted" },
   "gbd.import": { group: "Changed", who: PERSON, what: "Population data imported" },
   "gbd.delete": { group: "Changed", who: PERSON, what: "Population data deleted" },
   // Population figures imported on this machine: a look-up, no read of the person's data.

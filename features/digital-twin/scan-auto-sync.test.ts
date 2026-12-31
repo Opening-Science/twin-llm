@@ -38,6 +38,13 @@ describe("scansToAutoSync", () => {
     ).toEqual([4, 2]);
   });
 
+  test("a scan deleted here is left alone, however new it is", () => {
+    const deleted = { ...scan(8, ago(60 * 1000), "missing"), removed: true };
+    expect(scansToAutoSync([deleted, scan(9, ago(60 * 1000), "missing")], NOW)).toEqual([
+      9,
+    ]);
+  });
+
   test("an incomplete scan is fetched again only while it is under an hour old", () => {
     expect(
       scansToAutoSync(
