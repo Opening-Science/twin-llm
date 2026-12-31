@@ -213,10 +213,10 @@ date such as 2026-11-18, stay as they are. It is read in pieces of whole sentenc
 
 With a [local voice](#a-local-voice-of-your-own-optional) in the sidecar, each piece goes to
 `POST /api/voice/speak` and is played as it comes back, the next one asked for meanwhile
-(`infrastructure/speech/local-speech.ts`). A piece that fails, takes over 5 seconds or may
-not be played goes to the browser's voice with everything after it, so the voice can change
-partway. Pieces read to their end are not repeated; one whose sound breaks off is read again
-from its beginning, so no words are lost.
+(`infrastructure/speech/local-speech.ts`). A piece that fails, keeps the listener waiting in
+silence for over 5 seconds or may not be played goes to the browser's voice with everything
+after it, so the voice can change partway. Pieces read to their end are not repeated; one
+whose sound breaks off is read again from its beginning, so no words are lost.
 
 Without one, the browser's own voices read (the Web Speech API,
 `infrastructure/speech/browser-speech.ts`), and nothing goes to the sidecar. Only a

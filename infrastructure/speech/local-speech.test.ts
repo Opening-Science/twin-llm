@@ -29,7 +29,7 @@ describe("localSpeechSound", () => {
     expect(sent).toEqual([{ text: "Guten Tag.", language: "de" }]);
   });
 
-  test("a refusal, a lost connection and a slow answer are all no sound", async () => {
+  test("a refusal, a lost connection and a piece given up on are all no sound", async () => {
     fetchWith(() => Promise.resolve(new Response("", { status: 502 })));
     expect(await localSpeechSound("Hi.", "en", live())).toBeNull();
     fetchWith(() => Promise.reject(new TypeError("down")));
@@ -40,7 +40,7 @@ describe("localSpeechSound", () => {
           signal?.addEventListener("abort", () => reject(new Error("aborted"))),
         ),
     );
-    expect(await localSpeechSound("Hi.", "en", live(), 5)).toBeNull();
+    expect(await localSpeechSound("Hi.", "en", AbortSignal.timeout(5))).toBeNull();
   });
 });
 
@@ -99,6 +99,41 @@ describe("readPieces", () => {
     const { unread, log } = reading({ stopAt: "One." });
     expect(await unread).toEqual([]);
     expect(log).not.toContain("play Two.");
+  });
+});
+
+/** Two pieces; the second takes `makeMs`, the first plays for `playMs`, the listener waits 60 ms. */
+const slowSecond = (makeMs: number, playMs: number) => {
+  const played: string[] = [];
+  const unread = readPieces({
+    pieces: ["One.", "Two."],
+    sound: (piece, signal) =>
+      new Promise((resolve) => {
+        signal.addEventListener("abort", () => resolve(null));
+        setTimeout(() => resolve(new Blob([piece])), piece === "Two." ? makeMs : 0);
+      }),
+    play: async (sound) => {
+      played.push(await sound.text());
+      await Bun.sleep(playMs);
+    },
+    signal: live(),
+    onFirstWords: () => undefined,
+    waitMs: 60,
+  });
+  return { unread, played };
+};
+
+describe("waiting for the next piece", () => {
+  test("time spent while the piece before it plays does not count", async () => {
+    const { unread, played } = slowSecond(150, 150);
+    expect(await unread).toEqual([]);
+    expect(played).toEqual(["One.", "Two."]);
+  });
+
+  test("too long a silence gives it to the browser and asks no more", async () => {
+    const { unread, played } = slowSecond(2000, 10);
+    expect(await unread).toEqual(["Two."]);
+    expect(played).toEqual(["One."]);
   });
 });
 

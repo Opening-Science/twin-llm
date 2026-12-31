@@ -99,7 +99,7 @@ export const useSpeechPlayer = (serviceSpeaks: boolean): SpeechPlayer => {
         const unread = serviceSpeaks
           ? await readPieces({
               pieces: chunks,
-              sound: (piece) => localSpeechSound(piece, language, signal),
+              sound: (piece, asking) => localSpeechSound(piece, language, asking),
               play: (sound, onStart) => playSound(sound, signal, onStart),
               signal,
               onFirstWords,

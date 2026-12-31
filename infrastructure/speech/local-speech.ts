@@ -8,22 +8,21 @@ import type { SpeechLanguage } from "./contract";
  * or played, reading stops and the caller goes on with the browser's voice.
  */
 
-/** How long one piece may take before the browser's voice reads instead. */
+/** How long a listener waits in silence for a piece before the browser's voice reads instead. */
 export const LOCAL_SPEECH_WAIT_MS = 5000;
 
-/** One piece as sound; null when the service has no voice, fails or is too slow. */
+/** One piece as sound; null when the service has no voice, fails or is given up on. */
 export const localSpeechSound = async (
   text: string,
   language: SpeechLanguage,
   signal: AbortSignal,
-  waitMs: number = LOCAL_SPEECH_WAIT_MS,
 ): Promise<Blob | null> => {
   try {
     const response = await fetch("/api/voice/speak", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ text, language }),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(waitMs)]),
+      signal,
     });
     return response.ok ? await response.blob() : null;
   } catch {
@@ -70,17 +69,19 @@ export const playSound = (
 
 type ReadPieces = Readonly<{
   pieces: readonly string[];
-  /** Never rejects: null is a piece without sound. */
-  sound: (piece: string) => Promise<Blob | null>;
+  /** Never rejects: null is a piece without sound, also once its signal aborts. */
+  sound: (piece: string, signal: AbortSignal) => Promise<Blob | null>;
   play: (sound: Blob, onStart: () => void) => Promise<void>;
   signal: AbortSignal;
   /** Runs once, when the first piece is heard. */
   onFirstWords: () => void;
+  waitMs?: number;
 }>;
 
 /**
  * Reads the pieces in order and returns those it could not, for the browser's
- * voice: none when all were read, or when the reading was stopped.
+ * voice: none when all were read, or when the reading was stopped. A piece may
+ * take longer than `waitMs` while the one before it plays; only silence counts.
  */
 export const readPieces = async ({
   pieces,
@@ -88,24 +89,30 @@ export const readPieces = async ({
   play,
   signal,
   onFirstWords,
+  waitMs = LOCAL_SPEECH_WAIT_MS,
 }: ReadPieces): Promise<readonly string[]> => {
+  const givenUp = new AbortController();
+  const asking = AbortSignal.any([signal, givenUp.signal]);
   const readFrom = async (
     index: number,
     made: Promise<Blob | null>,
   ): Promise<readonly string[]> => {
+    const silence = setTimeout(() => givenUp.abort(), waitMs);
     const wav = await made;
+    clearTimeout(silence);
     if (signal.aborted) return [];
     if (wav === null) return pieces.slice(index);
     const following = pieces[index + 1];
-    const next = following === undefined ? null : sound(following);
+    const next = following === undefined ? null : sound(following, asking);
     try {
       await play(wav, index === 0 ? onFirstWords : () => undefined);
     } catch {
+      givenUp.abort();
       return signal.aborted ? [] : pieces.slice(index);
     }
     if (signal.aborted || next === null) return [];
     return readFrom(index + 1, next);
   };
   const first = pieces[0];
-  return first === undefined ? [] : readFrom(0, sound(first));
+  return first === undefined ? [] : readFrom(0, sound(first, asking));
 };
