@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { LOCALES } from "@/infrastructure/locale/locale";
 import { formatNumber } from "@/infrastructure/format-measure";
 
+import { MAIN_PAGES } from "./main-pages";
 import { SECTIONS } from "./sections";
 import { SHELL_COPY } from "./shell-copy";
 
@@ -32,6 +33,13 @@ describe("SHELL_COPY", () => {
       "Docs",
       "Get started",
     ]);
+  });
+
+  test("names the four main pages as the phones do, in order", () => {
+    const names = (locale: "en" | "de") =>
+      MAIN_PAGES.map((page) => SHELL_COPY[locale].mainPages[page]);
+    expect(names("en")).toEqual(["Today", "Body", "Ask", "Health"]);
+    expect(names("de")).toEqual(["Heute", "Körper", "Fragen", "Gesundheit"]);
   });
 
   test("German differs from English everywhere except names and loanwords", () => {
