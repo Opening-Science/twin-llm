@@ -31,15 +31,16 @@ shows Parts and this tab, since it has no scan.
   LOINC code and the English name.
 - A row shows the German name, the LOINC display up to its first bracket as the
   English name when it differs, the value and unit, the published range
-  ("Published range 44–150 mg/dL · Anchor v3", or "No published range in Anchor v3",
-  or "Published range depends on sex, age or timing" when no single interval fits),
+  ("Published range 44–150 mg/dL · Anchor v3", or "No range to compare with yet",
+  or "The published range depends on sex, age or timing" when no single interval fits),
   and with a value its position and the day it was measured. A unit that differs
   from the range's says so instead of a position.
 - **Other lab values:** between Anchor's systems and Vitals, one row for each lab
   value the chosen synthetic person's record holds that Anchor does not list
   (`lab:33914-3`, `lab:6299-2` …; "Lab values outside Anchor" below). A row appears only with a
-  reading. It shows the value in the unit it was recorded in, the day, and "Not in
-  Anchor v3 · no published range on file", never a position. The count line names
+  reading. It shows the value in the unit it was recorded in, the day with how
+  it was measured, and "No range to compare with yet" where none is kept here, never a
+  position then. An organ's page says that once, under its list. The count line names
   them apart: "14 with values · 67 in Anchor v3 · 1 other lab value · 2 vitals".
 - **Where values come from:** the Demo borrows a synthetic cohort person's labs
   (below), Synthetic person 1 by default. Self has no lab source yet, so it lists

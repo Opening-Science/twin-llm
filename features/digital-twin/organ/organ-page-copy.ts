@@ -2,21 +2,19 @@
 export const ORGAN_PAGE_COPY = {
   /** The way back to the Body page, whose name it is. */
   back: "Body",
-  /** Beside the person's name in the header: what kind of data the page shows. */
-  personKind: "synthetic data",
+  /** In the header until the person's name, which says it too, is read. */
+  personKind: "Synthetic data",
   personLabel: "Whose page this is",
   nearby: "Nearby",
   sides: "Sides",
   inPicture: "In this picture",
-  /** How many separate pieces of a part the picture draws. */
-  pieces: (count: number) => `${count} pieces`,
   reference: (organ: string) =>
     `Reference anatomy from a donor atlas, not your own ${organ}.`,
   /** The 3D view's name for a screen reader. */
   viewLabel: (organ: string) => `${organ}, reference anatomy in 3D. Drag to turn it.`,
   loading: "Loading the reference anatomy…",
-  failed: "The reference anatomy could not be loaded.",
-  needsWebgl: "The 3D view needs WebGL.",
+  failed: "The 3D model didn't load.",
+  needsWebgl: "Your browser can't show 3D here. Try another browser.",
   retry: "Try again",
   /** The list of names on the picture, for a screen reader. */
   namedParts: "Parts named in the picture",
@@ -33,26 +31,28 @@ export const ORGAN_PAGE_COPY = {
    * two halves are one shape, so nobody reads a difference between them.
    */
   areasNote:
-    "The atlas names small regions; this app sorts them into these areas. One half of this brain is a mirror copy of the other.",
+    "The atlas maps small regions, and TwinLLM groups them into these areas. One half of this brain is a mirror copy of the other.",
   licence: "CC BY 4.0",
   /** The panel beside the picture, named as the drawing names it. */
   yourData: "Your data",
   dataLoading: "Loading the values…",
-  dataNobody:
-    "No synthetic cohort is loaded on this machine, so there are no values to show.",
-  /** Whose values these are: a synthetic person's, as on Body. */
-  dataFrom: (person: string) => `Lab values and vitals from ${person}.`,
+  dataNobody: "No synthetic people are loaded yet, so there are no values to show.",
   /** The person chosen on Body is not among the people read here. */
-  dataUnknown:
-    "The person chosen on Body is not among the synthetic people loaded on this machine.",
+  dataUnknown: "The person you chose on Body isn't loaded here.",
   /** On a person's own install: their values are not on this page yet. */
-  dataOwn: "Your own values are not on this page yet.",
-  dataNone: (organ: string) =>
-    `No value in this person's record is linked to the ${organ} yet.`,
+  dataOwn: "Your own values aren't on this page yet.",
+  dataNone: (organ: string) => `No values for the ${organ} yet.`,
   /** Said once under the values where a line names the catalogue. */
   anchorNote:
-    "Anchor v3 is the Open Science Foundation's catalogue of lab markers and their published ranges.",
+    "Anchor v3 is the Open Science Foundation's list of lab markers and their published ranges.",
+  /** Once under the values, in place of a line under each that has no range. */
+  noRange: (values: number, without: number) =>
+    without < values
+      ? "Where no range is shown, there isn't one to compare with yet."
+      : values === 1
+        ? "There's no range to compare this with yet."
+        : "There are no ranges to compare these with yet.",
   /** A part picked on Body that the reference atlas here does not hold as a single part. */
   noPage:
-    "This part has no page of its own yet: the reference atlas here does not hold it as a single part.",
+    "This part doesn't have its own page yet, because the atlas doesn't show it as a single part.",
 } as const;
