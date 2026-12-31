@@ -44,6 +44,13 @@ export const NO_SCAN_BODY =
 export const brokenScan = (reason: string): string =>
   `This scan's description could not be read (${reason}), so it is not shown.`;
 
+/** While the person's "CT scans" switch is off. */
+export const SCANS_OFF_HEADING = "CT scans are off";
+export const SCANS_OFF_BODY =
+  "No scan is read or shown while they are off. The scans stay on this machine.";
+export const SCANS_OFF_LINK = "Turn them on in Settings";
+export const SCAN_FILES_OFF = "CT scans are switched off in Settings.";
+
 export const SCAN_FILE_NOT_FOUND = "This file is not part of an installed scan.";
 export const SCAN_FILE_MISMATCH =
   "This file does not match its checksum, so it is not shown.";

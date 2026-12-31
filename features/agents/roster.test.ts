@@ -8,6 +8,7 @@ import { type TurnSkill } from "@/infrastructure/skill-gate";
 import { toolDoes, toolTitle } from "@/infrastructure/tool-titles";
 
 import { AgentScreen } from "./agent-screen";
+import { RosterScreen } from "./roster-screen";
 
 import {
   answersText,
@@ -404,6 +405,33 @@ describe("rosterEntry", () => {
     expect(sleepSkill.tools.filter((tool) => shown.includes(toolTitle(tool)))).toEqual(
       [],
     );
+  });
+
+  test("both pages say so while the viewer's Specialists switch is off, and only then", () => {
+    const pages = (specialistsOff: boolean) => [
+      renderToStaticMarkup(
+        createElement(RosterScreen, {
+          entries: rosterEntries(input),
+          autoUsage: NO_USAGE,
+          routerScores: [],
+          note: null,
+          specialistsOff,
+        }),
+      ),
+      renderToStaticMarkup(
+        createElement(AgentScreen, {
+          entry: rosterEntry(agent("sleep"), input),
+          scores: [],
+          usageNote: null,
+          specialistsOff,
+        }),
+      ),
+    ];
+    for (const page of pages(true)) {
+      expect(page).toContain("Specialists are off, so none of them answers");
+      expect(page).toContain('href="/customize/settings"');
+    }
+    for (const page of pages(false)) expect(page).not.toContain("Specialists are off");
   });
 
   test("an agent the catalog leaves out is listed, not offered, with no base model", () => {

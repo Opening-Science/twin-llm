@@ -13,14 +13,11 @@ const Line = ({ width }: Readonly<{ width: string }>) => (
 const PromptBarPlaceholder = () => (
   <div className="bg-background/80 sticky bottom-0 mt-auto w-full px-4 pt-2 pb-3 backdrop-blur sm:px-6">
     <div className="mx-auto w-full max-w-(--page-wide)">
-      <div className="surface flex h-[6.5rem] flex-col justify-end gap-2 p-3">
-        <div className="flex items-center gap-2">
-          <div className="skeleton h-6 w-24 rounded-full" />
-          <div className="skeleton h-6 w-20 rounded-full" />
-          <div className="skeleton ml-auto size-8 rounded-lg" />
-        </div>
+      <div className="prompt-form surface flex items-center">
+        <div className="skeleton size-10 rounded-full" />
+        <div className="skeleton ml-2 h-3 w-28" />
+        <div className="skeleton ml-auto size-10 rounded-full" />
       </div>
-      <div className="skeleton mx-auto mt-2 h-2.5 w-56" />
     </div>
   </div>
 );

@@ -9,6 +9,7 @@ import { serverEnv } from "@/infrastructure/env";
 import { database } from "@/infrastructure/database";
 import { chatModelIsLocal } from "@/infrastructure/genome-gate";
 import { posthogServer } from "@/infrastructure/posthog";
+import { usageStatisticsAllowed } from "@/infrastructure/usage-statistics";
 import { append } from "@/packages/audit/append";
 
 import { createStreamModelResponse } from "./create-stream-model-response";
@@ -59,6 +60,8 @@ export const streamModelResponse = createStreamModelResponse({
       const client = posthogServer();
       const event = generationEvent(facts);
       if (client === null || event === null) return;
+      // The person's "Usage statistics" switch: off means no ledger row and no event.
+      if (!(await usageStatisticsAllowed(facts.distinctId))) return;
       // In the disclosure ledger (#140) first; a failed write drops the event.
       await recordDisclosure(
         telemetryDisclosure({

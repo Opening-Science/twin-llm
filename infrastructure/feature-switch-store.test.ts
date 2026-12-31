@@ -3,9 +3,11 @@ import { describe, expect, test } from "bun:test";
 import type { AppendInput } from "@/packages/audit/append";
 
 import {
+  changeFeatureChoice,
   featureAllowed,
   featureAllowedOnceRead,
   type FeatureStorePorts,
+  loadFeatureChoices,
   loadFeatureStores,
   saveFeatureChoices,
 } from "./feature-switch-store";
@@ -91,6 +93,18 @@ describe("the server check", () => {
     expect(visitor.reads).toEqual([]);
   });
 
+  test("usage statistics waits for a yes: nobody, no row and no choice are all off", async () => {
+    const asked = (userId: string | null, row: StoredFeatureRow | null) =>
+      featureAllowed(userId, "usage-statistics", {
+        ...ports(row),
+        limits: () => ({ localOnly: false, appMode: false }),
+      });
+    expect(await asked(null, null)).toBe(false);
+    expect(await asked("u1", null)).toBe(false);
+    expect(await asked("u1", { featureChoices: ["kiosk:off"] })).toBe(false);
+    expect(await asked("u1", { featureChoices: ["usage-statistics:on"] })).toBe(true);
+  });
+
   test("a failed read keeps personal data and lookups off, the rest as they were", async () => {
     const given = ports(new Error("down"));
     expect(await featureAllowed("u1", "oura", given)).toBe(false);
@@ -172,5 +186,80 @@ describe("saving the list of choices", () => {
       },
     );
     expect(stored).toEqual([["kiosk:off"]]);
+  });
+});
+
+describe("one switch changed on Settings", () => {
+  const change = async (
+    row: StoredFeatureRow | null | Error,
+    id: string,
+    on: boolean,
+    audit: () => Promise<unknown> = async () => undefined,
+  ) => {
+    const stored: string[][] = [];
+    const given = ports(row);
+    const result = await changeFeatureChoice(
+      { actor: "local", userId: "u1", id, on },
+      {
+        audit,
+        store: async (...written) => {
+          stored.push(written[1]);
+        },
+        findRow: given.findRow,
+        logError: given.logError,
+      },
+    );
+    return { result, stored, errors: given.errors };
+  };
+
+  test("is saved on top of what is stored now, and nothing else moves", async () => {
+    const { result, stored } = await change(
+      { featureChoices: ["kiosk:off"] },
+      "suggested-questions",
+      false,
+    );
+    expect(result).toEqual({ ok: true });
+    expect(stored).toEqual([["suggested-questions:off", "kiosk:off"]]);
+    expect((await change(null, "suggested-questions", true)).stored).toEqual([
+      ["suggested-questions:on"],
+    ]);
+  });
+
+  test("choices that cannot be read are not written over", async () => {
+    const { result, stored, errors } = await change(
+      new RangeError("database down"),
+      "suggested-questions",
+      false,
+    );
+    expect(result.ok).toBe(false);
+    expect(stored).toEqual([]);
+    expect(errors).toEqual(["[features] could not read feature choices RangeError"]);
+  });
+
+  test("no audit row, nothing stored", async () => {
+    const { result, stored } = await change(null, "suggested-questions", false, () =>
+      Promise.reject(new Error("audit down")),
+    );
+    expect(result.ok).toBe(false);
+    expect(stored).toEqual([]);
+  });
+
+  test("a switch that is unknown, not shown yet or held elsewhere is refused", async () => {
+    for (const id of ["gone", "kiosk", "guidelines"]) {
+      const { result, stored } = await change(null, id, false);
+      expect([id, result.ok]).toEqual([id, false]);
+      expect(stored).toEqual([]);
+    }
+  });
+
+  test("the pages read the choices, and a failed read is not a guess", async () => {
+    const off = ports({ featureChoices: ["suggested-questions:off"] });
+    expect(await loadFeatureChoices("u1", off.findRow)).toEqual({
+      "suggested-questions": false,
+    });
+    expect(await loadFeatureChoices("u1", ports(null).findRow)).toEqual({});
+    expect(loadFeatureChoices("u1", ports(new Error("down")).findRow)).rejects.toThrow(
+      "down",
+    );
   });
 });

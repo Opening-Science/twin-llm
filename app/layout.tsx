@@ -7,7 +7,8 @@ import { htmlLang } from "@/infrastructure/locale/locale";
 import { LocaleProvider } from "@/infrastructure/locale/locale-provider";
 import { serverLocale } from "@/infrastructure/locale/server-locale";
 import { ThemeProvider } from "@/features/theme/theme-provider";
-import { isClerkEnabled } from "@/infrastructure/public-env";
+import { browserAnalyticsConfig, isClerkEnabled } from "@/infrastructure/public-env";
+import { viewerAllowsUsageStatistics } from "@/infrastructure/usage-statistics";
 
 import "./globals.css";
 
@@ -36,6 +37,9 @@ export default async function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   const locale = await serverLocale();
+  // Asked only where the server is set up for browser statistics at all.
+  const statisticsAllowed =
+    browserAnalyticsConfig() !== null && (await viewerAllowsUsageStatistics());
   return (
     // The theme script sets the class on <html> before React hydrates.
     <html lang={htmlLang(locale)} suppressHydrationWarning className="h-full">
@@ -43,7 +47,7 @@ export default async function RootLayout({
         <ThemeProvider>
           <LocaleProvider locale={locale}>
             <WithAuth>
-              <PostHogProvider>{children}</PostHogProvider>
+              <PostHogProvider allowed={statisticsAllowed}>{children}</PostHogProvider>
             </WithAuth>
           </LocaleProvider>
         </ThemeProvider>

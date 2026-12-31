@@ -14,6 +14,7 @@ import type { TwinFocusId } from "@/packages/anatomy/twin-focus";
 import { isUnchecked } from "./answer-text";
 import type { ChatSettings, PromptSourceFacts, TurnState } from "./conversation";
 import { ConversationView } from "./conversation-view";
+import { listsNoSpecialist } from "./chat-modes";
 import { EmptyState, IncognitoBanner } from "./empty-state";
 import { outputEntriesOf, OutputsPanel, useOutputsMode } from "./outputs-panel";
 import { PersonLinksProvider } from "./person-link";
@@ -189,7 +190,11 @@ export const CompareScreen = ({
             ) : null}
             <div className="min-w-0 xl:col-start-1 xl:row-start-1">
               {empty ? (
-                <EmptyState incognito={incognito} showToggle={threadId === undefined} />
+                <EmptyState
+                  incognito={incognito}
+                  showToggle={threadId === undefined}
+                  noSpecialists={listsNoSpecialist(catalog)}
+                />
               ) : (
                 <ConversationView
                   turns={turns}

@@ -12,6 +12,7 @@ export default async function CustomizeAgentsPage() {
       entries={roster.entries}
       autoUsage={roster.autoUsage}
       note={roster.usageNote}
+      specialistsOff={roster.specialistsOff}
       routerScores={[
         { name: "Scored questions", ...routerAccuracy(QUESTION_ITEMS) },
         { name: "Hand-written prompts", ...routerAccuracy(HAND_WRITTEN_ITEMS) },

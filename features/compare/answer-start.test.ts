@@ -33,6 +33,8 @@ const deps = (overrides: Partial<AnswerStartDeps> = {}): Fake => {
     loadDisabledSources: async () => [],
     appendAudit: async () => undefined,
     findSkill: async () => null,
+    skillsSwitchedOff: async () => false,
+    specialistsSwitchedOff: async () => false,
     stream: async () => new Response("streamed"),
     markRefused: async ({ sentence }) => {
       marks.push(`refused: ${sentence}`);

@@ -34,16 +34,13 @@ export type SettingsActions = Readonly<{
   saveNotes: (on: boolean) => Promise<SaveResult>;
   saveSources: (input: Readonly<{ disabled: string[] }>) => Promise<SaveResult>;
   saveLive: (input: Readonly<{ enabled: string[] }>) => Promise<SaveResult>;
+  saveChoice: (input: Readonly<{ id: FeatureId; on: boolean }>) => Promise<SaveResult>;
 }>;
-
-const NOT_HERE: SaveResult = {
-  ok: false,
-  error: "This switch cannot be changed here yet.",
-};
 
 const save = (
   actions: SettingsActions,
   id: FeatureId,
+  on: boolean,
   next: SettingsState,
 ): Promise<SaveResult> => {
   switch (featureSave(id)) {
@@ -54,7 +51,7 @@ const save = (
     case "live-sources":
       return actions.saveLive({ enabled: [...next.liveSources] });
     case "choices":
-      return Promise.resolve(NOT_HERE);
+      return actions.saveChoice({ id, on });
   }
 };
 
@@ -80,7 +77,7 @@ export const SettingsScreen = ({
     setState(next);
     setErrors((current) => ({ ...current, [id]: "" }));
     startTransition(async () => {
-      const result = await save(actions, id, next);
+      const result = await save(actions, id, on, next);
       if (!result.ok) {
         setState(previous);
         setErrors((current) => ({ ...current, [id]: result.error }));

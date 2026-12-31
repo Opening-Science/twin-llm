@@ -45,6 +45,7 @@ export const loadOnboarding = async (userId: string): Promise<StoredOnboarding> 
       optedInSources: true,
       liveSources: true,
       twinNotesOff: true,
+      featureChoices: true,
       step: true,
       completedAt: true,
     },
@@ -89,6 +90,7 @@ export const saveOnboarding = async (
     ...storedFromDisabled(answers.disabledSources),
     liveSources: [...answers.liveSources],
     twinNotesOff: answers.twinNotesOff,
+    featureChoices: [...answers.featureChoices],
     step: clampStep(input.step),
     ...(input.complete ? { completedAt: new Date() } : {}),
   };

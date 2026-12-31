@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import {
   EMPTY_VALUE,
   formatMeasure,
@@ -21,6 +23,18 @@ export const OfferBadge = ({ entry }: Readonly<{ entry: RosterEntry }>) => {
   const { text, tone } = offerLine(entry.offered);
   return <StatusBadge tone={tone}>{text}</StatusBadge>;
 };
+
+/** Said above the agents while the viewer's "Specialists" switch is off: "offered" is about the server. */
+export const SpecialistsOffNote = () => (
+  <p role="note" className="mt-2 max-w-2xl text-sm leading-relaxed">
+    Specialists are off, so none of them answers and Auto answers as General. Turn them on
+    in{" "}
+    <Link className="underline" href="/customize/settings">
+      Settings
+    </Link>
+    .
+  </p>
+);
 
 /** "Qwen3 8B" with its id, or why there is none. */
 export const BaseModelText = ({ entry }: Readonly<{ entry: RosterEntry }>) =>

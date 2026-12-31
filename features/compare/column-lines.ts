@@ -1,10 +1,16 @@
-import { autoChoiceLineFor } from "@/infrastructure/agent-router";
-import { AGENT_ID_PREFIX } from "@/infrastructure/agents";
+import {
+  agentIdOfAutoColumn,
+  autoChoiceLineFor,
+  DEFAULT_AGENT_ID,
+  routeAgent,
+} from "@/infrastructure/agent-router";
+import { AGENT_ID_PREFIX, isAgentModelId } from "@/infrastructure/agents";
 import { effortLine } from "@/infrastructure/chat-effort";
 import {
   AUTO_MODEL_ID,
   type CatalogModel,
   modelCanSee,
+  parsePairedModelId,
   turnAgentOf,
 } from "@/infrastructure/model-catalog";
 import { friendlyModelName } from "@/infrastructure/model-names";
@@ -12,6 +18,7 @@ import type { ResponseDocumentV1 } from "@/infrastructure/response-document/docu
 import type { StatusTone } from "@/infrastructure/ui-kit/status-badge";
 import type { StepState, TraceState } from "@/infrastructure/ui-kit/step-trace-model";
 
+import { listsNoSpecialist } from "./chat-modes";
 import type { AnswerState, ToolCard } from "./conversation";
 import { cardOutcome } from "./tool-cards";
 
@@ -31,7 +38,8 @@ export const fineTuneId = (modelId: string): string | null =>
  * Which specialist Auto chose, on which model, and why; null for any other
  * answer. The model is Auto's own base model when the catalog says, else the
  * specialist's; it is left out when the catalog no longer offers the
- * specialist.
+ * specialist. With the "Specialists" switch off Auto had nobody to choose
+ * from, so the line says that it answered as General.
  */
 export const autoLine = (
   answer: Readonly<{ modelId: string; modelName: string }>,
@@ -39,11 +47,20 @@ export const autoLine = (
   catalog: readonly CatalogModel[] | null,
 ): string | null => {
   if (answer.modelId !== AUTO_MODEL_ID) return null;
+  const auto = catalog?.find((row) => row.id === AUTO_MODEL_ID)?.agent;
+  const asGeneral =
+    listsNoSpecialist(catalog) &&
+    agentIdOfAutoColumn(answer.modelName) === DEFAULT_AGENT_ID;
+  if (asGeneral && routeAgent(prompt, [DEFAULT_AGENT_ID]).topic === null) {
+    return auto === undefined
+      ? "Auto answered as General."
+      : `Auto answered as General on ${auto.baseModelName}.`;
+  }
   const modelNameOf = (agentId: string): string | null => {
     if (catalog === null) return null;
+    if (asGeneral) return auto?.baseModelName ?? null;
     const specialist = catalog.find((row) => row.id === `${AGENT_ID_PREFIX}${agentId}`);
     if (specialist === undefined) return null;
-    const auto = catalog.find((row) => row.id === AUTO_MODEL_ID)?.agent;
     return auto?.baseModelName ?? specialist.agent?.baseModelName ?? null;
   };
   return autoChoiceLineFor(prompt, answer.modelName, modelNameOf);
@@ -53,8 +70,9 @@ export const autoLine = (
  * Whether a column's answer was written without the turn's images: the turn
  * had some, and the model it ran on (an agent's or Auto's pick's base model,
  * found as the chat route finds it) does not list `vision`. False when the
- * catalog did not load, so the note is never shown on a guess, and for an
- * answer no model gave.
+ * catalog did not load or no longer lists the agent that answered (the
+ * "Specialists" switch is off), so the note is never shown on a guess, and for
+ * an answer no model gave.
  */
 export const imagesNotSeen = (
   answer: Pick<AnswerState, "modelId" | "modelName" | "status" | "refusal">,
@@ -64,7 +82,10 @@ export const imagesNotSeen = (
   if ((turn.imageCount ?? 0) === 0 || catalog === null) return false;
   if (answer.refusal !== undefined || answer.status === "FAILED") return false;
   const agent = turnAgentOf(answer.modelId, catalog, turn.prompt, answer.modelName);
-  return !modelCanSee(agent?.baseModelId ?? answer.modelId, catalog);
+  const ranOn =
+    agent?.baseModelId ?? parsePairedModelId(answer.modelId)?.modelId ?? answer.modelId;
+  const unlisted = isAgentModelId(ranOn) && !catalog.some((row) => row.id === ranOn);
+  return !unlisted && !modelCanSee(ranOn, catalog);
 };
 
 /** A card's state as a step of the trace: no data is a step that ran and found nothing. */

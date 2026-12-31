@@ -5,16 +5,20 @@ import type { AppendInput } from "@/packages/audit/append";
 import { database } from "./database";
 import { serverEnv } from "./env";
 import {
+  choicesFromStored,
   type FeatureChoices,
   type FeatureId,
   featureOn,
+  featureShown,
   type FeatureStores,
+  featureSwitch,
+  isFeatureId,
   type ServerLimits,
   type StoredFeatureRow,
   storedFromChoices,
   storesFromRow,
 } from "./feature-switches";
-import { saveAuditedSetting, type SettingSave } from "./setting-save";
+import { saveAuditedSetting, SETTING_NOT_SAVED, type SettingSave } from "./setting-save";
 
 /**
  * A person's feature switches on the server: one read of their profile's
@@ -107,6 +111,15 @@ export const featureAllowedOnceRead = async (
   return stores !== null && featureOn(id, stores, limits());
 };
 
+/**
+ * What a person chose in the list of choices, for Settings and Get started.
+ * A read that fails throws, so a page never shows a guess as their choice.
+ */
+export const loadFeatureChoices = async (
+  userId: string,
+  find: FeatureStorePorts["findRow"] = findRow,
+): Promise<FeatureChoices> => choicesFromStored((await find(userId))?.featureChoices);
+
 export type FeatureSavePorts = Readonly<{
   audit: (event: AppendInput) => Promise<unknown>;
   store: (userId: string, featureChoices: string[]) => Promise<void>;
@@ -144,5 +157,38 @@ export const saveFeatureChoices = (
       setting: "feature-switches",
       value: storedFromChoices(input.choices),
     },
+  );
+};
+
+/**
+ * One switch changed, on top of what is stored now. Only a switch that is
+ * shown and held by the list of choices can be changed here. When the stored
+ * choices cannot be read nothing is saved: the rest of the list would be lost.
+ */
+export const changeFeatureChoice = async (
+  input: Readonly<{ actor: string; userId: string; id: string; on: boolean }>,
+  ports: Readonly<Pick<FeatureSavePorts, "audit">> &
+    Partial<FeatureSavePorts & Pick<FeatureStorePorts, "findRow">>,
+): Promise<SettingSave> => {
+  const { actor, userId, id, on } = input;
+  if (!isFeatureId(id)) return { ok: false, code: "INVALID", error: SETTING_NOT_SAVED };
+  const feature = featureSwitch(id);
+  if (feature.holder.by !== "choices" || !featureShown(feature)) {
+    return { ok: false, code: "INVALID", error: SETTING_NOT_SAVED };
+  }
+  const { findRow: find = findRow, ...savePorts } = ports;
+  let stored: FeatureChoices;
+  try {
+    stored = await loadFeatureChoices(userId, find);
+  } catch (error) {
+    (ports.logError ?? console.error)(
+      "[features] could not read feature choices",
+      error instanceof Error ? error.name : "unknown",
+    );
+    return { ok: false, code: "NOT_SAVED", error: SETTING_NOT_SAVED };
+  }
+  return saveFeatureChoices(
+    { actor, userId, choices: { ...stored, [id]: on } },
+    savePorts,
   );
 };

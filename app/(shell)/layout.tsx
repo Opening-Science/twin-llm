@@ -12,6 +12,7 @@ import { ResearchFooter } from "@/features/app-shell/research-footer";
 import { pinnedFromCookie, SIDEBAR_COOKIE } from "@/features/app-shell/sidebar-state";
 import { paletteCommands, skillCommand } from "@/features/commands/registry";
 import { LAB_LINE, LAB_PARTS, LAB_PATH, LAB_TITLE } from "@/features/lab/lab-hub";
+import { scansOffFor } from "@/features/scan-viewer/scans-switch";
 import { SearchBox, SearchRow } from "@/features/search/search-box";
 import { staticSearchItems } from "@/features/search/search-items";
 import { skillsFor } from "@/features/skills/user-skill-store";
@@ -58,7 +59,10 @@ export default async function ShellLayout({
   const appUserId = actor === null ? null : await findAppUserId(actor);
   // Thread titles are not read at all while the vault is locked (#142).
   const threads = vault.unlocked ? await threadsForViewer(appUserId) : [];
-  const skills = await skillsFor(appUserId);
+  const [skills, scansOff] = await Promise.all([
+    skillsFor(appUserId),
+    scansOffFor(appUserId),
+  ]);
 
   const statics = staticSearchItems({
     lab: appMode
@@ -68,6 +72,7 @@ export default async function ShellLayout({
           line: LAB_LINE[part],
           path: LAB_PATH[part],
         })),
+    scansOff,
     commands: paletteCommands(skills.map(skillCommand)).map(({ name, description }) => ({
       name,
       description,
@@ -87,7 +92,7 @@ export default async function ShellLayout({
               renderedAt: new Date().toISOString(),
               signedIn,
               vaultLocked: !vault.unlocked,
-              sections: sectionsFor(appMode),
+              sections: sectionsFor(appMode, scansOff),
               slots: {
                 searchRow: <SearchRow />,
                 customizeBadge: <TaskNoticeBadge />,

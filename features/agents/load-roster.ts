@@ -4,7 +4,10 @@ import { AUTO_AGENT } from "@/infrastructure/agents";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { database } from "@/infrastructure/database";
-import { fetchChatCatalog } from "@/infrastructure/fetch-model-catalog";
+import {
+  fetchChatCatalog,
+  specialistsOffered,
+} from "@/infrastructure/fetch-model-catalog";
 import { type TurnSkill } from "@/infrastructure/skill-gate";
 import { LITERATURE_SOURCE_PREFIX } from "@/packages/literature/constants";
 
@@ -18,6 +21,7 @@ import {
   type UsageRow,
 } from "./roster";
 import { ROUTER_ITEMS } from "./router-fixtures";
+import { specialistsSwitchedOff } from "./specialists-switch";
 
 /**
  * The I/O half of the roster: answers by agent in the viewer's own threads,
@@ -82,18 +86,21 @@ export type RosterData = Readonly<{
   autoUsage: AgentUsage;
   /** Why answer counts are missing, or null. */
   usageNote: string | null;
+  /** The viewer switched the specialists off, on a server that has some to offer. */
+  specialistsOff: boolean;
 }>;
 
 export const loadRoster = async (skills: readonly TurnSkill[]): Promise<RosterData> => {
   const actor = await resolveActorId();
   const userId = actor === null ? null : await findAppUserId(actor).catch(() => null);
-  const [catalog, usageRows, literatureCounts] = await Promise.all([
+  const [catalog, usageRows, literatureCounts, switchedOff] = await Promise.all([
     fetchChatCatalog(skills).catch((error: unknown) => {
       console.error("[agents] model catalog could not be read", errorName(error));
       return null;
     }),
     loadAgentUsage(userId),
     loadLiteratureCounts(),
+    specialistsSwitchedOff(userId),
   ]);
   const usage = usageByAgent(usageRows ?? []);
   return {
@@ -106,5 +113,6 @@ export const loadRoster = async (skills: readonly TurnSkill[]): Promise<RosterDa
     }),
     autoUsage: usage.get(AUTO_AGENT.id) ?? NO_USAGE,
     usageNote: usageNote(actor !== null, usageRows !== null),
+    specialistsOff: switchedOff && specialistsOffered(skills),
   };
 };

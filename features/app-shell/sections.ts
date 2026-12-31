@@ -29,9 +29,14 @@ export const SECTIONS: readonly Section[] = [
   { key: "start", href: "/start" },
 ];
 
-/** The sections a server shows: the Mac app's has no Lab (docs/mac-app.md). */
-export const sectionsFor = (appMode: boolean): readonly Section[] =>
-  appMode ? SECTIONS.filter((section) => section.key !== "lab") : SECTIONS;
+/**
+ * The sections someone sees: the Mac app's server has no Lab (docs/mac-app.md),
+ * and Scans goes while their "CT scans" switch is off.
+ */
+export const sectionsFor = (appMode: boolean, scansOff: boolean): readonly Section[] =>
+  SECTIONS.filter(
+    ({ key }) => !(appMode && key === "lab") && !(scansOff && key === "scans"),
+  );
 
 /**
  * Home is current on `/` and on any saved thread (the compare screen is

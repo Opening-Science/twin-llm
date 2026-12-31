@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
-import type { CatalogModel } from "@/infrastructure/model-catalog";
+import {
+  type CatalogModel,
+  listedWithoutSpecialists,
+} from "@/infrastructure/model-catalog";
 
 import {
   autoModelName,
@@ -10,7 +13,9 @@ import {
   compareRows,
   droppedModels,
   initialModeState,
+  MODE_COPY,
   type ModeContext,
+  modeLine,
   modeProblem,
   type ModeState,
   modeSummary,
@@ -89,6 +94,51 @@ describe("modes offered and the new chat (SPEC 7.1, 7.2)", () => {
     const context = ctx({ catalog: CATALOG.slice(1) });
     expect(initialModeState(context, null).mode).toBe("compare");
     expect(offeredModes(context)).toEqual(["basic", "specialists", "compare"]);
+  });
+});
+
+describe("with the Specialists switch off (#1262)", () => {
+  const off = ctx({ catalog: listedWithoutSpecialists(CATALOG) });
+
+  test("a new chat still starts on Auto with one answer; the Specialists mode is gone", () => {
+    expect(offeredModes(off)).toEqual(["auto", "basic", "compare"]);
+    const state = initialModeState(off, null);
+    expect(state.mode).toBe("auto");
+    expect(pickedModels(state, off, "How did I sleep?").map(({ id }) => id)).toEqual([
+      "agent:auto",
+    ]);
+  });
+
+  test("Compare asks for models only", () => {
+    const one: ModeState = {
+      ...setMode(initialModeState(off, null), "compare"),
+      compare: ["qwen3:4b"],
+      compareChosen: true,
+    };
+    expect(modeProblem(one, off, "")).toBe("Compare needs two or three models.");
+  });
+
+  test("Compare starts on plain models", () => {
+    const state = setMode(initialModeState(off, null), "compare");
+    expect(compareRows(state, off, "How did I sleep?")).toEqual([
+      "qwen3:4b",
+      "llama3:8b",
+      "qwen3:8b",
+    ]);
+  });
+
+  test("a thread that ended on a specialist carries on in Auto, and says a row was dropped", () => {
+    const state = initialModeState(off, ["agent:sleep"]);
+    expect([state.mode, state.fromThread]).toEqual(["auto", true]);
+    expect(droppedModels(["agent:sleep"], off)).toEqual({ dropped: 1, remaining: 0 });
+  });
+
+  test("no mode's line promises a specialist; on, and with no list, the lines are as before", () => {
+    offeredModes(off).forEach((mode) => {
+      expect(modeLine(mode, off.catalog)).not.toMatch(/specialist/i);
+      expect(modeLine(mode, CATALOG)).toBe(MODE_COPY[mode].line);
+      expect(modeLine(mode, [])).toBe(MODE_COPY[mode].line);
+    });
   });
 });
 

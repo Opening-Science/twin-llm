@@ -37,6 +37,8 @@ export type SettingsFacts = Readonly<{
   availability: FeatureViewFacts["availability"];
   /** Where chat would take the disease figures from. */
   gbd: FeatureViewFacts["gbd"];
+  /** Whether what voice, statistics and the specialists need is set up here. */
+  setUp: FeatureViewFacts["setUp"];
   /** Learning uses consented to now; always 0 in synthetic mode. */
   activeConsents: number;
   dataModeSentence: string;
@@ -84,6 +86,7 @@ export const featureFacts = (facts: SettingsFacts): FeatureViewFacts => ({
   signedIn: facts.signedIn,
   availability: facts.availability,
   gbd: facts.gbd,
+  setUp: facts.setUp,
 });
 
 /** The feature switches as Settings draws them. */

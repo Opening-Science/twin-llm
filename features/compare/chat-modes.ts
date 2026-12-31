@@ -52,6 +52,29 @@ export const MODE_COPY: Readonly<
   },
 };
 
+const WITHOUT_SPECIALISTS: Partial<Readonly<Record<ChatMode, string>>> = {
+  auto: "One answer: Auto picks the model and answers with the chat's own tools.",
+  basic:
+    "One answer from the model you pick: the chat's own tools and the sources you turned on.",
+  compare: "Two or three models answer side by side.",
+};
+
+/**
+ * True when the list was read and names no specialist: the "Specialists"
+ * switch is off (`listedWithoutSpecialists`). A list that could not be read
+ * says nothing about it.
+ */
+export const listsNoSpecialist = (catalog: readonly CatalogModel[] | null): boolean =>
+  catalog !== null && catalog.length > 0 && specialistRows(catalog).length === 0;
+
+/**
+ * A mode's one line. With the "Specialists" switch off the catalog lists none
+ * (`listedWithoutSpecialists`), and the line promises none.
+ */
+export const modeLine = (mode: ChatMode, catalog: readonly CatalogModel[]): string =>
+  (listsNoSpecialist(catalog) ? WITHOUT_SPECIALISTS[mode] : undefined) ??
+  MODE_COPY[mode].line;
+
 /** Where the catalog's rows run, for the incognito local-only rule. */
 export type ModeContext = Readonly<{
   catalog: readonly CatalogModel[];
@@ -420,7 +443,9 @@ export const modeProblem = (
       : null;
   }
   return count < 2 || count > MAX_SELECTED_MODELS
-    ? "Compare needs two or three models or specialists."
+    ? listsNoSpecialist(context.catalog)
+      ? "Compare needs two or three models."
+      : "Compare needs two or three models or specialists."
     : null;
 };
 

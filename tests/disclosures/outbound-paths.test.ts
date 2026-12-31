@@ -30,7 +30,7 @@ const CLERK =
 const ARCJET =
   "Arcjet request protection, only with ARCJET_KEY: request metadata (address, headers, path), no body. Not itemised; listed on the Lab card when configured";
 const BROWSER_POSTHOG =
-  "PostHog in the browser, only with NEXT_PUBLIC_POSTHOG_BROWSER=true: pageviews with thread ids removed and all text masked. The browser sends it, so the server cannot record it first; listed on the Lab card when configured";
+  "PostHog in the browser, only with NEXT_PUBLIC_POSTHOG_BROWSER=true and the person's usage statistics switch on: pageviews with thread ids removed and all text masked. The browser sends it, so the server cannot record it first; listed on the Lab card when configured";
 const SAME_ORIGIN =
   "a browser component or hook calling this app's own /api routes (checked: client code with no absolute address)";
 const MODEL_LIST =
@@ -151,6 +151,7 @@ const OUTBOUND: Readonly<Record<string, Entry>> = {
   },
   "features/chat/generation-analytics.ts": { exempt: TYPES_ONLY },
   "features/analytics/analytics-privacy.ts": { exempt: BROWSER_POSTHOG },
+  "features/analytics/browser-statistics.ts": { exempt: BROWSER_POSTHOG },
   "features/analytics/posthog-provider.tsx": { exempt: BROWSER_POSTHOG },
   "features/app-shell/thread-bar.tsx": { exempt: BROWSER_POSTHOG },
   "infrastructure/arcjet.ts": { exempt: ARCJET },
