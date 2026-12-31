@@ -1,6 +1,6 @@
 import { formatDate } from "@/infrastructure/format-measure";
 
-import { SCAN_SYNC_AGAIN, SCAN_DEFAULT_TAG } from "./body-twin-copy";
+import { SCAN_DEFAULT_TAG, SCAN_REMOVED_TAG, SCAN_SYNC_AGAIN } from "./body-twin-copy";
 import {
   type BodyTwinSubject,
   type BodyTwinScan,
@@ -14,7 +14,9 @@ export const scanLabel = (scan: BodyTwinScan, pinnedViatarId: number | null): st
     ? SCAN_SYNC_AGAIN
     : scan.synced === true
       ? "synced"
-      : "not synced";
+      : scan.removed === true
+        ? SCAN_REMOVED_TAG
+        : "not synced";
   const preset = scan.presetName ? ` · ${scan.presetName}` : "";
   const pinned = scan.viatarId === pinnedViatarId ? ` · ${SCAN_DEFAULT_TAG}` : "";
   return `${day} · scan ${scan.viatarId} · ${status}${preset}${pinned}`;

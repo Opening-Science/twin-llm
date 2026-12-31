@@ -4,6 +4,7 @@ export type ScanListInput = Readonly<{
   viatarId: number;
   crtime: string | null;
   presetName?: string | null;
+  removed?: boolean;
 }>;
 
 export type SnapshotListInput = Readonly<{
@@ -21,6 +22,7 @@ export type ListedScan = Readonly<{
   synced: boolean;
   incomplete: boolean;
   presetName: string | null;
+  removed?: true;
 }>;
 
 /** Live scanner rows joined with stored snapshots, plus stored rows the scanner no longer lists. */
@@ -52,6 +54,7 @@ export const mergeScanRows = (
       synced: state === "complete",
       incomplete: state === "incomplete",
       presetName: scan.presetName ?? snap?.presetName ?? null,
+      ...(scan.removed === true && !snap ? { removed: true as const } : {}),
     };
   });
   const listedIds = new Set(live.map((row) => row.viatarId));

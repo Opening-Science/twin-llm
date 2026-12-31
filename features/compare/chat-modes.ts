@@ -36,11 +36,11 @@ export const MODE_COPY: Readonly<
 > = {
   auto: {
     label: "Auto",
-    line: "One answer: Auto picks the specialist and its model for each question.",
+    line: "Auto picks a specialist for each question.",
   },
   basic: {
     label: "Basic",
-    line: "One answer from one model, with no specialist: the chat's own tools and the sources you turned on.",
+    line: "One model answers, with the chat's own tools and the sources you turned on.",
   },
   specialists: {
     label: "Specialists",
@@ -53,9 +53,9 @@ export const MODE_COPY: Readonly<
 };
 
 const WITHOUT_SPECIALISTS: Partial<Readonly<Record<ChatMode, string>>> = {
-  auto: "One answer: Auto picks the model and answers with the chat's own tools.",
+  auto: "Auto picks the model and answers with the chat's own tools.",
   basic:
-    "One answer from the model you pick: the chat's own tools and the sources you turned on.",
+    "The model you pick answers, with the chat's own tools and the sources you turned on.",
   compare: "Two or three models answer side by side.",
 };
 
@@ -615,7 +615,7 @@ export const boxDisabled = (
   prompt: string,
 ): string | null => {
   if (!rowRunsHere(id, context))
-    return "Not on this machine, so not for incognito chats.";
+    return "Not on this computer, so not for incognito chats.";
   if (list === "basic") return null;
   const checked = listOf(state, list, context, prompt).includes(id);
   const next = toggleRow(state, list, id, context, prompt);
@@ -661,7 +661,7 @@ export const specialistModelChoices = (
     return {
       id: row.id,
       name: row.name,
-      reason: runs ? null : "Not on this machine, so not for incognito chats.",
+      reason: runs ? null : "Not on this computer, so not for incognito chats.",
     };
   });
 };

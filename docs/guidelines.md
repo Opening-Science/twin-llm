@@ -155,7 +155,7 @@ The explainability panel lists title · year · DOI/URL. When
 `sufficient_data` is false and `sources.guidelines` is non-empty it also
 shows:
 
-`Answer drawn from published guidelines only; no data about you was used.`
+`This answer uses published guidelines only, not your data.`
 
 and:
 

@@ -672,7 +672,7 @@ Builds `ResponseDocument` v1.1 from `parseTwinAnswer` + audit rows (`session_id`
 bun test features/chat/response
 ```
 
-- Good: goldens match, abstain is `kind=none` / `next_step=more_data`, a `REFUSE` reply is `declined_decision_support` / `consult_clinician`, fixture validates, copy is `Unverified narration` and `Not enough data — this reply is withheld.`
+- Good: goldens match, abstain is `kind=none` / `next_step=more_data`, a `REFUSE` reply is `declined_decision_support` / `consult_clinician`, fixture validates, copy is `Model's words, not checked` and `This answer is hidden because TwinLLM found no data or source behind it.`
 - Last run: 2026-10-17 15:32 CEST, 42 pass / 0 fail.
 - Manual check 2026-10-17 (`DATA_MODE=synthetic`, `LOCAL_ONLY`, `qwen3:4b`, throwaway Postgres with `synthea-v4-seed42`): the melatonin dosing question came back as `REFUSE: …` → `declined_decision_support`, `high`, `["declined"]`, `consult_clinician`, reply withheld; a `trend` question on one synthetic subject (112 rows) → `analytics`, `low`, `[]`, `none`, narration matching a SQL fit. First token about 200 s for each (qwen3 thinking).
 - Mapping and stub: `docs/response-schema.md`.
