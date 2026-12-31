@@ -60,6 +60,7 @@ import {
   organsViewOn,
 } from "./anatomy-state";
 import { ATLAS_LOOKS } from "./atlas-look";
+import { BodyViewSwitch } from "./body-view-switch";
 import { atlasSexNote } from "./atlas-sex";
 import { highlightOptions, selectedHighlightValue } from "./highlight-options";
 import { NerveCredit } from "./nerve-credit";
@@ -118,7 +119,6 @@ const STEP_DOWN = new Set(["ArrowLeft", "ArrowDown", "PageDown"]);
 const TWO_STOPS = DEPTH_STOPS.filter(
   (stop) => stop.layer === "scan" || stop.layer === "organs",
 );
-const TWO_STOP_LABEL = "Body or organs";
 
 /**
  * Which part of the controls to draw (redesign step 2). In the side panel, "top" is what
@@ -146,7 +146,10 @@ export const AnatomyControls = ({
   apart = NO_APART,
   part = "all",
   bare = false,
+  onSlices,
 }: Readonly<{
+  /** Opens the page's CT slices; absent where there are none to show. */
+  onSlices?: () => void;
   /** No frame of its own: drawn as part of the panel that holds it (View). */
   bare?: boolean;
   /** The part to draw; see AnatomyPart. */
@@ -278,44 +281,32 @@ export const AnatomyControls = ({
       }
     >
       {twoStop && inTop ? (
-        <div
-          role="group"
-          aria-label={TWO_STOP_LABEL}
-          className={`grid gap-1 ${ctAsStop ? "grid-cols-3" : "grid-cols-2"}`}
-        >
-          {TWO_STOPS.map((stop) => (
-            <button
-              key={stop.layer}
-              type="button"
-              className="chip"
-              aria-pressed={
-                !(ct.available && ct.on) &&
-                (stop.layer === "organs") === organsViewOn(state.targetDepth, false)
-              }
-              disabled={notInstalled}
-              onClick={() => {
-                ct.onChange(false);
-                dispatch({ type: "depth", depth: stop.depth });
-                onInteract();
-              }}
-            >
-              {LAYER_LABEL[stop.layer]}
-            </button>
-          ))}
-          {ctAsStop ? (
-            <button
-              type="button"
-              className="chip"
-              aria-pressed={ct.on}
-              onClick={() => {
-                ct.onChange(true);
-                onInteract();
-              }}
-            >
-              {CT_REFERENCE_LABEL}
-            </button>
-          ) : null}
-        </div>
+        <BodyViewSwitch
+          views={[
+            "scan",
+            "organs",
+            ...(ctAsStop ? (["ct"] as const) : []),
+            ...(onSlices ? (["slices"] as const) : []),
+          ]}
+          shown={
+            ct.available && ct.on
+              ? "ct"
+              : organsViewOn(state.targetDepth, false)
+                ? "organs"
+                : "scan"
+          }
+          disabled={notInstalled ? ["scan", "organs"] : []}
+          onChoose={(view) => {
+            if (view === "slices") {
+              onSlices?.();
+              return;
+            }
+            ct.onChange(view === "ct");
+            const stop = TWO_STOPS.find((each) => each.layer === view);
+            if (stop) dispatch({ type: "depth", depth: stop.depth });
+            onInteract();
+          }}
+        />
       ) : null}
       {twoStop && ct.available && part === "view" ? (
         <button

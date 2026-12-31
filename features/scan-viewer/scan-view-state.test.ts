@@ -4,8 +4,12 @@ import type { ScanManifest } from "./manifest";
 import {
   afterPick,
   atSlice,
+  bodyOrganOf,
   escapeClosesView,
+  fromBody,
   pickOrgan,
+  scanForOrgan,
+  type ScanPlace,
   startPlace,
   viewAfter,
 } from "./scan-view-state";
@@ -161,5 +165,79 @@ describe("the place in a scan, held by the page", () => {
       axial: 21,
       coronal: 5,
     });
+  });
+});
+
+describe("one organ picked, on the body and on the slices", () => {
+  const organ = (key: string, twin_organ: string | null, in_scan = true) =>
+    ({ key, twin_organ, in_scan }) as ScanManifest["organs"][number];
+  const organs = [
+    organ("liver", "liver"),
+    organ("kidney_right", "kidney", false),
+    organ("kidney_left", "kidney"),
+    organ("spleen", null),
+  ];
+  const place = (picked: string | null): ScanPlace => ({
+    organ: picked,
+    plane: "axial",
+    slices: { axial: 21, coronal: 40 },
+  });
+  const outlines = {
+    axial: {
+      "3": {
+        liver: [
+          [
+            [0, 0],
+            [5, 0],
+            [5, 5],
+          ],
+        ] as [number, number][][],
+      },
+    },
+  };
+
+  test("the body has one name for both kidneys and none for the spleen", () => {
+    expect(bodyOrganOf(organs, "kidney_left")).toBe("kidney");
+    expect(bodyOrganOf(organs, "spleen")).toBeNull();
+    expect(bodyOrganOf(organs, null)).toBeNull();
+  });
+
+  test("the same organ again keeps its side and the slice", () => {
+    const left = place("kidney_left");
+    expect(fromBody(left, organs, "kidney", outlines)).toBe(left);
+  });
+
+  test("the spleen stays picked, as the body can show nothing for it", () => {
+    const spleen = place("spleen");
+    expect(fromBody(spleen, organs, null, outlines)).toBe(spleen);
+  });
+
+  test("another organ is picked where it is largest", () => {
+    expect(fromBody(place("kidney_left"), organs, "liver", outlines)).toEqual({
+      ...place("liver"),
+      slices: { axial: 3, coronal: 40 },
+    });
+  });
+
+  test("let go on the body, or not on this scan, it is let go here", () => {
+    expect(fromBody(place("liver"), organs, null, outlines)).toEqual(place(null));
+    expect(fromBody(place("liver"), organs, "lung", outlines)).toEqual(place(null));
+  });
+
+  test("a kidney that is in the scan is picked before one that is not", () => {
+    expect(fromBody(place(null), organs, "kidney", null).organ).toBe("kidney_left");
+    expect(startPlace({ organs, planes: {} }, "kidney").organ).toBe("kidney_left");
+  });
+
+  test("opens the scan that holds the organ, and keeps the open one if it does", () => {
+    const heart = { id: "heart", organs: [organ("heart", "heart")] };
+    const belly = { id: "belly", organs };
+    const both = [belly, heart];
+    expect(scanForOrgan(both, "heart", null)?.id).toBe("heart");
+    expect(scanForOrgan(both, "liver", "heart")?.id).toBe("belly");
+    expect(scanForOrgan(both, null, "heart")?.id).toBe("heart");
+    // No scan has lungs: the open one stays.
+    expect(scanForOrgan(both, "lung", "heart")?.id).toBe("heart");
+    expect(scanForOrgan([], "liver", null)).toBeNull();
   });
 });

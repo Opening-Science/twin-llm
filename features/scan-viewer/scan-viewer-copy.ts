@@ -5,6 +5,10 @@ export const SCAN_TITLE = "Scans";
 export const SCAN_INTRO =
   "An example scan from open data, with the organs outlined and measured. It is another person's scan, so its sizes are kept apart from your own numbers.";
 
+/** On Body's Slices, when no installed scan holds the organ picked on the body ("Lungs"). */
+export const organNotOnScan = (organ: string): string =>
+  `${organ}: not outlined on this scan. Pick an organ from the list.`;
+
 /** The chip in the page's top corner, where the person picker will go (redesign step 3). */
 export const EXAMPLE_CHIP = "Example scan";
 export const EXAMPLE_CHIP_SOURCE = "open data";

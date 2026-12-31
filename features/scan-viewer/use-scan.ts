@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { type TwinFocusOrgan } from "@/packages/anatomy/twin-focus";
+
 import {
   OUTLINES_FILE,
   type Plane,
@@ -13,6 +15,7 @@ import {
   afterPick,
   atSlice,
   biggestSlice,
+  fromBody,
   type ScanPlace,
   startPlace,
 } from "./scan-view-state";
@@ -65,6 +68,14 @@ export const useScan = (manifest: ScanManifest, twinOrgan: string | null = null)
     (slice: number) => setPlace((now) => atSlice(now, slice)),
     [],
   );
+  // Coming back from the body: nothing is under the pointer any more.
+  const showBodyOrgan = useCallback(
+    (organ: TwinFocusOrgan | null) => {
+      setHovered(null);
+      setPlace((now) => fromBody(now, manifest.organs, organ, outlines));
+    },
+    [manifest.organs, outlines],
+  );
 
   return {
     manifest,
@@ -77,6 +88,7 @@ export const useScan = (manifest: ScanManifest, twinOrgan: string | null = null)
     pick,
     showPlane,
     showSlice,
+    showBodyOrgan,
     setHovered,
     setOutlinesShown,
   } as const;

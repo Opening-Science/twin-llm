@@ -3,12 +3,20 @@
 import { usePathname } from "next/navigation";
 import {
   createContext,
+  useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
+  useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 
+import { type TwinFocusOrgan } from "@/packages/anatomy/twin-focus";
+
+import { viewButton } from "./anatomy/body-view-switch";
+import { type BodySlices, BodySlicesContext, type BodyViewRequest } from "./body-slices";
 import { type YourDayKit } from "./day/data/your-day-kit";
 import { YOUR_DAY_PATH, YOUR_TWIN_PATH } from "./digital-twin-paths";
 import { DigitalTwinScreen } from "./digital-twin-screen";
@@ -25,6 +33,8 @@ type TwinEntryData = Readonly<{
   kit: YourDayKit | null;
   /** The organ the page's address names, if any (`twin-link.ts`). */
   link: TwinLink | null;
+  /** The page's CT slices, or null where none may be shown. */
+  slices: ReactNode;
 }>;
 const TwinEntry = createContext<((entry: TwinEntryData) => () => void) | null>(null);
 
@@ -32,39 +42,85 @@ export function TwinHeroEntry({
   bodyLoopConfigured,
   kit,
   link,
+  slices = null,
 }: Readonly<{
   bodyLoopConfigured: boolean;
   kit: YourDayKit | null;
   link: TwinLink | null;
+  slices?: ReactNode;
 }>) {
   const enter = useContext(TwinEntry);
   useLayoutEffect(
-    () => enter?.({ configured: bodyLoopConfigured, kit, link }),
-    [bodyLoopConfigured, enter, kit, link],
+    () => enter?.({ configured: bodyLoopConfigured, kit, link, slices }),
+    [bodyLoopConfigured, enter, kit, link, slices],
   );
   return null;
 }
 
+const NOT_OPENED = { organ: null, at: 0 } as const;
+
 function TwinJourney({ day, children }: Readonly<{ day: boolean; children: ReactNode }>) {
   const [entry, setEntry] = useState<(TwinEntryData & { entered: boolean }) | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const [opening, setOpening] = useState<Pick<BodySlices, "organ" | "at">>(NOT_OPENED);
+  const [slicesOpen, setSlicesOpen] = useState(false);
+  const [viewRequest, setViewRequest] = useState<BodyViewRequest>();
   const [enter] = useState(() => (data: TwinEntryData) => {
     setEntry({ ...data, entered: true });
+    // An address that names an organ means the 3D body.
+    if (data.link !== null) setSlicesOpen(false);
     return () => setEntry({ ...data, entered: false });
   });
   const twinVisible = !day && entry?.entered === true;
+  const hasSlices = entry !== null && entry.slices !== null;
+  const slicesShown = twinVisible && hasSlices && slicesOpen;
+  // Behind Slices the body waits as it does behind Your Day: mounted, still and out of sight.
+  const bodyShown = twinVisible && !slicesShown;
+
+  const openSlices = useCallback((organ: TwinFocusOrgan | null) => {
+    setOpening(({ at }) => ({ organ, at: at + 1 }));
+    setSlicesOpen(true);
+  }, []);
+  const leave = useCallback<BodySlices["leave"]>((view, organ) => {
+    setViewRequest((last) => ({ view, organ, at: (last?.at ?? 0) + 1 }));
+    setSlicesOpen(false);
+  }, []);
+  const slices = useMemo(
+    () => ({ ...opening, shown: slicesShown, leave }),
+    [opening, slicesShown, leave],
+  );
+  // The pressed button goes with its panel: focus moves to the same switch in the other one.
+  const { at: opened } = opening;
+  useEffect(() => {
+    if (opened === 0 || !root.current) return;
+    viewButton(root.current, "slices")?.focus({ preventScroll: true });
+  }, [opened]);
+  useEffect(() => {
+    if (viewRequest === undefined || !root.current) return;
+    viewButton(root.current, viewRequest.view)?.focus({ preventScroll: true });
+  }, [viewRequest]);
 
   return (
     <TwinEntry.Provider value={enter}>
-      <TwinHeroStage view={day ? "day" : "twin"} enabled={day || twinVisible}>
+      <TwinHeroStage view={day ? "day" : "twin"} enabled={day || bodyShown}>
         {entry && (
-          <div hidden={!twinVisible}>
+          <div hidden={!bodyShown}>
             <DigitalTwinScreen
               hero
-              background={!twinVisible}
+              background={!bodyShown}
               bodyLoopConfigured={entry.configured}
               kit={entry.kit}
               link={entry.link}
+              onSlices={hasSlices ? openSlices : undefined}
+              viewRequest={viewRequest}
             />
+          </div>
+        )}
+        {hasSlices && opening.at > 0 && (
+          <div className="mt-6" hidden={!slicesShown}>
+            <BodySlicesContext.Provider value={slices}>
+              {entry.slices}
+            </BodySlicesContext.Provider>
           </div>
         )}
         {children}

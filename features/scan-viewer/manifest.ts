@@ -97,6 +97,10 @@ export const onlyMeasured = (organs: readonly ScanOrgan[]): ScanOrgan | null => 
   return measured.length === 1 ? (measured[0] ?? null) : null;
 };
 
+/** That organ's name, for the scan's row in View ("heart only"). */
+export const onlyOrgan = (scan: Readonly<{ organs: readonly ScanOrgan[] }>) =>
+  onlyMeasured(scan.organs)?.label ?? null;
+
 export const manifestSchema = z
   .object({
     format: z.literal(SCAN_FORMAT),
@@ -158,6 +162,17 @@ export const manifestSchema = z
   });
 
 export type ScanManifest = z.infer<typeof manifestSchema>;
+
+/**
+ * The scan as a page needs it to draw: without the checksum of each slice, which only the
+ * file route reads, so a page that offers every scan stays small.
+ */
+export const pictureOf = (manifest: ScanManifest): ScanManifest => ({
+  ...manifest,
+  files: Object.fromEntries(
+    Object.entries(manifest.files).filter(([path]) => path === OUTLINES_FILE),
+  ),
+});
 
 /** The file name of slice `index` (0 = lowest for axial, backmost for coronal). */
 export const sliceFile = (plane: Pick<ScanPlane, "file">, index: number): string => {

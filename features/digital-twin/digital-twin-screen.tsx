@@ -9,6 +9,7 @@ import {
 } from "@/features/connectors/ark-status-view";
 import type { BodyTwinPreview } from "./bodyloop-avatar";
 
+import { type BodyViewRequest } from "./body-slices";
 import { BodyLoopAvatar } from "./bodyloop-avatar";
 import { GenomeAudit } from "./genome-audit";
 import { GenomeHelixFallback } from "./genome-helix-fallback";
@@ -54,6 +55,9 @@ type DigitalTwinScreenProps = {
   readonly background?: boolean;
   readonly kit?: YourDayKit | null;
   readonly link?: TwinLink | null;
+  /** Opens the page's CT slices, where there are any (`body-slices.ts`). */
+  readonly onSlices?: ComponentProps<typeof BodyLoopAvatar>["onSlices"];
+  readonly viewRequest?: BodyViewRequest;
 };
 
 const SectionHead = ({
@@ -126,6 +130,8 @@ export const DigitalTwinScreen = ({
   background = false,
   kit = null,
   link = null,
+  onSlices,
+  viewRequest,
 }: DigitalTwinScreenProps) => {
   const person = useTwinPerson();
   const [payload, setPayload] = useState<ArkStatusPayload | null>(preview ?? null);
@@ -160,6 +166,8 @@ export const DigitalTwinScreen = ({
       bodyLoopConfigured={bodyLoopConfigured}
       hero={hero}
       link={link}
+      onSlices={onSlices}
+      viewRequest={viewRequest}
       background={background}
       initialSubjectId={person?.subjectId}
       initialPersonRef={person?.demoPersonRef}

@@ -18,9 +18,12 @@ export type ScanChoice = Readonly<{
 export const ScanSwitch = ({
   scans,
   current,
+  onChoose,
 }: {
   scans: readonly ScanChoice[];
   current: string;
+  /** Opens the scan in place; without it, the scans page opens it by its address. */
+  onChoose?: (id: string) => void;
 }) => {
   const router = useRouter();
   return (
@@ -33,7 +36,9 @@ export const ScanSwitch = ({
             type="button"
             aria-pressed={chosen}
             onClick={() => {
-              if (!chosen) router.push(`/scans?scan=${encodeURIComponent(scan.id)}`);
+              if (chosen) return;
+              if (onChoose) onChoose(scan.id);
+              else router.push(`/scans?scan=${encodeURIComponent(scan.id)}`);
             }}
             className="twin-view-row twin-view-row-button"
           >
