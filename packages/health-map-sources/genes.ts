@@ -1,15 +1,14 @@
 /**
  * The Genes view: a few well understood variants from the synthetic report's
- * catalogue (scripts/genome-synth/variants.tsv), each joined to a trait by one
- * paper. The wording is about groups of people, never a result about the
+ * catalogue (scripts/genome-synth/variants.tsv), each joined to a trait by a
+ * published paper. The wording is about groups of people, never a result about the
  * person, and no dot says which allele anyone carries. APOE and MTHFR are left
  * out: APOE carries dementia risk, and MTHFR's evidence is contested. ACTN3
  * was dropped: "rarer among elite sprinters" taught a person too little.
  *
- * Each DOI was opened and checked against Crossref on 24 Dec 2026 (title,
- * journal, first author, volume, pages), and each text and reason against the
- * paper's PubMed abstract (PMIDs 10233211, 11788828, 12879365). `at` is the paper's issue date; where
- * Crossref gives a month only, it is the first of that month.
+ * Each text, size and reason was checked against the papers' PubMed abstracts
+ * on 31 Dec 2026 (PMIDs 10233211, 11788828, 17159977). `at` is the first
+ * paper's issue date, as the first of its month.
  */
 import type { TwinFocusOrgan } from "@/packages/anatomy/twin-focus";
 
@@ -24,7 +23,8 @@ type GeneLinkSpec = Readonly<{
   organ: TwinFocusOrgan | null;
   text: string;
   at: string;
-  paper: Readonly<{ label: string; doi: string }>;
+  /** The first paper is the one the link rests on. */
+  papers: readonly Readonly<{ label: string; doi: string }>[];
   confidence: MapLink["confidence"];
   /** The paper's effect, in plain words, or null when its abstract gives none. */
   size: string | null;
@@ -45,17 +45,19 @@ export const GENE_LINKS: readonly GeneLinkSpec[] = [
     organ: "liver",
     text: `Published research ties this CYP1A2 variant to how fast caffeine is broken down, in people who smoke. ${GROUPS}`,
     at: "1999-04-01",
-    paper: {
-      label:
-        "Sachse et al. 1999, British Journal of Clinical Pharmacology 47:445–449 (breakdown product to caffeine, 1.37 against 0.88 in smokers)",
-      doi: "10.1046/j.1365-2125.1999.00898.x",
-    },
+    papers: [
+      {
+        label:
+          "Sachse et al. 1999, British Journal of Clinical Pharmacology 47:445–449 (breakdown product to caffeine in smokers: 1.37 with two A copies, 0.88 with one)",
+        doi: "10.1046/j.1365-2125.1999.00898.x",
+      },
+    ],
     confidence: {
       level: "low",
       reason:
-        "One study: the difference showed in 51 smokers and not in 185 non-smokers.",
+        "One study: a difference in 51 smokers, and none that was significant in 185 non-smokers.",
     },
-    size: "Faster in 51 smokers, no difference in 185 non-smokers: blood held more of caffeine's breakdown product 5 hours after 100 mg with two copies of the A form.",
+    size: "Among 51 smokers, those with two copies of the A form broke caffeine down faster than the others. In 185 non-smokers no clear difference was seen.",
     next: {
       text: "Look at whether your own sleep differs on days with late coffee: your log says more about you than this variant.",
       sources: [],
@@ -71,16 +73,23 @@ export const GENE_LINKS: readonly GeneLinkSpec[] = [
     traitId: "trait-milk-sugar",
     traitLabel: "Milk sugar digestion",
     organ: null,
-    text: `One of the better understood variant and trait links: near the lactase gene, it goes with digesting milk sugar as an adult. ${GROUPS}`,
-    at: "2002-01-14",
-    paper: {
-      label: "Enattah et al. 2002, Nature Genetics 30:233–237",
-      doi: "10.1038/ng826",
-    },
+    text: `In Europeans, this variant near the lactase gene goes with digesting milk sugar as an adult. In studies in Tanzania, Kenya and Sudan, other variants did, so this one alone says little for many people. ${GROUPS}`,
+    at: "2002-02-01",
+    papers: [
+      {
+        label: "Enattah et al. 2002, Nature Genetics 30:233–237",
+        doi: "10.1038/ng826",
+      },
+      {
+        label:
+          "Tishkoff et al. 2007, Nature Genetics 39:31–40 (other variants in Tanzania, Kenya and Sudan)",
+        doi: "10.1038/ng1946",
+      },
+    ],
     confidence: {
-      level: "high",
+      level: "medium",
       reason:
-        "Found in nine Finnish families and confirmed in 236 people from four populations in the same paper.",
+        "Well supported in Europeans: nine Finnish families, then 236 people from four populations. In 470 people from Tanzania, Kenya and Sudan, three other variants went with the trait.",
     },
     size: null,
     next: {
@@ -126,7 +135,10 @@ export const genesView = (): Readonly<{
     accepted: true,
     at: spec.at,
     text: spec.text,
-    sources: [{ label: spec.paper.label, ref: `https://doi.org/${spec.paper.doi}` }],
+    sources: spec.papers.map(({ label, doi }) => ({
+      label,
+      ref: `https://doi.org/${doi}`,
+    })),
     window: null,
     confidence: spec.confidence,
     size: spec.size,

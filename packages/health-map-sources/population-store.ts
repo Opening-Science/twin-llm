@@ -1,7 +1,11 @@
 import "server-only";
 
 import type { PrismaClient } from "@/generated/prisma/client";
-import { GBD_MEASURE_IDS, GBD_METRIC_IDS } from "@/packages/gbd-local/constants";
+import {
+  GBD_AGE_IDS,
+  GBD_MEASURE_IDS,
+  GBD_METRIC_IDS,
+} from "@/packages/gbd-local/constants";
 import {
   findGbdEstimates,
   gbdCatalog,
@@ -23,7 +27,7 @@ export type PopulationChoice = Readonly<{
   sexId: number;
   ageId: number;
   year: number;
-  words: PopulationSelection;
+  words: Omit<PopulationSelection, "ageStandardised">;
 }>;
 
 /**
@@ -73,5 +77,6 @@ export const gbdImported = async (
       total: await one(pair.cause, null),
     });
   }
-  return { ...base, selection: choice.words, figures };
+  const ageStandardised = GBD_AGE_IDS.age_standardized.some((id) => id === choice.ageId);
+  return { ...base, selection: { ...choice.words, ageStandardised }, figures };
 };

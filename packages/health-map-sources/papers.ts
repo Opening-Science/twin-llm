@@ -1,11 +1,13 @@
 /**
- * Attaches papers and guideline passages to a map link. The search gets a
+ * Finds papers and guideline passages to read next to a map link. The search
+ * returns its nearest passages whatever they are about, so they come back
+ * apart from the link and are never its sources. The search gets a
  * topic built from the two dots' plain labels, never a value: dots hold no
  * values, and the topic passes the live tools' own check (no number outside a
  * gene symbol or a reviewed topic, no date, no identifier) with rsIDs refused,
  * so a search cannot show which variants the person carries. The search
  * itself is a port: `papers-search.ts` wires the local guideline search we
- * already have. Population links keep their GBD sources only.
+ * already have. Population links get none.
  */
 import {
   checkSearchTerms,
@@ -26,15 +28,14 @@ export type PaperHit = Readonly<{
 
 export type PaperSearch = (topic: string) => Promise<readonly PaperHit[]>;
 
-export type AttachResult =
-  | Readonly<{
-      ok: true;
-      link: MapLink;
-      passages: readonly Readonly<{ ref: string; passage: string }>[];
-    }>
+/** One passage's document, for a "Related reading" list. */
+export type RelatedReading = MapSource & Readonly<{ passage: string | null }>;
+
+export type RelatedResult =
+  | Readonly<{ ok: true; related: readonly RelatedReading[] }>
   | Readonly<{ ok: false; reason: QueryRefusalReason | "population" | "no-dots" }>;
 
-export const MAX_ATTACHED = 3;
+export const MAX_RELATED = 3;
 
 /** The search topic for a link: the two dots' labels, in plain words. */
 export const paperTopic = (from: MapDot, to: MapDot): string =>
@@ -48,11 +49,11 @@ const sourceOf = (hit: PaperHit, ref: string): MapSource => ({
   ref,
 });
 
-export const attachPapers = async (
+export const relatedReading = async (
   link: MapLink,
   dots: readonly MapDot[],
   search: PaperSearch,
-): Promise<AttachResult> => {
+): Promise<RelatedResult> => {
   if (link.kind === "population") return { ok: false, reason: "population" };
   const from = dots.find((dot) => dot.id === link.from);
   const to = dots.find((dot) => dot.id === link.to);
@@ -63,15 +64,13 @@ export const attachPapers = async (
   if (!check.ok) return { ok: false, reason: check.reason };
 
   const known = new Set(link.sources.map((source) => source.ref));
-  const added: MapSource[] = [];
-  const passages: { ref: string; passage: string }[] = [];
+  const related: RelatedReading[] = [];
   for (const hit of await search(topic)) {
-    if (added.length === MAX_ATTACHED) break;
+    if (related.length === MAX_RELATED) break;
     const ref = refOf(hit);
     if (ref === null || known.has(ref)) continue;
     known.add(ref);
-    added.push(sourceOf(hit, ref));
-    if (hit.passage) passages.push({ ref, passage: hit.passage });
+    related.push({ ...sourceOf(hit, ref), passage: hit.passage });
   }
-  return { ok: true, link: { ...link, sources: [...link.sources, ...added] }, passages };
+  return { ok: true, related };
 };

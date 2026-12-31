@@ -1,4 +1,4 @@
-// Genes, Population and paper links for the health map (plan step 5).
+// Genes and Population links and related reading for the health map (plan step 5).
 // `papers-search.ts` is server-only and imported on its own.
 export {
   GBD_LEFT_OUT,
@@ -10,10 +10,11 @@ export {
 } from "./gbd-match";
 export { GENE_LINKS, genesView } from "./genes";
 export {
-  attachPapers,
-  MAX_ATTACHED,
+  MAX_RELATED,
   paperTopic,
-  type AttachResult,
+  relatedReading,
+  type RelatedReading,
+  type RelatedResult,
   type PaperHit,
   type PaperSearch,
 } from "./papers";

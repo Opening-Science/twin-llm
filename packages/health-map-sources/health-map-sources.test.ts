@@ -1,4 +1,4 @@
-// Genes, Population and paper links (health map step 5). Synthetic data only:
+// Genes and Population links and related reading (health map step 5). Synthetic data only:
 // the GBD rows are the gbd-local package's synthetic export, never IHME data.
 import { describe, expect, test } from "bun:test";
 
@@ -6,10 +6,11 @@ import { GBD_LOCAL_ATTRIBUTION } from "@/packages/gbd-local/constants";
 import { MADE_UP_RISK_CSV } from "@/packages/gbd-local/made-up-results.test-helpers";
 import { parseGbdResultsCsv } from "@/packages/gbd-local/results-csv";
 import { gbdCauseById } from "@/packages/gbd-local/causes";
+import { GBD_LOCATION_TABLE } from "@/packages/gbd-local/location-table";
 import { healthMap } from "@/packages/health-map/shape";
 
 import {
-  attachPapers,
+  relatedReading,
   GBD_MATCHES,
   gbdMatchOf,
   genesView,
@@ -45,7 +46,7 @@ const checkShape = (dots: readonly MapDot[], links: readonly MapLink[]) => {
     expect(link.at).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(link.suggestedBy).toBeNull();
   }
-  expect(dots.length).toBeGreaterThanOrEqual(6);
+  expect(dots.length).toBeGreaterThanOrEqual(5);
   expect(dots.length).toBeLessThanOrEqual(12);
 };
 
@@ -88,6 +89,7 @@ describe("population view", () => {
     year: 2021,
     sex: "both sexes",
     age: "all ages",
+    ageStandardised: false,
   };
   const made = (
     val: number,
@@ -103,7 +105,6 @@ describe("population view", () => {
     [figureKey(107, 493), { attributed: made(1000, 800, 1200), total: made(4000) }],
     [figureKey(107, 494), { attributed: made(500, 400, 600), total: null }],
     [figureKey(107, 589), { attributed: made(200), total: made(800) }],
-    [figureKey(105, 589), { attributed: made(100), total: null }],
     [figureKey(367, 493), { attributed: made(900), total: null }],
   ]);
   const full = (figures = FIGURES, ids = ALL_IDS) =>
@@ -113,11 +114,11 @@ describe("population view", () => {
     return result;
   };
 
-  test("with every figure: 6 dots, 5 links, population view only, the comparison offered once", () => {
+  test("with every figure: 5 dots, 4 links, population view only, the comparison offered once", () => {
     const result = asView(full());
     checkShape(result.dots, result.links);
-    expect(result.dots).toHaveLength(6);
-    expect(result.links).toHaveLength(5);
+    expect(result.dots).toHaveLength(5);
+    expect(result.links).toHaveLength(4);
     expect(result.dots.every((dot) => dot.views.join() === "population")).toBe(true);
     for (const link of result.links) {
       expect(link.kind).toBe("population");
@@ -125,7 +126,7 @@ describe("population view", () => {
       expect(link.sources[0]?.label).toBe(GBD_LOCAL_ATTRIBUTION);
       expect(link.sources.some((source) => source.label.includes("2023"))).toBe(true);
       expect(link.text).toContain("It is about a group, not you.");
-      expect(link.text).not.toMatch(/\d/);
+      expect(link.text).toContain("Synthetic Land, 2021, both sexes, all ages");
       expect(link.next).toBeNull();
       expect((link.size ?? "").length).toBeLessThanOrEqual(200);
     }
@@ -133,15 +134,82 @@ describe("population view", () => {
     expect(isPlainNextStep(result.next)).toBe(true);
   });
 
-  test("the size leads with the share when the cause's total is imported, with no range on the share", () => {
+  const HEART = "population-107-493";
+  const heartWith = (
+    attributed: ReturnType<typeof made>,
+    total: ReturnType<typeof made> | null,
+    ageStandardised = false,
+  ) =>
+    asView(
+      populationView({
+        ...ALL_IDS,
+        importedOn: IMPORTED_ON,
+        selection: { ...SELECTION, ageStandardised },
+        figures: new Map([[figureKey(107, 493), { attributed, total }]]),
+      }),
+    ).links[0];
+
+  test("the size gives GBD's rate, then the share, said to be worked out", () => {
     const size = (id: string) =>
       asView(full()).links.find((link) => link.id === id)?.size;
-    expect(size("population-107-493")).toBe(
-      "In Synthetic Land, 2021, both sexes, all ages, GBD puts about 25 in 100 of the healthy years lost to ischaemic heart disease down to high blood pressure: 1,000 per 100,000 (range 800–1,200).",
+    expect(size(HEART)).toBe(
+      "GBD estimates 1,000 healthy years lost per 100,000 people (range 800 to 1,200). Worked out from its figures, that is about 25 in 100 of those lost to ischaemic heart disease.",
     );
     expect(size("population-107-494")).toBe(
-      "Synthetic Land, 2021, both sexes, all ages: about 500 healthy years lost per 100,000 people (range 400–600).",
+      "GBD estimates 500 healthy years lost per 100,000 people (range 400 to 600).",
     );
+  });
+
+  test("no share for age-standardised rates, or when the risk's figure is above the total, zero or below", () => {
+    expect(heartWith(made(1000), made(4000), true)?.size).not.toContain("in 100 of");
+    for (const val of [500, 0, -20]) {
+      expect(heartWith(made(val), made(400))?.size).not.toContain("in 100 of");
+    }
+    expect(heartWith(made(400), made(0))?.size).not.toContain("in 100 of");
+  });
+
+  test("a small share or rate is never shown as 0", () => {
+    const size = heartWith(made(0.4), made(4000))?.size;
+    expect(size).toContain("GBD estimates 0.4 healthy years");
+    expect(size).toContain("less than 1 in 100");
+  });
+
+  test("confidence is never high, and low when the range includes zero or is missing", () => {
+    expect(heartWith(made(30, 20, 60), null)?.confidence.level).toBe("medium");
+    expect(heartWith(made(30, -5, 60), null)?.confidence).toEqual({
+      level: "low",
+      reason: "A modelled estimate, not a count, and its range includes zero.",
+    });
+    expect(heartWith(made(30), null)?.confidence.level).toBe("low");
+  });
+
+  test("the map accepts the view for every place in GBD's table, with six-digit rates", () => {
+    const figure = { attributed: made(99999, -88888, 111111), total: made(222222) };
+    const figures = new Map(
+      POPULATION_PAIRS.map((pair) => [figureKey(pair.risk, pair.cause), figure]),
+    );
+    const refused: string[] = [];
+    for (const [, , , name] of GBD_LOCATION_TABLE) {
+      for (const ageStandardised of [false, true]) {
+        const { dots, links } = asView(
+          populationView({
+            ...ALL_IDS,
+            importedOn: IMPORTED_ON,
+            selection: {
+              place: shortPlace(name),
+              year: 2023,
+              sex: "both sexes",
+              age: ageStandardised ? "age-standardised" : "all ages",
+              ageStandardised,
+            },
+            figures,
+          }),
+        );
+        if (!healthMap.safeParse({ dots, links }).success) refused.push(name);
+      }
+    }
+    expect(GBD_LOCATION_TABLE.length).toBeGreaterThan(1000);
+    expect(refused).toEqual([]);
   });
 
   test("a pair without a figure for the chosen group is not drawn, and no nearest figure is used", () => {
@@ -166,12 +234,14 @@ describe("population view", () => {
     });
   });
 
-  test("glucose and type 2 diabetes, and BMI, are not in the view", () => {
+  test("glucose and BMI are not in the view", () => {
     const result = asView(full());
-    expect(result.links.some((link) => link.id === "population-105-976")).toBe(false);
+    expect(result.links.some((link) => link.id.startsWith("population-105-"))).toBe(
+      false,
+    );
     expect(
       result.dots.some((dot) =>
-        dot.codes.some((c) => c.code === "976" || c.code === "370"),
+        dot.codes.some((c) => ["105", "976", "370"].includes(c.code)),
       ),
     ).toBe(false);
   });
@@ -187,30 +257,11 @@ describe("population view", () => {
     expect(heart?.alsoCalled).toContain("heart disease");
   });
 
-  test("short place labels keep the size short", () => {
+  test("the longest country names have short labels", () => {
     expect(shortPlace("United Kingdom of Great Britain and Northern Ireland")).toBe(
       "the UK",
     );
     expect(shortPlace("Switzerland")).toBe("Switzerland");
-    const long = {
-      ...SELECTION,
-      place: shortPlace("United Kingdom of Great Britain and Northern Ireland"),
-      age: "age-standardised",
-    };
-    const result = asView(
-      populationView({
-        ...ALL_IDS,
-        importedOn: IMPORTED_ON,
-        selection: long,
-        figures: new Map([
-          [
-            figureKey(107, 589),
-            { attributed: made(99999, 88888, 111111), total: made(222222) },
-          ],
-        ]),
-      }),
-    );
-    expect((result.links[0]?.size ?? "").length).toBeLessThanOrEqual(200);
   });
 
   test("nothing imported: no links, and it says how to add the data", () => {
@@ -250,7 +301,7 @@ describe("population view", () => {
 describe("genes view", () => {
   const { dots, links } = genesView();
 
-  test("two variants, each joined to a trait by one checked paper, four dots that each say something", () => {
+  test("two variants, each joined to a trait by a checked paper, four dots that each say something", () => {
     const ids = new Set(dots.map((dot) => dot.id));
     expect(ids.size).toBe(4);
     for (const link of links) {
@@ -282,18 +333,25 @@ describe("genes view", () => {
     ).toBe(false);
   });
 
-  test("caffeine leads with the plain finding and keeps the ratio with its source; lactase has no size", () => {
+  test("caffeine says who broke it down faster and keeps the ratio with its source; lactase has no size", () => {
     const caffeine = links.find((link) => link.id === "gene-rs762551");
-    expect(
-      caffeine?.size?.startsWith(
-        "Faster in 51 smokers, no difference in 185 non-smokers",
-      ),
-    ).toBe(true);
-    expect(caffeine?.size).not.toContain("1.37");
-    expect(caffeine?.sources[0]?.label).toContain("1.37 against 0.88 in smokers");
+    expect(caffeine?.size).toBe(
+      "Among 51 smokers, those with two copies of the A form broke caffeine down faster than the others. In 185 non-smokers no clear difference was seen.",
+    );
+    expect(caffeine?.sources[0]?.label).toContain(
+      "1.37 with two A copies, 0.88 with one",
+    );
     expect(links.find((link) => link.id === "gene-rs4988235")?.size).toBeNull();
-    expect(links.every((link) => (link.size ?? "").length <= 200)).toBe(true);
     expect(dots.every((dot) => (dot.alsoCalled?.length ?? 0) > 0)).toBe(true);
+  });
+
+  test("lactase says who it holds for, with the study of other variants as a source", () => {
+    const lactase = links.find((link) => link.id === "gene-rs4988235");
+    expect(lactase?.text).toStartWith("In Europeans,");
+    expect(lactase?.text).toContain("Tanzania, Kenya and Sudan, other variants did");
+    expect(lactase?.sources.map((source) => source.ref)).toContain(
+      "https://doi.org/10.1038/ng1946",
+    );
   });
 
   test("every next step is something to look at or ask, with no advice or prediction", () => {
@@ -306,11 +364,11 @@ describe("genes view", () => {
     }
   });
 
-  test("the smoker-only caffeine finding is low confidence; lactase is high", () => {
+  test("the smoker-only caffeine finding is low confidence; lactase is medium", () => {
     const level = (rsid: string) =>
       links.find((link) => link.id === `gene-${rsid}`)?.confidence.level;
     expect(level("rs762551")).toBe("low");
-    expect(level("rs4988235")).toBe("high");
+    expect(level("rs4988235")).toBe("medium");
   });
 
   test("APOE, MTHFR and ACTN3 are left out", () => {
@@ -321,7 +379,7 @@ describe("genes view", () => {
   });
 });
 
-describe("attaching papers", () => {
+describe("related reading", () => {
   const { dots, links } = genesView();
   const lactase = links.find((link) => link.id === "gene-rs4988235") as MapLink;
   const hit = (over: Partial<PaperHit>): PaperHit => ({
@@ -334,9 +392,10 @@ describe("attaching papers", () => {
     ...over,
   });
 
-  test("sends only the two labels as the topic, and adds up to three new sources", async () => {
+  test("sends only the two labels as the topic, and returns up to three documents apart from the link", async () => {
     const topics: string[] = [];
-    const result = await attachPapers(lactase, dots, async (topic) => {
+    const before = structuredClone(lactase);
+    const result = await relatedReading(lactase, dots, async (topic) => {
       topics.push(topic);
       return [
         hit({ doi: "10.1038/ng826" }),
@@ -349,16 +408,20 @@ describe("attaching papers", () => {
     });
     expect(topics).toEqual(["Lactase persistence variant Milk sugar digestion"]);
     if (!result.ok) throw new Error(result.reason);
-    expect(result.link.sources.map((source) => source.ref)).toEqual([
-      "https://doi.org/10.1038/ng826",
-      "https://doi.org/10.0000/synthetic.1",
-      "https://example.org/b",
-      "https://doi.org/10.0000/synthetic.3",
+    expect(result.related).toEqual([
+      {
+        label: "Guideline: A (2025)",
+        ref: "https://doi.org/10.0000/synthetic.1",
+        passage: "A synthetic passage.",
+      },
+      { label: "Guideline: B (2025)", ref: "https://example.org/b", passage: null },
+      {
+        label: "Guideline: C (2025)",
+        ref: "https://doi.org/10.0000/synthetic.3",
+        passage: null,
+      },
     ]);
-    expect(result.link.sources[1]?.label).toBe("Guideline: A (2025)");
-    expect(result.passages).toEqual([
-      { ref: "https://doi.org/10.0000/synthetic.1", passage: "A synthetic passage." },
-    ]);
+    expect(lactase).toEqual(before);
   });
 
   test("a topic carrying a number or an rsID is never sent", async () => {
@@ -372,7 +435,7 @@ describe("attaching papers", () => {
       { id: "b", label: "Sleep", views: ["daily"], codes: [], organ: null },
     ];
     const link = { ...lactase, from: "a", to: "b" };
-    expect(await attachPapers(link, withValue, search)).toEqual({
+    expect(await relatedReading(link, withValue, search)).toEqual({
       ok: false,
       reason: "number",
     });
@@ -380,11 +443,11 @@ describe("attaching papers", () => {
       { ...withValue[0], label: "rs762551" } as MapDot,
       withValue[1] as MapDot,
     ];
-    expect((await attachPapers(link, withRsid, search)).ok).toBe(false);
+    expect((await relatedReading(link, withRsid, search)).ok).toBe(false);
     expect(called).toBe(false);
   });
 
-  test("population links keep their GBD sources only", async () => {
+  test("population links get no related reading", async () => {
     const result = populationView({
       ...ALL_IDS,
       importedOn: IMPORTED_ON,
@@ -393,6 +456,7 @@ describe("attaching papers", () => {
         year: 2021,
         sex: "both sexes",
         age: "all ages",
+        ageStandardised: false,
       },
       figures: new Map([
         [
@@ -404,7 +468,7 @@ describe("attaching papers", () => {
     if (result.kind !== "view") throw new Error("expected a view");
     const link = result.links[0] as MapLink;
     expect(
-      await attachPapers(link, result.dots, async () => [hit({ doi: "10.0000/x" })]),
+      await relatedReading(link, result.dots, async () => [hit({ doi: "10.0000/x" })]),
     ).toEqual({
       ok: false,
       reason: "population",
@@ -431,6 +495,7 @@ describe("the health map's own check", () => {
         year: 2021,
         sex: "both sexes",
         age: "all ages",
+        ageStandardised: false,
       },
       figures: new Map(
         POPULATION_PAIRS.map((pair) => [

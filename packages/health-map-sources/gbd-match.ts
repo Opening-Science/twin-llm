@@ -1,6 +1,5 @@
 /**
  * Which codes we hold match a Global Burden of Disease cause or risk, and how.
- * Reviewed by the Systems Conductor on 24 Dec 2026, including what is left out.
  *
  * GBD ids, names and which risk GBD models for which cause come from IHME's
  * vivarium gbd-mapping at the commit `packages/gbd-local/cause-table.ts`

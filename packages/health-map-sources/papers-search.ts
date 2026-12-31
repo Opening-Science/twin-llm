@@ -6,9 +6,10 @@ import type { SessionScope } from "@/packages/query-tools/scope";
 import type { PaperHit, PaperSearch } from "./papers";
 
 /**
- * The real search behind `attachPapers`: the local guideline search we
- * already have (embedding on this machine, passage kept), audited as every
- * guideline search is. It receives only the checked topic.
+ * The real search behind `relatedReading`: the guideline search we already
+ * have, over the stored guidelines, audited as every guideline search is. The
+ * topic is embedded by the configured Ollama, which may run on another
+ * machine; the search's own checks and ledger cover that. It receives only the checked topic.
  */
 export const guidelinePaperSearch =
   (scope: SessionScope, k = 3): PaperSearch =>

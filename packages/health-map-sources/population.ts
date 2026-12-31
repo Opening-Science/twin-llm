@@ -2,10 +2,11 @@
  * The Population view: GBD risks and the causes GBD models them for. Dots hold
  * no number. A link is drawn only when the imported data has its figure for the
  * place, year, sex and age the person chose: a link without one would say
- * nothing. The size leads with GBD's share of the disease's healthy years lost
- * that it puts down to the risk, when the store holds the disease's total for
- * the same group, then the rate; with no total it gives the rate alone and
- * estimates nothing. The attribution line travels in the sources. Links sit in
+ * nothing. The text names the group. The size gives GBD's rate and, when the
+ * store holds the disease's total for the same group, the share we work out
+ * from the two; see `shareOf` for when it is left out. Every figure is a
+ * modelled estimate, so no link is "high". The attribution line travels in the
+ * sources. Links sit in
  * this view only: population figures are about groups and never sit on a
  * personal link. Pure: population-store.ts passes what the local store holds.
  */
@@ -21,6 +22,8 @@ export type PopulationSelection = Readonly<{
   year: number;
   sex: string;
   age: string;
+  /** True for age-standardised rates, which allow no share. */
+  ageStandardised: boolean;
 }>;
 
 /** One imported estimate: healthy years lost (DALYs) per 100,000, with GBD's range. */
@@ -104,14 +107,6 @@ const DOTS: readonly PopulationDot[] = [
     alsoCalled: ["high blood pressure", "hypertension", "blood pressure"],
   },
   {
-    id: "gbd-risk-105",
-    label: "High blood glucose",
-    inSentence: "high blood glucose",
-    gbd: risk(105, "High fasting plasma glucose"),
-    organ: "pancreas",
-    alsoCalled: ["high blood sugar", "high glucose", "fasting glucose"],
-  },
-  {
     id: "gbd-risk-367",
     label: "High LDL cholesterol",
     inSentence: "high LDL cholesterol",
@@ -147,14 +142,17 @@ const DOTS: readonly PopulationDot[] = [
 
 /**
  * Risk → cause pairs GBD models (gbd-mapping's `affected_causes`). High
- * glucose and type 2 diabetes was dropped: glucose is how diabetes is
- * diagnosed, so the link mostly restated the disease.
+ * glucose is left out. With type 2 diabetes the link mostly restated the
+ * disease, since glucose is how diabetes is diagnosed; with chronic kidney
+ * disease we could not confirm that kidney disease due to diabetes is not
+ * counted wholly to glucose. High blood pressure stays: GBD 2021 puts about
+ * 80% of deaths from kidney disease due to hypertension down to it, not all
+ * (doi:10.3389/fpubh.2025.1503837).
  */
 export const POPULATION_PAIRS: readonly Readonly<{ risk: number; cause: number }>[] = [
   { risk: 107, cause: 493 },
   { risk: 107, cause: 494 },
   { risk: 107, cause: 589 },
-  { risk: 105, cause: 589 },
   { risk: 367, cause: 493 },
 ];
 
@@ -180,34 +178,65 @@ const codesOf = (target: GbdTarget): MapCode[] => [
 const groupOf = (selection: PopulationSelection): string =>
   `${selection.place}, ${selection.year}, ${selection.sex}, ${selection.age}`;
 
-const whole = (value: number): string => Math.round(value).toLocaleString("en-GB");
-
-const rangeOf = (figure: PopulationFigure): string =>
-  figure.lower === null || figure.upper === null
-    ? ""
-    : ` (range ${whole(figure.lower)}–${whole(figure.upper)})`;
+/** Whole numbers from 10 up; below that, two digits, so a small rate is not "0". */
+const amount = (value: number): string =>
+  value.toLocaleString(
+    "en-GB",
+    Math.abs(value) >= 10
+      ? { maximumFractionDigits: 0 }
+      : { maximumSignificantDigits: 2 },
+  );
 
 /**
- * The share leads when the cause's total for the same group is imported. It
- * carries no range: one built from two separate ranges would be wrong.
+ * The part of the cause's healthy years lost that goes to the risk, worked out
+ * here from GBD's two rates. Null when that would be wrong or say nothing:
+ * without a total, for age-standardised rates (their ratio is not a share of
+ * the years lost in the group), and when the ratio is not between 0 and 1.
  */
+const shareOf = (
+  { attributed, total }: PairFigure,
+  { ageStandardised }: PopulationSelection,
+): string | null => {
+  if (ageStandardised || total === null || total.val <= 0) return null;
+  const ratio = attributed.val / total.val;
+  if (ratio <= 0 || ratio > 1) return null;
+  return ratio < 0.01 ? "less than 1 in 100" : `about ${Math.round(ratio * 100)} in 100`;
+};
+
+/** The rate with GBD's range. The share carries none: two ranges do not make one. */
 const sizeOf = (
   figure: PairFigure,
   causeDot: PopulationDot,
-  riskDot: PopulationDot,
-  group: string,
+  selection: PopulationSelection,
 ): string => {
-  const { attributed, total } = figure;
-  const rate = `${whole(attributed.val)} per 100,000${rangeOf(attributed)}`;
-  if (total === null || total.val <= 0) {
-    return `${group}: about ${whole(attributed.val)} healthy years lost per 100,000 people${rangeOf(attributed)}.`;
-  }
-  const share = Math.round((attributed.val / total.val) * 100);
-  return `In ${group}, GBD puts about ${share} in 100 of the healthy years lost to ${causeDot.inSentence} down to ${riskDot.inSentence}: ${rate}.`;
+  const { val, lower, upper } = figure.attributed;
+  const range =
+    lower === null || upper === null
+      ? ""
+      : ` (range ${amount(lower)} to ${amount(upper)})`;
+  const rate = `${amount(val)} healthy years lost per 100,000 people${range}.`;
+  const share = shareOf(figure, selection);
+  return share === null
+    ? `GBD estimates ${rate}`
+    : `GBD estimates ${rate} Worked out from its figures, that is ${share} of those lost to ${causeDot.inSentence}.`;
 };
 
-const textOf = (causeDot: PopulationDot, riskDot: PopulationDot): string =>
-  `GBD counts part of the healthy years lost to ${causeDot.inSentence} across a population as due to ${riskDot.inSentence}. It is about a group, not you.`;
+const textOf = (causeDot: PopulationDot, riskDot: PopulationDot, group: string): string =>
+  `GBD counts part of the healthy years lost to ${causeDot.inSentence} across a population as due to ${riskDot.inSentence}. The figure is for ${group}. It is about a group, not you.`;
+
+const confidenceOf = ({ lower, upper }: PopulationFigure): MapLink["confidence"] => {
+  if (lower === null || upper === null)
+    return {
+      level: "low",
+      reason: "A modelled estimate, not a count, and the imported data gives no range.",
+    };
+  if (lower <= 0)
+    return {
+      level: "low",
+      reason: "A modelled estimate, not a count, and its range includes zero.",
+    };
+  return { level: "medium", reason: "A modelled estimate with a range, not a count." };
+};
 
 export const populationView = (imported: GbdImported): PopulationView => {
   if (imported.importedOn === null)
@@ -237,7 +266,7 @@ export const populationView = (imported: GbdImported): PopulationView => {
         suggestedBy: null,
         accepted: true,
         at: imported.importedOn as string,
-        text: textOf(causeDot, riskDot),
+        text: textOf(causeDot, riskDot, group),
         sources: [
           { label: GBD_LOCAL_ATTRIBUTION, ref: GBD_RESULTS_TOOL },
           {
@@ -247,11 +276,8 @@ export const populationView = (imported: GbdImported): PopulationView => {
           GBD_MAPPING_SOURCE,
         ],
         window: null,
-        confidence: {
-          level: "high",
-          reason: `GBD models ${riskDot.inSentence} as a risk for ${causeDot.inSentence}.`,
-        },
-        size: sizeOf(figure, causeDot, riskDot, group),
+        confidence: confidenceOf(figure.attributed),
+        size: sizeOf(figure, causeDot, selection),
         next: null,
       },
     ];
