@@ -5,8 +5,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { focusHighlights, TWIN_FOCUS_ORGANS } from "@/packages/anatomy/twin-focus";
 
 import { AnatomyControls } from "./anatomy/anatomy-controls";
-import { initialAnatomyState } from "./anatomy/anatomy-state";
-import { litOrgan } from "./body-slices";
+import { anatomyReducer, initialAnatomyState } from "./anatomy/anatomy-state";
+import { atlasForOrgan, litOrgan } from "./body-slices";
 
 const top = (onSlices?: () => void) =>
   renderToStaticMarkup(
@@ -43,5 +43,39 @@ describe("the organ that goes along to Slices", () => {
     expect(litOrgan(null)).toBeNull();
     expect(litOrgan({ kind: "system", ids: ["digestive"] })).toBeNull();
     expect(litOrgan({ kind: "groups", ids: ["spleen"] })).toBeNull();
+  });
+});
+
+describe("an organ picked in Slices, on an atlas of whole systems", () => {
+  const all = { bodyparts3d: true, "hra-f": true, "hra-m": true };
+  const systems = {
+    ...initialAnatomyState,
+    atlasId: "bodyparts3d",
+    installed: all,
+    atlasChosen: false,
+  } as const;
+
+  test("turns to the atlas with single organs", () => {
+    expect(atlasForOrgan(systems, "liver", "hra-m")).toBe("hra-m");
+  });
+
+  test("stays without an organ, without that atlas, or on one chosen by hand", () => {
+    expect(atlasForOrgan(systems, null, "hra-m")).toBeNull();
+    const without = { ...systems, installed: { ...all, "hra-m": false } };
+    expect(atlasForOrgan(without, "liver", "hra-m")).toBeNull();
+    expect(atlasForOrgan({ ...systems, atlasChosen: true }, "liver", "hra-m")).toBeNull();
+    expect(atlasForOrgan({ ...systems, atlasId: "hra-m" }, "liver", "hra-m")).toBeNull();
+  });
+
+  test("the liver alone is lit there, not all of digestion", () => {
+    const highlights = focusHighlights("liver");
+    const lit = anatomyReducer(systems, {
+      type: "highlight",
+      highlight: highlights.bodyparts3d,
+      from: { id: "pick:liver", label: "Picked: Liver", highlights },
+    });
+    const moved = anatomyReducer(lit, { type: "atlas", atlasId: "hra-m", chosen: false });
+    expect(moved.highlight).toEqual({ kind: "groups", ids: ["liver"] });
+    expect(litOrgan(moved.highlight)).toBe("liver");
   });
 });

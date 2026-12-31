@@ -1,10 +1,13 @@
 import { type Highlight } from "@/packages/anatomy/highlight";
+import { ATLASES, type AtlasId } from "@/packages/anatomy/manifest";
 import {
   focusOfPick,
   TWIN_FOCUS_ORGANS,
   type TwinFocusOrgan,
 } from "@/packages/anatomy/twin-focus";
 import { createContext, useContext } from "react";
+
+import { type AnatomyState } from "./anatomy/anatomy-state";
 
 /**
  * Body and Slices share one picked organ. The page's frame holds which of the two shows;
@@ -38,3 +41,20 @@ export const litOrgan = (highlight: Highlight | null): TwinFocusOrgan | null => 
   const focus = focusOfPick(highlight.ids[0] ?? null, null);
   return TWIN_FOCUS_ORGANS.find((organ) => organ === focus) ?? null;
 };
+
+/**
+ * The atlas to turn to so that one organ can be lit, or null to stay. BodyParts3D lights
+ * whole systems only, so a liver picked in Slices would light all of digestion there. An
+ * atlas the reader chose by hand stays.
+ */
+export const atlasForOrgan = (
+  state: Pick<AnatomyState, "atlasId" | "atlasChosen" | "installed">,
+  organ: TwinFocusOrgan | null,
+  organAtlas: AtlasId,
+): AtlasId | null =>
+  organ !== null &&
+  ATLASES[state.atlasId].scheme !== "hra" &&
+  !state.atlasChosen &&
+  state.installed?.[organAtlas] === true
+    ? organAtlas
+    : null;

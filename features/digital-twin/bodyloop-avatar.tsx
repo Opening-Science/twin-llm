@@ -163,7 +163,7 @@ import {
   subjectOptions,
   type DemoSexPick,
 } from "./demo-subject";
-import { type BodyViewRequest, litOrgan } from "./body-slices";
+import { atlasForOrgan, type BodyViewRequest, litOrgan } from "./body-slices";
 import { subjectToShare } from "./picked-person";
 import {
   ctLinkStep,
@@ -1237,36 +1237,6 @@ export const BodyLoopAvatar = ({
     requestApplied.current = focusRequest.at;
     lightFocus(focusRequest.focus);
   }, [focusRequest, lightFocus]);
-  // Back from Slices: the view asked for, with the organ picked there lit. The same organ
-  // as before keeps its card, its glow and whatever else the reader had open.
-  const bodyOrgan = litOrgan(
-    anatomy.state.highlightFrom?.highlights.hra ?? anatomy.state.highlight,
-  );
-  const viewApplied = useRef<number | null>(null);
-  useEffect(() => {
-    if (viewRequest === undefined || viewApplied.current === viewRequest.at) return;
-    viewApplied.current = viewRequest.at;
-    const { view, organ } = viewRequest;
-    if (organ !== bodyOrgan) {
-      setPicked(null);
-      const highlights = organ === null ? null : focusHighlights(organ);
-      const lit = highlights?.[scheme] ?? null;
-      anatomyDispatch({
-        type: "highlight",
-        highlight: lit,
-        from:
-          organ === null || highlights === null || lit === null
-            ? undefined
-            : {
-                // A pick like any other: a tap beside the organs lets it go.
-                id: `${PICK_PREFIX}${highlightValue(lit)}`,
-                label: pickedLabel(twinFocus(organ).label),
-                highlights,
-              },
-      });
-    }
-    anatomyDispatch({ type: "depth", depth: view === "organs" ? ORGANS_STOP : 0 });
-  }, [viewRequest, bodyOrgan, scheme, anatomyDispatch]);
   const viewRef = useRef<HTMLDivElement | null>(null);
   const [viewNode, setViewNode] = useState<HTMLDivElement | null>(null);
   const setView = useCallback((node: HTMLDivElement | null) => {
@@ -1451,6 +1421,41 @@ export const BodyLoopAvatar = ({
   // reloaded), so the panel and the stage never change layout under it.
   const [apartSeen, setApartSeen] = useState(false);
   const loadReady = anatomy.state.load.kind === "ready";
+  // Back from Slices: the view asked for, with the organ picked there lit. The same organ
+  // as before keeps its card, its glow and whatever else the reader had open.
+  const bodyOrgan = litOrgan(
+    anatomy.state.highlightFrom?.highlights.hra ?? anatomy.state.highlight,
+  );
+  const viewApplied = useRef<number | null>(null);
+  useEffect(() => {
+    if (viewRequest === undefined || viewApplied.current === viewRequest.at) return;
+    viewApplied.current = viewRequest.at;
+    const { view, organ } = viewRequest;
+    if (organ !== bodyOrgan) {
+      setPicked(null);
+      const highlights = organ === null ? null : focusHighlights(organ);
+      const lit = highlights?.[scheme] ?? null;
+      anatomyDispatch({
+        type: "highlight",
+        highlight: lit,
+        from:
+          organ === null || highlights === null || lit === null
+            ? undefined
+            : {
+                // A pick like any other: a tap beside the organs lets it go.
+                id: `${PICK_PREFIX}${highlightValue(lit)}`,
+                label: pickedLabel(twinFocus(organ).label),
+                highlights,
+              },
+      });
+    }
+    anatomyDispatch({ type: "depth", depth: view === "organs" ? ORGANS_STOP : 0 });
+    const atlasId = atlasForOrgan(anatomy.state, organ, apartAtlas);
+    // The organ's choice, not the reader's; the pick moves over with the atlas.
+    if (view === "organs" && atlasId !== null) {
+      anatomyDispatch({ type: "atlas", atlasId, chosen: false });
+    }
+  }, [viewRequest, bodyOrgan, scheme, anatomy.state, apartAtlas, anatomyDispatch]);
   const apartMissing = takeApartMissing(anatomy.state.installed, apartAtlas);
   const apartOffered =
     (loadReady ||
