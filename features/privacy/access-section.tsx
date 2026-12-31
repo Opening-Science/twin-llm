@@ -1,10 +1,15 @@
-import { ACCESS_LIMITS, ACCESS_MAIN_LIMIT, type AccessView } from "./access-view";
+import {
+  ACCESS_INCOGNITO_NOTE,
+  ACCESS_LIMITS,
+  ACCESS_MAIN_LIMIT,
+  type AccessView,
+} from "./access-view";
 
 /**
  * Customize · Privacy, "Who read your data": what the audit chain recorded
  * for the signed-in person, one line per kind of event with running totals,
  * then the latest events. Names, times and row counts only. In sight are the
- * main limit and the first kinds; the rest is folded. Server-rendered. Below
+ * main limit, what an incognito chat leaves and the first kinds; the rest is folded. Server-rendered. Below
  * 40rem each line of the totals becomes a block of label and value pairs
  * (`lab-table-stack`), so every column is read without scrolling sideways.
  */
@@ -75,6 +80,9 @@ export const AccessSection = ({ view }: Readonly<{ view: AccessView }>) => (
     <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
       TwinLLM&apos;s own record of what was done with your data: what, when and how many
       rows. Never the data itself. {ACCESS_MAIN_LIMIT}
+    </p>
+    <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
+      {ACCESS_INCOGNITO_NOTE}
     </p>
     <details className="setup-disclosure mt-3">
       <summary>What else this record can&apos;t show</summary>

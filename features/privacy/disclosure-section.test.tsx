@@ -42,7 +42,7 @@ describe("the totals per recipient fit the page (Customize · Privacy)", () => {
       "Events",
       "Values",
       "Size",
-      "Your values in the text",
+      "Values found",
       "First (UTC)",
       "Last (UTC)",
     ]);
@@ -79,7 +79,7 @@ describe("the totals per recipient fit the page (Customize · Privacy)", () => {
       "Events",
       "Values",
       "Size",
-      "Your values in the text",
+      "Values found",
       "First (UTC)",
       "Last (UTC)",
     ]);

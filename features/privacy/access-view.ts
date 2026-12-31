@@ -118,6 +118,10 @@ export type AccessView = Readonly<{
 export const ACCESS_MAIN_LIMIT =
   "If another program on this computer reads your data, such as a database tool or a coding agent, it leaves no entry here.";
 
+/** Always in sight too: "not saved" must not read as "no trace" (`chat.effort`). */
+export const ACCESS_INCOGNITO_NOTE =
+  "An incognito chat isn't saved, but each answer a model gives there still adds at least one entry here, without your words.";
+
 /** What else this list cannot show; folded under the main limit. */
 export const ACCESS_LIMITS: readonly string[] = [
   "Only what happened under your sign-in is listed, so a read of your data under another sign-in isn't. A tool the model ran in your chat is listed, even when it read other people's records.",

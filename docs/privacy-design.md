@@ -772,8 +772,8 @@ recipient.
 
 **What the UI shows.** Customize · Privacy, "What left this computer" (behind the unlock,
 like the page): one line per recipient and direction with events (and how many were
-synthetic), values, size, how many of its checked requests held stored values in their
-free text ("2 of 9 checked", a warning badge when any did; "not checked" when none was
+synthetic: "5 (2 synthetic)"), values, size, how many of its checked requests held stored
+values in their free text ("Values found": "2 of 9 checked", a warning badge when any did; "not checked" when none was
 checked, #346), first and last time; then the latest 100 events, five in sight and the
 others folded, each with
 recipient, purpose, what it carried, size, a Synthetic badge where it applies, a link to
@@ -1058,6 +1058,12 @@ and the events are folded, and the fold names the groups it holds, such as "refu
   stopped"; "What left this computer" says which. `disclosure.export-file` is written only
   for a stopped export and is "Refused"; `disclosure.ark-release` is a report that came
   in and is "Read".
+- **Incognito.** An incognito chat is not saved, but each answer a model gives there writes
+  at least one event, `chat.effort`, before the model is called, and one for each tool it
+  uses. The fixed help text ([crisis-check.md](crisis-check.md)) calls no model and writes
+  none.
+  The page says so in sight. An event holds digests and counts, never the question or the
+  answer.
 - **What it does not show**, said on the page: the first point in sight, the others
   folded.
   - A read by another program on this computer, such as a database tool or a coding

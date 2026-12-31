@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { LedgerEntry } from "@/infrastructure/disclosure-ledger";
 
-import { freeTextOf, ledgerView } from "./disclosure-view";
+import { eventCount, freeTextOf, ledgerView } from "./disclosure-view";
 
 const at = (hour: number): Date => new Date(Date.UTC(2026, 9, 31, hour, 0));
 
@@ -40,6 +40,20 @@ const SYNC: LedgerEntry = {
   freeTextMatches: null,
 };
 
+describe("eventCount", () => {
+  test.each([
+    [5, 0, "5"],
+    [5, 2, "5 (2 synthetic)"],
+    [2, 1, "2 (1 synthetic)"],
+    [1, 1, "1 (synthetic)"],
+    [2, 2, "2 (both synthetic)"],
+    [3, 3, "3 (all synthetic)"],
+    [1200, 1200, "1,200 (all synthetic)"],
+  ])("%i events, %i synthetic: %s", (events, synthetic, text) => {
+    expect(eventCount(events, synthetic)).toBe(text);
+  });
+});
+
 describe("ledgerView (#140)", () => {
   test("a line per recipient and an entry per event, with references, no values", () => {
     const view = ledgerView(
@@ -68,7 +82,7 @@ describe("ledgerView (#140)", () => {
           key: "sent|Oura",
           recipient: "Oura",
           direction: "Sent",
-          events: "1, 1 synthetic",
+          events: "1 (synthetic)",
           since: "31 Oct 2026 09:00",
           last: "31 Oct 2026 09:00",
           values: "0",

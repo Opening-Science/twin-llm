@@ -28,7 +28,7 @@ const RECIPIENT_COLUMNS = [
   "Events",
   "Values",
   "Size",
-  "Your values in the text",
+  "Values found",
   "First (UTC)",
   "Last (UTC)",
 ] as const;
@@ -116,9 +116,10 @@ export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
         The check looks for genome identifiers, file and body scan names, lab values,
         codes, clinical records, twin note lines and readings next to their date. Each
         entry records the kinds found and how many, never the values. When a match stops
-        the request, nothing is sent and the entry says Blocked. The check is approximate:
-        it can miss a value written another way, and it doesn&apos;t look for wearable
-        readings.
+        the request, nothing is sent and the entry says Blocked. &ldquo;Values
+        found&rdquo; says in how many of the checked texts there was a match. The check is
+        approximate: it can miss a value written another way, and it doesn&apos;t look for
+        wearable readings.
       </p>
     </details>
     {view.recipients.length === 0 ? (
@@ -155,7 +156,7 @@ export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
                   <td data-label="Size" className={WORDS}>
                     {row.size}
                   </td>
-                  <td data-label="Your values in the text" className={WORDS}>
+                  <td data-label="Values found" className={WORDS}>
                     {row.freeTextFound ? (
                       <StatusBadge tone="warn">{row.freeText}</StatusBadge>
                     ) : (
