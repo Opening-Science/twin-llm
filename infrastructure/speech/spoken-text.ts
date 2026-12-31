@@ -10,8 +10,13 @@ import { spokenUnits } from "./spoken-units";
  * the first piece can play while the next is made. Pure.
  */
 
-/** Short enough that the first sentence plays soon after the answer ends. */
+/** The most one piece holds. */
 export const SPOKEN_CHUNK_CHARS = 400;
+
+/** The first piece is shorter, so the first words are heard sooner. */
+const FIRST_CHUNK_CHARS = 150;
+/** But long enough to play while the next piece is made. */
+const FIRST_CHUNK_LEAST = 60;
 
 const withStop = (line: string): string =>
   line === "" || /[.!?:;]$/.test(line) ? line : `${line}.`;
@@ -55,8 +60,8 @@ const cutLong = (sentence: string, limit: number): string[] => {
 
 /**
  * The text in pieces of whole sentences, each at most `limit` characters
- * (never above the sidecar's own limit). A sentence longer than that is cut
- * at a space.
+ * (never above the sidecar's own limit), the first one shorter. A sentence
+ * longer than that is cut at a space.
  */
 export const spokenChunks = (
   text: string,
@@ -70,7 +75,12 @@ export const spokenChunks = (
     .flatMap((sentence) => cutLong(sentence, max));
   return sentences.reduce<string[]>((chunks, sentence) => {
     const last = chunks.at(-1);
-    if (last !== undefined && last.length + 1 + sentence.length <= max) {
+    const joined = last === undefined ? 0 : last.length + 1 + sentence.length;
+    const full =
+      chunks.length === 1 &&
+      joined > FIRST_CHUNK_CHARS &&
+      (last?.length ?? 0) >= FIRST_CHUNK_LEAST;
+    if (last !== undefined && joined <= max && !full) {
       return [...chunks.slice(0, -1), `${last} ${sentence}`];
     }
     return [...chunks, sentence];

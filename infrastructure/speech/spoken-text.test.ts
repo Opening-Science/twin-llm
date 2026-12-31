@@ -46,6 +46,15 @@ describe("spokenChunks", () => {
     ]);
   });
 
+  test("the first piece is short, unless it would be over too soon", () => {
+    const words = (length: number) => `${"a".repeat(length - 1)}.`;
+    const lengths = (...sentences: number[]) =>
+      spokenChunks(sentences.map(words).join(" ")).map((chunk) => chunk.length);
+    expect(lengths(70, 70, 70, 70, 70)).toEqual([141, 212]);
+    expect(lengths(5, 200, 100, 100)).toEqual([206, 201]);
+    expect(lengths(200, 100)).toEqual([200, 100]);
+  });
+
   test("cuts a sentence longer than the limit at a space", () => {
     expect(spokenChunks("aaaa bbbb cccc dddd.", 10)).toEqual(["aaaa bbbb", "cccc dddd."]);
   });

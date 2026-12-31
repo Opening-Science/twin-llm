@@ -209,7 +209,7 @@ as 58–64 becomes "58 to 64" ("bis"), a blood pressure such as 118/76 mmHg beco
 over 76" ("zu"), an English clock time such as 03:00 becomes "3 AM", and German gets a
 decimal comma. A unit not right after a number, and a
 date such as 2026-11-18, stay as they are. It is read in pieces of whole sentences of up to
-400 characters.
+400 characters, the first one shorter so that the first words are heard sooner.
 
 With a [local voice](#a-local-voice-of-your-own-optional) in the sidecar, each piece goes to
 `POST /api/voice/speak` and is played as it comes back, the next one asked for meanwhile
