@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const VITRONIC_SELF_LABEL = "Self";
 export const VITRONIC_SUBJECT_SOURCE_SCANNER = "scanner";
-export const LABEL_HINT = "This is a label, not the person's name.";
+export const LABEL_HINT = "Use a label, not a real name.";
 
 export const createSubjectSchema = z.object({
   label: z.string().trim().min(1),

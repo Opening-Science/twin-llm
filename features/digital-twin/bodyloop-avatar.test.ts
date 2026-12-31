@@ -276,7 +276,7 @@ describe("BodyLoop avatar viewer", () => {
     expect(markup).not.toContain("Pause");
     // Without a 3D view there is no Landmarks button, so the tick boxes show.
     expect(markup).toContain("Scan overlays");
-    expect(markup).toContain("This is a label, not the person&#x27;s name.");
+    expect(markup).toContain("Use a label, not a real name.");
   });
 
   test("the View fieldset ends with a legend of the overlay colours", () => {

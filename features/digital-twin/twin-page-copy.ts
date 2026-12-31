@@ -29,7 +29,8 @@ export const SOURCES_NOTE = "Where this twin's data comes from.";
 export const GENOME_TWIN = "Genome twin";
 export const GENOME_NOTE =
   "Your released Ark report, the slot inventory and recent reads. The helix is decorative.";
-export const GENOME_EMPTY = "No genome data yet.";
+/** Also shown while the Ark is read and when it cannot be, so it never says that a person has no data. */
+export const GENOME_EMPTY = "There's no genome report to show here.";
 
 /** The rsid-genotypes run and its released report. */
 export const GENOME_REPORT_COPY = {
