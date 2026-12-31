@@ -325,6 +325,8 @@ describe("every pipeline asks the learning-consent gate (#145)", () => {
 
   test("no command brings the gate a person's own row, as the Privacy page says", () => {
     // Once one does, `PRIVACY_COPY.noPersonalRunYet` is untrue: take it off the page.
+    // This sees only `kind: "personal"` written out under scripts/. A row built in
+    // another folder, or from a variable, gets past it.
     const own = readdirSync(join(process.cwd(), "scripts"), { recursive: true })
       .map(String)
       .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))

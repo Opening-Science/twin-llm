@@ -121,14 +121,14 @@ const fixedRows = (facts: SettingsFacts): readonly SettingRow[] => [
   {
     key: "ledger",
     title: "Record of what left this computer",
-    does: "Everything sent off this machine is written to the disclosure ledger before it is sent, or not sent at all.",
+    does: "Each model request, wearable sync, export and lookup is written to this record before it's sent. If that fails, it isn't sent.",
     safeDefault: "Always on",
     isDefault: true,
     control: {
       kind: "link",
       value: "Always on",
       href: "/customize/privacy",
-      label: "See the ledger",
+      label: "See the record",
     },
   },
 ];

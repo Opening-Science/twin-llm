@@ -47,9 +47,9 @@ export const PrivacyScreen = ({
         <div className="mt-6 max-w-2xl text-sm">
           <h3 className="font-medium">When you withdraw</h3>
           <p className="text-muted-foreground mt-1">
-            From that moment, no new run reads your data for that use. Each run checks
-            before it reads anything. Making a training set, an answer key or an
-            evaluation checks again before its result is kept.
+            From that moment, no new run uses your data for that purpose. Each run checks
+            before it uses your data. Making a training set, an answer key or an
+            evaluation checks again before its result can be used.
           </p>
           <h3 className="mt-3 font-medium">What withdrawing can&apos;t undo</h3>
           <p className="text-muted-foreground mt-1">
