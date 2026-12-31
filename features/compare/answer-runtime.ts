@@ -1,5 +1,6 @@
 import "server-only";
 
+import { specialistsSwitchedOff } from "@/features/agents/specialists-switch";
 import { loadGenomeThread } from "@/features/chat/load-genome-thread";
 import {
   markModelResponseFailed,
@@ -11,7 +12,7 @@ import { getLatestGoogleHealthSummary } from "@/features/google-health/connectio
 import { notesBeforeThread } from "@/features/memory/note-store";
 import { loadChatDisabledSources } from "@/features/onboarding/onboarding-store";
 import { getLatestOuraSummary } from "@/features/oura/connection";
-import { findSkillFor } from "@/features/skills/user-skill-store";
+import { findSkillFor, skillsSwitchedOff } from "@/features/skills/user-skill-store";
 import { getLatestVitronicSummary } from "@/features/vitronic/connection";
 import { getLatestWhoopSummary } from "@/features/whoop/connection";
 import { database } from "@/infrastructure/database";
@@ -60,6 +61,8 @@ export const startAnswer = createAnswerStart({
     serverEnv().LOCAL_ONLY ? [] : loadLiveSources(appUserId),
   appendAudit: (input) => append(database(), input),
   findSkill: (...args) => findSkillFor(...args),
+  skillsSwitchedOff: (...args) => skillsSwitchedOff(...args),
+  specialistsSwitchedOff: (...args) => specialistsSwitchedOff(...args),
   loadTwinNotes: (...args) => notesBeforeThread(...args),
   stream: (...args) => streamModelResponse(...args),
   markRefused: (...args) => markModelResponseRefused(...args),

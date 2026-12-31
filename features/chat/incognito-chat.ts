@@ -80,12 +80,13 @@ export type IncognitoChatDeps = Readonly<{
   /** Abuse protection; null when the call may proceed (auth off: always null). */
   guard: (request: Request, actorId: string) => Promise<Response | null>;
   /**
-   * Model ids the active provider offers, agents included, or null when the
-   * list is unreachable.
+   * Model ids the active provider offers this person, agents included, or null
+   * when the list is unreachable. `requested` is the id the request names.
    */
-  catalog: () => Promise<
-    readonly Readonly<{ id: string; agent?: CatalogAgent }>[] | null
-  >;
+  catalog: (
+    appUserId: string | null,
+    requested: string,
+  ) => Promise<readonly Readonly<{ id: string; agent?: CatalogAgent }>[] | null>;
   /** True when the chat model runs on this machine (Ollama on loopback). */
   chatIsLocal: () => boolean;
   /** The person's app user id; reads only, never creates one. */
@@ -99,6 +100,10 @@ export type IncognitoChatDeps = Readonly<{
   loadDisabledSources: (appUserId: string) => Promise<readonly KnowledgeSourceId[]>;
   appendAudit: (input: AppendInput) => Promise<unknown>;
   findSkill: (name: string, appUserId: string) => Promise<TurnSkill | null>;
+  /** True when the person switched skills off; null is someone with no row yet. */
+  skillsSwitchedOff: (appUserId: string | null) => Promise<boolean>;
+  /** The same for the named specialists. */
+  specialistsSwitchedOff: (appUserId: string | null) => Promise<boolean>;
   randomId: () => string;
   /** The model and tool ports of the shared pipeline; store and analytics are fixed above. */
   pipeline: Omit<
@@ -150,7 +155,8 @@ export const createIncognitoChatHandler = (deps: IncognitoChatDeps) => {
       return Response.json({ code: permit.code, error: permit.error }, { status: 400 });
     }
 
-    const models = await deps.catalog();
+    const appUserId = await deps.findAppUserId(actorId);
+    const models = await deps.catalog(appUserId, body.modelId);
     if (models === null) {
       return refuse(
         503,
@@ -162,7 +168,6 @@ export const createIncognitoChatHandler = (deps: IncognitoChatDeps) => {
     }
 
     const sessionId = incognitoSessionId(deps.randomId);
-    const appUserId = await deps.findAppUserId(actorId);
     const startAnswer = createStartAnswer({
       settings: deps.settings,
       chatIsLocal: deps.chatIsLocal,
@@ -179,6 +184,8 @@ export const createIncognitoChatHandler = (deps: IncognitoChatDeps) => {
           : deps.loadDisabledSources(appUserId),
       appendAudit: deps.appendAudit,
       findSkill: deps.findSkill,
+      skillsSwitchedOff: () => deps.skillsSwitchedOff(appUserId),
+      specialistsSwitchedOff: () => deps.specialistsSwitchedOff(appUserId),
       stream,
       markRefused: INCOGNITO_ANSWER_STORE.markRefused,
     });

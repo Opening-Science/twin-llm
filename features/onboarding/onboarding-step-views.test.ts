@@ -52,6 +52,7 @@ const available = Object.fromEntries(
 const features = (
   localOnly: boolean,
   availability: FeatureViewFacts["availability"] = available,
+  setUp: FeatureViewFacts["setUp"] = { voice: true, statistics: true, specialists: true },
 ) =>
   renderToStaticMarkup(
     createElement(FeaturesStep, {
@@ -61,6 +62,7 @@ const features = (
         signedIn: true,
         availability,
         gbd: "imported",
+        setUp,
       },
       onChange: () => undefined,
     }),
@@ -77,10 +79,11 @@ describe("the features step (#1257)", () => {
     for (const label of ["Your health data", "What chat may use", "Goes online"]) {
       expect(markup).toContain(label);
     }
-    expect(markup).toContain("0 of 2 on");
-    expect(markup).toContain("5 of 6 on");
+    expect(markup).toContain("1 of 3 on");
+    expect(markup).toContain("9 of 10 on");
+    expect(markup).toContain("0 of 3 on");
     expect(markup).not.toContain("Your Twin");
-    expect(switches(markup)).toHaveLength(10);
+    expect(switches(markup)).toHaveLength(16);
     expect(markup.match(/aria-expanded="false"/g)).toHaveLength(3);
     expect(markup).not.toContain(HIDDEN_NOTE);
   });
@@ -93,12 +96,23 @@ describe("the features step (#1257)", () => {
     expect(markup).toContain("Never sent:");
   });
 
-  test("the step promises only that the online group starts off", () => {
-    // Usage statistics has no switch here yet, so the step must not say that
-    // nothing goes online.
+  test("the step says that everything online starts off, usage statistics included", () => {
     const markup = features(false);
     expect(markup).toContain("Everything under \u201cGoes online\u201d stays off until");
+    expect(markup).toContain("Usage statistics");
     expect(markup).not.toContain("Nothing goes online");
+  });
+
+  test("a service that is not set up here has no switch and no claim about it", () => {
+    const markup = features(false, available, {
+      voice: false,
+      statistics: false,
+      specialists: false,
+    });
+    expect(switches(markup)).toHaveLength(13);
+    expect(markup).not.toContain("Usage statistics");
+    expect(markup).not.toContain("Specialists");
+    expect(markup.split(HIDDEN_NOTE)).toHaveLength(2);
   });
 
   test("in local-only mode one line stands for every lookup, with no group", () => {
@@ -114,7 +128,7 @@ describe("the features step (#1257)", () => {
     expect(features(false)).toContain("under \u201cGoes online\u201d stays off until");
     expect(markup).not.toContain("Safe default");
     expect(markup).toContain("Anchor reference intervals");
-    expect(switches(markup)).toHaveLength(8);
+    expect(switches(markup)).toHaveLength(13);
     expect(markup).not.toContain(HIDDEN_NOTE);
   });
 
@@ -126,6 +140,6 @@ describe("the features step (#1257)", () => {
     expect(markup).not.toContain("World disease figures");
     expect(markup).not.toContain("No figures imported yet");
     expect(markup.split(HIDDEN_NOTE)).toHaveLength(2);
-    expect(switches(markup)).toHaveLength(9);
+    expect(switches(markup)).toHaveLength(15);
   });
 });

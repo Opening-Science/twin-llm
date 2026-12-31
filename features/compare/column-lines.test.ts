@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { AUTO_MODEL_ID, type CatalogModel } from "@/infrastructure/model-catalog";
+import {
+  AUTO_MODEL_ID,
+  type CatalogModel,
+  listedWithoutSpecialists,
+} from "@/infrastructure/model-catalog";
 
 import {
   answerEffortLine,
@@ -35,6 +39,14 @@ const CATALOG: readonly CatalogModel[] = [
   agentRow("diet", "Diet specialist", "Gemma 3"),
 ];
 
+const PLAIN: CatalogModel = {
+  id: "qwen3:4b",
+  name: "Qwen3 4B",
+  provider: "Ollama",
+  providerId: "ollama",
+  contextTokens: 8192,
+};
+
 describe("the column header (SPEC 4)", () => {
   test("the badge is the first letter of the display name", () => {
     expect(badgeLetter("qwen3 4B")).toBe("Q");
@@ -63,6 +75,20 @@ describe("the column header (SPEC 4)", () => {
       [],
     );
     expect(line).toStartWith("Auto chose Diet specialist:");
+  });
+
+  test("with specialists off, the line says Auto answered as General, and on what", () => {
+    const off = listedWithoutSpecialists([...CATALOG, PLAIN]);
+    const auto = (modelName: string) => ({ modelId: AUTO_MODEL_ID, modelName });
+    expect(autoLine(auto("Auto → General"), "How did I sleep?", off)).toBe(
+      "Auto answered as General on Qwen3 4B.",
+    );
+    expect(autoLine(auto("Auto → General"), "What dose of metformin?", off)).toBe(
+      "Auto chose General on Qwen3 4B: the question is about a medicine or dose decision.",
+    );
+    expect(autoLine(auto("Auto → Sleep"), "How did I sleep?", off)).toStartWith(
+      "Auto chose Sleep:",
+    );
   });
 
   test("no Auto line for any other answer", () => {
@@ -156,6 +182,15 @@ describe("the note on a column whose model got the words only", () => {
     expect(
       imagesNotSeen(column(AUTO_MODEL_ID, { modelName: "Auto" }), turn, SEEING),
     ).toBe(true);
+  });
+
+  test("an old specialist's answer gets no note on a guess once specialists are off", () => {
+    const off = listedWithoutSpecialists(SEEING);
+    expect(imagesNotSeen(column("agent:eyes"), turn, off)).toBe(false);
+    expect(imagesNotSeen(column("agent:eyes@medgemma2:26b"), turn, off)).toBe(false);
+    expect(imagesNotSeen(column("agent:eyes@qwen3:8b"), turn, off)).toBe(true);
+    const auto = column(AUTO_MODEL_ID, { modelName: "Auto → General" });
+    expect(imagesNotSeen(auto, turn, off)).toBe(true);
   });
 
   test("no images, no catalog, or no model ran: no note", () => {

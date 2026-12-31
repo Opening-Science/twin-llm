@@ -8,7 +8,7 @@ import {
   serverEnv,
 } from "./env";
 import { chatModelIsLocal } from "./genome-gate";
-import type { AgentOffer } from "./agents";
+import { type AgentOffer, offersSpecialists } from "./agents";
 import { listRemoteGpuModels } from "./list-remote-gpu-models";
 import {
   EXOSCALE_SOURCE,
@@ -225,6 +225,16 @@ export const fetchActiveModelCatalog = async (): Promise<Catalog | null> => {
   }
 };
 
+const offerWith = (skills: AgentOffer["skills"]): AgentOffer => ({
+  provider: serverEnv().LLM_PROVIDER,
+  chatIsLocal: chatModelIsLocal(),
+  skills,
+});
+
+/** Whether the catalog could hold a named specialist here. It asks no provider. */
+export const specialistsOffered = (skills: AgentOffer["skills"]): boolean =>
+  offersSpecialists(offerWith(skills));
+
 /**
  * The catalog the chat offers: the agents (#218) in front of the provider's
  * models. The picker, the turn check and both chat routes read this one, so
@@ -236,11 +246,5 @@ export const fetchChatCatalog = async (
   skills: AgentOffer["skills"],
 ): Promise<Catalog | null> => {
   const catalog = await fetchActiveModelCatalog();
-  return catalog === null
-    ? null
-    : withAgents(catalog, {
-        provider: serverEnv().LLM_PROVIDER,
-        chatIsLocal: chatModelIsLocal(),
-        skills,
-      });
+  return catalog === null ? null : withAgents(catalog, offerWith(skills));
 };

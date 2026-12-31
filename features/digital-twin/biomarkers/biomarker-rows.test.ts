@@ -574,6 +574,44 @@ describe("lab values outside Anchor", () => {
     );
   });
 
+  test("the liver values: a range by sex and age, a range for any adult, and none", () => {
+    const at = "2025-02-11T12:00:00Z";
+    const rows = extraLabRows([
+      { loinc: "1751-7", value: 4.4, unitUcum: "g/dL", effectiveAt: at },
+      { loinc: "1975-2", value: 0.62, unitUcum: "mg/dL", effectiveAt: at },
+      { loinc: "6768-6", value: 71, unitUcum: "U/L", effectiveAt: at },
+    ]);
+    expect(rows.map((row) => [row.id, row.label, row.value, row.details])).toEqual([
+      [
+        "lab:6768-6",
+        "Alkaline phosphatase",
+        "71 U/L",
+        ["Not in Anchor v3 · published range depends on sex and age", "11 Feb 2025"],
+      ],
+      [
+        "lab:1975-2",
+        "Bilirubin",
+        "0.62 mg/dL",
+        [
+          "Published range 0.12–1.23 mg/dL · IMD Labor Berlin-Potsdam · not in Anchor v3",
+          "Within the published range · 11 Feb 2025",
+        ],
+      ],
+      ["lab:1751-7", "Albumin", "4.4 g/dL", [NOT_IN_ANCHOR, "11 Feb 2025"]],
+    ]);
+  });
+
+  test("bilirubin against its range: both bounds belong to it", () => {
+    const at = (value: number) =>
+      extraLabRows([
+        { ...FILTRATION, loinc: "1975-2", unitUcum: "mg/dL", value },
+      ])[0]?.details.at(-1);
+    expect(at(0.11)).toBe("Below the published range · 11 Feb 2025");
+    expect(at(0.12)).toBe("Within the published range · 11 Feb 2025");
+    expect(at(1.23)).toBe("Within the published range · 11 Feb 2025");
+    expect(at(1.24)).toBe("Above the published range · 11 Feb 2025");
+  });
+
   test("creatinine in blood lights nothing, as Anchor's creatinine does not (D12)", () => {
     const [row] = extraLabRows([
       {

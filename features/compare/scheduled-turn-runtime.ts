@@ -1,12 +1,12 @@
 import "server-only";
 
+import { answeringCatalogFor } from "@/features/agents/specialists-switch";
 import { markModelResponseFailed } from "@/features/chat/persist-model-response";
 import { publicProviderFailure } from "@/features/chat/public-provider-failure";
 import { runnableSkills } from "@/features/skills/load-skills";
 import { statusOf } from "@/infrastructure/answer-state";
 import { database } from "@/infrastructure/database";
 import { serverEnv } from "@/infrastructure/env";
-import { fetchChatCatalog } from "@/infrastructure/fetch-model-catalog";
 
 import { startAnswer } from "./answer-runtime";
 import { createScheduledTurn } from "./scheduled-turn";
@@ -18,7 +18,8 @@ import { writeTurn } from "./turn-writer";
  * and it passes no thinking capability.
  */
 export const runScheduledTurn = createScheduledTurn({
-  catalog: () => fetchChatCatalog(runnableSkills()),
+  catalog: (appUserId, requested) =>
+    answeringCatalogFor(appUserId, runnableSkills(), [requested]),
   provider: () => serverEnv().LLM_PROVIDER,
   writeTurn,
   startAnswer: (actorId, appUserId, call, agent) =>

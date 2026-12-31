@@ -201,14 +201,47 @@ click away.
 **Tooltips** only name or explain. They never hold something you need, because
 touch screens cannot hover.
 
+## The chat box
+
+The one design for the box where a person asks TwinLLM something, on every
+screen size. The website's chat box has it, and the apps follow it. Decided on
+31 December 2026; it replaces the older desktop box with its row of controls
+under the text.
+
+- **One row:** a **+** button, the text field and **Send**, in a frame with
+  round ends. Send becomes Stop while an answer is written. The field starts
+  one line high, grows with the text and then scrolls; the buttons stay in
+  line with it.
+- **Every other choice is behind +:** sources, commands, images, the model,
+  the effort, answers with no lookup and linked wearables. An action
+  ("Add a source") and a setting with its current value are each one row and
+  one button; linked wearables stand last, each with its own disconnect button.
+- **The menu is a sheet on a small screen and a dropdown on a wide one.** On
+  the website the change is at 1024 px, not at the 768 px of other popups. Both
+  hold the same rows in the same order, with the title and the close button on
+  one line above them. A setting opens inside the menu as a second face, with a
+  Back button.
+- **Above the box** stand only a model or effort that was changed and each
+  linked wearable, as quiet chips. At the defaults there are none.
+- **No "No lookup" note above the box.** The setting shows in the menu only. An
+  answer that was not checked carries its own note, "Not checked against your
+  records", on screen and in the export. Read aloud, it does not say so yet.
+
+The menu follows the rules under Popups, with two exceptions: the dropdown
+stands 20 px from the +, so that it is clear of the frame around the box, and
+it is 400 px wide, because the model list opens inside it.
+
+With voice switched on, its button stands beside Send. How the website builds
+the box is in [phone-view.md](phone-view.md).
+
 ## Corners, shadow and layers
 
 - **Corners:** controls 8 px (`rounded-md`); chips and pills round
   (`rounded-full`); small framed items inside a card (a figure, a row) 10 px
   (`rounded-lg`); popovers and menus 14 px (`rounded-xl`); **every card 20 px**
   (`rounded-card`, which `.surface` and `Card` give). Framed things that are
-  not cards keep 14 px: the prompt box, toasts, the activity panel and the
-  replay bar.
+  not cards keep 14 px: toasts, the activity panel and the replay bar. The
+  prompt box is one row with round ends, so its round buttons sit evenly in it.
 - **Shadow:** one soft shadow, `shadow-float`, only under things that float
   above the page: popovers, menus, sheets, the buttons on the picture. Never on
   cards. In dark mode the lighter popover background and the border do the job.

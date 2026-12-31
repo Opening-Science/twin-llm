@@ -74,6 +74,8 @@ const harness = (
     genomeThread?: boolean;
     chatIsLocal?: boolean;
     liveSources?: readonly LiveSourceId[];
+    skillsOff?: boolean;
+    specialistsOff?: boolean;
   }> = {},
 ) => {
   const calls: string[] = [];
@@ -100,6 +102,8 @@ const harness = (
       ? {}
       : { loadLiveSources: async () => options.liveSources ?? [] }),
     findSkill: async (name) => (name === SLEEP.name ? (options.skill ?? SLEEP) : null),
+    skillsSwitchedOff: async () => options.skillsOff ?? false,
+    specialistsSwitchedOff: async () => options.specialistsOff ?? false,
     appendAudit: async (input) => {
       if (options.auditFails) {
         calls.push("audit");
@@ -410,6 +414,96 @@ describe("chat start: a turn sent with a skill", () => {
     expect(calls).toEqual(["refused"]);
     expect(audits).toEqual([]);
     expect(refused).toEqual([refusedRow(sentence)]);
+  });
+
+  test("with skills switched off, a typed skill is refused before anything is read", async () => {
+    const { startAnswer, calls, audits, refused, threadReads } = harness(
+      { dataMode: "synthetic", provider: "ollama", exoscalePersonalData: "off" },
+      NO_WEARABLES,
+      { skillsOff: true },
+    );
+    const response = await startAnswer(ACTOR, APP_USER, { ...CALL, skill: "sleep" });
+    const sentence =
+      "Skills are off, or the switch could not be read, so /sleep did not run. Check the Skills switch in Settings, or ask without /sleep.";
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      code: "skills-switched-off",
+      error: sentence,
+    });
+    expect(calls).toEqual(["refused"]);
+    expect(audits).toEqual([]);
+    expect(threadReads).toEqual([]);
+    expect(refused).toEqual([refusedRow(sentence)]);
+  });
+
+  test("with skills switched off, a question without one is answered", async () => {
+    const { startAnswer, streamed, refused } = harness(
+      { dataMode: "synthetic", provider: "ollama", exoscalePersonalData: "off" },
+      NO_WEARABLES,
+      { skillsOff: true },
+    );
+    expect((await startAnswer(ACTOR, APP_USER, CALL)).status).toBe(200);
+    expect(streamed).toHaveLength(1);
+    expect(refused).toEqual([]);
+  });
+});
+
+describe("chat start: the Specialists switch (#1262)", () => {
+  const SYNTHETIC: ChatProviderSettings = {
+    dataMode: "synthetic",
+    provider: "ollama",
+    exoscalePersonalData: "off",
+  };
+  const agentRow = (id: string, name: string, skill: string | null) => ({
+    id,
+    name,
+    role: "A synthetic role.",
+    skill,
+    baseModelId: "qwen3:8b",
+    baseModelName: "Qwen3 8B",
+  });
+
+  test("off, a named specialist is refused by name before anything is read", async () => {
+    const { startAnswer, calls, audits, refused, threadReads } = harness(
+      SYNTHETIC,
+      NO_WEARABLES,
+      { specialistsOff: true },
+    );
+    const response = await startAnswer(
+      ACTOR,
+      APP_USER,
+      CALL,
+      agentRow("sleep", "Sleep", "sleep"),
+    );
+    const sentence =
+      "Specialists are off, so Sleep did not answer. Turn on Specialists in Settings, or ask again with Auto or a model.";
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      code: "specialists-switched-off",
+      error: sentence,
+    });
+    expect(calls).toEqual(["refused"]);
+    expect(audits).toEqual([]);
+    expect(threadReads).toEqual([]);
+    expect(refused).toEqual([refusedRow(sentence)]);
+  });
+
+  test("off, General and a plain model still answer", async () => {
+    const { startAnswer, streamed, refused } = harness(SYNTHETIC, NO_WEARABLES, {
+      specialistsOff: true,
+    });
+    const general = agentRow("gp", "General", null);
+    expect((await startAnswer(ACTOR, APP_USER, CALL, general)).status).toBe(200);
+    expect((await startAnswer(ACTOR, APP_USER, CALL)).status).toBe(200);
+    expect(streamed).toHaveLength(2);
+    expect(refused).toEqual([]);
+  });
+
+  test("on, a named specialist answers", async () => {
+    const { startAnswer, streamed } = harness(SYNTHETIC, NO_WEARABLES);
+    const sleep = agentRow("sleep", "Sleep", "sleep");
+    expect((await startAnswer(ACTOR, APP_USER, CALL, sleep)).status).toBe(200);
+    expect(streamed).toHaveLength(1);
   });
 });
 
@@ -770,6 +864,17 @@ describe("chat start: an agent (#218)", () => {
     expect(refused.map(({ modelId }) => modelId)).toEqual(["agent:sleep"]);
   });
 
+  test("a specialist's own skill runs while the person has skills switched off", async () => {
+    const { startAnswer, streamed, refused } = harness(LOCAL, NO_WEARABLES, {
+      skillsOff: true,
+    });
+    expect((await startAnswer(ACTOR, APP_USER, AGENT_CALL, SLEEP_AGENT)).status).toBe(
+      200,
+    );
+    expect(streamed).toHaveLength(1);
+    expect(refused).toEqual([]);
+  });
+
   test("a typed /skill that is refused keeps the skill's own sentence", async () => {
     const { startAnswer } = harness(
       { dataMode: "synthetic", provider: "openrouter", exoscalePersonalData: "off" },
@@ -927,6 +1032,15 @@ describe("chat start: wearable sources row (#464)", () => {
       },
     ]);
     expect(Object.keys(streamed[0] ?? {})).not.toContain("sourceDecisions");
+  });
+
+  test("if the row cannot be written, the model never gets the summary", async () => {
+    const { startAnswer, calls, streamed } = harness(LOCAL_PERSONAL, WITH_WHOOP, {
+      auditFails: true,
+    });
+    await expect(startAnswer(ACTOR, APP_USER, CALL)).rejects.toThrow("audit-down");
+    expect(calls).toEqual([`wearables personal ${APP_USER}`, "audit"]);
+    expect(streamed).toEqual([]);
   });
 
   test("no summary, no row; a refused turn writes none either", async () => {

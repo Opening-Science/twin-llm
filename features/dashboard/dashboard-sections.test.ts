@@ -9,7 +9,7 @@ import {
 } from "./dashboard-sections";
 
 describe("dashboard sections", () => {
-  test("wearables first, then the twin, then chat, each opening its own page", () => {
+  test("wearables first, then the twin, the health map, then chat, each opening its own page", () => {
     expect(
       DASHBOARD_SECTIONS.map(({ id, title, href, linkLabel }) => [
         id,
@@ -20,6 +20,7 @@ describe("dashboard sections", () => {
     ).toEqual([
       ["wearables", "Wearables", "/customize/connectors", "Open Connectors"],
       ["twin", "Digital Twin", "/digital-twin", "Open the Digital Twin"],
+      ["map", "Health map", "/health-map", "Open the health map"],
       ["chat", "Chat", "/", "Ask a new question"],
     ]);
   });
@@ -28,13 +29,14 @@ describe("dashboard sections", () => {
     expect(DASHBOARD_SECTIONS.map(({ line }) => line)).toEqual([
       "Your linked wearables in the same cards as Connectors. Each card names the device its numbers came from.",
       "The body twin and “Show me my day”, on synthetic people only.",
+      "How things connect for a synthetic person, a few dots at a time, each link with its source, dates and how sure it is.",
       "Your recent conversations, and a way to start a new one.",
     ]);
   });
 
   test("the page says it is research use only", () => {
     expect(DASHBOARD_INTRO).toBe(
-      "A first look at the main parts of TwinLLM: your wearables, your digital twin and your conversations. Research use only, not clinical advice.",
+      "A first look at the main parts of TwinLLM: your wearables, your digital twin, the health map and your conversations. Research use only, not clinical advice.",
     );
   });
 

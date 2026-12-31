@@ -21,6 +21,9 @@ import {
   SCAN_IN_3D_LABEL,
   SCAN_INTRO,
   SCAN_TITLE,
+  SCANS_OFF_BODY,
+  SCANS_OFF_HEADING,
+  SCANS_OFF_LINK,
 } from "./scan-viewer-copy";
 import type { ScanEntry, ScanList } from "./scan-store";
 import { ScreenModeBar } from "./screen-mode-bar";
@@ -132,6 +135,22 @@ export const ScanScreen = ({
     </div>
   );
 };
+
+/** The page while the viewer's "CT scans" switch is off: no scan has been read. */
+export const ScansOffScreen = () => (
+  <div className="page-wide page-stack">
+    <h1 className="text-display">{SCAN_TITLE}</h1>
+    <section className="surface flex flex-col gap-2 p-6" role="status">
+      <h2 className="font-display text-lg">{SCANS_OFF_HEADING}</h2>
+      <p className="text-muted-foreground max-w-prose text-sm">{SCANS_OFF_BODY}</p>
+      <p className="text-sm">
+        <Link className="underline" href="/customize/settings">
+          {SCANS_OFF_LINK}
+        </Link>
+      </p>
+    </section>
+  </div>
+);
 
 /** One labelled row of organ links; nothing without a link. */
 const LinkRow = ({

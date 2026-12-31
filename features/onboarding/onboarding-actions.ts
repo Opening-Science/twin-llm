@@ -1,11 +1,14 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { ensureAppUser } from "@/infrastructure/current-user";
 import { database } from "@/infrastructure/database";
 import { isLocalOnly } from "@/infrastructure/env";
+import { loadFeatureChoices } from "@/infrastructure/feature-switch-store";
+import { storedFromChoices } from "@/infrastructure/feature-switches";
 import { loadLiveSources } from "@/infrastructure/live-source-store";
 import { vaultRefusalForAction } from "@/infrastructure/vault-runtime";
 import { append } from "@/packages/audit/append";
@@ -37,6 +40,7 @@ const saveInputSchema = z.object({
     liveSources: z.array(z.string()).max(10).default([]),
     // Left out by a page loaded before this switch existed: the stored choice stays.
     twinNotesOff: z.boolean().optional(),
+    featureChoices: z.array(z.string().max(64)).max(100).optional(),
   }),
   // What the page last knew of its switches, so only what changed on it is saved.
   loaded: z
@@ -44,6 +48,7 @@ const saveInputSchema = z.object({
       disabledSources: z.array(z.string()).max(20),
       liveSources: z.array(z.string()).max(10),
       twinNotesOff: z.boolean(),
+      featureChoices: z.array(z.string().max(64)).max(100).optional(),
     })
     .optional(),
   step: z.number().int(),
@@ -71,12 +76,20 @@ export const saveOnboardingAnswers = async (
     const result = await saveFlowAnswers(
       {
         loadSwitches: async () => {
-          const [disabledSources, liveSources, twinNotesOff] = await Promise.all([
-            loadDisabledSources(userId),
-            loadLiveSources(userId),
-            loadTwinNotesOff(userId),
-          ]);
-          return { disabledSources, liveSources, twinNotesOff };
+          const [disabledSources, liveSources, twinNotesOff, choices] = await Promise.all(
+            [
+              loadDisabledSources(userId),
+              loadLiveSources(userId),
+              loadTwinNotesOff(userId),
+              loadFeatureChoices(userId),
+            ],
+          );
+          return {
+            disabledSources,
+            liveSources,
+            twinNotesOff,
+            featureChoices: storedFromChoices(choices),
+          };
         },
         audit: (event) => append(database(), event),
         store: (answers) =>
@@ -94,7 +107,14 @@ export const saveOnboardingAnswers = async (
         localOnly: isLocalOnly(),
       },
     );
-    return result.ok ? { ok: true } : { ok: false, error: NOT_SAVED };
+    if (!result.ok) return { ok: false, error: NOT_SAVED };
+    const { answers, loaded } = parsed.data;
+    // As on Settings: the root layout tells the open page's statistics client
+    // whether it may send. Most saves change no switch and refresh nothing.
+    if (String(answers.featureChoices) !== String(loaded?.featureChoices)) {
+      revalidatePath("/", "layout");
+    }
+    return { ok: true };
   } catch (error) {
     console.error(
       "[onboarding] save failed",

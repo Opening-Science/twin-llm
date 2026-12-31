@@ -166,7 +166,7 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     id: "ct-scans",
     group: "health-data",
     label: "CT scans",
-    line: "Show the CT scans stored on this machine, slice by slice.",
+    line: "Show the example CT scans stored on this machine, slice by slice. They are other people's scans, from open data.",
     initial: true,
     guarded: true,
     holder: CHOICES,
@@ -258,7 +258,7 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     id: "skills",
     group: "chat",
     label: "Skills",
-    line: "Offer the ready-made skills and your own in the / list.",
+    line: "Run the ready-made skills and your own from the / list and in scheduled tasks.",
     initial: true,
     guarded: false,
     holder: CHOICES,
@@ -276,7 +276,7 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     id: "voice",
     group: "chat",
     label: "Voice",
-    line: "Speak a question and have answers read aloud, by the speech service on this machine.",
+    line: "Speak a question to the speech service on this machine, and have answers read aloud by a voice on your device.",
     initial: true,
     guarded: false,
     holder: CHOICES,
@@ -305,8 +305,9 @@ export const FEATURE_SWITCHES: readonly FeatureSwitch[] = [
     id: "usage-statistics",
     group: "online",
     label: "Usage statistics",
-    line: "Send scrubbed page and answer events to the statistics service, when this server is set up for it.",
-    initial: true,
+    line: "Send how TwinLLM is used to PostHog, a statistics service.",
+    // It sends data to another machine, so it waits for a yes.
+    initial: false,
     guarded: true,
     holder: CHOICES,
     need: "online",
@@ -436,13 +437,25 @@ export const featureSwitch = (id: FeatureId): FeatureSwitch => {
 };
 
 /**
+ * The switches held by the list of choices whose feature asks the server
+ * check. Add an id here in the change that makes its feature ask.
+ */
+const ASKED_CHOICES: ReadonlySet<FeatureId> = new Set([
+  "ct-scans",
+  "specialists",
+  "skills",
+  "suggested-questions",
+  "voice",
+  "usage-statistics",
+]);
+
+/**
  * Whether Get started and Settings show a switch. A switch appears only once
- * turning it off really stops the work. Today that is every switch held by a
- * store that existed before this list; a switch held by the list of choices
- * joins them when its feature asks `featureAllowed`.
+ * turning it off really stops the work: every switch held by a store that
+ * existed before this list, and those of the list of choices that are asked.
  */
 export const featureShown = (feature: FeatureSwitch): boolean =>
-  feature.holder.by !== "choices";
+  feature.holder.by !== "choices" || ASKED_CHOICES.has(feature.id);
 
 /** A group's switches, in the list's order. */
 export const featuresOfGroup = (group: FeatureGroupId): readonly FeatureSwitch[] =>
@@ -488,6 +501,10 @@ export const storedFromChoices = (choices: FeatureChoices): string[] =>
       ? []
       : [`${id}:${value ? "on" : "off"}`];
   });
+
+/** Stored entries, cleaned: one per switch, in the list's order. */
+export const normaliseFeatureChoices = (raw: unknown): string[] =>
+  storedFromChoices(choicesFromStored(raw));
 
 // --- what is on -------------------------------------------------------------------
 

@@ -5,7 +5,14 @@ import { formatDate } from "@/infrastructure/format-measure";
 import { toolDoes } from "@/infrastructure/tool-titles";
 import { Card } from "@/infrastructure/ui-kit/card";
 
-import { BaseModelText, costText, OfferBadge, SkillText, UsageText } from "./agent-parts";
+import {
+  BaseModelText,
+  costText,
+  OfferBadge,
+  SkillText,
+  SpecialistsOffNote,
+  UsageText,
+} from "./agent-parts";
 import {
   articlesText,
   type BaseModelScores,
@@ -245,11 +252,14 @@ export const AgentScreen = ({
   entry,
   scores,
   usageNote,
+  specialistsOff = false,
   labLink = true,
 }: Readonly<{
   entry: RosterEntry;
   scores: readonly BaseModelScores[];
   usageNote: string | null;
+  /** True on a specialist's page while the viewer's switch is off. */
+  specialistsOff?: boolean;
   /** False on the Mac app's server, which has no Lab (docs/mac-app.md). */
   labLink?: boolean;
 }>) => (
@@ -266,6 +276,7 @@ export const AgentScreen = ({
       </h2>
       <OfferBadge entry={entry} />
     </div>
+    {specialistsOff ? <SpecialistsOffNote /> : null}
     <p className="mt-1 max-w-2xl text-sm leading-relaxed">{entry.role}</p>
     <p className="mt-2 max-w-2xl text-sm leading-relaxed">
       <span className="text-muted-foreground">What it does not do: </span>

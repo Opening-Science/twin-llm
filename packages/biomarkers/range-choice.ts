@@ -8,7 +8,7 @@
  * chosen; `rangeChoice` names the missing facts instead.
  */
 import { anchorLayer, type AnchorLayer, type ReferenceInterval } from "./anchor-layer";
-import { referenceIntervalFor, referenceIntervalsOf } from "./catalogue";
+import { fittingInterval, referenceIntervalsOf } from "./catalogue";
 import { intervalPosition, type IntervalPosition } from "./interval-position";
 import { parsePopulation, type Population, type PopulationContext } from "./population";
 
@@ -53,18 +53,23 @@ export const missingFacts = (
   );
 };
 
-/** The one published range for this subject, what it depends on, or none at all. */
+/** The one of these ranges for this subject, what the choice depends on, or none at all. */
+export const rangeChoiceOf = (
+  intervals: readonly ReferenceInterval[],
+  context: PopulationContext = {},
+): RangeChoice => {
+  const interval = fittingInterval(intervals, context);
+  if (interval) return { kind: "range", interval };
+  if (intervals.length === 0) return { kind: "none" };
+  return { kind: "depends", on: missingFacts(intervals, context) };
+};
+
+/** `rangeChoiceOf` a marker's published ranges. */
 export const rangeChoice = (
   markerId: string,
   context: PopulationContext = {},
   layer: AnchorLayer = anchorLayer,
-): RangeChoice => {
-  const interval = referenceIntervalFor(markerId, context, layer);
-  if (interval) return { kind: "range", interval };
-  const intervals = referenceIntervalsOf(markerId, layer);
-  if (intervals.length === 0) return { kind: "none" };
-  return { kind: "depends", on: missingFacts(intervals, context) };
-};
+): RangeChoice => rangeChoiceOf(referenceIntervalsOf(markerId, layer), context);
 
 export type ValuePlacement =
   | Readonly<{ kind: "position"; position: Exclude<IntervalPosition, "unknown"> }>
