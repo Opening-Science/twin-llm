@@ -37,7 +37,7 @@ import {
  * FHIR document and the print page are built from, and the text the
  * stored-value check reads. Stored metric keys appear here and nowhere on
  * screen; nothing else that the screen keeps back (text before the Answer
- * section, a withheld answer) is written. An answer shown with no lookup
+ * section, a withheld answer) is written. An answer shown without a source
  * carries the same note as on screen. A prompt sent with images says only
  * "1 image, not kept" (or the number), in every format built from this.
  */

@@ -35,8 +35,8 @@ const isDeclined = (document: Document | null): boolean =>
 
 /**
  * At most one banner per kind, in order: declined, abstained, guideline only.
- * The abstained banner says the reply is withheld, so an answer shown with
- * no lookup (`withheld` false) does not carry it; its column has its own note.
+ * The abstained banner says the answer is hidden, so one shown without a
+ * source (`withheld` false) does not carry it; its column has its own note.
  */
 export const panelBanners = (document: Document | null, withheld = true): string[] => {
   if (document === null) return [];

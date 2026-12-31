@@ -36,11 +36,11 @@ export const MODE_COPY: Readonly<
 > = {
   auto: {
     label: "Auto",
-    line: "One answer: Auto picks the specialist and its model for each question.",
+    line: "Auto picks a specialist for each question.",
   },
   basic: {
     label: "Basic",
-    line: "One answer from one model, with no specialist: the chat's own tools and the sources you turned on.",
+    line: "One model answers, with the chat's own tools and the sources you turned on.",
   },
   specialists: {
     label: "Specialists",

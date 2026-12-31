@@ -16,12 +16,12 @@ import {
  */
 
 export const EMPTY_LINE =
-  "Ask a research question, optionally with your wearable context. Auto picks a specialist to answer, or compare up to three open models side by side. Open any answer for its reasoning and the metrics it cited. For research and visualisation only.";
+  "Ask about your health data. TwinLLM picks a specialist for each question, or you can compare up to three models. Open any answer to see its reasoning and the values it used.";
 
 /** The same while the "Specialists" switch is off. */
 export const EMPTY_LINE_WITHOUT_SPECIALISTS = EMPTY_LINE.replace(
-  "Auto picks a specialist to answer",
-  "Auto picks the model to answer",
+  "picks a specialist for each question",
+  "picks the model for each question",
 );
 
 /** The phone's one short sentence (docs/phone-view.md); from lg the full line. */

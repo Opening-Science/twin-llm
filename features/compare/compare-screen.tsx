@@ -54,7 +54,7 @@ export type CompareScreenProps = Readonly<
     localModelIds?: readonly string[];
     initialDraft?: string;
     subjectRef?: string;
-    /** The stored choice for answers with no lookup, read from its cookie. */
+    /** The stored choice for answers without a source, read from its cookie. */
     uncheckedAnswers?: UncheckedAnswers;
   } & ChatSettings
 >;

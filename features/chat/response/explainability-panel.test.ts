@@ -28,14 +28,16 @@ describe("explainability panel + fixture contract", () => {
     expect([...ids].sort()).toEqual([...SYSTEM_IDS].sort());
   });
 
-  test("Unverified narration copy and nine compact SystemId rows", () => {
-    expect(UNVERIFIED_NARRATION).toBe("Unverified narration");
-    expect(ABSTAIN_BANNER).toBe("Not enough data — this reply is withheld.");
+  test("the label, the banners and nine compact SystemId rows", () => {
+    expect(UNVERIFIED_NARRATION).toBe("Model's words, not checked");
+    expect(ABSTAIN_BANNER).toBe(
+      "This answer is hidden because no data or source is behind it.",
+    );
     expect(GUIDELINE_ATTRIBUTION_LINE).toBe(
       "Published guideline passage as reference material, not a statement about this person.",
     );
     expect(GUIDELINE_ONLY_BANNER).toBe(
-      "Answer drawn from published guidelines only; no data about you was used.",
+      "This answer uses published guidelines only, not your data.",
     );
     // The panel imports the shared copy rather than keeping its own strings.
     expect(panelSource).toContain('from "@/infrastructure/response-document/copy"');
@@ -129,6 +131,8 @@ describe("explainability panel + fixture contract", () => {
     });
     expect(withheld.interpretation.kind).toBe("none");
     expect(withheld.abstained).toBe(true);
-    expect(ABSTAIN_BANNER).toBe("Not enough data — this reply is withheld.");
+    expect(ABSTAIN_BANNER).toBe(
+      "This answer is hidden because no data or source is behind it.",
+    );
   });
 });

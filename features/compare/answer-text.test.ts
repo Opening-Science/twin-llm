@@ -149,7 +149,7 @@ describe("withheld and silent answers (SPEC 2.5)", () => {
     ).toBe(true);
   });
 
-  test("an answer with no lookup is shown when chosen; a declined one never is", () => {
+  test("an answer without a source is shown when chosen; a declined one never is", () => {
     const abstained = { abstained: true, answer_class: "information" } as const;
     const declined = {
       abstained: true,

@@ -219,7 +219,7 @@ describe("the Markdown export (SPEC 9.1, 9.2)", () => {
     expect(withheld).toContain("_Withheld: it did not rest on enough data._");
   });
 
-  test("an answer with no lookup, when shown, is written under its note", () => {
+  test("an answer without a source, when shown, is written under its note", () => {
     const thread = (document: ResponseDocumentV1) => ({
       title: "t",
       turns: [{ ...TURN, answers: [answer({ text: REPLY, document })] }],
