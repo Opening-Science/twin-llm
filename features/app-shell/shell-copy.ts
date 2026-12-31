@@ -1,7 +1,7 @@
 import type { Translated } from "@/infrastructure/locale/locale";
+import type { MainPage } from "@/infrastructure/site-pages";
 
 import type { DayGroupLabel } from "./day-groups";
-import type { MainPage } from "./main-pages";
 import type { SectionKey } from "./sections";
 
 /**

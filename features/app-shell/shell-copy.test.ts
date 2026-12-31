@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 import { LOCALES } from "@/infrastructure/locale/locale";
 import { formatNumber } from "@/infrastructure/format-measure";
+import { MAIN_PAGES } from "@/infrastructure/site-pages";
 
-import { MAIN_PAGES } from "./main-pages";
 import { SECTIONS } from "./sections";
 import { SHELL_COPY } from "./shell-copy";
 

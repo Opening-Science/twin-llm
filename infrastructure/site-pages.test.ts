@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { MAIN_PAGES, type MainPage, mainPageOf } from "./main-pages";
+import { MAIN_PAGES, type MainPage, mainPageOf, SITE_PAGES } from "./site-pages";
 
 describe("mainPageOf", () => {
   const cases: readonly (readonly [string, MainPage | null])[] = [
@@ -12,15 +12,11 @@ describe("mainPageOf", () => {
     ["/customize/tasks", "ask"],
     ["/dashboard", "today"],
     ["/digital-twin/your-day", "today"],
-    ["/digital-twin/your-10-days", "today"],
     ["/digital-twin/recap", "today"],
     ["/digital-twin", "body"],
     ["/digital-twin/organ/brain", "body"],
     ["/scans", "body"],
     ["/health-map", "health"],
-    ["/wearables", "health"],
-    ["/connectors", "health"],
-    ["/data/files", "health"],
     ["/customize/connectors", "health"],
     ["/customize/data", "health"],
     ["/customize/data/cohort/subjects", null],
@@ -49,5 +45,14 @@ describe("mainPageOf", () => {
 
   test("every page is reached by some address", () => {
     expect(new Set(cases.flatMap(([, page]) => page ?? []))).toEqual(new Set(MAIN_PAGES));
+  });
+
+  test("every listed page is on the main page it names", () => {
+    for (const { href, on } of SITE_PAGES)
+      expect([href, mainPageOf(href)]).toEqual([href, on]);
+  });
+
+  test("no address is listed twice", () => {
+    expect(new Set(SITE_PAGES.map(({ href }) => href)).size).toBe(SITE_PAGES.length);
   });
 });
