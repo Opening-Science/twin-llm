@@ -630,7 +630,7 @@ recipient.
 | `vendor-sync`   | An Oura, Whoop or Google Health sync (a token refresh happens inside it)                                                           | The vendor                                                        | Access token and date window; no health value is uploaded. Oura's sandbox is labelled synthetic                                                                                               |
 | `vendor-auth`   | The OAuth code exchange on the return from the vendor (only while the vault is open, #341)                                         | The vendor                                                        | The authorization code                                                                                                                                                                        |
 | `export-file`   | A thread export (`/api/threads/<id>/export`, Markdown, FHIR, PDF or print), paired with its existing `thread.export` audit row     | `export file` and the format                                      | Categories and the file's size in bytes; for a blocked export, which makes no file, the Markdown's                                                                                            |
-| `recap-picture` | A Twin Recap card or poster saved as a picture or handed to the share menu; the browser draws it and asks for the entry first      | `picture file` or `share menu` , and `card` or `poster`           | `wearable summary` (or `wearable summary without numbers`), `walk route` when one is drawn, `another person's data` on someone else's recap, and the picture's size; no title, number or name |
+| `recap-picture` | A Twin Recap card or poster saved as a picture or handed to the share menu; the browser draws it and asks for the entry first      | `picture file` or `share menu`, and `card` or `poster`            | `wearable summary` (or `wearable summary without numbers`), `walk route` when one is drawn, `another person's data` on someone else's recap, and the picture's size; no title, number or name |
 | `ark-release`   | A genome report released from the person's Ark, after it parses and before it is stored                                            | `this machine, from the Ark`; direction `received`                | The panel sites as references (rsIDs of the app's fixed panel, never a genotype)                                                                                                              |
 | `remote-tool`   | A question to the remote GBD server (synthetic requests only)                                                                      | `GBD server`                                                      | The question's size                                                                                                                                                                           |
 | `embedding`     | A guideline or knowledge search query embedded by an Ollama that is not on this machine                                            | `ollama on another machine`                                       | The request's size                                                                                                                                                                            |
@@ -708,11 +708,14 @@ recipient.
   en-GB (`docs/evaluation/harness.md`, "Limits").
 - **Twin Recap pictures.** A card or poster is drawn in the browser, so the server never
   sees it. Before it is saved or the share menu opens, the browser asks
-  `POST /api/digital-twin/recap/pictures` for the entry; on any answer but 204 nothing is
-  saved or shared and the button says so. The entry rests on what the page says about its
-  own picture. It is written before the share menu opens, so a menu closed without
-  sending has an entry too (it reads "share menu opened"), and the entry cannot say which app the picture went to. The
+  `POST /api/digital-twin/recap/pictures` for the entry; on any answer but 204, or none
+  within ten seconds, nothing is saved or shared and the button says so. An entry can
+  therefore stand for a picture that was never made: the answer came too late, or the
+  share menu was closed without sending (it reads "share menu opened"). It rests on what
+  the page says about its own picture, and cannot say which app the picture went to. The
   recap's text copied to the clipboard, a screenshot and a print of any page have none.
+  The page shows "not counted" for the values in a picture or a thread export, because
+  the entry holds no references to them.
   `tests/disclosures/saved-files.test.ts` lists every place the browser saves or shares a
   file.
 - **Exports and remote embeddings** (#531). A thread export (Markdown, FHIR, PDF or print)
