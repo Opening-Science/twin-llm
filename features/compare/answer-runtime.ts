@@ -1,5 +1,6 @@
 import "server-only";
 
+import { specialistsSwitchedOff } from "@/features/agents/specialists-switch";
 import { loadGenomeThread } from "@/features/chat/load-genome-thread";
 import {
   markModelResponseFailed,
@@ -61,6 +62,7 @@ export const startAnswer = createAnswerStart({
   appendAudit: (input) => append(database(), input),
   findSkill: (...args) => findSkillFor(...args),
   skillsSwitchedOff: (...args) => skillsSwitchedOff(...args),
+  specialistsSwitchedOff: (...args) => specialistsSwitchedOff(...args),
   loadTwinNotes: (...args) => notesBeforeThread(...args),
   stream: (...args) => streamModelResponse(...args),
   markRefused: (...args) => markModelResponseRefused(...args),

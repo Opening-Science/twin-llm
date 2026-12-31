@@ -36,11 +36,11 @@ export const MODE_COPY: Readonly<
 > = {
   auto: {
     label: "Auto",
-    line: "One answer: Auto picks the specialist and its model for each question.",
+    line: "Auto picks a specialist for each question.",
   },
   basic: {
     label: "Basic",
-    line: "One answer from one model, with no specialist: the chat's own tools and the sources you turned on.",
+    line: "One model answers, with the chat's own tools and the sources you turned on.",
   },
   specialists: {
     label: "Specialists",
@@ -51,6 +51,29 @@ export const MODE_COPY: Readonly<
     line: "Two or three models or specialists answer side by side.",
   },
 };
+
+const WITHOUT_SPECIALISTS: Partial<Readonly<Record<ChatMode, string>>> = {
+  auto: "Auto picks the model and answers with the chat's own tools.",
+  basic:
+    "The model you pick answers, with the chat's own tools and the sources you turned on.",
+  compare: "Two or three models answer side by side.",
+};
+
+/**
+ * True when the list was read and names no specialist: the "Specialists"
+ * switch is off (`listedWithoutSpecialists`). A list that could not be read
+ * says nothing about it.
+ */
+export const listsNoSpecialist = (catalog: readonly CatalogModel[] | null): boolean =>
+  catalog !== null && catalog.length > 0 && specialistRows(catalog).length === 0;
+
+/**
+ * A mode's one line. With the "Specialists" switch off the catalog lists none
+ * (`listedWithoutSpecialists`), and the line promises none.
+ */
+export const modeLine = (mode: ChatMode, catalog: readonly CatalogModel[]): string =>
+  (listsNoSpecialist(catalog) ? WITHOUT_SPECIALISTS[mode] : undefined) ??
+  MODE_COPY[mode].line;
 
 /** Where the catalog's rows run, for the incognito local-only rule. */
 export type ModeContext = Readonly<{
@@ -420,7 +443,9 @@ export const modeProblem = (
       : null;
   }
   return count < 2 || count > MAX_SELECTED_MODELS
-    ? "Compare needs two or three models or specialists."
+    ? listsNoSpecialist(context.catalog)
+      ? "Compare needs two or three models."
+      : "Compare needs two or three models or specialists."
     : null;
 };
 
@@ -590,7 +615,7 @@ export const boxDisabled = (
   prompt: string,
 ): string | null => {
   if (!rowRunsHere(id, context))
-    return "Not on this machine, so not for incognito chats.";
+    return "Not on this computer, so not for incognito chats.";
   if (list === "basic") return null;
   const checked = listOf(state, list, context, prompt).includes(id);
   const next = toggleRow(state, list, id, context, prompt);
@@ -636,7 +661,7 @@ export const specialistModelChoices = (
     return {
       id: row.id,
       name: row.name,
-      reason: runs ? null : "Not on this machine, so not for incognito chats.",
+      reason: runs ? null : "Not on this computer, so not for incognito chats.",
     };
   });
 };

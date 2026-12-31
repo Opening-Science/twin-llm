@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { PRIVACY_COPY } from "@/features/privacy/privacy-copy";
 import { LEARNING_SCOPES, type LearningScope } from "@/infrastructure/learning-consent";
 
 /**
@@ -321,6 +322,24 @@ describe("every pipeline asks the learning-consent gate (#145)", () => {
         call.test(source),
       ]).toEqual([rule.gate, true, true]);
     }
+  });
+
+  test("no command brings the gate a person's own row, as the Privacy page says", () => {
+    // Once one does, `PRIVACY_COPY.noPersonalRunYet` is untrue: take it off the page.
+    // This sees only `kind: "personal"` written out under scripts/. A row built in
+    // another folder, or from a variable, gets past it.
+    const own = readdirSync(join(process.cwd(), "scripts"), { recursive: true })
+      .map(String)
+      .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+      .filter((file) =>
+        /kind:\s*["'`]personal["'`]/.test(
+          readFileSync(join(process.cwd(), "scripts", file), "utf8"),
+        ),
+      );
+    expect(own).toEqual([]);
+    expect(PRIVACY_COPY.noPersonalRunYet).toContain(
+      "none of these runs uses personal data",
+    );
   });
 
   test("an entry that wires a runner passes it the real consent store", () => {

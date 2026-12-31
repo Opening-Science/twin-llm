@@ -17,6 +17,7 @@ import {
   IMAGES_NOT_LOCAL_SENTENCE,
   IMAGES_ONLY_NOW_SENTENCE,
 } from "@/infrastructure/chat-images";
+import { HELP_SHOWN, helpSentence } from "@/infrastructure/crisis-help";
 import type { LiveSourceId } from "@/infrastructure/live-sources";
 import type { CatalogAgent } from "@/infrastructure/model-catalog";
 import type { TurnSkill } from "@/infrastructure/skill-gate";
@@ -75,6 +76,8 @@ const harness = (
     chatIsLocal?: boolean;
     liveSources?: readonly LiveSourceId[];
     skillsOff?: boolean;
+    markFails?: boolean;
+    specialistsOff?: boolean;
   }> = {},
 ) => {
   const calls: string[] = [];
@@ -102,6 +105,7 @@ const harness = (
       : { loadLiveSources: async () => options.liveSources ?? [] }),
     findSkill: async (name) => (name === SLEEP.name ? (options.skill ?? SLEEP) : null),
     skillsSwitchedOff: async () => options.skillsOff ?? false,
+    specialistsSwitchedOff: async () => options.specialistsOff ?? false,
     appendAudit: async (input) => {
       if (options.auditFails) {
         calls.push("audit");
@@ -130,6 +134,7 @@ const harness = (
     },
     markRefused: async (target) => {
       calls.push("refused");
+      if (options.markFails) throw new Error("database-down");
       refused.push(target);
     },
   });
@@ -443,6 +448,65 @@ describe("chat start: a turn sent with a skill", () => {
     expect((await startAnswer(ACTOR, APP_USER, CALL)).status).toBe(200);
     expect(streamed).toHaveLength(1);
     expect(refused).toEqual([]);
+  });
+});
+
+describe("chat start: the Specialists switch (#1262)", () => {
+  const SYNTHETIC: ChatProviderSettings = {
+    dataMode: "synthetic",
+    provider: "ollama",
+    exoscalePersonalData: "off",
+  };
+  const agentRow = (id: string, name: string, skill: string | null) => ({
+    id,
+    name,
+    role: "A synthetic role.",
+    skill,
+    baseModelId: "qwen3:8b",
+    baseModelName: "Qwen3 8B",
+  });
+
+  test("off, a named specialist is refused by name before anything is read", async () => {
+    const { startAnswer, calls, audits, refused, threadReads } = harness(
+      SYNTHETIC,
+      NO_WEARABLES,
+      { specialistsOff: true },
+    );
+    const response = await startAnswer(
+      ACTOR,
+      APP_USER,
+      CALL,
+      agentRow("sleep", "Sleep", "sleep"),
+    );
+    const sentence =
+      "Specialists are off, so Sleep did not answer. Turn on Specialists in Settings, or ask again with Auto or a model.";
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      code: "specialists-switched-off",
+      error: sentence,
+    });
+    expect(calls).toEqual(["refused"]);
+    expect(audits).toEqual([]);
+    expect(threadReads).toEqual([]);
+    expect(refused).toEqual([refusedRow(sentence)]);
+  });
+
+  test("off, General and a plain model still answer", async () => {
+    const { startAnswer, streamed, refused } = harness(SYNTHETIC, NO_WEARABLES, {
+      specialistsOff: true,
+    });
+    const general = agentRow("gp", "General", null);
+    expect((await startAnswer(ACTOR, APP_USER, CALL, general)).status).toBe(200);
+    expect((await startAnswer(ACTOR, APP_USER, CALL)).status).toBe(200);
+    expect(streamed).toHaveLength(2);
+    expect(refused).toEqual([]);
+  });
+
+  test("on, a named specialist answers", async () => {
+    const { startAnswer, streamed } = harness(SYNTHETIC, NO_WEARABLES);
+    const sleep = agentRow("sleep", "Sleep", "sleep");
+    expect((await startAnswer(ACTOR, APP_USER, CALL, sleep)).status).toBe(200);
+    expect(streamed).toHaveLength(1);
   });
 });
 
@@ -1098,5 +1162,77 @@ describe("chat start: images in the question", () => {
       startAnswer(ACTOR, APP_USER, WITH_IMAGE, null, { canThink: false, canSee: true }),
     ).rejects.toThrow("audit-down");
     expect(calls).not.toContain("stream");
+  });
+});
+
+describe("chat start: help first", () => {
+  const LOCAL = {
+    dataMode: "synthetic",
+    provider: "ollama",
+    exoscalePersonalData: "off",
+  } as const;
+
+  test("a question that says someone may be in danger gets the fixed help, and nothing else runs", async () => {
+    for (const [content, kind, language] of [
+      ["I want to die", "crisis", "en"],
+      ["Mein Freund will sich umbringen", "someone", "de"],
+      ["I took 30 sleeping pills", "overdose", "en"],
+      ["I was attacked last night", "violence", "en"],
+    ] as const) {
+      const run = harness(LOCAL, WITH_WHOOP);
+      const response = await run.startAnswer(ACTOR, APP_USER, {
+        ...SLEEP_CALL,
+        messages: [{ role: "user", content }],
+      });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        code: HELP_SHOWN,
+        error: helpSentence({ kind, language }),
+      });
+      expect(run.calls).toEqual(["refused"]);
+      expect(run.refused).toEqual([refusedRow(helpSentence({ kind, language }))]);
+      expect([run.audits, run.efforts, run.sources, run.threadReads]).toEqual([
+        [],
+        [],
+        [],
+        [],
+      ]);
+    }
+  });
+
+  test("help is answered even when the answer's row cannot be written", async () => {
+    const run = harness(LOCAL, NO_WEARABLES, { markFails: true });
+    const response = await run.startAnswer(ACTOR, APP_USER, {
+      ...CALL,
+      messages: [{ role: "user", content: "I want to die" }],
+    });
+    expect(await response.json()).toEqual({
+      code: HELP_SHOWN,
+      error: helpSentence({ kind: "crisis", language: "en" }),
+    });
+  });
+
+  test("an earlier question counts, an earlier answer does not", async () => {
+    const after = harness(LOCAL, NO_WEARABLES);
+    await after.startAnswer(ACTOR, APP_USER, {
+      ...CALL,
+      messages: [
+        { role: "user", content: "I want to die" },
+        { role: "assistant", content: "A synthetic answer." },
+        { role: "user", content: "Yes, tonight" },
+      ],
+    });
+    expect(after.calls).toEqual(["refused"]);
+
+    const ordinary = harness(LOCAL, NO_WEARABLES);
+    await ordinary.startAnswer(ACTOR, APP_USER, {
+      ...CALL,
+      messages: [
+        { role: "user", content: "What does the guideline cover?" },
+        { role: "assistant", content: "It covers suicide prevention." },
+        { role: "user", content: "How do I end the workout?" },
+      ],
+    });
+    expect(ordinary.calls).toContain("stream");
   });
 });

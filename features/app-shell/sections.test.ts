@@ -4,10 +4,16 @@ import { isCurrentSection, SECTIONS, sectionsFor } from "./sections";
 
 describe("sections", () => {
   test("the Mac app's server shows all but the Lab", () => {
-    expect(sectionsFor(true).map(({ key }) => key)).toEqual(
+    expect(sectionsFor(true, false).map(({ key }) => key)).toEqual(
       SECTIONS.map(({ key }) => key).filter((key) => key !== "lab"),
     );
-    expect(sectionsFor(false)).toBe(SECTIONS);
+    expect(sectionsFor(false, false)).toEqual(SECTIONS);
+  });
+
+  test("Scans, and nothing else, goes while CT scans are off", () => {
+    expect(sectionsFor(false, true)).toEqual(
+      SECTIONS.filter(({ key }) => key !== "scans"),
+    );
   });
 
   test("are listed in the sidebar's order", () => {

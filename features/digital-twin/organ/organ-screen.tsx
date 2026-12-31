@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 
 import { BackLink } from "@/infrastructure/ui-kit/back-link";
 import { buttonClassName } from "@/infrastructure/ui-kit/button";
@@ -7,6 +8,7 @@ import { ATLASES, type AtlasId } from "@/packages/anatomy/manifest";
 
 import { ANATOMY_CHANGES_NOTE } from "../anatomy/anatomy-copy";
 import { YOUR_TWIN_PATH } from "../digital-twin-paths";
+import { AreaList, AreasDrawnProvider } from "./organ-areas";
 import { OrganDataPanel, OrganDataView } from "./organ-data-panel";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { organLabels } from "./organ-labels";
@@ -17,7 +19,7 @@ import { OrganStage } from "./organ-stage";
 const COPY = ORGAN_PAGE_COPY;
 
 /** Links to other organs' pages, as a row of pills under one small label. */
-const LinkRow = ({
+export const LinkRow = ({
   label,
   links,
 }: Readonly<{ label: string; links: readonly OrganPageLink[] }>) =>
@@ -50,11 +52,14 @@ export const OrganScreen = ({
   model,
   atlasId,
   demoPerson,
+  regionsUrl = null,
 }: Readonly<{
   model: OrganPageModel;
   atlasId: AtlasId;
   /** Synthetic mode: the page is about a synthetic person, the only kind it knows yet. */
   demoPerson: boolean;
+  /** The file of the organ's regions, where one is installed: the brain's lobes. */
+  regionsUrl?: string | null;
 }>) => {
   const atlas = ATLASES[atlasId];
   const organ = model.title.toLowerCase();
@@ -74,6 +79,7 @@ export const OrganScreen = ({
             title={model.title}
             page={model}
             labels={organLabels(model.parts)}
+            regionsUrl={regionsUrl}
           />
           <LinkRow label={COPY.nearby} links={model.nearby} />
         </div>
@@ -86,24 +92,19 @@ export const OrganScreen = ({
           <Card as="section" className="flex flex-col gap-3">
             <h2 className="text-base font-medium">{COPY.inPicture}</h2>
             <ul className="divide-border flex flex-col divide-y text-sm">
-              {model.parts.map((part) => (
-                <li
-                  key={part.group}
-                  className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0"
-                >
-                  {part.href === null ? (
-                    <span>{part.label}</span>
-                  ) : (
-                    <Link href={part.href} className="underline underline-offset-2">
-                      {part.label}
-                    </Link>
-                  )}
-                  {part.count > 1 ? (
-                    <span className="text-muted-foreground text-caption">
-                      {COPY.pieces(part.count)}
-                    </span>
-                  ) : null}
-                </li>
+              {model.parts.map((part, index) => (
+                <Fragment key={part.group}>
+                  <li className="py-2 first:pt-0 last:pb-0">
+                    {part.href === null ? (
+                      <span>{part.label}</span>
+                    ) : (
+                      <Link href={part.href} className="underline underline-offset-2">
+                        {part.label}
+                      </Link>
+                    )}
+                  </li>
+                  {index === 0 ? <AreaList /> : null}
+                </Fragment>
               ))}
             </ul>
             <LinkRow label={COPY.sides} links={model.sides} />
@@ -125,5 +126,9 @@ export const OrganScreen = ({
     </div>
   );
   // One read of the synthetic people serves the header and the panel.
-  return demoPerson ? <OrganPersonProvider>{screen}</OrganPersonProvider> : screen;
+  return (
+    <AreasDrawnProvider>
+      {demoPerson ? <OrganPersonProvider>{screen}</OrganPersonProvider> : screen}
+    </AreasDrawnProvider>
+  );
 };

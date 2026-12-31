@@ -1,7 +1,7 @@
 # Feature switches
 
 One list of every feature a person can switch on or off, one place to store what they
-changed, and one check on the server. Get started and Settings show 11 of the 33 switches.
+changed, and one check on the server. Get started and Settings show 16 of the 33 switches.
 The others, and what menus and search do with a feature that is off, follow in later steps,
 one group at a time, so that a switch appears only once it really stops the work behind it.
 
@@ -37,7 +37,7 @@ Twelve choices already had a store, and they keep it. Ten switches only name tho
 The other 23 switches are kept in one new column, `featureChoices` on the onboarding
 profile (migration `20261228120000_feature_choices`). It holds only what a person changed,
 as `<id>:on` or `<id>:off`. A switch nobody touched follows the list's default, which today
-is "on" for all 23, so nothing changes for anyone until a later step reads the list. A
+is "on" for all but Usage statistics: that one sends data out, so it waits for a yes. A
 choice is kept even when it equals the default: it stays that person's choice if the
 default changes later.
 
@@ -50,7 +50,7 @@ read behind it. That route asks through `featureAllowedOnceRead`, which also ans
 when the choices cannot be read, because the questions are built from a read of the
 person's own data. The three voice routes (`features/voice/`) ask for "Voice" the same way,
 because a recording is the person's own speech: off means that the speech service is not
-asked and no recording is read. That switch is not on screen yet.
+asked and no recording is read.
 
 "Usage statistics" is asked before anything is sent (`infrastructure/usage-statistics.ts`),
 and a switch that cannot be read counts as off:
@@ -60,10 +60,10 @@ and a switch that cannot be read counts as off:
   ledger, because nothing left.
 - **In the browser.** The root layout asks for whoever opens the page, and only where the
   server is set up for browser statistics. Off means the statistics client is never
-  started. When a page learns of the change while it is open, it drops every event and the
-  client's own refresh stops. A second open tab learns of it when it is reloaded.
-
-That switch is not on screen yet either.
+  started. When a page learns of the change while it is open, it drops every event; the
+  client asks for no feature flags, so nothing else is sent. Saving any switch of the new
+  column refreshes the open page, so it learns at once; a second open tab learns of it when
+  it is reloaded.
 
 - **A server setting still wins.** A switch can narrow what the server allows, never widen
   it. In local-only mode PubMed, Ensembl and Usage statistics are off whatever was chosen,
@@ -80,8 +80,54 @@ way, because every task runs a skill. Old answers stay readable, the built-in `/
 stay, and so do the specialists, whose built-in skills are part of them. Skills can still
 be read and edited under Customize, and the form for a new task still lists them. This
 switch is asked through `featureAllowedOnceRead` too, so one that cannot be read counts as
-off: a person's own skill is text they wrote, and it goes to the model. It is not on
-screen yet.
+off: a person's own skill is text they wrote, and it goes to the model.
+
+"Specialists" covers the named specialists, every agent but General
+(`features/agents/specialists-switch.ts`). Off means:
+
+- **Lists.** The mode picker, Get started's first question and the form for a new task list
+  Auto and the models. The Specialists mode is gone, and Compare offers models only.
+- **Auto stays.** It answers as General, with the chat's own tools, on Auto's own model. A
+  new chat therefore still starts with one answer.
+- **A turn that names a specialist** (a retry in an old chat, a page left open, a scheduled
+  task) is refused before anything is read, with a sentence that names the specialist. A
+  new task for one is refused the same way. Asking an old "Auto → Sleep" answer again is
+  refused too, because its heading stays: General never answers under another name. A new
+  question in that chat goes to Auto, and so to General.
+- **Sentences.** The empty chat, the modes and Compare promise no specialist, and the line
+  under a new answer reads "Auto answered as General on Qwen3 4B." The screen no longer knows
+  which model an old specialist's answer ran on, so it leaves the model out and does not
+  say whether the images were seen.
+- **What stays.** Old answers, the pages under Customize (Agents says at the top that the
+  specialists are off), and the skills typed with `/`, which have their own switch.
+  `/compact` still drafts a note of a specialist's thread: it uses the model that
+  answered, not the specialist.
+
+It is asked through `featureAllowed`, so a switch that cannot be read follows its default:
+General has every chat tool and a specialist only some of them. All a specialist has of its
+own is its literature, which is published papers. The chat reads the switch each time its
+page is opened. A tab that was already open still lists the specialists until it is
+reloaded, and a turn that names one there is refused.
+
+The specialists' skills run only on models from Ollama. On a server with another provider
+there is none to switch, so the row reads Unavailable, as Voice does where it is not set
+up. A stored "off" then changes nothing.
+
+### CT scans
+
+The scans on the Scans page are example scans from open data: other people's, never the
+person's own. While "CT scans" is off (`features/scan-viewer/scans-switch.ts`):
+
+- **The page** reads no scan folder. It says that CT scans are off and points to Settings.
+- **The files** (`GET /api/scans/<id>/<file>`) answer 403 with
+  `{"reason":"switched-off","source":"ct-scans"}` and nothing is read, also for a file the
+  browser already holds. A tab that was open keeps the slice it shows, and says that CT
+  scans are switched off at the next one.
+- **The menu and search** leave Scans out.
+
+The scans stay on this machine, so switching on brings them back. A switch that cannot be
+read counts as off. The CT view on Your Twin is not part of this: it is a model of the
+body, under "Anatomy".
 
 ## Where the switches show
 
@@ -92,19 +138,25 @@ features are on. Every switch has its name and one plain line; a lookup also say
 receives what and what is never sent.
 
 - **Only switches that stop work are shown.** Today those are the ten that name an older
-  store and "Suggested questions", in three groups: "Your health data" (Imported files,
-  Genome), "What chat may use" (Your wearable readings, Twin notes, Medical guidelines,
-  Research notes and stored papers, World disease figures, Synthetic cohort, Suggested
-  questions) and "Goes online" (PubMed, Ensembl). A switch kept in the new column joins them
-  in the step that makes its feature ask the list (`ASKED_CHOICES`).
-- **Turning on the riskier way asks first.** Imported files, Genome, PubMed and Ensembl
-  ask in words before they turn on. Turning anything off needs no question.
+  store and six of the new column, in three groups: "Your health data" (CT scans, Imported
+  files, Genome), "What chat may use" (Your wearable readings, Twin notes, Medical
+  guidelines, Research notes and stored papers, World disease figures, Synthetic cohort,
+  Specialists, Skills, Suggested questions, Voice) and "Goes online" (PubMed, Ensembl,
+  Usage statistics). A switch kept in the new column joins them in the step that makes its
+  feature ask the list (`ASKED_CHOICES`).
+- **Turning on the riskier way asks first.** Imported files, Genome, PubMed, Ensembl and
+  Usage statistics ask in words before they turn on. Turning anything off needs no question.
 - **A switch over two sources.** On screen it shows on while either source is on, with
   "Partly on" when only one is, so "off" always means that nothing is read. (In code,
   `featureOn` counts it as on only when both are, so a gate holds back.) Turning it off
   turns both off; turning it on turns both on. A source this server cannot use is neither
   counted nor changed.
+- **Usage statistics starts off**, like everything under "Goes online": on a server that is
+  set up for it, nothing is sent about someone who never chose. Its row names what PostHog
+  receives and what is never sent.
 - **What this server cannot use.** Settings shows the row as Unavailable with the reason.
+  Voice needs `VOICE_SIDECAR_URL` and Usage statistics needs `NEXT_PUBLIC_POSTHOG_KEY`
+  (`servicesSetUp` in `infrastructure/env.ts`); neither service is asked for this.
   Get started leaves it out and says, in one line, that more will show once set up.
 - **World disease figures follow the chat.** The switch can be used whenever chat would use
   the figures: when they are imported on this machine, or, in synthetic mode only, when a

@@ -8,6 +8,7 @@ import {
   organAtlasOrder,
   organPageHref,
   organPageModel,
+  organPagesNear,
   pageKeyOfGroup,
   parseOrganSlug,
   partOnPage,
@@ -292,5 +293,37 @@ describe("which atlas a page is drawn from", () => {
   test("a group's page is its own key, except the whole brain", () => {
     expect(pageKeyOfGroup("allenbrain")).toBe("brain");
     expect(pageKeyOfGroup("ureter")).toBe("ureter");
+  });
+});
+
+describe("the pages a misspelled address may have meant", () => {
+  test("the organ whose name is a slip away, on the atlas asked for", () => {
+    expect(organPagesNear("brian", ATLAS)).toEqual([
+      { label: "Brain", href: "/digital-twin/organ/brain" },
+    ]);
+    expect(organPagesNear("livr", ATLAS, "hra-m")).toEqual([
+      { label: "Liver", href: "/digital-twin/organ/liver?atlas=hra-m" },
+    ]);
+  });
+
+  test("keeps the side where the organ has one", () => {
+    expect(organPagesNear("right-kidny", ATLAS)).toEqual([
+      { label: "Right kidney", href: "/digital-twin/organ/right-kidney" },
+    ]);
+    expect(organPagesNear("right-livr", ATLAS)).toEqual([
+      { label: "Liver", href: "/digital-twin/organ/liver" },
+    ]);
+  });
+
+  test("reads a name written with capitals, spaces or hyphens", () => {
+    for (const slug of ["Urinary-Bladder", "urinary%20bladder", "urinary_blader"]) {
+      expect(organPagesNear(slug, ATLAS)).toEqual([
+        { label: "Urinary bladder", href: "/digital-twin/organ/urinarybladder" },
+      ]);
+    }
+  });
+
+  test("nothing for a part that is close to no organ here", () => {
+    expect(organPagesNear("clavicle", ATLAS)).toEqual([]);
   });
 });

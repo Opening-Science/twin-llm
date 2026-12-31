@@ -6,6 +6,8 @@ import {
   permitProviderForRequest,
   PROVIDER_NOT_PERMITTED_SENTENCE,
 } from "@/infrastructure/data-mode-policy";
+import { helpNeededIn } from "@/infrastructure/crisis-check";
+import { HELP_SHOWN, helpSentence } from "@/infrastructure/crisis-help";
 import { genomeThreadRefusedEvent } from "@/infrastructure/genome-thread-audit";
 import {
   GENOME_THREAD_SENTENCE,
@@ -15,7 +17,7 @@ import {
 } from "@/infrastructure/genome-thread-policy";
 import type { KnowledgeSourceId } from "@/infrastructure/knowledge-sources";
 import type { LiveSourceId } from "@/infrastructure/live-sources";
-import type { CatalogAgent } from "@/infrastructure/model-catalog";
+import { type CatalogAgent, isNamedSpecialist } from "@/infrastructure/model-catalog";
 import { personalDataSentEvent } from "@/infrastructure/personal-data-audit";
 import { noteAuditEvent, notesForTurn, type TwinNote } from "@/infrastructure/twin-notes";
 import {
@@ -24,6 +26,7 @@ import {
   SKILL_NOT_OFFERED,
   skillNotOffered,
   skillsSwitchedOffRefusal,
+  specialistsSwitchedOffRefusal,
   skillReadsWearables,
   skillRunEvent,
   type TurnSkill,
@@ -102,7 +105,13 @@ import { NO_WEARABLES, type WearableContext } from "./wearable-context";
  * Stop (#373): the chat route passes `stop` so `POST /api/chat/stop` can end
  * the answer. A scheduled run (#54) passes none, so it runs to its end.
  *
- * Images: a question's attached images are checked first, before any other
+ * Help first: when a question in the conversation says that someone may be in
+ * danger (`infrastructure/crisis-check.ts`), the answer is the fixed help text
+ * and nothing else happens: no other rule, no audit row, no model. The page and
+ * `startTurn` stop such a question earlier, before it is stored; this is the
+ * last check before a chat model.
+ *
+ * Images: a question's attached images are checked next, before any other
  * rule (`checkChatImages`): only the last message may carry them, at most
  * four, each a PNG, JPEG or WebP by its first bytes and at most 5 MB, and
  * only when the chat model runs on this machine. A model that lists `vision`
@@ -146,6 +155,8 @@ export type StartAnswerDeps = Readonly<{
    * the request names; a specialist's own skill is not theirs to switch here.
    */
   skillsSwitchedOff: (appUserId: string) => Promise<boolean>;
+  /** True when the person switched the named specialists off (#1262). Never asked for General. */
+  specialistsSwitchedOff: (appUserId: string) => Promise<boolean>;
   /**
    * The person's twin notes saved before this turn's thread began, or none
    * when they turned loading off (#43). Left out, no note is loaded.
@@ -189,6 +200,23 @@ export const createStartAnswer =
       return Response.json({ code: refusal.code, error: refusal.error }, { status: 400 });
     };
 
+    const help = helpNeededIn(
+      call.messages.flatMap((message) =>
+        message.role === "user" ? [message.content] : [],
+      ),
+    );
+    if (help !== null) {
+      const refusal = { code: HELP_SHOWN, error: helpSentence(help) };
+      // Help is shown even when the answer's row cannot be written.
+      return refuse(refusal).catch((error: unknown) => {
+        console.error(
+          "[chat] could not mark the help answer",
+          error instanceof Error ? error.name : "unknown",
+        );
+        return Response.json(refusal, { status: 400 });
+      });
+    }
+
     const imageCheck = checkChatImages(call.messages, {
       chatIsLocal: deps.chatIsLocal(),
     });
@@ -196,6 +224,13 @@ export const createStartAnswer =
 
     if (call.skill !== undefined && (await deps.skillsSwitchedOff(appUserId))) {
       return refuse(skillsSwitchedOffRefusal(call.skill));
+    }
+    if (
+      agent !== null &&
+      isNamedSpecialist(agent) &&
+      (await deps.specialistsSwitchedOff(appUserId))
+    ) {
+      return refuse(specialistsSwitchedOffRefusal(agent.name));
     }
 
     const settings = deps.settings();

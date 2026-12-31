@@ -3,6 +3,8 @@ import { type DayReading } from "@/packages/query-tools/day-beats";
 import { type KioskDay } from "@/packages/query-tools/kiosk-day";
 import { type MockNight } from "@/packages/query-tools/mock-night";
 
+import { KIOSK_WORKED_OUT } from "./kiosk-copy";
+
 /**
  * Which kit chart a kiosk beat draws, from the day's beats, the readings
  * behind them and, for a beat in the night, the mock night beside it. Pure,
@@ -132,7 +134,8 @@ export type BeatTag = "measured" | "derived" | "narrated" | "synthetic";
 /**
  * The value line split into the value and where it comes from, so the source
  * reads as the kit's tag: "Heart rate up · about 52 /min" and "illustrative,
- * not measured". The words are the day's own; only the last part moves.
+ * not measured". The words are the day's own, except "derived", which the
+ * kiosk says in plain words (`KIOSK_WORKED_OUT`).
  */
 export const beatLine = (
   beat: Beat,
@@ -144,13 +147,20 @@ export const beatLine = (
     beat.source === "measured" && source.startsWith("illustrative")
       ? "synthetic"
       : beat.source;
-  return { value, source, tag };
+  return { value, source: tag === "derived" ? KIOSK_WORKED_OUT : source, tag };
 };
 
 /**
  * The body sentence as a visitor reads it: the contract's threshold note
  * "(placeholder, without diabetes)" is for the people who set the rule, not
- * for the room.
+ * for the room. A stretch past a threshold is said as one plain sentence. Only
+ * the kiosk rewords it: the shared day keeps its own words.
  */
 export const visitorSentence = (text: string): string =>
-  text.replace(/\s*\(placeholder[^)]*\)/g, "");
+  text
+    .replace(/\s*\(placeholder[^)]*\)/g, "")
+    .replace("past the threshold", "above the limit")
+    .replace(
+      /(above the limit for a while)\. (?:Blood|Sensor) glucose above /,
+      "$1: over ",
+    );

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { MockLanguageModelV4 } from "ai/test";
 
+import { HELP_SHOWN, helpSentence } from "@/infrastructure/crisis-help";
 import { IMAGE_ONLY_INSTRUCTION } from "@/infrastructure/chat-images";
 import {
   INCOGNITO_LOCAL_ONLY,
@@ -198,6 +199,7 @@ const harness = (
     appendAudit: db.appendAudit,
     findSkill: async () => null,
     skillsSwitchedOff: async () => false,
+    specialistsSwitchedOff: async () => false,
     randomId: () => RANDOM,
     pipeline: {
       resolveModel: (modelId) => {
@@ -248,6 +250,21 @@ describe("POST /api/chat/incognito", () => {
     expect(rows.map((row) => [row.tool, row.actor])).toEqual([
       ["wearable.sources.whoop", ACTOR],
     ]);
+  });
+
+  test("a question that needs help gets the fixed answer, with no model and nothing written", async () => {
+    const run = harness();
+    const response = await run.handle(
+      post({ modelId: MODEL, messages: [{ role: "user", content: "I want to die" }] }),
+    );
+    expect(await response.json()).toEqual({
+      code: HELP_SHOWN,
+      error: helpSentence({ kind: "crisis", language: "en" }),
+    });
+    expect(run.resolved).toEqual([]);
+    expect(run.model.doStreamCalls.length).toBe(0);
+    expect(run.db.writes).toEqual([]);
+    expect(run.db.audits).toEqual([]);
   });
 
   test("a signed-out caller gets 401 and nothing else happens", async () => {

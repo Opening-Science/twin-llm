@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { resolveActorId } from "@/infrastructure/auth-actor";
@@ -75,12 +76,14 @@ export const saveOnboardingAnswers = async (
     const result = await saveFlowAnswers(
       {
         loadSwitches: async () => {
-          const [disabledSources, liveSources, twinNotesOff, choices] = await Promise.all([
-            loadDisabledSources(userId),
-            loadLiveSources(userId),
-            loadTwinNotesOff(userId),
-            loadFeatureChoices(userId),
-          ]);
+          const [disabledSources, liveSources, twinNotesOff, choices] = await Promise.all(
+            [
+              loadDisabledSources(userId),
+              loadLiveSources(userId),
+              loadTwinNotesOff(userId),
+              loadFeatureChoices(userId),
+            ],
+          );
           return {
             disabledSources,
             liveSources,
@@ -104,7 +107,14 @@ export const saveOnboardingAnswers = async (
         localOnly: isLocalOnly(),
       },
     );
-    return result.ok ? { ok: true } : { ok: false, error: NOT_SAVED };
+    if (!result.ok) return { ok: false, error: NOT_SAVED };
+    const { answers, loaded } = parsed.data;
+    // As on Settings: the root layout tells the open page's statistics client
+    // whether it may send. Most saves change no switch and refresh nothing.
+    if (String(answers.featureChoices) !== String(loaded?.featureChoices)) {
+      revalidatePath("/", "layout");
+    }
+    return { ok: true };
   } catch (error) {
     console.error(
       "[onboarding] save failed",

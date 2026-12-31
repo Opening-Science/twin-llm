@@ -47,7 +47,7 @@ describe("disclosureLedgerCheck (#140)", () => {
       outside: [],
     });
     expect(check.status).toBe("ok");
-    expect(check.title).toBe("What left this machine");
+    expect(check.title).toBe("What left this computer");
     expect(check.summary).toBe(
       "3 events in the ledger, and each one hashes correctly and points at the one before. Each was written before its data was sent.",
     );

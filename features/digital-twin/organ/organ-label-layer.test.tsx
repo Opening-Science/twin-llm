@@ -31,7 +31,7 @@ const html = renderToStaticMarkup(
 describe("the names over an organ's picture", () => {
   test("are a named list, with a part's name opening its own page", () => {
     expect(html).toContain(`aria-label="${ORGAN_PAGE_COPY.namedParts}"`);
-    expect(html).toContain("<span>Kidney</span>");
+    expect(html).toContain(">Kidney</span>");
     expect(html).toContain('href="/digital-twin/organ/right-renalpelvis"');
     expect(html).toContain(">Renal pelvis</a>");
   });

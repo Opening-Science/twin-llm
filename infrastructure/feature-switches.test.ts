@@ -40,18 +40,27 @@ describe("the list of feature switches", () => {
   test("23 switches are kept in the new list, 10 in the stores that already existed", () => {
     const kept = FEATURE_SWITCHES.filter((feature) => feature.holder.by === "choices");
     expect(kept).toHaveLength(23);
-    // Today every one of them is simply there, so each starts on.
-    expect(kept.every((feature) => feature.initial)).toBe(true);
+    // Only usage statistics sends data out by itself, so only it waits for a yes.
+    expect(
+      kept.filter((feature) => !feature.initial).map((feature) => feature.id),
+    ).toEqual(["usage-statistics"]);
   });
 
   test("a switch of the new list shows only once its feature asks the check", () => {
     const shown = FEATURE_SWITCHES.filter(featureShown);
-    expect(shown).toHaveLength(11);
+    expect(shown).toHaveLength(16);
     expect(
       shown
         .filter((feature) => feature.holder.by === "choices")
         .map((feature) => feature.id),
-    ).toEqual(["suggested-questions"]);
+    ).toEqual([
+      "ct-scans",
+      "specialists",
+      "skills",
+      "suggested-questions",
+      "voice",
+      "usage-statistics",
+    ]);
   });
 
   test("stored entries are cleaned: one per switch, the last wins, unknown ones go", () => {
@@ -142,15 +151,16 @@ describe("the stored list of choices", () => {
 });
 
 describe("what is on for a person", () => {
-  test("someone who never chose has today's behaviour", () => {
+  test("someone who never chose has the switches' starting values", () => {
     const off = FEATURE_IDS.filter((id) => !featureChosen(id, NO_CHOICES));
-    // The opt-in sources and the live lookups start off; all else is on.
+    // The opt-in sources and everything online start off; all else is on.
     expect(off).toEqual([
       "imported-files",
       "genome",
       "disease-figures",
       "pubmed",
       "ensembl",
+      "usage-statistics",
     ]);
   });
 
@@ -203,7 +213,7 @@ describe("what is on for a person", () => {
 
   test("a group counts what is on over what the server allows", () => {
     expect(groupOnCount("health-data", NO_CHOICES, OPEN)).toEqual({ on: 6, total: 8 });
-    expect(groupOnCount("online", NO_CHOICES, OPEN)).toEqual({ on: 1, total: 3 });
+    expect(groupOnCount("online", NO_CHOICES, OPEN)).toEqual({ on: 0, total: 3 });
     expect(groupOnCount("online", NO_CHOICES, LOCAL)).toEqual({ on: 0, total: 0 });
     expect(groupOnCount("twin", NO_CHOICES, LOCAL)).toEqual({ on: 7, total: 7 });
     expect(groupOnCount("pages", NO_CHOICES, MAC_APP)).toEqual({ on: 2, total: 2 });

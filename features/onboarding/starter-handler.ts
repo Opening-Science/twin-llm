@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+import { helpNeeded } from "@/infrastructure/crisis-check";
+import { helpSentence } from "@/infrastructure/crisis-help";
+
 import { isDataChoiceId, isRoleId, MAX_INTEREST_LENGTH } from "./onboarding-steps";
 import {
   encodeStarterEvent,
@@ -56,6 +59,12 @@ export const createStarterQuestionsHandler =
         { error: "That request didn't look right. Try again." },
         { status: 400 },
       );
+    }
+
+    // The interest is free text that goes to the model, so it is checked first.
+    const help = helpNeeded(parsed.data.interest);
+    if (help !== null) {
+      return Response.json({ error: helpSentence(help) }, { status: 400 });
     }
 
     const clerkId = await deps.resolveActorId();

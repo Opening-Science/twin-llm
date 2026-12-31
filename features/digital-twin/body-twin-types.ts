@@ -15,6 +15,8 @@ export type BodyTwinScan = Readonly<{
   synced?: boolean;
   incomplete?: boolean;
   presetName?: string | null;
+  /** Deleted here; the scanner still lists it (packages/vitronic/viatars.ts). */
+  removed?: boolean;
 }>;
 
 export type BodyTwinSnapshot = Readonly<{

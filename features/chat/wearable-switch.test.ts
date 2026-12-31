@@ -119,6 +119,7 @@ const ask = async (disabled: readonly KnowledgeSourceId[]) => {
     appendAudit,
     findSkill: async () => null,
     skillsSwitchedOff: async () => false,
+    specialistsSwitchedOff: async () => false,
     stream: createStreamModelResponse({
       settings: () => ({ dataMode: "personal", provider: "ollama" }),
       chatIsLocal: () => true,

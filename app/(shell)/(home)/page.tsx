@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { listedCatalogFor } from "@/features/agents/specialists-switch";
 import { NewChatScreen } from "@/features/compare/new-chat-screen";
 import { chatSettings, uncheckedAnswersSetting } from "@/features/compare/chat-settings";
 import { loadPromptSourceFacts } from "@/features/compare/prompt-source-facts";
@@ -9,7 +10,6 @@ import { runnableSkills } from "@/features/skills/load-skills";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { needsOnboarding } from "@/features/onboarding/onboarding-store";
 import { resolveActorId } from "@/infrastructure/auth-actor";
-import { fetchChatCatalog } from "@/infrastructure/fetch-model-catalog";
 import { chatModelIsLocal } from "@/infrastructure/genome-gate";
 import { INCOGNITO_PARAM, isIncognitoParam } from "@/infrastructure/incognito";
 import { safeDraft, subjectDraft, subjectRefParam } from "@/infrastructure/shell-links";
@@ -37,9 +37,9 @@ export default async function HomePage({
   if (actorId && (await needsOnboarding(actorId))) redirect("/start");
 
   const incognito = isIncognitoParam((await searchParams)[INCOGNITO_PARAM]);
-  const catalog = await fetchChatCatalog(runnableSkills());
-  const localModelIds = catalog && chatModelIsLocal() ? catalog.map(({ id }) => id) : [];
   const appUserId = actorId === null ? null : await findAppUserId(actorId);
+  const catalog = await listedCatalogFor(appUserId, runnableSkills());
+  const localModelIds = catalog && chatModelIsLocal() ? catalog.map(({ id }) => id) : [];
   return (
     <NewChatScreen
       key={incognito ? "incognito" : "new"}

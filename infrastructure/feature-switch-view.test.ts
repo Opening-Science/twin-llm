@@ -6,6 +6,7 @@ import {
   featureSave,
   type FeatureViewFacts,
   groupCountText,
+  offInLocalOnly,
   usableFeatureGroups,
   withFeature,
 } from "./feature-switch-view";
@@ -29,6 +30,7 @@ const FACTS: FeatureViewFacts = {
   signedIn: true,
   availability: availability(),
   gbd: "imported",
+  setUp: { voice: true, statistics: true, specialists: true },
 };
 
 const rowOf = (stores: FeatureStores, id: string, facts: FeatureViewFacts = FACTS) => {
@@ -48,7 +50,7 @@ describe("the groups Get started and Settings draw", () => {
       "Goes online",
     ]);
     expect(groups.map((group) => group.rows.map((row) => row.id))).toEqual([
-      ["imported-files", "genome"],
+      ["ct-scans", "imported-files", "genome"],
       [
         "wearable-readings",
         "twin-notes",
@@ -56,18 +58,21 @@ describe("the groups Get started and Settings draw", () => {
         "research-notes",
         "disease-figures",
         "synthetic-cohort",
+        "specialists",
+        "skills",
         "suggested-questions",
+        "voice",
       ],
-      ["pubmed", "ensembl"],
+      ["pubmed", "ensembl", "usage-statistics"],
     ]);
   });
 
-  test("someone who never chose: personal files, figures and lookups off, the rest on, all at the default", () => {
+  test("someone who never chose: personal files, figures and everything online off, the rest on, all at the default", () => {
     const groups = featureGroupViews(NO_CHOICES, FACTS);
     expect(groups.map((group) => [group.on, group.total])).toEqual([
-      [0, 2],
-      [6, 7],
-      [0, 2],
+      [1, 3],
+      [9, 10],
+      [0, 3],
     ]);
     expect(changedFeatures(groups)).toBe(0);
     for (const row of groups.flatMap((group) => group.rows)) {
@@ -77,12 +82,22 @@ describe("the groups Get started and Settings draw", () => {
     }
   });
 
-  test("turning on personal data or a lookup asks first; the rest do not", () => {
+  test("turning on personal data or something online asks first; the rest do not", () => {
     const asks = featureGroupViews(NO_CHOICES, FACTS)
       .flatMap((group) => group.rows)
       .filter((row) => row.confirmOn !== null)
       .map((row) => row.id);
-    expect(asks).toEqual(["imported-files", "genome", "pubmed", "ensembl"]);
+    expect(asks).toEqual([
+      "imported-files",
+      "genome",
+      "pubmed",
+      "ensembl",
+      "usage-statistics",
+    ]);
+    const statistics = rowOf(NO_CHOICES, "usage-statistics");
+    expect(statistics).toMatchObject({ on: false, safeDefault: false, isDefault: true });
+    expect(statistics.confirmOn).toContain("sent to PostHog with your account ID");
+    expect(statistics.confirmOn).toContain("IP address");
     expect(rowOf(NO_CHOICES, "pubmed").confirmOn).toContain("NCBI");
     expect(rowOf(NO_CHOICES, "genome").confirmOn).toContain("Turn on Genome?");
   });
@@ -112,6 +127,90 @@ describe("a switch kept in the list of choices", () => {
     });
     const on = withFeature(off, "suggested-questions", true, FACTS);
     expect(rowOf(on, "suggested-questions")).toMatchObject({ on: true, isDefault: true });
+  });
+
+  test("CT scans says whose scans they are, and going off turns nothing else off", () => {
+    const row = rowOf(NO_CHOICES, "ct-scans");
+    expect(row).toMatchObject({ on: true, unavailable: null, confirmOn: null });
+    expect(row.line).toContain("other people's scans, from open data");
+    const off = withFeature(NO_CHOICES, "ct-scans", false, FACTS);
+    expect(off).toEqual({ ...NO_CHOICES, choices: { "ct-scans": false } });
+    expect(rowOf(off, "ct-scans")).toMatchObject({ on: false, isDefault: false });
+  });
+
+  test("Specialists needs neither service, asks nothing first and is kept in the list of choices", () => {
+    const bare = {
+      ...FACTS,
+      limits: { localOnly: true, appMode: true },
+      setUp: { voice: false, statistics: false, specialists: true },
+    };
+    expect(rowOf(NO_CHOICES, "specialists", bare)).toMatchObject({
+      on: true,
+      unavailable: null,
+      locked: null,
+      confirmOn: null,
+    });
+    const off = withFeature(NO_CHOICES, "specialists", false, bare);
+    expect(off).toEqual({ ...NO_CHOICES, choices: { specialists: false } });
+    expect(rowOf(off, "specialists", bare)).toMatchObject({
+      on: false,
+      isDefault: false,
+    });
+    expect(rowOf(off, "skills", bare).on).toBe(true);
+  });
+});
+
+describe("a switch whose service is not set up here", () => {
+  const bare = {
+    ...FACTS,
+    setUp: { voice: false, statistics: false, specialists: false },
+  };
+
+  test("is unavailable, says why and is never drawn as on", () => {
+    for (const id of ["voice", "usage-statistics"]) {
+      const row = rowOf(NO_CHOICES, id, bare);
+      expect(row.on).toBe(false);
+      expect(row.unavailable).toMatch(/not set up on this server/i);
+      expect(row.locked).toBe(row.unavailable);
+      expect(rowOf(NO_CHOICES, id)).toMatchObject({ unavailable: null, locked: null });
+    }
+    const specialists = rowOf(NO_CHOICES, "specialists", bare);
+    expect(specialists).toMatchObject({ on: false, isDefault: true });
+    expect(specialists.unavailable).toMatch(/only on models from Ollama/);
+    expect(rowOf(NO_CHOICES, "skills", bare).unavailable).toBeNull();
+    expect(changedFeatures(featureGroupViews(NO_CHOICES, bare))).toBe(0);
+  });
+
+  test("local-only mode is named as the reason, in the statistics' own words", () => {
+    const local = { ...bare, limits: { localOnly: true, appMode: false } };
+    const row = rowOf(NO_CHOICES, "usage-statistics", local);
+    expect(row.unavailable).toBe(
+      "Off on this server: local-only mode sends no statistics.",
+    );
+    expect(offInLocalOnly(row)).toBe(true);
+    expect(offInLocalOnly(rowOf(NO_CHOICES, "pubmed", local))).toBe(true);
+    expect(offInLocalOnly(rowOf(NO_CHOICES, "voice", local))).toBe(false);
+  });
+
+  test("usage statistics says what PostHog receives and what it never does", () => {
+    const [sent, never] = rowOf(NO_CHOICES, "usage-statistics").details;
+    expect(sent).toStartWith("Sent to PostHog:");
+    for (const part of [
+      "account ID",
+      "chat's ID",
+      "whether each answer finished",
+      "timing and counts",
+      "wearable or scan data",
+      "IP address",
+      "browser and screen",
+      "copy a chat's link",
+      "addresses of the pages",
+      "organ, scan, day, skill or synthetic person",
+      "searched for",
+    ]) {
+      expect(sent).toContain(part);
+    }
+    expect(never).toStartWith("Never sent: the text of a question or an answer");
   });
 });
 
@@ -254,9 +353,9 @@ describe("what the server allows caps every switch", () => {
           groupCountText(group),
         ]),
       );
-    expect(textOf(FACTS)).toMatchObject({ chat: "6 of 7 on", online: "0 of 2 on" });
+    expect(textOf(FACTS)).toMatchObject({ chat: "9 of 10 on", online: "0 of 3 on" });
     expect(textOf({ ...FACTS, availability: availability(["gbd"]) }).chat).toBe(
-      "6 of 7 on, 1 unavailable",
+      "9 of 10 on, 1 unavailable",
     );
     expect(textOf({ ...FACTS, limits: { localOnly: true, appMode: false } }).online).toBe(
       "None available here",
@@ -267,7 +366,7 @@ describe("what the server allows caps every switch", () => {
     const facts = { ...FACTS, limits: { localOnly: true, appMode: false } };
     const { groups, hidden } = usableFeatureGroups(featureGroupViews(NO_CHOICES, facts));
     expect(groups.map((group) => group.id)).toEqual(["health-data", "chat"]);
-    expect(hidden).toBe(2);
+    expect(hidden).toBe(3);
   });
 
   test("signed out, every switch is locked but not unavailable", () => {

@@ -16,7 +16,13 @@ import {
  */
 
 export const EMPTY_LINE =
-  "Ask a research question, optionally with your wearable context. Auto picks a specialist to answer, or compare up to three open models side by side. Open any answer for its reasoning and the metrics it cited. For research and visualisation only.";
+  "Ask about your health data. TwinLLM picks a specialist for each question, or you can compare up to three models. Open any answer to see its reasoning and the values it used.";
+
+/** The same while the "Specialists" switch is off. */
+export const EMPTY_LINE_WITHOUT_SPECIALISTS = EMPTY_LINE.replace(
+  "picks a specialist for each question",
+  "picks the model",
+);
 
 /** The phone's one short sentence (docs/phone-view.md); from lg the full line. */
 export const EMPTY_LINE_PHONE = "Ask a research question about your health data.";
@@ -71,7 +77,8 @@ export const IncognitoToggle = ({ incognito }: Readonly<{ incognito: boolean }>)
 export const EmptyState = ({
   incognito,
   showToggle,
-}: Readonly<{ incognito: boolean; showToggle: boolean }>) => (
+  noSpecialists = false,
+}: Readonly<{ incognito: boolean; showToggle: boolean; noSpecialists?: boolean }>) => (
   <div className="compare-empty relative mx-auto flex w-full max-w-2xl flex-col items-center gap-4 pt-[12vh] text-center">
     {showToggle ? (
       <div className="compare-incognito-place">
@@ -81,7 +88,9 @@ export const EmptyState = ({
     <h1 className="text-display">TwinLLM</h1>
     <p className="compare-empty-line text-muted-foreground max-w-xl text-[15px] leading-relaxed">
       <span className="lg:hidden">{EMPTY_LINE_PHONE}</span>
-      <span className="max-lg:hidden">{EMPTY_LINE}</span>
+      <span className="max-lg:hidden">
+        {noSpecialists ? EMPTY_LINE_WITHOUT_SPECIALISTS : EMPTY_LINE}
+      </span>
     </p>
     {incognito ? <IncognitoBanner /> : null}
   </div>

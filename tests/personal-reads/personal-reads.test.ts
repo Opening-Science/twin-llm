@@ -654,6 +654,10 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
   "POST /api/vitronic/sync": { kind: "exempt", why: WRITE },
   "POST /api/vitronic/subjects": { kind: "exempt", why: WRITE },
   "PUT /api/vitronic/subjects/[subjectId]/default": { kind: "exempt", why: WRITE },
+  "DELETE /api/vitronic/subjects/[subjectId]/scans/[viatarId]": {
+    kind: "exempt",
+    why: WRITE,
+  },
   "POST /api/vitronic/subjects/[subjectId]/files": { kind: "exempt", why: WRITE },
   "POST /api/vitronic/subjects/[subjectId]/import": { kind: "exempt", why: WRITE },
   "POST /api/vitronic/subjects/[subjectId]/sync": { kind: "exempt", why: WRITE },
@@ -1219,6 +1223,7 @@ describe("locked personal data (#142)", () => {
       "DELETE /api/gbd/imports/[sha256]",
       "DELETE /api/personal-data/datasets/[id]",
       "DELETE /api/threads/[threadId]",
+      "DELETE /api/vitronic/subjects/[subjectId]/scans/[viatarId]",
       "DELETE /api/vitronic/subjects/[subjectId]/whoop",
       "GET /api/app/links",
       "GET /api/ark/status",
@@ -1341,6 +1346,9 @@ const PAGES: Readonly<Record<string, "gated" | Readonly<{ open: string }>>> = {
   "app/(shell)/digital-twin/your-10-days/page.tsx": { open: "a redirect" },
   "app/(shell)/digital-twin/recap/page.tsx": "gated",
   "app/(shell)/docs/[[...slug]]/page.tsx": { open: "the docs" },
+  "app/(shell)/health-map/page.tsx": {
+    open: "the synthetic person's health map, built in code; no personal record",
+  },
   "app/(shell)/lab/page.tsx": {
     open: "the Lab hub: this machine's self-checks and file counts",
   },

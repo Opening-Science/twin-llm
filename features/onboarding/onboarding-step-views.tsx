@@ -6,6 +6,7 @@ import { FeatureGroups } from "@/infrastructure/feature-groups";
 import {
   featureGroupViews,
   type FeatureViewFacts,
+  offInLocalOnly,
   HIDDEN_FEATURES_NOTE,
   usableFeatureGroups,
   withFeature,
@@ -183,9 +184,7 @@ export const FeaturesStep = ({
   const missing = all
     .flatMap((group) => group.rows)
     .filter((row) => row.unavailable !== null);
-  const notSetUp = missing.some(
-    (row) => row.unavailable !== LIVE_SOURCES_LOCAL_ONLY_NOTE,
-  );
+  const notSetUp = missing.some((row) => !offInLocalOnly(row));
   return (
     <div>
       <FeatureGroups

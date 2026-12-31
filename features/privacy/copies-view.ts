@@ -11,15 +11,15 @@ import { CHECKED_TABLES, type PersonalTable } from "@/infrastructure/personal-co
 
 /** The limit that is always in sight, under the heading. */
 export const COPIES_MAIN_LIMIT =
-  "A copy made by another program, such as Time Machine, iCloud Drive or a backup tool, is not listed.";
+  "Copies made by other programs, such as Time Machine, iCloud Drive or a backup tool, aren't listed.";
 
 /** What else this list cannot show; folded under the main limit. */
 export const COPIES_LIMITS = [
-  "A file you exported or downloaded, such as a thread saved as a PDF, is not listed.",
-  "What a paired phone holds is not listed yet.",
+  "Files you exported or downloaded, such as a thread saved as a PDF, aren't listed.",
+  "What your paired phone holds isn't listed yet.",
   "A service you unlinked keeps its own copy. Only that service can delete it.",
-  "The logs of this app and of the database are not listed.",
-  "Rows that still hold plain text are not counted here; the Lab's Encryption at rest check counts them.",
+  "The app's and the database's logs aren't listed.",
+  "Rows still in plain text aren't counted here. The Encryption at rest check in Lab counts them.",
   "Nothing here shows that a deleted copy is gone.",
 ] as const;
 
@@ -66,7 +66,7 @@ export const TABLE_WORDS: Readonly<Record<string, TableWords>> = {
   scheduled_tasks: { what: "Scheduled questions" },
   onboarding_profiles: { what: "Your answer at setup" },
   disclosure_events: {
-    what: "The record of what left this machine",
+    what: "The record of what left this computer",
     note: "Entries about synthetic data are not encrypted.",
   },
   oura_connections: { what: "Oura link: sign-in tokens", service: "Oura" },
@@ -174,7 +174,7 @@ const databaseGroup = (input: CopiesInput): CopyGroup => {
     title: "In the database on this computer",
     intro:
       input.mode === "personal"
-        ? "The fields named on a line are encrypted with the key your passphrase unlocks; the others, such as ids and dates, are not. A row saved before encryption was switched on can still hold plain text."
+        ? "Only the fields named on each line are encrypted, with the key your passphrase unlocks. Others, such as ids and dates, aren't. A row saved before encryption was turned on may still be in plain text."
         : "This install holds synthetic data only, so nothing is encrypted.",
     empty: [],
   } as const;
@@ -182,7 +182,11 @@ const databaseGroup = (input: CopiesInput): CopyGroup => {
     return { ...base, lines: [], remark: "Sign in to see what is stored for you." };
   }
   if (input.tables === null) {
-    return { ...base, lines: [], remark: "The tables could not be counted just now." };
+    return {
+      ...base,
+      lines: [],
+      remark: "The tables couldn't be counted just now. Try again later.",
+    };
   }
   const rowsOf = new Map(input.tables.map((each) => [each.table, each.rows]));
   const present = CHECKED_TABLES.filter((entry) => rowsOf.has(entry.table));
@@ -249,7 +253,7 @@ const scanLines = (input: CopiesInput): readonly CopyLine[] => {
           where,
           protection: "Not encrypted",
           amount: filesAmount(files.scansPlain),
-          note: "Stop the app and run the migration in the runbook to encrypt them.",
+          note: "To encrypt them, stop TwinLLM and follow the encryption steps in the runbook.",
           plain: true,
         },
       ]
@@ -346,7 +350,7 @@ const beyondGroup = (input: CopiesInput): CopyGroup => {
     key: `service:${service}`,
     what: `${service}'s own copy`,
     where: `${service}'s servers`,
-    protection: `Held by ${service} under its own terms. This app cannot see, count or delete it`,
+    protection: `Held by ${service} under its own terms. TwinLLM can't see, count or delete it`,
     amount: NOT_COUNTED,
     note: null,
     plain: false,
@@ -354,7 +358,7 @@ const beyondGroup = (input: CopiesInput): CopyGroup => {
   return {
     id: "beyond",
     title: "Beyond this app's folders",
-    intro: "Copies this app knows of but does not hold.",
+    intro: "Copies TwinLLM knows about but doesn't hold.",
     lines: [
       ...serviceLines,
       {
@@ -370,7 +374,7 @@ const beyondGroup = (input: CopiesInput): CopyGroup => {
     ],
     remark:
       services === null
-        ? "Linked services could not be read just now."
+        ? "Linked services couldn't be read just now. Try again later."
         : services.length === 0 && input.signedIn
           ? "No service is linked."
           : null,

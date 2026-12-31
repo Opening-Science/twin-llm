@@ -93,6 +93,18 @@ describe("the server check", () => {
     expect(visitor.reads).toEqual([]);
   });
 
+  test("usage statistics waits for a yes: nobody, no row and no choice are all off", async () => {
+    const asked = (userId: string | null, row: StoredFeatureRow | null) =>
+      featureAllowed(userId, "usage-statistics", {
+        ...ports(row),
+        limits: () => ({ localOnly: false, appMode: false }),
+      });
+    expect(await asked(null, null)).toBe(false);
+    expect(await asked("u1", null)).toBe(false);
+    expect(await asked("u1", { featureChoices: ["kiosk:off"] })).toBe(false);
+    expect(await asked("u1", { featureChoices: ["usage-statistics:on"] })).toBe(true);
+  });
+
   test("a failed read keeps personal data and lookups off, the rest as they were", async () => {
     const given = ports(new Error("down"));
     expect(await featureAllowed("u1", "oura", given)).toBe(false);

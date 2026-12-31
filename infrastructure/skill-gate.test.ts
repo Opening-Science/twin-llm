@@ -7,6 +7,7 @@ import {
   skillAuditTool,
   skillNotOffered,
   skillsSwitchedOffRefusal,
+  specialistsSwitchedOffRefusal,
   skillOfAuditTool,
   skillReadsWearables,
   skillRunEvent,
@@ -182,6 +183,7 @@ describe("refusal codes the browser may show", () => {
     expect(isSkillRefusalCode("provider-not-allowed-by-skill")).toBe(true);
     expect(isSkillRefusalCode(skillNotOffered("x").code)).toBe(true);
     expect(isSkillRefusalCode(skillsSwitchedOffRefusal("x").code)).toBe(true);
+    expect(isSkillRefusalCode(specialistsSwitchedOffRefusal("X").code)).toBe(true);
     expect(isSkillRefusalCode("PROVIDER_NOT_PERMITTED_FOR_DATA_MODE")).toBe(false);
     expect(isSkillRefusalCode(undefined)).toBe(false);
   });

@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   useId,
   useLayoutEffect,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -33,34 +34,35 @@ import { WearableChips, WearableSlashMenu } from "@/features/wearables/wearable-
 import { focusIfFree } from "@/infrastructure/ui-kit/focus-free";
 import type { EffortLevel } from "@/infrastructure/chat-effort";
 import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGES } from "@/infrastructure/chat-images";
+import { helpNeeded } from "@/infrastructure/crisis-check";
 import type { CatalogModel } from "@/infrastructure/model-catalog";
 import { cn } from "@/infrastructure/ui";
 import { BottomSheet } from "@/infrastructure/ui-kit/bottom-sheet";
+import { Popover, PopoverContent, PopoverTrigger } from "@/infrastructure/ui-kit/popover";
 import { useBelowLg } from "@/infrastructure/ui-kit/use-below-lg";
 
+import { AskMenu } from "./ask-menu";
 import {
+  ASK_MENU_CLOSE,
   ASK_MORE_LABEL,
-  ASK_ROW_LABELS,
   ASK_SHEET_TITLE,
   askChips,
-  ASK_SHEET_LINE,
   chipsLabel,
-  commandsRow,
   linkedChip,
-  phonePlaceholder,
+  askPlaceholder,
 } from "./ask-settings";
 import {
   droppedModels,
   initialModeState,
   MODE_COPY,
   type ModeContext,
+  modeLine,
   modeProblem,
   type ModeState,
   modeSummary,
   pickedModels,
 } from "./chat-modes";
 import type { PromptSend, PromptSourceFacts } from "./conversation";
-import { EffortPicker } from "./effort-picker";
 import {
   type AttachedImage,
   imageSource,
@@ -69,7 +71,6 @@ import {
 } from "./image-attach";
 import { ImageViewer } from "./image-viewer";
 import { enlargeLabel, openViewer, type ViewerState } from "./image-viewer-model";
-import { ModePicker } from "./mode-picker";
 import { promptHint } from "./prompt-hint";
 import { PushToTalk } from "./push-to-talk";
 import { heardLine, transcribeRecording, type VoiceHeard } from "./push-to-talk-model";
@@ -94,7 +95,6 @@ import {
   type SuggestedQuestion,
 } from "./suggestion-send";
 import type { UncheckedAnswers } from "./unchecked-answers";
-import { UncheckedAnswersPicker } from "./unchecked-answers-picker";
 import { useVoice } from "./voice-context";
 
 /**
@@ -107,18 +107,16 @@ import { useVoice } from "./voice-context";
  * with the button or pasted, are scaled down in the browser and shown as
  * small pictures with a remove button until the prompt is sent with them.
  *
- * Below lg (docs/phone-view.md) the composer is one row: +, the box and
- * Send. The controls move behind + into one sheet, each showing its current
- * value; a setting that differs from its default shows as a quiet chip above
- * the bar, and the hint line shows only when it says more than the mode.
+ * On every screen (docs/phone-view.md) the composer is one row: +, the box
+ * and Send. The controls sit behind + in one menu, each showing its current
+ * value: a dropdown at the + from lg, a sheet below it (ask-menu.tsx). A model or
+ * effort that differs from its default shows as a quiet chip above the bar, and the hint
+ * line shows only when it says more than the mode.
  */
 
 export const CATALOG_FAILED =
   "The model list did not load, so there is nowhere to send this yet.";
 export const DATA_HREF = "/customize/data";
-
-const ICON_BUTTON =
-  "border-input hover:bg-muted text-muted-foreground hover:text-foreground inline-flex size-7 items-center justify-center rounded-full border text-sm transition-colors";
 
 const ArrowUp = () => (
   <svg
@@ -148,24 +146,6 @@ const StopSquare = () => (
   </svg>
 );
 
-const PictureIcon = () => (
-  <svg
-    viewBox="0 0 20 20"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.6}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-    focusable="false"
-    className="size-3.5"
-  >
-    <rect x="3" y="4" width="14" height="12" rx="2" />
-    <circle cx="7.5" cy="8.5" r="1.25" />
-    <path d="M3.5 14l4-4 3 3 2-2 4 4" />
-  </svg>
-);
-
 const PlusIcon = () => (
   <svg
     viewBox="0 0 20 20"
@@ -183,11 +163,12 @@ const PlusIcon = () => (
 
 const IMAGE_ACCEPT = CHAT_IMAGE_TYPES.join(",");
 
-/** The tallest the phone's one-row box grows before it scrolls, in pixels. */
+/** The tallest the one-row box grows before it scrolls, in pixels. */
 const PHONE_BOX_MAX = 160;
+const DESKTOP_BOX_MAX = 240;
 
 const SEND_BUTTON =
-  "bg-primary text-primary-foreground hover:bg-primary/90 inline-flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "bg-primary text-primary-foreground hover:bg-primary/90 inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
 /** Unlinks one wearable and answers whether the server did; a failure keeps its chip. */
 const disconnect = async (path: "oura" | "whoop" | "google-health"): Promise<boolean> => {
@@ -209,11 +190,13 @@ export const PromptBar = ({
   synthetic,
   lastTurnModelIds,
   initialEffort,
+  startFocused,
   showSuggestions,
   sending,
   streaming,
   uncheckedAnswers,
   onUncheckedAnswers,
+  onHelp,
   onSend,
   onStop,
   onTwin,
@@ -235,11 +218,15 @@ export const PromptBar = ({
   synthetic: boolean;
   lastTurnModelIds: readonly string[] | null;
   initialEffort: EffortLevel;
+  /** Takes the cursor once, when the bar appears. */
+  startFocused: boolean;
   showSuggestions: boolean;
   sending: boolean;
   streaming: boolean;
   uncheckedAnswers: UncheckedAnswers;
   onUncheckedAnswers: (choice: UncheckedAnswers) => void;
+  /** Shows help when the words need it, and says whether it did. */
+  onHelp: (prompt: string, language: VoiceHeard["language"] | null) => boolean;
   onSend: (send: PromptSend) => void;
   onStop: () => void;
   onTwin: () => void;
@@ -247,6 +234,9 @@ export const PromptBar = ({
 }>) => {
   const router = useRouter();
   const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (startFocused) box.current?.focus();
+  }, [startFocused]);
   const filePicker = useRef<HTMLInputElement>(null);
   const hintId = useId();
   const labelId = useId();
@@ -268,20 +258,17 @@ export const PromptBar = ({
   const [imageNotice, setImageNotice] = useState<string | null>(null);
   const [viewer, setViewer] = useState<ViewerState>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const afterMenu = useRef<(() => void) | null>(null);
   const phone = useBelowLg();
   const wearables = useWearableStatus();
   const voice = useVoice();
 
-  // The phone's box starts one row high and grows with what is typed.
+  // The box starts one row high and grows with what is typed.
   useLayoutEffect(() => {
     const element = box.current;
     if (element === null) return;
-    if (!phone) {
-      element.style.height = "";
-      return;
-    }
     element.style.height = "auto";
-    element.style.height = `${String(Math.min(element.scrollHeight, PHONE_BOX_MAX))}px`;
+    element.style.height = `${String(Math.min(element.scrollHeight, phone ? PHONE_BOX_MAX : DESKTOP_BOX_MAX))}px`;
   }, [draft, phone]);
 
   const commands = paletteCommands(skills);
@@ -323,13 +310,15 @@ export const PromptBar = ({
     (draft.trim() !== "" || images.length > 0) &&
     picked.length > 0 &&
     problem === null;
+  // Help needs no model and no picked mode, so such words can always be sent.
+  const canPressSend = canSend || (!sending && helpNeeded(draft) !== null);
   const hint = promptHint({
     skill: skill === null ? null : skill.skill,
     incognito,
     anyLocal: localModelIds.length > 0,
     dropped: modes.fromThread ? droppedModels(lastTurnModelIds, context) : null,
     problem: catalog === null ? null : problem,
-    modeLine: MODE_COPY[modes.mode].line,
+    modeLine: modeLine(modes.mode, context.catalog),
     modeLabel: MODE_COPY[modes.mode].label,
   });
 
@@ -337,17 +326,18 @@ export const PromptBar = ({
     mode: modes.mode,
     modeSummary: modeSummary(modes, context, typedPrompt),
     effort,
-    unchecked: uncheckedAnswers,
   });
   const linked = [
     wearables.oura?.connected === true ? "Oura" : null,
     wearables.whoop?.connected === true ? "WHOOP" : null,
     wearables.googleHealth?.connected === true ? "Google Health" : null,
   ].filter((name): name is string => name !== null);
-  // On a phone the hint line shows only when it says more than the mode does;
-  // the mode's own line is in the sheet. A screen reader still hears it.
+  // The hint line shows only when it says more than the mode does; the mode's
+  // own line is in the menu. A screen reader still hears it.
   const plainHint =
-    heard === null && imageNotice === null && hint === MODE_COPY[modes.mode].line;
+    heard === null &&
+    imageNotice === null &&
+    hint === modeLine(modes.mode, context.catalog);
 
   /** What a send carries of the attached images: their type and bytes only. */
   const sentImages = () =>
@@ -382,6 +372,17 @@ export const PromptBar = ({
     setImageNotice(null);
   };
 
+  /** The box as it is after a send. */
+  const emptyBox = () => {
+    clearImages();
+    setDraft("");
+    setChip(null);
+    setDismissed(null);
+    setConnectOpen(false);
+    setActive(0);
+    setHeard(null);
+  };
+
   /** A pasted image is attached; a paste that also holds text pastes the text only. */
   const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const files = [...event.clipboardData.files].filter((file) =>
@@ -405,6 +406,10 @@ export const PromptBar = ({
    * reason in the hint line.
    */
   const sendSpoken = (spoken: VoiceHeard) => {
+    if (onHelp(spoken.text, spoken.language)) {
+      emptyBox();
+      return;
+    }
     const spokenSkill = skillDraft(spoken.text, skills);
     const prompt = spokenSkill?.prompt ?? spoken.text.trim();
     const models = pickedModels(modes, context, prompt);
@@ -422,12 +427,7 @@ export const PromptBar = ({
       spoken: spoken.language,
       ...sentImages(),
     });
-    clearImages();
-    setDraft("");
-    setChip(null);
-    setDismissed(null);
-    setConnectOpen(false);
-    setActive(0);
+    emptyBox();
     setHeard(heardLine(spoken));
   };
 
@@ -463,6 +463,10 @@ export const PromptBar = ({
       pickCommand(builtIn);
       return;
     }
+    if (!sending && draft.trim() !== "" && onHelp(draft, null)) {
+      emptyBox();
+      return;
+    }
     if (!canSend) return;
     const sent =
       skill === null
@@ -475,12 +479,17 @@ export const PromptBar = ({
           }
         : { prompt: skill.prompt, label: null, skill: skill.skill.name };
     onSend({ ...sent, models: picked, effort, ...sentImages() });
-    clearImages();
-    setDraft("");
-    setChip(null);
-    setDismissed(null);
-    setConnectOpen(false);
-    setActive(0);
+    emptyBox();
+  };
+
+  /** While answers run, Enter and the button stop them; help still shows. */
+  const submit = () => {
+    if (!streaming) {
+      send();
+      return;
+    }
+    onStop();
+    if (draft.trim() !== "" && onHelp(draft, null)) emptyBox();
   };
 
   const pickSource = (option: SourceOption) => {
@@ -506,10 +515,14 @@ export const PromptBar = ({
     box.current?.focus();
   };
 
-  /** Leaves the sheet, then runs what its row asked for once focus is back. */
+  /**
+   * Leaves the menu, then runs what its row asked for. The dropdown would
+   * put focus back on +, so there the row's action takes that moment instead.
+   */
   const fromSheet = (then: () => void) => {
     setSheetOpen(false);
-    requestAnimationFrame(then);
+    if (phone) requestAnimationFrame(then);
+    else afterMenu.current = then;
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -540,15 +553,13 @@ export const PromptBar = ({
     }
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
-      if (streaming) onStop();
-      else send();
+      submit();
     }
   };
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (streaming) onStop();
-    else send();
+    submit();
   };
 
   const sendButton = streaming ? (
@@ -559,7 +570,7 @@ export const PromptBar = ({
     <button
       type="submit"
       aria-label="Send prompt"
-      disabled={!canSend}
+      disabled={!canPressSend}
       className={SEND_BUTTON}
     >
       <ArrowUp />
@@ -585,7 +596,6 @@ export const PromptBar = ({
     </AppAuth>
   );
 
-  // Mounted once, in the row the screen shows: it listens for its key.
   const pushToTalk = voice.on ? (
     <PushToTalk
       language={voice.language}
@@ -628,7 +638,31 @@ export const PromptBar = ({
     </span>
   );
 
-  const phoneChips = [...chips.map((chip) => chip.label), ...linked.map(linkedChip)];
+  const changedChips = [...chips.map((chip) => chip.label), ...linked.map(linkedChip)];
+
+  const askMenu = (
+    <AskMenu
+      onClose={() => setSheetOpen(false)}
+      draft={draft}
+      imageCount={images.length}
+      readingImages={readingImages}
+      sending={sending}
+      streaming={streaming}
+      onSource={() => fromSheet(startMention)}
+      onCommand={() => fromSheet(startCommand)}
+      onImage={() => fromSheet(() => filePicker.current?.click())}
+      modes={modes}
+      context={context}
+      prompt={typedPrompt}
+      onModes={setModes}
+      effort={effort}
+      onEffort={setEffort}
+      unchecked={uncheckedAnswers}
+      onUnchecked={onUncheckedAnswers}
+      catalogFailed={catalog === null ? catalogFailed : null}
+      wearables={linked.length > 0 ? wearableChips : null}
+    />
+  );
 
   return (
     <div className="flex w-full flex-col">
@@ -643,15 +677,15 @@ export const PromptBar = ({
           onSubject={setChipSubject}
         />
       ) : null}
-      {catalog === null ? <p className="mb-2 px-1 lg:hidden">{catalogFailed}</p> : null}
-      {phoneChips.length > 0 ? (
+      {catalog === null ? <p className="mb-2 px-1">{catalogFailed}</p> : null}
+      {changedChips.length > 0 ? (
         <button
           type="button"
           className="ask-chips"
-          aria-label={chipsLabel(phoneChips)}
+          aria-label={chipsLabel(changedChips)}
           onClick={() => setSheetOpen(true)}
         >
-          {phoneChips.map((label) => (
+          {changedChips.map((label) => (
             <span key={label} className="ask-chip">
               {label}
             </span>
@@ -660,7 +694,7 @@ export const PromptBar = ({
       ) : null}
       <form
         onSubmit={onSubmit}
-        className="prompt-form surface relative flex flex-col gap-2 p-3"
+        className="prompt-form surface relative flex flex-col"
         data-incognito={incognito ? "" : undefined}
         data-effort={effort === "ultra" ? "ultra" : undefined}
       >
@@ -692,7 +726,7 @@ export const PromptBar = ({
           />
         </div>
         {images.length > 0 ? (
-          <ul aria-label="Attached images" className="flex flex-wrap gap-2 px-1">
+          <ul aria-label="Attached images" className="mb-1 flex flex-wrap gap-2 px-1">
             {images.map((image, index) => (
               <li key={image.id} className="relative">
                 <button
@@ -731,20 +765,42 @@ export const PromptBar = ({
           Your prompt
         </label>
         <div className="flex items-end gap-2">
-          <button
-            type="button"
-            aria-label={ASK_MORE_LABEL}
-            aria-haspopup="dialog"
-            aria-expanded={sheetOpen}
-            onClick={() => setSheetOpen(true)}
-            className="ask-plus"
-          >
-            <PlusIcon />
-          </button>
+          <Popover open={sheetOpen && !phone} onOpenChange={setSheetOpen}>
+            <PopoverTrigger
+              type="button"
+              aria-label={ASK_MORE_LABEL}
+              aria-expanded={sheetOpen}
+              className="ask-plus"
+            >
+              <PlusIcon />
+            </PopoverTrigger>
+            <PopoverContent
+              side="top"
+              sideOffset={20}
+              collisionPadding={16}
+              aria-label={ASK_SHEET_TITLE}
+              className="flex max-h-[min(var(--radix-popover-content-available-height),36rem)] w-[25rem] flex-col px-2 pt-2 pb-5"
+              onOpenAutoFocus={(event) => {
+                // The title, not the close button: no ring on the X as it opens.
+                event.preventDefault();
+                if (event.target instanceof HTMLElement)
+                  event.target.querySelector<HTMLElement>("[data-ask-title]")?.focus();
+              }}
+              onCloseAutoFocus={(event) => {
+                const then = afterMenu.current;
+                if (then === null) return;
+                afterMenu.current = null;
+                event.preventDefault();
+                then();
+              }}
+            >
+              {askMenu}
+            </PopoverContent>
+          </Popover>
           <textarea
             ref={box}
             id={`${labelId}-box`}
-            rows={phone ? 1 : 2}
+            rows={1}
             value={draft}
             disabled={sending}
             onChange={(event) => {
@@ -754,187 +810,51 @@ export const PromptBar = ({
             }}
             onKeyDown={onKeyDown}
             onPaste={onPaste}
-            placeholder={
-              phone
-                ? phonePlaceholder(incognito)
-                : `${incognito ? "Ask in incognito…" : "Ask TwinLLM…"}  @ for sources, / for commands`
-            }
+            placeholder={askPlaceholder(incognito)}
             role="combobox"
             aria-controls={`${labelId}-menus`}
             aria-expanded={slash !== null || mention !== null}
             aria-autocomplete="list"
             aria-activedescendant={activeDescendant}
             aria-describedby={hintId}
-            className="placeholder:text-muted-foreground max-h-60 w-full flex-1 resize-none bg-transparent px-1 text-[15px] leading-relaxed outline-none disabled:opacity-60 max-lg:self-center max-lg:py-2 max-lg:text-base lg:min-h-[3rem]"
+            className="placeholder:text-muted-foreground max-h-60 w-full flex-1 resize-none self-center bg-transparent px-1 py-2 text-base leading-6 outline-none disabled:opacity-60"
           />
-          <span className="flex shrink-0 items-center gap-1.5 lg:hidden">
-            {phone ? pushToTalk : null}
+          <span className="flex shrink-0 items-center gap-1.5">
+            {pushToTalk}
             {sendArea}
           </span>
         </div>
-        <div className="hidden flex-wrap items-center gap-1.5 lg:flex pointer-coarse:gap-y-3">
-          <button
-            type="button"
-            aria-label="Sources"
-            aria-expanded={mention !== null}
-            onClick={startMention}
-            className={ICON_BUTTON}
-          >
-            <span aria-hidden="true">@</span>
-          </button>
-          <button
-            type="button"
-            aria-label={
-              readingImages
-                ? "Attaching images…"
-                : images.length >= MAX_CHAT_IMAGES
-                  ? `Attach images (up to ${String(MAX_CHAT_IMAGES)} reached)`
-                  : "Attach images"
-            }
-            title="Attach images (PNG, JPEG or WebP)"
-            disabled={sending || readingImages || images.length >= MAX_CHAT_IMAGES}
-            onClick={() => filePicker.current?.click()}
-            className={`${ICON_BUTTON} disabled:cursor-not-allowed disabled:opacity-50`}
-          >
-            <PictureIcon />
-          </button>
-          <input
-            ref={filePicker}
-            type="file"
-            accept={IMAGE_ACCEPT}
-            multiple
-            hidden
-            tabIndex={-1}
-            aria-hidden="true"
-            onChange={(event) => {
-              const files = [...(event.target.files ?? [])];
-              // Cleared, so picking the same file again still reads it.
-              if (filePicker.current !== null) filePicker.current.value = "";
-              void attachFiles(files);
-            }}
-          />
-          {catalog === null ? (
-            catalogFailed
-          ) : (
-            <>
-              <ModePicker
-                state={modes}
-                context={context}
-                prompt={typedPrompt}
-                onChange={setModes}
-                disabled={sending}
-              />
-              <EffortPicker effort={effort} onChange={setEffort} disabled={sending} />
-              <UncheckedAnswersPicker
-                choice={uncheckedAnswers}
-                onChange={onUncheckedAnswers}
-                disabled={sending || streaming}
-              />
-            </>
-          )}
-          {wearableChips}
-          <span className="ml-auto flex items-center gap-1.5">
-            {phone ? null : pushToTalk}
-            {sendArea}
-          </span>
-        </div>
+        <input
+          ref={filePicker}
+          type="file"
+          accept={IMAGE_ACCEPT}
+          multiple
+          hidden
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(event) => {
+            const files = [...(event.target.files ?? [])];
+            // Cleared, so picking the same file again still reads it.
+            if (filePicker.current !== null) filePicker.current.value = "";
+            void attachFiles(files);
+          }}
+        />
       </form>
       <BottomSheet
-        open={sheetOpen}
+        open={sheetOpen && phone}
         onClose={() => setSheetOpen(false)}
         label={ASK_SHEET_TITLE}
-        closeLabel="Close the ask settings"
+        closeLabel={ASK_MENU_CLOSE}
+        ownHeader
       >
-        {(dialog) => (
-          <div className="ask-sheet">
-            <h2 className="text-base font-medium">{ASK_SHEET_TITLE}</h2>
-            <div className="ask-row">
-              <span>{ASK_ROW_LABELS.sources}</span>
-              <button
-                type="button"
-                className="ask-row-action"
-                onClick={() => fromSheet(startMention)}
-              >
-                @ Add a source
-              </button>
-            </div>
-            <div className="ask-row">
-              <span>{ASK_ROW_LABELS.commands}</span>
-              <button
-                type="button"
-                className="ask-row-action"
-                disabled={!commandsRow(draft).enabled}
-                onClick={() => fromSheet(startCommand)}
-              >
-                {commandsRow(draft).label}
-              </button>
-            </div>
-            <div className="ask-row">
-              <span>{ASK_ROW_LABELS.images}</span>
-              <button
-                type="button"
-                className="ask-row-action"
-                disabled={sending || readingImages || images.length >= MAX_CHAT_IMAGES}
-                onClick={() => fromSheet(() => filePicker.current?.click())}
-              >
-                {images.length === 0
-                  ? "Add an image"
-                  : `${String(images.length)} of ${String(MAX_CHAT_IMAGES)} added`}
-              </button>
-            </div>
-            {catalog === null ? (
-              <div className="ask-row">{catalogFailed}</div>
-            ) : (
-              <>
-                <div className="ask-row">
-                  <span>{ASK_ROW_LABELS.mode}</span>
-                  <ModePicker
-                    state={modes}
-                    context={context}
-                    prompt={typedPrompt}
-                    onChange={setModes}
-                    disabled={sending}
-                    container={dialog}
-                  />
-                </div>
-                <div className="ask-row">
-                  <span>{ASK_ROW_LABELS.effort}</span>
-                  <EffortPicker
-                    effort={effort}
-                    onChange={setEffort}
-                    disabled={sending}
-                    container={dialog}
-                  />
-                </div>
-                <div className="ask-row">
-                  <span>{ASK_ROW_LABELS.unchecked}</span>
-                  <UncheckedAnswersPicker
-                    choice={uncheckedAnswers}
-                    onChange={onUncheckedAnswers}
-                    disabled={sending || streaming}
-                    container={dialog}
-                  />
-                </div>
-              </>
-            )}
-            {linked.length > 0 ? (
-              <div className="ask-row flex-col items-stretch gap-2 py-3">
-                <span>{ASK_ROW_LABELS.wearables}</span>
-                <span className="flex flex-wrap gap-x-2 gap-y-3">{wearableChips}</span>
-              </div>
-            ) : null}
-            <p className="text-muted-foreground text-xs leading-snug">
-              {MODE_COPY[modes.mode].line} {ASK_SHEET_LINE}
-            </p>
-          </div>
-        )}
+        {askMenu}
       </BottomSheet>
       <p
         id={hintId}
         aria-live="polite"
         className={cn(
           "text-muted-foreground mt-2 text-center text-xs leading-snug",
-          plainHint && "max-lg:sr-only",
+          plainHint && "sr-only",
         )}
       >
         {heard ?? imageNotice ?? hint}

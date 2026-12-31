@@ -7,6 +7,7 @@ import {
   AUTO_AGENT,
   findAgent,
   isAgentModelId,
+  offersSpecialists,
 } from "./agents";
 
 describe("AGENTS", () => {
@@ -107,6 +108,14 @@ describe("agentIsOffered", () => {
       "sleep",
       "trainer",
     ]);
+  });
+
+  test("a server offers specialists only when at least one can run there", () => {
+    const local = { provider: "ollama", chatIsLocal: true, skills: SKILLS } as const;
+    expect(offersSpecialists(local)).toBe(true);
+    expect(offersSpecialists({ ...local, chatIsLocal: false })).toBe(true);
+    expect(offersSpecialists({ ...local, provider: "openrouter" })).toBe(false);
+    expect(offersSpecialists({ ...local, skills: [] })).toBe(false);
   });
 
   test("a hosted provider the skills do not list: only the General agent", () => {

@@ -6,7 +6,6 @@ import { createContext, useContext, useEffect, useId, useRef, useState } from "r
 
 import type { CatalogModel } from "@/infrastructure/model-catalog";
 import { Button } from "@/infrastructure/ui-kit/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/infrastructure/ui-kit/popover";
 import { SegmentedControl } from "@/infrastructure/ui-kit/segmented-control";
 import { cn } from "@/infrastructure/ui";
 
@@ -19,7 +18,7 @@ import {
   compareRows,
   MODE_COPY,
   type ModeContext,
-  modeSummary,
+  modeLine,
   type ModeState,
   offeredModes,
   pickerFooter,
@@ -40,15 +39,14 @@ import {
 } from "./chat-modes";
 
 /**
- * The mode and models picker (SPEC 7.4): opens upward from the mode pill.
+ * The mode and models picker (SPEC 7.4), a face of the ask menu (ask-menu.tsx).
  * A segmented "Mode" control, the mode's line, then for Basic one radio
  * group of models, for Specialists the ones answering with their models and
  * an add button, and for Compare two checkbox groups, a ticked specialist
  * with its model. A box whose change would break the rule is disabled and
  * says why; in incognito, rows not on this machine stay listed, greyed.
  *
- * The panel is never taller than the room above the pill (Radix's available
- * height, 16 px from the edge): the mode and the footer stay put and the
+ * The menu is never taller than its room: the mode and the footer stay put and the
  * rows scroll between them, so a short window shows every row by scrolling
  * instead of cutting the list off.
  */
@@ -67,9 +65,6 @@ const ROW = "text-interface flex items-center gap-2 rounded-md px-3 py-2";
 
 /** The footer's id: a row held back by the three-answer limit points to it. */
 const LimitNote = createContext<string | undefined>(undefined);
-
-const PILL =
-  "border-input hover:bg-muted text-foreground inline-flex max-w-full items-center gap-1 truncate rounded-full border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
 const RowBox = ({
   row,
@@ -431,7 +426,7 @@ export const ModelFacePanel = ({
   }, []);
   return (
     <>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="ask-menu-header">
         <Button ref={back} variant="ghost" size="sm" onClick={onBack}>
           <ChevronLeft aria-hidden className="size-4" />
           Back
@@ -621,27 +616,25 @@ const CompareSpecialists = (props: PanelProps) => {
   );
 };
 
-export const ModePicker = ({
+export const ModePanel = ({
   state,
   context,
   prompt,
   onChange,
-  disabled = false,
-  container,
-}: Readonly<{
-  state: ModeState;
-  context: ModeContext;
-  prompt: string;
-  onChange: (state: ModeState) => void;
-  disabled?: boolean;
-  /** Where the panel is drawn; inside the phone's ask sheet, the sheet itself. */
-  container?: HTMLElement | null;
-}>) => {
-  const summary = modeSummary(state, context, prompt);
+  onNested,
+}: PanelProps &
+  Readonly<{
+    /** Whether a specialist's models are open, a face with its own Back. */
+    onNested: (nested: boolean) => void;
+  }>) => {
   const modes = offeredModes(context);
   const autoModel = autoModelName(context);
   const shared = { state, context, prompt, onChange };
-  const [face, setFace] = useState<ModelFace | null>(null);
+  const [face, setOpenFace] = useState<ModelFace | null>(null);
+  const setFace = (next: ModelFace | null) => {
+    setOpenFace(next);
+    onNested(next !== null);
+  };
   const footerId = useId();
   const closeFace = () => {
     const opener = face?.opener;
@@ -651,90 +644,78 @@ export const ModePicker = ({
     if (opener !== undefined) focusModelChoice(opener, group);
   };
   return (
-    <Popover
-      onOpenChange={(open) => {
-        if (!open) setFace(null);
-      }}
-    >
-      <PopoverTrigger
-        className={PILL}
-        disabled={disabled}
-        aria-label={`Mode and models: ${summary}`}
-      >
-        {summary}
-      </PopoverTrigger>
-      <PopoverContent
-        side="top"
-        container={container}
-        collisionPadding={16}
-        className="p-panel gap-row flex max-h-[min(var(--radix-popover-content-available-height),36rem)] w-[25rem] max-w-[calc(100vw-2rem)] flex-col"
-      >
-        <LimitNote value={footerId}>
-          <OpenFace value={setFace}>
-            {face !== null ? (
-              <ModelFacePanel face={face} onBack={closeFace} />
-            ) : (
-              <>
-                <div className="gap-row flex shrink-0 flex-col">
-                  <SegmentedControl<ChatMode>
-                    label="Mode"
-                    size="sm"
-                    options={modes.map((mode) => ({
-                      value: mode,
-                      label: MODE_COPY[mode].label,
-                    }))}
-                    value={state.mode}
-                    onChange={(mode) => onChange(setMode(state, mode))}
+    <div className="ask-menu-panel gap-row flex min-h-0 flex-1 flex-col">
+      <LimitNote value={footerId}>
+        <OpenFace value={setFace}>
+          {face !== null ? (
+            <ModelFacePanel face={face} onBack={closeFace} />
+          ) : (
+            <>
+              <div className="gap-row flex shrink-0 flex-col">
+                <SegmentedControl<ChatMode>
+                  label="Mode"
+                  size="sm"
+                  options={modes.map((mode) => ({
+                    value: mode,
+                    label: MODE_COPY[mode].label,
+                  }))}
+                  value={state.mode}
+                  onChange={(mode) => onChange(setMode(state, mode))}
+                />
+                <p className="text-caption text-muted-foreground">
+                  {modeLine(state.mode, context.catalog)}
+                </p>
+              </div>
+              {state.mode === "auto" && specialistRows(context.catalog).length === 0 ? (
+                autoModel === null ? null : (
+                  <p className="text-caption text-muted-foreground shrink-0">
+                    Runs on {autoModel}.
+                  </p>
+                )
+              ) : state.mode === "auto" ? (
+                <p className="text-caption shrink-0">
+                  {autoModel === null ? null : (
+                    <span className="text-muted-foreground">
+                      Runs its pick on {autoModel}, with that specialist&rsquo;s
+                      tools.{" "}
+                    </span>
+                  )}
+                  <Link href={AGENTS_HREF} className="underline underline-offset-2">
+                    The specialists Auto picks from
+                  </Link>
+                </p>
+              ) : state.mode === "basic" ? (
+                <div className={LIST}>
+                  <RowGroup
+                    legend="Model"
+                    rows={plainModelRows(context.catalog)}
+                    list="basic"
+                    {...shared}
                   />
-                  <p className="text-caption text-muted-foreground">
-                    {MODE_COPY[state.mode].line}
-                  </p>
                 </div>
-                {state.mode === "auto" ? (
-                  <p className="text-caption shrink-0">
-                    {autoModel === null ? null : (
-                      <span className="text-muted-foreground">
-                        Runs its pick on {autoModel}, with that specialist&rsquo;s
-                        tools.{" "}
-                      </span>
-                    )}
-                    <Link href={AGENTS_HREF} className="underline underline-offset-2">
-                      The specialists Auto picks from
-                    </Link>
-                  </p>
-                ) : state.mode === "basic" ? (
-                  <div className={LIST}>
-                    <RowGroup
-                      legend="Model"
-                      rows={plainModelRows(context.catalog)}
-                      list="basic"
-                      {...shared}
-                    />
-                  </div>
-                ) : state.mode === "specialists" ? (
-                  <SpecialistsPanel {...shared} />
-                ) : (
-                  <div className={LIST}>
-                    <CompareSpecialists {...shared} />
-                    <RowGroup
-                      legend="Models"
-                      rows={plainModelRows(context.catalog)}
-                      list="compare"
-                      {...shared}
-                    />
-                  </div>
-                )}
-              </>
-            )}
-          </OpenFace>
-        </LimitNote>
-        <p
-          id={footerId}
-          className="border-border text-caption text-muted-foreground shrink-0 border-t pt-3"
-        >
-          {pickerFooter(state, context, prompt)}
-        </p>
-      </PopoverContent>
-    </Popover>
+              ) : state.mode === "specialists" ? (
+                <SpecialistsPanel {...shared} />
+              ) : (
+                <div className={LIST}>
+                  <CompareSpecialists {...shared} />
+                  <RowGroup
+                    legend="Models"
+                    rows={plainModelRows(context.catalog)}
+                    list="compare"
+                    {...shared}
+                  />
+                </div>
+              )}
+            </>
+          )}
+        </OpenFace>
+      </LimitNote>
+      <p
+        id={footerId}
+        className="border-border text-caption text-muted-foreground shrink-0 border-t pt-3"
+      >
+        {pickerFooter(state, context, prompt)}
+      </p>
+    </div>
   );
 };

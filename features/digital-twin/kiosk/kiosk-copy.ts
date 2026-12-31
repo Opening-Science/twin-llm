@@ -25,7 +25,7 @@ export const KIOSK_VIEW_LABEL = "Synthetic body, turning slowly";
 export const KIOSK_NEEDS_WEBGL = "This screen needs WebGL to show the twin.";
 
 /** The body file did not load. */
-export const KIOSK_BODY_MISSING = "The twin could not be loaded on this screen.";
+export const KIOSK_BODY_MISSING = "The twin didn't load on this screen.";
 
 /** The one control: the whole screen, pressed to go on. */
 export const KIOSK_NEXT = "Next moment of the day";
@@ -48,13 +48,16 @@ export const KIOSK_SCORE_TITLE = "Sleep score";
 export const kioskSleepLine = (event: string, score: number): string =>
   `${event} · score ${score}`;
 
+/** The tag on a worth-a-look card: its value is picked from the synthetic day's readings. */
+export const KIOSK_WORKED_OUT = "worked out from synthetic readings";
+
 /** Under the day strip: midnight, every six hours, midnight. */
 export const KIOSK_STRIP_HOURS = ["00:00", "06:00", "12:00", "18:00", "24:00"] as const;
 
 /** The attract loop: nobody is at the screen yet. */
 export const KIOSK_ATTRACT = "Press anywhere to start";
 export const KIOSK_ATTRACT_NOTE =
-  "See one day of a synthetic person: sleep, heart rate and blood sugar, beat by beat, on the twin.";
+  "See one day of a synthetic person: sleep, heart rate and blood sugar, moment by moment, on the twin.";
 
 /** The one control's name before a day starts. */
 export const KIOSK_START = "Start the day";
