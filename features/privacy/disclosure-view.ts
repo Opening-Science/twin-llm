@@ -88,6 +88,19 @@ const SOURCE_LABELS: Readonly<Record<ValueRef["source"], string>> = {
   chat: "Chat",
 };
 
+/**
+ * A thread export or a recap picture can hold values, but its entry has no
+ * references to count: "0" would read as if the file held none.
+ */
+const NOT_COUNTED: ReadonlySet<string> = new Set([
+  "export file",
+  "picture file",
+  "share menu",
+]);
+
+const valuesOf = (recipient: string, refs: number): string =>
+  NOT_COUNTED.has(recipient) ? "not counted" : formatNumber(refs, 0);
+
 const sizeOf = (bytes: number | null): string =>
   bytes === null ? "not measured" : formatBytes(bytes);
 
@@ -116,7 +129,7 @@ const recipientView = (total: RecipientTotal): RecipientView => ({
   events: eventCount(total.events, total.syntheticEvents),
   since: formatUtcCell(total.first),
   last: formatUtcCell(total.last),
-  values: formatNumber(total.refs, 0),
+  values: valuesOf(total.recipient, total.refs),
   size:
     total.unmeasured === total.events
       ? "not measured"
@@ -155,7 +168,7 @@ const entryView = (entry: LedgerEntry & Readonly<{ refs: readonly ValueRef[] }>)
   direction: directionLabel(entry.direction),
   what: whatOf(entry.kind, entry.purpose),
   categories: entry.categories.join(", "),
-  values: formatNumber(entry.refCount, 0),
+  values: valuesOf(entry.recipient, entry.refCount),
   size: sizeOf(entry.payloadBytes),
   synthetic: entry.synthetic,
   threadHref: entry.threadId === null ? null : `/t/${encodeURIComponent(entry.threadId)}`,

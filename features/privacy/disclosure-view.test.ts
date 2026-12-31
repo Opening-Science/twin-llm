@@ -178,6 +178,17 @@ describe("ledgerView (#140)", () => {
     ]);
   });
 
+  test("a file's values are not counted, which is not the same as none", () => {
+    for (const recipient of ["export file", "picture file", "share menu"]) {
+      const made: LedgerEntry = { ...MODEL, recipient, refCount: 0 };
+      const view = ledgerView([made], [{ ...made, refs: [] }]);
+      expect([view.recipients[0]?.values, view.entries[0]?.values]).toEqual([
+        "not counted",
+        "not counted",
+      ]);
+    }
+  });
+
   test("the free text check reads as kinds and counts, or as not checked (#346)", () => {
     expect(freeTextOf({ freeTextChecked: true, freeTextMatches: [] })).toEqual({
       text: "no stored values found",
