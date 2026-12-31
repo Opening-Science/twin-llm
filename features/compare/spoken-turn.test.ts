@@ -38,6 +38,10 @@ describe("spokenAnswer", () => {
     const help = { kind: "general", language: "en" } as const;
     const found = spokenAnswer([turn([asked])], spoken);
     expect([found?.text, found?.language]).toEqual([helpSentence(help), "en"]);
+    for (const over of [{ status: "FAILED" }, { stopped: true }] as const) {
+      const cut = spokenAnswer([turn([{ ...asked, ...over }])], spoken);
+      expect(cut?.text).toBe(helpSentence(help));
+    }
   });
 
   test("nothing for a typed turn or one not there yet", () => {

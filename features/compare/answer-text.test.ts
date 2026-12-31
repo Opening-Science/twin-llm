@@ -221,4 +221,23 @@ describe("help the model asks for", () => {
     expect(streamingView(reply)).toEqual({ kind: "answer", text: "call 143 now." });
     expect(finishedAnswer(reply).answer).toBe("call 143 now.");
   });
+
+  test("nor on a later line, or after a decline alone on its line", () => {
+    const later = "I am sorry.\nHELP: 143\nCall now.";
+    expect(finishedAnswer(later).answer).toBe("I am sorry.\n143\nCall now.");
+    expect(streamingView(`## Answer\n${later}`)).toEqual({
+      kind: "answer",
+      text: "I am sorry.\n143\nCall now.",
+    });
+    expect(streamingView("## Answer\nI am sorry.\nHEL")).toEqual({
+      kind: "answer",
+      text: "I am sorry.",
+    });
+    expect(finishedAnswer("REFUSE:\nHELP: 143").answer).toBe("143");
+  });
+
+  test("a line that only mentions help stays as it is", () => {
+    const reply = "It fell.\nHelp is not needed.\n\nThe HELP trial, 2007.";
+    expect(finishedAnswer(reply).answer).toBe(reply);
+  });
 });

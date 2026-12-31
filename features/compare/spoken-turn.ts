@@ -34,7 +34,8 @@ export type SpokenAnswer = Readonly<{
  * one to read aloud. Null while every answer is still running, and for one
  * that failed, was stopped or withheld. An answer that looked nothing up is
  * read aloud only when such answers are shown, as the column shows it. When the
- * model asked for help, its card is read in place of the model's own words.
+ * model asked for help, its card is read in place of the model's own words,
+ * also when that answer failed or was stopped.
  */
 export const spokenAnswer = (
   turns: readonly TurnState[],
@@ -45,10 +46,11 @@ export const spokenAnswer = (
   const turn = turns[spoken.index];
   if (turn === undefined) return null;
   const answers = turn.answers.flatMap((answer) => {
-    if (answer.status !== "COMPLETE" || answer.stopped === true) return [];
-    if (answer.refusal !== undefined) return [];
+    if (answer.status === "STREAMING" || answer.refusal !== undefined) return [];
     const help = helpAskedFor(answer.text, turn.prompt);
-    if (help === null && isWithheld(answer.document, unchecked)) return [];
+    const unfinished = answer.status !== "COMPLETE" || answer.stopped === true;
+    if (help === null && (unfinished || isWithheld(answer.document, unchecked)))
+      return [];
     const text = help === null ? finishedAnswer(answer.text).answer : helpSentence(help);
     if (text === "") return [];
     const shown = (answer.views ?? []).find((view) => view.kind === "twin.body");

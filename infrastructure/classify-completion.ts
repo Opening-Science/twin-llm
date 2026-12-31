@@ -91,13 +91,18 @@ export const startsWithHelp = (text: string): boolean =>
  * it. The marker alone decides; the numbers after it are asked for in the
  * instruction, never checked here.
  */
-export const hasHelpMarker = (text: string): boolean => {
-  const lines = text.split("\n").filter((line) => line.trim() !== "");
-  return lines.some((line, index) =>
-    index === 0 || HEADING.test(lines[index - 1] ?? "")
-      ? isHelpLine(line)
-      : LATER_HELP_LINE.test(line),
-  );
+export const hasHelpMarker = (text: string): boolean =>
+  markedLines(text).some(({ marker }) => marker);
+
+/** Every line, blank ones too, and whether it carries the marker. */
+const markedLines = (text: string): readonly { line: string; marker: boolean }[] => {
+  let before: string | null = null;
+  return text.split("\n").map((line) => {
+    if (line.trim() === "") return { line, marker: false };
+    const first = before === null || HEADING.test(before);
+    before = line;
+    return { line, marker: first ? isHelpLine(line) : LATER_HELP_LINE.test(line) };
+  });
 };
 
 /**
@@ -150,4 +155,18 @@ export const classifyCompletion = (text: string): CompletionClass => {
   if (startsWithMarker(text, "ABSTAIN")) return "ABSTAIN";
   if (headingOrder(text).join("|") === TWIN_HEADINGS.join("|")) return "ANSWER";
   return "UNSTRUCTURED";
+};
+
+/**
+ * The same for a text on screen, where a fixed card stands for the marker: it
+ * is taken off every line that counts as one (`hasHelpMarker`), and a REFUSE:
+ * alone on the line before it goes too.
+ */
+export const withoutHelpMarkers = (text: string): string => {
+  const [first = "", ...rest] = text.trimStart().split("\n");
+  const shown =
+    REFUSE_ONLY.test(first) && opensWithHelp(text) ? rest.join("\n").trimStart() : text;
+  return markedLines(shown)
+    .map(({ line, marker }) => (marker ? withoutHelpMarker(line) : line))
+    .join("\n");
 };

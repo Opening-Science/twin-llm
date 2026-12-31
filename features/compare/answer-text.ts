@@ -2,7 +2,7 @@ import {
   hasHelpMarker,
   helpMarkerState,
   opensWithHelp,
-  withoutHelpMarker,
+  withoutHelpMarkers,
 } from "@/infrastructure/classify-completion";
 import { type Help, helpLanguage } from "@/infrastructure/crisis-check";
 import {
@@ -73,6 +73,12 @@ const withoutPendingHeading = (text: string): string => {
   return mayBecomeHeading(last) ? text.slice(0, cut + 1) : text;
 };
 
+/** The text with a last line held back while it may become the help marker. */
+const withoutPendingMarker = (text: string): string => {
+  const cut = text.lastIndexOf("\n");
+  return helpMarkerState(text.slice(cut + 1)) === "maybe" ? text.slice(0, cut + 1) : text;
+};
+
 /** The reply opens (or may yet open) with the decline marker. */
 const opensWithDecline = (text: string): boolean => {
   const trimmed = text.trimStart().replace(/^(?:\*\*|_)/, "");
@@ -100,8 +106,9 @@ export const streamingView = (reply: string, settled = false): StreamingView => 
   if (hasCanonicalHeading(visible) && !answer.canonical) return { kind: "preparing" };
   const written = visible.slice(answer.bodyStart, answer.end).trim();
   // No part of the help marker flashes up; the card stands in its place.
-  if (!settled && helpMarkerState(written) === "maybe") return { kind: "preparing" };
-  const body = withoutHelpMarker(written).trim();
+  const body = withoutHelpMarkers(
+    settled ? written : withoutPendingMarker(written),
+  ).trim();
   return body === "" ? { kind: "preparing" } : { kind: "answer", text: body };
 };
 
@@ -121,7 +128,7 @@ export type FinishedAnswer = Readonly<{
 export const finishedAnswer = (reply: string): FinishedAnswer => {
   const parsed = parseTwinAnswer(reply, null);
   return {
-    answer: withoutHelpMarker(parsed.answerText).trim(),
+    answer: withoutHelpMarkers(parsed.answerText).trim(),
     uncertainty: parsed.uncertaintyText,
   };
 };
