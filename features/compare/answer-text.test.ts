@@ -236,6 +236,14 @@ describe("help the model asks for", () => {
     expect(finishedAnswer("REFUSE:\nHELP: 143").answer).toBe("143");
   });
 
+  test("a list line keeps its mark, so the list stays whole", () => {
+    const list = "You slept 5 h.\n- Help: ask your doctor\n- Rest: 8 h\n2. HELP: 143";
+    expect(finishedAnswer(list).answer).toBe(
+      "You slept 5 h.\n- ask your doctor\n- Rest: 8 h\n2. 143",
+    );
+    expect(finishedAnswer("It fell.\n- Help:\n- Rest").answer).toBe("It fell.\n\n- Rest");
+  });
+
   test("a line that only mentions help stays as it is", () => {
     const reply = "It fell.\nHelp is not needed.\n\nThe HELP trial, 2007.";
     expect(finishedAnswer(reply).answer).toBe(reply);

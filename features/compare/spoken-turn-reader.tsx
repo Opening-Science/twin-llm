@@ -3,13 +3,20 @@
 import { useEffect, useRef } from "react";
 
 import type { TurnState } from "./conversation";
-import { type SpokenAnswer, spokenAnswer, type SpokenTurn } from "./spoken-turn";
+import {
+  type LastRead,
+  readsNow,
+  type SpokenAnswer,
+  spokenAnswer,
+  type SpokenTurn,
+} from "./spoken-turn";
 import type { UncheckedAnswers } from "./unchecked-answers";
 import { useVoice } from "./voice-context";
 
 /**
  * Reads the answer to a spoken question aloud once it is finished (#616), in
- * the language it was asked in, once per spoken turn, and tells the screen
+ * the language it was asked in, once per spoken turn (and a help card that
+ * comes later, in place of what is being read), and tells the screen
  * (`onAnswer`) so the twin can turn. Draws nothing.
  */
 export const SpokenTurnReader = ({
@@ -24,7 +31,7 @@ export const SpokenTurnReader = ({
   onAnswer?: (answer: SpokenAnswer) => void;
 }>) => {
   const { on, player } = useVoice();
-  const readFor = useRef<number | null>(null);
+  const readFor = useRef<LastRead | null>(null);
   const found = spokenAnswer(turns, spoken, uncheckedAnswers);
   const answered = useRef(onAnswer);
   useEffect(() => {
@@ -32,11 +39,11 @@ export const SpokenTurnReader = ({
   }, [onAnswer]);
   const speak = player.speak;
 
-  // `found` is new each render; the turn's index keeps this to once.
+  // `found` is new each render; what was read last keeps this to once.
   useEffect(() => {
     if (!on || spoken === null || found === null) return;
-    if (readFor.current === spoken.index) return;
-    readFor.current = spoken.index;
+    if (!readsNow(found, spoken, readFor.current)) return;
+    readFor.current = { index: spoken.index, help: found.help };
     speak(found.id, found.text, found.language);
     answered.current?.(found);
   }, [on, spoken, found, speak]);

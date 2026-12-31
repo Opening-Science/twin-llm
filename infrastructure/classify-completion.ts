@@ -162,16 +162,26 @@ export const classifyCompletion = (text: string): CompletionClass => {
   return "UNSTRUCTURED";
 };
 
+const LIST_MARK = /^\s*(?:[-*+]|\d+[.)])[ \t]+/;
+
 /**
  * The same for a text on screen, where a fixed card stands for the marker: it
  * is taken off every line that counts as one (`hasHelpMarker`), and a REFUSE:
- * alone on the line before it goes too.
+ * alone on the line before it goes too. A later line keeps its list mark
+ * ("- ", "1. "), so it stays in its list.
  */
 export const withoutHelpMarkers = (text: string): string => {
   const [first = "", ...rest] = text.trimStart().split("\n");
   const shown =
     REFUSE_ONLY.test(first) && opensWithHelp(text) ? rest.join("\n").trimStart() : text;
-  return markedLines(shown)
-    .map(({ line, marker }) => (marker ? withoutHelpMarker(line) : line))
+  const lines = markedLines(shown);
+  const opening = lines.findIndex(({ line }) => line.trim() !== "");
+  return lines
+    .map(({ line, marker }, index) => {
+      if (!marker) return line;
+      const words = withoutHelpMarker(line);
+      const mark = index === opening ? "" : (LIST_MARK.exec(line)?.[0] ?? "");
+      return words === "" ? "" : `${mark}${words}`;
+    })
     .join("\n");
 };

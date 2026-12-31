@@ -24,6 +24,8 @@ export type SpokenAnswer = Readonly<{
   text: string;
   /** The turn's language, or that of the help card. */
   language: SpeechLanguage;
+  /** Whether it is the help card, which comes before any other answer. */
+  help: boolean;
   prompt: string;
   /** The focus of a body twin the answer drew itself, if it drew one. */
   shownFocus: TwinFocusId | null;
@@ -35,7 +37,7 @@ export type SpokenAnswer = Readonly<{
  * that failed, was stopped or withheld. An answer that looked nothing up is
  * read aloud only when such answers are shown, as the column shows it. When the
  * model asked for help, its card is read in place of the model's own words,
- * also when that answer failed or was stopped.
+ * also when that answer failed or was stopped, and before any other answer.
  */
 export const spokenAnswer = (
   turns: readonly TurnState[],
@@ -56,10 +58,32 @@ export const spokenAnswer = (
     const shown = (answer.views ?? []).find((view) => view.kind === "twin.body");
     const shownFocus = shown?.kind === "twin.body" ? shown.spec.focus : null;
     const language = help?.language ?? spoken.language;
-    return [{ id: answer.id, text, language, prompt: turn.prompt, shownFocus }];
+    return [
+      {
+        id: answer.id,
+        text,
+        language,
+        help: help !== null,
+        prompt: turn.prompt,
+        shownFocus,
+      },
+    ];
   });
-  return answers[0] ?? null;
+  return answers.find((each) => each.help) ?? answers[0] ?? null;
 };
+
+/** What was read aloud last: for which turn, and whether it was the help card. */
+export type LastRead = Readonly<{ index: number; help: boolean }>;
+
+/**
+ * Whether to read this answer now: one answer per spoken turn, and after it
+ * only a help card that a slower model asked for.
+ */
+export const readsNow = (
+  answer: SpokenAnswer,
+  spoken: SpokenTurn,
+  last: LastRead | null,
+): boolean => last?.index !== spoken.index || (answer.help && !last.help);
 
 /**
  * Where the chat's twin turns after a spoken answer (#616): the body twin the

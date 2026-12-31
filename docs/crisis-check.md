@@ -67,10 +67,11 @@ The chat's instruction tells the model to begin with `HELP:` when it reads that 
 help. Then the answer's column shows a fixed card first, with 144, 117, 112, 143, 147 and 142.
 The model does not say why, so the card names no cause. It appears as soon as the marker is
 certain, while the model still writes, and stays when the answer is stopped, fails or is hidden.
-The marker itself is taken off the answer's text. The model's own words stay below the card under the usual
-rules, since an ordinary question can raise the marker too, and the next question is not
-stopped. A question asked aloud gets the card read aloud once that
-answer ends, also when it failed or was stopped, and a download includes its text.
+The marker itself is taken off the answer's text. The model's own words stay below the card
+under the usual rules, since an ordinary question can raise the marker too, and the next
+question is not stopped. A question asked aloud gets the card read aloud once that answer ends,
+also when it failed or was stopped, or when another model had already answered. A download
+includes the card's text.
 
 ## What it does not do
 

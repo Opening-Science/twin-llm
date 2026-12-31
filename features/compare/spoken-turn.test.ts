@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { helpSentence } from "@/infrastructure/crisis-help";
 
 import type { AnswerState, TurnState } from "./conversation";
-import { spokenAnswer } from "./spoken-turn";
+import { readsNow, type SpokenAnswer, spokenAnswer } from "./spoken-turn";
 
 const answer = (over: Partial<AnswerState>): AnswerState => ({
   id: "t1:m1",
@@ -27,6 +27,7 @@ describe("spokenAnswer", () => {
       id: "t1:m1",
       text: "Here is your heart on the twin.",
       language: "en",
+      help: false,
       prompt: "Show me my heart.",
       shownFocus: null,
     });
@@ -42,6 +43,20 @@ describe("spokenAnswer", () => {
       const cut = spokenAnswer([turn([{ ...asked, ...over }])], spoken);
       expect(cut?.text).toBe(helpSentence(help));
     }
+  });
+
+  test("a help card is read although another model ended first, and only once", () => {
+    const spoken = { index: 0, language: "en" } as const;
+    const slow = answer({ id: "t1:m2", text: "HELP: 143.", status: "STREAMING" });
+    const first = spokenAnswer([turn([answer({}), slow])], spoken) as SpokenAnswer;
+    expect([first.id, first.help]).toEqual(["t1:m1", false]);
+    expect(readsNow(first, spoken, null)).toBe(true);
+    const ended = [turn([answer({}), { ...slow, status: "COMPLETE" as const }])];
+    const card = spokenAnswer(ended, spoken) as SpokenAnswer;
+    expect([card.id, card.help]).toEqual(["t1:m2", true]);
+    expect(readsNow(card, spoken, { index: 0, help: false })).toBe(true);
+    expect(readsNow(card, spoken, { index: 0, help: true })).toBe(false);
+    expect(readsNow(first, spoken, { index: 0, help: false })).toBe(false);
   });
 
   test("nothing for a typed turn or one not there yet", () => {
