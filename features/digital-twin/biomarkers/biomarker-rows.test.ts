@@ -493,7 +493,10 @@ describe("lab values outside Anchor", () => {
         english: null,
         group: OTHER_LABS_GROUP,
         value: "66.3 mL/min/1.73 m²",
-        details: [NO_RANGE, "11 Feb 2025 · estimated from creatinine (MDRD formula)"],
+        details: [
+          NO_RANGE,
+          "11 Feb 2025 · shown as recorded, not worked out from the creatinine",
+        ],
         search:
           "33914-3 Glomerular filtration rate [Volume Rate/Area] in Serum or Plasma by Creatinine-based formula (MDRD)/1.73 sq M",
         source: {
@@ -627,7 +630,7 @@ describe("lab values outside Anchor", () => {
     expect(row?.details).toEqual([
       NO_RANGE,
       "Reported in mL/min, not the usual mL/min/1.73 m²",
-      "11 Feb 2025 · estimated from creatinine (MDRD formula)",
+      "11 Feb 2025 · shown as recorded, not worked out from the creatinine",
     ]);
   });
 
