@@ -42,7 +42,7 @@ describe("the totals per recipient fit the page (Customize · Privacy)", () => {
       "Events",
       "Values",
       "Size",
-      "Stored values in text",
+      "Your values in the text",
       "First (UTC)",
       "Last (UTC)",
     ]);
@@ -79,7 +79,7 @@ describe("the totals per recipient fit the page (Customize · Privacy)", () => {
       "Events",
       "Values",
       "Size",
-      "Stored values in text",
+      "Your values in the text",
       "First (UTC)",
       "Last (UTC)",
     ]);
@@ -99,7 +99,7 @@ describe("the totals per recipient fit the page (Customize · Privacy)", () => {
   });
 });
 
-describe("What left this machine stays short (Customize · Privacy)", () => {
+describe("What left this computer stays short (Customize · Privacy)", () => {
   const events = (count: number): string =>
     renderToStaticMarkup(
       <DisclosureSection
@@ -127,12 +127,12 @@ describe("What left this machine stays short (Customize · Privacy)", () => {
 
   test("the promise and the limit of the text check are in sight, its detail is folded", () => {
     const one = events(1);
-    const read = inSight(one).replace(/\s+/g, " ");
-    expect(read).toContain("cannot be written, it does not happen");
+    const read = inSight(one).replace(/\s+/g, " ").replaceAll("&#x27;", "'");
+    expect(read).toContain("can't be written, it doesn't happen");
     // The page shows "no stored values found" openly, so its limit is open too.
     expect(read).toContain("no stored values found");
-    expect(read).toContain("text can miss some");
-    expect(read).toContain("only for your own rsIDs or genome sites");
+    expect(read).toContain("The check can miss some");
+    expect(read).toContain("only when it finds your own rsIDs or genome sites");
     expect(one).toContain("twin note lines and readings next to their date");
     expect(read).not.toContain("twin note lines and readings next to their date");
   });

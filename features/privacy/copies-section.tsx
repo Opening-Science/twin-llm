@@ -85,10 +85,10 @@ export const CopiesSection = ({ view }: Readonly<{ view: CopiesView }>) => (
       Where your data lives
     </h2>
     <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
-      Every copy this app knows of, counted when this page loads. {COPIES_MAIN_LIMIT}
+      Every copy TwinLLM knows about, counted when this page loads. {COPIES_MAIN_LIMIT}
     </p>
     <details className="setup-disclosure mt-3">
-      <summary>What else this list does not show</summary>
+      <summary>What else this list can&apos;t show</summary>
       <ul className="text-muted-foreground mt-2 flex max-w-2xl list-disc flex-col gap-1 pl-5 text-sm">
         {COPIES_LIMITS.map((limit) => (
           <li key={limit}>{limit}</li>

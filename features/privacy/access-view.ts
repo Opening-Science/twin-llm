@@ -116,14 +116,14 @@ export type AccessView = Readonly<{
 
 /** The limit that is always in sight, under the heading. */
 export const ACCESS_MAIN_LIMIT =
-  "A read by another program on this computer, such as a database tool or a coding agent, leaves no entry here.";
+  "If another program on this computer reads your data, such as a database tool or a coding agent, it leaves no entry here.";
 
 /** What else this list cannot show; folded under the main limit. */
 export const ACCESS_LIMITS: readonly string[] = [
-  "The list holds what was done under your sign-in. A read of your data under another sign-in is not in it. A tool the model ran over other people's records in your chat is.",
-  "If a chat question is refused before it starts, your wearable summary may have been read without an entry. No model received it.",
-  "TwinLLM 0.1.0 had no list of what left this machine. A world disease figures lookup asked for with it may have been sent.",
-  "The record can be checked for changes and cuts. It cannot yet be shown to be complete.",
+  "Only what happened under your sign-in is listed, so a read of your data under another sign-in isn't. A tool the model ran in your chat is listed, even when it read other people's records.",
+  "When a chat question is refused before it starts, your wearable summary may be read without an entry. No model gets it.",
+  "Version 0.1.0 kept no list of what left this computer, so a world disease figures lookup asked for then may have been sent.",
+  "The record can be checked for entries that were changed or removed. It can't yet be proven complete.",
 ];
 
 /** `oura-sleep` as "oura sleep": a name's own words when no label is known. */
@@ -248,7 +248,7 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
     who: APP,
     what: "Request to a hosted model",
   },
-  "learning.consent.grant": { group: "Consent", who: PERSON, what: "Consent granted" },
+  "learning.consent.grant": { group: "Consent", who: PERSON, what: "Consent given" },
   "learning.consent.withdraw": {
     group: "Consent",
     who: PERSON,
@@ -284,7 +284,7 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
   [GBD_PROFILE_MAP_AUDIT_TOOL]: {
     group: "Reference",
     who: MODEL,
-    what: "Drew a map from imported GBD estimates",
+    what: "Made a map from imported world disease figures",
   },
 };
 
@@ -320,7 +320,7 @@ const family = (tool: string): AccessDescription | null => {
     return {
       group: MAY_BE_STOPPED.has(tool) ? "Sent or stopped" : "Sent",
       who: APP,
-      what: `Listed under What left this machine (${words(after(tool, "disclosure."))})`,
+      what: `Listed under What left this computer (${words(after(tool, "disclosure."))})`,
     };
   }
   if (tool.startsWith("app.link.moved.")) {

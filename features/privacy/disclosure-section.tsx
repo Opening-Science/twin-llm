@@ -6,7 +6,7 @@ import { StatusBadge } from "@/infrastructure/ui-kit/status-badge";
 import type { LedgerView } from "./disclosure-view";
 
 /**
- * Customize · Privacy, "What left this machine" (#140): running totals per
+ * Customize · Privacy, "What left this computer" (#140): running totals per
  * recipient, then the latest events with what each carried. In sight are the
  * totals and the first events; the rest is folded. Behind the
  * unlock like the rest of the page. Server-rendered. Below 40rem each line of
@@ -28,7 +28,7 @@ const RECIPIENT_COLUMNS = [
   "Events",
   "Values",
   "Size",
-  "Stored values in text",
+  "Your values in the text",
   "First (UTC)",
   "Last (UTC)",
 ] as const;
@@ -93,17 +93,18 @@ const Entries = ({ entries }: Readonly<{ entries: LedgerView["entries"] }>) => (
 export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
   <section aria-labelledby="ledger-heading" className="mt-10">
     <h2 id="ledger-heading" className="text-lg">
-      What left this machine
+      What left this computer
     </h2>
     <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
-      Every request to a model outside this machine, online look-up, wearable sync, thread
-      export, analytics event and Ark genome report is written here first; if it cannot be
-      written, it does not happen. An entry says who received it, why, what kind of data
-      and how much, never the data itself.
+      Each of these is written here first: a request to an outside model, an online
+      lookup, a wearable sync, a thread export, an analytics event and a genome report
+      from your Ark. If it can&apos;t be written, it doesn&apos;t happen. An entry says
+      who received it, why, what kind of data and how much, never the data itself.
     </p>
     <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
-      The check for stored values in a request&apos;s text can miss some. A match stops
-      the request only for your own rsIDs or genome sites.
+      Before a request to a model goes out, its text is checked for values stored here.
+      The check can miss some, and it stops a request only when it finds your own rsIDs or
+      genome sites.
     </p>
     <details className="setup-disclosure mt-3">
       <summary>More about this record</summary>
@@ -112,23 +113,23 @@ export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
         day. Your Ark is the device that keeps your genome.
       </p>
       <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
-        Before a request to a model goes out, its text is checked for values stored here:
-        genome identifiers, file and body scan names, lab values, codes, clinical records,
-        twin note lines and readings next to their date. Each entry records the kinds
-        found and how many, never the values. When a match stops the request, nothing is
-        sent and the entry says Blocked. The check is approximate and can miss a value
-        written another way.
+        The check looks for genome identifiers, file and body scan names, lab values,
+        codes, clinical records, twin note lines and readings next to their date. Each
+        entry records the kinds found and how many, never the values. When a match stops
+        the request, nothing is sent and the entry says Blocked. The check is approximate:
+        it can miss a value written another way, and it doesn&apos;t look for wearable
+        readings.
       </p>
     </details>
     {view.recipients.length === 0 ? (
       <p className="mt-4 text-sm">
-        Nothing has left this machine since the ledger began.
+        Nothing has left this computer since this record began.
       </p>
     ) : (
       <>
         <div className="lab-table-wrap lab-table-fit lab-table-stack mt-4">
           <table className="lab-table">
-            <caption className="sr-only">Running totals per recipient</caption>
+            <caption className="sr-only">Totals by recipient</caption>
             <thead>
               <tr>
                 {RECIPIENT_COLUMNS.map((column) => (
@@ -154,7 +155,7 @@ export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
                   <td data-label="Size" className={WORDS}>
                     {row.size}
                   </td>
-                  <td data-label="Stored values in text" className={WORDS}>
+                  <td data-label="Your values in the text" className={WORDS}>
                     {row.freeTextFound ? (
                       <StatusBadge tone="warn">{row.freeText}</StatusBadge>
                     ) : (
