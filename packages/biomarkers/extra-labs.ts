@@ -50,7 +50,7 @@ export type ExtraLab = Readonly<{
   /** The organ whose page lists the value: an HRA organ-group key. */
   organ: string;
   set: ExtraLabSet;
-  /** What the code's own name says about the method, in plain words. */
+  /** What the code's own name says about the method, in plain words that follow the day. */
   method?: string;
   /** The published ranges for adults that fit the code, one per population. */
   intervals?: readonly ReferenceInterval[];
@@ -127,7 +127,7 @@ export const EXTRA_LABS: readonly ExtraLab[] = [
     regionIds: ["kidney"],
     organ: "kidney",
     set: "filtration",
-    method: "Estimated from creatinine with the MDRD formula",
+    method: "estimated from creatinine (MDRD formula)",
   },
   {
     loincCode: "3094-0",
@@ -170,7 +170,7 @@ export const EXTRA_LABS: readonly ExtraLab[] = [
     regionIds: ["kidney"],
     organ: "kidney",
     set: "urine",
-    method: "By test strip",
+    method: "by test strip",
   },
   // Made in the liver, its bile ducts and bone.
   {

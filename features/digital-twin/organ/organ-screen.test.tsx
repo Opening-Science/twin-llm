@@ -37,6 +37,9 @@ const html = renderToStaticMarkup(
   <OrganScreen model={model} atlasId="hra-f" demoPerson />,
 );
 
+/** A sentence as the markup writes it: an apostrophe is a code there. */
+const inMarkup = (text: string) => text.replaceAll("'", "&#x27;");
+
 describe("an organ's page", () => {
   test("has the organ's name as its one title and a way back to Body", () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
@@ -57,7 +60,7 @@ describe("an organ's page", () => {
     expect(own).not.toContain(ORGAN_PAGE_COPY.personKind);
     // A person's own install: no synthetic person is read or named under "Your data".
     expect(own).toContain(`>${ORGAN_PAGE_COPY.yourData}</h2>`);
-    expect(own).toContain(ORGAN_PAGE_COPY.dataOwn);
+    expect(own).toContain(inMarkup(ORGAN_PAGE_COPY.dataOwn));
     expect(own).not.toContain(ORGAN_PAGE_COPY.dataLoading);
   });
 
@@ -67,13 +70,14 @@ describe("an organ's page", () => {
     );
     expect(html).toContain(ORGAN_PAGE_COPY.loading);
     // Before the page is live nobody knows yet whether WebGL is missing.
-    expect(html).not.toContain(ORGAN_PAGE_COPY.needsWebgl);
+    expect(html).not.toContain(inMarkup(ORGAN_PAGE_COPY.needsWebgl));
   });
 
   test("lists what the picture draws, each other part with its own page", () => {
     expect(html).toContain(ORGAN_PAGE_COPY.inPicture);
     expect(html).toContain('href="/digital-twin/organ/right-renalpelvis"');
-    expect(html).toContain(ORGAN_PAGE_COPY.pieces(2));
+    // How many meshes draw a part says nothing about the body.
+    expect(html).not.toMatch(/\d pieces/);
   });
 
   test("offers the organs nearby and the other side", () => {
