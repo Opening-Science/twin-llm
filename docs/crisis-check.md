@@ -68,7 +68,7 @@ help. Then the answer's column shows a fixed card first, with 144, 117, 112, 143
 The model does not say why, so the card names no cause. It appears as soon as the marker is
 certain, while the model still writes, and stays when the answer is stopped, fails or is hidden.
 A marker drafted in thinking that has no opening tag brings it up early. It then stays until
-the answer's first words are there, so the numbers never vanish for a moment. The marker itself
+the answer's first words are there, so the numbers don't vanish at the closing tag. The marker itself
 is taken off the answer's text.
 
 Under the card, the heading "What the model wrote" parts it from the model's words and from

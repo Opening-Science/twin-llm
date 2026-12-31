@@ -58,7 +58,7 @@ const OPENED_THINKING = /^\s*<think>/i;
  * Some models write their thinking without an opening tag, so a marker drafted
  * in it has already brought up the card when the closing tag comes. The card
  * then stays until the answer's first words, after any headings, show whether
- * they are the marker: the numbers never vanish for a moment.
+ * they are the marker: the numbers don't vanish at that tag.
  */
 const stillCarried = (thinking: string | null, text: string): boolean =>
   thinking !== null &&
