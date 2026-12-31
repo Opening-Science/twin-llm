@@ -29,3 +29,4 @@ site
 
 # The Longevity Twin apps test with the same file, byte for byte (docs/crisis-check.md)
 infrastructure/fixtures/emergency-phrases.json
+infrastructure/safety-list/*.json

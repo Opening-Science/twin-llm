@@ -2,11 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import {
-  HELP_SHOWN,
-  helpSentence,
-  HIDDEN_ANSWER_HELP,
-} from "@/infrastructure/crisis-help";
+import { HELP_SHOWN, helpSentence, helpLabels } from "@/infrastructure/crisis-help";
 import { MODEL_TIMED_OUT_SENTENCE } from "@/infrastructure/first-byte-timeout-fetch";
 import type { ResponseDocumentV1 } from "@/infrastructure/response-document/document-v1";
 
@@ -41,7 +37,10 @@ const DOC: ResponseDocumentV1 = {
   interpretation: { kind: "none" },
 };
 
-const HELP_BODY = { code: HELP_SHOWN, error: helpSentence("crisis") };
+const HELP_BODY = {
+  code: HELP_SHOWN,
+  error: helpSentence({ kind: "crisis", language: "en" }),
+};
 
 const answer = (over: Partial<AnswerState> = {}): AnswerState => ({
   id: "answer-synthetic-1",
@@ -136,13 +135,13 @@ describe("an answer the chat hides", () => {
     ] as const) {
       const html = hidden(facts);
       expect(html).not.toContain("A synthetic warning.");
-      expect(html).toContain(HIDDEN_ANSWER_HELP);
+      expect(html).toContain(helpLabels("en").hiddenAnswer);
     }
   });
 
   test("an answer that is shown has no such line", () => {
     const html = hidden({ abstained: false, answer_class: "analytics" });
     expect(html).toContain("A synthetic warning.");
-    expect(html).not.toContain(HIDDEN_ANSWER_HELP);
+    expect(html).not.toContain(helpLabels("en").hiddenAnswer);
   });
 });

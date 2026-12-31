@@ -531,7 +531,7 @@ export const OnboardingFlow = ({
 
         {help !== null ? (
           <div className="border-border mt-4 rounded-md border p-4">
-            <HelpBody kind={help} />
+            <HelpBody help={help} />
           </div>
         ) : error ? (
           <p role="alert" className="text-destructive mt-4 text-sm">

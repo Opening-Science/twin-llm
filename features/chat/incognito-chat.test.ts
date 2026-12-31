@@ -259,7 +259,7 @@ describe("POST /api/chat/incognito", () => {
     );
     expect(await response.json()).toEqual({
       code: HELP_SHOWN,
-      error: helpSentence("crisis"),
+      error: helpSentence({ kind: "crisis", language: "en" }),
     });
     expect(run.resolved).toEqual([]);
     expect(run.model.doStreamCalls.length).toBe(0);

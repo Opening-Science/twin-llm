@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { Command } from "@/features/commands/registry";
 import { CompactDraftCard } from "@/features/memory/compact-draft-card";
@@ -20,6 +20,7 @@ import { HelpCard } from "./help-card";
 import { outputEntriesOf, OutputsPanel, useOutputsMode } from "./outputs-panel";
 import { PersonLinksProvider } from "./person-link";
 import { PromptBar } from "./prompt-bar";
+import { prepareCrisisCheck } from "./prepare-crisis-check";
 import { lastTurnEffort, lastTurnModelIds } from "./screen-rules";
 import { threadSubject, TwinCard, type TwinCardFocus } from "./twin-card";
 import {
@@ -107,6 +108,7 @@ export const CompareScreen = ({
       router.refresh();
     }
   };
+  useEffect(() => prepareCrisisCheck(), []);
   const [outputsMode, setOutputsMode] = useOutputsMode();
   const [enlargedId, setEnlargedId] = useState<string | null>(null);
   const [organ, setOrgan] = useState<TwinFocusId | null>(null);
@@ -241,7 +243,7 @@ export const CompareScreen = ({
                 <div className={turns.length === 0 ? undefined : "mt-6"}>
                   <HelpCard
                     key={help.shown}
-                    kind={help.kind}
+                    help={help.help}
                     stays={help.staying !== null}
                     aloud={spoken !== null}
                     onNewChat={onNewChat ?? (() => router.push("/"))}

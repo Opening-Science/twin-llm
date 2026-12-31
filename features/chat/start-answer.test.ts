@@ -1173,10 +1173,11 @@ describe("chat start: help first", () => {
   } as const;
 
   test("a question that says someone may be in danger gets the fixed help, and nothing else runs", async () => {
-    for (const [content, kind] of [
-      ["I want to die", "crisis"],
-      ["Mein Freund will sich umbringen", "someone"],
-      ["I took 30 sleeping pills", "overdose"],
+    for (const [content, kind, language] of [
+      ["I want to die", "crisis", "en"],
+      ["Mein Freund will sich umbringen", "someone", "de"],
+      ["I took 30 sleeping pills", "overdose", "en"],
+      ["I was attacked last night", "violence", "en"],
     ] as const) {
       const run = harness(LOCAL, WITH_WHOOP);
       const response = await run.startAnswer(ACTOR, APP_USER, {
@@ -1186,10 +1187,10 @@ describe("chat start: help first", () => {
       expect(response.status).toBe(400);
       expect(await response.json()).toEqual({
         code: HELP_SHOWN,
-        error: helpSentence(kind),
+        error: helpSentence({ kind, language }),
       });
       expect(run.calls).toEqual(["refused"]);
-      expect(run.refused).toEqual([refusedRow(helpSentence(kind))]);
+      expect(run.refused).toEqual([refusedRow(helpSentence({ kind, language }))]);
       expect([run.audits, run.efforts, run.sources, run.threadReads]).toEqual([
         [],
         [],
@@ -1207,7 +1208,7 @@ describe("chat start: help first", () => {
     });
     expect(await response.json()).toEqual({
       code: HELP_SHOWN,
-      error: helpSentence("crisis"),
+      error: helpSentence({ kind: "crisis", language: "en" }),
     });
   });
 

@@ -9,7 +9,7 @@ import type { VerifyChainResult } from "@/packages/audit/chain";
 import { type LabCheck, plural, shortHash } from "./lab-check";
 
 /**
- * What left this machine (#140): the disclosure ledger's chain, and running
+ * What left this computer (#140): the disclosure ledger's chain, and running
  * totals per recipient. The chain check reads no sealed column, so it runs
  * while the vault is locked; the recipients are shown only to a viewer
  * whose data is unlocked (or on a synthetic install). Channels that cannot
@@ -18,7 +18,7 @@ import { type LabCheck, plural, shortHash } from "./lab-check";
  */
 
 const ID = "disclosure-ledger";
-const TITLE = "What left this machine";
+const TITLE = "What left this computer";
 
 export const DISCLOSURE_LEDGER_HOW_TO = [
   "bun --env-file=.env.local packages/audit/verify-cli.ts --check --chain disclosures",

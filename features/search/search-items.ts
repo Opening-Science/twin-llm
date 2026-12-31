@@ -58,7 +58,8 @@ const BEFORE_LAB: readonly Page[] = [
   {
     title: "Customize · Privacy",
     href: "/customize/privacy",
-    keywords: "consent, training, what left this machine, disclosure record",
+    keywords:
+      "consent, training, what left this computer, what left this machine, disclosure record",
   },
   {
     title: "Customize · Settings",
