@@ -112,9 +112,9 @@ audio.
 The setup fetches nothing for speaking, and the repo never ships or downloads a speech
 engine. [Piper](https://github.com/OHF-Voice/piper1-gpl) is GPL-3.0, and
 [Kokoro](https://github.com/hexgrad/kokoro) falls back on espeak-ng, also GPL-3.0, for its
-pronunciation. If you install Piper and its voices yourself, the sidecar can speak with
-it: set all three of these before `voice:serve` and it runs `piper` as a separate program,
-with the text on its standard input, never linked.
+pronunciation. If you install one of them and its voices yourself, the sidecar can speak
+with it, as a separate program with the text on its standard input, never linked. Set the
+three settings of one before `voice:serve`:
 
 | Setting           | Meaning                                                      |
 | ----------------- | ------------------------------------------------------------ |
@@ -122,13 +122,33 @@ with the text on its standard input, never linked.
 | `VOICE_PIPER_EN`  | An English voice model (`.onnx`, its `.onnx.json` beside it) |
 | `VOICE_PIPER_DE`  | A German voice model                                         |
 
-With none set the sidecar only listens; with some set it stops and names what is missing.
-Kokoro is not wired in.
+| Setting               | Meaning                                               |
+| --------------------- | ----------------------------------------------------- |
+| `VOICE_KOKORO_PYTHON` | The Python that Kokoro is installed in                |
+| `VOICE_KOKORO_EN`     | An English voice file, such as `…/voices/af_heart.pt` |
+| `VOICE_KOKORO_DE`     | A German voice file, such as `…/voices/thorsten.pt`   |
+
+With none set the sidecar only listens. With some of an engine's three set, or with both
+engines set, it stops and says so.
 
 Piper runs its voice on ONNX Runtime, whose recent official builds (from 1.29 on macOS and
 Linux) [send usage events to Microsoft](https://github.com/microsoft/onnxruntime/blob/main/docs/Privacy.md)
 by default. The sidecar starts Piper with `ORT_DISABLE_TELEMETRY=1`, which turns that off.
 Set it yourself when you run Piper by hand.
+
+A Kokoro voice belongs to its model, so the sidecar looks for `config.json` and one `.pth`
+file in the folder above `voices/`. Kokoro takes a while to load, so `voice:serve` starts
+`python/voice/kokoro_worker.py` once, waits until both voices are loaded and keeps it
+running; one answer is made at a time. A worker that ends, or takes longer than a minute
+over an answer, is started again for the next one. It runs on the CPU and never goes
+online: Hugging Face is set to offline, and it stops when a model file or spaCy's
+`en_core_web_sm` is missing, where Kokoro would download it. Kokoro cuts a text of more
+than 510 phonemes short without saying so; the worker gives it at most 200 characters at a
+time, and an answer that would still be cut fails instead.
+
+The German voice needs the forks of `kokoro` and `misaki` that its model card names; the
+packages on PyPI have no German. The Thorsten voice is a real person's, from recordings
+given to the public domain.
 
 ## Timings
 
@@ -235,4 +255,6 @@ with fixed sentences ("Show me my heart." and "Zeig mir mein Herz.") and a short
 records what it received; `listenOnly` makes it answer as a sidecar without a voice. Tests
 and screenshots use it; nothing in them needs a model. The sidecar itself is tested with
 stand-in engines (`scripts/voice/speech-sidecar.test.ts`) and with shell scripts in place
-of `whisper-cli` and `piper` (`scripts/voice/engines.test.ts`).
+of `whisper-cli` and `piper` (`scripts/voice/engines.test.ts`). Kokoro has a stand-in
+program (`scripts/voice/kokoro.test.ts`), and its worker is tested with a stand-in voice:
+`cd python/voice && python3 -m unittest`.

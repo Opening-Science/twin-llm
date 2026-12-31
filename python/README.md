@@ -1,6 +1,6 @@
 # Python
 
-The Python side of TwinLLM, kept apart from the app. Four things live here or will:
+The Python side of TwinLLM, kept apart from the app. Five things live here or will:
 
 - **Fine-tuning** (`train` group): the scripts that train an open model on the
   conversations `docs/training-data.md` describes. The pilot-1 run was done from a
@@ -16,6 +16,9 @@ The Python side of TwinLLM, kept apart from the app. Four things live here or wi
   Carbon-X DNA model in 4-bit on 127.0.0.1:8090 with an OpenAI-compatible chat route. A
   separate process the app would talk to over HTTP, not a module it imports. Research
   spike for #58; contract and limits in [`docs/carbon-x.md`](../docs/carbon-x.md).
+- **The Kokoro worker**: `voice/kokoro_worker.py` reads answers aloud for the speech
+  sidecar, with a Kokoro you installed yourself in its own Python, so it has no group
+  here ([`docs/voice.md`](../docs/voice.md)). Its tests need only the standard library.
 
 ## Setup
 

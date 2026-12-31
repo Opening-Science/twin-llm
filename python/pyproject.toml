@@ -40,4 +40,4 @@ package = false
 members = []
 
 [tool.pytest.ini_options]
-testpaths = ["analysis", "carbon", "motion"]
+testpaths = ["analysis", "carbon", "motion", "voice"]
