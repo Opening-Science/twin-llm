@@ -2630,6 +2630,14 @@ export const BodyLoopAvatar = ({
               ) : null}
             </div>
           ) : null}
+          {scanDeleted?.subjectId === subjectId ? (
+            <p
+              role={scanDeleted.outcome.gone ? "status" : "alert"}
+              className="text-muted-foreground mt-2 text-xs"
+            >
+              {scanDeleted.outcome.text}
+            </p>
+          ) : null}
           {preview === undefined && subjectId.length > 0 && !isDemo ? (
             <BodyLoopExportImport
               subjectId={subjectId}
@@ -2670,14 +2678,6 @@ export const BodyLoopAvatar = ({
                 </Button>
               ) : null}
             </div>
-          ) : null}
-          {scanDeleted?.subjectId === subjectId ? (
-            <p
-              role={scanDeleted.outcome.gone ? "status" : "alert"}
-              className="text-muted-foreground mt-2 text-xs"
-            >
-              {scanDeleted.outcome.text}
-            </p>
           ) : null}
           {defaultError ? (
             <p className="text-muted-foreground mt-2 text-xs">{SCAN_DEFAULT_FAILED}</p>

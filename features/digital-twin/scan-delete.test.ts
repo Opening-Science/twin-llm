@@ -75,6 +75,18 @@ describe("deleting a scan from the viewer", () => {
     );
   });
 
+  test("what came of it stands right under the buttons, before Import", () => {
+    const source = readFileSync(join(import.meta.dir, "bodyloop-avatar.tsx"), "utf8");
+    const at = [
+      "<ScanDeleteButton",
+      "{scanDeleted.outcome.text}",
+      "<BodyLoopExportImport",
+    ];
+    const places = at.map((part) => source.indexOf(part));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+  });
+
   test("no answer is not called a failure: the scan may be gone", async () => {
     const outcome = await deleteStoredScan("sub-1", 22, async () => {
       throw new TypeError("network");
