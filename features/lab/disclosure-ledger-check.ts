@@ -68,7 +68,7 @@ export const recipientRows = (
 ): readonly (readonly string[])[] =>
   totals.map((total) => [
     total.recipient,
-    directionLabel(total.direction),
+    directionLabel(total.direction, total.recipient),
     eventsCell(total),
     formatNumber(total.refs, 0),
     bytesCell(total),

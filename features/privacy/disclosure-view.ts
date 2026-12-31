@@ -1,5 +1,7 @@
 import {
+  type DirectionLabel,
   directionLabel,
+  isHandedOver,
   type LedgerEntry,
   ledgerTotals,
   type RecipientTotal,
@@ -26,7 +28,7 @@ import {
 export type RecipientView = Readonly<{
   key: string;
   recipient: string;
-  direction: "Sent" | "Received" | "Blocked";
+  direction: DirectionLabel;
   events: string;
   /** UTC, without the zone: the column heading names it ("First (UTC)"). */
   since: string;
@@ -45,7 +47,7 @@ export type EntryView = Readonly<{
   key: string;
   when: string;
   recipient: string;
-  direction: "Sent" | "Received" | "Blocked";
+  direction: DirectionLabel;
   what: string;
   categories: string;
   values: string;
@@ -88,18 +90,9 @@ const SOURCE_LABELS: Readonly<Record<ValueRef["source"], string>> = {
   chat: "Chat",
 };
 
-/**
- * A thread export or a recap picture can hold values, but its entry has no
- * references to count: "0" would read as if the file held none.
- */
-const NOT_COUNTED: ReadonlySet<string> = new Set([
-  "export file",
-  "picture file",
-  "share menu",
-]);
-
+/** "0" would read as if a file held no values; its entry has none to count. */
 const valuesOf = (recipient: string, refs: number): string =>
-  NOT_COUNTED.has(recipient) ? "not counted" : formatNumber(refs, 0);
+  isHandedOver(recipient) ? "not counted" : formatNumber(refs, 0);
 
 const sizeOf = (bytes: number | null): string =>
   bytes === null ? "not measured" : formatBytes(bytes);
@@ -125,7 +118,7 @@ export const eventCount = (events: number, synthetic: number): string => {
 const recipientView = (total: RecipientTotal): RecipientView => ({
   key: `${total.direction}|${total.recipient}`,
   recipient: total.recipient,
-  direction: directionLabel(total.direction),
+  direction: directionLabel(total.direction, total.recipient),
   events: eventCount(total.events, total.syntheticEvents),
   since: formatUtcCell(total.first),
   last: formatUtcCell(total.last),
@@ -165,7 +158,7 @@ const entryView = (entry: LedgerEntry & Readonly<{ refs: readonly ValueRef[] }>)
   when: formatTimestamp(entry.ts),
   recipient:
     entry.target === null ? entry.recipient : `${entry.recipient} · ${entry.target}`,
-  direction: directionLabel(entry.direction),
+  direction: directionLabel(entry.direction, entry.recipient),
   what: whatOf(entry.kind, entry.purpose),
   categories: entry.categories.join(", "),
   values: valuesOf(entry.recipient, entry.refCount),

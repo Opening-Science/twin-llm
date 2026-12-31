@@ -47,9 +47,27 @@ export type DisclosureKind = (typeof DISCLOSURE_KINDS)[number];
  */
 export type DisclosureDirection = "sent" | "received" | "blocked";
 
+/**
+ * Recipients that are a file or the share menu: the app hands the data over
+ * and cannot know where it goes, so nothing is known to be sent. Such an
+ * entry holds no references, so its values are not counted either.
+ */
+const HANDED_OVER: ReadonlySet<string> = new Set([
+  "export file",
+  "picture file",
+  "share menu",
+]);
+
+export const isHandedOver = (recipient: string): boolean => HANDED_OVER.has(recipient);
+
+export type DirectionLabel = "Sent" | "Left the app" | "Received" | "Blocked";
+
 /** The direction as the Privacy page and the Lab card name it. */
-export const directionLabel = (value: string): "Sent" | "Received" | "Blocked" =>
-  value === "received" ? "Received" : value === "blocked" ? "Blocked" : "Sent";
+export const directionLabel = (value: string, recipient: string): DirectionLabel => {
+  if (value === "received") return "Received";
+  if (value === "blocked") return "Blocked";
+  return isHandedOver(recipient) ? "Left the app" : "Sent";
+};
 
 /** What a request carried, in words a person reads. Fixed strings only. */
 export const CATEGORY = {
