@@ -80,7 +80,7 @@ describe("the Mac app's anatomy manifest", () => {
     );
   });
 
-  test("the nerves stay held back and the fitted atlases are made here; the ribcage downloads", () => {
+  test("the nerves stay held back and the fitted atlases are made here; the ribcage and the brain regions download", () => {
     const files = anatomyManifest(pins, []).files;
     const unavailable = files
       .filter(({ delivery }) => delivery === "unavailable")
@@ -88,9 +88,10 @@ describe("the Mac app's anatomy manifest", () => {
     expect(unavailable).toContain("nerves.hra-f");
     expect(unavailable).toContain("nerves.hra-m");
     expect(unavailable).toContain("anny-adult-f.hra-f.fitted");
-    // CC BY 4.0, but no page draws them yet, so no app downloads them.
-    expect(NOT_DRAWN_YET).toEqual(["brain.hra-f", "brain.hra-m"]);
-    for (const id of NOT_DRAWN_YET) expect(unavailable).toContain(id);
+    // The brain's page draws its regions, so the app downloads them.
+    expect(NOT_DRAWN_YET).toEqual([]);
+    expect(unavailable).not.toContain("brain.hra-f");
+    expect(unavailable).not.toContain("brain.hra-m");
     expect(files.find(({ id }) => id === "s0859")?.delivery).toBe("fetch");
   });
 
