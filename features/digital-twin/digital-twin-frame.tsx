@@ -8,7 +8,6 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -61,7 +60,6 @@ const NOT_OPENED = { organ: null, at: 0 } as const;
 
 function TwinJourney({ day, children }: Readonly<{ day: boolean; children: ReactNode }>) {
   const [entry, setEntry] = useState<(TwinEntryData & { entered: boolean }) | null>(null);
-  const root = useRef<HTMLDivElement>(null);
   const [opening, setOpening] = useState<Pick<BodySlices, "organ" | "at">>(NOT_OPENED);
   const [slicesOpen, setSlicesOpen] = useState(false);
   const [viewRequest, setViewRequest] = useState<BodyViewRequest>();
@@ -89,15 +87,14 @@ function TwinJourney({ day, children }: Readonly<{ day: boolean; children: React
     () => ({ ...opening, shown: slicesShown, leave }),
     [opening, slicesShown, leave],
   );
-  // The pressed button goes with its panel: focus moves to the same switch in the other one.
+  // The pressed button goes with its panel: focus moves to the same switch in the
+  // other one, and scrolls it into view, as the two pages differ in height on a phone.
   const { at: opened } = opening;
   useEffect(() => {
-    if (opened === 0 || !root.current) return;
-    viewButton(root.current, "slices")?.focus({ preventScroll: true });
+    if (opened > 0) viewButton(document, "slices")?.focus();
   }, [opened]);
   useEffect(() => {
-    if (viewRequest === undefined || !root.current) return;
-    viewButton(root.current, viewRequest.view)?.focus({ preventScroll: true });
+    if (viewRequest) viewButton(document, viewRequest.view)?.focus();
   }, [viewRequest]);
 
   return (

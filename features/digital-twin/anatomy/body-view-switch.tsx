@@ -15,12 +15,18 @@ const VIEW_LABEL: Readonly<Record<BodyView, string>> = {
 };
 
 /** Finds a view's button, so focus stays on the switch when the other view draws it. */
-export const viewButton = (root: ParentNode, view: BodyView): HTMLElement | null =>
-  root.querySelector<HTMLElement>(`[data-body-view="${view}"]`);
+export const viewButton = (
+  root: Pick<ParentNode, "querySelectorAll">,
+  view: BodyView,
+): HTMLElement | null =>
+  // The view left behind stays mounted, so its own button is still there, hidden.
+  [...root.querySelectorAll<HTMLElement>(`[data-body-view="${view}"]`)].find(
+    (button) => button.getClientRects().length > 0,
+  ) ?? null;
 
 /**
  * The one switch between the picture's views. The 3D body and Slices each draw it at the
- * top of their own panel, so it stays in the same place whichever shows.
+ * top of their own panel, so it is there whichever shows.
  */
 export const BodyViewSwitch = ({
   views,

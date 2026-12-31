@@ -6,6 +6,7 @@ import { focusHighlights, TWIN_FOCUS_ORGANS } from "@/packages/anatomy/twin-focu
 
 import { AnatomyControls } from "./anatomy/anatomy-controls";
 import { anatomyReducer, initialAnatomyState } from "./anatomy/anatomy-state";
+import { viewButton } from "./anatomy/body-view-switch";
 import { atlasForOrgan, litOrgan } from "./body-slices";
 
 const top = (onSlices?: () => void) =>
@@ -29,6 +30,19 @@ describe("the switch on Body", () => {
     expect(html).toMatch(/aria-pressed="true"[^>]*>Body</);
     expect(top()).toContain('aria-label="Body or organs"');
     expect(top()).not.toContain("Slices");
+  });
+});
+
+describe("focus on the switch as the view changes", () => {
+  const button = (shown: boolean) =>
+    ({ getClientRects: () => (shown ? [{}] : []) }) as unknown as HTMLElement;
+  const page = (buttons: readonly HTMLElement[]) =>
+    ({ querySelectorAll: () => buttons }) as unknown as ParentNode;
+
+  test("goes to the button in sight, not to the hidden view's own", () => {
+    const [hidden, seen] = [button(false), button(true)];
+    expect(viewButton(page([hidden, seen]), "slices")).toBe(seen);
+    expect(viewButton(page([hidden]), "slices")).toBeNull();
   });
 });
 
