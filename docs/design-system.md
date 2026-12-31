@@ -201,6 +201,39 @@ click away.
 **Tooltips** only name or explain. They never hold something you need, because
 touch screens cannot hover.
 
+## The chat box
+
+The one design for the box where a person asks TwinLLM something, on every
+screen size. The website's chat box has it, and the apps follow it. Decided on
+31 December 2026; it replaces the older desktop box with its row of controls
+under the text.
+
+- **One row:** a **+** button, the text field and **Send**, in a frame with
+  round ends. Send becomes Stop while an answer is written. The field starts
+  one line high, grows with the text and then scrolls; the buttons stay in
+  line with it.
+- **Every other choice is behind +:** sources, commands, images, the model,
+  the effort, answers with no lookup and linked wearables. An action
+  ("Add a source") and a setting with its current value are each one row and
+  one button; linked wearables stand last, each with its own disconnect button.
+- **The menu is a sheet on a small screen and a dropdown on a wide one.** On
+  the website the change is at 1024 px, not at the 768 px of other popups. Both
+  hold the same rows in the same order, with the title and the close button on
+  one line above them. A setting opens inside the menu as a second face, with a
+  Back button.
+- **Above the box** stand only a model or effort that was changed and each
+  linked wearable, as quiet chips. At the defaults there are none.
+- **No "No lookup" note above the box.** The setting shows in the menu only. An
+  answer that was not checked carries its own note, "Not checked against your
+  records", on screen and in the export. Read aloud, it does not say so yet.
+
+The menu follows the rules under Popups, with two exceptions: the dropdown
+stands 20 px from the +, so that it is clear of the frame around the box, and
+it is 400 px wide, because the model list opens inside it.
+
+With voice switched on, its button stands beside Send. How the website builds
+the box is in [phone-view.md](phone-view.md).
+
 ## Corners, shadow and layers
 
 - **Corners:** controls 8 px (`rounded-md`); chips and pills round
