@@ -214,7 +214,8 @@ With a [local voice](#a-local-voice-of-your-own-optional) in the sidecar, each p
 `POST /api/voice/speak` and is played as it comes back, the next one asked for meanwhile
 (`infrastructure/speech/local-speech.ts`). A piece that fails, takes over 5 seconds or may
 not be played goes to the browser's voice with everything after it, so the voice can change
-partway but nothing is read twice.
+partway. Pieces read to their end are not repeated; one whose sound breaks off is read again
+from its beginning, so no words are lost.
 
 Without one, the browser's own voices read (the Web Speech API,
 `infrastructure/speech/browser-speech.ts`), and nothing goes to the sidecar. Only a
