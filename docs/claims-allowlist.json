@@ -43,5 +43,10 @@
     "file": "docs/clinical-research.md",
     "line-pattern": "software that gives information used to take diagnostic",
     "reason": "paraphrase of MDR Rule 11, regulatory orientation"
+  },
+  {
+    "file": "docs/response-schema.md",
+    "line-pattern": "TwinLLM doesn't diagnose, or decide about treatment, doses or medicines",
+    "reason": "the declined banner, which says what TwinLLM does not do"
   }
 ]

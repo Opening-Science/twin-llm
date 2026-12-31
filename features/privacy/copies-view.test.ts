@@ -111,7 +111,11 @@ describe("where your data lives: the view", () => {
 
   test("with personal data, the intro says what may still be plain", () => {
     expect(group(copiesView(input()), "database").intro).toContain(
-      "A row saved before encryption was switched on can still hold plain text.",
+      "A row saved before encryption was turned on may still be in plain text.",
+    );
+    // Never "your data is encrypted": ids and dates are not.
+    expect(group(copiesView(input()), "database").intro).toStartWith(
+      "Only the fields named on each line are encrypted",
     );
   });
 
@@ -155,10 +159,10 @@ describe("where your data lives: the view", () => {
   test("a failed count is said, not shown as nothing", () => {
     const view = copiesView(input({ tables: null }));
     expect(group(view, "database").remark).toBe(
-      "The tables could not be counted just now.",
+      "The tables couldn't be counted just now. Try again later.",
     );
     expect(group(view, "beyond").remark).toBe(
-      "Linked services could not be read just now.",
+      "Linked services couldn't be read just now. Try again later.",
     );
   });
 
@@ -275,7 +279,7 @@ describe("where your data lives: the view", () => {
       "Your chart choices on Your Day",
     ]);
     expect(beyond.lines[0]?.protection).toBe(
-      "Held by WHOOP under its own terms. This app cannot see, count or delete it",
+      "Held by WHOOP under its own terms. TwinLLM can't see, count or delete it",
     );
     expect(beyond.remark).toBeNull();
   });

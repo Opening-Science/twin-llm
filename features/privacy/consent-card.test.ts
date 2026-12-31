@@ -34,6 +34,7 @@ describe("ConsentCard", () => {
       createElement(ConsentCard, { view: { ...VIEW, active: null }, choices: [] }),
     );
     expect(html).toContain('type="submit"');
+    expect(html).toContain("Give consent");
     expect(html).not.toContain("hold-confirm");
   });
 });

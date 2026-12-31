@@ -99,7 +99,7 @@ describe("the panel's banners and initial state (SPEC 6)", () => {
     ).toEqual([GUIDELINE_ONLY_BANNER]);
   });
 
-  test("open with a document, folded when abstained or without one, open when declined", () => {
+  test("open with a document, folded when abstained, declined or without one", () => {
     expect(panelStartsOpen(DOC)).toBe(true);
     expect(panelStartsOpen(null)).toBe(false);
     expect(panelStartsOpen({ ...DOC, abstained: true })).toBe(false);
@@ -109,7 +109,23 @@ describe("the panel's banners and initial state (SPEC 6)", () => {
         abstained: true,
         answer_class: "declined_decision_support",
       }),
-    ).toBe(true);
+    ).toBe(false);
+  });
+
+  test("a declined answer says so once: its banner, and nothing about uncertainty", () => {
+    const declined: ResponseDocumentV1 = {
+      ...DOC,
+      abstained: true,
+      answer_class: "declined_decision_support",
+      next_step: "consult_clinician",
+      uncertainty: { ...DOC.uncertainty, level: "high", reasons: ["declined"] },
+    };
+    expect(panelBanners(declined)).toEqual([DECLINED_BANNER]);
+    const panel = content(declined, { withheld: true });
+    expect(panel.uncertaintyLevel).toBeNull();
+    expect(panel.uncertaintyReasons).toEqual([]);
+    expect(panel.uncertaintyStatement).toBeNull();
+    expect(panel.nextStep).toBeNull();
   });
 
   test("the panel exists only when there is something in it", () => {

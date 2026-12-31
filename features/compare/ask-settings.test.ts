@@ -25,8 +25,8 @@ describe("the changed-setting chips", () => {
     expect(askChips(defaults)).toEqual([]);
   });
 
-  test("the choice for answers with no lookup is in the menu; the answer carries the note", () => {
-    expect(ASK_ROW_LABELS.unchecked).toBe("Answers with no lookup");
+  test("the choice for answers without a source is in the menu; the answer carries the note", () => {
+    expect(ASK_ROW_LABELS.unchecked).toBe("Answers without a source");
     expect(UNCHECKED_NOTE).toContain("Not checked against your records");
   });
 

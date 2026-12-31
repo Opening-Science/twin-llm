@@ -99,14 +99,20 @@ const freeTextTotal = (total: RecipientTotal): string => {
     : `${formatNumber(total.freeTextFound, 0)} of ${checked} checked`;
 };
 
+/** "5", "5 (2 synthetic)", or when all are: "1 (synthetic)", "2 (both synthetic)". */
+export const eventCount = (events: number, synthetic: number): string => {
+  const count = formatNumber(events, 0);
+  if (synthetic === 0) return count;
+  if (synthetic < events) return `${count} (${formatNumber(synthetic, 0)} synthetic)`;
+  const all = events === 1 ? "" : events === 2 ? "both " : "all ";
+  return `${count} (${all}synthetic)`;
+};
+
 const recipientView = (total: RecipientTotal): RecipientView => ({
   key: `${total.direction}|${total.recipient}`,
   recipient: total.recipient,
   direction: directionLabel(total.direction),
-  events:
-    total.syntheticEvents === 0
-      ? formatNumber(total.events, 0)
-      : `${formatNumber(total.events, 0)}, ${formatNumber(total.syntheticEvents, 0)} synthetic`,
+  events: eventCount(total.events, total.syntheticEvents),
   since: formatUtcCell(total.first),
   last: formatUtcCell(total.last),
   values: formatNumber(total.refs, 0),

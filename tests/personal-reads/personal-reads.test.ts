@@ -654,6 +654,10 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
   "POST /api/vitronic/sync": { kind: "exempt", why: WRITE },
   "POST /api/vitronic/subjects": { kind: "exempt", why: WRITE },
   "PUT /api/vitronic/subjects/[subjectId]/default": { kind: "exempt", why: WRITE },
+  "DELETE /api/vitronic/subjects/[subjectId]/scans/[viatarId]": {
+    kind: "exempt",
+    why: WRITE,
+  },
   "POST /api/vitronic/subjects/[subjectId]/files": { kind: "exempt", why: WRITE },
   "POST /api/vitronic/subjects/[subjectId]/import": { kind: "exempt", why: WRITE },
   "POST /api/vitronic/subjects/[subjectId]/sync": { kind: "exempt", why: WRITE },
@@ -1204,6 +1208,7 @@ describe("locked personal data (#142)", () => {
       "DELETE /api/gbd/imports/[sha256]",
       "DELETE /api/personal-data/datasets/[id]",
       "DELETE /api/threads/[threadId]",
+      "DELETE /api/vitronic/subjects/[subjectId]/scans/[viatarId]",
       "DELETE /api/vitronic/subjects/[subjectId]/whoop",
       "GET /api/app/links",
       "GET /api/ark/status",

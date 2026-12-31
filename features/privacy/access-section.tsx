@@ -1,10 +1,15 @@
-import { ACCESS_LIMITS, ACCESS_MAIN_LIMIT, type AccessView } from "./access-view";
+import {
+  ACCESS_INCOGNITO_NOTE,
+  ACCESS_LIMITS,
+  ACCESS_MAIN_LIMIT,
+  type AccessView,
+} from "./access-view";
 
 /**
  * Customize · Privacy, "Who read your data": what the audit chain recorded
  * for the signed-in person, one line per kind of event with running totals,
  * then the latest events. Names, times and row counts only. In sight are the
- * main limit and the first kinds; the rest is folded. Server-rendered. Below
+ * main limit, what an incognito chat leaves and the first kinds; the rest is folded. Server-rendered. Below
  * 40rem each line of the totals becomes a block of label and value pairs
  * (`lab-table-stack`), so every column is read without scrolling sideways.
  */
@@ -73,11 +78,14 @@ export const AccessSection = ({ view }: Readonly<{ view: AccessView }>) => (
       Who read your data
     </h2>
     <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
-      This app&apos;s own record of what was done with your data: the event, the time and
-      how many rows, never the data itself. {ACCESS_MAIN_LIMIT}
+      TwinLLM&apos;s own record of what was done with your data: what, when and how many
+      rows. Never the data itself. {ACCESS_MAIN_LIMIT}
+    </p>
+    <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
+      {ACCESS_INCOGNITO_NOTE}
     </p>
     <details className="setup-disclosure mt-3">
-      <summary>What else this record does not show</summary>
+      <summary>What else this record can&apos;t show</summary>
       <ul className="text-muted-foreground mt-2 flex max-w-2xl list-disc flex-col gap-1 pl-5 text-sm">
         {ACCESS_LIMITS.map((limit) => (
           <li key={limit}>{limit}</li>
@@ -88,16 +96,13 @@ export const AccessSection = ({ view }: Readonly<{ view: AccessView }>) => (
       <p className="mt-4 text-sm">Nothing has been recorded for you yet.</p>
     ) : (
       <>
-        <Totals rows={view.totals} caption="Running totals per kind of event" />
+        <Totals rows={view.totals} caption="Totals by kind of event" />
         {view.moreTotals.length === 0 ? null : (
           <details className="setup-disclosure mt-3">
             <summary>
               More kinds of event ({view.moreTotals.length}): {view.moreGroups}
             </summary>
-            <Totals
-              rows={view.moreTotals}
-              caption="Running totals, more kinds of event"
-            />
+            <Totals rows={view.moreTotals} caption="Totals, other kinds of event" />
           </details>
         )}
         <details className="setup-disclosure mt-3">
