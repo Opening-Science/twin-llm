@@ -41,7 +41,7 @@ export const HelpCard = ({
     <section
       ref={card}
       aria-label="Where to get help"
-      className="surface scroll-mt-16 p-5"
+      className="surface max-w-[35rem] scroll-mt-16 p-3"
     >
       <HelpBody kind={kind} />
       <p className="text-muted-foreground mt-3 text-sm">{notSentNote(stays)}</p>

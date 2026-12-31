@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { notSentNote } from "@/infrastructure/crisis-help";
+import { HELP_COPY, notSentNote } from "@/infrastructure/crisis-help";
+import { HelpBody } from "@/infrastructure/ui-kit/help-body";
 
 import { HelpCard } from "./help-card";
 import { helpBeforeSending } from "./use-conversation";
@@ -27,6 +28,27 @@ describe("the help card", () => {
       expect(html.match(/<button/g)).toHaveLength(1);
       expect(html).toContain("New chat");
     }
+  });
+});
+
+describe("a row of the help card", () => {
+  test("is one link: the number and whom it reaches, with the same spoken name", () => {
+    const html = renderToStaticMarkup(createElement(HelpBody, { kind: "crisis" }));
+    const rows = html.match(/<li>.*?<\/li>/g) ?? [];
+    expect(rows).toHaveLength(HELP_COPY.crisis.lines.length);
+    HELP_COPY.crisis.lines.forEach((line, i) => {
+      const row = rows[i] ?? "";
+      expect(row).toMatch(/^<li><a [^>]*>.*<\/a><\/li>$/);
+      expect(row).toContain(`href="tel:${line.number}"`);
+      expect(row).toContain(`aria-label="Call ${line.number}, ${line.who}"`);
+      expect(row.replace(/<[^>]+>/g, "")).toBe(`${line.number}${line.who}`);
+    });
+  });
+
+  test("follows the width of its box, and fills it", () => {
+    const html = renderToStaticMarkup(createElement(HelpBody, { kind: "crisis" }));
+    // A size container takes no width from its words, so it must be told to fill.
+    expect(html).toMatch(/^<div role="alert" class="@container [^"]*w-full/);
   });
 });
 
