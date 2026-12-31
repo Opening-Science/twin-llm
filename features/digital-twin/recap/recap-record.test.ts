@@ -66,7 +66,7 @@ describe("the entry on the server", () => {
     ]);
   });
 
-  test("says shared, hidden numbers, a walk and synthetic data", async () => {
+  test("says the share menu opened, hidden numbers, a walk and synthetic data", async () => {
     const rows: Disclosure[] = [];
     const run = handler({ dataMode: () => "synthetic" }, rows);
     await run(post({ ...PICTURE, way: "share", numbers: false, route: true }));
@@ -81,9 +81,9 @@ describe("the entry on the server", () => {
       ]),
     ).toEqual([
       [
-        "share sheet",
+        "share menu",
         "card",
-        "shared",
+        "share menu opened",
         ["wearable summary without numbers", "walk route"],
         true,
       ],
@@ -168,7 +168,7 @@ describe("the share sheet", () => {
 
   test("stays closed when the entry fails", async () => {
     const { steps, share, open } = setup();
-    expect(await share(file(), fails, open)).toBe("failed");
+    expect(await share(file(), fails, open)).toBe("notRecorded");
     expect(steps).toEqual([]);
   });
 

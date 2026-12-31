@@ -116,7 +116,7 @@ const ACCENT_TOKEN: Readonly<Record<RecapAccent, string>> = {
 };
 
 type Press = { x: number; y: number; timer: number; held: boolean };
-type Saving = "idle" | "busy" | "done" | "copied" | "failed" | "notSaved";
+type Saving = "idle" | "busy" | "done" | "copied" | "failed" | "notSaved" | "notShared";
 
 export const RecapStory = ({
   recap,
@@ -511,6 +511,8 @@ export const RecapStory = ({
         navigator.share({ files: [one], title: COPY.title }),
       ).then((result) => {
         if (result === "failed") failed();
+        if (result === "notRecorded") setSaving("notShared");
+        if (result === "shared" || result === "closed") setSaving("idle");
       });
       return;
     }
@@ -720,7 +722,9 @@ export const RecapStory = ({
                           ? COPY.copied
                           : saving === "failed"
                             ? COPY.shareFailed
-                            : COPY.shareCard}
+                            : saving === "notShared"
+                              ? COPY.notShared
+                              : COPY.shareCard}
                     </button>
                   </div>
                 </div>

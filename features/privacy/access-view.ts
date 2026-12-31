@@ -126,6 +126,7 @@ export const ACCESS_INCOGNITO_NOTE =
 export const ACCESS_LIMITS: readonly string[] = [
   "Only what happened under your sign-in is listed, so a read of your data under another sign-in isn't. A tool the model ran in your chat is listed, even when it read other people's records.",
   "When a chat question is refused before it starts, your wearable summary may be read without an entry. No model gets it.",
+  "For a Twin Recap picture you share, it can't show which app you picked, or whether you closed the menu without sharing.",
   "Version 0.1.0 kept no list of what left this computer, so a world disease figures lookup asked for then may have been sent.",
   "The record can be checked for entries that were changed or removed. It can't yet be proven complete.",
 ];
@@ -244,7 +245,7 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
   "disclosure.recap-picture": {
     group: "Sent",
     who: PERSON,
-    what: "Twin Recap picture saved or shared",
+    what: "Twin Recap picture saved or opened to share",
   },
   // The one disclosure that comes in.
   "disclosure.ark-release": {

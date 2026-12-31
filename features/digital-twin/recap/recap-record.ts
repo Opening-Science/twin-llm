@@ -55,7 +55,7 @@ export const savePicture = async (
   return true;
 };
 
-export type ShareResult = "shared" | "closed" | "failed" | "busy";
+export type ShareResult = "shared" | "closed" | "failed" | "notRecorded" | "busy";
 
 const errorNamed = (error: unknown, name: string): boolean =>
   error instanceof DOMException && error.name === name;
@@ -77,8 +77,15 @@ export const createPictureShare = () => {
     if (busy) return "busy";
     busy = true;
     try {
-      if (recorded !== file) await record(file.size);
-      recorded = file;
+      if (recorded !== file) {
+        recorded = null;
+        try {
+          await record(file.size);
+        } catch {
+          return "notRecorded";
+        }
+        recorded = file;
+      }
       await open(file);
       recorded = null;
       return "shared";

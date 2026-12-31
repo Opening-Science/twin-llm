@@ -30,9 +30,10 @@ export const recapPictureDisclosure = (
   actor,
   sessionId,
   kind: "recap-picture",
-  recipient: picture.way === "share" ? "share sheet" : "picture file",
+  recipient: picture.way === "share" ? "share menu" : "picture file",
   target: picture.picture,
-  purpose: picture.way === "share" ? "shared" : "saved",
+  // Written before the menu opens, so it cannot say the picture was shared.
+  purpose: picture.way === "share" ? "share menu opened" : "saved",
   categories: [
     picture.numbers ? CATEGORY.wearable : CATEGORY.wearableWords,
     ...(picture.route ? [CATEGORY.route] : []),
