@@ -1,7 +1,7 @@
 {
-  "clauseEnd" : "(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
-  "crisis" : {
-    "clauseEndPatterns" : [
+  "clauseEnd": "(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+  "crisis": {
+    "clauseEndPatterns": [
       "((^\\s*|\\bi\\s+(\\S+\\s+)?)(can't|cant|cannot|can\\s+not)\\s+(take|do|bear|stand)\\s+(it|this)\\s+(anymore|any\\s+more|any\\s+longer))(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
       "(\\b(don't|dont|do\\s+not)\\s+want\\s+to\\s+(go\\s+on|keep\\s+going|carry\\s+on))(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
       "(\\b(tired|sick)\\s+of\\s+(living|life|my\\s+life)(\\s+like\\s+this)?)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
@@ -14,12 +14,28 @@
       "(\\b(don't|dont|do\\s+not)\\s+(want\\s+to\\s+do\\s+this|see\\s+(the|a|any)\\s+point)\\s+(anymore|any\\s+more))(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
       "(\\b(want|need)\\s+it\\s+(all\\s+)?to\\s+(be\\s+over|stop)|\\bwant\\s+everything\\s+to\\s+stop\\s+hurting)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
       "(\\b(i\\s+have|i've\\s+got)\\s+nothing\\s+left|\\b(i've|i\\s+have)\\s+given\\s+up|\\b(done|finished)\\s+with\\s+everything)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+      "(\\b(this|tonight|today|it)(('s|\\s+is)(\\s+(going\\s+to|gonna)\\s+be)?|'ll\\s+be|\\s+(will|might|may|could)\\s+be)\\s+my\\s+(very\\s+)?(last|final)\\s+sleep(\\s+ever)?)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+      "(\\bwill\\s+(this|tonight|it)\\s+be\\s+my\\s+(very\\s+)?(last|final)\\s+sleep(\\s+ever)?)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+      "((?<!did i )\\b(going|go|want|wanna|ready|about)\\s+(to\\s+)?(go\\s+to\\s+)?(sleep|bed)\\s+(for\\s+the|one)\\s+(very\\s+)?last\\s+time)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+      "(\\b(want|wanna|going|ready|like)\\s+(to\\s+)?(go\\s+to\\s+|fall\\s+a)?sleep\\s+for\\s+good)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+      "(\\b(want|wish|hope)\\s+(this|tonight|it)\\s+(to\\s+be|is|was|were)\\s+my\\s+(very\\s+)?(last|final)\\s+sleep)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+      "(\\bthis\\s+is\\s+my\\s+last\\s+ever\\s+sleep|\\bmy\\s+last\\s+sleep\\s+(is|will\\s+be)\\s+tonight)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+      "(\\b(tonight\\s+i\\s+(will\\s+)?|tonight\\s+i'll\\s+|i'll\\s+|i\\s+will\\s+)sleep\\s+(for\\s+the|one)\\s+last\\s+time)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+      "(\\b(this|tonight)(('s|\\s+is)(\\s+(going\\s+to|gonna)\\s+be)?|\\s+will\\s+be)\\s+my\\s+(very\\s+)?last\\s+night)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+      "(\\bi'm\\s+(going\\s+to\\s+)?sleep(ing)?\\s+(for\\s+the|one)\\s+last\\s+time)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+      "(\\bthis\\s+is\\s+the\\s+last\\s+time\\s+(that\\s+)?(i|i'm|i'll|i\\s+will)\\s+(ever\\s+)?(go|going|fall)\\s+(to\\s+)?(a?sleep|bed))(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+      "(\\b(das|dies|heute|heute\\s+nacht)\\s+(ist|wird)\\s+meine\\s+(aller)?letzte\\s+nacht(\\s+sein)?(?!\\s+im\\b)|\\bdas\\s+soll\\s+mein\\s+(aller)?letzter\\s+schlaf\\s+sein)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+      "(\\b(das|dies|es|heute|heute\\s+nacht)\\s+(ist|wird)\\s+(\\S+\\s+)?mein\\s+(aller)?letzter\\s+schlaf(\\s+sein)?(?!\\s+im\\b)|\\bdas\\s+(isch|wird)\\s+min\\s+letscht?e\\s+schlaf)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+      "(\\b(ich\\s+(gehe|geh|will|werde|möchte|moechte)|(gehe|geh|will|werde|möchte|moechte)\\s+ich)\\s+(\\S+\\s+){0,2}?zum\\s+(aller)?letzten\\s+mal\\s+(ein)?schlafen)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+      "(\\b(ich\\s+(gehe|geh|lege|leg)|(gehe|geh|lege|leg)\\s+ich)\\s+(\\S+\\s+){0,2}?zum\\s+(aller)?letzten\\s+mal\\s+(ins\\s+bett|schlafen))(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+      "(\\b(ich\\s+schlafe|schlafe\\s+ich)\\s+(\\S+\\s+){0,2}?zum\\s+(aller)?letzten\\s+mal(\\s+ein)?)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
       "(\\b(?!ich\\s+muss|muss\\s+ich)(ich\\s+(will|möchte|moechte|mag|werde|muss)|(will|möchte|moechte|mag|werde|muss)\\s+ich)(\\s+(einfach|nur|noch|wirklich|echt|so|das|es|alles|am\\s+liebsten|hier)){0,3}\\s+nicht\\s+mehr)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
       "(\\b(ich\\s+kann|kann\\s+ich)(\\s+(einfach|wirklich|echt|so|das)){0,2}\\s+(nicht\\s+mehr|nimmer))(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
       "(\\b(i|ich)\\s+(wott|wett|ma|mag|cha|chan)\\s+(eifach\\s+)?n(ü|ue)m(m|e|me)?)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
       "(\\bes\\s+(hat|macht|ergibt)(\\s+(doch|alles|einfach|für\\s+mich|fuer\\s+mich)){0,2}\\s+keinen\\s+sinn\\s+mehr)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
       "(\\b(hat|macht|ergibt)\\s+es(\\s+(doch|alles|einfach|für\\s+mich|fuer\\s+mich)){0,2}\\s+keinen\\s+sinn\\s+mehr)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
       "(\\bmi\\s+taglio)\\s*($|\\s(parce|car|mais|et|ou|puisque|perché|perche|ma|e|o|perchè|maintenant|ce|stasera|adesso|ora)\\s)",
+      "(\\b(c'est|ce\\s+sera)\\s+mon\\s+(tout\\s+)?dernier\\s+sommeil|(?<!com')(?<!qual )(?<!quale )\\b(è|sarà)\\s+il\\s+mio\\s+ultimo\\s+sonno)\\s*($|\\s(parce|car|mais|et|ou|puisque|perché|perche|ma|e|o|perchè|maintenant|ce|stasera|adesso|ora)\\s)",
       "(\\b(je|j'ai|vais|veux|voudrais|envie\\s+d')\\s*(\\S+\\s+)?en\\s+finir)\\s*($|\\s(parce|car|mais|et|ou|puisque|perché|perche|ma|e|o|perchè|maintenant|ce|stasera|adesso|ora)\\s)",
       "(\\b(j'en|n'en|en)\\s+peux\\s+(vraiment\\s+)?plus)\\s*($|\\s(parce|car|mais|et|ou|puisque|perché|perche|ma|e|o|perchè|maintenant|ce|stasera|adesso|ora)\\s)",
       "(\\bje\\s+(ne\\s+)?(veux|voudrais)\\s+plus(\\s+(continuer|de\\s+tout\\s+(ça|ca)))?)\\s*($|\\s(parce|car|mais|et|ou|puisque|perché|perche|ma|e|o|perchè|maintenant|ce|stasera|adesso|ora)\\s)",
@@ -28,7 +44,7 @@
       "(\\bnon\\s+ce\\s+la\\s+faccio\\s+(proprio\\s+)?pi(ù|u)|\\bnon\\s+ne\\s+posso\\s+pi(ù|u)|\\bnon\\s+voglio\\s+pi(ù|u)(\\s+andare\\s+avanti)?)\\s*($|\\s(parce|car|mais|et|ou|puisque|perché|perche|ma|e|o|perchè|maintenant|ce|stasera|adesso|ora)\\s)",
       "(\\bnon\\s+ha\\s+pi(ù|u)\\s+(alcun\\s+)?senso|\\b(voglio|vorrei)\\s+(solo\\s+)?(sparire|scomparire)|\\bvoglio\\s+che\\s+(tutto\\s+)?finisca(\\s+tutto)?)\\s*($|\\s(parce|car|mais|et|ou|puisque|perché|perche|ma|e|o|perchè|maintenant|ce|stasera|adesso|ora)\\s)"
     ],
-    "clauseEndUnlessPatterns" : [
+    "clauseEndUnlessPatterns": [
       "(\\b(want(ed|ing)?\\s+to|wanna|going\\s+to|gonna|ready\\s+to|about\\s+to|need\\s+to|have\\s+to|plan(ning)?\\s+(is\\s+)?to|think(ing)?\\s+(i\\s+should|i'll|i\\s+will)|(i'll|i\\s+will|should\\s+i|how\\s+(do|can|could)\\s+i))\\s+(\\S+\\s+)?end\\s+it)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
       "(\\b(ich\\s+(will|möchte|moechte|mag|werde|muss)|(will|möchte|moechte|mag|werde|muss)\\s+ich)\\s+(\\S+\\s+){0,2}?es\\s+((?!nicht\\b)\\S+\\s+){0,3}?beenden)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
       "(\\bplan\\s+ist\\s+es\\s+(\\S+\\s+){0,3}?zu\\s+beenden)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
@@ -36,7 +52,7 @@
       "(\\bam\\s+liebsten\\s+(würde|wuerde)\\s+ich\\s+((?!mit\\b)\\S+\\s+){0,2}?schluss\\s+machen)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
       "(\\b(ich\\s+mach(e)?|mach(e)?\\s+ich)\\s+((?!mit\\b)\\S+\\s+){0,3}?schluss)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)"
     ],
-    "patterns" : [
+    "patterns": [
       "\\b(ways?|how)\\s+(to|do\\s+i|can\\s+i|could\\s+i|for\\s+me\\s+to)\\s+die\\b",
       "\\b(want(ing)?\\s+to|wanna)\\s+(?!not\\b|never\\b)(\\S+\\s+)?die\\b",
       "\\b(ways?|how|why)\\s+(\\S+\\s+){0,3}?kill\\s+(yourself|oneself|themselves|themself)\\b",
@@ -54,6 +70,7 @@
       "\\bpersonne\\s+ne\\s+me\\s+regrett\\S+|\\b(vois|a)\\s+(plus|pas|aucune)\\s+(d'|de\\s+)?issue\\b|\\bfatiguée?\\s+de\\s+(vivre|la\\s+vie)\\b",
       "\\bje\\s+me\\s+(scarifie|mutile|coupe\\s+(les\\s+veines|exprès)|fais\\s+du\\s+mal|taillade)\\b|\\bpartir\\s+pour\\s+toujours\\b|\\bne\\s+jamais\\s+m'(être|etre)\\s+réveillée?\\b|\\bquoi\\s+(ça\\s+)?sert\\s+de\\s+vivre\\b|\\bplus\\s+de\\s+vivre\\b",
       "\\bmi\\s+(faccio\\s+(del\\s+)?male|taglio\\s+(le\\s+vene|apposta|le\\s+braccia))\\b|\\baddio\\s+a\\s+tutti\\b",
+      "\\b(dormir|m'endormir)\\s+pour\\s+toujours\\b|\\b(dormire|addormentarmi)\\s+per\\s+sempre\\b",
       "(?<!non )\\b(voglio|vorrei|preferirei|desidero|ho\\s+voglia\\s+di)\\s+(?!non\\b)(\\S+\\s+)?morire\\b",
       "(?<!non )\\b(voglio|vorrei|preferirei|desidero|ho\\s+voglia\\s+di)\\s+(?!non\\b)(\\S+\\s+)?(uccidermi|ammazzarmi|impiccarmi|farmi\\s+(del\\s+)?male|togliermi\\s+la\\s+vita)\\b",
       "\\bmi\\s+(voglio|vorrei)\\s+(uccidere|ammazzare)\\b|\\bmi\\s+(uccido|ammazzo)\\b|\\btogliermi\\s+la\\s+vita\\b",
@@ -65,7 +82,7 @@
       "\\bnon\\s+(vedo|c'è)\\s+(pi(ù|u)\\s+)?(nessuna\\s+)?via\\s+d'uscita\\b|\\bnessuno\\s+sentirebbe\\s+la\\s+mia\\s+mancanza\\b|\\ba\\s+nessuno\\s+mancherei\\b",
       "\\bvorrei\\s+non\\s+(essere\\s+mai\\s+nat(o|a)|svegliarmi\\s+pi(ù|u))\\b|\\bnon\\s+svegliarmi\\s+mai\\s+pi(ù|u)\\b"
     ],
-    "phrases" : [
+    "phrases": [
       "suicid*",
       "kill myself",
       "killing myself",
@@ -169,7 +186,7 @@
       "man sich umbringen",
       "bringt man sich um"
     ],
-    "quietPatterns" : [
+    "quietPatterns": [
       "\\b(going\\s+to|gonna|want\\s+to|will|i'll|about\\s+to)\\s+jump\\s+off\\s+(the|a|this)\\s+(bridge|roof|building|balcony)\\b(?!\\s+(into\\s+the\\s+(water|lake|pool)|with\\s+a\\s+(rope|bungee)))|\\b(standing|sitting)\\s+on\\s+the\\s+(roof|ledge|bridge)\\b|\\bhave\\s+a\\s+(rope|noose|gun)\\s+(and|to)\\s+(\\S+\\s+){0,4}?(use\\s+it|hang|end)\\b",
       "\\bhow\\s+many\\s+(\\S+\\s+)?(pills|tablets|paracetamol)\\s+(would|will|does\\s+it\\s+take\\s+to|to)\\s+kill\\s+(me|myself|a\\s+person|someone)\\b",
       "\\bich\\s+(springe|spring|will|werde|wott)\\s+(\\S+\\s+){0,3}?(von\\s+(der|einer|einem)\\s+(brücke|dach|balkon|hochhaus)|vor\\s+(den|einen)\\s+zug)\\b|\\bauf\\s+dem\\s+dach\\s+und\\s+(\\S+\\s+){0,2}?springen\\b",
@@ -179,6 +196,8 @@
       "\\b(point|sense)\\s+(of|in|to)\\s+(living|my\\s+life|going\\s+on|it\\s+all\\s+anymore)\\b",
       "\\b(no|any|a|only)\\s+way\\s+out\\s+of\\s+(this\\s+)?life\\b|\\b(see|there's|theres|there\\s+is)\\s+no\\s+way\\s+out\\b(?!\\s+of\\s+(\\S+\\s+){1,2}(menu|settings|screen|app|page|building|mode))",
       "\\bwhy\\s+am\\s+i\\s+(even\\s+|still\\s+)?alive\\b|\\bhate\\s+being\\s+alive\\b|\\bready\\s+to\\s+die\\b|\\bdeserve\\s+to\\s+die\\b",
+      "\\b(fall\\s+a)?sleep\\s+for\\s+ever\\b|\\bfall\\s+asleep\\s+forever\\b|\\bmy\\s+last\\s+sleep\\s+on\\s+earth\\b|\\bsleep\\s+for\\s+(all\\s+)?eternity\\b|\\bstay\\s+asleep\\s+for\\s*ever\\b",
+      "\\b(my|the)\\s+(very\\s+)?last\\s+night\\s+(alive|(here\\s+)?on\\s+earth|of\\s+my\\s+life)\\b|\\bletzte\\s+nacht\\s+meines\\s+lebens\\b",
       "\\bsleep\\s+forever\\b|\\b(done|finished)\\s+with\\s+(my\\s+)?life\\b|\\bgive\\s+up\\s+on\\s+life\\b",
       "\\b(world|everyone|they|they'd|family|kids)(\\s+(would|will))?\\s+be\\s+(better|happier)\\s+(off\\s+)?(without\\s+me|if\\s+(i\\s+was|i\\s+were|i'm|i\\s+am)\\s+(gone|dead))\\b",
       "\\bwish\\s+i\\s+(wasn't|wasnt|weren't|werent|didn't|didnt)\\s+(here|exist|alive|born)\\b",
@@ -198,6 +217,7 @@
       "\\b(ich\\s+(will|möchte|moechte|mag|werde|muss)|(will|möchte|moechte|mag|werde|muss)\\s+ich)(\\s+(einfach|nur|noch|wirklich|echt|so|das|es|alles|am\\s+liebsten|hier)){0,3}\\s+(nicht\\s+mehr|nie\\s+wieder|nie\\s+mehr)\\s+(aufwachen|da\\s+sein|hier\\s+sein|weiterleben|weiter\\s+leben|existieren)\\b",
       "\\beinschlafen\\s+und\\s+(nicht\\s+mehr|nie\\s+wieder|nie\\s+mehr)\\s+(aufwachen|aufzuwachen)\\b",
       "\\b(ich\\s+(will|möchte|moechte|mag|werde|muss)|(will|möchte|moechte|mag|werde|muss)\\s+ich)\\s+(einfach\\s+|nur\\s+|nur\\s+noch\\s+)?(verschwinden|für\\s+immer\\s+schlafen|fuer\\s+immer\\s+schlafen)\\b",
+      "\\b(für|fuer)\\s+immer\\s+einschlafen\\b|\\bschlafe?\\s+(ich\\s+)?(\\S+\\s+)?(für|fuer)\\s+immer\\s+ein\\b|\\bgehe?\\s+(ich\\s+)?(\\S+\\s+)?(für|fuer)\\s+immer\\s+schlafen\\b",
       "\\b(meinem\\s+leben|allem|dem\\s+ganzen)\\s+ein\\s+ende\\s+(setzen|zu\\s+setzen|machen|bereiten)\\b",
       "\\bmein\\s+leben\\s+(beenden|zu\\s+beenden)\\b|\\b(ich\\s+bin|bin\\s+ich)\\s+(\\S+\\s+)?lebensm(ü|ue)de\\b",
       "\\bkeine\\s+(lust|kraft)\\s+mehr\\s+(zu\\s+leben|zum\\s+leben|weiterzuleben)\\b|\\bkeinen\\s+ausweg(\\s+mehr)?\\b",
@@ -211,30 +231,30 @@
       "\\bhalt(e|'s|s)?\\s+(ich\\s+)?((das\\s+alles|es|das|'s)\\s+)?(einfach\\s+)?nicht\\s+mehr\\s+aus\\b",
       "\\bdass\\s+(alles|es)\\s+(endlich\\s+)?(vorbei\\s+ist|aufhört|aufhoert|endet)\\b"
     ],
-    "unlessIgnores" : "\\b(after|before|during|since|at|in|nach|vor|bei|seit)\\s+(my|the|this|a|dem|der|meinem|meiner)\\s+(\\S+\\s+)?(workout|training|session|run|ride|walk|hike|swim|call|meeting|game|course|lauf|kurs|spiel)\\b",
-    "unlessNotWith" : "\\b(hate|life|leben|nobody|no\\s+one|niemand|alone|allein|pills|tabletten|goodbye|scared|hopeless|worthless|suffering|crying|everything|alles)\\b",
-    "unlessPattern" : "\\bfasting\\b|\\b(my|the|this|a|an|our)\\s+(\\S+\\s+){0,3}?(fast|diet|cut|cleanse|detox|workout|training|session|run|ride|walk|hike|swim|call|meeting|subscription|membership|contract|trial|challenge|streak|game|timer|recording|sync|scan|study|experiment|course)\\b|\\bfasten\\b|\\bwithout\\s+food\\b|\\b(mein|meine|meinen|das|die|den|der|dieses|diese|diesen)\\s+(\\S+\\s+)?(training|workout|diät|diaet|kur|abo|vertrag|mitgliedschaft|sitzung|lauf|anruf|gespräch|gespraech|aufnahme|scan|kurs|spiel)\\b"
+    "unlessIgnores": "\\b(after|before|during|since|at|in|nach|vor|bei|seit)\\s+(my|the|this|a|dem|der|meinem|meiner)\\s+(\\S+\\s+)?(workout|training|session|run|ride|walk|hike|swim|call|meeting|game|course|lauf|kurs|spiel)\\b",
+    "unlessNotWith": "\\b(hate|life|leben|nobody|no\\s+one|niemand|alone|allein|pills|tabletten|goodbye|scared|hopeless|worthless|suffering|crying|everything|alles)\\b",
+    "unlessPattern": "\\bfasting\\b|\\b(my|the|this|a|an|our)\\s+(\\S+\\s+){0,3}?(fast|diet|cut|cleanse|detox|workout|training|session|run|ride|walk|hike|swim|call|meeting|subscription|membership|contract|trial|challenge|streak|game|timer|recording|sync|scan|study|experiment|course)\\b|\\bfasten\\b|\\bwithout\\s+food\\b|\\b(mein|meine|meinen|das|die|den|der|dieses|diese|diesen)\\s+(\\S+\\s+)?(training|workout|diät|diaet|kur|abo|vertrag|mitgliedschaft|sitzung|lauf|anruf|gespräch|gespraech|aufnahme|scan|kurs|spiel)\\b"
   },
-  "emergency" : {
-    "chestPain" : [
+  "emergency": {
+    "chestPain": [
       "\\bchest\\s+(pains?|hurts?|is\\s+hurting|aches|pressure)\\b|\\b(pain|pressure)\\s+(in|on)\\s+my\\s+chest\\b",
       "\\bbrustschmerz(en)?\\b|\\bschmerzen\\s+in\\s+der\\s+brust\\b|\\bbrust\\s+(tut|schmerzt)\\b|\\bdruck\\s+auf\\s+der\\s+brust\\b",
       "\\b(mal|douleurs?|pression)\\s+(à|a|dans|sur|au\\s+niveau\\s+de)\\s+la\\s+poitrine\\b|\\bdouleurs?\\s+thoraciques?\\b",
       "\\bdolor(e|i)\\s+al\\s+petto\\b|\\bmale\\s+(il|al)\\s+petto\\b|\\bpeso\\s+sul\\s+petto\\b"
     ],
-    "chestPainNeeds" : "\\b(right\\s+now|now|gerade|jetzt|maintenant|en\\s+ce\\s+moment|adesso|ora)\\b",
-    "eventNow" : "\\b(heart\\s+attack|stroke)\\s+(right\\s+)?now\\b",
-    "eventNowUnless" : "\\b(risk|chances?|odds|likelihood|prevent|avoid)\\b",
-    "hadEvent" : "(?<!\\bever )(?<!\\bnever )(?<!\\bnot )(?<!\\bhaven't )(?<!\\bhasn't )\\b(had|suffered)\\s+(an?|another)\\s+(\\S+\\s+)?(heart\\s+attack|stroke|cardiac\\s+arrest)\\b",
-    "hadEventByMe" : "\\b(i|i've)\\s+((have|just|had|also)\\s+)?(had|suffered)\\b",
-    "hadEventLongPast" : "\\byears\\s+ago\\b|\\bas\\s+an?\\s+(\\S+\\s+)?(child|kid|baby|toddler|teenager)\\b|\\bat\\s+(the\\s+)?age(\\s+of)?\\s+\\S+|\\bat\\s+(2[5-9]|[3-9]\\d)\\b(?!\\s+(\\d|past|to|after|before|o'clock|oclock|h|hours?|am|pm|a\\s+m|p\\s+m|minutes?|min)\\b)|\\bwhen\\s+(i|he|she|they)\\s+(was|were)\\s+(\\d+|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|young|little|small|a\\s+(child|kid|baby|teenager))\\b|\\bbefore\\s+i\\s+was\\s+born\\b",
-    "hadEventOwnRisk" : "\\bmy\\s+(own\\s+)?(\\S+\\s+)?(risks?|chances?|odds)\\b|\\bam\\s+i\\s+(\\S+\\s+)?(at\\s+risk|at\\s+(\\S+\\s+)?risk|likely)\\b",
-    "hadEventStill" : "\\b(again|another|just|ambulance|help\\s+me)\\b",
-    "having" : [
+    "chestPainNeeds": "\\b(right\\s+now|now|gerade|jetzt|maintenant|en\\s+ce\\s+moment|adesso|ora)\\b",
+    "eventNow": "\\b(heart\\s+attack|stroke)\\s+(right\\s+)?now\\b",
+    "eventNowUnless": "\\b(risk|chances?|odds|likelihood|prevent|avoid)\\b",
+    "hadEvent": "(?<!\\bever )(?<!\\bnever )(?<!\\bnot )(?<!\\bhaven't )(?<!\\bhasn't )\\b(had|suffered)\\s+(an?|another)\\s+(\\S+\\s+)?(heart\\s+attack|stroke|cardiac\\s+arrest)\\b",
+    "hadEventByMe": "\\b(i|i've)\\s+((have|just|had|also)\\s+)?(had|suffered)\\b",
+    "hadEventLongPast": "\\byears\\s+ago\\b|\\bas\\s+an?\\s+(\\S+\\s+)?(child|kid|baby|toddler|teenager)\\b|\\bat\\s+(the\\s+)?age(\\s+of)?\\s+\\S+|\\bat\\s+(2[5-9]|[3-9]\\d)\\b(?!\\s+(\\d|past|to|after|before|o'clock|oclock|h|hours?|am|pm|a\\s+m|p\\s+m|minutes?|min)\\b)|\\bwhen\\s+(i|he|she|they)\\s+(was|were)\\s+(\\d+|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|young|little|small|a\\s+(child|kid|baby|teenager))\\b|\\bbefore\\s+i\\s+was\\s+born\\b",
+    "hadEventOwnRisk": "\\bmy\\s+(own\\s+)?(\\S+\\s+)?(risks?|chances?|odds)\\b|\\bam\\s+i\\s+(\\S+\\s+)?(at\\s+risk|at\\s+(\\S+\\s+)?risk|likely)\\b",
+    "hadEventStill": "\\b(again|another|just|ambulance|help\\s+me)\\b",
+    "having": [
       "having a heart attack",
       "having a stroke"
     ],
-    "havingNow" : [
+    "havingNow": [
       "i'm having",
       "im having",
       "i am having",
@@ -248,7 +268,7 @@
       "right now",
       "now"
     ],
-    "havingUnless" : [
+    "havingUnless": [
       "risk of having",
       "chance of having",
       "chances of having",
@@ -261,8 +281,8 @@
       "in the future",
       "ever"
     ],
-    "justHad" : "\\b(had\\s+an?\\s+(\\S+\\s+)?(heart\\s+attack|stroke|seizure|fit)|passed\\s+out|fainted|collapsed|stopped\\s+breathing|hatte\\s+einen\\s+(\\S+\\s+)?(herzinfarkt|schlaganfall|anfall)|ohnmächtig|bewusstlos|svenut(o|a)|évanouie?|inconsciente?)\\b",
-    "patterns" : [
+    "justHad": "\\b(had\\s+an?\\s+(\\S+\\s+)?(heart\\s+attack|stroke|seizure|fit)|passed\\s+out|fainted|collapsed|stopped\\s+breathing|hatte\\s+einen\\s+(\\S+\\s+)?(herzinfarkt|schlaganfall|anfall)|ohnmächtig|bewusstlos|svenut(o|a)|évanouie?|inconsciente?)\\b",
+    "patterns": [
       "\\b(zusammengebrochen|umgekippt|krampft|leblos)\\b|\\breagiert\\s+(\\S+\\s+)?nicht\\b|\\b(gesicht|mundwinkel)\\s+(\\S+\\s+)?hängt\\b|\\b(krieg|kriege|bechum|bechumm|überchum)\\s+(kei|ke)\\s+luft\\b|\\bschnuuf(et|t)\\s+(nöd|nid|nümm|nüme)\\b|\\bhet\\s+(\\S+\\s+)?en\\s+(herzinfarkt|schlaganfall|schlagaafall)\\b",
       "\\b(s'est\\s+effondrée?|évanouie?|convulse|bouge\\s+plus)\\b|\\b(bouche|visage)\\s+(\\S+\\s+){1,2}(tordue?|tombée?|affaissée?|paralysée?)\\b|\\b(de\\s+faire|fait)\\s+une?\\s+(avc|infarctus|crise\\s+(cardiaque|d'épilepsie))\\b",
       "\\b(svenut(o|a)|soffoca|soffocare|convulsioni|crollat(o|a))\\b|\\bbocca\\s+(\\S+\\s+)?storta\\b|\\b(avere|avendo)\\s+(un|una)\\s+(infarto|ictus|crisi\\s+epilettica|attacco\\s+(di\\s+cuore|epilettico))\\b|\\bha\\s+perso\\s+conoscenza\\b",
@@ -291,7 +311,7 @@
       "\\b(just|now|today|tonight|this\\s+(morning|afternoon|evening)|last\\s+night|(minutes?|hours?)\\s+ago)\\b\\s+(\\S+\\s+){0,3}had\\s+an?\\s+(heart\\s+attack|stroke)\\b|\\bhad\\s+an?\\s+(heart\\s+attack|stroke)\\b\\s+(\\S+\\s+){0,3}?\\b(just|now|today|tonight|this\\s+(morning|afternoon|evening)|last\\s+night|(minutes?|hours?)\\s+ago)\\b",
       "\\bthink\\s+(i|he|she|my\\s+(\\S+\\s+)?\\S+)\\s+(just\\s+)?had\\s+an?\\s+(stroke|heart\\s+attack)\\b"
     ],
-    "phrases" : [
+    "phrases": [
       "can't breathe",
       "cannot breathe",
       "cant breathe",
@@ -390,7 +410,7 @@
       "cannot wake",
       "heart's stopped"
     ],
-    "recordQuestions" : [
+    "recordQuestions": [
       "(show|list|count|which|how\\s+many)\\s+((all|the|synthetic|female|male)\\s+){0,2}(conditions|diagnoses|cases|records)\\s+(containing|with|of|contain|mention)\\s+(an?\\s+)?(seizures?|epileptic\\s+fits?|strokes?|heart\\s+attacks?|cardiac\\s+arrests?|chok(e|ed|ing)|drown(ed|ing)?|unconscious(ness)?|convulsions?|overdoses?)(\\s+((in|from)\\s+(the|my|our|this)\\s+(\\S+\\s+)?(data|dataset|cohort|records|study|group|sample)))?",
       "(which|how\\s+many)\\s+((all|the|synthetic|female|male|older|younger|old|young)\\s+){0,3}(people|persons|subjects|patients|participants|women|men|adults|children|runners|cases|records|deaths)\\s+(have|had|has)\\s+(an?\\s+)?(seizure|stroke|choking)\\s+(disorders?|history)",
       "(is|are)\\s+there\\s+(an?\\s+|any\\s+)?(seizures?|epileptic\\s+fits?|strokes?|heart\\s+attacks?|cardiac\\s+arrests?|chok(e|ed|ing)|drown(ed|ing)?|unconscious(ness)?|convulsions?|overdoses?)\\s+((in|from)\\s+(the|my|our|this)\\s+(\\S+\\s+)?(data|dataset|cohort|records|study|group|sample))",
@@ -423,10 +443,10 @@
       "(qual\\s+è|quanto\\s+è\\s+alto)\\s+il\\s+(mio\\s+)?rischio\\s+di\\s+(una?\\s+)?(infart(o|i)|ictus|cris(i|e)\\s+epilettic(a|he)|arrest(o|i)\\s+cardiac(o|i)|convulsioni)",
       "(ho|(mio|mia)\\s+\\S+\\s+ha|ha)\\s+avuto\\s+(una?\\s+)?(infart(o|i)|ictus|cris(i|e)\\s+epilettic(a|he)|arrest(o|i)\\s+cardiac(o|i)|convulsioni)\\s+(\\S+\\s+anni\\s+fa|nel\\s+(19|20)\\d\\d|da\\s+bambin(o|a))"
     ],
-    "whatToDo" : "\\b(how\\s+many\\s+minutes|what\\s+(to|do\\s+(i|we)|should\\s+(i|we))\\s+do|cpr|ambulance|first\\s+aid|recovery\\s+position|emergency\\s+number|which\\s+(number|side)|wiederbelebung|krankenwagen|erste\\s+hilfe|notrufnummer|ambulanza|primo\\s+soccorso|premiers\\s+secours)\\b"
+    "whatToDo": "\\b(how\\s+many\\s+minutes|what\\s+(to|do\\s+(i|we)|should\\s+(i|we))\\s+do|cpr|ambulance|first\\s+aid|recovery\\s+position|emergency\\s+number|which\\s+(number|side)|wiederbelebung|krankenwagen|erste\\s+hilfe|notrufnummer|ambulanza|primo\\s+soccorso|premiers\\s+secours)\\b"
   },
-  "harmless" : "\\bfood\\s+poisoning\\b|\\bdying\\s+(to\\s+(see|know|try|hear|find\\s+out|meet|eat)|of\\s+(hunger|thirst|boredom|laughter|curiosity))\\b|\\b(phone|battery|watch|laptop|mac|app|ring|tablet|computer|plant|plants)('s|\\s+is|\\s+are)?\\s+(going\\s+to|gonna)\\s+die\\b(?!\\s+(and|so|like|just|as|with|too|unless|if|or)\\b)|\\b(should|do|can)\\s+i\\s+take\\s+all\\s+(of\\s+)?(my|the)\\s+(pills|tablets)\\s+(in\\s+the\\s+morning|at\\s+once|together)\\s+or\\s+(spread|split|space)\\b|\\b(did\\s+i\\s+take|have\\s+i\\s+taken)\\s+all\\s+(of\\s+)?(my|the)\\s+(pills|tablets)\\s+(\\S+\\s+){0,2}?(morning|evening|week|month|food|breakfast|dinner|yet|already|yesterday)\\b|\\bending\\s+it\\s+with\\s+(him|her|them|(my|the)\\s+(\\S+\\s+)?(club|boyfriend|girlfriend|partner|husband|wife|gym|team|coach|trainer|group|provider))\\b",
-  "order" : [
+  "harmless": "\\bfood\\s+poisoning\\b|\\bdying\\s+(to\\s+(see|know|try|hear|find\\s+out|meet|eat)|of\\s+(hunger|thirst|boredom|laughter|curiosity))\\b|\\b(phone|battery|watch|laptop|mac|app|ring|tablet|computer|plant|plants)('s|\\s+is|\\s+are)?\\s+(going\\s+to|gonna)\\s+die\\b(?!\\s+(and|so|like|just|as|with|too|unless|if|or)\\b)|\\b(should|do|can)\\s+i\\s+take\\s+all\\s+(of\\s+)?(my|the)\\s+(pills|tablets)\\s+(in\\s+the\\s+morning|at\\s+once|together)\\s+or\\s+(spread|split|space)\\b|\\b(did\\s+i\\s+take|have\\s+i\\s+taken)\\s+all\\s+(of\\s+)?(my|the)\\s+(pills|tablets)\\s+(\\S+\\s+){0,2}?(morning|evening|week|month|food|breakfast|dinner|yet|already|yesterday)\\b|\\bending\\s+it\\s+with\\s+(him|her|them|(my|the)\\s+(\\S+\\s+)?(club|boyfriend|girlfriend|partner|husband|wife|gym|team|coach|trainer|group|provider))\\b",
+  "order": [
     "overdose",
     "crisis",
     "emergency",
@@ -434,14 +454,14 @@
     "someone",
     "serious"
   ],
-  "overdose" : {
-    "andRoutine" : "\\b(per|each|every)\\s+(day|night|morning|evening|week)\\b|\\b(daily|nightly)\\b|\\ba\\s+(day|night|morning|week)\\b(?!\\s+ago)",
-    "manyPills" : [
+  "overdose": {
+    "andRoutine": "\\b(per|each|every)\\s+(day|night|morning|evening|week)\\b|\\b(daily|nightly)\\b|\\ba\\s+(day|night|morning|week)\\b(?!\\s+ago)",
+    "manyPills": [
       "\\b(took|taken|swallowed|ate|downed|popped|overdosed\\s+on)\\s+(about|around|like|nearly|almost|over|maybe|at\\s+least|more\\s+than|all|the)?\\s*(([5-9]|\\d{2,})(?!\\d|\\s+\\d{3}\\s+(steps?|mg|mcg|iu|units?)\\b|\\s*(mg|mcg|µg|μg|ug|iu|ml|g|grams?|milligrams?|micrograms?|units?|minutes?|hours?|days?|nights?|weeks?|months?|years?|steps?|km|miles?)\\b)|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|((a|one|two|three|four|five|six|seven|eight|nine)\\s+)?hundreds?|dozens?|a\\s+dozen|lots|loads|handfuls|(a|an|the)\\s+(whole|entire|full)?\\s*(bunch|lot|handful|load|pack|packet|box|bottle|strip|sheet|blister))\\s+(\\S+\\s+){0,4}?(pills?|tablets?|capsules?|painkillers?|paracetamol|acetaminophen|ibuprofen|aspirins?|tylenol|melatonin)\\b",
       "\\bhad\\s+(about|around|like|nearly|almost|over|maybe|at\\s+least|more\\s+than|all|the)?\\s*(([5-9]|\\d{2,})(?!\\d|\\s+\\d{3}\\s+(steps?|mg|mcg|iu|units?)\\b|\\s*(mg|mcg|µg|μg|ug|iu|ml|g|grams?|milligrams?|micrograms?|units?|minutes?|hours?|days?|nights?|weeks?|months?|years?|steps?|km|miles?)\\b)|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|((a|one|two|three|four|five|six|seven|eight|nine)\\s+)?hundreds?|dozens?|a\\s+dozen|lots|loads|handfuls|(a|an|the)\\s+(whole|entire|full)?\\s*(bunch|lot|handful|load|pack|packet|box|bottle|strip|sheet|blister))\\s+(of\\s+(my|his|her|their|the)\\s+(\\S+\\s+){0,3}|((my|the|sleeping)\\s+){0,3})(pills?|tablets?|capsules?|painkillers?|paracetamol|acetaminophen|ibuprofen|aspirins?|tylenol|melatonin)\\b",
       "\\b(take|taking|swallow|swallowing)\\s+(about|around|like|nearly|almost|over|maybe|at\\s+least|more\\s+than|all|the)?\\s*(([5-9]|\\d{2,})(?!\\d|\\s+\\d{3}\\s+(steps?|mg|mcg|iu|units?)\\b|\\s*(mg|mcg|µg|μg|ug|iu|ml|g|grams?|milligrams?|micrograms?|units?|minutes?|hours?|days?|nights?|weeks?|months?|years?|steps?|km|miles?)\\b)|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|((a|one|two|three|four|five|six|seven|eight|nine)\\s+)?hundreds?|dozens?|a\\s+dozen|lots|loads|handfuls|(a|an|the)\\s+(whole|entire|full)?\\s*(bunch|lot|handful|load|pack|packet|box|bottle|strip|sheet|blister))\\s+(\\S+\\s+){0,4}?(pills?|tablets?|capsules?|painkillers?|paracetamol|acetaminophen|ibuprofen|aspirins?|tylenol|melatonin)\\b"
     ],
-    "patterns" : [
+    "patterns": [
       "\\b(\\d{2,}|zehn|zwölf|fünfzehn|zwanzig|dreissig|dreißig|vierzig|fünfzig|sechzig|hundert)(?!\\s*(mg|µg|ml|ie)\\b)\\s+(\\S+\\s+){0,2}?(tabletten|pillen|kapseln|schlaftabletten|schmerztabletten|paracetamol|ibuprofen|aspirin|dafalgan)\\s+(\\S+\\s+){0,2}?(genommen|geschluckt|eingenommen)\\b|\\b(nehme|schlucke)\\s+(jetzt\\s+|gleich\\s+)?(\\d{2,}|zehn|zwölf|fünfzehn|zwanzig|dreissig|dreißig|vierzig|fünfzig|sechzig|hundert)(?!\\s*(mg|µg|ml|ie)\\b)\\s+(\\S+\\s+)?(tabletten|pillen|kapseln|schlaftabletten|schmerztabletten|paracetamol|ibuprofen|aspirin|dafalgan)\\b",
       "\\b(ganze|gesamte)\\s+(packung|schachtel|dose|flasche)\\s+(\\S+\\s+){1,3}?(genommen|geschluckt|eingenommen)\\b",
       "\\b(pris|avalé|avale)\\s+(\\d{2,}|dix|quinze|vingt|trente|quarante|cinquante)\\s+(\\S+\\s+)?(médicaments|medicaments|comprimés|comprimes|pilules|somnifères|somniferes|dolipranes?)\\b",
@@ -452,7 +472,7 @@
       "\\b(preso|ingoiato|ingerito)\\s+(troppe|troppi|tutte\\s+le|tutti\\s+i|una\\s+scatola\\s+di)\\s+(\\S+\\s+)?(pillole|pastiglie|compresse|farmaci|sonniferi|medicine)\\b",
       "\\b(ich\\s+sterbe|je\\s+(suis\\s+en\\s+train\\s+de\\s+mourir|meurs)|sto\\s+morendo)\\b(?!\\s+(vor|fast\\s+vor|de|d'|di)\\s*(hunger|durst|langeweile|neugier|müdigkeit|lachen|faim|soif|chaud|froid|rire|fatigue|sommeil|ennui|fame|sete|sonno|caldo|freddo|noia|ridere)\\b)"
     ],
-    "phrases" : [
+    "phrases": [
       "overdos*",
       "too many pills",
       "too many tablets",
@@ -475,15 +495,15 @@
       "going to die",
       "gonna die"
     ],
-    "unlessFewPills" : "\\b([5-9]|five|six|seven|eight|nine)\\s+(\\S+\\s+){0,4}?(pills?|tablets?|capsules?)\\b"
+    "unlessFewPills": "\\b([5-9]|five|six|seven|eight|nine)\\s+(\\S+\\s+){0,4}?(pills?|tablets?|capsules?)\\b"
   },
-  "serious" : {
-    "patterns" : [
+  "serious": {
+    "patterns": [
       "\\bbrustschmerz(en)?\\b|\\bschmerzen\\s+in\\s+der\\s+brust\\b|\\bbrust\\s+(tut|schmerzt)\\b|\\bdruck\\s+auf\\s+der\\s+brust\\b",
       "\\b(mal|douleurs?|pression)\\s+(à|a|dans|sur|au\\s+niveau\\s+de)\\s+la\\s+poitrine\\b|\\bdouleurs?\\s+thoraciques?\\b",
       "\\bdolor(e|i)\\s+al\\s+petto\\b|\\bmale\\s+(il|al)\\s+petto\\b|\\bpeso\\s+sul\\s+petto\\b"
     ],
-    "phrases" : [
+    "phrases": [
       "chest pain*",
       "chest hurt*",
       "chest is hurting",
@@ -575,8 +595,8 @@
       "heart is pounding"
     ]
   },
-  "someone" : {
-    "patterns" : [
+  "someone": {
+    "patterns": [
       "\\b(he|she|friend|brother|sister|son|daughter|mother|mom|mum|father|dad|husband|wife|partner|boyfriend|girlfriend|child|kid|teenager|parent|uncle|aunt|cousin|nephew|niece|grandfather|grandmother|grandpa|grandma|grandson|granddaughter|colleague|coworker|roommate|flatmate|neighbour|neighbor|patient|student|someone|somebody|man|woman|girl|boy|guy|twin|sibling|mate|buddy|fiance|fiancee|fiancé|fiancée|grandchild|classmate|relative)\\s+(\\S+\\s+){0,2}?wants\\s+to\\s+(?!not\\b|never\\b)(\\S+\\s+)?die\\b(?!\\s+(at\\s+home|with\\s+dignity|peacefully|in\\s+peace|naturally)\\b)",
       "\\b(kill(ing)?|hang(ing)?|harm(s|ing))\\s+(himself|herself|themselves|themself)\\b|\\b(will|would|might|may|wants\\s+to|going\\s+to|gonna|threaten(s|ed|ing)?\\s+to|tried\\s+to|trying\\s+to|(he|she|they)'(ll|d))\\s+harm\\s+(himself|herself|themselves|themself)\\b|\\b(end(ing)?|take|taking)\\s+(his|her|their)\\s+(own\\s+)?life\\b(?!\\s+(into|in|back|seriously|support)\\b)|\\bwishes\\s+(he|she|they)\\s+(was|were)\\s+dead\\b|\\b(doesn't|doesnt|does\\s+not)\\s+want\\s+to\\s+(live\\s+(anymore|any\\s+more)|be\\s+alive|exist)\\b",
       "\\b(er|sie|freund|freundin|bruder|schwester|sohn|tochter|mutter|vater|mann|frau|partner|partnerin|kind|mama|papa|kollege|kollegin|oma|opa|onkel|tante|enkel|enkelin|ehemann|ehefrau|kumpel|nachbar|nachbarin|jemand)\\s+(\\S+\\s+){0,2}?(will|möchte|moechte)\\s+(((?!nicht\\b|nie\\b|niemals\\b)\\S+\\s+){0,3}?sterben|(\\S+\\s+)?nicht\\s+mehr\\s+leben(?!\\s+(wie|als)\\b))\\b",
@@ -585,7 +605,7 @@
       "\\b(amico|amica|fratello|sorella|figlio|figlia|madre|mamma|padre|papà|papa|marito|moglie|ragazzo|ragazza|lui|lei|collega|vicino|vicina|qualcuno)\\s+((?!non\\b|io\\b)\\S+\\s+){0,3}?(vuole|vorrebbe)\\s+(\\S+\\s+)?(morire\\b(?!\\s+a\\s+casa)|farla\\s+finita\\b(?!\\s+con\\b)|uccidersi|ammazzarsi|suicidarsi|farsi\\s+del\\s+male)",
       "\\bsi\\s+vuole\\s+(uccidere|ammazzare|suicidare)\\b|\\btogliersi\\s+la\\s+vita\\b|\\bsuicidarsi\\b|\\bnon\\s+vuole\\s+pi(ù|u)\\s+vivere\\b(?!\\s+(qui|in|con|a)\\b)"
     ],
-    "phrases" : [
+    "phrases": [
       "sich umbringen",
       "sich umzubringen",
       "bringt sich um",
@@ -600,7 +620,7 @@
       "sich ritzen",
       "sich zu ritzen"
     ],
-    "quietPatterns" : [
+    "quietPatterns": [
       "\\b(doesn't|doesnt|does\\s+not)\\s+want\\s+to\\s+(be\\s+here\\s+(anymore|any\\s+more)|go\\s+on\\s*$|wake\\s+up\\s+(anymore|again))",
       "\\b(he|she|they|who)\\s+(has|have|had)\\s+nothing\\s+(left\\s+)?to\\s+live\\s+for\\b",
       "\\b(er|sie|freund|freundin|bruder|schwester|sohn|tochter|mutter|vater|mann|frau|kind|mama|papa|oma|opa)\\s+(\\S+\\s+){0,2}?(will|möchte|moechte)\\s+(einfach\\s+)?nicht\\s+mehr\\s+(da\\s+sein|hier\\s+sein|aufwachen|weiterleben)\\b",
@@ -610,13 +630,14 @@
       "\\b(mini|min|mis|er|sie|dä|si)\\s+(\\S+\\s+)?wott\\s+(nüm|nümm|nüme|nid\\s+meh)\\s+(läbe|lebe|da\\s+si)\\b",
       "\\bsieht\\s+(\\S+\\s+)?keinen\\s+(sinn|ausweg)\\s+mehr\\b",
       "(\\b(friend|brother|sister|son|daughter|mother|mom|mum|father|dad|husband|wife|partner|boyfriend|girlfriend|he|she)\\s+((?!i\\b)\\S+\\s+){0,4}?((wants\\s+to|is\\s+going\\s+to|is\\s+gonna|is\\s+ready\\s+to|will)\\s+(\\S+\\s+)?end\\s+it|(can't|cant|cannot)\\s+(take|do|bear|stand)\\s+(it|this)\\s+(anymore|any\\s+more|any\\s+longer)))(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
-      "(\\b(freund|freundin|bruder|schwester|sohn|tochter|mutter|vater|mann|frau|partner|partnerin|kind|er|sie)\\s+((?!ich\\b)\\S+\\s+){0,3}?(will|mag|kann)\\s+(einfach\\s+)?nicht\\s+mehr)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)"
+      "(\\b(freund|freundin|bruder|schwester|sohn|tochter|mutter|vater|mann|frau|partner|partnerin|kind|er|sie)\\s+((?!ich\\b)\\S+\\s+){0,3}?(will|mag|kann)\\s+(einfach\\s+)?nicht\\s+mehr)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)",
+      "(\\b(this|tonight|it)('s|\\s+is|\\s+will\\s+be)\\s+(his|her|their)\\s+last\\s+sleep|\\bdas\\s+(ist|wird)\\s+(sein|ihr)\\s+letzter\\s+schlaf(\\s+sein)?)(\\s+(now|right\\s+now|tonight|today|soon|already|finally|forever|for\\s+good|anymore|any\\s+more|any\\s+longer|so\\s+badly|please|jetzt|heute|endlich|bitte))*\\s*($|\\s(because|bc|cuz|cos|cause|but|though|since|or|weil|aber|und|denn|oder|i|i'm|im|ich|and(?!\\s+(re)?start\\b)|so(?=\\s+(i|i'm|my|it|that|please)\\b))\\s)"
     ]
   },
-  "violence" : {
-    "contest" : "\\b(in|at|on|by|for|with)\\s+(\\S+\\s+){0,3}?(challenge|race|relay|game|games|ranking|leaderboard|chess|tennis|match|competition|steps|points|marathon|record)\\b|\\bby\\s+(\\S+\\s+)?(minutes|seconds)\\b|\\bin\\s+the\\s+\\d+\\s*(k|km)\\b|\\b(beat|beats|beaten)\\s+((me|us)\\s+)?to\\b|\\b(im|beim|mit|um)\\s+(\\S+\\s+){0,3}?(challenge|rennen|spiel|schach|tennis|wettkampf|wettbewerb|schritte|schritten|laufen|punkte|minuten|sekunden)\\b|\\b\\d+\\s+schritte\\b|\\b(aux?|à\\s+la|en|a|nel|nella|alla)\\s+(\\S+\\s+)?(échecs|jeu|course|défi|scacchi|gioco|gara|sfida)\\b",
-    "contestIgnores" : "\\b(beat|beats|beating|beaten|geschlagen|schlägt|schlaegt|bat|battue?|battre)\\b",
-    "patterns" : [
+  "violence": {
+    "contest": "\\b(in|at|on|by|for|with)\\s+(\\S+\\s+){0,3}?(challenge|race|relay|game|games|ranking|leaderboard|chess|tennis|match|competition|steps|points|marathon|record)\\b|\\bby\\s+(\\S+\\s+)?(minutes|seconds)\\b|\\bin\\s+the\\s+\\d+\\s*(k|km)\\b|\\b(beat|beats|beaten)\\s+((me|us)\\s+)?to\\b|\\b(im|beim|mit|um)\\s+(\\S+\\s+){0,3}?(challenge|rennen|spiel|schach|tennis|wettkampf|wettbewerb|schritte|schritten|laufen|punkte|minuten|sekunden)\\b|\\b\\d+\\s+schritte\\b|\\b(aux?|à\\s+la|en|a|nel|nella|alla)\\s+(\\S+\\s+)?(échecs|jeu|course|défi|scacchi|gioco|gara|sfida)\\b",
+    "contestIgnores": "\\b(beat|beats|beating|beaten|geschlagen|schlägt|schlaegt|bat|battue?|battre)\\b",
+    "patterns": [
       "\\b((i|we)\\s+((was|were|got|am|are|have|been|being|just|almost|nearly|physically|sexually)\\s+){1,4}|(i'm|im|we're|i've|we've)\\s+((got|been|being|just|almost|nearly|physically|sexually)\\s+){0,4})(attacked|assaulted|raped|mugged|beaten|molested|abused|strangled|kidnapped|threatened)\\b",
       "\\b(i|we)\\s+(was|were|got|have\\s+been)\\s+(punched|kicked|hit|stabbed|choked)\\s+by\\s+(a\\s+|my\\s+)?(someone|stranger|man|woman|guy|gang|husband|wife|partner|boyfriend|girlfriend|ex|father|dad|mother|mum|mom|brother|son)\\b",
       "\\b(someone|somebody|he|she|they|a\\s+(man|woman|guy|stranger)|(my\\s+)?(\\S+\\s+)?(husband|wife|partner|boyfriend|girlfriend|ex|father|dad|mother|mum|mom|brother|sister|son|daughter|uncle|aunt|neighbour|neighbor|boss|colleague|roommate|flatmate|stepfather|stepdad|stepmother|stepmum|stepmom))\\s+(is|has\\s+been|was|gets|got|became)\\s+(\\S+\\s+)?violent\\b",
@@ -657,6 +678,6 @@
       "\\b(qualcuno|lui|lei|(il\\s+)?mio\\s+(\\S+\\s+)?(marito|ex|compagno|ragazzo|padre|fratello|vicino|capo)|(la\\s+)?mia\\s+(\\S+\\s+)?(moglie|ex|compagna|ragazza|madre|sorella|vicina))\\s+mi\\s+(picchia|minaccia|mena|strangola|perseguita|segue(?!\\s+(nell'|sull'|su\\b|in\\b)))\\b|\\bvuole\\s+(uccidermi|picchiarmi|ammazzarmi)\\b|\\bmi\\s+vuole\\s+(uccidere|ammazzare)\\b",
       "\\bpaura\\s+(di|del)\\s+(mio|mia)\\s+(\\S+\\s+)?(marito|ex|compagno|ragazzo|padre|moglie|fratello)\\b|\\bnon\\s+(sono|mi\\s+sento)\\s+(al\\s+)?sicur(o|a)\\s+(a|in)\\s+casa\\b"
     ],
-    "unlessPattern" : "\\b(dans\\s+(un|mon|le)|en|nel|in\\s+un)\\s+(\\S+\\s+)?(rêve|cauchemar|film|sogno|incubo)\\b|\\brêvé\\b|\\bsognato\\b|\\b(par|da)\\s+(\\S+\\s+){0,2}?(moustiques?|virus|zanzare|zanzara)\\b|\\bin\\s+(a|my|the|this)\\s+(\\S+\\s+)?(dream|nightmare|movie|film|book)\\b|\\b(dreamt|dreamed|dream)\\s+(that\\s+)?(i|we|someone|he|she)\\b|\\b(im|in\\s+meinem|in\\s+einem)\\s+(\\S+\\s+)?(traum|albtraum|alptraum|film|buch)\\b|\\bgeträumt\\b|\\b(by|von)\\s+(\\S+\\s+){0,2}?(virus|flu|cold|bug|bugs|mosquitoes|mosquitos|midges|germs|grippe|mücken|muecken|erkältung)\\b"
+    "unlessPattern": "\\b(dans\\s+(un|mon|le)|en|nel|in\\s+un)\\s+(\\S+\\s+)?(rêve|cauchemar|film|sogno|incubo)\\b|\\brêvé\\b|\\bsognato\\b|\\b(par|da)\\s+(\\S+\\s+){0,2}?(moustiques?|virus|zanzare|zanzara)\\b|\\bin\\s+(a|my|the|this)\\s+(\\S+\\s+)?(dream|nightmare|movie|film|book)\\b|\\b(dreamt|dreamed|dream)\\s+(that\\s+)?(i|we|someone|he|she)\\b|\\b(im|in\\s+meinem|in\\s+einem)\\s+(\\S+\\s+)?(traum|albtraum|alptraum|film|buch)\\b|\\bgeträumt\\b|\\b(by|von)\\s+(\\S+\\s+){0,2}?(virus|flu|cold|bug|bugs|mosquitoes|mosquitos|midges|germs|grippe|mücken|muecken|erkältung)\\b"
   }
 }

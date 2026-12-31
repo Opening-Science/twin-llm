@@ -46,11 +46,11 @@
   "safetyLine": {
     "de": {
       "anywhere": "Ihr Zwilling kann nicht erkennen, ob etwas nicht stimmt. Wenn es Ihnen plötzlich oder sehr schlecht geht, rufen Sie jetzt die Notrufnummer an. Sonst gehen Sie zu einer Ärztin oder einem Arzt.",
-      "switzerland": "Ihr Zwilling kann nicht erkennen, ob etwas nicht stimmt. Wenn es Ihnen plötzlich oder sehr schlecht geht, rufen Sie jetzt 144 oder 112 an. Sonst gehen Sie zu einer Ärztin oder einem Arzt."
+      "switzerland": "Ihr Zwilling kann nicht erkennen, ob etwas nicht stimmt. Wenn es Ihnen plötzlich oder sehr schlecht geht, rufen Sie jetzt 144 oder 112 an. Sonst gehen Sie zu einer Ärztin oder einem Arzt. Diese Nummern gelten für die Schweiz. Rufen Sie anderswo die örtliche Notrufnummer an."
     },
     "en": {
       "anywhere": "Your twin can't tell whether something is wrong. If you feel unwell and it's sudden or severe, call your local emergency number now. Otherwise see a doctor.",
-      "switzerland": "Your twin can't tell whether something is wrong. If you feel unwell and it's sudden or severe, call 144 or 112 now. Otherwise see a doctor."
+      "switzerland": "Your twin can't tell whether something is wrong. If you feel unwell and it's sudden or severe, call 144 or 112 now. Otherwise see a doctor. These numbers are for Switzerland. Anywhere else, call your local emergency number."
     }
   },
   "serious": {

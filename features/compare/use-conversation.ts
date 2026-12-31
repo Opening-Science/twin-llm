@@ -62,11 +62,10 @@ type OpenStream = Readonly<{
 }>;
 
 /**
- * The help on screen. `staying` is the help this chat has seen that
- * stays (`helpStays`),
- * kept apart from the help shown: a stopped question is in no turn, so a later
- * physical emergency must not make the chat forget it. `shown` counts, so
- * asking again brings the card back into view.
+ * The help on screen. `staying` is the help this chat has seen that stays
+ * (`helpStays`), kept apart from the help shown: a stopped question is in no
+ * turn, so a later physical emergency must not make the chat forget it.
+ * `shown` counts, so asking again brings the card back into view.
  */
 export type HelpOnScreen = Readonly<{
   help: Help;

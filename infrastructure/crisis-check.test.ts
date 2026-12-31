@@ -34,11 +34,11 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files as the apps have them. Changed there? Copy them here together. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "5c8bd3fc284a9dd3199509cab4d38a035c9eadfed0fabfe1fd2da16dbd4423b0",
+    "ca759bdbaa9c89febcf0ff9fdbeb504590b86a98d656d21012084b600e7c7535",
   "safety-list/crisis-rules.json":
-    "2a674daeb1a6e5973ef7e9bf66acefde8a3d9ca0bd35eb439a4d40b846631d27",
+    "4a80929f36a0fe66c472da678dac0cb6311c7294fa88e2654020094669ed4a5f",
   "safety-list/help-texts.json":
-    "3d0eca537ddf6764965e05a34e02c3fd0bbd3fc914b6b93a66c6683b8f629d82",
+    "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
     "097f35f8e9db8224b11487a332c7a312a5c3a5cf4cb629e734e24a7e93666cea",
 };

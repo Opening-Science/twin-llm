@@ -63,9 +63,9 @@ was stopped and its address never changed.
 
 ## What it does not do
 
-- A list misses many ways of saying it. On sentences it had not seen, an earlier version of this
-  list caught 5 of 20 about a crisis and 9 of 20 about violence. The chat's instruction has to
-  cover the rest.
+- A list misses many ways of saying it. Of 86 new English sentences that need help, this list
+  alone caught 21, and it stopped 2 of 75 ordinary ones. No clinician has read those sentences.
+  The chat's instruction has to cover the rest.
 - It also stops some fair questions, such as suicide statistics. A question about records may
   name a physical emergency ("How many synthetic people had a seizure?"), but only in the shapes
   the list gives word by word, and never when it names this year or the last.
