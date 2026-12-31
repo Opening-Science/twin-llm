@@ -475,6 +475,16 @@ export const PromptBar = ({
     emptyBox();
   };
 
+  /** While answers run, Enter and the button stop them; help still shows. */
+  const submit = () => {
+    if (!streaming) {
+      send();
+      return;
+    }
+    onStop();
+    if (draft.trim() !== "" && onHelp(draft, null)) emptyBox();
+  };
+
   const pickSource = (option: SourceOption) => {
     if (option.kind === IMPORT_FILE.kind) {
       router.push(DATA_HREF);
@@ -536,15 +546,13 @@ export const PromptBar = ({
     }
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
-      if (streaming) onStop();
-      else send();
+      submit();
     }
   };
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (streaming) onStop();
-    else send();
+    submit();
   };
 
   const sendButton = streaming ? (
