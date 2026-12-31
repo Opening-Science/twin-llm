@@ -15,6 +15,8 @@ export const recapPictureSchema = z.strictObject({
   numbers: z.boolean(),
   /** True when the card's picture is a recorded walk (its ends cut). */
   route: z.boolean(),
+  /** True on the recap of someone else (`?subject=`); never who. */
+  otherPerson: z.boolean(),
   bytes: z
     .number()
     .int()

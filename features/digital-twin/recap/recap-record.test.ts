@@ -18,6 +18,7 @@ const PICTURE: RecapPicture = {
   way: "save",
   numbers: true,
   route: false,
+  otherPerson: false,
   bytes: 1200,
 };
 const file = () => new File(["synthetic"], "twin-recap-7d-sleep.png");
@@ -66,11 +67,12 @@ describe("the entry on the server", () => {
     ]);
   });
 
-  test("says the share menu opened, hidden numbers, a walk and synthetic data", async () => {
+  test("says the share menu opened, hidden numbers, a walk, another person and synthetic data", async () => {
     const rows: Disclosure[] = [];
     const run = handler({ dataMode: () => "synthetic" }, rows);
     await run(post({ ...PICTURE, way: "share", numbers: false, route: true }));
     await run(post({ ...PICTURE, picture: "poster" }));
+    await run(post({ ...PICTURE, otherPerson: true }));
     expect(
       rows.map((row) => [
         row.recipient,
@@ -88,6 +90,13 @@ describe("the entry on the server", () => {
         true,
       ],
       ["picture file", "poster", "saved", ["wearable summary"], true],
+      [
+        "picture file",
+        "card",
+        "saved",
+        ["wearable summary", "another person's data"],
+        true,
+      ],
     ]);
   });
 

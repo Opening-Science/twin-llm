@@ -57,6 +57,7 @@ describe("every file the browser saves or shares is accounted for", () => {
     expect(story).toContain(
       'savePicture(await draw(), recordAs("save"), downloadPicture)',
     );
+    expect(story).toContain('otherPerson: data === "subject",');
     expect(story.split("navigator.share(").length - 1).toBe(1);
     expect(story).toContain(
       'sharePicture(file, recordAs("share"), (one) => navigator.share(',

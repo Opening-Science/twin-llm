@@ -37,6 +37,7 @@ export const recapPictureDisclosure = (
   categories: [
     picture.numbers ? CATEGORY.wearable : CATEGORY.wearableWords,
     ...(picture.route ? [CATEGORY.route] : []),
+    ...(picture.otherPerson ? [CATEGORY.otherPerson] : []),
   ],
   refs: [],
   payloadBytes: picture.bytes,

@@ -62,6 +62,8 @@ export const CATEGORY = {
   wearableWords: "wearable summary without numbers",
   /** A recorded walk, drawn with its first and last 200 m cut. */
   route: "walk route",
+  /** The recap was of someone else, not of the person signed in. */
+  otherPerson: "another person's data",
   scan: "body scan summary",
   notes: "twin notes",
   tools: "tool results",

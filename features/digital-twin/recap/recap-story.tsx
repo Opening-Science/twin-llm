@@ -427,6 +427,7 @@ export const RecapStory = ({
       numbers: !hidden,
       route:
         card.kind === "trail" && shareRoute(card.route, card.locationInShares) !== null,
+      otherPerson: data === "subject",
       bytes,
     });
   /** Nothing is saved unless its entry is written first. */
