@@ -27,7 +27,7 @@ describe("deleting a scan from the viewer", () => {
     expect((await answer(200, { ok: true, model: "shared" })).text).toContain(
       "Its 3D model stays",
     );
-    expect((await answer(200, null)).text).toBe("Scan 22 deleted.");
+    expect((await answer(200, { ok: true })).text).toBe("Scan 22 deleted.");
   });
 
   test("a refused delete keeps the scan and says why", async () => {
@@ -92,8 +92,22 @@ describe("deleting a scan from the viewer", () => {
     const said =
       "We couldn't tell whether scan 22 was deleted. Reload the page to check.";
     expect(outcome).toEqual({ gone: false, text: said });
-    // Nor is an answer that does not come from the app's own code.
-    expect((await answer(502, null)).text).toBe(said);
+    // Nor does an answer that is not the app's own say anything, whatever its status.
+    for (const [status, body] of [
+      [200, null],
+      [200, { model: "deleted" }],
+      [200, { reason: "not-found" }],
+      [404, null],
+      [404, { error: "Not found." }],
+      [502, null],
+    ] as const) {
+      const { gone, text } = await answer(status, body);
+      expect({ gone, text }).toEqual({ gone: false, text: said });
+    }
+    expect(await answer(404, { reason: "not-found" })).toMatchObject({
+      gone: true,
+      text: "Scan 22 isn't stored here any more.",
+    });
   });
 
   test("the seconds it names are the seconds Undo lasts", () => {

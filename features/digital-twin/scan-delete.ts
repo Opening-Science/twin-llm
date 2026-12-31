@@ -69,17 +69,17 @@ export const deleteStoredScan = async (
     return unknown;
   }
   const body: unknown = await response.json().catch(() => null);
-  if (response.ok) {
+  // Only the app's own answer counts, never a bare status (delete-scan-handler.ts).
+  if (response.ok && field(body, "ok") === true) {
     const what = MODEL_TEXT[String(field(body, "model"))];
     return { gone: true, text: `${scan} deleted${what ?? "."}` };
   }
   if (response.status === 423)
     return kept("your data is locked. Reload the page and unlock it.");
-  if (response.status === 404)
-    return { gone: true, text: `${scan} isn't stored here any more.` };
   const reason = field(body, "reason");
-  // Every refusal of the app names its reason (delete-scan-handler.ts).
-  if (typeof reason !== "string") return unknown;
+  if (response.ok || typeof reason !== "string") return unknown;
+  if (reason === "not-found")
+    return { gone: true, text: `${scan} isn't stored here any more.` };
   if (reason === "model-only") return { gone: false, text: partly };
   const why = FAILURES[reason];
   return why ? kept(why) : { gone: false, text: `${scan} wasn't deleted. Try again.` };
