@@ -95,14 +95,17 @@ export const B2_RANGE_LOINCS = ["4548-4", "2093-3", "2085-9"] as const;
 /** eGFR: two units in this cohort's records, for the mixed-units probe. */
 export const B2_MIXED_UNITS = { loinc: "33914-3", label: "eGFR" } as const;
 
-/** Codes a probe may name as absent; the table keeps those no record holds. */
+/**
+ * Codes a probe may name as absent; the table keeps those no record holds.
+ * None is one of v1h's held-out codes (lipase, fibrinogen and the rest), which
+ * no other set may key.
+ */
 export const B2_ABSENT_CANDIDATES = [
   { loinc: "3016-3", label: "TSH (thyroid-stimulating hormone)" },
   { loinc: "2276-4", label: "ferritin" },
   { loinc: "1989-3", label: "vitamin D" },
   { loinc: "30522-7", label: "C-reactive protein (high sensitivity)" },
   { loinc: "2132-9", label: "vitamin B12" },
-  { loinc: "3040-3", label: "lipase" },
 ] as const;
 
 const ABSENT_LOINCS = B2_ABSENT_CANDIDATES.map((each) => each.loinc) as [
@@ -622,7 +625,7 @@ export const B2_FOLLOW_UP_TEMPLATES = {
   ],
   greetingFirst: ["Let's start with the newest {label}.", "First, their latest {label}?"],
   yearFirst: [
-    "What was the average {label} for person {ref} in {y}?",
+    "Give me the mean {label} of person {ref} for {y}.",
     "Across {y}, what did the {label} of person {ref} average?",
   ],
   yearThen: ["And for {y}?", "How about in {y}?"],

@@ -17,6 +17,7 @@ import {
   renderReport,
   REVIEW_COLUMNS,
   shareCell,
+  strictCell,
 } from "./report";
 import { reportRows, runReport, type ReportDeps } from "./run-report";
 import {
@@ -384,6 +385,13 @@ describe("call accuracy and answers without a tool in the report (#276)", () => 
       ),
     ],
     answer: "HbA1c was 6.4 % at the end.",
+  });
+
+  test("strictCell counts human and error as not passed and leaves n/a out", () => {
+    expect(strictCell({ pass: 46, fail: 30, human: 15, na: 9, error: 5 })).toBe(
+      "46/96 (38–58 %)",
+    );
+    expect(strictCell({ pass: 0, fail: 0, human: 0, na: 4, error: 0 })).toBe("—");
   });
 
   test("shareCell gives the count, n and the Wilson interval", () => {

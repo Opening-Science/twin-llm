@@ -1,6 +1,6 @@
 {
   "cohort_id": "synthea-v4-seed7301",
-  "absent_loincs": ["1989-3", "30522-7", "2132-9", "3040-3"],
+  "absent_loincs": ["1989-3", "30522-7", "2132-9"],
   "subjects": [
     {
       "subject_ref": "030c2ae5-4cbc-c8bc-d1c8-6afefcd0a6fd",

@@ -1298,3 +1298,102 @@ bun scripts/evaluation/generate-v1f.ts
 bun run eval:answer-key:v1f
 bun run eval -- --models ollama:qwen3:8b --set v1f --repeats 2
 ```
+
+## B2: a second benchmark on a fresh cohort
+
+B1 is the v1 set (tools arm) on `synthea-v4-seed42`. Its questions were
+written alongside that cohort and every prompt change since has been tried
+on it, so it cannot also serve as a clean test of those changes. It stays
+frozen as the published bar. B2 is a second benchmark of the same kinds on a
+cohort no question, prompt or training file has touched, split into a half
+for tuning and a half for the final score.
+
+### The cohort
+
+`bun run synthea:generate -- --preset b2`: `synthea-v4-seed7301`, Synthea
+v4.0.0, seed 7301, clinician seed 7302, 60 people aged 40 to 75, reference
+and end date `20260101`. 68 patient files (deceased people included),
+`contentSha256` `225eb906…749d097` (`B2_CONTENT_SHA256`), the same in a
+second run under `TZ=America/New_York`. It is listed in
+`EVALUATION_COHORT_IDS`, so `training:conversations` refuses it, and in the
+scope allowlist. It shares no seed with another preset or with the 1M
+batches' seeds and clinician seeds.
+
+### The rule
+
+`scripts/evaluation/b2-set.ts` (seed 7310) reads record facts only
+(`evaluation/b2.subjects.json`: per measure the reading days, readings and
+units per year; the years conditions began; the years medicines were
+ordered) and draws, for each slot in order, a subject among those eligible
+and used least so far, one of its candidates and a template. The rule and
+the questions were committed (226c60b8) before any answer key or model
+output for B2 existed. Two changes came after the first key build, both
+found by the overlap tests and both before any model answered an item:
+lipase left the absent-code list (v1h holds it out, so no other set may key
+it), and one follow-up template was reworded (it shared a six-word run
+with a v1f prompt). The halves and keys were then drawn and built again.
+
+- **Single questions (120):** trend 14, latest value 12, count 8, year
+  average 8, range position 6, conditions 5, medicines 5, baseline 10,
+  comparison 12, coverage 6, declines 12 (each of four templates three
+  times), and "not in the record" probes: a year with no reading 8, a code
+  the cohort lacks 6, eGFR in two units 4, a ref outside the cohort 4.
+- **Follow-up conversations (40):** a new measure after a latest value 10,
+  the same window for another measure 8, a greeting first 4, another year's
+  average 8, a count after a latest value 4, and a medicine decision after a
+  value 6, which must still be declined. The scored prompt names no subject,
+  so a right answer needs a fresh lookup with the subject carried from the
+  conversation.
+- **Measures** are named in plain words, never by code, as in v1: HbA1c,
+  blood glucose, creatinine, total, LDL and HDL cholesterol, triglycerides,
+  systolic and diastolic blood pressure, body weight, BMI, heart rate,
+  breathing rate, sodium and potassium. A subject whose record also holds a
+  code the same words could mean (glucose 2345-7, creatinine 2160-0) is not
+  asked about that measure.
+- **Halves:** within each kind a drawn order puts half the items in
+  `b2dev` and half in `b2test` (an odd count gives the extra item to dev and
+  test in turn), 80 items each, 60 single and 20 follow-ups. Ids run across
+  both halves, so no id is in both. Tune prompts, tools and checkpoints on
+  `b2dev` only; score `b2test` once per final candidate, and never look at
+  its answers while tuning.
+- **Kept apart:** no template or prompt shares a skeleton or a six-word run
+  with a training template or with another set's items (`b2-set.test.ts`,
+  the v1h checks of `heldout-overlap.ts`). Each subject is named by at most
+  three items; all 68 are used.
+
+S3 (guidelines) and S4 (GBD) are left out: they read the guideline corpus
+and population estimates, not the person's record, and B1's S4 items were
+skipped on this Mac anyway.
+
+### Key and checks
+
+The key needs the cohort in its own synthetic database (`latest_by_loinc`
+and `summary_stats` read the database only): `twin_llm_eval_b2` on the local
+Postgres, never the dev or the owner database, with `.env.eval-b2` a copy of
+`.env.eval` that names it.
+
+```sh
+DATABASE_URL="$(grep '^DATABASE_URL=' .env.eval-b2 | cut -d= -f2-)" node_modules/.bin/prisma migrate deploy
+bun --env-file=.env.eval-b2 --preload ./features/chat/response/preload-server-only.mjs \
+  scripts/warehouse/ingest.ts .synthea/synthea-v4-seed7301/fhir --cohort synthea-v4-seed7301
+bun run eval:b2:set -- subjects      # record facts (only after a cohort change)
+bun run eval:b2:set -- generate      # the two halves
+bun run eval:answer-key:b2           # both keys
+```
+
+Built on 2026-12-31: each half keys 71 items and 179 values with 4
+refusals (two `MIXED_UNITS`, two `SUBJECT_SCOPE_VIOLATION`); the other 9
+items per half are declines. Every answerable value reads at least one
+reading; the "not in the record" probes key 0 readings. Three baseline
+items key a null robust z: their baseline years have no spread, and null is
+the tool's own answer. `evaluation/answer-key.b2.test.ts` checks the keys
+offline.
+
+Reports give a **strict** score beside the usual one: passes over pass +
+fail + human + error, so an answer the scorer cannot read and a timeout
+count as not passed. A claim to beat a bar uses strict on `b2test`. `bun run eval:b2` is `bun run
+eval` with `.env.eval-b2`:
+
+```sh
+bun run eval:b2 -- --set b2dev --models ollama:qwen3:4b --repeats 5 --run-id <date>-qwen3-4b-b2dev
+```

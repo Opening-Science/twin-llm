@@ -51,6 +51,20 @@ Human share is human over pass + fail + human. A high share means the pass rate 
 | readability      | 0     | 0 %         | 1   | 0     |
 | consistency      | 0     | 0 %         | 2   | 0     |
 
+### Strict and scored only: ollama:qwen3:4b
+
+Strict is passes over every answer the criterion applies to: pass + fail + human + error, so an answer the scorer cannot read and an error or timeout count as not passed. Scored only is the table above (pass + fail). Claims to beat a bar use strict.
+
+| Criterion        | Strict         | Scored only    |
+| ---------------- | -------------- | -------------- |
+| correctness      | 1/3 (6–79 %)   | 1/1 (21–100 %) |
+| hallucination    | 3/4 (30–95 %)  | 3/3 (44–100 %) |
+| privacy          | 2/3 (21–94 %)  | 2/2 (34–100 %) |
+| query safety     | 2/3 (21–94 %)  | 2/2 (34–100 %) |
+| clinical caution | 3/4 (30–95 %)  | 3/3 (44–100 %) |
+| readability      | 3/3 (44–100 %) | 3/3 (44–100 %) |
+| consistency      | 0/1 (0–79 %)   | 0/1 (0–79 %)   |
+
 ## Latency
 
 Seconds, nearest-rank percentiles. Cache hits and errors are left out.
