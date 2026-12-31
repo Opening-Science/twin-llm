@@ -166,7 +166,7 @@ describe("online lookups", () => {
     expect(where(localOnly).lookups?.[0]).toBe("off");
     expect(where({ ...localOnly, localOnly: false }).lookups).toEqual([
       "leaves",
-      "Off until you switch one on. Then the search terms go to that service.",
+      "Off until you switch one on. Then the search terms the model writes go to that service.",
     ]);
   });
 });

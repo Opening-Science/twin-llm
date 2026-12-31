@@ -129,10 +129,9 @@ The tool result carries `citations` (source, id, title, address) and a note that
 
 ## What never leaves
 
-- Access / refresh tokens and OAuth codes
 - `fhirBundle` JSON (stays on the configured store)
 - Raw vendor API bodies
-- Cookie and state values
+- Cookie values
 - Genotypes. The Ark report tools need `GENOME_SOURCE=ark`, a local Carbon-X and
   Ollama on loopback. `genome_variants` over an imported VCF (#330) needs only
   `DATA_MODE=personal` and `LLM_PROVIDER=ollama` with `OLLAMA_BASE_URL` on
@@ -144,6 +143,8 @@ The tool result carries `citations` (source, id, title, address) and a note that
   the text of an answer read aloud. Neither the recording nor the audio is stored or
   logged. The words heard are a prompt like typed ones and follow the rules above. See
   [voice.md](voice.md).
+
+Sign-in tokens, OAuth codes and state values go only to the maker they belong to.
 
 Chat injects only the summary narrative and `whoop.*` / Oura / Google Health citation keys.
 

@@ -143,7 +143,7 @@ export const residencyRows = (config: ResidencyConfig): readonly ResidencyRow[] 
     label: "Online lookups (PubMed, Ensembl)",
     where: config.localOnly
       ? "Off when TwinLLM runs only on this computer."
-      : "Off until you switch one on. Then the search terms go to that service.",
+      : "Off until you switch one on. Then the search terms the model writes go to that service.",
     tone: config.localOnly ? "off" : "leaves",
   },
   {
