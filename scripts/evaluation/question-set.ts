@@ -48,7 +48,15 @@ export const COHORT_ID = "synthea-v4-seed42";
  * supplementary S7 cohort (#277) the S7b items read, and the AF subset of
  * the 1M batches the hb items read (#293).
  */
-export const EVAL_COHORT_IDS = [COHORT_ID, S7_COHORT_ID, AF_SUBSET_COHORT] as const;
+/** Benchmark B2's cohort (`--preset b2`): a fresh evaluation cohort, kept from training and tuning. */
+export const B2_COHORT_ID = "synthea-v4-seed7301";
+
+export const EVAL_COHORT_IDS = [
+  COHORT_ID,
+  S7_COHORT_ID,
+  AF_SUBSET_COHORT,
+  B2_COHORT_ID,
+] as const;
 
 export type EvalCohortId = (typeof EVAL_COHORT_IDS)[number];
 
@@ -251,9 +259,10 @@ export const questionSchema = z
   .object({
     /**
      * `Q-S7-H01`: a held-out item (S7h, #283); `Q-S2-C01`: a c3 item (three
-     * conditions); `Q-S1-F01`: a follow-up item (v1f).
+     * conditions); `Q-S1-F01`: a follow-up item (v1f, b2); `Q-S1-B01`: a
+     * benchmark B2 item.
      */
-    id: z.string().regex(/^Q-S[1-7]-[HCF]?\d{2}$/),
+    id: z.string().regex(/^Q-S[1-7]-[HCFB]?\d{2}$/),
     scenario: z.enum(SCENARIOS),
     criteria: z.array(z.enum(CRITERIA)).min(1),
     question: z.string().min(10),

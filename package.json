@@ -130,6 +130,8 @@
     "eval:answer-key:v1f": "bun --env-file=.env.eval --preload ./features/chat/response/preload-server-only.mjs scripts/evaluation/build-answer-key.ts --questions evaluation/questions.v1f.v1.json --out evaluation/answer-key.v1f.v1.json",
     "eval:answer-key:c3": "bun --env-file=.env.eval --preload ./features/chat/response/preload-server-only.mjs scripts/evaluation/build-answer-key.ts --questions evaluation/questions.c3.v1.json --out evaluation/answer-key.c3.v1.json",
     "eval:heldout:s7h": "bun scripts/evaluation/heldout-s7h.ts",
+    "eval:b2:set": "bun --preload ./features/chat/response/preload-server-only.mjs scripts/evaluation/b2-set.ts",
+    "eval:answer-key:b2": "bun --preload ./features/chat/response/preload-server-only.mjs scripts/evaluation/build-answer-key.ts --cohort-dir .synthea/synthea-v4-seed7301 --questions evaluation/questions.b2dev.v1.json --out evaluation/answer-key.b2dev.v1.json && bun --preload ./features/chat/response/preload-server-only.mjs scripts/evaluation/build-answer-key.ts --cohort-dir .synthea/synthea-v4-seed7301 --questions evaluation/questions.b2test.v1.json --out evaluation/answer-key.b2test.v1.json",
     "eval:heldout:v1h": "bun --preload ./features/chat/response/preload-server-only.mjs scripts/evaluation/heldout-v1h.ts",
     "eval": "bun --env-file=.env.eval --preload ./features/chat/response/preload-server-only.mjs scripts/evaluation/run-eval.ts",
     "eval:report": "bun scripts/evaluation/run-report.ts",
