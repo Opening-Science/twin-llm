@@ -131,7 +131,7 @@ export const EXTRA_LABS: readonly ExtraLab[] = [
     regionIds: ["kidney"],
     organ: "kidney",
     set: "filtration",
-    method: "Recorded as it is, not worked out from the creatinine shown",
+    method: "Shown as recorded, not worked out from the creatinine",
   },
   {
     loincCode: "3094-0",
