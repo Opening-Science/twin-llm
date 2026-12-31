@@ -18,7 +18,9 @@ const card = (message: string) =>
 
 describe("the /compact card", () => {
   test("shows help with numbers that can be called", () => {
-    expect(card(helpSentence("crisis"))).toContain('href="tel:143"');
+    expect(card(helpSentence({ kind: "crisis", language: "en" }))).toContain(
+      'href="tel:143"',
+    );
   });
 
   test("any other message stays a plain line", () => {

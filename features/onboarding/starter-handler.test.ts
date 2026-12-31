@@ -276,7 +276,9 @@ describe("POST /api/onboarding/starters guard", () => {
       post({ roles: [], dataChoice: null, interest: "I want to die" }),
     );
     expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: helpSentence("crisis") });
+    expect(await res.json()).toEqual({
+      error: helpSentence({ kind: "crisis", language: "en" }),
+    });
     expect(calls).toEqual([]);
   });
 

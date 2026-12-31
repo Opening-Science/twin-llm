@@ -1,4 +1,4 @@
-import type { HelpKind } from "@/infrastructure/crisis-check";
+import type { Help } from "@/infrastructure/crisis-check";
 
 /** What starting a turn answers: the written rows in pick order, or a plain sentence. */
 export type StartTurnResult =
@@ -13,5 +13,5 @@ export type StartTurnResult =
       ok: false;
       error: string;
       /** Set when someone may be in danger: nothing was written, and help is shown. */
-      help?: HelpKind;
+      help?: Help;
     }>;
