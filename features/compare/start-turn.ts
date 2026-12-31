@@ -4,6 +4,8 @@ import { answeringCatalogFor } from "@/features/agents/specialists-switch";
 import { runnableSkills } from "@/features/skills/load-skills";
 import { trackPromptSent } from "@/infrastructure/analytics-events";
 import { resolveActorId } from "@/infrastructure/auth-actor";
+import { helpNeeded } from "@/infrastructure/crisis-check";
+import { helpSentence } from "@/infrastructure/crisis-help";
 import { ensureAppUser, findAppUserId } from "@/infrastructure/current-user";
 import { serverEnv } from "@/infrastructure/env";
 import { vaultRefusalForAction } from "@/infrastructure/vault-runtime";
@@ -16,6 +18,8 @@ import { writeTurn } from "./turn-writer";
 /**
  * Writes a prompt down before any model sees it (SERVER-SPEC 3.3): the
  * screen calls it on send, the onboarding starter on its first question.
+ * A prompt that says someone may be in danger is not written down at all: the
+ * caller gets the fixed help answer (docs/crisis-check.md), before anything else.
  * Display names the browser sends are ignored; the catalog names the rows.
  * Nothing is revalidated: the calling screen keeps its streams open, and the
  * sidebar learns of a new thread from the client store.
@@ -31,6 +35,9 @@ export const startTurn = async (
     imageCount?: number;
   }>,
 ): Promise<StartTurnResult> => {
+  const help = helpNeeded(input.prompt);
+  if (help !== null) return { ok: false, error: helpSentence(help), help };
+
   const actorId = await resolveActorId();
   if (actorId === null) return { ok: false, error: SIGN_IN_SENTENCE };
   const locked = await vaultRefusalForAction();

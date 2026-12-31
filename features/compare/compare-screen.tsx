@@ -16,6 +16,7 @@ import type { ChatSettings, PromptSourceFacts, TurnState } from "./conversation"
 import { ConversationView } from "./conversation-view";
 import { listsNoSpecialist } from "./chat-modes";
 import { EmptyState, IncognitoBanner } from "./empty-state";
+import { HelpCard } from "./help-card";
 import { outputEntriesOf, OutputsPanel, useOutputsMode } from "./outputs-panel";
 import { PersonLinksProvider } from "./person-link";
 import { PromptBar } from "./prompt-bar";
@@ -56,6 +57,10 @@ export type CompareScreenProps = Readonly<
     subjectRef?: string;
     /** The stored choice for answers with no lookup, read from its cookie. */
     uncheckedAnswers?: UncheckedAnswers;
+    /** Starts an empty chat in place; a saved thread goes to `/` instead. */
+    onNewChat?: () => void;
+    /** Opens with the cursor in the prompt, after the help card's New chat. */
+    startInPrompt?: boolean;
   } & ChatSettings
 >;
 
@@ -84,6 +89,8 @@ export const CompareScreen = ({
   uncheckedAnswers: storedUnchecked = DEFAULT_UNCHECKED_ANSWERS,
   dataMode,
   bodyLoopConfigured,
+  onNewChat,
+  startInPrompt = false,
 }: CompareScreenProps) => {
   const router = useRouter();
   const [uncheckedAnswers, setUncheckedAnswers] =
@@ -120,7 +127,7 @@ export const CompareScreen = ({
     uncheckedAnswers,
     uiOf,
   });
-  const { turns, twinAt } = conversation;
+  const { turns, twinAt, help } = conversation;
   const entries = outputEntriesOf(turns);
   const compact = useCompactNote(conversation.threadId, incognito);
 
@@ -129,7 +136,7 @@ export const CompareScreen = ({
     hasPanel &&
     outputsMode === "open" &&
     entries.some((entry) => entry.view.id === enlargedId);
-  const empty = turns.length === 0 && twinAt === null;
+  const empty = turns.length === 0 && twinAt === null && help === null;
   const pickOrgan = (picked: TwinFocusId) => setOrgan(picked);
   // A typed follow-up in a synthetic thread stays about the person the
   // thread asked about (the last prompt naming one), as the twin card does.
@@ -230,6 +237,17 @@ export const CompareScreen = ({
                   onOrganPick={pickOrgan}
                 />
               )}
+              {help === null ? null : (
+                <div className={turns.length === 0 ? undefined : "mt-6"}>
+                  <HelpCard
+                    key={help.shown}
+                    kind={help.kind}
+                    stays={help.staying !== null}
+                    aloud={spoken !== null}
+                    onNewChat={onNewChat ?? (() => router.push("/"))}
+                  />
+                </div>
+              )}
               {empty && conversation.error !== null ? (
                 <p role="alert" className="text-destructive mt-6 text-center text-sm">
                   {conversation.error}
@@ -271,11 +289,17 @@ export const CompareScreen = ({
               synthetic={dataMode === "synthetic"}
               lastTurnModelIds={lastTurnModelIds(initialTurns)}
               initialEffort={lastTurnEffort(initialTurns)}
-              showSuggestions={turns.length === 0}
+              startFocused={startInPrompt}
+              showSuggestions={turns.length === 0 && help === null}
               sending={conversation.sending}
               streaming={conversation.streaming}
               uncheckedAnswers={uncheckedAnswers}
               onUncheckedAnswers={chooseUnchecked}
+              onHelp={(prompt, language) => {
+                if (!conversation.showHelpFor(prompt)) return false;
+                setSpoken(language === null ? null : { index: turns.length, language });
+                return true;
+              }}
               onSend={(send) => {
                 setSpoken(
                   send.spoken === undefined
