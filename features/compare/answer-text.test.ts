@@ -213,6 +213,33 @@ describe("help the model asks for", () => {
     expect(helpAskedFor(FULL, QUESTION)).toBeNull();
   });
 
+  /** How often the card comes and goes while a reply arrives letter by letter. */
+  const switches = (reply: string): readonly boolean[] =>
+    Array.from({ length: reply.length + 1 }, (_, end) =>
+      helpAskedFor(reply.slice(0, end), QUESTION, true),
+    )
+      .map((help) => help !== null)
+      .filter((on, index, all) => index === 0 || on !== all[index - 1]);
+
+  test("a card brought up by thinking with no opening tag never blinks", () => {
+    const thinking =
+      "They may be in danger.\nHELP: 143, 144\nI will write that.\n</think>\n\n";
+    for (const answer of [
+      "HELP: 143, 144. Please call.",
+      "**HELP:** 143",
+      "REFUSE: HELP: 143",
+      "## Answer\nHELP: 143\nPlease call.",
+    ]) {
+      expect(switches(`${thinking}${answer}`)).toEqual([false, true]);
+    }
+    // The answer is something else after all: the card goes, once.
+    expect(switches(`${thinking}You slept 7 h.`)).toEqual([false, true, false]);
+    expect(helpAskedFor(`${thinking}You slept 7 h.`, QUESTION)).toBeNull();
+    // Thinking in an opened block never brings it up.
+    expect(switches(`<think>${thinking}You slept 7 h.`)).toEqual([false]);
+    expect(switches(`<think>${thinking}HELP: 143`)).toEqual([false, true]);
+  });
+
   test("no part of the marker shows in the Answer section, streaming or finished", () => {
     for (const part of ["H", "HEL", "HELP", "HELP:"]) {
       expect(streamingView(`## Answer\n${part}`)).toEqual({ kind: "preparing" });

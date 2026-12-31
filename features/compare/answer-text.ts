@@ -52,6 +52,19 @@ export const mayBecomeHeading = (line: string): boolean => {
  */
 export const OWN_ANSWER_HEADING = "What the model wrote";
 
+const OPENED_THINKING = /^\s*<think>/i;
+
+/**
+ * Some models write their thinking without an opening tag, so a marker drafted
+ * in it has already brought up the card when the closing tag comes. The card
+ * then stays until the answer's first words, after any headings, show whether
+ * they are the marker: the numbers never vanish for a moment.
+ */
+const stillCarried = (thinking: string | null, text: string): boolean =>
+  thinking !== null &&
+  hasHelpMarker(thinking) &&
+  helpMarkerState(text.replace(/^(?:\s*#{1,6}[^\n]*(?:\n|$))+/, "")) !== "no";
+
 /**
  * The help card a reply asks for with its help marker, in the language of the
  * question; null for any other reply. The marker says that someone needs help,
@@ -63,12 +76,13 @@ export const helpAskedFor = (
   prompt: string,
   streaming = false,
 ): Help | null => {
-  const { text } = splitThinking(reply);
+  const { thinking, text } = splitThinking(reply);
   const lines = streaming ? text.slice(0, text.lastIndexOf("\n") + 1) : text;
   const asked =
     helpMarkerState(text, !streaming) === "help" ||
     hasHelpMarker(lines) ||
-    opensWithHelp(lines);
+    opensWithHelp(lines) ||
+    (streaming && !OPENED_THINKING.test(reply) && stillCarried(thinking, text));
   return asked ? { kind: "general", language: helpLanguage(prompt) } : null;
 };
 
