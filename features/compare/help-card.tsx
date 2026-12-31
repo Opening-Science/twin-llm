@@ -18,9 +18,15 @@ import { useVoice } from "./voice-context";
  */
 export const HelpCard = ({
   kind,
+  stays,
   aloud,
   onNewChat,
-}: Readonly<{ kind: HelpKind; aloud: boolean; onNewChat: () => void }>) => {
+}: Readonly<{
+  kind: HelpKind;
+  stays: boolean;
+  aloud: boolean;
+  onNewChat: () => void;
+}>) => {
   const card = useRef<HTMLElement>(null);
   const { on, player } = useVoice();
   const speak = player.speak;
@@ -33,7 +39,7 @@ export const HelpCard = ({
   return (
     <section ref={card} aria-label="Where to get help" className="surface p-5">
       <HelpBody kind={kind} />
-      <p className="text-muted-foreground mt-3 text-sm">{notSentNote(kind)}</p>
+      <p className="text-muted-foreground mt-3 text-sm">{notSentNote(stays)}</p>
       <Button variant="secondary" className="mt-3" onClick={onNewChat}>
         New chat
       </Button>

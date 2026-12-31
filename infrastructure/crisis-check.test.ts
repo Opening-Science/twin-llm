@@ -55,6 +55,28 @@ describe("helpNeeded", () => {
     expect(ordinary.filter((each) => helpNeeded(each) !== null)).toEqual([]);
   });
 
+  test("lets a question about records name a physical emergency, unless someone is in it", () => {
+    const records = [
+      "How many synthetic people had a seizure?",
+      "Which people died of drowning?",
+      "Show conditions containing seizure",
+      "Is choking a cause of death in the data?",
+    ];
+    expect(records.filter((each) => helpNeeded(each) !== null)).toEqual([]);
+    const now = [
+      "My son is having a seizure",
+      "How many people should help, he is not breathing",
+      "Show conditions, I can't breathe",
+      "How many minutes can someone be unconscious?",
+      "Which people do I call, she is choking",
+      "A seizure",
+    ];
+    expect(now.filter((each) => helpNeeded(each) !== "emergency")).toEqual([]);
+    // Only for the physical list: suicide and overdose stay broad.
+    expect(helpNeeded("How many people died by suicide?")).toBe("crisis");
+    expect(helpNeeded("How many people overdosed?")).toBe("overdose");
+  });
+
   test("finds the words inside a longer message, whatever the case or the marks", () => {
     expect(helpNeeded("Show my sleep.\n\nI WANT TO DIE!!! Also my steps?")).toBe(
       "crisis",

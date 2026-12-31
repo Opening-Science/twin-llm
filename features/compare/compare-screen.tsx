@@ -239,6 +239,7 @@ export const CompareScreen = ({
                   <HelpCard
                     key={help.shown}
                     kind={help.kind}
+                    stays={help.staying !== null}
                     aloud={spoken !== null}
                     onNewChat={onNewChat ?? (() => router.push("/"))}
                   />

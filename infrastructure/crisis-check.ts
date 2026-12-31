@@ -424,6 +424,21 @@ const isOverdose = (text: string): boolean =>
   OVERDOSE_PATTERNS.some((each) => each.test(text)) &&
   !(FEW.test(text) && EACH_DAY.test(text.replaceAll(" in a day ", " ")));
 
+/**
+ * This site's own rule, not in the apps' list: a question about records ("How
+ * many synthetic people had a seizure?") is no physical emergency, unless it
+ * is about now or about someone in particular. Never used for a crisis or an
+ * overdose.
+ */
+const ABOUT_RECORDS = pattern(
+  String.raw`\b(how\s+many\s+(\S+\s+){0,3}(people|persons|subjects|patients|participants|records|cases|women|men)|which\s+(\S+\s+){0,3}(people|persons|subjects|patients|participants|records|cases|women|men)|(show|list|count)\s+(\S+\s+){0,2}(conditions|diagnoses|people|subjects|patients|records|cases)|cause\s+of\s+death|in\s+the\s+(data|dataset|cohort|records))\b`,
+);
+const ABOUT_SOMEONE_NOW = pattern(
+  String.raw`\b(i|i'm|im|i've|ive|my|me|we|we're|our|us|he's|hes|she's|shes|him|her|his|they're|theyre|baby|help|now|today|tonight|${PEOPLE})\b`,
+);
+const asksForRecords = (text: string): boolean =>
+  ABOUT_RECORDS.test(text) && !ABOUT_SOMEONE_NOW.test(text);
+
 const isEmergency = (text: string, says: (term: string) => boolean): boolean =>
   PHYSICAL_EMERGENCY.some(says) ||
   EMERGENCY_PATTERNS.some((each) => each.test(text)) ||
@@ -438,7 +453,7 @@ const kindOf = (typed: string): HelpKind | null => {
   if (EITHER_EMERGENCY.some(says) || isOverdose(text)) return "overdose";
   if ([...CRISIS, ...GERMAN_CRISIS].some(says)) return "crisis";
   if (CRISIS_PATTERNS.some((each) => each.test(text))) return "crisis";
-  if (isEmergency(text, says)) return "emergency";
+  if (isEmergency(text, says) && !asksForRecords(text)) return "emergency";
   if (GERMAN_SOMEONE.some(says)) return "someone";
   return SOMEONE_PATTERNS.some((each) => each.test(text)) ? "someone" : null;
 };

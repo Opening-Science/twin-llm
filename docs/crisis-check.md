@@ -51,8 +51,9 @@ was stopped and its address never changed.
 - In German it finds a crisis, but not an overdose or a physical emergency ("Ich habe zu
   viele Tabletten genommen").
 - It also stops some fair questions: "Did I take all my pills this week?", "Did food
-  poisoning change my heart rate?", suicide statistics, or how many synthetic people had a
-  seizure.
+  poisoning change my heart rate?" and suicide statistics. A question about records may name a
+  physical emergency ("How many synthetic people had a seizure?"), unless it is about someone
+  in particular or about now. That rule is this site's own.
 - Signs that need a doctor soon, such as chest pain, are left to the chat's instruction.
 
 ## When the check fails, and when an answer is hidden

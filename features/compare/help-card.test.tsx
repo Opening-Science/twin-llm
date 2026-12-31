@@ -11,13 +11,18 @@ describe("the help card", () => {
   test("shows every number as a link that calls it, and has no way to hide it", () => {
     for (const kind of ["crisis", "someone", "overdose"] as const) {
       const html = renderToStaticMarkup(
-        createElement(HelpCard, { kind, aloud: false, onNewChat: () => undefined }),
+        createElement(HelpCard, {
+          kind,
+          stays: true,
+          aloud: false,
+          onNewChat: () => undefined,
+        }),
       );
       for (const number of ["143", "147", "144", "112"]) {
         expect(html).toContain(`href="tel:${number}"`);
       }
       expect(html).toContain('role="alert"');
-      expect(html).toContain(notSentNote(kind));
+      expect(html).toContain(notSentNote(true));
       // The one button starts a new chat; nothing closes the card.
       expect(html.match(/<button/g)).toHaveLength(1);
       expect(html).toContain("New chat");
@@ -51,5 +56,19 @@ describe("before a question is sent", () => {
     expect(second?.kind).toBe("someone");
     expect(second?.shown).not.toBe(first?.shown);
     expect(helpBeforeSending("I want to die too", [], second)?.kind).toBe("crisis");
+  });
+
+  test("a physical emergency in between does not make the chat forget a crisis", () => {
+    const crisis = helpBeforeSending("I want to kill myself", [], null);
+    const emergency = helpBeforeSending("I can't breathe", [], crisis);
+    expect(emergency?.kind).toBe("emergency");
+    expect(helpBeforeSending("yes, tonight", [], emergency)?.kind).toBe("crisis");
+  });
+
+  test("nor does a check that fails", () => {
+    const crisis = helpBeforeSending("I want to kill myself", [], null);
+    const failed = helpBeforeSending(null as unknown as string, [], crisis);
+    expect(failed?.kind).toBe("unchecked");
+    expect(helpBeforeSending("yes, tonight", [], failed)?.kind).toBe("crisis");
   });
 });

@@ -61,22 +61,40 @@ type OpenStream = Readonly<{
   modelId: string;
 }>;
 
-/** The help on screen; `shown` counts, so asking again brings it back into view. */
-export type HelpOnScreen = Readonly<{ kind: HelpKind; shown: number }>;
+/**
+ * The help on screen. `staying` is the crisis or overdose this chat has seen,
+ * kept apart from the kind shown: a stopped question is in no turn, so a later
+ * physical emergency must not make the chat forget it. `shown` counts, so
+ * asking again brings the card back into view.
+ */
+export type HelpOnScreen = Readonly<{
+  kind: HelpKind;
+  staying: HelpKind | null;
+  shown: number;
+}>;
+
+/** The card for one more help, on top of what this chat has already seen. */
+export const nextHelp = (kind: HelpKind, current: HelpOnScreen | null): HelpOnScreen => ({
+  kind,
+  staying: helpStays(kind) ? kind : (current?.staying ?? null),
+  shown: (current?.shown ?? 0) + 1,
+});
 
 /**
  * The help a question about to be sent needs: its own words first, then the
- * conversation's earlier ones, then the help already on screen where it stays
- * until a new chat (`helpStays`). Null: send it.
+ * conversation's earlier ones, then the help that stays until a new chat
+ * (`helpStays`). Null: send it.
  */
 export const helpBeforeSending = (
   prompt: string,
   turns: readonly Pick<TurnState, "prompt">[],
   current: HelpOnScreen | null,
 ): HelpOnScreen | null => {
-  const staying = current !== null && helpStays(current.kind) ? current.kind : null;
-  const kind = helpNeededIn([...turns.map((turn) => turn.prompt), prompt]) ?? staying;
-  return kind === null ? null : { kind, shown: (current?.shown ?? 0) + 1 };
+  const kind =
+    helpNeededIn([...turns.map((turn) => turn.prompt), prompt]) ??
+    current?.staying ??
+    null;
+  return kind === null ? null : nextHelp(kind, current);
 };
 
 type Options = Readonly<{
@@ -281,7 +299,8 @@ export const useConversation = ({
       if (!result.ok) {
         setTurns((current) => withTurnReplaced(current, provisionalId, null));
         if ("help" in result && result.help !== undefined) {
-          setHelp({ kind: result.help, shown: 1 });
+          const { help: kind } = result;
+          setHelp((current) => nextHelp(kind, current));
         } else {
           setError(result.error);
         }

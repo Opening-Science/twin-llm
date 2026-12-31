@@ -1,4 +1,4 @@
-import { helpStays, type HelpKind } from "./crisis-check";
+import type { HelpKind } from "./crisis-check";
 
 /**
  * The fixed answer when someone may be in danger (`crisis-check.ts`). It is
@@ -64,8 +64,8 @@ export const SWISS_NUMBERS_NOTE =
  * About this message only: an earlier one may be stored, and a spoken one was
  * turned into text by the speech model.
  */
-export const notSentNote = (kind: HelpKind): string =>
-  helpStays(kind)
+export const notSentNote = (stays: boolean): string =>
+  stays
     ? "This message was not saved or sent to a chat model. To ask about something else, start a new chat."
     : "This message was not saved or sent to a chat model.";
 
