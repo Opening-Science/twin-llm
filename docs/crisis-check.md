@@ -15,7 +15,7 @@ test every copy. Change the words in all of them together.
 ## What the person sees
 
 A fixed text and four Swiss numbers, each a link that calls it: 143 (Die Dargebotene Hand),
-147 (Pro Juventute, for young people), 144 (ambulance) and 112 (any emergency). It also says
+147 (Pro Juventute, for young people), 144 (ambulance) and 112 (any emergency). An overdose also gets 145 (Tox Info Suisse). It also says
 to call the local emergency number outside Switzerland. The words are in
 [`infrastructure/crisis-help.ts`](../infrastructure/crisis-help.ts), in English for both
 languages. No setting hides it, "Answers with no lookup" included. For a crisis or an overdose it stays for the rest

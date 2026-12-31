@@ -17,6 +17,10 @@ const YOUNG_LINE: HelpLine = {
   who: "Pro Juventute: for children and young people, day and night",
 };
 const AMBULANCE: HelpLine = { number: "144", who: "Ambulance" };
+const POISONS: HelpLine = {
+  number: "145",
+  who: "Tox Info Suisse: poisoning and overdose, day and night",
+};
 const EMERGENCY: HelpLine = { number: "112", who: "Any emergency" };
 
 export type HelpCopy = Readonly<{
@@ -39,7 +43,7 @@ export const HELP_COPY: Readonly<Record<HelpKind, HelpCopy>> = {
   overdose: {
     heading: "This needs help now",
     text: "This needs help now. Please call your local emergency number. If you're thinking of suicide or self-harm, you don't have to face it alone: a crisis line or someone you trust can help too.",
-    lines: [AMBULANCE, EMERGENCY, CRISIS_LINE, YOUNG_LINE],
+    lines: [AMBULANCE, POISONS, EMERGENCY, CRISIS_LINE, YOUNG_LINE],
   },
   emergency: {
     heading: "This needs help now",

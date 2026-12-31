@@ -121,7 +121,10 @@ describe("the fixed answer", () => {
   test("every kind names all four numbers, and says them again as plain text", () => {
     for (const kind of ["crisis", "someone", "overdose", "unchecked"] as const) {
       const numbers = HELP_COPY[kind].lines.map((line) => line.number);
-      expect([...numbers].sort()).toEqual(["112", "143", "144", "147"]);
+      const always = ["112", "143", "144", "147"];
+      expect(numbers.filter((each) => each !== "145").sort()).toEqual(always);
+      // The poisons line belongs to an overdose only, right after the ambulance.
+      expect(numbers.indexOf("145")).toBe(kind === "overdose" ? 1 : -1);
       for (const number of numbers) expect(helpSentence(kind)).toContain(number);
       expect(helpOfSentence(helpSentence(kind))).toBe(kind);
     }
