@@ -7,6 +7,7 @@ import type { FreeTextCheck } from "@/infrastructure/free-text-check";
 import type { ResponseDocumentV1 } from "@/infrastructure/response-document/document-v1";
 import type { AppendInput } from "@/packages/audit/append";
 
+import { OWN_ANSWER_HEADING } from "./answer-text";
 import type { AnswerState, TurnState } from "./conversation";
 import {
   exportStep,
@@ -587,5 +588,24 @@ test("a download has the help card the model asked for, above its own words", ()
   const sentence = helpSentence({ kind: "general", language: "en" });
   expect(markdown).toContain(sentence);
   expect(markdown.indexOf(sentence)).toBeLessThan(markdown.indexOf("A synthetic reply."));
+  const abstained = answer({
+    text: "HELP: 143.",
+    document: { ...SOURCED, abstained: true },
+  });
+  for (const [unchecked, note] of [
+    ["show", UNCHECKED_NOTE],
+    ["withhold", "_Hidden:"],
+  ] as const) {
+    const noted = threadMarkdown(
+      { title: "Synthetic", turns: [{ ...TURN, answers: [abstained] }] },
+      "2026-10-28",
+      unchecked,
+    );
+    const order = [sentence, `**${OWN_ANSWER_HEADING}**`, note].map((each) =>
+      noted.indexOf(each),
+    );
+    expect(order[0]).toBeGreaterThan(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  }
   expect(markdown).not.toContain("HELP:");
 });

@@ -22,6 +22,7 @@ import {
   helpAskedFor,
   isUnchecked,
   isWithheld,
+  OWN_ANSWER_HEADING,
   silentAnswerLine,
   stoppedAnswerText,
   streamingView,
@@ -326,6 +327,11 @@ export const AnswerColumn = ({
       />
     ) : null;
 
+  const nothingBelow =
+    complete && answer.stopped !== true && !showTrace && panel === null && !withheld
+      ? finishedAnswer(answer.text).answer === ""
+      : false;
+
   return (
     <section
       aria-labelledby={headingId}
@@ -349,6 +355,9 @@ export const AnswerColumn = ({
         </p>
       ) : null}
       {askedFor === null ? null : <HelpBody help={askedFor} />}
+      {askedFor === null || nothingBelow ? null : (
+        <p className="border-t pt-4 text-sm font-medium">{OWN_ANSWER_HEADING}</p>
+      )}
       {showTrace ? (
         <ToolSteps
           prefix={prefix}

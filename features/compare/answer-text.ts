@@ -47,6 +47,12 @@ export const mayBecomeHeading = (line: string): boolean => {
 };
 
 /**
+ * Stands between that card and all that follows, so that a note such as "its
+ * numbers may be invented" is never read as being about the help numbers.
+ */
+export const OWN_ANSWER_HEADING = "The model's own answer";
+
+/**
  * The help card a reply asks for with its help marker, in the language of the
  * question; null for any other reply. The marker says that someone needs help,
  * not why. While the reply streams, a line counts once it is finished, or once

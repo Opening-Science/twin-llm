@@ -24,6 +24,7 @@ import {
   isDeclined,
   isUnchecked,
   isWithheld,
+  OWN_ANSWER_HEADING,
   stoppedAnswerText,
 } from "./answer-text";
 import type { AnswerState, TurnState } from "./conversation";
@@ -138,7 +139,7 @@ const answerBody = (answer: AnswerState, unchecked: UncheckedAnswers): string[] 
 const helpLines = (answer: AnswerState, prompt: string): string[] => {
   if (answer.refusal !== undefined || answer.status === "STREAMING") return [];
   const help = helpAskedFor(answer.text, prompt);
-  return help === null ? [] : [helpSentence(help), ""];
+  return help === null ? [] : [helpSentence(help), "", `**${OWN_ANSWER_HEADING}**`, ""];
 };
 
 const answerBlock = (
