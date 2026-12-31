@@ -27,9 +27,8 @@ export const PrivacyScreen = ({
       consent. Synthetic data never needs it. {PRIVACY_COPY.noPersonalRunYet}
     </p>
     <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
-      Using TwinLLM yourself needs no consent: chatting, saving a twin note with{" "}
-      <span className="font-mono">/compact</span>, and searching or exporting your
-      threads.
+      Using TwinLLM yourself needs no consent: chatting, saving a twin note from a chat,
+      and searching or exporting your threads.
     </p>
     {mode === "synthetic" ? (
       <p className="mt-4 text-sm">
