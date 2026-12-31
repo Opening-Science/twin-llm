@@ -171,7 +171,11 @@ const startWorker = (kokoro: LocalKokoro, limits: Limits): Promise<Worker> =>
   });
 
 export type KokoroVoice = Readonly<{
-  /** Reads a text into a WAV file; one at a time, the others wait their turn. */
+  /**
+   * Reads a text into a WAV file; one at a time, the others wait their turn. One
+   * cancelled before its turn is left out; one being read is finished, because
+   * stopping it would mean loading the voices again.
+   */
   speak: NonNullable<SpeechEngines["speak"]>;
   stop: () => void;
 }>;
@@ -189,8 +193,9 @@ export const startKokoro = async (
   let stopped = false;
   let turn: Promise<unknown> = Promise.resolve();
   return {
-    speak: (text, language, outPath) => {
+    speak: (text, language, outPath, signal) => {
       const mine = turn.then(async () => {
+        signal?.throwIfAborted();
         if (!stopped && !worker.running()) {
           const next = await startWorker(kokoro, limits);
           // `stop` may have come while it was loading.

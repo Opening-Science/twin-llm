@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { createServer, type IncomingMessage } from "node:http";
+import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -7,6 +7,7 @@ import { parseArgs } from "node:util";
 
 import { localPiper, speechEngines, voiceSetupSchema } from "./engines";
 import { localKokoro, startKokoro, withKokoro } from "./kokoro";
+import { sidecarListener } from "./listener";
 import { createSpeechSidecar } from "./speech-sidecar";
 
 /**
@@ -81,8 +82,6 @@ if (missing.length > 0) {
 const workDir = join(home, "work");
 mkdirSync(workDir, { recursive: true, mode: 0o700 });
 
-const MAX_BODY_BYTES = 4 * 1024 * 1024;
-
 const engines = speechEngines(setup, piper);
 if (kokoro !== null) console.log("loading Kokoro's voices…");
 const kokoroVoice =
@@ -102,56 +101,9 @@ const handle = createSpeechSidecar({
   log: (line) => console.log(`${new Date().toISOString()} ${line}`),
 });
 
-/** The request's body, or null once it passes the size limit. */
-const readBody = (request: IncomingMessage): Promise<Buffer | null> =>
-  new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    let size = 0;
-    request.on("data", (chunk: Buffer) => {
-      size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
-        request.removeAllListeners("data");
-        request.resume();
-        resolve(null);
-      } else chunks.push(chunk);
-    });
-    request.on("end", () => resolve(Buffer.concat(chunks)));
-    request.on("error", reject);
-  });
-
 const engineName = piper !== null ? "Piper" : kokoro !== null ? "Kokoro" : null;
 
-const server = createServer((request, response) => {
-  void (async () => {
-    const body = await readBody(request);
-    if (body === null) {
-      response.writeHead(413, {
-        "content-type": "application/json",
-        connection: "close",
-      });
-      response.end(
-        JSON.stringify({
-          error: { message: "The body is too large.", type: "too_large" },
-        }),
-      );
-      return;
-    }
-    const answer = await handle(
-      new Request(`http://127.0.0.1${request.url ?? "/"}`, {
-        method: request.method ?? "GET",
-        headers: { "content-type": request.headers["content-type"] ?? "" },
-        ...(body.length > 0 ? { body: new Uint8Array(body) } : {}),
-      }),
-    );
-    response.writeHead(answer.status, Object.fromEntries(answer.headers.entries()));
-    response.end(Buffer.from(await answer.arrayBuffer()));
-  })().catch((error: unknown) => {
-    console.error(
-      `request failed: ${error instanceof Error ? error.message : String(error)}`,
-    );
-    response.destroy();
-  });
-});
+const server = createServer(sidecarListener(handle));
 
 server.listen(Number(values.port), "127.0.0.1", () => {
   const { port } = server.address() as AddressInfo;

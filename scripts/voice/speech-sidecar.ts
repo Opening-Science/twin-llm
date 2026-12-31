@@ -26,9 +26,18 @@ export type SpeechEngines = Readonly<{
   health: SpeechHealth;
   /** The text whisper.cpp heard in a WAV file. */
   transcribe: (wavPath: string, language: SpeechLanguage) => Promise<string>;
-  /** A local voice writes the spoken text to `outPath` as a WAV file; null when there is none. */
+  /**
+   * A local voice writes the spoken text to `outPath` as a WAV file; null when
+   * there is none. An aborted `signal` says that nobody waits for it any more.
+   */
   speak:
-    ((text: string, language: SpeechLanguage, outPath: string) => Promise<void>) | null;
+    | ((
+        text: string,
+        language: SpeechLanguage,
+        outPath: string,
+        signal?: AbortSignal,
+      ) => Promise<void>)
+    | null;
 }>;
 
 export type SidecarDeps = Readonly<{
@@ -128,7 +137,7 @@ export const createSpeechSidecar = (deps: SidecarDeps) => {
     try {
       const wav = await inFolder(deps.workDir, async (folder) => {
         const path = join(folder, "answer.wav");
-        await engine(text, language, path);
+        await engine(text, language, path, request.signal);
         return new Uint8Array(await readFile(path));
       });
       if (wavInfo(wav) === null) throw new Error("the engine wrote no WAV file");
@@ -142,6 +151,10 @@ export const createSpeechSidecar = (deps: SidecarDeps) => {
         },
       });
     } catch (error) {
+      if (request.signal.aborted) {
+        log(`speak ${language} cancelled`);
+        return refuse(500, "The request was cancelled.", "cancelled");
+      }
       log(
         `speak ${language} failed: ${error instanceof Error ? error.message : String(error)}`,
       );

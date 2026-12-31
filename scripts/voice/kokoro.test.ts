@@ -129,6 +129,26 @@ describe("startKokoro", () => {
     expect(only?.env).not.toContain("KOKORO_TEST_SECRET");
   });
 
+  test("an answer cancelled before its turn is left out; the one being read is finished", async () => {
+    const kokoro = standIn(
+      "cancels",
+      `appendFileSync(process.argv[1] + ".read", request.text + "\\n"); await new Promise((r) => setTimeout(r, 100)); ${WRITE}`,
+    );
+    const voice = await start(kokoro);
+    const first = new AbortController();
+    const second = new AbortController();
+    const reading = voice.speak("first", "en", join(dir, "c1.wav"), first.signal);
+    const waiting = voice.speak("second", "en", join(dir, "c2.wav"), second.signal);
+    const next = voice.speak("third", "en", join(dir, "c3.wav"));
+    await Bun.sleep(20);
+    first.abort();
+    second.abort();
+    await expect(waiting).rejects.toThrow();
+    await Promise.all([reading, next]);
+    expect(readFileSync(`${kokoro.python}.read`, "utf8")).toBe("first\nthird\n");
+    expect(starts(kokoro)).toHaveLength(1);
+  });
+
   test("a failed answer says its kind, and the next one is still read", async () => {
     const voice = await start(
       standIn(

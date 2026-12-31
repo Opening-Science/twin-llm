@@ -48,17 +48,26 @@ const ready = (config: SpeechConfig): Ready | SpeechFailure => {
 
 const isFailure = (value: Ready | SpeechFailure): value is SpeechFailure => "ok" in value;
 
-/** One call with the config's time limit; a thrown fetch becomes a code. */
+/**
+ * One call with the config's time limit, ended early when `cancel` aborts; a
+ * thrown fetch becomes a code. A cancelled call is no fault and is not logged.
+ */
 const call = async (
   config: SpeechConfig,
   run: (signal: AbortSignal) => Promise<Response>,
   what: string,
+  cancel?: AbortSignal,
 ): Promise<Response | SpeechFailure> => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), config.timeoutMs);
   try {
-    return await run(controller.signal);
+    return await run(
+      cancel === undefined
+        ? controller.signal
+        : AbortSignal.any([controller.signal, cancel]),
+    );
   } catch (error) {
+    if (cancel?.aborted === true) return fail("SPEECH_FAILED");
     const timedOut = controller.signal.aborted;
     config.logError?.(
       `speech sidecar ${what}: ${timedOut ? "timed out" : error instanceof Error ? error.message : String(error)}`,
@@ -129,10 +138,11 @@ export const transcribeSpeech = async (
   return text === "" ? fail("SPEECH_NOTHING_HEARD") : { ok: true, ...parsed.data, text };
 };
 
-/** An answer to speech, as a WAV file. */
+/** An answer to speech, as a WAV file. `cancel` tells the sidecar nobody waits for it. */
 export const speakText = async (
   config: SpeechConfig,
   request: SpeakRequest,
+  cancel?: AbortSignal,
 ): Promise<SpeakResult> => {
   const target = ready(config);
   if (isFailure(target)) return target;
@@ -147,10 +157,13 @@ export const speakText = async (
         redirect: "error",
       }),
     "speak",
+    cancel,
   );
   if (!(response instanceof Response)) return response;
   if (!response.ok) return failedResponse(config, response, "speak");
-  const wav = new Uint8Array(await response.arrayBuffer());
+  const body = await response.arrayBuffer().catch(() => null);
+  if (cancel?.aborted === true) return fail("SPEECH_FAILED");
+  const wav = new Uint8Array(body ?? new ArrayBuffer(0));
   if (wavInfo(wav) === null) {
     config.logError?.("speech sidecar speak: answer was not a WAV file");
     return fail("SPEECH_FAILED");

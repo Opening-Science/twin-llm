@@ -165,7 +165,7 @@ export const createVoiceHandlers = (deps: VoiceHandlerDeps) => {
         { status: 400 },
       );
     }
-    const result = await speakText(deps.config(), parsed.data);
+    const result = await speakText(deps.config(), parsed.data, request.signal);
     if (!result.ok) return voiceFailure(result.code);
     return new Response(result.wav.slice(), {
       headers: {

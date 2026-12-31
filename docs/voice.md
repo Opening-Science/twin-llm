@@ -139,7 +139,9 @@ Set it yourself when you run Piper by hand.
 A Kokoro voice belongs to its model, so the sidecar looks for `config.json` and one `.pth`
 file in the folder above `voices/`. Kokoro takes a while to load, so `voice:serve` starts
 `python/voice/kokoro_worker.py` once, waits until both voices are loaded and keeps it
-running; one answer is made at a time. A worker that ends, or takes longer than a minute
+running; one answer is made at a time. When the browser goes away or stops an answer,
+the app and the sidecar pass that on: one still waiting for its turn is left out, and one
+being made is finished, because stopping it would mean loading the voices again. A worker that ends, or takes longer than a minute
 over an answer, is started again for the next one. It runs on the CPU and never goes
 online: Hugging Face is set to offline, and it stops when a model file or spaCy's
 `en_core_web_sm` is missing, where Kokoro would download it. Kokoro cuts a text of more
