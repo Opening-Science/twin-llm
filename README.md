@@ -41,7 +41,7 @@ TwinLLM is an open-source research app from the [Open Science Foundation](https:
 - **Synthetic data to start.** A Synthea cohort ships with setup, so you can try everything without a real person's records. The first full evaluation runs, three local models on synthetic data, are in [`docs/research/eval-runs-2026-10.md`](docs/research/eval-runs-2026-10.md).
 
 <p>
-  <img src="docs/images/digital-twin-dark.png" width="49%" alt="The Digital Twin in dark mode: a synthetic demo body at the Skeleton depth with the anatomy panel.">
+  <img src="docs/images/digital-twin-dark.png" width="49%" alt="The Digital Twin in dark mode: a synthetic body showing the skeleton, with the anatomy panel.">
   <img src="docs/images/customize-light.png" width="49%" alt="Customize, Skills: the sections on the left, cards for the shipped skills with what each does and how many tools it may call, and a button to make your own.">
 </p>
 <p>
