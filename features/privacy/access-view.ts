@@ -120,7 +120,7 @@ export const ACCESS_MAIN_LIMIT =
 
 /** Always in sight too: "not saved" must not read as "no trace" (`chat.effort`). */
 export const ACCESS_INCOGNITO_NOTE =
-  "An incognito chat isn't saved, but each answer a model gives there still adds at least one entry here, without your words.";
+  "An incognito chat isn't saved, but each answer a model gives there still adds at least one entry here, without your question or the answer.";
 
 /** What else this list cannot show; folded under the main limit. */
 export const ACCESS_LIMITS: readonly string[] = [
