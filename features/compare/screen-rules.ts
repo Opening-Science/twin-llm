@@ -53,7 +53,7 @@ export const lastTurnModelIds = (
   return last === undefined ? null : last.answers.map((answer) => answer.modelId);
 };
 
-const HOME = "/";
+export const HOME = "/";
 
 /** A new generation whenever the path comes back to `/` from elsewhere. */
 export const nextGeneration = (

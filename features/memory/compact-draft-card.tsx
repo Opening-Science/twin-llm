@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 
+import { helpOfSentence } from "@/infrastructure/crisis-help";
 import type { NotePermit, TwinNoteFields } from "@/infrastructure/twin-notes";
 import { Button } from "@/infrastructure/ui-kit/button";
+import { HelpBody } from "@/infrastructure/ui-kit/help-body";
 
 import { errorSentence, permitLabel } from "./compact-state";
 import { NoteFields } from "./note-fields";
@@ -42,6 +44,7 @@ export const CompactDraftCard = ({
   onSaved: () => void;
   onClose: () => void;
 }>) => {
+  const help = state.kind === "message" ? helpOfSentence(state.message) : null;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -85,6 +88,8 @@ export const CompactDraftCard = ({
         <p role="status" className="text-muted-foreground text-sm">
           Drafting a note of this thread with its model…
         </p>
+      ) : help !== null ? (
+        <HelpBody help={help} />
       ) : state.kind === "message" ? (
         <p role="alert" className="text-sm">
           {state.message}

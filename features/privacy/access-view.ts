@@ -116,14 +116,18 @@ export type AccessView = Readonly<{
 
 /** The limit that is always in sight, under the heading. */
 export const ACCESS_MAIN_LIMIT =
-  "A read by another program on this computer, such as a database tool or a coding agent, leaves no entry here.";
+  "If another program on this computer reads your data, such as a database tool or a coding agent, it leaves no entry here.";
+
+/** Always in sight too: "not saved" must not read as "no trace" (`chat.effort`). */
+export const ACCESS_INCOGNITO_NOTE =
+  "An incognito chat isn't saved, but each answer a model gives there still adds at least one entry here, without your question or the answer.";
 
 /** What else this list cannot show; folded under the main limit. */
 export const ACCESS_LIMITS: readonly string[] = [
-  "The list holds what was done under your sign-in. A read of your data under another sign-in is not in it. A tool the model ran over other people's records in your chat is.",
-  "If a chat question is refused before it starts, your wearable summary may have been read without an entry. No model received it.",
-  "TwinLLM 0.1.0 had no list of what left this machine. A world disease figures lookup asked for with it may have been sent.",
-  "The record can be checked for changes and cuts. It cannot yet be shown to be complete.",
+  "Only what happened under your sign-in is listed, so a read of your data under another sign-in isn't. A tool the model ran in your chat is listed, even when it read other people's records.",
+  "When a chat question is refused before it starts, your wearable summary may be read without an entry. No model gets it.",
+  "Version 0.1.0 kept no list of what left this computer, so a world disease figures lookup asked for then may have been sent.",
+  "The record can be checked for entries that were changed or removed. It can't yet be proven complete.",
 ];
 
 /** `oura-sleep` as "oura sleep": a name's own words when no label is known. */
@@ -248,7 +252,7 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
     who: APP,
     what: "Request to a hosted model",
   },
-  "learning.consent.grant": { group: "Consent", who: PERSON, what: "Consent granted" },
+  "learning.consent.grant": { group: "Consent", who: PERSON, what: "Consent given" },
   "learning.consent.withdraw": {
     group: "Consent",
     who: PERSON,
@@ -267,6 +271,7 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
   "genome.report.store": { group: "Changed", who: APP, what: "Genome report stored" },
   "vitronic.sync": { group: "Changed", who: APP, what: "Body scan sync" },
   "vitronic.import": { group: "Changed", who: PERSON, what: "Body scan imported" },
+  "vitronic.scan.delete": { group: "Changed", who: PERSON, what: "Body scan deleted" },
   "gbd.import": { group: "Changed", who: PERSON, what: "Population data imported" },
   "gbd.delete": { group: "Changed", who: PERSON, what: "Population data deleted" },
   // Population figures imported on this machine: a look-up, no read of the person's data.
@@ -283,7 +288,7 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
   [GBD_PROFILE_MAP_AUDIT_TOOL]: {
     group: "Reference",
     who: MODEL,
-    what: "Drew a map from imported GBD estimates",
+    what: "Made a map from imported world disease figures",
   },
 };
 
@@ -319,7 +324,7 @@ const family = (tool: string): AccessDescription | null => {
     return {
       group: MAY_BE_STOPPED.has(tool) ? "Sent or stopped" : "Sent",
       who: APP,
-      what: `Listed under What left this machine (${words(after(tool, "disclosure."))})`,
+      what: `Listed under What left this computer (${words(after(tool, "disclosure."))})`,
     };
   }
   if (tool.startsWith("app.link.moved.")) {

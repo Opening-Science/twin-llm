@@ -570,8 +570,8 @@ scope, consent_ids }` in its manifest (`<out>.manifest.json`, `meta.json`), so i
   the sentence.
 
 **What the UI shows.** Customize · Privacy, "Learning from your data": one card per use,
-Off by default, with the data it may read as checkboxes (none ticked) and Grant; once
-granted, "On since <date>", what it covers, the sentence agreed to, and "Hold to withdraw
+Off by default, with the data it may read as checkboxes (none ticked) and Give consent; once
+given, "On since <date>", what it covers, the sentence agreed to, and "Hold to withdraw
 consent", pressed and held because a withdrawal cannot be taken back (#350); earlier
 grants that were withdrawn are listed under the card. It states that removing names or
 dates does not replace consent, that the person's own use needs none, and what
@@ -770,10 +770,10 @@ recipient.
   BodyLoop scanner on the local network is not a recipient here: the request carries its
   pairing token and ids and the scan comes in.
 
-**What the UI shows.** Customize · Privacy, "What left this machine" (behind the unlock,
+**What the UI shows.** Customize · Privacy, "What left this computer" (behind the unlock,
 like the page): one line per recipient and direction with events (and how many were
-synthetic), values, size, how many of its checked requests held stored values in their
-free text ("2 of 9 checked", a warning badge when any did; "not checked" when none was
+synthetic: "5 (2 synthetic)"), values, size, how many of its checked requests held stored
+values in their free text ("Values found": "2 of 9 checked", a warning badge when any did; "not checked" when none was
 checked, #346), first and last time; then the latest 100 events, five in sight and the
 others folded, each with
 recipient, purpose, what it carried, size, a Synthetic badge where it applies, a link to
@@ -783,7 +783,7 @@ stored values found", or "not checked". A blocked request (#356) reads "Blocked"
 the others read "Sent", and has its own line in the running totals. The
 limit of the free text check stays in sight, because its result does: it can miss a
 value, and a match stops the request only for a person's own rsIDs or genome sites. The Lab
-card "What left this machine" checks the chain while locked too and shows the running
+card "What left this computer" checks the chain while locked too and shows the running
 totals only to a viewer whose data is unlocked (_changed from the first draft_, which
 showed counts while locked). Its command is
 `verify-cli.ts --check --chain disclosures`. _Not built:_ a cumulative chart over time;
@@ -860,7 +860,7 @@ touches nothing else.
   missing anchored row, a different hash at that seq (rebuild), a bad signature, a removed
   or changed line, an unknown key, a key on disk that is not the key the file ends with,
   and a missing anchors file next to an existing key. The Lab's "Audit chain" and "What
-  left this machine" cards show the latest anchor (row and time), the result, the key id
+  left this computer" cards show the latest anchor (row and time), the result, the key id
   and the public key, and take the worse status of the chain and its anchor.
   `verify-cli --check` (also with `--chain disclosures`) prints a second line for the
   anchor, reads the anchors file in the state folder by default and takes
@@ -1029,7 +1029,7 @@ key and the chain still verifies.
 ### 2.9 Who read your data, on Customize · Privacy
 
 The audit chain already records the app's own work on a person's data. Customize ·
-Privacy shows it to that person, above "What left this machine": one line per kind of
+Privacy shows it to that person, above "What left this computer": one line per kind of
 event with how often it happened, how many rows it returned, and the first and last
 time, then the latest 100 events. Five kinds are in sight, reads first; the other kinds
 and the events are folded, and the fold names the groups it holds, such as "refused".
@@ -1055,9 +1055,15 @@ and the events are folded, and the fold names the groups it holds, such as "refu
   IHME server this holds since the ledger (#345): TwinLLM 0.1.0 asked it and wrote only
   the look-up's own event, so an event from then cannot tell. A request to a hosted model
   or a remote embedding writes the same name when it was stopped, so it is "Sent or
-  stopped"; "What left this machine" says which. `disclosure.export-file` is written only
+  stopped"; "What left this computer" says which. `disclosure.export-file` is written only
   for a stopped export and is "Refused"; `disclosure.ark-release` is a report that came
   in and is "Read".
+- **Incognito.** An incognito chat is not saved, but each answer a model gives there writes
+  at least one event, `chat.effort`, before the model is called, and one for each tool it
+  uses. The fixed help text ([crisis-check.md](crisis-check.md)) calls no model and writes
+  none.
+  The page says so in sight. An event holds digests and counts, never the question or the
+  answer.
 - **What it does not show**, said on the page: the first point in sight, the others
   folded.
   - A read by another program on this computer, such as a database tool or a coding
@@ -1078,7 +1084,7 @@ and the events are folded, and the fold names the groups it holds, such as "refu
 ### 2.10 Where your data lives, on Customize · Privacy
 
 The Privacy page lists every copy of a person's data this app knows of, above "Who read
-your data" and "What left this machine". It is the first of three parts of one view: where
+your data" and "What left this computer". It is the first of three parts of one view: where
 the data lives, who read it, what left.
 
 **What is listed, in three groups.**
@@ -1109,7 +1115,7 @@ shows them: the home folder's name is never written out. A count that fails is s
 **What it does not show, said on the page.** In sight: copies made by another program
 (Time Machine, iCloud Drive, a backup tool), and, in personal mode, that a row saved
 before encryption was switched on can still hold plain text. Folded under "What else this
-list does not show": files the person exported or downloaded; what a paired phone holds;
+list can't show": files the person exported or downloaded; what a paired phone holds;
 the copy of a service that was unlinked; the logs of the app and of the database; and that
 a deleted copy is gone. Whether a listed field still holds a plain value is not counted
 here: that is the Lab's "Encryption at rest" check.

@@ -1,7 +1,8 @@
 import type { NextStep, UncertaintyLevel, UncertaintyReason } from "./document-v1";
 
-export const UNVERIFIED_NARRATION = "Unverified narration";
-export const ABSTAIN_BANNER = "Not enough data — this reply is withheld.";
+export const UNVERIFIED_NARRATION = "Model's words, not checked";
+export const ABSTAIN_BANNER =
+  "This answer is hidden because TwinLLM found no data or source behind it.";
 export const GUIDELINE_HEADING = "Guideline references";
 export const GUIDELINE_ATTRIBUTION_LINE =
   "Published guideline passage as reference material, not a statement about this person.";
@@ -18,7 +19,7 @@ export const GBD_HEADING = "Population context";
 export const LITERATURE_ATTRIBUTION_LINE =
   "Open-access articles from PubMed Central (NLM), each under its own licence. Reference material, not a statement about this person.";
 export const GUIDELINE_ONLY_BANNER =
-  "Answer drawn from published guidelines only; no data about you was used.";
+  "This answer uses published guidelines only, not your data.";
 /** Plain sentence for `interpretation.kind = "unrenderable"`; the reason code is never shown. */
 export const INTERPRETATION_UNAVAILABLE =
   "No structured interpretation is available for this answer.";
@@ -34,9 +35,11 @@ export const hallucinatedKeysLine = (count: number): string =>
     ? "The model cited 1 key that was not in its context."
     : `The model cited ${count} keys that were not in its context.`;
 
+/** What TwinLLM does not do, as the banner and an exported thread say it. */
+export const DECLINED_SENTENCE =
+  "TwinLLM doesn't diagnose, or decide about treatment, doses or medicines.";
 /** Shown instead of the abstain or guideline banner when the model declined. */
-export const DECLINED_BANNER =
-  "Declined — this research tool does not make health decisions such as doses or medicine changes.";
+export const DECLINED_BANNER = `${DECLINED_SENTENCE} A doctor can help with that.`;
 
 /** Level only; `unknown` (a document saved before v1.1) shows no line. */
 export const uncertaintyLevelLine = (

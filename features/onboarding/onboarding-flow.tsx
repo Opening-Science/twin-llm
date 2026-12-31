@@ -3,12 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
 
+import { helpNeeded } from "@/infrastructure/crisis-check";
+import { helpOfSentence, helpSentence } from "@/infrastructure/crisis-help";
 import { choicesFromStored } from "@/infrastructure/feature-switches";
 import type { ServicesSetUp } from "@/infrastructure/feature-switch-view";
 import type { KnowledgeSourceId } from "@/infrastructure/knowledge-sources";
 import { Button } from "@/infrastructure/ui-kit/button";
 import { cn } from "@/infrastructure/ui";
 import { Card } from "@/infrastructure/ui-kit/card";
+import { HelpBody } from "@/infrastructure/ui-kit/help-body";
 
 import { type ConnectGroup, type SourceAvailability, skipConnect } from "./connect-rows";
 import { dataModeSentence, interestHint, type ResidencyConfig } from "./data-residency";
@@ -213,8 +216,23 @@ export const OnboardingFlow = ({
     headingRef.current?.focus();
   }, [state.step, explore.phase]);
 
+  /**
+   * Typed words that say someone may be in danger are neither saved nor sent
+   * to a model: the interest is emptied and help is shown in their place.
+   */
+  const stoppedForHelp = (typed: string): boolean => {
+    const help = helpNeeded(typed);
+    if (help === null) return false;
+    if (typed === state.answers.interest) {
+      dispatch({ type: "set-interest", interest: "" });
+    }
+    setError(helpSentence(help));
+    return true;
+  };
+
   const persist = async (step: number, complete: boolean): Promise<boolean> => {
     const { answers } = state;
+    if (stoppedForHelp(answers.interest)) return false;
     const result = await answerOrSentence(() =>
       saveInOrder(answers, (loaded) =>
         saveOnboardingAnswers({ answers, loaded, step, complete }),
@@ -256,6 +274,7 @@ export const OnboardingFlow = ({
 
   const askForStarters = async () => {
     setError(null);
+    if (stoppedForHelp(state.answers.interest)) return;
     starterRun.current?.abort();
     const run = new AbortController();
     starterRun.current = run;
@@ -308,7 +327,7 @@ export const OnboardingFlow = ({
 
   const startThread = async (question: string) => {
     const prompt = question.trim();
-    if (!prompt) return;
+    if (!prompt || stoppedForHelp(prompt)) return;
     setBusy(true);
     setError(null);
     await persist(state.step, false);
@@ -355,6 +374,7 @@ export const OnboardingFlow = ({
     return () => clearInterval(tick);
   }, [thinking]);
   const picking = stepId === "explore" && explore.phase === "pick";
+  const help = error === null ? null : helpOfSentence(error);
 
   return (
     <div className="page-form flex flex-col">
@@ -509,11 +529,15 @@ export const OnboardingFlow = ({
           )}
         </div>
 
-        {error && (
+        {help !== null ? (
+          <div className="border-border mt-4 rounded-md border p-4">
+            <HelpBody help={help} />
+          </div>
+        ) : error ? (
           <p role="alert" className="text-destructive mt-4 text-sm">
             {error}
           </p>
-        )}
+        ) : null}
 
         <div className="border-border mt-8 flex items-center justify-between gap-2 border-t pt-4">
           <Button

@@ -11,7 +11,7 @@ import { UNCHECKED_ANSWERS_TITLE } from "./unchecked-answers";
  * The prompt bar's settings (docs/phone-view.md). On every screen the bar is
  * one row, and its controls sit behind + in one menu. A mode or
  * an effort that differs from its default (Auto, Balanced) shows as a quiet
- * chip above the bar. The choice for answers with no lookup shows in the menu
+ * chip above the bar. The choice for answers without a source shows in the menu
  * only: an answer it lets through carries its own note, on screen and in the
  * export.
  */

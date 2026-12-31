@@ -24,7 +24,7 @@ const LATEST_EVENTS = 100;
 /**
  * Customize · Privacy: consent to learn from personal data, per use (#145),
  * where the person's data lives, who read it (from the audit chain), and what
- * left this machine (#140).
+ * left this computer (#140).
  */
 export default async function CustomizePrivacyPage() {
   const locked = await lockedScreen();

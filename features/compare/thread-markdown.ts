@@ -1,6 +1,7 @@
 import { imagesNotKeptLabel } from "@/infrastructure/chat-images";
 import { formatDate } from "@/infrastructure/format-measure";
 import {
+  DECLINED_SENTENCE,
   GBD_HEADING,
   GUIDELINE_ATTRIBUTION_LINE,
   GUIDELINE_HEADING,
@@ -18,6 +19,7 @@ import { citedValueLine } from "@/infrastructure/wearable-provenance";
 
 import {
   finishedAnswer,
+  isDeclined,
   isUnchecked,
   isWithheld,
   stoppedAnswerText,
@@ -37,7 +39,7 @@ import {
  * FHIR document and the print page are built from, and the text the
  * stored-value check reads. Stored metric keys appear here and nowhere on
  * screen; nothing else that the screen keeps back (text before the Answer
- * section, a withheld answer) is written. An answer shown with no lookup
+ * section, a withheld answer) is written. An answer shown without a source
  * carries the same note as on screen. A prompt sent with images says only
  * "1 image, not kept" (or the number), in every format built from this.
  */
@@ -47,7 +49,8 @@ export const EXPORT_DISCLAIMER =
 
 const STOPPED_LINE = "_Stopped before it finished._";
 const STREAMING_LINE = "_Still being written when this was exported._";
-const WITHHELD_LINE = "_Withheld: it did not rest on enough data._";
+const HIDDEN_LINE = "_Hidden: TwinLLM found no data or source behind this answer._";
+const DECLINED_LINE = `_Hidden: ${DECLINED_SENTENCE}_`;
 const NO_ANSWER_LINE = "_No written answer._";
 const UNCHECKED_LINE = `_${UNCHECKED_NOTE}_`;
 const SCHEDULED_LINE = "_Asked by a scheduled task._";
@@ -111,7 +114,9 @@ const answerBody = (answer: AnswerState, unchecked: UncheckedAnswers): string[] 
     return [`_Refused or failed: ${answer.refusal ?? "no answer"}_`];
   }
   if (answer.status === "STREAMING") return [STREAMING_LINE];
-  if (isWithheld(answer.document, unchecked)) return [WITHHELD_LINE];
+  if (isWithheld(answer.document, unchecked)) {
+    return [isDeclined(answer.document) ? DECLINED_LINE : HIDDEN_LINE];
+  }
   const finished = finishedAnswer(answer.text);
   const frame = answer.profileFrame ?? null;
   return [
