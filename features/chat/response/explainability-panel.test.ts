@@ -31,7 +31,7 @@ describe("explainability panel + fixture contract", () => {
   test("the label, the banners and nine compact SystemId rows", () => {
     expect(UNVERIFIED_NARRATION).toBe("Model's words, not checked");
     expect(ABSTAIN_BANNER).toBe(
-      "This answer is hidden because no data or source is behind it.",
+      "This answer is hidden because TwinLLM found no data or source behind it.",
     );
     expect(GUIDELINE_ATTRIBUTION_LINE).toBe(
       "Published guideline passage as reference material, not a statement about this person.",
@@ -132,7 +132,7 @@ describe("explainability panel + fixture contract", () => {
     expect(withheld.interpretation.kind).toBe("none");
     expect(withheld.abstained).toBe(true);
     expect(ABSTAIN_BANNER).toBe(
-      "This answer is hidden because no data or source is behind it.",
+      "This answer is hidden because TwinLLM found no data or source behind it.",
     );
   });
 });

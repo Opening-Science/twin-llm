@@ -216,7 +216,9 @@ describe("the Markdown export (SPEC 9.1, 9.2)", () => {
       "2026-10-28",
     );
     expect(withheld).not.toContain("72.5");
-    expect(withheld).toContain("_Withheld: it did not rest on enough data._");
+    expect(withheld).toContain(
+      "_Hidden: TwinLLM found no data or source behind this answer._",
+    );
   });
 
   test("an answer without a source, when shown, is written under its note", () => {
@@ -237,7 +239,9 @@ describe("the Markdown export (SPEC 9.1, 9.2)", () => {
     expect(shown).toContain(
       `_${UNCHECKED_NOTE}_\n\nHeart rate fell from 78 to 72.5 bpm.`,
     );
-    expect(shown).not.toContain("_Withheld: it did not rest on enough data._");
+    expect(shown).not.toContain(
+      "_Hidden: TwinLLM found no data or source behind this answer._",
+    );
     const declined = threadMarkdown(
       thread({ ...abstained, answer_class: "declined_decision_support" }),
       "2026-10-28",
@@ -245,7 +249,9 @@ describe("the Markdown export (SPEC 9.1, 9.2)", () => {
     );
     expect(declined).not.toContain("72.5");
     expect(declined).not.toContain(UNCHECKED_NOTE);
-    expect(declined).toContain("_Withheld: it did not rest on enough data._");
+    expect(declined).toContain(
+      "_Hidden: TwinLLM doesn't diagnose, or decide about treatment, doses or medicines._",
+    );
   });
 
   test("references the panel lists, in its words, each with its note", () => {

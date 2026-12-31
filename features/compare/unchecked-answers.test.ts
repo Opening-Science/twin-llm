@@ -24,7 +24,7 @@ describe("answers without a source", () => {
 
   test("the note says nothing was checked", () => {
     expect(UNCHECKED_NOTE).toBe(
-      "Not checked against your records. No data or source is behind this answer, so its numbers may be invented.",
+      "Not checked against your records. TwinLLM found no data or source behind this answer, so its numbers may be invented.",
     );
   });
 });

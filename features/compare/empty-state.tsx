@@ -21,7 +21,7 @@ export const EMPTY_LINE =
 /** The same while the "Specialists" switch is off. */
 export const EMPTY_LINE_WITHOUT_SPECIALISTS = EMPTY_LINE.replace(
   "picks a specialist for each question",
-  "picks the model for each question",
+  "picks the model",
 );
 
 /** The phone's one short sentence (docs/phone-view.md); from lg the full line. */

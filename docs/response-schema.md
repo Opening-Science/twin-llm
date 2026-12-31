@@ -292,10 +292,10 @@ Strings live in `infrastructure/response-document/copy.ts` and are imported,
 never repeated. Codes (`answer_class`, reasons, `next_step`) are never shown.
 
 - Narration label (above the answer when `kind=narration`): `Model's words, not checked`
-- Abstain banner: `This answer is hidden because no data or source is behind it.` When
+- Abstain banner: `This answer is hidden because TwinLLM found no data or source behind it.` When
   `abstained` is true the answer text, reasoning and the model's
   uncertainty statement are not shown, only the banner and the data basis.
-- Declined banner: `TwinLLM doesn't make health decisions like doses or medicine changes. A doctor or pharmacist can help with that.`
+- Declined banner: `TwinLLM doesn't diagnose, or decide about treatment, doses or medicines. A doctor can help with that.`
   Shown instead of the abstain and guideline banners. The model's reply text
   is withheld, as for an abstained answer.
 - Guideline-only banner: `This answer uses published guidelines only, not your data.`

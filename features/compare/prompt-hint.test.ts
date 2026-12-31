@@ -23,7 +23,10 @@ describe("the hint line under the composer (SPEC 3.3)", () => {
     ).toBe("Sends with /sleep, which reads: linked wearables.");
   });
 
-  test("incognito: local only, or nowhere to go", () => {
+  test("incognito: only models here, or none; it does not promise that nothing is kept", () => {
+    // A lookup leaves an audit row, so only the chat itself is said not to be saved.
+    expect(INCOGNITO_HINT).toContain("the chat isn't saved");
+    expect(INCOGNITO_HINT).not.toContain("nothing is saved");
     expect(promptHint({ ...BASE, incognito: true })).toBe(INCOGNITO_HINT);
     expect(promptHint({ ...BASE, incognito: true, anyLocal: false })).toBe(
       INCOGNITO_NOWHERE,

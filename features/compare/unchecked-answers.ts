@@ -31,7 +31,7 @@ export const uncheckedAnswersCookie = (choice: UncheckedAnswers): string =>
 
 /** The muted note over an answer shown without a source, on screen and in the export. */
 export const UNCHECKED_NOTE =
-  "Not checked against your records. No data or source is behind this answer, so its numbers may be invented.";
+  "Not checked against your records. TwinLLM found no data or source behind this answer, so its numbers may be invented.";
 
 export const UNCHECKED_ANSWERS_TITLE = "Answers without a source";
 

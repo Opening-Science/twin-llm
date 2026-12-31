@@ -95,8 +95,9 @@ export const finishedAnswer = (reply: string): FinishedAnswer => {
 
 type WithholdFacts = Pick<ResponseDocumentV1, "abstained" | "answer_class">;
 
-const isDeclined = (document: WithholdFacts): boolean =>
-  document.answer_class === "declined_decision_support";
+/** The model declined a decision about health, whatever the setting. */
+export const isDeclined = (document: WithholdFacts | null | undefined): boolean =>
+  document?.answer_class === "declined_decision_support";
 
 /**
  * The document withholds the answer: it declined decision support, or it

@@ -2,7 +2,7 @@ import type { NextStep, UncertaintyLevel, UncertaintyReason } from "./document-v
 
 export const UNVERIFIED_NARRATION = "Model's words, not checked";
 export const ABSTAIN_BANNER =
-  "This answer is hidden because no data or source is behind it.";
+  "This answer is hidden because TwinLLM found no data or source behind it.";
 export const GUIDELINE_HEADING = "Guideline references";
 export const GUIDELINE_ATTRIBUTION_LINE =
   "Published guideline passage as reference material, not a statement about this person.";
@@ -35,9 +35,11 @@ export const hallucinatedKeysLine = (count: number): string =>
     ? "The model cited 1 key that was not in its context."
     : `The model cited ${count} keys that were not in its context.`;
 
+/** What TwinLLM does not do, as the banner and an exported thread say it. */
+export const DECLINED_SENTENCE =
+  "TwinLLM doesn't diagnose, or decide about treatment, doses or medicines.";
 /** Shown instead of the abstain or guideline banner when the model declined. */
-export const DECLINED_BANNER =
-  "TwinLLM doesn't make health decisions like doses or medicine changes. A doctor or pharmacist can help with that.";
+export const DECLINED_BANNER = `${DECLINED_SENTENCE} A doctor can help with that.`;
 
 /** Level only; `unknown` (a document saved before v1.1) shows no line. */
 export const uncertaintyLevelLine = (
