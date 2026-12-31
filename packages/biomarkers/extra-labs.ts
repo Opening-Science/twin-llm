@@ -53,7 +53,7 @@ export type ExtraLab = Readonly<{
   /**
    * How the value came about, in plain words that follow the day. Never taken from
    * the code's name alone: the eGFR code names the MDRD formula, and the synthetic
-   * records do not follow it.
+   * records do not follow it (docs/biomarkers.md).
    */
   method?: string;
   /** The published ranges for adults that fit the code, one per population. */

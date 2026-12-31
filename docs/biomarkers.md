@@ -346,6 +346,14 @@ organ's page can show what the record holds for that organ.
   and albumin in blood only as a share of all protein (electrophoresis, in %). A
   range is added only with its issuer, source and retrieval date, as Anchor records
   them. The laboratory calls its ranges dependent on the method and for orientation.
+- **eGFR is not worked out from the creatinine:** the code's name says MDRD, a
+  formula that estimates filtration from creatinine, but the synthetic records do not
+  follow it. Worked out from a creatinine recorded at the same moment, in serum or in
+  blood, with or without the formula's ancestry factor, MDRD comes within 5% of 85 of
+  734 adult readings in `synthea-v4-seed42`. In the demo cohort,
+  `synthea-v4-seed2412`, it is 88 of 872. That is MDRD with the constant 175; with
+  the older constant 186 allowed as well, 149 of those 872 match. So the row says the
+  value is shown as recorded, and names no formula.
 - **Units:** a reading shows in the unit it was recorded in and nothing is
   converted. Where that is not the code's unit, the row says so.
 - **Never both:** a code that Anchor comes to list leaves this table.
