@@ -1,4 +1,5 @@
 import { imagesNotKeptLabel } from "@/infrastructure/chat-images";
+import { helpSentence } from "@/infrastructure/crisis-help";
 import { formatDate } from "@/infrastructure/format-measure";
 import {
   DECLINED_SENTENCE,
@@ -19,6 +20,7 @@ import { citedValueLine } from "@/infrastructure/wearable-provenance";
 
 import {
   finishedAnswer,
+  helpAskedFor,
   isDeclined,
   isUnchecked,
   isWithheld,
@@ -132,7 +134,18 @@ const answerBody = (answer: AnswerState, unchecked: UncheckedAnswers): string[] 
   ];
 };
 
-const answerBlock = (answer: AnswerState, unchecked: UncheckedAnswers): string[] => {
+/** The help card the model asked for, as the column shows it above the answer. */
+const helpLines = (answer: AnswerState, prompt: string): string[] => {
+  if (answer.refusal !== undefined || answer.status === "STREAMING") return [];
+  const help = helpAskedFor(answer.text, prompt);
+  return help === null ? [] : [helpSentence(help), ""];
+};
+
+const answerBlock = (
+  answer: AnswerState,
+  prompt: string,
+  unchecked: UncheckedAnswers,
+): string[] => {
   const tools = answer.tools ?? [];
   const names = sharedMeasureNames(tools);
   return [
@@ -141,6 +154,7 @@ const answerBlock = (answer: AnswerState, unchecked: UncheckedAnswers): string[]
     ...(tools.length === 0
       ? []
       : ["Lookups:", ...tools.map((card) => lookupLine(card, names)), ""]),
+    ...helpLines(answer, prompt),
     ...answerBody(answer, unchecked),
     "",
   ];
@@ -179,7 +193,7 @@ export const threadMarkdown = (
     "",
     ...thread.turns.flatMap((turn, index) => [
       ...turnHeading(turn, index),
-      ...turn.answers.flatMap((answer) => answerBlock(answer, unchecked)),
+      ...turn.answers.flatMap((answer) => answerBlock(answer, turn.prompt, unchecked)),
     ]),
   ];
   return `${lines

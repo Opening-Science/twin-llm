@@ -1,4 +1,11 @@
 import {
+  hasHelpMarker,
+  helpMarkerState,
+  opensWithHelp,
+  withoutHelpMarker,
+} from "@/infrastructure/classify-completion";
+import { type Help, helpLanguage } from "@/infrastructure/crisis-check";
+import {
   hasCanonicalHeading,
   parseTwinAnswer,
   sectionSpans,
@@ -39,6 +46,26 @@ export const mayBecomeHeading = (line: string): boolean => {
   return LABELS.some((label) => label.startsWith(bare) || bare === label);
 };
 
+/**
+ * The help card a reply asks for with its help marker, in the language of the
+ * question; null for any other reply. The marker says that someone needs help,
+ * not why. While the reply streams, a line counts once it is finished, or once
+ * the opening is the marker for sure.
+ */
+export const helpAskedFor = (
+  reply: string,
+  prompt: string,
+  streaming = false,
+): Help | null => {
+  const { text } = splitThinking(reply);
+  const lines = streaming ? text.slice(0, text.lastIndexOf("\n") + 1) : text;
+  const asked =
+    helpMarkerState(text, !streaming) === "help" ||
+    hasHelpMarker(lines) ||
+    opensWithHelp(lines);
+  return asked ? { kind: "general", language: helpLanguage(prompt) } : null;
+};
+
 /** The text with a last, unfinished line held back when it may become a heading. */
 const withoutPendingHeading = (text: string): string => {
   const cut = text.lastIndexOf("\n");
@@ -71,7 +98,10 @@ export const streamingView = (reply: string, settled = false): StreamingView => 
   // With canonical headings, only the canonical Answer heading starts it: a
   // bold "Summary" inside the reasoning must not stand in for it.
   if (hasCanonicalHeading(visible) && !answer.canonical) return { kind: "preparing" };
-  const body = visible.slice(answer.bodyStart, answer.end).trim();
+  const written = visible.slice(answer.bodyStart, answer.end).trim();
+  // No part of the help marker flashes up; the card stands in its place.
+  if (!settled && helpMarkerState(written) === "maybe") return { kind: "preparing" };
+  const body = withoutHelpMarker(written).trim();
   return body === "" ? { kind: "preparing" } : { kind: "answer", text: body };
 };
 
@@ -90,7 +120,10 @@ export type FinishedAnswer = Readonly<{
 /** The text a finished column shows: never a thinking block or the scaffolding. */
 export const finishedAnswer = (reply: string): FinishedAnswer => {
   const parsed = parseTwinAnswer(reply, null);
-  return { answer: parsed.answerText.trim(), uncertainty: parsed.uncertaintyText };
+  return {
+    answer: withoutHelpMarker(parsed.answerText).trim(),
+    uncertainty: parsed.uncertaintyText,
+  };
 };
 
 type WithholdFacts = Pick<ResponseDocumentV1, "abstained" | "answer_class">;

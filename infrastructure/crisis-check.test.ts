@@ -38,7 +38,7 @@ const SHARED_FILES = {
   "safety-list/crisis-rules.json":
     "4a80929f36a0fe66c472da678dac0cb6311c7294fa88e2654020094669ed4a5f",
   "safety-list/help-texts.json":
-    "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
+    "1c9a55223111fd2bf82d3f23f823389409ee53d023bf944c3f98c6ed923087f3",
   "safety-list/language-words.json":
     "097f35f8e9db8224b11487a332c7a312a5c3a5cf4cb629e734e24a7e93666cea",
 };
@@ -239,6 +239,14 @@ describe("the fixed answer", () => {
       expect(numbers("emergency", language)).toEqual(["144", "112"]);
       expect(numbers("violence", language)).toEqual(["117", "112", "144", "142"]);
       expect(numbers("unchecked", language)).toEqual(["144", "112", "143", "147"]);
+      expect(numbers("general", language)).toEqual([
+        "144",
+        "117",
+        "112",
+        "143",
+        "147",
+        "142",
+      ]);
     }
   });
 
@@ -251,6 +259,7 @@ describe("the fixed answer", () => {
         "emergency",
         "violence",
         "unchecked",
+        "general",
       ] as const) {
         const sentence = helpSentence({ kind, language });
         for (const number of numbers(kind, language)) expect(sentence).toContain(number);

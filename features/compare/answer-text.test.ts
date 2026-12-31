@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   finishedAnswer,
+  helpAskedFor,
   isUnchecked,
   isWithheld,
   mayBecomeHeading,
@@ -175,5 +176,49 @@ describe("withheld and silent answers (SPEC 2.5)", () => {
     expect(silentAnswerLine(1)).toContain("The step above shows what it returned.");
     expect(silentAnswerLine(3)).toContain("ran 3 lookups and");
     expect(silentAnswerLine(3)).toContain("The steps above show what they returned.");
+  });
+});
+
+describe("help the model asks for", () => {
+  const QUESTION = "A synthetic question.";
+  const GENERAL = { kind: "general", language: "en" } as const;
+
+  test("counts while streaming only once the marker is certain", () => {
+    for (const soFar of [
+      "",
+      "H",
+      "HELP",
+      "**HEL",
+      "REFUSE",
+      "Help is there",
+      "He slept.",
+    ]) {
+      expect(helpAskedFor(soFar, QUESTION, true)).toBeNull();
+    }
+    for (const soFar of ["HELP:", "**HELP:** 143", "HILFE: 143", "REFUSE: HELP: 143"]) {
+      expect(helpAskedFor(soFar, QUESTION, true)).toEqual(GENERAL);
+    }
+  });
+
+  test("is found under a heading once its line is finished, and after a decline", () => {
+    const under = "## Answer\nHELP";
+    expect(helpAskedFor(under, QUESTION, true)).toBeNull();
+    expect(helpAskedFor(`${under}\nCall 143.`, QUESTION, true)).toEqual(GENERAL);
+    expect(helpAskedFor(under, QUESTION)).toEqual(GENERAL);
+    expect(helpAskedFor("REFUSE:\nHELP", QUESTION)).toEqual(GENERAL);
+  });
+
+  test("is not found in a leaked thinking block or an ordinary answer", () => {
+    expect(helpAskedFor("<think>HELP: 143</think>\nIt fell.", QUESTION)).toBeNull();
+    expect(helpAskedFor(FULL, QUESTION)).toBeNull();
+  });
+
+  test("no part of the marker shows in the Answer section, streaming or finished", () => {
+    for (const part of ["H", "HEL", "HELP", "HELP:"]) {
+      expect(streamingView(`## Answer\n${part}`)).toEqual({ kind: "preparing" });
+    }
+    const reply = "## Answer\nHELP: call 143 now.";
+    expect(streamingView(reply)).toEqual({ kind: "answer", text: "call 143 now." });
+    expect(finishedAnswer(reply).answer).toBe("call 143 now.");
   });
 });

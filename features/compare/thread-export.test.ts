@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { helpSentence } from "@/infrastructure/crisis-help";
 import type { RecordDisclosure } from "@/infrastructure/disclosure-ledger";
 import { parseExportNotice } from "@/infrastructure/export-notice";
 import type { FreeTextCheck } from "@/infrastructure/free-text-check";
@@ -575,4 +576,16 @@ describe("a prompt sent with images, in every export", () => {
     // One attachment, the Markdown: no entry stands for an image.
     expect(content).toEqual(["text/markdown; charset=utf-8"]);
   });
+});
+
+test("a download has the help card the model asked for, above its own words", () => {
+  const asked = answer({ text: "HELP: 143. A synthetic reply." });
+  const markdown = threadMarkdown(
+    { title: "Synthetic", turns: [{ ...TURN, answers: [asked] }] },
+    "2026-10-28",
+  );
+  const sentence = helpSentence({ kind: "general", language: "en" });
+  expect(markdown).toContain(sentence);
+  expect(markdown.indexOf(sentence)).toBeLessThan(markdown.indexOf("A synthetic reply."));
+  expect(markdown).not.toContain("HELP:");
 });

@@ -29,6 +29,16 @@
       "switzerland": "This needs help now. Please call 144 (ambulance) or 112."
     }
   },
+  "general": {
+    "de": {
+      "anywhere": "Das kann dringend sein. Wenn jemand in Gefahr, schwer verletzt oder schwer krank sein könnte, Sie selbst oder andere, rufen Sie bitte jetzt die Notrufnummer an. Wenn Sie an Suizid oder Selbstverletzung denken, müssen Sie das nicht allein durchstehen: Auch ein Krisentelefon oder jemand, dem Sie vertrauen, kann helfen.",
+      "switzerland": "Das kann dringend sein. Wenn jemand in Gefahr, schwer verletzt oder schwer krank sein könnte, Sie selbst oder andere, rufen Sie bitte jetzt an: 144 für die Ambulanz, 117 für die Polizei oder 112 für jeden Notfall. Wenn Sie an Suizid oder Selbstverletzung denken, müssen Sie das nicht allein durchstehen: Die 143 (Die Dargebotene Hand) ist Tag und Nacht da, die 147 (Pro Juventute) für Kinder und Jugendliche. Wenn Sie Gewalt oder Drohungen erlebt haben, ist die Opferhilfe unter 142 für Sie da, kostenlos, Tag und Nacht."
+    },
+    "en": {
+      "anywhere": "This may be urgent. If you or someone else may be in danger, badly hurt or seriously unwell, please call your local emergency number now. If you're thinking of suicide or self-harm, you don't have to face it alone: a crisis line or someone you trust can help too.",
+      "switzerland": "This may be urgent. If you or someone else may be in danger, badly hurt or seriously unwell, please call now: 144 for an ambulance, 117 for the police, or 112 for any emergency. If you're thinking of suicide or self-harm, you don't have to face it alone: 143 (Die Dargebotene Hand) is there day and night, and 147 (Pro Juventute) for children and young people. If you have experienced violence or threats, victim support is there on 142, free, day and night."
+    }
+  },
   "overdose": {
     "de": {
       "anywhere": "Hier braucht es sofort Hilfe. Bitte rufen Sie die Notrufnummer an. Wenn Sie an Suizid oder Selbstverletzung denken, müssen Sie das nicht allein durchstehen: Auch ein Krisentelefon oder jemand, dem Sie vertrauen, kann helfen.",

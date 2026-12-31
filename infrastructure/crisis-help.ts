@@ -24,6 +24,7 @@ const NUMBERS = {
   emergency: ["144", "112"],
   violence: ["117", "112", "144", "142"],
   unchecked: ["144", "112", "143", "147"],
+  general: ["144", "117", "112", "143", "147", "142"],
 } as const satisfies Readonly<Record<HelpKind, readonly string[]>>;
 type SwissNumber = (typeof NUMBERS)[HelpKind][number];
 
@@ -51,6 +52,7 @@ const LABELS: Readonly<Record<HelpLanguage, Labels>> = {
       emergency: "This needs help now",
       violence: "Help if you were hurt or threatened",
       unchecked: "This question was not answered",
+      general: "Where to get help",
     },
     unchecked:
       "Something went wrong before your question reached a model. If you or someone else may be in danger, please call now.",
@@ -82,6 +84,7 @@ const LABELS: Readonly<Record<HelpLanguage, Labels>> = {
       emergency: "Hier braucht es sofort Hilfe",
       violence: "Hilfe bei Gewalt und Drohungen",
       unchecked: "Diese Frage wurde nicht beantwortet",
+      general: "Hier gibt es Hilfe",
     },
     unchecked:
       "Etwas ist schiefgegangen, bevor Ihre Frage ein Modell erreicht hat. Wenn Sie oder jemand anderes in Gefahr sein könnten, rufen Sie bitte jetzt an.",

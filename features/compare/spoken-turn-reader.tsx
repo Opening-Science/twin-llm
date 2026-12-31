@@ -37,7 +37,7 @@ export const SpokenTurnReader = ({
     if (!on || spoken === null || found === null) return;
     if (readFor.current === spoken.index) return;
     readFor.current = spoken.index;
-    speak(found.id, found.text, spoken.language);
+    speak(found.id, found.text, found.language);
     answered.current?.(found);
   }, [on, spoken, found, speak]);
 

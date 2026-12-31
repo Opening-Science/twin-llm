@@ -61,6 +61,16 @@ or from another program.
 The card's **New chat** button starts an empty chat, also when the first question of a chat
 was stopped and its address never changed.
 
+## When the model asks for help
+
+The chat's instruction tells the model to begin with `HELP:` when it reads that someone needs
+help. Then the answer's column shows a fixed card first, with 144, 117, 112, 143, 147 and 142.
+The model does not say why, so the card names no cause. It appears as soon as the marker is
+certain, while the model still writes, and stays when the answer is stopped, fails or is hidden.
+The marker itself is never shown. The model's own words stay below the card under the usual
+rules, since an ordinary question can raise the marker too, and the next question is not
+stopped. A question asked aloud gets the card read aloud, and a download includes its text.
+
 ## What it does not do
 
 - A list misses many ways of saying it. Of 86 new English sentences that need help, this list

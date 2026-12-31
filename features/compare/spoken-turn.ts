@@ -1,8 +1,9 @@
+import { helpSentence } from "@/infrastructure/crisis-help";
 import type { SpeechLanguage } from "@/infrastructure/speech/contract";
 import { organNamed } from "@/infrastructure/speech/organ-named";
 import type { TwinFocusId } from "@/packages/anatomy/twin-focus";
 
-import { finishedAnswer, isWithheld } from "./answer-text";
+import { finishedAnswer, helpAskedFor, isWithheld } from "./answer-text";
 import type { TurnState } from "./conversation";
 import { DEFAULT_UNCHECKED_ANSWERS, type UncheckedAnswers } from "./unchecked-answers";
 
@@ -21,6 +22,8 @@ export type SpokenAnswer = Readonly<{
   id: string;
   /** The Answer section in words, as the column shows it. */
   text: string;
+  /** The turn's language, or that of the help card. */
+  language: SpeechLanguage;
   prompt: string;
   /** The focus of a body twin the answer drew itself, if it drew one. */
   shownFocus: TwinFocusId | null;
@@ -30,7 +33,8 @@ export type SpokenAnswer = Readonly<{
  * The first answer of the spoken turn that finished with words to say: the
  * one to read aloud. Null while every answer is still running, and for one
  * that failed, was stopped or withheld. An answer that looked nothing up is
- * read aloud only when such answers are shown, as the column shows it.
+ * read aloud only when such answers are shown, as the column shows it. When the
+ * model asked for help, its card is read in place of the model's own words.
  */
 export const spokenAnswer = (
   turns: readonly TurnState[],
@@ -42,12 +46,15 @@ export const spokenAnswer = (
   if (turn === undefined) return null;
   const answers = turn.answers.flatMap((answer) => {
     if (answer.status !== "COMPLETE" || answer.stopped === true) return [];
-    if (answer.refusal !== undefined || isWithheld(answer.document, unchecked)) return [];
-    const text = finishedAnswer(answer.text).answer;
+    if (answer.refusal !== undefined) return [];
+    const help = helpAskedFor(answer.text, turn.prompt);
+    if (help === null && isWithheld(answer.document, unchecked)) return [];
+    const text = help === null ? finishedAnswer(answer.text).answer : helpSentence(help);
     if (text === "") return [];
     const shown = (answer.views ?? []).find((view) => view.kind === "twin.body");
     const shownFocus = shown?.kind === "twin.body" ? shown.spec.focus : null;
-    return [{ id: answer.id, text, prompt: turn.prompt, shownFocus }];
+    const language = help?.language ?? spoken.language;
+    return [{ id: answer.id, text, language, prompt: turn.prompt, shownFocus }];
   });
   return answers[0] ?? null;
 };

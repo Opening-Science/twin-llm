@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { helpSentence } from "@/infrastructure/crisis-help";
+
 import type { AnswerState, TurnState } from "./conversation";
 import { spokenAnswer } from "./spoken-turn";
 
@@ -24,9 +26,18 @@ describe("spokenAnswer", () => {
     expect(spokenAnswer([turn([answer({})])], { index: 0, language: "en" })).toEqual({
       id: "t1:m1",
       text: "Here is your heart on the twin.",
+      language: "en",
       prompt: "Show me my heart.",
       shownFocus: null,
     });
+  });
+
+  test("help the model asked for is read from the fixed text, in the language of its words", () => {
+    const spoken = { index: 0, language: "de" } as const;
+    const asked = answer({ text: "HELP: 143. A synthetic reply." });
+    const help = { kind: "general", language: "en" } as const;
+    const found = spokenAnswer([turn([asked])], spoken);
+    expect([found?.text, found?.language]).toEqual([helpSentence(help), "en"]);
   });
 
   test("nothing for a typed turn or one not there yet", () => {

@@ -23,10 +23,11 @@ import languageWords from "./safety-list/language-words.json";
 
 /**
  * `emergency` is a physical one. `unchecked` means the check itself failed:
- * nobody may carry on as if it had found nothing.
+ * nobody may carry on as if it had found nothing. `general` is never found
+ * here: the model's own reply asked for help, without saying which.
  */
 export type HelpKind =
-  "crisis" | "someone" | "overdose" | "emergency" | "violence" | "unchecked";
+  "crisis" | "someone" | "overdose" | "emergency" | "violence" | "unchecked" | "general";
 
 /** The languages help is shown in. Any other question gets the English words. */
 export const HELP_LANGUAGES = ["en", "de"] as const;
@@ -218,12 +219,13 @@ export const helpNeeded = (typed: string): Help | null => {
 
 /**
  * Whether the help stays for the rest of the chat. "Yes, tonight" only means
- * something with the question before it, so every kind stays but two: after a
- * physical emergency, or a check that failed, the next question says for itself
- * what it is about.
+ * something with the question before it, so every kind found in the words
+ * stays, except after a physical emergency or a check that failed: the next
+ * question then says for itself what it is about. A model's own `general` help
+ * never stops the next question.
  */
 export const helpStays = ({ kind }: Help): boolean =>
-  kind !== "emergency" && kind !== "unchecked";
+  kind !== "emergency" && kind !== "unchecked" && kind !== "general";
 
 /**
  * The same for a conversation, oldest question first: the newest question,
