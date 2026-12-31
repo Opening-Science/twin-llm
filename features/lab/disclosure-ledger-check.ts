@@ -1,4 +1,8 @@
-import { directionLabel, type RecipientTotal } from "@/infrastructure/disclosure-ledger";
+import {
+  directionLabel,
+  isHandedOver,
+  type RecipientTotal,
+} from "@/infrastructure/disclosure-ledger";
 import {
   formatBytes,
   formatNumber,
@@ -70,7 +74,8 @@ export const recipientRows = (
     total.recipient,
     directionLabel(total.direction, total.recipient),
     eventsCell(total),
-    formatNumber(total.refs, 0),
+    // As on the Privacy page: a file's entry has no references to count.
+    isHandedOver(total.recipient) ? "not counted" : formatNumber(total.refs, 0),
     bytesCell(total),
     formatTimestamp(total.last),
   ]);
