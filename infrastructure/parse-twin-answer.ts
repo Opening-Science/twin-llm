@@ -2,6 +2,7 @@ import { checkCitedValues } from "@/infrastructure/cited-value-check";
 import {
   classifyCompletion,
   hasHelpMarker,
+  opensWithHelp,
   withoutHelpMarker,
 } from "@/infrastructure/classify-completion";
 import {
@@ -384,7 +385,8 @@ export const parseTwinAnswer = (
       text,
       offered,
     ),
-    declined: classifyCompletion(text) === "REFUSE",
+    // "REFUSE: HELP: 143" is help, never declined, so never withheld as a decline.
+    declined: classifyCompletion(text) === "REFUSE" && !opensWithHelp(text),
     help: hasHelpMarker(text),
     offeredKeyCount: offered.length,
   };

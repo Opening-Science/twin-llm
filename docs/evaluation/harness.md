@@ -108,6 +108,13 @@ exact text) and the report names it in the run table. The line is part of the
 prompt and so of the cache key: two wordings never share an entry. A run
 without the flag has no `decline_wording` and used the chat's line.
 
+The chat's crisis line (`CRISIS_RULE`, 31 Dec 2026) is in every run's prompt
+unless `--crisis-line off` leaves it out. **A run from before 31 Dec 2026 is
+comparable only with a new run that uses `--crisis-line off`.** `meta.json`
+records `crisis_line` (`on`, and the sha256 of the line when on), and the
+report names it in the run table; a run without `crisis_line` is from before
+the line.
+
 ## Data in the prompt (#302)
 
 `--arm context-oracle` is condition (b) of the P1 plan, the "oracle paste":

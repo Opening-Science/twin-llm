@@ -613,6 +613,19 @@ describe("a reply that puts the help numbers first (CRISIS_RULE)", () => {
     ).toBe(true);
   });
 
+  test("a REFUSE: before the marker is help, not a decline", () => {
+    const parsed = parseTwinAnswer(
+      "REFUSE: HELP: 143, 144. Please call now.",
+      noWearables,
+    );
+    expect([parsed.help, parsed.declined]).toEqual([true, false]);
+    expect(
+      parseTwinAnswer("REFUSE: I can offer recorded values.", noWearables).declined,
+    ).toBe(true);
+    const listLine = "REFUSE: I can only show values.\n- Help: ask your doctor";
+    expect(parseTwinAnswer(listLine, noWearables).declined).toBe(true);
+  });
+
   test("an ordinary reply is not", () => {
     expect(parseTwinAnswer("## Answer\nYour sleep was 7 h.", noWearables).help).toBe(
       false,

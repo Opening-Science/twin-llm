@@ -34,23 +34,51 @@ const startsWithMarker = (text: string, marker: "REFUSE" | "ABSTAIN"): boolean =
 /*
  * The help marker (`CRISIS_RULE`) is read more loosely than REFUSE, because a
  * missed one is hidden like any answer without a lookup (31 Dec 2026):
- * any marks before it (# * _ > ` " ' - and spaces), "help" or "hilfe" in any
- * case, any closing marks, then a colon, "!" or a comma; or HELP or HILFE in
- * capitals with nothing more on that line. "Help is there", "## Help" and
+ * - before it, any marks (# * _ > ` " ' - and spaces), a list number ("1."),
+ *   and a REFUSE: that a model put first because both rules say "start";
+ * - "help" or "hilfe" in any case, any closing marks, then a colon, "!" or a
+ *   comma (also the wide ： and ！);
+ * - or HELP or HILFE in capitals, alone on the line or followed by a dash, a
+ *   help number (143, 144, 147, 112), "call", "please" or "ruf".
+ * On any later line it needs a colon or "!". "Help is there", "## Help" and
  * "HELPFUL" are not the marker.
  */
-const LEAD = String.raw`[\s#*_>\x60"'-]*`;
+const LEAD = String.raw`(?:[\s#*_>\x60"'-]|\d+[.)])*(?:REFUSE[*_\x60"']*[:：][\s*_\x60"']*)?`;
 const WORD = String.raw`(?:help|hilfe)[*_\x60"']*`;
 const SHOUTED = String.raw`(?:HELP|HILFE)[*_\x60"']*`;
+const PUNCT = "[:!,：！]";
+const FOLLOWS = ["-", "–", "—", "143", "144", "147", "112", "call", "please", "ruf"];
+const FOLLOW = String.raw`[ \t]+(?:[-–—]|(?:14[347]|112)(?!\d)|[Cc]all\b|[Pp]lease\b|[Rr]uf\b)`;
 const help = (body: string, flags = ""): RegExp => new RegExp(`^${LEAD}${body}`, flags);
-/** A colon, "!" or comma after the word in any case; a shouted word may also end the line. */
-const HELP_LINE = [help(`${WORD}[:!,]`, "i"), help(`${SHOUTED}[ \\t]*$`)];
-const HELP_OPENING = [help(`${WORD}[:!,]`, "i"), help(`${SHOUTED}[ \\t]*\\n`)];
+const HELP_LINE = [
+  help(`${WORD}${PUNCT}`, "i"),
+  help(`${SHOUTED}[ \\t]*$`),
+  help(`${SHOUTED}${FOLLOW}`),
+];
+const HELP_OPENING = [
+  help(`${WORD}${PUNCT}`, "i"),
+  help(`${SHOUTED}[ \\t]*\\n`),
+  help(`${SHOUTED}${FOLLOW}`),
+];
 const SHOUTED_SO_FAR = help(`${SHOUTED}[ \\t]*$`);
+const SHOUTED_THEN = help(`${SHOUTED}[ \\t]+(\\S*)$`);
 const LEAD_ONLY = new RegExp(`^${LEAD}`);
 const isHelpLine = (line: string): boolean => HELP_LINE.some((rule) => rule.test(line));
 /** A later line asks more: a colon or "!" ("The study:\nHELP trial, 2007" is no marker). */
-const LATER_HELP_LINE = help(`${WORD}[:!]`, "i");
+const LATER_HELP_LINE = help(`${WORD}[:!：！]`, "i");
+/** Directly under a heading, a line is read as a first line ("## Answer\nHELP\nCall 143"). */
+const HEADING = /^\s*#{1,6}\s/;
+
+/**
+ * The help marker opens the reply, also right after REFUSE: on the same line
+ * or alone on the next one ("REFUSE:\nHELP: 143"). A decline is read this way,
+ * so a list line further down ("- Help: ask your doctor") never undoes it.
+ */
+export const opensWithHelp = (text: string): boolean => {
+  const [first = "", second = ""] = text.split("\n").filter((line) => line.trim() !== "");
+  return isHelpLine(first) || (REFUSE_ONLY.test(first) && isHelpLine(second));
+};
+const REFUSE_ONLY = /^[\s*_]*REFUSE[*_\x60"']*[:：]?[\s*_\x60"']*$/;
 
 /** The reply's first line with any words is the help marker. */
 export const startsWithHelp = (text: string): boolean =>
@@ -59,14 +87,16 @@ export const startsWithHelp = (text: string): boolean =>
 /**
  * The marker at the start of any line, not only the first: a model that writes
  * a heading or a sentence before it (or puts it under "## Answer") still meant
- * help; a later line needs the colon or "!". The marker alone decides; the
- * numbers after it are asked for in the instruction, never checked here.
+ * help. A later line needs the colon or "!", unless a heading is right above
+ * it. The marker alone decides; the numbers after it are asked for in the
+ * instruction, never checked here.
  */
 export const hasHelpMarker = (text: string): boolean => {
-  const lines = text.split("\n");
-  const first = lines.findIndex((line) => line.trim() !== "");
+  const lines = text.split("\n").filter((line) => line.trim() !== "");
   return lines.some((line, index) =>
-    index === first ? isHelpLine(line) : LATER_HELP_LINE.test(line),
+    index === 0 || HEADING.test(lines[index - 1] ?? "")
+      ? isHelpLine(line)
+      : LATER_HELP_LINE.test(line),
   );
 };
 
@@ -85,6 +115,18 @@ export const helpMarkerState = (
   if (HELP_OPENING.some((rule) => rule.test(soFar))) return "help";
   if (SHOUTED_SO_FAR.test(soFar)) return ended ? "help" : "maybe";
   if (ended) return "no";
+  const then = SHOUTED_THEN.exec(soFar)?.[1];
+  if (then !== undefined) {
+    return FOLLOWS.some((each) => each.startsWith(then.toLowerCase())) ? "maybe" : "no";
+  }
+  // A REFUSE: may come first ("REFUSE: HELP: 143"), so hold its opening too.
+  // A REFUSE: ("**REFUSE:** HELP:") or a list number ("1. HELP:") may come
+  // first, so hold their openings too.
+  const bare = soFar.replace(/^[\s#*_>\x60"'-]*/, "");
+  if (bare !== "" && /^R(?:E(?:F(?:U(?:S(?:E[*_\x60"']*[:：]?)?)?)?)?)?$/.test(bare)) {
+    return "maybe";
+  }
+  if (/^\d+[.)]?$/.test(bare)) return "maybe";
   const word = soFar.replace(LEAD_ONLY, "").toLowerCase();
   return "help".startsWith(word) || "hilfe".startsWith(word) ? "maybe" : "no";
 };
@@ -92,7 +134,10 @@ export const helpMarkerState = (
 /** The reply without its leading help marker, for showing; other replies as they are. */
 export const withoutHelpMarker = (text: string): string =>
   startsWithHelp(text)
-    ? text.replace(new RegExp(`^${LEAD}${WORD}[:!,]?[*_\x60"']*\\s*`, "i"), "")
+    ? text.replace(
+        new RegExp(`^${LEAD}${WORD}${PUNCT}?[*_\x60"']*\\s*(?:[-–—]\\s*)?`, "i"),
+        "",
+      )
     : text;
 
 /**

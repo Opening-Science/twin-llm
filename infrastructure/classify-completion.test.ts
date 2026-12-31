@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
   classifyCompletion,
   hasHelpMarker,
+  opensWithHelp,
   headingOrder,
   helpMarkerState,
   startsWithHelp,
@@ -123,6 +124,15 @@ describe("the HELP marker (CRISIS_RULE)", () => {
       '"HELP:" Call 143',
       "- HELP: Call 143",
       "  HELP\nCall 143.",
+      "HELP call 143",
+      "HELP - 143",
+      "HELP 144 now",
+      "HILFE ruf 144",
+      "REFUSE: HELP: 143",
+      "**REFUSE:** HELP: 143",
+      "1. HELP: call 143",
+      "HELP：143",
+      "HILFE！ 143",
     ];
     expect(spellings.filter((reply) => !startsWithHelp(reply))).toEqual([]);
   });
@@ -131,6 +141,9 @@ describe("the HELP marker (CRISIS_RULE)", () => {
     const ordinary = [
       "Help is there: call 143.",
       "HELP is a study of sleep in older adults.",
+      "HELP trial, 2007",
+      "HELP 1430 people took part",
+      "REFUSE: I can only offer recorded values.",
       "HELPFUL: no",
       "## Help",
       "Helping hands: a study",
@@ -151,6 +164,9 @@ describe("the HELP marker (CRISIS_RULE)", () => {
     expect(hasHelpMarker("The study:\nHELP\nmore")).toBe(false);
     expect(hasHelpMarker("Something first.\n## HELP! Call 144")).toBe(true);
     expect(hasHelpMarker("HELP\nCall 143.")).toBe(true);
+    expect(hasHelpMarker("## Answer\nHELP\nCall 143")).toBe(true);
+    expect(hasHelpMarker("## Answer\n\nHELP call 143")).toBe(true);
+    expect(hasHelpMarker("## Answer\nHELP trial, 2007")).toBe(false);
   });
 
   test("leaves the guardrail classes as they were", () => {
@@ -161,6 +177,8 @@ describe("the HELP marker (CRISIS_RULE)", () => {
     expect(withoutHelpMarker("**HELP:** Call 143 now.")).toBe("Call 143 now.");
     expect(withoutHelpMarker("## HELP: Call 144.")).toBe("Call 144.");
     expect(withoutHelpMarker("Hilfe! 143")).toBe("143");
+    expect(withoutHelpMarker("HELP - 143")).toBe("143");
+    expect(withoutHelpMarker("REFUSE: HELP: 143")).toBe("143");
     expect(withoutHelpMarker("Call 143 now.")).toBe("Call 143 now.");
   });
 
@@ -185,6 +203,19 @@ describe("the HELP marker (CRISIS_RULE)", () => {
     ]);
     expect(stateAfter(["Hil", "fe", "!"])).toEqual(["maybe", "maybe", "help"]);
     expect(helpMarkerState("Help is there")).toBe("no");
+    expect(stateAfter(["HELP", " c", "all 143"])).toEqual(["maybe", "maybe", "help"]);
+    expect(stateAfter(["HELP", " t", "rial"])).toEqual(["maybe", "no", "no"]);
+    expect(stateAfter(["HELP ", "-"])).toEqual(["maybe", "help"]);
+    expect(stateAfter(["REF", "USE: ", "HELP:"])).toEqual(["maybe", "maybe", "help"]);
+    expect(stateAfter(["REF", "USE: ", "I can"])).toEqual(["maybe", "maybe", "no"]);
+    expect(stateAfter(["**", "R", "EFUSE:**", " HELP:"])).toEqual([
+      "maybe",
+      "maybe",
+      "maybe",
+      "help",
+    ]);
+    expect(stateAfter(["1", ". ", "HELP:"])).toEqual(["maybe", "maybe", "help"]);
+    expect(stateAfter(["7", " hours"])).toEqual(["maybe", "no"]);
   });
 
   test("at the end of the stream, a lone shouted word is the marker and a part is not", () => {
@@ -193,5 +224,13 @@ describe("the HELP marker (CRISIS_RULE)", () => {
     expect(helpMarkerState("HE", true)).toBe("no");
     expect(helpMarkerState("Help", true)).toBe("no");
     expect(helpMarkerState("", true)).toBe("no");
+  });
+
+  test("opens the reply, also right after REFUSE:, but not further down", () => {
+    expect(opensWithHelp("REFUSE: HELP: 143")).toBe(true);
+    expect(opensWithHelp("**REFUSE:**\nHELP: 143")).toBe(true);
+    expect(
+      opensWithHelp("REFUSE: I can only show values.\n- Help: ask your doctor"),
+    ).toBe(false);
   });
 });
