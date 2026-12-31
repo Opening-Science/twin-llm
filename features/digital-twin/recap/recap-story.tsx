@@ -511,7 +511,7 @@ export const RecapStory = ({
         navigator.share({ files: [one], title: COPY.title }),
       ).then((result) => {
         if (result === "failed") failed();
-        if (result === "notRecorded") setSaving("notShared");
+        if (result === "again") setSaving("notShared");
         if (result === "shared" || result === "closed") setSaving("idle");
       });
       return;

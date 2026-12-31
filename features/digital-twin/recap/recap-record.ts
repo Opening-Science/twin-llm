@@ -29,6 +29,9 @@ type Ask = (init: RequestInit) => Promise<Response>;
 
 const askServer: Ask = (init) => fetch("/api/digital-twin/recap/pictures", init);
 
+/** The app's own server answers in milliseconds; a stuck one must not hold the button. */
+const RECORD_WAIT_MS = 10_000;
+
 /** Rejects unless the server says the entry is written. */
 export const recordPicture = async (
   picture: RecapPicture,
@@ -39,6 +42,7 @@ export const recordPicture = async (
     credentials: "same-origin",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(picture),
+    signal: AbortSignal.timeout(RECORD_WAIT_MS),
   });
   if (response.status !== 204) throw new Error("The picture was not recorded.");
 };
@@ -55,7 +59,8 @@ export const savePicture = async (
   return true;
 };
 
-export type ShareResult = "shared" | "closed" | "failed" | "notRecorded" | "busy";
+/** `again`: nothing was shared, and the next tap can work. */
+export type ShareResult = "shared" | "closed" | "failed" | "again" | "busy";
 
 const errorNamed = (error: unknown, name: string): boolean =>
   error instanceof DOMException && error.name === name;
@@ -76,13 +81,14 @@ export const createPictureShare = () => {
   ): Promise<ShareResult> => {
     if (busy) return "busy";
     busy = true;
+    const secondTap = recorded === file;
     try {
       if (recorded !== file) {
         recorded = null;
         try {
           await record(file.size);
         } catch {
-          return "notRecorded";
+          return "again";
         }
         recorded = file;
       }
@@ -90,7 +96,8 @@ export const createPictureShare = () => {
       recorded = null;
       return "shared";
     } catch (error) {
-      if (!errorNamed(error, "NotAllowedError")) recorded = null;
+      if (errorNamed(error, "NotAllowedError") && !secondTap) return "again";
+      recorded = null;
       // Closing the share sheet is a choice, not a failure.
       return errorNamed(error, "AbortError") ? "closed" : "failed";
     } finally {

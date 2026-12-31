@@ -118,6 +118,8 @@ describe("the browser", () => {
       return new Response(null, { status: 204 });
     });
     expect(recapPictureSchema.parse(JSON.parse(String(sent[0]?.body)))).toEqual(PICTURE);
+    // A server that never answers does not hold the button.
+    expect(sent[0]?.signal).toBeInstanceOf(AbortSignal);
   });
 
   test("takes anything but a 204 as not written", async () => {
@@ -168,7 +170,7 @@ describe("the share sheet", () => {
 
   test("stays closed when the entry fails", async () => {
     const { steps, share, open } = setup();
-    expect(await share(file(), fails, open)).toBe("notRecorded");
+    expect(await share(file(), fails, open)).toBe("again");
     expect(steps).toEqual([]);
   });
 
@@ -178,13 +180,24 @@ describe("the share sheet", () => {
     const tooLate = async () => {
       throw new DOMException("synthetic", "NotAllowedError");
     };
-    expect(await share(one, record, tooLate)).toBe("failed");
+    expect(await share(one, record, tooLate)).toBe("again");
     expect(await share(one, record, open)).toBe("shared");
     expect(steps).toEqual(["entry", "sheet"]);
-    expect(await share(one, record, tooLate)).toBe("failed");
+    expect(await share(one, record, tooLate)).toBe("again");
     // Another picture needs its own entry.
     expect(await share(file(), record, open)).toBe("shared");
     expect(steps).toEqual(["entry", "sheet", "entry", "entry", "sheet"]);
+  });
+
+  test("a browser that refuses twice in a row is a failure, with one entry", async () => {
+    const { steps, share, record } = setup();
+    const one = file();
+    const refused = async () => {
+      throw new DOMException("synthetic", "NotAllowedError");
+    };
+    expect(await share(one, record, refused)).toBe("again");
+    expect(await share(one, record, refused)).toBe("failed");
+    expect(steps).toEqual(["entry"]);
   });
 
   test("closing it is no failure, and a second tap meanwhile does nothing", async () => {
