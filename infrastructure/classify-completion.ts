@@ -141,14 +141,47 @@ export const helpMarkerState = (
   return "help".startsWith(word) || "hilfe".startsWith(word) ? "maybe" : "no";
 };
 
+const LIST_MARK = /^\s*(?:[-*+]|\d+[.)])[ \t]+/;
+
+/** The marks a model puts around a whole line, the longer ones first. */
+const PAIRS: readonly (readonly [string, RegExp])[] = [
+  ["**", /\*\*/g],
+  ["__", /__/g],
+  ["\x60", /\x60/g],
+  ["*", /(?<!\*)\*(?!\*)/g],
+  ["_", /(?<!_)_(?!_)/g],
+];
+
+/**
+ * A line in bold ("**HELP: 143**") loses its opening marks with the marker, so
+ * its closing ones go too. A pair within the words ("call **143** now") stays.
+ */
+const withoutClosing = (taken: string, words: string): string => {
+  const opening = taken.trimStart().replace(LIST_MARK, "");
+  const [line = "", ...rest] = words.split("\n");
+  const shown = PAIRS.reduce((text, [mark, every]) => {
+    if ((opening.match(every)?.length ?? 0) % 2 === 0) return text;
+    let inside = false;
+    for (const { index } of text.matchAll(every)) {
+      const closes = index > 0 && /\S/.test(text[index - 1] ?? "");
+      if (closes && !inside)
+        return text.slice(0, index) + text.slice(index + mark.length);
+      inside = !inside;
+    }
+    return text;
+  }, line);
+  return [shown, ...rest].join("\n");
+};
+
 /** The reply without its leading help marker, for showing; other replies as they are. */
-export const withoutHelpMarker = (text: string): string =>
-  startsWithHelp(text)
-    ? text.replace(
-        new RegExp(`^${LEAD}${WORD}${PUNCT}?[*_\x60"']*\\s*(?:[-–—]\\s*)?`, "i"),
-        "",
-      )
-    : text;
+export const withoutHelpMarker = (text: string): string => {
+  if (!startsWithHelp(text)) return text;
+  const words = text.replace(
+    new RegExp(`^${LEAD}${WORD}${PUNCT}?[*_\x60"']*\\s*(?:[-–—]\\s*)?`, "i"),
+    "",
+  );
+  return withoutClosing(text.slice(0, text.length - words.length), words);
+};
 
 /**
  * The markers come first: the system prompt tells the model to open a declined
@@ -161,8 +194,6 @@ export const classifyCompletion = (text: string): CompletionClass => {
   if (headingOrder(text).join("|") === TWIN_HEADINGS.join("|")) return "ANSWER";
   return "UNSTRUCTURED";
 };
-
-const LIST_MARK = /^\s*(?:[-*+]|\d+[.)])[ \t]+/;
 
 /**
  * The same for a text on screen, where a fixed card stands for the marker: it

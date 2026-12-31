@@ -236,6 +236,26 @@ describe("help the model asks for", () => {
     expect(finishedAnswer("REFUSE:\nHELP: 143").answer).toBe("143");
   });
 
+  test("a marker in a bold line takes the closing marks with it", () => {
+    for (const [reply, shown] of [
+      ["**HELP: 143**", "143"],
+      ["**HELP:** 143", "143"],
+      ["**HELP: 143** Please **call**.", "143 Please **call**."],
+      ["**HELP: call **143** now**", "call **143** now"],
+      ["_HELP: 143_", "143"],
+      ["* HELP: call **143**", "call **143**"],
+      ["**HELP: 143**\n\n**Please** call.", "143\n\n**Please** call."],
+      ["I am sorry.\n**HELP: 143**\nCall now.", "I am sorry.\n143\nCall now."],
+      ["I am sorry.\n- **HELP: 143**\n- Rest", "I am sorry.\n- 143\n- Rest"],
+    ] as const) {
+      expect(finishedAnswer(reply).answer).toBe(shown);
+      expect(streamingView(`## Answer\n${reply}\n\nMore.`)).toEqual({
+        kind: "answer",
+        text: `${shown}\n\nMore.`,
+      });
+    }
+  });
+
   test("a list line keeps its mark, so the list stays whole", () => {
     const list = "You slept 5 h.\n- HELP: ask your doctor\n- Rest: 8 h\n2. HELP: 143";
     expect(finishedAnswer(list).answer).toBe(
