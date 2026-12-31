@@ -9,6 +9,7 @@
  * this view only: population figures are about groups and never sit on a
  * personal link. Pure: population-store.ts passes what the local store holds.
  */
+import type { TwinFocusOrgan } from "@/packages/anatomy/twin-focus";
 import { GBD_LOCAL_ATTRIBUTION, GBD_LOCAL_RELEASE } from "@/packages/gbd-local/constants";
 
 import { GBD_MAPPING_SOURCE, GBD_MATCHES, type GbdTarget } from "./gbd-match";
@@ -86,7 +87,7 @@ type PopulationDot = Readonly<{
   /** Lower case, for use inside a sentence. */
   inSentence: string;
   gbd: GbdTarget;
-  organ: string | null;
+  organ: TwinFocusOrgan | null;
   alsoCalled: readonly string[];
 }>;
 
@@ -169,7 +170,7 @@ const gbdCode = (target: GbdTarget): MapCode => ({
 });
 
 /** The GBD code first, then every code we hold that matches it. */
-const codesOf = (target: GbdTarget): readonly MapCode[] => [
+const codesOf = (target: GbdTarget): MapCode[] => [
   gbdCode(target),
   ...GBD_MATCHES.filter((row) => row.gbd.kind === target.kind && row.gbd.id === target.id)
     .flatMap((row) => row.codes)
@@ -265,7 +266,7 @@ export const populationView = (imported: GbdImported): PopulationView => {
     views: ["population"],
     codes: codesOf(dot.gbd),
     organ: dot.organ,
-    alsoCalled: dot.alsoCalled,
+    alsoCalled: [...dot.alsoCalled],
   }));
   return { kind: "view", dots, links, next: POPULATION_NEXT };
 };

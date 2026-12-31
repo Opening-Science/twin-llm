@@ -1,11 +1,12 @@
-// Genes, Population and paper links (health map step 5). Made-up data only:
-// the GBD rows are the gbd-local package's made-up export, never IHME data.
+// Genes, Population and paper links (health map step 5). Synthetic data only:
+// the GBD rows are the gbd-local package's synthetic export, never IHME data.
 import { describe, expect, test } from "bun:test";
 
 import { GBD_LOCAL_ATTRIBUTION } from "@/packages/gbd-local/constants";
 import { MADE_UP_RISK_CSV } from "@/packages/gbd-local/made-up-results.test-helpers";
 import { parseGbdResultsCsv } from "@/packages/gbd-local/results-csv";
 import { gbdCauseById } from "@/packages/gbd-local/causes";
+import { healthMap } from "@/packages/health-map/shape";
 
 import {
   attachPapers,
@@ -21,6 +22,7 @@ import {
   POPULATION_EMPTY_MESSAGE,
   POPULATION_NEXT,
   POPULATION_NO_MATCH_MESSAGE,
+  POPULATION_PAIRS,
   populationNoFigureMessage,
   shortPlace,
   populationCoverageNote,
@@ -82,7 +84,7 @@ describe("matching table", () => {
 
 describe("population view", () => {
   const SELECTION = {
-    place: "Made-up Land",
+    place: "Synthetic Land",
     year: 2021,
     sex: "both sexes",
     age: "all ages",
@@ -96,7 +98,7 @@ describe("population view", () => {
     lower,
     upper,
   });
-  /** Made-up figures, not IHME data: every pair, with a total for two of them. */
+  /** Synthetic figures, not IHME data: every pair, with a total for two of them. */
   const FIGURES = new Map([
     [figureKey(107, 493), { attributed: made(1000, 800, 1200), total: made(4000) }],
     [figureKey(107, 494), { attributed: made(500, 400, 600), total: null }],
@@ -135,10 +137,10 @@ describe("population view", () => {
     const size = (id: string) =>
       asView(full()).links.find((link) => link.id === id)?.size;
     expect(size("population-107-493")).toBe(
-      "In Made-up Land, 2021, both sexes, all ages, GBD puts about 25 in 100 of the healthy years lost to ischaemic heart disease down to high blood pressure: 1,000 per 100,000 (range 800–1,200).",
+      "In Synthetic Land, 2021, both sexes, all ages, GBD puts about 25 in 100 of the healthy years lost to ischaemic heart disease down to high blood pressure: 1,000 per 100,000 (range 800–1,200).",
     );
     expect(size("population-107-494")).toBe(
-      "Made-up Land, 2021, both sexes, all ages: about 500 healthy years lost per 100,000 people (range 400–600).",
+      "Synthetic Land, 2021, both sexes, all ages: about 500 healthy years lost per 100,000 people (range 400–600).",
     );
   });
 
@@ -230,9 +232,9 @@ describe("population view", () => {
     ]);
   });
 
-  test("the made-up risk export holds none of the linked causes, so the view says so", () => {
+  test("the synthetic risk export holds none of the linked causes, so the view says so", () => {
     const parsed = parseGbdResultsCsv(MADE_UP_RISK_CSV);
-    if (!parsed.ok) throw new Error("the made-up export should parse");
+    if (!parsed.ok) throw new Error("the synthetic export should parse");
     const ids = {
       causeIds: parsed.rows.flatMap((row) => (row.causeId === null ? [] : [row.causeId])),
       riskIds: parsed.rows.flatMap((row) => (row.reiId === null ? [] : [row.reiId])),
@@ -323,7 +325,7 @@ describe("attaching papers", () => {
   const { dots, links } = genesView();
   const lactase = links.find((link) => link.id === "gene-rs4988235") as MapLink;
   const hit = (over: Partial<PaperHit>): PaperHit => ({
-    title: "Made-up guideline",
+    title: "Synthetic guideline",
     year: 2025,
     doi: null,
     url: null,
@@ -338,24 +340,24 @@ describe("attaching papers", () => {
       topics.push(topic);
       return [
         hit({ doi: "10.1038/ng826" }),
-        hit({ title: "A", doi: "10.0000/made-up.1", passage: "A made-up passage." }),
+        hit({ title: "A", doi: "10.0000/synthetic.1", passage: "A synthetic passage." }),
         hit({ title: "B", url: "https://example.org/b" }),
         hit({ title: "No reference" }),
-        hit({ title: "C", doi: "10.0000/made-up.3" }),
-        hit({ title: "D", doi: "10.0000/made-up.4" }),
+        hit({ title: "C", doi: "10.0000/synthetic.3" }),
+        hit({ title: "D", doi: "10.0000/synthetic.4" }),
       ];
     });
     expect(topics).toEqual(["Lactase persistence variant Milk sugar digestion"]);
     if (!result.ok) throw new Error(result.reason);
     expect(result.link.sources.map((source) => source.ref)).toEqual([
       "https://doi.org/10.1038/ng826",
-      "https://doi.org/10.0000/made-up.1",
+      "https://doi.org/10.0000/synthetic.1",
       "https://example.org/b",
-      "https://doi.org/10.0000/made-up.3",
+      "https://doi.org/10.0000/synthetic.3",
     ]);
     expect(result.link.sources[1]?.label).toBe("Guideline: A (2025)");
     expect(result.passages).toEqual([
-      { ref: "https://doi.org/10.0000/made-up.1", passage: "A made-up passage." },
+      { ref: "https://doi.org/10.0000/synthetic.1", passage: "A synthetic passage." },
     ]);
   });
 
@@ -387,7 +389,7 @@ describe("attaching papers", () => {
       ...ALL_IDS,
       importedOn: IMPORTED_ON,
       selection: {
-        place: "Made-up Land",
+        place: "Synthetic Land",
         year: 2021,
         sex: "both sexes",
         age: "all ages",
@@ -407,5 +409,38 @@ describe("attaching papers", () => {
       ok: false,
       reason: "population",
     });
+  });
+});
+
+describe("the health map's own check", () => {
+  const problems = (dots: readonly MapDot[], links: readonly MapLink[]) =>
+    healthMap.safeParse({ dots, links }).error?.issues ?? [];
+
+  test("accepts the genes view as it stands", () => {
+    const { dots, links } = genesView();
+    expect(problems(dots, links)).toEqual([]);
+  });
+
+  test("accepts a full population view", () => {
+    const figure = { val: 1000, lower: 800, upper: 1200 };
+    const result = populationView({
+      ...ALL_IDS,
+      importedOn: IMPORTED_ON,
+      selection: {
+        place: "Synthetic Land",
+        year: 2021,
+        sex: "both sexes",
+        age: "all ages",
+      },
+      figures: new Map(
+        POPULATION_PAIRS.map((pair) => [
+          figureKey(pair.risk, pair.cause),
+          { attributed: figure, total: { val: 4000, lower: null, upper: null } },
+        ]),
+      ),
+    });
+    if (result.kind !== "view") throw new Error(result.message);
+    expect(result.links).toHaveLength(POPULATION_PAIRS.length);
+    expect(problems(result.dots, result.links)).toEqual([]);
   });
 });

@@ -11,6 +11,8 @@
  * paper's PubMed abstract (PMIDs 10233211, 11788828, 12879365). `at` is the paper's issue date; where
  * Crossref gives a month only, it is the first of that month.
  */
+import type { TwinFocusOrgan } from "@/packages/anatomy/twin-focus";
+
 import { SYSTEM, type MapDot, type MapLink, type NextStep } from "./shape";
 
 type GeneLinkSpec = Readonly<{
@@ -19,7 +21,7 @@ type GeneLinkSpec = Readonly<{
   variantLabel: string;
   traitId: string;
   traitLabel: string;
-  organ: string | null;
+  organ: TwinFocusOrgan | null;
   text: string;
   at: string;
   paper: Readonly<{ label: string; doi: string }>;
@@ -104,7 +106,7 @@ export const genesView = (): Readonly<{
       views: ["genes"],
       codes: [{ system: SYSTEM.rsid, code: spec.rsid }],
       organ: spec.organ,
-      alsoCalled: spec.variantAlsoCalled,
+      alsoCalled: [...spec.variantAlsoCalled],
     },
     {
       id: spec.traitId,
@@ -112,7 +114,7 @@ export const genesView = (): Readonly<{
       views: ["genes"],
       codes: [],
       organ: spec.organ,
-      alsoCalled: spec.traitAlsoCalled,
+      alsoCalled: [...spec.traitAlsoCalled],
     },
   ]),
   links: GENE_LINKS.map((spec) => ({
