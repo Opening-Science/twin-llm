@@ -51,9 +51,9 @@ export type ExtraLab = Readonly<{
   organ: string;
   set: ExtraLabSet;
   /**
-   * How the value came about, in plain words. Never taken from the code's name
-   * alone: the eGFR code names the MDRD formula, and the synthetic records do not
-   * follow it (docs/biomarkers.md).
+   * How the value came about, in plain words that follow the day. Never taken from
+   * the code's name alone: the eGFR code names the MDRD formula, and the synthetic
+   * records do not follow it (docs/biomarkers.md).
    */
   method?: string;
   /** The published ranges for adults that fit the code, one per population. */
@@ -131,7 +131,7 @@ export const EXTRA_LABS: readonly ExtraLab[] = [
     regionIds: ["kidney"],
     organ: "kidney",
     set: "filtration",
-    method: "Shown as recorded, not worked out from the creatinine",
+    method: "shown as recorded, not worked out from the creatinine",
   },
   {
     loincCode: "3094-0",
@@ -174,7 +174,7 @@ export const EXTRA_LABS: readonly ExtraLab[] = [
     regionIds: ["kidney"],
     organ: "kidney",
     set: "urine",
-    method: "By test strip",
+    method: "by test strip",
   },
   // Made in the liver, its bile ducts and bone.
   {
