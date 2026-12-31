@@ -7,7 +7,7 @@ import { useSoftDelete } from "@/infrastructure/ui-kit/use-soft-delete";
 import {
   deleteStoredScan,
   SCAN_DELETE,
-  SCAN_DELETE_ON_LEAVE,
+  SCAN_DELETE_UNDO,
   scanDeleteLimits,
   type ScanDeleteOutcome,
 } from "./scan-delete";
@@ -64,7 +64,7 @@ export const ScanDeleteButton = ({
       />
       {phase === "pending" ? (
         <p className="text-muted-foreground basis-full text-xs">
-          {SCAN_DELETE.pending} {SCAN_DELETE_ON_LEAVE} {scanDeleteLimits(fromScanner)}
+          {SCAN_DELETE_UNDO} {scanDeleteLimits(fromScanner)}
         </p>
       ) : null}
     </>

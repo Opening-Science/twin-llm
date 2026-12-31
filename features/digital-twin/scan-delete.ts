@@ -14,25 +14,29 @@ export type ScanDeleteOutcome = Readonly<{
   text: string;
 }>;
 
+/** What went with the scan, after "Scan 22 deleted". */
 const MODEL_TEXT: Readonly<Record<string, string>> = {
-  deleted: "Its measurements and its 3D model file are gone.",
-  none: "Its measurements are gone. It had no 3D model.",
-  shared:
-    "Its measurements are gone. The 3D model file stays, because another stored scan uses it.",
+  deleted: ", with its measurements and 3D model.",
+  none: ", with its measurements. It had no 3D model.",
+  shared: ", with its measurements. Its 3D model stays, because another scan uses it.",
 };
 
 /** What a delete here does not reach, in one line. */
 export const scanDeleteLimits = (fromScanner: boolean): string =>
   fromScanner
-    ? "The scanner keeps its own copy. Backups and chats can still hold numbers from it."
-    : "The file you imported is not touched. Backups and chats can still hold numbers from it.";
+    ? "The scanner keeps its own copy, and backups or chats may still have numbers from it."
+    : "The file you imported isn't changed, and backups or chats may still have numbers from it.";
 
-/** Moving on ends the five seconds (infrastructure/ui-kit/soft-delete.ts). */
-export const SCAN_DELETE_ON_LEAVE = "Leaving this scan deletes it at once.";
+/**
+ * How long Undo lasts (`UndoButton`), and what ends it sooner: moving on inside
+ * the app. Closing the tab does not delete (infrastructure/ui-kit/soft-delete.ts).
+ */
+export const SCAN_DELETE_UNDO =
+  "You can undo this for five seconds. Opening another scan or page deletes this scan right away.";
 
 const FAILURES: Readonly<Record<string, string>> = {
-  "model-left": "Its 3D model file could not be removed. Try again.",
-  changed: "It was synced at the same moment. Try again.",
+  "model-left": "its 3D model couldn't be removed. Try again.",
+  changed: "it was saved again at the same moment. Try again.",
 };
 
 const field = (body: unknown, key: string): unknown =>
@@ -47,9 +51,14 @@ export const deleteStoredScan = async (
   const scan = `Scan ${viatarId}`;
   const kept = (why: string) => ({
     gone: false,
-    text: `${scan} was not deleted. ${why}`,
+    text: `${scan} wasn't deleted, because ${why}`,
   });
-  const partly = `Only the 3D model file of scan ${viatarId} is gone. Its measurements are still here. Try again.`;
+  // Said wherever the answer does not tell: the scan may be gone.
+  const unknown = {
+    gone: false,
+    text: `We couldn't tell whether scan ${viatarId} was deleted. Reload the page to check.`,
+  };
+  const partly = `Only the 3D model of scan ${viatarId} was deleted. Its measurements are still here. Try again.`;
   let response: Response;
   try {
     response = await fetcher(
@@ -57,22 +66,21 @@ export const deleteStoredScan = async (
       { method: "DELETE" },
     );
   } catch {
-    return {
-      gone: false,
-      text: `No answer came back. Reload the page to see whether scan ${viatarId} is still there.`,
-    };
+    return unknown;
   }
   const body: unknown = await response.json().catch(() => null);
   if (response.ok) {
     const what = MODEL_TEXT[String(field(body, "model"))];
-    return { gone: true, text: `${scan} deleted.${what ? ` ${what}` : ""}` };
+    return { gone: true, text: `${scan} deleted${what ?? "."}` };
   }
   if (response.status === 423)
-    return kept("Your data is locked. Reload the page and unlock it.");
+    return kept("your data is locked. Reload the page and unlock it.");
   if (response.status === 404)
-    return { gone: true, text: `${scan} is not stored here any more.` };
-  const reason = String(field(body, "reason"));
-  return reason === "model-only"
-    ? { gone: false, text: partly }
-    : kept(FAILURES[reason] ?? "Try again.");
+    return { gone: true, text: `${scan} isn't stored here any more.` };
+  const reason = field(body, "reason");
+  // Every refusal of the app names its reason (delete-scan-handler.ts).
+  if (typeof reason !== "string") return unknown;
+  if (reason === "model-only") return { gone: false, text: partly };
+  const why = FAILURES[reason];
+  return why ? kept(why) : { gone: false, text: `${scan} wasn't deleted. Try again.` };
 };

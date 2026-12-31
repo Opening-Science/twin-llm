@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { scanLabel } from "./body-twin-payloads";
 import { mergeScanRows } from "./scan-default";
-import { deleteStoredScan, scanDeleteLimits } from "./scan-delete";
+import { deleteStoredScan, SCAN_DELETE_UNDO, scanDeleteLimits } from "./scan-delete";
 import { ScanDeleteButton, scanDeleteDisabled } from "./scan-delete-button";
 
 const answer = async (status: number, body: unknown) => {
@@ -23,26 +23,24 @@ describe("deleting a scan from the viewer", () => {
     const deleted = await answer(200, { ok: true, model: "deleted" });
     expect(deleted.asked).toEqual([["/api/vitronic/subjects/sub-1/scans/22", "DELETE"]]);
     expect(deleted.gone).toBe(true);
-    expect(deleted.text).toBe(
-      "Scan 22 deleted. Its measurements and its 3D model file are gone.",
-    );
+    expect(deleted.text).toBe("Scan 22 deleted, with its measurements and 3D model.");
     expect((await answer(200, { ok: true, model: "shared" })).text).toContain(
-      "The 3D model file stays",
+      "Its 3D model stays",
     );
     expect((await answer(200, null)).text).toBe("Scan 22 deleted.");
   });
 
   test("a refused delete keeps the scan and says why", async () => {
     const cases = [
-      [500, { reason: "model-left" }, "3D model file could not be removed"],
-      [409, { reason: "changed" }, "synced at the same moment"],
-      [423, null, "Your data is locked"],
-      [500, null, "Try again."],
+      [500, { reason: "model-left" }, "because its 3D model couldn't be removed"],
+      [409, { reason: "changed" }, "because it was saved again at the same moment"],
+      [423, null, "because your data is locked"],
+      [500, { reason: "server" }, "Try again."],
     ] as const;
     for (const [status, body, words] of cases) {
       const { gone, text } = await answer(status, body);
       expect(gone).toBe(false);
-      expect(text).toStartWith("Scan 22 was not deleted. ");
+      expect(text).toStartWith("Scan 22 wasn't deleted");
       expect(text).toContain(words);
     }
   });
@@ -51,7 +49,7 @@ describe("deleting a scan from the viewer", () => {
     const { gone, text } = await answer(500, { reason: "model-only" });
     expect(gone).toBe(false);
     expect(text).toBe(
-      "Only the 3D model file of scan 22 is gone. Its measurements are still here. Try again.",
+      "Only the 3D model of scan 22 was deleted. Its measurements are still here. Try again.",
     );
   });
 
@@ -91,8 +89,20 @@ describe("deleting a scan from the viewer", () => {
     const outcome = await deleteStoredScan("sub-1", 22, async () => {
       throw new TypeError("network");
     });
-    expect(outcome.gone).toBe(false);
-    expect(outcome.text).toContain("Reload the page to see");
+    const said =
+      "We couldn't tell whether scan 22 was deleted. Reload the page to check.";
+    expect(outcome).toEqual({ gone: false, text: said });
+    // Nor is an answer that does not come from the app's own code.
+    expect((await answer(502, null)).text).toBe(said);
+  });
+
+  test("the seconds it names are the seconds Undo lasts", () => {
+    const button = readFileSync(
+      join(import.meta.dir, "../../infrastructure/ui-kit/undo-button.tsx"),
+      "utf8",
+    );
+    expect(button).toContain("undoWindow = 5000");
+    expect(SCAN_DELETE_UNDO).toContain("five seconds");
   });
 
   test("the button, and what a delete here does not reach", () => {
@@ -107,7 +117,7 @@ describe("deleting a scan from the viewer", () => {
       }),
     );
     expect(markup).toContain("Delete scan");
-    expect(scanDeleteLimits(true)).toContain("The scanner keeps its own copy.");
+    expect(scanDeleteLimits(true)).toContain("The scanner keeps its own copy");
     expect(scanDeleteLimits(false)).not.toContain("scanner");
   });
 
