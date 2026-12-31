@@ -24,7 +24,7 @@ describe("the hint line under the composer (SPEC 3.3)", () => {
   });
 
   test("incognito: only models here, or none; it does not promise that nothing is kept", () => {
-    // A lookup leaves an audit row, so only the chat itself is said not to be saved.
+    // Every answer leaves an audit row, so only the chat itself is said not to be saved.
     expect(INCOGNITO_HINT).toContain("the chat isn't saved");
     expect(INCOGNITO_HINT).not.toContain("nothing is saved");
     expect(promptHint({ ...BASE, incognito: true })).toBe(INCOGNITO_HINT);
