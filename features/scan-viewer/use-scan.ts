@@ -4,12 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 
 import {
   OUTLINES_FILE,
-  outlinesSchema,
   type Plane,
   type ScanManifest,
   type ScanOutlines,
 } from "./manifest";
-import { fileUrl, type Load, loadOf } from "./scan-files";
+import { type Load, readOutlines } from "./scan-files";
 import {
   afterPick,
   atSlice,
@@ -38,28 +37,17 @@ export const useScan = (manifest: ScanManifest, twinOrgan: string | null = null)
   useEffect(() => {
     if (!hasOutlinesFile) return;
     let live = true;
-    const url = fileUrl(manifest.id, OUTLINES_FILE);
-    (async () => {
-      try {
-        const response = await fetch(url);
-        if (!live) return;
-        const load = loadOf(response);
-        if (load !== "ok") return setOutlinesLoad(load);
-        const parsed = outlinesSchema.safeParse(await response.json());
-        if (!live) return;
-        if (!parsed.success) return setOutlinesLoad("missing");
-        setOutlines(parsed.data);
-        setOutlinesLoad("ok");
-        // Opened for one organ: start on the slice where it is largest.
-        const best =
-          first.organ === null
-            ? null
-            : biggestSlice(parsed.data, first.plane, first.organ);
-        if (best !== null) setPlace((now) => atSlice(now, best, first.plane));
-      } catch {
-        if (live) setOutlinesLoad("missing");
-      }
-    })();
+    void readOutlines(manifest.id).then(({ load, outlines: read }) => {
+      if (!live) return;
+      setOutlines(read);
+      setOutlinesLoad(load);
+      // Opened for one organ: start on the slice where it is largest.
+      const best =
+        read === null || first.organ === null
+          ? null
+          : biggestSlice(read, first.plane, first.organ);
+      if (best !== null) setPlace((now) => atSlice(now, best, first.plane));
+    });
     return () => {
       live = false;
     };

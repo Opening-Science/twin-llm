@@ -1,3 +1,6 @@
+"use client";
+
+import { OUTLINES_FILE, outlinesSchema, type ScanOutlines } from "./manifest";
 import {
   OUTLINES_MISMATCH,
   OUTLINES_MISSING,
@@ -41,4 +44,21 @@ export const outlinesNote = (load: Load): string | null => {
   if (load === "off") return SCAN_FILES_OFF;
   if (load === "mismatch") return OUTLINES_MISMATCH;
   return load === "missing" ? OUTLINES_MISSING : null;
+};
+
+/** A scan's outlines, or why there are none to draw. */
+export const readOutlines = async (
+  id: string,
+): Promise<Readonly<{ load: Load; outlines: ScanOutlines | null }>> => {
+  try {
+    const response = await fetch(fileUrl(id, OUTLINES_FILE));
+    const load = loadOf(response);
+    if (load !== "ok") return { load, outlines: null };
+    const parsed = outlinesSchema.safeParse(await response.json());
+    return parsed.success
+      ? { load, outlines: parsed.data }
+      : { load: "missing", outlines: null };
+  } catch {
+    return { load: "missing", outlines: null };
+  }
 };

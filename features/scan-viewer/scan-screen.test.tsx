@@ -1,9 +1,9 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { parseManifest } from "./manifest";
-import { loadOf, outlinesNote, sliceNote } from "./scan-files";
+import { loadOf, outlinesNote, readOutlines, sliceNote } from "./scan-files";
 import { partlyShown } from "./scan-view-state";
 import { ScanPanel } from "./scan-panel";
 import { ScanPicture } from "./scan-picture";
@@ -136,6 +136,61 @@ describe("a slice that is not shown", () => {
     expect(note(409)).toContain("does not match its checksum");
     expect(note(404)).toContain("could not be loaded");
     expect(note(200)).toBeNull();
+  });
+});
+
+describe("reading the outlines", () => {
+  const real = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = real;
+  });
+  const answer = (make: () => Promise<Response>) => {
+    const asked: string[] = [];
+    globalThis.fetch = ((url: string) => {
+      asked.push(url);
+      return make();
+    }) as unknown as typeof fetch;
+    return asked;
+  };
+  const outlines = {
+    axial: {
+      "1": {
+        liver: [
+          [
+            [0, 0],
+            [4, 0],
+            [4, 4],
+          ],
+        ],
+      },
+    },
+  };
+
+  test("asks this app for the scan's own file and hands the outlines over", async () => {
+    const asked = answer(async () => Response.json(outlines));
+    expect(await readOutlines("phantom-1")).toEqual({
+      load: "ok",
+      outlines,
+    } as unknown as Awaited<ReturnType<typeof readOutlines>>);
+    expect(asked).toEqual(["/api/scans/phantom-1/outlines.json"]);
+  });
+
+  test("gives none, and says why, when refused, malformed or out of reach", async () => {
+    const cases: [() => Promise<Response>, string][] = [
+      [async () => new Response(null, { status: 403 }), "off"],
+      [async () => new Response(null, { status: 409 }), "mismatch"],
+      [async () => new Response(null, { status: 404 }), "missing"],
+      [async () => Response.json({ axial: "no" }), "missing"],
+      [async () => new Response("not json"), "missing"],
+      [() => Promise.reject(new Error("offline")), "missing"],
+    ];
+    for (const [make, load] of cases) {
+      answer(make);
+      expect(await readOutlines("phantom-1")).toEqual({
+        load,
+        outlines: null,
+      } as Awaited<ReturnType<typeof readOutlines>>);
+    }
   });
 });
 
