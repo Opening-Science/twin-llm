@@ -842,14 +842,20 @@ type PageEntry = Audited &
     file: string;
     /** The audited reader the page must call; it must not read summaries itself. */
     reader: string;
+    /** The shared file in which that reader makes the audited read, if it is not the page. */
+    through?: string;
   }>;
+
+/** Reads the wearables for the Dashboard and Today, each under its own row. */
+const WEARABLES_LOADER = "app/(shell)/wearables-for-page.ts";
 
 /** Pages (not API routes) that read wearable summaries → their audit rows. */
 const PERSONAL_READ_PAGES: Readonly<Record<string, PageEntry>> = {
   "/dashboard": {
     kind: "audited",
     file: "app/(shell)/dashboard/page.tsx",
-    reader: "readConnectorSummaries(",
+    reader: "loadWearablesForPage(",
+    through: WEARABLES_LOADER,
     tools: ["personal.read.dashboard-page"],
     call: (record) =>
       readConnectorSummaries(
@@ -863,6 +869,26 @@ const PERSONAL_READ_PAGES: Readonly<Record<string, PageEntry>> = {
         ACTOR,
         APP_USER,
         "dashboard-page",
+      ),
+  },
+  "/today": {
+    kind: "audited",
+    file: "app/(shell)/today/page.tsx",
+    reader: "loadWearablesForPage(",
+    through: WEARABLES_LOADER,
+    tools: ["personal.read.today-page"],
+    call: (record) =>
+      readConnectorSummaries(
+        {
+          isPersonalMode: () => true,
+          getLatestOuraSummary: async () => SUMMARY,
+          getLatestWhoopSummary: async () => null,
+          getLatestGoogleHealthSummary: async () => null,
+          auditPersonalRead: auditPersonalRead(record.append),
+        },
+        ACTOR,
+        APP_USER,
+        "today-page",
       ),
   },
   "/customize/connectors": {
@@ -946,6 +972,13 @@ describe("every personal read route writes its audit rows", () => {
       const source = readFileSync(join(import.meta.dir, "../..", entry.file), "utf8");
       expect(source).toContain(entry.reader);
       expect(source).not.toMatch(SUMMARY_READ_CALL);
+      // The page names its own audit row; the shared file makes the read.
+      if (entry.through === undefined) return;
+      const row = entry.tools[0]!.replace("personal.read.", "");
+      expect(source).toContain(`"${row}"`);
+      const shared = readFileSync(join(import.meta.dir, "../..", entry.through), "utf8");
+      expect(shared).toContain("readConnectorSummaries(");
+      expect(shared).not.toMatch(SUMMARY_READ_CALL);
     });
   }
 
@@ -1045,7 +1078,7 @@ const pagesReadingSummaries = (dir: string): string[] =>
     if (item.name !== "page.tsx" && item.name !== "layout.tsx") return [];
     const source = readFileSync(path, "utf8");
     if (
-      !/getLatest(Oura|Whoop|GoogleHealth|Vitronic)Summary|readConnectorSummaries/.test(
+      !/getLatest(Oura|Whoop|GoogleHealth|Vitronic)Summary|readConnectorSummaries|loadWearablesForPage/.test(
         source,
       )
     ) {
@@ -1320,6 +1353,10 @@ const PAGES: Readonly<Record<string, "gated" | Readonly<{ open: string }>>> = {
     open: "synthetic cohort",
   },
   "app/(shell)/dashboard/page.tsx": "gated",
+  "app/(shell)/today/page.tsx": "gated",
+  "app/(shell)/health/page.tsx": {
+    open: "a list of places; reads the CT scans switch, no health data",
+  },
   "app/(shell)/digital-twin/layout.tsx": {
     open: "in-memory selection only; each page gates its content",
   },
