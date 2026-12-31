@@ -54,8 +54,8 @@ export const OrganPersonProvider = ({ children }: Readonly<{ children: ReactNode
 export const useOrganPerson = () => useContext(OrganPersonContext);
 
 /**
- * Whose page this is, in the header: the person's name once it is read, and
- * always that the data is synthetic. No name stands here before the list is
+ * Whose page this is, in the header: the person's name once it is read, which
+ * says that they are synthetic, and until then that the data is. No name stands here before the list is
  * read, so the header never names anyone the panel does not.
  */
 export const OrganPersonChip = () => {
@@ -66,8 +66,7 @@ export const OrganPersonChip = () => {
       className="border-input bg-card inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm"
     >
       <span aria-hidden="true" className="bg-chart-1 size-2 rounded-full" />
-      {label === "" ? null : <span>{label}</span>}
-      <span className="text-muted-foreground">{COPY.personKind}</span>
+      <span>{label === "" ? COPY.personKind : label}</span>
     </p>
   );
 };

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { helpNeededIn } from "@/infrastructure/crisis-check";
+import { helpSentence } from "@/infrastructure/crisis-help";
 import {
   type NotePermit,
   noteAuditEvent,
@@ -140,6 +142,9 @@ export const createCompactHandler =
 
     const thread = await deps.loadOwnedThread(body.data.threadId);
     if (thread === null) return refuse(404, COMPACT_COPY.notFound);
+    // The questions go to a model here too, so they are checked here too.
+    const help = helpNeededIn(typedInThread(thread));
+    if (help !== null) return refuse(400, helpSentence(help));
     const source = draftSourceOf(thread);
     if (source === null) return refuse(400, COMPACT_COPY.empty);
 

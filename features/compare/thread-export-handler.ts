@@ -62,7 +62,7 @@ export type ThreadExportDeps = Readonly<{
   dataMode: () => "synthetic" | "personal";
   today: () => string;
   /**
-   * The viewer's choice for answers with no lookup; withheld when not given.
+   * The viewer's choice for answers without a source; withheld when not given.
    * `loadOwnedThread` must read the thread with the same choice.
    */
   uncheckedAnswers?: () => Promise<UncheckedAnswers>;

@@ -14,6 +14,8 @@ export const SCAN_RESYNC = "Re-sync";
 export const SCAN_SET_DEFAULT = "Set as default";
 export const SCAN_CLEAR_DEFAULT = "Clear default";
 export const SCAN_DEFAULT_TAG = "default";
+/** The scanner lists it, the person deleted it here: it comes back only by Sync. */
+export const SCAN_REMOVED_TAG = "deleted here";
 export const SCAN_DEFAULT_FAILED = "Could not save the default scan.";
 export const SCAN_SYNC_FAILED = "Could not sync this scan.";
 export const SCAN_SYNC_RETRY = "Try again";

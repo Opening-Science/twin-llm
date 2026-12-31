@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { AccessSection } from "./access-section";
-import { ACCESS_LIMITS, ACCESS_MAIN_LIMIT, accessView } from "./access-view";
+import {
+  ACCESS_INCOGNITO_NOTE,
+  ACCESS_LIMITS,
+  ACCESS_MAIN_LIMIT,
+  accessView,
+} from "./access-view";
 
 const WHEN = new Date(Date.UTC(2026, 11, 20, 10, 0));
 
@@ -62,6 +67,10 @@ describe("Who read your data (Customize · Privacy)", () => {
       expect(textOf(out)).toContain(limit);
       expect(inSight(out)).not.toContain(limit);
     }
+  });
+
+  test("what an incognito chat leaves here is in sight", () => {
+    expect(inSight(out)).toContain(ACCESS_INCOGNITO_NOTE);
   });
 
   test("five kinds of event are in sight, the others are folded and counted", () => {

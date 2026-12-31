@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { imageOnlyTitle } from "@/infrastructure/chat-images";
+import { type Help, helpNeededIn, helpStays } from "@/infrastructure/crisis-check";
 import { incognitoSessionId } from "@/infrastructure/incognito";
 import { useThreadHistory } from "@/infrastructure/thread-history-store";
 import { buildUiContext, type UiState } from "@/infrastructure/ui-context";
@@ -60,6 +61,42 @@ type OpenStream = Readonly<{
   modelId: string;
 }>;
 
+/**
+ * The help on screen. `staying` is the help this chat has seen that stays
+ * (`helpStays`), kept apart from the help shown: a stopped question is in no
+ * turn, so a later physical emergency must not make the chat forget it.
+ * `shown` counts, so asking again brings the card back into view.
+ */
+export type HelpOnScreen = Readonly<{
+  help: Help;
+  staying: Help | null;
+  shown: number;
+}>;
+
+/** The card for one more help, on top of what this chat has already seen. */
+export const nextHelp = (help: Help, current: HelpOnScreen | null): HelpOnScreen => ({
+  help,
+  staying: helpStays(help) ? help : (current?.staying ?? null),
+  shown: (current?.shown ?? 0) + 1,
+});
+
+/**
+ * The help a question about to be sent needs: its own words first, then the
+ * conversation's earlier ones, then the help that stays until a new chat
+ * (`helpStays`). Null: send it.
+ */
+export const helpBeforeSending = (
+  prompt: string,
+  turns: readonly Pick<TurnState, "prompt">[],
+  current: HelpOnScreen | null,
+): HelpOnScreen | null => {
+  const help =
+    helpNeededIn([...turns.map((turn) => turn.prompt), prompt]) ??
+    current?.staying ??
+    null;
+  return help === null ? null : nextHelp(help, current);
+};
+
 type Options = Readonly<{
   threadId: string | null;
   initialTurns: readonly TurnState[];
@@ -100,6 +137,7 @@ export const useConversation = ({
   const [threadId, setThreadId] = useState<string | null>(initialThreadId);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [help, setHelp] = useState<HelpOnScreen | null>(null);
   /** Where the twin card sits: after this many turns; null when closed. */
   const [twinAt, setTwinAt] = useState<number | null>(null);
   const open = useRef(new Map<string, OpenStream>());
@@ -211,9 +249,25 @@ export const useConversation = ({
 
   const streaming = answersToStream(turns).length > 0;
 
+  /**
+   * Shows the help a question needs and says whether it did. The prompt bar
+   * asks this first, so help also shows when nothing could be sent.
+   */
+  const showHelpFor = useCallback(
+    (prompt: string): boolean => {
+      const needed = helpBeforeSending(prompt, turnsRef.current, help);
+      if (needed !== null) setHelp(needed);
+      return needed !== null;
+    },
+    [help],
+  );
+
   const send = useCallback(
     async (prompt: PromptSend) => {
       setError(null);
+      // Here, before anything leaves the browser, so help needs no model and no server.
+      if (showHelpFor(prompt.prompt)) return;
+      setHelp(null);
       if (incognito) {
         setTurns((current) => [
           ...current,
@@ -244,7 +298,12 @@ export const useConversation = ({
       setSending(false);
       if (!result.ok) {
         setTurns((current) => withTurnReplaced(current, provisionalId, null));
-        setError(result.error);
+        if ("help" in result && result.help !== undefined) {
+          const { help: needed } = result;
+          setHelp((current) => nextHelp(needed, current));
+        } else {
+          setError(result.error);
+        }
         return;
       }
       setTurns((current) => {
@@ -267,7 +326,7 @@ export const useConversation = ({
         modelCount: prompt.models.length,
       });
     },
-    [history, incognito, threadId],
+    [showHelpFor, history, incognito, threadId],
   );
 
   const stop = useCallback(() => {
@@ -304,6 +363,8 @@ export const useConversation = ({
     sending,
     streaming,
     error,
+    help,
+    showHelpFor,
     twinAt,
     send,
     stop,

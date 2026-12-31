@@ -26,7 +26,9 @@ point. A beat inside the night leads with the night ("Deep sleep · score 86") a
 its stages and score, from the illustrative mock night beside the day
 (`fixtures/mock-night.json`, not part of the kiosk-day contract); a narrated beat has no
 chart. The body sentence drops the contract's "(placeholder, …)" threshold note, which is
-for the people who set the rule. The twin goes to the Organs view and lights the beat's organ, through the same
+for the people who set the rule, and says "above the limit" for "past the threshold"; the
+tag says "worked out from synthetic readings" for "derived". The shared day keeps its own
+words. The twin goes to the Organs view and lights the beat's organ, through the same
 `beatFocus` as the twin page's day panel. The organs are the HuBMAP Human Reference Atlas for the body's
 sex, one part per organ, so a beat lights its organ alone (the liver, not the whole
 digestive system). BodyParts3D's vessels are fitted in, as in Your Day, since HRA's own run

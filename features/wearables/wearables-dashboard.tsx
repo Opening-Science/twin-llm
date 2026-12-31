@@ -351,7 +351,7 @@ export const WearablesDashboard = ({
         <BentoCard span={{ cols: 4, rows: 1 }} href="/customize/privacy">
           <p className="text-eyebrow">Privacy and audit</p>
           <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
-            Consent to learn from your data, and a ledger of what left this machine. In
+            Consent to learn from your data, and a ledger of what left this computer. In
             personal mode each read of these snapshots is audited.
           </p>
           <span className="text-foreground mt-auto pt-3 text-sm font-medium underline underline-offset-4">

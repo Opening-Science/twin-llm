@@ -99,6 +99,10 @@ describe("an audit event's name in plain words", () => {
     });
     expect(describeAccess("genome.thread.export_refused").group).toBe("Refused");
     expect(describeAccess("vitronic.write.refused").group).toBe("Refused");
+    expect(describeAccess("vitronic.scan.delete")).toMatchObject({
+      group: "Changed",
+      what: "Body scan deleted",
+    });
     expect(describeAccess("vault.locked.skip.bodyloop-upload")).toEqual({
       group: "Refused",
       who: "This app",
@@ -106,11 +110,11 @@ describe("an audit event's name in plain words", () => {
     });
   });
 
-  test("what left this machine points at the ledger below", () => {
+  test("what left this computer points at the ledger below", () => {
     expect(describeAccess("disclosure.public-lookup")).toEqual({
       group: "Sent",
       who: "This app",
-      what: "Listed under What left this machine (public lookup)",
+      what: "Listed under What left this computer (public lookup)",
     });
     expect(describeAccess("disclosure.remote-tool").group).toBe("Sent");
     expect(describeAccess("thread.export").group).toBe("Sent");
@@ -327,12 +331,12 @@ describe("what the record cannot show is said in words", () => {
     const text = [ACCESS_MAIN_LIMIT, ...ACCESS_LIMITS].join(" ");
     expect(text).toContain("another program on this computer");
     // A chat's wearable summary has a row (#464), unless the question was refused.
-    expect(text).not.toContain("is not listed yet");
+    expect(text).not.toMatch(/(is not|isn't) listed yet/);
     expect(text).toContain("refused before it starts");
     // Before the ledger (#345) a lookup that went out left only its own event.
-    expect(text).toContain("TwinLLM 0.1.0 had no list of what left this machine");
-    expect(text).toContain("cannot yet be shown to be complete");
+    expect(text).toContain("Version 0.1.0 kept no list of what left this computer");
+    expect(text).toContain("can't yet be proven complete");
     expect(text).toContain("under your sign-in");
-    expect(text).toContain("under another sign-in is not in it");
+    expect(text).toContain("a read of your data under another sign-in isn't");
   });
 });

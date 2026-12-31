@@ -35,6 +35,10 @@ export type NamedArea = (typeof NAMED_AREAS)[number];
 export const isNamedArea = (value: string | null): value is NamedArea =>
   value !== null && (NAMED_AREAS as readonly string[]).includes(value);
 
+/** The areas' names, for "Did you mean …?" on an address that is close to one. */
+export const NAMED_AREA_NAMES: readonly Readonly<{ key: NamedArea; label: string }>[] =
+  NAMED_AREAS.map((key) => ({ key, label: BRAIN_AREAS[key] }));
+
 /** What a page draws from the brain's regions file. */
 export type BrainRegionsView = Readonly<{
   /** Where the browser gets the file. */

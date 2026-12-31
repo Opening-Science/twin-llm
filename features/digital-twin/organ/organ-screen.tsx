@@ -21,7 +21,7 @@ import { OrganStage } from "./organ-stage";
 const COPY = ORGAN_PAGE_COPY;
 
 /** Links to other organs' pages, as a row of pills under one small label. */
-const LinkRow = ({
+export const LinkRow = ({
   label,
   links,
 }: Readonly<{ label: string; links: readonly OrganPageLink[] }>) =>
@@ -99,7 +99,7 @@ export const OrganScreen = ({
             <ul className="divide-border flex flex-col divide-y text-sm">
               {model.parts.map((part, index) => (
                 <Fragment key={part.group}>
-                  <li className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                  <li className="py-2 first:pt-0 last:pb-0">
                     {part.href === null ? (
                       <span>{part.label}</span>
                     ) : (
@@ -107,11 +107,6 @@ export const OrganScreen = ({
                         {part.label}
                       </Link>
                     )}
-                    {part.count > 1 ? (
-                      <span className="text-muted-foreground text-caption">
-                        {COPY.pieces(part.count)}
-                      </span>
-                    ) : null}
                   </li>
                   {index === 0 ? <AreaList links={regions?.links ?? []} /> : null}
                 </Fragment>
