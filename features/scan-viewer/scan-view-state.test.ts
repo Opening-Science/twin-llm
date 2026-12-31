@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
-import { escapeClosesView, pickOrgan, viewAfter } from "./scan-view-state";
+import type { ScanManifest } from "./manifest";
+import {
+  afterPick,
+  atSlice,
+  escapeClosesView,
+  pickOrgan,
+  startPlace,
+  viewAfter,
+} from "./scan-view-state";
 
 const key = (k: string, defaultPrevented = false) => ({ key: k, defaultPrevented });
 
@@ -81,6 +89,77 @@ describe("picking an organ", () => {
     expect(pickOrgan(null, "liver", outlines, "coronal")).toEqual({
       selected: "liver",
       slice: null,
+    });
+  });
+});
+
+describe("the place in a scan, held by the page", () => {
+  const plane = (count: number) =>
+    ({ count }) as NonNullable<ScanManifest["planes"]["axial"]>;
+  const organ = (key: string, twin_organ: string | null) =>
+    ({ key, twin_organ }) as ScanManifest["organs"][number];
+  const organs = [
+    organ("liver", "liver"),
+    organ("kidney_left", "kidney"),
+    organ("kidney_right", "kidney"),
+    organ("spleen", null),
+  ];
+  const scan = { organs, planes: { axial: plane(43), coronal: plane(80) } };
+  const box = (w: number): [number, number][][] => [
+    [
+      [0, 0],
+      [w, 0],
+      [w, w],
+    ],
+  ];
+  const outlines = {
+    axial: { "3": { kidney_right: box(5) } },
+    coronal: { "7": { kidney_right: box(5) } },
+  };
+
+  test("starts on the middle slices, from above, with nothing picked", () => {
+    expect(startPlace(scan, null)).toEqual({
+      organ: null,
+      plane: "axial",
+      slices: { axial: 21, coronal: 40 },
+    });
+    // A scan prepared from the front only starts there.
+    expect(startPlace({ organs, planes: { coronal: plane(80) } }, null).plane).toBe(
+      "coronal",
+    );
+  });
+
+  test("picks the twin's organ; an organ the scan or the twin has no name for picks none", () => {
+    expect(startPlace(scan, "liver").organ).toBe("liver");
+    expect(startPlace(scan, "brain").organ).toBeNull();
+    expect(startPlace(scan, "spleen").organ).toBeNull();
+  });
+
+  test("keeps the side of a kidney, and the slice of the other direction", () => {
+    const start = atSlice(startPlace(scan, null), 30);
+    const picked = afterPick(start, "kidney_right", outlines);
+    expect(picked).toEqual({
+      organ: "kidney_right",
+      plane: "axial",
+      slices: { axial: 3, coronal: 40 },
+    });
+    // From the front it is still the right kidney, on that direction's own slice.
+    const front = { ...picked, plane: "coronal" as const };
+    expect(front.slices.coronal).toBe(40);
+    expect(atSlice(front, 12).slices).toEqual({ axial: 3, coronal: 12 });
+  });
+
+  test("letting the organ go, or picking before the outlines came, stays on the slice", () => {
+    const start = startPlace(scan, null);
+    const early = afterPick(start, "kidney_right", null);
+    expect(early).toEqual({ ...start, organ: "kidney_right" });
+    expect(afterPick(early, "kidney_right", outlines)).toEqual(start);
+  });
+
+  test("a named direction can be moved while the other is shown", () => {
+    expect(atSlice(startPlace(scan, null), 5, "coronal").slices).toEqual({
+      axial: 21,
+      coronal: 5,
     });
   });
 });
