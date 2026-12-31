@@ -47,27 +47,36 @@ const VoiceContext = createContext<Voice>({
 
 export const useVoice = (): Voice => useContext(VoiceContext);
 
-const readVoiceOn = async (): Promise<boolean> => {
+type Status = Readonly<{ on: boolean; speaks: boolean }>;
+
+const OFF: Status = { on: false, speaks: false };
+
+/** What `/api/voice/status` answered; anything unexpected is off. */
+export const voiceStatusOf = (body: unknown): Status => {
+  if (typeof body !== "object" || body === null) return OFF;
+  const on = "on" in body && body.on === true;
+  return { on, speaks: on && "speaks" in body && body.speaks === true };
+};
+
+const readVoiceStatus = async (): Promise<Status> => {
   try {
     const response = await fetch("/api/voice/status");
-    if (!response.ok) return false;
-    const body: unknown = await response.json();
-    return typeof body === "object" && body !== null && "on" in body && body.on === true;
+    return response.ok ? voiceStatusOf(await response.json()) : OFF;
   } catch {
-    return false;
+    return OFF;
   }
 };
 
 export const VoiceProvider = ({ children }: Readonly<{ children: ReactNode }>) => {
-  const [on, setOn] = useState(false);
+  const [{ on, speaks }, setStatus] = useState<Status>(OFF);
   const [language, setLanguageState] = useState<SpeechLanguage>("en");
-  const player = useSpeechPlayer();
+  const player = useSpeechPlayer(speaks);
 
   useEffect(() => {
     let live = true;
     setLanguageState(storedVoiceLanguage());
-    void readVoiceOn().then((answer) => {
-      if (live) setOn(answer);
+    void readVoiceStatus().then((answer) => {
+      if (live) setStatus(answer);
     });
     return () => {
       live = false;
