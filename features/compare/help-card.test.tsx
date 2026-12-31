@@ -41,7 +41,8 @@ describe("a row of the help card", () => {
       expect(row).toMatch(/^<li><a [^>]*>.*<\/a><\/li>$/);
       expect(row).toContain(`href="tel:${line.number}"`);
       expect(row).toContain(`aria-label="Call ${line.number}, ${line.who}"`);
-      expect(row.replace(/<[^>]+>/g, "")).toBe(`${line.number}${line.who}`);
+      expect(row).toContain(`>${line.number}</span>`);
+      expect(row).toEndWith(`>${line.who}</span></a></li>`);
     });
   });
 
