@@ -5,18 +5,26 @@ import type { AppendInput } from "@/packages/audit/append";
  * viewer's pin on it. Pure over a store, so the order can be tested; the
  * database and the files are in `delete-scan-store.ts`.
  *
- * The file goes first and is looked for again. A file that stays stops the
- * delete with the row still there, so the scan remains listed and the person
- * can try once more; the other way round, a scan's shape could stay on disk
- * with nothing in the app left to show it. The row and its log entry are then
- * written in one transaction: never one without the other.
+ * Everything happens inside one transaction, the file last. A file that stays
+ * undoes the rest, so the scan remains listed and the person can try once more;
+ * no row goes without its log entry. A sync that saves the same scan meanwhile
+ * waits for the end and then stores a scan of its own, which is listed again:
+ * no model file is left with no scan that shows it.
  *
  * Two scans of one owner can share a file (the same model imported for two
- * people): it goes with the last of them.
+ * people): it goes with the last of them. Writing the log entry takes the log's
+ * lock, so of two such deletes at once the second sees that the first is done.
  */
 
 /** The person deleted one stored scan. Holds the scan's number, never a measurement. */
 export const VITRONIC_SCAN_DELETE_AUDIT_TOOL = "vitronic.scan.delete";
+
+export type ScanRequest = Readonly<{
+  userId: string;
+  actor: string;
+  subjectId: string;
+  viatarId: number;
+}>;
 
 export type StoredScan = Readonly<{
   id: string;
@@ -25,69 +33,83 @@ export type StoredScan = Readonly<{
   glbSha256: string | null;
 }>;
 
-export type ScanDeleteStore = Readonly<{
+export type ScanDeleteSteps = Readonly<{
   /** The owner's stored scan, or null for anyone else's and for one that is not stored. */
-  find: (
-    where: Readonly<{ userId: string; subjectId: string; viatarId: number }>,
-  ) => Promise<StoredScan | null>;
-  /** Whether another of the owner's scans points at the same model file. */
-  modelUsedElsewhere: (
-    userId: string,
-    sha: string,
-    exceptScanId: string,
-  ) => Promise<boolean>;
+  find: () => Promise<StoredScan | null>;
+  /** The row and the pin; false when the scan was saved anew since `find`. */
+  removeRow: (scan: StoredScan) => Promise<boolean>;
+  log: (entry: AppendInput) => Promise<unknown>;
+  /** Whether a scan of the owner still points at this model file. */
+  modelUsed: (sha: string) => Promise<boolean>;
+}>;
+
+export type ScanDeleteStore = Readonly<{
+  /** Runs the steps in one transaction; a throw undoes them all. */
+  transaction: <T>(
+    request: ScanRequest,
+    work: (steps: ScanDeleteSteps) => Promise<T>,
+  ) => Promise<T>;
   /** Removes the file and looks again; true only when it is gone. */
   removeModel: (userId: string, sha: string) => Promise<boolean>;
-  /**
-   * The row, the pin and the log entry, in one transaction. False, with nothing
-   * changed, when the scan was synced or deleted meanwhile.
-   */
-  removeRow: (userId: string, scan: StoredScan, entry: AppendInput) => Promise<boolean>;
 }>;
 
 /** What became of the 3D model: `shared` stays, for another scan that uses it. */
 export type DeletedModel = "deleted" | "none" | "shared";
 
+/**
+ * - `not-found`: not stored, or not this person's;
+ * - `model-left`: the file could not be removed, so nothing was deleted;
+ * - `changed`: the scan was saved anew at the same moment; nothing was deleted;
+ * - `model-only`: the file went, then the database failed: the measurements are still there.
+ */
+export type ScanDeleteRefusal = "not-found" | "model-left" | "changed" | "model-only";
+
 export type ScanDeleteResult =
   | Readonly<{ ok: true; model: DeletedModel }>
-  /** `model-left`: the file could not be removed. `changed`: the scan changed meanwhile. */
-  | Readonly<{ ok: false; reason: "not-found" | "model-left" | "changed" }>;
+  | Readonly<{ ok: false; reason: ScanDeleteRefusal }>;
+
+/** Thrown inside the transaction to undo it, with the reason for the person. */
+class ScanDeleteStopped extends Error {
+  constructor(readonly reason: ScanDeleteRefusal) {
+    super(reason);
+    this.name = "ScanDeleteStopped";
+  }
+}
 
 export const deleteScan = async (
   store: ScanDeleteStore,
-  request: Readonly<{
-    userId: string;
-    actor: string;
-    subjectId: string;
-    viatarId: number;
-  }>,
+  request: ScanRequest,
 ): Promise<ScanDeleteResult> => {
   const { userId, actor, subjectId, viatarId } = request;
-  const scan = await store.find({ userId, subjectId, viatarId });
-  if (scan === null) return { ok: false, reason: "not-found" };
-
-  const sha = scan.glbSha256;
-  const shared = sha !== null && (await store.modelUsedElsewhere(userId, sha, scan.id));
-  if (sha !== null && !shared && !(await store.removeModel(userId, sha)))
-    return { ok: false, reason: "model-left" };
-
-  const removed = await store.removeRow(userId, scan, {
-    actor,
-    sessionId: userId,
-    subjectRef: subjectId,
-    tool: VITRONIC_SCAN_DELETE_AUDIT_TOOL,
-    args: { subjectId, viatarId },
-    result: { hadModel: sha !== null },
-    rowCount: 1,
-  });
-  if (!removed) return { ok: false, reason: "changed" };
-  if (sha === null) return { ok: true, model: "none" };
-  if (!shared) return { ok: true, model: "deleted" };
-
-  // The other scan may have been deleted at the same moment: then the file is ours to remove.
-  if (await store.modelUsedElsewhere(userId, sha, scan.id))
-    return { ok: true, model: "shared" };
-  return (await store.removeModel(userId, sha))
-    ? { ok: true, model: "deleted" }
-    : { ok: false, reason: "model-left" };
+  // Mutable on purpose: a file does not come back when the transaction is undone.
+  const file = { gone: false };
+  try {
+    const model = await store.transaction<DeletedModel>(request, async (steps) => {
+      const scan = await steps.find();
+      if (scan === null) throw new ScanDeleteStopped("not-found");
+      if (!(await steps.removeRow(scan))) throw new ScanDeleteStopped("changed");
+      const sha = scan.glbSha256;
+      await steps.log({
+        actor,
+        sessionId: userId,
+        subjectRef: subjectId,
+        tool: VITRONIC_SCAN_DELETE_AUDIT_TOOL,
+        args: { subjectId, viatarId },
+        result: { hadModel: sha !== null },
+        rowCount: 1,
+      });
+      if (sha === null) return "none";
+      // After the log entry, never before it: see the note on its lock above.
+      if (await steps.modelUsed(sha)) return "shared";
+      if (!(await store.removeModel(userId, sha)))
+        throw new ScanDeleteStopped("model-left");
+      file.gone = true;
+      return "deleted";
+    });
+    return { ok: true, model };
+  } catch (error) {
+    if (error instanceof ScanDeleteStopped) return { ok: false, reason: error.reason };
+    if (file.gone) return { ok: false, reason: "model-only" };
+    throw error;
+  }
 };

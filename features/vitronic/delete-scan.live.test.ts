@@ -136,7 +136,7 @@ describe.skipIf(!runLive)("deleting a body scan (RUN_LIVE=1)", () => {
     expect((await subject(SCANNED)).removedViatarIds).toEqual([22]);
   });
 
-  test("a file two scans share goes with the last of them; no scanner, no number kept", async () => {
+  test("a file two scans share goes with the last of them; its number is kept too", async () => {
     const sha = await persist(3);
     await storeScan(SCANNED, 22, sha);
     await storeScan(IMPORTED, 5, sha);
@@ -145,7 +145,7 @@ describe.skipIf(!runLive)("deleting a body scan (RUN_LIVE=1)", () => {
     expect(await files()).toEqual(here);
     expect(await subject(IMPORTED)).toEqual({
       defaultViatarId: 22,
-      removedViatarIds: [],
+      removedViatarIds: [5],
     });
     expect(await remove(SCANNED, 22)).toEqual({ ok: true, model: "deleted" });
     expect(await files()).not.toContain(`${sha}.glb`);
@@ -161,24 +161,102 @@ describe.skipIf(!runLive)("deleting a body scan (RUN_LIVE=1)", () => {
     expect(await logged()).toBe(entries);
   });
 
-  test("without its log entry the row is not deleted", async () => {
-    const scan = await storeScan(SCANNED, 22, null);
+  const setUp = () => {
     if (!live.store) throw new Error("the store was not set up");
-    const attempt = live.store.removeRow(USER, scan, {
-      actor: ACTOR,
-      sessionId: USER,
-      subjectRef: SCANNED,
-      tool: "vitronic.scan.delete",
-      args: {},
-      result: {},
-      // Not a whole number: Postgres refuses the entry.
-      rowCount: Number.NaN,
+    return live.store;
+  };
+  const request = { userId: USER, actor: ACTOR, subjectId: SCANNED, viatarId: 22 };
+
+  test("two scans sharing a file, deleted at the same moment: no file is left", async () => {
+    for (const mark of [5, 6, 7, 8, 9]) {
+      const sha = await persist(mark);
+      await storeScan(SCANNED, 22, sha);
+      await storeScan(IMPORTED, 5, sha);
+      const results = await Promise.all([remove(SCANNED, 22), remove(IMPORTED, 5)]);
+      expect(results.map((result) => result.ok && result.model).sort()).toEqual([
+        "deleted",
+        "shared",
+      ]);
+      expect(await files()).not.toContain(`${sha}.glb`);
+    }
+  });
+
+  test("a sync of the same scan during the delete is listed again, never a lost file", async () => {
+    const sha = await persist(10);
+    await storeScan(SCANNED, 22, sha);
+    const data = {
+      userId: USER,
+      subjectId: SCANNED,
+      viatarId: 22,
+      summary: "{}",
+      glbSha256: sha,
+    };
+    const sync: { done?: Promise<unknown> } = {};
+    const store = setUp();
+    const result = await deleteScan(
+      {
+        ...store,
+        removeModel: async (userId, model) => {
+          const gone = await store.removeModel(userId, model);
+          // The sync writes its file now, and its row waits for the delete to end.
+          await persist(10);
+          sync.done = db.vitronicSnapshot
+            .upsert({
+              where: { subjectId_viatarId: { subjectId: SCANNED, viatarId: 22 } },
+              create: data,
+              update: data,
+            })
+            .then((saved) => saved);
+          await Bun.sleep(100);
+          return gone;
+        },
+      },
+      request,
+    );
+    expect(result).toEqual({ ok: true, model: "deleted" });
+    await sync.done;
+    // The file on disk has a scan that shows it, and a second delete takes both.
+    expect(await files()).toContain(`${sha}.glb`);
+    expect(await db.vitronicSnapshot.count({ where: { glbSha256: sha } })).toBe(1);
+    expect(await remove(SCANNED, 22)).toEqual({ ok: true, model: "deleted" });
+    expect(await files()).not.toContain(`${sha}.glb`);
+  });
+
+  test("a file that stays, or a failure after it went, leaves the row, pin and log as they were", async () => {
+    const sha = await persist(11);
+    await storeScan(SCANNED, 22, sha);
+    const entries = await logged();
+    const store = setUp();
+    const untouched = async () => {
+      expect(await db.vitronicSnapshot.count({ where: { glbSha256: sha } })).toBe(1);
+      expect(await subject(SCANNED)).toEqual({
+        defaultViatarId: 22,
+        removedViatarIds: [],
+      });
+      expect(await logged()).toBe(entries);
+    };
+    const stuck = { ...store, removeModel: async () => false };
+    expect(await deleteScan(stuck, request)).toEqual({
+      ok: false,
+      reason: "model-left",
     });
-    await expect(attempt).rejects.toThrow();
-    expect(await db.vitronicSnapshot.count({ where: { id: scan.id } })).toBe(1);
-    expect(await subject(SCANNED)).toEqual({
-      defaultViatarId: 22,
-      removedViatarIds: [],
+    await untouched();
+    const failing: typeof store = {
+      ...store,
+      transaction: (asked, work) =>
+        store.transaction(asked, async (steps) => {
+          await work(steps);
+          throw new Error("the database went away");
+        }),
+    };
+    expect(await deleteScan(failing, request)).toEqual({
+      ok: false,
+      reason: "model-only",
     });
+    await untouched();
+    expect(await files()).not.toContain(`${sha}.glb`);
+    // Trying again finishes it.
+    expect(await remove(SCANNED, 22)).toEqual({ ok: true, model: "deleted" });
+    expect(await logged()).toBe(entries + 1);
   });
 });

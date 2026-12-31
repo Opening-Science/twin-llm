@@ -24,8 +24,11 @@ const MODEL_TEXT: Readonly<Record<string, string>> = {
 /** What a delete here does not reach, in one line. */
 export const scanDeleteLimits = (fromScanner: boolean): string =>
   fromScanner
-    ? "The scanner keeps its own copy. Earlier backups and chats can still hold numbers from it."
-    : "The file you imported is not touched. Earlier backups and chats can still hold numbers from it.";
+    ? "The scanner keeps its own copy. Backups and chats can still hold numbers from it."
+    : "The file you imported is not touched. Backups and chats can still hold numbers from it.";
+
+/** Moving on ends the five seconds (infrastructure/ui-kit/soft-delete.ts). */
+export const SCAN_DELETE_ON_LEAVE = "Leaving this scan deletes it at once.";
 
 const FAILURES: Readonly<Record<string, string>> = {
   "model-left": "Its 3D model file could not be removed. Try again.",
@@ -46,6 +49,7 @@ export const deleteStoredScan = async (
     gone: false,
     text: `${scan} was not deleted. ${why}`,
   });
+  const partly = `Only the 3D model file of scan ${viatarId} is gone. Its measurements are still here. Try again.`;
   let response: Response;
   try {
     response = await fetcher(
@@ -67,5 +71,8 @@ export const deleteStoredScan = async (
     return kept("Your data is locked. Reload the page and unlock it.");
   if (response.status === 404)
     return { gone: true, text: `${scan} is not stored here any more.` };
-  return kept(FAILURES[String(field(body, "reason"))] ?? "Try again.");
+  const reason = String(field(body, "reason"));
+  return reason === "model-only"
+    ? { gone: false, text: partly }
+    : kept(FAILURES[reason] ?? "Try again.");
 };

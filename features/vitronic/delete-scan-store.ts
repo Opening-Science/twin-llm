@@ -9,37 +9,39 @@ import type { ScanDeleteStore } from "./delete-scan";
 
 /** The database and the scan folder behind `deleteScan`. */
 export const scanDeleteStore = (db: () => PrismaClient = database): ScanDeleteStore => ({
-  find: ({ userId, subjectId, viatarId }) =>
-    db().vitronicSnapshot.findFirst({
-      where: { subjectId, viatarId, userId, subject: { userId } },
-      select: { id: true, subjectId: true, viatarId: true, glbSha256: true },
-    }),
-  modelUsedElsewhere: async (userId, sha, exceptScanId) =>
-    (await db().vitronicSnapshot.count({
-      where: { userId, glbSha256: sha, id: { not: exceptScanId } },
-    })) > 0,
   removeModel: removeGlb,
-  removeRow: (userId, scan, entry) =>
+  transaction: ({ userId, subjectId, viatarId }, work) =>
     db().$transaction(async (tx) => {
-      const { count } = await tx.vitronicSnapshot.deleteMany({
-        where: { id: scan.id, userId, glbSha256: scan.glbSha256 },
-      });
-      if (count !== 1) return false;
-      const subject = { id: scan.subjectId, userId };
-      await tx.vitronicSubject.updateMany({
-        where: { ...subject, defaultViatarId: scan.viatarId },
-        data: { defaultViatarId: null },
-      });
-      // Only a person the scanner knows: nothing else brings a scan back by itself.
-      await tx.vitronicSubject.updateMany({
-        where: {
-          ...subject,
-          probandId: { not: null },
-          NOT: { removedViatarIds: { has: scan.viatarId } },
+      const subject = { id: subjectId, userId };
+      return work({
+        find: async () => {
+          // The subject row is written (unchanged) first, as a sync does: one waits for
+          // the other, and both take their locks in the same order.
+          await tx.vitronicSubject.updateMany({ where: subject, data: { userId } });
+          return tx.vitronicSnapshot.findFirst({
+            where: { subjectId, viatarId, userId, subject: { userId } },
+            select: { id: true, subjectId: true, viatarId: true, glbSha256: true },
+          });
         },
-        data: { removedViatarIds: { push: scan.viatarId } },
+        removeRow: async (scan) => {
+          const { count } = await tx.vitronicSnapshot.deleteMany({
+            where: { id: scan.id, userId, glbSha256: scan.glbSha256 },
+          });
+          if (count !== 1) return false;
+          await tx.vitronicSubject.updateMany({
+            where: { ...subject, defaultViatarId: viatarId },
+            data: { defaultViatarId: null },
+          });
+          // Kept for a person without a scanner number too: one may be added later.
+          await tx.vitronicSubject.updateMany({
+            where: { ...subject, NOT: { removedViatarIds: { has: viatarId } } },
+            data: { removedViatarIds: { push: viatarId } },
+          });
+          return true;
+        },
+        log: (entry) => appendInTransaction(tx, entry),
+        modelUsed: async (sha) =>
+          (await tx.vitronicSnapshot.count({ where: { userId, glbSha256: sha } })) > 0,
       });
-      await appendInTransaction(tx, entry);
-      return true;
     }),
 });

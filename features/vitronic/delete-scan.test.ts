@@ -9,6 +9,7 @@ import {
 
 import {
   deleteScan,
+  type ScanDeleteRefusal,
   type ScanDeleteResult,
   type ScanDeleteStore,
   type StoredScan,
@@ -30,39 +31,59 @@ const SCAN: StoredScan = {
   glbSha256: SHA,
 };
 
-/** A store that writes down each step, in order. */
+/** A store that writes down each step, in order, and undoes nothing by itself. */
 const store = (
   answers: Partial<{
     scan: StoredScan | null;
-    used: readonly boolean[];
+    used: boolean;
     removed: boolean;
     row: boolean;
+    log: Error;
+    commit: Error;
   }> = {},
 ) => {
   const steps: string[] = [];
   const entries: AppendInput[] = [];
-  const used = [...(answers.used ?? [])];
   const fake: ScanDeleteStore = {
-    find: async () => (answers.scan === undefined ? SCAN : answers.scan),
-    modelUsedElsewhere: async () => used.shift() ?? false,
+    transaction: async (_request, work) => {
+      try {
+        const result = await work({
+          find: async () => (answers.scan === undefined ? SCAN : answers.scan),
+          removeRow: async (scan) => {
+            steps.push(`row ${scan.id}`);
+            return answers.row ?? true;
+          },
+          log: async (entry) => {
+            if (answers.log) throw answers.log;
+            steps.push("log");
+            entries.push(entry);
+          },
+          modelUsed: async () => {
+            steps.push("used?");
+            return answers.used ?? false;
+          },
+        });
+        if (answers.commit) throw answers.commit;
+        steps.push("commit");
+        return result;
+      } catch (error) {
+        steps.push("undone");
+        throw error;
+      }
+    },
     removeModel: async (_userId, sha) => {
       steps.push(`file ${sha.slice(0, 1)}`);
       return answers.removed ?? true;
-    },
-    removeRow: async (_userId, scan, entry) => {
-      steps.push(`row ${scan.id}`);
-      entries.push(entry);
-      return answers.row ?? true;
     },
   };
   return { fake, steps, entries };
 };
 
 describe("deleteScan", () => {
-  test("the file goes first, then the row with its log entry", async () => {
+  test("the file goes last, inside the transaction and after the log entry", async () => {
     const { fake, steps, entries } = store();
     expect(await deleteScan(fake, REQUEST)).toEqual({ ok: true, model: "deleted" });
-    expect(steps).toEqual(["file a", "row snap-synthetic"]);
+    expect(steps).toEqual(["row snap-synthetic", "log", "used?", "file a", "commit"]);
     // The entry names the scan and says nothing measured, nor the file's fingerprint.
     expect(entries).toEqual([
       {
@@ -77,37 +98,42 @@ describe("deleteScan", () => {
     ]);
   });
 
-  test("a file that stays stops the delete: the scan stays listed, nothing is logged", async () => {
-    const { fake, steps, entries } = store({ removed: false });
+  test("a file that stays undoes the row and the log entry", async () => {
+    const { fake, steps } = store({ removed: false });
     expect(await deleteScan(fake, REQUEST)).toEqual({ ok: false, reason: "model-left" });
-    expect(steps).toEqual(["file a"]);
-    expect(entries).toEqual([]);
+    expect(steps.at(-1)).toBe("undone");
   });
 
-  test("a file another scan uses stays, and goes with the last of them", async () => {
-    const shared = store({ used: [true, true] });
+  test("a database failure after the file went is told apart from one before it", async () => {
+    const after = store({ commit: new Error("connection lost") });
+    expect(await deleteScan(after.fake, REQUEST)).toEqual({
+      ok: false,
+      reason: "model-only",
+    });
+    const before = store({ log: new Error("log refused") });
+    await expect(deleteScan(before.fake, REQUEST)).rejects.toThrow("log refused");
+    expect(before.steps).toEqual(["row snap-synthetic", "undone"]);
+  });
+
+  test("shared, no model, not stored, and changed meanwhile", async () => {
+    const shared = store({ used: true });
     expect(await deleteScan(shared.fake, REQUEST)).toEqual({ ok: true, model: "shared" });
-    expect(shared.steps).toEqual(["row snap-synthetic"]);
-    // The other scan was deleted at the same moment.
-    const last = store({ used: [true, false] });
-    expect(await deleteScan(last.fake, REQUEST)).toEqual({ ok: true, model: "deleted" });
-    expect(last.steps).toEqual(["row snap-synthetic", "file a"]);
-  });
-
-  test("no model, not stored, and changed meanwhile", async () => {
+    expect(shared.steps).not.toContain("file a");
     const plain = store({ scan: { ...SCAN, glbSha256: null } });
     expect(await deleteScan(plain.fake, REQUEST)).toEqual({ ok: true, model: "none" });
-    expect(plain.steps).toEqual(["row snap-synthetic"]);
+    expect(plain.steps).toEqual(["row snap-synthetic", "log", "commit"]);
     const missing = store({ scan: null });
     expect(await deleteScan(missing.fake, REQUEST)).toEqual({
       ok: false,
       reason: "not-found",
     });
-    expect(missing.steps).toEqual([]);
-    expect(await deleteScan(store({ row: false }).fake, REQUEST)).toEqual({
+    expect(missing.steps).toEqual(["undone"]);
+    const changed = store({ row: false });
+    expect(await deleteScan(changed.fake, REQUEST)).toEqual({
       ok: false,
       reason: "changed",
     });
+    expect(changed.steps).toEqual(["row snap-synthetic", "undone"]);
   });
 });
 
@@ -144,13 +170,14 @@ describe("DELETE /api/vitronic/subjects/:id/scans/:viatarId", () => {
   });
 
   test("refusals carry a reason the page can explain", async () => {
-    const refused = async (reason: "not-found" | "model-left" | "changed") => {
+    const refused = async (reason: ScanDeleteRefusal) => {
       const { status, body } = await call({ ok: false, reason });
       return [status, body.reason];
     };
     expect(await refused("not-found")).toEqual([404, "not-found"]);
     expect(await refused("model-left")).toEqual([500, "model-left"]);
     expect(await refused("changed")).toEqual([409, "changed"]);
+    expect(await refused("model-only")).toEqual([500, "model-only"]);
   });
 
   test("signed out, or no scan number: nothing is asked of the store", async () => {

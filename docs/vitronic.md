@@ -171,25 +171,33 @@ reported to VUSE XR.
 
 ## Deleting a scan
 
-**Delete scan** under the scan picker, with five seconds of Undo
-(`features/vitronic/delete-scan.ts`). In this order:
+**Delete scan** under the scan picker, with five seconds of Undo; syncing waits
+meanwhile (`features/vitronic/delete-scan.ts`). One transaction, in this order:
 
-1. The 3D model file is removed, sealed or plain, and looked for again. If it is
-   still there the delete stops, the scan stays listed and the page says so. A
-   file that another of the owner's scans uses stays until the last of them goes.
-2. In one transaction: the row (measurements, landmarks), the viewer's pin on it,
-   and the log entry `vitronic.scan.delete` (subject id and scan number, hashed).
+1. The row (measurements, landmarks), the viewer's pin on it, and the log entry
+   `vitronic.scan.delete` (subject id and scan number, hashed).
+2. The 3D model file, sealed or plain, which is then looked for again. If it is
+   still there everything in 1 is undone, the scan stays listed and the page says
+   so. A file that another of the owner's scans uses stays until the last of them goes.
 
-Where the scanner knows the person, the scan's number is kept in
-`vitronic_subjects.removedViatarIds`, so the automatic sync leaves it alone. The
-picker shows it as `deleted here`; **Sync this scan** brings it back. **Sync** in
-Connectors fetches Self's newest scan and a scanner set to upload sends its own, so
-both can store a deleted scan again.
+If the database fails after the file went, the measurements are still stored and
+the page says that; a second delete finishes it.
+
+The scan's number is kept in `vitronic_subjects.removedViatarIds`, so the
+automatic sync leaves it alone. The picker shows it as `deleted here`; **Sync this
+scan** brings it back. **Sync** in Connectors fetches Self's newest scan and a
+scanner set to upload sends its own, so both can store a deleted scan again.
+
+A sync or import that saves a scan in the same instant as a delete can lose its
+model file (sync it again), and two re-syncs of one scan at once can leave one
+model file behind.
 
 Not reached: the scanner's own copy, the file it was imported from, earlier
-backups (Time Machine, `pg_dump`) and numbers already quoted in a chat. A re-sync
-that brings a new model removes the earlier file; files left by re-syncs before
-this change are not cleaned up.
+backups (Time Machine, `pg_dump`), numbers already quoted in a chat, and
+`reference-scans.csv` ([vitronic-reference-scans.md](vitronic-reference-scans.md)),
+which, where someone has made it, still lists the scan's number and model hash. A
+re-sync that brings a new model removes the earlier file; files left by re-syncs
+before this change are not cleaned up.
 
 ## Chat vs Digital Twin
 

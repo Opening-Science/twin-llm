@@ -1,4 +1,4 @@
-import type { ScanDeleteResult } from "./delete-scan";
+import type { ScanDeleteResult, ScanRequest } from "./delete-scan";
 
 /**
  * `DELETE /api/vitronic/subjects/<id>/scans/<scan number>`: deletes one stored
@@ -9,14 +9,7 @@ import type { ScanDeleteResult } from "./delete-scan";
 export type ScanDeleteDeps = Readonly<{
   resolveActorId: () => Promise<string | null>;
   findAppUserId: (actorId: string) => Promise<string | null>;
-  deleteScan: (
-    request: Readonly<{
-      userId: string;
-      actor: string;
-      subjectId: string;
-      viatarId: number;
-    }>,
-  ) => Promise<ScanDeleteResult>;
+  deleteScan: (request: ScanRequest) => Promise<ScanDeleteResult>;
 }>;
 
 const NO_STORE = { "cache-control": "no-store" } as const;
@@ -32,6 +25,8 @@ const REFUSALS = {
   "model-left": () =>
     refuse(500, "model-left", "The scan's 3D model file could not be removed."),
   changed: () => refuse(409, "changed", "This scan was synced at the same moment."),
+  "model-only": () =>
+    refuse(500, "model-only", "The 3D model file is gone, the measurements are not."),
 } as const;
 
 export const createScanDeleteHandler =

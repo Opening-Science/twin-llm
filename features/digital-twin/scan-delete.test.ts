@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { scanLabel } from "./body-twin-payloads";
 import { mergeScanRows } from "./scan-default";
 import { deleteStoredScan, scanDeleteLimits } from "./scan-delete";
-import { ScanDeleteButton } from "./scan-delete-button";
+import { ScanDeleteButton, scanDeleteDisabled } from "./scan-delete-button";
 
 const answer = async (status: number, body: unknown) => {
   const asked: unknown[] = [];
@@ -45,6 +47,34 @@ describe("deleting a scan from the viewer", () => {
     }
   });
 
+  test('a model gone without its measurements is not called "not deleted"', async () => {
+    const { gone, text } = await answer(500, { reason: "model-only" });
+    expect(gone).toBe(false);
+    expect(text).toBe(
+      "Only the 3D model file of scan 22 is gone. Its measurements are still here. Try again.",
+    );
+  });
+
+  test("Undo can be pressed while the page syncs; a first press cannot", () => {
+    expect(scanDeleteDisabled("pending", true)).toBe(false);
+    expect(scanDeleteDisabled("shown", true)).toBe(true);
+    expect(scanDeleteDisabled("failed", false)).toBe(false);
+    expect(scanDeleteDisabled("deleting", false)).toBe(true);
+  });
+
+  test("every way to save a scan waits while a delete is counting down", () => {
+    const source = readFileSync(join(import.meta.dir, "bodyloop-avatar.tsx"), "utf8");
+    expect(source).toContain("onBusy={setDeletingScan}");
+    const syncButtons = source.split("onClick={syncNow}").slice(0, -1);
+    expect(syncButtons).toHaveLength(3);
+    for (const before of syncButtons)
+      expect(before.slice(before.lastIndexOf("disabled="))).toContain("deletingScan");
+    const importer = source.slice(source.indexOf("<BodyLoopExportImport"));
+    expect(importer.slice(0, importer.indexOf("/>"))).toContain(
+      "disabled={deletingScan}",
+    );
+  });
+
   test("no answer is not called a failure: the scan may be gone", async () => {
     const outcome = await deleteStoredScan("sub-1", 22, async () => {
       throw new TypeError("network");
@@ -60,6 +90,7 @@ describe("deleting a scan from the viewer", () => {
         viatarId: 22,
         fromScanner: true,
         disabled: false,
+        onBusy: () => undefined,
         onDone: () => undefined,
       }),
     );

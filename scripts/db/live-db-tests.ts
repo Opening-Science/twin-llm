@@ -25,7 +25,7 @@ export const LIVE_DB_TESTS: readonly LiveDbTest[] = [
   { file: "scripts/db/chat-move/rollback.live.test.ts", tests: 1 },
   { file: "scripts/db/chat-move/switch.live.test.ts", tests: 8 },
   { file: "packages/audit/subject-keys.live.test.ts", tests: 3 },
-  { file: "features/vitronic/delete-scan.live.test.ts", tests: 4 },
+  { file: "features/vitronic/delete-scan.live.test.ts", tests: 6 },
 ];
 
 export const EXPECTED_LIVE_DB_TESTS = LIVE_DB_TESTS.reduce(

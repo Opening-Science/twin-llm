@@ -549,6 +549,8 @@ export const BodyLoopAvatar = ({
   // A sync by hand: running (the buttons wait), and the last failure with the
   // person and scan it was for, shown only while both are on screen.
   const [syncing, setSyncing] = useState(false);
+  /** A delete is counting down or running: no sync may save a scan under it. */
+  const [deletingScan, setDeletingScan] = useState(false);
   const [syncFailure, setSyncFailure] = useState<ShownSyncFailure | null>(null);
   // A sync that saved the measurements but skipped the model, and why.
   const [syncModel, setSyncModel] = useState<ShownSyncModel | null>(null);
@@ -2589,7 +2591,10 @@ export const BodyLoopAvatar = ({
           {scannerActions || defaultActions || deleteAction ? (
             <div className="mt-3 flex flex-wrap gap-2">
               {scannerActions ? (
-                <Button disabled={autoSyncing > 0 || syncing} onClick={syncNow}>
+                <Button
+                  disabled={autoSyncing > 0 || syncing || deletingScan}
+                  onClick={syncNow}
+                >
                   {syncLabel}
                 </Button>
               ) : null}
@@ -2607,7 +2612,8 @@ export const BodyLoopAvatar = ({
                   subjectId={subjectId}
                   viatarId={selectedViatar}
                   fromScanner={subjectKind === "scanner"}
-                  disabled={syncing || autoSyncing > 0}
+                  disabled={syncing || autoSyncing > 0 || deletingScan}
+                  onBusy={setDeletingScan}
                   onDone={(outcome) => onScanDeleted(subjectId, selectedViatar, outcome)}
                 />
               ) : null}
@@ -2616,6 +2622,7 @@ export const BodyLoopAvatar = ({
           {preview === undefined && subjectId.length > 0 && !isDemo ? (
             <BodyLoopExportImport
               subjectId={subjectId}
+              disabled={deletingScan}
               onImported={() => void reloadScanLists(subjectId)}
             />
           ) : null}
@@ -2628,7 +2635,7 @@ export const BodyLoopAvatar = ({
                 <Button
                   size="sm"
                   variant="secondary"
-                  disabled={syncing || autoSyncing > 0}
+                  disabled={syncing || autoSyncing > 0 || deletingScan}
                   onClick={syncNow}
                 >
                   {SCAN_SYNC_RETRY}
@@ -2645,7 +2652,7 @@ export const BodyLoopAvatar = ({
                 <Button
                   size="sm"
                   variant="secondary"
-                  disabled={syncing || autoSyncing > 0}
+                  disabled={syncing || autoSyncing > 0 || deletingScan}
                   onClick={syncNow}
                 >
                   {SCAN_SYNC_RETRY}

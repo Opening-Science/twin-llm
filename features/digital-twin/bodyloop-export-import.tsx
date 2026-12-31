@@ -33,7 +33,8 @@ const errorOf = async (response: Response): Promise<string> => {
 export function BodyLoopExportImport({
   subjectId,
   onImported,
-}: Readonly<{ subjectId: string; onImported: () => void }>) {
+  disabled = false,
+}: Readonly<{ subjectId: string; onImported: () => void; disabled?: boolean }>) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<readonly Row[]>([]);
@@ -105,7 +106,7 @@ export function BodyLoopExportImport({
       />
       <button
         type="button"
-        disabled={busy}
+        disabled={busy || disabled}
         aria-describedby={`${id}-hint`}
         onClick={() => input.current?.click()}
         className={buttonClassName({ className: "gap-2" })}
