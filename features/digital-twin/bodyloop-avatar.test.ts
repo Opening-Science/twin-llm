@@ -25,7 +25,6 @@ import {
   MAX_ZOOM_DISTANCE,
   MIN_ZOOM_DISTANCE,
   SCAN_CLEAR_DEFAULT,
-  SCAN_RESYNC,
   SCAN_SET_DEFAULT,
   SCAN_SYNC_AGAIN,
   snapshotStature,
@@ -84,7 +83,7 @@ describe("BodyLoop avatar viewer", () => {
     expect(source).toContain("autoRotate");
     expect(source).toContain("prefers-reduced-motion");
     expect(source).toContain("PMREMGenerator");
-    expect(source).toContain(SCAN_RESYNC);
+    expect(source).toContain("SCAN_SYNC_AGAIN");
     expect(source).not.toContain("camera.near =");
     expect(source).not.toContain("obj.visible");
   });
@@ -277,7 +276,7 @@ describe("BodyLoop avatar viewer", () => {
     expect(markup).not.toContain("Pause");
     // Without a 3D view there is no Landmarks button, so the tick boxes show.
     expect(markup).toContain("Scan overlays");
-    expect(markup).toContain("not a name");
+    expect(markup).toContain("This is a label, not the person&#x27;s name.");
   });
 
   test("the View fieldset ends with a legend of the overlay colours", () => {
@@ -437,7 +436,7 @@ describe("BodyLoop avatar viewer", () => {
     expect(markup).not.toContain(SCAN_SET_DEFAULT);
   });
 
-  test("without a pin the newest synced scan opens and offers Set as default", () => {
+  test("without a pin the newest synced scan opens and offers Make default", () => {
     const markup = renderToStaticMarkup(
       createElement(BodyLoopAvatar, {
         forceFallback: true,

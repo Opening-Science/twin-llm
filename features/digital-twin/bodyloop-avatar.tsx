@@ -43,6 +43,7 @@ import { ATLASES, type AtlasScheme } from "@/packages/anatomy/manifest";
 import { MAX_GLB_MB } from "@/packages/vitronic/glb-limit";
 import { RIGGED_ATTRIBUTION, riggedBodyApiUrl } from "@/packages/anatomy/rigged-bodies";
 import { focusDepth, type TwinFocusOrgan } from "@/packages/anatomy/twin-focus";
+import { formatDate } from "@/infrastructure/format-measure";
 import { Button } from "@/infrastructure/ui-kit/button";
 import {
   CollapsiblePanel,
@@ -218,7 +219,6 @@ import {
   scanAutoSyncFailedText,
   scanModelSkippedText,
   scanSyncFailedText,
-  SCAN_RESYNC,
   SCAN_SET_DEFAULT,
   SCAN_CLEAR_DEFAULT,
   SCAN_DEFAULT_FAILED,
@@ -269,7 +269,6 @@ export {
   BODYLOOP_NO_MESH,
   SCAN_SYNC,
   SCAN_SYNC_AGAIN,
-  SCAN_RESYNC,
   SCAN_SET_DEFAULT,
   SCAN_CLEAR_DEFAULT,
   SCAN_DEFAULT_TAG,
@@ -923,11 +922,7 @@ export const BodyLoopAvatar = ({
   const shownSyncFailure = syncFailureFor(syncFailure, subjectId, selectedViatar);
   const shownSyncModel = syncModelFor(syncModel, subjectId, selectedViatar);
   const syncLabel =
-    scanState === "complete"
-      ? SCAN_RESYNC
-      : scanState === "incomplete"
-        ? SCAN_SYNC_AGAIN
-        : SCAN_SYNC;
+    scanState === "complete" || scanState === "incomplete" ? SCAN_SYNC_AGAIN : SCAN_SYNC;
   const properties = snapshot?.properties ?? [];
   const geometry = parseSnapshotGeometry(snapshot ?? {});
   const shownMarkers = visibleMarkers(geometry.markers, overlays);
@@ -1342,7 +1337,7 @@ export const BodyLoopAvatar = ({
   };
   const scanMeta = selectedScan
     ? [
-        selectedScan.crtime ? selectedScan.crtime.slice(0, 10) : null,
+        selectedScan.crtime ? formatDate(selectedScan.crtime.slice(0, 10)) : null,
         `scan ${selectedScan.viatarId}`,
         selectedScan.presetName ?? snapshot?.presetName,
       ]
@@ -2549,7 +2544,7 @@ export const BodyLoopAvatar = ({
         </>
       ) : (
         <>
-          <p className="text-muted-foreground mt-2 text-xs">Label is {LABEL_HINT}.</p>
+          <p className="text-muted-foreground mt-2 text-xs">{LABEL_HINT}</p>
           {preview === undefined && selectedSubject && !selectedSubject.isSelf ? (
             <SubjectWhoopRow
               key={selectedSubject.id}

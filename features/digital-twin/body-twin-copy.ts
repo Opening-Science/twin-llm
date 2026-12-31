@@ -7,11 +7,10 @@ export const BODYLOOP_NO_SCANS = "No scans for this subject.";
 /** The lists came back 423: the vault locked, so the scans are there but unreadable. */
 export const BODYLOOP_LOCKED =
   "Your data is locked. Reload the page and unlock it to see the scans.";
-export const BODYLOOP_NO_MESH = "No 3D model stored for this scan — Sync again";
+export const BODYLOOP_NO_MESH = "This scan has no 3D model yet. Sync it again.";
 export const SCAN_SYNC = "Sync this scan";
 export const SCAN_SYNC_AGAIN = "Sync again";
-export const SCAN_RESYNC = "Re-sync";
-export const SCAN_SET_DEFAULT = "Set as default";
+export const SCAN_SET_DEFAULT = "Make default";
 export const SCAN_CLEAR_DEFAULT = "Clear default";
 export const SCAN_DEFAULT_TAG = "default";
 export const SCAN_DEFAULT_FAILED = "Could not save the default scan.";
@@ -110,7 +109,7 @@ export const PANEL_IDS = {
 export const EXPORT_IMPORT_COPY = {
   open: "Import BodyLoop export",
   importing: "Importing…",
-  hint: "Pick each scan's .glb and .zip from the export (01_Scan.glb with 01_Scan.zip). The person's details in the zip are not read or sent.",
+  hint: "Choose each scan's .glb and .zip together, for example 01_Scan.glb and 01_Scan.zip. Personal details in the zip aren't read or sent.",
   sending: "importing…",
   stored: "stored",
   unpaired: "no matching .glb or .zip with the same name",

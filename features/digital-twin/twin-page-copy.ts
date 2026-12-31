@@ -18,7 +18,7 @@ export const TWIN_REPLAY_COPY = {
 } as const;
 export const BODY_TWIN = "Body twin";
 export const BODY_TWIN_NOTE =
-  "A 3D body with reference anatomy and biomarkers. Not a statement about a person.";
+  "Reference anatomy and lab values on a 3D body. It says nothing about a person's health.";
 export const TWIN_HERO_COPY = {
   controls: "3D viewer controls",
   referenceUnavailable:
@@ -29,7 +29,7 @@ export const SOURCES_NOTE = "Where this twin's data comes from.";
 export const GENOME_TWIN = "Genome twin";
 export const GENOME_NOTE =
   "Your released Ark report, the slot inventory and recent reads. The helix is decorative.";
-export const GENOME_EMPTY = "No genome twin on this account.";
+export const GENOME_EMPTY = "No genome data yet.";
 
 /** The rsid-genotypes run and its released report. */
 export const GENOME_REPORT_COPY = {

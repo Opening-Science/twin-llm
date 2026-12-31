@@ -63,7 +63,7 @@ describe("dayGlance", () => {
       }),
     ).toEqual({
       heading: "Synthetic person 1 · 16 Nov 2026",
-      summary: "3 beats of heart rate and blood sugar · 2 worth a look",
+      summary: "3 moments of heart rate and blood sugar · 2 worth a look",
       worth: [
         "12:30 · Blood glucose · furthest 162 mg/dL",
         "20:30 · Blood glucose · furthest 171 mg/dL",
@@ -84,11 +84,11 @@ describe("dayGlance", () => {
       personLabel: "Synthetic person 1",
       mock: true,
     });
-    expect(glance.heading).toBe("Illustrative day (mock)");
+    expect(glance.heading).toBe("Example day (synthetic)");
     expect(glance.worth).toHaveLength(3);
     expect(glance.more).toBe("and 1 more on the Digital Twin page");
     expect(glance.notes).toEqual([
-      "Illustrative mock: synthetic data for a synthetic person, not this person's readings.",
+      "An example day with synthetic data, not this person's readings.",
       KIOSK_DAY_NOTICE,
       "Times are UTC.",
     ]);
@@ -101,7 +101,7 @@ describe("dayGlance", () => {
       mock: false,
     });
     expect(glance.summary).toBe(
-      "3 beats of heart rate and blood sugar · none worth a look",
+      "3 moments of heart rate and blood sugar · none worth a look",
     );
     expect(glance.worth).toEqual([]);
   });

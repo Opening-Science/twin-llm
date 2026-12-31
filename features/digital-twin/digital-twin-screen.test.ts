@@ -122,6 +122,9 @@ const property = (label: string, value: string) =>
   `<span class="min-w-0 truncate">${label}</span>` +
   `<span class="shrink-0 tabular-nums">${value}</span>`;
 
+/** The note as the markup writes it: an apostrophe is a code there. */
+const BODY_TWIN_NOTE_MARKUP = BODY_TWIN_NOTE.replaceAll("'", "&#x27;");
+
 describe("DigitalTwinScreen", () => {
   test("first paint shows the genome empty state and a neutral body loading line", () => {
     const markup = html();
@@ -161,7 +164,7 @@ describe("DigitalTwinScreen", () => {
   test("body filled does not hide a genome empty state", () => {
     const markup = html({ enabled: false }, bodyFilled);
     expect(markup).toContain(GENOME_EMPTY);
-    expect(markup).toContain("2026-07-10 · scan 1");
+    expect(markup).toContain("10 Jul 2026 · scan 1");
     expect(markup).toContain(property("Height", "1.70 m"));
     expect(markup).toContain(property("Body surface area", "1.85 m²"));
     expect(markup).toContain(property("Body volume", "0.07 m³"));
@@ -235,10 +238,10 @@ describe("DigitalTwinScreen", () => {
       expect(source).toBeGreaterThan(markup.lastIndexOf("</select>"));
       expect(note).toBeGreaterThan(source);
       expect(genome).toBeGreaterThan(note);
-      expect(markup).toContain(BODY_TWIN_NOTE);
+      expect(markup).toContain(BODY_TWIN_NOTE_MARKUP);
     }
     expect(BODY_TWIN_NOTE).toBe(
-      "A 3D body with reference anatomy and biomarkers. Not a statement about a person.",
+      "Reference anatomy and lab values on a 3D body. It says nothing about a person's health.",
     );
   });
 
