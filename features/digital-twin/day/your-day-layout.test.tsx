@@ -66,7 +66,7 @@ test("renders replay controls and events before playback begins", () => {
   expect(html).toMatch(
     /<section[^>]*aria-labelledby="your-day-replay"[^>]*>.*<h2[^>]*>Replay Clock<\/h2>.*00:00.*aria-label="Seek replay time"/,
   );
-  expect(html).toMatch(/font-mono[^"]*text-chart-4">00:00/);
+  expect(html).toMatch(/font-mono[^"]*text-area-sleep">00:00/);
   expect(html).toMatch(
     /class="sr-only">Sleep: Sleep; Heart rate: Sleep; Glucose: Overnight fasting</,
   );

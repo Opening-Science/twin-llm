@@ -73,8 +73,9 @@ export const HEART_CHAMBERS_FPS = 60;
 
 /**
  * Each glow takes its measure's chart colour, as the same measure's chart
- * does elsewhere in the app: heart rate and HRV chart-3, breathing (a vital)
- * chart-1. They come from the twin palette, so they follow the theme.
+ * does elsewhere in the app: heart rate and HRV the heart's area colour,
+ * breathing (a vital) chart-1. They come from the twin palette, so they
+ * follow the theme.
  */
 type GlowColours = Readonly<{ pulse: Color; hrv: Color; breath: Color }>;
 

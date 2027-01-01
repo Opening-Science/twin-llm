@@ -20,10 +20,14 @@ describe("Twin Recap follows the brand (docs/brand.md)", () => {
   });
 
   test("each card's one accent is its kit category colour", () => {
-    expect(css).toContain('[data-accent="sleep"] {\n    --recap-accent: var(--chart-4);');
-    expect(css).toContain('[data-accent="heart"] {\n    --recap-accent: var(--chart-3);');
     expect(css).toContain(
-      '[data-accent="activity"] {\n    --recap-accent: var(--chart-2);',
+      '[data-accent="sleep"] {\n    --recap-accent: var(--area-sleep);',
+    );
+    expect(css).toContain(
+      '[data-accent="heart"] {\n    --recap-accent: var(--area-heart);',
+    );
+    expect(css).toContain(
+      '[data-accent="activity"] {\n    --recap-accent: var(--area-activity);',
     );
     expect(css).toContain(
       '[data-accent="vitals"] {\n    --recap-accent: var(--chart-1);',

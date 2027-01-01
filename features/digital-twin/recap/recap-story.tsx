@@ -108,9 +108,9 @@ const usePrefersReduced = (): boolean => {
 
 /** The kit's colour token for each accent, read live for the saved poster. */
 const ACCENT_TOKEN: Readonly<Record<RecapAccent, string>> = {
-  sleep: "--chart-4",
-  heart: "--chart-3",
-  activity: "--chart-2",
+  sleep: "--area-sleep",
+  heart: "--area-heart",
+  activity: "--area-activity",
   vitals: "--chart-1",
   none: "--foreground",
 };

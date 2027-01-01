@@ -75,11 +75,14 @@ Rules carried over from the guide:
 - The guide has no status colours, so `winner` and `destructive` stay TwinLLM's
   own. Colour is never the only signal: a status always carries a word.
 - Chart hues keep away from the brand blue, the winner green and the error red,
-  so a data line never reads as a link, a verdict or an error.
-- The chart kit (`infrastructure/charts/category-token.ts`) maps categories to
-  chart-1 to chart-4: sleep chart-4; heart and HRV chart-3; activity and steps
-  chart-2; readiness, recovery and vitals chart-1; research conditions take
-  chart-1 to chart-4 in order. chart-5's grey is only the reference series
+  so a data line never reads as a link, a verdict or an error. The heart's
+  area colour is the one exception, close to the error red: its chart always
+  carries the word "Heart" or the measure's name.
+- The chart kit (`infrastructure/charts/category-token.ts`) gives sleep, heart
+  and HRV, and activity and steps their area colours, as on Today, Health and
+  in the phone apps; readiness, recovery and vitals take chart-1; research
+  conditions take chart-1 to chart-4 in order. Twin Recap's cards and the
+  3D twin's heart glow follow the same table. chart-5's grey is only the reference series
   (`chart-reference`). The category's word is always written beside its chart.
 - Sleep stages are lightness steps of chart-4's violet. The deepest stage has
   the most contrast against the card, so the order flips in dark mode; each

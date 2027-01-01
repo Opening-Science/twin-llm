@@ -32,9 +32,9 @@ const KIND = COPY.kinds;
 
 const STYLES = {
   workout: { label: KIND.workout, icon: Dumbbell, color: "text-chart-2" },
-  activity: { label: KIND.activity, icon: PersonStanding, color: "text-chart-1" },
-  sleep: { label: KIND.sleep, icon: Moon, color: "text-chart-4" },
-  heart: { label: KIND.heart, icon: HeartPulse, color: "text-chart-3" },
+  activity: { label: KIND.activity, icon: PersonStanding, color: "text-area-activity" },
+  sleep: { label: KIND.sleep, icon: Moon, color: "text-area-sleep" },
+  heart: { label: KIND.heart, icon: HeartPulse, color: "text-area-heart" },
   glucose: { label: KIND.glucose, icon: Droplet, color: "text-chart-2" },
 } satisfies Record<TimelineKind, { label: string; icon: LucideIcon; color: string }>;
 

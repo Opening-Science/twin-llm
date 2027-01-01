@@ -1732,8 +1732,8 @@ describe("C19 sparkline (#984)", () => {
     expect(out).toContain('aria-hidden="true"');
     expect(out).not.toMatch(/<text/);
     // Without a category the line takes the colour around it, as on Health's tiles.
-    expect(out).toContain("text-chart-3");
-    expect(html(<Sparkline values={[1, 3, 2]} />)).not.toContain("text-chart");
+    expect(out).toContain("text-area-heart");
+    expect(html(<Sparkline values={[1, 3, 2]} />)).not.toMatch(/text-(chart|area)-/);
     expect(html(<Sparkline category="heart" values={[]} state="loading" />)).toContain(
       "animate-pulse",
     );

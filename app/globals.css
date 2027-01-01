@@ -1333,13 +1333,13 @@
   }
 
   .recap-root [data-accent="sleep"] {
-    --recap-accent: var(--chart-4);
+    --recap-accent: var(--area-sleep);
   }
   .recap-root [data-accent="heart"] {
-    --recap-accent: var(--chart-3);
+    --recap-accent: var(--area-heart);
   }
   .recap-root [data-accent="activity"] {
-    --recap-accent: var(--chart-2);
+    --recap-accent: var(--area-activity);
   }
   .recap-root [data-accent="vitals"] {
     --recap-accent: var(--chart-1);

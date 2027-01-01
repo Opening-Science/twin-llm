@@ -345,7 +345,7 @@ const bucketed = (
 
 // ─── the cards ─────────────────────────────────────────────────────────────
 
-/** Each card keeps its category colour whatever the period: sleep is always chart-4. */
+/** Each card keeps its category colour whatever the period: sleep is always its area colour. */
 const ACCENT: Readonly<Record<RecapCardKind, RecapAccent>> = {
   intro: "none",
   headline: "sleep",
