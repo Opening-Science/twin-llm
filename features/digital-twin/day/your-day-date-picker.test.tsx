@@ -3,8 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { YourDayDatePicker } from "./your-day-date-picker";
 
-const shown = (html: string) => html.replace(/<[^>]*>/g, "");
-
 describe("the date button", () => {
   test("names the whole date, and only its year goes on a phone", () => {
     const html = renderToStaticMarkup(
@@ -13,8 +11,7 @@ describe("the date button", () => {
         onSelect={() => {}}
       />,
     );
-    expect(shown(html)).toContain("Tue 27 Oct 2026");
-    expect(html).toContain('<span class="max-sm:sr-only"> 2026</span>');
+    expect(html).toContain('Tue 27 Oct<span class="max-sm:sr-only"> 2026</span>');
   });
 
   test("a range keeps its own words", () => {
