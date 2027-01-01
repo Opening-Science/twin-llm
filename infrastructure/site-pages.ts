@@ -24,6 +24,18 @@ export type SitePage = Readonly<{
 export const SITE_PAGES: readonly SitePage[] = [
   { title: "TwinLLM", href: "/", keywords: "new chat, compare models", on: "ask" },
   {
+    title: "Today",
+    href: "/today",
+    keywords: "readings, last night, Your Day, Twin Recap",
+    on: "today",
+  },
+  {
+    title: "Health",
+    href: "/health",
+    keywords: "test results, records, wearables, scans, genome, sources",
+    on: "health",
+  },
+  {
     title: "Dashboard",
     href: "/dashboard",
     keywords: "overview, wearables, Oura, twin, recent chats",

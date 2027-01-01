@@ -289,6 +289,36 @@ describe("Oura", () => {
     ]);
   });
 
+  test("a day with only a nap has no sleep; a short night counts", () => {
+    const sleep = (day: string, type: string, start: string, minutes: number) => ({
+      day,
+      type,
+      bedtime_start: `${day}T${start}+01:00`,
+      total_sleep_duration: minutes * 60,
+    });
+    const parsed = parseWearableExport(
+      "oura-data-export.json",
+      strToU8(
+        JSON.stringify({
+          sleep: [
+            sleep("2026-09-04", "late_nap", "17:30:00", 45),
+            sleep("2026-09-05", "sleep", "14:00:00", 90),
+            sleep("2026-09-06", "sleep", "03:00:00", 100),
+          ],
+        }),
+      ),
+    );
+    if (!parsed.ok || parsed.kind !== "wearable") throw new Error("expected rows");
+    expect(parsed.observations.map((row) => [row.display, row.value])).toEqual([
+      ["Sleep duration", 100],
+    ]);
+    expect(unmapped(parsed)).toContainEqual([
+      "oura-data-export.json: sleep",
+      "not-main-sleep",
+      2,
+    ]);
+  });
+
   test("trends CSV: the same values from the columns it knows", () => {
     const parsed = parse("oura-trends.csv");
     expect(parsed.observations.map((row) => [row.display, row.value])).toEqual([

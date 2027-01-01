@@ -12,8 +12,10 @@ export type LiveDbTest = { readonly file: string; readonly tests: number };
 
 export const LIVE_DB_TESTS: readonly LiveDbTest[] = [
   { file: "features/data-explorer/cohort-queries.live.test.ts", tests: 7 },
+  { file: "infrastructure/current-user.live.test.ts", tests: 2 },
   { file: "infrastructure/database-timezone.live.test.ts", tests: 3 },
   { file: "packages/gbd-local/store.live.test.ts", tests: 7 },
+  { file: "packages/health-map-sources/population-store.live.test.ts", tests: 7 },
   { file: "features/gbd/gbd-import-routes.live.test.ts", tests: 2 },
   { file: "scripts/gbd/import.live.test.ts", tests: 2 },
   { file: "scripts/synthetic-scans/ingest.live.test.ts", tests: 2 },

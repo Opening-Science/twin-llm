@@ -1,3 +1,5 @@
+import type { SpeechLanguage } from "@/infrastructure/speech/contract";
+
 /**
  * Answers without a source: what the chat does with a finished answer whose
  * response document abstained because no data and no source is behind it: the
@@ -32,6 +34,23 @@ export const uncheckedAnswersCookie = (choice: UncheckedAnswers): string =>
 /** The muted note over an answer shown without a source, on screen and in the export. */
 export const UNCHECKED_NOTE =
   "Not checked against your records. TwinLLM found no data or source behind this answer, so its numbers may be invented.";
+
+/** The same note as it is said before an answer read aloud, in each voice language. */
+export const SPOKEN_UNCHECKED_NOTE: Readonly<Record<SpeechLanguage, string>> = {
+  en: "Not checked against your records. Values in this answer may be invented.",
+  de: "Nicht mit deinen Daten abgeglichen. Werte in dieser Antwort können erfunden sein.",
+};
+
+/**
+ * What to read aloud for an answer: its words, after the note when nothing was
+ * checked. The note comes first, so it is heard before any value and a long
+ * answer that is cut short, or stopped, still had it.
+ */
+export const wordsToSpeak = (
+  text: string,
+  unchecked: boolean,
+  language: SpeechLanguage,
+): string => (unchecked ? `${SPOKEN_UNCHECKED_NOTE[language]}\n\n${text}` : text);
 
 export const UNCHECKED_ANSWERS_TITLE = "Answers without a source";
 

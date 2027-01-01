@@ -10,6 +10,8 @@ describe("mainPageOf", () => {
     ["/customize/skills/new", "ask"],
     ["/customize/agents/a1", "ask"],
     ["/customize/tasks", "ask"],
+    ["/today", "today"],
+    ["/health", "health"],
     ["/dashboard", "today"],
     ["/digital-twin/your-day", "today"],
     ["/digital-twin/recap", "today"],

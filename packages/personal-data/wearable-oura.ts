@@ -1,3 +1,5 @@
+import { isOuraNight } from "@/infrastructure/night-sleep";
+
 import type { ObservationDraft } from "./types";
 import {
   dayTime,
@@ -20,7 +22,8 @@ import {
  * and `daily_spo2` (each an array of documents with a `day`, or `{ data:
  * [...] }`), or the trends CSV with a `date` column. Values are per day.
  * Sleep is the main sleep of each day (Oura's `long_sleep`, else the
- * longest period), in whole minutes; the other periods are reported. HRV is
+ * longest period that is a night), in whole minutes; the other periods are
+ * reported, and a day with only a nap has no sleep. HRV is
  * RMSSD and the lowest heart rate in sleep is not a resting rate, so both
  * are stored by name without a code.
  */
@@ -72,7 +75,7 @@ const field = (
       ];
 };
 
-/** The main sleep document of each day: `long_sleep`, else the longest. */
+/** The main sleep document of each day: `long_sleep`, else the longest night. */
 const mainSleeps = (
   documents: readonly Readonly<Record<string, unknown>>[],
 ): ReadonlySet<Readonly<Record<string, unknown>>> => {
@@ -84,7 +87,7 @@ const mainSleeps = (
         : -1,
     ] as const;
   const best = new Map<unknown, Readonly<Record<string, unknown>>>();
-  for (const document of documents) {
+  for (const document of documents.filter(isOuraNight)) {
     const known = best.get(document.day);
     const [a1, a2] = rank(document);
     const better =
