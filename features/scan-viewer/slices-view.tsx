@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { type TwinFocusOrgan, twinFocus } from "@/packages/anatomy/twin-focus";
 
@@ -38,11 +38,13 @@ export const SlicesView = ({
   const [shown, setShown] = useState(() => ({
     id: scanForOrgan(scans, opening.organ, null)?.id ?? null,
     organ: opening.organ,
+    /** Chosen in View, which then stays open on the new scan. */
+    inView: false,
   }));
   if (seen !== opening.at) {
     setSeen(opening.at);
     const id = scanForOrgan(scans, opening.organ, shown.id)?.id ?? null;
-    if (id !== shown.id) setShown({ id, organ: opening.organ });
+    if (id !== shown.id) setShown({ id, organ: opening.organ, inView: false });
   }
   const scan = scanForOrgan(scans, null, shown.id);
   return scan === null ? null : (
@@ -51,9 +53,10 @@ export const SlicesView = ({
       manifest={scan}
       scans={scans}
       organ={shown.organ}
+      inView={shown.inView}
       opening={opening}
       viewSwitch={viewSwitch}
-      onScan={(id, organ) => setShown({ id, organ })}
+      onScan={(id, organ) => setShown({ id, organ, inView: true })}
     />
   );
 };
@@ -62,6 +65,7 @@ const OpenSlices = ({
   manifest,
   scans,
   organ,
+  inView,
   opening,
   viewSwitch,
   onScan,
@@ -70,6 +74,7 @@ const OpenSlices = ({
   scans: readonly ScanManifest[];
   /** The organ this scan was opened for. */
   organ: TwinFocusOrgan | null;
+  inView: boolean;
   opening: SlicesOpening;
   viewSwitch: ViewSwitch;
   onScan: (id: string, organ: TwinFocusOrgan | null) => void;
@@ -83,6 +88,14 @@ const OpenSlices = ({
     setAsked(opening.organ);
     scan.showBodyOrgan(opening.organ);
   }
+  // The pressed row went with the other scan: focus goes to the same row on this one.
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!inView) return;
+    section.current
+      ?.querySelector<HTMLElement>(`[data-scan="${CSS.escape(manifest.id)}"]`)
+      ?.focus();
+  }, [inView, manifest.id]);
   const picked = bodyOrganOf(manifest.organs, scan.place.organ);
   const missing =
     asked !== null && scan.place.organ === null && !scanHas(manifest.organs, asked)
@@ -90,7 +103,7 @@ const OpenSlices = ({
       : null;
 
   return (
-    <section aria-labelledby="body-slices" className="flex flex-col gap-4">
+    <section ref={section} aria-labelledby="body-slices" className="flex flex-col gap-4">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-2">
           <h2 id="body-slices" className="font-display text-2xl tracking-tight">
@@ -102,6 +115,7 @@ const OpenSlices = ({
       </header>
       <ScanLayout
         scan={scan}
+        viewOpenAtStart={inView}
         panelTop={
           <div className="flex flex-col gap-2">
             {viewSwitch(picked ?? missing)}

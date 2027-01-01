@@ -19,6 +19,7 @@ export const SlicesOnBody = ({ scans }: Readonly<{ scans: readonly ScanManifest[
         <BodyViewSwitch
           views={VIEWS}
           shown="slices"
+          disabled={slices.organsHere ? [] : ["organs"]}
           onChoose={(view) => {
             if (view === "scan" || view === "organs") slices.leave(view, organ);
           }}

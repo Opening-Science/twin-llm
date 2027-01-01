@@ -12,6 +12,7 @@ import {
   type ScanPlace,
   startPlace,
   viewAfter,
+  withOutlines,
 } from "./scan-view-state";
 
 const key = (k: string, defaultPrevented = false) => ({ key: k, defaultPrevented });
@@ -120,6 +121,17 @@ describe("the place in a scan, held by the page", () => {
     axial: { "3": { kidney_right: box(5) } },
     coronal: { "7": { kidney_right: box(5) } },
   };
+
+  test("once the outlines are read, the organ picked by then is shown, not the first one", () => {
+    const opened = startPlace(scan, "liver");
+    const moved = afterPick(opened, "kidney_right", null);
+    expect(withOutlines(moved, outlines).slices).toEqual({ axial: 3, coronal: 40 });
+    const front = { ...moved, plane: "coronal" } as const;
+    expect(withOutlines(front, outlines).slices).toEqual({ axial: 21, coronal: 7 });
+    expect(withOutlines(opened, outlines)).toBe(opened);
+    const none = startPlace(scan, null);
+    expect(withOutlines(none, outlines)).toBe(none);
+  });
 
   test("starts on the middle slices, from above, with nothing picked", () => {
     expect(startPlace(scan, null)).toEqual({

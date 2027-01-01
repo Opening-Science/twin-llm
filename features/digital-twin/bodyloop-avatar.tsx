@@ -42,13 +42,7 @@ import { type Highlight } from "@/packages/anatomy/highlight";
 import { ATLASES, type AtlasScheme } from "@/packages/anatomy/manifest";
 import { MAX_GLB_MB } from "@/packages/vitronic/glb-limit";
 import { RIGGED_ATTRIBUTION, riggedBodyApiUrl } from "@/packages/anatomy/rigged-bodies";
-import { ORGANS_STOP } from "@/packages/anatomy/layers";
-import {
-  focusDepth,
-  focusHighlights,
-  twinFocus,
-  type TwinFocusOrgan,
-} from "@/packages/anatomy/twin-focus";
+import { focusDepth, type TwinFocusOrgan } from "@/packages/anatomy/twin-focus";
 import { formatDate } from "@/infrastructure/format-measure";
 import { Button } from "@/infrastructure/ui-kit/button";
 import {
@@ -164,7 +158,13 @@ import {
   subjectOptions,
   type DemoSexPick,
 } from "./demo-subject";
-import { atlasForOrgan, type BodyViewRequest, litOrgan } from "./body-slices";
+import {
+  backFromSlices,
+  type BodyViewRequest,
+  litOrgan,
+  PICK_PREFIX,
+  type SlicesAsk,
+} from "./body-slices";
 import { subjectToShare } from "./picked-person";
 import {
   ctLinkStep,
@@ -327,9 +327,6 @@ export const snapshotStature = (
 
 type BodyModel = Readonly<{ kind: "scan" | "demo"; url: string | null }>;
 
-/** Highlights set by a pick; a body or empty pick clears only these. */
-const PICK_PREFIX = "pick:";
-
 type BodyLoopAvatarProps = {
   readonly hero?: boolean;
   /**
@@ -360,7 +357,7 @@ type BodyLoopAvatarProps = {
   /** A focus asked for after the viewer opened (a spoken answer); lit once per `at`. */
   readonly focusRequest?: FocusRequest;
   /** Opens the page's CT slices, with the organ lit here; absent where there are none. */
-  readonly onSlices?: (organ: TwinFocusOrgan | null) => void;
+  readonly onSlices?: (ask: SlicesAsk) => void;
   /** The view and organ to show as Slices closes; applied once per `at`. */
   readonly viewRequest?: BodyViewRequest;
   /** A tap on the body, as the HRA group and system it names; null when cleared. */
@@ -1425,32 +1422,30 @@ export const BodyLoopAvatar = ({
   useEffect(() => {
     if (viewRequest === undefined || viewApplied.current === viewRequest.at) return;
     viewApplied.current = viewRequest.at;
-    const { view, organ } = viewRequest;
-    if (organ !== bodyOrgan) {
+    if (viewRequest.organ !== bodyOrgan) {
       setPicked(null);
-      const highlights = organ === null ? null : focusHighlights(organ);
-      const lit = highlights?.[scheme] ?? null;
-      anatomyDispatch({
-        type: "highlight",
-        highlight: lit,
-        from:
-          organ === null || highlights === null || lit === null
-            ? undefined
-            : {
-                // A pick like any other: a tap beside the organs lets it go.
-                id: `${PICK_PREFIX}${highlightValue(lit)}`,
-                label: pickedLabel(twinFocus(organ).label),
-                highlights,
-              },
-      });
+      // Another organ: a close-up of the heart ends, at once, as the body was out of sight.
+      if (resetPickedHeart) {
+        setHeartFocus(null);
+        setResetKey((value) => value + 1);
+      }
     }
-    anatomyDispatch({ type: "depth", depth: view === "organs" ? ORGANS_STOP : 0 });
-    const atlasId = atlasForOrgan(anatomy.state, organ, apartAtlas);
-    // The organ's choice, not the reader's; the pick moves over with the atlas.
-    if (view === "organs" && atlasId !== null) {
-      anatomyDispatch({ type: "atlas", atlasId, chosen: false });
+    for (const action of backFromSlices(
+      anatomy.state,
+      bodyOrgan,
+      viewRequest,
+      apartAtlas,
+    )) {
+      anatomyDispatch(action);
     }
-  }, [viewRequest, bodyOrgan, scheme, anatomy.state, apartAtlas, anatomyDispatch]);
+  }, [
+    viewRequest,
+    bodyOrgan,
+    anatomy.state,
+    apartAtlas,
+    anatomyDispatch,
+    resetPickedHeart,
+  ]);
   const apartMissing = takeApartMissing(anatomy.state.installed, apartAtlas);
   const apartOffered =
     (loadReady ||
@@ -1767,7 +1762,11 @@ export const BodyLoopAvatar = ({
       ? () => {
           // The CT reference is not one of this switch's views, so it closes first.
           ctControl.onChange(false);
-          onSlices(bodyOrgan);
+          const { installed, atlasId } = anatomy.state;
+          onSlices({
+            organ: bodyOrgan,
+            organsHere: installed === null || installed[atlasId],
+          });
         }
       : undefined;
   const particleControl: GlucoseControlModel = {

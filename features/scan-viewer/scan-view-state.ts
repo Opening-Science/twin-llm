@@ -105,6 +105,16 @@ export const afterPick = (
 };
 
 /**
+ * The place once the outlines are read: the organ picked by then is shown where it is
+ * largest, as a pick is once they are there. It need not be the one the scan opened for.
+ */
+export const withOutlines = (place: ScanPlace, outlines: ScanOutlines): ScanPlace => {
+  const best =
+    place.organ === null ? null : biggestSlice(outlines, place.plane, place.organ);
+  return best === null ? place : atSlice(place, best);
+};
+
+/**
  * The body's organ for one of the scan's, or null where the body has none (the spleen).
  * Both kidneys are "kidney" there.
  */

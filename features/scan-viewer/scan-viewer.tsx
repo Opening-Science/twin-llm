@@ -38,7 +38,7 @@ export const ScanLayout = ({
   scanSwitch?: ReactNode;
   /** The medical imaging mode, drawn bare inside View. */
   screenMode?: ReactNode;
-  /** Draw View open from the start (for tests of the open face). */
+  /** Draw View open from the start: after another scan was chosen in it, and for tests. */
   viewOpenAtStart?: boolean;
 }) => {
   const [viewOpen, setViewOpen] = useState(viewOpenAtStart);

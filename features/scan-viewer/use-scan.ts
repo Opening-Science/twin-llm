@@ -14,10 +14,10 @@ import { type Load, readOutlines } from "./scan-files";
 import {
   afterPick,
   atSlice,
-  biggestSlice,
   fromBody,
   type ScanPlace,
   startPlace,
+  withOutlines,
 } from "./scan-view-state";
 
 /**
@@ -34,8 +34,6 @@ export const useScan = (manifest: ScanManifest, twinOrgan: string | null = null)
   const hasOutlinesFile = OUTLINES_FILE in manifest.files;
   const outlinesLoad: Load = hasOutlinesFile ? fetchedLoad : "missing";
   const [hovered, setHovered] = useState<string | null>(null);
-  // Read once, when the outlines arrive: the organ asked for in ?organ= at first.
-  const [first] = useState(place);
 
   useEffect(() => {
     if (!hasOutlinesFile) return;
@@ -44,17 +42,12 @@ export const useScan = (manifest: ScanManifest, twinOrgan: string | null = null)
       if (!live) return;
       setOutlines(read);
       setOutlinesLoad(load);
-      // Opened for one organ: start on the slice where it is largest.
-      const best =
-        read === null || first.organ === null
-          ? null
-          : biggestSlice(read, first.plane, first.organ);
-      if (best !== null) setPlace((now) => atSlice(now, best, first.plane));
+      if (read !== null) setPlace((now) => withOutlines(now, read));
     });
     return () => {
       live = false;
     };
-  }, [manifest.id, hasOutlinesFile, first]);
+  }, [manifest.id, hasOutlinesFile]);
 
   const pick = useCallback(
     (key: string) => setPlace((now) => afterPick(now, key, outlines)),

@@ -8,14 +8,19 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 
-import { type TwinFocusOrgan } from "@/packages/anatomy/twin-focus";
-
 import { viewButton } from "./anatomy/body-view-switch";
-import { type BodySlices, BodySlicesContext, type BodyViewRequest } from "./body-slices";
+import {
+  type BodySlices,
+  BodySlicesContext,
+  type BodyViewRequest,
+  linkIsNew,
+  type SlicesAsk,
+} from "./body-slices";
 import { type YourDayKit } from "./day/data/your-day-kit";
 import { YOUR_DAY_PATH, YOUR_TWIN_PATH } from "./digital-twin-paths";
 import { DigitalTwinScreen } from "./digital-twin-screen";
@@ -24,7 +29,7 @@ import { RecapOpen } from "./recap/recap-open";
 import { TwinDayToolsTarget } from "./twin-day-tools";
 import { TwinHeroStage } from "./twin-hero-stage";
 import { PAGE_TITLE } from "./twin-page-copy";
-import { type TwinLink } from "./twin-link";
+import { type TwinLink, twinLinkHref } from "./twin-link";
 import { TwinReplayToggle } from "./twin-replay-toggle";
 
 type TwinEntryData = Readonly<{
@@ -56,27 +61,32 @@ export function TwinHeroEntry({
   return null;
 }
 
-const NOT_OPENED = { organ: null, at: 0 } as const;
+const NOT_OPENED = { organ: null, organsHere: true, at: 0 } as const;
 
 function TwinJourney({ day, children }: Readonly<{ day: boolean; children: ReactNode }>) {
   const [entry, setEntry] = useState<(TwinEntryData & { entered: boolean }) | null>(null);
-  const [opening, setOpening] = useState<Pick<BodySlices, "organ" | "at">>(NOT_OPENED);
+  const [opening, setOpening] = useState<SlicesAsk & Pick<BodySlices, "at">>(NOT_OPENED);
   const [slicesOpen, setSlicesOpen] = useState(false);
   const [viewRequest, setViewRequest] = useState<BodyViewRequest>();
-  const [enter] = useState(() => (data: TwinEntryData) => {
+  const linkRead = useRef<string | null>(null);
+  const enter = useCallback((data: TwinEntryData) => {
     setEntry({ ...data, entered: true });
-    // An address that names an organ means the 3D body.
-    if (data.link !== null) setSlicesOpen(false);
+    // An address that names an organ means the 3D body, once: a refresh of the page or
+    // the way back from Twin Replay reads it again and leaves Slices open.
+    if (data.link !== null && linkIsNew(data.link, linkRead.current)) {
+      linkRead.current = twinLinkHref(data.link);
+      setSlicesOpen(false);
+    }
     return () => setEntry({ ...data, entered: false });
-  });
+  }, []);
   const twinVisible = !day && entry?.entered === true;
   const hasSlices = entry !== null && entry.slices !== null;
   const slicesShown = twinVisible && hasSlices && slicesOpen;
   // Behind Slices the body waits as it does behind Your Day: mounted, still and out of sight.
   const bodyShown = twinVisible && !slicesShown;
 
-  const openSlices = useCallback((organ: TwinFocusOrgan | null) => {
-    setOpening(({ at }) => ({ organ, at: at + 1 }));
+  const openSlices = useCallback((ask: SlicesAsk) => {
+    setOpening(({ at }) => ({ ...ask, at: at + 1 }));
     setSlicesOpen(true);
   }, []);
   const leave = useCallback<BodySlices["leave"]>((view, organ) => {

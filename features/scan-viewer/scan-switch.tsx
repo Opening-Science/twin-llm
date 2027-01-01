@@ -34,6 +34,7 @@ export const ScanSwitch = ({
           <button
             key={scan.id}
             type="button"
+            data-scan={scan.id}
             aria-pressed={chosen}
             onClick={() => {
               if (chosen) return;
