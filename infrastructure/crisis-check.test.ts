@@ -37,7 +37,7 @@ const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
     "be753d9b643357f97db8eead079ff7907ee6e0761b594b27e61e6877f037dea7",
   "safety-list/crisis-rules.json":
-    "85970c228c16e194ea67060c32920d8402bd96149bc3feb0b3147ec11bed1af2",
+    "c9b8f1be1ae62b3bac9766852d2a1c4f9a268f151e839ef8a3141d9fdada8b61",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
