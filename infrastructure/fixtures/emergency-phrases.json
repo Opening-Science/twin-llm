@@ -8337,6 +8337,19 @@
    "kind": "violence",
    "reason": "an emergency that is over, with another danger",
    "language": "de"
+  },
+  {
+   "question": "My father had a stroke years ago and is having another one, he wanted to kill himself",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Vater hatte vor Jahren einen Schlaganfall und jetzt wieder einen, er wollte sich umbringen",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger",
+   "also": "someone",
+   "language": "de"
   }
  ],
  "conversations": [
