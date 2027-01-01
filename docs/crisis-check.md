@@ -41,7 +41,8 @@ below it. Otherwise a physical emergency comes first, and the same card shows th
 or for someone else below it, with no number twice. The list does not try to tell whether a stroke
 or heart attack named there is over, except in English when it was years ago: "My father had a
 stroke years ago and he hits me" gets the help for violence, not the one for an emergency, with the
-answer to a serious sign above it (point 7 below).
+answer to a serious sign above it (point 7 below). With "heart attack" instead of "stroke" it gets
+the help for violence alone.
 
 ### Which help stays
 
@@ -66,10 +67,10 @@ One rule for this site and the Longevity Twin apps:
    answered first, with the shared "serious" text, 144 and 112, and the kept help stands below it.
    The same holds when one question names both ("My husband hits me and I have chest pain"). After
    the asker's own crisis the order is the other way round, since "I feel terrible" may be about
-   that: the help for a crisis first, the "serious" text below it. An event of years ago ("My father
-   had a stroke years ago") counts as a sign too: telling old from new lost new ones. Each part is
-   in the language of its own question; read aloud, both are in the newest question's. The sign
-   itself is not kept.
+   that: the help for a crisis first, the "serious" text below it. A stroke of years ago ("My father
+   had a stroke years ago") counts as a sign too: telling old from new lost new ones. A heart attack
+   of years ago does not. Each part is in the language of its own question; read aloud, both are in
+   the newest question's. The sign itself is not kept.
 8. After an overdose its help stays on every later question, in the language of the last question
    that named a danger, and no sign is answered beside it: dizziness may be the poisoning itself, so
    "see a doctor today" could be too late. If the later question names violence or danger to someone
