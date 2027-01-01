@@ -117,15 +117,45 @@ const decimalCommas = (text: string): string =>
     return clock ? number : number.replace(".", ",");
   });
 
+/** What makes "03:00" a clock time: "at 03:00", "from 22:45 to 06:05, then 12:30". */
+const CLOCK_CUE =
+  /\b(?:at|from|until|till|since|before|between|around)\s(?:(?:about|around)\s)?(?:\d{2}:\d{2}(?:\s?[ap]\.?m\b\.?)?(?:\s(?:to|and|or|until)\s|,\s(?:(?:then|and|or)\s)?))*$/i;
+/** Words that make it a length instead: "sleep went from 06:30 to 07:15". */
+const LENGTH_WORD =
+  /\b(?:sleep|rem|deep|light|awake|naps?|rest|in bed|duration|length|long|longer|shorter|totals?|average[ds]?|mean|median|lasted|stayed|hours?|minutes?)\b/i;
+
+/** The sentence, or the line, that holds the character at `at`. */
+const sentenceAt = (text: string, at: number): string =>
+  `${
+    text
+      .slice(0, at)
+      .split(/[.!?]\s|\n/)
+      .at(-1) ?? ""
+  }${text.slice(at).split(/[.!?]\s|\n/)[0] ?? ""}`;
+
 /** "03:00" or "22:45", not a length ("07:30 h"), a time with seconds or part of a timestamp. */
 const CLOCK_24 =
   /(?<![\w:.,+-])([01]\d|2[0-3]):([0-5]\d)(?![\w:]|[.,]\d|\s?(?:h|hours?|min|minutes?)\b)(?:\s?([ap])\.?m\b)?/gi;
 
-/** English voices read "03:00" digit by digit; "3 AM" is what they expect. */
+/**
+ * English voices read "03:00" digit by digit; "3 AM" is what they expect. Only
+ * where the sentence shows a clock time: digits are clumsy, but "Deep sleep:
+ * 01:12" said as "1:12 AM" would be wrong.
+ */
 const clockWords = (text: string): string =>
   text.replace(
     CLOCK_24,
-    (_match, hours: string, minutes: string, half: string | undefined) => {
+    (
+      match: string,
+      hours: string,
+      minutes: string,
+      half: string | undefined,
+      at: number,
+    ) => {
+      const isClock =
+        half !== undefined ||
+        (CLOCK_CUE.test(text.slice(0, at)) && !LENGTH_WORD.test(sentenceAt(text, at)));
+      if (!isClock) return match;
       const hour = Number(hours);
       if (half === undefined && minutes === "00" && hour % 12 === 0) {
         return hour === 0 ? "midnight" : "noon";

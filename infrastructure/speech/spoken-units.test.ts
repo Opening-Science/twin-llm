@@ -68,6 +68,26 @@ describe("spokenUnits", () => {
     expect(spokenUnits("Um 03:00 Uhr", "de")).toBe("Um 03:00 Uhr");
   });
 
+  test("a time that may be a length keeps its digits", () => {
+    for (const text of [
+      "Deep sleep: 01:12",
+      "Slept 07:30",
+      "REM went from 00:42 to 01:12.",
+      "Sleep stayed at 07:10.",
+      "Your average was around 06:50.",
+      "It rose by 00:45.",
+      "Awake for 00:42",
+    ]) {
+      expect(spokenUnits(text, "en")).toBe(text);
+    }
+    expect(spokenUnits("Deep sleep: 01:12. Lowest heart rate at 03:00.", "en")).toBe(
+      "Deep sleep: 01:12. Lowest heart rate at 3 AM.",
+    );
+    expect(spokenUnits("Deep sleep 01:12\nYou slept from 22:45 to 06:05", "en")).toBe(
+      "Deep sleep 01:12\nYou slept from 10:45 PM to 6:05 AM",
+    );
+  });
+
   test("exactly 1 takes the singular", () => {
     expect(spokenUnits("1 h, 1 min, 1 kcal, 1 bpm and 1.5 h, 21 h", "en")).toBe(
       "1 hour, 1 minute, 1 kilocalorie, 1 beat per minute and 1.5 hours, 21 hours",
