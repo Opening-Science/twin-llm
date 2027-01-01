@@ -123,8 +123,17 @@
 }
 
 /* Too narrow for the title and Close replay's label: the mark alone, its name
-   kept for screen readers. */
+   kept for screen readers. Add biomarkers gives its own mark up for the date
+   beside it, which would be cut. */
 @container twin-header (width < 20rem) {
+  .twin-day-tools > button {
+    padding-inline: 0.5rem;
+  }
+
+  .twin-day-tools > button > svg {
+    display: none;
+  }
+
   .twin-header-actions[data-replay] > a {
     width: 2.75rem;
     padding-inline: 0;
