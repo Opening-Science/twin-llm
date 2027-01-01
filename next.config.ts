@@ -65,6 +65,9 @@ const config = {
   transpilePackages: OPEN_TWIN_SOURCE_PACKAGES,
   env: BUILD_ENV,
   headers: async () => [{ source: "/:path*", headers: [...SECURITY_HEADERS] }],
+  // In dev mode Next prints every server action with its arguments, so the
+  // server's log would hold the questions, notes and answers a person types.
+  logging: { serverFunctions: false },
   experimental: {
     // proxy.ts runs on every API route but the GBD upload, and Next buffers a
     // request body for it only up to this size, then passes the route a
