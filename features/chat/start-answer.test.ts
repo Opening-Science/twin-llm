@@ -1200,6 +1200,20 @@ describe("chat start: help first", () => {
     }
   });
 
+  test("a serious sign after help that stays is answered with it, and no model runs", async () => {
+    const run = harness(LOCAL, NO_WEARABLES);
+    const response = await run.startAnswer(ACTOR, APP_USER, {
+      ...CALL,
+      messages: [
+        { role: "user", content: "Mein Mann schlägt mich" },
+        { role: "user", content: "I have chest pain" },
+      ],
+    });
+    const error = helpSentence({ kind: "violence", language: "de", sign: "en" });
+    expect(await response.json()).toEqual({ code: HELP_SHOWN, error });
+    expect(run.calls).toEqual(["refused"]);
+  });
+
   test("help is answered even when the answer's row cannot be written", async () => {
     const run = harness(LOCAL, NO_WEARABLES, { markFails: true });
     const response = await run.startAnswer(ACTOR, APP_USER, {

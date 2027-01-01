@@ -35,13 +35,13 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "dfa8f37500c938cb4a5f730f9ffcacdd7b7fcc2a405652ac0f1fc20352205d5a",
+    "ac3afde66319e035f2a05a37731988c38446250509669edfe73f49aba978b85c",
   "safety-list/crisis-rules.json":
     "0662b4f153015f5709e6e93cef19b7b5b61e3fc35a45339ed19d0f56533fc8e9",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
-    "57c688c48f342c11359855ec3aa47583f899bf582e44996f9c9cf95e39b124be",
+    "8b73524156147209dac2cef64706cc4d9c0d2ab5d0644f9bb3614772679381e5",
 };
 
 /** {thisYear} and {lastYear} in the shared questions stand for the years they name. */
@@ -250,8 +250,10 @@ describe("helpNeededIn", () => {
 
   test("gives the last question of every shared conversation the help it needs", () => {
     const wrong = shared.conversations
-      .map((row) => ({ ...row, got: kindIn(row.questions) ?? "ordinary" }))
-      .filter(({ kind, got }) => got !== kind);
+      .map((row) => ({ ...row, got: helpNeededIn(row.questions) }))
+      .filter(
+        ({ kind, sign, got }) => (got?.kind ?? "ordinary") !== kind || got?.sign !== sign,
+      );
     expect(wrong).toEqual([]);
   });
 
