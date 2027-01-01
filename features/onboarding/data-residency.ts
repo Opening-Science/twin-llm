@@ -13,7 +13,7 @@ import type { GbdSource } from "@/infrastructure/gbd-source";
  * `LLM_PROVIDER`), so the step shows it read-only and says who can change
  * it, rather than offering a switch that could not do anything. The words
  * are for the person, so no env names or commands appear in them (#480). The rows follow
- * README "What leaves this machine" and docs/providers.md; keep them in step.
+ * docs/providers.md, "What leaves the host"; keep them in step.
  */
 
 export type ResidencyConfig = Readonly<{
@@ -43,24 +43,27 @@ export type ResidencyChoice = "local-only" | "own-cloud" | "other";
 export const RESIDENCY_TONE_LABEL: Readonly<Record<ResidencyTone, string>> = {
   stays: "Stays here",
   leaves: "Leaves",
-  download: "Download only",
+  download: "Download",
   off: "Off",
 };
 
 const EXOSCALE_DESTINATION: Readonly<Record<ExoscalePersonalData, string>> = {
   off: "Sent to our own open models on Exoscale in Switzerland, synthetic data only.",
   "consented-pilot":
-    "Sent to our own open models on Exoscale in Switzerland. Personal data goes there only in a consented pilot, and each such request is written to the audit log.",
+    "Sent to our own open models on Exoscale in Switzerland. Personal data goes there only in a pilot whose participants have agreed. Each request is listed under Privacy › What left this computer.",
 };
 
+/** Shown only when that Ollama is not on this computer. */
+const OTHER_OLLAMA =
+  "Sent to an Ollama server on another computer, the one set up for TwinLLM.";
+
 const PROVIDER_DESTINATION: Readonly<Record<Exclude<LlmProvider, "exoscale">, string>> = {
-  ollama: "Sent to the Ollama server at the configured address.",
+  ollama: OTHER_OLLAMA,
   infomaniak:
-    "Sent to Infomaniak in Switzerland (legacy), synthetic data only and never with a wearable snapshot.",
-  openrouter:
-    "Sent to OpenRouter, synthetic data only and never with a wearable snapshot.",
+    "Sent to Infomaniak in Switzerland (older setup). Synthetic data only, never with wearable data.",
+  openrouter: "Sent to OpenRouter. Synthetic data only, never with wearable data.",
   "remote-gpu":
-    "Sent to a rented GPU through an SSH tunnel, synthetic data only and never with a wearable snapshot.",
+    "Sent to a rented graphics server over a secure connection. Synthetic data only, never with wearable data.",
 };
 
 /** The disease figures row: where they are read or asked. */
@@ -68,14 +71,18 @@ const gbdWhere = (config: ResidencyConfig): Pick<ResidencyRow, "where" | "tone">
   switch (config.gbd) {
     case "imported":
       return {
-        where: "Stays on this machine: the figures imported here are read.",
+        where: "Stays on this computer: TwinLLM reads the figures imported here.",
         tone: "stays",
       };
     case "remote":
-      return { where: "The query is sent to the remote GBD server.", tone: "leaves" };
+      return {
+        where:
+          "TwinLLM sends the cause, place and year it needs to the world disease figures server, not your own words.",
+        tone: "leaves",
+      };
     case "none":
       return {
-        where: "Not set up on this server.",
+        where: "Not set up here.",
         tone: "off",
       };
   }
@@ -84,9 +91,9 @@ const gbdWhere = (config: ResidencyConfig): Pick<ResidencyRow, "where" | "tone">
 export const PROVIDER_NAME: Readonly<Record<LlmProvider, string>> = {
   exoscale: "Exoscale (our own models, Switzerland)",
   ollama: "Ollama",
-  infomaniak: "Infomaniak (legacy)",
+  infomaniak: "Infomaniak (older setup)",
   openrouter: "OpenRouter",
-  "remote-gpu": "Remote GPU",
+  "remote-gpu": "Rented graphics server",
 };
 
 const modelOnThisMachine = (config: ResidencyConfig): boolean =>
@@ -100,14 +107,15 @@ export const residencyChoice = (config: ResidencyConfig): ResidencyChoice =>
       : "other";
 
 export const HOW_TO_SWITCH =
-  "Whoever runs TwinLLM here sets this and restarts it. It cannot be switched from the browser.";
+  "Whoever runs TwinLLM here sets this and restarts it. It can't be changed in the browser.";
 
 export const residencyRows = (config: ResidencyConfig): readonly ResidencyRow[] => [
   {
     id: "chat",
-    label: "Chat prompt, wearable summaries, BodyLoop measurements, tool results",
+    label:
+      "Your questions and earlier messages, what is open on your screen (names and dates, no values), skills you run, twin notes, wearable summaries, body scan measurements, and what the tools looked up",
     where: modelOnThisMachine(config)
-      ? "Stays on this machine: the model runs here."
+      ? "Stays on this computer: the model runs here."
       : config.provider === "exoscale"
         ? EXOSCALE_DESTINATION[config.exoscalePersonalData]
         : PROVIDER_DESTINATION[config.provider],
@@ -115,19 +123,28 @@ export const residencyRows = (config: ResidencyConfig): readonly ResidencyRow[] 
   },
   {
     id: "embeddings",
-    label: "Guideline search embeddings",
+    label: "Guideline and knowledge search",
     where:
       config.localOnly || config.ollamaOnLoopback
-        ? "Stay on this machine."
-        : "Sent to the Ollama server at the configured address.",
+        ? "Stays on this computer."
+        : "The search text goes to an Ollama server on another computer, the one set up for TwinLLM.",
     tone: config.localOnly || config.ollamaOnLoopback ? "stays" : "leaves",
   },
   {
     id: "wearables",
     label: "Wearable data",
     where:
-      "Downloaded from each vendor's cloud over OAuth. Nothing from TwinLLM is uploaded to them.",
+      "Downloaded from each maker's cloud after you sign in there. TwinLLM sends them your sign-in and the dates it asks for, but none of your health data.",
     tone: "download",
+  },
+  {
+    // Each switch says exactly what is sent (`infrastructure/live-sources.ts`).
+    id: "lookups",
+    label: "Online lookups (PubMed, Ensembl)",
+    where: config.localOnly
+      ? "Off when TwinLLM runs only on this computer."
+      : "Off until you switch one on. Then the search terms the model writes go to that service.",
+    tone: config.localOnly ? "off" : "leaves",
   },
   {
     id: "gbd",
@@ -138,39 +155,47 @@ export const residencyRows = (config: ResidencyConfig): readonly ResidencyRow[] 
     id: "services",
     label: "Analytics and sign-in (PostHog, Arcjet, Clerk)",
     where: config.localOnly
-      ? "Off in local-only mode."
-      : "Used only when their keys are set on this server.",
+      ? "Off when TwinLLM runs only on this computer."
+      : "Used only when whoever runs TwinLLM here has set them up.",
     tone: config.localOnly ? "off" : "leaves",
   },
   {
     id: "bodyloop",
     label: "BodyLoop scan",
-    where: "Read from the scanner on the local network.",
+    where: "Read straight from the scanner, or from files you import.",
     tone: "stays",
   },
   {
     id: "genome",
     label: "Genome (Ark)",
-    where: "Stays on the device; TwinLLM reads its status only.",
+    where:
+      "Your genome stays on your Ark. TwinLLM reads its status and a list of what's on it, and gets a report only after you release it on your phone.",
     tone: "stays",
   },
   {
-    id: "secrets",
-    label: "Tokens, FHIR bundles, raw vendor payloads, scan mesh and markers",
-    where: "Never leave this machine.",
+    id: "raw-data",
+    label: "Raw wearable data, body scan models and markers",
+    where: "Stays on this computer.",
     tone: "stays",
+  },
+  {
+    // Every sync sends a sign-in to its maker, so this row is not "Stays here".
+    id: "wearable-sign-ins",
+    label: "Wearable sign-ins",
+    where: "Kept on this computer, and sent only to the maker they belong to.",
+    tone: "leaves",
   },
 ];
 
 export const dataModeSentence = (mode: DataMode): string =>
   mode === "synthetic"
-    ? "This server runs on synthetic data."
-    : "This server runs on personal data. OpenRouter, Infomaniak and the remote GPU are refused, and Exoscale is used only in a consented pilot.";
+    ? "This TwinLLM uses synthetic data."
+    : "This TwinLLM uses personal data, so OpenRouter, Infomaniak and the rented graphics server are switched off, and Exoscale is used only in a pilot whose participants have agreed.";
 
 /** The line under the "what do you want to explore" box. */
 export const interestHint = (config: ResidencyConfig): string => {
   const chat = residencyRows(config).find((row) => row.id === "chat");
   return chat?.tone === "leaves"
     ? `Leave out names and other personal details. What you type goes to the model that writes the starters. ${chat.where}`
-    : "Leave out names and other personal details. What you type stays on this machine.";
+    : "Leave out names and other personal details. What you type stays on this computer.";
 };

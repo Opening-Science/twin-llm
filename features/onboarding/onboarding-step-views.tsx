@@ -254,7 +254,7 @@ export const ResidencyStep = ({ config }: { readonly config: ResidencyConfig }) 
       <ul className="grid gap-2 sm:grid-cols-2">
         <ResidencyOption
           title="Local only"
-          body="Models, embeddings and storage on this machine. Cloud services are refused at startup."
+          body="The models, the search and your data are on this computer. TwinLLM won't start if a cloud model, online sign-in or analytics is set up."
           current={choice === "local-only"}
         />
         <ResidencyOption
@@ -268,8 +268,8 @@ export const ResidencyStep = ({ config }: { readonly config: ResidencyConfig }) 
           In use: <span className="font-medium">{PROVIDER_NAME[config.provider]}</span>
         </p>
       )}
-      <section aria-label="What leaves this machine">
-        <h2 className="text-eyebrow mb-2">What leaves this machine</h2>
+      <section aria-label="What leaves this computer">
+        <h2 className="text-eyebrow mb-2">What leaves this computer</h2>
         <ul className="border-border divide-border divide-y rounded-lg border">
           {residencyRows(config).map((row) => (
             <li
