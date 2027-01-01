@@ -6,7 +6,7 @@ import { buttonClassName } from "@/infrastructure/ui-kit/button";
 import { StatusBadge } from "@/infrastructure/ui-kit/status-badge";
 
 import { AREA_NAME, AREA_TEXT, AreaIcon, type AreaReading } from "./area";
-import { nightLabel, SYNTHETIC_DATA, TODAY_COPY } from "./main-pages-copy";
+import { nightLabel, SYNTHETIC_DATA, TODAY_COPY, wokeOn } from "./main-pages-copy";
 
 /** What to say, and where to go, while no wearable is linked. */
 export type NotLinked = Readonly<{
@@ -78,7 +78,7 @@ export const TodayHero = ({
                 </span>
               </p>
               <p className="text-muted-foreground text-sm">
-                {`${formatDate(sleep.date)} · ${sleep.source}`}
+                {wokeOn(formatDate(sleep.date), sleep.source)}
               </p>
             </div>
           ) : null}

@@ -15,10 +15,10 @@ export type PlaceRow = Readonly<{
 
 export const TODAY_COPY = {
   title: "Today",
-  readings: "Your readings",
+  readings: "Readings",
   exampleDay: "Example day",
   replay: "Look back",
-  newest: "Newest readings",
+  newest: "Latest readings",
   asleep: "hours asleep",
   inBed: "hours in bed",
   openBody: "Open Body",
@@ -26,6 +26,10 @@ export const TODAY_COPY = {
 
 /** Beside readings that are the synthetic person's. */
 export const SYNTHETIC_DATA = "Synthetic data";
+
+/** Under the hours: the morning the night ended, so an older one is not read as an evening. */
+export const wokeOn = (day: string, source: string): string =>
+  `Woke on ${day} · ${source}`;
 
 /**
  * Over the hours asleep. A source dates a night by the day of waking, so only
@@ -51,8 +55,8 @@ export const HEALTH_COPY = {
   title: "Health",
   line: "Your data, where it comes from, and some examples.",
   places: "Where to find it",
-  tiles: "Newest readings",
-  noValue: "No value yet",
+  tiles: "Latest readings",
+  noValue: "No readings yet",
 } as const;
 
 export const SCANS_HREF = "/scans";

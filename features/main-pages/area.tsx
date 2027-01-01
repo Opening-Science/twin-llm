@@ -39,9 +39,15 @@ export type AreaReading = Readonly<{
   source: string;
 }>;
 
+/** A chart card's short name for a heart rate says too little on a tile. */
+const WHOLE_NAME: Readonly<Record<string, string>> = {
+  "Heart: Resting": "Resting heart rate",
+  "Heart: During sleep": "Heart rate during sleep",
+};
+
 /** "Time in bed" from "Sleep: Time in bed"; the tile already says "Sleep". */
 export const measureWords = ({ measure, area }: AreaReading): string | null => {
-  const words = measure.slice(measure.indexOf(": ") + 1).trim();
+  const words = WHOLE_NAME[measure] ?? measure.slice(measure.indexOf(": ") + 1).trim();
   return words === AREA_NAME[area] ? null : words;
 };
 

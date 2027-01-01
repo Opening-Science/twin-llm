@@ -37,7 +37,7 @@ describe("Today", () => {
   };
 
   test("own readings come first, and the example day has a heading of its own", () => {
-    const order = ["Your readings", "own readings", "Example day", "synthetic day"];
+    const order = [">Readings<", "own readings", "Example day", "synthetic day"];
     const places = order.map((text) => html.indexOf(text));
     expect(places).not.toContain(-1);
     expect(places).toEqual([...places].sort((a, b) => a - b));
@@ -56,7 +56,7 @@ describe("Today", () => {
     const older = page({ newest: [{ ...sleep, date: "2026-12-30" }] });
     expect(older).toContain("Latest night");
     expect(older).not.toContain("Last night");
-    expect(older).toContain("30 Dec 2026");
+    expect(older).toContain("Woke on 30 Dec 2026 · Oura");
   });
 
   test("synthetic readings are labelled and keep the way to link a wearable", () => {
@@ -94,7 +94,7 @@ describe("Today", () => {
     expect(hrefs(empty)[0]).toBe("/x");
     expect(empty).not.toContain("today-hero-reading");
     expect(empty).not.toContain("night");
-    expect(empty).not.toContain("Your readings");
+    expect(empty).not.toContain(">Readings<");
   });
 });
 
@@ -126,8 +126,8 @@ describe("Health", () => {
       },
     ]);
     expect(html).toContain("58 bpm");
-    expect(html).toContain("Resting · 31 Dec 2026 · WHOOP");
-    expect(html.match(/No value yet/g)).toHaveLength(3);
+    expect(html).toContain("Resting heart rate · 31 Dec 2026 · WHOOP");
+    expect(html.match(/No readings yet/g)).toHaveLength(3);
     const connect = "/customize/connectors";
     expect(hrefs(html).slice(0, 4)).toEqual([connect, "/today", connect, connect]);
   });
