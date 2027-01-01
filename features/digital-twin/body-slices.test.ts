@@ -11,8 +11,14 @@ import {
   organsViewOn,
 } from "./anatomy/anatomy-state";
 import { viewButton } from "./anatomy/body-view-switch";
-import { atlasForOrgan, backFromSlices, linkIsNew, litOrgan } from "./body-slices";
-import { twinLinkHref } from "./twin-link";
+import {
+  atlasForOrgan,
+  backFromSlices,
+  initialSlices,
+  litOrgan,
+  shownNow,
+  slicesReducer,
+} from "./body-slices";
 
 const top = (onSlices?: () => void) =>
   renderToStaticMarkup(
@@ -141,23 +147,21 @@ describe("the way back from Slices", () => {
     expect(organsViewOn(state.targetDepth, false)).toBe(false);
   });
 
-  test("kidneys light no other organ where BodyParts3D has to stay, and stay picked", () => {
+  test("where BodyParts3D has to stay nothing is lit, and the organ stays picked", () => {
     for (const stays of [onlySystems, { ...start, atlasChosen: true }]) {
-      const state = toOrgans(back(stays, "scan", "kidney"));
-      expect(state.atlasId).toBe("bodyparts3d");
-      expect(state.highlight).toBeNull();
-      expect(litOrgan(state.highlightFrom?.highlights.hra ?? null)).toBe("kidney");
-      expect(
-        anatomyReducer(state, { type: "atlas", atlasId: "hra-f" }).highlight,
-      ).toEqual({
-        kind: "groups",
-        ids: ["kidney"],
-      });
+      for (const organ of TWIN_FOCUS_ORGANS) {
+        for (const state of [
+          back(stays, "organs", organ),
+          toOrgans(back(stays, "scan", organ)),
+        ]) {
+          expect(state.atlasId).toBe("bodyparts3d");
+          expect(state.highlight).toBeNull();
+          expect(litOrgan(state.highlightFrom?.highlights.hra ?? null)).toBe(organ);
+          const turned = anatomyReducer(state, { type: "atlas", atlasId: "hra-f" });
+          expect(turned.highlight).toEqual(focusHighlights(organ).hra);
+        }
+      }
     }
-    expect(back(onlySystems, "organs", "liver").highlight).toEqual({
-      kind: "system",
-      ids: ["metabolic"],
-    });
   });
 
   test("the same organ keeps its highlight, and none lets it go", () => {
@@ -169,13 +173,42 @@ describe("the way back from Slices", () => {
   });
 });
 
-describe("an address that names an organ", () => {
-  const liver = { organ: "liver", demo: false, ct: false } as const;
+describe("which of Body and Slices the page shows", () => {
+  const page = { twinVisible: true, hasSlices: true };
+  const opened = slicesReducer(initialSlices, {
+    type: "open",
+    ask: { organ: "liver", organsHere: false },
+  });
 
-  test("closes Slices when it is new, not when a refresh or Back reads it again", () => {
-    expect(linkIsNew(liver, null)).toBe(true);
-    expect(linkIsNew({ ...liver }, twinLinkHref(liver))).toBe(false);
-    expect(linkIsNew({ ...liver, organ: "lung" }, twinLinkHref(liver))).toBe(true);
-    expect(linkIsNew(null, null)).toBe(false);
+  test("Slices opens with the body's organ, and closes with a request for the body", () => {
+    expect(shownNow(initialSlices, page)).toEqual({ body: true, slices: false });
+    expect(shownNow(opened, page)).toEqual({ body: false, slices: true });
+    expect(opened.opening).toEqual({ organ: "liver", organsHere: false, at: 1 });
+    const left = slicesReducer(opened, { type: "leave", view: "organs", organ: "lung" });
+    expect(shownNow(left, page)).toEqual({ body: true, slices: false });
+    expect(left.viewRequest).toEqual({ view: "organs", organ: "lung", at: 1 });
+    // The same again is a new request, and a new opening.
+    const again = slicesReducer(left, { type: "leave", view: "organs", organ: "lung" });
+    expect(again.viewRequest?.at).toBe(2);
+    const ask = { organ: null, organsHere: true };
+    expect(slicesReducer(again, { type: "open", ask }).opening.at).toBe(2);
+  });
+
+  test("never Slices without scans, and neither behind Your Day", () => {
+    const shown = (over: Partial<typeof page>) => shownNow(opened, { ...page, ...over });
+    expect(shown({ hasSlices: false })).toEqual({ body: true, slices: false });
+    expect(shown({ twinVisible: false })).toEqual({ body: false, slices: false });
+  });
+
+  test("an address with an organ closes Slices when new, not when read again", () => {
+    const liver = { organ: "liver", demo: false, ct: false } as const;
+    const ask = { organ: null, organsHere: true };
+    const read = slicesReducer(opened, { type: "link", link: liver });
+    expect(read.open).toBe(false);
+    const open = slicesReducer(read, { type: "open", ask });
+    expect(slicesReducer(open, { type: "link", link: { ...liver } }).open).toBe(true);
+    expect(slicesReducer(open, { type: "link", link: null }).open).toBe(true);
+    const lung = { ...liver, organ: "lung" } as const;
+    expect(slicesReducer(open, { type: "link", link: lung }).open).toBe(false);
   });
 });

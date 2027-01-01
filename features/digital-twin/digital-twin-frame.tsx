@@ -8,7 +8,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
-  useRef,
+  useReducer,
   useState,
   type ReactNode,
 } from "react";
@@ -17,9 +17,10 @@ import { viewButton } from "./anatomy/body-view-switch";
 import {
   type BodySlices,
   BodySlicesContext,
-  type BodyViewRequest,
-  linkIsNew,
+  initialSlices,
+  shownNow,
   type SlicesAsk,
+  slicesReducer,
 } from "./body-slices";
 import { type YourDayKit } from "./day/data/your-day-kit";
 import { YOUR_DAY_PATH, YOUR_TWIN_PATH } from "./digital-twin-paths";
@@ -29,7 +30,7 @@ import { RecapOpen } from "./recap/recap-open";
 import { TwinDayToolsTarget } from "./twin-day-tools";
 import { TwinHeroStage } from "./twin-hero-stage";
 import { PAGE_TITLE } from "./twin-page-copy";
-import { type TwinLink, twinLinkHref } from "./twin-link";
+import { type TwinLink } from "./twin-link";
 import { TwinReplayToggle } from "./twin-replay-toggle";
 
 type TwinEntryData = Readonly<{
@@ -61,38 +62,31 @@ export function TwinHeroEntry({
   return null;
 }
 
-const NOT_OPENED = { organ: null, organsHere: true, at: 0 } as const;
-
 function TwinJourney({ day, children }: Readonly<{ day: boolean; children: ReactNode }>) {
   const [entry, setEntry] = useState<(TwinEntryData & { entered: boolean }) | null>(null);
-  const [opening, setOpening] = useState<SlicesAsk & Pick<BodySlices, "at">>(NOT_OPENED);
-  const [slicesOpen, setSlicesOpen] = useState(false);
-  const [viewRequest, setViewRequest] = useState<BodyViewRequest>();
-  const linkRead = useRef<string | null>(null);
+  const [slicesState, slicesDispatch] = useReducer(slicesReducer, initialSlices);
+  const { opening, viewRequest } = slicesState;
   const enter = useCallback((data: TwinEntryData) => {
     setEntry({ ...data, entered: true });
-    // An address that names an organ means the 3D body, once: a refresh of the page or
-    // the way back from Twin Replay reads it again and leaves Slices open.
-    if (data.link !== null && linkIsNew(data.link, linkRead.current)) {
-      linkRead.current = twinLinkHref(data.link);
-      setSlicesOpen(false);
-    }
+    slicesDispatch({ type: "link", link: data.link });
     return () => setEntry({ ...data, entered: false });
   }, []);
   const twinVisible = !day && entry?.entered === true;
   const hasSlices = entry !== null && entry.slices !== null;
-  const slicesShown = twinVisible && hasSlices && slicesOpen;
   // Behind Slices the body waits as it does behind Your Day: mounted, still and out of sight.
-  const bodyShown = twinVisible && !slicesShown;
+  const { body: bodyShown, slices: slicesShown } = shownNow(slicesState, {
+    twinVisible,
+    hasSlices,
+  });
 
-  const openSlices = useCallback((ask: SlicesAsk) => {
-    setOpening(({ at }) => ({ ...ask, at: at + 1 }));
-    setSlicesOpen(true);
-  }, []);
-  const leave = useCallback<BodySlices["leave"]>((view, organ) => {
-    setViewRequest((last) => ({ view, organ, at: (last?.at ?? 0) + 1 }));
-    setSlicesOpen(false);
-  }, []);
+  const openSlices = useCallback(
+    (ask: SlicesAsk) => slicesDispatch({ type: "open", ask }),
+    [],
+  );
+  const leave = useCallback<BodySlices["leave"]>(
+    (view, organ) => slicesDispatch({ type: "leave", view, organ }),
+    [],
+  );
   const slices = useMemo(
     () => ({ ...opening, shown: slicesShown, leave }),
     [opening, slicesShown, leave],

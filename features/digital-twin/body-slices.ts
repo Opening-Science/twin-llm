@@ -56,25 +56,78 @@ export const litOrgan = (highlight: Highlight | null): TwinFocusOrgan | null => 
 };
 
 /**
- * What an organ picked in Slices lights on each atlas. BodyParts3D has no kidneys in the
- * system HRA files them under, so there they light nothing rather than other organs; the
- * pick is kept, for Slices and for an atlas that has them.
+ * What an organ picked in Slices lights on each atlas: that organ, or nothing. BodyParts3D
+ * is one mesh per system, which would light other organs under this one's name, and its
+ * kidneys are not even in the system HRA files them under. The pick is kept, for Slices
+ * and for an atlas with single organs.
  */
 export const sliceHighlights = (
   organ: TwinFocusOrgan,
-): Readonly<Record<AtlasScheme, Highlight | null>> => {
-  const highlights = focusHighlights(organ);
-  return organ === "kidney" ? { ...highlights, bodyparts3d: null } : highlights;
+): Readonly<Record<AtlasScheme, Highlight | null>> => ({
+  hra: focusHighlights(organ).hra,
+  bodyparts3d: null,
+});
+
+/** Which of Body and Slices the page shows, and what each hands the other. */
+export type SlicesState = Readonly<{
+  open: boolean;
+  opening: SlicesAsk & Pick<BodySlices, "at">;
+  viewRequest: BodyViewRequest | undefined;
+  /** The address with an organ read last. */
+  linkRead: string | null;
+}>;
+
+export type SlicesAction =
+  | Readonly<{ type: "open"; ask: SlicesAsk }>
+  | Readonly<{
+      type: "leave";
+      view: BodyViewRequest["view"];
+      organ: TwinFocusOrgan | null;
+    }>
+  | Readonly<{ type: "link"; link: TwinLink | null }>;
+
+export const initialSlices: SlicesState = {
+  open: false,
+  opening: { organ: null, organsHere: true, at: 0 },
+  viewRequest: undefined,
+  linkRead: null,
 };
 
-/** Whether an address asks for its organ anew, which closes Slices: not when it is read again. */
-export const linkIsNew = (link: TwinLink | null, read: string | null): boolean =>
-  link !== null && twinLinkHref(link) !== read;
+export const slicesReducer = (state: SlicesState, action: SlicesAction): SlicesState => {
+  switch (action.type) {
+    case "open":
+      return {
+        ...state,
+        open: true,
+        opening: { ...action.ask, at: state.opening.at + 1 },
+      };
+    case "leave": {
+      const { view, organ } = action;
+      const at = (state.viewRequest?.at ?? 0) + 1;
+      return { ...state, open: false, viewRequest: { view, organ, at } };
+    }
+    case "link": {
+      // An address that names an organ means the 3D body, once: a refresh of the page or
+      // the way back from Twin Replay reads it again and leaves Slices open.
+      const href = action.link === null ? state.linkRead : twinLinkHref(action.link);
+      return href === state.linkRead ? state : { ...state, open: false, linkRead: href };
+    }
+  }
+};
+
+/** Which of the two is on screen: neither behind Your Day, and no Slices without scans. */
+export const shownNow = (
+  state: Pick<SlicesState, "open">,
+  page: Readonly<{ twinVisible: boolean; hasSlices: boolean }>,
+): Readonly<{ body: boolean; slices: boolean }> => {
+  const slices = page.twinVisible && page.hasSlices && state.open;
+  return { body: page.twinVisible && !slices, slices };
+};
 
 /**
- * The atlas to turn to so that one organ can be lit, or null to stay. BodyParts3D lights
- * whole systems only, so a liver picked in Slices would light the pancreas with it there.
- * An atlas the reader chose by hand stays.
+ * The atlas to turn to so that one organ can be lit, or null to stay. BodyParts3D has
+ * whole systems only, so an organ picked in Slices would light nothing there. An atlas
+ * the reader chose by hand stays.
  */
 export const atlasForOrgan = (
   state: Pick<AnatomyState, "atlasId" | "atlasChosen" | "installed">,
