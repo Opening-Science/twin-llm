@@ -150,12 +150,34 @@ describe("sleepPeriods", () => {
     ).toEqual(["extra_sleep", "long_sleep", "other_sleep", null]);
   });
 
-  test("without a long_sleep or durations, the first period is the main one", () => {
+  test("a day with only naps or rests has no main sleep", () => {
+    const nap = (type: string | null, minutes: number) => ({
+      day: "2026-01-02",
+      type,
+      bedtime_start: "2026-01-02T14:00:00+01:00",
+      total_sleep_duration: minutes * 60,
+    });
     expect(
       sleepPeriods([
-        { day: "2026-01-02", type: "rest" },
-        { day: "2026-01-02", type: "rest" },
+        nap("late_nap", 60),
+        nap("rest", 5),
+        nap("rest", 9),
+        nap("sleep", 90),
+        nap(null, 30),
       ]),
-    ).toEqual(["long_sleep", "rest"]);
+    ).toEqual(["late_nap", "rest", "rest_2", "sleep", "other_sleep"]);
+  });
+
+  test("without a long_sleep, a short night is the main sleep and a longer nap isn't", () => {
+    const sleep = (start: string, minutes: number) => ({
+      day: "2026-01-02",
+      type: "sleep",
+      bedtime_start: `2026-01-02T${start}+01:00`,
+      total_sleep_duration: minutes * 60,
+    });
+    expect(sleepPeriods([sleep("03:10:00", 80), sleep("14:00:00", 120)])).toEqual([
+      "long_sleep",
+      "sleep",
+    ]);
   });
 });
