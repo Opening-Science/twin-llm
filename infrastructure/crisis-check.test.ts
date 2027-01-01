@@ -10,6 +10,7 @@ import {
   helpNeeded,
   helpNeededIn,
   seriousSign,
+  stayingHelp,
   type HelpKind,
 } from "./crisis-check";
 import { helpCopies, helpCopy, helpOfSentence, helpSentence } from "./crisis-help";
@@ -270,6 +271,11 @@ describe("helpNeededIn", () => {
       ...plain,
       sign: "en",
     });
+    // Told apart clause by clause: the new stroke still counts.
+    expect(sign("Today he had a stroke. His first was years ago")).toEqual({
+      ...plain,
+      sign: "en",
+    });
     expect(helpNeeded("He hits me, he had a stroke years ago and I had a fever")).toEqual(
       { ...plain, sign: "en" },
     );
@@ -284,6 +290,11 @@ describe("helpNeededIn", () => {
       also: "violence",
     });
     expect(after("He is not breathing")?.kind).toBe("emergency");
+    // Of an overdose shown with violence, the overdose stays.
+    expect(stayingHelp({ kind: "overdose", language: "en", also: "violence" })).toEqual({
+      kind: "overdose",
+      language: "en",
+    });
   });
 
   test("an earlier question counts, and the newest one that needs help decides", () => {
