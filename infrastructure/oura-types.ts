@@ -14,6 +14,11 @@ export type OuraMetric = Readonly<{
   value: string | number;
   date?: string;
   unit?: string;
+  /**
+   * Oura itself calls this period the night (`long_sleep`). A day with only a
+   * nap has the same key without this; snapshots synced before have none.
+   */
+  night?: true;
   /** Why this reading was used over another source's for the same day (#464). */
   sourceRule?: SourceRuleNote;
 }>;

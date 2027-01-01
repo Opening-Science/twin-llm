@@ -704,6 +704,20 @@
      grey a little darker than the background, so the skeleton gives shape
      without competing with the organs. Decoration only, never data. */
   --twin-bone: oklch(0.66 0.012 95); /* #94928a */
+
+  /* One colour for each kind of data on Today and Health, the same as in the
+     phone apps. It marks the kind, never whether a value is good or bad, and
+     an icon and a name always stand beside it. Sleep is chart-4's violet. */
+  --area-sleep: oklch(0.5002 0.1291 295.2); /* #6a51a4 */
+  --area-heart: oklch(0.5194 0.1295 17.9); /* #a6444c */
+  --area-activity: oklch(0.52 0.1151 61.7); /* #97570d */
+  --area-body: oklch(0.522 0.089 195.8); /* #00797a */
+  --area-labs: oklch(0.521 0.1194 330.5); /* #8f4d89 */
+
+  /* The stage behind the twin on Today: dark in both themes, a little lighter
+     behind the figure so it stands in light. */
+  --today-stage: oklch(0.1914 0.0106 268.1); /* #121419 */
+  --today-stage-glow: oklch(0.2593 0.0185 262.2); /* #1f242d */
 }
 
 .dark {
@@ -752,6 +766,12 @@
 
   /* Lighter than the background here, still well below the foreground. */
   --twin-bone: oklch(0.82 0.014 95); /* #c7c4ba */
+
+  --area-sleep: oklch(0.7204 0.12 294.8); /* #aa95e8 */
+  --area-heart: oklch(0.7611 0.1199 18.3); /* #f49194 */
+  --area-activity: oklch(0.7596 0.1198 62.3); /* #e79f5c */
+  --area-body: oklch(0.7608 0.1101 195.1); /* #47c7c7 */
+  --area-labs: oklch(0.7605 0.1188 330.1); /* #dc95d5 */
 }
 
 @theme inline {
@@ -780,6 +800,11 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-area-sleep: var(--area-sleep);
+  --color-area-heart: var(--area-heart);
+  --color-area-activity: var(--area-activity);
+  --color-area-body: var(--area-body);
+  --color-area-labs: var(--area-labs);
 
   /* --- Chart kit tokens (begin) ---------------------------------------------
      Roles for the chart kit (infrastructure/charts). The reference series is
@@ -4720,4 +4745,248 @@
   .twin-view-key {
     display: none;
   }
+}
+
+/* --- Today's hero -----------------------------------------------------------
+   The synthetic body turns slowly on a dark stage, last night's violet over
+   its top. On a phone the body has a place of its own between the readings and
+   the night, so no word ever stands on it; from 48rem of the panel's own width
+   it stands beside them. */
+.today-hero {
+  display: flex;
+  flex-direction: column;
+  container: today-hero / inline-size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background:
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--area-sleep) 55%, transparent),
+      color-mix(in oklab, var(--area-sleep) 16%, transparent) 16rem,
+      transparent 26rem
+    ),
+    radial-gradient(circle at 50% 45%, var(--today-stage-glow), var(--today-stage) 70%),
+    var(--today-stage);
+  color: var(--foreground);
+}
+
+.today-hero-twin {
+  position: relative;
+  order: 1;
+  height: 22rem;
+  margin-top: 1.5rem;
+}
+
+/* After the words, whatever the order in the page. */
+.today-hero-credit {
+  order: 3;
+  padding: 0 1.5rem 1.5rem;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+}
+
+.today-hero-credit:not([data-shown]) {
+  visibility: hidden;
+}
+
+/* Its parts join the panel's own column here, so the body can stand between them. */
+.today-hero-words {
+  display: contents;
+}
+
+.today-hero-words > * {
+  margin-inline: 1.5rem;
+}
+
+.today-hero-words > :first-child {
+  margin-top: 1.5rem;
+}
+
+.today-hero-words > :last-child {
+  order: 2;
+}
+
+/* Four in a row down to the width of a small phone, then two. The number in a
+   ring is a little smaller on a phone, so four digits keep their air. */
+.today-hero-readings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 5rem));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+@container today-hero (width < 26rem) {
+  .today-hero-reading-value {
+    font-size: 1rem;
+  }
+}
+
+@container today-hero (width < 20rem) {
+  .today-hero-readings {
+    grid-template-columns: repeat(2, 5rem);
+  }
+}
+
+/* A see-through dark fill, not a blur: a blur over a moving 3D picture is
+   drawn again on every frame. */
+.today-hero-reading {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 4.75rem;
+  aspect-ratio: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--today-stage) 62%, transparent);
+}
+
+/* The one big thing on the page. Regular, the brand face's lightest weight, so
+   it looks the same where the system font stands in. */
+.today-hero-number {
+  font-family: var(--font-display);
+  font-size: 4.5rem;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+@container today-hero (width >= 48rem) {
+  .today-hero-number {
+    font-size: 6.5rem;
+  }
+
+  .today-hero-credit {
+    width: 56%;
+    padding: 0 2.5rem 2rem;
+  }
+
+  .today-hero-words {
+    display: flex;
+    min-height: 34rem;
+    width: 56%;
+    flex-direction: column;
+    padding: 2.5rem;
+  }
+
+  .today-hero-words > * {
+    margin-inline: 0;
+  }
+
+  .today-hero-words > :first-child {
+    margin-top: 0;
+  }
+
+  .today-hero-twin {
+    position: absolute;
+    inset: 1.5rem 2% 1.5rem 56%;
+    z-index: -1;
+    height: auto;
+    margin-top: 0;
+  }
+}
+.today-hero-night {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* A faint light in the tile's own colour behind its icon; the card stays
+   neutral, so the colour marks the kind and nothing else. */
+.area-tile {
+  background-image: radial-gradient(
+    circle at 2.25rem 2.25rem,
+    color-mix(in oklab, currentColor 18%, transparent),
+    transparent 5rem
+  );
+}
+
+/* The entrance, once per visit: the body comes up, then each reading, and
+   each circle sends out one ring, as the organs do on Your Day. The number
+   does not count up, since it would show times nobody slept. With reduced
+   motion everything simply stands there. */
+@media (prefers-reduced-motion: no-preference) {
+  .today-hero-twin:has(.kiosk-twin[data-state="ready"]) {
+    animation: main-page-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  .today-hero-readings > li,
+  .today-hero-night,
+  .area-tiles > li {
+    --after: calc(0.15s + var(--nth, 0) * 0.08s);
+    animation: main-page-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) var(--after) backwards;
+  }
+
+  :is(.today-hero-readings, .area-tiles) > li:nth-child(2) {
+    --nth: 1;
+  }
+
+  :is(.today-hero-readings, .area-tiles) > li:nth-child(3) {
+    --nth: 2;
+  }
+
+  :is(.today-hero-readings, .area-tiles) > li:nth-child(4) {
+    --nth: 3;
+  }
+
+  .today-hero-night {
+    --nth: 4;
+  }
+
+  .today-hero-reading::after {
+    position: absolute;
+    inset: -2px;
+    border: 2px solid currentColor;
+    border-radius: inherit;
+    opacity: 0;
+    content: "";
+    pointer-events: none;
+    animation: reading-ripple 1.2s ease-out calc(var(--after) + 0.4s);
+  }
+}
+
+@keyframes main-page-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+@keyframes reading-ripple {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+/* --- end Today's hero --- */
+
+/* Health's own colour behind its title, clear before the first row of places.
+   It starts at the very top, above the page's own column, and scrolls away. */
+.shell-main:has(.health-page) {
+  background: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--area-heart) 34%, transparent),
+      color-mix(in oklab, var(--area-heart) 12%, transparent) 14rem,
+      transparent 29rem
+    )
+    local;
+}
+
+/* The phone's band for the menu button would cut the colour; the button has a
+   ground of its own. */
+.shell-main:has(.health-page)::before {
+  background: none;
+  backdrop-filter: none;
 }

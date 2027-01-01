@@ -94,6 +94,7 @@ export const buildOuraSummary = (
         if (segment == null) continue;
         const day = night.day;
         const period = `.${segment}`;
+        const asNight = night.type === MAIN_SLEEP_SEGMENT ? { night: true as const } : {};
         if (typeof night.score === "number") {
           metrics.push({
             key: `sleep.score${period}.${day}`,
@@ -118,6 +119,7 @@ export const buildOuraSummary = (
             value: night.average_heart_rate,
             date: day,
             unit: "bpm",
+            ...asNight,
           });
         }
         if (typeof night.total_sleep_duration === "number") {
@@ -127,6 +129,7 @@ export const buildOuraSummary = (
             value: Math.round(night.total_sleep_duration / 60),
             date: day,
             unit: "min",
+            ...asNight,
           });
         }
         if (typeof night.efficiency === "number") {
