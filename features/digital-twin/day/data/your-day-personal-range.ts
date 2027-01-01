@@ -210,6 +210,7 @@ export async function readPersonalRange(
         category: readingCategory({
           id,
           measure: measure ? MEASURES[measure] : null,
+          codeSystem: row.codeSystem,
           code: row.code,
           label: row.label,
         }),

@@ -90,15 +90,24 @@ Rules carried over from the guide:
   (LDL among them, as its particles on the body) take chart-1; research
   conditions take chart-1 to chart-4 in order. Twin Recap's cards, Your Day's
   charts and replay, the kiosk and the 3D twin's heart glow follow the same
-  table; a reading's colour comes from its measure, then its code in any
-  unit, then its name, so a connected device's heart rate is red too.
-  chart-5's grey is only the reference series (`chart-reference`). The
-  category's word is always written beside its chart, on every screen width.
-  Not in the table yet, each a change of its own: Activity's three levels
+  table. A reading's colour comes from its measure, then from the
+  connectors' table by code system and code, in any unit
+  (`device-colours.ts`, which a test holds to every code Oura, WHOOP, Google
+  Health and Vitronic write), then from its name for exported files and lab
+  rows. A part of a record takes its record's area: a night's stages and
+  minutes are sleep, a day's movement minutes and calories are activity.
+  Scores: a sleep score is sleep and an activity score or strain is
+  activity; readiness and its contributors, recovery, stress and resilience
+  take chart-1. chart-5's grey is only the reference series
+  (`chart-reference`). The category's word is always written beside its
+  chart, on every screen width.
+- Not in the table yet, each for one later change: Activity's three levels
   (light, moderate, vigorous) keep their own hand-written colours in
-  `activity-chart.ts` and become steps of activity's amber, as sleep's stages
-  are of violet; CRP's particles on the body are chart-4's violet while its
-  card is teal.
+  `activity-chart.ts` (vigorous is 1.82:1 on a light card) and become steps
+  of activity's amber, as sleep's stages are of violet; the sleep stages'
+  glow on the body keeps its own blues and violet (`SLEEP_GLOW` in
+  `your-day-picker-catalog.ts`) while the chart is violet; CRP's particles on
+  the body are chart-4's violet while its card is teal.
 - Sleep stages are lightness steps of chart-4's violet. The deepest stage has
   the most contrast against the card, so the order flips in dark mode; each
   clears 3:1 and a hypnogram lane always carries its word.

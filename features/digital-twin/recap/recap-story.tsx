@@ -34,7 +34,7 @@ import {
   trappedFocus,
   trapScope,
 } from "./recap-focus";
-import { posterFor, shareTextOf } from "./recap-poster";
+import { ACCENT_TOKEN, posterFor, shareTextOf } from "./recap-poster";
 import { shareRoute } from "./recap-route";
 import { RecapReceipt } from "./recap-receipt";
 import { createPictureShare, recordPicture, savePicture } from "./recap-record";
@@ -104,15 +104,6 @@ const usePrefersReduced = (): boolean => {
     return () => query.removeEventListener("change", onChange);
   }, []);
   return reduced;
-};
-
-/** The kit's colour token for each accent, read live for the saved poster. */
-const ACCENT_TOKEN: Readonly<Record<RecapAccent, string>> = {
-  sleep: "--area-sleep",
-  heart: "--area-heart",
-  activity: "--area-activity",
-  vitals: "--chart-1",
-  none: "--foreground",
 };
 
 type Press = { x: number; y: number; timer: number; held: boolean };

@@ -289,6 +289,18 @@ test("a range card's colour: by measure, by code in any unit, by a device's name
         display: "A blood value",
         unit: "mmol/L",
       }),
+      row("met", "2026-10-24T12:00:00Z", 120, {
+        code: "high-activity-met-minutes",
+        codeSystem: SYSTEMS.OURA,
+        display: "High Activity MET Minutes",
+        unit: "{MET-min}",
+      }),
+      row("deep", "2026-10-24T12:00:00Z", 38, {
+        code: "deep-sleep-rmssd",
+        codeSystem: SYSTEMS.GOOGLE_HEALTH,
+        display: "Deep sleep RMSSD",
+        unit: "ms",
+      }),
       row("breath", "2026-10-24T12:00:00Z", 14, {
         code: "9279-1",
         display: "Respiratory rate",
@@ -307,4 +319,6 @@ test("a range card's colour: by measure, by code in any unit, by a device's name
   expect(category("Average Heart Rate During Sleep")).toBe("heart");
   expect(category("A blood value")).toBe("glucose");
   expect(category("Respiratory rate")).toBe("vitals");
+  expect(category("High Activity MET Minutes")).toBe("activity");
+  expect(category("Deep sleep RMSSD")).toBe("hrv");
 });

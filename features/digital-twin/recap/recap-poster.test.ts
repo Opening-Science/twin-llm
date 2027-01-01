@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { recapDemoDays } from "./recap-demo";
 import { buildRecap } from "./recap-model";
-import { maskKicker, posterFor, shareTextOf } from "./recap-poster";
+import { ACCENT_TOKEN, maskKicker, posterFor, shareTextOf } from "./recap-poster";
 
 const days = recapDemoDays();
 const closing = (period: "1d" | "7d") =>
@@ -53,5 +53,15 @@ describe("Hide numbers on saved and shared cards (review, #1022)", () => {
   test("only the closing card is a poster", () => {
     const sleep = buildRecap(days, "7d").cards.find((card) => card.kind === "sleep")!;
     expect(posterFor(sleep, false, () => "#fff")).toBeNull();
+  });
+});
+
+test("the saved poster reads each accent's own area colour", () => {
+  expect(ACCENT_TOKEN).toEqual({
+    sleep: "--area-sleep",
+    heart: "--area-heart",
+    activity: "--area-activity",
+    vitals: "--chart-1",
+    none: "--foreground",
   });
 });
