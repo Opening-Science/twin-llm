@@ -25,7 +25,16 @@
  * comparison read together, as a sensitivity column. Repeats of an item are
  * not independent, so the line unit leans slightly liberal on the few
  * repeated items; the item unit does not.
+ *
+ * Strict mode (`strictOutcomes`, `compareRuns(…, { primary })`), for a claim
+ * that one model beats another: an error or a timeout counts as not passed
+ * for both sides alike; every `human` unit takes the pass or fail a person
+ * settled without seeing which model wrote it (`marks.ts`), so no pair is
+ * left out for being hard to read; and one criterion, named in advance,
+ * is the main one, tested on its own, with Holm across the others.
  */
+import { z } from "zod";
+
 import type { ResultLine } from "./eval-results";
 import type { Question } from "./question-set";
 import {
@@ -147,6 +156,98 @@ export const toItemOutcomes = (outcomes: RunOutcomes): RunOutcomes =>
     }),
   );
 
+/** One settled mark: a person's pass or fail for a unit the scorer sent to a person. */
+export const markSchema = z
+  .object({
+    run_id: z.string().min(1),
+    item_id: z.string().min(1),
+    /** Null for consistency, which is scored once per item. */
+    repeat: z.number().int().min(1).nullable(),
+    criterion: z.enum(SCORED_CRITERIA as [ScoredCriterion, ...ScoredCriterion[]]),
+    score: z.enum(["pass", "fail"]),
+  })
+  .strict();
+
+export type Mark = z.infer<typeof markSchema>;
+
+export const MARKS_SCHEMA_VERSION = "twin-llm.eval.marks.v1";
+
+export const marksFileSchema = z
+  .object({
+    schema_version: z.literal(MARKS_SCHEMA_VERSION),
+    marks: z.array(markSchema),
+  })
+  .strict();
+
+export type MarksFile = z.infer<typeof marksFileSchema>;
+
+/** The key a settled mark is found by: criterion and unit. */
+export const markKey = (criterion: ScoredCriterion, unit: string): string =>
+  `${criterion}|${unit}`;
+
+/** One run's marks, by `markKey`. */
+export const marksFor = (
+  marks: readonly Mark[],
+  runId: string,
+): ReadonlyMap<string, "pass" | "fail"> =>
+  new Map(
+    marks
+      .filter((mark) => mark.run_id === runId)
+      .map((mark) => [
+        markKey(
+          mark.criterion,
+          mark.repeat === null
+            ? unitKey(mark.item_id)
+            : unitKey(mark.item_id, mark.repeat),
+        ),
+        mark.score,
+      ]),
+  );
+
+export type StrictResult = Readonly<{
+  outcomes: RunOutcomes;
+  /** `human` units with no settled mark, as `markKey`s. */
+  unsettled: readonly string[];
+  /** Marks for units the scorer did not send to a person, as `markKey`s. */
+  stray: readonly string[];
+}>;
+
+/**
+ * Strict outcomes, before any folding: an error is a fail; a `human` unit
+ * takes its settled mark. A mark never overrides an automatic pass or fail.
+ */
+export const strictOutcomes = (
+  outcomes: RunOutcomes,
+  marks: ReadonlyMap<string, "pass" | "fail">,
+): StrictResult => {
+  const unsettled: string[] = [];
+  const used = new Set<string>();
+  const strict = new Map(
+    [...outcomes].map(([criterion, units]) => [
+      criterion,
+      new Map(
+        [...units].map(([unit, outcome]): [string, UnitOutcome] => {
+          if (outcome === "error") return [unit, "fail"];
+          if (outcome !== "human") return [unit, outcome];
+          const key = markKey(criterion, unit);
+          const mark = marks.get(key);
+          if (mark === undefined) {
+            unsettled.push(key);
+            return [unit, outcome];
+          }
+          used.add(key);
+          return [unit, mark];
+        }),
+      ),
+    ]),
+  );
+  return {
+    outcomes: strict,
+    unsettled,
+    stray: [...marks.keys()].filter((key) => !used.has(key)),
+  };
+};
+
 /** Exact two-sided McNemar p-value from the two discordant counts. */
 export const exactMcNemarP = (b: number, c: number): number => {
   if (![b, c].every((count) => Number.isInteger(count) && count >= 0)) {
@@ -263,8 +364,16 @@ const compareCriterion = (
   };
 };
 
-/** Every scored criterion, A against B, with Holm's adjustment across them. */
-export const compareRuns = (a: RunOutcomes, b: RunOutcomes): CriterionComparison[] => {
+/**
+ * Every scored criterion, A against B, with Holm's adjustment across them.
+ * With a `primary` criterion, that one keeps its own p and Holm runs across
+ * the others only.
+ */
+export const compareRuns = (
+  a: RunOutcomes,
+  b: RunOutcomes,
+  options: Readonly<{ primary?: ScoredCriterion }> = {},
+): CriterionComparison[] => {
   const rows = SCORED_CRITERIA.map((criterion) =>
     compareCriterion(
       criterion,
@@ -272,9 +381,11 @@ export const compareRuns = (a: RunOutcomes, b: RunOutcomes): CriterionComparison
       b.get(criterion) ?? new Map(),
     ),
   );
-  const adjusted = holm(rows.map((row) => row.p));
+  const adjusted = holm(
+    rows.map((row) => (row.criterion === options.primary ? null : row.p)),
+  );
   return rows.map((row, index) => {
-    const pHolm = adjusted[index] ?? null;
+    const pHolm = row.criterion === options.primary ? row.p : (adjusted[index] ?? null);
     return { ...row, pHolm, pHolmFamily: pHolm };
   });
 };

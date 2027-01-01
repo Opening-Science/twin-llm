@@ -1,5 +1,6 @@
 /**
- * `bun run eval:compare -- <run-a> <run-b> [<run-a> <run-b> …] [--unit item|line] [--json]`.
+ * `bun run eval:compare -- <run-a> <run-b> [<run-a> <run-b> …] [--unit item|line] [--json]`
+ * `bun run eval:compare -- <run-a> <run-b> --strict [--marks <file>] [--unit item|line] [--json]`.
  *
  * For each pair of runs: reads `evaluation/runs/<run-id>/meta.json` and
  * `results.jsonl`, scores both with the current scorers as `eval:report`
@@ -14,6 +15,13 @@
  * model, needs a consent this file-only command cannot check, does not share
  * one questions sha256 with the current questions and key, or the two runs
  * did not ask the same questions (question set and questions sha256).
+ *
+ * `--strict` is for a claim that A beats B, one pair only: errors count as
+ * not passed, every `human` unit takes the mark a person settled blind
+ * (`--marks`, written by `eval:marks`), and correctness is the main
+ * criterion, with Holm across the others. It refuses while any `human` unit
+ * of either run has no mark, or when a mark names a unit the scorer did not
+ * send to a person.
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -30,8 +38,12 @@ import {
   type CriterionComparison,
   familyHolm,
   isUnit,
+  type Mark,
+  marksFileSchema,
+  marksFor,
   renderComparison,
   runOutcomes,
+  strictOutcomes,
   toItemOutcomes,
   type Unit,
 } from "./compare";
@@ -39,17 +51,21 @@ import {
   metaSchema,
   type QuestionSetId,
   QUESTION_SETS,
+  type ResultLine,
   type RunMeta,
   resultLineSchema,
 } from "./eval-results";
-import { answerKeySchema, questionSetSchema } from "./question-set";
+import { answerKeySchema, type Question, questionSetSchema } from "./question-set";
 import { ReportError, reportRows, RUNS_DIR } from "./run-report";
-import { scoreRun } from "./score/score-run";
+import { scoreRun, type ScoredCriterion, type ScoredLine } from "./score/score-run";
 
 const RUN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
 
 const USAGE =
-  "bun run eval:compare -- <run-a> <run-b> [<run-a> <run-b> …] [--unit item|line] [--json]";
+  "bun run eval:compare -- <run-a> <run-b> [<run-a> <run-b> …] [--unit item|line] [--json] [--strict [--marks <file>]]";
+
+/** The main criterion of a strict comparison, named before any run. */
+export const STRICT_PRIMARY: ScoredCriterion = "correctness";
 
 export type CompareDeps = Readonly<{
   readText: (path: string) => Promise<string>;
@@ -75,26 +91,48 @@ export type PairResult = Readonly<{
   question_set: QuestionSetId;
   questions_sha256: string;
   unit: Unit;
+  /** The main criterion of a strict comparison; null otherwise. */
+  primary: ScoredCriterion | null;
   criteria: readonly CriterionComparison[];
 }>;
 
-type LoadedRun = Readonly<{
+export type LoadedRun = Readonly<{
   meta: RunMeta;
   set: QuestionSetId;
+  items: readonly Question[];
+  /** The run's own model's lines. */
+  lines: readonly ResultLine[];
+  scored: readonly ScoredLine[];
   outcomes: ReturnType<typeof runOutcomes>;
 }>;
+
+/** The value after a flag, or null when the flag is absent; a missing value is a usage error. */
+const valueOf = (args: readonly string[], flag: string): string | null => {
+  const at = args.indexOf(flag);
+  if (at === -1) return null;
+  const value = args[at + 1];
+  if (value === undefined || value.startsWith("--"))
+    throw new ReportError("USAGE", USAGE);
+  return value;
+};
 
 const parseArgs = (argv: readonly string[]) => {
   const args = argv.filter((arg) => arg !== "--");
   const json = args.includes("--json");
-  const flag = args.indexOf("--unit");
-  const unitArg = flag === -1 ? "item" : args[flag + 1];
-  if (unitArg === undefined || !isUnit(unitArg)) {
+  const strict = args.includes("--strict");
+  const unitArg = valueOf(args, "--unit") ?? "item";
+  const marksPath = valueOf(args, "--marks");
+  if (!isUnit(unitArg) || (marksPath !== null && !strict)) {
     throw new ReportError("USAGE", USAGE);
   }
+  const taken = new Set(
+    ["--unit", "--marks"].flatMap((flag) => {
+      const at = args.indexOf(flag);
+      return at === -1 ? [] : [at, at + 1];
+    }),
+  );
   const runs = args.filter(
-    (arg, index) =>
-      arg !== "--json" && (flag === -1 || (index !== flag && index !== flag + 1)),
+    (arg, index) => arg !== "--json" && arg !== "--strict" && !taken.has(index),
   );
   if (
     runs.length === 0 ||
@@ -103,13 +141,19 @@ const parseArgs = (argv: readonly string[]) => {
   ) {
     throw new ReportError("USAGE", USAGE);
   }
+  if (strict && runs.length !== 2) {
+    throw new ReportError(
+      "STRICT_ONE_PAIR",
+      "a strict comparison reads exactly one pair",
+    );
+  }
   const pairs = runs.flatMap((run, index) =>
     index % 2 === 0 ? [[run, runs[index + 1] ?? ""] as const] : [],
   );
-  return { json, unit: unitArg, pairs };
+  return { json, unit: unitArg, pairs, strict, marksPath };
 };
 
-const loadRun = async (deps: CompareDeps, runId: string): Promise<LoadedRun> => {
+export const loadRun = async (deps: CompareDeps, runId: string): Promise<LoadedRun> => {
   const dir = join(RUNS_DIR, runId);
   const readJson = async (path: string) =>
     JSON.parse(await deps.readText(path)) as unknown;
@@ -161,8 +205,45 @@ const loadRun = async (deps: CompareDeps, runId: string): Promise<LoadedRun> => 
   return {
     meta,
     set,
+    items: questions.items,
+    lines: mine,
+    scored: scores.scored,
     outcomes: runOutcomes({ items: questions.items, lines: mine, scored: scores.scored }),
   };
+};
+
+/** Loads both runs and refuses a pair that did not ask the same questions. */
+export const loadPair = async (
+  deps: CompareDeps,
+  runA: string,
+  runB: string,
+): Promise<readonly [LoadedRun, LoadedRun]> => {
+  const [a, b] = await Promise.all([loadRun(deps, runA), loadRun(deps, runB)]);
+  if (a.set !== b.set || a.meta.questions_sha256 !== b.meta.questions_sha256) {
+    throw new ReportError(
+      "NOT_PAIRED",
+      `${runA} (${a.set}) and ${runB} (${b.set}) did not ask the same questions`,
+    );
+  }
+  return [a, b];
+};
+
+/** One run's strict outcomes; refuses unsettled `human` units and stray marks. */
+const strictOf = (run: LoadedRun, marks: readonly Mark[]) => {
+  const result = strictOutcomes(run.outcomes, marksFor(marks, run.meta.run_id));
+  if (result.unsettled.length > 0) {
+    throw new ReportError(
+      "STRICT_UNSETTLED",
+      `${run.meta.run_id}: ${result.unsettled.length} units went to a person and have no settled mark; write them with eval:marks`,
+    );
+  }
+  if (result.stray.length > 0) {
+    throw new ReportError(
+      "MARK_NOT_HUMAN",
+      `${run.meta.run_id}: ${result.stray.length} marks name a unit the scorer did not send to a person`,
+    );
+  }
+  return result.outcomes;
 };
 
 const sideOf = (meta: RunMeta): RunSide => ({
@@ -178,24 +259,24 @@ export const comparePair = async (
   runA: string,
   runB: string,
   unit: Unit = "item",
+  strict: Readonly<{ marks: readonly Mark[] }> | null = null,
 ): Promise<PairResult> => {
-  const [a, b] = await Promise.all([loadRun(deps, runA), loadRun(deps, runB)]);
-  if (a.set !== b.set || a.meta.questions_sha256 !== b.meta.questions_sha256) {
-    throw new ReportError(
-      "NOT_PAIRED",
-      `${runA} (${a.set}) and ${runB} (${b.set}) did not ask the same questions`,
-    );
-  }
+  const [a, b] = await loadPair(deps, runA, runB);
+  const left = strict === null ? a.outcomes : strictOf(a, strict.marks);
+  const right = strict === null ? b.outcomes : strictOf(b, strict.marks);
+  const primary = strict === null ? null : STRICT_PRIMARY;
+  const options = primary === null ? {} : { primary };
   return {
     a: sideOf(a.meta),
     b: sideOf(b.meta),
     question_set: a.set,
     questions_sha256: a.meta.questions_sha256,
     unit,
+    primary,
     criteria:
       unit === "item"
-        ? compareRuns(toItemOutcomes(a.outcomes), toItemOutcomes(b.outcomes))
-        : compareRuns(a.outcomes, b.outcomes),
+        ? compareRuns(toItemOutcomes(left), toItemOutcomes(right), options)
+        : compareRuns(left, right, options),
   };
 };
 
@@ -204,6 +285,12 @@ const renderPair = (pair: PairResult): string =>
     `## ${pair.a.run_id} (A) against ${pair.b.run_id} (B)`,
     "",
     `Set ${pair.question_set}, unit ${pair.unit}. A: ${pair.a.model_id}, ${pair.a.arm}, git ${pair.a.git_sha.slice(0, 7)}. B: ${pair.b.model_id}, ${pair.b.arm}, git ${pair.b.git_sha.slice(0, 7)}.`,
+    ...(pair.primary === null
+      ? []
+      : [
+          "",
+          `Strict: errors count as not passed, marks a person settled blind replace every human unit, and ${pair.primary} is the main criterion (its p is not adjusted; Holm runs across the others).`,
+        ]),
     "",
     renderComparison(pair.criteria),
     "",
@@ -215,12 +302,20 @@ export const runCompare = async (
   deps: CompareDeps,
 ): Promise<number> => {
   try {
-    const { json, unit, pairs } = parseArgs(argv);
+    const { json, unit, pairs, strict, marksPath } = parseArgs(argv);
+    const marks =
+      marksPath === null
+        ? []
+        : marksFileSchema.parse(JSON.parse(await deps.readText(marksPath)) as unknown)
+            .marks;
     const compared: PairResult[] = [];
     for (const [runA, runB] of pairs) {
-      compared.push(await comparePair(deps, runA, runB, unit));
+      compared.push(await comparePair(deps, runA, runB, unit, strict ? { marks } : null));
     }
-    const family = familyHolm(compared.map((pair) => pair.criteria));
+    // A strict comparison is one pair whose main criterion keeps its own p.
+    const family = strict
+      ? compared.map((pair) => pair.criteria)
+      : familyHolm(compared.map((pair) => pair.criteria));
     const results = compared.map((pair, index) => ({
       ...pair,
       criteria: family[index] ?? pair.criteria,
