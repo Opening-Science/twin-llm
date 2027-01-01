@@ -94,8 +94,11 @@ Rules carried over from the guide:
   connectors' table by code system and code, in any unit
   (`device-colours.ts`, which a test holds to every code Oura, WHOOP, Google
   Health and Vitronic write, WHOOP's workouts from this repo's own mapper
-  included), then from its name for exported files and lab rows. A part of a record takes its record's area: a night's stages and
-  minutes are sleep, a day's movement minutes and calories are activity.
+  included), then from its name for exported files and lab rows. A part
+  of a record takes its record's area: a night's stages and minutes are
+  sleep, a day's movement minutes and calories are activity. Google
+  Health's "duration" is the one code with two meanings, so its label
+  decides: a sleep stage's is sleep, an activity level's is activity.
   Scores: a sleep score is sleep and an activity score or strain is
   activity; readiness and its contributors, recovery, stress and resilience
   take chart-1. chart-5's grey is only the reference series
@@ -107,7 +110,10 @@ Rules carried over from the guide:
   of activity's amber, as sleep's stages are of violet; the sleep stages'
   glow on the body keeps its own blues and violet (`SLEEP_GLOW` in
   `your-day-picker-catalog.ts`) while the chart is violet; CRP's particles on
-  the body are chart-4's violet while its card is teal.
+  the body are chart-4's violet while its card is teal; the organ effects on
+  the body (ripple, gauge, sweep and wave, `ORGAN_EFFECT_COLOR` in
+  `organ-effects.ts`) keep one pale colour each, so oxygen's card is teal
+  while its lungs glow pale blue.
 - Sleep stages are lightness steps of chart-4's violet. The deepest stage has
   the most contrast against the card, so the order flips in dark mode; each
   clears 3:1 and a hypnogram lane always carries its word.

@@ -243,14 +243,31 @@ export const DEVICE_COLOURS: Readonly<Record<string, ReadonlyMap<string, Categor
 const WHOLE_SYSTEM: Readonly<Record<string, Category>> = { [VITRONIC]: "vitals" };
 
 /**
+ * The one code a connector writes with two meanings: Google Health's
+ * "duration" is "Duration at this activity level" in an activity level and
+ * "Stage duration" in a sleep stage (provider-google-health's interval.ts and
+ * session.ts). The code cannot tell them apart, so the label does; the table
+ * keeps activity for it, and a sleep stage's label makes it sleep.
+ */
+const byLabel = (system: string, code: string, label: string): Category | undefined =>
+  system === GOOGLE && code === "duration" && /\bstage\b/i.test(label)
+    ? "sleep"
+    : undefined;
+
+/**
  * A reading's colour from its coding, or undefined when the table does not
  * know it. A code with no system is read as LOINC, as exported files write it.
  */
 export const deviceColour = (
   codeSystem: string | null | undefined,
   code: string | null | undefined,
+  label = "",
 ): Category | undefined => {
   if (!code) return undefined;
   const system = codeSystem ?? LOINC;
-  return DEVICE_COLOURS[system]?.get(code) ?? WHOLE_SYSTEM[system];
+  return (
+    byLabel(system, code, label) ??
+    DEVICE_COLOURS[system]?.get(code) ??
+    WHOLE_SYSTEM[system]
+  );
 };

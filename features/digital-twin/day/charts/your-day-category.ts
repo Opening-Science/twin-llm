@@ -61,7 +61,7 @@ export const readingCategory = ({
 }: ReadingIdentity): Category => {
   const known =
     (measure ? BY_MEASURE.get(measure) : undefined) ??
-    deviceColour(codeSystem, code) ??
+    deviceColour(codeSystem, code, label) ??
     byName(label ?? "");
   if (known) return known;
   switch (id) {

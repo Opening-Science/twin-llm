@@ -13,6 +13,8 @@ import {
   SYNTHETIC_HEIGHT_ROW,
   SYNTHETIC_PROPERTY_ROWS,
 } from "@/features/vitronic/fixtures/synthetic-measurements";
+import { SYNTHETIC_GOOGLE_HEALTH_RESPONSES } from "@/features/google-health/fixtures/synthetic-sync-responses";
+import { buildGoogleHealthFhirBundle } from "@/infrastructure/open-twin-adapters/google-health";
 import { buildVitronicFhirBundle } from "@/infrastructure/open-twin-adapters/vitronic";
 import { buildWhoopFhirBundle } from "@/infrastructure/open-twin-adapters/whoop";
 
@@ -158,6 +160,22 @@ describe("the connectors' colour table", () => {
       of(SYSTEMS.WHOOP, "workout-hr-zone-3", "WHOOP heart rate zone 3 duration"),
     ).toBe("activity");
     expect(of(SYSTEMS.WHOOP, "workout-max-heart-rate")).toBe("heart");
+    expect(of(SYSTEMS.WHOOP, "sleep-efficiency")).toBe("sleep");
+    expect(of(SYSTEMS.WHOOP, "sleep-performance")).toBe("sleep");
+    expect(of(SYSTEMS.WHOOP, "recovery-score")).toBe("recovery");
+    expect(of(SYSTEMS.WHOOP, "day-strain")).toBe("activity");
+    expect(of(SYSTEMS.WHOOP, "spo2-percentage")).toBe("vitals");
+    expect(of(SYSTEMS.OURA, "sleep-score")).toBe("sleep");
+    expect(of(SYSTEMS.OURA, "readiness-score")).toBe("readiness");
+    expect(of(SYSTEMS.OURA, "stress-high")).toBe("recovery");
+    expect(of(SYSTEMS.OURA, "temperature-deviation")).toBe("vitals");
+    expect(of(SYSTEMS.GOOGLE_HEALTH, "non-rem-heart-rate")).toBe("heart");
+    expect(of(SYSTEMS.GOOGLE_HEALTH, "heart-rate-zone-peak-max")).toBe("heart");
+    expect(of(SYSTEMS.GOOGLE_HEALTH, "time-in-heart-rate-zone")).toBe("activity");
+    expect(of(SYSTEMS.GOOGLE_HEALTH, "daily-vo2-max")).toBe("vitals");
+    expect(of(SYSTEMS.GOOGLE_HEALTH, "total-fat")).toBe("vitals");
+    expect(of(SYSTEMS.LOINC, "103222-6", "Heart rate.minimum")).toBe("heart");
+    expect(of(SYSTEMS.LOINC, "41981-2", "Calories burned")).toBe("activity");
     // A readiness contributor named after a reading is a score, not that reading.
     expect(of(SYSTEMS.OURA, "resting-heart-rate", "Resting heart rate")).toBe(
       "readiness",
@@ -171,5 +189,60 @@ describe("the connectors' colour table", () => {
     expect(of("Nüchternglukose")).toBe("glucose");
     expect(of("Blutzuckerwert")).toBe("glucose");
     expect(of("Glucose-6-phosphate dehydrogenase")).toBe("vitals");
+  });
+});
+
+describe("Google Health's one code with two meanings", () => {
+  // The fixture's night in stages, and one activity level, through the real bundle.
+  const observations = (
+    buildGoogleHealthFhirBundle(
+      [
+        ...SYNTHETIC_GOOGLE_HEALTH_RESPONSES,
+        {
+          dataPoints: [
+            {
+              activityLevel: {
+                interval: {
+                  startTime: "2026-01-08T10:00:00Z",
+                  startUtcOffset: "3600s",
+                  endTime: "2026-01-08T10:30:00Z",
+                  endUtcOffset: "3600s",
+                },
+                activityLevelType: "LIGHTLY_ACTIVE",
+              },
+            },
+          ],
+        },
+      ],
+      { subjectKey: "synthetic-subject", timestamp: "2026-01-09T00:00:00Z" },
+    ).entry ?? []
+  )
+    .map(({ resource }) => resource)
+    .filter(
+      (resource): resource is Observation => resource?.resourceType === "Observation",
+    );
+  const durations = observations
+    .flatMap((observation) => observation.component ?? [])
+    .flatMap(({ code }) => code.coding ?? [])
+    .filter(
+      ({ system, code }) => system === SYSTEMS.GOOGLE_HEALTH && code === "duration",
+    );
+
+  test("a sleep stage's duration is sleep, an activity level's is activity", () => {
+    const of = (display: string | undefined) =>
+      readingCategory({
+        id: "observations:duration",
+        codeSystem: SYSTEMS.GOOGLE_HEALTH,
+        code: "duration",
+        label: display ?? "duration",
+      });
+    const stage = durations.find(({ display }) => display === "Stage duration");
+    const level = durations.find(
+      ({ display }) => display === "Duration at this activity level",
+    );
+    expect(stage).toBeDefined();
+    expect(level).toBeDefined();
+    expect(of(stage?.display)).toBe("sleep");
+    expect(of(level?.display)).toBe("activity");
   });
 });
