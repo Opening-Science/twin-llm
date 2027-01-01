@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { imageOnlyTitle } from "@/infrastructure/chat-images";
 import {
   type Help,
+  helpNeeded,
   helpNeededIn,
   keptHelp,
   stayingHelp,
@@ -87,8 +88,8 @@ export const nextHelp = (help: Help, current: HelpOnScreen | null): HelpOnScreen
 
 /**
  * The help a question about to be sent needs: its own words first, then the
- * conversation's earlier ones, then the help that stays until a new chat
- * (`stayingHelp`). Null: send it.
+ * help kept from the chat (`keptHelp`), from its saved questions and from the
+ * ones stopped since. Null: send it.
  */
 export const helpBeforeSending = (
   prompt: string,
@@ -96,9 +97,11 @@ export const helpBeforeSending = (
   current: HelpOnScreen | null,
 ): HelpOnScreen | null => {
   const help =
-    helpNeededIn([...turns.map((turn) => turn.prompt), prompt]) ??
-    current?.staying ??
-    null;
+    helpNeeded(prompt) ??
+    keptHelp(
+      current?.staying ?? null,
+      helpNeededIn([...turns.map((turn) => turn.prompt), prompt]),
+    );
   return help === null ? null : nextHelp(help, current);
 };
 

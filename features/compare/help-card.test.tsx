@@ -148,6 +148,19 @@ describe("before a question is sent", () => {
     expect(helpBeforeSending("yes, tonight", [], friend)?.help.kind).toBe("crisis");
   });
 
+  test("the asker's own danger stays, whether a question was saved or stopped", () => {
+    const friend = "My friend wants to die";
+    const own = "I want to kill myself";
+    const stopped = helpBeforeSending(own, asked(friend), null);
+    expect(helpBeforeSending("yes, tonight", asked(friend), stopped)?.help.kind).toBe(
+      "crisis",
+    );
+    const other = helpBeforeSending(friend, asked(own), null);
+    expect(helpBeforeSending("yes, tonight", asked(own), other)?.help.kind).toBe(
+      "crisis",
+    );
+  });
+
   test("nor does a check that fails", () => {
     const crisis = helpBeforeSending("I want to kill myself", [], null);
     const failed = helpBeforeSending(null as unknown as string, [], crisis);
