@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { buildOuraSummary } from "@/features/oura/summary";
 
-import { pointsByPrefix } from "./metric-utils";
+import { latestByPrefix, pointsByPrefix } from "./metric-utils";
 
 /** A made-up night and, after it in Oura's order, an afternoon nap on the same day. */
 const summary = buildOuraSummary(
@@ -63,5 +63,22 @@ describe("pointsByPrefix", () => {
     const napOnly = summary.metrics.filter((m) => !m.key.includes(".long_sleep."));
     expect(napOnly.some((m) => m.key.startsWith("sleep.duration."))).toBe(true);
     expect(pointsByPrefix(napOnly, "sleep.duration.")).toEqual([]);
+  });
+});
+
+describe("latestByPrefix", () => {
+  const reading = (period: string, day: string, value: number) => ({
+    key: `sleep.hr.${period}.${day}`,
+    label: "Synthetic",
+    value,
+    date: day,
+    unit: "bpm",
+  });
+  const night = reading("long_sleep", "2026-10-17", 56);
+  const nap = reading("late_nap", "2026-10-18", 70);
+
+  test("after a day with only a nap, the night before stays the newest", () => {
+    expect(latestByPrefix([night, nap], "sleep.hr.")).toEqual(night);
+    expect(latestByPrefix([nap], "sleep.hr.")).toBeNull();
   });
 });

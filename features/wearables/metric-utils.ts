@@ -30,15 +30,15 @@ export const latestByPrefix = (
   metrics: readonly Metric[],
   prefix: string,
 ): Metric | null => {
-  const matches = metrics.filter((m) => m.key.startsWith(prefix));
+  // A nap's reading never stands in for the night's, not even as the newest.
+  const matches = metrics.filter(
+    (m) => m.key.startsWith(prefix) && isMainSleepKey(m.key),
+  );
   if (matches.length === 0) return null;
-  // Prefer long_sleep / higher duration when duplicates share a day.
+  // The higher value when duplicates share a day.
   return [...matches].sort((a, b) => {
     const dateCmp = (b.date ?? "").localeCompare(a.date ?? "");
     if (dateCmp !== 0) return dateCmp;
-    const aLong = a.key.includes("long_sleep") ? 1 : 0;
-    const bLong = b.key.includes("long_sleep") ? 1 : 0;
-    if (bLong !== aLong) return bLong - aLong;
     const aNum = typeof a.value === "number" ? a.value : 0;
     const bNum = typeof b.value === "number" ? b.value : 0;
     return bNum - aNum;
