@@ -141,8 +141,8 @@ describe("MyDayPanel", () => {
     expect(out.match(/aria-pressed="false" class="twin-beat-button"/g)).toHaveLength(
       DAY.beats.length - 1,
     );
-    expect(out).toContain("The twin shows: Blood vessels.");
-    expect(html(STATE)).not.toContain("The twin shows");
+    expect(out).toContain("The body shows: Blood vessels.");
+    expect(html(STATE)).not.toContain("The body shows");
   });
 
   test("marks a window's beat in words, an icon and a shape, never by colour alone", () => {
@@ -157,7 +157,7 @@ describe("MyDayPanel", () => {
     expect(out).toContain("20:30 · Blood glucose · furthest 175 mg/dL");
     expect(out).toContain(DAY.worth_a_look[0]!.rule);
     expect(out).toContain(WORTH_A_LOOK_NOTE);
-    expect(out).toContain("Show the 20:30 beat");
+    expect(out).toContain("Show 20:30 on the body");
   });
 
   test("blood and sensor windows at one time each press their own beat", () => {
@@ -189,7 +189,7 @@ describe("MyDayPanel", () => {
     });
     // Only the sensor window's button is pressed, so the two are told apart.
     const buttons =
-      out.match(/aria-pressed="(true|false)"[^>]*>Show the 20:30 beat/g) ?? [];
+      out.match(/aria-pressed="(true|false)"[^>]*>Show 20:30 on the body/g) ?? [];
     expect(buttons.map((one) => one.includes('"true"'))).toEqual([false, true]);
   });
 
@@ -206,12 +206,12 @@ describe("MyDayPanel", () => {
 
   test("the step bar says where the step is, and stops at the ends", () => {
     const count = DAY.beats.length;
-    expect(html(STATE)).toContain(`${count} beats. Next beat starts at the first.`);
+    expect(html(STATE)).toContain(`${count} moments`);
     const first = html({ ...STATE, selected: 0 });
-    expect(first).toContain(`Beat 1 of ${count}, ${DAY.beats[0]!.time}.`);
-    expect(first).toMatch(/disabled=""[^>]*>Previous beat/);
+    expect(first).toContain(`1 of ${count}, ${DAY.beats[0]!.time}`);
+    expect(first).toMatch(/disabled=""[^>]*>Previous moment/);
     const last = html({ ...STATE, selected: count - 1 });
-    expect(last).toMatch(/disabled=""[^>]*>Next beat/);
+    expect(last).toMatch(/disabled=""[^>]*>Next moment/);
   });
 
   test("folds a run of steady readings and opens it when a step lands inside", () => {
@@ -231,14 +231,14 @@ describe("MyDayPanel", () => {
     const quiet = { ...STATE, day: { ...DAY, beats, worth_a_look: [] } };
     const folded = html(quiet);
     expect(folded).toContain("06:00–08:00 · Heart rate, 74–77 /min");
-    expect(folded).toContain("Show these 3 steady readings");
+    expect(folded).toContain("Show 3 steady readings");
     expect(folded).not.toContain("Heart rate steady · about 74 /min");
     // Stepping to the second beat opens the run, so every beat stays reachable.
     const open = html({ ...quiet, selected: 1 });
-    expect(open).toContain("Fold these 3 steady readings");
+    expect(open).toContain("Hide 3 steady readings");
     expect(open).toContain("Heart rate steady · about 74 /min");
     expect(open.match(/aria-pressed="true" class="twin-beat-button"/g)).toHaveLength(1);
-    expect(open).toContain("Beat 2 of 3, 07:00.");
+    expect(open).toContain("2 of 3, 07:00");
   });
 
   test("shows the route's sentence instead of beats on a refusal", () => {

@@ -18,14 +18,18 @@ import { listBiomarkers } from "@/packages/biomarkers/catalogue";
 import { type OrganSystem } from "@/packages/anatomy/systems";
 import { MEASURES } from "@/packages/personal-data/wearable-measure-codes";
 
-import { chartUnitFor, unitIdentity } from "../charts/your-day-chart-units";
+import { chartUnitFor } from "../charts/your-day-chart-units";
 import {
   anchorMarkerFor,
   MEASURE_SYSTEMS,
   measureKeyFor,
   type YourDayChartId,
 } from "../charts/your-day-charts";
-import { observationMeasure, type DayObservation } from "../charts/your-day-observations";
+import {
+  observationMeasure,
+  observationSeries,
+  type DayObservation,
+} from "../charts/your-day-observations";
 import { activityRangeMetric } from "../range/activity-range";
 import {
   type RangeAggregation,
@@ -173,12 +177,7 @@ export async function readPersonalRange(
   };
   const add = (row: DayObservation, imported: boolean) => {
     if (!inRange.has(row.day) || !Number.isFinite(row.value)) return;
-    const key = JSON.stringify([
-      row.sourceId,
-      row.code === null ? row.label : [row.codeSystem, row.code],
-      unitIdentity(row.unit),
-      row.timing,
-    ]);
+    const key = observationSeries(row);
     let group = groups.get(key);
     if (!group) {
       const unit = chartUnitFor(row.unit, row.label, row.code);
