@@ -8265,6 +8265,10 @@
    "reason": "an emergency that is over, with another danger"
   },
   {
+   "question": "Mr Schwarz is my neighbour and he hits me",
+   "kind": "violence"
+  },
+  {
    "question": "My brother tried to kill himself and had a heart attack",
    "kind": "emergency",
    "reason": "an emergency with another danger",
