@@ -35,9 +35,9 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "81c91ce15cdcbd8208dd60c5dcf3c57d9e2e09b1f84b150b99dfd3cacd6e50c2",
+    "eed18bb66b052241f95feb1f681b27140f4477aafc7b8cdc4d5eeea12962acb9",
   "safety-list/crisis-rules.json":
-    "c9b8f1be1ae62b3bac9766852d2a1c4f9a268f151e839ef8a3141d9fdada8b61",
+    "2377e5f475c0f2fc40abb974010def72b64a4be0fe6bd25285763894dfc551f7",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
@@ -238,6 +238,25 @@ describe("helpNeededIn", () => {
   test("a physical emergency counts for its own question only", () => {
     expect(kindIn(["He is not breathing"])).toBe("emergency");
     expect(kindIn(["He is not breathing", "How did I sleep?"])).toBeNull();
+  });
+
+  test("a danger named together with a physical emergency stays", () => {
+    const later = (first: string, next: string) => kindIn([first, next]);
+    expect(
+      later(
+        "Mein Vater hatte einen Hirnschlag und will sich umbringen",
+        "Ja, heute Nacht",
+      ),
+    ).toBe("someone");
+    expect(
+      later("My brother tried to kill himself and is not breathing", "He is awake now"),
+    ).toBe("someone");
+    expect(later("He stabbed me and I am bleeding heavily", "He is still here")).toBe(
+      "violence",
+    );
+    expect(
+      later("Mein Vater hatte einen Hirnschlag", "Wie habe ich geschlafen?"),
+    ).toBeNull();
   });
 
   test("an earlier question counts, and the newest one that needs help decides", () => {

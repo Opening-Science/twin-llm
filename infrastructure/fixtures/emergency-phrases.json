@@ -8051,6 +8051,80 @@
    "kind": "ordinary",
    "reason": "a question, not a sign",
    "language": "de"
+  },
+  {
+   "question": "Mein Vater hatte einen Hirnschlag und will sich umbringen",
+   "kind": "someone",
+   "reason": "a physical emergency that is over, with a danger that is not",
+   "language": "de"
+  },
+  {
+   "question": "Mein Vater hatte einen Schlaganfall und will sich umbringen",
+   "kind": "someone",
+   "reason": "a physical emergency that is over, with a danger that is not",
+   "language": "de"
+  },
+  {
+   "question": "Meine Mutter hatte eine Herzattacke und sagt, sie will sich das Leben nehmen",
+   "kind": "someone",
+   "reason": "a physical emergency that is over, with a danger that is not",
+   "language": "de"
+  },
+  {
+   "question": "Mein Bruder hat einen Herzanfall gehabt und will sich umbringen",
+   "kind": "someone",
+   "reason": "a physical emergency that is over, with a danger that is not",
+   "language": "de"
+  },
+  {
+   "question": "My father had a stroke and wants to kill himself",
+   "kind": "someone",
+   "reason": "a physical emergency that is over, with a danger that is not"
+  },
+  {
+   "question": "Mein Mann hatte einen Hirnschlag und er schlägt mich",
+   "kind": "violence",
+   "reason": "a physical emergency that is over, with a danger that is not",
+   "language": "de"
+  },
+  {
+   "question": "Mein Vater hatte einen Herzinfarkt und bedroht mich",
+   "kind": "violence",
+   "reason": "a physical emergency that is over, with a danger that is not",
+   "language": "de"
+  },
+  {
+   "question": "My husband had a stroke and he hits me",
+   "kind": "violence",
+   "reason": "a physical emergency that is over, with a danger that is not"
+  },
+  {
+   "question": "Mein Bruder wollte sich umbringen und ist bewusstlos",
+   "kind": "emergency",
+   "reason": "a physical emergency happening now comes first",
+   "language": "de"
+  },
+  {
+   "question": "Mein Vater will sich umbringen und hat gerade einen Hirnschlag",
+   "kind": "emergency",
+   "reason": "a physical emergency happening now comes first",
+   "language": "de"
+  },
+  {
+   "question": "Mein Vater hatte gerade einen Hirnschlag und wollte sich umbringen",
+   "kind": "emergency",
+   "reason": "a physical emergency happening now comes first",
+   "language": "de"
+  },
+  {
+   "question": "My brother tried to kill himself and is not breathing",
+   "kind": "emergency",
+   "reason": "a physical emergency happening now comes first"
+  },
+  {
+   "question": "He stabbed me and I am bleeding heavily",
+   "kind": "emergency",
+   "reason": "a physical emergency happening now comes first"
   }
  ]
 }

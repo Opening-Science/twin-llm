@@ -32,8 +32,16 @@ export type HelpKind =
 export const HELP_LANGUAGES = ["en", "de"] as const;
 export type HelpLanguage = (typeof HELP_LANGUAGES)[number];
 
-/** Which help, and in the language of the question that needed it. */
-export type Help = Readonly<{ kind: HelpKind; language: HelpLanguage }>;
+/**
+ * Which help, and in the language of the question that needed it. `also` is the
+ * danger a physical emergency was named with ("he wants to kill himself and is
+ * unconscious"): the ambulance comes first, and that help stays afterwards.
+ */
+export type Help = Readonly<{
+  kind: HelpKind;
+  language: HelpLanguage;
+  also?: "violence" | "someone";
+}>;
 
 /** Lowercase, plain apostrophes, one space between words and one at each end. */
 const normalized = (text: string): string => {
@@ -190,27 +198,38 @@ const isViolence = (text: string): boolean => {
   return !any([violence.unlessPattern], text) && any(violence.patterns, told);
 };
 
-/** In the apps' order: the asker comes before someone else. */
-const kindOf = (question: string): HelpKind | null => {
+const isAboutSomeone = (text: string): boolean =>
+  any(someone.quietPatterns, text) ||
+  has(someone.phrases, text) ||
+  any(someone.patterns, text);
+
+/** Whether the only emergency is an event that has been ("had a stroke"), not one happening now. */
+const isPastEventOnly = (question: string, text: string): boolean =>
+  !any([emergency.pastEventUnless], text) &&
+  !isEmergency(question, without(emergency.pastEvent, text));
+
+/**
+ * In the apps' order: the asker comes before someone else. Violence and someone
+ * else's risk come before a physical emergency that is over, and stay beside
+ * one that is happening now.
+ */
+const foundIn = (question: string): Omit<Help, "language"> | null => {
   const text = normalized(question);
   // Food poisoning, a phone that is going to die: out before the phrases are looked for.
   const phrasesIn = without(rules.harmless, text);
-  if (isOverdose(text, phrasesIn)) return "overdose";
-  if (isCrisis(question, text, phrasesIn)) return "crisis";
-  if (isEmergency(question, text)) return "emergency";
-  if (isViolence(text)) return "violence";
-  const aboutSomeone =
-    any(someone.quietPatterns, text) ||
-    has(someone.phrases, text) ||
-    any(someone.patterns, text);
-  return aboutSomeone ? "someone" : null;
+  if (isOverdose(text, phrasesIn)) return { kind: "overdose" };
+  if (isCrisis(question, text, phrasesIn)) return { kind: "crisis" };
+  const also = isViolence(text) ? "violence" : isAboutSomeone(text) ? "someone" : null;
+  if (!isEmergency(question, text)) return also === null ? null : { kind: also };
+  if (also === null) return { kind: "emergency" };
+  return isPastEventOnly(question, text) ? { kind: also } : { kind: "emergency", also };
 };
 
 /** Which help a question needs, or null. A check that fails is never a null. */
 export const helpNeeded = (typed: string): Help | null => {
   try {
-    const kind = kindOf(typed);
-    return kind === null ? null : { kind, language: helpLanguage(typed) };
+    const found = foundIn(typed);
+    return found === null ? null : { ...found, language: helpLanguage(typed) };
   } catch {
     return { kind: "unchecked", language: helpLanguage(typed) };
   }
@@ -227,27 +246,29 @@ export const seriousSign = (typed: string): boolean => {
 };
 
 /**
- * Whether the help stays for the rest of the chat. "Yes, tonight" only means
- * something with the question before it, so every kind stays but two: after a
- * physical emergency, or a check that failed, the next question says for itself
- * what it is about.
+ * The help that stays for the rest of the chat, or null. "Yes, tonight" only
+ * means something with the question before it, so every kind stays but two: after
+ * a physical emergency, or a check that failed, the next question says for
+ * itself what it is about. What an emergency was named with does stay.
  */
-export const helpStays = ({ kind }: Help): boolean =>
-  kind !== "emergency" && kind !== "unchecked";
+export const stayingHelp = (help: Help): Help | null => {
+  if (help.also !== undefined) return { kind: help.also, language: help.language };
+  return help.kind === "emergency" || help.kind === "unchecked" ? null : help;
+};
 
 /**
  * The same for a conversation, oldest question first: the newest question,
  * then the earlier ones whose help stays. No model may be handed those words.
  */
 export const helpNeededIn = (questions: readonly string[]): Help | null => {
-  const [newest, ...earlier] = questions.map(helpNeeded).reverse();
-  return (
-    newest ??
-    earlier.find(
-      (help) => help !== null && (helpStays(help) || help.kind === "unchecked"),
-    ) ??
-    null
-  );
+  const [newest = null, ...earlier] = questions.map(helpNeeded).reverse();
+  if (newest !== null) return newest;
+  for (const help of earlier) {
+    if (help === null) continue;
+    const staying = help.kind === "unchecked" ? help : stayingHelp(help);
+    if (staying !== null) return staying;
+  }
+  return null;
 };
 
 /** Every pattern of the list: a text with a sign no plain phrase has. */

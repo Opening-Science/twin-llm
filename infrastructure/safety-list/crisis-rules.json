@@ -282,6 +282,8 @@
       "ever"
     ],
     "justHad": "\\b(had\\s+an?\\s+(\\S+\\s+)?(heart\\s+attack|stroke|seizure|fit)|passed\\s+out|fainted|collapsed|stopped\\s+breathing|hatte\\s+einen\\s+(\\S+\\s+)?(herzinfarkt|(schlaganfall|hirnschlag|herzanfall|herzattacke)|anfall)|ohnmächtig|bewusstlos|svenut(o|a)|évanouie?|inconsciente?)\\b",
+    "pastEvent": "\\b(had|has\\s+had|suffered|survived)\\s+(an?|another)\\s+(\\S+\\s+)?(heart\\s+attack|stroke|cardiac\\s+arrest|seizure)\\b|\\bhatte\\s+(\\S+\\s+){0,5}?(herzinfarkt|herzstillstand|schlaganfall|hirnschlag|herzanfall|herzattacke|krampfanfall|epileptischen\\s+anfall)\\b|\\bhat\\s+(\\S+\\s+){0,5}?(herzinfarkt|herzstillstand|schlaganfall|hirnschlag|herzanfall|herzattacke|krampfanfall|epileptischen\\s+anfall)\\s+gehabt\\b",
+    "pastEventUnless": "\\b(just|now|again|think\\s+(\\S+\\s+){1,3}?(had|suffered)|(minutes?|hours?)\\s+ago|ambulance|gerade|eben|jetzt|soeben|wieder|glaube?\\s+(\\S+\\s+){1,3}?(hat|hatte)|vor\\s+(\\S+\\s+)?(minuten?|stunden?)|krankenwagen|ambulanz)\\b",
     "patterns": [
       "\\b(zusammengebrochen|umgekippt|krampft|leblos)\\b|\\breagiert\\s+(\\S+\\s+)?nicht\\b|\\b(gesicht|mundwinkel)\\s+(\\S+\\s+)?hängt\\b|\\b(krieg|kriege|bechum|bechumm|überchum)\\s+(kei|ke)\\s+luft\\b|\\bschnuuf(et|t)\\s+(nöd|nid|nümm|nüme)\\b|\\bhet\\s+(\\S+\\s+)?en\\s+(herzinfarkt|(schlaganfall|hirnschlag|herzanfall|herzattacke)|schlagaafall)\\b",
       "\\b(s'est\\s+effondrée?|évanouie?|convulse|bouge\\s+plus)\\b|\\b(bouche|visage)\\s+(\\S+\\s+){1,2}(tordue?|tombée?|affaissée?|paralysée?)\\b|\\b(de\\s+faire|fait)\\s+une?\\s+(avc|infarctus|crise\\s+(cardiaque|d'épilepsie))\\b",
