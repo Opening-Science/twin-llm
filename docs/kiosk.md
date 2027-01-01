@@ -121,7 +121,9 @@ When one question names an emergency and another danger, both helps are shown an
 ambulance first.
 
 The help is read aloud like an answer and stays for two minutes, or until the next press or
-question. The twin does not turn, and the screen does not repeat the person's words, since others in
+question. That press only closes the help: it does not start the day or move it on. A small line
+under the help says so, in the help's language, and is not read aloud; during the day it stands in
+for "Press anywhere for the next moment." The twin does not turn, and the screen does not repeat the person's words, since others in
 the room can read it. A plain "help" gets the numbers to call too. A list cannot
 catch everything, so someone should always be at the stand.
 

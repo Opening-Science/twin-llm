@@ -1,3 +1,5 @@
+import type { SpeechLanguage } from "@/infrastructure/speech/contract";
+
 /**
  * The kiosk's session, as a reducer over presses and clock ticks. Pure, so
  * every path back to the attract loop is tested.
@@ -57,4 +59,54 @@ export const kioskSession = (
     case "tick":
       return event.nowMs - session.lastPressMs >= IDLE_RESET_MS ? ATTRACT : session;
   }
+};
+
+/**
+ * The session, and the help a call for help put over it (`kiosk-voice.tsx`):
+ * the language it is shown in, or null. `closed` counts the presses that
+ * closed one, so the voice knows to take its help down.
+ */
+export type KioskState = Readonly<{
+  session: KioskSession;
+  help: SpeechLanguage | null;
+  closed: number;
+}>;
+
+export type KioskStateEvent =
+  KioskEvent | Readonly<{ type: "help"; language: SpeechLanguage | null }>;
+
+export const KIOSK_START_STATE: KioskState = Object.freeze({
+  session: ATTRACT,
+  help: null,
+  closed: 0,
+});
+
+/**
+ * `kioskSession` with the help over it. While help is up, a press or a step
+ * back only closes it: the day neither starts nor moves, so the next person
+ * finds the screen as it was. Going back to the start takes the help along.
+ */
+export const kioskState = (
+  state: KioskState,
+  event: KioskStateEvent,
+  beatCount: number,
+): KioskState => {
+  if (event.type === "help") {
+    return state.help === event.language ? state : { ...state, help: event.language };
+  }
+  if (state.help !== null && (event.type === "press" || event.type === "back")) {
+    // The press still counts as one for the idle time.
+    const session = kioskSession(
+      state.session,
+      { type: "voice", nowMs: event.nowMs },
+      beatCount,
+    );
+    return { session, help: null, closed: state.closed + 1 };
+  }
+  const session = kioskSession(state.session, event, beatCount);
+  const ended =
+    event.type === "reset" ||
+    (state.session.phase === "day" && session.phase === "attract");
+  if (session === state.session && !(ended && state.help !== null)) return state;
+  return { ...state, session, help: ended ? null : state.help };
 };

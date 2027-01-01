@@ -1,3 +1,4 @@
+import type { SpeechLanguage } from "@/infrastructure/speech/contract";
 import { ATLASES, type AtlasId } from "@/packages/anatomy/manifest";
 
 import { kioskFullBodyVessels } from "./kiosk-atlas";
@@ -120,6 +121,16 @@ export const demoBodyCredit = (bake: DemoBake): string =>
 
 /** Beside the microphone before anything is heard (#616). */
 export const KIOSK_VOICE_HINT = "Hold the microphone and speak.";
+
+/**
+ * Small, under the help for someone who may be in danger: how the next person
+ * goes on. Shown in the help's language and never read aloud. A press then
+ * only closes the help (`kioskState`).
+ */
+export const KIOSK_CLOSE_HELP: Readonly<Record<SpeechLanguage, string>> = {
+  en: "If you'd like to ask about something else, press anywhere to close this help.",
+  de: "Wenn Sie etwas anderes fragen möchten, schließen Sie diese Hilfe mit einem Druck auf den Bildschirm.",
+};
 
 /**
  * What the speech service wrote down, shown until the next question. The

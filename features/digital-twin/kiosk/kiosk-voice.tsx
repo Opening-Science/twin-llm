@@ -15,6 +15,7 @@ import { WAKE_WORD_SOURCE, type WakeWordId } from "@/packages/wake-word/manifest
 
 import type { KioskReply } from "./kiosk-answer";
 import {
+  KIOSK_CLOSE_HELP,
   KIOSK_VOICE_HINT,
   KIOSK_WAKE_ASK,
   KIOSK_WAKE_NOTE,
@@ -116,6 +117,18 @@ export const useWakeWord = (
   );
 };
 
+/** Where to call, whose numbers they are, and how the next person goes on. */
+export const KioskHelp = ({
+  text,
+  language,
+}: Readonly<{ text: string; language: SpeechLanguage }>) => (
+  <div className="kiosk-urgent" role="alert" lang={language}>
+    <p>{text}</p>
+    <p className="kiosk-urgent-note">{helpLabels(language).swissNumbers}</p>
+    <p className="kiosk-urgent-note">{KIOSK_CLOSE_HELP[language]}</p>
+  </div>
+);
+
 export const KioskVoice = ({
   moment,
   onActivity,
@@ -123,6 +136,8 @@ export const KioskVoice = ({
   answerFor,
   wakeWord = null,
   onEngaged,
+  onHelp,
+  helpClosed = 0,
 }: Readonly<{
   /** The beat on screen (null in the attract loop): a new one clears what was heard. */
   moment: number | null;
@@ -135,6 +150,10 @@ export const KioskVoice = ({
   wakeWord?: WakeWord | null;
   /** Whether voice has the screen now (a question, an answer), so the start call can step back. */
   onEngaged?: (engaged: boolean) => void;
+  /** The language help is on screen in, or null, so the screen's next press only closes it. */
+  onHelp?: (language: SpeechLanguage | null) => void;
+  /** How many presses have closed help: one more takes it down here. */
+  helpClosed?: number;
 }>) => {
   const [language, setLanguage] = useState<SpeechLanguage>(() =>
     defaultVoiceLanguage(navigator.languages),
@@ -143,6 +162,8 @@ export const KioskVoice = ({
     text: string;
     answer: string | null;
     urgent: boolean;
+    /** The language it was answered in, whatever is picked afterwards. */
+    language: SpeechLanguage;
   }> | null>(null);
   const [turn, setTurn] = useState(0);
   const player = useKioskPlayer();
@@ -153,8 +174,13 @@ export const KioskVoice = ({
     setShownMoment(moment);
     setHeard(null);
   }
-  // The twin moved on, so the answer being read for the last beat stops too.
-  useEffect(() => stop, [moment, stop]);
+  const [shownClosed, setShownClosed] = useState(helpClosed);
+  if (shownClosed !== helpClosed) {
+    setShownClosed(helpClosed);
+    setHeard(null);
+  }
+  // The twin moved on or the help was closed, so what is being read stops too.
+  useEffect(() => stop, [moment, helpClosed, stop]);
 
   /** A question written down, by a hold or after the wake word. */
   const answerHeard = (next: KioskHeard) => {
@@ -162,7 +188,7 @@ export const KioskVoice = ({
     const id = `kiosk:${turn + 1}`;
     setTurn(turn + 1);
     const urgent = answer?.key.kind === "urgent";
-    setHeard({ text: next.text, answer: answer?.text ?? null, urgent });
+    setHeard({ text: next.text, answer: answer?.text ?? null, urgent, language });
     onActivity();
     if (!urgent) onHeard?.(next.text);
     if (answer !== null) player.speak(id, answer, language);
@@ -227,6 +253,9 @@ export const KioskVoice = ({
     onEngaged?.(engaged);
   }, [engaged, onEngaged]);
   useEffect(() => () => onEngaged?.(false), [onEngaged]);
+  const helpLanguage = heard?.urgent ? heard.language : null;
+  useEffect(() => onHelp?.(helpLanguage), [helpLanguage, onHelp]);
+  useEffect(() => () => onHelp?.(null), [onHelp]);
   // In the attract loop nothing moves the twin on, so what was heard steps
   // back by itself once the answer has been read, and the call comes back.
   useEffect(() => {
@@ -242,13 +271,17 @@ export const KioskVoice = ({
     return () => clearTimeout(timer);
   }, [moment, wakePhase, speaking, heard, urgent, wakeProblem]);
   // While a day plays, a visit ends after a minute with no press. Help counts
-  // as activity until its time is up, so it is not cleared while being read.
+  // as activity until its time is up, so it is not cleared while being read,
+  // and then goes.
   useEffect(() => {
     if (!urgent || moment === null) return;
     const from = Date.now();
     const timer = setInterval(() => {
       if (Date.now() - from < KIOSK_HELP_HOLD_MS) onActivity();
-      else clearInterval(timer);
+      else {
+        clearInterval(timer);
+        setHeard(null);
+      }
     }, KIOSK_HELP_ACTIVITY_MS);
     return () => clearInterval(timer);
   }, [urgent, moment, turn, onActivity]);
@@ -276,12 +309,9 @@ export const KioskVoice = ({
       )}
       {wakePhase === "idle" && heard?.answer ? (
         urgent ? (
-          <div className="kiosk-urgent" role="alert" lang={language}>
-            <p>{heard.answer}</p>
-            <p className="kiosk-urgent-note">{helpLabels(language).swissNumbers}</p>
-          </div>
+          <KioskHelp text={heard.answer} language={heard.language} />
         ) : (
-          <p className="kiosk-heard-shows" lang={language}>
+          <p className="kiosk-heard-shows" lang={heard.language}>
             {heard.answer}
           </p>
         )
