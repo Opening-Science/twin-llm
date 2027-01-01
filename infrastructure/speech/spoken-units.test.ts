@@ -71,7 +71,7 @@ describe("spokenUnits", () => {
   test("a time that may be a length keeps its digits", () => {
     for (const text of [
       "Deep sleep: 01:12",
-      "Slept 07:30",
+      "You slept 07:30",
       "REM went from 00:42 to 01:12.",
       "Sleep stayed at 07:10.",
       "Your average was around 06:50.",
@@ -80,6 +80,9 @@ describe("spokenUnits", () => {
     ]) {
       expect(spokenUnits(text, "en")).toBe(text);
     }
+    expect(spokenUnits("Your pulse was lowest at 03:00", "en")).toBe(
+      "Your pulse was lowest at 3 AM",
+    );
     expect(spokenUnits("Deep sleep: 01:12. Lowest heart rate at 03:00.", "en")).toBe(
       "Deep sleep: 01:12. Lowest heart rate at 3 AM.",
     );
