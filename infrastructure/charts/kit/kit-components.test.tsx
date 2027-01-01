@@ -1866,3 +1866,26 @@ describe("C20 trend tile", () => {
     }
   });
 });
+
+// A big number in an area's colour read as a verdict (a red "62 bpm" beside
+// "Usual 54"), so the number is in the text colour and the colour stays on
+// the dot, in every area.
+describe("hero numbers", () => {
+  test.each(["heart", "sleep", "activity", "readiness"] as const)(
+    "%s: the number is in the text colour, the dot in the area's",
+    (category) => {
+      const out = html(
+        <ComparisonPair
+          category={category}
+          today={{ label: "Last night", value: "62", unit: "bpm" }}
+          reference={{ label: "Usual", value: "54", unit: "bpm" }}
+        />,
+      );
+      expect(out).toMatch(
+        /class="[^"]*font-mono font-bold[^"]*text-foreground[^"]*"><span>62<\/span>/,
+      );
+      expect(out).not.toMatch(/font-bold[^"]*text-(area|chart)-[^"]*"><span>62/);
+      expect(out).toMatch(/rounded-full bg-current text-(area|chart)-/);
+    },
+  );
+});

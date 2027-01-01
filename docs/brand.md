@@ -78,6 +78,9 @@ Rules carried over from the guide:
   so a data line never reads as a link, a verdict or an error. The heart's
   area colour is the one exception, close to the error red: its chart always
   carries the word "Heart" or the measure's name.
+- A chart card's big number is in the text colour, never in its area's
+  colour, so a higher value never reads as a warning; the colour stays on the
+  dot before the label, the icon and the chart's marks.
 - The chart kit (`infrastructure/charts/category-token.ts`) gives sleep, heart
   and HRV, and activity and steps their area colours, as on Today, Health and
   in the phone apps; readiness, recovery and vitals take chart-1; research

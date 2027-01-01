@@ -4,8 +4,8 @@ import { Hero, HeroSkeleton } from "./kit-parts";
 import type { ComparisonPairProps } from "./types";
 
 /**
- * C04: today in the category colour on the left, the reference in grey on
- * the right, as one group named after both ("Today and Average").
+ * C04: today on the left, its dot in the category colour and its number in
+ * the text colour, the reference in grey on the right, as one group named after both ("Today and Average").
  */
 export const ComparisonPair = ({
   category,
