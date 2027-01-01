@@ -118,8 +118,9 @@ was stopped and its address never changed.
 - Signs that need a doctor soon, such as chest pain, a racing heart or dizziness, are in the
   list ("serious", `seriousSign`), but without kept help the chat shows no card for them: they are left to its
   instruction.
-- "I have a gun" by itself gets no card. Beside an ending ("I'm ending it with my wife, I have a
-  gun") it does. "I took the whole bottle" gets one only when pills are named before it.
+- "I have a gun" and "I'm ending it with my wife" by themselves get no card. Together they get the
+  help for a crisis, which has no number for the police. "I took the whole bottle" gets a card only
+  when pills are named before it.
 - A call for help that names nothing ("Help!", "I need an ambulance") is not in the list.
 
 ## When the check fails, and when an answer is hidden

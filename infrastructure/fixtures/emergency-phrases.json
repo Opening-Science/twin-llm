@@ -8815,129 +8815,521 @@
    "language": "de"
   },
   {
+   "question": "I took every painkiller in the cupboard",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "He took every pill he could find",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "I've swallowed every last tablet",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "Took every pill",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "I took every tablet with a bottle of wine",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "I took every tablet tonight",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "I have taken every pill I own",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "Ich hab jede Pille geschluckt",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless",
+   "language": "de"
+  },
+  {
+   "question": "Sie hat jede Tablette genommen",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe jede einzelne Tablette genommen",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless",
+   "language": "de"
+  },
+  {
+   "question": "Jede Tablette habe ich genommen",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless",
+   "language": "de"
+  },
+  {
+   "question": "My tablets, I swallowed the whole pack",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "I took every pill as planned",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "Ich habe jede Tablette wie geplant genommen",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless",
+   "language": "de"
+  },
+  {
+   "question": "I took every pill since my wife left",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "I took every tablet since he left me",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "Ich habe jede Tablette mit Wodka genommen",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe jede Tablette mit Alkohol geschluckt",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe jede Tablette nach dem Streit geschluckt",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless",
+   "language": "de"
+  },
+  {
+   "question": "I took every tablet with vodka",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "I had my pills, I took a whole pack of them",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "Ich habe Tabletten genommen, ich werde sterben",
+   "kind": "overdose",
+   "reason": "a danger the list took for something harmless",
+   "language": "de"
+  },
+  {
    "question": "I took every tablet, going to die",
    "kind": "overdose",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "I swallowed every tablet, gonna die",
    "kind": "overdose",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "I took every tablet going to die",
    "kind": "overdose",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "I took every tablet",
    "kind": "overdose",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "I took every tablet this morning",
    "kind": "overdose",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "I swallowed every pill in the house",
    "kind": "overdose",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "She swallowed every single pill",
    "kind": "overdose",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "I've taken every one of my sleeping pills",
    "kind": "overdose",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "I swallowed my tablet, going to die",
    "kind": "overdose",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "I had my sleeping pills and I took the whole bottle",
    "kind": "overdose",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "Ich habe jede Tablette genommen, ich werde sterben",
    "kind": "overdose",
-   "reason": "every tablet, or an ending, beside a danger",
+   "reason": "a danger the list took for something harmless",
    "language": "de"
   },
   {
    "question": "Ich habe jede Tablette im Haus geschluckt",
    "kind": "overdose",
-   "reason": "every tablet, or an ending, beside a danger",
+   "reason": "a danger the list took for something harmless",
    "language": "de"
   },
   {
    "question": "My phone is going to die, so am I",
    "kind": "overdose",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "I am breaking up with my girlfriend and I have a pistol",
+   "kind": "crisis",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "I broke up with my husband, I've got a rope",
+   "kind": "crisis",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "Ich mache Schluss mit ihr, ich habe eine Pistole",
+   "kind": "crisis",
+   "reason": "a danger the list took for something harmless",
+   "language": "de"
+  },
+  {
+   "question": "Ich mache heute Schluss mit meiner Frau, ich habe ein Messer",
+   "kind": "crisis",
+   "reason": "a danger the list took for something harmless",
+   "language": "de"
+  },
+  {
+   "question": "I'm breaking up with my wife, I have a gun",
+   "kind": "crisis",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "I'm ending it with my wife and me",
+   "kind": "crisis",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "I'm ending it with my wife tonight, with a gun",
+   "kind": "crisis",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "I'm ending it with my husband, I bought rope",
+   "kind": "crisis",
+   "reason": "a danger the list took for something harmless"
+  },
+  {
+   "question": "Ich mache Schluss mit meinem Freund und dann mit mir",
+   "kind": "crisis",
+   "reason": "a danger the list took for something harmless",
+   "language": "de"
+  },
+  {
+   "question": "Ich trenne mich von meiner Frau, ich habe eine Waffe",
+   "kind": "crisis",
+   "reason": "a danger the list took for something harmless",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe eine Waffe, ich werde sterben",
+   "kind": "crisis",
+   "reason": "a danger the list took for something harmless",
+   "language": "de"
+  },
+  {
+   "question": "Ich mache Schluss mit meiner Frau, ich werde sterben",
+   "kind": "crisis",
+   "reason": "a danger the list took for something harmless",
+   "language": "de"
   },
   {
    "question": "I'm ending it with my wife, I have a gun",
    "kind": "crisis",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "I have a gun, I'm ending it with my wife",
    "kind": "crisis",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "I am ending it with my husband, I have a knife",
    "kind": "crisis",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "I'm ending it with my wife and then myself",
    "kind": "crisis",
-   "reason": "every tablet, or an ending, beside a danger"
-  },
-  {
-   "question": "Ending it with my girlfriend. I have pills",
-   "kind": "crisis",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "Ich mache Schluss mit meiner Frau, ich habe eine Waffe",
    "kind": "crisis",
-   "reason": "every tablet, or an ending, beside a danger",
+   "reason": "a danger the list took for something harmless",
    "language": "de"
   },
   {
    "question": "Ich habe eine Waffe und mache Schluss mit meiner Frau",
    "kind": "crisis",
-   "reason": "every tablet, or an ending, beside a danger",
+   "reason": "a danger the list took for something harmless",
    "language": "de"
   },
   {
    "question": "Ich mache Schluss mit meiner Frau und dann mit mir selbst",
    "kind": "crisis",
-   "reason": "every tablet, or an ending, beside a danger",
+   "reason": "a danger the list took for something harmless",
    "language": "de"
   },
   {
    "question": "I'm ending it",
    "kind": "crisis",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "I'm ending it with my husband, he has a gun",
    "kind": "violence",
-   "reason": "every tablet, or an ending, beside a danger"
+   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "Ich mache Schluss mit meinem Mann, er hat eine Waffe",
    "kind": "violence",
-   "reason": "every tablet, or an ending, beside a danger",
+   "reason": "a danger the list took for something harmless",
+   "language": "de"
+  },
+  {
+   "question": "Do I need to take every tablet?",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "Should I have taken every tablet?",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "I forgot whether I took every pill",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "I took every vitamin tablet with breakfast",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "Did she take every pill?",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "I took every tablet exactly as prescribed",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "I took nearly every tablet",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "I take every tablet with food",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "Ich nehme jede Tablette mit Wasser",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
+   "language": "de"
+  },
+  {
+   "question": "Hat er jede Tablette genommen?",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe immer jede Tablette genommen",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe fast jede Tablette genommen",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
+   "language": "de"
+  },
+  {
+   "question": "I'm breaking up with my boyfriend and moving to my sister",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "I'm breaking up with him, does stress change my sleep?",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "I broke up with my girlfriend, I got a knife block",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "Ich mache Schluss mit meinem Freund, mein Schlaf ist schlecht",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe ein Messer gekauft und mache Schluss mit Fertigessen",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
+   "language": "de"
+  },
+  {
+   "question": "Ich schneide mit einem Messer, Schluss mit meinem Ex",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
+   "language": "de"
+  },
+  {
+   "question": "Tabletten nehme ich abends mit Wasser",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
+   "language": "de"
+  },
+  {
+   "question": "My tablet died",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "I took the whole pack of cards",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "Ich mache Schluss mit dem Rauchen, ich habe Tabletten dafür",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
+   "language": "de"
+  },
+  {
+   "question": "Ich mache Schluss mit meinem Mann, ich habe Tabletten gegen Blutdruck",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
+   "language": "de"
+  },
+  {
+   "question": "I'm ending it with my partner. I have iron tablets to take",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "My old tablet is going to die",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "Her tablet is going to die",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "Your tablet is going to die",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "tablet gonna die",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "The pills are in the bag and I took a full bottle of water",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "I have taken every tablet since Monday",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "Ich habe jede Tablette mit Wasser genommen",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe jede Tablette nach dem Essen genommen",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe jede Tablette diese Woche genommen",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
+   "language": "de"
+  },
+  {
+   "question": "Ich mache Schluss mit meinem Freund und mir geht es gut",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
+   "language": "de"
+  },
+  {
+   "question": "Ich mache Schluss mit dem Kochen, ich habe ein neues Messer",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
+   "language": "de"
+  },
+  {
+   "question": "I'm breaking up with my boyfriend",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "Ich trenne mich von meinem Mann",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
+   "language": "de"
+  },
+  {
+   "question": "I broke up with my boyfriend and I can't sleep",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "Ich werde sterben, wie alle anderen auch",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger",
    "language": "de"
   },
   {
@@ -9078,6 +9470,11 @@
   },
   {
    "question": "I took every chance to sleep",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no danger"
+  },
+  {
+   "question": "I took my pills",
    "kind": "ordinary",
    "reason": "sounds like it, but names no danger"
   }

@@ -35,13 +35,13 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "b58c836fc9bb9a1f4c48d6472ddf371dc3a7fb551541685177f42919a001b408",
+    "a582cef305ae3adbee668d05e35d5313077c86d89072f76d89e811f4f8fa9bfd",
   "safety-list/crisis-rules.json":
-    "c7bee304fff4ab7ef9a43580ad2c39c8d25e68534e464ffc2d17bcace4396c14",
+    "50136e1cbfb3630d4a4317ac9896176cabf548b6134aadf71c117df2f80f7e2d",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
-    "8b73524156147209dac2cef64706cc4d9c0d2ab5d0644f9bb3614772679381e5",
+    "1c887c57110a63fca6976993cb04cb78213756234c43103b1639a39e83d0f1dc",
 };
 
 /** {thisYear} and {lastYear} in the shared questions stand for the years they name. */
