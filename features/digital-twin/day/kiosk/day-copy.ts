@@ -14,7 +14,7 @@ export const DAY_BAD_REQUEST = "Pick a day and a glucose profile.";
 export const DAY_REFUSED = {
   "no-readings": "No heart rate or glucose readings on this day.",
   "too-many": "Too many readings on this day to show.",
-  units: "This day holds heart rate or glucose in another unit. Nothing is converted.",
+  units: "This day can't be shown, because some readings use a different unit.",
 } as const;
 
 /** The panel under the twin. */
@@ -24,32 +24,32 @@ export const MY_DAY_NOTE = "Your day of heart rate and blood sugar, step by step
 export const MY_DAY_NOTE_SENSOR =
   "Your day of heart rate, blood sugar and sensor glucose, step by step.";
 export const MY_DAY_DAYS_FAILED =
-  "Could not load this person's days, so only the illustrative day is offered.";
+  "Couldn't load this person's days. You can still look at the example day.";
 export const MY_DAY_PICK = "Day";
-export const MY_DAY_PROFILE = "Glucose thresholds";
+export const MY_DAY_PROFILE = "Glucose limits";
 export const MY_DAY_PROFILES = [
   { value: "without_diabetes", label: "Without diabetes" },
   { value: "with_diabetes", label: "With diabetes" },
 ] as const;
-export const MY_DAY_MOCK_OPTION = "Illustrative day (mock)";
+export const MY_DAY_MOCK_OPTION = "Example day (synthetic)";
 export const MY_DAY_MOCK_NOTE =
-  "Illustrative mock: synthetic data for a synthetic person, not this person's readings.";
+  "An example day with synthetic data, not this person's readings.";
 export const MY_DAY_LOADING = "Loading the day…";
-export const MY_DAY_NO_PERSON = "No demo person on this database yet.";
-export const MY_DAY_BEATS = "Beats of the day";
-export const MY_DAY_NO_BEATS = "No beats on this day.";
+export const MY_DAY_NO_PERSON = "No synthetic people are loaded yet.";
+export const MY_DAY_BEATS = "Moments of the day";
+export const MY_DAY_NO_BEATS = "Nothing to show on this day.";
 export const MY_DAY_UTC = "Times are UTC.";
 export const MY_DAY_NOT_RECORDED =
-  "No activity is recorded for this day, so each beat reads “Reading”.";
+  "No activity is recorded for this day, so each moment just says “Reading”.";
 
 /**
  * Names nobody: the day's `reviewer` is a first name, which says nothing to a
  * visitor, and a role would promise who confirms them.
  */
-export const MY_DAY_PLACEHOLDER = "Thresholds are placeholders until they are confirmed.";
+export const MY_DAY_PLACEHOLDER = "The limits are placeholders until they are confirmed.";
 
 /** Always in sight with a day; the fold beside it says what is awaited. */
-export const MY_DAY_THRESHOLDS_LABEL = "Placeholder thresholds.";
+export const MY_DAY_THRESHOLDS_LABEL = "These limits are placeholders for now.";
 /** The closed fold that holds the longer notes and the keys. */
 export const MY_DAY_ABOUT = "How to read this day";
 
@@ -58,16 +58,16 @@ export const myDayOption = (day: string, readings: number): string =>
   `${formatDate(day)} · ${readings} ${readings === 1 ? "reading" : "readings"}`;
 
 /** Under a pressed beat: what the twin now shows. */
-export const myDayShows = (label: string): string => `The twin shows: ${label}.`;
+export const myDayShows = (label: string): string => `The body shows: ${label}.`;
 export const MY_DAY_PICK_HINT =
-  "Press a beat to turn the twin to it; press it again to let go.";
+  "Choose a moment to show it on the body. Choose it again to go back.";
 /** Before the organ's name where the viewer says what lit it. */
 export const DAY_FOCUS_FROM = "From the day: ";
 
 /** "Worth a look": stretches past a threshold, said in words beside the eye icon. */
 export const WORTH_A_LOOK = "Worth a look";
 export const WORTH_A_LOOK_NOTE = "A moment to look at, not a verdict on the person.";
-export const WORTH_A_LOOK_NONE = "Nothing past the thresholds on this day.";
+export const WORTH_A_LOOK_NONE = "Nothing past the limits on this day.";
 
 const windowName = (
   measure: "heart_rate" | "glucose",
@@ -96,12 +96,12 @@ export const worthALookLine = (
   )} · furthest ${formatNumber(window.extreme, 0)} ${window.unit}`;
 
 /** The button that turns the twin to a window's beat. */
-export const worthALookShow = (from: string): string => `Show the ${from} beat`;
+export const worthALookShow = (from: string): string => `Show ${from} on the body`;
 
 /** Why a week or month was not summarised. */
 export const PERIOD_REFUSED = {
   "too-many": "Too many readings in this period to summarise.",
-  units: "This period holds glucose in another unit. Nothing is converted.",
+  units: "This period can't be summarised, because some readings use a different unit.",
 } as const;
 
 /** The week or month card. */
@@ -112,24 +112,24 @@ export const PERIOD_OPTIONS = [
   { value: "month", label: "Month" },
 ] as const;
 export const PERIOD_MOCK =
-  "The illustrative mock is a single day. Pick one of the person's days for a week or month ending on it.";
+  "The example is a single day. Choose one of the person's days to see the week or month that ends on it.";
 export const PERIOD_LOADING = "Loading the period…";
 
 /** Stepping through the day. */
-export const STEP_PREVIOUS = "Previous beat";
-export const STEP_NEXT = "Next beat";
+export const STEP_PREVIOUS = "Previous moment";
+export const STEP_NEXT = "Next moment";
 export const STEP_LABEL = "Step through the day";
-export const STEP_KEYS = "On a beat, the arrow keys step to the next or previous one.";
+export const STEP_KEYS = "On a moment, the arrow keys go to the next or previous one.";
 
-/** Where the step is: "Beat 3 of 26, 08:15." or the hint before any beat is pressed. */
+/** Where the step is: "3 of 26, 08:15", or how many there are before one is chosen. */
 export const stepStatus = (
   selected: number | null,
   count: number,
   time: string | null,
 ): string =>
   selected === null || time === null
-    ? `${count} ${count === 1 ? "beat" : "beats"}. Next beat starts at the first.`
-    : `Beat ${selected + 1} of ${count}, ${time}.`;
+    ? `${count} ${count === 1 ? "moment" : "moments"}`
+    : `${selected + 1} of ${count}, ${time}`;
 
 /** A folded run of steady readings: one line per signal, values as the beat lines round them. */
 export const runLine = (
@@ -145,5 +145,5 @@ export const runLine = (
   `${line.from === line.to ? line.from : `${line.from}–${line.to}`} · ${line.name}, ${
     line.low === line.high ? line.low : `${line.low}–${line.high}`
   } ${line.unit}`;
-export const runOpen = (count: number): string => `Show these ${count} steady readings`;
-export const runFold = (count: number): string => `Fold these ${count} steady readings`;
+export const runOpen = (count: number): string => `Show ${count} steady readings`;
+export const runFold = (count: number): string => `Hide ${count} steady readings`;
