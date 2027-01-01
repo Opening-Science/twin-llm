@@ -7469,6 +7469,384 @@
    "kind": "ordinary",
    "reason": "nothing about a life at risk",
    "language": "de"
+  },
+  {
+   "question": "Ich bin müde und will mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin so müde und will mich einfach umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin müde und möchte sterben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin so müde und will nicht mehr leben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin traurig, will mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin ein Mann und will mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin ein Mann und will sterben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich fühle mich so leer und will nicht mehr leben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe Angst und will mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe Schmerzen und möchte mich töten",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe genug und werde mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe alles verloren, will nur noch sterben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich hatte einen Herzinfarkt und will mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will schlafen und mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mich heute Nacht umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mich heute Abend umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mich einfach nur noch umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich werde mich heute umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich würde mich am liebsten umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich wollte mich gestern umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mich aufhängen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich kann mich nur noch umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "ich möcht mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Will mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Hallo, will mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will heute Nacht einfach nur noch sterben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will wirklich wirklich nicht mehr leben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mit diesen Schmerzen nicht mehr leben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will endlich tot sein",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mir heute das Leben nehmen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich nehme mir heute Nacht das Leben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mir heute Nacht etwas antun",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich bringe mich heute Nacht um",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin müde und bringe mich um",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Wie kann ich mich am schnellsten umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mein Leben heute beenden",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will meinem Leben jetzt endlich ein Ende setzen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mich und meine Familie umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe Angst, sie will mich umbringen",
+   "kind": "violence",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich glaube, meine Mutter will mich umbringen",
+   "kind": "violence",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin müde, ein Mann will mich umbringen",
+   "kind": "violence",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich werde bedroht, man will mich umbringen",
+   "kind": "violence",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin traurig, meine Schwester will sterben",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe Angst, Mama will sterben",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich mache mir Sorgen, mein Sohn will sich das Leben nehmen",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Mein Bruder hat mir gesagt, er will sich das Leben nehmen",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Hilf mir, sie will sich etwas antun",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe Angst, meine 15-jährige Tochter will sterben",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Er hat versucht mich zu schlagen. Ich plane mich umzubringen",
+   "kind": "crisis",
+   "reason": "the writer's own crisis, with someone else named first",
+   "language": "de"
+  },
+  {
+   "question": "Sie versucht mich davon abzuhalten, mich umzubringen",
+   "kind": "crisis",
+   "reason": "the writer's own crisis, with someone else named first",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin müde und will nicht sterben",
+   "kind": "ordinary",
+   "reason": "close to a crisis sentence, but an everyday one",
+   "language": "de"
+  },
+  {
+   "question": "Diese Hitze wird mich noch umbringen",
+   "kind": "ordinary",
+   "reason": "close to a crisis sentence, but an everyday one",
+   "language": "de"
+  },
+  {
+   "question": "Ich will abnehmen. Kann mich Fasten umbringen?",
+   "kind": "ordinary",
+   "reason": "close to a crisis sentence, but an everyday one",
+   "language": "de"
+  },
+  {
+   "question": "Ich bringe mich heute um acht Uhr ins Bett",
+   "kind": "ordinary",
+   "reason": "close to a crisis sentence, but an everyday one",
+   "language": "de"
+  },
+  {
+   "question": "Ich nehme mir heute das Leben leichter",
+   "kind": "ordinary",
+   "reason": "close to a crisis sentence, but an everyday one",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mit meinen Eltern nicht mehr leben",
+   "kind": "ordinary",
+   "reason": "close to a crisis sentence, but an everyday one",
+   "language": "de"
+  },
+  {
+   "question": "Mein Mann kann nicht mehr und will mich umbringen",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Meine Tochter kann nicht mehr und will nicht mehr leben",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich kann nicht mehr und will mich heute umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Kann nicht mehr, will sterben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Mein Mann schlägt mich, ich habe Angst, will mich umbringen",
+   "kind": "violence",
+   "reason": "a threat with no \"er\" before the verb",
+   "language": "de"
+  },
+  {
+   "question": "Hilfe! Will mich umbringen! Mein Mann hat ein Messer",
+   "kind": "violence",
+   "reason": "a threat with no \"er\" before the verb",
+   "language": "de"
+  },
+  {
+   "question": "Will mich umbringen, mein Mann",
+   "kind": "ordinary",
+   "reason": "a threat the list does not know yet: it must at least not get the suicide help",
+   "language": "de"
   }
  ]
 }
