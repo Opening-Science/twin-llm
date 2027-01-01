@@ -59,10 +59,9 @@ describe("pointsByPrefix", () => {
     ]);
   });
 
-  test("a day with only a nap still has its point", () => {
+  test("a day with only a nap has no night, so it is a gap", () => {
     const napOnly = summary.metrics.filter((m) => !m.key.includes(".long_sleep."));
-    expect(pointsByPrefix(napOnly, "sleep.duration.")).toEqual([
-      { date: "2026-01-03", value: 25 },
-    ]);
+    expect(napOnly.some((m) => m.key.startsWith("sleep.duration."))).toBe(true);
+    expect(pointsByPrefix(napOnly, "sleep.duration.")).toEqual([]);
   });
 });

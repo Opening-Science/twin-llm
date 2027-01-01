@@ -1,4 +1,8 @@
-import { metricStem, type FormattableMetric } from "@/infrastructure/format-measure";
+import {
+  isMainSleepKey,
+  metricStem,
+  type FormattableMetric,
+} from "@/infrastructure/format-measure";
 import {
   sourceOfMetricKey,
   WEARABLE_SOURCE_LABEL,
@@ -142,7 +146,7 @@ const MAIN_SLEEP = ".long_sleep.";
 /**
  * One vital's dated, correctly unitised, plausible readings, newest day first,
  * from the first source in the vitals table that has any. Sources are not
- * mixed, as in the Biomarkers tab.
+ * mixed, as in the Biomarkers tab. A nap's reading is left out.
  */
 export const vitalSeries = (
   metrics: readonly FormattableMetric[],
@@ -154,6 +158,7 @@ export const vitalSeries = (
       const day = metricDay(metric);
       const value = Number(metric.value);
       if (metricStem(metric.key) !== stem || day === null) return [];
+      if (!isMainSleepKey(metric.key)) return [];
       if (metric.unit === undefined || !UNITS[kind].has(metric.unit)) return [];
       if (!plausible(value, kind)) return [];
       return [{ day, value, source: metricSource(stem), key: metric.key }];
@@ -164,8 +169,8 @@ export const vitalSeries = (
 };
 
 /**
- * One value per day, newest first. A day can hold several sleep periods (a
- * nap and the night): the night's reading wins; without one, the day's mean.
+ * One value per day, newest first. Of several on one day the night's reading
+ * wins; without one, the day's mean.
  * The metric key breaks a remaining tie, so the API's order never matters.
  */
 export const dailyValues = (series: readonly Point[]): readonly Point[] => {

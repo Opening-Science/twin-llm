@@ -15,8 +15,8 @@ export type OuraMetric = Readonly<{
   date?: string;
   unit?: string;
   /**
-   * Oura itself calls this period the night (`long_sleep`). A day with only a
-   * nap has the same key without this; snapshots synced before have none.
+   * This sleep is the day's night, not a nap. Snapshots synced before it was
+   * added have none, and there a day with only a nap is keyed like a night.
    */
   night?: true;
   /** Why this reading was used over another source's for the same day (#464). */

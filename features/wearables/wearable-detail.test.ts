@@ -169,6 +169,29 @@ describe("Oura", () => {
       }),
     });
   });
+
+  test("a day with only a nap is a night without sleep", () => {
+    if (SYNTHETIC_OURA_SLEEP.type !== "sleep") throw new Error("expected sleep");
+    const synthetic = SYNTHETIC_OURA_SLEEP.data;
+    const [first, , nap] = synthetic.data;
+    const bundle = (type: "late_nap" | "sleep") =>
+      buildOuraFhirBundle(
+        [
+          {
+            type: "sleep",
+            data: { ...synthetic, data: [first!, { ...nap!, type }] },
+          },
+        ],
+        { types: ["sleep"], start_date: "2026-01-01", end_date: "2026-01-04" },
+        { subjectKey: SUBJECT, timestamp: "2026-01-05T00:00:00Z" },
+      );
+    for (const type of ["late_nap", "sleep"] as const) {
+      expect(wearableDetail(bundle(type), options({})).nights).toEqual({
+        status: "ok",
+        nights: nights("2026-01-02", { "2026-01-02": { bedtime: 340, asleep: 415 } }),
+      });
+    }
+  });
 });
 
 describe("WHOOP", () => {

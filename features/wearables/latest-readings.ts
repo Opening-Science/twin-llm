@@ -74,9 +74,8 @@ export const latestReadings = (
   // WHOOP writes "unknown" for a row without a date. Such a row sorts after
   // every real day, so it would pass for the newest reading.
   const metrics = summary.metrics.filter((metric) => metricDay(metric) !== null);
-  // Oura names a day's longest period the main sleep, even when that is a nap.
-  // Where it says which periods were nights, only those are read, so a nap
-  // never takes the place of the night before; an older sync can't tell.
+  // An older sync keyed a day's longest period as its night, even a nap. Where
+  // the nights are marked, only those are read; an older sync can't tell.
   const nights = metrics.filter((metric) => "night" in metric && metric.night);
   const ofNights = (prefix: string | undefined) =>
     prefix === undefined ? [] : pointsByPrefix(nights, prefix);

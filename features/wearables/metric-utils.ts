@@ -1,4 +1,8 @@
-import { formatMetricValue, metricLabel } from "@/infrastructure/format-measure";
+import {
+  formatMetricValue,
+  isMainSleepKey,
+  metricLabel,
+} from "@/infrastructure/format-measure";
 import type { OuraMetric, OuraSummary } from "@/infrastructure/oura-types";
 import type { WhoopMetric, WhoopSummary } from "@/infrastructure/whoop-types";
 import type {
@@ -47,19 +51,14 @@ export const pointsByPrefix = (
 ): ChartPoint[] => {
   const points = [...metrics]
     .filter((m) => m.key.startsWith(prefix) && typeof m.value === "number" && m.date)
+    .filter((m) => isMainSleepKey(m.key))
     .sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
-  // One point per day. Oura stores a nap under the same day as the night, and
-  // after it, so the night's main sleep wins; otherwise the later entry does.
-  const isMain = (key: string) => key.includes(".long_sleep.");
-  const byDay = new Map<string, Readonly<{ point: ChartPoint; main: boolean }>>();
-  for (const m of points) {
-    const main = isMain(m.key);
-    if (byDay.get(m.date!)?.main && !main) continue;
-    byDay.set(m.date!, { point: { date: m.date!, value: m.value as number }, main });
-  }
-  return [...byDay.values()]
-    .map(({ point }) => point)
-    .sort((a, b) => a.date.localeCompare(b.date));
+  // One point per day; the later entry wins. Oura stores a nap under the same
+  // day as the night, so naps are left out above: a day with only a nap is a gap.
+  const byDay = new Map(
+    points.map((m) => [m.date!, { date: m.date!, value: m.value as number }]),
+  );
+  return [...byDay.values()];
 };
 
 export const filterMetricsByRange = (

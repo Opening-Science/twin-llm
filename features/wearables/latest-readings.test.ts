@@ -143,15 +143,10 @@ describe("the newest reading of each kind", () => {
       period("2026-12-31", "long_sleep", null),
       period("2027-01-01", "late_nap", 20),
     ]);
-    expect(noLength).toMatchObject([
-      { area: "sleep", short: "0:20", date: "2027-01-01", night: false },
-      { area: "heart", short: "54", date: "2026-12-31" },
-    ]);
-    // Only a nap: shown as sleep, never as a night.
-    expect(read([period("2027-01-01", "late_nap", 20)])[0]).toMatchObject({
-      short: "0:20",
-      night: false,
-    });
+    expect(noLength).toMatchObject([{ area: "heart", short: "54", date: "2026-12-31" }]);
+    expect(noLength).toHaveLength(1);
+    // Only a nap: no night, so no sleep and no heart rate during sleep.
+    expect(read([period("2027-01-01", "late_nap", 20)])).toEqual([]);
   });
 
   test("a tile's line holds the two weeks up to the reading, gaps kept", () => {
