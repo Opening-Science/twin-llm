@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { buildOuraSummary } from "@/features/oura/summary";
+import { buildWhoopSummary } from "@/features/whoop/summary";
 
 import { newestLinkedReadings, latestReadings } from "./latest-readings";
 import type { Summary } from "./metric-utils";
@@ -177,5 +178,35 @@ describe("the newest reading of each kind", () => {
       ]),
     );
     expect(sleep!.days.slice(-3)).toEqual([400, null, 444]);
+  });
+
+  test("a WHOOP row without a date never stands in for the newest day", () => {
+    const sleep = (end: string | null, hours: number) => ({
+      end,
+      nap: false,
+      score: { stage_summary: { total_in_bed_time_milli: hours * 3_600_000 } },
+    });
+    const recovery = (created_at: string | null, resting_heart_rate: number) => ({
+      created_at,
+      score: { resting_heart_rate },
+    });
+    const built = buildWhoopSummary(
+      {
+        recovery: [recovery("2026-12-31T07:00:00Z", 52), recovery(null, 99)],
+        cycles: [],
+        sleep: [sleep("2026-12-31T06:30:00Z", 8), sleep(null, 3)],
+        workouts: [],
+      } as never,
+      { startDate: "2026-12-25", endDate: "2027-01-01" },
+    );
+    // The undated heart rate is really there; the summary itself drops a sleep
+    // without an end.
+    expect(built.metrics.filter(({ date }) => date === "unknown")).toHaveLength(1);
+    const readings = latestReadings("whoop", built);
+    expect(readings).toMatchObject([
+      { area: "sleep", short: "8:00", date: "2026-12-31" },
+      { area: "heart", short: "52", date: "2026-12-31" },
+    ]);
+    expect(readings[1]!.days.filter((value) => value !== null)).toEqual([52]);
   });
 });

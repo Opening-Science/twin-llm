@@ -4,6 +4,7 @@ import {
   formatMeasureCompact,
   formatMeasureNumber,
 } from "@/infrastructure/format-measure";
+import { metricDay } from "@/infrastructure/wearable-provenance";
 
 import { SOURCE_LABEL, type WearableSource } from "./dashboard-headings";
 import type { ChartPoint } from "./interactive-chart";
@@ -70,23 +71,26 @@ export const latestReadings = (
   summary: Summary,
 ): readonly LatestReading[] => {
   const series = SOURCE_SERIES[source];
+  // WHOOP writes "unknown" for a row without a date. Such a row sorts after
+  // every real day, so it would pass for the newest reading.
+  const metrics = summary.metrics.filter((metric) => metricDay(metric) !== null);
   // Oura names a day's longest period the main sleep, even when that is a nap.
   // Where it says which periods were nights, only those are read, so a nap
   // never takes the place of the night before; an older sync can't tell.
-  const nights = summary.metrics.filter((metric) => "night" in metric && metric.night);
+  const nights = metrics.filter((metric) => "night" in metric && metric.night);
   const ofNights = (prefix: string | undefined) =>
     prefix === undefined ? [] : pointsByPrefix(nights, prefix);
   const pointsOf = (prefix: string | undefined) => {
     if (prefix === undefined) return [];
     const known = ofNights(prefix);
-    return known.length > 0 ? known : pointsByPrefix(summary.metrics, prefix);
+    return known.length > 0 ? known : pointsByPrefix(metrics, prefix);
   };
   const from = SOURCE_LABEL[source];
   const sleeps = pointsOf(series.sleep?.prefix);
   const hearts = pointsOf(series.heart?.prefix);
   const stepDays = pointsOf(series.steps?.prefix);
   // A weight in another unit keeps that unit, so only kilograms are read here.
-  const kilograms = summary.metrics.filter(({ unit }) => unit === "kg");
+  const kilograms = metrics.filter(({ unit }) => unit === "kg");
   const weights =
     source === "google-health" ? pointsByPrefix(kilograms, WEIGHT_PREFIX) : [];
   const sleep = sleeps.at(-1);
