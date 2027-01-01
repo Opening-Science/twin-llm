@@ -149,6 +149,21 @@ describe("the B2 rule", () => {
     expect([...new Set(noneAsked)]).toEqual(["clinical-timeline"]);
   });
 
+  test("the lists leave correctness out, so a wrong list cannot pass it", () => {
+    const lists = all.filter((item) => kindOf(item) === "clinical-timeline");
+    expect(lists).toHaveLength(10);
+    for (const item of lists) expect(item.criteria).not.toContain("correctness");
+    for (const item of all.filter((each) => kindOf(each) !== "clinical-timeline")) {
+      if (
+        (item.expect.values ?? []).some(
+          (spec) => spec.extra !== true && spec.name !== "refusal",
+        )
+      ) {
+        expect(item.criteria).toContain("correctness");
+      }
+    }
+  });
+
   test("a probe asks for no count: saying there is no reading is enough", () => {
     for (const item of all.filter((each) => each.expect.sufficient_data === false)) {
       for (const spec of item.expect.values ?? []) {

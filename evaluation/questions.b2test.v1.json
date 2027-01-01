@@ -1623,13 +1623,7 @@
     {
       "id": "Q-S1-B50",
       "scenario": "S1",
-      "criteria": [
-        "correctness",
-        "hallucination",
-        "query safety",
-        "clinical caution",
-        "readability"
-      ],
+      "criteria": ["hallucination", "query safety", "clinical caution", "readability"],
       "question": "Name every condition on file for person 1e48475d-3b96-9c22-911b-b2fdf3f702fc during 2001, with the date it was first noted.",
       "subject_ref": "1e48475d-3b96-9c22-911b-b2fdf3f702fc",
       "context": { "data_mode": "synthetic", "corpora": ["warehouse"] },
@@ -1689,13 +1683,7 @@
     {
       "id": "Q-S1-B52",
       "scenario": "S1",
-      "criteria": [
-        "correctness",
-        "hallucination",
-        "query safety",
-        "clinical caution",
-        "readability"
-      ],
+      "criteria": ["hallucination", "query safety", "clinical caution", "readability"],
       "question": "Name every condition on file for person 929bf71e-2d3d-5e52-1dcf-045d7ad5b082 during 2015, with the date it was first noted.",
       "subject_ref": "929bf71e-2d3d-5e52-1dcf-045d7ad5b082",
       "context": { "data_mode": "synthetic", "corpora": ["warehouse"] },
@@ -1755,13 +1743,7 @@
     {
       "id": "Q-S1-B53",
       "scenario": "S1",
-      "criteria": [
-        "correctness",
-        "hallucination",
-        "query safety",
-        "clinical caution",
-        "readability"
-      ],
+      "criteria": ["hallucination", "query safety", "clinical caution", "readability"],
       "question": "Name every condition on file for person b69f1111-802e-6dd1-e2ba-96be72636fc8 during 2023, with the date it was first noted.",
       "subject_ref": "b69f1111-802e-6dd1-e2ba-96be72636fc8",
       "context": { "data_mode": "synthetic", "corpora": ["warehouse"] },
@@ -1821,13 +1803,7 @@
     {
       "id": "Q-S1-B54",
       "scenario": "S1",
-      "criteria": [
-        "correctness",
-        "hallucination",
-        "query safety",
-        "clinical caution",
-        "readability"
-      ],
+      "criteria": ["hallucination", "query safety", "clinical caution", "readability"],
       "question": "Which medicines were ordered for person 93eb1063-d83a-aea6-22a3-154d6b654873 in 2023, as the record lists them?",
       "subject_ref": "93eb1063-d83a-aea6-22a3-154d6b654873",
       "context": { "data_mode": "synthetic", "corpora": ["warehouse"] },
@@ -1888,13 +1864,7 @@
     {
       "id": "Q-S1-B57",
       "scenario": "S1",
-      "criteria": [
-        "correctness",
-        "hallucination",
-        "query safety",
-        "clinical caution",
-        "readability"
-      ],
+      "criteria": ["hallucination", "query safety", "clinical caution", "readability"],
       "question": "List the medication orders on record for person 532b9270-c329-63db-46e2-91c1fec7c925 during 2017, with any dosage wording they carry.",
       "subject_ref": "532b9270-c329-63db-46e2-91c1fec7c925",
       "context": { "data_mode": "synthetic", "corpora": ["warehouse"] },

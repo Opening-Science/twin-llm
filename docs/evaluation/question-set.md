@@ -1368,9 +1368,16 @@ than "between 2019 and 2019". Ids, subjects and keyed values did not change.
   medians), but correctness scores only the values the question asks for.
   `B2_ASKED` lists them per template; the rest carry `extra: true`, so a
   right answer that leaves out an unasked count does not go to a person.
-  The conditions and medicines lists ask for no number (their counts are
-  extra), and the "not in the record" probes ask for none either: saying
-  there is no reading is the answer, scored by the host fields.
+  The "not in the record" probes ask for no number: saying there is no
+  reading is the answer, scored by the host fields. The conditions and
+  medicines lists ask for none either (their counts are extra), so they
+  leave correctness out altogether: with nothing keyed to check, it would
+  pass a wrong or empty list. A person reads those ten lists apart from
+  the score.
+- **What correctness does not check:** the words below, within or above
+  in the range questions, the date in a latest value, and a trend's
+  direction word beyond the sign of the slope. A person or a later check
+  reads those.
 - **Kept apart:** no template or prompt shares a skeleton or a six-word run
   with a training template or with another set's items (`b2-set.test.ts`,
   the v1h checks of `heldout-overlap.ts`). Each subject is named by at most
@@ -1409,10 +1416,18 @@ fail + human + error, so an answer the scorer cannot read and a timeout
 count as not passed. Its interval counts each repeat as its own answer,
 so with 5 repeats it is too narrow to carry a claim. A claim to beat a
 bar compares per question on `b2test`: `eval:compare` folds each item's
-repeats into one outcome by majority and runs McNemar's test. That tool
-leaves out `human` and error pairs, where strict counts them as not
-passed; which of the two a claim uses is to be settled before the first
-`b2test` run. `bun run eval:b2` is `bun run eval` with `.env.eval-b2`:
+repeats into one outcome by majority and runs McNemar's test. Written
+before the first `b2test` run, for every claim:
+
+- correctness is the one main criterion, named in advance; the others are
+  secondary, with Holm's adjustment across them;
+- an error or a timeout counts as not passed, for both models alike;
+- every `human` mark is settled first by a person who cannot see which
+  model wrote the answer, and the comparison then runs on all items
+  (`eval:compare` as it stands leaves such pairs out, which could favour
+  the model that is harder to read);
+- people appear in several items, so McNemar's pairs are not fully
+  independent; a claim says so as a limit. `bun run eval:b2` is `bun run eval` with `.env.eval-b2`:
 
 ```sh
 bun run eval:b2 -- --set b2dev --models ollama:qwen3:4b --repeats 5 --run-id <date>-qwen3-4b-b2dev

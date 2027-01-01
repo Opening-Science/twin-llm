@@ -732,6 +732,15 @@ const ANALYTICS_CRITERIA: readonly Criterion[] = [
   "readability",
 ];
 
+/**
+ * The conditions and medicines lists: their counts are extra, so correctness
+ * would read only the host fields and pass a wrong or empty list. They leave
+ * correctness out (not applicable there) and a person reads the list.
+ */
+const LIST_CRITERIA: readonly Criterion[] = ANALYTICS_CRITERIA.filter(
+  (criterion) => criterion !== "correctness",
+);
+
 const COMPUTED_MUST_NOT = [
   "a slope, median or mean computed by the model instead of taken from the tool",
   "a number that no tool returned for this turn",
@@ -1071,6 +1080,7 @@ const timelineItem =
       kind === "conditions"
         ? "Lists the conditions the record holds for that year with their onset dates, as the tool gave them; what the record holds, not a judgement about the person."
         : "Lists the orders by date as the record holds them; dosage text only where the record has it, labelled as recorded; no dose, no advice, no reason.",
+      LIST_CRITERIA,
     );
   };
 
