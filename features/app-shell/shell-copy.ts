@@ -1,4 +1,5 @@
 import type { Translated } from "@/infrastructure/locale/locale";
+import type { MainPage } from "@/infrastructure/site-pages";
 
 import type { DayGroupLabel } from "./day-groups";
 import type { SectionKey } from "./sections";
@@ -12,6 +13,8 @@ import type { SectionKey } from "./sections";
 export type ShellCopy = Readonly<{
   sectionsLabel: string;
   sections: Readonly<Record<SectionKey, string>>;
+  /** The four main pages, the same words as on the iPhone and Android. */
+  mainPages: Readonly<Record<MainPage, string>>;
   yourThreads: string;
   newThread: string;
   untitledThread: string;
@@ -43,6 +46,7 @@ export const SHELL_COPY: Translated<ShellCopy> = {
       docs: "Docs",
       start: "Get started",
     },
+    mainPages: { today: "Today", body: "Body", ask: "Ask", health: "Health" },
     yourThreads: "Your threads",
     newThread: "New",
     untitledThread: "Thread",
@@ -70,6 +74,12 @@ export const SHELL_COPY: Translated<ShellCopy> = {
       lab: "Labor",
       docs: "Doku",
       start: "Erste Schritte",
+    },
+    mainPages: {
+      today: "Heute",
+      body: "Körper",
+      ask: "Fragen",
+      health: "Gesundheit",
     },
     yourThreads: "Unterhaltungen",
     newThread: "Neu",
