@@ -4,6 +4,7 @@ import { mockDayReadings } from "@/packages/query-tools/mock-day";
 import { mockNight } from "@/packages/query-tools/mock-night";
 
 import shared from "@/infrastructure/fixtures/emergency-phrases.json";
+import { spokenHelp } from "@/infrastructure/crisis-help";
 import type { SpeechLanguage } from "@/infrastructure/speech/contract";
 
 import {
@@ -194,7 +195,7 @@ describe("a call for help on the kiosk", () => {
     } as const;
     for (const [help, sentences] of Object.entries(variants)) {
       for (const said of sentences) {
-        expect(`${said} ${urgentHelp(said)}`).toBe(`${said} ${help}`);
+        expect(`${said} ${urgentHelp(said)?.help}`).toBe(`${said} ${help}`);
       }
     }
   });
@@ -204,6 +205,32 @@ describe("a call for help on the kiosk", () => {
       ({ kind, question }) => kind !== "ordinary" && urgentHelp(question) === null,
     );
     expect(missed).toEqual([]);
+  });
+
+  test("two dangers in one question get both helps, the ambulance first", () => {
+    const both = shared.questions.flatMap((each) =>
+      "also" in each && each.also !== undefined ? [{ ...each, also: each.also }] : [],
+    );
+    expect(both.length).toBeGreaterThan(0);
+    for (const { question, also } of both) {
+      for (const language of ["en", "de"] as const) {
+        const { key, text } = kioskReply(question, language, SOURCE);
+        expect({ question, key }).toEqual({
+          question,
+          key: {
+            kind: "urgent",
+            help: "emergency",
+            also: also as "violence" | "someone",
+          },
+        });
+        const first = text.indexOf(spokenHelp("emergency", language));
+        const second = text.indexOf(spokenHelp(also as "violence" | "someone", language));
+        expect([first, second > first]).toEqual([0, true]);
+        expect(text.endsWith(KIOSK_TELL_THE_STAND[language])).toBe(true);
+        // The speak route keeps the second help too.
+        expect(kioskAnswerKeySchema.parse(key)).toEqual(key);
+      }
+    }
   });
 
   test("the kiosk's own questions are not calls for help", () => {

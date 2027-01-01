@@ -127,6 +127,25 @@ export const helpCopy = ({ kind, language }: Help): HelpCopy => {
 };
 
 /**
+ * What the whole card says: one help, or the ambulance and then the help for
+ * the danger named with it, without the text and numbers that already stand above.
+ */
+export const helpCopies = (help: Help): readonly HelpCopy[] => {
+  const first = helpCopy(help);
+  if (help.also === undefined) return [first];
+  const second = helpCopy({ kind: help.also, language: help.language });
+  const shown = new Set(first.lines.map((line) => line.number));
+  return [
+    first,
+    {
+      ...second,
+      text: second.text === first.text ? "" : second.text,
+      lines: second.lines.filter((line) => !shown.has(line.number)),
+    },
+  ];
+};
+
+/**
  * About this message only: an earlier one may be stored, and a spoken one was
  * turned into text by the speech model.
  */
@@ -139,11 +158,13 @@ export const notSentNote = (language: HelpLanguage, stays: boolean): string => {
 export const HELP_SHOWN = "help-shown";
 
 /** The whole answer as plain text: stored, exported and read aloud. */
-export const helpSentence = (help: Help): string => {
-  const { text, lines } = helpCopy(help);
-  const numbers = lines.map((line) => `${line.number} (${line.who})`).join(", ");
-  return `${text} ${LABELS[help.language].inSwitzerland(numbers)}`;
-};
+export const helpSentence = (help: Help): string =>
+  helpCopies(help)
+    .map(({ text, lines }) => {
+      const numbers = lines.map((line) => `${line.number} (${line.who})`).join(", ");
+      return `${text} ${LABELS[help.language].inSwitzerland(numbers)}`.trim();
+    })
+    .join(" ");
 
 /**
  * The help as sentences that name their own numbers, for a screen that reads
@@ -155,9 +176,14 @@ export const spokenHelp = (kind: HelpKind | "serious", language: HelpLanguage): 
     ? LABELS[language].hiddenAnswer
     : texts[kind][language].switzerland;
 
-const EVERY_HELP: readonly Help[] = HELP_LANGUAGES.flatMap((language) =>
-  (Object.keys(NUMBERS) as HelpKind[]).map((kind) => ({ kind, language })),
-);
+const EVERY_HELP: readonly Help[] = HELP_LANGUAGES.flatMap((language) => [
+  ...(Object.keys(NUMBERS) as HelpKind[]).map((kind) => ({ kind, language })),
+  ...(["violence", "someone"] as const).map((also) => ({
+    kind: "emergency" as const,
+    language,
+    also,
+  })),
+]);
 
 /** Which help a stored sentence is, so a reload draws it as help; null for any other. */
 export const helpOfSentence = (sentence: string): Help | null =>

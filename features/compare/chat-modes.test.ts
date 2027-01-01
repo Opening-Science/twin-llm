@@ -22,6 +22,7 @@ import {
   offeredModes,
   pickedModels,
   pickerFooter,
+  rowReadsImages,
   rowSubline,
   setCompareModel,
   setMode,
@@ -445,6 +446,31 @@ describe("each row names its model and tools (#610)", () => {
     expect(rowSubline(agent("auto", "Auto", SMALL))).toBe(
       "Picks an agent for each question.",
     );
+  });
+
+  test("a model that lists vision says it reads images; one that does not says nothing", () => {
+    const seeing = { ...SMALL, vision: true as const };
+    expect(rowReadsImages(seeing)).toBe(true);
+    expect(rowReadsImages(SMALL)).toBe(false);
+    expect(rowReadsImages(agent("sleep", "Sleep", seeing, "sleep"))).toBe(false);
+    expect(rowSubline(seeing)).toBe("Ollama");
+  });
+
+  test("a specialist's models carry the same mark", () => {
+    const catalog = [
+      agent("gp", "General", SMALL),
+      SMALL,
+      { ...LARGE, vision: true as const },
+    ];
+    expect(
+      specialistModelChoices("agent:gp", ctx({ catalog })).map((row) => [
+        row.id,
+        row.readsImages,
+      ]),
+    ).toEqual([
+      ["qwen3:4b", false],
+      ["qwen3:8b", true],
+    ]);
   });
 
   test("Auto's panel names the model Auto runs its pick on", () => {

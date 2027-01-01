@@ -216,6 +216,15 @@ const URGENT_KINDS = [
 ] as const;
 type UrgentKind = (typeof URGENT_KINDS)[number];
 
+/** What an emergency can be named with ("he wants to kill himself and is unconscious"). */
+const ALSO_KINDS = ["violence", "someone"] as const;
+
+/** The help to give, and the help for the danger named with an emergency, which comes second. */
+export type UrgentHelp = Readonly<{
+  help: UrgentKind;
+  also?: (typeof ALSO_KINDS)[number];
+}>;
+
 /**
  * What the shared list leaves out and a stand can hear, in the plain words of
  * `spokenWords` (no umlauts): one shouted word, asking for a doctor or an
@@ -255,9 +264,12 @@ const AMBULANCE_WORDS: ReadonlySet<string> = new Set([
  * signs (chest pain, fainting) to its model; the kiosk has none, so here they
  * get their fixed text too. Rather once too often than never.
  */
-export const urgentHelp = (text: string): UrgentKind | null => {
-  const help = helpNeeded(text);
-  if (help !== null) return help.kind;
+export const urgentHelp = (text: string): UrgentHelp | null => {
+  const needed = helpNeeded(text);
+  if (needed !== null) {
+    const { kind: help, also } = needed;
+    return also === undefined ? { help } : { help, also };
+  }
   const words = spokenWords(text);
   const said = words.join(" ");
   if (
@@ -266,7 +278,7 @@ export const urgentHelp = (text: string): UrgentKind | null => {
     EMERGENCY_NUMBER.test(text) ||
     words.some((word) => AMBULANCE_WORDS.has(word))
   ) {
-    return "emergency";
+    return { help: "emergency" };
   }
   if (
     seriousSign(text) ||
@@ -274,9 +286,9 @@ export const urgentHelp = (text: string): UrgentKind | null => {
     UNWELL.test(said) ||
     GERMAN_SIGNS.test(said)
   ) {
-    return "serious";
+    return { help: "serious" };
   }
-  return SHOUTED_HELP.test(said) ? "unchecked" : null;
+  return SHOUTED_HELP.test(said) ? { help: "unchecked" } : null;
 };
 
 /** After the help: the nearest person who can do something. */
@@ -303,7 +315,11 @@ export const kioskAnswerKeySchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("sleep") }),
   z.object({ kind: z.literal("focus"), focus: z.enum(TWIN_FOCUS_IDS) }),
   z.object({ kind: z.literal("help") }),
-  z.object({ kind: z.literal("urgent"), help: z.enum(URGENT_KINDS) }),
+  z.object({
+    kind: z.literal("urgent"),
+    help: z.enum(URGENT_KINDS),
+    also: z.enum(ALSO_KINDS).optional(),
+  }),
 ]);
 
 export type KioskAnswerKey = z.infer<typeof kioskAnswerKeySchema>;
@@ -326,7 +342,11 @@ export const answerText = (
     case "help":
       return KIOSK_ANSWER_HELP[language];
     case "urgent":
-      return `${spokenHelp(key.help, language)} ${KIOSK_TELL_THE_STAND[language]}`;
+      return [
+        spokenHelp(key.help, language),
+        ...(key.also === undefined ? [] : [spokenHelp(key.also, language)]),
+        KIOSK_TELL_THE_STAND[language],
+      ].join(" ");
   }
 };
 
@@ -337,8 +357,8 @@ export const kioskAnswerKey = (
   source: KioskAnswerSource,
 ): KioskAnswerKey => {
   // First of all: "a heart attack" is not a wish to see the heart.
-  const help = urgentHelp(text);
-  if (help !== null) return { kind: "urgent", help };
+  const urgent = urgentHelp(text);
+  if (urgent !== null) return { kind: "urgent", ...urgent };
   const topic = answerTopic(text);
   if (topic === "sleep" && source.night !== null) return { kind: "sleep" };
   if (topic === "heart_rate" || topic === "glucose") {

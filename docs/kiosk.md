@@ -117,6 +117,8 @@ chest pain, to its model; the kiosk has none, so it gives those their fixed text
 it knows a few more words of its own (an ambulance, a shouted "heart attack", German for
 a racing heart). The texts are the ones the Longevity Twin apps use in
 Switzerland, in the language picked, with a line to tell the person at the stand.
+When one question names an emergency and another danger, both helps are shown and read, the
+ambulance first.
 
 The help is read aloud like an answer and stays for two minutes, or until the next press or
 question. The twin does not turn, and the screen does not repeat the person's words, since others in

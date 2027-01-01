@@ -201,6 +201,11 @@ stays beside its button: the time from the press, or from the answer's end, unti
 browser starts saying the first piece (the utterance's `start` event), the speaking half of
 the timings #615 asks for.
 
+An answer without a source is read only when such answers are shown. Both ways of
+reading it then say first, in the language it is read in, "Not checked against your
+records. Values in this answer may be invented." (`wordsToSpeak`,
+`features/compare/unchecked-answers.ts`).
+
 What is read is the answer's Answer section as words (`infrastructure/speech/spoken-text.ts`):
 code, tables, images, web addresses and bracketed citation ids are left out, a link keeps
 its words, and a heading or list item ends as a sentence. Numbers are said as a voice
