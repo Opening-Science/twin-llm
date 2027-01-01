@@ -442,6 +442,7 @@ export const OrganStage = ({
       <div
         className="wearables-hero relative h-80 max-h-160 min-h-80 overflow-hidden rounded-xl sm:h-[70svh]"
         data-apart
+        data-organ-picture
         data-state={webgl ? state : "no-webgl"}
         role={state === "ready" && webgl ? "application" : "group"}
         aria-label={COPY.viewLabel(title)}

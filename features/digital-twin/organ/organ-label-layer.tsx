@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { dragThrough } from "./drag-through";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
 import { type OrganLabel, type PlacedLabel, spreadDots } from "./organ-labels";
 
@@ -39,10 +40,12 @@ type LayerProps = Readonly<{
  * The names on a narrow picture, a phone's (the drawing of 24 December): a
  * numbered dot on each part and one line saying to tap. A tap shows that
  * part's name beside its number, on the side with more room, and a second tap
- * hides it. A screen reader hears number and name without a tap.
+ * hides it. A drag that begins on a number turns the organ. A screen reader hears
+ * number and name without a tap.
  */
 const NumberedLabels = ({ placed, width, height, order }: LayerProps) => {
   const [open, setOpen] = useState<string | null>(null);
+  const [drag] = useState(dragThrough);
   // Numbers on parts that lie close (the calyces and the pelvis) move apart, and stay in the picture.
   const dots = spreadDots(
     placed.map((label) => ({ id: label.id, ...label.dot })),
@@ -75,8 +78,9 @@ const NumberedLabels = ({ placed, width, height, order }: LayerProps) => {
                 type="button"
                 aria-expanded={shown}
                 aria-label={COPY.numberedPart(number, label.text)}
+                {...drag}
                 onClick={() => setOpen(shown ? null : label.id)}
-                className="pointer-events-auto absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full"
+                className="pointer-events-auto absolute flex size-7 -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center rounded-full"
               >
                 <span className="bg-foreground text-background flex size-7 items-center justify-center rounded-full text-xs font-medium shadow">
                   {number}
