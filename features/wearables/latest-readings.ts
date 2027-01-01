@@ -6,9 +6,10 @@ import {
 } from "@/infrastructure/format-measure";
 
 import { SOURCE_LABEL, type WearableSource } from "./dashboard-headings";
+import type { ChartPoint } from "./interactive-chart";
 import { SOURCE_SERIES } from "./kit-cards";
 import { linkedSources, type LinkedFlags } from "./linked-source";
-import { type ChartPoint, pointsByPrefix, type Summary } from "./metric-utils";
+import { pointsByPrefix, type Summary } from "./metric-utils";
 
 /**
  * The newest reading of each kind, for the top of Today and the tiles on
