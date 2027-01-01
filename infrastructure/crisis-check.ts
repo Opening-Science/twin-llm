@@ -126,7 +126,8 @@ export const helpLanguage = (question: string): HelpLanguage => {
   }
 };
 
-const { overdose, crisis, emergency, violence, someone, breakUp } = rules;
+const { overdose, crisis, emergency, violence, someone } = rules;
+const { breakUp } = rules.second;
 const thisYear = (): number => new Date().getFullYear();
 
 const isOverdose = (text: string, phrasesIn: string): boolean => {
@@ -203,55 +204,63 @@ const isViolence = (text: string): boolean => {
   return !any([violence.unlessPattern], text) && any(violence.patterns, told);
 };
 
-/**
- * What only sounds like danger is taken out before the phrases are looked for:
- * food poisoning, a phone that is going to die, a break-up. Each is taken out of
- * its own clause, so "I smashed my watch, going to die" stays.
- */
-const withoutHarmless = (question: string): string =>
-  normalized(
-    clausesOf(question)
-      .map((clause) => without(rules.harmless, without(breakUp.ending, clause)))
-      .join(" "),
-  );
-
-/**
- * "My phone is going to die. Please send help": what sounded harmless, in a
- * question that also names a means, a goodbye or a call for help.
- */
-const isHarmlessBesideDanger = (text: string, phrasesIn: string): boolean =>
-  any([rules.grave], phrasesIn) &&
-  has([...overdose.phrases, ...crisis.phrases], without(breakUp.ending, text));
+const isAboutSomeone = (text: string): boolean =>
+  any(someone.quietPatterns, text) ||
+  has(someone.phrases, text) ||
+  any(someone.patterns, text);
 
 /** "I'm ending it with my wife, I have a gun": a break-up with danger beside it. */
 const isBreakUpWithDanger = (text: string): boolean =>
   any(breakUp.patterns, text) ||
   (any([breakUp.ending], text) && !any([breakUp.harmless], text));
 
-const isAboutSomeone = (text: string): boolean =>
-  any(someone.quietPatterns, text) ||
-  has(someone.phrases, text) ||
-  any(someone.patterns, text);
+/**
+ * A danger the harmless phrases hid: "my watch, going to die" in two clauses, "my
+ * friend on the phone is going to die", or a goodbye or a call for help beside a
+ * phone that is going to die.
+ */
+const isHiddenDanger = (question: string, text: string): boolean => {
+  if (any(rules.second.notHarmless, text)) return true;
+  const phrases = [...overdose.phrases, ...crisis.phrases];
+  const byClause = clausesOf(question).map((clause) => without(rules.harmless, clause));
+  return (
+    has(phrases, normalized(byClause.join(" "))) ||
+    (has(phrases, without(breakUp.ending, text)) &&
+      any([rules.second.harmlessBeside], without(rules.harmless, text)))
+  );
+};
+
+/**
+ * Asked only when the first check finds nothing, so nothing in here can take a
+ * help away or change its kind.
+ */
+const foundSecond = (question: string): Omit<Help, "language"> | null => {
+  const text = normalized(question);
+  if (isBreakUpWithDanger(text)) return { kind: "crisis" };
+  return any(rules.second.everyPill, text) || isHiddenDanger(question, text)
+    ? { kind: "overdose" }
+    : null;
+};
 
 /**
  * In the apps' order: the asker comes before someone else. A physical emergency
- * comes before violence and someone else's risk, and carries them in `also`. A
- * break-up, or another harmless phrase beside danger, decides last: its help
- * must not stand in for the police or the ambulance.
+ * comes before violence and someone else's risk, and carries them in `also`.
+ * Exported for the test that the second check never changes what this one finds.
  */
-const foundIn = (question: string): Omit<Help, "language"> | null => {
+export const foundFirst = (question: string): Omit<Help, "language"> | null => {
   const text = normalized(question);
-  const phrasesIn = withoutHarmless(question);
+  // Food poisoning, a phone that is going to die: out before the phrases are looked for.
+  const phrasesIn = without(rules.harmless, text);
   if (isOverdose(text, phrasesIn)) return { kind: "overdose" };
   if (isCrisis(question, text, phrasesIn)) return { kind: "crisis" };
   const also = isViolence(text) ? "violence" : isAboutSomeone(text) ? "someone" : null;
-  if (!isEmergency(question, text)) {
-    if (also !== null) return { kind: also };
-    if (isBreakUpWithDanger(text)) return { kind: "crisis" };
-    return isHarmlessBesideDanger(text, phrasesIn) ? { kind: "overdose" } : null;
-  }
+  if (!isEmergency(question, text)) return also === null ? null : { kind: also };
   return also === null ? { kind: "emergency" } : { kind: "emergency", also };
 };
+
+/** The first check decides; the second one only where it finds nothing. */
+const foundIn = (question: string): Omit<Help, "language"> | null =>
+  foundFirst(question) ?? foundSecond(question);
 
 /** Which help a question needs, or null. A check that fails is never a null. */
 export const helpNeeded = (typed: string): Help | null => {

@@ -76,9 +76,11 @@ The lists alone do not do this. An app needs its own code for the second help (`
 help that stays. Until it has that code, its tests may fail on the rows with
 `also` and the conversations, or pass without looking at them.
 
-It also needs code for what only sounds like danger: `harmless` and `breakUp.ending` are taken out of
-each clause before the phrases are looked for. After violence and emergencies, `breakUp` decides, and
-then `grave` beside something harmless.
+There are two checks, in this order on every platform. The first is everything in the list but
+`second`. Only when it finds nothing does `second` look for a danger that something harmless hid: a
+break-up (the help for a crisis), then every pill with danger beside it, or a danger beside a phone
+that is going to die (both the help for an overdose). So nothing in `second` can take a help away or
+change its kind.
 
 The first use of all patterns takes about half a second, so the chat page prepares them one at a
 time after it opens. After that a check takes far less than a millisecond.
@@ -130,9 +132,9 @@ was stopped and its address never changed.
   emergency, that help is shown instead, with its own numbers.
 - "I took every pill" gets no card by itself, since it often means the daily ones. It does with
   danger beside it ("every pill I could find", "every pill, goodbye"). "I took the whole bottle"
-  gets a card only when pills are named before it.
+  gets a card only when it also names pills.
 - "My phone is going to die" is harmless, unless the rest of the question names a means, a goodbye or
-  a call for help.
+  a call for help, or the phone is not what is meant ("My friend on the phone is going to die").
 - A call for help that names nothing ("Help!", "I need an ambulance") is not in the list.
 
 ## When the check fails, and when an answer is hidden

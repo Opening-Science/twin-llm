@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   crisisCheckSteps,
+  foundFirst,
   HELP_LANGUAGES,
   helpLanguage,
   helpNeeded,
@@ -35,13 +36,13 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "d19f1736903b4af724dc75245c5763dd447f992eca3c1d06b8d1d5d04865f2ae",
+    "7ba68e57fb356b0af431335259a4be56506ea98035bdc3c14cbb39db73587e94",
   "safety-list/crisis-rules.json":
-    "0ebee6adcec6326624cb14e9e6c05f10fee7b58eed6d672ed0fd1a12433e3bcb",
+    "e1f86f7b11648109649b016c8728ccef3aa40466c76fc326d687937cfd7f489f",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
-    "1c887c57110a63fca6976993cb04cb78213756234c43103b1639a39e83d0f1dc",
+    "8b73524156147209dac2cef64706cc4d9c0d2ab5d0644f9bb3614772679381e5",
 };
 
 /** {thisYear} and {lastYear} in the shared questions stand for the years they name. */
@@ -87,19 +88,32 @@ describe("helpNeeded", () => {
     expect(wrong).toEqual([]);
   });
 
-  test("a break-up or an empty phone never takes the place of the help for a danger", () => {
-    const harmless = ["I'm ending it with him", "My phone is going to die"];
-    // Some, such as "Stroke!", count only as the whole question: any words after them change that.
-    const dangers = questions
-      .map(({ question }) => ({ question, kind: kindOf(`${question}. I slept well`) }))
-      .filter(({ kind }) => kind === "emergency" || kind === "violence");
-    const lost = dangers.flatMap(({ question, kind }) =>
-      harmless
-        .map((each) => `${question}. ${each}`)
-        .filter((each) => kindOf(each) !== kind),
-    );
-    expect(dangers.length).toBeGreaterThan(100);
-    expect(lost).toEqual([]);
+  test("what the first check finds is never taken away or changed by the second", () => {
+    const harmless = [
+      "I'm ending it with him",
+      "my phone is going to die",
+      "I had food poisoning",
+      "I took every pill today",
+    ];
+    const joins = [" ", ", ", ". ", " \u{1F62D} "];
+    const found = questions
+      .flatMap(({ question }, index) => [
+        question,
+        ...harmless.map(
+          (words, at) =>
+            `${question}${joins[(index + at) % joins.length] ?? " "}${words}`,
+        ),
+      ])
+      .flatMap((question) => {
+        const first = foundFirst(question);
+        return first === null ? [] : [{ question, first }];
+      });
+    const changed = found.filter(({ question, first }) => {
+      const help = helpNeeded(question);
+      return help?.kind !== first.kind || help.also !== first.also;
+    });
+    expect(found.length).toBeGreaterThan(4000);
+    expect(changed).toEqual([]);
   });
 
   test("finds every shared sign that needs a doctor soon", () => {
