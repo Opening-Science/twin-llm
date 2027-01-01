@@ -18,18 +18,43 @@ const BY_MEASURE = new Map<Measure, Category>([
 ]);
 
 /**
- * Glucose's LOINC codes, in mg/dL and in mmol/L: blood, serum or plasma,
- * capillary by meter and by test strip.
+ * A known LOINC code's category whatever unit it comes in (8867-4 in "bpm",
+ * steps in "steps", sleep in "h"): the measures' own codes, and glucose's in
+ * mg/dL and mmol/L (blood, serum or plasma, fasting, capillary by meter and
+ * by strip, a sensor).
  */
-const GLUCOSE_LOINC = new Set([
-  "2339-0",
-  "2345-7",
-  "2340-8",
-  "41653-7",
-  "15074-8",
-  "14749-6",
-  "14743-9",
+const BY_CODE = new Map<string, Category>([
+  ...[...BY_MEASURE].flatMap(([measure, category]): [string, Category][] =>
+    measure.code ? [[measure.code, category]] : [],
+  ),
+  ...[
+    "2339-0",
+    "2345-7",
+    "2340-8",
+    "1558-6",
+    "41653-7",
+    "15074-8",
+    "14749-6",
+    "14743-9",
+    "99504-3",
+  ].map((code): [string, Category] => [code, "glucose"]),
 ]);
+
+/**
+ * Last, by the reading's name: a connected device's averages have no measure
+ * of their own on purpose ("WHOOP cycle average heart rate", "Average Heart
+ * Rate During Sleep"), but must still be red beside the replay's heart. HRV
+ * before heart rate; a breathing rate stays teal. Glucose in English or
+ * German, never glucose-6-phosphate dehydrogenase.
+ */
+const byName = (label: string): Category | undefined => {
+  if (/heart rate variability|\bhrv\b/i.test(label)) return "hrv";
+  // Not "pulse": oxygen saturation is measured by pulse oximetry.
+  if (/heart rate/i.test(label)) return "heart";
+  if (/phosphate|dehydrogenase/i.test(label)) return undefined;
+  if (/\b(glucose|glukose|blutzucker)\b/i.test(label)) return "glucose";
+  return undefined;
+};
 
 export type ReadingIdentity = Readonly<{
   id: string;
@@ -43,8 +68,8 @@ export type ReadingIdentity = Readonly<{
  * a range's card alike, so both agree with the replay on the same page: heart
  * red, steps and workouts amber, sleep violet, glucose ochre, every other
  * reading teal (LDL too, as its particles on the body). A known measure
- * decides first, so an imported heart rate is red like the demo's; then
- * glucose by its code or name, in either unit; then the demo's own chart ids.
+ * decides first, so an imported heart rate is red like the demo's; then a
+ * known code in any unit; then the name; then the demo's own chart ids.
  */
 export const readingCategory = ({
   id,
@@ -52,10 +77,11 @@ export const readingCategory = ({
   code,
   label,
 }: ReadingIdentity): Category => {
-  const byMeasure = measure ? BY_MEASURE.get(measure) : undefined;
-  if (byMeasure) return byMeasure;
-  if ((code && GLUCOSE_LOINC.has(code)) || /\bglucose\b/i.test(label ?? ""))
-    return "glucose";
+  const known =
+    (measure ? BY_MEASURE.get(measure) : undefined) ??
+    (code ? BY_CODE.get(code) : undefined) ??
+    byName(label ?? "");
+  if (known) return known;
   switch (id) {
     case "heart_rate":
     case "resting_heart_rate":

@@ -79,7 +79,7 @@ export const HEART_CHAMBERS_FPS = 60;
  */
 type GlowColours = Readonly<{ pulse: Color; hrv: Color; breath: Color }>;
 
-const glowColours = (palette: TwinPalette): GlowColours => ({
+export const glowColours = (palette: TwinPalette): GlowColours => ({
   pulse: new Color(palette[CATEGORY_TOKEN.heart]),
   hrv: new Color(palette[CATEGORY_TOKEN.hrv]),
   breath: new Color(palette[CATEGORY_TOKEN.vitals]),

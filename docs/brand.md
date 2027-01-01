@@ -87,14 +87,18 @@ Rules carried over from the guide:
   and HRV, and activity and steps their area colours, as on Today, Health and
   in the phone apps; glucose keeps chart-2's ochre in either unit, never
   activity's amber; readiness, recovery, vitals and the other lab values
-  (LDL among them, as its particles on the body) take chart-1; research conditions take chart-1 to chart-4 in order. Twin Recap's
-  cards, Your Day's charts and replay, the kiosk and the 3D twin's heart glow
-  follow the same table. chart-5's grey is only the reference series
-  (`chart-reference`). The category's word is always written beside its
-  chart, on every screen width. Not in the table yet: Activity's three
-  levels (light, moderate, vigorous) keep their own hand-written colours in
-  `activity-chart.ts`; they become steps of activity's amber, as sleep's
-  stages are of violet, in a change of their own.
+  (LDL among them, as its particles on the body) take chart-1; research
+  conditions take chart-1 to chart-4 in order. Twin Recap's cards, Your Day's
+  charts and replay, the kiosk and the 3D twin's heart glow follow the same
+  table; a reading's colour comes from its measure, then its code in any
+  unit, then its name, so a connected device's heart rate is red too.
+  chart-5's grey is only the reference series (`chart-reference`). The
+  category's word is always written beside its chart, on every screen width.
+  Not in the table yet, each a change of its own: Activity's three levels
+  (light, moderate, vigorous) keep their own hand-written colours in
+  `activity-chart.ts` and become steps of activity's amber, as sleep's stages
+  are of violet; CRP's particles on the body are chart-4's violet while its
+  card is teal.
 - Sleep stages are lightness steps of chart-4's violet. The deepest stage has
   the most contrast against the card, so the order flips in dark mode; each
   clears 3:1 and a hypnogram lane always carries its word.

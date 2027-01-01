@@ -443,8 +443,10 @@ const Swatch = ({ className }: Readonly<{ className: string }>) => (
   />
 );
 
-/** The calendar's key, so a day's state is never colour alone. */
-/** `category`: the same as the grid's, so the swatch matches the filled days. */
+/**
+ * The calendar's key, so a day's state is never colour alone. `category`: the
+ * same as the grid's, so the swatch matches the filled days.
+ */
 export const CalendarLegend = ({
   notShown = false,
   category = "heart",

@@ -267,3 +267,44 @@ test("connected timed activity levels become one Activity measure, counted in th
   expect(summary.connected).toEqual(["Google Health"]);
   expect(deps.append).toHaveBeenCalledWith(expect.objectContaining({ rowCount: 1 }));
 });
+
+test("a range card's colour: by measure, by code in any unit, by a device's name", async () => {
+  const deps = dependencies([
+    [
+      row("bpm", "2026-10-24T12:00:00Z", 61, { unit: "bpm" }),
+      row("whoop", "2026-10-24T12:00:00Z", 58, {
+        code: null,
+        codeSystem: null,
+        display: "WHOOP cycle average heart rate",
+        unit: "/min",
+      }),
+      row("oura", "2026-10-24T12:00:00Z", 52, {
+        code: null,
+        codeSystem: null,
+        display: "Average Heart Rate During Sleep",
+        unit: "/min",
+      }),
+      row("glucose", "2026-10-24T12:00:00Z", 5.4, {
+        code: "15074-8",
+        display: "A blood value",
+        unit: "mmol/L",
+      }),
+      row("breath", "2026-10-24T12:00:00Z", 14, {
+        code: "9279-1",
+        display: "Respiratory rate",
+        unit: "/min",
+      }),
+    ],
+  ]);
+  const summary = await readPersonalRange(deps, actor, userId, days, zone);
+  const category = (label: string, unit?: string) =>
+    summary.metrics.find(
+      (metric) =>
+        metric.label === label && (unit === undefined || metric.unit.includes(unit)),
+    )?.category;
+  expect(category("Heart rate")).toBe("heart");
+  expect(category("WHOOP cycle average heart rate")).toBe("heart");
+  expect(category("Average Heart Rate During Sleep")).toBe("heart");
+  expect(category("A blood value")).toBe("glucose");
+  expect(category("Respiratory rate")).toBe("vitals");
+});

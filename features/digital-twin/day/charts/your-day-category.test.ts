@@ -56,3 +56,22 @@ test("imported glucose is ochre in mg/dL and in mmol/L, by its code or its name"
     ],
   ).toBe("chart-1");
 });
+
+test("a known code in any unit, then the name: devices' heart rates stay red", () => {
+  const token = (identity: Partial<Parameters<typeof readingCategory>[0]>) =>
+    CATEGORY_TOKEN[readingCategory({ id: "observations:x", ...identity })];
+  expect(token({ code: "8867-4", label: "Heart rate" })).toBe("area-heart");
+  expect(token({ code: "55423-8", label: "Steps" })).toBe("area-activity");
+  expect(token({ code: "93832-4", label: "Sleep duration" })).toBe("area-sleep");
+  expect(token({ label: "WHOOP cycle average heart rate" })).toBe("area-heart");
+  expect(token({ label: "Average Heart Rate During Sleep" })).toBe("area-heart");
+  expect(token({ label: "Average heart rate variability" })).toBe("area-heart");
+  expect(token({ label: "Non-REM heart rate" })).toBe("area-heart");
+  expect(token({ label: "Respiratory rate" })).toBe("chart-1");
+  expect(token({ label: "Oxygen saturation (pulse oximetry)" })).toBe("chart-1");
+  expect(token({ code: "1558-6", label: "Fasting glucose" })).toBe("chart-2");
+  expect(token({ code: "99504-3", label: "Sensor" })).toBe("chart-2");
+  expect(token({ label: "Glukose" })).toBe("chart-2");
+  expect(token({ label: "Blutzucker" })).toBe("chart-2");
+  expect(token({ label: "Glucose-6-phosphate dehydrogenase" })).toBe("chart-1");
+});

@@ -26,6 +26,18 @@ const metrics = demoRangeMetrics(history, days, scores);
 const byId = (id: string) => metrics.find((metric) => metric.id === id);
 
 describe("the demo's measures over a range", () => {
+  test("each carries its single-day chart's colour category", () => {
+    expect(byId("resting_heart_rate")?.category).toBe("heart");
+    expect(byId("hrv_rmssd")?.category).toBe("hrv");
+    expect(byId("heart_rate")?.category).toBe("heart");
+    expect(byId("steps")?.category).toBe("steps");
+    const glucose = metrics.filter(
+      ({ id }) => id === "glucose" || id === "blood_glucose",
+    );
+    expect(glucose.length).toBeGreaterThan(0);
+    for (const one of glucose) expect(one.category).toBe("glucose");
+  });
+
   test("keep a single day's chart ids, one value per day", () => {
     expect(metrics.map(({ id }) => id)).toEqual(
       expect.arrayContaining([

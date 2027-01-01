@@ -266,6 +266,22 @@ describe("each chart draws in its category's colour, as the replay on the same p
     );
     expect(imported("55423-8", "{steps}", "Steps")).toContain("text-area-activity");
     expect(imported("8867-4", "/min", "Heart rate")).not.toContain("text-chart-1");
+    // The same code in another unit, and a device's average with no code.
+    expect(imported("8867-4", "bpm", "Heart rate")).toContain("text-area-heart");
+    const [whoop] = observationCharts([
+      {
+        ...reading("whoop", "2026-10-27", "2026-10-27T07:40:00.000Z", 58),
+        label: "WHOOP cycle average heart rate",
+        unit: "/min",
+      },
+    ]);
+    expect(
+      renderToStaticMarkup(
+        <ReplayProvider selection={fixture.selection}>
+          <YourDayChart chart={whoop!} data={fixture.chartData} kitStyle />
+        </ReplayProvider>,
+      ),
+    ).toContain("text-area-heart");
   });
 
   test("a single reading that is neither heart nor glucose is teal, not heart red", () => {
