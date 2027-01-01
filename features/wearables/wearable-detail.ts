@@ -1,6 +1,6 @@
 import type { Bundle, Observation } from "fhir/r4";
 
-import { isNightSleep } from "@/infrastructure/night-sleep";
+import { isNightSleep, NEVER_A_NIGHT } from "@/infrastructure/night-sleep";
 
 import { type WearableSource } from "./dashboard-headings";
 import {
@@ -175,12 +175,9 @@ export const ouraStages = (phases: string, startMs: number): readonly RawStage[]
     return [...blocks, { stage, startMs: startAt, endMs: startAt + OURA_PHASE_MS }];
   }, []);
 
-/** Oura's own names for a sleep that is no night. */
-const OURA_NO_NIGHT: ReadonlySet<string | undefined> = new Set(["rest", "late_nap"]);
-
 const ouraPeriods = (all: readonly Observation[], timeZone: string): SleepPeriod[] =>
   all.flatMap((o) => {
-    if (!coded(o.code, OURA, ["sleep-score"]) || OURA_NO_NIGHT.has(o.code.text))
+    if (!coded(o.code, OURA, ["sleep-score"]) || NEVER_A_NIGHT.has(o.code.text))
       return [];
     const start = localClock(o.effectivePeriod?.start, timeZone);
     const endMs = epoch(o.effectivePeriod?.end);

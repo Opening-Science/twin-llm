@@ -50,7 +50,7 @@ export type SleepPeriod = Readonly<{
   day: string;
   start: string;
   end: string;
-  /** The device itself calls it a nap or a rest, so it is never the night. */
+  /** The device itself calls it a nap or a rest, or deleted it: never the night. */
   nap?: true;
 }>;
 
@@ -209,7 +209,11 @@ const minutesOfDay = (instant: string | number, zone: string): number => {
   return (hours ?? 0) * 60 + (minutes ?? 0);
 };
 
-/** The dashboard's rule for a night, so the Recap never disagrees with it. */
+/**
+ * The dashboard's rule for a night. A period is measured by its time in bed, and
+ * the dashboard's Oura summary by time asleep, so close to three hours the two
+ * can still differ.
+ */
 const isNight = (period: SleepPeriod, zone: string): boolean =>
   period.nap !== true &&
   isNightSleep({
@@ -230,6 +234,32 @@ const readsAsNight = ({ device, row, value }: Reading, zone: string): boolean =>
       zone,
     ),
   });
+
+/** Oura's readings of a sleep are dated within its last second. */
+const STAMP_MS = 1_000;
+
+/**
+ * The day's readings without those of a nap. Every reading of a sleep carries
+ * its period's end (WHOOP's its start), so a nap is known by that, even one
+ * with no total sleep.
+ */
+const withoutNaps = (
+  rows: readonly DayObservation[],
+  periods: readonly SleepPeriod[],
+  zone: string,
+): readonly DayObservation[] => {
+  const naps = periods.filter((period) => !isNight(period, zone));
+  return rows.filter(
+    (row) =>
+      !naps.some(
+        (nap) =>
+          nap.device === deviceOf(row) &&
+          Math.abs(
+            Date.parse(nap.device === "WHOOP" ? nap.start : nap.end) - Date.parse(row.at),
+          ) <= STAMP_MS,
+      ),
+  );
+};
 
 /** A device's main sleep that day: its longest night, the one `rhythm` shows. */
 const mainPeriod = (
@@ -397,12 +427,13 @@ export const personalRecapDays = (
     const periods = sleepPeriods.filter((period) => period.day === date);
     const dayWorkouts = workouts.filter((workout) => workout.day === date);
     const active = activeMinutes(rows, dayWorkouts);
-    const sleeps = readings(rows, "sleepDuration");
+    const nightRows = withoutNaps(rows, periods, zone);
+    const sleeps = readings(nightRows, "sleepDuration");
     const nights = (device: RecapDevice) => nightOf(sleeps, device, periods, zone);
-    const sleep = pick(rows, "sleepDuration", RECAP_PRIMARY.sleep, nights);
+    const sleep = pick(nightRows, "sleepDuration", RECAP_PRIMARY.sleep, nights);
     const night = rhythm(periods, zone);
-    const resting = pick(rows, "restingHeartRate", RECAP_PRIMARY.heart, nights);
-    const hrv = pick(rows, "hrvRmssd", RECAP_PRIMARY.hrv, nights);
+    const resting = pick(nightRows, "restingHeartRate", RECAP_PRIMARY.heart, nights);
+    const hrv = pick(nightRows, "hrvRmssd", RECAP_PRIMARY.hrv, nights);
     const walked = steps(rows);
     return {
       day: {

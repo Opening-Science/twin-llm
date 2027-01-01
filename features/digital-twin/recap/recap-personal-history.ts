@@ -1,5 +1,6 @@
 import type { Bundle, Observation } from "fhir/r4";
 
+import { NEVER_A_NIGHT } from "@/infrastructure/night-sleep";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 
 import {
@@ -67,7 +68,7 @@ const OURA = "http://opentwin.ch/fhir/CodeSystem/oura";
 /**
  * Oura's sleeps from its bundle, for the bedtime card: each sleep's start and
  * end as Oura sent them, counted for the local day it ends on. What Oura calls
- * a nap or a rest is marked, so it never counts as the night. Oura, imported sleep and WHOOP give
+ * a nap or a rest, or has deleted, is marked, so it never counts as the night. Oura, imported sleep and WHOOP give
  * bedtimes in recap-personal; Google Health is not read here.
  */
 export const ouraSleepPeriods = (bundle: unknown, zone: string): readonly SleepPeriod[] =>
@@ -80,14 +81,13 @@ export const ouraSleepPeriods = (bundle: unknown, zone: string): readonly SleepP
     const start = o.effectivePeriod?.start;
     const end = o.effectivePeriod?.end;
     if (!isSleep || !start || !end || Date.parse(end) <= Date.parse(start)) return [];
-    const isNap = o.code.text === "late_nap" || o.code.text === "rest";
     return [
       {
         device: "Oura",
         day: localClock(new Date(end), zone).day,
         start,
         end,
-        ...(isNap ? { nap: true as const } : {}),
+        ...(NEVER_A_NIGHT.has(o.code.text) ? { nap: true as const } : {}),
       },
     ];
   });
