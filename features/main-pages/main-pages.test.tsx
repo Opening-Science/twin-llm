@@ -78,9 +78,30 @@ describe("Today", () => {
 });
 
 describe("Health", () => {
-  test("one link for each place", () => {
-    const html = renderToStaticMarkup(createElement(HealthScreen, { scansOff: false }));
-    expect(hrefs(html)).toEqual(HEALTH_ROWS.map(({ href }) => href));
+  const page = (readings: readonly AreaReading[]) =>
+    renderToStaticMarkup(createElement(HealthScreen, { readings, scansOff: false }));
+
+  test("four tiles, then one link for each place", () => {
+    const links = hrefs(page([]));
+    expect(links.slice(4)).toEqual(HEALTH_ROWS.map(({ href }) => href));
+  });
+
+  test("a tile shows its value, day and source; one without says so", () => {
+    const html = page([
+      {
+        area: "heart",
+        text: "58 bpm",
+        short: "58",
+        measure: "Heart: Resting",
+        date: "2026-12-31",
+        source: "WHOOP",
+      },
+    ]);
+    expect(html).toContain("58 bpm");
+    expect(html).toContain("31 Dec 2026 · WHOOP");
+    expect(html.match(/No value yet/g)).toHaveLength(3);
+    const connect = "/customize/connectors";
+    expect(hrefs(html).slice(0, 4)).toEqual([connect, "/today", connect, connect]);
   });
 
   test("Scans, and nothing else, goes while CT scans are off", () => {

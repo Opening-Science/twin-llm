@@ -951,10 +951,10 @@ describe("device list", () => {
     expect(out).toContain('src="/brand/vendors/example.svg"');
     expect(out).toContain('width="120"');
     expect(out).toContain('height="30"');
-    // Only a logo sits on a tile; a row without one keeps a blank slot of
-    // the same width, never an empty grey square, so the names line up.
-    expect(out.match(/bg-muted flex h-11/g)).toHaveLength(1);
-    expect(out).toContain('<span aria-hidden="true" class="size-11 shrink-0"></span>');
+    // A row without a logo has its first letter on the same tile, never an
+    // empty space, so the names line up and nothing looks unloaded.
+    expect(out.match(/bg-muted flex h-11/g)).toHaveLength(2);
+    expect(out).toMatch(/<span aria-hidden="true" class="bg-muted[^"]*">B<\/span>/);
   });
 
   test("the vendor's attribution leads the detail line, with its name", () => {

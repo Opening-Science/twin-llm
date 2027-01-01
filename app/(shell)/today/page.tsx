@@ -12,7 +12,7 @@ import { resolveActorId } from "@/infrastructure/auth-actor";
 import { isAppMode } from "@/infrastructure/env";
 import { isoLocalDate } from "@/infrastructure/format-measure";
 
-import { appUserFor, loadWearablesForPage } from "../wearables-for-page";
+import { appUserFor, linkedOf, loadWearablesForPage } from "../wearables-for-page";
 
 export const metadata: Metadata = { title: TODAY_COPY.title };
 
@@ -31,11 +31,7 @@ export default async function TodayPage() {
     await appUserFor(clerkId),
     "today-page",
   );
-  const linked = {
-    oura: wearables.statuses.oura.connected,
-    whoop: wearables.statuses.whoop.connected,
-    "google-health": wearables.statuses["google-health"].connected,
-  };
+  const linked = linkedOf(wearables.statuses);
   const anyLinked = Object.values(linked).some(Boolean);
   const appMode = isAppMode();
   const anyConfigured = Object.values(wearables.statuses).some(

@@ -161,6 +161,7 @@ export const PERSONAL_READ_LABELS: Readonly<Record<PersonalReadPurpose, string>>
   "connectors-page": "Connectors page",
   "dashboard-page": "Dashboard",
   "today-page": "Today",
+  "health-page": "Health",
   "day-replay": "Your Day replay",
   "day-range": "Your Day, a range of days",
   "sync-oura": "Oura sync stored",

@@ -4818,3 +4818,13 @@
   }
 }
 /* --- end Today's hero --- */
+
+/* Health's own colour behind its title, clear before the first row of places. */
+.health-page {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--area-heart) 34%, transparent),
+    color-mix(in oklab, var(--area-heart) 12%, transparent) 11rem,
+    transparent 26rem
+  );
+}

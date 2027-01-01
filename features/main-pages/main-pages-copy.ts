@@ -3,7 +3,15 @@
  * `lint:claims` sees them. They say what is where, never what a value means.
  */
 
-export type PlaceRow = Readonly<{ title: string; line: string; href: string }>;
+import type { Place } from "./place-icon";
+
+export type PlaceRow = Readonly<{
+  title: string;
+  line: string;
+  href: string;
+  /** Its icon, on Health. */
+  place?: Place;
+}>;
 
 export const TODAY_COPY = {
   title: "Today",
@@ -39,6 +47,8 @@ export const HEALTH_COPY = {
   title: "Health",
   line: "Your data, where it comes from, and some examples.",
   places: "Where to find it",
+  tiles: "Newest readings",
+  noValue: "No value yet",
 } as const;
 
 export const SCANS_HREF = "/scans";
@@ -48,26 +58,31 @@ export const HEALTH_ROWS: readonly PlaceRow[] = [
     title: "Test results and records",
     line: "Files you add, such as lab results.",
     href: "/customize/data",
+    place: "results",
   },
   {
     title: "Wearables and sources",
     line: "Link a wearable or a scanner, and see its readings.",
     href: "/customize/connectors",
+    place: "wearables",
   },
   {
     title: "Scans",
     line: "Example scans from open data, not yours.",
     href: SCANS_HREF,
+    place: "scans",
   },
   {
     title: "Genome",
     line: "Your genome report, further down the Body page.",
     href: "/digital-twin",
+    place: "genome",
   },
   {
     title: "Health map",
     line: "What goes with what, for a synthetic person.",
     href: "/health-map",
+    place: "map",
   },
 ];
 

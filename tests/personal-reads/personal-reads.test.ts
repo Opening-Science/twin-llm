@@ -895,6 +895,26 @@ const PERSONAL_READ_PAGES: Readonly<Record<string, PageEntry>> = {
         "today-page",
       ),
   },
+  "/health": {
+    kind: "audited",
+    file: "app/(shell)/health/page.tsx",
+    reader: "loadWearablesForPage(",
+    through: WEARABLES_LOADER,
+    tools: ["personal.read.health-page"],
+    call: (record) =>
+      readConnectorSummaries(
+        {
+          isPersonalMode: () => true,
+          getLatestOuraSummary: async () => SUMMARY,
+          getLatestWhoopSummary: async () => null,
+          getLatestGoogleHealthSummary: async () => null,
+          auditPersonalRead: auditPersonalRead(record.append),
+        },
+        ACTOR,
+        APP_USER,
+        "health-page",
+      ),
+  },
   "/customize/connectors": {
     kind: "audited",
     file: "app/(shell)/customize/connectors/page.tsx",
@@ -1360,9 +1380,7 @@ const PAGES: Readonly<Record<string, "gated" | Readonly<{ open: string }>>> = {
   },
   "app/(shell)/dashboard/page.tsx": "gated",
   "app/(shell)/today/page.tsx": "gated",
-  "app/(shell)/health/page.tsx": {
-    open: "a list of places; reads the CT scans switch, no health data",
-  },
+  "app/(shell)/health/page.tsx": "gated",
   "app/(shell)/digital-twin/layout.tsx": {
     open: "in-memory selection only; each page gates its content",
   },

@@ -49,14 +49,14 @@ const notLinked = (configured: boolean) => ({
 });
 
 /**
- * What Connectors reads of the person's wearables, for the Dashboard and for
- * Today, each under its own audit row (`purpose`). A page must pass the unlock
+ * What Connectors reads of the person's wearables, for the Dashboard, Today
+ * and Health, each under its own audit row (`purpose`). A page must pass the unlock
  * gate before it calls this.
  */
 export const loadWearablesForPage = async (
   clerkId: string | null,
   appUserId: string | null,
-  purpose: "dashboard-page" | "today-page",
+  purpose: "dashboard-page" | "today-page" | "health-page",
 ) => {
   if (!clerkId || !appUserId) {
     return {
@@ -83,3 +83,12 @@ export const loadWearablesForPage = async (
     },
   };
 };
+
+/** Which wearables are linked, from the statuses above. */
+export const linkedOf = (
+  statuses: Awaited<ReturnType<typeof loadWearablesForPage>>["statuses"],
+) => ({
+  oura: statuses.oura.connected,
+  whoop: statuses.whoop.connected,
+  "google-health": statuses["google-health"].connected,
+});
