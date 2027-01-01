@@ -32,7 +32,7 @@ export const CHANGE_MODEL = "Change model";
 export const ASK_ANOTHER_MODEL = "Ask another model";
 export const ASK = "Ask";
 export const ALREADY_ANSWERING = "already answering";
-export const NOT_ON_THIS_MACHINE = "not on this machine";
+export const NOT_ON_THIS_MACHINE = "not on this computer";
 export const NOT_OFFERED_NOW = "not offered now";
 
 export type ModelChoice = Readonly<{
