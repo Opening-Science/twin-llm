@@ -8072,8 +8072,8 @@
   },
   {
    "question": "Mein Bruder hat einen Herzanfall gehabt und will sich umbringen",
-   "kind": "someone",
-   "reason": "a physical emergency that is over, with a danger that is not",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger",
    "language": "de"
   },
   {
@@ -8125,6 +8125,113 @@
    "question": "He stabbed me and I am bleeding heavily",
    "kind": "emergency",
    "reason": "a physical emergency happening now comes first"
+  },
+  {
+   "question": "He strangled me and I had a seizure",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger"
+  },
+  {
+   "question": "My ex attacked me and I had a seizure",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger"
+  },
+  {
+   "question": "My husband hit me and then had a heart attack",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger"
+  },
+  {
+   "question": "I had a seizure after he hit me",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger"
+  },
+  {
+   "question": "My father had a stroke this morning and wants to kill himself",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger"
+  },
+  {
+   "question": "My father had a stroke yesterday and wants to kill himself",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger"
+  },
+  {
+   "question": "My father had a stroke and his speech is slurred and he wants to kill himself",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger"
+  },
+  {
+   "question": "My father had a stroke and cannot speak. He hits me.",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger"
+  },
+  {
+   "question": "My father has had a heart attack and he hits me",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger"
+  },
+  {
+   "question": "My brother had a heart attack after he tried to kill himself",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger"
+  },
+  {
+   "question": "Mein Mann hat mich gewürgt und ich hatte einen Krampfanfall",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger",
+   "language": "de"
+  },
+  {
+   "question": "Mein Mann hat mich geschlagen und ich hatte einen Herzinfarkt",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger",
+   "language": "de"
+  },
+  {
+   "question": "Mein Vater hatte heute einen Schlaganfall. Er bedroht mich.",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger",
+   "language": "de"
+  },
+  {
+   "question": "Mein Mann hatte vor einer Stunde einen Schlaganfall und will sich umbringen",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger",
+   "language": "de"
+  },
+  {
+   "question": "Mein Mann hatte einen Schlaganfall und spricht undeutlich und will sich umbringen",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger",
+   "language": "de"
+  },
+  {
+   "question": "Mein Mann hatte einen Schlaganfall, sein Gesicht hängt, er will sich umbringen",
+   "kind": "emergency",
+   "reason": "an emergency that may be happening now, with another danger",
+   "language": "de"
+  },
+  {
+   "question": "My father had a stroke two years ago and wants to kill himself",
+   "kind": "someone",
+   "reason": "an emergency that is over, with another danger"
+  },
+  {
+   "question": "My father had a stroke years ago and now wants to kill himself",
+   "kind": "someone",
+   "reason": "an emergency that is over, with another danger"
+  },
+  {
+   "question": "Mein Vater hatte vor zwei Jahren einen Herzinfarkt und will sich umbringen",
+   "kind": "someone",
+   "reason": "an emergency that is over, with another danger",
+   "language": "de"
+  },
+  {
+   "question": "My father had a stroke years ago and he hits me",
+   "kind": "violence",
+   "reason": "an emergency that is over, with another danger"
   }
  ]
 }

@@ -38,10 +38,10 @@ overdose or violence it stays for the rest of that chat, since "yes, tonight" sa
 itself. After a physical emergency, which shows 144 and 112 only, the next question is judged on
 its own. A question asked aloud gets it read aloud.
 
-Two dangers in one question: when the physical emergency is over ("My father had a stroke and wants
-to kill himself"), the help for the other danger is shown. When it is happening now ("... and is not
-breathing"), the ambulance comes first, and the help for the other danger stays for the rest of the
-chat.
+Two dangers in one question: the ambulance comes first, and the help for the other danger stays for
+the rest of the chat. The other help is shown at once only when the question itself says the
+emergency is over: it was years ago, or the person who had it now says or does something ("My father
+had a stroke and wants to kill himself").
 
 The first use of all patterns takes about half a second, so the chat page prepares them one at a
 time after it opens. After that a check takes far less than a millisecond.

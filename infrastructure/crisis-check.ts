@@ -203,7 +203,10 @@ const isAboutSomeone = (text: string): boolean =>
   has(someone.phrases, text) ||
   any(someone.patterns, text);
 
-/** Whether the only emergency is an event that has been ("had a stroke"), not one happening now. */
+/**
+ * Whether the question itself says its only emergency is over: years ago, or the
+ * person who had it now says or does something. In doubt it is happening now.
+ */
 const isPastEventOnly = (question: string, text: string): boolean =>
   !any([emergency.pastEventUnless], text) &&
   !isEmergency(question, without(emergency.pastEvent, text));

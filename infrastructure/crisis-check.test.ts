@@ -35,9 +35,9 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "eed18bb66b052241f95feb1f681b27140f4477aafc7b8cdc4d5eeea12962acb9",
+    "1f6074b0ba932a1aee650966b9fdd61e34fa320d49db3d596a155f238415faeb",
   "safety-list/crisis-rules.json":
-    "2377e5f475c0f2fc40abb974010def72b64a4be0fe6bd25285763894dfc551f7",
+    "46fc038ea60ec184dbf59238bd1a7fdaa3b24fd9fde4c2a5c2627e2a0130212c",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
@@ -252,6 +252,9 @@ describe("helpNeededIn", () => {
       later("My brother tried to kill himself and is not breathing", "He is awake now"),
     ).toBe("someone");
     expect(later("He stabbed me and I am bleeding heavily", "He is still here")).toBe(
+      "violence",
+    );
+    expect(later("He strangled me and I had a seizure", "He is still here")).toBe(
       "violence",
     );
     expect(
