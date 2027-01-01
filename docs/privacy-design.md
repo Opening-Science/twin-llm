@@ -241,7 +241,7 @@ Argon2id against the RFC 9106 vector and scrypt against the RFC 7914 vector.
   (`features/vault/page-gate.tsx`), which renders the setup or unlock form. The optional
   `headingLevel` only changes the form's heading, not the gate decision. Personal
   server actions (starting a turn, onboarding answers, twin notes) return
-  `vaultRefusalForAction()`'s sentence. The sidebar lists no thread titles while locked
+  `vaultRefusalForAction()`'s sentence. The ask page lists no thread titles while locked
   and says "Locked". Before #141 the gate is a check; after it, it is structural, because
   a store cannot decrypt without the keys.
 - **What is gated.** Every route in the `tests/personal-reads` table without a
@@ -268,12 +268,12 @@ Argon2id against the RFC 9106 vector and scrypt against the RFC 7914 vector.
   #141, when the tools need them to decrypt. The MCP server already refuses the imported
   and genome tools in every mode, and its other tools read the synthetic warehouse, so it
   needed no change.
-- **Lock.** `POST /api/vault/lock` (the Lock button at the foot of the sidebar), which
+- **Lock.** `POST /api/vault/lock` (the Lock button at the top of the menu), which
   locks only with the caller's valid cookie, so another user of the machine cannot lock
   it for them; idle lock after `VAULT_IDLE_LOCK_MINUTES` (default 15, allowed 1 to 240)
   without a personal request, checked on each gated request and by a one-minute timer
   that does not keep the process alive; and process exit. Looking at an open page (the
-  sidebar's state) does not count as use. Locking deletes the map entry; the cookie
+  lock's state in the menu) does not count as use. Locking deletes the map entry; the cookie
   becomes useless.
 - **Brute force.** Argon2id cost, plus a per-user in-memory wait that doubles after each
   wrong passphrase or code from 1 s up to 60 s (429 with `Retry-After`, no KDF run), and
@@ -295,8 +295,8 @@ with the passphrase typed twice, then the recovery code with Copy and "I have sa
 recovery code" before Continue. Locked pages show "Your data is locked" with the
 passphrase and "Forgot your passphrase?", which opens the recovery form. Its button,
 "Hold to replace passphrase and recovery code", has to be pressed and held (#350), since
-the old passphrase and code stop working; Enter in a field does not submit it. The foot
-of the sidebar shows Lock (unlocked) or Locked.
+the old passphrase and code stop working; Enter in a field does not submit it. The top
+of the menu shows Lock (unlocked) or Locked.
 
 **Audit rows** (ids and counts only, `infrastructure/vault-audit.ts`). The event is in the
 tool name, because the chain keeps args only as a hash: `vault.setup`, `vault.unlock`,

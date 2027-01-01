@@ -38,7 +38,7 @@ describe("isResetKey", () => {
 });
 
 describe("viewEscapeAction", () => {
-  const state = { pickShown: false, viewOpen: true, peekOpen: false };
+  const state = { pickShown: false, viewOpen: true };
   test("Escape on the page closes View", () => {
     expect(viewEscapeAction(key("Escape"), PAGE, state)).toBe("close-view");
   });
@@ -54,12 +54,9 @@ describe("viewEscapeAction", () => {
       }),
     ).toBe("clear-pick");
   });
-  test("a dialog, popover, the part card or the peeking sidebar takes Escape", () => {
+  test("a dialog, popover or the part card takes Escape", () => {
     const layer = { typing: false, inLayer: true };
     expect(viewEscapeAction(key("Escape"), layer, state)).toBe("none");
-    expect(viewEscapeAction(key("Escape"), PAGE, { ...state, peekOpen: true })).toBe(
-      "none",
-    );
     expect(viewEscapeAction(key("Escape", { defaultPrevented: true }), PAGE, state)).toBe(
       "none",
     );

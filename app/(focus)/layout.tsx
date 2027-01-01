@@ -8,7 +8,7 @@ import { serverEnv } from "@/infrastructure/env";
 export const dynamic = "force-dynamic";
 
 /**
- * A screen with one job and no sidebar: the first-run card. It keeps the
+ * A screen with one job and no bar: the first-run card. It keeps the
  * research footer and the theme toggle, and the wordmark goes home.
  */
 export default function FocusLayout({

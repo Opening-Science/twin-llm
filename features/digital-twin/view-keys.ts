@@ -53,21 +53,15 @@ export const isResetKey = (event: KeyLike, target: KeyTarget): boolean =>
 
 /**
  * What one Escape on the body page does, one thing at a time: nothing when a dialog, a
- * popover, the part card or the peeking sidebar takes it; else it clears a picked part
+ * popover or the part card takes it; else it clears a picked part
  * first, and only then turns the panel back from View.
  */
 export const viewEscapeAction = (
   event: KeyLike,
   target: KeyTarget,
-  state: Readonly<{ pickShown: boolean; viewOpen: boolean; peekOpen: boolean }>,
+  state: Readonly<{ pickShown: boolean; viewOpen: boolean }>,
 ): "none" | "clear-pick" | "close-view" => {
-  if (
-    event.key !== "Escape" ||
-    event.defaultPrevented ||
-    target.inLayer ||
-    state.peekOpen
-  )
-    return "none";
+  if (event.key !== "Escape" || event.defaultPrevented || target.inLayer) return "none";
   if (state.pickShown) return "clear-pick";
   return state.viewOpen ? "close-view" : "none";
 };
@@ -114,7 +108,6 @@ export const closeOnCardEscape = (
     const action = viewEscapeAction(event as KeyboardEvent, readTarget(event.target), {
       pickShown: false,
       viewOpen: true,
-      peekOpen: false,
     });
     if (action !== "close-view") return;
     event.preventDefault();

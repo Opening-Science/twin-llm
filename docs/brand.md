@@ -1,7 +1,7 @@
 # Brand
 
 TwinLLM uses the Open Science Foundation brand: its colours, its two
-typefaces and, in the sidebar, its logo as attribution. The source is the
+typefaces and, in the corner menu, its logo as attribution. The source is the
 foundation's brand guide, `Opening-Science/Open-Science-Foundation-brand-guide`
 (tokens in `tokens/tokens.css`, rules in `docs/brand-guide.md`). Decided with
 Peter on 23 Oct 2026.
@@ -147,7 +147,7 @@ worktree you take screenshots from.
 ## Logo
 
 The logo uses the guide's unmodified files: the positive
-lockup on light, the negative on dark. It sits in the sidebar as "by Open
+lockup on light, the negative on dark. It sits in the corner menu as "by Open
 Science Foundation" attribution, and "TwinLLM" stays the product name. Do not
 recolour, crop, redraw or re-typeset it. Keep one mark-width of clear space.
 The artwork is under the foundation's Brand Assets Permission, not Apache-2.0. The

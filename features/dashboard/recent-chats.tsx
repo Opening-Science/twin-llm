@@ -6,7 +6,7 @@ import { RECENT_CHATS } from "./dashboard-sections";
 import { RecentChatMeta } from "./recent-chat-meta";
 
 /**
- * The Chat section's list: the viewer's newest threads as the sidebar lists
+ * The Chat section's list: the viewer's newest threads as the ask page lists
  * them (titles already opened and made readable on the server), each one a
  * link to its thread. Nothing of an answer is shown. Each one's day is the
  * reader's own (`RecentChatMeta`).

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { cn } from "@/infrastructure/ui";
 
-import { CUSTOMIZE_TABS, currentTab, useCustomizeNav } from "./customize-tabs";
+import { currentTab, tabsBeside, useCustomizeNav } from "./customize-tabs";
 
 /**
  * Customize's sections as a column of links on a wide screen (#457): the
@@ -14,7 +14,8 @@ import { CUSTOMIZE_TABS, currentTab, useCustomizeNav } from "./customize-tabs";
  * and the tab row below it, so only one of the two is ever on screen.
  */
 export const CustomizeSections = ({ className }: Readonly<{ className?: string }>) => {
-  const current = currentTab(usePathname());
+  const path = usePathname();
+  const current = currentTab(path);
   const { copy, lang } = useCustomizeNav();
   return (
     <nav
@@ -22,7 +23,7 @@ export const CustomizeSections = ({ className }: Readonly<{ className?: string }
       aria-label={copy.navLabel}
       className={cn("customize-sections", className)}
     >
-      {CUSTOMIZE_TABS.map(({ key, href }) => (
+      {tabsBeside(path).map(({ key, href }) => (
         <Link
           key={href}
           href={href}

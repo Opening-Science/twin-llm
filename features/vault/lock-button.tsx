@@ -10,7 +10,7 @@ import { VAULT_COPY } from "./vault-copy";
 import { freshAddress } from "./vault-screen-model";
 
 /**
- * The lock control at the foot of the sidebar (#142). Unlocked, it locks the
+ * The lock control at the top of the corner menu (#142). Unlocked, it locks the
  * data now and reloads, so every personal page shows the unlock screen.
  * Locked, it only says so.
  */

@@ -1,193 +1,162 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import {
+  type MouseEvent,
   type ReactNode,
   useCallback,
   useEffect,
-  useReducer,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 
 import { htmlLang } from "@/infrastructure/locale/locale";
 import { useCopy } from "@/infrastructure/locale/locale-provider";
+import { isChatPath } from "@/infrastructure/site-pages";
 import { CrossIcon } from "@/infrastructure/ui-kit/icons";
-import { SidebarIcon } from "@/infrastructure/ui-kit/nav-icons";
+import { ChatIcon, MenuIcon, SidebarIcon } from "@/infrastructure/ui-kit/nav-icons";
 import { DESKTOP_UP } from "@/infrastructure/ui-kit/screens";
 
+import type { CornerLink } from "./corner-menu";
+import { CornerMenuPanel, type CornerMenuSlots } from "./corner-menu-panel";
+import { PageBar } from "./page-bar";
 import { SHELL_COPY } from "./shell-copy";
-import { type SidebarData, SidebarPanel } from "./sidebar-panel";
-import {
-  PEEK_GRACE_MS,
-  PEEK_REACH_PX,
-  sidebarCookie,
-  sidebarReducer,
-} from "./sidebar-state";
 import { ThreadBar } from "./thread-bar";
+import { threadsCookie } from "./threads-column";
+import { type ThreadsData, ThreadsPanel } from "./threads-panel";
 
 /**
  * The frame every shell page sits in. It fills the viewport exactly; only
- * the main region scrolls. On wide screens (from 1024px) the sidebar is a
- * pinned column or tucked behind a floating button that shows it while the
- * pointer is near; below that the button opens it as a modal menu. The
- * research footer is a row under the page, never over it.
+ * the main region scrolls. The four pages are a bar at the bottom of a phone
+ * and on the left from 768px; everything else is in the corner menu. The
+ * threads belong to the ask page: a column from 1024px, which can be hidden,
+ * and a button that opens them as a dialog otherwise. The research footer is
+ * a row under the page, never over it.
  */
-
-const WIDE = DESKTOP_UP;
 
 /** The language of the pages' own words, so a screen reader in German mode reads them as English. */
 const PAGES_LANG = htmlLang("en");
 
-const subscribeWide = (onChange: () => void) => {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
-
-/** False until the browser has said, so the server render and hydration agree. */
-const useIsWide = (): boolean =>
-  useSyncExternalStore(
-    subscribeWide,
-    () => window.matchMedia(WIDE).matches,
-    () => false,
-  );
+type OpenDialog = "menu" | "threads" | null;
 
 export const AppFrame = ({
-  initialPinned,
-  sidebar,
+  initialThreadsShown,
+  threads,
+  research,
+  menu,
+  searchButton,
   footer,
   children,
 }: Readonly<{
-  initialPinned: boolean;
-  sidebar: SidebarData;
+  initialThreadsShown: boolean;
+  threads: ThreadsData;
+  /** The corner menu's research links this server has. */
+  research: readonly CornerLink[];
+  menu: CornerMenuSlots;
+  searchButton: ReactNode;
   footer: ReactNode;
   children: ReactNode;
 }>) => {
-  const [state, dispatch] = useReducer(sidebarReducer, {
-    pinned: initialPinned,
-    peeking: false,
-  });
-  const wide = useIsWide();
+  const onAsk = isChatPath(usePathname());
   const copy = useCopy(SHELL_COPY);
-  const pinLabel = state.pinned ? copy.hideSidebar : copy.keepSidebarOpen;
-  const [menuOpen, setMenuOpen] = useState(false);
-  const toggleButton = useRef<HTMLButtonElement>(null);
-  const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pinned = useRef(state.pinned);
+  const [threadsShown, setThreadsShown] = useState(initialThreadsShown);
+  const [open, setOpen] = useState<OpenDialog>(null);
+  const opener = useRef<Element | null>(null);
 
-  const toggle = useCallback(() => {
+  const show = useCallback((dialog: OpenDialog) => {
+    opener.current = document.activeElement;
+    setOpen(dialog);
+  }, []);
+
+  const showColumn = useCallback((shown: boolean) => {
     // Written on each change, never on first render.
-    document.cookie = sidebarCookie(!pinned.current);
-    pinned.current = !pinned.current;
-    dispatch("toggle");
+    document.cookie = threadsCookie(shown);
+    setThreadsShown(shown);
   }, []);
 
-  const stay = useCallback(() => {
-    if (leaveTimer.current === null) return;
-    clearTimeout(leaveTimer.current);
-    leaveTimer.current = null;
-  }, []);
-
-  const reach = () => {
-    stay();
-    if (wide) dispatch("reach");
-  };
-
-  const away = useCallback(() => {
-    if (leaveTimer.current !== null) return;
-    leaveTimer.current = setTimeout(() => {
-      leaveTimer.current = null;
-      dispatch("leave");
-    }, PEEK_GRACE_MS);
-  }, []);
-
-  useEffect(() => stay, [stay]);
-
-  // A pointer that jumps off the panel can miss its leave event; distance
-  // from the left edge catches it.
-  const peeking = wide && !state.pinned && state.peeking;
-  useEffect(() => {
-    if (!peeking) return;
-    const onMove = (event: PointerEvent) => {
-      if (event.clientX > PEEK_REACH_PX) away();
-      else stay();
-    };
-    document.addEventListener("pointermove", onMove);
-    return () => document.removeEventListener("pointermove", onMove);
-  }, [peeking, away, stay]);
+  const openThreads = useCallback(() => {
+    if (window.matchMedia(DESKTOP_UP).matches) showColumn(true);
+    else show("threads");
+  }, [show, showColumn]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        dispatch("escape");
-        return;
-      }
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
-      if (event.key !== ".") return;
+      if (event.key !== "." || open !== null) return;
       event.preventDefault();
-      if (window.matchMedia(WIDE).matches) toggle();
-      else setMenuOpen(true);
+      if (!onAsk) show("menu");
+      else if (threadsShown && window.matchMedia(DESKTOP_UP).matches) showColumn(false);
+      else openThreads();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggle]);
+  }, [onAsk, open, openThreads, show, showColumn, threadsShown]);
 
-  const pinButton = (
-    <button
-      type="button"
-      className="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex size-9 items-center justify-center rounded-lg"
-      aria-label={pinLabel}
-      title={`${pinLabel} (Ctrl+.)`}
-      onClick={toggle}
-    >
-      <SidebarIcon className="size-[18px]" />
-    </button>
-  );
-
-  const floatingLabel = wide ? pinLabel : copy.openNavigation;
+  const close = () => {
+    setOpen(null);
+    // Back to the button, unless the Search row has already moved focus into
+    // the search box.
+    const focused = document.activeElement;
+    if (focused !== null && focused !== document.body) return;
+    if (opener.current instanceof HTMLElement) opener.current.focus();
+  };
 
   return (
-    <div className="shell-frame" data-sidebar={state.pinned ? "pinned" : "tucked"}>
+    <div
+      className="shell-frame"
+      data-threads={onAsk ? (threadsShown ? "column" : "button") : undefined}
+    >
       <a href="#main" className="skip-link">
         {copy.skipToContent}
       </a>
 
-      {state.pinned && (
-        <aside className="shell-pinned">
-          <SidebarPanel data={sidebar} headerControl={pinButton} />
-        </aside>
-      )}
+      <PageBar
+        searchButton={searchButton}
+        taskBadge={threads.taskBadge}
+        menuOpen={open === "menu"}
+        onMenu={() => show("menu")}
+      />
 
       <button
-        ref={toggleButton}
         type="button"
-        className="shell-toggle"
-        aria-label={floatingLabel}
-        aria-expanded={wide ? peeking : menuOpen}
-        title={wide ? `${floatingLabel} (Ctrl+.)` : floatingLabel}
-        onPointerEnter={reach}
-        onPointerLeave={away}
-        onClick={() => (wide ? toggle() : setMenuOpen(true))}
+        className="shell-corner"
+        aria-label={copy.openMenu}
+        title={copy.openMenu}
+        aria-haspopup="dialog"
+        aria-expanded={open === "menu"}
+        onClick={() => show("menu")}
       >
-        <SidebarIcon className="size-[18px]" />
+        <MenuIcon className="size-[18px]" />
       </button>
 
-      {!state.pinned && (
-        <div
-          className="shell-edge"
-          aria-hidden="true"
-          onPointerEnter={reach}
-          onPointerLeave={away}
-        />
+      {onAsk && (
+        <button
+          type="button"
+          className="shell-threads-button"
+          title={`${copy.yourThreads} (Ctrl+.)`}
+          aria-expanded={open === "threads"}
+          onClick={openThreads}
+        >
+          <ChatIcon className="size-[18px]" />
+          <span>{copy.yourThreads}</span>
+        </button>
       )}
 
-      {peeking && (
-        <aside className="shell-peek" onPointerEnter={reach} onPointerLeave={away}>
-          <SidebarPanel
-            data={sidebar}
-            headerControl={pinButton}
-            onFollow={() => dispatch("follow")}
+      {onAsk && threadsShown && (
+        <aside className="shell-threads" aria-label={copy.yourThreads}>
+          <ThreadsPanel
+            data={threads}
+            headerControl={
+              <button
+                type="button"
+                className="shell-icon-button"
+                aria-label={copy.hideThreads}
+                title={`${copy.hideThreads} (Ctrl+.)`}
+                onClick={() => showColumn(false)}
+              >
+                <SidebarIcon className="size-[18px]" />
+              </button>
+            }
           />
         </aside>
       )}
@@ -200,31 +169,40 @@ export const AppFrame = ({
 
       {footer}
 
-      {menuOpen && (
-        <PhoneMenu
-          data={sidebar}
-          onClose={() => {
-            setMenuOpen(false);
-            // Back to the button, unless the Search row has already moved focus
-            // into the search box.
-            const focused = document.activeElement;
-            if (focused === null || focused === document.body)
-              toggleButton.current?.focus();
-          }}
-        />
+      {open === "menu" && (
+        <SideDialog label={copy.menu} closeLabel={copy.closeMenu} onClose={close}>
+          {(closeButton) => (
+            <CornerMenuPanel research={research} slots={menu} closeButton={closeButton} />
+          )}
+        </SideDialog>
+      )}
+      {open === "threads" && (
+        <SideDialog
+          label={copy.yourThreads}
+          closeLabel={copy.closeThreads}
+          onClose={close}
+        >
+          {(closeButton) => <ThreadsPanel data={threads} headerControl={closeButton} />}
+        </SideDialog>
       )}
     </div>
   );
 };
 
-/** The sidebar as a modal menu below 1024px. Mounted only while open. */
-const PhoneMenu = ({
-  data,
+/** A modal down the left edge. Mounted only while open. */
+const SideDialog = ({
+  label,
+  closeLabel,
   onClose,
-}: Readonly<{ data: SidebarData; onClose: () => void }>) => {
+  children,
+}: Readonly<{
+  label: string;
+  closeLabel: string;
+  onClose: () => void;
+  children: (closeButton: ReactNode) => ReactNode;
+}>) => {
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
-  const copy = useCopy(SHELL_COPY);
 
   useEffect(() => {
     const element = dialog.current;
@@ -232,7 +210,7 @@ const PhoneMenu = ({
     if (!element.open) element.showModal();
     // Start on the close button rather than the first link.
     closeButton.current?.focus();
-    const onBackdrop = (event: MouseEvent) => {
+    const onBackdrop = (event: globalThis.MouseEvent) => {
       if (event.target === element) element.close();
     };
     element.addEventListener("click", onBackdrop);
@@ -241,28 +219,28 @@ const PhoneMenu = ({
 
   const close = () => dialog.current?.close();
 
+  // Following a link (or the Search row) closes this first. Capture, so it is
+  // gone before search opens its own box.
+  const follow = (event: MouseEvent<HTMLDivElement>) => {
+    if (!(event.target instanceof Element)) return;
+    if (event.target.closest("a[href], [data-closes-panel]") !== null) close();
+  };
+
   return (
-    <dialog
-      ref={dialog}
-      aria-label={copy.navigation}
-      className="shell-menu"
-      onClose={onClose}
-    >
-      <SidebarPanel
-        data={data}
-        onFollow={close}
-        headerControl={
+    <dialog ref={dialog} aria-label={label} className="shell-menu" onClose={onClose}>
+      <div className="h-full" onClickCapture={follow}>
+        {children(
           <button
             ref={closeButton}
             type="button"
-            aria-label={copy.closeNavigation}
-            className="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex size-9 items-center justify-center rounded-lg"
+            aria-label={closeLabel}
+            className="shell-icon-button"
             onClick={close}
           >
             <CrossIcon className="size-4" />
-          </button>
-        }
-      />
+          </button>,
+        )}
+      </div>
     </dialog>
   );
 };

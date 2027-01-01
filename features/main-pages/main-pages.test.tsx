@@ -45,11 +45,12 @@ describe("Today", () => {
     expect(places).toEqual([...places].sort((a, b) => a - b));
   });
 
-  test("opens Your Day and Twin Recap", () => {
+  test("opens Your Day, Twin Recap and the Dashboard", () => {
     expect(hrefs(html)).toEqual([
       "/digital-twin",
       "/digital-twin/your-day",
       "/digital-twin/recap",
+      "/dashboard",
     ]);
   });
 

@@ -21,7 +21,7 @@ export default async function DashboardPage() {
   if (locked) return locked;
   const clerkId = await resolveActorId();
   const appUserId = await appUserFor(clerkId);
-  // The gate above has passed, so thread titles may be opened, as the sidebar does.
+  // The gate above has passed, so thread titles may be opened, as the ask page does.
   const [wearables, threads] = await Promise.all([
     loadWearablesForPage(clerkId, appUserId, "dashboard-page"),
     threadsForViewer(appUserId),

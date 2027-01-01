@@ -35,7 +35,7 @@ describe("RecentChats", () => {
 
   test("with no threads it says how one starts", () => {
     expect(renderToStaticMarkup(createElement(RecentChats, { threads: [] }))).toBe(
-      '<p class="text-muted-foreground text-sm">No conversations yet. Ask a question and it shows here and in the sidebar.</p>',
+      '<p class="text-muted-foreground text-sm">No conversations yet. Ask a question and it shows here and on Ask.</p>',
     );
   });
 });

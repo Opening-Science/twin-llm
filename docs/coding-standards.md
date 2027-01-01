@@ -152,8 +152,8 @@ Each class adds the gutter at the sides (`--page-gutter`: 1rem on a phone, 1.5re
 640px) and the block above and below (`--page-block`: 2.5rem). Add `.page-stack` for a
 column of sections `--page-section` (2rem) apart. Inside an area that already has the
 gutter, such as the chat's answers and prompt bar, `.page-column` caps the width.
-On pages without a thread bar, the floating sidebar toggle fits inside that top
-gutter rather than adding a second one.
+On the Digital Twin, the phone's menu button fits inside that top gutter rather than
+adding a second one.
 
 **Accessibility the linter cannot see.** Check contrast, a visible focus ring and full
 keyboard use by eye, in the light and the dark theme. A field that turns its own outline

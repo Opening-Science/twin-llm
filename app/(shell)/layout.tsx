@@ -4,16 +4,19 @@ import type { ReactNode } from "react";
 
 import { ActivityTray } from "@/features/activity/activity-tray";
 import { AppFrame } from "@/features/app-shell/app-frame";
-import { sectionsFor } from "@/features/app-shell/sections";
 import { BrandLine } from "@/features/app-shell/brand-line";
+import { researchLinksFor } from "@/features/app-shell/corner-menu";
 import { threadsForViewer } from "@/features/app-shell/load-threads";
 import { OpenThreadProvider } from "@/features/app-shell/open-thread";
 import { ResearchFooter } from "@/features/app-shell/research-footer";
-import { pinnedFromCookie, SIDEBAR_COOKIE } from "@/features/app-shell/sidebar-state";
+import {
+  THREADS_COOKIE,
+  threadsShownFromCookie,
+} from "@/features/app-shell/threads-column";
 import { paletteCommands, skillCommand } from "@/features/commands/registry";
 import { LAB_LINE, LAB_PARTS, LAB_PATH, LAB_TITLE } from "@/features/lab/lab-hub";
 import { scansOffFor } from "@/features/scan-viewer/scans-switch";
-import { SearchBox, SearchRow } from "@/features/search/search-box";
+import { SearchBox, SearchButton, SearchRow } from "@/features/search/search-box";
 import { staticSearchItems } from "@/features/search/search-items";
 import { skillsFor } from "@/features/skills/user-skill-store";
 import { TaskNoticeBadge, TaskNotices } from "@/features/tasks/task-notices";
@@ -32,12 +35,12 @@ import { vaultShellState } from "@/infrastructure/vault-runtime";
 
 import { markTasksSeenAction } from "./customize/tasks/actions";
 
-/** Who is asking decides what the sidebar lists, so the shell renders per request. */
+/** Who is asking decides which threads are listed, so the shell renders per request. */
 export const dynamic = "force-dynamic";
 
 /**
- * The frame of every shell page: the sidebar with the viewer's threads, the
- * search box, the thread bar, the research footer and the scheduled-run
+ * The frame of every shell page: the bar with the four pages, the corner menu,
+ * the viewer's threads, the search box, the thread bar, the research footer and the scheduled-run
  * notices. This layout reads what the frame needs and hands the pieces
  * other features own (task badge, lock, theme, account, sign-in) to it as
  * slots, so `features/app-shell` stays inside its own folder.
@@ -80,39 +83,44 @@ export default async function ShellLayout({
   });
 
   const signedIn = actor !== null;
+  const signIn = signInConfigured ? (
+    <SignInButton mode="modal">
+      <Button variant="secondary" size="sm">
+        Sign in
+      </Button>
+    </SignInButton>
+  ) : null;
 
   return (
     <ThreadHistoryProvider>
       <OpenThreadProvider>
         <SearchBox threads={threads} statics={statics}>
           <AppFrame
-            initialPinned={pinnedFromCookie(cookieJar.get(SIDEBAR_COOKIE)?.value)}
-            sidebar={{
+            initialThreadsShown={threadsShownFromCookie(
+              cookieJar.get(THREADS_COOKIE)?.value,
+            )}
+            threads={{
               threads,
               renderedAt: new Date().toISOString(),
               signedIn,
               vaultLocked: !vault.unlocked,
-              sections: sectionsFor(appMode, scansOff),
-              slots: {
-                searchRow: <SearchRow />,
-                customizeBadge: <TaskNoticeBadge />,
-                brand: <BrandLine />,
-                controls: (
-                  <>
-                    {vault.personal && <LockButton unlocked={vault.unlocked} />}
-                    {signInConfigured && signedIn && <UserButton />}
-                    <LanguageSwitch />
-                    <ThemeToggle />
-                  </>
-                ),
-                signIn: signInConfigured ? (
-                  <SignInButton mode="modal">
-                    <Button variant="secondary" size="sm">
-                      Sign in
-                    </Button>
-                  </SignInButton>
-                ) : null,
-              },
+              taskBadge: <TaskNoticeBadge />,
+              signIn,
+            }}
+            research={researchLinksFor(appMode)}
+            searchButton={<SearchButton />}
+            menu={{
+              lock: vault.personal ? <LockButton unlocked={vault.unlocked} /> : null,
+              searchRow: <SearchRow />,
+              brand: <BrandLine />,
+              controls: (
+                <>
+                  {signInConfigured && signedIn && <UserButton />}
+                  <LanguageSwitch />
+                  <ThemeToggle />
+                </>
+              ),
+              signIn: signedIn ? null : signIn,
             }}
             footer={
               <ResearchFooter
@@ -122,7 +130,7 @@ export default async function ShellLayout({
           >
             {children}
           </AppFrame>
-          {/* Outside the frame, so a tucked sidebar or closed menu cannot unmount it (#1019). */}
+          {/* Outside the frame, so a hidden column or closed menu cannot unmount it (#1019). */}
           {vault.personal && <ForgetWhenLocked unlocked={vault.unlocked} />}
           {signedIn && <TaskNotices markSeen={markTasksSeenAction} />}
           {signedIn && <ActivityTray />}

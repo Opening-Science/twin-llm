@@ -153,7 +153,7 @@ export const ConnectStep = ({
       ))}
       <LaterNote>
         Linking opens the vendor&rsquo;s sign-in and returns to Connectors; come back here
-        from Get started in the sidebar. Change anytime on the{" "}
+        from Get started in the menu. Change anytime on the{" "}
         <Link href="/customize/connectors" className="underline underline-offset-2">
           Connectors
         </Link>{" "}
@@ -203,8 +203,7 @@ export const FeaturesStep = ({
           ? "Everything under \u201cGoes online\u201d stays off until you turn it on. "
           : null}
         The Anchor reference intervals on the Digital Twin page are not a chat feature, so
-        they have no switch. Change anytime in Settings, or from Get started in the
-        sidebar.
+        they have no switch. Change anytime in Settings, or from Get started in the menu.
       </LaterNote>
     </div>
   );

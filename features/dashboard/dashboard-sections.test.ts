@@ -52,7 +52,7 @@ describe("dashboard sections", () => {
   test("recent chats: how many, the words when there are none, and each one's line", () => {
     expect(RECENT_CHATS.shown).toBe(5);
     expect(RECENT_CHATS.empty).toBe(
-      "No conversations yet. Ask a question and it shows here and in the sidebar.",
+      "No conversations yet. Ask a question and it shows here and on Ask.",
     );
     expect(RECENT_CHATS.label).toBe("Recent conversations");
     expect(recentChatMeta("2026-11-17T09:00:00.000Z", 1, "UTC")).toBe(

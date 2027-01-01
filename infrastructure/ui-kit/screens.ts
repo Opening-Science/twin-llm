@@ -1,7 +1,7 @@
 /**
  * The window widths of the design system (docs/design-system.md, "Screen
  * widths"), for the few things CSS cannot switch. Window widths are for the
- * shell only: the sidebar, the drawer, whether picture and panel sit side by
+ * shell only: the bar, the threads column, whether picture and panel sit side by
  * side. Inside a card or panel, use container queries instead.
  *
  * They are Tailwind's `md` (48rem, 768 px) and `lg` (64rem, 1024 px), and
