@@ -85,7 +85,8 @@ const STEP_COPY: Readonly<Record<OnboardingStepId, Copy>> = {
   },
   residency: {
     heading: "Where your data goes",
-    subtitle: "What stays on this machine and what leaves it, as this server is set up.",
+    subtitle:
+      "What stays on this computer and what leaves it, as TwinLLM is set up here.",
   },
   explore: {
     heading: "What do you want to explore?",
