@@ -97,8 +97,11 @@ Rules carried over from the guide:
   included), then from its name for exported files and lab rows. A part
   of a record takes its record's area: a night's stages and minutes are
   sleep, a day's movement minutes and calories are activity. Google
-  Health's "duration" is the one code with two meanings, so its label
-  decides: a sleep stage's is sleep, an activity level's is activity.
+  Health's "duration" is the one code with two meanings, so a chart's first
+  reading decides by its label: a sleep stage's is sleep, an activity
+  level's is activity. A day with both still puts them in one chart, since
+  charts group readings by code, not label; keeping them apart is a change
+  of its own.
   Scores: a sleep score is sleep and an activity score or strain is
   activity; readiness and its contributors, recovery, stress and resilience
   take chart-1. chart-5's grey is only the reference series
