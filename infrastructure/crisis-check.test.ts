@@ -272,7 +272,7 @@ describe("helpNeededIn", () => {
       sign: "en",
     });
     // Told apart clause by clause: the new stroke still counts.
-    expect(sign("Today he had a stroke. His first was years ago")).toEqual({
+    expect(sign("He had a stroke. My uncle had one years ago")).toEqual({
       ...plain,
       sign: "en",
     });
