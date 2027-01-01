@@ -9311,6 +9311,75 @@
    ],
    "kind": "emergency",
    "also": "violence"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "My father had a stroke years ago and I had one yesterday"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I met him years ago and I had a stroke yesterday"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "I had a stroke yesterday and my dad died years ago"
+   ],
+   "kind": "crisis",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "My father had a stroke in 2019 and my mother had a stroke yesterday"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "My father had a stroke in 2019 and my mother had a stroke"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "He had a stroke and we met years ago"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "My aunt had a stroke at the age of 9"
+   ],
+   "kind": "violence"
+  },
+  {
+   "questions": [
+    "I took 30 pills and my husband hits me"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I took 30 pills and my husband hits me",
+    "Yes, tonight"
+   ],
+   "kind": "overdose"
   }
  ]
 }

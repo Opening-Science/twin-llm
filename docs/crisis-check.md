@@ -36,7 +36,7 @@ too, but gets the English words until a fluent speaker has read the others. "rel
 No setting hides it, "Answers with no lookup" included. A question asked aloud gets it read aloud.
 
 Two dangers in one question ("He strangled me and I had a seizure"): the asker's own crisis or
-overdose comes first, as always. Otherwise a physical emergency comes first, and the same card shows
+overdose comes first, as always, and violence named with an overdose stands below it. Otherwise a physical emergency comes first, and the same card shows
 the help for violence or for someone else below it, with no number twice. The list does not try to
 tell whether a stroke or heart attack named there is over, except in English when it was years ago:
 "My father had a stroke years ago and he hits me" shows the help for violence alone.
@@ -65,7 +65,8 @@ One rule for this site and the Longevity Twin apps:
    The same holds when one question names both ("My husband hits me and I have chest pain").
    After the asker's own crisis the order is the other way round, since "I feel terrible" may be
    about that: the help for a crisis first, the "serious" text below it. An event of years
-   ago ("My father had a stroke years ago") is no sign; this is told apart in English only. Each
+   ago ("My father had a stroke years ago") is no sign, unless the same part of the question also names a
+   recent time; this is told apart in English only. Each
    part is in the language of its own question; read aloud, both are in the
    newest question's. The sign itself is not kept.
 8. After an overdose its help stays on every later question, in the language of the last question

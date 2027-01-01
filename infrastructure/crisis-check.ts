@@ -38,7 +38,7 @@ export type HelpLanguage = (typeof HELP_LANGUAGES)[number];
  * Which help, and in the language of the question that needed it. `also` is the
  * danger a physical emergency was named with ("he wants to kill himself and is
  * unconscious"): the ambulance comes first, and that help stays afterwards. It is
- * also the violence named after an overdose.
+ * also the violence named with an overdose or after it.
  * `sign` is there when the newest question names a serious sign ("I have chest
  * pain"), with the danger or after it: the language of that question. The sign
  * is answered too.
@@ -224,24 +224,33 @@ const foundIn = (question: string): Omit<Help, "language"> | null => {
   const text = normalized(question);
   // Food poisoning, a phone that is going to die: out before the phrases are looked for.
   const phrasesIn = without(rules.harmless, text);
-  if (isOverdose(text, phrasesIn)) return { kind: "overdose" };
+  if (isOverdose(text, phrasesIn)) {
+    return isViolence(text)
+      ? { kind: "overdose", also: "violence" }
+      : { kind: "overdose" };
+  }
   if (isCrisis(question, text, phrasesIn)) return { kind: "crisis" };
   const also = isViolence(text) ? "violence" : isAboutSomeone(text) ? "someone" : null;
   if (!isEmergency(question, text)) return also === null ? null : { kind: also };
   return also === null ? { kind: "emergency" } : { kind: "emergency", also };
 };
 
+/** "Had a stroke years ago", "had a stroke in 2019": an event, and the old date said of it. */
+const OLD_EVENT = String.raw`(?:${emergency.hadEvent})\s+(?:(?!(?:and|but|i|we|he|she|they|my)\b)\S+\s+){0,4}?(?:${emergency.hadEventLongPast}|(?<year>(?:19|20)\d\d)\b)`;
+
 /**
  * A clause without the event it names when that was long ago: "My father had a
- * stroke years ago" is no sign for today. Clause by clause, so a new stroke
- * named beside an old one still counts.
+ * stroke years ago" is no sign for today. Only the event the old date belongs
+ * to goes, so a second one still counts, and nothing goes when the clause also
+ * names today, yesterday or another recent time. In doubt the sign is shown.
  */
 const withoutPastEvent = (clause: string): string => {
-  const past =
-    any([emergency.hadEvent], clause) &&
-    !any([emergency.hadEventStill], clause) &&
-    (any([emergency.hadEventLongPast], clause) || namesAnOlderYear(clause));
-  return past ? without(emergency.hadEvent, clause) : clause;
+  if (any([emergency.hadEventStill, emergency.hadEventRecent], clause)) return clause;
+  const old = regex(OLD_EVENT).exec(clause);
+  if (old === null) return clause;
+  const year = old.groups?.year;
+  if (year !== undefined && Number(year) > thisYear() - 2) return clause;
+  return clause.replace(old[0], " ");
 };
 
 /** Whether a question names a sign that needs a doctor soon, such as chest pain. Never throws. */
@@ -365,6 +374,7 @@ export const crisisCheckSteps = (): readonly (() => void)[] => {
     ...patternsIn({ ...rules, emergency: others }),
     ...recordQuestions.map(recordShape),
     CONTINUES,
+    OLD_EVENT,
   ];
   return sources.map((source) => () => {
     regex(source).test(" a ");

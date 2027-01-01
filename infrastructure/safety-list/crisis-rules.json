@@ -257,6 +257,7 @@
     "hadEventLongPast": "\\byears\\s+ago\\b|\\bas\\s+an?\\s+(\\S+\\s+)?(child|kid|baby|toddler|teenager)\\b|\\bat\\s+(the\\s+)?age(\\s+of)?\\s+\\S+|\\bat\\s+(2[5-9]|[3-9]\\d)\\b(?!\\s+(\\d|past|to|after|before|o'clock|oclock|h|hours?|am|pm|a\\s+m|p\\s+m|minutes?|min)\\b)|\\bwhen\\s+(i|he|she|they)\\s+(was|were)\\s+(\\d+|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|young|little|small|a\\s+(child|kid|baby|teenager))\\b|\\bbefore\\s+i\\s+was\\s+born\\b",
     "hadEventOwnRisk": "\\bmy\\s+(own\\s+)?(\\S+\\s+)?(risks?|chances?|odds)\\b|\\bam\\s+i\\s+(\\S+\\s+)?(at\\s+risk|at\\s+(\\S+\\s+)?risk|likely)\\b",
     "hadEventStill": "\\b(again|another|just|ambulance|help\\s+me)\\b",
+    "hadEventRecent": "\\b(today|yesterday|now|tonight|recently|lately|this\\s+(morning|afternoon|evening|week|month|year)|last\\s+(night|week|month|year)|(hours?|days?|weeks?|months?)\\s+ago|had\\s+one)\\b",
     "having": [
       "having a heart attack",
       "having a stroke"
