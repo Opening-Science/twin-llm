@@ -48,6 +48,8 @@ describe("static items", () => {
       ),
     ).toEqual([
       "TwinLLM",
+      "Today",
+      "Health",
       "Dashboard",
       "Customize",
       "Customize · Agents",

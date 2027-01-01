@@ -176,6 +176,36 @@ describe("ouraSleepPeriods", () => {
     );
   });
 
+  test("marks what Oura calls a nap or a rest, and nothing else", () => {
+    const typed = (type: "late_nap" | "rest" | "sleep") =>
+      buildOuraFhirBundle(
+        [
+          {
+            type: "sleep",
+            data: {
+              next_token: null,
+              data: [
+                {
+                  id: "sleep-synthetic-short",
+                  day: "2026-11-02",
+                  type,
+                  bedtime_start: "2026-11-02T14:00:00+01:00",
+                  bedtime_end: "2026-11-02T14:40:00+01:00",
+                  total_sleep_duration: 2_100,
+                },
+              ],
+            },
+          },
+        ],
+        { types: ["sleep"], start_date: "2026-11-02", end_date: "2026-11-02" },
+        { subjectKey: "synthetic-subject-a", timestamp: "2026-11-03T00:00:00Z" },
+      );
+    const marks = (["late_nap", "rest", "sleep"] as const).map((type) =>
+      ouraSleepPeriods(typed(type), "Europe/Berlin").map(({ nap }) => nap === true),
+    );
+    expect(marks).toEqual([[true], [true], [false]]);
+  });
+
   test("no bundle gives no periods", () => {
     expect(ouraSleepPeriods(null, "Europe/Berlin")).toEqual([]);
   });

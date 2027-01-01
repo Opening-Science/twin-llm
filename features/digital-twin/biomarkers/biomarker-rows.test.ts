@@ -253,7 +253,27 @@ describe("vitals", () => {
       ],
       search: "sleep.duration.long_sleep.2026-10-15",
     });
-    expect(vitalRows(latestVitals([sleep[0]!, sleep[2]!]))[0]?.value).toBe("25 min");
+    expect(latestVitals([sleep[0]!, sleep[2]!])).toEqual([]);
+  });
+
+  test("after a day with only a nap, the night before stays the newest", () => {
+    // Heart rate is read from one source, HRV is compared across sources.
+    const of = (stem: string, day: string, value: number, unit: string) => ({
+      key: `${stem}.${day}`,
+      label: "Synthetic",
+      value,
+      unit,
+    });
+    const shown = latestVitals([
+      of("sleep.hr.long_sleep", "2026-10-17", 56, "bpm"),
+      of("sleep.hr.late_nap", "2026-10-18", 70, "bpm"),
+      of("sleep.hrv.long_sleep", "2026-10-17", 52, "ms"),
+      of("sleep.hrv.late_nap", "2026-10-18", 38, "ms"),
+    ]);
+    expect(shown.map(({ metric }) => metric?.key).sort()).toEqual([
+      "sleep.hr.long_sleep.2026-10-17",
+      "sleep.hrv.long_sleep.2026-10-17",
+    ]);
   });
 });
 

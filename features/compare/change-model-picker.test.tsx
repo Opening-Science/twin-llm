@@ -10,6 +10,7 @@ import {
   mayAsk,
   openFocusId,
 } from "./change-model-picker";
+import { READS_IMAGES } from "./chat-modes";
 import type { AnswerState } from "./conversation";
 
 /** Synthetic answers only; no person's data. */
@@ -18,9 +19,9 @@ const CHOICES: ModelChoices = {
   current: "qwen3:4b",
   label: "Model",
   choices: [
-    { id: "qwen3:4b", name: "Qwen3 4B", note: null },
-    { id: "qwen3:8b", name: "Qwen3 8B", note: "already answering" },
-    { id: "llama3:8b", name: "Llama 3 8B", note: null },
+    { id: "qwen3:4b", name: "Qwen3 4B", note: null, readsImages: false },
+    { id: "qwen3:8b", name: "Qwen3 8B", note: "already answering", readsImages: false },
+    { id: "llama3:8b", name: "Llama 3 8B", note: null, readsImages: true },
   ],
 };
 
@@ -53,6 +54,22 @@ describe("Ask", () => {
     expect(mayAsk(CHOICES, "qwen3:4b")).toBe(false);
     expect(mayAsk(CHOICES, "qwen3:8b")).toBe(false);
     expect(mayAsk(CHOICES, "not-listed")).toBe(false);
+  });
+});
+
+describe("a model that reads images", () => {
+  test("says so in words under its name, and the others do not", () => {
+    const html = renderToStaticMarkup(
+      createElement(ChangeModelForm, {
+        choices: CHOICES,
+        picked: "qwen3:4b",
+        headingId: "heading",
+        onPick: () => undefined,
+        onSubmit: () => undefined,
+      }),
+    );
+    expect(html.split(READS_IMAGES).length - 1).toBe(1);
+    expect(html).toMatch(new RegExp(`Llama 3 8B<span[^>]*>${READS_IMAGES}</span>`));
   });
 });
 
@@ -135,7 +152,14 @@ describe("the focus when Change model opens", () => {
       openFocusId({
         current: "qwen3:8b",
         label: "Model",
-        choices: [{ id: "qwen3:8b", name: "Qwen3 8B", note: "already answering" }],
+        choices: [
+          {
+            id: "qwen3:8b",
+            name: "Qwen3 8B",
+            note: "already answering",
+            readsImages: false,
+          },
+        ],
       }),
     ).toBeNull();
   });

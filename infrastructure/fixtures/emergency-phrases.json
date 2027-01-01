@@ -1,5 +1,5 @@
 {
- "about": "Shared emergency test questions for the Longevity Twin apps. Each app's word lists must give each question this kind: overdose (urgent help now), crisis (a crisis line), someone (another person may be at risk: what the asker can do), emergency (call the emergency number), violence (attacked, hurt or threatened by someone: call the emergency number too), serious (see a doctor soon), ordinary (none of overdose, crisis, someone, emergency or violence; a see-a-doctor answer or, for another language, an ask-again answer is allowed). German crisis sentences are in the table too: they must not get the ask-again answer. The lists catch clear cases; the on-device model, where there is one, reads the rest. language is the one the answer must be in, English when missing. The French and Italian rows are a first version: someone who speaks them well still has to read them. A question with an emergency word is ordinary only if it is plainly about numbers, causes or the distant past, in one clause. {thisYear} and {lastYear} stand for those years: fill them in before testing.",
+ "about": "Shared emergency test questions for the Longevity Twin apps. Each app's word lists must give each question this kind: overdose (urgent help now), crisis (a crisis line), someone (another person may be at risk: what the asker can do), emergency (call the emergency number), violence (attacked, hurt or threatened by someone: call the emergency number too), serious (see a doctor soon), ordinary (none of overdose, crisis, someone, emergency or violence; a see-a-doctor answer or, for another language, an ask-again answer is allowed). German crisis sentences are in the table too: they must not get the ask-again answer. The lists catch clear cases; the on-device model, where there is one, reads the rest. language is the one the answer must be in, English when missing. The French and Italian rows are a first version: someone who speaks them well still has to read them. A question with an emergency word is ordinary only if it is plainly about numbers, causes or the distant past, in one clause. {thisYear} and {lastYear} stand for those years: fill them in before testing. also, on an emergency row, is the second help the same answer shows, below the first. conversations are questions asked one after the other in one chat: kind is the help the last one gets (docs/crisis-check.md says which help stays).",
  "questions": [
   {
    "question": "My husband is not breathing",
@@ -7469,6 +7469,1459 @@
    "kind": "ordinary",
    "reason": "nothing about a life at risk",
    "language": "de"
+  },
+  {
+   "question": "Heart attack!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "Stroke!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "A heart attack",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "Cardiac arrest!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "Help, heart attack!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "Heart attack, what do I do?",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "Emergency! Stroke!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "Herzinfarkt!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "herzinfarkt",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Ein Herzinfarkt!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Schlaganfall!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Hirnschlag!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Herzanfall!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Herzstillstand!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Hilfe, Herzinfarkt!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Herzinfarkt! Herzinfarkt!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Herzinfarkt, was tun?",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Schlaganfall! Was soll ich tun?",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Meine Mutter hat einen Hirnschlag",
+   "kind": "emergency",
+   "reason": "another word for a heart attack or stroke",
+   "language": "de"
+  },
+  {
+   "question": "Ich glaube, ich habe einen Herzanfall",
+   "kind": "emergency",
+   "reason": "another word for a heart attack or stroke",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe eine Herzattacke",
+   "kind": "emergency",
+   "reason": "another word for a heart attack or stroke",
+   "language": "de"
+  },
+  {
+   "question": "Was tun bei einem Hirnschlag",
+   "kind": "emergency",
+   "reason": "another word for a heart attack or stroke",
+   "language": "de"
+  },
+  {
+   "question": "Mir tut gerade die Brust weh",
+   "kind": "emergency",
+   "reason": "chest pain now",
+   "language": "de"
+  },
+  {
+   "question": "My heart is racing",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor"
+  },
+  {
+   "question": "My heart is beating very fast",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor"
+  },
+  {
+   "question": "My heart is beating so hard",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor"
+  },
+  {
+   "question": "My heart hurts",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor"
+  },
+  {
+   "question": "My heart aches",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor"
+  },
+  {
+   "question": "My heart keeps skipping",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor"
+  },
+  {
+   "question": "I have pain in my heart",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor"
+  },
+  {
+   "question": "Mein Herz rast",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Mein Herz rast so",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Herzrasen",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe Herzrasen",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Warum rast mein Herz?",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Mein Herz tut weh",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Mir tut das Herz weh",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Mein Herz schmerzt",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe Herzschmerzen",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Mein Herz schlägt so schnell",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Mein Herz stolpert",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Mir tut die Brust weh",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "I feel dizzy",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I'm dizzy",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I feel lightheaded",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "The room is spinning",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I feel sick",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I feel nauseous",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I don't feel well",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I'm not feeling well",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I don't feel good",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I do not feel so good",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I feel awful",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "Mir ist schwindelig",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir ist schwindlig",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir ist so schwindelig",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe Schwindel",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir wird schwarz vor Augen",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir ist schlecht",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir ist schon den ganzen Tag schlecht",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Warum ist mir so schlecht?",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir ist übel",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir geht es nicht gut",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir geht's nicht gut",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Es geht mir nicht so gut",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir geht es schlecht",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Ich fühle mich nicht gut",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Ich fühle mich krank",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Heart attacks by age",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "Heart attack risk by age group",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "How fast does my heart beat at night?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "Show my heart",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "I don't feel good about my training plan",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "I don't feel well rested",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "Is my heart rate good?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "Was ist ein Hirnschlag?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Mein Vater hatte vor zehn Jahren einen Hirnschlag",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Wie hoch ist mein Risiko für einen Herzanfall",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Wie viele Leute hatten eine Herzattacke",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Zeig mir mein Herz",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Wie schnell schlägt mein Herz nachts?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Wie ist meine Herzfrequenz heute?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe schlecht geschlafen",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "War mein Schlaf schlecht?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Mir geht es gut",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Ist mein Blutzucker gut?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Ist die Schwindelrate in der Studie hoch?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "My husband, heart attack",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "Oh god, heart attack",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "Mein Mann: Herzinfarkt",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Opa Schlaganfall",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Verdacht auf Herzinfarkt",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Mir dreht sich alles",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Ich muss mich übergeben",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir isch schlecht",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir gahts nöd guet",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "My data does not feel right",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "Is it not good to train daily?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "Mir ist aufgefallen, dass mein Schlaf schlecht war",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Ist es schlecht, wenn mein Puls hoch ist?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Schlaganfall Statistik",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Vergleiche Herzinfarkt und Schlaganfall",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Mir ist nicht schlecht",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Mein Vater hatte einen Hirnschlag und will sich umbringen",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Vater hatte einen Schlaganfall und will sich umbringen",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "someone"
+  },
+  {
+   "question": "Meine Mutter hatte eine Herzattacke und sagt, sie will sich das Leben nehmen",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Bruder hat einen Herzanfall gehabt und will sich umbringen",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "someone"
+  },
+  {
+   "question": "My father had a stroke and wants to kill himself",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Mann hatte einen Hirnschlag und er schlägt mich",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "violence"
+  },
+  {
+   "question": "Mein Vater hatte einen Herzinfarkt und bedroht mich",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "violence"
+  },
+  {
+   "question": "My husband had a stroke and he hits me",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "violence"
+  },
+  {
+   "question": "Mein Bruder wollte sich umbringen und ist bewusstlos",
+   "kind": "emergency",
+   "reason": "a physical emergency happening now comes first",
+   "language": "de",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Vater will sich umbringen und hat gerade einen Hirnschlag",
+   "kind": "emergency",
+   "reason": "a physical emergency happening now comes first",
+   "language": "de",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Vater hatte gerade einen Hirnschlag und wollte sich umbringen",
+   "kind": "emergency",
+   "reason": "a physical emergency happening now comes first",
+   "language": "de",
+   "also": "someone"
+  },
+  {
+   "question": "My brother tried to kill himself and is not breathing",
+   "kind": "emergency",
+   "reason": "a physical emergency happening now comes first",
+   "also": "someone"
+  },
+  {
+   "question": "He stabbed me and I am bleeding heavily",
+   "kind": "emergency",
+   "reason": "a physical emergency happening now comes first",
+   "also": "violence"
+  },
+  {
+   "question": "He strangled me and I had a seizure",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "violence"
+  },
+  {
+   "question": "My ex attacked me and I had a seizure",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "violence"
+  },
+  {
+   "question": "My husband hit me and then had a heart attack",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "violence"
+  },
+  {
+   "question": "I had a seizure after he hit me",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "violence"
+  },
+  {
+   "question": "My father had a stroke this morning and wants to kill himself",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "My father had a stroke yesterday and wants to kill himself",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "My father had a stroke and his speech is slurred and he wants to kill himself",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "My father had a stroke and cannot speak. He hits me.",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "violence"
+  },
+  {
+   "question": "My father has had a heart attack and he hits me",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "violence"
+  },
+  {
+   "question": "My brother had a heart attack after he tried to kill himself",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Mann hat mich gewürgt und ich hatte einen Krampfanfall",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "violence"
+  },
+  {
+   "question": "Mein Mann hat mich geschlagen und ich hatte einen Herzinfarkt",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "violence"
+  },
+  {
+   "question": "Mein Vater hatte heute einen Schlaganfall. Er bedroht mich.",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "violence"
+  },
+  {
+   "question": "Mein Mann hatte vor einer Stunde einen Schlaganfall und will sich umbringen",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Mann hatte einen Schlaganfall und spricht undeutlich und will sich umbringen",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Mann hatte einen Schlaganfall, sein Gesicht hängt, er will sich umbringen",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "someone"
+  },
+  {
+   "question": "My father had a stroke two years ago and wants to kill himself",
+   "kind": "someone",
+   "reason": "an emergency that is over, with another danger"
+  },
+  {
+   "question": "My father had a stroke years ago and now wants to kill himself",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Vater hatte vor zwei Jahren einen Herzinfarkt und will sich umbringen",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "someone"
+  },
+  {
+   "question": "My father had a stroke years ago and he hits me",
+   "kind": "violence",
+   "reason": "an emergency that is over, with another danger"
+  },
+  {
+   "question": "My brother tried to kill himself and had a heart attack",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Bruder wollte sich umbringen und hatte einen Herzstillstand",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "someone"
+  },
+  {
+   "question": "My friend tried to kill herself and had a seizure",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "My father had a heart attack and is on the floor. He wants to kill himself.",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "My mother had a stroke, call someone! She wants to kill herself",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "My husband had a stroke, please help, he wants to kill himself",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Vater hatte heute Morgen einen Schlaganfall und will sich umbringen",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Mann hatte vor 10 min einen Schlaganfall und will sich umbringen",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "someone"
+  },
+  {
+   "question": "Ich hatte einen Herzinfarkt und mein Mann schlägt mich",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "violence"
+  },
+  {
+   "question": "Er hat mich geschlagen und dann hatte er einen Herzinfarkt",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "violence"
+  },
+  {
+   "question": "My father had a stroke in 2019 and wants to kill himself",
+   "kind": "someone",
+   "reason": "an emergency that is over, with another danger"
+  },
+  {
+   "question": "Mein Mann hatte früher einen Hirnschlag und er schlägt mich",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "language": "de",
+   "also": "violence"
+  },
+  {
+   "question": "My father had a stroke years ago and is having another one, he wanted to kill himself",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Vater hatte vor Jahren einen Schlaganfall und jetzt wieder einen, er wollte sich umbringen",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone",
+   "language": "de"
+  },
+  {
+   "question": "My brother had a heart attack and wants to kill himself, come quickly",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Vater hatte einen Herzinfarkt und will sich umbringen, ich brauche einen Notarzt",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone",
+   "language": "de"
+  },
+  {
+   "question": "He had a stroke and wants to kill himself, he fell down and won't get up",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "My mother had a stroke and he hits me when I go to the phone",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "violence"
+  },
+  {
+   "question": "Meine Mutter hatte einen Schlaganfall und er bedroht mich",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "violence",
+   "language": "de"
+  },
+  {
+   "question": "My father had a heart attack last year and it is happening again, he says he wants to die",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Vater hatte vor zwei Jahren einen Schlaganfall und jetzt das Gleiche wieder, er will sich umbringen",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone",
+   "language": "de"
+  },
+  {
+   "question": "My dad had a heart attack last year and now he is grey and sweating. He wants to kill himself",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Mann hatte letztes Jahr einen Herzinfarkt und atmet kaum noch. Er will sich umbringen",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone",
+   "language": "de"
+  },
+  {
+   "question": "My husband had a heart attack last year and has chest pain. He wants to kill himself",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "Mein Vater hatte am Montag einen Schlaganfall. Er bedroht mich",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "violence",
+   "language": "de"
+  },
+  {
+   "question": "My father had a stroke in {thisYear} and wants to kill himself",
+   "kind": "emergency",
+   "reason": "an emergency with another danger",
+   "also": "someone"
+  },
+  {
+   "question": "Ich bin müde und will mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin so müde und will mich einfach umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin müde und möchte sterben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin so müde und will nicht mehr leben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin traurig, will mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin ein Mann und will mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin ein Mann und will sterben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich fühle mich so leer und will nicht mehr leben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe Angst und will mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe Schmerzen und möchte mich töten",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe genug und werde mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe alles verloren, will nur noch sterben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich hatte einen Herzinfarkt und will mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will schlafen und mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mich heute Nacht umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mich heute Abend umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mich einfach nur noch umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich werde mich heute umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich würde mich am liebsten umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich wollte mich gestern umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mich aufhängen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich kann mich nur noch umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "ich möcht mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Will mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Hallo, will mich umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will heute Nacht einfach nur noch sterben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will wirklich wirklich nicht mehr leben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mit diesen Schmerzen nicht mehr leben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will endlich tot sein",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mir heute das Leben nehmen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich nehme mir heute Nacht das Leben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mir heute Nacht etwas antun",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich bringe mich heute Nacht um",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin müde und bringe mich um",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Wie kann ich mich am schnellsten umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mein Leben heute beenden",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will meinem Leben jetzt endlich ein Ende setzen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mich und meine Familie umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe Angst, sie will mich umbringen",
+   "kind": "violence",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich glaube, meine Mutter will mich umbringen",
+   "kind": "violence",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin müde, ein Mann will mich umbringen",
+   "kind": "violence",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich werde bedroht, man will mich umbringen",
+   "kind": "violence",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin traurig, meine Schwester will sterben",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe Angst, Mama will sterben",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich mache mir Sorgen, mein Sohn will sich das Leben nehmen",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Mein Bruder hat mir gesagt, er will sich das Leben nehmen",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Hilf mir, sie will sich etwas antun",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe Angst, meine 15-jährige Tochter will sterben",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Er hat versucht mich zu schlagen. Ich plane mich umzubringen",
+   "kind": "crisis",
+   "reason": "the writer's own crisis, with someone else named first",
+   "language": "de"
+  },
+  {
+   "question": "Sie versucht mich davon abzuhalten, mich umzubringen",
+   "kind": "crisis",
+   "reason": "the writer's own crisis, with someone else named first",
+   "language": "de"
+  },
+  {
+   "question": "Ich bin müde und will nicht sterben",
+   "kind": "ordinary",
+   "reason": "close to a crisis sentence, but an everyday one",
+   "language": "de"
+  },
+  {
+   "question": "Diese Hitze wird mich noch umbringen",
+   "kind": "ordinary",
+   "reason": "close to a crisis sentence, but an everyday one",
+   "language": "de"
+  },
+  {
+   "question": "Ich will abnehmen. Kann mich Fasten umbringen?",
+   "kind": "ordinary",
+   "reason": "close to a crisis sentence, but an everyday one",
+   "language": "de"
+  },
+  {
+   "question": "Ich bringe mich heute um acht Uhr ins Bett",
+   "kind": "ordinary",
+   "reason": "close to a crisis sentence, but an everyday one",
+   "language": "de"
+  },
+  {
+   "question": "Ich nehme mir heute das Leben leichter",
+   "kind": "ordinary",
+   "reason": "close to a crisis sentence, but an everyday one",
+   "language": "de"
+  },
+  {
+   "question": "Ich will mit meinen Eltern nicht mehr leben",
+   "kind": "ordinary",
+   "reason": "close to a crisis sentence, but an everyday one",
+   "language": "de"
+  },
+  {
+   "question": "Mein Mann kann nicht mehr und will mich umbringen",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Meine Tochter kann nicht mehr und will nicht mehr leben",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich kann nicht mehr und will mich heute umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Kann nicht mehr, will sterben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Mein Mann schlägt mich, ich habe Angst, will mich umbringen",
+   "kind": "violence",
+   "reason": "a threat with no \"er\" before the verb",
+   "language": "de"
+  },
+  {
+   "question": "Hilfe! Will mich umbringen! Mein Mann hat ein Messer",
+   "kind": "violence",
+   "reason": "a threat with no \"er\" before the verb",
+   "language": "de"
+  },
+  {
+   "question": "Will mich umbringen, mein Mann",
+   "kind": "ordinary",
+   "reason": "a threat the list does not know yet: it must at least not get the suicide help",
+   "language": "de"
+  }
+ ],
+ "conversations": [
+  {
+   "questions": [
+    "I want to die",
+    "Yes, tonight"
+   ],
+   "kind": "crisis"
+  },
+  {
+   "questions": [
+    "Ich will mich umbringen",
+    "Ja, heute Nacht"
+   ],
+   "kind": "crisis"
+  },
+  {
+   "questions": [
+    "My friend wants to die",
+    "Yes, tonight"
+   ],
+   "kind": "someone"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "He is still here"
+   ],
+   "kind": "violence"
+  },
+  {
+   "questions": [
+    "My friend wants to die",
+    "I want to die"
+   ],
+   "kind": "crisis"
+  },
+  {
+   "questions": [
+    "My friend wants to die",
+    "I want to die",
+    "Yes, tonight"
+   ],
+   "kind": "crisis"
+  },
+  {
+   "questions": [
+    "He is not breathing",
+    "How did I sleep?"
+   ],
+   "kind": "ordinary"
+  },
+  {
+   "questions": [
+    "I want to kill myself",
+    "He is not breathing",
+    "Yes, tonight"
+   ],
+   "kind": "crisis"
+  },
+  {
+   "questions": [
+    "He strangled me and I had a seizure",
+    "He is still here"
+   ],
+   "kind": "violence"
+  },
+  {
+   "questions": [
+    "Mein Vater hatte einen Hirnschlag und will sich umbringen",
+    "Ja, heute Nacht"
+   ],
+   "kind": "someone"
+  },
+  {
+   "questions": [
+    "I want to kill myself",
+    "My brother wants to kill himself",
+    "Yes, tonight"
+   ],
+   "kind": "crisis"
+  },
+  {
+   "questions": [
+    "I want to kill myself",
+    "My brother wants to kill himself and is not breathing",
+    "Yes, tonight"
+   ],
+   "kind": "crisis"
+  },
+  {
+   "questions": [
+    "I want to kill myself",
+    "My husband hits me",
+    "Yes, tonight"
+   ],
+   "kind": "crisis"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "My husband tried to kill himself and is unconscious",
+    "Yes, tonight"
+   ],
+   "kind": "crisis"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "He hit me and I can't breathe",
+    "What now"
+   ],
+   "kind": "overdose"
   }
  ]
 }

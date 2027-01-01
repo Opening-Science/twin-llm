@@ -21,6 +21,8 @@ export const PERSONAL_READ_PURPOSES = [
   "genome-report",
   "connectors-page",
   "dashboard-page",
+  "today-page",
+  "health-page",
   "day-replay",
   "day-range",
   "sync-oura",

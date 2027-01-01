@@ -225,7 +225,7 @@ under the text.
   linked wearable, as quiet chips. At the defaults there are none.
 - **No "No lookup" note above the box.** The setting shows in the menu only. An
   answer that was not checked carries its own note, "Not checked against your
-  records", on screen and in the export. Read aloud, it does not say so yet.
+  records", on screen, in the export and, said first, when it is read aloud.
 
 The menu follows the rules under Popups, with two exceptions: the dropdown
 stands 20 px from the +, so that it is clear of the frame around the box, and
