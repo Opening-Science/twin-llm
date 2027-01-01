@@ -4764,7 +4764,7 @@
     linear-gradient(
       to bottom,
       color-mix(in oklab, var(--area-sleep) 55%, transparent),
-      color-mix(in oklab, var(--area-sleep) 16%, transparent) 45%,
+      color-mix(in oklab, var(--area-sleep) 16%, transparent) 16rem,
       transparent 26rem
     ),
     radial-gradient(circle at 50% 45%, var(--today-stage-glow), var(--today-stage) 70%),
@@ -4809,12 +4809,19 @@
   order: 2;
 }
 
-/* Four in a row down to the width of a small phone, then two. */
+/* Four in a row down to the width of a small phone, then two. The number in a
+   ring is a little smaller on a phone, so four digits keep their air. */
 .today-hero-readings {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 5rem));
   gap: 1rem;
   margin-top: 1.5rem;
+}
+
+@container today-hero (width < 26rem) {
+  .today-hero-reading-value {
+    font-size: 1rem;
+  }
 }
 
 @container today-hero (width < 20rem) {

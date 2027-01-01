@@ -67,7 +67,7 @@ export const TodayHero = ({
                     <AreaIcon area={area} className="size-4" />
                     <span
                       aria-hidden="true"
-                      className="text-foreground text-lg leading-tight font-medium tabular-nums"
+                      className="today-hero-reading-value text-foreground text-lg leading-tight font-medium tabular-nums"
                     >
                       {short}
                     </span>
