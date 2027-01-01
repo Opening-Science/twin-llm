@@ -1,6 +1,12 @@
 {
   "$comment": "TwinLLM's shared design values for the website and the iPhone, Android and Mac apps. docs/design-system.md and docs/brand.md explain them. Each app keeps a copy of this file in its tests and checks its own values against it; a change lands here and in every copy in the same round. 'web' names the website token in app/globals.css; a colour without it is used only by the apps.",
   "version": 1,
+  "units": {
+    "colour": "Six-digit lowercase hex, #rrggbb, with light and dark given apart. A colour the same in both modes repeats it.",
+    "size": "Points on the iPhone and Mac, dp on Android, px on the website.",
+    "seconds": "Keys ending in Seconds, and 'seconds', are seconds.",
+    "share": "opacity, strongest, middle and scale are fractions: 1 is full, 0.18 is 18 %."
+  },
   "colour": {
     "page": { "light": "#f8f8f4", "dark": "#1d1d1d", "web": "background" },
     "card": { "light": "#ffffff", "dark": "#242424", "web": "card" },
@@ -16,9 +22,18 @@
       "light": "#efeee7",
       "dark": "#323232",
       "web": "chart-track",
-      "$comment": "Website and Mac."
+      "$comment": "Website, Mac and the charts in the phone apps."
     },
-    "phoneTrack": { "light": "#efeee7", "dark": "#171717", "$comment": "Phones only." },
+    "islandTrack": {
+      "light": "#e3e2da",
+      "dark": "#3a3a3a",
+      "$comment": "The Mac's island only, which is always over black, so a step stronger than track."
+    },
+    "phoneTrack": {
+      "light": "#efeee7",
+      "dark": "#171717",
+      "$comment": "The phones' switches and controls; their charts use track."
+    },
     "border": { "light": "#d9d8cf", "dark": "#404040", "web": "border" },
     "input": { "light": "#6f6e66", "dark": "#828178", "web": "input" },
     "accent": { "light": "#1c4e8f", "dark": "#73adff", "web": "ring" },
@@ -107,7 +122,13 @@
       "height": 420,
       "clockContrast": 4.5
     },
-    "sky": { "morning": "#503f7a", "evening": "#5d4530", "fromHour": 12, "toHour": 18 },
+    "sky": {
+      "morning": "#503f7a",
+      "evening": "#5d4530",
+      "fromHour": 12,
+      "toHour": 18,
+      "$comment": "Today's top: the colour itself at the top edge, fading straight to clear over topColour.height. topColour's strongest and middle don't apply."
+    },
     "sparkline": {
       "width": 64,
       "height": 20,
