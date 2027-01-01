@@ -1,6 +1,6 @@
 # TwinLLM
 
-Ask questions about health data with open models, side by side, and see which numbers each answer used.
+Ask questions about health data with open models, side by side, and see the values behind each answer.
 
 TwinLLM is an open-source research app from the [Open Science Foundation](https://github.com/Opening-Science). It reads wearables, body scans and synthetic patient cohorts through [open-twin](https://github.com/Opening-Science/open-twin), lets one or up to three open models answer a question, and shows the tool calls and values behind every answer. It runs on your own computer, and your data stays there unless you choose otherwise.
 
