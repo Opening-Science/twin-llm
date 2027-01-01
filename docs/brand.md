@@ -93,8 +93,8 @@ Rules carried over from the guide:
   table. A reading's colour comes from its measure, then from the
   connectors' table by code system and code, in any unit
   (`device-colours.ts`, which a test holds to every code Oura, WHOOP, Google
-  Health and Vitronic write), then from its name for exported files and lab
-  rows. A part of a record takes its record's area: a night's stages and
+  Health and Vitronic write, WHOOP's workouts from this repo's own mapper
+  included), then from its name for exported files and lab rows. A part of a record takes its record's area: a night's stages and
   minutes are sleep, a day's movement minutes and calories are activity.
   Scores: a sleep score is sleep and an activity score or strain is
   activity; readiness and its contributors, recovery, stress and resilience

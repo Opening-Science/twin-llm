@@ -139,9 +139,21 @@ export const DEVICE_COLOURS: Readonly<Record<string, ReadonlyMap<string, Categor
     ]),
   ),
   [WHOOP]: table(
-    ...each("heart", ["recovery-resting-heart-rate", "cycle-average-heart-rate"]),
+    ...each("heart", [
+      "recovery-resting-heart-rate",
+      "cycle-average-heart-rate",
+      "workout-average-heart-rate",
+      "workout-max-heart-rate",
+    ]),
     ...each("hrv", ["hrv-rmssd"]),
-    ...each("activity", ["day-strain"]),
+    // A workout's strain, distance and minutes in each heart-rate zone, from
+    // this repo's own mapper (whoop-workout.ts), are activity like Google's.
+    ...each("activity", [
+      "day-strain",
+      "workout-strain",
+      "workout-distance",
+      ...[0, 1, 2, 3, 4, 5].map((zone) => `workout-hr-zone-${zone}`),
+    ]),
     ...each("sleep", ["sleep-performance", "sleep-efficiency"]),
     ...each("recovery", ["recovery-score"]),
     ...each("vitals", ["spo2-percentage"]),

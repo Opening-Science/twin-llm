@@ -14,6 +14,7 @@ import {
   SYNTHETIC_PROPERTY_ROWS,
 } from "@/features/vitronic/fixtures/synthetic-measurements";
 import { buildVitronicFhirBundle } from "@/infrastructure/open-twin-adapters/vitronic";
+import { buildWhoopFhirBundle } from "@/infrastructure/open-twin-adapters/whoop";
 
 import { DEVICE_COLOURS, deviceColour } from "./device-colours";
 import { readingCategory } from "./your-day-category";
@@ -60,6 +61,55 @@ const vitronicCodings = (
   .flatMap(({ code }) => code.coding ?? [])
   .map(({ system, code }) => [system, code] as const);
 
+/**
+ * WHOOP's workouts come from this repo's own mapper, not open-twin's, so the
+ * catalogue does not know them: one synthetic workout with every field
+ * filled, through the real WHOOP bundle. (The host's Oura, Google Health and WHOOP
+ * sleep-period files write no numbered code of their own.)
+ */
+const whoopWorkoutCodings = (
+  buildWhoopFhirBundle(
+    {
+      recovery: [],
+      cycles: [],
+      sleep: [],
+      workouts: [
+        {
+          id: "synthetic-workout",
+          start: "2026-10-27T07:00:00Z",
+          end: "2026-10-27T07:45:00Z",
+          sport_name: "running",
+          score: {
+            strain: 9.1,
+            average_heart_rate: 142,
+            max_heart_rate: 171,
+            kilojoule: 1800,
+            percent_recorded: 100,
+            distance_meter: 7200,
+            altitude_gain_meter: 40,
+            altitude_change_meter: 5,
+            zone_durations: {
+              zone_zero_milli: 60000,
+              zone_one_milli: 300000,
+              zone_two_milli: 900000,
+              zone_three_milli: 900000,
+              zone_four_milli: 420000,
+              zone_five_milli: 120000,
+            },
+          },
+        },
+      ],
+    },
+    { subjectKey: "synthetic-subject", timestamp: "2026-10-27T08:00:00Z" },
+  ).entry ?? []
+)
+  .map(({ resource }) => resource)
+  .filter((resource): resource is Observation => resource?.resourceType === "Observation")
+  .flatMap((observation) => observation.component ?? [])
+  .filter((component) => component.valueQuantity !== undefined)
+  .flatMap(({ code }) => code.coding ?? [])
+  .map(({ system, code }) => [system, code] as const);
+
 describe("the connectors' colour table", () => {
   test("names the code systems the adapters write", () => {
     expect(Object.keys(DEVICE_COLOURS).toSorted()).toEqual(
@@ -70,7 +120,8 @@ describe("the connectors' colour table", () => {
   test("gives every code a connector can write a colour, teal only by choice", () => {
     expect(connectorCodings.length).toBeGreaterThan(150);
     expect(vitronicCodings.length).toBeGreaterThan(5);
-    const missing = [...connectorCodings, ...vitronicCodings]
+    expect(whoopWorkoutCodings.length).toBe(11);
+    const missing = [...connectorCodings, ...whoopWorkoutCodings, ...vitronicCodings]
       .filter(([system, code]) => deviceColour(system, code) === undefined)
       .map(([system, code]) => `${system}|${code}`);
     expect(missing).toEqual([]);
@@ -78,7 +129,9 @@ describe("the connectors' colour table", () => {
 
   test("lists nothing the connectors no longer write, beyond LOINC's own", () => {
     const written = new Set(
-      connectorCodings.map(([system, code]) => `${system}|${code}`),
+      [...connectorCodings, ...whoopWorkoutCodings].map(
+        ([system, code]) => `${system}|${code}`,
+      ),
     );
     const stale = Object.entries(DEVICE_COLOURS)
       .filter(([system]) => system !== SYSTEMS.LOINC)
@@ -99,6 +152,12 @@ describe("the connectors' colour table", () => {
     expect(of(SYSTEMS.OURA, "high-activity-met-minutes")).toBe("activity");
     expect(of(SYSTEMS.OURA, "activity-score", "Oura Activity Score")).toBe("activity");
     expect(of(SYSTEMS.WHOOP, "cycle-average-heart-rate")).toBe("heart");
+    expect(of(SYSTEMS.WHOOP, "workout-strain")).toBe("activity");
+    expect(of(SYSTEMS.WHOOP, "workout-distance")).toBe("activity");
+    expect(
+      of(SYSTEMS.WHOOP, "workout-hr-zone-3", "WHOOP heart rate zone 3 duration"),
+    ).toBe("activity");
+    expect(of(SYSTEMS.WHOOP, "workout-max-heart-rate")).toBe("heart");
     // A readiness contributor named after a reading is a score, not that reading.
     expect(of(SYSTEMS.OURA, "resting-heart-rate", "Resting heart rate")).toBe(
       "readiness",
