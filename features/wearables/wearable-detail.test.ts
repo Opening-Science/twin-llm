@@ -169,6 +169,40 @@ describe("Oura", () => {
       }),
     });
   });
+
+  test("a day with only a nap or a deleted sleep is a night without sleep", () => {
+    if (SYNTHETIC_OURA_SLEEP.type !== "sleep") throw new Error("expected sleep");
+    const synthetic = SYNTHETIC_OURA_SLEEP.data;
+    const [first, , nap] = synthetic.data;
+    const naps = [
+      { ...nap!, type: "late_nap" as const },
+      { ...nap!, type: "sleep" as const },
+      // Long enough for a night, but the wearer deleted it.
+      {
+        ...nap!,
+        type: "deleted" as const,
+        bedtime_start: "2026-01-02T22:00:00+01:00",
+        bedtime_end: "2026-01-03T07:30:00+01:00",
+      },
+    ];
+    const bundle = (sleep: (typeof naps)[number]) =>
+      buildOuraFhirBundle(
+        [
+          {
+            type: "sleep",
+            data: { ...synthetic, data: [first!, sleep] },
+          },
+        ],
+        { types: ["sleep"], start_date: "2026-01-01", end_date: "2026-01-04" },
+        { subjectKey: SUBJECT, timestamp: "2026-01-05T00:00:00Z" },
+      );
+    for (const sleep of naps) {
+      expect(wearableDetail(bundle(sleep), options({})).nights).toEqual({
+        status: "ok",
+        nights: nights("2026-01-02", { "2026-01-02": { bedtime: 340, asleep: 415 } }),
+      });
+    }
+  });
 });
 
 describe("WHOOP", () => {

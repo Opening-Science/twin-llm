@@ -138,11 +138,25 @@ describe("wearable rates (Self, synthetic objects only)", () => {
     expect(wearableLiveVitals([night, nap]).heart?.perMinute).toBe(56);
   });
 
+  test("a day with only a nap gives no rate, and the night before stays the newest", () => {
+    const nap = { key: "sleep.hr.late_nap.2026-10-18", value: 70, unit: "bpm" };
+    const night = { key: "sleep.hr.long_sleep.2026-10-17", value: 56, unit: "bpm" };
+    expect(wearableLiveVitals([nap]).heart).toBeNull();
+    expect(wearableLiveVitals([nap, night]).heart).toMatchObject({
+      perMinute: 56,
+      day: "2026-10-17",
+    });
+  });
+
   test("without a night reading the day's mean, and the key breaks a tie", () => {
-    const a = { key: "sleep.hr.nap.2026-10-18", value: 70, unit: "bpm" };
-    const b = { key: "sleep.hr.rest.2026-10-18", value: 60, unit: "bpm" };
-    expect(wearableLiveVitals([a, b]).heart?.perMinute).toBe(65);
-    expect(wearableLiveVitals([b, a]).heart?.perMinute).toBe(65);
+    const readings = [70, 60].map((value) => ({
+      day: "2026-10-18",
+      value,
+      source: "Google Health",
+      key: `google.heart.${value}`,
+    }));
+    expect(dailyValues(readings)[0]?.value).toBe(65);
+    expect(dailyValues([...readings].reverse())[0]?.value).toBe(65);
     const nights = [
       { key: "sleep.hr.long_sleep.b.2026-10-18", value: 58, unit: "bpm" },
       { key: "sleep.hr.long_sleep.a.2026-10-18", value: 54, unit: "bpm" },
