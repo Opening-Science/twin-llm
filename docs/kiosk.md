@@ -103,9 +103,24 @@ fixed rules, with no language model. The local voice set up beside the speech se
 sound within 5 seconds, the browser's own voice on the machine does
 (`use-kiosk-player.ts`). Without either the answer is shown only. Speaking keeps a visit
 going like a press does, holding the microphone never moves the day on, and what was said
-and the language picked are dropped on the way back to the attract loop. The page asks
+and the language picked are dropped on the way back to the attract loop, with any question
+still being written down. The page asks
 once, as it loads, whether voice is ready; without it the microphone is not drawn, so
 start the speech service before the page.
+
+### When someone calls for help
+
+Before any topic or organ is looked for, what was heard goes through the check the chat
+uses ([crisis-check.md](crisis-check.md)). "I think I am having a heart attack" then
+gets where to call, not the heart. The chat leaves signs that need a doctor soon, such as
+chest pain, to its model; the kiosk has none, so it gives those their fixed text too, and
+it knows the words for an ambulance. The texts are the ones the Longevity Twin apps use in
+Switzerland, in the language picked, with a line to tell the person at the stand.
+
+The help is read aloud like an answer and stays for two minutes, or until the next press or
+question. The twin does not turn, and the screen does not repeat the person's words, since others in
+the room can read it. A list cannot catch everything, and a plain "help" gets the list of
+topics, so someone should always be at the stand.
 
 ### Wake word
 
@@ -123,7 +138,7 @@ speech service on the same machine and is answered as above. The speech service 
 to a folder of its own for the length of the request and removes it when the request ends
 (`scripts/voice/speech-sidecar.ts`), and one left by a crash when it next starts;
 nothing is kept or logged. While an answer is read
-aloud the phrase is not taken, so the kiosk does not wake itself. Every file comes from this app
+aloud the phrase is not taken and nothing is recorded, so the kiosk does not wake itself. Every file comes from this app
 (`/api/wake-word/`), so it needs no network.
 
 While it listens the screen says so, always: "Listening for “Hey twin”" with a live dot,

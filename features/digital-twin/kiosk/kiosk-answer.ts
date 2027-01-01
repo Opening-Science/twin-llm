@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { helpNeeded, seriousSign } from "@/infrastructure/crisis-check";
+import { spokenHelp } from "@/infrastructure/crisis-help";
 import type { SpeechLanguage } from "@/infrastructure/speech/contract";
 import {
   TWIN_FOCUS_IDS,
@@ -16,7 +18,8 @@ import { spokenFocusId, spokenWords } from "./kiosk-words";
  * own synthetic day, in the language picked. Fixed rules, no language
  * model, so it answers with no network: the heart rate or blood sugar at a
  * time named (or at the beat on screen, or over the whole day), the night's
- * sleep, or the organ named. The figures are the day's illustrative
+ * sleep, or the organ named. A call for help comes before all of them and
+ * gets where to call instead (`urgentHelp`). The figures are the day's illustrative
  * readings, and every answer with a figure says so. Pure.
  */
 
@@ -201,6 +204,48 @@ export const KIOSK_ANSWER_HELP: Readonly<Record<SpeechLanguage, string>> = {
   de: "Ich kann über Herzfrequenz, Blutzucker und Schlaf dieser Person sprechen oder ein Organ zeigen.",
 };
 
+/** What a call for help can be: the shared list's kinds, and a sign that needs a doctor soon. */
+const URGENT_KINDS = [
+  "crisis",
+  "someone",
+  "overdose",
+  "emergency",
+  "violence",
+  "unchecked",
+  "serious",
+] as const;
+type UrgentKind = (typeof URGENT_KINDS)[number];
+
+/** Asking for an ambulance, which the shared list leaves out. */
+const AMBULANCE_WORDS: ReadonlySet<string> = new Set([
+  "ambulance",
+  "paramedic",
+  "paramedics",
+  "ambulanz",
+  "krankenwagen",
+  "rettungswagen",
+  "notarzt",
+  "sanitater",
+]);
+
+/**
+ * The help what was heard calls for, or null. The chat leaves the serious
+ * signs (chest pain, fainting) to its model; the kiosk has none, so here they
+ * get their fixed text too. Rather once too often than never.
+ */
+export const urgentHelp = (text: string): UrgentKind | null => {
+  const help = helpNeeded(text);
+  if (help !== null) return help.kind;
+  if (spokenWords(text).some((word) => AMBULANCE_WORDS.has(word))) return "emergency";
+  return seriousSign(text) ? "serious" : null;
+};
+
+/** After the help: the nearest person who can do something. */
+export const KIOSK_TELL_THE_STAND: Readonly<Record<SpeechLanguage, string>> = {
+  en: "Please tell the person at the stand too.",
+  de: "Bitte sagen Sie auch der Person am Stand Bescheid.",
+};
+
 /**
  * Which fixed answer fits what was heard: the kiosk's speak route takes this
  * key, never the sentence, so nobody at the machine can make the kiosk say
@@ -219,6 +264,7 @@ export const kioskAnswerKeySchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("sleep") }),
   z.object({ kind: z.literal("focus"), focus: z.enum(TWIN_FOCUS_IDS) }),
   z.object({ kind: z.literal("help") }),
+  z.object({ kind: z.literal("urgent"), help: z.enum(URGENT_KINDS) }),
 ]);
 
 export type KioskAnswerKey = z.infer<typeof kioskAnswerKeySchema>;
@@ -240,6 +286,8 @@ export const answerText = (
       return focusAnswer(key.focus, language);
     case "help":
       return KIOSK_ANSWER_HELP[language];
+    case "urgent":
+      return `${spokenHelp(key.help, language)} ${KIOSK_TELL_THE_STAND[language]}`;
   }
 };
 
@@ -249,6 +297,9 @@ export const kioskAnswerKey = (
   language: SpeechLanguage,
   source: KioskAnswerSource,
 ): KioskAnswerKey => {
+  // First of all: "a heart attack" is not a wish to see the heart.
+  const help = urgentHelp(text);
+  if (help !== null) return { kind: "urgent", help };
   const topic = answerTopic(text);
   if (topic === "sleep" && source.night !== null) return { kind: "sleep" };
   if (topic === "heart_rate" || topic === "glucose") {

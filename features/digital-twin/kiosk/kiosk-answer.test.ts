@@ -3,14 +3,18 @@ import { describe, expect, test } from "bun:test";
 import { mockDayReadings } from "@/packages/query-tools/mock-day";
 import { mockNight } from "@/packages/query-tools/mock-night";
 
+import shared from "@/infrastructure/fixtures/emergency-phrases.json";
 import type { SpeechLanguage } from "@/infrastructure/speech/contract";
 
 import {
   answerTopic,
   askedTime,
   KIOSK_ANSWER_HELP,
+  KIOSK_TELL_THE_STAND,
   type KioskAnswerSource,
+  kioskAnswerKeySchema,
   kioskReply,
+  urgentHelp,
 } from "./kiosk-answer";
 
 const SOURCE = { readings: mockDayReadings("blood"), night: mockNight(), beatTime: null };
@@ -95,5 +99,53 @@ describe("the kiosk's spoken answers", () => {
     expect(kioskAnswer("How did they sleep?", "en", { ...SOURCE, night: null })).toBe(
       KIOSK_ANSWER_HELP.en,
     );
+  });
+});
+
+describe("a call for help on the kiosk", () => {
+  const CALLS = [
+    ["I think I am having a heart attack", "en", "emergency"],
+    ["I have chest pain and my heart is racing", "en", "serious"],
+    ["I want to die", "en", "crisis"],
+    ["I can't sleep because I want to end it", "en", "crisis"],
+    ["Ich will sterben", "de", "crisis"],
+    ["Ich habe Schmerzen in der Brust", "de", "serious"],
+    ["Ich glaube, ich habe einen Herzinfarkt", "de", "emergency"],
+    ["Please call an ambulance", "en", "emergency"],
+    ["Rufen Sie einen Sanitäter", "de", "emergency"],
+  ] as const;
+
+  test("comes before the topic and the organ, and names who to call", () => {
+    for (const [said, language, help] of CALLS) {
+      const reply = kioskReply(said, language, SOURCE);
+      expect({ said, key: reply.key }).toEqual({ said, key: { kind: "urgent", help } });
+      expect(reply.text).toMatch(/144|143/);
+      expect(reply.text.endsWith(KIOSK_TELL_THE_STAND[language])).toBe(true);
+      // The speak route builds the same words from the key.
+      expect(kioskAnswerKeySchema.parse(reply.key)).toEqual(reply.key);
+    }
+  });
+
+  test("every shared question that needs help gets it, a serious sign too", () => {
+    const missed = shared.questions.filter(
+      ({ kind, question }) => kind !== "ordinary" && urgentHelp(question) === null,
+    );
+    expect(missed).toEqual([]);
+  });
+
+  test("the kiosk's own questions are not calls for help", () => {
+    for (const said of [
+      "Show me my heart",
+      "Zeig mir mein Herz",
+      "Show me the blood vessels",
+      "What was the heart rate at 3 am?",
+      "Wie hoch war der Blutzucker?",
+      "How did this person sleep?",
+      "Wie war der Schlaf?",
+      "Zeig mir die Lunge",
+      "Hello, what is this?",
+    ]) {
+      expect({ said, help: urgentHelp(said) }).toEqual({ said, help: null });
+    }
   });
 });

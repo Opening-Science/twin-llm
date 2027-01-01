@@ -18,7 +18,8 @@ import languageWords from "./safety-list/language-words.json";
  * everything, and it also stops some fair questions.
  *
  * Signs that need a doctor soon, not an ambulance now ("serious" in the list),
- * are left to the chat's instruction (docs/crisis-check.md). Pure.
+ * are left to the chat's instruction (docs/crisis-check.md). The kiosk has no
+ * model to leave them to, so it asks `seriousSign` as well. Pure.
  */
 
 /**
@@ -213,6 +214,16 @@ export const helpNeeded = (typed: string): Help | null => {
     return kind === null ? null : { kind, language: helpLanguage(typed) };
   } catch {
     return { kind: "unchecked", language: helpLanguage(typed) };
+  }
+};
+
+/** Whether a question names a sign that needs a doctor soon, such as chest pain. Never throws. */
+export const seriousSign = (typed: string): boolean => {
+  try {
+    const text = normalized(typed);
+    return has(rules.serious.phrases, text) || any(rules.serious.patterns, text);
+  } catch {
+    return true;
   }
 };
 

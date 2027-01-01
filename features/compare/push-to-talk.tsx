@@ -77,14 +77,18 @@ export const PushToTalk = <Heard,>({
   const [problem, setProblem] = useState<string | null>(null);
   const recording = useRef<Hold | null>(null);
 
-  // Leaving mid-hold lets go of the microphone.
-  useEffect(
-    () => () => {
+  // Leaving mid-hold lets go of the microphone, and a recording still being
+  // written down is dropped: whoever spoke is gone (on the kiosk, the next
+  // visitor would hear their answer).
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
       recording.current?.cancel();
       recording.current = null;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const begin = () => {
     if (disabled || recording.current !== null || phase === "writing") return;
@@ -105,7 +109,12 @@ export const PushToTalk = <Heard,>({
       setProblem(MICROPHONE_LINES[started]);
       return;
     }
+    if (gone.current) {
+      started.cancel();
+      return;
+    }
     const wav = await started.stop();
+    if (gone.current) return;
     if (wav === null) {
       setPhase("idle");
       setProblem(SPEECH_FAILURE_MESSAGES.SPEECH_NOTHING_HEARD);
@@ -113,6 +122,7 @@ export const PushToTalk = <Heard,>({
     }
     setPhase("writing");
     const result = await transcribe(wav, language);
+    if (gone.current) return;
     setPhase("idle");
     if (result.ok) onHeard(result.heard);
     else setProblem(result.message);

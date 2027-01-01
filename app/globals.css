@@ -4380,6 +4380,24 @@
   text-align: right;
 }
 
+/* A call for help: where to call, as large as the words beside it allow and in
+   full contrast, never cut short. */
+.kiosk-urgent {
+  display: grid;
+  gap: 0.5em;
+  max-width: min(100%, 17em);
+  color: var(--stage-foreground);
+  font-size: 1.1em;
+  line-height: 1.4;
+  text-align: right;
+  text-wrap: pretty;
+}
+
+.kiosk-urgent-note {
+  color: var(--muted-foreground);
+  font-size: 0.75em;
+}
+
 /* The status line names a problem in words, under the button's own label. */
 .kiosk-voice .voice-status {
   order: -1;

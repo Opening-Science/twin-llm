@@ -132,8 +132,11 @@ export const withoutWakePhrase = (text: string, phrase: string): string => {
 };
 
 export type WakeWordEvents = Readonly<{
-  /** The phrase was heard; recording the question has started. */
-  onWake: () => void;
+  /**
+   * The phrase was heard. True when the question after it is wanted; only then
+   * is it recorded.
+   */
+  onWake: () => boolean;
   /** The question, once the speaker stopped. */
   onQuestion: (audio: Float32Array) => void;
 }>;
@@ -180,8 +183,7 @@ export const startWakeWord = async (
   buddy.onDetected(id, () => {
     // Hey Buddy's own recording stays off; the recorder takes the question.
     buddy.recording = false;
-    recorder.wake();
-    events.onWake();
+    if (events.onWake()) recorder.wake();
   });
   buddy.onSpeechEnd(() => recorder.speechEnd());
 
