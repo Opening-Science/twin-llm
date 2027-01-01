@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { contrast, inGamut, readToken, toHex } from "./oklch-contrast";
+import { contrast, inGamut, type Oklch, readToken, toHex } from "./oklch-contrast";
 
 /**
  * The palette is the Open Science Foundation brand guide's. These tests read
@@ -65,6 +65,9 @@ const TEXT: readonly (readonly [string, string])[] = [
   ["destructive-foreground", "destructive"],
 ];
 
+/** The kinds of data on Today and Health, whose names are set in their colour. */
+const AREAS = ["area-sleep", "area-heart", "area-activity", "area-body", "area-labs"];
+
 /** A control edge or focus ring owes 3:1 (WCAG 1.4.11). */
 const EDGE: readonly (readonly [string, string])[] = [
   ["input", "background"],
@@ -86,6 +89,70 @@ describe.each([":root", ".dark"] as const)("contrast in %s", (scope) => {
     expect(inGamut(token(scope, name))).toBe(true);
   });
 });
+
+describe.each([":root", ".dark"] as const)("area colours in %s", (scope) => {
+  test.each(AREAS)("--%s reads as text on a page and a card", (name) => {
+    expect(inGamut(token(scope, name))).toBe(true);
+    for (const surface of ["background", "card"])
+      expect(contrast(token(scope, name), token(scope, surface))).toBeGreaterThanOrEqual(
+        4.5,
+      );
+  });
+});
+
+test("on Today's stage, dark in both themes, words and area colours are readable", () => {
+  for (const stage of ["today-stage", "today-stage-glow"])
+    for (const name of ["foreground", "muted-foreground", ...AREAS])
+      expect(
+        contrast(token(".dark", name), token(":root", stage)),
+      ).toBeGreaterThanOrEqual(4.5);
+});
+
+/** How strong an area colour lies over the top of a page, read from the stylesheet. */
+const washes = (rule: string, area: string): readonly number[] => {
+  const start = css.indexOf(`\n${rule} {`);
+  const block = css.slice(start, css.indexOf("\n}", start));
+  const found = [...block.matchAll(new RegExp(`var\\(--${area}\\) (\\d+)%`, "g"))].map(
+    (match) => Number(match[1]) / 100,
+  );
+  expect(found).toHaveLength(2);
+  return found;
+};
+
+/** `share` of one colour over another, mixed in OKLab as color-mix does. */
+const over = (top: Oklch, share: number, under: Oklch): Oklch => {
+  const lab = ([L, C, H]: Oklch) => {
+    const angle = (H * Math.PI) / 180;
+    return [L, C * Math.cos(angle), C * Math.sin(angle)] as const;
+  };
+  const [p, q] = [lab(top), lab(under)];
+  const [L, a, b] = p.map((value, i) => value * share + q[i]! * (1 - share));
+  return [L!, Math.hypot(a!, b!), (Math.atan2(b!, a!) * 180) / Math.PI];
+};
+
+test("words on the coloured top of Today are readable", () => {
+  const [top, below] = washes(".today-hero", "area-sleep");
+  const violet = token(".dark", "area-sleep");
+  for (const stage of ["today-stage", "today-stage-glow"]) {
+    const under = token(":root", stage);
+    expect(
+      contrast(token(".dark", "foreground"), over(violet, top!, under)),
+    ).toBeGreaterThanOrEqual(4.5);
+    // Quiet text only stands in the lower half.
+    expect(
+      contrast(token(".dark", "muted-foreground"), over(violet, below!, under)),
+    ).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test.each([":root", ".dark"] as const)(
+  "words on the coloured top of Health are readable in %s",
+  (scope) => {
+    const [top] = washes(".shell-main:has(.health-page)", "area-heart");
+    const mixed = over(token(scope, "area-heart"), top!, token(scope, "background"));
+    expect(contrast(token(scope, "foreground"), mixed)).toBeGreaterThanOrEqual(4.5);
+  },
+);
 
 test("the light-mode brand blue is never a text or accent token", () => {
   // #73adff is 2.3:1 on white; the guide keeps it for hover and identity.

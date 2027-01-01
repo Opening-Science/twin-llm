@@ -278,9 +278,7 @@ const sortDay = (metric: FormattableMetric): string =>
   metric.date ?? /\d{4}-\d{2}-\d{2}$/.exec(metric.key)?.[0] ?? "";
 
 const newestFirst = (a: FormattableMetric, b: FormattableMetric): number =>
-  sortDay(b).localeCompare(sortDay(a)) ||
-  Number(isMainSleepKey(b.key)) - Number(isMainSleepKey(a.key)) ||
-  a.key.localeCompare(b.key);
+  sortDay(b).localeCompare(sortDay(a)) || a.key.localeCompare(b.key);
 
 const ruleOf = (metric: FormattableMetric): SourceRuleNote | null =>
   "sourceRule" in metric ? parseSourceRule(metric.sourceRule) : null;
@@ -292,14 +290,15 @@ const ruleOf = (metric: FormattableMetric): SourceRuleNote | null =>
  * rules (#464), so the newest is shown with its rule, unless a newer day was
  * held back. Otherwise the first source in the vitals table with data is
  * shown, as before, and the later ones are named as related measures.
- * Of a day's sleep periods the main sleep wins, so a short rest or a nap is
- * never shown as the night; the key breaks a remaining tie.
+ * Only a day's main sleep is read, so a short rest or a nap is never shown as
+ * the night, not even on a day without one; the key breaks a remaining tie.
  */
 export const latestVitals = (
-  metrics: readonly FormattableMetric[],
+  recorded: readonly FormattableMetric[],
   heldBack: readonly HeldBackNote[] = [],
-): readonly VitalReading[] =>
-  VITAL_IDS.flatMap((vital): readonly VitalReading[] => {
+): readonly VitalReading[] => {
+  const metrics = recorded.filter((metric) => isMainSleepKey(metric.key));
+  return VITAL_IDS.flatMap((vital): readonly VitalReading[] => {
     const stems = VITAL_ANATOMY[vital].sources;
     const held =
       [...heldBack]
@@ -346,6 +345,7 @@ export const latestVitals = (
     ].filter((source) => source !== chosen);
     return [{ vital, metric: newest, alsoRecordedBy, rule: null, heldBack: null }];
   });
+};
 
 const SOURCE_STATUS: Readonly<
   Record<
