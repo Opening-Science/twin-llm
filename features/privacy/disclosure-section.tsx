@@ -97,9 +97,10 @@ export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
     </h2>
     <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
       Each of these is written here first: a request to an outside model, an online
-      lookup, a wearable sync, a thread export, an analytics event and a genome report
-      from your Ark. If it can&apos;t be written, it doesn&apos;t happen. An entry says
-      who received it, why, what kind of data and how much, never the data itself.
+      lookup, a wearable sync, a thread export, a Twin Recap picture you save or share, an
+      analytics event and a genome report from your Ark. If it can&apos;t be written, it
+      doesn&apos;t happen. An entry says who received it, why, what kind of data and how
+      much, never the data itself.
     </p>
     <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
       Before a request to a model goes out, its text is checked for values stored here.
@@ -110,7 +111,9 @@ export const DisclosureSection = ({ view }: Readonly<{ view: LedgerView }>) => (
       <summary>More about this record</summary>
       <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
         Values are counted as references to what is stored here, such as a metric and its
-        day. Your Ark is the device that keeps your genome.
+        day. Your Ark is the device that keeps your genome. Exported means a file or
+        picture you took out of TwinLLM: a saved file stays on this computer until you
+        move it.
       </p>
       <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
         The check looks for genome identifiers, file and body scan names, lab values,

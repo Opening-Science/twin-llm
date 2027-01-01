@@ -1087,8 +1087,9 @@ model DisclosureEvent {
   id              String   @unique
   ts              DateTime
   actor           String
-  /// "hosted-model", "vendor-sync", "vendor-auth", "export-file", "ark-release",
-  /// "remote-tool", "embedding", "telemetry" or "public-lookup" (`DISCLOSURE_KINDS`).
+  /// "hosted-model", "vendor-sync", "vendor-auth", "export-file", "recap-picture",
+  /// "ark-release", "remote-tool", "embedding", "telemetry" or "public-lookup"
+  /// (`DISCLOSURE_KINDS`).
   kind            String
   /// "sent", or "received" for an Ark release.
   direction       String
