@@ -1,65 +1,66 @@
-import { describe, expect, test } from "bun:test";
-import {
-  AppRouterContext,
-  type AppRouterInstance,
-} from "next/dist/shared/lib/app-router-context.shared-runtime";
-import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
+import { afterAll, describe, expect, mock, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { LocaleProvider } from "@/infrastructure/locale/locale-provider";
 import { SITE_PAGES } from "@/infrastructure/site-pages";
 import { ThreadHistoryProvider } from "@/infrastructure/thread-history-store";
+import { moduleMocker } from "@/tests/support/mock-module";
 
-import { AppFrame } from "./app-frame";
 import { CORNER_LINKS, RESEARCH_LINKS } from "./corner-menu";
-import { CornerMenuPanel } from "./corner-menu-panel";
-import { ASK_LINKS } from "./threads-panel";
 
-/** The links only ask for a router to be there; nothing here navigates. */
-const router: AppRouterInstance = {
-  back: () => {},
-  forward: () => {},
-  refresh: () => {},
-  push: () => {},
-  replace: () => {},
-  prefetch: () => {},
-  bfcacheId: "",
+// Stubs in place of Next's contexts: once another file loads Next's server
+// runtime, this file and next/navigation can hold different copies of them.
+let openPath = "/";
+const nothing = () => {};
+const router = {
+  back: nothing,
+  forward: nothing,
+  refresh: nothing,
+  push: nothing,
+  replace: nothing,
+  prefetch: nothing,
 };
+const mockModuleForFile = moduleMocker({ mock, afterAll });
+await mockModuleForFile("next/navigation", {
+  usePathname: () => openPath,
+  useRouter: () => router,
+});
+const { AppFrame } = await import("./app-frame");
+const { CornerMenuPanel } = await import("./corner-menu-panel");
+const { ASK_LINKS } = await import("./threads-panel");
 
-const at = (path: string, shown = true): string =>
-  renderToStaticMarkup(
-    <AppRouterContext.Provider value={router}>
-      <PathnameContext.Provider value={path}>
-        <LocaleProvider locale="en">
-          <ThreadHistoryProvider>
-            <AppFrame
-              initialThreadsShown={shown}
-              threads={{
-                threads: [],
-                renderedAt: "2027-01-01T12:00:00Z",
-                signedIn: true,
-                vaultLocked: false,
-                taskBadge: null,
-                signIn: null,
-              }}
-              research={RESEARCH_LINKS}
-              menu={{
-                lock: null,
-                searchRow: null,
-                brand: null,
-                controls: null,
-                signIn: null,
-              }}
-              searchButton={null}
-              footer={null}
-            >
-              <p>page</p>
-            </AppFrame>
-          </ThreadHistoryProvider>
-        </LocaleProvider>
-      </PathnameContext.Provider>
-    </AppRouterContext.Provider>,
+const at = (path: string, shown = true): string => {
+  openPath = path;
+  return renderToStaticMarkup(
+    <LocaleProvider locale="en">
+      <ThreadHistoryProvider>
+        <AppFrame
+          initialThreadsShown={shown}
+          threads={{
+            threads: [],
+            renderedAt: "2027-01-01T12:00:00Z",
+            signedIn: true,
+            vaultLocked: false,
+            taskBadge: null,
+            signIn: null,
+          }}
+          research={RESEARCH_LINKS}
+          menu={{
+            lock: null,
+            searchRow: null,
+            brand: null,
+            controls: null,
+            signIn: null,
+          }}
+          searchButton={null}
+          footer={null}
+        >
+          <p>page</p>
+        </AppFrame>
+      </ThreadHistoryProvider>
+    </LocaleProvider>,
   );
+};
 
 /** The links in the bar, and which one is marked as open. */
 const bar = (html: string) => {
