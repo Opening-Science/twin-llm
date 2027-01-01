@@ -159,7 +159,9 @@ import {
   type DemoSexPick,
 } from "./demo-subject";
 import {
+  atlasStillDue,
   backFromSlices,
+  borrowAfterSlices,
   type BodyViewRequest,
   litOrgan,
   PICK_PREFIX,
@@ -1425,11 +1427,13 @@ export const BodyLoopAvatar = ({
     if (viewRequest.organ !== bodyOrgan) {
       setPicked(null);
       // Another organ: a close-up of the heart ends, at once, as the body was out of sight.
-      if (resetPickedHeart) {
+      // A heart lit from the Parts list has one too, without a card.
+      if (resetPickedHeart || heartFocus?.kind === "heart") {
         setHeartFocus(null);
         setResetKey((value) => value + 1);
       }
     }
+    setApartBorrowed((borrowed) => borrowAfterSlices(borrowed, viewRequest.organ));
     for (const action of backFromSlices(
       anatomy.state,
       bodyOrgan,
@@ -1445,7 +1449,13 @@ export const BodyLoopAvatar = ({
     apartAtlas,
     anatomyDispatch,
     resetPickedHeart,
+    heartFocus,
   ]);
+  const atlasDue = atlasStillDue(anatomy.state, apartAtlas);
+  useEffect(() => {
+    if (atlasDue === null) return;
+    anatomyDispatch({ type: "atlas", atlasId: atlasDue, chosen: false });
+  }, [atlasDue, anatomyDispatch]);
   const apartMissing = takeApartMissing(anatomy.state.installed, apartAtlas);
   const apartOffered =
     (loadReady ||

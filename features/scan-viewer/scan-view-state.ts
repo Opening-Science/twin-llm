@@ -61,6 +61,11 @@ export type ScanPlace = Readonly<{
   plane: Plane;
   /** The slice shown in each direction; each keeps its own. */
   slices: Readonly<Record<Plane, number>>;
+  /**
+   * The organ was picked before the outlines were read, and the reader has not moved since:
+   * its largest slice is still to be shown.
+   */
+  jumpDue?: true | undefined;
 }>;
 
 /** The scan's own key for an organ of the body: one that is in the scan before one that is not. */
@@ -73,12 +78,18 @@ const scanOrganFor = (
   return same.find((organ) => !isAbsent(organ)) ?? same[0] ?? null;
 };
 
+/** The organ part of a place: the jump to its slice waits while there are no outlines. */
+const picked = (organ: string | null, outlines: ScanOutlines | null) => ({
+  organ,
+  jumpDue: organ !== null && outlines === null ? (true as const) : undefined,
+});
+
 /** The middle slice of the first direction, with the twin's organ picked if the scan has it. */
 export const startPlace = (
   manifest: Pick<ScanManifest, "organs" | "planes">,
   twinOrgan: string | null,
 ): ScanPlace => ({
-  organ: scanOrganFor(manifest.organs, twinOrgan)?.key ?? null,
+  ...picked(scanOrganFor(manifest.organs, twinOrgan)?.key ?? null, null),
   plane: PLANES.find((plane) => manifest.planes[plane] !== undefined) ?? "axial",
   slices: {
     axial: Math.floor((manifest.planes.axial?.count ?? 1) / 2),
@@ -91,7 +102,11 @@ export const atSlice = (
   place: ScanPlace,
   slice: number,
   plane: Plane = place.plane,
-): ScanPlace => ({ ...place, slices: { ...place.slices, [plane]: slice } });
+): ScanPlace => ({
+  ...place,
+  slices: { ...place.slices, [plane]: slice },
+  jumpDue: undefined,
+});
 
 /** The place after an organ is picked, by the rule of `pickOrgan`. */
 export const afterPick = (
@@ -100,18 +115,19 @@ export const afterPick = (
   outlines: ScanOutlines | null,
 ): ScanPlace => {
   const { selected, slice } = pickOrgan(place.organ, key, outlines, place.plane);
-  const next = { ...place, organ: selected };
+  const next = { ...place, ...picked(selected, outlines) };
   return slice === null ? next : atSlice(next, slice);
 };
 
 /**
  * The place once the outlines are read: the organ picked by then is shown where it is
- * largest, as a pick is once they are there. It need not be the one the scan opened for.
+ * largest, as a pick is once they are there, unless the reader went to a slice meanwhile.
+ * It need not be the organ the scan opened for.
  */
 export const withOutlines = (place: ScanPlace, outlines: ScanOutlines): ScanPlace => {
-  const best =
-    place.organ === null ? null : biggestSlice(outlines, place.plane, place.organ);
-  return best === null ? place : atSlice(place, best);
+  if (place.organ === null || !place.jumpDue) return place;
+  const best = biggestSlice(outlines, place.plane, place.organ);
+  return best === null ? { ...place, jumpDue: undefined } : atSlice(place, best);
 };
 
 /**
@@ -141,7 +157,7 @@ export const fromBody = (
   if (bodyOrganOf(organs, place.organ) === twinOrgan) return place;
   const key = scanOrganFor(organs, twinOrgan)?.key ?? null;
   return key === null
-    ? { ...place, organ: null }
+    ? { ...place, ...picked(null, outlines) }
     : afterPick({ ...place, organ: null }, key, outlines);
 };
 

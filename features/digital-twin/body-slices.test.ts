@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { focusHighlights, TWIN_FOCUS_ORGANS } from "@/packages/anatomy/twin-focus";
 
+import { apartAtlasStep } from "./anatomy/take-apart-store";
 import { AnatomyControls } from "./anatomy/anatomy-controls";
 import {
   anatomyReducer,
@@ -13,7 +14,9 @@ import {
 import { viewButton } from "./anatomy/body-view-switch";
 import {
   atlasForOrgan,
+  atlasStillDue,
   backFromSlices,
+  borrowAfterSlices,
   initialSlices,
   litOrgan,
   shownNow,
@@ -105,6 +108,8 @@ describe("an organ picked in Slices, on an atlas of whole systems", () => {
   });
 });
 
+type Borrowed = Parameters<typeof borrowAfterSlices>[0];
+
 describe("the way back from Slices", () => {
   const start = {
     ...initialAnatomyState,
@@ -162,6 +167,70 @@ describe("the way back from Slices", () => {
         }
       }
     }
+  });
+
+  // The take-apart slider borrows HRA; Body puts it back to 0, which gives the atlas back.
+  const afterSlider = (stays: State, view: "scan" | "organs") => {
+    const step = (state: State, t: number, borrowed: Borrowed) =>
+      apartAtlasStep({
+        t,
+        shown: state.atlasId,
+        chosen: state.atlasChosen,
+        hra: "hra-m",
+        missing: false,
+        borrowed,
+      });
+    const borrow = step(stays, 0.5, null);
+    if (borrow?.kind !== "borrow") throw new Error("the slider borrowed nothing");
+    const apart = anatomyReducer(toOrgans(stays), {
+      type: "atlas",
+      atlasId: borrow.atlasId,
+      chosen: stays.atlasChosen,
+    });
+    const state = back(apart, view, "liver");
+    const given = step(state, 0, borrowAfterSlices(borrow.keep, "liver"));
+    return given === null
+      ? toOrgans(state)
+      : toOrgans(
+          anatomyReducer(state, {
+            type: "atlas",
+            atlasId: given.atlasId,
+            chosen: given.kind === "return" && given.chosen,
+          }),
+        );
+  };
+
+  test("the liver stays lit alone when the take-apart slider goes back to 0", () => {
+    for (const view of ["scan", "organs"] as const) {
+      const state = afterSlider(start, view);
+      expect(state.atlasId).toBe("hra-m");
+      expect(state.highlight).toEqual(focusHighlights("liver").hra);
+      expect(litOrgan(state.highlight)).toBe("liver");
+    }
+  });
+
+  test("an atlas chosen by hand comes back from the slider, and then nothing is lit", () => {
+    const state = afterSlider({ ...start, atlasChosen: true }, "scan");
+    expect(state.atlasId).toBe("bodyparts3d");
+    expect(state.atlasChosen).toBe(true);
+    expect(state.highlight).toBeNull();
+    const keep = { atlasId: "bodyparts3d", chosen: false } as const;
+    expect(borrowAfterSlices(keep, null)).toBe(keep);
+  });
+
+  test("turns as soon as the installed atlases are known, for a pick from Slices alone", () => {
+    const unknown = back({ ...start, installed: null }, "scan", "liver");
+    expect(unknown.atlasId).toBe("bodyparts3d");
+    expect(atlasStillDue(unknown, "hra-m")).toBeNull();
+    const known = { ...unknown, installed: start.installed };
+    expect(atlasStillDue(known, "hra-m")).toBe("hra-m");
+    expect(atlasStillDue({ ...known, atlasChosen: true }, "hra-m")).toBeNull();
+    const from = known.highlightFrom && {
+      ...known.highlightFrom,
+      id: "pick:group:liver",
+    };
+    expect(atlasStillDue({ ...known, highlightFrom: from }, "hra-m")).toBeNull();
+    expect(atlasStillDue(back(start, "organs", "liver"), "hra-m")).toBeNull();
   });
 
   test("the same organ keeps its highlight, and none lets it go", () => {

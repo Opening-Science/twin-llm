@@ -128,9 +128,20 @@ describe("the place in a scan, held by the page", () => {
     expect(withOutlines(moved, outlines).slices).toEqual({ axial: 3, coronal: 40 });
     const front = { ...moved, plane: "coronal" } as const;
     expect(withOutlines(front, outlines).slices).toEqual({ axial: 21, coronal: 7 });
-    expect(withOutlines(opened, outlines)).toBe(opened);
+    expect(withOutlines(opened, outlines).slices).toEqual(opened.slices);
     const none = startPlace(scan, null);
     expect(withOutlines(none, outlines)).toBe(none);
+  });
+
+  test("a reader who went to a slice before the outlines came stays there", () => {
+    const moved = atSlice(afterPick(startPlace(scan, null), "kidney_right", null), 33);
+    expect(withOutlines(moved, outlines)).toBe(moved);
+    // Picked again after that, the jump is due again.
+    const again = afterPick({ ...moved, organ: null }, "kidney_right", null);
+    expect(withOutlines(again, outlines).slices.axial).toBe(3);
+    // And done once: outlines read again move nothing.
+    const shown = atSlice(withOutlines(again, outlines), 9);
+    expect(withOutlines(shown, outlines)).toBe(shown);
   });
 
   test("starts on the middle slices, from above, with nothing picked", () => {
@@ -168,7 +179,7 @@ describe("the place in a scan, held by the page", () => {
   test("letting the organ go, or picking before the outlines came, stays on the slice", () => {
     const start = startPlace(scan, null);
     const early = afterPick(start, "kidney_right", null);
-    expect(early).toEqual({ ...start, organ: "kidney_right" });
+    expect(early).toEqual({ ...start, organ: "kidney_right", jumpDue: true });
     expect(afterPick(early, "kidney_right", outlines)).toEqual(start);
   });
 

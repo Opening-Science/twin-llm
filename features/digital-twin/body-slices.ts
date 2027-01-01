@@ -12,6 +12,7 @@ import { createContext, useContext } from "react";
 
 import { type AnatomyAction, type AnatomyState } from "./anatomy/anatomy-state";
 import { highlightValue } from "./anatomy/highlight-options";
+import { type ApartBorrow } from "./anatomy/take-apart-store";
 import { pickedLabel } from "./environment/environment-copy";
 import { type TwinLink, twinLinkHref } from "./twin-link";
 
@@ -143,11 +144,14 @@ export const atlasForOrgan = (
 
 /** Starts the id of a highlight a pick set; a body or empty pick clears only these. */
 export const PICK_PREFIX = "pick:";
+/** A pick like any other, made in Slices: a tap beside the organs lets it go too. */
+const SLICES_PICK = `${PICK_PREFIX}slices:`;
 
 /**
  * What changes on the body as Slices closes: the organ picked there is lit, unless it was
  * already, then the view asked for, then the atlas that can light it. The atlas turns on
- * Body too, as Organs is one press away; one nobody opened yet is not loaded for it.
+ * Body too, as Organs is one press away. It loads there only if Organs was open before;
+ * else it waits for that press.
  */
 export const backFromSlices = (
   state: Pick<AnatomyState, "atlasId" | "atlasChosen" | "installed">,
@@ -165,8 +169,7 @@ export const backFromSlices = (
       type: "highlight",
       highlight: highlights[ATLASES[state.atlasId].scheme],
       from: {
-        // A pick like any other: a tap beside the organs lets it go.
-        id: `${PICK_PREFIX}${highlightValue(highlights.hra)}`,
+        id: `${SLICES_PICK}${highlightValue(highlights.hra)}`,
         label: pickedLabel(twinFocus(organ).label),
         highlights,
       },
@@ -178,3 +181,29 @@ export const backFromSlices = (
   if (atlasId !== null) actions.push({ type: "atlas", atlasId, chosen: false });
   return actions;
 };
+
+/**
+ * The atlas to turn to for an organ picked in Slices that is not lit yet: which atlases are
+ * installed may be known only after the way back, and another body starts on its own atlas.
+ */
+export const atlasStillDue = (
+  state: Pick<
+    AnatomyState,
+    "atlasId" | "atlasChosen" | "installed" | "highlight" | "highlightFrom"
+  >,
+  organAtlas: AtlasId,
+): AtlasId | null =>
+  state.highlight === null && state.highlightFrom?.id.startsWith(SLICES_PICK) === true
+    ? atlasForOrgan(state, litOrgan(state.highlightFrom.highlights.hra), organAtlas)
+    : null;
+
+/**
+ * What the take-apart slider still has to give back after Slices. An organ picked there
+ * keeps the atlas the slider only borrowed, so at 0 it does not go and take the light with
+ * it. An atlas the reader had chosen by hand does come back.
+ */
+export const borrowAfterSlices = (
+  borrowed: ApartBorrow | null,
+  organ: TwinFocusOrgan | null,
+): ApartBorrow | null =>
+  organ !== null && borrowed !== null && !borrowed.chosen ? null : borrowed;
