@@ -23,7 +23,7 @@ describe("anatomy and demo UI copy", () => {
 
   test("the not-installed and load-error lines read plainly", () => {
     expect(anatomyCopy.ANATOMY_NOT_INSTALLED).toBe(
-      "Reference anatomy is not available here.",
+      "The organ models aren't installed here yet.",
     );
     expect(demoCopy.DEMO_LOAD_ERROR).toBe("Could not load the demo body.");
   });

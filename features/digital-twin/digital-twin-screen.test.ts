@@ -122,12 +122,16 @@ const property = (label: string, value: string) =>
   `<span class="min-w-0 truncate">${label}</span>` +
   `<span class="shrink-0 tabular-nums">${value}</span>`;
 
+/** Both sentences as the markup writes them: an apostrophe is a code there. */
+const GENOME_EMPTY_MARKUP = GENOME_EMPTY.replaceAll("'", "&#x27;");
+const BODY_TWIN_NOTE_MARKUP = BODY_TWIN_NOTE.replaceAll("'", "&#x27;");
+
 describe("DigitalTwinScreen", () => {
   test("first paint shows the genome empty state and a neutral body loading line", () => {
     const markup = html();
     expect(markup).toContain(GENOME_TWIN);
     expect(markup).toContain(BODY_TWIN);
-    expect(markup).toContain(GENOME_EMPTY);
+    expect(markup).toContain(GENOME_EMPTY_MARKUP);
     expect(markup).toContain(BODY_TWIN_LOADING);
     expect(markup).not.toContain(NO_SUBJECTS_LINE);
   });
@@ -136,7 +140,7 @@ describe("DigitalTwinScreen", () => {
     const markup = html({ enabled: false }, bodyEmpty);
     expect(markup).toContain(GENOME_TWIN);
     expect(markup).toContain(BODY_TWIN);
-    expect(markup).toContain(GENOME_EMPTY);
+    expect(markup).toContain(GENOME_EMPTY_MARKUP);
     expect(markup).not.toContain(NO_SUBJECTS_LINE);
     expect(markup).not.toContain("Inventory");
     expect(markup).not.toContain("rsid-genotypes");
@@ -155,13 +159,13 @@ describe("DigitalTwinScreen", () => {
   test("no scans empty state is independent of genome", () => {
     const markup = html({ enabled: false }, bodyNoScans);
     expect(markup).toContain(BODYLOOP_NO_SCANS);
-    expect(markup).toContain(GENOME_EMPTY);
+    expect(markup).toContain(GENOME_EMPTY_MARKUP);
   });
 
   test("body filled does not hide a genome empty state", () => {
     const markup = html({ enabled: false }, bodyFilled);
-    expect(markup).toContain(GENOME_EMPTY);
-    expect(markup).toContain("2026-07-10 · scan 1");
+    expect(markup).toContain(GENOME_EMPTY_MARKUP);
+    expect(markup).toContain("10 Jul 2026 · scan 1");
     expect(markup).toContain(property("Height", "1.70 m"));
     expect(markup).toContain(property("Body surface area", "1.85 m²"));
     expect(markup).toContain(property("Body volume", "0.07 m³"));
@@ -194,7 +198,7 @@ describe("DigitalTwinScreen", () => {
     const markup = html(ok, bodyFilled);
     expect(markup).toContain("Inventory");
     expect(markup).toContain(property("Height", "1.70 m"));
-    expect(markup).not.toContain(GENOME_EMPTY);
+    expect(markup).not.toContain(GENOME_EMPTY_MARKUP);
     expect(markup).not.toContain(NO_SUBJECTS_LINE);
   });
 
@@ -235,10 +239,10 @@ describe("DigitalTwinScreen", () => {
       expect(source).toBeGreaterThan(markup.lastIndexOf("</select>"));
       expect(note).toBeGreaterThan(source);
       expect(genome).toBeGreaterThan(note);
-      expect(markup).toContain(BODY_TWIN_NOTE);
+      expect(markup).toContain(BODY_TWIN_NOTE_MARKUP);
     }
     expect(BODY_TWIN_NOTE).toBe(
-      "A 3D body with reference anatomy and biomarkers. Not a statement about a person.",
+      "Reference anatomy and lab values on a 3D body. It isn't a verdict on anyone's health.",
     );
   });
 
