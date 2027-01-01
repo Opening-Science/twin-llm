@@ -19,7 +19,8 @@ export const TODAY_COPY = {
   exampleDay: "Example day",
   replay: "Look back",
   newest: "Newest readings",
-  hours: "hours asleep",
+  asleep: "hours asleep",
+  inBed: "hours in bed",
   openBody: "Open Body",
 } as const;
 

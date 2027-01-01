@@ -33,9 +33,17 @@ export type AreaReading = Readonly<{
   text: string;
   short: string;
   measure: string;
+  /** Sleep only: the source gives the time in bed, not the time asleep. */
+  inBed?: boolean;
   date: string;
   source: string;
 }>;
+
+/** "Time in bed" from "Sleep: Time in bed"; the tile already says "Sleep". */
+export const measureWords = ({ measure, area }: AreaReading): string | null => {
+  const words = measure.slice(measure.indexOf(": ") + 1).trim();
+  return words === AREA_NAME[area] ? null : words;
+};
 
 const SHAPES: Readonly<Record<Area, ReactNode>> = {
   sleep: <path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7Z" />,

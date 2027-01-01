@@ -68,7 +68,7 @@ export const TodayHero = ({
               <p className="font-display text-6xl leading-none tracking-tight tabular-nums">
                 {sleep.short}
                 <span className="text-muted-foreground ml-2 text-2xl">
-                  {TODAY_COPY.hours}
+                  {sleep.inBed ? TODAY_COPY.inBed : TODAY_COPY.asleep}
                 </span>
               </p>
               <p className="text-muted-foreground text-sm">

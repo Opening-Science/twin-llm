@@ -4,7 +4,7 @@ import { HealthScreen } from "@/features/main-pages/health-screen";
 import { HEALTH_COPY } from "@/features/main-pages/main-pages-copy";
 import { scansOffHere } from "@/features/scan-viewer/scans-switch";
 import { lockedScreen } from "@/features/vault/page-gate";
-import { firstLinkedReadings } from "@/features/wearables/latest-readings";
+import { newestLinkedReadings } from "@/features/wearables/latest-readings";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 
 import { appUserFor, linkedOf, loadWearablesForPage } from "../wearables-for-page";
@@ -30,7 +30,7 @@ export default async function HealthPage() {
   ]);
   return (
     <HealthScreen
-      readings={firstLinkedReadings(linkedOf(wearables.statuses), wearables.summaries)}
+      readings={newestLinkedReadings(linkedOf(wearables.statuses), wearables.summaries)}
       scansOff={scansOff}
     />
   );

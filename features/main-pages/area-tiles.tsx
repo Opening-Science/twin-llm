@@ -2,12 +2,19 @@ import Link from "next/link";
 
 import { formatDate } from "@/infrastructure/format-measure";
 
-import { AREA_NAME, AREA_TEXT, AreaIcon, AREAS, type AreaReading } from "./area";
+import {
+  AREA_NAME,
+  AREA_TEXT,
+  AreaIcon,
+  AREAS,
+  type AreaReading,
+  measureWords,
+} from "./area";
 import { HEALTH_COPY } from "./main-pages-copy";
 
 /**
  * One tile for each kind of data: its icon in the kind's colour, its name and
- * the newest value with its day. A tile with a value opens the charts on
+ * the newest value, with what was measured, when and by which wearable. A tile with a value opens the charts on
  * Today; one without says so and opens the place to link a wearable.
  */
 export const AreaTiles = ({
@@ -33,7 +40,9 @@ export const AreaTiles = ({
                   {reading.text}
                 </span>
                 <span className="text-muted-foreground text-caption mt-1">
-                  {`${formatDate(reading.date)} · ${reading.source}`}
+                  {[measureWords(reading), formatDate(reading.date), reading.source]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
               </>
             ) : (

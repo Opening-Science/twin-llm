@@ -5,7 +5,7 @@ import { TodayTwin } from "@/features/digital-twin/today/today-twin";
 import { TODAY_COPY } from "@/features/main-pages/main-pages-copy";
 import { TodayScreen } from "@/features/main-pages/today-screen";
 import { lockedScreen } from "@/features/vault/page-gate";
-import { firstLinkedReadings } from "@/features/wearables/latest-readings";
+import { newestLinkedReadings } from "@/features/wearables/latest-readings";
 import { OVERVIEW_LINK, overviewEmptyText } from "@/features/wearables/overview-copy";
 import { WearablesOverview } from "@/features/wearables/wearables-overview";
 import { resolveActorId } from "@/infrastructure/auth-actor";
@@ -40,7 +40,7 @@ export default async function TodayPage() {
   return (
     <TodayScreen
       twin={<TodayTwin />}
-      newest={firstLinkedReadings(linked, wearables.summaries)}
+      newest={newestLinkedReadings(linked, wearables.summaries)}
       today={isoLocalDate()}
       notLinked={
         anyLinked

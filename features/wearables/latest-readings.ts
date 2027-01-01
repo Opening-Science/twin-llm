@@ -27,6 +27,8 @@ export type LatestReading = Readonly<{
   short: string;
   /** What exactly was measured, as on its chart card. */
   measure: string;
+  /** Sleep only: WHOOP gives the time in bed, Oura the time asleep. */
+  inBed?: boolean;
   /** The day the source gives it; for sleep, the day of waking. */
   date: string;
   source: string;
@@ -62,6 +64,7 @@ export const latestReadings = (
       text: formatDuration(sleep.value),
       short: clockLength(sleep.value),
       measure: series.sleep!.label,
+      inBed: source === "whoop",
       date: sleep.date,
       source: from,
     },
@@ -92,15 +95,27 @@ export const latestReadings = (
   ].filter((reading) => reading !== undefined);
 };
 
-/** The readings of the first linked wearable that has any, in the pages' usual order. */
-export const firstLinkedReadings = (
+const ORDER: readonly ReadingArea[] = ["sleep", "heart", "activity", "weight"];
+
+/**
+ * For each kind, the newest reading among the linked wearables, each with its
+ * own source: no single wearable gives all four. On the same day the first in
+ * the pages' usual order is taken. Values are never averaged or combined.
+ */
+export const newestLinkedReadings = (
   linked: LinkedFlags,
   summaries: Readonly<Record<WearableSource, Summary | null>>,
 ): readonly LatestReading[] => {
-  for (const source of linkedSources(linked)) {
+  const all = linkedSources(linked).flatMap((source) => {
     const summary = summaries[source];
-    const readings = summary ? latestReadings(source, summary) : [];
-    if (readings.length > 0) return readings;
-  }
-  return [];
+    return summary ? latestReadings(source, summary) : [];
+  });
+  return ORDER.flatMap((area) => {
+    const ofArea = all.filter((reading) => reading.area === area);
+    const newest = ofArea.reduce<LatestReading | undefined>(
+      (best, each) => (best && best.date >= each.date ? best : each),
+      undefined,
+    );
+    return newest ? [newest] : [];
+  });
 };

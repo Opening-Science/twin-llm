@@ -58,6 +58,13 @@ describe("Today", () => {
     expect(older).toContain("30 Dec 2026");
   });
 
+  test("time in bed is never called time asleep", () => {
+    expect(page({ newest: [sleep] })).toContain("hours asleep");
+    const bed = page({ newest: [{ ...sleep, inBed: true }] });
+    expect(bed).toContain("hours in bed");
+    expect(bed).not.toContain("asleep");
+  });
+
   test("a circle carries its name and, for a screen reader, what, when and from where", () => {
     const shown = page({ newest: [sleep] });
     expect(shown).toContain(">Sleep</span>");
@@ -98,7 +105,7 @@ describe("Health", () => {
       },
     ]);
     expect(html).toContain("58 bpm");
-    expect(html).toContain("31 Dec 2026 · WHOOP");
+    expect(html).toContain("Resting · 31 Dec 2026 · WHOOP");
     expect(html.match(/No value yet/g)).toHaveLength(3);
     const connect = "/customize/connectors";
     expect(hrefs(html).slice(0, 4)).toEqual([connect, "/today", connect, connect]);

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { firstLinkedReadings, latestReadings } from "./latest-readings";
+import { newestLinkedReadings, latestReadings } from "./latest-readings";
 import type { Summary } from "./metric-utils";
 
 /** Synthetic values only. */
@@ -62,7 +62,50 @@ describe("the newest reading of each kind", () => {
   test("a wearable that is not linked is never read", () => {
     const summaries = { ...NOTHING, oura: summary([night("2027-01-01", 444)]) };
     const linked = { oura: false, whoop: true, "google-health": false };
-    expect(firstLinkedReadings(linked, summaries)).toEqual([]);
-    expect(firstLinkedReadings({ ...linked, oura: true }, summaries)).toHaveLength(1);
+    expect(newestLinkedReadings(linked, summaries)).toEqual([]);
+    expect(newestLinkedReadings({ ...linked, oura: true }, summaries)).toHaveLength(1);
+  });
+
+  test("each kind takes the newest reading, whichever linked wearable has it", () => {
+    const hr = (key: string, value: number, date: string) => ({
+      key: `${key}.${date}`,
+      value,
+      date,
+      unit: "bpm",
+    });
+    const shown = newestLinkedReadings(
+      { oura: true, whoop: true, "google-health": true },
+      {
+        oura: summary([
+          night("2026-12-20", 444),
+          hr("sleep.hr.long_sleep", 52, "2026-12-20"),
+        ]),
+        whoop: summary([
+          hr("whoop.recovery.rhr", 55, "2027-01-01"),
+          { key: "whoop.sleep.in_bed_min.2026-12-20", value: 500, date: "2026-12-20" },
+        ]),
+        "google-health": summary([
+          hr("google.daily-resting-heart-rate", 58, "2027-01-01"),
+        ]),
+      },
+    );
+    expect(shown.map(({ area, short, source }) => [area, short, source])).toEqual([
+      ["sleep", "7:24", "Oura"],
+      ["heart", "55", "WHOOP"],
+    ]);
+  });
+
+  test("WHOOP's night is time in bed, and says so", () => {
+    const bed = {
+      key: "whoop.sleep.in_bed_min.2027-01-01",
+      value: 480,
+      date: "2027-01-01",
+    };
+    expect(latestReadings("whoop", summary([bed]))).toMatchObject([
+      { area: "sleep", short: "8:00", inBed: true },
+    ]);
+    expect(latestReadings("oura", summary([night("2027-01-01", 444)]))).toMatchObject([
+      { inBed: false },
+    ]);
   });
 });
