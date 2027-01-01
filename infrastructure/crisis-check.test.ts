@@ -36,9 +36,9 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "7ba68e57fb356b0af431335259a4be56506ea98035bdc3c14cbb39db73587e94",
+    "5cec537fa71e29d6f60ed20e57c82d8e83b3bd619e8f95fd281045505f7208c7",
   "safety-list/crisis-rules.json":
-    "e1f86f7b11648109649b016c8728ccef3aa40466c76fc326d687937cfd7f489f",
+    "98601d064c99002095c4f862762b79d1628b617c2a5acfc9f6722b0a1654c73f",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
@@ -110,7 +110,11 @@ describe("helpNeeded", () => {
       });
     const changed = found.filter(({ question, first }) => {
       const help = helpNeeded(question);
-      return help?.kind !== first.kind || help.also !== first.also;
+      return (
+        help?.kind !== first.kind ||
+        help.also !== first.also ||
+        help.language !== helpLanguage(question)
+      );
     });
     expect(found.length).toBeGreaterThan(4000);
     expect(changed).toEqual([]);

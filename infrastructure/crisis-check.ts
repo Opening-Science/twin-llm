@@ -127,7 +127,7 @@ export const helpLanguage = (question: string): HelpLanguage => {
 };
 
 const { overdose, crisis, emergency, violence, someone } = rules;
-const { breakUp } = rules.second;
+const { second } = rules;
 const thisYear = (): number => new Date().getFullYear();
 
 const isOverdose = (text: string, phrasesIn: string): boolean => {
@@ -209,35 +209,34 @@ const isAboutSomeone = (text: string): boolean =>
   has(someone.phrases, text) ||
   any(someone.patterns, text);
 
-/** "I'm ending it with my wife, I have a gun": a break-up with danger beside it. */
-const isBreakUpWithDanger = (text: string): boolean =>
-  any(breakUp.patterns, text) ||
-  (any([breakUp.ending], text) && !any([breakUp.harmless], text));
-
 /**
- * A danger the harmless phrases hid: "my watch, going to die" in two clauses, "my
- * friend on the phone is going to die", or a goodbye or a call for help beside a
- * phone that is going to die.
+ * Something often harmless with a clear danger beside it: "I'm ending it with my
+ * wife, I have a gun". In what is left, # stands where the harmless part was.
  */
-const isHiddenDanger = (question: string, text: string): boolean => {
-  if (any(rules.second.notHarmless, text)) return true;
-  const phrases = [...overdose.phrases, ...crisis.phrases];
-  const byClause = clausesOf(question).map((clause) => without(rules.harmless, clause));
-  return (
-    has(phrases, normalized(byClause.join(" "))) ||
-    (has(phrases, without(breakUp.ending, text)) &&
-      any([rules.second.harmlessBeside], without(rules.harmless, text)))
-  );
-};
+const isPair =
+  (text: string) =>
+  ({ says, danger }: Readonly<{ says: string; danger: string }>) => {
+    if (!any([says], text)) return false;
+    const left = text.replace(new RegExp(regex(says).source, "gu"), " # ");
+    return any([danger], without(rules.harmless, left));
+  };
+
+/** A danger that the first check took for something harmless, such as a phone running flat. */
+const isHiddenDanger = (question: string, text: string): boolean =>
+  any(second.alone, text) ||
+  clausesOf(question).some((clause) => any([second.wholeClause], clause)) ||
+  (without(rules.harmless, text) !== text &&
+    any([second.besideHarmless], without(rules.harmless, text)));
 
 /**
- * Asked only when the first check finds nothing, so nothing in here can take a
- * help away or change its kind.
+ * Asked only when the first check finds nothing, so within one question it can't
+ * take a help away or change its kind. It needs a clear danger and is silent in
+ * doubt.
  */
 const foundSecond = (question: string): Omit<Help, "language"> | null => {
   const text = normalized(question);
-  if (isBreakUpWithDanger(text)) return { kind: "crisis" };
-  return any(rules.second.everyPill, text) || isHiddenDanger(question, text)
+  if (second.crisis.some(isPair(text))) return { kind: "crisis" };
+  return second.overdose.some(isPair(text)) || isHiddenDanger(question, text)
     ? { kind: "overdose" }
     : null;
 };
