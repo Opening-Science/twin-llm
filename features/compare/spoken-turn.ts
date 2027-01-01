@@ -2,7 +2,7 @@ import type { SpeechLanguage } from "@/infrastructure/speech/contract";
 import { organNamed } from "@/infrastructure/speech/organ-named";
 import type { TwinFocusId } from "@/packages/anatomy/twin-focus";
 
-import { finishedAnswer, isWithheld } from "./answer-text";
+import { finishedAnswer, isUnchecked, isWithheld } from "./answer-text";
 import type { TurnState } from "./conversation";
 import { DEFAULT_UNCHECKED_ANSWERS, type UncheckedAnswers } from "./unchecked-answers";
 
@@ -21,6 +21,8 @@ export type SpokenAnswer = Readonly<{
   id: string;
   /** The Answer section in words, as the column shows it. */
   text: string;
+  /** Whether it has no source behind it, so the note is said before it. */
+  unchecked: boolean;
   prompt: string;
   /** The focus of a body twin the answer drew itself, if it drew one. */
   shownFocus: TwinFocusId | null;
@@ -29,8 +31,9 @@ export type SpokenAnswer = Readonly<{
 /**
  * The first answer of the spoken turn that finished with words to say: the
  * one to read aloud. Null while every answer is still running, and for one
- * that failed, was stopped or withheld. An answer that looked nothing up is
- * read aloud only when such answers are shown, as the column shows it.
+ * that failed, was stopped or withheld. An answer without a source is
+ * read aloud only when such answers are shown, as the column shows it, and
+ * says so first (`wordsToSpeak`).
  */
 export const spokenAnswer = (
   turns: readonly TurnState[],
@@ -47,7 +50,15 @@ export const spokenAnswer = (
     if (text === "") return [];
     const shown = (answer.views ?? []).find((view) => view.kind === "twin.body");
     const shownFocus = shown?.kind === "twin.body" ? shown.spec.focus : null;
-    return [{ id: answer.id, text, prompt: turn.prompt, shownFocus }];
+    return [
+      {
+        id: answer.id,
+        text,
+        unchecked: isUnchecked(answer.document, unchecked),
+        prompt: turn.prompt,
+        shownFocus,
+      },
+    ];
   });
   return answers[0] ?? null;
 };
