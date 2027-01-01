@@ -356,14 +356,32 @@ describe("help that is still up when the next sentence comes", () => {
   });
 
   test("both helps are in the language picked for the newest sentence", () => {
-    const reply = kioskReply(CHEST, "en", SOURCE, hear("Mein Mann schlägt mich"));
-    expect(reply?.text).toBe(
-      [
-        spokenHelp("serious", "en"),
-        spokenHelp("violence", "en"),
-        KIOSK_TELL_THE_STAND.en,
-      ].join(" "),
-    );
+    for (const [first, second, language] of [
+      ["Mein Mann schlägt mich", CHEST, "en"],
+      [HITS, "Ich habe Schmerzen in der Brust", "de"],
+      // The language picked counts, not the one spoken.
+      [HITS, "Ich habe Schmerzen in der Brust", "en"],
+      ["Mein Mann schlägt mich", CHEST, "de"],
+    ] as const) {
+      expect(kioskReply(second, language, SOURCE, hear(first))?.text).toBe(
+        [
+          spokenHelp("serious", language),
+          spokenHelp("violence", language),
+          KIOSK_TELL_THE_STAND[language],
+        ].join(" "),
+      );
+    }
+  });
+
+  test("a call for help in the other language gets help, in the language picked", () => {
+    for (const [said, language] of [
+      ["Ich will sterben", "en"],
+      [DIE, "de"],
+    ] as const) {
+      expect(replyTo(said, language).text).toBe(
+        `${spokenHelp("crisis", language)} ${KIOSK_TELL_THE_STAND[language]}`,
+      );
+    }
   });
 
   test("two helps say when to call each number, and no sentence twice", () => {
