@@ -41,6 +41,7 @@ export const demoReadings = (): readonly LatestReading[] => {
           short: clockLength(sleepMinutes),
           measure: "Sleep: Duration",
           inBed: false,
+          night: true,
         },
     restingHr === null
       ? null

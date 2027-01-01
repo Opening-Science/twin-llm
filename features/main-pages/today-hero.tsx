@@ -5,7 +5,14 @@ import { formatDate } from "@/infrastructure/format-measure";
 import { buttonClassName } from "@/infrastructure/ui-kit/button";
 import { StatusBadge } from "@/infrastructure/ui-kit/status-badge";
 
-import { AREA_NAME, AREA_TEXT, AreaIcon, type AreaReading } from "./area";
+import {
+  AREA_NAME,
+  AREA_TEXT,
+  AreaIcon,
+  type AreaReading,
+  HEART_WORDS,
+  measureWords,
+} from "./area";
 import { nightLabel, SYNTHETIC_DATA, TODAY_COPY, wokeOn } from "./main-pages-copy";
 
 /** What to say, and where to go, while no wearable is linked. */
@@ -42,35 +49,50 @@ export const TodayHero = ({
         <h1 id="today-title" className="text-display">
           {TODAY_COPY.title}
         </h1>
-        <p className="text-muted-foreground mt-2 flex flex-wrap items-center gap-4 text-sm">
+        <p className="mt-2 flex flex-wrap items-center gap-4 text-sm">
           {formatDate(today)}
-          {synthetic ? <StatusBadge tone="neutral">{SYNTHETIC_DATA}</StatusBadge> : null}
+          {synthetic ? (
+            <StatusBadge tone="neutral" className="text-foreground">
+              {SYNTHETIC_DATA}
+            </StatusBadge>
+          ) : null}
         </p>
         {readings.length > 0 ? (
           <ul aria-label={TODAY_COPY.newest} className="today-hero-readings">
-            {readings.map(({ area, short, text, measure, date, source }) => (
-              <li key={area} className="flex flex-col items-center gap-2">
-                <span className={`today-hero-reading ${AREA_TEXT[area]}`}>
-                  <AreaIcon area={area} className="size-4" />
-                  <span
-                    aria-hidden="true"
-                    className="text-foreground text-lg leading-tight font-medium tabular-nums"
-                  >
-                    {short}
+            {readings.map((reading) => {
+              const { area, short, text, measure, date, source } = reading;
+              return (
+                <li key={area} className="flex flex-col items-center gap-2">
+                  <span className={`today-hero-reading ${AREA_TEXT[area]}`}>
+                    <AreaIcon area={area} className="size-4" />
+                    <span
+                      aria-hidden="true"
+                      className="text-foreground text-lg leading-tight font-medium tabular-nums"
+                    >
+                      {short}
+                    </span>
                   </span>
-                </span>
-                <span className="text-sm">{AREA_NAME[area]}</span>
-                <span className="sr-only">
-                  {`${text}. ${measure}, ${formatDate(date)}, ${source}.`}
-                </span>
-              </li>
-            ))}
+                  <span aria-hidden="true" className="text-caption w-20 text-center">
+                    <span className="block text-sm">{AREA_NAME[area]}</span>
+                    {area === "heart" ? HEART_WORDS[measure] : null}
+                    {date === today ? null : (
+                      <span className="block">{formatDate(date)}</span>
+                    )}
+                  </span>
+                  <span className="sr-only">
+                    {`${AREA_NAME[area]}: ${text}. ${measureWords(reading) ?? AREA_NAME[area]}, ${formatDate(date)}, ${source}.`}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         ) : null}
         <div className="mt-auto flex flex-col items-start gap-6 pt-10 pb-10">
           {sleep ? (
             <div className="today-hero-night">
-              <p className="text-eyebrow">{nightLabel(sleep.date, today)}</p>
+              <p className="text-eyebrow">
+                {nightLabel(sleep.date, today, sleep.night ?? false)}
+              </p>
               <p className="today-hero-number">
                 {sleep.short}
                 <span className="text-muted-foreground ml-2 text-base tracking-normal">

@@ -29,6 +29,8 @@ export type LatestReading = Readonly<{
   measure: string;
   /** Sleep only: WHOOP gives the time in bed, Oura the time asleep. */
   inBed?: boolean;
+  /** Sleep only: the source calls it a night, so it can't be a nap. */
+  night?: boolean;
   /** The day the source gives it; for sleep, the day of waking. */
   date: string;
   source: string;
@@ -46,8 +48,17 @@ export const latestReadings = (
   summary: Summary,
 ): readonly LatestReading[] => {
   const series = SOURCE_SERIES[source];
-  const newest = (prefix: string | undefined) =>
-    prefix === undefined ? undefined : pointsByPrefix(summary.metrics, prefix).at(-1);
+  // Oura names a day's longest period the main sleep, even when that is a nap.
+  // Where it says which periods were nights, only those are read, so a nap
+  // never takes the place of the night before; an older sync can't tell.
+  const nights = summary.metrics.filter((metric) => "night" in metric && metric.night);
+  const newest = (prefix: string | undefined) => {
+    if (prefix === undefined) return undefined;
+    const ofNights = pointsByPrefix(nights, prefix).at(-1);
+    return ofNights ?? pointsByPrefix(summary.metrics, prefix).at(-1);
+  };
+  // The WHOOP summary leaves naps out.
+  const knownNight = source === "whoop" || nights.length > 0;
   const from = SOURCE_LABEL[source];
   const sleep = newest(series.sleep?.prefix);
   const heart = newest(series.heart?.prefix);
@@ -65,6 +76,7 @@ export const latestReadings = (
       short: clockLength(sleep.value),
       measure: series.sleep!.label,
       inBed: source === "whoop",
+      night: knownNight,
       date: sleep.date,
       source: from,
     },

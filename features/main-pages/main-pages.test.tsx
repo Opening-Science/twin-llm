@@ -34,6 +34,7 @@ describe("Today", () => {
     measure: "Sleep: Duration",
     date: "2027-01-01",
     source: "Oura",
+    night: true,
   };
 
   test("own readings come first, and the example day has a heading of its own", () => {
@@ -72,6 +73,29 @@ describe("Today", () => {
     expect(page({ newest: [sleep] })).not.toContain("Synthetic data");
   });
 
+  test("a sleep that may be a nap is never called a night", () => {
+    const shown = page({ newest: [{ ...sleep, night: false }] });
+    expect(shown).toContain("Latest sleep");
+    expect(shown).not.toContain("night<");
+  });
+
+  test("a circle shows its day when the reading is not from today", () => {
+    const heart: AreaReading = {
+      area: "heart",
+      text: "52 bpm",
+      short: "52",
+      measure: "Heart: During sleep",
+      date: "2026-11-02",
+      source: "Oura",
+    };
+    expect(page({ newest: [sleep, heart] })).toContain(
+      'during sleep<span class="block">2 Nov 2026</span>',
+    );
+    expect(page({ newest: [{ ...heart, date: "2027-01-01" }] })).not.toContain(
+      'class="block">1 Jan 2027',
+    );
+  });
+
   test("time in bed is never called time asleep", () => {
     expect(page({ newest: [sleep] })).toContain("hours asleep");
     const bed = page({ newest: [{ ...sleep, inBed: true }] });
@@ -82,7 +106,7 @@ describe("Today", () => {
   test("a circle carries its name and, for a screen reader, what, when and from where", () => {
     const shown = page({ newest: [sleep] });
     expect(shown).toContain(">Sleep</span>");
-    expect(shown).toContain("7 hr 24 min. Sleep: Duration, 1 Jan 2027, Oura.");
+    expect(shown).toContain("Sleep: 7 hr 24 min. Duration, 1 Jan 2027, Oura.");
   });
 
   test("with nothing linked: how to link one, no numbers and no charts", () => {

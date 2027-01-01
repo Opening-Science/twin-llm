@@ -35,6 +35,8 @@ export type AreaReading = Readonly<{
   measure: string;
   /** Sleep only: the source gives the time in bed, not the time asleep. */
   inBed?: boolean;
+  /** Sleep only: known to be a night, not perhaps a nap. */
+  night?: boolean;
   date: string;
   source: string;
 }>;
@@ -43,6 +45,12 @@ export type AreaReading = Readonly<{
 const WHOLE_NAME: Readonly<Record<string, string>> = {
   "Heart: Resting": "Resting heart rate",
   "Heart: During sleep": "Heart rate during sleep",
+};
+
+/** Under the heart circle, where the whole name has no room: when it was measured. */
+export const HEART_WORDS: Readonly<Record<string, string>> = {
+  "Heart: Resting": "at rest",
+  "Heart: During sleep": "during sleep",
 };
 
 /** "Time in bed" from "Sleep: Time in bed"; the tile already says "Sleep". */

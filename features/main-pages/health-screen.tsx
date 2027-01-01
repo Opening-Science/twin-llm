@@ -19,9 +19,9 @@ export const HealthScreen = ({
     <div className="page-wide flex flex-col gap-10">
       <header className="flex flex-col gap-2">
         <h1 className="text-display">{HEALTH_COPY.title}</h1>
-        <p className="text-muted-foreground leading-relaxed">{HEALTH_COPY.line}</p>
+        <p className="leading-relaxed">{HEALTH_COPY.line}</p>
         {synthetic ? (
-          <StatusBadge tone="neutral" className="self-start">
+          <StatusBadge tone="neutral" className="text-foreground self-start">
             {SYNTHETIC_DATA}
           </StatusBadge>
         ) : null}

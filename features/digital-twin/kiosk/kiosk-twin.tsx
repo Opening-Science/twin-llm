@@ -137,6 +137,7 @@ export const KioskTwin = ({
   bodyUrl = null,
   clip,
   bodyOnly = false,
+  paused = false,
   hraOrgans = true,
   onAtlas,
   onShown,
@@ -169,6 +170,8 @@ export const KioskTwin = ({
    * files are not loaded either. Opt-in; the kiosk never passes it.
    */
   bodyOnly?: boolean;
+  /** Holds the body still, for a view that is scrolled away. Opt-in. */
+  paused?: boolean;
   /**
    * The organs from the HRA atlas for the body's sex, with BodyParts3D's
    * vessels fitted in (`kiosk-atlas.ts`), so a beat lights its own organ. On
@@ -340,7 +343,7 @@ export const KioskTwin = ({
             camera={camera}
             showLandmarks={false}
             resetKey={0}
-            autoRotate={initialAutoRotate(reduced)}
+            autoRotate={initialAutoRotate(reduced) && !paused}
             onUserRotate={noop}
             markers={NO_MARKERS}
             measures={NO_MEASURES}

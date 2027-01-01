@@ -33,10 +33,13 @@ export const wokeOn = (day: string, source: string): string =>
 
 /**
  * Over the hours asleep. A source dates a night by the day of waking, so only
- * a night dated today was last night; an older one is never called that.
+ * a night dated today was last night; an older one is never called that, and a
+ * sleep that may have been a nap is not called a night at all.
  */
-export const nightLabel = (date: string, today: string): string =>
-  date === today ? "Last night" : "Latest night";
+export const nightLabel = (date: string, today: string, night: boolean): string => {
+  if (!night) return "Latest sleep";
+  return date === today ? "Last night" : "Latest night";
+};
 
 export const TODAY_ROWS: readonly PlaceRow[] = [
   {

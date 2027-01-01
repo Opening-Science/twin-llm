@@ -4752,6 +4752,8 @@
    its top. On a phone the body stands behind the words; from 48rem of the
    panel's own width it stands beside them. */
 .today-hero {
+  display: flex;
+  flex-direction: column;
   container: today-hero / inline-size;
   position: relative;
   isolation: isolate;
@@ -4771,9 +4773,22 @@
 
 .today-hero-twin {
   position: absolute;
-  inset: 7.5rem 0 11rem;
+  inset: 7.5rem 0 16rem;
   z-index: -1;
   mask-image: linear-gradient(to bottom, black 62%, transparent);
+}
+
+/* After the words, whatever the order in the page. */
+.today-hero-credit {
+  order: 1;
+  padding: 0 1.5rem 1.5rem;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+}
+
+.today-hero-credit:not([data-shown]) {
+  visibility: hidden;
 }
 
 .today-hero-words {
@@ -4820,6 +4835,11 @@
 @container today-hero (width >= 48rem) {
   .today-hero-number {
     font-size: 6.5rem;
+  }
+
+  .today-hero-credit {
+    width: 56%;
+    padding: 0 2.5rem 2rem;
   }
 
   .today-hero-words {

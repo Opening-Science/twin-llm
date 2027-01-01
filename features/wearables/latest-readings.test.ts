@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { buildOuraSummary } from "@/features/oura/summary";
+
 import { newestLinkedReadings, latestReadings } from "./latest-readings";
 import type { Summary } from "./metric-utils";
 
@@ -107,5 +109,38 @@ describe("the newest reading of each kind", () => {
     expect(latestReadings("oura", summary([night("2027-01-01", 444)]))).toMatchObject([
       { inBed: false },
     ]);
+  });
+
+  test("a day with only a nap never takes the place of the night before", () => {
+    const period = (day: string, type: string, minutes: number) => ({
+      id: `synthetic-${day}-${type}`,
+      day,
+      type,
+      bedtime_start: `${day}T00:00:00+00:00`,
+      bedtime_end: `${day}T08:00:00+00:00`,
+      total_sleep_duration: minutes * 60,
+      average_heart_rate: type === "long_sleep" ? 54 : 70,
+    });
+    const read = (periods: readonly ReturnType<typeof period>[]) =>
+      latestReadings(
+        "oura",
+        buildOuraSummary(
+          [{ type: "sleep", data: { data: periods, next_token: null } }] as never,
+          { startDate: "2026-12-25", endDate: "2027-01-01" },
+        ),
+      );
+    const both = read([
+      period("2026-12-31", "long_sleep", 444),
+      period("2027-01-01", "late_nap", 20),
+    ]);
+    expect(both).toMatchObject([
+      { area: "sleep", short: "7:24", date: "2026-12-31", night: true },
+      { area: "heart", short: "54", date: "2026-12-31" },
+    ]);
+    // Only a nap: shown as sleep, never as a night.
+    expect(read([period("2027-01-01", "late_nap", 20)])[0]).toMatchObject({
+      short: "0:20",
+      night: false,
+    });
   });
 });
