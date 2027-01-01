@@ -25,6 +25,8 @@ import {
   type PickerList,
   plainModelRows,
   LIMIT_REASON,
+  READS_IMAGES,
+  rowReadsImages,
   rowSubline,
   setCompareModel,
   setMode,
@@ -108,9 +110,13 @@ const RowBox = ({
         />
         <span className="min-w-0 flex-1">
           <span className="block truncate">{row.name}</span>
-          {/* What tells two rows apart: a model's id or vendor, a specialist's model and tools. */}
-          <span className="text-caption text-muted-foreground block truncate font-normal">
-            {rowSubline(row)}
+          {/* What tells two rows apart: a model's id or vendor and whether it reads images, a specialist's model and tools. */}
+          <span className="text-caption text-muted-foreground flex font-normal">
+            <span className="truncate">{rowSubline(row)}</span>
+            {/* Never shortened: a long id gives way to it. */}
+            {rowReadsImages(row) ? (
+              <span className="shrink-0 whitespace-pre">{` · ${READS_IMAGES}`}</span>
+            ) : null}
           </span>
           {reason === null || atLimit ? null : (
             <span id={reasonId} className="text-caption block font-normal">
@@ -155,7 +161,13 @@ type PanelProps = Readonly<{
   onChange: (state: ModeState) => void;
 }>;
 
-type Choice = Readonly<{ id: string; name: string; reason: string | null }>;
+type Choice = Readonly<{
+  id: string;
+  name: string;
+  reason: string | null;
+  /** Whether it can read an attached image. */
+  readsImages?: boolean;
+}>;
 
 /** More choices than this open the panel's second face instead of an inline list. */
 export const INLINE_CHOICES_MAX = 5;
@@ -280,6 +292,11 @@ const ChoiceRows = ({
       />
       <span className="min-w-0 flex-1">
         <span className="block truncate">{choice.name}</span>
+        {choice.readsImages === true ? (
+          <span className="text-caption text-muted-foreground block font-normal">
+            {READS_IMAGES}
+          </span>
+        ) : null}
         {choice.reason === null ? null : (
           <span className="text-caption text-muted-foreground block font-normal">
             {choice.reason}
