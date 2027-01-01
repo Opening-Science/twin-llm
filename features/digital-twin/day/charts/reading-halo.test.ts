@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 
 import { LOINC_SYSTEM } from "@/packages/query-tools/imported-ports";
-import { type ReplayReading } from "@/packages/query-tools/replay/items";
+import { isAvailable, type ReplayReading } from "@/packages/query-tools/replay/items";
 import { type ReplayDay } from "@/packages/query-tools/replay/replay-day";
 
 import {
@@ -53,7 +53,7 @@ test("the halo follows the reading under the cursor, in one colour", () => {
   const active = createActiveGlowSelector(cues);
   const readings = day.readings.filter(({ stream }) => stream === "heart_rate");
   for (const reading of readings) {
-    if (reading.availability !== "available") continue;
+    if (!isAvailable(reading)) continue;
     const shown = active(Date.parse(reading.at));
     expect(shown.map(({ intensity }) => intensity)).toEqual([
       readingHaloIntensity("heart", reading.value),
