@@ -1,3 +1,4 @@
+import { isNightSleep } from "@/infrastructure/night-sleep";
 import { localClock } from "@/packages/query-tools/replay/local-time";
 import { MEASURES } from "@/packages/personal-data/wearable-measure-codes";
 
@@ -49,6 +50,8 @@ export type SleepPeriod = Readonly<{
   day: string;
   start: string;
   end: string;
+  /** The device itself calls it a nap or a rest, or deleted it: never the night. */
+  nap?: true;
 }>;
 
 /** One workout, counted for the local day it starts on. */
@@ -199,13 +202,75 @@ const readings = (rows: readonly DayObservation[], key: MeasureKey): Reading[] =
 
 const span = (period: SleepPeriod) => Date.parse(period.end) - Date.parse(period.start);
 
-/** A device's main sleep that day: its longest period, the one `rhythm` shows. */
+const minutesOfDay = (instant: string | number, zone: string): number => {
+  const [hours, minutes] = localClock(new Date(instant), zone)
+    .time.split(":")
+    .map(Number);
+  return (hours ?? 0) * 60 + (minutes ?? 0);
+};
+
+/**
+ * The dashboard's rule for a night. A period is measured by its time in bed, and
+ * the dashboard's Oura summary by time asleep, so close to three hours the two
+ * can still differ.
+ */
+const isNight = (period: SleepPeriod, zone: string): boolean =>
+  period.nap !== true &&
+  isNightSleep({
+    minutes: span(period) / 60_000,
+    startsAt: minutesOfDay(period.start, zone),
+  });
+
+/**
+ * The same for a sleep reading with no period to go by. An imported day's total
+ * is taken as it is. WHOOP dates a sleep at its start, the others at its end.
+ */
+const readsAsNight = ({ device, row, value }: Reading, zone: string): boolean =>
+  (device === "imported" && row.timing === "day") ||
+  isNightSleep({
+    minutes: value,
+    startsAt: minutesOfDay(
+      Date.parse(row.at) - (device === "WHOOP" ? 0 : value * 60_000),
+      zone,
+    ),
+  });
+
+/** Oura's readings of a sleep are dated within its last second. */
+const STAMP_MS = 1_000;
+
+/**
+ * The day's readings without those of a nap. Every reading of a sleep carries
+ * its period's end (WHOOP's its start), so a nap is known by that, even one
+ * with no total sleep.
+ */
+const withoutNaps = (
+  rows: readonly DayObservation[],
+  periods: readonly SleepPeriod[],
+  zone: string,
+): readonly DayObservation[] => {
+  const naps = periods.filter((period) => !isNight(period, zone));
+  return rows.filter(
+    (row) =>
+      !naps.some(
+        (nap) =>
+          nap.device === deviceOf(row) &&
+          Math.abs(
+            Date.parse(nap.device === "WHOOP" ? nap.start : nap.end) - Date.parse(row.at),
+          ) <= STAMP_MS,
+      ),
+  );
+};
+
+/** A device's main sleep that day: its longest night, the one `rhythm` shows. */
 const mainPeriod = (
   periods: readonly SleepPeriod[],
   device: RecapDevice,
+  zone: string,
 ): SleepPeriod | null =>
   periods
-    .filter((period) => period.device === device && span(period) > 0)
+    .filter(
+      (period) => period.device === device && span(period) > 0 && isNight(period, zone),
+    )
     .reduce<SleepPeriod | null>(
       (longest, period) =>
         longest === null || span(period) > span(longest) ? period : longest,
@@ -223,16 +288,19 @@ const NO_NIGHT: Night = { main: null, stamps: new Set() };
 
 /**
  * The main sleep is the sleep reading inside the device's main period, or,
- * with no periods, its longest sleep. A nap or the second half of a broken
- * night never stands in for the night.
+ * with no periods, its longest night. A nap or the second half of a broken
+ * night never stands in for the night, and a day with only a nap has none.
  */
 const nightOf = (
   sleeps: readonly Reading[],
   device: RecapDevice,
   periods: readonly SleepPeriod[],
+  zone: string,
 ): Night => {
   const own = sleeps.filter((one) => one.device === device);
-  const period = mainPeriod(periods, device);
+  const period = mainPeriod(periods, device, zone);
+  const onlyNaps = period === null && periods.some((one) => one.device === device);
+  const nights = onlyNaps ? [] : own.filter((one) => readsAsNight(one, zone));
   const inside =
     period === null
       ? []
@@ -240,7 +308,7 @@ const nightOf = (
           const at = Date.parse(row.at);
           return at >= Date.parse(period.start) && at <= Date.parse(period.end);
         });
-  const main = (inside.length > 0 ? inside : own).reduce<Reading | null>(
+  const main = (inside.length > 0 ? inside : nights).reduce<Reading | null>(
     (longest, one) => (longest === null || one.value > longest.value ? one : longest),
     null,
   );
@@ -326,20 +394,13 @@ const steps = (rows: readonly DayObservation[]): Found | null =>
     return value === null ? null : { device, value };
   }, null);
 
-const minutesOfDay = (instant: string, zone: string): number => {
-  const [hours, minutes] = localClock(new Date(instant), zone)
-    .time.split(":")
-    .map(Number);
-  return (hours ?? 0) * 60 + (minutes ?? 0);
-};
-
 type Rhythm = Readonly<{ device: RecapDevice; bedtime: number; wake: number }>;
 
-/** The night's main sleep from the first device that has one: the longest period. */
+/** The night's main sleep from the first device that has one: the longest night. */
 const rhythm = (periods: readonly SleepPeriod[], zone: string): Rhythm | null =>
   RECAP_PRIMARY.rhythm.reduce<Rhythm | null>((found, device) => {
     if (found !== null) return found;
-    const main = mainPeriod(periods, device);
+    const main = mainPeriod(periods, device, zone);
     return main === null
       ? null
       : {
@@ -366,12 +427,13 @@ export const personalRecapDays = (
     const periods = sleepPeriods.filter((period) => period.day === date);
     const dayWorkouts = workouts.filter((workout) => workout.day === date);
     const active = activeMinutes(rows, dayWorkouts);
-    const sleeps = readings(rows, "sleepDuration");
-    const nights = (device: RecapDevice) => nightOf(sleeps, device, periods);
-    const sleep = pick(rows, "sleepDuration", RECAP_PRIMARY.sleep, nights);
+    const nightRows = withoutNaps(rows, periods, zone);
+    const sleeps = readings(nightRows, "sleepDuration");
+    const nights = (device: RecapDevice) => nightOf(sleeps, device, periods, zone);
+    const sleep = pick(nightRows, "sleepDuration", RECAP_PRIMARY.sleep, nights);
     const night = rhythm(periods, zone);
-    const resting = pick(rows, "restingHeartRate", RECAP_PRIMARY.heart, nights);
-    const hrv = pick(rows, "hrvRmssd", RECAP_PRIMARY.hrv, nights);
+    const resting = pick(nightRows, "restingHeartRate", RECAP_PRIMARY.heart, nights);
+    const hrv = pick(nightRows, "hrvRmssd", RECAP_PRIMARY.hrv, nights);
     const walked = steps(rows);
     return {
       day: {

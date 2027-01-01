@@ -28,7 +28,11 @@ const clockMinutes = (iso: unknown): number | null => {
 };
 
 /** Oura's names for what it knows is no night: a nap, a rest the wearer turned down, a deleted one. */
-const NEVER_A_NIGHT: ReadonlySet<unknown> = new Set(["late_nap", "rest", "deleted"]);
+export const NEVER_A_NIGHT: ReadonlySet<unknown> = new Set([
+  "late_nap",
+  "rest",
+  "deleted",
+]);
 
 /** The same for one of Oura's sleep documents, where its own type goes first. */
 export const isOuraNight = (
