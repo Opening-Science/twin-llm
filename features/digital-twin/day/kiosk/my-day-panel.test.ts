@@ -3,8 +3,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import EXAMPLE from "@/docs/kiosk-day.example.json";
-import SENSOR_EXAMPLE from "@/docs/kiosk-day.sensor.example.json";
 import { kioskDaySchema } from "@/packages/query-tools/kiosk-day";
+import { mockKioskDay } from "@/packages/query-tools/mock-kiosk-day";
 
 import {
   DAY_REFUSED,
@@ -95,7 +95,11 @@ describe("MyDayPanel", () => {
   });
 
   test("a moment's sentence says neither beat nor threshold", () => {
-    for (const day of [EXAMPLE, SENSOR_EXAMPLE].map((one) => kioskDaySchema.parse(one))) {
+    // Built now, not read from a file: new words in `day-beats.ts` fail here.
+    for (const day of [
+      mockKioskDay("without_diabetes", "blood"),
+      mockKioskDay("without_diabetes", "sensor"),
+    ]) {
       // The heart beats, and that word stays.
       const sentences = day.beats.map((beat) => momentSentence(beat.body.text));
       expect(sentences.filter((one) => /this beat|threshold/.test(one))).toEqual([]);
