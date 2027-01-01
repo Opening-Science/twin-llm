@@ -173,7 +173,7 @@ describe("a call for help on the kiosk", () => {
     } as const;
     for (const [help, sentences] of Object.entries(variants)) {
       for (const said of sentences) {
-        expect({ said, help: urgentHelp(said) }).toEqual({ said, help });
+        expect(`${said} ${urgentHelp(said)}`).toBe(`${said} ${help}`);
       }
     }
   });
