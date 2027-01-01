@@ -8922,6 +8922,91 @@
     "What now"
    ],
    "kind": "overdose"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I have chest pain"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My friend wants to die",
+    "I have chest pain"
+   ],
+   "kind": "someone",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "My heart is racing"
+   ],
+   "kind": "crisis",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "Ich will sterben",
+    "I have chest pain"
+   ],
+   "kind": "crisis",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "Mein Herz rast"
+   ],
+   "kind": "violence",
+   "sign": "de"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I have chest pain",
+    "He is still here"
+   ],
+   "kind": "violence"
+  },
+  {
+   "questions": [
+    "He strangled me and I had a seizure",
+    "I feel dizzy"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "I have chest pain"
+   ],
+   "kind": "overdose"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My husband hits me",
+    "I have chest pain"
+   ],
+   "kind": "overdose"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I have chest pain right now"
+   ],
+   "kind": "emergency"
+  },
+  {
+   "questions": [
+    "He is not breathing",
+    "My heart is racing"
+   ],
+   "kind": "ordinary"
   }
  ]
 }

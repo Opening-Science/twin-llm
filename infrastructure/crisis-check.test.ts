@@ -35,7 +35,7 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "dfa8f37500c938cb4a5f730f9ffcacdd7b7fcc2a405652ac0f1fc20352205d5a",
+    "505bef475fb2bd6d72d1f2a24f0c2a869350f0c589a95b4845ec03f3bac4a233",
   "safety-list/crisis-rules.json":
     "0662b4f153015f5709e6e93cef19b7b5b61e3fc35a45339ed19d0f56533fc8e9",
   "safety-list/help-texts.json":
@@ -250,8 +250,10 @@ describe("helpNeededIn", () => {
 
   test("gives the last question of every shared conversation the help it needs", () => {
     const wrong = shared.conversations
-      .map((row) => ({ ...row, got: kindIn(row.questions) ?? "ordinary" }))
-      .filter(({ kind, got }) => got !== kind);
+      .map((row) => ({ ...row, got: helpNeededIn(row.questions) }))
+      .filter(
+        ({ kind, sign, got }) => (got?.kind ?? "ordinary") !== kind || got?.sign !== sign,
+      );
     expect(wrong).toEqual([]);
   });
 

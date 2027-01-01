@@ -59,9 +59,14 @@ One rule for this site and the Longevity Twin apps:
 5. Only a new chat ends it. Stopping an answer does not, and neither does an emergency in between.
    An app whose Clear button starts an empty chat ends it there.
 6. Help that only the iPhone app's on-device model finds ("general") is kept too.
+7. A serious sign in the newest question ("My husband hits me", then "I have chest pain") is
+   answered first, with the shared "serious" text, 144 and 112, and the kept help stands below it.
+   Each part is in the language of its own question. After an overdose its help stays alone: "see
+   a doctor today" must not stand above "this needs help now". The sign itself is not kept.
 
 On this site a stopped question is not saved, so the help it asked for is forgotten when the page is
-loaded again. `conversations` in the shared questions test the rule.
+loaded again. `conversations` in the shared questions test the rule; `sign` in them is the language of
+the serious sign that is answered first.
 
 The lists alone do not do this. An app needs its own code for the second help (`also`) and for the
 help that stays. Until it has that code, its tests may fail on the rows with
@@ -107,7 +112,7 @@ was stopped and its address never changed.
   ("Mein Mann ist betrunken und will mich umbringen", "Mein Vater ist krank und will nicht mehr
   leben"). English and French miss the same kinds of sentence, and Swiss German nearly all.
 - Signs that need a doctor soon, such as chest pain, a racing heart or dizziness, are in the
-  list ("serious", `seriousSign`), but the chat shows no card for them: they are left to its
+  list ("serious", `seriousSign`), but without kept help the chat shows no card for them: they are left to its
   instruction.
 - A call for help that names nothing ("Help!", "I need an ambulance") is not in the list.
 

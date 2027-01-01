@@ -10,6 +10,7 @@ import {
   helpNeededIn,
   keptHelp,
   stayingHelp,
+  withSeriousSign,
 } from "@/infrastructure/crisis-check";
 import { incognitoSessionId } from "@/infrastructure/incognito";
 import { useThreadHistory } from "@/infrastructure/thread-history-store";
@@ -89,7 +90,8 @@ export const nextHelp = (help: Help, current: HelpOnScreen | null): HelpOnScreen
 /**
  * The help a question about to be sent needs: its own words first, then the
  * help kept from the chat (`keptHelp`), from its saved questions and from the
- * ones stopped since. Null: send it.
+ * ones stopped since. A serious sign in it is answered above the kept help.
+ * Null: send it.
  */
 export const helpBeforeSending = (
   prompt: string,
@@ -98,9 +100,12 @@ export const helpBeforeSending = (
 ): HelpOnScreen | null => {
   const help =
     helpNeeded(prompt) ??
-    keptHelp(
-      current?.staying ?? null,
-      helpNeededIn([...turns.map((turn) => turn.prompt), prompt]),
+    withSeriousSign(
+      keptHelp(
+        current?.staying ?? null,
+        helpNeededIn([...turns.map((turn) => turn.prompt), prompt]),
+      ),
+      prompt,
     );
   return help === null ? null : nextHelp(help, current);
 };
