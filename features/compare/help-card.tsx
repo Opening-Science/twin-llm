@@ -7,7 +7,7 @@ import {
   helpCardLanguage,
   helpLabels,
   notSentNote,
-  spokenHelp,
+  helpReadAloud,
 } from "@/infrastructure/crisis-help";
 import { Button } from "@/infrastructure/ui-kit/button";
 import { HelpBody } from "@/infrastructure/ui-kit/help-body";
@@ -40,7 +40,7 @@ export const HelpCard = ({
     card.current?.scrollIntoView({ block: "start" });
   }, []);
   const language = helpCardLanguage(help);
-  const spoken = spokenHelp(help);
+  const spoken = helpReadAloud(help);
   const labels = helpLabels(language);
   useEffect(() => {
     if (on && aloud) speak("help", spoken, language);

@@ -199,7 +199,7 @@ export const helpSentence = (help: Help): string =>
     .join(" ");
 
 /** The same for one voice, which speaks one language: the newest question's. */
-export const spokenHelp = (help: Help): string =>
+export const helpReadAloud = (help: Help): string =>
   helpSentence({ ...help, language: helpCardLanguage(help) });
 
 const EVERY_HELP: readonly Help[] = HELP_LANGUAGES.flatMap((language) => [

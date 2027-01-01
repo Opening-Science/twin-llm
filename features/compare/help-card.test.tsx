@@ -8,7 +8,7 @@ import {
   helpOfSentence,
   helpSentence,
   notSentNote,
-  spokenHelp,
+  helpReadAloud,
 } from "@/infrastructure/crisis-help";
 import texts from "@/infrastructure/safety-list/help-texts.json";
 import { HelpBody } from "@/infrastructure/ui-kit/help-body";
@@ -102,10 +102,10 @@ describe("a serious sign after help that stays", () => {
   });
 
   test("is read aloud in one language, the newest question's", () => {
-    expect(spokenHelp(help)).toBe(helpSentence({ ...help, language: "en" }));
-    expect(spokenHelp(help)).toStartWith(texts.serious.en.anywhere);
+    expect(helpReadAloud(help)).toBe(helpSentence({ ...help, language: "en" }));
+    expect(helpReadAloud(help)).toStartWith(texts.serious.en.anywhere);
     const plain = { kind: "violence", language: "de" } as const;
-    expect(spokenHelp(plain)).toBe(helpSentence(plain));
+    expect(helpReadAloud(plain)).toBe(helpSentence(plain));
   });
 });
 
