@@ -1069,6 +1069,10 @@
   .page-bar-item[aria-current="page"] {
     @apply text-foreground font-medium;
   }
+  /* Inside the edge: the bar would cut off a ring around the item. */
+  .page-bar-item:focus-visible {
+    outline-offset: -2px;
+  }
   .page-bar-icon {
     @apply grid h-7 w-14 place-items-center rounded-full;
   }
@@ -1141,6 +1145,11 @@
   .shell-threads-button {
     @apply gap-2 px-2.5 text-sm;
     left: max(3.5rem, calc(var(--bar-inline) + 0.75rem));
+  }
+  /* With very large text the words make room for the button on the right. */
+  .shell-threads-button > span {
+    @apply truncate;
+    max-width: max(0px, calc(100vw - 10rem));
   }
   [data-threads="column"] > .shell-threads-button {
     @apply lg:hidden;
