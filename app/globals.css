@@ -704,6 +704,20 @@
      grey a little darker than the background, so the skeleton gives shape
      without competing with the organs. Decoration only, never data. */
   --twin-bone: oklch(0.66 0.012 95); /* #94928a */
+
+  /* One colour for each kind of data on Today and Health, the same as in the
+     phone apps. It marks the kind, never whether a value is good or bad, and
+     an icon and a name always stand beside it. Sleep is chart-4's violet. */
+  --area-sleep: oklch(0.5002 0.1291 295.2); /* #6a51a4 */
+  --area-heart: oklch(0.5194 0.1295 17.9); /* #a6444c */
+  --area-activity: oklch(0.52 0.1151 61.7); /* #97570d */
+  --area-body: oklch(0.522 0.089 195.8); /* #00797a */
+  --area-labs: oklch(0.521 0.1194 330.5); /* #8f4d89 */
+
+  /* The stage behind the twin on Today: dark in both themes, a little lighter
+     behind the figure so it stands in light. */
+  --today-stage: oklch(0.1914 0.0106 268.1); /* #121419 */
+  --today-stage-glow: oklch(0.2593 0.0185 262.2); /* #1f242d */
 }
 
 .dark {
@@ -752,6 +766,12 @@
 
   /* Lighter than the background here, still well below the foreground. */
   --twin-bone: oklch(0.82 0.014 95); /* #c7c4ba */
+
+  --area-sleep: oklch(0.7204 0.12 294.8); /* #aa95e8 */
+  --area-heart: oklch(0.7611 0.1199 18.3); /* #f49194 */
+  --area-activity: oklch(0.7596 0.1198 62.3); /* #e79f5c */
+  --area-body: oklch(0.7608 0.1101 195.1); /* #47c7c7 */
+  --area-labs: oklch(0.7605 0.1188 330.1); /* #dc95d5 */
 }
 
 @theme inline {
@@ -780,6 +800,11 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-area-sleep: var(--area-sleep);
+  --color-area-heart: var(--area-heart);
+  --color-area-activity: var(--area-activity);
+  --color-area-body: var(--area-body);
+  --color-area-labs: var(--area-labs);
 
   /* --- Chart kit tokens (begin) ---------------------------------------------
      Roles for the chart kit (infrastructure/charts). The reference series is
@@ -4721,3 +4746,75 @@
     display: none;
   }
 }
+
+/* --- Today's hero -----------------------------------------------------------
+   The synthetic body turns slowly on a dark stage, last night's violet over
+   its top. On a phone the body stands behind the words; from 48rem of the
+   panel's own width it stands beside them. */
+.today-hero {
+  container: today-hero / inline-size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background:
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--area-sleep) 55%, transparent),
+      color-mix(in oklab, var(--area-sleep) 16%, transparent) 45%,
+      transparent 26rem
+    ),
+    radial-gradient(circle at 50% 45%, var(--today-stage-glow), var(--today-stage) 70%),
+    var(--today-stage);
+  color: var(--foreground);
+}
+
+.today-hero-twin {
+  position: absolute;
+  inset: 7.5rem 0 11rem;
+  z-index: -1;
+  mask-image: linear-gradient(to bottom, black 62%, transparent);
+}
+
+.today-hero-words {
+  display: flex;
+  min-height: 42rem;
+  flex-direction: column;
+  padding: 1.5rem;
+}
+
+.today-hero-readings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-top: 1.25rem;
+}
+
+/* A see-through dark fill, not a blur: a blur over a moving 3D picture is
+   drawn again on every frame. */
+.today-hero-reading {
+  display: flex;
+  width: 4.75rem;
+  height: 4.75rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--today-stage) 62%, transparent);
+}
+
+@container today-hero (width >= 48rem) {
+  .today-hero-words {
+    min-height: 34rem;
+    width: 56%;
+    padding: 2.5rem;
+  }
+
+  .today-hero-twin {
+    inset: 1.5rem 2% 1.5rem 56%;
+    mask-image: none;
+  }
+}
+/* --- end Today's hero --- */

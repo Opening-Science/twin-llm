@@ -136,6 +136,7 @@ export const KioskTwin = ({
   onCapture,
   bodyUrl = null,
   clip,
+  bodyOnly = false,
   hraOrgans = true,
   onAtlas,
   onShown,
@@ -163,6 +164,11 @@ export const KioskTwin = ({
    * stays on its surface: no sweep.
    */
   bodyUrl?: string | null;
+  /**
+   * The body alone, as on Today: the organs are never shown there, so their
+   * files are not loaded either. Opt-in; the kiosk never passes it.
+   */
+  bodyOnly?: boolean;
   /**
    * The organs from the HRA atlas for the body's sex, with BodyParts3D's
    * vessels fitted in (`kiosk-atlas.ts`), so a beat lights its own organ. On
@@ -361,7 +367,7 @@ export const KioskTwin = ({
           atlasId={anatomy.state.atlasId}
           standaloneVessels={hraOrgans && kioskFullBodyVessels(anatomy.state.atlasId)}
           unlitOpacity={KIOSK_UNLIT_OPACITY}
-          requested
+          requested={!bodyOnly}
           retry={anatomy.state.retry}
           targetDepth={anatomy.state.targetDepth}
           layers={anatomy.state.layers}

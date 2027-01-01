@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 
+import type { AreaReading } from "./area";
 import { TODAY_COPY, TODAY_ROWS } from "./main-pages-copy";
 import { PlaceList } from "./place-list";
+import { type NotLinked, TodayHero } from "./today-hero";
 
 const Part = ({
   id,
@@ -17,19 +19,35 @@ const Part = ({
 );
 
 /**
- * Today: the person's own readings first, and apart from them the synthetic
- * example day, so neither reads as the other. The route hands both in, so
- * this folder imports no other feature.
+ * Today: the body and the newest readings on top, then the person's own charts,
+ * and apart from them the synthetic example day, so neither reads as the
+ * other. With nothing linked there are no charts, and the top says how to link
+ * a wearable. The route hands the parts in, so this folder imports no other
+ * feature.
  */
 export const TodayScreen = ({
+  twin,
+  newest,
+  today,
+  notLinked,
   readings,
   exampleDay,
-}: Readonly<{ readings: ReactNode; exampleDay: ReactNode }>) => (
+}: Readonly<{
+  twin: ReactNode;
+  newest: readonly AreaReading[];
+  today: string;
+  notLinked: NotLinked | null;
+  /** Null with no wearable linked. */
+  readings: ReactNode | null;
+  exampleDay: ReactNode;
+}>) => (
   <div className="page-wide page-stack">
-    <h1 className="text-display">{TODAY_COPY.title}</h1>
-    <Part id="today-readings" title={TODAY_COPY.readings}>
-      {readings}
-    </Part>
+    <TodayHero twin={twin} readings={newest} today={today} notLinked={notLinked} />
+    {readings === null ? null : (
+      <Part id="today-readings" title={TODAY_COPY.readings}>
+        {readings}
+      </Part>
+    )}
     <Part id="today-replay" title={TODAY_COPY.replay}>
       <PlaceList label={TODAY_COPY.replay} rows={TODAY_ROWS} />
     </Part>

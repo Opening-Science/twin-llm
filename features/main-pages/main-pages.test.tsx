@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { createElement } from "react";
+import { type ComponentProps, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { SITE_PAGES } from "@/infrastructure/site-pages";
 
+import type { AreaReading } from "./area";
 import { HealthScreen } from "./health-screen";
 import { HEALTH_ROWS, healthRows, SCANS_HREF, TODAY_ROWS } from "./main-pages-copy";
 import { TodayScreen } from "./today-screen";
@@ -12,12 +13,27 @@ const hrefs = (html: string): string[] =>
   [...html.matchAll(/<a[^>]*href="([^"]+)"/g)].map((match) => match[1]!);
 
 describe("Today", () => {
-  const html = renderToStaticMarkup(
-    createElement(TodayScreen, {
-      readings: createElement("p", null, "own readings"),
-      exampleDay: createElement("p", null, "synthetic day"),
-    }),
-  );
+  const page = (over: Partial<ComponentProps<typeof TodayScreen>> = {}) =>
+    renderToStaticMarkup(
+      createElement(TodayScreen, {
+        twin: createElement("p", null, "the twin"),
+        newest: [],
+        today: "2027-01-01",
+        notLinked: null,
+        readings: createElement("p", null, "own readings"),
+        exampleDay: createElement("p", null, "synthetic day"),
+        ...over,
+      }),
+    );
+  const html = page();
+  const sleep: AreaReading = {
+    area: "sleep",
+    text: "7 hr 24 min",
+    short: "7:24",
+    measure: "Sleep: Duration",
+    date: "2027-01-01",
+    source: "Oura",
+  };
 
   test("own readings come first, and the example day has a heading of its own", () => {
     const order = ["Your readings", "own readings", "Example day", "synthetic day"];
@@ -27,7 +43,37 @@ describe("Today", () => {
   });
 
   test("opens Your Day and Twin Recap", () => {
-    expect(hrefs(html)).toEqual(["/digital-twin/your-day", "/digital-twin/recap"]);
+    expect(hrefs(html)).toEqual([
+      "/digital-twin",
+      "/digital-twin/your-day",
+      "/digital-twin/recap",
+    ]);
+  });
+
+  test("a night dated today is last night; an older one never is", () => {
+    expect(page({ newest: [sleep] })).toContain("Last night");
+    const older = page({ newest: [{ ...sleep, date: "2026-12-30" }] });
+    expect(older).toContain("Latest night");
+    expect(older).not.toContain("Last night");
+    expect(older).toContain("30 Dec 2026");
+  });
+
+  test("a circle carries its name and, for a screen reader, what, when and from where", () => {
+    const shown = page({ newest: [sleep] });
+    expect(shown).toContain(">Sleep</span>");
+    expect(shown).toContain("7 hr 24 min. Sleep: Duration, 1 Jan 2027, Oura.");
+  });
+
+  test("with nothing linked: how to link one, no numbers and no charts", () => {
+    const empty = page({
+      readings: null,
+      notLinked: { text: "None linked.", link: { label: "Link one", href: "/x" } },
+    });
+    expect(empty).toContain("None linked.");
+    expect(hrefs(empty)[0]).toBe("/x");
+    expect(empty).not.toContain("today-hero-reading");
+    expect(empty).not.toContain("night");
+    expect(empty).not.toContain("Your readings");
   });
 });
 

@@ -10,7 +10,17 @@ export const TODAY_COPY = {
   readings: "Your readings",
   exampleDay: "Example day",
   replay: "Look back",
+  newest: "Newest readings",
+  hours: "hours asleep",
+  openBody: "Open Body",
 } as const;
+
+/**
+ * Over the hours asleep. A source dates a night by the day of waking, so only
+ * a night dated today was last night; an older one is never called that.
+ */
+export const nightLabel = (date: string, today: string): string =>
+  date === today ? "Last night" : "Latest night";
 
 export const TODAY_ROWS: readonly PlaceRow[] = [
   {

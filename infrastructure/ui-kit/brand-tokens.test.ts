@@ -65,6 +65,9 @@ const TEXT: readonly (readonly [string, string])[] = [
   ["destructive-foreground", "destructive"],
 ];
 
+/** The kinds of data on Today and Health, whose names are set in their colour. */
+const AREAS = ["area-sleep", "area-heart", "area-activity", "area-body", "area-labs"];
+
 /** A control edge or focus ring owes 3:1 (WCAG 1.4.11). */
 const EDGE: readonly (readonly [string, string])[] = [
   ["input", "background"],
@@ -85,6 +88,24 @@ describe.each([":root", ".dark"] as const)("contrast in %s", (scope) => {
   test.each([...TEXT, ...EDGE].flat())("--%s is a real sRGB colour", (name) => {
     expect(inGamut(token(scope, name))).toBe(true);
   });
+});
+
+describe.each([":root", ".dark"] as const)("area colours in %s", (scope) => {
+  test.each(AREAS)("--%s reads as text on a page and a card", (name) => {
+    expect(inGamut(token(scope, name))).toBe(true);
+    for (const surface of ["background", "card"])
+      expect(contrast(token(scope, name), token(scope, surface))).toBeGreaterThanOrEqual(
+        4.5,
+      );
+  });
+});
+
+test("on Today's stage, dark in both themes, words and area colours are readable", () => {
+  for (const stage of ["today-stage", "today-stage-glow"])
+    for (const name of ["foreground", "muted-foreground", ...AREAS])
+      expect(
+        contrast(token(".dark", name), token(":root", stage)),
+      ).toBeGreaterThanOrEqual(4.5);
 });
 
 test("the light-mode brand blue is never a text or accent token", () => {
