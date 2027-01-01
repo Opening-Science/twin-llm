@@ -414,7 +414,7 @@ const pngOf = async (
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
 };
 
-/** The card as a PNG file, for the phone's own share sheet. */
+/** The card as a PNG file, to save or for the phone's own share sheet. */
 export const shareCardFile = async (
   element: HTMLElement,
   text: ShareText,
@@ -424,24 +424,6 @@ export const shareCardFile = async (
 ): Promise<File | null> => {
   const blob = await pngOf(element, text, twinUrl, chart);
   return blob ? new File([blob], fileName, { type: "image/png" }) : null;
-};
-
-export const saveShareCard = async (
-  element: HTMLElement,
-  text: ShareText,
-  fileName: string,
-  twinUrl: string | null = null,
-  chart: ShareChart | null = null,
-): Promise<boolean> => {
-  const blob = await pngOf(element, text, twinUrl, chart);
-  if (!blob) return false;
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return true;
 };
 
 /** The closing card's saved poster (#1018): calm, centred, on brand. */
@@ -557,25 +539,14 @@ const posterPng = async (
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
 };
 
-const download = (blob: Blob, fileName: string) => {
-  const url = URL.createObjectURL(blob);
+/** Saves the file; only `savePicture` (recap-record.ts) calls it, after the entry is written. */
+export const downloadPicture = (file: File): void => {
+  const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
-  link.download = fileName;
+  link.download = file.name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
-
-export const savePoster = async (
-  element: HTMLElement,
-  poster: Poster,
-  fileName: string,
-  twinUrl: string | null,
-): Promise<boolean> => {
-  const blob = await posterPng(element, poster, twinUrl);
-  if (!blob) return false;
-  download(blob, fileName);
-  return true;
 };
 
 export const posterFile = async (

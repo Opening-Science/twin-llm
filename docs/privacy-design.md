@@ -28,15 +28,15 @@ leaves the host), [lab.md](lab.md) (self-checks), [twin-notes.md](twin-notes.md)
 
 ### From whom
 
-| Adversary                                       | What they can do today                                                                                                                   | What this design changes                                                                                                                     |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Another OS user on the same machine             | Connect to Postgres on 127.0.0.1 with a default password, or to the app on 127.0.0.1:3000, which has sign-in off                         | #144 closes the database to them. #142 closes the app to them with an unlock cookie. #141 means a copied table holds ciphertext.             |
-| Another program running as the owner            | Read `.env.local`, connect to Postgres, call the app on loopback, read files                                                             | While locked: it gets ciphertext only, because no key is on disk or in memory. While unlocked: out of reach of this design (see below).      |
-| A stolen or discarded disk, or a stray backup   | Read every table and file                                                                                                                | #141: personal columns and mesh files are ciphertext; the key needs the passphrase. Full-disk encryption (FileVault, LUKS) is still advised. |
-| A hosted provider (Exoscale pilot, vendor APIs) | Read what we send                                                                                                                        | #140 records each disclosure per recipient, with which values left. Policy (`permitProviderForRequest`) is unchanged and still decides.      |
-| A curious maintainer                            | Nothing on a local install: there is no telemetry in local-only mode. On the Exoscale pilot, whoever runs the instance could read memory | #140 shows the person exactly what the pilot received. #145 means no maintainer pipeline may learn from personal rows without consent.       |
-| Our own logs                                    | Server logs hold error names only by rule; Postgres or Ollama logs could hold text if misconfigured                                      | #144 adds a doctor check of Postgres logging settings. Encrypted columns mean a logged statement holds ciphertext.                           |
-| Someone with write access to the database       | Edit, truncate or rebuild the audit chain without a trace                                                                                | #300 signs the chain head with a key outside the database, so truncation and rebuild show up at the next check.                              |
+| Adversary                                       | What they can do today                                                                                                                   | What this design changes                                                                                                                                                                                                  |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Another OS user on the same machine             | Connect to Postgres on 127.0.0.1 with a default password, or to the app on 127.0.0.1:3000, which has sign-in off                         | #144 closes the database to them. #142 closes the app to them with an unlock cookie. #141 means a copied table holds ciphertext.                                                                                          |
+| Another program running as the owner            | Read `.env.local`, connect to Postgres, call the app on loopback, read files                                                             | While locked: it gets ciphertext only, because no key is on disk or in memory. While unlocked: out of reach of this design (see below).                                                                                   |
+| A stolen or discarded disk, or a stray backup   | Read every table and file                                                                                                                | #141: personal columns and mesh files are ciphertext; the key needs the passphrase. Full-disk encryption (FileVault, LUKS) is still advised.                                                                              |
+| A hosted provider (Exoscale pilot, vendor APIs) | Read what we send                                                                                                                        | #140 records each disclosure per recipient, with which values left. Policy (`permitProviderForRequest`) is unchanged and still decides.                                                                                   |
+| A curious maintainer                            | Nothing on a local install: there is no telemetry in local-only mode. On the Exoscale pilot, whoever runs the instance could read memory | #140 shows the person exactly what the pilot received. #145 means no maintainer pipeline may learn from personal rows without consent.                                                                                    |
+| Our own logs                                    | Server logs hold error names only by rule; Postgres or Ollama logs could hold text if misconfigured                                      | #144 adds a doctor check of Postgres logging settings. Encrypted columns mean a logged statement holds ciphertext. `next.config.ts` keeps server action arguments, such as a typed question, out of the dev server's log. |
+| Someone with write access to the database       | Edit, truncate or rebuild the audit chain without a trace                                                                                | #300 signs the chain head with a key outside the database, so truncation and rebuild show up at the next check.                                                                                                           |
 
 ### Out of scope
 
@@ -624,17 +624,18 @@ recipient.
   Providers that the data-mode policy refuses never get an entry, because nothing is
   sent.
 
-| Kind            | When                                                                                                                               | Recipient                                                         | What is recorded                                                                                   |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `hosted-model`  | Each HTTP request to a model not on this machine: chat answers (every step of the tool loop), `/compact` drafts, starter questions | The provider (`exoscale`, `openrouter`, ...) and the model id     | Purpose, categories, the injected value references, the request's exact size                       |
-| `vendor-sync`   | An Oura, Whoop or Google Health sync (a token refresh happens inside it)                                                           | The vendor                                                        | Access token and date window; no health value is uploaded. Oura's sandbox is labelled synthetic    |
-| `vendor-auth`   | The OAuth code exchange on the return from the vendor (only while the vault is open, #341)                                         | The vendor                                                        | The authorization code                                                                             |
-| `export-file`   | A thread export (`/api/threads/<id>/export`, Markdown, FHIR, PDF or print), paired with its existing `thread.export` audit row     | `export file` and the format                                      | Categories and the file's size in bytes; for a blocked export, which makes no file, the Markdown's |
-| `ark-release`   | A genome report released from the person's Ark, after it parses and before it is stored                                            | `this machine, from the Ark`; direction `received`                | The panel sites as references (rsIDs of the app's fixed panel, never a genotype)                   |
-| `remote-tool`   | A question to the remote GBD server (synthetic requests only)                                                                      | `GBD server`                                                      | The question's size                                                                                |
-| `embedding`     | A guideline or knowledge search query embedded by an Ollama that is not on this machine                                            | `ollama on another machine`                                       | The request's size                                                                                 |
-| `telemetry`     | A server-side PostHog event, when PostHog is configured and the person's "Usage statistics" switch is on                           | `PostHog`                                                         | The event name; ids and counts only                                                                |
-| `public-lookup` | Each HTTP request of a live PubMed or Ensembl lookup (#6), only for a source the person switched on                                | `NCBI PubMed` or `Ensembl`, and the step (`esearch`, `gene`, ...) | `search terms` or `public record ids` and the address's size; never a stored value                 |
+| Kind            | When                                                                                                                               | Recipient                                                         | What is recorded                                                                                                                                                                              |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hosted-model`  | Each HTTP request to a model not on this machine: chat answers (every step of the tool loop), `/compact` drafts, starter questions | The provider (`exoscale`, `openrouter`, ...) and the model id     | Purpose, categories, the injected value references, the request's exact size                                                                                                                  |
+| `vendor-sync`   | An Oura, Whoop or Google Health sync (a token refresh happens inside it)                                                           | The vendor                                                        | Access token and date window; no health value is uploaded. Oura's sandbox is labelled synthetic                                                                                               |
+| `vendor-auth`   | The OAuth code exchange on the return from the vendor (only while the vault is open, #341)                                         | The vendor                                                        | The authorization code                                                                                                                                                                        |
+| `export-file`   | A thread export (`/api/threads/<id>/export`, Markdown, FHIR, PDF or print), paired with its existing `thread.export` audit row     | `export file` and the format                                      | Categories and the file's size in bytes; for a blocked export, which makes no file, the Markdown's                                                                                            |
+| `recap-picture` | A Twin Recap card or poster saved as a picture or handed to the share menu; the browser draws it and asks for the entry first      | `picture file` or `share menu`, and `card` or `poster`            | `wearable summary` (or `wearable summary without numbers`), `walk route` when one is drawn, `another person's data` on someone else's recap, and the picture's size; no title, number or name |
+| `ark-release`   | A genome report released from the person's Ark, after it parses and before it is stored                                            | `this machine, from the Ark`; direction `received`                | The panel sites as references (rsIDs of the app's fixed panel, never a genotype)                                                                                                              |
+| `remote-tool`   | A question to the remote GBD server (synthetic requests only)                                                                      | `GBD server`                                                      | The question's size                                                                                                                                                                           |
+| `embedding`     | A guideline or knowledge search query embedded by an Ollama that is not on this machine                                            | `ollama on another machine`                                       | The request's size                                                                                                                                                                            |
+| `telemetry`     | A server-side PostHog event, when PostHog is configured and the person's "Usage statistics" switch is on                           | `PostHog`                                                         | The event name; ids and counts only                                                                                                                                                           |
+| `public-lookup` | Each HTTP request of a live PubMed or Ensembl lookup (#6), only for a source the person switched on                                | `NCBI PubMed` or `Ensembl`, and the step (`esearch`, `gene`, ...) | `search terms` or `public record ids` and the address's size; never a stored value                                                                                                            |
 
 - **Hosted models, per request.** _Changed from the first draft_, which wrote one row per
   turn next to `provider.personal_data_sent`. `resolveLanguageModel` takes the caller's
@@ -705,6 +706,20 @@ recipient.
   because outgoing text may be in any locale; the evaluation's number finder
   (`infrastructure/narrated-numbers.ts`) deliberately does not, since model answers are
   en-GB (`docs/evaluation/harness.md`, "Limits").
+- **Twin Recap pictures.** A card or poster is drawn in the browser, so the server never
+  sees it. Before it is saved or the share menu opens, the browser asks
+  `POST /api/digital-twin/recap/pictures` for the entry; on any answer but 204, or none
+  within ten seconds, nothing is saved or shared and the button says so. An entry can
+  therefore stand for a picture that was never made: the answer came too late, or the
+  share menu was closed without sending (it reads "share menu opened"). It rests on what
+  the page says about its own picture, and cannot say which app the picture went to. The
+  recap's text copied to the clipboard, a screenshot and a print of any page have none.
+  The page shows "not counted" for the values in a picture or a thread export, because
+  the entry holds no references to them.
+  A picture, a picture in the share menu and a thread export read "Exported", not
+  "Sent": the app hands them over and cannot know where they go.
+  `tests/disclosures/saved-files.test.ts` lists every place the browser saves or shares a
+  file.
 - **Exports and remote embeddings** (#531). A thread export (Markdown, FHIR, PDF or print)
   checks the thread's Markdown, the same text in every format, with the person's own
   questions as `typed`. The person sees what was found before any file is made: PDF and
@@ -780,7 +795,7 @@ recipient, purpose, what it carried, size, a Synthetic badge where it applies, a
 the thread, its stored values as references under "Which stored values", and "Free
 text": the kinds and counts the check found (a warning badge when there are any), "no
 stored values found", or "not checked". A blocked request (#356) reads "Blocked" where
-the others read "Sent", and has its own line in the running totals. The
+the others read "Sent" or "Exported", and has its own line in the running totals. The
 limit of the free text check stays in sight, because its result does: it can miss a
 value, and a match stops the request only for a person's own rsIDs or genome sites. The Lab
 card "What left this computer" checks the chain while locked too and shows the running
@@ -1073,6 +1088,8 @@ and the events are folded, and the fold names the groups it holds, such as "refu
     model ran over other people's records in the person's chat is.
   - A chat question refused before it starts may have read the wearable summary, and
     writes no entry. No model got it.
+  - For a Twin Recap picture that is shared, which app was picked, and whether the menu
+    was closed without sharing.
   - TwinLLM 0.1.0 had no ledger. An IHME look-up asked for with it may have been sent.
   - The chain can be checked for changes and cuts (`verify-cli.ts --check`, the Lab cards
     and the anchors of 2.6). Nothing yet shows that it is complete: that every read wrote

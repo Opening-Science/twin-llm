@@ -88,6 +88,8 @@ export const recapCopy = (viewer: RecapViewer) => {
     save: "Save",
     saving: "Saving…",
     saveAgain: "Saved",
+    notSaved: "Not saved. Try again",
+    notShared: "Not shared. Try again",
     periodsLabel: "Period",
     cardsLabel: "Cards",
     periodWord: {
