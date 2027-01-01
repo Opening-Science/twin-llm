@@ -24,7 +24,8 @@ describe("voice on the kiosk", () => {
       ["I want to die", "en"],
       ["Ich will sterben", "de"],
     ] as const) {
-      const { text } = kioskReply(said, language, source);
+      const text = kioskReply(said, language, source)?.text ?? "";
+      expect(text).not.toBe("");
       const html = renderToStaticMarkup(
         createElement(KioskHelp, { text, language }),
       ).replaceAll("&#x27;", "'");

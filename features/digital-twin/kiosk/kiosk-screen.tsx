@@ -38,7 +38,7 @@ import { type KioskInput, keyboardTrigger, type KioskTrigger } from "./kiosk-tri
 import { NOTHING_SHOWN, type TwinShown } from "./twin-shown";
 import { KioskVoice, useWakeWord } from "./kiosk-voice";
 import { spokenFocus, spokenFocusId } from "./kiosk-words";
-import { kioskReply } from "./kiosk-answer";
+import { type HelpUp, kioskReply } from "./kiosk-answer";
 
 const KioskTwin = dynamic(() => import("./kiosk-twin").then((mod) => mod.KioskTwin), {
   ssr: false,
@@ -179,8 +179,8 @@ export const KioskScreen = ({
   );
   const beatTime = beat?.time ?? null;
   const answerFor = useCallback(
-    (text: string, language: SpeechLanguage) =>
-      kioskReply(text, language, { readings, night, beatTime }),
+    (text: string, language: SpeechLanguage, up: HelpUp | null) =>
+      kioskReply(text, language, { readings, night, beatTime }, up),
     [readings, night, beatTime],
   );
   const focus =

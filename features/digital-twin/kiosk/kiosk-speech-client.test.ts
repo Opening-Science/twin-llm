@@ -99,6 +99,7 @@ describe("the kiosk's speech requests", () => {
     for (const beat of mockKioskDay("without_diabetes").beats) {
       for (const text of ["heart rate", "blood sugar", "sleep", "liver", "hello"]) {
         const reply = kioskReply(text, "en", { ...source, beatTime: beat.time });
+        if (reply === null) throw new Error(`No reply to: ${text}`);
         const key = kioskAnswerKeySchema.parse(JSON.parse(JSON.stringify(reply.key)));
         expect(answerText(key, "en", source)).toBe(reply.text);
       }

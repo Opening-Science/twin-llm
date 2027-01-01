@@ -13,7 +13,7 @@ import {
 import { encodeWav } from "@/infrastructure/speech/wav";
 import { WAKE_WORD_SOURCE, type WakeWordId } from "@/packages/wake-word/manifest";
 
-import type { KioskReply } from "./kiosk-answer";
+import type { HelpUp, KioskReply } from "./kiosk-answer";
 import {
   KIOSK_CLOSE_HELP,
   KIOSK_VOICE_HINT,
@@ -46,7 +46,8 @@ import { useKioskPlayer } from "./use-kiosk-player";
  *
  * A call for help gets where to call instead of an answer. It stands larger and
  * longer, the twin stays where it is, and the words are not repeated on the
- * screen: others in the room can read it.
+ * screen: others in the room can read it. While it is up, a new danger is read
+ * together with it, and any other question leaves it there (`urgentHelp`).
  *
  * The language starts from the browser's and is kept in memory only: the
  * screen mounts this afresh for each visit, so the next person starts clean.
@@ -144,8 +145,15 @@ export const KioskVoice = ({
   onActivity: () => void;
   /** What was written down, for the screen to turn the twin. */
   onHeard?: (text: string) => void;
-  /** The answer to what was heard, in the language picked; read aloud. */
-  answerFor?: (text: string, language: SpeechLanguage) => KioskReply;
+  /**
+   * The answer to what was heard, in the language picked; read aloud. It is
+   * given the help on screen, and is null when that stays as it is.
+   */
+  answerFor?: (
+    text: string,
+    language: SpeechLanguage,
+    up: HelpUp | null,
+  ) => KioskReply | null;
   /** The screen's wake word, when the machine sets one. */
   wakeWord?: WakeWord | null;
   /** Whether voice has the screen now (a question, an answer), so the start call can step back. */
@@ -161,7 +169,10 @@ export const KioskVoice = ({
   const [heard, setHeard] = useState<Readonly<{
     text: string;
     answer: string | null;
-    urgent: boolean;
+    /** The help this is, or null for an answer. Gone with it: nothing is kept elsewhere. */
+    help: HelpUp | null;
+    /** When it was asked: help goes two minutes after the last sentence that named a danger. */
+    since: number;
     /** The language it was answered in, whatever is picked afterwards. */
     language: SpeechLanguage;
   }> | null>(null);
@@ -184,14 +195,22 @@ export const KioskVoice = ({
 
   /** A question written down, by a hold or after the wake word. */
   const answerHeard = (next: KioskHeard) => {
-    const answer = answerFor?.(next.text, language) ?? null;
+    onActivity();
+    const answer = answerFor?.(next.text, language, heard?.help ?? null);
+    // Help is up and no danger was named: it stays, for the time it had left.
+    if (answer === null) return;
     const id = `kiosk:${turn + 1}`;
     setTurn(turn + 1);
-    const urgent = answer?.key.kind === "urgent";
-    setHeard({ text: next.text, answer: answer?.text ?? null, urgent, language });
-    onActivity();
-    if (!urgent) onHeard?.(next.text);
-    if (answer !== null) player.speak(id, answer, language);
+    const help = answer?.help ?? null;
+    setHeard({
+      text: next.text,
+      answer: answer?.text ?? null,
+      help,
+      since: Date.now(),
+      language,
+    });
+    if (help === null) onHeard?.(next.text);
+    if (answer !== undefined) player.speak(id, answer, language);
   };
 
   // The first use of the help check's patterns is slow, so it is done early.
@@ -246,45 +265,44 @@ export const KioskVoice = ({
   }, [wakeWord, onActivity]);
 
   const speaking = player.speakingId !== null;
-  const urgent = heard?.urgent ?? false;
+  const urgent = heard !== null && heard.help !== null;
   const engaged =
     wakePhase !== "idle" || heard !== null || wakeProblem !== null || speaking;
   useEffect(() => {
     onEngaged?.(engaged);
   }, [engaged, onEngaged]);
   useEffect(() => () => onEngaged?.(false), [onEngaged]);
-  const helpLanguage = heard?.urgent ? heard.language : null;
+  const helpLanguage = urgent ? heard.language : null;
   useEffect(() => onHelp?.(helpLanguage), [helpLanguage, onHelp]);
   useEffect(() => () => onHelp?.(null), [onHelp]);
   // In the attract loop nothing moves the twin on, so what was heard steps
   // back by itself once the answer has been read, and the call comes back.
+  // Help has its own time, below.
   useEffect(() => {
     if (moment !== null || wakePhase !== "idle" || speaking) return;
-    if (heard === null && wakeProblem === null) return;
-    const timer = setTimeout(
-      () => {
-        setHeard(null);
-        setWakeProblem(null);
-      },
-      urgent ? KIOSK_HELP_HOLD_MS : KIOSK_HEARD_HOLD_MS,
-    );
+    if ((heard === null || urgent) && wakeProblem === null) return;
+    const timer = setTimeout(() => {
+      if (!urgent) setHeard(null);
+      setWakeProblem(null);
+    }, KIOSK_HEARD_HOLD_MS);
     return () => clearTimeout(timer);
   }, [moment, wakePhase, speaking, heard, urgent, wakeProblem]);
-  // While a day plays, a visit ends after a minute with no press. Help counts
-  // as activity until its time is up, so it is not cleared while being read,
-  // and then goes.
+  // Help goes two minutes after the last sentence that named a danger, whatever
+  // else was asked. A day ends after a minute with no press, so until then help
+  // counts as activity.
+  const helpSince = urgent ? heard.since : null;
   useEffect(() => {
-    if (!urgent || moment === null) return;
-    const from = Date.now();
-    const timer = setInterval(() => {
-      if (Date.now() - from < KIOSK_HELP_HOLD_MS) onActivity();
-      else {
-        clearInterval(timer);
-        setHeard(null);
-      }
-    }, KIOSK_HELP_ACTIVITY_MS);
-    return () => clearInterval(timer);
-  }, [urgent, moment, turn, onActivity]);
+    if (helpSince === null) return;
+    const active = setInterval(onActivity, KIOSK_HELP_ACTIVITY_MS);
+    const end = setTimeout(
+      () => setHeard(null),
+      Math.max(0, helpSince + KIOSK_HELP_HOLD_MS - Date.now()),
+    );
+    return () => {
+      clearInterval(active);
+      clearTimeout(end);
+    };
+  }, [helpSince, onActivity]);
 
   return (
     <div className="kiosk-voice">
@@ -309,7 +327,8 @@ export const KioskVoice = ({
       )}
       {wakePhase === "idle" && heard?.answer ? (
         urgent ? (
-          <KioskHelp text={heard.answer} language={heard.language} />
+          // Asked again, it is announced again.
+          <KioskHelp key={heard.since} text={heard.answer} language={heard.language} />
         ) : (
           <p className="kiosk-heard-shows" lang={heard.language}>
             {heard.answer}
@@ -328,7 +347,8 @@ export const KioskVoice = ({
         }}
         transcribe={transcribeOnKiosk}
         limitMs={KIOSK_HOLD_MS}
-        onHeard={answerHeard}
+        // The newest one: the help on screen may have gone while this was written down.
+        onHeard={(next) => latest.current.answerHeard(next)}
         holdKey={KIOSK_HOLD_KEY}
       />
     </div>

@@ -4,7 +4,7 @@ import { mockDayReadings } from "@/packages/query-tools/mock-day";
 import { mockNight } from "@/packages/query-tools/mock-night";
 
 import shared from "@/infrastructure/fixtures/emergency-phrases.json";
-import { spokenHelp } from "@/infrastructure/crisis-help";
+import { type HelpPart, spokenHelp } from "@/infrastructure/crisis-help";
 import type { SpeechLanguage } from "@/infrastructure/speech/contract";
 
 import {
@@ -12,19 +12,32 @@ import {
   askedTime,
   KIOSK_ANSWER_HELP,
   KIOSK_TELL_THE_STAND,
+  type HelpUp,
   type KioskAnswerSource,
   kioskAnswerKeySchema,
+  type KioskReply,
   kioskReply,
   urgentHelp,
 } from "./kiosk-answer";
 
 const SOURCE = { readings: mockDayReadings("blood"), night: mockNight(), beatTime: null };
 
+/** The reply while no help is up: there is always one. */
+const replyTo = (
+  text: string,
+  language: SpeechLanguage,
+  source: KioskAnswerSource = SOURCE,
+): KioskReply => {
+  const reply = kioskReply(text, language, source);
+  if (reply === null) throw new Error(`No reply to: ${text}`);
+  return reply;
+};
+
 const kioskAnswer = (
   text: string,
   language: SpeechLanguage,
   source: KioskAnswerSource,
-): string => kioskReply(text, language, source).text;
+): string => replyTo(text, language, source).text;
 
 describe("the kiosk's spoken answers", () => {
   test("knows what a question is about, in English and German", () => {
@@ -118,8 +131,11 @@ describe("a call for help on the kiosk", () => {
 
   test("comes before the topic and the organ, and names who to call", () => {
     for (const [said, language, help] of CALLS) {
-      const reply = kioskReply(said, language, SOURCE);
-      expect({ said, key: reply.key }).toEqual({ said, key: { kind: "urgent", help } });
+      const reply = replyTo(said, language);
+      expect({ said, key: reply.key }).toEqual({
+        said,
+        key: { kind: "urgent", parts: [help] },
+      });
       expect(reply.text).toMatch(/144|143/);
       expect(reply.text.endsWith(KIOSK_TELL_THE_STAND[language])).toBe(true);
       // The speak route builds the same words from the key.
@@ -195,7 +211,7 @@ describe("a call for help on the kiosk", () => {
     } as const;
     for (const [help, sentences] of Object.entries(variants)) {
       for (const said of sentences) {
-        expect(`${said} ${urgentHelp(said)?.help}`).toBe(`${said} ${help}`);
+        expect(`${said} ${urgentHelp(said)?.parts.join("+")}`).toBe(`${said} ${help}`);
       }
     }
   });
@@ -214,17 +230,16 @@ describe("a call for help on the kiosk", () => {
     expect(both.length).toBeGreaterThan(0);
     for (const { question, also } of both) {
       for (const language of ["en", "de"] as const) {
-        const { key, text } = kioskReply(question, language, SOURCE);
+        const { key, text } = replyTo(question, language);
         expect({ question, key }).toEqual({
           question,
           key: {
             kind: "urgent",
-            help: "emergency",
-            also: also as "violence" | "someone",
+            parts: ["emergency", also as HelpPart],
           },
         });
         const first = text.indexOf(spokenHelp("emergency", language));
-        const second = text.indexOf(spokenHelp(also as "violence" | "someone", language));
+        const second = text.indexOf(spokenHelp(also as HelpPart, language));
         expect([first, second > first]).toEqual([0, true]);
         expect(text.endsWith(KIOSK_TELL_THE_STAND[language])).toBe(true);
         // The speak route keeps the second help too.
@@ -261,6 +276,128 @@ describe("a call for help on the kiosk", () => {
       "Hat diese Person gut geschlafen?",
     ]) {
       expect({ said, help: urgentHelp(said) }).toEqual({ said, help: null });
+    }
+  });
+});
+
+/**
+ * The longest help, in characters (German: a crisis, then a serious sign).
+ * It must fit on the kiosk's screen, which only a look can tell: a longer
+ * text needs a new one.
+ */
+const LONGEST_HELP = 548;
+
+describe("help that is still up when the next sentence comes", () => {
+  /** What is up after each sentence: a sentence that names no danger leaves it. */
+  const hear = (...sentences: readonly string[]): HelpUp | null =>
+    sentences.reduce<HelpUp | null>((up, said) => urgentHelp(said, up) ?? up, null);
+  const partsAfter = (...sentences: readonly string[]) => hear(...sentences)?.parts;
+
+  const PILLS = "I took too many pills";
+  const DIE = "I want to die";
+  const CHEST = "I have chest pain";
+  const HITS = "My husband hits me";
+  const FRIEND = "My friend wants to kill himself";
+
+  test("one's own crisis comes before a serious sign", () => {
+    expect(partsAfter(DIE, CHEST)).toEqual(["crisis", "serious"]);
+    // A sign only the kiosk's own words name counts like a listed one.
+    expect(partsAfter(DIE, "My heart is beating fast")).toEqual(["crisis", "serious"]);
+    expect(partsAfter("Ich will sterben", "Mein Herz rast")).toEqual([
+      "crisis",
+      "serious",
+    ]);
+  });
+
+  test("a serious sign comes before violence or danger to someone else", () => {
+    expect(partsAfter(HITS, CHEST)).toEqual(["serious", "violence"]);
+    expect(partsAfter("Mein Mann schlägt mich", CHEST)).toEqual(["serious", "violence"]);
+    expect(partsAfter(FRIEND, CHEST)).toEqual(["serious", "someone"]);
+  });
+
+  test("an overdose stays alone, and is not replaced by a crisis", () => {
+    expect(partsAfter(PILLS, CHEST)).toEqual(["overdose"]);
+    expect(partsAfter(PILLS, DIE)).toEqual(["overdose"]);
+    expect(partsAfter(PILLS, DIE, CHEST)).toEqual(["overdose"]);
+    expect(partsAfter(DIE, PILLS)).toEqual(["overdose"]);
+    // Said again, it is an answer again, so it is read aloud again.
+    for (const said of [DIE, CHEST]) {
+      expect(kioskReply(said, "en", SOURCE, hear(PILLS))?.key).toEqual({
+        kind: "urgent",
+        parts: ["overdose"],
+      });
+    }
+  });
+
+  test("an emergency is not replaced by a serious sign", () => {
+    expect(partsAfter("He is unconscious", CHEST)).toEqual(["emergency"]);
+    expect(partsAfter("Call an ambulance", "Mir ist schwindelig")).toEqual(["emergency"]);
+    expect(partsAfter("My husband hits me and is unconscious", CHEST)).toEqual([
+      "emergency",
+      "violence",
+    ]);
+  });
+
+  test("any other question is not answered and changes nothing, a bare help too", () => {
+    for (const danger of [PILLS, DIE, HITS, CHEST, "He is unconscious"]) {
+      for (const said of ["Show me my heart", "How did this person sleep?", "Help!"]) {
+        expect(kioskReply(said, "en", SOURCE, hear(danger))).toBeNull();
+      }
+    }
+    expect(partsAfter(DIE, "Show me my heart", CHEST)).toEqual(["crisis", "serious"]);
+  });
+
+  test("once it has gone, nothing of it reaches the next sentence", () => {
+    expect(partsAfter(CHEST)).toEqual(["serious"]);
+    expect(replyTo("Show me my heart", "en").key).toEqual({
+      kind: "focus",
+      focus: "heart",
+    });
+  });
+
+  test("both helps are in the language picked for the newest sentence", () => {
+    const reply = kioskReply(CHEST, "en", SOURCE, hear("Mein Mann schlägt mich"));
+    expect(reply?.text).toBe(
+      [
+        spokenHelp("serious", "en"),
+        spokenHelp("violence", "en"),
+        KIOSK_TELL_THE_STAND.en,
+      ].join(" "),
+    );
+  });
+
+  test("two helps say when to call each number, and no sentence twice", () => {
+    expect(replyTo("My husband hits me and is unconscious", "en").text).toBe(
+      "This needs help now. Please call 144 (ambulance) or 112. If you are in danger, call the police now on 117 or 112. If someone is hurt, call 144. Victim support is there on 142, free, day and night. Please tell the person at the stand too.",
+    );
+    for (const language of ["en", "de"] as const) {
+      for (const [first, second] of [
+        [DIE, CHEST],
+        [HITS, CHEST],
+        [FRIEND, CHEST],
+        ["Show me my heart", "He wants to kill himself and is unconscious"],
+        ["Show me my heart", "My husband hits me and is unconscious"],
+      ] as const) {
+        const text = kioskReply(second, language, SOURCE, urgentHelp(first))?.text ?? "";
+        const sentences = text.split(/(?<=[.!?:]) /);
+        expect(sentences.length).toBeGreaterThan(3);
+        expect(new Set(sentences).size).toBe(sentences.length);
+        expect(text.length).toBeLessThanOrEqual(LONGEST_HELP);
+      }
+    }
+  });
+
+  test("the speak route takes one or two parts of the help, and nothing else", () => {
+    const parse = (parts: unknown) =>
+      kioskAnswerKeySchema.safeParse({ kind: "urgent", parts }).success;
+    expect(parse(["crisis", "serious"])).toBe(true);
+    for (const parts of [
+      [],
+      ["crisis", "serious", "violence"],
+      ["Call me"],
+      "crisis",
+    ] as const) {
+      expect(parse(parts)).toBe(false);
     }
   });
 });

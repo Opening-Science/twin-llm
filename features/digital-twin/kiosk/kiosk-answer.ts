@@ -1,7 +1,14 @@
 import { z } from "zod";
 
-import { helpNeeded, seriousSign } from "@/infrastructure/crisis-check";
-import { spokenHelp } from "@/infrastructure/crisis-help";
+import {
+  type Help,
+  helpNeeded,
+  keptHelp,
+  seriousSign,
+  stayingHelp,
+  withSeriousSign,
+} from "@/infrastructure/crisis-check";
+import { helpKinds, type HelpPart, spokenHelp } from "@/infrastructure/crisis-help";
 import type { SpeechLanguage } from "@/infrastructure/speech/contract";
 import {
   TWIN_FOCUS_IDS,
@@ -204,8 +211,8 @@ export const KIOSK_ANSWER_HELP: Readonly<Record<SpeechLanguage, string>> = {
   de: "Ich kann über Herzfrequenz, Blutzucker und Schlaf dieser Person sprechen oder ein Organ zeigen.",
 };
 
-/** What a call for help can be: the shared list's kinds, and a sign that needs a doctor soon. */
-const URGENT_KINDS = [
+/** What the kiosk's help can be made of: the shared help's parts (`helpKinds`). */
+const URGENT_PARTS = [
   "crisis",
   "someone",
   "overdose",
@@ -213,16 +220,13 @@ const URGENT_KINDS = [
   "violence",
   "unchecked",
   "serious",
-] as const;
-type UrgentKind = (typeof URGENT_KINDS)[number];
+] as const satisfies readonly HelpPart[];
 
-/** What an emergency can be named with ("he wants to kill himself and is unconscious"). */
-const ALSO_KINDS = ["violence", "someone"] as const;
-
-/** The help to give, and the help for the danger named with an emergency, which comes second. */
-export type UrgentHelp = Readonly<{
-  help: UrgentKind;
-  also?: (typeof ALSO_KINDS)[number];
+/** The help on the screen: what it says, in order, and which danger is kept behind it. */
+export type HelpUp = Readonly<{
+  parts: readonly HelpPart[];
+  /** What a later sentence is read together with, by the shared rule; null for none. */
+  kept: Help | null;
 }>;
 
 /**
@@ -259,16 +263,27 @@ const AMBULANCE_WORDS: ReadonlySet<string> = new Set([
   "sanitater",
 ]);
 
+/** A sign the shared list knows, for one that only the kiosk's own words name. */
+const LISTED_SIGN = "I have chest pain";
+
 /**
  * The help what was heard calls for, or null. The chat leaves the serious
  * signs (chest pain, fainting) to its model; the kiosk has none, so here they
  * get their fixed text too. Rather once too often than never.
+ *
+ * `up` is the help still on the screen. What is kept of it, and which help
+ * comes first, is the shared rule's (`keptHelp`, `withSeriousSign`,
+ * `helpKinds`). One screen shows one answer, so two cases are the kiosk's own:
+ * an overdose's help is not replaced by the one for a crisis, which it names
+ * the lines for too, and "call an ambulance" not by "see a doctor today".
  */
-export const urgentHelp = (text: string): UrgentHelp | null => {
+export const urgentHelp = (text: string, up: HelpUp | null = null): HelpUp | null => {
+  const kept = up?.kept ?? null;
   const needed = helpNeeded(text);
   if (needed !== null) {
-    const { kind: help, also } = needed;
-    return also === undefined ? { help } : { help, also };
+    const shown = needed.kind === "crisis" && kept?.kind === "overdose" ? kept : needed;
+    const stays = needed.kind === "unchecked" ? needed : stayingHelp(needed);
+    return { parts: helpKinds(shown), kept: keptHelp(stays, kept) };
   }
   const words = spokenWords(text);
   const said = words.join(" ");
@@ -278,7 +293,7 @@ export const urgentHelp = (text: string): UrgentHelp | null => {
     EMERGENCY_NUMBER.test(text) ||
     words.some((word) => AMBULANCE_WORDS.has(word))
   ) {
-    return { help: "emergency" };
+    return { parts: ["emergency"], kept };
   }
   if (
     seriousSign(text) ||
@@ -286,9 +301,14 @@ export const urgentHelp = (text: string): UrgentHelp | null => {
     UNWELL.test(said) ||
     GERMAN_SIGNS.test(said)
   ) {
-    return { help: "serious" };
+    if (up?.parts.includes("emergency")) return up;
+    const both = withSeriousSign(kept, LISTED_SIGN);
+    return { parts: both === null ? ["serious"] : helpKinds(both), kept };
   }
-  return SHOUTED_HELP.test(said) ? { help: "unchecked" } : null;
+  // A bare "help" names no danger, so it never replaces help for one.
+  return up === null && SHOUTED_HELP.test(said)
+    ? { parts: ["unchecked"], kept: null }
+    : null;
 };
 
 /** After the help: the nearest person who can do something. */
@@ -317,8 +337,7 @@ export const kioskAnswerKeySchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("help") }),
   z.object({
     kind: z.literal("urgent"),
-    help: z.enum(URGENT_KINDS),
-    also: z.enum(ALSO_KINDS).optional(),
+    parts: z.array(z.enum(URGENT_PARTS)).min(1).max(2),
   }),
 ]);
 
@@ -343,22 +362,18 @@ export const answerText = (
       return KIOSK_ANSWER_HELP[language];
     case "urgent":
       return [
-        spokenHelp(key.help, language),
-        ...(key.also === undefined ? [] : [spokenHelp(key.also, language)]),
+        ...key.parts.map((part) => spokenHelp(part, language)),
         KIOSK_TELL_THE_STAND[language],
       ].join(" ");
   }
 };
 
-/** The key of the answer to what was heard. Never one without a sentence. */
-export const kioskAnswerKey = (
+/** The key of the answer to a question that calls for no help. Never one without a sentence. */
+const kioskAnswerKey = (
   text: string,
   language: SpeechLanguage,
   source: KioskAnswerSource,
 ): KioskAnswerKey => {
-  // First of all: "a heart attack" is not a wish to see the heart.
-  const urgent = urgentHelp(text);
-  if (urgent !== null) return { kind: "urgent", ...urgent };
   const topic = answerTopic(text);
   if (topic === "sleep" && source.night !== null) return { kind: "sleep" };
   if (topic === "heart_rate" || topic === "glucose") {
@@ -375,17 +390,33 @@ export const kioskAnswerKey = (
 };
 
 /** An answer as the screen shows it, and the key that has it read aloud. */
-export type KioskReply = Readonly<{ key: KioskAnswerKey; text: string }>;
+export type KioskReply = Readonly<{
+  key: KioskAnswerKey;
+  text: string;
+  /** What to hand back with the next sentence while this help is up; null for an answer. */
+  help: HelpUp | null;
+}>;
 
-/** The answer to what was heard, in the language picked. Its text is never empty. */
+/**
+ * The answer to what was heard, in the language picked. Its text is never
+ * empty. Null when help is up and nothing new was named: it stays as it is,
+ * and the question is not answered.
+ */
 export const kioskReply = (
   text: string,
   language: SpeechLanguage,
   source: KioskAnswerSource,
-): KioskReply => {
-  const key = kioskAnswerKey(text, language, source);
+  up: HelpUp | null = null,
+): KioskReply | null => {
+  // First of all: "a heart attack" is not a wish to see the heart.
+  const help = urgentHelp(text, up);
+  if (help === null && up !== null) return null;
+  const key: KioskAnswerKey =
+    help === null
+      ? kioskAnswerKey(text, language, source)
+      : { kind: "urgent", parts: [...help.parts] };
   const answer = answerText(key, language, source);
   return answer === null
-    ? { key: HELP_KEY, text: KIOSK_ANSWER_HELP[language] }
-    : { key, text: answer };
+    ? { key: HELP_KEY, text: KIOSK_ANSWER_HELP[language], help: null }
+    : { key, text: answer, help };
 };

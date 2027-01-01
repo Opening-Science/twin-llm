@@ -4,7 +4,7 @@ import { encodeWav } from "@/infrastructure/speech/wav";
 import { mockDayReadings } from "@/packages/query-tools/mock-day";
 import { mockNight } from "@/packages/query-tools/mock-night";
 
-import { answerText, kioskAnswerKey } from "./kiosk-answer";
+import { answerText, kioskReply } from "./kiosk-answer";
 import {
   createKioskSpeechHandlers,
   KIOSK_ANSWERS_PER_MINUTE,
@@ -182,8 +182,9 @@ describe("kiosk speech routes", () => {
       ["show me the kidneys", "en"],
       ["tell me a joke", "en"],
     ] as const) {
-      const key = kioskAnswerKey(text, language, source);
-      expect(answerText(key, language, SOURCE)).not.toBeNull();
+      const reply = kioskReply(text, language, source);
+      if (reply === null) throw new Error(`No reply to: ${text}`);
+      expect(answerText(reply.key, language, SOURCE)).toBe(reply.text);
     }
   });
 
