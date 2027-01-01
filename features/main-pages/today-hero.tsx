@@ -71,9 +71,9 @@ export const TodayHero = ({
           {sleep ? (
             <>
               <p className="text-eyebrow">{nightLabel(sleep.date, today)}</p>
-              <p className="font-display text-6xl leading-none tracking-tight tabular-nums">
+              <p className="today-hero-number">
                 {sleep.short}
-                <span className="text-muted-foreground ml-2 text-2xl">
+                <span className="text-muted-foreground ml-3 text-base tracking-normal">
                   {sleep.inBed ? TODAY_COPY.inBed : TODAY_COPY.asleep}
                 </span>
               </p>
