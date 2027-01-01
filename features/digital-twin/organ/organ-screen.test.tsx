@@ -94,4 +94,20 @@ describe("an organ's page", () => {
     expect(html).toContain("humanatlas.io");
     expect(html).toContain(`href="${ATLASES["hra-f"].licenceUrl}"`);
   });
+
+  test("offers 3D | Scan only with a scan that shows the organ", () => {
+    const group = `aria-label="${ORGAN_PAGE_COPY.viewSwitch}"`;
+    expect(html).not.toContain(group);
+    const scanned = renderToStaticMarkup(
+      <OrganScreen
+        model={model}
+        atlasId="hra-f"
+        demoPerson
+        scan={{ picture: <i>slices</i>, facts: <i>facts</i> }}
+      />,
+    );
+    expect(scanned).toContain(group);
+    expect(scanned).not.toContain("<i>slices</i>");
+    expect(scanned).toContain(ORGAN_PAGE_COPY.inPicture);
+  });
 });

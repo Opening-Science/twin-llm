@@ -8,6 +8,10 @@ export const ORGAN_PAGE_COPY = {
   nearby: "Nearby",
   sides: "Sides",
   inPicture: "In this picture",
+  /** The switch on the picture: the atlas's organ, or the organ on an example scan. */
+  viewSwitch: "3D or scan",
+  view3d: "3D",
+  viewScan: "Scan",
   reference: (organ: string) =>
     `Reference anatomy from a donor atlas, not your own ${organ}.`,
   /** The 3D view's name for a screen reader. */

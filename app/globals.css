@@ -4730,6 +4730,26 @@
   background: #fff;
   color: #000;
 }
+/* An organ's own page: 3D | Scan lies on either picture, at the same place. */
+.organ-view-switch {
+  position: absolute;
+  z-index: 2;
+  top: 0.75rem;
+  left: 0.75rem;
+  border-color: transparent;
+  background: rgb(60 60 60 / 0.85);
+}
+.organ-view-switch .segmented-item {
+  color: #fff;
+}
+.organ-view-switch .segmented-item[aria-pressed="true"] {
+  background: #fff;
+  color: #000;
+}
+/* The scan's own first row starts below it. */
+.organ-picture .scan-stage {
+  padding-top: 4.25rem;
+}
 /* Here View sits in the stage's foot row, not over the picture. */
 .scan-stage .twin-view-button {
   position: static;
