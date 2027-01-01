@@ -4,21 +4,21 @@ import { createContext, type ReactNode, useContext, useMemo, useReducer } from "
 
 /**
  * Threads this browser has sent prompts to since the page was rendered, so the
- * sidebar can list a new thread before the next server render knows about it.
+ * thread list can list a new thread before the next server render knows about it.
  *
  * `features/compare` records a thread when its prompt is accepted, and
  * `features/app-shell` and `features/search` read the list; features cannot
  * import each other, so the store sits in `infrastructure/`. It is a
  * short-lived note, not a cache: the server's thread list stays the source of
- * truth, and the sidebar prefers it wherever both know a thread
+ * truth, and the thread list prefers it wherever both know a thread
  * (`mergeRecentThreads` in `recent-threads.ts`).
  *
  * It also holds the threads being deleted (`hidden`): the thread bar's Delete
- * takes a thread out of the sidebar at once and puts it back on Undo, while
+ * takes a thread out of the thread list at once and puts it back on Undo, while
  * the server delete waits for the undo window to end.
  *
  * Without a provider the hook returns an empty, inert store, so a screen that
- * forgets the provider loses the sidebar shortcut instead of crashing.
+ * forgets the provider loses the thread list shortcut instead of crashing.
  */
 export type TouchedThread = Readonly<{
   id: string;
@@ -30,7 +30,7 @@ export type TouchedThread = Readonly<{
 type ThreadHistory = Readonly<{
   touched: readonly TouchedThread[];
   noteThreadTouched: (thread: TouchedThread) => void;
-  /** Thread ids the sidebar leaves out while their delete is pending or done. */
+  /** Thread ids the thread list leaves out while their delete is pending or done. */
   hidden: ReadonlySet<string>;
   setThreadHidden: (id: string, hidden: boolean) => void;
 }>;

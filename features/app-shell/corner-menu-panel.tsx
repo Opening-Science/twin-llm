@@ -10,7 +10,7 @@ import { CORNER_LINKS, type CornerLink, isCurrentLink } from "./corner-menu";
 import { SHELL_COPY } from "./shell-copy";
 
 /**
- * The corner menu: the lock first, so it never sits under a list, then
+ * The corner menu: the lock first and outside the scrolling part, then
  * Search, the pages that are not in the bar, and the account, language and
  * theme. Pieces other features own come in as slots from the shell layout.
  */
@@ -62,8 +62,8 @@ export const CornerMenuPanel = ({
         <span className="font-display text-xl tracking-tight">TwinLLM</span>
         {closeButton}
       </div>
+      {slots.lock !== null && <div className="corner-menu-lock">{slots.lock}</div>}
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-        {slots.lock !== null && <div className="corner-menu-lock">{slots.lock}</div>}
         {slots.searchRow}
         <nav aria-label={copy.menu}>
           {CORNER_LINKS.map(row)}

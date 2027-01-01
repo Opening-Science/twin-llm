@@ -1114,7 +1114,7 @@
   /* A row of the menu or of the threads. The highlight is
      drawn from aria-current, so what is heard and what is seen agree. */
   .nav-link {
-    @apply text-muted-foreground hover:bg-muted hover:text-foreground flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm;
+    @apply text-muted-foreground hover:bg-muted hover:text-foreground flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm pointer-coarse:min-h-11;
   }
   .nav-link[aria-current="page"] {
     @apply bg-muted text-foreground;
@@ -1124,16 +1124,16 @@
   }
   /* The lock keeps the first row of the corner menu. */
   .corner-menu-lock {
-    @apply pb-1;
+    @apply shrink-0 px-3 pb-1;
   }
   .corner-menu-lock > * {
-    @apply w-full justify-start px-2.5 py-2 text-sm;
+    @apply w-full justify-start px-2.5 py-2 text-sm pointer-coarse:min-h-11;
   }
   /* The corner menu's button on a phone, and beside it the ask page's button
      for the threads. From 768px the bar holds the first. */
   .shell-corner,
   .shell-threads-button {
-    @apply text-muted-foreground hover:text-foreground hover:bg-muted bg-background/80 fixed top-3 left-3 z-40 inline-flex h-9 items-center justify-center rounded-lg backdrop-blur after:absolute after:inset-x-0 after:-inset-y-1 after:content-[""];
+    @apply text-muted-foreground hover:text-foreground hover:bg-muted bg-background/80 fixed top-3 left-3 z-40 inline-flex h-9 items-center justify-center rounded-lg backdrop-blur after:absolute after:-inset-1 after:content-[""];
   }
   .shell-corner {
     @apply w-9 md:hidden;

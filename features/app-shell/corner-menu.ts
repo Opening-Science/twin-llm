@@ -39,11 +39,16 @@ export const RESEARCH_LINKS: readonly CornerLink[] = [
   { key: "generator", href: "/synthea", newTab: true },
 ];
 
-/** The Mac app's server has neither the Lab nor the generator (docs/mac-app.md). */
+/**
+ * The Mac app has no Lab and no generator (docs/mac-app.md). It opens a new
+ * tab in its one window, where the kiosk has no way back, so that goes too.
+ */
+const NOT_IN_THE_APP: readonly CornerKey[] = ["lab", "generator", "kiosk"];
+
 export const researchLinksFor = (appMode: boolean): readonly CornerLink[] =>
-  RESEARCH_LINKS.filter(
-    ({ key }) => !(appMode && (key === "lab" || key === "generator")),
-  );
+  appMode
+    ? RESEARCH_LINKS.filter(({ key }) => !NOT_IN_THE_APP.includes(key))
+    : RESEARCH_LINKS;
 
 /** Current on its own address and anything under it (`/models/x`, never `/modelsx`). */
 export const isCurrentLink = (href: string, path: string | null): boolean =>

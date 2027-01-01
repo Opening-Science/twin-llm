@@ -1,7 +1,7 @@
 import type { TouchedThread } from "./thread-history-store";
 
 /**
- * The viewer's threads as the sidebar and the search box's recents list them:
+ * The viewer's threads as the thread list and the search box's recents list them:
  * the server's list with what this tab has just done laid over it. Pure, so
  * both read one rule.
  *

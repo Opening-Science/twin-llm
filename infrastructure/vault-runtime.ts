@@ -88,7 +88,7 @@ export const vaultRefusalForAction = async (): Promise<string | null> => {
 export type VaultShellState = Readonly<{ personal: boolean; unlocked: boolean }>;
 
 /**
- * For the sidebar and the lock control: whether this browser holds an open
+ * For the thread list and the lock control: whether this browser holds an open
  * session. Reading it is not use, so a page that reads nothing personal (the
  * Lab, the docs) does not keep the vault from locking when idle.
  */

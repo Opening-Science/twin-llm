@@ -62,6 +62,9 @@ export const AppFrame = ({
   const [threadsShown, setThreadsShown] = useState(initialThreadsShown);
   const [open, setOpen] = useState<OpenDialog>(null);
   const opener = useRef<Element | null>(null);
+  const threadsButton = useRef<HTMLButtonElement>(null);
+  const hideButton = useRef<HTMLButtonElement>(null);
+  const wasShown = useRef(initialThreadsShown);
 
   const show = useCallback((dialog: OpenDialog) => {
     opener.current = document.activeElement;
@@ -73,6 +76,19 @@ export const AppFrame = ({
     document.cookie = threadsCookie(shown);
     setThreadsShown(shown);
   }, []);
+
+  // Hiding or showing the column takes away the button that had the focus: it
+  // goes to the one that undoes it.
+  useEffect(() => {
+    if (wasShown.current === threadsShown) return;
+    wasShown.current = threadsShown;
+    const focused = document.activeElement;
+    if (threadsShown) {
+      if (focused === threadsButton.current) hideButton.current?.focus();
+    } else if (focused === null || focused === document.body) {
+      threadsButton.current?.focus();
+    }
+  }, [threadsShown]);
 
   const openThreads = useCallback(() => {
     if (window.matchMedia(DESKTOP_UP).matches) showColumn(true);
@@ -131,6 +147,7 @@ export const AppFrame = ({
 
       {onAsk && (
         <button
+          ref={threadsButton}
           type="button"
           className="shell-threads-button"
           title={`${copy.yourThreads} (Ctrl+.)`}
@@ -148,6 +165,7 @@ export const AppFrame = ({
             data={threads}
             headerControl={
               <button
+                ref={hideButton}
                 type="button"
                 className="shell-icon-button"
                 aria-label={copy.hideThreads}

@@ -94,7 +94,7 @@ const ThreadBarFor = ({ threadId }: Readonly<{ threadId: string }>) => {
   }, [threadId, router]);
   const { phase, error, controls } = useSoftDelete(commit);
 
-  // The sidebar and search leave the thread out from the press until a failure.
+  // The thread list and search leave the thread out from the press until a failure.
   useEffect(() => {
     setThreadHidden(threadId, isSoftHidden(phase));
   }, [phase, threadId, setThreadHidden]);

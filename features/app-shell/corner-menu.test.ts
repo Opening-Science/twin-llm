@@ -10,13 +10,13 @@ import {
 } from "./corner-menu";
 
 describe("the corner menu", () => {
-  test("the Mac app's server shows neither the Lab nor the generator", () => {
-    expect(researchLinksFor(true).map(({ key }) => key)).toEqual([
-      "models",
-      "cohort",
-      "kiosk",
-    ]);
+  test("the Mac app shows no Lab, no generator and no kiosk", () => {
+    expect(researchLinksFor(true).map(({ key }) => key)).toEqual(["models", "cohort"]);
     expect(researchLinksFor(false)).toEqual(RESEARCH_LINKS);
+  });
+
+  test("nothing in the Mac app asks for a new tab, which would replace its window", () => {
+    expect(researchLinksFor(true).filter(({ newTab }) => newTab)).toEqual([]);
   });
 
   test("its links are on none of the four pages, so the bar marks nothing there", () => {

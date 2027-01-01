@@ -22,7 +22,7 @@ import { writeTurn } from "./turn-writer";
  * caller gets the fixed help answer (docs/crisis-check.md), before anything else.
  * Display names the browser sends are ignored; the catalog names the rows.
  * Nothing is revalidated: the calling screen keeps its streams open, and the
- * sidebar learns of a new thread from the client store.
+ * thread list learns of a new thread from the client store.
  */
 export const startTurn = async (
   input: Readonly<{

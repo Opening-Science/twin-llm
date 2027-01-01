@@ -9,14 +9,14 @@ import { readableTitle } from "@/infrastructure/readable-title";
 import type { ShellThread } from "@/infrastructure/recent-threads";
 
 /**
- * Every thread the viewer owns, newest activity first, for the sidebar, the
+ * Every thread the viewer owns, newest activity first, for the ask page, the
  * search box's recents and the Customize · Tasks thread picker. Per thread:
  * its id, its title opened with the owner's key and made scannable, its last
  * activity and how many distinct models answered in it. Only model ids are
  * read from the answers, never their text. Stored titles are not rewritten.
  *
  * The caller reads it only while the vault is open. A failed read is logged
- * and gives an empty list, so a broken sidebar never takes the page down;
+ * and gives an empty list, so a broken list never takes the page down;
  * Next's redirect and not-found signals pass through.
  */
 export const threadsForViewer = async (
