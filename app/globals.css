@@ -1011,23 +1011,29 @@
 /* --- Shared text and surface classes --------------------------------------- */
 
 @layer components {
+  /* The room the bar takes at the bottom and at the left. On the root, because
+     the View sheet is drawn outside the frame. */
+  :root:has(.shell-frame) {
+    --bar-block: calc(3.5rem + env(safe-area-inset-bottom));
+    --bar-inline: 0rem;
+  }
+
   /* The shell (features/app-shell/app-frame.tsx). It fills the viewport and
      only the main region scrolls. The four pages are a bar along the bottom
      of a phone and down the left from 768px. On the ask page the threads are
      a column from 1024px. No header bar: each page's own heading leads. The
      research footer is the last row, under the main column. */
   .shell-frame {
-    /* The room the bar takes at the bottom and at the left. */
-    --bar-block: calc(3.5rem + env(safe-area-inset-bottom));
-    --bar-inline: 0rem;
     @apply grid h-dvh grid-cols-[minmax(0,1fr)] overflow-hidden;
     grid-template-areas: "main" "footer" "bar";
     grid-template-rows: minmax(0, 1fr) auto auto;
   }
   @media (width >= 48rem) {
-    .shell-frame {
+    :root:has(.shell-frame) {
       --bar-block: 0rem;
       --bar-inline: 5.5rem;
+    }
+    .shell-frame {
       grid-template-areas: "bar main" "bar footer";
       grid-template-columns: var(--bar-inline) minmax(0, 1fr);
       grid-template-rows: minmax(0, 1fr) auto;
@@ -1090,7 +1096,7 @@
      whole question box counts, not only its text: the bar coming back as Send
      is pressed would move the button away under the finger. */
   @media (width < 48rem) and (max-height: 520px) {
-    .shell-frame:has(
+    :root:has(
       .shell-main
         :is(
           .prompt-form:focus-within,
@@ -1101,7 +1107,7 @@
     ) {
       --bar-block: 0rem;
 
-      > .page-bar {
+      .shell-frame > .page-bar {
         display: none;
       }
     }
