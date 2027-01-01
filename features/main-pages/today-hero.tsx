@@ -42,14 +42,14 @@ export const TodayHero = ({
         <h1 id="today-title" className="text-display">
           {TODAY_COPY.title}
         </h1>
-        <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-3 text-sm">
+        <p className="text-muted-foreground mt-2 flex flex-wrap items-center gap-4 text-sm">
           {formatDate(today)}
           {synthetic ? <StatusBadge tone="neutral">{SYNTHETIC_DATA}</StatusBadge> : null}
         </p>
         {readings.length > 0 ? (
           <ul aria-label={TODAY_COPY.newest} className="today-hero-readings">
             {readings.map(({ area, short, text, measure, date, source }) => (
-              <li key={area} className="flex flex-col items-center gap-1.5">
+              <li key={area} className="flex flex-col items-center gap-2">
                 <span className={`today-hero-reading ${AREA_TEXT[area]}`}>
                   <AreaIcon area={area} className="size-4" />
                   <span
@@ -67,20 +67,20 @@ export const TodayHero = ({
             ))}
           </ul>
         ) : null}
-        <div className="mt-auto flex flex-col items-start gap-3 pt-8 pb-10">
+        <div className="mt-auto flex flex-col items-start gap-6 pt-10 pb-10">
           {sleep ? (
-            <>
+            <div className="today-hero-night">
               <p className="text-eyebrow">{nightLabel(sleep.date, today)}</p>
               <p className="today-hero-number">
                 {sleep.short}
-                <span className="text-muted-foreground ml-3 text-base tracking-normal">
+                <span className="text-muted-foreground ml-2 text-base tracking-normal">
                   {sleep.inBed ? TODAY_COPY.inBed : TODAY_COPY.asleep}
                 </span>
               </p>
               <p className="text-muted-foreground text-sm">
                 {`${formatDate(sleep.date)} · ${sleep.source}`}
               </p>
-            </>
+            </div>
           ) : null}
           {notLinked && readings.length === 0 ? (
             <p className="max-w-md leading-relaxed">{notLinked.text}</p>

@@ -44,7 +44,7 @@ export const TodayScreen = ({
   readings: ReactNode | null;
   exampleDay: ReactNode;
 }>) => (
-  <div className="page-wide page-stack">
+  <div className="page-wide flex flex-col gap-10">
     <TodayHero
       twin={twin}
       readings={newest}

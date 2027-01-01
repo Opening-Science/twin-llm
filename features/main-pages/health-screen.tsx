@@ -16,7 +16,7 @@ export const HealthScreen = ({
   scansOff: boolean;
 }>) => (
   <div className="health-page">
-    <div className="page-wide page-stack">
+    <div className="page-wide flex flex-col gap-10">
       <header className="flex flex-col gap-2">
         <h1 className="text-display">{HEALTH_COPY.title}</h1>
         <p className="text-muted-foreground leading-relaxed">{HEALTH_COPY.line}</p>

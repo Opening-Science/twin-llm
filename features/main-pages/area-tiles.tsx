@@ -22,7 +22,7 @@ export const AreaTiles = ({
 }: Readonly<{ readings: readonly AreaReading[] }>) => (
   <ul
     aria-label={HEALTH_COPY.tiles}
-    className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
+    className="area-tiles grid grid-cols-2 gap-4 lg:grid-cols-4"
   >
     {AREAS.map((area) => {
       const reading = readings.find((each) => each.area === area);
@@ -30,16 +30,18 @@ export const AreaTiles = ({
         <li key={area}>
           <Link
             href={reading ? "/today" : "/customize/connectors"}
-            className="surface hover:bg-muted flex h-full min-h-36 flex-col p-4"
+            className={`area-tile surface hover:bg-muted flex h-full min-h-40 flex-col p-5 ${AREA_TEXT[area]}`}
           >
-            <AreaIcon area={area} className={`size-8 ${AREA_TEXT[area]}`} />
-            <span className="mt-auto pt-4 font-medium">{AREA_NAME[area]}</span>
+            <AreaIcon area={area} className="size-8" />
+            <span className="text-foreground mt-auto pt-4 font-medium">
+              {AREA_NAME[area]}
+            </span>
             {reading ? (
               <>
-                <span className="font-display text-xl leading-tight tabular-nums">
+                <span className="text-foreground font-display text-xl leading-tight tabular-nums">
                   {reading.text}
                 </span>
-                <span className="text-muted-foreground text-caption mt-1">
+                <span className="text-muted-foreground text-caption mt-2">
                   {[measureWords(reading), formatDate(reading.date), reading.source]
                     .filter(Boolean)
                     .join(" · ")}

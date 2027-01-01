@@ -4786,20 +4786,21 @@
 .today-hero-readings {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem 1rem;
-  margin-top: 1.25rem;
+  gap: 1rem;
+  margin-top: 1.5rem;
 }
 
 /* A see-through dark fill, not a blur: a blur over a moving 3D picture is
    drawn again on every frame. */
 .today-hero-reading {
+  position: relative;
   display: flex;
   width: 4.75rem;
   height: 4.75rem;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.125rem;
+  gap: 0.25rem;
   border: 2px solid currentColor;
   border-radius: 999px;
   background: color-mix(in oklab, var(--today-stage) 62%, transparent);
@@ -4830,6 +4831,84 @@
   .today-hero-twin {
     inset: 1.5rem 2% 1.5rem 56%;
     mask-image: none;
+  }
+}
+.today-hero-night {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* A faint light in the tile's own colour behind its icon; the card stays
+   neutral, so the colour marks the kind and nothing else. */
+.area-tile {
+  background-image: radial-gradient(
+    circle at 2.25rem 2.25rem,
+    color-mix(in oklab, currentColor 18%, transparent),
+    transparent 5rem
+  );
+}
+
+/* The entrance, once per visit: the body comes up, then each reading, and
+   each circle sends out one ring, as the organs do on Your Day. The number
+   does not count up, since it would show times nobody slept. With reduced
+   motion everything simply stands there. */
+@media (prefers-reduced-motion: no-preference) {
+  .today-hero-twin:has(.kiosk-twin[data-state="ready"]) {
+    animation: main-page-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  .today-hero-readings > li,
+  .today-hero-night,
+  .area-tiles > li {
+    --after: calc(0.15s + var(--nth, 0) * 0.08s);
+    animation: main-page-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) var(--after) backwards;
+  }
+
+  :is(.today-hero-readings, .area-tiles) > li:nth-child(2) {
+    --nth: 1;
+  }
+
+  :is(.today-hero-readings, .area-tiles) > li:nth-child(3) {
+    --nth: 2;
+  }
+
+  :is(.today-hero-readings, .area-tiles) > li:nth-child(4) {
+    --nth: 3;
+  }
+
+  .today-hero-night {
+    --nth: 4;
+  }
+
+  .today-hero-reading::after {
+    position: absolute;
+    inset: -2px;
+    border: 2px solid currentColor;
+    border-radius: inherit;
+    opacity: 0;
+    content: "";
+    pointer-events: none;
+    animation: reading-ripple 1.2s ease-out calc(var(--after) + 0.4s);
+  }
+}
+
+@keyframes main-page-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+@keyframes reading-ripple {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.6);
   }
 }
 /* --- end Today's hero --- */
