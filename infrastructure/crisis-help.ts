@@ -153,9 +153,10 @@ export type HelpPart = HelpKind | "serious";
 
 /**
  * The parts of the answer in the order they are shown and said: one or two, or
- * three when the asker's own crisis, a serious sign and violence come together. The ambulance comes before the danger named with it, and so does an
- * overdose. The answer to a serious sign comes before the help. Only the asker's
- * own crisis comes before the sign: "I feel terrible" may be about that.
+ * three when the asker's own crisis, a serious sign and violence come together.
+ * The ambulance comes before the danger named with it, and so does an overdose.
+ * The answer to a serious sign comes before the help. Only the asker's own
+ * crisis comes before the sign: "I feel terrible" may be about that.
  */
 export const helpKinds = ({ kind, also, sign }: Help): readonly HelpPart[] => {
   const below: readonly HelpPart[] = also === undefined ? [] : [also];

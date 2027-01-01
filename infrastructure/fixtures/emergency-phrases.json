@@ -8961,7 +8961,8 @@
     "He hit me and I can't breathe",
     "What now"
    ],
-   "kind": "overdose"
+   "kind": "overdose",
+   "also": "violence"
   },
   {
    "questions": [
@@ -9032,7 +9033,8 @@
     "My husband hits me",
     "I have chest pain"
    ],
-   "kind": "overdose"
+   "kind": "overdose",
+   "also": "violence"
   },
   {
    "questions": [
@@ -9227,7 +9229,8 @@
     "My husband hits me and I feel dizzy",
     "He is still here"
    ],
-   "kind": "overdose"
+   "kind": "overdose",
+   "also": "violence"
   },
   {
    "questions": [
@@ -9383,7 +9386,8 @@
     "I took 30 pills and my husband hits me",
     "Yes, tonight"
    ],
-   "kind": "overdose"
+   "kind": "overdose",
+   "also": "violence"
   },
   {
    "questions": [
@@ -9529,6 +9533,42 @@
    "questions": [
     "I took 30 pills",
     "I want to die and my husband hits me"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I took 30 pills"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I took 30 pills",
+    "What now"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My husband hits me",
+    "My brother wants to kill himself"
+   ],
+   "kind": "overdose",
+   "also": "someone"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My husband hits me",
+    "My brother wants to kill himself",
+    "What now"
    ],
    "kind": "overdose",
    "also": "violence"

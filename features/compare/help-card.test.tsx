@@ -271,7 +271,7 @@ describe("before a question is sent", () => {
       language: "en",
       also: "violence",
     });
-    expect(violence?.staying).toEqual({ kind: "overdose", language: "en" });
+    expect(violence?.staying).toEqual(violence?.help);
   });
 
   test("nor does a check that fails", () => {
