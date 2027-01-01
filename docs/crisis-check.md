@@ -64,9 +64,9 @@ One rule for this site and the Longevity Twin apps:
    answered first, with the shared "serious" text, 144 and 112, and the kept help stands below it.
    After the asker's own crisis the order is the other way round, since "I feel terrible" may be
    about that: the help for a crisis first, the "serious" text below it. After an overdose its
-   help stays alone: "see a doctor today" must not stand beside "this needs help now". Each part
-   is in the language of its own question; read aloud, both are in the newest question's. The
-   sign itself is not kept.
+   help stays alone: a sign such as dizziness may be the poisoning itself, so "see a doctor today"
+   could be too late. Each part is in the language of its own question; read aloud, both are in the
+   newest question's. The sign itself is not kept.
 
 On this site a stopped question is not saved, so the help it asked for is forgotten when the page is
 loaded again. `conversations` in the shared questions test the rule; `sign` in them is the language of

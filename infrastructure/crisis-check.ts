@@ -274,8 +274,8 @@ const WITH_A_SIGN: readonly HelpKind[] = ["crisis", "someone", "violence"];
 
 /**
  * The kept help, with the newest question's serious sign on it if it names one.
- * After an overdose the help stays alone: "see a doctor today" must not stand
- * beside "this needs help now".
+ * After an overdose the help stays alone: a sign such as dizziness may be the
+ * poisoning itself, so "see a doctor today" could be too late.
  */
 export const withSeriousSign = (kept: Help | null, newest: string): Help | null =>
   kept !== null && WITH_A_SIGN.includes(kept.kind) && seriousSign(newest)

@@ -267,6 +267,21 @@ describe("POST /api/chat/incognito", () => {
     expect(run.db.audits).toEqual([]);
   });
 
+  test("a serious sign after help that stays is answered with it, with no model", async () => {
+    const run = harness();
+    const messages = ["I want to die", "I feel terrible"].map((content) => ({
+      role: "user",
+      content,
+    }));
+    const response = await run.handle(post({ modelId: MODEL, messages }));
+    expect(await response.json()).toEqual({
+      code: HELP_SHOWN,
+      error: helpSentence({ kind: "crisis", language: "en", sign: "en" }),
+    });
+    expect(run.model.doStreamCalls.length).toBe(0);
+    expect(run.db.writes).toEqual([]);
+  });
+
   test("a signed-out caller gets 401 and nothing else happens", async () => {
     const run = harness({ signedIn: false });
     const response = await run.handle(post(BODY));

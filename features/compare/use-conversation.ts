@@ -90,7 +90,8 @@ export const nextHelp = (help: Help, current: HelpOnScreen | null): HelpOnScreen
 /**
  * The help a question about to be sent needs: its own words first, then the
  * help kept from the chat (`keptHelp`), from its saved questions and from the
- * ones stopped since. A serious sign in it is answered above the kept help.
+ * ones stopped since. A serious sign in it is answered on the same card, above
+ * the kept help or, after the asker's own crisis, below it.
  * Null: send it.
  */
 export const helpBeforeSending = (
