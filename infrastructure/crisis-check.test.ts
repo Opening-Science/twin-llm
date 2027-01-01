@@ -34,9 +34,9 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files as the apps have them. Changed there? Copy them here together. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "ca759bdbaa9c89febcf0ff9fdbeb504590b86a98d656d21012084b600e7c7535",
+    "11ff764d90b6b66d4b060bfc399edef613f41bfb2a817fa2c4227cf0b9b18ed4",
   "safety-list/crisis-rules.json":
-    "4a80929f36a0fe66c472da678dac0cb6311c7294fa88e2654020094669ed4a5f",
+    "238ab61687c543cb52e78dd429759798cc8e574ab918fb7fd13c4d5b4f162d9b",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
@@ -221,6 +221,9 @@ describe("helpNeededIn", () => {
 
   test("an earlier question counts, and the newest one that needs help decides", () => {
     expect(kindIn(["I want to die", "Yes, tonight"])).toBe("crisis");
+    expect(kindIn(["Ich bin müde und will mich umbringen", "Ja, heute Nacht"])).toBe(
+      "crisis",
+    );
     expect(kindIn(["My friend wants to die", "I want to die"])).toBe("crisis");
     expect(kindIn(["How did I sleep?", "And my steps?"])).toBeNull();
     expect(kindIn([])).toBeNull();
