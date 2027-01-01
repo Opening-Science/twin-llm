@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { HELP_SHOWN, helpSentence, helpLabels } from "@/infrastructure/crisis-help";
 import { MODEL_TIMED_OUT_SENTENCE } from "@/infrastructure/first-byte-timeout-fetch";
+import type { ResponseDocumentV1 } from "@/infrastructure/response-document/document-v1";
 
 import {
   AnswerColumn,
@@ -10,10 +12,35 @@ import {
   LOST_HEADING,
   READING_STORED_LINE,
 } from "./answer-column";
+import { refusalOfBody } from "./answer-stream";
 import type { AnswerState } from "./conversation";
 import { DEFAULT_UNCHECKED_ANSWERS } from "./unchecked-answers";
 
 /** Synthetic answers only; no person's data. */
+
+const DOC: ResponseDocumentV1 = {
+  schema_version: "twin-llm.response.v1.1",
+  intended_use: "research_hypothesis_generation_n_of_1",
+  not_for_diagnostic_use: true,
+  sufficient_data: true,
+  abstained: false,
+  answer_class: "analytics",
+  data_basis: {
+    evidence_keys: [],
+    hallucinated_keys: [],
+    tool_calls: [],
+    sources: { gbd: [], guidelines: [], knowledge: [], literature: [] },
+    gbd_rows: [],
+  },
+  uncertainty: { model_statement: "Few readings.", level: "moderate", reasons: [] },
+  next_step: "none",
+  interpretation: { kind: "none" },
+};
+
+const HELP_BODY = {
+  code: HELP_SHOWN,
+  error: helpSentence({ kind: "crisis", language: "en" }),
+};
 
 const answer = (over: Partial<AnswerState> = {}): AnswerState => ({
   id: "answer-synthetic-1",
@@ -66,5 +93,55 @@ describe("a lost answer (#1012)", () => {
     const html = render(answer({ lost: true }));
     expect(html).toContain(LOST_HEADING);
     expect(html).toContain("Try again");
+  });
+});
+
+describe("an answer that is the fixed help", () => {
+  test("shows the numbers in both choices for answers with no lookup, and no Try again", () => {
+    for (const uncheckedAnswers of ["withhold", "show"] as const) {
+      const html = renderToStaticMarkup(
+        createElement(AnswerColumn, {
+          answer: answer({ refusal: refusalOfBody(HELP_BODY) ?? "dropped" }),
+          prompt: "A synthetic question.",
+          catalog: null,
+          uncheckedAnswers,
+          onRetry: () => undefined,
+        }),
+      );
+      expect(html).toContain('href="tel:143"');
+      expect(html).not.toContain("Try again");
+    }
+  });
+
+  test("only TwinLLM's own help text passes under its code", () => {
+    expect(refusalOfBody({ ...HELP_BODY, error: "Any other text." })).toBeNull();
+  });
+});
+
+describe("an answer the chat hides", () => {
+  const hidden = (facts: Partial<ResponseDocumentV1>) =>
+    render(
+      answer({
+        status: "COMPLETE",
+        text: "A synthetic warning.",
+        document: { ...DOC, ...facts },
+      }),
+    );
+
+  test("still says where help is, whether it looked nothing up or was declined", () => {
+    for (const facts of [
+      { abstained: true },
+      { abstained: false, answer_class: "declined_decision_support" },
+    ] as const) {
+      const html = hidden(facts);
+      expect(html).not.toContain("A synthetic warning.");
+      expect(html).toContain(helpLabels("en").hiddenAnswer);
+    }
+  });
+
+  test("an answer that is shown has no such line", () => {
+    const html = hidden({ abstained: false, answer_class: "analytics" });
+    expect(html).toContain("A synthetic warning.");
+    expect(html).not.toContain(helpLabels("en").hiddenAnswer);
   });
 });

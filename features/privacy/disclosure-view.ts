@@ -1,5 +1,7 @@
 import {
+  type DirectionLabel,
   directionLabel,
+  isHandedOver,
   type LedgerEntry,
   ledgerTotals,
   type RecipientTotal,
@@ -26,7 +28,7 @@ import {
 export type RecipientView = Readonly<{
   key: string;
   recipient: string;
-  direction: "Sent" | "Received" | "Blocked";
+  direction: DirectionLabel;
   events: string;
   /** UTC, without the zone: the column heading names it ("First (UTC)"). */
   since: string;
@@ -45,7 +47,7 @@ export type EntryView = Readonly<{
   key: string;
   when: string;
   recipient: string;
-  direction: "Sent" | "Received" | "Blocked";
+  direction: DirectionLabel;
   what: string;
   categories: string;
   values: string;
@@ -71,6 +73,7 @@ const KIND_LABELS: Readonly<Record<string, string>> = {
   "vendor-sync": "Wearable sync",
   "vendor-auth": "Wearable connect",
   "export-file": "Thread export",
+  "recap-picture": "Twin Recap picture",
   "ark-release": "Ark release",
   "remote-tool": "Remote tool",
   embedding: "Search embedding",
@@ -87,6 +90,10 @@ const SOURCE_LABELS: Readonly<Record<ValueRef["source"], string>> = {
   chat: "Chat",
 };
 
+/** "0" would read as if a file held no values; its entry has none to count. */
+const valuesOf = (recipient: string, refs: number): string =>
+  isHandedOver(recipient) ? "not counted" : formatNumber(refs, 0);
+
 const sizeOf = (bytes: number | null): string =>
   bytes === null ? "not measured" : formatBytes(bytes);
 
@@ -99,17 +106,23 @@ const freeTextTotal = (total: RecipientTotal): string => {
     : `${formatNumber(total.freeTextFound, 0)} of ${checked} checked`;
 };
 
+/** "5", "5 (2 synthetic)", or when all are: "1 (synthetic)", "2 (both synthetic)". */
+export const eventCount = (events: number, synthetic: number): string => {
+  const count = formatNumber(events, 0);
+  if (synthetic === 0) return count;
+  if (synthetic < events) return `${count} (${formatNumber(synthetic, 0)} synthetic)`;
+  const all = events === 1 ? "" : events === 2 ? "both " : "all ";
+  return `${count} (${all}synthetic)`;
+};
+
 const recipientView = (total: RecipientTotal): RecipientView => ({
   key: `${total.direction}|${total.recipient}`,
   recipient: total.recipient,
-  direction: directionLabel(total.direction),
-  events:
-    total.syntheticEvents === 0
-      ? formatNumber(total.events, 0)
-      : `${formatNumber(total.events, 0)}, ${formatNumber(total.syntheticEvents, 0)} synthetic`,
+  direction: directionLabel(total.direction, total.recipient),
+  events: eventCount(total.events, total.syntheticEvents),
   since: formatUtcCell(total.first),
   last: formatUtcCell(total.last),
-  values: formatNumber(total.refs, 0),
+  values: valuesOf(total.recipient, total.refs),
   size:
     total.unmeasured === total.events
       ? "not measured"
@@ -145,10 +158,10 @@ const entryView = (entry: LedgerEntry & Readonly<{ refs: readonly ValueRef[] }>)
   when: formatTimestamp(entry.ts),
   recipient:
     entry.target === null ? entry.recipient : `${entry.recipient} · ${entry.target}`,
-  direction: directionLabel(entry.direction),
+  direction: directionLabel(entry.direction, entry.recipient),
   what: whatOf(entry.kind, entry.purpose),
   categories: entry.categories.join(", "),
-  values: formatNumber(entry.refCount, 0),
+  values: valuesOf(entry.recipient, entry.refCount),
   size: sizeOf(entry.payloadBytes),
   synthetic: entry.synthetic,
   threadHref: entry.threadId === null ? null : `/t/${encodeURIComponent(entry.threadId)}`,

@@ -20,6 +20,8 @@ export type VitronicScanRef = Readonly<{
   synced: boolean;
   incomplete: boolean;
   presetName: string | null;
+  /** Deleted here and not stored again: listed by the scanner, never fetched by itself. */
+  removed?: true;
 }>;
 
 export type SnapshotSyncFacts = Readonly<{
@@ -107,6 +109,18 @@ export const scanRefsForViatars = (
       state: scanSyncState({ subjectKind, snapshot: stored }),
     });
   });
+
+/** Marks the scanner's scans the person deleted here. One stored again since is not marked. */
+export const markRemovedScans = (
+  live: readonly VitronicScanRef[],
+  removedViatarIds: readonly number[],
+  stored: Readonly<{ has: (viatarId: number) => boolean }>,
+): readonly VitronicScanRef[] =>
+  live.map((ref) =>
+    removedViatarIds.includes(ref.viatarId) && !stored.has(ref.viatarId)
+      ? { ...ref, removed: true }
+      : ref,
+  );
 
 /** File-only (or offline) snapshots that never appeared on GET /viatars/. */
 export const mergeStoredScanRefs = (

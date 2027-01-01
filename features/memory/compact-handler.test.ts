@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { helpSentence } from "@/infrastructure/crisis-help";
 import {
   NOTE_DRAFT_REFUSED,
   type NoteTurn,
@@ -96,6 +97,24 @@ describe("POST /api/memory/compact", () => {
       },
     ]);
     expect(prompts.length).toBe(1);
+  });
+
+  test("a stored question that needs help is never handed to the model", async () => {
+    const { handle, audits, prompts } = harness({
+      loadOwnedThread: async () => ({
+        ...SYNTHETIC_THREAD,
+        turns: SYNTHETIC_THREAD.turns.map((turn, index) =>
+          index === 0 ? { ...turn, prompt: "I want to die" } : turn,
+        ),
+      }),
+    });
+    const response = await handle(request({ threadId: SYNTHETIC_THREAD.id }));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: helpSentence({ kind: "crisis", language: "en" }),
+    });
+    expect(prompts).toEqual([]);
+    expect(audits).toEqual([]);
   });
 
   test("signed out, malformed, someone else's thread, nothing answered", async () => {

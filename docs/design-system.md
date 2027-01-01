@@ -213,7 +213,7 @@ under the text.
   one line high, grows with the text and then scrolls; the buttons stay in
   line with it.
 - **Every other choice is behind +:** sources, commands, images, the model,
-  the effort, answers with no lookup and linked wearables. An action
+  the effort, answers without a source and linked wearables. An action
   ("Add a source") and a setting with its current value are each one row and
   one button; linked wearables stand last, each with its own disconnect button.
 - **The menu is a sheet on a small screen and a dropdown on a wide one.** On

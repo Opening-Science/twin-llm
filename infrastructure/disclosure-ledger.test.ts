@@ -516,12 +516,20 @@ describe("blocking a request with the person's genome identifiers (#356)", () =>
   });
 
   test("directionLabel names each direction", () => {
-    expect(["sent", "received", "blocked", "other"].map(directionLabel)).toEqual([
+    const label = (value: string) => directionLabel(value, "exoscale");
+    expect(["sent", "received", "blocked", "other"].map(label)).toEqual([
       "Sent",
       "Received",
       "Blocked",
       "Sent",
     ]);
+  });
+
+  test("a file or the share menu is handed over, never called sent", () => {
+    for (const recipient of ["export file", "picture file", "share menu"]) {
+      expect(directionLabel("sent", recipient)).toBe("Exported");
+      expect(directionLabel("blocked", recipient)).toBe("Blocked");
+    }
   });
 });
 

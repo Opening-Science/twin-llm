@@ -482,6 +482,10 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
       })("thread-synthetic-1", "markdown", "confirmed"),
   },
   "DELETE /api/threads/[threadId]": { kind: "exempt", why: WRITE },
+  "POST /api/digital-twin/recap/pictures": {
+    kind: "exempt",
+    why: "writes the ledger entry of a Twin Recap picture (recap-record.test.ts); reads nothing",
+  },
   "POST /api/memory/compact": {
     kind: "audited",
     tools: ["memory.note.draft"],
@@ -654,6 +658,10 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
   "POST /api/vitronic/sync": { kind: "exempt", why: WRITE },
   "POST /api/vitronic/subjects": { kind: "exempt", why: WRITE },
   "PUT /api/vitronic/subjects/[subjectId]/default": { kind: "exempt", why: WRITE },
+  "DELETE /api/vitronic/subjects/[subjectId]/scans/[viatarId]": {
+    kind: "exempt",
+    why: WRITE,
+  },
   "POST /api/vitronic/subjects/[subjectId]/files": { kind: "exempt", why: WRITE },
   "POST /api/vitronic/subjects/[subjectId]/import": { kind: "exempt", why: WRITE },
   "POST /api/vitronic/subjects/[subjectId]/sync": { kind: "exempt", why: WRITE },
@@ -1204,6 +1212,7 @@ describe("locked personal data (#142)", () => {
       "DELETE /api/gbd/imports/[sha256]",
       "DELETE /api/personal-data/datasets/[id]",
       "DELETE /api/threads/[threadId]",
+      "DELETE /api/vitronic/subjects/[subjectId]/scans/[viatarId]",
       "DELETE /api/vitronic/subjects/[subjectId]/whoop",
       "GET /api/app/links",
       "GET /api/ark/status",
@@ -1226,6 +1235,7 @@ describe("locked personal data (#142)", () => {
       "POST /api/chat",
       "POST /api/chat/incognito",
       "POST /api/chat/stop",
+      "POST /api/digital-twin/recap/pictures",
       "POST /api/gbd/imports",
       "POST /api/genome/run",
       "POST /api/google-health/sync",

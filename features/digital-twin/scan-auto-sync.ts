@@ -18,7 +18,8 @@ export const AUTO_RESYNC_WINDOW_MS = 60 * 60 * 1000;
 const timeOf = (scan: BodyTwinScan): number => Date.parse(scan.crtime ?? "") || 0;
 
 const wanted = (scan: BodyTwinScan, now: number): boolean => {
-  if (scan.synced === true) return false;
+  // A scan the person deleted here comes back only when they sync it themselves.
+  if (scan.synced === true || scan.removed === true) return false;
   if (scan.incomplete !== true) return true;
   const at = timeOf(scan);
   return at > 0 && now - at >= 0 && now - at < AUTO_RESYNC_WINDOW_MS;

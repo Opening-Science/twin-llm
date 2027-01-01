@@ -17,7 +17,7 @@ On every screen, phone or desktop:
   back to +, and Escape, the close button or a tap outside closes it. Both draw the same
   menu (`features/compare/ask-menu.tsx`): the title and the close button on one line, then
   Add a source, Pick a command and Add an image, a thin rule, and Model, Effort and Answers
-  with no lookup, each showing its current value, with any linked wearables last. A whole
+  without a source, each showing its current value, with any linked wearables last. A whole
   row is the button. A setting opens as a second face of the menu, with Back, and Back puts
   the focus on its row again. Pick a command types `/` in an empty box to open the list,
   since the short placeholder does not mention it; with words typed it says to
@@ -25,7 +25,7 @@ On every screen, phone or desktop:
   shown under the bar.
 - A mode other than Auto, an effort other than Balanced and each linked wearable show as a
   quiet chip above the bar (`features/compare/ask-settings.ts`). At the defaults there are
-  none. The choice for answers with no lookup shows in the menu only; an answer it lets
+  none. The choice for answers without a source shows in the menu only; an answer it lets
   through carries its own note, "Not checked against your records", on screen and in the
   export; read aloud, it does not. Tapping the chips opens the menu.
   Attached images show as pictures in the bar, and sources named with `@` stay in the text,

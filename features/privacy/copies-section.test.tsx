@@ -95,7 +95,7 @@ describe("Where your data lives (Customize · Privacy)", () => {
 
   test("the linked service's own copy is named", () => {
     expect(text).toContain("Oura's own copy");
-    expect(text).toContain("This app cannot see, count or delete it");
+    expect(text).toContain("TwinLLM can't see, count or delete it");
   });
 
   test("not signed in: no table for the database, and the reason", () => {

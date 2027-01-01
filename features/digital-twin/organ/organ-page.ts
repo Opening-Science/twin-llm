@@ -1,6 +1,7 @@
 import { ATLAS_IDS, ATLASES, type AtlasId } from "@/packages/anatomy/manifest";
 import { type OrganSystem } from "@/packages/anatomy/systems";
 
+import { nearestNames } from "../nearest-name";
 import { type AtlasPartEntry, type Point, type Side } from "./atlas-part-list";
 
 /**
@@ -309,6 +310,42 @@ export const organPageModel = (
     nearby,
     system: main[0]!.system,
   };
+};
+
+/**
+ * The pages an address without one may have meant: `brian` the brain,
+ * `right-kidny` the right kidney, `small-intestine` the small intestine. Only
+ * pages this atlas has; empty when no organ's name is close.
+ */
+export const organPagesNear = (
+  slug: string,
+  entries: readonly AtlasPartEntry[],
+  atlasId: AtlasId | null = null,
+): readonly OrganPageLink[] => {
+  const written = slug.replaceAll("%20", " ").toLowerCase();
+  const sided = /^(left|right)[^a-z]+(.+)$/.exec(written);
+  const side = sided?.[1] === "left" || sided?.[1] === "right" ? sided[1] : null;
+  const pages = [...new Set(entries.map((part) => pageKeyOfGroup(part.group)))].flatMap(
+    (key) => {
+      const label =
+        COMPOSITIONS[key]?.title ?? entries.find((part) => part.group === key)?.label;
+      return label ? [{ key, label }] : [];
+    },
+  );
+  const near = nearestNames(
+    sided?.[2] ?? written,
+    pages.map((page) => page.label),
+  );
+  return pages
+    .filter((page) => near.includes(page.label))
+    .flatMap(({ key }) => {
+      const model =
+        organPageModel({ key, side }, entries, atlasId) ??
+        organPageModel({ key, side: null }, entries, atlasId);
+      return model
+        ? [{ label: model.title, href: organPageHref(model.ref, atlasId) }]
+        : [];
+    });
 };
 
 /** The HRA atlases, the one asked for first: BodyParts3D has no single organs. */

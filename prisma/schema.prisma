@@ -561,6 +561,9 @@ model VitronicSubject {
   /// Scan the Digital Twin viewer opens first. Display preference only; chat
   /// always uses the newest snapshot.
   defaultViatarId Int?
+  /// Scan numbers deleted here that the scanner may still list: the automatic
+  /// sync leaves them alone (features/vitronic/delete-scan.ts).
+  removedViatarIds Int[] @default([])
 
   consentRecordedAt DateTime
   consentBy         String
@@ -1084,8 +1087,9 @@ model DisclosureEvent {
   id              String   @unique
   ts              DateTime
   actor           String
-  /// "hosted-model", "vendor-sync", "vendor-auth", "export-file", "ark-release",
-  /// "remote-tool", "embedding", "telemetry" or "public-lookup" (`DISCLOSURE_KINDS`).
+  /// "hosted-model", "vendor-sync", "vendor-auth", "export-file", "recap-picture",
+  /// "ark-release", "remote-tool", "embedding", "telemetry" or "public-lookup"
+  /// (`DISCLOSURE_KINDS`).
   kind            String
   /// "sent", or "received" for an Ark release.
   direction       String

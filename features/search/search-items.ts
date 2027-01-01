@@ -58,7 +58,8 @@ const BEFORE_LAB: readonly Page[] = [
   {
     title: "Customize · Privacy",
     href: "/customize/privacy",
-    keywords: "consent, training, what left this machine, disclosure record",
+    keywords:
+      "consent, training, what left this computer, what left this machine, disclosure record",
   },
   {
     title: "Customize · Settings",
@@ -158,7 +159,7 @@ export const ACTION_ITEMS: readonly SearchItem[] = [
     kind: "action",
     id: "new-incognito-chat",
     title: "New incognito chat",
-    detail: "not saved, local models only",
+    detail: "not saved, only models on this computer",
     href: INCOGNITO_HREF,
   },
 ];
