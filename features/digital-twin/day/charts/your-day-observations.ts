@@ -4,7 +4,7 @@ import { MEASURES } from "@/packages/personal-data/wearable-measure-codes";
 import { type AvailableReading } from "@/packages/query-tools/replay/items";
 
 import { chartOrganCues, organEffectPlan } from "./organ-effects";
-import { isSharedVendorCode } from "./vendor-measures";
+import { needsLabel } from "./vendor-measures";
 import { chartPresentation, unitIdentity } from "./your-day-chart-units";
 import { observationParticleSource } from "./your-day-particle-sources";
 import {
@@ -36,7 +36,7 @@ const identityOf = (owner: string, row: DayObservation): string =>
     owner,
     row.code === null
       ? row.label
-      : isSharedVendorCode(row.codeSystem, row.code)
+      : needsLabel(row.codeSystem, row.code, row.label)
         ? [row.codeSystem, row.code, row.label]
         : [row.codeSystem, row.code],
     unitIdentity(row.unit),

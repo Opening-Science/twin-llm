@@ -18,12 +18,39 @@ export const VENDOR_SYSTEMS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * A vendor code that names more than one measure, so only its label tells them
- * apart: Google Health's "duration" is the minutes of a sleep stage and the
- * minutes at an activity level. Every other code is enough by itself.
+ * Google Health gives a figure inside a workout or an ECG the same code and the
+ * same label as the day's own figure, or as each other's. Only the record it is
+ * in tells them apart, so these get a label that says it, by record and code.
  */
-export const isSharedVendorCode = (system: string | null, code: string | null) =>
-  system === GOOGLE && code === "duration";
+const RECORD_LABELS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  exercise: {
+    "average-heart-rate": "Average heart rate (workout)",
+    distance: "Distance (workout)",
+    "active-zone-minutes": "Active zone minutes (workout)",
+  },
+  electrocardiogram: { "average-heart-rate": "Average heart rate (ECG)" },
+};
+const recordLabels = new Set(Object.values(RECORD_LABELS).flatMap(Object.values));
+
+/** The label for a figure inside the vendor record `record`, when its own is not enough. */
+export const labelInRecord = (
+  record: string | undefined,
+  system: string | undefined,
+  code: string | undefined,
+): string | undefined =>
+  system === GOOGLE && record && code ? RECORD_LABELS[record]?.[code] : undefined;
+
+/**
+ * Whether a reading's code names more than one measure, so its label is needed
+ * too: Google Health's "duration" is the minutes of a sleep stage and the
+ * minutes at an activity level, and see `labelInRecord`. Any other reading is
+ * known by its code alone.
+ */
+export const needsLabel = (
+  system: string | null,
+  code: string | null,
+  label: string,
+): boolean => system === GOOGLE && (code === "duration" || recordLabels.has(label));
 
 /**
  * Vendor codes that record a registry measure, matching the fields the export

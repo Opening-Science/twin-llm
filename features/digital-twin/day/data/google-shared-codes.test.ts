@@ -99,3 +99,88 @@ test("other codes are named as before, so saved chart picks still find them", as
     observationSeries(other),
   );
 });
+
+test("a workout's figures, an ECG's and the day's own stay on cards of their own", async () => {
+  const interval = (from: string, to: string) => ({
+    startTime: at(from),
+    endTime: at(to),
+  });
+  const google = buildGoogleHealthFhirBundle(
+    [
+      {
+        dataPoints: [
+          {
+            name: "users/me/dataTypes/exercise/dataPoints/synthetic",
+            exercise: {
+              interval: interval("08:00", "09:00"),
+              exerciseType: "RUNNING",
+              displayName: "Morning run",
+              metricsSummary: {
+                averageHeartRateBeatsPerMinute: "150",
+                distanceMillimeters: 10_000_000,
+                activeZoneMinutes: "40",
+              },
+            },
+          },
+          {
+            name: "users/me/dataTypes/electrocardiogram/dataPoints/synthetic",
+            electrocardiogram: {
+              interval: interval("12:00", "12:01"),
+              beatsPerMinuteAvg: "61",
+            },
+          },
+          {
+            name: "users/me/dataTypes/distance/dataPoints/synthetic",
+            distance: { interval: interval("15:00", "15:10"), millimeters: "500000" },
+          },
+          {
+            name: "users/me/dataTypes/active-zone-minutes/dataPoints/synthetic",
+            activeZoneMinutes: {
+              interval: interval("15:00", "15:10"),
+              activeZoneMinutes: "5",
+            },
+          },
+        ],
+      },
+    ],
+    { subjectKey: "test-subject", timestamp: at("20:00") },
+  );
+  const own = { ...deps, getGoogleHealthHistoryBundle: async () => google };
+  const expected = {
+    "Average heart rate (workout)": 150,
+    "Average heart rate (ECG)": 61,
+    "Distance (workout)": 10_000,
+    Distance: 500,
+    "Active zone minutes (workout)": 40,
+    "Active zone minutes": 5,
+  };
+  const { observations } = await readPersonalReplay(own, "actor", "user", day, "UTC");
+  const charts = observationCharts(observations);
+  const { metrics } = await readPersonalRange(own, "actor", "user", [day], "UTC");
+  for (const [label, value] of Object.entries(expected)) {
+    const cards = charts.filter((chart) => chart.label === label);
+    expect(cards.map((c) => c.observations?.map((row) => row.value))).toEqual([[value]]);
+    const ranged = metrics.filter((metric) => metric.label === label);
+    expect(rangeDayCharts(ranged, charts)).toEqual(cards);
+    expect(ranged).toHaveLength(1);
+  }
+  // The day's own distance keeps its name, so a saved pick still finds it.
+  const distance = observations.find(({ label }) => label === "Distance")!;
+  expect(observationSeries(distance)).toBe(
+    JSON.stringify([
+      "wearable:Google Health",
+      [distance.codeSystem, "distance"],
+      "m",
+      "day",
+    ]),
+  );
+});
+
+test("the label counts for Google Health's own codes only", async () => {
+  const { observations } = await readDay();
+  const [row] = observations.filter(({ code }) => code === "duration");
+  const other = { ...row!, codeSystem: "http://opentwin.ch/fhir/CodeSystem/oura" };
+  expect(observationSeries({ ...other, label: "Another label" })).toBe(
+    observationSeries(other),
+  );
+});

@@ -13,7 +13,12 @@ import {
 } from "@/packages/query-tools/replay/local-time";
 
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
-import { isDailyRecord, isOuraScore, VENDOR_SYSTEMS } from "../charts/vendor-measures";
+import {
+  isDailyRecord,
+  isOuraScore,
+  labelInRecord,
+  VENDOR_SYSTEMS,
+} from "../charts/vendor-measures";
 import { type DayObservation } from "../charts/your-day-observations";
 import { BLOOD_GLUCOSE_LOINC, SENSOR_GLUCOSE_LOINC } from "../glucose-codes";
 
@@ -175,7 +180,10 @@ export function connectedDayObservations(
           : identityCoding(code.coding);
         const label = sensor
           ? "Sensor glucose"
-          : code.text || term?.display || term?.code;
+          : ((part > 0
+              ? labelInRecord(identity?.code, term?.system, term?.code)
+              : undefined) ??
+            (code.text || term?.display || term?.code));
         if (!label) return [];
         const unit = valueQuantity?.code || valueQuantity?.unit || "";
         return [
