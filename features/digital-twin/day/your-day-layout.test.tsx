@@ -107,6 +107,8 @@ test("renders replay controls and events before playback begins", () => {
     html.indexOf('aria-label="Seek to Sleep:'),
   );
   expect(html).toContain('aria-label="Event types"');
+  // The legend shows on every width: the stripes never stand without their words.
+  expect(html).not.toMatch(/aria-label="Event types" class="[^"]*\bhidden\b/);
   for (const [icon, label] of [
     ["dumbbell", "Workout"],
     ["person-standing", "Activity"],
@@ -129,6 +131,16 @@ test("renders replay controls and events before playback begins", () => {
     /<span aria-hidden="true" class="[^"]*text-area-activity"[^>]*style="background-image:repeating-linear-gradient[^"]*"[^>]*><\/span><svg[^>]*lucide-person-standing/,
   );
   expect(html).not.toContain("text-chart-2 bg-current");
+  // On the track itself: the workout solid, the other activity striped, both amber.
+  expect(html).toMatch(
+    /class="[^"]*text-area-activity bg-current"[^>]*data-fill="solid"/,
+  );
+  expect(html).toMatch(
+    /class="[^"]*text-area-activity"[^>]*style="background-image:repeating-linear-gradient[^"]*"[^>]*data-fill="striped"/,
+  );
+  // The heart keeps its red in the legend, glucose its ochre.
+  expect(html).toMatch(/<svg[^>]*class="[^"]*lucide-heart-pulse[^"]*text-area-heart/);
+  expect(html).toMatch(/<svg[^>]*class="[^"]*lucide-droplet[^"]*text-chart-2/);
   expect(html).toContain(">Synthetic data</span>");
   expect(html).not.toContain('aria-label="Replay vitals"');
   expect(html).not.toContain("Demo readings");

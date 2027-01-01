@@ -83,10 +83,13 @@ Rules carried over from the guide:
   dot before the label, the icon and the chart's marks.
 - The chart kit (`infrastructure/charts/category-token.ts`) gives sleep, heart
   and HRV, and activity and steps their area colours, as on Today, Health and
-  in the phone apps; readiness, recovery and vitals take chart-1; research
-  conditions take chart-1 to chart-4 in order. Twin Recap's cards and the
-  3D twin's heart glow follow the same table. chart-5's grey is only the reference series
-  (`chart-reference`). The category's word is always written beside its chart.
+  in the phone apps; glucose and the other blood values in mg/dL keep
+  chart-2's ochre, never activity's amber; readiness, recovery and vitals take
+  chart-1; research conditions take chart-1 to chart-4 in order. Twin Recap's
+  cards, Your Day's charts and replay, the kiosk and the 3D twin's heart glow
+  follow the same table. chart-5's grey is only the reference series
+  (`chart-reference`). The category's word is always written beside its
+  chart, on every screen width.
 - Sleep stages are lightness steps of chart-4's violet. The deepest stage has
   the most contrast against the card, so the order flips in dark mode; each
   clears 3:1 and a hypnogram lane always carries its word.

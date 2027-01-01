@@ -22,6 +22,7 @@ describe("category colours", () => {
       hrv: "area-heart",
       activity: "area-activity",
       steps: "area-activity",
+      glucose: "chart-2",
       readiness: "chart-1",
       recovery: "chart-1",
       vitals: "chart-1",

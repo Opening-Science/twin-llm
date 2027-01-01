@@ -5,7 +5,8 @@ import type { ComparisonPairProps } from "./types";
 
 /**
  * C04: today on the left, its dot in the category colour and its number in
- * the text colour, the reference in grey on the right, as one group named after both ("Today and Average").
+ * the text colour, the reference in grey on the right, as one group named
+ * after both ("Today and Average").
  */
 export const ComparisonPair = ({
   category,

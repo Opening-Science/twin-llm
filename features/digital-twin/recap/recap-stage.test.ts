@@ -19,6 +19,14 @@ describe("Twin Recap follows the brand (docs/brand.md)", () => {
     expect(body).not.toMatch(/#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})\b/i);
   });
 
+  test("the closing card's numbers are in the text colour; the area colour is only a dot", () => {
+    const stat = recapRules.find((rule) => rule.includes(".recap-stats dd {"));
+    expect(stat).toContain("text-foreground");
+    expect(stat).not.toContain("recap-accent");
+    expect(css).not.toContain("--recap-stat: var(--recap-accent)");
+    expect(css).toContain(".recap-stats [data-accent] > dt:first-of-type::before");
+  });
+
   test("each card's one accent is its kit category colour", () => {
     expect(css).toContain(
       '[data-accent="sleep"] {\n    --recap-accent: var(--area-sleep);',

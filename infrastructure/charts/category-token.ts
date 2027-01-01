@@ -1,8 +1,10 @@
 /**
  * Which colour each category draws in. Sleep, heart and activity take their
- * area colour, the same as on Today, Health and in the phone apps
- * (docs/design-tokens.json); the rest share chart-1. The category's word is
- * always written beside its chart: the colour helps, the label decides.
+ * area colour, the same as on Today, Health and in the phone apps (the
+ * `area-*` values in app/globals.css); glucose and the other blood values in
+ * mg/dL keep chart-2's ochre, never activity's amber; the rest share chart-1.
+ * The category's word is always written beside its chart: the colour helps,
+ * the label decides.
  * chart-5's grey is never a category; it is the reference series, drawn under
  * today.
  *
@@ -23,6 +25,7 @@ export const CATEGORY_TOKEN = {
   hrv: "area-heart",
   activity: "area-activity",
   steps: "area-activity",
+  glucose: "chart-2",
   readiness: "chart-1",
   recovery: "chart-1",
   vitals: "chart-1",

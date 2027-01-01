@@ -1810,12 +1810,15 @@
     @apply text-muted-foreground text-xs leading-tight;
   }
 
+  /* The number is in the text colour, as on every chart card (docs/brand.md);
+     its area's colour is the small dot before the label. */
   .recap-stats dd {
-    @apply mt-1 font-mono text-xl font-bold text-(--recap-stat) tabular-nums;
+    @apply text-foreground mt-1 font-mono text-xl font-bold tabular-nums;
   }
 
-  .recap-stats [data-accent] {
-    --recap-stat: var(--recap-accent);
+  .recap-stats [data-accent] > dt:first-of-type::before {
+    content: "";
+    @apply mr-1.5 inline-block size-1.5 rounded-full bg-(--recap-accent) align-middle;
   }
 
   /* The Walking and running card: two speeds, the one the body is moving at lit. */

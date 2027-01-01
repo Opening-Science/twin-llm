@@ -322,7 +322,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
         </div>
         <TimelineTicks startMs={startMs} endMs={endMs} zone={zone} multiDay={multiDay} />
       </div>
-      <div className="mt-0.5 flex min-h-4 items-center justify-between gap-x-4 gap-y-1 px-1.5">
+      <div className="mt-0.5 flex min-h-4 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1.5">
         <div className="flex min-w-0 items-center">
           {events.length === 0 ? (
             <p className="text-muted-foreground min-w-0 truncate text-xs/4">
@@ -351,7 +351,8 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
         {events.length > 0 && (
           <ul
             aria-label={COPY.eventTypes}
-            className="text-muted-foreground hidden flex-wrap gap-x-3 gap-y-1 text-xs/4 @lg:flex"
+            // On every width: the colours and stripes never stand without their words.
+            className="text-muted-foreground flex basis-full flex-wrap gap-x-3 gap-y-1 text-xs/4 @lg:basis-auto"
           >
             {EVENT_KINDS.map((kind) => (
               <li key={kind} className="flex items-center gap-1">

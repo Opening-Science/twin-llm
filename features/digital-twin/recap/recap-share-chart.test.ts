@@ -212,3 +212,24 @@ describe("what the bars and bedtimes say", () => {
     expect(moved?.share.line).not.toContain(moved?.share.big);
   });
 });
+
+describe("a saved card's chart paints in the area colours", () => {
+  test("sleep violet, heart and HRV red, steps amber, read from the card", () => {
+    const asked: string[] = [];
+    const paint = chartPaintOf(
+      (name, fallback) => {
+        asked.push(name);
+        return name.startsWith("--area-") ? name : fallback;
+      },
+      { ink: "#fff", soft: "#ccc", font: "sans", mono: "mono", accent: "#f00" },
+    );
+    expect(paint.series).toEqual({
+      sleep: "--area-sleep",
+      heart: "--area-heart",
+      hrv: "--area-heart",
+      steps: "--area-activity",
+    });
+    expect(asked).not.toContain("--chart-3");
+    expect(asked).not.toContain("--chart-4");
+  });
+});

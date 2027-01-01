@@ -30,6 +30,8 @@ describe("kioskBeatChart", () => {
 
   test("glucose shows every reading so far, a rise to the 08:15 peak", () => {
     const chart = kioskBeatChart(day, at("08:15", "glucose"), night, readings);
+    // Glucose keeps chart-2's ochre; activity's amber is for steps and workouts.
+    expect(beatCategory(day.beats[at("08:15", "glucose")]!, chart)).toBe("glucose");
     if (chart.kind !== "bars") throw new Error("expected bars");
     expect(chart.values).toEqual([85, 95, 95, 135]);
     expect(chart.first).toEqual({ time: "03:00", value: 85 });

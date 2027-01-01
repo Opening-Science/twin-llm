@@ -4,7 +4,7 @@ import { Focus, X } from "lucide-react";
 import { useId, useMemo } from "react";
 
 import { countTicks, extent, niceTicks } from "@/infrastructure/charts/chart-geometry";
-import { CardDot, ComparisonPair, tokenTextClass } from "@/infrastructure/charts/kit";
+import { CardDot, ComparisonPair, categoryTextClass } from "@/infrastructure/charts/kit";
 import { EMPTY_VALUE, formatDate, formatNumber } from "@/infrastructure/format-measure";
 import {
   chartSeries,
@@ -25,6 +25,7 @@ import {
   type YourDayChartData,
   type YourDayChartDefinition,
 } from "./your-day-charts";
+import { yourDayCategory } from "./your-day-category";
 import { type DayObservation } from "./your-day-observations";
 
 const COPY = YOUR_DAY_COPY.chart;
@@ -91,7 +92,9 @@ export function YourDayChart({
 }>) {
   const heading = useId();
   const { id, label, selector, view } = chart;
-  const { label: unit, presentation, scale, axis, accent } = view;
+  const { label: unit, presentation, scale, axis } = view;
+  const category = yourDayCategory(chart);
+  const tone = categoryTextClass(category);
   const summary = presentation === "nightly-summary" || presentation === "daily-summary";
   const intervals = presentation === "intervals";
   const points = presentation === "points";
@@ -263,11 +266,7 @@ export function YourDayChart({
                 : "text-sm font-medium"
             }
           >
-            {kitStyle ? (
-              <CardDot
-                className={tokenTextClass(accent === "warm" ? "chart-2" : "chart-3")}
-              />
-            ) : null}
+            {kitStyle ? <CardDot className={tone} /> : null}
             {kitStyle && cardTitle(label) !== label ? (
               // A measure's bracketed method (pulse oximetry) would wrap the
               // title over several lines in a grid card; it stays in the
@@ -362,14 +361,14 @@ export function YourDayChart({
         </p>
       )}
       {single ? (
-        // As HRV's card: the day's value large in the chart's colour, the
-        // previous result beside it in grey.
+        // As HRV's card: the day's value large in the text colour with its
+        // dot in the chart's colour, the previous result beside it in grey.
         <div
           data-single-reading=""
           className="flex flex-1 flex-col justify-center gap-2 py-3"
         >
           <ComparisonPair
-            category={accent === "warm" ? "activity" : "heart"}
+            category={category}
             label={label}
             state={value === null ? "empty" : "default"}
             emphasizePrimary
@@ -504,7 +503,8 @@ export function YourDayChart({
                       width={x(to) - x(from)}
                       y={Math.min(y, zero)}
                       height={Math.abs(zero - y)}
-                      className="fill-chart-3/70 stroke-card"
+                      className={`${tone} stroke-card fill-current`}
+                      fillOpacity={0.7}
                       vectorEffect="non-scaling-stroke"
                     />
                   );
@@ -518,11 +518,7 @@ export function YourDayChart({
                       points={segment
                         .map(({ ms, value }) => `${x(ms)},${model.y(value)}`)
                         .join(" ")}
-                      className={
-                        accent === "warm"
-                          ? "stroke-chart-2 fill-none"
-                          : "stroke-chart-3 fill-none"
-                      }
+                      className={`${tone} fill-none stroke-current`}
                       strokeWidth={2}
                       strokeLinejoin="round"
                       strokeLinecap="round"
