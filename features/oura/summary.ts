@@ -2,6 +2,7 @@ import "server-only";
 
 import type { OuraTypedData } from "@open-twin/provider-oura";
 
+import { isOuraNight } from "@/infrastructure/night-sleep";
 import type { OuraMetric, OuraSummary } from "@/infrastructure/oura-types";
 
 export type { OuraMetric, OuraSummary };
@@ -19,6 +20,7 @@ type SleepPeriod = Readonly<{
   day: string;
   type?: string | null;
   total_sleep_duration?: number | null;
+  bedtime_start?: string;
 }>;
 
 /** The key segment of a day's main sleep; live rates and charts look for it. */
@@ -39,8 +41,9 @@ const ranksAbove = (a: SleepPeriod, b: SleepPeriod): boolean => {
  * The key segment for each sleep period, or null for one deleted in Oura.
  *
  * A day can hold several periods: the night, a nap, a two-minute rest. Each
- * day's main sleep (Oura's `long_sleep`, else the longest period) is keyed
- * `long_sleep`, so the daily vitals read the night and never a short rest.
+ * day's main sleep (Oura's `long_sleep`, else the longest period that is a
+ * night) is keyed `long_sleep`, so the daily vitals read the night and never a
+ * short rest. A day with only a nap has no main sleep.
  * The others keep Oura's type (`late_nap`, `rest`, `sleep`) and are numbered
  * when one repeats on a day, so every key stays unique.
  */
@@ -49,7 +52,7 @@ export const sleepPeriods = (
 ): readonly (string | null)[] => {
   const main = new Map<string, number>();
   nights.forEach((night, index) => {
-    if (night.type === "deleted") return;
+    if (!isOuraNight(night)) return;
     const current = main.get(night.day);
     if (current === undefined || ranksAbove(night, nights[current]!)) {
       main.set(night.day, index);
@@ -94,7 +97,7 @@ export const buildOuraSummary = (
         if (segment == null) continue;
         const day = night.day;
         const period = `.${segment}`;
-        const asNight = night.type === MAIN_SLEEP_SEGMENT ? { night: true as const } : {};
+        const asNight = segment === MAIN_SLEEP_SEGMENT ? { night: true as const } : {};
         if (typeof night.score === "number") {
           metrics.push({
             key: `sleep.score${period}.${day}`,
