@@ -13,6 +13,7 @@ import {
   type ModelChoice,
   type ModelChoices,
 } from "./change-model";
+import { READS_IMAGES } from "./chat-modes";
 
 /**
  * "Change model" beside "Try again": a small panel with the column's models
@@ -110,7 +111,14 @@ export const ChangeModelForm = ({
                 disabled={choice.note !== null}
                 onChange={() => onPick(choice.id)}
               />
-              <span className="min-w-0 flex-1">{optionText(choice)}</span>
+              <span className="min-w-0 flex-1">
+                {optionText(choice)}
+                {choice.readsImages ? (
+                  <span className="text-caption text-muted-foreground block">
+                    {READS_IMAGES}
+                  </span>
+                ) : null}
+              </span>
             </label>
           ))}
         </fieldset>

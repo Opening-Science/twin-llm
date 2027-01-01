@@ -295,7 +295,7 @@ export const AnswerColumn = ({
           }
         />
         <ClaimSummary text={text} sources={answer.citeSources ?? []} />
-        <ReadAloud id={answer.id} text={text} />
+        <ReadAloud id={answer.id} text={text} unchecked={unchecked} />
         <AnswerViews {...viewProps} />
         {frame === null ? null : <ProfileFooter frame={frame} />}
       </>

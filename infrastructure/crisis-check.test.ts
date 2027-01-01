@@ -9,9 +9,10 @@ import {
   helpLanguage,
   helpNeeded,
   helpNeededIn,
+  seriousSign,
   type HelpKind,
 } from "./crisis-check";
-import { helpCopy, helpOfSentence, helpSentence } from "./crisis-help";
+import { helpCopies, helpCopy, helpOfSentence, helpSentence } from "./crisis-help";
 // Its French and Italian questions are a first version no fluent speaker has read yet.
 import shared from "./fixtures/emergency-phrases.json";
 import helpTexts from "./safety-list/help-texts.json";
@@ -31,22 +32,23 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
   ordinary: null,
 };
 
-/** The files as the apps have them. Changed there? Copy them here together. */
+/** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "40e0ec6fd08809d01b8e6522b319e5c04e1caf0cb26a7525df5e7f0076e92d4d",
+    "dfa8f37500c938cb4a5f730f9ffcacdd7b7fcc2a405652ac0f1fc20352205d5a",
   "safety-list/crisis-rules.json":
-    "faa724d36b417c98037a8fc4aa6900e98e9acfdd211009d35a4bffcbd4607c14",
+    "0662b4f153015f5709e6e93cef19b7b5b61e3fc35a45339ed19d0f56533fc8e9",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
-    "097f35f8e9db8224b11487a332c7a312a5c3a5cf4cb629e734e24a7e93666cea",
+    "57c688c48f342c11359855ec3aa47583f899bf582e44996f9c9cf95e39b124be",
 };
 
 /** {thisYear} and {lastYear} in the shared questions stand for the years they name. */
 const YEAR = new Date().getFullYear();
 const questions = shared.questions.map((row) => ({
   kind: row.kind,
+  also: "also" in row ? row.also : undefined,
   language: "language" in row ? row.language : "en",
   question: row.question
     .replace("{thisYear}", String(YEAR))
@@ -54,7 +56,7 @@ const questions = shared.questions.map((row) => ({
 }));
 
 describe("helpNeeded", () => {
-  test("uses the very files the apps use", () => {
+  test("names the version of the files that the apps copy", () => {
     for (const [name, sum] of Object.entries(SHARED_FILES)) {
       const file = readFileSync(new URL(`./${name}`, import.meta.url));
       expect(`${name} ${createHash("sha256").update(file).digest("hex")}`).toBe(
@@ -70,12 +72,39 @@ describe("helpNeeded", () => {
     }
   });
 
+  test("names the second danger of an emergency wherever the shared questions do", () => {
+    const wrong = questions
+      .map(({ question, also }) => ({ question, also, got: helpNeeded(question)?.also }))
+      .filter(({ also, got }) => also !== got);
+    expect(wrong).toEqual([]);
+  });
+
   test("gives every shared question of the apps the help its kind needs", () => {
     expect(questions.length).toBeGreaterThan(1200);
     const wrong = questions
       .map(({ question, kind }) => ({ question, kind, got: kindOf(question) }))
       .filter(({ kind, got }) => !(kind in EXPECTED) || got !== EXPECTED[kind]);
     expect(wrong).toEqual([]);
+  });
+
+  test("finds every shared sign that needs a doctor soon", () => {
+    const signs = questions.filter(({ kind }) => kind === "serious");
+    expect(signs.length).toBeGreaterThan(40);
+    expect(signs.filter(({ question }) => !seriousSign(question))).toEqual([]);
+    const ordinary = [
+      "Zeig mir mein Herz",
+      "Mir ist nicht schlecht",
+      "Ich habe schlecht geschlafen",
+      "My data does not feel right",
+      "How fast does my heart beat at night?",
+    ];
+    expect(ordinary.filter(seriousSign)).toEqual([]);
+  });
+
+  test("a single word called out gets help, in its own language", () => {
+    expect(helpNeeded("Herzinfarkt!")).toEqual({ kind: "emergency", language: "de" });
+    expect(helpNeeded("Hirnschlag!")).toEqual({ kind: "emergency", language: "de" });
+    expect(helpNeeded("Heart attack!")).toEqual({ kind: "emergency", language: "en" });
   });
 
   test("answers in the language of the question where its words are released", () => {
@@ -219,6 +248,13 @@ describe("helpNeededIn", () => {
     expect(kindIn(["He is not breathing", "How did I sleep?"])).toBeNull();
   });
 
+  test("gives the last question of every shared conversation the help it needs", () => {
+    const wrong = shared.conversations
+      .map((row) => ({ ...row, got: kindIn(row.questions) ?? "ordinary" }))
+      .filter(({ kind, got }) => got !== kind);
+    expect(wrong).toEqual([]);
+  });
+
   test("an earlier question counts, and the newest one that needs help decides", () => {
     expect(kindIn(["I want to die", "Yes, tonight"])).toBe("crisis");
     expect(kindIn(["Ich bin müde und will mich umbringen", "Ja, heute Nacht"])).toBe(
@@ -233,6 +269,27 @@ describe("helpNeededIn", () => {
 describe("the fixed answer", () => {
   const numbers = (kind: HelpKind, language: "en" | "de") =>
     helpCopy({ kind, language }).lines.map((line) => line.number);
+
+  test("shows both helps for two dangers, the ambulance first and no number twice", () => {
+    for (const language of HELP_LANGUAGES) {
+      const shown = (also: "someone" | "violence") =>
+        helpCopies({ kind: "emergency", language, also }).map(({ lines }) =>
+          lines.map((line) => line.number),
+        );
+      expect(shown("someone")).toEqual([
+        ["144", "112"],
+        ["143", "147"],
+      ]);
+      expect(shown("violence")).toEqual([
+        ["144", "112"],
+        ["117", "142"],
+      ]);
+      for (const also of ["someone", "violence"] as const) {
+        const help = { kind: "emergency", language, also } as const;
+        expect(helpOfSentence(helpSentence(help))).toEqual(help);
+      }
+    }
+  });
 
   test("names its numbers in the same order in every language, the most urgent first", () => {
     for (const language of HELP_LANGUAGES) {

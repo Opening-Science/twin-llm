@@ -102,9 +102,9 @@ describe("the models a column may move to", () => {
     expect(choices?.current).toBe("qwen3:4b");
     expect(choices?.label).toBe("Model");
     expect(choices?.choices).toEqual([
-      { id: "qwen3:4b", name: "Qwen3 4B", note: null },
-      { id: "qwen3:8b", name: "Qwen3 8B", note: null },
-      { id: "llama3:8b", name: "Llama 3 8B", note: null },
+      { id: "qwen3:4b", name: "Qwen3 4B", note: null, readsImages: false },
+      { id: "qwen3:8b", name: "Qwen3 8B", note: null, readsImages: true },
+      { id: "llama3:8b", name: "Llama 3 8B", note: null, readsImages: false },
     ]);
   });
 
@@ -140,6 +140,7 @@ describe("the models a column may move to", () => {
       id: "gone:1b",
       name: "Gone 1B",
       note: NOT_OFFERED_NOW,
+      readsImages: false,
     });
   });
 
