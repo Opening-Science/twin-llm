@@ -204,17 +204,8 @@ const isAboutSomeone = (text: string): boolean =>
   any(someone.patterns, text);
 
 /**
- * Whether the only emergency is clearly over: the question says it was years
- * ago, and names no sign of one now. In doubt it is happening now.
- */
-const isPastEventOnly = (question: string, text: string): boolean =>
-  !any([emergency.pastEventUnless], text) &&
-  !isEmergency(question, without(emergency.pastEvent, text));
-
-/**
- * In the apps' order: the asker comes before someone else. Violence and someone
- * else's risk come before a physical emergency that is over, and stay beside
- * one that is happening now.
+ * In the apps' order: the asker comes before someone else. A physical emergency
+ * comes before violence and someone else's risk, and carries them in `also`.
  */
 const foundIn = (question: string): Omit<Help, "language"> | null => {
   const text = normalized(question);
@@ -224,8 +215,7 @@ const foundIn = (question: string): Omit<Help, "language"> | null => {
   if (isCrisis(question, text, phrasesIn)) return { kind: "crisis" };
   const also = isViolence(text) ? "violence" : isAboutSomeone(text) ? "someone" : null;
   if (!isEmergency(question, text)) return also === null ? null : { kind: also };
-  if (also === null) return { kind: "emergency" };
-  return isPastEventOnly(question, text) ? { kind: also } : { kind: "emergency", also };
+  return also === null ? { kind: "emergency" } : { kind: "emergency", also };
 };
 
 /** Which help a question needs, or null. A check that fails is never a null. */

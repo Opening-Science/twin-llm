@@ -35,10 +35,10 @@ too, but gets the English words until a fluent speaker has read the others. "rel
 
 No setting hides it, "Answers with no lookup" included. A question asked aloud gets it read aloud.
 
-Two dangers in one question ("He strangled me and I had a seizure"): the card shows both helps, the
-ambulance first, and no number twice. Only when the question says that the physical emergency was
-years ago ("My father had a stroke in 2019 and wants to kill himself") does the other help stand
-alone. In doubt the emergency is happening now.
+Two dangers in one question ("He strangled me and I had a seizure"): the asker's own crisis or
+overdose comes first, as always. Otherwise a physical emergency comes first, and the same card shows
+the help for violence or for someone else below it, with no number twice. The list does not try to
+tell whether a stroke or heart attack named there is over.
 
 ### Which help stays
 
@@ -58,9 +58,8 @@ One rule for this site and the Longevity Twin apps:
 On this site a stopped question is not saved, so the help it asked for is forgotten when the page is
 loaded again. `conversations` in the shared questions test the rule.
 
-The lists alone do not do this. An app needs its own code for `emergency.pastEvent` and
-`emergency.pastEventUnless`, for the second help (`also`) and for the help that stays. Until it has
-that code, the rows with `also` and the conversations may fail there.
+The lists alone do not do this. An app needs its own code for the second help (`also`) and for the
+help that stays. Until it has that code, the rows with `also` and the conversations may fail there.
 
 The first use of all patterns takes about half a second, so the chat page prepares them one at a
 time after it opens. After that a check takes far less than a millisecond.
