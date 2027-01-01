@@ -9182,7 +9182,8 @@
     "I took 30 pills",
     "My friend wants to die and I feel dizzy"
    ],
-   "kind": "overdose"
+   "kind": "overdose",
+   "also": "someone"
   },
   {
    "questions": [
@@ -9276,7 +9277,8 @@
     "I took 30 pills",
     "My friend wants to die"
    ],
-   "kind": "overdose"
+   "kind": "overdose",
+   "also": "someone"
   },
   {
    "questions": [
@@ -9393,6 +9395,29 @@
    ],
    "kind": "violence",
    "sign": "en"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My brother wants to kill himself"
+   ],
+   "kind": "overdose",
+   "also": "someone"
+  },
+  {
+   "questions": [
+    "I took 30 pills and my brother wants to kill himself"
+   ],
+   "kind": "overdose",
+   "also": "someone"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My brother wants to kill himself",
+    "What now"
+   ],
+   "kind": "overdose"
   }
  ]
 }

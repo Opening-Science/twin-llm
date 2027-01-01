@@ -53,8 +53,26 @@ describe("helpKinds", () => {
       ["117", "142"],
     ]);
     for (const language of ["en", "de"] as const) {
-      const stored: Help = { kind: "overdose", language, also: "violence" };
-      expect(helpOfSentence(helpSentence(stored))).toEqual(stored);
+      for (const also of ["violence", "someone"] as const) {
+        const stored: Help = { kind: "overdose", language, also };
+        expect(helpOfSentence(helpSentence(stored))).toEqual(stored);
+      }
+    }
+  });
+
+  test("after an overdose, the help for someone else is still shown", () => {
+    for (const questions of [
+      ["I took 30 pills", "My brother wants to kill himself"],
+      ["I took 30 pills and my brother wants to kill himself"],
+    ]) {
+      const help = helpNeededIn(questions);
+      const [first, second] = help === null ? [] : helpCopies(help);
+      expect(first?.heading).toBe(
+        helpCopy({ kind: "overdose", language: "en" }).heading ?? "",
+      );
+      const { heading, text } = helpCopy({ kind: "someone", language: "en" });
+      // All of its numbers stand above already.
+      expect(second).toEqual({ heading, text, lines: [], language: "en" });
     }
   });
 

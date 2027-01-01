@@ -38,7 +38,7 @@ export type HelpLanguage = (typeof HELP_LANGUAGES)[number];
  * Which help, and in the language of the question that needed it. `also` is the
  * danger a physical emergency was named with ("he wants to kill himself and is
  * unconscious"): the ambulance comes first, and that help stays afterwards. It is
- * also the violence named with an overdose or after it.
+ * also the violence, or someone else's danger, named with an overdose or after it.
  * `sign` is there when the newest question names a serious sign ("I have chest
  * pain"), with the danger or after it: the language of that question. The sign
  * is answered too.
@@ -211,22 +211,24 @@ const isAboutSomeone = (text: string): boolean =>
   any(someone.patterns, text);
 
 /**
- * In the apps' order: the asker comes before someone else. A physical emergency
- * comes before violence and someone else's risk, and carries them in `also`.
+ * In the apps' order: the asker comes before someone else. An overdose and a
+ * physical emergency come before violence and someone else's risk, and carry
+ * them in `also`.
  */
 const foundIn = (question: string): Omit<Help, "language"> | null => {
   const text = normalized(question);
   // Food poisoning, a phone that is going to die: out before the phrases are looked for.
   const phrasesIn = without(rules.harmless, text);
-  if (isOverdose(text, phrasesIn)) {
-    return isViolence(text)
-      ? { kind: "overdose", also: "violence" }
-      : { kind: "overdose" };
-  }
-  if (isCrisis(question, text, phrasesIn)) return { kind: "crisis" };
+  const isOwnOverdose = isOverdose(text, phrasesIn);
+  if (!isOwnOverdose && isCrisis(question, text, phrasesIn)) return { kind: "crisis" };
   const also = isViolence(text) ? "violence" : isAboutSomeone(text) ? "someone" : null;
-  if (!isEmergency(question, text)) return also === null ? null : { kind: also };
-  return also === null ? { kind: "emergency" } : { kind: "emergency", also };
+  const kind = isOwnOverdose
+    ? "overdose"
+    : isEmergency(question, text)
+      ? "emergency"
+      : null;
+  if (kind === null) return also === null ? null : { kind: also };
+  return also === null ? { kind } : { kind, also };
 };
 
 /** Whether a question names a sign that needs a doctor soon, such as chest pain. Never throws. */
@@ -291,9 +293,9 @@ export const keptHelp = (newer: Help | null, older: Help | null): Help | null =>
 /**
  * The help for the newest question, with the one kept from the earlier ones:
  * its own help, or else the kept one, in the language it was kept in. The help
- * for an overdose stays on every later question, since its numbers include all
- * others but those for violence: that help stands below it. It is then in the
- * newest question's language if that one names a danger itself. Only a physical
+ * for an overdose stays on every later question, with the help for violence or
+ * for someone else below it if that question needs one. It is then in the newest
+ * question's language if that one names a danger itself. Only a physical
  * emergency, or a check that failed, shows its own instead.
  */
 export const helpFor = (newest: string, kept: Help | null): Help | null => {
@@ -301,8 +303,8 @@ export const helpFor = (newest: string, kept: Help | null): Help | null => {
   if (own === null) return withSeriousSign(kept, newest);
   if (kept?.kind !== "overdose" || !WITH_A_SIGN.includes(own.kind)) return own;
   const { kind, language } = own;
-  return kind === "violence"
-    ? { kind: "overdose", language, also: "violence" }
+  return kind === "violence" || kind === "someone"
+    ? { kind: "overdose", language, also: kind }
     : { kind: "overdose", language };
 };
 

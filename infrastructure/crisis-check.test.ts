@@ -36,7 +36,7 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "62d31acdeec33a2e2acd81c12894b1538ffd08b69b14287e75fe00f0666ffa65",
+    "79daf1a6222675047b7c147382eef71e9668f7ba57a727ad3358b25bad588e7f",
   "safety-list/crisis-rules.json":
     "33793a02d248d2bc892b74c327b31a9ef8198a0d67a200e173871cabc5eca02a",
   "safety-list/help-texts.json":
@@ -274,6 +274,11 @@ describe("helpNeededIn", () => {
     expect(after("He is not breathing")?.kind).toBe("emergency");
     // A physical emergency does not stay, and neither does its language.
     expect(helpNeededIn(["I took 30 pills", "Er atmet nicht", "What now"])).toEqual({
+      kind: "overdose",
+      language: "en",
+    });
+    const withViolence = "Mein Mann schlägt mich und ist bewusstlos";
+    expect(helpNeededIn(["I took 30 pills", withViolence, "What now"])).toEqual({
       kind: "overdose",
       language: "en",
     });

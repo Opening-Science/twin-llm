@@ -154,8 +154,8 @@ export type HelpPart = HelpKind | "serious";
 /**
  * The parts of the answer in the order they are shown and said: one, or two at
  * most. The ambulance comes before the danger named with it, and so does an
- * overdose before violence. The answer to a serious sign comes before the help. Only the asker's own crisis
- * comes before the sign: "I feel terrible" may be about that.
+ * overdose. The answer to a serious sign comes before the help. Only the asker's
+ * own crisis comes before the sign: "I feel terrible" may be about that.
  */
 export const helpKinds = ({ kind, also, sign }: Help): readonly HelpPart[] => {
   if (also !== undefined) return [kind, also];
@@ -212,12 +212,9 @@ export const helpReadAloud = (help: Help): string =>
 
 const EVERY_HELP: readonly Help[] = HELP_LANGUAGES.flatMap((language) => [
   ...(Object.keys(NUMBERS) as HelpKind[]).map((kind) => ({ kind, language })),
-  ...(["violence", "someone"] as const).map((also) => ({
-    kind: "emergency" as const,
-    language,
-    also,
-  })),
-  { kind: "overdose", language, also: "violence" },
+  ...(["emergency", "overdose"] as const).flatMap((kind) =>
+    (["violence", "someone"] as const).map((also) => ({ kind, language, also })),
+  ),
   ...(["crisis", "violence", "someone"] as const).flatMap((kind) =>
     HELP_LANGUAGES.map((sign) => ({ kind, language, sign })),
   ),
