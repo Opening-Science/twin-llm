@@ -36,7 +36,7 @@
       "unit": "/min",
       "line": "Heart rate up · about 70 /min · illustrative, not measured",
       "body": {
-        "text": "The heart beats faster to move more blood to working muscles.",
+        "text": "The heart beats faster than at the last reading.",
         "organ": "heart"
       },
       "view": {
@@ -136,7 +136,7 @@
       "unit": "/min",
       "line": "Heart rate up · about 88 /min · illustrative, not measured",
       "body": {
-        "text": "The heart beats faster to move more blood to working muscles.",
+        "text": "The heart beats faster than at the last reading.",
         "organ": "heart"
       },
       "view": {
