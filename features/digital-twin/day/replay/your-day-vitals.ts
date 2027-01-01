@@ -27,19 +27,29 @@ const personalMetric = (code: string | null, unit: string): VitalMetric | null =
   return code !== null && BLOOD_GLUCOSE_LOINCS.includes(code) ? "blood" : null;
 };
 
+/** The live vital a chart's readings drive, or null for any other chart. */
+export function vitalMetricOf({
+  selector,
+  observations,
+}: YourDayChartDefinition): VitalMetric | null {
+  if (selector) {
+    if (selector.stream === "heart_rate") return "heart";
+    return selector.stream === "glucose" ? selector.specimen : null;
+  }
+  const first = observations?.[0];
+  return first?.codeSystem === LOINC_SYSTEM && first.timing === "observation"
+    ? personalMetric(first.code, first.unit)
+    : null;
+}
+
 export function vitalSeriesForChart(
   chart: YourDayChartDefinition,
   scope: VitalScope,
   day?: ReplayDay,
 ): VitalSeries | null {
   const { selector, observations, id } = chart;
+  const metric = vitalMetricOf(chart);
   if (selector) {
-    const metric =
-      selector.stream === "heart_rate"
-        ? "heart"
-        : selector.stream === "glucose"
-          ? selector.specimen
-          : null;
     return metric && day
       ? {
           id,
@@ -50,11 +60,7 @@ export function vitalSeriesForChart(
       : null;
   }
   const first = observations?.[0];
-  if (!first || first.codeSystem !== LOINC_SYSTEM || first.timing !== "observation") {
-    return null;
-  }
-  const metric = personalMetric(first.code, first.unit);
-  if (metric === null) return null;
+  if (!first || metric === null) return null;
 
   const readings = (observations ?? []).flatMap<ReplayReading>((row) => {
     if (row.day !== scope.day) return [];

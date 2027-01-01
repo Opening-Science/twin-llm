@@ -161,10 +161,8 @@ export function createAtlasReplayGlow(
     });
     const targets = new Map<OrderedCue, PartBounds[]>();
     for (const part of partBounds) {
-      const cue = stronger(
-        winners.get(undefined),
-        covers(winners.get(part.system), part),
-      );
+      // An organ's own halo shows within a whole-body one, however strong that is.
+      const cue = covers(winners.get(part.system), part) ?? winners.get(undefined);
       if (!cue) continue;
       const bounds = targets.get(cue);
       if (bounds) bounds.push(part);
@@ -172,7 +170,10 @@ export function createAtlasReplayGlow(
     }
     const active = new Set<string>();
     const ordered = [...targets].sort(
-      ([a], [b]) => a.intensity - b.intensity || b.order - a.order,
+      ([a], [b]) =>
+        Number(a.system !== undefined) - Number(b.system !== undefined) ||
+        a.intensity - b.intensity ||
+        b.order - a.order,
     );
     ordered.forEach(([cue, bounds], index) => {
       // Reuse a cloud if its color and covered anatomy match, even across different cues.

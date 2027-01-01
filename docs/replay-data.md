@@ -126,9 +126,10 @@ Replay selects cues using the shared cursor; gaps and removing a chart clear its
 glow. The Atlas draws a round halo behind the visible anatomy instead of
 changing its materials: a soft core with a faint rim. For the whole body it is an oval that runs the
 body's length, head to feet; for one system it is a circle around that system
-(at least a small one, so the brain alone still reads). Different systems can glow at once. Where
-multiple cues target the same anatomy, the strongest intensity wins and chart
-order breaks ties. The Atlas crossfades cue changes, including when a chart is
+(at least a small one, so the brain alone still reads). Different systems can glow at once. A
+system's or organ's own halo shows within a whole-body one, however strong that
+is. Otherwise, where multiple cues target the same anatomy, the strongest
+intensity wins and chart order breaks ties. The Atlas crossfades cue changes, including when a chart is
 removed or the replay is paused. Charts only supply cue data; they do not
 animate the glow. Glow does not reveal hidden anatomy or move the camera.
 While replay plays, the halo pulses and a ripple spreads from its centre each
@@ -219,6 +220,15 @@ brain's groups so the spinal cord does not pull the halo down the back), and
 awake clears it. A sleep
 interval without stage data gives no glow cues.
 
+**Heart rate** and **glucose** (blood or sensor) give a halo that follows the
+reading: `#D285CB` on the heart and `#DBB155` on the pancreas, the replay's
+illustrative place for glucose. The halo is stronger for a larger number, on a
+fixed display scale (`readingHaloIntensity`: 40 to 180 beats a minute, 0 to
+300 mg/dL). The color never changes with the value, and the strength says
+nothing about what is normal. Each reading holds until the next one, until it
+is stale, or to the day's end; a missing reading leaves a gap with no halo.
+Resting heart rate and HRV are one value a night, so they give none.
+
 **Activity** is available under **Add biomarkers** when timed intensity
 records are present; it is not among the charts a day opens on. Open the **27 Oct** demo and seek to **Light (09:10)**,
 **Moderate (12:30)**, or **Vigorous (18:00)** to see the whole-body halo colors
@@ -234,8 +244,8 @@ vigorous activity stacked bottom to top (overlapping records of one level count
 once), with the replay's day at full strength and the levels named in each
 bar's readout. A day without timed levels has no bar. As the range replay moves
 through its days, the Atlas glows for each loaded day's activity, as on a
-single day; picked Sleep glows the same way. Only the range's visible cards
-glow: removing the Activity or Sleep card stops its halo, as removing a chart
+single day; picked Sleep, heart rate and glucose glow the same way. Only the
+range's visible cards glow: removing a card stops its halo, as removing a chart
 does on a single day.
 
 A range card's bars pick a day, as the calendar does: a click or a tap on a

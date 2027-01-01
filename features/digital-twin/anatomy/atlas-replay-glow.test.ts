@@ -81,6 +81,36 @@ test("a cue's groups keep its halo on them, not the rest of the system", () => {
   bp3d.dispose();
 });
 
+test("an organ's halo shows over a stronger whole-body one, which keeps the rest", () => {
+  const atlas = new Group();
+  const heart = new Mesh(new BoxGeometry(0.2, 0.2, 0.2), new MeshStandardMaterial());
+  heart.position.y = 0.5;
+  const body = new Mesh(new BoxGeometry(0.8, 2, 0.3), new MeshStandardMaterial());
+  atlas.add(heart, body);
+  const sleep = { color: "#3550e0", intensity: 0.9 };
+  const beat = {
+    color: "#d285cb",
+    intensity: 0.3,
+    system: "cardiovascular",
+    groups: ["heart"],
+  } as const;
+  const glow = createAtlasReplayGlow(
+    atlas,
+    [
+      { mesh: heart, system: "cardiovascular", group: "heart" },
+      { mesh: body, system: "unassigned" },
+    ],
+    [beat, sleep],
+  );
+  glow.frame(camera, 0, false, true);
+  const drawn = [...glow.clouds].sort((a, b) => a.renderOrder - b.renderOrder);
+  expect(
+    drawn.map(({ material }) => material.uniforms.uTint.value.getHexString()),
+  ).toEqual(["3550e0", "d285cb"]);
+  expect(drawn[1].material.uniforms.uCenter.value.y).toBeCloseTo(0.5);
+  glow.dispose();
+});
+
 test("cloud opacity pulses only while visible and playing", () => {
   const atlas = new Group();
   const mesh = new Mesh(new BoxGeometry());
