@@ -66,21 +66,30 @@ const OURA = "http://opentwin.ch/fhir/CodeSystem/oura";
 
 /**
  * Oura's sleeps from its bundle, for the bedtime card: each sleep's start and
- * end as Oura sent them, counted for the local day it ends on. Rests are left
- * out, as on the wearable dashboard. Oura, imported sleep and WHOOP give
+ * end as Oura sent them, counted for the local day it ends on. What Oura calls
+ * a nap or a rest is marked, so it never counts as the night. Oura, imported sleep and WHOOP give
  * bedtimes in recap-personal; Google Health is not read here.
  */
 export const ouraSleepPeriods = (bundle: unknown, zone: string): readonly SleepPeriod[] =>
   ((bundle as Bundle | null)?.entry ?? []).flatMap((entry): SleepPeriod[] => {
     const o = entry.resource as Observation | undefined;
-    if (o?.resourceType !== "Observation" || o.code.text === "rest") return [];
+    if (o?.resourceType !== "Observation") return [];
     const isSleep = (o.code.coding ?? []).some(
       (c) => c.system === OURA && c.code === "sleep-score",
     );
     const start = o.effectivePeriod?.start;
     const end = o.effectivePeriod?.end;
     if (!isSleep || !start || !end || Date.parse(end) <= Date.parse(start)) return [];
-    return [{ device: "Oura", day: localClock(new Date(end), zone).day, start, end }];
+    const isNap = o.code.text === "late_nap" || o.code.text === "rest";
+    return [
+      {
+        device: "Oura",
+        day: localClock(new Date(end), zone).day,
+        start,
+        end,
+        ...(isNap ? { nap: true as const } : {}),
+      },
+    ];
   });
 
 const WHOOP = "http://opentwin.ch/fhir/CodeSystem/whoop";

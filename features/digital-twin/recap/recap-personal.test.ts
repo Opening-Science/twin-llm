@@ -264,6 +264,47 @@ describe("personal recap days", () => {
     });
   });
 
+  test("a day with only a nap has no night, with or without its period", () => {
+    const empty = {
+      sleepMinutes: null,
+      hrvMs: null,
+      restingHr: null,
+      bedtime: null,
+      wake: null,
+    };
+    expect(one(oura([NAP]), [ouraPeriod(NAP)]).day).toMatchObject(empty);
+    expect(one(oura([NAP])).day).toMatchObject(empty);
+    // Oura's word goes first, even for a nap late in the evening.
+    const evening: OuraSleep = {
+      ...NAP,
+      start: "2026-11-02T21:00:00+01:00",
+      end: "2026-11-02T21:40:00+01:00",
+    };
+    const marked = { ...ouraPeriod(evening), nap: true as const };
+    expect(one(oura([evening]), [marked]).day).toMatchObject(empty);
+  });
+
+  test("an Oura nap leaves the night to the next device", () => {
+    const whoopNight: SleepPeriod = { ...ouraPeriod(NIGHT), device: "WHOOP" };
+    const day = one([...oura([NAP]), ...whoop()], [ouraPeriod(NAP), whoopNight]);
+    expect(day.day).toMatchObject({ hrvMs: 61, restingHr: 58, bedtime: 340 });
+    expect(day.sources).toMatchObject({ hrv: "WHOOP", heart: "WHOOP", rhythm: "WHOOP" });
+  });
+
+  test("a long sleep by day counts, and so does a short imported total", () => {
+    const byDay: OuraSleep = {
+      ...NIGHT,
+      start: "2026-11-02T09:30:00+01:00",
+      end: "2026-11-02T16:00:00+01:00",
+      sleepSeconds: 21_600,
+    };
+    expect(one(oura([byDay]), [ouraPeriod(byDay)]).day).toMatchObject({
+      sleepMinutes: 360,
+      bedtime: 930,
+    });
+    expect(one(importedSleep(150)).day.sleepMinutes).toBe(150);
+  });
+
   test("sleep, HRV and bedtime describe the same sleep: the longest period", () => {
     // A broken night: the second half is longer in bed and holds more sleep.
     const first: OuraSleep = {
