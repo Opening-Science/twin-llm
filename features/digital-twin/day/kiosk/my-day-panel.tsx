@@ -28,6 +28,7 @@ import {
   MY_DAY_TITLE,
   MY_DAY_UTC,
   myDayOption,
+  momentSentence,
   myDayShows,
   runFold,
   runLine,
@@ -129,7 +130,7 @@ const BeatItem = ({
           </span>
           <span className="text-sm">{beat.line}</span>
           <span className="text-muted-foreground text-xs leading-relaxed">
-            {beat.body.text}
+            {momentSentence(beat.body.text)}
           </span>
           {pressed && state.focus ? (
             <span className="text-xs font-medium">{myDayShows(state.focus.label)}</span>

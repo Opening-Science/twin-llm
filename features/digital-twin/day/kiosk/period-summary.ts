@@ -118,7 +118,7 @@ export const periodSummary = (source: PeriodSource): PeriodSummary => ({
     },
   ],
   notes: [
-    `Glucose range: ${source.profile === "with_diabetes" ? "with diabetes" : "without diabetes"}, placeholder thresholds. Times are UTC.`,
+    `Glucose range: ${source.profile === "with_diabetes" ? "with diabetes" : "without diabetes"}, placeholder limits. Times are UTC.`,
     ...(source.sensor_lag ? [source.sensor_lag] : []),
   ],
 });

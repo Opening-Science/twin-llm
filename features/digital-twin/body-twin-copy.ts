@@ -10,6 +10,10 @@ export const BODYLOOP_LOCKED =
 export const BODYLOOP_NO_MESH = "This scan has no 3D model yet. Sync it again.";
 export const SCAN_SYNC = "Sync this scan";
 export const SCAN_SYNC_AGAIN = "Sync again";
+
+/** The sync button: a scan that has been here before, whole or in part, is synced again. */
+export const syncLabelOf = (scan: "complete" | "incomplete" | "missing"): string =>
+  scan === "missing" ? SCAN_SYNC : SCAN_SYNC_AGAIN;
 export const SCAN_SET_DEFAULT = "Make default";
 export const SCAN_CLEAR_DEFAULT = "Clear default";
 export const SCAN_DEFAULT_TAG = "default";

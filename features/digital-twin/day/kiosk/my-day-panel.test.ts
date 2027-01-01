@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import EXAMPLE from "@/docs/kiosk-day.example.json";
+import SENSOR_EXAMPLE from "@/docs/kiosk-day.sensor.example.json";
 import { kioskDaySchema } from "@/packages/query-tools/kiosk-day";
 
 import {
@@ -21,6 +22,7 @@ import {
   MY_DAY_PICK_HINT,
   MY_DAY_PLACEHOLDER,
   MY_DAY_THRESHOLDS_LABEL,
+  momentSentence,
   STEP_KEYS,
 } from "./day-copy";
 import { beatFocus } from "./beat-focus";
@@ -90,6 +92,17 @@ describe("MyDayPanel", () => {
     expect(out).toContain(MY_DAY_ABOUT);
     expect(out).not.toContain(MY_DAY_PICK_HINT);
     expect(out).not.toContain(STEP_KEYS);
+  });
+
+  test("a moment's sentence says neither beat nor threshold", () => {
+    for (const day of [EXAMPLE, SENSOR_EXAMPLE].map((one) => kioskDaySchema.parse(one))) {
+      // The heart beats, and that word stays.
+      const sentences = day.beats.map((beat) => momentSentence(beat.body.text));
+      expect(sentences.filter((one) => /this beat|threshold/.test(one))).toEqual([]);
+      expect(sentences.join(" ")).toContain("this is what usually happens.");
+      expect(sentences.join(" ")).toContain("stays past the limit for a while.");
+      expect(html({ ...STATE, day })).not.toMatch(/this beat|past the threshold/);
+    }
   });
 
   test("folds the longer notes and the keys closed, once", () => {

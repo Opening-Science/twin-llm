@@ -121,7 +121,7 @@ describe("periodSummary", () => {
   test("recovery is not recorded, and the note names the range, placeholders and UTC", () => {
     expect(text("Recovery after workouts")).toContain("Not recorded");
     expect(periodSummary(SOURCE).notes).toEqual([
-      "Glucose range: without diabetes, placeholder thresholds. Times are UTC.",
+      "Glucose range: without diabetes, placeholder limits. Times are UTC.",
     ]);
   });
 });

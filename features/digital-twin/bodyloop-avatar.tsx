@@ -216,8 +216,6 @@ import {
   BODYLOOP_LOCKED,
   BODYLOOP_NO_SCANS,
   BODYLOOP_NO_MESH,
-  SCAN_SYNC,
-  SCAN_SYNC_AGAIN,
   SCAN_SYNC_RETRY,
   scanAutoSyncFailedText,
   scanModelSkippedText,
@@ -234,6 +232,7 @@ import {
   SCAN_LOAD_ERROR,
   TOOLBAR_PANEL,
   PANEL_IDS,
+  syncLabelOf,
 } from "./body-twin-copy";
 import {
   type BodyTwinSubject,
@@ -961,8 +960,7 @@ export const BodyLoopAvatar = ({
   };
   const shownSyncFailure = syncFailureFor(syncFailure, subjectId, selectedViatar);
   const shownSyncModel = syncModelFor(syncModel, subjectId, selectedViatar);
-  const syncLabel =
-    scanState === "complete" || scanState === "incomplete" ? SCAN_SYNC_AGAIN : SCAN_SYNC;
+  const syncLabel = syncLabelOf(scanState);
   const properties = snapshot?.properties ?? [];
   const geometry = parseSnapshotGeometry(snapshot ?? {});
   const shownMarkers = visibleMarkers(geometry.markers, overlays);
