@@ -37,13 +37,15 @@ import {
 /**
  * What an event was, for the person reading the list. "Sent" only where the
  * name proves it: a request to a hosted model or a remote embedding writes the
- * same name when it was stopped (#356), so it is "Sent or stopped".
+ * same name when it was stopped (#356), so it is "Sent or stopped". A file or
+ * the share menu is "Exported": nobody knows where it went from there.
  */
 export type AccessGroup =
   | "Read"
   | "Changed"
   | "Sent"
   | "Sent or stopped"
+  | "Exported"
   | "Lock"
   | "Consent"
   | "Refused"
@@ -126,6 +128,7 @@ export const ACCESS_INCOGNITO_NOTE =
 export const ACCESS_LIMITS: readonly string[] = [
   "Only what happened under your sign-in is listed, so a read of your data under another sign-in isn't. A tool the model ran in your chat is listed, even when it read other people's records.",
   "When a chat question is refused before it starts, your wearable summary may be read without an entry. No model gets it.",
+  "For a Twin Recap picture you share, it can't show which app you picked, or whether you closed the menu without sharing.",
   "Version 0.1.0 kept no list of what left this computer, so a world disease figures lookup asked for then may have been sent.",
   "The record can be checked for entries that were changed or removed. It can't yet be proven complete.",
 ];
@@ -219,8 +222,8 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
   },
   "search.threads": { group: "Read", who: PERSON, what: "Thread search" },
   "thread.export.check": { group: "Read", who: PERSON, what: "Thread export checked" },
-  "thread.export": { group: "Sent", who: PERSON, what: "Thread exported" },
-  "thread.pdf": { group: "Sent", who: PERSON, what: "Thread saved as PDF" },
+  "thread.export": { group: "Exported", who: PERSON, what: "Thread exported" },
+  "thread.pdf": { group: "Exported", who: PERSON, what: "Thread saved as PDF" },
   "thread.delete": { group: "Changed", who: PERSON, what: "Thread deleted" },
   "settings.set": { group: "Changed", who: PERSON, what: "Setting changed" },
   "live.sources.set": { group: "Changed", who: PERSON, what: "Live lookups switched" },
@@ -241,6 +244,11 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
     group: "Refused",
     who: APP,
     what: "Thread export stopped",
+  },
+  "disclosure.recap-picture": {
+    group: "Exported",
+    who: PERSON,
+    what: "Twin Recap picture saved or opened to share",
   },
   // The one disclosure that comes in.
   "disclosure.ark-release": {
@@ -429,6 +437,7 @@ const GROUP_ORDER: readonly AccessGroup[] = [
   "Read",
   "Sent",
   "Sent or stopped",
+  "Exported",
   "Changed",
   "Consent",
   "Lock",

@@ -78,6 +78,16 @@ describe("disclosureLedgerCheck (#140)", () => {
     ).toBe("none configured");
   });
 
+  test("a file is exported, and its values are not counted rather than 0", () => {
+    const rows = recipientRows([{ ...TOTAL, recipient: "picture file", refs: 0 }]);
+    expect(rows[0]?.slice(0, 4)).toEqual([
+      "picture file",
+      "Exported",
+      "3 (1 synthetic)",
+      "not counted",
+    ]);
+  });
+
   test("locked: the chain is checked, the recipients are not shown", () => {
     const check = disclosureLedgerCheck({
       chain: SOUND,
