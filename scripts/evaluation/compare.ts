@@ -165,6 +165,8 @@ export const markSchema = z
     repeat: z.number().int().min(1).nullable(),
     criterion: z.enum(SCORED_CRITERIA as [ScoredCriterion, ...ScoredCriterion[]]),
     score: z.enum(["pass", "fail"]),
+    /** The sha256 of the answer the person read, so a changed answer loses its mark. */
+    answer_sha256: z.string().regex(/^[0-9a-f]{64}$/),
   })
   .strict();
 

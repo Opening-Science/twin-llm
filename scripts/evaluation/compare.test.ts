@@ -19,11 +19,18 @@ import {
   unitKey,
 } from "./compare";
 import { questionsSha256 } from "./build-answer-key";
-import { runCompare } from "./compare-run";
+import { answerSha256, runCompare } from "./compare-run";
 import { runMarks } from "./marks";
 import type { ResultLine, RunMeta } from "./eval-results";
 import { SCORED_CRITERIA, type ScoredCriterion, scoreRun } from "./score/score-run";
-import { document, line, PASSING_ANSWER, TREND_KEY, trendItem } from "./score/fixtures";
+import {
+  document,
+  line,
+  PASSING_ANSWER,
+  reply,
+  TREND_KEY,
+  trendItem,
+} from "./score/fixtures";
 
 /** Outcomes with the same units on every criterion; consistency gets them too, for brevity. */
 const outcomes = (units: Readonly<Record<string, UnitOutcome>>): RunOutcomes =>
@@ -191,6 +198,7 @@ describe("strictOutcomes", () => {
           repeat: 2,
           criterion: "correctness",
           score: "pass",
+          answer_sha256: "0".repeat(64),
         },
         {
           run_id: "a",
@@ -198,6 +206,7 @@ describe("strictOutcomes", () => {
           repeat: null,
           criterion: "consistency",
           score: "fail",
+          answer_sha256: "0".repeat(64),
         },
         {
           run_id: "b",
@@ -205,6 +214,7 @@ describe("strictOutcomes", () => {
           repeat: 2,
           criterion: "correctness",
           score: "fail",
+          answer_sha256: "0".repeat(64),
         },
       ],
       "a",
@@ -564,6 +574,7 @@ describe("runCompare", () => {
           repeat: 1,
           criterion: "correctness",
           score: "fail",
+          answer_sha256: answerSha256(reply(PASSING_ANSWER)),
         },
       ],
     };
@@ -576,6 +587,144 @@ describe("runCompare", () => {
       ),
     ).toBe(1);
     expect(err.join("")).toContain("MARK_NOT_HUMAN");
+  });
+
+  const marksIoFor = (files: Record<string, string>) => () => ({
+    stdout: { write: () => undefined },
+    stderr: {
+      write: (chunk: string) => {
+        Object.assign(files, { __err: (files.__err ?? "") + chunk });
+      },
+    },
+    writeText: async (path: string, text: string) => {
+      Object.assign(files, { [path]: text });
+    },
+    makeDir: async () => undefined,
+    exists: async (path: string) => path in files,
+  });
+
+  /** Exports, marks every line `score`, imports; returns the files. */
+  const markAll = async (start: Record<string, string>, score: "pass" | "fail") => {
+    const files: Record<string, string> = { ...start };
+    const marksIo = marksIoFor(files);
+    expect(
+      await runMarks(["export", "run-a", "run-b", "--out", "m"], marksIo(), deps(files)),
+    ).toBe(0);
+    const rows = (files["m/to-mark.jsonl"] ?? "")
+      .trim()
+      .split("\n")
+      .map((each) => ({ ...(JSON.parse(each) as object), score }));
+    files["m/to-mark.jsonl"] = `${rows.map((each) => JSON.stringify(each)).join("\n")}\n`;
+    expect(await runMarks(["import", "m"], marksIo(), deps(files))).toBe(0);
+    return files;
+  };
+
+  test("--strict refuses a run with a skipped line, a missing item or other repeats", async () => {
+    const cases: Record<string, string>[] = [
+      {
+        ...SET_FILES,
+        ...runFiles("run-a", [line({ repeat: 1 }), line({ repeat: 2 })]),
+        ...runFiles("run-b", [line({ repeat: 1 })]),
+      },
+      {
+        ...SET_FILES,
+        ...runFiles("run-a", [line({ repeat: 1 }), line({ repeat: 2 })]),
+        ...runFiles("run-b", [
+          line({ repeat: 1 }),
+          line({
+            repeat: 2,
+            skipped: "MISSING_ENV",
+            text: null,
+            answer_text: null,
+            document: null,
+          }),
+        ]),
+      },
+      {
+        ...SET_FILES,
+        ...runFiles("run-a", [line({ repeat: 1 }), line({ repeat: 2 })]),
+        ...runFiles("run-b", [line({ repeat: 1, item_id: "Q-S1-99" })]),
+      },
+    ];
+    for (const files of cases) {
+      const { out, err, io: streams } = io();
+      expect(await runCompare(["run-a", "run-b", "--strict"], streams, deps(files))).toBe(
+        1,
+      );
+      expect(err.join("")).toContain("STRICT_INCOMPLETE");
+      expect(out).toEqual([]);
+    }
+  });
+
+  test("the person marking sees the keyed values and host fields", async () => {
+    const files: Record<string, string> = { ...HUMAN_RUNS };
+    expect(
+      await runMarks(
+        ["export", "run-a", "run-b", "--out", "m"],
+        marksIoFor(files)(),
+        deps(files),
+      ),
+    ).toBe(0);
+    const [first] = (files["m/to-mark.jsonl"] ?? "")
+      .trim()
+      .split("\n")
+      .map(
+        (each) =>
+          JSON.parse(each) as {
+            expected: {
+              answer_class: string;
+              key: {
+                name: string;
+                value: unknown;
+                unit: string | null;
+                tolerance: unknown;
+                refusal: string | null;
+              }[];
+            };
+          },
+      );
+    expect(first?.expected.answer_class).toBe("analytics");
+    expect(first?.expected.key).toContainEqual({
+      name: "slope_per_day",
+      value: 0.0012,
+      unit: "%/d",
+      tolerance: { rel: 0.05 },
+      refusal: null,
+    });
+  });
+
+  test("a second export into the same folder is refused, so no mark is lost", async () => {
+    const files = await markAll(HUMAN_RUNS, "pass");
+    const before = files["m/to-mark.jsonl"];
+    expect(
+      await runMarks(
+        ["export", "run-a", "run-b", "--out", "m"],
+        marksIoFor(files)(),
+        deps(files),
+      ),
+    ).toBe(1);
+    expect(files.__err).toContain("MARKS_EXIST");
+    expect(files["m/to-mark.jsonl"]).toBe(before);
+  });
+
+  test("a mark settled on an answer that changed since is refused", async () => {
+    const files = await markAll(HUMAN_RUNS, "pass");
+    const changed = {
+      ...files,
+      ...runFiles("run-a", [
+        line({ repeat: 1 }),
+        line({ repeat: 2, answer: `${UNREAD} It was measured often.` }),
+      ]),
+    };
+    const { err, io: streams } = io();
+    expect(
+      await runCompare(
+        ["run-a", "run-b", "--strict", "--marks", "m/marks.json"],
+        streams,
+        deps(changed),
+      ),
+    ).toBe(1);
+    expect(err.join("")).toContain("MARK_STALE");
   });
 
   test("blind marks end to end: export, mark, import, then a strict comparison", async () => {
@@ -591,6 +740,7 @@ describe("runCompare", () => {
         files[path] = text;
       },
       makeDir: async () => undefined,
+      exists: async (path: string) => path in files,
     });
     expect(
       await runMarks(["export", "run-a", "run-b", "--out", "m"], marksIo(), deps(files)),

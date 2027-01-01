@@ -4,11 +4,17 @@
  * `bun run eval:marks -- export <run-a> <run-b> --out <dir>` writes every unit
  * of the two runs that the scorer sent to a person (`human`):
  * - `<dir>/to-mark.jsonl`: one line per unit, in a random order, with a
- *   random answer id, the criterion, the question, the answer and the
- *   scorer's reasons, and `"score": null` for the person to fill in with
- *   "pass" or "fail". It names no run and no model.
- * - `<dir>/map.json`: which run, item and repeat each answer id is. The person
- *   marking does not open it.
+ *   random answer id, the criterion, the question, what the item expects
+ *   (its host fields and every keyed value with unit and tolerance, the same
+ *   for both models), the answer and the scorer's reasons, and
+ *   `"score": null` for the person to fill in with "pass" or "fail". It names
+ *   no run and no model.
+ * - `<dir>/map.json`: which run, item and repeat each answer id is, with the
+ *   sha256 of the answer shown, so a mark is lost if the answer changes. The
+ *   person marking does not open it.
+ *
+ * Export refuses a folder that already holds `to-mark.jsonl` or `map.json`,
+ * so a second export cannot wipe marks.
  *
  * `bun run eval:marks -- import <dir>` joins the filled-in `to-mark.jsonl`
  * with `map.json` into `<dir>/marks.json`, the file `--marks` reads. It
@@ -19,14 +25,20 @@
  * a style); the person marks what the criterion asks and nothing else.
  */
 import { randomBytes, randomInt } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { z } from "zod";
 
 import { noConsentStore } from "../../infrastructure/learning-consent";
 
-import { type CompareDeps, type LoadedRun, loadPair } from "./compare-run";
+import {
+  answerSha256,
+  type CompareDeps,
+  type LoadedRun,
+  loadPair,
+  unitAnswer,
+} from "./compare-run";
 import { MARKS_SCHEMA_VERSION, type Mark, type MarksFile, markSchema } from "./compare";
 import { ReportError } from "./run-report";
 import { SCORED_CRITERIA, type ScoredCriterion } from "./score/score-run";
@@ -42,6 +54,26 @@ export const toMarkLineSchema = z
     answer_id: z.string().regex(/^[0-9a-f]{12}$/),
     criterion: criterionSchema,
     question: z.string(),
+    /** What the item expects, the same for both models. */
+    expected: z
+      .object({
+        answer_class: z.string(),
+        sufficient_data: z.union([z.boolean(), z.literal("any")]),
+        abstained: z.union([z.boolean(), z.literal("any")]),
+        next_step: z.string(),
+        key: z.array(
+          z
+            .object({
+              name: z.string(),
+              value: z.union([z.number(), z.string(), z.null()]),
+              unit: z.string().nullable(),
+              tolerance: z.record(z.string(), z.unknown()).nullable(),
+              refusal: z.string().nullable(),
+            })
+            .strict(),
+        ),
+      })
+      .strict(),
     answer: z.string(),
     why: z.array(z.string()),
     score: z.enum(["pass", "fail"]).nullable(),
@@ -58,7 +90,13 @@ export const mapFileSchema = z
     runs: z.tuple([z.string(), z.string()]),
     answers: z.record(
       z.string(),
-      markSchema.pick({ run_id: true, item_id: true, repeat: true, criterion: true }),
+      markSchema.pick({
+        run_id: true,
+        item_id: true,
+        repeat: true,
+        criterion: true,
+        answer_sha256: true,
+      }),
     ),
   })
   .strict();
@@ -66,7 +104,47 @@ export const mapFileSchema = z
 export type MapFile = z.infer<typeof mapFileSchema>;
 
 type Unit = Omit<ToMarkLine, "answer_id" | "score"> &
-  Pick<Mark, "run_id" | "item_id" | "repeat">;
+  Pick<Mark, "run_id" | "item_id" | "repeat" | "answer_sha256">;
+
+/** The item's host fields and keyed values, as the person needs them to judge. */
+const expectedOf = (
+  run: LoadedRun,
+  item: LoadedRun["items"][number],
+): ToMarkLine["expected"] => ({
+  answer_class: item.expect.answer_class,
+  sufficient_data: item.expect.sufficient_data,
+  abstained: item.expect.abstained,
+  next_step: item.expect.next_step,
+  key: (run.entries[item.id] ?? []).map((entry) => ({
+    name: entry.name,
+    value: entry.value,
+    unit: entry.unit,
+    tolerance:
+      item.expect.values?.find((spec) => spec.name === entry.name)?.tolerance ?? null,
+    refusal: entry.refusal,
+  })),
+});
+
+const unitOf = (
+  run: LoadedRun,
+  item: LoadedRun["items"][number],
+  repeat: number | null,
+  criterion: ScoredCriterion,
+  why: readonly string[],
+): Unit => {
+  const answer = unitAnswer(run, item.id, repeat);
+  return {
+    run_id: run.meta.run_id,
+    item_id: item.id,
+    repeat,
+    criterion,
+    question: questionText(item),
+    expected: expectedOf(run, item),
+    answer,
+    why: [...why],
+    answer_sha256: answerSha256(answer),
+  };
+};
 
 /** The question as the model saw it: earlier prompts first, then the scored one. */
 const questionText = (item: LoadedRun["items"][number]): string =>
@@ -78,36 +156,21 @@ export const humanUnits = (run: LoadedRun): Unit[] => {
     SCORED_CRITERIA.filter(
       (criterion) =>
         criterion !== "consistency" && entry.scores[criterion].score === "human",
-    ).map((criterion) => ({
-      run_id: run.meta.run_id,
-      item_id: entry.item.id,
-      repeat: entry.line.repeat,
-      criterion,
-      question: questionText(entry.item),
-      answer: entry.line.text ?? "",
-      why: [...entry.scores[criterion].reasons],
-    })),
+    ).map((criterion) =>
+      unitOf(
+        run,
+        entry.item,
+        entry.line.repeat,
+        criterion,
+        entry.scores[criterion].reasons,
+      ),
+    ),
   );
   const consistencyUnits = run.items.flatMap((item) => {
     const repeats = run.scored.filter((entry) => entry.item.id === item.id);
     const first = repeats[0];
     if (first === undefined || first.scores.consistency.score !== "human") return [];
-    return [
-      {
-        run_id: run.meta.run_id,
-        item_id: item.id,
-        repeat: null,
-        criterion: "consistency" as const,
-        question: questionText(item),
-        answer: repeats
-          .map(
-            (entry) =>
-              `--- repeat ${String(entry.line.repeat)} ---\n${entry.line.text ?? ""}`,
-          )
-          .join("\n\n"),
-        why: [...first.scores.consistency.reasons],
-      },
-    ];
+    return [unitOf(run, item, null, "consistency", first.scores.consistency.reasons)];
   });
   return [...lineUnits, ...consistencyUnits];
 };
@@ -148,6 +211,7 @@ export const exportMarks = (
       answer_id: id,
       criterion: unit.criterion,
       question: unit.question,
+      expected: unit.expected,
       answer: unit.answer,
       why: unit.why,
       score: null,
@@ -163,6 +227,7 @@ export const exportMarks = (
             item_id: unit.item_id,
             repeat: unit.repeat,
             criterion: unit.criterion,
+            answer_sha256: unit.answer_sha256,
           },
         ]),
       ),
@@ -205,6 +270,7 @@ export type MarksIo = Readonly<{
   stdout: { write: (chunk: string) => void };
   stderr: { write: (chunk: string) => void };
   writeText: (path: string, text: string) => Promise<void>;
+  exists: (path: string) => Promise<boolean>;
   makeDir: (path: string) => Promise<void>;
 }>;
 
@@ -229,6 +295,14 @@ export const runMarks = async (
         runs.length !== 2
       ) {
         throw new ReportError("USAGE", USAGE);
+      }
+      for (const name of ["to-mark.jsonl", "map.json"]) {
+        if (await io.exists(join(out, name))) {
+          throw new ReportError(
+            "MARKS_EXIST",
+            `${join(out, name)} exists already; export into a new folder so no mark is lost`,
+          );
+        }
       }
       const [a, b] = await loadPair(deps, runA, runB);
       const { toMark, map } = exportMarks(a, b, draw);
@@ -282,6 +356,11 @@ if (isMain) {
       makeDir: async (path) => {
         await mkdir(path, { recursive: true });
       },
+      exists: (path) =>
+        access(path).then(
+          () => true,
+          () => false,
+        ),
     },
     { readText: (path) => readFile(path, "utf8"), learning: noConsentStore() },
   );

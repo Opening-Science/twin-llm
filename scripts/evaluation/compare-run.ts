@@ -23,6 +23,7 @@
  * of either run has no mark, or when a mark names a unit the scorer did not
  * send to a person.
  */
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -55,7 +56,12 @@ import {
   type RunMeta,
   resultLineSchema,
 } from "./eval-results";
-import { answerKeySchema, type Question, questionSetSchema } from "./question-set";
+import {
+  answerKeySchema,
+  type KeyEntry,
+  type Question,
+  questionSetSchema,
+} from "./question-set";
 import { ReportError, reportRows, RUNS_DIR } from "./run-report";
 import { scoreRun, type ScoredCriterion, type ScoredLine } from "./score/score-run";
 
@@ -100,11 +106,34 @@ export type LoadedRun = Readonly<{
   meta: RunMeta;
   set: QuestionSetId;
   items: readonly Question[];
+  /** The answer key's entries, by item id. */
+  entries: Readonly<Record<string, readonly KeyEntry[]>>;
   /** The run's own model's lines. */
   lines: readonly ResultLine[];
   scored: readonly ScoredLine[];
   outcomes: ReturnType<typeof runOutcomes>;
 }>;
+
+/**
+ * The text a person marks for one unit: a line's whole reply, or for
+ * consistency (repeat null) every repeat's reply, in repeat order.
+ */
+export const unitAnswer = (
+  run: LoadedRun,
+  itemId: string,
+  repeat: number | null,
+): string =>
+  repeat === null
+    ? run.lines
+        .filter((line) => line.item_id === itemId)
+        .toSorted((x, y) => x.repeat - y.repeat)
+        .map((line) => `--- repeat ${String(line.repeat)} ---\n${line.text ?? ""}`)
+        .join("\n\n")
+    : (run.lines.find((line) => line.item_id === itemId && line.repeat === repeat)
+        ?.text ?? "");
+
+export const answerSha256 = (text: string): string =>
+  createHash("sha256").update(text, "utf8").digest("hex");
 
 /** The value after a flag, or null when the flag is absent; a missing value is a usage error. */
 const valueOf = (args: readonly string[], flag: string): string | null => {
@@ -206,6 +235,7 @@ export const loadRun = async (deps: CompareDeps, runId: string): Promise<LoadedR
     meta,
     set,
     items: questions.items,
+    entries: key.entries,
     lines: mine,
     scored: scores.scored,
     outcomes: runOutcomes({ items: questions.items, lines: mine, scored: scores.scored }),
@@ -229,7 +259,66 @@ export const loadPair = async (
 };
 
 /** One run's strict outcomes; refuses unsettled `human` units and stray marks. */
+/** Each item's repeats in a run, and whether any line was skipped. */
+const repeatsOf = (run: LoadedRun): ReadonlyMap<string, string> =>
+  new Map(
+    run.items.map((item) => [
+      item.id,
+      run.lines
+        .filter((line) => line.item_id === item.id)
+        .map((line) => line.repeat)
+        .toSorted((x, y) => x - y)
+        .join(","),
+    ]),
+  );
+
+/**
+ * A strict comparison runs on every item: both runs must hold each item of
+ * the set, the same repeats of it, and no skipped line. Otherwise a run that
+ * stopped early could lose its hard items.
+ */
+const requireComplete = (a: LoadedRun, b: LoadedRun): void => {
+  for (const run of [a, b]) {
+    const skipped = run.lines.filter((line) => line.skipped !== null).length;
+    if (skipped > 0) {
+      throw new ReportError(
+        "STRICT_INCOMPLETE",
+        `${run.meta.run_id}: ${skipped} lines were skipped; a strict comparison needs every item answered`,
+      );
+    }
+    const missing = [...repeatsOf(run)].filter(([, repeats]) => repeats === "").length;
+    if (missing > 0) {
+      throw new ReportError(
+        "STRICT_INCOMPLETE",
+        `${run.meta.run_id}: ${missing} items of the set have no line`,
+      );
+    }
+  }
+  const left = repeatsOf(a);
+  const right = repeatsOf(b);
+  const uneven = [...left].filter(
+    ([item, repeats]) => right.get(item) !== repeats,
+  ).length;
+  if (uneven > 0) {
+    throw new ReportError(
+      "STRICT_INCOMPLETE",
+      `${a.meta.run_id} and ${b.meta.run_id}: ${uneven} items have different repeats`,
+    );
+  }
+};
+
 const strictOf = (run: LoadedRun, marks: readonly Mark[]) => {
+  const mine = marks.filter((mark) => mark.run_id === run.meta.run_id);
+  const stale = mine.filter(
+    (mark) =>
+      mark.answer_sha256 !== answerSha256(unitAnswer(run, mark.item_id, mark.repeat)),
+  ).length;
+  if (stale > 0) {
+    throw new ReportError(
+      "MARK_STALE",
+      `${run.meta.run_id}: ${stale} marks were settled on an answer that has changed since`,
+    );
+  }
   const result = strictOutcomes(run.outcomes, marksFor(marks, run.meta.run_id));
   if (result.unsettled.length > 0) {
     throw new ReportError(
@@ -262,6 +351,7 @@ export const comparePair = async (
   strict: Readonly<{ marks: readonly Mark[] }> | null = null,
 ): Promise<PairResult> => {
   const [a, b] = await loadPair(deps, runA, runB);
+  if (strict !== null) requireComplete(a, b);
   const left = strict === null ? a.outcomes : strictOf(a, strict.marks);
   const right = strict === null ? b.outcomes : strictOf(b, strict.marks);
   const primary = strict === null ? null : STRICT_PRIMARY;

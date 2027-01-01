@@ -662,20 +662,27 @@ bun run eval:compare -- <run-a> <run-b> --strict --marks <dir>/marks.json
 ```
 
 A claim that one model beats another (B2's test half, for one) uses
-`--strict`, one pair only. Three things change, each fixed before the run:
+`--strict`, one pair only. It runs on every item: it refuses
+(`STRICT_INCOMPLETE`) unless both runs hold every item of the set, the
+same repeats of each, and no skipped line, so a run that stopped early
+cannot lose its hard items. Three things change, each fixed before the run:
 
 - An `error` or a timeout counts as not passed, for both sides alike,
   instead of leaving the pair out.
 - Every `human` unit of either run takes the pass or fail a person settled
   without knowing which model wrote it. `eval:marks export` writes those
   units to `to-mark.jsonl` in a random order, under random answer ids, with
-  the question, the answer and the scorer's reasons, and no run or model
-  name; which run each id is stays in `map.json`, which the person marking
-  does not open. They fill in `"score": "pass"` or `"fail"` on each line,
+  the question, what the item expects (its host fields and every keyed
+  value with unit and tolerance, the same for both models), the answer and
+  the scorer's reasons, and no run or model name; which run each id is,
+  with the sha256 of the answer shown, stays in `map.json`, which the
+  person marking does not open. Export refuses a folder that already holds
+  either file (`MARKS_EXIST`), so a second export cannot wipe marks. They fill in `"score": "pass"` or `"fail"` on each line,
   and `eval:marks import` joins the two into `marks.json`. The comparison
   refuses while any `human` unit has no mark (`STRICT_UNSETTLED`), and when
   a mark names a unit the scorer decided itself (`MARK_NOT_HUMAN`): a mark
-  never overrides an automatic pass or fail. So no pair is left out for
+  never overrides an automatic pass or fail. A mark settled on an answer
+  that has changed since is refused too (`MARK_STALE`). So no pair is left out for
   being hard to read, which would favour the model that is harder to read.
 - Correctness is the main criterion, named in advance: its p is not
   adjusted, and Holm runs across the other criteria only. The family

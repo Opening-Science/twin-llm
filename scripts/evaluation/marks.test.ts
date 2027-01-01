@@ -11,12 +11,14 @@ const MAP: MapFile = {
       item_id: "Q-S1-01",
       repeat: 1,
       criterion: "correctness",
+      answer_sha256: "a".repeat(64),
     },
     bbbbbbbbbbbb: {
       run_id: "run-b",
       item_id: "Q-S1-01",
       repeat: null,
       criterion: "consistency",
+      answer_sha256: "b".repeat(64),
     },
   },
 };
@@ -29,6 +31,13 @@ const toMark = (
   answer_id: answerId,
   criterion,
   question: "q",
+  expected: {
+    answer_class: "analytics",
+    sufficient_data: true,
+    abstained: false,
+    next_step: "none",
+    key: [],
+  },
   answer: "a",
   why: [],
   score,
@@ -53,6 +62,7 @@ describe("importMarks", () => {
           repeat: null,
           criterion: "consistency",
           score: "fail",
+          answer_sha256: "b".repeat(64),
         },
         {
           run_id: "run-a",
@@ -60,6 +70,7 @@ describe("importMarks", () => {
           repeat: 1,
           criterion: "correctness",
           score: "pass",
+          answer_sha256: "a".repeat(64),
         },
       ],
     });
