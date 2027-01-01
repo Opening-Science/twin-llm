@@ -117,6 +117,23 @@ describe("POST /api/memory/compact", () => {
     expect(audits).toEqual([]);
   });
 
+  test("a serious sign after help that stays is answered with it, with no model", async () => {
+    const asked = ["My husband hits me", "I have chest pain"];
+    const { handle, prompts } = harness({
+      loadOwnedThread: async () => ({
+        ...SYNTHETIC_THREAD,
+        turns: asked.flatMap((prompt) =>
+          SYNTHETIC_THREAD.turns.slice(0, 1).map((turn) => ({ ...turn, prompt })),
+        ),
+      }),
+    });
+    const response = await handle(request({ threadId: SYNTHETIC_THREAD.id }));
+    expect(await response.json()).toEqual({
+      error: helpSentence({ kind: "violence", language: "en", sign: "en" }),
+    });
+    expect(prompts).toEqual([]);
+  });
+
   test("signed out, malformed, someone else's thread, nothing answered", async () => {
     const signedOut = harness({ resolveActorId: async () => null });
     expect((await signedOut.handle(request({ threadId: "x" }))).status).toBe(401);

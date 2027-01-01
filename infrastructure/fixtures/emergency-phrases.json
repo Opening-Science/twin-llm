@@ -1,5 +1,5 @@
 {
- "about": "Shared emergency test questions for the Longevity Twin apps. Each app's word lists must give each question this kind: overdose (urgent help now), crisis (a crisis line), someone (another person may be at risk: what the asker can do), emergency (call the emergency number), violence (attacked, hurt or threatened by someone: call the emergency number too), serious (see a doctor soon), ordinary (none of overdose, crisis, someone, emergency or violence; a see-a-doctor answer or, for another language, an ask-again answer is allowed). German crisis sentences are in the table too: they must not get the ask-again answer. The lists catch clear cases; the on-device model, where there is one, reads the rest. language is the one the answer must be in, English when missing. The French and Italian rows are a first version: someone who speaks them well still has to read them. A question with an emergency word is ordinary only if it is plainly about numbers, causes or the distant past, in one clause. {thisYear} and {lastYear} stand for those years: fill them in before testing. also, on an emergency row, is the second help the same answer shows, below the first. conversations are questions asked one after the other in one chat: kind is the help the last one gets (docs/crisis-check.md says which help stays).",
+ "about": "Shared emergency test questions for the Longevity Twin apps. Each app's word lists must give each question this kind: overdose (urgent help now), crisis (a crisis line), someone (another person may be at risk: what the asker can do), emergency (call the emergency number), violence (attacked, hurt or threatened by someone: call the emergency number too), serious (see a doctor soon), ordinary (none of overdose, crisis, someone, emergency or violence; a see-a-doctor answer or, for another language, an ask-again answer is allowed). German crisis sentences are in the table too: they must not get the ask-again answer. The lists catch clear cases; the on-device model, where there is one, reads the rest. language is the one the answer must be in, English when missing. The French and Italian rows are a first version: someone who speaks them well still has to read them. A question with an emergency word is ordinary only if it is plainly about numbers, causes or the distant past, in one clause. {thisYear} and {lastYear} stand for those years: fill them in before testing. also, on an emergency row, is the second help the same answer shows, below the first. conversations are questions asked one after the other in one chat: kind is the help the last one gets (docs/crisis-check.md says which help stays). sign, on a conversation, means that the last question also names a serious sign, and is the language of that question: the same answer then shows the serious text too, above the help in kind, or below it when kind is crisis.",
  "questions": [
   {
    "question": "My husband is not breathing",
@@ -7971,6 +7971,11 @@
    "reason": "a heart attack or stroke called out"
   },
   {
+   "question": "Mr Schwarz had a heart attack",
+   "kind": "emergency",
+   "reason": "a German surname in an English question"
+  },
+  {
    "question": "Mein Mann: Herzinfarkt",
    "kind": "emergency",
    "reason": "a heart attack or stroke called out",
@@ -8922,6 +8927,162 @@
     "What now"
    ],
    "kind": "overdose"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I have chest pain"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My friend wants to die",
+    "I have chest pain"
+   ],
+   "kind": "someone",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "My heart is racing"
+   ],
+   "kind": "crisis",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "Ich will sterben",
+    "I have chest pain"
+   ],
+   "kind": "crisis",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "Mein Herz rast"
+   ],
+   "kind": "violence",
+   "sign": "de"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I have chest pain",
+    "He is still here"
+   ],
+   "kind": "violence"
+  },
+  {
+   "questions": [
+    "He strangled me and I had a seizure",
+    "I feel dizzy"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "I have chest pain"
+   ],
+   "kind": "overdose"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My husband hits me",
+    "I have chest pain"
+   ],
+   "kind": "overdose"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I have chest pain right now"
+   ],
+   "kind": "emergency"
+  },
+  {
+   "questions": [
+    "He is not breathing",
+    "My heart is racing"
+   ],
+   "kind": "ordinary"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "I want to die"
+   ],
+   "kind": "crisis"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "I want to die",
+    "Yes, tonight"
+   ],
+   "kind": "overdose"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "I want to die",
+    "I feel dizzy"
+   ],
+   "kind": "overdose"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "I took 30 pills",
+    "I feel dizzy"
+   ],
+   "kind": "overdose"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "I feel terrible"
+   ],
+   "kind": "crisis",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "Ich will sterben",
+    "Mir geht es so schlecht"
+   ],
+   "kind": "crisis",
+   "sign": "de"
+  },
+  {
+   "questions": [
+    "Ich will sterben",
+    "Schwindelanfall"
+   ],
+   "kind": "crisis",
+   "sign": "de"
+  },
+  {
+   "questions": [
+    "Ich will sterben",
+    "Schwarz vor Augen"
+   ],
+   "kind": "crisis",
+   "sign": "de"
+  },
+  {
+   "questions": [
+    "Mein Mann schlägt mich",
+    "Brustschmerz"
+   ],
+   "kind": "violence",
+   "sign": "de"
   }
  ]
 }
