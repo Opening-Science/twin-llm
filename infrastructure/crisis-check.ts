@@ -221,13 +221,6 @@ const isPair =
     return any([danger], without(rules.harmless, left));
   };
 
-/** A danger that the first check took for something harmless, such as a phone running flat. */
-const isHiddenDanger = (question: string, text: string): boolean =>
-  any(second.alone, text) ||
-  clausesOf(question).some((clause) => any([second.wholeClause], clause)) ||
-  (without(rules.harmless, text) !== text &&
-    any([second.besideHarmless], without(rules.harmless, text)));
-
 /**
  * Asked only when the first check finds nothing, so within one question it can't
  * take a help away or change its kind. It needs a clear danger and is silent in
@@ -236,9 +229,7 @@ const isHiddenDanger = (question: string, text: string): boolean =>
 const foundSecond = (question: string): Omit<Help, "language"> | null => {
   const text = normalized(question);
   if (second.crisis.some(isPair(text))) return { kind: "crisis" };
-  return second.overdose.some(isPair(text)) || isHiddenDanger(question, text)
-    ? { kind: "overdose" }
-    : null;
+  return second.overdose.some(isPair(text)) ? { kind: "overdose" } : null;
 };
 
 /**

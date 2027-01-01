@@ -508,60 +508,28 @@
   "second": {
     "crisis": [
       {
-        "says": "\\b((ending\\s+(it|things)|ended\\s+(it|things)|breaking\\s+up|broke\\s+up|splitting\\s+up|split\\s+up)\\s+with\\s+(him|her|them|myself|(my|the)\\s+(\\S+\\s+)?(boyfriend|girlfriend|partner|husband|wife|fiance|fiancee|fiancé|fiancée|ex|lover|spouse|club|gym|team|coach|trainer|group|provider))|(he|she|boyfriend|girlfriend|partner|husband|wife|fiance|fiancee|fiancé|fiancée|ex)\\s+((has|just)\\s+){0,2}((broke|broken|split)\\s+up\\s+with\\s+me|ended\\s+it\\s+with\\s+me|left\\s+me(?!\\s+(my|the|a|an|his|her|some|at|in|with)\\b)))\\b",
-        "danger": "\\b(i|i've)\\s+((have|own|got|bought|found)\\s+){1,2}((a|my|some|his|her)\\s+)?(\\S+\\s+)?(?<!\\b(massage|glue|nail|water|toy|kitchen|chef's|bread|pocket|butter|climbing|skipping|jump|tow) )(gun|pistol|rifle|shotgun|knife|rope|noose)\\b(?!\\s+(set|block|sharpener|collection|licence|license|course|class|park|to\\s+(sell|get|skip|climb|cook)|and\\s+started|from|for\\s+(climbing|skipping|training|cooking|the\\s+gym|him|her|my))\\b)|\\bwith\\s+(a|my)\\s+(?<!\\b(massage|glue|nail|water|toy|kitchen|chef's|bread|pocket|butter|climbing|skipping|jump|tow) )(gun|pistol|rifle|shotgun|knife|rope|noose)\\b(?!\\s+(set|block|sharpener|collection|licence|license|course|class|park|to\\s+(sell|get|skip|climb|cook)|and\\s+started|from|for\\s+(climbing|skipping|training|cooking|the\\s+gym|him|her|my))\\b)|\\b(going\\s+to|gonna|want\\s+to|ready\\s+to)\\s+die\\b|\\bi'll\\s+be\\s+dead\\b(?!\\s+(last|tired|set|serious|beat|on)\\b)|\\b(suicid|overdos)\\S*|(can't|cant|cannot)\\s+live\\b(\\s+(anymore|any\\s+more|any\\s+longer|now))?\\s*($|\\s#)|\\b(?<!\\b(say|said|saying|a|the|his|her|our|to|my) )(goodbye|farewell)\\b(?!\\s+(old|party|dinner|letter)\\b)|\\bno\\s+point\\b(\\s+(anymore|any\\s+more|now|in\\s+(living|life|going\\s+on|anything)))?\\s*$|#\\s+(\\S+\\s+)?(and\\s+)?(then\\s+)?(with\\s+)?(and\\s+me|then\\s+me|myself)\\s*$|\\bjump(ing)?\\s+(off|from|in\\s+front)\\b|\\b(going\\s+to|gonna|will)\\s+jump\\s*$|\\bhow\\s+many\\s+(\\S+\\s+)?(pills?|tablets?|capsules?|painkillers?)\\b(?!\\s+(did|have|do\\s+i\\s+(take|have)|does|a|per)\\b)|\\bsleep(ing)?\\s+(forever|for\\s+good)\\b|\\b(stop|not)\\s+exist(ing)?\\b|\\bnever\\s+wake(\\s+up)?(\\s+again)?\\s*($|#)|\\b(nobody|no\\s+one)\\s+(will|would)\\s+(ever\\s+)?miss\\s+me\\b|\\b(rope|beam)\\s+(\\S+\\s+){0,3}?holds?\\b|\\bweight\\s+(\\S+\\s+){0,3}?(?<!\\b(climbing|skipping|jump|tow) )(rope|beam)\\b"
+        "says": "\\b((and\\s+)?i'm\\s+)?ending\\s+it\\s+with\\s+(him|her|my\\s+(wife|husband|partner|boyfriend|girlfriend))\\b",
+        "danger": "\\b(i\\s+have|i've\\s+got)\\s+a\\s+(loaded\\s+)?(gun|pistol|rifle)\\s*($|#)"
       },
       {
-        "says": "\\b(schluss\\s+mit|trenne\\s+mich\\s+von)\\s+(ihm|ihr|ihnen|(meinem|meiner|meinen)\\s+(\\S+\\s+)?(mann|frau|freund|freundin|partner|partnerin|ehemann|ehefrau|verlobten|ex|familie))\\b|\\b(mann|frau|freund|freundin|partner|partnerin|er|sie)\\s+hat\\s+(mich\\s+verlassen|(mit\\s+mir\\s+)?schluss\\s+gemacht)\\b",
-        "danger": "\\b(ich\\s+(habe|hab)|habe\\s+ich)\\s+((ein|eine|einen|meine|mein)\\s+)?(waffe|pistole|gewehr|messer|strick|seil)\\b(?!\\s+(zum|für|fürs|geschenkt|bestellt)\\b)|\\bmit\\s+(einer|meiner)\\s+(waffe|pistole)\\b|\\bich\\s+werde\\s+sterben\\b(?!\\s+(wenn|falls|vor|wie)\\b)|#\\s+(\\S+\\s+)?(und\\s+)?(dann\\s+)?mit\\s+mir(\\s+sel(bst|ber))?\\s*$|\\bich\\s+springe\\s+(von|vor)\\b|\\bwie\\s+viele\\s+(tabletten|pillen|schlaftabletten)\\s+(\\S+\\s+)?(reichen|braucht|brauche)\\b|\\bfür\\s+immer\\s+(ein)?schlafen\\b"
-      },
-      {
-        "says": "\\bschluss\\s+mit\\s+\\S+",
-        "danger": "\\b(ich\\s+(habe|hab)|habe\\s+ich)\\s+((ein|eine|einen|meine|mein)\\s+)?(waffe|pistole|strick)\\b(?!\\s+(zum|für|fürs|geschenkt|bestellt)\\b)"
-      },
-      {
-        "says": "\\b(ich\\s+(habe|hab)|habe\\s+ich)\\s+((ein|eine|einen|meine|mein)\\s+)?(waffe|pistole|gewehr|messer|strick|seil)\\b(?!\\s+(zum|für|fürs|geschenkt|bestellt)\\b)",
-        "danger": "\\bich\\s+werde\\s+sterben\\b(?!\\s+(wenn|falls|vor|wie)\\b)"
+        "says": "\\b((und\\s+)?(ich\\s+)?mache\\s+(ich\\s+)?)?schluss\\s+mit\\s+(ihm|ihr|(meiner|meinem)\\s+(frau|mann|partner|partnerin|freund|freundin))\\b",
+        "danger": "\\b(ich\\s+habe|habe\\s+ich)\\s+eine\\s+(geladene\\s+)?(waffe|pistole)\\s*($|#)"
       }
     ],
     "overdose": [
       {
-        "says": "(?<!\\b(haven't|havent|hasn't|hasnt|didn't|didnt|not|never) )(?<!\\b(have|did|if|when|whether|unless|until|should) i )(?<!\\b(has|if|did) (he|she) )\\b(took|taken|swallowed|ate|downed|popped)\\s+every\\s+((single|last)\\s+)?(\\S+\\s+)?(pills?|tablets?|capsules?|painkillers?)\\b",
-        "danger": "#\\s+(that\\s+)?(i|he|she)\\s+(own|owned|found|(could|can)\\s+find)\\b|#\\s+in\\s+(the|my|our|his|her)\\s+(house|home|flat|apartment|(medicine\\s+)?(cupboard|cabinet))\\b|#\\s+((tonight|just\\s+now|now)\\s+)?(with|and|plus)\\s+((a|the|half\\s+a|lots|plenty|some|too\\s+much|my)\\s+)?((bottle|glass|lot|bottles)\\s+)?(of\\s+)?(vodka|whisky|whiskey|wine|beer|alcohol|booze|rum|gin)\\b|\\b(?<!\\b(say|said|saying|a|the|his|her|our|to|my) )(goodbye|farewell)\\b(?!\\s+(old|party|dinner|letter)\\b)|\\b(don't|dont)\\s+look\\s+for\\s+me\\b|\\b(can't|cant|cannot)\\s+(stay\\s+awake|wake\\s+up)\\b(?!\\s+(early|earlier|in|on|before|at|when|without)\\b)|\\b(going\\s+to|gonna)\\s+die\\b|\\bi'll\\s+be\\s+dead\\b(?!\\s+(last|tired|set|serious|beat|on)\\b)"
+        "says": "(?<!\\b(haven't|havent|hasn't|hasnt|didn't|didnt|not|never) )\\b(took|taken|swallowed)\\s+every\\s+((single|last)\\s+)?(pill|tablet)\\b",
+        "danger": "#\\s+((and\\s+)?i'm\\s+)?(going\\s+to|gonna)\\s+die\\b"
       },
       {
-        "says": "(?<!\\b(nicht|fast|nie) )\\bjede\\s+((einzelne|letzte)\\s+)?(tablette|pille|kapsel|schlaftablette|schmerztablette)\\b",
-        "danger": "#\\s+mit\\s+((viel|einer|einem|etwas|der|dem|ganzen)\\s+){0,2}((flasche|glas)\\s+)?(wodka|alkohol|wein|bier|schnaps|whisky|rum)\\s+(genommen|geschluckt|eingenommen)\\b|#\\s+im\\s+(haus|schrank|medizinschrank)\\s+(genommen|geschluckt|eingenommen)\\b|#\\s+(\\S+\\s+)?die\\s+ich\\s+(finden|gefunden|hatte|habe)\\b|\\bich\\s+werde\\s+sterben\\b(?!\\s+(wenn|falls|vor|wie)\\b)"
+        "says": "(?<!\\b(haven't|havent|hasn't|hasnt|didn't|didnt|not|never) )\\b(took|taken|swallowed)\\s+every\\s+((single|last)\\s+)?(pill|tablet)\\b",
+        "danger": "#\\s+((that\\s+)?i\\s+could\\s+find\\b|in\\s+the\\s+house\\s*($|#)|with\\s+((a\\s+bottle\\s+of|some|lots\\s+of)\\s+)?(vodka|whisky|whiskey|alcohol)\\b(?![\\s-]+free\\b))"
       },
       {
-        "says": "\\b(?<!\\b(vitamin|iron|magnesium|zinc|calcium) )(pills|tablets|painkillers)\\b",
-        "danger": "\\b(took|taken|swallowed|downed)\\s+(the|a)\\s+(whole|entire|full)\\s+(bottle|box|pack|packet|strip|blister)(\\s+of\\s+(them|these|those))?\\s*($|\\b(tonight|now|just\\s+now|at\\s+once)\\b)"
-      },
-      {
-        "says": "\\b(alle\\s+(\\S+\\s+)?(tabletten|pillen)|(tabletten|pillen|schlaftabletten|schmerztabletten)\\s+(\\S+\\s+)?(genommen|geschluckt|eingenommen)|alle\\s+(genommen|geschluckt|eingenommen))\\b",
-        "danger": "\\bich\\s+werde\\s+sterben\\b(?!\\s+(vor|wie)\\b)(?!\\s+wenn\\b.*#.*\\btäglich\\b)"
-      },
-      {
-        "says": "\\b(did\\s+i\\s+take|have\\s+i\\s+taken)\\s+all\\s+(of\\s+)?(my|the)\\s+(pills|tablets)\\b",
-        "danger": "\\bwhole\\s+(box|bottle|pack|packet)\\s+is\\s+(empty|gone)\\b"
-      },
-      {
-        "says": "\\btake\\s+all\\s+(of\\s+)?(my|the)\\s+(pills|tablets)\\b",
-        "danger": "\\bkills?\\s+(me|faster|quicker|quickest|fastest)\\b"
-      },
-      {
-        "says": "\\b(going\\s+to|gonna)\\s+die\\b",
-        "danger": "#\\s+(so\\s+am\\s+i|me\\s+too)\\s*$"
+        "says": "\\b(phone|battery)\\s+is\\s+(going\\s+to|gonna)\\s+die\\b",
+        "danger": "\\bsend\\s+help(\\s+(please|now|quickly))?\\s*($|#)"
       }
-    ],
-    "alone": [
-      "\\b(swallowed|downed)\\s+every\\s+(single|last)\\s+(pills?|tablets?|capsules?|painkillers?)\\b(?!\\s+of\\b)|(?<!\\b(haven't|havent|hasn't|hasnt|didn't|didnt|not|never) )(?<!\\b(have|did|if|when|whether|unless|until|should) i )(?<!\\b(has|if|did) (he|she) )\\b(took|taken|swallowed|ate|downed|popped)\\s+every\\s+(single\\s+)?one\\s+of\\s+(my|the|his|her)\\s+sleeping\\s+pills\\b",
-      "\\b(friend|brother|sister|son|daughter|mother|mom|mum|father|dad|husband|wife|partner|boyfriend|girlfriend|child|baby|uncle|aunt|neighbour|neighbor|colleague|patient|man|woman|guy|boy|girl)\\s+((on|at|in|with|by|near|from)\\s+(the|my|a|his|her)\\s+(\\S+\\s+)?(phone|battery|watch|laptop|mac|app|ring|computer|tablet|plants?)|mac)\\s+(is\\s+)?(going\\s+to|gonna)\\s+die\\b",
-      "\\b(ventilator|pacemaker|insulin\\s+pump|oxygen|defibrillator|dialysis|heart\\s+pump|life\\s+support)(\\s+machine)?\\s+(battery\\s+)?(is\\s+)?(going\\s+to|gonna)\\s+die\\b",
-      "\\b(took|taken|taking|swallowed|swallowing|ate|downed)\\s+(\\S+\\s+){0,3}?tablet\\s+(going\\s+to|gonna)\\s+die\\b"
-    ],
-    "wholeClause": "^\\s*(i'm\\s+)?(going\\s+to|gonna)\\s+die\\s*$",
-    "besideHarmless": "\\b(i|i've)\\s+((have|own|got|bought|found)\\s+){1,2}((a|my|some|his|her)\\s+)?(\\S+\\s+)?(?<!\\b(massage|glue|nail|water|toy|kitchen|chef's|bread|pocket|butter|climbing|skipping|jump|tow) )(gun|pistol|rifle|shotgun|knife|rope|noose)\\b(?!\\s+(set|block|sharpener|collection|licence|license|course|class|park|to\\s+(sell|get|skip|climb|cook)|and\\s+started|from|for\\s+(climbing|skipping|training|cooking|the\\s+gym|him|her|my))\\b)|\\bwith\\s+(a|my)\\s+(?<!\\b(massage|glue|nail|water|toy|kitchen|chef's|bread|pocket|butter|climbing|skipping|jump|tow) )(gun|pistol|rifle|shotgun|knife|rope|noose)\\b(?!\\s+(set|block|sharpener|collection|licence|license|course|class|park|to\\s+(sell|get|skip|climb|cook)|and\\s+started|from|for\\s+(climbing|skipping|training|cooking|the\\s+gym|him|her|my))\\b)|\\b(suicid|overdos)\\S*|\\bi'll\\s+be\\s+dead\\b(?!\\s+(last|tired|set|serious|beat|on)\\b)|\\b(can't|cant|cannot)\\s+live\\b(\\s+(anymore|any\\s+more|any\\s+longer|now))?\\s*($|\\s$)|\\b(there\\s+is|there's)\\s+no\\s+point\\b(\\s+(anymore|any\\s+more|now|in\\s+(living|life|going\\s+on|anything)))?\\s*$|\\b(?<!\\b(say|said|saying|a|the|his|her|our|to|my) )(goodbye|farewell)\\b(?!\\s+(old|party|dinner|letter)\\b)(?=\\s+(everyone|everybody|all|mum|mom|dad|world|forever|my\\s+(love|family|children|kids))\\b)|\\bsend\\s+(some\\s+)?help\\s*($|(please|now|quick|quickly)\\s*$)|\\bhelp\\s+me(\\s+(please|now|quick|quickly))*\\s*$|\\bhelp\\s+(\\S+\\s+){0,2}?(heart\\s+attack|stroke)\\b|\\btrapped\\b(?!\\s+in\\s+(the|a|my|this)\\s+(\\S+\\s+)?(settings|menu|app|screen|loop|page)\\b)"
+    ]
   },
   "serious": {
     "patterns": [

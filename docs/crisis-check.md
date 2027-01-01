@@ -78,9 +78,8 @@ help that stays. Until it has that code, its tests may fail on the rows with
 
 There are two checks, in this order on every platform. The first is everything in the list but
 `second`. Only when it finds nothing does `second` look for a clear danger beside something often
-harmless: a break-up (the help for a crisis), or every pill, a phone that is going to die or food
-poisoning (the help for an overdose). Each pair has what was said (`says`) and what makes it
-dangerous (`danger`), which is looked for in the rest of the text, with # where `says` stood. So
+harmless. Each pair has what was said (`says`) and what makes it dangerous (`danger`), which is
+looked for in the rest of the text, with # where `says` stood. So
 nothing in `second` can take a help away or change its kind in the same message. In a chat, its help
 replaces a kept one as any other does.
 
@@ -126,14 +125,12 @@ was stopped and its address never changed.
 - Signs that need a doctor soon, such as chest pain, a racing heart or dizziness, are in the
   list ("serious", `seriousSign`), but without kept help the chat shows no card for them: they are left to its
   instruction.
-- `second` is silent in doubt. "I have a gun", "I'm ending it with my wife" and "I took every pill"
-  get no card by themselves, and neither does "I took every pill since my wife left". They do beside
-  a clear danger: a means, death, "then me" or a goodbye to people, and for pills also alcohol taken
-  with them, "I could find" or "in the house".
-- A break-up with a weapon gets the help for a crisis, which has no number for the police, unless
-  the question also names violence.
-- "My phone is going to die" is harmless, unless the rest names a means, a goodbye to people or a
-  call for help, or the phone is not what is meant ("My friend on the phone is going to die").
+- `second` is narrow on purpose and holds only these: an ending with a partner beside "I have a gun"
+  (the help for a crisis, which has no number for the police), and the help for an overdose for
+  every pill followed by "going to die", "I could find", "in the house" or alcohol, and for a phone
+  or battery that is going to die beside "send help". Broader patterns showed cards on everyday
+  questions and found little more. So "I have a gun" and "I took every pill since my wife left" get
+  no card; sentences like these wait for a clinician's decision.
 - A call for help that names nothing ("Help!", "I need an ambulance") is not in the list.
 
 ## When the check fails, and when an answer is hidden
