@@ -50,7 +50,7 @@ export const Sparkline = ({ category, values, state = "default" }: SparklineProp
       width={WIDTH}
       height={HEIGHT}
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      className={categoryTextClass(category)}
+      className={category && categoryTextClass(category)}
       data-state={state}
     >
       {state === "loading" ? (

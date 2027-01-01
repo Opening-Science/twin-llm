@@ -141,7 +141,7 @@ describe("the demo cohort choice (#477)", () => {
 });
 
 describe("the purpose step's data-mode sentence", () => {
-  const note = "This server runs on synthetic data.";
+  const note = "This TwinLLM uses synthetic data.";
   test("is left out in the Mac app when there are no demo people", () => {
     expect(purposeNote(note, { demo: false, appMode: true })).toBe("");
   });

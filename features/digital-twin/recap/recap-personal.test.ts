@@ -20,6 +20,7 @@ import {
   type SleepPeriod,
   type Workout,
 } from "./recap-personal";
+import { ouraSleepPeriods } from "./recap-personal-history";
 
 /**
  * Every fixture here is a small made-up provider record run through the same
@@ -39,7 +40,8 @@ type OuraSleep = Readonly<{
   type: OuraSleepRecord["type"];
   start: string;
   end: string;
-  sleepSeconds: number;
+  /** Null when Oura sent no total for it. */
+  sleepSeconds: number | null;
   hrv: number;
   lowest: number;
 }>;
@@ -82,7 +84,7 @@ const ouraActivity = (steps: number): OuraTypedData => ({
   },
 });
 
-const oura = (sleeps: readonly OuraSleep[], steps?: number): DayObservation[] => {
+const ouraBundle = (sleeps: readonly OuraSleep[], steps?: number) => {
   const data: OuraTypedData[] = [
     {
       type: "sleep",
@@ -102,13 +104,19 @@ const oura = (sleeps: readonly OuraSleep[], steps?: number): DayObservation[] =>
     },
     ...(steps === undefined ? [] : [ouraActivity(steps)]),
   ];
-  const bundle = buildOuraFhirBundle(
+  return buildOuraFhirBundle(
     data,
     { types: ["sleep", "daily_activity"], start_date: DAY, end_date: DAY },
     META,
   );
-  return connectedDayObservations(bundle, "Oura", DAY, ZONE);
 };
+
+const oura = (sleeps: readonly OuraSleep[], steps?: number): DayObservation[] =>
+  connectedDayObservations(ouraBundle(sleeps, steps), "Oura", DAY, ZONE);
+
+/** The day as the Recap's reader builds it: readings and periods from one bundle. */
+const synced = (sleeps: readonly OuraSleep[]) =>
+  one(oura(sleeps), ouraSleepPeriods(ouraBundle(sleeps), ZONE));
 
 const ouraPeriod = (sleep: OuraSleep): SleepPeriod => ({
   device: "Oura",
@@ -262,6 +270,92 @@ describe("personal recap days", () => {
       bedtime: 340,
       wake: 430,
     });
+  });
+
+  test("a day with only a nap has no night, with or without its period", () => {
+    const empty = {
+      sleepMinutes: null,
+      hrvMs: null,
+      restingHr: null,
+      bedtime: null,
+      wake: null,
+    };
+    expect(one(oura([NAP]), [ouraPeriod(NAP)]).day).toMatchObject(empty);
+    expect(one(oura([NAP])).day).toMatchObject(empty);
+    // Oura's word goes first, even for a nap late in the evening.
+    const evening: OuraSleep = {
+      ...NAP,
+      start: "2026-11-02T21:00:00+01:00",
+      end: "2026-11-02T21:40:00+01:00",
+    };
+    const marked = { ...ouraPeriod(evening), nap: true as const };
+    expect(one(oura([evening]), [marked]).day).toMatchObject(empty);
+  });
+
+  test("a deleted sleep never replaces the night, however long", () => {
+    const deleted: OuraSleep = {
+      ...NIGHT,
+      id: "sleep-synthetic-deleted",
+      type: "deleted",
+      start: "2026-11-01T22:30:00+01:00",
+      end: "2026-11-02T07:30:00+01:00",
+      sleepSeconds: 30_000,
+      hrv: 30,
+      lowest: 80,
+    };
+    const night = {
+      sleepMinutes: 441,
+      hrvMs: 49,
+      restingHr: 51,
+      bedtime: 340,
+      wake: 430,
+    };
+    expect(synced([NIGHT, deleted]).day).toMatchObject(night);
+    expect(synced([deleted, NIGHT]).day).toMatchObject(night);
+  });
+
+  test("a nap without a total gives no HRV or heart rate either", () => {
+    expect(synced([{ ...NAP, sleepSeconds: null }]).day).toMatchObject({
+      sleepMinutes: null,
+      hrvMs: null,
+      restingHr: null,
+      bedtime: null,
+    });
+  });
+
+  test("an evening nap never fills in for a night without a total", () => {
+    const evening: OuraSleep = {
+      ...NAP,
+      start: "2026-11-02T21:00:00+01:00",
+      end: "2026-11-02T21:40:00+01:00",
+    };
+    expect(synced([{ ...NIGHT, sleepSeconds: null }, evening]).day).toMatchObject({
+      sleepMinutes: null,
+      hrvMs: 49,
+      restingHr: 51,
+      bedtime: 340,
+    });
+  });
+
+  test("an Oura nap leaves the night to the next device", () => {
+    const whoopNight: SleepPeriod = { ...ouraPeriod(NIGHT), device: "WHOOP" };
+    const day = one([...oura([NAP]), ...whoop()], [ouraPeriod(NAP), whoopNight]);
+    expect(day.day).toMatchObject({ hrvMs: 61, restingHr: 58, bedtime: 340 });
+    expect(day.sources).toMatchObject({ hrv: "WHOOP", heart: "WHOOP", rhythm: "WHOOP" });
+  });
+
+  test("a long sleep by day counts, and so does a short imported total", () => {
+    const byDay: OuraSleep = {
+      ...NIGHT,
+      start: "2026-11-02T09:30:00+01:00",
+      end: "2026-11-02T16:00:00+01:00",
+      sleepSeconds: 21_600,
+    };
+    expect(one(oura([byDay]), [ouraPeriod(byDay)]).day).toMatchObject({
+      sleepMinutes: 360,
+      bedtime: 930,
+    });
+    expect(one(importedSleep(150)).day.sleepMinutes).toBe(150);
   });
 
   test("sleep, HRV and bedtime describe the same sleep: the longest period", () => {

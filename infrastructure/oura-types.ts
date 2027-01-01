@@ -14,6 +14,11 @@ export type OuraMetric = Readonly<{
   value: string | number;
   date?: string;
   unit?: string;
+  /**
+   * This sleep is the day's night, not a nap. Snapshots synced before it was
+   * added have none, and there a day with only a nap is keyed like a night.
+   */
+  night?: true;
   /** Why this reading was used over another source's for the same day (#464). */
   sourceRule?: SourceRuleNote;
 }>;

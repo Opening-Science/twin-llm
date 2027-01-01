@@ -321,7 +321,12 @@ export type LabResultCardProps = Base &
   }>;
 
 /** C19: a tiny line beside a compact row's number; a picture only. */
-export type SparklineProps = Base & Readonly<{ values: readonly (number | null)[] }>;
+export type SparklineProps = Readonly<{
+  /** Left out, the line takes the colour of the text around it, such as a tile's own. */
+  category?: Category;
+  state?: ChartState;
+  values: readonly (number | null)[];
+}>;
 
 /** One day of a C20 trend, written for a reader: "Sat 7 Nov" and "54 bpm", or null without a reading. */
 export type TrendDay = Readonly<{
