@@ -7805,6 +7805,30 @@
    "kind": "ordinary",
    "reason": "close to a crisis sentence, but an everyday one",
    "language": "de"
+  },
+  {
+   "question": "Mein Mann kann nicht mehr und will mich umbringen",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Meine Tochter kann nicht mehr und will nicht mehr leben",
+   "kind": "someone",
+   "reason": "someone else named after the asker",
+   "language": "de"
+  },
+  {
+   "question": "Ich kann nicht mehr und will mich heute umbringen",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
+  },
+  {
+   "question": "Kann nicht mehr, will sterben",
+   "kind": "crisis",
+   "reason": "thoughts of suicide, with common words in between",
+   "language": "de"
   }
  ]
 }
