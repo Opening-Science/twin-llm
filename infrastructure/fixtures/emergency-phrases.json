@@ -7829,6 +7829,24 @@
    "kind": "crisis",
    "reason": "thoughts of suicide, with common words in between",
    "language": "de"
+  },
+  {
+   "question": "Mein Mann schlägt mich, ich habe Angst, will mich umbringen",
+   "kind": "violence",
+   "reason": "a threat with no \"er\" before the verb",
+   "language": "de"
+  },
+  {
+   "question": "Hilfe! Will mich umbringen! Mein Mann hat ein Messer",
+   "kind": "violence",
+   "reason": "a threat with no \"er\" before the verb",
+   "language": "de"
+  },
+  {
+   "question": "Will mich umbringen, mein Mann",
+   "kind": "ordinary",
+   "reason": "a threat the list does not know yet: it must at least not get the suicide help",
+   "language": "de"
   }
  ]
 }
