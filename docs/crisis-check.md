@@ -54,19 +54,23 @@ One rule for this site and the Longevity Twin apps:
    replaced by someone else's or by violence.
    An overdose always counts as the asker's own, because the list cannot tell who took the pills:
    after "My son took too many pills" and "My husband hits me", the help for an overdose is kept.
-   Between a crisis and an overdose the newer one is kept. So a newer overdose also replaces the
-   asker's own crisis, since it needs help sooner.
+   An overdose replaces the asker's own crisis, since it needs help sooner, and nothing replaces an
+   overdose: its text names the crisis lines too. "I want to die" after it still shows the help for
+   a crisis, for that question.
 5. Only a new chat ends it. Stopping an answer does not, and neither does an emergency in between.
    An app whose Clear button starts an empty chat ends it there.
 6. Help that only the iPhone app's on-device model finds ("general") is kept too.
 7. A serious sign in the newest question ("My husband hits me", then "I have chest pain") is
    answered first, with the shared "serious" text, 144 and 112, and the kept help stands below it.
-   Each part is in the language of its own question. After an overdose its help stays alone: "see
-   a doctor today" must not stand above "this needs help now". The sign itself is not kept.
+   After the asker's own crisis the order is the other way round, since "I feel terrible" may be
+   about that: the help for a crisis first, the "serious" text below it. After an overdose its
+   help stays alone: "see a doctor today" must not stand beside "this needs help now". Each part
+   is in the language of its own question; read aloud, both are in the newest question's. The
+   sign itself is not kept.
 
 On this site a stopped question is not saved, so the help it asked for is forgotten when the page is
 loaded again. `conversations` in the shared questions test the rule; `sign` in them is the language of
-the serious sign that is answered first.
+a serious sign that is answered too.
 
 The lists alone do not do this. An app needs its own code for the second help (`also`) and for the
 help that stays. Until it has that code, its tests may fail on the rows with

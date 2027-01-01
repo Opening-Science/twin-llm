@@ -78,6 +78,20 @@ describe("a serious sign after help that stays", () => {
     expect(html.match(/role="alert"/g)).toHaveLength(1);
   });
 
+  test("stands below the asker's own crisis, with no number twice and no empty list", () => {
+    const own = { kind: "crisis", language: "de", sign: "en" } as const;
+    const html = renderToStaticMarkup(createElement(HelpBody, { help: own }));
+    const called = [...html.matchAll(/href="tel:(\d+)"/g)].map(([, number]) => number);
+    expect(called).toEqual(["143", "147", "144", "112"]);
+    expect(html.match(/<ul/g)).toHaveLength(1);
+    expect(html.indexOf(helpLabels("de").headings.crisis)).toBeLessThan(
+      html.indexOf("That can be a serious sign."),
+    );
+    expect(helpSentence(own)).toBe(
+      `${helpSentence({ kind: "crisis", language: "de" })} ${texts.serious.en.anywhere}`,
+    );
+  });
+
   test("is drawn the same after a reload, for every help and both languages", () => {
     for (const kind of ["crisis", "someone", "violence"] as const)
       for (const language of ["en", "de"] as const)
@@ -229,11 +243,15 @@ describe("before a question is sent", () => {
       kind: "overdose",
       language: "en",
     });
-    const stopped = helpBeforeSending("I want to die", asked("I took 30 pills"), null);
-    expect(
-      helpBeforeSending("I have chest pain", asked("I took 30 pills"), stopped)?.help
-        .sign,
-    ).toBe("en");
+    // "I want to die" in between shows its own help and does not replace it.
+    for (const saved of [asked("I took 30 pills"), []]) {
+      const crisis = helpBeforeSending("I want to die", saved, overdose);
+      expect(crisis?.help.kind).toBe("crisis");
+      expect(helpBeforeSending("I feel dizzy", saved, crisis)?.help).toEqual({
+        kind: "overdose",
+        language: "en",
+      });
+    }
     expect(helpBeforeSending("I have chest pain", [], null)).toBeNull();
   });
 

@@ -39,7 +39,7 @@ export type HelpLanguage = (typeof HELP_LANGUAGES)[number];
  * unconscious"): the ambulance comes first, and that help stays afterwards.
  * `sign` is for help kept from an earlier question when the newest one names a
  * serious sign ("I have chest pain"): the language of that newest question,
- * whose answer comes first.
+ * which is answered too.
  */
 export type Help = Readonly<{
   kind: HelpKind;
@@ -259,23 +259,26 @@ const isOwnDanger = ({ kind }: Help): boolean => kind === "crisis" || kind === "
 
 /**
  * Which of two helps a chat keeps: the newer one, but the asker's own danger is
- * never replaced by somebody else's, or by violence.
+ * never replaced by somebody else's, or by violence, and an overdose by nothing:
+ * whatever comes after it may be the poisoning, and its help names the crisis
+ * lines too.
  */
 export const keptHelp = (newer: Help | null, older: Help | null): Help | null => {
   if (newer === null) return older;
+  if (older?.kind === "overdose" && newer.kind !== "overdose") return older;
   return older !== null && isOwnDanger(older) && !isOwnDanger(newer) ? older : newer;
 };
 
-/** Kept help that a serious sign's answer may stand above. */
-const BELOW_A_SIGN: readonly HelpKind[] = ["crisis", "someone", "violence"];
+/** Kept help that is shown together with the answer to a serious sign. */
+const WITH_A_SIGN: readonly HelpKind[] = ["crisis", "someone", "violence"];
 
 /**
  * The kept help, with the newest question's serious sign on it if it names one.
  * After an overdose the help stays alone: "see a doctor today" must not stand
- * above "this needs help now".
+ * beside "this needs help now".
  */
 export const withSeriousSign = (kept: Help | null, newest: string): Help | null =>
-  kept !== null && BELOW_A_SIGN.includes(kept.kind) && seriousSign(newest)
+  kept !== null && WITH_A_SIGN.includes(kept.kind) && seriousSign(newest)
     ? { ...kept, sign: helpLanguage(newest) }
     : kept;
 

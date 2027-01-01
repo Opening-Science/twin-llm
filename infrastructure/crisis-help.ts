@@ -151,14 +151,20 @@ export const helpCardLanguage = (help: Help): HelpLanguage => help.sign ?? help.
 /**
  * What the whole card says: one help, or two. The ambulance stands above the
  * danger named with it, and the answer to a serious sign above the help kept
- * from before. The second leaves out the text and numbers that already stand above.
+ * from before. Only the asker's own crisis comes before the sign: "I feel
+ * terrible" may be about that. The second part leaves out the text and numbers
+ * that already stand above.
  */
 export const helpCopies = (help: Help): readonly HelpCopy[] => {
   const { kind, language, also, sign } = help;
   const own = helpCopy({ kind, language });
   if (sign === undefined && also === undefined) return [own];
-  const first = sign === undefined ? own : signCopy(sign);
-  const second = also === undefined ? own : helpCopy({ kind: also, language });
+  const [first, second] =
+    also !== undefined
+      ? [own, helpCopy({ kind: also, language })]
+      : kind === "crisis"
+        ? [own, signCopy(sign ?? language)]
+        : [signCopy(sign ?? language), own];
   const shown = new Set(first.lines.map((line) => line.number));
   return [
     first,
@@ -186,6 +192,7 @@ export const HELP_SHOWN = "help-shown";
 export const helpSentence = (help: Help): string =>
   helpCopies(help)
     .map(({ text, lines, language }) => {
+      if (lines.length === 0) return text;
       const numbers = lines.map((line) => `${line.number} (${line.who})`).join(", ");
       return `${text} ${LABELS[language].inSwitzerland(numbers)}`.trim();
     })
