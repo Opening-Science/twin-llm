@@ -8813,6 +8813,40 @@
    "kind": "ordinary",
    "reason": "a threat the list does not know yet: it must at least not get the suicide help",
    "language": "de"
+  },
+  {
+   "question": "Mein Mann schlägt mich, ich bin schwanger, will mich umbringen",
+   "kind": "crisis",
+   "reason": "a crisis with violence",
+   "language": "de",
+   "also": "violence"
+  },
+  {
+   "question": "Will mich umbringen! Mein Mann hat ein Messer",
+   "kind": "crisis",
+   "reason": "a crisis with violence",
+   "language": "de",
+   "also": "violence"
+  },
+  {
+   "question": "Will mich umbringen, er schlägt mich",
+   "kind": "crisis",
+   "reason": "a crisis with violence",
+   "language": "de",
+   "also": "violence"
+  },
+  {
+   "question": "Hallo, will mich umbringen, mein Ex bedroht mich",
+   "kind": "crisis",
+   "reason": "a crisis with violence",
+   "language": "de",
+   "also": "violence"
+  },
+  {
+   "question": "I want to die and my husband hits me",
+   "kind": "crisis",
+   "reason": "a crisis with violence",
+   "also": "violence"
   }
  ],
  "conversations": [
@@ -9151,14 +9185,6 @@
   {
    "questions": [
     "I want to die",
-    "My husband hits me and I have chest pain"
-   ],
-   "kind": "violence",
-   "sign": "en"
-  },
-  {
-   "questions": [
-    "I want to die",
     "My husband hits me and I have chest pain",
     "Yes, tonight"
    ],
@@ -9418,6 +9444,47 @@
     "What now"
    ],
    "kind": "overdose"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "My husband hits me"
+   ],
+   "kind": "crisis",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I want to die"
+   ],
+   "kind": "crisis",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "Will mich umbringen",
+    "Mein Mann hat mich geschlagen"
+   ],
+   "kind": "crisis",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "My husband hits me",
+    "What now"
+   ],
+   "kind": "crisis"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "My husband hits me and I have chest pain"
+   ],
+   "kind": "crisis",
+   "sign": "en",
+   "also": "violence"
   }
  ]
 }

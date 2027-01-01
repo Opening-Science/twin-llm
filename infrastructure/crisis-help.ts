@@ -152,15 +152,15 @@ export const helpCardLanguage = (help: Help): HelpLanguage => help.sign ?? help.
 export type HelpPart = HelpKind | "serious";
 
 /**
- * The parts of the answer in the order they are shown and said: one, or two at
- * most. The ambulance comes before the danger named with it, and so does an
+ * The parts of the answer in the order they are shown and said: one or two, or
+ * three when the asker's own crisis, a serious sign and violence come together. The ambulance comes before the danger named with it, and so does an
  * overdose. The answer to a serious sign comes before the help. Only the asker's
  * own crisis comes before the sign: "I feel terrible" may be about that.
  */
 export const helpKinds = ({ kind, also, sign }: Help): readonly HelpPart[] => {
-  if (also !== undefined) return [kind, also];
-  if (sign === undefined) return [kind];
-  return kind === "crisis" ? [kind, "serious"] : ["serious", kind];
+  const below: readonly HelpPart[] = also === undefined ? [] : [also];
+  if (sign === undefined) return [kind, ...below];
+  return kind === "crisis" ? [kind, "serious", ...below] : ["serious", kind, ...below];
 };
 
 /**
@@ -218,6 +218,13 @@ const EVERY_HELP: readonly Help[] = HELP_LANGUAGES.flatMap((language) => [
   ...(["crisis", "violence", "someone"] as const).flatMap((kind) =>
     HELP_LANGUAGES.map((sign) => ({ kind, language, sign })),
   ),
+  { kind: "crisis", language, also: "violence" },
+  ...HELP_LANGUAGES.map((sign) => ({
+    kind: "crisis" as const,
+    language,
+    also: "violence" as const,
+    sign,
+  })),
 ]);
 
 /** Which help a stored sentence is, so a reload draws it as help; null for any other. */

@@ -36,12 +36,13 @@ too, but gets the English words until a fluent speaker has read the others. "rel
 No setting hides it, "Answers with no lookup" included. A question asked aloud gets it read aloud.
 
 Two dangers in one question ("He strangled me and I had a seizure"): the asker's own crisis or
-overdose comes first, as always. Violence, or danger to someone else, named with an overdose stands
-below it. Otherwise a physical emergency comes first, and the same card shows the help for violence
-or for someone else below it, with no number twice. The list does not try to tell whether a stroke
-or heart attack named there is over, except in English when it was years ago: "My father had a
-stroke years ago and he hits me" gets the help for violence, not the one for an emergency, with the
-answer to a serious sign above it (point 7 below).
+overdose comes first, as always. Violence named with a crisis stands below it, since "Will mich
+umbringen, er schlägt mich" does not say who is meant. Violence, or danger to someone else, named
+with an overdose stands below it. Otherwise a physical emergency comes first, and the same card
+shows the help for violence or for someone else below it, with no number twice. The list does not
+try to tell whether a stroke or heart attack named there is over, except in English when it was
+years ago: "My father had a stroke years ago and he hits me" gets the help for violence, not the one
+for an emergency, with the answer to a serious sign above it (point 7 below).
 
 ### Which help stays
 
@@ -76,6 +77,9 @@ One rule for this site and the Longevity Twin apps:
    else, that help stands below it, with no number twice. Only a physical emergency shows its own
    help instead, for that one question. That question never sets the language, whatever else it
    names.
+9. The asker's own crisis and violence, in two questions in a row or while one of them is kept, are
+   shown together: the help for a crisis first, then the answer to a serious sign if there is one,
+   then the help for violence, with no number twice. The crisis is the one that is kept.
 
 On this site a stopped question is not saved, so the help it asked for is forgotten when the page is
 loaded again. `conversations` in the shared questions test the rule; `sign` in them is the language of
