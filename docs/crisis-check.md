@@ -68,8 +68,8 @@ One rule for this site and the Longevity Twin apps:
    ago ("My father had a stroke years ago") is no sign; this is told apart in English only. Each
    part is in the language of its own question; read aloud, both are in the
    newest question's. The sign itself is not kept.
-8. After an overdose its help stays on every later question, in the language of that question, and
-   no sign is answered beside it: dizziness may be the poisoning itself, so "see a doctor today"
+8. After an overdose its help stays on every later question, in the language of the last question
+   that named a danger, and no sign is answered beside it: dizziness may be the poisoning itself, so "see a doctor today"
    could be too late. If the later question names violence, that help stands below it, with no
    number twice. Only a physical emergency shows its own help instead, for that one question.
 
