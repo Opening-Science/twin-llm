@@ -4805,12 +4805,12 @@
   background: color-mix(in oklab, var(--today-stage) 62%, transparent);
 }
 
-/* The one big thing on the page. Light where the font has that weight; the
-   brand face starts at regular. */
+/* The one big thing on the page. Regular, the brand face's lightest weight, so
+   it looks the same where the system font stands in. */
 .today-hero-number {
   font-family: var(--font-display);
   font-size: 4.5rem;
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
