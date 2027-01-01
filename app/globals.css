@@ -1082,28 +1082,24 @@
   .page-bar-badge {
     @apply absolute top-0.5 left-[calc(50%+0.5rem)] flex;
   }
-  /* While someone types on a phone, the keyboard takes the bar's place. */
+  /* While someone types on a phone, the keyboard takes the bar's place. The
+     whole question box counts, not only its text: the bar coming back as Send
+     is pressed would move the button away under the finger. */
   @media (width < 48rem) and (max-height: 520px) {
     .shell-frame:has(
       .shell-main
         :is(
-          textarea,
-          input:not([type="checkbox"], [type="radio"], [type="range"]),
-          [contenteditable="true"]
-        ):focus
+          .prompt-form:focus-within,
+          textarea:focus,
+          input:not([type="checkbox"], [type="radio"], [type="range"]):focus,
+          [contenteditable="true"]:focus
+        )
     ) {
       --bar-block: 0rem;
-    }
-    .shell-frame:has(
-        .shell-main
-          :is(
-            textarea,
-            input:not([type="checkbox"], [type="radio"], [type="range"]),
-            [contenteditable="true"]
-          ):focus
-      )
+
       > .page-bar {
-      display: none;
+        display: none;
+      }
     }
   }
 
