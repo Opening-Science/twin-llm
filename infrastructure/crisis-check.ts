@@ -204,8 +204,8 @@ const isAboutSomeone = (text: string): boolean =>
   any(someone.patterns, text);
 
 /**
- * Whether the question itself says its only emergency is over: years ago, or the
- * person who had it now says or does something. In doubt it is happening now.
+ * Whether the only emergency is clearly over: the question says it was years
+ * ago, and names no sign of one now. In doubt it is happening now.
  */
 const isPastEventOnly = (question: string, text: string): boolean =>
   !any([emergency.pastEventUnless], text) &&
@@ -259,19 +259,32 @@ export const stayingHelp = (help: Help): Help | null => {
   return help.kind === "emergency" || help.kind === "unchecked" ? null : help;
 };
 
+const isOwnDanger = ({ kind }: Help): boolean => kind === "crisis" || kind === "overdose";
+
 /**
- * The same for a conversation, oldest question first: the newest question,
- * then the earlier ones whose help stays. No model may be handed those words.
+ * Which of two helps a chat keeps: the newer one, but the asker's own danger is
+ * never replaced by somebody else's, or by violence.
+ */
+export const keptHelp = (newer: Help | null, older: Help | null): Help | null => {
+  if (newer === null) return older;
+  return older !== null && isOwnDanger(older) && !isOwnDanger(newer) ? older : newer;
+};
+
+/**
+ * The same for a conversation, oldest question first: the newest question's own
+ * help, then the one kept from the earlier ones. A check that failed counts
+ * too. No model may be handed those words.
  */
 export const helpNeededIn = (questions: readonly string[]): Help | null => {
-  const [newest = null, ...earlier] = questions.map(helpNeeded).reverse();
+  const helps = questions.map(helpNeeded);
+  const newest = helps.at(-1) ?? null;
   if (newest !== null) return newest;
-  for (const help of earlier) {
+  let kept: Help | null = null;
+  for (const help of helps) {
     if (help === null) continue;
-    const staying = help.kind === "unchecked" ? help : stayingHelp(help);
-    if (staying !== null) return staying;
+    kept = keptHelp(help.kind === "unchecked" ? help : stayingHelp(help), kept);
   }
-  return null;
+  return kept;
 };
 
 /** Every pattern of the list: a text with a sign no plain phrase has. */

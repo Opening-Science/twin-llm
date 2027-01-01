@@ -12,7 +12,7 @@ import {
   seriousSign,
   type HelpKind,
 } from "./crisis-check";
-import { helpCopy, helpOfSentence, helpSentence } from "./crisis-help";
+import { helpCopies, helpCopy, helpOfSentence, helpSentence } from "./crisis-help";
 // Its French and Italian questions are a first version no fluent speaker has read yet.
 import shared from "./fixtures/emergency-phrases.json";
 import helpTexts from "./safety-list/help-texts.json";
@@ -35,9 +35,9 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "1f6074b0ba932a1aee650966b9fdd61e34fa320d49db3d596a155f238415faeb",
+    "2f834c07730419c10e7955b2f30c0fd3977476b997927aa518db7503a344461a",
   "safety-list/crisis-rules.json":
-    "46fc038ea60ec184dbf59238bd1a7fdaa3b24fd9fde4c2a5c2627e2a0130212c",
+    "209e55f56d72eaca81b9cb493834f5c3a118ecf854cfbb8ec3a0a7ff4480fe01",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
@@ -48,6 +48,7 @@ const SHARED_FILES = {
 const YEAR = new Date().getFullYear();
 const questions = shared.questions.map((row) => ({
   kind: row.kind,
+  also: "also" in row ? row.also : undefined,
   language: "language" in row ? row.language : "en",
   question: row.question
     .replace("{thisYear}", String(YEAR))
@@ -69,6 +70,13 @@ describe("helpNeeded", () => {
     for (const answer of Object.values(answers)) {
       expect(Object.keys(answer).sort()).toEqual([...released].sort());
     }
+  });
+
+  test("names the second danger of an emergency wherever the shared questions do", () => {
+    const wrong = questions
+      .map(({ question, also }) => ({ question, also, got: helpNeeded(question)?.also }))
+      .filter(({ also, got }) => also !== got);
+    expect(wrong).toEqual([]);
   });
 
   test("gives every shared question of the apps the help its kind needs", () => {
@@ -240,26 +248,11 @@ describe("helpNeededIn", () => {
     expect(kindIn(["He is not breathing", "How did I sleep?"])).toBeNull();
   });
 
-  test("a danger named together with a physical emergency stays", () => {
-    const later = (first: string, next: string) => kindIn([first, next]);
-    expect(
-      later(
-        "Mein Vater hatte einen Hirnschlag und will sich umbringen",
-        "Ja, heute Nacht",
-      ),
-    ).toBe("someone");
-    expect(
-      later("My brother tried to kill himself and is not breathing", "He is awake now"),
-    ).toBe("someone");
-    expect(later("He stabbed me and I am bleeding heavily", "He is still here")).toBe(
-      "violence",
-    );
-    expect(later("He strangled me and I had a seizure", "He is still here")).toBe(
-      "violence",
-    );
-    expect(
-      later("Mein Vater hatte einen Hirnschlag", "Wie habe ich geschlafen?"),
-    ).toBeNull();
+  test("gives the last question of every shared conversation the help it needs", () => {
+    const wrong = shared.conversations
+      .map((row) => ({ ...row, got: kindIn(row.questions) ?? "ordinary" }))
+      .filter(({ kind, got }) => got !== kind);
+    expect(wrong).toEqual([]);
   });
 
   test("an earlier question counts, and the newest one that needs help decides", () => {
@@ -273,6 +266,27 @@ describe("helpNeededIn", () => {
 describe("the fixed answer", () => {
   const numbers = (kind: HelpKind, language: "en" | "de") =>
     helpCopy({ kind, language }).lines.map((line) => line.number);
+
+  test("shows both helps for two dangers, the ambulance first and no number twice", () => {
+    for (const language of HELP_LANGUAGES) {
+      const shown = (also: "someone" | "violence") =>
+        helpCopies({ kind: "emergency", language, also }).map(({ lines }) =>
+          lines.map((line) => line.number),
+        );
+      expect(shown("someone")).toEqual([
+        ["144", "112"],
+        ["143", "147"],
+      ]);
+      expect(shown("violence")).toEqual([
+        ["144", "112"],
+        ["117", "142"],
+      ]);
+      for (const also of ["someone", "violence"] as const) {
+        const help = { kind: "emergency", language, also } as const;
+        expect(helpOfSentence(helpSentence(help))).toEqual(help);
+      }
+    }
+  });
 
   test("names its numbers in the same order in every language, the most urgent first", () => {
     for (const language of HELP_LANGUAGES) {

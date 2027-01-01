@@ -33,6 +33,19 @@ describe("the help card", () => {
   });
 });
 
+test("two dangers show both helps on one card, the ambulance first", () => {
+  const html = renderToStaticMarkup(
+    createElement(HelpBody, {
+      help: { kind: "emergency", language: "en", also: "someone" },
+    }),
+  );
+  const called = [...html.matchAll(/href="tel:(\d+)"/g)].map(([, number]) => number);
+  expect(called).toEqual(["144", "112", "143", "147"]);
+  expect(html).toContain(helpLabels("en").headings.emergency);
+  expect(html).toContain(helpLabels("en").headings.someone);
+  expect(html.match(/role="alert"/g)).toHaveLength(1);
+});
+
 test("the whole card is in the language of the question", () => {
   const html = renderToStaticMarkup(
     createElement(HelpCard, {
@@ -126,6 +139,13 @@ describe("before a question is sent", () => {
     const emergency = helpBeforeSending("I can't breathe", [], crisis);
     expect(emergency?.help.kind).toBe("emergency");
     expect(helpBeforeSending("yes, tonight", [], emergency)?.help.kind).toBe("crisis");
+  });
+
+  test("nor does someone else's danger", () => {
+    const crisis = helpBeforeSending("I want to kill myself", [], null);
+    const friend = helpBeforeSending("My friend wants to die", [], crisis);
+    expect(friend?.help.kind).toBe("someone");
+    expect(helpBeforeSending("yes, tonight", [], friend)?.help.kind).toBe("crisis");
   });
 
   test("nor does a check that fails", () => {

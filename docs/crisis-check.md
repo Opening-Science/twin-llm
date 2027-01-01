@@ -33,15 +33,34 @@ too, but gets the English words until a fluent speaker has read the others. "rel
 `help-texts.json` says which languages may be shown. The labels around the text are in
 [`infrastructure/crisis-help.ts`](../infrastructure/crisis-help.ts).
 
-No setting hides it, "Answers with no lookup" included. For a crisis, someone else at risk, an
-overdose or violence it stays for the rest of that chat, since "yes, tonight" says nothing by
-itself. After a physical emergency, which shows 144 and 112 only, the next question is judged on
-its own. A question asked aloud gets it read aloud.
+No setting hides it, "Answers with no lookup" included. A question asked aloud gets it read aloud.
 
-Two dangers in one question: the ambulance comes first, and the help for the other danger stays for
-the rest of the chat. The other help is shown at once only when the question itself says the
-emergency is over: it was years ago, or the person who had it now says or does something ("My father
-had a stroke and wants to kill himself").
+Two dangers in one question ("He strangled me and I had a seizure"): the card shows both helps, the
+ambulance first, and no number twice. Only when the question says that the physical emergency was
+years ago ("My father had a stroke in 2019 and wants to kill himself") does the other help stand
+alone. In doubt the emergency is happening now.
+
+### Which help stays
+
+One rule for this site and the Longevity Twin apps:
+
+1. The newest question is judged first, by itself.
+2. If it needs no help, the help kept from the earlier questions of the same chat is shown again,
+   since "yes, tonight" says nothing by itself. There is no limit on how many questions later.
+3. Every kind is kept, except a physical emergency: after "He is not breathing" the next question
+   is judged on its own. If the emergency was named with another danger, that other help is kept.
+4. A newer help replaces the kept one, but the asker's own danger (crisis or overdose) is never
+   replaced by someone else's or by violence.
+5. Only a new chat ends it. Stopping an answer does not, and neither does an emergency in between.
+   An app whose Clear button starts an empty chat ends it there.
+6. Help that only the iPhone app's on-device model finds ("general") is kept too.
+
+On this site a stopped question is not saved, so the help it asked for is forgotten when the page is
+loaded again. `conversations` in the shared questions test the rule.
+
+The lists alone do not do this. An app needs its own code for `emergency.pastEvent` and
+`emergency.pastEventUnless`, for the second help (`also`) and for the help that stays. Until it has
+that code, the rows with `also` and the conversations may fail there.
 
 The first use of all patterns takes about half a second, so the chat page prepares them one at a
 time after it opens. After that a check takes far less than a millisecond.

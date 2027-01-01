@@ -4,7 +4,12 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { imageOnlyTitle } from "@/infrastructure/chat-images";
-import { type Help, helpNeededIn, stayingHelp } from "@/infrastructure/crisis-check";
+import {
+  type Help,
+  helpNeededIn,
+  keptHelp,
+  stayingHelp,
+} from "@/infrastructure/crisis-check";
 import { incognitoSessionId } from "@/infrastructure/incognito";
 import { useThreadHistory } from "@/infrastructure/thread-history-store";
 import { buildUiContext, type UiState } from "@/infrastructure/ui-context";
@@ -76,7 +81,7 @@ export type HelpOnScreen = Readonly<{
 /** The card for one more help, on top of what this chat has already seen. */
 export const nextHelp = (help: Help, current: HelpOnScreen | null): HelpOnScreen => ({
   help,
-  staying: stayingHelp(help) ?? current?.staying ?? null,
+  staying: keptHelp(stayingHelp(help), current?.staying ?? null),
   shown: (current?.shown ?? 0) + 1,
 });
 
