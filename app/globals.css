@@ -638,9 +638,10 @@
   --border: oklch(0.88 0.012 100);
   --input: oklch(0.5366 0.0123 101); /* cream-darker #6f6e66 */
 
-  /* The one accent. Interactive only, never decoration. Charcoal is the
-     guide's button colour; the focus ring is blue-ink, its readable blue. */
-  --primary: oklch(0.3171 0 0); /* button #323232 */
+  /* The one accent. Interactive only, never decoration. Filled buttons and
+     the focus ring are blue-ink, the guide's readable blue, as in the apps
+     (docs/design-tokens.json). */
+  --primary: oklch(0.4272 0.12 256.5); /* blue-ink #1c4e8f */
   --primary-foreground: oklch(1 0 0); /* white */
   --ring: oklch(0.4272 0.12 256.5); /* blue-ink #1c4e8f */
 
@@ -713,6 +714,7 @@
   --area-activity: oklch(0.52 0.1151 61.7); /* #97570d */
   --area-body: oklch(0.522 0.089 195.8); /* #00797a */
   --area-labs: oklch(0.521 0.1194 330.5); /* #8f4d89 */
+  --area-breathing: oklch(0.5212 0.1205 150.1); /* #287c42 */
 
   /* The stage behind the twin on Today: dark in both themes, a little lighter
      behind the figure so it stands in light. */
@@ -772,6 +774,7 @@
   --area-activity: oklch(0.7596 0.1198 62.3); /* #e79f5c */
   --area-body: oklch(0.7608 0.1101 195.1); /* #47c7c7 */
   --area-labs: oklch(0.7605 0.1188 330.1); /* #dc95d5 */
+  --area-breathing: oklch(0.7603 0.1098 150.1); /* #7cc58c */
 }
 
 @theme inline {
@@ -805,6 +808,7 @@
   --color-area-activity: var(--area-activity);
   --color-area-body: var(--area-body);
   --color-area-labs: var(--area-labs);
+  --color-area-breathing: var(--area-breathing);
 
   /* --- Chart kit tokens (begin) ---------------------------------------------
      Roles for the chart kit (infrastructure/charts). The reference series is
