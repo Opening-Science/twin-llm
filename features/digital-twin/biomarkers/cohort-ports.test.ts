@@ -26,6 +26,7 @@ describe("Demo cohorts", () => {
       "synthea-v4-seed42-10k",
       "synthea-v4-s7",
       "synthea-v4-1m-af",
+      "synthea-v4-seed7301",
       ...SYNTHEA_1M_COHORTS,
     ]);
   });
