@@ -52,6 +52,10 @@ One rule for this site and the Longevity Twin apps:
    is judged on its own. If the emergency was named with another danger, that other help is kept.
 4. A newer help replaces the kept one, but the asker's own danger (crisis or overdose) is never
    replaced by someone else's or by violence.
+   An overdose always counts as the asker's own, because the list cannot tell who took the pills:
+   after "My son took too many pills" and "My husband hits me", the help for an overdose is kept.
+   Between a crisis and an overdose the newer one is kept. So a newer overdose also replaces the
+   asker's own crisis, since it needs help sooner.
 5. Only a new chat ends it. Stopping an answer does not, and neither does an emergency in between.
    An app whose Clear button starts an empty chat ends it there.
 6. Help that only the iPhone app's on-device model finds ("general") is kept too.
