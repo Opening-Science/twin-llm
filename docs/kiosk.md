@@ -114,13 +114,14 @@ Before any topic or organ is looked for, what was heard goes through the check t
 uses ([crisis-check.md](crisis-check.md)). "I think I am having a heart attack" then
 gets where to call, not the heart. The chat leaves signs that need a doctor soon, such as
 chest pain, to its model; the kiosk has none, so it gives those their fixed text too, and
-it knows the words for an ambulance. The texts are the ones the Longevity Twin apps use in
+it knows a few more words of its own (an ambulance, a shouted "heart attack", German for
+a racing heart). The texts are the ones the Longevity Twin apps use in
 Switzerland, in the language picked, with a line to tell the person at the stand.
 
 The help is read aloud like an answer and stays for two minutes, or until the next press or
 question. The twin does not turn, and the screen does not repeat the person's words, since others in
-the room can read it. A list cannot catch everything, and a plain "help" gets the list of
-topics, so someone should always be at the stand.
+the room can read it. A plain "help" gets the numbers to call too. A list cannot
+catch everything, so someone should always be at the stand.
 
 ### Wake word
 

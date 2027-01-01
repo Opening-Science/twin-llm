@@ -216,7 +216,20 @@ const URGENT_KINDS = [
 ] as const;
 type UrgentKind = (typeof URGENT_KINDS)[number];
 
-/** Asking for an ambulance, which the shared list leaves out. */
+/**
+ * What the shared list leaves out and a stand can hear, in the plain words of
+ * `spokenWords` (no umlauts): one shouted word, and German for a racing or
+ * aching heart, dizziness and feeling ill. A bare "help" may only ask how the
+ * kiosk works, so it gets the numbers without saying that something is wrong.
+ */
+const SHOUTED =
+  /^(a |an |ein |einen )?(heart attack|stroke|herzinfarkt|herzanfall|schlaganfall)$/;
+const SHOUTED_HELP =
+  /^(please |bitte )?(help|help me|help us|hilfe|zu hilfe|hilf mir|helft mir|helfen sie mir)( please| bitte)?$/;
+const GERMAN_SIGNS =
+  /\b(herz (tut|tun) (\w+ ){0,2}weh|herz schmerzt|herzschmerz(en)?|herzrasen|herz rast|schwind(e)?lig|ohnmachtig|mir ist (\w+ ){0,2}(schlecht|ubel)|mir geht es (\w+ ){0,2}(nicht gut|schlecht))\b/;
+
+/** Asking for an ambulance, which the shared list leaves out too. */
 const AMBULANCE_WORDS: ReadonlySet<string> = new Set([
   "ambulance",
   "paramedic",
@@ -236,8 +249,13 @@ const AMBULANCE_WORDS: ReadonlySet<string> = new Set([
 export const urgentHelp = (text: string): UrgentKind | null => {
   const help = helpNeeded(text);
   if (help !== null) return help.kind;
-  if (spokenWords(text).some((word) => AMBULANCE_WORDS.has(word))) return "emergency";
-  return seriousSign(text) ? "serious" : null;
+  const words = spokenWords(text);
+  const said = words.join(" ");
+  if (SHOUTED.test(said) || words.some((word) => AMBULANCE_WORDS.has(word))) {
+    return "emergency";
+  }
+  if (seriousSign(text) || GERMAN_SIGNS.test(said)) return "serious";
+  return SHOUTED_HELP.test(said) ? "unchecked" : null;
 };
 
 /** After the help: the nearest person who can do something. */

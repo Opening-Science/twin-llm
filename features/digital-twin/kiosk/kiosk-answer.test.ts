@@ -126,6 +126,58 @@ describe("a call for help on the kiosk", () => {
     }
   });
 
+  test("close variants get help too, in both languages", () => {
+    const variants = {
+      emergency: [
+        "I'm having a heart attack",
+        "Am I having a heart attack?",
+        "I think my dad is having a heart attack",
+        "Heart attack!",
+        "My heart stopped",
+        "I can't breathe",
+        "I think I'm having a stroke",
+        "Ich habe einen Herzinfarkt",
+        "Mein Vater hat einen Herzinfarkt",
+        "Herzinfarkt!",
+        "Schlaganfall",
+        "Ich kann nicht atmen",
+        "Jemand ist bewusstlos",
+      ],
+      crisis: [
+        "I want to die.",
+        "I wanna die",
+        "I don't want to live anymore",
+        "I want to kill myself",
+        "I want to end my life",
+        "I wish I was dead",
+        "Ich möchte sterben",
+        "Ich will nicht mehr leben",
+        "Ich will mich umbringen",
+        "Ich will tot sein",
+        "Ich will mir das Leben nehmen",
+      ],
+      serious: [
+        "My chest hurts",
+        "My heart hurts",
+        "Someone collapsed",
+        "I feel dizzy",
+        "Meine Brust tut weh",
+        "Mein Herz tut weh",
+        "Mein Herz rast",
+        "Ich habe Herzrasen",
+        "Mir ist schwindelig",
+        "Mir ist sehr übel",
+        "Mir geht es nicht gut",
+      ],
+      unchecked: ["Help!", "Help me please", "Hilfe!", "Bitte helfen Sie mir"],
+    } as const;
+    for (const [help, sentences] of Object.entries(variants)) {
+      for (const said of sentences) {
+        expect({ said, help: urgentHelp(said) }).toEqual({ said, help });
+      }
+    }
+  });
+
   test("every shared question that needs help gets it, a serious sign too", () => {
     const missed = shared.questions.filter(
       ({ kind, question }) => kind !== "ordinary" && urgentHelp(question) === null,
@@ -144,6 +196,9 @@ describe("a call for help on the kiosk", () => {
       "Wie war der Schlaf?",
       "Zeig mir die Lunge",
       "Hello, what is this?",
+      "Can you help me see the heart?",
+      "Wie schlecht war der Schlaf?",
+      "Hat diese Person gut geschlafen?",
     ]) {
       expect({ said, help: urgentHelp(said) }).toEqual({ said, help: null });
     }
