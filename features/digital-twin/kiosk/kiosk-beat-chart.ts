@@ -32,8 +32,10 @@ export type KioskBeatChart =
       kind: "bars";
       values: readonly number[];
       unit: string;
-      /** The first reading of the day and the one at this beat. */
-      first: Readonly<{ time: string; value: number }>;
+      /** When the bars start: the first reading of the day. */
+      from: string;
+      /** The reading the beat's "up" or "down" is taken against, and the one at this beat. */
+      before: Readonly<{ time: string; value: number }>;
       now: Readonly<{ time: string; value: number }>;
       /** Where the bars start, so a rise from 85 to 135 shows. */
       floor: number;
@@ -107,13 +109,15 @@ export const kioskBeatChart = (
   if (beat.measure === "insulin" || beat.unit === null) return { kind: "none" };
   const points = soFar(day, beat, readings);
   const first = points[0];
+  const before = points.at(-2);
   const now = points.at(-1);
-  if (!first || !now || points.length < 2) return { kind: "none" };
+  if (!first || !before || !now) return { kind: "none" };
   return {
     kind: "bars",
     values: points.map((point) => point.value),
     unit: beat.unit,
-    first,
+    from: first.time,
+    before,
     now,
     floor: FLOOR[beat.measure],
   };
