@@ -27,7 +27,8 @@ const clockLength = (minutes: number): string =>
  * asks for them.
  */
 export const demoReadings = (): readonly LatestReading[] => {
-  const day = recapDemoDays().at(-1);
+  const twoWeeks = recapDemoDays().slice(-14);
+  const day = twoWeeks.at(-1);
   if (!day) return [];
   const { date, sleepMinutes, restingHr, steps } = day;
   const common = { date, source: SOURCE };
@@ -37,6 +38,7 @@ export const demoReadings = (): readonly LatestReading[] => {
       : {
           ...common,
           area: "sleep" as const,
+          days: twoWeeks.map((each) => each.sleepMinutes),
           text: formatDuration(sleepMinutes),
           short: clockLength(sleepMinutes),
           measure: "Sleep: Duration",
@@ -48,6 +50,7 @@ export const demoReadings = (): readonly LatestReading[] => {
       : {
           ...common,
           area: "heart" as const,
+          days: twoWeeks.map((each) => each.restingHr),
           text: formatMeasure("heartRate", restingHr),
           short: formatMeasureNumber("heartRate", restingHr),
           measure: "Heart: Resting",
@@ -57,6 +60,7 @@ export const demoReadings = (): readonly LatestReading[] => {
       : {
           ...common,
           area: "activity" as const,
+          days: twoWeeks.map((each) => each.steps),
           text: formatMeasure("steps", steps),
           short: formatMeasureCompact("steps", steps),
           measure: "Activity: Steps",

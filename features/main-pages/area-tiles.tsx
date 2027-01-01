@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Sparkline } from "@/infrastructure/charts/kit";
 import { formatDate } from "@/infrastructure/format-measure";
 
 import {
@@ -12,10 +13,16 @@ import {
 } from "./area";
 import { HEALTH_COPY } from "./main-pages-copy";
 
+/** One day alone is no line; the tile's number already says it. */
+const hasLine = (days: readonly (number | null)[]): boolean =>
+  days.filter((value) => value !== null).length > 1;
+
 /**
  * One tile for each kind of data: its icon in the kind's colour, its name and
- * the newest value, with what was measured, when and by which wearable. A tile with a value opens the charts on
- * Today; one without says so and opens the place to link a wearable.
+ * the newest value, with what was measured, when and by which wearable. The
+ * kit's small line (C19) shows the days up to it, in the tile's colour. A tile
+ * with a value opens the charts on Today; one without says so and opens the
+ * place to link a wearable.
  */
 export const AreaTiles = ({
   readings,
@@ -32,7 +39,12 @@ export const AreaTiles = ({
             href={reading ? "/today" : "/customize/connectors"}
             className={`area-tile surface hover:bg-muted flex h-full min-h-40 flex-col p-5 ${AREA_TEXT[area]}`}
           >
-            <AreaIcon area={area} className="size-8" />
+            <span className="flex items-start justify-between gap-2">
+              <AreaIcon area={area} className="size-8" />
+              {reading?.days && hasLine(reading.days) ? (
+                <Sparkline values={reading.days} />
+              ) : null}
+            </span>
             <span className="text-foreground mt-auto pt-4 font-medium">
               {AREA_NAME[area]}
             </span>

@@ -152,4 +152,30 @@ describe("the newest reading of each kind", () => {
       night: false,
     });
   });
+
+  test("a tile's line holds the two weeks up to the reading, gaps kept", () => {
+    const [sleep] = latestReadings(
+      "oura",
+      summary([
+        night("2026-12-01", 300),
+        night("2026-12-19", 420),
+        night("2026-12-30", 400),
+        night("2027-01-01", 444),
+      ]),
+    );
+    expect(sleep!.days).toEqual([420, ...Array(10).fill(null), 400, null, 444]);
+  });
+
+  test("a nap leaves a gap in the line", () => {
+    const asNight = { night: true };
+    const [sleep] = latestReadings(
+      "oura",
+      summary([
+        { ...night("2026-12-30", 400), ...asNight },
+        night("2026-12-31", 20),
+        { ...night("2027-01-01", 444), ...asNight },
+      ]),
+    );
+    expect(sleep!.days.slice(-3)).toEqual([400, null, 444]);
+  });
 });

@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { SITE_PAGES } from "@/infrastructure/site-pages";
 
 import type { AreaReading } from "./area";
+import { AreaTiles } from "./area-tiles";
 import { HealthScreen } from "./health-screen";
 import { HEALTH_ROWS, healthRows, SCANS_HREF, TODAY_ROWS } from "./main-pages-copy";
 import { TodayScreen } from "./today-screen";
@@ -168,4 +169,25 @@ test("every row opens a page that search knows too", () => {
   const listed = SITE_PAGES.map(({ href }) => href);
   const rows = [...TODAY_ROWS, ...HEALTH_ROWS];
   expect(rows.filter(({ href }) => !listed.includes(href))).toEqual([]);
+});
+
+test("a tile draws the kit's line only when there are days to join", () => {
+  const tile = (days: readonly (number | null)[]) =>
+    renderToStaticMarkup(
+      <AreaTiles
+        readings={[
+          {
+            area: "heart",
+            text: "52 bpm",
+            short: "52",
+            measure: "Heart: Resting",
+            date: "2027-01-01",
+            source: "WHOOP",
+            days,
+          },
+        ]}
+      />,
+    );
+  expect(tile([54, null, 53, 52])).toContain('data-state="default"');
+  expect(tile([null, null, 52])).not.toContain("data-state");
 });

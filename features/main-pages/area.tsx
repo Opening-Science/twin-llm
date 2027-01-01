@@ -39,6 +39,8 @@ export type AreaReading = Readonly<{
   night?: boolean;
   date: string;
   source: string;
+  /** The days up to it, oldest first, for a tile's small line; null without one. */
+  days?: readonly (number | null)[];
 }>;
 
 /** A chart card's short name for a heart rate says too little on a tile. */

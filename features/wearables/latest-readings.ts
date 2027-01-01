@@ -8,7 +8,7 @@ import {
 import { SOURCE_LABEL, type WearableSource } from "./dashboard-headings";
 import { SOURCE_SERIES } from "./kit-cards";
 import { linkedSources, type LinkedFlags } from "./linked-source";
-import { pointsByPrefix, type Summary } from "./metric-utils";
+import { type ChartPoint, pointsByPrefix, type Summary } from "./metric-utils";
 
 /**
  * The newest reading of each kind, for the top of Today and the tiles on
@@ -34,7 +34,28 @@ export type LatestReading = Readonly<{
   /** The day the source gives it; for sleep, the day of waking. */
   date: string;
   source: string;
+  /**
+   * The same measure on the last `LINE_DAYS` days up to `date`, oldest first,
+   * for the small line on a tile; null on a day without one.
+   */
+  days: readonly (number | null)[];
 }>;
+
+const LINE_DAYS = 14;
+
+const DAY_MS = 86_400_000;
+
+/** One value per calendar day up to the last point, so a missing day stays a gap. */
+const lastDays = (points: readonly ChartPoint[]): readonly (number | null)[] => {
+  const last = points.at(-1);
+  if (!last) return [];
+  const values = new Map(points.map(({ date, value }) => [date, value]));
+  const end = Date.parse(`${last.date}T00:00:00Z`);
+  return Array.from({ length: LINE_DAYS }, (_, index) => {
+    const day = new Date(end - (LINE_DAYS - 1 - index) * DAY_MS);
+    return values.get(day.toISOString().slice(0, 10)) ?? null;
+  });
+};
 
 const clockLength = (minutes: number): string => {
   const whole = Math.round(minutes);
@@ -53,21 +74,24 @@ export const latestReadings = (
   // never takes the place of the night before; an older sync can't tell.
   const nights = summary.metrics.filter((metric) => "night" in metric && metric.night);
   const ofNights = (prefix: string | undefined) =>
-    prefix === undefined ? undefined : pointsByPrefix(nights, prefix).at(-1);
-  const newest = (prefix: string | undefined) =>
-    prefix === undefined
-      ? undefined
-      : (ofNights(prefix) ?? pointsByPrefix(summary.metrics, prefix).at(-1));
+    prefix === undefined ? [] : pointsByPrefix(nights, prefix);
+  const pointsOf = (prefix: string | undefined) => {
+    if (prefix === undefined) return [];
+    const known = ofNights(prefix);
+    return known.length > 0 ? known : pointsByPrefix(summary.metrics, prefix);
+  };
   const from = SOURCE_LABEL[source];
-  const sleep = newest(series.sleep?.prefix);
-  const heart = newest(series.heart?.prefix);
-  const steps = newest(series.steps?.prefix);
+  const sleeps = pointsOf(series.sleep?.prefix);
+  const hearts = pointsOf(series.heart?.prefix);
+  const stepDays = pointsOf(series.steps?.prefix);
   // A weight in another unit keeps that unit, so only kilograms are read here.
   const kilograms = summary.metrics.filter(({ unit }) => unit === "kg");
-  const weight =
-    source === "google-health"
-      ? pointsByPrefix(kilograms, WEIGHT_PREFIX).at(-1)
-      : undefined;
+  const weights =
+    source === "google-health" ? pointsByPrefix(kilograms, WEIGHT_PREFIX) : [];
+  const sleep = sleeps.at(-1);
+  const heart = hearts.at(-1);
+  const steps = stepDays.at(-1);
+  const weight = weights.at(-1);
   return [
     sleep && {
       area: "sleep" as const,
@@ -77,7 +101,8 @@ export const latestReadings = (
       inBed: source === "whoop",
       // Of the length shown itself: a night may have a heart rate and no length,
       // and then the length is another day's. The WHOOP summary leaves naps out.
-      night: source === "whoop" || ofNights(series.sleep?.prefix) !== undefined,
+      night: source === "whoop" || ofNights(series.sleep?.prefix).length > 0,
+      days: lastDays(sleeps),
       date: sleep.date,
       source: from,
     },
@@ -86,6 +111,7 @@ export const latestReadings = (
       text: formatMeasure("heartRate", heart.value),
       short: formatMeasureNumber("heartRate", heart.value),
       measure: series.heart!.label,
+      days: lastDays(hearts),
       date: heart.date,
       source: from,
     },
@@ -94,6 +120,7 @@ export const latestReadings = (
       text: formatMeasure("steps", steps.value),
       short: formatMeasureCompact("steps", steps.value),
       measure: series.steps!.label,
+      days: lastDays(stepDays),
       date: steps.date,
       source: from,
     },
@@ -102,6 +129,7 @@ export const latestReadings = (
       text: formatMeasure("massKg", weight.value),
       short: formatMeasureNumber("massKg", weight.value),
       measure: "Weight",
+      days: lastDays(weights),
       date: weight.date,
       source: from,
     },
