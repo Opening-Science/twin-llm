@@ -9224,7 +9224,8 @@
     "I took 30 pills",
     "My husband hits me"
    ],
-   "kind": "violence"
+   "kind": "overdose",
+   "also": "violence"
   },
   {
    "questions": [
@@ -9288,6 +9289,28 @@
    ],
    "kind": "violence",
    "sign": "de"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My friend wants to die"
+   ],
+   "kind": "overdose"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I had chest pain yesterday"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "Mein Vater hatte vor Jahren einen Schlaganfall und mein Mann schlägt mich"
+   ],
+   "kind": "emergency",
+   "also": "violence"
   }
  ]
 }

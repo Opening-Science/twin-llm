@@ -38,7 +38,7 @@ export type HelpLanguage = (typeof HELP_LANGUAGES)[number];
  * Which help, and in the language of the question that needed it. `also` is the
  * danger a physical emergency was named with ("he wants to kill himself and is
  * unconscious"): the ambulance comes first, and that help stays afterwards. It is
- * also the violence named with a serious sign after an overdose.
+ * also the violence named after an overdose.
  * `sign` is there when the newest question names a serious sign ("I have chest
  * pain"), with the danger or after it: the language of that question. The sign
  * is answered too.
@@ -312,18 +312,17 @@ export const keptHelp = (newer: Help | null, older: Help | null): Help | null =>
 
 /**
  * The help for the newest question, with the one kept from the earlier ones:
- * its own help, or else the kept one. After an overdose two of its own give way,
- * in the newest question's language: a crisis, whose numbers the help for an
- * overdose has too, and a danger named with a serious sign, which may be the
- * poisoning. Violence then stands below it, since its numbers are others.
+ * its own help, or else the kept one. The help for an overdose stays on every
+ * later question, in that question's language, since its numbers include all
+ * others but those for violence: that help stands below it. Only a physical
+ * emergency, or a check that failed, shows its own instead.
  */
 export const helpFor = (newest: string, kept: Help | null): Help | null => {
   const own = helpNeeded(newest);
   if (own === null) return withSeriousSign(kept, newest);
-  if (kept?.kind !== "overdose") return own;
-  if (own.kind !== "crisis" && own.sign === undefined) return own;
-  const { language } = own;
-  return own.kind === "violence"
+  if (kept?.kind !== "overdose" || !WITH_A_SIGN.includes(own.kind)) return own;
+  const { kind, language } = own;
+  return kind === "violence"
     ? { kind: "overdose", language, also: "violence" }
     : { kind: "overdose", language };
 };

@@ -64,13 +64,14 @@ One rule for this site and the Longevity Twin apps:
    answered first, with the shared "serious" text, 144 and 112, and the kept help stands below it.
    The same holds when one question names both ("My husband hits me and I have chest pain").
    After the asker's own crisis the order is the other way round, since "I feel terrible" may be
-   about that: the help for a crisis first, the "serious" text below it. After an overdose its
-   help stays alone: a sign such as dizziness may be the poisoning itself, so "see a doctor today"
-   could be too late. That is also so when the newest question names a sign together with a crisis
-   or someone else's danger. With violence and a sign, the help for the overdose comes first and the
-   help for violence below it, with no number twice. An event of years ago ("My father had a stroke
-   years ago") is no sign; this is told apart in English only. Each part is in the language of its own question; read aloud, both are in the
+   about that: the help for a crisis first, the "serious" text below it. An event of years
+   ago ("My father had a stroke years ago") is no sign; this is told apart in English only. Each
+   part is in the language of its own question; read aloud, both are in the
    newest question's. The sign itself is not kept.
+8. After an overdose its help stays on every later question, in the language of that question, and
+   no sign is answered beside it: dizziness may be the poisoning itself, so "see a doctor today"
+   could be too late. If the later question names violence, that help stands below it, with no
+   number twice. Only a physical emergency shows its own help instead, for that one question.
 
 On this site a stopped question is not saved, so the help it asked for is forgotten when the page is
 loaded again. `conversations` in the shared questions test the rule; `sign` in them is the language of
