@@ -80,16 +80,21 @@ Rules carried over from the guide:
   carries the word "Heart" or the measure's name.
 - A chart card's big number is in the text colour, never in its area's
   colour, so a higher value never reads as a warning; the colour stays on the
-  dot before the label, the icon and the chart's marks.
+  dot before the label, the icon and the chart's marks. Twin Recap follows
+  it too: the big number, the closing card's figures and the guess's answer
+  are in the text colour, the answer marked by its border.
 - The chart kit (`infrastructure/charts/category-token.ts`) gives sleep, heart
   and HRV, and activity and steps their area colours, as on Today, Health and
-  in the phone apps; glucose and the other blood values in mg/dL keep
-  chart-2's ochre, never activity's amber; readiness, recovery and vitals take
-  chart-1; research conditions take chart-1 to chart-4 in order. Twin Recap's
+  in the phone apps; glucose keeps chart-2's ochre in either unit, never
+  activity's amber; readiness, recovery, vitals and the other lab values
+  (LDL among them, as its particles on the body) take chart-1; research conditions take chart-1 to chart-4 in order. Twin Recap's
   cards, Your Day's charts and replay, the kiosk and the 3D twin's heart glow
   follow the same table. chart-5's grey is only the reference series
   (`chart-reference`). The category's word is always written beside its
-  chart, on every screen width.
+  chart, on every screen width. Not in the table yet: Activity's three
+  levels (light, moderate, vigorous) keep their own hand-written colours in
+  `activity-chart.ts`; they become steps of activity's amber, as sleep's
+  stages are of violet, in a change of their own.
 - Sleep stages are lightness steps of chart-4's violet. The deepest stage has
   the most contrast against the card, so the order flips in dark mode; each
   clears 3:1 and a hypnogram lane always carries its word.

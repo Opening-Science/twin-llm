@@ -504,7 +504,7 @@ export function YourDayChart({
                       y={Math.min(y, zero)}
                       height={Math.abs(zero - y)}
                       className={`${tone} stroke-card fill-current`}
-                      fillOpacity={0.7}
+                      fillOpacity={0.85}
                       vectorEffect="non-scaling-stroke"
                     />
                   );

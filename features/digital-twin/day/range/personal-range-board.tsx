@@ -105,7 +105,7 @@ export function PersonalRangeBoard({
               onSelect={onPickDay}
             />
           </div>
-          <CalendarLegend />
+          <CalendarLegend category="vitals" />
           <p className="sr-only">{COPY.calendarHint}</p>
         </InsightCard>
         {shown.map((metric) => (

@@ -1685,7 +1685,7 @@
 
   /* The big one: a giant number, its words, and a dot per night. */
   .recap-giant {
-    @apply font-mono text-[min(30cqh,60cqi)] leading-none font-bold text-(--recap-accent) tabular-nums;
+    @apply text-foreground font-mono text-[min(30cqh,60cqi)] leading-none font-bold tabular-nums;
   }
 
   .recap-giant-rest {
@@ -1740,8 +1740,10 @@
     @apply font-mono tabular-nums data-answer:font-bold;
   }
 
+  /* The answer is marked by its border in the card's colour and by weight;
+     its number stays in the text colour, as every number on a card. */
   .recap-guess-option[data-answer] .recap-guess-reveal {
-    @apply font-bold text-(--recap-accent);
+    @apply text-foreground font-bold;
   }
 
   .recap-movers {

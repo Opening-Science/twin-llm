@@ -9,6 +9,7 @@ import { EMPTY_VALUE, formatDate, formatNumber } from "@/infrastructure/format-m
 import { ChartDataSource } from "../../shared/chart-data-source";
 import { YOUR_DAY_COPY, YOUR_TEN_DAYS_COPY } from "../../twin-page-copy";
 import { RemoveChartButton } from "../kit/your-day-kit-cards";
+import { readingCategory } from "../charts/your-day-category";
 import { type YourDayChartId } from "../charts/your-day-charts";
 import { bucketOf, bucketValues, rangeBuckets } from "./range-buckets";
 import { type PickDay, type RangeCardsView, type RangeMetric } from "./range-metrics";
@@ -18,12 +19,9 @@ const COPY = YOUR_DAY_COPY.range;
 const shortDay = (day: string): string =>
   formatDate(day, "weekday").replace(/ \d{4}$/, "");
 
+/** The same colour as the measure's single-day chart, never guessed from its unit. */
 const categoryOf = (metric: RangeMetric): Category =>
-  /step|activity/i.test(metric.unit) || /step|activity/i.test(metric.label)
-    ? "steps"
-    : /bpm|\/min|heart/i.test(`${metric.unit} ${metric.label}`)
-      ? "heart"
-      : "vitals";
+  metric.category ?? readingCategory({ id: metric.id, label: metric.label });
 
 const decimalsOf = (values: readonly (number | null)[]): number =>
   values.some((value) => value !== null && Math.abs(value) < 100) ? 1 : 0;

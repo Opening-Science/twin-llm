@@ -1,8 +1,8 @@
 /**
  * Which colour each category draws in. Sleep, heart and activity take their
  * area colour, the same as on Today, Health and in the phone apps (the
- * `area-*` values in app/globals.css); glucose and the other blood values in
- * mg/dL keep chart-2's ochre, never activity's amber; the rest share chart-1.
+ * `area-*` values in app/globals.css); glucose keeps chart-2's ochre, never
+ * activity's amber; the rest share chart-1.
  * The category's word is always written beside its chart: the colour helps,
  * the label decides.
  * chart-5's grey is never a category; it is the reference series, drawn under

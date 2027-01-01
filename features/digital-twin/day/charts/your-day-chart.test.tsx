@@ -241,6 +241,33 @@ describe("each chart draws in its category's colour, as the replay on the same p
     }
   });
 
+  test("a person's imported heart rate, steps and HRV take heart red and activity amber", () => {
+    const fixture = fixtures.find(({ selection }) => selection.day === "2026-10-27")!;
+    const imported = (code: string, unit: string, label: string) => {
+      const [chart] = observationCharts([
+        {
+          ...reading(code, "2026-10-27", "2026-10-27T07:40:00.000Z", 60),
+          provenance: "imported" as const,
+          codeSystem: "http://loinc.org",
+          code,
+          unit,
+          label,
+        },
+      ]);
+      return renderToStaticMarkup(
+        <ReplayProvider selection={fixture.selection}>
+          <YourDayChart chart={chart!} data={fixture.chartData} kitStyle />
+        </ReplayProvider>,
+      );
+    };
+    expect(imported("8867-4", "/min", "Heart rate")).toContain("text-area-heart");
+    expect(imported("80404-7", "ms", "Heart rate variability (SDNN)")).toContain(
+      "text-area-heart",
+    );
+    expect(imported("55423-8", "{steps}", "Steps")).toContain("text-area-activity");
+    expect(imported("8867-4", "/min", "Heart rate")).not.toContain("text-chart-1");
+  });
+
   test("a single reading that is neither heart nor glucose is teal, not heart red", () => {
     const fixture = fixtures.find(({ selection }) => selection.day === "2026-10-27")!;
     const [chart] = observationCharts([

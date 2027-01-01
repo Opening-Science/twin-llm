@@ -90,3 +90,46 @@ test("a day's bar moves the replay to its reading's time; a week's bar or a day 
     ["2026-10-19", undefined],
   ]);
 });
+
+test("a range card takes its single-day chart's colour, never a guess from its unit", () => {
+  const card = (one: Partial<RangeMetric>) => {
+    const m = { ...metric, ...one } as RangeMetric;
+    return renderToStaticMarkup(
+      <PersonalRangeBoard
+        days={days}
+        summary={{ ...summary, metrics: [m] }}
+        currentDay={days[0]!}
+        onPickDay={() => {}}
+        chartIds={[m.id]}
+      />,
+    );
+  };
+  // Glucose over a range: ochre, as on a single day.
+  const glucose = card({
+    id: "observations:range:glucose" as YourDayChartId,
+    label: "Glucose",
+    unit: "mmol/L",
+    category: "glucose",
+  });
+  expect(glucose).toContain("text-chart-2");
+  expect(glucose).not.toContain("text-area-heart");
+  // A breathing rate in /min is teal, not heart red.
+  const breathing = card({
+    id: "observations:range:breathing" as YourDayChartId,
+    label: "Respiratory rate",
+    unit: "/min",
+    category: "vitals",
+  });
+  expect(breathing).toContain("text-chart-1");
+  expect(breathing).not.toContain("text-area-heart");
+  // HRV: heart red.
+  const hrv = card({
+    id: "observations:range:hrv" as YourDayChartId,
+    label: "Heart rate variability (SDNN)",
+    unit: "ms",
+    category: "hrv",
+  });
+  expect(hrv).toContain("text-area-heart");
+  // The demo's resting heart rate with no category given: red, by its id.
+  expect(card({})).toContain("text-area-heart");
+});

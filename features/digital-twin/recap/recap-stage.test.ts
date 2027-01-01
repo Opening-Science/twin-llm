@@ -24,7 +24,18 @@ describe("Twin Recap follows the brand (docs/brand.md)", () => {
     expect(stat).toContain("text-foreground");
     expect(stat).not.toContain("recap-accent");
     expect(css).not.toContain("--recap-stat: var(--recap-accent)");
-    expect(css).toContain(".recap-stats [data-accent] > dt:first-of-type::before");
+    const dot =
+      css.split(".recap-stats [data-accent] > dt:first-of-type::before {")[1] ?? "";
+    expect(dot.slice(0, dot.indexOf("}"))).toContain('content: "";');
+    expect(dot.slice(0, dot.indexOf("}"))).toContain("bg-(--recap-accent)");
+    // The big number and the guess's answer: text colour too.
+    const giant = recapRules.find((rule) => rule.includes(".recap-giant {"));
+    expect(giant).toContain("text-foreground");
+    expect(giant).not.toContain("recap-accent");
+    const answer = recapRules.find((rule) =>
+      rule.includes(".recap-guess-option[data-answer] .recap-guess-reveal {"),
+    );
+    expect(answer).toContain("text-foreground");
   });
 
   test("each card's one accent is its kit category colour", () => {
