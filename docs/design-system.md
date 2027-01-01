@@ -334,7 +334,8 @@ follow bring these visible changes:
 The iPhone and Android apps share the website's colours, its 20 px card
 corner and the chart kit's pieces, and differ where a phone needs it. Each
 difference is written here so it is a rule, not a drift. The values are in
-`docs/design-tokens.json` (see Tokens).
+`docs/design-tokens.json` (see Tokens). The apps take these values in their
+own rounds, so until then an app may still differ from them.
 
 - **Spacing** uses steps of 8 only: 8 within one thing, 16 within a group and
   between cards, 24 between groups, 40 between sections. The page margin and
@@ -356,10 +357,11 @@ All in `app/globals.css`, section "Design system tokens", checked by
 
 The values the website shares with the iPhone, Android and Mac apps are in
 `docs/design-tokens.json`: colours in light and dark, the six area colours,
-and the phones' spacing, corners, rings and motion. Each app keeps a copy and
-checks its own values against it, and
-`infrastructure/ui-kit/shared-design-tokens.test.ts` checks the website's. A
-change lands in the file and in every copy together.
+and the phones' spacing, corners, rings and motion.
+`infrastructure/ui-kit/shared-design-tokens.test.ts` checks the website's.
+Each app is to keep a copy and check its own values against it, starting in
+its next round; after that, a change lands in the file and in every copy
+together.
 
 | Role                             | Custom property                                                          | Class                                       |
 | -------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------- |

@@ -44,7 +44,7 @@ Light follows the guide's "Open editorial" option, and dark follows "Evening sta
 | area-activity             | `#97570d`                                         | `#e79f5c`                                         | activity                       |
 | area-body                 | `#00797a`                                         | `#47c7c7`                                         | weight, measurements, scans    |
 | area-labs                 | `#8f4d89`                                         | `#dc95d5`                                         | test results                   |
-| area-breathing            | `#287c42`                                         | `#7cc58c`                                         | breathing (phone apps for now) |
+| area-breathing            | `#287c42`                                         | `#7cc58c`                                         | breathing; never a success     |
 | today-stage               | `#121419`                                         | `#121419`                                         | behind the twin on Today       |
 | today-stage-glow          | `#1f242d`                                         | `#1f242d`                                         | the light behind the figure    |
 
@@ -57,8 +57,8 @@ Measured contrast, light and dark:
 | muted-foreground on background |        5.6 |        9.0 |
 | muted-foreground on card       |        6.0 |        8.3 |
 | muted-foreground on muted      |        5.1 |        6.9 |
-| primary-foreground on primary  |       12.8 |        7.3 |
-| primary on background          |       12.0 |        7.3 |
+| primary-foreground on primary  |        8.3 |        7.3 |
+| primary on background          |        7.8 |        7.3 |
 | ring on background             |        7.8 |        7.3 |
 | input on card                  |        5.1 |        3.9 |
 | winner on card                 |        6.2 |        6.1 |
@@ -76,7 +76,9 @@ Rules carried over from the guide:
   above the page (popovers, menus, sheets), as in
   [design-system.md](design-system.md); never on cards.
 - The guide has no status colours, so `winner` and `destructive` stay TwinLLM's
-  own. Colour is never the only signal: a status always carries a word.
+  own. Two area colours share their hues: `area-heart` is near the error red
+  and `area-breathing` near the winner green. An area colour always stands with
+  its name and icon, so it never reads as an error or a success. Colour is never the only signal: a status always carries a word.
 - Chart hues keep away from the brand blue, the winner green and the error red,
   so a data line never reads as a link, a verdict or an error.
 - The chart kit (`infrastructure/charts/category-token.ts`) maps categories to

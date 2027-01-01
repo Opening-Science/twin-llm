@@ -34,8 +34,8 @@ describe.each([":root", ".dark"])("chart tokens in %s", (scope) => {
     },
   );
 
-  // A grey accent (light mode's charcoal) has no hue to collide with; the
-  // check matters where the accent is a colour, as the dark-mode blue is.
+  // The accent is blue in both modes, so every chart hue keeps clear of it; a
+  // grey accent would have no hue to collide with.
   test.each([...CHART])(
     "%s hue sits at least 30° from a coloured accent's hue",
     (name) => {

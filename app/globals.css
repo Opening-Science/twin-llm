@@ -646,14 +646,16 @@
   --ring: oklch(0.4272 0.12 256.5); /* blue-ink #1c4e8f */
 
   /* Reserved meanings. Green marks a winner, red marks an error, and neither
-     is ever reused for anything else. The guide has no status colours, so
-     these stay TwinLLM's own. */
+     is reused for another status. The guide has no status colours, so these
+     stay TwinLLM's own. The area colours below for heart and breathing share
+     these hues, but always stand with their name and icon: a kind of data,
+     never an error or a success. */
   --winner: oklch(0.48 0.12 150);
   --destructive: oklch(0.5 0.19 22);
   --destructive-foreground: oklch(1 0 0);
 
   /* Categorical data colours, for chart series only. Hues stay away from the
-     brand blue (about 257, the link and dark-mode accent), the winner green
+     brand blue (about 257, the links and the accent in both modes), the winner green
      (150) and the error red (22), so a line never reads as a control or a
      verdict. The fifth is the guide's cream-darker. Each clears 3:1 against
      --card; chart-tokens.test.ts measures it. */
@@ -3553,7 +3555,8 @@
   }
 
   .voice-talk[data-listening] {
-    @apply bg-primary text-primary-foreground border-primary;
+    /* Filled in the ring's own blue: a gap keeps the focus ring visible. */
+    @apply bg-primary text-primary-foreground border-primary focus-visible:ring-offset-background focus-visible:ring-offset-2;
   }
 
   .voice-status:empty {
@@ -3566,7 +3569,8 @@
   }
 
   .read-aloud[aria-pressed="true"] {
-    @apply bg-primary text-primary-foreground border-primary;
+    /* Filled in the ring's own blue: a gap keeps the focus ring visible. */
+    @apply bg-primary text-primary-foreground border-primary focus-visible:ring-offset-background focus-visible:ring-offset-2;
   }
 
   .voice-status {

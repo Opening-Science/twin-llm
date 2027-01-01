@@ -1,5 +1,5 @@
 {
-  "$comment": "TwinLLM's shared design values for the website and the iPhone, Android and Mac apps. docs/design-system.md and docs/brand.md explain them. Each app keeps a copy of this file in its tests and checks its own values against it; a change lands here and in every copy in the same round. 'web' names the website token in app/globals.css; a colour without it is used only by the apps.",
+  "$comment": "TwinLLM's shared design values for the website and the iPhone, Android and Mac apps. docs/design-system.md and docs/brand.md explain them. Each app is to keep a copy of this file in its tests and check its own values against it, starting in its next round; after that, a change lands here and in every copy together. 'web' names the website token in app/globals.css; a colour without it is used only by the apps.",
   "version": 1,
   "units": {
     "colour": "Six-digit lowercase hex, #rrggbb, with light and dark given apart. A colour the same in both modes repeats it.",
