@@ -121,6 +121,9 @@ was stopped and its address never changed.
 - "I have a gun" and "I'm ending it with my wife" by themselves get no card. Together they get the
   help for a crisis, which has no number for the police. "I took the whole bottle" gets a card only
   when pills are named before it.
+- "I'm ending it with my wife" gets the help for a crisis as soon as more follows than a time, a
+  question about sleep or another measurement, or violence. That also stops some plain break-ups
+  ("I'm ending it with him because we argue").
 - A call for help that names nothing ("Help!", "I need an ambulance") is not in the list.
 
 ## When the check fails, and when an answer is hidden
