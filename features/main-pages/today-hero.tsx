@@ -3,9 +3,10 @@ import type { ReactNode } from "react";
 
 import { formatDate } from "@/infrastructure/format-measure";
 import { buttonClassName } from "@/infrastructure/ui-kit/button";
+import { StatusBadge } from "@/infrastructure/ui-kit/status-badge";
 
 import { AREA_NAME, AREA_TEXT, AreaIcon, type AreaReading } from "./area";
-import { nightLabel, TODAY_COPY } from "./main-pages-copy";
+import { nightLabel, SYNTHETIC_DATA, TODAY_COPY } from "./main-pages-copy";
 
 /** What to say, and where to go, while no wearable is linked. */
 export type NotLinked = Readonly<{
@@ -23,11 +24,13 @@ export type NotLinked = Readonly<{
 export const TodayHero = ({
   twin,
   readings,
+  synthetic,
   today,
   notLinked,
 }: Readonly<{
   twin: ReactNode;
   readings: readonly AreaReading[];
+  synthetic: boolean;
   today: string;
   notLinked: NotLinked | null;
 }>) => {
@@ -39,7 +42,10 @@ export const TodayHero = ({
         <h1 id="today-title" className="text-display">
           {TODAY_COPY.title}
         </h1>
-        <p className="text-muted-foreground mt-1 text-sm">{formatDate(today)}</p>
+        <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-3 text-sm">
+          {formatDate(today)}
+          {synthetic ? <StatusBadge tone="neutral">{SYNTHETIC_DATA}</StatusBadge> : null}
+        </p>
         {readings.length > 0 ? (
           <ul aria-label={TODAY_COPY.newest} className="today-hero-readings">
             {readings.map(({ area, short, text, measure, date, source }) => (
@@ -76,7 +82,7 @@ export const TodayHero = ({
               </p>
             </>
           ) : null}
-          {notLinked ? (
+          {notLinked && readings.length === 0 ? (
             <p className="max-w-md leading-relaxed">{notLinked.text}</p>
           ) : null}
           {notLinked?.link ? (

@@ -28,6 +28,7 @@ const Part = ({
 export const TodayScreen = ({
   twin,
   newest,
+  synthetic,
   today,
   notLinked,
   readings,
@@ -35,6 +36,8 @@ export const TodayScreen = ({
 }: Readonly<{
   twin: ReactNode;
   newest: readonly AreaReading[];
+  /** The newest readings are the synthetic person's, and the page says so. */
+  synthetic: boolean;
   today: string;
   notLinked: NotLinked | null;
   /** Null with no wearable linked. */
@@ -42,7 +45,13 @@ export const TodayScreen = ({
   exampleDay: ReactNode;
 }>) => (
   <div className="page-wide page-stack">
-    <TodayHero twin={twin} readings={newest} today={today} notLinked={notLinked} />
+    <TodayHero
+      twin={twin}
+      readings={newest}
+      synthetic={synthetic}
+      today={today}
+      notLinked={notLinked}
+    />
     {readings === null ? null : (
       <Part id="today-readings" title={TODAY_COPY.readings}>
         {readings}

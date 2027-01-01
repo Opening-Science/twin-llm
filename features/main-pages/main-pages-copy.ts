@@ -24,6 +24,9 @@ export const TODAY_COPY = {
   openBody: "Open Body",
 } as const;
 
+/** Beside readings that are the synthetic person's. */
+export const SYNTHETIC_DATA = "Synthetic data";
+
 /**
  * Over the hours asleep. A source dates a night by the day of waking, so only
  * a night dated today was last night; an older one is never called that.

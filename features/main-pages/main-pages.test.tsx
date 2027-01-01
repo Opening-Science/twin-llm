@@ -18,6 +18,7 @@ describe("Today", () => {
       createElement(TodayScreen, {
         twin: createElement("p", null, "the twin"),
         newest: [],
+        synthetic: false,
         today: "2027-01-01",
         notLinked: null,
         readings: createElement("p", null, "own readings"),
@@ -58,6 +59,19 @@ describe("Today", () => {
     expect(older).toContain("30 Dec 2026");
   });
 
+  test("synthetic readings are labelled and keep the way to link a wearable", () => {
+    const shown = page({
+      newest: [{ ...sleep, date: "2026-10-29", source: "Synthetic person" }],
+      synthetic: true,
+      readings: null,
+      notLinked: { text: "None linked.", link: { label: "Link one", href: "/x" } },
+    });
+    expect(shown).toContain("Synthetic data");
+    expect(shown).toContain("Latest night");
+    expect(hrefs(shown)[0]).toBe("/x");
+    expect(page({ newest: [sleep] })).not.toContain("Synthetic data");
+  });
+
   test("time in bed is never called time asleep", () => {
     expect(page({ newest: [sleep] })).toContain("hours asleep");
     const bed = page({ newest: [{ ...sleep, inBed: true }] });
@@ -85,8 +99,15 @@ describe("Today", () => {
 });
 
 describe("Health", () => {
-  const page = (readings: readonly AreaReading[]) =>
-    renderToStaticMarkup(createElement(HealthScreen, { readings, scansOff: false }));
+  const page = (readings: readonly AreaReading[], synthetic = false) =>
+    renderToStaticMarkup(
+      createElement(HealthScreen, { readings, synthetic, scansOff: false }),
+    );
+
+  test("synthetic readings are labelled, and only those", () => {
+    expect(page([], true)).toContain("Synthetic data");
+    expect(page([])).not.toContain("Synthetic data");
+  });
 
   test("four tiles, then one link for each place", () => {
     const links = hrefs(page([]));

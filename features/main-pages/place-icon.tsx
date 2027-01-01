@@ -9,8 +9,9 @@ const LOOK: Readonly<Record<Place, string>> = {
   results: "text-area-labs",
   wearables: "text-area-activity",
   scans: "text-area-body",
-  genome: "text-area-sleep",
-  map: "text-area-heart",
+  // Genome and Health map are no kind of reading, so they take no area's colour.
+  genome: "text-ring",
+  map: "text-muted-foreground",
 };
 
 const SHAPES: Readonly<Record<Place, ReactNode>> = {

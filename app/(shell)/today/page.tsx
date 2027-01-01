@@ -5,14 +5,13 @@ import { TodayTwin } from "@/features/digital-twin/today/today-twin";
 import { TODAY_COPY } from "@/features/main-pages/main-pages-copy";
 import { TodayScreen } from "@/features/main-pages/today-screen";
 import { lockedScreen } from "@/features/vault/page-gate";
-import { newestLinkedReadings } from "@/features/wearables/latest-readings";
 import { OVERVIEW_LINK, overviewEmptyText } from "@/features/wearables/overview-copy";
 import { WearablesOverview } from "@/features/wearables/wearables-overview";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { isAppMode } from "@/infrastructure/env";
 import { isoLocalDate } from "@/infrastructure/format-measure";
 
-import { appUserFor, linkedOf, loadWearablesForPage } from "../wearables-for-page";
+import { appUserFor, loadWearablesForPage, newestForPage } from "../wearables-for-page";
 
 export const metadata: Metadata = { title: TODAY_COPY.title };
 
@@ -31,8 +30,7 @@ export default async function TodayPage() {
     await appUserFor(clerkId),
     "today-page",
   );
-  const linked = linkedOf(wearables.statuses);
-  const anyLinked = Object.values(linked).some(Boolean);
+  const { anyLinked, synthetic, readings } = newestForPage(wearables);
   const appMode = isAppMode();
   const anyConfigured = Object.values(wearables.statuses).some(
     ({ configured }) => configured,
@@ -40,7 +38,8 @@ export default async function TodayPage() {
   return (
     <TodayScreen
       twin={<TodayTwin />}
-      newest={newestLinkedReadings(linked, wearables.summaries)}
+      newest={readings}
+      synthetic={synthetic}
       today={isoLocalDate()}
       notLinked={
         anyLinked

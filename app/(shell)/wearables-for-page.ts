@@ -1,6 +1,7 @@
 import "server-only";
 
 import { readConnectorSummaries } from "@/features/connectors/connector-summaries";
+import { pageReadings } from "@/features/digital-twin/today/demo-readings";
 import {
   getGoogleHealthConnectionStatus,
   getLatestGoogleHealthSummary,
@@ -84,11 +85,16 @@ export const loadWearablesForPage = async (
   };
 };
 
-/** Which wearables are linked, from the statuses above. */
-export const linkedOf = (
-  statuses: Awaited<ReturnType<typeof loadWearablesForPage>>["statuses"],
-) => ({
-  oura: statuses.oura.connected,
-  whoop: statuses.whoop.connected,
-  "google-health": statuses["google-health"].connected,
-});
+type Wearables = Awaited<ReturnType<typeof loadWearablesForPage>>;
+
+/** The newest readings Today and Health show, from what was loaded above. */
+export const newestForPage = ({ statuses, summaries }: Wearables) =>
+  pageReadings({
+    linked: {
+      oura: statuses.oura.connected,
+      whoop: statuses.whoop.connected,
+      "google-health": statuses["google-health"].connected,
+    },
+    summaries,
+    dataMode: serverEnv().DATA_MODE,
+  });

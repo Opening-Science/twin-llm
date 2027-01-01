@@ -4,10 +4,9 @@ import { HealthScreen } from "@/features/main-pages/health-screen";
 import { HEALTH_COPY } from "@/features/main-pages/main-pages-copy";
 import { scansOffHere } from "@/features/scan-viewer/scans-switch";
 import { lockedScreen } from "@/features/vault/page-gate";
-import { newestLinkedReadings } from "@/features/wearables/latest-readings";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 
-import { appUserFor, linkedOf, loadWearablesForPage } from "../wearables-for-page";
+import { appUserFor, loadWearablesForPage, newestForPage } from "../wearables-for-page";
 
 export const metadata: Metadata = { title: HEALTH_COPY.title };
 
@@ -28,10 +27,6 @@ export default async function HealthPage() {
     appUserFor(clerkId).then((id) => loadWearablesForPage(clerkId, id, "health-page")),
     scansOffHere(),
   ]);
-  return (
-    <HealthScreen
-      readings={newestLinkedReadings(linkedOf(wearables.statuses), wearables.summaries)}
-      scansOff={scansOff}
-    />
-  );
+  const { readings, synthetic } = newestForPage(wearables);
+  return <HealthScreen readings={readings} synthetic={synthetic} scansOff={scansOff} />;
 }
