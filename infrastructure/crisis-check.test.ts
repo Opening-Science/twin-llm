@@ -35,9 +35,9 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "be753d9b643357f97db8eead079ff7907ee6e0761b594b27e61e6877f037dea7",
+    "dfa8f37500c938cb4a5f730f9ffcacdd7b7fcc2a405652ac0f1fc20352205d5a",
   "safety-list/crisis-rules.json":
-    "c9b8f1be1ae62b3bac9766852d2a1c4f9a268f151e839ef8a3141d9fdada8b61",
+    "0662b4f153015f5709e6e93cef19b7b5b61e3fc35a45339ed19d0f56533fc8e9",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
@@ -257,6 +257,9 @@ describe("helpNeededIn", () => {
 
   test("an earlier question counts, and the newest one that needs help decides", () => {
     expect(kindIn(["I want to die", "Yes, tonight"])).toBe("crisis");
+    expect(kindIn(["Ich bin müde und will mich umbringen", "Ja, heute Nacht"])).toBe(
+      "crisis",
+    );
     expect(kindIn(["My friend wants to die", "I want to die"])).toBe("crisis");
     expect(kindIn(["How did I sleep?", "And my steps?"])).toBeNull();
     expect(kindIn([])).toBeNull();

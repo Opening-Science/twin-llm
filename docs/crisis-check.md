@@ -97,6 +97,11 @@ was stopped and its address never changed.
   the list gives word by word, and never when it names this year or the last.
 - The French and Italian phrases, and the questions that test them, are a first version that no
   fluent speaker has read yet.
+- In German, only common words may stand in between ("Ich bin müde und will mich heute Nacht
+  umbringen"), so that no other person is taken for the writer. Longer sentences still get no
+  card: "Ich glaube, dass ich mich umbringen will", or another person with words in between
+  ("Mein Mann ist betrunken und will mich umbringen", "Mein Vater ist krank und will nicht mehr
+  leben"). English and French miss the same kinds of sentence, and Swiss German nearly all.
 - Signs that need a doctor soon, such as chest pain, a racing heart or dizziness, are in the
   list ("serious", `seriousSign`), but the chat shows no card for them: they are left to its
   instruction.
