@@ -1,7 +1,7 @@
 import type { SoftDeletePhase } from "./soft-delete";
 
 /**
- * The words around a five-second Undo delete of one note or skill. Unlike a
+ * The words around a five-second Undo delete of one note, skill or body scan. Unlike a
  * thread, the item stays in view during the window: only its button turns
  * into Undo, so nothing looks deleted and then comes back. "Note deleted."
  * is said only once the server has confirmed it.
@@ -17,7 +17,7 @@ export type DeleteCopy = Readonly<{
   failed: string;
 }>;
 
-export const deleteCopy = (noun: "note" | "skill"): DeleteCopy => ({
+export const deleteCopy = (noun: "note" | "skill" | "scan"): DeleteCopy => ({
   label: `Delete ${noun}`,
   pending: `This ${noun} will be deleted.`,
   done: `${noun.charAt(0).toUpperCase()}${noun.slice(1)} deleted.`,

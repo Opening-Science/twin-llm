@@ -265,7 +265,7 @@ describe("Basic sends one plain model (#610)", () => {
     );
     const incognito = ctx({ incognito: true, localModelIds: ["qwen3:4b"] });
     expect(boxDisabled(basic(incognito), "basic", "llama3:8b", incognito, "")).toBe(
-      "Not on this machine, so not for incognito chats.",
+      "Not on this computer, so not for incognito chats.",
     );
   });
 
@@ -369,9 +369,9 @@ describe("a specialist on a model the person picks (#610, was Manual)", () => {
     expect(
       specialistModelChoices("agent:gp", local).map(({ id, reason }) => [id, reason]),
     ).toEqual([
-      ["qwen3:4b", "Not on this machine, so not for incognito chats."],
+      ["qwen3:4b", "Not on this computer, so not for incognito chats."],
       ["qwen3:8b", null],
-      ["llama3:8b", "Not on this machine, so not for incognito chats."],
+      ["llama3:8b", "Not on this computer, so not for incognito chats."],
     ]);
   });
 });
@@ -423,7 +423,7 @@ describe("a pair runs here when both halves do (#846)", () => {
     expect(
       specialistModelChoices("agent:gp", partly).map(({ id, reason }) => [id, reason]),
     ).toEqual([
-      ["qwen3:4b", "Not on this machine, so not for incognito chats."],
+      ["qwen3:4b", "Not on this computer, so not for incognito chats."],
       ["qwen3:8b", null],
     ]);
   });
@@ -533,7 +533,7 @@ describe("incognito offers local models only (SPEC 7.4, 7.8)", () => {
       compareChosen: true,
     };
     expect(boxDisabled(state, "compare", "llama3:8b", context, "")).toBe(
-      "Not on this machine, so not for incognito chats.",
+      "Not on this computer, so not for incognito chats.",
     );
     expect(pickedModels(state, context, "").map(({ id }) => id)).toEqual(["qwen3:4b"]);
   });

@@ -6,8 +6,9 @@
  * An incognito conversation lives in the browser's React state and nowhere
  * else: no Thread, Turn or ModelResponse row, no thread history entry, no
  * `/t/<id>` URL and no analytics event about it. It runs only on a chat model
- * on this machine (Ollama on loopback, `isLocalChatModel`). Tool reads are
- * still audited, under a random session id per answer (`incognitoSessionId`)
+ * on this machine (Ollama on loopback, `isLocalChatModel`). Every answer still
+ * leaves at least one audit row, and each tool read its own, without the
+ * person's words, under a random session id per answer (`incognitoSessionId`)
  * that no thread or turn row ever carries.
  */
 
@@ -27,18 +28,18 @@ export const isIncognitoParam = (
 
 /** The banner under the heading, and the screen reader name of the toggle. */
 export const INCOGNITO_BANNER =
-  "Incognito chat. Not saved, not in your threads or search, local models only.";
+  "Incognito chat. Not saved, not in your threads or search, only models on this computer.";
 export const INCOGNITO_TOGGLE_LABEL = "Incognito chat";
 
 /** Why a model is greyed out in the picker during an incognito chat. */
 export const INCOGNITO_MODEL_NOT_LOCAL =
-  "Not on this machine, so not for incognito chats.";
+  "Not on this computer, so not for incognito chats.";
 
 export const INCOGNITO_LOCAL_ONLY = "INCOGNITO_LOCAL_ONLY" as const;
 
 /** What a person reads when the server refuses a model for an incognito chat. */
 export const INCOGNITO_LOCAL_ONLY_SENTENCE =
-  "Incognito chats run only on models on this machine, so this model did not run.";
+  "Incognito chats run only on models on this computer, so this model didn't run.";
 
 export type IncognitoDecision =
   | { readonly ok: true }

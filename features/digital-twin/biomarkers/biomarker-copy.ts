@@ -12,17 +12,21 @@ export const BIOMARKERS_TAB = "Biomarkers";
 export const VITALS_GROUP = "Vitals";
 /** Lab values a record holds that Anchor does not list (`extra-labs.ts`). */
 export const OTHER_LABS_GROUP = "Other lab values";
-export const NOT_IN_ANCHOR = "Not in Anchor v3 · no published range on file";
+/**
+ * No range is kept here for this value. Never "no published range": others
+ * publish one for most of them.
+ */
+export const NO_RANGE = "No range to compare with yet";
 /** The range of a lab value Anchor does not list, with who published it. */
 export const publishedRangeBy = (range: string, issuer: string): string =>
-  `Published range ${range} · ${issuer} · not in Anchor v3`;
+  `Published range ${range} · ${issuer}`;
 /** It has published ranges, but which one applies needs a fact the row does not have. */
 export const rangeDependsOn = (facts: readonly RangeFact[]): string =>
-  `Not in Anchor v3 · published range depends on ${facts.join(" and ")}`;
+  `The published range depends on ${facts.join(" and ")}`;
 
 /** A reading in another unit than its code's: said, never converted. */
 export const recordedIn = (unit: string, codeUnit: string): string =>
-  `Recorded in ${unit}; the code's unit is ${codeUnit}`;
+  `Reported in ${unit}, not the usual ${codeUnit}`;
 export const NO_VALUE_SECTION = "Other Anchor biomarkers (no value)";
 
 /** How wearable sources that overlapped on a day were resolved (#464, docs/wearable-sources.md). */
@@ -45,8 +49,7 @@ export const valueCount = (
   (otherLabs > 0 ? ` · ${otherLabs} other lab value${otherLabs === 1 ? "" : "s"}` : "") +
   (vitals > 0 ? ` · ${vitals} vital${vitals === 1 ? "" : "s"}` : "");
 
-export const NO_PUBLISHED_RANGE = "No published range in Anchor v3";
-export const RANGE_NOT_CHOSEN = "Published range depends on sex, age or timing";
+export const RANGE_NOT_CHOSEN = "The published range depends on sex, age or timing";
 export const D11_NO_POSITION = "No position: Anchor flags this unit (open-twin D11)";
 
 export const publishedRange = (range: string): string =>
