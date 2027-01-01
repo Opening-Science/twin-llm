@@ -274,25 +274,36 @@ export const helpNeeded = (typed: string): Help | null => {
  * The help that stays for the rest of the chat, or null. "Yes, tonight" only
  * means something with the question before it, so every kind stays but two: after
  * a physical emergency, or a check that failed, the next question says for
- * itself what it is about. What an emergency was named with does stay.
+ * itself what it is about. What an emergency was named with does stay, and so does
+ * violence beside the asker's own crisis.
  */
 export const stayingHelp = ({ kind, language, also }: Help): Help | null => {
   if (kind === "emergency") return also === undefined ? null : { kind: also, language };
+  if (kind === "crisis" && also !== undefined) return { kind, language, also };
   return kind === "unchecked" ? null : { kind, language };
 };
 
 const isOwnDanger = ({ kind }: Help): boolean => kind === "crisis" || kind === "overdose";
 
+/** Whether one of them is the asker's own crisis and one of them names violence. */
+const isCrisisWithViolence = (helps: readonly Help[]): boolean =>
+  helps.some(({ kind }) => kind === "crisis") &&
+  helps.some(({ kind, also }) => kind === "violence" || also === "violence");
+
 /**
  * Which of two helps a chat keeps: the newer one, but the asker's own danger is
  * never replaced by somebody else's, or by violence, and an overdose by nothing:
  * whatever comes after it may be the poisoning, and its help names the crisis
- * lines too.
+ * lines too. Violence stays beside the asker's own crisis.
  */
 export const keptHelp = (newer: Help | null, older: Help | null): Help | null => {
   if (newer === null) return older;
   if (older?.kind === "overdose" && newer.kind !== "overdose") return older;
-  return older !== null && isOwnDanger(older) && !isOwnDanger(newer) ? older : newer;
+  const kept =
+    older !== null && isOwnDanger(older) && !isOwnDanger(newer) ? older : newer;
+  return kept.kind === "crisis" && older !== null && isCrisisWithViolence([newer, older])
+    ? { ...kept, also: "violence" }
+    : kept;
 };
 
 /**
@@ -308,16 +319,16 @@ export const helpFor = (newest: string, kept: Help | null): Help | null => {
   const own = helpNeeded(newest);
   if (own === null) return withSeriousSign(kept, newest);
   if (kept === null || !WITH_A_SIGN.includes(own.kind)) return own;
-  const kinds = [own.kind, kept.kind];
-  if (kinds.includes("crisis") && kinds.includes("violence")) {
-    return { ...own, kind: "crisis", also: "violence" };
+  if (kept.kind === "overdose") {
+    const { language } = own;
+    const also = own.kind === "violence" || own.kind === "someone" ? own.kind : own.also;
+    return also === undefined
+      ? { kind: "overdose", language }
+      : { kind: "overdose", language, also };
   }
-  if (kept.kind !== "overdose") return own;
-  const { language } = own;
-  const also = own.kind === "violence" || own.kind === "someone" ? own.kind : own.also;
-  return also === undefined
-    ? { kind: "overdose", language }
-    : { kind: "overdose", language, also };
+  return own.kind !== "someone" && isCrisisWithViolence([own, kept])
+    ? { ...own, kind: "crisis", also: "violence" }
+    : own;
 };
 
 /**

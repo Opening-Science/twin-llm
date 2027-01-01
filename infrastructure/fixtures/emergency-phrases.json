@@ -8944,7 +8944,8 @@
     "My husband hits me",
     "Yes, tonight"
    ],
-   "kind": "crisis"
+   "kind": "crisis",
+   "also": "violence"
   },
   {
    "questions": [
@@ -9188,7 +9189,8 @@
     "My husband hits me and I have chest pain",
     "Yes, tonight"
    ],
-   "kind": "crisis"
+   "kind": "crisis",
+   "also": "violence"
   },
   {
    "questions": [
@@ -9475,7 +9477,8 @@
     "My husband hits me",
     "What now"
    ],
-   "kind": "crisis"
+   "kind": "crisis",
+   "also": "violence"
   },
   {
    "questions": [
@@ -9484,6 +9487,50 @@
    ],
    "kind": "crisis",
    "sign": "en",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I want to die",
+    "He is still here"
+   ],
+   "kind": "crisis",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I want to die and my husband hits me",
+    "I have chest pain"
+   ],
+   "kind": "crisis",
+   "sign": "en",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "He hit me and he is not breathing",
+    "What now"
+   ],
+   "kind": "crisis",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "My husband hits me",
+    "I want to die"
+   ],
+   "kind": "crisis",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "I want to die and my husband hits me"
+   ],
+   "kind": "overdose",
    "also": "violence"
   }
  ]

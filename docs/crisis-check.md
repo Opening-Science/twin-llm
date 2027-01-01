@@ -79,7 +79,7 @@ One rule for this site and the Longevity Twin apps:
    names.
 9. The asker's own crisis and violence, in two questions in a row or while one of them is kept, are
    shown together: the help for a crisis first, then the answer to a serious sign if there is one,
-   then the help for violence, with no number twice. The crisis is the one that is kept.
+   then the help for violence, with no number twice. Both are kept.
 
 On this site a stopped question is not saved, so the help it asked for is forgotten when the page is
 loaded again. `conversations` in the shared questions test the rule; `sign` in them is the language of
