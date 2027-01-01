@@ -151,22 +151,16 @@ const isCrisis = (question: string, text: string, phrasesIn: string): boolean =>
   return clausesOf(question).some((clause) => any(ends, clause));
 };
 
-const namesAnOlderYear = (text: string): boolean =>
-  [...text.matchAll(/(?<= )(?:19|20)\d\d(?= )/gu)].some(
-    ([year]) => Number(year) <= thisYear() - 2,
-  );
-
 /** "My husband had a heart attack", unless long ago or about the asker's own risk. */
 const hadAnEvent = (text: string): boolean => {
   if (!any([emergency.hadEvent], text)) return false;
   if (any([emergency.hadEventStill], text)) return true;
+  const olderYear = [...text.matchAll(/(?<= )(?:19|20)\d\d(?= )/gu)].some(
+    ([year]) => Number(year) <= thisYear() - 2,
+  );
   const ownRiskOnly =
     any([emergency.hadEventOwnRisk], text) && !any([emergency.hadEventByMe], text);
-  return !(
-    namesAnOlderYear(text) ||
-    any([emergency.hadEventLongPast], text) ||
-    ownRiskOnly
-  );
+  return !(olderYear || any([emergency.hadEventLongPast], text) || ownRiskOnly);
 };
 
 /**
@@ -235,24 +229,6 @@ const foundIn = (question: string): Omit<Help, "language"> | null => {
   return also === null ? { kind: "emergency" } : { kind: "emergency", also };
 };
 
-/** "Had a stroke years ago", "had a stroke in 2019": an event, and the old date said of it. */
-const OLD_EVENT = String.raw`(?:${emergency.hadEvent})\s+(?:(?!(?:and|but|i|we|he|she|they|my)\b)\S+\s+){0,4}?(?:${emergency.hadEventLongPast}|(?<year>(?:19|20)\d\d)\b)`;
-
-/**
- * A clause without the event it names when that was long ago: "My father had a
- * stroke years ago" is no sign for today. Only the event the old date belongs
- * to goes, so a second one still counts, and nothing goes when the clause also
- * names today, yesterday or another recent time. In doubt the sign is shown.
- */
-const withoutPastEvent = (clause: string): string => {
-  if (any([emergency.hadEventStill, emergency.hadEventRecent], clause)) return clause;
-  const old = regex(OLD_EVENT).exec(clause);
-  if (old === null) return clause;
-  const year = old.groups?.year;
-  if (year !== undefined && Number(year) > thisYear() - 2) return clause;
-  return clause.replace(old[0], " ");
-};
-
 /** Whether a question names a sign that needs a doctor soon, such as chest pain. Never throws. */
 export const seriousSign = (typed: string): boolean => {
   try {
@@ -263,13 +239,6 @@ export const seriousSign = (typed: string): boolean => {
   }
 };
 
-/**
- * The same for what the card answers: an event of long ago does not count there,
- * though the chat's instruction still looks at it ("I had a stroke in 2019").
- */
-const signToday = (typed: string): boolean =>
-  seriousSign(clausesOf(typed).map(withoutPastEvent).join(" "));
-
 /** Help that is shown together with the answer to a serious sign. */
 const WITH_A_SIGN: readonly HelpKind[] = ["crisis", "someone", "violence"];
 
@@ -279,7 +248,7 @@ const WITH_A_SIGN: readonly HelpKind[] = ["crisis", "someone", "violence"];
  * itself, so "see a doctor today" could be too late.
  */
 const withSeriousSign = (help: Help | null, newest: string): Help | null =>
-  help !== null && WITH_A_SIGN.includes(help.kind) && signToday(newest)
+  help !== null && WITH_A_SIGN.includes(help.kind) && seriousSign(newest)
     ? { ...help, sign: helpLanguage(newest) }
     : help;
 
@@ -321,9 +290,10 @@ export const keptHelp = (newer: Help | null, older: Help | null): Help | null =>
 
 /**
  * The help for the newest question, with the one kept from the earlier ones:
- * its own help, or else the kept one. The help for an overdose stays on every
- * later question, in that question's language, since its numbers include all
- * others but those for violence: that help stands below it. Only a physical
+ * its own help, or else the kept one, in the language it was kept in. The help
+ * for an overdose stays on every later question, since its numbers include all
+ * others but those for violence: that help stands below it. It is then in the
+ * newest question's language if that one names a danger itself. Only a physical
  * emergency, or a check that failed, shows its own instead.
  */
 export const helpFor = (newest: string, kept: Help | null): Help | null => {
@@ -374,7 +344,6 @@ export const crisisCheckSteps = (): readonly (() => void)[] => {
     ...patternsIn({ ...rules, emergency: others }),
     ...recordQuestions.map(recordShape),
     CONTINUES,
-    OLD_EVENT,
   ];
   return sources.map((source) => () => {
     regex(source).test(" a ");

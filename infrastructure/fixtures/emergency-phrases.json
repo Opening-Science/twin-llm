@@ -9128,29 +9128,10 @@
   },
   {
    "questions": [
-    "My father had a stroke years ago and he hits me"
-   ],
-   "kind": "violence"
-  },
-  {
-   "questions": [
-    "My father had a stroke two years ago and wants to kill himself"
-   ],
-   "kind": "someone"
-  },
-  {
-   "questions": [
     "My father had a stroke years ago, he hits me and I have chest pain"
    ],
    "kind": "violence",
    "sign": "en"
-  },
-  {
-   "questions": [
-    "My husband hits me",
-    "My father had a stroke years ago"
-   ],
-   "kind": "violence"
   },
   {
    "questions": [
@@ -9362,13 +9343,6 @@
   },
   {
    "questions": [
-    "My husband hits me",
-    "My aunt had a stroke at the age of 9"
-   ],
-   "kind": "violence"
-  },
-  {
-   "questions": [
     "I took 30 pills and my husband hits me"
    ],
    "kind": "overdose",
@@ -9380,6 +9354,45 @@
     "Yes, tonight"
    ],
    "kind": "overdose"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "My father had a stroke years ago, I'm having one"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "My father had a stroke years ago. I had one yesterday"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I had a stroke at 32 weeks pregnant"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "My father had a stroke years ago"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My father had a stroke years ago and he hits me"
+   ],
+   "kind": "violence",
+   "sign": "en"
   }
  ]
 }

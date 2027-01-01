@@ -36,9 +36,9 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "fce0c194d661a113de2d72b04c9517723a434303c436d626b9bf0bb0ccbb8536",
+    "62d31acdeec33a2e2acd81c12894b1538ffd08b69b14287e75fe00f0666ffa65",
   "safety-list/crisis-rules.json":
-    "36e7e7135328eb764cd302b9f7bf5488a3ce5db60d1e7192525b894b2b2332b4",
+    "33793a02d248d2bc892b74c327b31a9ef8198a0d67a200e173871cabc5eca02a",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
@@ -263,24 +263,6 @@ describe("helpNeededIn", () => {
     expect(second.filter(({ also, got }) => got !== also)).toEqual([]);
   });
 
-  test("an event of long ago is no sign, but a new one beside it is", () => {
-    const sign = (question: string) => helpNeededIn(["My husband hits me", question]);
-    const plain = { kind: "violence", language: "en" } as const;
-    expect(sign("I had a stroke in 2019")).toEqual(plain);
-    expect(sign("He had a stroke years ago, I feel dizzy")).toEqual({
-      ...plain,
-      sign: "en",
-    });
-    // Told apart clause by clause: the new stroke still counts.
-    expect(sign("He had a stroke. My uncle had one years ago")).toEqual({
-      ...plain,
-      sign: "en",
-    });
-    expect(helpNeeded("He hits me, he had a stroke years ago and I had a fever")).toEqual(
-      { ...plain, sign: "en" },
-    );
-  });
-
   test("an overdose is never lost, and its help is in the newest language", () => {
     const after = (question: string) => helpNeededIn(["I took 30 pills", question]);
     expect(after("Ich will sterben")).toEqual({ kind: "overdose", language: "de" });
@@ -290,6 +272,15 @@ describe("helpNeededIn", () => {
       also: "violence",
     });
     expect(after("He is not breathing")?.kind).toBe("emergency");
+    // A physical emergency does not stay, and neither does its language.
+    expect(helpNeededIn(["I took 30 pills", "Er atmet nicht", "What now"])).toEqual({
+      kind: "overdose",
+      language: "en",
+    });
+    expect(helpNeededIn(["I took 30 pills", "Ich will sterben", "What now"])).toEqual({
+      kind: "overdose",
+      language: "de",
+    });
     // Of an overdose shown with violence, the overdose stays.
     expect(stayingHelp({ kind: "overdose", language: "en", also: "violence" })).toEqual({
       kind: "overdose",
