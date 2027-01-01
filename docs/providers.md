@@ -20,9 +20,9 @@ With `LOCAL_ONLY=true`:
 
 What local-only mode does not change:
 
-- Oura, Whoop and Google Health syncs still call each vendor's API: the OAuth exchange and the data download go over the internet. Nothing from TwinLLM is uploaded to them.
-- The BodyLoop scanner is reached on the local network, not the internet.
-- Ark genome data stays on the device; TwinLLM only reads status.
+- Oura, Whoop and Google Health syncs still call each vendor's API: the OAuth exchange and the data download go over the internet. Each sync sends the sign-in and the dates it asks for, but no health data.
+- BodyLoop scans are read straight from the scanner, or from files a person imports.
+- The genome stays on the Ark. TwinLLM reads its status and a list of what's on it, and gets a report only after it is released on the phone.
 
 Setup on this machine:
 
@@ -129,10 +129,9 @@ The tool result carries `citations` (source, id, title, address) and a note that
 
 ## What never leaves
 
-- Access / refresh tokens and OAuth codes
 - `fhirBundle` JSON (stays on the configured store)
 - Raw vendor API bodies
-- Cookie and state values
+- Cookie values
 - Genotypes. The Ark report tools need `GENOME_SOURCE=ark`, a local Carbon-X and
   Ollama on loopback. `genome_variants` over an imported VCF (#330) needs only
   `DATA_MODE=personal` and `LLM_PROVIDER=ollama` with `OLLAMA_BASE_URL` on
@@ -144,6 +143,8 @@ The tool result carries `citations` (source, id, title, address) and a note that
   the text of an answer read aloud. Neither the recording nor the audio is stored or
   logged. The words heard are a prompt like typed ones and follow the rules above. See
   [voice.md](voice.md).
+
+Sign-in tokens, OAuth codes and state values go only to the maker they belong to.
 
 Chat injects only the summary narrative and `whoop.*` / Oura / Google Health citation keys.
 
