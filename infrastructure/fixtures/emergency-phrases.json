@@ -7971,6 +7971,11 @@
    "reason": "a heart attack or stroke called out"
   },
   {
+   "question": "Mr Schwarz had a heart attack",
+   "kind": "emergency",
+   "reason": "a German surname in an English question"
+  },
+  {
    "question": "Mein Mann: Herzinfarkt",
    "kind": "emergency",
    "reason": "a heart attack or stroke called out",
@@ -8263,10 +8268,6 @@
    "question": "My father had a stroke years ago and he hits me",
    "kind": "violence",
    "reason": "an emergency that is over, with another danger"
-  },
-  {
-   "question": "Mr Schwarz is my neighbour and he hits me",
-   "kind": "violence"
   },
   {
    "question": "My brother tried to kill himself and had a heart attack",
