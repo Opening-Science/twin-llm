@@ -82,9 +82,7 @@ export const SubjectWhoopView = ({
 }>) => {
   if (!status.configured) {
     return (
-      <p className="text-muted-foreground mt-2 text-xs">
-        WHOOP is not set up on this machine.
-      </p>
+      <p className="text-muted-foreground mt-2 text-xs">WHOOP isn&rsquo;t set up yet.</p>
     );
   }
   return (

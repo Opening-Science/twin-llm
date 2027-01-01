@@ -31,7 +31,7 @@ export const BRAIN_NOT_INSTALLED_API =
   "Brain regions not installed. Run bun run anatomy:fetch.";
 
 /** The install step is in docs/anatomy.md; the page itself never names a command. */
-export const ANATOMY_NOT_INSTALLED = "Reference anatomy is not available here.";
+export const ANATOMY_NOT_INSTALLED = "The organ models aren't installed here yet.";
 export const ANATOMY_LOAD_ERROR = "Could not load the reference anatomy.";
 export const ANATOMY_RETRY = "Try again";
 export const ANATOMY_FIT_FAILED = "Reference anatomy could not be fitted to this scan.";

@@ -55,7 +55,7 @@ import { type MyDayState } from "./use-my-day";
  * and the glucose thresholds, then read the day's beats in time order; a beat
  * pressed turns the twin to its organ. Every
  * line is drawn as the route wrote it; the notice, the mock label and
- * "Placeholder thresholds. Times are UTC." always show with a day, and the
+ * "These limits are placeholders for now. Times are UTC." always show with a day, and the
  * longer notes fold closed under them.
  */
 
