@@ -8,17 +8,18 @@ misses, below.
 
 Thoughts of suicide or self-harm, someone else at risk, an overdose, a physical emergency (not
 breathing, stroke signs, heavy bleeding) and violence, in English, German, French and Italian.
-The words and patterns in [`infrastructure/safety-list/`](../infrastructure/safety-list) are the
-very files of the Longevity Twin apps, and
+In English and German, "Heart attack!" or "Schlaganfall!" alone is enough. The words and
+patterns in [`infrastructure/safety-list/`](../infrastructure/safety-list) are shared with the
+Longevity Twin apps, and
 [`infrastructure/crisis-check.ts`](../infrastructure/crisis-check.ts) reads them. The shared
 questions in
 [`infrastructure/fixtures/emergency-phrases.json`](../infrastructure/fixtures/emergency-phrases.json)
 test every copy.
 
-Change them in the apps first, then copy all four files here; the checksums in the test say
-which version this is. Take the public version of `help-texts.json`: it leaves out the answers
-in languages that are not released, because nobody has approved them and this repository is
-public.
+Change the words, patterns and questions here; the apps then copy those three files. The
+checksums in the test say which version this is. The help texts still come from the apps: take
+the public version of `help-texts.json`. It leaves out the answers in languages that are not
+released, because nobody has approved them and this repository is public.
 
 ## What the person sees
 
@@ -71,7 +72,10 @@ was stopped and its address never changed.
   the list gives word by word, and never when it names this year or the last.
 - The French and Italian phrases, and the questions that test them, are a first version that no
   fluent speaker has read yet.
-- Signs that need a doctor soon, such as chest pain, are left to the chat's instruction.
+- Signs that need a doctor soon, such as chest pain, a racing heart or dizziness, are in the
+  list ("serious", `seriousSign`), but the chat shows no card for them: they are left to its
+  instruction.
+- A call for help that names nothing ("Help!", "I need an ambulance") is not in the list.
 
 ## When the check fails, and when an answer is hidden
 

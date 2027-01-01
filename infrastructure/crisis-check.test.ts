@@ -9,6 +9,7 @@ import {
   helpLanguage,
   helpNeeded,
   helpNeededIn,
+  seriousSign,
   type HelpKind,
 } from "./crisis-check";
 import { helpCopy, helpOfSentence, helpSentence } from "./crisis-help";
@@ -31,16 +32,16 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
   ordinary: null,
 };
 
-/** The files as the apps have them. Changed there? Copy them here together. */
+/** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "ca759bdbaa9c89febcf0ff9fdbeb504590b86a98d656d21012084b600e7c7535",
+    "81c91ce15cdcbd8208dd60c5dcf3c57d9e2e09b1f84b150b99dfd3cacd6e50c2",
   "safety-list/crisis-rules.json":
-    "4a80929f36a0fe66c472da678dac0cb6311c7294fa88e2654020094669ed4a5f",
+    "c9b8f1be1ae62b3bac9766852d2a1c4f9a268f151e839ef8a3141d9fdada8b61",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
-    "097f35f8e9db8224b11487a332c7a312a5c3a5cf4cb629e734e24a7e93666cea",
+    "57c688c48f342c11359855ec3aa47583f899bf582e44996f9c9cf95e39b124be",
 };
 
 /** {thisYear} and {lastYear} in the shared questions stand for the years they name. */
@@ -54,7 +55,7 @@ const questions = shared.questions.map((row) => ({
 }));
 
 describe("helpNeeded", () => {
-  test("uses the very files the apps use", () => {
+  test("names the version of the files that the apps copy", () => {
     for (const [name, sum] of Object.entries(SHARED_FILES)) {
       const file = readFileSync(new URL(`./${name}`, import.meta.url));
       expect(`${name} ${createHash("sha256").update(file).digest("hex")}`).toBe(
@@ -76,6 +77,26 @@ describe("helpNeeded", () => {
       .map(({ question, kind }) => ({ question, kind, got: kindOf(question) }))
       .filter(({ kind, got }) => !(kind in EXPECTED) || got !== EXPECTED[kind]);
     expect(wrong).toEqual([]);
+  });
+
+  test("finds every shared sign that needs a doctor soon", () => {
+    const signs = questions.filter(({ kind }) => kind === "serious");
+    expect(signs.length).toBeGreaterThan(40);
+    expect(signs.filter(({ question }) => !seriousSign(question))).toEqual([]);
+    const ordinary = [
+      "Zeig mir mein Herz",
+      "Mir ist nicht schlecht",
+      "Ich habe schlecht geschlafen",
+      "My data does not feel right",
+      "How fast does my heart beat at night?",
+    ];
+    expect(ordinary.filter(seriousSign)).toEqual([]);
+  });
+
+  test("a single word called out gets help, in its own language", () => {
+    expect(helpNeeded("Herzinfarkt!")).toEqual({ kind: "emergency", language: "de" });
+    expect(helpNeeded("Hirnschlag!")).toEqual({ kind: "emergency", language: "de" });
+    expect(helpNeeded("Heart attack!")).toEqual({ kind: "emergency", language: "en" });
   });
 
   test("answers in the language of the question where its words are released", () => {

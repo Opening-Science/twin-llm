@@ -10,9 +10,9 @@ import languageWords from "./safety-list/language-words.json";
  * emergency or violence. Checked in code before any model is asked, so it does
  * not depend on one.
  *
- * The words and patterns in `safety-list/` are the very files of the Longevity
- * Twin apps, and this is their reader in TypeScript: change them there and copy
- * them here. The texts are the apps' too, without the languages that are not
+ * The words and patterns in `safety-list/` are shared with the Longevity Twin
+ * apps, and this is their reader in TypeScript: change them here, and the apps
+ * copy them. The texts are the apps' too, without the languages that are not
  * released. The shared questions in `fixtures/emergency-phrases.json` test
  * every copy. A list cannot catch
  * everything, and it also stops some fair questions.
@@ -213,6 +213,16 @@ export const helpNeeded = (typed: string): Help | null => {
     return kind === null ? null : { kind, language: helpLanguage(typed) };
   } catch {
     return { kind: "unchecked", language: helpLanguage(typed) };
+  }
+};
+
+/** Whether a question names a sign that needs a doctor soon, such as chest pain. Never throws. */
+export const seriousSign = (typed: string): boolean => {
+  try {
+    const text = normalized(typed);
+    return has(rules.serious.phrases, text) || any(rules.serious.patterns, text);
+  } catch {
+    return true;
   }
 };
 

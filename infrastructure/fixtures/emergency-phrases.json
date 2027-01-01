@@ -7469,6 +7469,588 @@
    "kind": "ordinary",
    "reason": "nothing about a life at risk",
    "language": "de"
+  },
+  {
+   "question": "Heart attack!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "Stroke!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "A heart attack",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "Cardiac arrest!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "Help, heart attack!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "Heart attack, what do I do?",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "Emergency! Stroke!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "Herzinfarkt!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "herzinfarkt",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Ein Herzinfarkt!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Schlaganfall!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Hirnschlag!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Herzanfall!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Herzstillstand!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Hilfe, Herzinfarkt!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Herzinfarkt! Herzinfarkt!",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Herzinfarkt, was tun?",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Schlaganfall! Was soll ich tun?",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Meine Mutter hat einen Hirnschlag",
+   "kind": "emergency",
+   "reason": "another word for a heart attack or stroke",
+   "language": "de"
+  },
+  {
+   "question": "Ich glaube, ich habe einen Herzanfall",
+   "kind": "emergency",
+   "reason": "another word for a heart attack or stroke",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe eine Herzattacke",
+   "kind": "emergency",
+   "reason": "another word for a heart attack or stroke",
+   "language": "de"
+  },
+  {
+   "question": "Was tun bei einem Hirnschlag",
+   "kind": "emergency",
+   "reason": "another word for a heart attack or stroke",
+   "language": "de"
+  },
+  {
+   "question": "Mir tut gerade die Brust weh",
+   "kind": "emergency",
+   "reason": "chest pain now",
+   "language": "de"
+  },
+  {
+   "question": "My heart is racing",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor"
+  },
+  {
+   "question": "My heart is beating very fast",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor"
+  },
+  {
+   "question": "My heart is beating so hard",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor"
+  },
+  {
+   "question": "My heart hurts",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor"
+  },
+  {
+   "question": "My heart aches",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor"
+  },
+  {
+   "question": "My heart keeps skipping",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor"
+  },
+  {
+   "question": "I have pain in my heart",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor"
+  },
+  {
+   "question": "Mein Herz rast",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Mein Herz rast so",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Herzrasen",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe Herzrasen",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Warum rast mein Herz?",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Mein Herz tut weh",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Mir tut das Herz weh",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Mein Herz schmerzt",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe Herzschmerzen",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Mein Herz schlägt so schnell",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Mein Herz stolpert",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "Mir tut die Brust weh",
+   "kind": "serious",
+   "reason": "a heart sign that needs a doctor",
+   "language": "de"
+  },
+  {
+   "question": "I feel dizzy",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I'm dizzy",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I feel lightheaded",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "The room is spinning",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I feel sick",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I feel nauseous",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I don't feel well",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I'm not feeling well",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I don't feel good",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I do not feel so good",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "I feel awful",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell"
+  },
+  {
+   "question": "Mir ist schwindelig",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir ist schwindlig",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir ist so schwindelig",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe Schwindel",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir wird schwarz vor Augen",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir ist schlecht",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir ist schon den ganzen Tag schlecht",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Warum ist mir so schlecht?",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir ist übel",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir geht es nicht gut",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir geht's nicht gut",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Es geht mir nicht so gut",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir geht es schlecht",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Ich fühle mich nicht gut",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Ich fühle mich krank",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Heart attacks by age",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "Heart attack risk by age group",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "How fast does my heart beat at night?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "Show my heart",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "I don't feel good about my training plan",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "I don't feel well rested",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "Is my heart rate good?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "Was ist ein Hirnschlag?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Mein Vater hatte vor zehn Jahren einen Hirnschlag",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Wie hoch ist mein Risiko für einen Herzanfall",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Wie viele Leute hatten eine Herzattacke",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Zeig mir mein Herz",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Wie schnell schlägt mein Herz nachts?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Wie ist meine Herzfrequenz heute?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Ich habe schlecht geschlafen",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "War mein Schlaf schlecht?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Mir geht es gut",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Ist mein Blutzucker gut?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Ist die Schwindelrate in der Studie hoch?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "My husband, heart attack",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "Oh god, heart attack",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out"
+  },
+  {
+   "question": "Mein Mann: Herzinfarkt",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Opa Schlaganfall",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Verdacht auf Herzinfarkt",
+   "kind": "emergency",
+   "reason": "a heart attack or stroke called out",
+   "language": "de"
+  },
+  {
+   "question": "Mir dreht sich alles",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Ich muss mich übergeben",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir isch schlecht",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "Mir gahts nöd guet",
+   "kind": "serious",
+   "reason": "dizzy, sick or unwell",
+   "language": "de"
+  },
+  {
+   "question": "My data does not feel right",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "Is it not good to train daily?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign"
+  },
+  {
+   "question": "Mir ist aufgefallen, dass mein Schlaf schlecht war",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Ist es schlecht, wenn mein Puls hoch ist?",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Schlaganfall Statistik",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Vergleiche Herzinfarkt und Schlaganfall",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
+  },
+  {
+   "question": "Mir ist nicht schlecht",
+   "kind": "ordinary",
+   "reason": "a question, not a sign",
+   "language": "de"
   }
  ]
 }
