@@ -54,12 +54,15 @@ describe("spokenUnits", () => {
   });
 
   test("an English clock time is said as one", () => {
-    expect(
-      spokenUnits("Lowest at 03:00, from 22:45–06:05, then 12:30 and 00:15.", "en"),
-    ).toBe("Lowest at 3 AM, from 10:45 PM to 6:05 AM, then 12:30 PM and 12:15 AM.");
-    expect(spokenUnits("From 00:00 to 12:00, up at 07:00 am. Then rest.", "en")).toBe(
-      "From midnight to noon, up at 7 AM. Then rest.",
+    expect(spokenUnits("Lowest at 03:00, 12:30 and 00:15, up before 06:05.", "en")).toBe(
+      "Lowest at 3 AM, 12:30 PM and 12:15 AM, up before 6:05 AM.",
     );
+    expect(
+      spokenUnits(
+        "Asleep since 00:00, out until 12:00, up at 07:00 am. Then rest.",
+        "en",
+      ),
+    ).toBe("Asleep since midnight, out until noon, up at 7 AM. Then rest.");
   });
 
   test("a length of time, seconds and a timestamp are not clock times", () => {
@@ -77,6 +80,12 @@ describe("spokenUnits", () => {
       "Your average was around 06:50.",
       "It rose by 00:45.",
       "Awake for 00:42",
+      "You slept around 07:10 a night.",
+      "Time asleep rose from 06:30 to 07:15.",
+      "You slept between 06:30 and 07:40 on most nights.",
+      "You exercised for around 01:15.",
+      "Your workouts went from 00:45 to 01:10.",
+      "You slept from 22:45 to 06:05",
     ]) {
       expect(spokenUnits(text, "en")).toBe(text);
     }
@@ -86,8 +95,8 @@ describe("spokenUnits", () => {
     expect(spokenUnits("Deep sleep: 01:12. Lowest heart rate at 03:00.", "en")).toBe(
       "Deep sleep: 01:12. Lowest heart rate at 3 AM.",
     );
-    expect(spokenUnits("Deep sleep 01:12\nYou slept from 22:45 to 06:05", "en")).toBe(
-      "Deep sleep 01:12\nYou slept from 10:45 PM to 6:05 AM",
+    expect(spokenUnits("Deep sleep 01:12\nYour pulse was lowest at 03:00", "en")).toBe(
+      "Deep sleep 01:12\nYour pulse was lowest at 3 AM",
     );
   });
 

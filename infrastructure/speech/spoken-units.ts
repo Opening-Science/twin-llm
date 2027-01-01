@@ -117,12 +117,15 @@ const decimalCommas = (text: string): string =>
     return clock ? number : number.replace(".", ",");
   });
 
-/** What makes "03:00" a clock time: "at 03:00", "from 22:45 to 06:05, then 12:30". */
+/**
+ * What makes "03:00" a clock time: "at 03:00 and 12:30", "until 06:05". Not
+ * "around", "between" or "from ... to": lengths are written that way too.
+ */
 const CLOCK_CUE =
-  /\b(?:at|from|until|till|since|before|between|around)\s(?:(?:about|around)\s)?(?:\d{2}:\d{2}(?:\s?[ap]\.?m\b\.?)?(?:\s(?:to|and|or|until)\s|,\s(?:(?:then|and|or)\s)?))*$/i;
-/** Words that make it a length instead: "sleep went from 06:30 to 07:15". */
+  /\b(?:at|since|until|till|before)\s(?:(?:about|around)\s)?(?:\d{2}:\d{2}(?:\s?[ap]\.?m\b\.?)?(?:\s(?:and|or)\s|,\s(?:(?:then|and|or)\s)?))*$/i;
+/** Words that make it a length instead: "sleep stayed at 07:10". */
 const LENGTH_WORD =
-  /\b(?:sleep|rem|deep|light|awake|naps?|rest|in bed|duration|length|long|longer|shorter|totals?|average[ds]?|mean|median|lasted|stayed|hours?|minutes?)\b/i;
+  /\b(?:sleep|time asleep|rem|deep|light|awake|naps?|rest|in bed|(?:a|per|each|every) (?:night|day)|duration|length|long|longer|shorter|totals?|averag\w*|mean|median|lasted|stayed|hours?|minutes?)\b/i;
 
 /** The sentence, or the line, that holds the character at `at`. */
 const sentenceAt = (text: string, at: number): string =>
