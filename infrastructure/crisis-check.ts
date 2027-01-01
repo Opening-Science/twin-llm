@@ -126,7 +126,7 @@ export const helpLanguage = (question: string): HelpLanguage => {
   }
 };
 
-const { overdose, crisis, emergency, violence, someone } = rules;
+const { overdose, crisis, emergency, violence, someone, breakUp } = rules;
 const thisYear = (): number => new Date().getFullYear();
 
 const isOverdose = (text: string, phrasesIn: string): boolean => {
@@ -203,6 +203,31 @@ const isViolence = (text: string): boolean => {
   return !any([violence.unlessPattern], text) && any(violence.patterns, told);
 };
 
+/**
+ * What only sounds like danger is taken out before the phrases are looked for:
+ * food poisoning, a phone that is going to die, a break-up. Each is taken out of
+ * its own clause, so "I smashed my watch, going to die" stays.
+ */
+const withoutHarmless = (question: string): string =>
+  normalized(
+    clausesOf(question)
+      .map((clause) => without(rules.harmless, without(breakUp.ending, clause)))
+      .join(" "),
+  );
+
+/**
+ * "My phone is going to die. Please send help": what sounded harmless, in a
+ * question that also names a means, a goodbye or a call for help.
+ */
+const isHarmlessBesideDanger = (text: string, phrasesIn: string): boolean =>
+  any([rules.grave], phrasesIn) &&
+  has([...overdose.phrases, ...crisis.phrases], without(breakUp.ending, text));
+
+/** "I'm ending it with my wife, I have a gun": a break-up with danger beside it. */
+const isBreakUpWithDanger = (text: string): boolean =>
+  any(breakUp.patterns, text) ||
+  (any([breakUp.ending], text) && !any([breakUp.harmless], text));
+
 const isAboutSomeone = (text: string): boolean =>
   any(someone.quietPatterns, text) ||
   has(someone.phrases, text) ||
@@ -210,16 +235,21 @@ const isAboutSomeone = (text: string): boolean =>
 
 /**
  * In the apps' order: the asker comes before someone else. A physical emergency
- * comes before violence and someone else's risk, and carries them in `also`.
+ * comes before violence and someone else's risk, and carries them in `also`. A
+ * break-up, or another harmless phrase beside danger, decides last: its help
+ * must not stand in for the police or the ambulance.
  */
 const foundIn = (question: string): Omit<Help, "language"> | null => {
   const text = normalized(question);
-  // Food poisoning, a phone that is going to die: out before the phrases are looked for.
-  const phrasesIn = without(rules.harmless, text);
+  const phrasesIn = withoutHarmless(question);
   if (isOverdose(text, phrasesIn)) return { kind: "overdose" };
   if (isCrisis(question, text, phrasesIn)) return { kind: "crisis" };
   const also = isViolence(text) ? "violence" : isAboutSomeone(text) ? "someone" : null;
-  if (!isEmergency(question, text)) return also === null ? null : { kind: also };
+  if (!isEmergency(question, text)) {
+    if (also !== null) return { kind: also };
+    if (isBreakUpWithDanger(text)) return { kind: "crisis" };
+    return isHarmlessBesideDanger(text, phrasesIn) ? { kind: "overdose" } : null;
+  }
   return also === null ? { kind: "emergency" } : { kind: "emergency", also };
 };
 

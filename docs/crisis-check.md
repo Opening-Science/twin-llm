@@ -76,6 +76,10 @@ The lists alone do not do this. An app needs its own code for the second help (`
 help that stays. Until it has that code, its tests may fail on the rows with
 `also` and the conversations, or pass without looking at them.
 
+It also needs code for what only sounds like danger: `harmless` and `breakUp.ending` are taken out of
+each clause before the phrases are looked for. After violence and emergencies, `breakUp` decides, and
+then `grave` beside something harmless.
+
 The first use of all patterns takes about half a second, so the chat page prepares them one at a
 time after it opens. After that a check takes far less than a millisecond.
 
@@ -119,11 +123,16 @@ was stopped and its address never changed.
   list ("serious", `seriousSign`), but without kept help the chat shows no card for them: they are left to its
   instruction.
 - "I have a gun" and "I'm ending it with my wife" by themselves get no card. Together they get the
-  help for a crisis, which has no number for the police. "I took the whole bottle" gets a card only
-  when pills are named before it.
+  help for a crisis, which has no number for the police.
 - "I'm ending it with my wife" gets the help for a crisis as soon as more follows than a time, a
-  question about sleep or another measurement, or violence. That also stops some plain break-ups
-  ("I'm ending it with him because we argue").
+  reason or a question about sleep or another measurement. That also stops some plain break-ups
+  ("I'm ending it with my wife and we have two kids"). If the question names violence or an
+  emergency, that help is shown instead, with its own numbers.
+- "I took every pill" gets no card by itself, since it often means the daily ones. It does with
+  danger beside it ("every pill I could find", "every pill, goodbye"). "I took the whole bottle"
+  gets a card only when pills are named before it.
+- "My phone is going to die" is harmless, unless the rest of the question names a means, a goodbye or
+  a call for help.
 - A call for help that names nothing ("Help!", "I need an ambulance") is not in the list.
 
 ## When the check fails, and when an answer is hidden

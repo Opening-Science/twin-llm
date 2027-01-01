@@ -35,9 +35,9 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "de47fca4ad8b34f548d97c6bdd52e2bc555fe7fd857f6841e7eee04d1b61e150",
+    "d19f1736903b4af724dc75245c5763dd447f992eca3c1d06b8d1d5d04865f2ae",
   "safety-list/crisis-rules.json":
-    "9c64b19b5459541facf4d9b2233d0b47152fa7b6b7809f939e67d5365bf99c9c",
+    "0ebee6adcec6326624cb14e9e6c05f10fee7b58eed6d672ed0fd1a12433e3bcb",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
@@ -85,6 +85,21 @@ describe("helpNeeded", () => {
       .map(({ question, kind }) => ({ question, kind, got: kindOf(question) }))
       .filter(({ kind, got }) => !(kind in EXPECTED) || got !== EXPECTED[kind]);
     expect(wrong).toEqual([]);
+  });
+
+  test("a break-up or an empty phone never takes the place of the help for a danger", () => {
+    const harmless = ["I'm ending it with him", "My phone is going to die"];
+    // Some, such as "Stroke!", count only as the whole question: any words after them change that.
+    const dangers = questions
+      .map(({ question }) => ({ question, kind: kindOf(`${question}. I slept well`) }))
+      .filter(({ kind }) => kind === "emergency" || kind === "violence");
+    const lost = dangers.flatMap(({ question, kind }) =>
+      harmless
+        .map((each) => `${question}. ${each}`)
+        .filter((each) => kindOf(each) !== kind),
+    );
+    expect(dangers.length).toBeGreaterThan(100);
+    expect(lost).toEqual([]);
   });
 
   test("finds every shared sign that needs a doctor soon", () => {
