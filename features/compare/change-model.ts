@@ -32,7 +32,7 @@ export const CHANGE_MODEL = "Change model";
 export const ASK_ANOTHER_MODEL = "Ask another model";
 export const ASK = "Ask";
 export const ALREADY_ANSWERING = "already answering";
-export const NOT_ON_THIS_MACHINE = "not on this machine";
+export const NOT_ON_THIS_MACHINE = "not on this computer";
 export const NOT_OFFERED_NOW = "not offered now";
 
 export type ModelChoice = Readonly<{
@@ -41,6 +41,8 @@ export type ModelChoice = Readonly<{
   name: string;
   /** Why it cannot be chosen, as a short note after its name; null when it can. */
   note: string | null;
+  /** Whether it can read an attached image, as the catalog says. */
+  readsImages: boolean;
 }>;
 
 export type ModelChoices = Readonly<{
@@ -91,6 +93,7 @@ export const modelChoicesFor = (
           id,
           name: choice.name,
           note: noteOf(id, modelId, turnModelIds, choice.reason === null),
+          readsImages: choice.readsImages,
         };
       }),
     };
@@ -100,6 +103,7 @@ export const modelChoicesFor = (
     id: row.id,
     name: row.name,
     note: noteOf(row.id, modelId, turnModelIds, rowRunsHere(row.id, context)),
+    readsImages: row.vision === true,
   }));
   const listed = rows.some((row) => row.id === modelId);
   return {
@@ -107,7 +111,10 @@ export const modelChoicesFor = (
     label: "Model",
     choices: listed
       ? rows
-      : [{ id: modelId, name: modelName, note: NOT_OFFERED_NOW }, ...rows],
+      : [
+          { id: modelId, name: modelName, note: NOT_OFFERED_NOW, readsImages: false },
+          ...rows,
+        ],
   };
 };
 

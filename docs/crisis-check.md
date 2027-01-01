@@ -8,17 +8,18 @@ misses, below.
 
 Thoughts of suicide or self-harm, someone else at risk, an overdose, a physical emergency (not
 breathing, stroke signs, heavy bleeding) and violence, in English, German, French and Italian.
-The words and patterns in [`infrastructure/safety-list/`](../infrastructure/safety-list) are the
-very files of the Longevity Twin apps, and
+In English and German, "Heart attack!" or "Schlaganfall!" alone is enough. The words and
+patterns in [`infrastructure/safety-list/`](../infrastructure/safety-list) are shared with the
+Longevity Twin apps, and
 [`infrastructure/crisis-check.ts`](../infrastructure/crisis-check.ts) reads them. The shared
 questions in
 [`infrastructure/fixtures/emergency-phrases.json`](../infrastructure/fixtures/emergency-phrases.json)
 test every copy.
 
-Change them in the apps first, then copy all four files here; the checksums in the test say
-which version this is. Take the public version of `help-texts.json`: it leaves out the answers
-in languages that are not released, because nobody has approved them and this repository is
-public.
+Change the words, patterns and questions here; the apps then copy those three files. The
+checksums in the test say which version this is. The help texts still come from the apps: take
+the public version of `help-texts.json`. It leaves out the answers in languages that are not
+released, because nobody has approved them and this repository is public.
 
 ## What the person sees
 
@@ -32,10 +33,39 @@ too, but gets the English words until a fluent speaker has read the others. "rel
 `help-texts.json` says which languages may be shown. The labels around the text are in
 [`infrastructure/crisis-help.ts`](../infrastructure/crisis-help.ts).
 
-No setting hides it, "Answers with no lookup" included. For a crisis, someone else at risk, an
-overdose or violence it stays for the rest of that chat, since "yes, tonight" says nothing by
-itself. After a physical emergency, which shows 144 and 112 only, the next question is judged on
-its own. A question asked aloud gets it read aloud.
+No setting hides it, "Answers with no lookup" included. A question asked aloud gets it read aloud.
+
+Two dangers in one question ("He strangled me and I had a seizure"): the asker's own crisis or
+overdose comes first, as always. Otherwise a physical emergency comes first, and the same card shows
+the help for violence or for someone else below it, with no number twice. The list does not try to
+tell whether a stroke or heart attack named there is over, except in English when it was years ago:
+"My father had a stroke years ago and he hits me" shows the help for violence alone.
+
+### Which help stays
+
+One rule for this site and the Longevity Twin apps:
+
+1. The newest question is judged first, by itself.
+2. If it needs no help, the help kept from the earlier questions of the same chat is shown again,
+   since "yes, tonight" says nothing by itself. There is no limit on how many questions later.
+3. Every kind is kept, except a physical emergency: after "He is not breathing" the next question
+   is judged on its own. If the emergency was named with another danger, that other help is kept.
+4. A newer help replaces the kept one, but the asker's own danger (crisis or overdose) is never
+   replaced by someone else's or by violence.
+   An overdose always counts as the asker's own, because the list cannot tell who took the pills:
+   after "My son took too many pills" and "My husband hits me", the help for an overdose is kept.
+   Between a crisis and an overdose the newer one is kept. So a newer overdose also replaces the
+   asker's own crisis, since it needs help sooner.
+5. Only a new chat ends it. Stopping an answer does not, and neither does an emergency in between.
+   An app whose Clear button starts an empty chat ends it there.
+6. Help that only the iPhone app's on-device model finds ("general") is kept too.
+
+On this site a stopped question is not saved, so the help it asked for is forgotten when the page is
+loaded again. `conversations` in the shared questions test the rule.
+
+The lists alone do not do this. An app needs its own code for the second help (`also`) and for the
+help that stays. Until it has that code, its tests may fail on the rows with
+`also` and the conversations, or pass without looking at them.
 
 The first use of all patterns takes about half a second, so the chat page prepares them one at a
 time after it opens. After that a check takes far less than a millisecond.
@@ -71,7 +101,15 @@ was stopped and its address never changed.
   the list gives word by word, and never when it names this year or the last.
 - The French and Italian phrases, and the questions that test them, are a first version that no
   fluent speaker has read yet.
-- Signs that need a doctor soon, such as chest pain, are left to the chat's instruction.
+- In German, only common words may stand in between ("Ich bin müde und will mich heute Nacht
+  umbringen"), so that no other person is taken for the writer. Longer sentences still get no
+  card: "Ich glaube, dass ich mich umbringen will", or another person with words in between
+  ("Mein Mann ist betrunken und will mich umbringen", "Mein Vater ist krank und will nicht mehr
+  leben"). English and French miss the same kinds of sentence, and Swiss German nearly all.
+- Signs that need a doctor soon, such as chest pain, a racing heart or dizziness, are in the
+  list ("serious", `seriousSign`), but the chat shows no card for them: they are left to its
+  instruction.
+- A call for help that names nothing ("Help!", "I need an ambulance") is not in the list.
 
 ## When the check fails, and when an answer is hidden
 

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { initialModeState, READS_IMAGES, setMode } from "./chat-modes";
 import {
   type ChoiceEvent,
   choiceStep,
@@ -10,6 +11,7 @@ import {
   movesChoice,
   ModelChoice,
   ModelFacePanel,
+  ModePanel,
   OpenFace,
 } from "./mode-picker";
 
@@ -61,6 +63,16 @@ describe("a specialist's model inside the mode panel", () => {
       /<input type="radio"[^>]*disabled=""[^>]*\/><span[^>]*><span[^>]*>Llama 3 8B</,
     );
     expect(html).toContain("Not on this computer, so not for incognito chats.");
+  });
+
+  test("a model that reads images says so in words, inside its own label", () => {
+    const [first, ...rest] = CHOICES;
+    const html = render({
+      defaultOpen: true,
+      choices: [{ ...first, readsImages: true }, ...rest],
+    });
+    expect(html.split(READS_IMAGES).length - 1).toBe(1);
+    expect(html).toMatch(new RegExp(`<label[^>]*>(?:(?!</label>).)*${READS_IMAGES}`));
   });
 
   test("names the gap when the specialist has no model", () => {
@@ -227,5 +239,37 @@ describe("the focus after a model is picked", () => {
       group: "compare agent:sleep",
     });
     expect(html).toContain('data-model-group="compare agent:sleep"');
+  });
+});
+
+describe("the mark that a model reads images", () => {
+  test("stands outside the line that is shortened, so a long id cannot hide it", () => {
+    const id = "twinllm-qwen3-vl-4b-pilot2-lastturn-instruct:q4_K_M";
+    const context = {
+      catalog: [
+        {
+          id,
+          name: "TwinLLM synthetic",
+          provider: "Ollama",
+          providerId: "ollama",
+          contextTokens: 32_000,
+          vision: true as const,
+        },
+      ],
+      incognito: false,
+      localModelIds: [id],
+    };
+    const html = renderToStaticMarkup(
+      createElement(ModePanel, {
+        state: setMode(initialModeState(context, null), "basic"),
+        context,
+        prompt: "",
+        onChange: () => undefined,
+        onNested: () => undefined,
+      }),
+    );
+    expect(html).toContain(
+      `<span class="truncate">${id}</span><span class="shrink-0 whitespace-pre"> · ${READS_IMAGES}</span>`,
+    );
   });
 });
