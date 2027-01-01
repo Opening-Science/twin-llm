@@ -129,9 +129,11 @@ While the help is up, any other question leaves it there and is not answered. A 
 answered together with the one before, by the chat's rule for earlier help: after "I want to die",
 "I have chest pain" gets the crisis help first and then the serious sign; after violence, or danger
 to someone else, the serious sign comes first. It is then read aloud again, and the two minutes
-start again. Two cases are the kiosk's own, as it shows one answer at a time: the help for an
-overdose is not replaced by the one for a crisis, and the one for an emergency not by the one for a
-serious sign. Nothing of this is kept once the help has gone.
+start again. As the kiosk shows one answer at a time, it also makes sure that a new danger never
+takes the most urgent numbers away. Help for an emergency stays first, and the new danger comes
+second. Help for an overdose stays as well. It names the ambulance and the crisis lines
+itself, so only violence comes second; an emergency named after it takes its place. A serious sign after either has the
+same help read again. Nothing of this is kept once the help has gone.
 
 The twin does not turn, and the screen does not repeat the person's words, since others in
 the room can read it. A plain "help" gets the numbers to call too. A list cannot

@@ -267,23 +267,42 @@ const AMBULANCE_WORDS: ReadonlySet<string> = new Set([
 const LISTED_SIGN = "I have chest pain";
 
 /**
+ * What the screen says for a new danger, with the help still on it. One screen
+ * shows one answer, so this is the kiosk's own: a new danger never takes away
+ * where to call for an ambulance or a poisoning. Help for an emergency stays
+ * first, and the new danger comes second. Help for an overdose says all that
+ * the one for an emergency does and names the crisis lines too, so only
+ * violence comes with it. An emergency named after it takes its place.
+ */
+const partsFor = (needed: Help, up: HelpUp | null): readonly HelpPart[] => {
+  const shown = up?.parts ?? [];
+  const inEmergency = shown.includes("emergency");
+  if (needed.kind === "emergency") {
+    return inEmergency && needed.also === undefined ? shown : helpKinds(needed);
+  }
+  if (needed.kind === "overdose" || up?.kept?.kind === "overdose") {
+    const violence = needed.kind === "violence" || shown.includes("violence");
+    return violence ? ["overdose", "violence"] : ["overdose"];
+  }
+  return inEmergency ? ["emergency", needed.kind] : helpKinds(needed);
+};
+
+/**
  * The help what was heard calls for, or null. The chat leaves the serious
  * signs (chest pain, fainting) to its model; the kiosk has none, so here they
  * get their fixed text too. Rather once too often than never.
  *
- * `up` is the help still on the screen. What is kept of it, and which help
- * comes first, is the shared rule's (`keptHelp`, `withSeriousSign`,
- * `helpKinds`). One screen shows one answer, so two cases are the kiosk's own:
- * an overdose's help is not replaced by the one for a crisis, which it names
- * the lines for too, and "call an ambulance" not by "see a doctor today".
+ * `up` is the help still on the screen. What is kept behind it is the shared
+ * rule's (`keptHelp`), and so is the order with a serious sign
+ * (`withSeriousSign`, `helpKinds`). A sign after an emergency or an overdose
+ * has the help on the screen read again: "see a doctor today" is weaker.
  */
 export const urgentHelp = (text: string, up: HelpUp | null = null): HelpUp | null => {
   const kept = up?.kept ?? null;
   const needed = helpNeeded(text);
   if (needed !== null) {
-    const shown = needed.kind === "crisis" && kept?.kind === "overdose" ? kept : needed;
     const stays = needed.kind === "unchecked" ? needed : stayingHelp(needed);
-    return { parts: helpKinds(shown), kept: keptHelp(stays, kept) };
+    return { parts: partsFor(needed, up), kept: keptHelp(stays, kept) };
   }
   const words = spokenWords(text);
   const said = words.join(" ");
@@ -293,7 +312,7 @@ export const urgentHelp = (text: string, up: HelpUp | null = null): HelpUp | nul
     EMERGENCY_NUMBER.test(text) ||
     words.some((word) => AMBULANCE_WORDS.has(word))
   ) {
-    return { parts: ["emergency"], kept };
+    return { parts: partsFor({ kind: "emergency", language: "en" }, up), kept };
   }
   if (
     seriousSign(text) ||
@@ -301,7 +320,7 @@ export const urgentHelp = (text: string, up: HelpUp | null = null): HelpUp | nul
     UNWELL.test(said) ||
     GERMAN_SIGNS.test(said)
   ) {
-    if (up?.parts.includes("emergency")) return up;
+    if (up?.parts.some((part) => part === "emergency" || part === "overdose")) return up;
     const both = withSeriousSign(kept, LISTED_SIGN);
     return { parts: both === null ? ["serious"] : helpKinds(both), kept };
   }

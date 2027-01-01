@@ -281,11 +281,11 @@ describe("a call for help on the kiosk", () => {
 });
 
 /**
- * The longest help, in characters (German: a crisis, then a serious sign).
+ * The longest help, in characters (German: an overdose, then violence).
  * It must fit on the kiosk's screen, which only a look can tell: a longer
  * text needs a new one.
  */
-const LONGEST_HELP = 548;
+const LONGEST_HELP = 555;
 
 describe("help that is still up when the next sentence comes", () => {
   /** What is up after each sentence: a sentence that names no danger leaves it. */
@@ -293,11 +293,13 @@ describe("help that is still up when the next sentence comes", () => {
     sentences.reduce<HelpUp | null>((up, said) => urgentHelp(said, up) ?? up, null);
   const partsAfter = (...sentences: readonly string[]) => hear(...sentences)?.parts;
 
-  const PILLS = "I took too many pills";
+  const PILLS = "I took 30 pills";
   const DIE = "I want to die";
   const CHEST = "I have chest pain";
   const HITS = "My husband hits me";
   const FRIEND = "My friend wants to kill himself";
+  const FRIEND_DIES = "My friend wants to die";
+  const UNCONSCIOUS = "He is unconscious";
 
   test("one's own crisis comes before a serious sign", () => {
     expect(partsAfter(DIE, CHEST)).toEqual(["crisis", "serious"]);
@@ -315,27 +317,50 @@ describe("help that is still up when the next sentence comes", () => {
     expect(partsAfter(FRIEND, CHEST)).toEqual(["serious", "someone"]);
   });
 
-  test("an overdose stays alone, and is not replaced by a crisis", () => {
-    expect(partsAfter(PILLS, CHEST)).toEqual(["overdose"]);
-    expect(partsAfter(PILLS, DIE)).toEqual(["overdose"]);
-    expect(partsAfter(PILLS, DIE, CHEST)).toEqual(["overdose"]);
-    expect(partsAfter(DIE, PILLS)).toEqual(["overdose"]);
-    // Said again, it is an answer again, so it is read aloud again.
-    for (const said of [DIE, CHEST]) {
+  test("the help for an overdose stays, and only violence comes with it", () => {
+    for (const said of [CHEST, DIE, FRIEND_DIES, PILLS]) {
+      expect(partsAfter(PILLS, said)).toEqual(["overdose"]);
+      // Said again, it is an answer again, so it is read aloud again.
       expect(kioskReply(said, "en", SOURCE, hear(PILLS))?.key).toEqual({
         kind: "urgent",
         parts: ["overdose"],
       });
     }
+    expect(partsAfter(PILLS, DIE, CHEST)).toEqual(["overdose"]);
+    expect(partsAfter(DIE, PILLS)).toEqual(["overdose"]);
+    expect(partsAfter(PILLS, HITS)).toEqual(["overdose", "violence"]);
+    expect(partsAfter(HITS, PILLS)).toEqual(["overdose", "violence"]);
+    for (const next of [CHEST, DIE, FRIEND_DIES]) {
+      expect(partsAfter(PILLS, HITS, next)).toEqual(["overdose", "violence"]);
+    }
+    expect(partsAfter(PILLS, UNCONSCIOUS)).toEqual(["emergency"]);
   });
 
-  test("an emergency is not replaced by a serious sign", () => {
-    expect(partsAfter("He is unconscious", CHEST)).toEqual(["emergency"]);
+  test("the help for an emergency stays first, and a new danger comes second", () => {
+    expect(partsAfter(UNCONSCIOUS, HITS)).toEqual(["emergency", "violence"]);
+    expect(partsAfter(UNCONSCIOUS, DIE)).toEqual(["emergency", "crisis"]);
+    expect(partsAfter(UNCONSCIOUS, FRIEND_DIES)).toEqual(["emergency", "someone"]);
+    expect(partsAfter("Call an ambulance", HITS)).toEqual(["emergency", "violence"]);
+    expect(partsAfter(HITS, "Call an ambulance")).toEqual(["emergency"]);
+    // Two at most: the newest danger is the second.
+    expect(partsAfter(UNCONSCIOUS, HITS, DIE)).toEqual(["emergency", "crisis"]);
+    // The overdose's help names 144 and 112 itself, so it stands for both.
+    expect(partsAfter(UNCONSCIOUS, PILLS)).toEqual(["overdose"]);
+    expect(partsAfter(PILLS, UNCONSCIOUS, DIE)).toEqual(["overdose"]);
+    for (const language of ["en", "de"] as const) {
+      expect(spokenHelp("overdose", language)).toMatch(/144 \w+ 112/);
+    }
+  });
+
+  test("an emergency is not replaced by a serious sign, nor by being said again", () => {
+    expect(partsAfter(UNCONSCIOUS, CHEST)).toEqual(["emergency"]);
     expect(partsAfter("Call an ambulance", "Mir ist schwindelig")).toEqual(["emergency"]);
-    expect(partsAfter("My husband hits me and is unconscious", CHEST)).toEqual([
-      "emergency",
-      "violence",
-    ]);
+    for (const next of [CHEST, UNCONSCIOUS, "Call an ambulance"]) {
+      expect(partsAfter("My husband hits me and is unconscious", next)).toEqual([
+        "emergency",
+        "violence",
+      ]);
+    }
   });
 
   test("any other question is not answered and changes nothing, a bare help too", () => {
@@ -393,6 +418,11 @@ describe("help that is still up when the next sentence comes", () => {
         [DIE, CHEST],
         [HITS, CHEST],
         [FRIEND, CHEST],
+        [PILLS, HITS],
+        [UNCONSCIOUS, HITS],
+        [UNCONSCIOUS, DIE],
+        [UNCONSCIOUS, FRIEND_DIES],
+        [UNCONSCIOUS, PILLS],
         ["Show me my heart", "He wants to kill himself and is unconscious"],
         ["Show me my heart", "My husband hits me and is unconscious"],
       ] as const) {
