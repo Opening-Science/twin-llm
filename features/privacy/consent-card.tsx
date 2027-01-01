@@ -65,13 +65,13 @@ export const ConsentCard = ({
             </div>
           </fieldset>
           <p className="text-muted-foreground text-xs">
-            Granting stores today&rsquo;s date and the exact sentence you agree to, naming
-            the data you ticked.
+            Giving consent saves today&rsquo;s date and the exact sentence you agree to,
+            naming the data you ticked.
           </p>
           <Message state={granted} />
           <div>
             <Button type="submit" variant="primary" disabled={granting}>
-              {granting ? "Granting…" : "Grant"}
+              {granting ? "Saving…" : "Give consent"}
             </Button>
           </div>
         </form>
@@ -95,11 +95,11 @@ export const ConsentCard = ({
       {view.active === null ? <Message state={withdrawn} /> : null}
       {view.past.length > 0 ? (
         <div className="text-muted-foreground text-xs">
-          <p>Withdrawn earlier:</p>
+          <p>Earlier consents:</p>
           <ul className="mt-1 flex flex-col gap-1">
             {view.past.map((past) => (
               <li key={past.id}>
-                Granted {past.granted}, withdrawn {past.withdrawn}: {past.sources}.
+                Given {past.granted}, withdrawn {past.withdrawn}: {past.sources}.
               </li>
             ))}
           </ul>

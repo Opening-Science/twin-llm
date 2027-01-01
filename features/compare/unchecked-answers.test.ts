@@ -7,7 +7,7 @@ import {
   uncheckedAnswersFromCookie,
 } from "./unchecked-answers";
 
-describe("answers with no lookup", () => {
+describe("answers without a source", () => {
   test("only the exact value show shows them; anything else withholds", () => {
     expect(uncheckedAnswersFromCookie("show")).toBe("show");
     expect(uncheckedAnswersFromCookie("withhold")).toBe("withhold");
@@ -24,7 +24,7 @@ describe("answers with no lookup", () => {
 
   test("the note says nothing was checked", () => {
     expect(UNCHECKED_NOTE).toBe(
-      "Not checked against your records: this model looked nothing up, so values in it may be invented.",
+      "Not checked against your records. TwinLLM found no data or source behind this answer, so its numbers may be invented.",
     );
   });
 });

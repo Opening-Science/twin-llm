@@ -20,6 +20,7 @@ import {
   groupPanelRows,
   markerRows,
   measureRows,
+  PANEL_DID_YOU_MEAN,
   PANEL_EMPTY,
   PANEL_APART_PROMPT,
   PANEL_CT_PROMPT,
@@ -478,6 +479,15 @@ describe("BodyPanel markup", () => {
       panel: { ...initialPanel, tab: "measures" },
     });
     expect(html).toContain(PANEL_EMPTY);
+  });
+
+  test("a misspelled organ in the Parts search is asked about", () => {
+    const search = (query: string) =>
+      panel({ parts: parts({ rows: PART_ROWS }), panel: { ...initialPanel, query } });
+    expect(search("livr")).toContain(PANEL_DID_YOU_MEAN);
+    expect(search("livr")).toContain(">Liver</button>");
+    expect(search("liver")).not.toContain(PANEL_DID_YOU_MEAN);
+    expect(search("clavicle")).not.toContain(PANEL_DID_YOU_MEAN);
   });
 
   test("the empty Parts tab says how to pick from where the view is", () => {

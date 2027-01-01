@@ -1,3 +1,4 @@
+import { HELP_SHOWN, helpOfSentence } from "@/infrastructure/crisis-help";
 import {
   parseJsonEventStream,
   readUIMessageStream,
@@ -145,6 +146,9 @@ export const refusalOfBody = (body: unknown): string | null => {
     return PROVIDER_NOT_PERMITTED_SENTENCE;
   if (code === GENOME_THREAD_LOCAL_ONLY) return GENOME_THREAD_SENTENCE;
   if (code === INCOGNITO_LOCAL_ONLY) return INCOGNITO_LOCAL_ONLY_SENTENCE;
+  if (code === HELP_SHOWN && typeof error === "string") {
+    return helpOfSentence(error) === null ? null : error;
+  }
   if (isSkillRefusalCode(code) && typeof error === "string") return error;
   if (
     code === CHAT_IMAGES_REFUSED &&

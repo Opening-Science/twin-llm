@@ -1,9 +1,14 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { parseManifest } from "./manifest";
-import { loadOf, outlinesNote, partlyShown, ScanViewer, sliceNote } from "./scan-viewer";
+import { loadOf, outlinesNote, readOutlines, sliceNote } from "./scan-files";
+import { partlyShown } from "./scan-view-state";
+import { ScanPanel } from "./scan-panel";
+import { ScanPicture } from "./scan-picture";
+import { ScanViewer } from "./scan-viewer";
+import { useScan } from "./use-scan";
 import { phantomManifest } from "./phantom";
 import { ScanScreen, ScansOffScreen } from "./scan-screen";
 import {
@@ -131,6 +136,61 @@ describe("a slice that is not shown", () => {
     expect(note(409)).toContain("does not match its checksum");
     expect(note(404)).toContain("could not be loaded");
     expect(note(200)).toBeNull();
+  });
+});
+
+describe("reading the outlines", () => {
+  const real = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = real;
+  });
+  const answer = (make: () => Promise<Response>) => {
+    const asked: string[] = [];
+    globalThis.fetch = ((url: string) => {
+      asked.push(url);
+      return make();
+    }) as unknown as typeof fetch;
+    return asked;
+  };
+  const outlines = {
+    axial: {
+      "1": {
+        liver: [
+          [
+            [0, 0],
+            [4, 0],
+            [4, 4],
+          ],
+        ],
+      },
+    },
+  };
+
+  test("asks this app for the scan's own file and hands the outlines over", async () => {
+    const asked = answer(async () => Response.json(outlines));
+    expect(await readOutlines("phantom-1")).toEqual({
+      load: "ok",
+      outlines,
+    } as unknown as Awaited<ReturnType<typeof readOutlines>>);
+    expect(asked).toEqual(["/api/scans/phantom-1/outlines.json"]);
+  });
+
+  test("gives none, and says why, when refused, malformed or out of reach", async () => {
+    const cases: [() => Promise<Response>, string][] = [
+      [async () => new Response(null, { status: 403 }), "off"],
+      [async () => new Response(null, { status: 409 }), "mismatch"],
+      [async () => new Response(null, { status: 404 }), "missing"],
+      [async () => Response.json({ axial: "no" }), "missing"],
+      [async () => new Response("not json"), "missing"],
+      [() => Promise.reject(new Error("offline")), "missing"],
+    ];
+    for (const [make, load] of cases) {
+      answer(make);
+      expect(await readOutlines("phantom-1")).toEqual({
+        load,
+        outlines: null,
+      } as Awaited<ReturnType<typeof readOutlines>>);
+    }
   });
 });
 
@@ -317,6 +377,45 @@ describe("the redesigned page (drawing 4-scan-page)", () => {
   test("names the examples, and says heart only for a scan that measures one organ", () => {
     expect(scanLabel(1)).toBe("Example 1");
     expect(scanLabel(2, "Heart")).toBe("Example 2, heart only");
+  });
+});
+
+describe("the picture and the panel as pieces for another page", () => {
+  /** A page with its own frame: it holds the scan and places the two pieces itself. */
+  const Page = ({ parts }: { parts: "both" | "picture" }) => {
+    const scan = useScan(manifest, "liver");
+    const view = { id: "v", open: false, press: () => {}, onEscape: () => {} };
+    return createElement(
+      "main",
+      null,
+      createElement(ScanPicture, { scan, maxHeight: "60dvh" }),
+      parts === "both" ? createElement(ScanPanel, { scan, view }) : null,
+    );
+  };
+  const page = (parts: "both" | "picture") =>
+    html(renderToStaticMarkup(createElement(Page, { parts })));
+
+  test("the picture is as tall as its page allows, not sized for the Scans page", () => {
+    const out = page("picture");
+    expect(out).toContain("calc((60dvh) *");
+    expect(out).not.toContain("--scan-room");
+    // Alone it still says which side is which, and draws no View button that turns nothing.
+    expect(out).toContain(SIDE_NOTE);
+    expect(out).not.toContain(VIEW_BUTTON);
+    expect(out).not.toContain(VOLUMES_HEADING);
+  });
+
+  test("both show the place the page holds, and the panel keeps the research-only line", () => {
+    const out = page("both");
+    expect(out).toContain('src="/api/scans/phantom-1/axial/001.webp"');
+    expect(out).toContain('aria-pressed="true" class="flex w-full');
+    expect(out).toContain(RESEARCH);
+  });
+
+  test("the Scans page keeps its own room around the slice", () => {
+    const out = html(renderToStaticMarkup(createElement(ScanViewer, { manifest })));
+    expect(out).toContain("calc((100dvh - var(--scan-room)) *");
+    expect(out).toContain("[--scan-room:30rem] max-sm:[--scan-room:36rem]");
   });
 });
 

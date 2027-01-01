@@ -120,15 +120,15 @@ const fixedRows = (facts: SettingsFacts): readonly SettingRow[] => [
   },
   {
     key: "ledger",
-    title: "Record of what left this machine",
-    does: "Everything sent off this machine is written to the disclosure ledger before it is sent, or not sent at all.",
+    title: "Record of what left this computer",
+    does: "Each request to an outside model, wearable sync, thread export and online lookup is written to this record before it's sent. If it can't be written, it isn't sent.",
     safeDefault: "Always on",
     isDefault: true,
     control: {
       kind: "link",
       value: "Always on",
       href: "/customize/privacy",
-      label: "See the ledger",
+      label: "See the record",
     },
   },
 ];
@@ -136,7 +136,7 @@ const fixedRows = (facts: SettingsFacts): readonly SettingRow[] => [
 const consentRow = (facts: SettingsFacts): SettingRow => ({
   key: "learning-consent",
   title: "Learning from your data",
-  does: "Lets TwinLLM's training, answer-key or evaluation pipelines read your own data, per use and per kind of data, until you withdraw.",
+  does: "Lets TwinLLM use your own data to train models, build answer keys or test how well models answer. You choose the kinds of data for each use, and can withdraw at any time.",
   safeDefault: "Off",
   isDefault: facts.activeConsents === 0,
   control: {

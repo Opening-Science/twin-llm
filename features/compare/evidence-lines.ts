@@ -22,6 +22,8 @@ import {
 import { uiContextLines } from "@/infrastructure/ui-context";
 import { citedValueLine, citedValueText } from "@/infrastructure/wearable-provenance";
 
+import { isDeclined } from "./answer-text";
+
 /**
  * What the reasoning and evidence panel says (SPEC 6), as data. Pure.
  * Internal codes (answer class, reasons, next step) only ever become their
@@ -30,13 +32,10 @@ import { citedValueLine, citedValueText } from "@/infrastructure/wearable-proven
 
 type Document = ResponseDocumentV1;
 
-const isDeclined = (document: Document | null): boolean =>
-  document?.answer_class === "declined_decision_support";
-
 /**
  * At most one banner per kind, in order: declined, abstained, guideline only.
- * The abstained banner says the reply is withheld, so an answer shown with
- * no lookup (`withheld` false) does not carry it; its column has its own note.
+ * The abstained banner says the answer is hidden, so one shown without a
+ * source (`withheld` false) does not carry it; its column has its own note.
  */
 export const panelBanners = (document: Document | null, withheld = true): string[] => {
   if (document === null) return [];
@@ -53,11 +52,11 @@ export const panelBanners = (document: Document | null, withheld = true): string
 };
 
 /**
- * Open with a document, unless it abstained; open for a declined answer,
- * which names who to ask instead; folded without a document.
+ * Open with a document, unless it abstained or declined: its banner then says
+ * all there is to say. Folded without a document.
  */
 export const panelStartsOpen = (document: Document | null): boolean =>
-  document !== null && (isDeclined(document) || !document.abstained);
+  document !== null && !isDeclined(document) && !document.abstained;
 
 /** One cited value, as its chip reads. */
 export type EvidenceChip = Readonly<{
@@ -127,7 +126,10 @@ export const panelContent = (
   const hallucinated = document?.data_basis.hallucinated_keys.length ?? 0;
   const sources = document?.data_basis.sources;
   const gbdRows = document?.data_basis.gbd_rows ?? [];
-  const level = document?.uncertainty.level ?? "unknown";
+  // The declined banner says it all: no second refusal, no "ask a clinician"
+  // again, and no uncertainty about an answer that was not given.
+  const declined = isDeclined(document);
+  const level = declined ? "unknown" : (document?.uncertainty.level ?? "unknown");
   const reasoning = input.reasoning?.trim() ?? "";
   return {
     reasoning: input.withheld || reasoning === "" ? null : reasoning,
@@ -164,14 +166,16 @@ export const panelContent = (
     gbd: gbdRows.map(formatGbdRow),
     gbdAttribution: gbdRows.length > 0 ? gbdAttributionFor(gbdRows) : null,
     uncertaintyLevel: level === "unknown" ? null : uncertaintyLevelLine(level),
-    uncertaintyReasons: (document?.uncertainty.reasons ?? []).map(
-      (reason) => UNCERTAINTY_REASON_LINES[reason],
-    ),
+    uncertaintyReasons: declined
+      ? []
+      : (document?.uncertainty.reasons ?? []).map(
+          (reason) => UNCERTAINTY_REASON_LINES[reason],
+        ),
     uncertaintyStatement:
-      document === null || document.abstained || input.withheld
+      document === null || declined || document.abstained || input.withheld
         ? null
         : (document.uncertainty.model_statement?.trim() ?? null) || null,
-    nextStep: document === null ? null : NEXT_STEP_LINES[document.next_step],
+    nextStep: document === null || declined ? null : NEXT_STEP_LINES[document.next_step],
     unrenderable:
       document?.interpretation.kind === "unrenderable"
         ? INTERPRETATION_UNAVAILABLE

@@ -12,7 +12,7 @@ import { DEFAULT_UNCHECKED_ANSWERS, type UncheckedAnswers } from "./unchecked-an
  * followed by this model's own answer only when that answer finished and
  * has text; then the current prompt. Another model's answer never appears;
  * a failed, stopped or withheld answer leaves its prompt alone. An answer
- * that looked nothing up is withheld unless answers with no lookup are shown
+ * that looked nothing up is withheld unless answers without a source are shown
  * (`unchecked-answers.ts`); a declined one always is.
  *
  * Images (`infrastructure/chat-images.ts`) go only with the current prompt,

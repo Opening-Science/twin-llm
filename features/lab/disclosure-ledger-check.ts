@@ -1,4 +1,8 @@
-import { directionLabel, type RecipientTotal } from "@/infrastructure/disclosure-ledger";
+import {
+  directionLabel,
+  isHandedOver,
+  type RecipientTotal,
+} from "@/infrastructure/disclosure-ledger";
 import {
   formatBytes,
   formatNumber,
@@ -9,7 +13,7 @@ import type { VerifyChainResult } from "@/packages/audit/chain";
 import { type LabCheck, plural, shortHash } from "./lab-check";
 
 /**
- * What left this machine (#140): the disclosure ledger's chain, and running
+ * What left this computer (#140): the disclosure ledger's chain, and running
  * totals per recipient. The chain check reads no sealed column, so it runs
  * while the vault is locked; the recipients are shown only to a viewer
  * whose data is unlocked (or on a synthetic install). Channels that cannot
@@ -18,7 +22,7 @@ import { type LabCheck, plural, shortHash } from "./lab-check";
  */
 
 const ID = "disclosure-ledger";
-const TITLE = "What left this machine";
+const TITLE = "What left this computer";
 
 export const DISCLOSURE_LEDGER_HOW_TO = [
   "bun --env-file=.env.local packages/audit/verify-cli.ts --check --chain disclosures",
@@ -68,9 +72,10 @@ export const recipientRows = (
 ): readonly (readonly string[])[] =>
   totals.map((total) => [
     total.recipient,
-    directionLabel(total.direction),
+    directionLabel(total.direction, total.recipient),
     eventsCell(total),
-    formatNumber(total.refs, 0),
+    // As on the Privacy page: a file's entry has no references to count.
+    isHandedOver(total.recipient) ? "not counted" : formatNumber(total.refs, 0),
     bytesCell(total),
     formatTimestamp(total.last),
   ]);

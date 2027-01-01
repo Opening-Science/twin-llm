@@ -23,7 +23,7 @@ describe("EmptyState", () => {
         noSpecialists: true,
       }),
     );
-    expect(EMPTY_LINE_WITHOUT_SPECIALISTS).toContain("Auto picks the model to answer");
+    expect(EMPTY_LINE_WITHOUT_SPECIALISTS).toContain("TwinLLM picks the model, or");
     expect(html).toContain(EMPTY_LINE_WITHOUT_SPECIALISTS);
     expect(html).not.toContain("specialist");
   });
