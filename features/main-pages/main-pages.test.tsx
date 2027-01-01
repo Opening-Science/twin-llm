@@ -189,5 +189,5 @@ test("a tile draws the kit's line only when there are days to join", () => {
       />,
     );
   expect(tile([54, null, 53, 52])).toContain('data-state="default"');
-  expect(tile([null, null, 52])).not.toContain("data-state");
+  expect(tile([54, null, null, 52])).not.toContain("data-state");
 });

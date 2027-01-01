@@ -13,9 +13,11 @@ import {
 } from "./area";
 import { HEALTH_COPY } from "./main-pages-copy";
 
-/** One day alone is no line; the tile's number already says it. */
+/** Fewer days show as stray dots, such as a weight once a week; the phone apps keep the same minimum. */
+const MIN_LINE_DAYS = 3;
+
 const hasLine = (days: readonly (number | null)[]): boolean =>
-  days.filter((value) => value !== null).length > 1;
+  days.filter((value) => value !== null).length >= MIN_LINE_DAYS;
 
 /**
  * One tile for each kind of data: its icon in the kind's colour, its name and
