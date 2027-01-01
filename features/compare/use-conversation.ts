@@ -4,7 +4,13 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { imageOnlyTitle } from "@/infrastructure/chat-images";
-import { type Help, helpNeededIn, helpStays } from "@/infrastructure/crisis-check";
+import {
+  type Help,
+  helpNeeded,
+  helpNeededIn,
+  keptHelp,
+  stayingHelp,
+} from "@/infrastructure/crisis-check";
 import { incognitoSessionId } from "@/infrastructure/incognito";
 import { useThreadHistory } from "@/infrastructure/thread-history-store";
 import { buildUiContext, type UiState } from "@/infrastructure/ui-context";
@@ -63,7 +69,7 @@ type OpenStream = Readonly<{
 
 /**
  * The help on screen. `staying` is the help this chat has seen that stays
- * (`helpStays`), kept apart from the help shown: a stopped question is in no
+ * (`stayingHelp`), kept apart from the help shown: a stopped question is in no
  * turn, so a later physical emergency must not make the chat forget it.
  * `shown` counts, so asking again brings the card back into view.
  */
@@ -76,14 +82,14 @@ export type HelpOnScreen = Readonly<{
 /** The card for one more help, on top of what this chat has already seen. */
 export const nextHelp = (help: Help, current: HelpOnScreen | null): HelpOnScreen => ({
   help,
-  staying: helpStays(help) ? help : (current?.staying ?? null),
+  staying: keptHelp(stayingHelp(help), current?.staying ?? null),
   shown: (current?.shown ?? 0) + 1,
 });
 
 /**
  * The help a question about to be sent needs: its own words first, then the
- * conversation's earlier ones, then the help that stays until a new chat
- * (`helpStays`). Null: send it.
+ * help kept from the chat (`keptHelp`), from its saved questions and from the
+ * ones stopped since. Null: send it.
  */
 export const helpBeforeSending = (
   prompt: string,
@@ -91,9 +97,11 @@ export const helpBeforeSending = (
   current: HelpOnScreen | null,
 ): HelpOnScreen | null => {
   const help =
-    helpNeededIn([...turns.map((turn) => turn.prompt), prompt]) ??
-    current?.staying ??
-    null;
+    helpNeeded(prompt) ??
+    keptHelp(
+      current?.staying ?? null,
+      helpNeededIn([...turns.map((turn) => turn.prompt), prompt]),
+    );
   return help === null ? null : nextHelp(help, current);
 };
 

@@ -1,4 +1,8 @@
-import { formatMetricValue, metricLabel } from "@/infrastructure/format-measure";
+import {
+  formatMetricValue,
+  isMainSleepKey,
+  metricLabel,
+} from "@/infrastructure/format-measure";
 import type { OuraMetric, OuraSummary } from "@/infrastructure/oura-types";
 import type { WhoopMetric, WhoopSummary } from "@/infrastructure/whoop-types";
 import type {
@@ -26,15 +30,15 @@ export const latestByPrefix = (
   metrics: readonly Metric[],
   prefix: string,
 ): Metric | null => {
-  const matches = metrics.filter((m) => m.key.startsWith(prefix));
+  // A nap's reading never stands in for the night's, not even as the newest.
+  const matches = metrics.filter(
+    (m) => m.key.startsWith(prefix) && isMainSleepKey(m.key),
+  );
   if (matches.length === 0) return null;
-  // Prefer long_sleep / higher duration when duplicates share a day.
+  // The higher value when duplicates share a day.
   return [...matches].sort((a, b) => {
     const dateCmp = (b.date ?? "").localeCompare(a.date ?? "");
     if (dateCmp !== 0) return dateCmp;
-    const aLong = a.key.includes("long_sleep") ? 1 : 0;
-    const bLong = b.key.includes("long_sleep") ? 1 : 0;
-    if (bLong !== aLong) return bLong - aLong;
     const aNum = typeof a.value === "number" ? a.value : 0;
     const bNum = typeof b.value === "number" ? b.value : 0;
     return bNum - aNum;
@@ -47,19 +51,14 @@ export const pointsByPrefix = (
 ): ChartPoint[] => {
   const points = [...metrics]
     .filter((m) => m.key.startsWith(prefix) && typeof m.value === "number" && m.date)
+    .filter((m) => isMainSleepKey(m.key))
     .sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
-  // One point per day. Oura stores a nap under the same day as the night, and
-  // after it, so the night's main sleep wins; otherwise the later entry does.
-  const isMain = (key: string) => key.includes(".long_sleep.");
-  const byDay = new Map<string, Readonly<{ point: ChartPoint; main: boolean }>>();
-  for (const m of points) {
-    const main = isMain(m.key);
-    if (byDay.get(m.date!)?.main && !main) continue;
-    byDay.set(m.date!, { point: { date: m.date!, value: m.value as number }, main });
-  }
-  return [...byDay.values()]
-    .map(({ point }) => point)
-    .sort((a, b) => a.date.localeCompare(b.date));
+  // One point per day; the later entry wins. Oura stores a nap under the same
+  // day as the night, so naps are left out above: a day with only a nap is a gap.
+  const byDay = new Map(
+    points.map((m) => [m.date!, { date: m.date!, value: m.value as number }]),
+  );
+  return [...byDay.values()];
 };
 
 export const filterMetricsByRange = (
