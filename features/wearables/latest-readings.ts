@@ -52,13 +52,12 @@ export const latestReadings = (
   // Where it says which periods were nights, only those are read, so a nap
   // never takes the place of the night before; an older sync can't tell.
   const nights = summary.metrics.filter((metric) => "night" in metric && metric.night);
-  const newest = (prefix: string | undefined) => {
-    if (prefix === undefined) return undefined;
-    const ofNights = pointsByPrefix(nights, prefix).at(-1);
-    return ofNights ?? pointsByPrefix(summary.metrics, prefix).at(-1);
-  };
-  // The WHOOP summary leaves naps out.
-  const knownNight = source === "whoop" || nights.length > 0;
+  const ofNights = (prefix: string | undefined) =>
+    prefix === undefined ? undefined : pointsByPrefix(nights, prefix).at(-1);
+  const newest = (prefix: string | undefined) =>
+    prefix === undefined
+      ? undefined
+      : (ofNights(prefix) ?? pointsByPrefix(summary.metrics, prefix).at(-1));
   const from = SOURCE_LABEL[source];
   const sleep = newest(series.sleep?.prefix);
   const heart = newest(series.heart?.prefix);
@@ -76,7 +75,9 @@ export const latestReadings = (
       short: clockLength(sleep.value),
       measure: series.sleep!.label,
       inBed: source === "whoop",
-      night: knownNight,
+      // Of the length shown itself: a night may have a heart rate and no length,
+      // and then the length is another day's. The WHOOP summary leaves naps out.
+      night: source === "whoop" || ofNights(series.sleep?.prefix) !== undefined,
       date: sleep.date,
       source: from,
     },

@@ -112,13 +112,13 @@ describe("the newest reading of each kind", () => {
   });
 
   test("a day with only a nap never takes the place of the night before", () => {
-    const period = (day: string, type: string, minutes: number) => ({
+    const period = (day: string, type: string, minutes: number | null) => ({
       id: `synthetic-${day}-${type}`,
       day,
       type,
       bedtime_start: `${day}T00:00:00+00:00`,
       bedtime_end: `${day}T08:00:00+00:00`,
-      total_sleep_duration: minutes * 60,
+      total_sleep_duration: minutes === null ? null : minutes * 60,
       average_heart_rate: type === "long_sleep" ? 54 : 70,
     });
     const read = (periods: readonly ReturnType<typeof period>[]) =>
@@ -135,6 +135,15 @@ describe("the newest reading of each kind", () => {
     ]);
     expect(both).toMatchObject([
       { area: "sleep", short: "7:24", date: "2026-12-31", night: true },
+      { area: "heart", short: "54", date: "2026-12-31" },
+    ]);
+    // A night with a heart rate but no length does not make the next day's nap a night.
+    const noLength = read([
+      period("2026-12-31", "long_sleep", null),
+      period("2027-01-01", "late_nap", 20),
+    ]);
+    expect(noLength).toMatchObject([
+      { area: "sleep", short: "0:20", date: "2027-01-01", night: false },
       { area: "heart", short: "54", date: "2026-12-31" },
     ]);
     // Only a nap: shown as sleep, never as a night.
