@@ -148,32 +148,40 @@ const signCopy = (language: HelpLanguage): HelpCopy => ({
 /** The language of the newest question, which the card around the help is in. */
 export const helpCardLanguage = (help: Help): HelpLanguage => help.sign ?? help.language;
 
+/** One part of the answer: a help, or the answer to a serious sign. */
+export type HelpPart = HelpKind | "serious";
+
 /**
- * What the whole card says: one help, or two. The ambulance stands above the
- * danger named with it, and the answer to a serious sign above the help kept
- * from before. Only the asker's own crisis comes before the sign: "I feel
- * terrible" may be about that. The second part leaves out the text and numbers
- * that already stand above.
+ * The parts of the answer in the order they are shown and said: one, or two at
+ * most. The ambulance comes before the danger named with it, and the answer to
+ * a serious sign before the help kept from earlier. Only the asker's own crisis
+ * comes before the sign: "I feel terrible" may be about that.
+ */
+export const helpKinds = ({ kind, also, sign }: Help): readonly HelpPart[] => {
+  if (also !== undefined) return [kind, also];
+  if (sign === undefined) return [kind];
+  return kind === "crisis" ? [kind, "serious"] : ["serious", kind];
+};
+
+/**
+ * What the whole card says, part by part (`helpKinds`). The second part leaves
+ * out the text and numbers that already stand above.
  */
 export const helpCopies = (help: Help): readonly HelpCopy[] => {
-  const { kind, language, also, sign } = help;
-  const own = helpCopy({ kind, language });
-  if (sign === undefined && also === undefined) return [own];
-  const [first, second] =
-    also !== undefined
-      ? [own, helpCopy({ kind: also, language })]
-      : kind === "crisis"
-        ? [own, signCopy(sign ?? language)]
-        : [signCopy(sign ?? language), own];
-  const shown = new Set(first.lines.map((line) => line.number));
-  return [
-    first,
-    {
-      ...second,
-      text: second.text === first.text ? "" : second.text,
-      lines: second.lines.filter((line) => !shown.has(line.number)),
-    },
-  ];
+  const copies = helpKinds(help).map((part) =>
+    part === "serious"
+      ? signCopy(helpCardLanguage(help))
+      : helpCopy({ kind: part, language: help.language }),
+  );
+  return copies.map((copy, index) => {
+    const above = copies.slice(0, index);
+    const shown = new Set(above.flatMap(({ lines }) => lines.map((line) => line.number)));
+    return {
+      ...copy,
+      text: above.some(({ text }) => text === copy.text) ? "" : copy.text,
+      lines: copy.lines.filter((line) => !shown.has(line.number)),
+    };
+  });
 };
 
 /**
