@@ -14,34 +14,12 @@ import {
 import { OrganNotFound } from "@/features/digital-twin/organ/organ-not-found";
 import { OrganScreen } from "@/features/digital-twin/organ/organ-screen";
 import { OneOrganFacts, OneOrganPicture } from "@/features/scan-viewer/one-organ";
-import {
-  type OrganOnScan,
-  type PageOrgan,
-  scanForPage,
-} from "@/features/scan-viewer/organ-on-scan";
-import { listScans, resolveScanDir } from "@/features/scan-viewer/scan-store";
-import { scansOffHere } from "@/features/scan-viewer/scans-switch";
+import { organScan } from "@/features/scan-viewer/organ-scan";
 import { dataMode } from "@/infrastructure/data-mode";
-import { scanViewerEnv } from "@/infrastructure/env";
 import { isAtlasId } from "@/packages/anatomy/manifest";
 
 /** Reads which atlases are installed on every request, as the anatomy status does. */
 export const dynamic = "force-dynamic";
-
-/**
- * The open example scan that shows this organ, or null. No scan folder is read while the
- * "CT scans" switch is off.
- */
-const organScan = async (page: PageOrgan): Promise<OrganOnScan | null> => {
-  if (await scansOffHere()) return null;
-  const list = await listScans(resolveScanDir(scanViewerEnv().dataDir, process.cwd()));
-  return list.state === "ready"
-    ? scanForPage(
-        list.scans.flatMap((scan) => (scan.ok ? [scan.manifest] : [])),
-        page,
-      )
-    : null;
-};
 
 /**
  * One organ's own page, `/digital-twin/organ/right-kidney` (#1336). The page
@@ -52,9 +30,10 @@ const organScan = async (page: PageOrgan): Promise<OrganOnScan | null> => {
  * first installed atlas that has it is shown.
  *
  * The page itself reads the atlas files, which are public reference anatomy,
- * and the open example scans, which are other people's and never the reader's. In synthetic mode its "Your data" panel then asks for a synthetic
- * person's values, through the same audited calls as Body. A person's own
- * data is not read here, so the page is not behind the unlock screen.
+ * and the open example scans, which are other people's and never the reader's.
+ * In synthetic mode its "Your data" panel then asks for a synthetic person's
+ * values, through the same audited calls as Body. A person's own data is not
+ * read here, so the page is not behind the unlock screen.
  */
 export default async function OrganPage({
   params,
@@ -90,8 +69,14 @@ export default async function OrganPage({
           regionsUrl={model.ref.key === "brain" ? await brainRegionsUrl(id) : null}
           scan={
             scan && {
-              picture: <OneOrganPicture {...scan} />,
-              facts: <OneOrganFacts manifest={scan.manifest} />,
+              // Another scan or another organ starts afresh.
+              picture: (
+                <OneOrganPicture
+                  key={`${scan.manifest.id}:${part}`}
+                  manifest={scan.manifest}
+                />
+              ),
+              facts: <OneOrganFacts {...scan} />,
             }
           }
         />

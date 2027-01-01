@@ -59,7 +59,9 @@ const NumberedLabels = ({ placed, width, height, order }: LayerProps) => {
   }));
   return (
     <div className="dark pointer-events-none absolute inset-0 text-(--stage-foreground)">
-      <p className="text-caption absolute top-3 left-4 opacity-80">{COPY.tapNumber}</p>
+      <p className="organ-tap-hint text-caption absolute top-3 left-4 opacity-80">
+        {COPY.tapNumber}
+      </p>
       <ul aria-label={COPY.namedParts}>
         {placed.map((label, index) => {
           const at = order?.indexOf(label.id) ?? -1;
