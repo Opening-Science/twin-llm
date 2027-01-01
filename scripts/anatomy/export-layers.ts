@@ -7,7 +7,7 @@
  * - `bodyparts3d-heart-vessels.glb`: BodyParts3D's cardiovascular mesh cut into
  *   the heart, its coronary vessels and all other vessels, by each part's own
  *   anatomy ID and name. No vertex is moved: same frame, scale and values.
- * - `skeleton.hra-f.glb`: a whole skeleton in HRA female's frame (`hra.ao.glb`'s
+ * - `skeleton.hra-f.glb`: a head-to-feet skeleton in HRA female's frame (`hra.ao.glb`'s
  *   scene root), from three donors, since no source here has a whole female one:
  *   her own spine and discs (HRA female, whose pelvis lacks the pubis and
  *   ischium); pelvis, ribs 2 to 12, costal cartilages and sternum from a second
