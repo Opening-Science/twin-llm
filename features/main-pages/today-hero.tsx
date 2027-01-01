@@ -62,7 +62,7 @@ export const TodayHero = ({
             {readings.map((reading) => {
               const { area, short, text, measure, date, source } = reading;
               return (
-                <li key={area} className="flex flex-col items-center gap-2">
+                <li key={area} className="flex min-w-0 flex-col items-center gap-2">
                   <span className={`today-hero-reading ${AREA_TEXT[area]}`}>
                     <AreaIcon area={area} className="size-4" />
                     <span
@@ -72,7 +72,7 @@ export const TodayHero = ({
                       {short}
                     </span>
                   </span>
-                  <span aria-hidden="true" className="text-caption w-20 text-center">
+                  <span aria-hidden="true" className="text-caption w-full text-center">
                     <span className="block text-sm">{AREA_NAME[area]}</span>
                     {area === "heart" ? HEART_WORDS[measure] : null}
                     {date === today ? null : (

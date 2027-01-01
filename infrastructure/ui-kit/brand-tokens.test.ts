@@ -148,7 +148,7 @@ test("words on the coloured top of Today are readable", () => {
 test.each([":root", ".dark"] as const)(
   "words on the coloured top of Health are readable in %s",
   (scope) => {
-    const [top] = washes(".health-page", "area-heart");
+    const [top] = washes(".shell-main:has(.health-page)", "area-heart");
     const mixed = over(token(scope, "area-heart"), top!, token(scope, "background"));
     expect(contrast(token(scope, "foreground"), mixed)).toBeGreaterThanOrEqual(4.5);
   },

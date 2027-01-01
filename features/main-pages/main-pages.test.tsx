@@ -151,7 +151,7 @@ describe("Health", () => {
       },
     ]);
     expect(html).toContain("58 bpm");
-    expect(html).toContain("Resting heart rate · 31 Dec 2026 · WHOOP");
+    expect(html).toContain("Resting heart rate</span>31 Dec 2026 · WHOOP");
     expect(html.match(/No readings yet/g)).toHaveLength(3);
     const connect = "/customize/connectors";
     expect(hrefs(html).slice(0, 4)).toEqual([connect, "/today", connect, connect]);

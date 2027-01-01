@@ -4749,8 +4749,9 @@
 
 /* --- Today's hero -----------------------------------------------------------
    The synthetic body turns slowly on a dark stage, last night's violet over
-   its top. On a phone the body stands behind the words; from 48rem of the
-   panel's own width it stands beside them. */
+   its top. On a phone the body has a place of its own between the readings and
+   the night, so no word ever stands on it; from 48rem of the panel's own width
+   it stands beside them. */
 .today-hero {
   display: flex;
   flex-direction: column;
@@ -4772,15 +4773,15 @@
 }
 
 .today-hero-twin {
-  position: absolute;
-  inset: 7.5rem 0 16rem;
-  z-index: -1;
-  mask-image: linear-gradient(to bottom, black 62%, transparent);
+  position: relative;
+  order: 1;
+  height: 22rem;
+  margin-top: 1.5rem;
 }
 
 /* After the words, whatever the order in the page. */
 .today-hero-credit {
-  order: 1;
+  order: 3;
   padding: 0 1.5rem 1.5rem;
   color: var(--muted-foreground);
   font-size: var(--text-caption);
@@ -4791,18 +4792,35 @@
   visibility: hidden;
 }
 
+/* Its parts join the panel's own column here, so the body can stand between them. */
 .today-hero-words {
-  display: flex;
-  min-height: 42rem;
-  flex-direction: column;
-  padding: 1.5rem;
+  display: contents;
 }
 
+.today-hero-words > * {
+  margin-inline: 1.5rem;
+}
+
+.today-hero-words > :first-child {
+  margin-top: 1.5rem;
+}
+
+.today-hero-words > :last-child {
+  order: 2;
+}
+
+/* Four in a row down to the width of a small phone, then two. */
 .today-hero-readings {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 5rem));
   gap: 1rem;
   margin-top: 1.5rem;
+}
+
+@container today-hero (width < 20rem) {
+  .today-hero-readings {
+    grid-template-columns: repeat(2, 5rem);
+  }
 }
 
 /* A see-through dark fill, not a blur: a blur over a moving 3D picture is
@@ -4810,8 +4828,9 @@
 .today-hero-reading {
   position: relative;
   display: flex;
-  width: 4.75rem;
-  height: 4.75rem;
+  width: 100%;
+  max-width: 4.75rem;
+  aspect-ratio: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -4843,14 +4862,27 @@
   }
 
   .today-hero-words {
+    display: flex;
     min-height: 34rem;
     width: 56%;
+    flex-direction: column;
     padding: 2.5rem;
   }
 
+  .today-hero-words > * {
+    margin-inline: 0;
+  }
+
+  .today-hero-words > :first-child {
+    margin-top: 0;
+  }
+
   .today-hero-twin {
+    position: absolute;
     inset: 1.5rem 2% 1.5rem 56%;
-    mask-image: none;
+    z-index: -1;
+    height: auto;
+    margin-top: 0;
   }
 }
 .today-hero-night {
@@ -4933,12 +4965,21 @@
 }
 /* --- end Today's hero --- */
 
-/* Health's own colour behind its title, clear before the first row of places. */
-.health-page {
+/* Health's own colour behind its title, clear before the first row of places.
+   It starts at the very top, above the page's own column, and scrolls away. */
+.shell-main:has(.health-page) {
   background: linear-gradient(
-    to bottom,
-    color-mix(in oklab, var(--area-heart) 34%, transparent),
-    color-mix(in oklab, var(--area-heart) 12%, transparent) 11rem,
-    transparent 26rem
-  );
+      to bottom,
+      color-mix(in oklab, var(--area-heart) 34%, transparent),
+      color-mix(in oklab, var(--area-heart) 12%, transparent) 14rem,
+      transparent 29rem
+    )
+    local;
+}
+
+/* The phone's band for the menu button would cut the colour; the button has a
+   ground of its own. */
+.shell-main:has(.health-page)::before {
+  background: none;
+  backdrop-filter: none;
 }

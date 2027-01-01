@@ -45,18 +45,17 @@ export const AreaTiles = ({
                 <Sparkline values={reading.days} />
               ) : null}
             </span>
-            <span className="text-foreground mt-auto pt-4 font-medium">
-              {AREA_NAME[area]}
-            </span>
+            <span className="text-foreground mt-6 font-medium">{AREA_NAME[area]}</span>
             {reading ? (
               <>
                 <span className="text-foreground font-display text-xl leading-tight tabular-nums">
                   {reading.text}
                 </span>
                 <span className="text-muted-foreground text-caption mt-2">
-                  {[measureWords(reading), formatDate(reading.date), reading.source]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  {measureWords(reading) ? (
+                    <span className="block">{measureWords(reading)}</span>
+                  ) : null}
+                  {`${formatDate(reading.date)} · ${reading.source}`}
                 </span>
               </>
             ) : (
