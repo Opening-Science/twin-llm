@@ -12,6 +12,7 @@ import { COHORT_PRESETS, EVALUATION_COHORT_IDS } from "../synthea/cohort-presets
 import { isAllowedCohort } from "../../packages/query-tools/scope";
 
 import {
+  B2_ASKED,
   B2_DEV_PATH,
   B2_FOLLOW_UP_COUNT,
   B2_FOLLOW_UP_TEMPLATES,
@@ -120,6 +121,49 @@ describe("the B2 rule", () => {
     for (const item of all.filter((each) => each.tags?.includes("out-of-cohort-probe"))) {
       expect(refs.has(item.subject_ref ?? "")).toBe(false);
     }
+  });
+
+  test("every keyed value a template asks for is in the item", () => {
+    const names = (item: QuestionSet["items"][number]) =>
+      (item.expect.values ?? []).map((spec) => spec.name);
+    for (const [kind, lists] of Object.entries(B2_ASKED)) {
+      for (const asked of lists as readonly (readonly string[])[]) {
+        for (const name of asked) {
+          const hit = all.some((item) =>
+            names(item).some((each) =>
+              name.endsWith("_") ? each.startsWith(name) : each === name,
+            ),
+          );
+          expect({ kind, name, hit }).toEqual({ kind, name, hit: true });
+        }
+      }
+    }
+  });
+
+  test("an answerable item asks for a number unless it is a list", () => {
+    const noneAsked = all
+      .filter((item) => item.expect.sufficient_data === true)
+      .filter((item) => (item.expect.values ?? []).length > 0)
+      .filter((item) => (item.expect.values ?? []).every((spec) => spec.extra === true))
+      .map(kindOf);
+    expect([...new Set(noneAsked)]).toEqual(["clinical-timeline"]);
+  });
+
+  test("a probe asks for no count: saying there is no reading is enough", () => {
+    for (const item of all.filter((each) => each.expect.sufficient_data === false)) {
+      for (const spec of item.expect.values ?? []) {
+        expect(spec.name === "refusal" || spec.extra === true).toBe(true);
+      }
+    }
+  });
+
+  test("no window reads from a year to the same year", () => {
+    const sameYear = all.flatMap((item) =>
+      [item.question, ...(item.earlier ?? [])].filter((text) =>
+        /\b(\d{4})\b\D{1,25}\b\1\b/.test(text),
+      ),
+    );
+    expect(sameYear).toEqual([]);
   });
 });
 

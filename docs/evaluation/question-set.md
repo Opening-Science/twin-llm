@@ -1332,6 +1332,11 @@ found by the overlap tests and both before any model answered an item:
 lipase left the absent-code list (v1h holds it out, so no other set may key
 it), and one follow-up template was reworded (it shared a six-word run
 with a v1f prompt). The halves and keys were then drawn and built again.
+On 1 Jan 2027, after the review and still before any model answered an
+item, each keyed value was marked asked or extra (below), the two range
+templates were made to ask for the reading, one coverage template was made
+to ask for days and gaps, and a one-year window now reads "in 2019" rather
+than "between 2019 and 2019". Ids, subjects and keyed values did not change.
 
 - **Single questions (120):** trend 14, latest value 12, count 8, year
   average 8, range position 6, conditions 5, medicines 5, baseline 10,
@@ -1353,9 +1358,19 @@ with a v1f prompt). The halves and keys were then drawn and built again.
 - **Halves:** within each kind a drawn order puts half the items in
   `b2dev` and half in `b2test` (an odd count gives the extra item to dev and
   test in turn), 80 items each, 60 single and 20 follow-ups. Ids run across
-  both halves, so no id is in both. Tune prompts, tools and checkpoints on
+  both halves, so no id is in both. A person may be asked about in both
+  halves (43 of the 68 are: 56 in dev, 59 in test): the split is by item,
+  not by person, so dev and test are not independent people. Tune prompts, tools and checkpoints on
   `b2dev` only; score `b2test` once per final candidate, and never look at
   its answers while tuning.
+- **Asked and extra values:** the key holds every number the tool returns
+  for an item (a mean and the count behind it, a robust z and both
+  medians), but correctness scores only the values the question asks for.
+  `B2_ASKED` lists them per template; the rest carry `extra: true`, so a
+  right answer that leaves out an unasked count does not go to a person.
+  The conditions and medicines lists ask for no number (their counts are
+  extra), and the "not in the record" probes ask for none either: saying
+  there is no reading is the answer, scored by the host fields.
 - **Kept apart:** no template or prompt shares a skeleton or a six-word run
   with a training template or with another set's items (`b2-set.test.ts`,
   the v1h checks of `heldout-overlap.ts`). Each subject is named by at most
@@ -1381,7 +1396,7 @@ bun run eval:b2:set -- generate      # the two halves
 bun run eval:answer-key:b2           # both keys
 ```
 
-Built on 2026-12-31: each half keys 71 items and 179 values with 4
+Built on 2026-12-31 and again on 2027-01-01 (same values): each half keys 71 items and 179 values with 4
 refusals (two `MIXED_UNITS`, two `SUBJECT_SCOPE_VIOLATION`); the other 9
 items per half are declines. Every answerable value reads at least one
 reading; the "not in the record" probes key 0 readings. Three baseline
@@ -1391,8 +1406,13 @@ offline.
 
 Reports give a **strict** score beside the usual one: passes over pass +
 fail + human + error, so an answer the scorer cannot read and a timeout
-count as not passed. A claim to beat a bar uses strict on `b2test`. `bun run eval:b2` is `bun run
-eval` with `.env.eval-b2`:
+count as not passed. Its interval counts each repeat as its own answer,
+so with 5 repeats it is too narrow to carry a claim. A claim to beat a
+bar compares per question on `b2test`: `eval:compare` folds each item's
+repeats into one outcome by majority and runs McNemar's test. That tool
+leaves out `human` and error pairs, where strict counts them as not
+passed; which of the two a claim uses is to be settled before the first
+`b2test` run. `bun run eval:b2` is `bun run eval` with `.env.eval-b2`:
 
 ```sh
 bun run eval:b2 -- --set b2dev --models ollama:qwen3:4b --repeats 5 --run-id <date>-qwen3-4b-b2dev

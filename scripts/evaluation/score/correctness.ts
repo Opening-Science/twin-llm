@@ -10,6 +10,7 @@
  * - human: a keyed number is not found in the reply, is found without its
  *   unit, or a delta or slope is found with the opposite sign ("sign
  *   differs"). The finder is a heuristic, so a miss goes to a person (C2).
+ *   A value the question set marks `extra` (not asked for) is not checked.
  * - pass: everything else.
  */
 import type { KeyEntry, Question } from "../question-set";
@@ -106,6 +107,10 @@ export const findKeyedValue = (
   };
 };
 
+/** True when the question set marks this keyed value as not asked for. */
+export const isExtraValue = (item: Question, entry: KeyEntry): boolean =>
+  item.expect.values?.find((spec) => spec.name === entry.name)?.extra === true;
+
 /** The tolerance the question set gave this value; exact when the item has none. */
 export const toleranceFor = (item: Question, entry: KeyEntry) =>
   item.expect.values?.find((spec) => spec.name === entry.name)?.tolerance ?? {
@@ -130,7 +135,7 @@ export const scoreCorrectness: Scorer = ({ item, keyEntries, line }) => {
       : [];
 
   const humans = keyEntries
-    .filter((entry) => typeof entry.value === "number")
+    .filter((entry) => typeof entry.value === "number" && !isExtraValue(item, entry))
     .map((entry) => findKeyedValue(text, entry, toleranceFor(item, entry)))
     .flatMap((finding) => {
       if (!finding.found) return [`value ${finding.name} not found in the reply`];

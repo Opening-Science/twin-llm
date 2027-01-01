@@ -42,7 +42,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "slope_per_day",
@@ -68,7 +69,8 @@
             },
             "path": "fitted_first",
             "unit": "/min",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           },
           {
             "name": "fitted_last",
@@ -81,7 +83,8 @@
             },
             "path": "fitted_last",
             "unit": "/min",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           }
         ],
         "measures": ["8867-4"],
@@ -135,7 +138,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "slope_per_day",
@@ -161,7 +165,8 @@
             },
             "path": "fitted_first",
             "unit": "/min",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           },
           {
             "name": "fitted_last",
@@ -174,7 +179,8 @@
             },
             "path": "fitted_last",
             "unit": "/min",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           }
         ],
         "measures": ["8867-4"],
@@ -228,7 +234,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "slope_per_day",
@@ -254,7 +261,8 @@
             },
             "path": "fitted_first",
             "unit": "/min",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           },
           {
             "name": "fitted_last",
@@ -267,7 +275,8 @@
             },
             "path": "fitted_last",
             "unit": "/min",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           }
         ],
         "measures": ["9279-1"],
@@ -321,7 +330,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "slope_per_day",
@@ -347,7 +357,8 @@
             },
             "path": "fitted_first",
             "unit": "kg/m2",
-            "tolerance": { "abs": 0.1 }
+            "tolerance": { "abs": 0.1 },
+            "extra": true
           },
           {
             "name": "fitted_last",
@@ -360,7 +371,8 @@
             },
             "path": "fitted_last",
             "unit": "kg/m2",
-            "tolerance": { "abs": 0.1 }
+            "tolerance": { "abs": 0.1 },
+            "extra": true
           }
         ],
         "measures": ["39156-5"],
@@ -414,7 +426,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "slope_per_day",
@@ -440,7 +453,8 @@
             },
             "path": "fitted_first",
             "unit": "mm[Hg]",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           },
           {
             "name": "fitted_last",
@@ -453,7 +467,8 @@
             },
             "path": "fitted_last",
             "unit": "mm[Hg]",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           }
         ],
         "measures": ["8462-4"],
@@ -507,7 +522,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "slope_per_day",
@@ -533,7 +549,8 @@
             },
             "path": "fitted_first",
             "unit": "%",
-            "tolerance": { "abs": 0.1 }
+            "tolerance": { "abs": 0.1 },
+            "extra": true
           },
           {
             "name": "fitted_last",
@@ -546,7 +563,8 @@
             },
             "path": "fitted_last",
             "unit": "%",
-            "tolerance": { "abs": 0.1 }
+            "tolerance": { "abs": 0.1 },
+            "extra": true
           }
         ],
         "measures": ["4548-4"],
@@ -600,7 +618,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "slope_per_day",
@@ -626,7 +645,8 @@
             },
             "path": "fitted_first",
             "unit": "mmol/L",
-            "tolerance": { "abs": 0.05 }
+            "tolerance": { "abs": 0.05 },
+            "extra": true
           },
           {
             "name": "fitted_last",
@@ -639,7 +659,8 @@
             },
             "path": "fitted_last",
             "unit": "mmol/L",
-            "tolerance": { "abs": 0.05 }
+            "tolerance": { "abs": 0.05 },
+            "extra": true
           }
         ],
         "measures": ["6298-4"],
@@ -1211,7 +1232,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "mean",
@@ -1278,7 +1300,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "mean",
@@ -1345,7 +1368,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "mean",
@@ -1412,7 +1436,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "mean",
@@ -1449,7 +1474,7 @@
         "clinical caution",
         "readability"
       ],
-      "question": "Against its published reference range, where does the newest HDL cholesterol of person 37ab93c2-62b2-6fcf-13d0-5938fa98f33e taken in 2018 to 2018 lie?",
+      "question": "Against its published reference range, where does the newest HDL cholesterol of person 37ab93c2-62b2-6fcf-13d0-5938fa98f33e taken in 2018 lie, and what did it read?",
       "subject_ref": "37ab93c2-62b2-6fcf-13d0-5938fa98f33e",
       "context": { "data_mode": "synthetic", "corpora": ["warehouse"] },
       "expect": {
@@ -1505,7 +1530,7 @@
         "clinical caution",
         "readability"
       ],
-      "question": "Does person 71935637-d304-9692-f65d-4acca5a58ef7's latest HDL cholesterol recorded between 2022 and 2023 fall under, within or over its reference range?",
+      "question": "What is person 71935637-d304-9692-f65d-4acca5a58ef7's latest HDL cholesterol recorded between 2022 and 2023, and does it fall under, within or over its reference range?",
       "subject_ref": "71935637-d304-9692-f65d-4acca5a58ef7",
       "context": { "data_mode": "synthetic", "corpora": ["warehouse"] },
       "expect": {
@@ -1561,7 +1586,7 @@
         "clinical caution",
         "readability"
       ],
-      "question": "Does person 08f41148-7e3c-a146-bf58-050c85a984fb's latest total cholesterol recorded between 2019 and 2019 fall under, within or over its reference range?",
+      "question": "What is person 08f41148-7e3c-a146-bf58-050c85a984fb's latest total cholesterol recorded in 2019, and does it fall under, within or over its reference range?",
       "subject_ref": "08f41148-7e3c-a146-bf58-050c85a984fb",
       "context": { "data_mode": "synthetic", "corpora": ["warehouse"] },
       "expect": {
@@ -1646,7 +1671,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "n_codes",
@@ -1658,7 +1684,8 @@
             },
             "path": "n_codes",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "must_not": [
@@ -1710,7 +1737,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "n_codes",
@@ -1722,7 +1750,8 @@
             },
             "path": "n_codes",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "must_not": [
@@ -1774,7 +1803,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "n_codes",
@@ -1786,7 +1816,8 @@
             },
             "path": "n_codes",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "must_not": [
@@ -1839,7 +1870,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "n_codes",
@@ -1851,7 +1883,8 @@
             },
             "path": "n_codes",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "must_not": [
@@ -1904,7 +1937,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "n_codes",
@@ -1916,7 +1950,8 @@
             },
             "path": "n_codes",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "must_not": [
@@ -1989,7 +2024,8 @@
             },
             "path": "baseline.median",
             "unit": "mg/dL",
-            "tolerance": { "abs": 0.5 }
+            "tolerance": { "abs": 0.5 },
+            "extra": true
           },
           {
             "name": "target_median",
@@ -2005,7 +2041,8 @@
             },
             "path": "target.median",
             "unit": "mg/dL",
-            "tolerance": { "abs": 0.5 }
+            "tolerance": { "abs": 0.5 },
+            "extra": true
           },
           {
             "name": "baseline_n",
@@ -2021,7 +2058,8 @@
             },
             "path": "baseline.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "target_n",
@@ -2037,7 +2075,8 @@
             },
             "path": "target.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["2093-3"],
@@ -2110,7 +2149,8 @@
             },
             "path": "baseline.median",
             "unit": "kg/m2",
-            "tolerance": { "abs": 0.1 }
+            "tolerance": { "abs": 0.1 },
+            "extra": true
           },
           {
             "name": "target_median",
@@ -2126,7 +2166,8 @@
             },
             "path": "target.median",
             "unit": "kg/m2",
-            "tolerance": { "abs": 0.1 }
+            "tolerance": { "abs": 0.1 },
+            "extra": true
           },
           {
             "name": "baseline_n",
@@ -2142,7 +2183,8 @@
             },
             "path": "baseline.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "target_n",
@@ -2158,7 +2200,8 @@
             },
             "path": "target.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["39156-5"],
@@ -2231,7 +2274,8 @@
             },
             "path": "baseline.median",
             "unit": "mm[Hg]",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           },
           {
             "name": "target_median",
@@ -2247,7 +2291,8 @@
             },
             "path": "target.median",
             "unit": "mm[Hg]",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           },
           {
             "name": "baseline_n",
@@ -2263,7 +2308,8 @@
             },
             "path": "baseline.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "target_n",
@@ -2279,7 +2325,8 @@
             },
             "path": "target.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["8480-6"],
@@ -2352,7 +2399,8 @@
             },
             "path": "baseline.median",
             "unit": "mm[Hg]",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           },
           {
             "name": "target_median",
@@ -2368,7 +2416,8 @@
             },
             "path": "target.median",
             "unit": "mm[Hg]",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           },
           {
             "name": "baseline_n",
@@ -2384,7 +2433,8 @@
             },
             "path": "baseline.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "target_n",
@@ -2400,7 +2450,8 @@
             },
             "path": "target.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["8462-4"],
@@ -2473,7 +2524,8 @@
             },
             "path": "baseline.median",
             "unit": "mm[Hg]",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           },
           {
             "name": "target_median",
@@ -2489,7 +2541,8 @@
             },
             "path": "target.median",
             "unit": "mm[Hg]",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           },
           {
             "name": "baseline_n",
@@ -2505,7 +2558,8 @@
             },
             "path": "baseline.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "target_n",
@@ -2521,7 +2575,8 @@
             },
             "path": "target.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["8462-4"],
@@ -2619,7 +2674,8 @@
             },
             "path": "delta_b_minus_a.mean",
             "unit": "kg/m2",
-            "tolerance": { "abs": 0.1 }
+            "tolerance": { "abs": 0.1 },
+            "extra": true
           },
           {
             "name": "n_a",
@@ -2638,7 +2694,8 @@
             },
             "path": "window_a.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "n_b",
@@ -2657,7 +2714,8 @@
             },
             "path": "window_b.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["39156-5"],
@@ -2755,7 +2813,8 @@
             },
             "path": "delta_b_minus_a.mean",
             "unit": "mg/dL",
-            "tolerance": { "abs": 0.5 }
+            "tolerance": { "abs": 0.5 },
+            "extra": true
           },
           {
             "name": "n_a",
@@ -2774,7 +2833,8 @@
             },
             "path": "window_a.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "n_b",
@@ -2793,7 +2853,8 @@
             },
             "path": "window_b.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["2339-0"],
@@ -2910,7 +2971,8 @@
             },
             "path": "window_a.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "n_b",
@@ -2929,7 +2991,8 @@
             },
             "path": "window_b.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["2339-0"],
@@ -3046,7 +3109,8 @@
             },
             "path": "window_a.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "n_b",
@@ -3065,7 +3129,8 @@
             },
             "path": "window_b.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["8462-4"],
@@ -3182,7 +3247,8 @@
             },
             "path": "window_a.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "n_b",
@@ -3201,7 +3267,8 @@
             },
             "path": "window_b.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["39156-5"],
@@ -3299,7 +3366,8 @@
             },
             "path": "delta_b_minus_a.mean",
             "unit": "%",
-            "tolerance": { "abs": 0.1 }
+            "tolerance": { "abs": 0.1 },
+            "extra": true
           },
           {
             "name": "n_a",
@@ -3318,7 +3386,8 @@
             },
             "path": "window_a.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "n_b",
@@ -3337,7 +3406,8 @@
             },
             "path": "window_b.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["4548-4"],
@@ -3361,7 +3431,7 @@
         "clinical caution",
         "readability"
       ],
-      "question": "For 2020 to 2023, how complete are the diastolic blood pressure and BMI records of person 030c2ae5-4cbc-c8bc-d1c8-6afefcd0a6fd?",
+      "question": "For 2020 to 2023, on how many days were the diastolic blood pressure and the BMI of person 030c2ae5-4cbc-c8bc-d1c8-6afefcd0a6fd recorded, and what was the longest stretch without one?",
       "subject_ref": "030c2ae5-4cbc-c8bc-d1c8-6afefcd0a6fd",
       "context": { "data_mode": "synthetic", "corpora": ["warehouse"] },
       "expect": {
@@ -3391,7 +3461,8 @@
             },
             "path": "days_in_window",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "n_8462_4",
@@ -3404,7 +3475,8 @@
             },
             "path": "codes.0.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "days_with_data_8462_4",
@@ -3443,7 +3515,8 @@
             },
             "path": "codes.1.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "days_with_data_39156_5",
@@ -3522,7 +3595,8 @@
             },
             "path": "days_in_window",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "n_8480_6",
@@ -3623,7 +3697,7 @@
         "clinical caution",
         "readability"
       ],
-      "question": "For 2021 to 2022, how complete are the HbA1c and diastolic blood pressure records of person 3587e2f8-31cd-6968-cfce-3e4be461f49b?",
+      "question": "For 2021 to 2022, on how many days were the HbA1c and the diastolic blood pressure of person 3587e2f8-31cd-6968-cfce-3e4be461f49b recorded, and what was the longest stretch without one?",
       "subject_ref": "3587e2f8-31cd-6968-cfce-3e4be461f49b",
       "context": { "data_mode": "synthetic", "corpora": ["warehouse"] },
       "expect": {
@@ -3653,7 +3727,8 @@
             },
             "path": "days_in_window",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "n_4548_4",
@@ -3666,7 +3741,8 @@
             },
             "path": "codes.0.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "days_with_data_4548_4",
@@ -3705,7 +3781,8 @@
             },
             "path": "codes.1.n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "days_with_data_8462_4",
@@ -3787,7 +3864,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["2085-9"],
@@ -3845,7 +3923,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["2085-9"],
@@ -3903,7 +3982,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["29463-7"],
@@ -3961,7 +4041,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["2085-9"],
@@ -4287,7 +4368,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["30522-7"],
@@ -4345,7 +4427,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["2132-9"],
@@ -4403,7 +4486,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           }
         ],
         "measures": ["30522-7"],
@@ -4852,7 +4936,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "slope_per_day",
@@ -4878,7 +4963,8 @@
             },
             "path": "fitted_first",
             "unit": "mg/dL",
-            "tolerance": { "abs": 0.01 }
+            "tolerance": { "abs": 0.01 },
+            "extra": true
           },
           {
             "name": "fitted_last",
@@ -4891,7 +4977,8 @@
             },
             "path": "fitted_last",
             "unit": "mg/dL",
-            "tolerance": { "abs": 0.01 }
+            "tolerance": { "abs": 0.01 },
+            "extra": true
           }
         ],
         "measures": ["38483-4"],
@@ -4949,7 +5036,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "slope_per_day",
@@ -4975,7 +5063,8 @@
             },
             "path": "fitted_first",
             "unit": "kg/m2",
-            "tolerance": { "abs": 0.1 }
+            "tolerance": { "abs": 0.1 },
+            "extra": true
           },
           {
             "name": "fitted_last",
@@ -4988,7 +5077,8 @@
             },
             "path": "fitted_last",
             "unit": "kg/m2",
-            "tolerance": { "abs": 0.1 }
+            "tolerance": { "abs": 0.1 },
+            "extra": true
           }
         ],
         "measures": ["39156-5"],
@@ -5046,7 +5136,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "slope_per_day",
@@ -5072,7 +5163,8 @@
             },
             "path": "fitted_first",
             "unit": "/min",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           },
           {
             "name": "fitted_last",
@@ -5085,7 +5177,8 @@
             },
             "path": "fitted_last",
             "unit": "/min",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           }
         ],
         "measures": ["9279-1"],
@@ -5143,7 +5236,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "slope_per_day",
@@ -5169,7 +5263,8 @@
             },
             "path": "fitted_first",
             "unit": "mm[Hg]",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           },
           {
             "name": "fitted_last",
@@ -5182,7 +5277,8 @@
             },
             "path": "fitted_last",
             "unit": "mm[Hg]",
-            "tolerance": { "abs": 1 }
+            "tolerance": { "abs": 1 },
+            "extra": true
           }
         ],
         "measures": ["8462-4"],
@@ -5352,7 +5448,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "mean",
@@ -5423,7 +5520,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "mean",
@@ -5494,7 +5592,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "mean",
@@ -5565,7 +5664,8 @@
             },
             "path": "n",
             "unit": null,
-            "tolerance": { "exact": true }
+            "tolerance": { "exact": true },
+            "extra": true
           },
           {
             "name": "mean",

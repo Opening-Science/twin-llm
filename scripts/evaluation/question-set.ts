@@ -43,14 +43,14 @@ import { isMeasureId } from "./score/asked-measure";
 
 export const COHORT_ID = "synthea-v4-seed42";
 
-/**
- * Cohorts a question set may be written against: the evaluation cohort, the
- * supplementary S7 cohort (#277) the S7b items read, and the AF subset of
- * the 1M batches the hb items read (#293).
- */
 /** Benchmark B2's cohort (`--preset b2`): a fresh evaluation cohort, kept from training and tuning. */
 export const B2_COHORT_ID = "synthea-v4-seed7301";
 
+/**
+ * Cohorts a question set may be written against: the evaluation cohort, the
+ * supplementary S7 cohort (#277) the S7b items read, the AF subset of the 1M
+ * batches the hb items read (#293), and B2's cohort.
+ */
 export const EVAL_COHORT_IDS = [
   COHORT_ID,
   S7_COHORT_ID,
@@ -186,6 +186,12 @@ export const valueSpecSchema = z
      * reading anything: the eval harness itself runs synthetic only.
      */
     mode: z.literal("personal").optional(),
+    /**
+     * A value the key holds but the question does not ask for (the count
+     * behind a mean, the medians behind a robust z). Correctness scores only
+     * the asked values; an extra one may still explain a number in the reply.
+     */
+    extra: z.literal(true).optional(),
   })
   .strict()
   .superRefine((spec, ctx) => {

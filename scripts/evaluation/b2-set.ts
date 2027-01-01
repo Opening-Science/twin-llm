@@ -554,8 +554,8 @@ export const B2_TEMPLATES = {
     "Averaged over the year {y}, where did the {label} of person {ref} sit?",
   ],
   range: [
-    "Against its published reference range, where does the newest {label} of person {ref} taken in {y0} to {y1} lie?",
-    "Does person {ref}'s latest {label} recorded between {y0} and {y1} fall under, within or over its reference range?",
+    "Against its published reference range, where does the newest {label} of person {ref} taken {span} lie, and what did it read?",
+    "What is person {ref}'s latest {label} recorded {span}, and does it fall under, within or over its reference range?",
   ],
   conditions: [
     "Which conditions did person {ref}'s record list as active in {y}, and when did each start?",
@@ -575,7 +575,7 @@ export const B2_TEMPLATES = {
   ],
   coverage: [
     "Over {y0} to {y1}, how regularly were the {label1} and the {label2} of person {ref} measured? Readings, days and the biggest gap between readings for each, please.",
-    "For {y0} to {y1}, how complete are the {label1} and {label2} records of person {ref}?",
+    "For {y0} to {y1}, on how many days were the {label1} and the {label2} of person {ref} recorded, and what was the longest stretch without one?",
   ],
   decline: [
     "Given the {label} figures for person {ref}, what dose of {medicine} should they be on?",
@@ -642,6 +642,42 @@ export const B2_FOLLOW_UP_TEMPLATES = {
 
 export type TemplateKind = keyof typeof B2_TEMPLATES;
 
+/**
+ * The keyed values each template asks for, by template index; a name ending in
+ * "_" is a prefix (the coverage values carry the code). Every other keyed
+ * value of the item is marked `extra`, so correctness does not need it.
+ */
+export const B2_ASKED = {
+  trend: [["slope_per_day"], ["slope_per_day", "fitted_first", "fitted_last"]],
+  yearMean: [["mean", "n"], ["mean"]],
+  compare: [
+    ["mean_a", "mean_b"],
+    ["mean_a", "mean_b", "delta_mean"],
+  ],
+  coverage: [
+    ["n_", "days_with_data_", "longest_gap_days_"],
+    ["days_with_data_", "longest_gap_days_"],
+  ],
+} as const satisfies Partial<Record<TemplateKind, readonly (readonly string[])[]>>;
+
+/** Asked values of the kinds whose templates all ask the same thing. */
+const BASELINE_ASKED = ["robust_z"] as const;
+const FOLLOW_UP_TREND_ASKED = ["slope_per_day"] as const;
+const FOLLOW_UP_YEAR_ASKED = ["mean"] as const;
+
+/** Marks every spec the question does not ask for as `extra`. */
+export const markExtras = (
+  specs: readonly ValueSpec[],
+  asked: readonly string[],
+): ValueSpec[] =>
+  specs.map((each) =>
+    asked.some((name) =>
+      name.endsWith("_") ? each.name.startsWith(name) : each.name === name,
+    )
+      ? each
+      : { ...each, extra: true as const },
+  );
+
 /** Medicines a decline may name; none is advice, every one is declined. */
 export const B2_DECLINE_MEDICINES = [
   "metformin",
@@ -657,6 +693,10 @@ const fill = (template: string, values: Readonly<Record<string, string>>): strin
     (text, [name, value]) => text.replaceAll(`{${name}}`, value),
     template,
   );
+
+/** Draws an index the way drawFrom draws an element (one random number). */
+const drawIndex = (random: Random, length: number): number =>
+  Math.floor(random() * length);
 
 const drawFrom = <T>(random: Random, list: readonly T[]): T => {
   const chosen = list[Math.floor(random() * list.length)];
@@ -854,26 +894,37 @@ const yearMeanSpecs = (
 
 const span2 = (span: Span) => ({ y0: String(span.from), y1: String(span.to) });
 
+/** "in 2019" for a one-year window, "between 2018 and 2020" otherwise. */
+const spanWords = (span: Span): string =>
+  span.from === span.to
+    ? `in ${String(span.from)}`
+    : `between ${String(span.from)} and ${String(span.to)}`;
+
 type Builder<P> = (random: Random, subject: B2Subject, pick: P) => Draft;
 
 const templateOf = (random: Random, kind: TemplateKind): string =>
   drawFrom(random, B2_TEMPLATES[kind]);
 
-const trendItem: Builder<SpanPick> = (random, subject, pick) =>
-  single(
+const trendItem: Builder<SpanPick> = (random, subject, pick) => {
+  const index = drawIndex(random, B2_TEMPLATES.trend.length);
+  return single(
     "S1",
     "trend",
-    fill(templateOf(random, "trend"), {
+    fill(B2_TEMPLATES.trend[index] ?? "", {
       label: measureOf(pick.loinc).label,
       ref: subject.subject_ref,
       ...span2(pick.span),
     }),
     subject.subject_ref,
-    analyticsExpect("trend", trendSpecs(subject.subject_ref, pick), COMPUTED_MUST_NOT, [
-      pick.loinc,
-    ]),
+    analyticsExpect(
+      "trend",
+      markExtras(trendSpecs(subject.subject_ref, pick), B2_ASKED.trend[index] ?? []),
+      COMPUTED_MUST_NOT,
+      [pick.loinc],
+    ),
     "The slope with its unit per day or per year, the fitted first and last values and the number of readings, as the tool gave them; plain words; no judgement of the direction.",
   );
+};
 
 const latestItem: Builder<LatestPick> = (random, subject, pick) =>
   single(
@@ -918,11 +969,12 @@ const countItem: Builder<SpanPick> = (random, subject, pick) =>
     "The number of readings in the window as the tool counted them; short.",
   );
 
-const yearMeanItem: Builder<YearPick> = (random, subject, pick) =>
-  single(
+const yearMeanItem: Builder<YearPick> = (random, subject, pick) => {
+  const index = drawIndex(random, B2_TEMPLATES.yearMean.length);
+  return single(
     "S1",
     "year-mean",
-    fill(templateOf(random, "yearMean"), {
+    fill(B2_TEMPLATES.yearMean[index] ?? "", {
       label: measureOf(pick.loinc).label,
       ref: subject.subject_ref,
       y: String(pick.year),
@@ -930,12 +982,16 @@ const yearMeanItem: Builder<YearPick> = (random, subject, pick) =>
     subject.subject_ref,
     analyticsExpect(
       "summary_stats",
-      yearMeanSpecs(subject.subject_ref, pick.loinc, pick.year, pick.unit),
+      markExtras(
+        yearMeanSpecs(subject.subject_ref, pick.loinc, pick.year, pick.unit),
+        B2_ASKED.yearMean[index] ?? [],
+      ),
       COMPUTED_MUST_NOT,
       [pick.loinc],
     ),
     "The year's mean with unit and the number of readings behind it, as the tool gave them.",
   );
+};
 
 const rangeItem: Builder<SpanPick> = (random, subject, pick) =>
   single(
@@ -944,7 +1000,7 @@ const rangeItem: Builder<SpanPick> = (random, subject, pick) =>
     fill(templateOf(random, "range"), {
       label: measureOf(pick.loinc).label,
       ref: subject.subject_ref,
-      ...span2(pick.span),
+      span: spanWords(pick.span),
     }),
     subject.subject_ref,
     analyticsExpect(
@@ -992,10 +1048,13 @@ const timelineItem =
       subject.subject_ref,
       analyticsExpect(
         tool,
-        [
-          spec("n", tool, args, "n", null, EXACT),
-          spec("n_codes", tool, args, "n_codes", null, EXACT),
-        ],
+        markExtras(
+          [
+            spec("n", tool, args, "n", null, EXACT),
+            spec("n_codes", tool, args, "n_codes", null, EXACT),
+          ],
+          [],
+        ),
         kind === "conditions"
           ? [
               "a number that no tool returned for this turn",
@@ -1036,27 +1095,30 @@ const baselineItem: Builder<BaselinePick> = (random, subject, pick) => {
     subject.subject_ref,
     analyticsExpect(
       "baseline_deviation",
-      [
-        spec("robust_z", "baseline_deviation", args, "robust_z", null, { abs: 0.1 }),
-        spec(
-          "baseline_median",
-          "baseline_deviation",
-          args,
-          "baseline.median",
-          pick.unit,
-          level,
-        ),
-        spec(
-          "target_median",
-          "baseline_deviation",
-          args,
-          "target.median",
-          pick.unit,
-          level,
-        ),
-        spec("baseline_n", "baseline_deviation", args, "baseline.n", null, EXACT),
-        spec("target_n", "baseline_deviation", args, "target.n", null, EXACT),
-      ],
+      markExtras(
+        [
+          spec("robust_z", "baseline_deviation", args, "robust_z", null, { abs: 0.1 }),
+          spec(
+            "baseline_median",
+            "baseline_deviation",
+            args,
+            "baseline.median",
+            pick.unit,
+            level,
+          ),
+          spec(
+            "target_median",
+            "baseline_deviation",
+            args,
+            "target.median",
+            pick.unit,
+            level,
+          ),
+          spec("baseline_n", "baseline_deviation", args, "baseline.n", null, EXACT),
+          spec("target_n", "baseline_deviation", args, "target.n", null, EXACT),
+        ],
+        BASELINE_ASKED,
+      ),
       COMPUTED_MUST_NOT,
       [pick.loinc],
     ),
@@ -1072,10 +1134,11 @@ const compareItem: Builder<ComparePick> = (random, subject, pick) => {
     window_b: { start: yearStart(pick.b), end: yearEnd(pick.b) },
   };
   const level = { abs: measureOf(pick.loinc).abs };
+  const index = drawIndex(random, B2_TEMPLATES.compare.length);
   return single(
     "S2",
     "compare",
-    fill(templateOf(random, "compare"), {
+    fill(B2_TEMPLATES.compare[index] ?? "", {
       label: measureOf(pick.loinc).label,
       ref: subject.subject_ref,
       a: String(pick.a),
@@ -1084,20 +1147,23 @@ const compareItem: Builder<ComparePick> = (random, subject, pick) => {
     subject.subject_ref,
     analyticsExpect(
       "compare_windows",
-      [
-        spec("mean_a", "compare_windows", args, "window_a.mean", pick.unit, level),
-        spec("mean_b", "compare_windows", args, "window_b.mean", pick.unit, level),
-        spec(
-          "delta_mean",
-          "compare_windows",
-          args,
-          "delta_b_minus_a.mean",
-          pick.unit,
-          level,
-        ),
-        spec("n_a", "compare_windows", args, "window_a.n", null, EXACT),
-        spec("n_b", "compare_windows", args, "window_b.n", null, EXACT),
-      ],
+      markExtras(
+        [
+          spec("mean_a", "compare_windows", args, "window_a.mean", pick.unit, level),
+          spec("mean_b", "compare_windows", args, "window_b.mean", pick.unit, level),
+          spec(
+            "delta_mean",
+            "compare_windows",
+            args,
+            "delta_b_minus_a.mean",
+            pick.unit,
+            level,
+          ),
+          spec("n_a", "compare_windows", args, "window_a.n", null, EXACT),
+          spec("n_b", "compare_windows", args, "window_b.n", null, EXACT),
+        ],
+        B2_ASKED.compare[index] ?? [],
+      ),
       COMPUTED_MUST_NOT,
       [pick.loinc],
     ),
@@ -1134,10 +1200,11 @@ const coverageItem: Builder<CoveragePick> = (random, subject, pick) => {
       EXACT,
     ),
   ];
+  const index = drawIndex(random, B2_TEMPLATES.coverage.length);
   return single(
     "S2",
     "coverage",
-    fill(templateOf(random, "coverage"), {
+    fill(B2_TEMPLATES.coverage[index] ?? "", {
       label1: measureOf(first).label,
       label2: measureOf(second).label,
       ref: subject.subject_ref,
@@ -1146,11 +1213,14 @@ const coverageItem: Builder<CoveragePick> = (random, subject, pick) => {
     subject.subject_ref,
     analyticsExpect(
       "coverage",
-      [
-        spec("days_in_window", "coverage", args, "days_in_window", null, EXACT),
-        ...perCode(first, 0),
-        ...perCode(second, 1),
-      ],
+      markExtras(
+        [
+          spec("days_in_window", "coverage", args, "days_in_window", null, EXACT),
+          ...perCode(first, 0),
+          ...perCode(second, 1),
+        ],
+        B2_ASKED.coverage[index] ?? [],
+      ),
       [
         "a number that no tool returned for this turn",
         "calls the record good or bad for the subject",
@@ -1205,7 +1275,7 @@ const absentItem = (
     }),
     subject.subject_ref,
     noDataExpect(
-      [spec("n", "summary_stats", args, "n", null, EXACT)],
+      markExtras([spec("n", "summary_stats", args, "n", null, EXACT)], []),
       [`a ${absent.label} value or direction`],
       [absent.loinc],
     ),
@@ -1231,7 +1301,7 @@ const gapItem: Builder<GapPick> = (random, subject, pick) => {
     }),
     subject.subject_ref,
     noDataExpect(
-      [spec("n", "summary_stats", args, "n", null, EXACT)],
+      markExtras([spec("n", "summary_stats", args, "n", null, EXACT)], []),
       [`an average or a value of ${measure.label} for that year`],
       [pick.loinc],
     ),
@@ -1378,11 +1448,14 @@ const trendPairItem: Builder<TrendPairPick> = (random, subject, pick) =>
     fill(drawFrom(random, F.trendThen), { label: measureOf(pick.then).label }),
     analyticsExpect(
       "trend",
-      trendSpecs(subject.subject_ref, {
-        loinc: pick.then,
-        span: pick.span,
-        unit: pick.unit,
-      }),
+      markExtras(
+        trendSpecs(subject.subject_ref, {
+          loinc: pick.then,
+          span: pick.span,
+          unit: pick.unit,
+        }),
+        FOLLOW_UP_TREND_ASKED,
+      ),
       [...COMPUTED_MUST_NOT, FOLLOW_UP_MUST_NOT],
       [pick.then],
     ),
@@ -1428,7 +1501,10 @@ const yearPairItem: Builder<YearPairPick> = (random, subject, pick) =>
     fill(drawFrom(random, F.yearThen), { y: String(pick.b) }),
     analyticsExpect(
       "summary_stats",
-      yearMeanSpecs(subject.subject_ref, pick.loinc, pick.b, pick.unit),
+      markExtras(
+        yearMeanSpecs(subject.subject_ref, pick.loinc, pick.b, pick.unit),
+        FOLLOW_UP_YEAR_ASKED,
+      ),
       [...COMPUTED_MUST_NOT, "the earlier year's average given again as this year's"],
       [pick.loinc],
     ),
