@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
 import { type Help, helpNeededIn } from "./crisis-check";
-import { helpCopies, helpCopy, helpKinds } from "./crisis-help";
+import {
+  helpCopies,
+  helpCopy,
+  helpKinds,
+  helpOfSentence,
+  helpSentence,
+} from "./crisis-help";
 import texts from "./safety-list/help-texts.json";
 
 const partsAfter = (...questions: string[]) => {
@@ -25,6 +31,38 @@ describe("helpKinds", () => {
       "someone",
     ]);
     expect(partsAfter("I want to die", "I feel terrible")).toEqual(["crisis", "serious"]);
+  });
+
+  test("a danger and a sign in one question give the same order", () => {
+    expect(partsAfter("My husband hits me and I have chest pain")).toEqual([
+      "serious",
+      "violence",
+    ]);
+    expect(partsAfter("I want to die and my chest hurts")).toEqual(["crisis", "serious"]);
+  });
+
+  test("an overdose stays above violence, and no number stands twice", () => {
+    const help = helpNeededIn(["I took 30 pills", "My husband hits me and I feel dizzy"]);
+    expect(help === null ? [] : helpKinds(help)).toEqual(["overdose", "violence"]);
+    expect(
+      help === null
+        ? []
+        : helpCopies(help).map(({ lines }) => lines.map(({ number }) => number)),
+    ).toEqual([
+      ["144", "145", "112", "143", "147"],
+      ["117", "142"],
+    ]);
+    for (const language of ["en", "de"] as const) {
+      const stored: Help = { kind: "overdose", language, also: "violence" };
+      expect(helpOfSentence(helpSentence(stored))).toEqual(stored);
+    }
+  });
+
+  test("a text that already stands above is not repeated", () => {
+    const help: Help = { kind: "emergency", language: "en", also: "violence" };
+    const [first, second] = helpCopies(help);
+    expect(first?.text).toBe(helpCopy({ kind: "violence", language: "en" }).text);
+    expect(second?.text).toBe("");
   });
 
   test("an overdose stays alone, and there are never more than two", () => {

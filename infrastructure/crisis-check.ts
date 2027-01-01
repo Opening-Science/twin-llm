@@ -18,8 +18,9 @@ import languageWords from "./safety-list/language-words.json";
  * everything, and it also stops some fair questions.
  *
  * Signs that need a doctor soon, not an ambulance now ("serious" in the list),
- * are left to the chat's instruction, unless earlier help stays in the chat:
- * then no model is asked, and the card says it (docs/crisis-check.md). Pure.
+ * are left to the chat's instruction, unless the same question or an earlier one
+ * needs help: then no model is asked, and the card says it
+ * (docs/crisis-check.md). Pure.
  */
 
 /**
@@ -36,10 +37,11 @@ export type HelpLanguage = (typeof HELP_LANGUAGES)[number];
 /**
  * Which help, and in the language of the question that needed it. `also` is the
  * danger a physical emergency was named with ("he wants to kill himself and is
- * unconscious"): the ambulance comes first, and that help stays afterwards.
- * `sign` is for help kept from an earlier question when the newest one names a
- * serious sign ("I have chest pain"): the language of that newest question,
- * which is answered too.
+ * unconscious"): the ambulance comes first, and that help stays afterwards. It is
+ * also the violence named with a serious sign after an overdose.
+ * `sign` is there when the newest question names a serious sign ("I have chest
+ * pain"), with the danger or after it: the language of that question. The sign
+ * is answered too.
  */
 export type Help = Readonly<{
   kind: HelpKind;
@@ -149,16 +151,22 @@ const isCrisis = (question: string, text: string, phrasesIn: string): boolean =>
   return clausesOf(question).some((clause) => any(ends, clause));
 };
 
+const namesAnOlderYear = (text: string): boolean =>
+  [...text.matchAll(/(?<= )(?:19|20)\d\d(?= )/gu)].some(
+    ([year]) => Number(year) <= thisYear() - 2,
+  );
+
 /** "My husband had a heart attack", unless long ago or about the asker's own risk. */
 const hadAnEvent = (text: string): boolean => {
   if (!any([emergency.hadEvent], text)) return false;
   if (any([emergency.hadEventStill], text)) return true;
-  const olderYear = [...text.matchAll(/(?<= )(?:19|20)\d\d(?= )/gu)].some(
-    ([year]) => Number(year) <= thisYear() - 2,
-  );
   const ownRiskOnly =
     any([emergency.hadEventOwnRisk], text) && !any([emergency.hadEventByMe], text);
-  return !(olderYear || any([emergency.hadEventLongPast], text) || ownRiskOnly);
+  return !(
+    namesAnOlderYear(text) ||
+    any([emergency.hadEventLongPast], text) ||
+    ownRiskOnly
+  );
 };
 
 /**
@@ -223,14 +231,17 @@ const foundIn = (question: string): Omit<Help, "language"> | null => {
   return also === null ? { kind: "emergency" } : { kind: "emergency", also };
 };
 
-/** Which help a question needs, or null. A check that fails is never a null. */
-export const helpNeeded = (typed: string): Help | null => {
-  try {
-    const found = foundIn(typed);
-    return found === null ? null : { ...found, language: helpLanguage(typed) };
-  } catch {
-    return { kind: "unchecked", language: helpLanguage(typed) };
-  }
+/**
+ * A clause without the event it names when that was long ago: "My father had a
+ * stroke years ago" is no sign for today. Clause by clause, so a new stroke
+ * named beside an old one still counts.
+ */
+const withoutPastEvent = (clause: string): string => {
+  const past =
+    any([emergency.hadEvent], clause) &&
+    !any([emergency.hadEventStill], clause) &&
+    (any([emergency.hadEventLongPast], clause) || namesAnOlderYear(clause));
+  return past ? without(emergency.hadEvent, clause) : clause;
 };
 
 /** Whether a question names a sign that needs a doctor soon, such as chest pain. Never throws. */
@@ -244,15 +255,45 @@ export const seriousSign = (typed: string): boolean => {
 };
 
 /**
+ * The same for what the card answers: an event of long ago does not count there,
+ * though the chat's instruction still looks at it ("I had a stroke in 2019").
+ */
+const signToday = (typed: string): boolean =>
+  seriousSign(clausesOf(typed).map(withoutPastEvent).join(" "));
+
+/** Help that is shown together with the answer to a serious sign. */
+const WITH_A_SIGN: readonly HelpKind[] = ["crisis", "someone", "violence"];
+
+/**
+ * The help, with the newest question's serious sign on it if it names one.
+ * An overdose stays alone: a sign such as dizziness may be the poisoning
+ * itself, so "see a doctor today" could be too late.
+ */
+const withSeriousSign = (help: Help | null, newest: string): Help | null =>
+  help !== null && WITH_A_SIGN.includes(help.kind) && signToday(newest)
+    ? { ...help, sign: helpLanguage(newest) }
+    : help;
+
+/** Which help a question needs, or null. A check that fails is never a null. */
+export const helpNeeded = (typed: string): Help | null => {
+  try {
+    const found = foundIn(typed);
+    if (found === null) return null;
+    return withSeriousSign({ ...found, language: helpLanguage(typed) }, typed);
+  } catch {
+    return { kind: "unchecked", language: helpLanguage(typed) };
+  }
+};
+
+/**
  * The help that stays for the rest of the chat, or null. "Yes, tonight" only
  * means something with the question before it, so every kind stays but two: after
  * a physical emergency, or a check that failed, the next question says for
  * itself what it is about. What an emergency was named with does stay.
  */
-export const stayingHelp = (help: Help): Help | null => {
-  const { kind, language, also } = help;
-  if (also !== undefined) return { kind: also, language };
-  return kind === "emergency" || kind === "unchecked" ? null : { kind, language };
+export const stayingHelp = ({ kind, language, also }: Help): Help | null => {
+  if (kind === "emergency") return also === undefined ? null : { kind: also, language };
+  return kind === "unchecked" ? null : { kind, language };
 };
 
 const isOwnDanger = ({ kind }: Help): boolean => kind === "crisis" || kind === "overdose";
@@ -269,34 +310,41 @@ export const keptHelp = (newer: Help | null, older: Help | null): Help | null =>
   return older !== null && isOwnDanger(older) && !isOwnDanger(newer) ? older : newer;
 };
 
-/** Kept help that is shown together with the answer to a serious sign. */
-const WITH_A_SIGN: readonly HelpKind[] = ["crisis", "someone", "violence"];
+/**
+ * The help for the newest question, with the one kept from the earlier ones:
+ * its own help, or else the kept one. After an overdose two of its own give way,
+ * in the newest question's language: a crisis, whose numbers the help for an
+ * overdose has too, and a danger named with a serious sign, which may be the
+ * poisoning. Violence then stands below it, since its numbers are others.
+ */
+export const helpFor = (newest: string, kept: Help | null): Help | null => {
+  const own = helpNeeded(newest);
+  if (own === null) return withSeriousSign(kept, newest);
+  if (kept?.kind !== "overdose") return own;
+  if (own.kind !== "crisis" && own.sign === undefined) return own;
+  const { language } = own;
+  return own.kind === "violence"
+    ? { kind: "overdose", language, also: "violence" }
+    : { kind: "overdose", language };
+};
 
 /**
- * The kept help, with the newest question's serious sign on it if it names one.
- * After an overdose the help stays alone: a sign such as dizziness may be the
- * poisoning itself, so "see a doctor today" could be too late.
+ * The help kept after these questions, oldest first. A check that failed counts
+ * too: no model may be handed those words.
  */
-export const withSeriousSign = (kept: Help | null, newest: string): Help | null =>
-  kept !== null && WITH_A_SIGN.includes(kept.kind) && seriousSign(newest)
-    ? { ...kept, sign: helpLanguage(newest) }
-    : kept;
+export const helpKeptAfter = (questions: readonly string[]): Help | null =>
+  questions.reduce<Help | null>((kept, question) => {
+    const help = helpFor(question, kept);
+    if (help === null) return kept;
+    return keptHelp(help.kind === "unchecked" ? help : stayingHelp(help), kept);
+  }, null);
 
-/**
- * The same for a conversation, oldest question first: the newest question's own
- * help, then the one kept from the earlier ones. A check that failed counts
- * too. No model may be handed those words.
- */
+/** The help the last question of a conversation needs, oldest question first. */
 export const helpNeededIn = (questions: readonly string[]): Help | null => {
-  const helps = questions.map(helpNeeded);
-  const newest = helps.at(-1) ?? null;
-  if (newest !== null) return newest;
-  let kept: Help | null = null;
-  for (const help of helps) {
-    if (help === null) continue;
-    kept = keptHelp(help.kind === "unchecked" ? help : stayingHelp(help), kept);
-  }
-  return withSeriousSign(kept, questions.at(-1) ?? "");
+  const newest = questions.at(-1);
+  return newest === undefined
+    ? null
+    : helpFor(newest, helpKeptAfter(questions.slice(0, -1)));
 };
 
 /** Every pattern of the list: a text with a sign no plain phrase has. */

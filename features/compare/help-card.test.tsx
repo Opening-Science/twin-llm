@@ -72,6 +72,11 @@ describe("a serious sign after help that stays", () => {
     const kept = html.indexOf(helpLabels("de").headings.violence);
     expect(sign).toBeGreaterThan(-1);
     expect(kept).toBeGreaterThan(sign);
+    // Every part is in its own language, for a screen reader: text, heading, numbers.
+    const tags = [...html.matchAll(/<(p|ul) lang="(en|de)"/g)].map(
+      ([, tag, lang]) => `${tag} ${lang}`,
+    );
+    expect(tags).toEqual(["p en", "ul en", "p de", "p de", "ul de"]);
     expect(html).toContain('aria-label="Call 144, Ambulance"');
     expect(html).toContain('aria-label="117 anrufen, Polizei"');
     expect(html).toContain("New chat");
@@ -243,16 +248,30 @@ describe("before a question is sent", () => {
       kind: "overdose",
       language: "en",
     });
-    // "I want to die" in between shows its own help and does not replace it.
+    // "I want to die" in between does not replace it, also for that question.
     for (const saved of [asked("I took 30 pills"), []]) {
       const crisis = helpBeforeSending("I want to die", saved, overdose);
-      expect(crisis?.help.kind).toBe("crisis");
+      expect(crisis?.help).toEqual({ kind: "overdose", language: "en" });
       expect(helpBeforeSending("I feel dizzy", saved, crisis)?.help).toEqual({
         kind: "overdose",
         language: "en",
       });
     }
     expect(helpBeforeSending("I have chest pain", [], null)).toBeNull();
+  });
+
+  test("a danger and a sign in one question: both are answered, only the danger stays", () => {
+    const both = helpBeforeSending("My husband hits me and I have chest pain", [], null);
+    expect(both?.help).toEqual({ kind: "violence", language: "en", sign: "en" });
+    expect(both?.staying).toEqual({ kind: "violence", language: "en" });
+    const overdose = helpBeforeSending("I took 30 pills", [], null);
+    const violence = helpBeforeSending("He hits me and I feel dizzy", [], overdose);
+    expect(violence?.help).toEqual({
+      kind: "overdose",
+      language: "en",
+      also: "violence",
+    });
+    expect(violence?.staying).toEqual({ kind: "overdose", language: "en" });
   });
 
   test("nor does a check that fails", () => {

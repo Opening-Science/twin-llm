@@ -6,11 +6,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { imageOnlyTitle } from "@/infrastructure/chat-images";
 import {
   type Help,
-  helpNeeded,
-  helpNeededIn,
+  helpFor,
+  helpKeptAfter,
   keptHelp,
   stayingHelp,
-  withSeriousSign,
 } from "@/infrastructure/crisis-check";
 import { incognitoSessionId } from "@/infrastructure/incognito";
 import { useThreadHistory } from "@/infrastructure/thread-history-store";
@@ -88,26 +87,17 @@ export const nextHelp = (help: Help, current: HelpOnScreen | null): HelpOnScreen
 });
 
 /**
- * The help a question about to be sent needs: its own words first, then the
- * help kept from the chat (`keptHelp`), from its saved questions and from the
- * ones stopped since. A serious sign in it is answered on the same card, above
- * the kept help or, after the asker's own crisis, below it.
- * Null: send it.
+ * The help a question about to be sent needs (`helpFor`): its own words first,
+ * then the help kept from the chat (`keptHelp`), from its saved questions and
+ * from the ones stopped since. Null: send it.
  */
 export const helpBeforeSending = (
   prompt: string,
   turns: readonly Pick<TurnState, "prompt">[],
   current: HelpOnScreen | null,
 ): HelpOnScreen | null => {
-  const help =
-    helpNeeded(prompt) ??
-    withSeriousSign(
-      keptHelp(
-        current?.staying ?? null,
-        helpNeededIn([...turns.map((turn) => turn.prompt), prompt]),
-      ),
-      prompt,
-    );
+  const saved = helpKeptAfter(turns.map((turn) => turn.prompt));
+  const help = helpFor(prompt, keptHelp(current?.staying ?? null, saved));
   return help === null ? null : nextHelp(help, current);
 };
 
