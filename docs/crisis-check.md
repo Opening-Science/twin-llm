@@ -77,10 +77,11 @@ One rule for this site and the Longevity Twin apps:
    else, that help stands below it, with no number twice. Only a physical emergency shows its own
    help instead, for that one question. That question never sets the language, whatever else it
    names.
-9. Violence stays below the asker's own crisis or overdose, in whatever order they are named, and both
-   are kept: after "I want to die" and "My husband hits me", "What now" shows both. Beside a crisis the
-   answer to a serious sign stands between them. Danger to someone else is shown for its own question
-   only: its numbers stand above already.
+9. Violence stays below the asker's own crisis or overdose, in whatever order they are named, and
+   both are kept: after "I want to die" and "My husband hits me", "What now" shows both. Beside a
+   crisis the answer to a serious sign stands between them. If the newest question names danger to
+   someone else, that help takes the place of the violence below an overdose, or of both after a
+   crisis, for that one question; then the kept help is back.
 
 On this site a stopped question is not saved, so the help it asked for is forgotten when the page is
 loaded again. `conversations` in the shared questions test the rule; `sign` in them is the language of
