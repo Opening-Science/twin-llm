@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { SITE_PAGES } from "@/infrastructure/site-pages";
+
 import { isCurrentSection, SECTIONS, sectionsFor } from "./sections";
 
 describe("sections", () => {
@@ -28,6 +30,11 @@ describe("sections", () => {
       ["docs", "/docs"],
       ["start", "/start"],
     ]);
+  });
+
+  test("are all in the one list of pages that search uses", () => {
+    const listed = SITE_PAGES.map(({ href }) => href);
+    expect(SECTIONS.filter(({ href }) => !listed.includes(href))).toEqual([]);
   });
 
   test("home is current on / and on saved threads", () => {
