@@ -1,5 +1,7 @@
 import type { Bundle, Observation } from "fhir/r4";
 
+import { isNightSleep, NEVER_A_NIGHT } from "@/infrastructure/night-sleep";
+
 import { type WearableSource } from "./dashboard-headings";
 import {
   addDays,
@@ -175,7 +177,8 @@ export const ouraStages = (phases: string, startMs: number): readonly RawStage[]
 
 const ouraPeriods = (all: readonly Observation[], timeZone: string): SleepPeriod[] =>
   all.flatMap((o) => {
-    if (!coded(o.code, OURA, ["sleep-score"]) || o.code.text === "rest") return [];
+    if (!coded(o.code, OURA, ["sleep-score"]) || NEVER_A_NIGHT.has(o.code.text))
+      return [];
     const start = localClock(o.effectivePeriod?.start, timeZone);
     const endMs = epoch(o.effectivePeriod?.end);
     if (!start || endMs === null || endMs <= start.epochMs) return [];
@@ -337,11 +340,14 @@ export const stepsDetail = (
 
 /* --- nights ---------------------------------------------------------------- */
 
-/** The main sleep of each night: the longest period that starts in it. */
+/** The main sleep of each night: the longest period that starts in it and is no nap. */
 export const mainSleeps = (
   periods: readonly SleepPeriod[],
 ): ReadonlyMap<string, SleepPeriod> =>
-  [...periods]
+  periods
+    .filter(({ length, start }) =>
+      isNightSleep({ minutes: length, startsAt: start.minutes }),
+    )
     .sort((a, b) => a.start.epochMs - b.start.epochMs)
     .reduce<Map<string, SleepPeriod>>((nights, period) => {
       const night = nightOf(period.start);

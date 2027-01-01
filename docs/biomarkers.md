@@ -122,9 +122,10 @@ What drives the live twin, and the one rule that is a judgement (`features/digit
   `/min` or `per minute` (3–60), HRV `ms` or `millisecond` (1–300). Oura and Whoop
   store `bpm` and `ms`; Google Health stores the FHIR display unit of the UCUM code
   (`per minute`, `millisecond`). Anything else gives no motion, never a guessed rate.
-- One value per day: a day can hold Oura's night (`long_sleep`) and a nap; the night
-  wins, else the day's mean, and the metric key breaks a remaining tie, so the API's
-  order never matters.
+- One value per day: a day can hold Oura's night (`long_sleep`) and a nap. Only the
+  night counts, and a day with only a nap gives no reading. Of several other readings on
+  one day the mean is used, and the metric key breaks a remaining tie, so the API's order
+  never matters.
 - An old reading still animates. Every line says it is the last
   reading and how old it is, from the reading's day and the viewer's own day:
   "Pulse at 61 bpm · last reading 14 Mar 2025 (1 year ago) · Synthetic person 1
