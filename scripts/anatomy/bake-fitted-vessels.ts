@@ -32,7 +32,7 @@ import { FITTED_DIR_NAME, resolveAnatomyDir } from "../../packages/anatomy/paths
 
 export const FITTED_VESSELS_FILE = "bodyparts3d-vessels.hra-f.glb";
 
-const parse = async (bytes: Uint8Array): Promise<Object3D> => {
+export const parse = async (bytes: Uint8Array): Promise<Object3D> => {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   await MeshoptDecoder.ready;

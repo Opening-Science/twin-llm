@@ -7,7 +7,7 @@ import { type OrganSystem } from "@/packages/anatomy/systems";
 
 // Cardiac walls, cavities, myocardium and valves in the pinned BodyParts3D metadata.
 // Coronary vessels are deliberately excluded.
-const HEART_STRUCTURES = new Set([
+export const HEART_STRUCTURES: ReadonlySet<string> = new Set([
   "FMA:7247",
   "FMA:86064",
   "FMA:9553",

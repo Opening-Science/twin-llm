@@ -21,6 +21,8 @@ export const PINNED_TESTS: readonly PinnedTest[] = [
   { file: "packages/anatomy/atlas-groups.test.ts", tests: 11 },
   // BodyParts3D's vessels baked as fitted to HRA female.
   { file: "scripts/anatomy/bake-fitted-vessels.test.ts", tests: 2 },
+  // The heart, vessels and female skeleton as files of their own.
+  { file: "scripts/anatomy/export-layers.test.ts", tests: 7 },
 ];
 
 export const EXPECTED_PINNED_TESTS = PINNED_TESTS.reduce(
