@@ -123,9 +123,9 @@ const decimalCommas = (text: string): string =>
  */
 const CLOCK_CUE =
   /\b(?:at|since|until|till|before)\s(?:(?:about|around)\s)?(?:\d{2}:\d{2}(?:\s?[ap]\.?m\b\.?)?(?:\s(?:and|or)\s|,\s(?:(?:then|and|or)\s)?))*$/i;
-/** Words that make it a length instead: "sleep stayed at 07:10". */
+/** Words that make it a length instead: "sleep stayed at 07:10", but not "beats per minute". */
 const LENGTH_WORD =
-  /\b(?:sleep|time asleep|rem|deep|light|awake|naps?|rest|in bed|(?:a|per|each|every) (?:night|day)|duration|length|long|longer|shorter|totals?|averag\w*|mean|median|lasted|stayed|hours?|minutes?)\b/i;
+  /\b(?:sleep|time asleep|rem|deep|light|awake|naps?|rest|in bed|(?:a|per|each|every) (?:night|day)|duration|length|long|longer|shorter|totals?|averag\w*|mean|median|lasted|stayed|hours?|(?<!per )minutes?)\b/i;
 
 /** The sentence, or the line, that holds the character at `at`. */
 const sentenceAt = (text: string, at: number): string =>

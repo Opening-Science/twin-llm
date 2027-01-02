@@ -89,6 +89,12 @@ describe("spokenUnits", () => {
     ]) {
       expect(spokenUnits(text, "en")).toBe(text);
     }
+    expect(spokenUnits("It was lowest at 03:00, at 51 bpm.", "en")).toBe(
+      "It was lowest at 3 AM, at 51 beats per minute.",
+    );
+    expect(spokenUnits("It stayed at 07:10, at 51 bpm.", "en")).toBe(
+      "It stayed at 07:10, at 51 beats per minute.",
+    );
     expect(spokenUnits("Your pulse was lowest at 03:00", "en")).toBe(
       "Your pulse was lowest at 3 AM",
     );
