@@ -4,13 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { browserVoices, localVoice, sayAll } from "./browser-speech";
 import type { SpeechLanguage } from "./contract";
+import { localSpeechSound, playSound, readPieces } from "./local-speech";
 import { spokenChunks, spokenText } from "./spoken-text";
 
 /**
- * Reads an answer aloud with the browser's own voices (docs/voice.md), only
- * ever a voice on this machine, so the answer goes nowhere. The answer is cut
- * into pieces of whole sentences and queued. One answer at a time: starting
- * another, or `stop`, cancels the one being read.
+ * Reads an answer aloud (docs/voice.md): with the speech service's voice when
+ * it has one, else with the browser's own, which also reads on where the
+ * service fails. Only ever a voice on this machine, so the answer goes
+ * nowhere. The answer is cut into pieces of whole sentences and read in order.
+ * One answer at a time: starting another, or `stop`, cancels the one being read.
  */
 
 export type SpeechTimings = Readonly<{
@@ -41,7 +43,24 @@ const LANGUAGE_WORDS: Readonly<Record<SpeechLanguage, string>> = {
 export const noLocalVoice = (language: SpeechLanguage): string =>
   `This browser has no ${LANGUAGE_WORDS[language]} voice on this machine, so nothing is read aloud.`;
 
-export const useSpeechPlayer = (): SpeechPlayer => {
+/** Reads with the browser's voice; a sentence when it has none for the language. */
+const readInBrowser = async (
+  pieces: readonly string[],
+  language: SpeechLanguage,
+  signal: AbortSignal,
+  onFirstWords: () => void,
+): Promise<string | null> => {
+  if (!("speechSynthesis" in window)) return noLocalVoice(language);
+  const synth = window.speechSynthesis;
+  const voice = localVoice(await browserVoices(synth), language);
+  if (signal.aborted) return null;
+  if (voice === null) return noLocalVoice(language);
+  await sayAll(synth, pieces, voice, language, signal, onFirstWords);
+  return null;
+};
+
+/** `serviceSpeaks`: whether the speech service has a voice of its own. */
+export const useSpeechPlayer = (serviceSpeaks: boolean): SpeechPlayer => {
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [problem, setProblem] = useState<SpeechPlayer["problem"]>(null);
   const [lastTimings, setLastTimings] = useState<SpeechTimings | null>(null);
@@ -55,45 +74,54 @@ export const useSpeechPlayer = (): SpeechPlayer => {
 
   useEffect(() => stop, [stop]);
 
-  const speak = useCallback((id: string, text: string, language: SpeechLanguage) => {
-    current.current?.abort();
-    const controller = new AbortController();
-    current.current = controller;
-    const chunks = spokenChunks(spokenText(text, language));
-    if (chunks.length === 0) {
-      setSpeakingId(null);
-      return;
-    }
-    if (!("speechSynthesis" in window)) {
-      setSpeakingId(null);
-      setProblem({ id, message: noLocalVoice(language) });
-      return;
-    }
-    const synth = window.speechSynthesis;
-    setSpeakingId(id);
-    setProblem(null);
-    const started = performance.now();
-    const run = async (): Promise<string | null> => {
-      const voice = localVoice(await browserVoices(synth), language);
-      if (controller.signal.aborted) return null;
-      if (voice === null) return noLocalVoice(language);
-      await sayAll(synth, chunks, voice, language, controller.signal, () =>
-        setLastTimings({ id, firstSoundMs: Math.round(performance.now() - started) }),
-      );
-      return null;
-    };
-    void run()
-      .catch(() => READ_ALOUD_FAILED)
-      .then((message) => {
-        if (message !== null && !controller.signal.aborted) setProblem({ id, message });
-      })
-      .finally(() => {
-        if (current.current === controller) {
-          current.current = null;
-          setSpeakingId(null);
-        }
-      });
-  }, []);
+  const speak = useCallback(
+    (id: string, text: string, language: SpeechLanguage) => {
+      current.current?.abort();
+      const controller = new AbortController();
+      current.current = controller;
+      const chunks = spokenChunks(spokenText(text, language));
+      if (chunks.length === 0) {
+        setSpeakingId(null);
+        return;
+      }
+      setSpeakingId(id);
+      setProblem(null);
+      const started = performance.now();
+      const { signal } = controller;
+      // Once per answer, even where the browser's voice takes over partway.
+      let heard = false;
+      const onFirstWords = () => {
+        if (heard || signal.aborted) return;
+        heard = true;
+        setLastTimings({ id, firstSoundMs: Math.round(performance.now() - started) });
+      };
+      const run = async (): Promise<string | null> => {
+        const unread = serviceSpeaks
+          ? await readPieces({
+              pieces: chunks,
+              sound: (piece, asking) => localSpeechSound(piece, language, asking),
+              play: (sound, onStart) => playSound(sound, signal, onStart),
+              signal,
+              onFirstWords,
+            })
+          : chunks;
+        if (signal.aborted || unread.length === 0) return null;
+        return readInBrowser(unread, language, signal, onFirstWords);
+      };
+      void run()
+        .catch(() => READ_ALOUD_FAILED)
+        .then((message) => {
+          if (message !== null && !controller.signal.aborted) setProblem({ id, message });
+        })
+        .finally(() => {
+          if (current.current === controller) {
+            current.current = null;
+            setSpeakingId(null);
+          }
+        });
+    },
+    [serviceSpeaks],
+  );
 
   return useMemo(
     () => ({ speakingId, problem, lastTimings, speak, stop }),

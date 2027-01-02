@@ -68,12 +68,29 @@ describe("voice routes", () => {
     const { handlers } = await handlersFor();
     const response = await handlers.status();
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(await response.json()).toEqual({ on: true, languages: ["en", "de"] });
+    expect(await response.json()).toEqual({
+      on: true,
+      languages: ["en", "de"],
+      speaks: true,
+    });
+  });
+
+  test("status says the browser reads aloud when the sidecar only listens", async () => {
+    const { handlers } = await handlersFor({ fake: { listenOnly: true } });
+    expect(await (await handlers.status()).json()).toEqual({
+      on: true,
+      languages: ["en", "de"],
+      speaks: false,
+    });
   });
 
   test("status says off when voice is not set up", async () => {
     const { handlers } = await handlersFor({ baseUrl: null });
-    expect(await (await handlers.status()).json()).toEqual({ on: false, languages: [] });
+    expect(await (await handlers.status()).json()).toEqual({
+      on: false,
+      languages: [],
+      speaks: false,
+    });
   });
 
   test("a recording comes back as text with its timings", async () => {
@@ -113,7 +130,7 @@ describe("voice routes", () => {
     });
     const status = await handlers.status();
     expect(status.headers.get("cache-control")).toBe("no-store");
-    expect(await status.json()).toEqual({ on: false, languages: [] });
+    expect(await status.json()).toEqual({ on: false, languages: [], speaks: false });
     const spoken = recording("en");
     const heard = await handlers.transcribe(spoken);
     const text = toSpeak();
@@ -132,7 +149,11 @@ describe("voice routes", () => {
     const { handlers, sidecar, logged } = await handlersFor({
       switchedOff: () => Promise.reject(new TypeError("no database")),
     });
-    expect(await (await handlers.status()).json()).toEqual({ on: false, languages: [] });
+    expect(await (await handlers.status()).json()).toEqual({
+      on: false,
+      languages: [],
+      speaks: false,
+    });
     expect((await handlers.transcribe(recording("en"))).status).toBe(403);
     expect((await handlers.speak(toSpeak())).status).toBe(403);
     expect(sidecar.received).toEqual([]);

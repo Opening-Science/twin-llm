@@ -12,7 +12,7 @@ import { z } from "zod";
  *   (`wav.ts`) in, `{ text, language, audioMs, elapsedMs }` out.
  * - `POST /v1/speak`: `{ text, language }` in, `audio/wav` out, with the time
  *   it took in the `x-speech-elapsed-ms` header. Only when a person set up a
- *   local voice of their own; answers are read aloud in the browser.
+ *   local voice of their own; without one the browser reads answers aloud.
  *
  * Errors are `{ error: { message, type } }` with a plain message; the cause
  * stays in the sidecar's own log. Nothing is stored on either side.

@@ -4,7 +4,7 @@ Ask by speaking and hear the answer, with no network: speech to text in, text to
 out, in English and German (#615, #616). Listening runs in a separate process on this
 machine, the speech sidecar. The app talks to it over HTTP on loopback and never imports
 it, so the engines behind it can change without touching the app. Speaking uses the
-browser's own voices by default, so nothing is downloaded for it
+sidecar's voice when you set one up, else the browser's own, so nothing is downloaded for it
 ([Reading answers aloud](#reading-answers-aloud)).
 
 Voice is off until `VOICE_SIDECAR_URL` is set. The address must be on this machine
@@ -160,11 +160,11 @@ switch first ([feature-switches.md](feature-switches.md#the-check)). Off means t
 status says off without asking the sidecar, and that a recording or a text is refused
 before it is read. A switch that cannot be read counts as off.
 
-| Route                                  | In                   | Out                                                        |
-| -------------------------------------- | -------------------- | ---------------------------------------------------------- |
-| `GET /api/voice/status`                | nothing              | `{ on, languages }`; `on` is false while voice is off      |
-| `POST /api/voice/transcribe?language=` | the WAV              | `{ text, language, timings: { audioMs, sttMs, totalMs } }` |
-| `POST /api/voice/speak`                | `{ text, language }` | `audio/wav`                                                |
+| Route                                  | In                   | Out                                                                          |
+| -------------------------------------- | -------------------- | ---------------------------------------------------------------------------- |
+| `GET /api/voice/status`                | nothing              | `{ on, languages, speaks }`; `speaks` is false when the sidecar only listens |
+| `POST /api/voice/transcribe?language=` | the WAV              | `{ text, language, timings: { audioMs, sttMs, totalMs } }`                   |
+| `POST /api/voice/speak`                | `{ text, language }` | `audio/wav`                                                                  |
 
 `totalMs` is the whole request as the app saw it, so the three timings say how long the
 person spoke, how long the sidecar took and what the route added. A failure is
@@ -197,8 +197,8 @@ was stopped or is withheld is not read. Every other finished answer gets a Read 
 button while voice is on, in the language picked on the prompt bar; pressed again it
 stops. One answer plays at a time. Once an answer has started, "First words after 0.4s"
 stays beside its button: the time from the press, or from the answer's end, until the
-browser starts saying the first piece (the utterance's `start` event), the speaking half of
-the timings #615 asks for.
+first piece is heard (the sound's `playing` event, or the utterance's `start` event in the
+browser's voice), the speaking half of the timings #615 asks for.
 
 An answer without a source is read only when such answers are shown. Both ways of
 reading it then say first, in the language it is read in, "Not checked against your
@@ -209,12 +209,24 @@ What is read is the answer's Answer section as words (`infrastructure/speech/spo
 code, tables, images, web addresses and bracketed citation ids are left out, a link keeps
 its words, and a heading or list item ends as a sentence. Numbers are said as a voice
 would say them (`infrastructure/speech/spoken-units.ts`): a unit after a number becomes
-words ("58 bpm" is "58 beats per minute", "Schläge pro Minute" in German), a range such
-as 58–64 becomes "58 to 64" ("bis"), a blood pressure such as 118/76 mmHg becomes "118
-over 76" ("zu"), and German gets a decimal comma. A unit not right after a number, and a
-date such as 2026-11-18, stay as they are. It is read with the browser's own voices (the
-Web Speech API, `infrastructure/speech/browser-speech.ts`), in pieces of whole sentences
-of up to 400 characters, so nothing is downloaded and nothing goes to the sidecar. Only a
+words ("58 bpm" is "58 beats per minute", "Schläge pro Minute" in German, "Schlägen"
+after "bei", "mit" or "von"), a range such as 58–64 becomes "58 to 64" ("bis"), a blood
+pressure such as 118/76 mmHg becomes "118 over 76" ("zu"), an English clock time such as
+"at 03:00" becomes "3 AM", and German gets
+a decimal comma. A time that may be a length ("Deep sleep: 01:12", "from 06:30 to 07:15")
+keeps its digits, and so do a date such as 2026-11-18 and a unit not right after a number.
+It is read in pieces of whole sentences of up to 400 characters, the first one shorter so
+that the first words are heard sooner.
+
+With a [local voice](#a-local-voice-of-your-own-optional) in the sidecar, each piece goes to
+`POST /api/voice/speak` and is played as it comes back, the next one asked for meanwhile
+(`infrastructure/speech/local-speech.ts`). A piece that fails, keeps the listener waiting in
+silence for over 5 seconds or may not be played goes to the browser's voice with everything
+after it, so the voice can change partway. Pieces read to their end are not repeated; one
+whose sound breaks off is read again from its beginning, so no words are lost.
+
+Without one, the browser's own voices read (the Web Speech API,
+`infrastructure/speech/browser-speech.ts`), and nothing goes to the sidecar. Only a
 voice on this machine is used, en-GB or de-DE first, then any English or German one: some
 browsers also offer voices that speak through their maker's servers, and those are never
 picked. A browser with no such voice says so beside the button and reads nothing. Which

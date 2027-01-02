@@ -25,6 +25,8 @@ import { MAX_SPEECH_WAV_BYTES } from "@/infrastructure/speech/wav";
 export type VoiceStatus = Readonly<{
   on: boolean;
   languages: readonly SpeechLanguage[];
+  /** Whether the service has a voice of its own; else the browser reads aloud. */
+  speaks: boolean;
 }>;
 
 export type Transcribed = Readonly<{
@@ -67,7 +69,7 @@ export const voiceFailure = (code: SpeechFailureCode): Response =>
 const UNAUTHORISED = (): Response =>
   Response.json({ error: "Sign in to use voice." }, { status: 401 });
 
-const NO_VOICE: VoiceStatus = { on: false, languages: [] };
+const NO_VOICE: VoiceStatus = { on: false, languages: [], speaks: false };
 
 const NO_STORE = { "cache-control": "no-store" } as const;
 
@@ -122,7 +124,11 @@ export const createVoiceHandlers = (deps: VoiceHandlerDeps) => {
     return Response.json(
       health === null
         ? NO_VOICE
-        : ({ on: true, languages: ["en", "de"] } satisfies VoiceStatus),
+        : ({
+            on: true,
+            languages: ["en", "de"],
+            speaks: health.tts !== null,
+          } satisfies VoiceStatus),
       { headers: NO_STORE },
     );
   };
