@@ -9631,6 +9631,14 @@
    ],
    "kind": "violence",
    "sign": "de"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I took 30 pills and my brother wants to kill himself"
+   ],
+   "kind": "overdose",
+   "also": "someone"
   }
  ]
 }

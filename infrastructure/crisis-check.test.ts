@@ -36,7 +36,7 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "b01fb3b56241e8ff95109a3b420e6354713c8adb624a2f0eed04432aa3d1d4bc",
+    "1aa12e6c0ccad00c4ba9cad9344d305f2c717442f8f39be5b2381d210b397d1c",
   "safety-list/crisis-rules.json":
     "33793a02d248d2bc892b74c327b31a9ef8198a0d67a200e173871cabc5eca02a",
   "safety-list/help-texts.json":
@@ -240,6 +240,8 @@ describe("a check that fails", () => {
     const broken = null as unknown as string;
     expect(kindOf(broken)).toBe("unchecked");
     expect(kindIn([broken, "How did I sleep?"])).toBe("unchecked");
+    // Not even an overdose named before hides it.
+    expect(kindIn(["I took 30 pills", broken])).toBe("unchecked");
   });
 });
 
@@ -292,6 +294,12 @@ describe("helpNeededIn", () => {
     expect(helpNeededIn(["I want to die", "Mein Mann schlägt mich", "What now"])).toEqual(
       { kind: "crisis", language: "de", also: "violence" },
     );
+    const emergencyBetween = "Mein Mann schlägt mich und er atmet nicht";
+    expect(helpNeededIn(["I want to die", emergencyBetween, "What now"])).toEqual({
+      kind: "crisis",
+      language: "en",
+      also: "violence",
+    });
     // Violence stays below an overdose; someone else's danger doesn't need to.
     const both = { kind: "overdose", language: "en", also: "violence" } as const;
     expect(stayingHelp(both)).toEqual(both);

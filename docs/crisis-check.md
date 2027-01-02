@@ -83,10 +83,11 @@ One rule for this site and the Longevity Twin apps:
    crisis the answer to a serious sign stands between them. If the newest question names danger to
    someone else, that help takes the place of the violence below an overdose, or of both after a
    crisis, for that one question; then the kept help is back.
-   Both are in the language of the last question that named a crisis or violence. Violence kept
-   without a crisis or overdose is replaced by someone else's danger (point 4), so "I want to die"
-   after "My husband hits me" and "My brother wants to kill himself" shows the help for a crisis
-   alone.
+   Both are in the language of the last question that named a crisis, an overdose or violence; after
+   an overdose, also danger to someone else (point 8). A question that names a physical emergency
+   never sets it. Violence kept without a crisis or overdose is replaced by someone else's danger
+   (point 4), so "I want to die" after "My husband hits me" and "My brother wants to kill himself"
+   shows the help for a crisis alone.
 
 On this site a stopped question is not saved, so the help it asked for is forgotten when the page is
 loaded again. `conversations` in the shared questions test the rule; `sign` in them is the language of
