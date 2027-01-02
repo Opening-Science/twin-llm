@@ -305,11 +305,12 @@ const recordThenWrite = async (
   deps: UnlockerDeps,
   actorId: string,
   rows: Readonly<{ done: VaultAuditEvent; undone: VaultAuditEvent }>,
+  seen: VaultRecord,
   record: VaultRecord,
 ): Promise<void> => {
   await deps.audit(actorId, rows.done);
   try {
-    await deps.write(actorId, record);
+    await deps.write(actorId, record, seen);
   } catch (error) {
     await deps.audit(actorId, rows.undone).catch(() => undefined);
     throw error;
@@ -355,6 +356,7 @@ const addEntry = async (
       deps,
       actorId,
       { done: CHANGED[entry.kind].added, undone: CHANGED[entry.kind].removed },
+      record,
       {
         ...record,
         updatedAt: at,
@@ -481,16 +483,11 @@ export const removeUnlocker = async (
     const left = unlockersOf(record).filter((found) => found.id !== id);
     try {
       const { added, removed } = CHANGED[entry.kind];
-      await recordThenWrite(
-        deps,
-        actorId,
-        { done: removed, undone: added },
-        {
-          ...rest,
-          updatedAt: deps.now().toISOString(),
-          ...(left.length > 0 ? { unlockers: left, passphraseTypedAt } : {}),
-        },
-      );
+      await recordThenWrite(deps, actorId, { done: removed, undone: added }, record, {
+        ...rest,
+        updatedAt: deps.now().toISOString(),
+        ...(left.length > 0 ? { unlockers: left, passphraseTypedAt } : {}),
+      });
     } catch {
       return refused(503, VAULT_COPY.unlockerNotRemoved, "failed");
     }

@@ -1268,6 +1268,7 @@ describe("locked personal data (#142)", () => {
         argon2: false,
         kdfCost: TEST_KDF_COST,
       }),
+      null,
     );
     const sessions = vaultSessions();
     const locked = gatedRoutes.map(

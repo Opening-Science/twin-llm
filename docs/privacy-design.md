@@ -221,7 +221,11 @@ Argon2id against the RFC 9106 vector and scrypt against the RFC 7914 vector.
   include the file as well as the database, which the runbook says. The file is written
   through a temporary file and a rename. An unreadable or malformed file is never taken
   for "no vault". #141's rotation adds a `retiring` list: keys being rotated out, wrapped
-  under the same passphrase and recovery code until no row names them. The unwrapped DEK is a `KeyObject` in a process-wide map
+  under the same passphrase and recovery code until no row names them.
+  A new key file is written only while the file is still the one it was made from, checked
+  under a short lock file that the site and the vault commands share. Otherwise an unlock,
+  a recovery or a change of an unlocker that began before a rotation could put the old file
+  back, and the new key would be lost with everything sealed under it. The unwrapped DEK is a `KeyObject` in a process-wide map
   (`infrastructure/vault-session.ts`, kept on `globalThis` so every route bundle shares
   it): actor id to keys, open time, last use and the SHA-256 of the unlock token. The
   buffer it came from is zeroed. Never written to disk, logs, Prisma, the audit chain or

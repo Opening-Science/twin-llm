@@ -1,5 +1,12 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+  utimesSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -10,6 +17,7 @@ import {
   type VaultRecord,
   vaultFilePath,
   vaultUserKey,
+  VaultFileChangedError,
   writeVaultRecord,
 } from "./vault-file";
 
@@ -66,7 +74,7 @@ describe("the vault file (#142)", () => {
 
   test("written owner-only, read back, and a missing or broken file says so", async () => {
     expect(await readVaultRecord(dir, "actor-synthetic")).toEqual({ kind: "missing" });
-    await writeVaultRecord(dir, "actor-synthetic", RECORD);
+    await writeVaultRecord(dir, "actor-synthetic", RECORD, null);
     expect(await readVaultRecord(dir, "actor-synthetic")).toEqual({
       kind: "found",
       record: RECORD,
@@ -78,5 +86,51 @@ describe("the vault file (#142)", () => {
     ]);
     writeFileSync(vaultFilePath(dir, "actor-broken"), "{", { mode: 0o600 });
     expect(await readVaultRecord(dir, "actor-broken")).toEqual({ kind: "unreadable" });
+  });
+
+  test("a record made from an older file never replaces a newer one", async () => {
+    const actor = "actor-two-writers";
+    const rotated = { ...RECORD, keyId: "bbbbbbbbbbbbbbbb" };
+    const late = { ...RECORD, updatedAt: "2026-12-01T00:00:00.000Z" };
+    await writeVaultRecord(dir, actor, RECORD, null);
+    await writeVaultRecord(dir, actor, rotated, RECORD);
+    await expect(writeVaultRecord(dir, actor, late, RECORD)).rejects.toBeInstanceOf(
+      VaultFileChangedError,
+    );
+    // Nor does a second setup, nor anything over a file that cannot be read.
+    await expect(writeVaultRecord(dir, actor, late, null)).rejects.toThrow();
+    expect(await readVaultRecord(dir, actor)).toEqual({ kind: "found", record: rotated });
+    writeFileSync(vaultFilePath(dir, "actor-garbled"), "{", { mode: 0o600 });
+    await expect(writeVaultRecord(dir, "actor-garbled", late, null)).rejects.toThrow();
+  });
+
+  test("of several writers that read the same file, exactly one wins", async () => {
+    const actor = "actor-race";
+    await writeVaultRecord(dir, actor, RECORD, null);
+    const results = await Promise.allSettled(
+      Array.from({ length: 8 }, (_, index) =>
+        writeVaultRecord(
+          dir,
+          actor,
+          { ...RECORD, updatedAt: `2026-12-0${index + 1}T00:00:00.000Z` },
+          RECORD,
+        ),
+      ),
+    );
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(
+      readdirSync(join(dir, "vault")).filter((name) => /lock|tmp/.test(name)),
+    ).toEqual([]);
+  });
+
+  test("a lock left by a crash does not block the file for good", async () => {
+    const actor = "actor-crash";
+    await writeVaultRecord(dir, actor, RECORD, null);
+    const lock = `${vaultFilePath(dir, actor)}.lock`;
+    writeFileSync(lock, "");
+    utimesSync(lock, new Date(0), new Date(0));
+    const next = { ...RECORD, updatedAt: "2026-12-01T00:00:00.000Z" };
+    await writeVaultRecord(dir, actor, next, RECORD);
+    expect(await readVaultRecord(dir, actor)).toEqual({ kind: "found", record: next });
   });
 });

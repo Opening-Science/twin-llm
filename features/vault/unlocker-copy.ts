@@ -14,8 +14,6 @@ type Words = Readonly<{
   offerLead: string;
   /** What a synced passkey is worth, and who else can use it. */
   offerNote: string;
-  /** When the passphrase is asked for all the same. */
-  offerTypeAgain: string;
   offerAfterRecovery: string;
   setUp: string;
   notNow: string;
@@ -56,11 +54,9 @@ export const UNLOCKER_COPY: Translated<Words> = {
   en: {
     offerTitle: "Unlock with your fingerprint",
     offerLead:
-      "Open your data with a touch instead of typing. Your passphrase and recovery code still work.",
+      "Open your data with a touch instead of typing. Your passphrase always works too: TwinLLM asks for it after this computer restarts and every 14 days, so you don't forget it.",
     offerNote:
       "Anyone whose fingerprint is set up on this computer, or who knows its password or PIN, may be able to open your data this way. Your browser saves a passkey for it. The passkey may sync to your other devices, but it opens nothing without a file on this computer.",
-    offerTypeAgain:
-      "TwinLLM still asks for your passphrase after this computer restarts and every 14 days, so you don't forget it.",
     offerAfterRecovery:
       "If you used fingerprint unlock before, the recovery code removed it. You can set it up again here.",
     setUp: "Set up",
@@ -115,11 +111,9 @@ export const UNLOCKER_COPY: Translated<Words> = {
   de: {
     offerTitle: "Mit dem Fingerabdruck entsperren",
     offerLead:
-      "Öffne deine Daten mit einer Berührung, statt zu tippen. Deine Passphrase und dein Wiederherstellungscode funktionieren weiter.",
+      "Öffne deine Daten mit einer Berührung, statt zu tippen. Deine Passphrase funktioniert weiter: TwinLLM fragt nach einem Neustart dieses Computers und alle 14 Tage danach, damit du sie nicht vergisst.",
     offerNote:
       "Wer seinen Fingerabdruck auf diesem Computer eingerichtet hat oder das Passwort oder die PIN des Computers kennt, kann deine Daten vielleicht auch so öffnen. Dein Browser speichert dafür einen Passkey. Er kann auf deine anderen Geräte übertragen werden, öffnet aber nichts ohne eine Datei auf diesem Computer.",
-    offerTypeAgain:
-      "Nach einem Neustart dieses Computers und alle 14 Tage fragt TwinLLM weiter nach deiner Passphrase, damit du sie nicht vergisst.",
     offerAfterRecovery:
       "Falls du vorher mit dem Fingerabdruck entsperrt hast: Der Wiederherstellungscode hat das entfernt. Hier kannst du es neu einrichten.",
     setUp: "Einrichten",

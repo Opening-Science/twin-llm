@@ -39,7 +39,7 @@ describe("the page after the recovery code", () => {
   test("can be left, and says what still works and what a synced passkey is worth", () => {
     const html = render("en", offer());
     expect(html).toContain("Not now");
-    expect(html).toContain("Your passphrase and recovery code still work.");
+    expect(html).toContain("Your passphrase always works too");
     expect(html).toContain("opens nothing without a file on this computer");
     expect(html).not.toContain("the recovery code removed it");
     expect(render("en", offer(true))).toContain("the recovery code removed it");

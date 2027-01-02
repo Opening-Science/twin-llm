@@ -91,7 +91,6 @@ export const FingerprintOffer = ({
     <div className="flex flex-col gap-4" lang={htmlLang(locale)}>
       <Heading className="text-xl">{words.offerTitle}</Heading>
       <p className="text-sm leading-relaxed">{words.offerLead}</p>
-      <p className="text-sm leading-relaxed">{words.offerTypeAgain}</p>
       {afterRecovery ? (
         <p className="text-sm leading-relaxed">{words.offerAfterRecovery}</p>
       ) : null}

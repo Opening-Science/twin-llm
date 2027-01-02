@@ -36,7 +36,12 @@ import { VAULT_COPY } from "./vault-copy";
 
 export type VaultServiceDeps = Readonly<{
   read: (actorId: string) => Promise<VaultRead>;
-  write: (actorId: string, record: VaultRecord) => Promise<void>;
+  /** Writes only while the file is still `seen` (null: no file yet); throws otherwise. */
+  write: (
+    actorId: string,
+    record: VaultRecord,
+    seen: VaultRecord | null,
+  ) => Promise<void>;
   sessions: VaultSessions;
   audit: (actorId: string, event: VaultAuditEvent, failures?: number) => Promise<unknown>;
   now: () => Date;
@@ -363,7 +368,7 @@ const setUpNow = async (
     });
     // The row first: a setup that cannot be recorded does not happen.
     await deps.audit(actorId, "setup");
-    await deps.write(actorId, record);
+    await deps.write(actorId, record, null);
   } catch {
     dek.fill(0);
     return refused(503, VAULT_COPY.setupFailed);
@@ -416,7 +421,8 @@ const unlockNow = async (
 /**
  * Lets the unlockers work again after a restart or 14 days. Written only when
  * there are some. The passphrase has already opened the vault, so a write
- * that fails changes nothing but that it is asked for again next time.
+ * that fails, or finds another key file there by now, changes nothing but
+ * that it is asked for again next time.
  */
 export const noteTypedInFile = async (
   deps: VaultServiceDeps,
@@ -425,7 +431,7 @@ export const noteTypedInFile = async (
 ): Promise<void> => {
   if ((record.unlockers ?? []).length === 0) return;
   await deps
-    .write(actorId, { ...record, passphraseTypedAt: deps.now().toISOString() })
+    .write(actorId, { ...record, passphraseTypedAt: deps.now().toISOString() }, record)
     .catch(() => undefined);
 };
 
@@ -473,7 +479,7 @@ const recoverNow = async (
       retiring: keys.retiring,
     });
     await deps.audit(actorId, "recoveryUsed");
-    await deps.write(actorId, rewrapped);
+    await deps.write(actorId, rewrapped, record);
   } catch {
     zeroKeys(keys);
     return refused(503, VAULT_COPY.notRecorded);

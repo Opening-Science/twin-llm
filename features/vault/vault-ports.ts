@@ -29,7 +29,8 @@ import { type VaultServiceDeps } from "./vault-service";
 /** The vault routes wired to the state directory, the session store and the audit chain. */
 const serviceDeps = (): VaultServiceDeps => ({
   read: (actorId) => readVaultRecord(vaultEnv().stateDir, actorId),
-  write: (actorId, record) => writeVaultRecord(vaultEnv().stateDir, actorId, record),
+  write: (actorId, record, seen) =>
+    writeVaultRecord(vaultEnv().stateDir, actorId, record, seen),
   sessions: vaultSessions(),
   audit: appendVaultEvent,
   now: () => new Date(),

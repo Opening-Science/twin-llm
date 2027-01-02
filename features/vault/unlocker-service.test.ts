@@ -57,6 +57,7 @@ const harness = (options: Readonly<{ auditFails?: VaultAuditEvent }> = {}) => {
   let tokens = 0;
   let booted = 0;
   let diskFull = false;
+  let replace: Readonly<{ at: VaultAuditEvent; by: VaultRecord }> | null = null;
   const rows: string[] = [];
   const sessions = createVaultSessions(() => at);
   const record = (): VaultRecord => {
@@ -70,13 +71,18 @@ const harness = (options: Readonly<{ auditFails?: VaultAuditEvent }> = {}) => {
   const deps: UnlockerDeps = {
     read: async (): Promise<VaultRead> =>
       stored === null ? { kind: "missing" } : { kind: "found", record: record() },
-    write: async (_actor, next) => {
+    write: async (_actor, next, seen) => {
       if (diskFull) throw new Error("disk full");
+      // Both as read from the file, like the real one.
+      const now = stored === null ? null : serializeVaultRecord(record());
+      const expected = seen === null ? null : serializeVaultRecord(seen);
+      if (expected !== now) throw new Error("changed");
       write(next);
     },
     sessions,
     audit: async (_actor, event, failures = 0) => {
       if (event === options.auditFails) throw new Error("audit down");
+      if (event === replace?.at) write(replace.by);
       rows.push(`${event} ${failures}`);
     },
     now: () => new Date(at),
@@ -96,6 +102,10 @@ const harness = (options: Readonly<{ auditFails?: VaultAuditEvent }> = {}) => {
     write,
     advance: (ms: number) => {
       at += ms;
+    },
+    /** Another process writes the key file while this one is at `at`. */
+    replaceAt: (at: VaultAuditEvent, by: VaultRecord) => {
+      replace = { at, by };
     },
     fillDisk: () => {
       diskFull = true;
@@ -364,6 +374,31 @@ describe("adding and removing", () => {
     ).toMatchObject({ status: 503 });
     expect(h.record().unlockers ?? []).toEqual([]);
     expect(failing.record().unlockers ?? []).toEqual([]);
+  });
+
+  test("a key file rotated meanwhile stays: no unlock, adding or removing puts the old one back", async () => {
+    const steps = {
+      unlock: async (h: Harness) => unlockVault(h.deps, ACTOR, PASSPHRASE),
+      passkeyAdded: async (h: Harness) => {
+        const ready = await begin(h, "passkey");
+        const made = syntheticPasskey().create(ready.challenge, ready.prfInput ?? "");
+        return addPasskey(h.deps, ACTOR, { name: "Mac", ...made }, ORIGIN);
+      },
+      passkeyRemoved: async (h: Harness, id: string) => removeUnlocker(h.deps, ACTOR, id),
+    };
+    const outcomes = {
+      unlock: "opened",
+      passkeyAdded: "refused",
+      passkeyRemoved: "refused",
+    } as const;
+    for (const at of ["unlock", "passkeyAdded", "passkeyRemoved"] as const) {
+      const { h } = await setUp();
+      const { id } = await withPasskey(h);
+      const rotated = { ...h.record(), keyId: "bbbbbbbbbbbbbbbb" };
+      h.replaceAt(at, rotated);
+      expect((await steps[at](h, id)).kind).toBe(outcomes[at]);
+      expect(h.record()).toEqual(rotated);
+    }
   });
 
   test("a change that cannot be saved is followed by the opposite row", async () => {
