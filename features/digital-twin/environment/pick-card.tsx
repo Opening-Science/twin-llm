@@ -26,7 +26,8 @@ import {
 } from "../anatomy/anatomy-copy";
 import { PanelRowButton } from "../body-panel";
 import { organStatusLine } from "../biomarkers/biomarker-copy";
-import { type BiomarkerRow } from "../biomarkers/biomarker-rows";
+import { BiomarkerDetail } from "../biomarkers/biomarker-detail";
+import { type BiomarkerRow, DEMO_RESTING_ROW_ID } from "../biomarkers/biomarker-rows";
 import { type AnchorStore, cardPlacement } from "./card-anchor";
 import {
   BODY_CARD_NOTE,
@@ -184,6 +185,12 @@ const CardBox = ({
                     row={row}
                     selected={row.id === selectedId}
                     onSelect={onSelectRow}
+                    // The one row that is not the picked person's says whose it is (#1317).
+                    detail={
+                      row.id === DEMO_RESTING_ROW_ID ? (
+                        <BiomarkerDetail row={row} notes={[]} />
+                      ) : undefined
+                    }
                   />
                 </li>
               ))}
