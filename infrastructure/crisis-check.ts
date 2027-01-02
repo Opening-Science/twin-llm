@@ -314,7 +314,8 @@ export const keptHelp = (newer: Help | null, older: Help | null): Help | null =>
  * for someone else below it if that question needs one. It is then in the newest
  * question's language if that one names a danger itself. The asker's own danger
  * and violence, one after the other, are shown together. Only a physical
- * emergency, or a check that failed, shows its own instead.
+ * emergency, a check that failed or, after a crisis, danger to someone else
+ * shows its own instead.
  */
 export const helpFor = (newest: string, kept: Help | null): Help | null => {
   const own = helpNeeded(newest);

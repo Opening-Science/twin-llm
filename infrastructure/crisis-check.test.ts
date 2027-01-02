@@ -300,6 +300,14 @@ describe("helpNeededIn", () => {
       language: "en",
       also: "violence",
     });
+    // Named with the asker's own crisis, it is answered as a crisis, which does set it.
+    const twoDangers = "I want to die and my husband hits me";
+    const crisisToo = "Ich will mich umbringen und er atmet nicht";
+    expect(helpNeededIn([twoDangers, crisisToo, "What now"])).toEqual({
+      kind: "crisis",
+      language: "de",
+      also: "violence",
+    });
     // Violence stays below an overdose; someone else's danger doesn't need to.
     const both = { kind: "overdose", language: "en", also: "violence" } as const;
     expect(stayingHelp(both)).toEqual(both);
