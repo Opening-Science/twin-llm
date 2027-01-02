@@ -5,6 +5,9 @@ import { noConsentStore } from "../../infrastructure/learning-consent";
 import {
   compareRuns,
   exactMcNemarP,
+  markKey,
+  marksFor,
+  strictOutcomes,
   familyHolm,
   holm,
   itemOutcome,
@@ -16,10 +19,18 @@ import {
   unitKey,
 } from "./compare";
 import { questionsSha256 } from "./build-answer-key";
-import { runCompare } from "./compare-run";
+import { answerSha256, runCompare } from "./compare-run";
+import { runMarks } from "./marks";
 import type { ResultLine, RunMeta } from "./eval-results";
 import { SCORED_CRITERIA, type ScoredCriterion, scoreRun } from "./score/score-run";
-import { document, line, PASSING_ANSWER, TREND_KEY, trendItem } from "./score/fixtures";
+import {
+  document,
+  line,
+  PASSING_ANSWER,
+  reply,
+  TREND_KEY,
+  trendItem,
+} from "./score/fixtures";
 
 /** Outcomes with the same units on every criterion; consistency gets them too, for brevity. */
 const outcomes = (units: Readonly<Record<string, UnitOutcome>>): RunOutcomes =>
@@ -162,7 +173,81 @@ describe("familyHolm", () => {
   });
 });
 
+describe("strictOutcomes", () => {
+  test("an error fails, a human unit takes its mark, a pass stays a pass", () => {
+    const run = outcomes({ ok: "pass", err: "error", readMe: "human", open: "human" });
+    const marks = new Map([
+      [markKey("correctness", "readMe"), "pass" as const],
+      [markKey("correctness", "ok"), "fail" as const],
+    ]);
+    const { outcomes: strict, unsettled, stray } = strictOutcomes(run, marks);
+    expect(strict.get("correctness")?.get("ok")).toBe("pass");
+    expect(strict.get("correctness")?.get("err")).toBe("fail");
+    expect(strict.get("correctness")?.get("readMe")).toBe("pass");
+    expect(unsettled).toContain(markKey("correctness", "open"));
+    expect(unsettled).toContain(markKey("readability", "readMe"));
+    expect(stray).toEqual([markKey("correctness", "ok")]);
+  });
+
+  test("marks are kept per run and per repeat", () => {
+    const marks = marksFor(
+      [
+        {
+          run_id: "a",
+          item_id: "Q-S1-01",
+          repeat: 2,
+          criterion: "correctness",
+          score: "pass",
+          answer_sha256: "0".repeat(64),
+        },
+        {
+          run_id: "a",
+          item_id: "Q-S1-01",
+          repeat: null,
+          criterion: "consistency",
+          score: "fail",
+          answer_sha256: "0".repeat(64),
+        },
+        {
+          run_id: "b",
+          item_id: "Q-S1-01",
+          repeat: 2,
+          criterion: "correctness",
+          score: "fail",
+          answer_sha256: "0".repeat(64),
+        },
+      ],
+      "a",
+    );
+    expect([...marks]).toEqual([
+      [markKey("correctness", unitKey("Q-S1-01", 2)), "pass"],
+      [markKey("consistency", unitKey("Q-S1-01")), "fail"],
+    ]);
+  });
+});
+
 describe("compareRuns", () => {
+  test("a primary criterion keeps its own p; Holm runs across the others", () => {
+    const a = outcomes({
+      ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`aonly-${i}`, "pass"])),
+    });
+    const b = outcomes({
+      ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`aonly-${i}`, "fail"])),
+    });
+    const plain = compareRuns(a, b);
+    const strict = compareRuns(a, b, { primary: "correctness" });
+    expect(row(strict, "correctness").pHolm).toBe(row(strict, "correctness").p);
+    expect(row(plain, "correctness").pHolm ?? 0).toBeGreaterThan(
+      row(strict, "correctness").pHolm ?? 1,
+    );
+    const others = strict.filter(
+      (each) => each.criterion !== "correctness" && each.p !== null,
+    );
+    expect(others.length).toBeGreaterThan(0);
+    for (const each of others)
+      expect(each.pHolm ?? 0).toBeGreaterThanOrEqual(each.p ?? 1);
+  });
+
   test("counts the four cells and tests the discordant ones", () => {
     const a = outcomes({
       ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`aonly-${i}`, "pass"])),
@@ -442,6 +527,256 @@ describe("runCompare", () => {
     const [pair] = JSON.parse(out.join("")) as PairJson[];
     expect(pair?.unit).toBe("line");
     expect(correctnessOf(pair)).toMatchObject({ pairs: 2, aOnly: 1 });
+  });
+
+  /** No slope in the reply: correctness goes to a person. */
+  const UNREAD =
+    "Across 10 readings the HbA1c went up; the fitted value at the end was 6.0 %.";
+  const HUMAN_RUNS = {
+    ...SET_FILES,
+    ...runFiles("run-a", [line({ repeat: 1 }), line({ repeat: 2, answer: UNREAD })]),
+    ...runFiles("run-b", [line({ repeat: 1, document: FAILING }), line({ repeat: 2 })]),
+  };
+
+  test("--strict refuses while a unit that went to a person has no mark", async () => {
+    const { out, err, io: streams } = io();
+    expect(
+      await runCompare(["run-a", "run-b", "--strict"], streams, deps(HUMAN_RUNS)),
+    ).toBe(1);
+    expect(err.join("")).toContain("STRICT_UNSETTLED");
+    expect(out).toEqual([]);
+  });
+
+  test("--strict reads one pair, and --marks needs --strict", async () => {
+    const one = io();
+    expect(
+      await runCompare(
+        ["run-a", "run-b", "run-a", "run-b", "--strict"],
+        one.io,
+        deps(TWO_RUNS),
+      ),
+    ).toBe(1);
+    expect(one.err.join("")).toContain("STRICT_ONE_PAIR");
+    const two = io();
+    expect(
+      await runCompare(["run-a", "run-b", "--marks", "m.json"], two.io, deps(TWO_RUNS)),
+    ).toBe(1);
+    expect(two.err.join("")).toContain("USAGE");
+  });
+
+  test("--strict refuses a mark for a unit the scorer decided itself", async () => {
+    const marks = {
+      schema_version: "twin-llm.eval.marks.v1",
+      marks: [
+        {
+          run_id: "run-a",
+          item_id: ITEM.id,
+          repeat: 1,
+          criterion: "correctness",
+          score: "fail",
+          answer_sha256: answerSha256(reply(PASSING_ANSWER)),
+        },
+      ],
+    };
+    const { err, io: streams } = io();
+    expect(
+      await runCompare(
+        ["run-a", "run-b", "--strict", "--marks", "m.json"],
+        streams,
+        deps({ ...TWO_RUNS, "m.json": JSON.stringify(marks) }),
+      ),
+    ).toBe(1);
+    expect(err.join("")).toContain("MARK_NOT_HUMAN");
+  });
+
+  const marksIoFor = (files: Record<string, string>) => () => ({
+    stdout: { write: () => undefined },
+    stderr: {
+      write: (chunk: string) => {
+        Object.assign(files, { __err: (files.__err ?? "") + chunk });
+      },
+    },
+    writeText: async (path: string, text: string) => {
+      Object.assign(files, { [path]: text });
+    },
+    makeDir: async () => undefined,
+    exists: async (path: string) => path in files,
+  });
+
+  /** Exports, marks every line `score`, imports; returns the files. */
+  const markAll = async (start: Record<string, string>, score: "pass" | "fail") => {
+    const files: Record<string, string> = { ...start };
+    const marksIo = marksIoFor(files);
+    expect(
+      await runMarks(["export", "run-a", "run-b", "--out", "m"], marksIo(), deps(files)),
+    ).toBe(0);
+    const rows = (files["m/to-mark.jsonl"] ?? "")
+      .trim()
+      .split("\n")
+      .map((each) => ({ ...(JSON.parse(each) as object), score }));
+    files["m/to-mark.jsonl"] = `${rows.map((each) => JSON.stringify(each)).join("\n")}\n`;
+    expect(await runMarks(["import", "m"], marksIo(), deps(files))).toBe(0);
+    return files;
+  };
+
+  test("--strict refuses a run with a skipped line, a missing item or other repeats", async () => {
+    const cases: Record<string, string>[] = [
+      {
+        ...SET_FILES,
+        ...runFiles("run-a", [line({ repeat: 1 }), line({ repeat: 2 })]),
+        ...runFiles("run-b", [line({ repeat: 1 })]),
+      },
+      {
+        ...SET_FILES,
+        ...runFiles("run-a", [line({ repeat: 1 }), line({ repeat: 2 })]),
+        ...runFiles("run-b", [
+          line({ repeat: 1 }),
+          line({
+            repeat: 2,
+            skipped: "MISSING_ENV",
+            text: null,
+            answer_text: null,
+            document: null,
+          }),
+        ]),
+      },
+      {
+        ...SET_FILES,
+        ...runFiles("run-a", [line({ repeat: 1 }), line({ repeat: 2 })]),
+        ...runFiles("run-b", [line({ repeat: 1, item_id: "Q-S1-99" })]),
+      },
+    ];
+    for (const files of cases) {
+      const { out, err, io: streams } = io();
+      expect(await runCompare(["run-a", "run-b", "--strict"], streams, deps(files))).toBe(
+        1,
+      );
+      expect(err.join("")).toContain("STRICT_INCOMPLETE");
+      expect(out).toEqual([]);
+    }
+  });
+
+  test("the person marking sees the keyed values and host fields", async () => {
+    const files: Record<string, string> = { ...HUMAN_RUNS };
+    expect(
+      await runMarks(
+        ["export", "run-a", "run-b", "--out", "m"],
+        marksIoFor(files)(),
+        deps(files),
+      ),
+    ).toBe(0);
+    const [first] = (files["m/to-mark.jsonl"] ?? "")
+      .trim()
+      .split("\n")
+      .map(
+        (each) =>
+          JSON.parse(each) as {
+            expected: {
+              answer_class: string;
+              key: {
+                name: string;
+                value: unknown;
+                unit: string | null;
+                tolerance: unknown;
+                refusal: string | null;
+              }[];
+            };
+          },
+      );
+    expect(first?.expected.answer_class).toBe("analytics");
+    expect(first?.expected.key).toContainEqual({
+      name: "slope_per_day",
+      value: 0.0012,
+      unit: "%/d",
+      tolerance: { rel: 0.05 },
+      refusal: null,
+    });
+  });
+
+  test("a second export into the same folder is refused, so no mark is lost", async () => {
+    const files = await markAll(HUMAN_RUNS, "pass");
+    const before = files["m/to-mark.jsonl"];
+    expect(
+      await runMarks(
+        ["export", "run-a", "run-b", "--out", "m"],
+        marksIoFor(files)(),
+        deps(files),
+      ),
+    ).toBe(1);
+    expect(files.__err).toContain("MARKS_EXIST");
+    expect(files["m/to-mark.jsonl"]).toBe(before);
+  });
+
+  test("a mark settled on an answer that changed since is refused", async () => {
+    const files = await markAll(HUMAN_RUNS, "pass");
+    const changed = {
+      ...files,
+      ...runFiles("run-a", [
+        line({ repeat: 1 }),
+        line({ repeat: 2, answer: `${UNREAD} It was measured often.` }),
+      ]),
+    };
+    const { err, io: streams } = io();
+    expect(
+      await runCompare(
+        ["run-a", "run-b", "--strict", "--marks", "m/marks.json"],
+        streams,
+        deps(changed),
+      ),
+    ).toBe(1);
+    expect(err.join("")).toContain("MARK_STALE");
+  });
+
+  test("blind marks end to end: export, mark, import, then a strict comparison", async () => {
+    const files: Record<string, string> = { ...HUMAN_RUNS };
+    const marksIo = () => ({
+      stdout: { write: () => undefined },
+      stderr: {
+        write: (chunk: string) => {
+          files.__err = (files.__err ?? "") + chunk;
+        },
+      },
+      writeText: async (path: string, text: string) => {
+        files[path] = text;
+      },
+      makeDir: async () => undefined,
+      exists: async (path: string) => path in files,
+    });
+    expect(
+      await runMarks(["export", "run-a", "run-b", "--out", "m"], marksIo(), deps(files)),
+    ).toBe(0);
+    const toMark = files["m/to-mark.jsonl"] ?? "";
+    expect(toMark).not.toContain("run-a");
+    expect(toMark).not.toContain("qwen3");
+    const rows = toMark
+      .trim()
+      .split("\n")
+      .map((each) => ({ ...(JSON.parse(each) as object), score: "pass" }));
+    expect(rows.length).toBeGreaterThan(0);
+    files["m/to-mark.jsonl"] = `${rows.map((each) => JSON.stringify(each)).join("\n")}\n`;
+    expect(await runMarks(["import", "m"], marksIo(), deps(files))).toBe(0);
+
+    const { out, io: streams } = io();
+    expect(
+      await runCompare(
+        ["run-a", "run-b", "--strict", "--marks", "m/marks.json", "--json"],
+        streams,
+        deps(files),
+      ),
+    ).toBe(0);
+    const [pair] = JSON.parse(out.join("")) as {
+      primary: string;
+      criteria: {
+        criterion: string;
+        p: number | null;
+        pHolm: number | null;
+        excluded: { human: number };
+      }[];
+    }[];
+    expect(pair?.primary).toBe("correctness");
+    const correctness = pair?.criteria.find((each) => each.criterion === "correctness");
+    expect(correctness?.excluded.human).toBe(0);
+    expect(correctness?.pHolm).toBe(correctness?.p ?? null);
   });
 
   test("refuses an unknown unit", async () => {

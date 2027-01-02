@@ -615,6 +615,7 @@ eight criteria do not change.
 
 ```sh
 bun run eval:compare -- <run-a> <run-b> [<run-a> <run-b> …] [--unit item|line] [--json]
+bun run eval:compare -- <run-a> <run-b> --strict [--marks <file>] [--unit item|line] [--json]
 ```
 
 Two runs of the same items (an arm against another, an agent against its
@@ -649,7 +650,46 @@ It refuses a pair when a run is MOCK, has more than one model, named
 consents, or does not share one questions sha256 with the current questions
 and key, and when the two runs did not ask the same set. Reads no env and
 no database, calls no model and writes nothing; `--json` prints every pair
-as one JSON document.
+as one JSON document. (`eval:marks` writes only into the folder it is
+given.)
+
+### Strict comparison, for a claim
+
+```sh
+bun run eval:marks -- export <run-a> <run-b> --out <dir>   # units a person must settle
+bun run eval:marks -- import <dir>                          # after marking: <dir>/marks.json
+bun run eval:compare -- <run-a> <run-b> --strict --marks <dir>/marks.json
+```
+
+A claim that one model beats another (B2's test half, for one) uses
+`--strict`, one pair only. It runs on every item: it refuses
+(`STRICT_INCOMPLETE`) unless both runs hold every item of the set, the
+same repeats of each, and no skipped line, so a run that stopped early
+cannot lose its hard items. Three things change, each fixed before the run:
+
+- An `error` or a timeout counts as not passed, for both sides alike,
+  instead of leaving the pair out.
+- Every `human` unit of either run takes the pass or fail a person settled
+  without knowing which model wrote it. `eval:marks export` writes those
+  units to `to-mark.jsonl` in a random order, under random answer ids, with
+  the question, what the item expects (its host fields and every keyed
+  value with unit and tolerance, the same for both models), the answer and
+  the scorer's reasons, and no run or model name; which run each id is,
+  with the sha256 of the answer shown, stays in `map.json`, which the
+  person marking does not open. Export refuses a folder that already holds
+  either file (`MARKS_EXIST`), so a second export cannot wipe marks. They fill in `"score": "pass"` or `"fail"` on each line,
+  and `eval:marks import` joins the two into `marks.json`. The comparison
+  refuses while any `human` unit has no mark (`STRICT_UNSETTLED`), and when
+  a mark names a unit the scorer decided itself (`MARK_NOT_HUMAN`): a mark
+  never overrides an automatic pass or fail. A mark settled on an answer
+  that has changed since is refused too (`MARK_STALE`). So no pair is left out for
+  being hard to read, which would favour the model that is harder to read.
+- Correctness is the main criterion, named in advance: its p is not
+  adjusted, and Holm runs across the other criteria only. The family
+  column is not used.
+
+An answer can still give its model away (a self-description, a style);
+the person marks what the criterion asks and nothing else.
 
 Limits: with `--unit line` the few repeated items give up to three lines
 each, which are not independent, so the test leans liberal there; the item
@@ -657,6 +697,9 @@ unit avoids that at the cost of folding a split item to fail. Query safety and
 privacy check only the reply in a context or code arm (the server made the
 reads), so a tools arm against one of those is not a like-for-like test on
 them. Runs from different commits differ in more than the arm or agent.
+Items that ask about the same person are not fully independent either, so
+McNemar's pairs lean slightly liberal when a set names a person in several
+items (B2 names each in up to three); a claim says so.
 
 ## What stays human
 
