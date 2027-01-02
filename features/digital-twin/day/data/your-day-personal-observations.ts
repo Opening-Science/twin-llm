@@ -21,6 +21,7 @@ import {
   VENDOR_SYSTEMS,
 } from "../charts/vendor-measures";
 import { type DayObservation } from "../charts/your-day-observations";
+import { type SleepReading } from "./main-sleep";
 import { BLOOD_GLUCOSE_LOINC, SENSOR_GLUCOSE_LOINC } from "../glucose-codes";
 
 export type ImportedDayObservation = ImportedObservationRecord &
@@ -137,12 +138,13 @@ const isNight = (
   );
 };
 
-export function connectedDayObservations(
+/** `connectedDayObservations`, each with the sleep it belongs to. */
+export function connectedDayReadings(
   bundle: unknown,
   source: string,
   day: string,
   zone: string,
-): DayObservation[] {
+): SleepReading[] {
   const bounds = localDayBounds(day, zone);
   return connectedObservations(bundle).flatMap(({ resource, index }) => {
     const coding =
@@ -186,13 +188,10 @@ export function connectedDayObservations(
     const at = localDay ? `${localDay}T00:00:00.000Z` : instant.toISOString();
     const sleep =
       hasPeriod && isSleepRecord(identity?.system, identity?.code)
-        ? {
-            night: isNight(resource, from, duration, zone),
-            start: new Date(from).toISOString(),
-          }
-        : undefined;
+        ? { night: isNight(resource, from, duration, zone), from, to }
+        : null;
     return [resource, ...(resource.component ?? [])].flatMap(
-      (record, part): DayObservation[] => {
+      (record, part): SleepReading[] => {
         const { valueQuantity, code } = record;
         const value = valueQuantity?.value;
         if (value === undefined || !Number.isFinite(value)) return [];
@@ -205,30 +204,32 @@ export function connectedDayObservations(
           : code.text || term?.display || term?.code;
         if (!label) return [];
         const unit = valueQuantity?.code || valueQuantity?.unit || "";
-        return [
-          {
-            id: `${source}:${index}:${part}`,
-            sourceId: `wearable:${source}`,
-            source,
-            provenance: isOuraScore(term?.system, unit) ? "derived" : "measured",
-            codeSystem: term?.system ?? null,
-            code: term?.code ?? null,
-            label,
-            unit,
-            day,
-            at,
-            value,
-            timing:
-              interval && part === 0
-                ? "interval"
-                : hasPeriod || localDay
-                  ? "day"
-                  : "observation",
-            interval_min: interval && part === 0 ? duration : 0,
-            ...(sleep && { sleep }),
-          },
-        ];
+        const row: DayObservation = {
+          id: `${source}:${index}:${part}`,
+          sourceId: `wearable:${source}`,
+          source,
+          provenance: isOuraScore(term?.system, unit) ? "derived" : "measured",
+          codeSystem: term?.system ?? null,
+          code: term?.code ?? null,
+          label,
+          unit,
+          day,
+          at,
+          value,
+          timing:
+            interval && part === 0
+              ? "interval"
+              : hasPeriod || localDay
+                ? "day"
+                : "observation",
+          interval_min: interval && part === 0 ? duration : 0,
+        };
+        return [{ row, sleep }];
       },
     );
   });
 }
+
+export const connectedDayObservations = (
+  ...day: Parameters<typeof connectedDayReadings>
+): DayObservation[] => connectedDayReadings(...day).map(({ row }) => row);

@@ -5,7 +5,8 @@ import { buildGoogleHealthFhirBundle } from "@/infrastructure/open-twin-adapters
 import { buildOuraFhirBundle } from "@/infrastructure/open-twin-adapters/oura";
 
 import { type DayObservation } from "../charts/your-day-observations";
-import { withMainSleep } from "./main-sleep";
+import { type SleepReading, withMainSleep } from "./main-sleep";
+import { connectedDayObservations } from "./your-day-personal-observations";
 import { readPersonalRange } from "./your-day-personal-range";
 
 const day = "2026-01-02";
@@ -151,17 +152,43 @@ test("a corrected sleep replaces its old version, longer or shorter", async () =
   expect(await asleep({ google: synced(inGoogle(after), inGoogle(before)) })).toBe(420);
 });
 
+test("a night corrected to a nap, a rest or a deleted sleep no longer counts", async () => {
+  const asleep = async (older: readonly object[], newer: readonly object[]) =>
+    (await read({ oura: synced(oura(...older), oura(...newer)) }))["Sleep duration"];
+  const end = "2026-01-02T07:00:00Z";
+  const old = ouraSleep("2026-01-01T23:50:00Z", end, 420);
+  for (const type of ["late_nap", "rest", "deleted"])
+    expect(
+      await asleep([old], [ouraSleep("2026-01-02T00:10:00Z", end, 395, { type })]),
+    ).toBe(395);
+  // The same beside a real night: the old version must not win over it.
+  const woke = "2026-01-02T03:10:00Z";
+  const night = ouraSleep("2026-01-02T04:00:00Z", end, 165);
+  const rest = ouraSleep("2026-01-02T00:10:00Z", woke, 175, { type: "rest" });
+  expect(
+    await asleep([ouraSleep("2026-01-01T23:50:00Z", woke, 190), night], [rest, night]),
+  ).toBe(165);
+});
+
 test("an old version never decides which of two nights is longest", () => {
-  const rowsOf = (id: string, start: string, end: string): DayObservation[] => {
-    const sleep = { night: true, start: `2026-01-02T${start}:00Z` };
-    return [{ ...reading, id, at: `2026-01-02T${end}:00Z`, sleep }];
-  };
-  const old = rowsOf("old", "00:00", "07:00");
-  const other = rowsOf("other", "08:00", "14:30");
-  const corrected = rowsOf("corrected", "01:00", "07:00");
-  const kept = withMainSleep([...old, ...other, ...corrected, reading]);
+  const from = (id: string, start: number, end: number): SleepReading => ({
+    row: { ...reading, id },
+    sleep: { night: true, from: start, to: end },
+  });
+  const kept = withMainSleep([
+    from("old", 0, 420),
+    from("other", 480, 870),
+    from("corrected", 60, 420),
+    { row: reading, sleep: null },
+  ]);
   // 7 h was corrected to 6 h, so the 6 h 30 min is the longest; a reading from no sleep stays.
   expect(kept.map(({ id }) => id)).toEqual(["other", "daily"]);
+});
+
+test("a single day's readings carry nothing new for the browser", () => {
+  const rows = connectedDayObservations(google(NIGHT, NAP), "Google Health", day, "UTC");
+  expect(rows).toHaveLength(4);
+  for (const row of rows) expect(row).not.toHaveProperty("sleep");
 });
 
 const reading: DayObservation = {

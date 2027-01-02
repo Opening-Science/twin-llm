@@ -37,7 +37,7 @@ import {
   type RangeProvenance,
 } from "../range/range-metrics";
 import {
-  connectedDayObservations,
+  connectedDayReadings,
   importedObservation,
   importedRowDay,
   type ImportedDayObservation,
@@ -117,7 +117,7 @@ const isBundle = (value: unknown): value is Bundle =>
 
 /**
  * A bundle's entries by the range days they can belong to, so each day reads
- * only its own few entries; `connectedDayObservations` still decides.
+ * only its own few entries; `connectedDayReadings` still decides.
  */
 export const entriesByDay = (
   bundle: Bundle,
@@ -283,16 +283,16 @@ export async function readPersonalRange(
       if (!isBundle(bundle)) continue;
       let found = false;
       for (const [day, entry] of entriesByDay(bundle, inRange)) {
-        const rows = connectedDayObservations(
+        const readings = connectedDayReadings(
           { resourceType: "Bundle", type: "collection", entry },
           source,
           day,
           zone,
         );
-        for (const row of withMainSleep(rows)) add(row, false);
+        for (const row of withMainSleep(readings)) add(row, false);
         // The audit counts every reading, a nap's too.
-        connectedCount += rows.length;
-        if (rows.length > 0) found = true;
+        connectedCount += readings.length;
+        if (readings.length > 0) found = true;
       }
       if (found) connected.push(source);
     }

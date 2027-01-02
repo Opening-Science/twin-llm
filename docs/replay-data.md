@@ -242,7 +242,7 @@ A nap never hides the night in a range. On a day with a night, the sleep
 figures from Oura and from Google Health are those of that source's longest
 night (`withMainSleep`; `isNightSleep` tells a night from a nap, as in Recap): a
 nap's are left out, even one the night lacks. A day with naps only shows them.
-Nights that overlap are one sleep that a later sync corrected, so the later end
+Sleeps that overlap are one sleep that a later sync corrected, so the later end
 counts, else the newest. WHOOP's connector leaves naps out. An Apple Health
 import adds up all sleep of a day, naps included.
 
