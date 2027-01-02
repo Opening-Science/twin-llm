@@ -4414,16 +4414,19 @@
   text-align: right;
 }
 
-/* A call for help: where to call, as large as the words beside it allow and in
-   full contrast, never cut short. */
+/* A call for help: where to call, in full contrast and never cut short. It grows
+   upwards from the microphone, so it takes the stage's whole width, over the twin:
+   in a column beside the body, the longest help ran off the top of the screen. */
 .kiosk-urgent {
   display: grid;
   gap: 0.5em;
-  max-width: min(100%, 17em);
+  justify-self: stretch;
+  padding: 1em 1.1em;
+  border: 1px solid var(--border);
+  border-radius: 1em;
+  background: var(--card);
   color: var(--stage-foreground);
-  font-size: 1.1em;
   line-height: 1.4;
-  text-align: right;
   text-wrap: pretty;
 }
 
