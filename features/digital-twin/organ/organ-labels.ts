@@ -47,8 +47,16 @@ export type PlacedLabel = OrganLabel &
     end: Spot;
   }>;
 
+/** A picture narrower than this has no room for names beside the organ: it gets numbers. */
+export const NUMBERED_BELOW_PX = 520;
 /** The least height between two names on one side, so they never overlap. */
 export const LABEL_ROW_PX = 26;
+/** What each further line of a long name adds, such as a gyrus's. */
+export const LABEL_LINE_PX = 18;
+/** From the end of a name's line to the picture's edge, the part that is not for letters. */
+const LABEL_MARGIN_PX = 14;
+/** A letter of a name is about this wide; on the wide side, so a name never gets too little room. */
+const LETTER_PX = 7.6;
 /** The room kept free between a name and the edge of the picture. */
 export const LABEL_EDGE_PX = 16;
 /** The room a name may take; on a narrow picture three tenths of its width. */
@@ -56,17 +64,43 @@ export const LABEL_COLUMN_PX = 136;
 const LABEL_COLUMN_SHARE = 0.3;
 
 /**
- * Heights for one side's names: each as near its dot as it can be, at least a
- * row apart, and all inside the picture where they fit. `wanted` is ascending.
+ * The height a name takes: a row, and more for each further line it breaks into
+ * between the end of its line and the picture's edge.
  */
-const spread = (wanted: readonly number[], top: number, bottom: number): number[] => {
+export const labelRoom = (text: string, width: number): number => {
+  const letters = Math.max(1, Math.floor((width - LABEL_MARGIN_PX) / LETTER_PX));
+  const { lines } = text.split(" ").reduce(
+    (at, word) => {
+      const used = at.used === 0 ? word.length : at.used + 1 + word.length;
+      return used <= letters || at.used === 0
+        ? { lines: at.lines, used }
+        : { lines: at.lines + 1, used: word.length };
+    },
+    { lines: 1, used: 0 },
+  );
+  return LABEL_ROW_PX + (lines - 1) * LABEL_LINE_PX;
+};
+
+/**
+ * Heights for one side's names: each as near its dot as it can be, with the room
+ * it takes, and all inside the picture where they fit. `wanted` is ascending.
+ */
+const spread = (
+  wanted: readonly number[],
+  rooms: readonly number[],
+  height: number,
+): number[] => {
+  /** Between the middles of a name and the one above it. */
+  const apart = (index: number): number => (rooms[index - 1]! + rooms[index]!) / 2;
+  const top = LABEL_EDGE_PX + (rooms[0] ?? 0) / 2;
+  const bottom = Math.max(top, height - LABEL_EDGE_PX - (rooms.at(-1) ?? 0) / 2);
   const down = wanted.reduce<number[]>((placed, y, index) => {
-    const least = index === 0 ? top : placed[index - 1]! + LABEL_ROW_PX;
+    const least = index === 0 ? top : placed[index - 1]! + apart(index);
     return [...placed, Math.max(y, least)];
   }, []);
   // Pushed past the bottom: move back up, the lowest first.
   return down.reduceRight<number[]>((placed, y, index) => {
-    const most = index === down.length - 1 ? bottom : placed[0]! - LABEL_ROW_PX;
+    const most = index === down.length - 1 ? bottom : placed[0]! - apart(index + 1);
     return [Math.min(y, most), ...placed];
   }, []);
 };
@@ -121,10 +155,43 @@ export const spreadDots = (
   return moved;
 };
 
+type Seen = Readonly<{ label: OrganLabel; dot: LabelDot }>;
+type Sides = Readonly<Record<LabelSide, readonly Seen[]>>;
+
+/**
+ * Both sides with no more names than the picture is high. Where one has too many,
+ * the names whose dots are nearest the other side cross to it while it has room.
+ * A name that finds room on neither side is left out, since it would be cut off;
+ * the list below the picture has it.
+ */
+const fitSides = (
+  sides: Sides,
+  roomOf: (row: Seen, side: LabelSide) => number,
+  room: number,
+): Sides => {
+  const full = (rows: readonly Seen[], side: LabelSide): number =>
+    rows.reduce((sum, row) => sum + roomOf(row, side), 0);
+  return (["left", "right"] as const).reduce<Sides>((at, from) => {
+    const to = from === "left" ? "right" : "left";
+    let [here, there] = [at[from], at[to]];
+    while (here.length > 1 && full(here, from) > room) {
+      const nearest = [...here].sort((a, b) =>
+        from === "left" ? b.dot.x - a.dot.x : a.dot.x - b.dot.x,
+      );
+      const taken = full(there, to);
+      const crossing = nearest.find((row) => taken + roomOf(row, to) <= room);
+      const leaving = crossing ?? nearest[0]!;
+      here = here.filter((row) => row !== leaving);
+      if (crossing) there = [...there, crossing];
+    }
+    return from === "left" ? { left: here, right: there } : { left: there, right: here };
+  }, sides);
+};
+
 /**
  * Where every name goes. A name sits level with its dot, so its line is
- * horizontal as in the drawing; only where two dots are closer than a row do
- * the names move apart and the lines slant. A label whose part the camera does
+ * horizontal as in the drawing; only where two dots are closer than their names
+ * are high do the names move apart and the lines slant. A label whose part the camera does
  * not see (no dot) is left out.
  */
 export const placeLabels = (
@@ -132,24 +199,36 @@ export const placeLabels = (
   screen: LabelScreen,
 ): readonly PlacedLabel[] => {
   const column = Math.min(LABEL_COLUMN_PX, screen.width * LABEL_COLUMN_SHARE);
-  const top = LABEL_EDGE_PX + LABEL_ROW_PX / 2;
-  const bottom = Math.max(top, screen.height - LABEL_EDGE_PX - LABEL_ROW_PX / 2);
+  const endOf = ({ dot }: Seen, side: LabelSide): number =>
+    lineEnd(side, column, dot.x, screen.width);
+  const roomOf = (row: Seen, side: LabelSide): number =>
+    labelRoom(
+      row.label.text,
+      side === "left" ? endOf(row, side) : screen.width - endOf(row, side),
+    );
+  const seenOn = (side: LabelSide): readonly Seen[] =>
+    labels.flatMap((label) => {
+      const dot = screen.dots.find((row) => row.id === label.id);
+      return label.side === side && dot ? [{ label, dot }] : [];
+    });
+  const all: Sides = { left: seenOn("left"), right: seenOn("right") };
+  // Numbers stand on their dots and need no room at the sides, so all of them stay.
+  const sides =
+    screen.width < NUMBERED_BELOW_PX
+      ? all
+      : fitSides(all, roomOf, screen.height - 2 * LABEL_EDGE_PX);
   return (["left", "right"] as const).flatMap((side) => {
-    const seen = labels
-      .flatMap((label) => {
-        const dot = screen.dots.find((row) => row.id === label.id);
-        return label.side === side && dot ? [{ label, dot }] : [];
-      })
-      .sort((a, b) => a.dot.y - b.dot.y);
+    const seen = [...sides[side]].sort((a, b) => a.dot.y - b.dot.y);
     const heights = spread(
       seen.map(({ dot }) => dot.y),
-      top,
-      bottom,
+      seen.map((row) => roomOf(row, side)),
+      screen.height,
     );
-    return seen.map(({ label, dot }, index) => ({
-      ...label,
-      dot: { x: dot.x, y: dot.y },
-      end: { x: lineEnd(side, column, dot.x, screen.width), y: heights[index]! },
+    return seen.map((row, index) => ({
+      ...row.label,
+      side,
+      dot: { x: row.dot.x, y: row.dot.y },
+      end: { x: endOf(row, side), y: heights[index]! },
     }));
   });
 };

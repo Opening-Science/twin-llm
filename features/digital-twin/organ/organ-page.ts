@@ -147,6 +147,8 @@ export type OrganPageModel = Readonly<{
   /** The other side, what lies on the same path, then what lies closest in the atlas. */
   nearby: readonly OrganPageLink[];
   system: OrganSystem;
+  /** The page it belongs to, for a part of an organ; Body when left out. */
+  parent?: OrganPageLink;
 }>;
 
 const sentence = (text: string): string =>
@@ -315,12 +317,15 @@ export const organPageModel = (
 /**
  * The pages an address without one may have meant: `brian` the brain,
  * `right-kidny` the right kidney, `small-intestine` the small intestine. Only
- * pages this atlas has; empty when no organ's name is close.
+ * pages this atlas has; empty when no organ's name is close. `areas` are the
+ * brain's areas with a page (`frontl-lobe` the frontal lobe), offered only
+ * where this atlas has a brain.
  */
 export const organPagesNear = (
   slug: string,
   entries: readonly AtlasPartEntry[],
   atlasId: AtlasId | null = null,
+  areas: readonly Readonly<{ key: string; label: string }>[] = [],
 ): readonly OrganPageLink[] => {
   const written = slug.replaceAll("%20", " ").toLowerCase();
   const sided = /^(left|right)[^a-z]+(.+)$/.exec(written);
@@ -332,20 +337,29 @@ export const organPagesNear = (
       return label ? [{ key, label }] : [];
     },
   );
-  const near = nearestNames(
-    sided?.[2] ?? written,
-    pages.map((page) => page.label),
-  );
-  return pages
-    .filter((page) => near.includes(page.label))
-    .flatMap(({ key }) => {
-      const model =
-        organPageModel({ key, side }, entries, atlasId) ??
-        organPageModel({ key, side: null }, entries, atlasId);
-      return model
-        ? [{ label: model.title, href: organPageHref(model.ref, atlasId) }]
-        : [];
-    });
+  const brainAreas = pages.some((page) => page.key === "brain") ? areas : [];
+  const near = nearestNames(sided?.[2] ?? written, [
+    ...pages.map((page) => page.label),
+    ...brainAreas.map((area) => area.label),
+  ]);
+  return [
+    ...pages
+      .filter((page) => near.includes(page.label))
+      .flatMap(({ key }) => {
+        const model =
+          organPageModel({ key, side }, entries, atlasId) ??
+          organPageModel({ key, side: null }, entries, atlasId);
+        return model
+          ? [{ label: model.title, href: organPageHref(model.ref, atlasId) }]
+          : [];
+      }),
+    ...brainAreas
+      .filter((area) => near.includes(area.label))
+      .map(({ key, label }) => ({
+        label,
+        href: organPageHref({ key, side: null }, atlasId),
+      })),
+  ];
 };
 
 /** The HRA atlases, the one asked for first: BodyParts3D has no single organs. */

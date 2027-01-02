@@ -1,9 +1,9 @@
-import { type BufferGeometry, Mesh, type Object3D } from "three";
+import { type BufferGeometry, Color, Mesh, type Object3D } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import {
-  BRAIN_AREAS,
   type BrainAreaId,
+  type BrainNode,
   brainRegionOf,
 } from "@/packages/anatomy/brain-regions";
 
@@ -11,32 +11,20 @@ import {
   createLayerMaterial,
   createLayerUniforms,
   LAYER_COLOURS,
+  setBlendMode,
 } from "../anatomy/layer-material";
 import { disposeObject3D } from "../dispose-object";
-import { type LabelScreen, type OrganLabel } from "./organ-labels";
+import { areaRegions, isNamedArea, NAMED_AREAS, type NamedArea } from "./brain-areas";
+import { organGlassUniforms } from "./organ-glass";
 
 /**
- * The brain drawn from its regions (#1336): the lobes, the cerebellum and the
- * brainstem, each in a colour of its own and named where it can be seen.
+ * The brain drawn from its regions file (#1336): whole, in its lobes, cerebellum
+ * and brainstem, or one of those alone in its regions. Each is named where it can
+ * be seen.
  *
- * The regions file has 283 meshes. Drawn one by one they cost 283 draws a frame,
- * so the regions of one area are merged into one mesh.
+ * The file has 283 meshes. Drawn one by one they cost 283 draws a frame, so what
+ * carries one name is merged into one mesh.
  */
-
-/** The areas that are named on the whole brain, in the page's order. */
-export const NAMED_AREAS = [
-  "frontal-lobe",
-  "parietal-lobe",
-  "temporal-lobe",
-  "occipital-lobe",
-  "cerebellum",
-  "brainstem",
-] as const satisfies readonly BrainAreaId[];
-
-export type NamedArea = (typeof NAMED_AREAS)[number];
-
-const isNamed = (area: BrainAreaId | null): area is NamedArea =>
-  area !== null && (NAMED_AREAS as readonly string[]).includes(area);
 
 /**
  * Areas drawn without a name: they reach the surface in a fold or on the inner
@@ -64,10 +52,18 @@ const AREA_COLOURS: Readonly<Record<NamedArea, string>> = {
 };
 
 export type BrainPiece = Readonly<{
-  /** The area it is; null for what is drawn without a name. */
-  area: NamedArea | null;
+  /** The area or region it is; null for what is drawn without a name. */
+  id: string | null;
   mesh: Mesh;
+  /** Drawn as glass, since other pieces lie inside it. */
+  glass: boolean;
 }>;
+
+/**
+ * Regions that enclose others of their area, which no side would show: the
+ * midbrain's tegmentum around the red nucleus and the substantia nigra.
+ */
+const ENCLOSING: ReadonlySet<string> = new Set(["midbrain_tegmentum"]);
 
 const isMesh = (object: Object3D): object is Mesh => (object as Mesh).isMesh === true;
 
@@ -88,65 +84,113 @@ const placedGeometry = (mesh: Mesh): BufferGeometry => {
 };
 
 /**
- * One mesh for each named area and one for everything drawn without a name, made
- * from a loaded regions file, which is freed. Throws when the file lacks one of
- * the named areas: the page then keeps the brain it already shows.
+ * The shapes of a loaded regions file, sorted by `sort`: a name, null for what is
+ * drawn without one, or undefined for what is left out. The file itself is freed.
  */
-export const brainPieces = (root: Object3D): readonly BrainPiece[] => {
+const sortedShapes = (
+  root: Object3D,
+  sort: (region: BrainNode) => string | null | undefined,
+): ReadonlyMap<string | null, BufferGeometry> => {
   root.updateMatrixWorld(true);
-  const shapes = new Map<NamedArea | null, BufferGeometry[]>();
+  const shapes = new Map<string | null, BufferGeometry[]>();
   root.traverse((object) => {
     if (!isMesh(object)) return;
     const region = brainRegionOf(fileName(object));
-    if (region === null) return;
-    const { area } = region;
-    if (area !== null && !isNamed(area) && !UNNAMED_AREAS.has(area)) return;
-    const piece = isNamed(area) ? area : null;
-    shapes.set(piece, [...(shapes.get(piece) ?? []), placedGeometry(object)]);
+    const id = region === null ? undefined : sort(region);
+    if (id === undefined) return;
+    shapes.set(id, [...(shapes.get(id) ?? []), placedGeometry(object)]);
   });
   disposeObject3D(root);
-  const pieces = [...NAMED_AREAS, null].flatMap((area): BrainPiece[] => {
-    const parts = shapes.get(area) ?? [];
-    const merged = parts.length === 0 ? null : (mergeGeometries(parts) as unknown);
-    for (const part of parts) part.dispose();
-    if (!merged) return [];
-    const material = createLayerMaterial({
-      colour: area === null ? LAYER_COLOURS.nervous : AREA_COLOURS[area],
-      vertexColors: false,
-      uniforms: createLayerUniforms(0),
-    });
-    return [{ area, mesh: new Mesh(merged as BufferGeometry, material) }];
-  });
-  if (NAMED_AREAS.some((area) => !pieces.some((piece) => piece.area === area))) {
-    for (const { mesh } of pieces) disposeObject3D(mesh);
-    throw new Error("brain-regions-incomplete");
-  }
-  return pieces;
+  return new Map(
+    [...shapes].flatMap(([id, parts]) => {
+      // Null when the shapes cannot be joined, which its type does not say.
+      const merged = mergeGeometries(parts) as BufferGeometry | null;
+      for (const part of parts) part.dispose();
+      return merged ? [[id, merged] as const] : [];
+    }),
+  );
 };
 
 /**
- * The names once the areas are drawn: one for each area, and those of the parts
- * beside the brain. The whole brain's own name goes: its areas stand in for it.
+ * One mesh for each name and one for what has none. Throws when a name has no
+ * shape, so a picture never quietly lacks a part its list names.
  */
-export const brainLabels = (labels: readonly OrganLabel[]): readonly OrganLabel[] => [
-  ...NAMED_AREAS.map((area): OrganLabel => ({
-    id: area,
-    text: BRAIN_AREAS[area],
-    side: "right",
-    href: null,
-  })),
-  ...labels.slice(1),
+const piecesOf = (
+  shapes: ReadonlyMap<string | null, BufferGeometry>,
+  names: readonly string[],
+  colourOf: (id: string | null) => string,
+): readonly BrainPiece[] => {
+  if (names.some((name) => !shapes.has(name))) {
+    for (const shape of shapes.values()) shape.dispose();
+    throw new Error("brain-regions-incomplete");
+  }
+  return [...names, null].flatMap((id): BrainPiece[] => {
+    const shape = shapes.get(id);
+    if (shape === undefined) return [];
+    const glass = id !== null && ENCLOSING.has(id);
+    const colour = colourOf(id);
+    const material = createLayerMaterial({
+      colour,
+      vertexColors: false,
+      uniforms: glass ? organGlassUniforms(colour) : createLayerUniforms(0),
+    });
+    const mesh = new Mesh(shape, material);
+    if (glass) {
+      setBlendMode(material, "blend");
+      // Drawn after what lies inside it.
+      Object.assign(mesh, { renderOrder: 2 });
+    }
+    return [{ id, mesh, glass }];
+  });
+};
+
+/** The whole brain, one mesh for each named area. */
+export const brainPieces = (root: Object3D): readonly BrainPiece[] =>
+  piecesOf(
+    sortedShapes(root, ({ area }) =>
+      isNamedArea(area)
+        ? area
+        : area === null || UNNAMED_AREAS.has(area)
+          ? null
+          : undefined,
+    ),
+    NAMED_AREAS,
+    (id) => (isNamedArea(id) ? AREA_COLOURS[id] : LAYER_COLOURS.nervous),
+  );
+
+/** Steps of hue and lightness, so that two regions beside each other tell apart. */
+const SHADES: readonly (readonly [hue: number, lightness: number])[] = [
+  [0, 0],
+  [0.035, -0.09],
+  [-0.03, 0.06],
+  [0.015, -0.17],
+  [-0.05, -0.05],
 ];
 
+/** A region's colour: its area's, a step lighter, darker or to the side. */
+export const regionColour = (area: NamedArea, index: number): string => {
+  const [hue, lightness] = SHADES[index % SHADES.length]!;
+  return `#${new Color(AREA_COLOURS[area]).offsetHSL(hue, 0, lightness).getHexString()}`;
+};
+
 /**
- * Each name on the side of the picture its dot is nearer to. The brain is turned
- * right round, so a fixed side would draw its lines across it.
+ * One area alone, one mesh for each of its regions. Only the half on the body's
+ * left is drawn: the file's other half is its mirror copy, and without it the
+ * inner side of a lobe can be seen too. A region whose name does not fit its place
+ * is drawn in the plain grey of a part nobody claims.
  */
-export const onNearerSide = (
-  labels: readonly OrganLabel[],
-  screen: LabelScreen,
-): readonly OrganLabel[] =>
-  labels.map((label) => {
-    const dot = screen.dots.find((row) => row.id === label.id);
-    return dot ? { ...label, side: dot.x < screen.width / 2 ? "left" : "right" } : label;
-  });
+export const areaPieces = (root: Object3D, area: NamedArea): readonly BrainPiece[] => {
+  const keys = areaRegions(area).map((region) => region.group);
+  return piecesOf(
+    sortedShapes(root, (region) =>
+      region.area !== area || region.side !== "left"
+        ? undefined
+        : region.name === null
+          ? null
+          : region.key,
+    ),
+    keys,
+    (id) =>
+      id === null ? LAYER_COLOURS.unassigned : regionColour(area, keys.indexOf(id)),
+  );
+};

@@ -323,6 +323,24 @@ describe("the pages a misspelled address may have meant", () => {
     }
   });
 
+  test("a brain's area with a page, where the atlas has a brain", () => {
+    const areas = [
+      { key: "frontal-lobe", label: "Frontal lobe" },
+      { key: "cerebellum", label: "Cerebellum" },
+    ];
+    expect(organPagesNear("frontl-lobe", ATLAS, "hra-f", areas)).toEqual([
+      { label: "Frontal lobe", href: "/digital-twin/organ/frontal-lobe?atlas=hra-f" },
+    ]);
+    expect(organPagesNear("cerebelum", ATLAS, null, areas)).toEqual([
+      { label: "Cerebellum", href: "/digital-twin/organ/cerebellum" },
+    ]);
+    expect(organPagesNear("brian", ATLAS, null, areas)).toEqual([
+      { label: "Brain", href: "/digital-twin/organ/brain" },
+    ]);
+    const noBrain = ATLAS.filter((part) => pageKeyOfGroup(part.group) !== "brain");
+    expect(organPagesNear("cerebelum", noBrain, null, areas)).toEqual([]);
+  });
+
   test("nothing for a part that is close to no organ here", () => {
     expect(organPagesNear("clavicle", ATLAS)).toEqual([]);
   });

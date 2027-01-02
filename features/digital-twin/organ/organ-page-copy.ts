@@ -26,12 +26,17 @@ export const ORGAN_PAGE_COPY = {
   numberedPart: (number: number, name: string) => `${number}: ${name}`,
   /** The brain's lobes and the parts beside them, for a screen reader. */
   areas: "Areas of the brain",
-  /**
-   * Who sorted them (the atlas names small regions and no lobes), and that the
-   * two halves are one shape, so nobody reads a difference between them.
-   */
-  areasNote:
-    "The atlas maps small regions, and TwinLLM groups them into these areas. One half of this brain is a mirror copy of the other.",
+  /** Who sorted them: the atlas names small regions and no lobes. */
+  areasNote: "The atlas maps small regions, and TwinLLM groups them into these areas.",
+  /** The two halves are one shape, so nobody reads a difference between them. */
+  mirrorNote: "One half of this brain is a mirror copy of the other.",
+  /** On an area's own page, which draws one half so that its inner side shows too. */
+  oneHalf: "One half is shown, so you can turn it and see the inner side.",
+  /** Regions whose name in the atlas does not fit where they lie. */
+  unnamed: (count: number) =>
+    count === 1
+      ? "One region is grey and has no name, because the atlas's name doesn't fit where it lies."
+      : `${count} regions are grey and have no name, because the atlas's names don't fit where they lie.`,
   licence: "CC BY 4.0",
   /** The panel beside the picture, named as the drawing names it. */
   yourData: "Your data",
@@ -52,6 +57,8 @@ export const ORGAN_PAGE_COPY = {
       : values === 1
         ? "There's no range to compare this with yet."
         : "There are no ranges to compare these with yet.",
+  /** An area of the brain, where the file of its regions is not installed. */
+  noRegions: "The brain's regions aren't installed here, so this part can't be shown.",
   /** A part picked on Body that the reference atlas here does not hold as a single part. */
   noPage:
     "This part doesn't have its own page yet, because the atlas doesn't show it as a single part.",

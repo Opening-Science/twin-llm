@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  LABEL_LINE_PX,
+  labelRoom,
   LABEL_COLUMN_PX,
   LABEL_EDGE_PX,
   LABEL_LINE_MIN_PX,
@@ -93,6 +95,32 @@ describe("the names on an organ's picture", () => {
     expect(placed.map((label) => label.dot.y)).toEqual([296, 300, 305]);
   });
 
+  test("keep room for every line of a long name", () => {
+    const long = "Ventral posterior lateral nucleus";
+    const placed = placeLabels(
+      [
+        { id: "one", text: long, side: "right", href: null },
+        { id: "two", text: long, side: "right", href: null },
+        { id: "three", text: "Pulvinar", side: "right", href: null },
+      ],
+      screen([
+        { id: "one", x: 460, y: 300 },
+        { id: "two", x: 450, y: 301 },
+        { id: "three", x: 450, y: 302 },
+      ]),
+    );
+    const two = LABEL_ROW_PX + LABEL_LINE_PX;
+    expect(placed.map((label) => label.end.y)).toEqual([
+      300,
+      300 + two,
+      300 + two + (two + LABEL_ROW_PX) / 2,
+    ]);
+    expect(labelRoom("Pulvinar", 152)).toBe(LABEL_ROW_PX);
+    expect(labelRoom("Amygdalohippocampal area", 152)).toBe(two);
+    // One long word cannot break, however little room there is.
+    expect(labelRoom("Amygdalohippocampal", 60)).toBe(LABEL_ROW_PX);
+  });
+
   test("stay inside the picture at its top and bottom", () => {
     const lowest = 600 - LABEL_EDGE_PX - LABEL_ROW_PX / 2;
     const low = placeLabels(
@@ -105,6 +133,71 @@ describe("the names on an organ's picture", () => {
     expect(low.map((label) => label.end.y)).toEqual([lowest - LABEL_ROW_PX, lowest]);
     const high = placeLabels(labels, screen([{ id: "majorcalyx", x: 450, y: 2 }]));
     expect(high[0]!.end.y).toBe(LABEL_EDGE_PX + LABEL_ROW_PX / 2);
+  });
+
+  test("move across where one side has more names than the picture is high", () => {
+    const names = Array.from({ length: 14 }, (_, index) => `n${String(index)}`);
+    const crowded = names.map((id, index) => ({
+      id,
+      text: id,
+      side: index < 10 ? ("left" as const) : ("right" as const),
+      href: null,
+    }));
+    // Ten on the left need 260 px; the picture has 208 for names.
+    const placed = placeLabels(crowded, {
+      dots: names.map((id, index) => ({
+        id,
+        x: index < 10 ? 300 + index : 500,
+        y: 100 + index,
+      })),
+      width: 900,
+      height: 208 + 2 * LABEL_EDGE_PX,
+    });
+    expect(placed.length).toBe(14);
+    expect(placed.filter((label) => label.side === "left").length).toBe(8);
+    // The two that crossed are those whose dots were nearest the other side.
+    expect(
+      placed
+        .filter((label) => label.side === "right")
+        .map((label) => label.id)
+        .slice(0, 2),
+    ).toEqual(["n8", "n9"]);
+    placed.forEach((label) => {
+      expect(label.end.y).toBeGreaterThanOrEqual(LABEL_EDGE_PX + LABEL_ROW_PX / 2);
+      expect(label.end.y).toBeLessThanOrEqual(LABEL_EDGE_PX + 208 - LABEL_ROW_PX / 2);
+    });
+  });
+
+  test("are left out, not cut off, where neither side has room", () => {
+    const names = Array.from({ length: 9 }, (_, index) => `n${String(index)}`);
+    const height = 3 * LABEL_ROW_PX + 2 * LABEL_EDGE_PX;
+    const placed = placeLabels(
+      names.map((id) => ({ id, text: id, side: "left", href: null })),
+      { dots: names.map((id, index) => ({ id, x: 300, y: index })), width: 900, height },
+    );
+    expect(placed.length).toBe(6);
+    placed.forEach((label) => {
+      expect(label.end.y).toBeGreaterThanOrEqual(LABEL_EDGE_PX + LABEL_ROW_PX / 2);
+      expect(label.end.y).toBeLessThanOrEqual(height - LABEL_EDGE_PX - LABEL_ROW_PX / 2);
+    });
+  });
+
+  test("all stay on a narrow picture, where they are numbers on their dots", () => {
+    const names = Array.from({ length: 16 }, (_, index) => `n${String(index)}`);
+    const placed = placeLabels(
+      names.map((id) => ({
+        id,
+        text: "Lateral posterior nucleus",
+        side: "left",
+        href: null,
+      })),
+      {
+        dots: names.map((id, index) => ({ id, x: 170, y: index })),
+        width: 343,
+        height: 320,
+      },
+    );
+    expect(placed.length).toBe(16);
   });
 
   test("take less room on a phone", () => {
@@ -192,4 +285,23 @@ describe("numbered dots", () => {
     expect(apart(moved[0]!, moved[2]!)).toBeGreaterThan(30);
     expect(apart(moved[1]!, moved[2]!)).toBeGreaterThan(30);
   });
+});
+
+test("the frontal lobe's two long names that take three lines each do not overlap", () => {
+  const parts = [
+    "Inferior frontal gyrus, opercular part",
+    "Inferior frontal gyrus, triangular part",
+  ];
+  const placed = placeLabels(
+    parts.map((text) => ({ id: text, text, side: "left", href: null })),
+    {
+      dots: parts.map((id, index) => ({ id, x: 370, y: 353 + index * 10 })),
+      width: 793,
+      height: 628,
+    },
+  );
+  const [first, second] = placed;
+  const room = labelRoom(parts[0]!, first!.end.x);
+  expect(room).toBe(LABEL_ROW_PX + 2 * LABEL_LINE_PX);
+  expect(second!.end.y - first!.end.y).toBeGreaterThanOrEqual(room);
 });

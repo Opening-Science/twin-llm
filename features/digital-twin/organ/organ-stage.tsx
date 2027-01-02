@@ -45,7 +45,13 @@ import {
   useWebglAvailable,
 } from "../scan-scene";
 import { sideOf } from "./atlas-part-list";
-import { brainLabels, brainPieces, onNearerSide } from "./brain-pieces";
+import {
+  type BrainRegionsView,
+  brainLabels,
+  type NamedArea,
+  onNearerSide,
+} from "./brain-areas";
+import { areaPieces, brainPieces } from "./brain-pieces";
 import { useAreasDrawn } from "./organ-areas";
 import {
   NARROWEST,
@@ -72,7 +78,7 @@ type Drawn = Readonly<{
   focus: Group;
   /** A dot for every part the picture draws, in the scene's own space. */
   anchors: readonly OrganAnchor[];
-  /** The brain in its areas: the dots for wherever the reader looks from. */
+  /** The brain in its regions: the dots for wherever the reader looks from. */
   seen: SeenFrom | null;
 }>;
 
@@ -223,6 +229,117 @@ const discard = (mesh: Mesh): void => {
   mesh.geometry.dispose();
 };
 
+/** What is drawn, the camera on it, and the names' dots. */
+const DrawnOrgan = ({
+  drawn,
+  camera,
+  turn,
+  resetKey,
+  onScreen,
+}: Readonly<{
+  drawn: Drawn;
+  camera: PerspectiveCamera;
+  turn: number;
+  resetKey: number;
+  onScreen: (screen: LabelScreen | null) => void;
+}>) => {
+  const [target, setTarget] = useState<Vector3 | null>(null);
+  return (
+    <>
+      <FitOrganCamera
+        object={drawn.focus}
+        camera={camera}
+        turn={turn}
+        resetKey={resetKey}
+        onTarget={setTarget}
+      />
+      {target ? (
+        <ScanOrbitControls
+          camera={camera}
+          target={target}
+          autoRotate={false}
+          onUserRotate={noop}
+          onControls={noop}
+          walk={false}
+        />
+      ) : null}
+      <primitive object={drawn.holder} />
+      {target ? (
+        <LabelDots
+          anchors={drawn.anchors}
+          seen={drawn.seen}
+          target={target}
+          camera={camera}
+          onScreen={onScreen}
+        />
+      ) : null}
+    </>
+  );
+};
+
+/**
+ * One area of the brain alone, in its regions, from the regions file. The atlas
+ * itself has no such part, so without the file there is nothing to fall back to:
+ * the stage says that it could not be loaded.
+ */
+const AreaParts = ({
+  url,
+  area,
+  camera,
+  resetKey,
+  onState,
+  onScreen,
+}: Readonly<{
+  url: string;
+  area: NamedArea;
+  camera: PerspectiveCamera;
+  resetKey: number;
+  onState: (state: StageState) => void;
+  onScreen: (screen: LabelScreen | null) => void;
+}>) => {
+  const invalidate = useThree((state) => state.invalidate);
+  const [drawn, setDrawn] = useState<Drawn | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    let holder: Group | null = null;
+    void loadAtlasGltf(url, noop, () => cancelled)
+      .then((gltf) => {
+        if (cancelled) {
+          disposeObject3D(gltf.scene);
+          return;
+        }
+        const pieces = areaPieces(gltf.scene, area);
+        const made = new Group();
+        made.rotation.set(Math.PI / 2, 0, 0);
+        for (const { mesh } of pieces) made.add(mesh);
+        const size = new Box3().setFromObject(made).getSize(new Vector3());
+        made.scale.setScalar(organScale(Math.max(size.x, size.y, size.z)));
+        made.updateMatrixWorld(true);
+        holder = made;
+        setDrawn({ holder: made, focus: made, anchors: [], seen: seenFrom(pieces) });
+        onState("ready");
+        invalidate();
+      })
+      .catch(() => {
+        if (!cancelled) onState("failed");
+      });
+    return () => {
+      cancelled = true;
+      if (holder) disposeObject3D(holder);
+      setDrawn(null);
+    };
+  }, [url, area, onState, invalidate]);
+  return drawn ? (
+    <DrawnOrgan
+      drawn={drawn}
+      camera={camera}
+      turn={FROM_LEFT}
+      resetKey={resetKey}
+      onScreen={onScreen}
+    />
+  ) : null;
+};
+
 /**
  * The organ alone: the atlas is loaded and prepared as on Body, every part
  * that is not this organ's is freed, and what is left is turned upright (the
@@ -254,7 +371,6 @@ const OrganParts = ({
 }>) => {
   const invalidate = useThree((state) => state.invalidate);
   const [drawn, setDrawn] = useState<Drawn | null>(null);
-  const [target, setTarget] = useState<Vector3 | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -330,10 +446,7 @@ const OrganParts = ({
             const beside = kept.flatMap(({ part, where }) =>
               where === "attached" ? [{ id: part.group, mesh: part.mesh }] : [],
             );
-            const seen = seenFrom([
-              ...pieces.map(({ area, mesh }) => ({ id: area, mesh })),
-              ...beside,
-            ]);
+            const seen = seenFrom([...pieces, ...beside]);
             setDrawn({ holder: made, focus, anchors, seen });
             onAreas(true);
             invalidate();
@@ -350,42 +463,18 @@ const OrganParts = ({
       if (holder) disposeObject3D(holder);
       onAreas(false);
       setDrawn(null);
-      setTarget(null);
     };
   }, [atlasId, page, regionsUrl, onState, onAreas, invalidate]);
 
-  if (!drawn) return null;
-  return (
-    <>
-      <FitOrganCamera
-        object={drawn.focus}
-        camera={camera}
-        turn={regionsUrl === null ? 0 : FROM_LEFT}
-        resetKey={resetKey}
-        onTarget={setTarget}
-      />
-      {target ? (
-        <ScanOrbitControls
-          camera={camera}
-          target={target}
-          autoRotate={false}
-          onUserRotate={noop}
-          onControls={noop}
-          walk={false}
-        />
-      ) : null}
-      <primitive object={drawn.holder} />
-      {target ? (
-        <LabelDots
-          anchors={drawn.anchors}
-          seen={drawn.seen}
-          target={target}
-          camera={camera}
-          onScreen={onScreen}
-        />
-      ) : null}
-    </>
-  );
+  return drawn ? (
+    <DrawnOrgan
+      drawn={drawn}
+      camera={camera}
+      turn={regionsUrl === null ? 0 : FROM_LEFT}
+      resetKey={resetKey}
+      onScreen={onScreen}
+    />
+  ) : null;
 };
 
 /**
@@ -399,17 +488,19 @@ export const OrganStage = ({
   title,
   page,
   labels: wholeLabels,
-  regionsUrl = null,
+  regions = null,
 }: Readonly<{
   atlasId: AtlasId;
   title: string;
   page: OrganPageView;
   labels: readonly OrganLabel[];
-  /** The file of the organ's regions, where one is installed (the brain's). */
-  regionsUrl?: string | null;
+  /** The file of the brain's regions, where it is installed, and what of it to draw. */
+  regions?: BrainRegionsView | null;
 }>) => {
   const { drawn: areas, setDrawn: setAreas } = useAreasDrawn();
-  const labels = areas ? brainLabels(wholeLabels) : wholeLabels;
+  const labels = areas ? brainLabels(wholeLabels, regions?.links ?? []) : wholeLabels;
+  /** Turned right round, so each name goes to the side its dot is on. */
+  const turned = areas || (regions !== null && regions.area !== null);
   const webglFound = useWebglAvailable();
   // False on the server and while hydrating: only then is "no WebGL" not yet known.
   const hydrated = useSyncExternalStore(
@@ -480,22 +571,33 @@ export const OrganStage = ({
                 color={INLINE_LIGHT.keyColor}
               />
               <directionalLight position={[0, 2.5, 1.5]} intensity={INLINE_LIGHT.rim} />
-              <OrganParts
-                atlasId={atlasId}
-                page={shown}
-                regionsUrl={regionsUrl}
-                camera={camera}
-                resetKey={0}
-                onState={setState}
-                onAreas={setAreas}
-                onScreen={setScreen}
-              />
+              {regions?.area ? (
+                <AreaParts
+                  url={regions.url}
+                  area={regions.area}
+                  camera={camera}
+                  resetKey={0}
+                  onState={setState}
+                  onScreen={setScreen}
+                />
+              ) : (
+                <OrganParts
+                  atlasId={atlasId}
+                  page={shown}
+                  regionsUrl={regions?.url ?? null}
+                  camera={camera}
+                  resetKey={0}
+                  onState={setState}
+                  onAreas={setAreas}
+                  onScreen={setScreen}
+                />
+              )}
             </Canvas>
           </div>
         ) : null}
         {webgl && state === "ready" && screen ? (
           <OrganLabelLayer
-            placed={placeLabels(areas ? onNearerSide(labels, screen) : labels, screen)}
+            placed={placeLabels(turned ? onNearerSide(labels, screen) : labels, screen)}
             width={screen.width}
             height={screen.height}
             order={labels.map((label) => label.id)}

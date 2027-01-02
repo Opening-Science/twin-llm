@@ -4,10 +4,12 @@ import { Fragment } from "react";
 import { BackLink } from "@/infrastructure/ui-kit/back-link";
 import { buttonClassName } from "@/infrastructure/ui-kit/button";
 import { Card } from "@/infrastructure/ui-kit/card";
+import { BRAIN_ATTRIBUTION } from "@/packages/anatomy/brain";
 import { ATLASES, type AtlasId } from "@/packages/anatomy/manifest";
 
 import { ANATOMY_CHANGES_NOTE } from "../anatomy/anatomy-copy";
 import { YOUR_TWIN_PATH } from "../digital-twin-paths";
+import { type BrainRegionsView, regionLabels, unnamedRegions } from "./brain-areas";
 import { AreaList, AreasDrawnProvider } from "./organ-areas";
 import { OrganDataPanel, OrganDataView } from "./organ-data-panel";
 import { ORGAN_PAGE_COPY } from "./organ-page-copy";
@@ -52,22 +54,25 @@ export const OrganScreen = ({
   model,
   atlasId,
   demoPerson,
-  regionsUrl = null,
+  regions = null,
 }: Readonly<{
   model: OrganPageModel;
   atlasId: AtlasId;
   /** Synthetic mode: the page is about a synthetic person, the only kind it knows yet. */
   demoPerson: boolean;
-  /** The file of the organ's regions, where one is installed: the brain's lobes. */
-  regionsUrl?: string | null;
+  /** The file of the brain's regions, where it is installed: whole, or one area of it. */
+  regions?: BrainRegionsView | null;
 }>) => {
   const atlas = ATLASES[atlasId];
   const organ = model.title.toLowerCase();
+  const area = regions?.area ?? null;
   const screen = (
     <div className="flex flex-col gap-6 pb-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <BackLink href={YOUR_TWIN_PATH}>{COPY.back}</BackLink>
+          <BackLink href={model.parent?.href ?? YOUR_TWIN_PATH}>
+            {model.parent?.label ?? COPY.back}
+          </BackLink>
           <h1 className="text-display">{model.title}</h1>
         </div>
         {demoPerson ? <OrganPersonChip /> : null}
@@ -78,8 +83,8 @@ export const OrganScreen = ({
             atlasId={atlasId}
             title={model.title}
             page={model}
-            labels={organLabels(model.parts)}
-            regionsUrl={regionsUrl}
+            labels={area ? regionLabels(model.parts) : organLabels(model.parts)}
+            regions={regions}
           />
           <LinkRow label={COPY.nearby} links={model.nearby} />
         </div>
@@ -103,14 +108,24 @@ export const OrganScreen = ({
                       </Link>
                     )}
                   </li>
-                  {index === 0 ? <AreaList /> : null}
+                  {index === 0 ? <AreaList links={regions?.links ?? []} /> : null}
                 </Fragment>
               ))}
             </ul>
             <LinkRow label={COPY.sides} links={model.sides} />
             <p className="text-sm">{COPY.reference(organ)}</p>
+            {area ? (
+              <p className="text-muted-foreground text-caption">
+                {COPY.oneHalf} {COPY.mirrorNote} {COPY.areasNote}
+                {unnamedRegions(area) > 0
+                  ? ` ${COPY.unnamed(unnamedRegions(area))}`
+                  : null}
+              </p>
+            ) : null}
             <p className="text-muted-foreground text-caption">
-              {atlas.name}. {atlas.attribution} {ANATOMY_CHANGES_NOTE}{" "}
+              {area
+                ? BRAIN_ATTRIBUTION
+                : `${atlas.name}. ${atlas.attribution} ${ANATOMY_CHANGES_NOTE}`}{" "}
               <a
                 href={atlas.licenceUrl}
                 target="_blank"
