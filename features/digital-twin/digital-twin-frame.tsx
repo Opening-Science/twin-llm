@@ -3,12 +3,25 @@
 import { usePathname } from "next/navigation";
 import {
   createContext,
+  useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
+  useMemo,
+  useReducer,
   useState,
   type ReactNode,
 } from "react";
 
+import { viewButton } from "./anatomy/body-view-switch";
+import {
+  type BodySlices,
+  BodySlicesContext,
+  initialSlices,
+  shownNow,
+  type SlicesAsk,
+  slicesReducer,
+} from "./body-slices";
 import { type YourDayKit } from "./day/data/your-day-kit";
 import { YOUR_DAY_PATH, YOUR_TWIN_PATH } from "./digital-twin-paths";
 import { DigitalTwinScreen } from "./digital-twin-screen";
@@ -25,6 +38,8 @@ type TwinEntryData = Readonly<{
   kit: YourDayKit | null;
   /** The organ the page's address names, if any (`twin-link.ts`). */
   link: TwinLink | null;
+  /** The page's CT slices, or null where none may be shown. */
+  slices: ReactNode;
 }>;
 const TwinEntry = createContext<((entry: TwinEntryData) => () => void) | null>(null);
 
@@ -32,39 +47,81 @@ export function TwinHeroEntry({
   bodyLoopConfigured,
   kit,
   link,
+  slices = null,
 }: Readonly<{
   bodyLoopConfigured: boolean;
   kit: YourDayKit | null;
   link: TwinLink | null;
+  slices?: ReactNode;
 }>) {
   const enter = useContext(TwinEntry);
   useLayoutEffect(
-    () => enter?.({ configured: bodyLoopConfigured, kit, link }),
-    [bodyLoopConfigured, enter, kit, link],
+    () => enter?.({ configured: bodyLoopConfigured, kit, link, slices }),
+    [bodyLoopConfigured, enter, kit, link, slices],
   );
   return null;
 }
 
 function TwinJourney({ day, children }: Readonly<{ day: boolean; children: ReactNode }>) {
   const [entry, setEntry] = useState<(TwinEntryData & { entered: boolean }) | null>(null);
-  const [enter] = useState(() => (data: TwinEntryData) => {
+  const [slicesState, slicesDispatch] = useReducer(slicesReducer, initialSlices);
+  const { opening, viewRequest } = slicesState;
+  const enter = useCallback((data: TwinEntryData) => {
     setEntry({ ...data, entered: true });
+    slicesDispatch({ type: "link", link: data.link });
     return () => setEntry({ ...data, entered: false });
-  });
+  }, []);
   const twinVisible = !day && entry?.entered === true;
+  const hasSlices = entry !== null && entry.slices !== null;
+  // Behind Slices the body waits as it does behind Your Day: mounted, still and out of sight.
+  const { body: bodyShown, slices: slicesShown } = shownNow(slicesState, {
+    twinVisible,
+    hasSlices,
+  });
+
+  const openSlices = useCallback(
+    (ask: SlicesAsk) => slicesDispatch({ type: "open", ask }),
+    [],
+  );
+  const leave = useCallback<BodySlices["leave"]>(
+    (view, organ) => slicesDispatch({ type: "leave", view, organ }),
+    [],
+  );
+  const slices = useMemo(
+    () => ({ ...opening, shown: slicesShown, leave }),
+    [opening, slicesShown, leave],
+  );
+  // The pressed button goes with its panel: focus moves to the same switch in the
+  // other one, and scrolls it into view, as the two pages differ in height on a phone.
+  const { at: opened } = opening;
+  useEffect(() => {
+    if (opened > 0) viewButton(document, "slices")?.focus();
+  }, [opened]);
+  useEffect(() => {
+    if (viewRequest) viewButton(document, viewRequest.view)?.focus();
+  }, [viewRequest]);
 
   return (
     <TwinEntry.Provider value={enter}>
-      <TwinHeroStage view={day ? "day" : "twin"} enabled={day || twinVisible}>
+      <TwinHeroStage view={day ? "day" : "twin"} enabled={day || bodyShown}>
         {entry && (
-          <div hidden={!twinVisible}>
+          <div hidden={!bodyShown}>
             <DigitalTwinScreen
               hero
-              background={!twinVisible}
+              background={!bodyShown}
               bodyLoopConfigured={entry.configured}
               kit={entry.kit}
               link={entry.link}
+              onSlices={hasSlices ? openSlices : undefined}
+              viewRequest={viewRequest}
             />
+          </div>
+        )}
+        {hasSlices && opening.at > 0 && (
+          <div className="mt-6" hidden={!slicesShown}>
+            <BodySlicesContext.Provider value={slices}>
+              {entry.slices}
+            </BodySlicesContext.Provider>
           </div>
         )}
         {children}

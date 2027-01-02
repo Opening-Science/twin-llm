@@ -2,6 +2,7 @@ import { TwinHeroEntry } from "@/features/digital-twin/digital-twin-frame";
 import { lockedScreen } from "@/features/vault/page-gate";
 import { twinLink } from "@/features/digital-twin/twin-link";
 import { yourDayKit } from "@/features/digital-twin/day/data/your-day-kit";
+import { scansForBody } from "@/features/scan-viewer/body-scans";
 import { vitronicEnv } from "@/infrastructure/env";
 import {
   DEMO_PERSON_A,
@@ -9,6 +10,8 @@ import {
   DEMO_TIME_ZONE,
   demoReplayDays,
 } from "@/packages/query-tools/replay/demo-days";
+
+import { SlicesOnBody } from "./slices-on-body";
 
 /**
  * The twin reads Self through personal routes, so while the data is locked
@@ -18,6 +21,8 @@ import {
  *
  * `?focus=<organ>` opens on that organ, with `&subject=demo` on the demo body, and
  * `?focus=heart&view=ct-reference` in the CT reference view (`twin-link.ts`).
+ *
+ * Slices, beside Body and Organs, shows the installed open-data scans.
  */
 export default async function DigitalTwinPage({
   searchParams,
@@ -40,12 +45,14 @@ export default async function DigitalTwinPage({
           { subject_ref: DEMO_PERSON_A, time_zone: DEMO_TIME_ZONE },
           [last],
         )[last] ?? null);
+  const scans = await scansForBody();
   // A boolean only: no env value leaves the server.
   return (
     <TwinHeroEntry
       bodyLoopConfigured={vitronicEnv() !== null}
       kit={kit}
       link={twinLink(await searchParams)}
+      slices={scans.length === 0 ? null : <SlicesOnBody scans={scans} />}
     />
   );
 }

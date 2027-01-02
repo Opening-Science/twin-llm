@@ -123,6 +123,7 @@ person's own. While "CT scans" is off (`features/scan-viewer/scans-switch.ts`):
   `{"reason":"switched-off","source":"ct-scans"}` and nothing is read, also for a file the
   browser already holds. A tab that was open keeps the slice it shows, and says that CT
   scans are switched off at the next one.
+- **The Body page** reads no scan folder either and leaves Slices out of its switch.
 - **The menu and search** leave Scans out.
 
 The scans stay on this machine, so switching on brings them back. A switch that cannot be

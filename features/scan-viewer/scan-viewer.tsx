@@ -1,14 +1,21 @@
 "use client";
 
 import { SlidersHorizontal } from "lucide-react";
-import { type ReactNode, useCallback, useId, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useCallback,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import type { ScanManifest } from "./manifest";
 import { ScanPanel } from "./scan-panel";
 import { ScanPicture } from "./scan-picture";
 import { VIEW_BUTTON } from "./scan-viewer-copy";
 import { escapeClosesView, viewAfter, type ViewPress } from "./scan-view-state";
-import { useScan } from "./use-scan";
+import { type OpenScan, useScan } from "./use-scan";
 
 /**
  * One scan in the redesign's layout (drawing 4-scan-page): the picture on black, two
@@ -17,24 +24,23 @@ import { useScan } from "./use-scan";
  * which scan, the screen's medical imaging mode), as on Body; ‹ and Escape turn it back.
  * The picture and the panel are pieces of their own, so another page can place them.
  */
-export const ScanViewer = ({
-  manifest,
-  organ = null,
+export const ScanLayout = ({
+  scan,
+  panelTop = null,
   scanSwitch = null,
   screenMode = null,
   viewOpenAtStart = false,
 }: {
-  manifest: ScanManifest;
-  /** The twin's organ key from ?organ=; an unknown key selects nothing. */
-  organ?: string | null;
+  scan: OpenScan;
+  /** What the page pins at the top of the panel, on both its faces. */
+  panelTop?: ReactNode;
   /** The installed scans as View rows, when there is more than one. */
   scanSwitch?: ReactNode;
   /** The medical imaging mode, drawn bare inside View. */
   screenMode?: ReactNode;
-  /** Draw View open from the start (for tests of the open face). */
+  /** Draw View open from the start: after another scan was chosen in it, and for tests. */
   viewOpenAtStart?: boolean;
 }) => {
-  const scan = useScan(manifest, organ);
   const [viewOpen, setViewOpen] = useState(viewOpenAtStart);
   const button = useRef<HTMLButtonElement>(null);
   const viewId = useId();
@@ -58,7 +64,7 @@ export const ScanViewer = ({
     [viewOpen, press],
   );
 
-  if (!manifest.planes[scan.place.plane]) return null;
+  if (!scan.manifest.planes[scan.place.plane]) return null;
 
   return (
     // --scan-room is what stands above and below the slice: more on a phone, where the
@@ -84,6 +90,7 @@ export const ScanViewer = ({
       />
       <ScanPanel
         scan={scan}
+        top={panelTop}
         view={{ id: viewId, open: viewOpen, press, onEscape }}
         scanSwitch={scanSwitch}
         screenMode={screenMode}
@@ -91,3 +98,14 @@ export const ScanViewer = ({
     </div>
   );
 };
+
+/** The scans page's own scan, opened for the organ its address names. */
+export const ScanViewer = ({
+  manifest,
+  organ = null,
+  ...layout
+}: Omit<ComponentProps<typeof ScanLayout>, "scan" | "panelTop"> & {
+  manifest: ScanManifest;
+  /** The twin's organ key from ?organ=; an unknown key selects nothing. */
+  organ?: string | null;
+}) => <ScanLayout scan={useScan(manifest, organ)} {...layout} />;

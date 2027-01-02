@@ -158,6 +158,15 @@ import {
   subjectOptions,
   type DemoSexPick,
 } from "./demo-subject";
+import {
+  atlasStillDue,
+  backFromSlices,
+  borrowAfterSlices,
+  type BodyViewRequest,
+  litOrgan,
+  PICK_PREFIX,
+  type SlicesAsk,
+} from "./body-slices";
 import { subjectToShare } from "./picked-person";
 import {
   ctLinkStep,
@@ -320,9 +329,6 @@ export const snapshotStature = (
 
 type BodyModel = Readonly<{ kind: "scan" | "demo"; url: string | null }>;
 
-/** Highlights set by a pick; a body or empty pick clears only these. */
-const PICK_PREFIX = "pick:";
-
 type BodyLoopAvatarProps = {
   readonly hero?: boolean;
   /**
@@ -352,6 +358,10 @@ type BodyLoopAvatarProps = {
   readonly link?: TwinLink | null;
   /** A focus asked for after the viewer opened (a spoken answer); lit once per `at`. */
   readonly focusRequest?: FocusRequest;
+  /** Opens the page's CT slices, with the organ lit here; absent where there are none. */
+  readonly onSlices?: (ask: SlicesAsk) => void;
+  /** The view and organ to show as Slices closes; applied once per `at`. */
+  readonly viewRequest?: BodyViewRequest;
   /** A tap on the body, as the HRA group and system it names; null when cleared. */
   readonly onPickPart?: (part: PickedPart | null) => void;
   /** False when the server knows BodyLoop is off: no subjects call, the demo only. */
@@ -478,6 +488,8 @@ export const BodyLoopAvatar = ({
   initialFocus,
   link = null,
   focusRequest,
+  onSlices,
+  viewRequest,
   onPickPart,
   bodyLoopConfigured = true,
   belowStage,
@@ -1403,6 +1415,47 @@ export const BodyLoopAvatar = ({
   // reloaded), so the panel and the stage never change layout under it.
   const [apartSeen, setApartSeen] = useState(false);
   const loadReady = anatomy.state.load.kind === "ready";
+  // Back from Slices: the view asked for, with the organ picked there lit. The same organ
+  // as before keeps its card, its glow and whatever else the reader had open.
+  const bodyOrgan = litOrgan(
+    anatomy.state.highlightFrom?.highlights.hra ?? anatomy.state.highlight,
+  );
+  const viewApplied = useRef<number | null>(null);
+  useEffect(() => {
+    if (viewRequest === undefined || viewApplied.current === viewRequest.at) return;
+    viewApplied.current = viewRequest.at;
+    if (viewRequest.organ !== bodyOrgan) {
+      setPicked(null);
+      // Another organ: a close-up of the heart ends, at once, as the body was out of sight.
+      // A heart lit from the Parts list has one too, without a card.
+      if (resetPickedHeart || heartFocus?.kind === "heart") {
+        setHeartFocus(null);
+        setResetKey((value) => value + 1);
+      }
+    }
+    setApartBorrowed((borrowed) => borrowAfterSlices(borrowed, viewRequest.organ));
+    for (const action of backFromSlices(
+      anatomy.state,
+      bodyOrgan,
+      viewRequest,
+      apartAtlas,
+    )) {
+      anatomyDispatch(action);
+    }
+  }, [
+    viewRequest,
+    bodyOrgan,
+    anatomy.state,
+    apartAtlas,
+    anatomyDispatch,
+    resetPickedHeart,
+    heartFocus,
+  ]);
+  const atlasDue = atlasStillDue(anatomy.state, apartAtlas);
+  useEffect(() => {
+    if (atlasDue === null) return;
+    anatomyDispatch({ type: "atlas", atlasId: atlasDue, chosen: false });
+  }, [atlasDue, anatomyDispatch]);
   const apartMissing = takeApartMissing(anatomy.state.installed, apartAtlas);
   const apartOffered =
     (loadReady ||
@@ -1713,6 +1766,19 @@ export const BodyLoopAvatar = ({
     onHeart: ctHeart ? () => onHeartFocus(new Box3().setFromObject(ctHeart)) : null,
     failed: ctFailed,
   };
+  // Full screen shows the 3D body alone, and so does a chat card (no onSlices there).
+  const openSlices =
+    onSlices && !environment.active
+      ? () => {
+          // The CT reference is not one of this switch's views, so it closes first.
+          ctControl.onChange(false);
+          const { installed, atlasId } = anatomy.state;
+          onSlices({
+            organ: bodyOrgan,
+            organsHere: installed === null || installed[atlasId],
+          });
+        }
+      : undefined;
   const particleControl: GlucoseControlModel = {
     density: particleDensity,
     status: particleStatus,
@@ -2565,6 +2631,7 @@ export const BodyLoopAvatar = ({
                     bodyCredit={annyLine}
                     vesselsShown={fullBodyVessels}
                     apart={apartControl}
+                    onSlices={openSlices}
                   />
                 ),
                 panel: {
@@ -2747,6 +2814,7 @@ export const BodyLoopAvatar = ({
                               dispatch={anatomy.dispatch}
                               onInteract={onUserRotate}
                               apart={apartControl}
+                              onSlices={openSlices}
                             />
                           ),
                           panel: scanPanel,

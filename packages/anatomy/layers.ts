@@ -68,7 +68,8 @@ const presence = (layer: LayerId, depth: number): number => {
   return 1;
 };
 
-const ORGANS_STOP =
+/** The depth of the Organs view. */
+export const ORGANS_STOP =
   DEPTH_STOPS.find((stop) => stop.layer === "organs")?.depth ?? DEPTH_MAX;
 
 /**

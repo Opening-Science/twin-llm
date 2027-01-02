@@ -45,11 +45,14 @@ export type PanelView = Readonly<{
  */
 export const ScanPanel = ({
   scan,
+  top = null,
   view,
   scanSwitch = null,
   screenMode = null,
 }: {
   scan: OpenScan;
+  /** Above both faces: on Body, the switch between the views. */
+  top?: ReactNode;
   view: PanelView;
   /** The installed scans as View rows, when there is more than one. */
   scanSwitch?: ReactNode;
@@ -89,6 +92,7 @@ export const ScanPanel = ({
 
   return (
     <aside className="surface p-panel flex min-w-0 flex-col gap-4 self-start">
+      {top}
       {view.open ? (
         // Not a named region: the View button and the heading already say "View".
         <section id={view.id} ref={face} className="twin-view-face">

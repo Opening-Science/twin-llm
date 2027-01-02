@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 import type { ModeOffer } from "./app-bridge";
-import { onlyMeasured } from "./manifest";
+import { ExampleChip } from "./example-chip";
+import { onlyOrgan } from "./manifest";
 import {
   type DemoOrganHrefs,
   type OrganLink,
@@ -13,8 +14,6 @@ import { ScanSwitch } from "./scan-switch";
 import { ScanViewer } from "./scan-viewer";
 import {
   brokenScan,
-  EXAMPLE_CHIP,
-  exampleChipSource,
   NO_SCAN_BODY,
   NO_SCAN_HEADING,
   ORGAN_LINKS_LABEL,
@@ -72,17 +71,7 @@ export const ScanScreen = ({
           <p className="text-muted-foreground max-w-prose">{SCAN_INTRO}</p>
         </div>
         {shown !== undefined && (
-          <span className="border-border bg-card inline-flex max-w-full items-center gap-2 rounded-full border px-4 py-2 text-sm">
-            <i
-              aria-hidden="true"
-              className="bg-primary inline-block size-2 rounded-full"
-            />
-            {EXAMPLE_CHIP}
-            <span className="sr-only">, </span>
-            <span className="text-muted-foreground">
-              {exampleChipSource(shown.ok ? shown.manifest.source.licence : null)}
-            </span>
-          </span>
+          <ExampleChip licence={shown.ok ? shown.manifest.source.licence : null} />
         )}
       </header>
 
@@ -103,9 +92,7 @@ export const ScanScreen = ({
                   current={shown.id}
                   scans={scans.map((scan) => ({
                     id: scan.id,
-                    only: scan.ok
-                      ? (onlyMeasured(scan.manifest.organs)?.label ?? null)
-                      : null,
+                    only: scan.ok ? onlyOrgan(scan.manifest) : null,
                   }))}
                 />
               ) : null
