@@ -47,7 +47,7 @@ test("a range card's chart gives organ effects on the days it has results, and o
   expect(withEffects.length).toBeGreaterThan(1);
 });
 
-test("Sleep and Activity cards drive the range's halos, and only while they are picked", () => {
+test("Sleep, Activity, heart-rate and glucose cards drive the range's halos, and only while they are picked", () => {
   const catalog = buildPickerCatalog(
     loaded.map(({ chartData }) => chartData.day),
     undefined,
@@ -66,6 +66,14 @@ test("Sleep and Activity cards drive the range's halos, and only while they are 
     );
   expect(halos([SLEEP_CHART_ID]).length).toBeGreaterThan(0);
   expect(halos([ACTIVITY_CHART_ID]).length).toBeGreaterThan(0);
+  for (const [id, group] of [
+    ["heart_rate", "heart"],
+    ["glucose", "pancreas"],
+  ] as const) {
+    const cues = halos([id]);
+    expect(cues.length).toBeGreaterThan(0);
+    expect(cues.every(({ groups }) => groups?.includes(group))).toBe(true);
+  }
   // Removed cards: no halo left running.
   expect(halos([])).toEqual([]);
   expect(halos(["steps"])).toEqual([]);

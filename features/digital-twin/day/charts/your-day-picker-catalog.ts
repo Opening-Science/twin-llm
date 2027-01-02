@@ -14,6 +14,7 @@ import { type AtlasGlowCue, type ReplayGlowCue } from "../../replay/replay-glow-
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
 import { chartPresentation, chartUnitFor } from "./your-day-chart-units";
 import { ACTIVITY_CHART_ID, activityChart } from "./activity-chart";
+import { withReadingHalo } from "./reading-halo";
 import { type DayObservation, observationCharts } from "./your-day-observations";
 import {
   anchorMarkerFor,
@@ -114,7 +115,7 @@ export function buildPickerCatalog(
     ...discoverYourDayCharts(days),
     ...observationCharts(observations, markers),
     ...(activitySources.length ? [activityChart(activitySources)] : []),
-  ];
+  ].map(withReadingHalo);
   const chartsByMeasure = new Map<Measure, YourDayChartDefinition[]>();
   for (const chart of charts) {
     if (chart.measure)
