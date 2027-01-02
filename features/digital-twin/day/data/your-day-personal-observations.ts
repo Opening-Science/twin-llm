@@ -1,6 +1,7 @@
 import { SYSTEMS } from "@open-twin/fhir-core";
 import { type Bundle, type Observation } from "fhir/r4";
 
+import { isNightSleep, NEVER_A_NIGHT } from "@/infrastructure/night-sleep";
 import { MEASURES } from "@/packages/personal-data/wearable-measure-codes";
 import {
   LOINC_SYSTEM,
@@ -13,7 +14,12 @@ import {
 } from "@/packages/query-tools/replay/local-time";
 
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
-import { isDailyRecord, isOuraScore, VENDOR_SYSTEMS } from "../charts/vendor-measures";
+import {
+  isDailyRecord,
+  isOuraScore,
+  isSleepRecord,
+  VENDOR_SYSTEMS,
+} from "../charts/vendor-measures";
 import { type DayObservation } from "../charts/your-day-observations";
 import { BLOOD_GLUCOSE_LOINC, SENSOR_GLUCOSE_LOINC } from "../glucose-codes";
 
@@ -117,6 +123,20 @@ export function connectedObservations(bundle: unknown) {
   });
 }
 
+/** Recap's rule for a night, by its time in bed; Oura's own word for a nap goes first. */
+const isNight = (
+  sleep: Observation,
+  from: number,
+  minutes: number,
+  zone: string,
+): boolean => {
+  const [hour, minute] = localClock(new Date(from), zone).time.split(":").map(Number);
+  return (
+    !NEVER_A_NIGHT.has(sleep.code.text) &&
+    isNightSleep({ minutes, startsAt: (hour ?? 0) * 60 + (minute ?? 0) })
+  );
+};
+
 export function connectedDayObservations(
   bundle: unknown,
   source: string,
@@ -164,6 +184,10 @@ export function connectedDayObservations(
         : inLocalDay(instant, bounds);
     if (!belongs) return [];
     const at = localDay ? `${localDay}T00:00:00.000Z` : instant.toISOString();
+    const sleep =
+      hasPeriod && isSleepRecord(identity?.system, identity?.code)
+        ? { night: isNight(resource, from, duration, zone), minutes: duration }
+        : null;
     return [resource, ...(resource.component ?? [])].flatMap(
       (record, part): DayObservation[] => {
         const { valueQuantity, code } = record;
@@ -198,6 +222,7 @@ export function connectedDayObservations(
                   ? "day"
                   : "observation",
             interval_min: interval && part === 0 ? duration : 0,
+            ...(sleep && { sleep }),
           },
         ];
       },

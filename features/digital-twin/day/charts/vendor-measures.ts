@@ -58,6 +58,15 @@ const ALIASES: Readonly<Record<string, Readonly<Record<string, keyof typeof MEAS
 export const vendorMeasureKey = (codeSystem: string | null, code: string | null) =>
   codeSystem && code ? ALIASES[codeSystem]?.[code] : undefined;
 
+/** The record that holds a whole sleep's figures, a night's or a nap's. */
+const SLEEP_RECORDS: Readonly<Record<string, string>> = {
+  [OURA]: "sleep-score",
+  [GOOGLE]: "sleep",
+};
+
+export const isSleepRecord = (codeSystem?: string, code?: string) =>
+  codeSystem !== undefined && code !== undefined && SLEEP_RECORDS[codeSystem] === code;
+
 export const isOuraScore = (system: string | undefined, unit: string) =>
   system === OURA && unit === "{score}";
 
