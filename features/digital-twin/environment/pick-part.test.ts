@@ -5,6 +5,7 @@ import { DEPTH_MAX } from "@/packages/anatomy/layers";
 
 import {
   cohortVitalRows,
+  demoRestingRows,
   latestVitals,
   markerRows,
   vitalRows,
@@ -321,6 +322,13 @@ describe("linkedRows with vitals", () => {
     ];
     expect(ids(organ("cardiovascular", "heart"), rows)).toEqual(["vital:heartRate"]);
     expect(ids(organ("respiratory", "lung"), rows)).toEqual(["vital:respiration"]);
+    // With the demo person's card under the body, the heart's card lists that number too (#1317).
+    const beside = [...rows, ...demoRestingRows(54)];
+    expect(ids(organ("cardiovascular", "heart"), beside)).toEqual([
+      "vital:heartRate",
+      "vital:rhr:demo",
+    ]);
+    expect(ids(organ("respiratory", "lung"), beside)).toEqual(["vital:respiration"]);
   });
 });
 

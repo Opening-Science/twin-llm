@@ -165,6 +165,7 @@ export const DigitalTwinScreen = ({
       initialPersonRef={person?.demoPersonRef}
       onSubjectChange={person?.onSubjectChange}
       onDemoPersonChange={person?.onDemoPersonChange}
+      demoRestingRate={kit?.resting.value ?? null}
       belowStage={
         kit
           ? (measured) => (

@@ -86,6 +86,7 @@ import {
   type PartsModel,
   partsPrompt,
 } from "./body-panel";
+import { ownRows } from "./biomarkers/biomarker-rows";
 import { useBiomarkerTab } from "./biomarkers/use-biomarker-tab";
 import { SubjectWhoopRow } from "./subject-whoop-row";
 import { BodyLoopExportImport } from "./bodyloop-export-import";
@@ -335,6 +336,8 @@ type BodyLoopAvatarProps = {
   /** Shown right under the stage row inline (#985): the page's kit cards. */
   /** Under the stage; gets the picked person's measured kit (null for the Demo or while loading). */
   readonly belowStage?: (measured: MeasuredKit | null) => ReactNode;
+  /** The resting heart rate those cards show for the Demo, so the heart's card lists it too. */
+  readonly demoRestingRate?: number | null;
   readonly forceFallback?: boolean;
   /** Where each part of the twin's data comes from: in the Source fold at the panel's foot. */
   readonly sources?: ReactNode;
@@ -481,6 +484,7 @@ export const BodyLoopAvatar = ({
   onPickPart,
   bodyLoopConfigured = true,
   belowStage,
+  demoRestingRate = null,
   inChat = false,
 }: BodyLoopAvatarProps) => {
   const [subjects, setSubjects] = useState<readonly BodyTwinSubject[]>(
@@ -984,6 +988,7 @@ export const BodyLoopAvatar = ({
     onPersonChange: onDemoPersonChange,
     subjectId: selectedSubject?.id ?? null,
     refreshKey: vitalsRefresh,
+    demoRestingRate,
   });
   // #52: the twin can follow a wearable day; a toolbar clip stops following.
   const dayMotion = useDayMotion({
@@ -1298,7 +1303,9 @@ export const BodyLoopAvatar = ({
   };
   // Primitives only, so the page hears about a change once, not on every render.
   const contextScans = listedScans.length;
-  const contextValues = biomarkers.rows.filter((row) => row.value !== null).length;
+  const contextValues = ownRows(biomarkers.rows).filter(
+    (row) => row.value !== null,
+  ).length;
   const measured = useMemo(
     () =>
       biomarkerSubject === "demo" || biomarkers.metrics === null

@@ -59,6 +59,7 @@ import { COHORT_MEASURE_NAMES } from "@/packages/warehouse/cohort-measure-names"
 import { SYSTEM_LABEL } from "../anatomy/anatomy-copy";
 import {
   D11_NO_POSITION,
+  FROM_DEMO_PERSON,
   SOURCE_ON_EVIDENCE,
   SOURCES_AGREE,
   NO_SOURCE_CHOSEN,
@@ -428,6 +429,41 @@ export const cohortVitalRows = (
   live: Pick<LiveVitals, "heart" | "breath">,
 ): readonly BiomarkerRow[] =>
   [live.heart, live.breath].flatMap((rate) => (rate ? [cohortVitalRow(rate)] : []));
+
+/** Its own id: it is never one of the chosen synthetic person's readings. */
+export const DEMO_RESTING_ROW_ID = "vital:rhr:demo";
+
+/**
+ * The demo person's resting heart rate, the number on the card under the body
+ * (`TwinKitCards`), so the heart's card lists it too (#1317). That person is not
+ * the synthetic one whose labs and rates are listed, so the row says whose it is.
+ */
+export const demoRestingRows = (perMinute: number | null): readonly BiomarkerRow[] => {
+  if (perMinute === null) return [];
+  const label = VITAL_LABEL.rhr;
+  return [
+    {
+      id: DEMO_RESTING_ROW_ID,
+      label,
+      english: null,
+      group: VITALS_GROUP,
+      value: formatMetricValue({
+        key: "demo.rhr",
+        label,
+        value: perMinute,
+        unit: formatUcumUnit("/min", label),
+      }),
+      details: [FROM_DEMO_PERSON],
+      search: "rhr",
+      source: { kind: "vital", anatomy: VITAL_ANATOMY.rhr },
+      sourceStatus: null,
+    },
+  ];
+};
+
+/** The chosen person's own rows: the demo person's number never counts as theirs. */
+export const ownRows = (rows: readonly BiomarkerRow[]): readonly BiomarkerRow[] =>
+  rows.filter((row) => row.id !== DEMO_RESTING_ROW_ID);
 
 /**
  * Rows with a value for this subject first, then the rest. Both keep the

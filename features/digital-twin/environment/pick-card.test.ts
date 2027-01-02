@@ -7,7 +7,11 @@ import { withoutTags } from "@/infrastructure/without-tags";
 import { organStatus } from "@/packages/biomarkers/organ-map";
 
 import { CT_REFERENCE_LINK_MISSING } from "../anatomy/anatomy-copy";
-import { markerRows } from "../biomarkers/biomarker-rows";
+import {
+  cohortVitalRows,
+  demoRestingRows,
+  markerRows,
+} from "../biomarkers/biomarker-rows";
 import { cardPlacement, createAnchorStore, CARD_WIDTH_PX } from "./card-anchor";
 import {
   BODY_CARD_NOTE,
@@ -112,6 +116,49 @@ describe("PickCard", () => {
     // The panel scrolls, so the card's list has no scroll box of its own.
     expect(inPanel).not.toContain("max-h-48");
     expect(texts(inPanel, "h3")).toEqual(["Liver"]);
+  });
+
+  test("the heart's card says whose resting heart rate it is, and only on that row", () => {
+    const heart: Picked = {
+      ...LIVER,
+      target: {
+        kind: "part",
+        label: "Heart",
+        layer: "organs",
+        system: "cardiovascular",
+        group: "heart",
+        ontologyId: null,
+      },
+      heart: true,
+    };
+    const theirs = cohortVitalRows({
+      heart: {
+        day: "2026-10-15",
+        source: "Synthetic person 1",
+        perMinute: 72,
+        vital: "heartRate",
+      },
+      breath: null,
+    });
+    const rows = [...theirs, ...demoRestingRows(54)];
+    for (const store of [createAnchorStore(), null]) {
+      const html = renderToStaticMarkup(
+        createElement(PartCard, {
+          picked: heart,
+          linked: linkedRows(heart.target, rows, "hra"),
+          organ: null,
+          selectedId: null,
+          store,
+          reveal: true,
+          onSelectRow: () => undefined,
+          onClose: () => undefined,
+        }),
+      );
+      expect(texts(html, "li")).toEqual([
+        "Heart rate72 bpm",
+        "Resting heart rate54 bpmFrom the demo person, last night",
+      ]);
+    }
   });
 
   test("a part with no linked marker says so", () => {

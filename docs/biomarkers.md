@@ -104,6 +104,10 @@ person in the synthetic B1 cohort (`docs/warehouse.md`).
   writes and open-twin's Google Health daily mapper uses), for the live twin (G4). One
   read, one audit row with both lists. The cohort has no HRV. The tab lists the same
   two rates under **Vitals**, so the heart's and the lungs' cards link them.
+- The cohort has no resting heart rate either. The card under the body shows the demo
+  person's (`DEMO_PERSON_A`), whoever's labs are picked, so the tab and the heart's card
+  list that number with "From the demo person, last night" (`demoRestingRows`). The
+  tab's count of vitals includes it; whether the picked person has any values does not.
 - It also returns `extraLabs`: the newest numeric row of each code in
   `packages/biomarkers/extra-labs.ts`, in the same read and audit row. A code Anchor
   lists is never returned there.
