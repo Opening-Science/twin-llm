@@ -86,7 +86,7 @@ describe("an audit event's name in plain words", () => {
     );
     expect(describeAccess("vault.unlock.passkey")).toEqual({
       group: "Lock",
-      who: "Whoever confirmed with a fingerprint or this computer's password",
+      who: "Whoever confirmed on this computer, by fingerprint, face, password or PIN",
       what: "Unlocked",
     });
     expect(describeAccess("vault.unlock.device").who).toBe(

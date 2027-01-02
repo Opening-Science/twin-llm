@@ -146,7 +146,12 @@ const main = async (): Promise<void> => {
     if (left > 0) return stop(`${left} value(s) still name the old key; run this again.`);
   }
   // An unlocker added while the rotation waited still wraps the old key, so it goes too.
-  const { retiring: _retired, unlockers: _unlockers, ...finished } = opened.record;
+  const {
+    retiring: _retired,
+    unlockers: _unlockers,
+    passphraseTypedAt: _typedAt,
+    ...finished
+  } = opened.record;
   await appendVaultCounts(actorId, "rotate", {
     ...counts,
     meshFiles: meshes.sealed + meshes.resealed,

@@ -6,6 +6,7 @@ import {
   askPasskey,
   bytesOf,
   createPasskey,
+  insideAnApp,
   type Credentials,
   textOf,
 } from "./passkey-browser";
@@ -119,6 +120,16 @@ describe("making a passkey", () => {
   });
 });
 
+describe("where the page runs", () => {
+  test("an app's own window is told from a browser", () => {
+    const mac =
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)";
+    expect(insideAnApp(mac)).toBe(true);
+    expect(insideAnApp(`${mac} Version/26.0 Safari/605.1.15`)).toBe(false);
+    expect(insideAnApp("Mozilla/5.0 (X11) Gecko/20100101 Firefox/140.0")).toBe(false);
+  });
+});
+
 describe("asking a passkey", () => {
   const question = { challenge: CHALLENGE, prfInput: INPUT, credentialIds: ["AAAA"] };
 
@@ -131,7 +142,8 @@ describe("asking a passkey", () => {
       publicKey: {
         rpId: "localhost",
         userVerification: "required",
-        allowCredentials: [{ type: "public-key" }],
+        // No transport but this computer, so no phone is offered.
+        allowCredentials: [{ type: "public-key", transports: ["internal"] }],
       },
     });
   });

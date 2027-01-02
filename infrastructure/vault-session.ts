@@ -82,8 +82,8 @@ export type VaultSessions = Readonly<{
   isOpen: (actorId: string, idleMs: number) => boolean;
   /** Notes that the person just typed the passphrase (or recovery code) in this session. */
   noteTyped: (actorId: string) => void;
-  /** True when it was typed in this session less than `withinMs` ago. */
-  typedWithin: (actorId: string, withinMs: number) => boolean;
+  /** When it was typed in this session; null when this session was opened another way. */
+  typedAt: (actorId: string) => number | null;
   /** Locks one actor; true when something was open. */
   lock: (actorId: string) => boolean;
   /** Locks every session idle longer than `idleMs`; returns the actors locked. */
@@ -172,10 +172,7 @@ export const createVaultSessions = (now: () => number): VaultSessions => {
       const session = sessions.get(actorId);
       if (session !== undefined) sessions.set(actorId, { ...session, typedAt: now() });
     },
-    typedWithin: (actorId, withinMs) => {
-      const typedAt = sessions.get(actorId)?.typedAt ?? null;
-      return typedAt !== null && now() - typedAt < withinMs;
-    },
+    typedAt: (actorId) => sessions.get(actorId)?.typedAt ?? null,
     lock: (actorId) => sessions.delete(actorId),
     sweep: (idleMs) => {
       const locked = [...sessions.entries()]

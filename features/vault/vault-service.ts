@@ -60,6 +60,8 @@ export type Refused = Readonly<{
 
 export type RefusalCode =
   | "passphrase-needed"
+  | "restarted"
+  | "two-weeks"
   | "wrong-passphrase"
   | "wait"
   | "expired"
@@ -262,8 +264,23 @@ export const readFound = async (
   return read.record;
 };
 
-export const tooSoon = (deps: VaultServiceDeps, actorId: string): Refused | null => {
-  const waitMs = deps.sessions.retryAfterMs(actorId);
+/** Whose wrong tries are counted together: the person's own typing, or one kind of unlocker. */
+type Counter = "typed" | "passkey" | "device";
+
+/**
+ * An unlocker's secret is 32 random bytes, so guessing it is hopeless. Its
+ * wrong tries are counted apart, or a broken entry, or a program sending
+ * rubbish, would make the person wait for their own passphrase.
+ */
+export const failureKey = (actorId: string, counter: Counter): string =>
+  counter === "typed" ? actorId : `${actorId}|${counter}`;
+
+export const tooSoon = (
+  deps: VaultServiceDeps,
+  actorId: string,
+  counter: Counter = "typed",
+): Refused | null => {
+  const waitMs = deps.sessions.retryAfterMs(failureKey(actorId, counter));
   if (waitMs <= 0) return null;
   const seconds = Math.ceil(waitMs / 1000);
   return {
@@ -301,8 +318,9 @@ export const wrongAttempt = async (
     "unlockRefused" | "recoveryRefused" | "unlockPasskeyRefused" | "unlockDeviceRefused",
   message: string,
   code?: RefusalCode,
+  counter: Counter = "typed",
 ): Promise<Refused> => {
-  const failures = deps.sessions.noteFailure(actorId);
+  const failures = deps.sessions.noteFailure(failureKey(actorId, counter));
   await deps.audit(actorId, event, failures).catch(() => undefined);
   return refused(401, message, code);
 };
@@ -391,7 +409,24 @@ const unlockNow = async (
     deps.sessions.lock(actorId);
     return refused(503, VAULT_COPY.notRecorded);
   }
+  await noteTypedInFile(deps, actorId, record);
   return { kind: "opened", token };
+};
+
+/**
+ * Lets the unlockers work again after a restart or 14 days. Written only when
+ * there are some. The passphrase has already opened the vault, so a write
+ * that fails changes nothing but that it is asked for again next time.
+ */
+export const noteTypedInFile = async (
+  deps: VaultServiceDeps,
+  actorId: string,
+  record: VaultRecord,
+): Promise<void> => {
+  if ((record.unlockers ?? []).length === 0) return;
+  await deps
+    .write(actorId, { ...record, passphraseTypedAt: deps.now().toISOString() })
+    .catch(() => undefined);
 };
 
 /** A forgotten passphrase: the recovery code opens the key, which is rewrapped under a new passphrase and a new code. */

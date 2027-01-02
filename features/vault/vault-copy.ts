@@ -11,7 +11,7 @@ export const VAULT_COPY = {
     "Type your passphrase to read your personal data. It locks again when you press Lock, after a while without use, and whenever the app restarts.",
   recoverTitle: "Use your recovery code",
   recoverLead:
-    "The recovery code opens your data once and then asks for a new passphrase. You get a new recovery code afterwards; the old one stops working. Fingerprint unlock is removed too, and you can set it up again.",
+    "The recovery code opens your data once and then asks for a new passphrase. You get a new recovery code afterwards; the old one stops working. If you use fingerprint unlock, it's removed too. You can set it up again afterwards.",
   codeTitle: "Your recovery code",
   codeLead:
     "Write this down or keep it in a password manager. It is shown only now. With it you can set a new passphrase if you forget yours.",
@@ -42,6 +42,9 @@ export const VAULT_COPY = {
   notRecorded: "The unlock could not be recorded, so your data stays locked. Try again.",
   badRequest: "That request did not look right. Try again.",
   passphraseNeeded: "Type your passphrase first.",
+  restarted: "This computer has restarted. Type your passphrase.",
+  twoWeeks:
+    "Type your passphrase. TwinLLM asks for it every 14 days, so you don't forget it.",
   lockedMeanwhile: "Your data locked in the meantime. Unlock it and try again.",
   tookTooLong: "That took too long. Try again.",
   tooManyUnlockers: "There are already 10 entries. Remove one first.",

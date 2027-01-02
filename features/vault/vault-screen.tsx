@@ -11,6 +11,7 @@ import { HoldToSubmit } from "@/infrastructure/ui-kit/hold-to-submit";
 
 import { FingerprintOffer } from "./fingerprint-setup";
 import { UNLOCKER_COPY } from "./unlocker-copy";
+import { type PasskeyState, type TypeFirst } from "./unlocker-service";
 import { usePasskeySupport, useUnlockWithPasskey } from "./use-passkey";
 import { VAULT_COPY } from "./vault-copy";
 import {
@@ -156,12 +157,23 @@ const FingerprintUnlock = () => {
   );
 };
 
+/** Why the fingerprint button is missing today. */
+const TypeFirstNote = ({ why }: Readonly<{ why: TypeFirst }>) => {
+  const words = useCopy(UNLOCKER_COPY);
+  const locale = useLocale();
+  return (
+    <p className="text-sm leading-relaxed" lang={htmlLang(locale)}>
+      {words.refusals[why]}
+    </p>
+  );
+};
+
 export const VaultScreen = ({
   initialStep,
   headingLevel = 1,
   fromAnotherSite = false,
   passkeyAddress = false,
-  hasPasskey = false,
+  passkey = "none",
 }: Readonly<{
   initialStep: VaultStep;
   headingLevel?: 1 | 2;
@@ -169,8 +181,8 @@ export const VaultScreen = ({
   fromAnotherSite?: boolean;
   /** The page was opened at `localhost`, the one address a passkey works at. */
   passkeyAddress?: boolean;
-  /** A fingerprint unlock is set up for this vault. */
-  hasPasskey?: boolean;
+  /** Whether a fingerprint can open this vault now, or why the passphrase comes first. */
+  passkey?: PasskeyState;
 }>) => {
   const Heading = headingLevel === 2 ? "h2" : "h1";
   const [step, setStep] = useState<VaultStep>(initialStep);
@@ -184,7 +196,11 @@ export const VaultScreen = ({
   const [tries, setTries] = useState(0);
   const [recovered, setRecovered] = useState(false);
   const supported = usePasskeySupport(passkeyAddress);
-  const offerUnlock = step === "unlock" && hasPasskey && supported === true;
+  const offerUnlock = step === "unlock" && passkey === "ready" && supported === true;
+  const typeFirst =
+    step === "unlock" && (passkey === "restarted" || passkey === "two-weeks")
+      ? passkey
+      : null;
 
   useEffect(() => {
     // Once only: a page that is still locked after it keeps the form. React
@@ -292,6 +308,7 @@ export const VaultScreen = ({
             <Heading className="text-xl">{title}</Heading>
             <p className="text-muted-foreground text-sm leading-relaxed">{lead}</p>
             {offerUnlock ? <FingerprintUnlock /> : null}
+            {typeFirst === null ? null : <TypeFirstNote why={typeFirst} />}
             {step === "recover" ? (
               <Field
                 label={VAULT_COPY.codeLabel}

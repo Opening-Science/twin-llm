@@ -124,6 +124,7 @@ const recordSchema = z.object({
   recovery: wrappedSchema,
   retiring: z.array(retiringSchema).optional(),
   unlockers: unlockersSchema.optional(),
+  passphraseTypedAt: z.iso.datetime().optional().catch(undefined),
 });
 
 export type WrappedWith = Readonly<{ kdf: KdfParams } & WrappedKey>;
@@ -177,6 +178,11 @@ export type VaultRecord = Readonly<{
   recovery: WrappedWith;
   retiring?: readonly RetiringKey[];
   unlockers?: readonly Unlocker[];
+  /**
+   * When the passphrase was last typed, kept only while there are unlockers:
+   * they wait for it after a restart of the computer and every 14 days.
+   */
+  passphraseTypedAt?: string;
 }>;
 
 /** A stored record, or null when the text is not one. */

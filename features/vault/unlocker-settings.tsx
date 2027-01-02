@@ -14,7 +14,7 @@ import { Field } from "@/infrastructure/ui-kit/field";
 import { FingerprintSteps } from "./fingerprint-setup";
 import { refusalCodeOf, suggestedName, UNLOCKER_COPY } from "./unlocker-copy";
 import { type UnlockerView } from "./unlocker-service";
-import { useAddPasskey, usePasskeySupport } from "./use-passkey";
+import { useAddPasskey, useOrdinaryBrowser, usePasskeySupport } from "./use-passkey";
 
 /**
  * Settings · Fingerprint unlock: what opens this vault beside the passphrase,
@@ -159,6 +159,7 @@ export const UnlockerSettings = ({
   const locale = useLocale();
   const router = useRouter();
   const supported = usePasskeySupport(addressWorks);
+  const ordinaryBrowser = useOrdinaryBrowser();
   const refresh = () => router.refresh();
   return (
     <section
@@ -183,7 +184,9 @@ export const UnlockerSettings = ({
       </Card>
       <div className="mt-3">
         {!addressWorks ? (
-          <p className="text-muted-foreground text-sm">{words.wrongAddress}</p>
+          ordinaryBrowser ? (
+            <p className="text-muted-foreground text-sm">{words.wrongAddress}</p>
+          ) : null
         ) : supported === false ? (
           <p className="text-muted-foreground text-sm">{words.unsupported}</p>
         ) : supported ? (

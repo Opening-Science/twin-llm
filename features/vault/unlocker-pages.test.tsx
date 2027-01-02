@@ -12,6 +12,7 @@ import {
   suggestedName,
   UNLOCKER_COPY,
 } from "./unlocker-copy";
+import { VaultScreen } from "./vault-screen";
 import { stepAfterCode } from "./vault-screen-model";
 
 void mock.module("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -39,7 +40,7 @@ describe("the page after the recovery code", () => {
     const html = render("en", offer());
     expect(html).toContain("Not now");
     expect(html).toContain("Your passphrase and recovery code still work.");
-    expect(html).toContain("opens nothing without the key file on this computer");
+    expect(html).toContain("opens nothing without a file on this computer");
     expect(html).not.toContain("the recovery code removed it");
     expect(render("en", offer(true))).toContain("the recovery code removed it");
   });
@@ -57,6 +58,23 @@ describe("the page after the recovery code", () => {
   });
 });
 
+describe("the lock page", () => {
+  const page = (passkey: "ready" | "restarted" | "two-weeks") =>
+    createElement(VaultScreen, { initialStep: "unlock", passkeyAddress: true, passkey });
+
+  test("says why the passphrase comes first, in the chosen language", () => {
+    expect(render("en", page("restarted"))).toContain("This computer has restarted.");
+    expect(render("en", page("two-weeks"))).toContain("every 14 days");
+    expect(render("de", page("restarted"))).toContain("wurde neu gestartet");
+  });
+
+  test("before the browser has answered, only the passphrase is offered", () => {
+    const html = render("en", page("ready"));
+    expect(html).toContain('name="passphrase"');
+    expect(html).not.toContain("Unlock with your fingerprint");
+  });
+});
+
 describe("the Settings section", () => {
   const section = (
     addressWorks: boolean,
@@ -70,9 +88,8 @@ describe("the Settings section", () => {
     expect(html).toContain("2 Jan 2027");
   });
 
-  test("at another address it says where it works and offers no setup", () => {
+  test("at another address it offers no setup", () => {
     const html = render("en", section(false, []));
-    expect(html).toContain("http://localhost");
     expect(html).toContain("Not set up.");
     expect(html).not.toContain("<button");
   });

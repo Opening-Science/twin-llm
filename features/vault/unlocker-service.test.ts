@@ -28,8 +28,11 @@ import {
   beginPasskeyUnlock,
   cleanName,
   listUnlockers,
+  passkeyState,
   removeUnlocker,
+  TYPE_AGAIN_MS,
   TYPED_WITHIN_MS,
+  typeFirst,
   type UnlockerDeps,
   unlockWithDevice,
   unlockWithPasskey,
@@ -52,6 +55,7 @@ const harness = (options: Readonly<{ auditFails?: VaultAuditEvent }> = {}) => {
   let at = 1_000_000;
   let stored: string | null = null;
   let tokens = 0;
+  let booted = 0;
   const rows: string[] = [];
   const sessions = createVaultSessions(() => at);
   const record = (): VaultRecord => {
@@ -78,6 +82,7 @@ const harness = (options: Readonly<{ auditFails?: VaultAuditEvent }> = {}) => {
     challenges: createVaultChallenges(() => at),
     idleMs: IDLE,
     port: PORT,
+    bootedAt: () => new Date(booted),
   };
   return {
     deps,
@@ -87,6 +92,12 @@ const harness = (options: Readonly<{ auditFails?: VaultAuditEvent }> = {}) => {
     write,
     advance: (ms: number) => {
       at += ms;
+    },
+    restart: () => {
+      sessions.lock(ACTOR);
+      at += 1_000;
+      booted = at;
+      at += 1_000;
     },
   };
 };
@@ -146,7 +157,53 @@ describe("unlocking with a passkey", () => {
     expect(h.rows).toEqual(["setup 0", "passkeyAdded 0", "unlockPasskey 0", "unlock 0"]);
   });
 
-  test("a wrong PRF output opens nothing, is counted, and slows the next try", async () => {
+  test("after a restart of the computer the passphrase comes first, then the finger works again", async () => {
+    const { h } = await setUp();
+    const { passkey } = await withPasskey(h);
+    const early = await ask(h);
+    h.restart();
+    expect(await passkeyState(h.deps, ACTOR)).toBe("restarted");
+    const refusal = { status: 401, code: "restarted" };
+    expect(await beginPasskeyUnlock(h.deps, ACTOR)).toMatchObject(refusal);
+    // A challenge given out before does not get around it, and nothing is counted.
+    const answer = passkey.get(early.challenge, early.prfInput);
+    expect(await unlockWithPasskey(h.deps, ACTOR, answer, ORIGIN)).toMatchObject(refusal);
+    expect(h.rows).not.toContain("unlockPasskeyRefused 1");
+    expect((await unlockVault(h.deps, ACTOR, PASSPHRASE)).kind).toBe("opened");
+    h.sessions.lock(ACTOR);
+    expect(await passkeyState(h.deps, ACTOR)).toBe("ready");
+    expect((await ask(h)).kind).toBe("ask");
+  });
+
+  test("every 14 days the passphrase is asked for; opening with a finger does not put it off", async () => {
+    const { h } = await setUp();
+    const { passkey } = await withPasskey(h);
+    h.advance(TYPE_AGAIN_MS - 60_000);
+    const asked = await ask(h);
+    const answer = passkey.get(asked.challenge, asked.prfInput);
+    expect((await unlockWithPasskey(h.deps, ACTOR, answer, ORIGIN)).kind).toBe("opened");
+    h.sessions.lock(ACTOR);
+    h.advance(60_000);
+    expect(await beginPasskeyUnlock(h.deps, ACTOR)).toMatchObject({
+      status: 401,
+      code: "two-weeks",
+    });
+  });
+
+  test("no noted time, or one still to come, asks for the passphrase", async () => {
+    const { h } = await setUp();
+    await withPasskey(h);
+    const record = h.record();
+    const when = (passphraseTypedAt: string | undefined) =>
+      typeFirst({ ...record, passphraseTypedAt }, new Date(5_000), new Date(0));
+    expect(when(undefined)).toBe("two-weeks");
+    expect(when(new Date(6_000).toISOString())).toBe("two-weeks");
+    expect(when(new Date(4_000).toISOString())).toBe(null);
+    // Nothing is noted for someone without an unlocker.
+    expect((await setUp()).h.record().passphraseTypedAt).toBeUndefined();
+  });
+
+  test("a wrong PRF output opens nothing, is counted, and slows the next finger only", async () => {
     const { h } = await setUp();
     const { passkey } = await withPasskey(h);
     h.sessions.lock(ACTOR);
@@ -159,9 +216,9 @@ describe("unlocking with a passkey", () => {
     });
     expect(h.sessions.isOpen(ACTOR, IDLE)).toBe(false);
     expect(h.rows.at(-1)).toBe("unlockPasskeyRefused 1");
-    // The passphrase waits too: one count for every way in.
-    expect(await unlockVault(h.deps, ACTOR, PASSPHRASE)).toMatchObject({ status: 429 });
     expect(await beginPasskeyUnlock(h.deps, ACTOR)).toMatchObject({ status: 429 });
+    // A broken entry never makes the person wait for their own passphrase.
+    expect((await unlockVault(h.deps, ACTOR, PASSPHRASE)).kind).toBe("opened");
   });
 
   test("another passkey's signature with the right PRF output opens nothing", async () => {
@@ -264,6 +321,21 @@ describe("adding and removing", () => {
     });
   });
 
+  test("locked and opened by a finger in between: the older permission to add is gone", async () => {
+    const { h } = await setUp();
+    const { passkey } = await withPasskey(h);
+    const ready = await begin(h, "passkey");
+    h.sessions.lock(ACTOR);
+    const asked = await ask(h);
+    const answer = passkey.get(asked.challenge, asked.prfInput);
+    await unlockWithPasskey(h.deps, ACTOR, answer, ORIGIN);
+    const made = syntheticPasskey().create(ready.challenge, ready.prfInput ?? "");
+    expect(
+      await addPasskey(h.deps, ACTOR, { name: "Mac", ...made }, ORIGIN),
+    ).toMatchObject({ status: 401, code: "passphrase-needed" });
+    expect(h.record().unlockers).toHaveLength(1);
+  });
+
   test("nothing is saved once the vault has locked, or when the row cannot be written", async () => {
     const { h } = await setUp();
     const passkey = syntheticPasskey();
@@ -322,6 +394,7 @@ describe("adding and removing", () => {
     expect((await unlockWithPasskey(h.deps, ACTOR, answer, ORIGIN)).kind).toBe("opened");
     expect(await removeUnlocker(h.deps, ACTOR, second.id)).toEqual({ kind: "removed" });
     expect(h.record().unlockers).toBeUndefined();
+    expect(h.record().passphraseTypedAt).toBeUndefined();
     expect(await beginPasskeyUnlock(h.deps, ACTOR)).toMatchObject({ code: "none" });
   });
 
@@ -459,6 +532,31 @@ describe("unlocking from an app on this computer", () => {
     );
     expect(await unlock(h, id, second, strange)).toMatchObject({ code: "not-opened" });
     expect(h.sessions.isOpen(ACTOR, IDLE)).toBe(false);
+  });
+
+  test("after a restart the app is told so, before and after its finger", async () => {
+    const { h } = await setUp();
+    const { id, channelKey } = await withDevice(h);
+    const challenge = await askDevice(h, id);
+    h.restart();
+    const refusal = { status: 401, code: "restarted" };
+    expect(await beginDeviceUnlock(h.deps, ACTOR, id)).toMatchObject(refusal);
+    const context = { id, challenge, port: PORT };
+    const sealed = sealForDevice(channelKey, context, "to-server", SECRET);
+    expect(await unlock(h, id, challenge, sealed)).toMatchObject(refusal);
+  });
+
+  test("rubbish from a program slows neither the passphrase nor the finger", async () => {
+    const { h } = await setUp();
+    await withPasskey(h);
+    const { id } = await withDevice(h);
+    h.sessions.lock(ACTOR);
+    const challenge = await askDevice(h, id);
+    const rubbish = { iv: "AAAA", data: "AAAA" };
+    expect(await unlock(h, id, challenge, rubbish)).toMatchObject({ code: "not-opened" });
+    expect(await beginDeviceUnlock(h.deps, ACTOR, id)).toMatchObject({ status: 429 });
+    expect((await ask(h)).kind).toBe("ask");
+    expect((await unlockVault(h.deps, ACTOR, PASSPHRASE)).kind).toBe("opened");
   });
 
   test("a passkey entry is not an app, and a removed app is gone", async () => {

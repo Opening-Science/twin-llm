@@ -307,10 +307,17 @@ Argon2id against the RFC 9106 vector and scrypt against the RFC 7914 vector.
     unlock token comes back sealed the same way
     (`infrastructure/vault-device-channel.ts`). So a program that only took the port can
     neither read them nor answer. The sealing names the port. The app must call `127.0.0.1`,
-    not `localhost`, and send the cookie only after the answer opened.
+    not `localhost`, and send the cookie only after the answer opened. This relies on the
+    server listening on `127.0.0.1` itself, as `dev`, `start` and the apps' launchers do.
   - _Adding_ needs an open vault and the passphrase typed within the last five minutes, so
     whoever finds the page open cannot add their own finger. _Recovery and rotation_ remove
     every entry, because neither has the entries' secrets.
+  - _The passphrase again._ After a restart of the computer, and when the passphrase was
+    last typed 14 days ago or more, no entry opens the vault: the server answers 401 with
+    `restarted` or `two-weeks`. The file notes when the passphrase was last typed
+    (`passphraseTypedAt`), only while there are entries. A missing or future time counts as
+    too long ago. A program running as the owner could edit that note; the rule is there so
+    the passphrase is not forgotten, and the keys do not depend on it.
   - _Where a fingerprint works._ Only at `http://localhost:<port>`: browsers bind a passkey
     to a name and refuse an address in numbers. At `127.0.0.1` or any other address it is
     not offered, and the routes answer 404. A browser without PRF gets the passphrase form.
@@ -320,9 +327,10 @@ Argon2id against the RFC 9106 vector and scrypt against the RFC 7914 vector.
     person's other devices. That is a key, never health data. It opens nothing without this
     computer's key file. Someone with both the synced passkey and a copy of the key file can
     open the data key without the passphrase.
-  - _Who is "verified"._ The browser may accept the computer's password instead of a finger.
-    Anyone who knows that password may be able to use the passkey, and the setup page says
-    so.
+  - _Who is "verified"._ The browser may accept any finger set up for the computer account,
+    or the computer's password or PIN. Those people may be able to use the passkey, and the
+    setup page says so. The Mac app's Touch ID is stricter: its key accepts a finger only,
+    and stops working when the fingers change.
   - _A lost device._ The passkey on it opens nothing by itself. To be sure, remove the entry
     in Settings and delete the passkey in the password manager.
   - _A removed entry._ It no longer opens this key file. An older backup copy of the file
@@ -355,7 +363,9 @@ tool name, because the chain keeps args only as a hash: `vault.setup`, `vault.un
 `vault.lock.idle`, `vault.recovery_used`, `vault.recovery.refused`, and for the extra
 unlockers `vault.unlock.passkey`, `vault.unlock.device` (each also `.refused`),
 `vault.passkey.added`, `vault.passkey.removed`, `vault.device.added` and
-`vault.device.removed`. All wrong tries share one wait. A restart leaves the
+`vault.device.removed`. Wrong tries wait as above, but each kind of unlocker is counted
+apart from the passphrase: its secret is 32 random bytes, and a broken entry must not make
+the person wait for their own passphrase. A restart leaves the
 vault locked and writes nothing.
 
 **Failure behaviour.** Fail closed: no keys, no personal read or write. If the unlock audit

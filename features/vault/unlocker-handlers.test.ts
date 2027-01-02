@@ -37,6 +37,7 @@ const harness = (mode: "synthetic" | "personal" = "personal") => {
     challenges,
     idleMs: 15 * 60_000,
     port: 3000,
+    bootedAt: () => new Date(0),
   });
   const deps: VaultHandlerDeps = {
     dataMode: () => mode,

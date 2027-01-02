@@ -6,7 +6,7 @@ import { type ReactNode } from "react";
 import { vaultDecisionForPage } from "@/infrastructure/vault-runtime";
 
 import { isPasskeyHost } from "./unlocker-handlers";
-import { hasPasskey } from "./vault-ports";
+import { myPasskeyState } from "./vault-ports";
 import { VaultScreen } from "./vault-screen";
 import { arrivedFromAnotherSite, firstStep } from "./vault-screen-model";
 
@@ -30,7 +30,7 @@ export const lockedScreen = async ({
       headingLevel={headingLevel}
       fromAnotherSite={arrivedFromAnotherSite(sent.get("sec-fetch-site"))}
       passkeyAddress={passkeyAddress}
-      hasPasskey={passkeyAddress && step === "unlock" && (await hasPasskey())}
+      passkey={passkeyAddress && step === "unlock" ? await myPasskeyState() : "none"}
     />
   );
 };

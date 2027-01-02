@@ -1,5 +1,7 @@
 import "server-only";
 
+import { uptime } from "node:os";
+
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { isAuthDisabled, listeningPort, vaultEnv } from "@/infrastructure/env";
 import { vaultChallenges } from "@/infrastructure/vault-challenges";
@@ -14,7 +16,13 @@ import {
 import { vaultSessions } from "@/infrastructure/vault-session";
 
 import { createUnlockerHandlers } from "./unlocker-handlers";
-import { listUnlockers, type UnlockerDeps, type UnlockerView } from "./unlocker-service";
+import {
+  listUnlockers,
+  passkeyState,
+  type PasskeyState,
+  type UnlockerDeps,
+  type UnlockerView,
+} from "./unlocker-service";
 import { createVaultHandlers, type VaultHandlerDeps } from "./vault-handlers";
 import { type VaultServiceDeps } from "./vault-service";
 
@@ -50,6 +58,7 @@ const unlockerDeps = (): UnlockerDeps => ({
   challenges: vaultChallenges(),
   idleMs: vaultEnv().idleLockMs,
   port: listeningPort(),
+  bootedAt: () => new Date(Date.now() - uptime() * 1000),
 });
 
 /** The extra unlockers: a passkey in the browser, or an app on this computer. */
@@ -66,6 +75,10 @@ export const myUnlockers = async (): Promise<readonly UnlockerView[]> => {
   return "kind" in found ? [] : found;
 };
 
-/** Whether the lock screen has a fingerprint unlock to offer; it learns nothing else. */
-export const hasPasskey = async (): Promise<boolean> =>
-  (await myUnlockers()).some((entry) => entry.kind === "passkey");
+/** What the lock page may say about the fingerprint; it learns nothing else. */
+export const myPasskeyState = async (): Promise<PasskeyState> => {
+  const actorId = await resolveActorId();
+  return actorId === null || vaultEnv().dataMode !== "personal"
+    ? "none"
+    : passkeyState(unlockerDeps(), actorId);
+};

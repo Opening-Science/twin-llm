@@ -37,6 +37,7 @@ import { type RawKey, type VaultKeys } from "@/infrastructure/vault-session";
 
 import { VAULT_COPY } from "./vault-copy";
 import {
+  failureKey,
   oneAtATime,
   type Opened,
   type OpenedKeys,
@@ -59,10 +60,15 @@ import {
  *
  * Adding one needs an open vault and the passphrase typed within the last
  * five minutes, so whoever finds the page open cannot add their own finger.
- * Wrong answers share the passphrase's wait, and every step writes its row.
+ * Wrong answers wait as a wrong passphrase does, counted apart from it, and
+ * every step writes its row. After a restart of the computer, and every 14
+ * days, only the passphrase opens the vault.
  */
 
 export const TYPED_WITHIN_MS = 5 * 60_000;
+
+/** After this long without the passphrase, it is asked for once, so it is not forgotten. */
+export const TYPE_AGAIN_MS = 14 * 24 * 60 * 60_000;
 
 export type UnlockerDeps = VaultServiceDeps &
   Readonly<{
@@ -70,6 +76,8 @@ export type UnlockerDeps = VaultServiceDeps &
     idleMs: number;
     /** The port this server listens on, or null when it is not known. */
     port: number | null;
+    /** When this computer started. */
+    bootedAt: () => Date;
   }>;
 
 export type UnlockerView = Readonly<{
@@ -87,6 +95,43 @@ const viewOf = ({ id, kind, name, createdAt }: Unlocker): UnlockerView => ({
 });
 
 const unlockersOf = (record: VaultRecord): readonly Unlocker[] => record.unlockers ?? [];
+
+export type TypeFirst = "restarted" | "two-weeks";
+
+/** Why the passphrase has to be typed before an unlocker works, or null when it has been. */
+export const typeFirst = (
+  record: VaultRecord,
+  now: Date,
+  bootedAt: Date,
+): TypeFirst | null => {
+  const typed = Date.parse(record.passphraseTypedAt ?? "");
+  // Nothing noted, or a time still to come (a changed clock): ask.
+  if (Number.isNaN(typed) || typed > now.getTime()) return "two-weeks";
+  if (typed < bootedAt.getTime()) return "restarted";
+  return now.getTime() - typed >= TYPE_AGAIN_MS ? "two-weeks" : null;
+};
+
+const typeFirstRefusal = (deps: UnlockerDeps, record: VaultRecord): Refused | null => {
+  const why = typeFirst(record, deps.now(), deps.bootedAt());
+  if (why === null) return null;
+  return refused(
+    401,
+    why === "restarted" ? VAULT_COPY.restarted : VAULT_COPY.twoWeeks,
+    why,
+  );
+};
+
+/** What the lock page shows for the fingerprint: nothing, its button, or why to type first. */
+export type PasskeyState = "none" | "ready" | TypeFirst;
+
+export const passkeyState = async (
+  deps: UnlockerDeps,
+  actorId: string,
+): Promise<PasskeyState> => {
+  const record = await readFound(deps, actorId);
+  if ("kind" in record || passkeysOf(record).length === 0) return "none";
+  return typeFirst(record, deps.now(), deps.bootedAt()) ?? "ready";
+};
 
 const passkeysOf = (record: VaultRecord): readonly PasskeyUnlocker[] =>
   unlockersOf(record).filter((entry) => entry.kind === "passkey");
@@ -225,7 +270,8 @@ export const beginAddUnlocker = async (
       const problem = await confirmPassphrase(deps, actorId, record, passphrase);
       if (problem !== null) return problem;
     }
-    if (!deps.sessions.typedWithin(actorId, TYPED_WITHIN_MS)) {
+    const typedAt = deps.sessions.typedAt(actorId);
+    if (typedAt === null || deps.now().getTime() - typedAt >= TYPED_WITHIN_MS) {
       return refused(401, VAULT_COPY.passphraseNeeded, "passphrase-needed");
     }
     if (unlockersOf(record).length >= MAX_UNLOCKERS) {
@@ -258,6 +304,11 @@ const addEntry = async (
   if (open === null || open.keyId !== record.keyId) {
     return refused(423, VAULT_COPY.lockedMeanwhile, "locked");
   }
+  // Locked and opened by a fingerprint since the challenge was given out.
+  const typedAt = deps.sessions.typedAt(actorId);
+  if (typedAt === null) {
+    return refused(401, VAULT_COPY.passphraseNeeded, "passphrase-needed");
+  }
   if (unlockersOf(record).length >= MAX_UNLOCKERS) {
     return refused(409, VAULT_COPY.tooManyUnlockers, "too-many");
   }
@@ -279,6 +330,7 @@ const addEntry = async (
       ...record,
       updatedAt: at,
       unlockers: [...unlockersOf(record), added],
+      passphraseTypedAt: new Date(typedAt).toISOString(),
     });
     return viewOf(added);
   } catch {
@@ -395,7 +447,7 @@ export const removeUnlocker = async (
     if ("kind" in record) return record;
     const entry = unlockersOf(record).find((found) => found.id === id);
     if (entry === undefined) return refused(404, VAULT_COPY.noUnlocker, "none");
-    const { unlockers: _all, ...rest } = record;
+    const { unlockers: _all, passphraseTypedAt, ...rest } = record;
     const left = unlockersOf(record).filter((found) => found.id !== id);
     try {
       await deps.audit(
@@ -405,7 +457,7 @@ export const removeUnlocker = async (
       await deps.write(actorId, {
         ...rest,
         updatedAt: deps.now().toISOString(),
-        ...(left.length > 0 ? { unlockers: left } : {}),
+        ...(left.length > 0 ? { unlockers: left, passphraseTypedAt } : {}),
       });
     } catch {
       return refused(503, VAULT_COPY.unlockerNotRemoved, "failed");
@@ -420,7 +472,9 @@ const openAndRecord = async (
   keys: OpenedKeys,
   event: "unlockPasskey" | "unlockDevice",
 ): Promise<Opened | Refused> => {
-  deps.sessions.clearFailures(actorId);
+  deps.sessions.clearFailures(
+    failureKey(actorId, event === "unlockPasskey" ? "passkey" : "device"),
+  );
   const token = openSession(deps, actorId, keys, false);
   try {
     await deps.audit(actorId, event);
@@ -443,13 +497,15 @@ export const beginPasskeyUnlock = async (
   deps: UnlockerDeps,
   actorId: string,
 ): Promise<PasskeyAsk | Refused> => {
-  const wait = tooSoon(deps, actorId);
+  const wait = tooSoon(deps, actorId, "passkey");
   if (wait !== null) return wait;
   const record = await readFound(deps, actorId);
   if ("kind" in record) return record;
   const passkeys = passkeysOf(record);
   const prfInput = passkeys[0]?.prfInput;
   if (prfInput === undefined) return refused(404, VAULT_COPY.noUnlocker, "none");
+  const first = typeFirstRefusal(deps, record);
+  if (first !== null) return first;
   return {
     kind: "ask",
     challenge: deps.challenges.issue(actorId, "use-passkey"),
@@ -467,10 +523,12 @@ export const unlockWithPasskey = async (
   origin: string,
 ): Promise<Opened | Refused> =>
   oneAtATime<Opened>(deps, actorId, async () => {
-    const wait = tooSoon(deps, actorId);
+    const wait = tooSoon(deps, actorId, "passkey");
     if (wait !== null) return wait;
     const record = await readFound(deps, actorId);
     if ("kind" in record) return record;
+    const first = typeFirstRefusal(deps, record);
+    if (first !== null) return first;
     const challenge = challengeOfAnswer(input, origin);
     if (
       challenge === null ||
@@ -494,6 +552,7 @@ export const unlockWithPasskey = async (
           "unlockPasskeyRefused",
           VAULT_COPY.passkeyDidNotOpen,
           "not-opened",
+          "passkey",
         )
       : openAndRecord(deps, actorId, keys, "unlockPasskey");
   });
@@ -503,16 +562,20 @@ export const beginDeviceUnlock = async (
   actorId: string,
   id: string,
 ): Promise<Readonly<{ kind: "ask"; challenge: string }> | Refused> => {
-  const wait = tooSoon(deps, actorId);
+  const wait = tooSoon(deps, actorId, "device");
   if (wait !== null) return wait;
   const record = await readFound(deps, actorId);
   if ("kind" in record) return record;
   const known = unlockersOf(record).some(
     (entry) => entry.kind === "device" && entry.id === id,
   );
-  return known
-    ? { kind: "ask", challenge: deps.challenges.issue(actorId, "use-device") }
-    : refused(404, VAULT_COPY.noUnlocker, "none");
+  if (!known) return refused(404, VAULT_COPY.noUnlocker, "none");
+  return (
+    typeFirstRefusal(deps, record) ?? {
+      kind: "ask",
+      challenge: deps.challenges.issue(actorId, "use-device"),
+    }
+  );
 };
 
 /** Opens with an app's sealed secret; the token goes back sealed, never as a cookie header. */
@@ -522,11 +585,13 @@ export const unlockWithDevice = async (
   input: Readonly<{ id: string; challenge: string; sealed: Sealed }>,
 ): Promise<Readonly<{ kind: "sealed"; sealed: Sealed }> | Refused> =>
   oneAtATime<Readonly<{ kind: "sealed"; sealed: Sealed }>>(deps, actorId, async () => {
-    const wait = tooSoon(deps, actorId);
+    const wait = tooSoon(deps, actorId, "device");
     if (wait !== null) return wait;
     if (deps.port === null) return refused(503, VAULT_COPY.failed, "failed");
     const record = await readFound(deps, actorId);
     if ("kind" in record) return record;
+    const first = typeFirstRefusal(deps, record);
+    if (first !== null) return first;
     if (deps.challenges.take(actorId, "use-device", input.challenge) === null) {
       return refused(400, VAULT_COPY.tookTooLong, "expired");
     }
@@ -550,6 +615,7 @@ export const unlockWithDevice = async (
         "unlockDeviceRefused",
         VAULT_COPY.deviceDidNotOpen,
         "not-opened",
+        "device",
       );
     }
     const opened = await openAndRecord(deps, actorId, keys, "unlockDevice");

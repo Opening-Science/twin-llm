@@ -150,6 +150,8 @@ export const askPasskey = async (
         allowCredentials: ask.credentialIds.map((id) => ({
           type: "public-key",
           id: bytesOf(id),
+          // This computer only: no QR code for a phone that has the synced passkey.
+          transports: ["internal"],
         })),
         userVerification: "required",
         timeout: TIMEOUT_MS,
@@ -174,6 +176,10 @@ export const askPasskey = async (
     return stoppedBy(error);
   }
 };
+
+/** An app's own window (WebKit without "Safari/"): it cannot be told to open another address. */
+export const insideAnApp = (userAgent: string): boolean =>
+  /AppleWebKit\//.test(userAgent) && !/(Safari|Chrome)\//.test(userAgent);
 
 /**
  * Whether to offer it at all. Browsers that can say they lack PRF are not

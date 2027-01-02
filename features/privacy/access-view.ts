@@ -151,7 +151,7 @@ const WITH_PASSPHRASE = "Whoever entered the passphrase";
 const WITH_RECOVERY_CODE = "Whoever entered the recovery code";
 /** The browser may ask for the computer's password instead of a finger. */
 const WITH_FINGERPRINT =
-  "Whoever confirmed with a fingerprint or this computer's password";
+  "Whoever confirmed on this computer, by fingerprint, face, password or PIN";
 const WITH_APP = "An app on this computer that you allowed";
 
 /**
@@ -203,8 +203,11 @@ const VAULT: Readonly<Record<string, Readonly<{ who: string; what: string }>>> =
   "vault.unlock.device": { who: WITH_APP, what: "Unlocked" },
   "vault.passkey.added": { who: PERSON, what: "Fingerprint unlock added" },
   "vault.passkey.removed": { who: PERSON, what: "Fingerprint unlock removed" },
-  "vault.device.added": { who: PERSON, what: "Unlocking from an app added" },
-  "vault.device.removed": { who: PERSON, what: "Unlocking from an app removed" },
+  "vault.device.added": { who: PERSON, what: "App allowed to unlock your data" },
+  "vault.device.removed": {
+    who: PERSON,
+    what: "App no longer allowed to unlock your data",
+  },
 };
 
 const REFUSED_UNLOCK: Readonly<Record<string, string>> = {

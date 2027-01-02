@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { useCopy } from "@/infrastructure/locale/locale-provider";
 
 import {
   askPasskey,
   createPasskey,
+  insideAnApp,
   type CreatedPasskey,
   passkeysSupported,
   textOf,
@@ -58,6 +59,16 @@ export const usePasskeySupport = (wanted: boolean): boolean | null => {
   }, [wanted]);
   return wanted ? supported : false;
 };
+
+const NEVER_CHANGES = () => () => undefined;
+
+/** True once the browser says this is an ordinary browser window, not an app's. */
+export const useOrdinaryBrowser = (): boolean =>
+  useSyncExternalStore(
+    NEVER_CHANGES,
+    () => !insideAnApp(navigator.userAgent),
+    () => false,
+  );
 
 type Half = Readonly<{ passkey: CreatedPasskey; prfInput: string; name: string }>;
 
@@ -152,7 +163,7 @@ export const useAddPasskey = (onAdded: () => void) => {
         case "unsupported":
           return stop(words.unsupported);
         case "cancelled":
-          return stop(words.cancelled);
+          return stop(words.notSetUp);
       }
     });
 
