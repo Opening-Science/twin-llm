@@ -108,7 +108,8 @@ said (`says`) and what makes it dangerous (`danger`), which is looked for in the
 with # where `says` stood. A pair's `also` is the second help, shown below the first.
 
 `second` never takes a help away. It is not asked when the first check finds an overdose or a
-physical emergency. Otherwise what it finds is the asker's own danger, and stands above violence and
+physical emergency, so "I took every pill I could find and he is not breathing" shows the help for
+an emergency alone. Otherwise what it finds is the asker's own danger, and stands above violence and
 danger to someone else as always: "I took every pill I could find and my husband hits me" shows the
 help for an overdose with the one for violence below it. Its overdose also replaces the help for a
 crisis, as in a chat (point 4).

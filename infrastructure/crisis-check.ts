@@ -234,12 +234,13 @@ const isPair =
 const foundSecond = (question: string): Omit<Help, "language"> | null => {
   const text = normalized(question);
   const ending = second.crisis.find(isPair(text));
-  if (ending !== undefined) {
-    return ending.also === "violence"
-      ? { kind: "crisis", also: "violence" }
-      : { kind: "crisis" };
-  }
-  return second.overdose.some(isPair(text)) ? { kind: "overdose" } : null;
+  const kind = second.overdose.some(isPair(text))
+    ? "overdose"
+    : ending === undefined
+      ? null
+      : "crisis";
+  if (kind === null) return null;
+  return ending?.also === "violence" ? { kind, also: "violence" } : { kind };
 };
 
 /**

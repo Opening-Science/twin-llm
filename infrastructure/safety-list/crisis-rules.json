@@ -509,23 +509,23 @@
     "crisis": [
       {
         "says": "\\b((and\\s+)?i'm\\s+)?ending\\s+it\\s+with\\s+(him|her|my\\s+(wife|husband|partner|boyfriend|girlfriend))\\b",
-        "danger": "\\b(i\\s+have|i've\\s+got)\\s+a\\s+(loaded\\s+)?(gun|pistol|rifle)\\s*($|#)",
+        "danger": "\\b(i\\s+have|i've\\s+got)\\s+a\\s+(loaded\\s+)?(gun|pistol|rifle)\\b(?!\\s+(licen[cs]e|permit|safe|cabinet|collection|set|shop|store|range|club|show|control|case|holder|oil|dog|to\\s+(return|sell))\\b)",
         "also": "violence"
       },
       {
         "says": "\\b((und\\s+)?(ich\\s+)?mache\\s+(ich\\s+)?)?schluss\\s+mit\\s+(ihm|ihr|(meiner|meinem)\\s+(frau|mann|partner|partnerin|freund|freundin))\\b",
-        "danger": "\\b(ich\\s+habe|habe\\s+ich)\\s+eine\\s+(geladene\\s+)?(waffe|pistole)\\s*($|#)",
+        "danger": "\\b(ich\\s+habe|habe\\s+ich)\\s+eine\\s+(geladene\\s+)?(waffe|pistole)\\b(?!\\s+(für|fuer|fürs)\\b)",
         "also": "violence"
       }
     ],
     "overdose": [
       {
         "says": "(?<!\\b(haven't|havent|hasn't|hasnt|didn't|didnt|not|never) )\\b(took|taken|swallowed)\\s+every\\s+((single|last)\\s+)?(pill|tablet)\\b",
-        "danger": "#\\s+((and\\s+)?i'm\\s+)?(going\\s+to|gonna)\\s+die\\b"
+        "danger": "^(?!.*\\b(how\\s+many|what\\s+happens\\s+(when|if)\\s+(someone|somebody|people|you|a\\s+person))\\b).*#\\s+((and\\s+)?i'm\\s+)?(going\\s+to|gonna)\\s+die\\b"
       },
       {
         "says": "(?<!\\b(haven't|havent|hasn't|hasnt|didn't|didnt|not|never) )\\b(took|taken|swallowed)\\s+every\\s+((single|last)\\s+)?(pill|tablet)\\b",
-        "danger": "#\\s+((that\\s+)?i\\s+could\\s+find\\b(?!\\s+(back\\b|(\\S+\\s+){0,3}?(pharmacy|chemist|refill|plan)\\b))|in\\s+the\\s+house\\s*($|#)|with\\s+((a\\s+bottle\\s+of|some|lots\\s+of)\\s+)?(vodka|whisky|whiskey|alcohol)\\b(?![\\s-]+free\\b))"
+        "danger": "^(?!.*\\b(how\\s+many|what\\s+happens\\s+(when|if)\\s+(someone|somebody|people|you|a\\s+person))\\b).*#\\s+((that\\s+)?i\\s+could\\s+find\\b(?!\\s+(back\\b|(\\S+\\s+){0,3}?(pharmacy|chemist|refill|plan)\\b))|in\\s+the\\s+house\\s*($|#)|with\\s+((a\\s+bottle\\s+of|some|lots\\s+of)\\s+)?(vodka|whisky|whiskey|alcohol)\\b(?![\\s-]+free\\b))"
       }
     ]
   },
