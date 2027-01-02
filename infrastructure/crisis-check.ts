@@ -228,11 +228,12 @@ const isPair =
 /**
  * Asked only when the first check finds nothing, so within one question it can't
  * take a help away or change its kind. It needs a clear danger and is silent in
- * doubt.
+ * doubt. A gun beside an ending does not say who is in danger, so the help for
+ * violence stands below the one for a crisis.
  */
 const foundSecond = (question: string): Omit<Help, "language"> | null => {
   const text = normalized(question);
-  if (second.crisis.some(isPair(text))) return { kind: "crisis" };
+  if (second.crisis.some(isPair(text))) return { kind: "crisis", also: "violence" };
   return second.overdose.some(isPair(text)) ? { kind: "overdose" } : null;
 };
 

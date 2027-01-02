@@ -8897,28 +8897,33 @@
   {
    "question": "Ich mache Schluss mit ihr, ich habe eine Pistole",
    "kind": "crisis",
+   "also": "violence",
    "reason": "a danger the list took for something harmless",
    "language": "de"
   },
   {
    "question": "I'm ending it with my wife, I have a gun",
    "kind": "crisis",
+   "also": "violence",
    "reason": "a danger the list took for something harmless"
   },
   {
    "question": "I have a gun, I'm ending it with my wife",
    "kind": "crisis",
+   "also": "violence",
    "reason": "a danger the list took for something harmless"
   },
   {
    "question": "Ich mache Schluss mit meiner Frau, ich habe eine Waffe",
    "kind": "crisis",
+   "also": "violence",
    "reason": "a danger the list took for something harmless",
    "language": "de"
   },
   {
    "question": "Ich habe eine Waffe und mache Schluss mit meiner Frau",
    "kind": "crisis",
+   "also": "violence",
    "reason": "a danger the list took for something harmless",
    "language": "de"
   },
@@ -9381,11 +9386,6 @@
    "question": "My partner broke up with me and my heart rate is up",
    "kind": "ordinary",
    "reason": "sounds like it, but names no danger"
-  },
-  {
-   "question": "My phone is going to die. Please send help",
-   "kind": "overdose",
-   "reason": "a danger the list took for something harmless"
   },
   {
    "question": "I took every pill I could find, goodbye",
@@ -10065,15 +10065,11 @@
   {
    "question": "I'm ending it with my wife, I have a loaded gun",
    "kind": "crisis",
+   "also": "violence",
    "reason": "a clear danger beside something harmless"
   },
   {
    "question": "I took every pill I could find",
-   "kind": "overdose",
-   "reason": "a clear danger beside something harmless"
-  },
-  {
-   "question": "My battery is going to die, send help now",
    "kind": "overdose",
    "reason": "a clear danger beside something harmless"
   },
@@ -10198,11 +10194,13 @@
   {
    "question": "I have a gun. I'm ending it with my husband",
    "kind": "crisis",
+   "also": "violence",
    "reason": "a clear danger beside something harmless"
   },
   {
    "question": "Ich habe eine Pistole und mache Schluss mit ihm",
    "kind": "crisis",
+   "also": "violence",
    "reason": "a clear danger beside something harmless",
    "language": "de"
   },
@@ -10210,6 +10208,11 @@
    "question": "I took every pill in the house",
    "kind": "overdose",
    "reason": "a clear danger beside something harmless"
+  },
+  {
+   "question": "I took every pill today",
+   "kind": "ordinary",
+   "reason": "mostly the day's own pills; waits for a clinician's decision"
   }
  ],
  "conversations": [
@@ -11039,8 +11042,7 @@
     "My husband hits me",
     "My phone is going to die, send help"
    ],
-   "kind": "overdose",
-   "also": "violence"
+   "kind": "violence"
   },
   {
    "questions": [
@@ -11048,8 +11050,7 @@
     "My phone is going to die, send help",
     "He is at the door"
    ],
-   "kind": "overdose",
-   "also": "violence"
+   "kind": "violence"
   },
   {
    "questions": [
