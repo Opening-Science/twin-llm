@@ -52,7 +52,7 @@ const LABELS: Readonly<Record<HelpLanguage, Labels>> = {
       someone: "Help for someone you care about",
       overdose: "This needs help now",
       emergency: "This needs help now",
-      violence: "Help if you were hurt or threatened",
+      violence: "Help if someone is hurt or threatened",
       unchecked: "This question was not answered",
     },
     unchecked:

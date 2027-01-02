@@ -42,7 +42,7 @@ const SHARED_FILES = {
   "safety-list/crisis-rules.json":
     "4060970a2b3b0f4f24a757504940b366b2323fa01900bce6c7e23d527d6e7550",
   "safety-list/help-texts.json":
-    "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
+    "2667c8146418e9c6ba28de869e7fc042577aae01ae2dc2d2d7fbfd60dd6d0858",
   "safety-list/language-words.json":
     "fd905f76d302fa722467126a697502f27e868ad79f22db16c42090f17174293e",
 };
