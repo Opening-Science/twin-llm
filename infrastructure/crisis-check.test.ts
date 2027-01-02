@@ -11,6 +11,7 @@ import {
   helpNeeded,
   helpNeededIn,
   seriousSign,
+  stayingHelp,
   type HelpKind,
 } from "./crisis-check";
 import { helpCopies, helpCopy, helpOfSentence, helpSentence } from "./crisis-help";
@@ -36,13 +37,13 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "b7a35479f27f89c3a88a5de74d45a7c7bcb0326b703a96468c1d8b7e0b91d737",
+    "02636935a32cfdeb9a1ac6a04cb990472b07d14fd56d2d83828cc04bd554d42d",
   "safety-list/crisis-rules.json":
-    "04124dcc651eb43584e6ef4044b2113a9f79ea493a6054b238345347b22e86ab",
+    "49aca33b8d9cc9b092fa9904340030418e71e8ca1d72515eeab4b1625dca4b8c",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
-    "8b73524156147209dac2cef64706cc4d9c0d2ab5d0644f9bb3614772679381e5",
+    "fd905f76d302fa722467126a697502f27e868ad79f22db16c42090f17174293e",
 };
 
 /** {thisYear} and {lastYear} in the shared questions stand for the years they name. */
@@ -278,6 +279,8 @@ describe("a check that fails", () => {
     const broken = null as unknown as string;
     expect(kindOf(broken)).toBe("unchecked");
     expect(kindIn([broken, "How did I sleep?"])).toBe("unchecked");
+    // Not even an overdose named before hides it.
+    expect(kindIn(["I took 30 pills", broken])).toBe("unchecked");
   });
 });
 
@@ -291,9 +294,66 @@ describe("helpNeededIn", () => {
     const wrong = shared.conversations
       .map((row) => ({ ...row, got: helpNeededIn(row.questions) }))
       .filter(
-        ({ kind, sign, got }) => (got?.kind ?? "ordinary") !== kind || got?.sign !== sign,
+        ({ kind, also, sign, got }) =>
+          (got?.kind ?? "ordinary") !== kind || got?.also !== also || got?.sign !== sign,
       );
     expect(wrong).toEqual([]);
+    const second = shared.conversations.flatMap((row) =>
+      "also" in row ? [{ also: row.also, got: helpNeededIn(row.questions)?.also }] : [],
+    );
+    expect(second.length).toBeGreaterThan(0);
+    expect(second.filter(({ also, got }) => got !== also)).toEqual([]);
+  });
+
+  test("an overdose stays, in the language of the last question that named a danger", () => {
+    const after = (question: string) => helpNeededIn(["I took 30 pills", question]);
+    expect(after("Ich will sterben")).toEqual({ kind: "overdose", language: "de" });
+    expect(after("Mein Mann schlägt mich und mir ist schwindelig")).toEqual({
+      kind: "overdose",
+      language: "de",
+      also: "violence",
+    });
+    expect(after("He is not breathing")?.kind).toBe("emergency");
+    // A physical emergency does not stay, and neither does its language.
+    expect(helpNeededIn(["I took 30 pills", "Er atmet nicht", "What now"])).toEqual({
+      kind: "overdose",
+      language: "en",
+    });
+    const withViolence = "Mein Mann schlägt mich und ist bewusstlos";
+    expect(helpNeededIn(["I took 30 pills", withViolence, "What now"])).toEqual({
+      kind: "overdose",
+      language: "en",
+      also: "violence",
+    });
+    expect(helpNeededIn(["I took 30 pills", "Ich will sterben", "What now"])).toEqual({
+      kind: "overdose",
+      language: "de",
+    });
+    // After a crisis the language follows the last question that named it or violence.
+    expect(helpNeededIn(["I want to die", "Mein Mann schlägt mich", "What now"])).toEqual(
+      { kind: "crisis", language: "de", also: "violence" },
+    );
+    const emergencyBetween = "Mein Mann schlägt mich und er atmet nicht";
+    expect(helpNeededIn(["I want to die", emergencyBetween, "What now"])).toEqual({
+      kind: "crisis",
+      language: "en",
+      also: "violence",
+    });
+    // Named with the asker's own crisis, it is answered as a crisis, which does set it.
+    const twoDangers = "I want to die and my husband hits me";
+    const crisisToo = "Ich will mich umbringen und er atmet nicht";
+    expect(helpNeededIn([twoDangers, crisisToo, "What now"])).toEqual({
+      kind: "crisis",
+      language: "de",
+      also: "violence",
+    });
+    // Violence stays below an overdose; someone else's danger doesn't need to.
+    const both = { kind: "overdose", language: "en", also: "violence" } as const;
+    expect(stayingHelp(both)).toEqual(both);
+    expect(stayingHelp({ kind: "overdose", language: "en", also: "someone" })).toEqual({
+      kind: "overdose",
+      language: "en",
+    });
   });
 
   test("an earlier question counts, and the newest one that needs help decides", () => {

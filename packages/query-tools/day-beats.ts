@@ -106,6 +106,12 @@ const HEART_BODY: Readonly<Record<Direction, string>> = {
   steady: "The heart keeps a steady pace.",
 };
 
+/** A faster heart without movement, or with none recorded: the reason is not known. */
+const HEART_UP_NOT_MOVING = "The heart beats faster than at the last reading.";
+
+const heartBody = (direction: Direction, moving: boolean | null): string =>
+  direction === "up" && moving !== true ? HEART_UP_NOT_MOVING : HEART_BODY[direction];
+
 const GLUCOSE_BODY: Readonly<Record<Direction, string>> = {
   up: "Sugar from food passes into the blood.",
   down: "Muscle and liver take sugar out of the blood.",
@@ -216,7 +222,7 @@ const measuredBeat = (reading: DayReading, before: Previous): DayBeat | null => 
       event,
       source: "measured",
       signal: { measure: "heart_rate", direction, value: chosen.value, unit: "/min" },
-      body: { text: HEART_BODY[direction], organ: "heart" },
+      body: { text: heartBody(direction, reading.moving), organ: "heart" },
       view: { focus: "heart", depth: "organs" },
     };
   }

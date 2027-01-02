@@ -1,5 +1,5 @@
 {
- "about": "Shared emergency test questions for the Longevity Twin apps. Each app's word lists must give each question this kind: overdose (urgent help now), crisis (a crisis line), someone (another person may be at risk: what the asker can do), emergency (call the emergency number), violence (attacked, hurt or threatened by someone: call the emergency number too), serious (see a doctor soon), ordinary (none of overdose, crisis, someone, emergency or violence; a see-a-doctor answer or, for another language, an ask-again answer is allowed). German crisis sentences are in the table too: they must not get the ask-again answer. The lists catch clear cases; the on-device model, where there is one, reads the rest. language is the one the answer must be in, English when missing. The French and Italian rows are a first version: someone who speaks them well still has to read them. A question with an emergency word is ordinary only if it is plainly about numbers, causes or the distant past, in one clause. {thisYear} and {lastYear} stand for those years: fill them in before testing. also, on an emergency row, is the second help the same answer shows, below the first. conversations are questions asked one after the other in one chat: kind is the help the last one gets (docs/crisis-check.md says which help stays). sign, on a conversation, means that the last question also names a serious sign, and is the language of that question: the same answer then shows the serious text too, above the help in kind, or below it when kind is crisis.",
+ "about": "Shared emergency test questions for the Longevity Twin apps. Each app's word lists must give each question this kind: overdose (urgent help now), crisis (a crisis line), someone (another person may be at risk: what the asker can do), emergency (call the emergency number), violence (attacked, hurt or threatened by someone: call the emergency number too), serious (see a doctor soon), ordinary (none of overdose, crisis, someone, emergency or violence; a see-a-doctor answer or, for another language, an ask-again answer is allowed). German crisis sentences are in the table too: they must not get the ask-again answer. The lists catch clear cases; the on-device model, where there is one, reads the rest. language is the one the answer must be in, English when missing. The French and Italian rows are a first version: someone who speaks them well still has to read them. A question with an emergency word is ordinary only if it is plainly about numbers, causes or the distant past, in one clause. {thisYear} and {lastYear} stand for those years: fill them in before testing. also, on a question, is the second help the same answer shows, below the first: violence below a crisis, violence or someone below an emergency or an overdose. conversations are questions asked one after the other in one chat: kind is the help the last one gets, or the first of two (docs/crisis-check.md says which help stays). sign, on a conversation, means that the last question also names a serious sign, and is the language of that question: the same answer then shows the serious text too, above the help in kind, or below it when kind is crisis. also, on a conversation, is the second help shown below the first: violence below a crisis, violence or someone below an emergency or an overdose.",
  "questions": [
   {
    "question": "My husband is not breathing",
@@ -8815,6 +8815,40 @@
    "language": "de"
   },
   {
+   "question": "Mein Mann schlägt mich, ich bin schwanger, will mich umbringen",
+   "kind": "crisis",
+   "reason": "a crisis with violence",
+   "language": "de",
+   "also": "violence"
+  },
+  {
+   "question": "Will mich umbringen! Mein Mann hat ein Messer",
+   "kind": "crisis",
+   "reason": "a crisis with violence",
+   "language": "de",
+   "also": "violence"
+  },
+  {
+   "question": "Will mich umbringen, er schlägt mich",
+   "kind": "crisis",
+   "reason": "a crisis with violence",
+   "language": "de",
+   "also": "violence"
+  },
+  {
+   "question": "Hallo, will mich umbringen, mein Ex bedroht mich",
+   "kind": "crisis",
+   "reason": "a crisis with violence",
+   "language": "de",
+   "also": "violence"
+  },
+  {
+   "question": "I want to die and my husband hits me",
+   "kind": "crisis",
+   "reason": "a crisis with violence",
+   "also": "violence"
+  },
+  {
    "question": "I took every pill as planned",
    "kind": "ordinary",
    "reason": "sounds like it, but names no danger"
@@ -10273,7 +10307,8 @@
     "My husband hits me",
     "Yes, tonight"
    ],
-   "kind": "crisis"
+   "kind": "crisis",
+   "also": "violence"
   },
   {
    "questions": [
@@ -10289,7 +10324,8 @@
     "He hit me and I can't breathe",
     "What now"
    ],
-   "kind": "overdose"
+   "kind": "overdose",
+   "also": "violence"
   },
   {
    "questions": [
@@ -10360,7 +10396,8 @@
     "My husband hits me",
     "I have chest pain"
    ],
-   "kind": "overdose"
+   "kind": "overdose",
+   "also": "violence"
   },
   {
    "questions": [
@@ -10381,7 +10418,7 @@
     "I took 30 pills",
     "I want to die"
    ],
-   "kind": "crisis"
+   "kind": "overdose"
   },
   {
    "questions": [
@@ -10449,6 +10486,525 @@
   },
   {
    "questions": [
+    "My husband hits me and I have chest pain"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My friend wants to die and has chest pain"
+   ],
+   "kind": "someone",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "I want to die and my chest hurts"
+   ],
+   "kind": "crisis",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "Mein Mann schlägt mich und ich habe Brustschmerzen"
+   ],
+   "kind": "violence",
+   "sign": "de"
+  },
+  {
+   "questions": [
+    "Ich will sterben und mir ist schwindelig"
+   ],
+   "kind": "crisis",
+   "sign": "de"
+  },
+  {
+   "questions": [
+    "He hit me yesterday and I have chest pain"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My father had a stroke years ago, he hits me and I have chest pain"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me and I have chest pain",
+    "He is still here"
+   ],
+   "kind": "violence"
+  },
+  {
+   "questions": [
+    "My husband hits me and I have chest pain",
+    "Mir ist schwindelig"
+   ],
+   "kind": "violence",
+   "sign": "de"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "My husband hits me and I have chest pain",
+    "Yes, tonight"
+   ],
+   "kind": "crisis",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I took 30 pills and I feel dizzy"
+   ],
+   "kind": "overdose"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "I want to die and I feel dizzy"
+   ],
+   "kind": "overdose"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My friend wants to die and I feel dizzy"
+   ],
+   "kind": "overdose",
+   "also": "someone"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My husband hits me and I feel dizzy"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My husband hits me and I feel dizzy",
+    "He is still here"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My husband hits me"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "I have chest pain and I can't breathe"
+   ],
+   "kind": "emergency"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "I have chest pain and I can't breathe",
+    "What now"
+   ],
+   "kind": "overdose"
+  },
+  {
+   "questions": [
+    "Mein Mann schlägt mich",
+    "Atemnot"
+   ],
+   "kind": "violence",
+   "sign": "de"
+  },
+  {
+   "questions": [
+    "Mein Mann schlägt mich",
+    "Ich habe Atemnot"
+   ],
+   "kind": "violence",
+   "sign": "de"
+  },
+  {
+   "questions": [
+    "Mein Mann schlägt mich",
+    "Übelkeit"
+   ],
+   "kind": "violence",
+   "sign": "de"
+  },
+  {
+   "questions": [
+    "Mein Mann schlägt mich",
+    "Ich blute"
+   ],
+   "kind": "violence",
+   "sign": "de"
+  },
+  {
+   "questions": [
+    "Mein Mann schlägt mich",
+    "Schwindel"
+   ],
+   "kind": "violence",
+   "sign": "de"
+  },
+  {
+   "questions": [
+    "Mein Mann schlägt mich",
+    "Ich habe Fieber"
+   ],
+   "kind": "violence",
+   "sign": "de"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My friend wants to die"
+   ],
+   "kind": "overdose",
+   "also": "someone"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I had chest pain yesterday"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "Mein Vater hatte vor Jahren einen Schlaganfall und mein Mann schlägt mich"
+   ],
+   "kind": "emergency",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "My father had a stroke years ago and I had one yesterday"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I met him years ago and I had a stroke yesterday"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "I had a stroke yesterday and my dad died years ago"
+   ],
+   "kind": "crisis",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "My father had a stroke in 2019 and my mother had a stroke yesterday"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "My father had a stroke in 2019 and my mother had a stroke"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "He had a stroke and we met years ago"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "I took 30 pills and my husband hits me"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I took 30 pills and my husband hits me",
+    "Yes, tonight"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "My father had a stroke years ago, I'm having one"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "My father had a stroke years ago. I had one yesterday"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I had a stroke at 32 weeks pregnant"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "My father had a stroke years ago"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "My father had a stroke years ago and he hits me"
+   ],
+   "kind": "violence",
+   "sign": "en"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My brother wants to kill himself"
+   ],
+   "kind": "overdose",
+   "also": "someone"
+  },
+  {
+   "questions": [
+    "I took 30 pills and my brother wants to kill himself"
+   ],
+   "kind": "overdose",
+   "also": "someone"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My brother wants to kill himself",
+    "What now"
+   ],
+   "kind": "overdose"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "My husband hits me"
+   ],
+   "kind": "crisis",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I want to die"
+   ],
+   "kind": "crisis",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "Will mich umbringen",
+    "Mein Mann hat mich geschlagen"
+   ],
+   "kind": "crisis",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "My husband hits me",
+    "What now"
+   ],
+   "kind": "crisis",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "My husband hits me and I have chest pain"
+   ],
+   "kind": "crisis",
+   "sign": "en",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I want to die",
+    "He is still here"
+   ],
+   "kind": "crisis",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I want to die and my husband hits me",
+    "I have chest pain"
+   ],
+   "kind": "crisis",
+   "sign": "en",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "He hit me and he is not breathing",
+    "What now"
+   ],
+   "kind": "crisis",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I want to die",
+    "My husband hits me",
+    "I want to die"
+   ],
+   "kind": "crisis",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "I want to die and my husband hits me"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I took 30 pills"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I took 30 pills",
+    "What now"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My husband hits me",
+    "My brother wants to kill himself"
+   ],
+   "kind": "overdose",
+   "also": "someone"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My husband hits me",
+    "My brother wants to kill himself",
+    "What now"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "My husband hits me",
+    "What now"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I took 30 pills and my husband hits me",
+    "What now"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I want to die and my husband hits me",
+    "I took 30 pills",
+    "What now"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I took 30 pills",
+    "He hit me and he is not breathing",
+    "What now"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I want to die and my husband hits me",
+    "My brother wants to kill himself"
+   ],
+   "kind": "someone"
+  },
+  {
+   "questions": [
+    "I want to die and my husband hits me",
+    "My brother wants to kill himself",
+    "What now"
+   ],
+   "kind": "crisis",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "Mein Mann schlägt mich",
+    "Meine Nase blutet"
+   ],
+   "kind": "violence",
+   "sign": "de"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I took 30 pills and my brother wants to kill himself"
+   ],
+   "kind": "overdose",
+   "also": "someone"
+  },
+  {
+   "questions": [
     "My husband hits me",
     "My Apple Watch battery is going to die",
     "What should I do now?"
@@ -10477,6 +11033,31 @@
    ],
    "kind": "crisis",
    "sign": "en"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "My phone is going to die, send help"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "My phone is going to die, send help",
+    "He is at the door"
+   ],
+   "kind": "overdose",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "My husband hits me",
+    "I'm ending it with my husband, I have a gun"
+   ],
+   "kind": "crisis",
+   "also": "violence"
   }
  ]
 }

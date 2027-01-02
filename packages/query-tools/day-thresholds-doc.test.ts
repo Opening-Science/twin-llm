@@ -95,9 +95,9 @@ describe("docs/day-thresholds.md", () => {
     const beats = GLUCOSE_PROFILES.flatMap((profile) => dayBeats(all, profile));
     const windows = GLUCOSE_PROFILES.flatMap((profile) => redWindows(all, profile));
     const texts = new Set(beats.map((beat) => beat.body.text));
-    // Ten sentences and seven window texts: each direction of the three signals,
-    // insulin, the heart-rate window, and each glucose window for blood and sensor.
-    expect(texts.size).toBe(17);
+    // Eleven sentences and seven window texts: each direction of the three signals,
+    // a faster heart without movement, insulin, the heart-rate window, and each glucose window for blood and sensor.
+    expect(texts.size).toBe(18);
     for (const text of texts) expect(DOC).toContain(text);
     for (const window of windows) expect(DOC).toContain(window.rule);
     expect(new Set(windows.map((window) => window.rule)).size).toBe(5);
