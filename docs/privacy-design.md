@@ -47,6 +47,10 @@ leaves the host), [lab.md](lab.md) (self-checks), [twin-notes.md](twin-notes.md)
   memory (where `ptrace` is allowed), or call the app with the browser's cookie. Full
   isolation needs OS sandboxing or a trusted execution environment; this design says so in
   the Lab and in `docs/providers.md`.
+- Another OS user's program that takes this app's port (for example `[::1]:3000` while the
+  server listens on `127.0.0.1:3000`) and shows a copy of the unlock page. It gets whatever
+  is typed or touched there, a passphrase as much as a fingerprint's answer. The app unlock
+  in section 2.2 does not have this gap, because it checks the server first.
 - What a vendor does with data that already sits in its cloud. Wearable data starts there.
 - Side channels such as timing, row counts and dates. Section 2.3 lists which metadata
   stays readable on purpose.
@@ -284,6 +288,50 @@ Argon2id against the RFC 9106 vector and scrypt against the RFC 7914 vector.
 - **Passphrase change and recovery.** Recovery rewraps the DEK under the new passphrase and
   a new code; no data is rewritten. A form to change a known passphrase is not built yet;
   the same rewrap serves it.
+- **Extra unlockers.** Optional, several, each with a name, and removable in Customize ·
+  Settings. The passphrase and the recovery code always stay and always work.
+  - _Entry._ The key file's `unlockers` list holds at most 10. Each wraps the same DEK (and
+    during a rotation every retiring one) with AES-256-GCM under its own KEK =
+    HKDF-SHA256(a 32-byte random secret, the entry's salt, the user key, kind and entry id).
+    The secret is random, so no slow KDF is needed. An entry that does not read well is left
+    out and never keeps the passphrase from working.
+  - _`passkey`: a fingerprint in the browser._ The secret is the passkey's WebAuthn PRF
+    output. The file keeps the passkey's public key and the PRF's input, not its output. To
+    unlock, the server gives a one-time challenge (two minutes, in memory) and checks the
+    answer's type, challenge, origin, `localhost` as the site, that the person was verified,
+    and the signature (`infrastructure/vault-passkey.ts`). Then the PRF output must open the
+    key.
+  - _`device`: an app on this computer._ The app keeps a random secret behind the system's
+    own check. When it is added, the server gives it a channel key. To unlock, the app
+    sends its secret sealed under that key and the server's one-time challenge, and the
+    unlock token comes back sealed the same way
+    (`infrastructure/vault-device-channel.ts`). So a program that only took the port can
+    neither read them nor answer. The sealing names the port. The app must call `127.0.0.1`,
+    not `localhost`, and send the cookie only after the answer opened.
+  - _Adding_ needs an open vault and the passphrase typed within the last five minutes, so
+    whoever finds the page open cannot add their own finger. _Recovery and rotation_ remove
+    every entry, because neither has the entries' secrets.
+  - _Where a fingerprint works._ Only at `http://localhost:<port>`: browsers bind a passkey
+    to a name and refuse an address in numbers. At `127.0.0.1` or any other address it is
+    not offered, and the routes answer 404. A browser without PRF gets the passphrase form.
+  - A phone has no entry here. It locks its own data itself.
+- **What a passkey changes in the threat model.**
+  - _Sync._ iCloud Keychain or another password manager may copy the passkey to the
+    person's other devices. That is a key, never health data. It opens nothing without this
+    computer's key file. Someone with both the synced passkey and a copy of the key file can
+    open the data key without the passphrase.
+  - _Who is "verified"._ The browser may accept the computer's password instead of a finger.
+    Anyone who knows that password may be able to use the passkey, and the setup page says
+    so.
+  - _A lost device._ The passkey on it opens nothing by itself. To be sure, remove the entry
+    in Settings and delete the passkey in the password manager.
+  - _A removed entry._ It no longer opens this key file. An older backup copy of the file
+    still has it, until `vault:rotate` makes a new data key; old database backups stay under
+    the old key.
+  - _Another page on `localhost`_ can ask the browser for the same passkey. It needs the
+    person's touch, its answer carries its own port and is refused here, and the PRF output
+    is worth nothing without the key file.
+  - _Adding an app_ sends its secret once over loopback in the clear, as the passphrase is.
 - **Writes while locked.** Syncs, imports, renames, deletes, BodyLoop writes, notes and new
   turns are refused while locked with the same code. Syncs are started by the person, so
   this costs nothing today.
@@ -295,13 +343,19 @@ with the passphrase typed twice, then the recovery code with Copy and "I have sa
 recovery code" before Continue. Locked pages show "Your data is locked" with the
 passphrase and "Forgot your passphrase?", which opens the recovery form. Its button,
 "Hold to replace passphrase and recovery code", has to be pressed and held (#350), since
-the old passphrase and code stop working; Enter in a field does not submit it. The foot
+the old passphrase and code stop working; Enter in a field does not submit it. After the
+recovery code comes one optional page, "Unlock with your fingerprint", with "Set up" and
+"Not now", where the browser and the address can do it. Locked pages then show that button
+above the passphrase, and Customize · Settings lists, adds and removes. The foot
 of the sidebar shows Lock (unlocked) or Locked.
 
 **Audit rows** (ids and counts only, `infrastructure/vault-audit.ts`). The event is in the
 tool name, because the chain keeps args only as a hash: `vault.setup`, `vault.unlock`,
 `vault.unlock.refused` (row count = wrong tries in a row), `vault.lock.manual`,
-`vault.lock.idle`, `vault.recovery_used`, `vault.recovery.refused`. A restart leaves the
+`vault.lock.idle`, `vault.recovery_used`, `vault.recovery.refused`, and for the extra
+unlockers `vault.unlock.passkey`, `vault.unlock.device` (each also `.refused`),
+`vault.passkey.added`, `vault.passkey.removed`, `vault.device.added` and
+`vault.device.removed`. All wrong tries share one wait. A restart leaves the
 vault locked and writes nothing.
 
 **Failure behaviour.** Fail closed: no keys, no personal read or write. If the unlock audit
@@ -320,7 +374,10 @@ the RFC vectors, a fixed KEK for the default parameters, wrap and unwrap with a 
 output, wrong passphrase, other additional data, a changed byte, stored parameters and
 their limits, the file round trip and modes, recovery and rewrap, idle timing with an
 injected clock, the sweep and the backoff, the routes' cookie attributes, and the
-`VAULT_IDLE_LOCK_MINUTES` bounds. The flow was run by hand in a browser against a
+`VAULT_IDLE_LOCK_MINUTES` bounds. For the extra unlockers, with a synthetic passkey: the
+same data key as the passphrase, a wrong PRF output, another key's signature, a replayed,
+late or foreign answer, a removed and a damaged entry, the five-minute rule, recovery and
+rotation, and the app's channel with a fixed example. The passphrase flow was run by hand in a browser against a
 throwaway owner cluster ([runbook.md](runbook.md#local-unlock)).
 
 **Effort.** About 5 days: crypto and session 1, routes and gate across routes and tools 2,

@@ -1,7 +1,8 @@
 import "server-only";
 
 import { resolveActorId } from "@/infrastructure/auth-actor";
-import { isAuthDisabled, vaultEnv } from "@/infrastructure/env";
+import { isAuthDisabled, listeningPort, vaultEnv } from "@/infrastructure/env";
+import { vaultChallenges } from "@/infrastructure/vault-challenges";
 import { argon2Available } from "@/infrastructure/vault-crypto";
 import { readVaultRecord, writeVaultRecord } from "@/infrastructure/vault-file";
 import {
@@ -12,7 +13,9 @@ import {
 } from "@/infrastructure/vault-runtime";
 import { vaultSessions } from "@/infrastructure/vault-session";
 
-import { createVaultHandlers } from "./vault-handlers";
+import { createUnlockerHandlers } from "./unlocker-handlers";
+import { listUnlockers, type UnlockerDeps, type UnlockerView } from "./unlocker-service";
+import { createVaultHandlers, type VaultHandlerDeps } from "./vault-handlers";
 import { type VaultServiceDeps } from "./vault-service";
 
 /** The vault routes wired to the state directory, the session store and the audit chain. */
@@ -28,7 +31,7 @@ const serviceDeps = (): VaultServiceDeps => ({
   },
 });
 
-export const vaultHandlers = createVaultHandlers({
+const handlerDeps: VaultHandlerDeps = {
   dataMode: () => vaultEnv().dataMode,
   actorId: resolveActorId,
   service: serviceDeps,
@@ -38,4 +41,31 @@ export const vaultHandlers = createVaultHandlers({
   onIdleLock: (actorId) => vaultGateDeps().onIdleLock(actorId),
   logError: (message, name) => console.error(message, name),
   signedIn: () => !isAuthDisabled(),
+};
+
+export const vaultHandlers = createVaultHandlers(handlerDeps);
+
+const unlockerDeps = (): UnlockerDeps => ({
+  ...serviceDeps(),
+  challenges: vaultChallenges(),
+  idleMs: vaultEnv().idleLockMs,
+  port: listeningPort(),
 });
+
+/** The extra unlockers: a passkey in the browser, or an app on this computer. */
+export const unlockerHandlers = createUnlockerHandlers({
+  ...handlerDeps,
+  service: unlockerDeps,
+});
+
+/** The caller's extra unlockers by name, for a page that already passed the gate. */
+export const myUnlockers = async (): Promise<readonly UnlockerView[]> => {
+  const actorId = await resolveActorId();
+  if (actorId === null || vaultEnv().dataMode !== "personal") return [];
+  const found = await listUnlockers(unlockerDeps(), actorId);
+  return "kind" in found ? [] : found;
+};
+
+/** Whether the lock screen has a fingerprint unlock to offer; it learns nothing else. */
+export const hasPasskey = async (): Promise<boolean> =>
+  (await myUnlockers()).some((entry) => entry.kind === "passkey");

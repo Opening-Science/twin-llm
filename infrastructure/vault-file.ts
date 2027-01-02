@@ -63,6 +63,57 @@ const retiringSchema = z.object({
   recovery: wrappedSchema,
 });
 
+/** Most extra unlockers one vault holds; more is a mistake, not a need. */
+export const MAX_UNLOCKERS = 10;
+export const MAX_UNLOCKER_NAME = 60;
+
+const unlockerBase = {
+  id: z.string().regex(/^[0-9a-f]{16}$/),
+  name: z.string().min(1).max(MAX_UNLOCKER_NAME),
+  createdAt: z.string(),
+  /** HKDF salt, 32 random bytes. */
+  salt: base64Url,
+  /** The data key, and during a rotation each retiring one, under this entry's KEK. */
+  keys: z
+    .array(z.object({ keyId: keyIdSchema, iv: base64Url, data: base64Url }))
+    .min(1)
+    .max(8),
+};
+
+const unlockerSchema = z.discriminatedUnion("kind", [
+  z.object({
+    ...unlockerBase,
+    kind: z.literal("passkey"),
+    credentialId: base64Url.max(1400),
+    /** The passkey's public key as SPKI DER. */
+    publicKey: base64Url.max(1400),
+    /** COSE algorithm: ES256 or RS256. */
+    algorithm: z.union([z.literal(-7), z.literal(-257)]),
+    /** What the passkey's PRF is asked with; the same for every passkey of a vault. */
+    prfInput: base64Url,
+  }),
+  z.object({
+    ...unlockerBase,
+    kind: z.literal("device"),
+    /** Seals what the app and this server send each other (`vault-device-channel.ts`). */
+    channelKey: base64Url,
+  }),
+]);
+
+/**
+ * The extra unlockers that read well. A damaged one is left out instead of
+ * failing the file, so it can never keep the passphrase from working.
+ */
+const unlockersSchema = z
+  .array(z.unknown())
+  .catch([])
+  .transform((entries) =>
+    entries.flatMap((entry) => {
+      const parsed = unlockerSchema.safeParse(entry);
+      return parsed.success ? [parsed.data] : [];
+    }),
+  );
+
 const recordSchema = z.object({
   v: z.literal(1),
   userKey: z.string().regex(/^[0-9a-f]{32}$/),
@@ -72,6 +123,7 @@ const recordSchema = z.object({
   passphrase: wrappedSchema,
   recovery: wrappedSchema,
   retiring: z.array(retiringSchema).optional(),
+  unlockers: unlockersSchema.optional(),
 });
 
 export type WrappedWith = Readonly<{ kdf: KdfParams } & WrappedKey>;
@@ -87,6 +139,34 @@ export type RetiringKey = Readonly<{
   recovery: WrappedWith;
 }>;
 
+type UnlockerBase = Readonly<{
+  id: string;
+  /** What the person called it. */
+  name: string;
+  createdAt: string;
+  salt: string;
+  keys: readonly Readonly<{ keyId: string } & WrappedKey>[];
+}>;
+
+export type PasskeyUnlocker = UnlockerBase &
+  Readonly<{
+    kind: "passkey";
+    credentialId: string;
+    publicKey: string;
+    algorithm: -7 | -257;
+    prfInput: string;
+  }>;
+
+export type DeviceUnlocker = UnlockerBase &
+  Readonly<{ kind: "device"; channelKey: string }>;
+
+/**
+ * An optional extra way to open the vault beside the passphrase and the
+ * recovery code, which always stay. It wraps the same data key. Recovery and
+ * key rotation drop every one, since neither has the entry's secret.
+ */
+export type Unlocker = PasskeyUnlocker | DeviceUnlocker;
+
 export type VaultRecord = Readonly<{
   v: 1;
   userKey: string;
@@ -96,6 +176,7 @@ export type VaultRecord = Readonly<{
   passphrase: WrappedWith;
   recovery: WrappedWith;
   retiring?: readonly RetiringKey[];
+  unlockers?: readonly Unlocker[];
 }>;
 
 /** A stored record, or null when the text is not one. */

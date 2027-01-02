@@ -51,10 +51,24 @@ export type VaultServiceDeps = Readonly<{
 
 export type Refused = Readonly<{
   kind: "refused";
-  status: 400 | 401 | 409 | 429 | 500 | 503;
+  status: 400 | 401 | 404 | 409 | 423 | 429 | 500 | 503;
   message: string;
   retryAfterSeconds?: number;
+  /** For a page that has its own words, in two languages, for what went wrong. */
+  code?: RefusalCode;
 }>;
+
+export type RefusalCode =
+  | "passphrase-needed"
+  | "wrong-passphrase"
+  | "wait"
+  | "expired"
+  | "none"
+  | "too-many"
+  | "exists"
+  | "not-opened"
+  | "locked"
+  | "failed";
 
 export type Opened = Readonly<{ kind: "opened"; token: string }>;
 export type OpenedWithCode = Readonly<{
@@ -63,10 +77,15 @@ export type OpenedWithCode = Readonly<{
   recoveryCode: string;
 }>;
 
-const refused = (status: Refused["status"], message: string): Refused => ({
+export const refused = (
+  status: Refused["status"],
+  message: string,
+  code?: RefusalCode,
+): Refused => ({
   kind: "refused",
   status,
   message,
+  ...(code === undefined ? {} : { code }),
 });
 
 const newSessionToken = (): string => randomBytes(32).toString("base64url");
@@ -212,10 +231,12 @@ export const zeroKeys = (keys: OpenedKeys): void => {
   for (const key of keys.retiring) key.dataKey.fill(0);
 };
 
-const openSession = (
+/** Opens the session; `typed` when the person typed the passphrase or recovery code for it. */
+export const openSession = (
   deps: VaultServiceDeps,
   actorId: string,
   keys: OpenedKeys,
+  typed: boolean,
 ): string => {
   const token = (deps.newToken ?? newSessionToken)();
   deps.sessions.open(
@@ -225,12 +246,13 @@ const openSession = (
     token,
     keys.retiring,
   );
+  if (typed) deps.sessions.noteTyped(actorId);
   zeroKeys(keys);
   deps.onOpened?.();
   return token;
 };
 
-const readFound = async (
+export const readFound = async (
   deps: VaultServiceDeps,
   actorId: string,
 ): Promise<VaultRecord | Refused> => {
@@ -240,11 +262,14 @@ const readFound = async (
   return read.record;
 };
 
-const tooSoon = (deps: VaultServiceDeps, actorId: string): Refused | null => {
+export const tooSoon = (deps: VaultServiceDeps, actorId: string): Refused | null => {
   const waitMs = deps.sessions.retryAfterMs(actorId);
   if (waitMs <= 0) return null;
   const seconds = Math.ceil(waitMs / 1000);
-  return { ...refused(429, VAULT_COPY.wait(seconds)), retryAfterSeconds: seconds };
+  return {
+    ...refused(429, VAULT_COPY.wait(seconds), "wait"),
+    retryAfterSeconds: seconds,
+  };
 };
 
 /**
@@ -253,13 +278,13 @@ const tooSoon = (deps: VaultServiceDeps, actorId: string): Refused | null => {
  * inside the wait, without a KDF run, so the wait between wrong tries cannot
  * be skipped by sending them at once, and two setups never write two keys.
  */
-const oneAtATime = async <T>(
+export const oneAtATime = async <T>(
   deps: VaultServiceDeps,
   actorId: string,
   run: () => Promise<T | Refused>,
 ): Promise<T | Refused> => {
   if (!deps.sessions.beginAttempt(actorId)) {
-    return { ...refused(429, VAULT_COPY.wait(1)), retryAfterSeconds: 1 };
+    return { ...refused(429, VAULT_COPY.wait(1), "wait"), retryAfterSeconds: 1 };
   }
   try {
     return await run();
@@ -269,15 +294,17 @@ const oneAtATime = async <T>(
 };
 
 /** Counts a wrong attempt and writes its row (a failed row never turns a refusal into a pass). */
-const wrongAttempt = async (
+export const wrongAttempt = async (
   deps: VaultServiceDeps,
   actorId: string,
-  event: "unlockRefused" | "recoveryRefused",
+  event:
+    "unlockRefused" | "recoveryRefused" | "unlockPasskeyRefused" | "unlockDeviceRefused",
   message: string,
+  code?: RefusalCode,
 ): Promise<Refused> => {
   const failures = deps.sessions.noteFailure(actorId);
   await deps.audit(actorId, event, failures).catch(() => undefined);
-  return refused(401, message);
+  return refused(401, message, code);
 };
 
 /** First run: a new data key under the passphrase and a recovery code shown once. */
@@ -325,7 +352,12 @@ const setUpNow = async (
   }
   return {
     kind: "opened",
-    token: openSession(deps, actorId, { active: { keyId, dataKey: dek }, retiring: [] }),
+    token: openSession(
+      deps,
+      actorId,
+      { active: { keyId, dataKey: dek }, retiring: [] },
+      true,
+    ),
     recoveryCode,
   };
 };
@@ -352,7 +384,7 @@ const unlockNow = async (
     return wrongAttempt(deps, actorId, "unlockRefused", VAULT_COPY.wrongPassphrase);
   }
   deps.sessions.clearFailures(actorId);
-  const token = openSession(deps, actorId, keys);
+  const token = openSession(deps, actorId, keys, true);
   try {
     await deps.audit(actorId, "unlock");
   } catch {
@@ -413,7 +445,7 @@ const recoverNow = async (
   }
   return {
     kind: "opened",
-    token: openSession(deps, actorId, keys),
+    token: openSession(deps, actorId, keys, true),
     recoveryCode,
   };
 };

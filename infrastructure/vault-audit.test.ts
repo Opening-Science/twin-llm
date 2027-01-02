@@ -35,6 +35,14 @@ describe("vault audit rows (#142)", () => {
       "vault.migrate",
       "vault.rotate.start",
       "vault.rotate",
+      "vault.unlock.passkey",
+      "vault.unlock.passkey.refused",
+      "vault.unlock.device",
+      "vault.unlock.device.refused",
+      "vault.passkey.added",
+      "vault.passkey.removed",
+      "vault.device.added",
+      "vault.device.removed",
     ]);
   });
 

@@ -149,6 +149,7 @@ describe("unlocking (#142)", () => {
       kind: "refused",
       status: 429,
       message: VAULT_COPY.wait(1),
+      code: "wait",
       retryAfterSeconds: 1,
     });
     h.advance(1000);

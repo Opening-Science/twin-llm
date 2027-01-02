@@ -11,6 +11,8 @@
  *      batches per transaction; resumable: run it again after a stop.
  *   5. Once no row or file names the retiring key, removes it from the key
  *      file and writes the `vault.rotate` audit row with counts.
+ * Extra unlockers (fingerprint, app) end with the old key: this command has
+ * none of their secrets, so it cannot wrap the new key for them.
  *
  * A passphrase change alone needs no rotation (recovery rewraps the key).
  * Prints table names and counts only, and the new recovery code once.
@@ -106,6 +108,11 @@ const main = async (): Promise<void> => {
       keys: { active: { keyId, dataKey: dek }, retiring: [opened.keys.active] },
     };
     terminal.say("New key in place; the old one is retiring.");
+    if ((read.record.unlockers ?? []).length > 0) {
+      terminal.say(
+        "Fingerprint unlock no longer works with the new key. Set it up again in Settings.",
+      );
+    }
   } else {
     terminal.say("Resuming the rotation that was under way.");
   }
@@ -138,7 +145,8 @@ const main = async (): Promise<void> => {
           (await meshFilesWithKey(meshDirOf(userId), key.keyId));
     if (left > 0) return stop(`${left} value(s) still name the old key; run this again.`);
   }
-  const { retiring: _retired, ...finished } = opened.record;
+  // An unlocker added while the rotation waited still wraps the old key, so it goes too.
+  const { retiring: _retired, unlockers: _unlockers, ...finished } = opened.record;
   await appendVaultCounts(actorId, "rotate", {
     ...counts,
     meshFiles: meshes.sealed + meshes.resealed,

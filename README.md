@@ -79,7 +79,7 @@ It never gets a scan mesh, and it can't open the database or your files itself. 
 With your own data (`DATA_MODE=personal`):
 
 - **Owner-only storage.** The server does not start unless its state folder, `.env.local` and scan folder are open to your OS user only and Postgres is reached on this computer.
-- **Locked until you unlock it.** Personal data opens only after your passphrase; the key is held in the server's memory, and a recovery code is shown once.
+- **Locked until you unlock it.** Personal data opens only after your passphrase, or a fingerprint you set up; the key is held in the server's memory, and a recovery code is shown once.
 - **Encrypted at rest.** The content of threads, answers, wearable and scan snapshots, genome reports, imports, twin notes and search vectors is stored encrypted (AES-256-GCM). Dates, counts and ids, for example, are not.
 - **Consent before learning.** Nothing builds training sets, answer keys or evaluation runs from your data unless you grant that use; every use is off by default and can be withdrawn.
 - **A record of what leaves.** Each request to an outside model, online lookup, wearable sync and thread export is recorded in a hash-chained ledger before it goes, and a request to a hosted model that holds identifiers from your own genome files is blocked.

@@ -44,12 +44,18 @@ export type VaultHandlerDeps = Readonly<{
 
 const NO_STORE = { "cache-control": "no-store" } as const;
 
-const json = (body: unknown, status = 200, headers: HeadersInit = {}): Response =>
-  Response.json(body, { status, headers: { ...NO_STORE, ...headers } });
+export const vaultJson = (
+  body: unknown,
+  status = 200,
+  headers: HeadersInit = {},
+): Response => Response.json(body, { status, headers: { ...NO_STORE, ...headers } });
 
-const refusedResponse = (result: Refused): Response =>
-  json(
-    { error: result.message },
+export const refusedResponse = (result: Refused): Response =>
+  vaultJson(
+    {
+      error: result.message,
+      ...(result.code === undefined ? {} : { code: result.code }),
+    },
     result.status,
     result.retryAfterSeconds === undefined
       ? {}
@@ -104,26 +110,29 @@ const setupBody = z.object({ passphrase });
 const unlockBody = z.object({ passphrase });
 const recoverBody = z.object({ code: z.string().min(1).max(200), passphrase });
 
-const readJson = async <T>(request: Request, schema: z.ZodType<T>): Promise<T | null> => {
+export const readVaultJson = async <T>(
+  request: Request,
+  schema: z.ZodType<T>,
+): Promise<T | null> => {
   const raw: unknown = await request.json().catch(() => null);
   const parsed = schema.safeParse(raw);
   return parsed.success ? parsed.data : null;
 };
 
-type Personal =
+export type Personal =
   Readonly<{ ok: true; actorId: string }> | Readonly<{ ok: false; response: Response }>;
 
-const personalActor = async (deps: VaultHandlerDeps): Promise<Personal> => {
+export const personalActor = async (deps: VaultHandlerDeps): Promise<Personal> => {
   if (deps.dataMode() !== "personal") {
-    return { ok: false, response: json({ error: VAULT_COPY.syntheticMode }, 404) };
+    return { ok: false, response: vaultJson({ error: VAULT_COPY.syntheticMode }, 404) };
   }
   const actorId = await deps.actorId();
   return actorId === null
-    ? { ok: false, response: json({ error: "Sign in to continue." }, 401) }
+    ? { ok: false, response: vaultJson({ error: "Sign in to continue." }, 401) }
     : { ok: true, actorId };
 };
 
-const errorName = (error: unknown): string =>
+export const errorName = (error: unknown): string =>
   error instanceof Error ? error.name : typeof error;
 
 export const createVaultHandlers = (deps: VaultHandlerDeps) => {
@@ -137,35 +146,36 @@ export const createVaultHandlers = (deps: VaultHandlerDeps) => {
         return await run(request);
       } catch (error) {
         deps.logError(`[vault] ${label} failed`, errorName(error));
-        return json({ error: VAULT_COPY.failed }, 500);
+        return vaultJson({ error: VAULT_COPY.failed }, 500);
       }
     };
 
   const status = guarded("status", async (request) => {
-    if (deps.dataMode() !== "personal") return json({ status: "synthetic" });
+    if (deps.dataMode() !== "personal") return vaultJson({ status: "synthetic" });
     const actorId = await deps.actorId();
-    if (actorId === null) return json({ error: "Sign in to continue." }, 401);
+    if (actorId === null) return vaultJson({ error: "Sign in to continue." }, 401);
     const sessions = deps.sessions();
     const tokens = unlockTokens(request.headers.get("cookie"));
     const token = tokenToCheck(sessions, actorId, tokens, deps.idleMs());
     const check = sessions.check(actorId, token, deps.idleMs());
-    if (check.kind === "unlocked") return json({ status: "unlocked" });
+    if (check.kind === "unlocked") return vaultJson({ status: "unlocked" });
     if (check.kind === "idle-locked") await deps.onIdleLock(actorId);
     const setup = await deps.setupState(actorId);
-    return json({ status: setup === "not-set-up" ? "not-set-up" : "locked" });
+    return vaultJson({ status: setup === "not-set-up" ? "not-set-up" : "locked" });
   });
 
   const opened = (
     request: Request,
     token: string,
     body: Readonly<Record<string, unknown>>,
-  ): Response => json(body, 200, { "set-cookie": unlockCookie(token, secure(request)) });
+  ): Response =>
+    vaultJson(body, 200, { "set-cookie": unlockCookie(token, secure(request)) });
 
   const setup = guarded("setup", async (request) => {
     const who = await personalActor(deps);
     if (!who.ok) return who.response;
-    const body = await readJson(request, setupBody);
-    if (body === null) return json({ error: VAULT_COPY.badRequest }, 400);
+    const body = await readVaultJson(request, setupBody);
+    if (body === null) return vaultJson({ error: VAULT_COPY.badRequest }, 400);
     const result = await setUpVault(deps.service(), who.actorId, body.passphrase);
     return result.kind === "refused"
       ? refusedResponse(result)
@@ -175,8 +185,8 @@ export const createVaultHandlers = (deps: VaultHandlerDeps) => {
   const unlock = guarded("unlock", async (request) => {
     const who = await personalActor(deps);
     if (!who.ok) return who.response;
-    const body = await readJson(request, unlockBody);
-    if (body === null) return json({ error: VAULT_COPY.badRequest }, 400);
+    const body = await readVaultJson(request, unlockBody);
+    if (body === null) return vaultJson({ error: VAULT_COPY.badRequest }, 400);
     const result = await unlockVault(deps.service(), who.actorId, body.passphrase);
     return result.kind === "refused"
       ? refusedResponse(result)
@@ -186,8 +196,8 @@ export const createVaultHandlers = (deps: VaultHandlerDeps) => {
   const recover = guarded("recover", async (request) => {
     const who = await personalActor(deps);
     if (!who.ok) return who.response;
-    const body = await readJson(request, recoverBody);
-    if (body === null) return json({ error: VAULT_COPY.badRequest }, 400);
+    const body = await readVaultJson(request, recoverBody);
+    if (body === null) return vaultJson({ error: VAULT_COPY.badRequest }, 400);
     const result = await recoverVault(
       deps.service(),
       who.actorId,
@@ -215,7 +225,7 @@ export const createVaultHandlers = (deps: VaultHandlerDeps) => {
     const check = sessions.check(who.actorId, token, deps.idleMs());
     if (check.kind === "unlocked") await lockVault(deps.service(), who.actorId);
     if (check.kind === "idle-locked") await deps.onIdleLock(who.actorId);
-    return json({ status: "locked" }, 200, {
+    return vaultJson({ status: "locked" }, 200, {
       "set-cookie": clearedUnlockCookie(secure(request)),
     });
   });

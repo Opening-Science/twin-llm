@@ -267,7 +267,7 @@ SHA-256 is the zip's.
 - **On this machine, encrypted (#141).** The page says: "Stored on this machine in
   TwinLLM's database, encrypted with your passphrase." Every value of the tables above
   except ids, kinds, counts, sizes and dates is stored encrypted under a key that opens
-  only with your passphrase; codes, file hashes, genome sites and rsIDs that lookups need
+  only with your passphrase, recovery code or a fingerprint you set up; codes, file hashes, genome sites and rsIDs that lookups need
   are stored as keyed hashes. Details and what stays readable on purpose:
   [privacy-design.md](privacy-design.md#23-141-encrypt-personal-data-at-rest); migrating
   an install from before #141: [runbook.md](runbook.md#encryption-at-rest).

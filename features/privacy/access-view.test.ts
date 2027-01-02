@@ -84,6 +84,17 @@ describe("an audit event's name in plain words", () => {
     expect(describeAccess("vault.recovery_used").who).toBe(
       "Whoever entered the recovery code",
     );
+    expect(describeAccess("vault.unlock.passkey")).toEqual({
+      group: "Lock",
+      who: "Whoever confirmed with a fingerprint or this computer's password",
+      what: "Unlocked",
+    });
+    expect(describeAccess("vault.unlock.device").who).toBe(
+      "An app on this computer that you allowed",
+    );
+    expect(describeAccess("vault.passkey.removed").what).toBe(
+      "Fingerprint unlock removed",
+    );
     expect(describeAccess("vault.lock.idle")).toEqual({
       group: "Lock",
       who: "This app",
@@ -97,6 +108,10 @@ describe("an audit event's name in plain words", () => {
       who: "This app",
       what: "Refused: vault unlock",
     });
+    expect(describeAccess("vault.unlock.passkey.refused").what).toBe(
+      "Refused: unlock with a fingerprint",
+    );
+    expect(describeAccess("vault.unlock.device.refused").group).toBe("Refused");
     expect(describeAccess("genome.thread.export_refused").group).toBe("Refused");
     expect(describeAccess("vitronic.write.refused").group).toBe("Refused");
     expect(describeAccess("vitronic.scan.delete")).toMatchObject({
