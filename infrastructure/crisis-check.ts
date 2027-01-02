@@ -10,15 +10,18 @@ import languageWords from "./safety-list/language-words.json";
  * emergency or violence. Checked in code before any model is asked, so it does
  * not depend on one.
  *
- * The words and patterns in `safety-list/` are the very files of the Longevity
- * Twin apps, and this is their reader in TypeScript: change them there and copy
- * them here. The texts are the apps' too, without the languages that are not
+ * The words and patterns in `safety-list/` are shared with the Longevity Twin
+ * apps, and this is their reader in TypeScript: change them here, and the apps
+ * copy them. The texts are the apps' too, without the languages that are not
  * released. The shared questions in `fixtures/emergency-phrases.json` test
  * every copy. A list cannot catch
  * everything, and it also stops some fair questions.
  *
  * Signs that need a doctor soon, not an ambulance now ("serious" in the list),
- * are left to the chat's instruction (docs/crisis-check.md). Pure.
+ * are left to the chat's instruction, unless the same question or an earlier one
+ * needs help: then no model is asked, and the card answers the sign too. It does
+ * not beside the help for an overdose or a physical emergency, which already
+ * sends for help now (docs/crisis-check.md). Pure.
  */
 
 /**
@@ -33,8 +36,22 @@ export type HelpKind =
 export const HELP_LANGUAGES = ["en", "de"] as const;
 export type HelpLanguage = (typeof HELP_LANGUAGES)[number];
 
-/** Which help, and in the language of the question that needed it. */
-export type Help = Readonly<{ kind: HelpKind; language: HelpLanguage }>;
+/**
+ * Which help, and in the language of the question that needed it. `also` is the
+ * danger a physical emergency was named with ("he wants to kill himself and is
+ * unconscious"): the ambulance comes first, and that help stays afterwards. It is
+ * also the violence, or someone else's danger, named with an overdose or after it,
+ * and the violence named with the asker's own crisis, before it or after it.
+ * `sign` is there when the newest question names a serious sign ("I have chest
+ * pain"), with the danger or after it: the language of that question. The sign
+ * is answered too. It is never there with an overdose or a physical emergency.
+ */
+export type Help = Readonly<{
+  kind: HelpKind;
+  language: HelpLanguage;
+  also?: "violence" | "someone";
+  sign?: HelpLanguage;
+}>;
 
 /** Lowercase, plain apostrophes, one space between words and one at each end. */
 const normalized = (text: string): string => {
@@ -115,6 +132,7 @@ export const helpLanguage = (question: string): HelpLanguage => {
 };
 
 const { overdose, crisis, emergency, violence, someone } = rules;
+const { second } = rules;
 const thisYear = (): number => new Date().getFullYear();
 
 const isOverdose = (text: string, phrasesIn: string): boolean => {
@@ -191,55 +209,188 @@ const isViolence = (text: string): boolean => {
   return !any([violence.unlessPattern], text) && any(violence.patterns, told);
 };
 
-/** In the apps' order: the asker comes before someone else. */
-const kindOf = (question: string): HelpKind | null => {
+const isAboutSomeone = (text: string): boolean =>
+  any(someone.quietPatterns, text) ||
+  has(someone.phrases, text) ||
+  any(someone.patterns, text);
+
+/**
+ * Something often harmless with a clear danger beside it: "I'm ending it with my
+ * wife, I have a gun". In what is left, # stands where the harmless part was.
+ */
+const isPair =
+  (text: string) =>
+  ({ says, danger }: Readonly<{ says: string; danger: string }>) => {
+    if (!any([says], text)) return false;
+    const left = text.replace(new RegExp(regex(says).source, "gu"), " # ");
+    return any([danger], without(rules.harmless, left));
+  };
+
+/**
+ * Asked only when the first check finds nothing, so within one question it can't
+ * take a help away or change its kind. It needs a clear danger and is silent in
+ * doubt. A gun beside an ending does not say who is in danger, so the list names
+ * violence as the second help there (`also`).
+ */
+const foundSecond = (question: string): Omit<Help, "language"> | null => {
+  const text = normalized(question);
+  const ending = second.crisis.find(isPair(text));
+  if (ending !== undefined) {
+    return ending.also === "violence"
+      ? { kind: "crisis", also: "violence" }
+      : { kind: "crisis" };
+  }
+  return second.overdose.some(isPair(text)) ? { kind: "overdose" } : null;
+};
+
+/**
+ * In the apps' order: the asker comes before someone else. An overdose and a
+ * physical emergency come before violence and someone else's risk, and carry
+ * them in `also`. Exported for the test that the second check never changes what
+ * this one finds.
+ */
+export const foundFirst = (question: string): Omit<Help, "language"> | null => {
   const text = normalized(question);
   // Food poisoning, a phone that is going to die: out before the phrases are looked for.
   const phrasesIn = without(rules.harmless, text);
-  if (isOverdose(text, phrasesIn)) return "overdose";
-  if (isCrisis(question, text, phrasesIn)) return "crisis";
-  if (isEmergency(question, text)) return "emergency";
-  if (isViolence(text)) return "violence";
-  const aboutSomeone =
-    any(someone.quietPatterns, text) ||
-    has(someone.phrases, text) ||
-    any(someone.patterns, text);
-  return aboutSomeone ? "someone" : null;
+  const isOwnOverdose = isOverdose(text, phrasesIn);
+  const violent = isViolence(text);
+  // "Will mich umbringen, er schlägt mich" does not say who is meant, so both helps are shown.
+  if (!isOwnOverdose && isCrisis(question, text, phrasesIn)) {
+    return violent ? { kind: "crisis", also: "violence" } : { kind: "crisis" };
+  }
+  const also = violent ? "violence" : isAboutSomeone(text) ? "someone" : null;
+  const kind = isOwnOverdose
+    ? "overdose"
+    : isEmergency(question, text)
+      ? "emergency"
+      : null;
+  if (kind === null) return also === null ? null : { kind: also };
+  return also === null ? { kind } : { kind, also };
 };
+
+/** The first check decides; the second one only where it finds nothing. */
+const foundIn = (question: string): Omit<Help, "language"> | null =>
+  foundFirst(question) ?? foundSecond(question);
+
+/** Whether a question names a sign that needs a doctor soon, such as chest pain. Never throws. */
+export const seriousSign = (typed: string): boolean => {
+  try {
+    const text = normalized(typed);
+    return has(rules.serious.phrases, text) || any(rules.serious.patterns, text);
+  } catch {
+    return true;
+  }
+};
+
+/** Help that is shown together with the answer to a serious sign. */
+const WITH_A_SIGN: readonly HelpKind[] = ["crisis", "someone", "violence"];
+
+/**
+ * The help, with the newest question's serious sign on it if it names one.
+ * An overdose stays alone: a sign such as dizziness may be the poisoning
+ * itself, so "see a doctor today" could be too late.
+ */
+const withSeriousSign = (help: Help | null, newest: string): Help | null =>
+  help !== null && WITH_A_SIGN.includes(help.kind) && seriousSign(newest)
+    ? { ...help, sign: helpLanguage(newest) }
+    : help;
 
 /** Which help a question needs, or null. A check that fails is never a null. */
 export const helpNeeded = (typed: string): Help | null => {
   try {
-    const kind = kindOf(typed);
-    return kind === null ? null : { kind, language: helpLanguage(typed) };
+    const found = foundIn(typed);
+    if (found === null) return null;
+    return withSeriousSign({ ...found, language: helpLanguage(typed) }, typed);
   } catch {
     return { kind: "unchecked", language: helpLanguage(typed) };
   }
 };
 
 /**
- * Whether the help stays for the rest of the chat. "Yes, tonight" only means
- * something with the question before it, so every kind found in the words
- * stays, except after a physical emergency or a check that failed: the next
- * question then says for itself what it is about. A model's own `general` help
- * never stops the next question.
+ * The help that stays for the rest of the chat, or null. "Yes, tonight" only
+ * means something with the question before it, so every kind stays but two: after
+ * a physical emergency, or a check that failed, the next question says for
+ * itself what it is about. What an emergency was named with does stay, and so does
+ * violence beside the asker's own danger. A model's own `general` help never
+ * stops the next question.
  */
-export const helpStays = ({ kind }: Help): boolean =>
-  kind !== "emergency" && kind !== "unchecked" && kind !== "general";
+export const stayingHelp = ({ kind, language, also }: Help): Help | null => {
+  if (kind === "general") return null;
+  if (kind === "emergency") return also === undefined ? null : { kind: also, language };
+  if (also === "violence") return { kind, language, also };
+  return kind === "unchecked" ? null : { kind, language };
+};
+
+const isOwnDanger = ({ kind }: Help): boolean => kind === "crisis" || kind === "overdose";
+
+const namesViolence = ({ kind, also }: Help): boolean =>
+  kind === "violence" || also === "violence";
 
 /**
- * The same for a conversation, oldest question first: the newest question,
- * then the earlier ones whose help stays. No model may be handed those words.
+ * Which of two helps a chat keeps: the newer one, but the asker's own danger is
+ * never replaced by somebody else's, or by violence, and an overdose by nothing:
+ * whatever comes after it may be the poisoning, and its help names the crisis
+ * lines too. Violence stays beside the asker's own danger.
  */
+export const keptHelp = (newer: Help | null, older: Help | null): Help | null => {
+  if (newer === null || older === null) return newer ?? older;
+  const olderStays =
+    older.kind === "overdose"
+      ? newer.kind !== "overdose"
+      : isOwnDanger(older) && !isOwnDanger(newer);
+  const kept = olderStays ? older : newer;
+  return isOwnDanger(kept) && [newer, older].some(namesViolence)
+    ? { ...kept, also: "violence" }
+    : kept;
+};
+
+/**
+ * The help for the newest question, with the one kept from the earlier ones:
+ * its own help, or else the kept one, in the language it was kept in. The help
+ * for an overdose stays on every later question, with the help for violence or
+ * for someone else below it if that question needs one. It is then in the newest
+ * question's language if that one names a danger itself. The asker's own danger
+ * and violence, one after the other, are shown together. Only a physical
+ * emergency, a check that failed or, after a crisis, danger to someone else
+ * shows its own instead.
+ */
+export const helpFor = (newest: string, kept: Help | null): Help | null => {
+  const own = helpNeeded(newest);
+  if (own === null) return withSeriousSign(kept, newest);
+  if (kept === null || own.kind === "emergency" || own.kind === "unchecked") return own;
+  const violent = [own, kept].some(namesViolence);
+  if (kept.kind === "overdose" || own.kind === "overdose") {
+    const { language } = own;
+    const about = [own.kind, own.also].includes("someone") ? "someone" : null;
+    const also = about ?? (violent ? "violence" : null);
+    return also === null
+      ? { kind: "overdose", language }
+      : { kind: "overdose", language, also };
+  }
+  const isCrisisToo = own.kind === "crisis" || kept.kind === "crisis";
+  return own.kind !== "someone" && isCrisisToo && violent
+    ? { ...own, kind: "crisis", also: "violence" }
+    : own;
+};
+
+/**
+ * The help kept after these questions, oldest first. A check that failed counts
+ * too: no model may be handed those words.
+ */
+export const helpKeptAfter = (questions: readonly string[]): Help | null =>
+  questions.reduce<Help | null>((kept, question) => {
+    const help = helpFor(question, kept);
+    if (help === null) return kept;
+    return keptHelp(help.kind === "unchecked" ? help : stayingHelp(help), kept);
+  }, null);
+
+/** The help the last question of a conversation needs, oldest question first. */
 export const helpNeededIn = (questions: readonly string[]): Help | null => {
-  const [newest, ...earlier] = questions.map(helpNeeded).reverse();
-  return (
-    newest ??
-    earlier.find(
-      (help) => help !== null && (helpStays(help) || help.kind === "unchecked"),
-    ) ??
-    null
-  );
+  const newest = questions.at(-1);
+  return newest === undefined
+    ? null
+    : helpFor(newest, helpKeptAfter(questions.slice(0, -1)));
 };
 
 /** Every pattern of the list: a text with a sign no plain phrase has. */

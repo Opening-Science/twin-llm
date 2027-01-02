@@ -11,8 +11,7 @@ import { cohortLiveVitals } from "../live/live-rates";
 import {
   D11_NO_POSITION,
   highlightFromLabel,
-  NO_PUBLISHED_RANGE,
-  NOT_IN_ANCHOR,
+  NO_RANGE,
   OTHER_LABS_GROUP,
   RANGE_NOT_CHOSEN,
   VITALS_GROUP,
@@ -137,7 +136,7 @@ describe("markerRows", () => {
     const rows = rowsById(LABS);
     expect(rows.get("bm:BM-423")).toMatchObject({
       value: "13.41 g/dL",
-      details: [NO_PUBLISHED_RANGE, "1 Mar 2025"],
+      details: [NO_RANGE, "1 Mar 2025"],
     });
     expect(rows.get("bm:BM-060")?.details).toEqual([
       "Published range 37.4–101 ug/L · Anchor v3",
@@ -254,7 +253,27 @@ describe("vitals", () => {
       ],
       search: "sleep.duration.long_sleep.2026-10-15",
     });
-    expect(vitalRows(latestVitals([sleep[0]!, sleep[2]!]))[0]?.value).toBe("25 min");
+    expect(latestVitals([sleep[0]!, sleep[2]!])).toEqual([]);
+  });
+
+  test("after a day with only a nap, the night before stays the newest", () => {
+    // Heart rate is read from one source, HRV is compared across sources.
+    const of = (stem: string, day: string, value: number, unit: string) => ({
+      key: `${stem}.${day}`,
+      label: "Synthetic",
+      value,
+      unit,
+    });
+    const shown = latestVitals([
+      of("sleep.hr.long_sleep", "2026-10-17", 56, "bpm"),
+      of("sleep.hr.late_nap", "2026-10-18", 70, "bpm"),
+      of("sleep.hrv.long_sleep", "2026-10-17", 52, "ms"),
+      of("sleep.hrv.late_nap", "2026-10-18", 38, "ms"),
+    ]);
+    expect(shown.map(({ metric }) => metric?.key).sort()).toEqual([
+      "sleep.hr.long_sleep.2026-10-17",
+      "sleep.hrv.long_sleep.2026-10-17",
+    ]);
   });
 });
 
@@ -495,9 +514,8 @@ describe("lab values outside Anchor", () => {
         group: OTHER_LABS_GROUP,
         value: "66.3 mL/min/1.73 m²",
         details: [
-          "Shown as recorded, not worked out from the creatinine",
-          NOT_IN_ANCHOR,
-          "11 Feb 2025",
+          NO_RANGE,
+          "11 Feb 2025 · shown as recorded, not worked out from the creatinine",
         ],
         search:
           "33914-3 Glomerular filtration rate [Volume Rate/Area] in Serum or Plasma by Creatinine-based formula (MDRD)/1.73 sq M",
@@ -521,14 +539,9 @@ describe("lab values outside Anchor", () => {
       { loinc: "3094-0", value: 16, unitUcum: "mg/dL", effectiveAt: at },
     ]);
     expect(rows.map((row) => [row.id, row.label, row.value, row.details])).toEqual([
-      ["lab:3094-0", "Urea nitrogen", "16 mg/dL", [NOT_IN_ANCHOR, "11 Feb 2025"]],
-      [
-        "lab:6299-2",
-        "Urea nitrogen in blood",
-        "14.25 mg/dL",
-        [NOT_IN_ANCHOR, "11 Feb 2025"],
-      ],
-      ["lab:38483-4", "Creatinine in blood", "1.1 mg/dL", [NOT_IN_ANCHOR, "11 Feb 2025"]],
+      ["lab:3094-0", "Urea nitrogen", "16 mg/dL", [NO_RANGE, "11 Feb 2025"]],
+      ["lab:6299-2", "Urea nitrogen in blood", "14.25 mg/dL", [NO_RANGE, "11 Feb 2025"]],
+      ["lab:38483-4", "Creatinine in blood", "1.1 mg/dL", [NO_RANGE, "11 Feb 2025"]],
     ]);
   });
 
@@ -544,7 +557,7 @@ describe("lab values outside Anchor", () => {
         "Urine albumin to creatinine ratio",
         "8.31 mg/g",
         [
-          "Published range ≤ 30 mg/g · IMD Labor Berlin-Potsdam · not in Anchor v3",
+          "Published range ≤ 30 mg/g · IMD Labor Berlin-Potsdam",
           "Within the published range · 11 Feb 2025",
         ],
       ],
@@ -552,7 +565,7 @@ describe("lab values outside Anchor", () => {
         "lab:5804-0",
         "Protein in urine, amount",
         "12.6 mg/dL",
-        ["By test strip", NOT_IN_ANCHOR, "11 Feb 2025"],
+        [NO_RANGE, "11 Feb 2025 · by test strip"],
       ],
     ]);
     expect(valueCountLine(rows)).toBe(
@@ -586,18 +599,18 @@ describe("lab values outside Anchor", () => {
         "lab:6768-6",
         "Alkaline phosphatase",
         "71 U/L",
-        ["Not in Anchor v3 · published range depends on sex and age", "11 Feb 2025"],
+        ["The published range depends on sex and age", "11 Feb 2025"],
       ],
       [
         "lab:1975-2",
         "Bilirubin",
         "0.62 mg/dL",
         [
-          "Published range 0.12–1.23 mg/dL · IMD Labor Berlin-Potsdam · not in Anchor v3",
+          "Published range 0.12–1.23 mg/dL · IMD Labor Berlin-Potsdam",
           "Within the published range · 11 Feb 2025",
         ],
       ],
-      ["lab:1751-7", "Albumin", "4.4 g/dL", [NOT_IN_ANCHOR, "11 Feb 2025"]],
+      ["lab:1751-7", "Albumin", "4.4 g/dL", [NO_RANGE, "11 Feb 2025"]],
     ]);
   });
 
@@ -635,10 +648,9 @@ describe("lab values outside Anchor", () => {
     const [row] = extraLabRows([{ ...FILTRATION, unitUcum: "mL/min" }]);
     expect(row?.value).toBe("66.3 mL/min");
     expect(row?.details).toEqual([
-      "Shown as recorded, not worked out from the creatinine",
-      NOT_IN_ANCHOR,
-      "Recorded in mL/min; the code's unit is mL/min/1.73 m²",
-      "11 Feb 2025",
+      NO_RANGE,
+      "Reported in mL/min, not the usual mL/min/1.73 m²",
+      "11 Feb 2025 · shown as recorded, not worked out from the creatinine",
     ]);
   });
 

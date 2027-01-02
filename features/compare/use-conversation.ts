@@ -4,7 +4,13 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { imageOnlyTitle } from "@/infrastructure/chat-images";
-import { type Help, helpNeededIn, helpStays } from "@/infrastructure/crisis-check";
+import {
+  type Help,
+  helpFor,
+  helpKeptAfter,
+  keptHelp,
+  stayingHelp,
+} from "@/infrastructure/crisis-check";
 import { incognitoSessionId } from "@/infrastructure/incognito";
 import { useThreadHistory } from "@/infrastructure/thread-history-store";
 import { buildUiContext, type UiState } from "@/infrastructure/ui-context";
@@ -63,7 +69,7 @@ type OpenStream = Readonly<{
 
 /**
  * The help on screen. `staying` is the help this chat has seen that stays
- * (`helpStays`), kept apart from the help shown: a stopped question is in no
+ * (`stayingHelp`), kept apart from the help shown: a stopped question is in no
  * turn, so a later physical emergency must not make the chat forget it.
  * `shown` counts, so asking again brings the card back into view.
  */
@@ -73,28 +79,31 @@ export type HelpOnScreen = Readonly<{
   shown: number;
 }>;
 
-/** The card for one more help, on top of what this chat has already seen. */
-export const nextHelp = (help: Help, current: HelpOnScreen | null): HelpOnScreen => ({
+/** The card for one more help, on top of what this chat has already seen and kept. */
+export const nextHelp = (
+  help: Help,
+  current: HelpOnScreen | null,
+  kept: Help | null = current?.staying ?? null,
+): HelpOnScreen => ({
   help,
-  staying: helpStays(help) ? help : (current?.staying ?? null),
+  staying: keptHelp(stayingHelp(help), kept),
   shown: (current?.shown ?? 0) + 1,
 });
 
 /**
- * The help a question about to be sent needs: its own words first, then the
- * conversation's earlier ones, then the help that stays until a new chat
- * (`helpStays`). Null: send it.
+ * The help a question about to be sent needs (`helpFor`): its own words first,
+ * then the help kept from the chat (`keptHelp`), from its saved questions and
+ * from the ones stopped since. Null: send it.
  */
 export const helpBeforeSending = (
   prompt: string,
   turns: readonly Pick<TurnState, "prompt">[],
   current: HelpOnScreen | null,
 ): HelpOnScreen | null => {
-  const help =
-    helpNeededIn([...turns.map((turn) => turn.prompt), prompt]) ??
-    current?.staying ??
-    null;
-  return help === null ? null : nextHelp(help, current);
+  const saved = helpKeptAfter(turns.map((turn) => turn.prompt));
+  const kept = keptHelp(current?.staying ?? null, saved);
+  const help = helpFor(prompt, kept);
+  return help === null ? null : nextHelp(help, current, kept);
 };
 
 type Options = Readonly<{

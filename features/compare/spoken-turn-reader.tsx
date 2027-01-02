@@ -10,7 +10,7 @@ import {
   spokenAnswer,
   type SpokenTurn,
 } from "./spoken-turn";
-import type { UncheckedAnswers } from "./unchecked-answers";
+import { type UncheckedAnswers, wordsToSpeak } from "./unchecked-answers";
 import { useVoice } from "./voice-context";
 
 /**
@@ -44,7 +44,11 @@ export const SpokenTurnReader = ({
     if (!on || spoken === null || found === null) return;
     if (!readsNow(found, spoken, readFor.current)) return;
     readFor.current = { index: spoken.index, help: found.help };
-    speak(found.id, found.text, found.language);
+    speak(
+      found.id,
+      wordsToSpeak(found.text, found.unchecked, found.language),
+      found.language,
+    );
     answered.current?.(found);
   }, [on, spoken, found, speak]);
 

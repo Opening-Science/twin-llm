@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
 import { helpSentence } from "@/infrastructure/crisis-help";
+import { spokenText } from "@/infrastructure/speech/spoken-text";
 
 import type { AnswerState, TurnState } from "./conversation";
 import { readsNow, type SpokenAnswer, spokenAnswer } from "./spoken-turn";
+import { SPOKEN_UNCHECKED_NOTE, wordsToSpeak } from "./unchecked-answers";
 
 const answer = (over: Partial<AnswerState>): AnswerState => ({
   id: "t1:m1",
@@ -28,6 +30,7 @@ describe("spokenAnswer", () => {
       text: "Here is your heart on the twin.",
       language: "en",
       help: false,
+      unchecked: false,
       prompt: "Show me my heart.",
       shownFocus: null,
     });
@@ -103,9 +106,59 @@ describe("spokenAnswer", () => {
     expect(spokenAnswer([turn([declined])], spoken, "show")).toBeNull();
   });
 
+  test("an answer without a source is marked, and its own words stay as they are", () => {
+    const document = {
+      abstained: true,
+      answer_class: "information",
+    } as AnswerState["document"];
+    const found = spokenAnswer(
+      [turn([answer({ document })])],
+      { index: 0, language: "de" },
+      "show",
+    );
+    expect(found?.unchecked).toBe(true);
+    expect(found?.text).toBe("Here is your heart on the twin.");
+  });
+
+  test("a help card found after a lookup is read, without the note an answer with no source gets", () => {
+    const document = {
+      abstained: true,
+      answer_class: "information",
+    } as AnswerState["document"];
+    const stepped = answer({
+      text: "Looking it up. \nHELP: 143. A synthetic reply.",
+      document,
+    });
+    const spoken = { index: 0, language: "en" } as const;
+    const found = spokenAnswer([turn([stepped])], spoken, "show");
+    const help = { kind: "general", language: "en" } as const;
+    expect([found?.text, found?.help, found?.unchecked]).toEqual([
+      helpSentence(help),
+      true,
+      false,
+    ]);
+    expect(wordsToSpeak(found?.text ?? "", found?.unchecked ?? true, "en")).toBe(
+      helpSentence(help),
+    );
+  });
+
   test("an answer with no words is not read", () => {
     expect(
       spokenAnswer([turn([answer({ text: "" })])], { index: 0, language: "en" }),
     ).toBeNull();
+  });
+});
+
+describe("wordsToSpeak", () => {
+  test("says the note before an unchecked answer, in the language it is read in", () => {
+    for (const language of ["en", "de"] as const) {
+      const heard = spokenText(wordsToSpeak("- Your heart.", true, language), language);
+      expect(heard).toBe(`${SPOKEN_UNCHECKED_NOTE[language]} Your heart.`);
+    }
+    expect(SPOKEN_UNCHECKED_NOTE.de).not.toBe(SPOKEN_UNCHECKED_NOTE.en);
+  });
+
+  test("a checked answer is read as it is", () => {
+    expect(wordsToSpeak("Your heart.", false, "en")).toBe("Your heart.");
   });
 });

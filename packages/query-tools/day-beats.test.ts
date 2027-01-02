@@ -78,6 +78,36 @@ describe("dayBeats on the mock day", () => {
     ]);
   });
 
+  test("a faster heart is put down to the muscles only while the person moves", () => {
+    const MUSCLES = "The heart beats faster to move more blood to working muscles.";
+    const ONLY_FASTER = "The heart beats faster than at the last reading.";
+    const sentence = (moving: boolean | null) => {
+      const reading = { event: null, glucoseMgDl: null, moving };
+      return dayBeats(
+        [
+          { ...reading, time: "10:00", heartRatePerMin: 66 },
+          { ...reading, time: "10:30", heartRatePerMin: 88 },
+        ],
+        "without_diabetes",
+      )[1]?.body.text;
+    };
+    expect([true, false, null].map(sentence)).toEqual([
+      MUSCLES,
+      ONLY_FASTER,
+      ONLY_FASTER,
+    ]);
+    // On the mock day: waking up and the meeting are still, the walk and the run are not.
+    const up = dayBeats(mockDayReadings("blood"), "without_diabetes").filter(
+      ({ signal }) => signal.measure === "heart_rate" && signal.direction === "up",
+    );
+    expect(up.map(({ time, body }) => [time, body.text])).toEqual([
+      ["06:30", ONLY_FASTER],
+      ["10:30", ONLY_FASTER],
+      ["13:00", MUSCLES],
+      ["18:00", MUSCLES],
+    ]);
+  });
+
   test("every beat parses, and every insulin beat is narrated", () => {
     expect(beats.every((beat) => dayBeatSchema.safeParse(beat).success)).toBe(true);
     expect(

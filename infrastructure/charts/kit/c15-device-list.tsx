@@ -65,12 +65,16 @@ export const detailLine = (row: DeviceRow): string | null => {
 };
 
 /**
- * The row's lead: the vendor's logo on a tile, or a blank slot of the same
- * width when the list has logos and this row has none (Oura today), so the
- * names line up without an empty grey square. A list with no logos has no
- * lead column.
+ * The row's lead: the vendor's logo on a tile, or the first letter of its
+ * name on the same tile when the list has logos and this row has none (Oura
+ * today): a plain letter, never a drawn logo, so no row looks as if its
+ * picture failed to load. A list with no logos has no lead column.
  */
-const Lead = ({ logo, slot }: Readonly<{ logo?: VendorLogo; slot: boolean }>) => {
+const Lead = ({
+  logo,
+  name,
+  slot,
+}: Readonly<{ logo?: VendorLogo; name: string; slot: boolean }>) => {
   if (logo) {
     return (
       <span className={TILE}>
@@ -78,7 +82,11 @@ const Lead = ({ logo, slot }: Readonly<{ logo?: VendorLogo; slot: boolean }>) =>
       </span>
     );
   }
-  return slot ? <span aria-hidden="true" className="size-11 shrink-0" /> : null;
+  return slot ? (
+    <span aria-hidden="true" className={cn(TILE, "text-muted-foreground font-medium")}>
+      {name.charAt(0)}
+    </span>
+  ) : null;
 };
 
 /** One row's content: lead, name and detail, status word, actions, chevron. */
@@ -90,7 +98,7 @@ const RowBody = ({ row, slot }: Readonly<{ row: DeviceRow; slot: boolean }>) => 
   return (
     <>
       {/* Never a drawn glyph: the vendor's file or nothing. */}
-      <Lead logo={row.logo} slot={slot} />
+      <Lead logo={row.logo} name={row.name} slot={slot} />
       <span className="min-w-0 flex-1">
         {nameLinks ? (
           <Link
@@ -132,7 +140,7 @@ const ROW_BASE = "flex min-h-16 items-center gap-3 py-2.5";
  * C15: a group of rows, one per device or source, with hairlines
  * between them. A row with a logo leads with a 44px tile holding the
  * vendor's own file, unmodified, at its size; the kit never draws a device
- * glyph, and a row without one keeps a blank slot of that width. A row
+ * glyph, and a row without one has its first letter there. A row
  * with `href` is a link with a chevron. The detail line wraps on a phone.
  * Loading shows row shapes; empty shows the outline of a row with what is
  * needed. A row can end in `actions` (Refresh, View, Unlink); without

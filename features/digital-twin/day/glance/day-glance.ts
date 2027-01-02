@@ -42,7 +42,7 @@ export const dayGlance = ({
   const rest = windows - SHOWN;
   return {
     heading: mock ? MY_DAY_MOCK_OPTION : `${personLabel} · ${formatDate(day.day)}`,
-    summary: `${beats} ${beats === 1 ? "beat" : "beats"} of heart rate and blood sugar · ${
+    summary: `${beats} ${beats === 1 ? "moment" : "moments"} of heart rate and blood sugar · ${
       windows === 0 ? "none" : windows
     } worth a look`,
     worth: day.worth_a_look.slice(0, SHOWN).map(worthALookLine),

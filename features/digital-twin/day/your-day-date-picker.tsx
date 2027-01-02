@@ -150,7 +150,7 @@ export function YourDayDatePicker({
   const isRange = selection.mode === "range";
   const label = isRange
     ? `${COPY.rangeTitle(formatDate(selection.start, "short"), formatDate(selection.end, "short"))} · ${COPY.dayCount(dayCount(selection.start, selection.end))}`
-    : formatDate(anchor, "weekday");
+    : `${formatWeekday(new Date(`${anchor}T12:00:00`))} ${formatDate(anchor, "short")}`;
 
   return (
     <Popover open={isOpen} onOpenChange={openChange}>
@@ -173,6 +173,8 @@ export function YourDayDatePicker({
                 {isRange ? COPY.currentRange : COPY.current}
               </span>
               {label}
+              {/* A phone has no room for the year; it stays for screen readers. */}
+              {!isRange && <span className="max-sm:sr-only"> {anchor.slice(0, 4)}</span>}
             </button>
           </PopoverTrigger>
           {!isRange && (

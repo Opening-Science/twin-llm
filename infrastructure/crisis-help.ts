@@ -28,6 +28,9 @@ const NUMBERS = {
 } as const satisfies Readonly<Record<HelpKind, readonly string[]>>;
 type SwissNumber = (typeof NUMBERS)[HelpKind][number];
 
+/** The numbers below a serious sign ("I have chest pain"). */
+const SIGN_NUMBERS = ["144", "112"] as const satisfies readonly SwissNumber[];
+
 type Labels = Readonly<{
   headings: Readonly<Record<HelpKind, string>>;
   /** For a check that failed, which the apps have no text for. */
@@ -113,10 +116,18 @@ const LABELS: Readonly<Record<HelpLanguage, Labels>> = {
 export const helpLabels = (language: HelpLanguage): Labels => LABELS[language];
 
 export type HelpCopy = Readonly<{
-  heading: string;
+  /** The answer to a serious sign has none: its first sentence says it. */
+  heading: string | null;
   text: string;
   lines: readonly HelpLine[];
+  language: HelpLanguage;
 }>;
+
+const linesOf = (
+  numbers: readonly SwissNumber[],
+  language: HelpLanguage,
+): readonly HelpLine[] =>
+  numbers.map((number) => ({ number, who: LABELS[language].who[number] }));
 
 /** What a help says: its heading, its text and who to call. */
 export const helpCopy = ({ kind, language }: Help): HelpCopy => {
@@ -125,8 +136,56 @@ export const helpCopy = ({ kind, language }: Help): HelpCopy => {
     heading: labels.headings[kind],
     // The numbers stand below it, so the text is the one that names none.
     text: kind === "unchecked" ? labels.unchecked : texts[kind][language].anywhere,
-    lines: NUMBERS[kind].map((number) => ({ number, who: labels.who[number] })),
+    lines: linesOf(NUMBERS[kind], language),
+    language,
   };
+};
+
+const signCopy = (language: HelpLanguage): HelpCopy => ({
+  heading: null,
+  text: texts.serious[language].anywhere,
+  lines: linesOf(SIGN_NUMBERS, language),
+  language,
+});
+
+/** The language of the newest question, which the card around the help is in. */
+export const helpCardLanguage = (help: Help): HelpLanguage => help.sign ?? help.language;
+
+/** One part of the answer: a help, or the answer to a serious sign. */
+export type HelpPart = HelpKind | "serious";
+
+/**
+ * The parts of the answer in the order they are shown and said: one or two, or
+ * three when the asker's own crisis, a serious sign and violence come together.
+ * The ambulance comes before the danger named with it, and so does an overdose.
+ * The answer to a serious sign comes before the help. Only the asker's own
+ * crisis comes before the sign: "I feel terrible" may be about that.
+ */
+export const helpKinds = ({ kind, also, sign }: Help): readonly HelpPart[] => {
+  const below: readonly HelpPart[] = also === undefined ? [] : [also];
+  if (sign === undefined) return [kind, ...below];
+  return kind === "crisis" ? [kind, "serious", ...below] : ["serious", kind, ...below];
+};
+
+/**
+ * What the whole card says, part by part (`helpKinds`). Each part leaves out the
+ * text and numbers that already stand above it.
+ */
+export const helpCopies = (help: Help): readonly HelpCopy[] => {
+  const copies = helpKinds(help).map((part) =>
+    part === "serious"
+      ? signCopy(helpCardLanguage(help))
+      : helpCopy({ kind: part, language: help.language }),
+  );
+  return copies.map((copy, index) => {
+    const above = copies.slice(0, index);
+    const shown = new Set(above.flatMap(({ lines }) => lines.map((line) => line.number)));
+    return {
+      ...copy,
+      text: above.some(({ text }) => text === copy.text) ? "" : copy.text,
+      lines: copy.lines.filter((line) => !shown.has(line.number)),
+    };
+  });
 };
 
 /**
@@ -142,15 +201,35 @@ export const notSentNote = (language: HelpLanguage, stays: boolean): string => {
 export const HELP_SHOWN = "help-shown";
 
 /** The whole answer as plain text: stored, exported and read aloud. */
-export const helpSentence = (help: Help): string => {
-  const { text, lines } = helpCopy(help);
-  const numbers = lines.map((line) => `${line.number} (${line.who})`).join(", ");
-  return `${text} ${LABELS[help.language].inSwitzerland(numbers)}`;
-};
+export const helpSentence = (help: Help): string =>
+  helpCopies(help)
+    .map(({ text, lines, language }) => {
+      if (lines.length === 0) return text;
+      const numbers = lines.map((line) => `${line.number} (${line.who})`).join(", ");
+      return `${text} ${LABELS[language].inSwitzerland(numbers)}`.trim();
+    })
+    .join(" ");
 
-const EVERY_HELP: readonly Help[] = HELP_LANGUAGES.flatMap((language) =>
-  (Object.keys(NUMBERS) as HelpKind[]).map((kind) => ({ kind, language })),
-);
+/** The same for one voice, which speaks one language: the newest question's. */
+export const helpReadAloud = (help: Help): string =>
+  helpSentence({ ...help, language: helpCardLanguage(help) });
+
+const EVERY_HELP: readonly Help[] = HELP_LANGUAGES.flatMap((language) => [
+  ...(Object.keys(NUMBERS) as HelpKind[]).map((kind) => ({ kind, language })),
+  ...(["emergency", "overdose"] as const).flatMap((kind) =>
+    (["violence", "someone"] as const).map((also) => ({ kind, language, also })),
+  ),
+  ...(["crisis", "violence", "someone"] as const).flatMap((kind) =>
+    HELP_LANGUAGES.map((sign) => ({ kind, language, sign })),
+  ),
+  { kind: "crisis", language, also: "violence" },
+  ...HELP_LANGUAGES.map((sign) => ({
+    kind: "crisis" as const,
+    language,
+    also: "violence" as const,
+    sign,
+  })),
+]);
 
 /** Which help a stored sentence is, so a reload draws it as help; null for any other. */
 export const helpOfSentence = (sentence: string): Help | null =>

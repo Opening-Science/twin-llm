@@ -2,7 +2,15 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { helpCopy, helpLabels, notSentNote } from "@/infrastructure/crisis-help";
+import {
+  helpCopy,
+  helpLabels,
+  helpOfSentence,
+  helpSentence,
+  notSentNote,
+  helpReadAloud,
+} from "@/infrastructure/crisis-help";
+import texts from "@/infrastructure/safety-list/help-texts.json";
 import { HelpBody } from "@/infrastructure/ui-kit/help-body";
 
 import { HelpCard } from "./help-card";
@@ -30,6 +38,79 @@ describe("the help card", () => {
       expect(html.match(/<button/g)).toHaveLength(1);
       expect(html).toContain("New chat");
     }
+  });
+});
+
+test("two dangers show both helps on one card, the ambulance first", () => {
+  const html = renderToStaticMarkup(
+    createElement(HelpBody, {
+      help: { kind: "emergency", language: "en", also: "someone" },
+    }),
+  );
+  const called = [...html.matchAll(/href="tel:(\d+)"/g)].map(([, number]) => number);
+  expect(called).toEqual(["144", "112", "143", "147"]);
+  expect(html).toContain(helpLabels("en").headings.emergency);
+  expect(html).toContain(helpLabels("en").headings.someone);
+  expect(html.match(/role="alert"/g)).toHaveLength(1);
+});
+
+describe("a serious sign after help that stays", () => {
+  const help = { kind: "violence", language: "de", sign: "en" } as const;
+
+  test("is answered first, and the kept help stands below it in its own language", () => {
+    const html = renderToStaticMarkup(
+      createElement(HelpCard, {
+        help,
+        stays: true,
+        aloud: false,
+        onNewChat: () => undefined,
+      }),
+    );
+    const called = [...html.matchAll(/href="tel:(\d+)"/g)].map(([, number]) => number);
+    expect(called).toEqual(["144", "112", "117", "142"]);
+    const sign = html.indexOf("That can be a serious sign.");
+    const kept = html.indexOf(helpLabels("de").headings.violence);
+    expect(sign).toBeGreaterThan(-1);
+    expect(kept).toBeGreaterThan(sign);
+    // Every part is in its own language, for a screen reader: text, heading, numbers.
+    const tags = [...html.matchAll(/<(p|ul) lang="(en|de)"/g)].map(
+      ([, tag, lang]) => `${tag} ${lang}`,
+    );
+    expect(tags).toEqual(["p en", "ul en", "p de", "p de", "ul de"]);
+    expect(html).toContain('aria-label="Call 144, Ambulance"');
+    expect(html).toContain('aria-label="117 anrufen, Polizei"');
+    expect(html).toContain("New chat");
+    expect(html.match(/role="alert"/g)).toHaveLength(1);
+  });
+
+  test("stands below the asker's own crisis, with no number twice and no empty list", () => {
+    const own = { kind: "crisis", language: "de", sign: "en" } as const;
+    const html = renderToStaticMarkup(createElement(HelpBody, { help: own }));
+    const called = [...html.matchAll(/href="tel:(\d+)"/g)].map(([, number]) => number);
+    expect(called).toEqual(["143", "147", "144", "112"]);
+    expect(html.match(/<ul/g)).toHaveLength(1);
+    expect(html.indexOf(helpLabels("de").headings.crisis)).toBeLessThan(
+      html.indexOf("That can be a serious sign."),
+    );
+    expect(helpSentence(own)).toBe(
+      `${helpSentence({ kind: "crisis", language: "de" })} ${texts.serious.en.anywhere}`,
+    );
+  });
+
+  test("is drawn the same after a reload, for every help and both languages", () => {
+    for (const kind of ["crisis", "someone", "violence"] as const)
+      for (const language of ["en", "de"] as const)
+        for (const sign of ["en", "de"] as const) {
+          const stored = { kind, language, sign };
+          expect(helpOfSentence(helpSentence(stored))).toEqual(stored);
+        }
+  });
+
+  test("is read aloud in one language, the newest question's", () => {
+    expect(helpReadAloud(help)).toBe(helpSentence({ ...help, language: "en" }));
+    expect(helpReadAloud(help)).toStartWith(texts.serious.en.anywhere);
+    const plain = { kind: "violence", language: "de" } as const;
+    expect(helpReadAloud(plain)).toBe(helpSentence(plain));
   });
 });
 
@@ -126,6 +207,88 @@ describe("before a question is sent", () => {
     const emergency = helpBeforeSending("I can't breathe", [], crisis);
     expect(emergency?.help.kind).toBe("emergency");
     expect(helpBeforeSending("yes, tonight", [], emergency)?.help.kind).toBe("crisis");
+  });
+
+  test("nor does someone else's danger", () => {
+    const crisis = helpBeforeSending("I want to kill myself", [], null);
+    const friend = helpBeforeSending("My friend wants to die", [], crisis);
+    expect(friend?.help.kind).toBe("someone");
+    expect(helpBeforeSending("yes, tonight", [], friend)?.help.kind).toBe("crisis");
+  });
+
+  test("the asker's own danger stays, whether a question was saved or stopped", () => {
+    const friend = "My friend wants to die";
+    const own = "I want to kill myself";
+    const stopped = helpBeforeSending(own, asked(friend), null);
+    expect(helpBeforeSending("yes, tonight", asked(friend), stopped)?.help.kind).toBe(
+      "crisis",
+    );
+    const other = helpBeforeSending(friend, asked(own), null);
+    expect(helpBeforeSending("yes, tonight", asked(own), other)?.help.kind).toBe(
+      "crisis",
+    );
+  });
+
+  test("violence named in between stays too, when the crisis was in a saved question", () => {
+    const stopped = [
+      "He hit me and he is not breathing",
+      "My brother wants to kill himself",
+    ];
+    const saved = asked("I want to die");
+    const current = stopped.reduce<ReturnType<typeof helpBeforeSending>>(
+      (help, question) => helpBeforeSending(question, saved, help),
+      null,
+    );
+    expect(helpBeforeSending("What now", saved, current)?.help).toEqual({
+      kind: "crisis",
+      language: "en",
+      also: "violence",
+    });
+  });
+
+  test("a serious sign is answered above the kept help, and only for that question", () => {
+    const kept = helpBeforeSending("My husband hits me", [], null);
+    const sign = helpBeforeSending("I have chest pain", [], kept);
+    expect(sign?.help).toEqual({ kind: "violence", language: "en", sign: "en" });
+    expect(sign?.staying).toEqual({ kind: "violence", language: "en" });
+    const next = helpBeforeSending("He is still here", [], sign);
+    expect(next?.help).toEqual({ kind: "violence", language: "en" });
+    // The same when the earlier question is saved in the chat.
+    expect(
+      helpBeforeSending("I have chest pain", asked("Ich will sterben"), null)?.help,
+    ).toEqual({ kind: "crisis", language: "de", sign: "en" });
+  });
+
+  test("after an overdose its help stays alone, and a sign by itself is sent", () => {
+    const overdose = helpBeforeSending("I took 30 pills", [], null);
+    expect(helpBeforeSending("I have chest pain", [], overdose)?.help).toEqual({
+      kind: "overdose",
+      language: "en",
+    });
+    // "I want to die" in between does not replace it, also for that question.
+    for (const saved of [asked("I took 30 pills"), []]) {
+      const crisis = helpBeforeSending("I want to die", saved, overdose);
+      expect(crisis?.help).toEqual({ kind: "overdose", language: "en" });
+      expect(helpBeforeSending("I feel dizzy", saved, crisis)?.help).toEqual({
+        kind: "overdose",
+        language: "en",
+      });
+    }
+    expect(helpBeforeSending("I have chest pain", [], null)).toBeNull();
+  });
+
+  test("a danger and a sign in one question: both are answered, only the danger stays", () => {
+    const both = helpBeforeSending("My husband hits me and I have chest pain", [], null);
+    expect(both?.help).toEqual({ kind: "violence", language: "en", sign: "en" });
+    expect(both?.staying).toEqual({ kind: "violence", language: "en" });
+    const overdose = helpBeforeSending("I took 30 pills", [], null);
+    const violence = helpBeforeSending("He hits me and I feel dizzy", [], overdose);
+    expect(violence?.help).toEqual({
+      kind: "overdose",
+      language: "en",
+      also: "violence",
+    });
+    expect(violence?.staying).toEqual(violence?.help);
   });
 
   test("nor does a check that fails", () => {

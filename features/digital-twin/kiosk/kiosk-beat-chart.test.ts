@@ -32,7 +32,8 @@ describe("kioskBeatChart", () => {
     const chart = kioskBeatChart(day, at("08:15", "glucose"), night, readings);
     if (chart.kind !== "bars") throw new Error("expected bars");
     expect(chart.values).toEqual([85, 95, 95, 135]);
-    expect(chart.first).toEqual({ time: "03:00", value: 85 });
+    expect(chart.from).toBe("03:00");
+    expect(chart.before).toEqual({ time: "07:30", value: 95 });
     expect(chart.now).toEqual({ time: "08:15", value: 135 });
     expect(chart.unit).toBe("mg/dL");
   });
@@ -42,6 +43,24 @@ describe("kioskBeatChart", () => {
     if (chart.kind !== "bars") throw new Error("expected bars");
     expect(chart.values).toEqual([52, 70, 64, 95, 66, 88, 68, 100, 68, 160, 85]);
     expect(chart.floor).toBe(40);
+  });
+
+  test("the two numbers move the way the words say, at every beat", () => {
+    for (const specimen of ["blood", "sensor", "both"] as const) {
+      const readings = mockDayReadings(specimen);
+      for (const profile of ["without_diabetes", "with_diabetes"] as const) {
+        const mock = mockKioskDay(profile, specimen);
+        const wrong = mock.beats.flatMap((beat, index) => {
+          const chart = kioskBeatChart(mock, index, null, readings);
+          if (chart.kind !== "bars" || beat.direction === "steady") return [];
+          const moved = chart.now.value > chart.before.value ? "up" : "down";
+          return moved === beat.direction && chart.now.value === beat.value
+            ? []
+            : [`${beat.time} ${beat.line}: ${chart.before.value}, ${chart.now.value}`];
+        });
+        expect(wrong).toEqual([]);
+      }
+    }
   });
 
   test("never a chart of one point", () => {

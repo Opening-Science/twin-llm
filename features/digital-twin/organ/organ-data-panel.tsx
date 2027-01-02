@@ -4,8 +4,17 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Card } from "@/infrastructure/ui-kit/card";
 
-import { COHORT_FAILED, SYNTHETIC_DATA_LABEL } from "../biomarkers/biomarker-copy";
-import { cohortVitalRows, extraLabRows, markerRows } from "../biomarkers/biomarker-rows";
+import {
+  COHORT_FAILED,
+  NO_RANGE,
+  SYNTHETIC_DATA_LABEL,
+} from "../biomarkers/biomarker-copy";
+import {
+  type BiomarkerRow,
+  cohortVitalRows,
+  extraLabRows,
+  markerRows,
+} from "../biomarkers/biomarker-rows";
 import { type CohortReading, loadCohortValues } from "../biomarkers/cohort-client";
 import { cohortLiveVitals } from "../live/live-rates";
 import { organDataRows, type OrganDataPage, type OrganDataState } from "./organ-data";
@@ -26,10 +35,14 @@ const NOTES: Readonly<Record<Exclude<OrganDataState["kind"], "ready">, string>> 
   own: COPY.dataOwn,
 };
 
+const withoutRange = (rows: readonly BiomarkerRow[]): number =>
+  rows.filter((row) => row.details.includes(NO_RANGE)).length;
+
 /**
  * "Your data" as plain markup: each value with its name, and under it the
  * lines Body shows for the same row (its published range, where the value
- * lies, the day, and for a vital whose record it is from).
+ * lies, the day, and for a vital whose record it is from). That a value has no
+ * range to compare with is said once, under the list.
  */
 export const OrganDataView = ({
   state,
@@ -51,7 +64,6 @@ export const OrganDataView = ({
       </p>
     ) : (
       <>
-        <p className="text-muted-foreground text-sm">{COPY.dataFrom(state.person)}</p>
         {state.rows.length === 0 ? (
           <p className="text-sm">{COPY.dataNone(organ)}</p>
         ) : (
@@ -63,15 +75,22 @@ export const OrganDataView = ({
                   <span className="min-w-0">{row.english ?? row.label}</span>
                   <span className="shrink-0 font-medium tabular-nums">{row.value}</span>
                 </div>
-                {row.details.map((line) => (
-                  <p key={line} className="text-muted-foreground text-caption">
-                    {line}
-                  </p>
-                ))}
+                {row.details
+                  .filter((line) => line !== NO_RANGE)
+                  .map((line) => (
+                    <p key={line} className="text-muted-foreground text-caption">
+                      {line}
+                    </p>
+                  ))}
               </li>
             ))}
           </ul>
         )}
+        {withoutRange(state.rows) > 0 ? (
+          <p className="text-muted-foreground text-caption">
+            {COPY.noRange(state.rows.length, withoutRange(state.rows))}
+          </p>
+        ) : null}
         {state.rows.some((row) =>
           row.details.some((line) => line.includes(ANCHOR_NAME)),
         ) ? (

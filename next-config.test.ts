@@ -14,6 +14,12 @@ test("without the setting the config is the website's, unchanged", () => {
   expect(nextConfigFor({}).outputFileTracingExcludes).toBeUndefined();
 });
 
+test("what a person types is not printed to the server's log", () => {
+  for (const env of [{}, { TWINLLM_STANDALONE: "1" }]) {
+    expect(nextConfigFor(env).logging).toEqual({ serverFunctions: false });
+  }
+});
+
 test("a standalone build never carries personal data, runs or local settings", () => {
   const excludes = nextConfigFor({ TWINLLM_STANDALONE: "1" }).outputFileTracingExcludes;
   expect(excludes?.["/*"]).toEqual([...STANDALONE_NEVER]);

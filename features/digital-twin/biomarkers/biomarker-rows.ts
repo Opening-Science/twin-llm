@@ -63,8 +63,7 @@ import {
   SOURCES_AGREE,
   NO_SOURCE_CHOSEN,
   VALUE_HELD_BACK,
-  NO_PUBLISHED_RANGE,
-  NOT_IN_ANCHOR,
+  NO_RANGE,
   OTHER_LABS_GROUP,
   POSITION_TEXT,
   publishedRange,
@@ -140,7 +139,7 @@ export const rangeText = (interval: ReferenceInterval): string | null => {
 
 /** The same range choice `range_position` reports (packages/biomarkers/range-choice.ts). */
 const rangeLine = (choice: RangeChoice): string => {
-  if (choice.kind === "none") return NO_PUBLISHED_RANGE;
+  if (choice.kind === "none") return NO_RANGE;
   const text = choice.kind === "range" ? rangeText(choice.interval) : null;
   return text ? publishedRange(text) : RANGE_NOT_CHOSEN;
 };
@@ -212,21 +211,23 @@ const readableUnit = (ucum: string): string => READABLE_UNIT[ucum] ?? ucum;
 /**
  * A lab value with a published range reads as an Anchor marker does: range,
  * position, day. Without one it says so, or what the choice of range depends
- * on, and names a unit that is not the code's.
+ * on, and names a unit that is not the code's. How it was measured stands with
+ * the day, so that a value has few lines under it.
  */
 const extraLabRangeLines = (lab: ExtraLab, reading: LabValue): readonly string[] => {
+  const method = lab.method ? [lab.method] : [];
   const choice = rangeChoiceOf(lab.intervals ?? []);
   const interval = choice.kind === "range" ? choice.interval : null;
   const range = interval ? rangeText(interval) : null;
   const position = interval ? positionLine(reading, interval) : null;
   if (interval?.issuer && range && position)
-    return [publishedRangeBy(range, interval.issuer), position];
+    return [publishedRangeBy(range, interval.issuer), [position, ...method].join(" · ")];
   return [
-    choice.kind === "depends" ? rangeDependsOn(choice.on) : NOT_IN_ANCHOR,
+    choice.kind === "depends" ? rangeDependsOn(choice.on) : NO_RANGE,
     ...(reading.unitUcum === lab.unitUcum
       ? []
       : [recordedIn(readableUnit(reading.unitUcum), readableUnit(lab.unitUcum))]),
-    formatDate(isoLocalDate(new Date(reading.effectiveAt))),
+    [formatDate(isoLocalDate(new Date(reading.effectiveAt))), ...method].join(" · "),
   ];
 };
 
@@ -236,7 +237,7 @@ const extraLabRow = (lab: ExtraLab, reading: LabValue): BiomarkerRow => ({
   english: null,
   group: OTHER_LABS_GROUP,
   value: withUnit(published(reading.value), readableUnit(reading.unitUcum)),
-  details: [...(lab.method ? [lab.method] : []), ...extraLabRangeLines(lab, reading)],
+  details: extraLabRangeLines(lab, reading),
   search: [lab.loincCode, lab.loincDisplay].join(" "),
   source: { kind: "lab", anatomy: regionsAnatomy(lab.regionIds) },
 });
@@ -277,9 +278,7 @@ const sortDay = (metric: FormattableMetric): string =>
   metric.date ?? /\d{4}-\d{2}-\d{2}$/.exec(metric.key)?.[0] ?? "";
 
 const newestFirst = (a: FormattableMetric, b: FormattableMetric): number =>
-  sortDay(b).localeCompare(sortDay(a)) ||
-  Number(isMainSleepKey(b.key)) - Number(isMainSleepKey(a.key)) ||
-  a.key.localeCompare(b.key);
+  sortDay(b).localeCompare(sortDay(a)) || a.key.localeCompare(b.key);
 
 const ruleOf = (metric: FormattableMetric): SourceRuleNote | null =>
   "sourceRule" in metric ? parseSourceRule(metric.sourceRule) : null;
@@ -291,14 +290,15 @@ const ruleOf = (metric: FormattableMetric): SourceRuleNote | null =>
  * rules (#464), so the newest is shown with its rule, unless a newer day was
  * held back. Otherwise the first source in the vitals table with data is
  * shown, as before, and the later ones are named as related measures.
- * Of a day's sleep periods the main sleep wins, so a short rest or a nap is
- * never shown as the night; the key breaks a remaining tie.
+ * Only a day's main sleep is read, so a short rest or a nap is never shown as
+ * the night, not even on a day without one; the key breaks a remaining tie.
  */
 export const latestVitals = (
-  metrics: readonly FormattableMetric[],
+  recorded: readonly FormattableMetric[],
   heldBack: readonly HeldBackNote[] = [],
-): readonly VitalReading[] =>
-  VITAL_IDS.flatMap((vital): readonly VitalReading[] => {
+): readonly VitalReading[] => {
+  const metrics = recorded.filter((metric) => isMainSleepKey(metric.key));
+  return VITAL_IDS.flatMap((vital): readonly VitalReading[] => {
     const stems = VITAL_ANATOMY[vital].sources;
     const held =
       [...heldBack]
@@ -345,6 +345,7 @@ export const latestVitals = (
     ].filter((source) => source !== chosen);
     return [{ vital, metric: newest, alsoRecordedBy, rule: null, heldBack: null }];
   });
+};
 
 const SOURCE_STATUS: Readonly<
   Record<

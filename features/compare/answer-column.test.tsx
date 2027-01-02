@@ -115,6 +115,18 @@ describe("an answer that is the fixed help", () => {
     }
   });
 
+  test("a saved answer with two parts shows both, each in its own language", () => {
+    const error = helpSentence({ kind: "violence", language: "de", sign: "en" });
+    const html = render(
+      answer({ refusal: refusalOfBody({ ...HELP_BODY, error }) ?? "dropped" }),
+    );
+    const called = [...html.matchAll(/href="tel:(\d+)"/g)].map(([, number]) => number);
+    expect(called).toEqual(["144", "112", "117", "142"]);
+    expect(html).toContain("That can be a serious sign.");
+    expect(html).toContain("Hilfe bei Gewalt und Drohungen");
+    expect(html).not.toContain("Try again");
+  });
+
   test("only TwinLLM's own help text passes under its code", () => {
     expect(refusalOfBody({ ...HELP_BODY, error: "Any other text." })).toBeNull();
   });
