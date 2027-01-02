@@ -9,6 +9,7 @@ import { type AnatomyLoad } from "./anatomy-state";
 import { matchLimbs } from "./limb-match";
 import { loadAtlasGltf } from "./load-atlas";
 import { type PreparedAtlas } from "./prepare-atlas";
+import { joinRootsToCord } from "./root-fit";
 import { fittedVesselNames, followVesselMove } from "./standalone-vasculature";
 
 export type LoadAtlas = (
@@ -22,11 +23,14 @@ export type LoadAtlas = (
  * the file was fitted in the atlas's own frame. Their HRA-style group keys
  * (`#VHFBrachialPlexus`) make `prepareAtlas` treat them as nervous-system
  * organs, so the colour, the Nervous toggle, highlight and picking apply.
+ * The spinal nerve roots are then joined to the atlas's cord (`root-fit.ts`).
  */
 export const addPeripheralNerves = (atlas: Object3D, nerves: Object3D): void => {
   atlas.updateMatrixWorld(true);
   nerves.updateMatrixWorld(true);
   for (const node of [...nerves.children]) atlas.attach(node);
+  // The roots meet the atlas's own cord first (#1068); the limbs are matched after.
+  joinRootsToCord(atlas);
   matchFittedLimbs(atlas);
 };
 
