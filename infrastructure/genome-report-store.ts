@@ -22,6 +22,12 @@ import { cipherForActor, cipherForUser } from "./field-cipher-runtime";
  * A person's own report is sealed with their keys (#141): `rows` and
  * `report` open only while their vault is unlocked. A synthetic subject's
  * report is public by design and stays plain.
+ *
+ * Each of a person's reports says whose DNA it was made from (`origin`):
+ * their own, a test genome, or not known. An Ark can hold a test genome, so
+ * only "own" ever counts as the person's own: the chat and the twin page read
+ * `latestOwnGenomeReport`, never the newest report. New and existing reports
+ * are "unknown" until the person says which.
  */
 
 const TABLE = "genome_reports";
@@ -29,9 +35,18 @@ const TABLE = "genome_reports";
 const parseRows = (cipher: FieldCipher, id: string, stored: string) =>
   rowsSchema.safeParse(openJson(cipher, TABLE, "rows", id, stored));
 
+export const GENOME_REPORT_ORIGINS = ["own", "test", "unknown"] as const;
+export type GenomeReportOrigin = (typeof GENOME_REPORT_ORIGINS)[number];
+/** What a person may set: "unknown" is only where a report starts. */
+export type MarkedGenomeReportOrigin = Exclude<GenomeReportOrigin, "unknown">;
+
+const toOrigin = (value: string): GenomeReportOrigin =>
+  value === "own" || value === "test" ? value : "unknown";
+
 export type StoredGenomeReport = Readonly<{
   id: string;
   app: string;
+  origin: GenomeReportOrigin;
   arkBuild: string | null;
   rows: readonly RsidGenotypeRow[];
   releasedAt: string;
@@ -49,17 +64,26 @@ const rowSchema = z.object({
 
 const rowsSchema = z.array(rowSchema);
 
-/** The newest rsid-genotypes report of a signed-in actor (`User.clerkId`), or null. */
-export const latestGenomeReport = async (
-  clerkId: string,
-): Promise<StoredGenomeReport | null> => {
-  const row = await database().genomeReport.findFirst({
-    where: { app: RSID_GENOTYPES_APP, isSynthetic: false, user: { clerkId } },
-    orderBy: { releasedAt: "desc" },
-    select: { id: true, app: true, arkBuild: true, rows: true, releasedAt: true },
-  });
-  if (row === null) return null;
-  const rows = parseRows(cipherForActor(clerkId), row.id, row.rows);
+const SELECT_STORED = {
+  id: true,
+  app: true,
+  origin: true,
+  arkBuild: true,
+  rows: true,
+  releasedAt: true,
+} as const;
+
+type StoredRow = Readonly<{
+  id: string;
+  app: string;
+  origin: string;
+  arkBuild: string | null;
+  rows: string;
+  releasedAt: Date;
+}>;
+
+const openStored = (cipher: FieldCipher, row: StoredRow): StoredGenomeReport | null => {
+  const rows = parseRows(cipher, row.id, row.rows);
   if (!rows.success) {
     console.error("[genome] stored report rows do not parse", row.id);
     return null;
@@ -67,10 +91,75 @@ export const latestGenomeReport = async (
   return {
     id: row.id,
     app: row.app,
+    origin: toOrigin(row.origin),
     arkBuild: row.arkBuild,
     rows: rows.data,
     releasedAt: row.releasedAt.toISOString(),
   };
+};
+
+/**
+ * The newest rsid-genotypes report the signed-in actor (`User.clerkId`) said
+ * is made from their own DNA, or null. A test or unmarked report is never
+ * returned here, however new.
+ */
+export const latestOwnGenomeReport = async (
+  clerkId: string,
+): Promise<StoredGenomeReport | null> => {
+  const row = await database().genomeReport.findFirst({
+    where: {
+      app: RSID_GENOTYPES_APP,
+      isSynthetic: false,
+      origin: "own",
+      user: { clerkId },
+    },
+    orderBy: { releasedAt: "desc" },
+    select: SELECT_STORED,
+  });
+  return row === null ? null : openStored(cipherForActor(clerkId), row);
+};
+
+/** How many of a person's other reports (test or unmarked) the page shows. */
+export const OTHER_REPORTS_SHOWN = 10;
+
+/**
+ * The actor's reports that are not marked as their own (test genomes and
+ * unmarked ones), newest first. The twin page shows them apart from the
+ * person's own, each with its mark, so a test genome is never read as theirs.
+ */
+export const otherGenomeReports = async (
+  clerkId: string,
+): Promise<readonly StoredGenomeReport[]> => {
+  const rows = await database().genomeReport.findMany({
+    where: {
+      app: RSID_GENOTYPES_APP,
+      isSynthetic: false,
+      origin: { not: "own" },
+      user: { clerkId },
+    },
+    orderBy: { releasedAt: "desc" },
+    take: OTHER_REPORTS_SHOWN,
+    select: SELECT_STORED,
+  });
+  const cipher = cipherForActor(clerkId);
+  return rows.flatMap((row) => openStored(cipher, row) ?? []);
+};
+
+/**
+ * Sets whose DNA one of the actor's own reports was made from. Only a report
+ * of this actor (not a synthetic one) is changed; false when there is none
+ * with that id. Opens nothing.
+ */
+export const markGenomeReport = async (
+  clerkId: string,
+  id: string,
+  origin: MarkedGenomeReportOrigin,
+): Promise<boolean> => {
+  const updated = await database().genomeReport.updateMany({
+    where: { id, isSynthetic: false, user: { clerkId } },
+    data: { origin },
+  });
+  return updated.count === 1;
 };
 
 export type NewGenomeReport = Readonly<{
@@ -94,11 +183,12 @@ export const saveGenomeReport = async (
       rows: sealJson(cipher, TABLE, "rows", id, input.rows),
       report: cipher.sealText(TABLE, "report", id, input.report),
     },
-    select: { id: true, app: true, arkBuild: true, releasedAt: true },
+    select: { id: true, app: true, origin: true, arkBuild: true, releasedAt: true },
   });
   return {
     id: row.id,
     app: row.app,
+    origin: toOrigin(row.origin),
     arkBuild: row.arkBuild,
     rows: input.rows,
     releasedAt: row.releasedAt.toISOString(),

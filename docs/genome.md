@@ -98,6 +98,16 @@ These are enforced in code, not only by convention.
    what the variant is known to affect; any sentence about doses or about
    starting, stopping or changing a medicine is withheld before anyone reads
    it. The panel sites are pharmacogenomic: TwinLLM describes, it never doses.
+9. **Only a report marked as the person's own counts as theirs.** An Ark can
+   hold a test genome, so each stored report says whose DNA it was made from:
+   `own`, `test` or `unknown` (`GenomeReport.origin`, a CHECK constraint). New
+   reports and those from before the mark are `unknown`. `genome_report`,
+   `dna_ask` and the twin page's main table read only the newest `own` report
+   (`latestOwnGenomeReport`; the chat tools check the mark again). Test and
+   unmarked reports stand apart on the page with their mark, and an unmarked
+   one asks "My own DNA" or "A test genome"
+   (`POST /api/genome/report/mark`, audited as `genome.report.mark` with the
+   report id and the choice only).
 
 ## Build mismatch
 

@@ -17,7 +17,10 @@ import { genomeEnv } from "@/infrastructure/env";
 import { genomeRunPermit } from "@/infrastructure/genome-gate";
 import { personalReadEvent } from "@/infrastructure/personal-read-audit";
 import {
-  latestGenomeReport,
+  latestOwnGenomeReport,
+  markGenomeReport,
+  type MarkedGenomeReportOrigin,
+  otherGenomeReports,
   saveGenomeReport,
   type NewGenomeReport,
   type StoredGenomeReport,
@@ -38,9 +41,13 @@ import {
   RSID_GENOTYPES_APP,
   RSID_GENOTYPES_GRANTS,
 } from "@/packages/ark-adapter/rsid-genotypes";
-import { GENOME_RUN_AUDIT_TOOL } from "@/packages/carbon-x/constants";
+import {
+  GENOME_MARK_AUDIT_TOOL,
+  GENOME_RUN_AUDIT_TOOL,
+} from "@/packages/carbon-x/constants";
 
 import {
+  type GenomeMarkPayload,
   type GenomeReportPayload,
   type GenomeRunPayload,
   runFailure,
@@ -48,10 +55,11 @@ import {
 } from "./genome-report-view";
 
 /**
- * The genome dashboard's two routes.
+ * The genome dashboard's three routes (the third marks a report own or test).
  *
- * GET shows the stored report. POST runs rsid-genotypes on the Ark through
- * `packages/ark-adapter`: the CLI blocks until the owner approves on their
+ * GET shows the person's own report (the newest they marked "own") and,
+ * apart from it, their test and unmarked reports. POST runs rsid-genotypes
+ * on the Ark through `packages/ark-adapter`: the CLI blocks until the owner approves on their
  * phone, then releases the report, which is parsed strictly and stored as a
  * personal record. Nothing here talks to a model. Every Ark call is audited
  * by the adapter; the store and every read of the stored report are audited
@@ -84,6 +92,8 @@ export type GenomeRunPorts = Readonly<{
   ) => Promise<ArkResult<ArkAppRunData>>;
   ensureUserId: (actor: string) => Promise<string>;
   latest: (actor: string) => Promise<StoredGenomeReport | null>;
+  others: (actor: string) => Promise<readonly StoredGenomeReport[]>;
+  mark: (actor: string, id: string, origin: MarkedGenomeReportOrigin) => Promise<boolean>;
   save: (input: NewGenomeReport) => Promise<StoredGenomeReport>;
   audit: (input: AppendInput) => Promise<unknown>;
   recordDisclosure: RecordDisclosure;
@@ -103,7 +113,9 @@ const defaultPorts = (): GenomeRunPorts => ({
   dataList,
   appRun,
   ensureUserId: async (actor) => (await ensureAppUser(actor)).id,
-  latest: latestGenomeReport,
+  latest: latestOwnGenomeReport,
+  others: otherGenomeReports,
+  mark: markGenomeReport,
   save: saveGenomeReport,
   audit: (input) => append(database(), input),
   recordDisclosure,
@@ -163,18 +175,25 @@ export const getGenomeReportResponse = async (
     return Response.json({ enabled: false } satisfies GenomeReportPayload);
   }
   try {
-    const stored = await ports.latest(actor);
+    const [stored, others] = await Promise.all([
+      ports.latest(actor),
+      ports.others(actor),
+    ]);
     await ports.audit(
       personalReadEvent({
         actor,
         sessionId: ports.sessionId(),
         purpose: "genome-report",
-        rowCount: stored?.rows.length ?? 0,
+        rowCount:
+          (stored?.rows.length ?? 0) +
+          others.reduce((sum, report) => sum + report.rows.length, 0),
       }),
     );
+    const assumeBuild = ports.assumeBuild();
     return Response.json({
       enabled: true,
-      report: stored === null ? null : toReportView(stored, ports.assumeBuild()),
+      report: stored === null ? null : toReportView(stored, assumeBuild),
+      others: others.map((report) => toReportView(report, assumeBuild)),
     } satisfies GenomeReportPayload);
   } catch (error) {
     console.error(
@@ -266,4 +285,50 @@ export const postGenomeRunResponse = async (
     ok: true,
     report: toReportView(stored, ports.assumeBuild()),
   } satisfies GenomeRunPayload);
+};
+
+const MARK_ORIGINS: readonly MarkedGenomeReportOrigin[] = ["own", "test"];
+
+const readMark = async (
+  request: Request,
+): Promise<Readonly<{ id: string; origin: MarkedGenomeReportOrigin }> | null> => {
+  const body: unknown = await request.json().catch(() => null);
+  if (typeof body !== "object" || body === null) return null;
+  const { id, origin } = body as Record<string, unknown>;
+  if (typeof id !== "string" || id === "" || id.length > 64) return null;
+  const chosen = MARK_ORIGINS.find((value) => value === origin);
+  return chosen === undefined ? null : { id, origin: chosen };
+};
+
+const markReply = (payload: GenomeMarkPayload, status = 200): Response =>
+  Response.json(payload, { status });
+
+/**
+ * The person says whose DNA one of their stored reports was made from: their
+ * own or a test genome. Only their own reports can be marked, nothing is
+ * opened, and the mark is audited with the report id and the choice only.
+ */
+export const postGenomeMarkResponse = async (
+  request: Request,
+  overrides: Partial<GenomeRunPorts> = {},
+): Promise<Response> => {
+  const ports = { ...defaultPorts(), ...overrides };
+  const actor = await ports.resolveActorId();
+  if (!actor) return markReply({ ok: false, code: "sign-in" }, 401);
+  if (!ports.permit().ok) return markReply({ ok: false, code: "not-permitted" }, 403);
+  const mark = await readMark(request);
+  if (mark === null) return markReply({ ok: false, code: "bad-request" }, 400);
+  const marked = await ports.mark(actor, mark.id, mark.origin);
+  await ports.audit({
+    actor,
+    sessionId: ports.sessionId(),
+    subjectRef: null,
+    tool: GENOME_MARK_AUDIT_TOOL,
+    args: { report_id: mark.id, origin: mark.origin },
+    result: { marked },
+    rowCount: 0,
+  });
+  return marked
+    ? markReply({ ok: true, id: mark.id, origin: mark.origin })
+    : markReply({ ok: false, code: "not-found" }, 404);
 };

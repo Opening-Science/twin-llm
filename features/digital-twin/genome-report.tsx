@@ -12,6 +12,7 @@ import { StatusBadge } from "@/infrastructure/ui-kit/status-badge";
 
 import {
   type GenomeReportView,
+  isMarkPayload,
   isReportPayload,
   isRunPayload,
   runFailure,
@@ -25,13 +26,23 @@ import { GENOME_REPORT_COPY as COPY } from "./twin-page-copy";
  * the request cannot tell which one is open, so the wait shows both. The released
  * report is stored on this machine and shown as a table; a reload shows the
  * stored one without asking the Ark again.
+ *
+ * An Ark can hold a test genome, so a report counts as the person's own only
+ * once they mark it so. The main table is their newest own report; test and
+ * unmarked reports stand apart below it, each with its mark, and an unmarked
+ * one asks whose DNA it is.
  */
+
+type Reports = Readonly<{
+  report: GenomeReportView | null;
+  others: readonly GenomeReportView[];
+}>;
 
 type Phase =
   | Readonly<{ kind: "loading" }>
   | Readonly<{ kind: "hidden" }>
-  | Readonly<{ kind: "ready"; report: GenomeReportView | null; error: string | null }>
-  | Readonly<{ kind: "running"; report: GenomeReportView | null }>;
+  | (Reports & Readonly<{ kind: "ready"; error: string | null }>)
+  | (Reports & Readonly<{ kind: "running" }>);
 
 type GenomeReportProps = Readonly<{
   /** Tests and screenshots only: a fixed phase instead of the routes. */
@@ -97,6 +108,66 @@ const ReportTable = ({ report }: Readonly<{ report: GenomeReportView }>) => (
   </>
 );
 
+type Mark = (id: string, origin: "own" | "test") => void;
+
+const MarkButtons = ({
+  report,
+  mark,
+  busy,
+}: Readonly<{ report: GenomeReportView; mark: Mark; busy: boolean }>) => {
+  if (report.origin === "unknown") {
+    return (
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={() => mark(report.id, "own")}
+        >
+          {COPY.markOwn}
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={() => mark(report.id, "test")}
+        >
+          {COPY.markTest}
+        </Button>
+      </div>
+    );
+  }
+  const next = report.origin === "own" ? "test" : "own";
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => mark(report.id, next)}
+      className="text-muted-foreground mt-2 text-xs underline underline-offset-2"
+    >
+      {next === "own" ? COPY.markOwnAgain : COPY.markTestAgain}
+    </button>
+  );
+};
+
+const OtherReport = ({
+  report,
+  mark,
+  busy,
+}: Readonly<{ report: GenomeReportView; mark: Mark; busy: boolean }>) => (
+  <section
+    aria-label={report.origin === "test" ? COPY.testBadge : COPY.unmarkedBadge}
+    className="border-border mt-4 rounded-lg border px-4 py-4"
+  >
+    <StatusBadge tone={report.origin === "test" ? "neutral" : "warn"}>
+      {report.origin === "test" ? COPY.testBadge : COPY.unmarkedBadge}
+    </StatusBadge>
+    <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+      {report.origin === "test" ? COPY.testNote : COPY.unmarkedNote}
+    </p>
+    <MarkButtons report={report} mark={mark} busy={busy} />
+    <ReportTable report={report} />
+  </section>
+);
+
 const Waiting = () => (
   <div role="status" className="border-border mt-4 rounded-lg border px-4 py-4">
     <StatusBadge tone="warn">{COPY.approveTitle}</StatusBadge>
@@ -113,21 +184,28 @@ const Waiting = () => (
   </div>
 );
 
+const loadReports = async (): Promise<Reports | null> => {
+  const response = await fetch("/api/genome/report");
+  const value: unknown = response.ok ? await response.json() : null;
+  if (!isReportPayload(value) || !value.enabled) return null;
+  return { report: value.report, others: value.others };
+};
+
 export const GenomeReport = ({ preview }: GenomeReportProps) => {
   const [phase, setPhase] = useState<Phase>(preview ?? { kind: "loading" });
+  const [marking, setMarking] = useState(false);
 
   useEffect(() => {
     if (preview !== undefined) return;
     let cancelled = false;
-    void fetch("/api/genome/report")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((value: unknown) => {
+    void loadReports()
+      .then((reports) => {
         if (cancelled) return;
-        if (!isReportPayload(value) || !value.enabled) {
-          setPhase({ kind: "hidden" });
-          return;
-        }
-        setPhase({ kind: "ready", report: value.report, error: null });
+        setPhase(
+          reports === null
+            ? { kind: "hidden" }
+            : { kind: "ready", ...reports, error: null },
+        );
       })
       .catch(() => {
         if (!cancelled) setPhase({ kind: "hidden" });
@@ -139,22 +217,41 @@ export const GenomeReport = ({ preview }: GenomeReportProps) => {
 
   if (phase.kind === "hidden" || phase.kind === "loading") return null;
 
-  const report = phase.report;
+  const { report, others } = phase;
   const run = () => {
-    setPhase({ kind: "running", report });
+    setPhase({ kind: "running", report, others });
     void fetch("/api/genome/run", { method: "POST" })
       .then((response) => response.json())
       .then((value: unknown) => {
         const payload = isRunPayload(value) ? value : runFailure("error");
         setPhase(
           payload.ok
-            ? { kind: "ready", report: payload.report, error: null }
-            : { kind: "ready", report, error: payload.message },
+            ? // A new report is unmarked: it stands apart until the person says whose DNA it is.
+              { kind: "ready", report, others: [payload.report, ...others], error: null }
+            : { kind: "ready", report, others, error: payload.message },
         );
       })
       .catch(() =>
-        setPhase({ kind: "ready", report, error: runFailure("error").message }),
+        setPhase({ kind: "ready", report, others, error: runFailure("error").message }),
       );
+  };
+
+  const mark: Mark = (id, origin) => {
+    setMarking(true);
+    void fetch("/api/genome/report/mark", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id, origin }),
+    })
+      .then((response) => response.json())
+      .then(async (value: unknown) => {
+        if (!isMarkPayload(value) || !value.ok) throw new Error("not marked");
+        const reports = await loadReports();
+        if (reports === null) throw new Error("not reloaded");
+        setPhase({ kind: "ready", ...reports, error: null });
+      })
+      .catch(() => setPhase({ kind: "ready", report, others, error: COPY.markFailed }))
+      .finally(() => setMarking(false));
   };
 
   return (
@@ -167,11 +264,11 @@ export const GenomeReport = ({ preview }: GenomeReportProps) => {
           </p>
         </div>
         <Button
-          variant={report === null ? "primary" : "secondary"}
+          variant={report === null && others.length === 0 ? "primary" : "secondary"}
           disabled={phase.kind === "running"}
           onClick={run}
         >
-          {report === null ? COPY.run : COPY.runAgain}
+          {report === null && others.length === 0 ? COPY.run : COPY.runAgain}
         </Button>
       </div>
       {phase.kind === "running" ? <Waiting /> : null}
@@ -185,8 +282,19 @@ export const GenomeReport = ({ preview }: GenomeReportProps) => {
           <p className="text-muted-foreground mt-4 text-sm">{COPY.empty}</p>
         ) : null
       ) : (
-        <ReportTable report={report} />
+        <>
+          <ReportTable report={report} />
+          <MarkButtons report={report} mark={mark} busy={marking} />
+        </>
       )}
+      {others.length > 0 ? (
+        <div className="mt-6">
+          <h3 className="text-sm font-medium">{COPY.otherTitle}</h3>
+          {others.map((other) => (
+            <OtherReport key={other.id} report={other} mark={mark} busy={marking} />
+          ))}
+        </div>
+      ) : null}
     </article>
   );
 };

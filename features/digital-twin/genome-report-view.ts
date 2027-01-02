@@ -24,8 +24,12 @@ export type GenomeReportRowView = Readonly<{
   granted: boolean;
 }>;
 
+/** Whose DNA a report was made from, as the person marked it (see genome-report-store). */
+export type GenomeReportOriginView = "own" | "test" | "unknown";
+
 export type GenomeReportView = Readonly<{
   id: string;
+  origin: GenomeReportOriginView;
   releasedAt: string;
   buildNote: string;
   footer: string;
@@ -34,7 +38,17 @@ export type GenomeReportView = Readonly<{
 
 export type GenomeReportPayload =
   | Readonly<{ enabled: false }>
-  | Readonly<{ enabled: true; report: GenomeReportView | null }>;
+  | Readonly<{
+      enabled: true;
+      /** The newest report the person marked as their own DNA, or null. */
+      report: GenomeReportView | null;
+      /** Their test and unmarked reports, newest first, shown apart. */
+      others: readonly GenomeReportView[];
+    }>;
+
+export type GenomeMarkPayload =
+  | Readonly<{ ok: true; id: string; origin: "own" | "test" }>
+  | Readonly<{ ok: false; code: string }>;
 
 export type GenomeRunFailure = Readonly<{
   ok: false;
@@ -63,6 +77,7 @@ export const buildNote = (
 export const toReportView = (
   report: Readonly<{
     id: string;
+    origin: GenomeReportOriginView;
     releasedAt: string;
     arkBuild: string | null;
     rows: readonly RsidGenotypeRow[];
@@ -70,6 +85,7 @@ export const toReportView = (
   assumeBuild: "GRCh38" | null,
 ): GenomeReportView => ({
   id: report.id,
+  origin: report.origin,
   releasedAt: report.releasedAt,
   buildNote: buildNote(report.arkBuild, assumeBuild),
   footer: RSID_GENOTYPES_FOOTER,
@@ -133,6 +149,7 @@ const isRowView = (value: unknown): value is GenomeReportRowView =>
 export const isReportView = (value: unknown): value is GenomeReportView =>
   isRecord(value) &&
   typeof value.id === "string" &&
+  (value.origin === "own" || value.origin === "test" || value.origin === "unknown") &&
   typeof value.releasedAt === "string" &&
   typeof value.buildNote === "string" &&
   typeof value.footer === "string" &&
@@ -142,7 +159,17 @@ export const isReportView = (value: unknown): value is GenomeReportView =>
 export const isReportPayload = (value: unknown): value is GenomeReportPayload =>
   isRecord(value) &&
   (value.enabled === false ||
-    (value.enabled === true && (value.report === null || isReportView(value.report))));
+    (value.enabled === true &&
+      (value.report === null || isReportView(value.report)) &&
+      Array.isArray(value.others) &&
+      value.others.every(isReportView)));
+
+export const isMarkPayload = (value: unknown): value is GenomeMarkPayload =>
+  isRecord(value) &&
+  ((value.ok === true &&
+    typeof value.id === "string" &&
+    (value.origin === "own" || value.origin === "test")) ||
+    (value.ok === false && typeof value.code === "string"));
 
 export const isRunPayload = (value: unknown): value is GenomeRunPayload =>
   isRecord(value) &&

@@ -123,7 +123,9 @@ The released report is parsed strictly, stored as a `GenomeReport` row with the
 build `data list` named for small variants, and shown as a table (rsID, gene,
 star allele, position, reference, genotype, `no call` or `not granted`); a
 reload reads the stored row from `/api/genome/report` instead of asking the Ark
-again. What the report feeds next (reference windows, Carbon-X, `/genome`) is
+again. A new report is unmarked and stands apart until the person says whether
+it was made from their own DNA or a test genome; only an `own` report counts as
+theirs ([genome.md](genome.md), privacy rule 9). What the report feeds next (reference windows, Carbon-X, `/genome`) is
 in [genome.md](genome.md).
 
 ## Apps

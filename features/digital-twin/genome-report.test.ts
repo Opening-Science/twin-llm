@@ -3,11 +3,18 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { GenomeReport } from "./genome-report";
-import { type GenomeReportView, isRunPayload, toReportView } from "./genome-report-view";
+import {
+  type GenomeReportView,
+  isMarkPayload,
+  isReportPayload,
+  isRunPayload,
+  toReportView,
+} from "./genome-report-view";
 
 const REPORT: GenomeReportView = toReportView(
   {
     id: "report-1",
+    origin: "own",
     releasedAt: "2026-10-27T09:00:00.000Z",
     arkBuild: "GRCh38",
     rows: [
@@ -35,13 +42,13 @@ const render = (preview: Parameters<typeof GenomeReport>[0]["preview"]) =>
 
 describe("GenomeReport", () => {
   test("no report yet: a primary Run on Ark button", () => {
-    const html = render({ kind: "ready", report: null, error: null });
+    const html = render({ kind: "ready", report: null, others: [], error: null });
     expect(html).toContain("Run on Ark");
-    expect(html).toContain("No report released yet.");
+    expect(html).toContain("No report of your own DNA yet.");
   });
 
   test("running: both phone steps with their windows, button disabled", () => {
-    const html = render({ kind: "running", report: null });
+    const html = render({ kind: "running", report: null, others: [] });
     expect(html).toContain("Approve on your phone.");
     expect(html).toContain("within 5 minutes");
     expect(html).toContain("Review and release the report on your phone.");
@@ -57,6 +64,7 @@ describe("GenomeReport", () => {
     const declined = toReportView(
       {
         id: "report-2",
+        origin: "own",
         releasedAt: "2026-10-27T09:00:00.000Z",
         arkBuild: "GRCh38",
         rows: [
@@ -72,14 +80,14 @@ describe("GenomeReport", () => {
       },
       null,
     );
-    const html = render({ kind: "ready", report: declined, error: null });
+    const html = render({ kind: "ready", report: declined, others: [], error: null });
     expect(html).toContain(">not granted<");
     expect(html).not.toContain(">no call<");
     expect(html).toContain("The app cannot tell which.");
   });
 
   test("a released report: gene and allele context, genotype or no call", () => {
-    const html = render({ kind: "ready", report: REPORT, error: null });
+    const html = render({ kind: "ready", report: REPORT, others: [], error: null });
     expect(html).toContain(
       '<td class="py-1.5 pr-3">CYP2C19</td><td class="py-1.5 pr-3">*2</td>',
     );
@@ -97,11 +105,61 @@ describe("GenomeReport", () => {
     const html = render({
       kind: "ready",
       report: null,
+      others: [],
       error: "You declined the run or the report on your phone; nothing was stored.",
     });
     expect(html).toContain('role="alert"');
     expect(html).toContain("declined the run or the report on your phone");
     expect(html).not.toContain("The app cannot tell which.");
+  });
+});
+
+describe("GenomeReport: own, test and unmarked reports", () => {
+  const unmarked = { ...REPORT, id: "report-new", origin: "unknown" as const };
+  const test_ = { ...REPORT, id: "report-test", origin: "test" as const };
+
+  test("a test report stands apart with its mark and never as the person's own", () => {
+    const html = render({ kind: "ready", report: null, others: [test_], error: null });
+    expect(html).toContain("No report of your own DNA yet.");
+    expect(html).toContain("Other reports from your Ark");
+    expect(html).toContain(">Test<");
+    expect(html).toContain("Made from a test genome, not your DNA.");
+    expect(html).toContain("Mark as my own DNA");
+  });
+
+  test("an unmarked report asks whose DNA it is", () => {
+    const html = render({ kind: "ready", report: null, others: [unmarked], error: null });
+    expect(html).toContain("Not marked");
+    expect(html).toContain("Whose DNA is this report made from?");
+    expect(html).toContain("My own DNA");
+    expect(html).toContain("A test genome");
+  });
+
+  test("the person's own report is the main table, and can be marked as a test", () => {
+    const html = render({ kind: "ready", report: REPORT, others: [], error: null });
+    expect(html).not.toContain("No report of your own DNA yet.");
+    expect(html).not.toContain("Other reports from your Ark");
+    expect(html).toContain("Mark as a test genome");
+  });
+});
+
+describe("isReportPayload and isMarkPayload", () => {
+  test("a report view needs a known origin, and the payload its other reports", () => {
+    expect(isReportPayload({ enabled: true, report: REPORT, others: [] })).toBe(true);
+    expect(isReportPayload({ enabled: true, report: REPORT })).toBe(false);
+    expect(
+      isReportPayload({
+        enabled: true,
+        report: { ...REPORT, origin: "mine" },
+        others: [],
+      }),
+    ).toBe(false);
+  });
+
+  test("a mark is own or test, or a coded failure", () => {
+    expect(isMarkPayload({ ok: true, id: "r", origin: "test" })).toBe(true);
+    expect(isMarkPayload({ ok: true, id: "r", origin: "unknown" })).toBe(false);
+    expect(isMarkPayload({ ok: false, code: "not-found" })).toBe(true);
   });
 });
 

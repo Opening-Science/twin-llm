@@ -38,7 +38,18 @@ export const GENOME_REPORT_COPY = {
   note: "Runs the rsid-genotypes app on your Ark. It reads up to eleven public CPIC / PharmGKB sites, each one you switch on, and releases only their recorded genotypes after you review the report on your phone. The report stays on this machine.",
   run: "Run on Ark",
   runAgain: "Run again",
-  empty: "No report released yet.",
+  empty: "No report of your own DNA yet.",
+  otherTitle: "Other reports from your Ark",
+  unmarkedBadge: "Not marked",
+  unmarkedNote:
+    "Whose DNA is this report made from? It counts as yours, here and in the chat, only once you mark it as your own.",
+  testBadge: "Test",
+  testNote: "Made from a test genome, not your DNA. It never counts as yours.",
+  markOwn: "My own DNA",
+  markTest: "A test genome",
+  markOwnAgain: "Mark as my own DNA",
+  markTestAgain: "Mark as a test genome",
+  markFailed: "The mark could not be saved. Try again.",
   approveTitle: "Waiting for your phone",
   steps: [
     {

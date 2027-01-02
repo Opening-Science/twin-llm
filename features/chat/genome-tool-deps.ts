@@ -4,7 +4,7 @@ import { findAppUserId } from "@/infrastructure/current-user";
 import { database } from "@/infrastructure/database";
 import { genomeEnv } from "@/infrastructure/env";
 import { genomeChatPermit, vcfVariantsChatPermit } from "@/infrastructure/genome-gate";
-import { latestGenomeReport } from "@/infrastructure/genome-report-store";
+import { latestOwnGenomeReport } from "@/infrastructure/genome-report-store";
 import { genomeVariantReads, hasImportedVcf } from "@/infrastructure/personal-data-store";
 import { append } from "@/packages/audit/append";
 import { askCarbonX } from "@/packages/carbon-x/client";
@@ -28,7 +28,7 @@ export const genomeToolDepsFor = (scope: SessionScope): GenomeToolDeps | undefin
   const env = genomeEnv();
   return {
     scope,
-    loadReport: () => latestGenomeReport(scope.actor),
+    loadReport: () => latestOwnGenomeReport(scope.actor),
     assumeBuild: env.assumeBuild,
     windows: (request) => referenceWindows(env.referenceDir, request),
     ask: (messages) =>
