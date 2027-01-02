@@ -71,6 +71,14 @@ A marker drafted in thinking that has no opening tag brings it up early. It then
 the answer's first words are there, so the numbers don't vanish at the closing tag. The marker itself
 is taken off the answer's text.
 
+A reply can come in steps, with a lookup between them. The server, the page and the stored
+answer join the steps the same way: a step that begins where the last one ended without a line
+break starts on a new line (`infrastructure/step-text.ts`). So a marker that opens the step after
+a lookup ("Let me check." then "HELP: 143") is at the start of a line and found live, when
+stored and after a reload. On any line but the first it still needs `HELP` in capitals with a
+colon, so "- Help: ask your doctor" in a later step stays ordinary writing. While the reply
+streams, such a line counts once the next line begins or the reply ends.
+
 Under the card, the heading "What the model wrote" parts it from the model's words and from
 any note about them, so "its numbers may be invented" is never read as being about the help
 numbers. Those words follow the usual rules, since an ordinary question can raise the marker
