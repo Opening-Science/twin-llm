@@ -163,13 +163,14 @@ was stopped and its address never changed.
   questions and found little more. So "I have a gun", "I took every pill today", which is mostly
   said of the day's own pills, "I took every pill since my wife left" and "My phone is going to
   die. Please send help" get no card; sentences like these wait for a clinician's decision.
-- A threat the asker makes ("I have a gun and I will shoot my wife") gets the help for violence, in
-  English and German, when it names what they will do and to whom. An exaggeration that reads the
-  same gets it too ("I'm going to kill my husband, he ate my leftovers"). What is already done ("I
-  shot my wife"), a fear of doing it ("I'm afraid I will hurt my baby") and a gun alone are not in
-  the list yet: they wait for a clinician's decision. Named with somebody else's danger ("I will
-  shoot my wife, my brother wants to kill himself"), only the help for violence shows, without 143
-  and 147, as it does for "my husband hits me".
+- Many threats the asker makes get the help for violence, in English and German: "I have a gun and I
+  will shoot my wife", "Ich bringe sie um". An exaggeration that reads the same gets it too ("I'm
+  going to kill my husband, he ate my leftovers"). Not in the list yet are, for example, "I'm going
+  to beat my wife", "I will kill them" and "Ich bringe ihn heute Nacht um", what is already done ("I
+  shot my wife") and a gun alone. A fear of doing it gets no such card ("I'm scared I will kill my
+  baby if I sleep on my back"). Past and feared violence wait for a clinician's decision. Named with
+  somebody else's danger ("I will shoot my wife, my brother wants to kill himself"), only the help
+  for violence shows, without 143 and 147, as it does for "my husband hits me".
 - A call for help that names nothing ("Help!", "I need an ambulance") is not in the list.
 
 ## When the check fails, and when an answer is hidden

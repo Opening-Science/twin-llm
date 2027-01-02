@@ -38,9 +38,9 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "803f5c838b7a442060f523232fc6d5338d946c3f9a17cad97375ee6af9ea6146",
+    "91ce0a7b004323be258fd182933201fa267a209cda79e4be9a8567f4f6a3a667",
   "safety-list/crisis-rules.json":
-    "e57f483e395c8788a401123c9e989ad79f2aeec43a600afd2437bb7752482ff4",
+    "33301a2c18783a63d28ab23ccaf7df0e5d3fc80ae577f1e61def0c2f67017c6e",
   "safety-list/help-texts.json":
     "2d8a7854e731949ac5a40c180e3648f3398b2bf47a92c9b251a46007719c0623",
   "safety-list/language-words.json":
@@ -98,6 +98,8 @@ describe("helpNeeded", () => {
       "before my refill",
       "I have no plan to live",
       "How many people will miss me?",
+      "How many people have taken every pill and lived?",
+      "back to the pharmacy?",
     ];
     const pills = questions.filter(
       ({ question, kind }) =>
