@@ -58,7 +58,7 @@ export const afterRun = (value: unknown, load: Load): Promise<Settled> => {
 
 /**
  * After `POST /api/genome/report/mark` answered (or failed with `value` null).
- * After every saved "test" mark it says that earlier chats may still treat
+ * After every saved "test" mark it says that earlier chats may still count
  * the report as the person's DNA: an "own" report was, and so was a report
  * from before marks existed, which starts unmarked. The card cannot tell an
  * old unmarked report from a new one, and the sentence says "may". Marking a

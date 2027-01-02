@@ -14,7 +14,6 @@ const view = (id: string, origin: GenomeReportView["origin"]): GenomeReportView 
 
 const LOAD_FAILED = "Your reports couldn't be loaded. Reload the page.";
 
-// What the card knew when Run was clicked: an own report in the main table.
 // What the site says now: while the run was going, r-1 was marked as a test.
 const NOW: Reports = { report: null, others: [view("r-1", "test")] };
 
@@ -78,7 +77,7 @@ describe("after a run, the lists come from the site again", () => {
 });
 
 describe("after a mark, the lists come from the site again", () => {
-  test("the person's own report marked as a test: the site's lists, and earlier chats may still treat it as their DNA", async () => {
+  test("the person's own report marked as a test: the site's lists, and earlier chats may still count it as their DNA", async () => {
     const settled = await afterMark(
       { ok: true, id: "r-1", origin: "test" },
       async () => NOW,
@@ -88,7 +87,7 @@ describe("after a mark, the lists come from the site again", () => {
       loaded: true,
       error: null,
       notice:
-        "Earlier chats don't change and may still treat this report as your DNA. Start a new chat for new questions.",
+        "Earlier chats don't change and may still count this report as your DNA. Start a new chat for new questions.",
     });
   });
 
@@ -99,7 +98,7 @@ describe("after a mark, the lists come from the site again", () => {
       async () => after,
     );
     expect(settled.notice).toBe(
-      "Earlier chats don't change and may still treat this report as your DNA. Start a new chat for new questions.",
+      "Earlier chats don't change and may still count this report as your DNA. Start a new chat for new questions.",
     );
   });
 

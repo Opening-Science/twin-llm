@@ -52,7 +52,7 @@ export const GENOME_REPORT_COPY = {
   markFailed: "The mark couldn't be saved. Try again.",
   loadFailed: "Your reports couldn't be loaded. Reload the page.",
   earlierChats:
-    "Earlier chats don't change and may still treat this report as your DNA. Start a new chat for new questions.",
+    "Earlier chats don't change and may still count this report as your DNA. Start a new chat for new questions.",
   approveTitle: "Waiting for your phone",
   steps: [
     {
