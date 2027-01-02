@@ -794,6 +794,46 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
     whileLocked: OPEN_VAULT,
   },
   "POST /api/vault/lock": { kind: "exempt", why: NOT_PERSONAL, whileLocked: OPEN_VAULT },
+  "GET /api/vault/unlockers": {
+    kind: "exempt",
+    why: "names of the unlock methods, no personal data",
+    whileLocked: OPEN_VAULT,
+  },
+  "POST /api/vault/unlockers": {
+    kind: "exempt",
+    why: NOT_PERSONAL,
+    whileLocked: OPEN_VAULT,
+  },
+  "POST /api/vault/unlockers/begin": {
+    kind: "exempt",
+    why: NOT_PERSONAL,
+    whileLocked: OPEN_VAULT,
+  },
+  "DELETE /api/vault/unlockers/[id]": {
+    kind: "exempt",
+    why: NOT_PERSONAL,
+    whileLocked: OPEN_VAULT,
+  },
+  "POST /api/vault/unlock/passkey": {
+    kind: "exempt",
+    why: NOT_PERSONAL,
+    whileLocked: OPEN_VAULT,
+  },
+  "POST /api/vault/unlock/passkey/begin": {
+    kind: "exempt",
+    why: NOT_PERSONAL,
+    whileLocked: OPEN_VAULT,
+  },
+  "POST /api/vault/unlock/device": {
+    kind: "exempt",
+    why: NOT_PERSONAL,
+    whileLocked: OPEN_VAULT,
+  },
+  "POST /api/vault/unlock/device/begin": {
+    kind: "exempt",
+    why: NOT_PERSONAL,
+    whileLocked: OPEN_VAULT,
+  },
   "GET /api/gbd/status": {
     whileLocked: OPEN_NOT_PERSONAL,
     kind: "exempt",
@@ -1228,6 +1268,7 @@ describe("locked personal data (#142)", () => {
         argon2: false,
         kdfCost: TEST_KDF_COST,
       }),
+      null,
     );
     const sessions = vaultSessions();
     const locked = gatedRoutes.map(

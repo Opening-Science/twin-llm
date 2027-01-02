@@ -25,16 +25,19 @@ const harness = (options: Readonly<{ auditFails?: VaultAuditEvent }> = {}) => {
   let at = 1_000_000;
   let stored: VaultRecord | null = null;
   let tokens = 0;
+  let replace: Readonly<{ at: VaultAuditEvent; by: VaultRecord }> | null = null;
   const rows: string[] = [];
   const sessions = createVaultSessions(() => at);
   const deps: VaultServiceDeps = {
     read: async (): Promise<VaultRead> =>
       stored === null ? { kind: "missing" } : { kind: "found", record: stored },
-    write: async (_actor, record) => {
+    write: async (_actor, record, seen) => {
+      if (JSON.stringify(seen) !== JSON.stringify(stored)) throw new Error("changed");
       stored = record;
     },
     sessions,
     audit: async (actor, event, failures = 0) => {
+      if (event === replace?.at) stored = replace.by;
       if (event === options.auditFails) throw new Error("audit down");
       rows.push(`${actor} ${event} ${failures}`);
     },
@@ -48,6 +51,10 @@ const harness = (options: Readonly<{ auditFails?: VaultAuditEvent }> = {}) => {
     sessions,
     rows,
     stored: () => stored,
+    /** Another process writes the key file while this one is at `at`. */
+    replaceAt: (at: VaultAuditEvent, by: VaultRecord) => {
+      replace = { at, by };
+    },
     advance: (ms: number) => {
       at += ms;
     },
@@ -149,6 +156,7 @@ describe("unlocking (#142)", () => {
       kind: "refused",
       status: 429,
       message: VAULT_COPY.wait(1),
+      code: "wait",
       retryAfterSeconds: 1,
     });
     h.advance(1000);
@@ -221,6 +229,25 @@ describe("unlocking (#142)", () => {
 });
 
 describe("recovery (#142)", () => {
+  test("a key file rotated meanwhile is not put back by a recovery", async () => {
+    const h = harness();
+    const first = await setUpVault(h.deps, ACTOR, PASSPHRASE);
+    const before = h.stored();
+    if (first.kind !== "opened" || before === null) throw new Error("setup failed");
+    h.sessions.lock(ACTOR);
+    const rotated = { ...before, keyId: "bbbbbbbbbbbbbbbb" };
+    h.replaceAt("recoveryUsed", rotated);
+    const recovered = await recoverVault(
+      h.deps,
+      ACTOR,
+      first.recoveryCode,
+      "synthetic passphrase two",
+    );
+    expect(recovered).toMatchObject({ status: 503 });
+    expect(h.stored()).toEqual(rotated);
+    expect(h.sessions.keysOf(ACTOR, IDLE)).toBe(null);
+  });
+
   test("the code sets a new passphrase and a new code; the old ones stop working", async () => {
     const h = harness();
     const first = await setUpVault(h.deps, ACTOR, PASSPHRASE);
@@ -318,7 +345,7 @@ describe("a rotation's retiring key (#141)", () => {
 
   test("unlocking during a rotation puts both keys in the session", async () => {
     const h = harness();
-    await h.deps.write(ACTOR, await rotatingRecord());
+    await h.deps.write(ACTOR, await rotatingRecord(), null);
     const result = await unlockVault(h.deps, ACTOR, PASSPHRASE);
     expect(result.kind).toBe("opened");
     const keys = h.sessions.keysOf(ACTOR, IDLE);
@@ -328,7 +355,7 @@ describe("a rotation's retiring key (#141)", () => {
 
   test("recovery during a rotation keeps the retiring key", async () => {
     const h = harness();
-    await h.deps.write(ACTOR, await rotatingRecord());
+    await h.deps.write(ACTOR, await rotatingRecord(), null);
     const result = await recoverVault(
       h.deps,
       ACTOR,

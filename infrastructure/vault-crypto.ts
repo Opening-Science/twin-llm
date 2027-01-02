@@ -1,6 +1,7 @@
 import {
   createCipheriv,
   createDecipheriv,
+  hkdfSync,
   randomBytes,
   scrypt as scryptCallback,
 } from "node:crypto";
@@ -163,7 +164,7 @@ export const scrypt = (
 
 export const toBase64Url = (bytes: Buffer): string => bytes.toString("base64url");
 
-const fromBase64Url = (text: string): Buffer => Buffer.from(text, "base64url");
+export const fromBase64Url = (text: string): Buffer => Buffer.from(text, "base64url");
 
 /** Fresh parameters for a new wrapped key: Argon2id when the runtime has it, else scrypt. */
 export const newKdfParams = (
@@ -239,6 +240,46 @@ export const wrapAad = (
   keyId: string,
   purpose: "passphrase" | "recovery",
 ): Buffer => Buffer.from(`twinllm.vault.v1|${userKey}|${keyId}|${purpose}`, "utf8");
+
+/** An extra way to open a vault beside the passphrase: a passkey, or an app's own secret. */
+export type UnlockerKind = "passkey" | "device";
+
+/** What a passkey's PRF output or an app's secret must be: 32 bytes, already random. */
+export const UNLOCKER_SECRET_BYTES = 32;
+
+/**
+ * The KEK for an extra unlocker. Its secret is 32 random bytes, not something
+ * a person chose, so HKDF is enough and no slow KDF is needed. The entry's
+ * own salt and its name in `info` keep two entries' KEKs apart even when one
+ * passkey made both.
+ */
+export const deriveUnlockerKek = (
+  secret: Buffer,
+  salt: string,
+  userKey: string,
+  kind: UnlockerKind,
+  id: string,
+): Buffer => {
+  if (secret.length !== UNLOCKER_SECRET_BYTES) throw new Error("unlocker secret length");
+  return Buffer.from(
+    hkdfSync(
+      "sha256",
+      secret,
+      fromBase64Url(salt),
+      `twinllm.vault.v1|unlocker-kek|${userKey}|${kind}|${id}`,
+      DATA_KEY_BYTES,
+    ),
+  );
+};
+
+/** Binds an unlocker's wrapped key to its owner, key id, kind and entry. */
+export const unlockerAad = (
+  userKey: string,
+  keyId: string,
+  kind: UnlockerKind,
+  id: string,
+): Buffer =>
+  Buffer.from(`twinllm.vault.v1|${userKey}|${keyId}|unlocker|${kind}|${id}`, "utf8");
 
 export const wrapKey = (
   kek: Buffer,

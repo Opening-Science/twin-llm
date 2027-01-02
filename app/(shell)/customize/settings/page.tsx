@@ -14,7 +14,7 @@ import { saveFeatureChoice } from "@/features/settings/feature-choice-action";
 import { SettingsScreen } from "@/features/settings/settings-screen";
 import { SETTING_DEFAULTS } from "@/features/settings/settings-view";
 import { runnableSkills } from "@/features/skills/load-skills";
-import { lockedScreen } from "@/features/vault/page-gate";
+import { lockedScreen, unlockerSection } from "@/features/vault/page-gate";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { gbdEnv, serverEnv, servicesSetUp } from "@/infrastructure/env";
@@ -56,37 +56,40 @@ export default async function CustomizeSettingsPage() {
     dataMode: mode,
   });
   return (
-    <SettingsScreen
-      facts={{
-        mode,
-        localOnly: env.LOCAL_ONLY,
-        appMode: env.TWINLLM_APP,
-        signedIn: actor !== null,
-        availability: sourceAvailability({
-          dataMode: mode,
-          guidelineDocuments: documents.guidelines,
-          knowledgeDocuments: documents.knowledge,
+    <>
+      <SettingsScreen
+        facts={{
+          mode,
+          localOnly: env.LOCAL_ONLY,
+          appMode: env.TWINLLM_APP,
+          signedIn: actor !== null,
+          availability: sourceAvailability({
+            dataMode: mode,
+            guidelineDocuments: documents.guidelines,
+            knowledgeDocuments: documents.knowledge,
+            gbd,
+            genomeChat: genomeChatPermit().ok,
+            vcfChat: vcfVariantsChatPermit().ok,
+            importedChat: importedDataChatPermit().ok,
+          }),
           gbd,
-          genomeChat: genomeChatPermit().ok,
-          vcfChat: vcfVariantsChatPermit().ok,
-          importedChat: importedDataChatPermit().ok,
-        }),
-        gbd,
-        setUp: {
-          ...servicesSetUp(),
-          specialists: specialistsOffered(runnableSkills()),
-        },
-        activeConsents: consents.filter((consent) => isActiveAt(consent, now)).length,
-        dataModeSentence: dataModeSentence(mode),
-        howToSwitch: HOW_TO_SWITCH,
-      }}
-      initialState={{ choices, twinNotesOff: off, disabledSources, liveSources }}
-      actions={{
-        saveNotes: saveNotesLoading,
-        saveSources: saveKnowledgeSourceChoice,
-        saveLive: saveLiveSourceChoice,
-        saveChoice: saveFeatureChoice,
-      }}
-    />
+          setUp: {
+            ...servicesSetUp(),
+            specialists: specialistsOffered(runnableSkills()),
+          },
+          activeConsents: consents.filter((consent) => isActiveAt(consent, now)).length,
+          dataModeSentence: dataModeSentence(mode),
+          howToSwitch: HOW_TO_SWITCH,
+        }}
+        initialState={{ choices, twinNotesOff: off, disabledSources, liveSources }}
+        actions={{
+          saveNotes: saveNotesLoading,
+          saveSources: saveKnowledgeSourceChoice,
+          saveLive: saveLiveSourceChoice,
+          saveChoice: saveFeatureChoice,
+        }}
+      />
+      {await unlockerSection()}
+    </>
   );
 }

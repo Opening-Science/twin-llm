@@ -38,6 +38,8 @@ type Session = Readonly<{
   tokenHash: Buffer;
   openedAt: number;
   lastUsedAt: number;
+  /** When the passphrase or recovery code was last typed in this session, if it was. */
+  typedAt: number | null;
 }>;
 
 type Failures = Readonly<{ count: number; lastAt: number }>;
@@ -78,6 +80,10 @@ export type VaultSessions = Readonly<{
   holds: (actorId: string, token: string | null, idleMs: number) => boolean;
   /** True when the actor has an open session that is not idle, whatever the cookie. */
   isOpen: (actorId: string, idleMs: number) => boolean;
+  /** Notes that the person just typed the passphrase (or recovery code) in this session. */
+  noteTyped: (actorId: string) => void;
+  /** When it was typed in this session; null when this session was opened another way. */
+  typedAt: (actorId: string) => number | null;
   /** Locks one actor; true when something was open. */
   lock: (actorId: string) => boolean;
   /** Locks every session idle longer than `idleMs`; returns the actors locked. */
@@ -129,6 +135,7 @@ export const createVaultSessions = (now: () => number): VaultSessions => {
         tokenHash: hashToken(token),
         openedAt: at,
         lastUsedAt: at,
+        typedAt: null,
       });
     },
     check: (actorId, token, idleMs) => {
@@ -161,6 +168,11 @@ export const createVaultSessions = (now: () => number): VaultSessions => {
       const session = sessions.get(actorId);
       return session !== undefined && !idle(session, idleMs);
     },
+    noteTyped: (actorId) => {
+      const session = sessions.get(actorId);
+      if (session !== undefined) sessions.set(actorId, { ...session, typedAt: now() });
+    },
+    typedAt: (actorId) => sessions.get(actorId)?.typedAt ?? null,
     lock: (actorId) => sessions.delete(actorId),
     sweep: (idleMs) => {
       const locked = [...sessions.entries()]

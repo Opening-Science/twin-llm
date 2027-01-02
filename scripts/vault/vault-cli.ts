@@ -153,14 +153,17 @@ export const setUpOnTerminal = async (
     return null;
   }
   await appendVaultCounts(actorId, "setup");
-  await writeVaultRecord(vaultEnv().stateDir, actorId, record);
+  await writeRecord(actorId, record, null);
   return { record, keys: { active: { keyId, dataKey: dek }, retiring: [] }, passphrase };
 };
 
 export const readRecord = (actorId: string) =>
   readVaultRecord(vaultEnv().stateDir, actorId);
 
-export const writeRecord = (actorId: string, record: VaultRecord) =>
-  writeVaultRecord(vaultEnv().stateDir, actorId, record);
+export const writeRecord = (
+  actorId: string,
+  record: VaultRecord,
+  seen: VaultRecord | null,
+) => writeVaultRecord(vaultEnv().stateDir, actorId, record, seen);
 
 export { zeroKeys };

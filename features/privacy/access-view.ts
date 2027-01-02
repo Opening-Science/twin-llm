@@ -149,6 +149,10 @@ const PHONE = "Your paired phone";
 
 const WITH_PASSPHRASE = "Whoever entered the passphrase";
 const WITH_RECOVERY_CODE = "Whoever entered the recovery code";
+/** The browser may ask for the computer's password instead of a finger. */
+const WITH_FINGERPRINT =
+  "Whoever confirmed on this computer, by fingerprint, face, password or PIN";
+const WITH_APP = "An app on this computer that you allowed";
 
 /**
  * Every purpose a personal read can name (`personal-read-audit.ts`). Typed
@@ -195,6 +199,20 @@ const VAULT: Readonly<Record<string, Readonly<{ who: string; what: string }>>> =
   "vault.migrate": { who: PERSON, what: "Stored data encrypted" },
   "vault.rotate.start": { who: PERSON, what: "Key change started" },
   "vault.rotate": { who: PERSON, what: "Key changed" },
+  "vault.unlock.passkey": { who: WITH_FINGERPRINT, what: "Unlocked" },
+  "vault.unlock.device": { who: WITH_APP, what: "Unlocked" },
+  "vault.passkey.added": { who: PERSON, what: "Fingerprint unlock added" },
+  "vault.passkey.removed": { who: PERSON, what: "Fingerprint unlock removed" },
+  "vault.device.added": { who: PERSON, what: "App allowed to unlock your data" },
+  "vault.device.removed": {
+    who: PERSON,
+    what: "App no longer allowed to unlock your data",
+  },
+};
+
+const REFUSED_UNLOCK: Readonly<Record<string, string>> = {
+  "vault.unlock.passkey.refused": "Refused: unlock with a fingerprint",
+  "vault.unlock.device.refused": "Refused: unlock from an app",
 };
 
 /**
@@ -411,6 +429,10 @@ const family = (tool: string): AccessDescription | null => {
 export const describeAccess = (tool: string): AccessDescription => {
   const exact = EXACT[tool];
   if (exact !== undefined) return exact;
+  const refusedUnlock = REFUSED_UNLOCK[tool];
+  if (refusedUnlock !== undefined) {
+    return { group: "Refused", who: APP, what: refusedUnlock };
+  }
   if (/[._]refused$/.test(tool)) {
     return {
       group: "Refused",

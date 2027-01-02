@@ -7,18 +7,33 @@ import { VAULT_COPY } from "./vault-copy";
  * checks the passphrase again; these only save a round trip.
  */
 
-export type VaultStep = "setup" | "unlock" | "recover" | "code";
+export type VaultStep = "setup" | "unlock" | "recover" | "code" | "fingerprint";
+
+/** The steps with a passphrase form. */
+export type FormStep = Exclude<VaultStep, "code" | "fingerprint">;
 
 /** Which route a step's form posts to. */
-export const VAULT_ROUTE: Readonly<Record<Exclude<VaultStep, "code">, string>> = {
+export const VAULT_ROUTE: Readonly<Record<FormStep, string>> = {
   setup: "/api/vault/setup",
   unlock: "/api/vault/unlock",
   recover: "/api/vault/recover",
 };
 
+/**
+ * After the recovery code is saved: the fingerprint page where this browser
+ * and this address can do it, else nothing more. Null while the browser has
+ * not answered yet counts as no.
+ */
+export const stepAfterCode = (supported: boolean | null): "fingerprint" | null =>
+  supported === true ? "fingerprint" : null;
+
 /** The step to show first for a refusal code from the gate. */
 export const firstStep = (code: string): VaultStep =>
   code === "PERSONAL_DATA_NOT_SET_UP" ? "setup" : "unlock";
+
+/** The first sentence of the lock page names the fingerprint only while its button is shown. */
+export const unlockLead = (fingerprint: boolean): string =>
+  fingerprint ? VAULT_COPY.unlockLeadFingerprint : VAULT_COPY.unlockLead;
 
 /** A plain sentence when a new passphrase and its repeat cannot be sent, else null. */
 export const newPassphraseProblem = (

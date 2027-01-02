@@ -21,6 +21,15 @@ export const VAULT_AUDIT_TOOLS = {
   rotateStart: "vault.rotate.start",
   /** #141: every row resealed under the new key and the old key removed. */
   rotate: "vault.rotate",
+  /** Extra unlockers beside the passphrase: a passkey, or an app's own secret. */
+  unlockPasskey: "vault.unlock.passkey",
+  unlockPasskeyRefused: "vault.unlock.passkey.refused",
+  unlockDevice: "vault.unlock.device",
+  unlockDeviceRefused: "vault.unlock.device.refused",
+  passkeyAdded: "vault.passkey.added",
+  passkeyRemoved: "vault.passkey.removed",
+  deviceAdded: "vault.device.added",
+  deviceRemoved: "vault.device.removed",
 } as const;
 
 export type VaultAuditEvent = keyof typeof VAULT_AUDIT_TOOLS;

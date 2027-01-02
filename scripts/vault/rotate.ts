@@ -11,6 +11,8 @@
  *      batches per transaction; resumable: run it again after a stop.
  *   5. Once no row or file names the retiring key, removes it from the key
  *      file and writes the `vault.rotate` audit row with counts.
+ * Extra unlockers (fingerprint, app) end with the old key: this command has
+ * none of their secrets, so it cannot wrap the new key for them.
  *
  * A passphrase change alone needs no rotation (recovery rewraps the key).
  * Prints table names and counts only, and the new recovery code once.
@@ -24,6 +26,7 @@ import {
   newKeyId,
   newRecoveryCode,
 } from "../../infrastructure/vault-crypto";
+import { VaultFileChangedError } from "../../infrastructure/vault-file";
 import { sealRecord } from "../../features/vault/vault-service";
 import { parseVaultArgs } from "./cli-args";
 import { openTerminal } from "./terminal";
@@ -41,6 +44,10 @@ import {
   writeRecord,
   zeroKeys,
 } from "./vault-cli";
+import { rotationEnd } from "./rotation-end";
+
+const UNLOCKERS_GONE =
+  "Unlocking with a fingerprint or from an app no longer works with the new key. Set it up again.";
 
 const terminal = openTerminal();
 
@@ -48,6 +55,14 @@ const stop = (message: string, code = 1): never => {
   terminal.say(message);
   terminal.close();
   process.exit(code);
+};
+
+const FILE_CHANGED =
+  "The key file changed while this ran, so it was left as it is. Stop the app and run this again.";
+
+const stopIfChanged = (error: unknown): never => {
+  if (error instanceof VaultFileChangedError) return stop(FILE_CHANGED);
+  throw error;
 };
 
 const main = async (): Promise<void> => {
@@ -99,13 +114,19 @@ const main = async (): Promise<void> => {
       return stop("Not confirmed. Nothing was changed.");
     }
     await appendVaultCounts(actorId, "rotateStart");
-    await writeRecord(actorId, record);
+    await writeRecord(actorId, record, read.record).catch((error: unknown) => {
+      terminal.say("The recovery code above was not saved and does not work.");
+      return stopIfChanged(error);
+    });
     opened = {
       record,
       passphrase: opened.passphrase,
       keys: { active: { keyId, dataKey: dek }, retiring: [opened.keys.active] },
     };
     terminal.say("New key in place; the old one is retiring.");
+    if ((read.record.unlockers ?? []).length > 0) {
+      terminal.say(UNLOCKERS_GONE);
+    }
   } else {
     terminal.say("Resuming the rotation that was under way.");
   }
@@ -138,13 +159,15 @@ const main = async (): Promise<void> => {
           (await meshFilesWithKey(meshDirOf(userId), key.keyId));
     if (left > 0) return stop(`${left} value(s) still name the old key; run this again.`);
   }
-  const { retiring: _retired, ...finished } = opened.record;
+  const end = rotationEnd(await readRecord(actorId), opened.record, new Date());
+  if (end === null) return stop(FILE_CHANGED);
   await appendVaultCounts(actorId, "rotate", {
     ...counts,
     meshFiles: meshes.sealed + meshes.resealed,
   });
-  await writeRecord(actorId, { ...finished, updatedAt: new Date().toISOString() });
+  await writeRecord(actorId, end.finished, end.seen).catch(stopIfChanged);
   zeroKeys(opened.keys);
+  if (end.hadUnlockers) terminal.say(UNLOCKERS_GONE);
   terminal.say(
     "Done: every value is sealed with the new key, and the old key is removed.",
   );

@@ -36,7 +36,12 @@ import { VAULT_COPY } from "./vault-copy";
 
 export type VaultServiceDeps = Readonly<{
   read: (actorId: string) => Promise<VaultRead>;
-  write: (actorId: string, record: VaultRecord) => Promise<void>;
+  /** Writes only while the file is still `seen` (null: no file yet); throws otherwise. */
+  write: (
+    actorId: string,
+    record: VaultRecord,
+    seen: VaultRecord | null,
+  ) => Promise<void>;
   sessions: VaultSessions;
   audit: (actorId: string, event: VaultAuditEvent, failures?: number) => Promise<unknown>;
   now: () => Date;
@@ -51,10 +56,26 @@ export type VaultServiceDeps = Readonly<{
 
 export type Refused = Readonly<{
   kind: "refused";
-  status: 400 | 401 | 409 | 429 | 500 | 503;
+  status: 400 | 401 | 404 | 409 | 423 | 429 | 500 | 503;
   message: string;
   retryAfterSeconds?: number;
+  /** For a page that has its own words, in two languages, for what went wrong. */
+  code?: RefusalCode;
 }>;
+
+export type RefusalCode =
+  | "passphrase-needed"
+  | "restarted"
+  | "two-weeks"
+  | "wrong-passphrase"
+  | "wait"
+  | "expired"
+  | "none"
+  | "too-many"
+  | "exists"
+  | "not-opened"
+  | "locked"
+  | "failed";
 
 export type Opened = Readonly<{ kind: "opened"; token: string }>;
 export type OpenedWithCode = Readonly<{
@@ -63,10 +84,15 @@ export type OpenedWithCode = Readonly<{
   recoveryCode: string;
 }>;
 
-const refused = (status: Refused["status"], message: string): Refused => ({
+export const refused = (
+  status: Refused["status"],
+  message: string,
+  code?: RefusalCode,
+): Refused => ({
   kind: "refused",
   status,
   message,
+  ...(code === undefined ? {} : { code }),
 });
 
 const newSessionToken = (): string => randomBytes(32).toString("base64url");
@@ -212,10 +238,12 @@ export const zeroKeys = (keys: OpenedKeys): void => {
   for (const key of keys.retiring) key.dataKey.fill(0);
 };
 
-const openSession = (
+/** Opens the session; `typed` when the person typed the passphrase or recovery code for it. */
+export const openSession = (
   deps: VaultServiceDeps,
   actorId: string,
   keys: OpenedKeys,
+  typed: boolean,
 ): string => {
   const token = (deps.newToken ?? newSessionToken)();
   deps.sessions.open(
@@ -225,12 +253,13 @@ const openSession = (
     token,
     keys.retiring,
   );
+  if (typed) deps.sessions.noteTyped(actorId);
   zeroKeys(keys);
   deps.onOpened?.();
   return token;
 };
 
-const readFound = async (
+export const readFound = async (
   deps: VaultServiceDeps,
   actorId: string,
 ): Promise<VaultRecord | Refused> => {
@@ -240,11 +269,29 @@ const readFound = async (
   return read.record;
 };
 
-const tooSoon = (deps: VaultServiceDeps, actorId: string): Refused | null => {
-  const waitMs = deps.sessions.retryAfterMs(actorId);
+/** Whose wrong tries are counted together: the person's own typing, or one kind of unlocker. */
+type Counter = "typed" | "passkey" | "device";
+
+/**
+ * An unlocker's secret is 32 random bytes, so guessing it is hopeless. Its
+ * wrong tries are counted apart, or a broken entry, or a program sending
+ * rubbish, would make the person wait for their own passphrase.
+ */
+export const failureKey = (actorId: string, counter: Counter): string =>
+  counter === "typed" ? actorId : `${actorId}|${counter}`;
+
+export const tooSoon = (
+  deps: VaultServiceDeps,
+  actorId: string,
+  counter: Counter = "typed",
+): Refused | null => {
+  const waitMs = deps.sessions.retryAfterMs(failureKey(actorId, counter));
   if (waitMs <= 0) return null;
   const seconds = Math.ceil(waitMs / 1000);
-  return { ...refused(429, VAULT_COPY.wait(seconds)), retryAfterSeconds: seconds };
+  return {
+    ...refused(429, VAULT_COPY.wait(seconds), "wait"),
+    retryAfterSeconds: seconds,
+  };
 };
 
 /**
@@ -253,13 +300,13 @@ const tooSoon = (deps: VaultServiceDeps, actorId: string): Refused | null => {
  * inside the wait, without a KDF run, so the wait between wrong tries cannot
  * be skipped by sending them at once, and two setups never write two keys.
  */
-const oneAtATime = async <T>(
+export const oneAtATime = async <T>(
   deps: VaultServiceDeps,
   actorId: string,
   run: () => Promise<T | Refused>,
 ): Promise<T | Refused> => {
   if (!deps.sessions.beginAttempt(actorId)) {
-    return { ...refused(429, VAULT_COPY.wait(1)), retryAfterSeconds: 1 };
+    return { ...refused(429, VAULT_COPY.wait(1), "wait"), retryAfterSeconds: 1 };
   }
   try {
     return await run();
@@ -269,15 +316,18 @@ const oneAtATime = async <T>(
 };
 
 /** Counts a wrong attempt and writes its row (a failed row never turns a refusal into a pass). */
-const wrongAttempt = async (
+export const wrongAttempt = async (
   deps: VaultServiceDeps,
   actorId: string,
-  event: "unlockRefused" | "recoveryRefused",
+  event:
+    "unlockRefused" | "recoveryRefused" | "unlockPasskeyRefused" | "unlockDeviceRefused",
   message: string,
+  code?: RefusalCode,
+  counter: Counter = "typed",
 ): Promise<Refused> => {
-  const failures = deps.sessions.noteFailure(actorId);
+  const failures = deps.sessions.noteFailure(failureKey(actorId, counter));
   await deps.audit(actorId, event, failures).catch(() => undefined);
-  return refused(401, message);
+  return refused(401, message, code);
 };
 
 /** First run: a new data key under the passphrase and a recovery code shown once. */
@@ -318,14 +368,19 @@ const setUpNow = async (
     });
     // The row first: a setup that cannot be recorded does not happen.
     await deps.audit(actorId, "setup");
-    await deps.write(actorId, record);
+    await deps.write(actorId, record, null);
   } catch {
     dek.fill(0);
     return refused(503, VAULT_COPY.setupFailed);
   }
   return {
     kind: "opened",
-    token: openSession(deps, actorId, { active: { keyId, dataKey: dek }, retiring: [] }),
+    token: openSession(
+      deps,
+      actorId,
+      { active: { keyId, dataKey: dek }, retiring: [] },
+      true,
+    ),
     recoveryCode,
   };
 };
@@ -352,14 +407,32 @@ const unlockNow = async (
     return wrongAttempt(deps, actorId, "unlockRefused", VAULT_COPY.wrongPassphrase);
   }
   deps.sessions.clearFailures(actorId);
-  const token = openSession(deps, actorId, keys);
+  const token = openSession(deps, actorId, keys, true);
   try {
     await deps.audit(actorId, "unlock");
   } catch {
     deps.sessions.lock(actorId);
     return refused(503, VAULT_COPY.notRecorded);
   }
+  await noteTypedInFile(deps, actorId, record);
   return { kind: "opened", token };
+};
+
+/**
+ * Lets the unlockers work again after a restart or 14 days. Written only when
+ * there are some. The passphrase has already opened the vault, so a write
+ * that fails, or finds another key file there by now, changes nothing but
+ * that it is asked for again next time.
+ */
+export const noteTypedInFile = async (
+  deps: VaultServiceDeps,
+  actorId: string,
+  record: VaultRecord,
+): Promise<void> => {
+  if ((record.unlockers ?? []).length === 0) return;
+  await deps
+    .write(actorId, { ...record, passphraseTypedAt: deps.now().toISOString() }, record)
+    .catch(() => undefined);
 };
 
 /** A forgotten passphrase: the recovery code opens the key, which is rewrapped under a new passphrase and a new code. */
@@ -406,14 +479,14 @@ const recoverNow = async (
       retiring: keys.retiring,
     });
     await deps.audit(actorId, "recoveryUsed");
-    await deps.write(actorId, rewrapped);
+    await deps.write(actorId, rewrapped, record);
   } catch {
     zeroKeys(keys);
     return refused(503, VAULT_COPY.notRecorded);
   }
   return {
     kind: "opened",
-    token: openSession(deps, actorId, keys),
+    token: openSession(deps, actorId, keys, true),
     recoveryCode,
   };
 };

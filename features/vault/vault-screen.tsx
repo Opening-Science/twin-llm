@@ -2,11 +2,17 @@
 
 import { type FormEvent, useEffect, useState } from "react";
 
+import { htmlLang } from "@/infrastructure/locale/locale";
+import { useCopy, useLocale } from "@/infrastructure/locale/locale-provider";
 import { Button } from "@/infrastructure/ui-kit/button";
 import { Card } from "@/infrastructure/ui-kit/card";
 import { Field } from "@/infrastructure/ui-kit/field";
 import { HoldToSubmit } from "@/infrastructure/ui-kit/hold-to-submit";
 
+import { FingerprintOffer } from "./fingerprint-setup";
+import { UNLOCKER_COPY } from "./unlocker-copy";
+import { type PasskeyState, type TypeFirst } from "./unlocker-service";
+import { usePasskeySupport, useUnlockWithPasskey } from "./use-passkey";
 import { VAULT_COPY } from "./vault-copy";
 import {
   clearReloadMark,
@@ -16,6 +22,8 @@ import {
   newPassphraseProblem,
   recoveryCodeIn,
   reloadIfUnlocked,
+  stepAfterCode,
+  unlockLead,
   VAULT_ROUTE,
   type VaultStep,
 } from "./vault-screen-model";
@@ -83,7 +91,8 @@ const post = async (
 const CodeStep = ({
   code,
   Heading,
-}: Readonly<{ code: string; Heading: "h1" | "h2" }>) => {
+  onContinue,
+}: Readonly<{ code: string; Heading: "h1" | "h2"; onContinue: () => void }>) => {
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
   return (
@@ -124,15 +133,39 @@ const CodeStep = ({
         />
         {VAULT_COPY.codeSaved}
       </label>
-      <Button
-        variant="primary"
-        type="button"
-        disabled={!saved}
-        onClick={reloadAfterUnlock}
-      >
+      <Button variant="primary" type="button" disabled={!saved} onClick={onContinue}>
         {VAULT_COPY.continue}
       </Button>
     </>
+  );
+};
+
+/** The fingerprint button above the passphrase, where it is set up and can work. */
+const FingerprintUnlock = () => {
+  const words = useCopy(UNLOCKER_COPY);
+  const locale = useLocale();
+  const { unlock, busy, error } = useUnlockWithPasskey(reloadAfterUnlock);
+  return (
+    <div className="flex flex-col gap-2" lang={htmlLang(locale)}>
+      <Button variant="primary" disabled={busy} onClick={() => void unlock()}>
+        {busy ? words.waiting : words.unlock}
+      </Button>
+      <p role="alert" className="text-destructive text-sm empty:hidden">
+        {error}
+      </p>
+      <p className="text-muted-foreground text-sm">{words.or}</p>
+    </div>
+  );
+};
+
+/** Why the fingerprint button is missing today. */
+const TypeFirstNote = ({ why }: Readonly<{ why: TypeFirst }>) => {
+  const words = useCopy(UNLOCKER_COPY);
+  const locale = useLocale();
+  return (
+    <p className="text-sm leading-relaxed" lang={htmlLang(locale)}>
+      {words.refusals[why]}
+    </p>
   );
 };
 
@@ -140,11 +173,17 @@ export const VaultScreen = ({
   initialStep,
   headingLevel = 1,
   fromAnotherSite = false,
+  passkeyAddress = false,
+  passkey = "none",
 }: Readonly<{
   initialStep: VaultStep;
   headingLevel?: 1 | 2;
   /** Another site led to this page request, so the unlock cookie was not sent. */
   fromAnotherSite?: boolean;
+  /** The page was opened at `localhost`, the one address a passkey works at. */
+  passkeyAddress?: boolean;
+  /** Whether a fingerprint can open this vault now, or why the passphrase comes first. */
+  passkey?: PasskeyState;
 }>) => {
   const Heading = headingLevel === 2 ? "h2" : "h1";
   const [step, setStep] = useState<VaultStep>(initialStep);
@@ -156,6 +195,13 @@ export const VaultScreen = ({
   const [busy, setBusy] = useState(false);
   // A refused try gives the hold button a fresh start, even one refused here.
   const [tries, setTries] = useState(0);
+  const [recovered, setRecovered] = useState(false);
+  const supported = usePasskeySupport(passkeyAddress);
+  const offerUnlock = step === "unlock" && passkey === "ready" && supported === true;
+  const typeFirst =
+    step === "unlock" && (passkey === "restarted" || passkey === "two-weeks")
+      ? passkey
+      : null;
 
   useEffect(() => {
     // Once only: a page that is still locked after it keeps the form. React
@@ -188,7 +234,7 @@ export const VaultScreen = ({
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (step === "code") return;
+    if (step === "code" || step === "fingerprint") return;
     const problem = step === "unlock" ? null : newPassphraseProblem(passphrase, repeat);
     if (problem !== null) {
       setError(problem);
@@ -211,6 +257,7 @@ export const VaultScreen = ({
       const recoveryCode = recoveryCodeIn(result.body);
       if (recoveryCode !== null) {
         setShownCode(recoveryCode);
+        setRecovered(step === "recover");
         setCode("");
         setStep("code");
         return;
@@ -234,18 +281,35 @@ export const VaultScreen = ({
       ? VAULT_COPY.setupLead
       : step === "recover"
         ? VAULT_COPY.recoverLead
-        : VAULT_COPY.unlockLead;
+        : unlockLead(offerUnlock);
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col px-4 py-8">
       <Card padding="lg" className="flex flex-col gap-4">
         <LockGlyph />
         {step === "code" && shownCode !== null ? (
-          <CodeStep code={shownCode} Heading={Heading} />
+          <CodeStep
+            code={shownCode}
+            Heading={Heading}
+            onContinue={() => {
+              const next = stepAfterCode(supported);
+              if (next === null) return reloadAfterUnlock();
+              setShownCode(null);
+              setStep(next);
+            }}
+          />
+        ) : step === "fingerprint" ? (
+          <FingerprintOffer
+            Heading={Heading}
+            afterRecovery={recovered}
+            onDone={reloadAfterUnlock}
+          />
         ) : (
           <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
             <Heading className="text-xl">{title}</Heading>
             <p className="text-muted-foreground text-sm leading-relaxed">{lead}</p>
+            {offerUnlock ? <FingerprintUnlock /> : null}
+            {typeFirst === null ? null : <TypeFirstNote why={typeFirst} />}
             {step === "recover" ? (
               <Field
                 label={VAULT_COPY.codeLabel}
@@ -294,7 +358,11 @@ export const VaultScreen = ({
                 pending={busy}
               />
             ) : (
-              <Button variant="primary" type="submit" disabled={busy}>
+              <Button
+                variant={offerUnlock ? "secondary" : "primary"}
+                type="submit"
+                disabled={busy}
+              >
                 {step === "setup" ? VAULT_COPY.setUp : VAULT_COPY.unlock}
               </Button>
             )}

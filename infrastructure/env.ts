@@ -444,6 +444,8 @@ const serverEnvSchema = z
       .transform((raw) => raw === "1"),
     // The address Next's server listens on; the app mode checks it is this machine.
     HOSTNAME: maybeText(),
+    /** Next sets it to the port it listens on; anything odd reads as not known. */
+    PORT: z.coerce.number().int().min(1).max(65_535).optional().catch(undefined),
     DATABASE_URL: z
       .string({ message: "DATABASE_URL is required" })
       .min(1, "DATABASE_URL is required")
@@ -975,6 +977,10 @@ export const vaultEnv = (env: ServerEnv = serverEnv()): VaultEnv =>
     stateDir: storageEnv(env).stateDir,
     idleLockMs: env.VAULT_IDLE_LOCK_MINUTES * 60_000,
   });
+
+/** The port this server listens on, or null when it is not known (the app unlock needs it). */
+export const listeningPort = (env: ServerEnv = serverEnv()): number | null =>
+  env.PORT ?? null;
 
 export type AnchorEnv = Readonly<{
   /** Where the anchor key and the anchors file live (`<stateDir>/anchor`, #300). */
