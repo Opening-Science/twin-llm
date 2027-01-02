@@ -21,7 +21,9 @@ import {
   latestVitals,
   noValueOpen,
   cohortVitalRows,
+  demoRestingRows,
   extraLabRows,
+  ownRows,
   splitByValue,
   valueCountLine,
   markerRows,
@@ -483,6 +485,33 @@ describe("valued rows first", () => {
       [],
     );
     expect(cohortVitalRows(cohortLiveVitals(null, ""))).toEqual([]);
+  });
+
+  test("the demo person's resting heart rate reads as on the card under the body, and says whose it is", () => {
+    expect(demoRestingRows(null)).toEqual([]);
+    const [row] = demoRestingRows(53.6);
+    expect([row?.label, row?.group, row?.value]).toEqual([
+      "Resting heart rate",
+      "Vitals",
+      "54 bpm",
+    ]);
+    expect(row?.details).toEqual(["From the demo person, last night"]);
+    const theirs = cohortVitalRows(
+      cohortLiveVitals(
+        [
+          {
+            loinc: "8867-4",
+            value: 72,
+            unitUcum: "/min",
+            effectiveAt: "2026-10-15T12:00:00.000Z",
+          },
+        ],
+        "Synthetic person 3",
+      ),
+    );
+    expect(theirs).toHaveLength(1);
+    // Never counted as one of the chosen person's values.
+    expect(ownRows([...theirs, row!])).toEqual(theirs);
   });
 
   test("the no-value section opens for a choice, a search hit or the selected row", () => {

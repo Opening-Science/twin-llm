@@ -18,6 +18,7 @@ import {
 } from "./biomarker-copy";
 import {
   cohortVitalRows,
+  demoRestingRows,
   extraLabRows,
   latestVitals,
   markerRows,
@@ -137,12 +138,15 @@ export const useBiomarkerTab = ({
   onPersonChange,
   subjectId,
   refreshKey = 0,
+  demoRestingRate = null,
 }: Readonly<{
   subject: BiomarkerSubject;
   /** The scan subject, for "other": their vitals come from their own Whoop. */
   subjectId?: string | null;
   /** Bumped after a sync or unlink, so the vitals are read again. */
   refreshKey?: number;
+  /** The demo person's, where the page shows it beside the body; used for the Demo only. */
+  demoRestingRate?: number | null;
   /** False in previews: nothing is fetched. */
   enabled: boolean;
   anatomy: AnatomyState;
@@ -245,10 +249,10 @@ export const useBiomarkerTab = ({
       ...markerRows(values),
       ...extraLabRows(extraLabs),
       ...(subject === "demo"
-        ? cohortVitalRows(live)
+        ? [...cohortVitalRows(live), ...demoRestingRows(demoRestingRate)]
         : vitalRows(latestVitals(vitals?.metrics ?? [], vitals?.heldBack ?? []))),
     ],
-    [subject, values, extraLabs, live, vitals],
+    [subject, values, extraLabs, live, vitals, demoRestingRate],
   );
 
   const cohortRhythm = current?.rhythm ?? null;

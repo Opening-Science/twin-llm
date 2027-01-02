@@ -10,6 +10,8 @@ import { type VitalId } from "@/packages/biomarkers/vitals";
  */
 export const BIOMARKERS_TAB = "Biomarkers";
 export const VITALS_GROUP = "Vitals";
+/** The card beside the body is always the demo person's, whoever's labs are shown. */
+export const FROM_DEMO_PERSON = "From the demo person, last night";
 /** Lab values a record holds that Anchor does not list (`extra-labs.ts`). */
 export const OTHER_LABS_GROUP = "Other lab values";
 /**
