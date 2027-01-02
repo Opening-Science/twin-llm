@@ -1,6 +1,7 @@
 import { SYSTEMS } from "@open-twin/fhir-core";
 import { type Bundle, type Observation } from "fhir/r4";
 
+import { isNightSleep, NEVER_A_NIGHT } from "@/infrastructure/night-sleep";
 import { MEASURES } from "@/packages/personal-data/wearable-measure-codes";
 import {
   LOINC_SYSTEM,
@@ -13,8 +14,14 @@ import {
 } from "@/packages/query-tools/replay/local-time";
 
 import { YOUR_DAY_COPY } from "../../twin-page-copy";
-import { isDailyRecord, isOuraScore, VENDOR_SYSTEMS } from "../charts/vendor-measures";
+import {
+  isDailyRecord,
+  isOuraScore,
+  isSleepRecord,
+  VENDOR_SYSTEMS,
+} from "../charts/vendor-measures";
 import { type DayObservation } from "../charts/your-day-observations";
+import { type SleepReading } from "./main-sleep";
 import { BLOOD_GLUCOSE_LOINC, SENSOR_GLUCOSE_LOINC } from "../glucose-codes";
 
 export type ImportedDayObservation = ImportedObservationRecord &
@@ -117,12 +124,27 @@ export function connectedObservations(bundle: unknown) {
   });
 }
 
-export function connectedDayObservations(
+/** Recap's rule for a night, by its time in bed; Oura's own word for a nap goes first. */
+const isNight = (
+  sleep: Observation,
+  from: number,
+  minutes: number,
+  zone: string,
+): boolean => {
+  const [hour, minute] = localClock(new Date(from), zone).time.split(":").map(Number);
+  return (
+    !NEVER_A_NIGHT.has(sleep.code.text) &&
+    isNightSleep({ minutes, startsAt: (hour ?? 0) * 60 + (minute ?? 0) })
+  );
+};
+
+/** `connectedDayObservations`, each with the sleep it belongs to. */
+export function connectedDayReadings(
   bundle: unknown,
   source: string,
   day: string,
   zone: string,
-): DayObservation[] {
+): SleepReading[] {
   const bounds = localDayBounds(day, zone);
   return connectedObservations(bundle).flatMap(({ resource, index }) => {
     const coding =
@@ -164,8 +186,12 @@ export function connectedDayObservations(
         : inLocalDay(instant, bounds);
     if (!belongs) return [];
     const at = localDay ? `${localDay}T00:00:00.000Z` : instant.toISOString();
+    const sleep =
+      hasPeriod && isSleepRecord(identity?.system, identity?.code)
+        ? { night: isNight(resource, from, duration, zone), from, to }
+        : null;
     return [resource, ...(resource.component ?? [])].flatMap(
-      (record, part): DayObservation[] => {
+      (record, part): SleepReading[] => {
         const { valueQuantity, code } = record;
         const value = valueQuantity?.value;
         if (value === undefined || !Number.isFinite(value)) return [];
@@ -178,29 +204,32 @@ export function connectedDayObservations(
           : code.text || term?.display || term?.code;
         if (!label) return [];
         const unit = valueQuantity?.code || valueQuantity?.unit || "";
-        return [
-          {
-            id: `${source}:${index}:${part}`,
-            sourceId: `wearable:${source}`,
-            source,
-            provenance: isOuraScore(term?.system, unit) ? "derived" : "measured",
-            codeSystem: term?.system ?? null,
-            code: term?.code ?? null,
-            label,
-            unit,
-            day,
-            at,
-            value,
-            timing:
-              interval && part === 0
-                ? "interval"
-                : hasPeriod || localDay
-                  ? "day"
-                  : "observation",
-            interval_min: interval && part === 0 ? duration : 0,
-          },
-        ];
+        const row: DayObservation = {
+          id: `${source}:${index}:${part}`,
+          sourceId: `wearable:${source}`,
+          source,
+          provenance: isOuraScore(term?.system, unit) ? "derived" : "measured",
+          codeSystem: term?.system ?? null,
+          code: term?.code ?? null,
+          label,
+          unit,
+          day,
+          at,
+          value,
+          timing:
+            interval && part === 0
+              ? "interval"
+              : hasPeriod || localDay
+                ? "day"
+                : "observation",
+          interval_min: interval && part === 0 ? duration : 0,
+        };
+        return [{ row, sleep }];
       },
     );
   });
 }
+
+export const connectedDayObservations = (
+  ...day: Parameters<typeof connectedDayReadings>
+): DayObservation[] => connectedDayReadings(...day).map(({ row }) => row);

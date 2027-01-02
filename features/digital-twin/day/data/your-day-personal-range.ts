@@ -37,11 +37,12 @@ import {
   type RangeProvenance,
 } from "../range/range-metrics";
 import {
-  connectedDayObservations,
+  connectedDayReadings,
   importedObservation,
   importedRowDay,
   type ImportedDayObservation,
 } from "./your-day-personal-observations";
+import { withMainSleep } from "./main-sleep";
 import { organsForChart } from "../your-day-organs";
 
 /**
@@ -116,7 +117,7 @@ const isBundle = (value: unknown): value is Bundle =>
 
 /**
  * A bundle's entries by the range days they can belong to, so each day reads
- * only its own few entries; `connectedDayObservations` still decides.
+ * only its own few entries; `connectedDayReadings` still decides.
  */
 export const entriesByDay = (
   bundle: Bundle,
@@ -282,16 +283,16 @@ export async function readPersonalRange(
       if (!isBundle(bundle)) continue;
       let found = false;
       for (const [day, entry] of entriesByDay(bundle, inRange)) {
-        for (const row of connectedDayObservations(
+        const readings = connectedDayReadings(
           { resourceType: "Bundle", type: "collection", entry },
           source,
           day,
           zone,
-        )) {
-          add(row, false);
-          connectedCount += 1;
-          found = true;
-        }
+        );
+        for (const row of withMainSleep(readings)) add(row, false);
+        // The audit counts every reading, a nap's too.
+        connectedCount += readings.length;
+        if (readings.length > 0) found = true;
       }
       if (found) connected.push(source);
     }

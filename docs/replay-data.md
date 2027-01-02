@@ -238,6 +238,14 @@ single day; picked Sleep glows the same way. Only the range's visible cards
 glow: removing the Activity or Sleep card stops its halo, as removing a chart
 does on a single day.
 
+A nap never hides the night in a range. On a day with a night, the sleep
+figures from Oura and from Google Health are those of that source's longest
+night (`withMainSleep`; `isNightSleep` tells a night from a nap, as in Recap): a
+nap's are left out, even one the night lacks. A day with naps only shows them.
+Sleeps that overlap are one sleep that a later sync corrected, so the later end
+counts, else the newest. WHOOP's connector leaves naps out. An Apple Health
+import adds up all sleep of a day, naps included.
+
 A range card's bars pick a day, as the calendar does: a click or a tap on a
 bar, or Enter or Space on the focused one, moves the replay to that day's
 reading, where the day's value is one reading with a time (`RangeMetric.times`:
