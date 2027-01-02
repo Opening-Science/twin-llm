@@ -75,7 +75,10 @@ export const emphasizedSize = (value: string): string =>
         : "text-2xl";
 
 /**
- * A hero number with its label and unit; today in colour, the reference grey.
+ * A hero number with its label and unit. The number is in the text colour,
+ * the reference's grey: a big number in an area's colour read as a verdict
+ * (a red "62 bpm" beside "Usual 54" looked like a warning), so the colour
+ * stays on the dot before the label, which names the kind.
  * `pair` is for two heroes side by side: a smaller step, and the unit wraps
  * under the number rather than running into the next column. A value of
  * `EMPTY_VALUE` is missing too, so a card that has no number yet never
@@ -117,7 +120,7 @@ export const Hero = ({
       className={cn(
         "flex flex-wrap items-baseline gap-x-1 font-mono font-bold tabular-nums",
         compact ? "text-lg" : pair ? CARD_PAIR_NUMBER : CARD_HEADLINE,
-        toneClass(category, reference),
+        reference ? REFERENCE_TEXT_CLASS : "text-foreground",
       )}
     >
       <span

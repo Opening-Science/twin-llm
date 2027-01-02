@@ -16,6 +16,7 @@ import { activityRangeMetric } from "../range/activity-range";
 import { type RangeAggregation, type RangeMetric } from "../range/range-metrics";
 import { organsForChart } from "../your-day-organs";
 import { demoObservations } from "./your-day-replay-demo";
+import { yourDayCategory } from "../charts/your-day-category";
 
 /**
  * The demo person's measures over a range (#866), one number per day, worked
@@ -93,6 +94,7 @@ export const demoRangeMetrics = (
           (chart.observations ?? []).findLast((row) => row.day === day)?.at ?? null,
       ),
       organs: organsForChart(chart),
+      category: yourDayCategory(chart),
     }),
   );
   const activity = activityRangeMetric(days, (one) => {
@@ -116,6 +118,7 @@ export const demoRangeMetrics = (
           id: chart.id,
           label: chart.label,
           unit: chart.view.label,
+          category: yourDayCategory(chart),
           source: chart.sources.join(", "),
           aggregation,
           provenance: first?.provenance ?? "measured",

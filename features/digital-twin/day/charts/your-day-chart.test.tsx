@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ReplayProvider } from "../../replay/replay-provider";
@@ -204,4 +204,97 @@ test("a chart card's title drops a trailing bracketed method, nothing else", () 
   expect(cardTitle("Heart rate variability (RMSSD)")).toBe("Heart rate variability");
   expect(cardTitle("LDL cholesterol")).toBe("LDL cholesterol");
   expect(cardTitle("(RMSSD)")).toBe("(RMSSD)");
+});
+
+describe("each chart draws in its category's colour, as the replay on the same page", () => {
+  const kit = (id: YourDayChartId) => {
+    const fixture = fixtures.find(({ selection }) => selection.day === "2026-10-27")!;
+    const chart = charts.find((one) => one.id === id)!;
+    return renderToStaticMarkup(
+      <ReplayProvider selection={fixture.selection}>
+        <YourDayChart chart={chart} data={fixture.chartData} kitStyle />
+      </ReplayProvider>,
+    );
+  };
+
+  test("heart rate: the dot and the line in heart red, never chart-3's plum", () => {
+    const html = kit("heart_rate");
+    expect(html).toMatch(
+      /<polyline[^>]*class="text-area-heart fill-none stroke-current"/,
+    );
+    expect(html).toContain("text-area-heart");
+    expect(html).not.toMatch(/chart-3/);
+  });
+
+  test("steps: the bars in activity amber", () => {
+    const html = kit("steps");
+    expect(html).toMatch(/<rect[^>]*class="text-area-activity stroke-card fill-current"/);
+    expect(html).not.toMatch(/chart-3/);
+  });
+
+  test("glucose, sensor and blood: chart-2's ochre, never activity's amber", () => {
+    for (const id of ["glucose", "blood_glucose"] as const) {
+      const html = kit(id);
+      expect(html).toContain("text-chart-2");
+      expect(html).not.toContain("text-area-activity");
+      expect(html).not.toContain("text-area-heart");
+    }
+  });
+
+  test("a person's imported heart rate, steps and HRV take heart red and activity amber", () => {
+    const fixture = fixtures.find(({ selection }) => selection.day === "2026-10-27")!;
+    const imported = (code: string, unit: string, label: string) => {
+      const [chart] = observationCharts([
+        {
+          ...reading(code, "2026-10-27", "2026-10-27T07:40:00.000Z", 60),
+          provenance: "imported" as const,
+          codeSystem: "http://loinc.org",
+          code,
+          unit,
+          label,
+        },
+      ]);
+      return renderToStaticMarkup(
+        <ReplayProvider selection={fixture.selection}>
+          <YourDayChart chart={chart!} data={fixture.chartData} kitStyle />
+        </ReplayProvider>,
+      );
+    };
+    expect(imported("8867-4", "/min", "Heart rate")).toContain("text-area-heart");
+    expect(imported("80404-7", "ms", "Heart rate variability (SDNN)")).toContain(
+      "text-area-heart",
+    );
+    expect(imported("55423-8", "{steps}", "Steps")).toContain("text-area-activity");
+    expect(imported("8867-4", "/min", "Heart rate")).not.toContain("text-chart-1");
+    // The same code in another unit, and a device's average with no code.
+    expect(imported("8867-4", "bpm", "Heart rate")).toContain("text-area-heart");
+    const [whoop] = observationCharts([
+      {
+        ...reading("whoop", "2026-10-27", "2026-10-27T07:40:00.000Z", 58),
+        label: "WHOOP cycle average heart rate",
+        unit: "/min",
+      },
+    ]);
+    expect(
+      renderToStaticMarkup(
+        <ReplayProvider selection={fixture.selection}>
+          <YourDayChart chart={whoop!} data={fixture.chartData} kitStyle />
+        </ReplayProvider>,
+      ),
+    ).toContain("text-area-heart");
+  });
+
+  test("a single reading that is neither heart nor glucose is teal, not heart red", () => {
+    const fixture = fixtures.find(({ selection }) => selection.day === "2026-10-27")!;
+    const [chart] = observationCharts([
+      { ...reading("today", "2026-10-27", "2026-10-27T07:40:00.000Z", 96), unit: "%" },
+    ]);
+    const html = renderToStaticMarkup(
+      <ReplayProvider selection={fixture.selection}>
+        <YourDayChart chart={chart!} data={fixture.chartData} kitStyle />
+      </ReplayProvider>,
+    );
+    expect(html).toContain("text-chart-1");
+    expect(html).not.toContain("text-area-heart");
+  });
 });

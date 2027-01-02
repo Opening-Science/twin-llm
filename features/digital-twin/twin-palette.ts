@@ -23,6 +23,9 @@ export const TWIN_TOKENS = [
   "chart-3",
   "chart-4",
   "chart-5",
+  "area-sleep",
+  "area-heart",
+  "area-activity",
   "twin-bone",
 ] as const;
 
@@ -43,6 +46,9 @@ export const BRAND_PALETTE: Readonly<Record<TwinTheme, TwinPalette>> = {
     "chart-3": "#974391",
     "chart-4": "#6a51a4",
     "chart-5": "#6f6e66",
+    "area-sleep": "#6a51a4",
+    "area-heart": "#a6444c",
+    "area-activity": "#97570d",
     "twin-bone": "#94928a",
   },
   dark: {
@@ -55,6 +61,9 @@ export const BRAND_PALETTE: Readonly<Record<TwinTheme, TwinPalette>> = {
     "chart-3": "#d285cb",
     "chart-4": "#aa95e8",
     "chart-5": "#c0beb2",
+    "area-sleep": "#aa95e8",
+    "area-heart": "#f49194",
+    "area-activity": "#e79f5c",
     "twin-bone": "#c7c4ba",
   },
 };

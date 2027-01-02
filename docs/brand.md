@@ -75,12 +75,48 @@ Rules carried over from the guide:
 - The guide has no status colours, so `winner` and `destructive` stay TwinLLM's
   own. Colour is never the only signal: a status always carries a word.
 - Chart hues keep away from the brand blue, the winner green and the error red,
-  so a data line never reads as a link, a verdict or an error.
-- The chart kit (`infrastructure/charts/category-token.ts`) maps categories to
-  chart-1 to chart-4: sleep chart-4; heart and HRV chart-3; activity and steps
-  chart-2; readiness, recovery and vitals chart-1; research conditions take
-  chart-1 to chart-4 in order. chart-5's grey is only the reference series
-  (`chart-reference`). The category's word is always written beside its chart.
+  so a data line never reads as a link, a verdict or an error. The heart's
+  area colour is the one exception, close to the error red: its chart always
+  carries the word "Heart" or the measure's name.
+- A chart card's big number is in the text colour, never in its area's
+  colour, so a higher value never reads as a warning; the colour stays on the
+  dot before the label, the icon and the chart's marks. Twin Recap follows
+  it too: the big number, the closing card's figures and the guess's answer
+  are in the text colour, the answer marked by its border.
+- The chart kit (`infrastructure/charts/category-token.ts`) gives sleep, heart
+  and HRV, and activity and steps their area colours, as on Today, Health and
+  in the phone apps; glucose keeps chart-2's ochre in either unit, never
+  activity's amber; readiness, recovery, vitals and the other lab values
+  (LDL among them, as its particles on the body) take chart-1; research
+  conditions take chart-1 to chart-4 in order. Twin Recap's cards, Your Day's
+  charts and replay, the kiosk and the 3D twin's heart glow follow the same
+  table. A reading's colour comes from its measure, then from the
+  connectors' table by code system and code, in any unit
+  (`device-colours.ts`, which a test holds to every code Oura, WHOOP, Google
+  Health and Vitronic write, WHOOP's workouts from this repo's own mapper
+  included), then from its name for exported files and lab rows. A part
+  of a record takes its record's area: a night's stages and minutes are
+  sleep, a day's movement minutes and calories are activity. Google
+  Health's "duration" is the one code with two meanings, so a chart's first
+  reading decides by its label: a sleep stage's is sleep, an activity
+  level's is activity. A day with both still puts them in one chart, since
+  charts group readings by code, not label; keeping them apart is a change
+  of its own.
+  Scores: a sleep score is sleep and an activity score or strain is
+  activity; readiness and its contributors, recovery, stress and resilience
+  take chart-1. chart-5's grey is only the reference series
+  (`chart-reference`). The category's word is always written beside its
+  chart, on every screen width.
+- Not in the table yet, each for one later change: Activity's three levels
+  (light, moderate, vigorous) keep their own hand-written colours in
+  `activity-chart.ts` (vigorous is 1.82:1 on a light card) and become steps
+  of activity's amber, as sleep's stages are of violet; the sleep stages'
+  glow on the body keeps its own blues and violet (`SLEEP_GLOW` in
+  `your-day-picker-catalog.ts`) while the chart is violet; CRP's particles on
+  the body are chart-4's violet while its card is teal; the organ effects on
+  the body (ripple, gauge, sweep and wave, `ORGAN_EFFECT_COLOR` in
+  `organ-effects.ts`) keep one pale colour each, so oxygen's card is teal
+  while its lungs glow pale blue.
 - Sleep stages are lightness steps of chart-4's violet. The deepest stage has
   the most contrast against the card, so the order flips in dark mode; each
   clears 3:1 and a hypnogram lane always carries its word.

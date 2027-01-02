@@ -1342,13 +1342,13 @@
   }
 
   .recap-root [data-accent="sleep"] {
-    --recap-accent: var(--chart-4);
+    --recap-accent: var(--area-sleep);
   }
   .recap-root [data-accent="heart"] {
-    --recap-accent: var(--chart-3);
+    --recap-accent: var(--area-heart);
   }
   .recap-root [data-accent="activity"] {
-    --recap-accent: var(--chart-2);
+    --recap-accent: var(--area-activity);
   }
   .recap-root [data-accent="vitals"] {
     --recap-accent: var(--chart-1);
@@ -1685,7 +1685,7 @@
 
   /* The big one: a giant number, its words, and a dot per night. */
   .recap-giant {
-    @apply font-mono text-[min(30cqh,60cqi)] leading-none font-bold text-(--recap-accent) tabular-nums;
+    @apply text-foreground font-mono text-[min(30cqh,60cqi)] leading-none font-bold tabular-nums;
   }
 
   .recap-giant-rest {
@@ -1740,8 +1740,10 @@
     @apply font-mono tabular-nums data-answer:font-bold;
   }
 
+  /* The answer is marked by its border in the card's colour and by weight;
+     its number stays in the text colour, as every number on a card. */
   .recap-guess-option[data-answer] .recap-guess-reveal {
-    @apply font-bold text-(--recap-accent);
+    @apply text-foreground font-bold;
   }
 
   .recap-movers {
@@ -1810,12 +1812,15 @@
     @apply text-muted-foreground text-xs leading-tight;
   }
 
+  /* The number is in the text colour, as on every chart card (docs/brand.md);
+     its area's colour is the small dot before the label. */
   .recap-stats dd {
-    @apply mt-1 font-mono text-xl font-bold text-(--recap-stat) tabular-nums;
+    @apply text-foreground mt-1 font-mono text-xl font-bold tabular-nums;
   }
 
-  .recap-stats [data-accent] {
-    --recap-stat: var(--recap-accent);
+  .recap-stats [data-accent] > dt:first-of-type::before {
+    content: "";
+    @apply mr-1.5 inline-block size-1.5 rounded-full bg-(--recap-accent) align-middle;
   }
 
   /* The Walking and running card: two speeds, the one the body is moving at lit. */

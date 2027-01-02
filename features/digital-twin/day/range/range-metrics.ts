@@ -1,3 +1,4 @@
+import { type Category } from "@/infrastructure/charts/category-token";
 import { type ReactNode } from "react";
 
 import { type OrganSystem } from "@/packages/anatomy/systems";
@@ -38,6 +39,8 @@ export type RangeMetric = Readonly<{
   values: readonly (number | null)[];
   /** For a person's own measure, `observationMeasure`: finds its single-day charts when the ids differ. */
   measure?: string;
+  /** Its colour category, the same as its single-day chart's (`readingCategory`). */
+  category?: Category;
   /** Parts that add up to `values`, stacked bottom first within each day's bar (Activity's levels). */
   parts?: readonly RangeMetricPart[];
   /** The atlas groups the measure maps to, as a single day's chart would (`your-day-organs.ts`). */

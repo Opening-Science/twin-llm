@@ -94,11 +94,15 @@ const STATE_WORD: Readonly<Record<ChartState, string>> = {
 };
 
 /** One hue per row of the colour check, with the categories it carries. */
-const HUES: readonly Readonly<{ category: Category; label: string; token: string }>[] = [
+export const HUES: readonly Readonly<{
+  category: Category;
+  label: string;
+  token: string;
+}>[] = [
   { category: "readiness", label: "Readiness, recovery, vitals", token: "chart-1 teal" },
-  { category: "steps", label: "Activity and steps", token: "chart-2 ochre" },
-  { category: "heart", label: "Heart and HRV", token: "chart-3 plum" },
-  { category: "sleep", label: "Sleep", token: "chart-4 violet" },
+  { category: "steps", label: "Activity and steps", token: "area-activity amber" },
+  { category: "heart", label: "Heart and HRV", token: "area-heart red" },
+  { category: "sleep", label: "Sleep", token: "area-sleep violet" },
 ];
 
 /** A component shown in all three states, side by side on a wide screen. */

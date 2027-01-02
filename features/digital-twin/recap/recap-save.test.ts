@@ -5,6 +5,7 @@ import {
   bigSizeOf,
   centredTop,
   footerLines,
+  paintOf,
   shareFileName,
   wrapLines,
 } from "./recap-save";
@@ -251,5 +252,25 @@ describe("centredTop", () => {
 
   test("never starts above the top when the block fills the room", () => {
     expect(centredTop(2000, 300, 1700)).toBe(300);
+  });
+});
+
+describe("a saved card's paint", () => {
+  test("the accent is the card's own area colour; the big words use the text colour", () => {
+    const vars: Record<string, string> = { "--recap-accent": "area-heart-value" };
+    const previous = globalThis.getComputedStyle;
+    globalThis.getComputedStyle = (() => ({
+      backgroundColor: "stage",
+      color: "ink",
+      getPropertyValue: (name: string) => vars[name] ?? "",
+    })) as unknown as typeof getComputedStyle;
+    try {
+      const paint = paintOf({} as HTMLElement);
+      expect(paint.accent).toBe("area-heart-value");
+      expect(paint.ink).toBe("ink");
+      expect(paint.accent).not.toBe(paint.ink);
+    } finally {
+      globalThis.getComputedStyle = previous;
+    }
   });
 });

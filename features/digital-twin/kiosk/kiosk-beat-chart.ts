@@ -130,7 +130,7 @@ export const beatCategory = (beat: Beat, chart: KioskBeatChart): Category =>
     : beat.measure === "heart_rate"
       ? "heart"
       : beat.measure === "glucose"
-        ? "activity"
+        ? "glucose"
         : "vitals";
 
 export type BeatTag = "measured" | "derived" | "narrated" | "synthetic";

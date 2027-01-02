@@ -30,13 +30,43 @@ import styles from "./your-day-replay.module.css";
 const COPY = YOUR_DAY_COPY.replay;
 const KIND = COPY.kinds;
 
+/**
+ * A workout and the rest of the day's activity share the activity colour, so
+ * they differ by their fill, not by a second hue that would sit beside
+ * glucose's ochre: a workout is solid, other activity striped and lighter.
+ * Sleep is solid violet. Heart and glucose draw no block, only their icon.
+ */
 const STYLES = {
-  workout: { label: KIND.workout, icon: Dumbbell, color: "text-chart-2" },
-  activity: { label: KIND.activity, icon: PersonStanding, color: "text-chart-1" },
-  sleep: { label: KIND.sleep, icon: Moon, color: "text-chart-4" },
-  heart: { label: KIND.heart, icon: HeartPulse, color: "text-chart-3" },
-  glucose: { label: KIND.glucose, icon: Droplet, color: "text-chart-2" },
-} satisfies Record<TimelineKind, { label: string; icon: LucideIcon; color: string }>;
+  workout: {
+    label: KIND.workout,
+    icon: Dumbbell,
+    color: "text-area-activity",
+    fill: "solid",
+  },
+  activity: {
+    label: KIND.activity,
+    icon: PersonStanding,
+    color: "text-area-activity",
+    fill: "striped",
+  },
+  sleep: { label: KIND.sleep, icon: Moon, color: "text-area-sleep", fill: "solid" },
+  heart: { label: KIND.heart, icon: HeartPulse, color: "text-area-heart", fill: null },
+  glucose: { label: KIND.glucose, icon: Droplet, color: "text-chart-2", fill: null },
+} satisfies Record<
+  TimelineKind,
+  { label: string; icon: LucideIcon; color: string; fill: "solid" | "striped" | null }
+>;
+
+/** A block's fill: solid, or stripes of the colour over a lighter wash of it. */
+const STRIPES = {
+  backgroundImage:
+    "repeating-linear-gradient(135deg, currentColor 0 2px, color-mix(in oklab, currentColor 30%, transparent) 2px 5px)",
+} as const;
+
+const blockFill = (kind: TimelineKind) =>
+  STYLES[kind].fill === "striped"
+    ? { className: STYLES[kind].color, style: STRIPES }
+    : { className: `${STYLES[kind].color} bg-current`, style: undefined };
 
 const timeAt = (ms: number, zone: string) => localClock(new Date(ms), zone).time;
 /** "27 Oct": the local day of an instant, for a replay over several days. */
@@ -83,7 +113,9 @@ const TimelineTrack = memo(function TimelineTrack({
           }}
         >
           <span
-            className={`block h-full rounded-[3px] ${segment.event ? `${STYLES[segment.event.kind].color} bg-current` : "bg-muted not-dark:bg-chart-track"}`}
+            className={`block h-full rounded-[3px] ${segment.event ? blockFill(segment.event.kind).className : "bg-muted not-dark:bg-chart-track"}`}
+            style={segment.event ? blockFill(segment.event.kind).style : undefined}
+            data-fill={segment.event ? STYLES[segment.event.kind].fill : undefined}
           />
         </span>
       ))}
@@ -290,7 +322,7 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
         </div>
         <TimelineTicks startMs={startMs} endMs={endMs} zone={zone} multiDay={multiDay} />
       </div>
-      <div className="mt-0.5 flex min-h-4 items-center justify-between gap-x-4 gap-y-1 px-1.5">
+      <div className="mt-0.5 flex min-h-4 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1.5">
         <div className="flex min-w-0 items-center">
           {events.length === 0 ? (
             <p className="text-muted-foreground min-w-0 truncate text-xs/4">
@@ -319,10 +351,18 @@ export function YourDayReplay({ data }: Readonly<{ data: YourDayReplayData | nul
         {events.length > 0 && (
           <ul
             aria-label={COPY.eventTypes}
-            className="text-muted-foreground hidden flex-wrap gap-x-3 gap-y-1 text-xs/4 @lg:flex"
+            // On every width: the colours and stripes never stand without their words.
+            className="text-muted-foreground flex basis-full flex-wrap gap-x-3 gap-y-1 text-xs/4 @lg:basis-auto"
           >
             {EVENT_KINDS.map((kind) => (
               <li key={kind} className="flex items-center gap-1">
+                {STYLES[kind].fill ? (
+                  <span
+                    aria-hidden="true"
+                    className={`block h-2 w-3 shrink-0 rounded-[2px] ${blockFill(kind).className}`}
+                    style={blockFill(kind).style}
+                  />
+                ) : null}
                 <EventIcon kind={kind} />
                 <span>{STYLES[kind].label}</span>
               </li>

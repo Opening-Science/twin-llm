@@ -43,6 +43,8 @@ import {
   type ImportedDayObservation,
 } from "./your-day-personal-observations";
 import { organsForChart } from "../your-day-organs";
+import { type Category } from "@/infrastructure/charts/category-token";
+import { readingCategory } from "../charts/your-day-category";
 
 /**
  * A person's own readings over a range in Your Day (#866): one number per
@@ -97,6 +99,7 @@ type Group = {
   aggregation: RangeAggregation;
   organs: readonly string[];
   measure: string;
+  category: Category;
   byDay: Map<string, DayBucket>;
 };
 
@@ -203,6 +206,13 @@ export async function readPersonalRange(
           observations: [row],
         }),
         measure: observationMeasure(row),
+        category: readingCategory({
+          id,
+          measure: measure ? MEASURES[measure] : null,
+          codeSystem: row.codeSystem,
+          code: row.code,
+          label: row.label,
+        }),
         byDay: new Map(),
       };
       groups.set(key, group);
@@ -333,6 +343,7 @@ export async function readPersonalRange(
       system: group.system,
       organs: group.organs,
       measure: group.measure,
+      category: group.category,
       values: days.map((day) => {
         const bucket = group.byDay.get(day);
         if (!bucket) return null;

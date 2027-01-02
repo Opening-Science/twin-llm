@@ -17,11 +17,12 @@ const themed = (token: string): boolean => css.includes(`--color-${token}:`);
 describe("category colours", () => {
   test("the agreed mapping", () => {
     expect(CATEGORY_TOKEN).toEqual({
-      sleep: "chart-4",
-      heart: "chart-3",
-      hrv: "chart-3",
-      activity: "chart-2",
-      steps: "chart-2",
+      sleep: "area-sleep",
+      heart: "area-heart",
+      hrv: "area-heart",
+      activity: "area-activity",
+      steps: "area-activity",
+      glucose: "chart-2",
       readiness: "chart-1",
       recovery: "chart-1",
       vitals: "chart-1",

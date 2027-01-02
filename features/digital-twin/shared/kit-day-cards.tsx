@@ -13,6 +13,7 @@ import {
   RangeBars,
   ScoreRing,
 } from "@/infrastructure/charts/kit";
+import { type Category } from "@/infrastructure/charts/category-token";
 import { EMPTY_VALUE, formatNumber } from "@/infrastructure/format-measure";
 import {
   type HourRange,
@@ -442,15 +443,19 @@ const Swatch = ({ className }: Readonly<{ className: string }>) => (
   />
 );
 
-/** The calendar's key, so a day's state is never colour alone. */
+/**
+ * The calendar's key, so a day's state is never colour alone. `category`: the
+ * same as the grid's, so the swatch matches the filled days.
+ */
 export const CalendarLegend = ({
   notShown = false,
-}: Readonly<{ notShown?: boolean }>) => (
+  category = "heart",
+}: Readonly<{ notShown?: boolean; category?: Category }>) => (
   <ul
     className={`${CARD_TWO_COLUMNS} text-muted-foreground mt-3 gap-x-4 gap-y-2 font-mono text-xs`}
   >
     <li className="flex items-center gap-1.5">
-      <Swatch className={`${categoryTextClass("heart")} bg-current`} />
+      <Swatch className={`${categoryTextClass(category)} bg-current`} />
       {COPY.legend.measured}
     </li>
     <li className="flex items-center gap-1.5">

@@ -66,7 +66,7 @@ test("renders replay controls and events before playback begins", () => {
   expect(html).toMatch(
     /<section[^>]*aria-labelledby="your-day-replay"[^>]*>.*<h2[^>]*>Replay Clock<\/h2>.*00:00.*aria-label="Seek replay time"/,
   );
-  expect(html).toMatch(/font-mono[^"]*text-chart-4">00:00/);
+  expect(html).toMatch(/font-mono[^"]*text-area-sleep">00:00/);
   expect(html).toMatch(
     /class="sr-only">Sleep: Sleep; Heart rate: Sleep; Glucose: Overnight fasting</,
   );
@@ -107,6 +107,8 @@ test("renders replay controls and events before playback begins", () => {
     html.indexOf('aria-label="Seek to Sleep:'),
   );
   expect(html).toContain('aria-label="Event types"');
+  // The legend shows on every width: the stripes never stand without their words.
+  expect(html).not.toMatch(/aria-label="Event types" class="[^"]*\bhidden\b/);
   for (const [icon, label] of [
     ["dumbbell", "Workout"],
     ["person-standing", "Activity"],
@@ -116,10 +118,29 @@ test("renders replay controls and events before playback begins", () => {
   ]) {
     expect(html).toMatch(
       new RegExp(
-        `<li[^>]*class="[^"]*items-center[^"]*"[^>]*><svg[^>]*class="[^"]*lucide-${icon}[^"]*"[^>]*>.*?</svg><span>${label}</span></li>`,
+        `<li[^>]*class="[^"]*items-center[^"]*"[^>]*>(<span aria-hidden="true"[^>]*></span>)?<svg[^>]*class="[^"]*lucide-${icon}[^"]*"[^>]*>.*?</svg><span>${label}</span></li>`,
       ),
     );
   }
+  // A workout and other activity share the activity colour and differ by
+  // fill: solid and striped, each with its swatch in the legend.
+  expect(html).toMatch(
+    /<span aria-hidden="true" class="[^"]*text-area-activity bg-current"[^>]*><\/span><svg[^>]*lucide-dumbbell/,
+  );
+  expect(html).toMatch(
+    /<span aria-hidden="true" class="[^"]*text-area-activity"[^>]*style="background-image:repeating-linear-gradient[^"]*"[^>]*><\/span><svg[^>]*lucide-person-standing/,
+  );
+  expect(html).not.toContain("text-chart-2 bg-current");
+  // On the track itself: the workout solid, the other activity striped, both amber.
+  expect(html).toMatch(
+    /class="[^"]*text-area-activity bg-current"[^>]*data-fill="solid"/,
+  );
+  expect(html).toMatch(
+    /class="[^"]*text-area-activity"[^>]*style="background-image:repeating-linear-gradient[^"]*"[^>]*data-fill="striped"/,
+  );
+  // The heart keeps its red in the legend, glucose its ochre.
+  expect(html).toMatch(/<svg[^>]*class="[^"]*lucide-heart-pulse[^"]*text-area-heart/);
+  expect(html).toMatch(/<svg[^>]*class="[^"]*lucide-droplet[^"]*text-chart-2/);
   expect(html).toContain(">Synthetic data</span>");
   expect(html).not.toContain('aria-label="Replay vitals"');
   expect(html).not.toContain("Demo readings");

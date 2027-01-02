@@ -1,7 +1,21 @@
 import { RECAP_COPY } from "./recap-copy";
+import { CATEGORY_TOKEN } from "@/infrastructure/charts/category-token";
+
 import { type RecapAccent, type RecapCard, savedOf, type ShareText } from "./recap-model";
 import { type Poster } from "./recap-save";
 import { maskNumbers } from "./recap-steps";
+
+/**
+ * The custom property each accent reads for the saved poster, from the chart
+ * kit's table, so the PNG's colour is the card's on screen.
+ */
+export const ACCENT_TOKEN: Readonly<Record<RecapAccent, string>> = {
+  sleep: `--${CATEGORY_TOKEN.sleep}`,
+  heart: `--${CATEGORY_TOKEN.heart}`,
+  activity: `--${CATEGORY_TOKEN.activity}`,
+  vitals: `--${CATEGORY_TOKEN.vitals}`,
+  none: "--foreground",
+};
 
 /**
  * What a saved or shared card says (#1018), with "Hide numbers" applied to

@@ -17,6 +17,7 @@ import {
   type YourDayChartData,
   type YourDayChartDefinition,
 } from "../charts/your-day-charts";
+import { yourDayCategory } from "../charts/your-day-category";
 import { type YourDayKit } from "../data/your-day-kit";
 import { ClockStagesCard, dayShare, hoursUpTo, stepsUpTo } from "./your-day-kit-cards";
 
@@ -170,7 +171,9 @@ export const YourDayPhone = ({
         },
       ];
     }
-    return [{ ...base, category: "activity", ...chartRow(chart, data, cursorMs) }];
+    return [
+      { ...base, category: yourDayCategory(chart), ...chartRow(chart, data, cursorMs) },
+    ];
   });
   const openRow = rows.find((row) => row.id === open);
   return (
