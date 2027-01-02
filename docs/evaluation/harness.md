@@ -115,6 +115,15 @@ records `crisis_line` (`on`, and the sha256 of the line when on), and the
 report names it in the run table; a run without `crisis_line` is from before
 the line.
 
+The answer's text across steps changed on 2 Jan 2027 (#1379): a step that starts
+mid-line now starts on a new line (`joinStepTexts` in
+`infrastructure/step-text.ts`), so "Looking it up." and, after a lookup,
+"Done" are stored as two lines, not "Looking it up.Done". Only answers with
+words on both sides of a lookup change. No field names the change; a run's
+`meta.json` `git_sha` says which side it is on. **Compare runs only within one
+harness version (its commit)**, never a run from before this change with one
+from after it.
+
 ## Data in the prompt (#302)
 
 `--arm context-oracle` is condition (b) of the P1 plan, the "oracle paste":
