@@ -18,6 +18,14 @@ export const VENDOR_SYSTEMS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * A vendor code that names more than one measure, so only its label tells them
+ * apart: Google Health's "duration" is the minutes of a sleep stage and the
+ * minutes at an activity level. Every other code is enough by itself.
+ */
+export const isSharedVendorCode = (system: string | null, code: string | null) =>
+  system === GOOGLE && code === "duration";
+
+/**
  * Vendor codes that record a registry measure, matching the fields the export
  * importers (`packages/personal-data/wearable-*.ts`) store under that measure.
  * Unlisted vendor codes, such as sleep-average heart rate or strain, stay

@@ -12,9 +12,10 @@ import { helpCardLanguage, helpCopies, helpLabels } from "../crisis-help";
  * same body stands in five places, one of them a narrow Compare column. In a
  * very narrow box, or with very large text, the number stands above its label.
  *
- * Two dangers in one question show both helps, the ambulance first. So does a
- * serious sign named with a danger or after it, each part in its own question's
- * language.
+ * Two dangers, in one question or one after the other, can show both helps: the
+ * help for an emergency, an overdose or a crisis stands first. A serious sign
+ * named with a danger or after it is answered too, each part in its own
+ * question's language (helpCopies in crisis-help.ts has the order).
  */
 export const HelpBody = ({ help }: Readonly<{ help: Help }>) => {
   const language = helpCardLanguage(help);

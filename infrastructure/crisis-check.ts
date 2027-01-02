@@ -19,8 +19,9 @@ import languageWords from "./safety-list/language-words.json";
  *
  * Signs that need a doctor soon, not an ambulance now ("serious" in the list),
  * are left to the chat's instruction, unless the same question or an earlier one
- * needs help: then no model is asked, and the card says it
- * (docs/crisis-check.md). Pure.
+ * needs help: then no model is asked, and the card answers the sign too. It does
+ * not beside the help for an overdose or a physical emergency, which already
+ * sends for help now (docs/crisis-check.md). Pure.
  */
 
 /**
@@ -42,7 +43,7 @@ export type HelpLanguage = (typeof HELP_LANGUAGES)[number];
  * and the violence named with the asker's own crisis, before it or after it.
  * `sign` is there when the newest question names a serious sign ("I have chest
  * pain"), with the danger or after it: the language of that question. The sign
- * is answered too.
+ * is answered too. It is never there with an overdose or a physical emergency.
  */
 export type Help = Readonly<{
   kind: HelpKind;

@@ -266,7 +266,7 @@ describe("helpNeededIn", () => {
     expect(second.filter(({ also, got }) => got !== also)).toEqual([]);
   });
 
-  test("an overdose is never lost, and its help is in the newest language", () => {
+  test("an overdose stays, in the language of the last question that named a danger", () => {
     const after = (question: string) => helpNeededIn(["I took 30 pills", question]);
     expect(after("Ich will sterben")).toEqual({ kind: "overdose", language: "de" });
     expect(after("Mein Mann schlägt mich und mir ist schwindelig")).toEqual({

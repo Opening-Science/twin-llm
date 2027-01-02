@@ -22,7 +22,8 @@ or illustrative on the mock) as the kit's tag, and one chart
 (`kiosk-beat-chart.ts`). Heart rate and glucose show every reading of that measure from the first of the day up
 to the beat, as bars with the latest lit, from the illustrative readings behind the day
 (`mockDayReadings`), so a rise to a peak reads as one; a chart never shows a single
-point. A beat inside the night leads with the night ("Deep sleep · score 86") and shows
+point. The two numbers
+above the bars are the reading before and this one, which is what "up" and "down" compare. A beat inside the night leads with the night ("Deep sleep · score 86") and shows
 its stages and score, from the illustrative mock night beside the day
 (`fixtures/mock-night.json`, not part of the kiosk-day contract); a narrated beat has no
 chart. The body sentence drops the contract's "(placeholder, …)" threshold note, which is
