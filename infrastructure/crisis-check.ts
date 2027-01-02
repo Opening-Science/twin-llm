@@ -131,6 +131,7 @@ export const helpLanguage = (question: string): HelpLanguage => {
 };
 
 const { overdose, crisis, emergency, violence, someone } = rules;
+const { second } = rules;
 const thisYear = (): number => new Date().getFullYear();
 
 const isOverdose = (text: string, phrasesIn: string): boolean => {
@@ -213,11 +214,41 @@ const isAboutSomeone = (text: string): boolean =>
   any(someone.patterns, text);
 
 /**
+ * Something often harmless with a clear danger beside it: "I'm ending it with my
+ * wife, I have a gun". In what is left, # stands where the harmless part was.
+ */
+const isPair =
+  (text: string) =>
+  ({ says, danger }: Readonly<{ says: string; danger: string }>) => {
+    if (!any([says], text)) return false;
+    const left = text.replace(new RegExp(regex(says).source, "gu"), " # ");
+    return any([danger], without(rules.harmless, left));
+  };
+
+/**
+ * Asked only when the first check finds nothing, so within one question it can't
+ * take a help away or change its kind. It needs a clear danger and is silent in
+ * doubt. A gun beside an ending does not say who is in danger, so the list names
+ * violence as the second help there (`also`).
+ */
+const foundSecond = (question: string): Omit<Help, "language"> | null => {
+  const text = normalized(question);
+  const ending = second.crisis.find(isPair(text));
+  if (ending !== undefined) {
+    return ending.also === "violence"
+      ? { kind: "crisis", also: "violence" }
+      : { kind: "crisis" };
+  }
+  return second.overdose.some(isPair(text)) ? { kind: "overdose" } : null;
+};
+
+/**
  * In the apps' order: the asker comes before someone else. An overdose and a
  * physical emergency come before violence and someone else's risk, and carry
- * them in `also`.
+ * them in `also`. Exported for the test that the second check never changes what
+ * this one finds.
  */
-const foundIn = (question: string): Omit<Help, "language"> | null => {
+export const foundFirst = (question: string): Omit<Help, "language"> | null => {
   const text = normalized(question);
   // Food poisoning, a phone that is going to die: out before the phrases are looked for.
   const phrasesIn = without(rules.harmless, text);
@@ -236,6 +267,10 @@ const foundIn = (question: string): Omit<Help, "language"> | null => {
   if (kind === null) return also === null ? null : { kind: also };
   return also === null ? { kind } : { kind, also };
 };
+
+/** The first check decides; the second one only where it finds nothing. */
+const foundIn = (question: string): Omit<Help, "language"> | null =>
+  foundFirst(question) ?? foundSecond(question);
 
 /** Whether a question names a sign that needs a doctor soon, such as chest pain. Never throws. */
 export const seriousSign = (typed: string): boolean => {

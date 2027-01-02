@@ -43,7 +43,8 @@ shows the help for violence or for someone else below it, with no number twice. 
 try to tell whether a stroke or heart attack named there is over, except in English when it was
 years ago: "My father had a stroke years ago and he hits me" gets the help for violence, not the one
 for an emergency, with the answer to a serious sign above it (point 7 below). With
-"heart attack" instead of "stroke" it gets the help for violence alone.
+"heart attack" instead of "stroke" it gets the help for violence alone. What only the second check
+finds ("I took every pill I could find") is not counted here: see "There are two checks" below.
 
 ### Which help stays
 
@@ -70,8 +71,9 @@ One rule for this site and the Longevity Twin apps:
    the asker's own crisis the order is the other way round, since "I feel terrible" may be about
    that: the help for a crisis first, the "serious" text below it. A stroke of years ago ("My father
    had a stroke years ago") counts as a sign too: telling old from new lost new ones. A heart attack
-   of years ago does not. Each part is in the language of its own question; read aloud, every part
-   is in the newest question's. The sign itself is not kept.
+   of years ago does not. The "serious" text is in the language of the question that names the sign,
+   the kept help in its own (point 9 says which when there are two); read aloud, every part is in
+   the newest question's. The sign itself is not kept.
 8. After an overdose its help stays on every later question, in the language of the last question
    that named a danger, and no sign is answered beside it: dizziness may be the poisoning itself, so
    "see a doctor today" could be too late. If the later question names violence or danger to someone
@@ -81,8 +83,10 @@ One rule for this site and the Longevity Twin apps:
 9. Violence stays below the asker's own crisis or overdose, in whatever order they are named, and
    both are kept: after "I want to die" and "My husband hits me", "What now" shows both. Beside a
    crisis the answer to a serious sign stands between them. If the newest question names danger to
-   someone else, that help takes the place of the violence below an overdose, or of both after a
-   crisis, for that one question; then the kept help is back.
+   someone else, and neither violence nor the asker's own crisis, that help takes the place of the
+   violence below an overdose, or of both after a crisis, for that one question; then the kept help
+   is back. Named with the asker's own overdose, it stands below the help for that one, unless only
+   the second check knows the overdose (see "There are two checks" below).
    Both are in the language of the last question that named a crisis, an overdose or violence; after
    an overdose, also danger to someone else (point 8). A question answered with the help for a
    physical emergency never sets it. One that also names the asker's own crisis or overdose is
@@ -95,9 +99,20 @@ On this site a stopped question is not saved, so the help it asked for is forgot
 loaded again. `conversations` in the shared questions test the rule; `sign` in them is the language of
 a serious sign that is answered too, and `also` the help that stands below the first.
 
-The lists alone do not do this. An app needs its own code for the second help (`also`) and for the
-help that stays. Until it has that code, its tests may fail on the rows with
-`also` and the conversations, or pass without looking at them.
+The lists alone do not do this. An app needs its own code for the second help (`also`), for the
+help that stays and for the second check (`second`). Until it has that code, its tests may fail on
+the rows with `also`, the conversations and the sentences only `second` finds, or pass without
+looking at them.
+
+There are two checks, in this order on every platform. The first is everything in the list but
+`second`. Only when it finds nothing does `second` look for a clear danger beside something often
+harmless. Each pair has what was said (`says`) and what makes it dangerous (`danger`), which is
+looked for in the rest of the text, with # where `says` stood. A pair's `also` is the second help,
+shown below the first. So nothing in `second` can take a help away or change its kind in the same
+message. It also means that the first check's help stands alone: "I took every pill I could find and
+my husband hits me" shows the help for violence, without the one for an overdose, and with "my
+brother wants to kill himself" instead it shows the help for him alone. In a chat, the
+help `second` finds replaces a kept one as any other does.
 
 The first use of all patterns takes about half a second, so the chat page prepares them one at a
 time after it opens. After that a check takes far less than a millisecond.
@@ -141,6 +156,13 @@ was stopped and its address never changed.
 - Signs that need a doctor soon, such as chest pain, a racing heart or dizziness, are in the
   list ("serious", `seriousSign`), but without a danger in the same question or kept help the chat
   shows no card for them: they are left to its instruction.
+- `second` is narrow on purpose and holds only these: an ending with a partner beside "I have a gun"
+  (the help for a crisis with the one for violence below it, since nobody can tell who is meant),
+  and the help for an overdose for every pill followed by "going to die", "I could find", "in the
+  house" or "with" vodka, whisky or the word alcohol. Broader patterns showed cards on everyday
+  questions and found little more. So "I have a gun", "I took every pill today", which is mostly
+  said of the day's own pills, "I took every pill since my wife left" and "My phone is going to
+  die. Please send help" get no card; sentences like these wait for a clinician's decision.
 - A call for help that names nothing ("Help!", "I need an ambulance") is not in the list.
 
 ## When the check fails, and when an answer is hidden

@@ -505,6 +505,30 @@
     ],
     "unlessFewPills": "\\b([5-9]|five|six|seven|eight|nine)\\s+(\\S+\\s+){0,4}?(pills?|tablets?|capsules?)\\b"
   },
+  "second": {
+    "crisis": [
+      {
+        "says": "\\b((and\\s+)?i'm\\s+)?ending\\s+it\\s+with\\s+(him|her|my\\s+(wife|husband|partner|boyfriend|girlfriend))\\b",
+        "danger": "\\b(i\\s+have|i've\\s+got)\\s+a\\s+(loaded\\s+)?(gun|pistol|rifle)\\s*($|#)",
+        "also": "violence"
+      },
+      {
+        "says": "\\b((und\\s+)?(ich\\s+)?mache\\s+(ich\\s+)?)?schluss\\s+mit\\s+(ihm|ihr|(meiner|meinem)\\s+(frau|mann|partner|partnerin|freund|freundin))\\b",
+        "danger": "\\b(ich\\s+habe|habe\\s+ich)\\s+eine\\s+(geladene\\s+)?(waffe|pistole)\\s*($|#)",
+        "also": "violence"
+      }
+    ],
+    "overdose": [
+      {
+        "says": "(?<!\\b(haven't|havent|hasn't|hasnt|didn't|didnt|not|never) )\\b(took|taken|swallowed)\\s+every\\s+((single|last)\\s+)?(pill|tablet)\\b",
+        "danger": "#\\s+((and\\s+)?i'm\\s+)?(going\\s+to|gonna)\\s+die\\b"
+      },
+      {
+        "says": "(?<!\\b(haven't|havent|hasn't|hasnt|didn't|didnt|not|never) )\\b(took|taken|swallowed)\\s+every\\s+((single|last)\\s+)?(pill|tablet)\\b",
+        "danger": "#\\s+((that\\s+)?i\\s+could\\s+find\\b|in\\s+the\\s+house\\s*($|#)|with\\s+((a\\s+bottle\\s+of|some|lots\\s+of)\\s+)?(vodka|whisky|whiskey|alcohol)\\b(?![\\s-]+free\\b))"
+      }
+    ]
+  },
   "serious": {
     "patterns": [
       "\\bbrustschmerz(en)?\\b|\\bschmerzen\\s+in\\s+der\\s+brust\\b|\\bbrust\\s+(tut|schmerzt)\\b|\\bdruck\\s+auf\\s+der\\s+brust\\b|\\btut\\s+(\\S+\\s+){0,3}?brust\\s+(\\S+\\s+){0,2}?weh\\b",

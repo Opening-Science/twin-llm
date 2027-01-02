@@ -14,8 +14,9 @@ import { helpCardLanguage, helpCopies, helpLabels } from "../crisis-help";
  *
  * Two dangers, in one question or one after the other, can show both helps: the
  * help for an emergency, an overdose or a crisis stands first. A serious sign
- * named with a danger or after it is answered too, each part in its own
- * question's language (helpCopies in crisis-help.ts has the order).
+ * named with a danger or after it is answered too, in the language of its own
+ * question. helpCopies in crisis-help.ts has the order, and points 7 to 9 of
+ * docs/crisis-check.md the language of the help.
  */
 export const HelpBody = ({ help }: Readonly<{ help: Help }>) => {
   const language = helpCardLanguage(help);

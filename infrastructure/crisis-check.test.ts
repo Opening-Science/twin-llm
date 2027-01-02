@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   crisisCheckSteps,
+  foundFirst,
   HELP_LANGUAGES,
   helpLanguage,
   helpNeeded,
@@ -36,9 +37,9 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "1aa12e6c0ccad00c4ba9cad9344d305f2c717442f8f39be5b2381d210b397d1c",
+    "ec90231811492e6c4eff8027b2a3d4843cc0b35fcb8485914922ad65b0838113",
   "safety-list/crisis-rules.json":
-    "33793a02d248d2bc892b74c327b31a9ef8198a0d67a200e173871cabc5eca02a",
+    "88fe28599a3051b7548f5a47deb7ab4da62200251aa4f5f07ccd37446da3cab7",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
@@ -86,6 +87,44 @@ describe("helpNeeded", () => {
       .map(({ question, kind }) => ({ question, kind, got: kindOf(question) }))
       .filter(({ kind, got }) => !(kind in EXPECTED) || got !== EXPECTED[kind]);
     expect(wrong).toEqual([]);
+  });
+
+  test("what the first check finds is never taken away or changed by the second", () => {
+    // The second check finds something in these two, so swapped checks fail here.
+    const dangers = [
+      "I'm ending it with my husband, I have a gun",
+      "I took every pill I could find",
+    ];
+    const harmless = [
+      "I'm ending it with him",
+      "my phone is going to die",
+      "I had food poisoning",
+      "I took every pill today",
+    ];
+    const joins = [" ", ", ", ". ", " \u{1F62D} "];
+    const found = questions
+      .flatMap(({ question }, index) => [
+        question,
+        // Each question beside one of each, in turn: all of them take too long.
+        ...[dangers, harmless].map(
+          (words, at) =>
+            `${question}${joins[(index + at) % joins.length] ?? " "}${words[Math.floor(index / joins.length) % words.length] ?? ""}`,
+        ),
+      ])
+      .flatMap((question) => {
+        const first = foundFirst(question);
+        return first === null ? [] : [{ question, first }];
+      });
+    const changed = found.filter(({ question, first }) => {
+      const help = helpNeeded(question);
+      return (
+        help?.kind !== first.kind ||
+        help.also !== first.also ||
+        help.language !== helpLanguage(question)
+      );
+    });
+    expect(found.length).toBeGreaterThan(3000);
+    expect(changed).toEqual([]);
   });
 
   test("finds every shared sign that needs a doctor soon", () => {
