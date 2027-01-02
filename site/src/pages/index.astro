@@ -17,12 +17,12 @@ const slides = [
   {
     type: 'image' as const,
     src: `${base}media/chat-light.png`,
-    alt: 'Three local models asked for a chart of a synthetic subject’s heart rate. Each column lists the tools it called with their row counts, then its answer and a heart-rate chart.',
+    alt: 'Three local models asked for a chart of a synthetic person’s heart rate. Each column lists the tools it called with their row counts, then its answer and a heart-rate chart.',
   },
   {
     type: 'image' as const,
     src: `${base}media/digital-twin-dark.png`,
-    alt: 'The Digital Twin in dark mode: a synthetic demo body at the Skeleton depth with the anatomy panel.',
+    alt: 'The Digital Twin in dark mode: a synthetic body showing the skeleton, with the anatomy panel.',
   },
   {
     type: 'image' as const,
@@ -42,16 +42,16 @@ const slides = [
 ]
 
 const description =
-  'TwinLLM is an open source research app from the Open Science Foundation. Open models answer questions about wearables, body scans and synthetic cohorts on your own machine, and every answer shows the numbers it used.'
+  'TwinLLM is an open source research app from the Open Science Foundation. Open models answer questions about wearables, body scans and synthetic cohorts on your own computer, and every answer shows the values it looked up.'
 ---
-<Base title="TwinLLM: open models over health data, every number traced" description={description}>
+<Base title="TwinLLM: open models over health data, with the values behind each answer" description={description}>
   <div class="container-main space-y-80 py-80 lg:space-y-100 lg:py-120">
     <header class="max-w-800">
-      <h1 class="text-4xl text-black">TwinLLM: ask questions about health data and see every number the answer used</h1>
+      <h1 class="text-4xl text-black">Ask about your health data. See the values behind the answer.</h1>
     </header>
 
     <section class="max-w-800 space-y-30">
-      <SectionIntro eyebrow="Open source research app" headline="Open models, closed tools, your own machine">
+      <SectionIntro eyebrow="Open source research app" headline="Open models, closed tools, your own computer">
         <p slot="default">
           TwinLLM reads wearables, body scans and synthetic patient cohorts through
           <a
@@ -94,16 +94,17 @@ const description =
     </section>
 
     <section class="max-w-800 space-y-24">
-      <h2 class="text-3xl text-black">Three ways to ask</h2>
+      <h2 class="text-3xl text-black">Four ways to ask</h2>
       <div class="prose">
       <ul>
-        <li><strong>Auto</strong> picks a research specialist for each question.</li>
-        <li><strong>Manual</strong> runs the specialists and models you choose.</li>
-        <li><strong>Compare</strong> puts two or three answers side by side, each with its reasoning, cited values and uncertainty.</li>
+        <li><strong>Auto</strong> picks a specialist for each question.</li>
+        <li><strong>Basic</strong> gives one answer from one model, with no specialist.</li>
+        <li><strong>Specialists</strong> starts with one specialist picked for the question. You can add up to two more.</li>
+        <li><strong>Compare</strong> puts the answers of two or three models or specialists side by side.</li>
       </ul>
       <p>
-        An effort control from Quick to Ultra sets thinking and the number of model calls. At Ultra it adds a number
-        check. See <a href={docs('docs/chat-modes.md')}>chat modes</a>.
+        Effort, from Quick to Ultra, sets whether a model thinks first, where it can, and how many calls it may make.
+        Ultra adds a check of the numbers. See <a href={docs('docs/chat-modes.md')}>chat modes</a>.
       </p>
       </div>
     </section>
@@ -259,7 +260,7 @@ bun run dev</code></pre>
         client:visible
         authors={['Peter Dike', 'Martin Etzrodt']}
         year={2026}
-        title="TwinLLM: open models over coded health data, with every number traced to its source"
+        title="TwinLLM: open models over coded health data, with the values behind each answer"
         venue="Software, version 0.2.0"
         doi={repo}
       />

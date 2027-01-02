@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use TwinLLM in your work, please cite it as below."
 type: software
-title: "TwinLLM: open models over coded health data, with every number traced to its source"
+title: "TwinLLM: open models over coded health data, with the values behind each answer"
 abstract: >-
   A research application for asking questions about wearable, body-scan and
   synthetic cohort data with open language models. Answers are built from closed,

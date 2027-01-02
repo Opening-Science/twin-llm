@@ -1,8 +1,8 @@
 # TwinLLM
 
-Ask questions about health data with open models, side by side, and see which numbers each answer used.
+Ask questions about health data with open models, side by side, and see the values behind each answer.
 
-TwinLLM is an open-source research app from the [Open Science Foundation](https://github.com/Opening-Science). It reads wearables, body scans and synthetic patient cohorts through [open-twin](https://github.com/Opening-Science/open-twin), lets one or up to three open models answer a question, and shows the tool calls and values behind every answer. It runs on your own machine and keeps your data there.
+TwinLLM is an open-source research app from the [Open Science Foundation](https://github.com/Opening-Science). It reads wearables, body scans and synthetic patient cohorts through [open-twin](https://github.com/Opening-Science/open-twin), lets one or up to three open models answer a question, and shows the tool calls and values behind every answer. It runs on your own computer, and your data stays there unless you choose otherwise.
 
 [![CI](https://github.com/Opening-Science/twin-llm/actions/workflows/ci.yml/badge.svg)](https://github.com/Opening-Science/twin-llm/actions/workflows/ci.yml)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
@@ -33,7 +33,7 @@ TwinLLM is an open-source research app from the [Open Science Foundation](https:
 ## What it does
 
 - **Answers come from tools.** A model can't open the database. It calls a small set of closed, capped query tools (latest value, trend, baseline, sleep, HRV, two wearables compared, values around an event), and every call is written to a hash-linked audit log.
-- **Three ways to ask.** Auto picks a research specialist for each question, Manual runs the specialists and models you choose, and Compare puts two or three answers side by side, each with its reasoning, cited values and uncertainty. An effort control from Quick to Ultra sets thinking, the number of model calls and, at Ultra, a number check. [Chat modes](docs/chat-modes.md).
+- **Four ways to ask.** Auto picks a specialist for each question. Basic gives one answer from one model, with no specialist. Specialists starts with one specialist picked for the question, and you can add up to two more. Compare puts the answers of two or three models or specialists side by side. Effort, from Quick to Ultra, sets whether a model thinks first, where it can, and how many calls it may make; Ultra adds a check of the numbers. [Chat modes](docs/chat-modes.md).
 - **Population context on your machine.** Import IHME GBD 2023 results on Customize · Data; turn on "World disease figures" in Settings and chat reads them with `gbd_estimate`, the `/profile` skill builds a location or cause profile, and estimates can be drawn as a map by country or by state. Nothing is sent anywhere. [GBD](docs/gbd.md), [map coverage](docs/gbd-map-coverage.md).
 - **Scheduled tasks.** Customize · Tasks runs a skill into a saved thread daily, weekly or every few hours, under the same rules as a typed question. Nothing is scheduled by default. [Scheduled tasks](docs/skills.md#scheduled-tasks).
 - **Live public lookups, opt-in.** PubMed and Ensembl lookups are off until you switch each one on, never run with `LOCAL_ONLY=true` or in an incognito chat, and send the search terms, never your messages or stored values. [Live public lookups](docs/providers.md#live-public-lookups).
@@ -41,7 +41,7 @@ TwinLLM is an open-source research app from the [Open Science Foundation](https:
 - **Synthetic data to start.** A Synthea cohort ships with setup, so you can try everything without a real person's records. The first full evaluation runs, three local models on synthetic data, are in [`docs/research/eval-runs-2026-10.md`](docs/research/eval-runs-2026-10.md).
 
 <p>
-  <img src="docs/images/digital-twin-dark.png" width="49%" alt="The Digital Twin in dark mode: a synthetic demo body at the Skeleton depth with the anatomy panel.">
+  <img src="docs/images/digital-twin-dark.png" width="49%" alt="The Digital Twin in dark mode: a synthetic body showing the skeleton, with the anatomy panel.">
   <img src="docs/images/customize-light.png" width="49%" alt="Customize, Skills: the sections on the left, cards for the shipped skills with what each does and how many tools it may call, and a button to make your own.">
 </p>
 <p>
