@@ -42,6 +42,7 @@ import {
   importedRowDay,
   type ImportedDayObservation,
 } from "./your-day-personal-observations";
+import { withMainSleep } from "./main-sleep";
 import { organsForChart } from "../your-day-organs";
 
 /**
@@ -84,7 +85,7 @@ export type PersonalRangeDeps = Readonly<{
   append: (input: AppendInput) => Promise<unknown>;
 }>;
 
-type DayBucket = { sum: number; count: number; last: DayObservation };
+type DayBucket = { sum: number; count: number; last: number; lastAt: string };
 type Group = {
   id: YourDayChartId;
   provenance: RangeProvenance;
@@ -108,18 +109,6 @@ const aggregationOf = (row: DayObservation): RangeAggregation =>
       : chartUnitFor(row.unit, row.label, row.code).axis === "count"
         ? "sum"
         : "mean";
-
-/** A night's figure goes before any other, and a nap's after: a nap never hides the night. */
-const sleepRank = ({ sleep }: DayObservation): number =>
-  sleep === undefined ? 1 : sleep.night ? 2 : 0;
-
-/** Whether `row` stands for its day rather than `held`: of two nights the longer, else the later. */
-const standsForDay = (row: DayObservation, held: DayObservation): boolean => {
-  const order =
-    sleepRank(row) - sleepRank(held) ||
-    (row.sleep?.minutes ?? 0) - (held.sleep?.minutes ?? 0);
-  return order === 0 ? row.at >= held.at : order > 0;
-};
 
 const isBundle = (value: unknown): value is Bundle =>
   typeof value === "object" &&
@@ -219,10 +208,13 @@ export async function readPersonalRange(
       };
       groups.set(key, group);
     }
-    const bucket = group.byDay.get(row.day) ?? { sum: 0, count: 0, last: row };
+    const bucket = group.byDay.get(row.day) ?? { sum: 0, count: 0, last: 0, lastAt: "" };
     bucket.sum += row.value;
     bucket.count += 1;
-    if (standsForDay(row, bucket.last)) bucket.last = row;
+    if (row.at >= bucket.lastAt) {
+      bucket.last = row.value;
+      bucket.lastAt = row.at;
+    }
     group.byDay.set(row.day, bucket);
   };
 
@@ -291,16 +283,16 @@ export async function readPersonalRange(
       if (!isBundle(bundle)) continue;
       let found = false;
       for (const [day, entry] of entriesByDay(bundle, inRange)) {
-        for (const row of connectedDayObservations(
+        const rows = connectedDayObservations(
           { resourceType: "Bundle", type: "collection", entry },
           source,
           day,
           zone,
-        )) {
-          add(row, false);
-          connectedCount += 1;
-          found = true;
-        }
+        );
+        for (const row of withMainSleep(rows)) add(row, false);
+        // The audit counts every reading, a nap's too.
+        connectedCount += rows.length;
+        if (rows.length > 0) found = true;
       }
       if (found) connected.push(source);
     }
@@ -349,7 +341,7 @@ export async function readPersonalRange(
           group.aggregation === "sum"
             ? bucket.sum
             : group.aggregation === "last"
-              ? bucket.last.value
+              ? bucket.last
               : bucket.sum / bucket.count;
         return value * group.scale;
       }),

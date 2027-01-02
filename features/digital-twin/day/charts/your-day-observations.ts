@@ -28,8 +28,8 @@ export type DayObservation = Readonly<{
   value: number;
   timing: "observation" | "day" | "interval";
   interval_min: number;
-  /** The sleep a figure belongs to, a night or a nap, and its minutes in bed. */
-  sleep?: Readonly<{ night: boolean; minutes: number }>;
+  /** The sleep a figure belongs to, a night or a nap, and when it began; `at` is its end. */
+  sleep?: Readonly<{ night: boolean; start: string }>;
 }>;
 
 /** One identity for what a reading measures, within whatever `owner` keeps apart. */

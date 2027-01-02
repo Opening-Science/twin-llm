@@ -186,8 +186,11 @@ export function connectedDayObservations(
     const at = localDay ? `${localDay}T00:00:00.000Z` : instant.toISOString();
     const sleep =
       hasPeriod && isSleepRecord(identity?.system, identity?.code)
-        ? { night: isNight(resource, from, duration, zone), minutes: duration }
-        : null;
+        ? {
+            night: isNight(resource, from, duration, zone),
+            start: new Date(from).toISOString(),
+          }
+        : undefined;
     return [resource, ...(resource.component ?? [])].flatMap(
       (record, part): DayObservation[] => {
         const { valueQuantity, code } = record;
