@@ -79,10 +79,14 @@ export type HelpOnScreen = Readonly<{
   shown: number;
 }>;
 
-/** The card for one more help, on top of what this chat has already seen. */
-export const nextHelp = (help: Help, current: HelpOnScreen | null): HelpOnScreen => ({
+/** The card for one more help, on top of what this chat has already seen and kept. */
+export const nextHelp = (
+  help: Help,
+  current: HelpOnScreen | null,
+  kept: Help | null = current?.staying ?? null,
+): HelpOnScreen => ({
   help,
-  staying: keptHelp(stayingHelp(help), current?.staying ?? null),
+  staying: keptHelp(stayingHelp(help), kept),
   shown: (current?.shown ?? 0) + 1,
 });
 
@@ -97,8 +101,9 @@ export const helpBeforeSending = (
   current: HelpOnScreen | null,
 ): HelpOnScreen | null => {
   const saved = helpKeptAfter(turns.map((turn) => turn.prompt));
-  const help = helpFor(prompt, keptHelp(current?.staying ?? null, saved));
-  return help === null ? null : nextHelp(help, current);
+  const kept = keptHelp(current?.staying ?? null, saved);
+  const help = helpFor(prompt, kept);
+  return help === null ? null : nextHelp(help, current, kept);
 };
 
 type Options = Readonly<{

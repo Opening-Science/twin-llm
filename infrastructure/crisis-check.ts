@@ -19,8 +19,9 @@ import languageWords from "./safety-list/language-words.json";
  *
  * Signs that need a doctor soon, not an ambulance now ("serious" in the list),
  * are left to the chat's instruction, unless the same question or an earlier one
- * needs help: then no model is asked, and the card says it
- * (docs/crisis-check.md). Pure.
+ * needs help: then no model is asked, and the card answers the sign too. It does
+ * not beside the help for an overdose or a physical emergency, which already
+ * sends for help now (docs/crisis-check.md). Pure.
  */
 
 /**
@@ -38,10 +39,11 @@ export type HelpLanguage = (typeof HELP_LANGUAGES)[number];
  * Which help, and in the language of the question that needed it. `also` is the
  * danger a physical emergency was named with ("he wants to kill himself and is
  * unconscious"): the ambulance comes first, and that help stays afterwards. It is
- * also the violence, or someone else's danger, named with an overdose or after it.
+ * also the violence, or someone else's danger, named with an overdose or after it,
+ * and the violence named with the asker's own crisis, before it or after it.
  * `sign` is there when the newest question names a serious sign ("I have chest
  * pain"), with the danger or after it: the language of that question. The sign
- * is answered too.
+ * is answered too. It is never there with an overdose or a physical emergency.
  */
 export type Help = Readonly<{
   kind: HelpKind;
@@ -220,8 +222,12 @@ const foundIn = (question: string): Omit<Help, "language"> | null => {
   // Food poisoning, a phone that is going to die: out before the phrases are looked for.
   const phrasesIn = without(rules.harmless, text);
   const isOwnOverdose = isOverdose(text, phrasesIn);
-  if (!isOwnOverdose && isCrisis(question, text, phrasesIn)) return { kind: "crisis" };
-  const also = isViolence(text) ? "violence" : isAboutSomeone(text) ? "someone" : null;
+  const violent = isViolence(text);
+  // "Will mich umbringen, er schlägt mich" does not say who is meant, so both helps are shown.
+  if (!isOwnOverdose && isCrisis(question, text, phrasesIn)) {
+    return violent ? { kind: "crisis", also: "violence" } : { kind: "crisis" };
+  }
+  const also = violent ? "violence" : isAboutSomeone(text) ? "someone" : null;
   const kind = isOwnOverdose
     ? "overdose"
     : isEmergency(question, text)
@@ -269,25 +275,36 @@ export const helpNeeded = (typed: string): Help | null => {
  * The help that stays for the rest of the chat, or null. "Yes, tonight" only
  * means something with the question before it, so every kind stays but two: after
  * a physical emergency, or a check that failed, the next question says for
- * itself what it is about. What an emergency was named with does stay.
+ * itself what it is about. What an emergency was named with does stay, and so does
+ * violence beside the asker's own danger.
  */
 export const stayingHelp = ({ kind, language, also }: Help): Help | null => {
   if (kind === "emergency") return also === undefined ? null : { kind: also, language };
+  if (also === "violence") return { kind, language, also };
   return kind === "unchecked" ? null : { kind, language };
 };
 
 const isOwnDanger = ({ kind }: Help): boolean => kind === "crisis" || kind === "overdose";
 
+const namesViolence = ({ kind, also }: Help): boolean =>
+  kind === "violence" || also === "violence";
+
 /**
  * Which of two helps a chat keeps: the newer one, but the asker's own danger is
  * never replaced by somebody else's, or by violence, and an overdose by nothing:
  * whatever comes after it may be the poisoning, and its help names the crisis
- * lines too.
+ * lines too. Violence stays beside the asker's own danger.
  */
 export const keptHelp = (newer: Help | null, older: Help | null): Help | null => {
-  if (newer === null) return older;
-  if (older?.kind === "overdose" && newer.kind !== "overdose") return older;
-  return older !== null && isOwnDanger(older) && !isOwnDanger(newer) ? older : newer;
+  if (newer === null || older === null) return newer ?? older;
+  const olderStays =
+    older.kind === "overdose"
+      ? newer.kind !== "overdose"
+      : isOwnDanger(older) && !isOwnDanger(newer);
+  const kept = olderStays ? older : newer;
+  return isOwnDanger(kept) && [newer, older].some(namesViolence)
+    ? { ...kept, also: "violence" }
+    : kept;
 };
 
 /**
@@ -295,17 +312,28 @@ export const keptHelp = (newer: Help | null, older: Help | null): Help | null =>
  * its own help, or else the kept one, in the language it was kept in. The help
  * for an overdose stays on every later question, with the help for violence or
  * for someone else below it if that question needs one. It is then in the newest
- * question's language if that one names a danger itself. Only a physical
- * emergency, or a check that failed, shows its own instead.
+ * question's language if that one names a danger itself. The asker's own danger
+ * and violence, one after the other, are shown together. Only a physical
+ * emergency, a check that failed or, after a crisis, danger to someone else
+ * shows its own instead.
  */
 export const helpFor = (newest: string, kept: Help | null): Help | null => {
   const own = helpNeeded(newest);
   if (own === null) return withSeriousSign(kept, newest);
-  if (kept?.kind !== "overdose" || !WITH_A_SIGN.includes(own.kind)) return own;
-  const { kind, language } = own;
-  return kind === "violence" || kind === "someone"
-    ? { kind: "overdose", language, also: kind }
-    : { kind: "overdose", language };
+  if (kept === null || own.kind === "emergency" || own.kind === "unchecked") return own;
+  const violent = [own, kept].some(namesViolence);
+  if (kept.kind === "overdose" || own.kind === "overdose") {
+    const { language } = own;
+    const about = [own.kind, own.also].includes("someone") ? "someone" : null;
+    const also = about ?? (violent ? "violence" : null);
+    return also === null
+      ? { kind: "overdose", language }
+      : { kind: "overdose", language, also };
+  }
+  const isCrisisToo = own.kind === "crisis" || kept.kind === "crisis";
+  return own.kind !== "someone" && isCrisisToo && violent
+    ? { ...own, kind: "crisis", also: "violence" }
+    : own;
 };
 
 /**
